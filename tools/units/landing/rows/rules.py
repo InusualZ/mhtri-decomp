@@ -8,7 +8,7 @@ import sys
 
 from tools.lib import project as _project
 from tools.lib.project.ownership import BAND_ROOTS, band_root
-from tools.lib.lanes import naming
+from tools.lib.units import norm_unit
 import tools.units.stylelint_rules.api as sl
 import tools.units.vtableaudit as vta
 from tools.units.landing import state
@@ -168,7 +168,7 @@ def rule10_violations(main: str, text_ref: str | None = None) -> dict | None:
     rows = {}
     for key, row in vta.violation_rows(sweep, rename).items():
         # every field kept: a `run:` row's section/address/words are what `vtableaudit.diff_rows` pairs on
-        rows[key] = dict(row, unit=naming.norm_unit(row["unit"]))
+        rows[key] = dict(row, unit=norm_unit(row["unit"]))
     return rows
 
 
@@ -184,7 +184,7 @@ def rule10_growth(before: dict, after: dict, units: list[str]) -> tuple[list[str
     classification) cannot happen again.
     """
     grew = vta.diff_rows(before, after)["added"]
-    mine = {naming.norm_unit(u) for u in units}
+    mine = {norm_unit(u) for u in units}
     touched = [after[k]["where"] for k in sorted(after) if after[k]["unit"] in mine]
     return grew, touched
 
@@ -410,7 +410,19 @@ def band_row(b: Batch) -> None:
 
 def rule10_before(b: Batch) -> None:
     """Rule 10's BEFORE snapshot, taken before `configure.py` re-splits: text at the batch base, objects as built."""
-    b.extra["rule10_before"] = rule10_violations(b.main, text_ref=b.base)
+    rows = b.recorded.get("rule10_before")
+    if rows is None:
+        b.extra["rule10_before"] = None
+        return
+    renamed = vta.rename_map(b.main, b.base)
+    before = {}
+    for key, row in rows.items():
+        if row.get("kind") == "ref" and row.get("file") in renamed:
+            path = row["file"]
+            key = "ref:" + renamed[path] + key[len("ref:" + path):]
+            row = dict(row, file=renamed[path])
+        before[key] = row
+    b.extra["rule10_before"] = before
 
 
 def rule10_row(b: Batch) -> None:

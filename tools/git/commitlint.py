@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lint commit messages against CLAUDE.md's `<category>: <message>` convention (the mechanical part); exit 0/1/2.
+"""Lint commit messages against AGENTS.md's `<category>: <message>` convention (the mechanical part); exit 0/1/2.
 Spec: docs/tools/spec/commitlint.md. CLI: commitlint.py MESSAGE_FILE | --message M | --last N | --install-hook [--force] [--root D]."""
 from __future__ import annotations
 import sys, pathlib; sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "tools" / "__init__.py").is_file())))
@@ -106,16 +106,7 @@ def derive_members(root: str) -> dict:
             tools.add(name[:-3])
     members["tools"] = tools
 
-    agents = {"policy"}
-    adir = os.path.join(root, ".claude", "agents")
-    try:
-        names = os.listdir(adir)
-    except OSError:
-        names = []
-    for name in names:
-        if name.endswith(".md"):
-            agents.add(name[:-3])
-    members["agents"] = agents
+    members["agents"] = {"policy"}
 
     members["config"] = set(CONFIG_MEMBERS)
 
@@ -164,7 +155,7 @@ def category_findings(category: str, members: dict) -> list:
         family, member = category, ""
     if family not in members:
         return [_finding("warning",
-                         "unknown family `%s` - the list is open, but add it to CLAUDE.md deliberately"
+                         "unknown family `%s` - the list is open, but add it to AGENTS.md deliberately"
                          % family)]
     if not member:
         return [_finding("error",
@@ -361,7 +352,7 @@ def install_hook(root: str, force: bool, out=sys.stdout) -> int:
 
 
 def main(argv: list | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Lint commit messages against CLAUDE.md's convention.")
+    ap = argparse.ArgumentParser(description="Lint commit messages against AGENTS.md's convention.")
     ap.add_argument("message_file", nargs="?",
                     help="the message file a `commit-msg` hook receives")
     ap.add_argument("--message", metavar="MSG", help="lint MSG (a subject, optionally with a body)")
@@ -391,6 +382,10 @@ def main(argv: list | None = None) -> int:
         return check_file(args.message_file, members)
     if args.message is not None:
         return check_text("--message", args.message, members)
+    members["agents"].update(("codereviewer", "decompiler", "fixer", "merger", "surveyor", "worker"))
+    members["tools"].update(("queue", "slots", "claims", "brief", "handoff", "integrate", "landlog",
+                             "lane", "lanecmd", "worktreehook", "rescue", "backlog", "tooling", "playbook",
+                             "mergebranch", "profileprobe", "sync_profiles"))
     return check_last(root, args.last, members)
 
 

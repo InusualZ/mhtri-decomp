@@ -36,6 +36,17 @@ SWITCH_PREFIXES = ("-", "/")
 # spellings: one unit, every way a lane or a file names it
 # --------------------------------------------------------------------------------------------------
 
+_SOURCE_EXT = (".cpp", ".cp", ".c")
+
+
+def norm_unit(unit: str) -> str:
+    """A registered unit key: the unit path without its source extension (`auto/X.c` -> `auto/X`)."""
+    for ext in _SOURCE_EXT:
+        if unit.endswith(ext):
+            return unit.removeprefix("src/")[: -len(ext)]
+    return unit
+
+
 def _clean(spec: str) -> str:
     u = (spec or "").replace("\\", "/").strip()
     while u.startswith("./"):
@@ -431,6 +442,16 @@ def unit_tokens(main: str, wt: str, spelling: str, runner: Callable = subprocess
         return unquote(lines[-1].split()), "worktree"
     sibling, tokens = sibling_for(main, wt, spelling, runner)
     return retarget(tokens, spelling), "sibling %s (same lib)" % sibling
+
+
+def measurement_tokens(main: str, tree: str, spelling: str):
+    """Return the compile tokens and their working directory, preferring the selected checkout."""
+    if tree != main and os.path.isfile(os.path.join(tree, "build.ninja")):
+        lines, _ = ninja_lines(tree, ninja_target(spelling))
+        if lines:
+            return unquote(lines[-1].split()), tree
+    tokens, where = unit_tokens(main, tree, spelling)
+    return tokens, tree if where == "worktree" else main
 
 
 def configured_flags(tree: str, spelling: str) -> tuple[list[str], str | None] | None:

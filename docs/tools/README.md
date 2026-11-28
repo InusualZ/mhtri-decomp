@@ -11,18 +11,18 @@ the plan to get there is `migration.md`; what is dropped is `retired.md`; what t
 | --- | --- | --- | --- |
 | trees, paths, scratch, state, ground truth | `lib/repo.py` | `spec/lib-repo.md` | every tool |
 | subprocess with the codec rule | `lib/proc.py` | `spec/lib-proc.md` | every tool that shells out |
-| git calls | `lib/git.py` | `spec/lib-git.md` | land, claims, slots, lane, rescue, mergebranch, stylelint, guard, prepcommit, commitlint, edit |
+| Git calls | `lib/git.py` | `spec/lib-git.md` | land, stylelint, guard, prepcommit |
 | bytes, line endings, atomic writes, anchors | `lib/text.py` | `spec/lib-text.md` | edit, escape, symedit, dataqueue, backlog, sync_profiles, mergebranch |
 | stamped caches | `lib/cache.py` | `spec/lib-cache.md` | callers, tudiscover, undefrefs, verifyunit |
 | generated names and manglings | `lib/names.py` | `spec/lib-names.md` | callees, dumpmap, undefrefs, langcheck, mangle, methodize, stylelint, typeregistry |
-| `symbols.txt`, `splits.txt`, `configure.py`, ownership | `lib/project/` | `spec/lib-project.md` | symedit, stylelint, symbolpreflight, ledger, datagap, dataclaim, dataqueue, flipcheck, vtableaudit, unwindcut, land, brief, queue, ... |
+| `symbols.txt`, `splits.txt`, `configure.py`, ownership | `lib/project/` | `spec/lib-project.md` | symedit, stylelint, symbolpreflight, ledger, datagap, dataclaim, dataqueue, flipcheck, vtableaudit, unwindcut, land |
 | asm source from a gekko listing | `lib/asmgen.py` | `spec/lib-asmgen.md` | gen_asm |
 | ELF, DOL, objdump text, DWARF, fixture builders | `lib/binary/` | `spec/lib-binary.md` | elfsect, objalign, objextab, dwarfmap, dossier, linkorder, langcheck, flipcheck, verifyunit, datagap, sectiongap, pairgap, relocdiff, undefrefs, vtableaudit, vtslot, unwindcut, m2cinput, callees, infer, mwlink |
 | instruction decode, reference scan | `lib/ppc.py` | `spec/lib-ppc.md` | splitcheck, phantom, infer, dossier, accessextent, callers, vtableaudit |
 | who references what (index, census, the query, the dump's stamp) | `lib/refs.py` | `spec/lib-refs.md` | callers, accessextent, datagap, dataclosure, dataclaim, poolseams, tudiscover, splitcheck |
 | the TU-seam evidence (data order, pool, source names) | `tools/splits/seams/evidence.py` | `spec/seams.md` | tudiscover, dataorder, dataseams, poolseams, langcheck, splitcheck |
-| scores, the metric, freshness, regression | `lib/report.py` | `spec/lib-report.md` | ledger, verifyunit, unitscore, symdiff, measure, recompile, pairgap, datagap, brief, land, flags/* |
-| the unit and its compile command | `lib/units.py` | `spec/lib-units.md` | recompile, measure, unitscore, symdiff, flipcheck, datagap, verifyunit, brief, flags/* |
+| scores, the metric, freshness, regression | `lib/report.py` | `spec/lib-report.md` | ledger, verifyunit, unitscore, symdiff, measure, recompile, pairgap, datagap, land, flags/* |
+| the unit and its compile command | `lib/units.py` | `spec/lib-units.md` | recompile, measure, unitscore, symdiff, flipcheck, datagap, verifyunit, flags/* |
 | target vs ours comparisons | `lib/objcompare.py` | `spec/lib-objcompare.md` | datagap, dataclosure, sectiongap, pairgap, relocdiff, flipcheck, undefrefs, verifyunit |
 | fact tokens and where they survive | `lib/facts.py` | `spec/lib-facts.md` | factscheck, sweepcomments, lanecheck |
 | the runtime dump's symbol map, by address | `lib/dumpsyms.py` | `spec/lib-dumpsyms.md` | dumpmap, lanecheck |
@@ -41,13 +41,11 @@ the plan to get there is `migration.md`; what is dropped is `retired.md`; what t
 | findings, rows, verdicts, add-only diff | `lib/findings.py` | `spec/lib-findings.md` | land, stylelint, vtableaudit, undefrefs, datagap, splitcheck, flipcheck, verifyunit, dataclaim, symbolpreflight, handoff |
 | the CLI entry point | `lib/cli.py` | `spec/lib-cli.md` | every tool |
 | the test harness | `lib/testing.py` | `spec/lib-testing.md` | every test under `tools/tests/` |
-| the outbox and notes | `lib/outbox.py` | `spec/lib-outbox.md` | handoff, backlog, tooling, playbook, brief, land, slots |
-| integrator requests: schema, legacy loader, classification, owners, STOPGAP | `lib/requests.py` | `spec/lib-requests.md` | integrate, stylelint, brief, handoff |
-| lanes: naming, registry, sessions, slot pool, seeding, rescue, teardown, launch, landing log | `lib/lanes/` | `spec/lib-lanes.md` | claims, slots, lane, rescue, wtsafe, queue, lanecmd, worktreehook, landlog, brief, backlog, recompile |
+| legacy request IDs and STOPGAP references | `lib/requests.py` | `spec/lib-requests.md` | stylelint, splitcheck |
 
 ## Spec index (the kept and new tools)
 
-Core gate: `land` (+ `lane-manifest`), `verifyunit`, `stylelint`, `vtableaudit`, `undefrefs`, `flipcheck`, `datagap` (+ `dataclosure`), `langcheck`,
+Core gate: `land`, `verifyunit`, `stylelint`, `vtableaudit`, `undefrefs`, `flipcheck`, `datagap` (+ `dataclosure`), `langcheck`,
 `lanecheck` (advisory, the review's mechanical half),
 `ledger`, `recompile`, `handoff`, `playbook`, `commitlint`, `guard`, `prepcommit`, `selftest`, `objalign`, `objextab`,
 `ideas` (+ `ideas_demo`), `sync_playbook_index`, `sync_profiles`.
@@ -58,8 +56,8 @@ Core evidence: `callers`, `callees`, `accessextent`, `dossier`, `symedit`, `name
 `sectiongap`, `pairgap`, `relocdiff`, `rawsame`, `unitscore`, `symdiff`, `fnasm`, `immreloc`, `measure`, `unwindcut`, `vtslot`, `linkorder`, `textorder`, `extabdiff`, `m2cinput`, `gen_asm`,
 `typeregistry`, `declclash`, `elfsect`, `dwarfmap`, `unitinfo`.
 
-Agent plumbing: `claims`, `slots`, `lane`, `rescue`, `wtsafe`, `queue`, `lanecmd`, `worktreehook`, `landlog`, `brief` (+ `briefing`), `backlog`, `integrate`,
-`tooling`, `mergebranch` (+ the package `merge`: `unionprose`, `unionresolve`, `unionguard`), `recordmerge`, `edit`, `escape`, `profileprobe`, `install`, `doclinks`.
+Project checks: `wtsafe`, `land` and `lanecheck`.
+
 
 Matching experiments: `infer`, `frame`, `optsweep`, `mwcc_matrix`, `tryvar` (+ `variants`), `tywidth`, `unittry`, `shapesearch` (+ `shapes`), `slotmap`,
 `mwcc-debugger` (+ `regsim`), `mwlink` (+ its CLI shim `mwlink_debugger`).
@@ -75,23 +73,11 @@ outputs, Invariants and rules, Lib dependencies, Test contract, Known gaps.
 One line per tool: what it is, and **use it when ...** (moved from `docs/pipeline.md` section 9 in WP6). Paths are
 relative to `MAIN`; the contract of each tool is its spec.
 
-### The lane, the claim and the environment
+### Verification and commits
 
 | tool | use it when … |
 | --- | --- |
-| `tools/units/claims.py` | **any lane starts**: claim a unit (`--pipeline` opts into the three-phase loop, §1) — the claim cuts a fresh branch off `main`'s tip and holds a slot for the whole loop; `release` returns the slot and **fails closed** (E2, §2.3). |
-| `tools/units/slots.py` | **you need a lane directory**: `init` builds the six-slot pool, `status`/`verify` read the pool and prove a kept tree current — *a stale build tree is a lie* (§7), so reach for `verify` the moment a measurement is suspect; the reset is fail-closed. |
-| `tools/units/queue.py` | **you are choosing the next item**: `next` picks a unit, takes a free slot and prints the paste-ready spawn line with the claim's own worktree as `cwd`; it refuses while all six slots are taken, and refuses a `cwd` that resolves to MAIN. |
-| `tools/units/lanecmd.py check <cwd>` | **you built a launch line by hand**: exit 0 only for a claimed slot (on a branch with its `.used` marker) or a claim's worktree; MAIN, an unclaimed slot or any other directory exits 1 with the `slots.py acquire` remedy. `slots.py spawn` applies the same check and refuses. |
-| `tools/units/brief.py` | **you are launching a lane**: it generates `tools/units/briefs/<unit>.md`, the one file the worker reads — unit, inventory, residuals, decided items, the task, and the rules copied verbatim from the plan. *If the brief does not say it, it is not a rule.* |
-
-### The gate, the merge and the landing
-
-| tool | use it when … |
-| --- | --- |
-| `tools/units/land.py` | **you are about to put a batch on `main`**: its rows are the law (§4). `--units` takes units *or* batch paths; `--no-outbox` is for a bookkeeping row, never for a code refusal; its `--diff` grandfathers existing rule findings and refuses *added* ones. |
-| `tools/units/integrate.py` (`land.py integrate`) | **lanes filed integrator requests**: classifies them, applies the mechanical ones (renames with their sweep, owner-header declarations, STOPGAP removal) on an `integrate/<date>` branch, builds once (narrowing a failed build per declaration), pre-runs the gate's drift/lint/undefrefs/vtable rows and prints the landing line (§10.10). `--dry-run` writes nothing. |
-| `tools/units/mergebranch.py` | **a branch was cut before `main` moved**: `resolve` brings `main` in by **row replacement** (never a union, never a `src/**` union), with the rule-2 **address** sweep — it supersedes the manual merge procedure (§5). |
+| `tools/units/land.py` | Record a baseline, verify a change in the selected checkout, or explicitly commit it. See the [command guide](spec/land.md). |
 | `tools/units/flipcheck.py` | **you are deciding whether a unit may be flipped**: READY is **necessary, not sufficient**, and its relocation half does not run for an already-`Matching` unit (§8). |
 | `tools/objdiff/relocdiff.py <unit> --by-owner` | **a unit scores ~100 % and you want to know its relocations are the target's**: aligns relocations per owning symbol and compares type, symbol **name** and addend against the target object, printing only differences (`N/N relocations match`, exit 1 on any; a moved function is not a difference). Without `--by-owner` it prints both sides' tables paired by offset. objdiff scores a `bl` to the wrong symbol as equal, so this sees a wrong callee, vtable slot or pool entry that no score does. It runs on any built unit, `Matching` or not - the relocation half `flipcheck` skips for a `Matching` unit (§8). |
 | `tools/objdiff/relocdiff.py --values [<unit>...]` | **a row scores 100 % but may load the wrong constant**: per function, aligns the two sides' pool/data relocation targets by the bytes each points at (own section, or the retail DOL for another unit's `lbl_`), so a code shift is no mismatch, and prints the values that differ - in place (`wrong`), shifted (`different`), or loaded on one side only (`missing`/`extra`) (exit 1 on any; no unit = every registered unit, about 6 s; `--pairing offset` is the old same-offset rule). `flipcheck` carries it as an advisory note. |
@@ -129,7 +115,7 @@ relative to `MAIN`; the contract of each tool is its spec.
 | `tools/units/movehdr.py` | **the header layout moves**: `include/P` -> `src/P` (plus an exception table), every quoted `#include` simulated in both layouts and both search orders first, refused on any target change; `--dry-run` plans, a moved tree reports nothing to do (`spec/movehdr.md`). |
 | `tools/units/sweepcomments.py` | **comments carry stale paths or narrative history**: one comment-only pass per run (`--paths`, `--history`, `--fixes`, `--if0`), never code, strings or `#include` lines; `--list-stale` / `--markers` count what is left (`spec/sweepcomments.md`). |
 | `tools/units/factscheck.py` | **a change deletes prose**: every fact token (address, name, size) a diff removes must survive in the file, `configure.py`, `splits.txt`, `symbols.txt` or `docs/`; `--explain` says where (`spec/factscheck.md`). |
-| `tools/units/recordmerge.py` | **two lanes each hold a view of the same record header**: fold them into one definition with the checks the hand passes lacked. |
+| `tools/units/recordmerge.py` | **two translation units each hold a view of the same record header**: fold them into one definition with the checks the hand passes lacked. |
 
 ### The rules and the audits
 
@@ -139,15 +125,13 @@ relative to `MAIN`; the contract of each tool is its spec.
 | `tools/units/vtableaudit.py` | **a unit owns a code-pointer run**: find a vtable it owns but does not emit and a hand-written `+0x00` table store — rule 10 made mechanical, with `--diff` at the gate. |
 | `tools/units/datagap.py --census --unit <unit>` | **before you report a unit**: the data its target object references that no claim covers (orphans, with neighbours, section and readers) plus the strict view - the unit's sole-owned pairs as `REFUSE` or `deferred <class>`; `dataclaim.py --unit <unit>` prints the `splits.txt` edit that claims the refusable ones. |
 | `tools/units/lanecheck.py` | **before a review round**: the checks a reviewer did by hand over a branch's touched units - an owner cited by address, a gone path, "unowned" data that splits.txt owns, wrong callees and flipcheck blockers the header's RESIDUALS do not name, empty stubs, unmarked GUESS names; one `file:line \| class \| what \| hint` line each (`spec/lanecheck.md`). |
-| `tools/units/declclash.py` | **a cross-unit lane hits `(10197) illegal function overloading`**: list the function names declared more than once with *different text* in one include closure, before any source is edited. |
+| `tools/units/declclash.py` | **a cross-unit edit hits `(10197) illegal function overloading`**: list the function names declared more than once with *different text* in one include closure, before any source is edited. |
 
 ### The registers and the suite
 
 | tool | use it when … |
 | --- | --- |
-| `tools/units/backlog.py` | **you file or work the backlog**: one ranked register built from `.pi/outbox/*.json` and `.pi/notes/*.md`, with the credit ledger (one resolved item per new proposal claim). |
-| `tools/units/tooling.py` | **you file a tooling gap**: turn the reports' "Tooling and environment" entries into the ranked `docs/tooling-requests.md`, clustered by demand. |
-| `tools/selftest.py` | **before claiming green**: `--changed` maps `tools/**` diffs to selftests — a **docs** diff maps to **none**, so run `sync_profiles.py --check` and `sync_reference.py --check` by hand until the mapping lands (R7). |
+| `tools/selftest.py` | Run `--changed <base>` to select checks for changed tools, instructions and playbook files. |
 
 ### The compiler and the linker
 
@@ -171,9 +155,7 @@ checked), so the compiler's lever is absent for the linker. Gaps channels: `.pi/
 
 | tool | use it when … |
 | --- | --- |
-| `tools/units/rescue.py audit` | **you want to know if any `refs/rescue/*` holds unlanded work**: classifies `redundant` / `landed-with-drift` / `unlanded` / `unknown` (~40 s); `--prune` deletes only `redundant`. |
 | `tools/units/verifyunit.py` | **a `Matching` claim needs a byte-level backstop**: address-aware comparison, since `report.json` carries no evidence for `Matching` units (§7). |
-| `tools/units/backlog.py triage` | **the register may hold ghosts**: classifies open items resolved / stale / open from evidence and parks only what it can prove (§11). |
 | `tools/units/ledger.py` | **you need a headline number**: covered / closed / matched, re-measured, never quoted from a doc. |
 
 ## How to add a tool

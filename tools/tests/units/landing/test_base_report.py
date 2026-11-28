@@ -57,7 +57,7 @@ def record(fx, fake):
 def dry_run_problems(fx):
     problems = []
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        L.verify(str(fx.root), ["CLAUDE.md"], None, dry_run=True, no_build=True, check_outbox=False, problems=problems)
+        L.verify(str(fx.root), ["CLAUDE.md"], None, dry_run=True, no_build=True, problems=problems)
     return [p.split(" [")[0] + " [" + p.split(" [")[1].split("]")[0] + "]" for p in problems]
 
 

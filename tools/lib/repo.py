@@ -20,12 +20,8 @@ from tools.lib.git import Git
 VERSION = "RMHE08"
 #: The marker of a tree: a directory holding `configure.py`.
 MARKER = "configure.py"
-#: A slot is a sibling of MAIN named `<main>.slot<N>`.
-SLOT_RE = re.compile(r"\.slot\d+$")
-#: The one list of campaign state under `.pi/`; `state()` refuses any other name.
-STATE_NAMES = ("claims.json", "backlog.json", "land-base.json", "land-log.jsonl", "data-requests.json",
-               "merge-state.json", "ledger.json", "spend.json", "state.md", "slots", "lanes", "outbox", "notes",
-               "tasks", "bin", "ack")
+#: Supported local state used by repository tools.
+STATE_NAMES = ("land-base.json", "data-requests.json", "ledger.json", "state.md", "notes", "tmp")
 #: The originals `config.yml` pins, by the key that pins each.
 GROUND_TRUTH_KEYS = (("hash", "orig/%s/sys/main.dol" % VERSION), ("selfile_hash", "orig/%s/files/mh3.sel" % VERSION))
 
@@ -362,10 +358,6 @@ class Tree:
     def is_worktree(self) -> bool:
         """A linked git worktree: `.git` is a file."""
         return (self.root / ".git").is_file()
-
-    @property
-    def is_slot(self) -> bool:
-        return self.is_worktree and bool(SLOT_RE.search(self.root.name))
 
     def build(self, version: str | None = None) -> Path:
         return self.root / "build" / (version or self.version)

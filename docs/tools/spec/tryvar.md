@@ -25,9 +25,9 @@ python tools/flags/tryvar.py --apply <name>          # LAND the winning rewrite 
 python tools/flags/tryvar.py -u <unit> --variants v.json --symbol S --apply-best   # run, then land the winner
 python tools/flags/tryvar.py ... --rename-map pending.txt   # score as if these map renames/splits had landed
 python tools/flags/tryvar.py -u <unit> --hill FN [--lines A-B] [--max-evals N] [--apply]   # hill-climb a block
-python .claude/skills/mwcc-unit-matching/scripts/mt.py hill <unit> FN [--lines A-B]   # the same
+python .agents/skills/mwcc-unit-matching/scripts/mt.py hill <unit> FN [--lines A-B]   # the same
 python tools/flags/tryvar.py -u <unit> --permdecl FN[,FN...] [--max-lines N] [--max-perms N] [--seed N] [--plain-only] [--apply]
-python .claude/skills/mwcc-unit-matching/scripts/mt.py permdecl <unit> FN[,FN...]   # the same, as the skill spells it
+python .agents/skills/mwcc-unit-matching/scripts/mt.py permdecl <unit> FN[,FN...]   # the same, as the skill spells it
 #   (`-u/--unit U` and `--permdecl FN` may also be spelled out; `mt.permdecl_argv` forwards each part once)
 ```
 Flags: `--apply`, `--apply-best`, `--flags-extra`, `--hill`, `--json`, `--lines`, `--list`, `--max-evals`, `--max-variants`,

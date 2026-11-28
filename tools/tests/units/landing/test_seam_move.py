@@ -10,7 +10,6 @@ import unittest.mock as mock
 
 from tools.lib import project as _project
 from tools.lib import report, testing
-from tools.lib.lanes import landlog
 from tools.units.landing import api as L
 from tools.units.landing.rows import regression as R
 
@@ -167,9 +166,6 @@ def test_the_row_and_the_log(c):
     c.check("the batch records the move for the landing log", b.seam_moves, ["%s -> %s (1 functions)" % (A, B)])
     b, row = _row(([], set()), before(), after())
     c.check("the same batch with no splits move refuses as today", (row.status, b.seam_moves), ("FAIL", []))
-    ok = landlog.Attempt("worker/x", "landed", 1.0, seam_moves=tuple(b.seam_moves or ["u -> v (2 functions)"]))
-    c.check("the land log carries `seam_moves`", json.loads(ok.to_json())["seam_moves"], ["u -> v (2 functions)"])
-    c.check("... and omits the key when there is none", "seam_moves" in json.loads(landlog.Attempt("w/x", "landed", 1.0).to_json()), False)
     snap = report.snapshot({"units": [{"name": "main/u", "measures": {"fuzzy_match_percent": 1.0, "total_code": "4"},
                                         "functions": [{"name": "f", "size": "4",
                                                        "metadata": {"virtual_address": "2148025904"}}]}]})

@@ -15,7 +15,7 @@ from tools.lib import objcompare
 from tools.lib import project as _project  # the splits / map readers
 from tools.lib.project import ownership as _ownership  # dtk's auto split objects
 from tools.lib.binary.extab import unwind_entries  # the unwind records a dropped function takes with it
-from tools.lib.lanes.naming import norm_unit  # the one unit spelling rule
+from tools.lib.units import norm_unit  # the one unit spelling rule
 from tools.units import dataseams  # `.data` emission-order seams: order-only / multi-TU diagnosis
 from tools.units import poolseams  # literal pools as TU evidence: a pool difference a fold explains
 

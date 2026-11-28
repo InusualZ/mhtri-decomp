@@ -10,16 +10,13 @@ import subprocess
 import tempfile
 import unittest.mock as mock
 
-import tools.units.claims as claims
 import tools.units.dataclosure as dg
-import tools.units.merge.unionguard as ug
 import tools.units.verifyunit as vu
 from tools.lib import proc, testing
 from tools.units.landing import api as L
 
 TIER = "fixture"
 
-testing.isolate_live_state()   # no real ~/.claude/sessions: a live lane must not change the verdict
 
 
 # branch_commits() counts `main..branch`, not `<batch base>..branch`: a worker's branch is cut when the
@@ -27,7 +24,7 @@ testing.isolate_live_state()   # no real ~/.claude/sessions: a live lane must no
 # temp repos, because the check is entirely about git reachability. The unit is spelled extensionless and
 # then called with the extension: the branch must be found under either spelling (the 2026-09-23 fix).
 unit = "Pl/pl_act"
-branch = claims.branch_for(unit)
+
 
 def repo_git(path, *args):
     p = subprocess.run(["git", "-c", "user.email=selftest@example.invalid", "-c", "user.name=selftest",
@@ -64,9 +61,11 @@ def land_fixture(tmp, verify_stand_in, stage_scratch=False):
     os.makedirs(os.path.join(tmp, "src"), exist_ok=True)
     with open(os.path.join(tmp, "src", "batch.c"), "w", encoding="utf-8") as fh:
         fh.write("base\n")
+    _write_files(tmp, {".gitignore": ".pi/\n"})
     repo_git(tmp, "add", "-A")
     repo_git(tmp, "commit", "-q", "-m", "base")
     base_sha = repo_git(tmp, "rev-parse", "HEAD")
+    L.record_base(tmp)
     with open(os.path.join(tmp, "src", "batch.c"), "w", encoding="utf-8") as fh:
         fh.write("the batch\n")
     if stage_scratch:
@@ -77,8 +76,7 @@ def land_fixture(tmp, verify_stand_in, stage_scratch=False):
     buf, err = io.StringIO(), io.StringIO()
     with mock.patch.object(L.gate, "verify", verify_stand_in), \
             contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err):
-        code = L.land(tmp, ["Pl/pl_act"], None, no_build=True, check_outbox=False,
-                    release_claims=False, subject="x")
+        code = L.land(tmp, ["batch"], None, no_build=True, subject="x")
     return code, buf.getvalue(), err.getvalue(), base_sha
 
 def write_scratch(main):
@@ -174,26 +172,7 @@ def _registration_files(extra_splits="", extra_conf="", anchor_split=ANCHOR_SPLI
         ".gitignore": ".pi/\n",
     }
 
-def _resolve_fixture(tmp, branch_splits="", main_splits="", branch_conf="", main_conf="",
-                     branch_anchor_conf=CONF_ANCHOR, main_anchor_conf=CONF_ANCHOR):
-    """`main` and `worker/x` both append a registration at one anchor; -> the merge-base sha."""
-    repo_git(tmp, "init", "-q")
-    repo_git(tmp, "checkout", "-q", "-b", "main")
-    _write_tree(tmp, _registration_files())
-    base = repo_git(tmp, "rev-parse", "HEAD")
-    repo_git(tmp, "checkout", "-q", "-b", "worker/x")
-    _write_tree(tmp, _registration_files(branch_splits, branch_conf, ANCHOR_SPLIT, branch_anchor_conf))
-    repo_git(tmp, "checkout", "-q", "main")
-    _write_tree(tmp, _registration_files(main_splits, main_conf, ANCHOR_SPLIT, main_anchor_conf))
-    return base
 
-def _conflicted_worktree(tmp, branch="worker/x", name="scratch"):
-    """A scratch worktree on `branch`, with `git merge main` left mid-conflict (ours=branch)."""
-    wt = os.path.join(tmp, name)
-    repo_git(tmp, "worktree", "add", "-b", name, wt, branch)
-    subprocess.run(["git", "merge", "--no-commit", "main"], cwd=wt,
-                   capture_output=True, text=True, encoding="utf-8", errors="replace")
-    return wt
 
 
 def _land_verify_ok(main, units, base, dry_run, no_build, allow_regression=None,
@@ -340,11 +319,11 @@ def test_batch_paths_stage_and_subject(c):
     # the pre-flight names the likely cause of a foreign path whose name looks like lane scratch (the
     # `.tmp-mwcc/upstream` incident); an ordinary foreign file gets no invented cause
     check("preflight: `.tmp-*` names the mis-launch cause",
-          "cwd set to MAIN" in (L.likely_cause(".tmp-mwcc/upstream/x.c") or ""), True)
+          "temporary output" in (L.likely_cause(".tmp-mwcc/upstream/x.c") or ""), True)
     check("preflight: `.ws-*` also names lane scratch",
-          "cwd set to MAIN" in (L.likely_cause(".ws-foo/f.txt") or ""), True)
+          "temporary output" in (L.likely_cause(".ws-foo/f.txt") or ""), True)
     check("preflight: a bare `upstream` names a leftover clone",
-          "cloned upstream" in (L.likely_cause("upstream/x.c") or ""), True)
+          "upstream checkout" in (L.likely_cause("upstream/x.c") or ""), True)
     check("preflight: an ordinary foreign file gets no invented cause", L.likely_cause("NOTES.md"), None)
 
     # `land` stages the batch's own files only: a tracked change is the batch, but an untracked file that is
@@ -356,12 +335,12 @@ def test_batch_paths_stage_and_subject(c):
     check("an untracked unit source is staged", "src/Pl/pl_act.cpp" in L.land_stageable(["Pl/pl_act"], rows), True)
     check("another worker's untracked tool is not",
           "tools/units/playbook.py" in L.land_stageable(["Pl/pl_act"], rows), False)
-    check("an untracked source or header is staged",
+    check("unnamed sources and headers stay outside the commit",
           ("include/Foo.h" in L.land_stageable(["Pl/pl_act"], rows)
-           and "src/Other/other.cpp" in L.land_stageable(["Pl/pl_act"], rows)), True)
+           or "src/Other/other.cpp" in L.land_stageable(["Pl/pl_act"], rows)), False)
     check("a unit named by its own path is staged",
           "tools/units/land.py" in L.land_stageable(["tools/units/land.py"], rows), True)
-    check("a shared-file edit is staged", "configure.py" in L.land_stageable(["Pl/pl_act"], rows), True)
+    check("name a shared file to include it", "configure.py" in L.land_stageable(["Pl/pl_act", "configure.py"], rows), True)
     check("build output is never staged", "build/RMHE08/main.dol" in L.land_stageable(["Pl/pl_act"], rows), False)
     # the incident: a *tracked* `tools/` change is another stream's work unless the batch names it
     check("another worker's tracked tool edit is not staged",
@@ -381,10 +360,10 @@ def test_batch_paths_stage_and_subject(c):
           "src/RSO/runtime.c" in L.land_stageable(["Pl/pl_act"], foreign_rows, dirty_at_base), False)
     check("a path the batch names is staged even if dirty at the base",
           "src/Pl/pl_act.cpp" in L.land_stageable(["Pl/pl_act"], foreign_rows, {"src/Pl/pl_act.cpp"}), True)
-    check("a path clean at the base is still batch material",
-          "configure.py" in L.land_stageable(["Pl/pl_act"], foreign_rows, dirty_at_base), True)
-    check("without the base snapshot the old sweep is reproduced (the failure mode)",
-          "docs/plan.md" in L.land_stageable(["Pl/pl_act"], foreign_rows), True)
+    check("an unnamed shared file stays outside the commit",
+          "configure.py" in L.land_stageable(["Pl/pl_act"], foreign_rows, dirty_at_base), False)
+    check("scope is explicit even without a dirty snapshot",
+          "docs/plan.md" in L.land_stageable(["Pl/pl_act"], foreign_rows), False)
 
     # the one-command path: the gate's verdict is the decision, so a red gate can never reach `git commit`
     check("a failed gate refuses the commit", L.land_decision(False, ["src/Pl/pl_act.cpp"]),
@@ -832,7 +811,7 @@ def test_pathspec_commit(c):
         rows = L.changed_status(tmp)
         check("a rename reports both of its paths",
               ("src/old.c" in [p for _c, p in rows] and "src/new.c" in [p for _c, p in rows]), True)
-        stageable = L.land_stageable(["Pl/pl_act"], rows)
+        stageable = L.land_stageable(["batch", "old", "new"], rows)
         check("the tracked tool edit is not part of the batch", "tools/units/langcheck.py" in stageable, False)
         check("the foreign staged edit is named", L.staged_elsewhere(tmp, stageable), ["tools/units/langcheck.py"])
         L.stage_batch(tmp, stageable)
@@ -1018,13 +997,12 @@ def test_land_flow_refusals(c):
         buf, err = io.StringIO(), io.StringIO()
         with mock.patch.object(L.gate, "verify", recording_verify), \
                 contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err):
-            code = L.land(tmp, ["Pl/pl_act"], None, no_build=True, check_outbox=False,
-                        release_claims=False, subject="x")
+            code = L.land(tmp, ["Pl/pl_act"], None, no_build=True, subject="x")
         check("preflight: a foreign path before the build refuses early", code, 1)
         check("... and the expensive gate never ran", called, [])
         check("... the answer line is a REFUSED", buf.getvalue().startswith("REFUSED"), True)
-        check("... the pre-flight names the planted path", ".tmp-mwcc/upstream/x.c" in err.getvalue(), True)
-        check("... and the likely cause (a lane launched in MAIN)", "cwd set to MAIN" in err.getvalue(), True)
+        check("... the pre-flight names the planted path", ".tmp-mwcc/upstream/x.c" in buf.getvalue(), True)
+        check("... and the likely cause (a lane launched in MAIN)", "temporary output" in buf.getvalue(), True)
         check("... and nothing was committed", repo_git(tmp, "show", "HEAD:src/batch.c"), "base")
 
     with testing.temp_dir() as tmp:
@@ -1037,10 +1015,7 @@ def test_land_flow_refusals(c):
         check("... the scratch is NOT committed",
               L.run(["git", "cat-file", "-e", "HEAD:d910.json"], tmp).returncode != 0, True)
         check("... nothing is left staged", repo_git(tmp, "diff", "--cached", "--name-only"), "")
-        check("... and the caller's dump is left alone",
-              open(os.path.join(tmp, "d910.json"), encoding="utf-8").read(), "during the build\n")
-        check("... the gate log names it", "d910.json" in err, True)
-        check("... and says the tolerance is not a refusal", "never a refusal" in err, True)
+        check("build scratch is confined to the verification checkout", os.path.exists(os.path.join(tmp, "d910.json")), False)
 
     with testing.temp_dir() as tmp:
         # (b) the index already holds the scratch (the landing flow's `git add -A` did it): `land` de-indexes
@@ -1051,48 +1026,24 @@ def test_land_flow_refusals(c):
         check("... the batch is committed", repo_git(tmp, "show", "HEAD:src/batch.c"), "the batch")
         check("... the staged scratch is de-indexed and never committed",
               L.run(["git", "cat-file", "-e", "HEAD:d910.json"], tmp).returncode != 0, True)
-        check("... and the index is left otherwise empty",
-              repo_git(tmp, "diff", "--cached", "--name-only"), "")
+        check("... and the pre-staged scratch stays staged",
+              repo_git(tmp, "diff", "--cached", "--name-only"), "d910.json")
         check("... the file itself survives",
               open(os.path.join(tmp, "d910.json"), encoding="utf-8").read(), "staged by another step\n")
-        check("... and the de-indexing is named", "removed from the index" in err, True)
 
     with testing.temp_dir() as tmp:
-        # a `git reset` that fails must be REPORTED, never claimed as removed: the guarantee is "the batch can
-        # never carry a path it did not receive", and a silent failure would leave that guarantee a fiction
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        with open(os.path.join(tmp, "d910.json"), "w", encoding="utf-8") as fh:
-            fh.write("scratch\n")
-        repo_git(tmp, "add", "-A")
-        real_run = proc.run
-
-        def failing_reset(args, cwd=None, **kw):
-            if list(args[:2]) == ["git", "reset"]:
-                return subprocess.CompletedProcess(args, 1, "", "index.lock exists")
-            return real_run(args, cwd=cwd, **kw)
-
-        with mock.patch.object(proc, "run", failing_reset):
-            note = L.tolerate_scratch(tmp, ["d910.json"])
-        check("a failed unstage warns", "WARNING" in note, True)
-        check("... and names the path", "d910.json" in note, True)
-        check("... and does not claim it was removed", "removed from the index" in note, False)
-        check("... the path really is still staged",
-              repo_git(tmp, "diff", "--cached", "--name-only"), "d910.json")
-        # and the successful path: `git reset` drops the entry and leaves the file in the tree
-        check("a successful unstage reports what it removed",
-              L.tolerate_scratch(tmp, ["d910.json"]), L.scratch_note(["d910.json"])
-              + " (a staged copy was removed from the index)")
-        check("... and the file survives",
-              open(os.path.join(tmp, "d910.json"), encoding="utf-8").read(), "scratch\n")
-        check("... and is no longer staged", repo_git(tmp, "diff", "--cached", "--name-only"), "")
+        def modify_candidate(tree):
+            _write_files(tree, {"src/batch.c": "different after verification\n"})
+        code, out, _, head = land_fixture(tmp, fake_verify_with(modify_candidate))
+        check("a mutation during verification refuses", (code, "verification changed" in out), (1, True))
+        check("the caller still has the original commit", repo_git(tmp, "rev-parse", "HEAD"), head)
 
     with testing.temp_dir() as tmp:
         # (c) a foreign path outside the batch that appears during the build is refused loudly - the tolerance is
         # tool scratch only, and it does not swallow the refusal when scratch appears beside it
         code, out, _err, base_sha = land_fixture(tmp, fake_verify_with(write_foreign_root))
         check("a foreign root file during the build is refused", code, 1)
-        check("... the refusal names it", "appeared during the build: NOTES.md" in out, True)
+        check("... the refusal names it", "verification changed candidate inputs: NOTES.md" in out, True)
         check("... the refused batch is not committed", repo_git(tmp, "rev-parse", "HEAD"), base_sha)
         check("... and its message is cleared", os.path.exists(L.land_message_path(tmp)), False)
 
@@ -1100,16 +1051,16 @@ def test_land_flow_refusals(c):
         code, out, _err, base_sha = land_fixture(tmp, fake_verify_with(write_foreign))
         check("a foreign ground-truth edit is refused", code, 1)
         check("... the refusal names it",
-              "appeared during the build: config/RMHE08/build.sha1" in out, True)
+              "verification changed candidate inputs: config/RMHE08/build.sha1" in out, True)
         check("... the refused batch is not committed", repo_git(tmp, "rev-parse", "HEAD"), base_sha)
 
     with testing.temp_dir() as tmp:
         code, out, err, base_sha = land_fixture(tmp, fake_verify_with(write_both))
         check("foreign + scratch together is still refused", code, 1)
         check("... and the foreign path is the one named",
-              "appeared during the build: config/RMHE08/build.sha1" in out, True)
+              "verification changed candidate inputs: config/RMHE08/build.sha1" in out, True)
         check("... the refused batch is not committed", repo_git(tmp, "rev-parse", "HEAD"), base_sha)
-        check("... and the tolerated scratch is still named", "d910.json" in err, True)
+        check("... and scratch is confined to the candidate", os.path.isfile(os.path.join(tmp, "d910.json")), False)
 
     with testing.temp_dir() as tmp:
         # (d) a failing gate NAMES itself: the 2026-09-25 `proposal/800916FC` refusal printed only "the gate
@@ -1184,132 +1135,6 @@ def test_land_flow_refusals(c):
           "the batch itself passed" in L.failure_summary([bk_row]), True)
 
 
-def test_rescued_branch_and_already_applied(c):
-    """Cases (a) and (b) end to end."""
-    check = c.check
-    # case (a) end to end: a `--force` release deleted `worker/<label>` and parked its only copy of the work
-    # at refs/rescue/<slug>. The gate cares that the work exists as commits, so it restores the branch from
-    # the rescue ref itself (`restore_rescued_branch`) instead of refusing (2026-09-26). A real temp repo,
-    # because the whole point is git reachability, then the real `verify` on top.
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        os.makedirs(os.path.join(tmp, "src", "Pl"), exist_ok=True)
-        with open(os.path.join(tmp, "src", "Pl", "pl_act.c"), "w", encoding="utf-8") as fh:
-            fh.write("base\n")
-        with open(os.path.join(tmp, ".gitignore"), "w", encoding="utf-8") as fh:
-            fh.write(".pi/\n")
-        repo_git(tmp, "add", "-A")
-        repo_git(tmp, "commit", "-q", "-m", "base")
-        repo_git(tmp, "branch", branch)
-        repo_git(tmp, "checkout", "-q", branch)
-        with open(os.path.join(tmp, "src", "Pl", "pl_act.c"), "w", encoding="utf-8") as fh:
-            fh.write("the worker's work\n")
-        repo_git(tmp, "add", "-A")
-        repo_git(tmp, "commit", "-q", "-m", "the worker's own work")
-        rescue = claims.rescue_ref_name(unit)
-        repo_git(tmp, "update-ref", rescue, repo_git(tmp, "rev-parse", branch))
-        repo_git(tmp, "checkout", "-q", "main")
-        repo_git(tmp, "branch", "-D", branch)          # the `release --force` shape
-        check("case (a): the released branch is really gone", claims.branch_exists(tmp, branch), False)
-        check("case (a): its work is preserved at the rescue ref", claims.rescue_exists(tmp, unit), rescue)
-        check("case (a): the rescue ref is accepted as the branch's work", L.branch_problems(tmp, [unit]), [])
-        restored = L.restore_rescued_branch(tmp, unit)
-        check("case (a): the landing path restores the branch from the rescue ref", restored, branch)
-        check("... the branch exists again", claims.branch_exists(tmp, branch), True)
-        check("... and carries its work as commits", L.branch_commits(tmp, unit) > 0, True)
-        check("... so branch_problems is still empty", L.branch_problems(tmp, [unit]), [])
-        check("restoring an existing branch is a no-op", L.restore_rescued_branch(tmp, unit), None)
-        # the real `verify`, dry-run: it restores the branch during its own check and reports the gate green
-        os.makedirs(os.path.join(tmp, ".pi", "outbox"), exist_ok=True)
-        with open(claims.outbox_path(tmp, unit), "w", encoding="utf-8") as fh:
-            json.dump({"unit": unit, "worker": "a", "finished_at": "2026-01-01T00:00:00",
-                       "unit_percent": 50.0, "symbols": [{"name": "fn_1", "percent": 50.0}],
-                       "residual": "none", "measured_with": "recompile.py", "config_requests": [],
-                       "flags_probed": [], "blockers": []}, fh)
-        repo_git(tmp, "branch", "-D", branch)           # back to the released shape for the verify run
-        check("case (a): the branch is gone again", claims.branch_exists(tmp, branch), False)
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
-            code = L.verify(tmp, [unit], repo_git(tmp, "rev-parse", "HEAD"), dry_run=True, no_build=True)
-        check("case (a): the real verify passes on the rescued branch", code, 0)
-        check("... and --dry-run touched nothing (no branch created)",
-              claims.branch_exists(tmp, branch), False)
-        # the out-parameter plumbing that the classification depends on: before the fix, reusing the
-        # `problems` name for the outbox results rebound it locally and NO failed check reached the caller's
-        # list (so `land`'s refusal could not name anything). A real verify must populate it.
-        problems = []
-        repo_git(tmp, "update-ref", "-d", rescue)      # no rescue ref: the branch is genuinely gone
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            code = L.verify(tmp, [unit], repo_git(tmp, "rev-parse", "HEAD"), dry_run=True, no_build=True,
-                          check_outbox=True, problems=problems)
-        check("case (a): a failed check reaches verify's problems out-param", code, 1)
-        check("... and it carries the BOOKKEEPING tag",
-              any("[BOOKKEEPING]" in p for p in problems), True)
-        check("... naming the branch check",
-              any(p.startswith("every unit's branch carries its work as commits") for p in problems), True)
-        # the outbox row and `land --branch`: a pilot/worktree branch has no per-unit outbox and is not asked
-        # for one; a `worker/*` claim branch with no outbox is WARNED, never refused (2026-10-05: the outbox is a
-        # bookkeeping record; the branch-commits row stays the "the work exists" refusal)
-        os.remove(claims.outbox_path(tmp, unit))
-        outbox_rows, outbox_warned, codes = {}, {}, {}
-        for name in ("pilot/net-l3", "worker/pl-act-zz99"):
-            repo_git(tmp, "checkout", "-q", "-b", name)
-            with open(os.path.join(tmp, "src", "Pl", "pl_act.c"), "a", encoding="utf-8") as fh:
-                fh.write(name + "\n")
-            repo_git(tmp, "commit", "-q", "-am", name)
-            repo_git(tmp, "checkout", "-q", "main")
-            seen, warned = [], []
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                codes[name] = L.verify(tmp, [unit], repo_git(tmp, "rev-parse", "HEAD"), dry_run=True, no_build=True,
-                                       problems=seen, branch=name, warnings=warned)
-            outbox_rows[name] = any(p.startswith("every unit's outbox validates") for p in seen)
-            outbox_warned[name] = any(w.startswith("every unit's outbox validates: ") for w in warned)
-        check("outbox: a non-claim branch with no outbox passes the row and warns nothing",
-              (outbox_rows["pilot/net-l3"], outbox_warned["pilot/net-l3"]), (False, False))
-        check("outbox: a worker/* branch with no outbox is WARNED (the warnings out-param), not refused",
-              (outbox_rows["worker/pl-act-zz99"], outbox_warned["worker/pl-act-zz99"], codes["worker/pl-act-zz99"]),
-              (False, True, 0))
-        check("outbox: the skip note names the branch", "pilot/x" in (L.outbox_skip_note("pilot/x") or ""), True)
-        check("outbox: no --branch is strict", L.outbox_skip_note(None), None)
-
-    # case (b) end to end: the batch was applied to the working tree *before* `record-base` ran, so the base's
-    # dirty snapshot recorded the batch's own edits as foreign and `land_stageable` had nothing to stage. The
-    # old `land` refused "the gate passed but no batch path is stageable" straight after "READY: every check
-    # passed" and the batch was committed by hand. The new `land` names the ordering, and --already-applied
-    # stages the paths instead (2026-09-26).
-    check("case (b): an applied-before-base batch is detected",
-          L.looks_already_applied([(" M", "src/batch.c")], {"src/batch.c"}), True)
-    check("case (b): a clean batch is not", L.looks_already_applied([(" M", "src/batch.c")], set()), False)
-    check("case (b): a batch with no changed path is not", L.looks_already_applied([], {"src/batch.c"}), False)
-    check("case (b): a path outside the batch is not the signature",
-          L.looks_already_applied([("??", "orig/RMHE08/sys/main.dol")], {"orig/RMHE08/sys/main.dol"}), False)
-
-
-    with testing.temp_dir() as tmp:
-        base_sha = already_applied_repo(tmp)
-        check("case (b): record-base snapshotted the applied path as dirty",
-              "src/Pl/pl_act.c" in L.base_dirty_paths(tmp), True)
-        buf = io.StringIO()
-        with mock.patch.object(L.gate, "verify", fake_verify_with(lambda main: None)), \
-                contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
-            code = L.land(tmp, ["Pl/pl_act"], None, no_build=True, check_outbox=False,
-                        release_claims=False, subject="x")
-        check("case (b): without --already-applied land refuses", code, 1)
-        check("... and says plainly the batch is already applied", "already applied" in buf.getvalue(), True)
-        check("... and never commits", repo_git(tmp, "rev-parse", "HEAD"), base_sha)
-    with testing.temp_dir() as tmp:
-        base_sha = already_applied_repo(tmp)
-        buf = io.StringIO()
-        with mock.patch.object(L.gate, "verify", fake_verify_with(lambda main: None)), \
-                contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
-            code = L.land(tmp, ["Pl/pl_act"], None, no_build=True, check_outbox=False,
-                        release_claims=False, subject="x", already_applied=True)
-        check("case (b): --already-applied lands the batch (no manual commit)", code, 0)
-        check("... the answer line says LANDED", L.answer_line(buf.getvalue()).startswith("LANDED"), True)
-        check("... the batch file is committed", repo_git(tmp, "show", "HEAD:src/Pl/pl_act.c"),
-              "the batch, applied before record-base")
-        check("... and the base commit is the commit before it", repo_git(tmp, "rev-parse", "HEAD~1"), base_sha)
 
 
 SPLIT_BASE = {"configure.py": "Object(NonMatching, 'nw4r/old.cpp')\n",
@@ -1355,7 +1180,8 @@ def split_repo(tmp, foreign_tool=False):
 def test_already_applied_commits_every_measured_path(c):
     """--already-applied commits every changed batch path the gate measured, or refuses and lists the rest."""
     check = c.check
-    units = ["nw4r/ut_a", "nw4r/ut_b"]
+    units = ["nw4r/ut_a", "nw4r/ut_b", "src/nw4r", "configure.py", "config/RMHE08/splits.txt",
+             "config/RMHE08/symbols.txt", "docs/nw4r.md"]
     with testing.temp_dir() as tmp:
         base_sha = split_repo(tmp)
         check("split: the base snapshot holds only part of the batch (the heuristic is false)",
@@ -1370,8 +1196,7 @@ def test_already_applied_commits_every_measured_path(c):
 
         with mock.patch.object(L.gate, "verify", recording_verify), \
                 contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
-            code = L.land(tmp, units, None, no_build=True, check_outbox=False, release_claims=False,
-                          subject="game/nw4r: split", already_applied=True)
+            code = L.land(tmp, units, None, no_build=True, subject="game/nw4r: split", already_applied=True)
         check("split: --already-applied lands", (code, L.answer_line(buf.getvalue())[:6]), (0, "LANDED"))
         check("land hands its --message to the gate, so the subject row lints the committed text",
               seen_message, ["game/nw4r: split"])
@@ -1388,19 +1213,41 @@ def test_already_applied_commits_every_measured_path(c):
         buf = io.StringIO()
         with mock.patch.object(L.gate, "verify", fake_verify_with(lambda main: None)), \
                 contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
-            code = L.land(tmp, units, None, no_build=True, check_outbox=False, release_claims=False,
-                          subject="game/nw4r: split", already_applied=True)
+            code = L.land(tmp, units, None, no_build=True, subject="game/nw4r: split", already_applied=True)
         answer = L.answer_line(buf.getvalue())
-        check("near miss: an unnamed tools/ edit refuses the landing", (code, answer[:7]), (1, "REFUSED"))
-        check("... naming the path it would leave behind", "tools/units/other.py" in answer, True)
-        check("... and nothing else", "configure.py" in answer, False)
-        check("... and commits nothing", repo_git(tmp, "rev-parse", "HEAD"), base_sha)
-        check("... and sweeps nothing into the index", repo_git(tmp, "diff", "--cached", "--name-only"), "")
+        check("the named split lands beside an unrelated tool edit", (code, answer[:6]), (0, "LANDED"))
+        check("the committed tool is still the base version", repo_git(tmp, "show", "HEAD:tools/units/other.py"),
+              repo_git(tmp, "show", base_sha + ":tools/units/other.py"))
         check("... and leaves the edit in the tree", repo_git(tmp, "status", "--porcelain", "tools"),
               "M tools/units/other.py")
     check("left_behind: a scratch dump, an outside path and a base-dirty path are not reported",
           L.left_behind([("??", "d910.json"), ("??", "orig/x.dol"), (" M", "docs/a.md"), (" M", "tools/x.py")],
                         [], {"docs/a.md"}), ["tools/x.py"])
+
+
+def test_isolated_header_and_source(c):
+    with testing.temp_dir() as root:
+        fx = testing.GitFixture(root).init()
+        fx.commit({".gitignore": ".pi/\n", "src/demo.c": "base\n", "src/other.c": "independent\n"}, "base")
+        L.record_base(root)
+        _write_files(root, {"src/demo.c": '#include "required.h"\n', "src/required.h": "/* header */\n",
+                            "src/other.c": "#error unrelated edit\n", "docs/other.md": "unrelated index entry\n"})
+        repo_git(root, "add", "src/required.h", "docs/other.md")
+        def verify(tree, *args, **kw):
+            if not pathlib.Path(tree, "src/required.h").is_file():
+                kw["problems"].append("missing required.h")
+                return 1
+            c.check("verification reads the unrelated source from HEAD",
+                    pathlib.Path(tree, "src/other.c").read_text().strip(), "independent")
+            L.write_land_message(tree, "game/demo: include required header\n")
+            return 0
+        with mock.patch.object(L.gate, "verify", verify), contextlib.redirect_stdout(io.StringIO()):
+            c.check("an omitted dependency refuses", L.land(root, ["src/demo.c"], None, True), 1)
+            c.check("both named paths land", L.land(root, ["src/demo.c", "src/required.h"], None, True), 0)
+        c.check("only the verified source and header landed", repo_git(root, "diff", "--name-only", "HEAD^", "HEAD").splitlines(),
+                ["src/demo.c", "src/required.h"])
+        c.check("the unrelated index entry survives", repo_git(root, "diff", "--cached", "--name-only"), "docs/other.md")
+        c.check("the unrelated working copy survives", repo_git(root, "diff", "--name-only"), "src/other.c")
 
 
 def test_command_detail(c):
@@ -1437,7 +1284,7 @@ def test_command_detail(c):
     check("... and not just 'build stopped'", ninja_detail.rstrip().endswith("subcommand failed."), False)
 
 
-def test_record_base_and_branch_commits(c):
+def test_record_base(c):
     """The dirty snapshot, branch_commits, rescue refs."""
     check = c.check
     # the snapshot the guard reads: `record_base` must capture what was dirty when it ran, so a path the
@@ -1456,6 +1303,14 @@ def test_record_base_and_branch_commits(c):
         with open(os.path.join(tmp, "src", "a.c"), "w", encoding="utf-8") as fh:
             fh.write("foreign\n")
         data = L.record_base(tmp)
+        for label, snapshot, expected in (
+                ("recorded snapshot", data, True),
+                ("another checkout", dict(data, worktree=tmp + "-other"), False),
+                ("another revision", dict(data, base="0" * 40), False),
+                ("legacy snapshot", {"base": data["base"]}, False)):
+            batch = L.Batch(main=tmp, units=[], unit_units=[], base=data["base"], recorded=snapshot)
+            L.base_row(batch)
+            check("baseline identity: " + label, batch.ok, expected)
         check("record_base snapshots the dirty set", data.get("dirty_at_base"), ["src/a.c"])
         check("the snapshot is read back", L.base_dirty_paths(tmp), {"src/a.c"})
         with open(os.path.join(tmp, "CLAUDE.md"), "w", encoding="utf-8") as fh:
@@ -1466,229 +1321,52 @@ def test_record_base_and_branch_commits(c):
               "CLAUDE.md" in L.land_stageable(["CLAUDE.md"], L.changed_status(tmp), L.base_dirty_paths(tmp)), True)
         check("... and one the batch does not name, dirty at the base, is left alone",
               "CLAUDE.md" in L.land_stageable(["src/a.c"], L.changed_status(tmp), L.base_dirty_paths(tmp)), False)
-        check("... and the clean-tree gate treats it as dirt", "CLAUDE.md" in (L.require_clean_tree(tmp) or ""), True)
-
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        repo_commit(tmp, "claim-time main")
-        repo_git(tmp, "branch", branch)          # the worker branch is cut here
-        repo_git(tmp, "checkout", "-q", branch)
-        repo_commit(tmp, "the worker's own work")  # committed on the branch
-        repo_git(tmp, "checkout", "-q", "main")
-        check("a branch with commits ahead of main passes", L.branch_commits(tmp, unit) > 0, True)
-        check("the .cpp spelling finds the same branch", L.branch_commits(tmp, unit + ".cpp"),
-              L.branch_commits(tmp, unit))
-
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        repo_commit(tmp, "claim-time main")
-        repo_git(tmp, "branch", branch)          # cut, but nothing committed on it
-        check("a branch with no commits ahead of main fails", L.branch_commits(tmp, unit), 0)
-
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        repo_commit(tmp, "claim-time main")
-        repo_git(tmp, "branch", branch)          # cut before the batch base
-        repo_commit(tmp, "the batch base")        # main moves on while the worker works
-        repo_git(tmp, "checkout", "-q", branch)
-        repo_commit(tmp, "the worker's own work")
-        repo_git(tmp, "checkout", "-q", "main")
-        check("a branch cut before the batch base still passes with commits ahead",
-              L.branch_commits(tmp, unit) > 0, True)
-
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        repo_commit(tmp, "claim-time main")
-        check("a missing worker branch fails", L.branch_commits(tmp, unit), 0)
-
-    # a `--force` release deletes the branch and parks the work at refs/rescue/<slug>. The gate's need is that
-    # the work exists as commits, so a rescue ref carrying commits is ACCEPTED as the branch's work (2026-09-26
-    # case (a)); a rescue ref with no commits of its own, or none at all, is still reported.
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        repo_commit(tmp, "claim-time main")
-        rescue = claims.rescue_ref_name(unit)
-        repo_git(tmp, "update-ref", rescue, repo_git(tmp, "rev-parse", "HEAD"))
-        problems = L.branch_problems(tmp, [unit])
-        check("a rescue ref with no commits of its own is reported", len(problems), 1)
-        check("... and names the rescue ref", rescue in problems[0], True)
-        check("... and names the missing branch", claims.branch_for(unit) in problems[0], True)
-        # a rescue ref that carries the worker's commits IS the branch's work
-        repo_git(tmp, "checkout", "-q", "-b", "tmpwork")
-        repo_commit(tmp, "the worker's own work")
-        repo_git(tmp, "update-ref", rescue, repo_git(tmp, "rev-parse", "tmpwork"))
-        repo_git(tmp, "checkout", "-q", "main")
-        repo_git(tmp, "branch", "-D", "tmpwork")
-        check("a rescue ref carrying commits is accepted", L.branch_problems(tmp, [unit]), [])
-        check("... and restore_rescued_branch puts the real branch back",
-              L.restore_rescued_branch(tmp, unit), claims.branch_for(unit))
-        check("... which then carries the work", L.branch_commits(tmp, unit) > 0, True)
-        check("a missing branch with no rescue ref is still reported", len(L.branch_problems(tmp, ["Nope/none"])), 1)
 
 
-def test_outbox_and_release(c):
-    """Outbox lookup and validation, the release plan, the summary."""
+
+def test_checkout_cli(c):
     check = c.check
     with testing.temp_dir() as tmp:
-        os.makedirs(os.path.join(tmp, ".pi", "outbox"), exist_ok=True)
-        claims.save_registry(tmp, {"Pl/pl_act": {"branch": claims.branch_for("Pl/pl_act") + "-dd6e"}})
-        json.dump(entry, open(os.path.join(tmp, ".pi", "outbox", claims.slug("Pl/pl_act") + "-dd6e.json"), "w"))
-        check("a branch-derived outbox is found", L.outbox_units(tmp, ["Pl/pl_act"]), (["Pl/pl_act"], []))
-        # the same entry under the unit-path slug is not what brief.py wrote, so the gate must not accept it
-        os.remove(os.path.join(tmp, ".pi", "outbox", claims.slug("Pl/pl_act") + "-dd6e.json"))
-        json.dump(entry, open(os.path.join(tmp, ".pi", "outbox", claims.slug("Pl/pl_act") + ".json"), "w"))
-        ok_units, problems = L.outbox_units(tmp, ["Pl/pl_act"])
-        check("an outbox under the unit-path slug is not found", ok_units, [])
-        check("and is reported as missing", "no outbox" in (problems[0] if problems else ""), True)
-
-    # the case that failed: a registry keyed by the extensionless name, the gate asked for the .c spelling.
-    # `land.py verify --units Camellia/camellia.c` must read the same outbox as `Camellia/camellia`.
-    with testing.temp_dir() as tmp:
-        os.makedirs(os.path.join(tmp, ".pi", "outbox"), exist_ok=True)
-        claims.save_registry(tmp, {"Camellia/camellia": {"branch": "worker/camellia-67ed"}})
-        json.dump(dict(entry, unit="Camellia/camellia"),
-                  open(os.path.join(tmp, ".pi", "outbox", "camellia-67ed.json"), "w"))
-        check("the extensionless spelling finds the outbox", L.outbox_units(tmp, ["Camellia/camellia"])[1], [])
-        check("the .c spelling finds the same outbox", L.outbox_units(tmp, ["Camellia/camellia.c"])[1], [])
-        check("both spellings resolve to one unit",
-              L.outbox_units(tmp, ["Camellia/camellia"])[0] == L.outbox_units(tmp, ["Camellia/camellia.c"])[0], True)
-        check("the outbox path ignores the spelling",
-              claims.outbox_path(tmp, "Camellia/camellia.c"), claims.outbox_path(tmp, "Camellia/camellia"))
-
-    # a batch whose `--units` names a HEADER: the path carries a file extension, so `is_batch_path` marks it and
-    # `unit_rows` drops it from every unit-shaped row. The outbox row used to run over the raw `--units` list,
-    # so the header was validated as a unit and demanded `residual`/`flags_probed` - a BOOKKEEPING refusal while
-    # every real gate row passed (2026-09-28, landed with `--no-outbox`). The fixture gives the header a
-    # non-unit outbox deliberately: if the row ever runs on it again, this check fails.
-    with testing.temp_dir() as tmp:
-        os.makedirs(os.path.join(tmp, "include", "Network"))
-        open(os.path.join(tmp, "include", "Network", "network_state.h"), "w").write("/* h */\n")
-        os.makedirs(os.path.join(tmp, ".pi", "outbox"), exist_ok=True)
-        header = "include/Network/network_state.h"
-        json.dump({"unit": header, "worker": "a", "finished_at": "2026-01-01T00:00:00",
-                   "unit_percent": 1.0, "symbols": [{"name": "x", "percent": 1.0}],
-                   "measured_with": "n/a", "config_requests": [], "blockers": []},
-                  open(claims.outbox_path(tmp, header), "w"))
-        json.dump(entry, open(claims.outbox_path(tmp, "Pl/pl_act"), "w"))
-        check("a header is a batch path, not a unit", L.is_batch_path(tmp, header), True)
-        _ok, raw_problems = L.outbox_units(tmp, [header, "Pl/pl_act"])
-        check("validating the raw list treats the header as a unit (the bug)", bool(raw_problems), True)
-        check("unit_rows drops the header from the unit-shaped rows", L.unit_rows(tmp, [header, "Pl/pl_act"]),
-              ["Pl/pl_act"])
-        check("the outbox row then validates only the unit",
-              L.outbox_units(tmp, L.unit_rows(tmp, [header, "Pl/pl_act"])), (["Pl/pl_act"], []))
-
-    # a multi-unit batch: one outbox names both units' symbols. Validating it against one unit at a time made
-    # every symbol of the other unit "not owned", so the batch could only land with --no-outbox (which turns
-    # the outbox check off entirely). The row now reads the batch's whole owned set.
-    with testing.temp_dir() as tmp:
-        cfg = os.path.join(tmp, "config", "RMHE08")
-        os.makedirs(cfg)
-        with open(os.path.join(cfg, "splits.txt"), "w", encoding="utf-8") as fh:
-            fh.write("A/a.c:\n    .text start:0x100 end:0x200\nB/b.c:\n    .text start:0x200 end:0x300\n")
-        with open(os.path.join(cfg, "symbols.txt"), "w", encoding="utf-8") as fh:
-            fh.write("fn_a = .text:0x100; // type:function size:0x10\n"
-                     "fn_b = .text:0x200; // type:function size:0x10\n")
-        os.makedirs(os.path.join(tmp, ".pi", "outbox"), exist_ok=True)
-        branch = "worker/two-units-abcd"
-        obx = os.path.join(tmp, ".pi", "outbox", claims.slug_of_branch(branch) + ".json")
-        json.dump(dict(entry, unit="A/a.c + B/b.c",
-                       symbols=[{"name": "fn_a", "percent": 50.0}, {"name": "fn_b", "percent": 50.0}]),
-                  open(obx, "w"))
-        check("a multi-unit outbox validates against the batch's whole owned set",
-              L.outbox_units(tmp, ["A/a", "B/b"], branch=branch), (["A/a", "B/b"], []))
-        # typo/stale detection stays: a symbol no batch unit owns is still refused
-        json.dump(dict(entry, unit="A/a.c + B/b.c", symbols=[{"name": "fn_zzz", "percent": 50.0}]),
-                  open(obx, "w"))
-        check("... but a symbol no batch unit owns is still refused",
-              bool(L.outbox_units(tmp, ["A/a", "B/b"], branch=branch)[1]), True)
-
-    # the teardown step (owner's rule): a green gate releases the batch's claims, a failed one leaves them
-    green = [("ground truth", True, "", ""), ("ok", True, "", "")]
-    red = [("ground truth", True, "", ""), ("ok was recreated by THIS run", False, "stale stamp", "")]
-    check("a green gate releases the batch's claims", L.release_plan(green, ["Pl/pl_act"], True), ["Pl/pl_act"])
-    check("a failed gate leaves the claims alone", L.release_plan(red, ["Pl/pl_act"], True), [])
-    check("--no-release turns the teardown off", L.release_plan(green, ["Pl/pl_act"], False), [])
-    check("an empty batch releases nothing", L.release_plan(green, [], True), [])
-    # the 2026-09-23 bug: `--no-worker-units` skipped the outbox check *and* the release, so teardowns stopped
-    # for a dozen landings. The two opt-outs are independent now: skipping the outbox check must not skip this.
-    check("release runs when the outbox check is off",
-          L.release_plan(green, ["Pl/pl_act"], True, check_outbox=False), ["Pl/pl_act"])
-    check("... and is unchanged by it", L.release_plan(green, ["Pl/pl_act"], True, check_outbox=True),
-          L.release_plan(green, ["Pl/pl_act"], True, check_outbox=False))
-    check("--no-release still stops it with the outbox check off",
-          L.release_plan(green, ["Pl/pl_act"], False, check_outbox=False), [])
-    check("summary delta", L.summary({"closed": 284, "matched": 217}, {"closed": 290, "matched": 223}),
-          "closed 284 -> 290, matched 217 -> 223")
-    check("summary tolerates a missing side", L.summary({}, {}), "(ledger numbers unavailable)")
+        primary = os.path.join(tmp, "primary")
+        work = os.path.join(tmp, "matching")
+        os.mkdir(primary)
+        repo_git(primary, "init", "-q")
+        repo_commit(primary, "fixture")
+        repo_git(primary, "worktree", "add", "-q", "-b", "matching", work)
+        repo_commit(work, "worktree revision")
+        with mock.patch.object(L.common, "worktree_root", return_value=L.common.worktree_root(work)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.object(sys, "argv", ["land.py", "record-base", "--json"]):
+                check("record a baseline in a linked checkout", L.main(), 0)
+            check("record the linked checkout's revision", L.read_base(work)["base"],
+                  repo_git(work, "rev-parse", "HEAD"))
+            check("leave the primary checkout's baseline alone", L.read_base(primary), {})
+            with mock.patch.object(sys, "argv", ["land.py", "verify", "--units", "hud/a,hud/b"]), \
+                    mock.patch.object(L.gate, "verify", return_value=0) as verify:
+                check("verify from a linked checkout", L.main(), 0)
+                call = verify.call_args
+                check("verify the selected checkout", os.path.samefile(call.args[0], work), True)
+                check("keep multiple units", call.args[1], ["hud/a", "hud/b"])
+            message = L.write_land_message(work, "fixture")
+            check("each checkout has its own message", os.path.exists(L.land_message_path(primary)), False)
+            check("message in the linked checkout's git directory", os.path.exists(message), True)
 
 
-def test_branch_guards_and_cli(c):
-    """The branch guards and record-base/verify through main()."""
-    check = c.check
-    # the branch guard: `land` runs on `main`, never on a worker's branch. The incident (2026-09-24): a worker
-    # told to "branch and commit there" ran `git checkout -b tools/stylelint-rule2-unsplit` in MAIN's checkout,
-    # so MAIN's HEAD left `main` and the next 14 landings went onto that branch while the `main` ref sat at
-    # `e3ade082`. the landing path keys off `main`, so a stale `main` does not fail - it
-    # silently changes what its diff means. The gate must refuse before any check runs.
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        repo_commit(tmp, "claim-time main")
-        check("landing on main passes the branch guard", L.branch_error(tmp), None)
-        repo_git(tmp, "checkout", "-q", "-b", "throwaway-check")
-        err = L.branch_error(tmp)
-        check("a land off main is refused", err is not None, True)
-        check("... the refusal names the branch it found", "throwaway-check" in (err or ""), True)
-        check("... and tells the caller to checkout main", "git checkout main" in (err or ""), True)
-        # the refusal path itself: exit 1, no gate, and the stale message is cleared like every other refusal
-        L.write_land_message(tmp, "land: stale batch\n")
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            code = L.land(tmp, ["Pl/pl_act"], None, no_build=True, subject="x")
-        check("a land off main refuses with exit 1", code, 1)
-        check("... the refusal names the branch", "throwaway-check" in buf.getvalue(), True)
-        check("... and the stale message is cleared", os.path.exists(L.land_message_path(tmp)), False)
-
-    # `record-base` and `verify` are the landing path's two other manual entry points. They read MAIN's tree,
-    # but MAIN is resolved from wherever the caller stands (`rc.main_root`), so both must refuse a caller that
-    # is not on `main` - a worker's worktree is on the claim's branch, not main, and a MAIN left on a throwaway
-    # branch would record the wrong HEAD. `caller_branch_error` is `branch_error` asked about the caller's tree;
-    # the entry points themselves are exercised through `main()` with the worktree root pointed at a temp repo.
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        repo_commit(tmp, "claim-time main")
-        check("record-base/verify on main pass the caller guard", L.caller_branch_error(tmp), None)
-        repo_git(tmp, "checkout", "-q", "-b", "throwaway-check")
-        err = L.caller_branch_error(tmp)
-        check("a record-base/verify off main is refused", err is not None, True)
-        check("... the refusal names the branch it found", "throwaway-check" in (err or ""), True)
-        check("... and tells the caller to checkout main", "git checkout main" in (err or ""), True)
-        # the normal path: `record-base` from a tree on `main` still records that HEAD
-        repo_git(tmp, "checkout", "-q", "main")
-        with mock.patch.object(L.common, "worktree_root", return_value=tmp), \
-                mock.patch.object(sys, "argv", ["land.py", "record-base", "--json"]):
-            buf = io.StringIO()
-            with contextlib.redirect_stdout(buf):
-                code = L.main()
-        check("record-base on main still runs", code, 0)
-        check("... and records the base it read", L.read_base(tmp).get("base"), repo_git(tmp, "rev-parse", "HEAD"))
-        # both entry points refuse a caller off `main`, before reading or writing anything
-        repo_git(tmp, "checkout", "-q", "throwaway-check")
-        for cmd in ("record-base", "verify"):
-            with mock.patch.object(L.common, "worktree_root", return_value=tmp), \
-                    mock.patch.object(sys, "argv", ["land.py", cmd]):
-                buf = io.StringIO()
-                with contextlib.redirect_stdout(buf):
-                    code = L.main()
-            check("land.py %s off main refuses" % cmd, code, 1)
-            check("... names the branch it found", "throwaway-check" in buf.getvalue(), True)
+def test_committed_baseline(c):
+    with testing.temp_dir() as tree:
+        repo_git(tree, "init", "-q")
+        repo_commit(tree, "base")
+        snapshot = L.record_base(tree)
+        base = snapshot["base"]
+        repo_commit(tree, "committed change")
+        batch = L.Batch(main=tree, units=["f.txt"], unit_units=[], base=base, recorded=snapshot)
+        L.base_row(batch)
+        c.check("implicit stale baseline refuses", batch.ok, False)
+        batch.checks.clear()
+        batch.extra["comparison_base"] = base
+        L.base_row(batch)
+        c.check("explicit recorded ancestor passes", batch.ok, True)
+        c.check("include the committed change", ("M", "f.txt") in L.common.verification_status(tree, base), True)
 
 
 def test_band_boundary(c):
@@ -1776,301 +1454,8 @@ def test_band_boundary(c):
         check("band: a source-only batch is silent", L.band_ownership_warnings(tmp, base_sha), [])
 
 
-def test_resolver(c):
-    """The registration append-conflict resolver."""
-    check = c.check
-
-    with testing.temp_dir() as tmp:
-        base = _resolve_fixture(
-            tmp,
-            branch_splits="menu/branch.cpp:\n\t.text       start:0x80000800 end:0x80001000\n",
-            main_splits="menu/main.cpp:\n\t.text       start:0x80001000 end:0x80002000\n",
-            branch_conf='            Object(NonMatching, "menu/branch.cpp"),\n',
-            main_conf='            Object(NonMatching, "menu/main.cpp"),\n')
-        wt = _conflicted_worktree(tmp)
-        result = L.resolve_conflicts(wt, tmp, "worker/x", base=base)
-        check("resolve: the append conflict is union-resolved", result.get("ok"), True)
-        text = open(os.path.join(wt, "config", "RMHE08", "splits.txt"), encoding="utf-8").read()
-        check("resolve: both bands are kept",
-              "menu/branch.cpp" in text and "menu/main.cpp" in text, True)
-        check("resolve: main's own unit is not dropped", "anchor.cpp" in text, True)
-        check("resolve: the branch's block is first (address order)",
-              text.index("menu/branch.cpp") < text.index("menu/main.cpp"), True)
-        check("resolve: no conflict marker survives",
-              "<<<<<<<" in text or ">>>>>>>" in text, False)
-        check("resolve: exactly the two scoped paths are staged",
-              sorted(p for p in repo_git(wt, "diff", "--cached", "--name-only").splitlines() if p),
-              ["config/RMHE08/splits.txt", "configure.py"])
-        check("resolve: no unmerged path is left", ug.unmerged(wt), {})
-        repo_git(tmp, "worktree", "remove", "--force", wt)
-        repo_git(tmp, "branch", "-D", "scratch")
-
-    with testing.temp_dir() as tmp:
-        # An UNSAFE union: both sides changed the same existing line - unionguard must refuse, and the
-        # tree must keep its markers for a hand resolution.
-        base = _resolve_fixture(
-            tmp,
-            branch_anchor_conf='            Object(NonMatching, "anchor_branch.cpp"),\n',
-            main_anchor_conf='            Object(Matching, "anchor.cpp"),\n')
-        wt = _conflicted_worktree(tmp)
-        result = L.resolve_conflicts(wt, tmp, "worker/x", base=base)
-        check("unsafe union: land refuses", result.get("ok"), False)
-        check("... and names unionguard", "unionguard refused" in result.get("reason", ""), True)
-        check("... naming the overlap reason", "same region" in result.get("reason", ""), True)
-        conf = open(os.path.join(wt, "configure.py"), encoding="utf-8").read()
-        check("... leaving the conflict for a hand resolution", "<<<<<<<" in conf, True)
-        repo_git(tmp, "worktree", "remove", "--force", wt)
-        repo_git(tmp, "branch", "-D", "scratch")
-
-    with testing.temp_dir() as tmp:
-        # The invariant unionguard CANNOT see: both sides append disjointly (empty base), but their brand
-        # bands claim the *same* address range. The union is textually safe and would overlap - the
-        # assertion is what refuses it, and nothing is written.
-        base = _resolve_fixture(
-            tmp,
-            branch_splits="menu/dup.cpp:\n\t.text       start:0x80000900 end:0x80000940\n",
-            main_splits="menu/dup2.cpp:\n\t.text       start:0x80000920 end:0x80000960\n",
-            branch_conf='            Object(NonMatching, "menu/dup.cpp"),\n',
-            main_conf='            Object(NonMatching, "menu/dup2.cpp"),\n')
-        wt = _conflicted_worktree(tmp)
-        result = L.resolve_conflicts(wt, tmp, "worker/x", base=base)
-        check("invariant: a textually-safe but overlapping union is refused",
-              result.get("ok"), False)
-        check("... the reason names the overlap", "overlapping" in result.get("reason", ""), True)
-        check("... and carries the violation list", bool(result.get("violations")), True)
-        text = open(os.path.join(wt, "config", "RMHE08", "splits.txt"), encoding="utf-8").read()
-        check("... nothing was written (markers still present)", "<<<<<<<" in text, True)
-        repo_git(tmp, "worktree", "remove", "--force", wt)
-        repo_git(tmp, "branch", "-D", "scratch")
-
-    with testing.temp_dir() as tmp:
-        # A conflict outside the scope (a header) is a content conflict, never a union.
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        _write_tree(tmp, {"include/shared.h": "int shared = 0;\n", "src/anchor.cpp": "int a;\n"})
-        repo_git(tmp, "checkout", "-q", "-b", "worker/x")
-        _write_tree(tmp, {"include/shared.h": "int shared = 1;\n"})
-        repo_git(tmp, "checkout", "-q", "main")
-        _write_tree(tmp, {"include/shared.h": "int shared = 2;\n"})
-        wt = _conflicted_worktree(tmp)
-        result = L.resolve_conflicts(wt, tmp, "worker/x", base=repo_git(tmp, "merge-base", "main", "worker/x"))
-        check("scope: a header conflict is refused", result.get("ok"), False)
-        check("... naming it as outside the registration scope",
-              "outside the registration scope" in result.get("reason", ""), True)
-        check("... and the header is left alone",
-              "<<<<<<<" in open(os.path.join(wt, "include", "shared.h"), encoding="utf-8").read(), True)
-        repo_git(tmp, "worktree", "remove", "--force", wt)
-        repo_git(tmp, "branch", "-D", "scratch")
-
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        _write_tree(tmp, {"src/a.cpp": "int a;\n"})
-        result = L.resolve_conflicts(tmp, tmp, "main", base=None)
-        check("MAIN is refused as a resolution tree", result.get("ok"), False)
-        check("... naming MAIN", "inside MAIN" in result.get("reason", ""), True)
-
-    with testing.temp_dir() as tmp:
-        # scratch_resolve: the merger lane's operation - a temp worktree, `git merge main`, resolve,
-        # commit - with MAIN's HEAD provably untouched.
-        base = _resolve_fixture(
-            tmp,
-            branch_splits="menu/branch.cpp:\n\t.text       start:0x80000800 end:0x80001000\n",
-            main_splits="menu/main.cpp:\n\t.text       start:0x80001000 end:0x80002000\n",
-            branch_conf='            Object(NonMatching, "menu/branch.cpp"),\n',
-            main_conf='            Object(NonMatching, "menu/main.cpp"),\n')
-        main_head = repo_git(tmp, "rev-parse", "HEAD")
-        result = L.scratch_resolve(tmp, "worker/x")
-        check("scratch: the branch resolves in a scratch worktree", result.get("ok"), True)
-        check("... a scratch branch is named", bool(result.get("scratch_branch")), True)
-        check("... MAIN's HEAD is untouched", repo_git(tmp, "rev-parse", "HEAD"), main_head)
-        text = open(os.path.join(result["worktree"], "config", "RMHE08", "splits.txt"),
-                    encoding="utf-8").read()
-        check("... the merge commit carries both bands",
-              "menu/branch.cpp" in text and "menu/main.cpp" in text, True)
-        check("... the merge is committed on the scratch branch",
-              repo_git(result["worktree"], "rev-parse", "HEAD") != main_head, True)
-        repo_git(tmp, "worktree", "remove", "--force", result["worktree"])
-        repo_git(tmp, "branch", "-D", result["scratch_branch"])
-
-    with testing.temp_dir() as tmp:
-        _resolve_fixture(
-            tmp,
-            branch_anchor_conf='            Object(NonMatching, "anchor_branch.cpp"),\n',
-            main_anchor_conf='            Object(Matching, "anchor.cpp"),\n')
-        result = L.scratch_resolve(tmp, "worker/x")
-        check("scratch: an unsafe merge is refused", result.get("ok"), False)
-        check("... and the scratch worktree is removed",
-              repo_git(tmp, "worktree", "list", "--porcelain").count("worktree "), 1)
 
 
-def test_land_branch(c):
-    """`land --branch` end to end."""
-    check = c.check
-    # --- the one-command landing (`land --branch`) -------------------------------------------------
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        _write_tree(tmp, {"src/a.cpp": "int a;\n", "CLAUDE.md": "base\n"})
-        check("clean-tree: a committed tree is clean", L.require_clean_tree(tmp), None)
-        open(os.path.join(tmp, "src", "a.cpp"), "w", encoding="utf-8").write("dirty\n")
-        dirty = L.require_clean_tree(tmp)
-        check("clean-tree: a tracked edit is refused", dirty is not None, True)
-        check("... naming the path", "src/a.cpp" in (dirty or ""), True)
-        check("... and the exact clean command", "stash push --include-untracked" in (dirty or ""), True)
-        repo_git(tmp, "checkout", "--", "src/a.cpp")
-        with open(os.path.join(tmp, "src", "a.cpp"), "w", encoding="utf-8") as fh:
-            fh.write("real dirt\n")
-        message = L.require_clean_tree(tmp) or ""
-        check("clean-tree: the dirt is refused", "main's tree is not clean: M src/a.cpp" in message, True)
-        check("... and the stash command names it", "stash push --include-untracked -- src/a.cpp" in message,
-              True)
-        repo_git(tmp, "checkout", "--", "src/a.cpp")
-
-
-    with testing.temp_dir() as tmp:
-        base = _resolve_fixture(
-            tmp,
-            branch_splits="menu/branch.cpp:\n\t.text       start:0x80000800 end:0x80001000\n",
-            main_splits="menu/main.cpp:\n\t.text       start:0x80001000 end:0x80002000\n",
-            branch_conf='            Object(NonMatching, "menu/branch.cpp"),\n',
-            main_conf='            Object(NonMatching, "menu/main.cpp"),\n')
-        check("units-from-branch: reads the branch's registration",
-              L.units_from_branch(tmp, "worker/x", base), ["menu/branch"])
-        main_head = repo_git(tmp, "rev-parse", "HEAD")
-        buf = io.StringIO()
-        with mock.patch.object(L.gate, "verify", _land_verify_ok), contextlib.redirect_stdout(buf):
-            code = L.land_branch(tmp, "worker/x", no_build=True, check_outbox=False,
-                               release_claims=False, subject="selftest")
-        check("land --branch: lands the branch in one command", code, 0)
-        check("... the answer line says LANDED", L.answer_line(buf.getvalue()).startswith("LANDED"), True)
-        check("... main advanced past the base", repo_git(tmp, "rev-parse", "HEAD") != main_head, True)
-        text = open(os.path.join(tmp, "config", "RMHE08", "splits.txt"), encoding="utf-8").read()
-        check("... both bands are in the committed file",
-              "menu/branch.cpp" in text and "menu/main.cpp" in text, True)
-        check("... and the tree is clean afterwards", L.require_clean_tree(tmp), None)
-        check("... and a conflict-free landing leaves no land/* ref",
-              repo_git(tmp, "for-each-ref", "refs/heads/land/"), "")
-
-    with testing.temp_dir() as tmp:
-        # A landing that goes through the conflict-resolution path: `scratch_resolve` parked the union on
-        # a `land/resolve-*` helper (and its scratch worktree), the caller fast-forwarded the branch onto
-        # it, and the landing deletes the now-redundant helper - visibly.
-        _resolve_fixture(
-            tmp,
-            branch_splits="menu/branch.cpp:\n\t.text       start:0x80000800 end:0x80001000\n",
-            main_splits="menu/main.cpp:\n\t.text       start:0x80001000 end:0x80002000\n",
-            branch_conf='            Object(NonMatching, "menu/branch.cpp"),\n',
-            main_conf='            Object(NonMatching, "menu/main.cpp"),\n')
-        resolved = L.scratch_resolve(tmp, "worker/x")
-        helper = resolved["scratch_branch"]
-        check("resolve helper: the union is parked on a land/resolve-* ref",
-              repo_git(tmp, "for-each-ref", "--format=%(refname)", "refs/heads/land/").endswith(helper),
-              True)
-        repo_git(tmp, "branch", "-f", "worker/x", helper)      # the caller's documented fast-forward
-        buf = io.StringIO()
-        with mock.patch.object(L.gate, "verify", _land_verify_ok), contextlib.redirect_stdout(buf), \
-                contextlib.redirect_stderr(buf):
-            code = L.land_branch(tmp, "worker/x", no_build=True, check_outbox=False, release_claims=False,
-                               subject="selftest helper")
-        check("resolve helper: the branch lands", code, 0)
-        check("resolve helper: the landing leaves no land/* ref behind",
-              repo_git(tmp, "for-each-ref", "refs/heads/land/"), "")
-        check("resolve helper: the deletion is visible in the landing output",
-              "resolve helper refs/heads/%s deleted" % helper in buf.getvalue(), True)
-
-    with testing.temp_dir() as tmp:
-        # The helper carries a hand fix the branch never took: deleting it would drop the only copy, so
-        # the landing must refuse loudly and leave it alone.
-        _resolve_fixture(
-            tmp,
-            branch_splits="menu/branch.cpp:\n\t.text       start:0x80000800 end:0x80001000\n",
-            main_splits="menu/main.cpp:\n\t.text       start:0x80001000 end:0x80002000\n",
-            branch_conf='            Object(NonMatching, "menu/branch.cpp"),\n',
-            main_conf='            Object(NonMatching, "menu/main.cpp"),\n')
-        resolved = L.scratch_resolve(tmp, "worker/x")
-        helper = resolved["scratch_branch"]
-        _write_tree(resolved["worktree"], {"src/hand_fix.cpp": "int hand_fix;\n"})
-        buf = io.StringIO()
-        with mock.patch.object(L.gate, "verify", _land_verify_ok), contextlib.redirect_stdout(buf), \
-                contextlib.redirect_stderr(buf):
-            code = L.land_branch(tmp, "worker/x", no_build=True, check_outbox=False, release_claims=False,
-                               subject="selftest helper fix")
-        check("resolve helper fix: the branch still lands", code, 0)
-        check("resolve helper fix: the helper is NOT deleted",
-              repo_git(tmp, "for-each-ref", "--format=%(refname)", "refs/heads/land/").endswith(helper),
-              True)
-        check("resolve helper fix: the refusal is named",
-              "REFUSING to delete resolve helper" in buf.getvalue(), True)
-        repo_git(tmp, "worktree", "remove", "--force", resolved["worktree"])
-        repo_git(tmp, "branch", "-D", helper)
-
-    with testing.temp_dir() as tmp:
-        _resolve_fixture(
-            tmp,
-            branch_anchor_conf='            Object(NonMatching, "anchor_branch.cpp"),\n',
-            main_anchor_conf='            Object(Matching, "anchor.cpp"),\n')
-        main_head = repo_git(tmp, "rev-parse", "HEAD")
-        buf = io.StringIO()
-        with mock.patch.object(L.gate, "verify", _land_verify_ok), contextlib.redirect_stdout(buf):
-            code = L.land_branch(tmp, "worker/x", no_build=True, check_outbox=False, release_claims=False)
-        check("land --branch: an unresolvable conflict is refused", code, 1)
-        check("... the answer line says REFUSED", buf.getvalue().startswith("REFUSED"), True)
-        check("... naming unionguard", "unionguard refused" in buf.getvalue(), True)
-        check("... and the tree is left clean (the apply was undone)", L.require_clean_tree(tmp), None)
-        check("... with main unchanged", repo_git(tmp, "rev-parse", "HEAD"), main_head)
-
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        _write_tree(tmp, {"src/a.cpp": "int a;\n"})
-        repo_git(tmp, "branch", "worker/x")
-        open(os.path.join(tmp, "src", "a.cpp"), "w", encoding="utf-8").write("dirty\n")
-        buf = io.StringIO()
-        with mock.patch.object(L.gate, "verify", _land_verify_ok), contextlib.redirect_stdout(buf):
-            code = L.land_branch(tmp, "worker/x", no_build=True, check_outbox=False, release_claims=False)
-        check("land --branch: a dirty tree is refused before anything", code, 1)
-        check("... the refusal names the clean command", "stash push --include-untracked" in buf.getvalue(), True)
-        check("... and main did not move", repo_git(tmp, "rev-parse", "HEAD"), repo_git(tmp, "rev-parse", "main"))
-
-    with testing.temp_dir() as tmp:
-        # A unit renamed at registration: the outbox keeps the pre-registration branch slug. The
-        # branch-derived lookup finds it; the unit-derived one does not - and says --no-outbox is the
-        # remedy.
-        os.makedirs(os.path.join(tmp, ".pi", "outbox"), exist_ok=True)
-        renamed = "worker/old-proposal-name-abcd"
-        slug = claims.slug_of_branch(renamed)
-        json.dump(dict(entry, unit="hud/fn_80334568"),
-                  open(os.path.join(tmp, ".pi", "outbox", slug + ".json"), "w"))
-        ok, problems = L.outbox_units(tmp, ["hud/fn_80334568"])
-        check("renamed unit: the unit-derived outbox path misses", ok, [])
-        check("... and the problem names --no-outbox", "--no-outbox" in (problems[0] if problems else ""), True)
-        ok, problems = L.outbox_units(tmp, ["hud/fn_80334568"], branch=renamed)
-        check("renamed unit: the branch-derived path finds the outbox", ok, ["hud/fn_80334568"])
-        check("... with no problems", problems, [])
-        check("renamed unit: the claim key is read from the branch",
-              L.claim_unit_for_branch(tmp, renamed), None)   # no registry entry: None, not a wrong key
-
-    with testing.temp_dir() as tmp:
-        # the CLI wiring for the one command, through `main()` with MAIN pointed at the fixture
-        _resolve_fixture(
-            tmp,
-            branch_splits="menu/branch.cpp:\n\t.text       start:0x80000800 end:0x80001000\n",
-            main_splits="menu/main.cpp:\n\t.text       start:0x80001000 end:0x80002000\n",
-            branch_conf='            Object(NonMatching, "menu/branch.cpp"),\n',
-            main_conf='            Object(NonMatching, "menu/main.cpp"),\n')
-        with mock.patch.object(L.common, "worktree_root", return_value=tmp), \
-                mock.patch.object(L.common, "main_root", return_value=tmp), \
-                mock.patch.object(L.gate, "verify", _land_verify_ok), \
-                mock.patch.object(sys, "argv", ["land.py", "land", "--branch", "worker/x",
-                                                "--no-build", "--no-outbox", "--no-release"]):
-            buf = io.StringIO()
-            with contextlib.redirect_stdout(buf):
-                code = L.main()
-        check("land --branch runs through main()", code, 0)
-        check("... and prints the one answer line", L.answer_line(buf.getvalue()).startswith("LANDED"), True)
-        check("... with the short LEDGER line directly above it",
-              [ln.split(" ")[0] for ln in buf.getvalue().splitlines() if ln.strip()][-2:], ["LEDGER:", "LANDED"])
 
 
 CFG_BASE = ("object: orig/RMHE08/sys/main.dol\nfill_gaps: true\nblock_relocations:\n"
@@ -2079,63 +1464,8 @@ CFG_BLOCK = CFG_BASE + ("# the updateSession error code is a constant\n- source:
                         "  end: .text:0x803D756C\n")
 
 
-def _config_branch(tmp, branch_files):
-    """`main` with a registration and a config.yml; `worker/x` registers a unit and writes `branch_files`."""
-    repo_git(tmp, "init", "-q")
-    repo_git(tmp, "checkout", "-q", "-b", "main")
-    _write_tree(tmp, dict(_registration_files(), **{"config/RMHE08/config.yml": CFG_BASE,
-                                                    "config/RMHE08/build.sha1": "BF48  build/RMHE08/main.dol\n"}))
-    repo_git(tmp, "checkout", "-q", "-b", "worker/x")
-    files = _registration_files("menu/branch.cpp:\n\t.text       start:0x80000800 end:0x80001000\n",
-                                '            Object(NonMatching, "menu/branch.cpp"),\n')
-    files["src/menu/branch.cpp"] = "int b(void) { return 1; }\n"
-    files.update(branch_files)
-    _write_tree(tmp, files)
-    repo_git(tmp, "checkout", "-q", "main")
 
 
-def test_land_branch_config_relocations(c):
-    """A `block_relocations`-only config.yml change rides a `land --branch` batch (the hook's own rule decides);
-    any other key, and build.sha1, still refuse at pre-flight with main unchanged (the L2 round-2 refusal)."""
-    check = c.check
-    with testing.temp_dir() as tmp:
-        _config_branch(tmp, {"config/RMHE08/config.yml": CFG_BLOCK})
-        head = repo_git(tmp, "rev-parse", "HEAD")
-        buf = io.StringIO()
-        with mock.patch.object(L.gate, "verify", _land_verify_ok), contextlib.redirect_stdout(buf), \
-                contextlib.redirect_stderr(io.StringIO()):
-            code = L.land_branch(tmp, "worker/x", units=["menu/branch"], no_build=True, check_outbox=False,
-                                 release_claims=False, subject="selftest")
-        check("config: a block_relocations-only change lands with the unit batch", (code, L.answer_line(
-            buf.getvalue()).split(" ")[0]), (0, "LANDED"))
-        check("... in the one commit, with the unit source",
-              sorted(repo_git(tmp, "diff", "--name-only", head, "HEAD").splitlines()),
-              ["config/RMHE08/config.yml", "config/RMHE08/splits.txt", "configure.py", "src/menu/branch.cpp"])
-        check("... and the tree is clean afterwards", L.require_clean_tree(tmp), None)
-        check("outside_batch admits config.yml by content only when MAIN is named",
-              (L.outside_batch(["config/RMHE08/config.yml"]), L.outside_batch(["config/RMHE08/config.yml"], main=tmp)),
-              (["config/RMHE08/config.yml"], []))
-    for label, files, cause in (
-            ("a frozen key (fill_gaps)", {"config/RMHE08/config.yml": CFG_BLOCK.replace("fill_gaps: true",
-                                                                                        "fill_gaps: false")},
-             "`fill_gaps`"),
-            ("build.sha1", {"config/RMHE08/config.yml": CFG_BLOCK,
-                            "config/RMHE08/build.sha1": "0000  build/RMHE08/main.dol\n"}, None)):
-        with testing.temp_dir() as tmp:
-            _config_branch(tmp, files)
-            head = repo_git(tmp, "rev-parse", "HEAD")
-            out, err = io.StringIO(), io.StringIO()
-            with mock.patch.object(L.gate, "verify", _land_verify_ok), contextlib.redirect_stdout(out), \
-                    contextlib.redirect_stderr(err):
-                code = L.land_branch(tmp, "worker/x", units=["menu/branch"], no_build=True, check_outbox=False,
-                                     release_claims=False, subject="selftest")
-            check("config: %s still refuses at pre-flight" % label,
-                  (code, "pre-flight" in (L.answer_line(out.getvalue()) + err.getvalue()).lower()
-                   or "outside the batch" in out.getvalue()), (1, True))
-            check("... main did not move and the apply was undone",
-                  (repo_git(tmp, "rev-parse", "HEAD"), L.require_clean_tree(tmp)), (head, None))
-            if cause:
-                check("... and the pre-flight names the frozen key", cause in err.getvalue(), True)
 
 
 def test_ledger_line(c):
@@ -2151,39 +1481,6 @@ def test_ledger_line(c):
     check("answer_line: the last non-empty line", L.answer_line("LEDGER: x\nLANDED abc u | y\n\n"), "LANDED abc u | y")
 
 
-def test_f34_and_integrate(c):
-    """The gate's own decode and the integrate forward."""
-    check = c.check
-    # --- F34: the gate's own decode, and the lint that keeps it that way ---------------------------------
-    # `land.run` used `text=True` with no codec, so git's UTF-8 stdout was decoded with the host's locale
-    # codec (`cp1252` here) while a file was compared against it read as UTF-8.  One em dash in CLAUDE.md's
-    # prose made the two spellings differ, and the landing gate refused *every* landing with "main's tree is
-    # not clean: M CLAUDE.md" - a false refusal.  The fixture is that em dash at byte level: a check that
-    # decodes through the locale is exactly the failure it is here to catch, so it must not itself be
-    # host-dependent.
-    dash = "\u2014"
-    probe = L.run([sys.executable, "-c", "import sys; sys.stdout.buffer.write(bytes.fromhex('%s'))"
-                 % dash.encode("utf-8").hex()], tempfile.gettempdir())
-    check("F34: `run` decodes a subprocess' UTF-8 stdout as UTF-8", probe.stdout, dash)
-    with testing.temp_dir() as tmp:
-        repo_git(tmp, "init", "-q")
-        repo_git(tmp, "checkout", "-q", "-b", "main")
-        prose = "prose with an em dash %s in it\n" % dash
-        _write_tree(tmp, {"CLAUDE.md": prose})
-        head_text = L.run(["git", "show", "HEAD:CLAUDE.md"], tmp).stdout
-        head_bytes = subprocess.run(["git", "show", "HEAD:CLAUDE.md"], cwd=tmp,
-                                    capture_output=True).stdout
-        check("F34: `run` returns HEAD's em dash, not its cp1252 spelling", dash in head_text, True)
-        check("... where a locale decode of those same bytes would not have matched",
-              dash in head_bytes.decode("cp1252", "replace"), False)
-        check("F34: an unchanged non-ASCII CLAUDE.md is clean", L.require_clean_tree(tmp), None)
-        with open(os.path.join(tmp, "CLAUDE.md"), "w", encoding="utf-8", newline="") as fh:
-            fh.write("prose with an em dash %s and an EDIT\n" % dash)
-        check("... while a real edit is dirt, naming CLAUDE.md", "CLAUDE.md" in (L.require_clean_tree(tmp) or ""), True)
-
-    check("integrate: `land.py integrate ARGS` runs integrate.py with ARGS unchanged",
-          L.integrate_command(["--dry-run", "--lane", "x"])[1:], [L.INTEGRATE, "--dry-run", "--lane", "x"])
-    check("integrate: the forward target exists", os.path.isfile(L.INTEGRATE), True)
 
 
 def test_retired_include_root(c):

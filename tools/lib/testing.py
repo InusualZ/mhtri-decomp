@@ -685,14 +685,6 @@ class temp_dir:
         rmtree_retry(self.name)
 
 
-def isolate_live_state() -> str:
-    """Point `CLAUDE_CONFIG_DIR` at an empty temp dir for the rest of this process and return it, so a check of
-    a slot guard never sees the live lanes in `~/.claude/sessions`."""
-    import atexit
-    path = tempfile.mkdtemp(prefix="claude-config-")
-    os.environ["CLAUDE_CONFIG_DIR"] = path
-    atexit.register(rmtree_retry, path)
-    return path
 
 
 def capture(fn: Callable, *args: Any, **kwargs: Any) -> tuple[Any, str]:

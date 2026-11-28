@@ -14,10 +14,8 @@ from urllib.parse import unquote
 from tools.lib import repo as _repo
 
 #: What is checked: every markdown file under these trees, plus these files (paths relative to the root).
-TREES = ("docs", ".claude")
-FILES = ("CLAUDE.md",)
-#: Directories under those trees that are not this repository's docs: other checkouts (the agent worktrees).
-EXCLUDED = (".claude/worktrees",)
+TREES = ("docs", ".agents/skills")
+FILES = ("README.md", "AGENTS.md", "CLAUDE.md")
 #: An inline link or image `[text](target "title")`, and a reference definition `[label]: target`.
 INLINE_RE = re.compile(r"!?\[(?:[^\[\]]|\[[^\]]*\])*\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)")
 REFDEF_RE = re.compile(r"^[ \t]{0,3}\[[^\]]+\]:[ \t]*(<[^>]*>|\S+)", re.M)
@@ -33,9 +31,7 @@ def markdown_files(root: str) -> list[str]:
     for tree in TREES:
         base = os.path.join(root, tree)
         for dirpath, dirnames, filenames in os.walk(base):
-            here = os.path.relpath(dirpath, root).replace("\\", "/")
-            dirnames[:] = sorted(d for d in dirnames if d not in ("node_modules", "__pycache__")
-                                 and "%s/%s" % (here, d) not in EXCLUDED)
+            dirnames[:] = sorted(d for d in dirnames if d not in ("node_modules", "__pycache__"))
             for fn in filenames:
                 if fn.lower().endswith(".md"):
                     out.append(os.path.relpath(os.path.join(dirpath, fn), root).replace("\\", "/"))

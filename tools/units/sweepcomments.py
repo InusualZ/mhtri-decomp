@@ -35,9 +35,9 @@ C_SUFFIXES = (".c", ".cp", ".cpp", ".h", ".hpp", ".inc")
 #: Never touched: the MPL-1.1 vendor directory (its license block is the vendor's).
 C_EXCLUDED = ("src/Camellia/",)
 CONFIGURE = "configure.py"
-MD_ROOTS = ("docs/", ".claude/")
-#: Generated markdown: rewritten by its generator, never by hand (`sync_playbook_index.py`, `sync_reference.py`).
-MD_GENERATED = ("docs/matching/index.md", ".claude/skills/mwcc-unit-matching/references/", ".claude/worktrees/")
+MD_ROOTS = ("docs/", ".claude/", ".agents/skills/")
+#: Generated markdown: rewritten by its generator, never by hand (`sync_playbook_index.py`).
+MD_GENERATED = ("docs/matching/index.md", ".claude/worktrees/")
 #: Records of the tree as it was (lane reports, test records, audits, the move's own spec): their paths are history
 #: and stay as written. Hand-curated.
 MD_RECORDS = ("docs/tooling-requests.md", "docs/agent-profile-tests.md", "docs/pipeline.md", "docs/process-review.md",

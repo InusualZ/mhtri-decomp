@@ -122,8 +122,8 @@ def test_main_and_inputs(c):
         finally:
             del os.environ["MHTRI_MAIN"]
         t = repo.Tree(wt)
-        c.check("Tree: a linked worktree, not a slot", (t.is_worktree, t.is_slot, same(t.main, fx.root)),
-                (True, False, True))
+        c.check("Tree: a linked worktree", (t.is_worktree, same(t.main, fx.root)),
+                (True, True))
         c.check("Tree locations", [p.relative_to(t.root).as_posix() for p in
                                    (t.obj_dir, t.src_obj_dir, t.asm_dir, t.report_json, t.orig_dol, t.config_yml,
                                     t.objdiff_json)],
@@ -162,12 +162,12 @@ def test_scratch_state_session(c):
         p = repo.scratch("mytool", tree.root)
         c.check("scratch is build/tmp/<tool>, created", (p.relative_to(tree.root).as_posix(), p.is_dir()),
                 ("build/tmp/mytool", True))
-        c.check("state names the .pi file", repo.state("claims.json", tree.root).relative_to(tree.root).as_posix(),
-                ".pi/claims.json")
+        c.check("state names the .pi file", repo.state("land-base.json", tree.root).relative_to(tree.root).as_posix(),
+                ".pi/land-base.json")
         c.raises("state refuses a name off the one list", ValueError, repo.state, "random.json", tree.root)
-        c.check("the heartbeat dir and the landing log are on the list (WP4)",
-                [repo.state(n, tree.root).relative_to(tree.root).as_posix() for n in ("ack", "land-log.jsonl")],
-                [".pi/ack", ".pi/land-log.jsonl"])
+        c.check("the notes directory and data requests are available",
+                [repo.state(n, tree.root).relative_to(tree.root).as_posix() for n in ("notes", "data-requests.json")],
+                [".pi/notes", ".pi/data-requests.json"])
     d = repo.session_tmpdir()
     c.check("session_tmpdir is one directory per process", (repo.session_tmpdir() == d, os.path.isdir(d)), (True, True))
     env = dict(os.environ, PYTHONPATH=str(Path(repo.__file__).parents[2]))

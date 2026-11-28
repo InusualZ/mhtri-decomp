@@ -6,8 +6,7 @@ import os
 import subprocess
 
 from tools.lib.git import Git
-from tools.units.landing.common import (KIND_BOOKKEEPING, KIND_GATE, git, is_scratch, outside_batch,
-    unit_owned_paths)
+from tools.units.landing.common import KIND_BOOKKEEPING, KIND_GATE, git, is_scratch, outside_batch
 
 
 def land_decision(gate_ok: bool, stageable: list[str],
@@ -44,40 +43,27 @@ def land_decision(gate_ok: bool, stageable: list[str],
 
 def land_stageable(units: list[str], rows: list[tuple[str, str]],
                    base_dirty: set[str] | None = None, main: str | None = None) -> list[str]:
-    """The paths `land` stages: the batch's own files, never another stream's in-flight work.
-
-    A *tracked* change inside the allowed set is part of the batch (the cherry-pick, the shared-file edits) -
-    except under `tools/`: that tree is where every worker keeps its own in-flight tools, so a tracked
-    `tools/` change belongs to the batch only when the batch *names* that path as one of its units. Without
-    this, `tools/units/langcheck.py` was a tracked change inside the allowed set, `land` staged it, and the
-    batch's commit carried another stream's work (`85f3d4b5`, `d50fdd32`). An **untracked** file is staged
-    when it is a named unit's own path or lives under `src/` (or the pre-move `include/`; source is the batch's), but not
-    otherwise.
-
-    `base_dirty` is the set `record_base` snapshotted when the batch opened: a path that was already dirty
-    then is foreign, not batch material, even inside the allowed set (`docs/plan.md` under `85ddd7b6`,
-    `src/RSO/runtime.c` under `890631e8`). The batch still stages a path it *names* as one of its units, so a
-    unit the batch is genuinely working on keeps its existing behaviour.
-
-    Tool scratch (`is_scratch`) is never staged - the batch did not receive it (the `d910.json` refusal).
-    With `main`, a relocation-keys-only `config.yml` change is batch material (`outside_batch`'s content door).
-    """
-    owned = unit_owned_paths(units)
-    foreign = base_dirty or set()
-    stageable = []
-    for code, path in rows:
-        if outside_batch([path], main=main):
+    """Select working-copy paths by literal file, directory, or unit stem."""
+    changed = {p for _, p in rows}
+    selected = set()
+    for raw in units:
+        name = raw.replace("\\", "/").rstrip("/")
+        if not name:
             continue
-        if is_scratch(path):
-            continue          # an objdiff dump the batch never received, staged or not (the crossing point)
-        if path in foreign and path not in owned:
-            continue          # already dirty at the batch base: another stream's work, leave it alone
-        if code.startswith("??") and path not in owned and not path.startswith(("src/", "include/")):
+        if name in changed:
+            selected.add(name)
             continue
-        if path.startswith("tools/") and path not in owned:
+        descendants = {p for p in changed if p.startswith(name + "/")}
+        if descendants:
+            selected.update(descendants)
             continue
-        stageable.append(path)
-    return stageable
+        stem = "src/" + name.removeprefix("src/")
+        if stem in changed:
+            selected.add(stem)
+        else:
+            selected.update(stem + ext for ext in (".cpp", ".cp", ".c") if stem + ext in changed)
+    outside = set(outside_batch(sorted(selected), main=main))
+    return sorted(p for p in selected - outside if not is_scratch(p))
 
 
 def left_behind(rows: list[tuple[str, str]], stageable: list[str], base_dirty: set[str] | None = None,
@@ -126,7 +112,7 @@ def staged_elsewhere(main: str, stageable: list[str]) -> list[str]:
     unit commits, `85f3d4b5` and `d50fdd32`) happened because the commit had no pathspec and took the whole
     index.
     """
-    staged = git(["diff", "--cached", "--name-only"], main).splitlines()
+    staged = git(["diff", "--cached", "--no-renames", "--name-only", "-z"], main).rstrip("\0").split("\0")
     return [p for p in staged if p and p not in stageable]
 
 

@@ -77,57 +77,17 @@ residual in the unit's own file header.
 
 ```sh
 python tools/objdiff/symdiff.py -u <Unit>          # every symbol in the unit, with its score
-python tools/units/stylelint.py --diff main        # the campaign's style rules (add-only)
+python tools/units/stylelint.py --diff <base>      # type, ownership and naming checks
 python tools/units/undefrefs.py --unit <Unit>      # references our object makes that nothing defines
 ```
 
 The ideas that actually turn a non-matching function into a matching one are collected in
-[docs/matching/](docs/matching/README.md) (the playbook) and in `.claude/skills/mwcc-unit-matching/`.
+[docs/matching/](docs/matching/README.md) (the playbook) and in `.agents/skills/mwcc-unit-matching/`.
 Work it as a list, one idea at a time, and record what failed too.
 
-## Running the project as a pipeline
+## Working on the project
 
-Contributing a unit needs none of this. *Running* the campaign does: work is done by short-lived
-worker lanes, each owning one unit in its own git worktree, and an orchestrator that gates and lands
-one unit at a time. One page of it:
-
-1. **A claim takes a slot.** Six slots exist as siblings of the repository (`../mhtri-dtk.slot1..6`).
-   A slot holds a **directory, never a branch** — every claim cuts a fresh branch off `main`'s
-   current tip. A free slot *is* the concurrency cap; with all six taken, the queue refuses rather
-   than starting a seventh.
-2. **The brief is the contract.** `python tools/units/queue.py next` writes
-   `tools/units/briefs/<slug>.md` and prints a paste-ready launch for the profile the job needs:
-   `decompiler` for unit work, `fixer` for a refused gate or a measured regression, `merger` for a
-   refused apply. The brief carries the tree, the range, the rules and the acceptance list.
-3. **The lane writes source and commits on its branch.** It writes nothing outside its slot, builds
-   with its own seeded tree, and reports data — per-symbol scores, residuals — not prose.
-4. **The orchestrator lands one unit at a time, from `main`.**
-   ```sh
-   python tools/units/land.py land --branch worker/<slug> --units <unit>
-   ```
-   The gate is ~28 rows: full build, the batch's own objects compiled, ledger delta, style lint,
-   rule-10 vtable ownership, undefined-reference check, tool selftests, and the DOL hash. A refusal is
-   a finding — every row names the remedy, and a row that is only bookkeeping says so.
-5. **Refill the slot.** Landed work first, then a new claim; a slot is never refilled while finished
-   work sits unlanded.
-
-```sh
-python tools/units/slots.py status     # the pool, and why each slot is or is not usable
-python tools/units/claims.py status    # acked / working / done / unacked / stalled claims
-python tools/units/backlog.py          # the open-item register and the claim/credit balance
-python tools/units/flipcheck.py        # which non-matching units are ready to flip
-python tools/units/ledger.py           # the ledgers progress rests on
-```
-
-The authoritative documents are:
-
-| document | owns |
-| --- | --- |
-| [docs/pipeline.md](docs/pipeline.md) | how a batch is run: the three-phase loop, the slot model, the gate, the merge procedure, the tool roster |
-| [docs/plan.md](docs/plan.md) | the campaign plan: what "done" means, what a batch costs, roles, the coordinator protocol |
-| [docs/matching/](docs/matching/README.md) | the playbook, one file per idea ([index](docs/matching/index.md)): every idea that has matched a function, and every idea ruled out |
-| [CLAUDE.md](CLAUDE.md) | the non-negotiables and the conventions, for agents and humans alike |
-| [docs/tooling-requests.md](docs/tooling-requests.md) | the tooling register: what is missing, and who asked for it |
+Use the [project instructions](AGENTS.md) for matching evidence, verification and Git conventions. Choose targets from the task or `remaining_functions.csv` and confirm their current status against a fresh report. The [matching playbook](docs/matching/index.md) and [tool inventory](docs/tools.md) cover the available techniques.
 
 ## Rules that will bite you
 
@@ -140,7 +100,6 @@ The authoritative documents are:
 * **A rename is two edits**: the map (`config/RMHE08/symbols.txt`) and the source that uses the name,
   in one change, through `python tools/symbols/symedit.py rename`. A unit's own symbols are named from
   context — no `fn_XXXXXXXX`/`lbl_XXXXXXXX` definitions are left behind.
-* **`CLAUDE.md` holds no live working state**: session state goes in `.pi/state.md` (gitignored).
 
 ## Repository layout
 
@@ -149,21 +108,21 @@ configure.py              project configuration and build generator (flags, libs
 config/RMHE08/            symbols.txt (the symbol map), splits.txt (which ranges belong to which TU),
                           build.sha1 (the pass/fail check), config.yml
 src/<module>/<name>.ext   our C/C++ — a unit is registered once, at its final home
-include/                  shared headers: types.h, one header per owning unit, unsplit/ for unclaimed bands
+src/unsplit/              declarations for ranges awaiting ownership; unit headers live beside their source
 orig/RMHE08/              the original game files (untracked — see Setup)
 build/                    everything generated (untracked): build.ninja, compilers, tools, RMHE08/
 tools/                    our tooling by purpose: units/, objdiff/, flags/, symbols/, splits/, elf/,
                           agents/, plus the decomp-toolkit scripts at the top level
 docs/                     all documentation — the table above is the entry point
-.claude/agents/           the project's subagent profiles
-.claude/skills/           loadable skills: matching, verification, symbol map, TU discovery
+AGENTS.md                 shared project instructions
+.agents/skills/           matching, verification, symbol editing, boundary discovery and reconstruction
 ```
 
 ## Progress
 
 Progress is measured, never estimated. `dtk`'s `complete_code_percent` is deliberately not quoted
 anywhere in this repository — it reports 100 % for wrong code. For the current state, ask the tools:
-`python tools/units/ledger.py`, `python tools/units/backlog.py`, and `build/RMHE08/report.json`.
+`python tools/units/ledger.py`, `remaining_functions.csv`, and `build/RMHE08/report.json`.
 
 ## Credits
 

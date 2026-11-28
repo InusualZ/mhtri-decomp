@@ -8,7 +8,7 @@ of the skill's `mt.py` (WP6: it replaces `tools/unitutil.py`'s `main`, whose out
 
 ## Users
 
-`.claude/skills/mwcc-unit-matching/scripts/mt.py units|info`; `docs/matching/toolbox.md`; `ideas.py`'s demo hint.
+`.agents/skills/mwcc-unit-matching/scripts/mt.py units|info`; `docs/matching/toolbox.md`; `ideas.py`'s demo hint.
 
 ## CLI
 

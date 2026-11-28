@@ -86,7 +86,7 @@ def test_commitlint(c):
         c.check("tools does not take __pycache__", "__pycache__" in members["tools"], False)
         c.check("tools does not take the __init__ shim", "__init__" in members["tools"], False)
         c.check("agents members are the profiles plus `policy`",
-              members["agents"], {"policy", "decompiler", "surveyor"})
+              members["agents"], {"policy"})
         c.check("config has the convention's three members", members["config"], {"flags", "symbols", "splits"})
         c.check("docs members are the documents", members["docs"], {"plan", "pipeline"})
         c.check("repo members are read from the root files",
@@ -119,7 +119,7 @@ def test_commitlint(c):
         # case-insensitive and both spellings pass.
         for good in ("game/network: x", "game/Network: x", "game/quest: x", "tools/units: x",
                      "tools/git: x", "tools/land: x", "tools/stylelint: x", "tools/commitlint: x",
-                     "tools/selftest: x", "agents/decompiler: x", "agents/policy: x", "config/flags: x",
+                     "tools/selftest: x", "agents/policy: x", "config/flags: x",
                      "config/symbols: x", "config/splits: x", "docs/plan: x", "repo/readme: x",
                      "repo/gitignore: x", "repo/layout: x", "repo/comments: x"):
             c.check("known member passes: %s" % good, _errors(good, members), [])

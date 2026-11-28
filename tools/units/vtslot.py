@@ -16,7 +16,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 
-from tools.lib.lanes.naming import norm_unit  # the one spelling rule every tool shares
+from tools.lib.units import norm_unit  # the one spelling rule every tool shares
 from tools.units import vtableaudit as va  # dol_segments/dol_read/dol_text_ranges/load_tree, vtable_slots
 
 GAME = "RMHE08"

@@ -91,6 +91,30 @@ def run_bytes(args: Sequence[Any], cwd: str | os.PathLike | None = None, check: 
                           input=input, timeout=timeout, **kwargs)
 
 
+def pid_alive(pid) -> bool:
+    """Whether a process with this pid runs. Never signals it: `os.kill(pid, 0)` on Windows would terminate it,
+    so the Windows branch asks the kernel for the exit code (STILL_ACTIVE) instead."""
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+        kernel = ctypes.windll.kernel32
+        handle = kernel.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        ok = kernel.GetExitCodeProcess(handle, ctypes.byref(code))
+        kernel.CloseHandle(handle)
+        return bool(ok) and code.value == 259                  # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 def kill_tree(proc: subprocess.Popen) -> None:
     """Kill `proc` and every process it started (`taskkill /T` on Windows, the process group elsewhere)."""
     if os.name == "nt":

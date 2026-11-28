@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Reads every markdown file under `docs/`, `.claude/` and `CLAUDE.md`, finds each inline link, image and reference
+Reads every markdown file under `docs/` and `.agents/skills/`, plus `README.md`, `AGENTS.md` and `CLAUDE.md`, finds each inline link, image and reference
 definition outside code, and reports a relative target that does not exist or a root-absolute (`/path`) target, with
 file and line.
 

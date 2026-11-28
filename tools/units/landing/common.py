@@ -14,7 +14,7 @@ from tools.lib import findings as _findings
 from tools.lib import proc
 from tools.lib import repo as _repo
 from tools.lib.git import Git
-from tools.lib.lanes import naming
+from tools.lib.units import norm_unit
 
 
 #: The repository the tools layer lives in.  `land` always works on MAIN (`main_root`, walked from wherever
@@ -22,14 +22,14 @@ from tools.lib.lanes import naming
 SELF_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 
-ALLOWED_PREFIXES = ("src/", "include/", "docs/", "tools/", ".claude/", ".github.example/")
+ALLOWED_PREFIXES = ("src/", "include/", "docs/", "tools/", ".agents/skills/", ".github.example/")
 
 
 # Root documents and repo-config files a docs/tooling batch legitimately edits (commit categories
 # `repo/readme`, `repo/license`, `repo/gitignore`, `repo/ci`): README.md, LICENSE, `.gitattributes` (line-ending
 # policy) and `.flake8` (the tools' lint config). Deliberately absent: `.gitmodules` and `Add-Exclusion.ps1`.
 # `remaining_functions.csv` is the owner's work list: a lane drops a row in the commit that matches it.
-ALLOWED_FILES = ("configure.py", "CLAUDE.md", ".gitignore", "README.md", "LICENSE", ".gitattributes", ".flake8",
+ALLOWED_FILES = ("configure.py", "AGENTS.md", "CLAUDE.md", ".gitignore", "README.md", "LICENSE", ".gitattributes", ".flake8",
                  "remaining_functions.csv",
                  "config/RMHE08/splits.txt", "config/RMHE08/symbols.txt", "config/RMHE08/name_registry.jsonl")
 
@@ -197,19 +197,53 @@ def command_detail(p: subprocess.CompletedProcess, limit: int = 300) -> str:
 
 def changed_status(main: str) -> list[tuple[str, str]]:
     """[(status, path)] for every change git reports, untracked files listed individually (`-uall`)."""
-    out = git(["status", "--porcelain", "-uall"], main)
-    rows = []
-    for line in out.splitlines():
-        if len(line) < 4:
-            continue
-        code, path = line[:2].strip(), line[3:].strip()
-        if " -> " in path:
-            # a rename is two paths, and both belong to the pathspec: passing only the new one leaves the
-            # deletion staged, so the commit records an add where the batch meant a move
-            old, path = path.split(" -> ")
-            rows.append((code, old.strip('"')))
-        rows.append((code, path.strip('"')))
-    return rows
+    raw = git(["status", "--porcelain=v1", "--no-renames", "-z", "-uall"], main)
+    return [(row[:2].strip(), row[3:]) for row in raw.split("\0") if row]
+
+
+def original_link(main: str) -> dict | None:
+    """Identify a linked retail input tree by target, contents listing and committed hash pins."""
+    import hashlib
+    from tools.lib.worktree import is_reparse_point, verify_orig
+    root = os.path.join(main, "orig", "RMHE08")
+    if not is_reparse_point(root):
+        return None
+    pins = _repo.ground_truth(main)
+    if len(pins) != len(_repo.GROUND_TRUTH_KEYS) or verify_orig(main, pins):
+        return None
+    listing = hashlib.sha256()
+    for directory, dirs, files in os.walk(root):
+        dirs.sort()
+        for name in sorted(dirs + files):
+            path = os.path.join(directory, name)
+            stat = os.lstat(path)
+            entry = (os.path.relpath(path, root), stat.st_mode, stat.st_size, stat.st_mtime_ns)
+            listing.update(repr(entry).encode("utf-8") + b"\0")
+    return {"target": os.path.normcase(os.path.realpath(root)), "pins": pins, "listing": listing.hexdigest()}
+
+
+def original_link_paths(main: str, recorded: dict) -> set[str]:
+    saved = recorded.get("original_link")
+    if not saved or original_link(main) != saved:
+        return set()
+    # Only the unstaged Git representation of the verified directory link is baseline noise.
+    expected = {("D", "orig/RMHE08/.gitkeep"), ("??", "orig/RMHE08")}
+    if git(["diff", "--cached", "--name-only", "--", "orig"], main).strip():
+        return set()
+    return {p for status, p in changed_status(main) if (status, p) in expected}
+
+
+def verification_status(main: str, base: str | None) -> list[tuple[str, str]]:
+    """Changes in the measured checkout, including untracked paths and commits after the snapshot."""
+    rows = changed_status(main)
+    if base is None:
+        return rows
+    result = run(["git", "diff", "--no-renames", "--name-status", "-z", base, "--"], main)
+    if result.returncode:
+        raise ValueError("cannot compare checkout with baseline: " + result.stderr.strip())
+    fields = result.stdout.rstrip("\0").split("\0")
+    tracked = list(zip(fields[::2], fields[1::2]))
+    return tracked + [(status, path) for status, path in rows if status == "??"]
 
 
 def changed_paths(main: str) -> list[str]:
@@ -262,7 +296,7 @@ def compile_targets(units: list[str]) -> list[str]:
     """The ninja object targets of the batch's own units (`--units`), normalised and de-duplicated."""
     out: list[str] = []
     for unit in units:
-        norm = naming.norm_unit(unit.strip("/"))
+        norm = norm_unit(unit.strip("/"))
         if norm:
             out.append(_OBJECT_TARGET % norm)
     return list(dict.fromkeys(out))
@@ -301,9 +335,6 @@ class Batch:
     recorded: dict                        # `.pi/land-base.json` as `record-base` wrote it
     dry_run: bool = False
     no_build: bool = False
-    branch: str | None = None
-    check_outbox: bool = True
-    release_claims: bool = True
     no_selftests: bool = False
     allow_regression: list[str] = field(default_factory=list)
     checks: list[_findings.Row] = field(default_factory=list)
@@ -347,7 +378,7 @@ def unit_owned_paths(units: list[str]) -> set[str]:
         if not unit:
             continue
         owned.add(unit)
-        normalized = naming.norm_unit(unit)
+        normalized = norm_unit(unit)
         owned.add("src/" + normalized)
         for ext in (".c", ".cpp", ".cp"):
             owned.add(unit + ext)
@@ -355,10 +386,10 @@ def unit_owned_paths(units: list[str]) -> set[str]:
     return owned
 
 
-def config_verdict(main: str) -> dict:
+def config_verdict(main: str, base: str = "HEAD") -> dict:
     """`lib.repo.config_change` of `main`'s working-tree `config.yml` against its HEAD copy - the decision the
     pre-commit hook (`guard.py config`) makes on the staged copy, so the gate and the hook cannot disagree."""
-    p = run(["git", "show", "HEAD:" + _repo.CONFIG_PATH], main)
+    p = run(["git", "show", base + ":" + _repo.CONFIG_PATH], main)
     old = p.stdout if p.returncode == 0 else None
     path = os.path.join(main, *_repo.CONFIG_PATH.split("/"))
     new = None
@@ -369,7 +400,7 @@ def config_verdict(main: str) -> dict:
 
 
 def outside_batch(paths: list[str], allowed: tuple[str, ...] = ALLOWED_PREFIXES,
-                  allowed_files: tuple[str, ...] = ALLOWED_FILES, main: str | None = None) -> list[str]:
+                  allowed_files: tuple[str, ...] = ALLOWED_FILES, main: str | None = None, base: str = "HEAD") -> list[str]:
     """Paths a batch may not touch: everything the plan keeps for the orchestrator, minus its own writes.
 
     `config.yml` is judged by content when `main` is given: a change of its relocation-analysis keys only
@@ -381,7 +412,7 @@ def outside_batch(paths: list[str], allowed: tuple[str, ...] = ALLOWED_PREFIXES,
         if path in allowed_files or path.startswith(allowed):
             continue
         if path == _repo.CONFIG_PATH and main is not None:
-            verdict = verdict or config_verdict(main)
+            verdict = verdict or config_verdict(main, base)
             if verdict["ok"]:
                 continue
         bad.append(path)

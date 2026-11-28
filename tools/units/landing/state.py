@@ -2,7 +2,7 @@
 Spec: docs/tools/spec/landing.md. CLI: none (a module of the `land.py` gate)."""
 from __future__ import annotations
 
-from tools.lib.lanes import naming
+from tools.lib.units import norm_unit
 
 
 ALLOW_RULE10: list[str] = []
@@ -56,14 +56,14 @@ def set_unit_renames(pairs: list[str] | None, survivors: list[str] | None = None
     `OLD=` with no NEW says the unit's base entries go with it.
     """
     global UNIT_RENAMES, UNIT_RENAME_LISTS, UNIT_SURVIVORS                # noqa: PLW0603 - one invocation
-    UNIT_SURVIVORS = {naming.norm_unit(u.strip('/')) for u in (survivors or []) if u.strip()}
+    UNIT_SURVIVORS = {norm_unit(u.strip('/')) for u in (survivors or []) if u.strip()}
     lists: dict[str, list[str]] = {}
     for item in pairs or []:
         if "=" in item:
             old, new = item.split("=", 1)
             if old.strip():
-                key = naming.norm_unit(old.strip().strip("/"))
-                tgt = naming.norm_unit(new.strip().strip("/")) if new.strip() else ""
+                key = norm_unit(old.strip().strip("/"))
+                tgt = norm_unit(new.strip().strip("/")) if new.strip() else ""
                 if tgt not in lists.setdefault(key, []):
                     lists[key].append(tgt)
     UNIT_RENAME_LISTS = lists
@@ -96,16 +96,8 @@ def rename_snapshot_keys(snapshot: dict) -> dict:
     return out
 
 
-MANIFEST: str | None = None
 
 
-def set_manifest(spec: str | None) -> None:
-    """Record the lane manifest *this invocation* judges the batch against (`--manifest <path|slug>`).
-
-    Travels on the module like the allowances: the row (`rows/manifest.py`) lives in `verify`, and the landing log
-    records the id. Set only from a command line; `None` (the default) keeps the gate without the row."""
-    global MANIFEST                                                       # noqa: PLW0603 - one invocation
-    MANIFEST = spec.strip() if spec and spec.strip() else None
 
 
 ALLOW_RULE12: list[str] = []
@@ -124,7 +116,7 @@ def set_allow_rule12(tokens: list[str] | None) -> None:
     ALLOW_RULE12 = [t.strip() for t in (tokens or []) if t and t.strip()]
 
 
-def allowances(allow_regression: list[str] | None = None, check_outbox: bool = True,
+def allowances(allow_regression: list[str] | None = None,
                no_selftests: bool = False) -> dict:
     """Every allowance this invocation grants, as the landing log's `allow` (`lib.lanes.landlog.ALLOW_CLASSES`).
 
@@ -140,8 +132,6 @@ def allowances(allow_regression: list[str] | None = None, check_outbox: bool = T
                        ("orphan", ALLOW_ORPHAN)):
         if uniq(items):
             out[cls] = uniq(items)
-    if not check_outbox:
-        out["no_outbox"] = True
     if no_selftests:
         out["no_selftests"] = True
     pairs = ["%s=%s" % (old, new) for old, news in UNIT_RENAME_LISTS.items() for new in news]

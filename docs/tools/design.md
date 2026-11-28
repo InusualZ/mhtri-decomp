@@ -487,7 +487,7 @@ store, which renders the `Row`s (`Results.rows()`, written under `rows` by `--js
 
 ## 8. Compatibility promises
 
-Every invocation found in `.claude/agents/*.md`, `.claude/skills/**`, `CLAUDE.md`, `docs/pipeline.md`, `docs/plan.md`
+Every invocation found in `.claude/agents/*.md`, `.agents/skills/**`, `CLAUDE.md`, `docs/pipeline.md`, `docs/plan.md`
 (the list in `migration.md`, section "CLI compatibility") keeps its path, subcommand, flags, exit code and - where a lane parses
 it - its text (`flipcheck`'s `   - ` lines, `land.py verify`'s table, `claims.py` step lines, `queue.py next`'s spawn block,
 `symedit rename`'s one-line diff). Additions are allowed; removals wait for `migration.md` WP6's reference sweep and happen in

@@ -9,7 +9,7 @@ replace, the guarded site sweep and the statement permutation they asked for.
 
 ## Users
 
-Unit lanes (`decompiler`, `fixer`) through `python .claude/skills/mwcc-unit-matching/scripts/mt.py tryvar`; the
+Unit lanes (`decompiler`, `fixer`) through `python .agents/skills/mwcc-unit-matching/scripts/mt.py tryvar`; the
 `mwcc-unit-matching` skill.
 
 Its sibling `tools/flags/tryvar.py` (`mt.py variants`/`permdecl`/`hill`, `spec/tryvar.md`) never writes the real
@@ -26,7 +26,7 @@ python tools/units/unittry.py <unit> --replace-files A B [--count N | --all] [--
 python tools/units/unittry.py <unit> --sites REGEX REPL [--literal] [--guard return-break] [--function FN] [--file P]
 python tools/units/unittry.py <unit> --permute FN [--block-file F | --lines A-B] [--split-init] [--hill]
                              [--max-perms N] [--max-evals N] [--seed N] [--file P]
-python .claude/skills/mwcc-unit-matching/scripts/mt.py tryvar <unit> ...    # the same
+python .agents/skills/mwcc-unit-matching/scripts/mt.py tryvar <unit> ...    # the same
 ```
 
 Run options: `--no-refresh` (skip rebuilding the unit's object and `report.json` after a kept edit), `--restore` (put every file back at the end: a measuring run whose table says what would be kept),

@@ -113,6 +113,9 @@ and `queue.py`.
 
 * **`tools/rso/inventory.py`, `tools/rso/symbols.py`**: no caller; the RSO splitter blocker (`docs/rso-modules.md`) parks the work.
   Kept, with a spec marked dormant, because the seed maps they produced are tracked.
-* **`tools/units/worktreehook.py`**: a prototype (its own header); kept outside the gate's tiers - **question 4**.
 * **`tools/flags/variants/camellia.py`**: data for `tryvar`; every variant is a rejected candidate (its header). Kept as the record of
   what was tried; the spec of `tryvar` points at it.
+
+## Agent campaign retirement
+
+The queue, claims, slots, launcher, rescue, worktree hooks, profiles, briefs, handoffs, backlog, outbox collectors and worker-branch integration commands have retired. Use Git for branch integration and `land.py verify --units …` on the resulting checkout. The [historical tool index](https://github.com/InusualZ/mhtri-decomp/blob/e6fff3fa81c2dc0abe8ddc16ac5a507279b786b9/docs/tools/README.md) records their interfaces.

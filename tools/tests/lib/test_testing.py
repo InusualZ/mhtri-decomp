@@ -222,17 +222,6 @@ def test_temp_dir_and_rmtree_retry(c):
     c.check("... and a path that does not exist is a no-op", testing.rmtree_retry(d), None)
 
 
-def test_isolate_live_state(c):
-    before = os.environ.get("CLAUDE_CONFIG_DIR")
-    try:
-        path = testing.isolate_live_state()
-        c.check("isolate_live_state points CLAUDE_CONFIG_DIR at a fresh empty directory",
-                (os.environ.get("CLAUDE_CONFIG_DIR"), os.listdir(path)), (path, []))
-    finally:
-        if before is None:
-            os.environ.pop("CLAUDE_CONFIG_DIR", None)
-        else:
-            os.environ["CLAUDE_CONFIG_DIR"] = before
 
 
 def test_rewrite_json_keeps_the_files_shape(c):

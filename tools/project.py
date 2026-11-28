@@ -467,6 +467,7 @@ def generate_build_ninja(
     python_lib = Path(os.path.relpath(__file__))
     python_lib_dir = python_lib.parent
     n.comment("The arguments passed to configure.py, for rerunning it.")
+    out.write("# configure argv: " + json.dumps(sys.argv[1:]) + "\n")
     n.variable("configure_args", sys.argv[1:])
     n.variable("python", f'"{sys.executable}"')
     n.newline()

@@ -12,7 +12,6 @@ import time
 from pathlib import Path
 
 from tools.lib import artifacts, testing
-from tools.lib.lanes import seed
 
 TIER = "fixture"
 os.environ.pop(artifacts.ENV, None)       # the defaults are what is tested, never the caller's FRESH
@@ -83,25 +82,25 @@ def test_split_and_manifest_rules(c):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         c.check("no split is missing", artifacts.check_split(artifacts.Context(tmp))[0], "missing")
-        c.check("... and the seeder agrees", seed.build_is_current(tmp), False)
+        c.check("... and the seeder agrees", artifacts.build_is_current(tmp), False)
         _tree(root)
         c.check("a split newer than its inputs is fresh", artifacts.check_split(artifacts.Context(tmp))[0], "fresh")
         c.check("a manifest newer than configure.py is fresh",
                 artifacts.check_manifest(artifacts.Context(tmp))[0], "fresh")
-        c.check("the seeder agrees with both", seed.build_is_current(tmp), True)
+        c.check("the seeder agrees with both", artifacts.build_is_current(tmp), True)
         sym = root / "config" / "RMHE08" / "symbols.txt"
         sym.write_text("renamed", encoding="utf-8")
         os.utime(sym, (time.time() + 5, time.time() + 5))
         state, why = artifacts.check_split(artifacts.Context(tmp))
         c.check("an edited map makes the split stale", state, "stale")
         c.contains("... naming the input", why, "symbols.txt")
-        c.check("... and the seeder says so too (one rule)", seed.build_is_current(tmp), False)
+        c.check("... and the seeder says so too (one rule)", artifacts.build_is_current(tmp), False)
         _age(sym, 100)
         cfg = root / "configure.py"
         os.utime(cfg, (time.time() + 5, time.time() + 5))
         c.check("an edited configure.py makes the manifest stale",
                 artifacts.check_manifest(artifacts.Context(tmp))[0], "stale")
-        c.check("... and the seeder", seed.build_is_current(tmp), False)
+        c.check("... and the seeder", artifacts.build_is_current(tmp), False)
 
 
 def test_refuse_warn_and_fresh(c):

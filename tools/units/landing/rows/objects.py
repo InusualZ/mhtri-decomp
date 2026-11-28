@@ -8,7 +8,7 @@ import sys
 from tools.lib import names as _names
 from tools.lib import proc
 from tools.lib import project as _project
-from tools.lib.lanes import naming
+from tools.lib.units import norm_unit
 import tools.units.undefrefs as uref
 import tools.units.verifyunit as vu
 from tools.units.landing import state
@@ -33,6 +33,11 @@ def flipcheck_problems(main: str, units: list[str]) -> list[str]:
             cur = None
         elif line.endswith("no splits.txt entry"):
             problems.append([line.split(":")[0], "no splits.txt entry"])
+    ready = {line.split()[1] for line in (p.stdout or "").splitlines() if line.startswith("READY ") and len(line.split()) > 1}
+    missing = set(units) - ready - {g[0] for g in problems}
+    problems.extend([unit, "flipcheck did not report READY"] for unit in sorted(missing))
+    if p.returncode and not problems:
+        problems.append(["flipcheck", p.stderr.strip() or "exit %d" % p.returncode])
     return ["%s: %s" % (g[0], "; ".join(g[1:]) or "not ready") for g in problems]
 
 
@@ -45,10 +50,15 @@ def undefrefs_snapshot(main: str, units: list[str] | None) -> dict:
 
 # --- the rows -------------------------------------------------------------------------------------------------
 
+def snapshot_targets(main: str) -> dict:
+    """Capture both the relocation-aware and raw fingerprints while the pre-change split is present."""
+    return {"targets_before": vu.target_object_snapshot(main), "targets_raw_before": vu.target_object_hashes(main)}
+
+
 def target_snapshot_before(b: Batch) -> None:
-    """The split target objects as the gate finds them, before configure.py/ninja re-split the batch's ranges."""
-    b.extra["targets_before"] = vu.target_object_snapshot(b.main)
-    b.extra["targets_raw_before"] = vu.target_object_hashes(b.main)
+    """Use the fingerprints recorded before the change, even if the caller has since rebuilt."""
+    b.extra["targets_before"] = b.recorded.get("targets_before", {})
+    b.extra["targets_raw_before"] = b.recorded.get("targets_raw_before", {})
 
 
 def registration_row(b: Batch) -> None:
@@ -65,10 +75,10 @@ NEW_UNIT_ROW = "no newly registered unit has a generated name (rule 7)"
 
 
 def registered_units(splits_text: str, configure_text: str) -> set[str]:
-    """Every unit a `splits.txt` + `configure.py` pair registers, by claim key (`naming.norm_unit`): a block in the
+    """Every unit a `splits.txt` + `configure.py` pair registers, by claim key (`norm_unit`): a block in the
     splits or an `Object(...)` row in configure.py - either is a registration."""
-    units = {naming.norm_unit(u) for u in _project.Splits.parse(splits_text).units}
-    units |= {naming.norm_unit(c.path) for c in _project.object_calls(configure_text)}
+    units = {norm_unit(u) for u in _project.Splits.parse(splits_text).units}
+    units |= {norm_unit(c.path) for c in _project.object_calls(configure_text)}
     return units
 
 
@@ -86,7 +96,7 @@ def new_unit_name_problems(base_units: set[str], now_units: set[str],
     olds_of: dict[str, list[str]] = {}
     for old, news in (renames or {}).items():
         for new in news:
-            olds_of.setdefault(naming.norm_unit(new), []).append(naming.norm_unit(old))
+            olds_of.setdefault(norm_unit(new), []).append(norm_unit(old))
     for unit in sorted(now_units - base_units):
         gen = {c for c, _d in _names.generated_path_components(unit)}
         olds = olds_of.get(unit, [])
@@ -152,9 +162,12 @@ def undefrefs_rows(b: Batch) -> None:
         print("note: %s" % line, file=sys.stderr)
     # the flip-readiness row (2026-09-29): a batch that turns a unit `Matching` links our object into main.dol,
     # so `flipcheck.py` must call it READY first - READY is necessary, not sufficient (the DOL hash row proves it).
-    flips = flipped_units(b.main)
+    flips = flipped_units(b.main, b.base or "HEAD")
     if flips:
-        fp = flipcheck_problems(b.main, [u for u in flips if u in b.unit_units] or flips)
+        fp = list(flipcheck_problems(b.main, flips))
+        missing = sorted(set(flips) - set(b.unit_units))
+        if missing:
+            fp.append("name every flipped unit in --units: " + ", ".join(missing))
         b.check("every unit the batch flips to Matching is flipcheck READY", not fp, "; ".join(fp[:3]),
                 info="flipped: %s" % ", ".join(flips),
                 remedy="`python tools/units/flipcheck.py <unit>` names the section that does not match the "

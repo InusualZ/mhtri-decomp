@@ -19,7 +19,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_MWCC = "Wii/1.3"
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DEMO_KEYS = ("FLAGS", "MWCC", "EXPECT")
-SKILL_SYNC = ".claude/skills/mwcc-unit-matching/scripts/sync_reference.py"
 
 SCAFFOLD = """
 **Problem.** <the symptom, one sentence: what the diff shows and why it is misleading>
@@ -294,13 +293,10 @@ def new_idea(root, title, tags, kind="process", slug=None, applies=(), sync=True
 
 
 def sync_generated(root):
-    """Regenerate index.md and (when the skill is present) its copy."""
+    """Regenerate the playbook index from the canonical idea files."""
     ideas, defects = load(root)
     if not defects:
         spi.write(os.path.join(root, *spi.TARGET_REL.split("/")), spi.build_index(ideas))
-    script = os.path.join(root, *SKILL_SYNC.split("/"))
-    if os.path.isfile(script):
-        subprocess.call([sys.executable, script], cwd=root)
 
 
 def cmd_new(root, a, out=None):
@@ -317,7 +313,7 @@ def cmd_new(root, a, out=None):
 
 # ---- check ---------------------------------------------------------------------------------------------------
 
-def check_root(root, skill=True):
+def check_root(root):
     """[defects] for the whole playbook: everything `check` promises."""
     ideas, defects = load(root)
     out = list(defects)
@@ -347,12 +343,6 @@ def check_root(root, skill=True):
         have = spi.read(target) if os.path.isfile(target) else None
         if have != spi.build_index(ideas):
             out.append("%s is stale - run python tools/agents/sync_playbook_index.py" % spi.TARGET_REL)
-    if skill:
-        script = os.path.join(root, *SKILL_SYNC.split("/"))
-        if os.path.isfile(script):
-            p = subprocess.run([sys.executable, script, "--check"], cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace")
-            if p.returncode != 0:
-                out.append("the skill's references/matching copy is stale - run python %s" % SKILL_SYNC)
     return out, ideas
 
 

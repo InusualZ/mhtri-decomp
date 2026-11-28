@@ -117,15 +117,10 @@ demo:                    # NNN-slug.cpp when a compilable demonstration exists
   certain; an empty or one-tag list is fine.
 * **Status**: `works` (has a result), `ruled-out` (tried, does not work - keep it so nobody re-runs it),
   `todo` (not tried yet), `superseded` (a later idea replaces it - say which in the body).
-* Use `ideas.py new` to create the file (it allocates the id and runs both syncs). After hand-editing run
+* Use `ideas.py new` to create the file (it allocates the id and regenerates the index). After hand-editing run
   `python tools/agents/sync_playbook_index.py` (regenerates `index.md`;
   it refuses a duplicate id, a bad key or tag, a slug that disagrees with the id, or a missing demo file) and
-  `python .claude/skills/mwcc-unit-matching/scripts/sync_reference.py` (refreshes the skill's portable copy
-  under `references/matching/`).
-* **A merge conflict in a generated file** (`index.md`, or anything under the skill's `references/matching/`) is
-  never resolved by hand or by union: take either side, then run the two sync commands above. Two lanes that
-  each ran `ideas.py new` in their own trees can also pick the same id - the second to land takes the next free
-  id for its new file before landing (`ideas.py check` names the duplicate); a cited id is never renumbered.
+  keep idea IDs unique. Resolve a conflict in the generated index by regenerating it after merging the source idea files.
 * Unit-specific findings (a residual diff, a known-bad flag) are not playbook material: they belong in the
   unit's own header comment.
 

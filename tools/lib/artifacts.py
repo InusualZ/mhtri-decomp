@@ -96,7 +96,6 @@ class Context:
     obj: str | None = None      # the unit's compiled object (absolute)
     report: str | None = None   # the report the unit's rows are read from (default: the tree's)
     runner: Callable | None = None   # `runner(argv, cwd) -> CompletedProcess` for ninja probes and rebuilds
-    main: str | None = None     # MAIN, for the slot check (default: `lib.repo.main_tree(root)`)
     extra: dict = field(default_factory=dict)
 
     def path(self, *parts: str) -> str:
@@ -115,7 +114,7 @@ class Context:
             return path
 
 
-# --- the shared rules (one implementation: `lib.lanes.seed.build_is_current` calls these) -----------------------
+# --- the shared rules (one implementation: `build_is_current` calls these) -----------------------
 
 def _stamp(t: float) -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))
@@ -383,18 +382,6 @@ def check_orphan_objects(ctx: Context) -> tuple[str, str]:
     return "stale", "%d object(s) of no registered unit: %s" % (len(found), shown)
 
 
-def check_slot_build(ctx: Context) -> tuple[str, str]:
-    from tools.lib import repo  # noqa: PLC0415
-    from tools.lib.lanes import pool  # noqa: PLC0415 - lanes imports seed, which imports this module
-    main = ctx.main or repo.main_tree(ctx.root)
-    n = pool.slot_of_path(main, ctx.root) if main else None
-    if n is None:
-        return "n/a", "not a slot (`slots.py status` lists the pool)"
-    ctx.extra["slot"], ctx.extra["main"] = n, main
-    v = pool.verify(main, n)
-    if v["ok"]:
-        return "fresh", "slot %d: split, report bytes and compile outputs agree with MAIN" % n
-    return "stale", "slot %d: %s" % (n, "; ".join(v["reasons"]))
 
 
 # --- the registry --------------------------------------------------------------------------------------------------
@@ -413,11 +400,6 @@ def _unit_ninja(default: str) -> Callable[[Context], list[str]]:
     return cmd
 
 
-def _slot_cmd(ctx: Context) -> list[str] | None:
-    n, main = ctx.extra.get("slot"), ctx.extra.get("main")
-    if n is None or not main:
-        return None
-    return [sys.executable, os.path.join(main, "tools", "units", "slots.py"), "refresh", str(n)]
 
 
 @dataclass(frozen=True)
@@ -486,9 +468,6 @@ REGISTRY: dict[str, Artifact] = {a.name: a for a in (
              "or renamed unit's leftovers: ninja -t cleandead cannot see them)",
              "build/RMHE08/src", ("configure.py's Object rows", "build/RMHE08/config.json's units"), (), (0.1, 1.0),
              "a walk and a delete (2026-10-06)", check_orphan_objects, _py("tools/units/fresh.py", "prune-orphans")),
-    Artifact("slot-build", "a slot's whole build tree, seeded from MAIN and verified against it",
-             "build/", ("MAIN's split, report.json and compile outputs",), (), (1.0, 10.0),
-             "an incremental re-seed (see slots.py refresh)", check_slot_build, _slot_cmd, tree_local=False),
 )}
 
 
@@ -557,10 +536,16 @@ def lock_path(root: str, name: str) -> str:
     return os.path.join(root, LOCK_REL, name + ".lock")
 
 
+def build_is_current(build_root: str, input_root: str | None = None) -> bool:
+    """Whether `build_root`'s split (`config.json`) and manifest (`build.ninja`) are newer than the map/DOL and
+    configure inputs under `input_root` (default: the same tree). One rule for the seeder, the slot guard and the
+    artifact registry: `split_reasons` and `manifest_reasons` are it."""
+    return not split_reasons(build_root, input_root) and not manifest_reasons(build_root, input_root)
+
+
 def _pid_alive(pid: int) -> bool:
     try:
-        from tools.lib.lanes import sessions  # noqa: PLC0415
-        return bool(sessions.pid_alive(pid))
+        return proc.pid_alive(pid)
     except Exception:                                 # noqa: BLE001
         return True
 

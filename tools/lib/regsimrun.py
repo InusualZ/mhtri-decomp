@@ -76,10 +76,10 @@ def stand_in_compiler(compiler: str, version: str = STAND_IN) -> str:
 def unit_compile(spelling: str, root: str, main: str) -> tuple[Compile, list[str], list[str]]:
     """(split command, full command, notes) of the compile `recompile.py --dry-run` prints for the unit: MAIN's graph
     re-read from this tree's configure.py, pointed at this tree's source, paths absolute."""
-    tokens, _where = units.unit_tokens(main, root, spelling)
+    tokens, graph = units.measurement_tokens(main, root, spelling)
     tokens, notes = units.reconcile_flags(tokens, root, spelling)
-    cmd, _obj = units.rewrite(tokens, spelling, main, root)
-    cmd = units.absolutize(cmd, main)
+    cmd, _obj = units.rewrite(tokens, spelling, graph, root)
+    cmd = units.absolutize(cmd, graph)
     return split_compile(cmd), cmd, notes
 
 

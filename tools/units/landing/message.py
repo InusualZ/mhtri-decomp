@@ -4,10 +4,18 @@ from __future__ import annotations
 
 import os
 
+from tools.lib.git import Git
+
 
 def land_message_path(main: str) -> str:
     """The gate's commit message. Only a green gate writes it (`write_land_message`); a red one clears it."""
-    return os.path.join(main, ".git", "land_msg.txt")
+    git_dir = os.path.join(main, ".git")
+    if os.path.isfile(git_dir):
+        result = Git(main).run("rev-parse", "--absolute-git-dir")
+        if result.returncode:
+            raise OSError(result.stderr.strip())
+        git_dir = result.stdout.strip()
+    return os.path.join(git_dir, "land_msg.txt")
 
 
 def write_land_message(main: str, body: str) -> str:

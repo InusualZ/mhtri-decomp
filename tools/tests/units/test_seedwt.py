@@ -5,7 +5,7 @@ import sys, pathlib; sys.path.insert(0, str(next(p for p in pathlib.Path(__file_
 import os
 
 from tools.lib import testing
-from tools.lib.lanes import seed
+from tools.lib import worktree as seed
 
 TIER = "fixture"
 

@@ -7,7 +7,7 @@ import sys
 import time
 
 from tools.lib import project as _project
-from tools.lib.lanes import naming
+from tools.lib.units import norm_unit
 from tools.units.landing.common import (Batch, _OBJECT_TARGET, command_detail, compile_targets,
     failed_compile_outputs, run)
 
@@ -18,16 +18,16 @@ def _added_object_calls(diff: str) -> list:
             for c in _project.object_calls(line[1:])]
 
 
-def flips_objects(main: str) -> bool:
+def flips_objects(main: str, base: str = "HEAD") -> bool:
     """True when configure.py gains `Object(Matching, ...)` relative to HEAD - the batch flips something."""
-    p = run(["git", "diff", "HEAD", "--", "configure.py"], main)
+    p = run(["git", "diff", base, "--", "configure.py"], main)
     return any(c.flag == "Matching" for c in _added_object_calls(p.stdout))
 
 
-def flipped_units(main: str) -> list[str]:
+def flipped_units(main: str, base: str = "HEAD") -> list[str]:
     """Units whose `Object(...)` line gains `Matching` in configure.py relative to HEAD (a flip, or a new Matching unit)."""
-    p = run(["git", "diff", "HEAD", "-U0", "--", "configure.py"], main)
-    out = [naming.norm_unit(c.path) for c in _added_object_calls(p.stdout) if c.flag == "Matching"]
+    p = run(["git", "diff", base, "-U0", "--", "configure.py"], main)
+    out = [norm_unit(c.path) for c in _added_object_calls(p.stdout) if c.flag == "Matching"]
     return sorted(dict.fromkeys(out))
 
 
@@ -41,7 +41,7 @@ def batch_compile_failures(units: list[str], output: str) -> tuple[list[str], li
     """
     want: dict[str, str] = {}
     for unit in units:
-        norm = naming.norm_unit(unit.strip("/"))
+        norm = norm_unit(unit.strip("/"))
         if norm:
             want[_OBJECT_TARGET % norm] = norm
     bad: list[str] = []
@@ -116,10 +116,13 @@ def configure_rows(b: Batch) -> bool:
     The per-unit rules are generated from build/RMHE08/config.json and build.ninja depends on it, so a
     configure.py that precedes the split regenerates the graph from the *previous* analyzed config (2026-09-26,
     .pi/notes/8030681c-gate-finding.md): run the split (a no-op when current), then configure.py again."""
-    built = command_row(b, "configure.py", [sys.executable, "configure.py"])
-    if built and os.path.exists(os.path.join(b.main, "build.ninja")):
-        command_row(b, "split (config.json)", ["ninja", "build/RMHE08/config.json"])
-        built = command_row(b, "configure.py (after the split)", [sys.executable, "configure.py"]) and built
+    manifest = ["ninja", "build.ninja"]
+    configured = os.path.isfile(os.path.join(b.main, "build.ninja"))
+    built = command_row(b, "configure.py", manifest if configured else [sys.executable, "configure.py"])
+    if built and os.path.isfile(os.path.join(b.main, "build.ninja")):
+        built = command_row(b, "split (config.json)", ["ninja", "build/RMHE08/config.json"])
+        if built:
+            built = command_row(b, "configure.py (after the split)", manifest)
     return built
 
 

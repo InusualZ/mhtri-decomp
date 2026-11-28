@@ -637,23 +637,6 @@ def selftest() -> int:
         check("the shared-file layer leaves no temp file",
               sorted(str(p) for p in Path(tmp).rglob("*" + sf.TMP_SUFFIX)), [])
 
-        # --- round-trip through brief.py's own reader
-        from tools.units import brief as brief_mod
-        check("brief.py reads the queue back", brief_mod.data_queue_entries(tmp, "Pl/pl_act"),
-              [e for e in entries if e["unit"] == "Pl/pl_act"])
-        check("brief.py finds nothing for a unit with no runs",
-              brief_mod.data_queue_entries(tmp, "Nope/none"), [])
-        # brief.py also accepts the {"entries": [...]} form; the writer's bare list must survive both
-        wrapped = os.path.join(tmp, "tools", "units", "data-queue.json")
-        write_queue(wrapped, json.dumps({"entries": entries}, indent=1, sort_keys=True) + "\n")
-        check("the dict form is the same queue",
-              brief_mod.data_queue_entries(tmp, "Pl/pl_act"),
-              [e for e in entries if e["unit"] == "Pl/pl_act"])
-
-        # --- a missing queue is not a crash for the reader
-        os.remove(wrapped)
-        check("a missing queue reads as empty", brief_mod.data_queue_entries(tmp, "Pl/pl_act"), [])
-
     # --- the graph-cache guard and the region fallback
     check("a missing cache costs only the attribution", read_graph_cache(
         os.path.join(os.sep, "does", "not", "exist")), ({}, "no graph cache - runs will be named by "

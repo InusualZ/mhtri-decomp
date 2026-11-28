@@ -45,5 +45,27 @@ def test_drift_row_names_them(c):
     c.contains("... and in the gate log", err.getvalue(), "Net/n")
 
 
+def test_rebuilt_neighbor(c):
+    before = {"named": "a", "neighbor": "old"}
+    with mock.patch.object(vu, "target_object_snapshot", return_value=before), mock.patch.object(vu, "target_object_hashes", return_value={}):
+        snapshot = L.objects.snapshot_targets(".")
+    b = L.Batch(main=".", units=["named"], unit_units=["named"], base="old", recorded=snapshot)
+    with mock.patch.object(vu, "target_object_snapshot", return_value={"named": "a", "neighbor": "rebuilt"}), mock.patch.object(vu, "target_object_hashes", return_value={}):
+        L.objects.target_snapshot_before(b)
+        L.objects.drift_row(b)
+    c.check("a split rebuilt before verification still reports neighbor drift", b.checks[-1].status, "FAIL")
+
+
+def test_all_flips(c):
+    b = L.Batch(main=".", units=["first"], unit_units=["first"], base="old", recorded={})
+    refs = {"problems": [], "missing": [], "pre_existing": [], "hints": []}
+    with mock.patch.object(L.objects.uref, "check_units", return_value=refs), \
+            mock.patch.object(L.objects, "flipped_units", return_value=["first", "second"]), \
+            mock.patch.object(L.objects, "flipcheck_problems", return_value=[]) as checker:
+        L.objects.undefrefs_rows(b)
+    c.check("both flips reach flipcheck", checker.call_args.args[1], ["first", "second"])
+    c.check("an unnamed flip refuses the change", b.checks[-1].status, "FAIL")
+
+
 if __name__ == "__main__":
     raise SystemExit(testing.run(globals()))

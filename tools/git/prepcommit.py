@@ -15,11 +15,11 @@ from tools.lib import report, repo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-STAGE_PREFIXES = ("src/", "include/", "tools/", "docs/", ".claude/skills/", "config/")
+STAGE_PREFIXES = ("src/", "include/", "tools/", "docs/", ".agents/skills/", "config/")
 #: A root the tree no longer has (owner's ruling 2026-10-05: headers moved beside their sources): a new or changed
 #: path there is refused, a deletion is still staged (it stays in STAGE_PREFIXES for that).
 RETIRED_PREFIXES = ("include/",)
-STAGE_FILES = ("configure.py", "CLAUDE.md", ".gitignore")
+STAGE_FILES = ("configure.py", "AGENTS.md", "CLAUDE.md", ".gitignore")
 REFUSE_PREFIXES = ("build/", "orig/", ".lavish/", ".pi/", ".vscode/", ".idea/", "__pycache__/")
 REFUSE_FILES = ("objdiff.json", "compile_commands.json", "build.ninja")
 REFUSE_SUFFIXES = (".o", ".elf", ".dol", ".rel", ".map", ".MAP", ".exe", ".stackdump", ".pyc")
@@ -166,7 +166,7 @@ def knowledge_delta_warning(paths: list[str], improved: bool) -> str | None:
     """
     if not improved:
         return None
-    if any(path.startswith("docs/") or path == "CLAUDE.md" for path in paths):
+    if any(path.startswith("docs/") or path in ("CLAUDE.md", "AGENTS.md") for path in paths):
         return None
     if any(path == "configure.py" for path in paths):
         return None
@@ -209,7 +209,7 @@ def verify(paths: list[str] | None = None) -> tuple[str, list[str]]:
 def message_for(paths: list[str], subject: str | None, notes: str = "", warnings: list[str] | None = None) -> str:
     warnings = warnings or []
     source = [p for p in paths if p.startswith("src/") and p.endswith((".c", ".cpp"))]
-    skill_tools = [p for p in paths if p.startswith((".claude/skills/", "tools/"))]
+    skill_tools = [p for p in paths if p.startswith((".agents/skills/", "tools/"))]
     docs = [p for p in paths if p.startswith("docs/")]
     areas = sorted({p.split("/")[0] if "/" in p else p for p in paths})
     if subject is None:
@@ -246,9 +246,9 @@ def message_for(paths: list[str], subject: str | None, notes: str = "", warnings
 def split_plan(paths: list[str]) -> list[tuple[str, list[str]]]:
     groups = [
         ("units", [p for p in paths if p.startswith(("src/", "config/")) or p == "configure.py"]),
-        (".claude/skills or tools", [p for p in paths if p.startswith((".claude/skills/", "tools/"))]),
+        (".agents/skills or tools", [p for p in paths if p.startswith((".agents/skills/", "tools/"))]),
         ("docs", [p for p in paths if p.startswith("docs/")]),
-        ("agents playbook", [p for p in paths if p == "CLAUDE.md"]),
+        ("agents playbook", [p for p in paths if p in ("CLAUDE.md", "AGENTS.md")]),
     ]
     return [(name, group) for name, group in groups if group]
 

@@ -32,7 +32,7 @@ def tree_with(t):
     t.write("docs/other.md", "# Other\n")
     t.write("docs/with space.md", "x\n")
     t.write("docs/img/pic.png", b"\x89PNG")
-    t.write(".claude/agents/a.md", "[bad](../../nowhere.md)\n")
+    t.write(".agents/skills/a/SKILL.md", "[bad](../../nowhere.md)\n")
     t.write(".claude/worktrees/agent-x/docs/z.md", "[ignored](gone.md)\n")
 
 
@@ -44,7 +44,7 @@ def test_links_and_verdicts(c):
         res = doclinks.run(str(t.root))
         got = sorted((f["file"], f["line"], f["target"], f["reason"].split(" (")[0]) for f in res["findings"])
         c.check("a missing target, a root-absolute link and a broken reference definition are findings",
-                got, [(".claude/agents/a.md", 1, "../../nowhere.md", "does not resolve"),
+                got, [(".agents/skills/a/SKILL.md", 1, "../../nowhere.md", "does not resolve"),
                       ("docs/page.md", 5, "/docs/other.md", "root-absolute link"),
                       ("docs/page.md", 5, "missing.md", "does not resolve"),
                       ("docs/page.md", 13, "missing-ref.md", "does not resolve")])

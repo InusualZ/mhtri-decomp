@@ -9,7 +9,7 @@ orders (and single source edits) whose colouring gives retail's registers, print
 ## Users
 
 Unit lanes on a register-only residual (`decompiler`, `fixer`) through
-`python .claude/skills/mwcc-unit-matching/scripts/mt.py regsim`; the `mwcc-unit-matching` skill.
+`python .agents/skills/mwcc-unit-matching/scripts/mt.py regsim`; the `mwcc-unit-matching` skill.
 
 ## CLI
 
@@ -24,7 +24,7 @@ python tools/mwcc-debugger/regsim.py run UNIT FUNCTION [--no-search] [--gdb G] [
 python tools/mwcc-debugger/regsim.py run --rows-file ROWS --apply-order [--workers N] [--restore] [--row-timeout S]
 ```
 
-`run` (usage line for lanes: `python .claude/skills/mwcc-unit-matching/scripts/mt.py regsim run <unit> <function>`):
+`run` (usage line for lanes: `python .agents/skills/mwcc-unit-matching/scripts/mt.py regsim run <unit> <function>`):
 compiles the unit with its own compiler and, when that is not Wii/1.3, with Wii/1.3 as a stand-in (unknown options
 dropped, named), dumps `FUNCTION` (plain, mangled, `Class::method` or address) with the unit's real command line
 (`-pragma "cats off"` quoted), into `.pi/tmp/regsim-run/<unit>/<function>/`, finds or fetches gdb into `.pi/tmp/mwcc-dbg`,

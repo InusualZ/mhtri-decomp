@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The mechanical pre-review of a lane's branch: owners by address, wrong callees, empty stubs, flip blockers, GUESS names.
+"""Inspect a working diff or commit range for ownership issues, stubs and flip blockers.
 Spec: docs/tools/spec/lanecheck.md. CLI: lanecheck.py [--branch B] [--base REF] [--no-flipcheck] [--no-dump] [--strict]
 [--range BASE..HEAD] [--json] [--root TREE]."""
 from __future__ import annotations

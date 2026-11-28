@@ -9,7 +9,7 @@ TIER = "smoke"
 
 
 def load_mt():
-    path = testing.LIVE_ROOT / ".claude" / "skills" / "mwcc-unit-matching" / "scripts" / "mt.py"
+    path = testing.LIVE_ROOT / ".agents" / "skills" / "mwcc-unit-matching" / "scripts" / "mt.py"
     spec = importlib.util.spec_from_file_location("mt_under_test", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

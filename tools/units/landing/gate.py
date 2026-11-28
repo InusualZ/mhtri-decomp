@@ -5,13 +5,11 @@ from __future__ import annotations
 import os
 
 from tools.lib import findings as _findings
-from tools.lib.lanes import naming
-from tools.units.landing import release
+from tools.lib.units import norm_unit
 from tools.units.landing import state
-from tools.units.landing.rows import batch
 from tools.units.landing.rows import build
 from tools.units.landing.rows import data
-from tools.units.landing.rows import manifest
+from tools.units.landing.rows import ownership
 from tools.units.landing.rows import objects
 from tools.units.landing.rows import regression
 from tools.units.landing.rows import rules
@@ -28,7 +26,7 @@ from tools.units.landing.rows.tree import unit_rows
 #: The rows that need no build, in their run order (`docs/tools/spec/land.md`, "The rows of verify" 1-9).
 PRE_BUILD = (
     tree.ground_truth_row, tree.base_row, tree.report_base_row, tree.paths_row, tree.conflict_marker_row,
-    manifest.manifest_row, batch.outbox_rows, rules.style_lint_row, selftests.selftests_row, rules.band_row, objects.new_unit_name_row,
+    ownership.check, rules.style_lint_row, selftests.selftests_row, rules.band_row, objects.new_unit_name_row,
     subject.subject_row,
 )
 
@@ -39,9 +37,9 @@ DRY_RUN_PLAN = ("\nwould then: delete build/RMHE08/ok%s, run configure.py -> reg
 
 
 def verify(main: str, units: list[str], base: str | None, dry_run: bool, no_build: bool,
-           allow_regression: list[str] | None = None, check_outbox: bool = True,
-           release_claims: bool = True, problems: list[str] | None = None,
-           branch: str | None = None, no_selftests: bool = False, warnings: list[str] | None = None,
+           allow_regression: list[str] | None = None,
+           problems: list[str] | None = None,
+           no_selftests: bool = False, warnings: list[str] | None = None,
            seam_moves: list[str] | None = None, message: str | None = None) -> int:
     """Run every row; 0 when every row passed, 1 otherwise.
 
@@ -54,12 +52,14 @@ def verify(main: str, units: list[str], base: str | None, dry_run: bool, no_buil
     `seam_moves` the pure seam moves the regression row credited (`"A -> B (N functions)"`). `message` is the
     caller's `--message`: when given, the subject row lints it (the text the landing commits) instead of the
     subject the gate composes from the batch."""
-    units = [naming.norm_unit(u.strip("/")) for u in units]
+    units = [norm_unit(u.strip("/")) for u in units]
     recorded = read_base(main)
     b = Batch(main=main, units=units, unit_units=unit_rows(main, units, base or recorded.get("base")),
               base=base or recorded.get("base"), recorded=recorded, dry_run=dry_run, no_build=no_build,
-              branch=branch, check_outbox=check_outbox, release_claims=release_claims, no_selftests=no_selftests,
+              no_selftests=no_selftests,
               allow_regression=[a.strip() for a in (allow_regression or []) if a.strip()], message=message)
+    if base and base == recorded.get("base"):
+        b.extra["comparison_base"] = base
     try:
         return _verify(b, main, recorded, dry_run, no_build, problems)
     finally:
@@ -73,9 +73,14 @@ def _verify(b: Batch, main: str, recorded: dict, dry_run: bool, no_build: bool, 
     """`verify`'s rows on a built `Batch`, in run order (the function above only builds `b` and hands out warnings)."""
     for row in PRE_BUILD:
         row(b)
+        if row is tree.base_row and b.base and b.checks[-1].status == _findings.FAIL:
+            print(_findings.render_lines(b.checks))
+            if problems is not None:
+                problems.extend(failing_checks(b.checks))
+            return 1
 
     before = recorded.get("ledger") or ledger_numbers(main)
-    b.extra["flip"] = flips_objects(main)
+    b.extra["flip"] = flips_objects(main, b.base or "HEAD")
 
     if dry_run:
         if b.checks:
@@ -119,7 +124,7 @@ def _verify(b: Batch, main: str, recorded: dict, dry_run: bool, no_build: bool, 
     # the baseline, so the next batch's `ninja changes` compares against this one (7.16)
     if not no_build:
         build.command_row(b, "ninja baseline", ["ninja", "baseline"])
-    release.release_rows(b)
+
 
     print(_findings.render_table(b.checks))
     if not b.ok:
@@ -136,7 +141,7 @@ def _verify(b: Batch, main: str, recorded: dict, dry_run: bool, no_build: bool, 
         return 1
     message = write_land_message(main, message_body(b, before, after, fresh))
     print("\nledger: %s" % summary(before, after))
-    print("message written to %s - review it, then `git commit -F .git/land_msg.txt`" % message)
+    print("message written to %s" % message)
     print("READY: every check passed")
     return 0
 
@@ -146,7 +151,7 @@ def message_body(b: Batch, before: dict, after: dict, fresh: bool) -> str:
     per allowance class the invocation granted (`state.allow_lines`), one `warning:` line per WARNING-row finding,
     the tolerated scratch and the rule-2 boundary warnings (part of the record, so a batch that landed with one is
     greppable)."""
-    allow = state.allowances(b.allow_regression, b.check_outbox, b.no_selftests)
+    allow = state.allowances(b.allow_regression, no_selftests=b.no_selftests)
     body = [b.subject,
             "",
             "ledger: %s" % summary(before, after),

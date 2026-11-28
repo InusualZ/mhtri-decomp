@@ -9,42 +9,8 @@ import sys
 import tools.git.prepcommit as pc
 from tools.lib.git import Git
 from tools.units.landing import common
-from tools.units.landing.base import base_dirty_paths
 from tools.units.landing.common import (Batch, KIND_BOOKKEEPING, changed_paths, changed_status, git, outside_batch,
     scratch_paths)
-from tools.units.landing.stage import land_stageable
-
-
-def branch_error(main: str) -> str | None:
-    """Refuse to run the gate anywhere but `main`.
-
-    The incident (2026-09-24): a worker told to "branch and commit there" ran
-    `git checkout -b tools/stylelint-rule2-unsplit` in MAIN's checkout, so MAIN's HEAD left `main` and the
-    next **14 landings** went onto that branch while the `main` ref sat at `e3ade082`. Nothing failed -
-    the landing path keys off `main` - but a stale `main` silently changes what
-    it *means*: the merge-base slides backwards and the branch's diff starts describing already-landed
-    units, re-applying them or listing them as deletions (it nearly deleted landed units the same day). The
-    gate names the branch it found and refuses before any check runs.
-    """
-    branch = git(["rev-parse", "--abbrev-ref", "HEAD"], main).strip()
-    if branch != "main":
-        return ("HEAD is on %r, not main: `git checkout main` first - a batch landed off main puts its "
-                "commits on the wrong ref and slides the merge-base" % branch)
-    return None
-
-
-def caller_branch_error(start: str | None = None) -> str | None:
-    """`branch_error` asked about the tree the *caller* is in - the guard `record-base`/`verify` run under.
-
-    Both are manual entry points on the landing path, and both read MAIN's tree. But `main` is resolved by
-    `rc.main_root`, which walks the worktree list from wherever the caller stands and always answers with the
-    first worktree git lists - MAIN. So a `record-base` run from inside a worker's worktree would quietly
-    record MAIN's HEAD (or, if MAIN's HEAD had left `main`, a stale one) with nothing saying the wrong tree
-    was asked. `land` refuses a HEAD that is not `main` through `branch_error(main)`; these two ask the same
-    helper about the caller's own tree (`rc.worktree_root`), so a call from any worktree but MAIN is refused
-    and names the branch it found.
-    """
-    return branch_error(common.worktree_root(start))
 
 
 def conflict_marker_files(main: str, paths: list[str]) -> list[tuple[str, int, str]]:
@@ -122,63 +88,11 @@ def unit_rows(main: str, units: list[str], base: str | None = None) -> list[str]
     return [u for u in units if not is_batch_path(main, u, base)]
 
 
-def require_clean_tree(main: str) -> str | None:
-    """None when MAIN's tree is clean; else the exact commands to clean it.
-
-    One implementation and one message for every entry point, because a dirty tree blocks the gate twice
-    over: `record-base` records the dirt as foreign work (so `land_stageable` excludes the batch's own
-    paths), and the pick aborts on a file the dirt already touched.  Every row is dirt, CLAUDE.md included.
-    """
-    rows = changed_status(main)
-    dirty = ["%s %s" % (code or "??", path) for code, path in rows]
-    if not dirty:
-        return None
-    paths = " ".join(path for _code, path in rows)
-    return ("main's tree is not clean: %s\n  a dirty tree is recorded as foreign work at `record-base` "
-            "and aborts the pick, so clean it first, e.g.:\n"
-            "    git -C %s stash push --include-untracked -- %s\n"
-            "  (or `git -C %s checkout -- <path>` for a tracked edit and `git -C %s clean -fd` for "
-            "untracked files), then re-run" % (", ".join(dirty), main, paths, main, main))
-
-
 def scratch_note(paths: list[str]) -> str:
     """The line that NAMES tolerated scratch - a tolerated path is never silently dropped."""
     noun = "path" if len(paths) == 1 else "paths"
     return ("NOTE: %d tool scratch %s outside this batch - named here, never staged, never a refusal: %s"
             % (len(paths), noun, ", ".join(paths)))
-
-
-def unstage_scratch(main: str, paths: list[str]) -> tuple[list[str], list[str]]:
-    """De-index tolerated scratch; -> (paths whose index entry is gone, paths still staged).
-
-    A staged copy is possible (the landing flow's `git add -A`, or a hand `git add`), and a staged file
-    bypasses `.gitignore` - which is exactly how `d910.json` reached a gate that then refused it. `git reset
-    HEAD -- <path>` drops the index entry and leaves the file in the worktree untouched, so the caller's dump
-    is not destroyed. A `git reset` that fails is reported, never claimed: the caller has to unstage by hand
-    before a `git commit` without a pathspec.
-    """
-    staged = set(git(["diff", "--cached", "--name-only"], main).splitlines())
-    victims = [p for p in paths if p in staged]
-    if not victims:
-        return [], []
-    p = Git(main).run_paths(["reset", "-q", "HEAD"], victims)
-    return (victims, []) if p.returncode == 0 else ([], victims)
-
-
-def tolerate_scratch(main: str, paths: list[str], act: bool = True) -> str:
-    """Note (and, unless `act` is False, de-index) tolerated scratch; return the note line.
-
-    `verify --dry-run` touches nothing, so it passes `act=False` and only names what it would have removed.
-    """
-    note = scratch_note(paths)
-    if act:
-        removed, held = unstage_scratch(main, paths)
-        if removed:
-            note += " (a staged copy was removed from the index)"
-        if held:
-            note += (" (WARNING: %s is staged and `git reset` failed - unstage it by hand before any "
-                     "`git commit` without a pathspec)" % ", ".join(held))
-    return note
 
 
 # A foreign path whose *name* looks like a lane's scratch names the likely cause, so the pre-flight's report
@@ -199,13 +113,9 @@ def likely_cause(path: str, main: str | None = None) -> str | None:
                 % common.config_verdict(main)["reason"])
     parts = path.replace("\\", "/").split("/")
     if any(p.startswith(m) for p in parts for m in LANE_SCRATCH_MARKERS):
-        return ("looks like lane scratch in MAIN - a lane was launched with its cwd set to MAIN (or cloned "
-                "its upstream there) instead of working in its slot; delete it and relaunch the lane with "
-                "the slot as its cwd (`queue.py next` prints that line)")
-    if any(p.startswith(".slot") for p in parts):
-        return ("a slot directory sits inside MAIN - slots are siblings of MAIN, never inside it")
+        return "temporary output in the checkout; inspect its contents before committing"
     if "upstream" in parts:
-        return ("a cloned upstream repository left in MAIN - typically the same mis-launched lane")
+        return "an upstream checkout is present in the working tree"
     return None
 
 
@@ -220,7 +130,12 @@ def preflight_foreign(main: str) -> list[dict]:
     rows = changed_status(main)
     outside = outside_batch([path for _code, path in rows], main=main)
     scratch = set(scratch_paths(outside))
-    return [{"path": p, "cause": likely_cause(p, main)} for p in outside if p not in scratch]
+    recorded = common.read_base(main)
+    covered = common.original_link_paths(main, recorded)
+    if recorded.get("original_link") and not covered:
+        outside.append("orig/RMHE08")
+    return [{"path": p, "cause": likely_cause(p, main)} for p in dict.fromkeys(outside)
+            if p not in scratch and p not in covered]
 
 
 def preflight_report(main: str, foreign: list[dict] | None = None) -> str | None:
@@ -232,8 +147,7 @@ def preflight_report(main: str, foreign: list[dict] | None = None) -> str | None
              % (len(foreign), main)]
     for row in foreign:
         lines.append("  %s%s" % (row["path"], "  <- %s" % row["cause"] if row["cause"] else ""))
-    lines.append("  the post-build gate would refuse these too; they are another lane's or a mis-launch's "
-                 "scratch, not this batch's - remove them first")
+    lines.append("  the post-build gate would refuse these too; review their scope before continuing")
     return "\n".join(lines)
 
 
@@ -250,13 +164,22 @@ def ground_truth_row(b: Batch) -> None:
 def base_row(b: Batch) -> None:
     """2. main has not moved since the batch base, and a base was recorded at all (BOOKKEEPING)."""
     head = git(["rev-parse", "HEAD"], b.main).strip()
-    if b.base:
-        b.check("main has not moved since the batch base", head == b.base,
-                "HEAD %s != base %s - a worker committed to main, or another stream landed"
-                % (head[:8], b.base[:8]), info="base %s" % (b.base or "?")[:8],
+    checkout = os.path.normcase(os.path.realpath(b.main))
+    if b.base and (b.recorded.get("worktree") != checkout or b.recorded.get("base") != b.base):
+        b.check("baseline belongs to this checkout and revision", False,
+                "snapshot for %s at %s, expected %s at %s"
+                % (b.recorded.get("worktree"), b.recorded.get("base"), b.main, b.base),
                 kind=KIND_BOOKKEEPING,
-                remedy="re-record the batch base (`python tools/units/land.py record-base`) once main is the "
-                       "tree the batch applies to; if a worker committed to main, undo that first")
+                remedy="record the baseline in this checkout before applying the change")
+        return
+    if b.base:
+        matches = head == b.base
+        if not matches and b.extra.get("comparison_base") == b.base:
+            matches = common.run(["git", "merge-base", "--is-ancestor", b.base, head], b.main).returncode == 0
+        b.check("checkout matches the selected baseline", matches,
+                "HEAD %s differs from recorded base %s" % (head[:8], b.base[:8]),
+                info="base %s in %s" % (b.base[:8], b.main), kind=KIND_BOOKKEEPING,
+                remedy="select the recorded ancestor explicitly for committed changes")
     else:
         b.check("batch base recorded", False, "no base: run `land.py record-base` when the batch opens",
                 kind=KIND_BOOKKEEPING,
@@ -265,16 +188,24 @@ def base_row(b: Batch) -> None:
 
 
 def paths_row(b: Batch) -> None:
-    """3. every changed path belongs to a batch; tool scratch is tolerated, named and (unless dry-run) de-indexed."""
-    b.paths = changed_paths(b.main)
-    bad = outside_batch(b.paths, main=b.main)
+    """3. every changed path belongs to a batch; tool scratch is tolerated, named and left in place."""
+    rows = common.verification_status(b.main, b.extra.get("comparison_base"))
+    b.paths = [path for _, path in rows]
+    bad = outside_batch(b.paths, main=b.main, base=b.base or "HEAD")
     b.scratch = scratch_paths(bad)
-    bad = [p for p in bad if p not in b.scratch]
+    covered = common.original_link_paths(b.main, b.recorded)
+    bad = [p for p in bad if p not in b.scratch and p not in covered]
+    if b.recorded.get("original_link") and not covered:
+        bad.append("orig/RMHE08 (recorded input link changed)")
     if b.scratch:
         # tolerated, but NAMED: the guard's intent is a loud refusal for foreign work, and a path it refuses
         # must never have been staged by this gate - so tolerated scratch is reported, not swallowed.
-        print(tolerate_scratch(b.main, b.scratch, act=not b.dry_run), file=sys.stderr)
-    retired = common.retired_paths(b.main)
+        print(scratch_note(b.scratch), file=sys.stderr)
+        staged = set(git(["diff", "--cached", "--name-only"], b.main).splitlines())
+        for path in sorted(staged.intersection(b.scratch)):
+            print("scratch already staged: " + path, file=sys.stderr)
+    retired = sorted(set(common.retired_paths(b.main)) | {p for status, p in rows
+                     if p.startswith(common.RETIRED_PREFIXES) and status != "D" and os.path.exists(os.path.join(b.main, p))})
     why = []
     if bad:
         why.append("not allowed in a batch: %s" % ", ".join(bad))
@@ -282,13 +213,13 @@ def paths_row(b: Batch) -> None:
         why.append("added under a retired root (include/ is gone - a header lives beside its source under src/, "
                    "owner's ruling 2026-10-05): %s" % ", ".join(retired))
     b.check("every changed path belongs to a batch", not bad and not retired, "; ".join(why),
-            info=("tool scratch tolerated (not staged): %s" % ", ".join(b.scratch)) if b.scratch else "")
+            info=("tool scratch present: %s" % ", ".join(b.scratch)) if b.scratch else "")
 
 
 def conflict_marker_row(b: Batch) -> None:
     """3b. no batch file carries a git conflict marker (scoped to the batch's own stageable files)."""
-    markers = conflict_marker_files(b.main, land_stageable(b.units, changed_status(b.main),
-                                                         base_dirty_paths(b.main), main=b.main))
+    outside = set(outside_batch(b.paths, main=b.main, base=b.base or "HEAD"))
+    markers = conflict_marker_files(b.main, [p for p in b.paths if p not in outside and not common.is_scratch(p)])
     b.check("no batch file carries a git conflict marker", not markers,
             "; ".join("%s:%d %s" % (p, n, m) for p, n, m in markers[:6]),
             remedy="resolve the conflict in that file and re-commit it - a marker is not source, and the build "
@@ -298,7 +229,15 @@ def conflict_marker_row(b: Batch) -> None:
 def report_base_row(b: Batch) -> None:
     """2b. the base's `report.json` was rebuilt at `record-base` (`base.rebuild_report`) without failing and without
     changing the tree (BOOKKEEPING). No row when it was, or when the base predates the rebuild (WP4)."""
+    if b.recorded.get("worktree") and "targets_before" not in b.recorded:
+        b.check("baseline contains split-target fingerprints", False, "snapshot predates target fingerprints",
+                kind=KIND_BOOKKEEPING, remedy="run record-base in the pre-change checkout")
+        return
     built = b.recorded.get("report_build")
+    if b.unit_units and b.base and not built and not b.recorded.get("report"):
+        b.check("pre-change scores were recorded", False, "the recorded baseline has no measured report",
+                kind=KIND_BOOKKEEPING, remedy="configure and build the pre-change checkout, then record its baseline")
+        return
     if not built or (built.get("returncode") == 0 and not built.get("dirtied")):
         return
     why = ("`ninja build/RMHE08/report.json` exited %d: %s" % (built.get("returncode"), built.get("detail", ""))

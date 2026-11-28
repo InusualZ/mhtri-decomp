@@ -183,13 +183,10 @@ tools/agents/sync_playbook_index.py [--check]
 tools/units/stylelint.py --diff <ref> | --ref <branch> | --budget
 tools/splits/dump_asm.py [--check]
 tools/flags/mwcc_matrix.py [-u <X>] [--list-versions]
-tools/agents/sync_profiles.py [--check]
 tools/agents/edit.py replace|normalise|check
-tools/units/slots.py spawn --kind <X> | init | collect --path <X> --release | refresh <N> [--force]
 tools/units/fresh.py status | refresh [--unit <X>] [--json] [--root <X>]
 tools/units/mangle.py <X>
 tools/units/escape.py --write|--escape
-tools/units/claims.py ack|claim|release
 tools/selftest.py [--changed [main]] [--json]
 tools/objdiff/unitscore.py <X> [--report|--measure|--baseline <X>]
 tools/objdiff/fnasm.py -u <X> <X> | --side <X> | --object <X> | --raw | --json
@@ -202,13 +199,11 @@ tools/splits/tudiscover.py at <X> | dataorder | stats | prune [--include-obj --a
 tools/objdiff/relocdiff.py <X> --by-owner
 tools/mwlink_debugger.py trace|verify|order|align --unit <X>
 tools/elf/elfsect.py <X>
-.claude/skills/mwcc-unit-matching/scripts/sync_reference.py [--check]
-.claude/skills/mwcc-unit-matching/scripts/mt.py diff -u <X> | variants --apply <X> | units | info | diff
+.agents/skills/mwcc-unit-matching/scripts/mt.py diff -u <X> | variants --apply <X> | units | info | diff
 tools/units/symbolpreflight.py <X>
-tools/units/queue.py next [--profile <X>] [--count <N>]
 tools/units/m2cinput.py build/RMHE08/obj/<X>.o -f <X>
 tools/units/langcheck.py --disagree | --unit <X>
-tools/units/land.py verify | land --branch <X>
+tools/units/land.py record-base | verify --units <X> [--dry-run] | land --units <X> [--already-applied]
 tools/units/flipcheck.py <X>
 tools/units/callers.py <X> [--refresh|--no-refresh]
 tools/units/attribute.py plan <X> <X>        (until question 1 is decided)
@@ -219,13 +214,10 @@ tools/flags/tryvar.py -u <X> [--variants <X>] [--permute <X>] [--symbol <X>] [--
 tools/units/unittry.py <X> --spec <X> [--replace <X> <X>] [--count <X>] [--all] [--sites <X> <X>] [--guard <X>] [--permute <X>] [--split-init] [--hill] [--restore] [--sdata2] [--json]
 tools/flags/optsweep.py -u <X>
 tools/agents/ideas.py where|find|check|new|demo-check [--all]
-tools/units/worktreehook.py arm
 tools/units/recordmerge.py --base <X> --other <X>
 tools/units/poolseams.py [--unit <X>]
-tools/units/mergebranch.py resolve
 tools/units/measure.py <X> --against-main
 tools/units/dataclaim.py --unit <X>
-tools/units/backlog.py triage | --set-status
 tools/splits/dataorder.py at <X>
 tools/git/prepcommit.py [--split]
 tools/git/commitlint.py --message <X>

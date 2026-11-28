@@ -72,6 +72,7 @@ _unit_stem = _units.stem
 retarget = _units.retarget
 lib_block = _units.lib_block
 sibling_for = _units.sibling_for
+measurement_tokens = _units.measurement_tokens
 unit_tokens = _units.unit_tokens
 OBJECT_HELPERS = _units.OBJECT_HELPERS
 retarget_object_helpers = _units.retarget_object_helpers
@@ -222,17 +223,11 @@ target_rel = _units.target_rel
 # (and MAIN's for the same range) is the previous build's.
 # ---------------------------------------------------------------------------------------------------
 # The inputs dtk's split reads: the registry's one list (`lib.artifacts.SPLIT_INPUTS`, which
-# `lib.lanes.seed.build_is_current` and `slots.verify` read too). Relative paths, so the same tuple reads both roots.
+# `lib.artifacts.build_is_current` and `slots.verify` read too). Relative paths, so the same tuple reads both roots.
 SPLIT_INPUTS = _artifacts.SPLIT_INPUTS
 
 # The deliberate override for `--measure` when the caller knows the stale split cannot touch its unit.
 STALE_SPLIT_FLAG = "--allow-stale-split"
-
-
-def _seed():
-    """The seeder's staleness guard (`lib.lanes.seed.build_is_current`), imported where it is used."""
-    from tools.lib.lanes import seed
-    return seed
 
 
 def git_dirty(wt: str, rel: str, runner=subprocess.run) -> bool:
@@ -258,7 +253,7 @@ def split_staleness(wt: str, main: str, dirty=None):
 
     1. **the trees differ** - run from MAIN the resolved target is MAIN's own object, which is the path a
        registered unit has always taken; nothing changes there.
-    2. **the seeder's guard** - `lib.lanes.seed.build_is_current(wt, wt)`.  This is the existing staleness rule
+    2. **the seeder's guard** - `lib.artifacts.build_is_current(wt, wt)`.  This is the existing staleness rule
        (`slots.verify`, `seed_worktree_build`) rather than a second one that can drift from it.
     3. **this tree's own edit** - `config.json` predates a split input that `git diff` says this tree has
        changed.  Gate 2 alone is not enough: it is False in every fresh worktree (checkout mtimes vs the
@@ -275,7 +270,7 @@ def split_staleness(wt: str, main: str, dirty=None):
     cfg = os.path.join(wt, "build", "RMHE08", "config.json")
     if not os.path.isfile(cfg):
         return False, []
-    if _seed().build_is_current(wt, wt):
+    if _artifacts.build_is_current(wt, wt):
         return False, []
     try:
         cfg_m = os.path.getmtime(cfg)
@@ -372,10 +367,11 @@ def main() -> int:
         # prints a command without producing a number.
         refuse_if_split_stale(wt, main_wt, allow_stale=args.allow_stale_split)
     map_path, map_kind = resolve_map(wt, main_wt)
-    tokens, cmd_source = unit_tokens(main_wt, wt, unit)
+    tokens, graph = measurement_tokens(main_wt, wt, unit)
+    cmd_source = "main" if graph == main_wt else "worktree"
     # the graph's flags are only as new as its last `python configure.py`; this tree's configure.py decides
     tokens, flag_notes = _units.reconcile_flags(tokens, wt, unit)
-    result = dict(compile_unit(unit, main_wt, wt, dry_run=args.dry_run, tokens=tokens))
+    result = dict(compile_unit(unit, graph, wt, dry_run=args.dry_run, tokens=tokens))
     result.update({"unit": unit, "worktree": wt, "main": main_wt,
                    "symbol_map": map_path, "symbol_map_kind": map_kind})
     if flag_notes:
@@ -473,7 +469,7 @@ def main() -> int:
                 # objdiff-cli's explicit diff mode is a different normalisation; say so, so nobody quotes it
                 print("    (objdiff's positional diff reports %s%% for the same object - not the report metric)"
                       % dmp)
-    print("\nnext: python .claude/skills/mwcc-unit-matching/scripts/mt.py diff -u %s <symbol>   (in MAIN)"
+    print("\nnext: python .agents/skills/mwcc-unit-matching/scripts/mt.py diff -u %s <symbol>   (in MAIN)"
           "\n      or: python tools/units/recompile.py %s --measure <symbol>" % (result["unit"], result["unit"]))
     if not result.get("fresh"):
         print("WARNING: the object's mtime did not move - treat any measurement as stale", file=sys.stderr)

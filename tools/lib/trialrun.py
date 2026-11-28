@@ -286,11 +286,11 @@ def build_measurer(unit, root: str, rename_map: str | None = None, sdata2: bool 
     the tool's scratch, and the target (`lib.units.resolve_target`, optionally renamed by `rename_map`)."""
     main = repo.main_checkout(root)
     scratch = str(repo.scratch(SCRATCH, root) / unit.key.replace("/", "_"))
-    tokens, _src = units.unit_tokens(main, root, unit.spelling)
+    tokens, graph = units.measurement_tokens(main, root, unit.spelling)
     tokens, notes = units.reconcile_flags(tokens, root, unit.spelling)
     for n in notes:
         out("note: " + n)
-    dry = units.compile(unit.spelling, main, root, dry_run=True, tokens=tokens)
+    dry = units.compile(unit.spelling, graph, root, dry_run=True, tokens=tokens)
     target, kind, note = units.resolve_target(root, main, unit.spelling, unit.file)
     if kind == "missing":
         raise SystemExit("tryvar: " + note)
@@ -308,6 +308,6 @@ def build_measurer(unit, root: str, rename_map: str | None = None, sdata2: bool 
     score = report_score(target, unit.report_name, os.path.join(scratch, "report"),
                          report.objdiff_cli(root, main), root)
     report_out = os.path.join(root, "build", "RMHE08", "report.json")
-    return Measurer(dry["command"], main, os.path.join(scratch, "obj"), target, score, sdata2,
+    return Measurer(dry["command"], graph, os.path.join(scratch, "obj"), target, score, sdata2,
                     real_obj=dry["object"], report_out=report_out, objdiff=report.objdiff_cli(root, main),
                     root=root), target

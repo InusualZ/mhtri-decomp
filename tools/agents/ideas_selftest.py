@@ -109,7 +109,7 @@ check("new: slug from the title", os.path.basename(md), "004-fresh-codegen-idea.
 d = os.path.join(root, "docs", "matching")
 check("new: codegen kind writes the demo", os.path.isfile(os.path.join(d, "004-fresh-codegen-idea.cpp")), True)
 check("new: no reservation left behind", [x for x in os.listdir(d) if x.endswith(".lock")], [])
-defects, all_ideas = ideas.check_root(root, skill=False)
+defects, all_ideas = ideas.check_root(root)
 check("new: the scaffold passes check", defects, [])
 check("new: front matter records status todo and the demo",
       [(i["status"], i["demo"], i["applies"]) for i in all_ideas if i["id"] == 4],
@@ -161,7 +161,7 @@ open(lock, "w").close()
 nid, _p = ideas.new_idea(race, "After a crash", ["flags"], sync=False)
 check("race: a stale reservation is skipped, never reused", nid, 15)
 check("check: a stale reservation is reported",
-      any("stale id reservation" in x for x in ideas.check_root(race, skill=False)[0]), True)
+      any("stale id reservation" in x for x in ideas.check_root(race)[0]), True)
 
 # ---- check refusals ------------------------------------------------------------------------------------------------
 
@@ -172,7 +172,7 @@ def defects_of(files, sync_index=True):
         ideas_, dd = spi.load_ideas(r)
         if not dd:
             spi.write(os.path.join(r, "docs", "matching", "index.md"), spi.build_index(ideas_))
-    return ideas.check_root(r, skill=False)[0]
+    return ideas.check_root(r)[0]
 
 
 check("check: a clean fixture", defects_of({"001-a.md": idea_text(1)}), [])

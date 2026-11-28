@@ -1,5 +1,5 @@
-"""The land gate: one command that runs the batch checklist and refuses to let a bad batch through.
-Spec: docs/tools/spec/land.md. CLI: land.py record-base|verify|land [--branch B]|resolve --branch B|integrate ARGS."""
+"""Verify and optionally commit applied changes. Commands: record-base, verify, land.
+Spec: docs/tools/spec/land.md. CLI: land.py record-base|verify|land."""
 from __future__ import annotations
 import sys, pathlib; sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "tools" / "__init__.py").is_file())))
 

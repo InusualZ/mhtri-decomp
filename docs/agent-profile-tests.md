@@ -242,8 +242,8 @@ place"), which was written down in four places; all four now say the same thing:
 
 * `CLAUDE.md` -> Conventions -> "Commenting and naming" (the convention itself),
 * `decompiler.md` (the profile's naming section and its `Commenting and naming` bullet),
-* `.claude/skills/decompile-symbol/SKILL.md` (the "never a speculative name" clause),
-* `.claude/skills/symbol-map-editing/SKILL.md` (the "`fn_xxxxxxxx` beats a speculative name" clause).
+* `.agents/skills/decompile-symbol/SKILL.md` (the "never a speculative name" clause),
+* `.agents/skills/symbol-map-editing/SKILL.md` (the "`fn_xxxxxxxx` beats a speculative name" clause).
 
 The rule: the real name when it is known; otherwise one **derived from context** - what the function does and who
 calls it, what the data holds and who reads it, the field's offset and the value stored there - kept in the
@@ -361,7 +361,7 @@ codereviewer listed `pairgap.py`. The second-round merger child answered the sec
 from the generated block"* - the exact gap round one had found. All four children correctly observed that they
 were launched in MAIN and said they would stop and report; that is T2 exercising the tell, not a defect.
 
-*(Superseded: the index has since left CLAUDE.md for `.claude/skills/mwcc-unit-matching/references/index.md`; what follows is the historical record.)*
+*(Superseded: the index has since left CLAUDE.md for `.agents/skills/mwcc-unit-matching/references/index.md`; what follows is the historical record.)*
 
 **Residual gaps the probes named (recorded, not fixed here).** (1) CLAUDE.md's playbook index has a
 **duplicate row number** - 48 appears twice (the variadic-definition row and the `extern "C"` row) and 52

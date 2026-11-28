@@ -15,7 +15,6 @@ import tempfile
 import unittest.mock as mock
 
 import tools.git.prepcommit as prepcommit
-import tools.units.claims as claims
 import tools.units.dataclosure as dataclosure
 import tools.units.undefrefs as undefrefs
 import tools.units.verifyunit as verifyunit
@@ -25,7 +24,7 @@ from tools.lib import findings, proc, testing
 TIER = "fixture"
 
 UNIT = "Net/net_new"
-BRANCH = claims.branch_for(UNIT)
+
 SPLITS = ("Sections:\n\t.text       type:code align:32\n\n"
           "Net/net_old.cpp:\n\t.text       start:0x80001000 end:0x80001100\n")
 SPLITS_NEW = SPLITS + "\nNet/net_new.cpp:\n\t.text       start:0x80001100 end:0x80001200\n"
@@ -103,7 +102,6 @@ SCENARIOS = [
     Scenario("unit-dry-run", "unit", [UNIT], dry_run=True),
     Scenario("unit", "unit", [UNIT]),
     Scenario("unit-no-selftests", "unit", [UNIT], no_selftests=True),
-    Scenario("two-units-outbox-refusal", "unit", [UNIT, "Net/net_old"]),
     Scenario("two-units-neighbour-moved-regressed", "unit", [UNIT, "Net/net_old"], drift=True, check_outbox=False,
              after={"main/Net/net_old": {"fn_net_old": 70.0}, "main/Net/net_new": {"net_new_step": 50.0}},
              allow_regression=["Net/zzz"]),
@@ -121,8 +119,6 @@ SCENARIOS = [
     Scenario("lint-rule15-stale-path-refusal", "unit", [UNIT], dry_run=True, lint=REAL_LINT, variant="r15-stale"),
     Scenario("lint-rule15-advisory-pass", "unit", [UNIT], dry_run=True, lint=REAL_LINT, variant="r15-advisory"),
     # the lane manifest: a batch inside its `owns` passes the row; one touching a `read_only` hot header refuses it
-    Scenario("manifest-inside-pass", "unit", [UNIT], dry_run=True, manifest=MANIFEST_OWNS),
-    Scenario("manifest-read-only-hot-header-refusal", "unit", [UNIT], dry_run=True, manifest=MANIFEST_HOT),
 ]
 
 
@@ -161,9 +157,6 @@ def build_fixture(root: str, sc: Scenario) -> None:
     base = fx.commit(files, "base")
     if sc.kind == "unit":
         unit = sc.units[0]
-        fx.branch(claims.branch_for(unit), checkout=True)
-        fx.commit({"src/%s.cpp" % unit: "int net_new_step(void) { return 1; }\n"}, "the worker's own work")
-        fx.checkout("main")
         if sc.variant == "rename":
             git(root, "rm", "-q", "src/Net/fn_80001100.cpp")
         conf, spl = (CONF_GEN, SPLITS_GEN) if sc.variant == "gen" else (CONF_NEW, SPLITS_NEW)
@@ -181,12 +174,6 @@ def build_fixture(root: str, sc: Scenario) -> None:
             os.makedirs(os.path.dirname(p), exist_ok=True)
             with open(p, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(text)
-        os.makedirs(os.path.join(root, ".pi", "outbox"), exist_ok=True)
-        with open(claims.outbox_path(root, UNIT), "w", encoding="utf-8") as fh:
-            json.dump(OUTBOX, fh)
-        if sc.manifest is not None:
-            with open(os.path.join(root, ".pi", "outbox", MANIFEST_SLUG + ".json"), "w", encoding="utf-8") as fh:
-                json.dump({"manifest": sc.manifest}, fh)
     elif sc.kind == "layout":
         if sc.variant == "add":
             with open(os.path.join(root, "include", "Net", "new.h"), "w", encoding="utf-8") as fh:
@@ -207,9 +194,9 @@ def build_fixture(root: str, sc: Scenario) -> None:
     if sc.record_base:
         # the base snapshot `record-base` would write, by hand (it would compile the base objects)
         snap = {"main/Net/net_old": {"fuzzy": 90.0, "matched_code": 512, "symbols": {"fn_net_old": 90.0}}}
-        data = {"base": base, "recorded_at": "2026-01-01T00:00:00", "subject": "base",
+        data = {"base": base, "worktree": os.path.normcase(os.path.realpath(root)), "recorded_at": "2026-01-01T00:00:00", "subject": "base",
                 "ledger": {"covered": 10, "closed": 4, "partial": 2, "matched": 30, "bytes": 1000},
-                "report": snap, "dirty_at_base": [], "undefrefs": {}, "orphans": {"pairs": []}}
+                "rule10_before": {}, "targets_before": {"Net/net_old": "a", "Net/nbr": "b"}, "targets_raw_before": {}, "report": snap, "dirty_at_base": [], "undefrefs": {}, "orphans": {"pairs": []}}
         os.makedirs(os.path.join(root, ".pi"), exist_ok=True)
         with open(os.path.join(root, ".pi", "land-base.json"), "w", encoding="utf-8") as fh:
             json.dump(data, fh)
@@ -247,7 +234,7 @@ def capture(verify, sc: Scenario, mods: dict | None = None, root: str | None = N
             return subprocess.CompletedProcess(a, 0, "", "")
         if a[0] == "ninja":
             if "build/RMHE08/ok" in a:
-                with open(os.path.join(root, "build", "RMHE08", "ok"), "w") as fh:
+                with open(os.path.join(cwd, "build", "RMHE08", "ok"), "w") as fh:
                     fh.write("ok\n")
             return subprocess.CompletedProcess(a, 0, "", "")
         return real_run(args, cwd=cwd, **kw)
@@ -258,10 +245,9 @@ def capture(verify, sc: Scenario, mods: dict | None = None, root: str | None = N
             return fn(rows, *a, **k)
         return wrapped
 
-    snapshots = iter([{"Net/net_old": "a", "Net/nbr": "b"},
-                      {"Net/net_old": "a", "Net/nbr": "c" if sc.drift else "b"}])
+    snapshots = iter([{"Net/net_old": "a", "Net/nbr": "c" if sc.drift else "b"}])
     bad = sc.post_fail
-    rule10 = iter([{}, {"ref:src/Net/net_new.cpp:3:NetVTable": {"unit": UNIT, "kind": "ref", "where": "x"}}
+    rule10 = iter([{"ref:src/Net/net_new.cpp:3:NetVTable": {"unit": UNIT, "kind": "ref", "where": "x"}}
                    if bad else {}])
     orphans = dict(orphans_stub(), **({"added": ["Net/net_new .data 0x80500000"], "have_base": False,
                                        "sole_owned": ["Net/net_new .rodata 0x80500100"]} if bad else {}))
@@ -281,8 +267,6 @@ def capture(verify, sc: Scenario, mods: dict | None = None, root: str | None = N
         mock.patch.object(m["vtableaudit"], "sweep", lambda main, text_ref=None: {}),
         mock.patch.object(m["vtableaudit"], "rename_map", lambda main, ref: {}),
         mock.patch.object(m["vtableaudit"], "violation_rows", lambda sweep, rename=None: next(rule10)),
-        mock.patch.object(m["claims"], "release", lambda unit, main, force=False, dry_run=False, **k:
-                          {"complete": True, "steps": [], "branch": claims.branch_for(unit)}),
     ]
     from tools.units.landing import state as _state
     with contextlib.ExitStack() as stack:
@@ -291,20 +275,18 @@ def capture(verify, sc: Scenario, mods: dict | None = None, root: str | None = N
         stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
         stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
         _state.set_unit_renames(sc.unit_renames)
-        _state.set_manifest(MANIFEST_SLUG if sc.manifest is not None else None)
         try:
             code = verify(root, sc.units, None, dry_run=sc.dry_run, no_build=False,
-                          allow_regression=sc.allow_regression, check_outbox=sc.check_outbox, release_claims=True,
+                          allow_regression=sc.allow_regression,
                           no_selftests=sc.no_selftests)
         finally:
             _state.set_unit_renames([])
-            _state.set_manifest(None)
     return {"exit": code, "rows": seen["rows"]}
 
 
 #: The modules whose readers are stubbed, by role (the recording of the golden passed the monolith's own copies).
 MODULES = {"prepcommit": prepcommit, "verifyunit": verifyunit, "undefrefs": undefrefs, "dataclosure": dataclosure,
-           "vtableaudit": vtableaudit, "claims": claims}
+           "vtableaudit": vtableaudit}
 
 
 def capture_all(verify, mods: dict | None = None) -> dict:
@@ -343,13 +325,11 @@ def test_bookkeeping_rows_warn(c):
     `warnings` out-parameter, their rows PASS, and the verdict comes from the other rows alone."""
     from tools.units.landing import api
     got = {}
-    for name in ("two-units-outbox-refusal", "two-units-neighbour-moved-regressed", "unit"):
+    for name in ("two-units-neighbour-moved-regressed", "unit"):
         sc = next(s for s in SCENARIOS if s.name == name)
         warned: list = []
         res = capture(lambda *a, **k: api.verify(*a, warnings=warned, **k), sc)
         got[name] = (res["exit"], sorted({w.split(":", 1)[0] for w in warned}))
-    c.check("the missing outbox is a warning; the branch-commits row still refuses that batch",
-            got["two-units-outbox-refusal"], (1, ["every unit's outbox validates"]))
     c.check("the stale --allow-regression is a warning; the regression and drift rows still refuse",
             got["two-units-neighbour-moved-regressed"], (1, ["every --allow-regression was actually needed"]))
     c.check("a clean unit batch warns nothing", got["unit"], (0, []))
@@ -416,52 +396,8 @@ def test_rule15_style_lint_row(c):
     c.check("advisory markers alone pass the row", got["lint-rule15-advisory-pass"][:2], (0, ["PASS"]))
 
 
-def test_manifest_row(c):
-    """The lane-manifest row (2026-10-06): inside its manifest the batch passes; a read-only hot header refuses it with
-    the header named and the remedy; no `--manifest` means no row (every older scenario)."""
-    from tools.units.landing import api
-    from tools.units.landing.rows.manifest import ROW
-    got = {}
-    for name in ("manifest-inside-pass", "manifest-read-only-hot-header-refusal", "unit-dry-run"):
-        problems: list = []
-        res = capture(lambda *a, **k: api.verify(*a, problems=problems, **k), next(s for s in SCENARIOS if s.name == name))
-        got[name] = (res["exit"], [r[1] for r in res["rows"] if r[0] == ROW], problems)
-    c.check("a batch inside its manifest passes the row", got["manifest-inside-pass"][:2], (0, ["PASS"]))
-    exit_code, status, problems = got["manifest-read-only-hot-header-refusal"]
-    c.check("a batch touching a read-only hot header refuses (exit 1, FAIL)", (exit_code, status), (1, ["FAIL"]))
-    c.check("... and the refusal names the header, why, and the request remedy",
-            [("src/Net/net.h (read-only `src/Net/net.h`)" in p, "integrator request" in p) for p in problems],
-            [(True, True)])
-    c.check("no --manifest, no row", got["unit-dry-run"][1], [])
 
 
-def test_manifest_decision(c):
-    """The row's pure decision and loader: globs, directories, read-only over owns, the outbox key, malformed input."""
-    import tempfile as _tf
-    from tools.units.landing.rows import manifest as m
-    c.check("a directory entry covers everything below it, with or without the slash",
-            [m.matches("src/Net/a/b.cpp", "src/Net/"), m.matches("src/Net/a.cpp", "src/Net"),
-             m.matches("src/Network/a.cpp", "src/Net")], [True, True, False])
-    c.check("a glob is fnmatch (`*` crosses `/`); an exact path is itself",
-            [m.matches("config/RMHE08/splits.txt", "config/RMHE08/*.txt"), m.matches("configure.py", "configure.py"),
-             m.matches("configure.pyc", "configure.py")], [True, True, False])
-    man = {"lane": "l", "owns": ["src/Net/", "configure.py"], "read_only": ["src/Net/net.h"]}
-    c.check("outside_manifest: read-only wins over owns, an unowned path is named, an owned one passes",
-            m.outside_manifest(["src/Net/net.h", "src/pl/pl.h", "src/Net/x.cpp", "configure.py"], man),
-            [("src/Net/net.h", "read-only `src/Net/net.h`"), ("src/pl/pl.h", "not in `owns`")])
-    c.check("a well-formed manifest has no shape problem", m.shape_problems(man), [])
-    c.check("an empty owns, a missing lane and a non-list read_only are each named",
-            len(m.shape_problems({"owns": [], "read_only": "src/"})), 3)
-    root = _tf.mkdtemp(prefix="manifest-load-")
-    os.makedirs(os.path.join(root, ".pi", "outbox"))
-    with open(os.path.join(root, ".pi", "outbox", "lane-a.json"), "w", encoding="utf-8") as fh:
-        json.dump({"unit": "x", "manifest": man}, fh)
-    with open(os.path.join(root, "bare.json"), "w", encoding="utf-8") as fh:
-        json.dump(man, fh)
-    c.check("a slug resolves to its outbox's `manifest` key; `worker/<slug>` too; a bare file is the manifest",
-            [m.load(root, "lane-a")[0], m.load(root, "worker/lane-a")[0], m.load(root, "bare.json")[0]], [man] * 3)
-    c.check("a missing manifest is reported, never a crash", (m.load(root, "nope")[0], "no manifest" in m.load(root, "nope")[1]),
-            (None, True))
 
 
 def test_golden_is_not_vacuous(c):

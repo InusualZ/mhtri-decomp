@@ -16,8 +16,8 @@ rows. Reached as `mt.py regsim run UNIT FUNCTION --apply-order` and `mt.py regsi
 ## CLI
 
 ```
-python .claude/skills/mwcc-unit-matching/scripts/mt.py regsim run UNIT FUNCTION --apply-order [--plans N] [--rounds N] [--dry-run] [--restore] [--no-refresh]
-python .claude/skills/mwcc-unit-matching/scripts/mt.py regsim run --rows-file ROWS --apply-order [--workers N] [--restore] [--row-timeout S]
+python .agents/skills/mwcc-unit-matching/scripts/mt.py regsim run UNIT FUNCTION --apply-order [--plans N] [--rounds N] [--dry-run] [--restore] [--no-refresh]
+python .agents/skills/mwcc-unit-matching/scripts/mt.py regsim run --rows-file ROWS --apply-order [--workers N] [--restore] [--row-timeout S]
 python tools/units/applyorder.py row UNIT FUNCTION [options]      # the same, as the module's own entry
 python tools/units/applyorder.py batch ROWS [options]
 ```

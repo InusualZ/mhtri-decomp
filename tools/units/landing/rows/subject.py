@@ -9,7 +9,7 @@ from tools.units.landing.common import Batch, command_detail, run
 
 
 def land_subject(units):
-    # The gate s subject follows CLAUDE.md s commit convention: a category that mirrors the tree, then an
+    # The gate s subject follows AGENTS.md s commit convention: a category that mirrors the tree, then an
     # imperative message of at most 120 characters. Derived from the batch, so the two cannot drift.
     entries = [u.strip() for u in (units or []) if u.strip()]
     if not entries:
@@ -33,11 +33,13 @@ def land_subject(units):
         base = parts[-1]
         cat = "config/" + {"symbols.txt": "symbols", "name_registry.jsonl": "symbols", "splits.txt": "splits",
                             "configure.py": "flags"}.get(base, "config")
+    elif lo == ".agents":
+        cat = "agents/policy"
     elif lo == ".claude":
         cat = "agents/" + (parts[2][:-3] if len(parts) > 2 and parts[2].endswith(".md") else "policy")
     elif lo in (".github", ".git"):
         cat = "repo/ci"
-    elif lo == "claude.md":
+    elif lo in ("agents.md", "claude.md"):
         cat = "agents/policy"
     elif lo.startswith("readme") or lo.startswith("license") or lo in (".gitignore", ".gitattributes", "gitignore", "gitattributes"):
         cat = "repo/" + ("readme" if lo.startswith("readme") else ("license" if lo.startswith("license") else lo))
@@ -55,8 +57,8 @@ def subject_lint(main: str, subject: str, runner=None, tool: str | None = None) 
     - the convention's own checker.
 
     A landing without `--message` is written under the subject `land_subject` composes, so a regression there (an invented
-    category, a message past the limit) would land a message CLAUDE.md's convention forbids and nothing would
-    notice. The row calls the tool rather than re-deriving the rules: CLAUDE.md is the convention,
+    category, a message past the limit) would land a message AGENTS.md's convention forbids and nothing would
+    notice. The row calls the tool rather than re-deriving the rules: AGENTS.md is the convention,
     commitlint.py is its mechanical checker, and a second copy here would drift from both.
 
     The tool's exit codes are the contract (`--diff`'s 0/1/2): **0** clean, **1** a violation, **2** nothing
@@ -95,13 +97,13 @@ def subject_row(b: Batch) -> None:
         first = b.message.replace("\r\n", "\n").split("\n", 1)[0]
         b.check(MESSAGE_ROW, ok_message, message_detail, info=first,
                 remedy="the --message `%s` is a commitlint violation, so the batch would land a message "
-                       "CLAUDE.md's convention forbids; fix the message (a known `<category>` member, an "
+                       "AGENTS.md's convention forbids; fix the message (a known `<category>` member, an "
                        "imperative message of at most 120 characters, a blank line before any body) and re-run - "
                        "`python tools/git/commitlint.py --message \"<subject>\"` reproduces it" % first)
         return
     ok_subject, subject_detail = subject_lint(b.main, b.subject)
     b.check(COMPOSED_ROW, ok_subject, subject_detail, info=b.subject,
             remedy="the composed subject `%s` is a commitlint violation, so the batch would land a message "
-                   "CLAUDE.md's convention forbids; fix `land_subject` (or the batch's unit names) so the "
+                   "AGENTS.md's convention forbids; fix `land_subject` (or the batch's unit names) so the "
                    "category is a known member and the message is at most 120 characters, then re-run - "
                    "`python tools/git/commitlint.py --message \"<subject>\"` reproduces it" % b.subject)

@@ -66,48 +66,8 @@
    "reason": "the pool census is poolseams' (one census); tudiscover reports it as TU evidence"
   },
   {
-   "edge": "tools/units/backlog.py -> tools/units/datagap.py",
-   "reason": "the register counts datagap's strict pairs with datagap's own rule, never a second copy"
-  },
-  {
-   "edge": "tools/units/backlog.py -> tools/units/stylelint.py",
-   "reason": "the register counts the lint's findings with the lint itself (lint_source, finding_identity)"
-  },
-  {
-   "edge": "tools/units/backlog.py -> tools/units/tooling.py",
-   "reason": "the tooling register is a second source the backlog reads, not rebuilds"
-  },
-  {
-   "edge": "tools/units/backlog.py -> tools/units/undefrefs.py",
-   "reason": "the register counts unresolved references with undefrefs.census, the one rule"
-  },
-  {
-   "edge": "tools/units/brief.py -> tools/units/briefing/__init__.py",
-   "reason": "a CLI shim the compatibility list keeps by path, forwarding to its own package: one tool, two directories"
-  },
-  {
-   "edge": "tools/units/briefing/sources.py -> tools/units/dossier.py",
-   "reason": "the brief quotes the dossier (one unit's evidence); sources is the one briefing module that reads other tools"
-  },
-  {
-   "edge": "tools/units/briefing/sources.py -> tools/units/handoff.py",
-   "reason": "the brief embeds the handoff skeleton the worker returns (one report schema)"
-  },
-  {
-   "edge": "tools/units/briefing/sources.py -> tools/units/langcheck.py",
-   "reason": "the brief states the unit's language from langcheck's verdict"
-  },
-  {
-   "edge": "tools/units/briefing/sources.py -> tools/units/typeregistry.py",
-   "reason": "the brief lists the headers typeregistry says the unit needs"
-  },
-  {
    "edge": "tools/units/callees.py -> tools/symbols/symedit.py",
    "reason": "the bounded, classified in-repo reference scan is symedit's public API (find_refs), shared with the rename"
-  },
-  {
-   "edge": "tools/units/claims.py -> tools/units/queue.py",
-   "reason": "claim promotes the queue's pick and prints queue's spawn line (one launch block)"
   },
   {
    "edge": "tools/units/dataclaim.py -> tools/units/datagap.py",
@@ -150,10 +110,6 @@
    "reason": "--pool-seams renders poolseams' census (one census)"
   },
   {
-   "edge": "tools/units/dataqueue.py -> tools/units/brief.py",
-   "reason": "the queue entries a brief prints are brief's (data_queue_entries), one rendering"
-  },
-  {
    "edge": "tools/units/dataqueue.py -> tools/units/dataseams.py",
    "reason": "a run spanning several TUs is cut at dataseams' strong seams (one seam reader)"
   },
@@ -178,36 +134,8 @@
    "reason": "a pool difference a fold explains: poolseams' note (one census)"
   },
   {
-   "edge": "tools/units/handoff.py -> tools/units/brief.py",
-   "reason": "the skeleton quotes the brief's scores and range (one rendering)"
-  },
-  {
-   "edge": "tools/units/handoff.py -> tools/units/claims.py",
-   "reason": "the outbox and notes paths and the branch name are the claim registry's"
-  },
-  {
-   "edge": "tools/units/handoff.py -> tools/units/recompile.py",
-   "reason": "the worktree/main roots as recompile resolves them for a lane (main_root, worktree_root)"
-  },
-  {
    "edge": "tools/units/land.py -> tools/units/landing/api.py",
    "reason": "a CLI shim the compatibility list keeps by path, forwarding to its own package: one tool, two directories"
-  },
-  {
-   "edge": "tools/units/landing/branch.py -> tools/units/merge/unionguard.py",
-   "reason": "the gate's branch apply refuses through the merge package's guard (one union rule, spec/merge.md)"
-  },
-  {
-   "edge": "tools/units/landing/branch.py -> tools/units/merge/unionresolve.py",
-   "reason": "the gate's branch apply unions registration conflicts with the merge package (one union rule, spec/merge.md)"
-  },
-  {
-   "edge": "tools/units/landing/release.py -> tools/units/claims.py",
-   "reason": "a landed claim is released by claims.release (one teardown)"
-  },
-  {
-   "edge": "tools/units/landing/rows/batch.py -> tools/units/handoff.py",
-   "reason": "the outbox row validates with handoff's schema (one schema)"
   },
   {
    "edge": "tools/units/landing/rows/data.py -> tools/units/dataclosure.py",
@@ -246,14 +174,6 @@
    "reason": "symbols/splits/configure as symbolpreflight's dict shapes; lib.project returns objects, the move is open"
   },
   {
-   "edge": "tools/units/merge/mergebranch.py -> tools/units/land.py",
-   "reason": "the lane merge derives the batch's units with the gate's own rule (land.units_from_branch)"
-  },
-  {
-   "edge": "tools/units/mergebranch.py -> tools/units/merge/mergebranch.py",
-   "reason": "a CLI shim the compatibility list keeps by path, forwarding to its own package: one tool, two directories"
-  },
-  {
    "edge": "tools/units/methodize.py -> tools/units/mangle.py",
    "reason": "the compiler's exact mangling is mangle's (--exact)"
   },
@@ -262,36 +182,12 @@
    "reason": "the findings methodize plans are rule 13's own (the lint)"
   },
   {
-   "edge": "tools/units/playbook.py -> tools/agents/sync_playbook_index.py",
-   "reason": "the idea-tag heuristic is the index's (derive_tags), one copy"
-  },
-  {
    "edge": "tools/units/poolseams.py -> tools/splits/seams/evidence.py",
    "reason": "reads the seam evidence (data order, pools, source names) from its one home, tools/splits/seams/evidence.py; moving it to lib is open (it is a tool-level model, not a shared primitive)"
   },
   {
-   "edge": "tools/units/queue.py -> tools/units/backlog.py",
-   "reason": "the credit ratio and the debt items are the backlog's (one register)"
-  },
-  {
-   "edge": "tools/units/queue.py -> tools/units/brief.py",
-   "reason": "the claimed lane's brief is written by brief (one brief)"
-  },
-  {
-   "edge": "tools/units/queue.py -> tools/units/claims.py",
-   "reason": "a queue pick is claimed through claims.claim (one registry)"
-  },
-  {
    "edge": "tools/units/sectiongap.py -> tools/units/poolseams.py",
    "reason": "which differing pools are a partial pool: poolseams' note (one census)"
-  },
-  {
-   "edge": "tools/units/slots.py -> tools/units/claims.py",
-   "reason": "the slot pool claims, releases and expires through the claim registry (one registry)"
-  },
-  {
-   "edge": "tools/units/slots.py -> tools/units/dataqueue.py",
-   "reason": "collect merges a lane's data requests with dataqueue's own reader and writer"
   },
   {
    "edge": "tools/units/stylelint.py -> tools/units/stylelint_rules/api.py",

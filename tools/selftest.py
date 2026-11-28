@@ -38,28 +38,16 @@ FAIL_TAIL_LINES = 40
 #: one JSON line per flake (a selftest that failed, then passed alone), relative to the root
 FLAKE_LOG_REL = os.path.join(".pi", "selftest-flakes.jsonl")
 
-SR_REL = ".claude/skills/mwcc-unit-matching/scripts/sync_reference.py"
-
-# **A diff outside `tools/` still owns invariants (F37).** `--changed` used to map only `tools/**` diffs, so
-# a docs/profiles batch reported "GREEN, 0 selftests" while the invariant it can break was exactly the one
-# nobody ran: the *generated* copies of those docs drifting from the source. Two mappings, because the two
-# shapes differ - `docs/plan.md` is the source of the section-6.5 block generated into
-# `.claude/agents/*.md`, and `tools/agents/sync_profiles.py`'s own selftest checks the real tree for that
-# drift (`sync_profiles.check_profile`, i.e. what its `--check` does); `docs/matching.md` is the source of
-# the skill's `references/`, and `sync_reference.py` lives under `.claude/`, so `discover()` (which walks
-# `tools/`) never sees it and there is no entry to select - its `--check` runs as a synthetic entry.
-#
-# `SOURCE_ENTRIES`: source path -> selftest entry keys it must select.
-# `SOURCE_CHECKS`:  source path -> ((tool path relative to the root, extra argv), ...) to run as `--check`.
-# A key ending in `/` is a PREFIX: every changed path under it selects the entry (the playbook is a directory
-# of idea files, so an exact-path key cannot name them).
-SKILL_MATCHING = ".claude/skills/mwcc-unit-matching/references/matching/"
+# Map documentation changes to their generated checks and fixture suites.
 SOURCE_ENTRIES = {
-    "docs/plan.md": ("tools/agents/sync_profiles",),
+    "tools/units/landing/": ("tools/units/land", "tools/units/landing/gate_golden"),
+    ".agents/skills/": ("tools/agents/doclinks",),
+    "AGENTS.md": ("tools/agents/doclinks",),
+    "tools/lib/worktree.py": ("tools/units/wtsafe",),
+    "docs/plan.md": ("tools/agents/doclinks",),
     "docs/matching.md": ("tools/agents/sync_playbook_index",),
     "docs/matching/": ("tools/agents/sync_playbook_index", "tools/agents/ideas"),
-    SKILL_MATCHING: ("tools/agents/sync_playbook_index", "tools/agents/ideas"),
-    ".claude/skills/mwcc-unit-matching/SKILL.md": ("tools/agents/sync_playbook_index",),
+    ".agents/skills/mwcc-unit-matching/SKILL.md": ("tools/agents/sync_playbook_index",),
     # test_mwcc_debugger.py regenerates the port from upstream/ with make_port.py and fetches through fetch_gdb.py
     "tools/mwcc-debugger/make_port.py": ("tools/mwcc-debugger/mwcc_debugger",),
     "tools/mwcc-debugger/fetch_gdb.py": ("tools/mwcc-debugger/mwcc_debugger",),
@@ -68,11 +56,10 @@ SOURCE_ENTRIES = {
     "tools/mwcc-debugger/locate/verify_pcode.py": ("tools/mwcc-debugger/verify_pcode",),
 }
 SOURCE_CHECKS = {
-    "docs/matching.md": ((SR_REL, ("--check",)), ("tools/agents/sync_playbook_index.py", ("--check",))),
-    "docs/matching/": ((SR_REL, ("--check",)), ("tools/agents/sync_playbook_index.py", ("--check",)), ("tools/agents/ideas.py", ("check",)),
+    "docs/matching.md": (("tools/agents/sync_playbook_index.py", ("--check",)),),
+    "docs/matching/": (("tools/agents/sync_playbook_index.py", ("--check",)), ("tools/agents/ideas.py", ("check",)),
                        ("tools/agents/ideas.py", ("demo-check", "--changed", "{ref}"))),
-    SKILL_MATCHING: ((SR_REL, ("--check",)), ("tools/agents/sync_playbook_index.py", ("--check",)), ("tools/agents/ideas.py", ("check",))),
-    ".claude/skills/mwcc-unit-matching/SKILL.md": ((SR_REL, ("--check",)),),
+    ".agents/skills/mwcc-unit-matching/SKILL.md": (("tools/agents/sync_playbook_index.py", ("--check",)),),
 }
 
 
@@ -747,38 +734,35 @@ def selftest() -> int:
               _park_matches({"target": "tools/units/zeta_selftest.py"}, alpha), False)
 
     # --- F37: a diff outside `tools/` still has to select the check that owns its invariant --------------
-    check("docs/plan.md selects the sync_profiles selftest", mapped_entries(["docs/plan.md"]),
-          ["tools/agents/sync_profiles"])
+    check("docs/plan.md selects the documentation link check", mapped_entries(["docs/plan.md"]),
+          ["tools/agents/doclinks"])
     check("a tools-only diff maps to no extra entry", mapped_entries(["tools/units/measure.py"]), [])
     check("make_port.py and fetch_gdb.py select the mwcc-debugger test",
           (mapped_entries(["tools/mwcc-debugger/make_port.py"]), mapped_entries(["tools/mwcc-debugger/fetch_gdb.py"])),
           (["tools/mwcc-debugger/mwcc_debugger"], ["tools/mwcc-debugger/mwcc_debugger"]))
     check("a Windows-style path maps identically", mapped_entries(["docs\\plan.md"]),
-          ["tools/agents/sync_profiles"])
+          ["tools/agents/doclinks"])
     md_checks = mapped_checks(["docs/matching.md"])
-    check("docs/matching.md selects the skill's sync_reference check and the playbook-index check",
-          [name for name, _tail in md_checks], [SR_REL + " --check", "tools/agents/sync_playbook_index.py --check"])
+    check("docs/matching.md selects the playbook index check",
+          [name for name, _tail in md_checks], ["tools/agents/sync_playbook_index.py --check"])
     check("docs/matching.md also selects the playbook-index selftest", mapped_entries(["docs/matching.md"]),
           ["tools/agents/sync_playbook_index"])
-    check("a skill SKILL.md edit selects the reference check and the index selftest",
-          ([n for n, _t in mapped_checks([".claude/skills/mwcc-unit-matching/SKILL.md"])],
-           mapped_entries([".claude/skills/mwcc-unit-matching/SKILL.md"])),
-          ([SR_REL + " --check"], ["tools/agents/sync_playbook_index"]))
-    check("an edit under docs/matching/ selects the index selftest, the index check and the skill copy check",
+    check("a skill SKILL.md edit selects the index check and its selftest",
+          ([n for n, _t in mapped_checks([".agents/skills/mwcc-unit-matching/SKILL.md"])],
+           mapped_entries([".agents/skills/mwcc-unit-matching/SKILL.md"])),
+          (["tools/agents/sync_playbook_index.py --check"], ["tools/agents/sync_playbook_index", "tools/agents/doclinks"]))
+    check("an edit under docs/matching/ selects the playbook and demo checks",
           ([n for n, _t in mapped_checks(["docs/matching/043-pool-off-string-addressing.md"])],
            mapped_entries(["docs/matching/index.md"])),
-          ([SR_REL + " --check", "tools/agents/sync_playbook_index.py --check", "tools/agents/ideas.py check",
+          (["tools/agents/sync_playbook_index.py --check", "tools/agents/ideas.py check",
             "tools/agents/ideas.py demo-check --changed HEAD"],
            ["tools/agents/sync_playbook_index", "tools/agents/ideas"]))
     check("the demo check is handed the diff base it runs against",
           [t for n, t in mapped_checks(["docs/matching/034-switch-tail-negated-arms.cpp"], "main")
            if "demo-check" in n], [["tools/agents/ideas.py", "demo-check", "--changed", "main"]])
-    check("an edit under the skill's references/matching/ selects all three checks",
-          [n for n, _t in mapped_checks([SKILL_MATCHING + "index.md"])],
-          [SR_REL + " --check", "tools/agents/sync_playbook_index.py --check", "tools/agents/ideas.py check"])
     check("a file next to docs/matching/ (not under it) selects nothing", mapped_checks(["docs/matching-other.md"]), [])
     check("... and the argv runs that tool with --check",
-          md_checks[0][1] if md_checks else None, [SR_REL, "--check"])
+          md_checks[0][1] if md_checks else None, ["tools/agents/sync_playbook_index.py", "--check"])
     check("a source with no mapped check maps to nothing", mapped_checks(["docs/plan.md"]), [])
 
     # the composition, with git replaced: a `docs/*.md`-only diff must select a runnable entry each
@@ -795,15 +779,13 @@ def selftest() -> int:
         return run
 
     try:
-        for source, want in (("docs/plan.md", [("tools/agents/sync_profiles", "tool", "--selftest")]),
-                             ("docs/matching/README.md", [(SR_REL + " --check", "check", "--check"),
-                                               ("tools/agents/ideas", "tool", "--selftest"),
+        for source, want in (("docs/plan.md", [("tools/agents/doclinks", "test", "tools/tests/agents/test_doclinks.py")]),
+                             ("docs/matching/README.md", [("tools/agents/ideas", "tool", "--selftest"),
                                                ("tools/agents/ideas.py check", "check", "check"),
                                                ("tools/agents/ideas.py demo-check --changed HEAD", "check", "HEAD"),
                                                ("tools/agents/sync_playbook_index", "tool", "--selftest"),
                                                ("tools/agents/sync_playbook_index.py --check", "check", "--check")]),
-                             ("docs/matching.md", [(SR_REL + " --check", "check", "--check"),
-                                               ("tools/agents/sync_playbook_index", "tool", "--selftest"),
+                             ("docs/matching.md", [("tools/agents/sync_playbook_index", "tool", "--selftest"),
                                                ("tools/agents/sync_playbook_index.py --check", "check", "--check")])):
             subprocess.run = fake_git(source)
             picked, unclaimed = changed_entries(entries, "HEAD", ROOT)

@@ -28,8 +28,7 @@ def cmd_baseline(args):
         ctx.units = [u for u in ctx.units if keep.search(u.name)]
         res.units = collections.OrderedDict((k, v) for k, v in res.units.items() if keep.search(k))
         bounds = [b for b in bounds if keep.search(b["left"]) or keep.search(b["right"])]
-    outbox = args.outbox or os.path.join(main_root() or tree_root(), ".pi", "outbox")
-    seams = seam_requests(ctx, outbox)
+    seams = seam_requests(ctx, args.outbox)
     only_set = set(args.only.split(",")) if args.only else None
     if args.unit and (only_set is None or only_set & {"ctors", "dtors"}):
         for u in ctx.units:

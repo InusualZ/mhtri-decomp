@@ -33,6 +33,7 @@ import sys
 import tempfile
 import time
 
+from tools.lib import artifacts
 from tools.lib import units as lib_units
 from tools.units import recompile as rc
 
@@ -767,7 +768,7 @@ def _fresh_shape(tmp):
 
     A real `git worktree add` writes every tracked file at checkout time while `build/` is seeded from MAIN
     with `copy2` (mtimes preserved), so `config.json`/`build.ninja` are *older* than the map and the split
-    inputs - measured on this host, not assumed.  `seed.build_is_current(wt, wt)` is therefore False in
+    inputs - measured on this host, not assumed.  `artifacts.build_is_current(wt, wt)` is therefore False in
     **every** fresh worktree, which is why the mtime evidence alone cannot be the refusal.
     """
     main = _fake_main(tmp)
@@ -808,14 +809,13 @@ def split_staleness_rows() -> int:
     uncommitted-edit test is what tells the two apart.
     """
     failures = 0
-    seed = rc._seed()
     with tempfile.TemporaryDirectory() as tmp:
         main, wt = _fresh_shape(tmp)
         cfg = os.path.join(wt, "build", "RMHE08", "config.json")
 
         # the measured shape: the reused seeder guard says "not current" for a *fresh* worktree
         failures = _ok("a fresh worktree's split is not `current` per the seeder guard",
-                       seed.build_is_current(wt, wt), False, failures)
+                       artifacts.build_is_current(wt, wt), False, failures)
         failures = _ok("... but with no uncommitted edit it is not `stale`, so the common case measures",
                        rc.split_staleness(wt, main, dirty=lambda w, r: False), (False, []), failures)
         failures = _ok("... and the CLI gate lets it through",
@@ -851,7 +851,7 @@ def split_staleness_rows() -> int:
         os.utime(cfg, (now, now))
         failures = _ok("a re-split clears the refusal",
                        rc.split_staleness(wt, main, dirty=lambda w, r: True), (False, []), failures)
-        failures = _ok("... and the seeder guard agrees", seed.build_is_current(wt, wt), True, failures)
+        failures = _ok("... and the seeder guard agrees", artifacts.build_is_current(wt, wt), True, failures)
         old = time.time() - 3600
         os.utime(cfg, (old, old))
 
@@ -893,16 +893,16 @@ def split_staleness_rows() -> int:
                        ["git", "-C", wt, "diff", "--quiet", "HEAD", "--", "config/RMHE08/splits.txt"]
                        in seen, True, failures)
 
-        # every input this module names must be one `lib.lanes.seed.build_is_current` reacts to, or the refusal
+        # every input this module names must be one `lib.artifacts.build_is_current` reacts to, or the refusal
         # message silently loses a file the day the seeder's list grows
         os.utime(cfg, (time.time() + 5, time.time() + 5))
-        failures = _ok("the fixture starts current", seed.build_is_current(wt, wt), True, failures)
+        failures = _ok("the fixture starts current", artifacts.build_is_current(wt, wt), True, failures)
         for rel in rc.SPLIT_INPUTS:
             p = os.path.join(wt, *rel.replace("/", os.sep).split(os.sep))
             before = os.stat(p).st_mtime
             future = time.time() + 60
             os.utime(p, (future, future))
-            failures = _ok("claims reacts to %s" % rel, seed.build_is_current(wt, wt), False, failures)
+            failures = _ok("claims reacts to %s" % rel, artifacts.build_is_current(wt, wt), False, failures)
             os.utime(p, (before, before))
     return failures
 
@@ -1161,15 +1161,15 @@ def cli_rows() -> int:
     no build and nothing written.
     """
     failures = 0
-    names = ("worktree_root", "main_root", "unit_tokens", "resolve_map", "compile_unit")
+    names = ("worktree_root", "main_root", "measurement_tokens", "resolve_map", "compile_unit")
     saved = {n: getattr(rc, n) for n in names}
     argv = sys.argv
     out, err = io.StringIO(), io.StringIO()
     try:
         rc.worktree_root = lambda *a, **k: "WT"
         rc.main_root = lambda *a, **k: "MAIN"
-        rc.unit_tokens = lambda main, wt, unit, runner=None: (["mwcceppc.exe", "-c", "src/prop/unit.cpp"],
-                                                             "main")
+        rc.measurement_tokens = lambda main, wt, unit, runner=None: (["mwcceppc.exe", "-c", "src/prop/unit.cpp"],
+                                                             "MAIN")
         rc.resolve_map = lambda wt, main, rel=rc.SYMBOLS_REL: (os.path.join(wt, rel), "worktree-map")
         rc.compile_unit = lambda unit, main, wt, **kw: {
             "object": os.path.join(wt, "build", "RMHE08", "src", "prop", "unit.o"),
