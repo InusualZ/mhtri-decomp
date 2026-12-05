@@ -490,7 +490,7 @@ config.libs = [
         "cflags": cflags_main,
         "progress_category": "game",
         "objects": [
-            # Registered once, at its final home (docs/plan.md 12): proposal
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal
             # `802AD9C0_get_stg_w__Fv.cpp` (`.text` 0x802AD9C0..0x802B2978, 98 functions / 20408 B) -
             # the stage-work accessors and the block they read (`stage_w`, .bss 0x806B87C0).  Module
             # `stage` from the code (`get_stg_w`, `get_stg_weapon_work`, `get_stg_eft_col`, and the
@@ -514,7 +514,7 @@ config.libs = [
             # set_quake_sub, and the seam at 0x802B5C58 is a .sdata2 pool jump.
             # Phase 4: fold of the head of stage/fn_802B2AA0.cpp, camera/fn_802B5C58.cpp and the head of light/light.cpp; the lib's cflags_main.
             Object(NonMatching, "camera/camera_main.cpp"),
-            # Registered once, at its final home (docs/plan.md 12): proposal
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal
             # `802BEAAC_fn_802BEAAC.cpp` (`.text` 0x802BEAAC..0x802C474C, 103 functions / 23712 B) -
             # the map's light work block.  Module `light` and file `light.cpp` from the range's own
             # real symbol names (`light_init__Fv`, `light_move__Fv`, `set_amblight__FUc8_GXColor`,
@@ -537,7 +537,7 @@ config.libs = [
         "progress_category": "game",
         "objects": [
                         Object(Matching, "hud/fn_80324F7C.c"),
-            # Registered once, at its final home (docs/plan.md 12).  The `proposal/802DDC04_fn_802DDC04`
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions).  The `proposal/802DDC04_fn_802DDC04`
             # range (0x802DDC04..0x802E4978, 149 functions) is a union of translation units, and this is
             # the one that lies wholly inside it: `.text` 0x802E0740..0x802E4978 (88 functions, 0x4238 B),
             # extab 0x80014DAC..0x80014FFC (74 8-byte records), extabindex 0x800332E8..0x80033660
@@ -572,7 +572,7 @@ config.libs = [
             # weighted code 16553.20 B -> 16765.04 B matched, no row lower with the flag.
             # `-pool off` is this unit's own and covers its whole range 0x802E4978..0x802F2238 (see the unit header).
             Object(NonMatching, "hud/cockpit_quest.cpp", cflags=[*cflags_hud, "-pool off"]),
-            # Registered, at its final home (docs/plan.md 12):
+            # Registered, at its final home (docs/plan.md, Recorded matching decisions):
             # `.text` 0x803250B0..0x803253BC (1 function, 0x30C B) plus the range's own extab
             # 0x80016224..0x8001622C and extabindex 0x8003519C..0x800351A8 (one framed function; both
             # runs start exactly where `hud/fn_80324F7C.c`'s end and the next registered band begins, and
@@ -588,7 +588,7 @@ config.libs = [
             # and all 50 relocations agree on offset, type, addend and target section, so this
             # registration substitutes the object rather than leaving the range's original bytes.
             Object(Matching, "hud/move_work_update.cpp"),
-            # Registered once, at its final home (docs/plan.md 12): the character-state network sync
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions): the character-state network sync
             # (`.text` 0x80334568..0x80338808, 77 functions / 17056 B; extab 0x8001677C..0x80016994 and
             # extabindex 0x800359A0..0x80035CC4, one 8- and one 12-byte record per framed function;
             # `.data` 0x805E2788..0x805E27D4, the two switch tables its bodies emit).  Its builders pack
@@ -679,7 +679,7 @@ config.libs = [
             # (640 of the 7245 `.sdata2` labels are cited by more than one registered unit).  Same
             # `cflags_menu` as its link neighbour `quest/quest_entry.cpp`.
             # This pass writes 6 of the 19 bodies (740 B of 10784); the other 13 keep their original
-            # bytes and are listed with their blockers in the unit header and the outbox.
+            # bytes and are listed with their blockers in the unit header.
             Object(NonMatching, "quest/arenatask.cpp"),
             Object(NonMatching, "menu/menu_placeinfo.cpp"),
             Object(Matching, "menu/movie.cpp"),
@@ -772,7 +772,7 @@ config.libs = [
             # Registered (a 0x800F2A94 run discovery proposed,
             # 88 functions / 27408 B).  Same lib and same cflags as its neighbours: the range continues the
             # sound band up to the effect (eft_control) block at 0x800F6520.  Flags are this lib's
-            # cflags_main; the per-symbol measurements are in the worker's outbox.
+            # cflags_main.
             Object(NonMatching, "sound/fn_800F2A94.cpp"),
         ],
     },
@@ -971,7 +971,7 @@ config.libs = [
             # half of MSL's __mem.o (the other half is memset.c, already at 100 %); making them one file
             # is proposed in the escalation queue - see the unit's file header comment.
             Object(Matching, "Runtime.PPCEABI.H/memcpy.c"),
-            # First flip (docs/plan.md 7.6): the object is byte-identical, so its bytes now come from src/.
+            # First flip (docs/plan.md 7.6 at e6fff3fa8): the object is byte-identical, so its bytes now come from src/.
             Object(Matching, "Runtime.PPCEABI.H/memset.c"),
         ],
     },
@@ -1666,14 +1666,14 @@ config.libs = [
             # evidenced - the unit is defined by its extab group (see the file header comment).
             Object(Matching, "sys_mem.cpp"),
             Object(NonMatching, "fn_80040598.cpp"),
-            # Registered once, at its final home (docs/plan.md 12): proposal `800408A8` - the game-root
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `800408A8` - the game-root
             # pad / mode file (initKPAD/shutdownKPAD/setWpadCallback, get_ControlType/get_rcSwitch_*,
             # GameModeExec/VsGameModeExec/ArenaSelExec, disp_beta, setSoftresetFlag).  Its original source
             # file name is evidenced by the `__FILE__` string `mh3_pad.cpp` (0x80580EF0) that its own
             # `fn_80041AA4` assert references; same lib and flags as the game-root system files beside it.
             Object(NonMatching, "mh3_pad.cpp"),
             Object(Matching, "pad_connect.cpp"),
-            # Registered once, at its final home (docs/plan.md 12): proposal `80047398` - the character
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80047398` - the character
             # face/skin TPL render unit (117 functions / 0x5610 B, 0x80047398..0x8004C9A0).  Game-root
             # band: the link neighbour `mh3_pad.cpp` ends at 0x80047398 and this unit's link neighbours
             # are the `main` lib's root files, so it takes their lib and flags.  The name stays the map's
@@ -1681,30 +1681,30 @@ config.libs = [
             # (class 3/4 in the brief; see the file header).
             Object(NonMatching, "fn_80047398.cpp"),
             Object(NonMatching, "userdata_item.cpp"),
-            # Registered once, at its final home (docs/plan.md 12): proposal `8004CAD8` - the game-root
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `8004CAD8` - the game-root
             # draw/gallery band (drawshape_exec, write/read_wpad_memory, gallery_open, set_mydata2vs, the
             # nw4r-math wrappers).  Same lib and flags as the game-root system files beside it
             # (cflags_main); the name stays the map's `fn_8004CAD8` stem - no `__FILE__` string exists for
             # the range (the `draw_shape.cpp` string at 0x8058178C belongs to the next unit) and the
             # runtime dump carries only `zz_` placeholders (class 3/4 in the brief; see the file header).
             Object(NonMatching, "fn_8004CAD8.cpp"),
-            # Registered once, at its final home (docs/plan.md 12): proposal `80059550` - the game-root
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80059550` - the game-root
             # system-message / save-create callback unit (0x80059550..0x8005AA28, 12 functions).  Game-root
             # band: its link neighbours are the `main` lib's root files and it is driven by the game-root
             # task registrar `fn_80046D34`, so it takes their lib and flags (cflags_main).  The name stays
             # the map's `fn_80059550` stem - no `__FILE__` string and no runtime-dump name exists for the
             # range (class 3 in the brief; see the file header).
             Object(NonMatching, "fn_80059550.cpp"),
-            # Registered once, at its final home (docs/plan.md 12): proposal `800D45AC` - the
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `800D45AC` - the
             # resource/"work" manager (RESmemAlloc/RESmemFree/pull_res_mem/push_res_mem, ckResourceName,
             # nwAddResource/nwDelResource, nwWorkInitialize/nwMoveStart/nwMoveEnd).  Same lib and flags as
             # the game-root system files beside it (cflags_main matches the sound/ef neighbours too).
             Object(NonMatching, "nw_resource.cpp"),
-            # Registered once, at its final home (docs/plan.md 12): proposal `8004C9A0` - the user-data
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `8004C9A0` - the user-data
             # equipment-slot selector (0x8004C9A0..0x8004CAD8), the inverse of the adjacent
             # `fn_8004CAD8` clear routine; same game-root band, lib and flags as the files above.
             Object(NonMatching, "fn_8004C9A0.cpp"),
-            # Registered once, at its final home (docs/plan.md 12): proposal `80054C64` - the 2D
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80054C64` - the 2D
             # shape/texture draw layer.  Evidence class 1: every `nw4r::db::Panic` assert reachable from
             # the range passes the bare source name "draw_shape.cpp" (.data 0x8058178C), referenced
             # nowhere else in the image.  Same lib and flags as the game-root system files beside it
@@ -1712,7 +1712,7 @@ config.libs = [
             # previous proposal - see the file header.
             Object(NonMatching, "draw_shape.cpp"),
             Object(NonMatching, "draw_shape_arm.cpp"),
-            # Registered once, at its final home (docs/plan.md 12): proposal `80056F24` - the screen
+            # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80056F24` - the screen
             # fade / filter / glare band (fade_set/fade_reset/get_fade_stat, GlareFilter_on,
             # filter_reset, setFilterPrio, the FIFO writers and the GX setup bodies), 59 symbols /
             # 0x262C bytes.  Same lib and flags as the game-root system files beside it (cflags_main);
@@ -1823,8 +1823,8 @@ def warn_if_original_missing() -> None:
         "  rules (no `build ...: mwcc` edges, only the split edge), so `ninja` cannot build a unit\n"
         "  object and the score is never measured.\n"
         "  A fresh worktree has no `orig/` because it is gitignored; seed it from MAIN before\n"
-        "  configuring - copy `orig/RMHE08/**` in, or run the claim seeder - then re-run\n"
-        "  `python configure.py`. See `tools/units/claims.py seed_worktree_build`." % m.group(1),
+        "  configuring - copy or link `orig/RMHE08/**` in - then re-run `python configure.py`."
+        % m.group(1),
         file=sys.stderr,
     )
 

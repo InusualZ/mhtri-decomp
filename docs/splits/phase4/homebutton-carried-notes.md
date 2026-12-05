@@ -103,7 +103,7 @@ below convert a base-subobject pointer back to the complete object with it.
 homebutton/keyboard_ui.cpp - the lower slice of the home-button software-keyboard band.
 
 `.text` 0x8055C894-0x805632BC (133 functions, 27176 B).  This is one maximal unclaimed run
-(docs/plan.md 12) between the unclaimed 0x80558E84 band below it and the registered
+(docs/plan.md 12 at e6fff3fa8) between the unclaimed 0x80558E84 band below it and the registered
 `homebutton/keyboard.cpp` (0x805632BC) above it.
 
 SEAM (unproven, and the brief says so).  The left edge is a `--max-bytes` cap, not a translation-unit
@@ -123,7 +123,7 @@ Naming note: the symbol map has only fn_XXXXXXXX for this range (checked with
 every defined name of the range is a bare `.text` entry, and the runtime dump answers a bare
 `zz_<addr>_` placeholder for every one probed - the shared dump names no function of the band).
 
-Name evidence (docs/plan.md 12, evidence class 3).  No `__FILE__` string is emitted anywhere in the
+Name evidence (docs/plan.md 12 at e6fff3fa8, evidence class 3).  No `__FILE__` string is emitted anywhere in the
 range (no `.cpp`/`.c` source-name string is referenced by any function of it), so class 1 does not
 apply.  The module is `homebutton`: the unit's whole `.data` vocabulary is the home-button software
 keyboard's layout pool - `0x80651870 "T_title_text"`, `0x80651880 "fs_VK_ascii_keytop_a.brlyt"`,
@@ -214,7 +214,7 @@ for the next pass.
 homebutton/keyboard.cpp - the software-keyboard band at the head of the home-button GUI area.
 
 `.text` 0x805632BC-0x80569DAC (142 functions, 27376 B).  This is one maximal unclaimed run
-(docs/plan.md 12).
+(docs/plan.md 12 at e6fff3fa8).
 
 SEAM (unproven, and the brief says so): the left edge is a `--max-bytes` cap, not a translation-unit
 boundary.  The evidence is that the code just before 0x805632BC references the *same* data pool as
@@ -232,7 +232,7 @@ Naming note: the symbol map has only fn_XXXXXXXX for this range (checked with
 answers a bare `zz_<addr>_`/`FUN_<addr>` placeholder or an unrelated J3D/JSU name - the dump's map
 resolves by nearest symbol and names no function of this band).
 
-Name evidence (docs/plan.md 12): class 3 - what the code does plus the naming scheme of its
+Name evidence (docs/plan.md 12 at e6fff3fa8): class 3 - what the code does plus the naming scheme of its
 neighbours.  The unit's own `.data` pool is the keyboard layout vocabulary of the home-button menu
 (`.data` 0x80657698 "WiiBitmapFontType2.brfnt" / "fs_VK_textBox_a.brlyt" / "fs_VK_bg_a.brlyt",
 0x80657714 "T_hiragana" / "B_hiragana" / "T_katakana" / "P_dakuten" / "B_Gkey_handaku" /
@@ -329,7 +329,7 @@ RESIDUALS (what still differs and why):
 homebutton/gui.cpp - the homebutton::gui band at the tail of the DOL .text.
 
 .text 0x80569DAC-0x8056BBF0 (52 functions, 7748 B).  This is one maximal unclaimed run
-(docs/plan.md 12): the left seam is unproven, the right neighbour is `tiHKBManager.cpp`
+(docs/plan.md 12 at e6fff3fa8): the left seam is unproven, the right neighbour is `tiHKBManager.cpp`
 (0x8056BBF0, `main` lib).  No `__FILE__` string is emitted anywhere in the range (checked with
 tools/symbols/dumpmap.py: no `_<fnaddr>s_<file>_<addr>` local symbol has a `<fnaddr>` inside the
 range), so evidence class 1 does not apply here.
@@ -339,7 +339,7 @@ Naming note: the symbol map has only fn_XXXXXXXX for this range (checked with
 `.text` entry, and tools/symbols/dumpmap.py lookup over the whole inventory answers only `FUN_`/
 `zz_` placeholders or unrelated J3D/GX names for most of it).
 
-Name evidence (docs/plan.md 12, evidence class 2): the shared runtime dump names six functions in
+Name evidence (docs/plan.md 12 at e6fff3fa8, evidence class 2): the shared runtime dump names six functions in
 the range with the real spellings `homebutton::gui::drawLine_`, `homebutton::gui::Manager::~Manager`,
 `homebutton::gui::Manager::getComponent`, `homebutton::gui::PaneManager::getPaneComponentByPane`
 and `homebutton::gui::PaneComponent::contain`; two of them were verified against the code

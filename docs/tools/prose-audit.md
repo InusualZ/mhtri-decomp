@@ -43,12 +43,12 @@ a count of `2026-MM-DD` dates in prose, of incident phrases (`The incident this 
 4. **Worker counts.** `handoff.py:5` "Twelve workers in twelve processes", `claims.py:3` "up to twelve externally spawned worker
    agents", `brief.py:3` "Four workers in separate processes" - the policy is six slots (`CLAUDE.md`, "Operational mode").
 5. **`src/auto`.** 41 mentions in 9 files (`promote.py` 7, `stylelint.py` 10, `typeregistry.py` 5, `attribute.py` 4, ...); the
-   bucket is retired (`docs/plan.md` section 12, `attribute.py:1963` itself says so). `promote.py`'s whole purpose statement
+   bucket is retired (`docs/plan.md` section 12 at e6fff3fa8, `attribute.py:1963` itself says so). `promote.py`'s whole purpose statement
    ("Promote a `src/auto` unit to a real name") describes a flow that no longer exists.
 6. **`unitutil.py:12`** "(in this repo today that is `Camellia/camellia`, the only unit with source)" - the tree has hundreds.
 7. **Playbook pointers.** `tools/flags/README.md:4` and `infer.py:369` cite `docs/matching.md` rows 39-46 as the playbook;
    `docs/matching.md` is an entry page since the one-file-per-idea split, and ids are `docs/matching/NNN-*.md`.
-8. **`docs/pipeline.md` 9.3** says `sectiongap.py` is "being built" and 9.6 says a docs diff maps to no selftest "until the mapping
+8. **`docs/pipeline.md` 9.3 at e6fff3fa8** says `sectiongap.py` is "being built" and 9.6 says a docs diff maps to no selftest "until the mapping
    lands (R7)"; both landed (`sectiongap_selftest.py`, `selftest.py:116-129` `SOURCE_ENTRIES`). Out of `tools/`, but the spec
    index replaces that roster.
 9. **Design notes parked in docstrings.** `sharedfiles.py:21-23` "the next writers that should move here: symedit, dataqueue" (never
@@ -57,7 +57,7 @@ a count of `2026-MM-DD` dates in prose, of incident phrases (`The incident this 
    `design.md` content.
 10. **Snapshots committed as docs.** `tools/flags/infer-run.md` (an `infer.py --markdown` run) and `tools/units/relocaudit-findings.md`
     (a sweep at HEAD `f7b49ff`) are dated outputs; both are stale the day after and belong under `.pi/notes/` or nowhere.
-11. **`docs/plan.md 7.N` / roadmap citations.** 183 occurrences in 30 files cite roadmap item numbers (`7.2`, `7.5`, `7.9`, `7.12`,
+11. **`docs/plan.md 7.N` at e6fff3fa8 / roadmap citations.** 183 occurrences in 30 files cite roadmap item numbers (`7.2`, `7.5`, `7.9`, `7.12`,
     `7.17`, `7.21`, ...). They are history pointers, not rules; the spec carries the rule and the citation goes.
 12. **Numbers that move.** `callers.py:2193` "245 258 references over 54 256 target addresses ... 8-10 s", `pairgap.py:1080` "12,777 of
     the 20,507 rows", `rescue.py:3739` "193 of them by 2026-09-27", `backlog.py:2007` "266 outboxes / 703 requests" - measurements

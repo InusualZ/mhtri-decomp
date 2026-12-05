@@ -301,7 +301,7 @@ def config_blocks(text: str) -> tuple[dict[str, list[str]], list[str]]:
 def config_change(old: str | None, new: str | None) -> dict:
     """Decide whether a config.yml change may be committed: `{ok, reason, changed}`.
 
-    config.yml is the DOL's ground truth (docs/plan.md 7.18) except for dtk's relocation hints, which change what
+    config.yml is the DOL's ground truth (AGENTS.md, Project rules) except for dtk's relocation hints, which change what
     the analyzer reads as a relocation and never what the DOL is (owner ruling 2026-10-03).  The one
     implementation: the pre-commit hook (`guard.py config`, staged vs HEAD) and `prepcommit.classify` (worktree
     vs HEAD) both call it.  `old` is the committed text (HEAD; None when absent) and `new` the text to commit (None when deleted).
@@ -312,7 +312,7 @@ def config_change(old: str | None, new: str | None) -> dict:
         return {"ok": True, "reason": "unchanged", "changed": []}
     if old is None or new is None:
         return {"ok": False, "changed": [],
-                "reason": "%s would be %s - it is the DOL's ground truth (docs/plan.md 7.18)"
+                "reason": "%s would be %s - it is the DOL's ground truth (AGENTS.md, Project rules)"
                           % (CONFIG_PATH, "created" if old is None else "deleted")}
     before, bad_before = config_blocks(old)
     after, bad_after = config_blocks(new)
@@ -324,7 +324,7 @@ def config_change(old: str | None, new: str | None) -> dict:
     if frozen:
         return {"ok": False, "changed": changed,
                 "reason": "%s changes %s; only %s may change (owner ruling 2026-10-03) - the other keys are the "
-                          "DOL's ground truth (docs/plan.md 7.18)"
+                          "DOL's ground truth (AGENTS.md, Project rules)"
                           % (CONFIG_PATH, ", ".join("`%s`" % k for k in frozen),
                              " / ".join("`%s`" % k for k in CONFIG_MUTABLE_KEYS))}
     if not changed:

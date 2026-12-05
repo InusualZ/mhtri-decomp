@@ -49,7 +49,7 @@ Inputs -> outputs: src/obj objects, splits, map, link inputs -> reasons, exit.
   (`ef/ef_postfield`'s 14 `.sdata2` rows `ef_pf_*`) that MWCC emits as local `@NNN` literals. A target name our object does
   not define is satisfied when (a) the bytes at its offset are equal in both sections, (b) every symbol of ours over that
   range is local or there is none (`lib.objcompare.unnamed_spellings`), and (c) no link input other than the target object
-  references the name (the reverse-reference count, docs/pipeline.md 15.3); the excused names are a note (`<section>: N
+  references the name (the reverse-reference count, docs/pipeline.md 15.3 at e6fff3fa8); the excused names are a note (`<section>: N
   target name(s) our object emits unnamed ...`). Still refused: a NOBITS section (no bytes to prove), a differing word, a
   global of ours under another name over it, a referenced name, a named symbol at another offset, and any check run
   without the link context. Where our code loads those words stays `relocation_place_problems`' check (a load of the other
@@ -187,7 +187,7 @@ Inputs -> outputs: src/obj objects, splits, map, link inputs -> reasons, exit.
 * **The reverse-reference row (2026-10-14).** A global the target object defines that another link input relocates, and
   that neither our object (global or weak) nor any other input defines, makes the flip's link fail: `<unit>: N symbol(s)
   the target object defines and another link input references are not defined by our object - <names> (referenced from
-  <objects>) - so a flip fails with `undefined: '<name>'`; ...` (`reverse_reference_problems`, docs/pipeline.md 15.3; the
+  <objects>) - so a flip fails with `undefined: '<name>'`; ...` (`reverse_reference_problems`, docs/pipeline.md 15.3 at e6fff3fa8; the
   `@etb_`/`@eti_` fragments stay `external_map_symbol_notes`' note). Measured: BTE/gki_buffer (its `.bss` label
   `lbl_8070DF3E`, read by `mh3_pad.o`; its trial flip failed with exactly that `undefined:`) goes READY -> NOT READY; the
   143 other units the row names were NOT READY already; READY 234 -> 233.

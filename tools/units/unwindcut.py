@@ -546,7 +546,7 @@ def print_report(result: dict) -> None:
               % ", ".join("%s 0x%X-0x%X" % (s, a, b) for s, a, b in regions))
     if dropped:
         print("  rule: un-claiming a .text range obliges dropping every .ctors/.dtors word whose target")
-        print("        leaves with it; dtk re-derives the claim from the tail (docs/pipeline.md 9.4.1).")
+        print("        leaves with it; dtk re-derives the claim from the tail (docs/pipeline.md 9.4.1 at e6fff3fa8).")
 
 
 # --------------------------------------------------------------------------------------------------

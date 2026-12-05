@@ -1,12 +1,12 @@
 #!/bin/sh
-# Pre-commit guard (docs/plan.md 7.18). Refuses a commit that carries any of the things this repository
+# Pre-commit guard (AGENTS.md, Project rules). Refuses a commit that carries any of the things this repository
 # must never commit, whichever path the commit takes - a worker's plain `git commit` on its branch included,
 # which is exactly the case prepcommit.py cannot see.
 #
 # Enable once per clone/worktree:
 #     git config core.hooksPath tools/git/hooks
 # It is belt-and-braces, not the enforcement: prepcommit.py refuses the same paths (and cross-checks the DOL
-# hash) without depending on a hook being active. See docs/plan.md section 7.18.
+# hash) without depending on a hook being active. See AGENTS.md, Project rules.
 #
 # The decisions and the fixes live in tools/git/guard.py so they are callable and testable without a shell:
 #   * `eol`        - normalise a textish staged blob's CRs and re-stage it; refuse a binary staged blob
@@ -23,7 +23,7 @@ if [ -n "$bad" ]; then
     printf '  %s\n' $bad >&2
     echo "  orig/** is the original game data (non-negotiable 1) and build/** is build output (rule 2);" >&2
     echo "  config/RMHE08/build.sha1 is the DOL's ground truth - rewriting it voids every later" >&2
-    echo "  'ninja build/RMHE08/ok' (docs/plan.md 7.18)." >&2
+    echo "  'ninja build/RMHE08/ok' (AGENTS.md, Project rules)." >&2
     exit 1
 fi
 
@@ -39,17 +39,17 @@ if [ ! -f "$guard" ]; then
     exit 0
 fi
 
-# config.yml is the DOL's ground truth (docs/plan.md 7.18) except for the analyzer's relocation hints;
+# config.yml is the DOL's ground truth (AGENTS.md, Project rules) except for the analyzer's relocation hints;
 # guard.py config compares the staged copy with HEAD's, key by key, and names what it refuses.
 if [ -n "$config_staged" ] && ! python "$guard" config >&2; then
     echo "pre-commit: refusing config/RMHE08/config.yml - only block_relocations / add_relocations and" >&2
-    echo "  comment lines may change; every other key is the DOL's ground truth (docs/plan.md 7.18)." >&2
+    echo "  comment lines may change; every other key is the DOL's ground truth (AGENTS.md, Project rules)." >&2
     exit 1
 fi
 
 python "$guard" autocrlf || true
 
-# A staged blob with CRs would commit CRLF (docs/plan.md 7.18); normalise the textish ones, refuse the
+# A staged blob with CRs would commit CRLF (AGENTS.md, Project rules); normalise the textish ones, refuse the
 # binary ones rather than guess.
 if ! python "$guard" eol; then
     exit 1

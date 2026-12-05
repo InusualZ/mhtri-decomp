@@ -20,7 +20,7 @@
  *   hole before the 8-aligned `__DVDThreadQueue`.
  *   `fsLowerChar` is MSL's inline `tolower` (`MSL_C/ctype.h` has no `tolower` yet).
  * SHAPES. `DVDEntryToPath` inlines into itself and into `DVDOpen` two levels deep (the third level is the `bl`).
- *   goto: owner exemption 2026-10-14, docs/pipeline.md 11 - `DVDConvertPathToEntrynum` keeps the SDK's one
+ *   goto: owner exemption 2026-10-14, AGENTS.md, Owner rulings - `DVDConvertPathToEntrynum` keeps the SDK's one
  *   `goto next_hier` past its `return -1`; the search bound is re-read through `nextDir` on every iteration.
  */
 #pragma ipa file

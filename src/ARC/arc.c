@@ -16,7 +16,7 @@
  *    string).
  * RESIDUALS. the map rows `@61`/`@60`/`@300` name the compiler's string objects `@597`/`@596`/`@647` here (the `ipa file`
  *    numbering); objdiff pairs the data, only the names differ.
- * SHAPES. goto: owner exemption 2026-10-14, docs/pipeline.md 11 - `ARCConvertPathToEntrynum` keeps the SDK's two
+ * SHAPES. goto: owner exemption 2026-10-14, AGENTS.md, Owner rulings - `ARCConvertPathToEntrynum` keeps the SDK's two
  *    `goto`s (a "." entry re-enters the search below its bound check, a match leaves the search for the path loop).
  *    `#pragma ipa file` (it must precede every declaration) compiles the file as a whole: `ARCOpen` keeps its
  *    source position before `ARCFastOpen` and still inlines `ARCGetCurrentDir` -> `ARCConvertEntrynumToPath` ->

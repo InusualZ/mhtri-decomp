@@ -70,7 +70,7 @@ outputs, Invariants and rules, Lib dependencies, Test contract, Known gaps.
 
 ## Use it when: the roster
 
-One line per tool: what it is, and **use it when ...** (moved from `docs/pipeline.md` section 9 in WP6). Paths are
+One line per tool: what it is, and **use it when ...** (moved from `docs/pipeline.md` section 9 at e6fff3fa8 in WP6). Paths are
 relative to `MAIN`; the contract of each tool is its spec.
 
 ### Verification and commits

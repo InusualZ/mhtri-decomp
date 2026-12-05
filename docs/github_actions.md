@@ -6,7 +6,7 @@ runner can build. This project removed the example and does not use either: the 
 never committed (CLAUDE.md non-negotiable 2) and the verification is local.
 
 * **The check that stands in for CI** is the landing gate, `python tools/units/land.py land --branch worker/<slug>`
-  (`docs/pipeline.md` section 4), which runs the build, `ninja build/RMHE08/ok`, the tool suite
+  (`docs/pipeline.md` section 4 at e6fff3fa8), which runs the build, `ninja build/RMHE08/ok`, the tool suite
   (`python tools/selftest.py`) and the style gate before anything reaches `main`.
 * **To add CI later**, follow the upstream template's instructions
   (<https://github.com/encounter/dtk-template/blob/main/docs/github_actions.md>): a private build-container repository

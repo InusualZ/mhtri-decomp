@@ -4,7 +4,7 @@
 
 Records the names lanes give foreign callees (symbols another unit owns) before those names reach the map, so two
 lanes never name one address differently: the first recorded proposal wins and later lanes reuse it. The orchestrator
-turns the pending winners into a map-only rename batch (`docs/pipeline.md` 16.2).
+turns the pending winners into a map-only rename batch (`docs/pipeline.md` 16.2 at e6fff3fa8).
 
 ## Users
 

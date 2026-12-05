@@ -23,7 +23,7 @@ STAGE_FILES = ("configure.py", "AGENTS.md", "CLAUDE.md", ".gitignore")
 REFUSE_PREFIXES = ("build/", "orig/", ".lavish/", ".pi/", ".vscode/", ".idea/", "__pycache__/")
 REFUSE_FILES = ("objdiff.json", "compile_commands.json", "build.ninja")
 REFUSE_SUFFIXES = (".o", ".elf", ".dol", ".rel", ".map", ".MAP", ".exe", ".stackdump", ".pyc")
-# Ground truth (docs/plan.md 7.18): `build.sha1` states the original DOL's hash and `config.yml` is the analyzer
+# Ground truth (AGENTS.md, Project rules): `build.sha1` states the original DOL's hash and `config.yml` is the analyzer
 # config the whole campaign is measured against. A commit that rewrites `build.sha1` would make every later
 # `ninja build/RMHE08/ok` meaningless, so it is refused here *and* cross-checked against the real DOL below.
 # `config.yml` is refused unless only its relocation-analysis keys change - `lib.repo.config_change` decides.

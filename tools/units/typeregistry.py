@@ -708,7 +708,7 @@ def main() -> int:
             return 0
         if not found:
             print("%s: no shared header declares anything this unit names - check the rule before "
-                  "defining a type locally (docs/plan.md 6.5 rule 1)." % args.unit)
+                  "defining a type locally (docs/rules.md rule 1)." % args.unit)
             return 0
         print("%s should reuse:" % args.unit)
         for h in found:

@@ -62,7 +62,7 @@ and belong to the same auto unit. Nothing in the DOL references it - there is no
 whose base is 0x8000* and whose displacement lands in the range, and no 4-byte literal 0x80004380 anywhere in
 the DOL, so it is dead runtime-library data kept because its object was linked whole.
 
-**It stays unowned** (`docs/plan.md` §10, decided queue 2: "zero relocations, not expressible in C without
+**It stays unowned** (`docs/plan.md` §10 at e6fff3fa8, decided queue 2: "zero relocations, not expressible in C without
 hand-written assembly"). Confirmed, with two additions: the stubs' `rfi`/`mtsprg`/`mfsrr0` sequence has no C
 construct, and the 0x100 stride is not reachable from a flag either - `-func_align` accepts only
 `4, 8, 16, 32, 64, or 128` (measured: `mwcceppc.exe -func_align 256` -> `Unknown option '256'`), so the

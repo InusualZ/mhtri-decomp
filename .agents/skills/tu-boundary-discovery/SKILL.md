@@ -58,7 +58,7 @@ anchors, closures, cuts - is only as current as that dump, and stale asm is sile
 Bulk attribution (`attribute.py`) is **retired**: the splits program put every TU edge into `splits.txt`
 (`docs/splits-program.md`), so `splits.txt` is the queue of units and `tudiscover at <addr>` answers the
 one-address question. A new unit is registered **once, at its final `src/<module>/<name>.<ext>` home** inside
-its worker's worktree (docs/plan.md section 12); a re-cut of a registered range uses `unwindcut.py`, and
+its worker's worktree (docs/plan.md section 12 at e6fff3fa8); a re-cut of a registered range uses `unwindcut.py`, and
 `splitcheck.py --baseline` audits the result.
 
 The graph (per-function data references, calls, codegen fingerprint, unwind entries, `.rel` ownership) is

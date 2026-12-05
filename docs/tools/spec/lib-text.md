@@ -32,7 +32,7 @@ and rewrites the shared files (`splits.txt`, `configure.py`) all-or-nothing with
 * `endings(lone_cr=False)` is `edit.py`'s reading (a bare CR is not a break), kept so its report does not change.
 * **`atomic_write`** is byte-exact (a `str` is UTF-8, never newline-translated), uses a unique temp file beside the target
   (two writers never share one), keeps the target's permission bits, and never leaves the temp file behind.
-* **Shared files** (docs/plan.md 7.12): a CRLF file written back with LF silently voided two edits (the anchor stopped
+* **Shared files** (docs/plan.md 7.12 at e6fff3fa8): a CRLF file written back with LF silently voided two edits (the anchor stopped
   matching), so the file's own ending is kept, every anchor is asserted before a byte is written, a block already present is
   not appended twice, and a `Transaction` restores the previous bytes exactly (deleting what it created, newest first) on any
   failure; recovery never goes through the injectable `rename`.

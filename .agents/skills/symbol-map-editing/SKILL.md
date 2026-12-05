@@ -77,7 +77,7 @@ at that address, the stated size is exactly the two sizes added, the two scopes 
 no in-repo reference. An already-merged row is a no-op. A refusal for an absent previous names the symbol
 that actually ends at the phantom's address, so a **stale row after a rename pass** is obvious (the
 previous symbol's real name changed) rather than silently skipped. A merge is a `splits.txt` dirty-check
-input, so it rides the same re-split as the renames (docs/plan.md §4 item 4).
+input, so it rides the same re-split as the renames (docs/plan.md §4 at e6fff3fa8 item 4).
 
 ## Reading the map
 

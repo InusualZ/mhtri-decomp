@@ -380,7 +380,7 @@ def brief_paragraph(v: dict | None) -> str:
     """The worker-facing statement of the verdict and what it costs, for `brief.py`'s part 1."""
     if not v or not v.get("lang"):
         return ("**The unit's language is not on record** - the target object is missing, so nothing here "
-                "could read it. If the source must be C++, put it in the outbox (`docs/plan.md`, \"The "
+                "could read it. If the source must be C++, say so in the unit header (`AGENTS.md`, Rules: \"The "
                 "language comes from the symbol\").")
     if v["lang"] == "c++" and v.get("suggested"):
         if v.get("extab_signal"):
@@ -396,7 +396,7 @@ def brief_paragraph(v: dict | None) -> str:
                 "`SetRootMtxTrans__FPQ34nw4r2ef6EffectPQ34nw4r4math4VEC3` and was reconstructed as `.c`, "
                 "matching at 100.00 %% with all 26 relocations identical. **Keep `.c` unless a mangled "
                 "definition or a `.cpp` `__FILE__` string turns up** - only conclusive evidence changes "
-                "the language (`docs/plan.md`, \"The language comes from the symbol\")." % _evidence_text(v))
+                "the language (`AGENTS.md`, Rules: \"The language comes from the symbol\")." % _evidence_text(v))
     if v["lang"] == "c++":
         why = _evidence_text(v)
         body = ("**This unit is C++** (%s). Name the file `.cpp`; MWCC mangles a C++ free function "
@@ -414,7 +414,7 @@ def brief_paragraph(v: dict | None) -> str:
                 "the map spells plainly." % why)
     return ("**The language is not evidenced**: the target object has no mangled symbol and no `__FILE__` "
             "string, so `.c` is the default rather than a measurement. If its data holds a `.cpp` name, say "
-            "so in the outbox - the extension is what decides the front-end (`docs/plan.md`, \"The language "
+            "so in the unit header - the extension is what decides the front-end (`AGENTS.md`, Rules: \"The language "
             "comes from the symbol\").")
 
 
@@ -573,7 +573,7 @@ def report(s: dict, only_disagree: bool = False, out=sys.stdout) -> None:
         if s["flag_disagreements"] and len(s["flag_disagreements"]) != len(s["extension_disagreements"]):
             print("  `-lang` disagreements: %d" % len(s["flag_disagreements"]), file=out)
         print("Fix rides the promotion pass (rename + extension + `-lang`, one re-split), not a per-unit "
-              "patch: `docs/plan.md`, \"The language comes from the symbol\".", file=out)
+              "patch: `AGENTS.md`, Rules: \"The language comes from the symbol\".", file=out)
         # the list is already conclusive-only (see `sweep`); a mangled callee is not in it
         strong = s["extension_disagreements"]
         print("  conclusive (own mangled symbol or `__FILE__` string): %d" % len(strong), file=out)

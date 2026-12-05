@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from tools.lib.project import splits as _splits
-from tools.lib import text as sf  # the one writer for shared files (Transaction) - docs/plan.md 7.12
+from tools.lib import text as sf  # the one writer for shared files (Transaction) - docs/plan.md 7.12 at e6fff3fa8
 from tools.units import dataseams  # `.data` emission-order seams: a run that spans several TUs
 from tools.units import symbolpreflight as preflight  # the splits.txt / symbols.txt parsers
 
@@ -25,7 +25,7 @@ SECTION_ORDER = _splits.SECTION_ORDER
 # side effects that travel with the code unit (docs/plan.md §6.5 / CLAUDE.md "playbook 23").
 NON_DATA_SECTIONS = (".text",) + tuple(preflight.FRAGMENT_SECTIONS)
 
-# docs/plan.md §8.4: MW ld emits these; they are not a translation unit's data.
+# docs/plan.md §8.4 at e6fff3fa8: MW ld emits these; they are not a translation unit's data.
 LINKER_GENERATED = ("_rom_copy_info", "_bss_init_info")
 # The escalation queue keeps the TRK interrupt-vector table unowned; its data must not be proposed.
 # The exclusive end address is included too: the map's end marker (`gTRKInterruptVectorTableEnd`) sits on
@@ -260,7 +260,7 @@ def write_queue(path: str, text: str) -> None:
 
     The queue is deterministic LF JSON, so the write is byte-identical to the old temp+`os.replace`;
     routing it through `lib.text.Transaction` inherits the exact-bytes rollback and the single
-    temp-file primitive the other shared-file writers use (docs/plan.md 7.12).
+    temp-file primitive the other shared-file writers use (docs/plan.md 7.12 at e6fff3fa8).
     """
     tx = sf.Transaction()
     try:

@@ -8,7 +8,7 @@ from tools.units.stylelint_rules.common import Source, _finding
 
 RULE8_RE = re.compile(r"\bgoto\b")
 
-# Owner-granted exemptions (docs/pipeline.md 11): file -> (function, the most `goto`s allowed inside its body).
+# Owner-granted exemptions (AGENTS.md, Owner rulings): file -> (function, the most `goto`s allowed inside its body).
 # A `goto` outside the named function, or past the count, still fires.
 EXEMPT = {
     "src/ARC/arc.c": ("ARCConvertPathToEntrynum", 2),  # owner ruling 2026-10-14: the SDK's goto shape, one function
@@ -16,7 +16,7 @@ EXEMPT = {
     "src/DVD/dvddevice.c": ("__DVDCheckDevice", 2),  # owner ruling 2026-10-14: the SDK's shared `error` exit
 }
 
-# Owner-granted library exemptions (docs/pipeline.md 11): every `goto` in a file under these directories passes.
+# Owner-granted library exemptions (AGENTS.md, Owner rulings): every `goto` in a file under these directories passes.
 # Owner ruling 2026-10-15: MSL_C keeps MSL's own gotos (its source uses them; the goto-free shapes cost rows).
 EXEMPT_DIRS = ("src/MSL_C/",)
 

@@ -11,7 +11,7 @@
  *   selects the second read offset) is a GUESS. The map rows of the seven `.data` literals keep their generated `lbl_`
  *   names (the source spells them as literals).
  * RESIDUALS. none in code.
- * SHAPES. goto: owner exemption 2026-10-14, docs/pipeline.md 11 - the two "error code has a high byte" exits of
+ * SHAPES. goto: owner exemption 2026-10-14, AGENTS.md, Owner rulings - the two "error code has a high byte" exits of
  *   `__DVDCheckDevice` `goto error`, the SDK's shared `return FALSE` after the unauthorized-device return.
  *   The low-level result is read through `switch`es (case 2 = error, case 1 = completed, default = a failed
  *   request; the single-case `switch (lowIntType)` and `switch (code)` keep the target's `beq`+`b`); a

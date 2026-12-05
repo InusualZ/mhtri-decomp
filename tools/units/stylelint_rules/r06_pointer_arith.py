@@ -23,7 +23,7 @@ RULE6_RE = re.compile(
 # range is the common case, so a cast-plus-offset that is an argument to one of these is not reported.
 MEM_FUNCS = {"memset", "memcpy", "memmove", "memcmp", "bzero", "__memcpy", "__fill_mem"}
 
-# Owner-granted exemption (docs/pipeline.md 11, 2026-10-14): Broadcom's BT_HDR payload idiom
+# Owner-granted exemption (AGENTS.md, Owner rulings, 2026-10-14): Broadcom's BT_HDR payload idiom
 # `(u8*)(p_buf + 1) + p_buf->offset` (the bytes after the header, at the buffer's own offset), under src/BTE/ only.
 # The same pointer must appear on both sides; any other cast-plus-offset still fires.
 BT_HDR_DIRS = ("src/BTE/",)

@@ -54,7 +54,7 @@ ACTIVE_RE = re.compile(r"\b(?:owns|defines)\s", re.I)
 CLAUSE_BREAK_RE = re.compile(r"[;:]|\.\s")
 #: A comment line that claims nobody owns something.
 UNOWNED_RE = re.compile(r"\b(?:unowned|unclaimed|no registered (?:owner|unit)|nobody owns|has no owner)\b", re.I)
-#: The header label lines of the unit template (`docs/plan.md` section 6.5).
+#: The header label lines of the unit template (`docs/rules.md`).
 LABEL_RE = re.compile(r"^\s*\*?\s*([A-Z][A-Z0-9 ]{2,})\.\s", re.M)
 #: Words that say a residual function is unwritten (an empty body is then what the header promises).
 UNWRITTEN_RE = re.compile(r"\b(?:unwritten|not written|stub|empty|placeholder|0 ?%|zero|no body|body-less)\b", re.I)

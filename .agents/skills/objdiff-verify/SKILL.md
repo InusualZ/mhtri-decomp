@@ -155,6 +155,20 @@ Never soften it to "essentially matching" / "only sizes differ": a size delta is
 `Matching`-flagged unit as matching without the per-symbol evidence above. A unit is only "matching" when
 *all* its symbols are 100 % and every section size matches.
 
+### Before reporting: the review defect classes
+
+Check the branch for each before the final report:
+
+- **Owners are mapped by function address**: a callee's owner is the unit whose `splits.txt` range holds that function's address, never the unit a retired range started at (`symedit.py at <addr>`, `callers.py <addr>`).
+- **A 100 % row can still call the wrong thing**: a wrong callee, mangling or linkage hides behind a matching row; read the relocation targets (`python tools/objdiff/relocdiff.py --by-owner`), not the percentage.
+- **An empty stub body is unwritten, not partial**: it never counts toward "bodies written" or a partial score.
+- **The unwritten list is complete**: up to 20 runs as address ranges, otherwise the count, the largest and `sweepcomments.py --unit <unit>`.
+- **Every flipcheck blocker is in RESIDUALS**, one line each.
+- **Every GUESS name is marked** on the unit header's NAMES line.
+- **A dump name is checked by address**: a signature match on a short body, or a linker-folded duplicate, is not evidence.
+- **"Unowned"/"unclaimed" is verified** against `splits.txt` before it is written (`symedit.py at <addr>`, `datagap.py --unit <unit>`).
+- **A function comment is third person, present tense** ("Returns the slot").
+
 ## 7. Guardrails
 
 - **A report number that disagrees with an object diff is a stale report.** `build/RMHE08/report.json` is

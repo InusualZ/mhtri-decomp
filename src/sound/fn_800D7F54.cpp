@@ -54,7 +54,7 @@
  *     pool entry: the target names it `lbl_80796400`, ours emits an anonymous `@NN` (playbook 29).
  *
  * Data runs in this range are recorded in `splits.txt` as comments and not claimed (playbook 23,
- * docs/plan.md 8.4); the `extab`/`extabindex` fragments travel with the code unit.
+ * docs/plan.md 8.4 at e6fff3fa8); the `extab`/`extabindex` fragments travel with the code unit.
  *   Relocation names that differ from retail (pool constants, save helpers, statics): `snd_stream_reloc_stop`,
  *     `lbl_807963E0`, `se_pool`, `lbl_807963F8`, `fn_800F2680`.
  *   flipcheck: `.data` size gap.

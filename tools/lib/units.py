@@ -411,7 +411,7 @@ def sibling_for(main: str, wt: str, spelling: str, runner: Callable = subprocess
         raise SystemExit(
             "%s is not registered in %s/configure.py, and MAIN has no compile command for it - a proposal "
             "unit is measurable only once its own `Object(...)` line and `splits.txt` block are there "
-            "(docs/plan.md: registration comes before the bodies)" % (spelling, wt))
+            "(AGENTS.md, Rules: a unit is registered once, at its final home)" % (spelling, wt))
     want_dir, want_ext = os.path.dirname(want), os.path.splitext(with_ext(spelling))[1].lower()
 
     def rank(name: str):

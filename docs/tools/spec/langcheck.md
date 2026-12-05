@@ -56,4 +56,4 @@ extab signal is one-directional and silent in libs with exceptions on
 
 ## History (the incidents behind the rules - keep the rule, drop the narrative when the rule is stable)
 
-* `docs/plan.md`, "The language comes from the symbol, not from our convenience" (owner's rule, 2026-09-23). A unit is **C++** only on **conclusive** evidence:
+* `AGENTS.md`, Rules: "The language comes from the symbol". A unit is **C++** only on **conclusive** evidence:

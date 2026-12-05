@@ -1,4 +1,4 @@
-"""Self-test for the ground-truth guard (docs/plan.md 7.18): the refusals, the DOL hash cross-check and the hook.
+"""Self-test for the ground-truth guard (AGENTS.md, Project rules): the refusals, the DOL hash cross-check and the hook.
 
 This is the one gate whose failure mode is silent and total - a rewritten `build.sha1` would make every later
 `ninja build/RMHE08/ok` meaningless - so it is tested rather than trusted.

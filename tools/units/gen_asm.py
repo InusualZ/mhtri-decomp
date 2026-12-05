@@ -23,7 +23,7 @@ def main(argv=None) -> int:
     obj = args.obj or units.Unit.resolve(args.unit, root).obj_target
     tool = objdump.locate(root)
     if tool is None:
-        print("gen_asm: no objdump (build/binutils); run `slots.py seed-worktree` or `ninja tools`", file=sys.stderr)
+        print("gen_asm: no objdump (build/binutils); run `ninja tools`", file=sys.stderr)
         return 2
     try:
         text = objdump.disassemble(tool, obj, relocs=True, cpu=asmgen.CPU)

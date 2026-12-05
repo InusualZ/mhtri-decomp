@@ -88,6 +88,24 @@ verbatim `//@@ trial` / `//@@ replace count=N|all [file=P]` / `//@@ sites guard=
 `//@@ permute function=FN split-init` blocks with `//@@ with` bodies - no escaping (or JSON); `--restore`
 measures without keeping anything. Spec: `docs/tools/spec/unittry.md`.
 
+## Read the binary first
+
+This is a matching decompilation, so the binary is the only authority, and because compilation is lossy what survives in it is evidence about the source. Extract the most from the binary first, then fill only the blanks it cannot answer:
+
+| the trace | what it tells us |
+| --- | --- |
+| `__FILE__` strings in `.data` | the original **source file name** (`ef_line.cpp`, `ef_point.cpp`, ...), hence the module and the language |
+| mangled symbols | the **language** (C++ vs C) and the **signature** |
+| `Panic` line numbers | the **source line** of each assert, which orders the source and shows how much is missing |
+| assert message text and format strings | the **semantics**, in the original author's words |
+| the `.sdata2`/`.data` pool order | the **order the literals appear** in the source |
+| relocations | which **named symbol** each load refers to |
+| jump tables | the **switch structure**, including the case count |
+| `extab`/`extabindex`, `.ctors`/`.dtors` | the **exception and constructor structure**, hence the function shapes |
+| section sizes and the map | the **unit's extent** and every symbol's size |
+
+**The language comes from the symbol.** A unit is C++ when its symbol is mangled (`Panic__Q24nw4r2dbFPCciPCce`, any `__Q`/`Q24`/`__F` form) or when its `__FILE__` string names a `.cpp`, even when its `.text` reads like C. That decides the file extension, `-lang` (the front-end residual is not source-reachable: `Panic`'s variadic `crclr 4*cr1+eq` is emitted only for a C++ callee) and the name objdiff pairs by (a C++ definition is mangled unless it is `extern "C"`). Read the `__FILE__` string before registering a unit; a unit registered with the wrong extension is fixed in place: rename, extension and `-lang` in one change, one re-split.
+
 ## External oracles: the shared memory dump (names, signatures, structs, data)
 
 This repository also has access to a second, independent Ghidra project holding a **runtime memory dump

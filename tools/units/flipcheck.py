@@ -630,7 +630,7 @@ def undefined_reference_problems(unit: str, target_rel: str, obj_path: str, src_
 
 def reverse_reference_problems(unit: str, target_rel: str, obj_path: str, src_path: str,
                                link_ctx: dict) -> list[str]:
-    """The reverse-reference check (docs/pipeline.md 15.3): global names the target object defines, another link
+    """The reverse-reference check (docs/pipeline.md 15.3 at e6fff3fa8): global names the target object defines, another link
     input relocates, and nothing a flip leaves in the link defines - our object does not provide them (global or
     weak) and no other input does - so the link answers `undefined: '<name>'` (gki_buffer's `.bss` label
     `lbl_8070DF3E`, read by `mh3_pad.o`). The `@etb_`/`@eti_` fragments stay `external_map_symbol_notes`' note."""
@@ -652,7 +652,7 @@ def reverse_reference_problems(unit: str, target_rel: str, obj_path: str, src_pa
                     if rel != target_rel and names & set(hits)})
     return ["%s: %d symbol(s) the target object defines and another link input references are not defined by our "
             "object - %s (referenced from %s) - so a flip fails with `undefined: '%s'`; define them (same name, "
-            "global) or keep the unit unflipped (reverse-reference check, docs/pipeline.md 15.3)"
+            "global) or keep the unit unflipped (reverse-reference check, docs/pipeline.md 15.3 at e6fff3fa8)"
             % (unit, len(hits), ", ".join(hits), ", ".join(users[:6]) + (", ..." if len(users) > 6 else ""),
                hits[0])]
 

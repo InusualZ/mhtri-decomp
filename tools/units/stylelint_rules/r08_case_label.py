@@ -1,5 +1,5 @@
 """Rule 8, its second check: a `case`/`default` label sits directly in its innermost switch's body, never inside another block
-(`if (0) { case N: }`, another case's block, a loop - owner ruling 2026-11-03, docs/pipeline.md 11).
+(`if (0) { case N: }`, another case's block, a loop - owner ruling 2026-11-03, AGENTS.md, Owner rulings).
 Spec: docs/tools/spec/stylelint_rules.md. CLI: none (the stylelint package; `stylelint.py` is the CLI)."""
 from __future__ import annotations
 

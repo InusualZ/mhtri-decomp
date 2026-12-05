@@ -1,4 +1,4 @@
-"""The invocation's allowances (`--allow-rule10/12`, `--allow-orphan`), `--unit-rename` pairs, `--manifest`, their record.
+"""The invocation's allowances (`--allow-rule10/12`, `--allow-orphan`), its `--unit-rename` pairs and their record.
 Spec: docs/tools/spec/landing.md. CLI: none (a module of the `land.py` gate)."""
 from __future__ import annotations
 
@@ -118,9 +118,9 @@ def set_allow_rule12(tokens: list[str] | None) -> None:
 
 def allowances(allow_regression: list[str] | None = None,
                no_selftests: bool = False) -> dict:
-    """Every allowance this invocation grants, as the landing log's `allow` (`lib.lanes.landlog.ALLOW_CLASSES`).
+    """Every allowance this invocation grants, as the recorded `allow` classes.
 
-    The flag arguments are the ones that travel as parameters (`--allow-regression`, `--no-outbox`,
+    The flag arguments are the ones that travel as parameters (`--allow-regression`,
     `--no-selftests`); the rest is this module's state. A list class keeps the command line's order with
     duplicates dropped; a flag class is `True`; an unused class is absent, so a landing with none is `{}`.
     """

@@ -546,7 +546,7 @@ def analyze(root: str = ROOT, queue_path: str | None = None) -> list[dict]:
 # rule 12: the data a unit references but does not own, and the one-line claim that fixes it
 # ==================================================================================================
 #
-# `docs/plan.md` 6.5 rule 12 refuses an `extern` of data no registered `splits.txt` range covers, and
+# `docs/rules.md` rule 12 refuses an `extern` of data no registered `splits.txt` range covers, and
 # unlike rule 7 there is no rename remedy - the only remedies are ownership changes, which lanes were
 # deriving by hand. This mode lists, for one unit, every data symbol its object references and does not
 # own, with the census (who else reads it) and the exact `splits.txt` text to paste. Three shapes:

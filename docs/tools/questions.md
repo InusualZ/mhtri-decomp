@@ -11,7 +11,7 @@ tools)**; both stay as the recommendation says until ruled.
    skill and `CLAUDE.md` (one line each) are updated in the same batch.
 2. **RULED 2026-10-03: yes (done).** **Make `land.py land --branch` the only landing path and delete `MAIN/.pi/bin/*`?** Two procedures are documented today
    (`CLAUDE.md` step 3 names `applybranch.sh`; `land.py`'s docstring says the resolver was brought into the repo). The scripts end
-   in `git add -A` and reference `AGENTS.md`. *Recommendation:* yes; WP4 rewrites `CLAUDE.md` step 3 and `docs/pipeline.md` section 5,
+   in `git add -A` and reference `AGENTS.md`. *Recommendation:* yes; WP4 rewrites `CLAUDE.md` step 3 and `docs/pipeline.md` section 5 at e6fff3fa8,
    and the four scripts are deleted from `.pi/bin` by the orchestrator (they are untracked; no commit removes them).
 3. **RULED: deleted in WP3e (`0553ebfe5`, done).** **Delete the herdr pane code from `claims.py`?** Fifty references to the pi harness's pane tool; live lanes are read from
    `~/.claude/sessions` since 2026-09-29. *Recommendation:* delete in WP3e; stall detection = ack age + session pid alive.

@@ -140,7 +140,7 @@ profiles named `edit.py replace` instead.
   `promote*.py`, `applysplits.py`, `dataattach.py`, `matchinggain.py`, `gen_trk_vectors.py`, `infer-run.md`, `relocaudit-findings.md`).
 * Replace every module docstring with the header template; move the remaining prose into the specs (the specs already exist
   from this design, so this is a diff of what changed during migration).
-* The reference sweep (list below) in the same batch; `docs/pipeline.md` section 9 replaced by a pointer to `docs/tools/README.md`.
+* The reference sweep (list below) in the same batch; `docs/pipeline.md` section 9 at e6fff3fa8 replaced by a pointer to `docs/tools/README.md`.
 
 ## References to update (where the old names live)
 
@@ -164,7 +164,7 @@ From the path-qualified scan (`inventory.md`, "callers"); counts are lines.
 | `.pi/bin/applybranch.sh` (question 2) | 0 | 0 | 1 (step 3) | 2 | 5 |
 | `subproc.py`, `spawnretry.py`, `sharedfiles.py` | 0 | 0 | 0 | 3 | 20 |
 | `mwlink_debugger.py` (shim kept) | 5 | 12 | 1 | 23 | 19 |
-| `docs/pipeline.md` section 9 roster | - | - | - | 1 section | - |
+| `docs/pipeline.md` section 9 at e6fff3fa8 roster | - | - | - | 1 section | - |
 
 The `docs/splits/**` and `docs/splits-program.md` references describe the applied program; they are history and stay as they are,
 with one line added at the top of `docs/splits-program.md` pointing at `docs/tools/retired.md`.

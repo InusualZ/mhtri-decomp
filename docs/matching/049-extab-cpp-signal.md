@@ -12,7 +12,7 @@ related: [30, 42, 48, 62, 83]
 
 # 49. `extab` in a no-exceptions lib is a cheap C++ language signal
 
-**Problem.** A unit's language has to be decided from evidence, not from convenience (`docs/plan.md`, "The
+**Problem.** A unit's language has to be decided from evidence, not from convenience (`AGENTS.md`, Rules: "The
 language comes from the symbol"), because the extension decides the front-end (`-lang`) and the name objdiff pairs
 by. The two conclusive signals - a mangled definition, a `__FILE__` string that names a `.cpp` - may both be
 **absent** at the moment a unit is registered, so the `.c`/`.cpp` choice is a guess that a later pass has to undo

@@ -45,7 +45,7 @@ The entries below are the evidence and history that were kept; `tools/splits/gen
 ## Superseded by the register-once rule
 
 * **`tools/units/promote.py`** (1 223) and **`tools/units/promote_batch.py`** (514) with their selftests (880) - retired with the tiler. Evidence: the
-  `src/auto/` scaffolding bucket is retired (`docs/plan.md` section 12; `CLAUDE.md`, layout); nothing imports `promote` but
+  `src/auto/` scaffolding bucket is retired (`docs/plan.md` section 12 at e6fff3fa8; `CLAUDE.md`, layout); nothing imports `promote` but
   `promote_batch`; no profile, skill or `CLAUDE.md` line names either. Replacement: a unit is registered once at its final home;
   a rename is `symedit rename` + `git mv` + the registration edit through `lib.project` (the three edits `promote` did are each a lib
   call now). History: the six-edit list (map, source, `git mv`, `splits.txt` key, `configure.py` object line with the lib's flags
@@ -102,7 +102,7 @@ and `queue.py`.
 * **`queue.py`'s and `brief.py`'s proposal/attribution paths** (71 + 145 references: `attribution-queue.json`, `proposals`,
   `proposal_by_label`, `covered_by_registered`, `is_proposal`, `render_proposal`, the TU/data/pool seam notes, the
   `stale`/`covered`/`written` states) and the **`--count` address stride** (`spread_picks`, `system_hints`). Deleted in WP3e
-  (owner, 2026-10-04, `docs/pipeline.md` 10.10): the registered units are the queue (not-`Matching`), `--count N` claims lanes
+  (owner, 2026-10-04, `docs/pipeline.md` 10.10 at e6fff3fa8): the registered units are the queue (not-`Matching`), `--count N` claims lanes
   that share no owner header or module, and `--cluster <module|header>` gives header-sharing units one lane.
   `tools/units/queue_selftest.py` (a delegator to `queue.py --selftest`) went with them.
 * **`MAIN/.pi/bin/applybranch.sh`, `landbranch.sh`, `mergelane.py`, `union.py`** (untracked) - deleted by the orchestrator (question 2 ruled); the tracked mentions went with `agents/policy: name land.py land --branch as the one landing path and retire the tiler lines`, `agents/merger: point the registration union at land.py resolve`, `docs/pipeline: name land.py land --branch in the plan, pipeline and profile-test docs` and `tools/units: drop the .pi/bin script mentions from the land, unionguard and unionresolve prose`. Evidence:
