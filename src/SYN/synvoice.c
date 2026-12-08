@@ -18,17 +18,15 @@
  * RESIDUALS. `SYNVoicePitchRatio` 0x804E0750: the target materialises the table base and three derived pointers
  *    (+0x190, +0x1C0, +0x1F0) before the loads; one-TU spellings (struct, four statics) leave it.
  *    `SYNVoiceSetupAdpcm` 0x804E09F0: the loop-start/length loads and the ADPCM address sums take other registers;
- *    macro spellings leave it.  `SYNVoiceUpdateMix` 0x804E0650: the target passes the synth in r4 to the frame
- *    callback, which `SYNFrameCallback` in `SYN/syn.h` declares with two parameters.  flipcheck: .sdata2 pool order.
- * SHAPES. `#pragma dont_inline on` for the file with a window of `dont_inline off` around `SYNVoiceVolume`,
+ *    macro spellings leave it.  flipcheck: .sdata2 pool order.
+ * SHAPES. `SYNVoiceUpdateMix` passes the synth to the frame callback (`SYNFrameCallback` takes the voice, the synth and
+ *    the channel). `#pragma dont_inline on` for the file with a window of `dont_inline off` around `SYNVoiceVolume`,
  *    `SYNVoiceChannelVolume` and `SYNVoiceUpdateMix` (the target expands the two level helpers in the mixer update and
  *    calls every other function); the DSP block words are stored as words through a macro (`SYNStoreWord`), not as
  *    halfword pairs; the four pitch tables are one struct (`SYNPitchTables`, 0x3F0 B); the sample set-up functions
  *    repeat the zero stores in both branches, compute the end address before the first block store (a store between
  *    the two `voice->sample` loads forces a reload), write the `sync` word through an `axVoice` local and copy the
  *    ADPCM loop context field by field (a struct copy is a word and a halfword).
- * RESIDUALS. mwcc-debugger dump, `SYNVoiceUpdateMix`: regsim 1/1 callee-saved, 22/23 volatile, best plan cost 0;
- *            first divergence insn 50: retail `lwz r4, 0x8(r31)` vs ours `lwz r3, 0x8(r31)`
  * RESIDUALS. mwcc-debugger dump, `SYNVoicePitchRatio`: regsim 0/0 callee-saved, 11/20 volatile, best plan cost 1;
  *            first divergence insn 5: retail `lwz r8, 0x7c(r3)` vs ours `lwz r8, 0x40(r3)`; size differs from retail (308 B
  *            vs 300 B)
@@ -333,7 +331,7 @@ void SYNVoiceUpdateMix(SYNVoice* voice)
         MIXSetPan(voice->axVoice, voice->synth->controller[voice->channel][10]);
     }
     if (voice->synth->frameCallback != NULL) {
-        voice->synth->frameCallback(voice->axVoice, voice->channel);
+        voice->synth->frameCallback(voice->axVoice, voice->synth, voice->channel);
     }
 }
 

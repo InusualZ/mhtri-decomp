@@ -58,8 +58,7 @@
  *            declaration order moves them).
  * RESIDUALS. mwcc-debugger dump, `lb_farm_seed_ck`: regsim 1/1 callee-saved, 10/12 volatile, best plan cost 0; first
  *            divergence insn 16: retail `lbz r5, 0x2(r3)` vs ours `lbz r7, 0x2(r3)`
- * RESIDUALS. mwcc-debugger dump, `lb_goods_single_cell_draw`: regsim 4/4 callee-saved, 2/2 volatile (EXACT); first
- *            divergence insn 0: retail `stwu r1, -0x30(r1)` vs ours `stwu r1, -0x20(r1)`
+ * SHAPES. `lb_goods_single_cell_draw` formats into a 16-byte `buf` (the frame is retail's 0x30; an 8-byte one gives 0x20).
  * RESIDUALS. mwcc-debugger dump, `lb_farm_seed_list_draw`: regsim 3/7 callee-saved, 12/12 volatile, best plan cost
  *            3 EXACT; first divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`
  * RESIDUALS. lb_hunt_day_roll: `and r0,r0,x` where ours folds `andi. r0,r0,0x50`; `80 > roll`, `!(roll >= 80)` and a named `s32 roll`
@@ -651,7 +650,7 @@ void lb_goods_single_cell_draw(u16 id, const _mh_ivec2_* pos)
 {
     LbItemData* data;
     u16 a;
-    u8 buf[8];
+    u8 buf[16];
 
     data = (LbItemData*)lb_goods_flag_row_get(id);
     draw_sprite_ary(&lbl_805B7D38[0], pos);

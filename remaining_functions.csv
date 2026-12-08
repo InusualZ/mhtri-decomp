@@ -204,14 +204,11 @@ size_bytes,unit,function,match_percent,address
 252,Pl/pl_act,fn_802699C8,97.6984,0x802699C8
 252,SO/socket,SOGetPeerName,96.6667,0x80520024
 252,SO/socket,SOGetSockName,96.6667,0x8051FF28
-252,SYN/synvoice,SYNVoiceUpdateMix,99.7619,0x804E0650
 252,WUD/wud,__wudAppendRuntimePatch,99.6825,0x804FDF00
 252,enemy/em030_prog,em_area_engaged_ck,99.7619,0x801B0010
 252,enemy/em_model,em_pop_work_alloc,98.7302,0x803B9E90
 252,homebutton/tiHKBManager,hkbGuiPaneManagerWalkInChildren,83.7143,0x8056B320
-252,nw_resource,nw_res_effect_init,95.873,0x800D3C4C
 256,enemy/em034_prog,fn_801B63E8,98.4375,0x801B63E8
-256,enemy/em_common,em_area_decide,96.7969,0x8012A254
 256,enemy/enemy_control,emc_joint_cache_fill,90.8594,0x801447F0
 256,homebutton/hbm_kb_cursor,hbmKbCursorDrawFooter,99.6875,0x80568FF0
 256,homebutton/hbm_kb_event,__sinit_\hbm_kb_event_cpp,77.6562,0x80566340
@@ -223,7 +220,6 @@ size_bytes,unit,function,match_percent,address
 260,WPAD/WPADHIDParser,wpadReportButtonsAccel,96.9231,0x804F5E60
 260,enemy/em016_prog,em016_strafe_point_get,96.4615,0x80182C40
 260,font/flfnt,flfntUtf8Decode,92.0769,0x8005BD3C
-264,ef/system_core,work_stack_alloc,99.5455,0x800CFDD0
 264,enemy/em_common,em_nearest_area_get,96.8939,0x801271BC
 264,menu/multi_result,name_menu_page_build,98.4091,0x803A2FD8
 268,NHTTP/NHTTP_request,NHTTPi_SocRecv_sub,99.5522,0x805167AC
@@ -236,7 +232,6 @@ size_bytes,unit,function,match_percent,address
 272,enemy/em007_act,em007_model_copy_bind_nodes,99.9412,0x801E0974
 272,enemy/em034_prog,fn_801B4694,88.8971,0x801B4694
 272,homebutton/hbm_text_panel,hbmPanelSetItemCaret,99.3382,0x80542C7C
-272,lobby/fn_801E7530,lb_goods_single_cell_draw,99.8235,0x801E7FEC
 272,lobby/lb_npc,lb_npc_map_setup,99.8529,0x801FC8F0
 272,stage/stg_w,stage_area_colour_update,99.9265,0x802B2E2C
 276,OS/OSPlayTime,__OSWriteExpiredFlag,99.8261,0x804D6BF0

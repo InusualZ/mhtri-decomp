@@ -122,8 +122,7 @@
  *    narrows it first (`clrlwi`) where retail compares r31 (`(u32)`/`(s32)` casts and a `u32` parameter with
  *    `peephole on` measure equal or lower); `em_approach_start` takes `u16 flags` in every declaration and stores it raw;
  *  - `em_team_member_claim`: retail stores `state_sub` raw (`stb r30`) where ours reuses the compare's masked copy;
- *    `em_area_decide`: retail's hook arm branches to the final `fn_80129984` call (a ternary or `||` condition
- *    sharing the call is worse); `em_hate_update`: retail loads the four default bands through one base in index
+ *    `em_hate_update`: retail loads the four default bands through one base in index
  *    order (a `const` pointer or the statement order is worse);
  *  - `em_nearest_area_get`, `em_part_spot_nearest_get`: retail loads `set->count` first, into a temporary, and
  *    sign-extends it later (reading it before `part` is worse); `em_team_area_alert_set`,
@@ -176,9 +175,8 @@
  *            masked copy (-4.8 to -13 B); retail stores the raw r30.
  * RESIDUALS. mwcc-debugger dump, `em_team_member_claim`: regsim 3/3 callee-saved, 11/11 volatile (EXACT, colouring
  *            is not the cause); first divergence insn 40: retail `stb r30, 0xa05(r31)` vs ours `stb r4, 0xa05(r31)`
- * RESIDUALS. mwcc-debugger dump, `em_area_decide`: regsim 2/2 callee-saved, 3/3 volatile (EXACT, colouring is not
- *            the cause); first divergence insn 44: retail `<DIFF_INSERT>` vs ours `mr r3, r30`; size differs from
- *            retail
+ * SHAPES. `em_area_decide` runs the hook, roam and leave tests inside a `do { } while (0)` whose `break`s skip the shared
+ *   `fn_80129984` call (an `if`/`else` chain and a ternary or `||` condition sharing the call are worse).
  */
 
 /* Names the included headers declare with the callers' older signatures, hidden while they are read. */
@@ -3416,14 +3414,17 @@ extern "C" void em_area_decide(_ENEMY_WORK* self, u16 seed)
                em_special_part_set_get(get_enemy_data(self), self->area_no) == NULL) {
         fn_80129984(self);
     } else {
-        hook = (u32 (*)(_ENEMY_WORK*, u16))em_hook_get(self, 21);
-        if (hook != NULL) {
-            if (hook(self, seed) != 1) {
-                fn_80129984(self);
+        do {
+            hook = (u32 (*)(_ENEMY_WORK*, u16))em_hook_get(self, 21);
+            if (hook != NULL) {
+                if (hook(self, seed) == 1) {
+                    break;
+                }
+            } else if (em_area_roam_pick(self, seed) == 1 || em_area_leave_ck(self) == 1) {
+                break;
             }
-        } else if (em_area_roam_pick(self, seed) != 1 && em_area_leave_ck(self) != 1) {
             fn_80129984(self);
-        }
+        } while (0);
     }
     self->flag_0x8B0 = 0;
 }

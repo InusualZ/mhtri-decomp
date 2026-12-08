@@ -24,12 +24,10 @@
  * RESIDUALS. mwcc-debugger dump, `fn_801B63E8`: regsim 1/1 callee-saved, 7/7 volatile (EXACT, colouring is not the
  *            cause); first divergence insn 49: retail `clrlwi r4, r4, 16` vs ours `<DIFF_DELETE>`; size differs from
  *            retail
- * RESIDUALS. mwcc-debugger dump, `fn_801B4694`: regsim 1/2 callee-saved, 8/8 volatile, best plan cost 4 EXACT;
- *            first divergence insn 18: retail `clrlwi r4, r30, 24` vs ours `clrlwi r3, r3, 24`; phase is a u32 (retail
- *            narrows it with a clrlwi at the call); retail narrows `index` before `count` in the bound test and loads the
- *            segment value before the `li r6`/`clrlwi r7` argument setup (a u8 count, a count-less compare, a value local and
- *            casts measured)
- * SHAPES. `fn_801B4694` keeps the random phase in a `u32`.
+ * RESIDUALS. `fn_801B4694`: retail loads the segment value (`lfs f1`) before the `li r6`/`clrlwi r7` argument setup of
+ *            `em_wave_segment` (a value local, a count-less compare and casts measured).
+ * SHAPES. `fn_801B4694` keeps the random phase and the seat count in a `u32` and narrows both operands in the bound test
+ *   (`(u8)index < (u8)count`).
  * SHAPES. `fn_801B47A4` keeps `count` in a `u32` and `i`/`j` in `u16` (loop counters over the area records, each below 0x100).
  */
 
@@ -346,15 +344,15 @@ extern "C" s32 fn_801B45B0(void* point, void* seat, f32 radius) {
  * itself (`em_wave_amp`) otherwise, each with the seat's own float and a random u16 phase. */
 extern "C" void fn_801B4694(_ENEMY_WORK* self, u8 index) {
     EmSeatRec* list;
-    u8 count;
+    u32 count;
     u8 i;
     u32 phase;
 
     list = NULL;
     nw4r::math::VEC3 a;
     nw4r::math::VEC3 b;
-    count = (u8)fn_801B4398(self, self->area_no, (u32*)&list);
-    if ((u8)index < count) {
+    count = fn_801B4398(self, self->area_no, (u32*)&list);
+    if ((u8)index < (u8)count) {
         phase = ran_suu(0);
         i = (u8)index;
         if (list[i].code == 1) {

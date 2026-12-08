@@ -260,6 +260,8 @@
  * RESIDUALS. mwcc-debugger dump, `fn_8027FB84`: regsim 6/6 callee-saved, 7/7 volatile (EXACT, colouring is not the
  *            cause); first divergence insn 47: retail `clrlwi r0, r29, 24` vs ours `<DIFF_DELETE>`; size differs
  *            from retail
+ * SHAPES. `fn_802699C8` forms the record as `obj = g->table; obj += player;` (retail adds in place; `&g->table[player]` keeps
+ *            the table load in a separate register).
  * RESIDUALS. mwcc-debugger dump, `fn_802699C8`: regsim 0/0 callee-saved, 22/26 volatile, best plan cost 1; first
  *            divergence insn 3: retail `lwz r12, 0x10(r10)` vs ours `lwz r4, 0x10(r10)`
  * SHAPES. `pl_pos_blend_start` takes its frame count as `s16` (`pl_act.h`): the store to +0xB4 is then the raw register where
@@ -493,7 +495,8 @@ void fn_802699C8(u8 player)
     if (g == NULL) {
         return;
     }
-    obj = &g->table[player];
+    obj = g->table;
+    obj += player;
     for (i = 0; i < 7; i++) {
         if ((u32)(obj->state[i] - 4) <= 1) {
             g->loaded_0x200[i] = 0;

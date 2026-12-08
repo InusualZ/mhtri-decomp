@@ -60,7 +60,7 @@
  *    has `addi 0xFF` + `clrlwi` (4 bytes short); the `if` spelling `(u8)(mode + 0xFF)` reproduces both instructions but
  *    moves `disp` to r27 (-1.76 B); the bands' float registers;
  *  - `loading_sprite_step`: the right-to-left pass's start index lands in r5/r0 the other way round (one `mr`);
- *  - `work_stack_alloc`, `resident_file_load`, `move_work_kind_alloc`: register colouring only.
+ *  - `resident_file_load`, `move_work_kind_alloc`: register colouring only.
  *   SHAPES. `snd_se_level_set_c1`/`movie_playing_ck_c1` are cast views: retail sign-extends the SE level (an `s16`
  *   parameter; the owner's callers pass `s32`) and compares the movie test's result whole (its owner returns `u8`).
  *   The range tests in `loading_disp_draw`
@@ -71,8 +71,8 @@
  *   objects are 0x50/0x668) and `.sbss` an `unused_sbss_0x04` word (retail's hole before `pad_notice_shown`).
  *   flipcheck: `.text` 4 bytes short (`loading_disp_draw`) and the open rows above; `.sdata` is 0x14 to retail's 0x18
  *   (the section's 8-byte tail).
- * RESIDUALS. mwcc-debugger dump, `work_stack_alloc`: regsim 2/2 callee-saved, 23/25 volatile, best plan cost 0;
- *            first divergence insn 10: retail `lbz r6, 0x20(r30)` vs ours `lbz r4, 0x20(r30)`
+ * SHAPES. `work_stack_alloc` reads the block count once into a `u8 n` for the bottom-side bound test and the live-flag
+ *   store (the other block-table stores re-read `count_0x20`, as retail does).
  */
 
 #include "types.h"
@@ -1350,10 +1350,12 @@ extern "C" u32 work_stack_alloc(u32 size, u8 top, char* name) {
     u32 addr;
     SysStack* stack;
     u32 end;
+    u8 n;
 
     stack = &sys_work_stack;
     if (top == 0) {
-        if (stack->count_0x20 >= 64) {
+        n = stack->count_0x20;
+        if (n >= 64) {
             return 0;
         }
         addr = stack->cur_0x0C;
@@ -1363,7 +1365,7 @@ extern "C" u32 work_stack_alloc(u32 size, u8 top, char* name) {
         }
         stack->used_0x10 += size;
         stack->cur_0x0C = end;
-        stack->live_0x21[stack->count_0x20] = 1;
+        stack->live_0x21[n] = 1;
         stack->addr_0x64[stack->count_0x20] = addr;
         stack->size_0x164[stack->count_0x20] = size;
         strcpy(stack->name_0x264[stack->count_0x20].text, name);
