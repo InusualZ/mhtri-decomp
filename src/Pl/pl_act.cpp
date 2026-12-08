@@ -95,8 +95,6 @@
  *    fixed before scheduling; the Wii/1.3 dump's regsim plan is exact on the named locals and leaves the unnamed `@`
  *    temporary of the row load in r4 where retail has r5);
  *  - `talisman_roll`: retail re-extends the points (`extsb`) before the `+ 10` (`(s32)`, `(s8)`, `(s8)10` measured);
- *  - `equip_deco_slots_free`: the free-slot return forms `andc` where ours has `and` (three return spellings measured;
- *    the Wii/1.3 dump's regsim colouring of `used`/`slots` is exact, so the operand roles of the `subfc` are not a colouring choice);
  *  - `equip_gun_clip_get`: retail numbers `kind` (r4) below `clip` (r5) at the entry (regsim's EXACT plan, the declaration
  *    order rec/kind/clip, measures 95.7 against the 99.1 of the kept order; `kind` is an `s32` for the retail `cmpwi`, the
  *    mask shift an unsigned one);
@@ -161,6 +159,8 @@
  *    0x2178, 0x1D8, 0x928 and 0xD50; every compared section differs in bytes.
  *  - `equip_color_table`/`armor_color_table` (0x805C6238/0x805C6278) are this unit's `.data`, read through `extern`
  *    declarations until the section is emitted.
+ * SHAPES. `equip_deco_slots_free` returns `used > slots ? 0 : slots - used`: retail's clamp is the `andc` form of that test, the
+ *   `slots > used ? slots - used : 0` spelling gives `and` with the `subfc` operands swapped.
  * SHAPES. `pl_weapon_record_read` adds the skill bonus as `+= (s16)0x32`: an operand of the field's own type stores the field raw, where `+= 0x32` keeps an `extsh`.
  * SHAPES. `pl_impact_pos_get` builds the pose vector as `VEC3(*(const Vec*)(pl_rig_pose_drawn + weapon * 0x18 + 0xC))`
  *   over the byte table: a `_VEC3::as_vec()` call on a typed `PlSeVecPair` row computes the temporary's address after
@@ -10883,7 +10883,7 @@ s32 equip_deco_slots_free(_EQUIP* equip)
             used += size;
         }
     }
-    return slots > used ? slots - used : 0;
+    return used > slots ? 0 : slots - used;
 }
 
 /* 0x8027F2D8 (0x54): whether decoration `deco` fits the piece's free slots. */

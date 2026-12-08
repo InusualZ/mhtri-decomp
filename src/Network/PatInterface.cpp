@@ -38,6 +38,9 @@
  *   `PatInterface::isReady`, `getPatServerTime`, `setPatBuffer`, `setPatRange`, `getPatAccountName`,
  *   `setPatReflectField30/34/38`, `setPatReflectName3C/5C`, `setPatField854/860`.
  * FLAGS. sendReqLoginInfo takes a scoped `#pragma peephole off`.
+ * FLAGS. sendReqUnknownCheck and sendReqUserObject take a scoped `#pragma peephole off`.
+ * SHAPES. sendReqUnknownCheck and sendReqUserObject count their tags in a `u8` and store through `tags[count++] = N`: retail
+ *   masks the post-incremented index (`mr`, `addi`, `clrlwi`) before `stbx`.
  * RESIDUALS. Every row has a body; the open ones, in address order:
  *  - signature-bound (the declarations other units call through; a retype measured at 100 % is filed as a request):
  *    `getSomething4` (the `s8` return adds an `extsb`), `sendNtcLayerUserPosition`, `sendNtcCircleChat`,
@@ -51,11 +54,8 @@
  *  - `handleNetworkState2Binary`: the tokenizer's `i` is strength-reduced into a walking `self + i` pointer where retail
  *    indexes `lbzx` off `self` with `i + 0xD409` (so ours also reloads the byte the last `\r`/`\n` loop tested, and
  *    keeps `self + 0x10000` per use); `#pragma opt_strength_reduction off` and `-O2`-level spellings are worse;
- *  - `sendReqUserObject`, `sendReqUnknownCheck`: the masked tag index (retail `clrlwi r0,r0,24` before `stbx`; `count`
- *    is a local whose range MWCC proves, so it folds the u8 conversion; a `u8` count, `(u8)count++`, an inlined
- *    `appendTag` helper and the `opt_*` pragmas do not keep it); the error path is retail's through a by-value
- *    `postError_288(self, info)`; the vcall stages its vptr through a scratch register; `sendReqUnknownCheck` keeps
- *    one extra `li` (its two `1` constants do not CSE);
+ *  - `sendReqUserObject`: the error path is retail's through a by-value `postError_288(self, info)`; the vcall stages
+ *    its vptr through a scratch register;
  *  - `handleNetworkState2Fmp`: the user-row search's offset induction `li r6,0` is scheduled after the count load
  *    (retail before it; declaration order and the comma-initialised `for` tried);
  *  - `handleNetworkState1`: `mode`'s `li r4,2` is scheduled before the `cmpwi` of `flag` (retail after; an if/else
@@ -1975,28 +1975,29 @@ s32 sendReqCommonKey(NetworkInstance* self)
     return (u16)ret;
 }
 
+#pragma push
+#pragma peephole off
 s32 sendReqUnknownCheck(NetworkInstance* self, const u8* tags, const u8* data, u32 size)
 {
     u8 block[8];
-    u32 count = 0;
+    u8 count = 0;
     s32 ret;
 
     ret = flushBuffer(((NetworkStateMachine*)self), 20, 0);
     writeUInt8Array(((NetworkStateMachine*)self), data, size);
     if (tags != 0) {
         if (tags[0] != 0) {
-            count = 1;
-            block[0] = 1;
+            block[count++] = 1;
         }
         if (tags[1] != 0) {
-            count = count + 1;
-            block[count - 1] = 2;
+            block[count++] = 2;
         }
     }
     putItemTaggedBytes(((NetworkStateMachine*)self), tags, count, block);
     encryptBuffer(((NetworkStateMachine*)self));
     return (u16)ret;
 }
+#pragma pop
 
 #pragma push
 #pragma peephole off
@@ -2072,9 +2073,11 @@ s32 sendReqOpcode1F(NetworkInstance* self)
 }
 
 /* Sends one user's row, tagging every field that differs from the local row. */
+#pragma push
+#pragma peephole off
 s32 sendReqUserObject(NetworkInstance* self, s32 index, NetworkUserRow* row)
 {
-    u32 count = 0;
+    u8 count = 0;
     NetworkUserRow* found;
     u8 tags[16];
     s32 flag;
@@ -2091,28 +2094,22 @@ s32 sendReqUserObject(NetworkInstance* self, s32 index, NetworkUserRow* row)
     }
     found = (NetworkUserRow*)(((NetworkStateMachine*)self)->userRows_8BB8 + index * 92);
     if (strcmp(row->accountName_0C, found->accountName_0C) != 0) {
-        count = 1;
-        tags[0] = 3;
+        tags[count++] = 3;
     }
     if (row->field_30 != found->field_30) {
-        count = count + 1;
-        tags[count - 1] = 5;
+        tags[count++] = 5;
     }
     if (row->field_2C != found->field_2C) {
-        count = count + 1;
-        tags[count - 1] = 4;
+        tags[count++] = 4;
     }
     if (row->field_34 != found->field_34) {
-        count = count + 1;
-        tags[count - 1] = 6;
+        tags[count++] = 6;
     }
     if (row->field_38 != found->field_38) {
-        count = count + 1;
-        tags[count - 1] = 7;
+        tags[count++] = 7;
     }
     if (strcmp(row->playerName_3C, found->playerName_3C) != 0) {
-        count = count + 1;
-        tags[count - 1] = 8;
+        tags[count++] = 8;
     }
     if (strcmp(found->shortName_04, maskedUserName) == 0) {
         flag = 1;
@@ -2126,6 +2123,7 @@ s32 sendReqUserObject(NetworkInstance* self, s32 index, NetworkUserRow* row)
     encryptBuffer(((NetworkStateMachine*)self));
     return (u16)ret;
 }
+#pragma pop
 
 s32 resetNetworkState4(NetworkInstance* self)
 {

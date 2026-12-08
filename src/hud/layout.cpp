@@ -26,7 +26,8 @@
  * RESIDUALS. note_box_size: dump 03 narrows the negated height twice (`extsh r34,r41` ... `extsh r35,r42`); retail keeps only the first; `-height`,
  *   one-expression and `s32` temp spellings measure equal.
  * RESIDUALS. note_box_size: one extra `extsh` after the `neg` (four source shapes reproduce it).
- * RESIDUALS. note_line_draw / note_text_draw: retail narrows the centre into a temporary, ours updates `x` in place.
+ * SHAPES. note_line_draw / note_text_draw narrow the centre into an `s16 cx` temporary (retail leaves `x` alone) and take a scoped
+ *   `#pragma opt_propagation off`, which keeps the narrowing ahead of the box-width arithmetic.
  * SHAPES. `draw_spin_icon` passes `drawshape_set_rot_scale_ivec2` the scale before the angle (the parameter order of `drawshape_set_rot_scale_ivec2.h`): the float load is then scheduled ahead of the angle's `li`.
  * RESIDUALS. window_frame_tex_draw: frame 0x100 vs 0xA0 (96 bytes of retail locals no body reads) and a `cmpwi`
  *   where ours has `cmplwi` on `style == 1`.
@@ -1743,14 +1744,17 @@ void put_frame_sub_tex(s16 x, s16 y, u16 width, u16 height, u32 fill, u16 edge_x
 }
 
 /* 0x802E41B4 (0xBC): Draws `text` as one line inside a prompt frame sized to it. */
+#pragma push
+#pragma opt_propagation off
 void note_line_draw(s16 x, s16 y, s16 size, char* text)
 {
     set_blendmode(4, 5, 1);
     s32 width = (size * flfntStrLen(text)) / 2;
-    x += width / 2;
+    s16 cx = x + width / 2;
     s32 box = (width + 79) & 0xFFF0;
-    draw_prompt_frame(x - box / 2, y - 14, box, 1, 1);
+    draw_prompt_frame(cx - box / 2, y - 14, box, 1, 1);
 }
+#pragma pop
 
 /* The note box the cockpit's message window is laid out from: `note_text_max_len` measures its widest
  * line, the two anchor entries hand the box's position to the lobby, and the three extent helpers
@@ -1803,6 +1807,8 @@ s16 note_text_max_len(u32 size, char* str)
 
 /* 0x802E4340 (0x168): Draws `text` in a window box sized to its widest line, or as one prompt line when it has
  * no line break. */
+#pragma push
+#pragma opt_propagation off
 void note_text_draw(s16 x, s16 y, s16 size, char* text)
 {
     char line[128];
@@ -1845,10 +1851,11 @@ void note_text_draw(s16 x, s16 y, s16 size, char* text)
     if (second > width) {
         width = second;
     }
-    x += (s16)(width / 2);
+    s16 cx = x + (s16)(width / 2);
     s32 box = (width + 79) & 0xFFF0;
-    draw_window_box(x - box / 2, y - 14, box, size * 4, 0x92623900, 0x0A1407FF);
+    draw_window_box(cx - box / 2, y - 14, box, size * 4, 0x92623900, 0x0A1407FF);
 }
+#pragma pop
 
 /* 0x802E44A8 (0x44) - the upper note-box anchor. */
 void note_box_anchor_upper(_mh_ivec2_* pos)

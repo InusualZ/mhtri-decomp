@@ -38,6 +38,8 @@
  * RESIDUALS. mwcc-debugger dump, `em_variant_element_pick`: regsim 7/7 callee-saved, 18/18 volatile (EXACT); first
  *            divergence insn 31: retail `lwz r3, 0x4(r27)` vs ours `lwz r5, 0x4(r27)`
  * FLAGS. em_sub_buffer_release also takes `#pragma opt_loop_invariants off` + `opt_strength_reduction off` (same size, raises its row).
+ * SHAPES. `em_res_buffers_free` steps both buffer pointers in the `for` header (`i++, main++, sub++`): retail increments the
+ *   counter first, which the pointer bumps at the end of the body do not give.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: em_size_scale_pick: scope 0 order
  *   `roll`, `pct` | em_stat_level_pick: scope 0 order `roll`, `delta`, `level`; scope 4 order `total`, `r` |
  *   emc_event_targets_ready_ck: hoisted `found`, `i`, `work`; scope 0 order `found`, `waiting`, `t`, `ev`, `i`,
@@ -3065,13 +3067,11 @@ void em_res_buffers_free(void) {
     emc_work.res_mem_size = 0xB6C000;
     main = emc_work.res_buf;
     sub = emc_work.sub_buf;
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < 6; i++, main++, sub++) {
         memset(main, 0, sizeof(EmResBuffer));
         main->size_class = 0xFF;
         memset(sub, 0, sizeof(EmResBuffer));
         sub->size_class = 0xFF;
-        main++;
-        sub++;
     }
 }
 

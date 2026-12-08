@@ -23,6 +23,8 @@
  *        93.72); NHTTPi_containsString also takes a scoped `#pragma opt_strength_reduction off` (93.84, same size).
  * SHAPES. `NHTTPi_strtonum` declares `value` and `digits` and assigns `digits = 0` before `value = 0` (that orders the two `li`s as
  *            retail has them).
+ * SHAPES. NHTTPi_containsString steps the haystack pointer in the `for` header (`i++, p++`): the counter then increments before
+ *   the pointer, as in retail.
  * RESIDUALS. NHTTPi_containsString: the Wii/1.3 stand-in dump differs on the loop-bound temp @1094 (r8 vs retail r10)
  *            and four volatile temps (r42/r43/r46/r47).
  */
@@ -315,7 +317,7 @@ s32 NHTTPi_containsString(const char* haystack, s32 haystackLen, const char* nee
         return -1;
     }
     p = haystack;
-    for (i = 0; i < haystackLen - needleLen + 1; i++) {
+    for (i = 0; i < haystackLen - needleLen + 1; i++, p++) {
         if (needle[0] == *p) {
             for (k = 1; k < needleLen; k++) {
                 if (haystack[i + k] != needle[k]) {
@@ -326,7 +328,6 @@ s32 NHTTPi_containsString(const char* haystack, s32 haystackLen, const char* nee
                 return 0;
             }
         }
-        p++;
     }
     return -1;
 }

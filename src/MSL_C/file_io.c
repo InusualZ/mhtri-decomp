@@ -15,6 +15,8 @@
  *    nothing in the data proves the seams.
  * SHAPES. the stream record is a bitfield pair (`FileModes`, `FileState`) read through 32-bit loads; `__fwrite`
  *    copies into the buffer in chunks and flushes on a newline for line-buffered streams.
+ * SHAPES. `__prep_buffer` masks `buffer_alignment & position` (alignment first): the operand order moves the inlined copy's temporaries
+ *   one step closer to retail's registers in `__flush_buffer`.
  * FLAGS. _fseek takes a scoped `#pragma opt_propagation off` (same size, row 100 %).
  */
 #include "MSL_C/file_io.h"
@@ -44,7 +46,7 @@ long labs(long value)
 void __prep_buffer(FILE* file)
 {
     file->buffer_ptr = file->buffer;
-    file->buffer_len = file->buffer_size - (file->position & file->buffer_alignment);
+    file->buffer_len = file->buffer_size - (file->buffer_alignment & file->position);
     file->buffer_pos = file->position;
 }
 

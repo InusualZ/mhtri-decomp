@@ -23,8 +23,6 @@
  *     `out`, ours in the loop preheader; a clearing loop and other clear spellings do not move them.
  *   - `lb_list_dialog_draw`: retail keeps `x = frame + 20` unextended (`addi r25,r3,0x14`); the call result
  *     assigned to the `s16` is extended first.
- *   - `lb_kakou_weapon_cost_flags_get`, `lb_deco_row_flags_get`: retail loads the table row pointer straight into
- *     the saved register (`lwzx r30` + `add r30,r30`).
  *   - `lb_sprite_pulse_draw`, `lb_count_window_draw`: `mullw` operand order; both source orders give ours.
  *   - `lb_seisan_row_flags_get`: retail joins the blade and gun unlock bytes in r0 and narrows once (`clrlwi` before the
  *     `extsh` argument), ours loads each arm into r4 (a ternary, a u32 local and `(u8)` casts give ours); the record pointer
@@ -38,6 +36,8 @@
  *     `lobby/fn_801E0ADC.cpp`'s `LbIdRow6`, `LbUserNames` over the user data) name bytes their owners leave as padding or
  *     define in their `.cpp`; they fold into the owners' headers when those are touched.
  *   - `item_species_name_get` returns its name in r3 while its owner declares it `void`; called through a typed view.
+ * SHAPES. `lb_kakou_weapon_cost_flags_get` and `lb_deco_row_flags_get` load the table's row base into the row pointer and step it by
+ *   `row += idx` (retail: `lwzx r30` then `add r30,r30`); indexing the cast table in one expression picks another register.
  * SHAPES. `lb_scene_npc_refresh`, `lb_panel_close` and `lb_scene_npc_refresh_all` return `void` (so does `lb_goods_sale_close`/`lb_kitchen_close`/`lb_trade_close`, the tail-call wrappers elsewhere): an `s32` result keeps r3 live and moves the NPC table's `lis` to r4.
  * SHAPES. A `case` group's body order follows the source order while its range tests come first (lb_kakou_source_draw);
  *   early `return 0`s are `break`s to one shared `return 0` (lb_equip_kind_ck, lb_equip_wearer_ck); a pointer to the
@@ -997,7 +997,8 @@ u16 lb_deco_row_flags_get(u16 idx)
     s16 box;
 
     user = (Q_UserData*)lobby_world_block;
-    row = &((LbSmithRow*)deco_sei_tbl_ptr)[idx];
+    row = (LbSmithRow*)deco_sei_tbl_ptr;
+    row += idx;
     flags = lb_recipe_material_flags_get(user, row, 0);
     if (eft052_item_half_get(row->item_0x02) > user->zenny_0x18) {
         flags |= 4;
@@ -1201,13 +1202,16 @@ u16 lb_kakou_gun_flags_get(u8 kind, u16 item, u8 level)
 u16 lb_kakou_weapon_cost_flags_get(u8 kind, u16 idx)
 {
     Q_UserData* user;
+    LbSmithKakouRow* row;
     LbItemCount* mat;
     u16 flags;
     s32 i;
 
     user = (Q_UserData*)lobby_world_block;
     flags = 0;
-    mat = ((LbSmithKakouRow*)kakou_data[kind])[idx].materials_0x00;
+    row = (LbSmithKakouRow*)kakou_data[kind];
+    row += idx;
+    mat = row->materials_0x00;
     if (lb_seisan_price_get(kind, idx) > user->zenny_0x18) {
         flags |= 4;
     }
