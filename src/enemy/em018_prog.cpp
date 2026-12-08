@@ -28,12 +28,10 @@
  *   em018_spin, em018_breach, em018_entrance, ...).
  *   The callee names this unit asked for (`enemy-em018#N`) are GUESS except where the owner's comment names the
  *   behaviour.
- * RESIDUALS. `em018_motion_events` (12348 B vs 12336 B, three extra instructions `lhz r0,0x74(r31)`; `cmplwi
- *   r0,0x55`; `bne`): retail's jump table sends 0x55 and 0x56 to two heads and motion 0x55's head ends in a `b` (and
- *   two `bne`) into the middle of motion 0x56's case, at its water tail (playbook 213; the goto-free shape is
- *   rule 8's). The source merges the two cases and picks the head with a motion test, so the jump table's 0x56
- *   word names the shared head: the mwcc-debugger dump 03 already holds that test as its own block (both table
- *   entries reach it) and it survives to dump 25 (verify_pcode MATCH), so no pass threads it away. The repeated
+ * RESIDUALS. `em018_motion_events` (12344 B vs 12336 B): retail dispatches motions 0x55 and 0x56 to separate
+ *   heads that converge on the water tail. The combined case compares the cached selector (`cmplwi r4,0x55`,
+ *   `bne`) and both jump-table entries target the same head. Caching removes the extra halfword load
+ *   (99.902725 -> 99.93028) and changes three register operands in the dispatch. The repeated
  *   tail measured 98.70 (+160 B), a nested `switch` on `em_get_mot_no` 99.84 (+20 B). Every other row is
  *   byte-identical, and so is every claimed data section apart from that table word (`.sdata2` is 0x2DC of the
  *   0x2E0 claim: the last word is the alignment fill before the next unit's pool).
@@ -45,7 +43,7 @@
  *   `em018_action_select`, whose `kind` is compared as `s32`).  `em018_glow_fade` tests the fade state 0, 1, 2 with
  *   the bodies laid out 1, 2, 0: the switch sits in a `do { } while (0)` whose tail is state 0's body, `case 0:`
  *   breaks into it, cases 1 and 2 and the `default:` `continue` past it (playbook 183).  `em018_motion_events`:
- *   motions 0x55 and 0x56 are one case whose head is chosen by `self->mot_no_0x074 == 0x55` (see RESIDUALS).
+ *   motions 0x55 and 0x56 are one case whose head is chosen by `motion == 0x55` (see RESIDUALS).
  *   `Em018UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table; it is
  *   allocated with `operator new` and built with placement `new` (a new-expression adds a `__dl__FPv`
  *   landing pad retail does not have).
@@ -4645,7 +4643,8 @@ void em018_motion_events(struct _ENEMY_WORK* self) {
     VEC3 vec;
 
     em018_drip_effect(self);
-    switch (em_get_mot_no(self)) {
+    u16 motion = em_get_mot_no(self);
+    switch (motion) {
     case 0x2:
         if (em_after_frame_check(self, 0, 22.0f, 0.0f) == 1) {
             em018_effect_spawn(self, 0, 2, 8, 0, 1.0f);
@@ -4988,7 +4987,7 @@ void em018_motion_events(struct _ENEMY_WORK* self) {
     case 0x55:
     case 0x56:
         /* motions 0x55 and 0x56 differ only in their head and share the water tail */
-        if (self->mot_no_0x074 == 0x55) {
+        if (motion == 0x55) {
             if (em_after_frame_check(self, 0, 98.0f, 0.0f) == 1) {
                 em_camera_req(self, -1, 7);
             }
