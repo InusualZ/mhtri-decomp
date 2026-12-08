@@ -83,6 +83,8 @@
  *            (u32) selector keeps the size (98.54), an (s32) selector and an if-chain score 93.66 and 87.56.
  * FLAGS. scoped `#pragma optimization_level 4` around note_slot_to_value (retail's counter-loop shape; -O3 scores
  *        90.97).
+ * SHAPES. note_value_to_slot returns `u8` and counts in a `u8 index` (a `u32` result makes its caller `lb_room_place_put` mask the byte
+ *   it stores; a `u8` return over a `u32` index masks every return here; `u16`/`s8` returns and an `s32` return measure lower).
  * RESIDUALS. note_value_to_slot: regsim volatile targets r39/r41/r42 (backend temporaries of the table pointer, row
  *            pointer and masked value) swap; a `row` local and a pointer-walked table measure lower.
  * RESIDUALS. mwcc-debugger dump, `note_value_to_slot`: regsim 0/0 callee-saved, 8/11 volatile, best plan cost 0;
@@ -288,9 +290,9 @@ extern "C" s32 note_timer_ready_ck(NoteTimer* timer) {
 
 /* 0x803A4F7C - the inverse of `note_slot_to_value`: the flat slot index holding `value` in `note_slot_table`'s four
  * 6-entry tables, then `note_slot_flat_table`; 255 when absent. */
-extern "C" u32 note_value_to_slot(u16 value) {
+extern "C" u8 note_value_to_slot(u16 value) {
     s8 t;
-    u32 index;
+    u8 index;
     u32 j;
     const u16* q;
 

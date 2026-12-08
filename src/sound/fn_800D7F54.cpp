@@ -71,18 +71,13 @@
  * RESIDUALS. se_talk_point_set: retail keeps `self + 0x30000` (`addis r31,r3,3`) in a saved register across the VEC3
  *            assignment and addresses every field off it; ours keeps `self` in r31 and rebuilds the addis after the
  *            call (dump: r33 self r31 vs r3, r36 r5 vs r3).
- * RESIDUALS. fn_800DBFAC: mwcc-debugger regsim finds no declaration order (lw and work coalesce into r31 where
- *            retail keeps lw in r30; a direct `lobby_w.field` read measures 82.9, a split `work` declaration is
- *            unchanged).
- * RESIDUALS. se_frame_req, fn_800D9DB4: retail keeps `param & 0xFFFFFF` in the parameter's own register (regsim:
- *            `lo` r5 vs retail r29, params swap in fn_800D9DB4); the in-place `param &= 0xFFFFFF` form measures 96.5
- *            / 96.4.
- * RESIDUALS. mwcc-debugger dump, `fn_800DBFAC`: regsim 4/5 callee-saved, 6/6 volatile, best plan cost 0; first
- *            divergence insn 10: retail `addi r30, r3, lobby_w@l` vs ours `addi r31, r3, lobby_w@l`
- * RESIDUALS. mwcc-debugger dump, `se_frame_req`: regsim 5/6 callee-saved, 10/10 volatile, best plan cost 0; first
- *            divergence insn 22: retail `clrlwi r29, r29, 8` vs ours `clrlwi r5, r29, 8`
- * RESIDUALS. mwcc-debugger dump, `fn_800D9DB4`: regsim 4/5 callee-saved, 10/10 volatile, best plan cost 0; first
- *            divergence insn 23: retail `clrrwi r0, r29, 24` vs ours `clrrwi r0, r28, 24`
+ * SHAPES. fn_800DBFAC declares `work` and `s` before `lw` and assigns them in statements: `lw` then takes r30 and
+ *            `work` r31 as retail has them (the initialised declarations coalesce `lw` and `work` into r31).
+ * RESIDUALS. se_frame_req, fn_800D9DB4: retail keeps `param & 0xFFFFFF` in the parameter's own register (`clrlwi r29,r29,8`;
+ *            ours colours the masked copy r5); the in-place `param &= 0xFFFFFF` form defers the mask to its use and
+ *            measures lower, as does `param = lo` after the split.
+ * SHAPES. fn_800D9DB4 takes `(work, id, id2, param, id3)`: the packed kind/owner word is the fourth argument and the
+ *            third is the id stored at +0x30 (its callers pass -1 there, as `se_frame_req` stores).
  * RESIDUALS. mwcc-debugger dump, `se_item_pickup_play`: regsim 2/2 callee-saved, 3/5 volatile, best plan cost 0;
  *            first divergence insn 21: retail `bne 0x2bf0` vs ours `beq 0x482c`; size differs from retail (276 B vs 284 B);
  *            fn_800F2680's result goes through a u8 local; retail lays the shared silent return of cases 139/395 out as `bne`
@@ -782,7 +777,7 @@ extern "C" void se_frame_req(_se_w* work, s32 id, u32 param, s32 value) {
 /* ---------------------------------------------------------------------------------------------------
  * 0x800D9DB4  the same request as `se_frame_req`, plus the actor's two extra ids.
  */
-extern "C" void fn_800D9DB4(_se_w* work, s32 id, u32 param, s32 id2, s32 id3) {
+extern "C" void fn_800D9DB4(_se_w* work, s32 id, s32 id2, u32 param, s32 id3) {
     SeWorkObj* w = (SeWorkObj*)work;
     if (work == NULL) {
         return;
@@ -1128,15 +1123,17 @@ extern "C" SeSlot* fn_800DBE94(s32 kind, s32 id, nw4r::math::VEC3* pos) {
  * always takes the work object's owner.
  */
 extern "C" SeSlot* fn_800DBFAC(s32 kind, s32 id, nw4r::math::VEC3* pos) {
+    _se_w* work;
+    SeSlot* s;
     LbLobbyWork* lw = &lobby_w;
     if (se_disabled_ck() == 1) {
         return NULL;
     }
-    _se_w* work = lw->field_0x0BC;
+    work = lw->field_0x0BC;
     if (work == NULL) {
         return NULL;
     }
-    SeSlot* s = fn_800D8E58(work, id);
+    s = fn_800D8E58(work, id);
     if (s == NULL) {
         return NULL;
     }
@@ -1271,7 +1268,7 @@ extern "C" SeSlot* se_slot_req_pos(s32 kind, s32 id, nw4r::math::VEC3* pos) {
  * se_frame_req      99.831  `param &= 0xFFFFFF` is folded into the else arm's store (`clrlwi r5,r29,8` +
  *                          `clrlwi r0,r5,24`), retail keeps it in the parameter's own r29
  *                          (`clrlwi r29,r29,8` then `clrlwi r0,r29,24`). Same two instructions.
- * fn_800D9DB4      99.590  same mask residual as `se_frame_req`.
+ * fn_800D9DB4      99.836  same mask residual as `se_frame_req`.
  * se_req_pos_ps    99.062  the `p` counter (r30 retail / r31 ours) and the bank-then-slot pointer
  *                          (r31 retail / r30 ours) are mirrored.
  * se_slot_req_pos      98.718  allocator colouring only: retail `kind`/slot r30, `loud` r29, `work` r31;
@@ -1359,7 +1356,7 @@ struct SeSysWork {
 
 extern "C" u8 GameMode_ck(void);
 extern "C" u32 se_disabled_ck(void);
-extern "C" void fn_800D9DB4(_se_w* se, s32 a, u32 b, s32 c, s32 d);
+extern "C" void fn_800D9DB4(_se_w* se, s32 a, s32 b, u32 c, s32 d);
 extern "C" u32 fn_800DAE48(void);
 extern "C" void fn_800DB2DC(void);
 extern "C" s32 snd_chunk_handle_get(s32 owner);

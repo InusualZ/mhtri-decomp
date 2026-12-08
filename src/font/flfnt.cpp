@@ -20,7 +20,10 @@
  *   names are GUESSES read off the bodies.
  * RESIDUALS. `.sbss` holds 8 bytes per object in retail (font_typed_count at +0x8), ours packs them.
  * RESIDUALS. utf82unicode2/flfntUtf8Decode: retail keeps the final continuation-byte test as a branch
- *   (`subi`/`cmplwi 0x3F`/`ble`); every spelling tried either splits the range test or becomes a select.
+ *   (`subi`/`cmplwi 0x3F`/`ble`) with its own `li r3,0 ; b` arm; every spelling tried either splits the range test or
+ *   becomes a select.  `utf82unicode2` writes both final tests as `s32 r = 0; if (range) r = N; return r;`, which
+ *   keeps the branch (the `return N`/`return 0` pair and the ternary become a select) but merges the zero arm
+ *   (216 B against 224 B), and `c` takes r4 where retail keeps it in r3.
  *   flfntStrCells/flKnjMsgNumPtr: `state`/`len`
  *   take r31/r30 swapped.  flfntDrawText: the second ASCII test re-reads wide_mode (retail jumps straight to
  *   the glyph path).  flfntColorPuts: retail keeps the `extsb` of both colour digits.  font_print_typed: the
@@ -653,10 +656,11 @@ s32 utf82unicode2(u8* str)
         if (c == 0) {
             return 0;
         }
-        if ((u32)(c - 0x80) > 0x3F) {
-            return 0;
+        s32 r = 0;
+        if ((u32)(c - 0x80) <= 0x3F) {
+            r = 2;
         }
-        return 2;
+        return r;
     }
     if (c >= 0xE0 && c <= 0xEF) {
         c = buf[1];
@@ -670,10 +674,11 @@ s32 utf82unicode2(u8* str)
         if (c == 0) {
             return 0;
         }
-        if ((u32)(c - 0x80) > 0x3F) {
-            return 0;
+        s32 r = 0;
+        if ((u32)(c - 0x80) <= 0x3F) {
+            r = 3;
         }
-        return 3;
+        return r;
     }
     return 0;
 }

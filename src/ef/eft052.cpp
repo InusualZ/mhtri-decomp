@@ -29,14 +29,12 @@
  * SHAPES. `eft052_item_half_get` shifts the loaded field in a separate `value >>= 1` statement (row 100 %).
  * RESIDUALS. Every row is written; 21 partial rows (`measure.py ef/eft052` lists them), including:
  *  - `eft052_place`: the register colouring only (regsim EXACT: retail's `table` is r26 and the loop counter r27, ours r27/r29);
- *  - `eft052_hold_list_draw`, `hud_msg_enqueue`, `fn_80358B40`: register colouring only;
+ *  - `eft052_hold_list_draw`, `fn_80358B40`: register colouring only;
  *  - `hud_msg_update`: retail steps its first queue walk by 8 bytes (`queue += 2`, kept as written).
  *   flipcheck: `.bss`/`.data`/`.sbss`/`.sdata`/`.sdata2` claimed, not emitted.
  * SHAPES. The pooled `0.0f` is loaded through its label `lbl_8079B640` (a literal emits a 4-byte `.sdata2` of ours).
  *   `get_lsp_data`'s record is read through `EftLspRect` (`hud/layout_types.h` cannot meet `menu/menu_item_page.h`).
  *   `x / 2.0f` keeps retail's `fmuls x, 0.5` operand order where `x * 0.5f` swaps it.
- * RESIDUALS. mwcc-debugger dump, `hud_msg_enqueue`: regsim 0/0 callee-saved, 7/7 volatile, best plan cost 1; first
- *            divergence insn 5: retail `addi r6, r4, 0xbcc` vs ours `li r6, 0x0`
  * RESIDUALS. `eft052_page_counts_get`: the final sum adds `r30 + r29` first where retail adds the pouch count to
  *            `r29` (`d + b`, then `c`); every operand order of `b`, `c`, `d` measured (99.86).
  * SHAPES. `eft052_page_counts_get` holds `userdata_box_capacity`'s `u16` result in a `u32` local before the call that
@@ -44,7 +42,7 @@
  * SHAPES. `eft_area_se_req` tests `(u32)(type - 9) <= 1` and `(s32)type == 1`; `eft052_box_menu_draw` writes the
  *            enable test as `if (total == 0 && i != 2) enabled = false; else enabled = true;` (retail's arm order).
  * FLAGS. `eft052_item_get_step` takes a scoped `#pragma optimization_level 4` (size unchanged, raises its row).
- * SHAPES. hud_msg_free's scan loop is `for (queue = ..., i = 0; i < 16; queue++, i++)` (row 100 %); the same header measures lower in hud_msg_enqueue.
+ * SHAPES. hud_msg_free's scan loop is `for (queue = ..., i = 0; i < 16; queue++, i++)`; hud_msg_enqueue writes the same header with `i` declared before `queue` (the other declaration order measures lower).
  * SHAPES. `fn_80358B40` declares its locals in the order the register-allocation simulation (regsim) names.
  */
 
@@ -1316,12 +1314,12 @@ extern "C" void hud_msg_free(HudMsg* msg)
 extern "C" s32 hud_msg_enqueue(HudMsg* msg)
 {
     HudMsgWork* work = hud_msg_work;
-    HudMsg** queue;
     s32 i;
+    HudMsg** queue;
 
     if (work == NULL)
         return 0;
-    for (i = 0, queue = work->queue_0xBCC; i < 16; i++, queue++) {
+    for (queue = work->queue_0xBCC, i = 0; i < 16; queue++, i++) {
         if (*queue == NULL)
             break;
     }

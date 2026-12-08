@@ -38,8 +38,7 @@
  * RESIDUALS. findCommandByName: the loop index and the scaled offset swap r30/r31; createKeys: retail keeps only the
  *   key kind 1 in a register (ours also 2); HkbRecentKeys::push: retail strength-reduces the second half of the
  *   shift loop through r3+8; HkbKeyButton::HkbKeyButton: retail stores the vptr after the three argument fields.
- * RESIDUALS. DrawQuad(alpha): the argument copy and the MultipleAlpha result swap stack slots (ut::Color's
- *   destructor); string and key-state references name our pooled `...data.0` and the hkbGetKbdState statics where
+ * RESIDUALS. String and key-state references name our pooled `...data.0` and the hkbGetKbdState statics where
  *   the target names lbl_8064A950 and the .sbss words 0x80794D60/0x80794D64 of homebutton/hkb_widget_tail.cpp.
  * RESIDUALS. .sdata/.bss/.sbss: ours end without the target's trailing alignment padding (0xA5/0x2C/5 against
  *   0xA8/0x30/8); the .sbss also carries the hkbGetKbdState guard and object, which retail keeps once elsewhere.
@@ -53,8 +52,8 @@
  *            (retail: i r31, offset r30); a `u32 offset` local and split declarations do not change it.
  * RESIDUALS. setShiftOff: retail's `clrrwi r4,r0,4` sits in r4 where ours reuses r0 (peephole temp; regsim EXACT for
  *            the saved set).
- * RESIDUALS. mwcc-debugger dump, `DrawQuad`: no regsim plan (dump unavailable for this row); first divergence insn
- *            18: retail `mr r24, r30` vs ours `mr r25, r30`
+ * SHAPES. DrawQuad(alpha) copies each `MultipleAlpha` result through a `ut::Color c` local (the stack slots then match) and walks
+ *   the two colour arrays with `src`/`dst` pointers declared after `int i`, which gives retail's r23-r25.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: createKeys: hoisted `pKey`.
  */
 #include "homebutton/hkb_keyboard.h"
@@ -286,8 +285,12 @@ void DrawQuad(const math::VEC2& basePt, const Size& size, u8 num, const TexCoord
               const ut::Color* vtxColors, u8 alpha) {
     ut::Color wkVtxColors[4];
     if (vtxColors != NULL) {
-        for (int i = 0; i < 4; ++i) {
-            wkVtxColors[i] = MultipleAlpha(vtxColors[i], alpha);
+        int i;
+        const ut::Color* src = vtxColors;
+        ut::Color* dst = wkVtxColors;
+        for (i = 0; i < 4; ++i, ++src, ++dst) {
+            ut::Color c = MultipleAlpha(*src, alpha);
+            *dst = c;
         }
     }
     DrawQuad(basePt, size, num, texCoords, vtxColors != NULL ? wkVtxColors : NULL);

@@ -277,6 +277,9 @@
  *            order).
  * RESIDUALS. equip_skill_tree_has_ck: an if chain `(u8)(kind - 7) > 8 / (u8)(kind - 1) <= 4 / kind == 6` measured worse than the
  *            switch.
+ * SHAPES. `Get_pl_type` writes the bowgun class as an `if`/`else if`/`else` chain (the `?:` form made the class byte through an
+ *   extra `clrlwi`); retail still keeps `weight` in r4 and tests `weight - 30` with `addc`/`subfe` where ours uses `subfic`
+ *   (a `s16` local, `>= 30`, `< 30` and an early `return` measure equal or lower).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: pl_kind_item_equip_find: hoisted
  *   `slot` | equip_gun_clip_get: scope 0 order `rec`, `kind`, `clip` | pl_weapon_parts_refresh: scope 0 order `rig`,
  *   `barrel`, `stock`, `changed`, `variant`, `obj`, `forced`, `cur`, `id`, `type`.
@@ -11019,8 +11022,10 @@ u8 Get_pl_type(_EQUIP* equipA, _EQUIP* equipB)
         }
         if ((s16)weight >= 71) {
             type = 4;
+        } else if ((s16)weight <= 29) {
+            type = 5;
         } else {
-            type = ((s16)weight <= 29) ? 5 : 6;
+            type = 6;
         }
         break;
     }
