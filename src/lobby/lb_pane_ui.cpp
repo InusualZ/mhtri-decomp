@@ -58,7 +58,7 @@
  *    `bge`/`b` pair around the minimum (regsim exact; ternary, `return value` pair and `>=` select spellings measure
  *    the same or worse); `fn_801EDA9C`: the box capacity's `clrlwi` scheduled late; `fn_801ED184` (the `db` temporary and `count` swap r30/r31; regsim's plan needs a named local for the unnamed
  *    `lobby_world_block` load and measures equal), `fn_801ED464` (the `id`/`limit` pair swaps r30/r31; regsim's EXACT plan needs the callee-result temporary `mr r41,r3` as a named local),
- *    `fn_801FB364` (frame 0x30 against 0x20 with the same local offsets), `lb_count_box_draw` (one `mr` source).
+ *    `lb_count_box_draw` (one `mr` source).
  *   Data: the `.sdata` tables the code reads are defined here in address order (0x80791C58-0x80791C68 in the panes band,
  *   0x80791C70-0x80791D40 in the page band); `.sdata2` is the compiler's pool (0.0f and the signed int-to-float
  *   constant, 16 bytes like the target; the map names them `lb_icon_frame_z` and `lbl_80799878`); the `.data` tables
@@ -8408,7 +8408,7 @@ void fn_801FB2A8(u8 a, u8 b, u8 c)
  * resource id table, the shared `mot_aicom.brres`, then the caller's own table entry. */
 void fn_801FB364(u8 index)
 {
-    LbResRec dst;
+    u32 dst; /* the 4-byte ResFile handle (an `LbResRec` here would take a 0x30 frame) */
 
     res_file_ctor(&dst, 0);
     {

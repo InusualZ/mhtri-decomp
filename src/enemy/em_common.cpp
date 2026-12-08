@@ -93,6 +93,7 @@
  * RESIDUALS. em_mot_speed_set: dump 03 `fmuls f1,f33,f32` multiplies the f32 parameter directly; retail's `frsp` + swapped operands is an `f64`
  *   parameter, which the 29-unit prototype (`enemy/em_mot_speed_set.h`) does not allow.  em_delay_act_tick: dump 03 folds the zero index
  *   into `addi r33,r32,0xaf0`; retail keeps `li; mulli` and adds 0xaf0 separately; a one-slot loop and direct indexing measure equal or lower.
+ * SHAPES. `em_hit_mask_get` reads `big` from the field before `flags` (`flags & 1` after the load swaps r4/r5) and sets `mask` in an if/else.
  * SHAPES. `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get` and `em_key_curve_eval` read the multiplied field into a
  *   local and write `field * scale` (fmuls field,scale); the direct `scale * field` keeps fmuls scale,field.
  * RESIDUALS. Every row is written.
@@ -126,7 +127,9 @@
  *    order (a `const` pointer or the statement order is worse);
  *  - `em_nearest_area_get`, `em_part_spot_nearest_get`: retail loads `set->count` first, into a temporary, and
  *    sign-extends it later (reading it before `part` is worse); `em_team_area_alert_set`,
- *    `em_area_next_get`, `em_hit_mask_get`: a load or `li` hoisted to a different point;
+ *    `em_area_next_get`: a load or `li` hoisted to a different point (`em_team_area_alert_set`: retail forms both
+ *    `clrlwi` copies after the loop-entry test; the `(u8)` casts at the comparisons, the narrow locals, `u8`
+ *    parameters in the declarations, and the conversions inside the loop body measure 81-91);
  *  - `em_area_vacant_wait_ck`: `entry` has exactly K = 29 neighbours in the colouring graph, so it stalls and is
  *    coloured before the loop's temporaries (r3 where retail has r5); `em_patrol_step`, `em_owner_slot_update`,
  *    `em_part_slot_get`: register allocation `regsim search` finds no order for (`em_patrol_step`: `best` stalls).
@@ -2413,12 +2416,14 @@ extern "C" u8* em_area_rec_get(_ENEMY_WORK* self)
 /* 0x80127E78 (0xD0): the collision mask of the enemy's current move mode and flags. */
 extern "C" u16 em_hit_mask_get(_ENEMY_WORK* self)
 {
+    u32 big = self->field_0x1C8 & 1;
     u32 flags = self->field_0x1C8;
-    u32 big = flags & 1;
-    u16 mask = 8;
+    u16 mask;
 
     if (big != 0) {
         mask = 4;
+    } else {
+        mask = 8;
     }
     if (flags & 0x10) {
         switch (self->field_0x1E2) {

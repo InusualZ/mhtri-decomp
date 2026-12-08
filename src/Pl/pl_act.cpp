@@ -161,6 +161,7 @@
  *    declarations until the section is emitted.
  * SHAPES. `equip_deco_slots_free` returns `used > slots ? 0 : slots - used`: retail's clamp is the `andc` form of that test, the
  *   `slots > used ? slots - used : 0` spelling gives `and` with the `subfc` operands swapped.
+ * SHAPES. `pl_weapon_class_refresh` adds the +0x12 bonuses through a `PlWeaponRec* rec` local (`+= call()->bonus` loads the bonus before the running value).
  * SHAPES. `pl_weapon_record_read` adds the skill bonus as `+= (s16)0x32`: an operand of the field's own type stores the field raw, where `+= 0x32` keeps an `extsh`.
  * SHAPES. `pl_impact_pos_get` builds the pose vector as `VEC3(*(const Vec*)(pl_rig_pose_drawn + weapon * 0x18 + 0xC))`
  *   over the byte table: a `_VEC3::as_vec()` call on a typed `PlSeVecPair` row computes the temporary's address after
@@ -4849,10 +4850,12 @@ extern "C" void pl_weapon_class_refresh(struct _PLW* plw)
     case 11:
         plw->field_0x570 = (s32)((PlWeaponRec*)equip_weapon_rec_get(&plw->equipB))->bonus_0x12;
         if (plw->equipD.kind == 13) {
-            plw->field_0x570 += ((PlWeaponRec*)equip_weapon_rec_get(&plw->equipD))->bonus_0x12;
+            PlWeaponRec* rec = (PlWeaponRec*)equip_weapon_rec_get(&plw->equipD);
+            plw->field_0x570 += rec->bonus_0x12;
         }
         if (plw->equipC.kind == 12) {
-            plw->field_0x570 += ((PlWeaponRec*)equip_weapon_rec_get(&plw->equipC))->bonus_0x12;
+            PlWeaponRec* rec = (PlWeaponRec*)equip_weapon_rec_get(&plw->equipC);
+            plw->field_0x570 += rec->bonus_0x12;
         }
         break;
     default:

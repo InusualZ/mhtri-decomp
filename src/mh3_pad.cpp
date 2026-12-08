@@ -40,7 +40,7 @@
  *   Register allocation or scheduling only: `pad_acc_y_delta`/`pad_fs_acc_y_delta` (r3/r4 swapped for the two sample pointers),
  *   `stage_map_set` (the flush size's constant is formed before `lbl_807947C0` loads), `pad_wpad_init`,
  *   `pad_menu_merge`, `kpad_pointer_read` and `kpad_read_dpd` (colouring), `lang_index_set` (`add` operand
- *   order), `pad_wait_table_set` (the unrolled loop's source-pointer bump is scheduled early).  `kpad_pointer_read`: all six
+ *   order).  `kpad_pointer_read`: all six
  *   declaration orders measure equal; naming `&kpad_work` as `kp` at function scope measures worse.
  *   `pad_wpad_read`: retail re-forms `Psw + chan*0x350` for the second (core/Nunchuk) half and reads
  *   `pad_probe_type` through a copy of the pad pointer; ours keeps the base (`opt_common_subs off` re-forms
@@ -72,6 +72,7 @@
  * FLAGS. `pad_wpad_read` takes a scoped `#pragma optimization_level 4` + `#pragma opt_lifetimes off` (size unchanged, raises its row).
  * FLAGS. kpad_read_acc takes a scoped `#pragma opt_propagation off` (same size, row 100 %).
  * FLAGS. `pad_wpad_init` takes a scoped `#pragma opt_lifetimes off`.
+ * SHAPES. pad_wait_table_set bumps the source pointer in the `for` increment (`*table++` in the body schedules the bump early).
  * SHAPES. pad_menu_merge: `bit` is an `s32` mask walker (a bit index 0..15 (`o->bit`); u16 99.75, s32 99.79, size 1676 both ways).
  * SHAPES. `pad_wpad_read` declares their locals in the order the declaration hill-climb measured best.
  */
@@ -3070,8 +3071,8 @@ extern "C" void pad_wait_table_set(u8 chan, u8* table)
     s32 i;
 
     btn = &Psw[chan].button_0x2C0;
-    for (i = 0; i < 16; i++) {
-        btn->wait_table_0x24[btn->wait_set_0x74][i] = *table++;
+    for (i = 0; i < 16; i++, table++) {
+        btn->wait_table_0x24[btn->wait_set_0x74][i] = *table;
     }
 }
 

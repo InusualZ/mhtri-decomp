@@ -16,13 +16,14 @@
  *   em030_leap_start, em030_effect_spawn.
  *   GUESS (data): em030_se_tbl_<sub-state>, em030_se_tbl_alt_<sub-state>, em030_se_rec_<table>_<letter>,
  *   em030_se_branch_00_b, em030_vec_pair_0, the `Em030ProgTbl` slot names.
- * RESIDUALS. 5 rows short, every data section byte-identical:
- *   `em030_target_gone_ck`, `em030_torch_near_ck` - retail forms `&ainpc_w` (`addi`) right after its `lis`, ours
- *   only before the first field read through it; `em030_act2_circle` - the angle word is reloaded into r3 where
+ * RESIDUALS. 3 rows short, every data section byte-identical:
+ *   `em030_act2_circle` - the angle word is reloaded into r3 where
  *   ours uses r0; `em030_act7_0` - the motion choice `state_0x006 == 1 ? 0x0F : 0x10` takes r4/r5 where retail
  *   takes r3/r4; `em_area_engaged_ck` - retail lays the team 1/2 block before the 5/7 switch.
  *   flipcheck: the callees `em001_act13_early_ck` and `em_team_area_alert_set_near` are the name
  *   registry's proposals (lane enemy-small3), not map names yet.
+ * SHAPES. `em030_target_gone_ck` and `em030_torch_near_ck` take `&ainpc_w` into a local (`_AINPC_W* aw`) before reading the
+ *   record: retail forms the `addi` right after the `lis`, which reading the global in place does not.
  * SHAPES. A group of consecutive cases retail range-tests (`subi` + `cmplwi`) is an `if ((u32)(x - lo) > n)`
  *   around the switch of the others; `(x & 0x1F) | 0x10` under peephole off is two compound statements (one
  *   expression keeps an extra `clrlwi`); the two flag cycles keep the peephole on.  The sound data is defined
@@ -244,8 +245,11 @@ extern "C" u32 em030_target_gone_ck(_ENEMY_WORK* work) {
         }
         return 1;
     case 2:
-        if (work->field_0x382 != 0xFF && ainpc_w.active != 0 && work->area_no == ainpc_w.field_0x1A4) {
-            return 0;
+        if (work->field_0x382 != 0xFF) {
+            const _AINPC_W* aw = &ainpc_w;
+            if (aw->active != 0 && work->area_no == aw->field_0x1A4) {
+                return 0;
+            }
         }
         return 1;
     }
@@ -445,9 +449,10 @@ extern "C" u32 em030_torch_near_ck(_ENEMY_WORK* work) {
         }
     }
 
-    if (ainpc_w.active != 0 && work->area_no == ainpc_w.field_0x1A4) {
-        if (ai_torch_ck(&ainpc_w) == 1) {
-            if (vec3_dist_sq(&work->pos, &ainpc_w.vec_0x178) <= 2250000.0f) {
+    _AINPC_W* aw = &ainpc_w;
+    if (aw->active != 0 && work->area_no == aw->field_0x1A4) {
+        if (ai_torch_ck(aw) == 1) {
+            if (vec3_dist_sq(&work->pos, &aw->vec_0x178) <= 2250000.0f) {
                 return 1;
             }
         }

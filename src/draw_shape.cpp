@@ -42,8 +42,9 @@
  * FLAGS. scoped `#pragma global_optimizer off` around drawshape_set_translate, drawshape_set_tex_translate,
  *        drawshape_set_offset_f32 and drawshape_set_tex_scale (retail's saved-register order: the work base takes the
  *        offset pointer's r30 once that dies).
- * RESIDUALS. mwcc-debugger dump, `drawshape_set_scale`: regsim 3/4 callee-saved, 5/5 volatile, best plan cost 4;
- *            first divergence insn 6: retail `addi r3, r1, 0x38` vs ours `addi r3, r1, 0x8`
+ * SHAPES. `drawshape_set_scale` declares `m` before `trans` (the stack slots then match retail's 0x38/0x8).
+ * RESIDUALS. `drawshape_set_scale`: retail keeps the work base in r30 and the position matrix pointer in r31, ours the
+ *            reverse; moving the position-matrix pointer into a local before the flag test measures 67.6.
  * RESIDUALS. mwcc-debugger dump, `drawshape_set_tex_offset_f32`: regsim 3/6 callee-saved, 5/5 volatile, best plan
  *            cost 4; first divergence insn 38: retail `lis r30, drawshape_work@ha` vs ours `lis r31, drawshape_work@ha`
  */
@@ -777,8 +778,8 @@ extern "C" void drawshape_set_texture_array_f32(u16 id, const f32* uvs) {
 
 /* 0x80053D9C (0xDC): scales the shape by `scale` about `pos`. */
 void drawshape_set_scale(const _MH_VEC2* pos, const _MH_VEC2* scale) {
-    Mtx trans;
     Mtx m;
+    Mtx trans;
 
     PSMTXScale(m, scale->x, scale->y, 1.0f);
     m[0][3] = pos->x;

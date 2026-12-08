@@ -48,7 +48,7 @@
  *            and saved-register colouring.
  * RESIDUALS. hbmTextPaneListenerOnEvent, hbmKbWidgetUpdate: their only differences are the .data offsets of the pane
  *            names (r31 + 0x46C/0x480/0x490 against ours), which follow the .data layout below.
- * RESIDUALS. fn_805482CC: retail loads its pooled float before the 0x195C store and rotates f1/f2 against ours.
+ * SHAPES. fn_805482CC passes the 15.0f bound as a literal argument (a `bound` local loads the pooled float before the 0x195C store).
  * RESIDUALS. hbmPanelHandleKeyDown (0x80548950): retail tests the key as `addis r3,r31,1; subi r0,r3,0x309B`; only the
  *            literal `(u16)(key + 0xCF65)` reproduces it, and `(u16)(key - 0x309B)` is kept.
  * RESIDUALS. fn_8054F178: retail loads both arguments before either store (`lbz r4; lwz r0; stb; stw`); every spelling
@@ -4052,10 +4052,9 @@ void fn_805482CC(HbmTextPanel* self, Panel805482CC_Change* change)
         self->field_0x195C = change->field_0x04;
         self->sub.field_0xF0 = self->field_0x1960 = change->field_0x08;
     } else {
-        f32 bound = 15.0f;
         self->field_0x195C += change->field_0x04;
         ((HbmPanelScrollView*)&self->scroll)->v_0x008(0, 0, self->field_0x1960,
-                                                     self->field_0x1960 + change->field_0x08, bound);
+                                                     self->field_0x1960 + change->field_0x08, 15.0f);
     }
     ((HbmPanelView*)self)->v_0x17C(11);
 }
