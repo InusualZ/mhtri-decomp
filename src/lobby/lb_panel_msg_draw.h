@@ -25,7 +25,7 @@ s32 lb_panel_yes_no_draw(s32 panel, s32 sel);
  * unless `active`.  GUESS name. */
 s32 lb_page_arrow_draw(s32 panel, s16 page, s16 count, u16 flags, u32 active);
 /* 0x80217934 - closes the lobby panel (a tail call into 0x802178B8 with 0).  GUESS name. */
-s32 lb_panel_close(void);
+void lb_panel_close(void);
 /* 0x802146F0 - fills the choice box `menu` from its template `def`, with the disabled-row mask `disabled`.  GUESS. */
 void lb_choice_init(struct LbChoiceMenu* menu, const struct LbChoiceDef* def, u16 disabled, s16 value);
 /* 0x80214798 - steps the choice box: 1 when a row is taken, 2 when it is cancelled, 0 otherwise.  GUESS name. */

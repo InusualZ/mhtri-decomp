@@ -288,7 +288,6 @@ extern "C" u32 fn_80100330(u32* p);
 extern "C" void* ef_emres_get_name(u32 color);
 extern "C" void* ef_effect_root_mtx(void* self);
 extern "C" void RetireParticleAll(nw4r::ef::Effect* effect);
-extern "C" nw4r::ef::EffectSystem* ef_system_memory_manager(nw4r::ef::EffectSystem* system);
 extern "C" EftEmitter* fn_800A51C8(void* self);
 
 extern "C" void fn_80100024(EftEmitter* self, nw4r::math::VEC3* out);
@@ -1592,16 +1591,16 @@ extern "C" void fn_800FE978(_EFT* self)
             case 16:
                 switch (self->area_0x44) {
                 case 0: case 1: case 2: case 3: case 6: case 8:
-                    work->effects[i]->owner_0x44 = self;
+                    work->effects[i]->mOwner = self;
                     self->demo_flag_0x08 = 1;
                     break;
                 case 9:
-                    work->effects[i]->owner_0x44 = self;
+                    work->effects[i]->mOwner = self;
                     self->demo_flag_0x08 = 3;
                     setVector3(&self->pos_0x18, lbl_80796690, lbl_80796694, lbl_80796698);
                     break;
                 case 10:
-                    work->effects[i]->owner_0x44 = self;
+                    work->effects[i]->mOwner = self;
                     self->demo_flag_0x08 = 2;
                     setVector3(&self->pos_0x18, lbl_8079669C, lbl_807966A0, lbl_807966A4);
                     break;
@@ -1956,7 +1955,7 @@ extern "C" void fn_800FFF08(Eft004* self, u32 idx)
         RetireParticleAll(*slot);
         (*slot)->RetireEmitterAll();
         system->RetireEffect(*slot);
-        ef_system_memory_manager(system)->virtual_0x0C();
+        ((nw4r::ef::EffectSystem*)ef_system_memory_manager(system))->virtual_0x0C();
         *slot = NULL;
     }
 }

@@ -32,13 +32,13 @@
  *   - register colouring or scheduling only: `lb_text_center_print` (retail loads `spr.width` before `spr.pos.x`),
  *     `lb_list_draw_ex`, `lb_item_window_draw`, `lb_seisan_row_flags_get`, `lb_kakou_weapon_flags_get`,
  *     `lb_kakou_icon_build`, `lb_gun_recipe_material_flags_get`,
- *     `lb_kakou_source_draw`,
- *     `lb_scene_npc_refresh` (retail steps the NPC pointer before the counter).
+ *     `lb_kakou_source_draw`.
  *   - this unit's views of foreign records (`LbArmorView`, `LbArmorExView`, `LbBladeView`, `LbGunView` over the Pl rows,
  *     `LbSmithRow`/`LbSmithGunRow`/`LbSmithKakouRow` over `lobby/lb_screen_step.cpp`'s recipes, `LbShopGoodsRow` over
  *     `lobby/fn_801E0ADC.cpp`'s `LbIdRow6`, `LbUserNames` over the user data) name bytes their owners leave as padding or
  *     define in their `.cpp`; they fold into the owners' headers when those are touched.
  *   - `item_species_name_get` returns its name in r3 while its owner declares it `void`; called through a typed view.
+ * SHAPES. `lb_scene_npc_refresh`, `lb_panel_close` and `lb_scene_npc_refresh_all` return `void` (so does `lb_goods_sale_close`/`lb_kitchen_close`/`lb_trade_close`, the tail-call wrappers elsewhere): an `s32` result keeps r3 live and moves the NPC table's `lis` to r4.
  * SHAPES. A `case` group's body order follows the source order while its range tests come first (lb_kakou_source_draw);
  *   early `return 0`s are `break`s to one shared `return 0` (lb_equip_kind_ck, lb_equip_wearer_ck); a pointer to the
  *   previous row taken before the `-1` test (the row walkers); flags built with `|=` from a zeroed byte; a kept `bool`
@@ -289,7 +289,7 @@ void lb_list_row_draw(s8* text, s32 sel, _mh_ivec2_* pos, u32 color, u8 kind);
 u16 lb_kakou_armor_flags_get(u8 kind, u16 item, u8 level);
 u16 lb_kakou_gun_flags_get(u8 kind, u16 item, u8 level);
 u16 lb_kakou_weapon_flags_get(u8 kind, u16 idx, _EQUIP* equip);
-s32 lb_scene_npc_refresh(s32 on);
+void lb_scene_npc_refresh(s32 on);
 void lb_item_detail_draw(u16 panel, u16 item, const u16* ids, u16 box_mark, u16 pouch_mark);
 s32 lb_panel_msg_draw(s32 panel, s16 str);
 void lb_panel_line_draw(u16 panel, s16 str, s16 color, s32 row);
@@ -2829,7 +2829,7 @@ void lb_equip_cell_draw(u16 panel, _EQUIP* equip, u8 flags)
 }
 
 /* 0x802178B8 (0x7C): releases the lobby camera (`on` 0) and lets every lobby NPC pick its talk again. */
-s32 lb_scene_npc_refresh(s32 on)
+void lb_scene_npc_refresh(s32 on)
 {
     s32 i;
 
@@ -2846,15 +2846,15 @@ s32 lb_scene_npc_refresh(s32 on)
 }
 
 
-s32 lb_panel_close(void)
+void lb_panel_close(void)
 {
-    return lb_scene_npc_refresh(0);
+    lb_scene_npc_refresh(0);
 }
 
 /* 0x8021793C (0x8): lets every lobby NPC pick its talk again, keeping the camera. */
-s32 lb_scene_npc_refresh_all(void)
+void lb_scene_npc_refresh_all(void)
 {
-    return lb_scene_npc_refresh(1);
+    lb_scene_npc_refresh(1);
 }
 
 /* 0x80217944 (0x44): whether the armour row of `equip` has every wear flag of `bits`. */

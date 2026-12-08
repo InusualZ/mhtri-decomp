@@ -143,7 +143,6 @@ nw4r::math::MTX34* ef_effect_root_mtx(EfSysAccessObj* self);
 
 /* the callees */
 void fn_800A4030(void* list, u16 linkOffset);
-void* ef_system_memory_manager(void* p);
 void ef_activity_list_clear(void* list);
 void ef_activity_list_add(void* list, void* node);
 void fn_800A45DC(void* list, void* node);
@@ -152,7 +151,6 @@ void fn_800A4A1C(void* list, void* node);
 u16 fn_800A4AF0(void* list);
 u32 RetireParticleAll(void* effect);
 const char* ef_emres_get_name(void* p);
-void* ef_res_emitter_desc(void* p);
 u16 fn_8009B374(void* list, void** buf, u16 size);
 void* mtx34_identity(void* mtx);
 void* mtx34_get_ptr(void* mtx);

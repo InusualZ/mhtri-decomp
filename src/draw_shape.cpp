@@ -38,6 +38,7 @@
  *   where retail has them in r30/r31), `drawshape_tev_stages_set` (99.4 %: the stage pointer and the counter swap
  *   r29/r30), `drawshape_exec` (99.65 %: one vertex loop's pointer and count swap r25/r26), `drawshape_gx_begin_setup`
  *   (99.8 %: r30/r31 swap between the work base and the copied matrix pointer).
+ * SHAPES. `atlas_cell28_uv_get` shifts the row with `(u32)value >> 3` (retail's logical `srwi`; the int shift gives `srawi`).
  * FLAGS. scoped `#pragma global_optimizer off` around drawshape_set_translate and drawshape_set_tex_translate
  *        (retail's saved-register order).
  * RESIDUALS. mwcc-debugger dump, `drawshape_set_scale`: regsim 3/4 callee-saved, 5/5 volatile, best plan cost 4;
@@ -1569,7 +1570,7 @@ extern "C" void atlas_digit_uv_get(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, u8 value)
 extern "C" void atlas_cell28_uv_get(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, u8 value) {
     s16 u = (value % 8) * 28;
     uv0->u = u;
-    uv0->v = uv0->v + (value >> 3) * 28;
+    uv0->v = uv0->v + ((u32)value >> 3) * 28;
     uv1->u = u + 28;
     uv1->v = uv0->v + 28;
 }

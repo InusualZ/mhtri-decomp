@@ -106,10 +106,9 @@ void eft019_set_ring(nw4r::math::VEC3* pos, u8 area, _CP_VECTOR* rot);
 void eft019_set_smoke(nw4r::math::VEC3* pos, u8 area, u8 type, s32 timer);
 
 /* The effect-manager id table and the sound-object hooks `fn_80112D58` case 0x88 drives, declared locally with C
- * linkage (the target references their plain names): `ef_system_memory_manager`/`ef_effect_emitter_get` are `ef/ef_effect.cpp`'s,
+ * linkage (the target references their plain names): `ef_effect_emitter_get` is `ef/ef_effect.cpp`'s,
  * `ef_emitter_pm_count`/`ef_emitter_pm_get`/`fn_800A67E8` `ef/ef_emitter.cpp`'s (a rule-2 residual). */
 extern "C" {
-void** ef_system_memory_manager(s32 id);
 void* ef_effect_emitter_get(nw4r::ef::Effect* effect, u32 arg);
 u16 ef_emitter_pm_count(void);
 void* ef_emitter_pm_get(void* obj, u16 index);
@@ -1240,7 +1239,7 @@ void fn_80112D58(_EFT* self)
         pm = (struct EfPmManager*)ef_emitter_pm_get(emitter, snd_count - 1);
         fn_800AB9F4(pm);
         fn_800A67E8(emitter, pm);
-        ((EftMemoryManager*)ef_system_memory_manager(snd))->virtual_0x0C();
+        ((EftMemoryManager*)ef_system_memory_manager((void*)snd))->virtual_0x0C();
         break;
     }
 

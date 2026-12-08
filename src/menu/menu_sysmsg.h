@@ -16,7 +16,6 @@ struct HkbManager;
 struct MEMAllocator;
 class HkbKeyboardBase;
 class HbmAnimPanel;
-class SysKbdHandlerBase;
 class SysKbdPart;
 class SysKbdLayoutPart;
 class SysKbdSlidePart;
@@ -29,6 +28,23 @@ namespace lyt {
 class ResourceAccessor;
 }
 }
+
+/* The keyboard object's event handler: the slots the keyboard calls when it plays a sound, finishes, cancels or moves
+ * its cursor.  size: 0x4 */
+class SysKbdHandlerBase {
+public:
+    /* slot +0x008 */ virtual void onInit() {}
+    /* slot +0x00C */ virtual void onCalc() {}
+    /* slot +0x010 */ virtual void onDraw() {}
+    /* slot +0x014 */ virtual void onSound(s32 id) {}
+    /* slot +0x018 */ virtual void onCancel() {}
+    /* slot +0x01C */ virtual void onSubmit() {}
+    /* slot +0x020 */ virtual void onClose() {}
+    /* slot +0x024 */ virtual void onGesture(s32 index) {}
+    /* slot +0x028 */ virtual void onGestureClose() {}
+    /* slot +0x02C */ virtual void onCursorMode(s32 mode) {}
+};
+
 
 /* The keyboard event the HKB manager hands its listeners: the HID usage code of the key, whether it went down (bit 0)
  * and the modifier word at the time.  size: 0xC */
@@ -397,7 +413,8 @@ public:
     /* slot +0x008 */ virtual ~SysKbdVuObject();
 
     /* +0x04 */ MEMAllocator* mAllocator;
-    /* +0x08 */ u8 unused_0x08[0x8];
+    /* +0x08 */ nw4r::lyt::ResourceAccessor* mResources;
+    /* +0x0C */ u32 field_0x0C;
     /* +0x10 */ SysKbdInputView* mInput;
     /* +0x14 */ HkbKeyboardBase* mSoftKeyboard;
     /* +0x18 */ SysKbdSlidePart* mSlidePart;
@@ -406,7 +423,11 @@ public:
     /* +0x24 */ SysKbdCancelView* mCanceller;
     /* +0x28 */ SysKbdPart* mAuxPart;
     /* +0x2C */ HbmAnimPanel* mList;
-    /* +0x30 */ u8 unused_0x30[0x10];
+    /* +0x30 */ SysKbdHandlerBase* mHandler;
+    /* +0x34 */ s32 field_0x34;
+    /* +0x38 */ s32 field_0x38;
+    /* +0x3C */ u8 field_0x3C;
+    /* +0x3D */ u8 unused_0x3D[3];
 };
 
 /* The homebutton band's keyboard object the driver creates (class table 0x80657A20 in homebutton/hbm_kb_event.cpp's

@@ -26,7 +26,11 @@
  *   homebutton/hbm_text_panel.cpp (0x8064EE00, 0x8064F044), hbm_kb_widget.cpp, hbm_kb_event.cpp, hbm_kb_list.cpp, hbm_value.cpp and
  *   hbm_kb_cursor.cpp point at; this object holds no relocation to them (callers.py --pointers), so the link order, not a use here,
  *   gives them this range; they need the owners' class models first.
- * RESIDUALS. unwritten: 0x8053658C, 0x805365D4, 0x805365DC, 0x80536DB8 (88 bytes): inline accessors of band classes
+ * RESIDUALS. unwritten: 0x8053658C, 0x805365D4, 0x805365DC, 0x80536DB8 (88 bytes; the linker folds identical weak inline accessors, so each
+ *            of these is shared by the vtables of several unrelated classes - 0x805365D4 `lbz r3,0x17E8(r3)` by HbmKbPredictWidget's
+ *            table and two hbm_value tables, 0x805365DC `lwz r3,0x20(r3)` by SysKbdView's and one hbm_value table, 0x80536DB8
+ *            `lbz r3,4(r3)` by HbmKbList, HbmKbListBase and HbmKbToolbar, 0x8053658C by HbmKbTextWidget, HbmKbTextPanel and two
+ *            more - so no single class owns the copy and the evidence does not say which TU's inline emitted it first): inline accessors of band classes
  *   (homebutton/hbm_text_panel.cpp's panel and three widget classes) emitted here first; their classes are not modelled.
  * RESIDUALS. HkbKeyboardBase::updateView (0x805366D0): the notification buffers sit at 0x9/0x8 (retail 0xc/0x8, event at 0x10 against
  *   our 0xc); no declaration order or scope moves them. The merged lamp call comes from `do { switch (..) {..default: continue;}

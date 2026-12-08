@@ -572,7 +572,7 @@ extern "C" void fn_801059E8(_EFT013* self)
                 return;
             }
             if ((u32)(self->type_0x02 - 9) <= 1) {
-                work->effects[i]->owner_0x44 = self;
+                work->effects[i]->mOwner = self;
             }
             if (eft013_spawn_offsets[self->type_0x02] != NULL) {
                 vec_to_mh_vec3(&offset, &eft013_spawn_offsets[self->type_0x02][i]);

@@ -67,14 +67,14 @@
  * RESIDUALS. hbmTextWriterDrawLine / hbmTextWriterDraw: retail loads the cursor x before caretEndX for the caret-moved
  *            test and compares in the other operand order; hbmTextWriterMeasureGlyph: the width, scale and font-scale
  *            floats take f31/f30/f29 in another order (register colouring only).
- * RESIDUALS. Unwritten: SysKbdVuObject's constructor (0x8055CAD0) needs menu/menu_sysmsg.h's class to name its
- *            +0x08 (resources), +0x0C, +0x30 (handler) .. +0x3C fields and the default handler below; its destructor
- *            (0x8055CB34) frees the parts at +0x14..+0x2C, +0x10 and +0x0C through their virtual destructors (slot 0x08,
+ * RESIDUALS. Unwritten: SysKbdVuObject's destructor (0x8055CB34; the constructor 0x8055CAD0 is written, its fields named in
+ *            menu/menu_sysmsg.h): it frees the parts at +0x14..+0x2C, +0x10 and +0x0C through their virtual destructors (slot 0x08,
  *            +0x24's slot 0x94), and three part classes are hbm_kb_event.cpp's file-local models while the
  *            menu_sysmsg.h views at +0x10/+0x1C/+0x24 declare no destructor (requests hbm-value-2#1..#3).
- * RESIDUALS. Unwritten: fn_8055EAA8, the unit's static initialiser (its .ctors entry), which constructs the Vu
- *            object's default handler (.sbss lbl_80795A70, a SysKbdHandlerBase: its vptr __vt__17SysKbdHandlerBase);
- *            the class is menu/menu_sysmsg.cpp's file-local model, so it needs a shared header first.
+ * RESIDUALS. `__sinit_\hbm_value_cpp` (the unit's static initialiser, its .ctors entry) constructs `hbm_kb_default_handler`, the Vu
+ *            object's default handler (a SysKbdHandlerBase, declared in menu/menu_sysmsg.h): it stores the class table
+ *            `__vt__17SysKbdHandlerBase`.  The inline class also makes this object emit a weak copy of the table and of its
+ *            ten empty slots, which retail keeps once in menu/menu_sysmsg.cpp's range; the unit stays NonMatching.
  * RESIDUALS. Unwritten: createRoot (the gui manager's tables 0x80658358/0x806582FC) and the seven part factories
  *            0x8055DFCC..0x8055E694 (rule 10: their classes' inline constructors are not modelled).
  * RESIDUALS. The factories construct their parts inline (HbmKbToolbar over HbmKbList, whose constructor
@@ -86,7 +86,7 @@
  *            +0xC4 of `__vt__13HbmKbSelector`).  HbmKbChild has no constructor and HbmKbChildBase's table 0x80651C1C is
  *            this unit's (its slots are the free fn_8055E59C/fn_8055E834/fn_8055E838 rows, not members of a class), so the
  *            factory needs those rows turned into HbmKbChildBase members and an inline constructor on HbmKbChild first.
- * RESIDUALS. 11 functions (2436 bytes) are unwritten, the largest __dt__14SysKbdVuObjectFv (492); the list
+ * RESIDUALS. 10 functions (2336 bytes) are unwritten, the largest __dt__14SysKbdVuObjectFv (492); the list
  *            is `python tools/units/sweepcomments.py --unit homebutton/hbm_value`.
  * SHAPES.    The text writer: hbmTextWriterDrawLine / hbmTextWriterDraw take a typed HbmTextCaret* (a cast local puts
  *            the caret and the writer in swapped registers); a newline is compared as L'\n' (cmplwi); BeginDraw halves
@@ -125,6 +125,7 @@
 #include "homebutton/hbm_value.h"
 #include "homebutton/hbm_hermite.h"
 #include "homebutton/hbm_kb_event.h"
+#include "menu/menu_sysmsg.h"
 #include "homebutton/hbmTextWriterGetTextColor.h"
 #include "homebutton/hbmPanelIsReadyToCommit.h"
 #include "nw4r/ut_Rect.h"
@@ -1982,6 +1983,33 @@ void* fn_8055CD20(void* self, s32 flag)
     return self;
 }
 
+extern SysKbdHandlerBase hbm_kb_default_handler;
+
+/* 0x8055CAD0 (0x64): Starts the keyboard's Vu object with its allocator and resources, no parts, and the default
+ * handler when the caller gives none. */
+SysKbdVuObject::SysKbdVuObject(MEMAllocator* allocator, nw4r::lyt::ResourceAccessor* resources,
+                               SysKbdHandlerBase* handler)
+{
+    mAllocator = allocator;
+    mResources = resources;
+    field_0x0C = 0;
+    mInput = 0;
+    mSoftKeyboard = 0;
+    mSlidePart = 0;
+    mPanel = 0;
+    mPredictPart = 0;
+    mCanceller = 0;
+    mAuxPart = 0;
+    mList = 0;
+    mHandler = handler;
+    field_0x34 = 1;
+    field_0x38 = 1;
+    field_0x3C = 1;
+    if (handler == 0) {
+        mHandler = &hbm_kb_default_handler;
+    }
+}
+
 /* Runs slot 0xCC on a 16:9 screen and slot 0xD0 otherwise, recording which in +0x3C. */
 static inline void hbmVuApplyAspect(VuObject* self)
 {
@@ -2441,6 +2469,9 @@ public:
 HbmKbSignPanel::~HbmKbSignPanel()
 {
 }
+/* The keyboard object's default handler; its static initialiser stores the class table. */
+SysKbdHandlerBase hbm_kb_default_handler;
+
 /* ---------------------------------------------------------------------------------------------------
  * adjustor thunks: the retail body is `subi r3,r3,N; b <deleting destructor>` (the flag passes through)
  * ------------------------------------------------------------------------------------------------ */

@@ -264,7 +264,6 @@ void mhchar_reset(void*);
 void mhchar_draw_mode_set(void*, s32);
 void mhchar_model_create(MHchar*, u32*, u32, s32);
 void res_mdl_copy_ctor(void*, void*);
-extern s32 ef_system_memory_manager(void*);
 extern void* fn_800A5484(void*);
 extern void* fn_800A5A90(void*, void*, void*, u32);
 

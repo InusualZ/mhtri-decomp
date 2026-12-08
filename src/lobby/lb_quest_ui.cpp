@@ -342,8 +342,8 @@ void lb_kitchen_open(_PLW* npc, s32 arg) {
 }
 
 /* 0x8038F748 (0x4): Closes the kitchen screen. */
-s32 lb_kitchen_close(void) {
-    return lb_panel_close();
+void lb_kitchen_close(void) {
+    lb_panel_close();
 }
 
 /* 0x8038F74C (0x138): Shows ingredient page `page`: copies its six rows and marks each one pickable when the meal is
@@ -1889,8 +1889,8 @@ void lb_trade_open(s32 arg, LbTradeSource* source) {
 }
 
 /* 0x80392960 (0x4): Closes the trade screen. */
-s32 lb_trade_close(void) {
-    return lb_panel_close();
+void lb_trade_close(void) {
+    lb_panel_close();
 }
 
 /* 0x80392964 (0xE8): The state bits of one offer: 1 when its stock (box or pouch, `dest`) is gone, 4 when it is short,

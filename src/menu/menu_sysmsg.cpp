@@ -205,22 +205,6 @@ public:
     /* +0x0C */ HkbManager* manager;
 };
 
-/* The keyboard object's event handler: the slots the keyboard calls when it plays a sound, finishes, cancels or moves
- * its cursor.  size: 0x4 */
-class SysKbdHandlerBase {
-public:
-    /* slot +0x008 */ virtual void onInit() {}
-    /* slot +0x00C */ virtual void onCalc() {}
-    /* slot +0x010 */ virtual void onDraw() {}
-    /* slot +0x014 */ virtual void onSound(s32 id) {}
-    /* slot +0x018 */ virtual void onCancel() {}
-    /* slot +0x01C */ virtual void onSubmit() {}
-    /* slot +0x020 */ virtual void onClose() {}
-    /* slot +0x024 */ virtual void onGesture(s32 index) {}
-    /* slot +0x028 */ virtual void onGestureClose() {}
-    /* slot +0x02C */ virtual void onCursorMode(s32 mode) {}
-};
-
 /* The driver's handler: plays the keyboard's sounds, ends the input and follows its cursor mode.  size: 0x4 */
 class SysKbdHandler : public SysKbdHandlerBase {
 public:

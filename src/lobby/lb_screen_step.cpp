@@ -22,7 +22,7 @@
  *  - `lb_smith_kakou_preview_set`: the same argument order for `lb_scroll_materials_set`'s recipe address (8 bytes);
  *  - `lb_smith_make_preview_set`: the three gun-part records' stack slots (retail ascending, a 4-byte gap after the
  *    first);
- *  - `lb_smith_kakou_open`, `lb_smith_deco_info_draw`: retail narrows the argument in its
+ *  - `lb_smith_deco_info_draw`: retail narrows the argument in its
  *    own register (`clrlwi r4,r4`/`extsb r4,r4`), ours through r0;
  *  - `lb_smith_pl_turn_step`: retail returns from the busy test through `bne`/`b` (4 bytes; nested, else-return and
  *    inline-helper shapes all give `beq`);
@@ -44,6 +44,7 @@
  * SHAPES. `lb_smith_detach_list_build` declares `deco`, `id`, `flags`, `i` in that order (regsim plan order).
  * SHAPES. `lb_smith_kakou_step` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. lb_smith_make_step declares its locals in the order regsim plan 1 gave (99.98 -> 100).
+ * SHAPES. `lb_smith_kakou_open` picks its list slot with an if/else assignment of the `u8` (a `?:` narrows through r0).
  */
 #include "types.h"
 
@@ -1818,8 +1819,13 @@ void lb_smith_kakou_preview_set(LbSmithWork* self)
 /* 0x80362D6C (0x60): opens the box pane for the weapon or armour upgrade page. */
 void lb_smith_kakou_open(LbSmithWork* self)
 {
-    u8 slot = self->top_0x0A0.cursor_0x00 == 0 ? 7 : 8;
+    u8 slot;
 
+    if (self->top_0x0A0.cursor_0x00 == 0) {
+        slot = 7;
+    } else {
+        slot = 8;
+    }
     lb_list_pane_init((struct LbEntryPane*)&self->pane_0x3A4, slot, self->plw_0x204);
     self->model_set_0x008 = 0;
     lb_smith_pl_turn_reset(self->plw_0x204);

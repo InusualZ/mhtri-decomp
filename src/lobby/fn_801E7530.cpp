@@ -23,6 +23,7 @@
  * FLAGS. lb_hunt_info_draw takes a scoped `#pragma opt_loop_invariants off`.
  * FLAGS. lb_farm_seed_ck takes a scoped `#pragma opt_common_subs off`.
  * FLAGS. lb_daily_menu_roll takes a scoped `#pragma opt_strength_reduction off` (584 B, equal to retail).
+ * SHAPES. `lb_part_recs_reset` steps `src`, `i`, `dst` in that order at the end of a `while` body (retail's increment order).
  * SHAPES. `lb_farm_plot_tabs_draw` declares `plot` before `frame` (the regsim plan order).
  * RESIDUALS. lb_talk_screen_open: retail reloads the `kind` byte (`lbz r0,2(r31)`) for the page-count test where ours reuses the
  *   masked parameter (`clrlwi r0,r30,24`); reading it through `lobby_w.menu_0xAC` again measures 91.7 (+12 B) and an
@@ -46,7 +47,7 @@
  *    i r29/frame r27; the three declaration orders tried measure equal or worse);
  *  - `lb_count_add_cap99`: retail returns through `ble` + `clrlwi`, ours through `blelr`;
  *  - `lb_farm_harvest`, `lb_trade_page_draw`, `lb_farm_seed_list_draw`, `lb_farm_seed_info_draw`,
- *    `lb_part_recs_reset`, `lb_talk_screen_open`,
+ *    `lb_talk_screen_open`,
  *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`, `lb_farm_plot_info_draw`,
  *    `lb_part_slot_open_ck`, `lb_farm_plot_days_get`: register colouring;
  *  - flipcheck: `.data` (2344 B) and `.sdata` (232 B) are claimed but not emitted (the tables are declared, not
@@ -1117,10 +1118,13 @@ void lb_part_recs_reset(void)
     s32 i;
 
     dst = (LbPartRec*)(lobby_world_block + 0x3F98);
-    for (i = 0, src = (const LbPartRec*)lbl_805B7F28; i < 0xD; i++) {
+    i = 0;
+    src = (const LbPartRec*)lbl_805B7F28;
+    while (i < 0xD) {
         lb_part_rec_copy(dst, src);
-        dst++;
         src++;
+        i++;
+        dst++;
     }
 }
 

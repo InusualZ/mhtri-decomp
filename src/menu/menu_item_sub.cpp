@@ -13,7 +13,7 @@
  *   `menu_item_sub_page14_title_draw`, `menu_item_sub_page09_rows_build`, `menu_item_sub_comment_text`,
  *   `menu_item_sub_team_text`, and the registry names `lb_title_owned_ck`, `lb_title_range_find`, `net_entry_post`,
  *   `menu_entry_window_draw` (lane menu-item-sub).
- * RESIDUALS. menu_item_sub_page14_draw: retail compares the 2 and 3 arms with signed `cmpwi` after the unsigned `cmplwi 1; ble`; the plain `u8` switch (56 B), an if-chain (44 B) and the pragma sweep measure lower.
+ * SHAPES. menu_item_sub_page14_draw tests `field_0x001 > 1` first, then switches on `(s32)` for arms 2 and 3 (retail's unsigned `cmplwi 1` then signed `cmpwi 2/3`); the block order of the three tails still differs (retail: card, title, card; ours: title, card) - a plain `u8` switch, an if-chain, an `else` wrapped switch and a `default` range test measure lower.
  * RESIDUALS. menu_item_sub_page14_draw: dump 03 lowers the switch to an `cmpli` (unsigned) chain; retail compares signed (`cmpwi`); `(s32)` and
  *   plain operand spellings lower the row.
  * RESIDUALS. `menu_item_sub_page14_draw`: retail tests 0..1 unsigned (`cmplwi`) and 2/3 signed (`cmpwi`); an `int` switch
@@ -576,18 +576,18 @@ s32 menu_item_sub_page14_step(MenuSlot* slot) {
 
 /* 0x8036BB1C (0x30): draws page 14: the title list while it is open, else the card. */
 void menu_item_sub_page14_draw(MenuSlot* slot) {
-    switch ((u32)slot->field_0x001) {
-    case 0:
-    case 1:
-        menu_item_sub_page14_card_draw(slot);
-        break;
-    case 2:
-        menu_item_sub_page14_title_draw(slot);
-        break;
-    case 3:
-        menu_item_sub_page14_card_draw(slot);
-        break;
+    if (slot->field_0x001 > 1) {
+        switch ((s32)slot->field_0x001) {
+        case 2:
+            menu_item_sub_page14_title_draw(slot);
+            return;
+        case 3:
+            break;
+        default:
+            return;
+        }
     }
+    menu_item_sub_page14_card_draw(slot);
 }
 
 /* 0x8036BB4C (0x2A4): draws the guild card: the title, the comment, the cursor and the help line. */

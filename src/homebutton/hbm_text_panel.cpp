@@ -4030,11 +4030,11 @@ Vec2f hbmPanelGetTextOrigin(HbmPanelView* self)
 {
     Vec corner;
     Vec2f origin;
-    f32 left = self->textRect.left;
     f32 bottom = self->textRect.bottom;
+    f32 left = self->textRect.left;
 
-    corner.y = bottom;
     corner.x = left;
+    corner.y = bottom;
     corner.z = 0.0f;
     PSMTXMultVec(self->textMtx, &corner, &corner);
     origin.x = corner.x;

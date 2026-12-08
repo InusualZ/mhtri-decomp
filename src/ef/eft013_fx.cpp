@@ -1395,7 +1395,7 @@ extern "C" void fn_8010AE0C(_EFT013* self) {
                 return;
             }
             if (i == 0) {
-                work->slots[i]->owner_0x44 = self;
+                work->slots[i]->mOwner = self;
             }
         }
         break;

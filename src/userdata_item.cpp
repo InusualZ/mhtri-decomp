@@ -23,6 +23,7 @@
  *   SystemWork field names added for this range.  `userdata_item_total_count` is the map's older name for a pouch-room
  *   query (the sibling of `userdata_item_room_get`), kept.
  * FLAGS. `equip_record_register` and `equip_worn_color_set` take a scoped `#pragma dont_inline on`: the `GXColor` assignment stays a call to the implicit `_GXColor::operator=`, whose kept copy is `__as__8_GXColorFRC8_GXColor` (0x8004C4F0, emitted here).
+ * SHAPES. `userdata_save_import` copies the four random-ring halfwords in a `for (i < 4)` loop (MWCC unrolls it with the `system_w` address first).
  * SHAPES. `item_box_take` holds the box capacity (a `u16` return) in an `s32`.
  * RESIDUALS. register allocation or scheduling only (no source shape found): item_box_take, item_box_store, item_slots_store,
  *   userdata_item_consume, userdata_equip_box_rec_get/set/add/add_new, userdata_new_game_init (the arena-row loop's
@@ -848,10 +849,10 @@ extern "C" void userdata_save_import(const u8* src)
     Q_UserData* user = get_userdata();
 
     memcpy(user, src, 0x6000);
-    system_w.field_0x18[0] = user->seed_0x3920[0];
-    system_w.field_0x18[1] = user->seed_0x3920[1];
-    system_w.field_0x18[2] = user->seed_0x3920[2];
-    system_w.field_0x18[3] = user->seed_0x3920[3];
+    s32 i;
+    for (i = 0; i < 4; i++) {
+        system_w.field_0x18[i] = user->seed_0x3920[i];
+    }
     system_w.field_0x890 = user->profile_0x001C;
 }
 

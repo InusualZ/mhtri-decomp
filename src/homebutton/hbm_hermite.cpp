@@ -14,14 +14,15 @@
  *            __sinit_\hbm_hermite_cpp (retail 0x8055F6E8) with its .ctors entry.
  * SHAPES.    hbmKanaTogglePair tests `other != 0x3000` first; the toggles return `toggled` when it differs; hbmKanaCycle
  *            reads the table element twice and keeps the `else return c;` (retail's two return blocks).
+ * SHAPES.    hbmToWideChar reads hkb_cellphone_letter_tables (homebutton/hkb_cellphone_keys.h) as an unsized array: retail
+ *            addresses it with `lis`/`@l` pairs, a sized declaration gives `@sda21`.
  * SHAPES.    hbmVec4Set takes (y, w, z, x): the parameter order that reproduces retail's register assignment.
  * FLAGS. hbmKanaToggleDakuten takes a scoped `#pragma opt_propagation off`.
  * RESIDUALS. hbmKanaToggleDakuten: r30/r31 swapped between the parameter and the inlined toggle's result (281
  *            instructions, 81 words differ); local declaration order, a parameter copy and return forms do not move it.
  * RESIDUALS. hbmHermite: same 20-instruction sequence, but retail keeps the quotient in f1 (`fdivs f1,f8,f0`) where
  *            ours uses f0, which recolours every temporary after it; operand orders and local spellings do not move it.
- * RESIDUALS. Unwritten: hbmToWideChar reads the unclaimed .sdata pair 0x80794638 (8 bytes, only it reads it; request
- *            hbm-misc#93 for the claim); hbmToFullWidth builds its local table pair from .sdata2 0x8079D718, which points at
+ * RESIDUALS. Unwritten: hbmToFullWidth builds its local table pair from .sdata2 0x8079D718, which points at
  *            0x80652310/0x80652328 inside homebutton/hbm_value.cpp's .data claim (seam, request hbm-misc#92).
  * RESIDUALS. Seam: this unit's .sdata2 pair points at 0x80652310/0x80652328, so this TU's .data starts at 0x80652310,
  *            not at the registered 0x80652340 (homebutton/hbm_value.cpp's claim ends there).
@@ -37,6 +38,7 @@
 #include "homebutton/hbm_vu_object.h"
 #include "homebutton/hbm_hermite.h"
 #include "MSL_C/wstring.h"
+#include "homebutton/hkb_cellphone_keys.h"
 
 /* ---------------------------------------------------------------------------------------------------
  * helpers that live in other splits.  They sit in the unsplit `main` band (fn_80501xxx / fn_8054xxx /
@@ -148,6 +150,19 @@ static inline u16 hbmKanaTogglePair(const HbmKanaPair* pair, u16 c)
                 return other;
             return c;
         }
+    }
+    return c;
+}
+
+/* 0x8055EAF0 (0x78): Maps `c` from the upper-case letter table to the same slot of the lower-case one; unchanged when
+ * it is not an upper-case letter. */
+u16 hbmToWideChar(u16 c)
+{
+    wchar_t* upper = hkb_cellphone_letter_tables[1];
+    u16* found = wcschr((const u16*)upper, c);
+
+    if (found != 0) {
+        return hkb_cellphone_letter_tables[0][found - (u16*)upper];
     }
     return c;
 }

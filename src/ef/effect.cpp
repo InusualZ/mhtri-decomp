@@ -21,12 +21,11 @@
  * FLAGS. fn_800F9E04 takes scoped `#pragma opt_propagation off` + `opt_loop_invariants off`.
  * SHAPES. fn_800F9E04: `color` and the second loop's index `j` (s32, a field index 0..0xFF) are function-scope locals declared first
  *   (regsim plan 1).
- * RESIDUALS. effect_retire: calling `nw4r::ef::Effect::Calc` through `ef/ef_effect.h` does not compile here (`ef.h` carries the stub `Effect`).
- * RESIDUALS. 4 partial rows:
+ * RESIDUALS. 3 partial rows:
  *  - `fn_800FA450`: retail sets `j = 0` before copying `stage_effect_block_get()` into `rec` (`li r30,0` ahead of `mr r31,r3`;
  *    a `for (j = 0, rec = ...)` header and a separate `j = 0;` measure no better); declarations follow regsim's plan;
- *  - `effect_retire`, `effect_layer_reset`: retail's virtual calls stage the table in r12 (`lwz r12,0(r3);
- *    lwz r12,N(r12)`); the typed-table views here stage it in r4/r5 - the real classes (`nw4r::ef::Effect`,
+ *  - `effect_layer_reset`: retail's virtual call stages the table in r12 (`lwz r12,0(r3);
+ *    lwz r12,N(r12)`); the typed-table views here stage it in r4/r5 - the real class (
  *    `MemoryManagerBase`) are not declarable from this unit without a second copy of their definitions;
  *  - `fn_800FA5D4`: the four copy-constructor temporaries and handles are declared at function scope (tex tev, tex chan,
  *    handle tev, handle chan), which gives retail's stack slots 0x14/0x10/0xC/0x8 (per-block declarations gave 0x14/0xC/0x10/0x8);
@@ -64,33 +63,22 @@
 
 struct EftHandle;
 
-/* The `nw4r::ef::Effect` virtual table as `effect_retire` reads it (the effect's class owns it): slot +0x18 is
- * `Calc`. */
-typedef struct EftEffectTable {
-    /* +0x00 */ u8 pad_0x00[0x18]; /* the RTTI word, the this-offset and the four slots before `Calc` */
-    /* +0x18 */ void (*calc)(struct EftHandle* self, bool flag);
-} EftEffectTable; /* size: 0x1C - lower bound, an approximation */
-
 /* One pooled effect instance (`fn_800A51D8` returns it).  It carries its virtual table at +0x1C and its root
  * position at +0x9C. */
 typedef struct EftHandle {
     /* +0x00 */ u8 pad_0x00[0x1C];
-    /* +0x1C */ EftEffectTable* table_0x1C;
+    /* +0x1C */ void* vptr_0x1C; /* `nw4r::ef::Effect`'s class table */
     /* +0x20 */ u8 pad_0x20[0x7C];
     /* +0x9C */ nw4r::math::VEC3 pos_0x9C;
 } EftHandle; /* size: 0xA8 - lower bound, an approximation */
 
 /* The effect system's memory manager as `effect_layer_reset` reads it: its virtual table (`MemoryManagerBase`'s,
  * not this unit's), whose slot +0x0C is `GarbageCollection`. */
-struct EftMemoryManagerView;
-typedef struct EftMemoryManagerTable {
-    /* +0x00 */ u8 pad_0x00[0x0C]; /* the RTTI word, the this-offset and the destructor slot */
-    /* +0x0C */ void (*garbage_collection)(struct EftMemoryManagerView* self);
-} EftMemoryManagerTable; /* size: 0x10 - lower bound, an approximation */
-
-typedef struct EftMemoryManagerView {
-    /* +0x00 */ EftMemoryManagerTable* table;
-} EftMemoryManagerView; /* size: 0x04 - lower bound, an approximation */
+class EftMemoryManagerView {
+public:
+    virtual ~EftMemoryManagerView(); /* slot +0x08 */
+    virtual void GarbageCollection(); /* slot +0x0C */
+}; /* size: 0x04 - lower bound, an approximation (declared only: the class table is emitted by its owner) */
 
 /* The effect-record the emitter loop walks (`fn_802B0420` returns the base of four 0x34-byte slots).
  * `mode_0x00` is the shape id `fn_800FA208` switches on; +0x04 / +0x14 are the per-mode parameter
@@ -315,7 +303,7 @@ extern "C" void effect_layer_reset(void) {
         ef_system_retire_group(effect, i);
     }
     EftMemoryManagerView* mm = (EftMemoryManagerView*)ef_system_memory_manager(effect);
-    mm->table->garbage_collection(mm);
+    mm->GarbageCollection();
     s32 handle = ef_resource_instance();
     ef_resource_remove_all_effect_projects();
     ef_resource_remove_all_texture_projects(handle);
@@ -395,9 +383,9 @@ u32 effect_move(nw4r::ef::Effect* effect) {
     return 1;
 }
 
-/* 0x800F996C - runs the effect's virtual `Calc` with `flag != 0`. */
+/* 0x800F996C (0x1C) - runs the effect's virtual `Calc` with `flag != 0`. */
 extern "C" void effect_retire(EftHandle* handle, u32 flag) {
-    handle->table_0x1C->calc(handle, flag != 0);
+    ((nw4r::ef::Effect*)handle)->Calc(flag != 0);
 }
 
 /* 0x800F9988 - colour the whole effect with a white default alpha. */

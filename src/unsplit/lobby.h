@@ -377,7 +377,7 @@ extern LbNpcMoveSpot lbl_805B8F70[3];
 void* lb_goods_pair_row_get(u16 id);
 void* lb_goods_flag_row_get(u16 id);
 s32 spr_data_copy(s16 *, void *);
-s32 lb_goods_sale_close(void);
+void lb_goods_sale_close(void);
 s32 lb_goods_count_get(u16, u8);
 s32 lb_goods_sale_list_build(void *);
 s32 lb_goods_sale_step(void *);
@@ -419,7 +419,7 @@ s32 lb_list_row_draw(s32, s16 *, s32, s32);
 s32 lb_item_cell_draw_layout1(u16, u16, s16 *, s32, s32, s32, s32);
 s32 lb_item_cell_draw_layout10(u16, s32, s16 *, s32, s32, s32, s32);
 #ifndef MHTRI_LOBBY_LB_LIST_INIT_H
-s32 lb_panel_close(void);
+void lb_panel_close(void);
 #endif
 s32 lb_talk_page_open(s32);
 s32 lb_talk_page_mode_reset(void);
