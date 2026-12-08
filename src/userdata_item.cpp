@@ -24,6 +24,7 @@
  *   query (the sibling of `userdata_item_room_get`), kept.
  * FLAGS. `equip_record_register` and `equip_worn_color_set` take a scoped `#pragma dont_inline on`: the `GXColor` assignment stays a call to the implicit `_GXColor::operator=`, whose kept copy is `__as__8_GXColorFRC8_GXColor` (0x8004C4F0, emitted here).
  * SHAPES. `userdata_save_import` copies the four random-ring halfwords in a `for (i < 4)` loop (MWCC unrolls it with the `system_w` address first).
+ * SHAPES. `userdata_equip_box_set` holds the box capacity in a `u16` local before the bounds test (the `index`/capacity `clrlwi` pair takes retail's registers).
  * SHAPES. `item_box_take` holds the box capacity (a `u16` return) in an `s32`.
  * RESIDUALS. register allocation or scheduling only (no source shape found): item_box_take, item_box_store, item_slots_store,
  *   userdata_item_consume, userdata_equip_box_rec_get/set/add/add_new, userdata_new_game_init (the arena-row loop's
@@ -2043,7 +2044,8 @@ extern "C" void userdata_equip_box_set(Q_UserData* user, u16 index, const _EQUIP
 {
     _EQUIP* rec;
 
-    if (index < userdata_box_capacity(user)) {
+    u16 cap = userdata_box_capacity(user);
+    if (index < cap) {
         rec = &user->equip_box_0x0E00[index];
         equip_record_copy(rec, equip);
         userdata_equip_rec_flag_set(rec, 0);

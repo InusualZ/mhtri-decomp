@@ -51,7 +51,7 @@
  *  - `lb_combo_rate_get`: the `get_move_work_adrs` result and the row pointer swap r29/r31 (colouring only);
  *  - `lb_s13_skill_list_draw`, `lb_s13_entry_list_draw`: one argument load scheduled before the flag test, and the
  *    callee-saved colours (the best declaration orders are applied);
- *  - `lb_seen_pad_ck`, `lb_act_row_update`, `lb_act_best_keep`,
+ *  - `lb_seen_pad_ck`, `lb_act_best_keep`,
  *    `lb_dance_list_step`, `lb_s13_slot_list_draw`: register colouring.
  *  - `lb_deli_cost_draw`'s `"%d"` (retail `lbl_80793018`) merges with `lb_combo_rate_sprintf`'s (`lbl_80793008`) in
  *    ours, so `.sdata` carries one copy where retail has two;
@@ -71,8 +71,8 @@
  * FLAGS. scoped `#pragma peephole on` around lb_act_best_keep (99.60 -> 99.73).
  * RESIDUALS. lb_act_best_keep: retail stores the raw `value` byte (r4) while ours stores the extsb copy, the CSE of
  *            the sign extension (regsim EXACT; an `s8 value` local scores 93.65).
- * RESIDUALS. lb_act_row_update: `mr r4,r31` against ours r30; the request copy (r32) is r30 x5 / r31 x2 in retail and
- *            is not a regsim target.
+ * SHAPES. `lb_sub0d_send` takes the serial row (`ShellSerialEntry*`, as the shell pool's call passes it) and reads its player,
+ *            sequence number and word; `lb_act_row_update` passes `row`, not the request.
  * RESIDUALS. mwcc-debugger dump, `lb_s13_entry_list_draw`: regsim 8/8 callee-saved, 7/7 volatile (EXACT, colouring
  *            is not the cause); first divergence insn 28: retail `<DIFF_INSERT>` vs ours `add r3, r29, r4`
  * RESIDUALS. mwcc-debugger dump, `lb_s13_skill_list_draw`: regsim 4/6 callee-saved, 17/17 volatile, best plan cost
@@ -355,7 +355,7 @@ extern "C" {
 /* This unit's own forward declarations (the definitions follow in address order). */
 void lb_seen_bit_set(u8 bit, u8 index);
 void lb_handled_set(u8 unused, u8 index);
-void lb_sub0d_send(u8 index, LbActReq* req, s8 flag);
+void lb_sub0d_send(u8 index, ShellSerialEntry* row, s8 flag);
 void lb_sub0e_send(u8 index, u16 id, u8 flag, u16 value);
 void lb_name_tail_copy(LbNameTail* dst, LbNameTail* src);
 s8* lb_tutorial_page_text_get(u8 kind, u8 set, u8 page);
@@ -685,16 +685,16 @@ void lb_act_handover(u8 unused, LbActReq* req) {
     }
 }
 
-/* Sends the sub-0x0D command with the request's three bytes and its halfword; the act-13 row update calls it. */
-void lb_sub0d_send(u8 index, LbActReq* req, s8 flag) {
+/* Sends the sub-0x0D command with the serial row's player, sequence number and word; the act-13 row update calls it. */
+void lb_sub0d_send(u8 index, ShellSerialEntry* row, s8 flag) {
     LbCmdSub0D cmd;
 
     if (isServerSelectState() != 0) {
         ((NetMsgHeader*)&cmd)->fill(index, 0xD, 0xD);
-        cmd.value_0x04 = req->sel_0x04.bytes_0x00.b_0x01;
-        cmd.index_0x05 = req->sel_0x04.bytes_0x00.c_0x02;
+        cmd.value_0x04 = row->player_0x05;
+        cmd.index_0x05 = row->seq_0x06;
         cmd.flag_0x06 = flag;
-        cmd.word_0x08 = req->mask_0x08.half_0x00;
+        cmd.word_0x08 = row->word_0x08;
         broadcastSessionCommand(&cmd, 0xA);
     }
 }
@@ -709,7 +709,7 @@ void lb_act_row_update(u8 unused, LbActReq* req) {
         if (isReadyCountOne() == 1 && req->sel_0x04.bytes_0x00.c_0x02 == 3 && row->state_0x07 <= 3) {
             row->word_0x08 = req->mask_0x08.half_0x00;
             row->state_0x07 = 4;
-            lb_sub0d_send(row->player_0x05, req, 4);
+            lb_sub0d_send(row->player_0x05, row, 4);
             return;
         }
         serial_state_set_word(row, req->sel_0x04.bytes_0x00.c_0x02, req->mask_0x08.half_0x00);

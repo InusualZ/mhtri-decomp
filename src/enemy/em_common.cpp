@@ -125,7 +125,7 @@
  *    sharing the call is worse); `em_hate_update`: retail loads the four default bands through one base in index
  *    order (a `const` pointer or the statement order is worse);
  *  - `em_nearest_area_get`, `em_part_spot_nearest_get`: retail loads `set->count` first, into a temporary, and
- *    sign-extends it later (reading it before `part` is worse); `em_team_area_alert_set`, `fn_8012D3E0`,
+ *    sign-extends it later (reading it before `part` is worse); `em_team_area_alert_set`,
  *    `em_area_next_get`, `em_hit_mask_get`: a load or `li` hoisted to a different point;
  *  - `em_area_vacant_wait_ck`: `entry` has exactly K = 29 neighbours in the colouring graph, so it stalls and is
  *    coloured before the loop's temporaries (r3 where retail has r5); `em_patrol_step`, `em_owner_slot_update`,
@@ -167,8 +167,8 @@
  *   job's +0x28 slot takes five arguments (the table pointer is only the base register); `em_target_pos_set` hands
  *   `VEC3::operator=` the address of `get_worldworld_pos`'s returned temporary (MWCC warns 10142; a named copy costs a
  *   struct copy and 0x10 bytes of frame).
- * RESIDUALS. fn_8012D3E0: regsim EXACT; retail keeps `clrlwi r31,r3,16` (max) before `li r30,0`, the scheduler swaps
- *            them inside block B2 (dump 06 has retail's order); declaration order and init placement do not move it.
+ * SHAPES. `fn_8012D3E0` declares `max` before `i` and narrows the call result in the statement, `max = (u16)get_move_work_max(2)`: the `clrlwi` then
+ *            precedes `li r30,0` and `max` takes r31 as retail has it (an `u16` local stores the same value but schedules the `li` first).
  * RESIDUALS. em_team_member_claim: a `u8 area_no` local, `(state_sub & 0xFF)` and a `u32` local all still store the
  *            masked copy (-4.8 to -13 B); retail stores the raw r30.
  * RESIDUALS. mwcc-debugger dump, `em_team_member_claim`: regsim 3/3 callee-saved, 11/11 volatile (EXACT, colouring
@@ -5292,10 +5292,10 @@ extern "C" u32 em_team_mate_state_ck(_ENEMY_WORK* enemy, u32 kind, u32 slot)
 /* The first attacker slot whose per-kind predicate `em_team_mate_state_ck` accepts the enemy. */
 extern "C" s32 fn_8012D3E0(_ENEMY_WORK* enemy, u8 kind)
 {
-    u16 max;
+    s32 max;
     s32 i;
 
-    max = get_move_work_max(2);
+    max = (u16)get_move_work_max(2);
     for (i = 0; i < max; i++) {
         if (em_team_mate_state_ck(enemy, kind, (u8)i) == 1) {
             return (u8)i;

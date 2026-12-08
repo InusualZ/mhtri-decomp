@@ -81,8 +81,8 @@
  *    0xD50; every compared section differs in bytes, and five symbols other units reference are not defined here
  *    (`pl_steps_kind0`, `pl_steps_kind0_slot3`, `pl_steps_guard_kind0`, `pl_steps_guard_walk_kind0`, `set_demo_equip_data_func`).
  *  - compiler: the unit is built by the `Pl` library's Wii/1.0, but Wii/1.3 compiles this source to retail's bytes in
- *    four rows 1.0 cannot reach (`pl_net_slot_bind`'s single `clrlwi` after the fourth `ori`, `Get_equip_rare`,
- *    `pl_weapon_record_read`, `fn_8027B0BC`'s `stb`s into `q + 0x5E1` with no `clrlwi`) and loses none;
+ *    three rows 1.0 cannot reach (`pl_net_slot_bind`'s single `clrlwi` after the fourth `ori`, `Get_equip_rare`,
+ *    `fn_8027B0BC`'s `stb`s into `q + 0x5E1` with no `clrlwi`) and loses none;
  *    every other row is byte-identical between the two.  `fn_80271AD8`/`fn_802724E8`/`equip_skill_points_get` are written in the forms both versions
  *    match (`lvl = lvl + x`, `*count = *count + 1`, `v = v + r[N]`);
  *  - `pl_net_slot_bind`: under Wii/1.0 the seven `set_valid |= bit` stores keep a `clrlwi` after every second `ori`
@@ -161,6 +161,7 @@
  *    0x2178, 0x1D8, 0x928 and 0xD50; every compared section differs in bytes.
  *  - `equip_color_table`/`armor_color_table` (0x805C6238/0x805C6278) are this unit's `.data`, read through `extern`
  *    declarations until the section is emitted.
+ * SHAPES. `pl_weapon_record_read` adds the skill bonus as `+= (s16)0x32`: an operand of the field's own type stores the field raw, where `+= 0x32` keeps an `extsh`.
  * SHAPES. `pl_impact_pos_get` builds the pose vector as `VEC3(*(const Vec*)(pl_rig_pose_drawn + weapon * 0x18 + 0xC))`
  *   over the byte table: a `_VEC3::as_vec()` call on a typed `PlSeVecPair` row computes the temporary's address after
  *   the table offset where retail computes it first (97.90 %), so the cast stays.
@@ -239,8 +240,9 @@
  *    `id == row[0]` (the rotated loop); `equip_gun_bonus_ck` opens with the `return 0` guard for non-gun kinds.
  * FLAGS. scoped `#pragma optimization_level 2` around equip_deco_slots_get (retail keeps the u8 mask `clrlwi
  *        r0,r3,24` before the `> 3` test).
- * RESIDUALS. pl_parts_set: the table pointer load is in r7 (r39) where ours reuses r6, and ours hoists `li r5,0`;
- *            dropping the `g` local or holding the rig in a local changes nothing.
+ * SHAPES. `pl_parts_set` takes the table row and the work record as a base pointer and then `+= player`
+ *            (`obj = g->table; obj += player;`), not as `&base[player]`: that keeps retail's separate table register and
+ *            schedules the final `li r4,0` after the record address.
  * RESIDUALS. Pl_motion_input_ck: retail's `return 1` block is shared by the range test and `case 4` (`ble` to the
  *            tail) and `return 0` falls out last; the natural switch measures 94.47 and a 4/6/7/8 case group 93.68,
  *            so the loop form stays at 99.24.
@@ -418,7 +420,8 @@ u32 pl_parts_set(s32 player, u8 part, s32 value)
     if (g == NULL) {
         return 0;
     }
-    obj = &g->table[player];
+    obj = g->table;
+    obj += player;
     if (obj->group[3][part] == value) {
         return 0;
     }
@@ -428,7 +431,9 @@ u32 pl_parts_set(s32 player, u8 part, s32 value)
     obj->part_flag_0x0B[part] = 1;
     obj->group[0][part] = value;
     obj->state[part] = 2;
-    ((PlSeRig*)pl_global->objects[player].model_0x13C)->field_0x9C0[part] = 0;
+    _PLWORK* work = pl_global->objects;
+    work += player;
+    ((PlSeRig*)work->model_0x13C)->field_0x9C0[part] = 0;
     return 1;
 }
 
@@ -4718,7 +4723,7 @@ extern "C" void pl_weapon_record_read(struct _PLW* plw, struct _EQUIP* equip)
     plw->field_0x56A = rec->level_a;
     plw->field_0x56E = (s16)(rec->level_b * 0x32 + 0x96);
     if (Pl_Skill_ck(plw, 0x17) == 1U) {
-        plw->field_0x56E += 0x32;
+        plw->field_0x56E += (s16)0x32;
     }
     if (plw->field_0x56E > 0x1C2) {
         plw->field_0x56E = 0x1C2;
