@@ -41,7 +41,6 @@
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers */
 #include "ef/pRoot.h"
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_state_flags_set_c1 ((void (*)(void*, u8, u8))eft_state_flags_set)
 
 /* ---------------------------------------------------------------------------------------------------
  * the two per-family `_EFT::work_0x38` blocks

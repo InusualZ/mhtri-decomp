@@ -51,11 +51,11 @@ void fn_801281F8(struct _ENEMY_WORK* work);
 void em_act_arm_unless_down(struct _ENEMY_WORK* self, u8 a, u8 b);
 /* 0x80126324 - the motion/area setter: r3 `self`, a byte r4 and a scalar r5 (it folds `self->area_no & 0xF` into
  * the id's high byte and passes `clrlwi r6,r31,24` on to 0x8012B380) plus the f32 blend f1 it stores at +0x384. */
-void em_move_target_set(struct _ENEMY_WORK* self, u32 a, u32 b, f32 c);
+void em_move_target_set(struct _ENEMY_WORK* self, u8 point, u8 mode, f32 speed);
 void em_hit_window_set(struct _ENEMY_WORK* self, u8 a, u32 b, u32 c);
 /* 0x8012B380 - r3 `self` and three scalars; the motion/state setter the action band calls after `em_mot_end_ck`
  * reports done. */
-void em_reaction_req(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
+void em_reaction_req(struct _ENEMY_WORK* self, u8 kind, u8 sub, u8 index);
 /* 0x80127FE4 / 0x801280AC - one `self` argument, no return. */
 void em_action_finish_fall(struct _ENEMY_WORK* self);
 void em_action_finish_walk(struct _ENEMY_WORK* self);
@@ -69,7 +69,7 @@ void em_target_pos_set(struct _ENEMY_WORK* work, VEC3* pos);
 void em_timers_update(struct _ENEMY_WORK* work);
 void em_ground_probe(struct _ENEMY_WORK* work);
 void em_cell_span_update(struct _ENEMY_WORK* work);
-void em_area_change(struct _ENEMY_WORK* work, s32 arg1);
+void em_area_change(struct _ENEMY_WORK* self, u8 quiet);
 void em_hate_update(struct _ENEMY_WORK* work);
 
 /* 0x801251D0 - two views of one body, which forwards r3/r4/r5 to 0x80124C5C: the C consumers pass the table in r3
@@ -81,7 +81,8 @@ void em_se_tbl_play(u32 a, u32 b, u32 c);
 #endif
 u32 em_area_roam_pick(struct _ENEMY_WORK* self, u16 a);
 u8 em_area_break_ck(struct _ENEMY_WORK* self, u8 area);
-u32 em_pack_area_pick(struct _ENEMY_WORK* self, u32 a, u32 b, u16 c, void* d, void* e);
+u32 em_pack_area_pick(struct _ENEMY_WORK* self, u8 team, u8 area, u16 rate, struct EmStaminaGate* mate_gates,
+                      struct EmStaminaGate* area_gates);
 u32 em_area_leave_ck(struct _ENEMY_WORK* self);
 void fn_80128AEC(struct _ENEMY_WORK* self, u32 a, u32 b);
 void em_combat_reset(struct _ENEMY_WORK* self);
@@ -98,9 +99,9 @@ void em_action_finish_swim(struct _ENEMY_WORK* self);
 /* 0x80129724 - r3 (`self`) and one scalar argument (every call site sets r4). */
 void em_hit_window_clear(struct _ENEMY_WORK* self, u32 a);
 /* 0x80127CC4 - installs the enemy data's default hit-part record for slot `slot`. */
-void em_part_rec_reset(struct _ENEMY_WORK* self, u32 slot);
+void em_part_rec_reset(struct _ENEMY_WORK* self, u8 part);
 /* 0x80127D20 - installs the enemy data's alternate hit-part record `sel` for slot `slot`. */
-void em_part_rec_alt_set(struct _ENEMY_WORK* self, u32 slot, u32 sel);
+void em_part_rec_alt_set(struct _ENEMY_WORK* self, u8 part, u8 alt);
 
 /* 0x80129744 - r3 `self` only; the action band's release hook (`enemy/em009_act.cpp`'s `fn_80389E1C` calls it when
  * its sub-state count reaches 4). */
@@ -109,7 +110,7 @@ void em_owner_slot_set(struct _ENEMY_WORK* self, u8 a);
 void fn_8012554C(struct _ENEMY_WORK* self);
 u8 fn_80125F88(u32 idx);
 u32 enemy_kind_same_ck(u32 a, u32 b);
-u32 fn_80125FF0(u32 a, u32 b);
+u32 fn_80125FF0(u8 a, u8 b);
 /* 0x8012A9E8 - r3 the `_ENEMY_WORK`, r4/r5/r6 three byte pointers the effect spawner (`ef/eft_slot.cpp`) hands
  * over. */
 void em_target_select(struct _ENEMY_WORK* self, u8* a, u8* b, u8* c);
@@ -133,7 +134,7 @@ f32* em_sight2_get(struct _ENEMY_WORK* self);
 void fn_80129864(struct _ENEMY_WORK* self);
 void fn_80129984(struct _ENEMY_WORK* self);
 u32 fn_8012B5C4(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
-void em_target_refresh(void);
+void em_target_refresh(struct _ENEMY_WORK* self);
 
 #ifdef __cplusplus
 }

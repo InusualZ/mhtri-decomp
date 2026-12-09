@@ -15,11 +15,12 @@
  *   MWCC's `__sinit_\eft029_cpp`.
  * RESIDUALS. none in code.  `.data` is 0xFC of the claim's 0x100 (the claim's last
  *   word is the link's alignment fill).
- * SHAPES. The vector helpers are called through their by-value spellings (`EFT_FOCUS_POS`, `VEC3_SUB`, `VEC3_ADD`,
+ * SHAPES. The vector helpers are called through their by-value spellings (`get_camera_target_pos`, `VEC3_SUB`, `VEC3_ADD`,
  *   `VEC3_SCALE`): retail builds every result in a compiler temporary in call order, which explicit out-locals do not
  *   reproduce.  The zone test is read as a `u8` return (raw `stb`); the colour bytes are `(c >> n) & 0xFF`; the type
  *   compares in `eft028_move_scaled` are `(s32)`; `eft028_move_view_fade` hoists its scale into a local and its player
  *   scan steps `n++, pl++` in that order.  `eft028_capsule_ends` is a global array of a `VEC3(x, y, z)`-constructed vector.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): EFT_ZONE_TEST (direct call regresses 1 function(s), first eft028_move_zone_pulse 100.00 -> 99.32).
  */
 
 #include "types.h"
@@ -85,7 +86,6 @@ struct _EFT029_PLAYER {
 
 /* The by-value spellings of the out-pointer vector helpers (the result pointer is the hidden first argument either
  * way): retail builds each result in a compiler temporary, in call order. */
-#define EFT_FOCUS_POS ((nw4r::math::VEC3 (*)(void))get_camera_target_pos)
 
 /* The zone test returns a byte (`stb r3` with no mask). */
 #define EFT_ZONE_TEST ((u8 (*)(nw4r::math::VEC3*, PlCapsuleBox*))pl_capsule_point_ck)
@@ -431,7 +431,7 @@ extern "C" void eft028_move_view_fade(_EFT* self)
         self->state_0x05++;
         return;
     }
-    focus = *(&EFT_FOCUS_POS());
+    focus = *(&get_camera_target_pos());
     cam = *(&get_camera_pos());
     if (cam.y > 0.0f || camera_mode1_ck() == 1) {
         keep = work->count;
@@ -615,7 +615,7 @@ extern "C" void eft028_move_view(_EFT* self)
         self->state_0x05++;
         return;
     }
-    focus = *(&EFT_FOCUS_POS());
+    focus = *(&get_camera_target_pos());
     cam = *(&get_camera_pos());
     switch (self->type_0x02) {
     case 4:

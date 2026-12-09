@@ -57,8 +57,9 @@
  *   declares the scalars in retail's stack order; the trail loop starts with `i = 1, alpha = step`; the name tag's
  *   rank colour is a ternary; the guide width adds `w < 0 ? -w : w` (the `extsh` lands at the join).
  * RESIDUALS. ainpc_page_select_button_ck: `else { down = 1; }`, `down != 1` and the ternary all collapse the
- *            inversion (-20 B); only `else if (down == 0)` keeps retail's second branch, which then carries one
- *            `cmpwi`/`bne` pair retail lacks.
+ *            inversion (-20 B); only an `else if` keeps retail's second branch, and `else if (down < 1)` carries a
+ *            single `bge` where `down == 0` carried a `cmpwi`/`bne` pair (`<= 1` measures the same; `!= 2`, an `s32`
+ *            cast and `u8 down` are lower or equal, `>= 0` folds away).  Retail has no test there at all.
  * RESIDUALS. mwcc-debugger dump, `ainpc_page_select_button_ck`: regsim 4/4 callee-saved, 13/13 volatile (EXACT,
  *            colouring is not the cause); first divergence insn 48: retail `<DIFF_INSERT>` vs ours `cmpwi r31, 0x0`;
  *            size differs from retail
@@ -1849,7 +1850,7 @@ u32 ainpc_page_select_button_ck(CockpitPointerPage* st, u16 trigger, u16 hold)
         if ((u8)(st->step + 253) <= 1) {
             if (down == 1) {
                 down = 0;
-            } else if (down == 0) {
+            } else if (down < 1) {
                 down = 1;
             }
         }

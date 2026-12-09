@@ -13,6 +13,7 @@
  *   `kakou_data` and `deco_sei_tbl_ptr` are the map's names (make, upgrade and decoration recipe tables), and
  *   `lb_screen15_step` was named by the hub pass.  GUESS (from each body and its callers): every `lb_smith_*` function,
  *   `lb_smith_menu_tmpls` and every `LbSmith*` type; the foreign callees this unit named are in the name registry.
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: lobby_net_profile_part1_send (no direct call compiles against the owner declaration (lb_npc)); lb_kakou_icon_build (no direct call compiles against the owner declaration (lb_pane_ui)); lb_equip_cell_draw (no direct call compiles against the owner declaration (lb_pane_ui)); lb_equip_page_draw (direct call regresses lb_eqshop_goods_screen_draw 98.03 -> 97.71).
  * RESIDUALS. Register colouring or instruction scheduling only, unless noted:
  *  - `lb_smith_make_page_build`, `lb_smith_detach_list_build`: the loop's saved registers (the declaration orders are the best a hill climb found);
  *  - `lb_smith_deco_draw`, `lb_smith_attach_draw`, `lb_smith_detach_draw`, `lb_smith_kakou_draw`: retail computes the
@@ -22,7 +23,7 @@
  *  - `lb_smith_kakou_preview_set`: the same argument order for `lb_scroll_materials_set`'s recipe address (8 bytes);
  *  - `lb_smith_make_preview_set`: the three gun-part records' stack slots (retail ascending, a 4-byte gap after the
  *    first);
- *  - `lb_smith_kakou_open`, `lb_smith_deco_info_draw`: retail narrows the argument in its
+ *  - `lb_smith_deco_info_draw`: retail narrows the argument in its
  *    own register (`clrlwi r4,r4`/`extsb r4,r4`), ours through r0;
  *  - `lb_smith_pl_turn_step`: retail returns from the busy test through `bne`/`b` (4 bytes; nested, else-return and
  *    inline-helper shapes all give `beq`);
@@ -44,6 +45,8 @@
  * SHAPES. `lb_smith_detach_list_build` declares `deco`, `id`, `flags`, `i` in that order (regsim plan order).
  * SHAPES. `lb_smith_kakou_step` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. lb_smith_make_step declares its locals in the order regsim plan 1 gave (99.98 -> 100).
+ * SHAPES. `lb_smith_kakou_open` picks its list slot with an if/else assignment of the `u8` (a `?:` narrows through r0).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lobby_net_profile_part1_send_c1 (no direct call compiles against the owner header); lb_kakou_icon_build_c1 (no direct call compiles against the owner header); lb_equip_cell_draw_c1 (no direct call compiles against the owner header); lb_equip_page_draw_c1 (direct call regresses 1 function(s), first lb_smith_make_draw 100.00 -> 98.97); menu_text_block_center_x (direct call regresses 1 function(s), first lb_smith_attach_goods_draw 100.00 -> 99.25).
  */
 #include "types.h"
 
@@ -290,13 +293,9 @@ LbSmithRecipe* deco_sei_tbl_ptr;
 /* Call views (the `_c1` convention): retail passes the user data to the profile send, whose owner declares no
  * parameter. */
 #define lobby_net_profile_part1_send_c1 ((s32 (*)(u8*))lobby_net_profile_part1_send)
-#define chk_pointer_c1 ((u32 (*)(void))chk_pointer)
-#define toggle_word_step_c1 ((s32 (*)(s32*, u16, s32, s32, u16))toggle_word_step)
 #define lb_kakou_icon_build_c1 ((u16 (*)(_EQUIP*, s32, _EQUIP*, s32*))lb_kakou_icon_build)
 #define lb_equip_cell_draw_c1 ((void (*)(u16, _EQUIP*, u8))lb_equip_cell_draw)
 #define lb_equip_page_draw_c1 ((void (*)(struct LbScrollWork*, s32))lb_equip_page_draw)
-#define menu_text_block_center_x_c1 ((s16 (*)(char*, s16, s16, s16*))menu_text_block_center_x)
-#define lb_cmd_pressed_ck_c1 ((u32 (*)(u16))lb_cmd_pressed_ck)
 
 extern "C" {
 
@@ -697,7 +696,7 @@ void lb_smith_pl_turn_step(_PLW* plw)
 {
     u16 press;
 
-    if (chk_pointer_c1() != 1) {
+    if ((u32)chk_pointer() != 1) {
         if (lobby_net_busy_ck() == 1) {
             return;
         }
@@ -954,7 +953,7 @@ s32 lb_smith_make_step(LbSmithWork* self)
         break;
     case 1:
         lb_smith_pl_view_step(self);
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             lb_smith_tabs_init(self, 1);
             lb_smith_pl_model_reset(self);
@@ -993,7 +992,7 @@ s32 lb_smith_make_step(LbSmithWork* self)
     case 3:
         ainpc_page_hold_clear();
         pl_model_refresh_req(self->plw_0x204);
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFE)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFE)) {
         case 1:
             if ((u32)(self->kind_0x007 - 11) > 2) {
                 self->step_0x001 = 0;
@@ -1322,7 +1321,7 @@ s32 lb_smith_deco_step(LbSmithWork* self)
         }
         break;
     case 1:
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             lb_smith_deco_buy(self);
             lb_smith_deco_page_build(self, self->page_0x012);
@@ -1469,7 +1468,7 @@ s32 lb_smith_attach_step(LbSmithWork* self)
     switch (self->step_0x001) {
     case 0:
         if (lb_entry_pane_menu_step((struct LbEntryPane*)pane, 0, 0) == 0) {
-            if (lb_cmd_pressed_ck_c1(0x10) == 1) {
+            if ((u32)lb_cmd_pressed_ck(0x10) == 1) {
                 pane->box_0x01E = lb_digit_pane_value((struct LbEntryPane*)pane);
                 box = &SMITH_USER->box_0x0E00[pane->box_0x01E];
                 if (box->kind != 0 && equip_deco_slots_free(box) != 0) {
@@ -1484,7 +1483,7 @@ s32 lb_smith_attach_step(LbSmithWork* self)
                 }
                 lb_scroll_kind_set(&self->scroll_0x154,
                                    self->tab_kinds_0x12C[self->tab_list_0x134.cursor_0x00]);
-            } else if (lb_cmd_pressed_ck_c1(0x20) == 1) {
+            } else if ((u32)lb_cmd_pressed_ck(0x20) == 1) {
                 sysSE_req(1);
                 ret = 2;
             } else {
@@ -1508,7 +1507,7 @@ s32 lb_smith_attach_step(LbSmithWork* self)
             }
         } else {
             self->held_0x005 = 0;
-            if (lb_cmd_pressed_ck_c1(0x10) == 1) {
+            if ((u32)lb_cmd_pressed_ck(0x10) == 1) {
                 if (self->decos_0x324[self->cursor_0x00C].flags_0x0E == 0) {
                     self->step_0x001 = 2;
                     self->confirm_0x200 = 0;
@@ -1516,7 +1515,7 @@ s32 lb_smith_attach_step(LbSmithWork* self)
                 } else {
                     sysSE_req(2);
                 }
-            } else if (lb_cmd_pressed_ck_c1(0x20) == 1) {
+            } else if ((u32)lb_cmd_pressed_ck(0x20) == 1) {
                 self->step_0x001 = 0;
                 sysSE_req(1);
             } else if (lobby_cmd_release_ck(0xC00) != 0) {
@@ -1546,7 +1545,7 @@ s32 lb_smith_attach_step(LbSmithWork* self)
         }
         break;
     case 2:
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             lb_smith_attach_apply(self);
             lb_smith_attach_page_build(self, self->page_0x012);
@@ -1654,7 +1653,7 @@ s32 lb_smith_detach_step(LbSmithWork* self)
     switch (self->step_0x001) {
     case 0:
         if (lb_entry_pane_menu_step((struct LbEntryPane*)&self->pane_0x3A4, 0, 0) == 0) {
-            if (lb_cmd_pressed_ck_c1(0x10) == 1) {
+            if ((u32)lb_cmd_pressed_ck(0x10) == 1) {
                 self->pane_0x3A4.box_0x01E = lb_digit_pane_value((struct LbEntryPane*)&self->pane_0x3A4);
                 box = &SMITH_USER->box_0x0E00[self->pane_0x3A4.box_0x01E];
                 if (box->kind != 0 && equip_deco_count(box) != 0) {
@@ -1669,7 +1668,7 @@ s32 lb_smith_detach_step(LbSmithWork* self)
                 }
                 lb_scroll_kind_set(&self->scroll_0x154,
                                    self->tab_kinds_0x12C[self->tab_list_0x134.cursor_0x00]);
-            } else if (lb_cmd_pressed_ck_c1(0x20) == 1) {
+            } else if ((u32)lb_cmd_pressed_ck(0x20) == 1) {
                 sysSE_req(1);
                 ret = 2;
             } else {
@@ -1693,7 +1692,7 @@ s32 lb_smith_detach_step(LbSmithWork* self)
             }
         } else {
             self->held_0x005 = 0;
-            if (lb_cmd_pressed_ck_c1(0x10) == 1) {
+            if ((u32)lb_cmd_pressed_ck(0x10) == 1) {
                 if (self->decos_0x324[self->cursor_0x00C].flags_0x0E == 0) {
                     self->step_0x001 = 2;
                     self->confirm_0x200 = 0;
@@ -1701,7 +1700,7 @@ s32 lb_smith_detach_step(LbSmithWork* self)
                 } else {
                     sysSE_req(2);
                 }
-            } else if (lb_cmd_pressed_ck_c1(0x20) == 1) {
+            } else if ((u32)lb_cmd_pressed_ck(0x20) == 1) {
                 self->step_0x001 = 0;
                 sysSE_req(1);
             } else if (lobby_cmd_release_ck(0xC00) != 0) {
@@ -1721,7 +1720,7 @@ s32 lb_smith_detach_step(LbSmithWork* self)
         }
         break;
     case 2:
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             lb_smith_detach_apply(self);
             sysSE_stop(0xB);
@@ -1818,8 +1817,13 @@ void lb_smith_kakou_preview_set(LbSmithWork* self)
 /* 0x80362D6C (0x60): opens the box pane for the weapon or armour upgrade page. */
 void lb_smith_kakou_open(LbSmithWork* self)
 {
-    u8 slot = self->top_0x0A0.cursor_0x00 == 0 ? 7 : 8;
+    u8 slot;
 
+    if (self->top_0x0A0.cursor_0x00 == 0) {
+        slot = 7;
+    } else {
+        slot = 8;
+    }
     lb_list_pane_init((struct LbEntryPane*)&self->pane_0x3A4, slot, self->plw_0x204);
     self->model_set_0x008 = 0;
     lb_smith_pl_turn_reset(self->plw_0x204);
@@ -1977,7 +1981,7 @@ s32 lb_smith_kakou_step(LbSmithWork* self)
     case 0:
         if (lb_page_record_empty_ck(self->plw_0x204) != 0 &&
             lb_entry_pane_menu_step((struct LbEntryPane*)&self->pane_0x3A4, 0, 0) == 0) {
-            if (lb_cmd_pressed_ck_c1(0x10) == 1) {
+            if ((u32)lb_cmd_pressed_ck(0x10) == 1) {
                 pane->box_0x01E = lb_digit_pane_value((struct LbEntryPane*)pane);
                 box = &SMITH_USER->box_0x0E00[pane->box_0x01E];
                 self->kind_0x007 = box->kind;
@@ -1996,7 +2000,7 @@ s32 lb_smith_kakou_step(LbSmithWork* self)
                 } else {
                     sysSE_req(2);
                 }
-            } else if (lb_cmd_pressed_ck_c1(0x20) == 1) {
+            } else if ((u32)lb_cmd_pressed_ck(0x20) == 1) {
                 sysSE_req(1);
                 ret = 2;
             } else {
@@ -2098,7 +2102,7 @@ s32 lb_smith_kakou_step(LbSmithWork* self)
         break;
     case 2:
         lb_smith_pl_view_step(self);
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             lb_smith_kakou_apply(self);
             if (self->box_0x1F8[0] != 0xFFFF) {
@@ -2115,7 +2119,7 @@ s32 lb_smith_kakou_step(LbSmithWork* self)
         break;
     case 3:
         lb_smith_pl_view_step(self);
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             if ((u32)(self->kind_0x007 - 11) > 2) {
                 self->step_0x001 = 0;
@@ -2772,7 +2776,7 @@ void lb_smith_attach_goods_draw(LbSmithWork* self, s32 active)
             text = (s8*)LbStr(3, 0x6E);
         }
         spr_data_copy(&spr, get_lsp_data(0x1938, NULL));
-        pos.x = menu_text_block_center_x_c1((char*)text, base.x + spr.pos.x + (spr.width >> 1), 0x12, &lines);
+        pos.x = menu_text_block_center_x((char*)text, base.x + spr.pos.x + (spr.width >> 1), 0x12, &lines);
         pos.y = base.y + spr.pos.y + (spr.height >> 1);
         pos.y -= (s16)(lines * 9);
         font_set_size(0x12, 0x12);

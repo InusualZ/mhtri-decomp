@@ -16,7 +16,7 @@ extern "C" {
 
 void CancelFade(struct _ENEMY_WORK *self);
 
-void em_mot_set(struct _ENEMY_WORK* self, s32 a, s32 b, s32 c);
+void em_mot_set(struct _ENEMY_WORK* self, s32 motion, s32 start, s32 frame);
 
 /* 0x8012F504 - the five-argument motion setter `em_mot_set` tail-calls; `em_mot_set` narrows its second argument to
  * u16 (`clrlwi r4,r4,16`) first, so the owner's first argument is u16. */
@@ -33,15 +33,15 @@ u8 em_data_kind_get(struct _ENEMY_WORK* self);
 
 void em_move_mode_set(struct _ENEMY_WORK *self, u32 a);
 
-void em_fall_start(struct _ENEMY_WORK *self);
+void em_fall_start(struct _ENEMY_WORK* self, f32 lift);
 
-u32 em_status_set(struct _ENEMY_WORK* work, s32 kind);
+void em_status_set(struct _ENEMY_WORK* self, u8 kind);
 
-void em_alt_mode_set(struct _ENEMY_WORK* enemy, s32 value);
+void em_alt_mode_set(struct _ENEMY_WORK* self, u8 value);
 
 void em_busy_timer_reset(struct _ENEMY_WORK* work);
 
-u32 em_status_ck(struct _ENEMY_WORK* enemy, s32 value);
+u32 em_status_ck(struct _ENEMY_WORK* self, u8 bits);
 
 void em_state_refresh(struct _ENEMY_WORK* work);
 
@@ -49,7 +49,7 @@ u32 em_turn_to_target(struct _ENEMY_WORK *self, u32 a);
 
 void em_turn_in_window(struct _ENEMY_WORK* self, f32 lo, f32 hi, s32 angle);
 
-u32 em_approach_step(struct _ENEMY_WORK* self, s32 a, s32 b);
+u32 em_approach_step(struct _ENEMY_WORK* self, u16 yaw_offset, u16 step);
 
 void em_lift_start(struct _ENEMY_WORK *self);
 
@@ -107,7 +107,7 @@ u32 em_eft_hide_ck(_ENEMY_WORK* enemy);
 /* 0x8012F74C */
 void em_mot_layer_set(struct _ENEMY_WORK* self, s32 layer, u32 motion, s32 start, s32 frame);
 /* 0x80130088 */
-s32 em_surface_reach_ck(struct _ENEMY_WORK* self, f32 depth);
+u32 em_surface_reach_ck(struct _ENEMY_WORK* self, f32 depth);
 /* 0x80135468 */
 u32 em_move_offset_fall_update(struct _ENEMY_WORK* self, f32 limit);
 
@@ -125,7 +125,7 @@ void em_timer_0x81E_arm(struct _ENEMY_WORK* self);
 void em_hide_set(struct _ENEMY_WORK* self);
 
 /* 0x8012F6A0 */
-void em_mot_layer_blend_set(struct _ENEMY_WORK* self, u32 layer, u16 motion, u32 frames, s32 start, u32 mode);
+void em_mot_layer_blend_set(struct _ENEMY_WORK* self, s32 layer, u32 motion, s32 start, s32 frame, s32 loop);
 /* 0x8013216C */
 void em_rest_flag_set(struct _ENEMY_WORK* self);
 

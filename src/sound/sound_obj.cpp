@@ -32,6 +32,7 @@
  * RESIDUALS. snd_obj_play_chain: `line` is declared before `cfg` (regsim's plan, registers now retail's); retail masks
  *            `cfg->next_cue` with `clrlwi r4,r0,16` at the second cue lookup (a `(u16)` cast compiles identically, and a
  *            `u16` `idx` on `snd_line_cue_get` adds a mask at the first lookup and a word to the row).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): fn_800EDB24_c1 (no direct call compiles against the owner header); fn_800EDA88_c1 (no direct call compiles against the owner header); snd_envelope_update_c1 (no direct call compiles against the owner header).
  */
 
 #include "sound/sound_obj_types.h" /* SndBase, SndPlayerBase (rule 1) */

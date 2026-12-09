@@ -333,8 +333,7 @@ void em036_init(EmProgWork* self, u8 mode) {
             self->field_0x00A |= 0x02;
         }
     } else {
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         if (self->field_0x00A & 1) {
             em_act_arm_unless_down((struct _ENEMY_WORK*)self, 3, 10);
         } else {
@@ -425,8 +424,7 @@ void em036_act0_3(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set_ck((struct _ENEMY_WORK*)self, 1, 4, 0);
         break;
     case 1:
@@ -493,8 +491,7 @@ void em036_act1_2(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 101, 2, 0);
         em_dive_start((struct _ENEMY_WORK*)self);
         em_move_vec2_clr((struct _ENEMY_WORK*)self);
@@ -503,8 +500,7 @@ void em036_act1_2(EmProgWork* self) {
         break;
     case 1:
         CancelFade((struct _ENEMY_WORK*)self);
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        if (em_ground_ck((struct _ENEMY_WORK*)self) == 1) {
+        if (em_ground_ck((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self)) == 1) {
             self->state++;
             em_move_mode_set((struct _ENEMY_WORK*)self, 0);
             em_mot_set((struct _ENEMY_WORK*)self, 102, 2, 0);
@@ -583,8 +579,7 @@ void em036_act2_0(EmProgWork* self) {
     case 1:
         if (em_frame_check((struct _ENEMY_WORK*)self, 1, 6.0f, 0.0f) == 1) {
             self->state++;
-            em_fall_height_get((struct _ENEMY_WORK*)self);
-            em_fall_start((struct _ENEMY_WORK*)self);
+            em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
             em_move_vec2_clr((struct _ENEMY_WORK*)self);
             self->vec_0x310.y = em_key_curve_eval((struct _ENEMY_WORK*)self, em036_hop_y_curve);
             em_move_offset_apply((struct _ENEMY_WORK*)self);
@@ -625,8 +620,7 @@ void em036_act3_0(EmProgWork* self, u8 mode) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 2, 20, 0);
         em_approach_start((struct _ENEMY_WORK*)self, (s32)(u8)mode == 1 ? -450.0f : -80.0f, 8);
         em_move_vec2_clr((struct _ENEMY_WORK*)self);
@@ -658,8 +652,7 @@ void em036_act3_1(EmProgWork* self, u8 mode) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 3, 20, 0);
         em_move_vec2_clr((struct _ENEMY_WORK*)self);
         self->vec_0x310.z = -5.0f;
@@ -688,15 +681,13 @@ void em036_act3_2(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 1, 4, 0);
         em_dive_start((struct _ENEMY_WORK*)self);
         break;
     case 1:
         em_dive_step((struct _ENEMY_WORK*)self);
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        if (em_ground_ck((struct _ENEMY_WORK*)self) == 1) {
+        if (em_ground_ck((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self)) == 1) {
             self->state++;
             em_move_mode_set((struct _ENEMY_WORK*)self, 0);
             em_mot_set((struct _ENEMY_WORK*)self, 6, 4, 0);
@@ -715,8 +706,7 @@ void em036_act3_3(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set_ck((struct _ENEMY_WORK*)self, 1, 4, 0);
         break;
     case 1:
@@ -734,8 +724,7 @@ void em036_act3_4(EmProgWork* self, u8 mode) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 2, 20, 0);
         em_move_vec2_clr((struct _ENEMY_WORK*)self);
         vec = self->target;
@@ -768,8 +757,7 @@ void em036_act3_6(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         self->timer_0x020 = 3;
         em_move_vec2_clr((struct _ENEMY_WORK*)self);
         self->vec_0x310.x = 8.0f;
@@ -825,8 +813,7 @@ void em036_act3_9(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 1, 4, 0);
         em_move_vec2_clr((struct _ENEMY_WORK*)self);
         dir = self->target - self->pos;
@@ -854,8 +841,7 @@ void em036_act3_10(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set_ck((struct _ENEMY_WORK*)self, 7, 10, 0);
         em_rest_flag_set((struct _ENEMY_WORK*)self);
         self->field_0x1BC = em_angle_approach(0xC000, self->field_0x1BC, 0xC00);
@@ -886,8 +872,7 @@ void em036_act3_11(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         self->timer_0x020 = 2;
         em_move_vec2_clr((struct _ENEMY_WORK*)self);
         self->vec_0x310.x = 8.0f;
@@ -941,8 +926,7 @@ void em036_act3_12(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 5, 4, 0);
         break;
     case 1:
@@ -981,8 +965,7 @@ void em036_act3_13(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 1, 4, 0);
         break;
     case 1:
@@ -1005,8 +988,7 @@ void em036_act3_15(EmProgWork* self, u8 mode) {
         self->state++;
         self->field_0x006 = 0;
         self->field_0x007 = 0;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 2, 20, 0);
         speed = 0.0f;
         if (mode == 1) {
@@ -1107,8 +1089,7 @@ void em036_act7_0(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 10, 8, 0);
         em_hit_window_set_default((struct _ENEMY_WORK*)self, 0, 1);
         break;
@@ -1116,7 +1097,7 @@ void em036_act7_0(EmProgWork* self) {
         em_move_vec2_clr((struct _ENEMY_WORK*)self);
         self->vec_0x310.y = em_key_curve_eval((struct _ENEMY_WORK*)self, em036_swing_y_curve);
         self->vec_0x310.z = em_key_curve_eval((struct _ENEMY_WORK*)self, em036_swing_z_curve);
-        em_move_offset_rot_apply((struct _ENEMY_WORK*)self, &self->field_0x1BC);
+        em_move_offset_rot_apply((struct _ENEMY_WORK*)self, (_CP_VECTOR*)&self->field_0x1BC);
         if (em_mot_end_ck((struct _ENEMY_WORK*)self) == 1) {
             em_action_finish_fall((struct _ENEMY_WORK*)self);
         }
@@ -1129,8 +1110,7 @@ void em036_act7_1(EmProgWork* self, u8 mode) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 11, 4, 0);
         em_hit_window_set_default((struct _ENEMY_WORK*)self, 0, (mode == 1) + 2);
         em_move_vec2_clr((struct _ENEMY_WORK*)self);
@@ -1157,8 +1137,7 @@ void em036_act7_3(EmProgWork* self, u8 mode) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 14, 2, 0);
         break;
     case 1:
@@ -1455,16 +1434,14 @@ void em036_act12_0(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 1, 4, 0);
         self->pos.y += 300.0f;
         em_dive_start((struct _ENEMY_WORK*)self);
         break;
     case 1:
         em_dive_step((struct _ENEMY_WORK*)self);
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        if (em_ground_ck((struct _ENEMY_WORK*)self) == 1) {
+        if (em_ground_ck((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self)) == 1) {
             em_action_finish_fall((struct _ENEMY_WORK*)self);
         }
         break;
@@ -1480,8 +1457,7 @@ void em036_act12_1(EmProgWork* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get((struct _ENEMY_WORK*)self);
-        em_fall_start((struct _ENEMY_WORK*)self);
+        em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
         em_mot_set((struct _ENEMY_WORK*)self, 1, 0, 0);
         setVector3(&ofs, 0.0f, 300.0f, -50.0f);
         rotVecY(&ofs, self->field_0x1C0);
@@ -1615,8 +1591,7 @@ s32 em036_state_ck(void) {
 void em036_area_start_set(EmProgWork* self, u8* action, u8* sub) {
     EmGroundRec rec;
 
-    em_fall_height_get((struct _ENEMY_WORK*)self);
-    em_fall_start((struct _ENEMY_WORK*)self);
+    em_fall_start((struct _ENEMY_WORK*)self, em_fall_height_get((struct _ENEMY_WORK*)self));
     *action = 12;
     if (self->field_0x00A & 1) {
         *sub = 1;

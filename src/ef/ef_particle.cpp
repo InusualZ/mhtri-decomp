@@ -168,7 +168,7 @@ extern "C" inline __attribute__((never_inline)) u8* ef_emres_get_ptcl_param(void
 /* The effect's own velocity. */
 extern "C" inline __attribute__((never_inline)) VEC3* ef_effect_get_velocity(nw4r::ef::Effect* effect)
 {
-    return &effect->velocity;
+    return &effect->mVelocity;
 }
 
 /* The owner's first factor the scale product is multiplied by. */

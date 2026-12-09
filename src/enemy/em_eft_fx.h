@@ -11,9 +11,9 @@ extern "C" {
 #endif
 
 /* 0x8011D448 */
-void em_eft_fx_spawn(struct _ENEMY_WORK* self, u32 type, u32 id, u32 timer, f32 scale);
+void em_eft_fx_spawn(struct _ENEMY_WORK*, u32, u32, f32, u32);
 /* 0x8011D4FC */
-void em_eft_fx_spawn_pair(struct _ENEMY_WORK* self, u32 type, u32 id0, u32 id1, u32 timer, f32 scale);
+void em_eft_fx_spawn_pair(struct _ENEMY_WORK*, u32, u32, u32, f32, u32);
 /* 0x8011D690 */
 void em_eft_fx_spawn_anchor(struct _ENEMY_WORK* self, u32 type, u32 id, f32 scale);
 

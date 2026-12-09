@@ -26,13 +26,15 @@
  * RESIDUALS. note_box_size: dump 03 narrows the negated height twice (`extsh r34,r41` ... `extsh r35,r42`); retail keeps only the first; `-height`,
  *   one-expression and `s32` temp spellings measure equal.
  * RESIDUALS. note_box_size: one extra `extsh` after the `neg` (four source shapes reproduce it).
- * RESIDUALS. note_line_draw / note_text_draw: retail narrows the centre into a temporary, ours updates `x` in place.
+ * SHAPES. note_line_draw / note_text_draw narrow the centre into an `s16 cx` temporary (retail leaves `x` alone) and take a scoped
+ *   `#pragma opt_propagation off`, which keeps the narrowing ahead of the box-width arithmetic.
  * SHAPES. `draw_spin_icon` passes `drawshape_set_rot_scale_ivec2` the scale before the angle (the parameter order of `drawshape_set_rot_scale_ivec2.h`): the float load is then scheduled ahead of the angle's `li`.
  * RESIDUALS. window_frame_tex_draw: frame 0x100 vs 0xA0 (96 bytes of retail locals no body reads) and a `cmpwi`
  *   where ours has `cmplwi` on `style == 1`.
  * RESIDUALS. draw_title_window: retail sign-extends `x` again before `x + 32`.
  * RESIDUALS. draw_prompt_frame: one `add` operand order (`add r0, r0, r6` in retail, `add r0, r6, r0` here).
- * RESIDUALS. draw_sprite: retail materialises the 0x4330 word twice.
+ * SHAPES. `draw_sprite` declares `posf` before `scale` and passes `drawshape_set_rot_scale` the position first (the owner's
+ *   parameter order); the arguments were swapped before.
  * SHAPES. `get_wide_offset` returns an `s32` from an `s32` accumulator (retail adds the narrowed `size.x - 640` with
  *   no `extsh` after the add); `put_lsp_anchor_offset` returns `get_lsp_data`'s record (retail keeps r3 live, so
  *   the offset adds use r4); the arena remap is a flat `u16[44]` (0x58 bytes: 14 triples and a 2-halfword end).
@@ -42,6 +44,7 @@
  *   is the OR order retail emits.
  * SHAPES. Vertex arrays are filled with chained assignments in retail's store order (the rightmost target is
  *   stored first); `cur`/`prev` in the animation steps are declared `prev` first.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): get_wide_offset_s16 (direct call regresses 2 function(s), first put_button_icon_tex__FsssUlUcUcUs 100.00 -> 97.90).
  */
 
 #include "types.h"
@@ -208,8 +211,8 @@ void draw_sprite(const _SPR_DATA_& spr, const _mh_ivec2_* pos)
     _mh_ivec2_ anchor;
     _mh_tex_uv_ uv0;
     _mh_tex_uv_ uv1;
-    f32 scale[2];
     f32 posf[2];
+    f32 scale[2];
 
     uv_pair_copy(&anchor, &spr.pos);
     tex_uv_copy(&uv0, &spr.uv0);
@@ -228,7 +231,7 @@ void draw_sprite(const _SPR_DATA_& spr, const _mh_ivec2_* pos)
     drawshape_set_vertex_rect(anchor.x, anchor.y, spr.width, spr.height);
     drawshape_set_flat_color(spr.color);
     drawshape_set_texture_rect(spr.tex_flag, &uv0, &uv1);
-    drawshape_set_rot_scale(scale, posf, spr.tex_id);
+    drawshape_set_rot_scale(posf, scale, spr.tex_id);
     drawshape_exec();
 }
 
@@ -1743,14 +1746,17 @@ void put_frame_sub_tex(s16 x, s16 y, u16 width, u16 height, u32 fill, u16 edge_x
 }
 
 /* 0x802E41B4 (0xBC): Draws `text` as one line inside a prompt frame sized to it. */
+#pragma push
+#pragma opt_propagation off
 void note_line_draw(s16 x, s16 y, s16 size, char* text)
 {
     set_blendmode(4, 5, 1);
     s32 width = (size * flfntStrLen(text)) / 2;
-    x += width / 2;
+    s16 cx = x + width / 2;
     s32 box = (width + 79) & 0xFFF0;
-    draw_prompt_frame(x - box / 2, y - 14, box, 1, 1);
+    draw_prompt_frame(cx - box / 2, y - 14, box, 1, 1);
 }
+#pragma pop
 
 /* The note box the cockpit's message window is laid out from: `note_text_max_len` measures its widest
  * line, the two anchor entries hand the box's position to the lobby, and the three extent helpers
@@ -1803,6 +1809,8 @@ s16 note_text_max_len(u32 size, char* str)
 
 /* 0x802E4340 (0x168): Draws `text` in a window box sized to its widest line, or as one prompt line when it has
  * no line break. */
+#pragma push
+#pragma opt_propagation off
 void note_text_draw(s16 x, s16 y, s16 size, char* text)
 {
     char line[128];
@@ -1845,10 +1853,11 @@ void note_text_draw(s16 x, s16 y, s16 size, char* text)
     if (second > width) {
         width = second;
     }
-    x += (s16)(width / 2);
+    s16 cx = x + (s16)(width / 2);
     s32 box = (width + 79) & 0xFFF0;
-    draw_window_box(x - box / 2, y - 14, box, size * 4, 0x92623900, 0x0A1407FF);
+    draw_window_box(cx - box / 2, y - 14, box, size * 4, 0x92623900, 0x0A1407FF);
 }
+#pragma pop
 
 /* 0x802E44A8 (0x44) - the upper note-box anchor. */
 void note_box_anchor_upper(_mh_ivec2_* pos)

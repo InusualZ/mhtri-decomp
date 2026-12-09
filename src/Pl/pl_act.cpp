@@ -81,8 +81,8 @@
  *    0xD50; every compared section differs in bytes, and five symbols other units reference are not defined here
  *    (`pl_steps_kind0`, `pl_steps_kind0_slot3`, `pl_steps_guard_kind0`, `pl_steps_guard_walk_kind0`, `set_demo_equip_data_func`).
  *  - compiler: the unit is built by the `Pl` library's Wii/1.0, but Wii/1.3 compiles this source to retail's bytes in
- *    four rows 1.0 cannot reach (`pl_net_slot_bind`'s single `clrlwi` after the fourth `ori`, `Get_equip_rare`,
- *    `pl_weapon_record_read`, `fn_8027B0BC`'s `stb`s into `q + 0x5E1` with no `clrlwi`) and loses none;
+ *    three rows 1.0 cannot reach (`pl_net_slot_bind`'s single `clrlwi` after the fourth `ori`, `Get_equip_rare`,
+ *    `fn_8027B0BC`'s `stb`s into `q + 0x5E1` with no `clrlwi`) and loses none;
  *    every other row is byte-identical between the two.  `fn_80271AD8`/`fn_802724E8`/`equip_skill_points_get` are written in the forms both versions
  *    match (`lvl = lvl + x`, `*count = *count + 1`, `v = v + r[N]`);
  *  - `pl_net_slot_bind`: under Wii/1.0 the seven `set_valid |= bit` stores keep a `clrlwi` after every second `ori`
@@ -95,8 +95,6 @@
  *    fixed before scheduling; the Wii/1.3 dump's regsim plan is exact on the named locals and leaves the unnamed `@`
  *    temporary of the row load in r4 where retail has r5);
  *  - `talisman_roll`: retail re-extends the points (`extsb`) before the `+ 10` (`(s32)`, `(s8)`, `(s8)10` measured);
- *  - `equip_deco_slots_free`: the free-slot return forms `andc` where ours has `and` (three return spellings measured;
- *    the Wii/1.3 dump's regsim colouring of `used`/`slots` is exact, so the operand roles of the `subfc` are not a colouring choice);
  *  - `equip_gun_clip_get`: retail numbers `kind` (r4) below `clip` (r5) at the entry (regsim's EXACT plan, the declaration
  *    order rec/kind/clip, measures 95.7 against the 99.1 of the kept order; `kind` is an `s32` for the retail `cmpwi`, the
  *    mask shift an unsigned one);
@@ -161,6 +159,10 @@
  *    0x2178, 0x1D8, 0x928 and 0xD50; every compared section differs in bytes.
  *  - `equip_color_table`/`armor_color_table` (0x805C6238/0x805C6278) are this unit's `.data`, read through `extern`
  *    declarations until the section is emitted.
+ * SHAPES. `equip_deco_slots_free` returns `used > slots ? 0 : slots - used`: retail's clamp is the `andc` form of that test, the
+ *   `slots > used ? slots - used : 0` spelling gives `and` with the `subfc` operands swapped.
+ * SHAPES. `pl_weapon_class_refresh` adds the +0x12 bonuses through a `PlWeaponRec* rec` local (`+= call()->bonus` loads the bonus before the running value).
+ * SHAPES. `pl_weapon_record_read` adds the skill bonus as `+= (s16)0x32`: an operand of the field's own type stores the field raw, where `+= 0x32` keeps an `extsh`.
  * SHAPES. `pl_impact_pos_get` builds the pose vector as `VEC3(*(const Vec*)(pl_rig_pose_drawn + weapon * 0x18 + 0xC))`
  *   over the byte table: a `_VEC3::as_vec()` call on a typed `PlSeVecPair` row computes the temporary's address after
  *   the table offset where retail computes it first (97.90 %), so the cast stays.
@@ -239,8 +241,9 @@
  *    `id == row[0]` (the rotated loop); `equip_gun_bonus_ck` opens with the `return 0` guard for non-gun kinds.
  * FLAGS. scoped `#pragma optimization_level 2` around equip_deco_slots_get (retail keeps the u8 mask `clrlwi
  *        r0,r3,24` before the `> 3` test).
- * RESIDUALS. pl_parts_set: the table pointer load is in r7 (r39) where ours reuses r6, and ours hoists `li r5,0`;
- *            dropping the `g` local or holding the rig in a local changes nothing.
+ * SHAPES. `pl_parts_set` takes the table row and the work record as a base pointer and then `+= player`
+ *            (`obj = g->table; obj += player;`), not as `&base[player]`: that keeps retail's separate table register and
+ *            schedules the final `li r4,0` after the record address.
  * RESIDUALS. Pl_motion_input_ck: retail's `return 1` block is shared by the range test and `case 4` (`ble` to the
  *            tail) and `return 0` falls out last; the natural switch measures 94.47 and a 4/6/7/8 case group 93.68,
  *            so the loop form stays at 99.24.
@@ -257,6 +260,8 @@
  * RESIDUALS. mwcc-debugger dump, `fn_8027FB84`: regsim 6/6 callee-saved, 7/7 volatile (EXACT, colouring is not the
  *            cause); first divergence insn 47: retail `clrlwi r0, r29, 24` vs ours `<DIFF_DELETE>`; size differs
  *            from retail
+ * SHAPES. `fn_802699C8` forms the record as `obj = g->table; obj += player;` (retail adds in place; `&g->table[player]` keeps
+ *            the table load in a separate register).
  * RESIDUALS. mwcc-debugger dump, `fn_802699C8`: regsim 0/0 callee-saved, 22/26 volatile, best plan cost 1; first
  *            divergence insn 3: retail `lwz r12, 0x10(r10)` vs ours `lwz r4, 0x10(r10)`
  * SHAPES. `pl_pos_blend_start` takes its frame count as `s16` (`pl_act.h`): the store to +0xB4 is then the raw register where
@@ -274,6 +279,9 @@
  *            order).
  * RESIDUALS. equip_skill_tree_has_ck: an if chain `(u8)(kind - 7) > 8 / (u8)(kind - 1) <= 4 / kind == 6` measured worse than the
  *            switch.
+ * SHAPES. `Get_pl_type` writes the bowgun class as an `if`/`else if`/`else` chain (the `?:` form made the class byte through an
+ *   extra `clrlwi`); retail still keeps `weight` in r4 and tests `weight - 30` with `addc`/`subfe` where ours uses `subfic`
+ *   (a `s16` local, `>= 30`, `< 30` and an early `return` measure equal or lower).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: pl_kind_item_equip_find: hoisted
  *   `slot` | equip_gun_clip_get: scope 0 order `rec`, `kind`, `clip` | pl_weapon_parts_refresh: scope 0 order `rig`,
  *   `barrel`, `stock`, `changed`, `variant`, `obj`, `forced`, `cur`, `id`, `type`.
@@ -418,7 +426,8 @@ u32 pl_parts_set(s32 player, u8 part, s32 value)
     if (g == NULL) {
         return 0;
     }
-    obj = &g->table[player];
+    obj = g->table;
+    obj += player;
     if (obj->group[3][part] == value) {
         return 0;
     }
@@ -428,7 +437,9 @@ u32 pl_parts_set(s32 player, u8 part, s32 value)
     obj->part_flag_0x0B[part] = 1;
     obj->group[0][part] = value;
     obj->state[part] = 2;
-    ((PlSeRig*)pl_global->objects[player].model_0x13C)->field_0x9C0[part] = 0;
+    _PLWORK* work = pl_global->objects;
+    work += player;
+    ((PlSeRig*)work->model_0x13C)->field_0x9C0[part] = 0;
     return 1;
 }
 
@@ -484,7 +495,8 @@ void fn_802699C8(u8 player)
     if (g == NULL) {
         return;
     }
-    obj = &g->table[player];
+    obj = g->table;
+    obj += player;
     for (i = 0; i < 7; i++) {
         if ((u32)(obj->state[i] - 4) <= 1) {
             g->loaded_0x200[i] = 0;
@@ -526,8 +538,7 @@ void pl_parts_color_set(_PLW* plw, u8 idx, s32 val);
 /* 0x80269AC4 (0x314): binds a player work to the network slot `slot`: resets its record, takes its look from the
  * mode's source (the demo hook, the arena, the server-select peer card or the user data), builds its model rig and
  * resets its motion, position and equipment models. */
-void pl_net_slot_bind(_PLW* plw, s32 slot)
-{
+void pl_net_slot_bind(_PLW* plw, s32 slot) {
     plw->chunk_ofs = slot;
     plw->slot_active = 1;
     plw->field_0xB04 = 0;
@@ -4705,9 +4716,9 @@ extern "C" s32 pl_act_kind_column_get(struct _PLW* plw)
 }
 
 /* Clears the player's short-range equipment slot record. */
-extern "C" void pl_weapon_alt_form_ck(struct _PLW* plw)
+extern "C" u8 pl_weapon_alt_form_ck(struct _PLW* plw)
 {
-    equip_bowgun_frame_kind_get(&plw->equipB);
+    return equip_bowgun_frame_kind_get(&plw->equipB);
 }
 
 /* Re-reads the player's armed weapon record into the level/attack bytes at +0x56A/+0x56E. */
@@ -4718,7 +4729,7 @@ extern "C" void pl_weapon_record_read(struct _PLW* plw, struct _EQUIP* equip)
     plw->field_0x56A = rec->level_a;
     plw->field_0x56E = (s16)(rec->level_b * 0x32 + 0x96);
     if (Pl_Skill_ck(plw, 0x17) == 1U) {
-        plw->field_0x56E += 0x32;
+        plw->field_0x56E += (s16)0x32;
     }
     if (plw->field_0x56E > 0x1C2) {
         plw->field_0x56E = 0x1C2;
@@ -4844,10 +4855,12 @@ extern "C" void pl_weapon_class_refresh(struct _PLW* plw)
     case 11:
         plw->field_0x570 = (s32)((PlWeaponRec*)equip_weapon_rec_get(&plw->equipB))->bonus_0x12;
         if (plw->equipD.kind == 13) {
-            plw->field_0x570 += ((PlWeaponRec*)equip_weapon_rec_get(&plw->equipD))->bonus_0x12;
+            PlWeaponRec* rec = (PlWeaponRec*)equip_weapon_rec_get(&plw->equipD);
+            plw->field_0x570 += rec->bonus_0x12;
         }
         if (plw->equipC.kind == 12) {
-            plw->field_0x570 += ((PlWeaponRec*)equip_weapon_rec_get(&plw->equipC))->bonus_0x12;
+            PlWeaponRec* rec = (PlWeaponRec*)equip_weapon_rec_get(&plw->equipC);
+            plw->field_0x570 += rec->bonus_0x12;
         }
         break;
     default:
@@ -5251,8 +5264,7 @@ extern "C" s32 pl_item_pouch_ok_ck(struct _PLW* plw, u16 id)
 }
 
 /* Sums the weapon records' `bonus_0x07` column and folds the skill tiers in, clamped to 0..6. */
-extern "C" u8 pl_gun_recoil_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, s8* out)
-{
+extern "C" u8 pl_gun_recoil_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, u8* out) {
     s32 value;
 
     *out = 0;
@@ -5298,8 +5310,7 @@ extern "C" u8 pl_gun_recoil_get(struct _PLW* plw, struct _EQUIP* equip0, struct 
 }
 
 /* Sums the weapon records' `bonus_0x09` column plus a fixed 3, clamped to 0..9. */
-extern "C" u8 pl_gun_reload_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, s8* out)
-{
+extern "C" u8 pl_gun_reload_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, u8* out) {
     s32 value;
 
     *out = 0;
@@ -5343,8 +5354,7 @@ extern "C" u8 pl_gun_reload_get(struct _PLW* plw, struct _EQUIP* equip0, struct 
 }
 
 /* The two weapon records' elemental bonus product, scaled by 1/100. */
-extern "C" f32 pl_gun_deviation_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, s8* out)
-{
+extern "C" f32 pl_gun_deviation_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, u8* out) {
     f32 value;
 
     *out = 0;
@@ -6375,7 +6385,7 @@ extern "C" void pl_area_stamina_drain_step(_PLW* self)
 }
 
 /* 0x802770E0 */
-extern "C" u32 pl_act_dash_input_ck(void)
+extern "C" u32 pl_act_dash_input_ck(struct _PLW* self)
 {
     return 0;
 }
@@ -10292,7 +10302,7 @@ extern "C" s32 fn_8027E1E4(_PLW* self) {
 }
 
 /* Reports the +0x396 timer, or the live player work through the hold test. */
-extern "C" u32 pl_act_held_ck(_PLW* self, s32 unused) {
+extern "C" u32 pl_act_held_ck(_PLW* self) {
     if (self->field_0x396 > 0) {
         return 1;
     }
@@ -10878,7 +10888,7 @@ s32 equip_deco_slots_free(_EQUIP* equip)
             used += size;
         }
     }
-    return slots > used ? slots - used : 0;
+    return used > slots ? 0 : slots - used;
 }
 
 /* 0x8027F2D8 (0x54): whether decoration `deco` fits the piece's free slots. */
@@ -11011,8 +11021,10 @@ u8 Get_pl_type(_EQUIP* equipA, _EQUIP* equipB)
         }
         if ((s16)weight >= 71) {
             type = 4;
+        } else if ((s16)weight <= 29) {
+            type = 5;
         } else {
-            type = ((s16)weight <= 29) ? 5 : 6;
+            type = 6;
         }
         break;
     }

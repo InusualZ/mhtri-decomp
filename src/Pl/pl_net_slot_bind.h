@@ -10,7 +10,7 @@ struct _PLW;
 #ifdef __cplusplus
 extern "C" {
 #endif
-void pl_net_slot_bind(struct _PLW* plw, u8 slot);
+void pl_net_slot_bind(_PLW* plw, s32 slot);
 void pl_equip_models_set(struct _PLW* plw, u8* equip_a, u8* equip_b, u8* equip_c);
 void pl_model_release(struct _PLW* plw);
 void pl_equip_model_set(struct _PLW* plw, u8* equip);

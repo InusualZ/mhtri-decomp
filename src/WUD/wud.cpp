@@ -59,7 +59,7 @@
  *   helper returning the result, a `switch` on the address compare with `default:` in the loop, O2/O4, `global_optimizer off`)
  *   produces it: a jump out of a loop past its exit code (idea 217).
  *   `__wudClearControlBlock`: the target's node cursor starts at `wudCB` with the field offset in the displacement.
- *   `WUDiSearchCallback`, `RemovePatchCallback`, `WUDiPatchWriteCallback`, `__wudAppendRuntimePatch`, `WUDiInsertWbcNode`,
+ *   `WUDiSearchCallback`, `RemovePatchCallback`, `WUDiPatchWriteCallback`, `__wudAppendRuntimePatch`,
  *   `WUDiInsertDeviceNode`, `WUDiDeleteAllLinkKeys`, `WUDiStoreDeviceInfoToSC`, `WUDiVendorEventCallback`,
  *   `__wudSecurityEventStackCallback`, `WUDiSyncRegisterDevice`: load scheduling and callee-saved register assignment (the
  *   declaration orders of the rows that have a declaration block are measured).
@@ -94,6 +94,9 @@
  *            addi of a local) and every declaration permutation measured no better
  * RESIDUALS. mwcc-debugger dump, `WUDiStoreDeviceInfoToSC`: regsim 4/8 callee-saved, 7/7 volatile, best plan cost
  *            4; first divergence insn 5: retail `lis r29, wudCB@ha` vs ours `lis r30, ...bss.0@ha`
+ * SHAPES. `WUDiInsertWbcNode` takes `&wbcNodes[i].next` into a `nextp` local in each unlink arm and reads and writes the
+ *   link through it (retail's `lwzu` and the shared `0(r5)` accesses).
+ * SHAPES. The inline `wudGetDeviceByIndex` declares `device` before `cb`, which moves the registers of its callers (`WUDiSyncCheckSearch` among them) toward retail.
  * SHAPES. The four list-move bodies (`WUDiMoveDeviceToHead`/`ToTail`, `WUDiMoveWbcToHead`/`ToTail`) declare `node`
  *            at function scope, then `cb`, `level`, `i` (the regsim plan order).
  * SHAPES. `WUDiLoadDeviceInfo` declares their locals in the order the declaration hill-climb measured best.
@@ -313,8 +316,8 @@ static u8 wudSearchCancelCommand[0x1C] = {
 /* The device record of table index `index`: the ten remotes, then the six balance boards; read with interrupts off. */
 static inline WUDDevice* wudGetDeviceByIndex(u32 index)
 {
-    WUDCB* cb = &wudCB;
     WUDDevice* device;
+    WUDCB* cb = &wudCB;
     u32 level = OSDisableInterrupts();
 
     if (index <= 9) {
@@ -2575,6 +2578,7 @@ void WUDiInsertWbcNode(WUDDevice* device)
     WUDDevice* other;
     WUDDeviceNode* head;
     WUDDeviceNode* cur;
+    WUDDeviceNode** nextp;
     cb = &wudCB;
 
     level = OSDisableInterrupts();
@@ -2592,19 +2596,21 @@ void WUDiInsertWbcNode(WUDDevice* device)
                         if (cur == head->next) {
                             break;
                         }
-                        cb->wbcHead = cb->wbcNodes[i].next;
+                        nextp = &cb->wbcNodes[i].next;
+                        cb->wbcHead = *nextp;
                     } else {
-                        cb->wbcNodes[i].prev->next = cb->wbcNodes[i].next;
+                        nextp = &cb->wbcNodes[i].next;
+                        cb->wbcNodes[i].prev->next = *nextp;
                     }
-                    cb->wbcNodes[i].next->prev = cb->wbcNodes[i].prev;
+                    (*nextp)->prev = cb->wbcNodes[i].prev;
                     if (cur != cb->wbcHead) {
                         cb->wbcNodes[i].prev = cur->prev;
-                        cb->wbcNodes[i].next = cur;
+                        *nextp = cur;
                         cur->prev->next = node;
                         cur->prev = node;
                     } else {
                         cb->wbcNodes[i].prev = cur;
-                        cb->wbcNodes[i].next = cur->next;
+                        *nextp = cur->next;
                         cur->next->prev = node;
                         cur->next = node;
                     }

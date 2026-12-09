@@ -48,7 +48,7 @@ void lb_list_row_draw(s8* text, s32 sel, struct _mh_ivec2_* pos, u32 color, u8 m
 /* 0x80215DD4 - the same at panel `sub_panel` inside panel `panel` (GUESS name). */
 void lb_frame_draw_at(u16 panel, u16 sub_panel, s8* text, s32 sel, u32 color, u8 mode);
 /* 0x80217934 - refreshes the lobby NPCs after a menu closes (GUESS name). */
-s32 lb_panel_close(void);
+void lb_panel_close(void);
 
 #ifdef __cplusplus
 }

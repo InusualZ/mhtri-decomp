@@ -84,7 +84,6 @@
  *  - `lb_npc_act_set`, `fn_801FC810`: retail stores a `ran_suu` result into a halfword with no `clrlwi`/`extsh`;
  *    that needs a `u16` return on the declaration, which costs `fn_80203664` and `fn_80203A24` their match;
  *  - `lb_shop_sell_commit`: retail loads the row's price before the count; ours hoists the count load;
- *  - `lb_act_carry_put`: retail loads the first float argument of `Pl_frame_check` before `li r4,0`;
  *  - `fn_802050AC`: retail schedules `lwz r4,44(r31)` between the `(s16)(u16)` mask and the signed `/ 5`;
  *  - `fn_801FCB68`: the table and quotient registers (r5/r4) are swapped;
  *  - `fn_8020623C`: `self` and `center` take r30/r31 the other way round;
@@ -119,8 +118,7 @@
  *   (playbook 216); `checkOwnInvite` and `lb_cmd_pressed_ck` results compare as `(u32)` where retail has `cmplwi`.
  * RESIDUALS. lb_npc_ground_drop: retail adds `fadds f0,f0,f1` (y in f0) against ours `f1,f0`, and points the 48.0f at
  *            `lbl_807998D8` where ours pools its own `@4432` (regsim EXACT).
- * RESIDUALS. mwcc-debugger dump, `lb_act_carry_put`: regsim 1/1 callee-saved, 5/5 volatile (EXACT, colouring is not
- *            the cause); first divergence insn 23: retail `<DIFF_INSERT>` vs ours `li r4, 0x0`
+ * SHAPES. `lb_act_carry_put` holds `Pl_frame_check`'s first float argument in a `f32 frame` local: retail loads it before `li r4,0`.
  * SHAPES. `lb_npc_walk_blend_set` takes its frame count as `s16` (`lb_npc.h`): the `sth` then stores the raw register.
  * RESIDUALS. mwcc-debugger dump, `lb_npc_map_setup`: regsim 6/6 callee-saved, 12/13 volatile, best plan cost 0;
  *            first divergence insn 43: retail `lbz r3, 0x0(r30)` vs ours `lbz r0, 0x0(r30)`
@@ -6963,7 +6961,7 @@ u32 userdata_progress_flag_ck(s32 flag);
 u8 pl_act_stage_get(_PLW* self);
 void pl_act_stage_latch_set(_PLW* self, u8 stage);
 void lobby_player_place(u8 mode, VEC3* pos, u16 angle);
-s32 lb_panel_close(void);
+void lb_panel_close(void);
 int memcmp(const void* a, const void* b, u32 n);
 extern LbNpcUserData* lobby_world_block;
 extern LbNpcSystemWork system_w;
@@ -9779,7 +9777,8 @@ void lb_act_carry_put(_PLW* self) {
         fn_8020A5EC(self, 0);
         break;
     case 1:
-        if (Pl_frame_check(self, 0, 114.0f, 0.0f) == 1) {
+        f32 frame = 114.0f;
+        if (Pl_frame_check(self, 0, frame, 0.0f) == 1) {
             self->act_step_0x05++;
             if (lb_pl_act_off_ck(self) == 1) {
                 fn_80208A3C(self);
@@ -10812,7 +10811,7 @@ void lb_panel_yes_no_draw(u16 panel, s32 sel);
 s32 lb_help_num_put(s32 panel, s32 str, s32 value);
 void lb_count_window_draw(s32 panel, s32 sub_panel, s32 value, s32 max, s32 price, s32 flag, s32 moved);
 void lb_page_arrow_draw(u16 panel, s16 page, s16 pages, u16 x, s32 active);
-s32 lb_panel_close(void);
+void lb_panel_close(void);
 void lb_talk_page_open(s8 page);
 s32 lb_talk_page_mode_reset(void);
 u32 game_ready_ck(void);

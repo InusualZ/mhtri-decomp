@@ -12,6 +12,7 @@
  *   program and sends the enemy to its first/last/nearest entry), `em_prog_partner_cond_ck` (command 0x4B, the tracked
  *   partner's condition), `em_prog_sight_line_ck` (command 0x4C, `pl_coll_sweep_ck` between the enemy and its target),
  *   and the `Pl/pl_act.cpp` callees `pl_act6_52_54_61_62_ck`/`pl_act6_class_ck` (registry proposals).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_any_player_seen_ck (no direct call compiles against the owner declaration (em001_prog)); fn_801409C8 (no direct call compiles against the owner declaration (em_kind)); fn_8013BDE4 (direct call regresses fn_8013BDE4 100.00 -> 99.35).
  * RESIDUALS. Every row is written.
  *  - `fn_8013BE60` (+16 B): the in-loop exits (`return result`) each reload the result where retail branches to one
  *    shared `lha` (a goto shape, rule 8); this size difference shifts every later function, so it blocks a flip;
@@ -68,21 +69,8 @@
 #include "fn_8004CAD8.h"
 #include "stage/stg_w.h"
 #include "enemy/fn_80138074.h"
-#define fn_801406E0 fn_801406E0_hidden_enemy_h
-#define fn_80140778 fn_80140778_hidden_enemy_h
-#define fn_801408B4 fn_801408B4_hidden_enemy_h
-#define fn_801409C8 fn_801409C8_hidden_enemy_h
-#define fn_80140AF8 fn_80140AF8_hidden_enemy_h
-#define fn_80140B10 fn_80140B10_hidden_enemy_h
-#define enemy_data_by_team_get fn_80140C00_hidden_enemy_h
 #include "unsplit/enemy.h"
-#undef enemy_data_by_team_get
-#undef fn_80140B10
-#undef fn_80140AF8
-#undef fn_801409C8
-#undef fn_801408B4
-#undef fn_80140778
-#undef fn_801406E0
+#include "enemy/em_kind.h" /* its own declarations (rule 2) */
 #include "ef/eft_slot.h"     /* eft_slot_effect_key, enemy_data_find, enemy_data_grp */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "unsplit/enemy_pool.h" /* the enemy band's .data pool labels, declared in the band header */
@@ -106,29 +94,12 @@
 #include "ai/ainpc_w.h" /* ainpc_w, owned by ai/ai_npc.cpp (rule 2) */
 #include "ai/ai_npc_motion_step_ck.h" /* ai_npc_motion_step_ck (rule 2: the owner's leaf header) */
 /* the call sites use the argument-less view: a cast call is the same direct call. */
-#define em_mot_finished_ck_c1 ((u32 (*)(void))em_mot_finished_ck)
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 #define fn_80131BD4_c1 ((u32 (*)(void))em_any_player_seen_ck)
-#define fn_80125FF0_c1 ((u32 (*)(u8, u8))fn_80125FF0)
-#define fn_80137704_c1 ((u32 (*)(_ENEMY_WORK*, u32))fn_80137704)
-#define em_motion_mode_set_c1 ((void (*)(_ENEMY_WORK*, u32))em_motion_mode_set)
 /* Callees the folded sources declared with different parameters: each call keeps its own view through a cast
  * (the same direct call). */
-#define fn_80140C00_view1 ((struct EnemyData* (*)(u8, u8))enemy_data_by_team_get)
-#define fn_80140B10_view1 ((void (*)(struct _ENEMY_WORK *, u32, u32))fn_80140B10)
-#define fn_80140AF8_view1 ((void (*)(struct _ENEMY_WORK *, u32, u32))fn_80140AF8)
 #define fn_801409C8_view1 ((void (*)(struct _ENEMY_WORK *, u8 *, u32, u32, s32))fn_801409C8)
-#define fn_801408B4_view1 ((s32 (*)(struct _ENEMY_WORK*))fn_801408B4)
-#define fn_80140778_view1 ((s16 (*)(u8 *, u32, u32))fn_80140778)
-#define fn_801406E0_view1 ((u32 (*)(u32, u32))fn_801406E0)
-#define fn_8013C36C_view1 ((void (*)(_ENEMY_WORK*, u8, u8*))fn_8013C36C)
 #define fn_8013BDE4_view1 ((s16 (*)(u8**, u8, s16*))fn_8013BDE4)
-#define fn_801321B0_view1 ((u32 (*)(_ENEMY_WORK*))em_flag_0x8AD_ck)
-#define fn_80130CDC_view1 ((void (*)(_ENEMY_WORK*, s32))em_stamina_add)
-#define fn_80130858_view1 ((void (*)(_ENEMY_WORK*, s32))em_anger_add)
-#define fn_8013023C_view1 ((u32 (*)(_ENEMY_WORK*))em_phase_get)
-#define fn_8012B380_view1 ((void (*)(_ENEMY_WORK*, u32, u32, u8))em_reaction_req)
-#define calcVecDistXZ_view1 ((f32 (*)(nw4r::math::VEC3*, nw4r::math::VEC3*))calcVecDistXZ)
 
 /* --------------------------------------------------------------------------------------------- */
 /* The enemy work record.  Fields are listed at their real offsets; `pad_0xNNN` is only what the
@@ -335,10 +306,7 @@ extern "C" {
  * (playbook 42); their owners' headers do not declare them. */
 
 /* this unit's own entry points, used before their definitions below */
-u8 fn_801406E0(u32 code, u32 sub);
 u8 fn_80140768(u8* in);
-s16 fn_80140778(u8* in, u8 code, u8 mode);
-void fn_80140AF8(_ENEMY_WORK* self, u32 a, u32 b);
 void fn_80140B0C(u8 a, u32 b, u8 c);
 void em_res_file_row_copy(EmFileRow* dst, EmFileRow* src);
 s32 fn_80140E48(char* name, u32 size, u8 flag);
@@ -378,8 +346,6 @@ void mhchar_mdl_prepare(void* a);
 void mhchar_res_bank_set(u32 a, u8 b, void* c);
 s32 res_file_get_res_mdl(void* a, u32 b);
 
-extern "C" void fn_801409C8(_ENEMY_WORK* self);
-extern "C" void fn_80140B10(u32 unused, u32 a, u32 b);
 
 static void em_prog_trace2(u8 a, u32 b);
 }
@@ -526,7 +492,7 @@ s16 fn_8013BE60(_ENEMY_WORK* self, u8* in, u8 id, u8 sub, s16 value) {
                 }
                 break;
             case 15:
-                if (fn_80125FF0_c1(value, cur) == 1) {
+                if (fn_80125FF0(value, cur) == 1) {
                     found = 1;
                 }
                 break;
@@ -580,7 +546,7 @@ u32 fn_8013C2B0(_ENEMY_WORK *self) {
             _ENEMY_ACTION *act = head->first;
 
             for (; act->id != 255; act++) {
-                if (fn_80125FF0_c1(self->field_0x1E0, act->id) == 1) {
+                if (fn_80125FF0(self->field_0x1E0, act->id) == 1) {
                     _ENEMY_ITEM *item = act->items;
 
                     for (; item->id != 255; item++) {
@@ -600,14 +566,14 @@ u32 fn_8013C2B0(_ENEMY_WORK *self) {
  * re-seeds the current action pair when the push does not take. */
 void fn_8013C36C(_ENEMY_WORK *self, u8 value, u32 param) {
     if (self->count_0x9A8 >= 6) {
-        fn_80140AF8_view1(self, 15, 0);
+        fn_80140AF8(self, 15, 0);
         self->count_0x9A8--;
     }
     self->recs_0x9AC[self->count_0x9A8].code = self->field_0x95C;
     self->recs_0x9AC[self->count_0x9A8].sub = self->field_0x95D;
     self->recs_0x9AC[self->count_0x9A8].value = param;
     if (fn_8013AB74(self, 1, value) == 0) {
-        fn_80140AF8_view1(self, 3, self->field_0x95C);
+        fn_80140AF8(self, 3, self->field_0x95C);
         self->field_0x95C = self->recs_0x9AC[self->count_0x9A8].code;
         self->field_0x95D = self->recs_0x9AC[self->count_0x9A8].sub;
     }
@@ -850,7 +816,7 @@ void fn_8013C988(_ENEMY_WORK *self, u8 *in) {
         }
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
 }
@@ -877,8 +843,8 @@ void fn_8013CAA0(_ENEMY_WORK *self, u8 *in) {
             return;
         }
     }
-    fn_80140AF8_view1(self, 3, self->field_0x95C);
-    fn_80140B10_view1(self, 0, self->team);
+    fn_80140AF8(self, 3, self->field_0x95C);
+    fn_80140B10((u32)self, 0, self->team);
     if (self->field_0x9F7 != 255) {
         em_area_change(self, 0);
     }
@@ -948,18 +914,18 @@ s16 fn_8013CCD0(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (enemy_data_find((u8)enemy_data_grp(self->team, self->field_0x00A), self->field_0x46C) == 0) {
-            in += (u8)fn_801406E0_view1(14, in[0]);
+            in += (u8)fn_801406E0(14, in[0]);
             fn_8013BDE4(&in, 14, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(14, in[0]);
-        result = fn_80140778_view1(in, 14, 1);
+        in += (u8)fn_801406E0(14, in[0]);
+        result = fn_80140778(in, 14, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -993,18 +959,18 @@ s16 fn_8013CEB0(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (self->field_0x382 == 255) {
-            in += (u8)fn_801406E0_view1(17, in[0]);
+            in += (u8)fn_801406E0(17, in[0]);
             fn_8013BDE4(&in, 17, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(17, in[0]);
-        result = fn_80140778_view1(in, 17, 1);
+        in += (u8)fn_801406E0(17, in[0]);
+        result = fn_80140778(in, 17, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1017,10 +983,10 @@ s16 fn_8013CF6C(_ENEMY_WORK *self, u8 *in) {
                                                    self->field_0x46C);
 
     if (data == 0) {
-        fn_80140AF8_view1(self, 8, 18);
+        fn_80140AF8(self, 8, 18);
         if (in[0] <= 2) {
-            in += (u8)fn_801406E0_view1(18, in[0]);
-            result = fn_80140778_view1(in, 18, 1);
+            in += (u8)fn_801406E0(18, in[0]);
+            result = fn_80140778(in, 18, 1);
         }
         return result;
     }
@@ -1038,10 +1004,10 @@ s16 fn_8013D054(_ENEMY_WORK *self, u8 *in) {
                                                    self->field_0x46C);
 
     if (data == 0) {
-        fn_80140AF8_view1(self, 8, 19);
+        fn_80140AF8(self, 8, 19);
         if (in[0] <= 2) {
-            in += (u8)fn_801406E0_view1(19, in[0]);
-            result = fn_80140778_view1(in, 19, 1);
+            in += (u8)fn_801406E0(19, in[0]);
+            result = fn_80140778(in, 19, 1);
         }
         return result;
     }
@@ -1071,7 +1037,7 @@ s16 fn_8013D054(_ENEMY_WORK *self, u8 *in) {
             sub = 2;
             break;
         default:
-            fn_80140AF8_view1(self, 12, 0);
+            fn_80140AF8(self, 12, 0);
             value = 0;
             sub = 3;
             break;
@@ -1096,10 +1062,10 @@ s16 fn_8013D1E0(_ENEMY_WORK *self, u8 *in) {
                                                    self->field_0x46C);
 
     if (data == 0) {
-        fn_80140AF8_view1(self, 8, 21);
+        fn_80140AF8(self, 8, 21);
         if (in[0] <= 2) {
-            in += (u8)fn_801406E0_view1(21, in[0]);
-            result = fn_80140778_view1(in, 21, 1);
+            in += (u8)fn_801406E0(21, in[0]);
+            result = fn_80140778(in, 21, 1);
         }
         return result;
     }
@@ -1140,7 +1106,7 @@ void fn_8013D34C(_ENEMY_WORK *self) {
                                                    self->field_0x46C);
 
     if (data == 0) {
-        fn_80140AF8_view1(self, 8, 25);
+        fn_80140AF8(self, 8, 25);
         return;
     }
     switch (data->mode_0x0F) {
@@ -1169,7 +1135,7 @@ void fn_8013D41C(_ENEMY_WORK *self, u8 *in) {
         self->aim = self->vec_0x36C;
         break;
     default:
-        fn_80140AF8_view1(self, 9, 0);
+        fn_80140AF8(self, 9, 0);
         break;
     }
 }
@@ -1190,18 +1156,18 @@ s16 fn_8013D4C4(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (em_alt_mode_ck(self) == 0) {
-            in += (u8)fn_801406E0_view1(28, in[0]);
+            in += (u8)fn_801406E0(28, in[0]);
             fn_8013BDE4(&in, 28, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(28, in[0]);
-        result = fn_80140778_view1(in, 28, 1);
+        in += (u8)fn_801406E0(28, in[0]);
+        result = fn_80140778(in, 28, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1219,19 +1185,19 @@ s16 fn_8013D588(_ENEMY_WORK *self, u8 *in) {
             diff = 0x10000 - diff;
         }
         if (diff > (u32)(in[1] << 8)) {
-            in += (u8)fn_801406E0_view1(29, in[0]);
+            in += (u8)fn_801406E0(29, in[0]);
             fn_8013BDE4(&in, 29, &result);
         }
         break;
     }
     case 2:
-        in += (u8)fn_801406E0_view1(29, in[0]);
-        result = fn_80140778_view1(in, 29, 1);
+        in += (u8)fn_801406E0(29, in[0]);
+        result = fn_80140778(in, 29, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1247,18 +1213,18 @@ s16 fn_8013D694(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (self->value_0x44C > 0) {
-            in += (u8)fn_801406E0_view1(31, in[0]);
+            in += (u8)fn_801406E0(31, in[0]);
             fn_8013BDE4(&in, 31, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(31, in[0]);
-        result = fn_80140778_view1(in, 31, 1);
+        in += (u8)fn_801406E0(31, in[0]);
+        result = fn_80140778(in, 31, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1271,11 +1237,11 @@ void fn_8013D750(_ENEMY_WORK *self, u8 *in) {
     u8 *next = in + 1;
 
     if (self->field_0x95C != 0) {
-        fn_80140AF8_view1(self, 10, self->field_0x95C);
+        fn_80140AF8(self, 10, self->field_0x95C);
         self->field_0x958 = (u32)next;
     } else {
         if (self->state_0x962 >= 10) {
-            fn_80140AF8_view1(self, 11, 0);
+            fn_80140AF8(self, 11, 0);
             self->state_0x962--;
         }
         self->bytes_0x963[self->state_0x962] = self->field_0x95D;
@@ -1291,18 +1257,18 @@ s16 fn_8013D80C(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (self->field_0x916 <= 0) {
-            in += (u8)fn_801406E0_view1(33, in[0]);
+            in += (u8)fn_801406E0(33, in[0]);
             fn_8013BDE4(&in, 33, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(33, in[0]);
-        result = fn_80140778_view1(in, 33, 1);
+        in += (u8)fn_801406E0(33, in[0]);
+        result = fn_80140778(in, 33, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1312,8 +1278,8 @@ s16 fn_8013D80C(_ENEMY_WORK *self, u8 *in) {
 void fn_8013D8C8(_ENEMY_WORK *self, u8 *in, u32 param) {
     if (in[0] == 0) {
         if (fn_8013BE60(self, in, 34, 11, 1) < 0) {
-            u8 *next = in + (u8)fn_801406E0_view1(34, in[0]);
-            s16 step = fn_80140778_view1(next, 34, 2);
+            u8 *next = in + (u8)fn_801406E0(34, in[0]);
+            s16 step = fn_80140778(next, 34, 2);
 
             fn_8013BE60(self, in, 34, 10, (s16)((u16)param % step));
             return;
@@ -1337,18 +1303,18 @@ s16 fn_8013D9B8(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (em_eft_active_ck(self) == 0) {
-            in += (u8)fn_801406E0_view1(36, in[0]);
+            in += (u8)fn_801406E0(36, in[0]);
             fn_8013BDE4(&in, 36, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(36, in[0]);
-        result = fn_80140778_view1(in, 36, 1);
+        in += (u8)fn_801406E0(36, in[0]);
+        result = fn_80140778(in, 36, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1361,19 +1327,19 @@ s16 fn_8013DA7C(_ENEMY_WORK *self, u8 *in) {
     case 0: {
         _ENEMY_DATA *data = (_ENEMY_DATA *)enemy_data_find((u8)enemy_data_grp(self->team, self->field_0x00A), self->field_0x46C);
         if (data == 0 || data->mode_0x14 != self->area_no) {
-            in += (u8)fn_801406E0_view1(37, in[0]);
+            in += (u8)fn_801406E0(37, in[0]);
             fn_8013BDE4(&in, 37, &result);
         }
         break;
     }
     case 2:
-        in += (u8)fn_801406E0_view1(37, in[0]);
-        result = fn_80140778_view1(in, 37, 1);
+        in += (u8)fn_801406E0(37, in[0]);
+        result = fn_80140778(in, 37, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1386,10 +1352,10 @@ s16 fn_8013DB70(_ENEMY_WORK *self, u8 *in) {
                                                    self->field_0x46C);
 
     if (data == 0) {
-        fn_80140AF8_view1(self, 8, 38);
+        fn_80140AF8(self, 8, 38);
         if (in[0] <= 2) {
-            in += (u8)fn_801406E0_view1(38, in[0]);
-            result = fn_80140778_view1(in, 38, 1);
+            in += (u8)fn_801406E0(38, in[0]);
+            result = fn_80140778(in, 38, 1);
         }
         return result;
     }
@@ -1407,19 +1373,19 @@ s16 fn_8013DC58(_ENEMY_WORK *self, u8 *in) {
     case 0: {
         _ENEMY_DATA *data = (_ENEMY_DATA *)enemy_data_find((u8)enemy_data_grp(self->team, self->field_0x00A), self->field_0x46C);
         if (data == 0 || data->mode_0x17 == 255) {
-            in += (u8)fn_801406E0_view1(39, in[0]);
+            in += (u8)fn_801406E0(39, in[0]);
             fn_8013BDE4(&in, 39, &result);
         }
         break;
     }
     case 2:
-        in += (u8)fn_801406E0_view1(39, in[0]);
-        result = fn_80140778_view1(in, 39, 1);
+        in += (u8)fn_801406E0(39, in[0]);
+        result = fn_80140778(in, 39, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1431,18 +1397,18 @@ s16 fn_8013DD48(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if ((self->field_0x1C8 & 0x8) == 0) {
-            in += (u8)fn_801406E0_view1(40, in[0]);
+            in += (u8)fn_801406E0(40, in[0]);
             fn_8013BDE4(&in, 40, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(40, in[0]);
-        result = fn_80140778_view1(in, 40, 1);
+        in += (u8)fn_801406E0(40, in[0]);
+        result = fn_80140778(in, 40, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1501,18 +1467,18 @@ s16 fn_8013DF78(_ENEMY_WORK *self, u8 *in) {
     case 0:
         if ((u16)(calcVecAng2(&self->pos, &self->vec_0x36C) -
                   self->field_0x1C0) >= 0x8000) {
-            in += (u8)fn_801406E0_view1(46, in[0]);
+            in += (u8)fn_801406E0(46, in[0]);
             fn_8013BDE4(&in, 46, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(46, in[0]);
-        result = fn_80140778_view1(in, 46, 1);
+        in += (u8)fn_801406E0(46, in[0]);
+        result = fn_80140778(in, 46, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1539,13 +1505,13 @@ s16 fn_8013E06C(_ENEMY_WORK *self, u8 *in) {
         break;
     case 3:
         self->state_0x9F4 = 255;
-        in += (u8)fn_801406E0_view1(49, in[0]);
-        result = fn_80140778_view1(in, 49, 1);
+        in += (u8)fn_801406E0(49, in[0]);
+        result = fn_80140778(in, 49, 1);
         break;
     case 255:
         switch (self->state_0x9F4) {
         default:
-            fn_80140AF8_view1(self, 14, self->state_0x9F4);
+            fn_80140AF8(self, 14, self->state_0x9F4);
             break;
         case 0:
             result = -1;
@@ -1563,7 +1529,7 @@ s16 fn_8013E06C(_ENEMY_WORK *self, u8 *in) {
         }
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1575,9 +1541,9 @@ s16 fn_8013E180(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0: {
         _ENEMY_DATA *data = (_ENEMY_DATA *)enemy_data_find((u8)enemy_data_grp(self->team, self->field_0x00A), self->field_0x46C);
-        in += (u8)fn_801406E0_view1(50, in[0]);
+        in += (u8)fn_801406E0(50, in[0]);
         if (data == 0) {
-            fn_80140AF8_view1(self, 8, 50);
+            fn_80140AF8(self, 8, 50);
             fn_8013BDE4(&in, 50, &result);
         } else if (eft_slot_shape_hit_ck(data, data->field_0x36, &self->pos, 0.0f) == 0) {
             fn_8013BDE4(&in, 50, &result);
@@ -1585,13 +1551,13 @@ s16 fn_8013E180(_ENEMY_WORK *self, u8 *in) {
         break;
     }
     case 2:
-        in += (u8)fn_801406E0_view1(50, in[0]);
-        result = fn_80140778_view1(in, 50, 1);
+        in += (u8)fn_801406E0(50, in[0]);
+        result = fn_80140778(in, 50, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1618,18 +1584,18 @@ s16 fn_8013E388(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (self->value_0x452 < (s16)(in[2] * 30 + in[1] * 1800)) {
-            in += (u8)fn_801406E0_view1(52, in[0]);
+            in += (u8)fn_801406E0(52, in[0]);
             fn_8013BDE4(&in, 52, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(52, in[0]);
-        result = fn_80140778_view1(in, 52, 1);
+        in += (u8)fn_801406E0(52, in[0]);
+        result = fn_80140778(in, 52, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1640,19 +1606,19 @@ s16 fn_8013E464(_ENEMY_WORK *self, u8 *in) {
 
     switch (in[0]) {
     case 0:
-        if (em_mot_finished_ck_c1() == 0) {
-            in += (u8)fn_801406E0_view1(53, in[0]);
+        if (em_mot_finished_ck(self) == 0) {
+            in += (u8)fn_801406E0(53, in[0]);
             fn_8013BDE4(&in, 53, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(53, in[0]);
-        result = fn_80140778_view1(in, 53, 1);
+        in += (u8)fn_801406E0(53, in[0]);
+        result = fn_80140778(in, 53, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1720,18 +1686,18 @@ s16 fn_8013E700(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (self->value_0x452 < self->value_0x44E) {
-            in += (u8)fn_801406E0_view1(56, in[0]);
+            in += (u8)fn_801406E0(56, in[0]);
             fn_8013BDE4(&in, 56, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(56, in[0]);
-        result = fn_80140778_view1(in, 56, 1);
+        in += (u8)fn_801406E0(56, in[0]);
+        result = fn_80140778(in, 56, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1755,19 +1721,19 @@ s16 fn_8013E7C0(_ENEMY_WORK *self, u8 *in) {
             em_reaction_req(self, 7, other->field_0x05, other->field_0x06);
             em_target_pos_set(self, 0);
         } else {
-            in += (u8)fn_801406E0_view1(58, in[0]);
+            in += (u8)fn_801406E0(58, in[0]);
             fn_8013BDE4(&in, 58, &result);
         }
         break;
     }
     case 2:
-        in += (u8)fn_801406E0_view1(58, in[0]);
-        result = fn_80140778_view1(in, 58, 1);
+        in += (u8)fn_801406E0(58, in[0]);
+        result = fn_80140778(in, 58, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1783,18 +1749,18 @@ s16 fn_8013E900(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if ((u8)PlayMode_ck() != 2) {
-            in += (u8)fn_801406E0_view1(59, in[0]);
+            in += (u8)fn_801406E0(59, in[0]);
             fn_8013BDE4(&in, 59, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(59, in[0]);
-        result = fn_80140778_view1(in, 59, 1);
+        in += (u8)fn_801406E0(59, in[0]);
+        result = fn_80140778(in, 59, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1819,10 +1785,10 @@ s16 fn_8013E9FC(_ENEMY_WORK *self, u8 *in) {
                                                    self->field_0x46C);
 
     if (data == 0) {
-        fn_80140AF8_view1(self, 8, 62);
+        fn_80140AF8(self, 8, 62);
         if (in[0] <= 2) {
-            in += (u8)fn_801406E0_view1(62, in[0]);
-            result = fn_80140778_view1(in, 62, 1);
+            in += (u8)fn_801406E0(62, in[0]);
+            result = fn_80140778(in, 62, 1);
         }
         return result;
     }
@@ -1839,18 +1805,18 @@ s16 fn_8013EAE4(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (self->field_0x1FC == 0) {
-            in += (u8)fn_801406E0_view1(63, in[0]);
+            in += (u8)fn_801406E0(63, in[0]);
             fn_8013BDE4(&in, 63, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(63, in[0]);
-        result = fn_80140778_view1(in, 63, 1);
+        in += (u8)fn_801406E0(63, in[0]);
+        result = fn_80140778(in, 63, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1870,18 +1836,18 @@ s16 fn_8013EBC8(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (self->field_0x8A2 > in[1] * 10 && em_eft_active_ck(self) == 0) {
-            in += (u8)fn_801406E0_view1(65, in[0]);
+            in += (u8)fn_801406E0(65, in[0]);
             fn_8013BDE4(&in, 65, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(65, in[0]);
-        result = fn_80140778_view1(in, 65, 1);
+        in += (u8)fn_801406E0(65, in[0]);
+        result = fn_80140778(in, 65, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1893,18 +1859,18 @@ s16 fn_8013ECA4(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (em_flag_0x8AC_ck() == 0) {
-            in += (u8)fn_801406E0_view1(66, in[0]);
+            in += (u8)fn_801406E0(66, in[0]);
             fn_8013BDE4(&in, 66, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(66, in[0]);
-        result = fn_80140778_view1(in, 66, 1);
+        in += (u8)fn_801406E0(66, in[0]);
+        result = fn_80140778(in, 66, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1916,18 +1882,18 @@ s16 fn_8013ED68(_ENEMY_WORK *self, u8 *in) {
     switch (in[0]) {
     case 0:
         if (fn_80131BD4_c1() == 0) {
-            in += (u8)fn_801406E0_view1(67, in[0]);
+            in += (u8)fn_801406E0(67, in[0]);
             fn_8013BDE4(&in, 67, &result);
         }
         break;
     case 2:
-        in += (u8)fn_801406E0_view1(67, in[0]);
-        result = fn_80140778_view1(in, 67, 1);
+        in += (u8)fn_801406E0(67, in[0]);
+        result = fn_80140778(in, 67, 1);
         break;
     case 255:
         break;
     default:
-        fn_80140AF8_view1(self, 0, 0);
+        fn_80140AF8(self, 0, 0);
         break;
     }
     return result;
@@ -1940,10 +1906,10 @@ s16 fn_8013EE2C(_ENEMY_WORK *self, u8 *in) {
                                                    self->field_0x46C);
 
     if (data == 0) {
-        fn_80140AF8_view1(self, 8, 18);
+        fn_80140AF8(self, 8, 18);
         if (in[0] <= 2) {
-            in += (u8)fn_801406E0_view1(69, in[0]);
-            result = fn_80140778_view1(in, 69, 1);
+            in += (u8)fn_801406E0(69, in[0]);
+            result = fn_80140778(in, 69, 1);
         }
         return result;
     }
@@ -2266,22 +2232,22 @@ u8 fn_8013F764(_ENEMY_WORK* self, u8* in) {
             EmActionInfo* info = (EmActionInfo*)(void*)em_route_entry_get(self, entry->code);
             self->field_0x383 = 1;
             self->field_0x384 = info->value_0x04;
-            fn_8012B380_view1(self, 5, 8, info->field_0x00);
+            em_reaction_req(self, 5, 8, info->field_0x00);
             em_target_pos_set(self, 0);
             self->field_0x9FE++;
         }
-        if (calcVecDistXZ_view1(&self->pos, &self->vec_0x36C) < 800.0f) {
+        if (calcVecDistXZ(&self->pos, &self->vec_0x36C) < 800.0f) {
             self->field_0x9FE = 2;
         } else {
             self->field_0x9FE = 1;
         }
         switch (self->field_0x9FE) {
         case 1:
-            fn_8013C36C_view1(self, entry->field_0x01, in);
+            fn_8013C36C(self, entry->field_0x01, (u32)in);
             ret = 1;
             break;
         case 2:
-            fn_8013C36C_view1(self, entry->field_0x02, in);
+            fn_8013C36C(self, entry->field_0x02, (u32)in);
             ret = 1;
             if (first == 0) {
                 fn_8013F994(self);
@@ -2360,7 +2326,7 @@ s16 fn_8013F9D8(_ENEMY_WORK* self, u8* in) {                    /* 0x50 */
 
 void fn_8013FA9C(_ENEMY_WORK* self, u8* in) {                   /* 0x51, two-argument */
     if (in[0] == 0) {
-        fn_8013BE60(self, in, 0x51, 0, (s16)(u8)fn_8013023C_view1(self));
+        fn_8013BE60(self, in, 0x51, 0, (s16)(u8)em_phase_get(self));
     } else {
         fn_8013C244(self, in, 0x51);
     }
@@ -2386,7 +2352,7 @@ s16 fn_8013FB9C(_ENEMY_WORK* self, u8* in) {                    /* 0x53 */
 
     switch (in[0]) {
     case 0:
-        if (fn_801321B0_view1(self) != 0) {
+        if (em_flag_0x8AD_ck(self) != 0) {
             break;
         }
         in += fn_801406E0(0x53, in[0]);
@@ -2681,7 +2647,7 @@ s16 fn_801404B8(_ENEMY_WORK* self, u8* in) {                    /* 0x68 */
 
     switch (in[0]) {
     case 0:
-        if (fn_80137704_c1(self, 1) != 0) {
+        if (fn_80137704(self, 1) != 0) {
             break;
         }
         in += fn_801406E0(0x68, in[0]);
@@ -2705,7 +2671,7 @@ s16 fn_80140580(_ENEMY_WORK* self, u8* in) {                    /* 0x69 */
 
     switch (in[0]) {
     case 0:
-        if (fn_80137704_c1(self, 2) != 0) {
+        if (fn_80137704(self, 2) != 0) {
             break;
         }
         in += fn_801406E0(0x69, in[0]);
@@ -2831,7 +2797,7 @@ s16 fn_80140778(u8* in, u8 code, u8 mode) {
 }
 
 #pragma optimization_level 4
-u8 fn_801408B4(_ENEMY_WORK* self) {
+s32 fn_801408B4(_ENEMY_WORK* self) {
     switch (self->field_0x95C) {
     case 0: {
         u8 depth;
@@ -2903,12 +2869,12 @@ void fn_801409C8(_ENEMY_WORK* self) {
             value = 0x1F4;
         }
     }
-    fn_80130CDC_view1(self, value);
-    em_motion_mode_set_c1(self, 0);
+    em_stamina_add(self, value);
+    em_motion_mode_set(self, 0);
     {
         s16* limit = ((EmEnemyData*)(void*)data)->sub_0xA0->value_0x28;
         if ((f32)self->field_0x8A6 >= 0.8f * (f32)(limit != NULL ? *limit : 0x258)) {
-            fn_80130858_view1(self, 0x258);
+            em_anger_add(self, 0x258);
         }
     }
 }
@@ -2945,7 +2911,7 @@ __declspec(export) void fn_80140B20(void) {
     }
 }
 
-u32 enemy_data_by_team_get(u8 id, u8 kind) {
+struct EnemyData* enemy_data_by_team_get(u8 id, u8 kind) {
     u8 sel = id;
     u32 sub;
 
@@ -2976,7 +2942,7 @@ u32 enemy_data_by_team_get(u8 id, u8 kind) {
     } else {
         sub = 0;
     }
-    return ((SystemWorkTables*)system_w)->tables_0x898[sel][sub];
+    return (struct EnemyData*)((SystemWorkTables*)system_w)->tables_0x898[sel][sub];
 }
 
 /* The enemy file loader. */

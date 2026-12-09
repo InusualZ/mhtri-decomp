@@ -22,6 +22,7 @@
  *   GUESS (data): em006_turn_seq_0/1, em006_lift_curve, em006_drop_curve, em006_pick_tbl,
  *   em006_se_seq_<sub-state>, em006_se_alt_seq_<sub-state> and their em006_se_rec/pos/ofs/loop records,
  *   em006_vec_pair_0..2, the `Em006ProgTbl` slot names.
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: get_move_work_max (the definition returns u16 but 22 units declare u16/u32/s32; declaring all u16 regresses 67 functions, first em_spawn_count_get 100 -> 98.15).
  * * RESIDUALS. No row or data residual: every function and every data section is byte-identical to the target.
  * * SHAPES. A one-case test retail compares signed (`cmpwi`) is a `switch` with `default:` first (`em006_init`,
  *   `em006_act2_0`, `em006_act7_1`, `em006_act7_3`); `(s32)kind == 2` keeps `em006_action_select`'s `cmpwi`.  The
@@ -76,15 +77,6 @@
 #pragma fp_contract off
 
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define em_fall_height_get_c1 ((f32 (*)(struct _ENEMY_WORK*))em_fall_height_get)
-#define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
-#define em_roll_cooldown_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u16, u16, s16*))em_roll_cooldown_ck)
-#define draw_shape_arm_c1 ((void (*)(struct _ENEMY_WORK*, u32, u32))draw_shape_arm)
-#define UpdateValue_c1 ((u32 (*)(struct _ENEMY_WORK*, f32))UpdateValue)
-#define em_act_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u8, u8))em_act_ck)
-#define em_work_die_ck_c1 ((u32 (*)(struct _ENEMY_WORK*))em_work_die_ck)
-#define em_pack_area_pick_c1 ((u32 (*)(struct _ENEMY_WORK*, u32, u8, u16, u8*, u8*))em_pack_area_pick)
-#define em_move_rot_ground_step_c1 ((void (*)(struct _ENEMY_WORK*, u32*, f32))em_move_rot_ground_step)
 #define get_move_work_max_c1 ((u16 (*)(u8))get_move_work_max)
 
 /* The +0x14 shell-table slot spelled without its trailing table argument: the call site passes none, and the
@@ -469,7 +461,7 @@ void em006_act0_3(struct _ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_start_c1(self, em_fall_height_get_c1(self));
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set_ck(self, 0x1A, 6, 0);
         break;
     case 1:
@@ -1008,7 +1000,7 @@ void em006_act3_0(struct _ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_start_c1(self, em_fall_height_get_c1(self));
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 0x1A, 6, 0);
         em_approach_start(self, -300.0f, 0);
         em_move_vec2_clr(self);
@@ -1019,7 +1011,7 @@ void em006_act3_0(struct _ENEMY_WORK* self)
         if (em_approach_step(self, 0, 0x100) == 1) {
             em_action_finish_fall(self);
         } else {
-            em_move_offset_step(self, &self->field_0x1BC);
+            em_move_offset_step(self, &self->rot_0x1BC);
             if (self->field_0x318 > 70.0f) {
                 self->field_0x318 = 70.0f;
             }
@@ -1034,7 +1026,7 @@ void em006_act3_1(struct _ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_start_c1(self, em_fall_height_get_c1(self));
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set_ck(self, 0x1A, 6, 0);
         break;
     case 1:
@@ -1051,26 +1043,26 @@ void em006_act3_2(struct _ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_start_c1(self, em_fall_height_get_c1(self));
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 0x1A, 6, 0);
         em_dive_start(self);
         break;
     case 1:
         em_dive_step(self);
-        if (UpdateValue_c1(self, em_fall_height_get(self)) == 1) {
+        if (UpdateValue(self, em_fall_height_get(self)) == 1) {
             self->state++;
             em_mot_set(self, 0x1D, 6, 0);
         }
         break;
     case 2:
-        UpdateValue_c1(self, em_fall_height_get(self));
+        UpdateValue(self, em_fall_height_get(self));
         if (em_mot_end_ck(self) == 1) {
             self->state++;
             em_mot_set(self, 0x2E, 6, 0);
         }
         break;
     case 3:
-        UpdateValue_c1(self, em_fall_height_get(self));
+        UpdateValue(self, em_fall_height_get(self));
         if (em_mot_end_ck(self) == 1) {
             self->state++;
             em_move_mode_set(self, 0);
@@ -1097,14 +1089,14 @@ void em006_act3_3(struct _ENEMY_WORK* self)
     case 1:
         if (em_mot_end_ck(self) == 1) {
             self->state++;
-            em_fall_start_c1(self, em_fall_height_get_c1(self));
+            em_fall_start(self, em_fall_height_get(self));
             em_mot_set(self, 0x43, 0, 0);
             em_move_vec_clr(self);
         }
         break;
     case 2:
         self->field_0x314 = em_key_curve_eval(self, em006_drop_curve);
-        em_move_rot_ground_step_c1(self, &self->field_0x1BC, em_fall_height_get(self));
+        em_move_rot_ground_step(self, &self->rot_0x1BC, em_fall_height_get(self));
         if (em_mot_end_ck(self) == 1) {
             em_action_finish_fall(self);
         }
@@ -1120,7 +1112,7 @@ void em006_act3_4(struct _ENEMY_WORK* self)
         self->state++;
         self->state_0x006 = 0;
         self->state_0x007 = 0;
-        em_fall_start_c1(self, em_fall_height_get_c1(self));
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 0x1A, 6, 0);
         em_move_vec_clr(self);
         break;
@@ -1668,7 +1660,7 @@ void em006_act7_7(struct _ENEMY_WORK* self)
     case 1:
         if (em_frame_check(self, 0, 110.0f, 0.0f) == 1) {
             em_hit_window_set(self, 0, 8, 5);
-            draw_shape_arm_c1(self, 0x19, 0x78);
+            draw_shape_arm(self, 0x19, 0x78);
         }
         setVector3(&pos, 0.0f, 20.0f, 50.0f);
         if (em_frame_check(self, 0, 110.0f, 0.0f) == 1) {
@@ -2641,7 +2633,7 @@ void em006_act13_0(struct _ENEMY_WORK* self)
         break;
     case 7:
         if (em_frame_check(self, 0, 110.0f, 0.0f) == 1) {
-            draw_shape_arm_c1(self, 0x19, 0x78);
+            draw_shape_arm(self, 0x19, 0x78);
         }
         setVector3(&pos, 0.0f, 20.0f, 50.0f);
         if (em_frame_check(self, 0, 110.0f, 0.0f) == 1) {
@@ -2742,7 +2734,7 @@ void em006_action_dispatch(struct _ENEMY_WORK* self)
         em006_act13_dispatch(self);
         break;
     }
-    if (em_act_ck_c1(self, 7, 7) == 1) {
+    if (em_act_ck(self, 7, 7) == 1) {
         if (self->init_0x328.slots_0x328[0] == 0) {
             self->init_0x328.slots_0x328[0] = 1;
         }
@@ -2779,8 +2771,8 @@ void em006_effect_spawn(struct _ENEMY_WORK* self, u8 kind, u8 type, u32 joint, s
             } else {
                 pos.y = 5.0f + self->field_0x20C;
             }
-            eft009_set_pos(type, &pos, (_CP_VECTOR*)&self->field_0x1BC, scale, self->area_no);
-            eft_rot_vec_copy(&rot, (_CP_VECTOR*)&self->field_0x1BC);
+            eft009_set_pos(type, &pos, (_CP_VECTOR*)&self->rot_0x1BC, scale, self->area_no);
+            eft_rot_vec_copy(&rot, (_CP_VECTOR*)&self->rot_0x1BC);
             eft009_spawn_at_joint(self, joint, type, delta, scale);
         } else {
             eft009_spawn_at_joint(self, joint, type, delta, scale);
@@ -3624,7 +3616,7 @@ u32 em006_action_select(struct _ENEMY_WORK* self, u32 arg)
         }
     }
     if (hit == 0) {
-        if (em_pack_area_pick_c1(self, 0, (s32)kind == 2 ? (u8)7 : (u8)0xFF, (u16)arg, 0, em006_pick_tbl) == 1) {
+        if (em_pack_area_pick(self, 0, (s32)kind == 2 ? (u8)7 : (u8)0xFF, (u16)arg, 0, (EmStaminaGate*)em006_pick_tbl) == 1) {
             return 1;
         }
     }
@@ -3634,13 +3626,13 @@ u32 em006_action_select(struct _ENEMY_WORK* self, u32 arg)
         u16 max = get_move_work_max_c1(3);
         u16 i;
         for (i = 0; i < max; i++, work++) {
-            if (self->active != 0 && self->group != i && em_work_die_ck_c1(work) != 1 && work->team == 6 &&
+            if (self->active != 0 && self->group != i && em_work_die_ck(work) != 1 && work->team == 6 &&
                 work->area_no == self->area_no) {
                 found = 1;
                 break;
             }
         }
-        if (found == 1 && em_roll_cooldown_ck_c1(self, (u16)arg, 0x32, &self->timer_0x32A) == 1) {
+        if (found == 1 && em_roll_cooldown_ck(self, (u16)arg, 0x32, &self->timer_0x32A) == 1) {
             self->field_0x1FC = 1;
             self->field_0x1FE = 2;
             self->field_0x1FF = 0xFF;

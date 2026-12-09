@@ -55,6 +55,7 @@
  *   camera_aim_update reads the scope pick through a signed-byte view of camera_aim_scope_get; camera_follow_snap
  *   copies the range's look-at offset through an inline helper whose local takes the last stack slot.
  * FLAGS. `camera_follow_shake_update` takes a scoped `#pragma optimization_level 4` (same size, matches).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): calcVecAngX_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #include "types.h"
@@ -675,15 +676,11 @@ void camera_quake_update(LightWork* self, u8 index);
 #include "enemy/em_area_ck.h"
 #include "hud/cockpit.h"
 
-/* Call views (the `_c1` convention): a callee whose declared type differs from the one the call needs, and the
- * vector helpers that write their result through r3, called as functions returning the vector (the shape of
- * the original's by-value vector operators). */
+/* Call view (the `_c1` convention): `calcVecAngX`, whose owner declares a `u16` return while the pitch is read as
+ * the raw word (a direct call costs `clrlwi` in seven functions; `em001_prog.cpp`/`em016_prog.cpp` keep their own
+ * `u16` declarations, so the owner header stays). */
+
 #define calcVecAngX_c1 ((u32 (*)(nw4r::math::VEC3*))calcVecAngX)
-#define pl_id_bit_ck_c1 ((u32 (*)(_PLW*, s32))pl_id_bit_ck)
-#define pl_status_bit_ck_c1 ((s32 (*)(_PLW*, u32))pl_status_bit_ck)
-#define pl_target_lock_ck_c1 ((u32 (*)(_PLW*))pl_target_lock_ck)
-#define pl_act_true_ck_c1 ((u32 (*)(_PLW*))pl_act_true_ck)
-#define event_demo_running_ck_c1 ((u8 (*)(void))event_demo_running_ck)
 
 /* The unit's own tables (`.data`, `.sdata`, `.bss`): declared until the source emits them (RESIDUALS). */
 extern CamRange camera_range_land[6];
@@ -1224,7 +1221,7 @@ extern "C" void camera_follow_yaw_input(CamWork* work, CamFollow* cam, _PLW* pla
     else if (cam->moved == 1)
         speed = 747;
     yaw = cam->yaw_goal;
-    if (pl_id_bit_ck_c1(player, 9) == 1 && (pl_id_bit_ck_c1(player, 6) == 1 || pl_id_bit_ck_c1(player, 8) == 1) &&
+    if ((u32)pl_id_bit_ck(player, 9) == 1 && ((u32)pl_id_bit_ck(player, 6) == 1 || (u32)pl_id_bit_ck(player, 8) == 1) &&
         camera_input_ok_ck(player) == 1) {
         u32 max;
         u16 step;
@@ -1235,9 +1232,9 @@ extern "C" void camera_follow_yaw_input(CamWork* work, CamFollow* cam, _PLW* pla
         step = (u32)((f32)speed * ((f32)(s8)cam->yaw_hold / (f32)max));
         if ((work->invert & 1) != 0)
             step = -step;
-        if (pl_id_bit_ck_c1(player, 6) == 1)
+        if ((u32)pl_id_bit_ck(player, 6) == 1)
             yaw += step;
-        else if (pl_id_bit_ck_c1(player, 8) == 1)
+        else if ((u32)pl_id_bit_ck(player, 8) == 1)
             yaw -= step;
         cam->yaw_goal = yaw;
         cam->wall_side = 0;
@@ -1284,7 +1281,7 @@ extern "C" void camera_follow_yaw_input(CamWork* work, CamFollow* cam, _PLW* pla
             }
             cam->yaw_goal += camera_lock_drift((u16)(((u16)player->field_0x058 ^ 0x8000) - cam->yaw_goal), 0.0f, 26624.0f,
                                          0.00021701389f);
-        } else if (pl_id_bit_ck_c1(player, 0) == 1 && camera_input_ok_ck(player) == 1) {
+        } else if ((u32)pl_id_bit_ck(player, 0) == 1 && camera_input_ok_ck(player) == 1) {
             u16 behind = player->field_0x058 + 0x8000;
 
             cam->yaw_goal = behind;
@@ -1329,7 +1326,7 @@ extern "C" s32 camera_lock_drift(u32 angle, f32 low, f32 high, f32 scale)
  * land. */
 extern "C" void camera_follow_pitch_input(CamWork* work, CamFollow* cam, _PLW* player)
 {
-    if (system_w.field_0x2a == 0 && pl_id_bit_ck_c1(player, 9) != 0 && camera_input_ok_ck(player) != 0) {
+    if (system_w.field_0x2a == 0 && (u32)pl_id_bit_ck(player, 9) != 0 && camera_input_ok_ck(player) != 0) {
         if (player->kind_0x09 == 3) {
             u32 speed;
             u32 pitch;
@@ -1339,7 +1336,7 @@ extern "C" void camera_follow_pitch_input(CamWork* work, CamFollow* cam, _PLW* p
                 speed = 368;
             pitch = cam->pitch_goal;
             cam->pitch_manual = 0;
-            if (pl_id_bit_ck_c1(player, 2) == 1 || pl_id_bit_ck_c1(player, 4) == 1) {
+            if ((u32)pl_id_bit_ck(player, 2) == 1 || (u32)pl_id_bit_ck(player, 4) == 1) {
                 s32 step;
                 s32 up;
                 s32 down;
@@ -1354,11 +1351,11 @@ extern "C" void camera_follow_pitch_input(CamWork* work, CamFollow* cam, _PLW* p
                     up = 2;
                     down = 4;
                 }
-                if (pl_id_bit_ck_c1(player, up) == 1) {
+                if ((u32)pl_id_bit_ck(player, up) == 1) {
                     pitch += (u16)step;
                     if ((s16)pitch > 0x3E94)
                         pitch = 0x3E94;
-                } else if (pl_id_bit_ck_c1(player, down) == 1) {
+                } else if ((u32)pl_id_bit_ck(player, down) == 1) {
                     pitch -= (u16)step;
                     if ((s16)pitch < -0x3E94)
                         pitch = -0x3E94;
@@ -1367,7 +1364,7 @@ extern "C" void camera_follow_pitch_input(CamWork* work, CamFollow* cam, _PLW* p
                 cam->pitch_manual = 1;
                 cam->pitch_manual_timer = 30;
             } else {
-                if (pl_id_bit_ck_c1(player, 0) == 1 && pl_act_param_tier_ck(player, 0) == 0 &&
+                if ((u32)pl_id_bit_ck(player, 0) == 1 && pl_act_param_tier_ck(player, 0) == 0 &&
                     (camera_player_surface_ck(player) != 1 || camera_underwater_ck() != 0)) {
                     u16 level = -player->param_0x54;
 
@@ -1384,17 +1381,17 @@ extern "C" void camera_follow_pitch_input(CamWork* work, CamFollow* cam, _PLW* p
             return;
         }
         if ((work->invert & 2) != 0) {
-            if (pl_id_bit_ck_c1(player, 3) == 1) {
+            if ((u32)pl_id_bit_ck(player, 3) == 1) {
                 if (++cam->range > 4)
                     cam->range = 4;
-            } else if (pl_id_bit_ck_c1(player, 1) == 1) {
+            } else if ((u32)pl_id_bit_ck(player, 1) == 1) {
                 if (cam->range != 0)
                     cam->range--;
             }
-        } else if (pl_id_bit_ck_c1(player, 1) == 1) {
+        } else if ((u32)pl_id_bit_ck(player, 1) == 1) {
             if (++cam->range > 4)
                 cam->range = 4;
-        } else if (pl_id_bit_ck_c1(player, 3) == 1) {
+        } else if ((u32)pl_id_bit_ck(player, 3) == 1) {
             if (cam->range != 0)
                 cam->range--;
         }
@@ -1512,7 +1509,7 @@ static inline u8 camera_follow_collide_move(CamFollow* cam, _PLW* player, nw4r::
     *old_target = cam->target;
     area = get_now_areano();
     do {
-        if ((pl_status_bit_ck_c1(player, 0x1C0) != 0 || cam->wall_side != 0) && player->kind_0x09 != 3) {
+        if ((pl_status_bit_ck((_ENEMY_WORK*)player, 0x1C0) != 0 || cam->wall_side != 0) && player->kind_0x09 != 3) {
             if (coll_line_check(old_pos, old_target, 28.0f, hit, 1, 0xFFFF, area, 1) > 0 && cam->hit_kind == 0) {
                 yaw = (u16)cam->yaw;
                 if (cam->wall_side == 0) {
@@ -2087,7 +2084,7 @@ extern "C" void camera_follow_lock_update(CamFollow* cam, _PLW* player)
     s8 state;
 
     state = -1;
-    if (pl_target_lock_ck_c1(player) == 1) {
+    if (pl_target_lock_ck(player) == 1) {
         if (player->kind_0x09 == 3) {
             if (player->field_0x00A == 1)
                 state = 2;
@@ -2428,17 +2425,18 @@ extern "C" void camera_aim_reset(CamWork* work)
 }
 
 /* The scope the player has up: 1 the bowgun, 2 the bow, 0 the binoculars, -1 none. */
-extern "C" s32 camera_aim_scope_get(_PLW* player)
+extern "C" s8 camera_aim_scope_get(_PLW* player)
 {
     if (pl_act_no_68_71_ck(player) == 1)
         return 1;
     if (Pl_bari_ck(player, 1) == 1)
         return 2;
-    return pl_item_page2_ck(player) == 1 ? 0 : -1;
+    if (pl_item_page2_ck(player) == 1)
+        return 0;
+    return -1;
 }
 
 /* camera_aim_update reads the scope pick as a signed byte (SHAPES). */
-#define camera_aim_scope_get_c1 ((s8 (*)(_PLW*))camera_aim_scope_get)
 
 /* Copies the aim camera's mode and zoom bytes out, writes the zoom scaled by the camera's own factor, and
  * returns the scope kind. */
@@ -2486,7 +2484,7 @@ extern "C" void camera_aim_update(CamWork* work)
             cam->step = 0;
             return;
         }
-        cam->kind = camera_aim_scope_get_c1(player);
+        cam->kind = camera_aim_scope_get(player);
         if ((s8)cam->kind == -1)
             return;
         switch (cam->step) {
@@ -2495,7 +2493,7 @@ extern "C" void camera_aim_update(CamWork* work)
             switch ((s8)cam->kind) {
             case 0:
                 cam->mode = 1;
-                if (pl_act_true_ck_c1(player) == 1) {
+                if ((u32)pl_act_true_ck(player) == 1) {
                     cam->zoom = 1;
                     cam->fovy_min = 15.0f;
                     cam->fovy_max = 60.0f;
@@ -2523,11 +2521,11 @@ extern "C" void camera_aim_update(CamWork* work)
                     fovy = &cam->fovy_near;
                 else
                     fovy = &cam->fovy_far;
-                if (pl_id_bit_ck_c1(player, 16) == 1) {
+                if ((u32)pl_id_bit_ck(player, 16) == 1) {
                     *fovy -= speed;
                     if (*fovy < cam->fovy_min)
                         *fovy = cam->fovy_min;
-                } else if (pl_id_bit_ck_c1(player, 17) == 1) {
+                } else if ((u32)pl_id_bit_ck(player, 17) == 1) {
                     *fovy += speed;
                     if (*fovy > cam->fovy_max)
                         *fovy = cam->fovy_max;
@@ -3582,7 +3580,7 @@ extern "C" void camera_event_update(CamWork* work)
     player = &player[(s8)my_player_no()];
     switch (cam->talk_step) {
     case 0:
-        if (pl_id_bit_ck_c1(player, 24) == 1) {
+        if ((u32)pl_id_bit_ck(player, 24) == 1) {
             if (event_demo_ck() == 1) {
                 if (lb_server_ready_ck() == 1) {
                     if (camera_slot_bit_ck(work, player->chunk_ofs) == 0) {
@@ -4622,7 +4620,7 @@ extern "C" u32 camera_input_ok_ck(_PLW* player)
 {
     if (camera_work_ck() == 1)
         return 0;
-    if (event_demo_running_ck_c1() != 0)
+    if ((u8)event_demo_running_ck() != 0)
         return 0;
     if (camera_area_active_ck() == 1)
         return 0;

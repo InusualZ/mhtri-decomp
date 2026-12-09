@@ -17,12 +17,14 @@
  * RESIDUALS.
  *   - `NHTTPi_Base64Encode`: retail divides by 3 with `li r0,3; divwu` and multiplies with `mulli` (no
  *     reciprocal, no shift-subtract); no spelling, local, inline divisor or `optimization_level` reproduces it.
- *   - `NHTTPi_containsString`, `NHTTPi_uintToStr`, `NHTTPi_compareToken`, `NHTTPi_strtonum`: register colouring
+ *   - `NHTTPi_containsString`, `NHTTPi_uintToStr`, `NHTTPi_compareToken`: register colouring
  *     or scheduling.
  * FLAGS. scoped `#pragma peephole off` around NHTTPi_strtonum and NHTTPi_containsString (containsString 85.81 ->
  *        93.72); NHTTPi_containsString also takes a scoped `#pragma opt_strength_reduction off` (93.84, same size).
- * RESIDUALS. NHTTPi_strtonum: retail materialises `li r12,0` before `li r11,0`, ours the reverse (regsim with the
- *            Wii/1.3 stand-in is EXACT for the order).
+ * SHAPES. `NHTTPi_strtonum` declares `value` and `digits` and assigns `digits = 0` before `value = 0` (that orders the two `li`s as
+ *            retail has them).
+ * SHAPES. NHTTPi_containsString steps the haystack pointer in the `for` header (`i++, p++`): the counter then increments before
+ *   the pointer, as in retail.
  * RESIDUALS. NHTTPi_containsString: the Wii/1.3 stand-in dump differs on the loop-bound temp @1094 (r8 vs retail r10)
  *            and four volatile temps (r42/r43/r46/r47).
  */
@@ -275,9 +277,11 @@ s32 NHTTPi_compareToken(const char* a, const char* b) {
  * when the field held no digit at all, or when the number needs more than nine digits. */
 s32 NHTTPi_strtonum(const char* s, s32 n) {
     char c;
-    s32 value = 0;
-    s32 digits = 0;
+    s32 value;
+    s32 digits;
 
+    digits = 0;
+    value = 0;
     for (; n != 0; n--) {
         c = *s;
 
@@ -313,7 +317,7 @@ s32 NHTTPi_containsString(const char* haystack, s32 haystackLen, const char* nee
         return -1;
     }
     p = haystack;
-    for (i = 0; i < haystackLen - needleLen + 1; i++) {
+    for (i = 0; i < haystackLen - needleLen + 1; i++, p++) {
         if (needle[0] == *p) {
             for (k = 1; k < needleLen; k++) {
                 if (haystack[i + k] != needle[k]) {
@@ -324,7 +328,6 @@ s32 NHTTPi_containsString(const char* haystack, s32 haystackLen, const char* nee
                 return 0;
             }
         }
-        p++;
     }
     return -1;
 }

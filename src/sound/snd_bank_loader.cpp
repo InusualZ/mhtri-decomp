@@ -33,8 +33,7 @@
  *   measure switch + tail 54.77, if/else chain 52.49, for/break 52.49. This row blocks a flip.
  *   snd_quest_bgm_set: register colouring only (retail keeps the three parameters in r25..r27, ours r27..r29).
  *   pl_weapon_se_bank_load (98.39): register colouring and one scheduled load.
- *   snd_area_bank_load, demo_bgm_ready_ck, snd_chunk_handle_get (`s8 handle = (s8)snd_wk->chunk_handle[..]`:
- *   retail loads and extends in the handle's own register, the plain s8 load measures worse), snd_area_env_bank_load,
+ *   snd_area_bank_load, snd_area_env_bank_load,
  *   demo_bgm_load: register choice / operand order only.
  *   `.data` (4 B), `.sdata` (1 B) and `.sbss` (5 B) are short of their claims by the alignment tail before the next
  *   unit's 8-aligned section (`demo_stream_slot` is two bytes used, sized 3); every byte up to it matches.
@@ -46,8 +45,9 @@
  * four `_EQUIP` records `Get_pl_type` and `equip_variant_get` take at +0x1D0 / +0x1DC / +0x1E8 / +0x1F4, and the
  * enemy list walks it at its 0xB20 stride. `slot_active` (+0x000), `chunk_ofs` (+0x008), `se_name_set` (+0x014)
  * and `se_name_idx` (+0x01D) are named from this unit's evidence.
- * RESIDUALS. demo_bgm_ready_ck: regsim is EXACT for the saved set; retail emits `li r29,0` before `li
- *            r31,demo_stream_slot@sda21`, ours the reverse (two constant vregs, instruction order).
+ * SHAPES. `demo_bgm_ready_ck` declares `p`, `i`, `ready` and assigns them as statements in the order `ready`, `i`, `p`: that
+ *            orders the three constant loads (`li r29,0`, `li r30,0`, then `li r31,demo_stream_slot`) as retail has them.
+ * SHAPES. `snd_chunk_handle_get` reads the handle into an `s32` local (`s32 handle = ...chunk_handle[chunk]`), which extends it in its own register.
  * FLAGS. snd_player_banks_load takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
  * FLAGS. snd_area_env_bank_load takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
  * FLAGS. snd_quest_bgm_set: scoped `#pragma optimization_level 4` (98.78 -> 100, size equal).
@@ -1344,7 +1344,7 @@ extern "C" void fn_800F0AD0(u8 arg0)
 
 extern "C" s8 snd_chunk_handle_get(s32 chunk)
 {
-    s8 handle = (s8)snd_wk->chunk_handle[chunk];
+    s32 handle = snd_wk->chunk_handle[chunk];
 
     if (handle == -1) {
         return -1;
@@ -1969,10 +1969,13 @@ s32 demo_bgm_load(u8 index)
 
 s32 demo_bgm_ready_ck(void)
 {
-    u8* p = demo_stream_slot;
-    s32 i = 0;
-    s32 ready = 0;
+    u8* p;
+    s32 i;
+    s32 ready;
 
+    ready = 0;
+    i = 0;
+    p = demo_stream_slot;
     do {
         if (*p != 0xFF) {
             if (srt_ready_ck(demo_stream_slot[0]) == 1) {
@@ -2331,11 +2334,10 @@ extern "C" u8 snd_stream_bgm_flag_get(s32 channel, u32 id)
 }
 
 /* Cast view: retail's prototype takes the SE level as an `s16` (the call sign-extends it); the owner declares `s32`. */
-#define snd_se_level_set_c1 ((void (*)(s16))snd_se_level_set)
 
 void set_SE_volume(u8 index)
 {
-    snd_se_level_set_c1(se_volume_table[index]);
+    snd_se_level_set(se_volume_table[index]);
     fn_800F2A1C(se_volume_table[index], 1);
 }
 

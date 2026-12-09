@@ -24,7 +24,6 @@
 #include "quest/quest_entry.h" /* quest_record_find / quest_result_field_text_get */
 #include "ef/math_sin_rad.h"
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_state_flags_set_c1 ((void (*)(_EFT*, u32, u32))eft_state_flags_set)
 
 /* retail addresses each table of this file with its own lis/addi pair, and keeps every float multiply and add
  * apart (fmuls + fadds, no fmadds) */
@@ -73,7 +72,7 @@ extern "C" void menu_target_marker_set(void* arg) {
     self->rot_0x24.x = 0;
     self->rot_0x24.y = 0;
     self->rot_0x24.z = 0;
-    eft_state_flags_set_c1(self, 1, 0);
+    eft_state_flags_set(self, 1, 0);
     self->field_0x03 = 0x2E;
     self->source_0x30 = arg;
 }

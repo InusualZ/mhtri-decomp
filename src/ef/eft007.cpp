@@ -19,6 +19,7 @@
  *   is retail's `clrlwi`.
  *   `get_camera_pos`/`get_camera_direction` are called through the out-pointer view (`void (VEC3*)`): the owner's
  *   by-value `VEC3 get_camera_pos()` grows the frame from 0x1C0 to 0x1F0.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): get_camera_pos_c1 (no direct call compiles against the owner header).
  */
 
 #include "ef/eft_rot_vec_copy.h" /* eft_rot_vec_copy (rule 2: the owner's header) */
@@ -38,7 +39,6 @@
 #include "ef/pRoot.h"
 #include "ef/eft007_types.h"
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_rot_vec_copy_c1 ((void (*)(_CP_VECTOR*, const _CP_VECTOR*))eft_rot_vec_copy)
 
 /* --- callees and pool constants the whole unit shares ------------------------------------------- */
 
@@ -374,7 +374,7 @@ void eft007_set_vec(_PLW* self, u8 type, u8 colour, unsigned long id, nw4r::math
     effect->field_0x03 = 2;
     effect->timer_0x0C = 0;
     effect->flag_0x01 = 1;
-    eft_rot_vec_copy_c1(&effect->rot_0x24, rot);
+    eft_rot_vec_copy(&effect->rot_0x24, rot);
     effect->area_0x44 = self->area_0x16;
     effect->colour_index_0x08 = colour;
     effect->rot_flag_0x07 = 1;
@@ -915,7 +915,7 @@ extern "C" _EFT_EMITTER* fn_80103B60(_ENEMY_WORK* enemy, u8 part)
     }
 
     emitter->unused_0x10 = 0;
-    eft_rot_vec_copy_c1(&emitter->pos, &enemy->pos_0x1BC);
+    eft_rot_vec_copy(&emitter->pos, &enemy->pos_0x1BC);
 
     eft_state_flags_set(emitter, 0, 0);
     get_joint_wmat_em(enemy, eft009_joint_ids[emitter->type], &joint->mtx);

@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void em_hit_window_set(struct _ENEMY_WORK *self, u32 a, u32 b, u32 c);
+void em_hit_window_set(struct _ENEMY_WORK* self, u8 slot, u32 attack, u32 flags);
 #ifdef __cplusplus
 }
 #endif

@@ -84,7 +84,7 @@
  *  - `importLayerPeers`: the new peer's id address is shared between `formatNetId` and `importNetId`; retail
  *    recomputes it for `importNetId` and shares that one with the listed copy's `strcpy` (cast spellings change nothing);
  *  - `resetArenaVectors`: the arena base and the vector index take each other's volatile register (regsim finds no
- *    declaration order); `updatePeerCardBlock`, `loadPeerCard`: callee-saved registers coloured differently
+ *    declaration order); `updatePeerCardBlock`: callee-saved registers coloured differently
  *    (`updatePeerCardBlock` keeps one more peer-address induction copy than retail, and `const char*` casts on the
  *    `sprintf` names change nothing);
  *  - `initWorkRecord`: one `li` scheduled two slots later; `initNetworkPatControl`: one value in r0 where retail
@@ -159,6 +159,7 @@
  *  - `initNetworkLibrary` is handed `PatLibraryParams` cast to the owner's `sNetworkLibraryInitParam` (one 0x2C block
  *    read two ways: this unit names the allocator/game words, the owner keeps `gameInfo[8]`; folding them is a rule-1
  *    item).
+ * SHAPES. loadPeerCard steps `profile` from the profile table base with `+=` (the `&table[index]` spelling swaps r3/r5).
  * SHAPES. updateNetworkPatControl declares the held mask before the menu and dialog pointers and assigns it
  *   after reading the pressed mask. This keeps the menu load ahead of the dialog load as in retail
  *   (98.35785 to 98.46376 with both pointer loads ahead of the Psw lookup).
@@ -5594,11 +5595,12 @@ void NetCtrlWk::setRequestStateOne(void)
 BOOL NetCtrlWk::loadPeerCard(NetPlayerCard* card, u8 slot)
 {
     NetCtrlWk* work = net_ctrl_wk;
-    NetProfileRec* profile = &work->profiles_0x168[work->profile_index_0x170];
+    NetProfileRec* profile = work->profiles_0x168;
     NetMemberSlot* member;
     NetPeerRec* peer;
     s32 i;
 
+    profile += work->profile_index_0x170;
     if (profile == NULL) {
         return FALSE;
     }

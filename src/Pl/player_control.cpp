@@ -32,9 +32,12 @@
  *   (0x807920D4/E8/F0: `pl_lance_names[1]`, `pl_long_sword_names`, `pl_switch_axe_names`), which our object carries.
  * RESIDUALS. player_move_start: regsim EXACT; retail's address `add r4,r4,r0` stays in r4 where ours uses r3
  *            (volatile temp, not a regsim target).
+ * SHAPES. `pl_players_ready_ck` walks the server-select branch with its own `i2`/`ready2`/`plw2` declared after the
+ *   first branch's locals (the saved registers of that branch then match; `expected` still takes r30 where retail has r29).
  * SHAPES. `pl_part_model_bind` keeps the part index copy `p` in a `u8` (the `u8 part` parameter, 0..0xFF).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: player_move_start_ck: scope 0
  *   order `i`, `slot`, `pending`, `obj`, `work` | pl_part_model_bind: scope 11 order `dst`, `src`.
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: se_entry_request (the owner takes an _ENEMY_WORK* and returns SeEntry*, the Pl units pass a _PLW* and read _se_w*).
  */
 
 #include "types.h"
@@ -122,11 +125,8 @@ s32 pl_obj_ready_ck(_PLOBJ* obj);
 }
 
 /* `pl_net_slot_bind` with the slot passed as a full word, as these callers pass it. */
-#define pl_net_slot_bind_c1 ((void (*)(_PLW*, s32))pl_net_slot_bind)
 /* `isServerSlotOccupied` read back as an unsigned flag, as these callers compare it. */
-#define isServerSlotOccupied_c1 ((u32 (*)(u8))isServerSlotOccupied)
 /* `isCityMode` read back as an unsigned flag, as this caller compares it. */
-#define isCityMode_c1 ((u32 (*)(void))isCityMode)
 /* `se_entry_request` with the player work as its sound source. */
 #define se_entry_request_c1 ((struct SeEntry* (*)(s32, _PLW*, void (*)(_PLW*, s32)))se_entry_request)
 
@@ -215,10 +215,11 @@ s32 pl_players_ready_ck(void) {
     s32 i;
     u8* flags;
     s32 loaded;
-    s32 i2;
-    s32 ready2;
     _PLW* plw;
     s32 expected;
+    s32 i2;
+    s32 ready2;
+    _PLW* plw2;
 
     if (pl_global == NULL) {
         return 0;
@@ -255,12 +256,12 @@ s32 pl_players_ready_ck(void) {
         }
     } else {
         ready2 = 0;
-        plw = (_PLW*)get_move_work_adrs(2);
+        plw2 = (_PLW*)get_move_work_adrs(2);
 
-        for (i2 = 0; i2 < 4; i2++, plw++) {
-            if (plw->slot_active == 0 || isServerSlotOccupied(i2) == 0) {
+        for (i2 = 0; i2 < 4; i2++, plw2++) {
+            if (plw2->slot_active == 0 || isServerSlotOccupied(i2) == 0) {
                 ready2++;
-            } else if (plw->field_0x267 != 0) {
+            } else if (plw2->field_0x267 != 0) {
                 ready2++;
             }
         }
@@ -385,23 +386,23 @@ void init_player_work(void) {
     if (system_w.field_0x7d3 == 0) {
         for (i = 0; i < max; i++, plw++) {
             memset(plw, 0, sizeof(_PLW));
-            pl_net_slot_bind_c1(plw, i);
+            pl_net_slot_bind(plw, i);
             pl_physics_rebind(plw->physics_0x13C, plw);
         }
         return;
     }
-    if (isServerSelectState() == 1 || isCityMode_c1() == 1) {
+    if (isServerSelectState() == 1 || (u32)isCityMode() == 1) {
         for (i = 0; i < max; i++, plw++) {
             memset(plw, 0, sizeof(_PLW));
             if (GameMode_ck() == 2) {
                 if (i == (s8)my_player_no()) {
-                    pl_net_slot_bind_c1(plw, i);
+                    pl_net_slot_bind(plw, i);
                     if (plw->physics_0x13C != NULL) {
                         pl_physics_rebind(plw->physics_0x13C, plw);
                     }
                 }
-            } else if (GameMode_ck() == 3 || isServerSlotOccupied_c1(i) == 1 || i == (s8)my_player_no()) {
-                pl_net_slot_bind_c1(plw, i);
+            } else if (GameMode_ck() == 3 || (u32)isServerSlotOccupied(i) == 1 || i == (s8)my_player_no()) {
+                pl_net_slot_bind(plw, i);
                 if (plw->physics_0x13C != NULL) {
                     pl_physics_rebind(plw->physics_0x13C, plw);
                 }
@@ -415,7 +416,7 @@ void init_player_work(void) {
     } else {
         for (i = 0; i < max; i++, plw++) {
             memset(plw, 0, sizeof(_PLW));
-            pl_net_slot_bind_c1(plw, i);
+            pl_net_slot_bind(plw, i);
             pl_physics_rebind(plw->physics_0x13C, plw);
         }
     }

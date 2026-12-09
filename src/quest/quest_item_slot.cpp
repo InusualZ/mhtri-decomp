@@ -16,8 +16,8 @@
  * temporary copy-constructed into each member) and its `.ctors` word.
  *
  * RESIDUAL.
- *   * `quest_item_pair_copy_block`/`_row`: callee-saved colouring (target `rec`=r29, `dst`/
- *     `flagged`=r30, `kind`=r31; ours a cyclic shift), plus `quest_item_slot_find`'s mask/load scheduling.
+ *   * `quest_item_pair_copy_block`/`_row`: callee-saved colouring (target `rec`=r29, `flagged`=r30, `kind`=r31; ours
+ *     `kind`=r29, `rec`=r30, `flagged`=r31), plus `quest_item_slot_find`'s mask/load scheduling.
  *   * `quest_item_slot_add` 97.13 % (`s16 i` brings back the dead loop counters; ours is then 436 B against 432 B): the target
  *     stores the rotation byte before masking it (`addi; stb; clrlwi`), skips the `extsb` before the merged count store and
  *     compares `extsh r0,r3` without extending `result` itself.
@@ -36,6 +36,8 @@
  *            cost 0; first divergence insn 55: retail `add r31, r30, r0` vs ours `add r30, r30, r0`; post-increment arguments
  *            (`item_pair_copy(dst++, rec++)`) reproduce the call setup; the loop counter and `dst` take r31/r30 where retail
  *            has r30/r31 (a function-scope counter and `rec` moves measured)
+ * SHAPES. `quest_item_pair_copy_block` passes post-incremented pointers (`item_pair_copy(dst++, rec++)`) and picks the
+ *   count with `n = flagged == 0 ? 0x18 : 0x10` (the `if` spelling puts `li r31,0x10` before the `cmpwi`).
  * SHAPES. `quest_item_pair_copy_row` passes post-incremented pointers (`item_pair_copy(dst++, rec++)`).
  * SHAPES. quest_item_slot_add: `i` is an `s16` (counts 0..4 over the five slots; ours is 436 B against the target's 432 B,
  *   an `s32` is 420 B).
@@ -177,14 +179,9 @@ void quest_item_pair_copy_block(Q_ItemPair* dst, u16 id, u8 kind) {
             flagged = 1;
         }
         if (rec != 0) {
-            n = 0x10;
-            if (flagged == 0) {
-                n = 0x18;
-            }
+            n = flagged == 0 ? 0x18 : 0x10;
             for (s32 i = 0; i < n; i++) {
-                item_pair_copy(dst, rec);
-                dst++;
-                rec++;
+                item_pair_copy(dst++, rec++);
             }
         }
     }
@@ -526,7 +523,7 @@ u32 quest_move_state_valid_ck(void) {
 
 /* The state code itself: the low seven bits of that same byte, or 0xFF when the slot has no move work
  * or no state. */
-u32 quest_move_state_get(void) {
+u8 quest_move_state_get(void) {
     Q_MoveWork* work = (Q_MoveWork*)get_move_work_adrs(0);
     u8 state;
 

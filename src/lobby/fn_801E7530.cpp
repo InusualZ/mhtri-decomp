@@ -23,6 +23,7 @@
  * FLAGS. lb_hunt_info_draw takes a scoped `#pragma opt_loop_invariants off`.
  * FLAGS. lb_farm_seed_ck takes a scoped `#pragma opt_common_subs off`.
  * FLAGS. lb_daily_menu_roll takes a scoped `#pragma opt_strength_reduction off` (584 B, equal to retail).
+ * SHAPES. `lb_part_recs_reset` steps `src`, `i`, `dst` in that order at the end of a `while` body (retail's increment order).
  * SHAPES. `lb_farm_plot_tabs_draw` declares `plot` before `frame` (the regsim plan order).
  * RESIDUALS. lb_talk_screen_open: retail reloads the `kind` byte (`lbz r0,2(r31)`) for the page-count test where ours reuses the
  *   masked parameter (`clrlwi r0,r30,24`); reading it through `lobby_w.menu_0xAC` again measures 91.7 (+12 B) and an
@@ -46,7 +47,7 @@
  *    i r29/frame r27; the three declaration orders tried measure equal or worse);
  *  - `lb_count_add_cap99`: retail returns through `ble` + `clrlwi`, ours through `blelr`;
  *  - `lb_farm_harvest`, `lb_trade_page_draw`, `lb_farm_seed_list_draw`, `lb_farm_seed_info_draw`,
- *    `lb_part_recs_reset`, `lb_talk_screen_open`,
+ *    `lb_talk_screen_open`,
  *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`, `lb_farm_plot_info_draw`,
  *    `lb_part_slot_open_ck`, `lb_farm_plot_days_get`: register colouring;
  *  - flipcheck: `.data` (2344 B) and `.sdata` (232 B) are claimed but not emitted (the tables are declared, not
@@ -57,8 +58,7 @@
  *            declaration order moves them).
  * RESIDUALS. mwcc-debugger dump, `lb_farm_seed_ck`: regsim 1/1 callee-saved, 10/12 volatile, best plan cost 0; first
  *            divergence insn 16: retail `lbz r5, 0x2(r3)` vs ours `lbz r7, 0x2(r3)`
- * RESIDUALS. mwcc-debugger dump, `lb_goods_single_cell_draw`: regsim 4/4 callee-saved, 2/2 volatile (EXACT); first
- *            divergence insn 0: retail `stwu r1, -0x30(r1)` vs ours `stwu r1, -0x20(r1)`
+ * SHAPES. `lb_goods_single_cell_draw` formats into a 16-byte `buf` (the frame is retail's 0x30; an 8-byte one gives 0x20).
  * RESIDUALS. mwcc-debugger dump, `lb_farm_seed_list_draw`: regsim 3/7 callee-saved, 12/12 volatile, best plan cost
  *            3 EXACT; first divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`
  * RESIDUALS. lb_hunt_day_roll: `and r0,r0,x` where ours folds `andi. r0,r0,0x50`; `80 > roll`, `!(roll >= 80)` and a named `s32 roll`
@@ -650,7 +650,7 @@ void lb_goods_single_cell_draw(u16 id, const _mh_ivec2_* pos)
 {
     LbItemData* data;
     u16 a;
-    u8 buf[8];
+    u8 buf[16];
 
     data = (LbItemData*)lb_goods_flag_row_get(id);
     draw_sprite_ary(&lbl_805B7D38[0], pos);
@@ -1117,10 +1117,13 @@ void lb_part_recs_reset(void)
     s32 i;
 
     dst = (LbPartRec*)(lobby_world_block + 0x3F98);
-    for (i = 0, src = (const LbPartRec*)lbl_805B7F28; i < 0xD; i++) {
+    i = 0;
+    src = (const LbPartRec*)lbl_805B7F28;
+    while (i < 0xD) {
         lb_part_rec_copy(dst, src);
-        dst++;
         src++;
+        i++;
+        dst++;
     }
 }
 

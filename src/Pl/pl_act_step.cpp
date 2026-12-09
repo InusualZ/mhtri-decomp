@@ -105,9 +105,7 @@
  *  - a `switch`'s bodies are emitted in source order (a shared `case 1: case 2:` body included), so the cases are
  *    written in the order the target's bodies sit in `.text`, `default:` first where its body is (playbook 37); a range
  *    tested ahead of the other cases (`subi`; `cmplwi`; `ble`) is a case group of the same switch, not an `if` around it;
- *  - the callee `fn_8025E298` is called through per-call-site views (`<name>_viewN` cast macros,
- *    the same direct call), and the header declarations of `fn_8025E298`, `get_move_work_adrs`,
- *    `get_move_work_max` and `em_land_data_init` that disagree with a view are renamed away around their `#include`;
+ *  - `fn_8025E298` takes its two ids as `u16` in `Pl/fn_8025F088.h`, matching this unit's definition;
  *  - a case that retail enters by branching forward into a later case's code is written case-label-free: the
  *    shared tail is duplicated (`pl_act_fishing` grade 1 into the 2/3 grade's tail, `pl_act_net_hook_main` items
  *    0x168/0xD/0x2C and 0x14B/0x14C, `pl_act_net_hook_b` arm
@@ -151,6 +149,7 @@
  *   an `s16` counter (bounds 3 and 10; an `s32` lowers the rows: 97.70 % and 99.05 %).
  * SHAPES. `fn_802602A0` declares its locals in the order the register-allocation simulation (regsim) names.
  * SHAPES. pl_scan_act_select declares its locals in the order regsim plan 1 gave (98.53 -> 98.58).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: pl_facing_turn_set (u32 value with a (u16) cast regresses pl_act_knockback_enter 100 -> 98.06, a u16 value regresses pl_facing_turn_set 100 -> 83.57); pl_mode8_free_ck (no direct call compiles against the owner declaration (pl_act)); se_entry_request (the owner takes an _ENEMY_WORK* and returns SeEntry*, the Pl units pass a _PLW* and read _se_w*); pl_sharpness_add (direct call regresses pl_sharpness_add 98.99 -> 93.99); pl_armed_act_no_get (direct call regresses pl_motion_request_latch 100.00 -> 78.04).
  */
 
 #include "types.h"
@@ -162,16 +161,8 @@
 #include "unsplit/unknown.h"
 #include "Network/network_pat_control.h"   /* isServerSelectState (owner header, rule 2) */
 #include "ef/fn_800CDB2C.h"
-#define get_move_work_adrs get_move_work_adrs_hidden_fn_8025F088_h
-#define get_move_work_max get_move_work_max_hidden_fn_8025F088_h
-#define fn_8025E298 fn_8025E298_hidden_fn_8025F088_h
-#define fn_8025E298 fn_8025E298_hidden_fn_8025F088_h
 #include "Pl/fn_8025F088.h"
 #include "vec3_move_damp.h"   /* the owner's leaf header (rule 2) */
-#undef fn_8025E298
-#undef fn_8025E298
-#undef get_move_work_max
-#undef get_move_work_adrs
 #include "Pl/fn_802693C4.h"
 #include "Pl/pl_act.h"
 #include "Pl/pl_item_slot_item_get.h"
@@ -180,11 +171,7 @@
 #include "Pl/pl_frame_data.h" /* the owner of the Pl band's shared .sdata2 frame-window pool (rule 2) */
 #include "nw4r/math.h"
 #include "Pl/fn_802693C4.h"   /* 0x802693C4-0x8026BA1C - the owner of the Pl_chr_set_attr_default/33C/644 group */
-#define get_move_work_adrs get_move_work_adrs_hidden_ef_h
-#define get_move_work_max get_move_work_max_hidden_ef_h
 #include "unsplit/ef.h"
-#undef get_move_work_max
-#undef get_move_work_adrs
 #include "ef/eft004.h"
 #include "ef.h"
 #include "g3d/g3d_calcworld.h"
@@ -194,9 +181,7 @@
 #include "Pl/fn_80262940.h" /* the owner header of the model-state setter */
 #include "ef/fn_800CDB2C.h"   /* the ef play-mode dispatcher the act-175 arm drives */
 #include "Pl/pl_act_step.h"   /* 0x80257E70 - the owner of the three-timer reset this unit calls */
-#define em_land_data_init em_land_data_init_hidden_by_land_data
 #include "Pl/fn_8028F66C.h" /* `LandData`, the ground probe record (its owner header) */
-#undef em_land_data_init
 #include "Pl/fn_802693C4.h"   /* 0x802693C4-0x8026BA1C - the owner of the Pl_chr_set_attr_default/33C/644/3A8 group */
 #include "fn_8004CAD8.h"
 #include "mh3_pad.h" /* the owner header (rule 2) */
@@ -295,10 +280,6 @@
 /* `pl_mode8_free_ck` as its owner `hud/pl_frame_sync.cpp` defines it, taking the actor: `unsplit/unknown.h` still
  * declares it `(void)` (request pl-act-step-3#1). */
 #define pl_mode8_free_ck_actor ((u32 (*)(_PLW*))pl_mode8_free_ck)
-/* fn_8025E298_view3: the call sites disagree on this callee's parameters; each keeps its own view through a cast (same direct call). */
-#define fn_8025E298_view3 ((u32 (*)(struct _PLW*, s32, s32))fn_8025E298)
-/* fn_8025E298_view1: the call sites disagree on this callee's parameters; each keeps its own view through a cast (same direct call). */
-#define fn_8025E298_view1 ((u32 (*)(struct _PLW*, s32, s32))fn_8025E298)
 
 /* pl_se_entry_request: `se_entry_request` (`sound/fn_800D7F54.h`) as the player calls it - the owner declares the
  * enemy-work signature; the same direct call through a cast. */
@@ -460,9 +441,7 @@ extern u16 pl_shell_act_tbl_a[20];
 extern u16 pl_shell_act_tbl_b[20];
 }
 
-/* pl_weapon_alt_form_ck_c1: the owner declares `pl_weapon_alt_form_ck` `void`, while its body returns the
- * alternate-form byte the draw/sheathe acts test; the same direct call through a cast. */
-/* pl_act_held_ck_c1: the owner declares a second, unused parameter its callers here never load; the same direct call
+/* pl_act_held_ck: the owner declares a second, unused parameter its callers here never load; the same direct call
  * through a cast. */
 /* pl_hit_face_motion_c1: `pl_sharpness_add` as the hit reaction calls it - the owner declares its motion `s16`, the caller
  * hands the unextended face angle; the same direct call through a cast. */
@@ -471,24 +450,7 @@ extern u16 pl_shell_act_tbl_b[20];
 /* pl_armed_act_no_get_c1: the owner declares the act number `u32`; the step-table walk stores it as the `u16` it is,
  * the same direct call through a cast. */
 #define pl_armed_act_no_get_c1 ((u16 (*)(_PLW*, s16))pl_armed_act_no_get)
-/* pl_act_dash_input_c1: the owner declares no parameter, the step-table walk hands it the actor; the same direct call
- * through a cast. */
-#define pl_act_dash_input_c1 ((u32 (*)(_PLW*))pl_act_dash_input_ck)
 
-#define pl_act_held_ck_c1 ((u32 (*)(_PLW*))pl_act_held_ck)
-
-#define pl_weapon_alt_form_ck_c1 ((u8 (*)(_PLW*))pl_weapon_alt_form_ck)
-
-/* The fishing SE requests of `sound/fn_800D7F54.cpp` as the fishing act calls them: the owner's bodies ignore the
- * position argument the callers pass, so it declares them without it; the same direct calls through casts. */
-#define pl_fish_se_cast ((void (*)(VEC3*, u32))se_fishing_cast)
-#define pl_fish_se_big ((void (*)(VEC3*))se_fishing_bite_big)
-#define pl_fish_se_small ((void (*)(VEC3*))se_fishing_bite_small)
-#define pl_fish_se_result ((void (*)(u8, VEC3*, u8))se_fishing_result)
-
-/* pl_paralysis_spark: `ef/eft013_fx.cpp`'s spark spawner as the paralysis act calls it - the owner declares it with
- * the effect record and no scale; the same direct call through a cast. */
-#define pl_paralysis_spark ((void (*)(_PLW*, f32))eft013_spark_spawn)
 
 extern "C" {
 /* this unit's own entry points (unmangled `fn_*` stems, so C linkage - playbook 42/48) */
@@ -1712,7 +1674,7 @@ extern "C" void pl_act_sheathe(_PLW* self, s32 variant) {
         case 0:
             Pl_act_set_motion(self, 0, 0, 0);
             if (pl_item_page2_ck(self) == 1) {
-                if (pl_weapon_alt_form_ck_c1(self) == 1) {
+                if (pl_weapon_alt_form_ck((_PLW*)self) == 1) {
                     Pl_chr_set_attr_default(self, 0x40B, 4, 0);
                 } else if (self->field_0x002 == (s8)3) {
                     Pl_chr_set_attr_default(self, 0x3EA, 2, 0);
@@ -1726,7 +1688,7 @@ extern "C" void pl_act_sheathe(_PLW* self, s32 variant) {
         case 1:
             Pl_act_set_motion(self, 3, 0, 0);
             if (pl_item_page2_ck(self) == 1) {
-                if (pl_weapon_alt_form_ck_c1(self) == 1) {
+                if (pl_weapon_alt_form_ck((_PLW*)self) == 1) {
                     Pl_chr_set_attr_default(self, 0x43A, 4, 0);
                 } else {
                     Pl_chr_set_attr_default(self, 0x41B, 4, 0);
@@ -1739,13 +1701,13 @@ extern "C" void pl_act_sheathe(_PLW* self, s32 variant) {
             Pl_act_set_motion(self, 0, 0, 0);
             if (pl_item_page2_ck(self) == 1) {
                 if (self->field_0x002 == 6) {
-                    if (pl_weapon_alt_form_ck_c1(self) == 1) {
+                    if (pl_weapon_alt_form_ck((_PLW*)self) == 1) {
                         Pl_chr_set_attr_default(self, 0x410, 4, 0);
                     } else {
                         Pl_chr_set_attr_default(self, 0x3EA, 4, 0);
                     }
                 } else {
-                    if (pl_weapon_alt_form_ck_c1(self) == 1) {
+                    if (pl_weapon_alt_form_ck((_PLW*)self) == 1) {
                         Pl_chr_set_attr_default(self, 0x40B, 4, 0);
                     } else {
                         Pl_chr_set_attr_default(self, 0x3EA, 4, 0);
@@ -1759,7 +1721,7 @@ extern "C" void pl_act_sheathe(_PLW* self, s32 variant) {
             Pl_act_set_motion(self, 3, 0, 0);
             if (pl_item_page2_ck(self) == 1) {
                 if (self->field_0x002 == 6) {
-                    if (pl_weapon_alt_form_ck_c1(self) == 1) {
+                    if (pl_weapon_alt_form_ck((_PLW*)self) == 1) {
                         Pl_chr_set_attr_default(self, 0x43D, 4, 0);
                     } else {
                         Pl_chr_set_attr_default(self, 0x41B, 4, 0);
@@ -1794,7 +1756,7 @@ extern "C" void pl_act_draw(_PLW* self, s32 variant) {
         switch (variant) {
         case 0:
             Pl_act_set_motion(self, 0, 0, 0);
-            if (pl_item_page2_ck(self) == 1 && pl_weapon_alt_form_ck_c1(self) == 1) {
+            if (pl_item_page2_ck(self) == 1 && pl_weapon_alt_form_ck((_PLW*)self) == 1) {
                 Pl_chr_set_attr_default(self, 0x40C, pl_draw_attr_tbl[self->field_0x002 * 2 + 0], 0);
             } else {
                 Pl_chr_set_attr_default(self, 0x3EB, pl_draw_attr_tbl[self->field_0x002 * 2 + 0], 0);
@@ -1804,13 +1766,13 @@ extern "C" void pl_act_draw(_PLW* self, s32 variant) {
             Pl_act_set_motion(self, 0, 0, 0);
             if (pl_item_page2_ck(self) == 1) {
                 if (((s16 (*)(_PLW*))pl_act_kind_column_get)(self) == 1) {
-                    if (pl_weapon_alt_form_ck_c1(self) == 0) {
+                    if (pl_weapon_alt_form_ck((_PLW*)self) == 0) {
                         Pl_chr_set_attr_default(self, 0x40F, 4, 0);
                     } else {
                         Pl_chr_set_attr_default(self, 0x40D, 4, 0);
                     }
                 } else {
-                    if (pl_weapon_alt_form_ck_c1(self) == 0) {
+                    if (pl_weapon_alt_form_ck((_PLW*)self) == 0) {
                         Pl_chr_set_attr_default(self, 0x3F1, 4, 0);
                     } else {
                         Pl_chr_set_attr_default(self, 0x40E, 4, 0);
@@ -1823,7 +1785,7 @@ extern "C" void pl_act_draw(_PLW* self, s32 variant) {
         case 2:
             Pl_act_set_motion(self, 3, 0, 0);
             if (pl_item_page2_ck(self) == 1) {
-                if (pl_weapon_alt_form_ck_c1(self) == 1) {
+                if (pl_weapon_alt_form_ck((_PLW*)self) == 1) {
                     Pl_chr_set_attr_default(self, 0x43B, 4, 0);
                 } else {
                     Pl_chr_set_attr_default(self, 0x41C, 4, 0);
@@ -1835,7 +1797,7 @@ extern "C" void pl_act_draw(_PLW* self, s32 variant) {
         case 3:
             Pl_act_set_motion(self, 3, 0, 0);
             if (pl_item_page2_ck(self) == 1) {
-                if (pl_weapon_alt_form_ck_c1(self) == 1) {
+                if (pl_weapon_alt_form_ck((_PLW*)self) == 1) {
                     Pl_chr_set_attr_default(self, 0x43C, 4, 0);
                 } else {
                     Pl_chr_set_attr_default(self, 0x421, 4, 0);
@@ -1944,7 +1906,7 @@ extern "C" void pl_act_step_up(_PLW* self) {
             }
         }
         if (Pl_master_ck(self) != 0) {
-            if (pl_act_dash_input_c1(self) == 1 || pl_part_flag_ck(self, 6) == 1 ||
+            if (pl_act_dash_input_ck((_PLW*)self) == 1 || pl_part_flag_ck(self, 6) == 1 ||
                 (self->field_0x0C8 & 0x2000) != 0) {
                 pl_act_enter(self, 0, 7, 0);
             } else if ((self->field_0x0CC & 0x1000) != 0 && self->field_0x28 == 0) {
@@ -3321,9 +3283,9 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
             self->field_0x007 = 0;
             if (Pl_master_ck(self) == 1) {
                 if (fn_8024AA04(self->field_0x306) == 2) {
-                    pl_fish_se_big(&self->vec_0x03C);
+                    se_fishing_bite_big((VEC3*)(&self->vec_0x03C));
                 } else {
-                    pl_fish_se_small(&self->vec_0x03C);
+                    se_fishing_bite_small((VEC3*)(&self->vec_0x03C));
                 }
             }
             self->field_0x28 = 0x7C;
@@ -3338,7 +3300,7 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
             self->field_0x006 = 1;
             self->field_0x007 = 0;
             if (Pl_master_ck(self) == 1) {
-                pl_fish_se_cast(&self->vec_0x03C, 0);
+                se_fishing_cast((VEC3*)(&self->vec_0x03C), 0);
             }
             self->field_0x28 = 0x2A;
             self->field_0x5B8 = 0;
@@ -3352,7 +3314,7 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
             self->field_0x006 = 2;
             self->field_0x007 = 1;
             if (Pl_master_ck(self) == 1) {
-                pl_fish_se_cast(&self->vec_0x03C, 0);
+                se_fishing_cast((VEC3*)(&self->vec_0x03C), 0);
             }
             self->field_0x354 = pl_frame_window_1 + (f32)((self->field_0x0B6 % 100) - 50) / pl_frame_window_100;
             Pl_chr_set_attr_default(self, 0x150, 0, 0x16);
@@ -3368,7 +3330,7 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
             if (--self->field_0x28 <= 0) {
                 self->field_0x006++;
                 if (Pl_master_ck(self) == 1 && fn_8024AA04(self->field_0x306) == 2) {
-                    pl_fish_se_cast(&self->vec_0x03C, 0);
+                    se_fishing_cast((VEC3*)(&self->vec_0x03C), 0);
                 }
             }
             break;
@@ -3390,7 +3352,7 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
                         return;
                     }
                     if (Pl_master_ck(self) == 1 && fn_8024AA04(self->field_0x306) == 2) {
-                        pl_fish_se_cast(&self->vec_0x03C, 1);
+                        se_fishing_cast((VEC3*)(&self->vec_0x03C), 1);
                     }
                     self->field_0x354 = pl_frame_window_1 + (f32)((self->field_0x0B6 % 100) - 50) / pl_frame_window_100;
                     self->field_0x036 = 1;
@@ -3437,7 +3399,7 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
         switch (self->field_0x5BA) {
         case 0:
             pl_model_state_set(self, 1, 0xD, 0);
-            pl_fish_se_result(self->field_0x5BA, &self->vec_0x03C, 0);
+            se_fishing_result(self->field_0x5BA, (VEC3*)(&self->vec_0x03C), 0);
             if (self->field_0x007 == 0) {
                 pl_act_enter(self, 0, 0x25, 0);
             } else if (variant == 1 || variant == 3) {
@@ -3460,7 +3422,7 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
                 }
             }
             if (item != 0x1A) {
-                pl_fish_se_result(self->field_0x5BA, &self->vec_0x03C, 0);
+                se_fishing_result(self->field_0x5BA, (VEC3*)(&self->vec_0x03C), 0);
                 if (self->field_0x007 == 0) {
                     pl_act_enter(self, 0, 0x25, 0);
                 } else if (variant == 1 || variant == 3) {
@@ -3491,10 +3453,10 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
             }
             big = fn_8024AA04(self->field_0x306) == 2;
             if (self->field_0x007 == 0) {
-                pl_fish_se_result(self->field_0x5BA | 0x80, &self->vec_0x03C, big);
+                se_fishing_result(self->field_0x5BA | 0x80, (VEC3*)(&self->vec_0x03C), big);
                 pl_act_enter(self, 0, 0x24, 0);
             } else {
-                pl_fish_se_result(self->field_0x5BA, &self->vec_0x03C, big);
+                se_fishing_result(self->field_0x5BA, (VEC3*)(&self->vec_0x03C), big);
                 if (variant == 1 || variant == 3) {
                     if (self->field_0x007 == 1) {
                         pl_act_enter(self, 0, 0x73, 0);
@@ -3510,7 +3472,7 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
             return;
         case 4:
             pl_item_add(self, 0x1D, -1);
-            pl_fish_se_result(self->field_0x5BA, &self->vec_0x03C, 0);
+            se_fishing_result(self->field_0x5BA, (VEC3*)(&self->vec_0x03C), 0);
             if ((u32)item_get_with_msg(self, 0x1C, self->field_0x598, 0x11, 1) > 1) {
                 if (self->field_0x007 != 0) {
                     self->field_0x007++;
@@ -6978,14 +6940,14 @@ extern "C" void pl_act_guard(_PLW* self) {
                 }
                 break;
             case 4:
-                if (pl_weapon_alt_form_ck_c1(self) == 0) {
+                if (pl_weapon_alt_form_ck((_PLW*)self) == 0) {
                     Pl_chr_set_attr_default(self, 0x3EC, 4, 0);
                 } else {
                     Pl_chr_set_attr_default(self, 0x408, 4, 0);
                 }
                 break;
             case 5:
-                if (pl_weapon_alt_form_ck_c1(self) == 0) {
+                if (pl_weapon_alt_form_ck((_PLW*)self) == 0) {
                     Pl_chr_set_attr_default(self, 0x412, 4, 0);
                 } else {
                     Pl_chr_set_attr_default(self, 0x411, 4, 0);
@@ -6993,7 +6955,7 @@ extern "C" void pl_act_guard(_PLW* self) {
                 self->field_0x354 = pl_float_0_95;
                 break;
             case 6:
-                if (pl_weapon_alt_form_ck_c1(self) == 0) {
+                if (pl_weapon_alt_form_ck((_PLW*)self) == 0) {
                     Pl_chr_set_attr_default(self, 0x409, 4, 0);
                 } else {
                     Pl_chr_set_attr_default(self, 0x40A, 4, 0);
@@ -9668,7 +9630,7 @@ extern "C" void pl_act_paralysis(_PLW* self, s32 variant) {
                 Pl_chr_set_attr_default(self, 0x104, 4, 0);
             }
             self->field_0x006 = 0;
-            pl_paralysis_spark(self, pl_float_0_75);
+            eft013_spark_spawn((struct _EFT013_PL*)self, pl_float_0_75);
             self->field_0x3FA = 150;
             if (Pl_Skill_ck(self, 4) == 1) {
                 self->field_0x3FA *= 2;
@@ -9703,7 +9665,7 @@ extern "C" void pl_act_paralysis(_PLW* self, s32 variant) {
             pl_act_set_gauge_arm(self, 0);
         }
         if (self->act_step_0x05 <= 2 && (self->field_0x006 & 0x1F) == 0) {
-            pl_paralysis_spark(self, pl_float_0_75);
+            eft013_spark_spawn((struct _EFT013_PL*)self, pl_float_0_75);
         }
         break;
     case 2:
@@ -9747,7 +9709,7 @@ extern "C" void pl_act_paralysis(_PLW* self, s32 variant) {
             break;
         }
         if ((self->field_0x006 & 0x1F) == 0) {
-            pl_paralysis_spark(self, pl_float_0_75);
+            eft013_spark_spawn((struct _EFT013_PL*)self, pl_float_0_75);
         }
         break;
     case 3:
@@ -13076,8 +13038,8 @@ void fn_8025F088(_PLW* self) {
     if (self->field_0x30A == 0xFF) {
         self->field_0x30A = 0;
     } else if (pl_item_menu_open_ck(self) == 0 &&
-               (fn_8025E298_view3(self, 128, 255) == 1 || fn_8025E298_view3(self, 137, 248) == 1 ||
-                fn_8025E298_view3(self, 137, 247) == 1) &&
+               (fn_8025E298((struct _PLW*)self, 128, 255) == 1 || fn_8025E298((struct _PLW*)self, 137, 248) == 1 ||
+                fn_8025E298((struct _PLW*)self, 137, 247) == 1) &&
                self->field_0x00A != 7 && self->field_0x00A != 12) {
         self->field_0x30A = 1;
     }
@@ -15738,7 +15700,7 @@ s32 pl_scan_act_select(_PLW* self) {
                         break;
                     case 6:
                     case 7:
-                        if (pl_act_dash_input_c1(self) == 0 && self->field_0x018 == 0 &&
+                        if (pl_act_dash_input_ck((_PLW*)self) == 0 && self->field_0x018 == 0 &&
                             pl_act_param_tier_ck(self, 0) >= 1) {
                             pl_act_set_cam_ang(self);
                             if ((u32)((u16)(self->field_0x0A8 + 0x10000 - self->field_0x058) - 0x6000) <= 0x4000) {
@@ -15863,7 +15825,7 @@ void pl_condition_tick(_PLW* self) {
         }
         if (self->field_0x404 > 0) {
             self->field_0x3DC |= 0x100000;
-            if (pl_act_held_ck_c1(self) == 0) {
+            if (pl_act_held_ck(self) == 0) {
                 self->field_0x404--;
                 delta = Pl_dm_condition_ck(self, 2) == 1 ? -4 : -2;
                 if (self->field_0x404 <= 0) {
@@ -15938,7 +15900,7 @@ void pl_condition_tick(_PLW* self) {
             if ((u8)(act_kind + 248) <= 1) {
                 return;
             }
-            if (self->kind_0x09 != 2 && pl_act_held_ck_c1(self) != 1) {
+            if (self->kind_0x09 != 2 && pl_act_held_ck(self) != 1) {
                 self->field_0x389 = 1;
                 if ((s32)self->frame_0x020 % 8 == 0 && Pl_cat_skill_ck(self, 47) == 0 &&
                     (u32)pl_act_gauge_step_unlatched(self, -1, NULL) == 1) {

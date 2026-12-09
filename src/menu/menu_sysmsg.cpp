@@ -26,6 +26,7 @@
  * SHAPES. The keyboard object is reached through view classes with inline slots; its list is the band's
  *   `HbmAnimPanel`, whose base slot 0x40 (`getPage`) is defined inline here (its retail copy is this TU's);
  *   one-case `cmpwi` tests are one-case `switch`es; `(s8)(u8)++var` gives retail's clrlwi+extsb; the cursor searches step the globals in place.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): ck_WideMode_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #include "types.h"
@@ -203,22 +204,6 @@ public:
     /* +0x04 */ SysKbdListenerBase* prev;
     /* +0x08 */ SysKbdListenerBase* next;
     /* +0x0C */ HkbManager* manager;
-};
-
-/* The keyboard object's event handler: the slots the keyboard calls when it plays a sound, finishes, cancels or moves
- * its cursor.  size: 0x4 */
-class SysKbdHandlerBase {
-public:
-    /* slot +0x008 */ virtual void onInit() {}
-    /* slot +0x00C */ virtual void onCalc() {}
-    /* slot +0x010 */ virtual void onDraw() {}
-    /* slot +0x014 */ virtual void onSound(s32 id) {}
-    /* slot +0x018 */ virtual void onCancel() {}
-    /* slot +0x01C */ virtual void onSubmit() {}
-    /* slot +0x020 */ virtual void onClose() {}
-    /* slot +0x024 */ virtual void onGesture(s32 index) {}
-    /* slot +0x028 */ virtual void onGestureClose() {}
-    /* slot +0x02C */ virtual void onCursorMode(s32 mode) {}
 };
 
 /* The driver's handler: plays the keyboard's sounds, ends the input and follows its cursor mode.  size: 0x4 */

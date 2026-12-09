@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void em_area_change(struct _ENEMY_WORK *self, u32 a);
+void em_area_change(struct _ENEMY_WORK* self, u8 quiet);
 #ifdef __cplusplus
 }
 #endif

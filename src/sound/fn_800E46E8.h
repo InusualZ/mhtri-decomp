@@ -28,7 +28,7 @@ void* fn_800E80DC(u32 a, u32 b, u32 c);
 
 /* Player reset / level-table entry points. */
 void snd_stream_bank_reset(void);
-void snd_se_level_set(s32 volume);
+void snd_se_level_set(s16 volume);
 void snd_reverb_advance(u32 idx);
 void snd_reverb_apply(u32 idx, u32 entry_idx);
 /* The stream stop `bgm_stop_all()` in `sound/fn_800F2A94.cpp` tail-calls. */

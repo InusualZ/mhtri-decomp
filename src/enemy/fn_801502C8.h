@@ -26,7 +26,7 @@ void fn_80154CA4(struct _ENEMY_WORK* self);
 
 #ifdef __cplusplus
 /* 0x801545B8 - fills the 0x18-byte spawn record and posts its effect. */
-void em001_spawn_rec_fill(EmSpawnRec* rec, u8 arg1, s16 arg2, s16 arg3);
+void em001_spawn_rec_fill(EmSpawnRec* rec, u8 arg1, u16 arg2, u16 arg3);
 #else
 /* The C consumers' spelling (`enemy/em001_prog.cpp` passes its own `ShellParams` record). */
 void em001_spawn_rec_fill(void* rec, u32 a, u32 b, u32 c);

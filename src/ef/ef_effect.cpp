@@ -56,7 +56,6 @@
 
 #include "types.h"
 #include "nw4r/math.h"
-#define MHTRI_EF_EFFECT_OWNER /* the full nw4r::ef::Effect of ef/ef_effect.h */
 #include "ef/ef_effect.h" /* nw4r::ef::Effect and ReferencedObject, the unit's own header */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers (rule 2) */

@@ -16,10 +16,14 @@
  *   `#pragma fp_contract off` around `fn_8010D1A8` (retail keeps `fmuls` + `fadds` for the interpolation).
  * RESIDUALS.
  *  - `fn_8010C8F8`, `fn_8010CE80`: ours save the registers through `_savegpr_27` and a frame 0x10 larger where retail
- *    stores four registers inline, and invert the null/flag test before the state bump.
- *   The other partial row (`fn_8010C7B8`) has no recorded cause
- *   (`symdiff.py -u ef/eft016 --all`); `fn_8010C710` reads 100 % with `i` declared before `work` (regsim search).
+ *    stores four registers inline, and invert the null/flag test before the state bump (`fn_8010CE80` runs its loop
+ *    inside the `enemy != NULL && mode == 1` block, tests `(u32)em_work_die_ck`, and still keeps one register more than
+ *    retail; nested `if`s measure equal).
+ *   `fn_8010C7B8` differs only in the two branch displacements to the epilogue (same size and instructions);
+ *   `fn_8010C710` reads 100 % with `i` declared before `work` (regsim search).
  *   flipcheck: `.text` differs (the rows above); `.data`, `.sdata` and `.sdata2` are emitted and byte-identical.
+ * SHAPES. `fn_8010C7B8` indexes `work->models_0x1c[i]` at each use (retail reloads it), keeps `i` an `s16`, and reads the
+ *   source record once into `plw`; mode 0 copies the action bytes at +0x0A/+0x0C and mode 2 those at +0x171/+0x172 of the player view.
  * SHAPES. `fn_8010CD68` runs its first loop for a different area as well as for flag 0, reloads `models[i]` instead of
  *   caching it across the request, binds after the request whether or not it returned a record, and calls
  *   `sound_job_request` with the owner's parameter order (handle = the model's +0x118 word, kind 0, flags 0x40).
@@ -52,7 +56,6 @@
 #include "ef/eft_res.h" /* eft_res_slot_get, eft_res_slot_release, eft_res_model_get, eft_res_models_release,
                          * eft_res_models_spawn, res_eft_model_create (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_state_flags_set_c1 ((void (*)(void*, u8, u8))eft_state_flags_set)
 
 /* ---------------------------------------------------------------------------------------------------
  * the two per-family `_EFT::work_0x38` blocks
@@ -82,9 +85,16 @@ struct _EFT_PLW_VIEW {
     /* +0x00 */ u8 slot_active;
     /* +0x01 */ u8 pad_0x01[6];
     /* +0x07 */ u8 field_0x07;  /* the per-frame model count copied into the work block */
-    /* +0x08 */ u8 pad_0x08[0x0E];
+    /* +0x08 */ u8 pad_0x08[0x02];
+    /* +0x0A */ u8 field_0x0a;  /* the action id mode 0 copies into the work block */
+    /* +0x0B */ u8 pad_0x0b;
+    /* +0x0C */ u16 field_0x0c;  /* its second half */
+    /* +0x0E */ u8 pad_0x0e[0x08];
     /* +0x16 */ u8 area_0x16;
-}; /* size: 0x18 */
+    /* +0x17 */ u8 pad_0x17[0x171 - 0x17];
+    /* +0x171 */ u8 field_0x171;  /* the action id mode 2 copies */
+    /* +0x172 */ u16 field_0x172;  /* its second half */
+}; /* size: 0x174 - lower bound, an approximation */
 
 /* The `_ENEMY_WORK` bytes the light family reads that `enemy/ENEMY_WORK.h` does not name yet (a view;
  * that header owns the type). size: 0x952 */
@@ -248,7 +258,7 @@ extern "C" void eft_pl_hit_light_spawn(_PLW* source)
     work->scale_0x44 = 1.0f;
     eft->area_0x44 = source->area_0x16;
     work->count2_0x30 = 5;
-    eft_state_flags_set_c1(eft, 1, 0);
+    eft_state_flags_set((struct _EFT*)eft, 1, 0);
 }
 
 /* The parameterised one-light player effect. */
@@ -270,7 +280,7 @@ extern "C" void eft_stun_set(void* source, u32 id, nw4r::math::VEC3* vec, f32 sc
     work->scale_0x44 = scale;
     eft->area_0x44 = ((_EFT_ENEMY_VIEW*)source)->field_0x1e1;
     work->count2_0x30 = 5;
-    eft_state_flags_set_c1(eft, 1, 0);
+    eft_state_flags_set((struct _EFT*)eft, 1, 0);
 }
 
 /* The five-light player effect with a raised offset. */
@@ -294,7 +304,7 @@ extern "C" void eft_npc_aura_create(void* source)
     work->scale_0x44 = 1.0f;
     eft->area_0x44 = ((_EFT_ENEMY_VIEW*)source)->field_0x1a4;
     work->count2_0x30 = 5;
-    eft_state_flags_set_c1(eft, 1, 0);
+    eft_state_flags_set((struct _EFT*)eft, 1, 0);
 }
 
 /* The release hook: frees the effect's pooled handles and clears the count. */
@@ -333,7 +343,7 @@ extern "C" void fn_8010C77C(_EFT* self)
 extern "C" void fn_8010C7B8(_EFT* self)
 {
     _EFT_LIGHT_WORK* work = (_EFT_LIGHT_WORK*)self->work_0x38;
-    s32 i;
+    s16 i;
 
     self->state_0x05++;
 
@@ -343,30 +353,30 @@ extern "C" void fn_8010C7B8(_EFT* self)
     }
 
     for (i = 0; i < work->count_0x18; i++) {
-        MHchar* model = work->models_0x1c[i];
-        if (res_eft_model_create(model, eft_light_model_res_ids[self->type_0x02], 0) == NULL) {
+        if (res_eft_model_create(work->models_0x1c[i], eft_light_model_res_ids[self->type_0x02], 0) == NULL) {
             fn_8010D2AC(self);
             return;
         }
-        model->field_0x30 = 0;
-        model->field_0x2C = 0;
-        model->field_0x28 = 0;
-        setVector3(&model->scale_0x1C, 1.0f, 1.0f, 1.0f);
+        work->models_0x1c[i]->field_0x30 = 0;
+        work->models_0x1c[i]->field_0x2C = 0;
+        work->models_0x1c[i]->field_0x28 = 0;
+        setVector3(&work->models_0x1c[i]->scale_0x1C, 1.0f, 1.0f, 1.0f);
     }
 
-    if (self->source_0x30 == NULL) {
+    _EFT_PLW_VIEW* plw = (_EFT_PLW_VIEW*)self->source_0x30;
+    if (plw == NULL) {
         self->state_0x05 = 2;
         return;
     }
 
     switch (work->mode_0x48) {
     case 0:
-        work->field_0x49 = ((_EFT_PLW_VIEW*)self->source_0x30)->field_0x07;
-        work->field_0x4a = ((_EFT_PLW_VIEW*)self->source_0x30)->pad_0x08[0];
+        work->field_0x49 = plw->field_0x0a;
+        work->field_0x4a = plw->field_0x0c;
         break;
     case 2:
-        work->field_0x49 = ((_EFT_ENEMY_VIEW*)self->source_0x30)->field_0x1e1;
-        work->field_0x4a = ((_EFT_ENEMY_VIEW*)self->source_0x30)->pad_0x1e2[0];
+        work->field_0x49 = plw->field_0x171;
+        work->field_0x4a = plw->field_0x172;
         work->timer_0x4c = 0;
         break;
     }
@@ -549,35 +559,34 @@ extern "C" void fn_8010CE80(struct PrimRec* arg)
 {
     _EFT* self = ((_EFT_LIGHT_OBJ*)arg)->owner_0x2C;
     _EFT_LIGHT_WORK* work = (_EFT_LIGHT_WORK*)self->work_0x38;
-    _ENEMY_WORK* enemy = (_ENEMY_WORK*)self->source_0x30;
+    _ENEMY_WORK* enemy;
     nw4r::math::MTX34 mtxA;
     nw4r::math::MTX34 mtxB;
     f32 f31;
     s16 i;
 
-
+    enemy = (_ENEMY_WORK*)self->source_0x30;
     if (enemy != NULL && work->mode_0x48 == 1) {
-        if (em_work_die_ck(enemy) == 1) {
+        if ((u32)em_work_die_ck(enemy) == 1) {
             return;
         }
         get_joint_wmat_em(enemy, work->id_0x34, &mtxA);
         f31 = get_em_scale(enemy);
-    }
-
-    for (i = 0; i < work->count2_0x30; i++) {
-        f32 s;
-        s32 base;
-        s32 handle;
-        s32 idx;
-        fn_8010CFCC(self, &mtxB, &mtxA, i);
-        fn_8010D12C(&mtxB, &mtxB);
-        s = fn_8010D1A8(self, i, f31);
-        VEC3 scale(s, s, s);
-        scaleMat34W(&mtxB, &scale);
-        base = mhchar_wld_mtx_array_get((MHchar*)((_EFT_MODEL_VIEW*)work->models_0x1c[i])->field_0x118);
-        handle = (s32)reinterpret_cast<const nw4r::g3d::ResMdl*>(&((_EFT_MODEL_VIEW*)work->models_0x1c[i])->field_0x114)->GetResNode(i + 1).mpData;
-        idx = res_node_mtx_id_get(&handle);
-        mtx34_copy_ps(&((nw4r::math::MTX34*)base)[idx], &mtxB);
+        for (i = 0; i < work->count2_0x30; i++) {
+            f32 s;
+            s32 base;
+            s32 handle;
+            s32 idx;
+            fn_8010CFCC(self, &mtxB, &mtxA, i);
+            fn_8010D12C(&mtxB, &mtxB);
+            s = fn_8010D1A8(self, i, f31);
+            VEC3 scale(s, s, s);
+            scaleMat34W(&mtxB, &scale);
+            base = mhchar_wld_mtx_array_get((MHchar*)((_EFT_MODEL_VIEW*)work->models_0x1c[i])->field_0x118);
+            handle = (s32)reinterpret_cast<const nw4r::g3d::ResMdl*>(&((_EFT_MODEL_VIEW*)work->models_0x1c[i])->field_0x114)->GetResNode(i + 1).mpData;
+            idx = res_node_mtx_id_get(&handle);
+            mtx34_copy_ps(&((nw4r::math::MTX34*)base)[idx], &mtxB);
+        }
     }
 }
 

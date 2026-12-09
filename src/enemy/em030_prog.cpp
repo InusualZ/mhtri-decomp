@@ -16,13 +16,14 @@
  *   em030_leap_start, em030_effect_spawn.
  *   GUESS (data): em030_se_tbl_<sub-state>, em030_se_tbl_alt_<sub-state>, em030_se_rec_<table>_<letter>,
  *   em030_se_branch_00_b, em030_vec_pair_0, the `Em030ProgTbl` slot names.
- * RESIDUALS. 5 rows short, every data section byte-identical:
- *   `em030_target_gone_ck`, `em030_torch_near_ck` - retail forms `&ainpc_w` (`addi`) right after its `lis`, ours
- *   only before the first field read through it; `em030_act2_circle` - the angle word is reloaded into r3 where
+ * RESIDUALS. 3 rows short, every data section byte-identical:
+ *   `em030_act2_circle` - the angle word is reloaded into r3 where
  *   ours uses r0; `em030_act7_0` - the motion choice `state_0x006 == 1 ? 0x0F : 0x10` takes r4/r5 where retail
  *   takes r3/r4; `em_area_engaged_ck` - retail lays the team 1/2 block before the 5/7 switch.
  *   flipcheck: the callees `em001_act13_early_ck` and `em_team_area_alert_set_near` are the name
  *   registry's proposals (lane enemy-small3), not map names yet.
+ * SHAPES. `em030_target_gone_ck` and `em030_torch_near_ck` take `&ainpc_w` into a local (`_AINPC_W* aw`) before reading the
+ *   record: retail forms the `addi` right after the `lis`, which reading the global in place does not.
  * SHAPES. A group of consecutive cases retail range-tests (`subi` + `cmplwi`) is an `if ((u32)(x - lo) > n)`
  *   around the switch of the others; `(x & 0x1F) | 0x10` under peephole off is two compound statements (one
  *   expression keeps an extra `clrlwi`); the two flag cycles keep the peephole on.  The sound data is defined
@@ -33,6 +34,7 @@
  *            1/2 block first measures 39.8 B lower.
  * RESIDUALS. mwcc-debugger dump, `em_area_engaged_ck`: regsim 4/4 callee-saved, 5/5 volatile (EXACT, colouring is
  *            not the cause); first divergence insn 26: retail `ble 0x80` vs ours `ble 0xb0`
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: get_move_work_max (the definition returns u16 but 22 units declare u16/u32/s32; declaring all u16 regresses 67 functions, first em_spawn_count_get 100 -> 98.15).
  */
 
 #include "types.h"
@@ -79,10 +81,7 @@
 #pragma fp_contract off
 
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define em_act_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u8, u8))em_act_ck)
-#define em_pl_target_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, void*))em_pl_target_ck)
 #define get_move_work_max_c1 ((u16 (*)(u8))get_move_work_max)
-#define em_ground_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, f32))em_ground_ck)
 
 /* ------------------------------------------------------------------------------------------------ */
 /* declarations this unit needs whose owner's header does not carry them yet                          */
@@ -237,15 +236,18 @@ extern "C" u32 em030_target_gone_ck(_ENEMY_WORK* work) {
         if (work->field_0x382 != 0xFF) {
             _ENEMY_WORK* target = (_ENEMY_WORK*)em_move_work_pick(work->state_0x381, work->field_0x382);
             if (target->active) {
-                if (em_pl_target_ck_c1(work, target) == 1) {
+                if (em_pl_target_ck(work, (_PLW*)target) == 1) {
                     return 0;
                 }
             }
         }
         return 1;
     case 2:
-        if (work->field_0x382 != 0xFF && ainpc_w.active != 0 && work->area_no == ainpc_w.field_0x1A4) {
-            return 0;
+        if (work->field_0x382 != 0xFF) {
+            const _AINPC_W* aw = &ainpc_w;
+            if (aw->active != 0 && work->area_no == aw->field_0x1A4) {
+                return 0;
+            }
         }
         return 1;
     }
@@ -434,7 +436,7 @@ extern "C" u32 em030_torch_near_ck(_ENEMY_WORK* work) {
         if (!area->active) {
             continue;
         }
-        if (em_pl_target_ck(work, area) == 0) {
+        if (em_pl_target_ck(work, (_PLW*)area) == 0) {
             continue;
         }
         if (pl_torch_ck((_ENEMY_WORK*)area) == 0) {
@@ -445,9 +447,10 @@ extern "C" u32 em030_torch_near_ck(_ENEMY_WORK* work) {
         }
     }
 
-    if (ainpc_w.active != 0 && work->area_no == ainpc_w.field_0x1A4) {
-        if (ai_torch_ck(&ainpc_w) == 1) {
-            if (vec3_dist_sq(&work->pos, &ainpc_w.vec_0x178) <= 2250000.0f) {
+    _AINPC_W* aw = &ainpc_w;
+    if (aw->active != 0 && work->area_no == aw->field_0x1A4) {
+        if (ai_torch_ck(aw) == 1) {
+            if (vec3_dist_sq(&work->pos, &aw->vec_0x178) <= 2250000.0f) {
                 return 1;
             }
         }
@@ -483,8 +486,7 @@ extern "C" u32 em030_large_monster_find(_ENEMY_WORK* work) {
 extern "C" void em030_init(_ENEMY_WORK* work, u8 kind) {
     switch (kind) {
     case 2:
-        em_fall_height_get(work);
-        em_fall_start(work);
+        em_fall_start(work, em_fall_height_get(work));
         em_act_arm_unless_down(work, 0x0C, 0);
         em_state_refresh(work);
         break;
@@ -1128,12 +1130,11 @@ extern "C" void em030_act2_5(_ENEMY_WORK* work) {
     switch (work->state) {
     case 0:
         work->state += 1;
-        em_fall_height_get(work);
-        em_fall_start(work);
+        em_fall_start(work, em_fall_height_get(work));
         em_mot_set(work, 0x04, 4, 0);
         break;
     case 1:
-        if (em_ground_ck_c1(work, 0.0f) != 0) {
+        if (em_ground_ck(work, 0.0f) != 0) {
             work->pos.y = work->field_0x20C;
             em_move_mode_set(work, 0);
             em_move_vec2_clr(work);
@@ -1295,8 +1296,7 @@ extern "C" void em030_act2_dispatch(_ENEMY_WORK* work) {
 /* 0x801B1F94 (0xA8): the "armed" motion; the two teardown helpers, the 0x0E motion, the position helper, and the
  * +0x310 angle triple the kind arms before `rotVecY` turns it by the second angle. */
 extern "C" void em030_leap_start(_ENEMY_WORK* work, u32 kind) {
-    em_fall_height_get(work);
-    em_fall_start(work);
+    em_fall_start(work, em_fall_height_get(work));
     em_mot_set(work, 0x0E, 0, 0);
     em_hit_window_set_default(work, 0, 1);
     em_move_vec2_clr(work);
@@ -1349,8 +1349,7 @@ extern "C" void em030_act7_0(_ENEMY_WORK* work, u32 kind) {
             work->state_0x006 = 1;
         }
         if (em_mot_end_ck(work) == 1) {
-            em_fall_height_get(work);
-            if (UpdateValue(work) != 0) {
+            if (UpdateValue(work, em_fall_height_get(work)) != 0) {
                 u16 motion;
 
                 work->state += 1;
@@ -1842,8 +1841,7 @@ extern "C" void em030_act12_0(_ENEMY_WORK* work) {
     switch (work->state) {
     case 0:
         work->state += 1;
-        em_fall_height_get(work);
-        em_fall_start(work);
+        em_fall_start(work, em_fall_height_get(work));
         em_mot_set(work, 9, 0, 0);
         em_height_set(work, -78.0f);
         em_move_vec2_clr(work);
@@ -1857,8 +1855,7 @@ extern "C" void em030_act12_0(_ENEMY_WORK* work) {
             work->offset_0x30C.vec_0x310.y = 0.0f;
             work->vec_0x31C.y = -2.0f;
         }
-        em_fall_height_get(work);
-        if (em_ground_ck(work) == 1) {
+        if (em_ground_ck(work, em_fall_height_get(work)) == 1) {
             work->state += 1;
             em_move_mode_set(work, 0);
             em_mot_set(work, 0xA, 0, 0);
@@ -1929,7 +1926,7 @@ extern "C" void em030_effect_spawn(_ENEMY_WORK* work, u8 where, u8 id, u32 joint
     switch (where) {
     case 0:
         if (joint == 0xFF) {
-            eft009_set_pos(id, &pos, (_CP_VECTOR*)&work->field_0x1BC, scale, work->area_no);
+            eft009_set_pos(id, &pos, (_CP_VECTOR*)&work->rot_0x1BC, scale, work->area_no);
         } else {
             eft009_spawn_at_joint(work, joint, id, delta, scale);
         }
@@ -2121,9 +2118,9 @@ extern "C" void em030_motion_events(_ENEMY_WORK* work) {
             get_joint_wpos_em(work, 0xD, &pos);
             pos.y += 10.0f;
             if (work->field_0x228 & 6) {
-                eft009_set_pos(0x16, &pos, (_CP_VECTOR*)&work->field_0x1BC, 0.7f, work->area_no);
+                eft009_set_pos(0x16, &pos, (_CP_VECTOR*)&work->rot_0x1BC, 0.7f, work->area_no);
             } else {
-                eft009_set_pos(9, &pos, (_CP_VECTOR*)&work->field_0x1BC, 0.3f, work->area_no);
+                eft009_set_pos(9, &pos, (_CP_VECTOR*)&work->rot_0x1BC, 0.3f, work->area_no);
             }
         }
         if ((em_after_frame_check(work, 0, 68.0f, 0.0f) == 1) || (em_after_frame_check(work, 0, 82.0f, 0.0f) == 1)) {
@@ -2132,10 +2129,10 @@ extern "C" void em030_motion_events(_ENEMY_WORK* work) {
             rotVecY(&ofs, work->field_0x1C0);
             pos += ofs;
             if (work->field_0x228 & 6) {
-                eft009_set_pos(0x16, &pos, (_CP_VECTOR*)&work->field_0x1BC, 0.3f, work->area_no);
+                eft009_set_pos(0x16, &pos, (_CP_VECTOR*)&work->rot_0x1BC, 0.3f, work->area_no);
                 break;
             }
-            eft009_set_pos(9, &pos, (_CP_VECTOR*)&work->field_0x1BC, 0.1f, work->area_no);
+            eft009_set_pos(9, &pos, (_CP_VECTOR*)&work->rot_0x1BC, 0.1f, work->area_no);
             break;
         }
         break;
@@ -2248,7 +2245,7 @@ extern "C" void em030_motion_events(_ENEMY_WORK* work) {
                 em030_effect_spawn(work, 1, 7, 3, 0, 0.5f);
             }
         }
-        if (em_act_ck_c1(work, 0xA, 0xDE) == 1) {
+        if (em_act_ck(work, 0xA, 0xDE) == 1) {
             em_roar_latch_set(work);
             break;
         }
@@ -2292,7 +2289,7 @@ extern "C" void em030_motion_events(_ENEMY_WORK* work) {
                 em030_effect_spawn(work, 1, 7, 3, 0, 0.5f);
             }
         }
-        if (em_act_ck_c1(work, 0xA, 0xDD) == 1) {
+        if (em_act_ck(work, 0xA, 0xDD) == 1) {
             em_roar_latch_set(work);
             break;
         }

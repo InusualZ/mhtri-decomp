@@ -52,7 +52,7 @@ u32 quest_item_work_notify(s32 idx);
 u32 quest_move_flag_ck(void);
 u32 quest_select_ready_ck(void);
 u32 quest_move_state_valid_ck(void);
-u32 quest_move_state_get(void);
+u8 quest_move_state_get(void);
 u32 quest_play_state_ck(void);
 /* The three quest-id range probes the bands below gate on (0x803AAF3C, 0x803AAF88, 0x803AAFE0). */
 u32 quest_id_low_get(void);

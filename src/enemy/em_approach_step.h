@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-u32 em_approach_step(struct _ENEMY_WORK* self, s32 a, s32 b);
+u32 em_approach_step(struct _ENEMY_WORK* self, u16 yaw_offset, u16 step);
 #ifdef __cplusplus
 }
 #endif

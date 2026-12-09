@@ -36,6 +36,7 @@
  *   declares its counters before the key
  *   (named locals colour in declaration order) and counts the excess in a block-local; `queue_read` reads `read_pos`
  *   into a local declared after `limit`.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): snd_voice_free_c1 (no direct call compiles against the owner header); snd_voice_first_c1 (no direct call compiles against the owner header).
  */
 
 #include "types.h"
@@ -215,10 +216,8 @@ struct AxVoiceBlock;
 struct ReverbMgr;
 
 /* Call views (the `_c1` convention): owner declarations whose types differ from the ones these calls pass. */
-#define snd_bank_table_get_c1 ((SndPool2* (*)(void))snd_bank_table_get)
 #define snd_voice_free_c1 ((StreamNode* (*)(SndPool2*, StreamNode*))snd_voice_free)
 #define snd_voice_first_c1 ((StreamNode* (*)(SndPool2*))snd_voice_first)
-#define snd_level_volume_get_c1 ((s16 (*)(void))snd_level_volume_get)
 
 /* The stream manager. */
 class StreamMgr : public SndPlayerBase {
@@ -398,7 +397,7 @@ void stream_voice_setup(StreamVoice* voice, StreamCmd* cmd, StreamTrack* track, 
     env = voice->env_level / 127.0f;
     volume = cmd->volume / 127.0f;
     track_volume = track->volume / 127.0f;
-    bus = snd_level_volume_get_c1() / 127.0f;
+    bus = (s16)snd_level_volume_get() / 127.0f;
     master = stream_master_volume_get() / 127.0f;
     bank = stream_bank_volume_get(id) / 127.0f;
     scale = bank * (master * (bus * (track_volume * (env * volume))));
@@ -867,7 +866,7 @@ BOOL StreamMgr::release(StreamNode** link)
             }
             buffer_free(voice->buffer);
             DVDClose(&voice->file);
-            *link = snd_voice_free_c1(snd_bank_table_get_c1(), *link);
+            *link = snd_voice_free_c1((SndPool2*)snd_bank_table_get(), *link);
             active--;
             return TRUE;
         }
@@ -883,7 +882,7 @@ BOOL StreamMgr::release(StreamNode** link)
             }
             buffer_free(voice->buffer);
             DVDClose(&voice->file);
-            *link = snd_voice_free_c1(snd_bank_table_get_c1(), *link);
+            *link = snd_voice_free_c1((SndPool2*)snd_bank_table_get(), *link);
             active--;
             return TRUE;
         }
@@ -1294,7 +1293,7 @@ void StreamMgr::cmd_start(StreamRelocSet* rec, StreamCmd* cmd, s32 slot, const c
     if (track == 0) {
         return;
     }
-    node = snd_voice_alloc(snd_bank_table_get_c1());
+    node = snd_voice_alloc((SndPool2*)snd_bank_table_get());
     if (node == 0) {
         return;
     }
@@ -1302,11 +1301,11 @@ void StreamMgr::cmd_start(StreamRelocSet* rec, StreamCmd* cmd, s32 slot, const c
     voice = stream_node_voice(node);
     voice->entrynum = DVDConvertPathToEntrynum(path);
     if (voice->entrynum < 0) {
-        snd_voice_free_c1(snd_bank_table_get_c1(), node);
+        snd_voice_free_c1((SndPool2*)snd_bank_table_get(), node);
         return;
     }
     if (DVDFastOpen(voice->entrynum, &voice->file) != 1) {
-        snd_voice_free_c1(snd_bank_table_get_c1(), node);
+        snd_voice_free_c1((SndPool2*)snd_bank_table_get(), node);
         return;
     }
     snd_slot_flag_set(node, 1);
@@ -1320,7 +1319,7 @@ void StreamMgr::cmd_start(StreamRelocSet* rec, StreamCmd* cmd, s32 slot, const c
     }
     voice->format = stream_rec_format(*rec, track->format);
     if (voice->format == 0) {
-        snd_voice_free_c1(snd_bank_table_get_c1(), node);
+        snd_voice_free_c1((SndPool2*)snd_bank_table_get(), node);
         return;
     }
     if (active >= 3) {
@@ -1328,7 +1327,7 @@ void StreamMgr::cmd_start(StreamRelocSet* rec, StreamCmd* cmd, s32 slot, const c
     } else {
         voice->buffer = buffer_alloc();
         if (voice->buffer == 0) {
-            snd_voice_free_c1(snd_bank_table_get_c1(), node);
+            snd_voice_free_c1((SndPool2*)snd_bank_table_get(), node);
             return;
         }
     }
@@ -1345,7 +1344,7 @@ void StreamMgr::cmd_start(StreamRelocSet* rec, StreamCmd* cmd, s32 slot, const c
         break;
     }
     if (voice->vpb_l == 0) {
-        snd_voice_free_c1(snd_bank_table_get_c1(), node);
+        snd_voice_free_c1((SndPool2*)snd_bank_table_get(), node);
         return;
     }
     if (fade_in == 1) {
@@ -1411,8 +1410,8 @@ BOOL StreamMgr::voice_limit(StreamCmd* cmd, s32 slot)
     u32 key;
     u32 hold;
 
-    node = snd_voice_last(snd_bank_table_get_c1());
-    if (snd_voice_list_head_ck(snd_bank_table_get_c1(), node) == 1) {
+    node = snd_voice_last((SndPool2*)snd_bank_table_get());
+    if (snd_voice_list_head_ck((SndPool2*)snd_bank_table_get(), node) == 1) {
         return TRUE;
     }
     weaker = 0;
@@ -1420,7 +1419,7 @@ BOOL StreamMgr::voice_limit(StreamCmd* cmd, s32 slot)
     global = cmd->flags & 1;
     owner = global != 0 ? 0xFF : slot;
     key =cmd->id_lo | ((cmd->id_hi << 8) | ((owner << 24) | (global << 16)));
-    for (; snd_voice_list_head_ck(snd_bank_table_get_c1(), node) != 1; node = snd_voice_prev(node)) {
+    for (; snd_voice_list_head_ck((SndPool2*)snd_bank_table_get(), node) != 1; node = snd_voice_prev(node)) {
         if (node->kind == 2 && cmd->id_lo != 0xFF && key == node->key) {
             hold = stream_node_voice(node)->hold;
             if (hold != 0xFFFFFFFF && hold != 0) {
@@ -1441,7 +1440,7 @@ BOOL StreamMgr::voice_limit(StreamCmd* cmd, s32 slot)
     {
         s32 excess = count - (cmd->max_voices - 1);
 
-        for (victim = snd_voice_last(snd_bank_table_get_c1()); snd_voice_list_head_ck(snd_bank_table_get_c1(), victim) != 1;
+        for (victim = snd_voice_last((SndPool2*)snd_bank_table_get()); snd_voice_list_head_ck((SndPool2*)snd_bank_table_get(), victim) != 1;
              victim = snd_voice_prev(victim)) {
             if (victim->kind == 2 && cmd->id_lo != 0xFF && key == victim->key && cmd->priority >= victim->priority) {
                 snd_envelope_release(this, (AxVoiceBlock*)&stream_node_voice(victim)->level);
@@ -1457,11 +1456,11 @@ BOOL StreamMgr::voice_limit(StreamCmd* cmd, s32 slot)
 /* Stops every voice of the command's id. */
 void StreamMgr::cmd_stop(StreamCmd* cmd, s32 slot)
 {
-    StreamNode* node = snd_voice_first_c1(snd_bank_table_get_c1());
+    StreamNode* node = snd_voice_first_c1((SndPool2*)snd_bank_table_get());
     u32 global = cmd->flags & 1;
     u32 owner = global != 0 ? 0xFF : slot;
     u32 key = cmd->id_lo | ((cmd->id_hi << 8) | ((owner << 24) | (global << 16)));
-    for (; snd_voice_list_end_ck(snd_bank_table_get_c1(), node) != 1; node = snd_voice_next(node)) {
+    for (; snd_voice_list_end_ck((SndPool2*)snd_bank_table_get(), node) != 1; node = snd_voice_next(node)) {
         if (node->kind == 2 && key == node->key) {
             stop(node);
         }
@@ -1471,11 +1470,11 @@ void StreamMgr::cmd_stop(StreamCmd* cmd, s32 slot)
 /* Pauses every voice of the command's id. */
 void StreamMgr::cmd_pause(StreamCmd* cmd, s32 slot)
 {
-    StreamNode* node = snd_voice_first_c1(snd_bank_table_get_c1());
+    StreamNode* node = snd_voice_first_c1((SndPool2*)snd_bank_table_get());
     u32 global = cmd->flags & 1;
     u32 owner = global != 0 ? 0xFF : slot;
     u32 key = cmd->id_lo | ((cmd->id_hi << 8) | ((owner << 24) | (global << 16)));
-    for (; snd_voice_list_end_ck(snd_bank_table_get_c1(), node) != 1; node = snd_voice_next(node)) {
+    for (; snd_voice_list_end_ck((SndPool2*)snd_bank_table_get(), node) != 1; node = snd_voice_next(node)) {
         if (node->kind == 2 && key == node->key) {
             pause(node);
         }
@@ -1485,11 +1484,11 @@ void StreamMgr::cmd_pause(StreamCmd* cmd, s32 slot)
 /* Resumes every voice of the command's id. */
 void StreamMgr::cmd_resume(StreamCmd* cmd, s32 slot)
 {
-    StreamNode* node = snd_voice_first_c1(snd_bank_table_get_c1());
+    StreamNode* node = snd_voice_first_c1((SndPool2*)snd_bank_table_get());
     u32 global = cmd->flags & 1;
     u32 owner = global != 0 ? 0xFF : slot;
     u32 key = cmd->id_lo | ((cmd->id_hi << 8) | ((owner << 24) | (global << 16)));
-    for (; snd_voice_list_end_ck(snd_bank_table_get_c1(), node) != 1; node = snd_voice_next(node)) {
+    for (; snd_voice_list_end_ck((SndPool2*)snd_bank_table_get(), node) != 1; node = snd_voice_next(node)) {
         if (node->kind == 2 && key == node->key) {
             resume(node);
         }
@@ -1526,11 +1525,11 @@ StreamGroup* stream_rec_group(StreamRelocSet* rec, u32 idx)
 /* Starts a volume ramp on every voice of the command's id. */
 void StreamMgr::cmd_ramp(StreamCmd* cmd, s32 slot)
 {
-    StreamNode* node = snd_voice_first_c1(snd_bank_table_get_c1());
+    StreamNode* node = snd_voice_first_c1((SndPool2*)snd_bank_table_get());
     u32 global = cmd->flags & 1;
     u32 owner = global != 0 ? 0xFF : slot;
     u32 key = cmd->id_lo | ((cmd->id_hi << 8) | ((owner << 24) | (global << 16)));
-    for (; snd_voice_list_end_ck(snd_bank_table_get_c1(), node) != 1; node = snd_voice_next(node)) {
+    for (; snd_voice_list_end_ck((SndPool2*)snd_bank_table_get(), node) != 1; node = snd_voice_next(node)) {
         if (node->kind == 2 && key == node->key) {
             ramp_set(node, cmd);
         }
@@ -1540,11 +1539,11 @@ void StreamMgr::cmd_ramp(StreamCmd* cmd, s32 slot)
 /* Starts a relative volume ramp on every voice of the command's id. */
 void StreamMgr::cmd_ramp_up(StreamCmd* cmd, s32 slot)
 {
-    StreamNode* node = snd_voice_first_c1(snd_bank_table_get_c1());
+    StreamNode* node = snd_voice_first_c1((SndPool2*)snd_bank_table_get());
     u32 global = cmd->flags & 1;
     u32 owner = global != 0 ? 0xFF : slot;
     u32 key = cmd->id_lo | ((cmd->id_hi << 8) | ((owner << 24) | (global << 16)));
-    for (; snd_voice_list_end_ck(snd_bank_table_get_c1(), node) != 1; node = snd_voice_next(node)) {
+    for (; snd_voice_list_end_ck((SndPool2*)snd_bank_table_get(), node) != 1; node = snd_voice_next(node)) {
         if (node->kind == 2 && key == node->key) {
             ramp_up_set(node, cmd);
         }
@@ -1554,11 +1553,11 @@ void StreamMgr::cmd_ramp_up(StreamCmd* cmd, s32 slot)
 /* Starts a percentage volume ramp on every voice of the command's id. */
 void StreamMgr::cmd_ramp_down(StreamCmd* cmd, s32 slot)
 {
-    StreamNode* node = snd_voice_first_c1(snd_bank_table_get_c1());
+    StreamNode* node = snd_voice_first_c1((SndPool2*)snd_bank_table_get());
     u32 global = cmd->flags & 1;
     u32 owner = global != 0 ? 0xFF : slot;
     u32 key = cmd->id_lo | ((cmd->id_hi << 8) | ((owner << 24) | (global << 16)));
-    for (; snd_voice_list_end_ck(snd_bank_table_get_c1(), node) != 1; node = snd_voice_next(node)) {
+    for (; snd_voice_list_end_ck((SndPool2*)snd_bank_table_get(), node) != 1; node = snd_voice_next(node)) {
         if (node->kind == 2 && key == node->key) {
             ramp_down_set(node, cmd);
         }
@@ -1568,11 +1567,11 @@ void StreamMgr::cmd_ramp_down(StreamCmd* cmd, s32 slot)
 /* Fades out every voice of the command's id. */
 void StreamMgr::cmd_fade_out(StreamCmd* cmd, s32 slot)
 {
-    StreamNode* node = snd_voice_first_c1(snd_bank_table_get_c1());
+    StreamNode* node = snd_voice_first_c1((SndPool2*)snd_bank_table_get());
     u32 global = cmd->flags & 1;
     u32 owner = global != 0 ? 0xFF : slot;
     u32 key = cmd->id_lo | ((cmd->id_hi << 8) | ((owner << 24) | (global << 16)));
-    for (; snd_voice_list_end_ck(snd_bank_table_get_c1(), node) != 1; node = snd_voice_next(node)) {
+    for (; snd_voice_list_end_ck((SndPool2*)snd_bank_table_get(), node) != 1; node = snd_voice_next(node)) {
         if (node->kind == 2 && key == node->key) {
             fade_out_set(node, cmd->fade);
         }
@@ -1582,11 +1581,11 @@ void StreamMgr::cmd_fade_out(StreamCmd* cmd, s32 slot)
 /* Fades in every voice of the command's id. */
 void StreamMgr::cmd_fade_in(StreamCmd* cmd, s32 slot)
 {
-    StreamNode* node = snd_voice_first_c1(snd_bank_table_get_c1());
+    StreamNode* node = snd_voice_first_c1((SndPool2*)snd_bank_table_get());
     u32 global = cmd->flags & 1;
     u32 owner = global != 0 ? 0xFF : slot;
     u32 key = cmd->id_lo | ((cmd->id_hi << 8) | ((owner << 24) | (global << 16)));
-    for (; snd_voice_list_end_ck(snd_bank_table_get_c1(), node) != 1; node = snd_voice_next(node)) {
+    for (; snd_voice_list_end_ck((SndPool2*)snd_bank_table_get(), node) != 1; node = snd_voice_next(node)) {
         if (node->kind == 2 && key == node->key) {
             fade_in_set(node, cmd->fade);
         }
@@ -1826,7 +1825,7 @@ u32 stream_status(StreamMgr* mgr, u32 id)
     StreamNode* node;
     StreamVoice* voice;
 
-    for (node = snd_voice_first_c1(snd_bank_table_get_c1()); snd_voice_list_end_ck(snd_bank_table_get_c1(), node) != 1;
+    for (node = snd_voice_first_c1((SndPool2*)snd_bank_table_get()); snd_voice_list_end_ck((SndPool2*)snd_bank_table_get(), node) != 1;
          node = snd_voice_next(node)) {
         voice = stream_node_voice(node);
         if (node->kind == 2 && voice->id == id) {

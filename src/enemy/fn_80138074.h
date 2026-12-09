@@ -9,15 +9,9 @@
 
 struct _ENEMY_WORK;
 
-/* The `ResUserDataAc` record `em_res_user_data_flag_set` runs on (the owner spells the type `ResUserDataAc`): a
- * work pointer at +0x04 and a flag word at +0x08 (settled from `em_res_user_data_flag_set`'s own body, which does
- * `lwz r31,4(r3)` and reads r31's +0x110/+0x13C).  `enemy/fn_801823C0` clears the work's part state
- * through it.  size: 0x0C */
-struct EmUserData {
-    /* +0x00 */ u8 pad_0x00[4];
-    /* +0x04 */ struct _ENEMY_WORK* work_0x04;
-    /* +0x08 */ u32 flags_0x08;
-};
+#ifdef __cplusplus
+class ResUserDataAc;
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,8 +36,10 @@ u8 em_userdata_record_find_back(struct _ENEMY_WORK* self, u8 index, u8 key);
 /* The user-data accessors `enemy/em015_prog.cpp` calls. */
 s32 em_res_user_data_ck(struct _ENEMY_WORK* self);
 void em_res_user_data_set(struct _ENEMY_WORK* self, void* arg1);
-/* 0x8013A654 - r3 `self` (the owner spells it `ResUserDataAc*`) and r4, stored at +0x8 of the record at +0x4. */
-void em_res_user_data_flag_set(struct _ENEMY_WORK* self, u32 a);
+#ifdef __cplusplus
+/* 0x8013A654 - r3 `self` and r4, stored at +0x8 of the record at +0x4. */
+void em_res_user_data_flag_set(ResUserDataAc* self, u32 a);
+#endif
 
 #ifdef __cplusplus
 }

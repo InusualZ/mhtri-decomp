@@ -25,6 +25,8 @@
  *   `lb_cursor_box_step`, `lb_progress_rewards_check`, `lobby_scene_setup_step`, `lb_digit_pane_value`,
  *   `lb_list_pane_init`, `lb_list_pane_pos_set`, `lb_page_walk_head`, `lb_pane_draw`) and every named `.data`/`.sdata`
  *   table.  Foreign callees named through the registry (lane lobby-pane-ui) are GUESS names too.
+ * SHAPES. `lb_equip_set_pane_init` rewrites its `a`/`b`/`c` parameters in place (no `id_*` copies): retail keeps them in
+ *   the saved registers the parameters were copied to.
  * SHAPES. `lb_dye_inner_draw` declares `slotRows` after the loop counter (the regsim plan order).
  * RESIDUALS. fn_801EDA34: retail emits `bge; b` around the `mr` (104 B) where ours emits `blt` over it (100 B); ternary and early-return spellings reach 104 B at 91.9 % (the join moves through r0), the pragma sweep does not move it.
  * RESIDUALS. All 129 rows are written; 38 short of 100, by cause:
@@ -50,7 +52,7 @@
  *    `lb_model_pane_draw` (the row text id from the
  *    unmasked counter), `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
  *    (`lb_gun_set_detail_draw` also lacks two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards inside an if/else shell)
- *    `lb_box_top_draw`, `lb_equip_set_pane_step`, `lb_equip_set_pane_init` (parameter homes),
+ *    `lb_box_top_draw`, `lb_equip_set_pane_step` (parameter homes),
  *    `lb_equip_box_wear_step`, `lb_entry_pane_scroll_refresh` (the `kind == 10` test is `cmplwi`), `fn_801EE1E4`,
  *    `fn_801EDC4C`, `fn_801ED184`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;
  *  - `lb_equip_icon_cell_draw`: retail loads the `draw_frame_rect_z` float before `r7`/`r8` (a named
@@ -58,7 +60,7 @@
  *    `bge`/`b` pair around the minimum (regsim exact; ternary, `return value` pair and `>=` select spellings measure
  *    the same or worse); `fn_801EDA9C`: the box capacity's `clrlwi` scheduled late; `fn_801ED184` (the `db` temporary and `count` swap r30/r31; regsim's plan needs a named local for the unnamed
  *    `lobby_world_block` load and measures equal), `fn_801ED464` (the `id`/`limit` pair swaps r30/r31; regsim's EXACT plan needs the callee-result temporary `mr r41,r3` as a named local),
- *    `fn_801FB364` (frame 0x30 against 0x20 with the same local offsets), `lb_count_box_draw` (one `mr` source).
+ *    `lb_count_box_draw` (one `mr` source).
  *   Data: the `.sdata` tables the code reads are defined here in address order (0x80791C58-0x80791C68 in the panes band,
  *   0x80791C70-0x80791D40 in the page band); `.sdata2` is the compiler's pool (0.0f and the signed int-to-float
  *   constant, 16 bytes like the target; the map names them `lb_icon_frame_z` and `lbl_80799878`); the `.data` tables
@@ -108,6 +110,7 @@
  * SHAPES. `lb_my_set_list_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
  * SHAPES. lb_box_grid_draw: `count` and `marked` are `s32` holding a record count and a picked index (small values; 95.65 against 94.99 as `s16`, size 2348 B against 2356 B target, same as `s16`).
  * SHAPES. lb_entry_pane_menu_step declares its locals in the order regsim plan 1 gave (98.90 -> 99.03).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lb_choice_draw_c1 (no direct call compiles against the owner header); lb_help_num_put_c1 (direct call regresses 2 function(s), first lb_box_grid_draw 95.65 -> 95.47).
  */
 #include "types.h"
 #include "id_value.h"
@@ -1804,40 +1807,34 @@ extern "C" s32 fn_801EF1D0(LbEquipPane* self)
 #pragma optimization_level 4
 extern "C" void lb_equip_set_pane_init(LbEquipPane* self, s16 index, u16 a, u16 b, u16 c, u8 side, struct LbPage* page)
 {
-    u16 id_a;
     LbEquipRec* rec;
-    u16 id_b;
-    u16 id_c;
 
-    id_a = a;
-    id_b = b;
-    id_c = c;
     self->phase_0x00 = 0;
     self->index_0x02 = index;
     if (lobby_world_block->equip_0x0E00[lobby_world_block->kind_0x8C].kind_0x00 == 0xB) {
         if (a == 0xFFFFU) {
             if (Gunner_opt_ok_ck((_EQUIP*)&lobby_world_block->equip_0x0E00[lobby_world_block->kind_0x8C]) == 0) {
-                id_a = 0xFFFF;
+                a = 0xFFFF;
             } else {
-                id_a = lobby_world_block->kind_0x8C;
+                a = lobby_world_block->kind_0x8C;
             }
         }
-        rec = id_a != 0xFFFFU ? &lobby_world_block->equip_0x0E00[id_a] : NULL;
+        rec = a != 0xFFFFU ? &lobby_world_block->equip_0x0E00[a] : NULL;
         if (rec != NULL && Gunner_opt_ok_ck((_EQUIP*)rec) == 0) {
-            id_b = 0xFFFF;
-            id_c = id_b;
+            b = 0xFFFF;
+            c = b;
         } else {
-            if (id_b == 0xFFFFU) {
-                id_b = lobby_world_block->sub_0x8E;
+            if (b == 0xFFFFU) {
+                b = lobby_world_block->sub_0x8E;
             }
-            if (id_c == 0xFFFFU) {
-                id_c = lobby_world_block->sub_0x90;
+            if (c == 0xFFFFU) {
+                c = lobby_world_block->sub_0x90;
             }
         }
     }
-    self->ids_0x04[0] = id_a;
-    self->ids_0x04[1] = id_b;
-    self->ids_0x04[2] = id_c;
+    self->ids_0x04[0] = a;
+    self->ids_0x04[1] = b;
+    self->ids_0x04[2] = c;
     self->side_0x01 = side;
     self->page_0x90 = page;
     if (side == 0) {
@@ -8408,7 +8405,7 @@ void fn_801FB2A8(u8 a, u8 b, u8 c)
  * resource id table, the shared `mot_aicom.brres`, then the caller's own table entry. */
 void fn_801FB364(u8 index)
 {
-    LbResRec dst;
+    u32 dst; /* the 4-byte ResFile handle (an `LbResRec` here would take a 0x30 frame) */
 
     res_file_ctor(&dst, 0);
     {

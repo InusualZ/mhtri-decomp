@@ -34,7 +34,7 @@
  *   `.sdata` ends at +0x1C3 against +0x1C8 and `.sbss` is 4 bytes against 8: unreferenced tail words, contents unknown.
  *   flipcheck: the registry callee names (sound/AI/light/stage demo hooks, SE bank requests, font typewriter, combo
  *   yield and talk name tables, lb_list_dialog_draw, lb_item_cell_draw_layout11, userdata_rank_band_get) are not map
- *   names until the registry lands.  Cast views at the call sites: toggle_word_step_c1, lb_item_cell_draw_layout1_c1,
+ *   names until the registry lands.  Cast views at the call sites: toggle_word_step, lb_item_cell_draw_layout1_c1,
  *   pl_step_se_kind_get_c1 (the owner returns a byte, `Pl/pl_act.h` spells u32),
  *   request_list_refresh_c1, request_command_0f_c1 (requests lobby-server-sel#1-4), demo_bgm_load as `s8`,
  *   and the eft052_page_put/take leaves spell the player-first argument list the retail callers pass.
@@ -55,6 +55,7 @@
  * FLAGS. npc_talk_start takes a scoped `#pragma optimization_level 4` (524 B, row at 100 %); lb_server_select_rooms_draw the same (same size, raises its row).
  * FLAGS. lb_screen26_trade_build takes a scoped `#pragma opt_loop_invariants off` (same size, raises its row).
  * SHAPES. `lb_server_select_screen_step` declares `row` before `i` (regsim plan 1).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): request_list_refresh_c1 (no direct call compiles against the owner header); request_command_0f_c1 (no direct call compiles against the owner header); pl_step_se_kind_get_c1 (direct call regresses 1 function(s), first lb_pl_se_frame_callback 100.00 -> 98.61); lb_item_cell_draw_layout1_c1 (direct call regresses 2 function(s), first lb_screen26_combo_list_draw 97.26 -> 96.12).
  */
 
 
@@ -321,7 +322,6 @@ typedef struct LbServerSelWork {
 
 /* `menu/menu_message.cpp`'s `toggle_word_step` as these call sites see it: the retail calls narrow the last
  * argument to a halfword (the owner's header spells it `s32`). */
-#define toggle_word_step_c1 ((s32 (*)(s32*, u16, s32, s32, u16))toggle_word_step)
 
 /* `Pl/pl_act.cpp`'s `pl_step_se_kind_get` as the call site sees it: the owner returns a byte (its header spells
  * the consumers' 32-bit view). */
@@ -1628,7 +1628,7 @@ s32 lb_screen26_trade_step(LbScreen26Work* work)
         if (++work->blink >= 20) {
             work->blink = 0;
         }
-        switch (toggle_word_step_c1(&work->confirm, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&work->confirm, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             result = 1;
             lb_screen26_trade_commit(work);
@@ -1810,7 +1810,7 @@ s32 lb_screen26_combo_step(LbScreen26Work* work)
         }
         break;
     case 2:
-        switch (toggle_word_step_c1(&work->confirm, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&work->confirm, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             work->sub_step = 0;
             lb_screen26_combo_exec(work);
@@ -1896,7 +1896,7 @@ void lb_screen26_combo_list_draw(LbScreen26Work* work, u32 active)
         lb_text_center_print(0x2511, (s8*)LbStr(3, 24), 0, 18, &base, spr.color);
         return;
     }
-    for (i = 0, row = work->rows, lsp = lb_s26_combo_row_lsp; i < work->row_count; row++, lsp++, i++) {
+    for (i = 0, row = work->rows, lsp = lb_s26_combo_row_lsp; i < work->row_count; lsp++, row++, i++) {
         picked = i == work->cursor;
         grey = work->rows[i].flags == 0;
         get_lsp_data(*lsp, &pos);

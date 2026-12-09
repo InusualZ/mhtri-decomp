@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-u32 fn_80125FF0(u32 a, u32 b);
+u32 fn_80125FF0(u8 a, u8 b);
 #ifdef __cplusplus
 }
 #endif

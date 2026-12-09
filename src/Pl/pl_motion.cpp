@@ -40,6 +40,7 @@
  * RESIDUALS. scene_area_change_step: the sub-step `switch` measured as `(u32)`, plain `u8`, `(s32)` and an if chain: none gives
  *            retail's `cmplwi 1; cmpwi 2` pair.
  * FLAGS. net_error_dialog_draw takes a scoped `#pragma opt_propagation off` (same size, raises its row; `width` is `s16`).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): player_count_set_c1 (direct call regresses 3 function(s), first quest_scene_work_init 100.00 -> 99.83); stage_map_kind_get_c1 (direct call regresses 1 function(s), first pl_map_kind_get 100.00 -> 93.33); mhchar_res_bank_set_c1 (direct call regresses 1 function(s), first pl_motion_set__Fv 100.00 -> 99.14).
  */
 
 #include "types.h"
@@ -209,11 +210,8 @@ struct QuestStage {
 /* `stage_map_kind_get` returns a `u8` in its owner's header; retail takes the whole return register. */
 #define stage_map_kind_get_c1 ((u32 (*)(u8))stage_map_kind_get)
 /* `stage_area_slot_get` returns an `s32` in its owner's header; retail sign-extends a byte. */
-#define stage_area_slot_get_c1 ((s8 (*)(u8, u8))stage_area_slot_get)
 /* `em_set_result_store` takes an `s8` in its owner's header; retail passes the exit point as a `u8`. */
-#define em_set_result_store_c1 ((void (*)(u8))em_set_result_store)
 /* `get_option_cfg` returns a `u8` in its owner's header; retail narrows the whole return register. */
-#define get_option_cfg_c1 ((u32 (*)(u8))get_option_cfg)
 #define mhchar_res_bank_set_c1 ((void (*)(s32, s32, u32*))mhchar_res_bank_set)
 
 /* This unit's own small data: the network error message the dialog prints and its format, and the staff-roll
@@ -2073,7 +2071,7 @@ void quest_scene_load(_PL_ROOT* root) {
             quest_work_pouch_load();
             em_pop_work_step();
             hud_msg_frame();
-            root->area_slots_0xE0[root->area_slot_index_0xE8] = stage_area_slot_get_c1(root->area_no_0xED, root->area_no_0xEA);
+            root->area_slots_0xE0[root->area_slot_index_0xE8] = (s8)stage_area_slot_get(root->area_no_0xED, root->area_no_0xEA);
             snd_stage_bank_load(root->area_no_0xE9, root->area_no_0xEA, root->field_0x22D8);
             snd_player_banks_load();
             root->kind_0x02 = 0;
@@ -2918,15 +2916,15 @@ void field_scene_main(_PL_ROOT* root) {
         return;
     }
     bgm_stop_all();
-    root->bgm_volume_0x22E6 = get_option_cfg_c1(17);
-    root->se_volume_0x22E7 = get_option_cfg_c1(18);
+    root->bgm_volume_0x22E6 = (u32)get_option_cfg(17);
+    root->se_volume_0x22E7 = (u32)get_option_cfg(18);
     set_str_bgm_main_vol(0.0f);
     set_str_se_main_vol(0.0f);
     pad_input_clear(0);
     root->mode_0x00 = 3;
     root->seq_0x01 = 0;
     root->timer_0x04 = 150;
-    em_set_result_store_c1(exit_point);
+    em_set_result_store(exit_point);
 }
 
 /* 0x8028E24C (0x1A0): the field scene's end mode: fades the BGM and SE volumes and the screen out, then restarts the
@@ -3170,7 +3168,7 @@ void vs_scene_load(_PL_ROOT* root) {
             bgm_quest_pending_frame();
             em_pop_work_step();
             hud_msg_frame();
-            root->area_slots_0xE0[root->area_slot_index_0xE8] = stage_area_slot_get_c1(root->area_no_0xED, root->area_no_0xEA);
+            root->area_slots_0xE0[root->area_slot_index_0xE8] = (s8)stage_area_slot_get(root->area_no_0xED, root->area_no_0xEA);
             GlareFilter_on();
             filter_panel_on();
             snd_stage_bank_load(root->area_no_0xE9, root->area_no_0xEA, 0);

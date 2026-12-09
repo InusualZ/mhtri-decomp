@@ -23,16 +23,21 @@
  *   SystemWork field names added for this range.  `userdata_item_total_count` is the map's older name for a pouch-room
  *   query (the sibling of `userdata_item_room_get`), kept.
  * FLAGS. `equip_record_register` and `equip_worn_color_set` take a scoped `#pragma dont_inline on`: the `GXColor` assignment stays a call to the implicit `_GXColor::operator=`, whose kept copy is `__as__8_GXColorFRC8_GXColor` (0x8004C4F0, emitted here).
+ * SHAPES. `userdata_save_import` copies the four random-ring halfwords in a `for (i < 4)` loop (MWCC unrolls it with the `system_w` address first).
+ * SHAPES. `userdata_equip_box_set` holds the box capacity in a `u16` local before the bounds test (the `index`/capacity `clrlwi` pair takes retail's registers).
  * SHAPES. `item_box_take` holds the box capacity (a `u16` return) in an `s32`.
- * RESIDUALS. register allocation or scheduling only (no source shape found): item_box_take, item_box_store, item_slots_store,
+ * RESIDUALS. register allocation or scheduling only (no source shape found): item_box_take, item_box_store,
  *   userdata_item_consume, userdata_equip_box_rec_get/set/add/add_new, userdata_new_game_init (the arena-row loop's
  *   registers and the flag-bit loop's test), item_room_get/item_room_or_full_get (retail keeps the found count in r31),
- *   drawSpr2TF (`fmuls` operand order), userdata_pl_look_set.
+ *   userdata_pl_look_set.
  *   face_spr_draw / face_spr_add: retail leaves each search loop straight into the draw/queue code (a goto-shaped
  *   exit rule 8 forbids); the loop-then-test form keeps the counter live (+32 B / +12 B).
  *   Flip blockers: the 11 registry callees resolve only once their names land in the map; retail force-actives
  *   userdata_item_room_get, userdata_equip_box_free_index and userdata_equip_box_rec_get (.comment), ours does not.
- * SHAPES. `userdata_init` takes the `system_w` ring address into a local after the save-block pointer, which orders
+ * SHAPES. `drawSpr2TF` scales the depth with `depth = angle; depth *= 1/1024` (the single-expression product swaps the `fmuls`
+ *   operands).
+ * SHAPES. `item_slots_store` takes its record count as a `u32` (retail never masks it; the callers pass 16-bit values).
+ *   `userdata_init` takes the `system_w` ring address into a local after the save-block pointer, which orders
  *   retail's `lis`/`addi` before the first `lhz`.
  * FLAGS. scoped `#pragma optimization_level 4` around userdata_equip_box_add_new; `(u16)userdata_box_capacity(...)`
  *        casts on the capacity argument (item_box_store) drop the `mr r0,r3` temp.
@@ -224,7 +229,7 @@ s16 item_box_take(u16 id, s16 delta);
 s32 item_pair_index_find(u16 id, const IdValue* table, s32 count);
 s16 item_take(u16 id, s16 count, IdValue* table, s32 n, u8 seen, s16 max);
 u32 item_pair_clear(IdValue* entry);
-u32 item_slots_store(IdValue* table, u16 n, u16 id, u32 count, u16* slot);
+u32 item_slots_store(IdValue* table, u32 n, u16 id, u32 count, u16* slot);
 u16 userdata_equip_box_add_new(Q_UserData* user, u8 kind, u16 item_id);
 s32 userdata_equip_box_worn_ck(Q_UserData* user, u16 index);
 void face_spr_gx_end(void);
@@ -391,7 +396,8 @@ void drawSpr2TF(u8 tex, fltSpr2TF* src, u8 index)
         spr.s1 = src->b / w;
         spr.t0 = src->g / h;
         spr.t1 = src->a / h;
-        spr.depth = (1.0f / 1024.0f) * src->angle;
+        spr.depth = src->angle;
+        spr.depth *= (1.0f / 1024.0f);
         spr.color = src->color;
         face_spr_add(tex, &spr, index);
     }
@@ -848,10 +854,10 @@ extern "C" void userdata_save_import(const u8* src)
     Q_UserData* user = get_userdata();
 
     memcpy(user, src, 0x6000);
-    system_w.field_0x18[0] = user->seed_0x3920[0];
-    system_w.field_0x18[1] = user->seed_0x3920[1];
-    system_w.field_0x18[2] = user->seed_0x3920[2];
-    system_w.field_0x18[3] = user->seed_0x3920[3];
+    s32 i;
+    for (i = 0; i < 4; i++) {
+        system_w.field_0x18[i] = user->seed_0x3920[i];
+    }
     system_w.field_0x890 = user->profile_0x001C;
 }
 
@@ -1777,7 +1783,7 @@ extern "C" u32 item_pair_clear(IdValue* entry)
 
 /* Stores `count` of item `id` in a table of `n` records (99 per record): it tops up the records already holding it,
  * then fills empty ones; the last record touched goes to `*slot`, and what did not fit comes back. */
-extern "C" u32 item_slots_store(IdValue* table, u16 n, u16 id, u32 count, u16* slot)
+extern "C" u32 item_slots_store(IdValue* table, u32 n, u16 id, u32 count, u16* slot)
 {
     IdValue* rec;
     u32 i;
@@ -2042,7 +2048,8 @@ extern "C" void userdata_equip_box_set(Q_UserData* user, u16 index, const _EQUIP
 {
     _EQUIP* rec;
 
-    if (index < userdata_box_capacity(user)) {
+    u16 cap = userdata_box_capacity(user);
+    if (index < cap) {
         rec = &user->equip_box_0x0E00[index];
         equip_record_copy(rec, equip);
         userdata_equip_rec_flag_set(rec, 0);

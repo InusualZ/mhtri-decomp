@@ -1,13 +1,13 @@
 /* The declarations `src/draw_shape.cpp` owns (docs/plan.md 6.5 rule 2): the draw-shape state block's
  * setters.  Created when `enemy/fn_80147CE0.cpp` registered as a consumer - the owner had no header.
- * The signature is the owner's own definition (`extern "C" void draw_shape_arm(u32 a, u32 b, u32 c)`,
- * which stores r3 and r5 as words and `(u8)r4`), so a caller with a pointer first argument casts it.
+ * `draw_shape_arm` and `draw_shape_arm_pos` are declared by their owner `draw_shape_arm.h`.
  */
 #ifndef MHTRI_DRAW_SHAPE_H
 #define MHTRI_DRAW_SHAPE_H
 
 #include "types.h"
 #include "nw4r/math.h"
+#include "draw_shape_arm.h" /* draw_shape_arm, draw_shape_arm_pos (their owner) */
 
 /* One end of `draw_line_2d`'s line (`_DRAW_POINT_2D` in its mangling): the s16 position and the colour.  size: 0x8 */
 typedef struct _DRAW_POINT_2D {
@@ -48,11 +48,6 @@ extern EftResFile skin_file_tbl[3];
 void set_arena_idx(u8 index);
 u32* res_file_ctor(u32* dst, u32 file_data);
 u32* res_file_assign(u32* dst, u32* src);
-/* 0x80056A54 - arm the draw-shape state block (`lbl_8066ACF8`). */
-void draw_shape_arm(u32 a, u32 b, u32 c);
-/* 0x80056A84 - the effect step's shape request: the position, the handle and the area byte.  Added
- * with `ef/eft053.cpp`, whose state machine fires it (`fn_80056A84(&pos, 10, area)`). */
-void draw_shape_arm_pos(const nw4r::math::VEC3* pos, u32 handle, u8 flag);
 
 /* 0x800553B4 - loads the stage's shape textures (GUESS name). */
 void draw_shape_stage_load(u8 stage);

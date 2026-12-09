@@ -129,7 +129,7 @@ s32 pl_model_refresh_req(void*);
 s32 equip_armor_ex_rec_find(u8, u16);
 void eft_res_slot_release(void* obj);
 void lb_equip_records_copy(void*, u32, void*, void*, void*);
-s32 lb_panel_close(void);
+void lb_panel_close(void);
 }
 
 #include "ef/lb_eqshop_set_parts.h"
@@ -1586,7 +1586,7 @@ void eft033_create(_EFT* eft)
         work->scale_0x18 = 0.6f;
         break;
     case 21:
-        work->effects_0x04[0]->owner_0x44 = eft;
+        work->effects_0x04[0]->mOwner = eft;
         break;
     case 31:
         work->scale_0x18 *= get_em_scale((struct _ENEMY_WORK*)eft->source_0x30);
@@ -3387,9 +3387,9 @@ void lb_goods_sale_open(_PLW* plw, s32 arg)
 }
 
 /* Forwards to the lobby item-table rebuild helper (a one-instruction tail call). */
-s32 lb_goods_sale_close(void)
+void lb_goods_sale_close(void)
 {
-    return lb_panel_close();
+    lb_panel_close();
 }
 
 /* Returns whether the id is present in the 6-byte-row table. */

@@ -39,21 +39,15 @@ u32 em_frame_check__FP11_ENEMY_WORKUsff(struct _ENEMY_WORK *self, u16 a, f32 b, 
 u32 em_sleep_ck__FP11_ENEMY_WORKUc(struct _ENEMY_WORK* enemy, u8 kind);
 /* 0x8012F7D4 - reads r3, r4, r5, r6 and f1 (its body does `mr r4,r5` / `mr r5,r6` before the tail
  * call to 0x8012F758), so the four scalar arguments and the float are in the call sites' order. */
-void em_mot_layer_blend_step(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c, f32 d);
+void em_mot_layer_blend_step(struct _ENEMY_WORK* self, u32 motion_lo, u32 motion_hi, s32 frame, f32 dir);
 /* 0x8012F810 - one `self` argument, no return (restores the motion state). */
 void em_mat_blend_reset(struct _ENEMY_WORK* self);
 /* 0x8012F860 - reads f1 and f2 (`fcmpo cr0,f1,f0` then `fadds f0,f0,f2`), so it takes two floats;
  * `enemy/fn_80156EA4` sets f1 (the computed ratio) and f2 (`lbl_80797150`) before the call. */
 void em_motion_blend_step(struct _ENEMY_WORK* self, f32 a, f32 b);
 /* 0x8012F8C8 - two arguments: r3 (`self`) and f1, which it stores at +0x7c4 and multiplies by the
- * float at +0x7bc before tail-calling 0x800E1640.  The 0-argument form this band used to carry was
- * wrong: `enemy/fn_8014A1BC.c` calls it with `self` only and `enemy/fn_801550FC.cpp` with a float,
- * so C keeps the old-style declaration and C++ gets the real one. */
-#ifdef __cplusplus
+ * float at +0x7bc before tail-calling 0x800E1640. */
 void em_mot_speed_set(struct _ENEMY_WORK* self, f32 a);
-#else
-void em_mot_speed_set();
-#endif
 f32 em_mot_frame_get(struct _ENEMY_WORK *self);
 f32 em_mot_frame_end_get(struct _ENEMY_WORK *self);
 u32 em_mot_end_ck(struct _ENEMY_WORK *self);
@@ -62,14 +56,8 @@ void em_joint_visibility_update_all(struct _ENEMY_WORK* work);
 void em_motion_param_step(struct _ENEMY_WORK* work);
 void em_height_limit_update(struct _ENEMY_WORK* work);
 /* 0x80130008 - r3 (`self`) and f1 (it does `fmr f31,f1` and uses it against `get_em_scale`), return
- * in r3 (1/0).  C keeps the old-style declaration because `enemy/fn_8014A1BC.c` calls it both with
- * one and with two arguments; C++ gets the one-argument form `enemy/fn_801550FC.cpp` uses (it leaves
- * f1 as the tail of the preceding `em_fall_height_get` call, exactly as the target does). */
-#ifdef __cplusplus
-u32 em_ground_ck(struct _ENEMY_WORK* self);
-#else
-u32 em_ground_ck();
-#endif
+ * in r3 (1/0). */
+u32 em_ground_ck(struct _ENEMY_WORK* self, f32 lift);
 u8 em_phase_get(struct _ENEMY_WORK* work);
 f32 em_dive_depth_get(struct _ENEMY_WORK* work);
 /* 0x801303EC - r3 (`self`) and f1 (stored at +0x1ac); 0x801303FC tail-calls it with `f0 + f1`.
@@ -77,15 +65,8 @@ f32 em_dive_depth_get(struct _ENEMY_WORK* work);
  * C too. */
 void em_height_set(struct _ENEMY_WORK* self, f32 a);
 /* 0x801303FC - r3 (`self`) plus the f1 `0x801303EC` consumes (its body does `lfs f0,0x1ac(r3);
- * fadds f1,f0,f1; b 0x801303EC`).  The callee READS f1, so the real signature is two-argument
- * (docs/plan.md 6.5 rule 6: settled from the callee's body).  `enemy/fn_8014A1BC.c` also calls it
- * with one argument (leaving f1 as the tail of its preceding call), so C keeps the old-style
- * declaration. */
-#ifdef __cplusplus
+ * fadds f1,f0,f1; b 0x801303EC`), so it takes `self` and the float to add. */
 void em_height_add(struct _ENEMY_WORK* self, f32 a);
-#else
-void em_height_add();
-#endif
 void em_fall_step(struct _ENEMY_WORK* work);
 void em_anger_add(struct _ENEMY_WORK* enemy, s16 value);
 /* 0x80130CDC - r3 (`self`) and r4, which it sign-extends (`extsh r4,r4`) before tail-calling
@@ -100,8 +81,8 @@ void em_fx_flag_set(struct _ENEMY_WORK* work);
 void em_fx_flag3_set(struct _ENEMY_WORK* work);
 void em_fx_flag2_set(struct _ENEMY_WORK* work);
 f32 em_height_base_get(struct _ENEMY_WORK* work);
-u32 em_flag_0x8AD_set(struct _ENEMY_WORK* work);
-void em_flag_0x8AD_ck(struct _ENEMY_WORK* work);
+void em_flag_0x8AD_set(struct _ENEMY_WORK* self);
+u32 em_flag_0x8AD_ck(struct _ENEMY_WORK* self);
 void em_timer_0x81C_arm(struct _ENEMY_WORK* self);
 void em_shell_rate_init(struct _ENEMY_WORK* work);
 u32 em_flag_0x8AC_ck(void);
@@ -111,7 +92,7 @@ void em_latch_0x762_roll(struct _ENEMY_WORK* work);
 void em_finish_flag_set(struct _ENEMY_WORK* enemy);
 void em_approach_3d_clear(struct _ENEMY_WORK* work);
 void em_hit_arm_set(struct _ENEMY_WORK *self);
-void em_turn_to_target_3d(struct _ENEMY_WORK *self, u32 a, u32 b);
+u32 em_turn_to_target_3d(struct _ENEMY_WORK* self, u32 pitch_step, u32 yaw_step);
 /* 0x80133F4C - r3 (`self`), f1, f2 and r4 (the callee's body does `fmr f30,f1` / `fmr f31,f2` /
  * `mr r31,r4`), so the real signature is four-argument; `enemy/fn_8014BDF8` (C) leaves r4 as the
  * tail of its preceding call, so C keeps the old-style declaration (docs/plan.md 6.5 rule 6). */
@@ -124,23 +105,18 @@ void em_turn_seq_start(struct _ENEMY_WORK* self, void* tbl, s32 a, s32 b, s32 c)
 u32 em_turn_seq_step(struct _ENEMY_WORK *self, void *tbl);
 void em_fly_start(struct _ENEMY_WORK* self, void* tbl);
 void em_fly_step(struct _ENEMY_WORK* self, u32 a, void* tbl);
-void em_move_offset_rot_apply(struct _ENEMY_WORK *self, void *p);
-void em_move_rot_ground_step(struct _ENEMY_WORK* self, void* p);
+void em_move_offset_rot_apply(struct _ENEMY_WORK* self, _CP_VECTOR* rot);
+void em_move_rot_ground_step(struct _ENEMY_WORK* self, _CP_VECTOR* rot, f32 lift);
 /* 0x801355C8 - r3 (`self`) and r4, the pointer it forwards to `em_move_offset_rot_apply` unchanged; the C
  * callers pass `&self->field_0x1bc`, so the owner's argument is a pointer, not the integer the
  * consumer used to spell. */
-void em_move_offset_step(struct _ENEMY_WORK* self, void* p);
+void em_move_offset_step(struct _ENEMY_WORK* self, _CP_VECTOR* rot);
 /* 0x80135600 - r3 (`self`), the r4 pointer it forwards to `em_move_offset_step`, and the f1 it holds for
- * `UpdateValue`; `enemy/fn_8014A1BC.c` calls it with two and with three arguments, so C keeps the
- * old-style declaration and C++ gets the two-argument form the call site uses. */
-#ifdef __cplusplus
-void em_move_offset_step_update(struct _ENEMY_WORK* self, void* p);
-#else
-u32 em_move_offset_step_update();
-#endif
+ * `UpdateValue` (the lift); returns what `UpdateValue` returns. */
+u32 em_move_offset_step_update(struct _ENEMY_WORK* self, _CP_VECTOR* rot, f32 lift);
 f32 em_key_curve_eval(struct _ENEMY_WORK *self, void *tbl);
 f32 em_target_dist_ratio_get(struct _ENEMY_WORK *self, f32 a, f32 b, f32 c);
-u32 em_break_part_active_ck(struct _ENEMY_WORK* work, s32 arg1);
+u32 em_break_part_active_ck(struct _ENEMY_WORK* self, u8 any);
 /* Declarations for the action band 0x80178378.. (`enemy/fn_80178378.cpp`): the arming helpers its 64
  * action functions call and no registered unit owns.  Signatures are the call sites' - the argument
  * counts are what the callers set in r4..r6/f1..f3 and the functions are in this band. */
@@ -156,14 +132,6 @@ void fn_80137DD0(struct _ENEMY_WORK* work);
 s32 em_motion_slot_angle_avg(struct _ENEMY_WORK* work, s32 arg1);
 void em_turn_away_step(struct _ENEMY_WORK* work, s32 a, s32 b);
 void fn_8013BDE4(u8 **in, u32 id, s16 *out);
-u32 fn_801406E0(u32 id, u32 cmd);
-s16 fn_80140778(u8 *stream, u32 id, u32 mode);
-s32 fn_801408B4(struct _ENEMY_WORK* work);
-void fn_801409C8(struct _ENEMY_WORK *self, u8 *in, u32 id, u32 sub, s32 value);
-void fn_80140AF8(struct _ENEMY_WORK *self, u32 a, u32 b);
-void fn_80140B10(struct _ENEMY_WORK *self, u32 a, u32 b);
-void enemy_work_release(void);
-void emc_kill_report(s32 kind);
 f32 get_em_chg_scale__FP11_ENEMY_WORK(struct _ENEMY_WORK* work);
 f32 get_em_scale__FP11_ENEMY_WORK(struct _ENEMY_WORK* work);
 void get_joint_wpos_em__FP11_ENEMY_WORKUlPQ34nw4r4math4VEC3(struct _ENEMY_WORK* work, u32 joint, Vec3* out);
@@ -191,7 +159,7 @@ void fn_80170DF0(struct _ENEMY_WORK* self);
 void fn_80170E78(struct _ENEMY_WORK* self);
 void fn_80170EF4(struct _ENEMY_WORK* self, u32 a);
 /* Declarations moved here from `enemy/fn_80176C58.cpp` (docs/plan.md 6.5 rule 2). */
-void em_mot_set_blend_ck(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c, u32 d);
+void em_mot_set_blend_ck(struct _ENEMY_WORK* self, u32 motion, s32 start, s32 frame, s32 loop);
 /* `em001_act13_early_ck` (0x80154784) was declared here (from `enemy/fn_801B0010.cpp`'s call site) as
  * `u32 (struct _ENEMY_WORK*)` while the band had no registered unit.  `enemy/fn_801502C8.cpp` owns
  * 0x801502C8-0x801545B8 now, and its header `enemy/fn_801502C8.h` declares the symbol with

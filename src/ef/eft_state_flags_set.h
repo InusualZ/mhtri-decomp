@@ -4,10 +4,12 @@
 
 #include "types.h"
 
+struct _EFT;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
-void eft_state_flags_set(struct EftFrameState* self, u8 a, u8 b);
+void eft_state_flags_set(struct _EFT* self, u8 a, u8 b);
 #ifdef __cplusplus
 }
 #endif

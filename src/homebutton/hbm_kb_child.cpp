@@ -25,12 +25,11 @@
  *            no (pane, listener) constructor and its +0x18 is typed HbmKeyAnim* in homebutton/hbm_value.h (request
  *            hb-kb-parts#2); create's registers shift by one with it.
  * RESIDUALS. The static initialiser restores r30/r31 after its last store where retail restores them between the stores.
- * RESIDUALS. resetKeys and fadeOtherKeys: the table base and the index take each other's saved registers; the
- *            pane handler's onPaneEvent keeps the code index in a temporary where retail keeps the scaled offset.
+ * RESIDUALS. The pane handler's onPaneEvent keeps the code index in a temporary where retail keeps the scaled offset.
  * RESIDUALS. setLanguage: retail schedules the language register copy before the pool base; ours after.
- * RESIDUALS. resetKeys / fadeOtherKeys: retail keeps the region table in r31 and the byte offset in r30, ours the
- *            reverse. The Wii/1.3 stand-in is EXACT for our order, so the difference is the GC/3.0a5.2 allocator;
- *            declaration, init-order and split-init permutations score the same.
+ * SHAPES. `resetKeys` and `fadeOtherKeys` declare `key` and `i`, assign `i = 0` and then `key = ...[i]` as statements, and step with
+ *            `i++; key = ...[i];` in a `while`: that gives retail's table base in r31 and byte offset in r30 (the `for`
+ *            and initialised-declaration spellings swap them).
  * RESIDUALS. __sinit: the epilogue's `lwz r31` / `lwz r30` restores sit before the last stores in retail and after
  *            them in ours (scheduling).
  * FLAGS. HbmKbChild::create: scoped `opt_loop_invariants off` + `opt_strength_reduction off` (97.70 -> 98.56, size equal).
@@ -334,23 +333,30 @@ void HbmKbChild::onAnimEvent(u32 code, HbmKey* key, HbmKeyAnim* anim) {
 /* 0x805564B4 (0xAC): Fades out every key of the region except `name`. */
 void HbmKbChild::fadeOtherKeys(const char* name) {
     const char* key;
-    u32 i = 0;
+    u32 i;
 
-    for (key = hbmKbChildRegionKeys[mRegion][i]; key != NULL; key = hbmKbChildRegionKeys[mRegion][++i]) {
+    i = 0;
+    key = hbmKbChildRegionKeys[mRegion][i];
+    while (key != NULL) {
         if (!hbmNameMatches(key, name)) {
             getPaneAnim(key)->setAnim(5);
         }
+        i++;
+        key = hbmKbChildRegionKeys[mRegion][i];
     }
 }
 
 /* 0x80556560 (0x98): Puts every key of the region back to its rest state. */
 void HbmKbChild::resetKeys() {
-    u32 i = 0;
-    const char* key = hbmKbChildRegionKeys[mRegion][i];
+    const char* key;
+    u32 i;
 
+    i = 0;
+    key = hbmKbChildRegionKeys[mRegion][i];
     while (key != NULL) {
         getPaneAnim(key)->setState(0);
-        key = hbmKbChildRegionKeys[mRegion][++i];
+        i++;
+        key = hbmKbChildRegionKeys[mRegion][i];
     }
 }
 

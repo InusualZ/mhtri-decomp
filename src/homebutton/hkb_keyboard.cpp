@@ -26,7 +26,11 @@
  *   homebutton/hbm_text_panel.cpp (0x8064EE00, 0x8064F044), hbm_kb_widget.cpp, hbm_kb_event.cpp, hbm_kb_list.cpp, hbm_value.cpp and
  *   hbm_kb_cursor.cpp point at; this object holds no relocation to them (callers.py --pointers), so the link order, not a use here,
  *   gives them this range; they need the owners' class models first.
- * RESIDUALS. unwritten: 0x8053658C, 0x805365D4, 0x805365DC, 0x80536DB8 (88 bytes): inline accessors of band classes
+ * RESIDUALS. unwritten: 0x8053658C, 0x805365D4, 0x805365DC, 0x80536DB8 (88 bytes; the linker folds identical weak inline accessors, so each
+ *            of these is shared by the vtables of several unrelated classes - 0x805365D4 `lbz r3,0x17E8(r3)` by HbmKbPredictWidget's
+ *            table and two hbm_value tables, 0x805365DC `lwz r3,0x20(r3)` by SysKbdView's and one hbm_value table, 0x80536DB8
+ *            `lbz r3,4(r3)` by HbmKbList, HbmKbListBase and HbmKbToolbar, 0x8053658C by HbmKbTextWidget, HbmKbTextPanel and two
+ *            more - so no single class owns the copy and the evidence does not say which TU's inline emitted it first): inline accessors of band classes
  *   (homebutton/hbm_text_panel.cpp's panel and three widget classes) emitted here first; their classes are not modelled.
  * RESIDUALS. HkbKeyboardBase::updateView (0x805366D0): the notification buffers sit at 0x9/0x8 (retail 0xc/0x8, event at 0x10 against
  *   our 0xc); no declaration order or scope moves them. The merged lamp call comes from `do { switch (..) {..default: continue;}
@@ -34,8 +38,7 @@
  * RESIDUALS. findCommandByName: the loop index and the scaled offset swap r30/r31; createKeys: retail keeps only the
  *   key kind 1 in a register (ours also 2); HkbRecentKeys::push: retail strength-reduces the second half of the
  *   shift loop through r3+8; HkbKeyButton::HkbKeyButton: retail stores the vptr after the three argument fields.
- * RESIDUALS. DrawQuad(alpha): the argument copy and the MultipleAlpha result swap stack slots (ut::Color's
- *   destructor); string and key-state references name our pooled `...data.0` and the hkbGetKbdState statics where
+ * RESIDUALS. String and key-state references name our pooled `...data.0` and the hkbGetKbdState statics where
  *   the target names lbl_8064A950 and the .sbss words 0x80794D60/0x80794D64 of homebutton/hkb_widget_tail.cpp.
  * RESIDUALS. .sdata/.bss/.sbss: ours end without the target's trailing alignment padding (0xA5/0x2C/5 against
  *   0xA8/0x30/8); the .sbss also carries the hkbGetKbdState guard and object, which retail keeps once elsewhere.
@@ -49,8 +52,8 @@
  *            (retail: i r31, offset r30); a `u32 offset` local and split declarations do not change it.
  * RESIDUALS. setShiftOff: retail's `clrrwi r4,r0,4` sits in r4 where ours reuses r0 (peephole temp; regsim EXACT for
  *            the saved set).
- * RESIDUALS. mwcc-debugger dump, `DrawQuad`: no regsim plan (dump unavailable for this row); first divergence insn
- *            18: retail `mr r24, r30` vs ours `mr r25, r30`
+ * SHAPES. DrawQuad(alpha) copies each `MultipleAlpha` result through a `ut::Color c` local (the stack slots then match) and walks
+ *   the two colour arrays with `src`/`dst` pointers declared after `int i`, which gives retail's r23-r25.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: createKeys: hoisted `pKey`.
  */
 #include "homebutton/hkb_keyboard.h"
@@ -282,8 +285,12 @@ void DrawQuad(const math::VEC2& basePt, const Size& size, u8 num, const TexCoord
               const ut::Color* vtxColors, u8 alpha) {
     ut::Color wkVtxColors[4];
     if (vtxColors != NULL) {
-        for (int i = 0; i < 4; ++i) {
-            wkVtxColors[i] = MultipleAlpha(vtxColors[i], alpha);
+        int i;
+        const ut::Color* src = vtxColors;
+        ut::Color* dst = wkVtxColors;
+        for (i = 0; i < 4; ++i, ++src, ++dst) {
+            ut::Color c = MultipleAlpha(*src, alpha);
+            *dst = c;
         }
     }
     DrawQuad(basePt, size, num, texCoords, vtxColors != NULL ? wkVtxColors : NULL);

@@ -32,6 +32,7 @@
  *   claimed but not emitted (the tables are `extern`; the object emits only the two jump tables, 0x90).  flipcheck
  *   names `.text` 0x38F0 against 0x3900, `.data`, `.sdata`, `extab`/`extabindex` (the partial rows) and the `.text`
  *   relocations into the unemitted tables.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): EFT050_CATCH_LIMIT (direct call regresses 1 function(s), first eft050_fish_bite 100.00 -> 99.50).
  */
 
 #include "types.h"

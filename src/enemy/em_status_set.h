@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-u32 em_status_set(struct _ENEMY_WORK* self, s32 kind);
+void em_status_set(struct _ENEMY_WORK* self, u8 kind);
 #ifdef __cplusplus
 }
 #endif

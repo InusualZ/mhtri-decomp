@@ -5,6 +5,7 @@
 #include "types.h"
 
 struct EnemyData;
+struct _ENEMY_WORK;
 
 #ifdef __cplusplus
 extern "C" {
@@ -12,6 +13,14 @@ extern "C" {
 
 /* 0x80140C00 - the enemy data record of team `group`, entry `index`. */
 struct EnemyData* enemy_data_by_team_get(u8 group, u8 index);
+
+/* The command-stream helpers `em_kind.cpp` defines (0x801406E0-0x80140B10). */
+u8 fn_801406E0(u32 code, u32 sub);
+s16 fn_80140778(u8* in, u8 code, u8 mode);
+s32 fn_801408B4(struct _ENEMY_WORK* self);
+void fn_801409C8(struct _ENEMY_WORK* self);
+void fn_80140AF8(struct _ENEMY_WORK* self, u32 a, u32 b);
+void fn_80140B10(u32 unused, u32 a, u32 b);
 
 #ifdef __cplusplus
 }

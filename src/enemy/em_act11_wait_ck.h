@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-s32 em_act11_wait_ck(struct _ENEMY_WORK* enemy);
+u32 em_act11_wait_ck(struct _ENEMY_WORK* enemy);
 #ifdef __cplusplus
 }
 #endif

@@ -120,8 +120,8 @@ typedef struct SYNVoice {
 
 /* Called when a note starts, with the voice, the synthesizer and the channel. */
 typedef void (*SYNNoteCallback)(AXVPB* axVoice, struct SYNSynth* synth, u8 channel);
-/* Called every frame for a playing voice, with the voice and its channel. */
-typedef void (*SYNFrameCallback)(AXVPB* axVoice, u8 channel);
+/* Called every frame for a playing voice, with the voice, the synthesizer and the channel. */
+typedef void (*SYNFrameCallback)(AXVPB* axVoice, struct SYNSynth* synth, u8 channel);
 
 /* size: 0x313C - one synthesizer instance embedded in a sequence (`SEQSequence.synth`): the sound tables, 16 MIDI
  * channels of controller state, the event queue and the voice slots. */

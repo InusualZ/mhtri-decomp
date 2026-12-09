@@ -41,7 +41,7 @@ void fn_8025ED00(struct _PLW* self);
 void pl_condition_tick(struct _PLW* self);
 void fn_8024676C(struct _PLW* self);
 void fn_8025DE38(struct _PLW* self);
-u32 fn_8025E298(struct _PLW* self, s32 a, s32 b);
+u32 fn_8025E298(struct _PLW* self, u16 a, u16 b);
 
 /* ---- Pl-band callees with no registered owner (`unsplit/Pl.h`'s home) ---- */
 u32 fn_80276800(struct _PLW* self, s32 v);

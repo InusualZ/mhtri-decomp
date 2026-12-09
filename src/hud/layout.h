@@ -74,7 +74,7 @@ extern "C" {
  * the rest are the pipeline steps the `draw_*` family drives. */
 void tex_uv_copy(_mh_tex_uv_* dst, const _mh_tex_uv_* src);  /* 0x800526E4 */
 void uv_pair_copy(void* dst, const void* src);                  /* 0x800526F8 */
-void drawshape_set_rot_scale(const f32* scale, const f32* offset, u16 id); /* 0x80053E78 */
+void drawshape_set_rot_scale(const f32* pos, const f32* scale, u16 angle); /* 0x80053E78 */
 void atlas_digit_uv_get(void* uv0, void* uv1, u8 tex_idx);            /* 0x80055C5C */
 void atlas_cell20_uv_get(void* uv0, void* uv1, u8 tex_idx);            /* 0x80055D20 */
 void atlas_icon_uv_get(void* uv0, void* uv1, u8 tex_idx);            /* 0x80055D8C */

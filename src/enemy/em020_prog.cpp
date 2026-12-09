@@ -183,20 +183,7 @@
 #include "Pl/pl_net_slot_bind.h"
 #include "menu/pig_name_set.h"
 #include "menu/quest_info_text_get.h"
-#define pl_parts_refresh_c1 ((void (*)(_PLW*, s32))pl_parts_refresh)
-#define eft026_pl_spawn_c1 ((void (*)(struct _EFT26_EM*, u8, nw4r::math::VEC3*, u32, f32))eft026_pl_spawn)
 /* callees main declares with another signature: the calls go through these views (the same direct call). */
-#define em_turn_to_target_3d_c1 ((void (*)(struct _ENEMY_WORK*, u32, u32))em_turn_to_target_3d)
-#define em_mot_layer_blend_set_c1 ((void (*)(struct _ENEMY_WORK*, u32, u32, u32, u32, u32))em_mot_layer_blend_set)
-#define em_combat_reset_c1 ((void (*)(struct _ENEMY_WORK*))em_combat_reset)
-#define em_mat_blend_reset_c1 ((void (*)(struct _ENEMY_WORK*))em_mat_blend_reset)
-#define em_mot_frame_get_c1 ((f32 (*)(struct _ENEMY_WORK*))em_mot_frame_get)
-#define em_act_set_unless_act11_c1 ((void (*)(struct _ENEMY_WORK*, u32, u32))em_act_set_unless_act11)
-#define em_height_add_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_height_add)
-#define em_height_set_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_height_set)
-#define em_eft_fx_spawn_c1 ((void (*)(struct _ENEMY_WORK*, u32, u32, f32, u32))em_eft_fx_spawn)
-#define em_eft_fx_spawn_anchor_c1 ((void (*)(struct _ENEMY_WORK*, u32, u32, f32))em_eft_fx_spawn_anchor)
-#define mhchar_mat_blend_set_c1 ((void (*)(struct MHchar*, u32, f32))mhchar_mat_blend_set)
 
 /* The user-data accessor `em020_init` installs: the base accessor with its own destructor and attach hook (its
  * table is `.data` 0x805EE3F8).  size: 0xC (`operator new(0xC)`) */
@@ -824,7 +811,7 @@ void em020_event_notify(_ENEMY_WORK* self, u8 kind, u8 sub)
     case 13:
         switch (sub) {
         case 3:
-            em_combat_reset_c1(self);
+            em_combat_reset(self);
             break;
         }
         break;
@@ -948,7 +935,7 @@ void em020_turn_back(_ENEMY_WORK* self, u8 push)
                 em_height_follow(self, 5.0f);
             else
                 em_height_follow(self, 10.0f);
-            em_turn_to_target_3d_c1(self, 0x40, 0);
+            em_turn_to_target_3d(self, 0x40, 0);
         }
         break;
     }
@@ -1061,9 +1048,9 @@ void em020_circle_charge(_ENEMY_WORK* self, u8 dir, u8 mode)
         switch (mode) {
         case 0:
             if (em_frame_check(self, 3, 160.0f, 260.0f) == 1)
-                em_turn_to_target_3d_c1(self, 0x40, 0x80);
+                em_turn_to_target_3d(self, 0x40, 0x80);
             else
-                em_turn_to_target_3d_c1(self, 0x40, 0x40);
+                em_turn_to_target_3d(self, 0x40, 0x40);
             em_hit_arm_set(self);
             done = 0;
             break;
@@ -1127,7 +1114,7 @@ void em020_circle_charge(_ENEMY_WORK* self, u8 dir, u8 mode)
                 em_action_finish_swim(self);
         } else {
             if (em_frame_check(self, 1, 40.0f, 0.0f) == 1)
-                em_turn_to_target_3d_c1(self, 0x20, 0x100);
+                em_turn_to_target_3d(self, 0x20, 0x100);
             em_hit_arm_set(self);
             if (mode != 0) {
                 if (em_mot_end_ck(self) == 1) {
@@ -1161,7 +1148,7 @@ void em020_blast(_ENEMY_WORK* self)
         if (em_frame_check(self, 3, 6.0f, 80.0f) == 1 && (system_w.field_0x0c & 3) == 0)
             eft_em_spawn(self, 2, 0x17, &pos, 1.0f);
         if (em_frame_check(self, 0, 228.0f, 0.0f) == 1)
-            draw_shape_arm((u32)self, 0x18, 0xA);
+            draw_shape_arm(self, 0x18, 0xA);
         if (em_frame_check(self, 0, 228.0f, 0.0f) == 1)
             eft_em_spawn(self, 0, 0x17, &pos, 1.0f);
         if (em_frame_check(self, 3, 230.0f, 580.0f) == 1) {
@@ -1257,7 +1244,7 @@ void em020_walk_approach(_ENEMY_WORK* self, u8 kind, u8 end, u8 fast)
                 em_hit_window_set_default(self, 1, 0x20);
             if (em_frame_check(self, 0, 370.0f, 0.0f) == 1 || em_frame_check(self, 0, 680.0f, 0.0f) == 1 ||
                 em_frame_check(self, 0, 990.0f, 0.0f) == 1)
-                em_eft_fx_spawn_c1(self, 2, 0x25, 2.0f, 0x28);
+                em_eft_fx_spawn(self, 2, 0x25, 2.0f, 0x28);
         } else {
             if (em_frame_check(self, 0, 180.0f, 0.0f) == 1)
                 em_hit_window_set_default(self, 0, 0x18);
@@ -1418,18 +1405,18 @@ void em020_slam(_ENEMY_WORK* self, u8 kind)
         self->state += 1;
         self->state_0x006 = 0;
         em_move_mode_set(self, 2);
-        em_mat_blend_reset_c1(self);
+        em_mat_blend_reset(self);
         switch (kind) {
         case 1:
         case 3:
             em_mot_set_blend(self, 0x4A, 0xE, 0, 1);
-            em_mot_layer_blend_set_c1(self, 1, 0x4B, 0xE, 0, 1);
+            em_mot_layer_blend_set(self, 1, 0x4B, 0xE, 0, 1);
             em_hit_window_set(self, 0, 9, 8);
             break;
         case 2:
         case 4:
             em_mot_set_blend(self, 0x4A, 0xE, 0, 1);
-            em_mot_layer_blend_set_c1(self, 1, 0x4C, 0xE, 0, 1);
+            em_mot_layer_blend_set(self, 1, 0x4C, 0xE, 0, 1);
             em_hit_window_set(self, 0, 9, 8);
             break;
         default:
@@ -1441,11 +1428,11 @@ void em020_slam(_ENEMY_WORK* self, u8 kind)
     case 1:
         if ((u32)(kind - 1) <= 3) {
             if (em_frame_check(self, 1, 40.0f, 0.0f) == 0)
-                weight = em_mot_frame_get_c1(self) / 40.0f;
+                weight = em_mot_frame_get(self) / 40.0f;
             else if (em_frame_check(self, 1, 160.0f, 0.0f) == 0)
                 weight = 1.0f;
             else if (em_frame_check(self, 1, 230.0f, 0.0f) == 0)
-                weight = 1.0f - (em_mot_frame_get_c1(self) - 160.0f) / 70.0f;
+                weight = 1.0f - (em_mot_frame_get(self) - 160.0f) / 70.0f;
             else
                 weight = 0.0f;
             if (weight < 0.0f)
@@ -1454,8 +1441,8 @@ void em020_slam(_ENEMY_WORK* self, u8 kind)
                 weight = 1.0f;
             if ((u32)(kind - 3) <= 1)
                 weight *= 0.5f;
-            mhchar_mat_blend_set_c1((MHchar*)&self->char_0x024, 0, 1.0f - weight);
-            mhchar_mat_blend_set_c1((MHchar*)&self->char_0x024, 1, weight);
+            mhchar_mat_blend_set((MHchar*)&self->char_0x024, 0, 1.0f - weight);
+            mhchar_mat_blend_set((MHchar*)&self->char_0x024, 1, weight);
         }
         if (self->state_0x006 == 0 && self->field_0xA0D == 0)
             self->state_0x006 += 1;
@@ -1633,25 +1620,25 @@ void em020_dash(_ENEMY_WORK* self, u8 next)
                 em_hit_window_set_default(self, 0, 0xA);
                 break;
             case 1:
-                em_act_set_unless_act11_c1(self, 7, 1);
+                em_act_set_unless_act11(self, 7, 1);
                 break;
             case 2:
-                em_act_set_unless_act11_c1(self, 7, 2);
+                em_act_set_unless_act11(self, 7, 2);
                 break;
             case 3:
-                em_act_set_unless_act11_c1(self, 7, 3);
+                em_act_set_unless_act11(self, 7, 3);
                 break;
             case 4:
-                em_act_set_unless_act11_c1(self, 7, 4);
+                em_act_set_unless_act11(self, 7, 4);
                 break;
             case 5:
-                em_act_set_unless_act11_c1(self, 7, 5);
+                em_act_set_unless_act11(self, 7, 5);
                 break;
             case 6:
-                em_act_set_unless_act11_c1(self, 7, 0x11);
+                em_act_set_unless_act11(self, 7, 0x11);
                 break;
             case 7:
-                em_act_set_unless_act11_c1(self, 7, 8);
+                em_act_set_unless_act11(self, 7, 8);
                 break;
             default:
                 em_action_finish_swim(self);
@@ -1709,7 +1696,7 @@ void em020_tail_sweep(_ENEMY_WORK* self)
         break;
     case 1:
         if (em_frame_check(self, 2, 60.0f, 0.0f) == 1)
-            em_turn_to_target_3d_c1(self, 0xC0, 0x140);
+            em_turn_to_target_3d(self, 0xC0, 0x140);
         if (em_frame_check(self, 2, 190.0f, 0.0f) == 1)
             em_hit_arm_set(self);
         em_turn_in_window(self, 358.0f, 398.0f, 0x8000);
@@ -1735,7 +1722,7 @@ void em020_spin(_ENEMY_WORK* self)
         break;
     case 1:
         if (em_frame_check(self, 2, 60.0f, 0.0f) == 1)
-            em_turn_to_target_3d_c1(self, 0xC0, 0x140);
+            em_turn_to_target_3d(self, 0xC0, 0x140);
         if (em_frame_check(self, 2, 380.0f, 0.0f) == 1)
             em_hit_arm_set(self);
         em_turn_in_window(self, 338.0f, 428.0f, 0x8000);
@@ -1761,7 +1748,7 @@ void em020_burrow_attack_a(_ENEMY_WORK* self)
         break;
     case 1:
         if (em_frame_check(self, 2, 400.0f, 0.0f) == 1)
-            em_turn_to_target_3d_c1(self, 0x20, 0x20);
+            em_turn_to_target_3d(self, 0x20, 0x20);
         if (em_frame_check(self, 2, 780.0f, 0.0f) == 1)
             em_hit_arm_set(self);
         if (em_frame_check(self, 3, 172.0f, 192.0f) == 1 && (system_w.field_0x0c & 1) == 0) {
@@ -1814,9 +1801,9 @@ void em020_burrow_attack_b(_ENEMY_WORK* self)
     case 1:
         em_turn_in_window(self, 80.0f, 240.0f, -0x10000);
         if (em_frame_check(self, 2, 240.0f, 0.0f) == 1)
-            em_turn_to_target_3d_c1(self, 0x20, 0);
+            em_turn_to_target_3d(self, 0x20, 0);
         else if (em_frame_check(self, 3, 240.0f, 380.0f) == 1)
-            em_turn_to_target_3d_c1(self, 0x20, 0x100);
+            em_turn_to_target_3d(self, 0x20, 0x100);
         else if (em_frame_check(self, 1, 900.0f, 0.0f) == 1)
             em020_angle_step_to_zero(self);
         if (em_frame_check(self, 3, 210.0f, 292.0f) == 1 && (system_w.field_0x0c & 3) == 0) {
@@ -2217,13 +2204,13 @@ void em020_demo_intro(_ENEMY_WORK* self)
             em_frame_check(self, 0, 662.0f, 0.0f) == 1)
             eft_em_spawn(self, 0xBE, 0x29, NULL, 4.0f);
         if (em_frame_check(self, 1, 688.0f, 0.0f) == 1)
-            em_height_add_c1(self, -25.0f);
+            em_height_add(self, -25.0f);
         if (em_mot_end_ck(self) == 1) {
             self->state += 1;
             self->timer_0x020 = 0;
             em_mot_set(self, 0xD3, 0, 0);
             em_demo_pos_set(self, 4465.0f, -2432.0f, -3705.0f);
-            em_height_set_c1(self, 0.0f);
+            em_height_set(self, 0.0f);
         }
         break;
     case 3:
@@ -2563,10 +2550,10 @@ void em020_glow_color_get(_ENEMY_WORK* self, u8* r, u8* g, u8* b)
     }
     switch (em_get_mot_no(self)) {
     case 0xC8:
-        key = getKeyData(em020_glow_keys_c8, em_mot_frame_get_c1(self));
+        key = getKeyData(em020_glow_keys_c8, em_mot_frame_get(self));
         break;
     case 0xC9:
-        key = getKeyData(em020_glow_keys_c9, em_mot_frame_get_c1(self));
+        key = getKeyData(em020_glow_keys_c9, em_mot_frame_get(self));
         break;
     default:
         key = 0.0f;
@@ -2731,9 +2718,9 @@ void em020_motion_events(_ENEMY_WORK* self)
         if (em_after_frame_check(self, 0, 2.0f, 0.0f) == 1)
             em_hit_window_set_default(self, 0, 0x1A);
         if (em_after_frame_check(self, 0, 110.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 9, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 9, 0x28, 1.0f);
         if (em_after_frame_check(self, 0, 120.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 8, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 8, 0x28, 1.0f);
         break;
     case 0x3A:
         if (em_after_frame_check(self, 3, 110.0f, 158.0f) == 1 && (system_w.field_0x0c & 7) == 0)
@@ -2751,9 +2738,9 @@ void em020_motion_events(_ENEMY_WORK* self)
         break;
     case 0x46:
         if (em_after_frame_check(self, 0, 50.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 9, 0x28, 0.7f);
+            em_eft_fx_spawn_anchor(self, 9, 0x28, 0.7f);
         if (em_after_frame_check(self, 0, 50.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 8, 0x28, 0.7f);
+            em_eft_fx_spawn_anchor(self, 8, 0x28, 0.7f);
         if (em_after_frame_check(self, 3, 140.0f, 172.0f) == 1 && (system_w.field_0x0c & 3) == 0) {
             setVector3(&pos, 0.0f, -50.0f, 300.0f);
             eft_em_spawn(self, 0x97, 0x14, &pos, 1.0f);
@@ -2781,9 +2768,9 @@ void em020_motion_events(_ENEMY_WORK* self)
     case 0x4B:
     case 0x4C:
         if (em_after_frame_check(self, 0, 40.0f, 0.0f) == 1 || em_after_frame_check(self, 0, 200.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 8, 0x27, 0.7f);
+            em_eft_fx_spawn_anchor(self, 8, 0x27, 0.7f);
         if (em_after_frame_check(self, 0, 50.0f, 0.0f) == 1 || em_after_frame_check(self, 0, 210.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 9, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 9, 0x28, 1.0f);
         if (em_after_frame_check(self, 0, 140.0f, 0.0f) == 1) {
             setVector3(&pos, 0.0f, -50.0f, 50.0f);
             eft_em_spawn_joint(self, 0x17, 4, &pos, 2.0f, 0x64);
@@ -2799,7 +2786,7 @@ void em020_motion_events(_ENEMY_WORK* self)
         }
         if (em_after_frame_check(self, 0, 210.0f, 0.0f) == 1) {
             setVector3(&pos, 0.0f, 0.0f, 1200.0f * get_em_scale(self));
-            eft026_pl_spawn_c1((struct _EFT26_EM*)self, 8, &pos, 3, get_em_scale(self));
+            eft026_pl_spawn((struct _EFT26_EM*)self, 8, &pos, 3, get_em_scale(self));
             setVector3(&pos, 0.0f, 0.0f, 1800.0f * get_em_chg_scale(self));
             rotVecY(&pos, self->field_0x1C0);
             from = to = self->pos + pos;
@@ -2866,9 +2853,9 @@ void em020_motion_events(_ENEMY_WORK* self)
             em_after_frame_check(self, 0, 374.0f, 0.0f) == 1 || em_after_frame_check(self, 0, 386.0f, 0.0f) == 1)
             eft_em_spawn(self, 0x96, 0x28, NULL, 1.5f);
         if (em_after_frame_check(self, 0, 240.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 8, 0x27, 0.7f);
+            em_eft_fx_spawn_anchor(self, 8, 0x27, 0.7f);
         if (em_after_frame_check(self, 0, 250.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 9, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 9, 0x28, 1.0f);
         if (em_after_frame_check(self, 3, 290.0f, 338.0f) == 1 && (system_w.field_0x0c & 7) == 0)
             eft_em_spawn(self, 0x93, 0x17, NULL, 0.5f);
         if (em_after_frame_check(self, 0, 2.0f, 0.0f) == 1)
@@ -2888,9 +2875,9 @@ void em020_motion_events(_ENEMY_WORK* self)
             eft_em_spawn(self, 0x92, 0x17, &pos, 0.7f);
         }
         if (em_after_frame_check(self, 0, 70.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 8, 0x27, 1.0f);
+            em_eft_fx_spawn_anchor(self, 8, 0x27, 1.0f);
         if (em_after_frame_check(self, 0, 80.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 9, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 9, 0x28, 1.0f);
         if ((em_after_frame_check(self, 3, 280.0f, 328.0f) == 1 || em_after_frame_check(self, 3, 380.0f, 428.0f) == 1) &&
             (system_w.field_0x0c & 7) == 0) {
             setVector3(&pos, 0.0f, 0.0f, 100.0f);
@@ -2922,21 +2909,21 @@ void em020_motion_events(_ENEMY_WORK* self)
         break;
     case 0xC8:
         if (em_after_frame_check(self, 0, 346.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 8, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 8, 0x28, 1.0f);
         if (em_after_frame_check(self, 0, 356.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 9, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 9, 0x28, 1.0f);
         break;
     case 0xC9:
         if (em_after_frame_check(self, 0, 710.0f, 0.0f) == 1 || em_after_frame_check(self, 0, 760.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 8, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 8, 0x28, 1.0f);
         if (em_after_frame_check(self, 0, 720.0f, 0.0f) == 1 || em_after_frame_check(self, 0, 770.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 9, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 9, 0x28, 1.0f);
         break;
     case 0xCC:
         if (em_after_frame_check(self, 0, 110.0f, 0.0f) == 1 || em_after_frame_check(self, 0, 160.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 8, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 8, 0x28, 1.0f);
         if (em_after_frame_check(self, 0, 120.0f, 0.0f) == 1 || em_after_frame_check(self, 0, 170.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 9, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 9, 0x28, 1.0f);
         if (em_after_frame_check(self, 3, 150.0f, 246.0f) == 1 && (system_w.field_0x0c & 7) == 0) {
             setVector3(&pos, 0.0f, 0.0f, 100.0f);
             eft_em_spawn(self, 0x93, 0x17, &pos, 0.5f);
@@ -2956,11 +2943,11 @@ void em020_motion_events(_ENEMY_WORK* self)
         break;
     case 0xCD:
         if (em_after_frame_check(self, 0, 280.0f, 0.0f) == 1) {
-            em_eft_fx_spawn_anchor_c1(self, 9, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 9, 0x28, 1.0f);
             em_camera_req(self, 0x21, 6);
         }
         if (em_after_frame_check(self, 0, 290.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 8, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 8, 0x28, 1.0f);
         break;
     case 0xCE:
         if (em_after_frame_check(self, 3, 630.0f, 694.0f) == 1) {
@@ -2972,15 +2959,15 @@ void em020_motion_events(_ENEMY_WORK* self)
                 em_camera_req(self, -1, 5);
         }
         if (em_after_frame_check(self, 0, 1150.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 9, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 9, 0x28, 1.0f);
         if (em_after_frame_check(self, 0, 1160.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 8, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 8, 0x28, 1.0f);
         break;
     case 0xD2:
         if (em_after_frame_check(self, 0, 940.0f, 0.0f) == 1 || em_after_frame_check(self, 0, 1000.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 8, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 8, 0x28, 1.0f);
         if (em_after_frame_check(self, 0, 950.0f, 0.0f) == 1 || em_after_frame_check(self, 0, 1010.0f, 0.0f) == 1)
-            em_eft_fx_spawn_anchor_c1(self, 9, 0x28, 1.0f);
+            em_eft_fx_spawn_anchor(self, 9, 0x28, 1.0f);
         break;
     case 0xD4:
         if (em_after_frame_check(self, 3, 140.0f, 212.0f) == 1 && (system_w.field_0x0c & 7) == 0)
@@ -3138,7 +3125,7 @@ void em020_map_area_action_set(struct _ENEMY_WORK* self)
 /* 0x803754EC (0x8): Sets the accessor's flag word to 3 once it is installed. */
 void Em020UserData::Attach()
 {
-    em_res_user_data_flag_set((struct _ENEMY_WORK*)this, 3);
+    em_res_user_data_flag_set(this, 3);
 }
 
 extern "C" {

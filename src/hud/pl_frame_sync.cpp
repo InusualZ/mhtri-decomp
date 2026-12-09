@@ -33,10 +33,11 @@
  *   - `pl_act_handler_11`/`_21` (+24 B): retail shares one `pl_act_enter` block between the gauge-empty exit and
  *     the finisher exit (a jump back into the earlier branch); with no `goto` the two exits are two calls.
  *   - `pl_act_attr_stage_set`: retail narrows the merged motion with `clrlwi` before `Pl_chr_set_attr_default`.
- *   - `em_net_send_count` (r0/r3 swap), `em_net_parts_pack`/`_unpack` (the part index re-derived into r0),
+ *   - `em_net_parts_pack`/`_unpack` (the part index re-derived into r0),
  *     `em_net_recv_target` (three temporaries' stack slots).
  *   - the step tables carry dtk's guessed relocations on words like 0x80190016 (they are data, the linked bytes
  *     agree); `EftFrameStateWork` is `enemy/em_act_step_tail.cpp`'s `EftFrameWork` block (merged by the seam).
+ * SHAPES. `em_net_send_count` switches on the stored `msg.sub_kind` (switching on `param` swaps r0/r3).
  * SHAPES. `&get_worldworld_pos(...)` as `VEC3::operator=`'s source; a `switch` with `default:` first (the `& 0x50`
  *   selections, `emc_net_recv_status`); `(u32)pl_part_flag2_ck(...) == 1` (retail `cmplwi`); the impact act's
  *   `(u32)(step - 2) > 1` range test; `(i * 240) / 2` for the frame records' key frames; local-declaration
@@ -4159,7 +4160,7 @@ void em_net_send_count(_ENEMY_WORK* work, u8 from, s32 to, u8 kind, u8 param) {
     em_net_ident_set(work, work->net_seq_0x01E++, &msg.ident);
     work->sync_flag_0x468 = 0;
     msg.sub_kind = param;
-    switch (param) {
+    switch (msg.sub_kind) {
     case 1:
         msg.value = work->field_0x919;
         break;

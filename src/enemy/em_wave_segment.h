@@ -8,8 +8,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void em_wave_segment(nw4r::math::VEC3* out, nw4r::math::VEC3* a, nw4r::math::VEC3* b, u32 c, u16 d,
-                     f32 e);
+void em_wave_segment(nw4r::math::VEC3* out, nw4r::math::VEC3* a, nw4r::math::VEC3* b, f32 e, u32 c, u16 d);
 #ifdef __cplusplus
 }
 #endif

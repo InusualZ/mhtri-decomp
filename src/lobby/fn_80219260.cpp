@@ -35,6 +35,8 @@
  *  - 15 registry names (`weapon_kind_slot_index`, `system_weapon_class_set`, `ai_npc_level_get`, `lb_screen05_open`,
  *    `lb_screen13_open`, `lb_menu_marker_update`, `lb_menu_marker_draw`, the `lb_award_*`/`lb_title_*_rows` tables,
  *    `lb_gun_set_frame_ids`) resolve once the registry lands.
+ * SHAPES. `lb_award_rows_apply` sums the capture count before the kill count (retail's load order); its `need` and the
+ *   row address still take r5/r4 where retail has r4/r3.
  * SHAPES. `lb_award_hunt_bits_count` declares `bits` before `count` (the regsim plan order).
  * SHAPES. Locals are declared in the order retail allocates their saved registers (first declared, highest);
  *   switch cases are written in the order retail lays out their bodies (single cases before a case range);
@@ -154,7 +156,6 @@
 #include "Runtime.PPCEABI.H/memset.h"
 
 /* Call view (the `_c1` convention): retail passes the unlock stage of an unlock row as a halfword. */
-#define lb_unlock_cond_last_ck_c1 ((u32 (*)(u16))lb_unlock_cond_last_ck)
 
 /* The retail object keeps the unfused compare forms the peephole pass folds (`extsb` + `cmpwi`
  * in `lb_screen07_step`, `clrlwi` + `cmpwi` in `lb_scroll_gun_set_ok`), so the unit is built with the pass off. */
@@ -1534,7 +1535,7 @@ void lb_award_rows_apply(void) {
         } else {
             need = lb_title_hunt_need;
         }
-        total = save->kill_count_0x39C0[monster] + save->capture_count_0x3AC0[monster];
+        total = save->capture_count_0x3AC0[monster] + save->kill_count_0x39C0[monster];
         if (total >= need[0]) {
             lb_title_bit_set(save, hunt->title_0x02 + 2);
         } else if (total >= need[1]) {
@@ -1963,7 +1964,7 @@ u16 lb_talk_cond_entry_find(LbTalkEntry* entry, LbTalkCondRow* rows, u8* marked)
 /* Returns the page of the first unlock row that is unlocked and whose condition mask passes (0xFFFF for none). */
 u16 lb_talk_unlock_row_find(LbTalkUnlockRow* rows) {
     for (; rows->page_0x06 != 0xFFFF; rows++) {
-        if ((rows->unlock_0x01 == 0xFF || lb_unlock_cond_last_ck_c1(rows->unlock_0x01) == 1)
+        if ((rows->unlock_0x01 == 0xFF || lb_unlock_cond_last_ck(rows->unlock_0x01) == 1)
             && lb_talk_cond_mask_ck(rows->mask_0x00) == 1) {
             return rows->page_0x06;
         }

@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void em_reaction_req(struct _ENEMY_WORK *self, u32 a, u32 b, u32 c);
+void em_reaction_req(struct _ENEMY_WORK* self, u8 kind, u8 sub, u8 index);
 #ifdef __cplusplus
 }
 #endif

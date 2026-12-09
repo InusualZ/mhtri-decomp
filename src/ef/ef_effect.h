@@ -80,9 +80,7 @@ typedef struct EfEffActivityList {
     /* +0x1A */ u16 pad_0x1A;
 } EfEffActivityList; /* size: 0x1C */
 
-#ifdef MHTRI_EF_EFFECT_OWNER
-/* The full effect class, for its owner only: every other unit still reaches the effect through `ef.h`'s stub of
- * the same class until the two are folded (request ef-data#1). */
+/* The full effect class (`ef.h` includes this header at the class's place). */
 #include "nw4r/math.h"
 #include "ef/ef_draworder.h" /* nw4r::ef::DrawOrderBase, the effect's draw-order object (rule 1) */
 
@@ -128,7 +126,7 @@ public:
     /* +0x20 */ EfEffManager* mManagerES; /* the effect system that owns it */
     /* +0x24 */ EfEffActivityList mEmitters;
     /* +0x40 */ u32 mGroupID;
-    /* +0x44 */ u8 pad_0x44[0x04];
+    /* +0x44 */ void* mOwner; /* back-pointer to the spawning `_EFT` (`ef/fn_800FD864_fx.cpp`) */
     /* +0x48 */ u32 mField_0x48; /* four words cleared by Initialize */
     /* +0x4C */ u32 mField_0x4C;
     /* +0x50 */ u32 mField_0x50;
@@ -141,7 +139,6 @@ public:
 
 } // namespace ef
 } // namespace nw4r
-#endif /* MHTRI_EF_EFFECT_OWNER */
 #endif
 
 #endif /* MHTRI_EF_EF_EFFECT_H */

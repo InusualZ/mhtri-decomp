@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void em_mot_set(struct _ENEMY_WORK* self, s32 motion, s32 arg2, s32 arg3);
+void em_mot_set(struct _ENEMY_WORK* self, s32 motion, s32 start, s32 frame);
 #ifdef __cplusplus
 }
 #endif

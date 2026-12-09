@@ -11,7 +11,7 @@ struct _ENEMY_WORK;
 #ifdef __cplusplus
 extern "C" {
 #endif
-void eft_stun_set(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* offset, u32 kind, f32 scale);
+void eft_stun_set(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* offset, f32 scale, u8 kind);
 #ifdef __cplusplus
 }
 #endif

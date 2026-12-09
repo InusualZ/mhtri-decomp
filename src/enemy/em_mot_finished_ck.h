@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-s32 em_mot_finished_ck(struct _ENEMY_WORK* self);
+u32 em_mot_finished_ck(struct _ENEMY_WORK* self);
 #ifdef __cplusplus
 }
 #endif

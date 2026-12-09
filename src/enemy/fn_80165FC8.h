@@ -52,7 +52,7 @@ void fn_80167968(struct _ENEMY_WORK* self);
 
 /* ---- enemy-band callees owned by other registered units ---- */
 u32 em_part_spot_nearest_get(struct _ENEMY_WORK* self, const void* src, nw4r::math::VEC3* dst, u32 a);
-void em_move_target_set(struct _ENEMY_WORK* self, u32 a, u32 b, f32 c);
+void em_move_target_set(struct _ENEMY_WORK* self, u8 point, u8 mode, f32 speed);
 void em_action_finish(struct _ENEMY_WORK* self);
 void em_act_arm_unless_down(struct _ENEMY_WORK* self, u8 a, u8 b);
 u32 em_roll_cooldown_ck(struct _ENEMY_WORK* self, u16 a, u32 b, s16* timer);
@@ -63,19 +63,20 @@ u8 em_area_break_ck(struct _ENEMY_WORK* self, u8 area);
  * forwards r7/r8 to `em_stamina_gate_get` as the pair of table pointers it walks, `cmpwi r4,0`).  The older
  * `u32 d, const void* e` copy was the second declaration that stopped this header and the owner's
  * being included together (same class as `em_act_arm_unless_down`). */
-u32 em_pack_area_pick(struct _ENEMY_WORK* self, u32 a, u32 b, u16 c, void* d, void* e);
+u32 em_pack_area_pick(struct _ENEMY_WORK* self, u8 team, u8 area, u16 rate, struct EmStaminaGate* mate_gates,
+                      struct EmStaminaGate* area_gates);
 u32 em_area_leave_ck(struct _ENEMY_WORK* self);
-void em_reaction_req(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
+void em_reaction_req(struct _ENEMY_WORK* self, u8 kind, u8 sub, u8 index);
 void em_hit_by_set(struct _ENEMY_WORK* self, s16 timer, u8 index);
 u8 fn_8015D934(struct _ENEMY_WORK* self);
 void em_attack_start(struct _ENEMY_WORK* self);
 void em_attack_done_set(struct _ENEMY_WORK* self);
-void em_mot_set(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
+void em_mot_set(struct _ENEMY_WORK* self, s32 motion, s32 start, s32 frame);
 void em_mot_set_ck(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
 u32 em_mot_end_ck(struct _ENEMY_WORK* self);
-void em_fall_height_get(struct _ENEMY_WORK* self);
+f32 em_fall_height_get(struct _ENEMY_WORK* self);
 void em_move_mode_set(struct _ENEMY_WORK* self, u32 a);
-void em_fall_start(struct _ENEMY_WORK* self);
+void em_fall_start(struct _ENEMY_WORK* self, f32 lift);
 void em_motion_kind_set(struct _ENEMY_WORK* self, u32 a, u32 b);
 void em_frame_flag_set(void);
 void em_fx_flag_set(struct _ENEMY_WORK* self);
@@ -83,7 +84,7 @@ void em_busy_timer_reset(struct _ENEMY_WORK* self);
 u32 em_hit_timer_ck(struct _ENEMY_WORK* self);
 void em_state_refresh(struct _ENEMY_WORK* self);
 void em_move_vec2_clr(struct _ENEMY_WORK* self);
-void em_move_offset_step(struct _ENEMY_WORK* self, void* p);
+void em_move_offset_step(struct _ENEMY_WORK* self, _CP_VECTOR* rot);
 void em_wave_amp(nw4r::math::VEC3* out, nw4r::math::VEC3* in, f32 scale, u32 mode, u16 angle);
 void em_res_user_data_flag_set(ResUserDataAc* self, u32 a);
 void em_user_data_reenter(struct _ENEMY_WORK* self);
@@ -132,8 +133,8 @@ void* get_move_work_adrs(u8 kind);
 u32 get_move_work_max(u8 kind);
 s32 ran_suu(s32 n);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
-s32 em_die_ck(struct _ENEMY_WORK* self);
-u32 em_act_ck(struct _ENEMY_WORK* self, u8 a, u8 b);
+u32 em_die_ck(struct _ENEMY_WORK* self);
+u32 em_act_ck(struct _ENEMY_WORK*, u8, u8);
 #endif
 
 #endif /* MHTRI_ENEMY_FN_80165FC8_H */

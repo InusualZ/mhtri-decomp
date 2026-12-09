@@ -100,7 +100,7 @@ void fn_800E7FAC(void* group, RelocTable* table);
 void fn_800E7FB4(void* group, RelocTable* table);
 void fn_800E7FBC(void* group, RelocTable* table);
 void fn_800E84DC(Sound* p, u32 v, u8 idx);
-void snd_se_level_set(s32 v);
+void snd_se_level_set(s16 v);
 void fn_800E8524(Sound* snd, s16 v);
 s16 fn_800E8550(Sound* snd);
 void snd_fade_level_set(u8 v);
@@ -423,8 +423,7 @@ extern "C" void fn_800E84DC(Sound* p, u32 v, u8 idx)
 }
 
 /* Sets the global sound object's level word. */
-extern "C" void snd_se_level_set(s32 v)
-{
+extern "C" void snd_se_level_set(s16 v) {
     fn_800E8524(snd_obj_get(), (s16)v);
 }
 

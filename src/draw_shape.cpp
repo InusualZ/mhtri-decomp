@@ -38,10 +38,13 @@
  *   where retail has them in r30/r31), `drawshape_tev_stages_set` (99.4 %: the stage pointer and the counter swap
  *   r29/r30), `drawshape_exec` (99.65 %: one vertex loop's pointer and count swap r25/r26), `drawshape_gx_begin_setup`
  *   (99.8 %: r30/r31 swap between the work base and the copied matrix pointer).
- * FLAGS. scoped `#pragma global_optimizer off` around drawshape_set_translate and drawshape_set_tex_translate
- *        (retail's saved-register order).
- * RESIDUALS. mwcc-debugger dump, `drawshape_set_scale`: regsim 3/4 callee-saved, 5/5 volatile, best plan cost 4;
- *            first divergence insn 6: retail `addi r3, r1, 0x38` vs ours `addi r3, r1, 0x8`
+ * SHAPES. `atlas_cell28_uv_get` shifts the row with `(u32)value >> 3` (retail's logical `srwi`; the int shift gives `srawi`).
+ * FLAGS. scoped `#pragma global_optimizer off` around drawshape_set_translate, drawshape_set_tex_translate,
+ *        drawshape_set_offset_f32 and drawshape_set_tex_scale (retail's saved-register order: the work base takes the
+ *        offset pointer's r30 once that dies).
+ * SHAPES. `drawshape_set_scale` declares `m` before `trans` (the stack slots then match retail's 0x38/0x8).
+ * RESIDUALS. `drawshape_set_scale`: retail keeps the work base in r30 and the position matrix pointer in r31, ours the
+ *            reverse; moving the position-matrix pointer into a local before the flag test measures 67.6.
  * RESIDUALS. mwcc-debugger dump, `drawshape_set_tex_offset_f32`: regsim 3/6 callee-saved, 5/5 volatile, best plan
  *            cost 4; first divergence insn 38: retail `lis r30, drawshape_work@ha` vs ours `lis r31, drawshape_work@ha`
  */
@@ -775,8 +778,8 @@ extern "C" void drawshape_set_texture_array_f32(u16 id, const f32* uvs) {
 
 /* 0x80053D9C (0xDC): scales the shape by `scale` about `pos`. */
 void drawshape_set_scale(const _MH_VEC2* pos, const _MH_VEC2* scale) {
-    Mtx trans;
     Mtx m;
+    Mtx trans;
 
     PSMTXScale(m, scale->x, scale->y, 1.0f);
     m[0][3] = pos->x;
@@ -860,6 +863,8 @@ extern "C" void drawshape_set_offset_uniform(f32 scale, const f32* offset) {
 }
 
 /* 0x8005420C (0xBC): scales by `scale`, then moves to `offset`. */
+#pragma push
+#pragma global_optimizer off
 extern "C" void drawshape_set_offset_f32(const f32* scale, const f32* offset) {
     Mtx m;
 
@@ -868,6 +873,7 @@ extern "C" void drawshape_set_offset_f32(const f32* scale, const f32* offset) {
     m[1][3] = offset[1];
     drawshape_pos_mtx_apply(m);
 }
+#pragma pop
 
 /* 0x800542C8 (0xA8): translates the texture coordinates by `pos`. */
 #pragma push
@@ -881,6 +887,8 @@ extern "C" void drawshape_set_tex_translate(const f32* pos) {
 #pragma pop
 
 /* 0x80054370 (0xBC): scales the texture coordinates by `scale`, then moves them by `offset`. */
+#pragma push
+#pragma global_optimizer off
 extern "C" void drawshape_set_tex_scale(const f32* scale, const f32* offset) {
     Mtx m;
 
@@ -889,6 +897,7 @@ extern "C" void drawshape_set_tex_scale(const f32* scale, const f32* offset) {
     m[1][3] = offset[1];
     drawshape_tex_mtx_apply(m);
 }
+#pragma pop
 
 /* 0x8005442C (0x30): scales the texture coordinates uniformly, then moves them by `offset`. */
 extern "C" void drawshape_set_tex_offset_uniform(f32 scale, const f32* offset) {
@@ -1569,7 +1578,7 @@ extern "C" void atlas_digit_uv_get(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, u8 value)
 extern "C" void atlas_cell28_uv_get(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, u8 value) {
     s16 u = (value % 8) * 28;
     uv0->u = u;
-    uv0->v = uv0->v + (value >> 3) * 28;
+    uv0->v = uv0->v + ((u32)value >> 3) * 28;
     uv1->u = u + 28;
     uv1->v = uv0->v + 28;
 }

@@ -37,7 +37,7 @@ s32 pl_act_gauge_step_signed(struct _PLW* self, s16 delta, s8* out);  /* the own
 void pl_act_enter(struct _PLW* self, s32 a, u16 b, u16 c);
 s32 pl_act_no_eft_ck(struct _PLW* self, u8 flag);
 s32 fn_8027E1E4(struct _PLW* self);
-u32 pl_act_held_ck(struct _PLW* self, s32 v);
+u32 pl_act_held_ck(_PLW* self);
 /* 0x80260198 is NOT declared here: it sits inside the registered unit `Pl/fn_8025F088.cpp`
  * (0x8025F088-0x80262940), so that unit's header `Pl/fn_8025F088.h` is its owner's
  * declaration (`s32 (_PLW*)`) and a second, differently-typed copy here is the `illegal

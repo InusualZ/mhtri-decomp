@@ -33,7 +33,7 @@ extern wchar_t hkb_cellphone_upper_letters[];
 extern const char* hkb_cellphone_key_names[HKB_CELLPHONE_NAME_COUNT];
 
 /* The letter tables, lower case then upper case. */
-extern wchar_t* hkb_cellphone_letter_tables[2];
+extern wchar_t* hkb_cellphone_letter_tables[];
 
 /* The zero key's label on a European keypad, without and with prediction. */
 extern const wchar_t* hkb_cellphone_zero_label;

@@ -1382,7 +1382,6 @@ typedef struct EfResAccessor {
 } EfResAccessor; /* size: 0x4 */
 
 extern EfResDrawParam* fn_800A5484(void* arg);
-extern EfResDrawParam* ef_res_emitter_desc(EfResDrawParam* arg);
 
 /* The resolved parameter block the +0x4C/+0x54 accessors read. */
 typedef struct EfResParams {
@@ -1438,7 +1437,7 @@ void ef_res_drawparam_set_flag_0400(void* self, int enable) {
 
 /* Resolves the parameter through the two accessors and stores it. */
 void ef_res_slot_bind_emitter_desc(EfResSlot* self, void* arg) {
-    ef_res_slot_set_emitter_desc(self, ef_res_emitter_desc(fn_800A5484(arg)));
+    ef_res_slot_set_emitter_desc(self, (EfResDrawParam*)ef_res_emitter_desc(fn_800A5484(arg)));
 }
 
 /* Stores a pointer into the record's first field. */
@@ -1448,7 +1447,7 @@ void ef_res_slot_set_emitter_desc(EfResSlot* self, void* value) {
 
 /* Resolves the parameter and stores the second block's +0x94 field. */
 void ef_res_slot_bind_params(EfResSlot* self, void* arg) {
-    ef_res_slot_set_params(self, &ef_res_emitter_desc(fn_800A5484(arg))->field_0x94);
+    ef_res_slot_set_params(self, &((EfResDrawParam*)ef_res_emitter_desc(fn_800A5484(arg)))->field_0x94);
 }
 
 /* Stores a pointer into the record's first field. */

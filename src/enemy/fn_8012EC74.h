@@ -16,10 +16,10 @@ extern "C" {
 #endif
 
 /* The status and action-flag helpers the enemy net receiver (`hud/pl_frame_sync.cpp`) drives. */
-u32 em_status_set(struct _ENEMY_WORK* work, s32 kind);
-void em_alt_mode_set(struct _ENEMY_WORK* work, s32 value);
+void em_status_set(struct _ENEMY_WORK* self, u8 kind);
+void em_alt_mode_set(struct _ENEMY_WORK* self, u8 value);
 void em_level_raise(struct _ENEMY_WORK* work, u8 kind);
-u32 em_status_ck(struct _ENEMY_WORK* work, s32 value);
+u32 em_status_ck(struct _ENEMY_WORK* self, u8 bits);
 void em_status_start(struct _ENEMY_WORK* work);
 void em_status_advance(struct _ENEMY_WORK* work);
 void em_net_flag_apply_0(struct _ENEMY_WORK* work);
@@ -69,7 +69,7 @@ void em_height_follow(struct _ENEMY_WORK* self, f32 a);
 void em_height_follow();
 #endif
 /* `UpdateValue` (0x8012FDA0): its map name is unmangled, so it is declared at C linkage; the answer is in r3. */
-u32 UpdateValue(struct _ENEMY_WORK* self);
+u32 UpdateValue(struct _ENEMY_WORK* self, f32 lift);
 /* 0x80135AC4 - the enemy's rank byte (a weak enemy answers 0 or 1); `stage/shell.cpp`'s
  * `shell_attack_set` drops an attack bit for a weak master. */
 u8 em_get_rank(struct _ENEMY_WORK* self);
@@ -102,7 +102,7 @@ void em_max_hp_set(struct _ENEMY_WORK* self, u32 a);
  * headers, which is what `enemy/em001_prog.cpp` does. */
 void em_approach_start(struct _ENEMY_WORK* self, f32 speed, u16 flags);
 /* r3 the work record, r4/r5 two scalars; returns 1 while the running motion has not finished. */
-u32 em_approach_step(struct _ENEMY_WORK* self, s32 a, s32 b);
+u32 em_approach_step(struct _ENEMY_WORK* self, u16 yaw_offset, u16 step);
 /* r3 the work record, r4 the effect table, r5/r6/r7 the three scalars the spawn helper takes. */
 void em_turn_seq_start(struct _ENEMY_WORK* self, void* tbl, s32 a, s32 b, s32 c);
 /* r3 the work record, r4 the effect table; returns 1 once the effect has finished. */
@@ -117,7 +117,7 @@ void em_flag_0x115_set(struct _ENEMY_WORK* self);
 /* Called by `enemy/em022_prog.cpp`. */
 void em_height_move_apply(struct _ENEMY_WORK* self);
 void em_height_move_step(struct _ENEMY_WORK* self);
-void em_wave_segment(VEC3* out, VEC3* a, VEC3* b, u32 c, u16 d, f32 e);
+void em_wave_segment(VEC3* out, VEC3* a, VEC3* b, f32 e, u32 c, u16 d);
 
 /* 0x80136DF4 - r3 the work record; the per-frame refresh `enemy/em035_prog.cpp`'s angle-reset steps call once at the
  * sub-state entry and once per wait frame (none reads a result). */
@@ -130,7 +130,7 @@ void em_ground_snap(struct _ENEMY_WORK* self);
 #ifdef __cplusplus
 /* The C++ spellings of three mangled definitions (`enemy/em018_prog.cpp` calls all three); each mangles back to its
  * map name. */
-f32 em_water_check(struct _ENEMY_WORK* self);
+u32 em_water_check(struct _ENEMY_WORK* self);
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);
 /* `em_ally_find` is deliberately NOT declared here: its map name is the plain `em_ally_find`, so its
  * consumers reach the `extern "C"` form `unsplit/enemy.h` already carries.  A C++-linkage

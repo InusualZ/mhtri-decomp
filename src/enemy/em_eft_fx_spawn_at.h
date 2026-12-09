@@ -11,11 +11,9 @@
 extern "C" {
 #endif
 /* 0x8011D4AC */
-void em_eft_fx_spawn_at(struct _ENEMY_WORK* self, u32 type, u32 id, u32 timer, const nw4r::math::VEC3* pos,
-                        f32 scale);
+void em_eft_fx_spawn_at(struct _ENEMY_WORK*, u32, u32, f32, u32, const nw4r::math::VEC3*);
 /* 0x8011D7B0 */
-void em_eft_fx_spawn_free(u32 type, const nw4r::math::VEC3* pos, const _CP_VECTOR* rot, u8 area, u8 demo,
-                          f32 scale);
+void em_eft_fx_spawn_free(u32, const nw4r::math::VEC3*, const _CP_VECTOR*, f32, u8, u8);
 #ifdef __cplusplus
 }
 #endif

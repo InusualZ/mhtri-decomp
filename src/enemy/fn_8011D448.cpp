@@ -326,7 +326,7 @@ extern "C" void em_gauge_step(_ENEMY_WORK* self, s32 step)
 
 /* 0x8011E6EC - steps the gauge on every `period`-th system tick (an unsigned `divwu` modulo: a `u32` counter
  * against the sign-extended `s16`). */
-extern "C" void em_gauge_period_step(_ENEMY_WORK* self, s32 step, s16 period, f32 scale)
+extern "C" void em_gauge_period_step(_ENEMY_WORK* self, f32 scale, s32 step, s16 period)
 {
     if (system_w.field_0x0c % period == 0) {
         em_gauge_add(self, step, (s32)((f32)(s32)self->field_0x7a4 * scale));
@@ -2965,8 +2965,7 @@ extern "C" u8 em_seq_exec(_ENEMY_WORK* self, EmSeqCmd* seq, u8 reverse)
             break;
         case 4:
             if (cmd->count == 1) {
-                em_fall_height_get(self);
-                em_fall_start(self);
+                em_fall_start(self, em_fall_height_get(self));
             } else {
                 em_move_mode_set(self, (u8)cmd->count);
             }
@@ -3396,7 +3395,7 @@ extern "C" u32 em_seq_wait_ck(_ENEMY_WORK* self, EmSeqCmd* seq, u8 moved, u16 wa
     if ((wait & 0x40) && self->pos.y >= self->field_0x210) {
         return 1;
     }
-    if ((wait & 2) && ((u32 (*)(_ENEMY_WORK*, f32))(u32 (*)(_ENEMY_WORK*))em_ground_ck)(self, self->seq_ground_0x8FC) == 1) {
+    if ((wait & 2) && em_ground_ck(self, self->seq_ground_0x8FC) == 1) {
         self->pos.y = self->field_0x20C;
         return 1;
     }

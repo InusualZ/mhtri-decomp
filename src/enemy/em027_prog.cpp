@@ -41,6 +41,7 @@
 #include "mh3_pad/system_w.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/ENEMY_DATA.h"
+#include "enemy/em_wave_segment.h" /* em_wave_segment (rule 2: the owner's header) */
 #include "enemy/ENEMY_MINI_WORK.h"
 #include "enemy/EnemyData.h"
 #include "enemy/enemy_control.h"
@@ -71,11 +72,8 @@
 
 /* `eft_slot_marks_set_sync` with the (entry, mode, area) arguments retail passes (`ef/eft_slot.h` spells two):
  * a cast call is the same direct call. */
-/* `em_wave_segment` with the radius ahead of the two integers (retail evaluates it there). */
-#define em_wave_segment_c1 ((void (*)(nw4r::math::VEC3*, nw4r::math::VEC3*, nw4r::math::VEC3*, f32, u32, u16))em_wave_segment)
 /* `ran_suu` read at the full register width (the mini step narrows each use itself). */
 #define ran_suu_c1 ((s32 (*)(s32))ran_suu)
-#define eft_slot_marks_set_sync_c1 ((void (*)(struct EftSlot*, u32, u8))eft_slot_marks_set_sync)
 
 /* The em027 program table (`em027_prog_tbl`): the entry points the shared enemy program driver calls.  Slot names
  * follow `Em012ProgTbl` and `Em022ProgTbl` (GUESS).
@@ -813,7 +811,7 @@ void em027_area_pos_set(struct _ENEMY_WORK* self, _ENEMY_DATA* data) {
         } else {
             setVector3(&a, shape->a_0x04.x, shape->a_0x04.y, shape->a_0x04.z);
             setVector3(&b, shape->b_0x10.x, shape->b_0x10.y, shape->b_0x10.z);
-            em_wave_segment_c1(&self->pos, &a, &b, shape->radius_0x1C, 0, self->bits_0x1EC);
+            em_wave_segment(&self->pos, &a, &b, shape->radius_0x1C, 0, self->bits_0x1EC);
         }
         self->field_0x1BC = 0;
         self->field_0x1C0 = self->bits_0x1EC;
@@ -1036,9 +1034,9 @@ void em027_frame_update(struct _ENEMY_WORK* self) {
                     em_motion_kind_set(self, 1, 1);
                 }
                 if ((self->team == 0x1C) && (self->field_0x00A == 2)) {
-                    eft_slot_marks_set_sync_c1((struct EftSlot*)data, 2, self->area_no);
+                    eft_slot_marks_set_sync((struct EftSlot*)data, 2, self->area_no);
                 } else {
-                    eft_slot_marks_set_sync_c1((struct EftSlot*)data, 1, self->area_no);
+                    eft_slot_marks_set_sync((struct EftSlot*)data, 1, self->area_no);
                 }
             }
             if (em_die_ck(self) == 0) {

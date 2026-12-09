@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 /* 0x80217934: closes the open lobby panel. */
-s32 lb_panel_close(void);
+void lb_panel_close(void);
 
 #ifdef __cplusplus
 }

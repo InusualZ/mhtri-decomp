@@ -48,7 +48,7 @@ s32 THPSimpleGetTotalFrame(void);
 }
 
 /* 0x8043D868 - 1 while a movie is on screen (C++ scope: `movie_playing_ck__Fv`). */
-u8 movie_playing_ck(void);
+s32 movie_playing_ck(void);
 /* 0x8043D828 - closes the movie once its first frame is up; 1 when it closed (C++ scope: `Movie_cut__Fv`). */
 BOOL Movie_cut(void);
 #endif

@@ -297,6 +297,8 @@ inline int IsValidPointer(u32 ptr) {
 }
 #endif
 
+#include "ef/ef_effect.h" /* the full nw4r::ef::Effect (ef/ef_effect.h owns it) */
+
 /* nw4r::ef::Effect - the pooled effect object.  It is a C++ class (the `change_color_eff` /
  * `setTevKColor` / `setMatColor` mangled names encode `Q34nw4r2ef6Effect`), so it can only be declared
  * from C++.  A C unit reaches it as `void*` through `_EFT_WORK::effect`.  The methods are the ones the ef units
@@ -304,19 +306,7 @@ inline int IsValidPointer(u32 ptr) {
 #ifdef __cplusplus
 namespace nw4r {
 namespace ef {
-struct Effect {
-    /* +0x00 */ u8 pad_0x00[0x44];
-    /* +0x44 */ void* owner_0x44;   /* back-pointer to the spawning `_EFT` (ef/fn_800FD864_fx.cpp) */
-    /* +0x48 */ u8 pad_0x48[0x40];
-    /* +0x88 */ VEC3 velocity;      /* the effect's own velocity, added to each new particle's (ef/ef_particle.cpp) */
-    void SetRootMtx(const nw4r::math::MTX34& mtx); /* eft007/eft009 */
-    u32 RetireEmitterAll();                         /* eft004/eft007; ef/ef_effectsystem.cpp adds it */
-    /* Walks the effect's particle-manager pool, calling `cb` with each entry and its index; the
-     * third argument is the per-walk flag (eft001's `fn_800FCEC8` is the only callback observed).
-     * The owner `ef/ef_effect.cpp` returns the walked count (the target accumulates it and the
-     * sweep units add it); the consumers call it as a statement, whose `.text` is unaffected. */
-    u32 ForeachParticleManager(void (*cb)(void*, u32), u32 arg, bool flag); /* eft001/effect.cpp */
-}; /* size: 0x94 (lower bound: +0x88 is the highest offset any reader uses) */
+class Effect;
 
 /* The effect system the manager keeps at `eft_control` +0x04 (`fn_800D3C0C` builds it); the per-frame handler
  * and the resource manager both need it.  `RetireEffect` is a direct call returning `u32`, as its owner

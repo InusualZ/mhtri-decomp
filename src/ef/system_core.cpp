@@ -60,8 +60,8 @@
  *    has `addi 0xFF` + `clrlwi` (4 bytes short); the `if` spelling `(u8)(mode + 0xFF)` reproduces both instructions but
  *    moves `disp` to r27 (-1.76 B); the bands' float registers;
  *  - `loading_sprite_step`: the right-to-left pass's start index lands in r5/r0 the other way round (one `mr`);
- *  - `work_stack_alloc`, `resident_file_load`, `move_work_kind_alloc`: register colouring only.
- *   SHAPES. `snd_se_level_set_c1`/`movie_playing_ck_c1` are cast views: retail sign-extends the SE level (an `s16`
+ *  - `resident_file_load`, `move_work_kind_alloc`: register colouring only.
+ *   SHAPES. `snd_se_level_set`/`movie_playing_ck` are cast views: retail sign-extends the SE level (an `s16`
  *   parameter; the owner's callers pass `s32`) and compares the movie test's result whole (its owner returns `u8`).
  *   The range tests in `loading_disp_draw`
  *   are written `(u8)(mode + 0xFF)`/`(u8)(mode + 0xFC)` (retail's 8-bit wrap); split declarations and their order are
@@ -71,8 +71,8 @@
  *   objects are 0x50/0x668) and `.sbss` an `unused_sbss_0x04` word (retail's hole before `pad_notice_shown`).
  *   flipcheck: `.text` 4 bytes short (`loading_disp_draw`) and the open rows above; `.sdata` is 0x14 to retail's 0x18
  *   (the section's 8-byte tail).
- * RESIDUALS. mwcc-debugger dump, `work_stack_alloc`: regsim 2/2 callee-saved, 23/25 volatile, best plan cost 0;
- *            first divergence insn 10: retail `lbz r6, 0x20(r30)` vs ours `lbz r4, 0x20(r30)`
+ * SHAPES. `work_stack_alloc` reads the block count once into a `u8 n` for the bottom-side bound test and the live-flag
+ *   store (the other block-table stores re-read `count_0x20`, as retail does).
  */
 
 #include "types.h"
@@ -454,8 +454,6 @@ extern "C" u32 hbm_sound_fade_in(void);
 extern "C" void sound_volume_mute_set(u32 on);
 /* Cast views of two foreign callees whose owner declarations differ from the call retail makes: the SE level is passed
  * sign-extended (an `s16` parameter) and the movie test's result is compared whole (an `int` return). */
-#define snd_se_level_set_c1 ((void (*)(s16))snd_se_level_set)
-#define movie_playing_ck_c1 ((s32 (*)(void))movie_playing_ck)
 
 extern "C" s32 fn_800D02C0(TPLPalette* pal, SysTask* slot);
 extern "C" void tsk_start(void* fn, u32 count);
@@ -1350,10 +1348,12 @@ extern "C" u32 work_stack_alloc(u32 size, u8 top, char* name) {
     u32 addr;
     SysStack* stack;
     u32 end;
+    u8 n;
 
     stack = &sys_work_stack;
     if (top == 0) {
-        if (stack->count_0x20 >= 64) {
+        n = stack->count_0x20;
+        if (n >= 64) {
             return 0;
         }
         addr = stack->cur_0x0C;
@@ -1363,7 +1363,7 @@ extern "C" u32 work_stack_alloc(u32 size, u8 top, char* name) {
         }
         stack->used_0x10 += size;
         stack->cur_0x0C = end;
-        stack->live_0x21[stack->count_0x20] = 1;
+        stack->live_0x21[n] = 1;
         stack->addr_0x64[stack->count_0x20] = addr;
         stack->size_0x164[stack->count_0x20] = size;
         strcpy(stack->name_0x264[stack->count_0x20].text, name);
@@ -2341,7 +2341,7 @@ extern "C" void hbm_control(void) {
             hbm->hold_0x04 = 60;
             break;
         }
-        if (GetSystemVcnt() == 1 && movie_playing_ck_c1() == 0) {
+        if (GetSystemVcnt() == 1 && movie_playing_ck() == 0) {
             hbm->alpha_0x20 += hbm->alpha_step_0x24;
         } else {
             hbm->alpha_0x20 += hbm->alpha_step_0x24 * 2;
@@ -2355,7 +2355,7 @@ extern "C" void hbm_control(void) {
             hbm->state_0x00++;
             break;
         }
-        if (GetSystemVcnt() == 1 && movie_playing_ck_c1() == 0) {
+        if (GetSystemVcnt() == 1 && movie_playing_ck() == 0) {
             hbm->hold_0x04 -= 1;
         } else {
             hbm->hold_0x04 -= 2;
@@ -2368,7 +2368,7 @@ extern "C" void hbm_control(void) {
             system_w.hbm_req_0x86c = 0;
             break;
         }
-        if (GetSystemVcnt() == 1 && movie_playing_ck_c1() == 0) {
+        if (GetSystemVcnt() == 1 && movie_playing_ck() == 0) {
             hbm->alpha_0x20 -= hbm->alpha_step_0x24;
         } else {
             hbm->alpha_0x20 -= hbm->alpha_step_0x24 * 2;
@@ -2444,7 +2444,7 @@ extern "C" u32 hbm_sound_fade_out(void) {
     case 0:
         if (++hbm->fade_timer_0x06 > 4) {
             snd_master_volume_set(0);
-            snd_se_level_set_c1(0);
+            snd_se_level_set(0);
             sound_volume_mute_set(0);
             snd_reverb_advance(0);
             snd_reverb_advance(1);
@@ -2487,9 +2487,9 @@ extern "C" u32 hbm_sound_fade_in(void) {
         snd_reverb_apply(0, snd->se_param_b);
         snd_fade_level_set(127);
         if (system_w.vs_mode_0x8b0 == 0) {
-            snd_se_level_set_c1(se_volume_table[(s8)option_w[0x12]]);
+            snd_se_level_set(se_volume_table[(s8)option_w[0x12]]);
         } else {
-            snd_se_level_set_c1(se_volume_table[get_arena_cfg(0, 0x12)]);
+            snd_se_level_set(se_volume_table[get_arena_cfg(0, 0x12)]);
         }
         sound_volume_mute_set(1);
         snd_stream_reloc_resume();

@@ -42,6 +42,7 @@
  *   defined after `em033_act11_se_play` (declared `extern` above) so the dispatchers load each table by name and the
  *   switch tables keep their places around them.
  * FLAGS. em033_event_notify: scoped `#pragma opt_propagation off` (98.38 -> 100, 836 -> 828 B).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_move_vec_set (no direct call compiles against the owner declaration (em_eft_fx)).
  */
 
 #include "types.h"
@@ -790,8 +791,7 @@ void em033_act2_3(struct _ENEMY_WORK* self) {
     case 0:
         self->state++;
         param = self->move_param_0x21C;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_move_sub_mode_set(self, 1);
         shift = param - self->move_param_0x21C;
         shift.y = 0.0f;
@@ -890,8 +890,7 @@ void em033_act2_5(struct _ENEMY_WORK* self) {
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_move_sub_mode_set(self, 1);
         em_mot_set_ck(self, 3, 2, 0);
         em_move_vec_clr(self);
@@ -1030,7 +1029,7 @@ void em033_act7_0(struct _ENEMY_WORK* self, u8 lunge) {
                 em_turn_to_target(self, (u16)em033_turn_rate_a);
             }
             if (em_frame_check(self, 3, 64.0f, 90.0f) == 1) {
-                em_move_offset_rot_apply(self, &self->field_0x1BC);
+                em_move_offset_rot_apply(self, &self->rot_0x1BC);
             }
         }
         if (em_mot_end_ck(self) == 1) {
@@ -1058,7 +1057,7 @@ void em033_act7_1(struct _ENEMY_WORK* self, u8 lunge) {
                 em_turn_to_target(self, (u16)em033_turn_rate_b);
             }
             if (em_frame_check(self, 3, 58.0f, 70.0f) == 1) {
-                em_move_offset_rot_apply(self, &self->field_0x1BC);
+                em_move_offset_rot_apply(self, &self->rot_0x1BC);
             }
         }
         if (em_mot_end_ck(self) == 1) {
@@ -1963,7 +1962,7 @@ void em033_point_get(_ENEMY_WORK* self, u8 a, VEC3* out) {
 
 /* 0x8035EF50 (0x8): Sets the accessor's flag word to 1 once it is installed. */
 void Em033UserData::Attach() {
-    em_res_user_data_flag_set((_ENEMY_WORK*)this, 1);
+    em_res_user_data_flag_set(this, 1);
 }
 
 /* 0x8035EF58 (0xAC): For an item of kind 0xFF, sets node 0x17's scale from the work's +0x348 vector and scales
@@ -2007,8 +2006,7 @@ void em035_init(_ENEMY_WORK* self, u8 a) {
     switch (a) {
     case 2:
         if (self->field_0x00A == 2) {
-            em_fall_height_get(self);
-            em_fall_start(self);
+            em_fall_start(self, em_fall_height_get(self));
             em_act_arm_unless_down(self, 3, 0);
         } else {
             em_act_arm_unless_down(self, 1, 0);

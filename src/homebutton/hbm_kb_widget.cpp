@@ -44,8 +44,8 @@
  *            each other's saved registers (hbmKbCandLayout: inline loop helpers and 200 declaration orders measured
  *            no better).
  * RESIDUALS. hbmKbWidgetShowPredictInput: the two TexMap temporaries take each other's stack slots (0x08/0x24);
- *            renaming them or negating the test measured no better.  hbmKbCandSetWords: the second loop's offset and
- *            word pointer swap r4/r5.
+ *            renaming them or negating the test measured no better.
+ * SHAPES.    hbmKbCandSetWords indexes `self->words->words[i]` at each use in the second loop (a `word` local swaps r4/r5).
  * RESIDUALS. hbmKbWidgetUpdateScrollButtons: retail reloads the button pane after the visibility test; ours reuses
  *            the loaded value (an inline visibility test, an inline show block and a direct flag test measured no
  *            better).
@@ -1942,9 +1942,8 @@ extern "C" void hbmKbCandSetWords(HbmKbCandidateList* self) {
     self->pressed = -1;
     self->scroll = 0.0f;
     for (i = 0; i < self->count; i++) {
-        wchar_t* word = self->words->words[i];
-        if (word[0] == 0x20 || word[0] == 0x3000) {
-            word[0] = 0xE057;
+        if (self->words->words[i][0] == 0x20 || self->words->words[i][0] == 0x3000) {
+            self->words->words[i][0] = 0xE057;
         }
     }
     hbmKbCandLayout(self);

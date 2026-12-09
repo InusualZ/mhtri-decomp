@@ -834,7 +834,7 @@ extern "C" void eft042_model_create_kind0(_EFT* self)
         eft042_joint_show(self, 1, 1, 5);
         get_joint_wpos_em(source, eft042_joint_tbl[self->type_0x02], &self->pos_0x18);
         work->models[0]->getTevKColor(0, GX_KCOLOR3, &work->color);
-        eft_rot_vec_copy(&self->rot_0x24, (_CP_VECTOR*)&source->field_0x1BC);
+        eft_rot_vec_copy(&self->rot_0x24, &source->rot_0x1BC);
         switch (self->type_0x02) {
         case 9:
             self->pos_0x18.y = 5.0f + source->field_0x20C;
@@ -1177,7 +1177,7 @@ extern "C" void eft042_move_kind0(_EFT* self)
     case 7:
         get_joint_wpos_em(source, eft042_joint_tbl[self->type_0x02], &self->pos_0x18);
         work->models[0]->pos_0x04 = self->pos_0x18;
-        eft_rot_vec_copy(&work->models[0]->rot_0x28, (_CP_VECTOR*)&source->field_0x1BC);
+        eft_rot_vec_copy(&work->models[0]->rot_0x28, &source->rot_0x1BC);
         work->models[0]->setMatColor(0, GX_COLOR0A0, work->color, false);
         work->models[0]->move(0);
         break;
@@ -1194,7 +1194,7 @@ extern "C" void eft042_move_kind0(_EFT* self)
             break;
         }
         work->models[0]->setTevKColor(0, GX_KCOLOR3, &work->color);
-        eft_rot_vec_copy(&self->rot_0x24, (_CP_VECTOR*)&source->field_0x1BC);
+        eft_rot_vec_copy(&self->rot_0x24, &source->rot_0x1BC);
         get_joint_wmat_em(source, eft042_joint_tbl[self->type_0x02], &mtx);
         vec_to_mh_vec3(&offset, &eft042_offset_tbl[self->type_0x02]);
         mulVecMat(&offset, &mtx);
@@ -1397,7 +1397,7 @@ extern "C" void eft042_end(_EFT* self)
             work->v_0x0C.color.a -= self->demo_flag_0x08;
             get_joint_wpos_em(source, eft042_joint_tbl[self->type_0x02], &self->pos_0x18);
             work->model->pos_0x04 = self->pos_0x18;
-            eft_rot_vec_copy(&work->model->rot_0x28, (_CP_VECTOR*)&source->field_0x1BC);
+            eft_rot_vec_copy(&work->model->rot_0x28, &source->rot_0x1BC);
             work->model->setMatColor(0, GX_COLOR0A0, work->v_0x0C.color, false);
             work->model->move(0);
             eft_res_models_spawn(self, (void**)&work->model, 2, work->count, NULL);

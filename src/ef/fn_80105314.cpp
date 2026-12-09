@@ -29,8 +29,8 @@
 #include "sound/fn_800D7F54.h"
 #include "ef/effect.h"
 #include "ef/eft004.h"
-/* the header spells `eft_spawn_type10`'s type `u32` for its consumers; the definition below takes it as `u8` (retail stores
- * it raw), so the header's declaration is kept out of this TU. */
+/* the header spells `eft_spawn_type10`'s type `u32` for its consumers (enemy units declare it the same way and keep it);
+ * the definition below takes it as `u8` (retail stores it raw), so the header's declaration is kept out of this TU. */
 #define eft_spawn_type10 eft_spawn_type10_hidden_by_header
 #include "ef/fn_80105314.h"
 #undef eft_spawn_type10
@@ -60,8 +60,6 @@
 #include "enemy/em018_glow_get.h" /* em018_glow_get (rule 2: a leaf header) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call
  * (both return the flag in r3, compared unsigned). */
-#define em_water_check_c1 ((u32 (*)(_ENEMY_WORK*))em_water_check)
-#define em_die_ck_c1 ((u32 (*)(_ENEMY_WORK*))em_die_ck)
 
 /* size: 0x10 - lower bound, an approximation (the pooled block the handlers walk). */
 
@@ -572,7 +570,7 @@ extern "C" void fn_801059E8(_EFT013* self)
                 return;
             }
             if ((u32)(self->type_0x02 - 9) <= 1) {
-                work->effects[i]->owner_0x44 = self;
+                work->effects[i]->mOwner = self;
             }
             if (eft013_spawn_offsets[self->type_0x02] != NULL) {
                 vec_to_mh_vec3(&offset, &eft013_spawn_offsets[self->type_0x02][i]);
@@ -780,7 +778,7 @@ extern "C" void fn_80106180(_EFT013* self)
         fn_80106530(self);
         return;
     }
-    if (em_die_ck_c1(enemy) == 1) {
+    if ((u32)em_die_ck((_ENEMY_WORK*)enemy) == 1) {
         if (self->field_0x08 == 0) {
             for (i = 0; i < work->count; i++) {
                 RetireParticleAll(work->effects[i]);
@@ -791,7 +789,7 @@ extern "C" void fn_80106180(_EFT013* self)
         self->field_0x08 = 0;
         if (em_eft_active_ck(enemy) != 0 && em_sleep_ck(enemy, 0) != 1) {
             get_joint_wpos_em(enemy, work->joint_0x10, &joint_pos);
-            if (em_water_check_c1(enemy) != 1) {
+            if (em_water_check(enemy) != 1) {
                 self->area_0x44 = enemy->act_id;
                 offset = work->pos_0x14;
                 get_joint_wmat_em(enemy, work->joint_0x10, &mtx);
@@ -832,7 +830,7 @@ extern "C" void fn_801063A8(_EFT013* self)
         self->state_0x05++;
         return;
     }
-    if (em_die_ck_c1(enemy) != 1 && enemy->state_0x1E2 != 4) {
+    if ((u32)em_die_ck((_ENEMY_WORK*)enemy) != 1 && enemy->state_0x1E2 != 4) {
         self->timer_0x0C++;
         for (i = 0; i < work->count; i++) {
             if (eft013_spawn_offsets[self->type_0x02] != NULL) {

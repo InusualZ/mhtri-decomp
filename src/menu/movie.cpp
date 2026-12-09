@@ -406,7 +406,7 @@ BOOL Movie_cut(void) {
 }
 
 /* 0x8043D868 (0x10): 1 while a movie is on screen. */
-u8 movie_playing_ck(void) {
+s32 movie_playing_ck(void) {
     return movie_work.playing;
 }
 

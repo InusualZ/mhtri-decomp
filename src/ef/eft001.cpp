@@ -17,6 +17,7 @@
  *   is the one that gives retail's registers.  `if (a == 0 || b() == 0) return;` keeps retail's `bne`+`b`.
  *   `(u16)(x + (u16)-52) <= 2` gives retail's `addis`/`addi` range test of a `u16` field.
  *   `GameMode_ck` takes no argument; `fn_800FBD68` takes its type as `u8`.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): fn_800FAD90_c1 (no direct call compiles against the owner header); fn_800FADCC_c1 (no direct call compiles against the owner header).
  */
 
 #include "ef/fn_800FAD90.h" /* fn_800FAD90 (rule 2: the owner's header) */

@@ -57,6 +57,7 @@
  * RESIDUALS. mwcc-debugger dump, `hbmKbCursorDrawFooter`: regsim 2/2 callee-saved, 2/2 volatile (EXACT, colouring is
  *            not the cause); first divergence insn 18: retail `lfs f0, 0x50(r3)` vs ours `lfs f1, 0x50(r3)`
  * FLAGS. hbmKbCursorCreateMemoKeys takes a scoped `#pragma opt_loop_invariants off` (same size, raises its row).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): hbmKbWidgetInput_c1 (no direct call compiles against the owner header).
  */
 
 #include "types.h"

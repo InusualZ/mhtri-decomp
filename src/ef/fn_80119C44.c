@@ -20,7 +20,6 @@
 #include "ef/eft_state_flags_set.h" /* eft_state_flags_set (rule 2: the owner's header) */
 #include "types.h"
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_state_flags_set_c1 ((void (*)(struct _EFT_HEAP*, u8, u8))eft_state_flags_set)
 
 /* ---------------------------------------------------------------------------------------------------
  * the 0x48-byte effect record and its pool block
@@ -101,7 +100,7 @@ struct _EFT_HEAP* fn_80119C44(u8 type, u8 area, u32 count)
     effect->field_0x03 = 0x1C;
     effect->type_0x02 = type;
     effect->area_0x44 = area;
-    eft_state_flags_set_c1(effect, 0, 0);
+    eft_state_flags_set((struct _EFT*)effect, 0, 0);
     effect->release_0x40 = fn_80119D10;
     effect->dispatch_0x34 = fn_80119D9C;
     return effect;

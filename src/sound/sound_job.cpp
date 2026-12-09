@@ -7,7 +7,7 @@
  * NAMES. No `__FILE__` string names the TU; `sound_job` follows the map's `sound_job_request`.
  *   `split_screen_size_class`, `prim_rec_alloc` and `prim_rec_init` are GUESS names (from the bodies).
  * RESIDUALS. None: every row and every section is byte-identical to the target object.
- * SHAPES. `unsplit/sound.h`'s foreign `sound_job_request` is renamed away around its include.
+ * SHAPES. `sound_job_request` is declared once, by `sound/sound_job_request.h`.
  *   prim_rec_alloc reads the live count through the inline accessor `prim_rec_count_get`: the accessor's return
  *   value is a codegen temporary numbered above the frontend's `@` CSE temporary for `list*4`, so the count is
  *   coloured first (r5) and the index second (r6); a named local or a direct load is numbered below the index
@@ -25,9 +25,7 @@
 #include "pad_connect.h" /* screen_split_mode_ck (rule 2) */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
 #include "sound/fn_800E3CBC.h" /* PrimRec, prim_rec_pool, prim_rec_count (rule 1) */
-#define sound_job_request sound_job_request_band_spelling
 #include "unsplit/sound.h" /* prim_rec_capacity (rule 2: the band) */
-#undef sound_job_request
 #include "sound/sound_job.h"
 #include "sound/sound_job_request.h"
 

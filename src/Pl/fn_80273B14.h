@@ -123,9 +123,9 @@ struct _PLW* pl_partner_work_get(struct _PLW* plw);
 u8* pl_act_name_row_get(struct _PLW* plw, s32 force, s32 index);
 
 /* 0x80274E6C / 0x80275014 / 0x802751B4 - the three weapon-record bonus sums. */
-u8 pl_gun_recoil_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, s8* out);
-u8 pl_gun_reload_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, s8* out);
-f32 pl_gun_deviation_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, s8* out);
+u8 pl_gun_recoil_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, u8* out);
+u8 pl_gun_reload_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, u8* out);
+f32 pl_gun_deviation_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, u8* out);
 
 /* 0x802752C8 / 0x80275394 - the act-id and act-state pair predicates.  `Pl_item_id_usable_ck`'s second
  * argument is never read by its body, but every retail call site passes it (0 in `quest/quest_entry.cpp`, 1 in
@@ -138,7 +138,7 @@ s32 pl_act_menu_lock_ck(struct _PLW* plw);
  * 0x80274624 / 0x80274904 / 0x80274988 / 0x80274A04 / 0x80274B5C - the section's other entry points. */
 u8 item_bonus_class_get(u16 kind);
 s32 pl_act_kind_column_get(struct _PLW* plw);
-void pl_weapon_alt_form_ck(struct _PLW* plw);
+u8 pl_weapon_alt_form_ck(struct _PLW* plw);
 s32 fn_80274174(struct _PLW* plw, s16 base, u8 ranged, s8* out);
 s32 pl_weapon_affinity_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1,
                 struct _EQUIP* equip2, s8* out);

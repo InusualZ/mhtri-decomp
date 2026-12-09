@@ -14,7 +14,7 @@ void eft013_em_place(struct _ENEMY_WORK* self, nw4r::math::VEC3* pos, u32 a, f32
 /* 0x8010A8CC */
 void eft013_em_spawn_head(struct _ENEMY_WORK* self, u32 a, f32 scale);
 /* 0x80107804 */
-void eft013_spark_set(struct _ENEMY_WORK* self, u32 a);
+void eft013_spark_set(struct _ENEMY_WORK* self, u32 a, f32 scale);
 #ifdef __cplusplus
 }
 #endif

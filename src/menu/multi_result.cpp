@@ -31,7 +31,7 @@
  *  - `game_mode_flow_task`: retail keeps a separate `nwMoveEnd` for the arena and the quest exits, ours shares one;
  *  - `lobby_flow_leave_step`: retail calls `pollAccountLoad` with r3 unset, its declaration takes a frame (`li r3,0`);
  *  - `npc_trade_pick`: retail keeps the list start in a second register (`mr r3,r24` per case);
- *  - `pig_dress_list_build`, `name_menu_page_build`, `pig_dress_list_draw`, `name_menu_list_draw`, `name_menu_open`,
+ *  - `pig_dress_list_build`, `name_menu_page_build`, `pig_dress_list_draw`, `name_menu_open`,
  *    `name_menu_step`, `pig_menu_step` (`toggle_word_step`'s last argument: retail masks it to 16 bits, the shared
  *    declaration takes an `s32`): register choice and operand order.
  *  - `npc_gift_roll` stops its walk at a weight of 0xFF (the tables end at 0xFFFF; the weights reach 100 first).
@@ -41,12 +41,10 @@
  *   extab/extabindex differing; the `.sdata`/`.sdata2` pools are partial (a candidate fold with `lobby/lb_quest_screen`,
  *   which owns the `.sdata2` word 0x8079C448 that `note_pane_player_near_ck` reads).
  * SHAPES. `name_menu_page_build` declares `ofs` first (the regsim plan order).
- * RESIDUALS. mwcc-debugger dump, `name_menu_list_draw`: regsim 4/6 callee-saved, 20/20 volatile, best plan cost 4
- *            EXACT; first divergence insn 22: retail `addi r31, r3, name_menu_row_tbl@l` vs ours `addi r30, r3,
- *            name_menu_row_tbl@l`
+ * SHAPES. `name_menu_list_draw` indexes `name_menu_row_tbl[i]` (a `row` cursor local takes the other saved register).
  * SHAPES. `pig_dress_list_draw` declares `i`, `color`, then `sel` and `cur` (the regsim plan order).
- * RESIDUALS. name_menu_step: retail adds the kind to the block base as `add r3,kind,base`, ours `add r3,base,kind` (the
- *            only difference; `kind[...]` and a named picked-name local measure the same).
+ * SHAPES. name_menu_open: the name table is held in a `const u8* names` local before indexing (retail adds the base first,
+ *   `add r3,r0,r4`); indexing the member in place swaps the operands.
  * SHAPES. name_menu_step: `kind` is an `s32` holding the u8 npc kind (an index into `name_by_kind_0x3F81`, compared through
  *   `(s32)` casts).
  */
@@ -1024,7 +1022,8 @@ extern "C" void name_menu_open(struct _PLW* player, struct _LB_NPC* npc) {
             w->current_0x0E = ((Q_UserData*)lobby_world_block)->pig_name_0x483A;
         }
     } else {
-        w->current_0x0E = ((Q_UserData*)lobby_world_block)->name_by_kind_0x3F81[cat + 0x14];
+        const u8* names = ((Q_UserData*)lobby_world_block)->name_by_kind_0x3F81;
+        w->current_0x0E = names[cat + 0x14];
     }
     name_menu_page_build(w, 0);
     lb_menu_open(npc);
@@ -1143,7 +1142,6 @@ extern "C" void name_menu_step(void) {
 extern "C" void name_menu_list_draw(LbNameMenuWork* w, bool active) {
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
-    const u16* row;
     s16 i;
     bool sel;
     u32 color;
@@ -1151,8 +1149,8 @@ extern "C" void name_menu_list_draw(LbNameMenuWork* w, bool active) {
     get_lsp_data(9369, &base);
     draw_sprite_ary(name_menu_sprite_tbl, &base);
     lb_page_arrow_draw(9368, w->page_0x06, w->pages_0x08, w->moved_0x0C, active);
-    for (i = 0, row = name_menu_row_tbl; i < w->rows_0x0A; row++, i++) {
-        get_lsp_data(*row, &pos);
+    for (i = 0; i < w->rows_0x0A; i++) {
+        get_lsp_data(name_menu_row_tbl[i], &pos);
         pos.x += base.x;
         pos.y += base.y;
         color = GetMenuFontColor(w->current_0x0E != w->row_ids_0x10[i], sel = i == w->cursor_0x02, active, 0);

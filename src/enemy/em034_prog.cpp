@@ -6,13 +6,16 @@
  * NAMES. `em034_prog` is a GUESS from `em034_prog_tbl` (0x805B17A8), the first object of the unit's `.data`; the
  *   `.bss` record name is a GUESS (a pair of model-space points).
  * RESIDUALS. Every row is written; 4 partial rows.
- *  - `fn_801B4694`, `fn_801B4458`: register colouring of the loop index and the narrowed kind (retail compares
+ *  - `fn_801B4694`: register colouring of the loop index and the narrowed kind (retail compares
  *    `cmplw kind, code`, ours the operands swapped);
+ *  - `fn_801B4458`: retail masks the callee's count (`clrlwi r31,r3,24`) after `li r30,0` and the list load, ours
+ *    before them (a `u32` count, `& 0xFF` and counting in the `for` init measured the same or worse);
  *  - `fn_801B47A4`: retail's frame is 0x50 against our 0x40 and its loops count with `mtctr`/`bdnz` (1200 B against
  *    1180 B);
  *  - `fn_801B63E8`: retail narrows the chosen motion with `clrlwi r4,r4,16` after the select; a `u16`/`u32`/`s32`
  *    local, a `(u16)` cast and the if-form do not reproduce it.
  *   flipcheck: `.ctors`/`.rodata`/`.sdata`/`.sdata2` claimed, not emitted; `.data`/`.text` short of the claim.
+ * SHAPES. `fn_801B4458` steps the seat pointer in the `for` increment (`i++, list++`), which orders `i++` before it as retail does.
  * SHAPES. The callees the folded sources declared with different signatures are called through cast macros
  *   (`<name>_cN`, `<name>_viewN`: the same direct call), and the header declarations that disagree are renamed away
  *   around their `#include` (`#define <name> <name>_hidden_<header>`).  `#pragma peephole off` is scoped to the
@@ -24,13 +27,12 @@
  * RESIDUALS. mwcc-debugger dump, `fn_801B63E8`: regsim 1/1 callee-saved, 7/7 volatile (EXACT, colouring is not the
  *            cause); first divergence insn 49: retail `clrlwi r4, r4, 16` vs ours `<DIFF_DELETE>`; size differs from
  *            retail
- * RESIDUALS. mwcc-debugger dump, `fn_801B4694`: regsim 1/2 callee-saved, 8/8 volatile, best plan cost 4 EXACT;
- *            first divergence insn 18: retail `clrlwi r4, r30, 24` vs ours `clrlwi r3, r3, 24`; phase is a u32 (retail
- *            narrows it with a clrlwi at the call); retail narrows `index` before `count` in the bound test and loads the
- *            segment value before the `li r6`/`clrlwi r7` argument setup (a u8 count, a count-less compare, a value local and
- *            casts measured)
- * SHAPES. `fn_801B4694` keeps the random phase in a `u32`.
+ * RESIDUALS. `fn_801B4694`: retail loads the segment value (`lfs f1`) before the `li r6`/`clrlwi r7` argument setup of
+ *            `em_wave_segment` (a value local, a count-less compare and casts measured).
+ * SHAPES. `fn_801B4694` keeps the random phase and the seat count in a `u32` and narrows both operands in the bound test
+ *   (`(u8)index < (u8)count`).
  * SHAPES. `fn_801B47A4` keeps `count` in a `u32` and `i`/`j` in `u16` (loop counters over the area records, each below 0x100).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: eft_rot_vec_copy (no direct call compiles against the owner declaration (eft002)).
  */
 
 #include "ef/eft_rot_vec_copy.h" /* eft_rot_vec_copy (rule 2: the owner's header) */
@@ -65,25 +67,13 @@
 #include "enemy/fn_801B0010.h"
 #include "enemy/em005_act.h"
 #include "enemy/em007_act.h"
-#define em_pl_target_ck fn_8012D0B4_hidden_fn_8012BDF4_h
 #define em_pl_slot_leaving_ck fn_8012D1A8_hidden_fn_8012BDF4_h
 #include "enemy/fn_8012BDF4.h"
 #undef em_pl_slot_leaving_ck
-#undef em_pl_target_ck
-#define em_hit_window_set_default em_hit_window_set_default_hidden_fn_801251D0_h
-#define em_se_tbl_play em_se_tbl_play_hidden_fn_801251D0_h
-#define em_se_tbl_play_alt em_se_tbl_play_alt_hidden_fn_801251D0_h
-#define em_move_target_set fn_80126324_hidden_fn_801251D0_h
 #include "enemy/fn_801251D0.h" /* EmGroundRec + fn_80125F54 (rule 1/2: their owner) */
-#undef em_move_target_set
-#undef em_se_tbl_play_alt
-#undef em_se_tbl_play
-#undef em_hit_window_set_default
 #include "ai/ainpc.h"   /* `_AINPC_W` (rule 1) */
 #include "ai/ainpc_w.h" /* `ainpc_w`, owned by ai/ai_npc.cpp (rule 2) */
-#define em_turn_seq_start em_turn_seq_start_hidden_fn_8012EC74_h
 #include "enemy/fn_8012EC74.h"
-#undef em_turn_seq_start
 #include "enemy/enemy_control.h"
 #include "enemy/fn_80137604.h"
 #define ran_suu ran_suu_hidden_fn_800CDB2C_h
@@ -92,15 +82,11 @@
 #define calcVecDistXZ calcVecDistXZ_hidden_fn_8004CAD8_h
 #include "fn_8004CAD8.h"
 #undef calcVecDistXZ
-#define assignVec3 assignVec3_hidden_ef_h
 #include "pl.h"
-#undef assignVec3
 #include "Pl/pl_act.h"
 #include "Pl/Pl_master_ck.h"
 #include "Pl/pl_skill.h"
-#define em_turn_seq_start em_turn_seq_start_hidden_enemy_h
 #include "unsplit/enemy.h"
-#undef em_turn_seq_start
 #include "Pl/fn_80262940.h" /* pl_model_state_set (rule 2: its owner's header) */
 #include "mh3_pad.h"
 #include "quest/quest_item_slot.h" /* quest_item_work_merge (rule 2: its owner) */
@@ -109,23 +95,8 @@
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 #define eft_rot_vec_copy_c1 ((void (*)(void*, void*))eft_rot_vec_copy)
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define em_hit_window_set_default_c1 ((u32 (*)(struct _ENEMY_WORK*, u32, u32))em_hit_window_set_default)
-#define fn_8012D0B4_c1 ((u32 (*)(struct _ENEMY_WORK*, void*))em_pl_target_ck)
-#define fn_8012D1A8_c1 ((u32 (*)(u8))em_pl_slot_leaving_ck)
-#define em_approach_start_c1 ((void (*)(struct _ENEMY_WORK*, f32, u32))em_approach_start)
-#define em_turn_seq_start_c1 ((u32 (*)(struct _ENEMY_WORK*, void*, s32, s32, s32))em_turn_seq_start)
 /* Callees the folded sources declared with different parameters: each call keeps its own view through a cast
  * (the same direct call). */
-#define ran_suu_view1 ((u16 (*)(s32))ran_suu)
-#define fn_8012D1A8_view1 ((s32 (*)(u8))em_pl_slot_leaving_ck)
-#define fn_8012D0B4_view1 ((s32 (*)(struct _ENEMY_WORK*, void*))em_pl_target_ck)
-#define fn_80126324_view1 ((void (*)(struct _ENEMY_WORK*, u32, u32, f32))em_move_target_set)
-#define em_turn_seq_start_view1 ((void (*)(struct _ENEMY_WORK*, void*, s32, s32, s32))em_turn_seq_start)
-#define em_se_tbl_play_alt_view1 ((void (*)(struct _ENEMY_WORK*, void*, u32, u32))em_se_tbl_play_alt)
-#define em_se_tbl_play_view1 ((void (*)(struct _ENEMY_WORK*, void*, u32, u32))em_se_tbl_play)
-#define em_hit_window_set_default_view1 ((void (*)(struct _ENEMY_WORK*, u32, u32))em_hit_window_set_default)
-#define calcVecDistXZ_view1 ((f32 (*)(const void*, const void*))calcVecDistXZ)
 
 /* The 8-byte `lbl_805B1B08` lookup entry: a key byte, a value byte and the list pointer (more records of this shape,
  * keyed by the kind); `enemy/em004_act.cpp`'s `EmLookupEntry` is the different 0x805B3CD8 table.
@@ -166,8 +137,8 @@ s32 ran_suu(s32 a);
 void vec_to_mh_vec3(nw4r::math::VEC3* dst, Vec* src);
 
 /* the mangled callees, at their real signatures (rule 9). */
-s32 em_act_ck(struct _ENEMY_WORK* self, u8 a, u8 b);
-s32 em_die_ck(struct _ENEMY_WORK* self);
+u32 em_act_ck(_ENEMY_WORK*, u8, u8);
+u32 em_die_ck(struct _ENEMY_WORK* self);
 u16 em_get_mot_no(struct _ENEMY_WORK* self);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
@@ -295,7 +266,7 @@ extern "C" u8 fn_801B4458(_ENEMY_WORK* self, u8 kind) {
     nw4r::math::VEC3 a;
     nw4r::math::VEC3 b;
     count = (u8)fn_801B4398(self, kind, (u32*)&list);
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < count; i++, list++) {
         if (list->code == 1) {
             vec_to_mh_vec3(&a, (Vec*)list->vec_0x04);
             vec_to_mh_vec3(&b, (Vec*)list->vec_0x10);
@@ -309,7 +280,6 @@ extern "C" u8 fn_801B4458(_ENEMY_WORK* self, u8 kind) {
             bestDist = dist;
             best = i;
         }
-        list++;
     }
     return best;
 }
@@ -346,21 +316,21 @@ extern "C" s32 fn_801B45B0(void* point, void* seat, f32 radius) {
  * itself (`em_wave_amp`) otherwise, each with the seat's own float and a random u16 phase. */
 extern "C" void fn_801B4694(_ENEMY_WORK* self, u8 index) {
     EmSeatRec* list;
-    u8 count;
+    u32 count;
     u8 i;
     u32 phase;
 
     list = NULL;
     nw4r::math::VEC3 a;
     nw4r::math::VEC3 b;
-    count = (u8)fn_801B4398(self, self->area_no, (u32*)&list);
-    if ((u8)index < count) {
+    count = fn_801B4398(self, self->area_no, (u32*)&list);
+    if ((u8)index < (u8)count) {
         phase = ran_suu(0);
         i = (u8)index;
         if (list[i].code == 1) {
             vec_to_mh_vec3(&a, (Vec*)list[i].vec_0x04);
             vec_to_mh_vec3(&b, (Vec*)list[i].vec_0x10);
-            em_wave_segment(&self->aim, &a, &b, 0, phase, list[i].value_0x1C);
+            em_wave_segment(&self->aim, &a, &b, list[i].value_0x1C, 0, phase);
         } else {
             vec_to_mh_vec3(&a, (Vec*)list[i].vec_0x04);
             em_wave_amp(&self->aim, &a, list[i].value_0x1C, 0, phase);
@@ -423,8 +393,8 @@ extern "C" void fn_801B47A4(_ENEMY_WORK* self) {
             max = get_move_work_max(2);
             area = (EmAreaWork*)get_move_work_adrs(2);
             for (i = 0; i < max; i++) {
-                if (area->active != 0 && fn_8012D1A8_c1(area->field_0x008) == 0 &&
-                    fn_8012D0B4_c1(self, area) != 0) {
+                if (area->active != 0 && em_pl_slot_leaving_ck(area->field_0x008) == 0 &&
+                    em_pl_target_ck(self, (_PLW*)area) != 0) {
                     for (j = 0; j < count; j++) {
                         if (j >= 0x0A) {
                             break;
@@ -858,7 +828,7 @@ extern "C" void fn_801B55A8(_ENEMY_WORK* self) {
         self->state += 1;
         em_move_mode_set(self, 0);
         em_mot_set(self, 8, 4, 0);
-        em_approach_start_c1(self, lbl_80798C8C, 0);
+        em_approach_start(self, lbl_80798C8C, 0);
         return;
     case 1:
         if (em_approach_step(self, 0, 0xA0) == 1) {
@@ -883,7 +853,7 @@ extern "C" void fn_801B563C(_ENEMY_WORK* self, u8 kind) {
         if (kind == 1) {
             timer = lbl_80798C90;
         }
-        em_approach_start_c1(self, timer, 0);
+        em_approach_start(self, timer, 0);
         break;
     case 1:
         if (em_approach_step(self, 0, 0xA0) == 1) {
@@ -923,7 +893,7 @@ extern "C" void fn_801B5774(_ENEMY_WORK* self, u8 kind, u8 flag) {
         if (kind == 1) {
             timer = lbl_80798C90;
         }
-        em_approach_start_c1(self, timer, 0x10);
+        em_approach_start(self, timer, 0x10);
         if (flag == 1) {
             self->state_0x006 = (u8)(((self->bits_0x1EC & 1) * 2) + 2);
         }
@@ -1042,7 +1012,7 @@ extern "C" void fn_801B5B60(_ENEMY_WORK* self) {
     case 0:
         self->state += 1;
         em_move_mode_set(self, 0);
-        em_turn_seq_start_c1(self, lbl_80570260, 0, 1, 0);
+        em_turn_seq_start(self, lbl_80570260, 0, 1, 0);
         return;
     case 1:
         if (em_turn_seq_step(self, lbl_80570260) == 1) {
@@ -1199,7 +1169,7 @@ extern "C" void fn_801B5ED4(_ENEMY_WORK* self, u8 flag) {
         self->state += 1;
         em_move_mode_set(self, 0);
         em_mot_set(self, 0x12, 4, 0);
-        em_hit_window_set_default_c1(self, 0, 1);
+        em_hit_window_set_default(self, 0, 1);
         break;
     case 1:
         if ((s32)flag == 0) {
@@ -1215,7 +1185,7 @@ extern "C" void fn_801B5ED4(_ENEMY_WORK* self, u8 flag) {
         if (em_mot_end_ck(self) == 1) {
             self->state += 1;
             em_mot_set(self, 0x14, 0, 8);
-            em_hit_window_set_default_c1(self, 0, 2);
+            em_hit_window_set_default(self, 0, 2);
         }
         break;
     case 3:
@@ -1240,7 +1210,7 @@ extern "C" void fn_801B6010(_ENEMY_WORK* self) {
         if (em_mot_end_ck(self) == 1) {
             self->state += 1;
             em_mot_set(self, 0x14, 0, 8);
-            em_hit_window_set_default_c1(self, 0, 2);
+            em_hit_window_set_default(self, 0, 2);
         }
         break;
     case 2:
@@ -1271,52 +1241,52 @@ extern "C" void fn_801B60D4(_ENEMY_WORK* self) {
 extern "C" void fn_801B610C(_ENEMY_WORK* self) {
     switch (self->state_sub) {
     case 0x01:
-        em_se_tbl_play_view1(self, lbl_805B1BB0, 0, 1);
+        em_se_tbl_play(self, lbl_805B1BB0, 0, 1);
         return;
     case 0x02:
-        em_se_tbl_play_view1(self, lbl_805B1BD8, 0, 2);
+        em_se_tbl_play(self, lbl_805B1BD8, 0, 2);
         return;
     case 0x17:
-        em_se_tbl_play_view1(self, lbl_805B1C30, 1, 0x17);
+        em_se_tbl_play(self, lbl_805B1C30, 1, 0x17);
         return;
     case 0x05:
-        em_se_tbl_play_view1(self, lbl_805B1C30, 1, 5);
+        em_se_tbl_play(self, lbl_805B1C30, 1, 5);
         return;
     case 0x23:
-        em_se_tbl_play_view1(self, lbl_805B1C30, 1, 0x23);
+        em_se_tbl_play(self, lbl_805B1C30, 1, 0x23);
         return;
     case 0x7A:
-        em_se_tbl_play_view1(self, lbl_805B1C78, 0, 0x7A);
+        em_se_tbl_play(self, lbl_805B1C78, 0, 0x7A);
         return;
     case 0x7B:
-        em_se_tbl_play_view1(self, lbl_805B1CA0, 0, 0x7B);
+        em_se_tbl_play(self, lbl_805B1CA0, 0, 0x7B);
         return;
     case 0x7C:
-        em_se_tbl_play_view1(self, lbl_805B1CC8, 0, 0x7C);
+        em_se_tbl_play(self, lbl_805B1CC8, 0, 0x7C);
         return;
     case 0x8D:
-        em_se_tbl_play_view1(self, lbl_805B1CF0, 0, 0x8D);
+        em_se_tbl_play(self, lbl_805B1CF0, 0, 0x8D);
         return;
     case 0x7D:
-        em_se_tbl_play_view1(self, lbl_805B1D30, 0, 0x7D);
+        em_se_tbl_play(self, lbl_805B1D30, 0, 0x7D);
         return;
     case 0x8E:
-        em_se_tbl_play_view1(self, lbl_805B1DA0, 0, 0x8E);
+        em_se_tbl_play(self, lbl_805B1DA0, 0, 0x8E);
         return;
     case 0x84:
-        em_se_tbl_play_view1(self, lbl_805B1C30, 1, 0x84);
+        em_se_tbl_play(self, lbl_805B1C30, 1, 0x84);
         return;
     case 0x9F:
-        em_se_tbl_play_view1(self, lbl_805B1DC8, 0, 0x9F);
+        em_se_tbl_play(self, lbl_805B1DC8, 0, 0x9F);
         return;
     case 0xA0:
-        em_se_tbl_play_view1(self, lbl_805B1DC8, 0, 0xA0);
+        em_se_tbl_play(self, lbl_805B1DC8, 0, 0xA0);
         return;
     case 0xA8:
-        em_se_tbl_play_view1(self, lbl_805B1E08, 0, 0xA8);
+        em_se_tbl_play(self, lbl_805B1E08, 0, 0xA8);
         return;
     case 0xA9:
-        em_se_tbl_play_view1(self, lbl_805B1C30, 1, 0xA9);
+        em_se_tbl_play(self, lbl_805B1C30, 1, 0xA9);
         return;
     default:
         em_action_finish(self);
@@ -1329,28 +1299,28 @@ extern "C" void fn_801B610C(_ENEMY_WORK* self) {
 extern "C" void fn_801B6308(_ENEMY_WORK* self) {
     switch (self->state_sub) {
     case 0x00:
-        em_se_tbl_play_alt_view1(self, lbl_805B1E50, 1, 0);
+        em_se_tbl_play_alt(self, lbl_805B1E50, 1, 0);
         return;
     case 0x05:
-        em_se_tbl_play_alt_view1(self, lbl_805B1E50, 1, 5);
+        em_se_tbl_play_alt(self, lbl_805B1E50, 1, 5);
         return;
     case 0x1D:
-        em_se_tbl_play_alt_view1(self, lbl_805B1E90, 0, 0x1D);
+        em_se_tbl_play_alt(self, lbl_805B1E90, 0, 0x1D);
         return;
     case 0x1E:
-        em_se_tbl_play_alt_view1(self, lbl_805B1E50, 1, 0x1E);
+        em_se_tbl_play_alt(self, lbl_805B1E50, 1, 0x1E);
         return;
     case 0x38:
-        em_se_tbl_play_alt_view1(self, lbl_805B1F18, 0, 0x38);
+        em_se_tbl_play_alt(self, lbl_805B1F18, 0, 0x38);
         return;
     case 0x25:
-        em_se_tbl_play_alt_view1(self, lbl_805B1FF0, 0, 0x25);
+        em_se_tbl_play_alt(self, lbl_805B1FF0, 0, 0x25);
         return;
     case 0x2A:
-        em_se_tbl_play_alt_view1(self, lbl_805B20E8, 1, 0x2A);
+        em_se_tbl_play_alt(self, lbl_805B20E8, 1, 0x2A);
         return;
     default:
-        em_se_tbl_play_alt_view1(self, lbl_805B1E50, 0, 0);
+        em_se_tbl_play_alt(self, lbl_805B1E50, 0, 0);
         return;
     }
 }
@@ -1365,7 +1335,7 @@ extern "C" void fn_801B63E8(_ENEMY_WORK* self) {
         self->state += 1;
         em_move_mode_set(self, 0);
         em_mot_set(self, 0x0A, 4, 0);
-        em_approach_start_c1(self, lbl_80798C90, 0x10);
+        em_approach_start(self, lbl_80798C90, 0x10);
         if (self->field_0x43B != 3 && self->field_0x43B != 2) {
             fn_801B4348(self);
         }
@@ -1653,7 +1623,7 @@ extern "C" void fn_801B6C84(_ENEMY_WORK* self, s8* out_state, s8* out_flag) {
         *out_flag = 0;
         if (em_ground_rec_find(self->field_0x01A, &rec) == 1) {
             self->pos = rec.pos_0x08;
-            eft_rot_vec_copy_c1(&self->field_0x1BC, &rec.field_0x14);
+            eft_rot_vec_copy_c1(&self->rot_0x1BC, &rec.field_0x14);
         }
     } else {
         em_move_mode_set(self, 0);

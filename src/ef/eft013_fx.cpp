@@ -1025,7 +1025,7 @@ extern "C" void eft013_npc_place(_EFT013_PL* self, nw4r::math::VEC3* pos, u32 a,
 }
 
 /* 0x801077C4 - clear the setter state of the pooled type-9 effect. */
-extern "C" void eft013_spark_spawn(_EFT013_PL* self) {
+extern "C" void eft013_spark_spawn(_EFT013_PL* self, f32 unused) {
     f32 scale;
     _EFT013* e = (_EFT013*)fn_80107A18(self, 9, 3, scale, self->area_0x16);
     if (e != NULL) {
@@ -1395,7 +1395,7 @@ extern "C" void fn_8010AE0C(_EFT013* self) {
                 return;
             }
             if (i == 0) {
-                work->slots[i]->owner_0x44 = self;
+                work->slots[i]->mOwner = self;
             }
         }
         break;

@@ -43,15 +43,12 @@
  *   declare no destructor (retail passes the owners' C-linkage deleting destructors 0x800A630C/
  *   `ef_particle_manager_delete`/`ef_particle_delete`, ours 0: two `lis`/`addi` against one `li`), and the count is
  *   reloaded where retail keeps it in r30 (a cached local measured worse).
- *   `nw_res_effect_init` copies the pool sizes field by field; retail materialises the struct's address first
- *   (`li r3,sizes@sda21` + four `lhz`/`sth`), ours folds the first load into `lhz r0,sizes@sda21` (a pointer local
- *   and a `dst`/`src` pair: no gain; the struct assignment becomes an `__as__` call under `dont_inline`, and
- *   `dont_inline off` inlines the bind helper).
+ *   `nw_res_effect_init` copies the pool sizes through a `NwResEfPoolSizes*` local under a scoped
+ *   `#pragma opt_propagation off`: retail materialises the struct's address first (`li r3,sizes@sda21` + four
+ *   `lhz`/`sth`), which the optimizer otherwise folds into the first load (the pointer local alone, a `dst`/`src`
+ *   pair and the struct assignment, an `__as__` call under `dont_inline`, measured no gain).
  *   `nw_res_list_load`: retail tests the entry's size word in r4, ours in r0 (a `size` local, a `for` loop: no change).
  *   `ResEntry.flag` is compared signed by `nwDelResource` (a cast; the shared header types it `u32`).
- * RESIDUALS. mwcc-debugger dump, `nw_res_effect_init`: regsim 4/4 callee-saved, 10/10 volatile (EXACT, colouring is
- *            not the cause); first divergence insn 7: retail `li r3, nw_res_ef_pool_sizes@sda21` vs ours
- *            `<DIFF_DELETE>`
  */
 
 #define MHTRI_NW_RESOURCE_OWNER
@@ -1170,12 +1167,15 @@ NwResEfPoolSizes nw_res_ef_pool_sizes = {0x100, 0x200, 0x200, 0x400};
 
 /* 0x800D3C4C (0xFC): builds the effect memory manager over the fourth heap, binds the effect system to it and
  * allocates the draw state. */
+#pragma push
+#pragma opt_propagation off
 void nw_res_effect_init(void) {
     ResManager* m = nw_res_manager;
-    m->mEfPoolSizes.numEffect = nw_res_ef_pool_sizes.numEffect;
-    m->mEfPoolSizes.numEmitter = nw_res_ef_pool_sizes.numEmitter;
-    m->mEfPoolSizes.numParticleManager = nw_res_ef_pool_sizes.numParticleManager;
-    m->mEfPoolSizes.numParticle = nw_res_ef_pool_sizes.numParticle;
+    NwResEfPoolSizes* s = &nw_res_ef_pool_sizes;
+    m->mEfPoolSizes.numEffect = s->numEffect;
+    m->mEfPoolSizes.numEmitter = s->numEmitter;
+    m->mEfPoolSizes.numParticleManager = s->numParticleManager;
+    m->mEfPoolSizes.numParticle = s->numParticle;
     m->mEfNumGroup = 2;
     u32 size = NwResMemoryManager::GetRequiredHeapSize(m->mEfPoolSizes.numEffect, m->mEfPoolSizes.numEmitter,
                                                        m->mEfPoolSizes.numParticleManager,
@@ -1187,6 +1187,7 @@ void nw_res_effect_init(void) {
     nw_res_ef_system_bind(m->mEfSystem, m->mEfMemoryManager, m->mEfNumGroup);
     m->mEfDrawInfo = new nw4r::ef::DrawInfo;
 }
+#pragma pop
 
 /* 0x800D4848 (0x64): walks the effect groups the effect system was sized for. */
 void nw_res_ef_retire_all(void) {

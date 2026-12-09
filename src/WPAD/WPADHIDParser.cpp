@@ -33,7 +33,6 @@
  *   keeps an extsh on the extension bit (the original's rlwinm+srawi pair without it is what `#pragma peephole off`
  *   emits for a plain `(b & 2) >> 1`, but the pragma costs the rest of the function 8 points).  `wpadReportStatus`,
  *   `wpadReportReadData` and `wpadReportAck` build the merged button word in the other register of the rlwimi pair.
- *   `wpadReportButtonsAccel` and `wpadReportButtons` load the control block one slot later, and
  *   `wpadReportButtonsDpd10Ext9` schedules its `-4` one slot later (no store order, copy or inline moves either).
  *   Flip blockers: .text (the partial rows) and .sdata2 (`wpadDecodeDpd` converts the unsigned pointer size, which needs
  *   the 4330000000000000 constant).
@@ -51,11 +50,14 @@
  *   stores through such a copy too.  The handshake retry count is a post-increment in the compare.
  *   `wpadDispatchReport` takes its sample slot through the `wpadCurrentSample` inline and declares `level` between `cb`
  *   and `result`; the calibration sums are initialised `sumX = sumY = 0.0f`.
- * RESIDUALS. mwcc-debugger dump, `wpadReportButtonsAccel`: regsim 0/0 callee-saved, 33/33 volatile (EXACT, colouring
- *            is not the cause); first divergence insn 6: retail `lwzx r6, r7, r8` vs ours `<DIFF_DELETE>`
+ * RESIDUALS. `wpadReportButtons`, `wpadReportButtonsAccel`: retail zero-extends the channel into the table index
+ *            (`clrlslwi r,r3,24,2`) where ours scales the raw register (`slwi r,r3,2`); a `(u8)` cast, a `& 0xFF`, a `u32`
+ *            or `u8` local and a table pointer measure equal or lower.
  * RESIDUALS. mwcc-debugger dump, `wpadReportButtonsDpd10Ext9`: regsim 4/4 callee-saved, 4/4 volatile (EXACT);
  *            first divergence insn 14: retail `lbz r0, 0x2(r4)` vs ours `lbz r6, 0x2(r4)`
  * FLAGS. wpadReportReadData: scoped `#pragma opt_dead_assignments off` (98.74 -> 98.81, size equal).
+ * FLAGS. `wpadReportButtons` and `wpadReportButtonsAccel` take a scoped `#pragma optimization_level 1`: retail loads the
+ *   control block before the button mask, which the default scheduling places after it.
  * FLAGS. `wpadReportButtonsAccelExt16` takes a scoped `#pragma opt_dead_assignments off`.
  */
 
@@ -1424,6 +1426,7 @@ void wpadReportInterleavedB(u8 chan, u8* report, WPADSample* sample)
     OSRestoreInterrupts(level);
 }
 
+#pragma optimization_level 1
 /* Decodes the report-0x30 payload: the button word only. */
 void wpadReportButtons(u8 chan, u8* report, WPADSample* sample)
 {
@@ -1454,3 +1457,4 @@ void wpadReportButtonsAccel(u8 chan, u8* report, WPADSample* sample)
     cb->flags.buttonByteTopBit = (report[1] >> 7) & 1;
     wpadDecodeAccel(chan, report, sample);
 }
+#pragma optimization_level reset

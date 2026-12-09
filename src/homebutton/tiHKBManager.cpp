@@ -61,6 +61,8 @@
  * SHAPES. hkbManagerSetMap indexes `self->channels[i]` at each use (a `ch` local takes r29 where retail has r27);
  *            hkbGuiSetBoundingTriggerTargets holds the pane (`n->mKey`) in a function-scope local declared first.
  * SHAPES. `hkbSetModifierState` holds the masked modifier bits (0..0x700) in an `s16`.
+ * SHAPES. `hkbSetModifierState` writes the lock word as `(value & mask) | (self->lockModifiers & ~mask)` (the `andc` takes retail's r4;
+ *            moving the statement into the loop, a hoisted `ch`, or the `and` into a temporary measured worse).
  * RESIDUALS. fn_8056A638: retail schedules `lfs f31,4(r4)` before `mr r28,r4`; every declaration order tried keeps the
  *            move first.
  * RESIDUALS. HkbManagerNode::onDisconnect: retail holds the manager in r0 and the scaled index in r6 (ours r6/r0).
@@ -68,7 +70,11 @@
  *            (retail r0/r4/r7, ours r4/r5/r0).
  * RESIDUALS. hkbChannelUpdate: register numbering of the bit/index/usage-pointer triple in the edge loops.
  * RESIDUALS. hkbGuiDrawLine: retail reloads the colour word before each FIFO write (also hbm_gui_draw's residual).
- * RESIDUALS. hkbGuiPaneComponentContains: stack slots of the point, the rectangle and the local point.
+ * SHAPES. hkbGuiPaneComponentContains declares the point and the local point `aligned(8)` (retail's slots are 8-aligned: the matrix and the
+ *            local point then sit at retail's offsets).
+ * RESIDUALS. hkbGuiPaneComponentContains: the point and the rectangle swap stack slots (retail declares the rectangle before the point,
+ *            but the rectangle's in-place initialiser must follow the point's use; a default-constructed rectangle assigned later,
+ *            an inner block for the point and a placement construction measured worse or equal).
  * RESIDUALS. hkbGuiPaneManagerWalkInChildren: retail stops inlining the iterator at the third level and calls
  *            hkbPaneListGetBeginIter / hkbPaneIterNotEqual; ours inlines all three levels (inline_depth,
  *            inline_max_size and inline_max_total_size pragmas change nothing; spelling the levels out loses
@@ -970,9 +976,9 @@ extern "C" u32 hkbGuiPaneComponentContains(Component* self, f32 x, f32 y) {
         return 0;
     }
     Mtx inv;
-    Vec local;
+    Vec local __attribute__((aligned(8)));
     PSMTXInverse(((nw4r::lyt::Pane*)self->field_0x9C)->mGlbMtx.m, inv);
-    Vec pos;
+    Vec pos __attribute__((aligned(8)));
     pos.x = x;
     pos.y = y;
     pos.z = 0.0f;
@@ -1358,7 +1364,7 @@ void hkbManagerSetMap(HkbManager* self, s32 mapIndex)
 /* 0x8056C4D0 (0x118): Sets the lock bits `mask` to `value` and re-sends the LEDs when they changed. */
 void hkbSetModifierState(HkbManager* self, u32 value, u32 mask)
 {
-    self->lockModifiers = (self->lockModifiers & ~mask) | (value & mask);
+    self->lockModifiers = (value & mask) | (self->lockModifiers & ~mask);
     for (u8 i = 0; i < 1; i++) {
         HkbChannel* ch = &self->channels[i];
         u32 locks = self->lockModifiers & 0x700;
