@@ -13,21 +13,19 @@
  *   `__rebootRequest`, `__timeoutRequest`, `__timedOut` and the reboot buffer `__rebootBuffer` are GUESSes too;
  *   `IPCRequest` fields are named from the commands that fill them.
  * RESIDUALS. `IOS_IoctlvReboot`: the target forms the two inlined ring checks as `(0 - issued) + queued`
- *   (`subfic`+`add`) where `queued - issued` gives `subf` (8 B short in `.text`: flipcheck blocker), and colours
+ *   (`subfic`+`add`) where `queued - issued` gives `subf` (8 B short in the function, 12 B short in `.text`), and colours
  *   `ret` r31 / `outCount` r30 / `vectors` and the reloaded `req` r29 where this source has r29 / r31 / r30
- *   (local declaration orders measured, no effect); `__ios_ReplyHandler` (12 B short in `.text`: flipcheck
- *   blocker): the target dispatches `{3, 6, 7}` through a
- *   pivot tree (`cmpwi 6; beq; bge`) where the switch here is a linear chain (case order, empty cases, `default`
- *   placement, a `u32` selector and scoped `optimization_level 1-3` / `global_optimizer off` measured), and reloads
- *   the vector array around the ternary store.  `.sbss`: the target has `IPCCltInit`'s `initialized` at +0xC
- *   between the reboot and the timeout words, this object puts it at +0 (definition position, linkage and the
- *   initialiser measured, no effect).  The `__ios_*` statics are out-of-line in the target and the other helpers
- *   are inlined: they are `static inline` here. The ring check expressions are kept as the explicit
+ *   (local declaration orders measured, no effect). The `__ios_*` statics are out-of-line in the target and the
+ *   other helpers are inlined: they are `static inline` here. The ring check expressions are kept as the explicit
  *   `a < b ? a - b : ...` forms that reproduce the target's branchy compare; `queued + (0xFFFFFFFF - issued) + 1`,
  *   `(0 - issued) + queued` and five more spellings of the shared ring count compile identically to `queued - issued`.
  * SHAPES. `strnlen` counts down a copy of `maxlen`, which is what keeps the inlined copies' path pointer in r3 and
  *   the count in r4; `IOS_IoctlvReboot` sends through `IPCSendReboot`, whose parameter is the saved-register copy of
  *   `req` the target reuses after the `memcpy`.
+ *   In `__ios_ReplyHandler`, scoped control-flow, common-subexpression and strength-reduction pragmas preserve
+ *   the retail switch pivot at command 6, the vector pointer reload before the base store, and the loop's
+ *   index-before-offset increment order.
+ *   Explicit zero initializers place the three reboot words before `IPCCltInit`'s local static in `.sbss`.
  */
 
 #include "types.h"
@@ -67,11 +65,12 @@ static IPCResponses __responses;
 static s32 __mailboxAck = 1;
 static s32 hid = -1;
 
+static s32 __rebootPending = 0;
+static IPCRequest* __rebootReplyPtr = NULL;
+static s32 __rebootRequest = 0;
+
 static s32 __timedOut;
 static IPCRequest* __timeoutRequest;
-static s32 __rebootRequest;
-static IPCRequest* __rebootReplyPtr;
-static s32 __rebootPending;
 
 u32 strnlen(const char* str, u32 maxlen)
 {
@@ -120,7 +119,11 @@ static inline void IPCSubmitNext(void)
     }
 }
 
-/* The IOS reply half of the interrupt handler: completes the finished request. */
+#pragma push
+#pragma opt_optimizecontrolflow off
+#pragma opt_common_subs off
+#pragma opt_strength_reduction off
+/* Completes the finished request in the IOS reply interrupt. */
 static void __ios_ReplyHandler(s16 interrupt, OSContext* context)
 {
     u32 phys = IPCReadReg(2);
@@ -149,17 +152,15 @@ static void __ios_ReplyHandler(s16 interrupt, OSContext* context)
             break;
         case 7: {
             u32 i;
-            IPCIOVector* vec;
+            IPCIoctlvArgs* args = &req->args.ioctlv;
 
-            req->args.ioctlv.vectors = req->args.ioctlv.vectors != NULL
-                                           ? (IPCIOVector*)((u32)req->args.ioctlv.vectors + PHYS_OFFSET)
-                                           : NULL;
-            DCInvalidateRange(req->args.ioctlv.vectors, (req->args.ioctlv.inCount + req->args.ioctlv.outCount) * 8);
-            for (i = 0; i < req->args.ioctlv.inCount + req->args.ioctlv.outCount; i++) {
-                vec = req->args.ioctlv.vectors;
-                vec[i].base = vec[i].base != NULL ? (void*)((u32)vec[i].base + PHYS_OFFSET) : NULL;
-                vec = req->args.ioctlv.vectors;
-                DCInvalidateRange(vec[i].base, vec[i].length);
+            args->vectors =
+                args->vectors != NULL ? (IPCIOVector*)((u32)args->vectors + PHYS_OFFSET) : NULL;
+            DCInvalidateRange(args->vectors, (args->inCount + args->outCount) * sizeof(IPCIOVector));
+            for (i = 0; i < args->inCount + args->outCount; i++) {
+                args->vectors[i].base =
+                    args->vectors[i].base != NULL ? (void*)((u32)args->vectors[i].base + PHYS_OFFSET) : NULL;
+                DCInvalidateRange(args->vectors[i].base, args->vectors[i].length);
             }
             if (__rebootPending != 0 && (u32)__rebootRequest == (u32)req) {
                 __rebootPending = 0;
@@ -184,6 +185,8 @@ static void __ios_ReplyHandler(s16 interrupt, OSContext* context)
         IPCiProfReply(req, req->fd);
     }
 }
+
+#pragma pop
 
 /* The IPC hardware interrupt: completes a reply and hands out the next request. */
 void IPCInterruptHandler(s16 interrupt, OSContext* context)
