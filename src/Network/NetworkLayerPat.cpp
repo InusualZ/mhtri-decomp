@@ -59,7 +59,10 @@
  *    `u8` closed/hidden flags, a shared `layer` local and `opt_pointer_analysis`/`opt_load_deletion` off change
  *    nothing). The callee-saved colouring is one apart (`data` r25/retail r26, `count` r26/r27): `regsim search`
  *    reaches 19/23 webs only by naming the community loop's copied counter and reordering ~50 case locals, and a
- *    block-local counter alone costs 7.8 B.
+ *    block-local counter alone costs 7.8 B. A second search also reaches 19/23 by naming the community session
+ *    array base and reordering locals. In the community reply, retail addresses the entries at +4 and the sessions
+ *    at +0x15E4 relative to the member table. Naming the table restores the entry and valid-byte offsets. The
+ *    session base still differs. Embedding NetFriendRoster here also changes the matching NetCommunityRec destructor.
  * SHAPES. The definitions follow the retail `.text` order.  Retail emits the request records' members right after
  *   their first caller: `NetworkLayerRequest`'s and most of `NetworkLayerPatRequest`'s are plain definitions at those
  *   places; `reset`/`clear` are inline and defined before the record's destructor (MWCC then knows the destructor's
@@ -90,7 +93,7 @@
  *  - `startTransferMatch` is an inline member shared by `handleLayerCreate`, `handleLayerJump` and `reflect`, with
  *    `getFmpSelected` passed straight to `startMatch`; `handleUserSearch` reuses `count` for the batch start;
  *  - `move` holds the popped transfer size in a block-local `count`; `reflect` clamps the layer binary's size with a
- *    conditional expression;
+ *    conditional expression and advances the city and room row pointers before incrementing the list indices;
  *  - the friend table holds real `NetworkUniqueId`s (`NetFriendRec`); the records with a unique id inside
  *    (`NetFriendRec`, `NetFriendTable`, `NetFriendList`, `NetLayerRequest`, `NetCommunityList`, `NetLayerMediationList`,
  *    the notices) declare and define their ctors/dtors out of line (retail calls them); the layer and each community
@@ -5326,7 +5329,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
         if (count > n) {
             count = n;
         }
-        for (i = 0; i < count; i++, row++) {
+        for (i = 0; i < count; row++, i++) {
             tags = (PatTagList*)&row->tags_244;
             if (row->layer_004.layerId_054 < 0) {
                 NetworkPostedError error;
@@ -5388,7 +5391,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
         if (count > n) {
             count = n;
         }
-        for (i = 0; i < count; i++, row++) {
+        for (i = 0; i < count; row++, i++) {
             tags = (PatTagList*)&row->tags_244;
             if (row->layer_004.layerId_054 < 0) {
                 NetworkPostedError error;
@@ -5471,7 +5474,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
         if (count > 100) {
             count = 100;
         }
-        for (i = 0; i < count; i++, row++) {
+        for (i = 0; i < count; row++, i++) {
             slot = addFriendSlot((const u8*)row->userId_000, row);
             if (slot >= 0) {
                 this->friendFlagEFC8_EFC8[slot] = 1;
@@ -5506,7 +5509,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
         if (count > n) {
             count = n;
         }
-        for (i = 0; i < count; i++, row++) {
+        for (i = 0; i < count; row++, i++) {
             importFriendRec(&this->friendList_6BC30.entries_0x04[this->friendList_6BC30.count_0x00].rec_00,
                             row->userId_000, row->name_008);
             unpackLayerSettings(
@@ -5529,6 +5532,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
     case 0x803F: {
         NetLayerCommunityRow* row = (NetLayerCommunityRow*)data;
         NetCommunityRec* community;
+        NetFriendTable* members;
         const NetLayerUserRow* member;
 
         if (count <= 0) {
@@ -5541,29 +5545,30 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
             return;
         }
         n = 40 - this->communities_F1AC.count_0x00000;
-        if (count > n) {
-            count = n;
+        if (count < n) {
+            n = count;
         }
-        for (i = 0; i < count; i++, row++) {
+        for (i = 0; i < n; row++, i++) {
             importCommunityRec(&this->communities_F1AC.entries_0x00004[this->communities_F1AC.count_0x00000],
                                &row->layer_00C, &row->tags_24C);
             member = row->members_004;
             community = &this->communities_F1AC.entries_0x00004[this->communities_F1AC.count_0x00000];
+            members = &community->members_0x011C;
             if (row->memberCount_000 > 100) {
                 row->memberCount_000 = 100;
             }
-            for (j = 0; j < row->memberCount_000; j++, member++) {
-                importFriendRec(&community->members_0x011C.entries_0x004[j], member->userId_000, member->name_008);
+            for (j = 0; j < row->memberCount_000; member++, j++) {
+                importFriendRec(&members->entries_0x004[j], member->userId_000, member->name_008);
                 unpackLayerSettings((NetLayerSettings*)&community->memberSessions_0x1700[j],
                                     (PatTagList*)&member->tags_140);
             }
             for (; j < 100; j++) {
-                community->members_0x011C.entries_0x004[j].valid_0x35 = 0;
+                members->entries_0x004[j].valid_0x35 = 0;
             }
-            community->members_0x011C.count_0x000 = row->memberCount_000;
+            members->count_0x000 = row->memberCount_000;
             this->communities_F1AC.count_0x00000++;
         }
-        this->listCursor_F1A0 += count;
+        this->listCursor_F1A0 += n;
         this->requestFlags_310[SLOT_DETAIL_SEARCH] |= FLAG_SEARCH_DATA_REPLY;
         return;
     }
@@ -5832,7 +5837,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
         if (count > n) {
             count = n;
         }
-        for (i = 0; i < count; i++, row++) {
+        for (i = 0; i < count; row++, i++) {
             importFriendRec(&this->friendList_6BC30.entries_0x04[this->friendList_6BC30.count_0x00].rec_00,
                             row->userId_000, row->name_008);
             unpackLayerSettings(
@@ -5912,7 +5917,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
             count = 32;
         }
         this->mediationList_6E128.count_000 = 0;
-        for (i = 0; i < count; i++, row++) {
+        for (i = 0; i < count; row++, i++) {
             this->mediationList_6E128.entries_004[this->mediationList_6E128.count_000].id_00.importFrom(3, row->userId_0, 8);
             this->mediationList_6E128.entries_004[this->mediationList_6E128.count_000].lock_20 = row->lock_8;
             this->mediationList_6E128.entries_004[this->mediationList_6E128.count_000].key_21 = row->key_9;

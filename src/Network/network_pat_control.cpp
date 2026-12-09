@@ -73,7 +73,8 @@
  *    local `sub_state`), so the reducible loop lets the backend `loop-code-motion` pass (dump 09) hoist the jump table
  *    base, a 0 and the 0x3C delay out of the dispatch (retail re-enters by `b` and has no loop); keeping the case
  *    0x7 loop inside the case also hoists a 0 and `addis` there, and the 0x1F block placed before the body
- *    (fallthrough) or the body copied after it (inline helper) measures lower; most of the rest is colouring.
+ *    (fallthrough) or the body copied after it (inline helper) measures lower. The function remains 36 B larger;
+ *    regsim pairs 9 callee-saved webs across the two shapes and its best plan reaches 4 of those 9.
  *  - `layerReflectCallback`: a joining peer's id address is shared between `formatNetId` and `importNetId`, and its
  *    name and slot offset are re-derived for `postChatLogLine`, where retail does the opposite (`opt_common_subs off`
  *    scores lower here).
@@ -158,7 +159,9 @@
  *  - `initNetworkLibrary` is handed `PatLibraryParams` cast to the owner's `sNetworkLibraryInitParam` (one 0x2C block
  *    read two ways: this unit names the allocator/game words, the owner keeps `gameInfo[8]`; folding them is a rule-1
  *    item).
- * SHAPES. updateNetworkPatControl takes the declaration order the hill-climb measured best (98.28 -> 98.36).
+ * SHAPES. updateNetworkPatControl declares the held mask before the menu and dialog pointers and assigns it
+ *   after reading the pressed mask. This keeps the menu load ahead of the dialog load as in retail
+ *   (98.35785 to 98.46376 with both pointer loads ahead of the Psw lookup).
  */
 
 #include "Network/network_pat_control.h"
@@ -3583,11 +3586,13 @@ s32 pat_ca_cert_size = 0x39C;
 void updateNetworkPatControl(void)
 {
     NetCtrlWk* work = net_ctrl_wk;
+    u8 sub_state;
+    u16 held;
+    NetListMenu* menu = work->list_0xBF34;
     NetDialog* dialog = work->dialog_0xBF30;
     u16 pressed = Psw[0].button_0x2C0.pressed_0x04;
-    NetListMenu* menu = work->list_0xBF34;
-    u16 held = Psw[0].button_0x2C0.held_0x14 | pressed;
-    u8 sub_state;
+
+    held = Psw[0].button_0x2C0.held_0x14 | pressed;
 
     if (work->sub_state_0x017 != 0x21 && work->flag_0xC1BF != 1 && work->flag_0xC1BE != 1 &&
         work->sub_state_0x017 < 0x32 &&
