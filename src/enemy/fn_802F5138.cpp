@@ -84,7 +84,6 @@
 #pragma peephole off
 
 /* the call sites use the argument-less view: a cast call is the same direct call. */
-#define em_mot_finished_ck_c1 ((u32 (*)(void))em_mot_finished_ck)
 
 /* The `em_turn_seq_start`/`em_turn_seq_step` tables (`.rodata`, 0x40 B each): a four-word head, then three
  * four-word rows whose first word carries the motion in its high half. */
@@ -264,7 +263,7 @@ extern "C" u32 em032_half_hp_ck(_ENEMY_WORK* work) {
         }
         return 0;
     default:
-        return em_mot_finished_ck_c1();
+        return em_mot_finished_ck(work);
     }
 }
 
@@ -673,7 +672,7 @@ extern "C" void em032_act5_swim_forward(_ENEMY_WORK* work, u8 kind, u8 alt) {
             work->offset_0x30C.vec_0x310.z = 10.0f;
             work->vec_0x31C.z = -0.75f;
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     case 1: {
         s32 step;
@@ -696,12 +695,12 @@ extern "C" void em032_act5_swim_forward(_ENEMY_WORK* work, u8 kind, u8 alt) {
                 break;
             }
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     }
     case 2:
         if (work->offset_0x30C.vec_0x310.z > 0.0f) {
-            em_move_offset_step(work, &work->field_0x1BC);
+            em_move_offset_step(work, &work->rot_0x1BC);
         } else {
             em_action_finish_swim(work);
         }
@@ -771,7 +770,7 @@ extern "C" void em032_act5_swim_turn(_ENEMY_WORK* work, u8 kind, u8 alt) {
             work->vec_0x31C.z = -1.5f;
             break;
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     case 1:
         if (em_approach_step(work, 0, step) == 1) {
@@ -781,11 +780,11 @@ extern "C" void em032_act5_swim_turn(_ENEMY_WORK* work, u8 kind, u8 alt) {
                 em_action_finish_swim(work);
             }
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     case 2:
         if (work->offset_0x30C.vec_0x310.z > 0.0f) {
-            em_move_offset_step(work, &work->field_0x1BC);
+            em_move_offset_step(work, &work->rot_0x1BC);
         } else {
             em_action_finish_swim(work);
         }
@@ -850,12 +849,12 @@ extern "C" void em032_act5_drift(_ENEMY_WORK* work, u8 kind) {
                 break;
             }
         } else {
-            em_move_offset_rot_apply(work, &work->field_0x1BC);
+            em_move_offset_rot_apply(work, &work->rot_0x1BC);
         }
         break;
     case 2:
         if (work->offset_0x30C.vec_0x310.z > 0.0f) {
-            em_move_offset_step(work, &work->field_0x1BC);
+            em_move_offset_step(work, &work->rot_0x1BC);
         } else {
             em_action_finish_swim(work);
         }
@@ -1131,7 +1130,7 @@ extern "C" void em032_act5_seat_swim(_ENEMY_WORK* work) {
             em032_swim_pace_set(work, 0);
         }
         em_approach_start(work, 0.0f, 2);
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     case 1:
         if (data != NULL && work != data->work_0x18 && em_mot_end_ck(work) == 1) {
@@ -1141,7 +1140,7 @@ extern "C" void em032_act5_seat_swim(_ENEMY_WORK* work) {
             em032_route_index_next(work);
             em_action_finish_swim(work);
         } else {
-            em_move_offset_rot_apply(work, &work->field_0x1BC);
+            em_move_offset_rot_apply(work, &work->rot_0x1BC);
         }
         break;
     }
@@ -1166,7 +1165,7 @@ extern "C" void em032_act5_dive(_ENEMY_WORK* work) {
         work->vec_0x31C.z = -1.5f;
         break;
     case 1:
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         if (em_approach_step(work, 0, 0x280) == 1) {
             em_action_finish_swim(work);
         }
@@ -1191,10 +1190,10 @@ extern "C" void em032_act5_hover(_ENEMY_WORK* work, u8 kind) {
         } else {
             work->offset_0x30C.vec_0x310.z = 2.0f;
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     case 1:
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         if (kind == 1 && (s32)work->uv_model_0x328.armed_0x329 == 0) {
             em_action_finish_swim(work);
         } else if ((s32)kind == 0) {
@@ -1240,7 +1239,7 @@ extern "C" void em032_act5_retreat(_ENEMY_WORK* work, u8 kind) {
             work->offset_0x30C.vec_0x310.z = 10.0f;
             work->vec_0x31C.z = -0.75f;
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         work->timer_0x020 = 300;
         break;
     case 1:
@@ -1250,7 +1249,7 @@ extern "C" void em032_act5_retreat(_ENEMY_WORK* work, u8 kind) {
         if (em_approach_step(work, 0, 0x100) == 1) {
             em_action_finish_swim(work);
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     }
 }
@@ -1271,14 +1270,14 @@ extern "C" void em032_act5_circle(_ENEMY_WORK* work, u8 side, u8 alt) {
         em_approach_start(work, 0.0f, 2);
         em_move_vec2_clr(work);
         work->offset_0x30C.vec_0x310.z = 15.0f;
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         work->timer_0x020 = 300;
         break;
     case 1: {
         if (em_approach_step(work, (u16)((s32)side == 0 ? 0xC000 : 0x4000), 200) == 1) {
             em_approach_start(work, 0.0f, 2);
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         if (--work->timer_0x020 <= 0) {
             em_action_finish_swim(work);
         }
@@ -1306,7 +1305,7 @@ extern "C" void em032_act5_rise_sink(_ENEMY_WORK* work, u8 mode) {
         } else {
             work->offset_0x30C.vec_0x310.z = 2.0f;
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         em_approach_start(work, 0.0f, 0);
         break;
     case 1:
@@ -1324,7 +1323,7 @@ extern "C" void em032_act5_rise_sink(_ENEMY_WORK* work, u8 mode) {
             } else if (dy < 0.0f && em_frame_check(work, 3, 110.0f, 160.0f) != 0) {
                 em_height_follow(work, 5.0f);
             }
-            em_move_offset_rot_apply(work, &work->field_0x1BC);
+            em_move_offset_rot_apply(work, &work->rot_0x1BC);
         }
         break;
     }
@@ -1389,7 +1388,7 @@ extern "C" void em032_act5_surface(_ENEMY_WORK* work) {
         em_mot_speed_set(work, 1.5f);
         em_move_vec2_clr(work);
         work->offset_0x30C.vec_0x310.z = 7.0f;
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         em_approach_start(work, 0.0f, 0);
         if (work->pos.y <= work->vec_0x36C.y) {
             work->state_0x006 = 0;
@@ -1407,7 +1406,7 @@ extern "C" void em032_act5_surface(_ENEMY_WORK* work) {
             } else {
                 work->pos.y += 5.0f;
             }
-            em_move_offset_rot_apply(work, &work->field_0x1BC);
+            em_move_offset_rot_apply(work, &work->rot_0x1BC);
         }
         break;
     }
@@ -1445,7 +1444,7 @@ extern "C" void em032_act5_circle_wide(_ENEMY_WORK* work, u8 side, u8 alt) {
         em_approach_start(work, 0.0f, 2);
         em_move_vec2_clr(work);
         work->offset_0x30C.vec_0x310.z = 25.0f;
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         work->timer_0x020 = 0;
         work->em003_0x328.tick = 0;
         break;
@@ -1453,7 +1452,7 @@ extern "C" void em032_act5_circle_wide(_ENEMY_WORK* work, u8 side, u8 alt) {
         if (em_approach_step(work, (u16)((s32)side == 0 ? 0xD1C8 : 0x2E39), 0x2D8) == 1) {
             em_approach_start(work, 0.0f, 2);
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         if (calcDistanceSqXZ(&work->pos, &work->vec_0x36C) < 490000.0f) {
             em_action_finish_swim(work);
         }
@@ -1474,13 +1473,13 @@ extern "C" void em032_act5_u_turn(_ENEMY_WORK* work) {
         em_turn_seq_start(work, (void*)em032_turn_seq_u_turn, 0, 1, 0);
         em_move_vec2_clr(work);
         work->offset_0x30C.vec_0x310.z = 20.0f;
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     case 1:
         if (em_turn_seq_step(work, (void*)em032_turn_seq_u_turn) == 1) {
             em_action_finish_swim(work);
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     }
 }
@@ -1507,7 +1506,7 @@ extern "C" void em032_act5_lunge(_ENEMY_WORK* work) {
         if (--work->timer_0x020 <= 0) {
             em_attack_done_set(work);
         } else {
-            em_move_offset_rot_apply(work, &work->field_0x1BC);
+            em_move_offset_rot_apply(work, &work->rot_0x1BC);
         }
         break;
     }
@@ -1526,7 +1525,7 @@ extern "C" void em032_act5_hold(_ENEMY_WORK* work) {
         em_approach_start(work, 0.0f, 2);
         em_move_vec2_clr(work);
         work->offset_0x30C.vec_0x310.z = 3.0f;
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     case 1:
         if (em_approach_step(work, 0, 0x50) == 1) {
@@ -1538,7 +1537,7 @@ extern "C" void em032_act5_hold(_ENEMY_WORK* work) {
         } else if (rot > 0xC000 && rot < 0xE000) {
             work->field_0x1BC = 0xE000;
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     }
 }
@@ -1560,19 +1559,19 @@ extern "C" void em032_act5_approach_stop(_ENEMY_WORK* work, u8 alt) {
         em_move_vec2_clr(work);
         work->offset_0x30C.vec_0x310.z = 5.0f;
         work->vec_0x31C.z = -0.375f;
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         work->uv_model_0x328.armed_0x329 = 0;
         break;
     case 1:
         if (em_approach_step(work, 0, 0x5B) == 1) {
             work->state++;
         } else {
-            em_move_offset_rot_apply(work, &work->field_0x1BC);
+            em_move_offset_rot_apply(work, &work->rot_0x1BC);
         }
         break;
     case 2:
         if (work->offset_0x30C.vec_0x310.z > 0.0f) {
-            em_move_offset_step(work, &work->field_0x1BC);
+            em_move_offset_step(work, &work->rot_0x1BC);
         } else {
             em_action_finish_swim(work);
         }
@@ -1855,11 +1854,11 @@ extern "C" void em032_act7_ram(_ENEMY_WORK* work) {
             work->state++;
             em_hit_window_clear(work, 0);
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     case 3:
         if (work->offset_0x30C.vec_0x310.z > 0.0f) {
-            em_move_offset_step(work, &work->field_0x1BC);
+            em_move_offset_step(work, &work->rot_0x1BC);
         } else {
             em_action_finish_swim(work);
         }
@@ -1930,9 +1929,9 @@ extern "C" void em032_act7_charge(_ENEMY_WORK* work, u8 mode) {
         }
         if (work->field_0x00A == 4) {
             if (em_frame_check(work, 3, 126.0f, 170.0f) == 1) {
-                em_move_offset_rot_apply(work, &work->field_0x1BC);
+                em_move_offset_rot_apply(work, &work->rot_0x1BC);
             } else if (work->offset_0x30C.vec_0x310.z > 0.0f) {
-                em_move_offset_step(work, &work->field_0x1BC);
+                em_move_offset_step(work, &work->rot_0x1BC);
             }
         }
         switch (mode) {
@@ -2379,7 +2378,7 @@ extern "C" void em032_act12_route(_ENEMY_WORK* work) {
                 em_height_follow(work, 5.0f);
             }
         }
-        em_move_offset_rot_apply(work, &work->field_0x1BC);
+        em_move_offset_rot_apply(work, &work->rot_0x1BC);
         break;
     }
 }

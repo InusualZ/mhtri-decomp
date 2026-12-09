@@ -90,7 +90,7 @@
  *    resolvers fill) and `EquipListWork` are this unit's own; `PlSkillRec`/`PlWeaponRec`/`PlSlotRec`/`PlRgba`/
  *    `PlStatusSheet` live in `Pl/fn_8027D684.h`.
  * SHAPES. `skill_table_body_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): pl_weapon_stat_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_weapon_affinity_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_gun_clip_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_gun_recoil_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_gun_reload_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_gun_deviation_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); equip_gun_clip_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: pl_weapon_stat_get (no direct call compiles against the owner declaration (pl_act)); pl_weapon_affinity_get (no direct call compiles against the owner declaration (pl_act)); pl_gun_clip_get (no direct call compiles against the owner declaration (pl_act)); equip_gun_clip_get (direct call regresses pl_gun_clip_get 99.86 -> 99.44).
  */
 
 #include "types.h"
@@ -133,9 +133,6 @@
 #define pl_weapon_stat_get_c1 ((s16 (*)(struct _PLW*, s32, u8, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_weapon_stat_get)
 #define pl_weapon_affinity_get_c1 ((s16 (*)(struct _PLW*, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_weapon_affinity_get)
 #define pl_gun_clip_get_c1 ((u8 (*)(struct _PLW*, u8, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_gun_clip_get)
-#define pl_gun_recoil_get_c1 ((u8 (*)(struct _PLW*, struct _EQUIP*, struct _EQUIP*, u8*))pl_gun_recoil_get)
-#define pl_gun_reload_get_c1 ((u8 (*)(struct _PLW*, struct _EQUIP*, struct _EQUIP*, u8*))pl_gun_reload_get)
-#define pl_gun_deviation_get_c1 ((f32 (*)(struct _PLW*, struct _EQUIP*, struct _EQUIP*, u8*))pl_gun_deviation_get)
 #define equip_gun_clip_get_c1 ((u8 (*)(struct _EQUIP*, u8))equip_gun_clip_get)
 
 extern "C" int sprintf(s8*, const char*, ...);   /* 0x8045DECC, the OS Runtime's */
@@ -6315,17 +6312,17 @@ u8 gun_deviation_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, f32* out_value
         plw = (kind == 1) ? plw : NULL;
         if (frame->kind == 0xB) {
             if (worn_frame->kind == 0xB) {
-                worn_value = pl_gun_deviation_get_c1(plw, worn_frame, NULL, &err);
+                worn_value = pl_gun_deviation_get(plw, worn_frame, NULL, &err);
                 err = 0;
             }
-            value = pl_gun_deviation_get_c1(plw, frame, NULL, &err);
+            value = pl_gun_deviation_get(plw, frame, NULL, &err);
             ret |= 1;
         } else if (frame->kind == 0xC) {
             if (worn_frame->kind == 0xC) {
-                worn_value = pl_gun_deviation_get_c1(plw, NULL, worn_frame, &err);
+                worn_value = pl_gun_deviation_get(plw, NULL, worn_frame, &err);
                 err = 0;
             }
-            value = pl_gun_deviation_get_c1(plw, NULL, frame, &err);
+            value = pl_gun_deviation_get(plw, NULL, frame, &err);
             ret |= 1;
         }
         if ((ret & 1) && (u8)(worn_frame->kind + 0xF5) <= 1) {
@@ -6338,10 +6335,10 @@ u8 gun_deviation_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, f32* out_value
     case 4:
         plw = (kind == 3) ? plw : NULL;
         if (worn_frame->kind == 0xB && worn_barrel->kind == 0xC) {
-            worn_value = pl_gun_deviation_get_c1(plw, worn_frame, worn_barrel, &err);
+            worn_value = pl_gun_deviation_get(plw, worn_frame, worn_barrel, &err);
             err = 0;
         }
-        value = pl_gun_deviation_get_c1(plw, frame, barrel, &err);
+        value = pl_gun_deviation_get(plw, frame, barrel, &err);
         ret |= 1;
         if (worn_frame->kind == 0xB && worn_barrel->kind == 0xC) {
             if ((s32)(100.0f * worn_value) != (s32)(100.0f * value)) {
@@ -6353,17 +6350,17 @@ u8 gun_deviation_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, f32* out_value
     case 6:
         plw = (kind == 5) ? plw : NULL;
         if (frame->kind == 0xB) {
-            value = pl_gun_deviation_get_c1(plw, frame, NULL, &err);
+            value = pl_gun_deviation_get(plw, frame, NULL, &err);
             ret |= 1;
         } else if (frame->kind == 0xC) {
-            value = pl_gun_deviation_get_c1(plw, NULL, frame, &err);
+            value = pl_gun_deviation_get(plw, NULL, frame, &err);
             ret |= 1;
         }
         break;
     case 7:
     case 8:
         if (frame->kind == 0xB && barrel->kind == 0xC && stock->kind == 0xD) {
-            value = pl_gun_deviation_get_c1(kind == 7 ? plw : NULL, frame, barrel, &err);
+            value = pl_gun_deviation_get(kind == 7 ? plw : NULL, frame, barrel, &err);
             ret |= 1;
         }
         break;
@@ -6434,12 +6431,12 @@ u8 gun_reload_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u8* out_value) {
         break;
     case 3:
         if (worn_frame->kind == 0xB && worn_barrel->kind == 0xC && worn_stock->kind == 0xD) {
-            worn_value = pl_gun_reload_get_c1(plw, worn_frame, worn_stock, &err);
+            worn_value = pl_gun_reload_get(plw, worn_frame, worn_stock, &err);
             err = 0;
         } else {
             flags &= ~8;
         }
-        value = pl_gun_reload_get_c1(plw, frame, stock, &err);
+        value = pl_gun_reload_get(plw, frame, stock, &err);
         ret |= 1;
         if ((flags & 8) && (flags & 1) && worn_value != value) {
             ret |= (worn_value < value) ? 2 : 4;
@@ -6447,12 +6444,12 @@ u8 gun_reload_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u8* out_value) {
         break;
     case 4:
         if (worn_frame->kind == 0xB && worn_barrel->kind == 0xC && worn_stock->kind == 0xD) {
-            worn_value = pl_gun_reload_get_c1(NULL, worn_frame, worn_stock, &err);
+            worn_value = pl_gun_reload_get(NULL, worn_frame, worn_stock, &err);
             err = 0;
         } else {
             flags &= ~8;
         }
-        value = pl_gun_reload_get_c1(NULL, frame, stock, &err);
+        value = pl_gun_reload_get(NULL, frame, stock, &err);
         ret |= 1;
         if ((flags & 8) && (flags & 1) && worn_value != value) {
             ret |= (worn_value < value) ? 2 : 4;
@@ -6475,13 +6472,13 @@ u8 gun_reload_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u8* out_value) {
         break;
     case 7:
         if (frame->kind == 0xB && barrel->kind == 0xC && stock->kind == 0xD) {
-            value = pl_gun_reload_get_c1(plw, frame, stock, &err);
+            value = pl_gun_reload_get(plw, frame, stock, &err);
             ret |= 1;
         }
         break;
     case 8:
         if (frame->kind == 0xB && barrel->kind == 0xC && stock->kind == 0xD) {
-            value = pl_gun_reload_get_c1(NULL, frame, stock, &err);
+            value = pl_gun_reload_get(NULL, frame, stock, &err);
             ret |= 1;
         }
         break;
@@ -6553,12 +6550,12 @@ u8 gun_recoil_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, s16* out_value) {
         break;
     case 3:
         if (worn_frame->kind == 0xB && worn_barrel->kind == 0xC && worn_stock->kind == 0xD) {
-            worn_value = pl_gun_recoil_get_c1(plw, worn_frame, worn_stock, &err);
+            worn_value = pl_gun_recoil_get(plw, worn_frame, worn_stock, &err);
             err = 0;
         } else {
             flags &= ~8;
         }
-        value = pl_gun_recoil_get_c1(plw, frame, stock, &err);
+        value = pl_gun_recoil_get(plw, frame, stock, &err);
         ret |= 1;
         if ((flags & 8) && (flags & 1) && worn_value != value) {
             ret |= (worn_value < value) ? 2 : 4;
@@ -6566,12 +6563,12 @@ u8 gun_recoil_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, s16* out_value) {
         break;
     case 4:
         if (worn_frame->kind == 0xB && worn_barrel->kind == 0xC && worn_stock->kind == 0xD) {
-            worn_value = pl_gun_recoil_get_c1(NULL, worn_frame, worn_stock, &err);
+            worn_value = pl_gun_recoil_get(NULL, worn_frame, worn_stock, &err);
             err = 0;
         } else {
             flags &= ~8;
         }
-        value = pl_gun_recoil_get_c1(NULL, frame, stock, &err);
+        value = pl_gun_recoil_get(NULL, frame, stock, &err);
         ret |= 1;
         if ((flags & 8) && (flags & 1) && worn_value != value) {
             ret |= (worn_value < value) ? 2 : 4;
@@ -6594,13 +6591,13 @@ u8 gun_recoil_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, s16* out_value) {
         break;
     case 7:
         if (frame->kind == 0xB && barrel->kind == 0xC && stock->kind == 0xD) {
-            value = pl_gun_recoil_get_c1(plw, frame, stock, &err);
+            value = pl_gun_recoil_get(plw, frame, stock, &err);
             ret |= 1;
         }
         break;
     case 8:
         if (frame->kind == 0xB && barrel->kind == 0xC && stock->kind == 0xD) {
-            value = pl_gun_recoil_get_c1(NULL, frame, stock, &err);
+            value = pl_gun_recoil_get(NULL, frame, stock, &err);
             ret |= 1;
         }
         break;

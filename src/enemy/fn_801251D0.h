@@ -81,7 +81,8 @@ void em_se_tbl_play(u32 a, u32 b, u32 c);
 #endif
 u32 em_area_roam_pick(struct _ENEMY_WORK* self, u16 a);
 u8 em_area_break_ck(struct _ENEMY_WORK* self, u8 area);
-u32 em_pack_area_pick(struct _ENEMY_WORK* self, u32 a, u32 b, u16 c, void* d, void* e);
+u32 em_pack_area_pick(struct _ENEMY_WORK* self, u8 team, u8 area, u16 rate, struct EmStaminaGate* mate_gates,
+                      struct EmStaminaGate* area_gates);
 u32 em_area_leave_ck(struct _ENEMY_WORK* self);
 void fn_80128AEC(struct _ENEMY_WORK* self, u32 a, u32 b);
 void em_combat_reset(struct _ENEMY_WORK* self);
@@ -109,7 +110,7 @@ void em_owner_slot_set(struct _ENEMY_WORK* self, u8 a);
 void fn_8012554C(struct _ENEMY_WORK* self);
 u8 fn_80125F88(u32 idx);
 u32 enemy_kind_same_ck(u32 a, u32 b);
-u32 fn_80125FF0(u32 a, u32 b);
+u32 fn_80125FF0(u8 a, u8 b);
 /* 0x8012A9E8 - r3 the `_ENEMY_WORK`, r4/r5/r6 three byte pointers the effect spawner (`ef/eft_slot.cpp`) hands
  * over. */
 void em_target_select(struct _ENEMY_WORK* self, u8* a, u8* b, u8* c);

@@ -149,7 +149,7 @@
  *   an `s16` counter (bounds 3 and 10; an `s32` lowers the rows: 97.70 % and 99.05 %).
  * SHAPES. `fn_802602A0` declares its locals in the order the register-allocation simulation (regsim) names.
  * SHAPES. pl_scan_act_select declares its locals in the order regsim plan 1 gave (98.53 -> 98.58).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): pl_facing_turn_set_h (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_mode8_free_ck_actor (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_se_entry_request (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_hit_face_motion_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_armed_act_no_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_act_held_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: pl_facing_turn_set (u32 value with a (u16) cast regresses pl_act_knockback_enter 100 -> 98.06, a u16 value regresses pl_facing_turn_set 100 -> 83.57); pl_mode8_free_ck (no direct call compiles against the owner declaration (pl_act)); se_entry_request (the owner takes an _ENEMY_WORK* and returns SeEntry*, the Pl units pass a _PLW* and read _se_w*); pl_sharpness_add (direct call regresses pl_sharpness_add 98.99 -> 93.99); pl_armed_act_no_get (direct call regresses pl_motion_request_latch 100.00 -> 78.04).
  */
 
 #include "types.h"
@@ -441,7 +441,7 @@ extern u16 pl_shell_act_tbl_a[20];
 extern u16 pl_shell_act_tbl_b[20];
 }
 
-/* pl_act_held_ck_c1: the owner declares a second, unused parameter its callers here never load; the same direct call
+/* pl_act_held_ck: the owner declares a second, unused parameter its callers here never load; the same direct call
  * through a cast. */
 /* pl_hit_face_motion_c1: `pl_sharpness_add` as the hit reaction calls it - the owner declares its motion `s16`, the caller
  * hands the unextended face angle; the same direct call through a cast. */
@@ -450,7 +450,6 @@ extern u16 pl_shell_act_tbl_b[20];
 /* pl_armed_act_no_get_c1: the owner declares the act number `u32`; the step-table walk stores it as the `u16` it is,
  * the same direct call through a cast. */
 #define pl_armed_act_no_get_c1 ((u16 (*)(_PLW*, s16))pl_armed_act_no_get)
-#define pl_act_held_ck_c1 ((u32 (*)(_PLW*))pl_act_held_ck)
 
 
 extern "C" {
@@ -15826,7 +15825,7 @@ void pl_condition_tick(_PLW* self) {
         }
         if (self->field_0x404 > 0) {
             self->field_0x3DC |= 0x100000;
-            if (pl_act_held_ck_c1(self) == 0) {
+            if (pl_act_held_ck(self) == 0) {
                 self->field_0x404--;
                 delta = Pl_dm_condition_ck(self, 2) == 1 ? -4 : -2;
                 if (self->field_0x404 <= 0) {
@@ -15901,7 +15900,7 @@ void pl_condition_tick(_PLW* self) {
             if ((u8)(act_kind + 248) <= 1) {
                 return;
             }
-            if (self->kind_0x09 != 2 && pl_act_held_ck_c1(self) != 1) {
+            if (self->kind_0x09 != 2 && pl_act_held_ck(self) != 1) {
                 self->field_0x389 = 1;
                 if ((s32)self->frame_0x020 % 8 == 0 && Pl_cat_skill_ck(self, 47) == 0 &&
                     (u32)pl_act_gauge_step_unlatched(self, -1, NULL) == 1) {

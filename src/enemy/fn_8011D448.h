@@ -35,7 +35,7 @@ void em_gauge_step(_ENEMY_WORK* self, s32 step);
 /* 0x8011E760 */
 void em_gauge_set(_ENEMY_WORK* self, s32 value);
 /* 0x8011E6EC */
-void em_gauge_period_step(_ENEMY_WORK* self, s32 step, s16 period, f32 scale);
+void em_gauge_period_step(_ENEMY_WORK* self, f32 scale, s32 step, s16 period);
 }
 
 /* r3 the work record, r4 the part index; returns that part's damage level (a byte). */

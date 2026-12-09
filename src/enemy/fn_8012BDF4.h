@@ -24,7 +24,7 @@ void fn_8012BDF4(struct _ENEMY_WORK* work);
 void em_hit_by_set(struct _ENEMY_WORK* self, s16 timer, u8 index);
 void fn_8012C600(struct _ENEMY_WORK* work);
 void em_act_pick(struct _ENEMY_WORK* work);
-s32 em_pl_target_ck(struct _ENEMY_WORK* enemy, void* move);
+u32 em_pl_target_ck(struct _ENEMY_WORK* enemy, struct _PLW* work);
 s32 fn_8012D188(struct _ENEMY_WORK* enemy, struct _ENEMY_WORK* other);
 u32 em_busy_ck(struct _ENEMY_WORK* work);
 /* 0x8012E728 - ends the running action; `mode` is the caller's 0. */
@@ -43,7 +43,7 @@ void em_attack_done_set(struct _ENEMY_WORK* self);
  * byte-derived values). */
 u32 em_act_trap_ck(struct _ENEMY_WORK* work);
 u32 em_act_paralysis_ck(struct _ENEMY_WORK* work);
-s32 fn_8012E21C(u32 state, u32 action);
+u32 fn_8012E21C(u32 state, u32 action);
 /* 0x8012C300 / 0x8012C3C8 - the owner's own signatures: `(u32 team, u32 state_sub)` and
  * `(u32 team, u32 state_sub, void* ref, f32 radius)`. */
 s32 em_team_area_alert_set(u32 team, u32 state_sub);
@@ -73,7 +73,7 @@ void fn_8012C4E8(u32 team, u32 state_sub, s16 arg3, void* ref, f32 radius);
 /* Defined at C++ scope; the target objects reference their manglings (`em_work_die_ck__FP11_ENEMY_WORK`). */
 u32 em_work_die_ck(struct _ENEMY_WORK* enemy);
 /* The C++ spelling of `em_die_ck__FP11_ENEMY_WORK`. */
-s32 em_die_ck(struct _ENEMY_WORK* work);
+u32 em_die_ck(struct _ENEMY_WORK* work);
 /* The C++ spelling of `em_area_ck__FP11_ENEMY_WORK` (the `extern "C"` block above spells the mangling). */
 u32 em_area_ck(struct _ENEMY_WORK* work);
 /* The C++ spelling of `em_act_ck__FP11_ENEMY_WORKUcUc` (the `extern "C"` block above spells the mangling). */

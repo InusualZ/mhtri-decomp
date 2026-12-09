@@ -308,8 +308,7 @@ u32 ItemExp(u16 id)
 }
 
 /* 0x8029F680: reports an item's species kind to the caller, through the species table's +0x08 byte. */
-extern "C" void item_species_name_get(u16 id)
-{
+extern "C" s8*item_species_name_get(u16 id) {
     item_kind_name_get(get_item_species_data(GetItemData(id)->species)->kind);
 }
 

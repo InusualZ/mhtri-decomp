@@ -87,13 +87,10 @@
 #pragma fp_contract off
 
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define em_ground_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, f32))em_ground_ck)
 
 /* The +0x3C shell-table slot spelled without its trailing table argument: the call site passes none. */
 typedef void (*ShellRecJobFn)(struct _ENEMY_WORK* self, EmSpawnRec* rec, u32 mode);
 
-#define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
-#define em_mot_finished_ck_c1 ((u32 (*)(struct _ENEMY_WORK*))em_mot_finished_ck)
 
 /* The record `enemy_data_find` looks up; only the two flag bytes read here are named.
  * size: 0x0E (approximate - only +0x08 and +0x0D are observed) */
@@ -786,12 +783,12 @@ void em012_act2_2(_ENEMY_WORK *self, u8 arg1) {
                 self->field_0x320 = -5.7f;
                 self->field_0x324 = 1.0f;
             }
-            em_move_offset_step(self, &self->field_0x1BC);
+            em_move_offset_step(self, &self->rot_0x1BC);
             break;
         }
         break;
     case 0x2:
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (arg1 == 0) {
             if (self->field_0x314 < -100.0f) {
                 self->field_0x314 = -100.0f;
@@ -802,7 +799,7 @@ void em012_act2_2(_ENEMY_WORK *self, u8 arg1) {
                 self->field_0x324 = 0.0f;
             }
         }
-        if (em_ground_ck_c1(self, 200.0f) != 0) {
+        if (em_ground_ck(self, 200.0f) != 0) {
             self->state++;
             self->pos.y = self->field_0x20C;
             em_move_mode_set(self, 0);
@@ -848,7 +845,7 @@ void em012_act2_5(_ENEMY_WORK *self, u8 arg1) {
     case 0x1:
         if (em_mot_end_ck(self) == 1) {
             self->state++;
-            em_fall_start_c1(self, 240.0f);
+            em_fall_start(self, 240.0f);
             em_mot_set(self, 4, 0, 0);
             em_move_vec2_clr(self);
             switch (arg1) {
@@ -885,12 +882,12 @@ void em012_act2_5(_ENEMY_WORK *self, u8 arg1) {
                 self->field_0x324 = -1.0f;
                 break;
             }
-            em_move_offset_step(self, &self->field_0x1BC);
+            em_move_offset_step(self, &self->rot_0x1BC);
             break;
         }
         break;
     case 0x2:
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (self->field_0x314 < -100.0f) {
             self->field_0x314 = -100.0f;
             self->field_0x320 = 0.0f;
@@ -899,7 +896,7 @@ void em012_act2_5(_ENEMY_WORK *self, u8 arg1) {
             self->field_0x318 = 20.0f;
             self->field_0x324 = 0.0f;
         }
-        if (em_ground_ck_c1(self, 160.0f) != 0) {
+        if (em_ground_ck(self, 160.0f) != 0) {
             self->state++;
             self->pos.y = self->field_0x20C;
             em_move_mode_set(self, 0);
@@ -1098,19 +1095,19 @@ void em012_act2_27(_ENEMY_WORK *self, u8 arg1) {
     case 0x3:
         if (em_mot_end_ck(self) == 1) {
             self->state++;
-            em_fall_start_c1(self, 240.0f);
+            em_fall_start(self, 240.0f);
             em_mot_set(self, 4, 0, 0);
             em_move_vec2_clr(self);
             self->field_0x314 = 40.0f;
             self->field_0x318 = 60.0f;
             self->field_0x320 = -5.0f;
             self->field_0x324 = -1.0f;
-            em_move_offset_step(self, &self->field_0x1BC);
+            em_move_offset_step(self, &self->rot_0x1BC);
             break;
         }
         break;
     case 0x4:
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (self->field_0x314 < -100.0f) {
             self->field_0x314 = -100.0f;
             self->field_0x320 = 0.0f;
@@ -1119,7 +1116,7 @@ void em012_act2_27(_ENEMY_WORK *self, u8 arg1) {
             self->field_0x318 = 20.0f;
             self->field_0x324 = 0.0f;
         }
-        if (em_ground_ck_c1(self, 160.0f) != 0) {
+        if (em_ground_ck(self, 160.0f) != 0) {
             self->state++;
             self->pos.y = self->field_0x20C;
             em_move_mode_set(self, 0);
@@ -3015,8 +3012,8 @@ void em012_area_start_set(_ENEMY_WORK *self, u8 *arg1, u8 *arg2) {
 
 void em012_gauge_update(_ENEMY_WORK *self) {
     self->field_0x328 = 0;
-    if (em_mot_finished_ck_c1(self) == 1) {
-        em_gauge_period_step(self, 0.05f * (f32)(s32)self->field_0x7A4, 1, em_mot_window_base_get(self) - 0.05f);
+    if (em_mot_finished_ck(self) == 1) {
+        em_gauge_period_step(self, em_mot_window_base_get(self) - 0.05f, 0.05f * (f32)(s32)self->field_0x7A4, 1);
     }
 }
 
@@ -3104,7 +3101,7 @@ s32 em012_action_select(_ENEMY_WORK *self, u16 arg) {
             pick = 0xFF;
             break;
         }
-        if (em_pack_area_pick(self, 0, pick, arg, 0, em012_pick_tbl) == 1) {
+        if (em_pack_area_pick(self, 0, pick, arg, 0, (EmStaminaGate*)em012_pick_tbl) == 1) {
             self->field_0x1E4 = 0;
             return 1;
         }
@@ -3130,7 +3127,7 @@ s32 em012_action_select(_ENEMY_WORK *self, u16 arg) {
                 }
             }
             if (found == 0 && em_roll_cooldown_ck(self, arg, 30, cooldown) == 1) {
-                if (em_mot_finished_ck_c1(self) == 1) {
+                if (em_mot_finished_ck(self) == 1) {
                     switch (kind) {
                     case 1:
                         if (self->area_no != 9) {
@@ -3200,7 +3197,7 @@ s32 em012_action_select(_ENEMY_WORK *self, u16 arg) {
         }
     }
     if (em_area_roam_pick(self, arg) == 1) {
-        if (em_mot_finished_ck_c1(self) == 1) {
+        if (em_mot_finished_ck(self) == 1) {
             switch (kind) {
             case 1:
                 if (self->area_no != 9) {

@@ -1529,8 +1529,7 @@ extern "C" s16 menu_text_center_x(char* text, s32 center, s16 size)
 
 /* The x a block of newline-separated lines starts at so that its widest line is centred on `center`;
  * stores the number of lines in `*out_lines` when the caller wants it. */
-extern "C" s16 menu_text_block_center_x(char* text, s32 center, s16 size, s16* out_lines)
-{
+extern "C" s16 menu_text_block_center_x(char* text, s16 center, s16 size, s16* out_lines) {
     s32 lines;
     s32 widest;
     char* start;

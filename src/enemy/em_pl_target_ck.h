@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-s32 em_pl_target_ck(struct _ENEMY_WORK* enemy, struct _PLW* work);
+u32 em_pl_target_ck(struct _ENEMY_WORK* enemy, struct _PLW* work);
 #ifdef __cplusplus
 }
 #endif

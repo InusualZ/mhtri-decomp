@@ -12,7 +12,7 @@
  *   program and sends the enemy to its first/last/nearest entry), `em_prog_partner_cond_ck` (command 0x4B, the tracked
  *   partner's condition), `em_prog_sight_line_ck` (command 0x4C, `pl_coll_sweep_ck` between the enemy and its target),
  *   and the `Pl/pl_act.cpp` callees `pl_act6_52_54_61_62_ck`/`pl_act6_class_ck` (registry proposals).
- * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: em_mot_finished_ck_c1 and fn_80131BD4_c1 (retail calls without the self argument), fn_801409C8_view1 (retail passes five arguments to a one-argument definition), fn_8013BDE4_view1 (retail reads r3 of a void definition), em_flag_0x8AD_ck (the other enemy units rely on the stale void declaration in unsplit/enemy.h; removing it breaks enemy/em008_prog.cpp), fn_80125FF0_c1 costs fn_8013BE60 98.31 -> 97.83.
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_any_player_seen_ck (no direct call compiles against the owner declaration (em001_prog)); fn_801409C8 (no direct call compiles against the owner declaration (em_kind)); fn_8013BDE4 (direct call regresses fn_8013BDE4 100.00 -> 99.35).
  * RESIDUALS. Every row is written.
  *  - `fn_8013BE60` (+16 B): the in-loop exits (`return result`) each reload the result where retail branches to one
  *    shared `lha` (a goto shape, rule 8); this size difference shifts every later function, so it blocks a flip;
@@ -94,10 +94,8 @@
 #include "ai/ainpc_w.h" /* ainpc_w, owned by ai/ai_npc.cpp (rule 2) */
 #include "ai/ai_npc_motion_step_ck.h" /* ai_npc_motion_step_ck (rule 2: the owner's leaf header) */
 /* the call sites use the argument-less view: a cast call is the same direct call. */
-#define em_mot_finished_ck_c1 ((u32 (*)(void))em_mot_finished_ck)
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 #define fn_80131BD4_c1 ((u32 (*)(void))em_any_player_seen_ck)
-#define fn_80125FF0_c1 ((u32 (*)(u8, u8))fn_80125FF0)
 /* Callees the folded sources declared with different parameters: each call keeps its own view through a cast
  * (the same direct call). */
 #define fn_801409C8_view1 ((void (*)(struct _ENEMY_WORK *, u8 *, u32, u32, s32))fn_801409C8)
@@ -494,7 +492,7 @@ s16 fn_8013BE60(_ENEMY_WORK* self, u8* in, u8 id, u8 sub, s16 value) {
                 }
                 break;
             case 15:
-                if (fn_80125FF0_c1(value, cur) == 1) {
+                if (fn_80125FF0(value, cur) == 1) {
                     found = 1;
                 }
                 break;
@@ -548,7 +546,7 @@ u32 fn_8013C2B0(_ENEMY_WORK *self) {
             _ENEMY_ACTION *act = head->first;
 
             for (; act->id != 255; act++) {
-                if (fn_80125FF0_c1(self->field_0x1E0, act->id) == 1) {
+                if (fn_80125FF0(self->field_0x1E0, act->id) == 1) {
                     _ENEMY_ITEM *item = act->items;
 
                     for (; item->id != 255; item++) {
@@ -1608,7 +1606,7 @@ s16 fn_8013E464(_ENEMY_WORK *self, u8 *in) {
 
     switch (in[0]) {
     case 0:
-        if (em_mot_finished_ck_c1() == 0) {
+        if (em_mot_finished_ck(self) == 0) {
             in += (u8)fn_801406E0(53, in[0]);
             fn_8013BDE4(&in, 53, &result);
         }

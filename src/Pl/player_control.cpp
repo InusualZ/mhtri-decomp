@@ -35,7 +35,7 @@
  * SHAPES. `pl_part_model_bind` keeps the part index copy `p` in a `u8` (the `u8 part` parameter, 0..0xFF).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: player_move_start_ck: scope 0
  *   order `i`, `slot`, `pending`, `obj`, `work` | pl_part_model_bind: scope 11 order `dst`, `src`.
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): pl_net_slot_bind_c1 (direct call regresses 1 function(s), first init_player_work__Fv 100.00 -> 96.98); se_entry_request_c1 (no direct call compiles against the owner header).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: se_entry_request (the owner takes an _ENEMY_WORK* and returns SeEntry*, the Pl units pass a _PLW* and read _se_w*).
  */
 
 #include "types.h"
@@ -123,7 +123,6 @@ s32 pl_obj_ready_ck(_PLOBJ* obj);
 }
 
 /* `pl_net_slot_bind` with the slot passed as a full word, as these callers pass it. */
-#define pl_net_slot_bind_c1 ((void (*)(_PLW*, s32))pl_net_slot_bind)
 /* `isServerSlotOccupied` read back as an unsigned flag, as these callers compare it. */
 /* `isCityMode` read back as an unsigned flag, as this caller compares it. */
 /* `se_entry_request` with the player work as its sound source. */
@@ -384,7 +383,7 @@ void init_player_work(void) {
     if (system_w.field_0x7d3 == 0) {
         for (i = 0; i < max; i++, plw++) {
             memset(plw, 0, sizeof(_PLW));
-            pl_net_slot_bind_c1(plw, i);
+            pl_net_slot_bind(plw, i);
             pl_physics_rebind(plw->physics_0x13C, plw);
         }
         return;
@@ -394,13 +393,13 @@ void init_player_work(void) {
             memset(plw, 0, sizeof(_PLW));
             if (GameMode_ck() == 2) {
                 if (i == (s8)my_player_no()) {
-                    pl_net_slot_bind_c1(plw, i);
+                    pl_net_slot_bind(plw, i);
                     if (plw->physics_0x13C != NULL) {
                         pl_physics_rebind(plw->physics_0x13C, plw);
                     }
                 }
             } else if (GameMode_ck() == 3 || (u32)isServerSlotOccupied(i) == 1 || i == (s8)my_player_no()) {
-                pl_net_slot_bind_c1(plw, i);
+                pl_net_slot_bind(plw, i);
                 if (plw->physics_0x13C != NULL) {
                     pl_physics_rebind(plw->physics_0x13C, plw);
                 }
@@ -414,7 +413,7 @@ void init_player_work(void) {
     } else {
         for (i = 0; i < max; i++, plw++) {
             memset(plw, 0, sizeof(_PLW));
-            pl_net_slot_bind_c1(plw, i);
+            pl_net_slot_bind(plw, i);
             pl_physics_rebind(plw->physics_0x13C, plw);
         }
     }

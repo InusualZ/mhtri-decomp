@@ -523,7 +523,7 @@ u32 quest_move_state_valid_ck(void) {
 
 /* The state code itself: the low seven bits of that same byte, or 0xFF when the slot has no move work
  * or no state. */
-u32 quest_move_state_get(void) {
+u8 quest_move_state_get(void) {
     Q_MoveWork* work = (Q_MoveWork*)get_move_work_adrs(0);
     u8 state;
 

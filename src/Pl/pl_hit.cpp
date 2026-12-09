@@ -59,7 +59,6 @@
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: hit_registry_update: hoisted
  *   `npc`, `body`, `plw`, `em`, `count`, `i`, `target` | hit_damage_em: scope 0 order `build`, `cut_ok`, `damage`,
  *   `side_kind`, `status`, `heavy`, `halved`, `rates`, `plw`, `mask`, `wear`, `half`.
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): pl_act_held_ck_c1 (no direct call compiles against the owner header).
  */
 
 #pragma optimization_level 4
@@ -135,7 +134,6 @@
 
 /* `pl_act_held_ck`: the owner (`Pl/pl_act.cpp`, declared in `Pl/pl_act.h`) defines a second, unused parameter its callers
  * never load, so the call goes through a one-parameter view of the same address (as in `Pl/pl_act_step.cpp`). */
-#define pl_act_held_ck_c1 ((u32 (*)(_PLW*))pl_act_held_ck)
 
 /* `em_water_check` (`enemy/fn_8012EC74.h` spells its return `f32`): the caller tests an integer, so it goes through a
  * `u32` view of the same address. */
@@ -406,7 +404,7 @@ extern "C" void hit_registry_update(void)
                         if (pl_act_kind7_ck(plw) == 0) {
                             continue;
                         }
-                    } else if (pl_act_held_ck_c1(plw) == 1) {
+                    } else if (pl_act_held_ck(plw) == 1) {
                         continue;
                     }
                     if ((((hit->owner_kind_0x06 != 0 || hit->owner_0x10 != plw)
@@ -1793,7 +1791,7 @@ extern "C" s32 em_part_sphere_get(_ENEMY_WORK* em, EmWeakPoint* part, PlCapsule*
     if (part->joint == 1000) {
         sphere->radius = part->radius * get_em_scale(em);
         sphere->pos = em->pos;
-        cpSetRotMatrix((_CP_VECTOR*)&em->field_0x1BC, &mtx);
+        cpSetRotMatrix(&em->rot_0x1BC, &mtx);
         mulVecMat(&ofs, &mtx);
         sphere->pos.x += ofs.x;
         sphere->pos.y += ofs.y;

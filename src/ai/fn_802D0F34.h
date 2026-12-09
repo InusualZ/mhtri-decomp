@@ -53,7 +53,7 @@ void hit_attack_list_push(struct _HIT_W* hit);
 void hit_data_apply(struct _HIT_W* hit, struct _HIT_DATA* data);
 void hit_flags_clear(struct _HIT_W* hit);
 void eft_rot_vec_copy(struct _CP_VECTOR* dst, struct _CP_VECTOR* src);
-void eft004_key_spawn(u8 id, nw4r::math::VEC3* pos, s32 a, u8 area, s32 b, f32 scale);
+void eft004_key_spawn(u8 type, nw4r::math::VEC3* pos, f32 scale, u32 param, u8 flag, u8 key);
 void eft013_npc_place(struct _AINPC_W* self, nw4r::math::VEC3* pos, u32 a, f32 scale, u32 b);
 void vec3_move_damp(nw4r::math::VEC3* from, nw4r::math::VEC3* to, nw4r::math::VEC3* dir, f32 k,
                   nw4r::math::VEC3* out);

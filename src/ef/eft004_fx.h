@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* 0x801006A0 - spawns an effect from a vector, then stamps its key byte (its callers load the scale third). */
-void eft004_key_spawn(u8 type, nw4r::math::VEC3* pos, u32 param, u8 flag, u8 key, f32 scale);
+void eft004_key_spawn(u8 type, nw4r::math::VEC3* pos, f32 scale, u32 param, u8 flag, u8 key);
 
 #ifdef __cplusplus
 }

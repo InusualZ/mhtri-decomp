@@ -538,8 +538,7 @@ void pl_parts_color_set(_PLW* plw, u8 idx, s32 val);
 /* 0x80269AC4 (0x314): binds a player work to the network slot `slot`: resets its record, takes its look from the
  * mode's source (the demo hook, the arena, the server-select peer card or the user data), builds its model rig and
  * resets its motion, position and equipment models. */
-void pl_net_slot_bind(_PLW* plw, s32 slot)
-{
+void pl_net_slot_bind(_PLW* plw, s32 slot) {
     plw->chunk_ofs = slot;
     plw->slot_active = 1;
     plw->field_0xB04 = 0;
@@ -5265,8 +5264,7 @@ extern "C" s32 pl_item_pouch_ok_ck(struct _PLW* plw, u16 id)
 }
 
 /* Sums the weapon records' `bonus_0x07` column and folds the skill tiers in, clamped to 0..6. */
-extern "C" u8 pl_gun_recoil_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, s8* out)
-{
+extern "C" u8 pl_gun_recoil_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, u8* out) {
     s32 value;
 
     *out = 0;
@@ -5312,8 +5310,7 @@ extern "C" u8 pl_gun_recoil_get(struct _PLW* plw, struct _EQUIP* equip0, struct 
 }
 
 /* Sums the weapon records' `bonus_0x09` column plus a fixed 3, clamped to 0..9. */
-extern "C" u8 pl_gun_reload_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, s8* out)
-{
+extern "C" u8 pl_gun_reload_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, u8* out) {
     s32 value;
 
     *out = 0;
@@ -5357,8 +5354,7 @@ extern "C" u8 pl_gun_reload_get(struct _PLW* plw, struct _EQUIP* equip0, struct 
 }
 
 /* The two weapon records' elemental bonus product, scaled by 1/100. */
-extern "C" f32 pl_gun_deviation_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, s8* out)
-{
+extern "C" f32 pl_gun_deviation_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1, u8* out) {
     f32 value;
 
     *out = 0;
@@ -10306,7 +10302,7 @@ extern "C" s32 fn_8027E1E4(_PLW* self) {
 }
 
 /* Reports the +0x396 timer, or the live player work through the hold test. */
-extern "C" u32 pl_act_held_ck(_PLW* self, s32 unused) {
+extern "C" u32 pl_act_held_ck(_PLW* self) {
     if (self->field_0x396 > 0) {
         return 1;
     }

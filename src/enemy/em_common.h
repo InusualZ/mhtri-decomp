@@ -16,7 +16,7 @@ extern "C" {
 
 void CancelFade(struct _ENEMY_WORK *self);
 
-void em_mot_set(struct _ENEMY_WORK* self, s32 a, s32 b, s32 c);
+void em_mot_set(struct _ENEMY_WORK* self, s32 motion, s32 start, s32 frame);
 
 /* 0x8012F504 - the five-argument motion setter `em_mot_set` tail-calls; `em_mot_set` narrows its second argument to
  * u16 (`clrlwi r4,r4,16`) first, so the owner's first argument is u16. */
@@ -33,7 +33,7 @@ u8 em_data_kind_get(struct _ENEMY_WORK* self);
 
 void em_move_mode_set(struct _ENEMY_WORK *self, u32 a);
 
-void em_fall_start(struct _ENEMY_WORK *self);
+void em_fall_start(struct _ENEMY_WORK* self, f32 lift);
 
 void em_status_set(struct _ENEMY_WORK* self, u8 kind);
 
@@ -49,7 +49,7 @@ u32 em_turn_to_target(struct _ENEMY_WORK *self, u32 a);
 
 void em_turn_in_window(struct _ENEMY_WORK* self, f32 lo, f32 hi, s32 angle);
 
-u32 em_approach_step(struct _ENEMY_WORK* self, s32 a, s32 b);
+u32 em_approach_step(struct _ENEMY_WORK* self, u16 yaw_offset, u16 step);
 
 void em_lift_start(struct _ENEMY_WORK *self);
 

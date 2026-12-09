@@ -10,8 +10,9 @@ extern "C" {
 #endif
 /* 0x802B0430 */
 f32 stg_area_ceiling_get(u8 id);
-/* 0x802B43A8 */
-void stg_ground_impact_set(nw4r::math::VEC3*, u8, u16);
+/* 0x802B43A8 - `origin` is the caller's position (`&self->pos`; the body reads its +0x8 float against the height
+ * table), `kind` the effect kind and `flags` the joint-order flags. */
+void stg_ground_impact_set(nw4r::math::VEC3* origin, u8 kind, u16 flags);
 #ifdef __cplusplus
 }
 #endif

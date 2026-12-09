@@ -13,7 +13,7 @@
  *   `kakou_data` and `deco_sei_tbl_ptr` are the map's names (make, upgrade and decoration recipe tables), and
  *   `lb_screen15_step` was named by the hub pass.  GUESS (from each body and its callers): every `lb_smith_*` function,
  *   `lb_smith_menu_tmpls` and every `LbSmith*` type; the foreign callees this unit named are in the name registry.
- * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: lobby_net_profile_part1_send, lb_kakou_icon_build, lb_equip_cell_draw (arity or types differ from the owner's prototype, no direct call compiles); chk_pointer costs lb_smith_pl_turn_step 96.86 -> 95.14; lb_equip_page_draw_c1 costs lb_smith_make_draw 100 -> 98.97; menu_text_block_center_x_c1 costs lb_smith_attach_goods_draw 100 -> 99.25; lb_cmd_pressed_ck costs lb_smith_attach_step 100 -> 99.13.
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: lobby_net_profile_part1_send (no direct call compiles against the owner declaration (lb_npc)); lb_kakou_icon_build (no direct call compiles against the owner declaration (lb_pane_ui)); lb_equip_cell_draw (no direct call compiles against the owner declaration (lb_pane_ui)); lb_equip_page_draw (direct call regresses lb_eqshop_goods_screen_draw 98.03 -> 97.71).
  * RESIDUALS. Register colouring or instruction scheduling only, unless noted:
  *  - `lb_smith_make_page_build`, `lb_smith_detach_list_build`: the loop's saved registers (the declaration orders are the best a hill climb found);
  *  - `lb_smith_deco_draw`, `lb_smith_attach_draw`, `lb_smith_detach_draw`, `lb_smith_kakou_draw`: retail computes the
@@ -46,7 +46,7 @@
  * SHAPES. `lb_smith_kakou_step` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. lb_smith_make_step declares its locals in the order regsim plan 1 gave (99.98 -> 100).
  * SHAPES. `lb_smith_kakou_open` picks its list slot with an if/else assignment of the `u8` (a `?:` narrows through r0).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lobby_net_profile_part1_send_c1 (no direct call compiles against the owner header); lb_kakou_icon_build_c1 (no direct call compiles against the owner header); lb_equip_cell_draw_c1 (no direct call compiles against the owner header); lb_equip_page_draw_c1 (direct call regresses 1 function(s), first lb_smith_make_draw 100.00 -> 98.97); menu_text_block_center_x_c1 (direct call regresses 1 function(s), first lb_smith_attach_goods_draw 100.00 -> 99.25).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lobby_net_profile_part1_send_c1 (no direct call compiles against the owner header); lb_kakou_icon_build_c1 (no direct call compiles against the owner header); lb_equip_cell_draw_c1 (no direct call compiles against the owner header); lb_equip_page_draw_c1 (direct call regresses 1 function(s), first lb_smith_make_draw 100.00 -> 98.97); menu_text_block_center_x (direct call regresses 1 function(s), first lb_smith_attach_goods_draw 100.00 -> 99.25).
  */
 #include "types.h"
 
@@ -296,7 +296,6 @@ LbSmithRecipe* deco_sei_tbl_ptr;
 #define lb_kakou_icon_build_c1 ((u16 (*)(_EQUIP*, s32, _EQUIP*, s32*))lb_kakou_icon_build)
 #define lb_equip_cell_draw_c1 ((void (*)(u16, _EQUIP*, u8))lb_equip_cell_draw)
 #define lb_equip_page_draw_c1 ((void (*)(struct LbScrollWork*, s32))lb_equip_page_draw)
-#define menu_text_block_center_x_c1 ((s16 (*)(char*, s16, s16, s16*))menu_text_block_center_x)
 
 extern "C" {
 
@@ -2777,7 +2776,7 @@ void lb_smith_attach_goods_draw(LbSmithWork* self, s32 active)
             text = (s8*)LbStr(3, 0x6E);
         }
         spr_data_copy(&spr, get_lsp_data(0x1938, NULL));
-        pos.x = menu_text_block_center_x_c1((char*)text, base.x + spr.pos.x + (spr.width >> 1), 0x12, &lines);
+        pos.x = menu_text_block_center_x((char*)text, base.x + spr.pos.x + (spr.width >> 1), 0x12, &lines);
         pos.y = base.y + spr.pos.y + (spr.height >> 1);
         pos.y -= (s16)(lines * 9);
         font_set_size(0x12, 0x12);

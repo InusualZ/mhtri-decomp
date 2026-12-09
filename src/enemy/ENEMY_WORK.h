@@ -17,6 +17,14 @@ struct _se_w;
  * definition; this header only needs the pointer's type, so it forward-declares it). */
 struct _PLW;
 
+/* One stamina gate: the stamina threshold (0: the anger state) and the rate it yields; a threshold of 0xFFFF
+ * closes the list.
+ * size: 0x4 */
+struct EmStaminaGate {
+    /* +0x0 */ u16 threshold;
+    /* +0x2 */ u16 rate;
+};
+
 /* One 0x03-byte entry of the enemy program table `_ENEMY_WORK::prog_0xA00` points at (`fn_8013F764`
  * indexes it with a stride of 3: `entries[count - 1 - index]`, or `entries[index]` when the
  * `field_0x9FD` bit is clear).
@@ -405,9 +413,14 @@ struct _ENEMY_WORK {
                                          * `enemy/em030_prog.cpp`'s `fn_801B0810` copies the matching
                                          * record's `pos` into, and the aim point `fn_801D75D0`
                                          * copies the target record's position into (`enemy/em007_act.cpp`) */
-    /* +0x1BC */ u32 field_0x1BC;       /* a rotation angle (wraps at 0x10000) */
-    /* +0x1C0 */ u32 field_0x1C0;       /* the second rotation angle `em_angle_approach` steps */
-    /* +0x1C4 */ u32 field_0x1C4;       /* the third rotation angle */
+    union {
+        struct {
+            /* +0x1BC */ u32 field_0x1BC;       /* a rotation angle (wraps at 0x10000) */
+            /* +0x1C0 */ u32 field_0x1C0;       /* the second rotation angle `em_angle_approach` steps */
+            /* +0x1C4 */ u32 field_0x1C4;       /* the third rotation angle */
+        };
+        /* +0x1BC */ _CP_VECTOR rot_0x1BC;      /* the three angles as the triple the move helpers take */
+    };
     /* +0x1C8 */ u32 field_0x1C8;       /* bit 0x80 suppresses `fn_8012C6F4` */
     /* +0x1CC */ f32 field_0x1CC;       /* the seat-preference weight `enemy/em034_prog.cpp`'s
                                         * `fn_801B4D14` scales by 0.85/1.3/1.1 for the seat mode

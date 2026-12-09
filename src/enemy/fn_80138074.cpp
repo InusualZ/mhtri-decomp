@@ -957,7 +957,7 @@ void em_pl_distance_update(EnemyWork* self) {
 
     for (i = 0; i < max; i++, move++) {
         if (move->field_0x00 != 0 && em_pl_slot_leaving_ck(move->field_0x08) == 0) {
-            if (em_pl_target_ck(self, move) == 0) {
+            if (em_pl_target_ck(self, (_PLW*)move) == 0) {
                 self->field_0x454[i] = (-1.0f);
             } else {
                 self->field_0x454[i] = vec3_distance(&self->field_0x188, &move->field_0x3C);

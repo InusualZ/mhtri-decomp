@@ -53,7 +53,6 @@
  * FLAGS. snd_quest_bgm_set: scoped `#pragma optimization_level 4` (98.78 -> 100, size equal).
  * SHAPES. fn_800F06AC: `bank` is a `u16` holding the u8 bank index `p[1]` (it indexes the bank-name table).
  * SHAPES. `pl_weapon_se_bank_load` takes the hill-climbed declaration order.
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): snd_se_level_set_c1 (direct call regresses 1 function(s), first set_SE_volume__FUc 100.00 -> 94.74).
  */
 
 #include "types.h"
@@ -2335,11 +2334,10 @@ extern "C" u8 snd_stream_bgm_flag_get(s32 channel, u32 id)
 }
 
 /* Cast view: retail's prototype takes the SE level as an `s16` (the call sign-extends it); the owner declares `s32`. */
-#define snd_se_level_set_c1 ((void (*)(s16))snd_se_level_set)
 
 void set_SE_volume(u8 index)
 {
-    snd_se_level_set_c1(se_volume_table[index]);
+    snd_se_level_set(se_volume_table[index]);
     fn_800F2A1C(se_volume_table[index], 1);
 }
 

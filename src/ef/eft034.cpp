@@ -12,7 +12,6 @@
  *   callers.  The map has only `fn_` stems for the rest, so plain definitions are `extern "C"`.
  * RESIDUALS. none.
  * SHAPES. the 76-byte work block `eft_res_slot_get(76)` pools (`Eft034Work`).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): EFT_GROUND_BURST (direct call regresses 1 function(s), first fn_802F3D94 100.00 -> 95.90).
  */
 
 #include "types.h"
@@ -115,8 +114,6 @@ Vec eft034_ray_tip_offsets[3] = {
 
 /* The by-value spelling of the out-pointer vector subtraction (the result pointer is the hidden first argument). */
 
-/* `eft004_key_spawn` (`ef/eft004_fx.cpp`'s ground burst) with its scale third: every caller loads f1 between r4 and r5. */
-#define EFT_GROUND_BURST ((void (*)(u8, nw4r::math::VEC3*, f32, u32, u8, u8))eft004_key_spawn)
 
 #pragma peephole off
 #pragma optimization_level 4
@@ -293,8 +290,8 @@ extern "C" void fn_802F3D94(_EFT* self)
             self->field_0x06++;
             fx = work->target_0x18;
             fx.y = 5.0f + work->floor_0x48;
-            EFT_GROUND_BURST(2, &fx, 0.6f, 0, plw->area_0x16, 1);
-            EFT_GROUND_BURST(1, &fx, 0.6f, 0, plw->area_0x16, 1);
+            eft004_key_spawn(2, &fx, 0.6f, 0, plw->area_0x16, 1);
+            eft004_key_spawn(1, &fx, 0.6f, 0, plw->area_0x16, 1);
             if (self->area_0x44 == get_now_areano()) {
                 se_req_orb(0, &fx);
             }
@@ -318,7 +315,7 @@ extern "C" void fn_802F3D94(_EFT* self)
             fx = work->target_0x18;
             self->pos_0x18 = fx;
             fx.y = 5.0f + work->floor_0x48;
-            EFT_GROUND_BURST(2, &fx, 1.2f, 0, plw->area_0x16, 1);
+            eft004_key_spawn(2, &fx, 1.2f, 0, plw->area_0x16, 1);
             if (self->area_0x44 == get_now_areano()) {
                 se_req_orb(1, &fx);
             }
@@ -381,8 +378,8 @@ extern "C" void fn_802F3D94(_EFT* self)
             if (Pl_frame_check(plw, 1, 26.0f, 0.0f) != 0) {
                 fx = work->target_0x18;
                 fx.y = 5.0f + work->floor_0x48;
-                EFT_GROUND_BURST(2, &fx, 0.6f, 0, plw->area_0x16, 1);
-                EFT_GROUND_BURST(1, &fx, 0.6f, 0, plw->area_0x16, 1);
+                eft004_key_spawn(2, &fx, 0.6f, 0, plw->area_0x16, 1);
+                eft004_key_spawn(1, &fx, 0.6f, 0, plw->area_0x16, 1);
                 if (self->area_0x44 == get_now_areano()) {
                     se_req_orb(1, &fx);
                 }
@@ -421,8 +418,8 @@ extern "C" void fn_802F3D94(_EFT* self)
         if ((self->timer_0x0C & 7) == 0) {
             fx = self->pos_0x18;
             fx.y = work->target_0x18.y;
-            EFT_GROUND_BURST(2, &fx, 1.2f, 0, plw->area_0x16, 1);
-            EFT_GROUND_BURST(1, &fx, 1.2f, 0, plw->area_0x16, 1);
+            eft004_key_spawn(2, &fx, 1.2f, 0, plw->area_0x16, 1);
+            eft004_key_spawn(1, &fx, 1.2f, 0, plw->area_0x16, 1);
             if (self->area_0x44 == get_now_areano()) {
                 se_slot_req_pos(0, 37, &fx);
             }
@@ -443,8 +440,8 @@ extern "C" void fn_802F3D94(_EFT* self)
                 fx = self->pos_0x18;
                 fx.y = 5.0f + work->floor_0x48;
                 eft034_throw_start(self, 0);
-                EFT_GROUND_BURST(2, &fx, 2.5f, 0, plw->area_0x16, 1);
-                EFT_GROUND_BURST(13, &fx, 1.4f, 0, plw->area_0x16, 1);
+                eft004_key_spawn(2, &fx, 2.5f, 0, plw->area_0x16, 1);
+                eft004_key_spawn(13, &fx, 1.4f, 0, plw->area_0x16, 1);
                 if (self->area_0x44 == get_now_areano()) {
                     se_req_orb(2, &fx);
                 }

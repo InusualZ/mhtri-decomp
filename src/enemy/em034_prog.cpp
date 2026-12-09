@@ -29,6 +29,7 @@
  * SHAPES. `fn_801B4694` keeps the random phase and the seat count in a `u32` and narrows both operands in the bound test
  *   (`(u8)index < (u8)count`).
  * SHAPES. `fn_801B47A4` keeps `count` in a `u32` and `i`/`j` in `u16` (loop counters over the area records, each below 0x100).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: eft_rot_vec_copy (no direct call compiles against the owner declaration (eft002)).
  */
 
 #include "ef/eft_rot_vec_copy.h" /* eft_rot_vec_copy (rule 2: the owner's header) */
@@ -63,11 +64,9 @@
 #include "enemy/fn_801B0010.h"
 #include "enemy/em005_act.h"
 #include "enemy/em007_act.h"
-#define em_pl_target_ck fn_8012D0B4_hidden_fn_8012BDF4_h
 #define em_pl_slot_leaving_ck fn_8012D1A8_hidden_fn_8012BDF4_h
 #include "enemy/fn_8012BDF4.h"
 #undef em_pl_slot_leaving_ck
-#undef em_pl_target_ck
 #include "enemy/fn_801251D0.h" /* EmGroundRec + fn_80125F54 (rule 1/2: their owner) */
 #include "ai/ainpc.h"   /* `_AINPC_W` (rule 1) */
 #include "ai/ainpc_w.h" /* `ainpc_w`, owned by ai/ai_npc.cpp (rule 2) */
@@ -93,7 +92,6 @@
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 #define eft_rot_vec_copy_c1 ((void (*)(void*, void*))eft_rot_vec_copy)
-#define fn_8012D0B4_c1 ((u32 (*)(struct _ENEMY_WORK*, void*))em_pl_target_ck)
 /* Callees the folded sources declared with different parameters: each call keeps its own view through a cast
  * (the same direct call). */
 
@@ -137,7 +135,7 @@ void vec_to_mh_vec3(nw4r::math::VEC3* dst, Vec* src);
 
 /* the mangled callees, at their real signatures (rule 9). */
 u32 em_act_ck(_ENEMY_WORK*, u8, u8);
-s32 em_die_ck(struct _ENEMY_WORK* self);
+u32 em_die_ck(struct _ENEMY_WORK* self);
 u16 em_get_mot_no(struct _ENEMY_WORK* self);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
@@ -394,7 +392,7 @@ extern "C" void fn_801B47A4(_ENEMY_WORK* self) {
             area = (EmAreaWork*)get_move_work_adrs(2);
             for (i = 0; i < max; i++) {
                 if (area->active != 0 && em_pl_slot_leaving_ck(area->field_0x008) == 0 &&
-                    fn_8012D0B4_c1(self, area) != 0) {
+                    em_pl_target_ck(self, (_PLW*)area) != 0) {
                     for (j = 0; j < count; j++) {
                         if (j >= 0x0A) {
                             break;
@@ -1623,7 +1621,7 @@ extern "C" void fn_801B6C84(_ENEMY_WORK* self, s8* out_state, s8* out_flag) {
         *out_flag = 0;
         if (em_ground_rec_find(self->field_0x01A, &rec) == 1) {
             self->pos = rec.pos_0x08;
-            eft_rot_vec_copy_c1(&self->field_0x1BC, &rec.field_0x14);
+            eft_rot_vec_copy_c1(&self->rot_0x1BC, &rec.field_0x14);
         }
     } else {
         em_move_mode_set(self, 0);

@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void em_fall_start(struct _ENEMY_WORK* self);
+void em_fall_start(struct _ENEMY_WORK* self, f32 lift);
 #ifdef __cplusplus
 }
 #endif

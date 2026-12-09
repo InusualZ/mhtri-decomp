@@ -46,7 +46,6 @@
  *   Map rows already named (GUESS, from their bodies): the `em020_*` handlers the map carries, lobby_net_err_draw,
  *   em020_profile_send, releaseRemotePlayerParts, sendMemberJoinNotice, handleLobbyNetMessage, dropLobbyMail,
  *   addFriendNotice.  Foreign callees named by this unit are GUESS names too.
- * RESIDUALS (call-shape casts). remaining cast em_eft_fx_spawn_c1 (f32 set before the u32, evaluation order) costs em020_walk_approach 100 -> 99.39 when spelled as the owner's (type, id, timer, scale).
  * RESIDUALS.
  *  - `lobby_net_update`: 3044 B vs 3008 B; case 0 falls into case 1 with `i == -1` (the pre-switch value) selecting
  *    case 1's own roster-state tests, so case 0 skips them as retail's branch does: one extra compare and branch,
@@ -185,7 +184,6 @@
 #include "menu/pig_name_set.h"
 #include "menu/quest_info_text_get.h"
 /* callees main declares with another signature: the calls go through these views (the same direct call). */
-#define em_eft_fx_spawn_c1 ((void (*)(struct _ENEMY_WORK*, u32, u32, f32, u32))em_eft_fx_spawn)
 
 /* The user-data accessor `em020_init` installs: the base accessor with its own destructor and attach hook (its
  * table is `.data` 0x805EE3F8).  size: 0xC (`operator new(0xC)`) */
@@ -1150,7 +1148,7 @@ void em020_blast(_ENEMY_WORK* self)
         if (em_frame_check(self, 3, 6.0f, 80.0f) == 1 && (system_w.field_0x0c & 3) == 0)
             eft_em_spawn(self, 2, 0x17, &pos, 1.0f);
         if (em_frame_check(self, 0, 228.0f, 0.0f) == 1)
-            draw_shape_arm((u32)self, 0x18, 0xA);
+            draw_shape_arm(self, 0x18, 0xA);
         if (em_frame_check(self, 0, 228.0f, 0.0f) == 1)
             eft_em_spawn(self, 0, 0x17, &pos, 1.0f);
         if (em_frame_check(self, 3, 230.0f, 580.0f) == 1) {
@@ -1246,7 +1244,7 @@ void em020_walk_approach(_ENEMY_WORK* self, u8 kind, u8 end, u8 fast)
                 em_hit_window_set_default(self, 1, 0x20);
             if (em_frame_check(self, 0, 370.0f, 0.0f) == 1 || em_frame_check(self, 0, 680.0f, 0.0f) == 1 ||
                 em_frame_check(self, 0, 990.0f, 0.0f) == 1)
-                em_eft_fx_spawn_c1(self, 2, 0x25, 2.0f, 0x28);
+                em_eft_fx_spawn(self, 2, 0x25, 2.0f, 0x28);
         } else {
             if (em_frame_check(self, 0, 180.0f, 0.0f) == 1)
                 em_hit_window_set_default(self, 0, 0x18);
@@ -3127,7 +3125,7 @@ void em020_map_area_action_set(struct _ENEMY_WORK* self)
 /* 0x803754EC (0x8): Sets the accessor's flag word to 3 once it is installed. */
 void Em020UserData::Attach()
 {
-    em_res_user_data_flag_set((struct _ENEMY_WORK*)this, 3);
+    em_res_user_data_flag_set(this, 3);
 }
 
 extern "C" {

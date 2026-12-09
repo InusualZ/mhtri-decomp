@@ -131,7 +131,7 @@ void menu_frame_draw_blocks(IdValue* items, MenuListEntry* entries, s8 row, s8 r
 void menu_item_row_draw_values(u16* item, struct _mh_ivec2_* pos, s32 a, s32 b);
 /* 0x802A9558 - the x a text block of `size`-pixel glyphs is centred on around `center`; `out_lines` gets its line
  * count. */
-s16 menu_text_block_center_x(char* text, s32 center, s16 size, s16* out_lines);
+s16 menu_text_block_center_x(char* text, s16 center, s16 size, s16* out_lines);
 /* 0x802A907C - draws the yes/no dialog row at layout `id` with the answer `sel` (0 = yes) highlighted.  GUESS name. */
 void menu_yes_no_draw(u16 id, s32 sel);
 /* 0x802AA4F4 - draws `spr` additively, its alpha scaled by the cockpit blink factor.  GUESS name. */

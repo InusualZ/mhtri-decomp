@@ -93,9 +93,9 @@
  *   C linkage keeps one symbol.  `AINPC_VIEW` names `ainpc_w` through the view; the setup functions read it directly
  *   where retail addresses `ainpc_w@l` and through a local pointer elsewhere.  Unifying the views removes the namespace.
  *  - A callee whose retail caller passes a wider or narrower type than its declaration is called through a `_c1`/`_u16`
- *    cast view (`quest_move_state_get_c1`, `em_roster_area_use_take`,
+ *    cast view (`quest_move_state_get`, `em_roster_area_use_take`,
  *    `AINPC_SELECTOR_SET`, `fn_802D89D4`); one whose retail caller loads the float argument earlier is called
- *    with the float moved forward (`AINPC_KEY_SPAWN`, `AINPC_FX_SPAWN`, playbook 178), and the view header spells
+ *    with the float moved forward (`eft004_key_spawn`, `AINPC_FX_SPAWN`, playbook 178), and the view header spells
  *    `coll_wall_slide`, `vec3_move_damp`, `mhchar_motion_set` and `hit_data_apply` in their owners' parameter order.
  *  - Retail's signed `cmpwi` on a `u8` field or `u8` argument is a `switch` (the promoted operand,
  *    playbook 209), its case bodies in retail's layout order; a run of identical
@@ -118,7 +118,7 @@
  * RESIDUALS. mwcc-debugger dump, `fn_802D6A00`: regsim 1/7 callee-saved, 36/36 volatile, best plan cost 4; first
  *            divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`; size differs from retail (300 B vs 304 B)
  * SHAPES. ai_npc_item_stock_get declares `i` first after `self` (regsim's plan order; row 100 %).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): AINPC_FX_SPAWN (direct call regresses 3 function(s), first ai_npc_step83_arm 100.00 -> 97.24); quest_move_state_get_c1 (direct call regresses 1 function(s), first ainpc_start 100.00 -> 99.25); AINPC_SELECTOR_SET (direct call regresses 1 function(s), first fn_802D3398 98.09 -> 97.00); AINPC_KEY_SPAWN (direct call regresses 1 function(s), first fn_802D4248 100.00 -> 79.68).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: fn_8010072C (no direct call compiles against the owner declaration (link)); fn_802D41E0 (direct call regresses fn_802D41E0 100.00 -> 86.88).
  */
 
 #pragma optimization_level 4
@@ -562,7 +562,6 @@ namespace view_fn_802D0F34 {
 /* `ainpc_w` seen through this view's record (`ai/ainpc_w.h` declares it with `ai/ainpc.h`'s tag). */
 #define AINPC_VIEW (*(_AINPC_W*)&::ainpc_w)
 /* `quest_move_state_get` hands back a byte (its callers store r3 as is). */
-#define quest_move_state_get_c1 ((u8 (*)(void))quest_move_state_get)
 /* `em_roster_area_use_take` answers a byte (its callers test it with `clrlwi`). */
 
 #pragma peephole off
@@ -728,7 +727,7 @@ void ainpc_start(_AINPC_W* self)
     self->field_0x3DA = 0;
     self->field_0x3DC = 0;
     self->field_0x33A = fn_802D7C6C(self->field_0x342 = lb_param_w.sub_0x30);
-    self->field_0x420 = quest_move_state_get_c1();
+    self->field_0x420 = quest_move_state_get();
     self->formation_0x41C = (AINPCFormation*)lbl_805D4358[self->field_0x420];
     self->field_0x422 = 0;
     self->field_0x424 = 0;
@@ -10489,8 +10488,6 @@ void fn_802D4238(struct _AINPC_W* self)
     self->field_0x378 = 0;
 }
 
-/* `eft004_key_spawn` (`ef/eft004_fx.cpp`) with its scale third: retail loads f1 between r4 and r5. */
-#define AINPC_KEY_SPAWN ((void (*)(u8, nw4r::math::VEC3*, f32, s32, u8, s32))eft004_key_spawn)
 
 /* 0x802D4248 - spawns the attack's effect: takes the joint's world position (or the record's own),
  * drops it by the entry's offset and maps the attack kind onto the effect id the emitter takes. */
@@ -10516,7 +10513,7 @@ void fn_802D4248(struct _AINPC_W* self, u8 a1, u8 kind, u32 joint, s32 effect, f
         case 0:
         case 17:
             code = 1;
-            AINPC_KEY_SPAWN(2, &pos, scale, effect, self->area, 2);
+            eft004_key_spawn(2, &pos, scale, effect, self->area, 2);
             break;
         case 6:
         case 7:
@@ -10525,7 +10522,7 @@ void fn_802D4248(struct _AINPC_W* self, u8 a1, u8 kind, u32 joint, s32 effect, f
             break;
         case 18:
             code = 1;
-            AINPC_KEY_SPAWN(2, &pos, scale, effect, self->area, 2);
+            eft004_key_spawn(2, &pos, scale, effect, self->area, 2);
             break;
         case 40:
             code = 0x0E;
@@ -10533,20 +10530,20 @@ void fn_802D4248(struct _AINPC_W* self, u8 a1, u8 kind, u32 joint, s32 effect, f
         case 42:
         case 43:
         case 44:
-            AINPC_KEY_SPAWN(0x23, &pos, scale, effect, self->area, 3);
+            eft004_key_spawn(0x23, &pos, scale, effect, self->area, 3);
             return;
         case 45:
-            AINPC_KEY_SPAWN(0x23, &pos, scale, effect, self->area, 1);
+            eft004_key_spawn(0x23, &pos, scale, effect, self->area, 1);
             return;
         case 46:
-            AINPC_KEY_SPAWN(2, &pos, scale, effect, self->area, 1);
+            eft004_key_spawn(2, &pos, scale, effect, self->area, 1);
             return;
         case 47:
-            AINPC_KEY_SPAWN(1, &pos, scale, effect, self->area, 1);
-            AINPC_KEY_SPAWN(2, &pos, scale, effect, self->area, 1);
+            eft004_key_spawn(1, &pos, scale, effect, self->area, 1);
+            eft004_key_spawn(2, &pos, scale, effect, self->area, 1);
             return;
         case 48:
-            AINPC_KEY_SPAWN(1, &pos, scale, effect, self->area, 1);
+            eft004_key_spawn(1, &pos, scale, effect, self->area, 1);
             return;
         }
     } else {
@@ -10575,7 +10572,7 @@ void fn_802D4248(struct _AINPC_W* self, u8 a1, u8 kind, u32 joint, s32 effect, f
             break;
         }
     }
-    AINPC_KEY_SPAWN(code, &pos, scale, effect, self->area, 2);
+    eft004_key_spawn(code, &pos, scale, effect, self->area, 2);
 }
 }
 }  /* namespace view_fn_802D0F34 */

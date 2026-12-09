@@ -4128,7 +4128,7 @@ u8* stg_impact_joints_b[4] = {stg_impact_joints_b0, stg_impact_joints_b1, stg_im
 }
 
 /* Seats the map/area's joint effects on the `shell_set_func_ptr` job table. */
-extern "C" void stg_ground_impact_set(MHchar* chr, u8 kind, u16 flags)
+extern "C" void stg_ground_impact_set(nw4r::math::VEC3* origin, u8 kind, u16 flags)
 {
     nw4r::math::VEC3 pos;
     s8 order[3];
@@ -4153,7 +4153,7 @@ extern "C" void stg_ground_impact_set(MHchar* chr, u8 kind, u16 flags)
         return;
     }
     for (band = 0; band < 3; band++) {
-        if (chr->pos_0x04.y < thresholds[band]) {
+        if (origin->z < thresholds[band]) {
             break;
         }
     }

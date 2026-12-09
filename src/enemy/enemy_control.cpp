@@ -832,7 +832,7 @@ void emc_marker_replay(_ENEMY_MINI_WORK* mini, u8 team, u8 entry, u16 order, u8 
                 work->pos = *pos;
             }
             if (flags & 4) {
-                eft_rot_vec_copy((_CP_VECTOR*)&work->field_0x1BC, (_CP_VECTOR*)rot);
+                eft_rot_vec_copy((_CP_VECTOR*)&work->rot_0x1BC, (_CP_VECTOR*)rot);
             }
             if (request != 0xFF) {
                 work->flags_0xA04 = 1;
@@ -1006,7 +1006,7 @@ void enemy_work_ground_set(_ENEMY_WORK* self, EmGroundRec* rec) {
     self->frames_index_0x015 = rec->field_0x05;
     self->field_0x00A = rec->field_0x03;
     self->pos = rec->pos_0x08;
-    eft_rot_vec_copy((_CP_VECTOR*)&self->field_0x1BC, &rec->rot_0x14);
+    eft_rot_vec_copy((_CP_VECTOR*)&self->rot_0x1BC, &rec->rot_0x14);
 }
 
 /* The stat rows of monster kind `kind`, NULL without a table. */
@@ -1528,7 +1528,7 @@ _ENEMY_MINI_WORK* em_area_entry_store(_ENEMY_WORK* self) {
     rec.field_0x03 = self->field_0x00A;
     rec.area_0x01 = self->area_no;
     rec.pos_0x08 = self->pos;
-    eft_rot_vec_copy(&rec.rot_0x14, (_CP_VECTOR*)&self->field_0x1BC);
+    eft_rot_vec_copy(&rec.rot_0x14, (_CP_VECTOR*)&self->rot_0x1BC);
     mini = em_area_entry_new(self->team, self->area_no);
     if (mini != NULL) {
         em_area_entry_ground_set(mini, &rec);

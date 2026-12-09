@@ -46,14 +46,8 @@ void em_mat_blend_reset(struct _ENEMY_WORK* self);
  * `enemy/fn_80156EA4` sets f1 (the computed ratio) and f2 (`lbl_80797150`) before the call. */
 void em_motion_blend_step(struct _ENEMY_WORK* self, f32 a, f32 b);
 /* 0x8012F8C8 - two arguments: r3 (`self`) and f1, which it stores at +0x7c4 and multiplies by the
- * float at +0x7bc before tail-calling 0x800E1640.  The 0-argument form this band used to carry was
- * wrong: `enemy/fn_8014A1BC.c` calls it with `self` only and `enemy/fn_801550FC.cpp` with a float,
- * so C keeps the old-style declaration and C++ gets the real one. */
-#ifdef __cplusplus
+ * float at +0x7bc before tail-calling 0x800E1640. */
 void em_mot_speed_set(struct _ENEMY_WORK* self, f32 a);
-#else
-void em_mot_speed_set();
-#endif
 f32 em_mot_frame_get(struct _ENEMY_WORK *self);
 f32 em_mot_frame_end_get(struct _ENEMY_WORK *self);
 u32 em_mot_end_ck(struct _ENEMY_WORK *self);
@@ -62,14 +56,8 @@ void em_joint_visibility_update_all(struct _ENEMY_WORK* work);
 void em_motion_param_step(struct _ENEMY_WORK* work);
 void em_height_limit_update(struct _ENEMY_WORK* work);
 /* 0x80130008 - r3 (`self`) and f1 (it does `fmr f31,f1` and uses it against `get_em_scale`), return
- * in r3 (1/0).  C keeps the old-style declaration because `enemy/fn_8014A1BC.c` calls it both with
- * one and with two arguments; C++ gets the one-argument form `enemy/fn_801550FC.cpp` uses (it leaves
- * f1 as the tail of the preceding `em_fall_height_get` call, exactly as the target does). */
-#ifdef __cplusplus
-u32 em_ground_ck(struct _ENEMY_WORK* self);
-#else
-u32 em_ground_ck();
-#endif
+ * in r3 (1/0). */
+u32 em_ground_ck(struct _ENEMY_WORK* self, f32 lift);
 u8 em_phase_get(struct _ENEMY_WORK* work);
 f32 em_dive_depth_get(struct _ENEMY_WORK* work);
 /* 0x801303EC - r3 (`self`) and f1 (stored at +0x1ac); 0x801303FC tail-calls it with `f0 + f1`.
@@ -77,15 +65,8 @@ f32 em_dive_depth_get(struct _ENEMY_WORK* work);
  * C too. */
 void em_height_set(struct _ENEMY_WORK* self, f32 a);
 /* 0x801303FC - r3 (`self`) plus the f1 `0x801303EC` consumes (its body does `lfs f0,0x1ac(r3);
- * fadds f1,f0,f1; b 0x801303EC`).  The callee READS f1, so the real signature is two-argument
- * (docs/plan.md 6.5 rule 6: settled from the callee's body).  `enemy/fn_8014A1BC.c` also calls it
- * with one argument (leaving f1 as the tail of its preceding call), so C keeps the old-style
- * declaration. */
-#ifdef __cplusplus
+ * fadds f1,f0,f1; b 0x801303EC`), so it takes `self` and the float to add. */
 void em_height_add(struct _ENEMY_WORK* self, f32 a);
-#else
-void em_height_add();
-#endif
 void em_fall_step(struct _ENEMY_WORK* work);
 void em_anger_add(struct _ENEMY_WORK* enemy, s16 value);
 /* 0x80130CDC - r3 (`self`) and r4, which it sign-extends (`extsh r4,r4`) before tail-calling
@@ -124,20 +105,15 @@ void em_turn_seq_start(struct _ENEMY_WORK* self, void* tbl, s32 a, s32 b, s32 c)
 u32 em_turn_seq_step(struct _ENEMY_WORK *self, void *tbl);
 void em_fly_start(struct _ENEMY_WORK* self, void* tbl);
 void em_fly_step(struct _ENEMY_WORK* self, u32 a, void* tbl);
-void em_move_offset_rot_apply(struct _ENEMY_WORK *self, void *p);
-void em_move_rot_ground_step(struct _ENEMY_WORK* self, void* p);
+void em_move_offset_rot_apply(struct _ENEMY_WORK* self, _CP_VECTOR* rot);
+void em_move_rot_ground_step(struct _ENEMY_WORK* self, _CP_VECTOR* rot, f32 lift);
 /* 0x801355C8 - r3 (`self`) and r4, the pointer it forwards to `em_move_offset_rot_apply` unchanged; the C
  * callers pass `&self->field_0x1bc`, so the owner's argument is a pointer, not the integer the
  * consumer used to spell. */
-void em_move_offset_step(struct _ENEMY_WORK* self, void* p);
+void em_move_offset_step(struct _ENEMY_WORK* self, _CP_VECTOR* rot);
 /* 0x80135600 - r3 (`self`), the r4 pointer it forwards to `em_move_offset_step`, and the f1 it holds for
- * `UpdateValue`; `enemy/fn_8014A1BC.c` calls it with two and with three arguments, so C keeps the
- * old-style declaration and C++ gets the two-argument form the call site uses. */
-#ifdef __cplusplus
-u32 em_move_offset_step_update(struct _ENEMY_WORK*, void*);
-#else
-u32 em_move_offset_step_update(struct _ENEMY_WORK*, void*);
-#endif
+ * `UpdateValue` (the lift); returns what `UpdateValue` returns. */
+u32 em_move_offset_step_update(struct _ENEMY_WORK* self, _CP_VECTOR* rot, f32 lift);
 f32 em_key_curve_eval(struct _ENEMY_WORK *self, void *tbl);
 f32 em_target_dist_ratio_get(struct _ENEMY_WORK *self, f32 a, f32 b, f32 c);
 u32 em_break_part_active_ck(struct _ENEMY_WORK* self, u8 any);

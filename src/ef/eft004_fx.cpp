@@ -219,7 +219,7 @@ void eft004_set_pl2(_PLW* self, u8 type, u32 param, f32 a, f32 b, f32 c, u32 ext
 }
 
 /* Spawns an effect from a vector, then stamps its key byte. */
-extern "C" void eft004_key_spawn(u8 type, nw4r::math::VEC3* pos, u32 param, u8 flag, u8 key, f32 scale)
+extern "C" void eft004_key_spawn(u8 type, nw4r::math::VEC3* pos, f32 scale, u32 param, u8 flag, u8 key)
 {
     s32 params[3];
     Eft004* effect;

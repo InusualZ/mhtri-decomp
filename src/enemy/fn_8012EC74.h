@@ -69,7 +69,7 @@ void em_height_follow(struct _ENEMY_WORK* self, f32 a);
 void em_height_follow();
 #endif
 /* `UpdateValue` (0x8012FDA0): its map name is unmangled, so it is declared at C linkage; the answer is in r3. */
-u32 UpdateValue(struct _ENEMY_WORK* self);
+u32 UpdateValue(struct _ENEMY_WORK* self, f32 lift);
 /* 0x80135AC4 - the enemy's rank byte (a weak enemy answers 0 or 1); `stage/shell.cpp`'s
  * `shell_attack_set` drops an attack bit for a weak master. */
 u8 em_get_rank(struct _ENEMY_WORK* self);
@@ -102,7 +102,7 @@ void em_max_hp_set(struct _ENEMY_WORK* self, u32 a);
  * headers, which is what `enemy/em001_prog.cpp` does. */
 void em_approach_start(struct _ENEMY_WORK* self, f32 speed, u16 flags);
 /* r3 the work record, r4/r5 two scalars; returns 1 while the running motion has not finished. */
-u32 em_approach_step(struct _ENEMY_WORK* self, s32 a, s32 b);
+u32 em_approach_step(struct _ENEMY_WORK* self, u16 yaw_offset, u16 step);
 /* r3 the work record, r4 the effect table, r5/r6/r7 the three scalars the spawn helper takes. */
 void em_turn_seq_start(struct _ENEMY_WORK* self, void* tbl, s32 a, s32 b, s32 c);
 /* r3 the work record, r4 the effect table; returns 1 once the effect has finished. */

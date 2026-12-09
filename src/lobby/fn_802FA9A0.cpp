@@ -579,7 +579,7 @@ u32 lb_unlock_cond_ck(u32 raw) {
 
 /* Whether `id` and `id + 1` together form the run boundary the caller is looking for: `id` accepted
  * and the next id rejected. */
-u32 lb_unlock_cond_last_ck(u32 id) {
+u32 lb_unlock_cond_last_ck(u16 id) {
     if (lb_unlock_cond_ck((u16)id) == 1 && lb_unlock_cond_ck((u16)(id + 1)) == 0) {
         return 1;
     }
@@ -1436,7 +1436,7 @@ void em023_move_descend(_ENEMY_WORK* self) {
         em_hit_arm_set(self);
         self->field_0x1BC = em_angle_approach(0x2AAB, self->field_0x1BC, 182);
         self->timer_0x020++;
-        if (((u32 (*)(_ENEMY_WORK*, f32))em_ground_ck)(self, 560.0f) == 1) {
+        if (em_ground_ck(self, 560.0f) == 1) {
             em_mot_set(self, 5, 10, 0);
             self->state++;
             break;
@@ -2160,7 +2160,7 @@ void em023_route_step(_ENEMY_WORK* self) {
             }
         }
         em_frame_flag_set(self);
-        em_move_offset_rot_apply(self, &self->field_0x1BC);
+        em_move_offset_rot_apply(self, &self->rot_0x1BC);
         break;
     }
 }

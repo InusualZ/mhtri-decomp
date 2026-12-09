@@ -33,7 +33,7 @@
  *   A `subi`/`cmplwi`/`ble` range test on a `u8` is the explicit `(u32)((u8)x - lo) <= n` (a `switch` or an `||`
  *   chain gives the `cmpwi` tree); a `(s32)` cast gives retail's signed `cmpwi` on a `u8`/`u16` value; a one-case
  *   test compared signed is a `switch` with the other path as `default:`; the shell-table slots are called without
- *   their trailing table argument; `em_ground_ck_c1`/`curve_key_eval_c1` keep the float argument where retail
+ *   their trailing table argument; `em_ground_ck`/`curve_key_eval_c1` keep the float argument where retail
  *   evaluates it; `(u8)(cond) & 0xFF` keeps the `clrlwi` on a returned bool; `Em025Block* blk = &self->em025_0x328`
  *   gives retail's `addi rN,r3,0x328` base.  The data is defined in retail order between the functions (the jump
  *   tables fall between the definitions; the sound programs sit before `em025_act10_se_play`).
@@ -209,9 +209,7 @@ struct Em025MaskView {
 };
 
 /* `em_ground_ck` with the f1 height its callers here pass. */
-#define em_ground_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, f32))em_ground_ck)
 /* `em_act_ck` with the unsigned result the `== 1` tests compare (`cmplwi`). */
-#define em_act_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u8, u8))em_act_ck)
 
 #pragma pool_data off
 
@@ -945,7 +943,7 @@ void em025_act1_1(struct _ENEMY_WORK* self, u32 shore) {
     case 1:
         if (em_frame_check(self, 0, 350.0f, 0.0f) == 1) {
             em_hit_window_set(self, 0, 26, 5);
-            draw_shape_arm((u32)self, 25, 120);
+            draw_shape_arm(self, 25, 120);
         }
         if (em_frame_check(self, 0, 550.0f, 0.0f) == 1) {
             em_hit_window_set_default(self, 0, 29);
@@ -1321,7 +1319,7 @@ void em025_act3_0(struct _ENEMY_WORK* self, u32 mirror) {
         }
         self->offset_0x30C.vec_0x310.z = em_key_curve_eval(self, em025_leap_fwd_curve);
         em_height_add(self, height);
-        em_move_offset_rot_apply(self, &self->field_0x1BC);
+        em_move_offset_rot_apply(self, &self->rot_0x1BC);
         if (self->field_0x1AC < 0.0f) {
             self->state++;
         }
@@ -1335,7 +1333,7 @@ void em025_act3_0(struct _ENEMY_WORK* self, u32 mirror) {
         }
         self->offset_0x30C.vec_0x310.z = em_key_curve_eval(self, em025_leap_fwd_curve);
         em_height_add(self, height);
-        em_move_offset_rot_apply(self, &self->field_0x1BC);
+        em_move_offset_rot_apply(self, &self->rot_0x1BC);
         if (self->field_0x1AC >= 0.0f) {
             self->state++;
             em_joint_drop_start(self, 2);
@@ -1351,8 +1349,8 @@ void em025_act3_0(struct _ENEMY_WORK* self, u32 mirror) {
         }
         self->offset_0x30C.vec_0x310.y = em_key_curve_eval(self, em025_leap_height_curve);
         self->offset_0x30C.vec_0x310.z = em_key_curve_eval(self, em025_leap_fwd_curve);
-        em_move_offset_rot_apply(self, &self->field_0x1BC);
-        if (em_ground_ck_c1(self, 0.0f) == 1) {
+        em_move_offset_rot_apply(self, &self->rot_0x1BC);
+        if (em_ground_ck(self, 0.0f) == 1) {
             self->state++;
             em_height_set(self, self->pos.y - self->field_0x20C);
             em_move_mode_set(self, 4);
@@ -1367,7 +1365,7 @@ void em025_act3_0(struct _ENEMY_WORK* self, u32 mirror) {
         }
         self->offset_0x30C.vec_0x310.z = em_key_curve_eval(self, em025_leap_fwd_curve);
         em_height_add(self, height);
-        em_move_offset_rot_apply(self, &self->field_0x1BC);
+        em_move_offset_rot_apply(self, &self->rot_0x1BC);
         if (em_mot_end_ck(self) == 1) {
             em_height_set(self, em_height_base_get(self));
             em025_finish_to_swim(self);
@@ -1739,7 +1737,7 @@ void em025_act6_14(struct _ENEMY_WORK* self) {
         self->field_0x318 = -2.5f * get_em_base_scale(self);
         break;
     case 1:
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (em_mot_end_ck(self) == 1) {
             em_action_finish_stand(self);
         }
@@ -1817,7 +1815,7 @@ void em025_act6_18(struct _ENEMY_WORK* self) {
             em_height_add(self, -7.0f * get_em_base_scale(self));
         }
         if (em_frame_check(self, 1, 2.0f, 0.0f) == 1) {
-            em_move_offset_rot_apply(self, &self->field_0x1BC);
+            em_move_offset_rot_apply(self, &self->rot_0x1BC);
         }
         if (em_mot_end_ck(self) == 1) {
             em_height_set(self, em_height_base_get(self));
@@ -2695,7 +2693,7 @@ void em025_act13_2(struct _ENEMY_WORK* self) {
         break;
     case 3:
         em_height_add(self, em_key_curve_eval(self, em025_surface_curve));
-        em_move_offset_rot_apply(self, &self->field_0x1BC);
+        em_move_offset_rot_apply(self, &self->rot_0x1BC);
         if (self->field_0x1AC >= 630.0f) {
             self->field_0x1AC = 630.0f;
         }
@@ -2709,7 +2707,7 @@ void em025_act13_2(struct _ENEMY_WORK* self) {
         }
         break;
     case 4:
-        em_move_offset_rot_apply(self, &self->field_0x1BC);
+        em_move_offset_rot_apply(self, &self->rot_0x1BC);
         break;
     }
 }
@@ -2914,15 +2912,15 @@ void em025_flags_update(struct _ENEMY_WORK* self) {
     } else {
         self->flags_0x836 = (self->flags_0x836 | 0x400) & 0xFDFF;
     }
-    if (em_act_ck_c1(self, 7, 9) == 1 && mot == 14 && em_after_frame_check(self, 3, 298.0f, 998.0f) == 1) {
+    if (em_act_ck(self, 7, 9) == 1 && mot == 14 && em_after_frame_check(self, 3, 298.0f, 998.0f) == 1) {
         self->flags_0x836 &= 0xF7FF;
         return;
     }
-    if (em_act_ck_c1(self, 7, 7) == 1) {
+    if (em_act_ck(self, 7, 7) == 1) {
         self->flags_0x836 &= 0xF7FF;
         return;
     }
-    if (em_act_ck_c1(self, 1, 2) == 1 && mot == 24 && em_after_frame_check(self, 3, 336.0f, 618.0f) == 1) {
+    if (em_act_ck(self, 1, 2) == 1 && mot == 24 && em_after_frame_check(self, 3, 336.0f, 618.0f) == 1) {
         self->flags_0x836 &= 0xF7FF;
         return;
     }
@@ -3014,14 +3012,14 @@ void em025_posture_update(struct _ENEMY_WORK* self) {
 /* 0x801A4218 - action 7's status-bit pass: the (7,6) and (7,7) windows re-arm bits 0x40000/0x80000,
  * otherwise `em_status_bits_init` seeds and area 1 clears 0x40000. */
 void em025_status_bits_update(struct _ENEMY_WORK* self) {
-    if (em_act_ck_c1(self, 7, 6) == 1) {
+    if (em_act_ck(self, 7, 6) == 1) {
         em_status_bits_clr(self, -1);
         if ((u16)em_get_mot_no(self) == 7) {
             if (em_after_frame_check(self, 2, 558.0f, 0.0f) == 1) {
                 em_status_bits_set(self, 0x40000);
             }
         }
-    } else if (em_act_ck_c1(self, 7, 7) == 1) {
+    } else if (em_act_ck(self, 7, 7) == 1) {
         em_status_bits_clr(self, -1);
         em_status_bits_set(self, 0x80000);
     } else {
@@ -3054,7 +3052,7 @@ void em025_effect_spawn(struct _ENEMY_WORK* self, u32 family, u32 type, u32 join
             pos.x = self->pos.x;
             pos.y = 5.0f + self->field_0x20C;
             pos.z = self->pos.z;
-            eft009_set_pos(type, &pos, (_CP_VECTOR*)&self->field_0x1BC, scale, self->area_no);
+            eft009_set_pos(type, &pos, (_CP_VECTOR*)&self->rot_0x1BC, scale, self->area_no);
         } else {
             eft009_spawn_at_joint(self, joint, (u8)type, arg, scale);
         }
@@ -4535,7 +4533,7 @@ void em025_head_track(struct _ENEMY_WORK* self) {
 /* 0x801A9C6C (0x40): Sets the accessor's flag word to 3 once it is installed. */
 void Em025UserData::Attach() {
     nw4r::g3d::ResNode sp8((void*)0);
-    em_res_user_data_flag_set((struct _ENEMY_WORK*)this, 3);
+    em_res_user_data_flag_set(this, 3);
 }
 
 /* 0x801A9CAC (0x148): The head tracking's Y rotations on nodes 23/24 and the sway scale and X rotation on nodes
@@ -4598,31 +4596,31 @@ u32 em025_shore_target_ck(struct _ENEMY_WORK* self) {
     if (stage_map_kind_get(self->field_0x1E0) == 6 && self->area_no == 1) {
         if (quest_flag_200000_ck(0) == 1) {
             if (em025_byte_stack_range_ck(self, 3, 10, 18) == 1) {
-                if (em_act_ck_c1(self, 6, 15) == 1 || em_act_ck_c1(self, 6, 23) == 1) {
+                if (em_act_ck(self, 6, 15) == 1 || em_act_ck(self, 6, 23) == 1) {
                     return 1;
                 }
             } else if (em025_byte_stack_range_ck(self, 3, 35, 39) == 1) {
-                if (em_act_ck_c1(self, 6, 15) == 1 || em_act_ck_c1(self, 6, 23) == 1) {
+                if (em_act_ck(self, 6, 15) == 1 || em_act_ck(self, 6, 23) == 1) {
                     return 1;
                 }
             } else if (em025_byte_stack_range_ck(self, 3, 44, 51) == 1) {
-                if (em_act_ck_c1(self, 6, 15) == 1 || em_act_ck_c1(self, 6, 23) == 1) {
+                if (em_act_ck(self, 6, 15) == 1 || em_act_ck(self, 6, 23) == 1) {
                     return 1;
                 }
             } else if (em025_byte_stack_range_ck(self, 3, 63, 71) == 1) {
-                if (em_act_ck_c1(self, 6, 15) == 1 || em_act_ck_c1(self, 6, 23) == 1) {
+                if (em_act_ck(self, 6, 15) == 1 || em_act_ck(self, 6, 23) == 1) {
                     return 1;
                 }
             }
         } else if (em025_byte_stack_range_ck(self, 3, 11, 18) == 1) {
-            if (em_act_ck_c1(self, 6, 15) == 1) {
+            if (em_act_ck(self, 6, 15) == 1) {
                 return 1;
             }
         } else if (em025_byte_stack_range_ck(self, 3, 73, 82) == 1) {
-            if (em_act_ck_c1(self, 6, 15) == 1) {
+            if (em_act_ck(self, 6, 15) == 1) {
                 return 1;
             }
-        } else if (em_act_ck_c1(self, 6, 14) == 1 && em_get_mot_no(self) == 8 && em_frame_check(self, 3, 0.0f, 290.0f) == 1) {
+        } else if (em_act_ck(self, 6, 14) == 1 && em_get_mot_no(self) == 8 && em_frame_check(self, 3, 0.0f, 290.0f) == 1) {
             return 2;
         }
     }

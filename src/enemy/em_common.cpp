@@ -167,11 +167,11 @@
  *   job's +0x28 slot takes five arguments (the table pointer is only the base register); `em_target_pos_set` hands
  *   `VEC3::operator=` the address of `get_worldworld_pos`'s returned temporary (MWCC warns 10142; a named copy costs a
  *   struct copy and 0x10 bytes of frame).
- * RESIDUALS (call-shape casts). Cast macros left, each measured by direct call against the whole report (function: before -> after):
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: mhchar_motion_set (direct call regresses fn_801FDFE4 100.00 -> 82.96); em_turn_step_get (direct call regresses em_turn_step_get 100.00 -> 98.50); get_move_work_adrs (no direct call compiles against the owner declaration (em_common)); fn_8012D188 (no direct call compiles against the owner declaration (fn_8011D448)); fn_8012BA00 (no direct call compiles against the owner declaration (em_common)).
  *   `mhchar_motion_set_c1` (`em_mot_set_blend` 100 -> 82.8, `lb_npc fn_801FDFE4` 100 -> 83.0: the owner header's u32/u32 pair);
  *   `em_turn_step_get_s16` (`em_turn_seq_start` 99.43, `em_turn_seq_step` 99.68); `fn_8012E21C_view*` (`em_sleep_ck` 98.42);
  *   `fn_8012DB3C_view*`/`fn_8012D8D0_view*` (`em_ailment8_window_ck` 97.5); `fn_8012D7FC_view*` (`fn_8012BA00` 99.76);
- *   `em_motion_cond_ck_c1` (`em_joint_visibility_update` 94.22); `get_move_work_adrs_view3/1`, `fn_8012D188_view*`,
+ *   `em_motion_cond_ck` (`em_joint_visibility_update` 94.22); `get_move_work_adrs_view3/1`, `fn_8012D188_view*`,
  *   `fn_8012D0B4_view*`, `fn_8012BA00_view1`: the owners' other includers declare them with another prototype and do not compile
  *   against the cast signature.  The `#define <name> <name>_hidden_<header>` renames that remain hide declarations other units
  *   spell differently (`em_eft_fx`, `fn_8011D448`, `em007_act`, `em001_prog`, ...): removing one and aligning the headers to the
@@ -199,19 +199,12 @@
 #include "enemy/EmAreaEntry.h" /* EmAreaEntry (rule 1: one definition) */
 #include "ef.h"
 #include "enemy/EnemyData.h"
-#define em_pack_area_pick em_pack_area_pick_hidden_owner_h
 #define em_sight2_get em_sight2_get_hidden_owner_h
 #include "enemy/fn_801251D0.h"
 #undef em_sight2_get
-#undef em_pack_area_pick
-#define em_ground_ck em_ground_ck_hidden_enemy_h
-#define em_fall_start em_fall_start_hidden_enemy_h
 #define em_move_mode_set em_move_mode_set_hidden_enemy_h
-#define em_move_offset_rot_apply em_move_offset_rot_apply_hidden_enemy_h
 #define em_ally_find em_ally_find_hidden_enemy_h
 #define em_key_curve_eval em_key_curve_eval_hidden_enemy_h
-#define em_move_offset_step em_move_offset_step_hidden_enemy_h
-#define em_move_offset_step_update em_move_offset_step_update_hidden_enemy_h
 #define em_turn_seq_start em_turn_seq_start_hidden_enemy_h
 #define em_turn_seq_step em_turn_seq_step_hidden_enemy_h
 #define em_stamina_add em_stamina_add_hidden_enemy_h
@@ -220,45 +213,32 @@
 #define em_fly_start em_fly_start_hidden_enemy_h
 #define em_fly_step em_fly_step_hidden_enemy_h
 #define em_move_offset_fall_update em_move_offset_fall_update_hidden_enemy_h
-#define em_move_rot_ground_step em_move_rot_ground_step_hidden_enemy_h
 #define em_niku_search em_niku_search_hidden_enemy_h
 #define em_flag_0x8AC_ck em_flag_0x8AC_ck_hidden_enemy_h
 #include "unsplit/enemy.h"
 #undef em_flag_0x8AC_ck
 #undef em_niku_search
-#undef em_move_rot_ground_step
 #undef em_fly_step
 #undef em_fly_start
 #undef em_gauge_tick
 #undef em_stamina_add
 #undef em_key_curve_eval
-#undef em_move_offset_step
-#undef em_move_offset_step_update
 #undef em_turn_seq_start
 #undef em_turn_seq_step
-#undef em_ground_ck
-#undef em_fall_start
 #undef em_move_mode_set
-#undef em_move_offset_rot_apply
 #undef em_ally_find
 #undef em_stamina_regen
 #undef em_move_offset_fall_update
 #include "unsplit/enemy_pool.h" /* the enemy band's .data pool labels, declared in the band header */
 #include "Pl/Pl_master_ck.h"
 #define em_area_ck em_area_ck_hidden_fn_8012BDF4_h
-#define em_pl_target_ck fn_8012D0B4_hidden_fn_8012BDF4_h
 #define fn_8012D188 fn_8012D188_hidden_fn_8012BDF4_h
 #define em_pl_slot_leaving_ck fn_8012D1A8_hidden_fn_8012BDF4_h
 #define pl_torch_ck fn_8012D7FC_hidden_fn_8012BDF4_h
-#define em_act_trap_ck fn_8012D8D0_hidden_fn_8012BDF4_h
-#define em_act_paralysis_ck fn_8012DB3C_hidden_fn_8012BDF4_h
 #include "enemy/fn_8012BDF4.h"
-#undef em_act_paralysis_ck
-#undef em_act_trap_ck
 #undef pl_torch_ck
 #undef em_pl_slot_leaving_ck
 #undef fn_8012D188
-#undef em_pl_target_ck
 #undef em_area_ck
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "vec3_scale.h" /* vec3_scale (the owner's leaf header, rule 2) */
@@ -377,24 +357,9 @@
  * temporaries take their frame slots in textual order); the owners declare the out-pointer form. */
 #define get_move_work_adrs_view3 ((_ENEMY_WORK* (*)(u8))get_move_work_adrs)
 #define get_move_work_adrs_view1 ((_ENEMY_WORK* (*)(u8))get_move_work_adrs)
-#define fn_8012E21C_view5 ((u32 (*)(u32, u32))fn_8012E21C)
-#define fn_8012E21C_view3 ((u32 (*)(u32, u32))fn_8012E21C)
-#define fn_8012E21C_view1 ((u32 (*)(u32, u32))fn_8012E21C)
-#define fn_8012DB3C_view5 ((u32 (*)(struct _ENEMY_WORK*))em_act_paralysis_ck)
-#define fn_8012DB3C_view3 ((u32 (*)(struct _ENEMY_WORK*))em_act_paralysis_ck)
-#define fn_8012DB3C_view1 ((u32 (*)(struct _ENEMY_WORK*))em_act_paralysis_ck)
-#define fn_8012D8D0_view5 ((u32 (*)(struct _ENEMY_WORK*))em_act_trap_ck)
-#define fn_8012D8D0_view3 ((u32 (*)(struct _ENEMY_WORK*))em_act_trap_ck)
-#define fn_8012D8D0_view1 ((u32 (*)(struct _ENEMY_WORK*))em_act_trap_ck)
-#define fn_8012D7FC_view5 ((u32 (*)(struct _ENEMY_WORK*))pl_torch_ck)
-#define fn_8012D7FC_view3 ((u32 (*)(struct _ENEMY_WORK*))pl_torch_ck)
-#define fn_8012D7FC_view1 ((u32 (*)(struct _ENEMY_WORK*))pl_torch_ck)
 #define fn_8012D188_view5 ((s32 (*)(struct _ENEMY_WORK*, struct _ENEMY_WORK*))fn_8012D188)
 #define fn_8012D188_view3 ((s32 (*)(struct _ENEMY_WORK*, struct _ENEMY_WORK*))fn_8012D188)
 #define fn_8012D188_view1 ((s32 (*)(struct _ENEMY_WORK*, struct _ENEMY_WORK*))fn_8012D188)
-#define fn_8012D0B4_view5 ((s32 (*)(struct _ENEMY_WORK*, void*))em_pl_target_ck)
-#define fn_8012D0B4_view3 ((s32 (*)(struct _ENEMY_WORK*, void*))em_pl_target_ck)
-#define fn_8012D0B4_view1 ((s32 (*)(struct _ENEMY_WORK*, void*))em_pl_target_ck)
 #define fn_8012BA00_view1 ((s32 (*)(struct _ENEMY_WORK*, struct EnemyActionTable*, void*, s32, u16))fn_8012BA00)
 u32 em_sleep_ck(_ENEMY_WORK* enemy, u8 kind);
 
@@ -587,14 +552,14 @@ extern "C" s32 quest_time_elapsed_get(void);
 extern "C" s32 fn_8012D3E0(_ENEMY_WORK* enemy, u8 kind);
 extern "C" u32 em_team_mate_state_ck(_ENEMY_WORK* enemy, u32 kind, u32 slot);
 extern "C" void* em_kill_cut_target_get(u32 selector, _PLW* work, s8* out_flag);
-extern "C" s32 pl_torch_ck(void* arg);
+extern "C" u32 pl_torch_ck(void* arg);
 extern "C" s32 em_search_record_ck(u32 selector, _PLW* work, s8* out_flag);
-extern "C" s32 em_act_trap_ck(_ENEMY_WORK* enemy);
+extern "C" u32 em_act_trap_ck(_ENEMY_WORK* enemy);
 extern "C" u32 ana_em_ck_sub__FP11_ENEMY_WORKUcPQ34nw4r4math4VEC3fUc(_ENEMY_WORK* enemy, u32 area, nw4r::math::VEC3* pos, f32 radius, u32 flag);
 extern "C" void* ana_em_ck__FUcPQ34nw4r4math4VEC3fUc(u8 area, nw4r::math::VEC3* pos, f32 radius, u8 flag);
 extern "C" u32 shibire_em_ck_sub__FP11_ENEMY_WORKUcPQ34nw4r4math4VEC3fUc(_ENEMY_WORK* enemy, u32 area, nw4r::math::VEC3* pos, f32 radius, u32 flag);
 extern "C" void* shibire_em_ck__FUcPQ34nw4r4math4VEC3fUc(u8 area, nw4r::math::VEC3* pos, f32 radius, u8 flag);
-extern "C" s32 em_act_paralysis_ck(_ENEMY_WORK* enemy);
+extern "C" u32 em_act_paralysis_ck(_ENEMY_WORK* enemy);
 extern "C" s32 em_act_sleep_ck(_ENEMY_WORK* enemy);
 extern "C" s32 em_act_kind23_ck(_ENEMY_WORK* enemy);
 extern "C" s32 em_act_wake_ck(_ENEMY_WORK* enemy);
@@ -602,7 +567,7 @@ extern "C" s32 em_act_stun_ck(_ENEMY_WORK* enemy);
 extern "C" s32 em_act_sleep_side_get(_ENEMY_WORK* enemy);
 extern "C" s32 fn_8012E0D8(u32 state, u32 action);
 extern "C" s32 fn_8012E158(u32 state, u32 action);
-extern "C" s32 fn_8012E21C(u32 state, u32 action);
+extern "C" u32 fn_8012E21C(u32 state, u32 action);
 extern "C" s32 em_act_kind6_ck(u32 state, u32 sub);
 extern "C" s32 em_act_leap_ck(u32 state, u32 action);
 extern "C" s32 em_act_roar_ck(_ENEMY_WORK* enemy);
@@ -643,7 +608,7 @@ extern "C" f32 lbl_80796C58;
 extern "C" f32 lbl_80796C90;
 extern "C" f32 lbl_80796C94;
 
-extern "C" s32 em_pl_target_ck(_ENEMY_WORK* enemy, _PLW* work);
+extern "C" u32 em_pl_target_ck(_ENEMY_WORK* enemy, _PLW* work);
 extern "C" s32 em_pl_slot_leaving_ck(u32 index);
 extern "C" s32 fn_8012D188(_ENEMY_WORK* enemy, _PLW* work);
 extern "C" u32 em_busy_ck(_ENEMY_WORK* enemy);
@@ -981,7 +946,7 @@ extern "C" void em_act_advance(_ENEMY_WORK* self, u8 kind)
         if (em_ground_rec_find(self->field_0x01A, &rec) == 1) {
             self->area_no = rec.area_0x01;
             self->pos = rec.pos_0x08;
-            eft_rot_vec_copy((_CP_VECTOR*)&self->field_0x1BC, &rec.rot_0x14);
+            eft_rot_vec_copy((_CP_VECTOR*)&self->rot_0x1BC, &rec.rot_0x14);
         }
         self->break_parts_0x488[0].area = self->area_no;
         self->break_parts_0x488[1].area = self->area_no;
@@ -1225,8 +1190,7 @@ extern "C" u32 enemy_kind_same_ck(u32 a, u32 b)
     return fn_80125F88((u8)a) == fn_80125F88((u8)b);
 }
 
-extern "C" u32 fn_80125FF0(u32 a, u32 b)
-{
+extern "C" u32 fn_80125FF0(u8 a, u8 b) {
     return (u8)stage_map_kind_get((u8)a) == (u8)b;
 }
 
@@ -4087,7 +4051,7 @@ extern "C" u32 em_roll_cooldown_ck(void* unused, u32 a, u32 b, s16* timer)
 
 extern "C" u32 em_hit_timer_ck(_ENEMY_WORK* self);
 extern "C" u32 em_roll_cooldown_ck(void* unused, u32 a, u32 b, s16* timer);
-extern "C" s32 em_mot_finished_ck(_ENEMY_WORK* self);
+extern "C" u32 em_mot_finished_ck(_ENEMY_WORK* self);
 
 /* 0x80129A70 (0x2CC): rolls the "leave the area" request on the +0x202 timer (or the +0x8B0 flag), the chance
  * set by the rank of the other monsters in the area and the hit timer's hit bits; 1 when it is requested. */
@@ -4246,14 +4210,6 @@ extern "C" u32 em_area_player_follow_ck(_ENEMY_WORK* self)
     }
     return 0;
 }
-
-/* One stamina gate: the stamina threshold (0: the anger state) and the rate it yields; a threshold of 0xFFFF
- * closes the list.
- * size: 0x4 */
-struct EmStaminaGate {
-    /* +0x0 */ u16 threshold;
-    /* +0x2 */ u16 rate;
-};
 
 /* 0x80129F5C (0xB8): the rate of the first gate the enemy's stamina (or anger) passes; 0 when none does. */
 extern "C" u16 em_stamina_gate_get(_ENEMY_WORK* self, EmStaminaGate* gate)
@@ -4428,7 +4384,7 @@ s32 fn_8012BA00(_ENEMY_WORK* enemy, const MOTION_SET* motion, _ENEMY_WORK* other
 
     switch ((u8)type) {
     case 1:
-        flag = (fn_8012D0B4_view1(enemy, other) == 1);
+        flag = (em_pl_target_ck(enemy, (_PLW*)other) == 1);
         extra = motion->extra_frames;
         if (extra != 0) {
             if (pl_status_bit_ck(other, 0x200) != 0) {
@@ -4437,7 +4393,7 @@ s32 fn_8012BA00(_ENEMY_WORK* enemy, const MOTION_SET* motion, _ENEMY_WORK* other
             if ((other->flags_0x5C4 & 0xF) != 0) {
                 result += extra[1];
             }
-            if (flag == 1 && fn_8012D7FC_view1(other) == 1) {
+            if (flag == 1 && pl_torch_ck(other) == 1) {
                 result += extra[2];
             }
         }
@@ -5069,7 +5025,7 @@ u32 em_work_die_ck(_ENEMY_WORK* enemy)
 }
 
 /* Whether the enemy is in its death state. */
-s32 em_die_ck(_ENEMY_WORK* enemy)
+u32 em_die_ck(_ENEMY_WORK* enemy)
 {
     if (enemy->action == 0x0B || em_act_ck__FP11_ENEMY_WORKUcUc(enemy, 0xC, 0xFF) == 1) {
         return 1;
@@ -5121,7 +5077,7 @@ extern "C" u32 em_act_ck__FP11_ENEMY_WORKUcUc(_ENEMY_WORK* enemy, u32 state, u32
 
 /* Whether the enemy may attack the given work record: same area, not already out, and past the
  * map-specific position gate. */
-extern "C" s32 em_pl_target_ck(_ENEMY_WORK* enemy, _PLW* work)
+extern "C" u32 em_pl_target_ck(_ENEMY_WORK* enemy, _PLW* work)
 {
     if ((u32)em_pl_slot_leaving_ck(work->chunk_ofs) == 1) {
         return 0;
@@ -5324,7 +5280,7 @@ extern "C" void em_area_buff_apply(_ENEMY_WORK* self, u8 area_no, u8 mode)
 
 
 /* Whether the actor has the "charge" skill, or the pair is on its last frame. */
-extern "C" s32 pl_torch_ck(void* arg)
+extern "C" u32 pl_torch_ck(void* arg)
 {
     if (Pl_Skill_ck((_PLW*)arg, 0xCD) == 1) {
         return 1;
@@ -5360,7 +5316,7 @@ extern "C" s32 em_act_part_flinch_ck(_ENEMY_WORK* enemy)
 }
 
 /* The "analysable" action-state list `ana_em_ck` accepts. */
-extern "C" s32 em_act_trap_ck(_ENEMY_WORK* enemy)
+extern "C" u32 em_act_trap_ck(_ENEMY_WORK* enemy)
 {
     if (em_act_ck__FP11_ENEMY_WORKUcUc(enemy, 0xA, 0xB6) == 1 ||
         em_act_ck__FP11_ENEMY_WORKUcUc(enemy, 0xA, 0xB7) == 1 ||
@@ -5377,7 +5333,7 @@ extern "C" s32 em_act_trap_ck(_ENEMY_WORK* enemy)
 }
 
 /* The "paralysed" action-state list. */
-extern "C" s32 em_act_paralysis_ck(_ENEMY_WORK* enemy)
+extern "C" u32 em_act_paralysis_ck(_ENEMY_WORK* enemy)
 {
     if (em_act_ck__FP11_ENEMY_WORKUcUc(enemy, 0xA, 0xBF) == 1 ||
         em_act_ck__FP11_ENEMY_WORKUcUc(enemy, 0xA, 0xC0) == 1) {
@@ -5613,7 +5569,7 @@ extern "C" s32 fn_8012E158(u32 state, u32 action)
 }
 
 /* Whether the action id is one of the "side" attacks. */
-extern "C" s32 fn_8012E21C(u32 state, u32 action)
+extern "C" u32 fn_8012E21C(u32 state, u32 action)
 {
     if ((u8)state == 0xA) {
         switch ((u8)action) {
@@ -5947,7 +5903,7 @@ extern "C" u32 em_alt_mode_ck(_ENEMY_WORK* self)
 }
 
 /* Whether the enemy's area/group state admits the record (see the file header). */
-extern "C" s32 em_mot_finished_ck(_ENEMY_WORK* self)
+extern "C" u32 em_mot_finished_ck(_ENEMY_WORK* self)
 {
     f32 rate;
 
@@ -6089,7 +6045,7 @@ extern "C" u32 em_motion_window_ck(_ENEMY_WORK* self)
  * then the padded window test. */
 extern "C" s32 em_ailment8_window_ck(_ENEMY_WORK* self)
 {
-    if (fn_8012D8D0_view5(self) == 1 || fn_8012DB3C_view5(self) == 1) {
+    if (em_act_trap_ck(self) == 1 || em_act_paralysis_ck(self) == 1) {
         if (em_motion_window_ck(self) == 1) return 1;
     }
     return 0;
@@ -6103,7 +6059,7 @@ u32 em_sleep_ck(_ENEMY_WORK* self, u8 kind)
         if (em_status_ck(self, 1) == 1 || fn_80132270(self) == 1) return 1;
         break;
     case 1:
-        if (fn_8012E21C_view5(self->action, self->state_sub) == 1 || fn_80132270(self) == 1) return 1;
+        if (fn_8012E21C(self->action, self->state_sub) == 1 || fn_80132270(self) == 1) return 1;
         break;
     }
     return 0;
@@ -6362,7 +6318,7 @@ extern "C" s32 em_motion_attr_get(_ENEMY_WORK* self, u32 motion)
 u32 em_water_check(_ENEMY_WORK* self);
 
 /* 0x8012F9C4 (0x1E8): runs the enemy data's condition gates for `motion`; 0 when one refuses it. */
-extern "C" u32 em_motion_cond_ck(_ENEMY_WORK* self, u32 motion)
+extern "C" bool em_motion_cond_ck(_ENEMY_WORK* self, u32 motion)
 {
     EmMotionCond* cond = get_enemy_data(self)->motion_conds;
     u32 hit;
@@ -6446,7 +6402,6 @@ struct EmPartAreaView {
 };
 
 /* `em_motion_cond_ck` read as the `bool` `MHchar::setVisibility` takes (retail passes the result unconverted). */
-#define em_motion_cond_ck_c1 ((bool (*)(_ENEMY_WORK*, u32))em_motion_cond_ck)
 
 /* 0x8012FBAC (0xB4): shows joint `joint` while its part is in the current area and the motion gates admit it. */
 extern "C" void em_joint_visibility_update(_ENEMY_WORK* self, u32 joint)
@@ -6462,7 +6417,7 @@ extern "C" void em_joint_visibility_update(_ENEMY_WORK* self, u32 joint)
     } else if ((s8)part == -1 && self->area_no != area) {
         visible = 0;
     } else {
-        visible = em_motion_cond_ck_c1(self, joint);
+        visible = em_motion_cond_ck(self, joint);
     }
     ((MHchar*)self->char_0x024)->setVisibility(joint, visible);
 }
@@ -7757,7 +7712,7 @@ extern "C" u32 em_flag_0x8AF_ck(_ENEMY_WORK* self)
 /* 0x8013221C (0x8): regains `amount` health every `period` frames, capped at `rate` of the maximum. */
 extern "C" void em_gauge_tick(_ENEMY_WORK* self, s32 amount, s16 period, f32 rate)
 {
-    em_gauge_period_step(self, amount, period, rate);
+    em_gauge_period_step(self, rate, amount, period);
 }
 
 /* 0x80132224 (0x40): knocks the enemy out: sets the faint flag, ends its status and stops its sounds. */
@@ -8774,7 +8729,7 @@ extern "C" void em_approach_start(_ENEMY_WORK* self, f32 speed, u16 flags)
 
 /* 0x80134114 (0x2A4): runs the approach: takes the distance covered along the facing out of the remaining one
  * (1 once it is used up), then steers the yaw, pitch or roll towards the target by `step`. */
-extern "C" u32 em_approach_step(_ENEMY_WORK* self, s32 yaw_offset, s32 step)
+extern "C" u32 em_approach_step(_ENEMY_WORK* self, u16 yaw_offset, u16 step)
 {
     nw4r::math::VEC3 dir;
     nw4r::math::VEC3 move;
@@ -9082,12 +9037,12 @@ extern "C" void em_lift_start(_ENEMY_WORK* self)
     self->offset_0x30C.vec_0x310.y = 20.0f;
 }
 
-extern "C" void em_move_offset_rot_apply(_ENEMY_WORK* self, u32* rot);
+extern "C" void em_move_offset_rot_apply(_ENEMY_WORK* self, _CP_VECTOR* rot);
 
 /* 0x80134E28 (0x64): moves the lift, slowing the rise to at most 100 once 500 above the floor. */
 extern "C" void em_lift_step(_ENEMY_WORK* self)
 {
-    em_move_offset_rot_apply(self, &self->field_0x1BC);
+    em_move_offset_rot_apply(self, &self->rot_0x1BC);
     if (self->pos.y > 500.0f + self->field_0x20C) {
         if (self->offset_0x30C.vec_0x310.y < 100.0f) {
             self->offset_0x30C.vec_0x310.y += 0.85f;
@@ -9113,7 +9068,7 @@ extern "C" void em_dive_start(_ENEMY_WORK* self)
 /* 0x80134F18 (0x58): moves the dive and slows the fall back to -10. */
 extern "C" void em_dive_step(_ENEMY_WORK* self)
 {
-    em_move_offset_rot_apply(self, &self->field_0x1BC);
+    em_move_offset_rot_apply(self, &self->rot_0x1BC);
     if (self->offset_0x30C.vec_0x310.y < -10.0f) {
         self->offset_0x30C.vec_0x310.y += 0.85f;
         if (self->offset_0x30C.vec_0x310.y > -10.0f) {
@@ -9314,38 +9269,38 @@ extern "C" void em_height_move_step(_ENEMY_WORK* self)
 
 /* 0x801354F4 (0x90): adds the move vector, rotated by the pitch/yaw/roll `rot` (the roll and pitch only in move
  * modes 1, 2 and 4), to the position. */
-extern "C" void em_move_offset_rot_apply(_ENEMY_WORK* self, u32* rot)
+extern "C" void em_move_offset_rot_apply(_ENEMY_WORK* self, _CP_VECTOR* rot)
 {
     nw4r::math::VEC3 move;
 
     move = self->offset_0x30C.vec_0x310;
     if ((u32)(self->field_0x1E2 - 1) <= 1 || (s32)self->field_0x1E2 == 4) {
-        rotVecZ(&move, rot[2]);
-        rotVecX(&move, rot[0]);
+        rotVecZ(&move, rot->z);
+        rotVecX(&move, rot->x);
     }
-    rotVecY(&move, rot[1]);
+    rotVecY(&move, rot->y);
     self->pos += move;
 }
 
 /* 0x80135584 (0x44): moves by the rotated move vector, then holds the floor lifted by `lift`. */
-extern "C" void em_move_rot_ground_step(_ENEMY_WORK* self, u32* rot, f32 lift)
+extern "C" void em_move_rot_ground_step(_ENEMY_WORK* self, _CP_VECTOR* rot, f32 lift)
 {
     em_move_offset_rot_apply(self, rot);
     UpdateValue(self, lift);
 }
 
 /* 0x801355C8 (0x38): moves by the rotated move vector and accelerates it. */
-extern "C" void em_move_offset_step(_ENEMY_WORK* self, u32* rot)
+extern "C" void em_move_offset_step(_ENEMY_WORK* self, _CP_VECTOR* rot)
 {
     em_move_offset_rot_apply(self, rot);
     self->offset_0x30C.vec_0x310 += self->vec_0x31C;
 }
 
 /* 0x80135600 (0x44): moves by the rotated move vector, accelerates it and holds the floor lifted by `lift`. */
-extern "C" void em_move_offset_step_update(_ENEMY_WORK* self, u32* rot, f32 lift)
+extern "C" u32 em_move_offset_step_update(_ENEMY_WORK* self, _CP_VECTOR* rot, f32 lift)
 {
     em_move_offset_step(self, rot);
-    UpdateValue(self, lift);
+    return UpdateValue(self, lift);
 }
 
 /* 0x80135644 (0x64): evaluates the key curve `keys` at the current motion frame, scaled by the base scale. */

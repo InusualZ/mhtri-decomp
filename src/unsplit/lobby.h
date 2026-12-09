@@ -438,7 +438,7 @@ void ainpc_page_hold_set(void);
 s32 menu_money_draw(s32);
 s32 spr_anim_draw(s16 *, u16, s16 *);
 s32 lb_unlock_cond_ck(u16);
-s32 lb_unlock_cond_last_ck(s32);
+u32 lb_unlock_cond_last_ck(u16 a0);
 u16 lb_unlock_cond_top_get(s32);
 s16 lb_deli_list_build(s32, s32);
 s32 lb_deli_menu_step(void);

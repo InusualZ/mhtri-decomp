@@ -50,7 +50,6 @@
  *   an `s16` parameter; row 99.02 %).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_kakou_source_draw: scope 3
  *   order `row`, `i`.
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): item_species_name_str (no direct call compiles against the owner header).
  */
 #include "types.h"
 
@@ -259,7 +258,6 @@ typedef struct LbScrollWork {
 } LbScrollWork; /* size: 0x80 */
 
 /* `item_species_name_get` returns the species' name in r3; its owner declares it `void`. */
-#define item_species_name_str ((s8* (*)(u16))item_species_name_get)
 
 /* One row of a list's help table (`LbList::help_tbl_0x10`): the refusal line's string and the row it goes on.
  * size: 0x4 */
@@ -2269,7 +2267,7 @@ void lb_item_cell_draw_layout(u16 item, s32 count, _mh_ivec2_* pos, bool enabled
         } else if ((flags & 4) != 0) {
             draw_font(spr, (s8*)LbStr(0, item + 0x15C), font_flags, pos);
         } else if ((flags & 8) != 0) {
-            draw_font(spr, item_species_name_str(item), font_flags, pos);
+            draw_font(spr, item_species_name_get(item), font_flags, pos);
         } else if ((flags & 1) != 0) {
             draw_font(spr, lb_tr_flag_get(item)->name_0x04, font_flags, pos);
         } else {

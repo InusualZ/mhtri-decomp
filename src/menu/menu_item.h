@@ -279,7 +279,7 @@ void put_menu_cursor(u16* rows, u16 index, const _mh_ivec2_* pos);
 extern "C" {
 #endif
 
-void item_species_name_get(u16 id);
+s8*item_species_name_get(u16 id);
 ItemSpeciesRecord* get_item_species_data(u16 id);
 u32 item_rare_color_get(u16 id);
 s32 item_category_ck(u16 id, s32 index);

@@ -19,11 +19,11 @@
  *   GUESS (data): em009_slide_curve, em009_pick_tbl, em009_route_points, em009_turn_seq_0/1,
  *   em009_demo_keys3/_a/_a_time/_b, em009_se_seq_<sub-state> (the sub-state that first plays each table) with their
  *   em009_se_rec/pos records, the `Em009ProgTbl` slot names.
- * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: em_fall_start (arity differs from the owner's prototype); em_pack_area_pick_c1 costs em009_action_select 100 -> 99.09; get_move_work_max_c1 costs em009_action_select 100 -> 98.13; em_pl_target_ck_c1 costs em009_act1_3 100 -> 99.43; em_mot_set_c1 costs em009_act2_11 100 -> 99.80.
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: get_move_work_max (the definition returns u16 but 22 units declare u16/u32/s32; declaring all u16 regresses 67 functions, first em_spawn_count_get 100 -> 98.15); em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
  * RESIDUALS. None in `.text` (every row and its raw words agree with the target).  `.sdata2` is 0x29C against the
  *   claim's 0x2A0 (the trailing word is the section's 8-byte alignment pad; the linked DOL hashes the same).
  * SHAPES. `em009_act2_11`'s motion select is a ternary of u16 arms passed through a u16 view of `em_mot_set`
- *   (`em_mot_set_c1`): the frontend's sum (`add tK,tM,tK`) is then masked in place and coalesced with r4, so
+ *   (`em_mot_set`): the frontend's sum (`add tK,tM,tK`) is then masked in place and coalesced with r4, so
  *   `addi r4,r4,0x1f; clrlwi r4,r4,16` - a `(u16)` cast of the whole ternary, int arms, or an s32 view each keep the
  *   sum in r0 (playbook: the u16-arms-to-u16-parameter idea).
  *   `Em009UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table; it is
@@ -66,23 +66,20 @@
 #include "draw_shape_arm.h"
 #include "stage/stg_w.h"
 #include "enemy/em_roll_cooldown_ck.h"
-#define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
 
 #pragma peephole off
 #pragma pool_data off
 #pragma fp_contract off
 
 /* Call-site views: each macro casts a callee to the signature its call sites use (the same direct call). */
-#define em_pack_area_pick_c1 ((u32 (*)(struct _ENEMY_WORK*, u32, u8, u16, u8*, u32*))em_pack_area_pick)
 #define get_move_work_max_c1 ((u16 (*)(u8))get_move_work_max)
-#define em_pl_target_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u8*))em_pl_target_ck)
 /* The motion setter's own width (`em_mot_set` narrows its motion to u16 first, `enemy/em_common.h`): a ternary of
  * u16 arms passed to it is masked in place after the join. */
 #define em_mot_set_c1 ((void (*)(struct _ENEMY_WORK*, u16, s32, s32))em_mot_set)
 
 /* The shell-set slots this unit calls, typed as the call sites pass them (the table register is only the
  * slot base, not an argument). */
-typedef void (*EmShellPosAngleFn)(_ENEMY_WORK* self, nw4r::math::VEC3* pos, u32* angle, u32 kind, u32 area,
+typedef void (*EmShellPosAngleFn)(_ENEMY_WORK* self, nw4r::math::VEC3* pos, _CP_VECTOR* angle, u32 kind, u32 area,
                                   u16 flags);
 typedef void (*EmShellJobFn)(_ENEMY_WORK* self, u32 kind, u32 count, nw4r::math::VEC3* pos, f32 scale, u16 id);
 
@@ -677,7 +674,7 @@ void em009_act1_3(_ENEMY_WORK* self)
             move = (u8*)get_move_work_adrs(2);
             found = 0;
             for (i = 0; i < (u16)count; i++, move += 0xB20) {
-                if (move[0] != 0 && em_pl_slot_leaving_ck(move[8]) == 0 && em_pl_target_ck_c1(self, move) == 1) {
+                if (move[0] != 0 && em_pl_slot_leaving_ck(move[8]) == 0 && em_pl_target_ck(self, (_PLW*)move) == 1) {
                     found = 1;
                 }
             }
@@ -1068,7 +1065,7 @@ void em009_act2_13(_ENEMY_WORK* self)
             if (em_magma_check(self) == 1) {
                 v = self->pos;
                 v.y = 5.0f + self->field_0x214;
-                eft009_set_pos(0x8B, &v, (struct _CP_VECTOR*)&self->field_0x1BC, 1.0f, self->area_no);
+                eft009_set_pos(0x8B, &v, (struct _CP_VECTOR*)&self->rot_0x1BC, 1.0f, self->area_no);
             } else {
                 setVector3(&v, 0.0f, 0.0f, 150.0f);
                 eft_em_spawn(self, 0x44, 1, &v, 1.0f);
@@ -1079,7 +1076,7 @@ void em009_act2_13(_ENEMY_WORK* self)
             em_hit_window_set(self, 0, 6, 0xA);
         }
         if (em_frame_check(self, 1, 166.0f, 0.0f) == 1) {
-            em_move_offset_step(self, &self->field_0x1BC);
+            em_move_offset_step(self, &self->rot_0x1BC);
             if (self->field_0x318 > 50.0f) {
                 self->field_0x318 = 50.0f;
             } else {
@@ -1101,7 +1098,7 @@ void em009_act2_13(_ENEMY_WORK* self)
             if (em_magma_check(self) == 1) {
                 get_joint_wpos_em(self, 0x23, &v);
                 v.y = self->field_0x214;
-                eft009_set_pos(0x8C, &v, (struct _CP_VECTOR*)&self->field_0x1BC, 1.0f, self->area_no);
+                eft009_set_pos(0x8C, &v, (struct _CP_VECTOR*)&self->rot_0x1BC, 1.0f, self->area_no);
             } else {
                 setVector3(&v, 0.0f, 0.0f, 0.0f);
                 eft_em_spawn(self, 0x45, 0x23, &v, 1.0f);
@@ -1112,7 +1109,7 @@ void em009_act2_13(_ENEMY_WORK* self)
             if (em_magma_check(self) == 1) {
                 get_joint_wpos_em(self, 0x23, &v);
                 v.y = self->field_0x214;
-                eft009_set_pos(0x8C, &v, (struct _CP_VECTOR*)&self->field_0x1BC, 1.0f, self->area_no);
+                eft009_set_pos(0x8C, &v, (struct _CP_VECTOR*)&self->rot_0x1BC, 1.0f, self->area_no);
             } else {
                 setVector3(&v, 0.0f, 0.0f, 0.0f);
                 eft_em_spawn(self, 0x45, 0x23, &v, 1.0f);
@@ -1121,7 +1118,7 @@ void em009_act2_13(_ENEMY_WORK* self)
         if (em_frame_check(self, 0, 20.0f, 0.0f) == 1) {
             em_hit_window_clear(self, 0);
         }
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (self->field_0x318 < 0.0f) {
             self->field_0x318 = 0.0f;
         }
@@ -1478,7 +1475,7 @@ void em009_act7_0(_ENEMY_WORK* self)
             get_joint_wmat_em(self, 0x14, &mtx);
             setVector3(&v, 0.0f, -80.0f, 210.0f);
             mulVecMatAddTrans(&v, &mtx);
-            ((EmShellPosAngleFn)shell_set_func_ptr->method_0x18)(self, &v, &self->field_0x1BC, 0x2F, self->area_no, self->field_0xAEA);
+            ((EmShellPosAngleFn)shell_set_func_ptr->method_0x18)(self, &v, &self->rot_0x1BC, 0x2F, self->area_no, self->field_0xAEA);
         }
         if (em_frame_check(self, 0, 190.0f, 0.0f) == 1) {
             em_camera_req(self, 0x15, 6);
@@ -1756,28 +1753,28 @@ void em009_act7_3(_ENEMY_WORK* self, u8 a)
             get_joint_wmat_em(self, 0x14, &mtx);
             setVector3(&v, 0.0f, -80.0f, 210.0f);
             mulVecMatAddTrans(&v, &mtx);
-            ((EmShellPosAngleFn)shell_set_func_ptr->method_0x18)(self, &v, &self->field_0x1BC, 0x31, self->area_no, self->field_0xAEA);
+            ((EmShellPosAngleFn)shell_set_func_ptr->method_0x18)(self, &v, &self->rot_0x1BC, 0x31, self->area_no, self->field_0xAEA);
             em_camera_req(self, 0x15, 9);
         }
         if (em_frame_check(self, 0, 144.0f, 0.0f) == 1) {
             get_joint_wmat_em(self, 0x14, &mtx);
             setVector3(&v, 0.0f, -80.0f, 210.0f);
             mulVecMatAddTrans(&v, &mtx);
-            ((EmShellPosAngleFn)shell_set_func_ptr->method_0x18)(self, &v, &self->field_0x1BC, 0x31, self->area_no, self->field_0xAEA);
+            ((EmShellPosAngleFn)shell_set_func_ptr->method_0x18)(self, &v, &self->rot_0x1BC, 0x31, self->area_no, self->field_0xAEA);
             em_camera_req(self, 0x15, 9);
         }
         if (em_frame_check(self, 0, 226.0f, 0.0f) == 1) {
             get_joint_wmat_em(self, 0x14, &mtx);
             setVector3(&v, 0.0f, -80.0f, 210.0f);
             mulVecMatAddTrans(&v, &mtx);
-            ((EmShellPosAngleFn)shell_set_func_ptr->method_0x18)(self, &v, &self->field_0x1BC, 0x31, self->area_no, self->field_0xAEA);
+            ((EmShellPosAngleFn)shell_set_func_ptr->method_0x18)(self, &v, &self->rot_0x1BC, 0x31, self->area_no, self->field_0xAEA);
             em_camera_req(self, 0x15, 9);
         }
         if (em_frame_check(self, 0, 278.0f, 0.0f) == 1) {
             get_joint_wmat_em(self, 0x14, &mtx);
             setVector3(&v, 0.0f, -80.0f, 210.0f);
             mulVecMatAddTrans(&v, &mtx);
-            ((EmShellPosAngleFn)shell_set_func_ptr->method_0x18)(self, &v, &self->field_0x1BC, 0x31, self->area_no, self->field_0xAEA);
+            ((EmShellPosAngleFn)shell_set_func_ptr->method_0x18)(self, &v, &self->rot_0x1BC, 0x31, self->area_no, self->field_0xAEA);
             em_camera_req(self, 0x15, 9);
         }
         switch (a) {
@@ -2018,7 +2015,7 @@ void em009_act7_5(_ENEMY_WORK* self, u8 a, u8 b) {
             lim = 95.0f;
             break;
         }
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (self->offset_0x30C.vec_0x310.z > lim) {
             self->offset_0x30C.vec_0x310.z = lim;
         } else {
@@ -2028,7 +2025,7 @@ void em009_act7_5(_ENEMY_WORK* self, u8 a, u8 b) {
             if (em_magma_check(self) == 1) {
                 v = self->pos;
                 v.y = self->field_0x214;
-                eft009_set_pos(0x8B, &v, (_CP_VECTOR*)&self->field_0x1BC, 1.0f, self->area_no);
+                eft009_set_pos(0x8B, &v, (_CP_VECTOR*)&self->rot_0x1BC, 1.0f, self->area_no);
             } else {
                 setVector3(&v, 0.0f, 0.0f, 150.0f);
                 eft_em_spawn(self, 0x44, 1, &v, 1.0f);
@@ -2190,7 +2187,7 @@ void em009_act7_5(_ENEMY_WORK* self, u8 a, u8 b) {
             if (em_magma_check(self) == 1) {
                 get_joint_wpos_em(self, 0x23, &v);
                 v.y = self->field_0x214;
-                eft009_set_pos(0x8C, &v, (_CP_VECTOR*)&self->field_0x1BC, 1.0f, self->area_no);
+                eft009_set_pos(0x8C, &v, (_CP_VECTOR*)&self->rot_0x1BC, 1.0f, self->area_no);
             } else {
                 setVector3(&v, 0.0f, 0.0f, 0.0f);
                 eft_em_spawn(self, 0x45, 0x23, &v, 1.0f);
@@ -2200,7 +2197,7 @@ void em009_act7_5(_ENEMY_WORK* self, u8 a, u8 b) {
             if (em_magma_check(self) == 1) {
                 get_joint_wpos_em(self, 0x23, &v);
                 v.y = self->field_0x214;
-                eft009_set_pos(0x8C, &v, (_CP_VECTOR*)&self->field_0x1BC, 1.0f, self->area_no);
+                eft009_set_pos(0x8C, &v, (_CP_VECTOR*)&self->rot_0x1BC, 1.0f, self->area_no);
             } else {
                 setVector3(&v, 0.0f, 0.0f, 0.0f);
                 eft_em_spawn(self, 0x45, 0x23, &v, 1.0f);
@@ -2209,7 +2206,7 @@ void em009_act7_5(_ENEMY_WORK* self, u8 a, u8 b) {
         if (em_frame_check(self, 0, 24.0f, 0.0f) == 1) {
             em_hit_window_set(self, 0, 0x12, 0x10);
         }
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (self->offset_0x30C.vec_0x310.z < 0.0f) {
             self->offset_0x30C.vec_0x310.z = 0.0f;
         }
@@ -2221,7 +2218,7 @@ void em009_act7_5(_ENEMY_WORK* self, u8 a, u8 b) {
         if (em_frame_check(self, 0, 108.0f, 0.0f) == 1) {
             em_hit_window_clear(self, 0);
         }
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (self->offset_0x30C.vec_0x310.z < 0.0f) {
             self->offset_0x30C.vec_0x310.z = 0.0f;
         }
@@ -2754,7 +2751,7 @@ void em009_act13_0(_ENEMY_WORK* self)
         if (em_demo_time_ck(0x8C) == 1) {
             self->state++;
             em_demo_enable(self);
-            em_fall_start_c1(self, 0.0f);
+            em_fall_start(self, 0.0f);
             em_mot_set(self, 0x17, 0, 0xA4);
             em_demo_key3_apply(self, (s16)self->timer_0x020, (void*)em009_demo_keys3, (void*)0);
             em_demo_rot_set(self, 0.0f, -129.75f, 0.0f);
@@ -2980,7 +2977,7 @@ void em009_effect_spawn(_ENEMY_WORK* self, u8 a, u8 b, u32 c, s32 d, f32 scale)
                     v.x = self->pos.x;
                     v.y = 5.0f + self->field_0x210;
                     v.z = self->pos.z;
-                    eft009_set_pos(15, &v, (_CP_VECTOR*)&self->field_0x1BC, scale, self->area_no);
+                    eft009_set_pos(15, &v, (_CP_VECTOR*)&self->rot_0x1BC, scale, self->area_no);
                 } else {
                     eft009_spawn_at_joint(self, c, 15, d, scale);
                 }
@@ -2991,7 +2988,7 @@ void em009_effect_spawn(_ENEMY_WORK* self, u8 a, u8 b, u32 c, s32 d, f32 scale)
                     v.x = self->pos.x;
                     v.y = 5.0f + self->field_0x210;
                     v.z = self->pos.z;
-                    eft009_set_pos(14, &v, (_CP_VECTOR*)&self->field_0x1BC, scale, self->area_no);
+                    eft009_set_pos(14, &v, (_CP_VECTOR*)&self->rot_0x1BC, scale, self->area_no);
                 } else {
                     eft009_spawn_at_joint(self, c, 14, d, scale);
                 }
@@ -3002,7 +2999,7 @@ void em009_effect_spawn(_ENEMY_WORK* self, u8 a, u8 b, u32 c, s32 d, f32 scale)
                     v.x = self->pos.x;
                     v.y = 5.0f + self->field_0x210;
                     v.z = self->pos.z;
-                    eft009_set_pos(15, &v, (_CP_VECTOR*)&self->field_0x1BC, scale, self->area_no);
+                    eft009_set_pos(15, &v, (_CP_VECTOR*)&self->rot_0x1BC, scale, self->area_no);
                 } else {
                     eft009_spawn_at_joint(self, c, 15, d, scale);
                 }
@@ -3046,7 +3043,7 @@ void em009_effect_spawn(_ENEMY_WORK* self, u8 a, u8 b, u32 c, s32 d, f32 scale)
             }
         }
         if (c == 0xFF) {
-            eft009_set_pos(kind, &v, (_CP_VECTOR*)&self->field_0x1BC, scale, self->area_no);
+            eft009_set_pos(kind, &v, (_CP_VECTOR*)&self->rot_0x1BC, scale, self->area_no);
         } else {
             eft009_spawn_at_joint(self, c, kind, d, scale);
         }
@@ -3060,7 +3057,7 @@ void em009_effect_spawn(_ENEMY_WORK* self, u8 a, u8 b, u32 c, s32 d, f32 scale)
                     v.x = self->pos.x;
                     v.y = 5.0f + self->field_0x210;
                     v.z = self->pos.z;
-                    eft009_set_pos(17, &v, (_CP_VECTOR*)&self->field_0x1BC, scale, self->area_no);
+                    eft009_set_pos(17, &v, (_CP_VECTOR*)&self->rot_0x1BC, scale, self->area_no);
                 } else {
                     eft009_spawn_at_joint(self, c, 17, d, scale);
                 }
@@ -3070,7 +3067,7 @@ void em009_effect_spawn(_ENEMY_WORK* self, u8 a, u8 b, u32 c, s32 d, f32 scale)
                     v.x = self->pos.x;
                     v.y = 5.0f + self->field_0x210;
                     v.z = self->pos.z;
-                    eft009_set_pos(16, &v, (_CP_VECTOR*)&self->field_0x1BC, scale, self->area_no);
+                    eft009_set_pos(16, &v, (_CP_VECTOR*)&self->rot_0x1BC, scale, self->area_no);
                 } else {
                     eft009_spawn_at_joint(self, c, 16, d, scale);
                 }
@@ -3247,7 +3244,7 @@ void em009_motion_events(_ENEMY_WORK* self) {
             if (em_magma_check(self) == 1) {
                 v = self->pos;
                 v.y = 5.0f + self->field_0x214;
-                eft009_set_pos(0x8D, &v, (_CP_VECTOR*)&self->field_0x1BC, 1.0f, self->area_no);
+                eft009_set_pos(0x8D, &v, (_CP_VECTOR*)&self->rot_0x1BC, 1.0f, self->area_no);
             } else {
                 setVector3(&v, 0.0f, 0.0f, 0.0f);
                 eft_em_spawn(self, 0x55, 1, &v, 1.0f);
@@ -3256,7 +3253,7 @@ void em009_motion_events(_ENEMY_WORK* self) {
         if (em_after_frame_check(self, 3, 48.0f, 108.0f) == 1 && (system_w.field_0x0c & 3) == 0) {
             if (em_magma_check(self) == 1) {
                 get_joint_wpos_em(self, 3, &v);
-                eft009_set_pos(0x8E, &v, (_CP_VECTOR*)&self->field_0x1BC, 1.0f, self->area_no);
+                eft009_set_pos(0x8E, &v, (_CP_VECTOR*)&self->rot_0x1BC, 1.0f, self->area_no);
             } else {
                 eft009_spawn_at_joint(self, 0x29, 0x4E, 0, 1.0f);
             }
@@ -3265,7 +3262,7 @@ void em009_motion_events(_ENEMY_WORK* self) {
             if (em_magma_check(self) == 1) {
                 get_joint_wpos_em(self, 0x14, &v);
                 v.y = 5.0f + self->field_0x214;
-                eft009_set_pos(0x8F, &v, (_CP_VECTOR*)&self->field_0x1BC, 1.5f, self->area_no);
+                eft009_set_pos(0x8F, &v, (_CP_VECTOR*)&self->rot_0x1BC, 1.5f, self->area_no);
             } else {
                 eft009_spawn_at_joint(self, 0x14, 0x4F, 0, 1.5f);
             }
@@ -3274,7 +3271,7 @@ void em009_motion_events(_ENEMY_WORK* self) {
             if (em_magma_check(self) == 1) {
                 get_joint_wpos_em(self, 3, &v);
                 v.y = 5.0f + self->field_0x214;
-                eft009_set_pos(0x90, &v, (_CP_VECTOR*)&self->field_0x1BC, 1.0f, self->area_no);
+                eft009_set_pos(0x90, &v, (_CP_VECTOR*)&self->rot_0x1BC, 1.0f, self->area_no);
             } else {
                 eft009_spawn_at_joint(self, 3, 0x50, 0, 1.0f);
             }
@@ -3578,7 +3575,7 @@ u32 em009_action_select(_ENEMY_WORK* self, u32 arg) {
         }
     }
     if (hit == 0 && self->value_0x452 >= 900) {
-        if (em_pack_area_pick_c1(self, 0, (s32)kind == 5 ? (u8)6 : (u8)0xFF, (u16)arg, 0, em009_pick_tbl) == 1) {
+        if (em_pack_area_pick(self, 0, (s32)kind == 5 ? (u8)6 : (u8)0xFF, (u16)arg, 0, (EmStaminaGate*)em009_pick_tbl) == 1) {
             return 1;
         }
     }

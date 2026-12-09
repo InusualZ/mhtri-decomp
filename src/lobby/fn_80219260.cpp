@@ -45,7 +45,6 @@
  *            divergence insn 16: retail `mr r5, r27` vs ours `mr r6, r27`
  * FLAGS. lb_equip_detail_blade_draw takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
  * SHAPES. `lb_award_check_all` declares its locals in the order the register-allocation simulation (regsim) names.
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lb_unlock_cond_last_ck_c1 (direct call regresses 1 function(s), first lb_talk_unlock_row_find 100.00 -> 96.67).
  */
 #include "types.h"
 
@@ -155,7 +154,6 @@
 #include "Runtime.PPCEABI.H/memset.h"
 
 /* Call view (the `_c1` convention): retail passes the unlock stage of an unlock row as a halfword. */
-#define lb_unlock_cond_last_ck_c1 ((u32 (*)(u16))lb_unlock_cond_last_ck)
 
 /* The retail object keeps the unfused compare forms the peephole pass folds (`extsb` + `cmpwi`
  * in `lb_screen07_step`, `clrlwi` + `cmpwi` in `lb_scroll_gun_set_ok`), so the unit is built with the pass off. */
@@ -1964,7 +1962,7 @@ u16 lb_talk_cond_entry_find(LbTalkEntry* entry, LbTalkCondRow* rows, u8* marked)
 /* Returns the page of the first unlock row that is unlocked and whose condition mask passes (0xFFFF for none). */
 u16 lb_talk_unlock_row_find(LbTalkUnlockRow* rows) {
     for (; rows->page_0x06 != 0xFFFF; rows++) {
-        if ((rows->unlock_0x01 == 0xFF || lb_unlock_cond_last_ck_c1(rows->unlock_0x01) == 1)
+        if ((rows->unlock_0x01 == 0xFF || lb_unlock_cond_last_ck(rows->unlock_0x01) == 1)
             && lb_talk_cond_mask_ck(rows->mask_0x00) == 1) {
             return rows->page_0x06;
         }

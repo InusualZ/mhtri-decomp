@@ -31,7 +31,7 @@ extern "C" {
 
 #ifdef __cplusplus
 void fn_801481FC(struct _ENEMY_WORK* self);
-void em001_spawn_step(struct _ENEMY_WORK* self, u32 arg1, s32 arg2, u32 arg3);
+void em001_spawn_step(struct _ENEMY_WORK* self, u32 arg1, u8 arg2, u32 arg3);
 void em001_act3_0(struct _ENEMY_WORK* self);
 void em001_act3_1(struct _ENEMY_WORK* self);
 void em001_dive_step(struct _ENEMY_WORK* self);

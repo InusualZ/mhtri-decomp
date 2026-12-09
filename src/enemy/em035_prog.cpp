@@ -190,8 +190,7 @@ extern "C" void em035_arm_mot1s4_angle_wait90(_ENEMY_WORK* work)
     switch (work->state) {
     case 0:
         work->state += 1;
-        em_fall_height_get(work);
-        em_fall_start(work);
+        em_fall_start(work, em_fall_height_get(work));
         em_mot_set_ck(work, 1, 4, 0);
         work->timer_0x020 = 90;
         em_ground_snap(work);
@@ -276,8 +275,7 @@ extern "C" void em035_arm_mot2_angle_exit(_ENEMY_WORK* work)
     switch (work->state) {
     case 0:
         work->state += 1;
-        em_fall_height_get(work);
-        em_fall_start(work);
+        em_fall_start(work, em_fall_height_get(work));
         em_mot_set(work, 2, 0, 0);
         em_ground_snap(work);
         break;
@@ -296,8 +294,7 @@ extern "C" void em035_arm_mot1s0_angle_wait90(_ENEMY_WORK* work)
     switch (work->state) {
     case 0:
         work->state += 1;
-        em_fall_height_get(work);
-        em_fall_start(work);
+        em_fall_start(work, em_fall_height_get(work));
         em_mot_set_ck(work, 1, 0, 0);
         work->timer_0x020 = 90;
         em_ground_snap(work);

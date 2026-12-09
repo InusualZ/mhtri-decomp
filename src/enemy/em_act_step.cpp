@@ -30,7 +30,7 @@
  *    `enemy/em040_ai.cpp`'s local `EmAreaKeepSrc` (one shared type once that unit's copy moves to a header).
  *  - flip: the three `Pl/pl_act.cpp` callees are registry names (`pl_cling_req_set`, `pl_shake_off_ck`,
  *    `pl_guard_latch_ck`) that are not map rows yet.
- * SHAPES. A motion id chosen by a one-value test is a ternary of u16 arms passed through the u16 view `em_mot_set_c1`
+ * SHAPES. A motion id chosen by a one-value test is a ternary of u16 arms passed through the u16 view `em_mot_set`
  *   (the sum is masked in place, `em_act_arm_mot203_204`).  `#pragma peephole off`, `#pragma fp_contract off` and
  *   `#pragma pool_data off` (each table is addressed with
  *   its own `lis`/`addi`) over the bodies.  `EmActStepUserData` derives from `ResUserDataAc`, so MWCC emits its table;
@@ -38,6 +38,7 @@
  *   for `em026_vec_pair` (a struct with an inline constructor).  Float arguments retail evaluates before the integers
  *   go through float-first views (`em_mot_speed_set_ff`, `em_gauge_period_step_v`); `em_seat_aim_ck` returns `s8`
  *   (its callers `extsb` at each compare); the death action's cases keep retail's 0/2/3/1/6 order.
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21); em_turn_to_target (direct call regresses em015_turn_slam 100.00 -> 97.02).
  */
 
 #include "types.h"
@@ -113,18 +114,14 @@ void em_attack_start(struct _ENEMY_WORK* self);
  * (rule 9); each spelling is the callee's own body. */
 u32 get_move_work_max(u8 kind);
 void* get_move_work_adrs(u8 kind);
-s32 em_die_ck(struct _ENEMY_WORK* self);
+u32 em_die_ck(struct _ENEMY_WORK* self);
 
 /* `em_fall_start` through the signature its body has: it reads a float in f1 (the shared declaration takes none). */
-#define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
 /* The motion setter's own width (`em_mot_set` narrows its motion to u16 first, `enemy/em_common.h`): a ternary of
  * u16 arms passed to it is masked in place after the join. */
 #define em_mot_set_c1 ((void (*)(struct _ENEMY_WORK*, u16, s32, s32))em_mot_set)
-/* `em_mot_speed_set` with its float argument listed first, so it is evaluated before `self` (retail order). */
-#define em_mot_speed_set_ff ((void (*)(f32, struct _ENEMY_WORK*))em_mot_speed_set)
 /* `em_gauge_period_step` and `em_turn_to_target` with their arguments in the order and widths retail evaluates them
  * (the float before the integers; a `u16` turn rate). */
-#define em_gauge_period_step_v ((void (*)(struct _ENEMY_WORK*, f32, s32, s16))em_gauge_period_step)
 #define em_turn_to_target_c1 ((u32 (*)(struct _ENEMY_WORK*, u16))em_turn_to_target)
 
 /* The +0x3C `ShellSetFuncs` slot spelled without its trailing table argument (the table load is then emitted
@@ -311,7 +308,7 @@ extern "C" void em_eff_ground_set(_ENEMY_WORK* self)
 
     if (em_ground_rec_find(self->field_0x01A, &rec) != 0) {
         vec3_random_offset(&self->pos, &rec.pos_0x08, 500.0f, 0);
-        eft_rot_vec_copy((_CP_VECTOR*)&self->field_0x1BC, (_CP_VECTOR*)&rec.field_0x14);
+        eft_rot_vec_copy((_CP_VECTOR*)&self->rot_0x1BC, (_CP_VECTOR*)&rec.field_0x14);
     }
 }
 
@@ -342,13 +339,11 @@ extern "C" void em026_init(_ENEMY_WORK* self, u8 mode)
         em_state_refresh(self);
         break;
     case 2:
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_act_arm_unless_down(self, 3, 1);
         break;
     case 3:
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_act_arm_unless_down(self, 3, 10);
         em_state_refresh(self);
         break;
@@ -358,14 +353,12 @@ extern "C" void em026_init(_ENEMY_WORK* self, u8 mode)
         em_state_refresh(self);
         break;
     case 5:
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_act_arm_unless_down(self, 3, 3);
         em_state_refresh(self);
         break;
     case 6:
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_act_arm_unless_down(self, 3, 20);
         em_state_refresh(self);
         break;
@@ -441,8 +434,7 @@ extern "C" void em_act_arm_mot201(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set_ck(self, 201, 6, 0);
         em_ground_snap(self);
         break;
@@ -656,7 +648,11 @@ extern "C" void em_act_arm_mot5(_ENEMY_WORK* self)
         self->state += 1;
         em_move_mode_set(self, 0);
         em_mot_set(self, 5, 4, 0);
-        em_mot_speed_set_ff(1.0f + 0.1f * (f32)(self->bits_0x1EC & 3), self);
+        {
+            f32 speed = 1.0f + 0.1f * (f32)(self->bits_0x1EC & 3);
+
+            em_mot_speed_set(self, speed);
+        }
         em_approach_start(self, -200.0f, 0);
         self->timer_0x020 = 150;
         break;
@@ -676,7 +672,11 @@ extern "C" void em_act_arm_mot7(_ENEMY_WORK* self)
         self->state += 1;
         em_move_mode_set(self, 0);
         em_mot_set(self, 7, 4, 0);
-        em_mot_speed_set_ff(4.0f + 0.2f * (f32)(self->bits_0x1EC & 3), self);
+        {
+            f32 speed = 4.0f + 0.2f * (f32)(self->bits_0x1EC & 3);
+
+            em_mot_speed_set(self, speed);
+        }
         em_approach_start(self, -200.0f, 0);
         self->timer_0x020 = 120;
         break;
@@ -789,8 +789,7 @@ extern "C" void em_act_arm_mot202(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 202, 6, 0);
         em_ground_snap(self);
         break;
@@ -810,8 +809,7 @@ extern "C" void em_act_arm_mot201_hit7_2(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 201, 0, 0);
         em_ground_snap(self);
         self->timer_0x020 = 0;
@@ -854,8 +852,7 @@ extern "C" void em_act_arm_mot203_204(_ENEMY_WORK* self, u32 action)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set_c1(self, (u8)action == 1 ? (u16)204 : (u16)203, 0, 0);
         em_ground_snap(self);
         break;
@@ -874,8 +871,7 @@ extern "C" void em_act_arm_mot205(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 205, 4, 0);
         em_approach_start(self, -100.0f, 0);
         self->timer_0x020 = 120;
@@ -896,8 +892,7 @@ extern "C" void em_act_arm_mot207(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 207, 4, 0);
         em_ground_snap(self);
         break;
@@ -918,8 +913,7 @@ extern "C" void em026_act3_lurk(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set_ck(self, 209, 4, 0);
         self->timer_0x020 = 0;
         self->field_0x38B = 1;
@@ -979,8 +973,7 @@ extern "C" void em_act_arm_mot210_hit3_10(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 210, 0, 0);
         break;
     case 1:
@@ -999,8 +992,7 @@ extern "C" void em_act_arm_mot201_hit7_6(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 201, 4, 0);
         self->timer_0x020 = 0;
         break;
@@ -1038,8 +1030,7 @@ extern "C" void em_act_arm_mot203_hit3_20(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 203, 0, 0);
         break;
     case 1:
@@ -1120,8 +1111,7 @@ extern "C" void em026_act7_leap(_ENEMY_WORK* self)
     case 2:
         if (em_mot_end_ck(self) == 1) {
             self->state += 1;
-            em_fall_height_get(self);
-            em_fall_start(self);
+            em_fall_start(self, em_fall_height_get(self));
             em_mot_set(self, 0x30, 0, 0);
             em_hit_window_set(self, 0, 1, 2);
             em_move_vec2_clr(self);
@@ -1145,8 +1135,7 @@ extern "C" void em026_act7_leap(_ENEMY_WORK* self)
                 }
             }
         }
-        em_fall_height_get(self);
-        if (em_ground_ck(self) == 1) {
+        if (em_ground_ck(self, em_fall_height_get(self)) == 1) {
             self->state += 1;
             em_move_mode_set(self, 0);
             em_mot_set(self, 0x31, 0, 0);
@@ -1199,8 +1188,7 @@ extern "C" void em026_act7_drop(_ENEMY_WORK* self, u8 mode)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 0xC9, 6, 0);
         if (mode != 1) {
             em_ground_snap(self);
@@ -1241,8 +1229,7 @@ extern "C" void em026_act7_drop(_ENEMY_WORK* self, u8 mode)
         break;
     case 3:
         CancelFade(self);
-        em_fall_height_get(self);
-        if (em_ground_ck(self) == 1) {
+        if (em_ground_ck(self, em_fall_height_get(self)) == 1) {
             self->state += 1;
             em_move_mode_set(self, 0);
             em_mot_set(self, 0x3E, 0, 0);
@@ -1269,8 +1256,7 @@ extern "C" void em026_act7_lunge(_ENEMY_WORK* self)
     case 0:
         self->state += 1;
         self->state_0x006 = 0;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 0x36, 2, 0);
         em_eff_offset_set(self);
         break;
@@ -1307,8 +1293,7 @@ extern "C" void em026_act7_lunge(_ENEMY_WORK* self)
                 }
             }
         }
-        em_fall_height_get(self);
-        if (em_ground_ck(self) == 1) {
+        if (em_ground_ck(self, em_fall_height_get(self)) == 1) {
             self->state += 1;
             em_move_mode_set(self, 0);
             em_mot_set(self, 0x38, 0, 0);
@@ -1339,8 +1324,7 @@ extern "C" void em026_act7_cling(_ENEMY_WORK* self)
     case 0:
         self->state += 1;
         grip->cling_frames_0x12 = 0;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 0x32, 0, 0);
         em_flag_0x8AF_set(self);
         em_guard_set(self);
@@ -1365,7 +1349,7 @@ extern "C" void em026_act7_cling(_ENEMY_WORK* self)
         } else {
             lost = 1;
         }
-        em_gauge_period_step_v(self, 1.0f, 5, 30);
+        em_gauge_period_step(self, 1.0f, 5, 30);
         if (pl_guard_latch_ck(pl) == 1) {
             self->timer_0x020 -= 360;
         }
@@ -1395,8 +1379,7 @@ extern "C" void em026_act7_shaken_off(_ENEMY_WORK* self)
         _PLW* pl;
 
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 0x6C, 4, 0);
         pl = &((_PLW*)get_move_work_adrs(2))[self->owner_slot_0x1F6];
         self->field_0x1C0 += pl->field_0x058;
@@ -1413,8 +1396,7 @@ extern "C" void em026_act7_shaken_off(_ENEMY_WORK* self)
     }
     case 1:
         CancelFade(self);
-        em_fall_height_get(self);
-        if (em_ground_ck(self) == 1) {
+        if (em_ground_ck(self, em_fall_height_get(self)) == 1) {
             self->state += 1;
             em_move_mode_set(self, 0);
             em_mot_set(self, 0x66, 0, 0);
@@ -1746,8 +1728,7 @@ extern "C" void em026_act12_drop_hit1(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 0xCB, 0, 0);
         em_ground_snap(self);
         break;
@@ -1766,8 +1747,7 @@ extern "C" void em026_act12_mot210_hit10(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 0xD2, 0, 0);
         break;
     case 1:
@@ -1784,8 +1764,7 @@ extern "C" void em026_act12_drop_hit20(_ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state += 1;
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         em_mot_set(self, 0xCB, 0, 0);
         break;
     case 1:
@@ -1832,7 +1811,7 @@ extern "C" void em026_act13_demo_a(_ENEMY_WORK* self)
         if (em_demo_time_ck(0x71E) == 1) {
             self->state += 1;
             em_demo_enable(self);
-            em_fall_start_c1(self, 0.0f);
+            em_fall_start(self, 0.0f);
             em_mot_set(self, 4, 0, 0);
             em_demo_pos_set(self, -527.0708f, 36.0352f, -1683.0796f);
             em_demo_rot_set(self, 0.0f, 165.75f, 0.0f);
@@ -1896,7 +1875,7 @@ extern "C" void em026_act13_demo_b(_ENEMY_WORK* self)
         if (em_demo_time_ck(0x632) == 1) {
             self->state += 1;
             em_demo_enable(self);
-            em_fall_start_c1(self, 0.0f);
+            em_fall_start(self, 0.0f);
             em_mot_set(self, 4, 0, 0);
             em_demo_pos_set(self, -554.49f, 60.39f, -1710.73f);
             em_demo_key_apply(self, self->timer_0x020, em026_demo_key_a, NULL, 5, 0);
@@ -2140,14 +2119,12 @@ extern "C" void em026_death_action_get(_ENEMY_WORK* self, u8* action, u8* sub)
         *sub = 0;
         break;
     case 2:
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         *action = 12;
         *sub = 1;
         break;
     case 3:
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         *action = 12;
         *sub = 2;
         break;
@@ -2157,8 +2134,7 @@ extern "C" void em026_death_action_get(_ENEMY_WORK* self, u8* action, u8* sub)
         *sub = 6;
         break;
     case 6:
-        em_fall_height_get(self);
-        em_fall_start(self);
+        em_fall_start(self, em_fall_height_get(self));
         *action = 12;
         *sub = 3;
         break;
@@ -2167,7 +2143,7 @@ extern "C" void em026_death_action_get(_ENEMY_WORK* self, u8* action, u8* sub)
         em_eff_ground_set(self);
     } else if (em_ground_rec_find(self->field_0x01A, &rec) == 1) {
         self->pos = rec.pos_0x08;
-        eft_rot_vec_copy((_CP_VECTOR*)&self->field_0x1BC, (_CP_VECTOR*)&rec.field_0x14);
+        eft_rot_vec_copy((_CP_VECTOR*)&self->rot_0x1BC, (_CP_VECTOR*)&rec.field_0x14);
     }
 }
 
@@ -2205,7 +2181,7 @@ extern "C" void em026_area_keep_set(_ENEMY_MINI_WORK* mini, nw4r::math::VEC3* po
 /* 0x8032FFEC (0x8): Sets the accessor's flag word to 2 once it is installed. */
 void EmActStepUserData::Attach()
 {
-    em_res_user_data_flag_set((struct _ENEMY_WORK*)this, 2);
+    em_res_user_data_flag_set(this, 2);
 }
 
 /* 0x8032FFF4 (0xD8): While the enemy clings (flag 0x8AF), for an admitted item of node 1 replaces the joint's

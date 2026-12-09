@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 /* 0x802FB4F4 - whether unlock condition `cond` of the last table is met. */
-u32 lb_unlock_cond_last_ck(s32 cond);
+u32 lb_unlock_cond_last_ck(u16 cond);
 
 #ifdef __cplusplus
 }

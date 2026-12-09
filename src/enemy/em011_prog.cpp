@@ -67,9 +67,6 @@
 #pragma pool_data off
 #pragma fp_contract off
 
-#define em_act_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u8, u8))em_act_ck)
-#define em_ground_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, f32))em_ground_ck)
-#define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
 
 /* A point and its per-frame step, built by MWCC's `__sinit` (0x8017054C): each vector is constructed into
  * a temporary and copied (`EmSeShift`).  size: 0x18 */
@@ -231,7 +228,7 @@ void em011_frame_update(_ENEMY_WORK *self) {
         if (entry != NULL) {
             self->aim = entry->vec_0x24;
             if (self->field_0x011 == 0 && entry->work_0x18 != NULL && entry->work_0x18->area_no == self->area_no
-                && em_act_ck_c1(entry->work_0x18, 1, 6) == 1
+                && em_act_ck(entry->work_0x18, 1, 6) == 1
                 && em_frame_check(entry->work_0x18, 0, 120.0f, 0.0f) == 1 && self->field_0x916 <= 0) {
                 em_hit_by_set(self, ran_suu(0) & 0x1F, 0);
             }
@@ -472,7 +469,7 @@ void em011_act1_10(_ENEMY_WORK *self) {
     case 1:
         if (em_mot_end_ck(self) == 1) {
             self->state += 1;
-            em_fall_start_c1(self, 220.0f);
+            em_fall_start(self, 220.0f);
             em_mot_set(self, 4, 0, 0);
             em_move_vec2_clr(self);
             self->offset_0x30C.vec_0x310.y = 48.0f;
@@ -482,7 +479,7 @@ void em011_act1_10(_ENEMY_WORK *self) {
         }
         break;
     case 2:
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (self->field_0x1D4 <= 0.0f || self->pos.y <= self->field_0x20C) {
             em_attack_done_set(self);
         }
@@ -649,11 +646,11 @@ void em011_act2_6(_ENEMY_WORK *self) {
             self->offset_0x30C.vec_0x310.z = -38.0f;
             self->vec_0x31C.y = -6.0f;
             self->vec_0x31C.z = 1.0f;
-            em_move_offset_step(self, &self->field_0x1BC);
+            em_move_offset_step(self, &self->rot_0x1BC);
         }
         break;
     case 2:
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (self->offset_0x30C.vec_0x310.y < -100.0f) {
             self->offset_0x30C.vec_0x310.y = -100.0f;
             self->vec_0x31C.y = 0.0f;
@@ -662,7 +659,7 @@ void em011_act2_6(_ENEMY_WORK *self) {
             self->offset_0x30C.vec_0x310.z = -34.0f;
             self->vec_0x31C.z = 0.0f;
         }
-        if (em_ground_ck_c1(self, 100.0f) != 0) {
+        if (em_ground_ck(self, 100.0f) != 0) {
             self->state += 1;
             self->pos.y = self->field_0x20C;
             em_move_mode_set(self, 0);
@@ -696,7 +693,7 @@ void em011_act2_leap(_ENEMY_WORK *self, u8 kind) {
     case 1:
         if (em_mot_end_ck(self) == 1) {
             self->state += 1;
-            em_fall_start_c1(self, 140.0f);
+            em_fall_start(self, 140.0f);
             em_mot_set(self, 4, 0, 0);
             em_move_vec2_clr(self);
             switch (kind) {
@@ -719,11 +716,11 @@ void em011_act2_leap(_ENEMY_WORK *self, u8 kind) {
                 self->vec_0x31C.z = -1.0f;
                 break;
             }
-            em_move_offset_step(self, &self->field_0x1BC);
+            em_move_offset_step(self, &self->rot_0x1BC);
         }
         break;
     case 2:
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (self->offset_0x30C.vec_0x310.y < -150.0f) {
             self->offset_0x30C.vec_0x310.y = -150.0f;
             self->vec_0x31C.y = 0.0f;
@@ -732,7 +729,7 @@ void em011_act2_leap(_ENEMY_WORK *self, u8 kind) {
             self->offset_0x30C.vec_0x310.z = 20.0f;
             self->vec_0x31C.z = 0.0f;
         }
-        if (em_ground_ck_c1(self, 80.0f) != 0) {
+        if (em_ground_ck(self, 80.0f) != 0) {
             self->state += 1;
             self->pos.y = self->field_0x20C;
             em_move_mode_set(self, 0);
@@ -1263,7 +1260,7 @@ void em011_act12_hop(_ENEMY_WORK *self, u8 kind) {
     case 1:
         if (em_mot_end_ck(self) == 1) {
             self->state += 1;
-            em_fall_start_c1(self, 140.0f);
+            em_fall_start(self, 140.0f);
             em_mot_set(self, 4, 0, 0);
             em_move_vec2_clr(self);
             switch (kind) {
@@ -1286,11 +1283,11 @@ void em011_act12_hop(_ENEMY_WORK *self, u8 kind) {
                 self->vec_0x31C.z = -1.0f;
                 break;
             }
-            em_move_offset_step(self, &self->field_0x1BC);
+            em_move_offset_step(self, &self->rot_0x1BC);
         }
         break;
     case 2:
-        em_move_offset_step(self, &self->field_0x1BC);
+        em_move_offset_step(self, &self->rot_0x1BC);
         if (self->offset_0x30C.vec_0x310.y < -150.0f) {
             self->offset_0x30C.vec_0x310.y = -150.0f;
             self->vec_0x31C.y = 0.0f;
@@ -1299,7 +1296,7 @@ void em011_act12_hop(_ENEMY_WORK *self, u8 kind) {
             self->offset_0x30C.vec_0x310.z = 20.0f;
             self->vec_0x31C.z = 0.0f;
         }
-        if (em_ground_ck_c1(self, 80.0f) != 0) {
+        if (em_ground_ck(self, 80.0f) != 0) {
             self->state += 1;
             self->pos.y = self->field_0x20C;
             em_move_mode_set(self, 0);
