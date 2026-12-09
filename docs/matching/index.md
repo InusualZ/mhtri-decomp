@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (307)
+## Ideas that work (311)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -316,6 +316,10 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 328 | [Three constant-index conditional accumulations are a for loop MWCC unrolls: the first add keeps its extsh](328-constant-index-accumulation-loop.md) | works | source-shape | Retail has `lha r0; extsh r31,r0` for the first of three `if (key == flag[k]) value += v[k]` adds while ours emits a bare `lha r31` |
 | 329 | [A float clamp 'if (!(y >= lo)) y = lo' materialises the compare: write it as y = (y >= lo) ? y : lo](329-float-clamp-if-y.md) | works | source-shape | A float `>=` test written as `if (!(y >= 0.0f)) y = 0.0f;` compiles to `fcmpo; cror eq,gt,eq; mfcr; extrwi.; bne` (the condition is built as a value and tested), where retail branches on `cror` directly with `bne; b`. |
 | 330 | [Reuse the switch selector in a combined case](330-reuse-motion-selector.md) | works | source-shape | A combined case reloads the motion field immediately after the jump table dispatches on a getter for that field. |
+| 331 | [An explicit mask can recolor a narrowed angle](331-explicit-mask-angle-colouring.md) | works | source-shape, allocator | A yaw sum cast to u16 and the pitch computed later occupy each other's saved registers. |
+| 332 | [References to nested records keep adjacent mode state on the stack](332-nested-record-stack-references.md) | works | source-shape, allocator | Retail keeps two adjacent input-mode records in frame slots across calls and MWCC promotes each field into registers. |
+| 333 | [Separate a declaration from its assignment to order loads and registers](333-separate-load-from-declaration.md) | works | source-shape, allocator | Reordering initialized locals moves entry loads toward retail or improves register allocation, and the same order cannot produce both. |
+| 334 | [Identify a nested table from its loop displacements](334-community-member-table-base.md) | works | source-shape, allocator | The loop stride and fields agree with retail, but the displacements for several fields differ by the same amount. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
