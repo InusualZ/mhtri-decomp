@@ -93,6 +93,8 @@
  * RESIDUALS. em_mot_speed_set: dump 03 `fmuls f1,f33,f32` multiplies the f32 parameter directly; retail's `frsp` + swapped operands is an `f64`
  *   parameter, which the 29-unit prototype (`enemy/em_mot_speed_set.h`) does not allow.  em_delay_act_tick: dump 03 folds the zero index
  *   into `addi r33,r32,0xaf0`; retail keeps `li; mulli` and adds 0xaf0 separately; a one-slot loop and direct indexing measure equal or lower.
+ * SHAPES. `em_stamina_add_capped` halves a hit with `delta *= 0.5f` (the `delta * 0.5f` form puts the constant first in the `fmuls`).
+ * SHAPES. `em_area_next_get` reads the neighbour row inside the null test of its address (retail loads it after the test).
  * SHAPES. `em_hit_mask_get` reads `big` from the field before `flags` (`flags & 1` after the load swaps r4/r5) and sets `mask` in an if/else.
  * SHAPES. `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get` and `em_key_curve_eval` read the multiplied field into a
  *   local and write `field * scale` (fmuls field,scale); the direct `scale * field` keeps fmuls scale,field.
@@ -125,8 +127,9 @@
  *    `em_hate_update`: retail loads the four default bands through one base in index
  *    order (a `const` pointer or the statement order is worse);
  *  - `em_nearest_area_get`, `em_part_spot_nearest_get`: retail loads `set->count` first, into a temporary, and
- *    sign-extends it later (reading it before `part` is worse); `em_team_area_alert_set`,
- *    `em_area_next_get`: a load or `li` hoisted to a different point (`em_team_area_alert_set`: retail forms both
+ *    sign-extends it later (`em_part_spot_nearest_get` reads it into a `u8` local before `part` and copies `best` in the `for`
+ *    init, which scores higher; the load still sinks to the use, ours keeps `set` in r28 where retail has r27); `em_team_area_alert_set`:
+ *    a load or `li` hoisted to a different point (`em_team_area_alert_set`: retail forms both
  *    `clrlwi` copies after the loop-entry test; the `(u8)` casts at the comparisons, the narrow locals, `u8`
  *    parameters in the declarations, and the conversions inside the loop body measure 81-91);
  *  - `em_area_vacant_wait_ck`: `entry` has exactly K = 29 neighbours in the colouring graph, so it stalls and is
@@ -1699,17 +1702,19 @@ extern "C" u8 em_area_next_get(u32* table, u8 from, u8 to, u16 seed)
     }
     for (i = 0; i < (u8)count; i++) {
         if (((s8*)table[from])[i] == 1) {
-            row = (s8*)table[i];
-            if (&table[i] != NULL && row[to] != -1) {
-                if (best > row[to]) {
-                    best = row[to];
-                    picks[0] = i;
-                    found = 1;
-                } else if (best == row[to]) {
-                    picks[found] = i;
-                    found++;
-                    if (found >= 15) {
-                        break;
+            if (&table[i] != NULL) {
+                row = (s8*)table[i];
+                if (row[to] != -1) {
+                    if (best > row[to]) {
+                        best = row[to];
+                        picks[0] = i;
+                        found = 1;
+                    } else if (best == row[to]) {
+                        picks[found] = i;
+                        found++;
+                        if (found >= 15) {
+                            break;
+                        }
                     }
                 }
             }
@@ -1952,9 +1957,9 @@ extern "C" void em_part_spot_nearest_get(_ENEMY_WORK* self, nw4r::math::VEC3* po
     nw4r::math::VEC3 best_spot;
     best = -1.0f;
     if (set != NULL) {
+        u8 n = set->count;
         part = (EmPartSpots*)set->parts;
-        none = best;
-        for (i = 0, want = kind, count = set->count; i < count; i++, part++) {
+        for (i = 0, none = best, want = kind, count = n; i < count; i++, part++) {
             for (s = part->spots; s->key != 0xFFFF; s++) {
                 if (s->kind == want) {
                     em_route_point_get(data, ((self->area_no & 0xF) << 8) | (u8)s->key, &spot);
@@ -6972,7 +6977,7 @@ extern "C" void em_stamina_add_capped(_ENEMY_WORK* self, s16 delta, u16 cap)
         return;
     }
     if (delta < 0 && (u32)em_mot_finished_ck(self) == 1) {
-        delta = delta * 0.5f;
+        delta *= 0.5f;
         if (delta == 0) {
             delta = -1;
         }

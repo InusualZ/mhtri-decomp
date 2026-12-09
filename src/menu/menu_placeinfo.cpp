@@ -27,6 +27,8 @@
  *   GUESS (pages and em003): `placeinfo_award_ck`, `placeinfo_world_draw`, `placeinfo_net_draw`,
  *   `placeinfo_server_info_draw`, `placeinfo_layer_info_draw`, `placeinfo_award_icons`, `em003_call_se_frames`,
  *   `em003_call_se_ids`.
+ * SHAPES. `lb_city_timer_draw` takes the two pen coordinates as `s32` locals before `font_locate` (retail narrows them at the
+ *   call); `place_model_area_load` indexes the lobby's slot ids through a local `idx = i + first`.
  * FLAGS. lb_city_select_draw takes a scoped `#pragma opt_loop_invariants off`.
  * RESIDUALS.
  *  - `lb_community_select_step`: retail keeps its page-count tail (pages = total / 8, cursor clamp) in state 8 step 2
@@ -1569,7 +1571,9 @@ void lb_city_timer_draw(LbCitySelectWork* work) {
         disp_beta(&pos, (Vec2*)size, color);
         flfntSetColor(0xC0C0C0FF);
         font_set_size(18, 18);
-        font_locate(4.0f + pos.x, 5.0f + pos.y);
+        s32 lx = 4.0f + pos.x;
+        s32 ly = 5.0f + pos.y;
+        font_locate(lx, ly);
         sprintf(text, (char*)LbStr(0, 0x299), (work->timer_0x1316 + 29) / 30);
         font_print((s8*)text);
     }
@@ -2803,8 +2807,9 @@ void place_model_area_load(u8 map, u8 area) {
         place_model_release_all();
     }
     for (i = 0, lobby = &lobby_w; i < count; i++) {
-        if (lobby->place_ids_0x134[first + i] != 0xFF) {
-            place_model_load(0, i, lobby->place_ids_0x134[first + i], map, area);
+        s32 idx = i + first;
+        if (lobby->place_ids_0x134[idx] != 0xFF) {
+            place_model_load(0, i, lobby->place_ids_0x134[idx], map, area);
         }
     }
     if (work->map == 0xFF) {

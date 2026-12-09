@@ -28,6 +28,8 @@
  *   narrowing `clrlwi` of the `u8`/`u16` parameters; with the pass on most rows score lower).
  * FLAGS. eft_res_files_load takes a scoped `#pragma optimization_level 4`.
  * SHAPES. `eft_res_blocks_get` declares its locals in the order the declaration hill-climb found best.
+ *   `eft_res_file_load` reads the run's first id byte into a local before it fills the context (retail stores the proID
+ *   pointer first, after the byte load).
  * RESIDUALS.
  *  - `eft_res_file_load`: retail tests the descriptor's size word in r4, ours in r0 (both branches);
  *  - `eft_res_models_spawn`: the texture loop loads the model's +0x118 before its +0x10C link in retail; ours loads
@@ -1647,8 +1649,9 @@ extern "C" void eft_res_file_load(EftResFile* file, u32 mode, u32 reserved, u8* 
         if (handle < 0) {
             return;
         }
-        ctx.first_0x04 = *ids;
+        u8 first = *ids;
         ctx.proids_0x00 = proids;
+        ctx.first_0x04 = first;
         ctx.names_0x08 = names;
         ctx.mode_0x0C = mode;
         load_file_req(file->name_0x04, (u32)getResMemAdrs(handle), (s32)file->size_0x00, (u32)eft_res_archive_load_callback, 4,
@@ -1667,8 +1670,9 @@ extern "C" void eft_res_file_load(EftResFile* file, u32 mode, u32 reserved, u8* 
         if (handle < 0) {
             return;
         }
-        ctx.first_0x04 = *ids;
+        u8 first = *ids;
         ctx.proids_0x00 = proids;
+        ctx.first_0x04 = first;
         ctx.names_0x08 = names;
         ctx.mode_0x0C = mode;
         load_file_req(file->name_0x04, (u32)getResMemAdrs(handle), (s32)file->size_0x00, (u32)eft_res_archive_load_callback, 4,

@@ -30,7 +30,6 @@
  *   source orders give `mullw r0,r30,r0`, retail `r0,r0,r30`), `cockpit_ammo_gauge_draw`/
  *   `cockpit_split_ammo_gauge_draw` (`icons` is a backend temporary of the table address and colours before
  *   `step`), `cockpit_item_tag_update` (the second search loop's counters),
- *   `cockpit_prompt_draw` (the string index `slwi` lands before the `li r3,0xC10`),
  *   `quest_gauge_bar_draw` (the `origin.x`/`origin.y` volatile temporaries r7/r6 swapped).
  *   `cockpit_name_tags_draw`: the first `Pl_area_flag_get` result lives in r26 in retail, r25 in ours.
  *   `cockpit_take_menu_draw`, `cockpit_hunt_log_draw`, `cockpit_item_list_entry_draw`, `quest_gauge_update`,
@@ -72,6 +71,7 @@
  *            divergence insn 48: retail `lfs f0, lbl_8079A920@sda21` vs ours `lfs f4, 0x4c(r1)`
  * FLAGS. `quest_gauge_draw` and `cockpit_split_gauge_draw` take a scoped `#pragma optimization_level 4` (same size, match).
  * SHAPES. `cockpit_split_item_ring_draw` declares its locals in the order the register-allocation simulation (regsim) names.
+ *   `cockpit_prompt_draw` holds the string table in a local before indexing it (the index `slwi` then follows the `li`).
  */
 
 #include "types.h"
@@ -4925,7 +4925,8 @@ void cockpit_prompt_draw(void) {
             draw_sprite_idx(0xC0F, &pos);
         }
         second = state->blink_flag_0x075 == 2;
-        draw_font_idx(0xC10, (s8*)get_str_tbl(42)[second], 0, &pos);
+        s8** tbl = (s8**)get_str_tbl(42);
+        draw_font_idx(0xC10, tbl[second], 0, &pos);
         if (work->plw->field_0x3E4 == 0xE) {
             set_blendmode(4, 1, 1);
             draw_sprite_anim_idx(0xC11, state->field_0x078, &pos);

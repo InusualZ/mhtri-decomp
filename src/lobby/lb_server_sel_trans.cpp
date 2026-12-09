@@ -1896,7 +1896,7 @@ void lb_screen26_combo_list_draw(LbScreen26Work* work, u32 active)
         lb_text_center_print(0x2511, (s8*)LbStr(3, 24), 0, 18, &base, spr.color);
         return;
     }
-    for (i = 0, row = work->rows, lsp = lb_s26_combo_row_lsp; i < work->row_count; row++, lsp++, i++) {
+    for (i = 0, row = work->rows, lsp = lb_s26_combo_row_lsp; i < work->row_count; lsp++, row++, i++) {
         picked = i == work->cursor;
         grey = work->rows[i].flags == 0;
         get_lsp_data(*lsp, &pos);

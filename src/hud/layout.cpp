@@ -33,7 +33,8 @@
  *   where ours has `cmplwi` on `style == 1`.
  * RESIDUALS. draw_title_window: retail sign-extends `x` again before `x + 32`.
  * RESIDUALS. draw_prompt_frame: one `add` operand order (`add r0, r0, r6` in retail, `add r0, r6, r0` here).
- * RESIDUALS. draw_sprite: retail materialises the 0x4330 word twice.
+ * SHAPES. `draw_sprite` declares `posf` before `scale` and passes `drawshape_set_rot_scale` the position first (the owner's
+ *   parameter order); the arguments were swapped before.
  * SHAPES. `get_wide_offset` returns an `s32` from an `s32` accumulator (retail adds the narrowed `size.x - 640` with
  *   no `extsh` after the add); `put_lsp_anchor_offset` returns `get_lsp_data`'s record (retail keeps r3 live, so
  *   the offset adds use r4); the arena remap is a flat `u16[44]` (0x58 bytes: 14 triples and a 2-halfword end).
@@ -210,8 +211,8 @@ void draw_sprite(const _SPR_DATA_& spr, const _mh_ivec2_* pos)
     _mh_ivec2_ anchor;
     _mh_tex_uv_ uv0;
     _mh_tex_uv_ uv1;
-    f32 scale[2];
     f32 posf[2];
+    f32 scale[2];
 
     uv_pair_copy(&anchor, &spr.pos);
     tex_uv_copy(&uv0, &spr.uv0);
@@ -230,7 +231,7 @@ void draw_sprite(const _SPR_DATA_& spr, const _mh_ivec2_* pos)
     drawshape_set_vertex_rect(anchor.x, anchor.y, spr.width, spr.height);
     drawshape_set_flat_color(spr.color);
     drawshape_set_texture_rect(spr.tex_flag, &uv0, &uv1);
-    drawshape_set_rot_scale(scale, posf, spr.tex_id);
+    drawshape_set_rot_scale(posf, scale, spr.tex_id);
     drawshape_exec();
 }
 

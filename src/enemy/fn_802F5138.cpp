@@ -25,7 +25,6 @@
  *  - `em032_act0_idle`, `em032_act0_idle_swim`: retail tests both mode ranges before either motion block (a mixed
  *    unsigned/signed chain no if, else-if or switch spelling reproduces);
  *  - `em032_area_attacker_ck`, `em032_frame_update`, `em032_act5_leap`: register colouring only;
- *  - `em032_act5_circle`, `em032_act5_circle_wide`: retail builds the turn constant in r4 directly;
  *  - `em032_act10_se_play`, `em032_act11_se_play`: block layout of the 3..4 mode range.
  *   Data: `.data` (the program table, the jump tables, the sound programs and the demo key tables), `.sdata`,
  *   `.bss` and the `.sdata2` pool are emitted in retail order; the pool stops 4 bytes short (the 8-byte alignment pad
@@ -34,6 +33,8 @@
  *   unit is renamed and it can take MWCC's `__sinit_` name).
  * SHAPES. `em032_init`'s empty `case 3` reads the field it leaves alone, `(void)work->field_0x1CC;`: the dead `b` retail keeps
  *   (a bare `break` lets the jump table point at the switch end).
+ * SHAPES. `em032_act5_circle` and `em032_act5_circle_wide` pick the turn constant into a `u16 aim` with an if/else before the
+ *   `em_approach_step` call (a `?:` builds it in r0 where retail uses r4).
  * SHAPES. A byte compared with `cmpwi` is written `(s32)byte`; increments `x++`, decrements `--x`; a choice between two
  *   turn constants that feeds a call is a `(u16)` ternary; the static initializer reads the vector pairs through
  *   `extern` declarations and defines them after itself (so each is addressed on its own); `em032_frame_update`'s
@@ -1274,7 +1275,13 @@ extern "C" void em032_act5_circle(_ENEMY_WORK* work, u8 side, u8 alt) {
         work->timer_0x020 = 300;
         break;
     case 1: {
-        if (em_approach_step(work, (u16)((s32)side == 0 ? 0xC000 : 0x4000), 200) == 1) {
+        u16 aim;
+        if ((s32)side == 0) {
+            aim = 0xC000;
+        } else {
+            aim = 0x4000;
+        }
+        if (em_approach_step(work, aim, 200) == 1) {
             em_approach_start(work, 0.0f, 2);
         }
         em_move_offset_rot_apply(work, &work->rot_0x1BC);
@@ -1449,7 +1456,13 @@ extern "C" void em032_act5_circle_wide(_ENEMY_WORK* work, u8 side, u8 alt) {
         work->em003_0x328.tick = 0;
         break;
     case 1: {
-        if (em_approach_step(work, (u16)((s32)side == 0 ? 0xD1C8 : 0x2E39), 0x2D8) == 1) {
+        u16 aim;
+        if ((s32)side == 0) {
+            aim = 0xD1C8;
+        } else {
+            aim = 0x2E39;
+        }
+        if (em_approach_step(work, aim, 0x2D8) == 1) {
             em_approach_start(work, 0.0f, 2);
         }
         em_move_offset_rot_apply(work, &work->rot_0x1BC);

@@ -41,10 +41,12 @@
  *  - `eft_slot_roam_step`, `eft_slot_linked_step`: retail narrows `state` (`clrlwi`) at the state compares and the
  *    request call, ours keeps it narrow; `eft_slot_roam_step` also narrows the +0x36 sum before its store;
  *  - `eft_slot_unbound_step`, `eft_slot_enemy_rank`, `eft_slot_linked_state_change`, `eft_slot_track_step`,
- *    `eft_slot_track_recount`, `eft_slot_work_update`, `eft_slot_spawn`: register assignment only.
+ *    `eft_slot_track_recount`, `eft_slot_work_update`: register assignment only.
  *   Data: `.data`/`.sdata`/`.sdata2` byte-identical (the object's `.sdata` reads 0x1FE against the claim's 0x200).
  *   flipcheck also names `.text` 0x52F4 against the claim's 0x52F0 and two `extabindex`
  *   records in swapped order (0x80344658 `eft_slot_enemy_rank` / 0x80344DA4).
+ * SHAPES. `eft_slot_spawn` stores its first argument at +0x01 and its second at +0x00 (the retail registers); the stores were
+ *   swapped, which only the register numbering showed.
  * SHAPES. A `get_move_work_max` count is held in a `u32` and narrowed at the loop compare (`(u16)max`), which keeps the
  *   retail late `clrlwi` (playbook 168); `(u32)` on `em_work_die_ck`/`em_action_mid_ck` results gives retail's
  *   `cmplwi`; the two-value tests `x == 1 || x == 2` are `(u32)(x - 1) <= 1`.
@@ -1064,7 +1066,7 @@ extern "C" EftSlot* eft_slot_spawn(u8 key1, u8 key0, u8 index) {
         free_index = eft_slot_find_free();
         if (free_index != 255) {
             slot = &eft_slot_pool[free_index];
-            slot->key_0x01 = key0;
+            slot->key_0x01 = key1;
             slot->field_0x08 = 0;
             slot->field_0x0A = 0;
             slot->field_0x0B = 0;
@@ -1093,7 +1095,7 @@ extern "C" EftSlot* eft_slot_spawn(u8 key1, u8 key0, u8 index) {
             slot->field_0x3A = 0;
             slot->field_0x3B = 255;
             slot->field_0x16 = 0;
-            slot->key_0x00 = key1;
+            slot->key_0x00 = key0;
             {
                 void (*entry)(_EFT*) = eft_def_handler(slot, 0);
 

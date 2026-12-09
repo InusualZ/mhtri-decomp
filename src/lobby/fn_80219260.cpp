@@ -35,6 +35,8 @@
  *  - 15 registry names (`weapon_kind_slot_index`, `system_weapon_class_set`, `ai_npc_level_get`, `lb_screen05_open`,
  *    `lb_screen13_open`, `lb_menu_marker_update`, `lb_menu_marker_draw`, the `lb_award_*`/`lb_title_*_rows` tables,
  *    `lb_gun_set_frame_ids`) resolve once the registry lands.
+ * SHAPES. `lb_award_rows_apply` sums the capture count before the kill count (retail's load order); its `need` and the
+ *   row address still take r5/r4 where retail has r4/r3.
  * SHAPES. `lb_award_hunt_bits_count` declares `bits` before `count` (the regsim plan order).
  * SHAPES. Locals are declared in the order retail allocates their saved registers (first declared, highest);
  *   switch cases are written in the order retail lays out their bodies (single cases before a case range);
@@ -1533,7 +1535,7 @@ void lb_award_rows_apply(void) {
         } else {
             need = lb_title_hunt_need;
         }
-        total = save->kill_count_0x39C0[monster] + save->capture_count_0x3AC0[monster];
+        total = save->capture_count_0x3AC0[monster] + save->kill_count_0x39C0[monster];
         if (total >= need[0]) {
             lb_title_bit_set(save, hunt->title_0x02 + 2);
         } else if (total >= need[1]) {

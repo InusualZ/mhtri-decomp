@@ -47,7 +47,6 @@
  *  - `parseReflectPacket`: retail stores the copied bytes (`out[0] = in[0]`, `out[0] = c`) without the `extsb` ours
  *    keeps under `peephole off`, and re-reads `in[1]` after the `out[0]` store (`peephole on`, `u8*`/`const u8*`
  *    parameters and a `char` `c` tried: each trades one `extsb` for another or a `clrlwi`);
- *  - `buildReflectPacket`: the same instructions and size (344 B); a relocation artefact of the split;
  *  - `updateServerTime`: the 64-bit tail `return 0` emits `li r3,0` where retail emits `li r4,0` + `mr r3,r4`;
  *  - `popTransferRecord`: retail computes `&length` before the queue address for the first `memcpy`;
  *    `pushTransferRecord`: r29-r31 permuted; `setGameInfo2d1c`: the title length in r29 where retail reuses r28;
@@ -1225,10 +1224,12 @@ s32 buildReflectPacket(NetworkWiiMediator* self, const char* text, s32* skipCoun
                     break;
                 }
             }
-        } else if (c == '^' && i == 0) {
-            *flags |= 4;
-            *skipCount = *skipCount + 1;
-            continue;
+        } else if (c == '^') {
+            if (i == 0) {
+                *flags |= 4;
+                *skipCount = *skipCount + 1;
+                continue;
+            }
         } else if (c == '$' && text[i + 1] == 0) {
             *flags |= 8;
             break;
