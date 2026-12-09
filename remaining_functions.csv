@@ -236,12 +236,10 @@ size_bytes,unit,function,match_percent,address
 272,stage/stg_w,stage_area_colour_update,99.9265,0x802B2E2C
 276,OS/OSPlayTime,__OSWriteExpiredFlag,99.8261,0x804D6BF0
 276,Pl/pl_act,pl_input_button_hold_count,98.3333,0x8026AA9C
-276,ef/eft052,eft052_page_counts_get,96.5942,0x8035902C
 276,fn_80040598,fn_80040598,95.5797,0x80040598
 276,sound/fn_800D7F54,se_item_pickup_play,90.7246,0x800DAADC
 280,Network/net_session_close,startRosterFetch,95.5429,0x80435D1C
 280,ef/fn_800FD864_fx,fn_80100330,99.0714,0x80100330
-280,enemy/fn_802F5138,em032_init,98.5714,0x802F51DC
 280,homebutton/tiHKBManager,hkbSetModifierState,91.3571,0x8056C4D0
 280,lobby/lb_pane_ui,fn_801EDB34,98.2857,0x801EDB34
 284,MSL_C/string,strcmp,98.8732,0x8045F684
@@ -258,7 +256,6 @@ size_bytes,unit,function,match_percent,address
 288,quest/quest_entry,quest_slot_byte_get,99.5833,0x803B491C
 292,MSL_C/string,strtok,97.0548,0x8045F858
 292,draw_shape,drawshape_set_tex_offset_f32,99.2466,0x8005445C
-292,enemy/enemy_control,em_variant_element_pick,99.726,0x8014246C
 292,quest/quest_item_slot,quest_item_pair_copy_row,93.9726,0x803AA774
 296,Network/NetworkSessionManagerPat,updatePlayerRecord__24NetworkSessionManagerPatFScPCUcPCcUl,99.9189,0x803DE238
 296,homebutton/hbm_value,fn_8055DFCC,0.0,0x8055DFCC
@@ -267,7 +264,6 @@ size_bytes,unit,function,match_percent,address
 300,ai/ai_npc,fn_802D6A00,97.2,0x802D6A00
 300,enemy/fn_802F5138,em032_act11_se_play,99.8667,0x802F89F8
 304,lobby/fn_80219260,lb_menu_row_insert,99.079,0x8021DDA8
-304,menu/multi_result,name_menu_list_draw,99.4079,0x803A3374
 308,NHTTP/NHTTP_request,NHTTPi_findHeaderField,97.1429,0x80516270
 308,Pl/pl_act,fn_8027AF88,99.8701,0x8027AF88
 308,Pl/pl_act_step,pl_gather_item_take,97.1688,0x8024BCB0

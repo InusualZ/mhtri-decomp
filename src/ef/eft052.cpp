@@ -35,10 +35,8 @@
  * SHAPES. The pooled `0.0f` is loaded through its label `lbl_8079B640` (a literal emits a 4-byte `.sdata2` of ours).
  *   `get_lsp_data`'s record is read through `EftLspRect` (`hud/layout_types.h` cannot meet `menu/menu_item_page.h`).
  *   `x / 2.0f` keeps retail's `fmuls x, 0.5` operand order where `x * 0.5f` swaps it.
- * RESIDUALS. `eft052_page_counts_get`: the final sum adds `r30 + r29` first where retail adds the pouch count to
- *            `r29` (`d + b`, then `c`); every operand order of `b`, `c`, `d` measured (99.86).
- * SHAPES. `eft052_page_counts_get` holds `userdata_box_capacity`'s `u16` result in a `u32` local before the call that
- *            takes it as `u16` (the nested call otherwise copies it through r0 before the narrowing).
+ * SHAPES. `eft052_page_counts_get` sums as `d + (b + c)` (retail's add order) and holds `userdata_box_capacity`'s `u16`
+ *            result in a `u32` local before the call that takes it as `u16` (the nested call otherwise copies it through r0 before the narrowing).
  * SHAPES. `eft_area_se_req` tests `(u32)(type - 9) <= 1` and `(s32)type == 1`; `eft052_box_menu_draw` writes the
  *            enable test as `if (total == 0 && i != 2) enabled = false; else enabled = true;` (retail's arm order).
  * FLAGS. `eft052_item_get_step` takes a scoped `#pragma optimization_level 4` (size unchanged, raises its row).
@@ -539,7 +537,7 @@ extern "C" u32 eft052_page_counts_get(u16 id, u32* out1, u32* out2, u32* out3)
         *out2 = c;
     if (out3 != NULL)
         *out3 = d;
-    return b + d + c;
+    return d + (b + c);
 }
 
 /* 0x80359140 (0x24): Moves the item page's count for one id by `delta` (a negative `delta` adds). */

@@ -35,8 +35,8 @@
  *            hold pointer swap r5/r6 (a `recs` base local costs 4 B).
  * RESIDUALS. mwcc-debugger dump, `emc_joint_cache_fill`: regsim 4/4 callee-saved, 9/10 volatile, best plan cost 0;
  *            first divergence insn 26: retail `<DIFF_INSERT>` vs ours `mr r7, r5`; size differs from retail
- * RESIDUALS. mwcc-debugger dump, `em_variant_element_pick`: regsim 7/7 callee-saved, 18/18 volatile (EXACT); first
- *            divergence insn 31: retail `lwz r3, 0x4(r27)` vs ours `lwz r5, 0x4(r27)`
+ * SHAPES. `em_variant_element_pick` loads the record pointer into the walking cursor (`slot = list->records`) and copies it to
+ *            `slots` after the NULL test (the load then takes the cursor's register, as retail's `lwz r3` + `mr r5,r3`).
  * FLAGS. em_sub_buffer_release also takes `#pragma opt_loop_invariants off` + `opt_strength_reduction off` (same size, raises its row).
  * SHAPES. `em_res_buffers_free` steps both buffer pointers in the `for` header (`i++, main++, sub++`): retail increments the
  *   counter first, which the pointer bumps at the end of the body do not give.
@@ -978,11 +978,12 @@ u8 em_variant_element_pick(u8 kind, u8 map, u16 seed, u8 limit, Q_ElementBlock**
             break;
         }
     }
-    slots = list->records;
-    if (slots == NULL) {
+    slot = list->records;
+    if (slot == NULL) {
         return 0xFF;
     }
-    for (slot = slots; slot->monster_0x00 != 0; slot++) {
+    slots = slot;
+    for (; slot->monster_0x00 != 0; slot++) {
         count++;
     }
     if (count == 0) {

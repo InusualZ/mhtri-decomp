@@ -38,9 +38,10 @@
  *  - `eft_res_slot_get`: the search loop's natural exit runs the caller's NULL test (`li r31,0`; `cmpwi`) where
  *    retail returns at once (a jump past the tail); the inline `eft_res_slot_find` scores best of the goto-free
  *    forms (a `found` flag, a `break` plus an index test and the tail moved into the loop all score lower);
- *  - `eft_res_blocks_get`: retail shares one `return NULL` block between its two bound tests and places the run-found
- *    tail after the scan loop (`beq` out of the loop); ours returns inline after the skip loop, keeps the tail in the
- *    loop (`bne` around it) and colours the registers differently;
+ *  - `eft_res_blocks_get`: retail shares one `return NULL` block (after the run-found tail) between its two bound tests;
+ *    ours returns inline after the skip loop and after the run loop (two more blocks, +12 B). The tail itself follows
+ *    the loops as retail's does (the scan loop `break`s on `run == count` and the outer loop leaves on `*flags == 0`);
+ *    a `found` flag, a `result` local and a `break` per bound test with a test after the loop measured worse;
  *   The other partial rows have no recorded cause (`symdiff.py -u ef/eft_res --all`).
  * SHAPES. `EftControl* ctrl = &eft_control;` opens every function that touches it, so the address lives in one
  *   callee-saved register (the unhoisted form loses the register on `eft_res_slot_release` and `eft_res_model_release`).
@@ -1846,11 +1847,7 @@ extern "C" void* eft_res_blocks_get(u32 count) {
                 break;
             }
             if (run == (s32)count) {
-                for (k = 0; k < run; k++) {
-                    *start = 1;
-                    start++;
-                }
-                return ctrl->heap_0x28 + (first << 6);
+                break;
             }
             flags++;
             i++;
@@ -1858,7 +1855,15 @@ extern "C" void* eft_res_blocks_get(u32 count) {
                 return NULL;
             }
         }
+        if (*flags == 0) {
+            break;
+        }
     }
+    for (k = 0; k < run; k++) {
+        *start = 1;
+        start++;
+    }
+    return ctrl->heap_0x28 + (first << 6);
 }
 
 /* 0x800F8C78 - release `count` blocks of the run that starts at `ptr`. */

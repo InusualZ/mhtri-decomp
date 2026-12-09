@@ -15,8 +15,11 @@
  *    `SYN/syn.c`); the last pool value `0x4330000000000000` (0x8079D390) is held again at 0x8079D3A0 by
  *    `THP/THPDec.c`.
  * SHAPES. `SYNVoiceSetupAdpcm` counts the ten coefficients with an `s16` index.
+ * SHAPES. `SYNVoicePitchRatio` holds each branch's table pointers in block locals (`fine`/`octave`/`semitone`, then `down`/`fine`)
+ *    under a scoped `#pragma opt_propagation off`: the loads are then the target's indexed `lfsx` through derived pointers.
  * RESIDUALS. `SYNVoicePitchRatio` 0x804E0750: the target materialises the table base and three derived pointers
- *    (+0x190, +0x1C0, +0x1F0) before the loads; one-TU spellings (struct, four statics) leave it.
+ *    (+0x190, +0x1C0, +0x0) right after the first test and shares one `cents / 100` quotient; ours has no `addi 0` pointer,
+ *    makes the `down` pointer late (+0x1F0) and divides again (-8 B); one-TU spellings (four statics) leave it.
  *    `SYNVoiceSetupAdpcm` 0x804E09F0: the loop-start/length loads and the ADPCM address sums take other registers;
  *    macro spellings leave it.  flipcheck: .sdata2 pool order.
  * SHAPES. `SYNVoiceUpdateMix` passes the synth to the frame callback (`SYNFrameCallback` takes the voice, the synth and
@@ -337,6 +340,7 @@ void SYNVoiceUpdateMix(SYNVoice* voice)
 
 #pragma dont_inline on
 
+#pragma opt_propagation off
 f32 SYNVoicePitchRatio(SYNVoice* voice)
 {
     SYNPitchTables* table = &SYNPitchTable;
@@ -345,19 +349,27 @@ f32 SYNVoicePitchRatio(SYNVoice* voice)
     s32 fine;
 
     if (cents > 0) {
-        return table->fine[cents % 100] * (table->octave[cents / 1200] * table->semitone[cents % 1200 / 100]);
+        f32* fineTbl = table->fine;
+        f32* octaveTbl = table->octave;
+        f32* semitoneTbl = table->semitone;
+
+        return fineTbl[cents % 100] * (octaveTbl[cents / 1200] * semitoneTbl[cents % 1200 / 100]);
     }
     if (cents < 0) {
+        f32* downTbl = table->down;
+        f32* fineTbl = table->fine;
+
         octaves = cents / 100;
         fine = cents % 100;
         if (fine != 0) {
             fine += 100;
             octaves -= 1;
         }
-        return table->down[-octaves] * table->fine[fine];
+        return downTbl[-octaves] * fineTbl[fine];
     }
     return 1.0f;
 }
+#pragma opt_propagation reset
 
 void SYNVoiceInitPitch(SYNVoice* voice)
 {

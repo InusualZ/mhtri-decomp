@@ -26,21 +26,20 @@
  *    unsigned/signed chain no if, else-if or switch spelling reproduces);
  *  - `em032_area_attacker_ck`, `em032_frame_update`, `em032_act5_leap`: register colouring only;
  *  - `em032_act5_circle`, `em032_act5_circle_wide`: retail builds the turn constant in r4 directly;
- *  - `em032_init`: retail keeps a dead `b` for its empty `case 3`;
  *  - `em032_act10_se_play`, `em032_act11_se_play`: block layout of the 3..4 mode range.
  *   Data: `.data` (the program table, the jump tables, the sound programs and the demo key tables), `.sdata`,
  *   `.bss` and the `.sdata2` pool are emitted in retail order; the pool stops 4 bytes short (the 8-byte alignment pad
  *   the split claims), `.rodata` differs only in two words dtk reads as `@etb_80008000` pointers (a filed
  *   block_relocations request), and `.ctors` is not emitted (the static initializer is a plain function until the
  *   unit is renamed and it can take MWCC's `__sinit_` name).
+ * SHAPES. `em032_init`'s empty `case 3` reads the field it leaves alone, `(void)work->field_0x1CC;`: the dead `b` retail keeps
+ *   (a bare `break` lets the jump table point at the switch end).
  * SHAPES. A byte compared with `cmpwi` is written `(s32)byte`; increments `x++`, decrements `--x`; a choice between two
  *   turn constants that feeds a call is a `(u16)` ternary; the static initializer reads the vector pairs through
  *   `extern` declarations and defines them after itself (so each is addressed on its own); `em032_frame_update`'s
  *   enemy-record search tests the searching record (`work`) with `em_work_die_ck`, as retail does.
  * RESIDUALS. em032_area_attacker_ck: regsim's EXACT plans give the masked `area` copy (r43/r44 `rlwinm`) its own
  *            local; `u8 want = area` leaves the mask a separate vreg (94.26), retail masks in place in r30.
- * RESIDUALS. mwcc-debugger dump, `em032_init`: regsim 1/1 callee-saved, 1/1 volatile (EXACT); first divergence
- *            insn 33: retail `b 0x164` vs ours `<DIFF_DELETE>`; size differs from retail (280 B vs 276 B)
  * RESIDUALS. mwcc-debugger dump, `em032_act11_se_play`: regsim 0/0 callee-saved, 16/16 volatile (EXACT); first
  *            divergence insn 39: retail `ble 0x397c` vs ours `ble 0x39b0`
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: em032_frame_update: hoisted `em`,
@@ -290,6 +289,7 @@ extern "C" void em032_init(_ENEMY_WORK* work, u32 arg) {
         work->field_0x1CC *= 0.4f;
         break;
     case 3:
+        (void)work->field_0x1CC;
         break;
     case 4:
         work->field_0x1CC *= 0.3f;
