@@ -16,9 +16,9 @@
  *   em030_leap_start, em030_effect_spawn.
  *   GUESS (data): em030_se_tbl_<sub-state>, em030_se_tbl_alt_<sub-state>, em030_se_rec_<table>_<letter>,
  *   em030_se_branch_00_b, em030_vec_pair_0, the `Em030ProgTbl` slot names.
- * RESIDUALS. 3 rows short, every data section byte-identical:
- *   `em030_act2_circle` - the angle word is reloaded into r3 where
- *   ours uses r0; `em030_act7_0` - the motion choice `state_0x006 == 1 ? 0x0F : 0x10` takes r4/r5 where retail
+ * SHAPES. `em030_act2_circle` reads the bearing word into a `u32 ang` right after `calcVecAngXY` (retail loads it before the kind test).
+ * RESIDUALS. 2 rows short, every data section byte-identical:
+ *   `em030_act7_0` - the motion choice `state_0x006 == 1 ? 0x0F : 0x10` takes r4/r5 where retail
  *   takes r3/r4; `em_area_engaged_ck` - retail lays the team 1/2 block before the 5/7 switch.
  *   flipcheck: the callees `em001_act13_early_ck` and `em_team_area_alert_set_near` are the name
  *   registry's proposals (lane enemy-small3), not map names yet.
@@ -1209,10 +1209,11 @@ extern "C" void em030_act2_circle(_ENEMY_WORK* work, u32 kind) {
             }
             vec = work->vec_0x36C - work->pos;
             calcVecAngXY(&vec, &angA, &angB);
+            u32 ang = angB;
             if ((u8)kind == 1) {
                 step = -step;
             }
-            work->field_0x1C0 = em_angle_approach((u16)(angB + step), (u16)work->field_0x1C0, 0x800);
+            work->field_0x1C0 = em_angle_approach((u16)(ang + step), (u16)work->field_0x1C0, 0x800);
             work->timer_0x020--;
             if (work->timer_0x020 <= 0) {
                 work->state += 1;

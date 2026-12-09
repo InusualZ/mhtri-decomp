@@ -17,8 +17,7 @@
  *  - `fn_8013BE60` (+16 B): the in-loop exits (`return result`) each reload the result where retail branches to one
  *    shared `lha` (a goto shape, rule 8); this size difference shifts every later function, so it blocks a flip;
  *  - `fn_80140778`: retail adds the recursive offset to `pos` before it sign-extends it for `in` and keeps one more
- *    register free; `fn_8013C7E0`: retail stores the first `em_area_next` answer (`stb r3`) and then narrows it
- *    into r30 (`clrlwi r30,r3,24`), ours copies it (`mr r30,r3`) first (a `u8`/`s32` local and chained assignments measure equal or worse);
+ *    register free;
  *  - `fn_8013CAA0`: retail re-narrows the table byte it passes to `fn_8013AB74` (`clrlwi`);
  *  - `fn_8013C57C`, `em_prog_partner_cond_ck`, `fn_8013FD98`, `fn_80140354`, `fn_801406E0`,
  *    `fn_80140E48`, `fn_80140FB0`: register allocation only;
@@ -26,6 +25,7 @@
  *   registry names land in the map.
  *   `em_snd_proc_tbl` (.bss 0x806A7734) is not this unit's: it sits after `enemy/enemy_control.cpp`'s `.bss` and
  *   `em_common.cpp`'s `em_hook_get` reads it too.
+ * SHAPES. `fn_8013C7E0` case 2 stores the `em_area_next` answer to the field and reads `current` back from it.
  * SHAPES. `#pragma peephole off` from the first interpreter body to the end of the file (back on around
  *   `fn_8013C7E0`, measured per function), `#pragma fp_contract off` up to the run driver (docs/enemy.md), and
  *   `#pragma optimization_level 4` around `fn_8013BE60` and `fn_801408B4`: only level 4 lowers a two-value `switch`
@@ -738,8 +738,8 @@ void fn_8013C7E0(_ENEMY_WORK *self, u8 *in) {
         if (preset == 253) {
             preset = self->field_0x1FF;
         }
-        current = em_area_next(self, self->area_no, preset);
-        self->field_0x9F7 = current;
+        self->field_0x9F7 = em_area_next(self, self->area_no, preset);
+        current = self->field_0x9F7;
         self->field_0x9F8 = preset;
         while ((u8)current != preset) {
             if (em_area_allowed_ck(self, self->field_0x1E0, (u8)current) == 1) {

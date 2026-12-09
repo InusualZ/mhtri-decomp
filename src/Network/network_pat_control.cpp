@@ -154,7 +154,7 @@
  *    parameter costs an `extsh` here); its loop advances `views`, `community`, `copied`, `index` in that order;
  *  - `checkLayerEntry` compares `wanted` against `now` for the server and the reverse for the city and room, and
  *    indexes the rank range in each bound test (retail reads the hunter rank before forming the range address);
- *    `readCommunityMemberCards` takes the community table's address before indexing it (+0x11C member offset kept);
+ *    `readCommunityMemberCards` steps the community table pointer to the selected record (`community += index`) before taking the member run (+0x11C member offset kept);
  *  - `NetPeerRec::assign` returns `*this` (retail keeps r3/r4 live through the blob copy); `requestEnterCity` takes
  *    the city list's address and indexes it (retail folds the entries' +4 into each field offset);
  *  - `initNetworkLibrary` is handed `PatLibraryParams` cast to the owner's `sNetworkLibraryInitParam` (one 0x2C block
@@ -2482,7 +2482,8 @@ s32 readCommunityMemberCards(const NetCommunitySelection* selection, NetFriendCa
     }
     /* the record's member table and sessions are one roster's two runs */
     community = getNetworkLayerPat(getPatsObject(), 0)->communities_F1AC.entries_0x00004;
-    roster = (NetFriendRoster*)&community[selection->community_0x60].members_0x011C;
+    community += selection->community_0x60;
+    roster = (NetFriendRoster*)&community->members_0x011C;
     for (card = out, i = 0; i < count; i++, card++) {
         memset(card, 0, sizeof(NetFriendCard));
     }

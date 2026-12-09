@@ -71,10 +71,8 @@
  *  - `ai_npc_m3_step5_arm`: the formation-3 `spin` is `clrlwi; rlwinm` in retail, `(s16)` gives `extsh; rlwinm`;
  *  - `ai_npc_demo_frame_ck`: retail converts in r3 (`lwz r3; extsh r3,r3`), ours through r0;
  *  - `fn_802D66B8`, `fn_802D6690`: `add` operand order of the tuning row address (`offset, base`);
- *  - `fn_802D1AFC`: retail moves `fn_802D89D4`'s result to r0 before masking it for the call;
  *  - `fn_802D77DC`: retail's `li r3,30; bnelr` default (a `switch` gives the signed compares, not the layout);
  *  - `fn_802D3398`: retail re-reads `*row` at the top of the second loop's body;
- *  - `fn_802D2F7C`: retail adds the row offset to the table base (`addi; mulli; add`), ours multiplies first;
  *  - `ai_taru_move_ck`: retail loads +0x450 into r0 before `extsb r3,r0`;
  *  - `_AINPC_W()` (map row `__ct__Q216view_fn_802D0F348_AINPC_WFv`, the namespaced view's mangling): `MHchar`'s
  *    implicit constructor and the VEC3 at +0x32C are constructed and `mhchar_construct`/`em_land_data_init` run in the
@@ -117,6 +115,8 @@
  *            retail
  * RESIDUALS. mwcc-debugger dump, `fn_802D6A00`: regsim 1/7 callee-saved, 36/36 volatile, best plan cost 4; first
  *            divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`; size differs from retail (300 B vs 304 B)
+ * SHAPES. fn_802D1AFC keeps `fn_802D89D4`'s result in a `u16 motion` local before the second `fn_802D40EC` call (retail moves it through r0).
+ * SHAPES. fn_802D2F7C forms the motion row as `entry = (MotionEntry*)lbl_805D3AD8; entry += row;` (base first, then the scaled add).
  * SHAPES. ai_npc_item_stock_get declares `i` first after `self` (regsim's plan order; row 100 %).
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: fn_8010072C (no direct call compiles against the owner declaration (link)); fn_802D41E0 (direct call regresses fn_802D41E0 100.00 -> 86.88).
  */
@@ -9113,8 +9113,6 @@ void fn_802D1954(struct _AINPC_W* self)
 
 /* 0x802D1AFC - the weak-point roll: after the counter-attack window it picks one of the five
  * weak-point rates, bumps it and books the two hit effects. */
-/* `fn_802D89D4` read as a full word: retail masks its result at the argument, not at the return. */
-
 void fn_802D1AFC(struct _AINPC_W* self)
 {
     u16 id;
@@ -9135,7 +9133,8 @@ void fn_802D1AFC(struct _AINPC_W* self)
                 }
                 fn_802D40EC(self, id, (s16)-count);
                 if (self->field_0x42C != 0) {
-                    fn_802D40EC(self, (u16)fn_802D89D4(self, self->field_0x42C), count);
+                    u16 motion = fn_802D89D4(self, self->field_0x42C);
+                    fn_802D40EC(self, motion, count);
                 }
             }
         } else {
@@ -9772,7 +9771,8 @@ void fn_802D2BB0(struct _AINPC_W* self, struct _HIT_W* hit)
 void fn_802D2F7C(struct _AINPC_W* self, u8 index, s32 row)
 {
     struct _HIT_W* hit = &self->hit[index];
-    struct MotionEntry* entry = (struct MotionEntry*)(lbl_805D3AD8 + row * 0x1A);
+    struct MotionEntry* entry = (struct MotionEntry*)lbl_805D3AD8;
+    entry += row;
     f32 limit;
     f32 frame;
 

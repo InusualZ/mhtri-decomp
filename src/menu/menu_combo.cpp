@@ -24,8 +24,9 @@
  *    frontend substitutes `focused` into the call and evaluates `&pos`/`item` first (mwcc-debugger dump 03
  *    after-unreachable-block-deletion already has that order; locals, in-call expressions, statement orders,
  *    `optimization_level 2/4`, `opt_common_subs`/`opt_code_motion off` all measured equal or worse);
- *  - `menu_item_cell_draw`: retail evaluates `&spr` before the `count < 10` digit-layout branch (the id substituted
- *    into the call); ours keeps `id` as a statement (dump 03), and an in-call ternary turns branchless;
+ *  - `menu_item_cell_draw`: retail loads the `count < 10` digit-layout id (`li 0x385`) after the compare; ours hoists it above
+ *    the `extsh` (a `_SPR_DATA_* sp = &spr` local fixes the `&spr` order; `if`/`else`, an in-call ternary and
+ *    per-branch calls measured lower, a ternary turns branchless);
  *  - a byte prompt index retail re-extends with `extsb` at its compare and at `get_menu_msg`, with its `li` scheduled
  *    after the compare (`menu_equip_panel_draw`, `menu_page02_draw`); our extsb dies in constant propagation (dump
  *    05) because every def is a constant, and `s32`/`char` prompts and ternaries (branchless) measured worse;
@@ -1200,9 +1201,10 @@ extern "C" void menu_item_cell_draw(const _mh_ivec2_* pos, u16 item, s16 count, 
             spr.color = GetMenuFontColor(active, focused, faded, false);
             draw_font(spr, (s8*)ItemName(item), 0, pos);
             sprintf(text, menu_sel_count_fmt, count);
+            _SPR_DATA_* sp = &spr;
             id = 0x385;
             if (count < 10) id = 0x384;
-            sprite_frame_apply(&spr, id, frame, NULL);
+            sprite_frame_apply(sp, id, frame, NULL);
             spr.color = GetMenuFontColor(active, focused, faded, false);
             draw_font(spr, (s8*)text, 1, pos);
         }

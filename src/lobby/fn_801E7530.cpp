@@ -24,7 +24,8 @@
  * FLAGS. lb_farm_seed_ck takes a scoped `#pragma opt_common_subs off`.
  * FLAGS. lb_daily_menu_roll takes a scoped `#pragma opt_strength_reduction off` (584 B, equal to retail).
  * SHAPES. `lb_part_recs_reset` steps `src`, `i`, `dst` in that order at the end of a `while` body (retail's increment order).
- * SHAPES. `lb_farm_plot_tabs_draw` declares `plot` before `frame` (the regsim plan order).
+ * SHAPES. `lb_farm_plot_tabs_draw` declares `plot` before `frame` (the regsim plan order), takes `base = self->plot_0x08 * 3` into a
+ *            local before indexing `lb_farm_tab_order[base + i]`, and runs under `#pragma opt_strength_reduction off` with an `s32 i`.
  * RESIDUALS. lb_talk_screen_open: retail reloads the `kind` byte (`lbz r0,2(r31)`) for the page-count test where ours reuses the
  *   masked parameter (`clrlwi r0,r30,24`); reading it through `lobby_w.menu_0xAC` again measures 91.7 (+12 B) and an
  *   inline `kind == 1` predicate measures equal.
@@ -42,9 +43,6 @@
  *  - `lb_deli_screen_draw`: retail loads the hold count after the panel/string arguments of `lb_help_num_put`;
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
  *  - `lb_hunt_info_draw`: retail adds the variant row offset before the table base (`add rX, t, base`);
- *  - `lb_farm_plot_tabs_draw`: retail indexes the tab order with a plain int counter and no strength reduction
- *    (`#pragma opt_strength_reduction off`, `s32 i`); the colouring is left (regsim EXACT: frame r29/i r27, retail
- *    i r29/frame r27; the three declaration orders tried measure equal or worse);
  *  - `lb_count_add_cap99`: retail returns through `ble` + `clrlwi`, ours through `blelr`;
  *  - `lb_farm_harvest`, `lb_trade_page_draw`, `lb_farm_seed_list_draw`, `lb_farm_seed_info_draw`,
  *    `lb_talk_screen_open`,
@@ -2208,7 +2206,8 @@ void lb_farm_plot_tabs_draw(LbFarmWork* self)
     u16 frame;
 
     for (i = 0; i < 3; i++) {
-        plot = lb_farm_tab_order[self->plot_0x08 * 3 + i];
+        s32 base = self->plot_0x08 * 3;
+        plot = lb_farm_tab_order[base + i];
         if (plot < self->plot_count_0x0A) {
             if (plot != self->plot_0x08) {
                 frame = 6;
