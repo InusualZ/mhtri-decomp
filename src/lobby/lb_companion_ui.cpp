@@ -77,6 +77,8 @@
  *            is not the cause); first divergence insn 28: retail `<DIFF_INSERT>` vs ours `add r3, r29, r4`
  * RESIDUALS. mwcc-debugger dump, `lb_s13_skill_list_draw`: regsim 4/6 callee-saved, 17/17 volatile, best plan cost
  *            4 EXACT
+ * SHAPES. `lb_act_handover` declares `pair` ahead of `companion` (a permutation search), forms the bit mask inside the first test
+ *            and reads the pair index into a `u8 d` local in the self-entry block; the register colouring of `req`/`companion` still differs.
  * SHAPES. `lb_act_award_handover` bumps the `u8` step with `++` (`step = step + 1` keeps a `clrlwi` before the `stb`).
  * SHAPES. `LbCmdSub19` carries the companion parameter bytes at +0x14..+0x1A in retail's order (the request side
  *            already reads them so); `started_0x6A40` is a byte; `lb_act_slot_write` tests the request's +0x9 sender marker.
@@ -642,9 +644,9 @@ void lb_entry_handover_send(u8 kind, u8 index, u8 value) {
 void lb_act_handover(u8 unused, LbActReq* req) {
     LbMoveWork* work;
     LbMoveEntry* moves;
-    LbCompanionWork* companion;
-    LbCompanionPair* pair;
     u8 index;
+    LbCompanionPair* pair;
+    LbCompanionWork* companion;
     u32 bit;
 
     work = get_move_work_adrs(0);
@@ -654,8 +656,7 @@ void lb_act_handover(u8 unused, LbActReq* req) {
             if (req->sel_0x04.bytes_0x00.b_0x01 == 0) {
                 if (isReadyCountOne() == 1) {
                     index = req->sel_0x04.bytes_0x00.d_0x03;
-                    bit = 1 << (index & 0x1F);
-                    if ((companion->bits_0x684[index >> 5] & bit) != 0) {
+                    if ((companion->bits_0x684[index >> 5] & (bit = 1 << (index & 0x1F))) != 0) {
                         index = 0xFF;
                     } else {
                         companion->bits_0x684[index >> 5] =
@@ -672,10 +673,11 @@ void lb_act_handover(u8 unused, LbActReq* req) {
                         return;
                     }
                     moves[index].flag_0x659 = 0;
-                    if (req->sel_0x04.bytes_0x00.d_0x03 != 0xFF) {
-                        pair = &companion->pairs_0x5E2[req->sel_0x04.bytes_0x00.d_0x03];
+                    u8 d = req->sel_0x04.bytes_0x00.d_0x03;
+                    if (d != 0xFF) {
+                        pair = &companion->pairs_0x5E2[d];
                         pl_item_add((_PLW*)&moves[index], pair->id_0x00, pair->value_0x02);
-                        cockpit_pointer_target_set(pair->id_0x00, (s8)req->sel_0x04.bytes_0x00.d_0x03);
+                        cockpit_pointer_target_set(pair->id_0x00, (s8)d);
                     }
                 }
                 companion->bits_0x684[0] = companion->bits_0x684[0] | req->mask_0x08.word_0x00;

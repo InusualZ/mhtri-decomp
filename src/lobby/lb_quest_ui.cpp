@@ -43,7 +43,6 @@
  *    `lb_param_w` address;
  *  - `lb_kitchen_skill_text`: retail keeps the comparison limit in r3; ours (`limit = size`, the better of the two
  *    spellings) keeps it in r31;
- *  - `lb_kitchen_skill_apply`: retail truncates `skill` in place (r4), ours into r5;
  *  - `lb_kitchen_skill_text`, `lb_kitchen_pick_draw`, `lb_trade_cost_draw`: their format strings are literals, so
  *    their relocations name our anonymous string symbols where retail's name the map's labels
  *    (`lb_kitchen_skill_none_fmt`, `lb_kitchen_skill_value_fmt`, `lb_kitchen_text_fmt`, `lb_kitchen_cost_fmt`,
@@ -63,6 +62,8 @@
  *            cost 6; first divergence insn 9: retail `li r27, 0x0` vs ours `li r28, 0x0`; the second loop's own counter
  *            `round` gives retail's registers except the first loop's counter and bound (r27/r26 in retail, r28/r27 ours;
  *            every declaration order measured)
+ * SHAPES. `lb_kitchen_skill_apply` truncates its `u16 skill` in place with `skill = (u16)skill;` ahead of the flag test, which keeps the
+ *            masked copy in the parameter's own register (r4) as retail does.
  * SHAPES. `lb_kitchen_courses_roll` runs its second loop on its own counter `round`, declared between `count` and
  *            `list`.
  */
@@ -879,6 +880,7 @@ void lb_kitchen_skill_apply(LbKitchenWork* work, u16 skill) {
     s16 second;
     MealSkill* row;
 
+    skill = (u16)skill;
     if ((skill & 0x8000) != 0) {
         table = lb_kitchen_bonus_tbls[(u8)skill];
         seed = work->seed;

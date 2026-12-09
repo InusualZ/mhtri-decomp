@@ -276,7 +276,6 @@ size_bytes,unit,function,match_percent,address
 308,light/light,light_point_scale_set,97.4026,0x802BFAE8
 308,lobby/fn_802FA9A0,lb_barter_cart_slot_find,97.5714,0x802FFF4C
 308,lobby/lb_companion_ui,lb_s13_skill_list_draw,91.6883,0x8033F13C
-308,lobby/lb_quest_ui,lb_kitchen_skill_apply,99.8052,0x803907F4
 308,stage/shell,shell_block_alloc,87.8571,0x802AAB04
 312,fn_8004C9A0,equip_record_wear,97.8846,0x8004C9A0
 312,menu/get_pop_dat_ptr,move_work_name_draw,97.8846,0x803C3098
