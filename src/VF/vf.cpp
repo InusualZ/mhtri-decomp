@@ -24,14 +24,13 @@
  * RESIDUALS. `VFcodeSjisToUtf16` (0x80521730, 0x1C0 B): retail's lead-byte switch tree compares unsigned
  *    (`cmplwi`) where every `switch` MWCC emits here compares signed (`cmpwi`, measured on u8, u16, u32, `0xA0U` case
  *    labels), and retail merges the switch's bad-lead group with the later bad-input block (our object is 20 B longer).
- *    `VFcodeUtf16ToSjis` (0x805218F0, 0x258 B): the table scan keeps the row base in r8 and the running pointer in
- *    r5 where retail has them swapped (declaration order, an explicit pointer and the loop shapes were measured).
- *    flipcheck blockers: .text size +32 and the two rows above.
+ *    flipcheck blockers: .text size +32 and the row above.
  * SHAPES. unrolled word loops come from `while (n > 3) { *q++ = w; n -= 4; }` (VFipf_memset) and from the pointer
  *    walk `for (...; i++, entry++)` (dHash_InitHashTable); `dCommon_initDriveInfo` needs the 40-word clear written out
  *    (`VF_CLEAR8`) or MWCC unrolls the outer loop away; unmerged `x >= a && x <= b` tests need the literal on the left
  *    (`0x81 <= b && 0x9F >= b`) or a cast per use; `#pragma dont_inline on` keeps the tail-called pack helper out of
- *    its callers.
+ *    its callers. In `VFcodeUtf16ToSjis`, an indexed outer loop and an explicit inner pointer put the row base in
+ *    r5 and the running pointer in r8; incrementing the column first matches the unrolled loop tail.
  */
 
 #include "VF/vf.h"
@@ -354,7 +353,7 @@ u32 VFcodeUtf16ToSjis(const u16* src, u8* dst)
     s32 row;
     s32 col;
     u16 sjis;
-    const u16* tab;
+    const u16* entry;
     u16 ch;
     if (lo < 0x80 && (hi & 0xFF) == 0) {
         dst[0] = (u8)lo;
@@ -372,10 +371,10 @@ u32 VFcodeUtf16ToSjis(const u16* src, u8* dst)
         return VFcodePackResult(1, 2);
     }
     col = 0;
-    tab = &VFsjisToUtf16Table.code[0][0];
-    for (row = 0; row < 45; row++, tab += 189) {
-        for (col = 0; col < 189; col++) {
-            if (ch == tab[col]) {
+    for (row = 0; row < 45; row++) {
+        entry = VFsjisToUtf16Table.code[row];
+        for (col = 0; col < 189; col++, entry++) {
+            if (*entry == ch) {
                 break;
             }
         }
