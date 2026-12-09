@@ -8,6 +8,7 @@
  *
  * NAMES. GUESS (from each body and its callers): se_entry_request
  * FLAGS. `se_slot_kind_dispatch` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %).
+ * RESIDUALS (call-shape casts). remaining cast fn_800E8444_c1 (retail calls it without its key argument; no direct call compiles).
  * RESIDUALS. se_slot_level_calc: `a`/`b`/`mode` take other callee-saved GPRs than retail (r27/r28/r25 against r20/r26/r28; regsim: no
  *   plan reproduces all callee-saved targets).
  * RESIDUALS. se_slot_kind_dispatch: dump 03 builds `cmpi 3; blt; cmpi 4; ble` for the 3..4 arms and no `subi; cmplwi` range test;
@@ -116,16 +117,7 @@
 #include "lobby/lobby_w.h"
 #include "lobby/lb_npc_func.h"
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define fn_800E80DC_c1 ((s32 (*)(s32, s32, s32))fn_800E80DC)
-#define fn_800E802C_c1 ((s32 (*)(s32))snd_stream_reloc_busy_ck)
-#define fn_800E8228_c1 ((void (*)(s32))snd_stream_reloc_stop)
-#define fn_800E8354_c1 ((void (*)(s32, s16))fn_800E8354)
-#define fn_800E8498_c1 ((void (*)(Mtx34*, s32))fn_800E8498)
-#define fn_800E81BC_c1 ((s32 (*)(s32, s32, nw4r::math::VEC3*, s32))fn_800E81BC)
 #define fn_800E8444_c1 ((s32 (*)(void))fn_800E8444)
-#define fn_800E83CC_c1 ((void (*)(s32, s16))fn_800E83CC)
-#define fn_800E8080_c1 ((void (*)(s32, s32))fn_800E8080)
-#define fn_800E8150_c1 ((s32 (*)(s32, s32, nw4r::math::VEC3*, s32))fn_800E8150)
 /* One of the 32 sound-slot records the SE work object carries at +0x3C. `fn_800D8E58` walks them
  * looking for a clear `in_use` byte and `se_slot_req_pos` fills one in; the offsets below are read off that
  * pair and off `se_req_pos_ps`. Fields whose meaning is not established yet keep their offset as a name.
@@ -420,7 +412,7 @@ extern "C" s32 se_bank_req(s32 bank, s32 id) {
             return 0;
         }
     }
-    return fn_800E80DC_c1(handle, id, 0);
+    return (s32)fn_800E80DC(handle, id, 0);
 }
 
 /* The `sysSE_req` family: bank 0, gated on the `event_demo_running_ck` predicate and the id being playable. */
@@ -1374,12 +1366,12 @@ extern "C" f64 lbl_80796400;
 extern "C" void fn_800DB2DC(void) {
     SeSysWork* self = (SeSysWork*)se_pool;
 
-    if (self->field_0x295F0 != NULL && fn_800E802C_c1((s32)self->field_0x295F0) != 0) {
-        fn_800E8228_c1((s32)self->field_0x295F0);
+    if (self->field_0x295F0 != NULL && snd_stream_reloc_busy_ck((s32)self->field_0x295F0) != 0) {
+        snd_stream_reloc_stop((s32)self->field_0x295F0);
     }
     if (self->field_0x295E4[self->field_0x295EF] != NULL &&
-        fn_800E802C_c1((s32)self->field_0x295E4[self->field_0x295EF]) != 0) {
-        fn_800E8228_c1((s32)self->field_0x295E4[self->field_0x295EF]);
+        snd_stream_reloc_busy_ck((s32)self->field_0x295E4[self->field_0x295EF]) != 0) {
+        snd_stream_reloc_stop((s32)self->field_0x295E4[self->field_0x295EF]);
     }
 }
 
@@ -1427,12 +1419,12 @@ extern "C" void se_fishing_result(u8 kind, u32 unused, u8 sub) {
         return;
     }
 
-    void* obj = (void*)fn_800E80DC_c1(handle, slot, 0);
+    void* obj = (void*)(s32)fn_800E80DC(handle, slot, 0);
     if (obj == NULL) {
         return;
     }
     u8 volume = fn_800F2680(handle, slot);
-    fn_800E8354_c1((s32)obj, (s16)(lbl_807963E4 * (f32)(u8)volume));
+    fn_800E8354((s32)obj, (s16)(lbl_807963E4 * (f32)(u8)volume));
 }
 
 /* --- 0x800DB608 -------------------------------------------------------------------------------- */
@@ -1493,12 +1485,12 @@ extern "C" void pl_charge_se_play(_PLW* plw) {
     if (motion == -1) {
         return;
     }
-    void* obj = (void*)fn_800E80DC_c1(motion, 21, 0);
+    void* obj = (void*)(s32)fn_800E80DC(motion, 21, 0);
     if (obj == NULL) {
         return;
     }
     u8 volume = fn_800F2680(motion, 1);
-    fn_800E8354_c1((s32)obj, (s16)(lbl_807963E4 * (f32)(u8)volume));
+    fn_800E8354((s32)obj, (s16)(lbl_807963E4 * (f32)(u8)volume));
 }
 
 /* --- 0x800DBACC -------------------------------------------------------------------------------- */
@@ -1749,9 +1741,9 @@ extern "C" void se_fishing_bite_small(void) {
     mgr->field_0x295F0 = 0;
     u8 id = fn_800DAE48();
     if (id != 0) {
-        s32 handle = fn_800E80DC_c1(id, 15, 0);
+        s32 handle = (s32)fn_800E80DC(id, 15, 0);
         u8 value = fn_800F2680(id, 15);
-        fn_800E8354_c1(handle, (s16)(lbl_807963E4 * (f32)value));
+        fn_800E8354(handle, (s16)(lbl_807963E4 * (f32)value));
         mgr->field_0x295F0 = handle;
     }
 }
@@ -1768,9 +1760,9 @@ extern "C" void se_fishing_bite_big(void) {
     mgr->field_0x295F0 = 0;
     u8 id = fn_800DAE48();
     if (id != 0) {
-        s32 handle = fn_800E80DC_c1(id, 10, 0);
+        s32 handle = (s32)fn_800E80DC(id, 10, 0);
         u8 value = fn_800F2680(id, 10);
-        fn_800E8354_c1(handle, (s16)(lbl_807963E4 * (f32)value));
+        fn_800E8354(handle, (s16)(lbl_807963E4 * (f32)value));
         mgr->field_0x295F0 = handle;
     }
 }
@@ -2078,13 +2070,13 @@ extern "C" void se_frame_step(void) {
             self->field_0x004 = *(&get_camera_pos());
             self->field_0x010 = *(&get_camera_direction());
             mtx34_copy(&self->field_0x29280, &get_current_view_mtx());
-            fn_800E8498_c1(&self->field_0x29280, 0);
+            fn_800E8498((u32)&self->field_0x29280, 0);
 
             my_player_no_set(1);
             self->field_0x01C = *(&get_camera_pos());
             self->field_0x028 = *(&get_camera_direction());
             mtx34_copy(&self->field_0x292B0, &get_current_view_mtx());
-            fn_800E8498_c1(&self->field_0x292B0, 1);
+            fn_800E8498((u32)&self->field_0x292B0, 1);
 
             my_player_no_set((s8)idx);
         } else {
@@ -2093,8 +2085,8 @@ extern "C" void se_frame_step(void) {
             self->field_0x01C = self->field_0x004;
             self->field_0x028 = self->field_0x010;
             mtx34_copy(&self->field_0x29280, &get_current_view_mtx());
-            fn_800E8498_c1(&self->field_0x29280, 0);
-            fn_800E8498_c1(NULL, 1);
+            fn_800E8498((u32)&self->field_0x29280, 0);
+            fn_800E8498((u32)NULL, 1);
             if (work != NULL) {
                 self->field_0x01C = work->pos;
             }
@@ -3161,12 +3153,12 @@ extern "C" void se_item_get_play(void) {
     if (handle == -1) {
         return;
     }
-    s32 voice = fn_800E80DC_c1(handle, 0, 0);
+    s32 voice = (s32)fn_800E80DC(handle, 0, 0);
     if (voice == 0) {
         return;
     }
     u8 volume = fn_800F2680(handle, 1);
-    fn_800E8354_c1(voice, (s16)(lbl_807963E4 * (f32)(u8)volume));
+    fn_800E8354(voice, (s16)(lbl_807963E4 * (f32)(u8)volume));
 }
 
 /* The same, but the voice is opened with the alternate argument. */
@@ -3180,12 +3172,12 @@ extern "C" void snd_item_fail_play(void) {
     if (handle == -1) {
         return;
     }
-    s32 voice = fn_800E80DC_c1(handle, 1, 0);
+    s32 voice = (s32)fn_800E80DC(handle, 1, 0);
     if (voice == 0) {
         return;
     }
     u8 volume = fn_800F2680(handle, 1);
-    fn_800E8354_c1(voice, (s16)(lbl_807963E4 * (f32)(u8)volume));
+    fn_800E8354(voice, (s16)(lbl_807963E4 * (f32)(u8)volume));
 }
 
 /* --- the SE work-area initialiser ------------------------------------------------------------------ */
@@ -3254,7 +3246,7 @@ extern "C" void se_item_pickup_play(u16 code) {
     if (handle == -1) {
         return;
     }
-    s32 voice = fn_800E80DC_c1(handle, 0, 0);
+    s32 voice = (s32)fn_800E80DC(handle, 0, 0);
     if (voice == 0) {
         return;
     }
@@ -3279,34 +3271,34 @@ extern "C" void se_fishing_cast(s32 unused, u32 mode) {
     }
     id = (work->voice_slot & 1) ? (u8)mode + 111 : (u8)mode + 11;
     if ((u8)mode == 0) {
-        s32 voice = fn_800E80DC_c1(handle, id, 0);
+        s32 voice = (s32)fn_800E80DC(handle, id, 0);
         work->voices[work->voice_slot] = voice;
         if (work->voice_slot != work->field_0x295EF) {
-            fn_800E8354_c1(work->voices[work->voice_slot], 0);
+            fn_800E8354(work->voices[work->voice_slot], 0);
         } else {
             u32 len = fn_800F2680(handle, id);
             s32 vc = work->voices[work->field_0x295EF];
-            fn_800E8354_c1(vc, (s16)(s32)(lbl_807963E4 * (f32)len));
+            fn_800E8354(vc, (s16)(s32)(lbl_807963E4 * (f32)len));
         }
         work->voice_slot ^= 1;
         return;
     }
-    work->field_0x295F0 = fn_800E80DC_c1(handle, id, 0);
+    work->field_0x295F0 = (s32)fn_800E80DC(handle, id, 0);
     work->voices[work->field_0x295EF] = 0;
     work->field_0x295EF ^= 1;
     s32 v = work->voices[work->field_0x295EF];
     if (v != 0) {
-        if (fn_800E802C_c1(v) == 0) {
+        if (snd_stream_reloc_busy_ck(v) == 0) {
             return;
         }
-        fn_800E8354_c1(work->voices[work->field_0x295EF],
+        fn_800E8354(work->voices[work->field_0x295EF],
                     (s16)(s32)(lbl_807963E4 * (f32)fn_800F2680(handle, id)));
     } else {
         if (work->voices[work->field_0x295EF] != 0) {
-            fn_800E8354_c1(work->voices[work->field_0x295EF],
+            fn_800E8354(work->voices[work->field_0x295EF],
                         (s16)(s32)(lbl_807963E4 * (f32)fn_800F2680(handle, id)));
         } else {
-            fn_800E8354_c1(work->field_0x295F0,
+            fn_800E8354(work->field_0x295F0,
                         (s16)(s32)(lbl_807963E4 * (f32)fn_800F2680(handle, id)));
         }
     }
@@ -3342,30 +3334,30 @@ extern "C" void fn_800D87B8(SeSlot* slot) {
             return;
         }
         fn_800F27C4(handle, slot->id, slot->field_0x25);
-        slot->field_0x3C = fn_800E81BC_c1(handle, slot->id, (nw4r::math::VEC3*)&slot->field_0x10, 1);
+        slot->field_0x3C = (s32)fn_800E81BC(handle, slot->id, (u32)((nw4r::math::VEC3*)&slot->field_0x10), 1);
         if (slot->field_0x3C == 0) {
             slot->state = 7;
         } else {
             if (slot->field_0x4A != 0) {
-                fn_800E83CC_c1(slot->field_0x3C, (s16)(fn_800E8444_c1() + slot->field_0x4C));
+                fn_800E83CC(slot->field_0x3C, (s16)(fn_800E8444_c1() + slot->field_0x4C));
             }
-            fn_800E8354_c1(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
+            fn_800E8354(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
             slot->state = 4;
             if (slot->field_0x4F == 129) {
                 fn_800F284C(slot->owner, slot->id);
-                fn_800E8080_c1(slot->field_0x3C, 1300);
+                fn_800E8080(slot->field_0x3C, 1300);
             }
         }
         if (slot->field_0x24 != 0 && slot->field_0x30 != -1) {
-            slot->field_0x40 = fn_800E8150_c1(handle, slot->field_0x30, (nw4r::math::VEC3*)&slot->field_0x10, 1);
+            slot->field_0x40 = (s32)fn_800E8150(handle, slot->field_0x30, (u32)((nw4r::math::VEC3*)&slot->field_0x10), 1);
             if (slot->field_0x40 != 0) {
                 if (slot->field_0x4A != 0) {
-                    fn_800E83CC_c1(slot->field_0x40, (s16)(fn_800E8444_c1() + slot->field_0x4C));
+                    fn_800E83CC(slot->field_0x40, (s16)(fn_800E8444_c1() + slot->field_0x4C));
                 }
-                fn_800E8354_c1(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
+                fn_800E8354(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
                 if (slot->field_0x4F == 129) {
                     fn_800F284C(slot->owner, slot->field_0x30);
-                    fn_800E8080_c1(slot->field_0x40, 1300);
+                    fn_800E8080(slot->field_0x40, 1300);
                 }
             }
         }
@@ -3374,30 +3366,30 @@ extern "C" void fn_800D87B8(SeSlot* slot) {
     }
     case 4: {
         u32 stop = 0;
-        if (fn_800E802C_c1(slot->field_0x3C) == 0) {
+        if (snd_stream_reloc_busy_ck(slot->field_0x3C) == 0) {
             slot->in_use = 0;
         } else if (slot->field_0x4F != 193 && snd_chunk_handle_get(slot->owner) != -1) {
-            fn_800E8354_c1(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
+            fn_800E8354(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
         } else {
             stop = 1;
         }
         if (stop) {
-            fn_800E8228_c1(slot->field_0x3C);
+            snd_stream_reloc_stop(slot->field_0x3C);
             if (slot->field_0x24 != 0) {
-                fn_800E8228_c1(slot->field_0x40);
+                snd_stream_reloc_stop(slot->field_0x40);
             }
             slot->state = 7;
             break;
         }
-        if (slot->field_0x24 != 0 && fn_800E802C_c1(slot->field_0x40) != 0) {
-            fn_800E8354_c1(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
+        if (slot->field_0x24 != 0 && snd_stream_reloc_busy_ck(slot->field_0x40) != 0) {
+            fn_800E8354(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
         }
         break;
     }
     case 6:
-        fn_800E8228_c1(slot->field_0x3C);
+        snd_stream_reloc_stop(slot->field_0x3C);
         if (slot->field_0x24 != 0) {
-            fn_800E8228_c1(slot->field_0x40);
+            snd_stream_reloc_stop(slot->field_0x40);
         }
         slot->state = 7;
         break;
@@ -3426,30 +3418,30 @@ extern "C" void fn_800D8AB0(SeSlot* slot) {
             return;
         }
         fn_800F27C4(handle, slot->id, slot->field_0x25);
-        slot->field_0x3C = fn_800E81BC_c1(handle, slot->id, (nw4r::math::VEC3*)&slot->field_0x10, 1);
+        slot->field_0x3C = (s32)fn_800E81BC(handle, slot->id, (u32)((nw4r::math::VEC3*)&slot->field_0x10), 1);
         if (slot->field_0x3C == 0) {
             slot->state = 7;
         } else {
             if (slot->field_0x4A != 0) {
-                fn_800E83CC_c1(slot->field_0x3C, (s16)(fn_800E8444_c1() + slot->field_0x4C));
+                fn_800E83CC(slot->field_0x3C, (s16)(fn_800E8444_c1() + slot->field_0x4C));
             }
-            fn_800E8354_c1(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
+            fn_800E8354(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
             if (slot->field_0x4F == 129) {
                 fn_800F284C(slot->owner, slot->id);
-                fn_800E8080_c1(slot->field_0x3C, 1300);
+                fn_800E8080(slot->field_0x3C, 1300);
             }
             slot->state = 4;
         }
         if (slot->field_0x24 != 0 && slot->field_0x30 != -1) {
-            slot->field_0x40 = fn_800E8150_c1(handle, slot->field_0x30, (nw4r::math::VEC3*)&slot->field_0x10, 1);
+            slot->field_0x40 = (s32)fn_800E8150(handle, slot->field_0x30, (u32)((nw4r::math::VEC3*)&slot->field_0x10), 1);
             if (slot->field_0x40 != 0) {
                 if (slot->field_0x4A != 0) {
-                    fn_800E83CC_c1(slot->field_0x40, (s16)(fn_800E8444_c1() + slot->field_0x4C));
+                    fn_800E83CC(slot->field_0x40, (s16)(fn_800E8444_c1() + slot->field_0x4C));
                 }
-                fn_800E8354_c1(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
+                fn_800E8354(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
                 if (slot->field_0x4F == 129) {
                     fn_800F284C(slot->owner, slot->field_0x30);
-                    fn_800E8080_c1(slot->field_0x40, 1300);
+                    fn_800E8080(slot->field_0x40, 1300);
                 }
             }
         }
@@ -3457,23 +3449,23 @@ extern "C" void fn_800D8AB0(SeSlot* slot) {
         break;
     }
     case 4:
-        if (fn_800E802C_c1(slot->field_0x3C) == 0) {
+        if (snd_stream_reloc_busy_ck(slot->field_0x3C) == 0) {
             slot->state = 7;
             slot->in_use = 0;
         } else {
             if (snd_chunk_handle_get(slot->owner) == -1) {
-                fn_800E8228_c1(slot->field_0x3C);
+                snd_stream_reloc_stop(slot->field_0x3C);
                 if (slot->field_0x24 != 0) {
-                    fn_800E8228_c1(slot->field_0x40);
+                    snd_stream_reloc_stop(slot->field_0x40);
                 }
                 slot->state = 7;
                 slot->in_use = 0;
                 return;
             }
-            fn_800E8354_c1(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
+            fn_800E8354(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
         }
-        if (slot->field_0x24 != 0 && fn_800E802C_c1(slot->field_0x40) != 0) {
-            fn_800E8354_c1(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
+        if (slot->field_0x24 != 0 && snd_stream_reloc_busy_ck(slot->field_0x40) != 0) {
+            fn_800E8354(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
         }
         break;
     default:

@@ -690,7 +690,7 @@ extern "C" s32 em_act_leap_ck(u32 state, u32 action);
 extern "C" s32 em_act_roar_ck(_ENEMY_WORK* enemy);
 extern "C" s32 em_act_ball_ck(_ENEMY_WORK* enemy, u32 flag);
 extern "C" s32 em_act_kind18_ck(_ENEMY_WORK* enemy);
-extern "C" s32 em_act11_wait_ck(_ENEMY_WORK* enemy);
+extern "C" u32 em_act11_wait_ck(_ENEMY_WORK* enemy);
 extern "C" s32 fn_8012E5D4(u8 actor, u8 flags);
 extern "C" s32 em_record_hit_ck(_ENEMY_WORK* record);
 extern "C" s32 em_mini_hit_ck(_ENEMY_WORK* record);
@@ -2360,7 +2360,7 @@ extern "C" void em_move_mode_set(_ENEMY_WORK* self, u8 mode);
 extern "C" void em_move_sub_mode_set(_ENEMY_WORK* self, u8 sub);
 extern "C" void em_fall_start(_ENEMY_WORK* self, f32 lift);
 extern "C" f32 em_fall_height_get(_ENEMY_WORK* self);
-extern "C" s32 em_eft_active_ck(_ENEMY_WORK* self);
+extern "C" u32 em_eft_active_ck(_ENEMY_WORK* self);
 
 /* 0x80127CC4 (0x5C): points part `part`'s table at the enemy data's default 9-byte entry for it. */
 extern "C" void em_part_rec_reset(_ENEMY_WORK* self, u8 part)
@@ -2621,7 +2621,7 @@ extern "C" void em_flag_0x8AD_clear(_ENEMY_WORK* self);
 extern "C" void em_guard_clr(_ENEMY_WORK* self);
 extern "C" void em_flag_0x8AF_clear(_ENEMY_WORK* self);
 extern "C" void em_motion_mode_set(_ENEMY_WORK* self, u8 mode);
-extern "C" s32 em_alt_mode_ck(_ENEMY_WORK* self);
+extern "C" u32 em_alt_mode_ck(_ENEMY_WORK* self);
 
 /* 0x80128340 (0x250): reacts to an action change: the enemy's hook 5, the ailment starts and arena keys of the
  * action-10 sub steps, and for action 11 (death) the full status reset and the kill report. */
@@ -5152,7 +5152,7 @@ extern "C" s32 em_ally_kind_ck(_ENEMY_WORK* enemy, u32 value)
 
 /* Whether the enemy record is still alive: an inactive record, or one whose death flag has run past
  * 2, counts as dead. */
-s32 em_work_die_ck(_ENEMY_WORK* enemy)
+u32 em_work_die_ck(_ENEMY_WORK* enemy)
 {
     if (enemy->active != 0 && enemy->field_0x004 < 2) {
         return 0;
@@ -5803,7 +5803,7 @@ extern "C" s32 em_act_kind18_ck(_ENEMY_WORK* enemy)
 }
 
 /* Whether the enemy is in the four-state part of the second action state. */
-extern "C" s32 em_act11_wait_ck(_ENEMY_WORK* enemy)
+extern "C" u32 em_act11_wait_ck(_ENEMY_WORK* enemy)
 {
     if (enemy->action == 0x0B && (u32)(enemy->state_sub - 0x10) <= 3) {
         return 1;
@@ -6027,13 +6027,13 @@ extern "C" s32 em_area_vacant_wait_ck(_ENEMY_WORK* self, u8 mode)
 
 /* Whether `field_0x89F` is 2 or 3 (`enemy/em_kind.cpp`'s handlers gate on it), written as one unsigned range test:
  * retail's branch-free `subfic`/`orc`/`srwi`/`subf`/`srwi` run is how this compiler spells it. */
-extern "C" s32 em_eft_active_ck(_ENEMY_WORK* self)
+extern "C" u32 em_eft_active_ck(_ENEMY_WORK* self)
 {
     return (u32)(self->field_0x89F - 2) <= 1;
 }
 
 /* Whether the record's latched mode is 1 (`em_alt_mode_set` latches it, 0/1). */
-extern "C" s32 em_alt_mode_ck(_ENEMY_WORK* self)
+extern "C" u32 em_alt_mode_ck(_ENEMY_WORK* self)
 {
     return self->mode_0x8AA == 1;
 }

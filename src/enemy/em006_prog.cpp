@@ -22,6 +22,7 @@
  *   GUESS (data): em006_turn_seq_0/1, em006_lift_curve, em006_drop_curve, em006_pick_tbl,
  *   em006_se_seq_<sub-state>, em006_se_alt_seq_<sub-state> and their em006_se_rec/pos/ofs/loop records,
  *   em006_vec_pair_0..2, the `Em006ProgTbl` slot names.
+ * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: em_fall_start, draw_shape_arm (the draw_shape.h declaration other units use takes u32), UpdateValue, em_move_rot_ground_step (arity differs from the one owner prototype other units call); em_act_ck_c1 costs em006_action_dispatch 100 -> 98.97; em_pack_area_pick_c1 costs em006_action_select 100 -> 99.14; get_move_work_max_c1 costs em006_action_select 100 -> 98.25.
  * * RESIDUALS. No row or data residual: every function and every data section is byte-identical to the target.
  * * SHAPES. A one-case test retail compares signed (`cmpwi`) is a `switch` with `default:` first (`em006_init`,
  *   `em006_act2_0`, `em006_act7_1`, `em006_act7_3`); `(s32)kind == 2` keeps `em006_action_select`'s `cmpwi`.  The
@@ -70,19 +71,16 @@
 #include "Pl/fn_8028F66C.h"
 #include "draw_shape.h"
 #include "sound/se.h"
+#define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
 
 #pragma peephole off
 #pragma pool_data off
 #pragma fp_contract off
 
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define em_fall_height_get_c1 ((f32 (*)(struct _ENEMY_WORK*))em_fall_height_get)
-#define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
-#define em_roll_cooldown_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u16, u16, s16*))em_roll_cooldown_ck)
 #define draw_shape_arm_c1 ((void (*)(struct _ENEMY_WORK*, u32, u32))draw_shape_arm)
 #define UpdateValue_c1 ((u32 (*)(struct _ENEMY_WORK*, f32))UpdateValue)
 #define em_act_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u8, u8))em_act_ck)
-#define em_work_die_ck_c1 ((u32 (*)(struct _ENEMY_WORK*))em_work_die_ck)
 #define em_pack_area_pick_c1 ((u32 (*)(struct _ENEMY_WORK*, u32, u8, u16, u8*, u8*))em_pack_area_pick)
 #define em_move_rot_ground_step_c1 ((void (*)(struct _ENEMY_WORK*, u32*, f32))em_move_rot_ground_step)
 #define get_move_work_max_c1 ((u16 (*)(u8))get_move_work_max)
@@ -469,7 +467,7 @@ void em006_act0_3(struct _ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_start_c1(self, em_fall_height_get_c1(self));
+        em_fall_start_c1(self, em_fall_height_get(self));
         em_mot_set_ck(self, 0x1A, 6, 0);
         break;
     case 1:
@@ -1008,7 +1006,7 @@ void em006_act3_0(struct _ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_start_c1(self, em_fall_height_get_c1(self));
+        em_fall_start_c1(self, em_fall_height_get(self));
         em_mot_set(self, 0x1A, 6, 0);
         em_approach_start(self, -300.0f, 0);
         em_move_vec2_clr(self);
@@ -1034,7 +1032,7 @@ void em006_act3_1(struct _ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_start_c1(self, em_fall_height_get_c1(self));
+        em_fall_start_c1(self, em_fall_height_get(self));
         em_mot_set_ck(self, 0x1A, 6, 0);
         break;
     case 1:
@@ -1051,7 +1049,7 @@ void em006_act3_2(struct _ENEMY_WORK* self)
     switch (self->state) {
     case 0:
         self->state++;
-        em_fall_start_c1(self, em_fall_height_get_c1(self));
+        em_fall_start_c1(self, em_fall_height_get(self));
         em_mot_set(self, 0x1A, 6, 0);
         em_dive_start(self);
         break;
@@ -1097,7 +1095,7 @@ void em006_act3_3(struct _ENEMY_WORK* self)
     case 1:
         if (em_mot_end_ck(self) == 1) {
             self->state++;
-            em_fall_start_c1(self, em_fall_height_get_c1(self));
+            em_fall_start_c1(self, em_fall_height_get(self));
             em_mot_set(self, 0x43, 0, 0);
             em_move_vec_clr(self);
         }
@@ -1120,7 +1118,7 @@ void em006_act3_4(struct _ENEMY_WORK* self)
         self->state++;
         self->state_0x006 = 0;
         self->state_0x007 = 0;
-        em_fall_start_c1(self, em_fall_height_get_c1(self));
+        em_fall_start_c1(self, em_fall_height_get(self));
         em_mot_set(self, 0x1A, 6, 0);
         em_move_vec_clr(self);
         break;
@@ -3634,13 +3632,13 @@ u32 em006_action_select(struct _ENEMY_WORK* self, u32 arg)
         u16 max = get_move_work_max_c1(3);
         u16 i;
         for (i = 0; i < max; i++, work++) {
-            if (self->active != 0 && self->group != i && em_work_die_ck_c1(work) != 1 && work->team == 6 &&
+            if (self->active != 0 && self->group != i && em_work_die_ck(work) != 1 && work->team == 6 &&
                 work->area_no == self->area_no) {
                 found = 1;
                 break;
             }
         }
-        if (found == 1 && em_roll_cooldown_ck_c1(self, (u16)arg, 0x32, &self->timer_0x32A) == 1) {
+        if (found == 1 && em_roll_cooldown_ck(self, (u16)arg, 0x32, &self->timer_0x32A) == 1) {
             self->field_0x1FC = 1;
             self->field_0x1FE = 2;
             self->field_0x1FF = 0xFF;

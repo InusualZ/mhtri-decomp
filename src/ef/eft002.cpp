@@ -38,15 +38,9 @@
 #include "pl.h"
 #include "enemy/ENEMY_WORK.h"
 #include "sound/fn_800D7F54.h"
-#define fn_800FCED4 fn_800FCED4_hidden_eft002_h
-#define fn_800FD29C fn_800FD29C_hidden_eft002_h
-#define fn_800FD2AC fn_800FD2AC_hidden_eft002_h
 #include "ef/eft002.h"
 #include "Pl/pl_hit.h" /* hit_flag_ck (rule 2: the owner's header) */
 #include "ef/eft001.h" /* eft_rot_vec_copy, fn_800FC0F0 */
-#undef fn_800FD2AC
-#undef fn_800FD29C
-#undef fn_800FCED4
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers */
 #include "ef/eft002_create.h"
@@ -58,21 +52,11 @@
 #include "menu/get_pop_dat_ptr.h" /* get_option_21 (rule 2) */
 #include "fn_8004CAD8.h" /* cpSetRotMatrix (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_state_flags_set_c1 ((void (*)(void*, u8, u8))eft_state_flags_set)
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define fn_800F8914_c1 ((void* (*)())eft_res_model_get)
-/* fn_800FD2AC_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */
-#define fn_800FD2AC_view1 ((void (*)(struct _EFT*))fn_800FD2AC)
-/* fn_800FD29C_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */
-#define fn_800FD29C_view1 ((void (*)(struct _EFT*))fn_800FD29C)
-/* fn_800FCED4_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */
-#define fn_800FCED4_view1 ((void (*)(struct _EFT*))fn_800FCED4)
 /* fn_800F9DF4_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */
-#define fn_800F9DF4_view1 ((void (*)(_EFT*, u8, u8))eft_state_flags_set)
 /* fn_800F93D8_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */
 #define fn_800F93D8_view1 ((void (*)(void*, void*, u32, s32, u32))eft_res_models_spawn)
 /* fn_800F8788_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */
-#define fn_800F8788_view1 ((_EFT* (*)(u32))eft_res_slot_get)
 
 #pragma peephole off
 #pragma optimization_level 4
@@ -339,9 +323,6 @@ u8 eft002_colors[20] = {0x08, 0x28, 0x08, 0xFF, 0x08, 0x2D, 0x0A, 0xFF, 0x0C, 0x
 u8 eft002_water_colors[20] = {0x08, 0x28, 0x08, 0xFF, 0x08, 0x2D, 0x0A, 0xFF, 0x0C, 0x23, 0x46, 0xFF,
                               0xE6, 0xD8, 0xE2, 0xFF, 0x40, 0x0A, 0x00, 0xFF};
 
-extern "C" void fn_800FD2AC(void* self);
-extern "C" void fn_800FD29C(_EFT_MODEL* self);
-extern "C" void fn_800FCED4(_EFT_MODEL* self);
 
 /* ---------------------------------------------------------------------------------------------------
  * bodies
@@ -438,7 +419,7 @@ extern "C" void eft002_pair_spawn(nw4r::math::VEC3* pos, u32 type, _EFT001_SRC* 
         effect->source_0x30 = src->owner_0x10->handle_0x0C;
         break;
     }
-    eft_state_flags_set_c1(effect, 0, 4);
+    eft_state_flags_set((struct EftFrameState*)effect, 0, 4);
     effect->release_0x40 = fn_800FC384;
     effect->dispatch_0x34 = fn_800FC428;
 }
@@ -474,7 +455,7 @@ extern "C" void eft_model_effect_spawn(nw4r::math::VEC3* pos, u32 type, u8 field
     work->value_0x18 = scale;
     effect->field_0x07 = 4;
     effect->field_0x06 = 0;
-    eft_state_flags_set_c1(effect, 0, 4);
+    eft_state_flags_set((struct EftFrameState*)effect, 0, 4);
     effect->release_0x40 = fn_800FC384;
     effect->dispatch_0x34 = fn_800FC428;
 }
@@ -522,7 +503,7 @@ extern "C" _EFT* fn_800FC27C(nw4r::math::VEC3* pos, u32 type, u32 param, u8 area
 
     _EFT001_EFFECT_WORK* work = (_EFT001_EFFECT_WORK*)effect->work_0x38;
     work->count = 1;
-    work->effect_0x08 = (nw4r::ef::Effect*)fn_800F8914_c1();
+    work->effect_0x08 = (nw4r::ef::Effect*)eft_res_model_get();
     if (work->effect_0x08 == NULL) {
         eft_res_slot_release(effect);
         return NULL;
@@ -534,7 +515,7 @@ extern "C" _EFT* fn_800FC27C(nw4r::math::VEC3* pos, u32 type, u32 param, u8 area
     effect->pos_0x18 = *pos;
     effect->rot_0x24.y = param;
     effect->area_0x44 = area;
-    eft_state_flags_set_c1(effect, 0, 4);
+    eft_state_flags_set((struct EftFrameState*)effect, 0, 4);
     return effect;
 }
 
@@ -580,10 +561,10 @@ extern "C" void fn_800FC428(_EFT* self)
         fn_800FCA34(self);
         break;
     case 2:
-        fn_800FD29C_view1(self);
+        fn_800FD29C(self);
         break;
     case 3:
-        fn_800FD2AC_view1(self);
+        fn_800FD2AC(self);
         break;
     }
 }
@@ -613,7 +594,7 @@ extern "C" void fn_800FC484(_EFT* self)
 
     work->effect_0x04 = res_eft_create(eft001_res_effect_ids[self->type_0x02], eft001_res_param_ids[self->type_0x02], 0);
     if (work->effect_0x04 == NULL) {
-        fn_800FD2AC_view1(self);
+        fn_800FD2AC(self);
         return;
     }
 
@@ -640,7 +621,7 @@ extern "C" void fn_800FC484(_EFT* self)
         self->timer_0x0C = 5;
         work->effect_0x08 = res_eft_create(388, 21, 0);
         if (work->effect_0x08 == NULL) {
-            fn_800FD2AC_view1(self);
+            fn_800FD2AC(self);
             return;
         }
         work->count++;
@@ -721,12 +702,12 @@ extern "C" void fn_800FC7EC(_EFT* self)
 
     work->effect_0x04 = res_eft_create(eft001_res_effect_ids[self->type_0x02], eft001_res_param_ids[self->type_0x02], 0);
     if (work->effect_0x04 == NULL) {
-        fn_800FD2AC_view1(self);
+        fn_800FD2AC(self);
         return;
     }
 
     if (res_eft_model_create(work->model_0x08, 82, 340) == NULL) {
-        fn_800FD2AC_view1(self);
+        fn_800FD2AC(self);
         return;
     }
 
@@ -787,7 +768,7 @@ extern "C" void fn_800FC7EC(_EFT* self)
 extern "C" void fn_800FCA34(_EFT* self)
 {
     if ((u32)(self->type_0x02 - 18) <= 1 || (s32)self->type_0x02 == 14) {
-        fn_800FCED4_view1(self);
+        fn_800FCED4(self);
     } else {
         fn_800FCA54(self);
     }
@@ -964,8 +945,9 @@ static void eft002_pm_release(_EFT001_PM_ENTRY* entry)
 
 /* Per-frame body of the effect: advances the two-step state machine, drives the texture-SRT animation on
  * both materials, recolours them from the key tables, and re-places the model. */
-extern "C" void fn_800FCED4(_EFT_MODEL* self)
+extern "C" void fn_800FCED4(struct _EFT* eft)
 {
+    _EFT_MODEL* self = (_EFT_MODEL*)eft;
     nw4r::math::MTX34 mtx_a;
     nw4r::math::MTX34 mtx_b;
     _GXColor color;
@@ -1069,14 +1051,14 @@ extern "C" void fn_800FCED4(_EFT_MODEL* self)
 }
 
 /* Bumps the effect's `byte_5` state index. */
-extern "C" void fn_800FD29C(_EFT_MODEL* self)
+extern "C" void fn_800FD29C(struct _EFT* self)
 {
     self->state_0x05++;
 }
 
 /* Destroys an effect object: runs the pool release handler, hands the pool block back, then clears the
  * object. */
-extern "C" void fn_800FD2AC(void* self)
+extern "C" void fn_800FD2AC(struct _EFT* self)
 {
     eft_res_slot_release(self);
 }
@@ -1125,7 +1107,7 @@ void eft002_set(_PLW* self, u8 type, u8 param, f32 scale)
     if (self->area_0x16 != (u8)get_now_areano()) {
         return;
     }
-    _EFT* effect = fn_800F8788_view1(16);
+    _EFT* effect = (_EFT*)eft_res_slot_get(16);
     if (effect == 0) {
         return;
     }
@@ -1139,7 +1121,7 @@ void eft002_set(_PLW* self, u8 type, u8 param, f32 scale)
     effect->timer_0x0C = 0;
     effect->flag_0x01 = 1;
     effect->area_0x44 = self->area_0x16;
-    fn_800F9DF4_view1(effect, 0, 0);
+    eft_state_flags_set((struct EftFrameState*)effect, 0, 0);
     effect->release_0x40 = fn_800FD4A8;
     effect->dispatch_0x34 = fn_800FD4E4;
 }
@@ -1150,7 +1132,7 @@ void eft002_set_shell(_SHELL_W* self, u8 type, f32 scale, long id)
     if (self->area_0x08 != (u8)get_now_areano()) {
         return;
     }
-    _EFT* effect = fn_800F8788_view1(16);
+    _EFT* effect = (_EFT*)eft_res_slot_get(16);
     if (effect == 0) {
         return;
     }
@@ -1163,7 +1145,7 @@ void eft002_set_shell(_SHELL_W* self, u8 type, f32 scale, long id)
     effect->field_0x03 = 2;
     effect->area_0x44 = self->area_0x08;
     effect->flag_0x01 = 1;
-    fn_800F9DF4_view1(effect, 0, 0);
+    eft_state_flags_set((struct EftFrameState*)effect, 0, 0);
     effect->release_0x40 = fn_800FD4A8;
     effect->dispatch_0x34 = fn_800FD4E4;
 }

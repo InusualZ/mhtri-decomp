@@ -13,6 +13,7 @@
  *   `kakou_data` and `deco_sei_tbl_ptr` are the map's names (make, upgrade and decoration recipe tables), and
  *   `lb_screen15_step` was named by the hub pass.  GUESS (from each body and its callers): every `lb_smith_*` function,
  *   `lb_smith_menu_tmpls` and every `LbSmith*` type; the foreign callees this unit named are in the name registry.
+ * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: lobby_net_profile_part1_send, lb_kakou_icon_build, lb_equip_cell_draw (arity or types differ from the owner's prototype, no direct call compiles); chk_pointer_c1 costs lb_smith_pl_turn_step 96.86 -> 95.14; lb_equip_page_draw_c1 costs lb_smith_make_draw 100 -> 98.97; menu_text_block_center_x_c1 costs lb_smith_attach_goods_draw 100 -> 99.25; lb_cmd_pressed_ck_c1 costs lb_smith_attach_step 100 -> 99.13.
  * RESIDUALS. Register colouring or instruction scheduling only, unless noted:
  *  - `lb_smith_make_page_build`, `lb_smith_detach_list_build`: the loop's saved registers (the declaration orders are the best a hill climb found);
  *  - `lb_smith_deco_draw`, `lb_smith_attach_draw`, `lb_smith_detach_draw`, `lb_smith_kakou_draw`: retail computes the
@@ -292,7 +293,6 @@ LbSmithRecipe* deco_sei_tbl_ptr;
  * parameter. */
 #define lobby_net_profile_part1_send_c1 ((s32 (*)(u8*))lobby_net_profile_part1_send)
 #define chk_pointer_c1 ((u32 (*)(void))chk_pointer)
-#define toggle_word_step_c1 ((s32 (*)(s32*, u16, s32, s32, u16))toggle_word_step)
 #define lb_kakou_icon_build_c1 ((u16 (*)(_EQUIP*, s32, _EQUIP*, s32*))lb_kakou_icon_build)
 #define lb_equip_cell_draw_c1 ((void (*)(u16, _EQUIP*, u8))lb_equip_cell_draw)
 #define lb_equip_page_draw_c1 ((void (*)(struct LbScrollWork*, s32))lb_equip_page_draw)
@@ -955,7 +955,7 @@ s32 lb_smith_make_step(LbSmithWork* self)
         break;
     case 1:
         lb_smith_pl_view_step(self);
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             lb_smith_tabs_init(self, 1);
             lb_smith_pl_model_reset(self);
@@ -994,7 +994,7 @@ s32 lb_smith_make_step(LbSmithWork* self)
     case 3:
         ainpc_page_hold_clear();
         pl_model_refresh_req(self->plw_0x204);
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFE)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFE)) {
         case 1:
             if ((u32)(self->kind_0x007 - 11) > 2) {
                 self->step_0x001 = 0;
@@ -1323,7 +1323,7 @@ s32 lb_smith_deco_step(LbSmithWork* self)
         }
         break;
     case 1:
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             lb_smith_deco_buy(self);
             lb_smith_deco_page_build(self, self->page_0x012);
@@ -1547,7 +1547,7 @@ s32 lb_smith_attach_step(LbSmithWork* self)
         }
         break;
     case 2:
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             lb_smith_attach_apply(self);
             lb_smith_attach_page_build(self, self->page_0x012);
@@ -1722,7 +1722,7 @@ s32 lb_smith_detach_step(LbSmithWork* self)
         }
         break;
     case 2:
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             lb_smith_detach_apply(self);
             sysSE_stop(0xB);
@@ -2104,7 +2104,7 @@ s32 lb_smith_kakou_step(LbSmithWork* self)
         break;
     case 2:
         lb_smith_pl_view_step(self);
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             lb_smith_kakou_apply(self);
             if (self->box_0x1F8[0] != 0xFFFF) {
@@ -2121,7 +2121,7 @@ s32 lb_smith_kakou_step(LbSmithWork* self)
         break;
     case 3:
         lb_smith_pl_view_step(self);
-        switch (toggle_word_step_c1(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&self->confirm_0x200, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
             if ((u32)(self->kind_0x007 - 11) > 2) {
                 self->step_0x001 = 0;

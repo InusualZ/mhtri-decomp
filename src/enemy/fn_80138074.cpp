@@ -84,6 +84,7 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "sys_mem.h"
 #include "ef/ef_torus.h" /* fn_800C9DCC (rule 2) */
 #include "unsplit/enemy.h"
+#include "enemy/em_kind.h" /* fn_801408B4 (rule 2: the owner's header) */
 #include "g3d/g3d_rescommon.h" /* nw4r::g3d::ResDic (rule 2) */
 #include "g3d/g3d_resnode.h" /* nw4r::g3d::ResNode (rule 2) */
 #include "g3d/anm_chr_result_rot_mtx_get.h" /* anm_chr_result_rot_mtx_get (rule 2: the owner's leaf header) */

@@ -130,7 +130,7 @@ void em_ground_snap(struct _ENEMY_WORK* self);
 #ifdef __cplusplus
 /* The C++ spellings of three mangled definitions (`enemy/em018_prog.cpp` calls all three); each mangles back to its
  * map name. */
-f32 em_water_check(struct _ENEMY_WORK* self);
+u32 em_water_check(struct _ENEMY_WORK* self);
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);
 /* `em_ally_find` is deliberately NOT declared here: its map name is the plain `em_ally_find`, so its
  * consumers reach the `extern "C"` form `unsplit/enemy.h` already carries.  A C++-linkage

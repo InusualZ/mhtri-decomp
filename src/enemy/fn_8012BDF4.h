@@ -71,7 +71,7 @@ void fn_8012C4E8(u32 team, u32 state_sub, s16 arg3, void* ref, f32 radius);
 
 #ifdef __cplusplus
 /* Defined at C++ scope; the target objects reference their manglings (`em_work_die_ck__FP11_ENEMY_WORK`). */
-s32 em_work_die_ck(struct _ENEMY_WORK* enemy);
+u32 em_work_die_ck(struct _ENEMY_WORK* enemy);
 /* The C++ spelling of `em_die_ck__FP11_ENEMY_WORK`. */
 s32 em_die_ck(struct _ENEMY_WORK* work);
 /* The C++ spelling of `em_area_ck__FP11_ENEMY_WORK` (the `extern "C"` block above spells the mangling). */

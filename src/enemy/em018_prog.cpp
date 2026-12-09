@@ -28,6 +28,7 @@
  *   em018_spin, em018_breach, em018_entrance, ...).
  *   The callee names this unit asked for (`enemy-em018#N`) are GUESS except where the owner's comment names the
  *   behaviour.
+ * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: em_fall_start, em_move_offset_step_update (arity differs from the owner's prototype); em_mot_set_blend_c1 costs em018_side_swipe 100 -> 99.89; em_mot_set_c1 costs em018_mot9_height_step 100 -> 98.53; em_pack_area_pick_c1 costs em018_action_select 100 -> 99.34 (other units pass u32 and u8 tables to the same prototype); em_eft_fx_spawn_ff/_pair_ff (f32 set before the u32, evaluation order) cost em018_motion_events 99.90 -> 99.84 / 99.64.
  * RESIDUALS. `em018_motion_events` (12344 B vs 12336 B): retail dispatches motions 0x55 and 0x56 to separate
  *   heads that converge on the water tail. The combined case compares the cached selector (`cmplwi r4,0x55`,
  *   `bne`) and both jump-table entries target the same head. Caching removes the extra halfword load
@@ -124,17 +125,12 @@
 #include "enemy/em_roll_cooldown_ck.h" /* em_roll_cooldown_ck */
 #include "g3d/anm_chr_result_scale_get.h" /* anm_chr_result_scale_get / _trans_get / _scale_set / _trans_set */
 #include "camera/camera_mode12_set.h" /* camera_mode12_set */
+#define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
 #pragma peephole off
 #pragma fp_contract off
 #pragma pool_data off
 
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define mtx34_trans_add_c1 ((void (*)(MTX34*, VEC3*))mtx34_trans_add)
-#define mtx34_trans_get_c1 ((void (*)(MTX34*, VEC3*))mtx34_trans_get)
-#define eft026_pl_spawn_c1 ((void (*)(struct _ENEMY_WORK*, u8, nw4r::math::VEC3*, u32, f32))eft026_pl_spawn)
-#define em_water_check_c1 ((u32 (*)(struct _ENEMY_WORK*))em_water_check)
-#define em_fall_height_get_c1 ((f32 (*)(struct _ENEMY_WORK*))em_fall_height_get)
-#define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
 /* The blend setter through a u16 motion (retail narrows the chosen motion with `clrlwi r4,r4,16` at the call): a
  * ternary of u16 arms passed to it is masked in place after the join. */
 #define em_mot_set_blend_c1 ((void (*)(struct _ENEMY_WORK*, u16, u32, u32, u32))em_mot_set_blend)
@@ -142,12 +138,6 @@
 /* the area pick with its probe as the u8 retail narrows at the call */
 #define em_pack_area_pick_c1 ((u32 (*)(struct _ENEMY_WORK*, u32, u8, u16, u8*, u8*))em_pack_area_pick)
 #define em_move_offset_step_update_c1 ((u32 (*)(struct _ENEMY_WORK*, u32*, f32))em_move_offset_step_update)
-#define em_roll_cooldown_ck_c1 ((s32 (*)(struct _ENEMY_WORK*, u16, u16, s16*))em_roll_cooldown_ck)
-#define anm_chr_result_scale_get_c1 ((void (*)(nw4r::g3d::ChrAnmResult*, VEC3*))anm_chr_result_scale_get)
-#define anm_chr_result_trans_get_c1 ((void (*)(nw4r::g3d::ChrAnmResult*, VEC3*))anm_chr_result_trans_get)
-#define anm_chr_result_scale_set_c1 ((void (*)(nw4r::g3d::ChrAnmResult*, VEC3*))anm_chr_result_scale_set)
-#define anm_chr_result_trans_set_c1 ((void (*)(nw4r::g3d::ChrAnmResult*, VEC3*))anm_chr_result_trans_set)
-#define camera_mode12_set_c1 ((void (*)(struct _ENEMY_WORK*))camera_mode12_set)
 /* Slot +0x2C of `shell_set_func_ptr` as this unit calls it: without the trailing table argument the header spells. */
 typedef void (*Em018ShellJobFn)(struct _ENEMY_WORK* self, u32 kind, u32 count, VEC3* pos, f32 scale, u16 id);
 /* The spin's capsule-hit record: `eft_vec_ctor` zeroes its point and `hit_list_capsule_ck` writes the hit point
@@ -494,8 +484,8 @@ void em018_aim_effect_fire(EmActWork* self) {
     setVector3(&ofs, 0.0f, 0.0f, 500.0f);
     get_joint_wmat_em((struct _ENEMY_WORK*)self, 0x1A, &mtx);
     mulVecMat(&ofs, &mtx);
-    mtx34_trans_add_c1(&mtx, &ofs);
-    mtx34_trans_get_c1(&mtx, &out);
+    mtx34_trans_add(&mtx, &ofs);
+    mtx34_trans_get(&mtx, &out);
     senko_set(&out, 1200.0f * get_em_scale((struct _ENEMY_WORK*)self), self->act_id, 0);
 }
 
@@ -606,7 +596,7 @@ void em018_event_notify(struct _ENEMY_WORK* self, u8 kind, u8 sub) {
             break;
         case 31:
             if (em_busy_ck(self) == 1) {
-                camera_mode12_set_c1(self);
+                camera_mode12_set((u32)self);
             }
             break;
         case 32:
@@ -646,7 +636,7 @@ void em018_event_notify(struct _ENEMY_WORK* self, u8 kind, u8 sub) {
     case 10:
         switch (sub) {
         case 200:
-            if (em_water_check_c1(self) == 1) {
+            if (em_water_check(self) == 1) {
                 em_part_hit_set(self, 0, 3);
             } else {
                 em_part_hit_set(self, 0, 0);
@@ -667,7 +657,7 @@ void em018_event_notify(struct _ENEMY_WORK* self, u8 kind, u8 sub) {
  * the alternate state, mirrors the run flag into bit 0x8000 of +0x836, ticks the two cooldowns and clears the
  * per-frame action-start pair. */
 void em018_frame_update(struct _ENEMY_WORK* self) {
-    if (em_die_ck(self) == 0 && em_eft_active_ck(self) == 1 && em_water_check_c1(self) == 0) {
+    if (em_die_ck(self) == 0 && em_eft_active_ck(self) == 1 && em_water_check(self) == 0) {
         em018_aim_bits_set((EmActWork*)self, 0x10);
     }
     if (self->field_0x358 == 0) {
@@ -1462,7 +1452,7 @@ void em018_dive(struct _ENEMY_WORK* self, u32 a) {
         break;
     case 2: {
         u32 landed = em_move_offset_step_update_c1(self, &self->field_0x1BC, 360.0f);
-        if (em_water_check_c1(self) == 1) {
+        if (em_water_check(self) == 1) {
             if (self->pos.y <= self->field_0x210) {
                 self->pos.y = self->field_0x210;
                 em_state_set(self, 5, 0x10);
@@ -1723,7 +1713,7 @@ void em018_knockback_arc(struct _ENEMY_WORK* self) {
         self->state_0x006 = 0;
         break;
     case 1: {
-        u32 landed = em_move_offset_step_update_c1(self, &self->field_0x1BC, em_fall_height_get_c1(self));
+        u32 landed = em_move_offset_step_update_c1(self, &self->field_0x1BC, em_fall_height_get(self));
         if (self->field_0x314 < -70.0f) {
             self->field_0x314 = -70.0f;
         }
@@ -1739,7 +1729,7 @@ void em018_knockback_arc(struct _ENEMY_WORK* self) {
             if (landed == 1) {
                 em_move_mode_set(self, 0);
                 em_state_set(self, 5, 0x21);
-            } else if (em_water_check_c1(self) == 1 && self->pos.y <= self->field_0x210) {
+            } else if (em_water_check(self) == 1 && self->pos.y <= self->field_0x210) {
                 self->pos.y = self->field_0x210;
                 self->state++;
                 em_move_mode_set(self, 2);
@@ -3070,7 +3060,7 @@ void em018_breach(struct _ENEMY_WORK* self) {
         break;
     case 5: {
         u32 landed = em_move_offset_fall_update(self, 200.0f);
-        if (em_water_check_c1(self) == 1) {
+        if (em_water_check(self) == 1) {
             if (self->pos.y <= self->field_0x210) {
                 self->pos.y = self->field_0x210;
                 self->state++;
@@ -3269,7 +3259,7 @@ void em018_spin(struct _ENEMY_WORK* self, u32 alt, u32 reverse) {
             }
             self->timer_0x020 = 0;
             setVector3(&ofs, 0.0f, -80.0f, 0.0f);
-            eft026_pl_spawn_c1(self, 3, &ofs, 0xF, 1.0f);
+            eft026_pl_spawn((struct _EFT26_EM*)self, 3, &ofs, 0xF, 1.0f);
             em_move_vec2_clr(self);
             self->offset_0x30C.vec_0x310.x = 0.0f;
         }
@@ -4298,7 +4288,7 @@ void em018_entrance(struct _ENEMY_WORK* self) {
         if (em_mot_end_ck(self) == 1) {
             self->state++;
             setVector3(&vec, 0.0f, -80.0f, 0.0f);
-            eft026_pl_spawn_c1(self, 3, &vec, 0xF, 1.0f);
+            eft026_pl_spawn((struct _EFT26_EM*)self, 3, &vec, 0xF, 1.0f);
             em_move_mode_set(self, 0);
             em_mot_set_blend(self, 0xD5, 2, 0, 1);
             em_demo_pos_set(self, -2.4f, -1622.0f, -836.0f);
@@ -4619,7 +4609,7 @@ void em018_drip_effect(struct _ENEMY_WORK* self) {
         vec.x += mtx.m[0][3];
         vec.y += mtx.m[1][3];
         vec.z += mtx.m[2][3];
-        if (em_water_check_c1(self) == 1 && vec.y < self->field_0x210) {
+        if (em_water_check(self) == 1 && vec.y < self->field_0x210) {
             if ((system_w.field_0x0c & 0x1F) == 0) {
                 if ((u16)(angle + 0x8000) > 0x6E38) {
                     eft_spawn_type10(self, 0x12, 0xF, &vec, 1.0f);
@@ -4759,7 +4749,7 @@ void em018_motion_events(struct _ENEMY_WORK* self) {
         }
         break;
     case 0x1B:
-        if (em_water_check_c1(self) == 1) {
+        if (em_water_check(self) == 1) {
             if (em_after_frame_check(self, 0, 4.0f, 0.0f) == 1) {
                 setVector3(&vec, 0.0f, 0.0f, 0.0f);
                 eft_em_spawn(self, 0x40, 0xD, &vec, 1.0f);
@@ -4970,7 +4960,7 @@ void em018_motion_events(struct _ENEMY_WORK* self) {
         }
         break;
     case 0x54:
-        if (em_water_check_c1(self) == 1) {
+        if (em_water_check(self) == 1) {
             if (em_after_frame_check(self, 0, 68.0f, 0.0f) == 1) {
                 setVector3(&vec, 0.0f, -50.0f, 250.0f);
                 eft_em_spawn_joint(self, 0xF, 0xD, &vec, 1.3f, 0x3C);
@@ -4991,7 +4981,7 @@ void em018_motion_events(struct _ENEMY_WORK* self) {
             if (em_after_frame_check(self, 0, 98.0f, 0.0f) == 1) {
                 em_camera_req(self, -1, 7);
             }
-            if (em_water_check_c1(self) == 0) {
+            if (em_water_check(self) == 0) {
                 if (em_after_frame_check(self, 0, 120.0f, 0.0f) == 1) {
                     if ((self->field_0x228 & 6) != 0) {
                         em018_effect_spawn(self, 0, 0x11, 3, 0, 1.2f);
@@ -5007,7 +4997,7 @@ void em018_motion_events(struct _ENEMY_WORK* self) {
             if (em_after_frame_check(self, 0, 98.0f, 0.0f) == 1) {
                 em_camera_req(self, -1, 7);
             }
-            if (em_water_check_c1(self) == 0) {
+            if (em_water_check(self) == 0) {
                 if (em_after_frame_check(self, 0, 120.0f, 0.0f) == 1) {
                     if ((self->field_0x228 & 6) != 0) {
                         em018_effect_spawn(self, 0, 0x11, 3, 0, 1.2f);
@@ -5020,7 +5010,7 @@ void em018_motion_events(struct _ENEMY_WORK* self) {
                 }
             }
         }
-        if (em_water_check_c1(self) == 1) {
+        if (em_water_check(self) == 1) {
             if (em_after_frame_check(self, 0, 30.0f, 0.0f) == 1) {
                 setVector3(&vec, 0.0f, 200.0f, 0.0f);
                 eft_em_spawn(self, 0x5C, 3, &vec, 1.1f);
@@ -5032,7 +5022,7 @@ void em018_motion_events(struct _ENEMY_WORK* self) {
         }
         break;
     case 0x57:
-        if (em_water_check_c1(self) == 1) {
+        if (em_water_check(self) == 1) {
             if (em_after_frame_check(self, 0, 96.0f, 0.0f) == 1) {
                 setVector3(&vec, 0.0f, 0.0f, 0.0f);
                 eft_em_spawn_joint(self, 0x2D, 0xB, &vec, 1.2f, 0x1E);
@@ -5271,7 +5261,7 @@ void em018_motion_events(struct _ENEMY_WORK* self) {
             setVector3(&vec, 0.0f, 0.0f, 0.0f);
             eft_em_spawn(self, 0x5E, 0xF, &vec, 1.0f);
         }
-        if ((em_water_check_c1(self) == 1) && ((em_after_frame_check(self, 0, 20.0f, 0.0f) == 1) || (em_after_frame_check(self, 0, 82.0f, 0.0f) == 1))) {
+        if ((em_water_check(self) == 1) && ((em_after_frame_check(self, 0, 20.0f, 0.0f) == 1) || (em_after_frame_check(self, 0, 82.0f, 0.0f) == 1))) {
             em018_effect_spawn(self, 0, 0x2B, 0xF, 0, 0.8f);
         }
         break;
@@ -5400,7 +5390,7 @@ void em018_motion_events(struct _ENEMY_WORK* self) {
             if (em_after_frame_check(self, 0, 66.0f, 0.0f) == 1) {
                 em018_effect_spawn(self, 0, 0x11, 0xF, 0, 1.0f);
             }
-        } else if ((em_water_check_c1(self) == 0) && (em_after_frame_check(self, 0, 66.0f, 0.0f) == 1)) {
+        } else if ((em_water_check(self) == 0) && (em_after_frame_check(self, 0, 66.0f, 0.0f) == 1)) {
             em018_effect_spawn(self, 1, 4, 0xF, 0, 0.8f);
         }
         break;
@@ -5427,7 +5417,7 @@ void em018_motion_events(struct _ENEMY_WORK* self) {
         if ((self->field_0x228 & 2) != 0) {
             setVector3(&vec, 0.0f, 0.0f, 0.0f);
             eft_em_spawn(self, 0x38, 0xF, &vec, 1.0f);
-        } else if (em_water_check_c1(self) == 1) {
+        } else if (em_water_check(self) == 1) {
             setVector3(&vec, 0.0f, 0.0f, 200.0f);
             eft_em_spawn(self, 0x37, 0xF, &vec, 1.0f);
         }
@@ -5587,7 +5577,7 @@ void em018_tev_color_update(struct _ENEMY_WORK* self) {
 u32 em018_action_mode_ck(struct _ENEMY_WORK* self, u8 mode) {
     switch (mode) {
     case 0:
-        if (em_water_check_c1(self) == 1) {
+        if (em_water_check(self) == 1) {
             return 1;
         }
         break;
@@ -5773,7 +5763,7 @@ u32 em018_action_select(struct _ENEMY_WORK* self, u32 arg) {
                 break;
             }
         }
-        if (found == 1 && (u32)em_roll_cooldown_ck_c1(self, (u16)arg, 0x32, (s16*)&self->tev_0x35E) == 1) {
+        if (found == 1 && (u32)em_roll_cooldown_ck(self, (u16)arg, 0x32, (s16*)&self->tev_0x35E) == 1) {
             self->field_0x1FC = 1;
             self->field_0x1FE = 2;
             self->field_0x1FF = 0xFF;
@@ -5807,7 +5797,7 @@ void Em018UserData::CalcAnmItemEx(nw4r::g3d::ChrAnmResult* holder, nw4r::g3d::Re
     case 0xFF:
         switch (kind) {
         case 27:
-            anm_chr_result_scale_get_c1(holder, &vec);
+            anm_chr_result_scale_get((ResAnmChrObj*)holder, (f32*)&vec);
             vec.x *= rec->glow_0x00.x;
             vec.y *= rec->glow_0x00.y;
             vec.z *= rec->glow_0x00.z;
@@ -5820,10 +5810,10 @@ void Em018UserData::CalcAnmItemEx(nw4r::g3d::ChrAnmResult* holder, nw4r::g3d::Re
             if (vec.z > 1.0f) {
                 vec.z = 1.0f;
             }
-            anm_chr_result_scale_set_c1(holder, &vec);
+            anm_chr_result_scale_set((ResAnmChrObj*)holder, (f32*)&vec);
             break;
         case 28:
-            anm_chr_result_scale_get_c1(holder, &vec);
+            anm_chr_result_scale_get((ResAnmChrObj*)holder, (f32*)&vec);
             vec.x *= rec->glow_0x10.x;
             vec.y *= rec->glow_0x10.y;
             vec.z *= rec->glow_0x10.z;
@@ -5836,23 +5826,23 @@ void Em018UserData::CalcAnmItemEx(nw4r::g3d::ChrAnmResult* holder, nw4r::g3d::Re
             if (vec.z > 3.8f) {
                 vec.z = 3.8f;
             }
-            anm_chr_result_scale_set_c1(holder, &vec);
+            anm_chr_result_scale_set((ResAnmChrObj*)holder, (f32*)&vec);
             break;
         case 24:
-            anm_chr_result_trans_get_c1(holder, &vec);
+            anm_chr_result_trans_get((ResAnmChrObj*)holder, (f32*)&vec);
             if (em018_aim_bits_ck(work, 1) == 1) {
                 vec.y -= 25.0f;
             }
-            anm_chr_result_trans_set_c1(holder, &vec);
-            anm_chr_result_scale_get_c1(holder, &vec);
+            anm_chr_result_trans_set((ResAnmChrObj*)holder, (f32*)&vec);
+            anm_chr_result_scale_get((ResAnmChrObj*)holder, (f32*)&vec);
             vec.y *= rec->fade_0x28;
-            anm_chr_result_scale_set_c1(holder, &vec);
+            anm_chr_result_scale_set((ResAnmChrObj*)holder, (f32*)&vec);
             break;
         case 26:
-            anm_chr_result_scale_get_c1(holder, &vec);
+            anm_chr_result_scale_get((ResAnmChrObj*)holder, (f32*)&vec);
             vec.y /= rec->fade_0x28;
             vec.y *= rec->fade_0x2C;
-            anm_chr_result_scale_set_c1(holder, &vec);
+            anm_chr_result_scale_set((ResAnmChrObj*)holder, (f32*)&vec);
             break;
         }
         break;

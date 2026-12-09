@@ -26,6 +26,7 @@
  *   em015_se_alt_seq_<sub-state> (the sub-state that first plays each table) with their em015_se_rec/pos/ofs records,
  *   em015_demo_keys, em015_se_shift; the `Em015ProgTbl` slot names, `Em015SeShift`; `__sinit_\em015_prog_cpp` is the
  *   compiler's.
+ * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: em_fall_start, em_mot_finished_ck, em_move_offset_step_update, em_eft_fx_spawn_at (arity differs from the owner's prototype, no direct call compiles); em_turn_to_target_h costs em015_turn_slam 100 -> 97.02; calcVecAngX_s32 costs em015_mouth_sparks 100 -> 99.49; em_eft_fx_spawn_sf/_pair_sf/_free_sf (argument order sets the f32 before the u32, evaluation order) cost up to 100 -> 95.86 (em015_rolling_charge); em_gauge_period_step_sf costs em015_rest 98.74 -> 97.15.
  * RESIDUALS. `em015_rest`: retail colours `self` r31 and `kind`/`limit` r30, ours the other way round.  The mwcc-debugger
  *   dump (regalloc-gpr, `mt.py regsim verify`: exact) shows the limit's merged web r47 and `self` r32 both stalling in
  *   scan 2 (degrees 12 and 13), pushed in ascending order, so r47 is coloured first and takes r31; retail needs `self`
@@ -117,26 +118,11 @@
 #include "Pl/pl_coll.h"         /* GetGroundHit2 */
 #include "camera/camera_main.h" /* camera_em_shake_req */
 #include "ef/eft026_pl_spawn.h" /* eft026_pl_spawn */
+#define em_fall_start_c1 ((void (*)(_ENEMY_WORK*, f32))em_fall_start)
 /* the call sites use the argument-less view: a cast call is the same direct call. */
 #define em_mot_finished_ck_c1 ((u32 (*)(void))em_mot_finished_ck)
-#define em015_part_flag_set_view1 ((void (*)(_ENEMY_WORK*, s32))em015_part_flag_set)
-#define em_act_arm_unless_down_view1 ((void (*)(_ENEMY_WORK*, u32, u32))em_act_arm_unless_down)
-#define em_turn_to_target_view1 ((void (*)(_ENEMY_WORK*, u32))em_turn_to_target)
-#define em_turn_seq_start_view1 ((void (*)(_ENEMY_WORK*, void*, u32, u32, u32))em_turn_seq_start)
-#define em_target_pos_set_view1 ((void (*)(_ENEMY_WORK*, u32))em_target_pos_set)
-#define em_state_set_view1 ((void (*)(_ENEMY_WORK*, s32, s32))em_state_set)
-#define em_parts_damage_level_get_view1 ((u32 (*)(_ENEMY_WORK*, u8))em_parts_damage_level_get)
-#define em_mot_set_blend_view3 ((void (*)(_ENEMY_WORK*, s32, s32, s32, s32))em_mot_set_blend)
-#define em_mot_set_blend_view1 ((void (*)(_ENEMY_WORK*, s32, s32, s32, s32))em_mot_set_blend)
-#define em_hit_window_set_view3 ((void (*)(_ENEMY_WORK*, s32, s32, s32))em_hit_window_set)
-#define em_hit_window_set_view1 ((void (*)(_ENEMY_WORK*, u32, u32, u32))em_hit_window_set)
-#define em_die_ck_view1 ((u32 (*)(_ENEMY_WORK*))em_die_ck)
-#define em_approach_start_view1 ((void (*)(_ENEMY_WORK*, f32, s32))em_approach_start)
-#define eft026_pl_spawn_c1 ((void (*)(_ENEMY_WORK*, u8, nw4r::math::VEC3*, u32, f32))eft026_pl_spawn)
 #define em_turn_to_target_h ((u32 (*)(_ENEMY_WORK*, u16))em_turn_to_target)
 #define calcVecAngX_s32 ((s32 (*)(nw4r::math::VEC3*))calcVecAngX)
-#define em_fall_start_c1 ((void (*)(_ENEMY_WORK*, f32))em_fall_start)
-#define em_water_check_c1 ((u32 (*)(_ENEMY_WORK*))em_water_check)
 #define em_move_offset_step_update_c1 ((u32 (*)(_ENEMY_WORK*, u32*, f32))em_move_offset_step_update)
 
 /* The +0x2C, +0x30, +0x3C and +0x50 slots spelled without their trailing table argument: this unit's call sites pass
@@ -438,28 +424,28 @@ extern "C" void em015_init(_ENEMY_WORK* self, u32 arg) {
           case 1:
             if (self->area_no == 5) {
                 em_move_mode_set(self, 0);
-                em_act_arm_unless_down_view1(self, 0, 0);
+                em_act_arm_unless_down(self, 0, 0);
             } else {
                 em_move_mode_set(self, 2);
-                em_act_arm_unless_down_view1(self, 0, 4);
+                em_act_arm_unless_down(self, 0, 4);
             }
             break;
           case 8:
             em_move_mode_set(self, 0);
-            em_act_arm_unless_down_view1(self, 0, 0);
+            em_act_arm_unless_down(self, 0, 0);
             break;
           case 9:
             if (self->area_no == 0) {
                 em_move_mode_set(self, 0);
-                em_act_arm_unless_down_view1(self, 0, 0);
+                em_act_arm_unless_down(self, 0, 0);
             } else {
                 em_move_mode_set(self, 2);
-                em_act_arm_unless_down_view1(self, 0, 4);
+                em_act_arm_unless_down(self, 0, 4);
             }
             break;
           default:
             em_move_mode_set(self, 2);
-            em_act_arm_unless_down_view1(self, 0, 4);
+            em_act_arm_unless_down(self, 0, 4);
             break;
         }
     }
@@ -600,7 +586,7 @@ extern "C" void em015_event_notify(_ENEMY_WORK* self, u8 kind, u8 sub) {
             if (self->field_0x7C8 >= 0x29) {
                 step = 0x64;
             }
-            v = em_parts_damage_level_get_view1(self, 3);
+            v = em_parts_damage_level_get(self, 3);
             if (v >= 3) {
                 limit = 0x63;
             } else {
@@ -651,7 +637,7 @@ extern "C" void em015_event_notify(_ENEMY_WORK* self, u8 kind, u8 sub) {
 
 extern "C" void em015_frame_update(_ENEMY_WORK* self) {
     em015_aim_set(self);
-    if (em_die_ck_view1(self) == 0) {
+    if (em_die_ck(self) == 0) {
         if (em_eft_active_ck(self) == 1) {
             if (self->field_0x1E2 == 0) {
                 self->field_0x32F = 1;
@@ -684,7 +670,7 @@ extern "C" void em015_act0_00(_ENEMY_WORK* self) {
         em_mot_set_blend_ck(self, 1, 0x14, 0, 1);
         break;
       case 1:
-        em_target_pos_set_view1(self, 0);
+        em_target_pos_set(self, 0);
         if (em_mot_end_ck(self) == 1) {
             em_action_finish(self);
         }
@@ -792,7 +778,7 @@ extern "C" void em015_act1_charge(_ENEMY_WORK* self) {
         }
         if (em_frame_check(self, 0, 108.0f, 0.0f) == 1U) {
             draw_shape_arm(self, 0x1A, 0xA);
-            em_hit_window_set_view1(self, 0, 0x1C, 5);
+            em_hit_window_set(self, 0, 0x1C, 5);
         }
         if (em_frame_check(self, 3, 112.0f, 220.0f) == 1U) {
             if ((self->timer_0x020 & 7) == 0) {
@@ -849,7 +835,7 @@ void em015_act1_02(_ENEMY_WORK* self) {
     case 0:
         self->state++;
         em_move_mode_set(self, 0);
-        em_mot_set_blend_view1(self, 0x14, 0x14, 0, 1);
+        em_mot_set_blend(self, 0x14, 0x14, 0, 1);
         break;
     case 1:
         if (em_frame_check(self, 1, 170.0f, 0.0f) == 1) {
@@ -864,7 +850,7 @@ void em015_act1_03(_ENEMY_WORK* self) {
     case 0:
         self->state++;
         em_move_mode_set(self, 0);
-        em_mot_set_blend_view1(self, 7, 0xa, 0, 1);
+        em_mot_set_blend(self, 7, 0xa, 0, 1);
         break;
     case 1:
         if (em_mot_end_ck(self) == 1) {
@@ -888,7 +874,7 @@ void em015_act1_wait(_ENEMY_WORK* self) {
         break;
     case 1:
         if (--self->timer_0x020 <= 0) {
-            em_state_set_view1(self, 1, 6);
+            em_state_set(self, 1, 6);
         }
         break;
     }
@@ -933,7 +919,7 @@ void em015_act1_07(_ENEMY_WORK* self) {
     case 0:
         self->state++;
         em_move_mode_set(self, 0);
-        em_mot_set_blend_view1(self, 0x1d, 0x14, 0, 1);
+        em_mot_set_blend(self, 0x1d, 0x14, 0, 1);
         break;
     case 1:
         if (em_mot_end_ck(self) == 1) {
@@ -975,20 +961,20 @@ void em015_act1_dispatch(_ENEMY_WORK* self) {
 }
 
 void em015_act2_approach(_ENEMY_WORK* self, s32 arg) {
-    em015_part_flag_set_view1(self, 1);
+    em015_part_flag_set(self, 1);
 
     switch (self->state) {
     case 0:
         self->state++;
         em_move_mode_set(self, 0);
         em_mat_blend_reset(self);
-        em_mot_set_blend_view1(self, 0x15, 0x28, 0, 1);
+        em_mot_set_blend(self, 0x15, 0x28, 0, 1);
         switch ((u8)arg) {
         default:
-            em_approach_start_view1(self, 0.0f, 0);
+            em_approach_start(self, 0.0f, 0);
             break;
         case 1:
-            em_approach_start_view1(self, -400.0f, 0);
+            em_approach_start(self, -400.0f, 0);
             break;
         }
         break;
@@ -1023,27 +1009,27 @@ void em015_act2_hit_chain(_ENEMY_WORK* self) {
         self->state_0x007 = 0;
         em_move_mode_set(self, 0);
         em_mot_set(self, 0x1b, 6, 0);
-        em_hit_window_set_view3(self, 0, 0x2e, 8);
-        em_hit_window_set_view3(self, 1, 0x32, 0x18);
+        em_hit_window_set(self, 0, 0x2e, 8);
+        em_hit_window_set(self, 1, 0x32, 0x18);
         break;
     case 1:
         switch (self->state_0x006) {
         case 0:
             if (self->field_0xA0D == 0) {
                 self->state_0x006++;
-                em_hit_window_set_view3(self, 0, 0x2f, 0x18);
+                em_hit_window_set(self, 0, 0x2f, 0x18);
             }
             break;
         case 1:
             if (self->field_0xA0D == 0) {
                 self->state_0x006++;
-                em_hit_window_set_view3(self, 0, 0x30, 0x18);
+                em_hit_window_set(self, 0, 0x30, 0x18);
             }
             break;
         case 2:
             if (self->field_0xA0D == 0) {
                 self->state_0x006++;
-                em_hit_window_set_view3(self, 0, 0x31, 0x18);
+                em_hit_window_set(self, 0, 0x31, 0x18);
             }
             break;
         }
@@ -1052,19 +1038,19 @@ void em015_act2_hit_chain(_ENEMY_WORK* self) {
         case 0:
             if (self->field_0xA69 == 0) {
                 self->state_0x007++;
-                em_hit_window_set_view3(self, 1, 0x33, 0x18);
+                em_hit_window_set(self, 1, 0x33, 0x18);
             }
             break;
         case 1:
             if (self->field_0xA69 == 0) {
                 self->state_0x007++;
-                em_hit_window_set_view3(self, 1, 0x34, 0x18);
+                em_hit_window_set(self, 1, 0x34, 0x18);
             }
             break;
         }
 
         if (em_frame_check(self, 1, 20.0f, 80.0f) == 1) {
-            em_turn_to_target_view1(self, 0x100);
+            em_turn_to_target(self, 0x100);
         }
         if (em_mot_end_ck(self) == 1) {
             em_action_finish(self);
@@ -1081,16 +1067,16 @@ void em015_act2_drift(_ENEMY_WORK* self, s32 arg) {
         em_mot_set(self, 2, 0xa, 0);
         switch ((u8)arg) {
         default:
-            em_approach_start_view1(self, 0.0f, 0);
+            em_approach_start(self, 0.0f, 0);
             break;
         case 1:
-            em_approach_start_view1(self, 0.0f, 0);
+            em_approach_start(self, 0.0f, 0);
             if (self->value_0x378 > 700.0f) {
                 self->value_0x378 = 700.0f;
             }
             /* falls through to case 2's easing */
         case 2:
-            em_approach_start_view1(self, -700.0f, 0);
+            em_approach_start(self, -700.0f, 0);
             break;
         }
         break;
@@ -1110,19 +1096,19 @@ void em015_act2_drift_long(_ENEMY_WORK* self, s32 arg) {
         em_mot_set(self, 9, 0xa, 0);
         switch ((u8)arg) {
         default:
-            em_approach_start_view1(self, 0.0f, 0);
+            em_approach_start(self, 0.0f, 0);
             break;
         case 1:
-            em_approach_start_view1(self, -400.0f, 0);
+            em_approach_start(self, -400.0f, 0);
             break;
         case 2:
-            em_approach_start_view1(self, 0.0f, 0);
+            em_approach_start(self, 0.0f, 0);
             if (self->value_0x378 > 700.0f) {
                 self->value_0x378 = 700.0f;
             }
             break;
         case 3:
-            em_approach_start_view1(self, -700.0f, 0);
+            em_approach_start(self, -700.0f, 0);
             break;
         }
         break;
@@ -1141,7 +1127,7 @@ extern "C" void em015_act2_aim(_ENEMY_WORK* self) {
     case 0: {
         self->state++;
         em_move_mode_set(self, 0);
-        em_turn_seq_start_view1(self, (void*)em015_turn_seq_aim, 0, 1, 0);
+        em_turn_seq_start(self, (void*)em015_turn_seq_aim, 0, 1, 0);
         em_move_vec2_clr(self);
 
         u16 mot = em_get_mot_no(self);
@@ -1220,7 +1206,7 @@ extern "C" void em015_act5_00(_ENEMY_WORK* self) {
     case 0: {
         self->state++;
         em_move_mode_set(self, 2);
-        em_mot_set_blend_view3(self, 0x32, 0x28, 0, 3);
+        em_mot_set_blend(self, 0x32, 0x28, 0, 3);
         break;
     }
     case 1:
@@ -1650,7 +1636,7 @@ extern "C" void em015_dive(_ENEMY_WORK* self) {
         break;
     case 2: {
         u32 landed = em_move_offset_step_update_c1(self, &self->field_0x1BC, 360.0f);
-        if (em_water_check_c1(self) == 1) {
+        if (em_water_check(self) == 1) {
             if (self->pos.y <= self->field_0x210) {
                 self->pos.y = self->field_0x210;
                 em_state_set(self, 5, 0x1A);
@@ -3007,7 +2993,7 @@ extern "C" void em015_rolling_charge(_ENEMY_WORK* self, u32 kind) {
         if ((s32)(u8)kind == 0) {
             if (em_frame_check(self, 0, 70.0f, 0.0f) == 1) {
                 setVector3(&vec, 0.0f, 200.0f, -1200.0f * get_em_chg_scale(self));
-                eft026_pl_spawn_c1(self, 2, &vec, 3, 1.0f);
+                eft026_pl_spawn((struct _EFT26_EM*)self, 2, &vec, 3, 1.0f);
             }
         } else {
             if (em_frame_check(self, 0, 2.0f, 0.0f) == 1) {
@@ -4972,7 +4958,7 @@ extern "C" void em015_motion_events(_ENEMY_WORK* self) {
             }
             if (em_after_frame_check(self, 0, 92.0f, 0.0f) == 1) {
                 setVector3(&vec, 0.0f, 0.0f, 886.0f * get_em_chg_scale(self));
-                eft026_pl_spawn_c1(self, 1, &vec, 3, get_em_chg_scale(self));
+                eft026_pl_spawn((struct _EFT26_EM*)self, 1, &vec, 3, get_em_chg_scale(self));
                 setVector3(&vec, 0.0f, 0.0f, 700.0f * get_em_chg_scale(self));
                 rotVecY(&vec, self->field_0x1C0);
                 from = to = self->pos + vec;

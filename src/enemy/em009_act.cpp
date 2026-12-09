@@ -19,6 +19,7 @@
  *   GUESS (data): em009_slide_curve, em009_pick_tbl, em009_route_points, em009_turn_seq_0/1,
  *   em009_demo_keys3/_a/_a_time/_b, em009_se_seq_<sub-state> (the sub-state that first plays each table) with their
  *   em009_se_rec/pos records, the `Em009ProgTbl` slot names.
+ * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: em_fall_start (arity differs from the owner's prototype); em_pack_area_pick_c1 costs em009_action_select 100 -> 99.09; get_move_work_max_c1 costs em009_action_select 100 -> 98.13; em_pl_target_ck_c1 costs em009_act1_3 100 -> 99.43; em_mot_set_c1 costs em009_act2_11 100 -> 99.80.
  * RESIDUALS. None in `.text` (every row and its raw words agree with the target).  `.sdata2` is 0x29C against the
  *   claim's 0x2A0 (the trailing word is the section's 8-byte alignment pad; the linked DOL hashes the same).
  * SHAPES. `em009_act2_11`'s motion select is a ternary of u16 arms passed through a u16 view of `em_mot_set`
@@ -62,21 +63,18 @@
 #include "enemy/em_se_record.h"
 #include "enemy/em_curve_key.h"
 #include "enemy/em_common.h"
-#include "draw_shape.h"
+#include "draw_shape_arm.h"
 #include "stage/stg_w.h"
 #include "enemy/em_roll_cooldown_ck.h"
+#define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
 
 #pragma peephole off
 #pragma pool_data off
 #pragma fp_contract off
 
 /* Call-site views: each macro casts a callee to the signature its call sites use (the same direct call). */
-#define draw_shape_arm_c1 ((void (*)(struct _ENEMY_WORK*, u32, u32))draw_shape_arm)
-#define em_work_die_ck_c1 ((u32 (*)(struct _ENEMY_WORK*))em_work_die_ck)
 #define em_pack_area_pick_c1 ((u32 (*)(struct _ENEMY_WORK*, u32, u8, u16, u8*, u32*))em_pack_area_pick)
-#define em_roll_cooldown_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u16, u16, s16*))em_roll_cooldown_ck)
 #define get_move_work_max_c1 ((u16 (*)(u8))get_move_work_max)
-#define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
 #define em_pl_target_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u8*))em_pl_target_ck)
 /* The motion setter's own width (`em_mot_set` narrows its motion to u16 first, `enemy/em_common.h`): a ternary of
  * u16 arms passed to it is masked in place after the join. */
@@ -616,7 +614,7 @@ void em009_act1_2(_ENEMY_WORK* self) {
     case 1:
         if (em_frame_check(self, 0, 100.0f, 0.0f) == 1) {
             em_hit_window_set(self, 0, 0xB, 5);
-            draw_shape_arm_c1(self, 0x15, 0xA);
+            draw_shape_arm(self, 0x15, 0xA);
         }
         if (em_frame_check(self, 0, 100.0f, 0.0f) == 1) {
             setVector3(&v, 0.0f, 0.0f, 100.0f);
@@ -3589,13 +3587,13 @@ u32 em009_action_select(_ENEMY_WORK* self, u32 arg) {
         work = (struct _ENEMY_WORK*)get_move_work_adrs(3);
         max = get_move_work_max_c1(3);
         for (i = 0; i < max; i++, work++) {
-            if (self->group != i && em_work_die_ck_c1(work) != 1 && work->team == 9 &&
+            if (self->group != i && em_work_die_ck(work) != 1 && work->team == 9 &&
                 work->area_no == self->area_no) {
                 found = 1;
                 break;
             }
         }
-        if (found == 1 && em_roll_cooldown_ck_c1(self, (u16)arg, 0x46, &self->init_0x328.field_0x33A) == 1) {
+        if (found == 1 && em_roll_cooldown_ck(self, (u16)arg, 0x46, &self->init_0x328.field_0x33A) == 1) {
             self->field_0x1FC = 1;
             self->field_0x1FE = 2;
             self->field_0x1FF = 0xFF;
