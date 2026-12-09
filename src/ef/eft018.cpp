@@ -24,9 +24,9 @@
  *   `eft_light_colors_a`/`_b`, `eft_light_tint_color`, `eft_light_fade_keys`, `eft_light_model_ids`.  Registry: `se_req_pos_id27`, `se_req_pos_id59`, `eft025_pl_set`,
  *   `lb_pl_act_off_ck` (foreign rows, GUESS for the last two).
  * RESIDUALS. Every row is written.
- *  - `eft_light_lantern_update`: the 40/47 case's yaw (`angle`) and pitch (`beam`) take `r29`/`r30` swapped against
- *    retail (a separate pitch local, a `u32` yaw, the declaration orders and an early `angle` declaration do not
- *    reach it);
+ *  - `eft_light_lantern_update`: the yaw addition and its 16-bit mask use r3 as scratch where retail computes
+ *    all three instructions in r30. The explicit mask gives the yaw and pitch their retail registers (r30/r29)
+ *    for the rest of cases 40/47;
  *  - `eft_light_beam_aim_job`: `angle = (u16)(yaw + 0xC000)` builds its `addis`/`subi` in `r3`/`r0` where retail
  *    builds it in `r30` (peephole off, `- 0x4000` and a `(u16)` constant do not reach it; dump 03 shows `addis r47`/`addi r48`
  *    as separate virtual registers coloured r3/r0 where retail's chain lives in `angle`'s r30; `regsim search` reaches
@@ -49,8 +49,9 @@
  *   `cmpwi`/`bne`); `eft_light_beam_aim_job`'s angle is a `u32` holding `(u16)` values (masked once at the store).
  *   `EftWorkHead`, `EftWorkSlots` and `EftWorkBody` are unions: the variants reuse the same bytes for different
  *   payloads.  `eft_light_lantern_update`'s early exits are `continue` inside one `do { } while (0)` whose end is
- *   the shared `eft_light_trail_update` call; the light-kind blocks fill both `color_a` and `color_b` (the dead
- *   `color_a` stores go, the shared `+1`/`+2` offsets keep retail's `lbzx`).
+ *   the shared `eft_light_trail_update` call. Masking the 16-bit yaw sum explicitly keeps yaw in r30.
+ *   The light-kind blocks fill both `color_a` and `color_b` (the dead `color_a` stores go, the shared
+ *   `+1`/`+2` offsets keep retail's `lbzx`).
  */
 
 #include "types.h"
@@ -1467,7 +1468,7 @@ void eft_light_lantern_update(_EFT* self)
                     offset.x = -52.0f;
                     offset.y = 0.0f;
                     offset.z = 0.0f;
-                    angle = source->field_0x058 + 0xC000;
+                    angle = (source->field_0x058 + 0xC000) & 0xFFFF;
                     rotVecY(&offset, angle);
                     pivot.x = pos.x + offset.x;
                     pivot.y = pos.y + offset.y;
