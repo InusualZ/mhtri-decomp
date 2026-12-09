@@ -52,7 +52,7 @@ void fn_80167968(struct _ENEMY_WORK* self);
 
 /* ---- enemy-band callees owned by other registered units ---- */
 u32 em_part_spot_nearest_get(struct _ENEMY_WORK* self, const void* src, nw4r::math::VEC3* dst, u32 a);
-void em_move_target_set(struct _ENEMY_WORK* self, u32 a, u32 b, f32 c);
+void em_move_target_set(struct _ENEMY_WORK* self, u8 point, u8 mode, f32 speed);
 void em_action_finish(struct _ENEMY_WORK* self);
 void em_act_arm_unless_down(struct _ENEMY_WORK* self, u8 a, u8 b);
 u32 em_roll_cooldown_ck(struct _ENEMY_WORK* self, u16 a, u32 b, s16* timer);
@@ -65,7 +65,7 @@ u8 em_area_break_ck(struct _ENEMY_WORK* self, u8 area);
  * being included together (same class as `em_act_arm_unless_down`). */
 u32 em_pack_area_pick(struct _ENEMY_WORK* self, u32 a, u32 b, u16 c, void* d, void* e);
 u32 em_area_leave_ck(struct _ENEMY_WORK* self);
-void em_reaction_req(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
+void em_reaction_req(struct _ENEMY_WORK* self, u8 kind, u8 sub, u8 index);
 void em_hit_by_set(struct _ENEMY_WORK* self, s16 timer, u8 index);
 u8 fn_8015D934(struct _ENEMY_WORK* self);
 void em_attack_start(struct _ENEMY_WORK* self);
@@ -133,7 +133,7 @@ u32 get_move_work_max(u8 kind);
 s32 ran_suu(s32 n);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 s32 em_die_ck(struct _ENEMY_WORK* self);
-u32 em_act_ck(struct _ENEMY_WORK* self, u8 a, u8 b);
+u32 em_act_ck(struct _ENEMY_WORK*, u8, u8);
 #endif
 
 #endif /* MHTRI_ENEMY_FN_80165FC8_H */

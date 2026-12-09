@@ -11,7 +11,7 @@ struct MHchar;
 extern "C" {
 #endif
 void mhchar_motion_set(struct MHchar* chr, u32 a, u32 b, u16 motion, s32 c, s32 d, s32 e, f32 f, f32 g);
-void mhchar_motion_layer_set(struct MHchar* chr, s32 layer, u32 a, u32 b, u16 motion, s32 c, s32 d, s32 e, f32 f, f32 g);
+void mhchar_motion_layer_set(struct MHchar*, s32, u32, s32, u16, s32, f32, s32, u32, f32);
 u32 mhchar_motion_flag_ck(struct MHchar* chr, s32 flag);
 void mhchar_mat_hide_set(struct MHchar* chr, s32 mat, s32 hide);
 #ifdef __cplusplus

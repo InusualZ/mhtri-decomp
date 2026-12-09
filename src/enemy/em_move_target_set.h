@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-u32 em_move_target_set(struct _ENEMY_WORK* self, u32 a, u32 b, f32 c);
+void em_move_target_set(struct _ENEMY_WORK* self, u8 point, u8 mode, f32 speed);
 #ifdef __cplusplus
 }
 #endif

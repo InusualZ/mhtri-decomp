@@ -322,7 +322,7 @@ u32 em007_ally_wait_near_ck(struct _ENEMY_WORK* self, u8 a);
  * `enemy/em_model.cpp`. */
 f32 vec3_distance(void* a, void* b);
 void eft007_part_spawn(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
-void stg_ground_impact_set(void* pos, u8 a, u16 b);
+void stg_ground_impact_set(nw4r::math::VEC3*, u8, u16);
 void camera_flag_0x145_set(void);
 void camera_target_slot_clear(u32 a);
 void eft_em_spawn(struct _ENEMY_WORK* self, u32 a, u32 b, void* pos, f32 c);
@@ -343,7 +343,7 @@ u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
                                                             /* em_frame_check__FP11_ENEMY_WORKUsff */
 s32 em_die_ck(struct _ENEMY_WORK* self);                    /* em_die_ck__FP11_ENEMY_WORK */
 u16 em_get_mot_no(struct _ENEMY_WORK* self);                /* em_get_mot_no__FP11_ENEMY_WORK */
-u8 em_parts_damage_level_get(struct _ENEMY_WORK* self, u8 part);
+u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
                                                             /* em_parts_damage_level_get__FP11_ENEMY_WORKUc */
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);             /* get_em_chg_scale__FP11_ENEMY_WORK */
 void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* out);
@@ -410,7 +410,7 @@ void eft_spawn_type11(struct _ENEMY_WORK* self, void* pos, u8 a, f32 b);
 void eft_spawn_pos_in_area(void* pos, u8 a, u8 b, s32 c, f32 d);
 void draw_shape_arm(struct _ENEMY_WORK* self, u32 a, u32 b);
 
-void stg_ground_impact_set(void* pos, u8 a, u16 b);
+void stg_ground_impact_set(nw4r::math::VEC3*, u8, u16);
 
 /* ----------------------------------------------------------------------------------------------------
  * the records this unit needs locally
@@ -2542,7 +2542,7 @@ f32 calcDistanceSqXZ(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
                                             /* calcDistanceSqXZ__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3 */
 void rotMatrixX(u32 angle, nw4r::math::MTX34* m);              /* rotMatrixX__FUlPQ34nw4r4math5MTX34 */
 void rotMatrixZ(u32 angle, nw4r::math::MTX34* m);              /* rotMatrixZ__FUlPQ34nw4r4math5MTX34 */
-u8 em_parts_damage_level_get(struct _ENEMY_WORK* self, u8 part);
+u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
                                           /* em_parts_damage_level_get__FP11_ENEMY_WORKUc */
 u16 em_get_mot_no(struct _ENEMY_WORK* self);                       /* em_get_mot_no__FP11_ENEMY_WORK */
 u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);

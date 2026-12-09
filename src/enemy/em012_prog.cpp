@@ -94,7 +94,6 @@ typedef void (*ShellRecJobFn)(struct _ENEMY_WORK* self, EmSpawnRec* rec, u32 mod
 
 #define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
 #define em_mot_finished_ck_c1 ((u32 (*)(struct _ENEMY_WORK*))em_mot_finished_ck)
-#define em_act_arm_unless_down_c1 ((void (*)(_ENEMY_WORK *, u8, u8))em_act_arm_unless_down)
 
 /* The record `enemy_data_find` looks up; only the two flag bytes read here are named.
  * size: 0x0E (approximate - only +0x08 and +0x0D are observed) */
@@ -276,7 +275,7 @@ void em012_init(_ENEMY_WORK *self, u8 a) {
 
     if ((a & 0xFF) == 2) {
         em012_area_start_set(self, &b, &c);
-        em_act_arm_unless_down_c1(self, b, c);
+        em_act_arm_unless_down(self, b, c);
         em_state_refresh(self);
     }
     if (self->field_0x009 == 0) {

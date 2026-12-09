@@ -39,6 +39,7 @@
 #include "nw4r/math.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/ENEMY_DATA.h"
+#include "enemy/em_wave_segment.h" /* em_wave_segment (rule 2: the owner's header) */
 #include "enemy/fn_801251D0.h"
 #include "enemy/fn_8012BDF4.h"
 #include "enemy/fn_8012EC74.h"
@@ -206,8 +207,6 @@ Em022Zone em022_nest_zone = {1, nw4r::math::VEC3(15.6f, 242.7f, 427.5f), nw4r::m
 /* Callees whose owner prototypes differ from the spelling retail's call sites were compiled with (the float
  * listed before the trailing arguments, a third argument, a typed record): a cast call is the same direct call. */
 #define eft_slot_marks_set_sync_v ((void (*)(_ENEMY_DATA*, u8, u8))eft_slot_marks_set_sync)
-#define em_wave_segment_v \
-    ((void (*)(nw4r::math::VEC3*, nw4r::math::VEC3*, nw4r::math::VEC3*, f32, u32, u16))em_wave_segment)
 #define anm_chr_result_rot_mul_v ((void (*)(nw4r::g3d::ChrAnmResult*, nw4r::math::MTX33*))anm_chr_result_rot_mul)
 
 /* The unit's own entry points: the original file's definition order is not the address order, so the
@@ -2368,7 +2367,7 @@ void em022_act7_zone_charge(_ENEMY_WORK* self, u8 mode) {
         em_mot_set(self, 0x11, 0, 0);
         switch (mode) {
         case 0:
-            em_wave_segment_v(&target, &em022_nest_zone.start_0x04, &em022_nest_zone.end_0x10,
+            em_wave_segment(&target, &em022_nest_zone.start_0x04, &em022_nest_zone.end_0x10,
                             em022_nest_zone.radius_0x1C, 0, self->bits_0x1EC);
             em_target_pos_set(self, &target);
             em_reaction_req(self, 6, 0xFF, 0);

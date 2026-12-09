@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 /* 0x801321B0 (0x14): whether the enemy's +0x8AD flag byte is set */
-u32 em_flag_0x8AD_ck(struct _ENEMY_WORK* enemy);
+u32 em_flag_0x8AD_ck(struct _ENEMY_WORK* self);
 
 #ifdef __cplusplus
 }

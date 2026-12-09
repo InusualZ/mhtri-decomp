@@ -116,7 +116,6 @@ typedef void (*Em001ShellSpawnFn)(_ENEMY_WORK* self, nw4r::math::VEC3* pos, s32 
 #define em001_spawn_step_c4 ((void (*)(_ENEMY_WORK*, u8, u8, u32))em001_spawn_step)
 #define em_ground_ck_c2 ((u32 (*)(_ENEMY_WORK*, f32))em_ground_ck)
 #define em_height_add_c2 ((void (*)(_ENEMY_WORK*))em_height_add)
-#define fn_8012D3E0_c1 ((u8 (*)(_ENEMY_WORK*, u32))fn_8012D3E0)
 #define em_timer_0x81C_arm_c1 ((void (*)(void))em_timer_0x81C_arm)
 #define em_gauge_period_step_c1 ((void (*)(_ENEMY_WORK*, f32, s32, s16))em_gauge_period_step)
 #define em001_dive_step_c2 ((void (*)(void))em001_dive_step)
@@ -468,7 +467,7 @@ void eft_spawn_pos_in_area(void* pos, u8 a, u8 b, s32 c, f32 d);
 }
 
 /* the C++-mangled callees (rule 9: declared with the real signature, called through it). */
-u8 em_parts_damage_level_get(struct _ENEMY_WORK* self, u8 part);
+u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
 u16 em_get_mot_no(struct _ENEMY_WORK* self);
 u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
@@ -3057,7 +3056,7 @@ void em001_act7_1F(_ENEMY_WORK *self) {
             self->state_0x006++;
         case 1:
             if (em_busy_ck(self) == 1U) {
-                u8 target = fn_8012D3E0_c1(self, 0);
+                u8 target = fn_8012D3E0(self, 0);
 
                 if (target != 0xFF) {
                     em_reaction_req(self, 1, 2, target);

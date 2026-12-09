@@ -67,9 +67,6 @@
 #pragma pool_data off
 #pragma fp_contract off
 
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define em_act_arm_unless_act11_c1 ((void (*)(_ENEMY_WORK *, s32, s32))em_act_arm_unless_act11)
-#define em_hit_window_set_default_c1 ((void (*)(_ENEMY_WORK *, s32, s32))em_hit_window_set_default)
 #define em_act_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u8, u8))em_act_ck)
 #define em_ground_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, f32))em_ground_ck)
 #define em_fall_start_c1 ((void (*)(struct _ENEMY_WORK*, f32))em_fall_start)
@@ -250,14 +247,14 @@ void em011_frame_update(_ENEMY_WORK *self) {
 /* 0x8016D384 (0x48): leaves the guard into action 1 sub-state 3. */
 void em011_guard_exit_3(_ENEMY_WORK *self) {
     em_move_mode_set(self, 0);
-    em_act_arm_unless_act11_c1(self, 1, 3);
+    em_act_arm_unless_act11(self, 1, 3);
     em_finish_flag_set(self);
 }
 
 /* 0x8016D3CC (0x48): leaves the guard into action 1 sub-state 2. */
 void em011_guard_exit_2(_ENEMY_WORK *self) {
     em_move_mode_set(self, 0);
-    em_act_arm_unless_act11_c1(self, 1, 2);
+    em_act_arm_unless_act11(self, 1, 2);
     em_finish_flag_set(self);
 }
 
@@ -848,12 +845,12 @@ void em011_act7_2(_ENEMY_WORK *self) {
         self->state += 1;
         em_move_mode_set(self, 0);
         em_mot_set(self, 0x14, 0, 0);
-        em_hit_window_set_default_c1(self, 0, 1);
+        em_hit_window_set_default(self, 0, 1);
         break;
     case 1:
         if (em_frame_check(self, 1, 112.0f, 0.0f) == 1) {
             self->state += 1;
-            em_hit_window_set_default_c1(self, 0, 2);
+            em_hit_window_set_default(self, 0, 2);
         }
         break;
     case 2:
@@ -871,7 +868,7 @@ void em011_act7_3(_ENEMY_WORK *self, u8 chain) {
         self->state += 1;
         em_move_mode_set(self, 0);
         em_mot_set(self, 0x12, 4, 0);
-        em_hit_window_set_default_c1(self, 0, 3);
+        em_hit_window_set_default(self, 0, 3);
         break;
     case 1:
         switch (chain) {
@@ -898,7 +895,7 @@ void em011_act7_4(_ENEMY_WORK *self) {
         self->state += 1;
         em_move_mode_set(self, 0);
         em_mot_set(self, 0x13, 6, 0);
-        em_hit_window_set_default_c1(self, 0, 4);
+        em_hit_window_set_default(self, 0, 4);
         break;
     case 1:
         if (em_frame_check(self, 3, 0.0f, 22.0f) == 1) {

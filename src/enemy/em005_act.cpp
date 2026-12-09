@@ -94,7 +94,6 @@
  * same direct call. */
 #define em_ground_ck_f ((u32 (*)(struct _ENEMY_WORK*, f32))em_ground_ck)
 #define em_pack_area_pick_v ((u32 (*)(struct _ENEMY_WORK*, u8, u8, u16, u8*, u8*))em_pack_area_pick)
-#define em_area_leave_ck_v ((s32 (*)(struct _ENEMY_WORK*))em_area_leave_ck)
 #define em_move_offset_step_update_v ((u32 (*)(struct _ENEMY_WORK*, void*))em_move_offset_step_update)
 
 /* The `ShellSetFuncs` slot spelled without its trailing table argument: the shared slot type hoists the table
@@ -5703,7 +5702,7 @@ s32 em005_area_change_ck(struct _ENEMY_WORK* self, u16 timer) {
     if (em_area_roam_pick(self, timer) == 1) {
         return 1;
     }
-    return em_area_leave_ck_v(self) == 1;
+    return em_area_leave_ck(self) == 1;
 }
 
 void em005_spawn_rec_fill(EmSpawnRec* rec, u8 a1, u16 a2, u16 a3) {

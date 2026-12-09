@@ -16,10 +16,10 @@ extern "C" {
 #endif
 
 /* The status and action-flag helpers the enemy net receiver (`hud/pl_frame_sync.cpp`) drives. */
-u32 em_status_set(struct _ENEMY_WORK* work, s32 kind);
-void em_alt_mode_set(struct _ENEMY_WORK* work, s32 value);
+void em_status_set(struct _ENEMY_WORK* self, u8 kind);
+void em_alt_mode_set(struct _ENEMY_WORK* self, u8 value);
 void em_level_raise(struct _ENEMY_WORK* work, u8 kind);
-u32 em_status_ck(struct _ENEMY_WORK* work, s32 value);
+u32 em_status_ck(struct _ENEMY_WORK* self, u8 bits);
 void em_status_start(struct _ENEMY_WORK* work);
 void em_status_advance(struct _ENEMY_WORK* work);
 void em_net_flag_apply_0(struct _ENEMY_WORK* work);
@@ -117,7 +117,7 @@ void em_flag_0x115_set(struct _ENEMY_WORK* self);
 /* Called by `enemy/em022_prog.cpp`. */
 void em_height_move_apply(struct _ENEMY_WORK* self);
 void em_height_move_step(struct _ENEMY_WORK* self);
-void em_wave_segment(VEC3* out, VEC3* a, VEC3* b, u32 c, u16 d, f32 e);
+void em_wave_segment(VEC3* out, VEC3* a, VEC3* b, f32 e, u32 c, u16 d);
 
 /* 0x80136DF4 - r3 the work record; the per-frame refresh `enemy/em035_prog.cpp`'s angle-reset steps call once at the
  * sub-state entry and once per wait frame (none reads a result). */

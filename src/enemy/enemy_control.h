@@ -270,6 +270,9 @@ u32 em_area_entry_make(u8* area, u8 kind, u8 index);
 /* 0x80143BF8 - 1 for the frame the ready count turned to one. */
 u32 emc_host_ck(void);
 
+/* 0x80144584 - reports event `kind` of live enemy `self` (a non-boss). */
+void emc_kill_report(struct _ENEMY_WORK* self, u8 kind);
+
 void em_ground_rec_set(struct EmGroundRec* rec, const struct Q_ElementBlock* element);
 struct _ENEMY_WORK* em_small_spawn(u8 monster, struct EmGroundRec* rec, u16 order);
 struct _ENEMY_MINI_WORK* em_large_spawn(u8 monster, struct EmGroundRec* rec, u16 order);

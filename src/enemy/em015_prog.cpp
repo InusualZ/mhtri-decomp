@@ -26,7 +26,7 @@
  *   em015_se_alt_seq_<sub-state> (the sub-state that first plays each table) with their em015_se_rec/pos/ofs records,
  *   em015_demo_keys, em015_se_shift; the `Em015ProgTbl` slot names, `Em015SeShift`; `__sinit_\em015_prog_cpp` is the
  *   compiler's.
- * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: em_fall_start, em_mot_finished_ck, em_move_offset_step_update, em_eft_fx_spawn_at (arity differs from the owner's prototype, no direct call compiles); em_turn_to_target_h costs em015_turn_slam 100 -> 97.02; calcVecAngX_s32 costs em015_mouth_sparks 100 -> 99.49; em_eft_fx_spawn_sf/_pair_sf/_free_sf (argument order sets the f32 before the u32, evaluation order) cost up to 100 -> 95.86 (em015_rolling_charge); em_gauge_period_step_sf costs em015_rest 98.74 -> 97.15.
+ * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: em_fall_start, em_mot_finished_ck, em_move_offset_step_update, em_eft_fx_spawn_at (arity differs from the owner's prototype, no direct call compiles); em_turn_to_target_h costs em015_turn_slam 100 -> 97.02; calcVecAngX_s32 costs em015_mouth_sparks 100 -> 99.49; em_eft_fx_spawn/_pair_sf/_free_sf (argument order sets the f32 before the u32, evaluation order) cost up to 100 -> 95.86 (em015_rolling_charge); em_gauge_period_step_sf costs em015_rest 98.74 -> 97.15.
  * RESIDUALS. `em015_rest`: retail colours `self` r31 and `kind`/`limit` r30, ours the other way round.  The mwcc-debugger
  *   dump (regalloc-gpr, `mt.py regsim verify`: exact) shows the limit's merged web r47 and `self` r32 both stalling in
  *   scan 2 (degrees 12 and 13), pushed in ascending order, so r47 is coloured first and takes r31; retail needs `self`
@@ -136,10 +136,6 @@ typedef void (*ShellFlagJobFn)(struct _ENEMY_WORK* self, u32 a, u32 b);
 
 /* The callees whose owners' prototypes list the float last: this unit's call sites pass it before the trailing
  * integers, which schedules its load where retail has it (the registers are the same either way). */
-#define em_eft_fx_spawn_sf ((void (*)(_ENEMY_WORK*, u32, u32, f32, u32))em_eft_fx_spawn)
-#define em_eft_fx_spawn_pair_sf ((void (*)(_ENEMY_WORK*, u32, u32, u32, f32, u32))em_eft_fx_spawn_pair)
-#define em_eft_fx_spawn_at_sf ((void (*)(_ENEMY_WORK*, u32, u32, f32, u32, const nw4r::math::VEC3*))em_eft_fx_spawn_at)
-#define em_eft_fx_spawn_free_sf     ((void (*)(u32, const nw4r::math::VEC3*, const _CP_VECTOR*, f32, u8, u8))em_eft_fx_spawn_free)
 #define em_gauge_period_step_sf ((void (*)(_ENEMY_WORK*, f32, s32, s16))em_gauge_period_step)
 
 
@@ -2519,7 +2515,7 @@ extern "C" void em015_tail_slam(_ENEMY_WORK* self, u32 kind, u32 chain) {
                 vec.x = -150.0f;
                 vec.y = 0.0f;
                 vec.z = 150.0f;
-                em_eft_fx_spawn_at_sf(self, 1, 1, 1.0f, 3, &vec);
+                em_eft_fx_spawn_at(self, 1, 1, 1.0f, 3, &vec);
                 ((ShellJobInjectFn)shell_set_func_ptr->method_0x2C)(self, 3, 1, &vec, 1.0f, self->shell_flags_0xA14);
             }
         } else {
@@ -3003,7 +2999,7 @@ extern "C" void em015_rolling_charge(_ENEMY_WORK* self, u32 kind) {
                 if (self->timer_0x020 % 3 == 0) {
                     eft_spawn_type_at_area(self, 5);
                     get_joint_wpos_em(self, 3, &vec);
-                    em_eft_fx_spawn_free_sf(6, &vec, (_CP_VECTOR*)&self->field_0x1BC, 1.0f, self->area_no, self->team);
+                    em_eft_fx_spawn_free(6, &vec, (_CP_VECTOR*)&self->field_0x1BC, 1.0f, self->area_no, self->team);
                 }
                 eft013_em_set(self, 5);
                 self->timer_0x020 = self->timer_0x020 + 1;
@@ -3107,7 +3103,7 @@ extern "C" void em015_turn_slam(_ENEMY_WORK* self, u32 kind) {
         switch ((u8)kind) {
         case 0:
             if (em_frame_check(self, 0, 22.0f, 0.0f) == 1) {
-                em_eft_fx_spawn_sf(self, 3, 0x19, 1.0f, 0xF);
+                em_eft_fx_spawn(self, 3, 0x19, 1.0f, 0xF);
             }
             if (em_frame_check(self, 0, 106.0f, 0.0f) == 1) {
                 em_eft_fx_spawn_anchor(self, 5, 0x2B, 1.0f);
@@ -3116,7 +3112,7 @@ extern "C" void em015_turn_slam(_ENEMY_WORK* self, u32 kind) {
                 vec.x = 100.0f;
                 vec.y = 0.0f;
                 vec.z = 150.0f;
-                em_eft_fx_spawn_at_sf(self, 1, 1, 1.0f, 3, &vec);
+                em_eft_fx_spawn_at(self, 1, 1, 1.0f, 3, &vec);
                 ((ShellJobInjectFn)shell_set_func_ptr->method_0x2C)(self, 3, 1, &vec, 1.0f, self->shell_flags_0xA14);
             }
             break;
@@ -4225,7 +4221,7 @@ extern "C" void em015_demo_dive_in(_ENEMY_WORK* self) {
             em_demo_pos_set(self, -101.5f, -3203.5f, -1126.0f);
             em_demo_rot_set(self, -55.0f, 55.0f, 0.0f);
             em_demo_enable(self);
-            em_eft_fx_spawn_pair_sf(self, 2, 0x2B, 0x16, 1.2f, 0x30);
+            em_eft_fx_spawn_pair(self, 2, 0x2B, 0x16, 1.2f, 0x30);
         }
         break;
     case 2:
@@ -4236,7 +4232,7 @@ extern "C" void em015_demo_dive_in(_ENEMY_WORK* self) {
             em_demo_rot_set(self, 50.0f, 55.0f, 0.0f);
             self->field_0x1C4 = 0;
             em_mot_set(self, 0x25, 0, 0x98);
-            em_eft_fx_spawn_pair_sf(self, 2, 0x2B, 0x16, 1.2f, 0x18);
+            em_eft_fx_spawn_pair(self, 2, 0x2B, 0x16, 1.2f, 0x18);
         }
         break;
     case 3:
@@ -4421,7 +4417,7 @@ extern "C" void em015_demo_arena(_ENEMY_WORK* self) {
             vec.x = -150.0f;
             vec.y = 0.0f;
             vec.z = 150.0f;
-            em_eft_fx_spawn_at_sf(self, 1, 1, 1.0f, 3, &vec);
+            em_eft_fx_spawn_at(self, 1, 1, 1.0f, 3, &vec);
         }
         if (em_frame_check(self, 0, 156.0f, 0.0f) == 1) {
             self->state++;
@@ -4823,7 +4819,7 @@ extern "C" void em015_motion_events(_ENEMY_WORK* self) {
         break;
     case 0x25:
         if ((em_act_ck(self, 0xD, 6) == 0) && (em_after_frame_check(self, 0, 38.0f, 0.0f) == 1)) {
-            em_eft_fx_spawn_sf(self, 2, 0x17, 1.0f, 0x18);
+            em_eft_fx_spawn(self, 2, 0x17, 1.0f, 0x18);
         }
         break;
     case 0x2D:
@@ -4865,7 +4861,7 @@ extern "C" void em015_motion_events(_ENEMY_WORK* self) {
         break;
     case 0x39:
         if (em_after_frame_check(self, 0, 16.0f, 0.0f) == 1) {
-            em_eft_fx_spawn_sf(self, 0, 0x2B, 1.0f, 5);
+            em_eft_fx_spawn(self, 0, 0x2B, 1.0f, 5);
             vec.x = 0.0f;
             vec.y = -150.0f;
             vec.z = 150.0f;
@@ -4913,22 +4909,22 @@ extern "C" void em015_motion_events(_ENEMY_WORK* self) {
         break;
     case 0x45:
         if (em_after_frame_check(self, 0, 114.0f, 0.0f) == 1) {
-            em_eft_fx_spawn_sf(self, 2, 0x17, 1.2f, 0x18);
+            em_eft_fx_spawn(self, 2, 0x17, 1.2f, 0x18);
         }
         break;
     case 0x46:
         if (em_after_frame_check(self, 0, 74.0f, 0.0f) == 1) {
-            em_eft_fx_spawn_pair_sf(self, 2, 0x2B, 0x17, 1.2f, 0x18);
+            em_eft_fx_spawn_pair(self, 2, 0x2B, 0x17, 1.2f, 0x18);
         }
         break;
     case 0x47:
         if (em_after_frame_check(self, 0, 2.0f, 0.0f) == 1) {
-            em_eft_fx_spawn_pair_sf(self, 2, 0x2B, 0x17, 1.2f, 0x18);
+            em_eft_fx_spawn_pair(self, 2, 0x2B, 0x17, 1.2f, 0x18);
         }
         break;
     case 0x49:
         if (em_after_frame_check(self, 0, 178.0f, 0.0f) == 1) {
-            em_eft_fx_spawn_pair_sf(self, 2, 0x2B, 0x17, 1.2f, 0x18);
+            em_eft_fx_spawn_pair(self, 2, 0x2B, 0x17, 1.2f, 0x18);
         }
         break;
     case 0x4A:
@@ -4983,7 +4979,7 @@ extern "C" void em015_motion_events(_ENEMY_WORK* self) {
             em_eft_fx_spawn_anchor(self, 4, 0x19, 1.0f);
         }
         if (em_after_frame_check(self, 0, 10.0f, 0.0f) == 1) {
-            em_eft_fx_spawn_sf(self, 3, 0x19, 1.0f, 0x1A);
+            em_eft_fx_spawn(self, 3, 0x19, 1.0f, 0x1A);
         }
         if (em_after_frame_check(self, 0, 132.0f, 0.0f) == 1) {
             em_camera_req(self, 2, 7);

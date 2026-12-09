@@ -116,17 +116,9 @@ typedef void (*ShellEftJobFn)(struct _ENEMY_WORK* self, u32 a, u32 b, nw4r::math
 
 /* Callees whose owner prototypes differ from the spelling retail's call sites were compiled with (the float listed
  * first, a narrowed or extra argument, a signed return): a cast call is the same direct call. */
-#define em_gauge_tick_v ((void (*)(struct _ENEMY_WORK*, f32, s32, s16))em_gauge_tick)
 #define em_gauge_period_step_v ((void (*)(struct _ENEMY_WORK*, f32, s32, s16))em_gauge_period_step)
-#define em_act_arm_unless_act11_v ((void (*)(struct _ENEMY_WORK*, u8, u8))em_act_arm_unless_act11)
 #define em_pack_area_pick_v ((u32 (*)(struct _ENEMY_WORK*, u8, u8, u16, u8*, u8*))em_pack_area_pick)
-#define em_area_leave_ck_v ((s32 (*)(struct _ENEMY_WORK*))em_area_leave_ck)
-#define em_stamina_add_v ((void (*)(struct _ENEMY_WORK*, s16))em_stamina_add)
-#define stg_ground_impact_set_v ((void (*)(nw4r::math::VEC3*, u8, u16))stg_ground_impact_set)
 #define em_move_rot_ground_step_v ((void (*)(struct _ENEMY_WORK*, u32*, f32))em_move_rot_ground_step)
-#define em_motion_slot_angle_avg_v ((s32 (*)(struct _ENEMY_WORK*, u32))em_motion_slot_angle_avg)
-#define em_turn_away_step_v ((void (*)(struct _ENEMY_WORK*, u32, u32))em_turn_away_step)
-#define em_team_mate_state_ck_v ((u32 (*)(struct _ENEMY_WORK*, u8, u8))em_team_mate_state_ck)
 
 
 /* The unit's `.bss`: the offset point and step MWCC's `__sinit` (0x801CA870) builds.  The name is a GUESS. */
@@ -358,11 +350,11 @@ u32 em004_follow_area_tbl[3] = {0x1E, 0x00C8000A, 0xFFFF0000};
 
 /* 0x801C29F8 (0x60): averages the motion slots of `kind`; with a result, re-arms `motion` from it and returns 1. */
 u32 em004_turn_away_start(struct _ENEMY_WORK* self, u16 motion, u8 kind) {
-    s32 slot = em_motion_slot_angle_avg_v(self, kind);
+    s32 slot = em_motion_slot_angle_avg(self, kind);
     if (slot == -1) {
         return 0;
     }
-    em_turn_away_step_v(self, motion, slot);
+    em_turn_away_step(self, motion, slot);
     return 1;
 }
 
@@ -385,7 +377,7 @@ void em004_state_act_arm(struct _ENEMY_WORK* self) {
                 em_state_refresh(self);
             }
         } else if ((u8)self->field_0x1E3 == 1) {
-            if (em_motion_slot_angle_avg_v(self, 0) == -1 && em_act_ck(self, 3, 0x2C) == 0) {
+            if (em_motion_slot_angle_avg(self, 0) == -1 && em_act_ck(self, 3, 0x2C) == 0) {
                 em_act_step_arm(self, 3, 0x2C, 0);
                 em_user_data_reenter(self);
                 em_state_refresh(self);
@@ -398,7 +390,7 @@ void em004_state_act_arm(struct _ENEMY_WORK* self) {
 void em004_idle_land(struct _ENEMY_WORK* self) {
     em_fall_height_get(self);
     em_fall_start(self);
-    em_act_arm_unless_act11_v(self, 3, 4);
+    em_act_arm_unless_act11(self, 3, 4);
     em_finish_flag_set(self);
 }
 
@@ -672,7 +664,7 @@ void em004_act1_slam(struct _ENEMY_WORK* self) {
         if (em_frame_check(self, 0, 114.0f, 0.0f) == 1) {
             em_hit_window_set(self, 0, 8, 5);
             draw_shape_arm((u32)self, 0x1C, 0xA);
-            stg_ground_impact_set_v(&self->pos, self->area_no, self->bits_0x1EC);
+            stg_ground_impact_set(&self->pos, self->area_no, self->bits_0x1EC);
         }
         setVector3(&pos, 0.0f, 0.0f, 50.0f);
         if (em_frame_check(self, 0, 114.0f, 0.0f) == 1) {
@@ -699,7 +691,7 @@ void em004_act1_roar(struct _ENEMY_WORK* self) {
         self->state++;
         em_move_mode_set(self, 0);
         em_mot_set(self, 0x1A, 4, 0);
-        em_stamina_add_v(self, -0xC);
+        em_stamina_add(self, -0xC);
         break;
     case 1:
         if (em_frame_check(self, 3, 20.0f, 68.0f) == 1 && (system_w.field_0x0c & 3) == 0) {
@@ -1330,7 +1322,7 @@ void em004_act3_ground_slam(struct _ENEMY_WORK* self) {
         if (em_frame_check(self, 0, 114.0f, 0.0f) == 1) {
             em_hit_window_set(self, 0, 8, 5);
             draw_shape_arm((u32)self, 0x1C, 0xA);
-            stg_ground_impact_set_v(&self->pos, self->area_no, self->bits_0x1EC);
+            stg_ground_impact_set(&self->pos, self->area_no, self->bits_0x1EC);
         }
         setVector3(&pos, 0.0f, 0.0f, 50.0f);
         if (em_frame_check(self, 0, 114.0f, 0.0f) == 1) {
@@ -1377,7 +1369,7 @@ void em004_act3_ground_roar(struct _ENEMY_WORK* self) {
         em_fall_start(self);
         em_move_sub_mode_set(self, 2);
         em_mot_set(self, 0xD2, 4, 0);
-        em_stamina_add_v(self, -0xC);
+        em_stamina_add(self, -0xC);
         break;
     case 1:
         if (em_mot_end_ck(self) == 1) {
@@ -1858,7 +1850,7 @@ void em004_act3_dive_slam(struct _ENEMY_WORK* self) {
         if (em_frame_check(self, 0, 114.0f, 0.0f) == 1) {
             em_hit_window_set(self, 0, 8, 5);
             draw_shape_arm((u32)self, 0x1C, 0xA);
-            stg_ground_impact_set_v(&self->pos, self->area_no, self->bits_0x1EC);
+            stg_ground_impact_set(&self->pos, self->area_no, self->bits_0x1EC);
         }
         setVector3(&pos, 0.0f, 0.0f, 50.0f);
         if (em_frame_check(self, 0, 114.0f, 0.0f) == 1) {
@@ -1915,7 +1907,7 @@ void em004_act3_dive_faint(struct _ENEMY_WORK* self) {
         }
         break;
     case 2:
-        em_gauge_tick_v(self, 0.6f, 1, 0xA);
+        em_gauge_tick(self, 0.6f, 1, 0xA);
         if (--self->timer_0x020 <= 0) {
             self->state++;
             em_mot_set(self, 0xDF, 6, 0);
@@ -2068,7 +2060,7 @@ void em004_act7_tail_swing(struct _ENEMY_WORK* self) {
         em_mot_set(self, 0x2F, 4, 0);
         em_hit_window_set(self, 0, 2, 8);
         em_hit_window_set(self, 1, 0x13, 0x18);
-        em_stamina_add_v(self, -0xC);
+        em_stamina_add(self, -0xC);
         break;
     case 1:
         if (em_frame_check(self, 0, 50.0f, 0.0f) == 1) {
@@ -2091,7 +2083,7 @@ void em004_act7_charge_bite(struct _ENEMY_WORK* self) {
         em_mot_set(self, 8, 4, 0);
         em_hit_window_set(self, 0, 1, 0xA);
         em_approach_start(self, -800.0f, 0x10);
-        em_stamina_add_v(self, -0xC);
+        em_stamina_add(self, -0xC);
         break;
     case 1:
         if (em_approach_step(self, 0, 0x40) == 1) {
@@ -2121,7 +2113,7 @@ void em004_act7_fire_breath(struct _ENEMY_WORK* self, u8 mode) {
         em_move_mode_set(self, 0);
         em_mot_set(self, 0x31, 4, 0);
         em_hit_window_set_default(self, 0, (mode - 2 == 0) + 0x17);
-        em_stamina_add_v(self, -0xC);
+        em_stamina_add(self, -0xC);
         break;
     case 1:
         if (em_frame_check(self, 3, 4.0f, 44.0f) == 1) {
@@ -2186,7 +2178,7 @@ void em004_act7_flame_sweep(struct _ENEMY_WORK* self) {
         self->state++;
         em_move_mode_set(self, 0);
         em_mot_set(self, 0x32, 4, 0);
-        em_stamina_add_v(self, -0xC);
+        em_stamina_add(self, -0xC);
         self->timer_0x020 = 0;
         self->state_0x006 = 0;
         break;
@@ -2229,7 +2221,7 @@ void em004_act7_flame_windup(struct _ENEMY_WORK* self) {
         self->state++;
         em_move_mode_set(self, 0);
         em_mot_set(self, 0x1A, 4, 0);
-        em_stamina_add_v(self, -0xC);
+        em_stamina_add(self, -0xC);
         break;
     case 1:
         if (em_frame_check(self, 3, 20.0f, 68.0f) == 1 && (system_w.field_0x0c & 3) == 0) {
@@ -2251,7 +2243,7 @@ void em004_act7_double_swing(struct _ENEMY_WORK* self) {
         em_mot_set(self, 0x37, 4, 0);
         em_hit_window_set(self, 0, 0x15, 8);
         em_hit_window_set(self, 1, 0x19, 0x10);
-        em_stamina_add_v(self, -0xC);
+        em_stamina_add(self, -0xC);
         break;
     case 1:
         if (em_mot_end_ck(self) == 1) {
@@ -2347,7 +2339,7 @@ void em004_act7_fire_spread(struct _ENEMY_WORK* self, u8 mode) {
         em_fall_start(self);
         em_move_sub_mode_set(self, 2);
         em_mot_set(self, 0x3C, 4, 0);
-        em_stamina_add_v(self, -0xC);
+        em_stamina_add(self, -0xC);
         break;
     case 1:
         if (mode == 1) {
@@ -2404,7 +2396,7 @@ void em004_act7_ground_roar(struct _ENEMY_WORK* self) {
         em_move_sub_mode_set(self, 2);
         em_mot_set(self, 0x3F, 4, 0);
         em_hit_window_set_default(self, 0, 6);
-        em_stamina_add_v(self, -0xC);
+        em_stamina_add(self, -0xC);
         em_height_set(self, 0.0f);
         break;
     case 1:
@@ -2425,7 +2417,7 @@ void em004_act7_ground_roar(struct _ENEMY_WORK* self) {
                 u8 i;
                 u8 mask = 0;
                 for (i = 0; i < max; i++) {
-                    if (em_team_mate_state_ck_v(self, 0, i) == 1) {
+                    if (em_team_mate_state_ck(self, 0, i) == 1) {
                         mask |= (u8)(1 << i);
                     }
                 }
@@ -2495,7 +2487,7 @@ void em004_act7_dive_swing(struct _ENEMY_WORK* self) {
         em_mot_set(self, 0x36, 4, 0);
         em_hit_window_set(self, 0, 0xE, 8);
         em_hit_window_set(self, 1, 0xF, 0x10);
-        em_stamina_add_v(self, -0xC);
+        em_stamina_add(self, -0xC);
         break;
     case 1:
         if (em_mot_end_ck(self) == 1) {
@@ -2630,9 +2622,9 @@ void em004_act8_call(struct _ENEMY_WORK* self) {
                 bit = 1 << i;
                 if ((targets & bit) != 0 && *work != 0 &&
                     !(calcDistanceSqXZ((VEC3*)(work + 0x3C), (VEC3*)&head) > range)) {
-                    if (em_team_mate_state_ck_v(self, 1, i) == 1) {
+                    if (em_team_mate_state_ck(self, 1, i) == 1) {
                         found |= bit;
-                    } else if (em_team_mate_state_ck_v(self, 0, i) == 1) {
+                    } else if (em_team_mate_state_ck(self, 0, i) == 1) {
                         pending = 1;
                     }
                 }
@@ -2666,7 +2658,7 @@ u32 em004_team_answer_ck(struct _ENEMY_WORK* self) {
     i = 0;
     for (; i < max; i++) {
 
-        if ((targets & (1 << i)) != 0 && em_team_mate_state_ck_v(self, 1, i) == 0) {
+        if ((targets & (1 << i)) != 0 && em_team_mate_state_ck(self, 1, i) == 0) {
             return 0;
         }
     }
@@ -4105,7 +4097,7 @@ s32 em004_area_change_ck(struct _ENEMY_WORK* self, u16 timer) {
     if (em_area_roam_pick(self, timer) == 1) {
         return 1;
     }
-    return em_area_leave_ck_v(self) == 1;
+    return em_area_leave_ck(self) == 1;
 }
 
 /* 0x801CA7F0 (0x80): fills a spawn record: kind 0x1C, the fixed vector and the three scalar fields. */

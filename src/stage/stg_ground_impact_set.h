@@ -11,7 +11,7 @@ extern "C" {
 /* 0x802B0430 */
 f32 stg_area_ceiling_get(u8 id);
 /* 0x802B43A8 */
-void stg_ground_impact_set(struct MHchar* chr, u8 kind, u16 flags);
+void stg_ground_impact_set(nw4r::math::VEC3*, u8, u16);
 #ifdef __cplusplus
 }
 #endif

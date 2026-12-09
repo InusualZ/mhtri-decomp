@@ -31,11 +31,9 @@
 #include "hud/em_net_send.h" /* the owner's leaf header (rule 2) */
 #include "nw4r/math.h"
 #include "enemy/ENEMY_WORK.h"
+#include "enemy/enemy_control.h" /* emc_kill_report (rule 2: the owner's header) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "ef/pRoot.h"
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define fn_801260BC_c1 ((u32 (*)(_ENEMY_WORK*))fn_801260BC)
-#define fn_801260E0_c1 ((u32 (*)(_ENEMY_WORK*))fn_801260E0)
 
 /* The mangled callees, declared at C++ scope with the signature each mangling encodes. */
 
@@ -45,7 +43,7 @@ struct EnemyData;
 struct EnemyData* get_enemy_data(_ENEMY_WORK* work);
 
 /* `em_act_ck__FP11_ENEMY_WORKUcUc` (`enemy/em_common.cpp`). */
-u32 em_act_ck(_ENEMY_WORK* work, u8 action, u8 arg);
+u32 em_act_ck(_ENEMY_WORK*, u8, u8);
 
 /* `calcVecAngXY__FPQ34nw4r4math4VEC3PUlPUl`. */
 void calcVecAngXY(nw4r::math::VEC3* v, u32* x, u32* y);
@@ -77,7 +75,6 @@ void em_status_bits_init(_ENEMY_WORK* self);
 void em_parts_init(_ENEMY_WORK* self);
 u8 em_stat_level_roll(u16 a, u16 b);
 f32 em_size_scale_roll(u16 a, u16 b);
-void emc_kill_report(_ENEMY_WORK* self, s32 mode);
 }
 
 #pragma peephole off
@@ -197,8 +194,8 @@ extern "C" void em_act_update(_ENEMY_WORK* self)
 extern "C" void em_static_data_latch(_ENEMY_WORK* self)
 {
     self->field_0x1C8 = *(u32*)get_enemy_data(self);
-    self->field_0x8C8 = fn_801260BC_c1(self);
-    self->field_0x8CC = fn_801260E0_c1(self);
+    self->field_0x8C8 = fn_801260BC(self);
+    self->field_0x8CC = fn_801260E0(self);
     em_status_bits_init(self);
     em_part_rec_reset_all(self);
     em_max_hp_init(self);

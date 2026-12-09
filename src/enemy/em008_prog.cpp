@@ -61,8 +61,6 @@
 #include "mh3_pad.h" /* the owner header (rule 2) */
 /* `enemy/fn_80165FC8.h` spells these callees with signatures that clash with this file's own views, so each is hidden
  * for the include. */
-#define assignVec3 assignVec3_hidden_fn_80165FC8_h
-#define em_act_ck em_act_ck_hidden_fn_80165FC8_h
 #define em_fall_height_get em_fall_height_get_hidden_fn_80165FC8_h
 #define em_frame_flag_set em_frame_flag_set_hidden_fn_80165FC8_h
 #define em_mot_set em_mot_set_hidden_fn_80165FC8_h
@@ -78,8 +76,6 @@
 #undef em_mot_set
 #undef em_frame_flag_set
 #undef em_fall_height_get
-#undef em_act_ck
-#undef assignVec3
 #include "ef/eft_slot.h"    /* enemy_data_find / enemy_data_grp (rule 2: their owner's header) */
 #include "stage/stg_w.h"
 #include "stage/shell_set_func_ptr.h" /* shell_set_func_ptr and its slots */
@@ -93,12 +89,7 @@
 #include "ef/fn_8010D1A8.h"     /* eft_spawn_pos_in_area */
 #include "ef/cp_vector.h"       /* _CP_VECTOR */
 #include "enemy/em_camera_req.h" /* em_camera_req */
-/* Call-site views: each macro casts a callee to the signature its call sites use (the same direct call). */
-#define rotMatrixZ_view1 ((void (*)(u32, nw4r::math::MTX34*))rotMatrixZ)
-#define rotMatrixX_view1 ((void (*)(u32, nw4r::math::MTX34*))rotMatrixX)
 #define fn_8013A654_view1 ((void (*)(ResUserDataAc*, u32))em_res_user_data_flag_set)
-#define em_mot_finished_ck_view1 ((u32 (*)(struct _ENEMY_WORK*))em_mot_finished_ck)
-#define em_parts_damage_level_get_view1 ((u8 (*)(_ENEMY_WORK*, u8))em_parts_damage_level_get)
 #define em_ground_ck_f ((u32 (*)(_ENEMY_WORK*, f32))em_ground_ck)
 
 /* The user-data accessor `em008_init` installs: the base accessor with its own destructor, attach hook and
@@ -120,7 +111,7 @@ typedef void (*ShellRecJobFn)(struct _ENEMY_WORK* self, EmSpawnRec* rec, u32 mod
 u32 em_frame_check(_ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_after_frame_check(_ENEMY_WORK* self, u16 a, f32 b, f32 c);
 void get_joint_wpos_em(_ENEMY_WORK* self, u32 joint, Vec3* out);
-u32 em_parts_damage_level_get(_ENEMY_WORK*, u8);
+u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
 u16 em_get_mot_no(_ENEMY_WORK* self);
 f32 get_em_chg_scale(_ENEMY_WORK* self);
 s32 calcVecAng2(VEC3* a, VEC3* b);
@@ -132,8 +123,6 @@ extern "C" void eft_em_spawn_tinted(_ENEMY_WORK* self, u32 a, u32 b, void* v, f3
 extern "C" void eft_em_spawn(_ENEMY_WORK* self, u32 a, u32 b, void* v, f32 s);
 extern "C" void em_drop_item_spawn(_ENEMY_WORK* self, void* pos, s32 value);
 
-/* `em_flag_0x8AD_ck` is declared `void` by its owner's header; this unit's call site reads its u32 answer. */
-#define em_flag_0x8AD_ck_c1 ((u32 (*)(_ENEMY_WORK*))em_flag_0x8AD_ck)
 
 /* This unit's functions, declared up front (the program table and the dispatchers name them first). */
 extern "C" {
@@ -324,7 +313,7 @@ extern Em008VecPair em008_se_shift_b;
  * mask-2 and mask-1 probes. */
 void em008_part_flags_seed(_ENEMY_WORK* self) {
     self->field_0x1E4 = 0;
-    if (em_parts_damage_level_get_view1(self, 2) >= 2) {
+    if (em_parts_damage_level_get(self, 2) >= 2) {
         self->field_0x1E4 |= 4;
     }
     if (em_flags836_ck(self, 2) == 1) {
@@ -3785,7 +3774,7 @@ u32 em008_state_query(_ENEMY_WORK* self, u8 kind) {
     switch (kind) {
     case 0:
         if (self->field_0x1E2 == 4) {
-            return (em_flag_0x8AD_ck_c1(self) == 1) + 1;
+            return (em_flag_0x8AD_ck(self) == 1) + 1;
         }
         return 0;
     case 1:
@@ -3885,7 +3874,7 @@ s32 em008_part_break_ck(_ENEMY_WORK* self, u8 part) {
     case 0:
     case 1:
     case 2:
-        if ((em_parts_damage_level_get_view1(self, part) & 1) == 0) {
+        if ((em_parts_damage_level_get(self, part) & 1) == 0) {
             return 1;
         }
         break;
@@ -3981,7 +3970,7 @@ u32 em008_area_start_ck(_ENEMY_WORK* self, u32 arg1) {
     if (sel != 0xFF && (s32)em_area_break_ck(self, sel) == 2) {
         return 1;
     }
-    if (em_mot_finished_ck_view1(self) == 0 && self->value_0x452 >= 0x384) {
+    if (em_mot_finished_ck(self) == 0 && self->value_0x452 >= 0x384) {
         u32 motion;
         if ((s32)self->area_no != 6) {
             if (stg_area_flag_index_ck(3) == 1) {
@@ -3996,7 +3985,7 @@ u32 em008_area_start_ck(_ENEMY_WORK* self, u32 arg1) {
             return 1;
         }
     }
-    if (em_mot_finished_ck_view1(self) == 0 && self->value_0x452 >= 0x384 && em008_part_flags_count(self) <= 2 && (s32)entry == 2
+    if (em_mot_finished_ck(self) == 0 && self->value_0x452 >= 0x384 && em008_part_flags_count(self) <= 2 && (s32)entry == 2
         && self->area_no != 3 && em_roll_cooldown_ck(self, (u16)arg1, 0x1E, seat) == 1) {
         self->field_0x1FC = 1;
         self->field_0x1FE = 0xA;
@@ -4029,8 +4018,8 @@ void Em008UserData::CalcWorldEnd(nw4r::math::MTX34* mtx, nw4r::g3d::ResMdl mdl, 
         _ENEMY_WORK* work = this->work;
         mtx34_copy(&local, &mtx[res_node_mtx_id_get(&head)]);
         mtx34_identity(&out);
-        rotMatrixX_view1(work->field_0x608, &out);
-        rotMatrixZ_view1(work->field_0x610, &out);
+        rotMatrixX(work->field_0x608, &out);
+        rotMatrixZ(work->field_0x610, &out);
         mtx34_concat_assign(&local, &out);
         copyMat33(&mtx[res_node_mtx_id_get(&head)], &local);
     }

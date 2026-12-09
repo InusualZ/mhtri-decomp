@@ -80,7 +80,6 @@
 #include "enemy/em_attack_finished_clear.h"
 #include "stage/stg_area_flag_index_ck.h"
 
-#define em_area_vacant_wait_ck_c1 ((u32 (*)(_ENEMY_WORK*, u8))em_area_vacant_wait_ck)
 
 #pragma pool_data off
 #pragma peephole off
@@ -3831,7 +3830,7 @@ void em010_mini_step(_ENEMY_MINI_WORK *self) {
 }
 
 void em010_mini_state_reset(_ENEMY_MINI_WORK *self) {
-    if (((s32) self->busy_0x15 == 0) && (em_area_vacant_wait_ck_c1((_ENEMY_WORK*)self, 6) == 1)) {
+    if (((s32) self->busy_0x15 == 0) && (em_area_vacant_wait_ck((_ENEMY_WORK*)self, 6) == 1)) {
         em_attack_finished_clear((_ENEMY_WORK*)self);
     }
 }

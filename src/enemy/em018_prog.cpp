@@ -158,7 +158,7 @@ typedef void (*Em018ShellJobFn)(struct _ENEMY_WORK* self, u32 kind, u32 count, V
 
 /* The mangled callees, outside `extern "C"` so the front-end mangles them the way the map spells them
  * (rule 9).  Their parameter widths are the ones the map's manglings encode. */
-u8 em_parts_damage_level_get(struct _ENEMY_WORK* work, u8 part);
+u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
 u16 get_move_work_max(u8 kind);
 void* get_move_work_adrs(u8 kind);
 f32 get_em_scale(struct _ENEMY_WORK* work);

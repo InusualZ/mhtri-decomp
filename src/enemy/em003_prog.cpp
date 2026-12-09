@@ -120,13 +120,9 @@
 /* the fall start takes the height `em_fall_height_get` leaves in f1 */
 /* the user-data record methods are called on the record (the owners spell the parameter as the work record) */
 #define em_res_user_data_flag_set_view1 ((void (*)(Em003UserData*, u32))em_res_user_data_flag_set)
-/* the action test and the death test answer through `cmplwi` (u32) */
-#define em_act_ck_view1 ((u32 (*)(_ENEMY_WORK*, u8, u8))em_act_ck)
 #define em_die_ck_view1 ((u32 (*)(_ENEMY_WORK*))em_die_ck)
 /* the static initialiser hands `VEC3(x, y, z)`'s returned pointer straight on */
 #define em_fall_start_f ((void (*)(_ENEMY_WORK*, f32))em_fall_start)
-/* the offset step reports whether the move landed */
-#define em_move_offset_step_update_v ((u32 (*)(_ENEMY_WORK*, void*))em_move_offset_step_update)
 
 
 /* One entry of the call tables `em003_call_group_pick`/`em003_call_kind_pick` and the call event scan: a group
@@ -2031,7 +2027,7 @@ void em003_act3_8(_ENEMY_WORK *self) {
         switch (temp_r0_2) {
         case 0x0:
             em_fall_height_get(self);
-            var_r30 = em_move_offset_step_update_v(self, &self->field_0x1BC);
+            var_r30 = em_move_offset_step_update(self, &self->field_0x1BC);
             if (em_frame_check(self, 1, 30.0f, 0.0f) == 1) {
                 self->state_0x006 += 1;
                 self->field_0x324 = -6.8f;
@@ -2039,7 +2035,7 @@ void em003_act3_8(_ENEMY_WORK *self) {
             break;
         case 0x1:
             em_fall_height_get(self);
-            var_r30 = em_move_offset_step_update_v(self, &self->field_0x1BC);
+            var_r30 = em_move_offset_step_update(self, &self->field_0x1BC);
             if (self->field_0x318 < 0.0f) {
                 self->field_0x318 = 0.0f;
             }
@@ -4970,8 +4966,8 @@ u8 em003_call_act_type_ck(_ENEMY_WORK* self) {
 
 /* 0x8015D610 (0x98): is a head-breaking (call or roar) sub-state running with its entry block done? */
 u32 em003_atama_koware_act_ck(_ENEMY_WORK* self) {
-    if ((em003_call_act_type_ck(self) != 0 || em_act_ck_view1(self, 1, 9) == 1 || em_act_ck_view1(self, 1, 0x13) == 1 ||
-         em_act_ck_view1(self, 1, 0x14) == 1) &&
+    if ((em003_call_act_type_ck(self) != 0 || em_act_ck(self, 1, 9) == 1 || em_act_ck(self, 1, 0x13) == 1 ||
+         em_act_ck(self, 1, 0x14) == 1) &&
         self->field_0x1E7 == 1) {
         return 1;
     }

@@ -66,8 +66,6 @@
 /* The +0x14 shell-table slot spelled without its trailing table argument: the call site passes none. */
 typedef void (*ShellPosJobFn)(struct _ENEMY_WORK* self, nw4r::math::VEC3* pos, u32 kind, u32 area, u16 group);
 
-#define em_water_check_c1 ((u32 (*)(struct _ENEMY_WORK*))em_water_check)
-#define em_work_die_ck_c1 ((u32 (*)(struct _ENEMY_WORK*))em_work_die_ck)
 #define em_act_ck_c1 ((u32 (*)(struct _ENEMY_WORK*, u8, u8))em_act_ck)
 
 /* The leap's drift vector at +0x34C: it runs past the end of the +0x328 union into the +0x354 word, so the
@@ -459,7 +457,7 @@ void em040_act1_wait_call(struct _ENEMY_WORK* self) {
             max = get_move_work_max(3);
             if (work != NULL) {
                 for (i = 0; i < (u16)max; i++, work++) {
-                    if (em_work_die_ck_c1(work) != 1 && work->team == 9
+                    if (em_work_die_ck(work) != 1 && work->team == 9
                         && work->field_0x01A == self->link_order_0x01C && work->area_no == self->area_no
                         && em_busy_ck(work) == 1 && em_act_ck_c1(work, 7, 0) == 1
                         && em_frame_check(work, 0, 184.0f, 0.0f) == 1
@@ -482,7 +480,7 @@ void em040_act1_wait_call(struct _ENEMY_WORK* self) {
                 max = get_move_work_max(3);
                 if (work != NULL) {
                     for (i = 0; i < (u16)max; i++, work++) {
-                        if (em_work_die_ck_c1(work) != 1 && work->team == 40 && work->field_0x00A == 8
+                        if (em_work_die_ck(work) != 1 && work->team == 40 && work->field_0x00A == 8
                             && work->area_no == self->area_no && work->em040_0x328.call_state_0x32E == 1) {
                             if (self == work) {
                                 self->em040_0x328.call_delay_0x32C = rank * 10 + 5;
@@ -983,7 +981,7 @@ void em040_tint_update(struct _ENEMY_WORK* self) {
         self->em040_0x328.tint_done_0x328 = 1;
         cell_from = 0;
         cell_to = self->cell_0x22F;
-        if (em_water_check_c1(self) == 1 && self->pos.y < self->field_0x210) {
+        if (em_water_check(self) == 1 && self->pos.y < self->field_0x210) {
             cell_from = 3;
             cell_to += 3;
         }

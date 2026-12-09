@@ -84,6 +84,7 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "sys_mem.h"
 #include "ef/ef_torus.h" /* fn_800C9DCC (rule 2) */
 #include "unsplit/enemy.h"
+#include "enemy/enemy_work_release.h" /* enemy_work_release (rule 2: the owner's header) */
 #include "enemy/em_kind.h" /* fn_801408B4 (rule 2: the owner's header) */
 #include "g3d/g3d_rescommon.h" /* nw4r::g3d::ResDic (rule 2) */
 #include "g3d/g3d_resnode.h" /* nw4r::g3d::ResNode (rule 2) */
@@ -107,8 +108,6 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers */
 #include "stage/stg_w.h" /* get_worldworld_pos (rule 2) */
 #include "unsplit/enemy_pool.h" /* the enemy band's .data pool labels, declared in the band header */
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define calcMtxAngX_c1 ((u32 (*)(Mtx34*))calcMtxAngX)
 
 /* The unit's own symbols and its callees' map spellings are plain C names. */
 extern "C" {
@@ -919,7 +918,7 @@ void fn_80138E18(EnemyWork* self) {
 void fn_80138E28(EnemyWork* self) {
     u8 owner = self->field_0x008;
 
-    enemy_work_release();
+    enemy_work_release(self);
     self->field_0x008 = owner;
 }
 
@@ -1461,9 +1460,9 @@ void ResUserDataAc::ExecCallbackC(nw4r::math::MTX34* pMtxArray, nw4r::g3d::ResMd
             }
             joint_local_mtx_get(&joint1Mtx, &link, pMtxArray);
             if (kind == 0) {
-                angle0 = (360.0f * (f32)calcMtxAngX_c1(&joint0Mtx)) / 65536.0f;
+                angle0 = (360.0f * (f32)calcMtxAngX(&joint0Mtx)) / 65536.0f;
                 rotMatrixX(
-                    (u16)(0.5f + (65536.0f * (weight * ((360.0f * (f32)calcMtxAngX_c1(&joint1Mtx)) / 65536.0f - angle0))) / 360.0f),
+                    (u16)(0.5f + (65536.0f * (weight * ((360.0f * (f32)calcMtxAngX(&joint1Mtx)) / 65536.0f - angle0))) / 360.0f),
                     &localMtx);
             } else {
                 angle0 = (360.0f * (f32)calcMtxAng3(&joint0Mtx)) / 65536.0f;

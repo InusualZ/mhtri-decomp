@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 /* 0x80050DE4 (0x7C): the 16-bit pitch angle of the matrix's Z axis. */
-u16 calcMtxAngX(nw4r::math::MTX34* mtx);
+u32 calcMtxAngX(Mtx34*);
 #ifdef __cplusplus
 }
 #endif

@@ -13,7 +13,7 @@ struct _ENEMY_WORK;
 extern "C" {
 #endif
 
-s32 em_act_ck__FP11_ENEMY_WORKUcUc(struct _ENEMY_WORK* work, u8 a, u8 b);
+u32 em_act_ck__FP11_ENEMY_WORKUcUc(struct _ENEMY_WORK* enemy, u32 state, u32 sub);
 /* `em_act_ck` must not be declared in this `extern "C"` block: the first declaration fixes the linkage, and the
  * map references the mangling `em_act_ck__FP11_ENEMY_WORKUcUc` (the C++ declaration at the bottom). */
 u32 em_area_ck__FP11_ENEMY_WORK(struct _ENEMY_WORK* work);
@@ -28,10 +28,10 @@ s32 em_pl_target_ck(struct _ENEMY_WORK* enemy, void* move);
 s32 fn_8012D188(struct _ENEMY_WORK* enemy, struct _ENEMY_WORK* other);
 u32 em_busy_ck(struct _ENEMY_WORK* work);
 /* 0x8012E728 - ends the running action; `mode` is the caller's 0. */
-void em_act_end(struct _ENEMY_WORK* work, s32 mode);
+void em_act_end(struct _ENEMY_WORK* self, u8 mode);
 s32 em_pl_slot_leaving_ck(u8 arg0);
 u32 em_team_mate_state_ck(struct _ENEMY_WORK* enemy, u32 kind, u32 slot);
-u8 fn_8012D3E0();
+s32 fn_8012D3E0(struct _ENEMY_WORK* enemy, u8 kind);
 u32 pl_torch_ck(struct _ENEMY_WORK* other);
 u32 em_act11_wait_ck(struct _ENEMY_WORK* self);
 /* 0x8012E664 - one `self` argument, no return (clears the work record; `enemy/em016_prog.cpp`'s teardown step). */
@@ -43,7 +43,7 @@ void em_attack_done_set(struct _ENEMY_WORK* self);
  * byte-derived values). */
 u32 em_act_trap_ck(struct _ENEMY_WORK* work);
 u32 em_act_paralysis_ck(struct _ENEMY_WORK* work);
-u32 fn_8012E21C(u32 state, u32 action);
+s32 fn_8012E21C(u32 state, u32 action);
 /* 0x8012C300 / 0x8012C3C8 - the owner's own signatures: `(u32 team, u32 state_sub)` and
  * `(u32 team, u32 state_sub, void* ref, f32 radius)`. */
 s32 em_team_area_alert_set(u32 team, u32 state_sub);
@@ -77,7 +77,7 @@ s32 em_die_ck(struct _ENEMY_WORK* work);
 /* The C++ spelling of `em_area_ck__FP11_ENEMY_WORK` (the `extern "C"` block above spells the mangling). */
 u32 em_area_ck(struct _ENEMY_WORK* work);
 /* The C++ spelling of `em_act_ck__FP11_ENEMY_WORKUcUc` (the `extern "C"` block above spells the mangling). */
-s32 em_act_ck(struct _ENEMY_WORK* work, u8 a, u8 b);
+u32 em_act_ck(struct _ENEMY_WORK*, u8, u8);
 #endif
 
 #endif /* MHTRI_ENEMY_FN_8012BDF4_H */

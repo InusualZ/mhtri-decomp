@@ -33,7 +33,7 @@
  *   landing pad retail does not have).
  *   A one-case test retail compares signed (`cmpwi`) is a `switch`; a trailing `default:` retail lays out
  *   first is written first.  The float argument of the effect spawners is evaluated first, so they are called
- *   through float-first views (`em_eft_fx_spawn_ff`, `eft_em_spawn_joint`'s owner order).  The shell slots +0x2C,
+ *   through float-first views (`em_eft_fx_spawn`, `eft_em_spawn_joint`'s owner order).  The shell slots +0x2C,
  *   +0x30 and +0x3C are called without the table argument the header spells (r6/r8 there is only the table base),
  *   and their id argument is a `u16`.  `x -= n; if (x < lim)` (not a local) gives retail's store-then-`extsh`.
  *   The aim fade step is a named `.sdata2` word: a literal `x - -0.005f` folds into `x + 0.005f`.
@@ -71,11 +71,7 @@
 #include "gx.h"
 #include "sound/mhchar.h"       /* MHchar, with the pointer-taking setTevKColor overload */
 #include "enemy/ENEMY_WORK.h"
-#define em_eft_active_ck fn_8012EC3C_hidden_fn_8012E968_h
-#define em_alt_mode_ck em_alt_mode_ck_hidden_fn_8012E968_h
 #include "unsplit/enemy.h"
-#undef em_alt_mode_ck
-#undef em_eft_active_ck
 #include "unsplit/unknown.h"   /* system_w */
 #include "enemy/fn_801251D0.h" /* fn_80126278/fn_80126324 + the 0x80129xxx helpers */
 #include "enemy/fn_8012EC74.h" /* fn_8013026C */
@@ -181,9 +177,6 @@ extern EmSeEntry em021_se_alt_seq_0E[]; /* 0x805ABD58 */
 typedef void (*EmShellJobFn)(_ENEMY_WORK* self, u32 kind, u32 count, VEC3* pos, f32 scale, u16 id);
 typedef void (*EmShellLineJobFn)(_ENEMY_WORK* self, u32 kind, VEC3* from, VEC3* to, f32 scale, u16 id);
 typedef void (*EmShellShotFn)(_ENEMY_WORK* self, EmSpawnRec* req, u32 mode);
-/* the effect spawners with the float-first order the call sites evaluate (the owner header lists it last) */
-#define em_eft_fx_spawn_ff ((void (*)(_ENEMY_WORK*, u32, u32, f32, u32))em_eft_fx_spawn)
-#define em_eft_fx_spawn_pair_ff ((void (*)(_ENEMY_WORK*, u32, u32, u32, f32, u32))em_eft_fx_spawn_pair)
 /* the turn-sequence calls with the tables' `const` type (the owner header takes a plain pointer) */
 #define em_turn_seq_start_c ((void (*)(_ENEMY_WORK*, const u32*, s32, s32, s32))em_turn_seq_start)
 #define em_turn_seq_step_c ((u32 (*)(_ENEMY_WORK*, const u32*))em_turn_seq_step)
@@ -191,13 +184,9 @@ typedef void (*EmShellShotFn)(_ENEMY_WORK* self, EmSpawnRec* req, u32 mode);
 #define em_mot_set_u16 ((void (*)(_ENEMY_WORK*, u16, s32, s32))em_mot_set)
 #define em_mot_set_blend_u16 ((void (*)(_ENEMY_WORK*, u16, u32, u32, u32))em_mot_set_blend)
 #define em_approach_step_u16 ((u32 (*)(_ENEMY_WORK*, s32, u16))em_approach_step)
-#define em_target_pos_set_view1 ((void (*)(_ENEMY_WORK*, VEC3*))em_target_pos_set)
 #define em_ground_ck_view1 ((u32 (*)(_ENEMY_WORK*, f32))em_ground_ck)
 
 #define fn_80117E58_c1 ((void (*)(_ENEMY_WORK*, u32, nw4r::math::VEC3*, u32, f32))eft026_pl_spawn)
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define em_alt_mode_ck_c1 ((u32 (*)(_ENEMY_WORK*))em_alt_mode_ck)
-#define fn_8012EC3C_c1 ((u32 (*)(_ENEMY_WORK*))em_eft_active_ck)
 #define fn_80129D3C_c1 ((u32 (*)(EmActWork*))em_area_stun_move_ck)
 #define fn_80182D5C_noarg ((void (*)(void))em016_area_route_set)
 #define stage_map_kind_get_view3 ((u8 (*)(u8))stage_map_kind_get)
@@ -213,12 +202,10 @@ typedef void (*EmShellShotFn)(_ENEMY_WORK* self, EmSpawnRec* req, u32 mode);
 #define em_area_break_ck_c1 ((u8 (*)(EmActWork*, u8))em_area_break_ck)
 #define fn_80129A70_view1 ((u32 (*)(EmActWork*, u16))em_area_roam_pick)
 #define fn_80126324_view1 ((void (*)(EmActWork*, u8, u8, f32))em_move_target_set)
-#define em_water_check_view1 ((u32 (*)(struct _ENEMY_WORK*))em_water_check)
 #define em_move_mode_set_view1 ((void (*)(EmActWork*, u32))em_move_mode_set)
 #define em_mot_set_view1 ((void (*)(EmActWork*, s32, s32, s32))em_mot_set)
 #define em_fall_start_view1 ((void (*)(_ENEMY_WORK*, f32))em_fall_start)
 #define em_alt_mode_ck_view1 ((u32 (*)(EmActWork*))em_alt_mode_ck)
-#define eft_spawn_type11_view1 ((void (*)(_ENEMY_WORK*, nw4r::math::VEC3*, u32, f32))eft_spawn_type11)
 
 extern "C" {
 void em016_strafe_point_get(_ENEMY_WORK* self, u8 kind, VEC3* out);
@@ -354,7 +341,7 @@ extern EmSeShiftPair em016_aim_vec_pair_3;
 
 /* The `.data` word `em016_action_allow_ck` hands to `em_pack_area_pick`, in the unit's class-table block. */
 
-u8 em_parts_damage_level_get(struct _ENEMY_WORK* work, u8 part);
+u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
 
 void cpSetRotMatrix(struct _CP_VECTOR* rot, MTX34* mtx);
 
@@ -899,7 +886,7 @@ extern "C" void em016_event_notify(_ENEMY_WORK* self, u8 kind, u8 value) {
 /* 0x80183718 (0x98): Enemy 016's per-frame bookkeeping: mirrors the effect state into bit 0x8000, runs the two
  * countdowns down and latches whether the record is in its second stance. */
 extern "C" void em016_frame_em016(_ENEMY_WORK* self) {
-    if (fn_8012EC3C_c1(self) == 1) {
+    if (em_eft_active_ck(self) == 1) {
         self->flags_0x836 |= 0x8000;
     } else {
         self->flags_0x836 &= 0x7FFF;
@@ -1948,7 +1935,7 @@ extern "C" void em016_swim_bank_jump(_ENEMY_WORK* self, u8 reenter) {
         break;
     case 2: {
         u32 landed = em_move_offset_step_update_view1(self, &self->field_0x1BC, 360.0f);
-        if (em_water_check_view1(self) == 1) {
+        if (em_water_check(self) == 1) {
             if (self->pos.y <= self->field_0x210) {
                 self->pos.y = self->field_0x210;
                 em_state_set(self, 5, 0x16);
@@ -3524,7 +3511,7 @@ extern "C" void em016_atk_volley_run(_ENEMY_WORK* self, u8 point, u8 kind) {
         em_move_mode_set(self, 0);
         em016_team16_motion_req(self, -0xF);
         em016_strafe_point_get(self, (u8)(point * 0xA), &target);
-        em_target_pos_set_view1(self, &target);
+        em_target_pos_set(self, &target);
         em_mot_set(self, 0xC8, 0xA, 0);
         em_approach_start(self, 0.0f, 0);
         em_hit_window_set(self, 0, 0x18, 0xA);
@@ -3566,7 +3553,7 @@ extern "C" void em016_atk_volley_run(_ENEMY_WORK* self, u8 point, u8 kind) {
         } else if (em_mot_end_ck(self) == 1) {
             self->state++;
             em016_strafe_point_get(self, (u8)(point * 0xA + 1), &target);
-            em_target_pos_set_view1(self, &target);
+            em_target_pos_set(self, &target);
             u32 turn = (u16)(calcVecAng2(&self->pos, &self->vec_0x36C) - self->field_0x1C0);
             u32 motion;
             if (turn > 0x8000) {
@@ -3631,7 +3618,7 @@ extern "C" void em016_atk_volley_run(_ENEMY_WORK* self, u8 point, u8 kind) {
             }
         } else if (em_mot_end_ck(self) == 1) {
             self->state++;
-            em_target_pos_set_view1(self, 0);
+            em_target_pos_set(self, 0);
             u32 turn = (u16)(calcVecAng2(&self->pos, &self->vec_0x36C) - self->field_0x1C0);
             u32 motion;
             if (turn > 0x8000) {
@@ -4479,7 +4466,7 @@ extern "C" void em016_sound_prog_em016(_ENEMY_WORK* self) {
         em_se_tbl_play(self, em016_se_seq_B1, 2, 0xB1);
         return;
     default:
-        if (em_water_check_view1(self) == 1) {
+        if (em_water_check(self) == 1) {
             em_action_finish_swim(self);
             return;
         }
@@ -4573,7 +4560,7 @@ extern "C" void em016_sound_prog_em017(_ENEMY_WORK* self) {
         em_se_tbl_play(self, em016_se_seq_29, 2, 0xDF);
         return;
     default:
-        if (em_water_check_view1(self) == 1) {
+        if (em_water_check(self) == 1) {
             em_action_finish_swim(self);
             return;
         }
@@ -5034,7 +5021,7 @@ extern "C" void em016_route_water_entry(_ENEMY_WORK* self) {
         break;
     case 4: {
         u32 landed = em_move_offset_step_update_view1(self, &self->field_0x1BC, 360.0f);
-        if (em_water_check_view1(self) == 1) {
+        if (em_water_check(self) == 1) {
             if (self->pos.y <= self->field_0x210) {
                 self->pos.y = self->field_0x210;
                 eft009_spawn_at_joint(self, 3, 0x2C, 0, 0.7f);
@@ -6270,7 +6257,7 @@ void em016_frame_effect(_ENEMY_WORK* self) {
     MTX34 sp18;
     u16 ang;
 
-    if (em_alt_mode_ck_c1(self) != 0) {
+    if (em_alt_mode_ck(self) != 0) {
         ang = (u16)calcVecAngX(&self->vec_0x76C);
         if ((u16)(ang + 0x8000) > 0x671B) {
             switch (em_get_mot_no(self)) {
@@ -6287,7 +6274,7 @@ void em016_frame_effect(_ENEMY_WORK* self) {
                 sp8.x += sp18.m[0][3];
                 sp8.y += sp18.m[1][3];
                 sp8.z += sp18.m[2][3];
-                if (em_water_check_view1(self) == 1U && sp8.y < self->field_0x210) {
+                if (em_water_check(self) == 1U && sp8.y < self->field_0x210) {
                     if ((system_w.field_0x0c & 0x1F) == 0) {
                         if ((u16)(ang + 0x8000) > 0x6E38U) {
                             eft_spawn_type10(self, 3, 0x16, &sp8, 0.7f);
@@ -6417,7 +6404,7 @@ void em016_effect_spawn(_ENEMY_WORK* self, u8 arg1, u8 arg2, u32 arg3, s32 arg4,
         vec.y = self->field_0x20C;
         arg5 *= get_em_chg_scale(self);
         if (self->pos.y <= 900.0f + self->field_0x20C) {
-            eft_spawn_type11_view1(self, &vec, arg2, arg5);
+            eft_spawn_type11(self, &vec, arg2, arg5);
         }
         return;
     default:
@@ -6563,7 +6550,7 @@ void em016_motion_events(_ENEMY_WORK* self) {
             break;
         case 0x39:
             if (em_after_frame_check(self, 0, 18.0f, 0.0f) == 1U) {
-                em_eft_fx_spawn_ff(self, 0, 0x26, 0.7f, 8);
+                em_eft_fx_spawn(self, 0, 0x26, 0.7f, 8);
                 sp14.x = 0.0f;
                 sp14.y = -70.0f;
                 sp14.z = 70.0f;
@@ -6603,17 +6590,17 @@ void em016_motion_events(_ENEMY_WORK* self) {
             break;
         case 0x46:
             if (em_after_frame_check(self, 0, 70.0f, 0.0f) == 1U) {
-                em_eft_fx_spawn_pair_ff(self, 2, 0x26, 0x15, 0.7f, 0x18);
+                em_eft_fx_spawn_pair(self, 2, 0x26, 0x15, 0.7f, 0x18);
             }
             break;
         case 0x47:
             if (em_after_frame_check(self, 0, 2.0f, 0.0f) == 1U) {
-                em_eft_fx_spawn_pair_ff(self, 2, 0x26, 0x15, 0.7f, 0x18);
+                em_eft_fx_spawn_pair(self, 2, 0x26, 0x15, 0.7f, 0x18);
             }
             break;
         case 0x49:
             if (em_after_frame_check(self, 0, 178.0f, 0.0f) == 1U) {
-                em_eft_fx_spawn_pair_ff(self, 2, 0x26, 0x15, 0.7f, 0x18);
+                em_eft_fx_spawn_pair(self, 2, 0x26, 0x15, 0.7f, 0x18);
             }
             break;
         case 0x4D:
@@ -7362,7 +7349,7 @@ void em016_tev_color_update(_ENEMY_WORK* self) {
     u8 flag;
 
     if (self->team == 0x10) {
-        dim = fn_8012EC3C_c1(self) == 1;
+        dim = em_eft_active_ck(self) == 1;
         flag = self->field_0x1E2 == 2;
         if (dim == 1) {
             self->tev_0x350 -= 2;
@@ -7444,9 +7431,9 @@ void em016_tev_color_update(_ENEMY_WORK* self) {
             self->tev_0x35E = flag;
         }
         ((MHchar*)self->char_0x024)->getTevKColor(3, GX_KCOLOR3, &color);
-        if (fn_8012EC3C_c1(self) == 1U) {
+        if (em_eft_active_ck(self) == 1U) {
             color.a = 0;
-        } else if (em_alt_mode_ck_c1(self) == 1U) {
+        } else if (em_alt_mode_ck(self) == 1U) {
             color.a = (s32)(30.0f *
                             (0.5f * (1.0f + sin_idx_get((u16)(system_w.field_0x0c * 0x2000))))) +
                       0xE1;

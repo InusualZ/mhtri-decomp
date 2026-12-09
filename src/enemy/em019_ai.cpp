@@ -143,7 +143,6 @@ Em019SeShift em019_se_shift = {
 
 /* the follow pick and the leave test through the byte/signed views this unit's calls use. */
 #define em_pack_area_pick_c1 ((u32 (*)(struct _ENEMY_WORK*, u8, u8, u16, u8*, u8*))em_pack_area_pick)
-#define em_area_leave_ck_c1 ((s32 (*)(struct _ENEMY_WORK*))em_area_leave_ck)
 /* the user-data flag setter and destructor over this unit's `EmUserData` view. */
 #define em_res_user_data_flag_set_c1 ((void (*)(EmUserData*, u32))em_res_user_data_flag_set)
 
@@ -4346,7 +4345,7 @@ u32 em019_area_change_ck(_ENEMY_WORK* self, u16 timer)
         return 1;
     if (em_area_roam_pick(self, timer) == 1)
         return 1;
-    return em_area_leave_ck_c1(self) == 1;
+    return em_area_leave_ck(self) == 1;
 }
 
 /* Sets or clears the part flag at +0x740. */

@@ -39,7 +39,7 @@ void em_gauge_period_step(_ENEMY_WORK* self, s32 step, s16 period, f32 scale);
 }
 
 /* r3 the work record, r4 the part index; returns that part's damage level (a byte). */
-u8 em_parts_damage_level_get(struct _ENEMY_WORK* self, u8 part);
+u8 em_parts_damage_level_get(struct _ENEMY_WORK*, u8);
 #endif
 
 #endif /* MHTRI_ENEMY_FN_8011D448_H */

@@ -12,7 +12,7 @@
  *   program and sends the enemy to its first/last/nearest entry), `em_prog_partner_cond_ck` (command 0x4B, the tracked
  *   partner's condition), `em_prog_sight_line_ck` (command 0x4C, `pl_coll_sweep_ck` between the enemy and its target),
  *   and the `Pl/pl_act.cpp` callees `pl_act6_52_54_61_62_ck`/`pl_act6_class_ck` (registry proposals).
- * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: em_mot_finished_ck_c1 and fn_80131BD4_c1 (retail calls without the self argument), fn_801409C8_view1 (retail passes five arguments to a one-argument definition), fn_8013BDE4_view1 (retail reads r3 of a void definition), fn_801321B0_view1 (the other enemy units rely on the stale void declaration in unsplit/enemy.h; removing it breaks enemy/em008_prog.cpp), fn_80125FF0_c1 costs fn_8013BE60 98.31 -> 97.83.
+ * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: em_mot_finished_ck_c1 and fn_80131BD4_c1 (retail calls without the self argument), fn_801409C8_view1 (retail passes five arguments to a one-argument definition), fn_8013BDE4_view1 (retail reads r3 of a void definition), em_flag_0x8AD_ck (the other enemy units rely on the stale void declaration in unsplit/enemy.h; removing it breaks enemy/em008_prog.cpp), fn_80125FF0_c1 costs fn_8013BE60 98.31 -> 97.83.
  * RESIDUALS. Every row is written.
  *  - `fn_8013BE60` (+16 B): the in-loop exits (`return result`) each reload the result where retail branches to one
  *    shared `lha` (a goto shape, rule 8); this size difference shifts every later function, so it blocks a flip;
@@ -102,7 +102,6 @@
  * (the same direct call). */
 #define fn_801409C8_view1 ((void (*)(struct _ENEMY_WORK *, u8 *, u32, u32, s32))fn_801409C8)
 #define fn_8013BDE4_view1 ((s16 (*)(u8**, u8, s16*))fn_8013BDE4)
-#define fn_801321B0_view1 ((u32 (*)(_ENEMY_WORK*))em_flag_0x8AD_ck)
 
 /* --------------------------------------------------------------------------------------------- */
 /* The enemy work record.  Fields are listed at their real offsets; `pad_0xNNN` is only what the
@@ -2355,7 +2354,7 @@ s16 fn_8013FB9C(_ENEMY_WORK* self, u8* in) {                    /* 0x53 */
 
     switch (in[0]) {
     case 0:
-        if (fn_801321B0_view1(self) != 0) {
+        if (em_flag_0x8AD_ck(self) != 0) {
             break;
         }
         in += fn_801406E0(0x53, in[0]);
