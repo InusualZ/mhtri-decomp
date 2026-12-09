@@ -35,6 +35,7 @@ compile_commands.json
 *.exe
 
 /.lavish
+/.mwcc-tools/
 # /.pi/ stays ignored in full: it is agent scratch (notes, prompts, scratch), not repo content.
 /.pi/*
 # Local Claude settings and worktrees.
