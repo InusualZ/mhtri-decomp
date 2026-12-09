@@ -1419,6 +1419,8 @@ def main():
                    IGNODE_HELPER.strip() + "\n\n\nMWCC_OPCODE_INFO: list[MwccOpcodeInfo] = []\n\n\ndef load_opcode_info",
                    "ignode helper")
     src = sub_once(src, OPCODE_OLD, OPCODE_NEW, "opcode stride")
+    src = sub_once(src, "if NODE_NAMES:", "if NODE_NAMES or not MWCC_VERSION.nodenames_size:",
+                   "skip unavailable node name table")
     src = sub_once(src, GRAPH_OLD, GRAPH_NEW, "graph nodes")
     src = sub_once(src, GRAPH_TAIL_OLD, GRAPH_TAIL_NEW, "graph tail")
     src = sub_once(src, ASSIGNED_OLD, ASSIGNED_NEW, "assigned list")

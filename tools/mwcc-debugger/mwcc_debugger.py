@@ -390,7 +390,7 @@ NODE_NAMES: list[str] = []
 
 
 def load_node_names():
-    if NODE_NAMES:
+    if NODE_NAMES or not MWCC_VERSION.nodenames_size:
         return
 
     mem = gdb.selected_inferior().read_memory(

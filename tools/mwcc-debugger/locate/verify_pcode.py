@@ -194,6 +194,13 @@ def normalise(insns):
     out = []
     for mnemonic, operands in insns:
         text = operands.replace(" ", "")
+        # MWCC spells the record bit as a trailing CR0 destination.
+        if mnemonic in {"andi", "andis", "extsb", "rlwinm", "or"} and text.endswith(",cr0"):
+            mnemonic += "."
+            text = text[:-4]
+        if mnemonic == "clrlwi.":
+            dst, src, count = text.split(",")
+            mnemonic, text = "rlwinm.", f"{dst},{src},0,{count},31"
         text = re.sub(r"<[^>]*>", "", text)  # symbolic branch targets
         # an SDA21 operand's base is r0 in the dump and a literal `(0)` in the object (the linker writes r13/r2)
         text = text.replace(",r0,fixup[", ",fixup[")
@@ -224,6 +231,9 @@ def normalise(insns):
                 pass
         if mnemonic.startswith(PSQ_PREFIX):
             imms = imms[:1]
+        # MWCC displays some unsigned OR immediates as signed 16-bit values.
+        if mnemonic == "ori" and len(imms) == 1 and -0x8000 <= imms[0] < 0:
+            imms[0] += 0x10000
         out.append((mnemonic, regs, imms))
     return out
 
@@ -707,7 +717,7 @@ def main(argv=None) -> int:
     except KeyError as exc:
         print(
             f"verify_pcode: {exc} is not a compiler build this checker knows "
-            "(--version takes one of: Wii/1.3, GC/1.1, GC/2.6)",
+            "(pass the compiler build with --version)",
             file=sys.stderr,
         )
         return 2

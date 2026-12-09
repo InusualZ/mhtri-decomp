@@ -3,6 +3,7 @@ Spec: docs/tools/spec/mwcc-debugger.md. CLI: none (data module of mwcc_debugger.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, fields
+import hashlib
 from pathlib import Path
 from typing import Optional
 
@@ -299,12 +300,28 @@ _WII13_ROW = {
 # Used as the detection probe together with the CodeView blob.
 _WII13_SIGNATURE = bytes.fromhex("5356575583ec508b7c24648b47048b1f")
 
+# GC/3.0a5.2 has the later PCode/block layout but its own 496-entry opcode table.
+# The CodeGen driver stores gFunction just before +0x6880a; makepcblock's
+# first-block path at +0x182d71 stores the new block in pcbasicblocks.
+_GC30_ROW = dict(
+    layout="wii13", codegen_start_addr=0x6880A, codegen_end_addr=0x695BC,
+    gfunction_addr=0x3109B4, pcbasicblocks_addr=0x3108C8,
+    opcodeinfo_addr=0x2B52EC, opcodeinfo_size=496, opcodeinfo_stride=22,
+    supports_ast=False, supports_variables=False, linkname_needs_call=False,
+    pcode_breakpoints={
+        0x693E0: "before-regalloc", 0x693E5: "after-regalloc",
+        0x69400: "after-pseudo-op-expansion", 0x69564: "after-assembly",
+        0x69571: "after-switch-tables", 0x6957B: "after-code-labels",
+    },
+)
+
 # (version, RVA, required bytes).  Upstream probed ten bytes at 0x541BBC and
 # 0x58D224; the RVAs here are the same numbers minus the image base.
 _PROBES = [
     ("GC/1.1", 0x141BBC, b"Metrowerks"),
     ("GC/2.6", 0x18D224, b"Metrowerks"),
     ("Wii/1.3", 0x6BEF0, _WII13_SIGNATURE),
+    ("GC/3.0a5.2", 0x68750, bytes.fromhex("5356575583ec4c8b7c24608b47048b37")),
 ]
 
 # Data symbols that must agree with the Wii/1.3 row; checked at load time.
@@ -361,6 +378,8 @@ def row(name):
     locate/verify_pcode.py needs the breakpoint table on its own, because it is
     handed a dump and an object and has no executable to detect a build from.
     """
+    if name == "GC/3.0a5.2":
+        return dict(_GC30_ROW)
     if name == "Wii/1.3":
         return dict(_WII13_ROW)
     if name in _GC_ROWS:
@@ -374,6 +393,8 @@ def build(name, exe):
     """Instantiate a row and convert its RVAs to absolute VAs."""
     version = MwccVersion(name=name, **row(name))
     pe = Pe(exe)
+    if name == "GC/3.0a5.2" and hashlib.sha1(pe.data).hexdigest() != "79683505e7fc6bb63e5c169f21623df272dd2262":
+        raise ValueError("Unrecognized GC/3.0a5.2 executable")
     if version.image_base != pe.image_base:
         raise SystemExit(
             f"mwcc-debugger: the {name} version table assumes image base "

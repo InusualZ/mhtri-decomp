@@ -19,8 +19,16 @@ Supported compiler builds:
 | version  | status                                                            |
 |----------|-------------------------------------------------------------------|
 | `Wii/1.3`| **ported and verified here** - PCode dumps + register allocation   |
+| `GC/3.0a5.2` | Six backend PCode dumps, including before and after register allocation. Final panel dump verified against its compiled object. |
 | `GC/1.1` | address tables carried over from upstream; **not verified here**   |
 | `GC/2.6` | address tables carried over from upstream; **not verified here**   |
+
+For GC/3.0a5.2 the debugger recognizes the executable with SHA-1
+`79683505e7fc6bb63e5c169f21623df272dd2262`. Its opcode table contains 496
+entries. The last four dumps follow pseudo-op expansion, assembly, switch
+tables and code labels. Use `verify_pcode.py --version GC/3.0a5.2` when
+checking these dumps because the Wii build uses the same terminal pass name.
+AST, interference-graph and debugger variable dumps remain unavailable for GC/3.0a5.2.
 
 ## Install: a gdb that can debug a 32-bit Windows process
 

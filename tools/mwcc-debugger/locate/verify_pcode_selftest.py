@@ -142,6 +142,9 @@ def fixture_object(tmp) -> Path:
 
 
 def rows(tmp):
+    signed, unsigned, different = vp.normalise([
+        ("ori", "r0,r0,-0x8000"), ("ori", "r0,r0,32768"), ("ori", "r0,r0,32769")])
+    yield "ORI compares its unsigned immediate field", (vp.same(signed, unsigned), vp.same(signed, different)), (True, False)
     have_binutils = AS.exists() and OBJDUMP.exists()
     obj = fixture_object(tmp) if have_binutils else None
 
