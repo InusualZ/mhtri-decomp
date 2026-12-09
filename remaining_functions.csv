@@ -355,7 +355,6 @@ size_bytes,unit,function,match_percent,address
 404,Network/NetworkWiiMediator,setGameInfo2d1c,99.8515,0x80416620
 404,Pl/pl_act,pl_parts_refresh,99.2079,0x8027350C
 404,Pl/pl_motion,field_scene_main,98.8614,0x8028E0B8
-404,Runtime.PPCEABI.H/TRK_interrupt_vectors,gTRKInterruptVectorTable,99.9505,0x80004380
 408,DWCi/darray,ArraySearch,95.6372,0x8050B180
 408,ef/eft052,eft052_place,99.7059,0x803589A8
 408,homebutton/hbm_anim_record,onPaneEvent__12HbmAnimPanelFUlPCc,98.7745,0x80557910
