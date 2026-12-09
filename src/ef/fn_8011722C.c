@@ -14,6 +14,7 @@
  *   the `u16` parameter before `work->chara[0]` is loaded.
  *   `EftJob`/`EftCharaWork` are this unit's view of `job->work_0x38`; the kind-0 functions view the same block as 32
  *   `MHchar*` slots and two `s16` counters.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): fn_80116FCC_c1 (no direct call compiles against the owner header); fn_80117074_c1 (no direct call compiles against the owner header).
  */
 
 #include "ef/fn_80116FCC.h" /* fn_80116FCC (rule 2: the owner's header) */

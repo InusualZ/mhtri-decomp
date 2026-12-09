@@ -45,6 +45,7 @@
  *            divergence insn 16: retail `mr r5, r27` vs ours `mr r6, r27`
  * FLAGS. lb_equip_detail_blade_draw takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
  * SHAPES. `lb_award_check_all` declares its locals in the order the register-allocation simulation (regsim) names.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lb_unlock_cond_last_ck_c1 (direct call regresses 1 function(s), first lb_talk_unlock_row_find 100.00 -> 96.67).
  */
 #include "types.h"
 

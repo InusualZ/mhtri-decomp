@@ -52,6 +52,7 @@
  *   the shared `eft_light_trail_update` call. Masking the 16-bit yaw sum explicitly keeps yaw in r30.
  *   The light-kind blocks fill both `color_a` and `color_b` (the dead `color_a` stores go, the shared
  *   `+1`/`+2` offsets keep retail's `lbzx`).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): coll_wall_slide_c1 (no direct call compiles against the owner header).
  */
 
 #include "types.h"
@@ -108,7 +109,6 @@
 #include "sound/sound_job_request.h"
 
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_state_flags_set_c1 ((void (*)(_EFT*, s32, s32))eft_state_flags_set)
 #define coll_wall_slide_c1 ((s32 (*)(VEC3*, VEC3*, f32, VEC3*, u32, u16, u8, u8))coll_wall_slide)
 
 /* ---- the per-family work block `_EFT::work_0x38` points at ---- */
@@ -281,7 +281,7 @@ void eft_spawn_pos_in_area(VEC3* arg0, u8 arg1, u8 arg2, u32 arg3, f32 farg0)
             eft->area_0x44 = arg1;
             eft->release_0x40 = eft_area_effect_release;
             eft->dispatch_0x34 = eft_area_effect_dispatch;
-            eft_state_flags_set_c1(eft, 0, 0);
+            eft_state_flags_set(eft, 0, 0);
             if (event_demo_ck() == 1) {
                 eft->demo_flag_0x08 = 1;
             }
@@ -413,7 +413,7 @@ void eft_pl_weapon_follow_spawn(_PLW* self)
         work->field_0x68 = self->ground_y_0x060;
         work->field_0x6C = self->motion_vel_0x7C;
         mhchar_joint_mtx_get(EFT_PL_CHR(self), 7, &work->body_0x34.matrix_0x34);
-        eft_state_flags_set_c1(eft, 1, 4);
+        eft_state_flags_set(eft, 1, 4);
     }
 }
 
@@ -444,7 +444,7 @@ _EFT* eft_light_spawn(_PLW* source, u8 arg1, s32 arg2, s32 arg3)
     eft->flag_0x01 = 1;
     eft->field_0x03 = 0x12;
     eft->timer_0x0C = 0;
-    eft_state_flags_set_c1(eft, 1, 0);
+    eft_state_flags_set(eft, 1, 0);
     switch ((u8)arg2) {
     case 0:
         eft->source_0x30 = source;

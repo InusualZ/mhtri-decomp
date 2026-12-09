@@ -57,10 +57,6 @@
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers */
 #include "ef/fn_80114E34_types.h"
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_res_model_get_c1 ((void* (*)(void))eft_res_model_get)
-#define eft_res_slot_get_c1 ((_EFT* (*)(u32))eft_res_slot_get)
-#define eft_state_flags_set_c1 ((void (*)(_EFT*, u8, u8))eft_state_flags_set)
-#define eft_res_models_spawn_c1 ((void (*)(void*, void*, u32, s32, u32))eft_res_models_spawn)
 
 #include "MTX/mtx.h" /* Vec (rule 1) */
 
@@ -136,7 +132,7 @@ extern "C" void eft023_area_fx_set(void)
     s32 map;
     s32 id;
 
-    effect = eft_res_slot_get_c1(0x4C);
+    effect = (_EFT*)eft_res_slot_get(0x4C);
     if (effect == 0) {
         return;
     }
@@ -153,7 +149,7 @@ extern "C" void eft023_area_fx_set(void)
         }
     }
     for (i = 0; i < work->count; i++) {
-        work->models[i] = (MHchar*)eft_res_model_get_c1();
+        work->models[i] = (MHchar*)eft_res_model_get();
         if (work->models[i] == 0) {
             eft_res_slot_release(effect);
             return;
@@ -162,7 +158,7 @@ extern "C" void eft023_area_fx_set(void)
     effect->source_0x30 = 0;
     effect->dispatch_0x34 = fn_8011689C;
     effect->field_0x03 = 23;
-    eft_state_flags_set_c1(effect, 8, 0);
+    eft_state_flags_set(effect, 8, 0);
 }
 
 /* Releases the eft023 record's character handles. */
@@ -298,7 +294,7 @@ extern "C" void fn_80116B00(_EFT* self)
             (s32)(u16)(s32)(0.5f + ((65536.0f * (f * work->tables[i]->field_0x14)) / 360.0f)) +
             work->tables[i]->field_0x12;
         work->models[i]->move(0);
-        eft_res_models_spawn_c1(self, &work->models[i], 2, 1, 0);
+        eft_res_models_spawn(self, (void**)&work->models[i], 2, 1, NULL);
     }
 }
 
@@ -321,13 +317,13 @@ extern "C" void fn_80116DA0(_EFT* self)
 /* Creates the eft024 job record. */
 extern "C" void eft023_area_fx2_set(void)
 {
-    _EFT* effect = eft_res_slot_get_c1(0x84);
+    _EFT* effect = (_EFT*)eft_res_slot_get(0x84);
 
     if (effect != 0) {
         effect->source_0x30 = 0;
         effect->dispatch_0x34 = fn_80116FDC;
         effect->field_0x03 = 24;
-        eft_state_flags_set_c1(effect, 8, 0);
+        eft_state_flags_set(effect, 8, 0);
         effect->flag_0x01 = 1;
         effect->area_0x44 = get_now_areano();
     }
@@ -336,7 +332,7 @@ extern "C" void eft023_area_fx2_set(void)
 /* Allocates one eft024 character slot. */
 extern "C" void* fn_80116E14(s16 unused)
 {
-    return eft_res_slot_get_c1(0x20);
+    return (_EFT*)eft_res_slot_get(0x20);
 }
 
 /* Adds one character to the eft024 job's free slot. */
@@ -357,7 +353,7 @@ extern "C" void fn_80116E1C(_EFT* self, s16 type, s32 unused_arg)
     effect->field_0x03 = 24;
     effect->type_0x02 = (u8)type;
     effect->dispatch_0x34 = fn_80116FDC;
-    eft_state_flags_set_c1(effect, 8, 0);
+    eft_state_flags_set(effect, 8, 0);
     effect->area_0x44 = get_now_areano();
     work->slots[slot] = effect;
     work->per_type[type - 1]++;

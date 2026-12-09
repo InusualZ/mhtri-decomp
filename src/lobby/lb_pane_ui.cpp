@@ -108,6 +108,7 @@
  * SHAPES. `lb_my_set_list_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
  * SHAPES. lb_box_grid_draw: `count` and `marked` are `s32` holding a record count and a picked index (small values; 95.65 against 94.99 as `s16`, size 2348 B against 2356 B target, same as `s16`).
  * SHAPES. lb_entry_pane_menu_step declares its locals in the order regsim plan 1 gave (98.90 -> 99.03).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lb_choice_draw_c1 (no direct call compiles against the owner header); lb_help_num_put_c1 (direct call regresses 2 function(s), first lb_box_grid_draw 95.65 -> 95.47).
  */
 #include "types.h"
 #include "id_value.h"

@@ -33,7 +33,6 @@
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_state_flags_set_c1 ((void (*)(_EFT*, u8, u8))eft_state_flags_set)
 
 /* ---------------------------------------------------------------------------------------------------
  * engine types the mangled callees encode
@@ -763,7 +762,7 @@ extern "C" _EFT* fn_80104A68(u32 id, u8 type, f32 scale, u8 area)
     effect->field_0x03 = 9;
     effect->type_0x02 = type;
     effect->area_0x44 = area;
-    eft_state_flags_set_c1(effect, 0, 0);
+    eft_state_flags_set(effect, 0, 0);
     effect->release_0x40 = fn_80104B54;
     effect->dispatch_0x34 = fn_80104B94;
     if (event_demo_ck() == 1) {

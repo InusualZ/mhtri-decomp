@@ -18,7 +18,7 @@ void eft013_set(struct _PLW* plw, u8 type);
 extern "C" {
 #endif
 void eft013_set_pl_model(struct _EFT013_PL* self, u8 type);
-void eft013_spark_spawn(struct _EFT013_PL* self);
+void eft013_spark_spawn(struct _EFT013_PL* self, f32 unused);
 #ifdef __cplusplus
 }
 #endif

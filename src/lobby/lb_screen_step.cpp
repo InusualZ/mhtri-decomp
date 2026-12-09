@@ -13,7 +13,7 @@
  *   `kakou_data` and `deco_sei_tbl_ptr` are the map's names (make, upgrade and decoration recipe tables), and
  *   `lb_screen15_step` was named by the hub pass.  GUESS (from each body and its callers): every `lb_smith_*` function,
  *   `lb_smith_menu_tmpls` and every `LbSmith*` type; the foreign callees this unit named are in the name registry.
- * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: lobby_net_profile_part1_send, lb_kakou_icon_build, lb_equip_cell_draw (arity or types differ from the owner's prototype, no direct call compiles); chk_pointer_c1 costs lb_smith_pl_turn_step 96.86 -> 95.14; lb_equip_page_draw_c1 costs lb_smith_make_draw 100 -> 98.97; menu_text_block_center_x_c1 costs lb_smith_attach_goods_draw 100 -> 99.25; lb_cmd_pressed_ck_c1 costs lb_smith_attach_step 100 -> 99.13.
+ * RESIDUALS (call-shape casts). remaining casts, each measured by direct-call trial: lobby_net_profile_part1_send, lb_kakou_icon_build, lb_equip_cell_draw (arity or types differ from the owner's prototype, no direct call compiles); chk_pointer costs lb_smith_pl_turn_step 96.86 -> 95.14; lb_equip_page_draw_c1 costs lb_smith_make_draw 100 -> 98.97; menu_text_block_center_x_c1 costs lb_smith_attach_goods_draw 100 -> 99.25; lb_cmd_pressed_ck costs lb_smith_attach_step 100 -> 99.13.
  * RESIDUALS. Register colouring or instruction scheduling only, unless noted:
  *  - `lb_smith_make_page_build`, `lb_smith_detach_list_build`: the loop's saved registers (the declaration orders are the best a hill climb found);
  *  - `lb_smith_deco_draw`, `lb_smith_attach_draw`, `lb_smith_detach_draw`, `lb_smith_kakou_draw`: retail computes the
@@ -46,6 +46,7 @@
  * SHAPES. `lb_smith_kakou_step` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. lb_smith_make_step declares its locals in the order regsim plan 1 gave (99.98 -> 100).
  * SHAPES. `lb_smith_kakou_open` picks its list slot with an if/else assignment of the `u8` (a `?:` narrows through r0).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lobby_net_profile_part1_send_c1 (no direct call compiles against the owner header); lb_kakou_icon_build_c1 (no direct call compiles against the owner header); lb_equip_cell_draw_c1 (no direct call compiles against the owner header); lb_equip_page_draw_c1 (direct call regresses 1 function(s), first lb_smith_make_draw 100.00 -> 98.97); menu_text_block_center_x_c1 (direct call regresses 1 function(s), first lb_smith_attach_goods_draw 100.00 -> 99.25).
  */
 #include "types.h"
 
@@ -292,12 +293,10 @@ LbSmithRecipe* deco_sei_tbl_ptr;
 /* Call views (the `_c1` convention): retail passes the user data to the profile send, whose owner declares no
  * parameter. */
 #define lobby_net_profile_part1_send_c1 ((s32 (*)(u8*))lobby_net_profile_part1_send)
-#define chk_pointer_c1 ((u32 (*)(void))chk_pointer)
 #define lb_kakou_icon_build_c1 ((u16 (*)(_EQUIP*, s32, _EQUIP*, s32*))lb_kakou_icon_build)
 #define lb_equip_cell_draw_c1 ((void (*)(u16, _EQUIP*, u8))lb_equip_cell_draw)
 #define lb_equip_page_draw_c1 ((void (*)(struct LbScrollWork*, s32))lb_equip_page_draw)
 #define menu_text_block_center_x_c1 ((s16 (*)(char*, s16, s16, s16*))menu_text_block_center_x)
-#define lb_cmd_pressed_ck_c1 ((u32 (*)(u16))lb_cmd_pressed_ck)
 
 extern "C" {
 
@@ -698,7 +697,7 @@ void lb_smith_pl_turn_step(_PLW* plw)
 {
     u16 press;
 
-    if (chk_pointer_c1() != 1) {
+    if ((u32)chk_pointer() != 1) {
         if (lobby_net_busy_ck() == 1) {
             return;
         }
@@ -1470,7 +1469,7 @@ s32 lb_smith_attach_step(LbSmithWork* self)
     switch (self->step_0x001) {
     case 0:
         if (lb_entry_pane_menu_step((struct LbEntryPane*)pane, 0, 0) == 0) {
-            if (lb_cmd_pressed_ck_c1(0x10) == 1) {
+            if ((u32)lb_cmd_pressed_ck(0x10) == 1) {
                 pane->box_0x01E = lb_digit_pane_value((struct LbEntryPane*)pane);
                 box = &SMITH_USER->box_0x0E00[pane->box_0x01E];
                 if (box->kind != 0 && equip_deco_slots_free(box) != 0) {
@@ -1485,7 +1484,7 @@ s32 lb_smith_attach_step(LbSmithWork* self)
                 }
                 lb_scroll_kind_set(&self->scroll_0x154,
                                    self->tab_kinds_0x12C[self->tab_list_0x134.cursor_0x00]);
-            } else if (lb_cmd_pressed_ck_c1(0x20) == 1) {
+            } else if ((u32)lb_cmd_pressed_ck(0x20) == 1) {
                 sysSE_req(1);
                 ret = 2;
             } else {
@@ -1509,7 +1508,7 @@ s32 lb_smith_attach_step(LbSmithWork* self)
             }
         } else {
             self->held_0x005 = 0;
-            if (lb_cmd_pressed_ck_c1(0x10) == 1) {
+            if ((u32)lb_cmd_pressed_ck(0x10) == 1) {
                 if (self->decos_0x324[self->cursor_0x00C].flags_0x0E == 0) {
                     self->step_0x001 = 2;
                     self->confirm_0x200 = 0;
@@ -1517,7 +1516,7 @@ s32 lb_smith_attach_step(LbSmithWork* self)
                 } else {
                     sysSE_req(2);
                 }
-            } else if (lb_cmd_pressed_ck_c1(0x20) == 1) {
+            } else if ((u32)lb_cmd_pressed_ck(0x20) == 1) {
                 self->step_0x001 = 0;
                 sysSE_req(1);
             } else if (lobby_cmd_release_ck(0xC00) != 0) {
@@ -1655,7 +1654,7 @@ s32 lb_smith_detach_step(LbSmithWork* self)
     switch (self->step_0x001) {
     case 0:
         if (lb_entry_pane_menu_step((struct LbEntryPane*)&self->pane_0x3A4, 0, 0) == 0) {
-            if (lb_cmd_pressed_ck_c1(0x10) == 1) {
+            if ((u32)lb_cmd_pressed_ck(0x10) == 1) {
                 self->pane_0x3A4.box_0x01E = lb_digit_pane_value((struct LbEntryPane*)&self->pane_0x3A4);
                 box = &SMITH_USER->box_0x0E00[self->pane_0x3A4.box_0x01E];
                 if (box->kind != 0 && equip_deco_count(box) != 0) {
@@ -1670,7 +1669,7 @@ s32 lb_smith_detach_step(LbSmithWork* self)
                 }
                 lb_scroll_kind_set(&self->scroll_0x154,
                                    self->tab_kinds_0x12C[self->tab_list_0x134.cursor_0x00]);
-            } else if (lb_cmd_pressed_ck_c1(0x20) == 1) {
+            } else if ((u32)lb_cmd_pressed_ck(0x20) == 1) {
                 sysSE_req(1);
                 ret = 2;
             } else {
@@ -1694,7 +1693,7 @@ s32 lb_smith_detach_step(LbSmithWork* self)
             }
         } else {
             self->held_0x005 = 0;
-            if (lb_cmd_pressed_ck_c1(0x10) == 1) {
+            if ((u32)lb_cmd_pressed_ck(0x10) == 1) {
                 if (self->decos_0x324[self->cursor_0x00C].flags_0x0E == 0) {
                     self->step_0x001 = 2;
                     self->confirm_0x200 = 0;
@@ -1702,7 +1701,7 @@ s32 lb_smith_detach_step(LbSmithWork* self)
                 } else {
                     sysSE_req(2);
                 }
-            } else if (lb_cmd_pressed_ck_c1(0x20) == 1) {
+            } else if ((u32)lb_cmd_pressed_ck(0x20) == 1) {
                 self->step_0x001 = 0;
                 sysSE_req(1);
             } else if (lobby_cmd_release_ck(0xC00) != 0) {
@@ -1983,7 +1982,7 @@ s32 lb_smith_kakou_step(LbSmithWork* self)
     case 0:
         if (lb_page_record_empty_ck(self->plw_0x204) != 0 &&
             lb_entry_pane_menu_step((struct LbEntryPane*)&self->pane_0x3A4, 0, 0) == 0) {
-            if (lb_cmd_pressed_ck_c1(0x10) == 1) {
+            if ((u32)lb_cmd_pressed_ck(0x10) == 1) {
                 pane->box_0x01E = lb_digit_pane_value((struct LbEntryPane*)pane);
                 box = &SMITH_USER->box_0x0E00[pane->box_0x01E];
                 self->kind_0x007 = box->kind;
@@ -2002,7 +2001,7 @@ s32 lb_smith_kakou_step(LbSmithWork* self)
                 } else {
                     sysSE_req(2);
                 }
-            } else if (lb_cmd_pressed_ck_c1(0x20) == 1) {
+            } else if ((u32)lb_cmd_pressed_ck(0x20) == 1) {
                 sysSE_req(1);
                 ret = 2;
             } else {

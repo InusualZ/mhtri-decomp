@@ -193,7 +193,7 @@ void pl_motion_scratch_clear(struct _PLW* self);
 /* 0x8027E220 - whether the player holds an act its hit filter respects; the second parameter is never read. */
 u32 pl_act_held_ck(struct _PLW* self, s32 unused);
 void pl_held_item_refresh(struct _PLW* self);
-u32 pl_act_dash_input_ck(void);
+u32 pl_act_dash_input_ck(struct _PLW* self);
 void pl_stun_tick(struct _PLW* self);
 void pl_attack_up_set(struct _PLW* self, s32 arg1, s8 arg2);
 u32 pl_defense_up_set(struct _PLW* self, s32 arg1, s8 arg2);

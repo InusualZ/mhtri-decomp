@@ -230,7 +230,6 @@ size_bytes,unit,function,match_percent,address
 272,WPAD/wpad,wpadUpdateRadioSensitivity,99.7794,0x804EB9E0
 272,enemy/em004_act,em004_state_act_arm,98.3824,0x801C2A78
 272,enemy/em007_act,em007_model_copy_bind_nodes,99.9412,0x801E0974
-272,enemy/em034_prog,fn_801B4694,88.8971,0x801B4694
 272,homebutton/hbm_text_panel,hbmPanelSetItemCaret,99.3382,0x80542C7C
 272,lobby/lb_npc,lb_npc_map_setup,99.8529,0x801FC8F0
 272,stage/stg_w,stage_area_colour_update,99.9265,0x802B2E2C

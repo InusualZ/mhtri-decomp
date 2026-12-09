@@ -50,6 +50,7 @@
  *   an `s16` parameter; row 99.02 %).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_kakou_source_draw: scope 3
  *   order `row`, `i`.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): item_species_name_str (no direct call compiles against the owner header).
  */
 #include "types.h"
 

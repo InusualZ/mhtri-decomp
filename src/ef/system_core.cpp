@@ -73,6 +73,7 @@
  *   (the section's 8-byte tail).
  * SHAPES. `work_stack_alloc` reads the block count once into a `u8 n` for the bottom-side bound test and the live-flag
  *   store (the other block-table stores re-read `count_0x20`, as retail does).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): snd_se_level_set_c1 (direct call regresses 1 function(s), first hbm_sound_fade_in 100.00 -> 97.56); movie_playing_ck_c1 (direct call regresses 1 function(s), first hbm_control 100.00 -> 98.85).
  */
 
 #include "types.h"

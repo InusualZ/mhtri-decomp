@@ -28,6 +28,7 @@
  *   `extsb`; `u8` parameters stored raw and compared through `(u8)` keep retail's one `clrlwi`.
  */
 
+#include "ef/eft_res_models_spawn.h" /* eft_res_models_spawn (rule 2: the owner's header) */
 #include "ef/eft_res_spawn_gate_ck.h" /* eft_res_spawn_gate_ck (rule 2: the owner's header) */
 #include "ef/eft_state_flags_set.h" /* eft_state_flags_set (rule 2: the owner's header) */
 #include "ef/eft_res_model_get.h" /* eft_res_model_get (rule 2: the owner's header) */
@@ -54,8 +55,6 @@
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 /* fn_800F9DF4_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */
-/* fn_800F93D8_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */
-#define fn_800F93D8_view1 ((void (*)(void*, void*, u32, s32, u32))eft_res_models_spawn)
 /* fn_800F8788_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */
 
 #pragma peephole off
@@ -155,7 +154,6 @@ void* eft_res_slot_get(u32 pool);
 void eft_res_slot_release(void* self);
 void eft_res_models_release(void* p, s32 mode);
 
-void eft_res_models_spawn(void* self, nw4r::ef::Effect** effects, s32 count, s32 mode, void* arg);
 bool eft_water_state_ck(void* self);
 /* untyped: an opaque handle passed through (the effect record is only handed on) */
 
@@ -419,7 +417,7 @@ extern "C" void eft002_pair_spawn(nw4r::math::VEC3* pos, u32 type, _EFT001_SRC* 
         effect->source_0x30 = src->owner_0x10->handle_0x0C;
         break;
     }
-    eft_state_flags_set((struct EftFrameState*)effect, 0, 4);
+    eft_state_flags_set((struct _EFT*)effect, 0, 4);
     effect->release_0x40 = fn_800FC384;
     effect->dispatch_0x34 = fn_800FC428;
 }
@@ -455,7 +453,7 @@ extern "C" void eft_model_effect_spawn(nw4r::math::VEC3* pos, u32 type, u8 field
     work->value_0x18 = scale;
     effect->field_0x07 = 4;
     effect->field_0x06 = 0;
-    eft_state_flags_set((struct EftFrameState*)effect, 0, 4);
+    eft_state_flags_set((struct _EFT*)effect, 0, 4);
     effect->release_0x40 = fn_800FC384;
     effect->dispatch_0x34 = fn_800FC428;
 }
@@ -515,7 +513,7 @@ extern "C" _EFT* fn_800FC27C(nw4r::math::VEC3* pos, u32 type, u32 param, u8 area
     effect->pos_0x18 = *pos;
     effect->rot_0x24.y = param;
     effect->area_0x44 = area;
-    eft_state_flags_set((struct EftFrameState*)effect, 0, 4);
+    eft_state_flags_set((struct _EFT*)effect, 0, 4);
     return effect;
 }
 
@@ -919,7 +917,7 @@ extern "C" void fn_800FCA54(_EFT* self)
         change_color_eff(work->effect_0x04, &self->pos_0x18, work->color_0x14);
         break;
     }
-    eft_res_models_spawn(self, (nw4r::ef::Effect**)&work->effect_0x04, 1, work->count, NULL);
+    eft_res_models_spawn((_EFT*)self, (void**)&work->effect_0x04, 1, work->count, NULL);
 }
 
 /* Walks the effect's particle-manager pool through `ForeachParticleManager`. */
@@ -986,7 +984,7 @@ extern "C" void fn_800FCED4(struct _EFT* eft)
 
     change_paramscale_eff(work->effect, work->paramscale);
     if (effect_move(work->effect) != 0) {
-        fn_800F93D8_view1(self, &work->effect, 1, work->count, 0);
+        eft_res_models_spawn((_EFT*)self, (void**)&work->effect, 1, work->count, NULL);
     }
     self->frame_0x10++;
 
@@ -1047,7 +1045,7 @@ extern "C" void fn_800FCED4(struct _EFT* eft)
     mtx34_set_trans(&mtx_b, &self->pos_0x18);
     mtx34_concat_assign(&mtx_b, &mtx_a);
     work->model->move2(&mtx_b, 0);
-    fn_800F93D8_view1(self, &work->model, 2, 1, 0);
+    eft_res_models_spawn((_EFT*)self, (void**)&work->model, 2, 1, NULL);
 }
 
 /* Bumps the effect's `byte_5` state index. */
@@ -1121,7 +1119,7 @@ void eft002_set(_PLW* self, u8 type, u8 param, f32 scale)
     effect->timer_0x0C = 0;
     effect->flag_0x01 = 1;
     effect->area_0x44 = self->area_0x16;
-    eft_state_flags_set((struct EftFrameState*)effect, 0, 0);
+    eft_state_flags_set((struct _EFT*)effect, 0, 0);
     effect->release_0x40 = fn_800FD4A8;
     effect->dispatch_0x34 = fn_800FD4E4;
 }
@@ -1145,7 +1143,7 @@ void eft002_set_shell(_SHELL_W* self, u8 type, f32 scale, long id)
     effect->field_0x03 = 2;
     effect->area_0x44 = self->area_0x08;
     effect->flag_0x01 = 1;
-    eft_state_flags_set((struct EftFrameState*)effect, 0, 0);
+    eft_state_flags_set((struct _EFT*)effect, 0, 0);
     effect->release_0x40 = fn_800FD4A8;
     effect->dispatch_0x34 = fn_800FD4E4;
 }

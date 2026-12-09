@@ -12,6 +12,7 @@
  *   callers.  The map has only `fn_` stems for the rest, so plain definitions are `extern "C"`.
  * RESIDUALS. none.
  * SHAPES. the 76-byte work block `eft_res_slot_get(76)` pools (`Eft034Work`).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): EFT_GROUND_BURST (direct call regresses 1 function(s), first fn_802F3D94 100.00 -> 95.90).
  */
 
 #include "types.h"

@@ -52,7 +52,6 @@
 #include "ef/eft_res.h" /* eft_res_slot_get, eft_res_slot_release, eft_res_model_get, eft_res_models_release,
                          * eft_res_models_spawn, res_eft_model_create (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_state_flags_set_c1 ((void (*)(void*, u8, u8))eft_state_flags_set)
 
 /* ---------------------------------------------------------------------------------------------------
  * the two per-family `_EFT::work_0x38` blocks
@@ -248,7 +247,7 @@ extern "C" void eft_pl_hit_light_spawn(_PLW* source)
     work->scale_0x44 = 1.0f;
     eft->area_0x44 = source->area_0x16;
     work->count2_0x30 = 5;
-    eft_state_flags_set_c1(eft, 1, 0);
+    eft_state_flags_set((struct _EFT*)eft, 1, 0);
 }
 
 /* The parameterised one-light player effect. */
@@ -270,7 +269,7 @@ extern "C" void eft_stun_set(void* source, u32 id, nw4r::math::VEC3* vec, f32 sc
     work->scale_0x44 = scale;
     eft->area_0x44 = ((_EFT_ENEMY_VIEW*)source)->field_0x1e1;
     work->count2_0x30 = 5;
-    eft_state_flags_set_c1(eft, 1, 0);
+    eft_state_flags_set((struct _EFT*)eft, 1, 0);
 }
 
 /* The five-light player effect with a raised offset. */
@@ -294,7 +293,7 @@ extern "C" void eft_npc_aura_create(void* source)
     work->scale_0x44 = 1.0f;
     eft->area_0x44 = ((_EFT_ENEMY_VIEW*)source)->field_0x1a4;
     work->count2_0x30 = 5;
-    eft_state_flags_set_c1(eft, 1, 0);
+    eft_state_flags_set((struct _EFT*)eft, 1, 0);
 }
 
 /* The release hook: frees the effect's pooled handles and clears the count. */

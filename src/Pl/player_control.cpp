@@ -35,6 +35,7 @@
  * SHAPES. `pl_part_model_bind` keeps the part index copy `p` in a `u8` (the `u8 part` parameter, 0..0xFF).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: player_move_start_ck: scope 0
  *   order `i`, `slot`, `pending`, `obj`, `work` | pl_part_model_bind: scope 11 order `dst`, `src`.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): pl_net_slot_bind_c1 (direct call regresses 1 function(s), first init_player_work__Fv 100.00 -> 96.98); se_entry_request_c1 (no direct call compiles against the owner header).
  */
 
 #include "types.h"
@@ -124,9 +125,7 @@ s32 pl_obj_ready_ck(_PLOBJ* obj);
 /* `pl_net_slot_bind` with the slot passed as a full word, as these callers pass it. */
 #define pl_net_slot_bind_c1 ((void (*)(_PLW*, s32))pl_net_slot_bind)
 /* `isServerSlotOccupied` read back as an unsigned flag, as these callers compare it. */
-#define isServerSlotOccupied_c1 ((u32 (*)(u8))isServerSlotOccupied)
 /* `isCityMode` read back as an unsigned flag, as this caller compares it. */
-#define isCityMode_c1 ((u32 (*)(void))isCityMode)
 /* `se_entry_request` with the player work as its sound source. */
 #define se_entry_request_c1 ((struct SeEntry* (*)(s32, _PLW*, void (*)(_PLW*, s32)))se_entry_request)
 
@@ -390,7 +389,7 @@ void init_player_work(void) {
         }
         return;
     }
-    if (isServerSelectState() == 1 || isCityMode_c1() == 1) {
+    if (isServerSelectState() == 1 || (u32)isCityMode() == 1) {
         for (i = 0; i < max; i++, plw++) {
             memset(plw, 0, sizeof(_PLW));
             if (GameMode_ck() == 2) {
@@ -400,7 +399,7 @@ void init_player_work(void) {
                         pl_physics_rebind(plw->physics_0x13C, plw);
                     }
                 }
-            } else if (GameMode_ck() == 3 || isServerSlotOccupied_c1(i) == 1 || i == (s8)my_player_no()) {
+            } else if (GameMode_ck() == 3 || (u32)isServerSlotOccupied(i) == 1 || i == (s8)my_player_no()) {
                 pl_net_slot_bind_c1(plw, i);
                 if (plw->physics_0x13C != NULL) {
                     pl_physics_rebind(plw->physics_0x13C, plw);

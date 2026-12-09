@@ -93,8 +93,8 @@
  *   C linkage keeps one symbol.  `AINPC_VIEW` names `ainpc_w` through the view; the setup functions read it directly
  *   where retail addresses `ainpc_w@l` and through a local pointer elsewhere.  Unifying the views removes the namespace.
  *  - A callee whose retail caller passes a wider or narrower type than its declaration is called through a `_c1`/`_u16`
- *    cast view (`quest_move_state_get_c1`, `em_roster_area_use_take_c1`,
- *    `AINPC_SELECTOR_SET`, `AINPC_ITEM_ID_GET`); one whose retail caller loads the float argument earlier is called
+ *    cast view (`quest_move_state_get_c1`, `em_roster_area_use_take`,
+ *    `AINPC_SELECTOR_SET`, `fn_802D89D4`); one whose retail caller loads the float argument earlier is called
  *    with the float moved forward (`AINPC_KEY_SPAWN`, `AINPC_FX_SPAWN`, playbook 178), and the view header spells
  *    `coll_wall_slide`, `vec3_move_damp`, `mhchar_motion_set` and `hit_data_apply` in their owners' parameter order.
  *  - Retail's signed `cmpwi` on a `u8` field or `u8` argument is a `switch` (the promoted operand,
@@ -118,6 +118,7 @@
  * RESIDUALS. mwcc-debugger dump, `fn_802D6A00`: regsim 1/7 callee-saved, 36/36 volatile, best plan cost 4; first
  *            divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`; size differs from retail (300 B vs 304 B)
  * SHAPES. ai_npc_item_stock_get declares `i` first after `self` (regsim's plan order; row 100 %).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): AINPC_FX_SPAWN (direct call regresses 3 function(s), first ai_npc_step83_arm 100.00 -> 97.24); quest_move_state_get_c1 (direct call regresses 1 function(s), first ainpc_start 100.00 -> 99.25); AINPC_SELECTOR_SET (direct call regresses 1 function(s), first fn_802D3398 98.09 -> 97.00); AINPC_KEY_SPAWN (direct call regresses 1 function(s), first fn_802D4248 100.00 -> 79.68).
  */
 
 #pragma optimization_level 4
@@ -563,7 +564,6 @@ namespace view_fn_802D0F34 {
 /* `quest_move_state_get` hands back a byte (its callers store r3 as is). */
 #define quest_move_state_get_c1 ((u8 (*)(void))quest_move_state_get)
 /* `em_roster_area_use_take` answers a byte (its callers test it with `clrlwi`). */
-#define em_roster_area_use_take_c1 ((u8 (*)(u8, nw4r::math::VEC3*, u32))em_roster_area_use_take)
 
 #pragma peephole off
 
@@ -989,7 +989,7 @@ void ai_npc_step4_arm(_AINPC_W* self, u8 arg)
             }
         } else {
             if (--self->timer_0x1AC == 0) {
-                switch (em_roster_area_use_take_c1(self->area, &self->pos_0x368, self->field_0x364)) {
+                switch ((u8)em_roster_area_use_take(self->area, (nw4r::math::VEC3*)(&self->pos_0x368), self->field_0x364)) {
                 case 1:
                     item = em_weight_table_pick((const EmWeightEntry*)self->field_0x364);
                     if (item != 0) {
@@ -9115,7 +9115,6 @@ void fn_802D1954(struct _AINPC_W* self)
 /* 0x802D1AFC - the weak-point roll: after the counter-attack window it picks one of the five
  * weak-point rates, bumps it and books the two hit effects. */
 /* `fn_802D89D4` read as a full word: retail masks its result at the argument, not at the return. */
-#define AINPC_ITEM_ID_GET ((u32 (*)(struct _AINPC_W*, u16))fn_802D89D4)
 
 void fn_802D1AFC(struct _AINPC_W* self)
 {
@@ -9137,7 +9136,7 @@ void fn_802D1AFC(struct _AINPC_W* self)
                 }
                 fn_802D40EC(self, id, (s16)-count);
                 if (self->field_0x42C != 0) {
-                    fn_802D40EC(self, (u16)AINPC_ITEM_ID_GET(self, self->field_0x42C), count);
+                    fn_802D40EC(self, (u16)fn_802D89D4(self, self->field_0x42C), count);
                 }
             }
         } else {

@@ -58,7 +58,6 @@
 #include "ef/mtx34_trans_get.h"
 #include "ef/mtx34_trans_add.h"
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_state_flags_set_c1 ((void (*)(Eft004*, s32, s32))eft_state_flags_set)
 
 /* `_PLW`, the player work record, comes from `Pl/plw.h` - one definition, in the owner's header (rule 1). */
 
@@ -349,7 +348,7 @@ extern "C" Eft004* fn_801007BC(_PLW* owner, u8 type, u8 area, u32 param, f32 a, 
     effect->rot_0x24.z = rot[2];
     effect->area_0x44 = area;
     effect->field_0x10 = 0;
-    eft_state_flags_set_c1((Eft004*)effect, 0, 0);
+    eft_state_flags_set((struct _EFT*)effect, 0, 0);
     effect->release_0x40 = (void (*)(_EFT*))fn_80100A30;
     effect->dispatch_0x34 = (void (*)(_EFT*))fn_80100A6C;
     return (Eft004*)effect;
@@ -835,7 +834,7 @@ extern "C" void eft004_hold_item_spawn(_PLW* self)
         } else {
             effect->byte_0x08 = 0;
         }
-        eft_state_flags_set_c1(effect, 1, 0);
+        eft_state_flags_set((struct _EFT*)effect, 1, 0);
         effect->release_0x40 = fn_80101738;
         effect->dispatch_0x34 = fn_80101774;
     }
@@ -858,7 +857,7 @@ extern "C" void eft004_scaled_spawn(nw4r::math::VEC3* pos, u8 area, f32 scale)
         effect->pos_0x18 = *pos;
         effect->timer_0x0C = 0;
         effect->field_0x10 = 0;
-        eft_state_flags_set_c1(effect, 1, 0);
+        eft_state_flags_set((struct _EFT*)effect, 1, 0);
         effect->release_0x40 = fn_80101738;
         effect->dispatch_0x34 = fn_80101774;
     }
@@ -1075,7 +1074,7 @@ extern "C" void eft004_area_set(u32 type)
         }
         effect->phase_0x03 = 6;
         effect->area_0x44 = area;
-        eft_state_flags_set_c1(effect, 0, 0);
+        eft_state_flags_set((struct _EFT*)effect, 0, 0);
     }
 }
 

@@ -53,6 +53,7 @@
  * FLAGS. snd_quest_bgm_set: scoped `#pragma optimization_level 4` (98.78 -> 100, size equal).
  * SHAPES. fn_800F06AC: `bank` is a `u16` holding the u8 bank index `p[1]` (it indexes the bank-name table).
  * SHAPES. `pl_weapon_se_bank_load` takes the hill-climbed declaration order.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): snd_se_level_set_c1 (direct call regresses 1 function(s), first set_SE_volume__FUc 100.00 -> 94.74).
  */
 
 #include "types.h"

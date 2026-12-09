@@ -25,6 +25,7 @@
  * SHAPES. Flags handed to `GetMenuFontColor`'s `bool` parameters are `bool` locals; the quest-mode range test is
  *   spelled `(u32)(mode - 3) > 3`; page 14's owned-title test is an inline helper (the `neg/or/srwi` retest).
  * SHAPES. menu_item_sub_page14_title_draw: `picked` is s16 (a u8 cursor index, 0..0xFF, used as an array index).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lb_title_owned_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #include "types.h"
@@ -77,7 +78,6 @@
 #include "menu/menu_item_sub_page16_draw.h"
 
 /* The callees this unit reads with another return width than their owners declare (the same direct call). */
-#define quest_field32C_ck_c1 ((u8 (*)(QuestRecord*))quest_field32C_ck)
 #define lb_title_owned_ck_c1 ((u32 (*)(LbEquipWork*, s16))lb_title_owned_ck)
 
 /* The user-data block behind `lobby_world_block`. */
@@ -987,7 +987,7 @@ u8 quest_info_reward_ck(s32 mode) {
         record = quest_record_find(lb_param_w.field_0x00);
         break;
     }
-    return quest_field32C_ck_c1(record);
+    return quest_field32C_ck(record);
 }
 
 /* 0x8036CB04 (0x7C): opens page 10, the quest info pages. */

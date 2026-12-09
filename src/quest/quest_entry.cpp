@@ -5612,7 +5612,7 @@ u16 quest_slot_word_get(QuestRecord* rec, u8 slot) {
 }
 
 /* Whether the row carries flag 0x100 or has its +0x32C byte set. */
-u32 quest_field32C_ck(QuestRecord* rec) {
+u8 quest_field32C_ck(QuestRecord* rec) {
     QuestRecord* row;
     if (rec == NULL) {
         row = quest_record_get();

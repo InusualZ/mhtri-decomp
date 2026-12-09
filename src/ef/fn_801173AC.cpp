@@ -86,7 +86,6 @@ void fn_80117DA4(_EFT* self);
 
 /* eft_res_model_get comes from the owner's header `ef/eft_res.h` (rule 2): this unit's local
  * `void*` copy collided with the owner's `u8*` definition once the header declared it. */
-s32 eft_res_spawn_gate_ck(_EFT* self, u32 flag);
 void mhchar_joint_mtx_get(void* mhchar, u32 joint, Mtx34* out);
 
 /* The unit's `.sdata`: the eft025 effect id per type. */

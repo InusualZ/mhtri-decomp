@@ -90,6 +90,7 @@
  *    resolvers fill) and `EquipListWork` are this unit's own; `PlSkillRec`/`PlWeaponRec`/`PlSlotRec`/`PlRgba`/
  *    `PlStatusSheet` live in `Pl/fn_8027D684.h`.
  * SHAPES. `skill_table_body_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): pl_weapon_stat_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_weapon_affinity_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_gun_clip_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_gun_recoil_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_gun_reload_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); pl_gun_deviation_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); equip_gun_clip_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #include "types.h"
@@ -129,19 +130,12 @@
 /* Call views of `Pl/pl_act.cpp` getters whose owner declarations (`Pl/fn_80273B14.h`) carry a wider return or an
  * untyped record: this screen's call sites read the narrow result (`s16`/`u8`) and the typed rows retail's code
  * shows, and pass `u8` error flags. */
-#define pl_weapon_stat_get_c1 \
-    ((s16 (*)(struct _PLW*, s32, u8, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_weapon_stat_get)
-#define pl_weapon_affinity_get_c1 \
-    ((s16 (*)(struct _PLW*, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_weapon_affinity_get)
-#define pl_gun_clip_get_c1 \
-    ((u8 (*)(struct _PLW*, u8, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_gun_clip_get)
+#define pl_weapon_stat_get_c1 ((s16 (*)(struct _PLW*, s32, u8, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_weapon_stat_get)
+#define pl_weapon_affinity_get_c1 ((s16 (*)(struct _PLW*, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_weapon_affinity_get)
+#define pl_gun_clip_get_c1 ((u8 (*)(struct _PLW*, u8, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_gun_clip_get)
 #define pl_gun_recoil_get_c1 ((u8 (*)(struct _PLW*, struct _EQUIP*, struct _EQUIP*, u8*))pl_gun_recoil_get)
 #define pl_gun_reload_get_c1 ((u8 (*)(struct _PLW*, struct _EQUIP*, struct _EQUIP*, u8*))pl_gun_reload_get)
-#define pl_gun_deviation_get_c1 \
-    ((f32 (*)(struct _PLW*, struct _EQUIP*, struct _EQUIP*, u8*))pl_gun_deviation_get)
-#define equip_slot_rec_get_c1 ((PlSlotRec* (*)(struct _EQUIP*))equip_slot_rec_get)
-#define equip_defense_get_c1 ((s16 (*)(struct _EQUIP*))equip_defense_get)
-#define equip_weapon_rec_get_c1 ((PlWeaponRec* (*)(struct _EQUIP*))equip_weapon_rec_get)
+#define pl_gun_deviation_get_c1 ((f32 (*)(struct _PLW*, struct _EQUIP*, struct _EQUIP*, u8*))pl_gun_deviation_get)
 #define equip_gun_clip_get_c1 ((u8 (*)(struct _EQUIP*, u8))equip_gun_clip_get)
 
 extern "C" int sprintf(s8*, const char*, ...);   /* 0x8045DECC, the OS Runtime's */
@@ -2657,7 +2651,7 @@ void armor_defense_block_draw(_PLW* plw, _EQUIP_INDEX* view, u16 anchor, u8 flag
             draw_sprite_idx(0x827, &pos);
         }
     }
-    rec = equip_slot_rec_get_c1(view->shown[0]);
+    rec = (PlSlotRec*)equip_slot_rec_get((struct _EQUIP*)view->shown[0]);
     if (rec != NULL) {
         if (rec->wear_flags & 4) {
             draw_sprite_idx(0x83C, &pos);
@@ -2681,7 +2675,7 @@ void armor_resist_block_draw(_PLW* plw, _EQUIP_INDEX* view, u16 anchor, u8 flags
     s16 value;
     u8 state;
 
-    equip_slot_rec_get_c1(view->shown[0]);
+    (PlSlotRec*)equip_slot_rec_get((struct _EQUIP*)view->shown[0]);
     value = 0;
     if (anchor == 0) {
         put_lsp_anchor_offset(0x83E, &pos, *off);
@@ -5525,7 +5519,7 @@ u8 equip_wear_check(_PLW* plw, _EQUIP_INDEX* view, u8 flags) {
         case 5:
         case 6:
             if (flags & 8) {
-                PlSlotRec* rec = equip_slot_rec_get_c1(shown);
+                PlSlotRec* rec = (PlSlotRec*)equip_slot_rec_get((struct _EQUIP*)shown);
                 if (plw->equipB.kind == 0xB) {
                     if (!(rec->wear_flags & 8)) {
                         ret = 6;
@@ -5571,17 +5565,17 @@ u8 equip_defense_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u16* out_value
     case 2:
         has_worn = view->worn[0]->item_id != 0;
         if (has_worn) {
-            worn_value = equip_defense_get_c1(view->worn[0]);
+            worn_value = equip_defense_get(view->worn[0]);
         }
         if (!has_worn) {
             flags &= ~8;
         }
-        value = equip_defense_get_c1(view->shown[0]);
+        value = equip_defense_get(view->shown[0]);
         ret |= 1;
         break;
     case 5:
     case 6:
-        value = equip_defense_get_c1(view->shown[0]);
+        value = equip_defense_get(view->shown[0]);
         ret |= 1;
         break;
     }
@@ -5673,16 +5667,16 @@ u8 equip_resist_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, s32 element, s1
         if (worn->item_id == 0) {
             flags &= ~8;
         } else {
-            rec = equip_slot_rec_get_c1(worn);
+            rec = (PlSlotRec*)equip_slot_rec_get((struct _EQUIP*)worn);
             EQUIP_RESIST(rec, element, worn_value);
         }
-        rec = equip_slot_rec_get_c1(shown);
+        rec = (PlSlotRec*)equip_slot_rec_get((struct _EQUIP*)shown);
         EQUIP_RESIST(rec, element, value);
         ret |= 1;
         break;
     case 5:
     case 6:
-        rec = equip_slot_rec_get_c1(shown);
+        rec = (PlSlotRec*)equip_slot_rec_get((struct _EQUIP*)shown);
         EQUIP_RESIST(rec, element, value);
         ret |= 1;
         break;
@@ -6187,12 +6181,12 @@ u8 gun_defense_bonus_get(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u32* out_value
     case 1:
     case 2:
         if ((u8)(worn_frame->kind + 0xF5) <= 2) {
-            rec = equip_weapon_rec_get_c1(worn_frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)worn_frame);
             if (rec != NULL) {
                 worn_value = rec->defense_bonus;
             }
         }
-        rec = equip_weapon_rec_get_c1(frame);
+        rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
         if (rec != NULL) {
             value = rec->defense_bonus;
         }
@@ -6201,28 +6195,28 @@ u8 gun_defense_bonus_get(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u32* out_value
     case 3:
     case 4:
         if (worn_frame->kind == 0xB) {
-            rec = equip_weapon_rec_get_c1(worn_frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)worn_frame);
             if (rec != NULL) {
                 worn_value = rec->defense_bonus;
             }
-            rec = equip_weapon_rec_get_c1(worn_barrel);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)worn_barrel);
             if (rec != NULL) {
                 worn_value += rec->defense_bonus;
             }
-            rec = equip_weapon_rec_get_c1(worn_stock);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)worn_stock);
             if (rec != NULL) {
                 worn_value += rec->defense_bonus;
             }
         }
-        rec = equip_weapon_rec_get_c1(frame);
+        rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
         if (rec != NULL) {
             value = rec->defense_bonus;
         }
-        rec = equip_weapon_rec_get_c1(barrel);
+        rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)barrel);
         if (rec != NULL) {
             value += rec->defense_bonus;
         }
-        rec = equip_weapon_rec_get_c1(stock);
+        rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)stock);
         if (rec != NULL) {
             value += rec->defense_bonus;
         }
@@ -6231,7 +6225,7 @@ u8 gun_defense_bonus_get(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u32* out_value
     case 5:
     case 6:
         if ((u8)(frame->kind + 0xF5) <= 2) {
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL) {
                 value = rec->defense_bonus;
             }
@@ -6241,15 +6235,15 @@ u8 gun_defense_bonus_get(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u32* out_value
     case 7:
     case 8:
         if (frame->kind == 0xB && barrel->kind == 0xC && stock->kind == 0xD) {
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL) {
                 value = rec->defense_bonus;
             }
-            rec = equip_weapon_rec_get_c1(barrel);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)barrel);
             if (rec != NULL) {
                 value += rec->defense_bonus;
             }
-            rec = equip_weapon_rec_get_c1(stock);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)stock);
             if (rec != NULL) {
                 value += rec->defense_bonus;
             }
@@ -6411,7 +6405,7 @@ u8 gun_reload_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u8* out_value) {
     case 2:
         if (frame->kind == 0xB || frame->kind == 0xD) {
             if (worn_frame->kind == 0xB || worn_frame->kind == 0xD) {
-                rec = equip_weapon_rec_get_c1(worn_frame);
+                rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)worn_frame);
                 if (rec != NULL) {
                     worn_value = rec->bonus_0x09;
                     if (worn_frame->kind == 0xB) {
@@ -6423,7 +6417,7 @@ u8 gun_reload_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u8* out_value) {
             } else {
                 flags &= ~8;
             }
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL) {
                 value = rec->bonus_0x09;
             }
@@ -6467,7 +6461,7 @@ u8 gun_reload_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u8* out_value) {
     case 5:
     case 6:
         if (frame->kind == 0xB || frame->kind == 0xD) {
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL) {
                 value = rec->bonus_0x09;
             }
@@ -6530,7 +6524,7 @@ u8 gun_recoil_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, s16* out_value) {
     case 2:
         if (frame->kind == 0xB || frame->kind == 0xD) {
             if (worn_frame->kind == 0xB || worn_frame->kind == 0xD) {
-                rec = equip_weapon_rec_get_c1(worn_frame);
+                rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)worn_frame);
                 if (rec != NULL) {
                     worn_value = (u8)rec->bonus_0x07;
                     if (worn_frame->kind == 0xB) {
@@ -6542,7 +6536,7 @@ u8 gun_recoil_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, s16* out_value) {
             } else {
                 flags &= ~8;
             }
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL) {
                 value = (u8)rec->bonus_0x07;
             }
@@ -6586,7 +6580,7 @@ u8 gun_recoil_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, s16* out_value) {
     case 5:
     case 6:
         if (frame->kind == 0xB || frame->kind == 0xD) {
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL) {
                 value = (u8)rec->bonus_0x07;
             }
@@ -6636,12 +6630,12 @@ void gun_recoil_level_get(_PLW* plw, _EQUIP* frame, _EQUIP* barrel, u8* level, u
     *level = 0;
     *icon = 0;
     *changed = 0;
-    rec = equip_weapon_rec_get_c1(frame);
+    rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
     if (rec != NULL) {
         *icon = gun_frame_recoil_icon[rec->recoil_kind];
         rating = gun_frame_recoil_rating[rec->recoil_kind];
     }
-    rec = equip_weapon_rec_get_c1(barrel);
+    rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)barrel);
     if (rec != NULL) {
         rating = (s8)(rating - gun_barrel_recoil_rating[rec->recoil_kind]);
     }
@@ -6777,24 +6771,24 @@ u8 gun_recoil_text_get(_PLW* plw, _EQUIP_INDEX* view, u8 flags, s8* out_text) {
     case 2:
         if (frame->kind == 0xB) {
             if (worn_frame->kind == 0xB) {
-                rec = equip_weapon_rec_get_c1(worn_frame);
+                rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)worn_frame);
                 if (rec != NULL) {
                     gun_recoil_kind_split(rec->recoil_kind, &worn_level, &icon);
                 }
             }
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL) {
                 gun_recoil_kind_split(rec->recoil_kind, &level, &icon);
                 ret |= 1;
             }
         } else if (frame->kind == 0xC) {
             if (worn_frame->kind == 0xC) {
-                rec = equip_weapon_rec_get_c1(worn_frame);
+                rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)worn_frame);
                 if (rec != NULL) {
                     worn_level = rec->recoil_kind;
                 }
             }
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL) {
                 level = rec->recoil_kind;
                 barrel_text = 1;
@@ -6829,13 +6823,13 @@ u8 gun_recoil_text_get(_PLW* plw, _EQUIP_INDEX* view, u8 flags, s8* out_text) {
     case 5:
     case 6:
         if (frame->kind == 0xB) {
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL) {
                 gun_recoil_kind_split(rec->recoil_kind, &level, &icon);
                 ret |= 1;
             }
         } else if (frame->kind == 0xC) {
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL) {
                 level = rec->recoil_kind;
                 barrel_text = 1;
@@ -6940,7 +6934,7 @@ u8 gun_slot_bonus_get(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u8* out_value) {
     case 5:
     case 6:
         if ((u8)(frame->kind + 0xF5) <= 2) {
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL && rec->bonus_0x06 != 0) {
                 value = rec->bonus_0x06;
                 ret |= 1;
@@ -6952,21 +6946,21 @@ u8 gun_slot_bonus_get(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u8* out_value) {
     case 7:
     case 8:
         if (frame->kind == 0xB) {
-            rec = equip_weapon_rec_get_c1(frame);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame);
             if (rec != NULL && rec->bonus_0x06 != 0) {
                 value = rec->bonus_0x06;
                 ret |= 1;
             }
         }
         if (barrel->kind == 0xC) {
-            rec = equip_weapon_rec_get_c1(barrel);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)barrel);
             if (rec != NULL && rec->bonus_0x06 != 0) {
                 value += rec->bonus_0x06;
                 ret |= 1;
             }
         }
         if (stock->kind == 0xD) {
-            rec = equip_weapon_rec_get_c1(stock);
+            rec = (PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)stock);
             if (rec != NULL && rec->bonus_0x06 != 0) {
                 value += rec->bonus_0x06;
                 ret |= 1;
@@ -7093,7 +7087,7 @@ u8 gun_ammo_usable_ck(_PLW* plw, _EQUIP_INDEX* view, u8 ammo, u8 flags) {
     case 1:
     case 2:
         if ((u8)(frame->kind + 0xF5) <= 1) {
-            if (gun_ammo_entry_find(equip_weapon_rec_get_c1(frame), ammo) != NULL) {
+            if (gun_ammo_entry_find((PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame), ammo) != NULL) {
                 ret |= 1;
             }
         }
@@ -7101,10 +7095,10 @@ u8 gun_ammo_usable_ck(_PLW* plw, _EQUIP_INDEX* view, u8 ammo, u8 flags) {
     case 3:
     case 4:
         if (frame->kind == 0xB && barrel->kind == 0xC && stock->kind == 0xD) {
-            if (gun_ammo_entry_find(equip_weapon_rec_get_c1(frame), ammo) != NULL) {
+            if (gun_ammo_entry_find((PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame), ammo) != NULL) {
                 ret |= 1;
             }
-            if (gun_ammo_entry_find(equip_weapon_rec_get_c1(barrel), ammo) != NULL) {
+            if (gun_ammo_entry_find((PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)barrel), ammo) != NULL) {
                 ret |= 1;
             }
         }
@@ -7112,7 +7106,7 @@ u8 gun_ammo_usable_ck(_PLW* plw, _EQUIP_INDEX* view, u8 ammo, u8 flags) {
     case 5:
     case 6:
         if ((u8)(frame->kind + 0xF5) <= 1) {
-            if (gun_ammo_entry_find(equip_weapon_rec_get_c1(frame), ammo) != NULL) {
+            if (gun_ammo_entry_find((PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame), ammo) != NULL) {
                 ret |= 1;
             }
         }
@@ -7120,10 +7114,10 @@ u8 gun_ammo_usable_ck(_PLW* plw, _EQUIP_INDEX* view, u8 ammo, u8 flags) {
     case 7:
     case 8:
         if (frame->kind == 0xB && barrel->kind == 0xC && stock->kind == 0xD) {
-            if (gun_ammo_entry_find(equip_weapon_rec_get_c1(frame), ammo) != NULL) {
+            if (gun_ammo_entry_find((PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)frame), ammo) != NULL) {
                 ret |= 1;
             }
-            if (gun_ammo_entry_find(equip_weapon_rec_get_c1(barrel), ammo) != NULL) {
+            if (gun_ammo_entry_find((PlWeaponRec*)equip_weapon_rec_get((struct _EQUIP*)barrel), ammo) != NULL) {
                 ret |= 1;
             }
         }

@@ -25,6 +25,7 @@
  *   apart; `quest_group_bonus_pick` repeats `(u16)roll_b % n` instead of a named `pick`, so the CSE temporary is
  *   coloured before the shift loop's count temporary (r10/r11); `quest_comment_wrap` walks a local copy `rest` of
  *   `text`, which numbers it above `n` (r30/r29).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): rand_lcg_step_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #include "menu/menu_quest.h"
@@ -71,9 +72,6 @@
 #include "quest/quest_entry.h" /* quest_record_find / quest_result_field_text_get */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 #define rand_lcg_step_c1 ((s32 (*)(u16))rand_lcg_step)
-#define toggle_word_step_c1 ((s32 (*)(u32*, u16, s32, s32, u16))toggle_word_step)
-#define quest_field32C_ck_c1 ((u8 (*)(QuestRecord*))quest_field32C_ck)
-#define get_wide_offset_c1 ((s32 (*)(u8))get_wide_offset)
 
 /* retail addresses each table of this file with its own lis/addi pair, and keeps every float multiply and add
  * apart (fmuls + fadds, no fmadds) */
@@ -819,7 +817,7 @@ extern "C" s32 quest_list_select_step(MenuQuestWork* w, u8 mode) {
         }
         break;
     case 2:
-        switch (toggle_word_step_c1(&w->field_0x168, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
+        switch (toggle_word_step(&w->field_0x168, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1: {
             LbQuestBoardData* board = w->board_0x16C;
 
@@ -1362,7 +1360,7 @@ extern "C" void quest_detail_target_draw(QuestRecord* rec) {
     u8 big;
 
     get_lsp_data(5554, &pos);
-    big = quest_field32C_ck_c1(rec);
+    big = quest_field32C_ck(rec);
     if (quest_dual_target_ck(rec) == 1) {
         _SPR_DATA_* lsp;
 
@@ -1402,7 +1400,7 @@ extern "C" void quest_detail_target_draw(QuestRecord* rec) {
                 item_spr.tex_flag = 0;
                 item_spr.width = (s16)(s32)quest_detail_icon_size[0];
                 item_spr.height = (s16)(s32)quest_detail_icon_size[1];
-                icon_pos.x = (f32)(quest_detail_icon_ofs[0] + (s16)get_wide_offset_c1(item_spr.wide_idx));
+                icon_pos.x = (f32)(quest_detail_icon_ofs[0] + (s16)get_wide_offset(item_spr.wide_idx));
                 icon_pos.y = (f32)quest_detail_icon_ofs[1];
                 draw_itemicon_item_id(item_spr, item, &icon_pos);
             }
@@ -1414,7 +1412,7 @@ extern "C" void quest_detail_target_draw(QuestRecord* rec) {
             kind_spr.tex_flag = 0;
             kind_spr.width = (s16)(s32)quest_detail_icon_size[0];
             kind_spr.height = (s16)(s32)quest_detail_icon_size[1];
-            icon_pos.x = (f32)(quest_detail_icon_ofs[0] + (s16)get_wide_offset_c1(kind_spr.wide_idx));
+            icon_pos.x = (f32)(quest_detail_icon_ofs[0] + (s16)get_wide_offset(kind_spr.wide_idx));
             icon_pos.y = (f32)quest_detail_icon_ofs[1];
             draw_tex_icon(&kind_spr, 34, item_kind_color_by_kind(0), &icon_pos);
             break;

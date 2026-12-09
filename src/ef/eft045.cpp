@@ -28,7 +28,6 @@
 #include "nw4r/g3d/scnmdl.h" /* nw4r::g3d::ScnMdl::CopiedMatAccess */
 #include "unsplit/sound.h" /* copied_mat_access_valid_ck */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_state_flags_set_c1 ((void (*)(_EFT*, u32, u32))eft_state_flags_set)
 
 /* retail addresses each table of this file with its own lis/addi pair, and keeps every float multiply and add
  * apart (fmuls + fadds, no fmadds) */
@@ -79,7 +78,7 @@ void eft045_set(nw4r::math::VEC3* pos, _CP_VECTOR* rot, u8 area, _PLW* plw) {
     }
     self->pos_0x18 = *pos;
     eft_rot_vec_copy(&self->rot_0x24, rot);
-    eft_state_flags_set_c1(self, 1, 0);
+    eft_state_flags_set(self, 1, 0);
     self->field_0x03 = 0x2D;
     self->type_0x02 = 0;
     self->area_0x44 = area;

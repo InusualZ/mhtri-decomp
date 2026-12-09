@@ -27,6 +27,7 @@
  *   state 3; the camera position is a `const VEC3&` bound after `fn_80119818`, with `cam` declared after it; the
  *   `== 8` scale test is `(s32)` (retail `cmpwi`).
  *   `eft026_durations` is `s32[]`: the eft026 timer tests compile to retail's signed `cmpw` only with the signed view.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): fn_80192410_c1 (no direct call compiles against the owner header).
  */
 
 #include "ef/eft_res_spawn_gate_ck.h" /* eft_res_spawn_gate_ck (rule 2: the owner's header) */
@@ -41,9 +42,7 @@
 #include "unsplit/sound.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/fn_8012BDF4.h"
-#define eft_res_spawn_gate_ck fn_800F92F4_hidden_eft_res_h
 #include "ef/eft_res.h"
-#undef eft_res_spawn_gate_ck
 #include "ef/effect.h"
 #include "ef/eft001.h"
 #include "ef/eft004.h"
@@ -53,11 +52,8 @@
 #include "nw4r/g3d/scnmdl.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#define eft_res_spawn_gate_ck fn_800F92F4_hidden_eft_res_h
 #include "ef/fn_801173AC_types.h"
-#undef eft_res_spawn_gate_ck
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define fn_800F92F4_c1 ((s32 (*)(_EFT*, u32))eft_res_spawn_gate_ck)
 #define fn_80192410_c1 ((u32 (*)(struct _ENEMY_WORK*))fn_80192410)
 
 /* ---------------------------------------------------------------------------------------------------
@@ -635,7 +631,7 @@ extern "C" void fn_8011870C(_EFT* self)
     if (work->phase[2].state == 2) done++;
     if (work->phase[3].state == 2) done++;
     if (work->phase[4].state == 2) done++;
-    if (fn_800F92F4_c1(self, 0) == 0 || done == 5) {
+    if (eft_res_spawn_gate_ck(self, 0) == 0 || done == 5) {
         self->flag_0x01 = 0;
         self->state_0x05++;
         return;

@@ -23,6 +23,7 @@
  *   `--timer <= 0` first.
  * SHAPES. ExecCallbackC: `k` is u16 (counts 4..0x1A against a 0x1B bound, passed to a u32 parameter); the narrow loop counter measures closer to retail.
  * FLAGS. `fn_801156A0` takes a scoped `#pragma optimization_level 4` (932 B, the target size).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): mtx34_trans_get_c1 (no direct call compiles against the owner header).
  */
 
 #include "ef/eft_res_model_get.h" /* eft_res_model_get (rule 2: the owner's header) */
@@ -55,12 +56,7 @@
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers */
 #include "ef/fn_80114E34_types.h"
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_res_model_get_c1 ((void* (*)(void))eft_res_model_get)
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define fn_800F8788_c1 ((_EFT* (*)(u32))eft_res_slot_get)
-#define fn_800F9DF4_c1 ((void (*)(_EFT*, u8, u8))eft_state_flags_set)
-#define fn_800F92F4_c1 ((u32 (*)(_EFT*, u32))eft_res_spawn_gate_ck)
-#define fn_800F93D8_c1 ((void (*)(void*, void*, u32, s32, u32))eft_res_models_spawn)
 #define mtx34_trans_get_c1 ((void (*)(nw4r::math::MTX34*, nw4r::math::VEC3*, f32))mtx34_trans_get)
 
 /* The engine's own 3-float vector.  It is NOT `nw4r::math::VEC3`: `vec_to_mh_vec3` exists to convert
@@ -196,7 +192,7 @@ extern "C" void* fn_80115460(u8 type)
     _EFT_WORK_B* work;
     s32 i;
 
-    effect = fn_800F8788_c1(0x25C);
+    effect = (_EFT*)eft_res_slot_get(0x25C);
     if (effect == 0) {
         return 0;
     }
@@ -210,14 +206,14 @@ extern "C" void* fn_80115460(u8 type)
     }
     for (i = 0; i < work->count; i++) {
         work->objects[i] = 0;
-        work->models[i] = (MHchar*)eft_res_model_get_c1();
+        work->models[i] = (MHchar*)eft_res_model_get();
         if (work->models[i] == 0) {
             eft_res_slot_release(effect);
             return 0;
         }
     }
     effect->field_0x03 = 21;
-    fn_800F9DF4_c1(effect, 1, 0);
+    eft_state_flags_set(effect, 1, 0);
     effect->dispatch_0x34 = fn_80115664;
     return effect;
 }
@@ -400,7 +396,7 @@ extern "C" void fn_80115A80(_EFT* self)
     self->timer_0x0C = 0;
     for (i = 0; i < work->count; i++) {
         if ((u32)(self->type_0x02 - 3) <= 1U) {
-            if (fn_800F92F4_c1(self, 0) == 0) {
+            if (eft_res_spawn_gate_ck(self, 0) == 0) {
                 self->flag_0x01 = 0;
                 self->state_0x05++;
                 return;
@@ -434,7 +430,7 @@ extern "C" void fn_80115A80(_EFT* self)
             }
             setMatColor__6MHcharFUl12_GXChannelID8_GXColorb(work->models[i], 1, GX_COLOR0A0, color, 0);
         }
-        if (fn_800F92F4_c1(self, 0) == 0) {
+        if (eft_res_spawn_gate_ck(self, 0) == 0) {
             self->flag_0x01 = 0;
             self->state_0x05++;
             return;
@@ -485,7 +481,7 @@ extern "C" void fn_80115A80(_EFT* self)
         work->models[i]->field_0x30 = self->field_0x2C;
         move2__6MHcharFPQ34nw4r4math5MTX34Us(work->models[i], &work->mtx[i][0], 0);
         if (moved == 1U) {
-            fn_800F93D8_c1(self, &work->models[i], 2, 1, 0);
+            eft_res_models_spawn(self, (void**)&work->models[i], 2, 1, NULL);
         }
     }
 }
@@ -602,7 +598,7 @@ void eft022_set(nw4r::math::VEC3* pos, u8 area)
     if ((u8)area != (u8)get_now_areano()) {
         return;
     }
-    effect = fn_800F8788_c1(8);
+    effect = (_EFT*)eft_res_slot_get(8);
     if (effect == 0) {
         return;
     }
@@ -615,7 +611,7 @@ void eft022_set(nw4r::math::VEC3* pos, u8 area)
     effect->type_0x02 = 0;
     effect->timer_0x0C = 0;
     effect->flag_0x01 = 1;
-    fn_800F9DF4_c1(effect, 0, 0);
+    eft_state_flags_set(effect, 0, 0);
     effect->dispatch_0x34 = fn_8011652C;
 }
 
@@ -628,7 +624,7 @@ extern "C" void eft022_spawn(void* source, nw4r::math::VEC3* pos, u8 area)
     if ((u8)area != (u8)get_now_areano()) {
         return;
     }
-    effect = fn_800F8788_c1(8);
+    effect = (_EFT*)eft_res_slot_get(8);
     if (effect == 0) {
         return;
     }
@@ -642,7 +638,7 @@ extern "C" void eft022_spawn(void* source, nw4r::math::VEC3* pos, u8 area)
     effect->timer_0x0C = 0;
     effect->flag_0x01 = 1;
     effect->source_0x30 = source;
-    fn_800F9DF4_c1(effect, 0, 0);
+    eft_state_flags_set(effect, 0, 0);
     effect->dispatch_0x34 = fn_8011652C;
 }
 
@@ -700,7 +696,7 @@ extern "C" void fn_8011661C(_EFT* self)
     _EFT_WORK_C* work = (_EFT_WORK_C*)self->work_0x38;
 
     if (effect_move(work->effects[0]) == 1) {
-        fn_800F93D8_c1(self, &work->effects[0], 1, work->count, 0);
+        eft_res_models_spawn(self, (void**)&work->effects[0], 1, work->count, NULL);
     }
     switch (self->field_0x07) {
     case 0:

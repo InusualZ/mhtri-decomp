@@ -190,10 +190,10 @@ void se_req_splash(u8 id, nw4r::math::VEC3* pos);
 extern "C" {
 #endif
 void se_step_pos_set(nw4r::math::VEC3* pos);
-void se_fishing_cast(s32 unused, u32 mode);
-void se_fishing_bite_big(void);
-void se_fishing_bite_small(void);
-void se_fishing_result(u8 kind, u32 unused, u8 sub);
+void se_fishing_cast(nw4r::math::VEC3* unused, u32 mode);
+void se_fishing_bite_big(nw4r::math::VEC3* unused);
+void se_fishing_bite_small(nw4r::math::VEC3* unused);
+void se_fishing_result(u8 kind, nw4r::math::VEC3* unused, u8 sub);
 void se_item_pickup_play(u16 code);
 #ifdef __cplusplus
 }

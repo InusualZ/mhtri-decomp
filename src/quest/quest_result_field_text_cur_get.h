@@ -46,7 +46,7 @@ char* quest_result_field_text_cur_get(u8 kind);
 u8 quest_slot_byte_get(QuestRecord* rec, u8 slot);
 u16 quest_slot_word_get(QuestRecord* rec, u8 slot);
 u16 quest_field37A_get(QuestRecord* rec);
-u32 quest_field32C_ck(QuestRecord* rec);
+u8 quest_field32C_ck(QuestRecord* rec);
 u8 quest_field32E_get(QuestRecord* rec);
 u32 quest_field32C_or_4000000_ck(void);
 u32 quest_row394_get(u8 index);

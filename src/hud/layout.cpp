@@ -43,6 +43,7 @@
  *   is the OR order retail emits.
  * SHAPES. Vertex arrays are filled with chained assignments in retail's store order (the rightmost target is
  *   stored first); `cur`/`prev` in the animation steps are declared `prev` first.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): get_wide_offset_s16 (direct call regresses 2 function(s), first put_button_icon_tex__FsssUlUcUcUs 100.00 -> 97.90).
  */
 
 #include "types.h"

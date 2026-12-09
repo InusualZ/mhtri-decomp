@@ -90,6 +90,7 @@
  * SHAPES. `se_slot_level_calc` keeps `i` in an `s32` and `mode` in a `u8` (mode takes 0..3).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: se_slot_level_calc: hoisted
  *   `volumes`, `index`, `volume`.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): fn_800E8444_c1 (no direct call compiles against the owner header).
  */
 #pragma optimization_level 4
 #pragma peephole off
@@ -1378,7 +1379,7 @@ extern "C" void fn_800DB2DC(void) {
 /* --- 0x800DB36C -------------------------------------------------------------------------------- */
 
 /* Maps a trap kind and its sub-kind onto a handle slot, then applies a volume. */
-extern "C" void se_fishing_result(u8 kind, u32 unused, u8 sub) {
+extern "C" void se_fishing_result(u8 kind, nw4r::math::VEC3* unused, u8 sub) {
     if (se_disabled_ck() == 1) {
         return;
     }
@@ -1730,7 +1731,7 @@ extern "C" u32 fn_800DAE48(void) {
 }
 
 /* Resets the manager's effect state and starts the effect `kind` 15 on the current id. */
-extern "C" void se_fishing_bite_small(void) {
+extern "C" void se_fishing_bite_small(nw4r::math::VEC3* unused) {
     SeMgrState* mgr = (SeMgrState*)se_pool;
     mgr->field_0x295E4 = 0;
     mgr->field_0x295E8 = 0;
@@ -1749,7 +1750,7 @@ extern "C" void se_fishing_bite_small(void) {
 }
 
 /* Same as se_fishing_bite_small for effect `kind` 10. */
-extern "C" void se_fishing_bite_big(void) {
+extern "C" void se_fishing_bite_big(nw4r::math::VEC3* unused) {
     SeMgrState* mgr = (SeMgrState*)se_pool;
     mgr->field_0x295E4 = 0;
     mgr->field_0x295E8 = 0;
@@ -3260,7 +3261,7 @@ extern "C" u32 fn_800DAE48(void);
 
 /* Opens a per-frame voice for the caller's mode, files it in one of the two rotating voice slots and
  * starts the other one (or retunes it) so the two crossfade. */
-extern "C" void se_fishing_cast(s32 unused, u32 mode) {
+extern "C" void se_fishing_cast(nw4r::math::VEC3* unused, u32 mode) {
     s32 id;
     _se_w* work = se_pool;
     u8 handle;

@@ -4717,9 +4717,9 @@ extern "C" s32 pl_act_kind_column_get(struct _PLW* plw)
 }
 
 /* Clears the player's short-range equipment slot record. */
-extern "C" void pl_weapon_alt_form_ck(struct _PLW* plw)
+extern "C" u8 pl_weapon_alt_form_ck(struct _PLW* plw)
 {
-    equip_bowgun_frame_kind_get(&plw->equipB);
+    return equip_bowgun_frame_kind_get(&plw->equipB);
 }
 
 /* Re-reads the player's armed weapon record into the level/attack bytes at +0x56A/+0x56E. */
@@ -6389,7 +6389,7 @@ extern "C" void pl_area_stamina_drain_step(_PLW* self)
 }
 
 /* 0x802770E0 */
-extern "C" u32 pl_act_dash_input_ck(void)
+extern "C" u32 pl_act_dash_input_ck(struct _PLW* self)
 {
     return 0;
 }

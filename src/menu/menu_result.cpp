@@ -79,6 +79,7 @@
  * SHAPES. `q_result_page_set` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. `q_result_page_set` and `q_result_points_page_draw` declare their locals in the order the regsim plan gave, the latter then moved by the declaration hill-climb (the measured best).
  * SHAPES. q_result_task declares its locals in the order regsim plan 1 gave (98.24 -> 98.50).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): Pl_cat_skill_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_room_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_count_sum_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); get_wide_offset_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #pragma pool_data off
@@ -131,10 +132,8 @@
  * `userdata_flag_ck`, `item_slots_room_get`, `item_slots_count_sum` and `item_box_store` take their owners'
  * definitions (`fn_8004CAD8.cpp`, `userdata_item.cpp`); `Pl_cat_skill_ck` is read as returning a byte (stored
  * without a `clrlwi`) and `get_wide_offset` as returning a halfword (added without an `extsh`). */
-#define userdata_flag_ck_c1 ((u32 (*)(u16))userdata_flag_ck)
 #define Pl_cat_skill_ck_c1 ((u8 (*)(struct _PLW*, u16))Pl_cat_skill_ck)
 #define item_slots_room_get_c1 ((s32 (*)(u16, IdValue*, s32))item_slots_room_get)
-#define item_box_store_c1 ((u32 (*)(u16, u32, u16*))item_box_store)
 #define item_slots_count_sum_c1 ((s32 (*)(u16, IdValue*, s32))item_slots_count_sum)
 #define get_wide_offset_c1 ((s16 (*)(u8))get_wide_offset)
 
@@ -872,7 +871,7 @@ BOOL q_result_task(Q_MoveWork* move)
                         }
                     }
                 }
-                if (q->progress_0x1E0 == 14002 && userdata_flag_ck_c1(14002) == 1) {
+                if (q->progress_0x1E0 == 14002 && (u32)userdata_flag_ck(14002) == 1) {
                     unlock_bit_raise(6);
                 }
             } else if (quest_flag_2000000_ck(NULL) == 1 || quest_flag_80000000_ck(NULL) == 1) {
@@ -940,7 +939,7 @@ BOOL q_result_task(Q_MoveWork* move)
         unlock_seen_mark(move->unlock_bits_0x148);
         events = user->event_bits_0x52E2;
         for (event = q_result_unlock_event_tbl; event->key != 0; event++) {
-            if (userdata_flag_ck_c1(event->key) == 1 && userdata_event_bit_ck(event->event) == 0) {
+            if ((u32)userdata_flag_ck(event->key) == 1 && userdata_event_bit_ck(event->event) == 0) {
                 userdata_event_bit_set(event->event);
                 self->swap_counter++;
             }
@@ -1575,7 +1574,7 @@ s32 q_result_phase_input(QResultScreen* self)
                                 room = cell->value;
                             }
                             q_result_row_init(self, cell, self->grid_cursor_col, self->grid_cursor_row);
-                            item_box_store_c1(cell->id, room, &stored);
+                            item_box_store(cell->id, room, &stored);
                             cell->value -= room;
                             if (cell->value == 0) {
                                 cell->id = 0;

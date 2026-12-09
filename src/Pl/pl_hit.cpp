@@ -59,6 +59,7 @@
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: hit_registry_update: hoisted
  *   `npc`, `body`, `plw`, `em`, `count`, `i`, `target` | hit_damage_em: scope 0 order `build`, `cut_ok`, `damage`,
  *   `side_kind`, `status`, `heavy`, `halved`, `rates`, `plw`, `mask`, `wear`, `half`.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): pl_act_held_ck_c1 (no direct call compiles against the owner header).
  */
 
 #pragma optimization_level 4
@@ -138,7 +139,6 @@
 
 /* `em_water_check` (`enemy/fn_8012EC74.h` spells its return `f32`): the caller tests an integer, so it goes through a
  * `u32` view of the same address. */
-#define em_water_check_c1 ((u32 (*)(_ENEMY_WORK*))em_water_check)
 
 /* The unit's own rows the bodies above them call. */
 extern "C" {
@@ -1223,7 +1223,7 @@ extern "C" void hit_damage_em(_ENEMY_WORK* em, _HIT_W* hit, EmWeakPoint* part, _
     }
     elem = elem_rate * (elem_a + elem_b + elem_c + elem_d + elem_e);
     hit_owner_reaction_set(hit);
-    if (em_water_check_c1(em) == 1) {
+    if (em_water_check(em) == 1) {
         hit_effect_spawn(hit, contact, hit_pos, em_pos, em->field_0x210, rates);
     } else {
         hit_effect_spawn(hit, contact, hit_pos, em_pos, -10000.0f, rates);

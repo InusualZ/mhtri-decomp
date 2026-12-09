@@ -5,6 +5,7 @@
 
 #include "types.h"
 #include "ef.h"
+#include "ef/eft_res_spawn_gate_ck.h"
 
 /* The effect resource slot `eft_res_slot_get` pools; its layout stays the owner's business. */
 struct EftResSlot;
@@ -27,7 +28,6 @@ void eft_res_models_release(void* list, s32 count);
  * stepping" test; `ef/fn_8030681C.cpp`'s kind-1 bodies branch on it).  The second parameter is `u32` because
  * `ef/fn_801173AC.cpp` includes this header beside its own `u32` declaration of the address (a second width is
  * `(10197) illegal function overloading`); the owner's own `void*` `self` would be a third view there. */
-s32 eft_res_spawn_gate_ck(_EFT* self, u32 mode);
 /* Takes one pooled model record out of the effect-model pool and returns it (the `EftModel`
  * `res_eft_*_model_create` then binds a character to); `ef/eft035.cpp` seeds its model slots with it. */
 u8* eft_res_model_get(void);

@@ -23,6 +23,7 @@
  *   pre-incremented into a local before the key reads; the charge-act test is `(u16)(act + (u16)-24) <= 6`; the
  *   eft030 alpha is a `u8` local and its fade `x / 8.0f`; the `default:` case of the variant switch comes first.
  * SHAPES. `eft029_move_charge2` declares `joint` first (regsim plan 1: callee-saved 4/4).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): EFT_COLOR_SCALE (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #include "types.h"
@@ -172,8 +173,7 @@ u8 eft029_effect_counts[24] = {
 
 /* `change_color_scale_eff` with its parameters in the owner's order: the scale is the fifth (its own prologue saves f1
  * between r6 and r7, and the payload stores it before the position). */
-#define EFT_COLOR_SCALE \
-    ((void (*)(nw4r::ef::Effect*, u8, _GXColor*, _GXColor*, f32, nw4r::math::VEC3*, u8))change_color_scale_eff)
+#define EFT_COLOR_SCALE ((void (*)(nw4r::ef::Effect*, u8, _GXColor*, _GXColor*, f32, nw4r::math::VEC3*, u8))change_color_scale_eff)
 
 #pragma peephole off
 #pragma optimization_level 4

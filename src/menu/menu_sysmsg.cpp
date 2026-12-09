@@ -26,6 +26,7 @@
  * SHAPES. The keyboard object is reached through view classes with inline slots; its list is the band's
  *   `HbmAnimPanel`, whose base slot 0x40 (`getPage`) is defined inline here (its retail copy is this TU's);
  *   one-case `cmpwi` tests are one-case `switch`es; `(s8)(u8)++var` gives retail's clrlwi+extsb; the cursor searches step the globals in place.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): ck_WideMode_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #include "types.h"
