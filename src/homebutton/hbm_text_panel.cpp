@@ -27,10 +27,9 @@
  * RESIDUALS. fn_8054F178: (Wii/1.3 stand-in dump; the unit builds with GC/3.0a5.2) the two loads and stores stay in source order after the
  *   scheduling pass; retail loads both first (`lbz r4,0(r4)` reusing the argument register); local-first spellings and
  *   `scheduling off`/`optimization_level 3` measure equal or lower.
- * RESIDUALS. hbmPanelHandleMessage (0x8054358C): retail keeps message 0's two HbmInputModeState records in memory
- *            (0x90/0x98: every field stored and reloaded) where ours promotes them to registers (an array, a
- *            constructor, an inline member, reference-taking inline helpers and function-scope declarations all leave
- *            them promoted), so ours saves r22..r31 against retail's r23..r31 and the case bodies' numbering differs.
+ * RESIDUALS. hbmPanelHandleMessage (0x8054358C): retail's frame is 0x270 against 0x280. The coordinate temporaries
+ *            occupy different stack slots. The cell-list code still has
+ *            register differences, and the jump tables and keyboard state refer to the unit data residuals below.
  * RESIDUALS. hbmTextCellListInit (0x80542BE0): retail reloads the count for the free-list index (`slwi`, no
  *            `clrlwi`) where ours reuses the loop's; hbmPanelGetTextOrigin (0x8054826C): retail loads the rect before
  *            the 0.0f; hbmPanelLayoutText (0x80545C44), hbmKbWidgetCalc: frame size; register allocation otherwise.
@@ -110,7 +109,11 @@
  *            free-list index after the inlined unlink (retail `slwi r0,rN,3`, ours `clrlslwi r0,rN,16,3`: retail
  *            reloads the count where ours reuses the masked loop counter); the rest is volatile-register numbering.
  * FLAGS. hbmPanelCheckWordWrap: scoped `#pragma opt_lifetimes off` (the row is exact with it).
- * SHAPES.    hbmPanelHandleMessage: `length` is a `u32` holding the `u16` cell length after the decrement (0..65535; 97.284 against 97.281, size equal).
+ * SHAPES.    hbmPanelHandleMessage: references to the two mode-change records retain retail's stack
+ *            stores at 0x90/0x98 and the r23..r31 save range. The text scratch fields follow the order of
+ *            their stack offsets. Message 2 reloads the cell length after decrementing it. Message 7
+ *            tests the successful newline path first and returns after either refusal path. Declaring
+ *            refused before newLine fixes six register operands in that path.
  */
 
 #include "types.h"
@@ -996,9 +999,24 @@ struct HbmTypeMessage {
  * size: 0x08 */
 struct HbmInputModeState {
     /* +0x00 */ s32 mode;
-    /* +0x04 */ u8 wide;
-    /* +0x05 */ u8 small;
+    /* +0x04 */ bool wide;
+    /* +0x05 */ bool small;
     /* +0x06 */ u8 pad_0x06[0x2];
+};
+
+/* The requested and saved input modes for message 0.
+ * size: 0x10 */
+struct HbmInputModeChange {
+    /* +0x00 */ HbmInputModeState current;
+    /* +0x08 */ HbmInputModeState saved;
+};
+
+/* Conversion and candidate text for message dispatch.
+ * size: 0x17C */
+struct HbmPanelTextScratch {
+    /* +0x000 */ u16 conversion[64];
+    /* +0x080 */ u16 converted[62];
+    /* +0x0FC */ u16 candidate[64];
 };
 
 /* Messages 14..16 (a pointer at a panel position).
@@ -2212,9 +2230,9 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
 {
     HbmPanelItemView* target;
     BOOL targetIsText;
-    u16 conversion[64];
-    u16 converted[62];
-    u16 candidate[64];
+    HbmPanelTextScratch textScratch;
+    u32 selectionStart;
+    u32 selectionEnd;
 
     hbmKbEventBroadcast((VuObject*)self, id, arg);
     target = (HbmPanelItemView*)hbmPanelGetInputTarget((HbmTextPanel*)self, 0);
@@ -2258,8 +2276,9 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
         HbmKeyMessage* key = (HbmKeyMessage*)arg;
         u16 c = key->code;
         u32 flags = key->flags;
-        HbmInputModeState current;
-        HbmInputModeState saved;
+        HbmInputModeChange mode;
+        HbmInputModeState& current = mode.current;
+        HbmInputModeState& saved = mode.saved;
 
         if (key->setInputMode) {
             current.mode = self->owner->v_0x078()->v_0x058();
@@ -2292,7 +2311,7 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
         if (key->deadKey) {
             c = hbmKbSpacingToDeadKey(self->keyboardMode, c);
         }
-        if (self->owner->v_0x078()->keyboardType == 1 && c >= 'a' && c <= 'z') {
+        if (self->owner->v_0x078()->keyboardType == 1 && (u32)c >= 'a' && (u32)c <= 'z') {
             break;
         }
         if (c == 32 && (u8)KPRLookAhead(&self->keyQueue, 0, 0)) {
@@ -2389,12 +2408,13 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
         if (self->textField->v_0x094() == 0) {
             deleted = 0;
         } else {
-            u32 length = --self->cursorCell->length;
+            --self->cursorCell->length;
 
-            if (self->cursorOffset == length && self->cells.at(self->cells.usedList()->prev) != self->cursorCell) {
+            if (self->cursorOffset == self->cursorCell->length &&
+                self->cells.at(self->cells.usedList()->prev) != self->cursorCell) {
                 HbmTextCell* next = self->cells.at(self->cursorCell->next);
 
-                self->cursorCell->length = length + next->length;
+                self->cursorCell->length += next->length;
                 self->cells.release(next);
             }
             hbmPanelCountCellLines(self, self->cursorCell, self->textField->v_0x088() - self->cursorOffset);
@@ -2413,8 +2433,8 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
     case 7:
         if (target == self->textField) {
             u8 multiLine;
-            s32 newLine;
             s32 refused;
+            s32 newLine;
 
             ((HbmPanelValueView*)self->candidateList)->v_0x130();
             self->v_0x0D8();
@@ -2439,13 +2459,14 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
                 refused = 0;
             }
             self->owner->v_0x098()->v_0x09C();
-            if (!newLine) {
-                if (refused) {
-                    self->v_0x17C(8);
-                }
+            if (newLine) {
+                self->v_0x17C(9);
+            } else if (refused) {
+                self->v_0x17C(8);
+                return;
+            } else {
                 return;
             }
-            self->v_0x17C(9);
         } else if (target == self->converter) {
             self->v_0x17C(9);
             if (!(self->convertingKana | self->converting) && self->owner->v_0x098()->v_0x010()) {
@@ -2453,7 +2474,7 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
                     u32 before = self->textField->v_0x088();
                     u32 after;
 
-                    self->textField->v_0x060(conversion);
+                    self->textField->v_0x060(textScratch.conversion);
                     after = self->textField->v_0x088();
                     if (before != after) {
                         hbmPanelOnTextChanged(self, &before, &after);
@@ -2497,8 +2518,8 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
         if (text == NULL) {
             hbmPanelHandleKey((HbmTextPanel*)self, type->code, type->direct, type->value, type->silent, type->extra);
         } else {
-            u32 before = self->textField->v_0x088();
             u32 after;
+            u32 before = self->textField->v_0x088();
 
             hbmTextPutInMode((HbmTextBuffer*)self->textField, text, 0);
             after = self->textField->v_0x088();
@@ -2581,14 +2602,12 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
             HbmPointMessage* point = (HbmPointMessage*)arg;
             Vec2f originTemp = self->v_0x188();
             Vec2f origin = originTemp;
-            u32 start;
-            u32 end;
             u32 position;
 
-            target->v_0x08C(&start, &end);
+            target->v_0x08C(&selectionStart, &selectionEnd);
             position = self->v_0x184(point->x - origin.x, point->y - origin.y);
             hbmPanelSetItemCaret(self, target, position);
-            if (start != position) {
+            if (selectionStart != position) {
                 self->v_0x17C(5);
             }
             self->scrollRequest = 1;
@@ -2609,12 +2628,12 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
                 if (self->candidateList->v_0x0E4()) {
                     ((HbmPanelValueView*)self->candidateList)->v_0x0F4(*arg);
                 } else {
-                    ((HbmPanelValueView*)self->candidateList)->v_0x0F0(*arg, candidate);
+                    ((HbmPanelValueView*)self->candidateList)->v_0x0F0(*arg, textScratch.candidate);
                     {
-                        u32 before = self->textField->v_0x088();
                         u32 after;
+                        u32 before = self->textField->v_0x088();
 
-                        hbmTextPutInMode((HbmTextBuffer*)self->textField, candidate, 0);
+                        hbmTextPutInMode((HbmTextBuffer*)self->textField, textScratch.candidate, 0);
                         after = self->textField->v_0x088();
                         if (before != after) {
                             hbmPanelOnTextChanged(self, &before, &after);
@@ -2623,12 +2642,12 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
                     ((HbmPanelValueView*)self->candidateList)->v_0x0F4(*arg);
                 }
             } else {
-                self->converter->v_0x0E0(*arg, converted);
+                self->converter->v_0x0E0(*arg, textScratch.converted);
                 {
-                    u32 before = self->textField->v_0x088();
                     u32 after;
+                    u32 before = self->textField->v_0x088();
 
-                    self->textField->v_0x060(converted);
+                    self->textField->v_0x060(textScratch.converted);
                     after = self->textField->v_0x088();
                     if (before != after) {
                         hbmPanelOnTextChanged(self, &before, &after);
@@ -2642,8 +2661,8 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
         break;
     case 18: {
         s32 inputMode = *arg;
-        u32 before = self->textField->v_0x088();
         u32 after;
+        u32 before = self->textField->v_0x088();
 
         hbmTextSetInputMode((HbmTextBuffer*)self->textField, inputMode);
         after = self->textField->v_0x088();
@@ -2698,8 +2717,8 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
         self->textField->v_0x0C4();
         self->candidateList->v_0x0C4();
         {
-            u32 before = self->textField->v_0x088();
             u32 after;
+            u32 before = self->textField->v_0x088();
 
             hbmTextSetInputMode((HbmTextBuffer*)self->textField, textMode);
             after = self->textField->v_0x088();
@@ -2771,8 +2790,8 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
         self->candidateList->v_0x06C(0);
         {
             const u16* selected = self->candidateList->v_0x0E8();
-            u32 before = self->textField->v_0x088();
             u32 after;
+            u32 before = self->textField->v_0x088();
 
             self->textField->v_0x06C(selected);
             after = self->textField->v_0x088();
