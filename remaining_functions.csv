@@ -954,7 +954,6 @@ size_bytes,unit,function,match_percent,address
 1920,ef/eft_slot,eft_slot_roam_step,98.7292,0x80347B54
 1920,menu/menu_result,multi_box_phase_input,99.0625,0x8039DBC8
 1928,lobby/lb_menu_page,lb_menu_info_update,99.4398,0x80365C84
-1980,DWCi/gt2Message,gti2HandleReliableMessage,96.8182,0x8050EA30
 2020,quest/quest_entry,quest_intruder_step,99.7624,0x803B0F98
 2024,homebutton/hbm_text_panel,hbmPanelDrawComposition,99.4506,0x8054734C
 2056,homebutton/hkb_cellphone,onPaneEvent__17HkbCellphoneInputFUlPCc,99.6401,0x8053E968

@@ -14,8 +14,7 @@
  *   GUESS `DWCi_requestFlush` (gti2SendAppUnreliable), GUESS `DWCi_sendControlFrame` (gti2SendClosed), GUESS
  *   `DWCi_appendTransfer` (gti2ResendMessage), GUESS `DWCi_flushRequest` (gti2Send), GUESS `DWCi_protocolMagic`,
  *   GUESS `DWCi_gt2ReceiveBuffer`. The file name is the GameSpy SDK's `gt2Message.c` (no `__FILE__` string).
- * RESIDUALS. Register colouring and block order remain in the larger message handlers
- *   (`gti2HandleReliableMessage`, `gti2HandleMessage`, `gti2ReceiveMessages`).
+ * RESIDUALS. Register colouring and block order remain in `gti2HandleMessage` and `gti2ReceiveMessages`.
  *   `gti2HandleReliablePacket` restarts the delivery scan through the loop's own `i--` (the shift loop leaves `i` at
  *   the new count) where retail branches back to the scan's head and keeps a second `b` (4 B short); it also colours
  *   the header length / header pointer and two delivery locals the other way round.
@@ -36,6 +35,9 @@
  *   `auto_inline off` block: defined ahead of `gti2HandleReliableMessage` in retail order, `-inline auto` would fold
  *   both into it (0x7BC -> 0xD54 B); `dont_inline` there also stops their own static inlines from folding.
  * SHAPES. `gti2HandleReliablePacket` declares its locals in the order the register-allocation simulation (regsim) names.
+ * SHAPES. The reliable app and client-challenge handlers return success separately from the guarded branches.
+ *   The reject handler assigns its callback result before returning, keeping the send failure ahead of the callback.
+ *   The close handler gets its local-close flag from an inline predicate, which puts the flag in retail's r26.
  */
 #include "DWCi/gt2Message.h"
 #include "DWCi/dwc_nasfunc.h"
@@ -270,6 +272,7 @@ static inline s32 gti2HandleAppReliableInline(DWCiReq* connection, u8* message, 
         if (!gti2ReceiveFilterCallback(connection, 0, message, len, 1)) {
             return 0;
         }
+        return 1;
     } else if (!gti2ReceivedCallback(connection, message, len, 1)) {
         return 0;
     }
@@ -285,10 +288,12 @@ static inline s32 gti2HandleClientChallengeInline(DWCiReq* connection, u8* messa
         if (!gti2ConnectionError(connection, 7, 2)) {
             return 0;
         }
+        return 1;
     } else if (len < 0x20) {
         if (!gti2ConnectionError(connection, 7, 2)) {
             return 0;
         }
+        return 1;
     } else {
         gti2GetResponse(response, message);
         gti2GetChallenge(challenge);
@@ -315,6 +320,8 @@ static inline s32 gti2HandleAcceptInline(DWCiReq* connection) {
 
 /* The server rejected our attempt. */
 static inline s32 gti2HandleRejectInline(DWCiReq* connection, u8* message, s32 len) {
+    s32 notified;
+
     if (connection->state != 1) {
         if (!gti2ConnectionError(connection, 7, 2)) {
             return 0;
@@ -325,15 +332,24 @@ static inline s32 gti2HandleRejectInline(DWCiReq* connection, u8* message, s32 l
     if (!gti2SendClosedInline(connection)) {
         return 0;
     }
-    return gti2ConnectedCallback(connection, 2, message, len) != 0;
+    notified = gti2ConnectedCallback(connection, 2, message, len) != 0;
+    return notified;
+}
+
+/* Tests for a locally initiated close. */
+static inline s32 gti2IsClosing(DWCiReq* connection) {
+    return connection->state == GTI2_STATE_CLOSING;
 }
 
 /* The peer closes the connection. */
 static inline s32 gti2HandleCloseInline(DWCiReq* connection) {
+    s32 localClose;
+
     if (!gti2SendClosedInline(connection)) {
         return 0;
     }
-    return gti2ConnectionError(connection, 2, connection->state != GTI2_STATE_CLOSING) != 0;
+    localClose = gti2IsClosing(connection);
+    return gti2ConnectionError(connection, 2, !localClose) != 0;
 }
 
 /* 0x8050EA30 (0x7BC): one reliable message, in order: the application data or a handshake / close step. */
