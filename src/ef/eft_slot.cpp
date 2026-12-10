@@ -38,8 +38,8 @@
  *    local, `+= 1`, `++timer`, a cast and the direct `field = field + 1` all keep it or lose the compare (regsim: exact);
  *  - `eft_slot_arena_state_change`: retail stores the u32 `index` raw to +0x36 and narrows for the call, ours narrows
  *    once for both;
- *  - `eft_slot_roam_step`, `eft_slot_linked_step`: retail narrows `state` (`clrlwi`) at the state compares and the
- *    request call, ours keeps it narrow; `eft_slot_roam_step` also narrows the +0x36 sum before its store;
+ *  - `eft_slot_linked_step`: retail narrows `state` (`clrlwi`) at the state compares and the request call, ours
+ *    keeps it narrow;
  *  - `eft_slot_unbound_step`, `eft_slot_enemy_rank`, `eft_slot_linked_state_change`, `eft_slot_track_step`,
  *    `eft_slot_track_recount`, `eft_slot_work_update`: register assignment only.
  *   Data: `.data`/`.sdata`/`.sdata2` byte-identical (the object's `.sdata` reads 0x1FE against the claim's 0x200).
@@ -53,6 +53,9 @@
  * RESIDUALS. eft_slot_work_update: regsim plan 1 wants a zero local (`li r40,0`) declared after `record`; `u8 zero` assigned at the
  *            top or before the scan is folded away (no change).
  * SHAPES. `eft_slot_track_step` declares `i` before `shape` (regsim plan 1).
+ * SHAPES. `eft_slot_roam_step` switches on the stored state and carries the next state in a separate local.
+ *   A bool for the area count and target declared before index reproduce the retail registers. Copying the
+ *   block index and then incrementing its byte field puts the store before the narrowing compare.
  * SHAPES. `eft_slot_unbound_step` and `eft_slot_linked_step` declare their locals in the order the declaration hill-climb measured best.
  */
 
@@ -3047,7 +3050,7 @@ extern "C" void eft_slot_shape_block0_set(EftSlot* slot)
 extern "C" void eft_slot_roam_step(EftSlot* slot)
 {
     s32 i;
-    s32 all_here;
+    bool all_here;
     EftTargetRecord* record = (EftTargetRecord*)em_area_entry_tbl;
     _ENEMY_WORK* works[32];
     EftTargetRecord* records[32];
@@ -3060,9 +3063,9 @@ extern "C" void eft_slot_roam_step(EftSlot* slot)
     u8 key;
     u8 state;
     u8 here = 0;
+    _ENEMY_WORK* target = NULL;
     u8 index = 0;
     u8 roll;
-    _ENEMY_WORK* target = NULL;
 
     slot->field_0x18 = 0;
     work = (_ENEMY_WORK*)get_move_work_adrs(3);
@@ -3099,7 +3102,7 @@ extern "C" void eft_slot_roam_step(EftSlot* slot)
     }
     all_here = nw + nr <= here;
     state = slot->field_0x08;
-    switch (state) {
+    switch (slot->field_0x08) {
     case 0:
         for (i = 0; i < nw; i++) {
             if (slot->field_0x14 == works[i]->area_no) {
@@ -3116,7 +3119,7 @@ extern "C" void eft_slot_roam_step(EftSlot* slot)
                 }
             }
         }
-        if (all_here != 0 && slot->field_0x34 > 3600 && slot->field_0x0F != 3) {
+        if (all_here && slot->field_0x34 > 3600 && slot->field_0x0F != 3) {
             state = 5;
         }
         if (slot->field_0x0B != 1 && state != 1 && state != 5 && eft_slot_area_ck(slot) == 1) {
@@ -3174,7 +3177,8 @@ extern "C" void eft_slot_roam_step(EftSlot* slot)
                     eft_slot_shape_hit_ck(slot, slot->field_0x36, &works[i]->pos, 0.0f) != 0) {
                     roll = eft_slot_weight_roll(slot, slot->field_0x10, slot->field_0x12, eft_slot_roam_tables);
                     if (roll == 0xFF) {
-                        if ((slot->field_0x36 = slot->field_0x10 + 1) >= 6) {
+                        slot->field_0x36 = slot->field_0x10;
+                        if (++slot->field_0x36 >= 6) {
                             slot->field_0x36 = 0;
                         }
                     } else {
