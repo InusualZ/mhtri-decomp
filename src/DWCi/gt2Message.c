@@ -14,6 +14,8 @@
  *   GUESS `DWCi_requestFlush` (gti2SendAppUnreliable), GUESS `DWCi_sendControlFrame` (gti2SendClosed), GUESS
  *   `DWCi_appendTransfer` (gti2ResendMessage), GUESS `DWCi_flushRequest` (gti2Send), GUESS `DWCi_protocolMagic`,
  *   GUESS `DWCi_gt2ReceiveBuffer`. The file name is the GameSpy SDK's `gt2Message.c` (no `__FILE__` string).
+ * SHAPES. `gti2BufferIncomingMessage` fetches the last buffered message into `bufferedMessage` with a comma expression in the
+ *   `else if` test: a direct cast-and-compare gives `cmplw serial, field` where retail has `cmplw field, serial`.
  * RESIDUALS. Register colouring and block order remain in `gti2HandleMessage` and `gti2ReceiveMessages`.
  *   `gti2HandleReliablePacket` restarts the delivery scan through the loop's own `i--` (the shift loop leaves `i` at
  *   the new count) where retail branches back to the scan's head and keeps a second `b` (4 B short); it also colours
@@ -441,8 +443,8 @@ s32 gti2BufferIncomingMessage(DWCiReq* connection, s32 type, u16 serialNumber, u
         if (!gti2SendNack(connection, connection->expectedSerialNumber, (u16)(serialNumber - 1))) {
             return 0;
         }
-    } else if (((GTI2IncomingBufferMessage*)ArrayNth(connection->incomingBufferMessages, count))->serialNumber ==
-               serialNumber) {
+    } else if (bufferedMessage = (GTI2IncomingBufferMessage*)ArrayNth(connection->incomingBufferMessages, count),
+               bufferedMessage->serialNumber == serialNumber) {
         u16 previous =
             ((GTI2IncomingBufferMessage*)ArrayNth(connection->incomingBufferMessages, count - 1))->serialNumber;
         if ((u16)(serialNumber - previous) > 1 &&

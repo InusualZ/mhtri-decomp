@@ -36,6 +36,8 @@
  *     `lobby/fn_801E0ADC.cpp`'s `LbIdRow6`, `LbUserNames` over the user data) name bytes their owners leave as padding or
  *     define in their `.cpp`; they fold into the owners' headers when those are touched.
  *   - `item_species_name_get` returns its name in r3 while its owner declares it `void`; called through a typed view.
+ * SHAPES. `lb_kakou_weapon_flags_get` steps its loops `deco++, entry++, i++` / `entry++, j++` (retail's update order), counts the
+ *   second loop with `j`, and passes `(u32)userdata_box_capacity(..)` so the `u16` parameter is narrowed at the call (`clrlwi r5,r3,16`).
  * SHAPES. `lb_kakou_weapon_cost_flags_get` and `lb_deco_row_flags_get` load the table's row base into the row pointer and step it by
  *   `row += idx` (retail: `lwzx r30` then `add r30,r30`); indexing the cast table in one expression picks another register.
  * SHAPES. `lb_scene_npc_refresh`, `lb_panel_close` and `lb_scene_npc_refresh_all` return `void` (so does `lb_goods_sale_close`/`lb_kitchen_close`/`lb_trade_close`, the tail-call wrappers elsewhere): an `s32` result keeps r3 live and moves the NPC table's `lis` to r4.
@@ -1251,7 +1253,7 @@ u16 lb_kakou_weapon_flags_get(u8 kind, u16 idx, _EQUIP* equip)
         species[2].item_0x00 = 0;
         species[2].count_0x02 = 0;
         equip_deco_ids_get(equip, decos, 1);
-        for (i = 0, deco = decos, entry = species; i < count; i++, deco++, entry++) {
+        for (i = 0, deco = decos, entry = species; i < count; deco++, entry++, i++) {
             id = get_item_species_data(*deco)->item_id;
             found = 0;
             for (j = 0; j < i; j++) {
@@ -1269,9 +1271,9 @@ u16 lb_kakou_weapon_flags_get(u8 kind, u16 idx, _EQUIP* equip)
         }
         if (room < kinds) {
             full = room * 99;
-            for (i = 0, entry = species; i < kinds; i++, entry++) {
+            for (j = 0, entry = species; j < kinds; entry++, j++) {
                 if (item_slots_room_get(entry->item_0x00, ((Q_UserData*)lobby_world_block)->box_0x180,
-                                        userdata_box_capacity(lobby_world_block)) - full < entry->count_0x02) {
+                                        (u32)userdata_box_capacity(lobby_world_block)) - full < entry->count_0x02) {
                     room--;
                 }
                 if ((s32)room < 0) {

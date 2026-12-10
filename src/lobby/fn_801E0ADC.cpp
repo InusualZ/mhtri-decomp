@@ -19,11 +19,12 @@
  *   names this unit proposed are in the name registry (GUESS: ai_npc_joint_mtx_get, eft013_npc_place, eft025_npc_set,
  *   chacha_mask_se00/01/16/17_req).
  * FLAGS. `#pragma opt_loop_invariants off` scoped to em007_model_eft_update (98.47 to 99.52, same size).
+ * SHAPES. Em007ModelCopy::ExecCallbackB reads the world matrix array into a `wld` local before indexing it (retail moves
+ *   `pManip` into r3 before the node index load; indexing the call result inline schedules it after).
  * SHAPES. lb_eqshop_help_draw keeps `msg` an `s32` and tests `(u16)msg != 0xFFFF` (retail leaves the pick unnarrowed).
  * RESIDUALS. Every row is written.  `Em007ModelCopy` is declared in enemy/em007_act.h; MaskEftView is this unit's view
  *   of `Em007EftWork` (enemy/em007_act.cpp, request lobby-801e0adc#4).
  *   - em007_model_eft_job_draw: register colouring only (the hold angle of the second pose).
- *   - Em007ModelCopy::ExecCallbackB: retail moves `pManip` into r3 before the node index load (scheduling).
  *   - lb_goods_hold_give: retail multiplies `mullw r3,r3,r0` (price first) where ours emits `r0,r3`; swapping the
  *     operands does not move it (regsim: colouring exact).
  *   - register colouring only: lb_eqshop_armor_page_build, lb_eqshop_goods_draw,
@@ -1277,13 +1278,14 @@ void Em007ModelCopy::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3d::
     MaskEftView* work;
     _AINPC_W* npc;
     u32 joint;
+    nw4r::math::MTX34* wld;
 
     work = (MaskEftView*)eft_0x04->work_0x38;
     npc = (_AINPC_W*)eft_0x04->source_0x30;
     if (work->mode_0x28 == 0 && npc->field_0x420 == 4) {
         if (nodes_0x0C[node] != 0xFF) {
-            joint_mtx_store((MtxHolder*)pManip,
-                            &mhchar_wld_mtx_array_get((nw4r::g3d::ScnMdlSimple*)model_0x08->field_0x118)[nodes_0x0C[node]]);
+            wld = mhchar_wld_mtx_array_get((nw4r::g3d::ScnMdlSimple*)model_0x08->field_0x118);
+            joint_mtx_store((MtxHolder*)pManip, &wld[nodes_0x0C[node]]);
         }
         pFuncObj->SetCallbackNodeID(node + 1);
         return;
@@ -1292,8 +1294,8 @@ void Em007ModelCopy::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3d::
         return;
     }
     if (nodes_0x0C[node] != 0xFF) {
-        joint_mtx_store((MtxHolder*)pManip,
-                        &mhchar_wld_mtx_array_get((nw4r::g3d::ScnMdlSimple*)model_0x08->field_0x118)[nodes_0x0C[node]]);
+        wld = mhchar_wld_mtx_array_get((nw4r::g3d::ScnMdlSimple*)model_0x08->field_0x118);
+        joint_mtx_store((MtxHolder*)pManip, &wld[nodes_0x0C[node]]);
     }
     if (work->mode_0x28 == 0) {
         switch (npc->field_0x420) {

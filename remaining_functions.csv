@@ -370,9 +370,7 @@ size_bytes,unit,function,match_percent,address
 420,lobby/fn_80212810,lb_kakou_weapon_flags_get,97.8095,0x80214134
 420,lobby/lb_quest_screen,note_trade_open,96.5238,0x803A5100
 424,BTE/uusb_ppc,uusb_evt_read_cback,99.0094,0x80479790
-424,lobby/fn_801E0ADC,ExecCallbackB__14Em007ModelCopyFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,96.2264,0x801E28F4
 424,menu/menu_placeinfo,lb_city_filter_list_draw,98.2547,0x80439BF0
-428,DWCi/gt2Message,gti2BufferIncomingMessage,99.9065,0x8050F210
 428,Pl/pl_act,pl_target_lock_ck,98.0841,0x8027A340
 428,light/light,light_init__Fv,98.785,0x802BF284
 432,enemy/em_prog_support,chat_log_lines_draw,98.1482,0x803840F4
@@ -381,7 +379,6 @@ size_bytes,unit,function,match_percent,address
 436,BTE/btm_inq,BTM_StartInquiry,97.4771,0x80485078
 436,WPAD/WPADClamp,wpadStickDeadzoneSquare,93.5321,0x804F8A40
 436,WUD/wud,RemovePatchCallback,94.7248,0x804FDCE0
-436,homebutton/hbm_text_panel,hbmPanelHandleKeyDown,97.9817,0x80548950
 436,menu/menu_plsearch,plsearch_page22_draw,96.3119,0x8044DAC4
 440,WPAD/wpad,WPADiSendWriteData,99.9636,0x804F2B60
 440,lobby/fn_802FA9A0,lb_kujira_day_step,97.7182,0x802FF2C0
@@ -389,13 +386,11 @@ size_bytes,unit,function,match_percent,address
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
 444,enemy/em_prog_support,lb_screen16_step,97.0721,0x803831B4
 444,homebutton/hbm_text_panel,hbmPanelFindLink,98.6487,0x80546BDC
-444,lobby/lb_pane_ui,lb_model_pane_draw,97.2523,0x801F993C
 444,lobby/lb_quest_ui,lb_kitchen_skill_text,99.8649,0x80391780
 448,VF/vf,VFcodeSjisToUtf16,90.3571,0x80521730
 448,homebutton/tiHKBManager,hkbGuiDrawLine,97.3214,0x8056A478
 448,menu/menu_message,menu_choice_window_draw,98.4196,0x802AA0DC
 448,menu/menu_placeinfo,pig_name_set,99.1518,0x8043CA1C
-452,lobby/lb_pane_ui,lb_count_box_draw,99.9557,0x801F5DEC
 452,menu/menu_plsearch,mailbox_reply_draw,99.646,0x8044E108
 456,Network/NetworkSessionStable,moveOutOfBand__20NetworkSessionStableFSc,99.6053,0x803D4690
 456,TRK/targimpl,TRKTargetAccessFPRegister,96.0175,0x8046D138

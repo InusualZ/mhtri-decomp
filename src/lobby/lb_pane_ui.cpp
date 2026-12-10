@@ -28,6 +28,9 @@
  * SHAPES. `lb_equip_set_pane_init` rewrites its `a`/`b`/`c` parameters in place (no `id_*` copies): retail keeps them in
  *   the saved registers the parameters were copied to.
  * SHAPES. `lb_dye_inner_draw` declares `slotRows` after the loop counter (the regsim plan order).
+ * SHAPES. `lb_count_box_draw` picks the pulse frame with an `if`/`else` into a `u16` local (a `?:` reads the narrowed copy in r0).
+ * SHAPES. `lb_model_pane_draw` counts with a `u32 i` and narrows it `(u8)i` at the compare and the table uses: retail adds
+ *   the text id to the unmasked counter (`addi r28,r31,0x23F`).
  * RESIDUALS. fn_801EDA34: retail emits `bge; b` around the `mr` (104 B) where ours emits `blt` over it (100 B); ternary and early-return spellings reach 104 B at 91.9 % (the join moves through r0), the pragma sweep does not move it.
  * RESIDUALS. All 129 rows are written. Remaining differences include:
  *  - `lobby_enter_seq_step`/`lobby_scene_setup_step`: retail keeps one "system file done" block (`field_0x865 = 0;
@@ -49,8 +52,7 @@
  *    `lb_dye_pane_step` (`self`/`pad`/`widths` in r28/r29/r27 for retail's r29/r27/r28: `self` is a stalled
  *    parameter node, no declaration order reaches it - regsim), `lb_box_lists_draw`, `lb_box_menu_draw`,
  *    `lb_entry_pane_menu_step` (the sort loop), `lb_entry_pane_sort_apply`,
- *    `lb_model_pane_draw` (the row text id from the
- *    unmasked counter), `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
+ *    `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
  *    (`lb_gun_set_detail_draw` also lacks two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards inside an if/else shell)
  *    `lb_box_top_draw`, `lb_equip_set_pane_step` (parameter homes),
  *    `lb_equip_box_wear_step`, `fn_801EE1E4`,
@@ -5593,7 +5595,13 @@ void lb_count_box_draw(const _mh_ivec2_* unused, u8 value, u8 max, u16 flags, u1
             set_blendmode(4, 5, 1);
         }
         if ((flags & 3) != 0) {
-            sprite_frame_apply(&spr, 22, (u16)(frame != 0 ? frame : 1), NULL);
+            u16 shown;
+            if (frame != 0) {
+                shown = frame;
+            } else {
+                shown = 1;
+            }
+            sprite_frame_apply(&spr, 22, shown, NULL);
             color = spr.color_0x1C;
         }
     }
@@ -7505,7 +7513,7 @@ void lb_model_pane_draw(::LbModelPane* self)
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
     u32 color;
-    u8 i;
+    u32 i;
     bool selected;
     s16 help;
     bool enabled;
@@ -7527,27 +7535,27 @@ void lb_model_pane_draw(::LbModelPane* self)
         help = 0x11D;
         break;
     }
-    for (i = 0; i < self->part_0x06; i++) {
+    for (i = 0; (u8)i < self->part_0x06; i++) {
         text = i + 0x23F;
-        selected = self->cursor_0x04 == i;
+        selected = self->cursor_0x04 == (u8)i;
         enabled = 1;
         worn = 0;
         switch (self->mode_0x02) {
         case 0:
-            if (world->count_0x009E == i) {
+            if (world->count_0x009E == (u8)i) {
                 enabled = 0;
                 worn = 1;
             }
             break;
         case 1:
-            if (world->count_0x0002 == i) {
+            if (world->count_0x0002 == (u8)i) {
                 enabled = 0;
                 worn = 1;
             }
             break;
         }
         color = GetMenuFontColor(enabled, selected, 1, worn);
-        get_lsp_data(lb_model_pane_rows[i], &pos);
+        get_lsp_data(lb_model_pane_rows[(u8)i], &pos);
         pos.x += base.x;
         pos.y += base.y;
         lb_chg::lb_list_row_draw((s32)LbStr(0, text), selected, (s16*)&pos, color, 0xD);

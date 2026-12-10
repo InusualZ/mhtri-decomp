@@ -51,8 +51,8 @@
  *        the pane name offsets in hbmKbWidgetUpdate and hbmTextPaneListenerOnEvent.
  * SHAPES. A failed up-pane name check falls through to the down-pane test on both press and repeat.
  * SHAPES. fn_805482CC passes the 15.0f bound as a literal argument (a `bound` local loads the pooled float before the 0x195C store).
- * RESIDUALS. hbmPanelHandleKeyDown (0x80548950): retail tests the key as `addis r3,r31,1; subi r0,r3,0x309B`; only the
- *            literal `(u16)(key + 0xCF65)` reproduces it, and `(u16)(key - 0x309B)` is kept.
+ * SHAPES.    hbmPanelHandleKeyDown (0x80548950) tests the key as `(u16)(key + 0xCF65) <= 1` (0x10000 - 0x309B): retail's
+ *            `addis r3,r31,1; subi r0,r3,0x309B`; the spelling `(u16)(key - 0x309B)` omits the `addis`.
  * RESIDUALS. fn_8054F178: retail loads both arguments before either store (`lbz r4; lwz r0; stb; stw`); every spelling
  *            tried keeps one load/store pair after the other.
  * SHAPES.    fn_8054CF38 is HbmKbTextWidget's destructor (mangled __dt__15HbmKbTextWidgetFv); it stays a C-named wrapper
@@ -4253,7 +4253,7 @@ void hbmPanelHandleKeyDown(HbmTextPanel* self, u32 key)
     item = hbmPanelGetInputTarget(self, 0);
 
     if (self->field_0x1950 != 0 && self->field_0x194C == 1) {
-        if ((u16)(key - 0x309B) <= 1) {
+        if ((u16)(key + 0xCF65) <= 1) {
             ((HbmPanelView*)self)->v_0x018(27, NULL);
         } else {
             Panel805482CC_Item* selected = self->field_0x1940;
@@ -4264,7 +4264,7 @@ void hbmPanelHandleKeyDown(HbmTextPanel* self, u32 key)
             selected = self->field_0x1940;
             ((HbmPanelItemView*)selected)->v_0x108(key);
         }
-    } else if ((u16)(key - 0x309B) <= 1) {
+    } else if ((u16)(key + 0xCF65) <= 1) {
         ((HbmPanelView*)self)->v_0x018(27, NULL);
     } else {
         ((HbmPanelItemView*)item)->v_0x04C(key);
