@@ -67,9 +67,6 @@
  *    `continue` skipping it, so the clear and the hand-off sit after the hunt body instead of before it (86.7 %,
  *    2940 B against 2832 B; a single call per site duplicates the inline clear, 86.3 % at 3148 B); id 4's test ends
  *    `bne`+`b` where retail has `beq`+`b`.
- *  - quest_intruder_step: retail re-tests the variant rank after its scan as `clrlwi` of
- *    the kept byte; ours reloads the byte (`lbz`); a u8/u16/s32/u32 `rank`, a `(u8)` re-test and a separate found
- *    byte do not reproduce it.
  *  - quest_part_reward_roll, quest_monsters_spawn, quest_init, quest_enter_load:
  *    register colouring (callee-saved permutations) that declaration order, per-function
  *    `opt_*` pragmas and fresh loop variables do not reach.  quest_part_reward_roll's named locals now take
@@ -88,6 +85,8 @@
  * SHAPES. quest_successive_step keeps the scanned rank in a u16 and masks it after each scan.
  *   The byte comparisons give cmplw in the loop and clrlwi r0,r27,24 on exit. Reading the variant
  *   again emits an lbz after the map lookup.
+ * SHAPES. quest_intruder_step scans on `variant->rank` itself (`while (variant->rank != 0xFF)`, no `rank` local): the
+ *   re-test after the scan is then retail's `clrlwi` of the kept byte.
  * SHAPES. quest_element_progress_step hoists the countdown `remaining` to function scope, declared first, with `armed` after `el`.
  * SHAPES. Declaration order decides the callee-saved colours (playbook 63): see quest_list_load_*, quest_pair_apply,
  *   quest_monster_setup, quest_item_deposit.  Loop counters the target keeps dead are
@@ -3782,7 +3781,6 @@ void quest_intruder_step(void) {
     Q_SlotPair* key;
     QuestMonsterVariantList* variant;
     QuestSpawnRec* spawn;
-    u8 rank;
 
     work = (Q_MoveWork*)get_move_work_adrs(0);
     if (work == NULL) {
@@ -3914,8 +3912,8 @@ void quest_intruder_step(void) {
         if (variant == NULL) {
             break;
         }
-        while ((rank = variant->rank) != 0xFF) {
-            if (rank == stage_map_kind_get(get_now_mapno())) {
+        while (variant->rank != 0xFF) {
+            if (variant->rank == stage_map_kind_get(get_now_mapno())) {
                 break;
             }
             variant++;
@@ -3976,8 +3974,8 @@ void quest_intruder_step(void) {
         if (variant == NULL) {
             break;
         }
-        while ((rank = variant->rank) != 0xFF) {
-            if (rank == stage_map_kind_get(get_now_mapno())) {
+        while (variant->rank != 0xFF) {
+            if (variant->rank == stage_map_kind_get(get_now_mapno())) {
                 break;
             }
             variant++;

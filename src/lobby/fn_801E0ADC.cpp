@@ -32,7 +32,9 @@
  *   - register colouring only: lb_eqshop_armor_page_build,
  *     lb_title_frame_draw, and
  *     lb_eqshop_goods_screen_draw (the stats page's mode argument).
- *   - lb_eqshop_weapon_step: retail recomputes the goods row after `userdata_equip_mask_get`, ours keeps it in r29.
+ *   - lb_eqshop_weapon_step: the `userdata_equip_mask_get` result is held in a `u8 mask` local (retail recomputes the goods
+ *     row after the call; an inline call argument keeps the row in r29 and a u32/s32 local narrows it early); what remains
+ *     is the r0/r3 colouring of the mask and the row temporary (mask in r5 in retail).
  *   flipcheck: `.data`/`.sdata`/`.sbss` claimed, not emitted, `.sdata2` emitted in source order (not retail's); `.text`/
  *   extab/extabindex short of the claim.  The trade tables (0x805BA660-0x805BA750) are an unclaimed hole read by this
  *   unit and lobby/fn_801E7530 (src/unsplit/lb_trade_rows.h, request #8).  LbShopListTmpl is the 0x14 template
@@ -2574,9 +2576,9 @@ s32 lb_eqshop_weapon_step(LbEquipShopWork* self)
             if (lb_cmd_pressed_ck(0x10) != 0) {
                 if (self->goods_0x134[self->cursor_0x0EC].flags_0x00 == 0) {
                     self->pick_0x0F6 = self->cursor_0x0EC;
+                    u8 mask = userdata_equip_mask_get((struct Q_UserData*)lobby_world_block);
                     if (lb_equip_flags_ck(self->goods_0x134[self->cursor_0x0EC].kind_0x01,
-                                          self->goods_0x134[self->cursor_0x0EC].id_0x02,
-                                          userdata_equip_mask_get((struct Q_UserData*)lobby_world_block)) == 1) {
+                                          self->goods_0x134[self->cursor_0x0EC].id_0x02, mask) == 1) {
                         self->step_0x001 = 1;
                     } else {
                         self->step_0x001 = 3;

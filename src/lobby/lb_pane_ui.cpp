@@ -112,7 +112,8 @@
  *   narrows it with `(u16)` as retail does.
  * SHAPES. `lb_equip_box_wear_step` declares `entry` after `id` (regsim plan 1); `lb_color_pane_draw` takes the hill-climbed declaration order.
  * SHAPES. `fn_801EDC4C` and `lb_box_lists_draw` declare their locals in the order the declaration hill-climb measured best.
- * SHAPES. lb_box_menu_draw: `str` is an `s32` (a string id, -1 or 0xC7..0xCD; s16 reads 98.51, s32 98.91, size 2172 vs target 2176 both ways).
+ * SHAPES. lb_box_menu_draw: `str` is an `s32` (a string id, -1 or 0xC7..0xCD); the pouch-size call is an inline argument of `item_pair_index_find` (no `count` local: retail
+ *   evaluates it into r0/r26 scratch, a local takes r29/r30), the select `str = cond ? 0xC9 : 0xC7` and `side == 0 ? 0xC7 : 0xC8` are `?:`; the first arm keeps its if/else.
  * SHAPES. `lb_entry_pane_scroll_refresh` and `lb_my_set_list_draw` declare their locals in the order the declaration hill-climb measured best.
  * SHAPES. `lb_entry_pane_scroll_refresh` compares the two range offsets as u32 and promotes kind to s32 for the
  *   equality with 10. This removes both extra masks and keeps the signed compare (1564 B to retail's 1556 B).
@@ -8126,7 +8127,6 @@ void lb_box_menu_draw(void)
     MenuSelCursor* cursor;
     s32 str;
     s16 index;
-    s32 count;
     u16 id;
 
     self = (LbBoxMenu*)lobby_w.menu_0xAC;
@@ -8180,18 +8180,13 @@ void lb_box_menu_draw(void)
                 if (userdata_equip_item_id_get((::LbItemDb*)lobby_world_block, index) != 0 && fn_801ED200(index, self->side_0x005) <= 0) {
                     id = userdata_equip_item_id_get((::LbItemDb*)lobby_world_block, index);
                     if (self->side_0x005 == 0) {
-                        count = userdata_pouch_size(1);
-                        if (item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, 1), count) >= 0) {
+                        if (item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, 1), userdata_pouch_size(1)) >= 0) {
                             str = 0xCA;
                         } else {
                             str = 0xC8;
                         }
                     } else {
-                        count = userdata_pouch_size(0);
-                        str = 0xC7;
-                        if (item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, 0), count) >= 0) {
-                            str = 0xC9;
-                        }
+                        str = item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, 0), userdata_pouch_size(0)) >= 0 ? 0xC9 : 0xC7;
                     }
                     lb_panel_str_print(0x1877, str, 2);
                 }
@@ -8260,16 +8255,15 @@ void lb_box_menu_draw(void)
                 id = userdata_pouch_get((::LbItemDb*)lobby_world_block, self->side_0x005 == 0)[index].id;
                 if (id != 0) {
                     if (fn_801EDA34(index, self->side_0x005) <= 0) {
-                        count = userdata_pouch_size(self->side_0x005);
-                        if (item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, self->side_0x005), count)
-                            >= 0) {
+                        if (item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, self->side_0x005),
+                                                 userdata_pouch_size(self->side_0x005)) >= 0) {
                             if (self->side_0x005 == 0) {
                                 str = 0xC9;
                             } else {
                                 str = 0xCA;
                             }
                         } else {
-                            str = 0xC8 - (self->side_0x005 == 0);
+                            str = self->side_0x005 == 0 ? 0xC7 : 0xC8;
                         }
                         lb_panel_str_print(0x1877, str, 2);
                     } else if (pl_item_pouch_ok_ck((::_PLW*)self->page_0x010, id) == 0) {

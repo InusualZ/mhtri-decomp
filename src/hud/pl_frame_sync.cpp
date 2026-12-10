@@ -28,8 +28,6 @@
  * RESIDUALS.
  *   - the SEAM above: one object cannot pool 30.0f twice, so `.sdata2` is 160 of 168 bytes and the unit cannot
  *     flip until the range is re-drawn; `.data` is byte-identical (8900 B), `.sdata` 11 of 16 bytes (tail pad).
- *   - `eft_frame_state_step` (+8 B): the colour-step switch lowers as compare pairs, retail as `subi`+`cmplwi`
- *     range tests on 17..19 and 1..2; `pos.y`'s load is scheduled before the 0.5f multiply.
  *   - `pl_act_handler_11`/`_21` (+24 B): retail shares one `pl_act_enter` block between the gauge-empty exit and
  *     the finisher exit (a jump back into the earlier branch); with no `goto` the two exits are two calls.
  *   - `pl_act_attr_stage_set`: retail narrows the merged motion with `clrlwi` before `Pl_chr_set_attr_default`.
@@ -55,6 +53,8 @@
  *     both rows than the two calls.
  * FLAGS. `eft_frame_state_step` takes a scoped `#pragma optimization_level 4` (same size, raises its row).
  * FLAGS. pl_act_handler_10 and pl_act_handler_29 take a scoped `#pragma opt_common_subs off` (same size, both rows 100 %).
+ * SHAPES. `eft_frame_state_step` holds the joint midpoint in a local (`mid = 0.5f * (a.y + b.y); pos.y > 30.0f + mid`, so `pos.y`
+ *   loads after the multiply) and clears and sets the mode bits in two statements (`mode &= ~1; mode |= 2;`, in place).
  * SHAPES. `eft_frame_state_step` declares their locals in the order the regsim plan gave (the plan's order measures best).
  */
 
@@ -315,7 +315,8 @@ void eft_frame_state_step(_EFT* self) {
         } else {
             ((EftFramePhysics*)plw->physics_0x13C)->chr_0x04.get_joint_wpos(20, &joint_a);
             ((EftFramePhysics*)plw->physics_0x13C)->chr_0x04.get_joint_wpos(17, &joint_b);
-            if (pos.y > 30.0f + 0.5f * (joint_a.y + joint_b.y)) {
+            f32 mid = 0.5f * (joint_a.y + joint_b.y);
+            if (pos.y > 30.0f + mid) {
                 ((EftFramePhysics*)plw->physics_0x13C)->chr_0x04.get_joint_wpos(14, &joint_a);
                 pos.y = joint_a.y - 120.0f;
             } else {
@@ -372,7 +373,8 @@ void eft_frame_state_step(_EFT* self) {
         default:
             npc->model.get_joint_wpos(20, &joint_a);
             npc->model.get_joint_wpos(18, &joint_b);
-            if (pos.y > 30.0f + 0.5f * (joint_a.y + joint_b.y)) {
+            f32 mid = 0.5f * (joint_a.y + joint_b.y);
+            if (pos.y > 30.0f + mid) {
                 npc->model.get_joint_wpos(3, &joint_a);
                 pos.y = joint_a.y - 60.0f;
             } else {
@@ -492,7 +494,8 @@ void eft_frame_state_step(_EFT* self) {
             rec->model->field_0x2C = rec->seed;
             rec->model->field_0x30 = 0;
             rec->model->move(0);
-            mode = (mode & ~1) | 2;
+            mode &= ~1;
+            mode |= 2;
             eft_res_models_spawn(self, (void**)rec, mode, 1, NULL);
         }
     }

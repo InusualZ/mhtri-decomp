@@ -25,8 +25,11 @@
  *   offsets into `work` (a `page++` pointer measures the same, a counted loop is unrolled by two: 94.9 %, 208 B; with `page++` in the loop header 96.0 %: the first compare is
  *   folded and the pointer is advanced after it).
  * RESIDUALS. Every row is written; 11 rows are short of 100:
- *   - lb_barter_step: the tab switch is lowered as an unsigned range test then a signed `cmpwi 2` in retail (ours a
- *     signed binary search), and `3 - (ok == 0)` is `neg`+`addi` there (ours `subfic`);
+ *   - lb_barter_step: the tab switch is on `(u32)tab` (retail's unsigned range test; ours then tests case 2 with `cmplwi`
+ *     where retail has a signed `cmpwi 2`); the tab count is `ok == 0 ? 2 : 3` in a local (retail's `neg`+`addi`, one call
+ *     before `lb_cmd_repeat_get`); the ready byte stored from `lb_barter_settle_ok_ck` keeps its `clrlwi` before the `stb`
+ *     (peephole off; a `u8` return type closes the row but adds a `clrlwi` to lb_barter_tabs_draw's caller, an `s32`/`u8`
+ *     `now` local and `(u8)` casts measure lower);
  *   - lb_barter_cart_slot_find: retail returns a first-loop hit through the function's single exit (ours its own
  *     `mr r3`); the shape needs a jump rule 8 forbids;
  *   - lb_kujira_day_step, lb_barter_stock_add, lb_barter_page_fill, lb_barter_price_scale, lb_barter_refs_kind_build,
@@ -3210,7 +3213,7 @@ s32 lb_barter_step(LbBarterWork* work, u8* mask) {
     switch (work->step_0x001) {
     case 0:
         if (lb_cmd_pressed_ck(0x10) != 0) {
-            switch (work->tab_0x030) {
+            switch ((u32)work->tab_0x030) {
             case 0:
             case 1:
                 lb_barter_page_fill(work, 0);
@@ -3245,8 +3248,8 @@ s32 lb_barter_step(LbBarterWork* work, u8* mask) {
                 sysSE_req(1);
             }
         } else if (lb_cmd_repeat_ck(3) != 0) {
-            work->tab_0x030 = menu_cursor_step(work->tab_0x030, 3 - (lb_barter_settle_ok_ck(work) == 0),
-                                               lb_cmd_repeat_get(), 1, 2);
+            s32 tabs = lb_barter_settle_ok_ck(work) == 0 ? 2 : 3;
+            work->tab_0x030 = menu_cursor_step(work->tab_0x030, tabs, lb_cmd_repeat_get(), 1, 2);
             lb_barter_refs_build(work, mask);
         }
         break;
