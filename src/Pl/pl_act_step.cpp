@@ -88,6 +88,8 @@
  *    `.data`/`.sdata2` tables are still declared `extern`.
  * SHAPES. The per-part argument is `s32`: retail compares it with `cmpwi r4,0` and never masks it, which a `u8`
  *   declaration does (`clrlwi`); `pl_act_charge_repeat_step`'s range test is still `(u32)part <= 2` (`cmplwi r30,2`).
+ *  - `pl_act_evade`: the two frame-progress updates use `*=` (playbook 200), keeping the frame delta first in
+ *    `fmuls` at +0x604 and +0x650. All 0x7C4 text bytes match, and the generated switch table targets the retail offsets.
  *  - `++`/`--` on a byte field stores raw; `+= 1`, `= x + 1` and `x = x - 1` add a `clrlwi`/`extsb`; `*timer -= 10` on
  *    an `s16*` adds an `extsh` that `*timer -= (s16)10` does not; `field -= (u16)2048` on a `u16` field stores raw;
  *  - an `s16` parameter that is only compared emits `extsh`+`cmpwi`, so it is `s32` where retail keeps `cmpwi`;
@@ -2961,17 +2963,15 @@ extern "C" void pl_act_evade(_PLW* self, s32 variant, s32 level, u8 alt) {
                 }
             } else if (Pl_frame_check(self, 2, pl_frame_window_76, pl_float_zero) == 1) {
                 if (self->field_0x006 == 0) {
+                    f32 progress = pl_rig_get_motion_frame(self) - pl_frame_window_44;
+                    progress *= pl_float_0_03125;
                     slide.z = pl_frame_window_20 *
-                              cosf((pl_float_6_28319 *
-                                    (pl_frame_window_90 *
-                                     ((pl_rig_get_motion_frame(self) - pl_frame_window_44) * pl_float_0_03125))) /
-                                   pl_frame_window_360);
+                              cosf((pl_float_6_28319 * (pl_frame_window_90 * progress)) / pl_frame_window_360);
                 } else if (self->field_0x006 != 3) {
+                    f32 progress = pl_rig_get_motion_frame(self) - pl_frame_window_44;
+                    progress *= pl_float_0_03125;
                     swing = pl_float_neg20 *
-                            cosf((pl_float_6_28319 *
-                                  (pl_frame_window_90 *
-                                   ((pl_rig_get_motion_frame(self) - pl_frame_window_44) * pl_float_0_03125))) /
-                                 pl_frame_window_360);
+                            cosf((pl_float_6_28319 * (pl_frame_window_90 * progress)) / pl_frame_window_360);
                     slide.x = swing;
                     if (self->field_0x006 == 2) {
                         slide.x = swing * pl_float_neg1;

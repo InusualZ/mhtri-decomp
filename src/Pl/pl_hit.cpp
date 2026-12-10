@@ -35,13 +35,13 @@
  *   `eft013_target_set` (0x80107914), `eft020_actor_spawn` (0x80114D28), `pl_sharpness_add` (0x80278674),
  *   `pl_class7_meter_add` (0x8027CA48).
  * FLAGS. hit_registry_update takes a scoped `#pragma opt_lifetimes off`.
+ * FLAGS. `hit_damage_pl` disables propagation so the named hit and facing angles load into r0 and r3 at
+ *   0x8029B0FC and 0x8029B100 and the subtract at 0x8029B104 uses r3 as its minuend and destination.
  * RESIDUALS. Every row is written; the partial rows:
  *  - `hit_registry_update`: register permutation (retail keeps the hit in r29 and the NPC record in r31);
  *  - `hit_life_update`: retail reads the second motion pair through a `+4` base register (an unrolled four-entry loop
  *    over a `u16[4]` view, inline or not, measures worse);
- *  - `hit_damage_pl`, `hit_damage_npc`: retail loads the 80.0 pool constant before the defence field in
- *    `damage * def / (def + 80)` (six spellings, an inline helper included, measure the same); `hit_damage_pl`'s
- *    element-hit level keeps two `extsh` retail lacks (an `s16` level keeps one, and scores lower);
+ *  - `hit_damage_npc`: retail loads the 80.0 pool constant before the defence field in `damage * def / (def + 80)`;
  *  - `hit_damage_em`: register permutation across its 14 callee-saved locals, and the two `u8` rate conversions take
  *    each other's stack slot;
  *  - data: `.data`/`.bss` byte-identical; `.sdata`/`.sdata2` differ only by the target's tail padding.
@@ -53,8 +53,10 @@
  *   `hit_registry_update`'s enemy kind test is a `switch` (its 0xA/0xB case becomes the `subi`+`cmplwi` range test) and
  *   reads the NPC through a local pointer; the sound levels go through an `if`/`else if` chain into an `s32` local;
  *   `pl_elem_resist_get` lists `default:` first; `hit_id_list_absent_ck` is one 20-entry loop reading each entry into a
- *   local; `hit_owner_reaction_set` takes the reaction into an `s16`; the defence cut is the inline `hit_defense_apply`.
- * SHAPES. `hit_damage_pl` declares their locals in the order the regsim plan gave (the plan's order measures best).
+ *   local; `hit_owner_reaction_set` takes the reaction into an `s16`; NPC defence uses the inline `hit_defense_apply`.
+ * SHAPES. `hit_damage_pl` keeps separate damage and resistance scales and names the raw damage and defence
+ *   denominator inputs to reproduce retail's float load order and registers. Subtracting resistance in place
+ *   from the selected `s16` element level keeps a single `extsh` for the absolute-value comparison.
  * SHAPES. hit_damage_em declares its locals in the order regsim plan 1 gave (99.39 -> 99.87).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: hit_registry_update: hoisted
  *   `npc`, `body`, `plw`, `em`, `count`, `i`, `target` | hit_damage_em: scope 0 order `build`, `cut_ok`, `damage`,
@@ -795,6 +797,9 @@ static inline f32 hit_defense_apply(f32 damage, f32 defense)
     return damage - (damage * defense) / (defense + 80.0f);
 }
 
+#pragma push
+#pragma opt_propagation off
+
 /* 0x8029AFF8 (0x7D0): applies a hit to a player: marks the hit's target and the knock directions, guards it (a spark)
  * or spawns the hit effect, records the hit id, applies a master player's attack/defence-up support hits, works out
  * the damage (owner rate, defence, element resistance; a heal for kind 31), the element and status build-ups, and
@@ -804,8 +809,12 @@ extern "C" void hit_damage_pl(_PLW* plw, _HIT_W* hit, nw4r::math::VEC3* contact,
 {
     u32 rot[3];
     f32 rate;
-    f32 scale;
+    f32 damage_scale;
+    f32 resist_scale;
     f32 damage;
+    f32 raw_damage;
+    f32 defense;
+    f32 def_base;
     f32 status;
     s16 resist;
     s16 amount;
@@ -826,7 +835,9 @@ extern "C" void hit_damage_pl(_PLW* plw, _HIT_W* hit, nw4r::math::VEC3* contact,
         plw->sub_area_0x3B6 = ((_ENEMY_WORK*)hit->owner_0x10)->field_0x01A;
     }
     plw->field_0x3A1 = hit->field_0x045;
-    guard_angle = plw->field_0x0A8 - plw->field_0x398 + 0x4000;
+    u16 hit_y = plw->field_0x398;
+    u32 facing = plw->field_0x0A8;
+    guard_angle = facing - hit_y + 0x4000;
     if ((u32)pl_guard_ck(plw, guard_angle) == 1) {
         if (hit->field_0x04C != 0) {
             rot[0] = 0;
@@ -841,7 +852,7 @@ extern "C" void hit_damage_pl(_PLW* plw, _HIT_W* hit, nw4r::math::VEC3* contact,
     }
     hit_id_list_push(plw->hit_ids_0x53C, &plw->hit_id_count_0x564, hit->hit_id_0x0C);
     rate = hit_owner_rate_get(hit);
-    scale = 1.0f;
+    damage_scale = 1.0f;
     if (Pl_master_ck(plw) == 1) {
         switch (hit->kind_0x42) {
         case 27:
@@ -868,9 +879,11 @@ extern "C" void hit_damage_pl(_PLW* plw, _HIT_W* hit, nw4r::math::VEC3* contact,
             break;
         }
     }
-    damage = scale * (hit->life_0x40 * rate);
-    damage = hit_defense_apply(damage, plw->defense_0x3C0);
-    scale = 1.0f;
+    raw_damage = damage_scale * (hit->life_0x40 * rate);
+    def_base = 80.0f;
+    defense = plw->defense_0x3C0;
+    damage = raw_damage - (raw_damage * defense) / (defense + def_base);
+    resist_scale = 1.0f;
     elem = 0xFFFF;
     if ((hit->mask_0x46 & 4) != 0) {
         elem = 0;
@@ -885,7 +898,7 @@ extern "C" void hit_damage_pl(_PLW* plw, _HIT_W* hit, nw4r::math::VEC3* contact,
     }
     resist = pl_elem_resist_get(plw, elem);
     if (resist != 0) {
-        scale = (100.0f - resist) / 100.0f;
+        resist_scale = (100.0f - resist) / 100.0f;
     }
     if (hit->kind_0x42 == 31) {
         amount = -hit->life_0x40;
@@ -898,15 +911,14 @@ extern "C" void hit_damage_pl(_PLW* plw, _HIT_W* hit, nw4r::math::VEC3* contact,
             amount -= (s16)(amount / 4);
         }
     } else {
-        amount = damage * scale;
+        amount = damage * resist_scale;
     }
     if (hit->attack_kind_0x32 != 1 || hit_flag_ck(hit, 0x80) != 0 || hit->kind_0x42 == 31) {
         if (elem != 0xFFFF) {
-            s32 level;
-
-            level = (hit->field_0x05A != 0 ? hit->field_0x05A : 10) - resist;
+            s16 level = hit->field_0x05A != 0 ? (s16)hit->field_0x05A : (s16)10;
+            level -= resist;
             if ((plw->elem_hit_0x38C[elem] < 0 ? -plw->elem_hit_0x38C[elem] : plw->elem_hit_0x38C[elem])
-                < ((s16)level < 0 ? -(s16)level : (s16)level)) {
+                < (level < 0 ? -level : level)) {
                 plw->elem_hit_0x38C[elem] = level;
             }
         }
@@ -979,6 +991,8 @@ extern "C" void hit_damage_pl(_PLW* plw, _HIT_W* hit, nw4r::math::VEC3* contact,
         hit_pl_effect_se_req(plw, NULL, hit, pl_pos, amount, 0);
     }
 }
+
+#pragma pop
 
 /* 0x8029B7C8 (0x12C): the larger of the two weighted part rates (`rate_a` by the part's first percentage, `rate_b` by
  * its second, both lowered by 15 while the enemy's 0x94A timer runs); `side` receives which one won. */
