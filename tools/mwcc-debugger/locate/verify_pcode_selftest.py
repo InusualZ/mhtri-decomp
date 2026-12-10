@@ -142,6 +142,11 @@ def fixture_object(tmp) -> Path:
 
 
 def rows(tmp):
+    branch, expected, other_cr, float_op = vp.normalise([
+        ("beq", "cr2,f4 <func+0xf4>"), ("beq", "cr2,B61"),
+        ("beq", "cr1,B61"), ("fmr", "f4,f1")])
+    yield "hex branch destinations cannot masquerade as FPRs", (
+        vp.same(branch, expected), vp.same(branch, other_cr), float_op[1]), (True, False, {"f1", "f4"})
     signed, unsigned, different = vp.normalise([
         ("ori", "r0,r0,-0x8000"), ("ori", "r0,r0,32768"), ("ori", "r0,r0,32769")])
     yield "ORI compares its unsigned immediate field", (vp.same(signed, unsigned), vp.same(signed, different)), (True, False)

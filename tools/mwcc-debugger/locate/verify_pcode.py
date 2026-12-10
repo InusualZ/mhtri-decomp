@@ -193,6 +193,12 @@ def read_objdump(obj_path, objdump=OBJDUMP, symbol=None, targets=None):
 def normalise(insns):
     out = []
     for mnemonic, operands in insns:
+        # Objdump's hexadecimal branch address can look like an FPR (e.g. f4).
+        # read_objdump records that destination separately for target_problems.
+        if mnemonic.startswith("b"):
+            prefix, _, dest = operands.rpartition(",")
+            if BRANCH_TARGET.fullmatch(dest.strip()):
+                operands = prefix
         text = operands.replace(" ", "")
         # MWCC spells the record bit as a trailing CR0 destination.
         if mnemonic in {"andi", "andis", "extsb", "rlwinm", "or"} and text.endswith(",cr0"):
