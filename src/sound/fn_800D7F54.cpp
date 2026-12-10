@@ -44,13 +44,16 @@
  * residual write-up are in the outbox; the short version:
  *   - every symbol below 100 % is instruction-for-instruction equal to retail - the differences are
  *     register colouring, one range-test encoding, or a pool name, never a missing operation.
- *   - `se_fishing_cast`: the two-voice crossfade. The id is built per branch (`mode + 111` / `mode + 11`) and the crossfade
- *     length is read into a `u32` before the voice load, as retail orders them; what is left is `extsh r4,r0` where retail
- *     has `lwz r4; extsh r4,r4` (an `s32`/`s16` amount local measures worse) and the pool name.
+ *   - `se_fishing_cast`: the two-voice crossfade. The id is built per branch (`mode + 111` / `mode + 11`); every branch reads
+ *     fn_800F2680's result into a `u8 len` local before it loads the voice, and the amount is `(s16)(factor * (f32)len)`
+ *     (no `(s32)` step: that form builds `extsh r4,r0` where retail has `lwz r4; extsh r4,r4`).
  *   - `se_slot_kind_dispatch` (81.9 %): the switch's 3/4 range test is two compares where retail uses
  *     `addi r,r,-3; cmplwi r,1`.
- *   - `fn_800D87B8` (89.6 %): retail reaches the stop body by a direct jump from case 4; the `goto`-free
- *     shape (a `stop` flag with the body written twice) costs 15 instructions.
+ *   - `fn_800D87B8`: retail reaches the stop body by a direct jump from case 4; the source re-dispatches instead (`state = 6;
+ *     continue;` in a `for (;;)` around an `s32 state` switch), which costs a `b`/`li`/`b` triple and keeps `slot` in r31 from
+ *     the entry where retail keeps it in r3 through the case-3 returns (12 B over). `fn_800D8AB0` and `fn_800D87B8` also keep
+ *     `add r0,r0,r3; extsh r4,r0` where retail has `add r0,r3,r0` with the `extsh` after the voice reload (operand order,
+ *     a `pitch` local in s16/s32 and operand swaps measure equal or lower).
  *   - The int->float magic in `se_item_get_play`/`snd_item_fail_play`/`se_fishing_cast` is the compiler's own `.sdata2`
  *     pool entry: the target names it `lbl_80796400`, ours emits an anonymous `@NN` (playbook 29).
  *
@@ -3277,9 +3280,9 @@ extern "C" void se_fishing_cast(nw4r::math::VEC3* unused, u32 mode) {
         if (work->voice_slot != work->field_0x295EF) {
             fn_800E8354(work->voices[work->voice_slot], 0);
         } else {
-            u32 len = fn_800F2680(handle, id);
+            u8 len = fn_800F2680(handle, id);
             s32 vc = work->voices[work->field_0x295EF];
-            fn_800E8354(vc, (s16)(s32)(lbl_807963E4 * (f32)len));
+            fn_800E8354(vc, (s16)(lbl_807963E4 * (f32)len));
         }
         work->voice_slot ^= 1;
         return;
@@ -3292,15 +3295,16 @@ extern "C" void se_fishing_cast(nw4r::math::VEC3* unused, u32 mode) {
         if (snd_stream_reloc_busy_ck(v) == 0) {
             return;
         }
-        fn_800E8354(work->voices[work->field_0x295EF],
-                    (s16)(s32)(lbl_807963E4 * (f32)fn_800F2680(handle, id)));
+        u8 len = fn_800F2680(handle, id);
+        s32 vc = work->voices[work->field_0x295EF];
+        fn_800E8354(vc, (s16)(lbl_807963E4 * (f32)len));
     } else {
-        if (work->voices[work->field_0x295EF] != 0) {
-            fn_800E8354(work->voices[work->field_0x295EF],
-                        (s16)(s32)(lbl_807963E4 * (f32)fn_800F2680(handle, id)));
+        u8 len = fn_800F2680(handle, id);
+        s32 vc = work->voices[work->field_0x295EF];
+        if (vc != 0) {
+            fn_800E8354(vc, (s16)(lbl_807963E4 * (f32)len));
         } else {
-            fn_800E8354(work->field_0x295F0,
-                        (s16)(s32)(lbl_807963E4 * (f32)fn_800F2680(handle, id)));
+            fn_800E8354(work->field_0x295F0, (s16)(lbl_807963E4 * (f32)len));
         }
     }
 }
@@ -3313,7 +3317,9 @@ extern "C" f32 lbl_807963E0;
 
 /* Advances one slot by its state: 3 opens the two voices, 4 keeps them running, 6 stops them. */
 extern "C" void fn_800D87B8(SeSlot* slot) {
-    switch (slot->state) {
+    s32 state = slot->state;
+    for (;;) {
+    switch (state) {
     case 3: {
         if ((s32)slot->param > 0) {
             slot->param = (u32)((s32)slot->param - 1);
@@ -3342,7 +3348,7 @@ extern "C" void fn_800D87B8(SeSlot* slot) {
             if (slot->field_0x4A != 0) {
                 fn_800E83CC(slot->field_0x3C, (s16)(fn_800E8444_c1() + slot->field_0x4C));
             }
-            fn_800E8354(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
+            fn_800E8354(slot->field_0x3C, (s16)(lbl_807963E4 * slot->field_0x1C));
             slot->state = 4;
             if (slot->field_0x4F == 129) {
                 fn_800F284C(slot->owner, slot->id);
@@ -3355,7 +3361,7 @@ extern "C" void fn_800D87B8(SeSlot* slot) {
                 if (slot->field_0x4A != 0) {
                     fn_800E83CC(slot->field_0x40, (s16)(fn_800E8444_c1() + slot->field_0x4C));
                 }
-                fn_800E8354(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
+                fn_800E8354(slot->field_0x40, (s16)(lbl_807963E4 * slot->field_0x20));
                 if (slot->field_0x4F == 129) {
                     fn_800F284C(slot->owner, slot->field_0x30);
                     fn_800E8080(slot->field_0x40, 1300);
@@ -3366,24 +3372,16 @@ extern "C" void fn_800D87B8(SeSlot* slot) {
         break;
     }
     case 4: {
-        u32 stop = 0;
         if (snd_stream_reloc_busy_ck(slot->field_0x3C) == 0) {
             slot->in_use = 0;
         } else if (slot->field_0x4F != 193 && snd_chunk_handle_get(slot->owner) != -1) {
-            fn_800E8354(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
+            fn_800E8354(slot->field_0x3C, (s16)(lbl_807963E4 * slot->field_0x1C));
         } else {
-            stop = 1;
-        }
-        if (stop) {
-            snd_stream_reloc_stop(slot->field_0x3C);
-            if (slot->field_0x24 != 0) {
-                snd_stream_reloc_stop(slot->field_0x40);
-            }
-            slot->state = 7;
-            break;
+            state = 6;
+            continue;
         }
         if (slot->field_0x24 != 0 && snd_stream_reloc_busy_ck(slot->field_0x40) != 0) {
-            fn_800E8354(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
+            fn_800E8354(slot->field_0x40, (s16)(lbl_807963E4 * slot->field_0x20));
         }
         break;
     }
@@ -3396,6 +3394,8 @@ extern "C" void fn_800D87B8(SeSlot* slot) {
         break;
     default:
         break;
+    }
+    break;
     }
 }
 
@@ -3426,7 +3426,7 @@ extern "C" void fn_800D8AB0(SeSlot* slot) {
             if (slot->field_0x4A != 0) {
                 fn_800E83CC(slot->field_0x3C, (s16)(fn_800E8444_c1() + slot->field_0x4C));
             }
-            fn_800E8354(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
+            fn_800E8354(slot->field_0x3C, (s16)(lbl_807963E4 * slot->field_0x1C));
             if (slot->field_0x4F == 129) {
                 fn_800F284C(slot->owner, slot->id);
                 fn_800E8080(slot->field_0x3C, 1300);
@@ -3439,7 +3439,7 @@ extern "C" void fn_800D8AB0(SeSlot* slot) {
                 if (slot->field_0x4A != 0) {
                     fn_800E83CC(slot->field_0x40, (s16)(fn_800E8444_c1() + slot->field_0x4C));
                 }
-                fn_800E8354(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
+                fn_800E8354(slot->field_0x40, (s16)(lbl_807963E4 * slot->field_0x20));
                 if (slot->field_0x4F == 129) {
                     fn_800F284C(slot->owner, slot->field_0x30);
                     fn_800E8080(slot->field_0x40, 1300);
@@ -3463,10 +3463,10 @@ extern "C" void fn_800D8AB0(SeSlot* slot) {
                 slot->in_use = 0;
                 return;
             }
-            fn_800E8354(slot->field_0x3C, (s16)(s32)(lbl_807963E4 * slot->field_0x1C));
+            fn_800E8354(slot->field_0x3C, (s16)(lbl_807963E4 * slot->field_0x1C));
         }
         if (slot->field_0x24 != 0 && snd_stream_reloc_busy_ck(slot->field_0x40) != 0) {
-            fn_800E8354(slot->field_0x40, (s16)(s32)(lbl_807963E4 * slot->field_0x20));
+            fn_800E8354(slot->field_0x40, (s16)(lbl_807963E4 * slot->field_0x20));
         }
         break;
     default:

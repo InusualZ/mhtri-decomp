@@ -26,7 +26,8 @@
  *  - `lb_scroll_side_stage` (98.3): kinds 1/2 copy only, 5/6/10 take the second-page test and every other kind copies
  *    (retail's three `memcpy(a, src)` tails); retail loads the kind after the page test (`lbz r3` after the three base
  *    pointers) where ours hoists the load into r4 (a late `kind = ...` turns the range tests into signed compares).
- *  - `lb_award_rows_apply` (98.3), `lb_menu_row_insert` (99.1), `lb_talk_reward_give` (99.1): register order only.
+ *  - `lb_award_rows_apply` (98.3), `lb_menu_row_insert` (99.1): register order only.
+ *  - `lb_talk_reward_give`: the reward table word loads into the saved register (`lwz r31,0x10(r3); add r31,r31,r0`) where retail adds into it from r3.
  *  - `lb_screen07_step` (98.8): the base and byte registers swap (r4/r3).
  *  - `.data`: our first table after `lb_equip_detail_draw`'s jump table is 8-aligned (+4 B); every later table
  *    follows it.  `.sdata` 45 B against 48 B (section tail).
@@ -34,6 +35,7 @@
  *  - 15 registry names (`weapon_kind_slot_index`, `system_weapon_class_set`, `ai_npc_level_get`, `lb_screen05_open`,
  *    `lb_screen13_open`, `lb_menu_marker_update`, `lb_menu_marker_draw`, the `lb_award_*`/`lb_title_*_rows` tables,
  *    `lb_gun_set_frame_ids`) resolve once the registry lands.
+ * SHAPES. `lb_talk_reward_give` steps `reward = rewards_0x10; reward += index` (`state` and `reward` then take retail's r30/r31).
  * SHAPES. `lb_award_rows_apply` sums the capture count before the kill count (retail's load order); its `need` and the
  *   row address still take r5/r4 where retail has r4/r3.
  * SHAPES. `lb_menu_angle_rank_get` truncates the mirrored rank to an `s16` local before the `6.0f - t - 1.0f` (the conversion slots then share).
@@ -2230,10 +2232,12 @@ void lb_screen07_step(void) {
 s32 lb_talk_reward_give(LbTalkState* state) {
     LbTalkReward* reward;
     char buf[0x80];
-    s32 result = 0;
+    s32 result;
 
+    result = 0;
     if (state->entry_0x24.value_0x04 != 0) {
-        reward = &state->talk_0x30->rewards_0x10[state->entry_0x24.value_0x04];
+        reward = state->talk_0x30->rewards_0x10;
+        reward += state->entry_0x24.value_0x04;
         switch (reward->kind_0x00) {
         case 1:
             score_add_clamped(reward->id_0x02, &((LbSaveView*)lobby_world_block)->points_0x18);

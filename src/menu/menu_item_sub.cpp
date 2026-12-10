@@ -25,6 +25,7 @@
  * SHAPES. Flags handed to `GetMenuFontColor`'s `bool` parameters are `bool` locals; the quest-mode range test is
  *   spelled `(u32)(mode - 3) > 3`; page 14's owned-title test is an inline helper (the `neg/or/srwi` retest).
  * SHAPES. menu_item_sub_page14_title_draw: `picked` is s16 (a u8 cursor index, 0..0xFF, used as an array index).
+ *   Its title and note tables are read through the one `notes` pointer (`notes = get_str_tbl(0x56)` before the title draw): retail scales the index after the `li r3`.
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lb_title_owned_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
@@ -698,7 +699,8 @@ static void menu_item_sub_page14_title_draw(MenuSlot* slot) {
         draw_sprite_ary((const u16*)get_menu_lsp_tbl(0x160), &base);
         get_lsp_data(0x2B0F, &base);
         draw_sprite_ary((const u16*)get_menu_lsp_tbl(0x161), &base);
-        draw_font_idx(0x2B10, (s8*)get_str_tbl(0x56)[picked], 4, &base);
+        notes = get_str_tbl(0x56);
+        draw_font_idx(0x2B10, (s8*)notes[picked], 4, &base);
         notes = get_str_tbl(0x57);
         draw_font_idx(0x2B11, (s8*)notes[lb_title_range_find(picked)], 0, &base);
     }

@@ -32,8 +32,9 @@
  *   The foreign callees em_team_member_claim, em_area_buff_apply, pl_area_buff_apply, eft_area_slot_bind,
  *   em003_call_se_reset and em003_call_se_step are this unit's registry proposals for 0x8012C220, 0x8012D618,
  *   0x8027D0D4, 0x80306B10, 0x8043B410 and 0x8043B424 (declared in their owners' leaf headers).
- * RESIDUALS. `em003_act7_3`: retail narrows the approach rate after the `0x80`/`0x40` merge (`clrlwi r5,r5,16`,
- *   4 bytes); a `(u16)` cast, u16/int locals, a switch, a u16-parameter view and an inline helper all fold it.
+ * SHAPES. `em003_act7_3` keeps the approach rate in a `u16 step` assigned in an `if`/`else` (retail narrows it after the
+ *   `0x80`/`0x40` merge with `clrlwi r5,r5,16`; a ternary or a `(u16)` cast folds the narrowing away).
+ * RESIDUALS.
  *   Register allocation only: `em003_call_group_pick` (each loop has its own index/pair, retail colours them
  *   r28/r22 and r31/r28; the mwcc-debugger dump + `regsim search` find no plan that reproduces every callee-saved
  *   target, the best is 12/14 with `pair`/`self` swapped (r22/r23); a named `u16` loop limit measured -4.8 B; the locals' declaration order is the `mt.py hill` best, `pick` after `entry`).
@@ -2648,6 +2649,7 @@ void em003_act7_2(_ENEMY_WORK* self, u8 arg1) {
 
 void em003_act7_3(_ENEMY_WORK *self, u8 arg1) {
     s32 temp_r0;
+    u16 step;
 
     switch (self->state) {
     case 0x0:
@@ -2692,7 +2694,12 @@ void em003_act7_3(_ENEMY_WORK *self, u8 arg1) {
         if (temp_r0 <= 0) {
             self->timer_0x020 = 0;
         }
-        if (em_approach_step(self, 0, (u16)(arg1 == 0 ? 0x80 : 0x40)) == 1 && self->timer_0x020 <= 0) {
+        if (arg1 == 0) {
+            step = 0x80;
+        } else {
+            step = 0x40;
+        }
+        if (em_approach_step(self, 0, step) == 1 && self->timer_0x020 <= 0) {
             self->state += 1;
             self->state_0x006 = 0;
             switch (arg1) {

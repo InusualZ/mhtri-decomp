@@ -545,15 +545,12 @@ size_bytes,unit,function,match_percent,address
 660,homebutton/hbm_text_panel,hbmPanelUpdate,96.2424,0x80546310
 664,Pl/pl_motion,scene_area_change_step,99.6386,0x8028D2DC
 664,fn_80059550,save_msg_text_draw,97.4398,0x8005A648
-664,sound/fn_800D7F54,se_fishing_cast,73.2831,0x800DB044
-668,Pl/pl_act,fn_80279C20,99.4012,0x80279C20
 668,Pl/pl_act,fn_8027B0BC,96.4072,0x8027B0BC
 668,Pl/player_control,pl_part_load_request,95.6287,0x80268E70
 668,enemy/em033_prog,em033_roster_pick,98.8024,0x8035E580
 668,lobby/lb_screen_step,lb_smith_kakou_draw,98.7425,0x803659E8
 672,homebutton/hbm_gui_draw,hbmGuiDrawLine,94.0476,0x8056A1D8
 672,lobby/lb_equip_page,pl_rig_slot_bind,99.5238,0x80224550
-676,ef/eft050,lb_item_box_grid_draw,99.4083,0x8033F788
 676,homebutton/hbm_kb_list,create__9HbmKbListFP12MEMAllocator,99.2308,0x80554834
 676,light/light,light_point_nearest_get,98.3195,0x802BFC1C
 680,WUD/wud,WUDiVendorEventCallback,99.9118,0x804FF680
@@ -570,7 +567,6 @@ size_bytes,unit,function,match_percent,address
 688,hud/cockpit_quest,cockpit_name_tags_draw,99.9128,0x802E5764
 692,Pl/pl_coll,pl_coll_shape_hits,93.8381,0x80295290
 692,Pl/pl_hit,hit_damage_npc,98.4682,0x8029C8AC
-692,lobby/fn_801E7530,lb_trade_page_draw,99.1503,0x801E8D5C
 692,sound/snd_bank_loader,fn_800F0F9C,54.7688,0x800F0F9C
 692,stage/stg_w,stage_area_models_seat,88.1792,0x802AEC44
 696,SO/socket,RecvFrom,98.5057,0x80520670
@@ -597,7 +593,6 @@ size_bytes,unit,function,match_percent,address
 728,lobby/lb_pane_ui,lobby_scene_setup_step,92.1154,0x801FB80C
 728,menu/menu_placeinfo,lb_community_list_draw,97.3901,0x80439290
 732,ef/eft_res,eft_res_archive_load_callback,96.4208,0x800F8358
-732,enemy/em003_prog,em003_act7_3,99.4536,0x80158FF0
 732,g3d/g3d_calcview,mtx34_calc_billboard_y_persp,99.8907,0x80070134
 732,homebutton/hbm_text_panel,hbmPanelFindLineOverflow,99.2022,0x8054E52C
 732,homebutton/tiHKBManager,hkbChannelUpdate,98.5246,0x8056C978
@@ -609,12 +604,9 @@ size_bytes,unit,function,match_percent,address
 744,TRK/exi2_comm,__EXI2Imm,97.6882,0x80522668
 744,ef/eft022_fx,ExecCallbackC__16EftModelCallbackFPQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,82.7742,0x80116080
 744,lobby/lb_pane_ui,lobby_enter_seq_step,92.2849,0x801FB524
-744,menu/menu_item_sub,menu_item_sub_page14_title_draw,96.371,0x8036BDF0
 748,lobby/lb_quest_ui,lb_scene_eft_move,97.861,0x80393D4C
 752,lobby/fn_80219260,lb_talk_reward_give,99.0691,0x8021CE70
 752,stage/stg_w,stage_area_visibility_build,92.0479,0x802B2F60
-760,enemy/em001_prog,em001_act7_6,99.4737,0x8014C16C
-760,enemy/em_common,fn_8012BDF4,99.8947,0x8012BDF4
 760,homebutton/hbm_text_panel,hbmPanelCursorUp,97.6842,0x8054A8E4
 760,sound/fn_800D7F54,fn_800D87B8,89.579,0x800D87B8
 764,IPC/ipcclt,IOS_IoctlvReboot,97.4607,0x804BCD70

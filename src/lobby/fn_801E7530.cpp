@@ -63,6 +63,7 @@
  *   greater-than test (the `< 80` reading folds to `andi. 0x50`).
  * SHAPES. lb_farm_seed_info_draw declares `id` before `row` (`mt.py hill` order search; raises its row).
  * SHAPES. lb_trade_page_draw: `id` is an `s32` holding the u16 row id (0..0xFFFF) that `key[0]` and the cell draw take.
+ *   The price-row loop steps `row` in the `for` header (`i++, row++`) and `idp` at the end of the body: retail's `addi` order.
  * SHAPES. `lb_hunt_info_draw` declares its locals in the order the declaration hill-climb measured best.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_farm_seed_list_draw: scope 0
  *   order `cell`, `id`, `i`, `ok`, `enabled`, `seed`, `sel`.
@@ -974,7 +975,7 @@ void lb_trade_page_draw(LbMenuWork* self)
     if ((u32)self->list_mode_0x0C <= 2U) {
         row = &((const LbTableRow*)lb_trade_price_rows)[self->list_mode_0x0C * 6];
         draw_font_idx(0x1E59U, (s8*)LbStr(0, 0x139U), 1, &anchor);
-        for (i = 0, idp = lbl_805B7EF4; i < self->count_0x10; i++) {
+        for (i = 0, idp = lbl_805B7EF4; i < self->count_0x10; i++, row++) {
             id = row->id_0x00;
             if (self->selected_0x08 == i) {
                 key[0] = id;
@@ -989,7 +990,6 @@ void lb_trade_page_draw(LbMenuWork* self)
             pos.y += anchor.y;
             lb_item_cell_draw_layout1(id, row->value_0x02, (s16*)&pos, 1, selected, 1, 0x10);
             idp++;
-            row++;
         }
         return;
     }

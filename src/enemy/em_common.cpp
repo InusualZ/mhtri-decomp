@@ -114,9 +114,11 @@
  *    `em_mot_speed_set` (retail rounds `speed` with `frsp` before the multiply, as for an `f64` parameter; an
  *    `(f32)(f64)` cast is worse);
  *  - `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get`, `em_key_curve_eval`, `em_max_hp_set`,
- *    `em_stamina_add_capped`, `fn_8012BDF4`: one `fmuls` whose operands retail orders with the callee-saved (or
+ *    `em_stamina_add_capped`: one `fmuls` whose operands retail orders with the callee-saved (or
  *    long-lived) register second where ours puts it first; swapping the source operands, a named `f32` copy,
  *    `opt_common_subs off`, `optimization_level 4` and `scheduling off` all leave the object unchanged;
+ *  - `fn_8012BDF4` scales the hate value through `f32 scaled = (f32)value; scaled *= 1.5f;` (and `0.8f`), which orders the
+ *    `fmuls` operands as retail does (the `(s32)((f32)value * k)` form puts the constant first);
  *  - `em_ambient_color_update`: the point-light blend converts the channel before the half difference (retail
  *    after it) and multiplies `step * ratio` (ours `ratio * step`); `+=`, operand orders, the ratio inlined and the
  *    three pragmas above do not reach it;
@@ -4510,10 +4512,14 @@ extern "C" void fn_8012BDF4(_ENEMY_WORK* enemy)
             value = fn_8012BA00_view1(enemy, table, work, 1, i);
             if (value > 0) {
                 if (Pl_Skill_ck(work, 0xC) == 1) {
-                    value = (s32)((f32)value * 1.5f);
+                    f32 scaled = (f32)value;
+                    scaled *= 1.5f;
+                    value = (s32)scaled;
                 }
                 if (Pl_Skill_ck(work, 0xB) == 1) {
-                    value = (s32)((f32)value * 0.8f);
+                    f32 scaled = (f32)value;
+                    scaled *= 0.8f;
+                    value = (s32)scaled;
                     if (value <= 0) {
                         value = 1;
                     }

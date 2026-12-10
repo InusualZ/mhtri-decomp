@@ -126,7 +126,6 @@
  *    where retail shares one block through a label (rule 8; docs/pl.md);
  *  - `Pl_motion_input_ck`: the case-3/5 failures return inline where retail branches to a shared `return 0`;
  *  - `fn_8027B0BC`: six `clrlwi r0,r0,24` before the `stb`s into `q + 0x5E1` under Wii/1.0 (100 under Wii/1.3);
- *  - `fn_80279C20`: one dead `b` to the epilogue after the act gate (retail has three, ours two);
  *  - `pl_act_enter_raw`: the mask copy for the closing net-send tests sits in r3 where retail has r5 (`(s32)` and a nested
  *    test measured);
  *  - `Get_pl_type`: retail materialises the light/medium threshold (`li r0,30; xoris; subi`) where ours folds it into
@@ -9397,6 +9396,7 @@ extern "C" void fn_80279C20(_PLW* self)
         case 0x14:
         case 0x15:
         case 0x16:
+            return;
         case 0x1A:
         case 0x1B:
         case 0x1C:
