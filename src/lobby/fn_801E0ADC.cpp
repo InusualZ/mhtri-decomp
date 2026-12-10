@@ -27,7 +27,9 @@
  *   - em007_model_eft_job_draw: register colouring only (the hold angle of the second pose).
  *   - lb_goods_hold_give: retail multiplies `mullw r3,r3,r0` (price first) where ours emits `r0,r3`; swapping the
  *     operands does not move it (regsim: colouring exact).
- *   - register colouring only: lb_eqshop_armor_page_build, lb_eqshop_goods_draw,
+ *   - `lb_eqshop_goods_draw` indexes `lb_eqshop_goods_row_lsp[i]` (a stepped pointer reorders the loop increments); its two
+ *     part records sit 4 B lower than retail's (a 4 B gap before them; nested declarations and reorders measure worse).
+ *   - register colouring only: lb_eqshop_armor_page_build,
  *     lb_title_frame_draw, and
  *     lb_eqshop_goods_screen_draw (the stats page's mode argument).
  *   - lb_eqshop_weapon_step: retail recomputes the goods row after `userdata_equip_mask_get`, ours keeps it in r29.
@@ -3050,7 +3052,6 @@ void lb_eqshop_goods_draw(LbEquipShopWork* self)
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
     u16 title = lb_eqshop_goods_titles[self->kind_0x064];
-    const u16* lsp;
     s32 i;
     s32 active;
     s32 open;
@@ -3068,7 +3069,7 @@ void lb_eqshop_goods_draw(LbEquipShopWork* self)
     draw_sprite_ary(lb_eqshop_goods_frame, &base);
     draw_sprite_idx(title, &base);
     lb_page_arrow_draw(0x1914, self->page_0x0F2, self->pages_0x0F4, self->page_moved_0x0FA, active);
-    for (i = 0, lsp = lb_eqshop_goods_row_lsp; i < self->count_0x0F8; i++, lsp++) {
+    for (i = 0; i < self->count_0x0F8; i++) {
         open = self->goods_0x134[i].flags_0x00 == 0;
         lb_row_init(&row, self->goods_0x134[i].kind_0x01, self->goods_0x134[i].id_0x02);
         if (i == self->cursor_0x0EC) {
@@ -3077,7 +3078,7 @@ void lb_eqshop_goods_draw(LbEquipShopWork* self)
         } else {
             sel = 0;
         }
-        spr = get_lsp_data(*lsp, NULL);
+        spr = get_lsp_data(lb_eqshop_goods_row_lsp[i], NULL);
         pos.x = base.x + spr->pos.x;
         pos.y = base.y + spr->pos.y;
         flags = 2;

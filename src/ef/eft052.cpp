@@ -26,10 +26,12 @@
  *   `hud_item_msg_push`, `hud_msg_sub_set`, `hud_msg_shown_id_get`, `hud_msg_work`) and `eft_area_se_req`; the data
  *   `eft052_hold_frame_sprites`, `eft052_hold_row_sprites`, `eft052_hold_arrow_sprites`.
  * FLAGS. `eft052_box_list_draw` takes a scoped `#pragma opt_common_subs off` (same size, row at 100 %).
+ * SHAPES. `eft052_hold_list_draw` sums the title's centre as `(half + (base + spr))`, stores `pos.y` before subtracting `lines * 9`,
+ *   indexes the row sprites (`table[i]`, no stepped pointer) and declares `enabled` before `picked` (retail's load order and registers).
  * SHAPES. `eft052_item_half_get` shifts the loaded field in a separate `value >>= 1` statement (row 100 %).
  * RESIDUALS. Every row is written. Partial rows include:
  *  - `eft052_place`: the register colouring only (regsim EXACT: retail's `table` is r26 and the loop counter r27, ours r27/r29);
- *  - `eft052_hold_list_draw`, `fn_80358B40`: register colouring only;
+ *  - `fn_80358B40`: register colouring only;
  *  - `hud_msg_update`: retail steps its first queue walk by 8 bytes (`queue += 2`, kept as written).
  *   flipcheck: `.bss`/`.data`/`.sbss`/`.sdata`/`.sdata2` claimed, not emitted.
  * SHAPES. The pooled `0.0f` is loaded through its label `lbl_8079B640` (a literal emits a 4-byte `.sdata2` of ours).
@@ -767,18 +769,17 @@ extern "C" s32 eft052_hold_step(void)
  * page (or the entry's empty line). */
 extern "C" void eft052_hold_list_draw(void)
 {
-    const u16* lsp;
     CockpitHoldBlock* block = &cockpit_hold_block;
     s32 i;
     s32 active;
     s16 lines;
-    _mh_ivec2_ base;
     _mh_ivec2_ pos;
+    _mh_ivec2_ base;
     EftLspRect spr;
-    s32 picked;
+    s32 enabled;
     u8 arrow_mode;
     EftLspRect* cell;
-    s32 enabled;
+    s32 picked;
     u16 flags;
     s16 room;
     s32 marked;
@@ -801,14 +802,15 @@ extern "C" void eft052_hold_list_draw(void)
     if (block->rows_0x08 == 0) {
         spr_data_copy((_SPR_DATA_*)&spr, (const _SPR_DATA_*)get_lsp_data(0x13DC, NULL));
         pos.x = menu_text_block_center_x((char*)LbStr(3, block->entry_0x38.title_0x08),
-                                         (s16)(spr.x + ((spr.width >> 1) + base.x)), 18, &lines);
-        pos.y = (s16)(spr.y + ((spr.height >> 1) + base.y)) - (s16)(lines * 9);
+                                         (s16)((spr.width >> 1) + (base.x + spr.x)), 18, &lines);
+        pos.y = (spr.height >> 1) + (base.y + spr.y);
+        pos.y -= lines * 9;
         font_set_size(18, 18);
         font_print_ex(pos.x, pos.y, 2, (s8*)LbStr(3, block->entry_0x38.title_0x08));
         return;
     }
-    for (i = 0, lsp = eft052_hold_row_sprites; i < block->rows_0x08; i++, lsp++) {
-        cell = (EftLspRect*)get_lsp_data(*lsp, NULL);
+    for (i = 0; i < block->rows_0x08; i++) {
+        cell = (EftLspRect*)get_lsp_data(eft052_hold_row_sprites[i], NULL);
         pos.x = base.x + cell->x;
         pos.y = base.y + cell->y;
         if (i == block->row_0x01) {

@@ -32,8 +32,10 @@
  *   GUESS: `lb_kitchen_special_screen_draw`, `lb_trade_offer_state`, `lb_scene_eft_init`, `lb_scene_eft_move`
  * FLAGS. `lb_trade_list_draw` takes a scoped `#pragma opt_common_subs off` (same size, row at 100 %).
  * RESIDUALS. Every row is written.
- *  - `lb_kitchen_open`: retail keeps two row counters for the rolled pairs (one byte offset, one index) and saves two
- *    more registers (`_savegpr_25`/`_restgpr_25` against our `_savegpr_27`/`_restgpr_27`);
+ *  - `lb_kitchen_open`: retail steps the first row of each pair as `work + byte offset` (r25 += 0xC) beside the index
+ *    (r26 += 2); ours steps a row pointer (4 B short, and the registers number differently).
+ *    `row` is an `s32` and the second row's index a separate `s32 next = row + 1` (a `u16` row or an inline `row + 1`
+ *    folds the second row onto the first row's pointer or masks the index);
  *  - `lb_kitchen_courses_roll`, `lb_kitchen_step`: register order in the loops (retail gives the loop index r31/r27);
  *  - `lb_scene_eft_move`: retail schedules the 1.0f `lfs` after the area byte's `lbz`, and its pool word is named by
  *    the map (`lbl_8079C2AC`) where ours is anonymous;
@@ -270,9 +272,10 @@ void lb_kitchen_open(_PLW* npc, s32 arg) {
     s32 online;
     u16 seed;
     s32 group;
-    u16 row;
+    s32 row;
     s32 base;
     u16 pick;
+    s32 next;
 
     memset(work, 0, 0x2000);
     work->npc = npc;
@@ -333,10 +336,11 @@ void lb_kitchen_open(_PLW* npc, s32 arg) {
         work->rows[row].rare = (seed >> 3) & 1;
         work->rows[row].group = group;
         work->rows[row].enabled = 1;
-        work->rows[row + 1].id = base + (pick + 1) % 3;
-        work->rows[row + 1].rare = (seed >> 4) & 1;
-        work->rows[row + 1].group = group;
-        work->rows[row + 1].enabled = 1;
+        next = row + 1;
+        work->rows[next].id = base + (pick + 1) % 3;
+        work->rows[next].rare = (seed >> 4) & 1;
+        work->rows[next].group = group;
+        work->rows[next].enabled = 1;
         row += 2;
         base += 3;
     }

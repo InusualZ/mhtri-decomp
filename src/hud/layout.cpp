@@ -32,7 +32,7 @@
  * RESIDUALS. window_frame_tex_draw: frame 0x100 vs 0xA0 (96 bytes of retail locals no body reads) and a `cmpwi`
  *   where ours has `cmplwi` on `style == 1`.
  * RESIDUALS. draw_title_window: retail sign-extends `x` again before `x + 32`.
- * RESIDUALS. draw_prompt_frame: one `add` operand order (`add r0, r0, r6` in retail, `add r0, r6, r0` here).
+ * SHAPES. `draw_prompt_frame` reads the body strip's `v` into a local `s16 v` (retail adds `v + height` with `v` first).
  * SHAPES. `draw_sprite` declares `posf` before `scale` and passes `drawshape_set_rot_scale` the position first (the owner's
  *   parameter order); the arguments were swapped before.
  * SHAPES. `get_wide_offset` returns an `s32` from an `s32` accumulator (retail adds the narrowed `size.x - 640` with
@@ -1554,8 +1554,10 @@ void draw_prompt_frame(s16 x, s16 y, u16 width, u8 mode, u8 kind)
 
         uvs[0].u = uvs[3].u = 0;
         uvs[1].u = uvs[2].u = (s16)(height * (inner - edge) / 24);
-        uvs[0].v = uvs[1].v = window_body_strips[kind].v;
-        uvs[2].v = uvs[3].v = window_body_strips[kind].v + height;
+        s16 v = window_body_strips[kind].v;
+
+        uvs[0].v = uvs[1].v = v;
+        uvs[2].v = uvs[3].v = v + height;
         drawshape_set_texture_array(6, uvs);
     }
     drawshape_set_flat_color(color);

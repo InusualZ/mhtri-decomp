@@ -38,8 +38,6 @@
  *  - `lb_farm_seed_ck`: ours folds `seed >= 8 && seed < 12` into one `subi`/`cmplwi` range test; retail keeps two
  *    compares (nested ifs, an else-if chain, `<= 11`, `||` early-out and `u32` compares measured, none closer; the
  *    `level` join also keeps an extra `clrlwi` before the `cmplw`);
- *  - `lb_hunt_day_roll`: retail lowers `roll % 100 < 80` with the two-register signed-less-than idiom where ours folds
- *    the constant (`andi.`), plus register colouring;
  *  - `lb_deli_screen_draw`: retail loads the hold count after the panel/string arguments of `lb_help_num_put`;
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
  *  - `lb_hunt_info_draw`: retail adds the variant row offset before the table base (`add rX, t, base`);
@@ -50,6 +48,8 @@
  *    `lb_part_slot_open_ck`, `lb_farm_plot_days_get`: register colouring;
  *  - flipcheck: `.data` (2344 B) and `.sdata` (232 B) are claimed but not emitted (the tables are declared, not
  *    defined), including `lb_kujira_gift_items`, which `lobby/fn_802FA9A0` references.
+ * SHAPES. `lb_goods_slots_draw` reads the page arrow's mode into its own `page` local just before the call (retail computes `page - 1` after
+ *   the other arguments).
  * SHAPES. The free-hunt point rows are written through a flat u16 index (`n * 3`): retail's `slwi`/`subf`/`slwi` is that
  *   index, not a 6-byte struct `mulli`.
  * RESIDUALS. lb_farm_seed_ck: regsim volatile targets r34(level)/r37 backend temporary differ at cost 0 (no
@@ -59,8 +59,8 @@
  * SHAPES. `lb_goods_single_cell_draw` formats into a 16-byte `buf` (the frame is retail's 0x30; an 8-byte one gives 0x20).
  * RESIDUALS. mwcc-debugger dump, `lb_farm_seed_list_draw`: regsim 3/7 callee-saved, 12/12 volatile, best plan cost
  *            3 EXACT; first divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`
- * RESIDUALS. lb_hunt_day_roll: `and r0,r0,x` where ours folds `andi. r0,r0,0x50`; `80 > roll`, `!(roll >= 80)` and a named `s32 roll`
- *            all fold the same way.
+ * SHAPES. `lb_hunt_day_roll` stores `roll % 100 > 80` in the flag: retail's `(x ^ 0x50) >> 1` less `(x ^ 0x50) & x` idiom is the
+ *   greater-than test (the `< 80` reading folds to `andi. 0x50`).
  * SHAPES. lb_farm_seed_info_draw declares `id` before `row` (`mt.py hill` order search; raises its row).
  * SHAPES. lb_trade_page_draw: `id` is an `s32` holding the u16 row id (0..0xFFFF) that `key[0]` and the cell draw take.
  * SHAPES. `lb_hunt_info_draw` declares its locals in the order the declaration hill-climb measured best.
@@ -672,6 +672,7 @@ void lb_goods_slots_draw(LbMenuWork* self)
     s32 step;
     s16 i;
     s32 mode;
+    s32 page;
 
     get_lsp_data(0x1DB1U, &anchor);
     draw_sprite_ary((const u16*)lbl_805B7CFC, &anchor);
@@ -711,8 +712,9 @@ void lb_goods_slots_draw(LbMenuWork* self)
         }
         idp++;
     }
+    page = self->mode_0x01;
     lb_page_arrow_draw(0x1D93, self->list_mode_0x0C, self->stage_0x0E, self->item_id_0x12,
-                (u32)((self->mode_0x01 - 1) << __cntlzw((self->mode_0x01 - 1) ^ 1)) >> 0x1FU);
+                (u32)((page - 1) << __cntlzw((page - 1) ^ 1)) >> 0x1FU);
 }
 void lb_goods_sale_draw(LbMenuWork* self)
 {
@@ -1171,7 +1173,7 @@ void lb_hunt_day_roll(u8* monsters, u16* variant, u16* flag)
         v += 4;
     }
     *variant = v;
-    *flag = (u16)ran_suu(1) % 100 < 80;
+    *flag = (u16)ran_suu(1) % 100 > 80;
     if (lb_unlock_cond_ck(10) == 0) {
         count = 0;
     } else {

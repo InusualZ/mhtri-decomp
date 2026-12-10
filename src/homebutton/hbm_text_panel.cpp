@@ -50,6 +50,8 @@
  *        and before the first jump table. Scoped const_type moves it from .rodata +0x258 and restores
  *        the pane name offsets in hbmKbWidgetUpdate and hbmTextPaneListenerOnEvent.
  * SHAPES. A failed up-pane name check falls through to the down-pane test on both press and repeat.
+ * SHAPES.    HbmTextCellList::allocate indexes `&cells[...]` directly (not `at()`); hbmPanelLayoutLines writes the second loop's bound
+ *            `start + 1 + visible`; hbmPanelUpdate reads `s_caretPhase` into a local before the `+= 8`.
  * SHAPES. fn_805482CC passes the 15.0f bound as a literal argument (a `bound` local loads the pooled float before the 0x195C store).
  * SHAPES.    hbmPanelHandleKeyDown (0x80548950) tests the key as `(u16)(key + 0xCF65) <= 1` (0x10000 - 0x309B): retail's
  *            `addis r3,r31,1; subi r0,r3,0x309B`; the spelling `(u16)(key - 0x309B)` omits the `addis`.
@@ -1177,10 +1179,10 @@ struct HbmTextCellList {
     }
     /* Moves the first free cell to the end of the used list. */
     HbmTextCell* allocate() {
-        HbmTextCell* cell = at(freeList()->next);
+        HbmTextCell* cell = &cells[freeList()->next];
 
         unlink(cell);
-        insertAfter(at(usedList()->prev), cell);
+        insertAfter(&cells[usedList()->prev], cell);
         return cell;
     }
     /* Returns `cell` to the end of the free list. */
@@ -3196,9 +3198,9 @@ void hbmPanelLayoutLines(HbmPanelView* self, u32* cursor)
     firstPosition = position;
     firstLine = line;
     for (;;) {
-        line += cell->lines;
         position += cell->length;
-        if ((s32)(start + visible + 1) <= line) {
+        line += cell->lines;
+        if ((s32)(start + 1 + visible) <= line) {
             break;
         }
         if (&self->cells.cells[self->cells.cells[(u16)(self->cells.count + 1)].prev] == cell) {
@@ -3331,8 +3333,9 @@ void hbmPanelUpdate(HbmPanelView* self)
         wave = hbmSinDeg(s_caretPhase);
         self->caretColor.a = hbmHermite(self->scroll.idleTime, 0.0f, 50.0f, 0.0f, 50.0f, 150.0f, 0.0f) + 20.0f * wave;
     }
+    f32 phase = s_caretPhase;
     self->unused_0x1A00 += 8;
-    s_caretPhase += 2.0f;
+    s_caretPhase = phase + 2.0f;
 }
 
 /* 0x805465A4 (0x20): Returns the record's current value, eased from `from` to `to` over its duration. */

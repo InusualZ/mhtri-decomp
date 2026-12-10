@@ -19,8 +19,8 @@
  *   - `.data` is 4 bytes long: MWCC 8-aligns the 64-byte `lb_equip_kind_rank_tbl` (any object whose size is a multiple of
  *     8) where retail has it 4-aligned at +0x44, so every later table sits 4 bytes late; an `s32[16]`, a struct array,
  *     a struct wrapper, an unsized array, `__attribute__((aligned(4)))` and a function-local static all align it to 8.
- *   - `lb_seisan_materials_get`: retail computes `bonus * 2` and the `gun_level_bonus_tbl` address before clearing
- *     `out`, ours in the loop preheader; a clearing loop and other clear spellings do not move them.
+ *   - `lb_seisan_materials_get` takes the bonus row as a pointer into `gun_level_bonus_tbl` (`tbl + row * 7`), which puts
+ *     retail's `bonus * 2` and table address before the clearing of `out`; the table index form puts them in the loop preheader.
  *   - `lb_list_dialog_draw`: retail keeps `x = frame + 20` unextended (`addi r25,r3,0x14`); the call result
  *     assigned to the `s16` is extended first.
  *   - `lb_sprite_pulse_draw`, `lb_count_window_draw`: `mullw` operand order; both source orders give ours.
@@ -1096,7 +1096,7 @@ void lb_seisan_materials_get(u8 kind, u16 item, u8 level, LbItemCount* out)
 {
     LbGunView* gun;
     LbSmithGunRow* row;
-    s32 bonus;
+    s16* bonus;
     s16 i;
     s16 n;
 
@@ -1106,7 +1106,7 @@ void lb_seisan_materials_get(u8 kind, u16 item, u8 level, LbItemCount* out)
             break;
         }
     }
-    bonus = gun->bonus_row_0x03 * 7;
+    bonus = gun_level_bonus_tbl + gun->bonus_row_0x03 * 7;
     out[0].item_0x00 = 0;
     out[0].count_0x02 = 0;
     out[1].item_0x00 = 0;
@@ -1127,7 +1127,7 @@ void lb_seisan_materials_get(u8 kind, u16 item, u8 level, LbItemCount* out)
             if (level == 0) {
                 break;
             }
-            if (gun_level_bonus_tbl[bonus] != 0) {
+            if (*bonus != 0) {
                 continue;
             }
             if (level < 4) {
@@ -1135,28 +1135,28 @@ void lb_seisan_materials_get(u8 kind, u16 item, u8 level, LbItemCount* out)
             }
             continue;
         case 2:
-            if (level == 0 || gun_level_bonus_tbl[bonus] != 0 || level > 3) {
+            if (level == 0 || *bonus != 0 || level > 3) {
                 break;
             }
             continue;
         case 3:
-            if (level != 0 && (gun_level_bonus_tbl[bonus] != 0 || level > 2)) {
+            if (level != 0 && (*bonus != 0 || level > 2)) {
                 break;
             }
             continue;
         case 4:
-            if (level != 0 && (gun_level_bonus_tbl[bonus] != 0 || level >= 6) &&
-                (gun_level_bonus_tbl[bonus] != 1 || level >= 3)) {
+            if (level != 0 && (*bonus != 0 || level >= 6) &&
+                (*bonus != 1 || level >= 3)) {
                 break;
             }
             continue;
         case 5:
-            if (level != 0 && gun_level_bonus_tbl[bonus] == 0 && level < 4) {
+            if (level != 0 && *bonus == 0 && level < 4) {
                 break;
             }
             continue;
         case 6:
-            if (level != 0 && (gun_level_bonus_tbl[bonus] != 0 || level > 3)) {
+            if (level != 0 && (*bonus != 0 || level > 3)) {
                 break;
             }
             continue;

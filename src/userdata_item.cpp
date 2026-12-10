@@ -28,8 +28,8 @@
  * SHAPES. `item_box_take` holds the box capacity (a `u16` return) in an `s32`.
  * RESIDUALS. register allocation or scheduling only (no source shape found): item_box_take, item_box_store,
  *   userdata_item_consume, userdata_equip_box_rec_get/set/add/add_new, userdata_new_game_init (the arena-row loop's
- *   registers and the flag-bit loop's test), item_room_get/item_room_or_full_get (retail keeps the found count in r31),
- *   userdata_pl_look_set.
+ *   registers and the flag-bit loop's test), item_room_get/item_room_or_full_get (retail keeps the found count in r31).
+ *   `userdata_pl_look_set`'s second slot loop steps `i++, slots++` in the `for` header (retail increments the index first).
  *   face_spr_draw / face_spr_add: retail leaves each search loop straight into the draw/queue code (a goto-shaped
  *   exit rule 8 forbids); the loop-then-test form keeps the counter live (+32 B / +12 B).
  *   Flip blockers: the 11 registry callees resolve only once their names land in the map; retail force-actives
@@ -910,9 +910,8 @@ extern "C" void userdata_pl_look_set(_PLW* plw)
         item_pair_copy((IdValue*)&plw->slot_id[i], slots);
     }
     if (pl_item_page2_ck(plw) == 1) {
-        for (i = 0; i < 8; i++) {
+        for (i = 0; i < 8; i++, slots++) {
             item_pair_copy((IdValue*)&plw->slot_id[i + 26], slots);
-            slots++;
         }
     }
 }

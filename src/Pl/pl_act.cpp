@@ -206,6 +206,8 @@
  *    `plw->slot_id` with `?:` and calls `GetItemData` in each arm; `pl_item_add` skips its second lookup through a
  *    single-iteration `for (;;)` with `break`, and its `case 4` compares `plw->item_slot_sel` against the first lookup;
  *  - `pl_weapon_stat_get` and `pl_gun_clip_get` write their case bodies in the order their jump tables point at, not case order;
+ *  - `pl_gun_clip_get`'s single-value cases (3, 6, 9, 12) `break` only inside the `if`, so a failed test falls into the next
+ *    case's test (retail's `bne` targets the next case, not the exit);
  *  - `Pl_net_send` is called through its two-parameter view `PlNetSend2`: retail's call sites pass two arguments to
  *    the owner's three-parameter function, and a third argument would emit `li r5,X`;
  *  - an `s16`/`s8` parameter with a compound assignment stores the raw sum and sign-extends only at the compare
@@ -5175,8 +5177,8 @@ extern "C" s32 pl_gun_clip_get(struct _PLW* plw, u8 kind, struct _EQUIP* equip0,
         if (Pl_Skill_ck(plw, 0x37) == 1U) {
             value += 2;
             *out = 1;
+            break;
         }
-        break;
     case 4:
     case 5:
         if (Pl_Skill_ck(plw, 0x38) == 1U) {
@@ -5188,8 +5190,8 @@ extern "C" s32 pl_gun_clip_get(struct _PLW* plw, u8 kind, struct _EQUIP* equip0,
         if (Pl_Skill_ck(plw, 0x39) == 1U) {
             value += 2;
             *out = 1;
+            break;
         }
-        break;
     case 7:
     case 8:
         if (Pl_Skill_ck(plw, 0x3A) == 1U) {
@@ -5201,8 +5203,8 @@ extern "C" s32 pl_gun_clip_get(struct _PLW* plw, u8 kind, struct _EQUIP* equip0,
         if (Pl_Skill_ck(plw, 0x3B) == 1U) {
             value += 1;
             *out = 1;
+            break;
         }
-        break;
     case 10:
     case 11:
         if (Pl_Skill_ck(plw, 0x3C) == 1U) {
@@ -5214,8 +5216,8 @@ extern "C" s32 pl_gun_clip_get(struct _PLW* plw, u8 kind, struct _EQUIP* equip0,
         if (Pl_Skill_ck(plw, 0x3D) == 1U) {
             value += 1;
             *out = 1;
+            break;
         }
-        break;
     case 13:
     case 14:
         if (Pl_Skill_ck(plw, 0x3E) == 1U) {
