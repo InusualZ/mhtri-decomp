@@ -56,15 +56,15 @@
  *    zero in r31 and `system_w` in r30, ours the other way round (declaration orders and a named zero do not move it);
  *  - `loading_disp_reset`: two loads keep `0x18`/`0x14(r30)` where retail has `0x14`/`0x10` from the array's own address
  *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset;
- *  - `loading_disp_draw`: the closing caption block is a `switch` (it scores best) and lowers to `subi`, where retail
- *    has `addi 0xFF` + `clrlwi` (4 bytes short); the `if` spelling `(u8)(mode + 0xFF)` reproduces both instructions but
- *    moves `disp` to r27 (-1.76 B); the bands' float registers;
+ *  - `loading_disp_draw`: the sprite loop's float registers (retail's `spr_w`/`spr_h` pair sits in f26/f27, ours f29/f30;
+ *    a 120-order hill climb over the float declarations found no better order);
  *  - `loading_sprite_step`: the right-to-left pass's start index lands in r5/r0 the other way round (one `mr`);
  *  - `resident_file_load`, `move_work_kind_alloc`: register colouring only.
  *   SHAPES. `snd_se_level_set`/`movie_playing_ck` are cast views: retail sign-extends the SE level (an `s16`
  *   parameter; the owner's callers pass `s32`) and compares the movie test's result whole (its owner returns `u8`).
  *   The range tests in `loading_disp_draw`
- *   are written `(u8)(mode + 0xFF)`/`(u8)(mode + 0xFC)` (retail's 8-bit wrap); split declarations and their order are
+ *   are written `(u32)(u8)(mode + 0xFF) <= 3` (an `if`, not a `switch`: the switch lowers to `subi` with no `clrlwi`, 4 B
+ *   short) and `(u8)(mode + 0xFC)` (retail's 8-bit wrap); split declarations and their order are
  *   register-allocation shapes (`enemy_work_release_all`, the work-stack and texture binders, `load_queue_task`,
  *   `loading_pad_icon_draw`'s float order).  The functions are defined in retail address order (extab identical);
  *   the C functions carry `extern "C"` one by one.  `.bss`'s side table and work stack carry a 4-byte tail pad (retail's
@@ -1919,16 +1919,20 @@ extern "C" void loading_caption_set(char* text) {
 /* 0x800D104C (0x1048): Draws the loading display: the backdrop, the caption frame with its three icons (styles 1-4),
  * the sprite wave, the pad icons and the caption text. */
 extern "C" void loading_disp_draw(void) {
-    SysLoading* disp = &sys_loading;
+    _SPR_DATA_* spr;
+    SysLoadingUv* uv;
+    s32 j;
+    char* text;
+    u8 count;
+    SysLoading* disp;
+    s32 i;
+    disp = &sys_loading;
     SysLoadingRect rect;
     Mtx44 proj;
     Mtx view;
     nw4r::math::VEC3 corner[4];
-    _SPR_DATA_* spr;
     GXTexObj* obj;
     GXTlutObj* tlut;
-    SysLoadingUv* uv;
-    char* text;
     f32 base_x;
     f32 tex_w;
     f32 tex_h;
@@ -1943,9 +1947,6 @@ extern "C" void loading_disp_draw(void) {
     f32 v0;
     f32 u1;
     f32 v1;
-    s32 i;
-    s32 j;
-    u8 count;
 
     if (disp->shown_0x00 == 0) {
         return;
@@ -2025,7 +2026,7 @@ extern "C" void loading_disp_draw(void) {
         fn_800D20A8(0xFFFFFFFF);
         fn_800D2098(0.0f, 360.0f / tex_h);
         system_nop();
-        if ((u8)(disp->mode_0xA6 + 0xFF) <= 3) {
+        if ((u32)(u8)(disp->mode_0xA6 + 0xFF) <= 3) {
             rect.w = 320.0f;
             rect.h = 112.0f;
             rect.x = (640.0f - rect.w) / 2.0f;
@@ -2186,11 +2187,7 @@ extern "C" void loading_disp_draw(void) {
     }
     g3d_state_invalidate(0x7FF);
     GXSetNumIndStages(0);
-    switch (disp->mode_0xA6) {
-    case 1:
-    case 2:
-    case 3:
-    case 4:
+    if ((u32)(u8)(disp->mode_0xA6 + 0xFF) <= 3) {
         if ((u32)ck_WideMode() == 1) {
             rect.w = 854.0f;
         } else {
@@ -2216,7 +2213,6 @@ extern "C" void loading_disp_draw(void) {
         flfntSetColor(0xC0C0C0FF);
         flfntPrintf(text);
         flfntFlush();
-        break;
     }
 }
 
