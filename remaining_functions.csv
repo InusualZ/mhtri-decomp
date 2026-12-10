@@ -512,7 +512,6 @@ size_bytes,unit,function,match_percent,address
 616,homebutton/hbm_kb_cursor,create__17HbmKbCursorArrowsFP12MEMAllocatorPQ34nw4r3lyt16ResourceAccessor,99.3052,0x8056725C
 616,menu/menu_friendlist,movie_page04_split_draw,98.474,0x80442774
 624,enemy/em_common,em_owner_slot_update,99.8718,0x801252DC
-624,fn_8004CAD8,set_mydata2vs__FUcUc,99.9359,0x8004F08C
 624,homebutton/hbm_text_panel,hbmPanelReset,97.6603,0x8054690C
 624,lobby/lb_quest_screen,quest_net_kill_apply,99.3526,0x803A9B7C
 624,lobby/lb_quest_ui,lb_kitchen_open,93.109,0x8038F4D8
@@ -580,7 +579,6 @@ size_bytes,unit,function,match_percent,address
 712,THP/THPDec,THPVideoDecode,88.9944,0x804E1120
 712,homebutton/hbm_text_panel,hbmPanelOnTextChanged,98.4551,0x805492A8
 716,lobby/fn_80212810,lb_kakou_icon_build,96.9776,0x802142D8
-716,menu/multi_result,game_mode_flow_task,99.3855,0x803A13B4
 720,SSL/ssl,SSLRead,96.8389,0x8051BAC8
 720,enemy/em024_ai,em024_act7_sub2,99.2222,0x80351C78
 720,g3d/g3d_scnroot,Construct__Q34nw4r3g3d7ScnRootFP12MEMAllocatorPUlUlUlUlUl,98.0,0x800827E4

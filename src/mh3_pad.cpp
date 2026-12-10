@@ -46,8 +46,8 @@
  *   declaration orders measure equal; naming `&kpad_work` as `kp` at function scope measures worse.
  *   `pad_fs_stick_read`: retail keeps the two s16 stick values in
  *   saved registers and re-extends them at every use; ours spills the one-element arrays to the stack.
- *   `pad_gc_stick_read`: retail stores the `rc_get_*` results without `extsb` (a `u8` getter into the `s8`
- *   arrays).  `pad_motor_start`: retail stores `time` without the `clrlwi`; `SystemWork.field_0x33` is `u8` in the
+ *   `pad_gc_stick_read`: the stick arrays are `u8` read through `(s8)` casts (retail stores the getters' results
+ *   without `extsb`); its first `pad_atan2_s8` argument is extended through r0 where retail extends in r3.  `pad_motor_start`: retail stores `time` without the `clrlwi`; `SystemWork.field_0x33` is `u8` in the
  *   shared `system_work.h` (`s8` would match, 95 includers), so the store goes through an `s8` view.  `pointer_smooth`:
  *   `vec3_distance` (owner `fn_8004CAD8.h`) is declared `f32` where retail rounds its result with `frsp`.
  *   `kpad_obj_copy`: retail
@@ -1552,8 +1552,8 @@ extern "C" u8 stick_dir8_get(u16 deg)
 /* Derives the GameCube pad's triggers, stick angles, distances and direction buttons from its DemoPad record. */
 extern "C" void pad_gc_stick_read(s32 chan, PlayerPad* pad)
 {
-    s8 x[2];
-    s8 y[2];
+    u8 x[2];
+    u8 y[2];
     s32 i;
     f32 ang;
     u16 bits;
@@ -1566,7 +1566,7 @@ extern "C" void pad_gc_stick_read(s32 chan, PlayerPad* pad)
     x[1] = rc_get_substick_x(chan);
     y[1] = rc_get_substick_y(chan);
     for (i = 0; i < 2; i++) {
-        if (x[i] == 0 && y[i] == 0) {
+        if ((s8)x[i] == 0 && (s8)y[i] == 0) {
             ang = 0.0f;
         } else {
             ang = pad_atan2_s8(y[i], x[i]);
@@ -1575,7 +1575,7 @@ extern "C" void pad_gc_stick_read(s32 chan, PlayerPad* pad)
             }
         }
         pad->gc_stick_deg_0x22[i] = 360.0f * (ang / 6.2831855f);
-        pad->gc_stick_dist_0x26[i] = pad_sqrt(x[i] * x[i] + y[i] * y[i]);
+        pad->gc_stick_dist_0x26[i] = pad_sqrt((s8)x[i] * (s8)x[i] + (s8)y[i] * (s8)y[i]);
         if (pad->gc_stick_dist_0x26[i] > 127) {
             pad->gc_stick_dist_0x26[i] = 127;
         }

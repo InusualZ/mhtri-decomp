@@ -25,7 +25,7 @@
  *   getDirVec, VEC3::operator=: retail copies VEC3 as words and returns it by NRVO - its VEC3 derives from a base struct
  *   with a constructor; the shared nw4r::math::VEC3 here is a plain struct of floats (a 399-includer header).
  *   hunter_rank_points_get hoists
- *   the 10000000 return above the loop; set_mydata2vs ORs the tick first (`or r0,r4,r0`); lobby_friend_list_sort,
+ *   the 10000000 return above the loop; lobby_friend_list_sort,
  *   userdata_size_records_update, monster_size_crown_get,
  *   my_set_gun_id_swap, userdata_item_row_push, exportEquipRecord, userdata_worn_refresh: register order.
  *   exportItemBoxPage writes `(u16)(page * 50)` (the cast keeps retail's two multiplies; retail has no clrlwi).
@@ -45,6 +45,7 @@
  *            EXACT; first divergence insn 6: retail `lwz r29, lobby_world_block@sda21` vs ours `lwz r31,
  *            lobby_world_block@sda21`
  * SHAPES. `write_wpad_memory`'s counter `i` is `u32` (a 0..16 loop index; +0.05, the size gap is unchanged).
+ * SHAPES. `set_mydata2vs` seeds a `u32` with the tick, then ORs the tag and count into it (retail ORs the tick first).
  */
 
 #pragma peephole off
@@ -1545,7 +1546,9 @@ void set_mydata2vs(u8 index, u8 new_seed)
         if (count == 0) {
             count = 1;
         }
-        vs->seed_0xF0 = (u16)OSGetTick() | ((tag << 24) | (count << 16));
+        u32 seed = (u16)OSGetTick();
+        seed |= (tag << 24) | (count << 16);
+        vs->seed_0xF0 = seed;
         user->seed_0x53A8 = vs->seed_0xF0;
     } else {
         vs->seed_0xF0 = user->seed_0x53A8;

@@ -28,7 +28,6 @@
  *    paths measures 76.2); its relocations therefore run twice where retail's run once (the leave block's `isSessionFlagSet`,
  *    `system_w`, `lobby_w`, `PlayStream` and `loading_disp_set`, and the entry block's `stage_map_set`, `lobby_wp`,
  *    `my_player_no_set` and `updateLobbyEventFlags`);
- *  - `game_mode_flow_task`: retail keeps a separate `nwMoveEnd` for the arena and the quest exits, ours shares one;
  *  - `lobby_flow_leave_step`: retail calls `pollAccountLoad` with r3 unset, its declaration takes a frame (`li r3,0`);
  *  - `pig_dress_list_build`, `name_menu_page_build`, `pig_dress_list_draw`, `name_menu_open`,
  *    `name_menu_step`, `pig_menu_step` (`toggle_word_step`'s last argument: retail masks it to 16 bits, the shared
@@ -39,6 +38,7 @@
  *   flipcheck: `.text` 0x281C against the claimed 0x277C (the duplicated blocks of `lobby_flow_boot_step`),
  *   extab/extabindex differing; the `.sdata`/`.sdata2` pools are partial (a candidate fold with `lobby/lb_quest_screen`,
  *   which owns the `.sdata2` word 0x8079C448 that `note_pane_player_near_ck` reads).
+ * SHAPES. `game_mode_flow_task` calls `nwMoveEnd` inside both the arena and the quest exit before its `return` (retail keeps a call per exit).
  * SHAPES. `npc_trade_pick` assigns `trade = start = npc_trade_tbl_N` in each case, tests `trade == NULL` and steps `i` next to `trade++`.
  * SHAPES. `name_menu_page_build` declares `ofs` first (the regsim plan order).
  * SHAPES. `name_menu_list_draw` indexes `name_menu_row_tbl[i]` (a `row` cursor local takes the other saved register).
@@ -246,12 +246,13 @@ extern "C" void game_mode_flow_task(TaskSlot* task) {
                     PlayMode_set(6);
                     GameMode_set(3);
                     ArenaSelExec();
+                    nwMoveEnd();
                 } else {
                     PlayMode_set(6);
                     GameMode_set(1);
                     GameModeExec();
+                    nwMoveEnd();
                 }
-                nwMoveEnd();
                 return;
             }
             break;

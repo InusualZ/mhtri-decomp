@@ -34,6 +34,8 @@
  *    case labels inside an `if`).  flipcheck: `.text` (+0x74: `SCParseConfBuffer` +32 B and `SCFlushStep` +92 B;
  *    `SCAddItem` same size), the `@NN` relocation names of `SCv0`/`SCed`, and the
  *    tail padding of `.rodata`/`.sdata`/`.sbss`.
+ * SHAPES. `SCAddItem` reads the moved length as `offsets[ItemNumTotal] - first` and takes `last` as `&offsets[ItemNumTotal]`
+ *    (retail loads the count once and computes `last` after the load).
  * SHAPES. `NULL` is redefined as `((void*)0)` for the pointer compares that the target emits as `li`+`cmplw`; the
  *    item lookup and the add/replace paths run inside `do { ... } while (0)` so every failure shares one exit; the
  *    buffers are `__attribute__((aligned(32)))`; the flush state machine is one `switch` whose cases fall through
@@ -669,8 +671,8 @@ static BOOL SCAddItem(u32 id, s32 type, const void* value, u32 size)
         }
         offsets = CONF_HEADER(conf)->offsets;
         first = *offsets;
-        last = offsets + ItemNumTotal;
-        memmove(conf + (first + 2), conf + first, *last - first);
+        last = &offsets[ItemNumTotal];
+        memmove(conf + (first + 2), conf + first, offsets[ItemNumTotal] - first);
         p = offsets;
         do {
             *p += 2;
