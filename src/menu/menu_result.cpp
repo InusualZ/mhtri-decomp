@@ -56,9 +56,6 @@
  *    `item_value_total` update load their operands in another order (four spellings measured equal).
  *  - `q_result_points_page_draw`, `q_result_page_set`, `q_result_reward_page_draw` (cases 1 and 2 swap the row index
  *    and the value): register colouring only; declaration hills of 80-100 orders took what they found.
- *  - `multi_box_phase_input`: phase 1's "any record still choosing" loop keeps its flag in r3 and the pointer in r4
- *    where ours swaps them (a separate flag, the declaration order and the walking-pointer form measured equal), and
- *    the last save step computes `Psw[box_player]` with the `mulli` ahead of the base (three spellings equal).
  *  - `q_result_phase_next`: retail leaves the loop by `bne exit; b top`, ours by `beq top`; `for (;;)`, `while`,
  *    `do-while`, `continue` and a return inside the loop all compile the same.
  *  - `q_result_time_page_draw`: the row pointer and the rank-kind walk swap r28/r27 (loop-header orders measured).
@@ -76,6 +73,9 @@
  *   `q_result_phase_input` runs case 4's body for every phase it does not name (`case 4: default:` last, `case 0:`
  *   empty); `seconds` is `elapsed - minutes * per_minute`, not a second division.
  * FLAGS. `multi_box_phase_input` takes a scoped `#pragma opt_lifetimes off` (same size, raises its row).
+ * SHAPES. `multi_box_phase_input` uses a separate pointer in its second record loop, keeping the scan in r4.
+ *   Naming the player index and then the pad pointer in the save confirmation path emits the `mulli` before the
+ *   pad base load. All 0x780 text bytes match retail.
  * SHAPES. `q_result_page_set` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. `q_result_page_set` and `q_result_points_page_draw` declare their locals in the order the regsim plan gave, the latter then moved by the declaration hill-climb (the measured best).
  * SHAPES. q_result_task declares its locals in the order regsim plan 1 gave (98.24 -> 98.50).
@@ -3638,24 +3638,25 @@ s32 multi_box_phase_input(QResultScreen* self)
     s32 slot;
 
     switch (self->phase) {
-    case 1:
+    case 1: {
         ai_npc_reaction_forward();
         for (i = 0; i < self->field_0x0007; i++, rec++) {
             multi_box_grid_step(rec);
         }
-        rec = (_multi_result_work*)self->box_records;
+        _multi_result_work* scan = (_multi_result_work*)self->box_records;
         result = 0;
         for (i = 0; i < self->field_0x0007; i++) {
-            if (rec->state != 0xFF) {
+            if (scan->state != 0xFF) {
                 result = 1;
                 break;
             }
-            rec++;
+            scan++;
         }
         if (result == 0) {
             return 1;
         }
         break;
+    }
     case 5:
         if (pad->pressed_0x04 & 0x10) {
             sysSE_req(0);
@@ -3837,7 +3838,12 @@ s32 multi_box_phase_input(QResultScreen* self)
         case 200:
             if (self->unlock_wait < 30) {
                 self->unlock_wait++;
-            } else if (Psw[self->box_player].button_0x2C0.pressed_0x04 & 0x10) {
+            } else {
+                s32 box_player = self->box_player;
+                PlayerPad* player_pad = &Psw[box_player];
+                if (!(player_pad->button_0x2C0.pressed_0x04 & 0x10)) {
+                    break;
+                }
                 sysSE_req(0);
                 self->box_msg = -1;
                 self->box_player++;

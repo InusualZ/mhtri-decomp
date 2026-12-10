@@ -952,7 +952,6 @@ size_bytes,unit,function,match_percent,address
 1908,menu/menu_result,q_result_page_set,99.2243,0x8039AFBC
 1916,Pl/fn_802840DC,pl_weapon456_act_fire,98.5595,0x802879CC
 1920,ef/eft_slot,eft_slot_roam_step,98.7292,0x80347B54
-1920,menu/menu_result,multi_box_phase_input,99.0625,0x8039DBC8
 2020,quest/quest_entry,quest_intruder_step,99.7624,0x803B0F98
 2024,homebutton/hbm_text_panel,hbmPanelDrawComposition,99.4506,0x8054734C
 2056,homebutton/hkb_cellphone,onPaneEvent__17HkbCellphoneInputFUlPCc,99.6401,0x8053E968
