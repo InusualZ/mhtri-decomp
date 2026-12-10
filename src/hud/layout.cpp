@@ -29,8 +29,9 @@
  * SHAPES. note_line_draw / note_text_draw narrow the centre into an `s16 cx` temporary (retail leaves `x` alone) and take a scoped
  *   `#pragma opt_propagation off`, which keeps the narrowing ahead of the box-width arithmetic.
  * SHAPES. `draw_spin_icon` passes `drawshape_set_rot_scale_ivec2` the scale before the angle (the parameter order of `drawshape_set_rot_scale_ivec2.h`): the float load is then scheduled ahead of the angle's `li`.
- * RESIDUALS. window_frame_tex_draw: frame 0x100 vs 0xA0 (96 bytes of retail locals no body reads) and a `cmpwi`
- *   where ours has `cmplwi` on `style == 1`.
+ * RESIDUALS. window_frame_tex_draw: frame 0x100 vs 0xA0 (96 bytes of retail locals no body reads; an unread local
+ *   array is dropped by the compiler and adds nothing).
+ * SHAPES. window_frame_tex_draw picks the corner uvs with a `switch (style)` (retail's `cmpwi`, an `if` gives `cmplwi`).
  * RESIDUALS. draw_title_window: retail sign-extends `x` again before `x + 32`.
  * SHAPES. `draw_prompt_frame` reads the body strip's `v` into a local `s16 v` (retail adds `v + height` with `v` first).
  * SHAPES. `draw_sprite` declares `posf` before `scale` and passes `drawshape_set_rot_scale` the position first (the owner's
@@ -1332,10 +1333,13 @@ void window_frame_tex_draw(s16 x, s16 y, u16 width, u16 height, u8 style, u8 sha
     verts[8].y = verts[9].y = verts[12].y = verts[13].y = bottom32;
     verts[5].x = verts[6].x = verts[13].x = verts[14].x = right;
     verts[10].y = verts[11].y = verts[14].y = verts[15].y = bottom;
-    if (style == 1) {
+    switch (style) {
+    case 1:
         corners = window_corner_uvs_style1;
-    } else {
+        break;
+    default:
         corners = window_corner_uvs;
+        break;
     }
     drawshape_init(3, 16);
     drawshape_set_vertex_array(verts);

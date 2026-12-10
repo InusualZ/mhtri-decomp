@@ -608,7 +608,6 @@ size_bytes,unit,function,match_percent,address
 760,homebutton/hbm_text_panel,hbmPanelCursorUp,97.6842,0x8054A8E4
 760,sound/fn_800D7F54,fn_800D87B8,89.579,0x800D87B8
 764,IPC/ipcclt,IOS_IoctlvReboot,97.4607,0x804BCD70
-764,ef/eft013_fx,eft013_setup_uv_model,95.3141,0x801086C4
 764,ef/fn_8010BDE4,fn_8010BDE4,90.3508,0x8010BDE4
 768,Pl/pl_motion,quest_scene_boot,95.7292,0x8028C168
 768,homebutton/hkb_keyboard,createKeys__11HkbKeyboardFP12MEMAllocator,94.7292,0x805389F8
@@ -621,7 +620,6 @@ size_bytes,unit,function,match_percent,address
 780,PMIC/pmic,PMICFilterSamples,92.0513,0x80526980
 780,RSO/runtime,RSOStaticLocateObject,99.641,0x804D9EC4
 780,lobby/lb_pane_ui,lb_my_set_detail_draw,98.0513,0x801F87B0
-780,quest/quest_entry,quest_element_progress_step,99.6154,0x803B64F4
 784,PMIC/pmic,PMICInit,95.6326,0x80522E00
 784,draw_shape_arm,draw_sprite_track,93.0357,0x80056AF0
 784,g3d/g3d_scnroot,"scnroot_sort<PPQ34nw4r3g3d6ScnObj,PFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b>__FPPQ34nw4r3g3d6ScnObjPPQ34nw4r3g3d6ScnObjPFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b_v",97.449,0x80083758

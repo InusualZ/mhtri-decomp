@@ -81,7 +81,6 @@
  *    a separate case-1 local is folded back the same way.
  *  - quest_arena_need_get: `flags` and the work base swap colours and the row add takes its operands reversed;
  *  - quest_slot_byte_get: `flags` and the `slot * 8` temporary swap volatile colours (r5/r6).
- *  - quest_element_progress_step: `armed` and the countdown's `remaining` swap colours (r24/r29).
  *  - flipcheck: `.text` (the rows above), one `extabindex` size word; quest_main_step is not 100 %.
  * SHAPES. In quest_start_load, retail keeps quest_work_ptr in r5 while deriving the row and work
  *   keys in r3/r4 and loading nora_set_proc through r6. GUESS: key_match receives the quest as
@@ -89,6 +88,7 @@
  * SHAPES. quest_successive_step keeps the scanned rank in a u16 and masks it after each scan.
  *   The byte comparisons give cmplw in the loop and clrlwi r0,r27,24 on exit. Reading the variant
  *   again emits an lbz after the map lookup.
+ * SHAPES. quest_element_progress_step hoists the countdown `remaining` to function scope, declared first, with `armed` after `el`.
  * SHAPES. Declaration order decides the callee-saved colours (playbook 63): see quest_list_load_*, quest_pair_apply,
  *   quest_monster_setup, quest_item_deposit.  Loop counters the target keeps dead are
  *   written as their own variables (`u16 j` in quest_item_deposit, the threshold scan in quest_init).
@@ -6468,11 +6468,12 @@ u32 quest_arena_key_clear(u8 key) {
 /* Runs the per-frame countdown of the armed arena elements matching `kind`: flags the finished ones, posts
  * the remaining-count message every fifth frame and stores the first finished index in `first`. */
 u32 quest_element_progress_step(u16 kind, u8 mode, s8* first) {
-    u32 armed;
+    s32 remaining;
     s32 i;
     s32 shown;
     u32 result = 0;
     QuestElement* el;
+    u32 armed;
     char text[0x20];
     *first = -1;
     if (move_work_state_ck() == 1) {
@@ -6516,7 +6517,7 @@ u32 quest_element_progress_step(u16 kind, u8 mode, s8* first) {
         }
         if (shown == 0) {
             if (el->flags & 0x8000) {
-                s32 remaining = el->target_count;
+                remaining = el->target_count;
                 if (remaining != 0 && remaining % 5 == 0) {
                     sprintf(text, quest_str_tbl_35_get(37), remaining);
                     hud_msg_push(0, text);
@@ -6524,7 +6525,7 @@ u32 quest_element_progress_step(u16 kind, u8 mode, s8* first) {
                 }
             }
             if (el->flags & 0x10000) {
-                s32 remaining = el->target_count;
+                remaining = el->target_count;
                 if (remaining != 0 && remaining % 5 == 0) {
                     sprintf(text, quest_str_tbl_35_get(38), remaining);
                     hud_msg_push(0, text);

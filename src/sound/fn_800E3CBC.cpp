@@ -30,7 +30,7 @@
  * points (prim_queue_draw 74.5 -> 85.3, fn_800E4148 85.8 -> 89.7, fn_800E4284 89.9 -> 94.3).
  *
  * Residuals: `prim_list_exec` (-4 B) keeps no `clrlwi` after `system_lobby_flag_get` (declared `u8` or `s32`, local or cast: all
- *   measured the same) and compares `mode == 1` with `cmplwi` where retail uses `cmpwi` (`bool mode` measures worse); `fn_800E4390` is
+ *   measured the same) and colours the handle and the two loop counters r23/r21/r22 where retail has r21/r22/r23 (no order of the five block locals moves it); `fn_800E4390` is
  * size-exact and differs only in register colouring (`fn_800E4390`: regsim search's best plan,
  * `cur`/`raw` block locals ahead of `f`, reaches 4/5 volatile targets and measures worse - the unnamed `@` temporary
  * stays r0 where retail has r5).  `fn_800E3D7C` reads 100 % with `p`, `i`, `base` declared in that order and
@@ -43,6 +43,7 @@
  *   flipcheck: `.sdata2` size gap.
  * NAMES. GUESS (from each body and its callers): `sound_free_lists_reset`.
  * RESIDUALS. `prim_list_exec`, `fn_800E4390`: see the paragraph above.
+ * SHAPES. `prim_list_exec` tests `mode` with a one-case `switch` (retail's `cmpwi`; `mode == 1` gives `cmplwi`).
  * SHAPES. `set_zmode` masks the depth-write flag (`write & 0xFF`) where it passes it to `GXSetZMode`: retail narrows it with a `clrlwi`.
  * SHAPES. `prim_queue_draw` and `fn_800E4148` sit in `#pragma optimization_level 4` (only level 4 lowers the 0..1 case group as
  *            `cmplwi 1; ble` with the other cases signed); `prim_queue_draw` switches on `mode` and on the record kind; its kind-2
@@ -270,10 +271,12 @@ extern "C" void prim_list_exec(void* a, u8 mode)
                 }
             }
             p->state = 0;
-            if (mode == 1) {
+            switch (mode) {
+            case 1:
                 if (!(p->flags & 0x2)) {
                     continue;
                 }
+                break;
             }
             if (p->kind <= 1) {
                 h = (Obj*)p->handle;
