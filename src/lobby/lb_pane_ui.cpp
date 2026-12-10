@@ -27,6 +27,9 @@
  *   table.  Foreign callees named through the registry (lane lobby-pane-ui) are GUESS names too.
  * SHAPES. `lb_equip_set_pane_init` rewrites its `a`/`b`/`c` parameters in place (no `id_*` copies): retail keeps them in
  *   the saved registers the parameters were copied to.
+ * SHAPES. `lb_equip_set_pane_step` reads `ids_0x04[0]` at each use (a `u16 id` local keeps the id in r4; retail leaves it in r0).
+ * SHAPES. `lb_my_set_detail_draw` holds the page row count in an `s32` and narrows it `(u8)` at the compare and the arrow call (retail copies the raw
+ *   result); its saved registers stay shifted against retail's (declaration orders measured).
  * SHAPES. `lb_dye_inner_draw` declares `slotRows` after the loop counter (the regsim plan order).
  * SHAPES. `lb_count_box_draw` picks the pulse frame with an `if`/`else` into a `u16` local (a `?:` reads the narrowed copy in r0).
  * SHAPES. `lb_model_pane_draw` counts with a `u32 i` and narrows it `(u8)i` at the compare and the table uses: retail adds
@@ -54,7 +57,7 @@
  *    `lb_entry_pane_menu_step` (the sort loop), `lb_entry_pane_sort_apply`,
  *    `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
  *    (`lb_gun_set_detail_draw` also lacks two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards inside an if/else shell)
- *    `lb_box_top_draw`, `lb_equip_set_pane_step` (parameter homes),
+ *    `lb_box_top_draw` (parameter homes),
  *    `lb_equip_box_wear_step`, `fn_801EE1E4`,
  *    `fn_801EDC4C`, `fn_801ED184`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;
  *  - `lb_equip_icon_cell_draw`: retail loads the `draw_frame_rect_z` float before `r7`/`r8` (a named
@@ -1873,16 +1876,14 @@ extern "C" s32 lb_equip_set_pane_step(LbEquipPane* self, LbEntryPane* entry, LbE
     s16 id_a;
     s16 id_b;
     s16 id_c;
-    u16 id;
 
     result = 0;
     self->scroll_0x10.moved_0x06 = 0;
     switch (self->phase_0x00) {
     case 0:
         if (lb_cmd_pressed_ck(0x10) == 1U) {
-            id = self->ids_0x04[0];
-            if (id != 0xFFFF) {
-                id_a = id;
+            if (self->ids_0x04[0] != 0xFFFF) {
+                id_a = self->ids_0x04[0];
             } else {
                 id_a = -1;
             }
@@ -1904,7 +1905,7 @@ extern "C" s32 lb_equip_set_pane_step(LbEquipPane* self, LbEntryPane* entry, LbE
                 sysSE_req(0);
                 break;
             case 1:
-                if (id != 0xFFFF && Gunner_opt_ok_ck((_EQUIP*)&lobby_world_block->equip_0x0E00[id]) == 0) {
+                if (self->ids_0x04[0] != 0xFFFF && Gunner_opt_ok_ck((_EQUIP*)&lobby_world_block->equip_0x0E00[self->ids_0x04[0]]) == 0) {
                     sysSE_req(2);
                     break;
                 }
@@ -1914,7 +1915,7 @@ extern "C" s32 lb_equip_set_pane_step(LbEquipPane* self, LbEntryPane* entry, LbE
                 sysSE_req(0);
                 break;
             case 2:
-                if (id != 0xFFFF && Gunner_opt_ok_ck((_EQUIP*)&lobby_world_block->equip_0x0E00[id]) == 0) {
+                if (self->ids_0x04[0] != 0xFFFF && Gunner_opt_ok_ck((_EQUIP*)&lobby_world_block->equip_0x0E00[self->ids_0x04[0]]) == 0) {
                     sysSE_req(2);
                     break;
                 }
@@ -6997,7 +6998,7 @@ void lb_my_set_detail_draw(u16 lsp, ::LbMySetPane* pane, u16 weapon, u16 armor_d
     u16 present;
     ::_PLW* plw;
     bool arrows;
-    u8 rows;
+    s32 rows;
     u8 page;
 
     plw = (::_PLW*)pane->page_0x14;
@@ -7031,11 +7032,11 @@ void lb_my_set_detail_draw(u16 lsp, ::LbMySetPane* pane, u16 weapon, u16 armor_d
         draw_sprite_ary(lb_my_set_detail_frame, &pos);
         if (page_mode != 3) {
             rows = lb_my_set_pane_rows_get(pane);
-            if (rows >= 2) {
+            if ((u8)rows >= 2) {
                 if (page_mode == 2) {
                     arrows = 0;
                 }
-                LbPutAnaPageArrow(0x1C00, 0, pane->row_0x07, rows, pane->row_moved_0x0A, &pos, arrows, 0);
+                LbPutAnaPageArrow(0x1C00, 0, pane->row_0x07, (u8)rows, pane->row_moved_0x0A, &pos, arrows, 0);
             }
             page = pane->row_0x07;
         } else {

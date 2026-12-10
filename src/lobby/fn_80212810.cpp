@@ -36,6 +36,8 @@
  *     `lobby/fn_801E0ADC.cpp`'s `LbIdRow6`, `LbUserNames` over the user data) name bytes their owners leave as padding or
  *     define in their `.cpp`; they fold into the owners' headers when those are touched.
  *   - `item_species_name_get` returns its name in r3 while its owner declares it `void`; called through a typed view.
+ * SHAPES. `lb_kakou_source_draw` steps its row loop as `row++; i++; equips++` in the body (the `for` header's `i++` comes after `equips++`);
+ *   the `ok`/`color` locals of the case blocks and the `msg` local take r24/r27 where retail has r26/r24 (function-scope `ok`/`color`, `color` reused for `ok` measured).
  * SHAPES. `lb_kakou_weapon_flags_get` steps its loops `deco++, entry++, i++` / `entry++, j++` (retail's update order), counts the
  *   second loop with `j`, and passes `(u32)userdata_box_capacity(..)` so the `u16` parameter is narrowed at the call (`clrlwi r5,r3,16`).
  * SHAPES. `lb_kakou_weapon_cost_flags_get` and `lb_deco_row_flags_get` load the table's row base into the row pointer and step it by
@@ -2543,7 +2545,7 @@ void lb_kakou_source_draw(_EQUIP* equips, u8 kind, u16 state, _EQUIP* source, _m
         case 15: {
             u16* row;
             s32 i;
-            for (i = 0, row = lb_kakou_row_ids; i < 4; i++) {
+            for (i = 0, row = lb_kakou_row_ids; i < 4;) {
                 if (equips->kind != 0) {
                     bool ok;
                     shown = 1;
@@ -2554,6 +2556,7 @@ void lb_kakou_source_draw(_EQUIP* equips, u8 kind, u16 state, _EQUIP* source, _m
                     lb_equip_cell_draw_layout3(equips, 0, &at, ok, false, true, 0, 0);
                 }
                 row++;
+                i++;
                 equips++;
             }
             break;

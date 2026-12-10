@@ -27,17 +27,14 @@
  *  - `eft_light_lantern_update`: the yaw addition and its 16-bit mask use r3 as scratch where retail computes
  *    all three instructions in r30. The explicit mask gives the yaw and pitch their retail registers (r30/r29)
  *    for the rest of cases 40/47;
- *  - `eft_light_beam_aim_job`: `angle = (u16)(yaw + 0xC000)` builds its `addis`/`subi` in `r3`/`r0` where retail
- *    builds it in `r30` (peephole off, `- 0x4000` and a `(u16)` constant do not reach it; dump 03 shows `addis r47`/`addi r48`
- *    as separate virtual registers coloured r3/r0 where retail's chain lives in `angle`'s r30; `regsim search` reaches
- *    8/9 callee-saved at best; `u16`/`s32` `angle` and `angle += 0xC000` measured worse or equal; same shape in
- *    `eft_light_lantern_update`);
  *  - `eft_light_dispatch`: retail keeps a `b` stub as case 0's body (the compare branches to it, it jumps to the
  *    type switch after the outer exit); ours branches straight to the type switch (the type switch inside case 0,
  *    an inline init helper and `break` exits measure worse; `default` first, `do { break; } while (0)` and
  *    `optimization_level` 1/2/4 or `opt_common_subs off` around it measured worse or equal; the dump's first PCode
  *    already retargets case 0's branch to the type switch, so the stub is not in ours' CFG).
  *   flipcheck: `.text` differs (the rows above).
+ * SHAPES. `eft_light_beam_aim_job` forms the yaw as `angle = yaw + 0xC000; angle &= 0xFFFF;` in two statements: the `addis`/`subi`/`clrlwi` chain then
+ *   lives in `angle`'s r30 as in retail (the one-expression `(u16)` and `& 0xFFFF` spellings put it in r3/r0).
  * SHAPES. `eft_area_effect_create`'s colour split uses explicit `(color & mask) >> shift` terms: `(color >> shift) &
  *   0xFF` folds into one `rlwinm`.  A one-case compare on a `u8`/`u16` value is a `switch` with the other path as
  *   `default` (retail's `cmpwi`); a colour index is a `u8` local (retail's `lbzx` from precomputed offsets).
@@ -2370,7 +2367,8 @@ void eft_light_beam_aim_job(struct PrimRec* job)
     dir.x = -52.0f;
     dir.y = 0.0f;
     dir.z = 0.0f;
-    angle = (u16)(source->field_0x058 + 0xC000);
+    angle = source->field_0x058 + 0xC000;
+    angle &= 0xFFFF;
     rotVecY(&dir, angle);
     pivot.x = base.x + dir.x;
     pivot.y = base.y + dir.y;

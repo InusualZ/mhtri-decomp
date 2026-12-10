@@ -28,6 +28,8 @@
  * FLAGS. `eft052_box_list_draw` takes a scoped `#pragma opt_common_subs off` (same size, row at 100 %).
  * SHAPES. `eft052_hold_list_draw` sums the title's centre as `(half + (base + spr))`, stores `pos.y` before subtracting `lines * 9`,
  *   indexes the row sprites (`table[i]`, no stepped pointer) and declares `enabled` before `picked` (retail's load order and registers).
+ * SHAPES. `hud_msg_step` reads `hud_msg_work` in case 2 (a block-local, so retail's late `lwz` stays after the timer test), steps the speed with `*= -1.0f`
+ *   and narrows the new y into an `s16` local `yi` before the stop test (retail loads the stop row after the `fctiwz` result).
  * SHAPES. `eft052_item_half_get` shifts the loaded field in a separate `value >>= 1` statement (row 100 %).
  * RESIDUALS. Every row is written. Partial rows include:
  *  - `eft052_place`: the register colouring only (regsim EXACT: retail's `table` is r26 and the loop counter r27, ours r27/r29);
@@ -1353,11 +1355,11 @@ extern "C" HudMsg* hud_msg_find(u8 id)
  * while others wait), then slides it back up and marks it done. */
 extern "C" void hud_msg_step(HudMsg* msg)
 {
-    HudMsgWork* work = hud_msg_work;
     _MH_VEC2 screen;
     s32 len;
     f32 width;
     f32 y;
+    s16 yi;
 
     switch (msg->phase_0x04) {
     case 0:
@@ -1398,9 +1400,10 @@ extern "C" void hud_msg_step(HudMsg* msg)
         msg->state_0x00 = 2;
     case 1:
         y = msg->y_0x1C + msg->speed_0x30;
-        if ((s16)y >= msg->stop_y_0x2E) {
+        yi = (s16)y;
+        if (yi >= msg->stop_y_0x2E) {
             msg->y_0x1C = (f32)msg->stop_y_0x2E;
-            msg->speed_0x30 = msg->speed_0x30 * -1.0f;
+            msg->speed_0x30 *= -1.0f;
             msg->phase_0x04++;
             if (msg->kind_0x01 == 1)
                 se_req_item_jingle();
@@ -1408,10 +1411,12 @@ extern "C" void hud_msg_step(HudMsg* msg)
             msg->y_0x1C = y;
         }
         break;
-    case 2:
+    case 2: {
+        HudMsgWork* work = hud_msg_work;
         if (--msg->timer_0x08 <= 0 || (msg->timer_0x08 <= 30 && work->count_0x08 > 0))
             msg->phase_0x04++;
         break;
+    }
     case 3:
         y = msg->y_0x1C + msg->speed_0x30;
         if ((s16)y < -msg->height_0x26)

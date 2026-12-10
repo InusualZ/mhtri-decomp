@@ -81,15 +81,12 @@
  *    0xD50; every compared section differs in bytes, and five symbols other units reference are not defined here
  *    (`pl_steps_kind0`, `pl_steps_kind0_slot3`, `pl_steps_guard_kind0`, `pl_steps_guard_walk_kind0`, `set_demo_equip_data_func`).
  *  - compiler: the unit is built by the `Pl` library's Wii/1.0, but Wii/1.3 compiles this source to retail's bytes in
- *    three rows 1.0 cannot reach (`pl_net_slot_bind`'s single `clrlwi` after the fourth `ori`, `Get_equip_rare`,
+ *    two rows 1.0 cannot reach (`Get_equip_rare`,
  *    `fn_8027B0BC`'s `stb`s into `q + 0x5E1` with no `clrlwi`) and loses none;
  *    every other row is byte-identical between the two.  `fn_80271AD8`/`fn_802724E8`/`equip_skill_points_get` are written in the forms both versions
  *    match (`lvl = lvl + x`, `*count = *count + 1`, `v = v + r[N]`);
- *  - `pl_net_slot_bind`: under Wii/1.0 the seven `set_valid |= bit` stores keep a `clrlwi` after every second `ori`
- *    where retail truncates once after the fourth (the expression, loop and two-statement forms measured; +8 B);
  *  - `pl_input_refresh`: the Classic Controller arm's held/alt/pressed locals take r3/r6 where retail has r6/r3 (block
  *    locals and every declaration order measured);
- *  - `pl_stg_weapon_near_find`: the second loop's index and row pointer sit in r28/r27 where retail has r27/r28;
  *  - `fn_8026A068`: retail divides the id before it loads the work's byte (`kind` local, no local, a pre-computed
  *    quotient, the swapped subscript, a pointer-to-array cast and `#pragma scheduling off` all measured; the order is
  *    fixed before scheduling; the Wii/1.3 dump's regsim plan is exact on the named locals and leaves the unnamed `@`
@@ -156,6 +153,11 @@
  *    0x2178, 0x1D8, 0x928 and 0xD50; every compared section differs in bytes.
  *  - `equip_color_table`/`armor_color_table` (0x805C6238/0x805C6278) are this unit's `.data`, read through `extern`
  *    declarations until the section is emitted.
+ * SHAPES. `pl_area_buff_apply` steps the record pointer in the `for` header after `i++` (retail's update order); the hoisted constants and the loop
+ *   state keep the mirrored colouring recorded in the residuals.
+ * SHAPES. `pl_net_slot_bind` ORs the seven valid bits as `(u16)` constants (`set_valid |= (u16)1`): the plain `int` constants keep a `clrlwi`
+ *   after every second `ori` under Wii/1.0, the `u16` operands truncate once after the fourth as retail does.
+ * SHAPES. `pl_stg_weapon_near_find` gives the second loop its own counter `j` (declared ahead of `i`) and steps the row pointer before it.
  * SHAPES. `equip_deco_slots_free` returns `used > slots ? 0 : slots - used`: retail's clamp is the `andc` form of that test, the
  *   `slots > used ? slots - used : 0` spelling gives `and` with the `subfc` operands swapped.
  * SHAPES. `fn_80274174` takes `base` as `s32` and tests `(s16)base`: retail copies the raw argument register into `value`.
@@ -611,13 +613,13 @@ void pl_net_slot_bind(_PLW* plw, s32 slot) {
     pl_parts_color_set(plw, 5, plw->field_0x25C[4]);
     pl_parts_color_set(plw, 6, plw->field_0x25C[5]);
     if (GameMode_ck() != 2) {
-        plw->set_valid |= 1;
-        plw->set_valid |= 2;
-        plw->set_valid |= 4;
-        plw->set_valid |= 8;
-        plw->set_valid |= 0x10;
-        plw->set_valid |= 0x20;
-        plw->set_valid |= 0x40;
+        plw->set_valid |= (u16)1;
+        plw->set_valid |= (u16)2;
+        plw->set_valid |= (u16)4;
+        plw->set_valid |= (u16)8;
+        plw->set_valid |= (u16)0x10;
+        plw->set_valid |= (u16)0x20;
+        plw->set_valid |= (u16)0x40;
         pl_parts_refresh(plw);
     }
     pl_push_clear(plw);
@@ -8358,7 +8360,7 @@ extern "C" void pl_area_buff_apply(u8 arg0, u8 arg1)
     s32 max;
     r29 = (u8*)get_move_work_adrs(2);
     max = (u16)get_move_work_max(2);
-    for (i = 0; i < max; i++) {
+    for (i = 0; i < max; i++, r29 += 0xB20) {
         _MOVE_WORK* p = (_MOVE_WORK*)r29;
         if (p->unk000 != 0 && p->unk016 == arg0) {
             switch (arg1) {
@@ -8466,7 +8468,6 @@ extern "C" void pl_area_buff_apply(u8 arg0, u8 arg1)
                 break;
             }
         }
-        r29 += 0xB20;
     }
 }
 
@@ -10055,6 +10056,7 @@ extern "C" s32 pl_stg_weapon_near_find(_PLW* self, nw4r::math::VEC3* out_pos, s3
     nw4r::math::VEC3 pos;
     long count;
     StageWeaponWork* table;
+    s32 j;
     s32 i;
     StageWeaponWork* rec;
     f32 dist;
@@ -10087,22 +10089,22 @@ extern "C" s32 pl_stg_weapon_near_find(_PLW* self, nw4r::math::VEC3* out_pos, s3
         }
         return 0;
     }
-    for (i = 0, rec = table; i < count; i++, rec++) {
+    for (j = 0, rec = table; j < count; rec++, j++) {
         vec_to_mh_vec3(&pos, &rec->pos);
         if (rec->kind == 2) {
             dist = calcDistanceSqXZ(&self->vec_0x03C, &pos);
             height = rec->height * s_80276B58::lbl_8079A088 - lb_fabsf(self->field_0x040 - pos.y);
             if (dist <= rec->radius * rec->radius && height >= s_80276B58::lbl_8079A084) {
                 *out_pos = pos;
-                *out_id = table[i].id;
-                *out_word = table[i].word_0x04;
-                return table[i].kind;
+                *out_id = table[j].id;
+                *out_word = table[j].word_0x04;
+                return table[j].kind;
             }
         } else if (calcDistanceSqXZ(&self->vec_0x03C, &pos) <= rec->radius * rec->radius) {
             *out_pos = pos;
-            *out_id = table[i].id;
-            *out_word = table[i].word_0x04;
-            return table[i].kind;
+            *out_id = table[j].id;
+            *out_word = table[j].word_0x04;
+            return table[j].kind;
         }
     }
     return 0;

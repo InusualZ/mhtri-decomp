@@ -34,6 +34,7 @@
  * FLAGS. HbmAnimPanel::create: scoped `opt_loop_invariants off` + `opt_strength_reduction off` (97.98 -> 98.74, size equal).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: create: hoisted `j`, `pPart`,
  *   `numAnims`.
+ * SHAPES. HbmAnimPanel::create declares `numAnims` ahead of `pPart` (all 120 orders measured; the remaining rows are register colouring).
  */
 
 #include "types.h"
@@ -346,8 +347,8 @@ void HbmAnimPanel::create(MEMAllocator* allocator) {
     const char* group;
     u16 j;
     u16 i;
-    HbmAnimPart* pPart;
     u32 numAnims;
+    HbmAnimPart* pPart;
 
     HbmAnimPanelBase::create(allocator);
     HbmAnimPanelPaneHandler* pHandler =

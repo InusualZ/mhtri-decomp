@@ -608,7 +608,6 @@ size_bytes,unit,function,match_percent,address
 760,homebutton/hbm_text_panel,hbmPanelCursorUp,97.6842,0x8054A8E4
 760,sound/fn_800D7F54,fn_800D87B8,89.579,0x800D87B8
 764,IPC/ipcclt,IOS_IoctlvReboot,97.4607,0x804BCD70
-764,Pl/pl_act,pl_stg_weapon_near_find,99.7277,0x8027D968
 764,ef/eft013_fx,eft013_setup_uv_model,95.3141,0x801086C4
 764,ef/fn_8010BDE4,fn_8010BDE4,90.3508,0x8010BDE4
 768,Pl/pl_motion,quest_scene_boot,95.7292,0x8028C168
@@ -629,7 +628,6 @@ size_bytes,unit,function,match_percent,address
 784,g3d/g3d_scnroot,"scnroot_sort<PPQ34nw4r3g3d6ScnObj,RPFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b>__FPPQ34nw4r3g3d6ScnObjPPQ34nw4r3g3d6ScnObjRPFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b_v",97.449,0x80083C68
 784,homebutton/hbm_kb_widget,hbmKbCandDraw,98.3571,0x805529C0
 788,ENC/enc,ENCiConvertUtf8ToUtf16,99.7411,0x804AEDF0
-788,Pl/pl_act,pl_net_slot_bind,98.9848,0x80269AC4
 788,hud/layout,window_frame_tex_draw,99.6193,0x802E33B4
 788,lobby/lb_pane_ui,lb_gun_set_detail_draw,97.9442,0x801F90E0
 792,fn_8004CAD8,userdata_worn_refresh,98.904,0x8004CDA4
@@ -662,14 +660,11 @@ size_bytes,unit,function,match_percent,address
 840,enemy/em_pop,em_set_field_setup,98.5,0x803B8020
 840,lobby/lb_screen_step,lb_smith_kakou_preview_set,98.6667,0x80362A24
 840,sound/mhchar,mhchar_layer_weight_update,91.0905,0x800E1E50
-848,ef/eft018,eft_light_beam_aim_job,99.9057,0x80111870
 856,Pl/pl_act_step,pl_act_weapon_thrust,99.9533,0x80255694
 856,menu/menu_sysmsg,kbd_layout_load__FUc,98.1308,0x804518E8
 856,mh3_pad,kpad_read_dpd,99.6262,0x8004683C
-860,ef/eft052,hud_msg_step,98.093,0x8035AEE4
 860,homebutton/hbm_anim_record,create__12HbmAnimPanelFP12MEMAllocator,97.9767,0x80557390
 860,menu/menu_item_sub,menu_item_sub_page15_draw,99.7674,0x8036B2C0
-860,menu/menu_placeinfo,draw_search_city_dialog,98.2791,0x80439894
 860,menu/menu_plsearch,mailbox_draw,99.0233,0x8044DC78
 864,homebutton/hbm_kb_widget,hbmKbWidgetCreateParts,97.9954,0x80550128
 868,lobby/lb_equip_page,pl_rig_model_move,95.4839,0x80224AC4
@@ -690,7 +685,6 @@ size_bytes,unit,function,match_percent,address
 892,lobby/fn_8030121C,lb_kujira_menu_draw,99.6637,0x80303D0C
 896,BTE/bta_dm_pm,bta_dm_pm_set_mode,98.6161,0x8047E05C
 904,sound/mhchar,mhchar_model_create,99.8894,0x800E2228
-908,lobby/lb_pane_ui,lb_equip_set_pane_step,99.6256,0x801EF3B0
 908,menu/multi_result,lobby_flow_leave_step,99.5595,0x803A2248
 912,DWCi/natneg,DWCi_natNegPollReplies,93.2588,0x805125F0
 912,hud/cockpit_quest,quest_gauge_update,99.1228,0x802E796C
