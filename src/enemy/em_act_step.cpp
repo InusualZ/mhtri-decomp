@@ -24,12 +24,11 @@
  *  - `em_act_face_away`: self/player/grip pointer take r30/r31/r29 where retail has r29/r30/r31, and the three VEC3
  *    temporaries sit one slot apart (a declaration-order search over 400 orders and a grip-pointer-free spelling
  *    measured no better);
- *  - `em026_act3_lurk`: retail coalesces the companion pointer with the player pointer (r26) and the torch flag with
- *    the loop index (r28); ours keeps them apart (declaration orders and a direct `ainpc_w` spelling tried);
  *  - `em026_area_keep_set`'s source record is this unit's `Em026KeepSrc`, the same three words as
  *    `enemy/em040_ai.cpp`'s local `EmAreaKeepSrc` (one shared type once that unit's copy moves to a header).
  *  - flip: the three `Pl/pl_act.cpp` callees are registry names (`pl_cling_req_set`, `pl_shake_off_ck`,
  *    `pl_guard_latch_ck`) that are not map rows yet.
+ * SHAPES. `em026_act3_lurk` declares `found` before `torch` (the two zero initialisers take retail's register order).
  * SHAPES. A motion id chosen by a one-value test is a ternary of u16 arms passed through the u16 view `em_mot_set`
  *   (the sum is masked in place, `em_act_arm_mot203_204`).  `#pragma peephole off`, `#pragma fp_contract off` and
  *   `#pragma pool_data off` (each table is addressed with
@@ -921,8 +920,8 @@ extern "C" void em026_act3_lurk(_ENEMY_WORK* self)
     case 1:
         if ((self->timer_0x020 & 0xF) == 0) {
             u8 i;
-            s32 torch = 0;
             u32 found = 0;
+            s32 torch = 0;
             u32 max;
             _PLW* pl;
             struct _AINPC_W* companion = &ainpc_w;

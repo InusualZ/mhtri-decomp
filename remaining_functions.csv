@@ -481,7 +481,6 @@ size_bytes,unit,function,match_percent,address
 572,hud/cockpit_quest,cockpit_split_ammo_gauge_draw,99.6154,0x802F1CF8
 576,Pl/pl_act_step,pl_act_net_hook_b,97.8819,0x8024CE54
 576,ai/ai_npc,ai_npc_m2_step11_arm,99.6875,0x802C7884
-576,enemy/em_act_step,em026_act3_lurk,99.1667,0x8032DD04
 576,enemy/fn_802F5138,em032_act10_se_play,99.9306,0x802F87B8
 576,menu/get_pop_dat_ptr,lb_screen24_step,98.6111,0x803BFB10
 584,Pl/pl_hit,hit_life_update,99.2329,0x80299EF8
@@ -495,11 +494,8 @@ size_bytes,unit,function,match_percent,address
 592,homebutton/hbm_text_panel,hbmPanelSetWordWrap,97.5338,0x8054F18C
 592,menu/menu_combo,menu_equip_panel_draw,96.1824,0x8031B080
 592,menu/menu_friendlist,friend_card_equip_page_draw__FP14FriendCardViewP6_EQUIPUc,98.6487,0x80440EB8
-592,menu/multi_result,npc_trade_pick,94.5608,0x803A36B4
 596,WUD/wud,WUDiPatchWriteCallback,98.255,0x804FDA80
 596,enemy/em_act_step,em_act_face_away,97.6644,0x8032C9D8
-600,IPC/ipcclt,__ios_ReplyHandler,97.4333,0x804BB340
-600,VF/vf,VFcodeUtf16ToSjis,98.72,0x805218F0
 600,menu/menu_item,menu_slot_panel_draw,98.6667,0x802A26F4
 600,stage/stg_w,stage_area_load,93.6333,0x802AE5C0
 604,ai/ai_npc,ai_npc_m2_step0_arm,99.6026,0x802C6BE0
@@ -508,8 +504,6 @@ size_bytes,unit,function,match_percent,address
 604,stage/stg_w,stage_map_obj_load,95.5298,0x802B2318
 608,homebutton/hbm_text_panel,hbmPanelClearText,97.5987,0x80546660
 612,enemy/fn_802F5138,em032_act5_leap,99.902,0x802F72DC
-612,hud/pl_frame_sync,em_net_recv_target,99.9608,0x80336AB0
-612,lobby/fn_80219260,lb_menu_angle_rank_get,99.8562,0x8021DF50
 612,menu/menu_friendlist,friend_card_confirm_draw__FP14FriendCardViewUcUs,98.6928,0x804413B8
 612,quest/quest_entry,quest_init__FUc,99.5098,0x803AD47C
 616,Pl/pl_act_step,pl_guard_ck,99.0584,0x80264C3C

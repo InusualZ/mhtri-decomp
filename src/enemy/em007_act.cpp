@@ -1672,7 +1672,8 @@ extern "C" void em007_act7_10(struct _ENEMY_WORK* self) {
             ((Em007ShellSpawnFn)shell_set_func_ptr->method_0x2C)(self, 5, 0x21, &sp14, 1.0f, self->field_0xAEA);
         }
         if ((em_frame_check(self, 1, 138.0f, 0.0f) == 1) && (em_busy_ck(self) == 1)) {
-            if (((u8 (*)(struct _ENEMY_WORK*, u32))fn_8012D3E0)(self, 0) != 0xFF) {
+            u8 answer = fn_8012D3E0(self, 0);
+            if (answer != 0xFF) {
                 em_reaction_req(self, 1, 2);
                 em_state_set(self, 8, 0);
                 break;

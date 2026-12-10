@@ -546,8 +546,9 @@ static inline void stage_area_eft_assign(StageEftEntry** list_tbl, u8 mapno, u8 
         count = 1;
         ids[0] = id;
     }
-    for (i = 2; i < list[i].limit; i++) {
-        if (list[i].enabled != 0) {
+    list += 2;
+    for (i = 2; i < list->limit; i++, list++) {
+        if (list->enabled != 0) {
             id = eft_pro_slot_assign(1, 1, mapno, areano, i);
             if (id == 0xFF) {
                 for (i = 0; i < count; i++)
@@ -1066,12 +1067,15 @@ extern "C" void* stage_map_group_get(u8 id)
 /* Loads area `areano` of map `mapno` into slot `slot`: its model files, the play-mode tables and its effect slots. */
 extern "C" void stage_area_load(u8 slot, u8 mapno, u8 areano)
 {
-    StageElem* files = ((StageGroup*)stage_map_group_get(mapno))->elems[areano];
-    StageEftEntry** list_tbl;
+    StageGroup* group;
     StageEftEntry* list;
-    u8 ids[0x28];  /* size from retail's 0x60-byte frame (approximate) */
     s32 i;
+    u8 ids[0x28];  /* size from retail's 0x60-byte frame (approximate) */
+    StageElem* files;
+    StageEftEntry** list_tbl;
 
+    group = (StageGroup*)stage_map_group_get(mapno);
+    files = group->elems[areano];
     if (files->size != 0)
         stage_area_model_load_req(files->name, files->size, slot, mapno, areano, 0);
     if (files->size2 != 0)

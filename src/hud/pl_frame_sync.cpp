@@ -33,10 +33,10 @@
  *   - `pl_act_handler_11`/`_21` (+24 B): retail shares one `pl_act_enter` block between the gauge-empty exit and
  *     the finisher exit (a jump back into the earlier branch); with no `goto` the two exits are two calls.
  *   - `pl_act_attr_stage_set`: retail narrows the merged motion with `clrlwi` before `Pl_chr_set_attr_default`.
- *   - `em_net_parts_pack`/`_unpack` (the part index re-derived into r0),
- *     `em_net_recv_target` (three temporaries' stack slots).
+ *   - `em_net_parts_pack`/`_unpack` (the part index re-derived into r0).
  *   - the step tables carry dtk's guessed relocations on words like 0x80190016 (they are data, the linked bytes
  *     agree); `EftFrameStateWork` is `enemy/em_act_step_tail.cpp`'s `EftFrameWork` block (merged by the seam).
+ * SHAPES. `em_net_recv_target` adds `new_pos - cur_pos` straight into `pos_offset_0x470` (a `delta` local moves the temporaries' stack slots).
  * SHAPES. `em_net_send_count` switches on the stored `msg.sub_kind` (switching on `param` swaps r0/r3).
  * SHAPES. `&get_worldworld_pos(...)` as `VEC3::operator=`'s source; a `switch` with `default:` first (the `& 0x50`
  *   selections, `emc_net_recv_status`); `(u32)pl_part_flag2_ck(...) == 1` (retail `cmplwi`); the impact act's
@@ -4028,8 +4028,7 @@ void em_net_recv_target(_ENEMY_WORK* work, const NetEmTargetMsg* msg) {
         if (work->area_no != msg->area_no && work->field_0x9F7 == msg->area_no) {
             cur_pos = *(&get_worldworld_pos(&work->pos, work->area_no));
             new_pos = *(&get_worldworld_pos(const_cast<VEC3*>(&msg->pos), msg->area_no));
-            VEC3 delta = new_pos - cur_pos;
-            work->pos_offset_0x470 += delta;
+            work->pos_offset_0x470 += new_pos - cur_pos;
             work->pos = msg->pos;
             work->field_0x1AC = msg->height;
             work->field_0x1BC = msg->rot_x;

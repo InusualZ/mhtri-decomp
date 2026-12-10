@@ -42,6 +42,7 @@
  * RESIDUALS. hbmKbCursorHandleTouchMessage: stack offsets of the returned origin and the point/line messages differ
  *            (every declaration order measured 99.90 % at best); hbmKbCursorDrawFooter: f0/f1 swapped around the
  *            `-1.0f * height` product.
+ * SHAPES.    hbmKbCursorHandleTouchMessage declares `result`, the point and line messages, then `origin = result`.
  * RESIDUALS. Data: the target's .data range 0x80657BA8..0x80658200 spans three TUs (datagap seams at 0x80657E68 and
  *            0x80657EF0); the unit still declares lbl_80794728 / lbl_80794738 / lbl_80657E14 / lbl_8079D750..D784 extern.
  * NAMES.     GUESS classes HbmKbCursorPart, its kinds HbmKbCursorPartA/B and HbmKbCursorKey (band keys with a state
@@ -1001,9 +1002,9 @@ void hbmKbCursorHandleTouchMessage(HbmCursorInput* self, s32 id, u32* arg)
     switch (id) {
     case 14: {
         Vec2f result = ((HbmCursorSelfView*)self)->v_0x188();
-        Vec2f origin = result;
         HbmCursorPointMsg point;
         HbmCursorLineMsg lineMsg;
+        Vec2f origin = result;
         s32 caretLine;
         s32 line;
 

@@ -1414,8 +1414,8 @@ extern "C" void userdata_friend_row_copy(Q_FriendRow* dst, const Q_FriendRow* sr
  * list no longer has, saves the new ones (up to 50), then orders the list like the saved one. */
 extern "C" void lobby_friend_list_sort(LobbyFriendList* list)
 {
-    Q_FriendBook* book = &get_userdata()->friends_0x53AC;
     s32 i;
+    Q_FriendBook* book = &get_userdata()->friends_0x53AC;
     s32 k;
     s32 j;
     s32 found;
@@ -1424,16 +1424,16 @@ extern "C" void lobby_friend_list_sort(LobbyFriendList* list)
 
     for (i = 0; i < book->count_0x000;) {
         found = 0;
+        row = &book->rows_0x004[i];
         for (j = 0; j < list->count_0x000 && found == 0; j++) {
             LobbyTimerRow* lrow = &list->rows_0x004[j];
-            if (lrow->id_0x14 != NULL && strcmp(lrow->id_0x14, book->rows_0x004[i].id_0x14.text_0x00) == 0) {
+            if (lrow->id_0x14 != NULL && strcmp(lrow->id_0x14, row->id_0x14.text_0x00) == 0) {
                 found = 1;
             }
         }
         if (found == 0 && book->count_0x000 > 0) {
-            row = &book->rows_0x004[i];
-            row->name_0x00.text_0x00[0] = 0;
-            row->id_0x14.text_0x00[0] = 0;
+            book->rows_0x004[i].name_0x00.text_0x00[0] = 0;
+            book->rows_0x004[i].id_0x14.text_0x00[0] = 0;
             for (k = i; k + 1 < book->count_0x000; k++) {
                 userdata_friend_row_copy(&book->rows_0x004[k], &book->rows_0x004[k + 1]);
             }
@@ -1460,13 +1460,14 @@ extern "C" void lobby_friend_list_sort(LobbyFriendList* list)
     }
     for (i = 0; i < book->count_0x000; i++) {
         Q_FriendRow* brow = &book->rows_0x004[i];
+        LobbyTimerRow* irow = &list->rows_0x004[i];
         for (j = 0; j < list->count_0x000; j++) {
             LobbyTimerRow* lrow = &list->rows_0x004[j];
             if (strcmp(lrow->id_0x14, brow->id_0x14.text_0x00) == 0 && j != i) {
                 LobbyTimerRow tmp;
-                lobby_friend_row_copy(&tmp, &list->rows_0x004[i]);
-                lobby_friend_row_copy(&list->rows_0x004[i], &list->rows_0x004[j]);
-                lobby_friend_row_copy(&list->rows_0x004[j], &tmp);
+                lobby_friend_row_copy(&tmp, irow);
+                lobby_friend_row_copy(irow, lrow);
+                lobby_friend_row_copy(lrow, &tmp);
             }
         }
     }
