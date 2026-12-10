@@ -712,8 +712,6 @@ size_bytes,unit,function,match_percent,address
 968,lobby/lb_equip_page,pl_rig_weapon_load,99.8636,0x80223EF0
 972,enemy/em007_act,em007_act7_8,98.9918,0x801D9918
 972,menu/menu_friendlist,movie_page04_draw,96.7695,0x80441D80
-976,enemy/enemy_control,em_level_set,99.0287,0x801465A0
-976,menu/get_pop_dat_ptr,lb_name_entry_screen_step,97.9057,0x803BF294
 980,Pl/pl_act,pl_act_enter_raw,99.4694,0x802756F0
 988,Pl/pl_coll,coll_wall_slide,99.7571,0x8029208C
 992,Network/PatInterface,handleNetworkState2Binary,88.4718,0x803FF994

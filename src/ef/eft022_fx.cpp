@@ -14,9 +14,10 @@
  * RESIDUALS.
  *  - `EftModelCallback::ExecCallbackC`: register colouring only (the loop counters and the saved copy of `src + 0xC`
  *    take r18-r21 where retail has r20-r23; the `a` table word loads into r6 in both, `b` into r22 against r18);
- *  - `fn_801156A0`: register colouring and pool-order differences.
+ *  - `fn_801156A0`: the model-table row pointer and the type byte swap `r3`/`r4`, plus pool-order differences.
  *   `.data`/`.sdata` are still declared, not emitted.
  *   Relocation names that differ from retail: pool constants, save helpers, `fn_8050131C`/`MTX34Zero`.
+ * SHAPES. `fn_801156A0` reads the matrix translation `z` (the extra float `mtx34_trans_get_c1` passes in f1) after the x and y adds, as retail loads it.
  * SHAPES. The model object is built with placement `new` over `operator new` (no landing pad, as retail), and its
  *   later stores go through `work->objects[i]` (retail reloads it).  Functions are defined in retail's address order.  u8 area stores take `get_now_areano()` uncast (a `(u8)`
  *   cast keeps a `clrlwi` under peephole off); type tests that retail compares signed are `(s32)` casts.
@@ -339,9 +340,9 @@ extern "C" void fn_801156A0(_EFT* self)
             v.x *= -1.0f;
         }
         mulVecMat(&v, &work->mtx[i][0]);
-        z = work->mtx[i][0].m[2][3];
         work->mtx[i][0].m[0][3] += v.x;
         work->mtx[i][0].m[1][3] += v.y;
+        z = work->mtx[i][0].m[2][3];
         work->mtx[i][0].m[2][3] = z + v.z;
         mtx34_trans_get_c1(&work->mtx[i][0], &self->pos_0x18, z);
         work->models[i]->pos_0x04 = self->pos_0x18;

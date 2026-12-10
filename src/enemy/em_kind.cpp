@@ -14,8 +14,10 @@
  *   and the `Pl/pl_act.cpp` callees `pl_act6_52_54_61_62_ck`/`pl_act6_class_ck` (registry proposals).
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_any_player_seen_ck (no direct call compiles against the owner declaration (em001_prog)); fn_801409C8 (no direct call compiles against the owner declaration (em_kind)); fn_8013BDE4 (direct call regresses fn_8013BDE4 100.00 -> 99.35).
  * RESIDUALS. Every row is written.
- *  - `fn_8013BE60` (+16 B): the in-loop exits (`return result`) each reload the result where retail branches to one
- *    shared `lha` (a goto shape, rule 8); this size difference shifts every later function, so it blocks a flip;
+ *  - `fn_8013BE60` (+12 B): the exits inside the `in[1]` switch (`return result`) each reload the result where retail
+ *    branches to one shared `lha` (a goto shape, rule 8; the mismatched-id exit is a `break` out of the loop and
+ *    does share it; an `if` chain in place of the switch, with or without the one-case `sub` switch, scores 88 and 84);
+ *    this size difference shifts every later function, so it blocks a flip;
  *  - `fn_80140778`: retail adds the recursive offset to `pos` before it sign-extends it for `in` and keeps one more
  *    register free;
  *  - `fn_8013CAA0`: retail re-narrows the table byte it passes to `fn_8013AB74` (`clrlwi`);
@@ -450,7 +452,7 @@ s16 fn_8013BE60(_ENEMY_WORK* self, u8* in, u8 id, u8 sub, s16 value) {
                 in += step;
             } else {
                 fn_80140AF8(self, 0, 0);
-                return result;
+                break;
             }
             switch (sub) {
             default:

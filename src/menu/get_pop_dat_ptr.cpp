@@ -36,7 +36,7 @@
  *    lower);
  *  - `__sinit_\get_pop_dat_ptr_cpp`: our second load is scheduled before the `li`, retail's after it;
  *  - the rest (`lb_room_slot_release`, `lb_room_box_list_set`,
- *    `lb_pop_peer_*`, `lb_name_entry_screen_step`, `lb_screen24_step`): register numbering or one scheduling swap.
+ *    `lb_pop_peer_*`, `lb_screen24_step`): register numbering or one scheduling swap.
  *   Data: `.data`, `.sdata`, `.sdata2`, `.sbss`, `.bss` are byte-identical to the target (the definitions sit where
  *   the retail emission order puts them: the `.data` tables after the pop file loads, the small tables beside their
  *   draws; the tables `lb_room_lock_draw` and `lb_pop_peer_list_draw` read are defined after those draws, which keeps
@@ -57,6 +57,7 @@
  *            and the body inside the loop with `break` measured)
  * RESIDUALS. mwcc-debugger dump, `lb_pop_screen_draw`: regsim 3/3 callee-saved, 9/9 volatile (EXACT); first
  *            divergence insn 30: retail `cmpwi r0, 0x2` vs ours `cmplwi r0, 0x2`
+ * SHAPES. `lb_name_entry_screen_step` lists the lock switch's `default` arm first (retail's fall-through arm after the two compares).
  * SHAPES. `lb_pop_room_enter` declares `place`, `kind`, `player`, `peer`, `i` (regsim plan order).
  * FLAGS. lb_room_box_list_set takes a scoped `#pragma opt_common_subs off`; its `rows++` sits in the for header (raises its row).
  */
@@ -1094,6 +1095,9 @@ void lb_name_entry_screen_step(void)
                 card = lb_pop_peer_card_get(work);
                 if (card != NULL) {
                     switch (card->lock_0x92) {
+                    default:
+                        sysSE_req(2);
+                        break;
                     case 1:
                         sysSE_req(0);
                         lb_pop_peer_id_copy(work);
@@ -1106,9 +1110,6 @@ void lb_name_entry_screen_step(void)
                         memset(work->input_0x15, 0, 10);
                         lb_pop_peer_id_copy(work);
                         sysSE_req(5);
-                        break;
-                    default:
-                        sysSE_req(2);
                         break;
                     }
                 }
