@@ -3956,7 +3956,8 @@ void updateNetworkPatControl(void)
             break;
         }
         case 0xAB: {
-            if (pollAccountLoad(dialog->timer_0x128++) != 0) {
+            dialog->timer_0x128++;
+            if (pollAccountLoad() != 0) {
                 work->sub_state_0x017 = 0xB1;
                 work->step_0x018 = 0;
                 return;

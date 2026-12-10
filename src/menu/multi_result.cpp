@@ -28,7 +28,6 @@
  *    paths measures 76.2); its relocations therefore run twice where retail's run once (the leave block's `isSessionFlagSet`,
  *    `system_w`, `lobby_w`, `PlayStream` and `loading_disp_set`, and the entry block's `stage_map_set`, `lobby_wp`,
  *    `my_player_no_set` and `updateLobbyEventFlags`);
- *  - `lobby_flow_leave_step`: retail calls `pollAccountLoad` with r3 unset, its declaration takes a frame (`li r3,0`);
  *  - `pig_dress_list_build`, `name_menu_page_build`, `pig_dress_list_draw`, `name_menu_open`,
  *    `name_menu_step`, `pig_menu_step` (`toggle_word_step`'s last argument: retail masks it to 16 bits, the shared
  *    declaration takes an `s32`): register choice and operand order.
@@ -669,7 +668,7 @@ extern "C" void lobby_flow_leave_step(TaskSlot* task) {
         task->step_0x0A++;
         break;
     case 2:
-        if (pollAccountLoad(0) != 0) {
+        if (pollAccountLoad() != 0) {
             game_system_file_create_start();
             task->step_0x0A++;
         }

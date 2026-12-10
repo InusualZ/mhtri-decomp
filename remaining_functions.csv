@@ -683,7 +683,6 @@ size_bytes,unit,function,match_percent,address
 892,lobby/fn_8030121C,lb_kujira_menu_draw,99.6637,0x80303D0C
 896,BTE/bta_dm_pm,bta_dm_pm_set_mode,98.6161,0x8047E05C
 904,sound/mhchar,mhchar_model_create,99.8894,0x800E2228
-908,menu/multi_result,lobby_flow_leave_step,99.5595,0x803A2248
 912,DWCi/natneg,DWCi_natNegPollReplies,93.2588,0x805125F0
 912,hud/cockpit_quest,quest_gauge_update,99.1228,0x802E796C
 912,lobby/lb_pane_ui,lb_equip_box_wear_step,98.9737,0x801F1874
