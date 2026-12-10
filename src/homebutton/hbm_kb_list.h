@@ -105,6 +105,9 @@ public:
  * keyboard it reports to.  size: 0x14 */
 class HbmKbListBase {
 public:
+    HbmKbListBase() {}
+    HbmKbListBase(HbmKbListOwnerView* owner) : mLayoutMode(1), mLayoutType(1), mpAllocator(NULL), mpOwner(owner) {}
+
     /* slot +0x008 */ virtual void create(MEMAllocator* allocator) { mpAllocator = allocator; }
     /* slot +0x00C */ virtual void init() {}
     /* slot +0x010 */ virtual u32 getLayoutMode() { return mLayoutMode; }
@@ -129,6 +132,10 @@ public:
 class HbmKbList : public HbmKbListBase, public HbmPaneManager {
 public:
     HbmKbList();
+    HbmKbList(HbmKbListOwnerView* owner, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+              HbmSoundPlayer* sound)
+        : HbmKbListBase(owner), HbmPaneManager(resAccessor, layoutName, sound), mpPaneHandler(NULL),
+          mKeyChangeMode(0) {}
 
     /* slot +0x008 */ virtual void create(MEMAllocator* allocator);
     /* slot +0x00C */ virtual void init();

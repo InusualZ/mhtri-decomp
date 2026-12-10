@@ -88,12 +88,10 @@ size_bytes,unit,function,match_percent,address
 156,Network/NetworkWiiMediator,updateServerTime,98.4615,0x804144D8
 156,homebutton/hbm_kb_child,__sinit_\hbm_kb_child_cpp,89.7436,0x80556F08
 156,homebutton/hbm_text_panel,hbmTextCellListInit,84.8718,0x80542BE0
-156,homebutton/hbm_value,createRoot__14HbmPaneManagerFP12MEMAllocatorP15HbmEventHandler,0.0,0x8055BAEC
 156,homebutton/hkb_keyboard,setShiftOff__11HkbKeyboardFv,99.7436,0x8053A888
 160,OS/OSPlayTime,__OSPlayTimeAlarmExpired,95.0,0x804D6E20
 160,enemy/em_kind,fn_80140E48,99.375,0x80140E48
 160,enemy/em_kind,fn_80140FB0,99.375,0x80140FB0
-160,homebutton/hbm_value,fn_8055E0F4,0.0,0x8055E0F4
 160,userdata_item,item_room_get,99.75,0x8004B300
 164,DWCi/gt2Connection,gti2AcceptConnection,89.4146,0x8050D940
 164,Pl/pl_act,Pl_chr_set_attr__FP4_PLWUsllUl,95.1219,0x8026A0D4
@@ -112,7 +110,6 @@ size_bytes,unit,function,match_percent,address
 172,Pl/pl_act,fn_8026A178,95.3488,0x8026A178
 172,enemy/fn_802F5138,em032_area_attacker_ck,94.0233,0x802F548C
 172,font/flfnt,font_str_char_count,98.8372,0x8005C9B8
-172,homebutton/hbm_value,fn_8055E42C,0.0,0x8055E42C
 172,sound/fn_800D7F54,se_talk_point_set,89.186,0x800DBACC
 176,Pl/pl_act,fn_802693C4,99.6591,0x802693C4
 176,Pl/pl_act_step,fn_80260198,99.6591,0x80260198
@@ -122,7 +119,6 @@ size_bytes,unit,function,match_percent,address
 180,NHTTP/NHTTP_util,NHTTPi_compareToken,98.0,0x80517248
 180,g3d/g3d_state,g3d_fog_table_load,99.9333,0x8008819C
 184,MSL_C/file_io,__flush_buffer,99.0217,0x8045AB80
-184,homebutton/hbm_value,fn_8055E5DC,0.0,0x8055E5DC
 184,lobby/lb_equip_page,pl_rig_slot_node_map,99.913,0x80224498
 188,HID/hid,hid_set_suspend,94.8936,0x805273E0
 188,MSL_C/mem,__copy_longs_aligned,97.3404,0x8045B708
@@ -134,7 +130,6 @@ size_bytes,unit,function,match_percent,address
 192,hud/pl_frame_sync,em_net_parts_pack,99.4792,0x80335EEC
 192,userdata_item,item_room_or_full_get,99.7917,0x8004B3A0
 196,enemy/em_common,em_max_hp_set,99.7959,0x80131FA0
-196,homebutton/hbm_value,fn_8055E4D8,0.0,0x8055E4D8
 196,homebutton/hkb_textbox,AllocStringBuffer__Q34nw4r3lyt7TextBoxFUs,96.8367,0x8052D824
 196,hud/cockpit_quest,quest_mark_draw,99.7959,0x802EA278
 196,menu/get_pop_dat_ptr,lb_room_slot_release,95.4082,0x803C00F0
@@ -146,8 +141,6 @@ size_bytes,unit,function,match_percent,address
 204,enemy/fn_802F5138,em032_act0_idle_swim,97.5686,0x802F5C58
 204,fn_8004CAD8,monster_size_crown_get,99.7647,0x8004E634
 208,enemy/em005_act,em005_route_point_pick,98.5577,0x801D67D8
-208,homebutton/hbm_kb_event,fn_80561458,0.0,0x80561458
-208,homebutton/hbm_kb_event,fn_80561528,0.0,0x80561528
 208,lobby/fn_80212810,lb_sprite_pulse_draw,99.8077,0x8021584C
 208,lobby/fn_802FA9A0,lb_barter_stock_add,97.9231,0x802FFC04
 208,lobby/lb_equip_page,pl_rig_hair_parts_map,98.75,0x80223878
@@ -156,7 +149,6 @@ size_bytes,unit,function,match_percent,address
 212,Pl/pl_act,Get_equip_rare__FP6_EQUIP,99.6226,0x8027FD7C
 212,Pl/pl_act,equip_defense_get,95.7547,0x8027E510
 212,g3d/g3d_state,g3d_tlut_obj_cache_load,98.0189,0x80086044
-212,homebutton/hbm_hermite,hbmToFullWidth,0.0,0x8055EB68
 212,lobby/lb_equip_page,pl_rig_sub_color_apply,99.8113,0x8022375C
 216,Network/PatInterface,sendNtcCircleUserValue,96.1111,0x80402FD0
 216,lobby/lb_pane_ui,fn_801ED464,98.8889,0x801ED464
@@ -195,7 +187,6 @@ size_bytes,unit,function,match_percent,address
 240,quest/quest_entry,quest_arena_need_get,99.0,0x803B6800
 244,enemy/em020_prog,lobby_net_leave_select,99.6721,0x80375C3C
 244,g3d/g3d_state,g3d_tex_obj_cache_load,98.2787,0x80085E48
-244,homebutton/hbm_value,fn_8055E194,0.0,0x8055E194
 244,lobby/lb_quest_screen,note_value_to_slot,98.5246,0x803A4F7C
 244,sound/fn_800D7F54,fn_800D9DB4,99.5902,0x800D9DB4
 248,homebutton/hbm_value,v_0x03C__14HbmPaneManagerFv,99.5484,0x8055C1D4
@@ -257,7 +248,6 @@ size_bytes,unit,function,match_percent,address
 292,draw_shape,drawshape_set_tex_offset_f32,99.2466,0x8005445C
 292,quest/quest_item_slot,quest_item_pair_copy_row,93.9726,0x803AA774
 296,Network/NetworkSessionManagerPat,updatePlayerRecord__24NetworkSessionManagerPatFScPCUcPCcUl,99.9189,0x803DE238
-296,homebutton/hbm_value,fn_8055DFCC,0.0,0x8055DFCC
 296,homebutton/tiHKBManager,hkbGuiPaneComponentContains,99.8108,0x8056B8AC
 300,Network/net_session_close,sendProfileHead,93.52,0x80435740
 300,ai/ai_npc,fn_802D6A00,97.2,0x802D6A00
@@ -345,8 +335,6 @@ size_bytes,unit,function,match_percent,address
 388,homebutton/hkb_widget_tail,hkbKbdInputSyncShift,92.1959,0x8056D8DC
 388,hud/cockpit,cockpit_notice_update,97.7526,0x802DFD38
 392,ef/fn_80105314,fn_801063A8,99.3878,0x801063A8
-392,homebutton/hbm_kb_event,fn_80561148,0.0,0x80561148
-392,homebutton/hbm_kb_event,fn_805612D0,0.0,0x805612D0
 396,NHTTP/NHTTP_bgnend,NHTTP_AddPostDataAscii,98.3333,0x80514ACC
 400,NHTTP/NHTTP_bgnend,NHTTPi_Startup,98.3,0x805146A0
 400,WPAD/WPADClamp,wpadClampAxes,97.85,0x804F8D30
@@ -732,7 +720,6 @@ size_bytes,unit,function,match_percent,address
 1044,menu/menu_placeinfo,lb_city_select_draw,97.1034,0x80439EF8
 1052,lobby/fn_802FA9A0,eft036_move,99.7338,0x802FAB98
 1056,enemy/em_model,em_pop_rec_step,97.6326,0x803BB920
-1056,homebutton/hbm_kb_event,hkbVuEnterState14,99.9205,0x80561CD8
 1056,hud/cockpit,ainpc_page_target_pick,99.9091,0x802DBB90
 1064,ef/eft_slot,eft_slot_track_step,99.6993,0x803465B0
 1068,sound/snd_bank_loader,pl_weapon_se_bank_load,96.1798,0x800EFDD8
@@ -793,7 +780,6 @@ size_bytes,unit,function,match_percent,address
 1300,DWCi/natneg,DWCi_natNegTickSocket,93.1662,0x80513690
 1304,homebutton/hbm_kb_event,hkbKbAnimRewindPanes,97.2577,0x805638D4
 1312,fn_80056F24,glare_filter_capture,98.5518,0x800572F0
-1312,homebutton/hbm_kb_event,hkbVuEnterKanaState0,99.9116,0x805617B8
 1312,sound/fn_800D7F54,se_slot_level_calc,86.3842,0x800D92E4
 1312,sound/se_req,se_point_frame,99.6951,0x800DFDCC
 1316,AX/AXFXReverbHiExp,AXFXReverbHiExpCallback,92.1277,0x80475200

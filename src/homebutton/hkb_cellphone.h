@@ -264,6 +264,8 @@ public:
  * through; it reports characters and state changes through post(). size: 0x34 */
 class HkbCellphoneInput : public HkbLayoutInputWidget {
 public:
+    HkbCellphoneInput(HkbKeyboardView* view) : keyboard(view) {}
+
     virtual ~HkbCellphoneInput();
     virtual void create(MEMAllocator* allocator);
     virtual void init();
@@ -465,6 +467,10 @@ public:
  * targets that receive the committed text and the symbol requests. size: 0xEC */
 class HkbCellphoneKeypad : public HkbCellphoneInput, public HbmPaneManager {
 public:
+    HkbCellphoneKeypad(HkbKeyboardView* view, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+                       HbmSoundPlayer* sound)
+        : HkbCellphoneInput(view), HbmPaneManager(resAccessor, layoutName, sound), mPaneListener(NULL) {}
+
     virtual ~HkbCellphoneKeypad();
     virtual void create(MEMAllocator* allocator);
     virtual void init();

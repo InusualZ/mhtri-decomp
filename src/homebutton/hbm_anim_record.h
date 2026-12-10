@@ -130,6 +130,8 @@ public:
  * slots 0x34..0x4C are its own (its table is not this unit's: slot 0x40's inline copy is menu/menu_sysmsg's, at 0x80454970).  size: 0x24 */
 class HbmAnimPanelBase : public HkbLayoutInputWidget {
 public:
+    HbmAnimPanelBase(HbmAnimPanelTextOwnerView* owner) : mpAllocator(NULL), mpTextOwner(owner) {}
+
     /* slot +0x034 */ virtual void v_0x034() {}
     /* slot +0x038 */ virtual s32 isAnimating() { return mbAnimating; }
     /* slot +0x03C */ virtual void setPage(int page) {
@@ -168,6 +170,11 @@ public:
  * listener of its parts' animations.  size: 0xDC */
 class HbmAnimPanel : public HbmAnimPanelBase, public HbmPaneManager, public HbmKeyListener {
 public:
+    HbmAnimPanel(HbmAnimPanelTextOwnerView* owner, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+                 HbmSoundPlayer* sound)
+        : HbmAnimPanelBase(owner), HbmPaneManager(resAccessor, layoutName, sound), mbOpen(0), mbShown(0),
+          mpPaneHandler(NULL), mpOwner(NULL) {}
+
     /* slot +0x008 */ virtual ~HbmAnimPanel();
     /* slot +0x00C */ virtual void create(MEMAllocator* allocator);
     /* slot +0x010 */ virtual void init();

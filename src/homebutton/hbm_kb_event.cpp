@@ -70,9 +70,10 @@
  *            addresses them from one `.data` base (`addi r0,r29,0x2D8`); ours references them by name (`lis/addi
  *            __vt__...`), because their key functions are this unit's free `extern "C"` functions (0x805636A4,
  *            0x80563610, 0x805647F4, hkbKbAnimApplyShow/Hide), which would have to become the classes' members first.
- * RESIDUALS. 4 functions (1200 bytes) are unwritten: 0x80561148-0x805615F8, the text part factories (slots 0x140,
- *            0x144, 0xB8, 0x148). They build homebutton/hbm_text_panel.cpp's HbmKbTextWidget (and a derived panel with
- *            table 0x80657F10) through its inline constructor, and that class is defined in that unit's .cpp.
+ * NAMES.     GUESS factories hkbVuCreateMemoCursor / hkbVuCreateMemoCursorSpare / hkbVuCreateTextWidget /
+ *            hkbVuCreateTextWidgetB (slots 0x140, 0x144, 0xB8, 0x148) and the class HbmKbMemoCursor
+ *            (homebutton/hbm_kb_cursor.h, the memo cursor over HbmKbTextWidget); they construct through the inline
+ *            constructors of homebutton/hbm_kb_text_widget.h.
  * RESIDUALS. mwcc-debugger dump, `__sinit_\hbm_kb_event_cpp`: no regsim plan (dump unavailable for this row); first
  *            divergence insn 2: retail `lis r4, __dt__16HkbKbStateClosedFv@ha` vs ours `lis r6,
  *            __vt__16HkbKbStateClosed@ha`
@@ -91,6 +92,7 @@
 #include "homebutton/hbm_kb_object.h"
 #include "homebutton/hbm_kb_event.h"
 #include "homebutton/hbm_value.h"
+#include "homebutton/hbm_kb_text_widget.h"
 #include "homebutton/hbm_kb_cursor.h"
 #include "homebutton/hbm_text_panel.h"
 #include "homebutton/hkb_keyboard.h"
@@ -607,6 +609,41 @@ void hkbVuSetOpenImmediate(HkbVuKeyboard* self, s32 mode)
     }
 }
 #pragma pop
+
+/* The keyboard text parts of the Vu object, slots +0xB8, +0x140, +0x144 and +0x148 of its class table. */
+
+/* 0x80561148 (0x188): Builds the memo keyboard (slot +0x140). */
+HbmKbMemoCursor* hkbVuCreateMemoCursor(HkbVuKeyboard* self)
+{
+    void* mem = MEMAllocFromAllocator(self->allocator, sizeof(HbmKbMemoCursor));
+    return new (mem) HbmKbMemoCursor((HbmPanelOwnerView*)self, self->resources, "fs_VK_textBox_a.brlyt", self->sound,
+                                     hbmKbTextBoxName, "WiiBitmapFontType2.brfnt");
+}
+
+/* 0x805612D0 (0x188): Builds the memo keyboard again (slot +0x144): the same class and constructor, but retail
+ * allocates 0x1BF4 bytes, 8 more than the class (the spare tail is untouched). */
+HbmKbMemoCursor* hkbVuCreateMemoCursorSpare(HkbVuKeyboard* self)
+{
+    void* mem = MEMAllocFromAllocator(self->allocator, sizeof(HbmKbMemoCursor) + 8);
+    return new (mem) HbmKbMemoCursor((HbmPanelOwnerView*)self, self->resources, "fs_VK_textBox_a.brlyt", self->sound,
+                                     hbmKbTextBoxName, "WiiBitmapFontType2.brfnt");
+}
+
+/* 0x80561458 (0xD0): Builds the plain text widget on the first text layout (slot +0xB8). */
+HbmKbTextWidget* hkbVuCreateTextWidget(HkbVuKeyboard* self)
+{
+    void* mem = MEMAllocFromAllocator(self->allocator, sizeof(HbmKbTextWidget));
+    return new (mem) HbmKbTextWidget((HbmPanelOwnerView*)self, self->resources, "fs_VK_textBox_a.brlyt", self->sound,
+                                     hbmKbTextBoxName, "WiiBitmapFontType1.brfnt");
+}
+
+/* 0x80561528 (0xD0): Builds the plain text widget on the second text layout (slot +0x148). */
+HbmKbTextWidget* hkbVuCreateTextWidgetB(HkbVuKeyboard* self)
+{
+    void* mem = MEMAllocFromAllocator(self->allocator, sizeof(HbmKbTextWidget));
+    return new (mem) HbmKbTextWidget((HbmPanelOwnerView*)self, self->resources, "fs_VK_textBox_b.brlyt", self->sound,
+                                     hbmKbTextBoxName, "WiiBitmapFontType1.brfnt");
+}
 
 /* ---------------------------------------------------------------------------------------------------
  * stores into the unit's small-data globals and the float pools

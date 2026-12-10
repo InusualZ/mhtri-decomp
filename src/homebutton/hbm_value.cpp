@@ -75,18 +75,13 @@
  *            object's default handler (a SysKbdHandlerBase, declared in menu/menu_sysmsg.h): it stores the class table
  *            `__vt__17SysKbdHandlerBase`.  The inline class also makes this object emit a weak copy of the table and of its
  *            ten empty slots, which retail keeps once in menu/menu_sysmsg.cpp's range; the unit stays NonMatching.
- * RESIDUALS. Unwritten: createRoot (the gui manager's tables 0x80658358/0x806582FC) and the seven part factories
- *            0x8055DFCC..0x8055E694 (rule 10: their classes' inline constructors are not modelled).
- * RESIDUALS. The factories construct their parts inline (HbmKbToolbar over HbmKbList, whose constructor
- *            hbm_kb_list.cpp defines out of line; HbmKeyboard / the text panel's class over intermediate tables) and
- *            createRoot builds tiHKBManager's component manager, whose tables that unit stores by hand: each needs
- *            its owner's class model first.
- * RESIDUALS. Unwritten: fn_8055E4D8 (0xC4, the HbmKbSelector factory: `new` of 0xD8 bytes, HbmKbChildBase's inline constructor,
- *            HbmPaneManager's constructor with the layout name `fs_prdicSelWidw_a.brlyt`, then the three table stores 0/+0x1C/
- *            +0xC4 of `__vt__13HbmKbSelector`).  HbmKbChild has no constructor and HbmKbChildBase's table 0x80651C1C is
- *            this unit's (its slots are the free fn_8055E59C/fn_8055E834/fn_8055E838 rows, not members of a class), so the
- *            factory needs those rows turned into HbmKbChildBase members and an inline constructor on HbmKbChild first.
- * RESIDUALS. 10 functions (2336 bytes) are unwritten, the largest __dt__14SysKbdVuObjectFv (492); the list
+ * NAMES.     GUESS factories hbmVuCreateToolbar/Selector/SignPanel/Keypad/Keyboard/TextWidget (slots of SysKbdVuObject; the
+ *            parts are HbmKbList, HbmKbChild, HbmAnimPanel, HkbCellphoneKeypad, HkbKeyboard, HbmKbTextField) and the class
+ *            HbmKbTextField (HbmKbTextWidget with its own destructor); HbmPaneRoot (table 0x806582FC) and HbmPaneLayout
+ *            (table 0x80658358) are the component managers createRoot builds, destructors in tiHKBManager.cpp.
+ * RESIDUALS. Unwritten: the factory fn_8055E288 (needs HbmKbPredictWidget moved out of hbm_kb_widget.cpp) and
+ *            __dt__14SysKbdVuObjectFv (needs the part types as members with virtual destructors).
+ * RESIDUALS. 2 functions (912 bytes) are unwritten, the largest __dt__14SysKbdVuObjectFv (492); the list
  *            is `python tools/units/sweepcomments.py --unit homebutton/hbm_value`.
  * SHAPES.    The text writer: hbmTextWriterDrawLine / hbmTextWriterDraw take a typed HbmTextCaret* (a cast local puts
  *            the caret and the writer in swapped registers); a newline is compared as L'\n' (cmplwi); BeginDraw halves
@@ -97,10 +92,6 @@
  * RESIDUALS. mwcc-debugger dump, `fn_8055E194`: no regsim plan (dump unavailable for this row); first divergence
  * RESIDUALS. mwcc-debugger dump, `v_0x03C`: regsim 1/1 callee-saved, 3/3 volatile (EXACT, colouring is not the
  *            cause); first divergence insn 21: retail `lfs f3, 0x30(r1)` vs ours `lfs f3, 0x20(r1)`
- * RESIDUALS. `fn_8055DFCC` (unwritten, 0x128 B): the HbmKeyboard creator - allocate 0x150 B from the allocator,
- *            build HbmPaneManager at +0x4C, two HkbKeyButton members at +0x108/+0x12C, then the HbmKeyboard table stores; the
- *            dump has no function of that name (the unit's compile never generates it), so it needs the keyboard class with
- *            its constructor first
  */
 
 #include "types.h"
@@ -122,6 +113,7 @@
 #include "homebutton/hbm_kb_list.h"
 #include "homebutton/hbm_kb_widget.h"
 #include "homebutton/hbm_text_panel.h"
+#include "homebutton/hbm_kb_text_widget.h"
 #include "homebutton/hbm_value.h"
 #include "homebutton/hbm_hermite.h"
 #include "homebutton/hbm_kb_event.h"
@@ -1626,6 +1618,11 @@ extern "C" void fn_8055BAE4(HbmWidget* self, const void* name) {
     self->owner = (HbmWidget*)name;
 }
 
+/* 0x8055BAEC (0x9C): Builds the component manager the pane manager hands its components to. */
+HbmPaneLayout* HbmPaneManager::createRoot(MEMAllocator* allocator, HbmEventHandler* handler) {
+    return new (MEMAllocFromAllocator(allocator, sizeof(HbmPaneRoot))) HbmPaneRoot(handler, allocator);
+}
+
 /* Runs the manager's own slot 0x14. */
 void HbmPaneManager::init() {
     v_0x014();
@@ -2394,6 +2391,9 @@ void fn_8055E838(VuObject* self, void* value) { self->field_0x14 = value; }
  * (0x806521A8) and the this-adjusting destructor thunk come out of this unit.  size: 0x150 */
 class HbmKeyboard : public HkbKeyboard {
 public:
+    HbmKeyboard(HkbContextView* context, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+                HbmSoundPlayer* sound)
+        : HkbKeyboard(context, resAccessor, layoutName, sound) {}
     virtual ~HbmKeyboard();
 };
 
@@ -2406,6 +2406,9 @@ HbmKeyboard::~HbmKeyboard()
  * (0x80652074) and the this-adjusting destructor thunk come out of this unit.  size: 0xEC */
 class HbmCellphoneKeypad : public HkbCellphoneKeypad {
 public:
+    HbmCellphoneKeypad(HkbKeyboardView* view, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+                       HbmSoundPlayer* sound)
+        : HkbCellphoneKeypad(view, resAccessor, layoutName, sound) {}
     virtual ~HbmCellphoneKeypad();
 };
 
@@ -2438,6 +2441,9 @@ void* fn_8055E948(void* self, s32 flag)
  * this-adjusting destructor thunk come out of this unit. */
 class HbmKbToolbar : public HbmKbList {
 public:
+    HbmKbToolbar(HbmKbListOwnerView* owner, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+                 HbmSoundPlayer* sound)
+        : HbmKbList(owner, resAccessor, layoutName, sound) {}
     virtual ~HbmKbToolbar();
 };
 
@@ -2450,6 +2456,9 @@ HbmKbToolbar::~HbmKbToolbar()
  * this-adjusting destructor thunk come out of this unit. */
 class HbmKbSelector : public HbmKbChild {
 public:
+    HbmKbSelector(SysKbdVuObject* owner, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+                  HbmSoundPlayer* sound)
+        : HbmKbChild(owner, resAccessor, layoutName, sound) {}
     virtual ~HbmKbSelector();
 };
 
@@ -2462,6 +2471,9 @@ HbmKbSelector::~HbmKbSelector()
  * this-adjusting destructor thunk come out of this unit. */
 class HbmKbSignPanel : public HbmAnimPanel {
 public:
+    HbmKbSignPanel(HbmAnimPanelTextOwnerView* owner, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+                   HbmSoundPlayer* sound)
+        : HbmAnimPanel(owner, resAccessor, layoutName, sound) {}
     virtual ~HbmKbSignPanel();
 };
 
@@ -2469,6 +2481,63 @@ public:
 HbmKbSignPanel::~HbmKbSignPanel()
 {
 }
+/* 0x8055E42C (0xAC): Builds the toolbar the keyboard object owns (slot +0xC0 of its class table). */
+HbmKbList* hbmVuCreateToolbar(SysKbdVuObject* self)
+{
+    return new (MEMAllocFromAllocator(self->mAllocator, sizeof(HbmKbToolbar)))
+        HbmKbToolbar((HbmKbListOwnerView*)self, self->mResources, "fs_VK_toolbar_a.brlyt", (HbmSoundPlayer*)self->mHandler);
+}
+
+/* 0x8055E4D8 (0xC4): Builds the language selector the keyboard object owns (slot +0xC4 of its class table). */
+HbmKbChild* hbmVuCreateSelector(SysKbdVuObject* self)
+{
+    return new (MEMAllocFromAllocator(self->mAllocator, sizeof(HbmKbSelector)))
+        HbmKbSelector(self, self->mResources, "fs_prdicSelWidw_a.brlyt", (HbmSoundPlayer*)self->mHandler);
+}
+
+/* 0x8055E5DC (0xB8): Builds the sign panel the keyboard object owns (slot +0xC8 of its class table). */
+HbmAnimPanel* hbmVuCreateSignPanel(SysKbdVuObject* self)
+{
+    return new (MEMAllocFromAllocator(self->mAllocator, sizeof(HbmKbSignPanel))) HbmKbSignPanel(
+        (HbmAnimPanelTextOwnerView*)self, self->mResources, "fs_signWindow_a.brlyt", (HbmSoundPlayer*)self->mHandler);
+}
+
+/* 0x8055E0F4 (0xA0): Builds the cellphone keypad the keyboard object owns (slot +0xB4 of its class table). */
+HkbCellphoneKeypad* hbmVuCreateKeypad(SysKbdVuObject* self)
+{
+    return new (MEMAllocFromAllocator(self->mAllocator, sizeof(HbmCellphoneKeypad))) HbmCellphoneKeypad(
+        (HkbKeyboardView*)self, self->mResources, "fs_VK_cellPhone_a.brlyt", (HbmSoundPlayer*)self->mHandler);
+}
+
+/* 0x8055DFCC (0x128): Builds the software keyboard the keyboard object owns (slot +0xB0 of its class table). */
+HkbKeyboard* hbmVuCreateKeyboard(SysKbdVuObject* self)
+{
+    return new (MEMAllocFromAllocator(self->mAllocator, sizeof(HbmKeyboard))) HbmKeyboard(
+        (HkbContextView*)self, self->mResources, "fs_VK_ascii_keytop_a.brlyt", (HbmSoundPlayer*)self->mHandler);
+}
+
+/* The text box the keyboard's text widgets lay their text in. */
+const char hbmKbTextBoxName[] = "T_2l_TextBox";
+
+/* The text widget as the keyboard object builds it (GUESS name): only its destructor is its own, so its class table
+ * (0x80651D0C) comes out of the unit that defines that destructor, fn_8055E948 (0x8055E948). */
+class HbmKbTextField : public HbmKbTextWidget {
+public:
+    HbmKbTextField(HbmPanelOwnerView* owner, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+                   HbmSoundPlayer* sound, const char* boxName, const char* font)
+        : HbmKbTextWidget(owner, resAccessor, layoutName, sound, boxName, font) {}
+
+    virtual ~HbmKbTextField();
+};
+
+/* 0x8055E194 (0xF4): Builds the text widget the keyboard object owns (slot +0xB8 of its class table). */
+HbmKbTextWidget* hbmVuCreateTextWidget(SysKbdVuObject* self)
+{
+    void* mem = MEMAllocFromAllocator(self->mAllocator, sizeof(HbmKbTextField));
+    return new (mem) HbmKbTextField((HbmPanelOwnerView*)self, self->mResources, "fs_VK_textBox_a.brlyt",
+                                    (HbmSoundPlayer*)self->mHandler, hbmKbTextBoxName, "WiiBitmapFontType1.brfnt");
+}
+
 /* The keyboard object's default handler; its static initialiser stores the class table. */
 SysKbdHandlerBase hbm_kb_default_handler;
 

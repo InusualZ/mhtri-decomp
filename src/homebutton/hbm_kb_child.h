@@ -21,6 +21,8 @@ extern "C" {
 #include "homebutton/hkb_keyboard.h"
 #include "homebutton/hbm_value.h"
 
+class SysKbdVuObject;
+
 /* One key of a band panel's key table (the selector's and the sign panel's): its kind, its pane name, its animations
  * and the key whose animations it shares.  size: 0x40 */
 struct HbmKbChildKeyDef {
@@ -52,6 +54,8 @@ public:
  * selector's +0x10 key code (its callers reach it through the one-argument view HbmKbKeyCodeView).  size: 0x1C */
 class HbmKbChildBase : public HkbInputWidget {
 public:
+    HbmKbChildBase(SysKbdVuObject* owner) : mKeyCode(2), mpAllocator(NULL), mpOwner(owner) {}
+
     /* slot +0x008 */ virtual ~HbmKbChildBase() {}
     /* slot +0x00C */ virtual void create(MEMAllocator* allocator) { mpAllocator = allocator; }
     /* slot +0x010 */ virtual void init();
@@ -59,7 +63,7 @@ public:
 
     /* +0x10 */ s32 mKeyCode;
     /* +0x14 */ MEMAllocator* mpAllocator;
-    /* +0x18 */ u32 unused_0x18;
+    /* +0x18 */ SysKbdVuObject* mpOwner;
 }; /* size: 0x1C */
 
 /* The prediction window's language selector (class table 0x80650A48): the dictionary key of each language of the
@@ -67,6 +71,11 @@ public:
  * manager, and the listener of its key-top part's animations.  size: 0xD8 */
 class HbmKbChild : public HbmKbChildBase, public HbmPaneManager, public HbmKeyListener {
 public:
+    HbmKbChild(SysKbdVuObject* owner, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+               HbmSoundPlayer* sound)
+        : HbmKbChildBase(owner), HbmPaneManager(resAccessor, layoutName, sound), mbOpen(0), mbActive(0),
+          mpPaneHandler(NULL), mRegion(1), mpPopup(NULL) {}
+
     /* slot +0x008 */ virtual ~HbmKbChild();
     /* slot +0x00C */ virtual void create(MEMAllocator* allocator);
     /* slot +0x010 */ virtual void init();
