@@ -7,10 +7,10 @@
  * NAMES. The unit, `lb_menu_page_step` and `lb_menu_info_update` are GUESSes from the two bodies in the module's `lb_*`
  *   scheme.  Module `lobby`: the frame step reads `lobby_w` +0x0AC (the menu pointer `lobby/fn_801E7530.cpp` uses), the
  *   selector `lobby_world_block`, and every callee is a lobby/hud or Pl icon symbol.
- * RESIDUALS. `lb_menu_info_update`: case 10 / mode 1 loads the icon table base into a fresh r4 one instruction early
- *   and forms `(base + index * 12) + 0xE00`, retail `(base + 0xE00) + index * 12` in r3 (19 of 2452 `.text` bytes).
- *   Retail's own mode-0 twin at +0x27C uses our form, so the association is the allocator's; the `&entries[i]`,
- *   `entries + i`, index-local and `table`-local spellings and a scoped `#pragma scheduling off` do not move it.
+ * FLAGS. Scoped opt_propagation off keeps the scaled index and table base separate in case 10 / mode 1.
+ *   With propagation enabled, MWCC adds the index first and uses r4 for the table load.
+ * SHAPES. Computing the byte offset into the icon table before loading its base emits the retail
+ *   lha/mulli pair followed by lwz/addi. A missing primary message skips both panel draws.
  * SHAPES. The `rec`-first declaration in case 10 / mode 1 puts `flags` in retail's r26.
  */
 
@@ -133,6 +133,8 @@ void lb_smith_kakou_draw(LbMenuPage* self);
  * included above. */
 void set_zmode(bool first, u8 mode, bool second);
 
+#pragma push
+#pragma opt_propagation off
 /* Sets the page's two text ids from its state and sub-mode and pushes them to the info panel. */
 extern "C" void lb_menu_info_update(LbMenuPage* self) {
     LbIconRec icon;
@@ -252,7 +254,9 @@ extern "C" void lb_menu_info_update(LbMenuPage* self) {
                     msg_b = 82;
                     arg_d = 2;
                 } else {
-                    rec = &lobby_world_block->entries_0x0E00[self->icon_index_0x3C2];
+                    s32 offset = self->icon_index_0x3C2 * (s32)sizeof(LbIconRec);
+                    u8* entries = (u8*)lobby_world_block->entries_0x0E00;
+                    rec = (LbIconRec*)&entries[offset];
 
                     if ((u8)equip_kind_table_class(rec->kind_0x00) == 1 && rec->kind_0x00 != 11) {
                         if ((flags & 0x100) != 0) {
@@ -416,11 +420,12 @@ extern "C" void lb_menu_info_update(LbMenuPage* self) {
 
     if (msg_a != 0xFFFF) {
         lb_panel_msg_draw(page, (s16)msg_a);
-    }
-    if (msg_b != 0xFFFF) {
-        lb_panel_line_draw(page, (s16)msg_b, arg_c, arg_d);
+        if (msg_b != 0xFFFF) {
+            lb_panel_line_draw(page, (s16)msg_b, arg_c, arg_d);
+        }
     }
 }
+#pragma pop
 
 /* The page's frame step: reset the 2D state, run the state's own arm, then refresh the info text. */
 extern "C" void lb_menu_page_step(void) {

@@ -1631,7 +1631,7 @@ config.libs = [
             Object(NonMatching, "ef/eft_em_tint.cpp"),
             Object(NonMatching, "lobby/lb_companion_ui.cpp"),
             Object(NonMatching, "lobby/lb_screen_step.cpp"),
-            Object(NonMatching, "lobby/lb_menu_page.cpp"),
+            Object(Matching, "lobby/lb_menu_page.cpp"),
             Object(NonMatching, "lobby/lb_quest_board.cpp"),
             Object(Matching, "lobby/lb_note_talk.cpp"),
             Object(NonMatching, "lobby/lb_quest_ui.cpp"),
