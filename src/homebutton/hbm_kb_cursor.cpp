@@ -37,8 +37,11 @@
  * RESIDUALS. HbmKbCursorArrows::create: retail's cursor key is 0x2C bytes and its constructor stores no +0x2C word;
  *            homebutton/hbm_value.h's HbmKey is 0x30 with mState at +0x2C set by its constructor (one extra store, and
  *            the allocation is 0x30). The key group's table is __vt__19HbmKbCursorKeyGroup (hbm_value.cpp's row).
- * RESIDUALS. hbmKbCursorUpdate: the text box button's half-height difference multiplies as `0.5 * d` against retail's
- *            `d * 0.5`, and the button origin's two stack copies sit at other offsets (29 of 631 words).
+ * RESIDUALS. hbmKbCursorUpdate: the button origin's two stack copies sit at other offsets (retail keeps the origin at
+ *            +0x50 and a later int-copy at +0x28; ours the reverse, and a float copy; the declaration order of
+ *            rect/scale/origin does not move them) and the `+0xC4`/`+0x58` operand loads follow them.
+ * SHAPES.    hbmKbCursorUpdate halves with `x / 2.0f` (a `* 0.5f` puts the constant first in `fmuls`), and the scroll
+ *            end is `n = (f32)rows; textEnd = n * textEnd`.
  * RESIDUALS. hbmKbCursorHandleTouchMessage: stack offsets of the returned origin and the point/line messages differ
  *            (every declaration order measured 99.90 % at best); hbmKbCursorDrawFooter: f0/f1 swapped around the
  *            `-1.0f * height` product.
@@ -1477,7 +1480,7 @@ void hbmKbCursorUpdate(HbmCursorInput* self)
 
     {
         f32 height = (f32)self->rows * ((HbmCursorTextView*)&self->textBlock)->v_0x028();
-        f32 y = self->buttonTranslate.y - (height - self->buttonHeight) * 0.5f;
+        f32 y = self->buttonTranslate.y - (height - self->buttonHeight) / 2.0f;
 
         self->textBoxButtonPane->mSize = nw4r::lyt::Size(self->textBoxButtonPane->mSize.width, height);
         hbmKbCursorPlacePane(self->textBoxButtonPane, HbmCursorPoint(self->buttonTranslate.x, y));
@@ -1500,10 +1503,10 @@ void hbmKbCursorUpdate(HbmCursorInput* self)
     }
 
     textHeight = (f32)self->rows * ((HbmCursorTextView*)&self->textBlock)->v_0x028();
-    textTop = self->textBoxTranslate.y - (textHeight - self->textBoxHeight) * 0.5f;
+    textTop = self->textBoxTranslate.y - (textHeight - self->textBoxHeight) / 2.0f;
     if (self->mode == 2) {
         textHeight = hbmKbCursorTwoRows * ((HbmCursorTextView*)&self->textBlock)->v_0x028();
-        textTop = self->textBoxTranslate.y - (textHeight - self->textBoxHeight) * 0.5f - self->position;
+        textTop = self->textBoxTranslate.y - (textHeight - self->textBoxHeight) / 2.0f - self->position;
     } else {
         self->textOffset = hbmKbCursorRestOffset;
     }
@@ -1523,7 +1526,7 @@ void hbmKbCursorUpdate(HbmCursorInput* self)
         if (((HbmCursorScrollerView*)&self->scroll_1BAC)->v_0x014() == 0) {
             f32 textEnd;
 
-            if (self->position - ((HbmCursorTextView*)&self->textBlock)->v_0x028() * 0.5f > 0.0f) {
+            if (self->position - ((HbmCursorTextView*)&self->textBlock)->v_0x028() / 2.0f > 0.0f) {
                 if (self->upArrowShown == 0) {
                     self->manager()->getPaneAnim("P_txtScrll_UP")->setState(5);
                     self->manager()->mpRoot->findComponent(self->manager()->findTextBox("B_txtScrll_UP"))->v_0x010();
@@ -1535,8 +1538,11 @@ void hbmKbCursorUpdate(HbmCursorInput* self)
                 self->upArrowShown = 0;
             }
             textEnd = ((HbmCursorTextView*)&self->textBlock)->v_0x028();
-            textEnd = (f32)((HbmCursorTextView*)&self->textBlock)->v_0x034() * textEnd;
-            if (self->position + textHeight + ((HbmCursorTextView*)&self->textBlock)->v_0x028() * 0.5f < textEnd) {
+            {
+                f32 n = (f32)((HbmCursorTextView*)&self->textBlock)->v_0x034();
+                textEnd = n * textEnd;
+            }
+            if (self->position + textHeight + ((HbmCursorTextView*)&self->textBlock)->v_0x028() / 2.0f < textEnd) {
                 if (self->downArrowShown == 0) {
                     self->manager()->getPaneAnim("P_txtScrll_DOWN")->setState(5);
                     self->manager()->mpRoot->findComponent(self->manager()->findTextBox("B_txtScrll_DOWN"))->v_0x010();
