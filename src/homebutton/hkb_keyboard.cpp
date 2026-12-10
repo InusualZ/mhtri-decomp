@@ -35,6 +35,8 @@
  * RESIDUALS. HkbKeyboardBase::updateView (0x805366D0): the notification buffers sit at 0x9/0x8 (retail 0xc/0x8, event at 0x10 against
  *   our 0xc); no declaration order or scope moves them. The merged lamp call comes from `do { switch (..) {..default: continue;}
  *   sendEvent(); } while (0)`.
+ * SHAPES. onPaneEvent's one-shot shift toggle is the mask expression `(w & ~0x80) | ((w ^ 0x80) & 0x80)` on the case word
+ *   (retail's `xori` + `rlwimi` unshifted); the bit-field forms `^= 1`, `= !b`, `= ~b` and `= b ^ 1` extract and reinsert the bit.
  * RESIDUALS. findCommandByName: the loop index and the scaled offset swap r30/r31; createKeys: retail keeps only the
  *   key kind 1 in a register (ours also 2); HkbRecentKeys::push: retail strength-reduces the second half of the
  *   shift loop through r3+8; HkbKeyButton::HkbKeyButton: retail stores the vptr after the three argument fields.
@@ -2040,7 +2042,7 @@ void HkbKeyboard::onPaneEvent(u32 event, const char* paneName) {
                 mCapsButton.mpAnim->setAnim(5);
             }
             if (!kbd.isShiftHeld()) {
-                mKeyState.mBits.bShift ^= 1;
+                mKeyState.mFlags = (mKeyState.mFlags & ~0x80) | ((mKeyState.mFlags ^ 0x80) & 0x80);
                 mKeyState.update();
             }
             mShiftButton.setLit(mKeyState.mBits.bShift);

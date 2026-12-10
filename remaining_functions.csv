@@ -895,7 +895,6 @@ size_bytes,unit,function,match_percent,address
 3008,enemy/em020_prog,lobby_net_update,96.2061,0x80375D30
 3092,ef/eft053,eft053_slot_swing_step,99.2238,0x80367760
 3128,Pl/pl_act_step,pl_act_status_step,99.8504,0x80260B38
-3168,lobby/lb_pane_ui,lb_entry_pane_menu_step,98.8952,0x801F085C
 3288,DSPADPCM/dspadpcm,computeAdpcmCoefs,97.2762,0x80472390
 3296,menu/menu_item,menu_main_draw,99.8058,0x802A1714
 3312,menu/menu_placeinfo,lb_community_select_step,98.2669,0x8043A720
@@ -903,7 +902,6 @@ size_bytes,unit,function,match_percent,address
 3532,ef/ef_particlemanager,Calc__Q34nw4r2ef15ParticleManagerFv,99.9434,0x800AC2F8
 3552,menu/menu_sysmsg,kbd_step__FlUsUsUs,99.0484,0x804535A4
 3704,Network/network_pat_control,layerReflectCallback,99.2268,0x804247D0
-3704,homebutton/hkb_keyboard,onPaneEvent__11HkbKeyboardFUlPCc,99.7505,0x8053A924
 3704,menu/menu_placeinfo,lb_city_select_screen_step,98.2559,0x8043744C
 3744,homebutton/hkb_material,SetupGX__Q34nw4r3lyt8MaterialFbUc,99.7169,0x805323D4
 3784,ef/fn_800FD864_fx,fn_800FE978,99.778,0x800FE978

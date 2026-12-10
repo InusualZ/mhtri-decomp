@@ -125,6 +125,9 @@
  *   destination argument. The inline equipment lookup keeps the item ID by reference until both table calls finish.
  * RESIDUALS. The second item-selection step aligns at 1820 B and 99.73%; 22 words differ in register operands.
  *   The first divergence is instruction 7, where retail holds the reset value in r31 and this build uses r27.
+ * SHAPES. lb_entry_pane_menu_step: the sort loop's row count goes through a `u16 next` local before `j = next + i`
+ *   (retail's `add` operand order); the set's three ids are `if (ids[n] == 0xFFFF) id = -1; else id = ids[n];` (retail's
+ *   `li` follows the compare).
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lb_choice_draw_c1 (no direct call compiles against the owner header); lb_help_num_put_c1 (direct call regresses 2 function(s), first lb_box_grid_draw 95.65 -> 95.47).
  */
 #include "types.h"
@@ -2555,6 +2558,7 @@ extern "C" s32 lb_entry_pane_menu_step(LbEntryPane* self, LbEquipBoxWork* owner,
     s16 id_b;
     s16 id_c;
     u16 j;
+    u16 next;
 
     switch (self->sort_step_0x023) {
     case 0:
@@ -2871,7 +2875,8 @@ extern "C" s32 lb_entry_pane_menu_step(LbEntryPane* self, LbEquipBoxWork* owner,
             count = userdata_box_capacity(lobby_world_block);
             rec = &lobby_world_block->equip_0x0E00[0];
             for (i = 0; i < count; i++, rec++) {
-                j = (u16)lb_equip_row_next(order, -1, rec, count - i, kinds, picked, weapon) + i;
+                next = lb_equip_row_next(order, -1, rec, count - i, kinds, picked, weapon);
+                j = next + i;
                 for (; j > i; j--) {
                     lb_equip_record_swap(j - 1, j, set);
                 }
@@ -2880,16 +2885,19 @@ extern "C" s32 lb_entry_pane_menu_step(LbEntryPane* self, LbEquipBoxWork* owner,
             self->digit_tens_0x00C = 0;
             self->digit_hundreds_0x002 = 0;
             if (set != NULL) {
-                id_a = -1;
-                if (set->ids_0x04[0] != 0xFFFF) {
+                if (set->ids_0x04[0] == 0xFFFF) {
+                    id_a = -1;
+                } else {
                     id_a = set->ids_0x04[0];
                 }
-                id_b = -1;
-                if (set->ids_0x04[1] != 0xFFFF) {
+                if (set->ids_0x04[1] == 0xFFFF) {
+                    id_b = -1;
+                } else {
                     id_b = set->ids_0x04[1];
                 }
-                id_c = -1;
-                if (set->ids_0x04[2] != 0xFFFF) {
+                if (set->ids_0x04[2] == 0xFFFF) {
+                    id_c = -1;
+                } else {
                     id_c = set->ids_0x04[2];
                 }
                 lb_list_pane_pos_set(self, id_a, id_b, id_c);
