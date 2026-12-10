@@ -20,11 +20,13 @@
  *   `gti2HandleReliablePacket` restarts the delivery scan through the loop's own `i--` (the shift loop leaves `i` at
  *   the new count) where retail branches back to the scan's head and keeps a second `b` (4 B short); it also colours
  *   the header length / header pointer and two delivery locals the other way round.
- *   `gti2HandleNack`'s inlined resend adds the buffer before the header offset where the standalone
- *   `DWCi_appendTransfer` (and retail) add the offsets first. `gti2HandleMessage` folds the delivery's 0/1 into
+ *   `gti2HandleMessage` folds the delivery's 0/1 into
  *   a select where retail re-tests it, and `gti2ReceiveMessages` the same for the inlined `DWCi_requestRetry`
  *   (every if/return, ternary and nested spelling of the retry tail tried; none moves it without costing
  *   `DWCi_requestRetry` itself).
+ * SHAPES. `gti2HandleNack` resends through its own `gti2NackResendInline`: the serial number is read into a local first and the
+ *   type byte read as `(buffer + offset)[protocolOffset + 2]`; the copy `DWCi_appendTransfer` uses keeps the offsets-first sum
+ *   (one shared inline gives one of the two 100 %).
  * SHAPES. Message handling runs through 0/1 static inlines (one per message type, the delivery step) tested again by
  *   their callers (playbook idea 101); the dispatchers are if-chains, not switches. A 0/1 tail is spelled
  *   `return f(...) != 0;` where retail shows `neg/or/srwi`, and `if (!f(...)) return 0; ... return 1;` where retail
@@ -587,6 +589,26 @@ static inline s32 gti2ResendMessageInline(DWCiReq* req, DWCiXfer* xfer) {
     return 1;
 }
 
+/* The nack path's copy of the resend: the same send, with the serial number read first and the type byte read
+ * through the message's own base. */
+static inline s32 gti2NackResendInline(DWCiReq* req, DWCiXfer* xfer) {
+    int pos;
+    int type;
+    u16 serial = req->expectedSerialNumber;
+
+    pos = xfer->offset + req->conn->protocolOffset + 5;
+    gti2WriteUShortAt(req->outgoingBuffer.buffer, pos, serial);
+    if (!DWCi_requestFrame(req, req->outgoingBuffer.buffer + xfer->offset, xfer->length)) {
+        return 0;
+    }
+    xfer->stamp = req->lastSend;
+    type = (req->outgoingBuffer.buffer + xfer->offset)[req->conn->protocolOffset + 2];
+    if (type == GTI2_MSG_SERVER_CHALLENGE) {
+        req->challengeTime = req->lastSend;
+    }
+    return 1;
+}
+
 /* 0x8050F810 (0x1E8): the peer's nack: resends the messages in the reported serial range. */
 s32 gti2HandleNack(DWCiReq* connection, u8* message, s32 len) {
     u16 start;
@@ -607,7 +629,7 @@ s32 gti2HandleNack(DWCiReq* connection, u8* message, s32 len) {
     for (i = 0; i < count; i++) {
         outgoing = (DWCiXfer*)ArrayNth(connection->outgoingBufferMessages, i);
         if ((s16)(outgoing->serialNumber - start) >= 0 && (s16)(outgoing->serialNumber - end) <= 0) {
-            if (!gti2ResendMessageInline(connection, outgoing)) {
+            if (!gti2NackResendInline(connection, outgoing)) {
                 return 0;
             }
         }

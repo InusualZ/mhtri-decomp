@@ -159,6 +159,10 @@
  *    declarations until the section is emitted.
  * SHAPES. `equip_deco_slots_free` returns `used > slots ? 0 : slots - used`: retail's clamp is the `andc` form of that test, the
  *   `slots > used ? slots - used : 0` spelling gives `and` with the `subfc` operands swapped.
+ * SHAPES. `fn_80274174` takes `base` as `s32` and tests `(s16)base`: retail copies the raw argument register into `value`.
+ * SHAPES. `Get_Shell_bure_type` indexes the table as `(u8)r29 + t31[0] * 3`.
+ * SHAPES. `pl_hit_attack_build` stores `t` to +0x38 before converting `u` and declares `u, t` ahead of `f` (the conversion bias takes
+ *   f1 where retail has f2; every declaration position and a chained store measured the same).
  * SHAPES. `pl_weapon_class_refresh` adds the +0x12 bonuses through a `PlWeaponRec* rec` local (`+= call()->bonus` loads the bonus before the running value).
  * SHAPES. `pl_weapon_record_read` adds the skill bonus as `+= (s16)0x32`: an operand of the field's own type stores the field raw, where `+= 0x32` keeps an `extsh`.
  * SHAPES. `pl_impact_pos_get` builds the pose vector as `VEC3(*(const Vec*)(pl_rig_pose_drawn + weapon * 0x18 + 0xC))`
@@ -4739,11 +4743,11 @@ extern "C" void pl_weapon_record_read(struct _PLW* plw, struct _EQUIP* equip)
 }
 
 /* Adds the act-kind and skill-tier deltas on top of `base`, and records which way the value moved. */
-extern "C" s32 fn_80274174(struct _PLW* plw, s16 base, u8 ranged, s8* out)
+extern "C" s32 fn_80274174(struct _PLW* plw, s32 base, u8 ranged, s8* out)
 {
     s32 value = base;
 
-    if (base > 0 && ranged == 0 && pl_item_page2_ck(plw) == 0) {
+    if ((s16)base > 0 && ranged == 0 && pl_item_page2_ck(plw) == 0) {
         switch (plw->field_0x56B) {
         case 4:
             value += 5;
@@ -8659,8 +8663,7 @@ u32 Get_Shell_bure_type(_PLW* self, u8 arg1)
     } else if (Pl_cat_skill_ck(self, 0x1E) == 1 && (u8)r29 < 2) {
         r29 = (u8)((u8)r29 + 1);
     }
-    u8 t3 = t31[0];
-    return lbl_805C6100[(u8)r29 + (t3 * 4 - t3)];
+    return lbl_805C6100[(u8)r29 + t31[0] * 3];
 }
 namespace s_80276B58 {
 
@@ -9202,14 +9205,15 @@ extern "C" void pl_hit_attack_build(_PLW* self, _HIT_W* hit, u8* base, u16 idx, 
     *(s16*)((u8*)hit + 0x1A) = 0;
     *(s16*)((u8*)hit + 0x1C) = 0;
     *(s16*)((u8*)hit + 0x1E) = 0;
+    f32 u, t;
     f32 f = *(f32*)(p + 0x48) - lbl_8079A0C0;
     if (f < lbl_8079A084 || (*(u32*)(p + 0x50) & 1) != 0) {
         f = lbl_8079A084;
     }
     f32 g = *(f32*)(p + 0x78);
-    f32 t = (f32)*(s16*)(d + 0);
-    f32 u = (f32)*(s16*)(d + 2);
+    t = (f32)*(s16*)(d + 0);
     *(f32*)((u8*)hit + 0x38) = t;
+    u = (f32)*(s16*)(d + 2);
     *(f32*)((u8*)hit + 0x3C) = u;
     if (*(s16*)(d + 0) != 0) {
         f32 x = t + (f - g);

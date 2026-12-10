@@ -400,10 +400,9 @@ size_bytes,unit,function,match_percent,address
 456,menu/menu_combo,menu_sel_pair_draw,92.3684,0x8031CC40
 460,OS/OSExec,OSExecPackArgsWide,97.6522,0x804CE050
 460,OS/OSPlayTime,__OSGetPlayTime,96.8696,0x804D6EC0
-460,Pl/pl_act,fn_80274174,97.5652,0x80274174
 460,RSO/runtime,RSORelocate,99.4783,0x804DAA24
 460,ef/eft_res,eft_res_models_spawn,99.8,0x800F93D8
-464,Pl/pl_act,pl_hit_attack_build,97.1897,0x80277974
+464,Pl/pl_act,pl_hit_attack_build,99.1379,0x80277974
 464,lobby/fn_80212810,lb_list_dialog_draw,97.9655,0x80214B30
 464,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackBFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,93.9483,0x80229698
 464,menu/menu_placeinfo,place_model_release,92.2845,0x8043CD98
@@ -418,7 +417,6 @@ size_bytes,unit,function,match_percent,address
 472,homebutton/hbm_text_panel,hbmKbWidgetCalc,99.8729,0x8054D818
 472,nw4r/math_geometry,Set__Q34nw4r4math4AABBFPCQ34nw4r4math4AABBPCQ34nw4r4math5MTX34,95.5932,0x805016D0
 476,NHTTP/NHTTP_util,NHTTPi_Base64Encode,90.8403,0x80517438
-476,Pl/pl_act,Get_Shell_bure_type__FP4_PLWUc,98.1513,0x80279720
 476,SO/socket,SOGetInterfaceOpt,99.7899,0x80521158
 476,homebutton/hbm_value,hbmTextPutChar,98.0672,0x80559638
 476,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackAFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,97.3529,0x80229A20
@@ -427,7 +425,6 @@ size_bytes,unit,function,match_percent,address
 480,lobby/lb_server_sel_trans,lb_server_select_types_draw,98.7917,0x803C8F94
 484,g3d/g3d_state,g3d_light_table_set_setting,99.3802,0x800854B8
 484,menu/menu_sysmsg,kbd_key_input__Fv,93.3471,0x80455F6C
-488,DWCi/gt2Message,gti2HandleNack,99.3197,0x8050F810
 488,enemy/em_prog_support,lb_spot_save_step,67.9754,0x80383370
 488,lobby/lb_npc,fn_802050AC,98.2377,0x802050AC
 492,OS/OSPlayRecord,__OSStopPlayRecord,95.4797,0x804D6330
@@ -465,13 +462,12 @@ size_bytes,unit,function,match_percent,address
 524,enemy/em_prog_support,chat_log_page_draw,99.8092,0x80384CC0
 528,g3d/g3d_calcview,mtx34_calc_billboard_y,99.8485,0x8006FBBC
 528,homebutton/hkb_widget_tail,Bind__16HkbAnimTransformFPQ34nw4r3lyt4Panebb,98.7121,0x8056ECB0
-528,lobby/fn_801E7530,lb_farm_harvest,99.0152,0x801EA2B4
 528,lobby/lb_server_sel_trans,lb_screen26_trade_build,99.2424,0x803C5C64
 528,main,fn_8003F730,97.5,0x8003F730
 528,menu/menu_message,menu_list_fill,90.9091,0x802A674C
 532,SYN/synvoice,SYNVoiceSetupAdpcm,85.8797,0x804E09F0
 532,lobby/fn_801E0ADC,lb_eqshop_armor_page_build,97.4436,0x801E4650
-536,Network/NetworkPeerGameSpy,receive__18NetworkPeerGameSpyFPUcPlPUcPlPUc,98.3209,0x8041DA10
+536,Network/NetworkPeerGameSpy,receive__18NetworkPeerGameSpyFPUcPlPUcPlPUc,99.1418,0x8041DA10
 536,enemy/em_kind,fn_8013C57C,99.7388,0x8013C57C
 536,homebutton/hbm_kb_cursor,hbmKbCursorHandleTouchMessage,99.8806,0x80566A7C
 536,mh3_pad,kpad_pointer_read,98.8433,0x80044D78

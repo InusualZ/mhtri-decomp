@@ -44,7 +44,7 @@
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
  *  - `lb_hunt_info_draw`: retail adds the variant row offset before the table base (`add rX, t, base`);
  *  - `lb_count_add_cap99`: retail returns through `ble` + `clrlwi`, ours through `blelr`;
- *  - `lb_farm_harvest`, `lb_trade_page_draw`, `lb_farm_seed_list_draw`, `lb_farm_seed_info_draw`,
+ *  - `lb_trade_page_draw`, `lb_farm_seed_list_draw`, `lb_farm_seed_info_draw`,
  *    `lb_talk_screen_open`,
  *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`, `lb_farm_plot_info_draw`,
  *    `lb_part_slot_open_ck`, `lb_farm_plot_days_get`: register colouring;
@@ -1697,7 +1697,7 @@ void lb_farm_harvest(LbFarmWork* self)
                     for (j = 0; j < 10; j++) {
                         rng = rand_lcg_step(rng);
                     }
-                    lb_farm_harvest_roll(&self->harvest_0x54[base + rolls], extra, mult, 10 - rolls, rng);
+                    lb_farm_harvest_roll(&self->harvest_0x54[rolls + base], extra, mult, 10 - rolls, rng);
                 }
             }
         }

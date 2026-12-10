@@ -139,7 +139,7 @@ s32 pl_act_menu_lock_ck(struct _PLW* plw);
 u8 item_bonus_class_get(u16 kind);
 s32 pl_act_kind_column_get(struct _PLW* plw);
 u8 pl_weapon_alt_form_ck(struct _PLW* plw);
-s32 fn_80274174(struct _PLW* plw, s16 base, u8 ranged, s8* out);
+s32 fn_80274174(struct _PLW* plw, s32 base, u8 ranged, s8* out);
 s32 pl_weapon_affinity_get(struct _PLW* plw, struct _EQUIP* equip0, struct _EQUIP* equip1,
                 struct _EQUIP* equip2, s8* out);
 s32 pl_weapon_drawn_ck(struct _PLW* plw);

@@ -11,9 +11,10 @@
  * NAMES. GUESS: the file name, from the class whose members fill the range.  The peer's slot names are
  *   `NetworkPeerBase`'s - GUESS: setContext, send, receive, put, move, reset (the base slot each overrides); `armDrop`/`init`
  *   are GUESSes from the base's +0x20/+0x24 slots.
- * RESIDUALS. `NetworkPeerGameSpy::receive`: retail keeps `payload` in the zero constant's register (r22) and a `clrlwi`
- *   before `cursor += aLen16` that ours drops.  `.data`: the bytes match; the map row `lbl_806036B0` labels the
+ * RESIDUALS. `NetworkPeerGameSpy::receive`: retail has a `clrlwi` before `cursor += aLen16` that ours drops (a `(u16)` cast
+ *   and `(u32)` spellings measured the same), and its length sum takes `r3` then `addi r22` where ours adds in r22.  `.data`: the bytes match; the map row `lbl_806036B0` labels the
  *   anonymous put-overflow literal our object names `@N`, and the target's last 4 bytes are the link's alignment pad.
+ * SHAPES. `receive` reads the second length only through `bLen16` (no separate `payload` local for the first frame test).
  * SHAPES. The include set is `Network/GameSpyInterfaceThread.cpp`'s (the interface's class and the peer base), so the
  *   declarations reach the compiler in the same order as before the cut.  The logger call re-runs `getNetworkLogger`
  *   at the site (a real virtual call, `lwz r12,0x0(r3)` / `lwz r12,0x14(r12)`).
@@ -147,19 +148,17 @@ s32 NetworkPeerGameSpy::receive(u8* a, s32* aLen, u8* b, s32* bLen, u8* flag)
         NetworkLogger* lm = getNetworkLogger();
         aLen16 = lm->flag_48(aLen16);
     }
-    payload = 0;
     bLen16 = 0;
     if (received_10 >= (u32)aLen16 + 4) {
         cursor += aLen16 + 2;
         memcpy(&bLen16, cursor, 2);
         {
             NetworkLogger* lm = getNetworkLogger();
-            payload = lm->flag_48(bLen16);
+            bLen16 = lm->flag_48(bLen16);
         }
-        bLen16 = payload;
         cursor = recvBuffer_614;
     }
-    if (received_10 < (u32)(aLen16 + payload + 4)) {
+    if (received_10 < (u32)(aLen16 + bLen16 + 4)) {
         UnlockMutex(&mutex_6614);
         return 0;
     }
