@@ -36,7 +36,7 @@
  *   4 bytes); a `(u16)` cast, u16/int locals, a switch, a u16-parameter view and an inline helper all fold it.
  *   Register allocation only: `em003_call_group_pick` (each loop has its own index/pair, retail colours them
  *   r28/r22 and r31/r28; the mwcc-debugger dump + `regsim search` find no plan that reproduces every callee-saved
- *   target, the best is 12/14 with `pair`/`self` swapped (r22/r23); a named `u16` loop limit measured -4.8 B).
+ *   target, the best is 12/14 with `pair`/`self` swapped (r22/r23); a named `u16` loop limit measured -4.8 B; the locals' declaration order is the `mt.py hill` best, `pick` after `entry`).
  *   `em003_color_update`'s locals follow `regsim`'s EXACT plan (g2, b2, g, b, a2, keys).
  *   .sdata2: the target's 4-byte tail pad after `lbl_80797328` (620 of 624 bytes emitted).
  *   flipcheck: the rows above.
@@ -4835,11 +4835,11 @@ u8 em003_call_group_pick(_ENEMY_WORK* self) {
     s32 i;
     s32 j;
     s32 count;
-    u8 pick;
     const Em003CallPair* work_pair;
     _ENEMY_WORK* work;
     u32 max;
     EmAreaEntry* entry;
+    u8 pick;
     const Em003CallPair* pair;
 
     tbl = em003_call_group_tbl;

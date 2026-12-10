@@ -37,8 +37,6 @@
  * RESIDUALS. HbmKbCursorArrows::create: retail's cursor key is 0x2C bytes and its constructor stores no +0x2C word;
  *            homebutton/hbm_value.h's HbmKey is 0x30 with mState at +0x2C set by its constructor (one extra store, and
  *            the allocation is 0x30). The key group's table is __vt__19HbmKbCursorKeyGroup (hbm_value.cpp's row).
- * RESIDUALS. hbmKbCursorCreateMemoKeys: only the callee-saved colouring differs (this/allocator r24/r25 against
- *            retail's r25/r26, loop temporaries rotated by one).
  * RESIDUALS. hbmKbCursorUpdate: the text box button's half-height difference multiplies as `0.5 * d` against retail's
  *            `d * 0.5`, and the button origin's two stack copies sit at other offsets (29 of 631 words).
  * RESIDUALS. hbmKbCursorHandleTouchMessage: stack offsets of the returned origin and the point/line messages differ
@@ -1114,8 +1112,7 @@ void hbmKbCursorCreateMemoKeys(KbObject* self, MEMAllocator* allocator)
             break;
         }
         nw4r::ut::List_Append(&((HbmPaneManager*)&self->tail_0x1A04)->mComponents, pPart);
-        u32 numAnims = def->numAnims;
-        for (u16 j = 0; j < numAnims; j++) {
+        for (u16 j = 0; j < def->numAnims; j++) {
             const void* res = ((HbmPaneManager*)&self->tail_0x1A04)->mpResAccessor->GetResource(0, def->anims[j]->name, NULL);
             nw4r::lyt::AnimTransform* anim = ((HbmPaneManager*)&self->tail_0x1A04)->getLayout()->CreateAnimTransform(res, ((HbmPaneManager*)&self->tail_0x1A04)->mpResAccessor);
             pPart->addAnim(allocator, def->anims[j]->kind, anim, 0, 1);

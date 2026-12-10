@@ -12,7 +12,8 @@
  *   The file name is the GameSpy SDK's `gt2Auth.c` (no `__FILE__` string).
  * RESIDUALS. `gti2GetChallenge` and `gti2GetResponse` colour the parity step's scratch registers differently
  *   (the xor chain's operands land in r3/r4/r0 where retail has r4/r0/r3); `gti2GetResponse`'s absolute value
- *   swaps its two temporaries.
+ *   (a `value = value < 0 ? -value : value` ternary) still swaps its two temporaries; all 120 orders of the parity
+ *   xor chain measure no better.
  * SHAPES. The challenge check is a static inline returning 0/1 (retail expands it ahead of the response loop); the
  *   key index is `c * (i * 17991)` with `c` a `char` (retail strength-reduces `i * 17991` and sign-extends `c`);
  *   `gti2GetChallenge` clears `odd` after drawing the first byte.
@@ -84,9 +85,7 @@ u8* gti2GetResponse(u8* buffer, const u8* challenge) {
             }
             value = challenge[(DWCi_gt2SecretKey[(i + challenge[i]) % keyLength] + i * challenge[i]) % GTI2_CHALLENGE_LEN] ^
                     DWCi_gt2SecretKey[(c * (i * 17991)) % keyLength];
-            if (value < 0) {
-                value = -value;
-            }
+            value = value < 0 ? -value : value;
             buffer[i] = value % 93 + 33;
         }
     }

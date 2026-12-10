@@ -35,7 +35,7 @@
  *  - `lb_room_wpad_step`: `r6`/`r7` swap in the VS slot merge loop (a value temporary and a pointer temporary measure
  *    lower);
  *  - `__sinit_\get_pop_dat_ptr_cpp`: our second load is scheduled before the `li`, retail's after it;
- *  - the rest (`lb_screen30_step`, `lb_room_slot_release`, `lb_room_box_list_set`, `lb_room_move_open`,
+ *  - the rest (`lb_room_slot_release`, `lb_room_box_list_set`,
  *    `lb_pop_peer_*`, `lb_name_entry_screen_step`, `lb_screen24_step`): register numbering or one scheduling swap.
  *   Data: `.data`, `.sdata`, `.sdata2`, `.sbss`, `.bss` are byte-identical to the target (the definitions sit where
  *   the retail emission order puts them: the `.data` tables after the pop file loads, the small tables beside their
@@ -1235,7 +1235,8 @@ void lb_screen30_step(void)
         result = lb_talk_page_mode_reset();
         if (result == 1 || result == 2) {
             work->step_0x00 = 1;
-            lb_list_init(&work->list_0x04, (lb_unlock_cond_ck(37) == 1) + 2, 1, 502, -1, 0, 0, 3, 0);
+            s32 rows = (lb_unlock_cond_ck(37) == 1) + 2;
+            lb_list_init(&work->list_0x04, rows, 1, 502, -1, 0, 0, 3, 0);
             camera_talk_lock_set(1);
             sysSE_req(5);
         }
@@ -1615,8 +1616,9 @@ void lb_room_move_open(LbRoomWork* work)
             others++;
         }
         get_option_pair(lb_room_option_ids[room], &base, &count);
+        i = 0;
         work->room_used_0x8F[room] = 0;
-        for (i = 0; i < count; i++) {
+        for (; i < count; i++) {
             if (lobby_w.place_ids_0x134[base + i] != 0xFF) {
                 work->room_used_0x8F[room] = 1;
                 if (lb_room_option_ids[room] == lobby_w.area_0x002) {

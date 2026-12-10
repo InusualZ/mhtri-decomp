@@ -74,8 +74,8 @@
  *  - `fn_8025A7FC`: one `clrlwi r3,r3,24` on the incremented `+0x3A6` before the compare that ours folds;
  *  - `fn_802602A0`, `fn_8024676C`: register colouring only (the actor, the turn rates and the shared 0/1 constant
  *    take other saved registers; declaration order searched);
- *  - `fn_802607C4`: the bearing's `addis` is scheduled after the `+0x058` load in retail, and `diff` lives in r4
- *    where ours uses r0;
+ *  - `fn_802607C4`: `diff` lives in r4 and the bearing in r3 in retail, where ours uses r0 and r4 (the bearing and
+ *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched);
  *  - `pl_act_weapon_follow_up`: retail scales `variant` before the row (`slwi r4,r30,1` first, `lhax r5,row,idx`);
  *  - `pl_act_walk`, `pl_act_weapon_thrust`: `fmuls` takes the motion frame first; the division spelling (playbook
  *    151) would pool its own constant instead of the band's `pl_float_0_5`/`pl_float_0_03125`.
@@ -13727,8 +13727,9 @@ void fn_802607C4(_PLW* self) {
         return;
     }
     {
-        u32 diff = (u16)(((s32)(u16)calcVecAng2(&self->vec_0x03C, &best_work->pos_0x188) + 0x10000) -
-                   (s32)self->field_0x058);
+        s32 bearing = (u16)calcVecAng2(&self->vec_0x03C, &best_work->pos_0x188);
+        s32 facing = self->field_0x058;
+        u32 diff = (u16)((bearing + 0x10000) - facing);
 
         if (diff >= 32768) {
             if (diff < 54614) {

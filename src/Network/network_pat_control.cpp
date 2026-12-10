@@ -6749,10 +6749,10 @@ void setErrorCode(s8 code)
 /*
  * Whether a sub-error is pending.
  */
-BOOL NetCtrlWk::hasSubError(void)
+u8 NetCtrlWk::hasSubError(void)
 {
     if (net_ctrl_wk == NULL) {
-        return FALSE;
+        return 0;
     }
     return net_ctrl_wk->sub_error_0xC259 != 0;
 }

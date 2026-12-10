@@ -46,7 +46,6 @@
  *    `getSomething4` (the `s8` return adds an `extsb`), `sendNtcLayerUserPosition`, `sendNtcCircleChat`,
  *    `sendReqCircleInfoNoticeSet`, `reqUserSearchInfoMine`, `sendReqChannelInfo` (declared `void`, retail returns the
  *    request id), `sendReqUserSearchInfo`/`sendReqUserSearchHead` (the `s32`/`u8` mode parameter is retail's `s8`);
- *  - `pushStack`: allocator colouring in the tail's three loads;
  *  - `sendNtcCircleUserValue`, `sendNtcLayerUserTransfer`, `sendLayerBinaryRecord`: retail compares before loading the
  *    kind byte's default (`cmpwi`; `li`; `beq`; `li`), ours loads it first (the `tag` temporary keeps the branch and
  *    the single `stb`; a ternary or an if/else if-converts to `neg`/`or`/`srwi`, a default in the declaration costs a
@@ -614,7 +613,7 @@ u8* pushStack(NetworkStateMachine* self, u32 size, u32* outSize, u32* align)
     *outSize = size;
     block = &self->stack_8C00[self->stackTop_8BD4 + *align];
     memset(block, 0, size);
-    self->stackTop_8BD4 = self->stackTop_8BD4 + *outSize + *align;
+    self->stackTop_8BD4 = *outSize + *align + self->stackTop_8BD4;
     self->stackFree_8BD8 = self->stackFree_8BD8 - (*outSize + *align);
     return block;
 }
