@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (311)
+## Ideas that work (315)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -320,6 +320,10 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 332 | [References to nested records keep adjacent mode state on the stack](332-nested-record-stack-references.md) | works | source-shape, allocator | Retail keeps two adjacent input-mode records in frame slots across calls and MWCC promotes each field into registers. |
 | 333 | [Separate a declaration from its assignment to order loads and registers](333-separate-load-from-declaration.md) | works | source-shape, allocator | Reordering initialized locals moves entry loads toward retail or improves register allocation, and the same order cannot produce both. |
 | 334 | [Identify a nested table from its loop displacements](334-community-member-table-base.md) | works | source-shape, allocator | The loop stride and fields agree with retail, but the displacements for several fields differ by the same amount. |
+| 335 | [Compute a record's byte offset before loading its table](335-scale-record-before-table-load.md) | works | source-shape, pragma | Retail scales a signed index before loading the table pointer, while an equivalent typed subscript loads the table first. |
+| 336 | [Return success inside each inlined callback branch](336-return-success-inside-inline-branches.md) | works | source-shape | Multiple callback paths share one success return in the build, but retail assigns the same result separately on each path. |
+| 337 | [Narrow an element level before subtracting resistance](337-narrow-element-level-before-subtraction.md) | works | source-shape | A signed absolute-value comparison emits two extra extsh instructions after selecting a byte or a default level. |
+| 338 | [Dispatch on the stored state while computing the next state](338-dispatch-on-stored-state.md) | works | source-shape, allocator | A state machine omits retail's byte masks on the prospective state even though the local and the state field are both bytes. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
