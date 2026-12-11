@@ -54,7 +54,7 @@
  *    spellings found nothing better); `faint_count` is stored with an `extsb` retail lacks (the `u8`
  *    `my_faint_count_0x92` into the `s8` field; a cast measured the same); the `field_0x1E8` sum and the
  *    `item_value_total` update load their operands in another order (four spellings measured equal).
- *  - `q_result_points_page_draw`, `q_result_page_set`, `q_result_reward_page_draw` (cases 1 and 2 swap the row index
+ *  - `q_result_points_page_draw`, `q_result_reward_page_draw` (cases 1 and 2 swap the row index
  *    and the value): register colouring only; declaration hills of 80-100 orders took what they found.
  *  - `q_result_phase_next`: retail leaves the loop by `bne exit; b top`, ours by `beq top`; `for (;;)`, `while`,
  *    `do-while`, `continue` and a return inside the loop all compile the same.
@@ -76,8 +76,9 @@
  * SHAPES. `multi_box_phase_input` uses a separate pointer in its second record loop, keeping the scan in r4.
  *   Naming the player index and then the pad pointer in the save confirmation path emits the `mulli` before the
  *   pad base load. All 0x780 text bytes match retail.
- * SHAPES. `q_result_page_set` declares their locals in the order the declaration hill-climb measured best.
- * SHAPES. `q_result_page_set` and `q_result_points_page_draw` declare their locals in the order the regsim plan gave, the latter then moved by the declaration hill-climb (the measured best).
+ * SHAPES. `q_result_page_set` orders the declarations of the command-row index, remaining item count and command
+ *   flag to give the retail r26, r21 and r18, respectively. All 0x774 text bytes match after relocation masking.
+ * SHAPES. `q_result_points_page_draw` declares its locals in the order the regsim plan gave, refined by a declaration hill-climb.
  * SHAPES. q_result_task declares its locals in the order regsim plan 1 gave (98.24 -> 98.50).
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): Pl_cat_skill_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_room_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_count_sum_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); get_wide_offset_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
@@ -2355,21 +2356,21 @@ void q_result_grid_draw(QResultScreen* self, u8 which, u32 active)
  * the grid, and the help line the state calls for. */
 void q_result_page_set(QResultScreen* self, u8 mode)
 {
-    s32 show_cmds;
+    u32 list_mode;
+    u16 frame_id;
+    _SPR_DATA_ spr;
+    _mh_ivec2_ anchor;
+    _mh_ivec2_ pos;
+    s32 i;
     s32 value;
     u16* rows;
     s32 help;
     s32 note;
-    u32 list_mode;
-    u16 frame_id;
-    s32 i;
+    u32 left;
     bool enabled;
-    _SPR_DATA_ spr;
-    _mh_ivec2_ anchor;
-    _mh_ivec2_ pos;
     bool selected;
     bool active;
-    u32 left;
+    s32 show_cmds;
     s32 with_value;
     u8 note_line;
     char** lines;
