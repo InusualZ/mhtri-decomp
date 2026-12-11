@@ -19,9 +19,6 @@
  *    partition takes offset, ticket, certs, TMD and callback; the ticket-view variant takes seven arguments).
  * SHAPES. `OSExecPackArgsWide` declares `arg` after `base`, `table` and `str` (the regsim plan order).
  * RESIDUALS. register numbering of the six pointers of `__OSLaunchNextFirmware` (bytes and sizes equal); in
- *    `__OSBootDolSimple` the inlined partition-offset helper keeps its value in r4/r8 where the target uses r6 (and r6 for
- *    the first disc-info load where the target uses r4), and the boot jump keeps the 0x80000000 base and the entry in
- *    saved r27/r28 where the target uses volatile r5 and reloads the base (0x750 vs 0x754);
  *    `OSExecPackArgs`/`OSExecPackArgsWide`: the page and `argv` take r29/r30 swapped (and the wide packer's
  *    argc/cursor/argument pointer other saved registers), declaration order measured without effect.  The .sbss word
  *    0x80795334 is `OSExecDataOffset` here and `lbl_80795334` in the map (rename filed).  Flip: not READY (the rows above;
@@ -33,8 +30,10 @@
  *    count inside the `argc != 0` branch; `OSExecWideToHex` picks its nibble shift with `odd ? 0 : 4` (the compiler's
  *    branch-free form keeps the 4 in a register) and declares `odd` before `nibble`; `__OSLaunchMenu` leaves through one
  *    `viewCount != 1 || result != 0` test (the target's `beq` + `b` pair); `OSExecJump` is `never_inline` (the target
- *    calls it from `__OSBootDolSimple`); the partition-offset helper loads the disc info's offset into `dataOffset` before
- *    adding the base word; the apploader callbacks and their out-parameters are declared in the reverse of their stack
+ *    calls it from `__OSBootDolSimple`); the partition helper writes the caller's shared offset in r6
+ *    and loads the disc offset separately into r4. Calling DVDReadAbsAsyncPrio directly for the image places the
+ *    block address before the offset increment. A local low-memory base reloads 0x8000 in r4 after the last memcpy.
+ *    The apploader callbacks and their out-parameters are declared in the reverse of their stack
  *    order.
  * SHAPES. `__OSLaunchNextFirmware` declares their locals in the order the declaration hill-climb measured best.
  */
@@ -474,16 +473,21 @@ typedef struct OSAppLoaderHeader {
 #define OS_DISC_APP_TYPE_WORD (*(u8*)0x80003184)
 #define OS_DI_CONTROL_REGISTER (*(u32*)0xCC003024)
 
-/* Reads `length` bytes at `offset` (in 4-byte units) of the disc into `dst` and waits; a failing drive returns to the menu. */
-/* untyped: byte range the read fills */
-static inline void ReadDiscBlocking(DVDCommandBlock* block, void* dst, s32 length, s32 offset)
+/* Waits for the read to complete and returns to the menu on a drive error. */
+static inline void WaitForDiscRead(DVDCommandBlock* block)
 {
-    DVDReadAbsAsyncPrio(block, dst, length, offset, NULL, 0);
     while (DVDGetCommandBlockStatus(block) != 0) {
         if (DVDGetCommandBlockStatus(block) > 2 || DVDGetCommandBlockStatus(block) < 0) {
             __OSReturnToMenuForError();
         }
     }
+}
+
+/* untyped: byte range the read fills */
+static inline void ReadDiscBlocking(DVDCommandBlock* block, void* dst, s32 length, s32 offset)
+{
+    DVDReadAbsAsyncPrio(block, dst, length, offset, NULL, 0);
+    WaitForDiscRead(block);
 }
 
 /* size: 0x40 - the block read from the start of the disc's data area; only the offset word is used. */
@@ -494,25 +498,32 @@ typedef struct OSExecDiscInfo {
 } OSExecDiscInfo;
 
 /* Returns where the partition data starts (in 4-byte units), reading it from the disc the first time. */
-static inline s32 GetPartitionDataOffset(DVDCommandBlock* block)
+static inline void GetPartitionDataOffset(DVDCommandBlock* block, s32* result)
 {
     OSExecDiscInfo* info;
-    s32 dataOffset = OSExecDataOffset;
+    s32 partitionOffset;
 
-    if (dataOffset != 0) {
+    *result = OSExecDataOffset;
+
+    if (*result != 0) {
         (void)0;
     } else if (OS_DISC_PARTITION_BASE_WORD != 0) {
         info = OSAllocFromMEM1ArenaLo(0x40, 0x20);
         ReadDiscBlocking(block, info, 0x40, OS_DISC_PARTITION_BASE_WORD >> 2);
-        dataOffset = info->dataOffset;
-        dataOffset = (OS_DISC_PARTITION_BASE_WORD + dataOffset) >> 2;
-        OSExecDataOffset = dataOffset;
+        partitionOffset = info->dataOffset;
+        *result = (OS_DISC_PARTITION_BASE_WORD + partitionOffset) >> 2;
+        OSExecDataOffset = *result;
     } else {
-        dataOffset = OS_DISC_PARTITION_DEFAULT_OFFSET;
-        OSExecDataOffset = dataOffset;
+        *result = OS_DISC_PARTITION_DEFAULT_OFFSET;
+        OSExecDataOffset = *result;
     }
-    return dataOffset;
 }
+
+/* Low-memory prefix through the exec parameter pointer. */
+typedef struct OSExecLowMemory {
+    /* +0x00 */ u8 pad_0x00[0x30F0];
+    /* +0x30F0 */ OSExecParams* params;
+} OSExecLowMemory; /* size: 0x30F4 */
 
 /* 0x804CEA10 (0x754): boots the DOL image at `dolOffset`: runs the apploader for it (or loads the legacy one) and jumps. */
 void __OSBootDolSimple(u32 dolOffset, u32 resetCode, u8* saveStart, u8* saveEnd, u32 flags, s32 argc, const char** argv)
@@ -582,10 +593,11 @@ void __OSBootDolSimple(u32 dolOffset, u32 resetCode, u8* saveStart, u8* saveEnd,
         snprintf((char*)params->argPage + (u32)argv[1], 17, "%016llx", titleId);
     }
     header = OSAllocFromMEM1ArenaLo(0x20, 0x20);
-    dataOffset = GetPartitionDataOffset(&blockOffsetHeader);
+    GetPartitionDataOffset(&blockOffsetHeader, &dataOffset);
     ReadDiscBlocking(&blockHeader, header, 0x20, dataOffset);
-    dataOffset = GetPartitionDataOffset(&blockOffsetImage);
-    ReadDiscBlocking(&blockImage, OS_APPLOADER_IMAGE_ADDRESS, (header->size + 31) & ~31, dataOffset + 8);
+    GetPartitionDataOffset(&blockOffsetImage, &dataOffset);
+    DVDReadAbsAsyncPrio(&blockImage, OS_APPLOADER_IMAGE_ADDRESS, (header->size + 31) & ~31, dataOffset + 8, NULL, 0);
+    WaitForDiscRead(&blockImage);
     ICInvalidateRange(OS_APPLOADER_IMAGE_ADDRESS, (header->size + 31) & ~31);
     if (strncmp(header->date, OS_APPLOADER_LEGACY_DATE, 10) > 0) {
         newerAppLoader = TRUE;
@@ -594,7 +606,7 @@ void __OSBootDolSimple(u32 dolOffset, u32 resetCode, u8* saveStart, u8* saveEnd,
     }
     if (newerAppLoader) {
         if (dolOffset == (u32)-1) {
-            dataOffset = GetPartitionDataOffset(&blockOffsetDol);
+            GetPartitionDataOffset(&blockOffsetDol, &dataOffset);
             dolOffset = ((header->size + 0x20) >> 2) + dataOffset;
         }
         params->dolOffset = dolOffset;
@@ -612,7 +624,10 @@ void __OSBootDolSimple(u32 dolOffset, u32 resetCode, u8* saveStart, u8* saveEnd,
         OS_DISC_APP_TYPE_WORD = 0x80;
         paramsCopy = OSAllocFromMEM1ArenaLo(0x1C, 1);
         memcpy(paramsCopy, params, 0x1C);
-        OS_EXEC_PARAMS_ADDR = (u32)paramsCopy;
+        {
+            OSExecLowMemory* lowMemory = (OSExecLowMemory*)0x80000000;
+            lowMemory->params = paramsCopy;
+        }
         OS_DI_CONTROL_REGISTER = 7;
         OSDisableInterrupts();
         OSExecJump(entry);
@@ -620,7 +635,7 @@ void __OSBootDolSimple(u32 dolOffset, u32 resetCode, u8* saveStart, u8* saveEnd,
         OS_LEGACY_SAVE_START = saveStart;
         OS_LEGACY_SAVE_END = saveEnd;
         OS_LEGACY_BOOT_FLAG = 1;
-        dataOffset = GetPartitionDataOffset(&blockLegacyOffset);
+        GetPartitionDataOffset(&blockLegacyOffset, &dataOffset);
         ReadDiscBlocking(&blockLegacyImage, OS_APPLOADER_LEGACY_ADDRESS, (header->trailerSize + 31) & ~31,
                          ((header->size + 0x20) >> 2) + dataOffset);
         ICInvalidateRange(OS_APPLOADER_LEGACY_ADDRESS, (header->trailerSize + 31) & ~31);
