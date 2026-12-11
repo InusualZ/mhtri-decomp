@@ -23,11 +23,9 @@
  *    pointer walks), and the two inlined `autocorrFromPredictor` matrices take swapped stack slots.
  *    computeAdpcmCoefs: the codebook split indexes `(3 * i + 1) * 8` per element and adds `book + step` where ours
  *    strength-reduces to `lfdux` and adds `step + book`; the coefficient export walks `book` by pointer where
- *    ours indexes it from the base, and the prologue copies `work` before `src`.  adpcmLuDecompose2: the row swap
- *    indexes each element (`(3 * m + y) * 8`) where ours strength-reduces to `lfdux` (hand-unrolled, a reversed
- *    or offset `y` loop, all measured worse).
- *    .text 0x32E0 against the claimed 0x3310: computeAdpcmCoefs -0xC, refineAdpcmCodebook -0x8, adpcmLuDecompose2
- *    -0x10; the in-object 16-byte alignment gaps shrink by 0xC.
+ *    ours indexes it from the base, and the prologue copies `work` before `src`.
+ *    .text 0x32F0 against the claimed 0x3310: computeAdpcmCoefs -0xC, refineAdpcmCodebook -0x8, and the
+ *    in-object 16-byte alignment gaps shrink by 0xC.
  * SHAPES. the 3x3 matrices are flat `f64` arrays used 1-based (row and column 0 unused) with stride 3, walked by
  *    explicit running indices (`row`, `k`, `idx`) where retail's code keeps integer index registers; the order-2
  *    step-down in adpcmReflection2 is the generic loop `for (i = 1; i > 0; i--)`, which keeps retail's counted
@@ -38,6 +36,10 @@
  *    predictions are an order loop `pred += x[i + 1 - k] * coef[v * 2 + k]` over a flat coefficient table: the
  *    unrolled `i + 1` index and the per-vector `coef + 4 * v` row are what retail's loads show (the closed form
  *    strength-reduces both to pointer walks and hoists the pair).
+ * SHAPES. adpcmLuDecompose2: the row swap's short column counter keeps the indexed loads and stores when
+ *    MWCC unrolls the loop. A named weighted pivot magnitude reproduces retail's floating-point registers.
+ *    The reciprocal scan reuses the matrix offset `row` and counts columns with `i`. That gives the
+ *    elimination loops retail's outer index in r26, row offset in r28 and inner column in r24.
  * SHAPES. computeAdpcmCoefs: `j` is an `s16` (a column index 0..2; 98.58 against 97.28 as `s32`, size 3300 B against 3288 B target, `s32` was 3276 B).
  * SHAPES. computeAdpcmCoefs declares its locals in the order regsim plan 1 gave (98.58 -> 98.59).
  */
@@ -661,16 +663,16 @@ s32 adpcmLuDecompose2(f64* a, s32* index)
     s32 row;
     s32 maxIndex;
 
-    i = 3;
+    row = 3;
     for (x = 1; x <= 2; x++) {
         val = 0.0;
-        i++;
-        for (y = 1; y <= 2; y++) {
-            tmp = __fabs(a[i]);
+        row++;
+        for (i = 1; i <= 2; i++) {
+            tmp = __fabs(a[row]);
             if (tmp > val) {
                 val = tmp;
             }
-            i++;
+            row++;
         }
         if (0.0 == val) {
             return 1;
@@ -691,6 +693,7 @@ s32 adpcmLuDecompose2(f64* a, s32* index)
         }
         val = 0.0;
         for (x = i; x <= 2; x++) {
+            f64 weighted;
             tmp = a[row + i];
             k = i + 3;
             for (y = 1; y < i; y++) {
@@ -698,17 +701,19 @@ s32 adpcmLuDecompose2(f64* a, s32* index)
                 k += 3;
             }
             a[row + i] = tmp;
-            if (recips[x] * __fabs(tmp) >= val) {
-                val = recips[x] * __fabs(tmp);
+            weighted = recips[x] * __fabs(tmp);
+            if (weighted >= val) {
+                val = weighted;
                 maxIndex = x;
             }
             row += 3;
         }
         if (i != maxIndex) {
-            for (y = 1; y <= 2; y++) {
-                tmp = a[maxIndex * 3 + y];
-                a[maxIndex * 3 + y] = a[i * 3 + y];
-                a[i * 3 + y] = tmp;
+            s16 column;
+            for (column = 1; column <= 2; column++) {
+                tmp = a[maxIndex * 3 + column];
+                a[maxIndex * 3 + column] = a[i * 3 + column];
+                a[i * 3 + column] = tmp;
             }
             recips[maxIndex] = recips[i];
         }
