@@ -20,11 +20,10 @@
  * SHAPES. the constructor sits in a `#pragma dont_inline on` region: retail calls every getter, template and copy
  *   operator out of line there while the rest of the unit inlines them. SetupGX tests the record block through the
  *   Is*Cap accessors, which lets the compiler reuse one mGXMemCap load for the test and the address.
+ * SHAPES. ReserveGXMem groups the 4-byte control records before scaling their count. The separate SRT byte
+ *   count and the map/stage subtotal reproduce retail's allocation-size calculation.
  * RESIDUALS. Init (0x805313A8): retail copies DefaultBlackColor as one aggregate (four lha, then four sth); src/gx.h
  *   declares GXColorS10::operator= out of line, so the copy here is field by field.
- *   ReserveGXMem (0x805314C4): the size sum is grouped by record size here (texture SRTs, the 4-byte records, then
- *   texture maps and TEV stages) because the per-record sum of the natural form does not fold into retail's
- *   (texSRT + indSRT) * 0x14 / (4-byte counts) << 2 shape; the grouped sum's adds still differ in order.
  *   Constructor (0x80530A50): the TEV colour loop indexes its destination where retail walks a pointer (the
  *   implicit GXColorS10 copy of request hkb-lyt#4 walks it). The mTevKCols copies call ut::Color::operator=(const
  *   GXColor&), which the map still names fn_800647A0 (g3d/g3d_anmclr.cpp's copy).
@@ -426,12 +425,13 @@ void Material::ReserveGXMem(u8 texMapNum, u8 texSRTNum, u8 texCoordGenNum, u8 te
             InitBitGXNums(&mGXMemNum);
         }
 
+        const u32 swapChanWords = tevSwapNum + chanCtrlNum;
+        const u32 srtSize = (indSRTNum + texSRTNum) * sizeof(TexSRT);
+        const u32 stageWords = (blendModeNum + matColNum) + (indStageNum + texCoordGenNum);
         mpGXMem = MEMAllocFromAllocator(
             Layout::mspAllocator,
-            sizeof(TexSRT) * (indSRTNum + texSRTNum)
-                + sizeof(u32) * (texCoordGenNum + indStageNum + matColNum + blendModeNum + chanCtrlNum + tevSwapNum
-                                 + alpCompNum)
-                + sizeof(TexMap) * texMapNum + sizeof(TevStage) * tevStageNum);
+            (srtSize + (stageWords + (alpCompNum + swapChanWords)) * sizeof(u32))
+                + (texMapNum * sizeof(TexMap) + tevStageNum * sizeof(TevStage)));
 
         if (mpGXMem) {
             mGXMemCap.texMap = texMapNum;
