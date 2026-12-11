@@ -6,7 +6,7 @@
  *   0x80284204-0x80287244 is the weapon-2 TU, 0x80287244-0x80288B98 the
  *   weapon-4/5/6 TU and 0x80288B98-0x80288CEC opens the class-7 TU (`Pl/pl_motion.cpp`).
  * FLAGS. The unit's `cflags`; the weapon-4/5/6 piece is under `#pragma optimization_level 4` (its switches test case
- *   ranges with `subi`+`cmplwi`, playbook 108; every row of that piece is 100 % with it, the weapon-2 rows at -O3).
+ *   ranges with `subi`+`cmplwi`, playbook 108; the weapon-2 rows use -O3).
  * NAMES. No `__FILE__` string covers the range; the file keeps the map's stem (unit-rename request pl-802840dc#2).
  *   GUESS (from each body, its dispatcher case and its callers): every `pl_weapon2_*`, `pl_weapon456_*`,
  *   `pl_act4_phase_ck` (registry), `pl_scan_rows_id252_ck`, `pl_gun_guard_row_latch`, `pl_act_attack_set`, `pl_act_motion_row_apply`,
@@ -16,10 +16,6 @@
  *   `pl_gun_ammo_entry_get`, `pl_act_state_enter_aim`, `pl_motion_stick_move`, `pl_gun_shot_se_req`,
  *   `pl_gun_empty_se_req`, `eft042_set`.
  * RESIDUALS. Every row is written.
- *  - `pl_weapon456_act_fire`: retail loads
- *    `shell_set_func_ptr` for a table call after the other arguments, ours first (`lwz r5` scheduled ahead of
- *    `mr r3`/`li r4`); an explicit `(*p->slot)(...)` and an inline wrapper give the same order.  The fire act also
- *    keeps the rapid-shot row index in r4 where ours uses r3.
  *  - Data: the tables are declared, not emitted (`.data` 0x37C of 0x2A58 - our jump tables only, `.sdata` none of
  *    0x28, `.sdata2` 0x80 of 0x98); the run spans the four TU pieces above, so it is claimed after the seam.
  *  - flipcheck: the 10 registry callees have no map row yet; `pl_flinch_steps_kind2`, `pl_scan_rows_guard_a/b`,
@@ -32,7 +28,11 @@
  *   keeps the raw `sth`.  Retail compares a `u16` result signed (`(s32)Get_motion_no(...)`, an `s32` local) and a
  *   `s32` flag result unsigned (`pl_part_flag2_ck(...) == 1`).
  * FLAGS. `pl_weapon2_act_shell_fire` takes a scoped `#pragma opt_common_subs off` (same size, row 100).
- * FLAGS. `pl_weapon456_act_fire` takes a scoped `#pragma opt_propagation off` (same size, raises its row).
+ * FLAGS. `pl_weapon456_act_fire` uses scoped `opt_propagation off` and `opt_common_subs off`. The latter leaves
+ *   the shell table load after the float argument (playbooks 178 and 208), with the float before the table in
+ *   the callback declaration. The act-step snapshot preserves dispatch and the byte stride stays live in r24
+ *   across the paired motion calls. A separate rapid-shot index puts the masked index in r4. Verified all 0x77C
+ *   instruction bytes and 84 relocations, including the float pool values.
  * FLAGS. `pl_weapon2_alt_act_shell_fire` takes a scoped `#pragma opt_common_subs off` (same size, row 100 %).
  */
 
@@ -1702,6 +1702,7 @@ void pl_weapon456_shot_se(_PLW* self, s32 alt)
 
 #pragma push
 #pragma opt_propagation off
+#pragma opt_common_subs off
 /* The gunner's fire act: the `index` fire motion of the form's table (or the charge motion for `mode` 1), the shot
  * at frame 4 with its sound, shell, ammo use and empty-magazine sound; rapid shots (+0x007) chain the next motion,
  * and the alternate form's indices 2/5 recoil the actor along its aim. */
@@ -1719,7 +1720,10 @@ void pl_weapon456_act_fire(_PLW* self, s32 index, s32 mode, s32 alt, u8 special)
         self->camera_lock_0x5E5 = 5;
     }
     rows = (alt == 0) ? pl_weapon456_fire_motions : pl_weapon456_alt_fire_motions;
-    switch (self->act_step_0x05) {
+    // Keep the table row's byte offset across the paired motion calls.
+    u8* motion_bytes = reinterpret_cast<u8*>(rows);
+    u8 act_step = self->act_step_0x05;
+    switch (act_step) {
     case 0:
         self->act_step_0x05++;
         self->field_0x006 = 0;
@@ -1750,8 +1754,11 @@ void pl_weapon456_act_fire(_PLW* self, s32 index, s32 mode, s32 alt, u8 special)
                 Pl_chr_set_attr_default(self, 0x4A0, 2, 0);
             }
         } else {
-            Pl_chr_set_attr_default(self, rows[index].motion, 0, 0);
-            pl_aim_motion_set(self, rows[index].up_motion, rows[index].down_motion);
+            s32 row_offset = static_cast<s32>(sizeof(*rows)) * index;
+            Pl_chr_set_attr_default(self, reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->motion, 0, 0);
+            pl_aim_motion_set(self,
+                              reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->up_motion,
+                              reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->down_motion);
             self->act_step_0x05 = 2;
         }
         if (alt == 0) {
@@ -1773,12 +1780,17 @@ void pl_weapon456_act_fire(_PLW* self, s32 index, s32 mode, s32 alt, u8 special)
     case 1:
         if (Pl_motion_end_ck(self) == 1) {
             self->act_step_0x05++;
+            s32 row_offset;
             if (mode == 1) {
-                Pl_chr_set_attr_default(self, rows[index].motion, 0, 2);
+                row_offset = static_cast<s32>(sizeof(*rows)) * index;
+                Pl_chr_set_attr_default(self, reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->motion, 0, 2);
             } else {
-                Pl_chr_set_attr_default(self, rows[index].motion, 0, 0);
+                row_offset = static_cast<s32>(sizeof(*rows)) * index;
+                Pl_chr_set_attr_default(self, reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->motion, 0, 0);
             }
-            pl_aim_motion_set(self, rows[index].up_motion, rows[index].down_motion);
+            pl_aim_motion_set(self,
+                              reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->up_motion,
+                              reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->down_motion);
         }
         break;
     case 2:
@@ -1789,17 +1801,17 @@ void pl_weapon456_act_fire(_PLW* self, s32 index, s32 mode, s32 alt, u8 special)
             camera_pl_quake2_req(self, 1);
             if (special == 0) {
                 pl_weapon456_shot_se(self, alt);
-                shell_set_func_ptr->method_0x44(self, self->held_item_kind_0x26C, shell_set_func_ptr, 1.0f);
+                shell_set_func_ptr->method_0x44(self, self->held_item_kind_0x26C, 1.0f, shell_set_func_ptr);
             } else {
                 entry = (GunAmmoEntry*)pl_gun_ammo_entry_get(self, self->held_item_kind_0x26C);
                 if (entry == 0) {
                     pl_weapon456_shot_se(self, alt);
-                    shell_set_func_ptr->method_0x44(self, self->held_item_kind_0x26C, shell_set_func_ptr, 1.0f);
+                    shell_set_func_ptr->method_0x44(self, self->held_item_kind_0x26C, 1.0f, shell_set_func_ptr);
                 } else {
                     scale = entry->power_0x02;
                     scale *= 0.01f;
                     pl_weapon456_shot_se(self, alt);
-                    shell_set_func_ptr->method_0x44(self, self->held_item_kind_0x26C, shell_set_func_ptr, scale);
+                    shell_set_func_ptr->method_0x44(self, self->held_item_kind_0x26C, scale, shell_set_func_ptr);
                 }
             }
             if (self->field_0x006 == 0) {
@@ -1879,14 +1891,17 @@ void pl_weapon456_act_fire(_PLW* self, s32 index, s32 mode, s32 alt, u8 special)
             if (Pl_frame_check(self, 1, frame, 0.0f) == 1) {
                 self->act_step_0x05 = 2;
                 self->field_0x007--;
-                next = (self->field_0x007 != 0) ? 0 : next;
+                s32 shot_index = (self->field_0x007 != 0) ? 0 : next;
                 if (self->field_0x0B6 & 0x8000) {
                     self->field_0x0B6 = (self->field_0x0B6 << 1) | 1;
                 } else {
                     self->field_0x0B6 = self->field_0x0B6 << 1;
                 }
-                Pl_chr_set_attr_default(self, rows[next].motion, 0, 0);
-                pl_aim_motion_set(self, rows[next].up_motion, rows[next].down_motion);
+                s32 row_offset = static_cast<s32>(sizeof(*rows)) * shot_index;
+                Pl_chr_set_attr_default(self, reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->motion, 0, 0);
+                pl_aim_motion_set(self,
+                                  reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->up_motion,
+                                  reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->down_motion);
             }
         }
         break;
