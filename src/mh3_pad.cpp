@@ -28,6 +28,8 @@
  *   `rso_path_table`, `stage_map_rso_table`, `rso_boot_name`) and `game_mode_nop` (an empty game-mode entry
  *   between `field_game_task_start` and `ArenaSelExec`).  Registry proposal for the
  *   foreign callee `face_buf_reset` (0x8004882C).  `SystemWork.language_0x01`, `pause_0x10` and `pad_lock_ck_0x8d8` are GUESS field names.
+ * FLAGS. `pad_wpad_read` uses scoped optimization level 4, `opt_lifetimes off` and `opt_common_subs off`.
+ *   Retail reloads the Psw base between device blocks and reuses one channel stride multiply.
  * FLAGS. `kpad_obj_copy` copies the pointer centre through an 8-byte word struct (retail pairs the two GPR loads); a `Vec2` assignment copies through `lfs`/`stfs`.
  * RESIDUALS. lang_index_set: the frontend emits `add base, idx*2` (dump 03 `add r38,r37,r35`, base first) where retail adds the index first;
  *   `+`, `(u32)` integer and index-first spellings compile to the same object.  kpad_obj_copy: the copy of `center` goes through
@@ -42,9 +44,7 @@
  *   `pad_menu_merge`, `kpad_pointer_read` and `kpad_read_dpd` (colouring), `lang_index_set` (`add` operand
  *   order).  `kpad_pointer_read`: all six
  *   declaration orders measure equal; naming `&kpad_work` as `kp` at function scope measures worse.
- *   `pad_wpad_read`: retail re-forms `Psw + chan*0x350` for the second (core/Nunchuk) half and reads
- *   `pad_probe_type` through a copy of the pad pointer; ours keeps the base (`opt_common_subs off` re-forms
- *   both the multiply and the base: worse).  `pad_fs_stick_read`: retail keeps the two s16 stick values in
+ *   `pad_fs_stick_read`: retail keeps the two s16 stick values in
  *   saved registers and re-extends them at every use; ours spills the one-element arrays to the stack.
  *   `pad_gc_stick_read`: retail stores the `rc_get_*` results without `extsb` (a `u8` getter into the `s8`
  *   arrays).  `pad_motor_start`: retail stores `time` without the `clrlwi`; `SystemWork.field_0x33` is `u8` in the
@@ -69,12 +69,12 @@
  *   is used as a bool).
  * RESIDUALS. mwcc-debugger dump, `stage_map_set`: regsim 1/1 callee-saved, 18/19 volatile, best plan cost 0; first
  *            divergence insn 26: retail `<DIFF_INSERT>` vs ours `lwz r3, lbl_807947C0@sda21`
- * FLAGS. `pad_wpad_read` takes a scoped `#pragma optimization_level 4` + `#pragma opt_lifetimes off` (size unchanged, raises its row).
  * FLAGS. kpad_read_acc takes a scoped `#pragma opt_propagation off` (same size, row 100 %).
  * FLAGS. `pad_wpad_init` takes a scoped `#pragma opt_lifetimes off`.
  * SHAPES. pad_wait_table_set bumps the source pointer in the `for` increment (`*table++` in the body schedules the bump early).
  * SHAPES. pad_menu_merge: `bit` is an `s32` mask walker (a bit index 0..15 (`o->bit`); u16 99.75, s32 99.79, size 1676 both ways).
- * SHAPES. `pad_wpad_read` declares their locals in the order the declaration hill-climb measured best.
+ * SHAPES. `pad_wpad_read` keeps separate device table locals and orders each remap loop's output, input and index
+ *   declarations to match retail register allocation (1896 B, formerly 1868 B).
  */
 
 #pragma peephole off
@@ -1191,28 +1191,33 @@ extern "C" void pad_frame_read(void)
 #pragma push
 #pragma optimization_level 4
 #pragma opt_lifetimes off
+#pragma opt_common_subs off
 /* Reads channel `chan`'s remote: probes it, copies the sample of its device and derives the button blocks. */
 extern "C" void pad_wpad_read(s32 chan)
 {
     PlayerPad* pad;
-    WPADStatus* core;
-    WPADFSStatus* fs;
+    const u16* classicButtonBits;
+    PlayerPad* remotePad;
+    u32 padOffset;
     WPADCLStatus* cl;
-    PlayerPad* probe;
-    WPADStatus* sample;
-    PadStickBlock* clb;
-    PlayerPad* pad2;
+    WPADFSStatus* fs;
+    WPADStatus* core;
+    const u16* classicButtonMap;
     PadFsBlock* fsb;
-    PlayerPad* chan_pad;
-    const u16* from;
-    const u16* to;
+    WPADStatus* sample;
+    const u16* remoteButtonBits;
+    const u16* remoteButtonMap;
+    PlayerPad* probePad;
+    PadStickBlock* clb;
+    PlayerPad* channelPad;
 
+    padOffset = chan * sizeof(PlayerPad);
     pad = &Psw[chan];
     cl = (WPADCLStatus*)pad->cl_status_0x62;
     fs = (WPADFSStatus*)pad->fs_status_0x98;
     core = (WPADStatus*)pad->core_status_0x38;
-    from = pad_btn_table_1.bit;
-    to = pad_btn_map_out;
+    classicButtonBits = pad_btn_table_1.bit;
+    classicButtonMap = pad_btn_map_out;
     clb = (PadStickBlock*)&pad->control_0x0D6;
     clb->prev = clb->hold;
     clb->stick_prev = clb->stick_hold;
@@ -1220,17 +1225,20 @@ extern "C" void pad_wpad_read(s32 chan)
         pad_wpad_clear(chan);
         return;
     }
-    Psw[chan].field_0x30 = WPADProbe(chan, &pad->mode);
+    probePad = reinterpret_cast<PlayerPad*>(reinterpret_cast<u8*>(&Psw) + padOffset);
+    probePad->field_0x30 = WPADProbe(chan, &pad->mode);
     if (chan == 0) {
-        pad_probe_result = Psw[chan].field_0x30;
-        pad_probe_type = Psw[chan].mode;
+        pad_probe_result = probePad->field_0x30;
+        const PlayerPad* modePad = reinterpret_cast<PlayerPad*>(reinterpret_cast<u8*>(&Psw) + padOffset);
+        pad_probe_type = modePad->mode;
     }
-    if ((s32)Psw[chan].field_0x30 == -2 || (u32)isMoviePlaying() == 1) {
+    if ((s32)probePad->field_0x30 == -2 || (u32)isMoviePlaying() == 1) {
         pad_wpad_busy(chan);
         return;
     }
-    if (Psw[chan].field_0x30 == 0) {
-        switch (Psw[chan].mode) {
+    if (probePad->field_0x30 == 0) {
+        const PlayerPad* modePad = reinterpret_cast<PlayerPad*>(reinterpret_cast<u8*>(&Psw) + padOffset);
+        switch (modePad->mode) {
         case 1:
             sample = &fs->core;
             break;
@@ -1245,8 +1253,18 @@ extern "C" void pad_wpad_read(s32 chan)
         WPADClampStick(chan, sample, 2);
         WPADClampAcc(chan, sample, 1);
     }
-    if (Psw[chan].field_0x30 == 0 && Psw[chan].mode == 2) {
-        clb->hold = pad_btn_remap(cl->clButton, from, to);
+    if (probePad->field_0x30 == 0 && reinterpret_cast<PlayerPad*>(reinterpret_cast<u8*>(&Psw) + padOffset)->mode == 2) {
+        u16 out;
+        u16 raw = cl->clButton;
+        s32 i;
+
+        out = 0;
+        for (i = 0; i < 16; i++) {
+            if (raw & classicButtonBits[i]) {
+                out |= classicButtonMap[i];
+            }
+        }
+        clb->hold = out;
         pad_cl_stick_read(chan, pad);
     } else {
         clb->hold = 0;
@@ -1272,24 +1290,28 @@ extern "C" void pad_wpad_read(s32 chan)
         clb->rept_count = 0;
     }
 
-    pad2 = &Psw[chan];
-    fsb = &pad2->fs_block;
-    from = pad_btn_table_2.bit;
-    to = pad_btn_map_out;
-    pad2->core_prev_0xCC = pad2->field_0xca;
+    remotePad = reinterpret_cast<PlayerPad*>(reinterpret_cast<u8*>(&Psw) + padOffset);
+    fsb = &remotePad->fs_block;
+    remoteButtonBits = pad_btn_table_2.bit;
+    remoteButtonMap = pad_btn_map_out;
+    remotePad->core_prev_0xCC = remotePad->field_0xca;
     fsb->btn.prev = fsb->btn.hold;
     fsb->btn.stick_prev = fsb->btn.stick_hold;
-    if (pad2->field_0x30 == 0) {
+    if (remotePad->field_0x30 == 0) {
+        u16 out;
         u16 raw;
+        s32 i;
 
-        if (system_w.field_0x7e4[chan] == 1 && (s8)system_w.field_0x7e0[chan] == 120) {
+        u8& pending = system_w.field_0x7e4[chan];
+        if (pending == 1 && (s8)system_w.field_0x7e0[chan] == 120) {
             WPADGetInfoAsync(chan, &pad_chan_state[chan], pad_motor_info_cb);
-            system_w.field_0x7e4[chan] = 0;
+            pending = 0;
         }
         if ((s8)system_w.field_0x7e0[chan] > 0) {
             system_w.field_0x7e0[chan]--;
         }
-        switch (Psw[chan].mode) {
+        const PlayerPad* modePad = reinterpret_cast<PlayerPad*>(reinterpret_cast<u8*>(&Psw) + padOffset);
+        switch (modePad->mode) {
         case 1:
             raw = fs->core.button;
             break;
@@ -1300,32 +1322,38 @@ extern "C" void pad_wpad_read(s32 chan)
             raw = core->button;
             break;
         }
-        pad2->field_0xca = pad_btn_remap(raw, from, to);
+        out = 0;
+        for (i = 0; i < 16; i++) {
+            if (raw & remoteButtonBits[i]) {
+                out |= remoteButtonMap[i];
+            }
+        }
+        remotePad->field_0xca = out;
     } else {
-        pad2->field_0xca = 0;
+        remotePad->field_0xca = 0;
     }
-    pad2->field_0xce = pad2->field_0xca & ~pad2->core_prev_0xCC;
-    pad2->core_release_0xD0 = pad2->core_prev_0xCC & ~pad2->field_0xca;
-    pad2->field_0xd2 = 0;
-    if (pad2->core_prev_0xCC == pad2->field_0xca) {
-        pad2->core_rept_count_0xD4++;
-        if (pad2->core_rept_count_0xD4 > 12) {
-            pad2->core_rept_count_0xD4 = 10;
-            pad2->field_0xd2 = pad2->field_0xca;
+    remotePad->field_0xce = remotePad->field_0xca & ~remotePad->core_prev_0xCC;
+    remotePad->core_release_0xD0 = remotePad->core_prev_0xCC & ~remotePad->field_0xca;
+    remotePad->field_0xd2 = 0;
+    if (remotePad->core_prev_0xCC == remotePad->field_0xca) {
+        remotePad->core_rept_count_0xD4++;
+        if (remotePad->core_rept_count_0xD4 > 12) {
+            remotePad->core_rept_count_0xD4 = 10;
+            remotePad->field_0xd2 = remotePad->field_0xca;
         }
     } else {
-        pad2->core_rept_count_0xD4 = 0;
+        remotePad->core_rept_count_0xD4 = 0;
     }
     fsb->index = (fsb->index + 1) & 0xF;
-    chan_pad = &Psw[chan];
-    if (chan_pad->field_0x30 == 0 && chan_pad->mode == 1) {
-        fsb->btn.hold = pad2->field_0xca;
-        fsb->btn.prev = pad2->core_prev_0xCC;
-        fsb->btn.trig = pad2->field_0xce;
-        fsb->btn.release = pad2->core_release_0xD0;
-        fsb->btn.rept = pad2->field_0xd2;
-        fsb->btn.rept_count = pad2->core_rept_count_0xD4;
-        pad_fs_stick_read(chan, chan_pad);
+    channelPad = reinterpret_cast<PlayerPad*>(reinterpret_cast<u8*>(&Psw) + padOffset);
+    if (channelPad->field_0x30 == 0 && channelPad->mode == 1) {
+        fsb->btn.hold = remotePad->field_0xca;
+        fsb->btn.prev = remotePad->core_prev_0xCC;
+        fsb->btn.trig = remotePad->field_0xce;
+        fsb->btn.release = remotePad->core_release_0xD0;
+        fsb->btn.rept = remotePad->field_0xd2;
+        fsb->btn.rept_count = remotePad->core_rept_count_0xD4;
+        pad_fs_stick_read(chan, channelPad);
         fsb->acc_ring[1][fsb->index].x = fs->core.accX;
         fsb->acc_ring[1][fsb->index].y = fs->core.accY;
         fsb->acc_ring[1][fsb->index].z = fs->core.accZ;
@@ -1341,7 +1369,7 @@ extern "C" void pad_wpad_read(s32 chan)
         fsb->btn.mag[0] = 0;
         fsb->acc_ring[1][fsb->index] = VEC3(0.0f, 0.0f, 0.0f);
         fsb->acc_ring[0][fsb->index] = VEC3(0.0f, 0.0f, 0.0f);
-        pad_fs_stick_read(chan, &Psw[chan]);
+        pad_fs_stick_read(chan, reinterpret_cast<PlayerPad*>(reinterpret_cast<u8*>(&Psw) + padOffset));
     }
     fsb->btn.trig = fsb->btn.hold & ~fsb->btn.prev;
     fsb->btn.release = fsb->btn.prev & ~fsb->btn.hold;
