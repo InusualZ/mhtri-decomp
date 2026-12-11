@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (315)
+## Ideas that work (317)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -324,6 +324,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 336 | [Return success inside each inlined callback branch](336-return-success-inside-inline-branches.md) | works | source-shape | Multiple callback paths share one success return in the build, but retail assigns the same result separately on each path. |
 | 337 | [Narrow an element level before subtracting resistance](337-narrow-element-level-before-subtraction.md) | works | source-shape | A signed absolute-value comparison emits two extra extsh instructions after selecting a byte or a default level. |
 | 338 | [Dispatch on the stored state while computing the next state](338-dispatch-on-stored-state.md) | works | source-shape, allocator | A state machine omits retail's byte masks on the prospective state even though the local and the state field are both bytes. |
+| 339 | [Recover allocation subtotals from the add tree](339-material-allocation-subtotals.md) | works | source-shape, allocator | An allocation uses the correct element counts and strides, but the compiler combines the counts in a different order. |
+| 340 | [Keep a shared partition offset across inlined reads](340-shared-partition-offset.md) | works | allocator, source-shape | Multiple copies of an inline helper return the same logical value in different registers, and MWCC reuses a low-memory base across calls. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
