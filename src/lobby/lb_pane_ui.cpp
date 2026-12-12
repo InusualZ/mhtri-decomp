@@ -14,8 +14,8 @@
  * FLAGS. `cflags_lobby`; `#pragma peephole off` throughout and `#pragma dont_inline on` from the panes band
  *   (0x801EC9F8-0x801F3294) on (retail keeps `fn_801ED3E8`/`fn_801ED464` out of line; `dont_inline reset` after the
  *   band restores `on`, so later bands inline nothing either), lifted around the two saved-set copies so their record
- *   copies inline and around the three step helpers (`lb_color_pane_dispatch`, `lobby_enter_seq_dispatch`,
- *   `lobby_scene_setup_dispatch`) and their callers; measured in docs/lobby.md.  Per function (playbook 108/208, each measured
+ *   copies inline and around the step helpers (`lb_color_pane_dispatch`, `lobby_enter_seq_dispatch`,
+ *   `lobby_scene_setup_dispatch`, `lb_list_equipment_slot_find`) and their callers. Per function (playbook 108/208, each measured
  *   against the unit): `optimization_level 4` on `fn_801EEDC4`, `lb_equip_set_pane_init`,
  *   `lb_entry_pane_scroll_refresh`, `lb_color_pane_step`, `lb_dye_pane_step`; `opt_common_subs off` on `fn_801EDC4C`
  *   and `lb_pane_draw`; `opt_strength_reduction off` on `lb_pane_draw` (97.51 -> 97.66, 5008 B = target).  The whole page band at `-O4` scores the same but for `lb_box_grid_draw` (-1.2 B).
@@ -110,6 +110,11 @@
  * SHAPES. `lb_my_set_list_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
  * SHAPES. lb_box_grid_draw: `count` and `marked` are `s32` holding a record count and a picked index (small values; 95.65 against 94.99 as `s16`, size 2348 B against 2356 B target, same as `s16`).
  * SHAPES. lb_entry_pane_menu_step declares its locals in the order regsim plan 1 gave (98.90 -> 99.03).
+ * SHAPES. The second item-selection step keeps the selected pouch and equipment slots in typed locals.
+ *   Retail scales the pouch index before the slot-count call and forms the equipment slot before the copy's
+ *   destination argument. The inline equipment lookup keeps the item ID by reference until both table calls finish.
+ * RESIDUALS. The second item-selection step aligns at 1820 B and 99.73%; 22 words differ in register operands.
+ *   The first divergence is instruction 7, where retail holds the reset value in r31 and this build uses r27.
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lb_choice_draw_c1 (no direct call compiles against the owner header); lb_help_num_put_c1 (direct call regresses 2 function(s), first lb_box_grid_draw 95.65 -> 95.47).
  */
 #include "types.h"
@@ -1330,6 +1335,14 @@ extern "C" s32 fn_801EDC4C(LbDigitPane* self, LbListPane* list)
 }
 #pragma pop
 
+#pragma push
+#pragma dont_inline off
+static inline s32 lb_list_equipment_slot_find(const u16& item_id)
+{
+    s32 limit = userdata_item_slot_count(lobby_world_block);
+    return item_pair_index_find(item_id, userdata_equip_item_slots_get(lobby_world_block), limit);
+}
+
 /* The pane's item-selection step machine (the second pane's variant). */
 extern "C" s32 fn_801EE1E4(LbListPane* self)
 {
@@ -1360,10 +1373,10 @@ extern "C" s32 fn_801EE1E4(LbListPane* self)
             self->move_max_0x01E = index;
             if (index > 0) {
                 pouch = userdata_pouch_get(lobby_world_block, self->side_0x005 == 0);
-                limit = userdata_item_slot_count(lobby_world_block);
-                move = item_pair_index_find(pouch[id].id, userdata_equip_item_slots_get(lobby_world_block), limit);
+                IdValue* slot = &pouch[id];
+                move = lb_list_equipment_slot_find(slot->id);
                 self->entry_max_0x022 = move;
-                self->item_id_0x024 = pouch[id].id;
+                self->item_id_0x024 = slot->id;
                 if (move < 0) {
                     self->phase_0x001 += 1;
                     limit = userdata_item_slot_count(lobby_world_block);
@@ -1412,15 +1425,14 @@ extern "C" s32 fn_801EE1E4(LbListPane* self)
                 equip_id = userdata_equip_item_id_get(lobby_world_block, id);
                 if (equip_id != 0 && userdata_pouch_room_get(lobby_world_block, equip_id, side) <= 0) {
                     self->phase_0x001 = 3;
-                    item_pair_copy(&tmp2, &userdata_equip_item_slots_get(lobby_world_block)[id]);
+                    IdValue* slot = &userdata_equip_item_slots_get(lobby_world_block)[id];
+                    item_pair_copy(&tmp2, slot);
                     item_pair_clear(&userdata_pouch_get(lobby_world_block, self->side_0x005)[id]);
                     item_take(self->item_id_0x024, self->move_max_0x01E,
                                 &userdata_pouch_get(lobby_world_block, self->side_0x005)[id], 1, 1, 0);
                     userdata_pouch_item_give(lobby_world_block, self->item_id_0x024, -self->move_max_0x01E, side, 1);
                     userdata_pouch_item_give(lobby_world_block, tmp2.id, tmp2.value, side, 1);
-                    limit = userdata_item_slot_count(lobby_world_block);
-                    self->entry_max_0x022 = item_pair_index_find(self->item_id_0x024,
-                                                        userdata_equip_item_slots_get(lobby_world_block), limit);
+                    self->entry_max_0x022 = lb_list_equipment_slot_find(self->item_id_0x024);
                     self->row_sub_0x016 = self->entry_max_0x022 / 8;
                     sysSE_stop(5);
                 } else {
@@ -1460,15 +1472,13 @@ extern "C" s32 fn_801EE1E4(LbListPane* self)
                             &userdata_pouch_get(lobby_world_block, self->side_0x005)[self->entry_max_0x022], 1, 1, 0);
                 userdata_pouch_item_give(lobby_world_block, self->item_id_0x024, -self->entry_0x020, side, 1);
             }
-            limit = userdata_item_slot_count(lobby_world_block);
-            self->entry_max_0x022 = item_pair_index_find(self->item_id_0x024, userdata_equip_item_slots_get(lobby_world_block), limit);
+            self->entry_max_0x022 = lb_list_equipment_slot_find(self->item_id_0x024);
             self->row_sub_0x016 = self->entry_max_0x022 / 8;
             self->phase_0x001 += 1;
             sysSE_stop(5);
             break;
         case 2:
-            limit = userdata_item_slot_count(lobby_world_block);
-            if (item_pair_index_find(self->item_id_0x024, userdata_equip_item_slots_get(lobby_world_block), limit) < 0) {
+            if (lb_list_equipment_slot_find(self->item_id_0x024) < 0) {
                 self->phase_0x001 -= 1;
             } else {
                 self->phase_0x001 = 0;
@@ -1486,6 +1496,7 @@ extern "C" s32 fn_801EE1E4(LbListPane* self)
     }
     return result;
 }
+#pragma pop
 
 /* Whether the entry's item is one the shop can hand over. */
 extern "C" u32 fn_801EE900(u16 item_id)

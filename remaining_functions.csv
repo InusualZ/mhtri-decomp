@@ -935,7 +935,7 @@ size_bytes,unit,function,match_percent,address
 1736,Network/PatInterface,handleNetworkState1,99.5392,0x803FE95C
 1740,menu/menu_friendlist,friend_pick_step,99.4069,0x8043F398
 1776,WPAD/WPADEncrypt,WPADiCreateKey,89.241,0x804F72C0
-1820,lobby/lb_pane_ui,fn_801EE1E4,98.8352,0x801EE1E4
+1820,lobby/lb_pane_ui,fn_801EE1E4,99.7253,0x801EE1E4
 2020,quest/quest_entry,quest_intruder_step,99.7624,0x803B0F98
 2024,homebutton/hbm_text_panel,hbmPanelDrawComposition,99.4506,0x8054734C
 2056,homebutton/hkb_cellphone,onPaneEvent__17HkbCellphoneInputFUlPCc,99.6401,0x8053E968
