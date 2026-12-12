@@ -23,8 +23,9 @@
  *   threads the case-2 idle path past the default's first test; ours lowers it signed - a (u8)/(u32) cast, case
  *   orders, an if chain and an inline helper all measured lower). snd_quest_frame_end: case 1's `req == 0` compare
  *   in cr1 (retail computes it once, ours twice) and one extra saved GPR. bgm_em_slot_select,
- *   bgm_lobby_area_update, snd_quest_frame_begin, demo_stream_stop_ck, bgm_quest_clear_frame: register colouring
- *   and one `clrlwi` before a store. .bss/.sdata end 4 bytes short of the claims (0x244/0x44 emitted,
+ *   bgm_lobby_area_update, demo_stream_stop_ck, bgm_quest_clear_frame: register colouring and one `clrlwi`
+ *   before a store.
+ *   .bss/.sdata end 4 bytes short of the claims (0x244/0x44 emitted,
  *   0x248/0x48 claimed: the alignment pad before the next unit). Not flippable yet: the registry names above
  *   must land in the map first.
  * SHAPES. The work is one static record reached through the `.sdata` pointer `bgm_ctrl` (re-read after every store
@@ -33,7 +34,10 @@
  *   complement): `(u8)(x - 5)` compiles to `subi` and loses the row. A loop that ends after three hits is
  *   `for (i < 6) { if (n >= 3) break; }`. `cond ? 1 : 2` gives retail's cntlzw/extrwi/neg/addi select.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: demo_stream_stop_ck: scope 0 order
- *   `ch2`, `up`, `ch0`.
+ *   `ch2`, `up`, `ch0`. snd_quest_frame_begin puts the two player pointer declarations on either side
+ *   of the table declaration. The idle and playing paths share the request for an environment track change.
+ *   Reading tracks[mode] for the request and current-track store keeps the byte mask at +0x2CC on the
+ *   local track's zero test and the original register for the request.
  */
 #pragma peephole off
 #pragma optimization_level 4
@@ -1342,8 +1346,10 @@ int snd_bgm_hold_ck(void) {
  * post-kill steps and the battle check). */
 void snd_quest_frame_begin(s32 mode, u8 phase, u8 sub) {
     BgmCtrl* work = bgm_ctrl;
+    _PLW* player;
     VEC3 pos;
     u8 tracks[2];
+    u8 track;
     if (work == NULL) {
         return;
     }
@@ -1366,6 +1372,7 @@ void snd_quest_frame_begin(s32 mode, u8 phase, u8 sub) {
     }
     u8 map = get_now_mapno();
     u8 (*tbl)[2];
+    _PLW* lobby_player;
     if (map == 9) {
         if (sub == 0) {
             tbl = bgm_env_tbl[8];
@@ -1419,41 +1426,46 @@ void snd_quest_frame_begin(s32 mode, u8 phase, u8 sub) {
             work->env_state = 0;
             work->env_track[0] = 0;
         }
-        if ((work->ch_state[0] == 0 || work->ch_state[0] == 4) &&
-            (work->env_state == 0 || tracks[mode] == work->env_track[0])) {
-            u8 track = tracks[mode];
-            if (track != 0) {
-                bgm_ch_req(0, track);
-                bgm_ch_req(0, 4);
-                work->ch_cur_track[0] = track;
-                work->env_state = 1;
-            } else {
-                work->env_state = 3;
+        do {
+            if (work->ch_state[0] == 0 || work->ch_state[0] == 4) {
+                if (work->env_state == 0 || work->env_track[0] == tracks[mode]) {
+                    track = tracks[mode];
+                    if (track != 0) {
+                        bgm_ch_req(0, tracks[mode]);
+                        bgm_ch_req(0, 4);
+                        work->ch_cur_track[0] = tracks[mode];
+                        work->env_state = 1;
+                    } else {
+                        work->env_state = 3;
+                    }
+                    work->env_timer = 0;
+                    work->env_track[0] = track;
+                    break;
+                }
+            } else if (work->env_track[0] == tracks[mode]) {
+                break;
             }
-            work->env_timer = 0;
-            work->env_track[0] = track;
-        } else if (work->env_track[0] != tracks[mode]) {
-            u8 track = tracks[mode];
+            track = tracks[mode];
             if (track == 0) {
                 bgm_ch_req(0, 1);
                 work->env_state = 3;
             } else {
-                bgm_ch_req(0, track);
+                bgm_ch_req(0, tracks[mode]);
                 bgm_ch_req(0, 4);
-                work->ch_cur_track[0] = track;
+                work->ch_cur_track[0] = tracks[mode];
                 work->env_state = 1;
             }
             work->env_timer = 0;
             work->env_track[0] = track;
-        }
+        } while (0);
         if (map == 0x16) {
             work->env_area = 0;
             _PLW* players = (_PLW*)get_move_work_adrs(2);
-            _PLW* player = players + (s8)my_player_no();
-            if (player != NULL && sub == 2) {
+            lobby_player = players + (s8)my_player_no();
+            if (lobby_player != NULL && sub == 2) {
                 pos = VEC3(1542.0f, 406.5f, 554.0f);
-                pos.y = player->motion_pos_0x40;
-                if (calcVecDistXZ(&pos, &player->vec_0x03C) <= 420.0f) {
+                pos.y = lobby_player->motion_pos_0x40;
+                if (calcVecDistXZ(&pos, &lobby_player->vec_0x03C) <= 420.0f) {
                     work->env_area = 1;
                 }
             }
@@ -1535,7 +1547,7 @@ void snd_quest_frame_begin(s32 mode, u8 phase, u8 sub) {
         } else {
             work->env_area = 0;
             _PLW* players = (_PLW*)get_move_work_adrs(2);
-            _PLW* player = players + (s8)my_player_no();
+            player = players + (s8)my_player_no();
             if (player != NULL && (map == 1 || map == 12) && sub == 11) {
                 pos = VEC3(5000.0f, 0.0f, 6000.0f);
                 pos.y = player->motion_pos_0x40;
