@@ -940,7 +940,6 @@ size_bytes,unit,function,match_percent,address
 1800,homebutton/hbm_kb_widget,hbmKbCandHandleInput,99.9556,0x80553848
 1820,lobby/lb_pane_ui,fn_801EE1E4,98.8352,0x801EE1E4
 1832,sound/fn_800F2A94,snd_quest_frame_begin,99.5851,0x800F4A90
-1836,KPAD/kpad,KPADiRead,97.0915,0x804C0170
 2020,quest/quest_entry,quest_intruder_step,99.7624,0x803B0F98
 2024,homebutton/hbm_text_panel,hbmPanelDrawComposition,99.4506,0x8054734C
 2056,homebutton/hkb_cellphone,onPaneEvent__17HkbCellphoneInputFUlPCc,99.6401,0x8053E968

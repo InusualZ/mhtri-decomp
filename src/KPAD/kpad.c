@@ -17,7 +17,7 @@
  * NAMES. functions: the map's SDK-style names (GUESS by shape: reset_kpad ... KPADiSamplingCallback; KPADRead is
  *   the map's). KPADSetBtnRepeat is the SDK API name; its body (the 200.0f samples-per-second scale) is a GUESS.
  *   Inline helpers clamp_acc, reset_wbc, clear_wpad_ring, calc_dpd2pos_scale, set_obj_interval, request_reset_all,
- *   calc_ex_analog, clear_wbc_weights, reset_cl_status, finish_control_dpd and get_ring_sample are GUESS
+ *   calc_ex_analog, clear_wbc_weights, reset_cl_status, finish_control_dpd, get_ring_sample and get_inside_kpad are GUESS
  *   names for code the target repeats or inlines. Types: `KPADStatus`/`KPADEXStatus`/`Vec2` follow the SDK's
  *   public header; `KPADInsideStatus`, `KPADObj`, `KPADUnifiedWpadStatus`, `KPADTrainStatus` (brake/mascon) and
  *   `KPADClampStick` are GUESS from use (offsets/sizes from the code: 0x578 stride, 0xB0 copy loop, 0x38 ring
@@ -33,10 +33,6 @@
  *     `.sdata2` and `inside_kpads` at `.bss`+0 (MWCC orders both by first use). Our object carries it (+0x88
  *     `.text`) and its 200.0f literal (`.sdata2`+0x8); a trial link with this unit Matching differs from the retail
  *     DOL only inside the open rows' bytes, so mwld strips both.
- *   - KPADiRead: `&samplingBufs[count]` is CSE'd into a saved register across the ring copy loop (target
- *     recomputes it after OSRestoreInterrupts; scoped opt pragmas do not split it), the u16 `count` argument of
- *     read_kpad_button gets a `clrlwi` the target lacks (a wider parameter costs read_kpad_button its match), and
- *     kp/samplingBufs/err/readEx take r31/r28/r29/r30 (target r26/r29/r30/r31; declaration order moves them as a block).
  *   - calc_dpd_variable: the pointer-position block loads `sec_nrm11.x` and `sec_nrm.x` in the other order and
  *     its products take other float registers; temps at block or function scope, declaration order and operand
  *     order do not move it (the `sec_nrm11`-first operand order loads `dpd_valid_fg` early, as the target does).
@@ -51,8 +47,12 @@
  *   one `last` end pointer. select_2obj_first compares and keeps `-f1` for a negative product without negating `f1`
  *   in place (an in-place negate gives `max` and the hoisted 1.0f/0.0f other float registers). KPADiSamplingCallback leaves its device-mode block for an unknown device through a
  *   `continue` of a `do { } while (0)`, and declares `kp` ahead of `uwp` (the other order swaps r29/r30).
- *   KPADiRead declares `kp` last and sets the copy pointer before the copy count. KPADiRead's probe-failure path inlines finish_control_dpd, which KPADiControlDpdCallback also calls (a later
- *   definition is not inlined).
+ *   KPADiRead computes the channel work pointer through get_inside_kpad. MWCC colours the inlined expression
+ *   into r26 and assigns samplingBufs, err and readEx to r29, r30 and r31. The unsigned copy index keeps the
+ *   initial buffer end separate from the signed expression recomputed after OSRestoreInterrupts. The ring copy
+ *   assigns the destination and count before stepping the source index back. Button repeat takes a 32-bit count
+ *   through both helpers and narrows the timer sum at the store. KPADiRead and KPADiControlDpdCallback inline
+ *   finish_control_dpd.
  */
 #include "KPAD/kpad.h"
 #include "MSL/s_cos.h"
@@ -234,7 +234,7 @@ static void reset_kpad(KPADInsideStatus* kp)
 }
 
 /* 0x804BD950 (0x1A0): Sets the repeat bit of the core and classic button words while a button is held. */
-static void calc_button_repeat(KPADInsideStatus* kp, u32 dev_type, u16 count)
+static void calc_button_repeat(KPADInsideStatus* kp, u32 dev_type, s32 count)
 {
     if (kp->status.trig != 0 || kp->status.release != 0) {
         kp->btn_repeat_time = 0;
@@ -243,7 +243,7 @@ static void calc_button_repeat(KPADInsideStatus* kp, u32 dev_type, u16 count)
             kp->status.hold |= KPAD_BUTTON_RPT;
         }
     } else if (kp->status.hold != 0) {
-        kp->btn_repeat_time += count;
+        kp->btn_repeat_time = kp->btn_repeat_time + count;
         if (kp->btn_repeat_time >= 40000) {
             kp->btn_repeat_time -= 40000;
         }
@@ -265,7 +265,7 @@ static void calc_button_repeat(KPADInsideStatus* kp, u32 dev_type, u16 count)
                 kp->status.ex_status.cl.hold |= KPAD_BUTTON_RPT;
             }
         } else if (kp->status.ex_status.cl.hold != 0) {
-            kp->btn_cl_repeat_time += count;
+            kp->btn_cl_repeat_time = kp->btn_cl_repeat_time + count;
             if (kp->btn_cl_repeat_time >= 40000) {
                 kp->btn_cl_repeat_time -= 40000;
             }
@@ -282,7 +282,7 @@ static void calc_button_repeat(KPADInsideStatus* kp, u32 dev_type, u16 count)
 }
 
 /* 0x804BDAF0 (0xA0): Latches the button words of one sample and derives the trigger and release bits. */
-static void read_kpad_button(KPADInsideStatus* kp, u32 dev_type, u16 count, u32 core_btn, u32 fs_btn, u32 cl_btn)
+static void read_kpad_button(KPADInsideStatus* kp, u32 dev_type, s32 count, u32 core_btn, u32 fs_btn, u32 cl_btn)
 {
     u32 old, change;
 
@@ -1205,6 +1205,12 @@ static inline KPADUnifiedWpadStatus* get_ring_sample(KPADInsideStatus* kp, s32 i
     return &kp->wpad_ring_bf[idx];
 }
 
+/* Returns the work record for a channel. */
+static inline KPADInsideStatus* get_inside_kpad(s32 chan)
+{
+    return &inside_kpads[chan];
+}
+
 /* 0x804C0170 (0x72C): Moves channel `chan`'s raw samples out of its ring and processes them into `samplingBufs`,
  * newest first; returns the sample count and the read state through `err`. */
 s32 KPADiRead(s32 chan, KPADStatus* samplingBufs, u32 length, s32* err, BOOL readEx)
@@ -1220,7 +1226,7 @@ s32 KPADiRead(s32 chan, KPADStatus* samplingBufs, u32 length, s32* err, BOOL rea
     s32 corrupt, dev_mismatch;
     u32 dev_type;
     u32 core_btn, fs_btn, cl_btn;
-    KPADInsideStatus* kp = &inside_kpads[chan];
+    KPADInsideStatus* kp = get_inside_kpad(chan);
 
     if (!kp_initialized) {
         read_err = KPAD_READ_ERR_INIT;
@@ -1291,9 +1297,10 @@ s32 KPADiRead(s32 chan, KPADStatus* samplingBufs, u32 length, s32* err, BOOL rea
                     } else {
                         count = 1;
                     }
-                    sp = &samplingBufs[count];
+                    sp = &samplingBufs[(u32)count];
                     i = count;
-                    idx = kp->wpad_ring_idx - count - 1;
+                    idx = kp->wpad_ring_idx - count;
+                    --idx;
                     if (idx < 0) {
                         idx = idx + kp->uni_ring_len + KPAD_RING_BUFS;
                     }
