@@ -34,11 +34,11 @@
  *  - `chat_log_lines_draw` (`shown` is an `s16` holding a u8 line count, which raises the row; size off target by 4 B: 436 B against 432 B, a `u8` is 432 B), `note_slot_find` (`want` takes r3 where retail has r0 and the three
  *    state/kind byte temporaries r0 where retail has r3; regsim's decl-order plans do not reach them), `chat_log_page_draw`: register colouring only
  *    (declaration orders searched with `permdecl`/`hill`).
- *  - `note_page_step`: retail computes `lines - 1` after the cursor store.
  *  - `.sbss`/`.bss` end 4 bytes short of the claim (alignment padding).
  * SHAPES. `note_work_frame` stores the ground height to +0x1A4 and then copies that field to +0x174 (a chained
  *   `a = b = f()` puts the `frsp` first).  A `case` range of a byte field is spelled `if ((u32)(x - lo) > n) switch (x) ... else ...` where retail
- *   lowers it to `addi`+`cmplwi` before the chain; `++`/`--` on the page cursor read through `(s8)(u8)`.
+ *   lowers it to `addi`+`cmplwi` before the chain; `note_page_step` increments the cursor before comparing it with
+ *   `lines - 1` so the subtraction follows the store. The decrement uses `(s8)(u8)` in its test.
  * RESIDUALS. mwcc-debugger dump, `note_page_draw`: regsim 0/0 callee-saved, 9/9 volatile (EXACT); first divergence
  *            insn 12: retail `cmpwi r0, 0x2` vs ours `cmplwi r0, 0x2`
  */
@@ -966,7 +966,8 @@ extern "C" s32 note_page_step(MenuSlot* slot) {
                         sysSE_req(3);
                     }
                 } else if ((trig & 2) != 0) {
-                    if ((s8)(u8)++slot->page_index == lines - 1) {
+                    ++slot->page_index;
+                    if (slot->page_index == lines - 1) {
                         chat_log_scroll(log, 1);
                         if (scroll != log->scroll_0x06) {
                             slot->page_index--;
