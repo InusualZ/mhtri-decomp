@@ -30,15 +30,14 @@
  *  - `movie_page04_draw`, `movie_page04_split_draw`, `movie_page17_draw`, `friend_card_equip_page_draw`,
  *    `friend_card_confirm_draw`: retail clears the loop counter between the table call and the copy of its result
  *    (`bl`, `li i,0`, `mr`); MWCC puts the `li` before the call or after the copy, whichever statement order is used.
- *  - `movie_page17_draw`, `friend_pick_step`: register colouring of the page count and the list locals; no declaration
- *    order among those tried reaches retail's.
+ *  - `movie_page17_draw`: register colouring of the page count.
  *  - `option_cursor_draw`: retail compares the value state before materialising 0xFFFF (`cmpwi` first); MWCC schedules
  *    the compare after it in every spelling tried (if/else, ternary, int locals).
  * FLAGS. `friend_pick_step` takes a scoped `#pragma opt_propagation off` (size unchanged, raises its row).
  * FLAGS. page17_rows_build takes a scoped `#pragma opt_loop_invariants off` (same size, row 100 %).
  * SHAPES. `movie_page17_draw` declares its locals in the order the declaration hill-climb measured best.
- * SHAPES. `friend_pick_step` declares their locals in the order the declaration hill-climb measured best.
- * SHAPES. `friend_pick_step` declares their locals in the order the regsim plan gave (the plan's order measures best).
+ * SHAPES. `friend_pick_step` uses separate list locals for the profile reply and page selection, and inlines
+ *   the pad read with a helper-local pad pointer. This gives retail's GPR allocation outside the request dispatch.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: movie_page04_draw: scope 0 order
  *   `names`, `values`, `color`, `text`, `row`, `i`, `sprites`, `msgs`, `index`.
  */
@@ -222,15 +221,25 @@ s32 movie_page18_step(MenuSlot* slot) {
     return friend_pick_step(&page18_pick_work);
 }
 
+static inline void friend_pick_input_update(FriendPickWork* work) {
+    const PlayerPad* pad = Psw;
+    if (chk_pointer() == 0) {
+        work->input_0x004 = pad->button_0x2C0.pressed_0x04 | (pad->button_0x2C0.held_0x14 & 0xF);
+    } else {
+        work->input_0x004 = 0;
+    }
+}
+
 #pragma push
 #pragma opt_propagation off
 /* 0x8043F398 (0x6CC): fetches the page's cards one by one, lets the player pick a friend, shows its card and sends
  * a friend request; 1 picked (mode 1), 2 back, 3 nothing to fetch or the request failed, 4 closed. */
 s32 friend_pick_step(FriendPickWork* work) {
+    LobbyFriendList* reply_list;
+    LobbyFriendList* page_list;
     FriendCardView* view;
     s32 ret;
     MenuScroll* scroll;
-    PlayerPad* pad;
     LobbyFriendList* list;
     const char* id;
     NetPeerCard* card;
@@ -244,12 +253,7 @@ s32 friend_pick_step(FriendPickWork* work) {
     ret = 0;
     scroll = &work->scroll_0x008;
     view = &friend_card_view;
-    pad = Psw;
-    if (chk_pointer() == 0) {
-        work->input_0x004 = pad->button_0x2C0.pressed_0x04 | (pad->button_0x2C0.held_0x14 & 0xF);
-    } else {
-        work->input_0x004 = 0;
-    }
+    friend_pick_input_update(work);
     work->moved_0x006 = 0;
     switch (work->step_0x000) {
     case 0:
@@ -281,18 +285,18 @@ s32 friend_pick_step(FriendPickWork* work) {
         if (work->result_0x10AE == 0) {
             break;
         }
-        list = work->list_0x014;
+        reply_list = work->list_0x014;
         index = work->page_top_0x10AC + work->fetched_0x10AD;
         if (work->result_0x10AE == 1) {
             row = index;
-            list->rows_0x004[row].state_0x1E = 1;
+            reply_list->rows_0x004[row].state_0x1E = 1;
         } else {
             row = index;
-            list->rows_0x004[row].state_0x1E = 0;
+            reply_list->rows_0x004[row].state_0x1E = 0;
         }
         card = &work->cards_0x01C[work->fetched_0x10AD];
-        if (strcmp(card->id_0x014, list->rows_0x004[row].id_0x14) == 0) {
-            sprintf(card->name_0x000, "%s", list->rows_0x004[row].name_0x00);
+        if (strcmp(card->id_0x014, reply_list->rows_0x004[row].id_0x14) == 0) {
+            sprintf(card->name_0x000, "%s", reply_list->rows_0x004[row].name_0x00);
             if (work->result_0x10AE == 1) {
                 copyPeerProfileCard(card);
             }
@@ -307,9 +311,9 @@ s32 friend_pick_step(FriendPickWork* work) {
         }
         break;
     case 3:
-        list = work->list_0x014;
+        page_list = work->list_0x014;
         col = scroll->col;
-        count = list->count_0x000;
+        count = page_list->count_0x000;
         if (count < col * 8) {
             fetched = 0;
         } else if (count - (col + 1) * 8 < 0) {
@@ -325,11 +329,11 @@ s32 friend_pick_step(FriendPickWork* work) {
             index = scroll->row + scroll->rows_per_page * col;
             if (index < count) {
                 sysSE_req(5);
-                work->picked_0x018 = &list->rows_0x004[index];
+                work->picked_0x018 = &page_list->rows_0x004[index];
                 if (work->mode_0x003 == 1) {
                     ret = 1;
                 } else {
-                    requestPeerProfileById(list->rows_0x004[index].id_0x14, &work->result_0x10AE, 2, index);
+                    requestPeerProfileById(page_list->rows_0x004[index].id_0x14, &work->result_0x10AE, 2, index);
                     work->step_0x000 = 4;
                 }
             } else {

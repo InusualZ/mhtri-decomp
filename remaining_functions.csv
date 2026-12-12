@@ -933,7 +933,7 @@ size_bytes,unit,function,match_percent,address
 1720,lobby/lb_menu_scratch,lb_menu_marker_update,99.407,0x8021E538
 1724,ef/eft053,eft053_slot_lever_step,99.9768,0x80368374
 1736,Network/PatInterface,handleNetworkState1,99.5392,0x803FE95C
-1740,menu/menu_friendlist,friend_pick_step,98.6782,0x8043F398
+1740,menu/menu_friendlist,friend_pick_step,99.4069,0x8043F398
 1776,WPAD/WPADEncrypt,WPADiCreateKey,89.241,0x804F72C0
 1820,lobby/lb_pane_ui,fn_801EE1E4,98.8352,0x801EE1E4
 2020,quest/quest_entry,quest_intruder_step,99.7624,0x803B0F98
