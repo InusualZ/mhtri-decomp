@@ -46,6 +46,8 @@
  *   Map rows already named (GUESS, from their bodies): the `em020_*` handlers the map carries, lobby_net_err_draw,
  *   em020_profile_send, releaseRemotePlayerParts, sendMemberJoinNotice, handleLobbyNetMessage, dropLobbyMail,
  *   addFriendNotice.  Foreign callees named by this unit are GUESS names too.
+ * SHAPES. `quest_info_sheet_draw` tests modes 4, 5 and 6 in order. Nested exclusions put the default,
+ *    mode 6 and mode 5 draws in retail order while preserving those three comparisons.
  * RESIDUALS.
  *  - `lobby_net_update`: 3044 B vs 3008 B; case 0 falls into case 1 with `i == -1` (the pre-switch value) selecting
  *    case 1's own roster-state tests, so case 0 skips them as retail's branch does: one extra compare and branch,
@@ -54,8 +56,6 @@
  *    refresh switch's hold tail sits after the switch where retail keeps it
  *    inside case 0 and cases 1/2 branch back to it (a backward jump: wall; case 2 inside an `if (0)` measured
  *    worse).  The sub-error and refresh tails are shared through `do { switch } while (0)` + `continue` (idea 183).
- *  - `quest_info_sheet_draw`: retail compares cases 4, 5, 6 but lays the bodies out default, 6, 5; our MWCC ties the
- *    compare order to the label order (every label/body permutation, `(u32)` selector and level 4 measured).
  *  - `quest_info_detail_draw`: retail keeps `clrlwi` + `cmpwi` unfused and schedules `li r3,id` after them; peephole
  *    off keeps the pair but schedules the `li` first, peephole on (applied) fuses them to `clrlwi.`.
  *  - `lobby_net_state_send`: retail re-truncates `kind` (`clrlwi r0,r30,24`) before the final test; every `kind`
@@ -287,63 +287,61 @@ void quest_info_sheet_draw(s32 mode)
             spr.color = 0xC3C3C3FF;
         draw_font(spr, (s8*)*(grades + grade - 1), 1, &pos);
     }
-    switch (mode) {
-    case 4:
-        break;
-    default:
-        get_lsp_data(0xA27, &pos);
-        spr_data_copy(&spr, get_lsp_data(0xA25, NULL));
-        ofs.x = pos.x + spr.pos.x;
-        ofs.y = pos.y + spr.pos.y;
-        draw_sprite_ary((u16*)get_menu_lsp_tbl(0xFC), &ofs);
-        if (quest_item_work_notify(1) == 1 && quest_flag_800000_ck(0) == 0) {
-            spr_data_copy(&spr, get_lsp_data(0xA23, NULL));
-            spr.color = 0x878787FF;
-            draw_font(spr, quest_info_text_get(mode, 2), 5, &pos);
-            draw_sprite_idx(0xA34, &ofs);
+    if (mode != 4) {
+        if (mode != 5) {
+            if (mode != 6) {
+                get_lsp_data(0xA27, &pos);
+                spr_data_copy(&spr, get_lsp_data(0xA25, NULL));
+                ofs.x = pos.x + spr.pos.x;
+                ofs.y = pos.y + spr.pos.y;
+                draw_sprite_ary((u16*)get_menu_lsp_tbl(0xFC), &ofs);
+                if (quest_item_work_notify(1) == 1 && quest_flag_800000_ck(0) == 0) {
+                    spr_data_copy(&spr, get_lsp_data(0xA23, NULL));
+                    spr.color = 0x878787FF;
+                    draw_font(spr, quest_info_text_get(mode, 2), 5, &pos);
+                    draw_sprite_idx(0xA34, &ofs);
+                } else {
+                    draw_font_idx(0xA23, quest_info_text_get(mode, 2), 5, &pos);
+                    draw_sprite_idx(0xA33, &ofs);
+                    draw_font_idx(0xA35, (s8*)quest_result_field_text_cur_get(0x18), 1, &ofs);
+                }
+                spr_data_copy(&spr, get_lsp_data(0xA26, NULL));
+                ofs.x = pos.x + spr.pos.x;
+                ofs.y = pos.y + spr.pos.y;
+                draw_sprite_ary((u16*)get_menu_lsp_tbl(0xFC), &ofs);
+                if (quest_item_work_notify(2) == 1 && quest_flag_800000_ck(0) == 0) {
+                    spr_data_copy(&spr, get_lsp_data(0xA24, NULL));
+                    spr.color = 0x878787FF;
+                    draw_font(spr, quest_info_text_get(mode, 3), 5, &pos);
+                    draw_sprite_idx(0xA34, &ofs);
+                } else {
+                    draw_font_idx(0xA24, quest_info_text_get(mode, 3), 5, &pos);
+                    draw_sprite_idx(0xA33, &ofs);
+                    draw_font_idx(0xA35, (s8*)quest_result_field_text_cur_get(0x19), 1, &ofs);
+                }
+            } else {
+                get_lsp_data(0xA27, &pos);
+                pos.x += 0x12;
+                pos.y += 0x14;
+                draw_sprite_ary((u16*)get_menu_lsp_tbl(0x17B), &pos);
+                draw_font_idx(0xF40, quest_info_text_get(mode, 0x1A), 1, &pos);
+            }
         } else {
-            draw_font_idx(0xA23, quest_info_text_get(mode, 2), 5, &pos);
-            draw_sprite_idx(0xA33, &ofs);
-            draw_font_idx(0xA35, (s8*)quest_result_field_text_cur_get(0x18), 1, &ofs);
+            get_lsp_data(0xAA3, &pos);
+            draw_sprite_idx(0xAA5, &pos);
+            get_lsp_data(0xAAD, &pos);
+            draw_sprite_ary((u16*)get_menu_lsp_tbl(0x108), &pos);
+            draw_sprite_idx(0xAA6, &pos);
+            draw_font_idx(0xAA4, (s8*)quest_result_field_text_cur_get(0x1A), 1, &pos);
+            get_lsp_data(0xAAE, &pos);
+            draw_sprite_ary((u16*)get_menu_lsp_tbl(0x108), &pos);
+            draw_sprite_idx(0xAA7, &pos);
+            draw_font_idx(0xAA4, (s8*)quest_result_field_text_cur_get(0x1B), 1, &pos);
+            get_lsp_data(0xAAF, &pos);
+            draw_sprite_ary((u16*)get_menu_lsp_tbl(0x108), &pos);
+            draw_sprite_idx(0xAA8, &pos);
+            draw_font_idx(0xAA4, (s8*)quest_result_field_text_cur_get(0x1C), 1, &pos);
         }
-        spr_data_copy(&spr, get_lsp_data(0xA26, NULL));
-        ofs.x = pos.x + spr.pos.x;
-        ofs.y = pos.y + spr.pos.y;
-        draw_sprite_ary((u16*)get_menu_lsp_tbl(0xFC), &ofs);
-        if (quest_item_work_notify(2) == 1 && quest_flag_800000_ck(0) == 0) {
-            spr_data_copy(&spr, get_lsp_data(0xA24, NULL));
-            spr.color = 0x878787FF;
-            draw_font(spr, quest_info_text_get(mode, 3), 5, &pos);
-            draw_sprite_idx(0xA34, &ofs);
-        } else {
-            draw_font_idx(0xA24, quest_info_text_get(mode, 3), 5, &pos);
-            draw_sprite_idx(0xA33, &ofs);
-            draw_font_idx(0xA35, (s8*)quest_result_field_text_cur_get(0x19), 1, &ofs);
-        }
-        break;
-    case 6:
-        get_lsp_data(0xA27, &pos);
-        pos.x += 0x12;
-        pos.y += 0x14;
-        draw_sprite_ary((u16*)get_menu_lsp_tbl(0x17B), &pos);
-        draw_font_idx(0xF40, quest_info_text_get(mode, 0x1A), 1, &pos);
-        break;
-    case 5:
-        get_lsp_data(0xAA3, &pos);
-        draw_sprite_idx(0xAA5, &pos);
-        get_lsp_data(0xAAD, &pos);
-        draw_sprite_ary((u16*)get_menu_lsp_tbl(0x108), &pos);
-        draw_sprite_idx(0xAA6, &pos);
-        draw_font_idx(0xAA4, (s8*)quest_result_field_text_cur_get(0x1A), 1, &pos);
-        get_lsp_data(0xAAE, &pos);
-        draw_sprite_ary((u16*)get_menu_lsp_tbl(0x108), &pos);
-        draw_sprite_idx(0xAA7, &pos);
-        draw_font_idx(0xAA4, (s8*)quest_result_field_text_cur_get(0x1B), 1, &pos);
-        get_lsp_data(0xAAF, &pos);
-        draw_sprite_ary((u16*)get_menu_lsp_tbl(0x108), &pos);
-        draw_sprite_idx(0xAA8, &pos);
-        draw_font_idx(0xAA4, (s8*)quest_result_field_text_cur_get(0x1C), 1, &pos);
-        break;
     }
     done = quest_sub_state_end_ck(1);
     get_lsp_data(0xA3E, &pos);
