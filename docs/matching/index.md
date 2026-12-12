@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (319)
+## Ideas that work (320)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -328,6 +328,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 340 | [Keep a shared partition offset across inlined reads](340-shared-partition-offset.md) | works | allocator, source-shape | Multiple copies of an inline helper return the same logical value in different registers, and MWCC reuses a low-memory base across calls. |
 | 341 | [Reverse the order of case bodies with nested exclusions](341-nested-case-exclusions.md) | works | source-shape | A switch compares three values in ascending order but draws the default path first and the remaining cases in descending order. |
 | 342 | [Preserve a byte test at the join of two track-selection paths](342-track-byte-test.md) | works | source-shape, allocator | MWCC drops a byte mask before a zero test when the same local supplies the next call argument and store. |
+| 343 | [Separate area and selection counters in an event handler](343-separate-event-loop-counters.md) | works | source-shape, allocator | The last loop swaps its counter and advancing pointer even though the earlier loops match. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
