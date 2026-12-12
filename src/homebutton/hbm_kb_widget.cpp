@@ -40,7 +40,9 @@
  * SHAPES.    An inline helper is a CSE boundary: hbmKbWidgetClearCandidateTexts loops through hbmKbCandClearTexts (the
  *            counter then takes r31 and the induction pointer r30, as retail), and hbmKbWidgetScrollPrevPage tests the
  *            first-word index through hbmKbCandHasPrev, so the index is reloaded for the calls as retail does.
- * RESIDUALS. hbmKbCandHandleInput, hbmKbCandLayout, hbmKbCandScrollBy: the loop counter and the induction pointer take
+ * SHAPES.    hbmKbCandHandleInput shares a word counter between the two area events. The final release
+ *            loop uses the separate selection index in r29 alongside the advancing pointer in r30.
+ * RESIDUALS. hbmKbCandLayout, hbmKbCandScrollBy: the loop counter and the induction pointer take
  *            each other's saved registers (hbmKbCandLayout: inline loop helpers and 200 declaration orders measured
  *            no better).
  * RESIDUALS. hbmKbWidgetShowPredictInput: the two TexMap temporaries take each other's stack slots (0x08/0x24);
@@ -2149,6 +2151,7 @@ extern "C" void hbmKbCandOnScrolled(HbmKbCandidateList* self, s32 kind, s32 delt
  * selects and reports it, releasing the area or the pressed word lets it go - while the widget takes input. */
 extern "C" void hbmKbCandHandleInput(HbmKbCandidateList* self, HbmKbPartView* sender, u32 event, const HbmKbInputEvent* input) {
     s32 i;
+    s32 word;
     if ((!self->widget->isBusy() || event == 1 || (s32)event == 0) &&
         (!hbmKbLayout(self->widget)->getPaneAnim("W_predictWindow")->v_0x018() || event == 1) &&
         !self->widget->isLocked()) {
@@ -2169,9 +2172,9 @@ extern "C" void hbmKbCandHandleInput(HbmKbCandidateList* self, HbmKbPartView* se
         case 0:
             if (sender == self->area) {
                 self->touched = 1;
-                for (i = 0; i < 20; i++) {
-                    self->texts[i]->replay();
-                    self->frames[i]->replay();
+                for (word = 0; word < 20; word++) {
+                    self->texts[word]->replay();
+                    self->frames[word]->replay();
                 }
                 hbmKbCandSelect(self, -1);
             } else if (self->pressed < 0 && self->touched) {
@@ -2199,8 +2202,8 @@ extern "C" void hbmKbCandHandleInput(HbmKbCandidateList* self, HbmKbPartView* se
         case 1:
             if (sender == self->area) {
                 self->touched = 0;
-                for (i = 0; i < 20; i++) {
-                    self->highlights[i]->setMode(2);
+                for (word = 0; word < 20; word++) {
+                    self->highlights[word]->setMode(2);
                 }
             }
             if (self->pressed >= 0) {
