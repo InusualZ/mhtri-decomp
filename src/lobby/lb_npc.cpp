@@ -74,21 +74,18 @@
  *   body's constructor (`MHchar::MHchar`) builds its vectors, resource file handle and `ResMdl` as members (pl.h).
  *   Every constructor, destructor and the CALC_MAT override row is at 100.  The base vtable row 0x805B8D80
  *   (`lb_npc_scn_obj_callback_vtable`) is this unit's own copy of the interface's vtable; g3d_scnobj defines the other.
-   15 rows below 100 (`python tools/objdiff/unitscore.py lobby/lb_npc --threshold 100`); the recorded causes:
+ *   10 rows below 100 (`python tools/objdiff/unitscore.py lobby/lb_npc --measure --threshold 100`); the recorded causes:
  *  - `lb_arm_wrestle_step`: the opponent search's found path branches to the post-switch `step == 3` test where ours
  *    `return`s to the epilogue (one branch target); no goto-free spelling reaches it (playbook 217: MWCC threads no
  *    flag or inlined return, the flag's `li`/`cmpi` survive every backend pass);
- *  - `lb_player_control`: three early branches (insns 17, 21, 24) reach a join 0x20 B from retail's (same instructions otherwise).
  *  - `lb_player_remote_follow`: the family-0 `return` group leaves a dead `b` to the epilogue after the compare tree
  *    and a `b` over it (playbook 218; the goto spelling of the function has the same two branches);
  *  - `lb_npc_act_set`, `fn_801FC810`: retail stores a `ran_suu` result into a halfword with no `clrlwi`/`extsh`;
  *    that needs a `u16` return on the declaration, which costs `fn_80203664` and `fn_80203A24` their match;
- *  - `lb_shop_sell_commit`: retail loads the row's price before the count; ours hoists the count load;
  *  - `fn_802050AC`: retail schedules `lwz r4,44(r31)` between the `(s16)(u16)` mask and the signed `/ 5`;
  *  - `fn_801FCB68`: the table and quotient registers (r5/r4) are swapped;
  *  - `fn_8020623C`: `self` and `center` take r30/r31 the other way round;
  *  - `lb_npc_ground_drop`: the second `+= 48.0f` adds with the operands' registers swapped;
- *  - `lb_shop_sell_list_draw`: the arrow flags byte takes r29 where retail shares r26 with `picked`;
  *  - `lb_npc_map_setup`: retail loads the record's first byte into r3 for the loop test;
  *  - `lb_player_menu_area_return`: the strength-reduced peer pointer and the counter are stepped in the other order;
  *   flipcheck: `.bss`/`.ctors`/`.sbss`/`.sdata` claimed, not emitted; `.data` and `.sdata2` short of the claim (the
@@ -122,7 +119,8 @@
  * SHAPES. `lb_npc_walk_blend_set` takes its frame count as `s16` (`lb_npc.h`): the `sth` then stores the raw register.
  * RESIDUALS. mwcc-debugger dump, `lb_npc_map_setup`: regsim 6/6 callee-saved, 12/13 volatile, best plan cost 0;
  *            first divergence insn 43: retail `lbz r3, 0x0(r30)` vs ours `lbz r0, 0x0(r30)`
- * SHAPES. `lb_player_control` declares their locals in the order the regsim plan gave (the plan's order measures best).
+ * SHAPES. `lb_player_control` orders its locals per the register allocation plan. The opening NPC interaction
+ *   path joins the regular interaction path at the position send (branches 17, 21 and 24).
  */
 #pragma optimization_level 4
 #include "types.h"
@@ -10298,9 +10296,8 @@ void lb_player_control(_PLW* self)
             }
             lb_act_armed_reenter(self);
         } while (0);
-
-        lobby_net_position_send(self, 0);
     }
+    lobby_net_position_send(self, 0);
 }
 
 /* 0x8020F544 - walks a remote player's act along his move target: start, keep or stop the walk/run by the
