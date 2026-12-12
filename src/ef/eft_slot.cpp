@@ -40,11 +40,13 @@
  *    once for both;
  *  - `eft_slot_linked_step`: retail narrows `state` (`clrlwi`) at the state compares and the request call, ours
  *    keeps it narrow;
- *  - `eft_slot_unbound_step`, `eft_slot_enemy_rank`, `eft_slot_linked_state_change`, `eft_slot_track_step`,
+ *  - `eft_slot_unbound_step`, `eft_slot_linked_state_change`, `eft_slot_track_step`,
  *    `eft_slot_track_recount`, `eft_slot_work_update`: register assignment only.
  *   Data: `.data`/`.sdata`/`.sdata2` byte-identical (the object's `.sdata` reads 0x1FE against the claim's 0x200).
  *   flipcheck also names `.text` 0x52F4 against the claim's 0x52F0 and two `extabindex`
  *   records in swapped order (0x80344658 `eft_slot_enemy_rank` / 0x80344DA4).
+ * SHAPES. `eft_slot_enemy_rank` names the NPC pointer within case 1 to keep it in r30. Advancing the taken
+ *   flags and work pointers before the rank counter gives the final loop its three increments in retail order.
  * SHAPES. `eft_slot_spawn` stores its first argument at +0x01 and its second at +0x00 (the retail registers); the stores were
  *   swapped, which only the register numbering showed.
  * SHAPES. A `get_move_work_max` count is held in a `u32` and narrowed at the loop compare (`(u16)max`), which keeps the
@@ -1434,7 +1436,8 @@ extern "C" void eft_slot_enemy_rank(EftSlot* slot, _ENEMY_WORK** works, s32 n)
     case 8:
         if (slot->field_0x08 == 1 && slot->field_0x0F <= 2) {
             for (i = 0; i < n; i++) {
-                if (works[i]->team == def->team_0x01) {
+                work = works[i];
+                if (work->team == def->team_0x01) {
                     works[i]->state_0x46E = 0;
                     taken[i] = 1;
                 } else if (works[i]->state_0x46F != 0xFF) {
@@ -1455,13 +1458,15 @@ extern "C" void eft_slot_enemy_rank(EftSlot* slot, _ENEMY_WORK** works, s32 n)
                         continue;
                     }
                     break;
-                case 1:
-                    if (ainpc_w.active != 0 && work->area_no == ainpc_w.field_0x1A4) {
-                        d = vec3_distance(&work->pos, &ainpc_w.vec_0x178);
+                case 1: {
+                    _AINPC_W* npc = &ainpc_w;
+                    if (npc->active != 0 && work->area_no == npc->field_0x1A4) {
+                        d = vec3_distance(&work->pos, &npc->vec_0x178);
                         break;
                     }
                     work->state_0x46E = 0xFF;
                     continue;
+                }
                 case 2:
                     other = (_ENEMY_WORK*)get_move_work_adrs(3) + slot->field_0x10;
                     if (other->active != 0 && work->area_no == other->area_no) {
@@ -1521,8 +1526,11 @@ extern "C" void eft_slot_enemy_rank(EftSlot* slot, _ENEMY_WORK** works, s32 n)
     }
     if (slot->field_0x39 < n && (spare = slot->field_0x39 - slot->field_0x38) > 0) {
         slot->field_0x37 = spare - 1;
-        for (i = 0; i <= slot->field_0x37; i++, works++) {
-            if (taken[i] == 0 && (*works)->state_0x46F != 0xFF) {
+        u8* flag;
+        s32 rank;
+
+        for (rank = 0, flag = taken; rank <= slot->field_0x37; flag++, works++, rank++) {
+            if (*flag == 0 && (*works)->state_0x46F != 0xFF) {
                 slot->field_0x37++;
             }
         }
