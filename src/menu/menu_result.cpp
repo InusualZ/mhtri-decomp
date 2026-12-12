@@ -54,7 +54,7 @@
  *    spellings found nothing better); `faint_count` is stored with an `extsb` retail lacks (the `u8`
  *    `my_faint_count_0x92` into the `s8` field; a cast measured the same); the `field_0x1E8` sum and the
  *    `item_value_total` update load their operands in another order (four spellings measured equal).
- *  - `q_result_points_page_draw`, `q_result_reward_page_draw` (cases 1 and 2 swap the row index
+ *  - `q_result_reward_page_draw` (cases 1 and 2 swap the row index
  *    and the value): register colouring only; declaration hills of 80-100 orders took what they found.
  *  - `q_result_phase_next`: retail leaves the loop by `bne exit; b top`, ours by `beq top`; `for (;;)`, `while`,
  *    `do-while`, `continue` and a return inside the loop all compile the same.
@@ -78,7 +78,9 @@
  *   pad base load. All 0x780 text bytes match retail.
  * SHAPES. `q_result_page_set` orders the declarations of the command-row index, remaining item count and command
  *   flag to give the retail r26, r21 and r18, respectively. All 0x774 text bytes match after relocation masking.
- * SHAPES. `q_result_points_page_draw` declares its locals in the order the regsim plan gave, refined by a declaration hill-climb.
+ * SHAPES. `q_result_points_page_draw` indexes the row sprite table with the displayed-row count and uses the
+ *   loop index for the total row. MWCC strength-reduces both indices to the retail pointer walks.
+ *   The initialization order and the three-point sum reproduce retail across all 0x734 text bytes.
  * SHAPES. q_result_task declares its locals in the order regsim plan 1 gave (98.24 -> 98.50).
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): Pl_cat_skill_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_room_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_count_sum_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); get_wide_offset_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
@@ -2883,12 +2885,8 @@ void q_result_reward_page_draw(QResultScreen* self)
  * faint penalty and the total, then the hunter points and the rank (with its rank-up animation). */
 void q_result_points_page_draw(QResultScreen* self)
 {
-    s32 faint_shown = 0;
-    Q_UserData* user = get_userdata();
-    u8 hunt = 0;
+    Q_UserData* user;
     u32 normal;
-    s32 i;
-    s32 value;
     _mh_ivec2_ frame_pos;
     _mh_ivec2_ row_pos;
     _mh_ivec2_ anchor;
@@ -2898,16 +2896,24 @@ void q_result_points_page_draw(QResultScreen* self)
     char count_text[0x10];
     char text[0x40];
     u8 hunt_done[2];
-    s32 total = 0;
+    s32 display_row;
+    u16 rank;
+    s32 i;
+    s32 value;
+    s32 total;
     u16 frame;
-    s32 skill_shown = 0;
-    u16* lsp;
+    s32 skill_shown;
+    s32 faint_shown;
     s32 draw_values;
     s32 have;
-    u16* total_lsp;
-    u16 rank;
+    u8 hunt;
     u8 count;
 
+    total = 0;
+    user = get_userdata();
+    skill_shown = 0;
+    faint_shown = 0;
+    hunt = 0;
     normal = q_result_phase_is_2(self) != 1;
     q_result_header_draw(self);
     get_lsp_data(0x1237, &anchor);
@@ -2918,9 +2924,7 @@ void q_result_points_page_draw(QResultScreen* self)
     value_spr.pos.x += 28;
     hunt_done[0] = 0;
     hunt_done[1] = 0;
-    lsp = q_result_item_row_lsp;
-    total_lsp = q_result_item_row_lsp;
-    for (i = 0; i < 8; i++, total_lsp++) {
+    for (i = 0, display_row = 0; i < 8; i++) {
         draw_values = 1;
         have = 0;
         count = 0;
@@ -2932,7 +2936,7 @@ void q_result_points_page_draw(QResultScreen* self)
         case 4:
         case 5:
         case 6:
-            spr_data_copy(&label, get_lsp_data(*lsp, &row_pos));
+            spr_data_copy(&label, get_lsp_data(q_result_item_row_lsp[display_row], &row_pos));
             label.pos.x -= 20;
             if (normal == 0) {
                 if (i == 0) {
@@ -2940,7 +2944,7 @@ void q_result_points_page_draw(QResultScreen* self)
                     if (self->reward_cut == 1) {
                         strcat(text, q_result_msg_string(0));
                     }
-                    value = self->point_rows[1] + self->point_rows[2] + self->point_rows[0];
+                    value = self->point_rows[0] + self->point_rows[1] + self->point_rows[2];
                     total += value;
                     have = 1;
                 }
@@ -2980,7 +2984,7 @@ void q_result_points_page_draw(QResultScreen* self)
             }
             break;
         case 7:
-            spr_data_copy(&label, get_lsp_data(*total_lsp, &row_pos));
+            spr_data_copy(&label, get_lsp_data(q_result_item_row_lsp[i], &row_pos));
             label.pos.x -= 20;
             sprintf(text, q_result_fmt_str, q_result_msg_string(8));
             value = total;
@@ -2998,7 +3002,7 @@ void q_result_points_page_draw(QResultScreen* self)
             sprintf(text, q_result_fmt_int, value);
             draw_font(value_spr, (s8*)text, 2, &anchor);
         }
-        lsp++;
+        display_row++;
     }
     draw_font_idx(0x124E, (s8*)q_result_msg_string(1), 0, &anchor);
     sprintf(text, q_result_fmt_int, user->hunter_points_0x3DE0);
