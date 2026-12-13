@@ -26,8 +26,6 @@
  *   `cockpit_notice_update` 97.8: retail sets `ofs` after the loop's pointer induction (`li r8` after `mr r7`).
  *   `ainpc_page_select_button_ck` 96.6: the inversion needs `else if (down == 0)` to stay branched (a plain `else`
  *   becomes `subfic/or/srwi`); ours keeps the redundant compare.
- * *   `hud_edge_dir_get` 99.8: the four `out->x` sums land in r3 where retail uses r0, and the unmoved branch rotates
- *   r4/r5/r6.
  *   `cockpit_msg_slot_update` 99.3: `ef/eft052.h` declares `hud_item_msg_push` returning s32 and `hud_msg_sub_set`
  *   taking u8, so ours `extsb`s the stored id and drops the `extsb` before the call; declaring s8 for both gives 100
  *   (the owner's definitions would change with it; requests hud-cockpit#3/#4).
@@ -63,7 +61,8 @@
  * RESIDUALS. mwcc-debugger dump, `ainpc_page_select_button_ck`: regsim 4/4 callee-saved, 13/13 volatile (EXACT,
  *            colouring is not the cause); first divergence insn 48: retail `<DIFF_INSERT>` vs ours `cmpwi r31, 0x0`;
  *            size differs from retail
- * SHAPES. `hud_edge_dir_get` declares their locals in the order the declaration hill-climb measured best.
+ * SHAPES. `hud_edge_dir_get` accumulates the horizontal intercept in a separate s16 x so the four
+ *   sums land in r0. The stationary path reads x before y after uv_pair_copy.
  */
 
 #include "types.h"
@@ -2016,14 +2015,16 @@ s32 hud_edge_dir_get(_mh_ivec2_* out, const _mh_ivec2_* from, const _mh_ivec2_* 
                     dir = 4;
                 } else if (out->y < 0) {
                     edge = (s16)((-to->y * dx) / dy);
-                    edge += to->x;
-                    out->x = edge;
+                    s16 x = edge;
+                    x += to->x;
+                    out->x = x;
                     out->y = 0;
                     dir = 6;
                 } else {
                     edge = (s32)(dx * (screen.y - to->y) / dy);
-                    edge += to->x;
-                    out->x = edge;
+                    s16 x = edge;
+                    x += to->x;
+                    out->x = x;
                     out->y = screen.y;
                     dir = 2;
                 }
@@ -2036,14 +2037,16 @@ s32 hud_edge_dir_get(_mh_ivec2_* out, const _mh_ivec2_* from, const _mh_ivec2_* 
                     dir = 0;
                 } else if (out->y < 0) {
                     edge = (s16)((-to->y * dx) / dy);
-                    edge += to->x;
-                    out->x = edge;
+                    s16 x = edge;
+                    x += to->x;
+                    out->x = x;
                     out->y = 0;
                     dir = 6;
                 } else {
                     edge = (s32)(dx * (screen.y - to->y) / dy);
-                    edge += to->x;
-                    out->x = edge;
+                    s16 x = edge;
+                    x += to->x;
+                    out->x = x;
                     out->y = screen.y;
                     dir = 2;
                 }
@@ -2075,8 +2078,8 @@ s32 hud_edge_dir_get(_mh_ivec2_* out, const _mh_ivec2_* from, const _mh_ivec2_* 
         }
     } else {
         uv_pair_copy(out, from);
-        top = from->y;
         near = from->x;
+        top = from->y;
         right = screen.x - near;
         bottom = screen.y - top;
         if (near < right) {
