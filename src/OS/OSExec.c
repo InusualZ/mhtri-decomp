@@ -18,7 +18,7 @@
  *    fields, the `OS_*` low-memory macros, the DVDLow* names in `DVD/dvd_broadway.h` (from the DI command shapes: open
  *    partition takes offset, ticket, certs, TMD and callback; the ticket-view variant takes seven arguments).
  * SHAPES. `OSExecPackArgsWide` declares `arg` after `base`, `table` and `str` (the regsim plan order).
- * RESIDUALS. register numbering of the six pointers of `__OSLaunchNextFirmware` (bytes and sizes equal); in
+ * RESIDUALS. In
  *    `OSExecPackArgs`/`OSExecPackArgsWide`: the page and `argv` take r29/r30 swapped (and the wide packer's
  *    argc/cursor/argument pointer other saved registers), declaration order measured without effect.  The .sbss word
  *    0x80795334 is `OSExecDataOffset` here and `lbl_80795334` in the map (rename filed).  Flip: not READY (the rows above;
@@ -35,7 +35,8 @@
  *    block address before the offset increment. A local low-memory base reloads 0x8000 in r4 after the last memcpy.
  *    The apploader callbacks and their out-parameters are declared in the reverse of their stack
  *    order.
- * SHAPES. `__OSLaunchNextFirmware` declares their locals in the order the declaration hill-climb measured best.
+ * SHAPES. `__OSLaunchNextFirmware` uses the regsim declaration order and advances the partition pointer
+ *    before the byte counter in both searches (addi r6,r6,8 before addi r5,r5,1).
  */
 
 #include "types.h"
@@ -282,18 +283,18 @@ void __OSLaunchNextFirmware(void)
     u32 tmdSize = 0;
     s32 result = -1;
     ESTicketView* ticketView;
-    OSExecPartitionHeader* header;
+    u32 mem2Base;
     OSExecPartitionEntry* table;
+    u32 mem2End;
+    OSExecPartitionHeader* header;
     OSExecPartitionEntry* partition;
     OSExecTmd* tmd;
-    OSExecPartitionEntry* entry;
     ESTicketView* views;
+    u8 i;
+    OSExecPartitionEntry* entry;
     u64 iosTitleId;
-    u32 mem2Base;
-    u32 mem2End;
     u32 limitKind;
     u32 limitValue;
-    u8 i;
 
     header = OSAllocFromMEM1ArenaLo(0x20, 0x20);
     table = OSAllocFromMEM1ArenaLo(0x800, 0x20);
@@ -337,14 +338,14 @@ void __OSLaunchNextFirmware(void)
         OS_EXEC_CHECK(942)
         partition = NULL;
         entry = table;
-        for (i = 0; i < header->groupCount; i++, entry++) {
+        for (i = 0; i < header->groupCount; entry++, i++) {
             if (entry->type == __OSBootFlag) {
                 partition = entry;
             }
         }
         if (partition == NULL) {
             entry = table + 4;
-            for (i = 0; i < header->channelCount; i++, entry++) {
+            for (i = 0; i < header->channelCount; entry++, i++) {
                 if (entry->type == __OSBootFlag) {
                     partition = entry;
                 }
