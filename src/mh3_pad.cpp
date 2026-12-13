@@ -41,7 +41,7 @@
  *   consumers use), so the `.ctors` word (0x8056F2C4) that points at the initialiser is not emitted.
  *   Register allocation or scheduling only: `pad_acc_y_delta`/`pad_fs_acc_y_delta` (r3/r4 swapped for the two sample pointers),
  *   `stage_map_set` (the flush size's constant is formed before `lbl_807947C0` loads), `pad_wpad_init`,
- *   `pad_menu_merge`, `kpad_pointer_read` and `kpad_read_dpd` (colouring), `lang_index_set` (`add` operand
+ *   `kpad_pointer_read` and `kpad_read_dpd` (colouring), `lang_index_set` (`add` operand
  *   order).  `kpad_pointer_read`: all six
  *   declaration orders measure equal; naming `&kpad_work` as `kp` at function scope measures worse.
  *   `pad_fs_stick_read`: retail keeps the two s16 stick values in
@@ -72,7 +72,8 @@
  * FLAGS. kpad_read_acc takes a scoped `#pragma opt_propagation off` (same size, row 100 %).
  * FLAGS. `pad_wpad_init` takes a scoped `#pragma opt_lifetimes off`.
  * SHAPES. pad_wait_table_set bumps the source pointer in the `for` increment (`*table++` in the body schedules the bump early).
- * SHAPES. pad_menu_merge: `bit` is an `s32` mask walker (a bit index 0..15 (`o->bit`); u16 99.75, s32 99.79, size 1676 both ways).
+ * SHAPES. pad_menu_merge widens the map fields to s32 locals and declares out before bit. This keeps
+ *   kind and out in r7/r9 for the button pass and r6/r8 for the direction pass.
  * SHAPES. `pad_wpad_read` keeps separate device table locals and orders each remap loop's output, input and index
  *   declarations to match retail register allocation (1896 B, formerly 1868 B).
  */
@@ -3114,10 +3115,10 @@ extern "C" void pad_menu_merge(u8 chan)
     const PadMapEntry* m;
     const PadOutEntry* o;
     s32 i;
-    u16 kind;
-    u16 mask;
+    s32 kind;
+    s32 mask;
+    s32 out;
     s32 bit;
-    u16 out;
     u16 dirbtn;
     u8 dir;
 
