@@ -26,11 +26,10 @@
  *   `se_req_pos_id54` / `se_req_pos_id84` / `se_req_pos_id83` / `se_req_pos_id49` (`sound/fn_800D7F54.cpp`),
  *   `eft_stage_spawn_flag` (`ef/eft_res.cpp`), `vec3_scale_in_place` (`fn_8004CAD8.cpp`), `RetireParticleAll`,
  *   `change_color_scale_eff`, `eft_water_state_ck` (`ef/effect.cpp`), `ai_npc_motion_step_ck` (`ai/ai_npc.cpp`).
- * RESIDUALS. Every row has a body; 8 rows are short of 100 %:
- *  - `eft013_setup_effect`, `eft013_setup_uv_model`, `fn_801093F4`: register colours only (retail keeps the source
- *    record and the work pointer in other callee-saved registers than ours); `eft013_setup_effect` also multiplies
- *    `get_enemy_data(...)->scale * get_em_scale(...)` with the operands swapped; `fn_801093F4` loads the colour-request
- *    scale before its last two arguments where ours loads it after them;
+ * RESIDUALS. Every row has a body; 7 rows are short of 100 %:
+ *  - `eft013_setup_effect`, `eft013_setup_uv_model`: retail keeps the source record and the work pointer in other
+ *    callee-saved registers; `eft013_setup_effect` also multiplies `get_enemy_data(...)->scale * get_em_scale(...)`
+ *    with the operands swapped;
  *  - `fn_8010B198`: retail keeps the slot flag 1 and the search's trip count 2 in callee-saved registers and colours
  *    the type's tables r20-r23 where ours takes other registers (so ours saves from r21: `_savegpr_21`/`_restgpr_21`
  *    where retail calls `_savegpr_20`/`_restgpr_20`);
@@ -62,6 +61,9 @@
  *   `pl`, `enemy`, `npc` | fn_8010B198: hoisted `joint`, `sc`, `id`, `s`; scope 0 order `i`, `slot`, `n`, `work`,
  *   `src`, `scales`, `sc`, `id`, `joint`, `ids`, `joints`, `phases`, `counts`, `max_time`, `s` | eft013_setup_effect:
  *   hoisted `pl`, `enemy`, `npc`.
+ * SHAPES. `fn_801093F4` declares the player and NPC pointers at function scope and casts the source explicitly
+ *   in types 9, 28 and 29's enemy case so MWCC keeps it in r26. The colour request passes scale before position
+ *   and flag, as in the retail call and the definition in `ef/effect.cpp`.
  */
 
 #include "types.h"
@@ -2576,6 +2578,8 @@ extern "C" void fn_801093F4(_EFT013* self) {
     nw4r::math::VEC3 pos;
     nw4r::math::MTX34 mtx;
     _GXColor color;
+    _EFT013_PL4* pl;
+    _EFT013_NPC* npc;
     _EFT013_WORK_M* work = (_EFT013_WORK_M*)self->work_0x38;
     if (--self->timer_0x0C < 0) {
         self->state_0x05++;
@@ -2598,7 +2602,7 @@ extern "C" void fn_801093F4(_EFT013* self) {
                 self->state_0x05++;
                 return;
             }
-            _EFT013_PL4* pl = (_EFT013_PL4*)self->source_0x30;
+            pl = (_EFT013_PL4*)self->source_0x30;
             switch (self->type_0x02) {
             case 9:
                 if (Pl_condition_ck((struct _PLW*)pl, 4) == 0) {
@@ -2626,7 +2630,7 @@ extern "C" void fn_801093F4(_EFT013* self) {
             break;
         }
         case 1: {
-            _ENEMY_WORK* enemy = self->source_0x30;
+            _ENEMY_WORK* enemy = static_cast<_ENEMY_WORK*>(self->source_0x30);
             if (em_work_die_ck(enemy) != 0) {
                 self->flag_0x01 = 0;
                 self->state_0x05++;
@@ -2651,7 +2655,7 @@ extern "C" void fn_801093F4(_EFT013* self) {
                 self->state_0x05++;
                 return;
             }
-            _EFT013_NPC* npc = (_EFT013_NPC*)self->source_0x30;
+            npc = (_EFT013_NPC*)self->source_0x30;
             if (ai_npc_motion_step_ck((struct _AINPC_W*)npc, work->field_0x31, work->field_0x32) == 0) {
                 self->state_0x05++;
                 self->flag_0x01 = 0;
@@ -2667,7 +2671,7 @@ extern "C" void fn_801093F4(_EFT013* self) {
     case 27:
         switch (work->state_0x28) {
         case 0: {
-            _EFT013_PL4* pl = (_EFT013_PL4*)self->source_0x30;
+            pl = (_EFT013_PL4*)self->source_0x30;
             if (eft_res_spawn_gate_ck((_EFT*)self, 0) == 0) {
                 self->flag_0x01 = 0;
                 self->state_0x05++;
@@ -2687,7 +2691,7 @@ extern "C" void fn_801093F4(_EFT013* self) {
             break;
         }
         case 2: {
-            _EFT013_NPC* npc = (_EFT013_NPC*)self->source_0x30;
+            npc = (_EFT013_NPC*)self->source_0x30;
             if (eft_res_spawn_gate_ck((_EFT*)self, 2) == 0) {
                 self->flag_0x01 = 0;
                 self->state_0x05++;
@@ -2751,7 +2755,7 @@ extern "C" void fn_801093F4(_EFT013* self) {
     case 28:
     case 29:
         if (work->state_0x28 == 0) {
-            _EFT013_PL4* pl = (_EFT013_PL4*)self->source_0x30;
+            pl = (_EFT013_PL4*)self->source_0x30;
             if (Pl_master_ck((struct _PLW*)pl) == 1) {
                 spawn_mode = eft_stage_spawn_flag((struct _PLW*)pl) | 2;
                 loop_mode = eft_stage_spawn_flag((struct _PLW*)pl) | 1;
@@ -2764,7 +2768,7 @@ extern "C" void fn_801093F4(_EFT013* self) {
         SetRootMtxTrans(work->effects[i], &self->pos_0x18);
         eft_effect_foreach_pm_scale(work->effects[i], (u32)&work->scale_0x1C, 1);
         if (effect_move(work->effects[i]) == 1) {
-            change_color_scale_eff(work->effects[0], 1, &work->color1, &color, &self->pos_0x18, 1, eft013_f32_5000);
+            change_color_scale_eff(work->effects[0], 1, &work->color1, &color, eft013_f32_5000, &self->pos_0x18, true);
             eft_res_models_spawn((_EFT*)self, (void**)&work->effects[i], loop_mode, 1, NULL);
         }
     }

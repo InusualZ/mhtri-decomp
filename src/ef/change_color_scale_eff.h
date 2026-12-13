@@ -12,7 +12,7 @@ extern "C" {
 #endif
 /* Hands a colour/scale request to every particle manager of `effect`. */
 void change_color_scale_eff(nw4r::ef::Effect* effect, u8 mode, _GXColor* color, _GXColor* color2,
-                            nw4r::math::VEC3* pos, u8 flag, f32 scale);
+                            f32 scale, nw4r::math::VEC3* pos, bool flag);
 #ifdef __cplusplus
 }
 #endif

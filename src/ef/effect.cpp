@@ -53,6 +53,7 @@
 #include "ef/effect_types.h"
 #include "ef/eft_res.h" /* eft_pro_slot_assign (rule 2) */
 #include "ef/ef_effect.h" /* ef_system_memory_manager (rule 2) */
+#include "ef/change_color_scale_eff.h"
 #include "g3d/g3d_calcmaterial.h" /* res_mat_tev_color_copy_ctor (rule 2) */
 #include "g3d/res_mat_chan_copy_ctor.h" /* res_mat_chan_copy_ctor (rule 2) */
 #include "Pl/pl_hit_sphere.h" /* PlSphere, PlCapsule, PlCapsuleBox, pl_capsule_box_set (rule 2) */
@@ -243,7 +244,6 @@ void* memcpy(void* dst, const void* src, u32 n);
 void fn_800F9A70(void* mgr, EftParticleArgs* data);
 void fn_800F9B68(EftHandle* handle, nw4r::math::VEC3* v);
 void effect_retire(EftHandle* handle, u32 flag);
-void change_color_scale_eff(void* effect, u8 mode, _GXColor* color, _GXColor* color2, f32 scale, nw4r::math::VEC3* pos, bool flag);
 }
 
 /* C++ callees: the target object references their manglings (`ran_suu__Fl`,
@@ -399,14 +399,15 @@ void change_color_eff(nw4r::ef::Effect* effect, nw4r::math::VEC3* pos, _GXColor 
 }
 
 /* 0x800F99D4 - hand a colour/scale request to every particle manager of the effect. */
-extern "C" void change_color_scale_eff(void* effect, u8 mode, _GXColor* color, _GXColor* color2, f32 scale, nw4r::math::VEC3* pos, bool flag) {
+extern "C" void change_color_scale_eff(nw4r::ef::Effect* effect, u8 mode, _GXColor* color, _GXColor* color2,
+                                       f32 scale, nw4r::math::VEC3* pos, bool flag) {
     EftParticleArgs args;
     args.mode_0x00 = mode;
     color_rgba_copy(args.color_0x01, color);
     color_rgba_copy(args.color2_0x05, color2);
     args.scale_0x0C = scale;
     args.pos_0x10 = *pos;
-    ((nw4r::ef::Effect*)effect)->ForeachParticleManager((void (*)(void*, u32))fn_800F9A70, (u32)&args, flag);
+    effect->ForeachParticleManager((void (*)(void*, u32))fn_800F9A70, (u32)&args, flag);
 }
 
 /* 0x800F9A70 - the per-manager callback `change_color_scale_eff` installs. */
