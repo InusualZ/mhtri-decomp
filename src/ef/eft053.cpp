@@ -30,12 +30,12 @@
  *    (declaration orders and moving `work`'s declaration do not reach it);
  *  - `eft053_get_shell_data`: the `vec3_scale_in_place` pointer argument is copied before the scale, retail after
  *    (`ang /= 4.0f` first moves the copy but adds an `fmr`);
- *  - `eft053_slot_lever_step`: `moved` and `tilt` swap r30/r29.
  *   Data: `.data` is emitted and matches (the 7 model lists, their pointer table, the two `Vec` tables, the six jump
  *   tables in retail order; the claim's last 4 bytes are dtk's trailing gap); `.rodata` is the shot angle initialiser
  *   (12 of 16 B, retail pads the section); `.sdata2` is emitted from the literals and is byte-identical to the
  *   claim (224 B, both int-conversion doubles included); extab/extabindex are byte-identical.
- * SHAPES. The angle conversion is one expression, `0.5f + 65536.0f * (0.01f * (45.0f * a)) / 360.0f`: its literal
+ * SHAPES. `eft053_slot_lever_step` clears tilt, master and moved in that order to match the initial loads.
+ *   The angle conversion is one expression, `0.5f + 65536.0f * (0.01f * (45.0f * a)) / 360.0f`: its literal
  *   order is the pool's order, and `eft053_shell_pos_project` keeps both arms of the angle test (with one shared arm
  *   MWCC if-converts them).  Retail's `x * 0.5f`/`x * 0.25f` with the variable first is `x / 2.0f`/`x / 4.0f` (a
  *   literal on the right of `*` is commuted to the left).  `get_move_work_max`'s count is held in a `u32` and
@@ -1219,9 +1219,9 @@ extern "C" void eft053_slot_lever_step(_EFT* self, s32 index)
 
     work = (Eft053Work*)self->work_0x38;
     VEC3 pos;
-    moved = 0;
-    master = 0;
     tilt = 0;
+    master = 0;
+    moved = 0;
     plw = (_PLW*)get_move_work_adrs(2);
     max = get_move_work_max(2);
     for (i = 0; i < (u16)max; i++, plw++) {

@@ -931,7 +931,6 @@ size_bytes,unit,function,match_percent,address
 1708,enemy/fn_80138074,ExecCallbackC__13ResUserDataAcFPQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,99.6136,0x80139B6C
 1712,menu/menu_item_effect,eft027_move,99.5444,0x8031DEB8
 1720,lobby/lb_menu_scratch,lb_menu_marker_update,99.407,0x8021E538
-1724,ef/eft053,eft053_slot_lever_step,99.9768,0x80368374
 1736,Network/PatInterface,handleNetworkState1,99.5392,0x803FE95C
 1740,menu/menu_friendlist,friend_pick_step,99.4069,0x8043F398
 1776,WPAD/WPADEncrypt,WPADiCreateKey,89.241,0x804F72C0
