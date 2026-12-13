@@ -915,12 +915,6 @@ size_bytes,unit,function,match_percent,address
 1624,enemy/em019_ai,em019_act7_rush,99.9507,0x8037C6D8
 1632,enemy/fn_802F5138,em032_frame_update,98.2843,0x802F5538
 1632,quest/quest_entry,quest_capture_reward_roll,99.1912,0x803AC6B0
-1636,homebutton/hkb_material,__ct__Q34nw4r3lyt8MaterialFPCQ44nw4r3lyt3res8MaterialRCQ34nw4r3lyt11ResBlockSet,99.4499,0x80530A50
-1648,Pl/pl_act_step,pl_condition_tick,99.733,0x802642D0
-1652,ef/eft_em_tint,eft_em_tint_model_create,98.184,0x80305C08
-1660,hud/cockpit,hud_edge_dir_get,99.7542,0x802DCE8C
-1660,sound/fn_800F2A94,bgm_ctrl_frame,93.3831,0x800F5290
-1668,OS/OSExec,__OSLaunchNextFirmware,99.235,0x804CE2B0
 1680,lobby/lb_pane_ui,lb_dye_pane_draw,99.0476,0x801FA2C8
 1684,homebutton/hbm_kb_widget,hbmKbCandLayout,98.3492,0x805520C8
 1712,menu/menu_item_effect,eft027_move,99.8949,0x8031DEB8
