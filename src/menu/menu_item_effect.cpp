@@ -10,16 +10,12 @@
  *   GUESS, from the bodies: `eft027_release`, `eft027_dispatch`, `eft027_place`, `eft027_move`, `eft027_state_step`,
  *   `eft027_retire`; the data `eft027_spots_area12`, `eft027_spots_area2`/`3`/`4`/`6`/`8`, `eft027_joints_area6`,
  *   `eft027_model_ids`.  `menu_area_fx_set` (the eft027 setter) keeps its map name.
- * RESIDUALS.
- *  - `eft027_move`: register colouring - `near`/`i` (r16/r20) swap, the joint byte and the joint-list pointer
- *    (r15/r21) swap, the 90000.0f constant and `radius` (f26/f28) swap; and the `kind` switch's case-2 test is
- *    `cmplwi` where retail has `cmpwi` (the `(u32)` switch is the one spelling that gives retail's `cmplwi` range
- *    test and size).  No declaration order (hill climb over every local), loop-variable sharing or scope reaches it,
- *    nor the enemy-reach product as `radius * r`, `radius *= r` or a separate `reach` local (all unchanged).
- *   flipcheck: `eft027_move`'s bytes (32 of 2772 `.text` bytes); `.data`/`.sdata`/`.sdata2`/extab/extabindex
- *    byte-identical.
- * SHAPES. `eft027_move` declares every local at the top; `radius` doubles as the enemy reach (retail keeps both in
- *   f28).
+ * FLAGS. Scoped optimization level 4 on `eft027_move` lowers the byte switch to cmplwi 1 followed
+ *   by cmpwi 2. Level 3 adds an eight-byte lower-bound test with the same selector.
+ * SHAPES. The joint count and selected joint are separate bytes. This lets the visibility loop use r21
+ *   while the selected joint stays in r15. The declarations follow the MWCC register allocation probe.
+ * RESIDUALS. `eft027_move` has seven differing words. The 90000.0f threshold and radius use f28 and
+ *   f26 respectively where retail uses f26 and f28. The enemy reach product also reverses its operands.
  */
 
 #include "types.h"
@@ -302,19 +298,22 @@ extern "C" void eft027_place(_EFT* self)
 
 /* 0x8031DEB8 (0x6B0): steps every part: pick a spot and an orbit, circle it, dart away from a near player or
  * enemy, then wait hidden. */
+#pragma push
+#pragma optimization_level 4
 extern "C" void eft027_move(_EFT* self)
 {
     _PLW* player;
-    s32 near;
+    s32 i;
     u16 enemy_max;
     Eft027Work* work;
     Eft027Part* part;
     _ENEMY_WORK* enemy;
-    s32 i;
+    s32 near;
     u8* joints;
     u8* p;
-    u8 joint;
     s32 j;
+    u8 joint;
+    u8 joint_count;
     s32 k;
     f32 radius;
     f32 min_radius;
@@ -343,7 +342,7 @@ extern "C" void eft027_move(_EFT* self)
             work->spot_round++;
             if (work->spot_round >= 1)
                 work->spot_round = 0;
-            switch ((u32)work->kind) {
+            switch (work->kind) {
             case 0:
             case 1:
                 min_radius = 200.0f;
@@ -360,14 +359,14 @@ extern "C" void eft027_move(_EFT* self)
             part->timer = ran_suu(1) % 30;
             part->model->field_0x2C += 0x8000;
 
-            joint = 0;
+            joint_count = 0;
             joints = work->joints;
             if (joints == NULL) {
                 joint = ran_suu(1) % 3 + 1;
             } else {
                 for (p = joints; *p != 0xFF; p++)
-                    joint++;
-                joint = joints[ran_suu(1) % joint];
+                    joint_count++;
+                joint = joints[ran_suu(1) % joint_count];
             }
             for (j = 1; j < 4; j++) {
                 if (j == joint)
@@ -440,6 +439,7 @@ extern "C" void eft027_move(_EFT* self)
         eft_res_models_spawn(self, (void**)part, 2, 1, 0);
     }
 }
+#pragma pop
 
 /* 0x8031E568 (0x10): advances the effect to its next state. */
 extern "C" void eft027_state_step(_EFT* self)
