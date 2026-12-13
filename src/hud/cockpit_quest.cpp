@@ -7,6 +7,8 @@
  *   .sdata 0x807927C0-0x80792860, .sdata2 0x8079A8E0-0x8079A9C8 (the unit's block in config/RMHE08/splits.txt).
  * FLAGS. `cflags_hud` (cflags_main + `-opt nopeephole`) plus this object's `-pool off` (configure.py); `#pragma
  *   fp_contract off` around the functions that keep retail's unfused `fmuls`+`fadds`.
+ * SHAPES. cockpit_take_menu_draw selects a TakeCountLabel with a ternary. The enum keeps the default
+ *   load between cmpwi and bge. Integer literals instead produce subfc and subfe.
  * VIEWS. `cockpit_npc_entries_update`, `cockpit_notice_hold`, `cockpit_event_notice_spawn`,
  *   `cockpit_hud_hidden_self_ck`, `cockpit_hud_hidden_ck`, `cockpit_party_elements_draw`, `cockpit_take_menu_update`,
  *   `cockpit_supply_cell_pos_get`, `cockpit_supply_notice_spawn`, `cockpit_free_play_ck` and `quest_bar_id_keep`
@@ -32,7 +34,7 @@
  *   `step`), `cockpit_item_tag_update` (the second search loop's counters),
  *   `quest_gauge_bar_draw` (the `origin.x`/`origin.y` volatile temporaries r7/r6 swapped).
  *   `cockpit_name_tags_draw`: the first `Pl_area_flag_get` result lives in r26 in retail, r25 in ours.
- *   `cockpit_take_menu_draw`, `cockpit_hunt_log_draw`, `cockpit_item_list_entry_draw`, `quest_gauge_update`,
+ *   `cockpit_hunt_log_draw`, `cockpit_item_list_entry_draw`, `quest_gauge_update`,
  *   `quest_targets_update_a`/`_b`: retail emits the default `li` of a two-constant choice between the compare and
  *   the branch (the lowering of a `?:`), ours before the compare; a `?:` of two constants one apart (or 0 and 4) is
  *   lowered branchless by initpcode (`subfc`/`subfe`), there is no such sequence anywhere in the target, and
@@ -1259,7 +1261,8 @@ void cockpit_take_menu_draw(void) {
     CockpitSlotPair pair;
     CockpitWork* work = cockpit_work;
     SysQuestMove* move;
-    u16 id;
+    enum TakeCountLabel { SingleDigit = 0xE7A, DoubleDigit = 0xE7B };
+    TakeCountLabel id;
     QuestWork* quest;
     _PLW* plw;
     u8** strs;
@@ -1299,10 +1302,7 @@ void cockpit_take_menu_draw(void) {
                         spr.color = GetMenuFontColor(1, row == quest->take_row_0x68C, rows_state, 0);
                         draw_font(spr, (s8*)ItemName(pair.id), 0, &pos);
                         sprintf(text, "%d", pair.count);
-                        id = 0xE7B;
-                        if (pair.count < 10) {
-                            id = 0xE7A;
-                        }
+                        id = pair.count < 10 ? SingleDigit : DoubleDigit;
                         spr_data_copy(&spr, get_lsp_data(id, NULL));
                         spr.color = GetMenuFontColor(1, row == quest->take_row_0x68C, rows_state, 0);
                         x = menu_text_center_x(text, (s16)(pos.x + spr.pos.x), spr.width);
