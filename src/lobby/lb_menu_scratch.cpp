@@ -14,9 +14,10 @@
  *   `lb_menu_npc_target_ck`, `lb_spot_open_ck`, `lb_menu_idle_ck`, `lb_zone_list_kind_ck`, `lb_menu_marker_update`,
  *   `lb_menu_marker_draw`, `lb_spot_net_area0..7`/`lb_spot_area1..2` (the spot lists the two area tables index),
  *   `lb_marker_frame_ids`/`lb_marker_more_ids` (the sprite rows the draw passes).
- * RESIDUALS. `lb_menu_marker_update`: the callee-saved colouring of the two candidate loops (retail: NPC counter r27,
- *   move-work count r27, cursor r28, index r29; ours r28/r29/r29/r27) and of the selection search (retail: index r6,
- *   row r3, key r4/r5; ours r3/r4/r5/r6) - local order, pointer/index loops, scoping and a by-value key do not move it.
+ * SHAPES. The two candidate loops use separate counters at function scope. The NPC index and player
+ *   count share r27, with the player cursor in r28 and its index in r29.
+ * RESIDUALS. `lb_menu_marker_update` has 30 register differences in the selection search. Retail uses
+ *   r6 for the index, r3 for the row and r4/r5 for the key. The inline loop uses r5, r6 and r4/r3.
  *   `fn_80208AC0` (`lobby/lb_npc.cpp`) keeps its map name.
  * SHAPES. The `.bss` object is defined at the foot of the file, after every use, so each access keeps its own
  *   `lis`/`addi`; the `.data` is defined after the functions so the switch table leads it, as in retail.  The
@@ -263,6 +264,10 @@ void lb_menu_marker_update(LbMenuScratch* scratch)
     LbMenuRow saved;
     _PLW* plw = scratch->plw_0x000;
     s32 busy;
+    u32 playerIndex;
+    _PLW* other;
+    u16 playerCount;
+    s32 npcIndex;
 
     if (scratch->index_0x14C >= 0) {
         lb_menu_row16_copy(&saved, &scratch->rows_0x00C[scratch->index_0x14C]);
@@ -279,22 +284,18 @@ void lb_menu_marker_update(LbMenuScratch* scratch)
     if (busy == 0) {
         if (fn_80208AC0(plw) == 0 && plw->field_0x00A != 12 && lobby_w.state_0x000 == 0) {
             f32 range = 160000.0f;
-            s32 i;
-
-            for (i = 0; i < 18; i++) {
-                if (lb_npc[i].field_0x000 != 0 && lb_npc[i].field_0x001 != 0
-                    && lb_menu_npc_target_ck((LbMenuActor*)plw, (LbMenuEntryRec*)&lb_npc[i]) == 1) {
-                    scratch->count_0x154 += lb_menu_candidate_add((LbMenuActor*)scratch->plw_0x000, 0, (LbMenuFallback*)&lb_npc[i], range, 0x2AAB);
+            for (npcIndex = 0; npcIndex < 18; npcIndex++) {
+                if (lb_npc[npcIndex].field_0x000 != 0 && lb_npc[npcIndex].field_0x001 != 0
+                    && lb_menu_npc_target_ck((LbMenuActor*)plw, (LbMenuEntryRec*)&lb_npc[npcIndex]) == 1) {
+                    scratch->count_0x154 += lb_menu_candidate_add((LbMenuActor*)scratch->plw_0x000, 0, (LbMenuFallback*)&lb_npc[npcIndex], range, 0x2AAB);
                 }
             }
         }
         if (lobby_w.state_0x000 == 0) {
             f32 range = 90000.0f;
-            _PLW* other = (_PLW*)get_move_work_adrs(2);
-            u16 count = get_move_work_max(2);
-            u32 i;
-
-            for (i = 0; i < count; i++, other++) {
+            other = (_PLW*)get_move_work_adrs(2);
+            playerCount = get_move_work_max(2);
+            for (playerIndex = 0; playerIndex < playerCount; playerIndex++, other++) {
                 if (other->slot_active != 0 && other->field_0x001 != 0 && plw->chunk_ofs != other->chunk_ofs
                     && other->field_0xB04 != 0) {
                     scratch->count_0x154 += lb_menu_candidate_add((LbMenuActor*)scratch->plw_0x000, (LbMenuActor*)other, 0, range, 0x238E);
