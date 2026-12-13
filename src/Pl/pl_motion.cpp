@@ -22,9 +22,10 @@
  *   pl_motion_res_names/_name_*, net_error_msg, net_error_code_fmt, scene_exit_point_a/b.
  *   Registry GUESS names for other units' rows are listed in their leaf headers (`names.py list --lane pl-motion`).
  * RESIDUALS. Every function is written.  Below 100 %:
- *  - quest_scene_boot, quest_scene_end, vs_scene_end: retail shares one tail between two switch cases (case 4's movie
- *    cut jumps into its close path; the end modes' case 2 reuses case 1's `scene_actors_move` call, and the versus
- *    end's case 2 reuses case 99's leave block) - a `goto` shape (rule 8); the source repeats the tail.
+ *  - quest_scene_boot and vs_scene_end: case 4's movie cut jumps into its close path; the versus end's case 2
+ *    reuses case 99's leave block. The source repeats these tails (rule 8).
+ *  - quest_scene_end: case 2 branches backward to the actor update in case 1 after the fade check.
+ *    Repeating the update measures 99.23% (1632 B vs 1620 B); a shared update after the switch measures 98.70%.
  *  - field_scene_main: the post-exit block sits after the switch in retail; the source keeps it in case 0 (ours is 408 B
  *    against 404 B; the `exit_point` if/else form places retail's `li`).
  *  - quest_scene_load, scene_area_change_step: a `case 0: case 1:` pair compares `cmplwi 1`/`cmpwi 2` in retail; the
