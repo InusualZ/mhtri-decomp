@@ -921,11 +921,9 @@ size_bytes,unit,function,match_percent,address
 1660,hud/cockpit,hud_edge_dir_get,99.7542,0x802DCE8C
 1660,sound/fn_800F2A94,bgm_ctrl_frame,93.3831,0x800F5290
 1668,OS/OSExec,__OSLaunchNextFirmware,99.235,0x804CE2B0
-1668,Pl/pl_act,pl_motion_stick_move,97.6571,0x8027A57C
 1676,mh3_pad,pad_menu_merge,99.7494,0x80044304
 1680,ef/eft013_fx,fn_801093F4,99.4286,0x801093F4
 1680,lobby/lb_pane_ui,lb_dye_pane_draw,97.3976,0x801FA2C8
-1684,Pl/pl_act,pl_item_now_usable_ck,99.9667,0x8027C208
 1684,ef/eft052,eft052_item_get_step,98.8717,0x8035A034
 1684,homebutton/hbm_kb_widget,hbmKbCandLayout,98.3492,0x805520C8
 1712,menu/menu_item_effect,eft027_move,99.8949,0x8031DEB8

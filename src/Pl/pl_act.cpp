@@ -125,8 +125,6 @@
  *  - `fn_80278144`/`pl_area_spot_valid_ck`: the early `(u32)((u8)m - 6) <= 1` exit inlines `li r3,0; b epilogue` (+8 B each)
  *    where retail shares one block through a label (rule 8; docs/pl.md);
  *  - `Pl_motion_input_ck`: the case-3/5 failures return inline where retail branches to a shared `return 0`;
- *  - `pl_motion_stick_move`: the conformant if/else-if dispatch interleaves the case tests retail lays out `switch`-shaped
- *    (the `arg2` gate inside the `for (;;)` breaks out of the loop, so a `switch` there needs the loop restructured);
  *  - `fn_8027B0BC`: six `clrlwi r0,r0,24` before the `stb`s into `q + 0x5E1` under Wii/1.0 (100 under Wii/1.3);
  *  - `fn_80279C20`: one dead `b` to the epilogue after the act gate (retail has three, ours two);
  *  - `pl_act_enter_raw`: the mask copy for the closing net-send tests sits in r3 where retail has r5 (`(s32)` and a nested
@@ -138,7 +136,7 @@
  *  - `pl_parts_set`: retail keeps the global in r6 and builds the record base in r7 (the sibling `fn_802693C4`'s spelling,
  *    a block-local reload and the declaration orders measured);
  *  - `pl_area_buff_apply`: retail gives the jump table r23 and the loop bound
- *    r30, ours the mirror (playbook 22); `pl_item_now_usable_ck`: the frame is 0x30 against retail's 0x40 (unused locals);
+ *    r30, ours the mirror (playbook 22);
  *  - `pl_target_lock_ck`: an extra `li r31,0`/`b` pair where retail shares case 2's block with the guard's edge;
  *  - `pl_kind_item_equip_find`: one or two register or block choices around the id scans
  *    (`pl_act_held_class_get` reads 100 % with `(s32)self->act_no == 0xC`; `pl_item_pouch_ok_ck` with `fn_80274DCC`
@@ -218,9 +216,13 @@
  *    (`Get_Shell_bure_type`, `pl_gun_reload_tier_get`, `pl_shell_class_get`); a constant before the index (`lbl + k + idx * 4`) makes
  *    MWCC form the base first;
  *  - `extern u8 lbl_80792150;` taken by address gives retail's `@sda21` form where an unsized array gives `lis/addi`;
- *  - `fn_802784B8`'s first case falls through into a `default:` written between the cases; `pl_motion_stick_move`'s shared
- *    tail is the `switch`'s `default:` after the last case; `pl_impact_pos_get` writes its `default:` first;
- *  - `pl_item_now_usable_ck` ends in `return 0` with an explicit `default: return 1`, and every refused path is
+ *  - `fn_802784B8`'s first case falls through into a `default:` written between the cases; `pl_impact_pos_get` writes its `default:` first;
+ *  - `pl_motion_stick_move` keeps the direction flags in the caller. In its inline helper, break reaches
+ *    the pad scan, continue reaches the shared update and return skips both. Naming the table threshold
+ *    keeps the row in r4 and the threshold in r3.
+ *  - `pl_item_now_usable_ck` passes a full 12-byte _CP_VECTOR for the hit rotation. The position begins at
+ *    sp+0x24 in the 0x40-byte frame, matching the three em_roster_area_hit_find calls.
+ *    It ends in `return 0` with an explicit `default: return 1`, and every refused path is
  *    `if (!c) return 1; break;` (the `if (c) return 0; return 1;` form if-converts; playbook 34);
  *  - `pl_target_lock_ck` writes its cases in body address order (0, 4, 2) with the range guard negated and its arms swapped;
  *  - a `cmpwi`/`bge` tree over one value is a `switch` listing every label of each run (`fn_80279C20`'s act gate,
@@ -8725,29 +8727,179 @@ extern "C" { extern u8 lbl_805C6118[]; }
 extern "C" { extern const f32 lbl_8079A080; }
 extern "C" { extern const f32 lbl_8079A0F0; }
 
+/* Read the motion flags or fall back to pad input, then apply the resulting speed and turn. */
+static inline void pl_motion_stick_input(_PLW* self, u8 mode, s32& speed, s32& dir, s32& mag, s32& step,
+                                         u8& increase, u8& decrease, u8& turnPositive, u8& turnNegative)
+{
+    u8 zoomEnd;
+    u8 zoomStart;
+    f32 zoom;
+    s32* t;
+    s32 threshold;
+
+    do {
+        switch (mode) {
+        case 0:
+            if (pl_target_lock_ck(self) != 0 ||
+                ((s32)self->unk5E6 == 0 && (u32)pl_act4_phase_ck(self, 0) == 1)) {
+                u8 c;
+                u8 r;
+                if (pl_part_flag2_ck(self, 0) != 0) {
+                    turnPositive = 1;
+                } else if (pl_part_flag2_ck(self, 1) != 0) {
+                    turnNegative = 1;
+                }
+                if (pl_part_flag2_ck(self, 2) != 0) {
+                    increase = 1;
+                } else if (pl_part_flag2_ck(self, 3) != 0) {
+                    decrease = 1;
+                }
+                r = get_cfg(self->chunk_ofs, 2);
+                if (r == 1 || r == 3) {
+                    c = turnPositive;
+                    turnPositive = turnNegative;
+                    turnNegative = c;
+                }
+                if ((u8)(r + 0xFE) <= 1) {
+                    c = increase;
+                    increase = decrease;
+                    decrease = c;
+                }
+                if ((s32)(decrease + turnNegative + (increase + turnPositive)) == 0) {
+                    return;
+                }
+                mag = 5;
+                step = 0x180;
+                continue;
+            }
+            break;
+        case 2:
+            if ((s32)self->unk5E6 == 0) {
+                u8 r;
+                u8 c;
+                if (pl_part_flag_ck(self, 0x38) != 0) {
+                    turnPositive = 1;
+                } else if (pl_part_flag_ck(self, 0x39) != 0) {
+                    turnNegative = 1;
+                }
+                if (pl_part_flag_ck(self, 0x3A) != 0) {
+                    increase = 1;
+                } else if (pl_part_flag_ck(self, 0x3B) != 0) {
+                    decrease = 1;
+                }
+                r = get_cfg(self->chunk_ofs, 2);
+                if (r == 1 || r == 3) {
+                    c = turnPositive;
+                    turnPositive = turnNegative;
+                    turnNegative = c;
+                }
+                if ((u8)(r + 0xFE) <= 1) {
+                    c = increase;
+                    increase = decrease;
+                    decrease = c;
+                }
+                if ((s32)(decrease + turnNegative + (increase + turnPositive)) == 0) {
+                    return;
+                }
+                mag = 5;
+                step = 0x200;
+                continue;
+            }
+            break;
+        default:
+            break;
+        }
+        if ((s32)self->unk5E5 != 0 || (s32)self->unk5E6 != 0) {
+            u16 w = self->field_0x0C8;
+            u8 r;
+            u8 c;
+            if ((s32)(w & 0x3C00) != 0 && (u16)self->part_tbl_b_0xD4[0] >= 0x32) {
+                if ((s32)(w & 0x2000) != 0) {
+                    turnPositive = 1;
+                } else if ((s32)(w & 0x1000) != 0) {
+                    turnNegative = 1;
+                }
+                if ((s32)(w & 0x800) != 0) {
+                    increase = 1;
+                } else if ((s32)(w & 0x400) != 0) {
+                    decrease = 1;
+                }
+                r = get_cfg(self->chunk_ofs, 9);
+                if (r == 1 || r == 3) {
+                    c = turnPositive;
+                    turnPositive = turnNegative;
+                    turnNegative = c;
+                }
+                if ((u8)(r + 0xFE) <= 1) {
+                    c = increase;
+                    increase = decrease;
+                    decrease = c;
+                }
+                zoom = lbl_8079A080;
+                camera_aim_zoom_get(self, &zoomStart, &zoomEnd, &zoom);
+                mag = 1;
+                step = 0x4C;
+                t = (s32*)lbl_805C6118;
+                while ((threshold = t[0]) != -1) {
+                    if ((s32)self->part_tbl_b_0xD4[0] >= threshold) {
+                        f32 a = (f32)t[1];
+                        f32 m = zoom * ((f32)t[2] - a);
+                        mag = (s32)(a + m);
+                        f32 b = (f32)t[3];
+                        f32 s = zoom * ((f32)t[4] - b);
+                        step = (s32)(b + s);
+                        break;
+                    }
+                    t += 5;
+                }
+            }
+        }
+    } while (0);
+
+    s32 horizontal = turnPositive + turnNegative;
+    if (horizontal != 0 && (s32)(increase + decrease) != 0) {
+        step = (s32)(lbl_8079A0F0 * (f32)step);
+        mag = (s32)(lbl_8079A0F0 * (f32)mag);
+        if (mag < 1) {
+            mag = 1;
+        }
+    }
+    if (horizontal != 0) {
+        dir = mag;
+        if ((s32)turnPositive == 0) {
+            dir = -mag;
+        }
+        self->unk5E5 = 5;
+    }
+    if ((s32)increase != 0) {
+        self->unk5E5 = 0xA;
+        speed += step;
+    }
+    if ((s32)decrease != 0) {
+        self->unk5E5 = 0xA;
+        speed -= step;
+    }
+}
+
 /* 0x8027A57C: resolves one motion's stick input into movement - the four pad-direction flags, the direction and
  * magnitude the move table interpolates for the current speed, and the per-motion write-back. */
-extern "C" void pl_motion_stick_move(_PLW* self, u16 arg1, u8 arg2)
+extern "C" void pl_motion_stick_move(_PLW* self, u16 motion, u8 mode)
 {
-    u8 sp9;
-    u8 sp8;
-    f32 spC;
-    s32* t;
     s32 mag, dir, speed, step;
-    u8 f27, f26, f25, f24;
-    f27 = 0;
-    f26 = 0;
-    f25 = 0;
-    f24 = 0;
+    u8 increase, decrease, turnPositive, turnNegative;
+    increase = 0;
+    decrease = 0;
+    turnPositive = 0;
+    turnNegative = 0;
     mag = 0;
     dir = 0;
     step = 0;
-    speed = *(s32*)((u8*)self + 0xA8);
+    speed = self->field_0x0A8;
 
     if (Pl_master_ck(self) == 0) {
         return;
     }
-    if (arg1 != (u16)Get_motion_no(self)) {
+    if (motion != (u16)Get_motion_no(self)) {
         return;
     }
     if ((s8)self->unk36A != 0) {
@@ -8756,169 +8908,31 @@ extern "C" void pl_motion_stick_move(_PLW* self, u16 arg1, u8 arg2)
     if ((s32)self->unk5E5 != 0 || (s32)self->unk5E6 != 0) {
         self->unk5E5 = 0xA;
     }
-    for (;;) {
+    do {
         if ((s32)self->unk5E5 == 0 && (s32)self->unk5E6 == 0) {
             if ((u32)pl_id_bit_ck(self, 0xB) == 1) {
                 break;
             }
-            if (arg2 == 0) {
+            switch (mode) {
+            case 0:
                 if (!(self->field_0x00A == 4 || pl_target_lock_ck(self) != 0)) {
-                    break;
+                    continue;
                 }
-            } else if (arg2 == 2) {
+                break;
+            case 2:
                 if (pl_part_flag_ck(self, 0x37) == 0) {
-                    break;
+                    continue;
                 }
+                break;
             }
         }
-        switch (arg2) {
-        case 0:
-            if (pl_target_lock_ck(self) != 0 ||
-                ((s32)self->unk5E6 == 0 && (u32)pl_act4_phase_ck(self, 0) == 1)) {
-                u8 c;
-                u8 r;
-                if (pl_part_flag2_ck(self, 0) != 0) {
-                    f25 = 1;
-                } else if (pl_part_flag2_ck(self, 1) != 0) {
-                    f24 = 1;
-                }
-                if (pl_part_flag2_ck(self, 2) != 0) {
-                    f27 = 1;
-                } else if (pl_part_flag2_ck(self, 3) != 0) {
-                    f26 = 1;
-                }
-                r = get_cfg(self->chunk_ofs, 2);
-                if (r == 1 || r == 3) {
-                    c = f25;
-                    f25 = f24;
-                    f24 = c;
-                }
-                if ((u8)(r + 0xFE) <= 1) {
-                    c = f27;
-                    f27 = f26;
-                    f26 = c;
-                }
-                mag = 5;
-                if ((s32)(f26 + f24 + (f27 + f25)) != 0) {
-                    step = 0x180;
-                }
-            }
-            break;
-        case 2:
-            if ((s32)self->unk5E6 == 0) {
-                u8 r;
-                u8 c;
-                if (pl_part_flag_ck(self, 0x38) != 0) {
-                    f25 = 1;
-                } else if (pl_part_flag_ck(self, 0x39) != 0) {
-                    f24 = 1;
-                }
-                if (pl_part_flag_ck(self, 0x3A) != 0) {
-                    f27 = 1;
-                } else if (pl_part_flag_ck(self, 0x3B) != 0) {
-                    f26 = 1;
-                }
-                r = get_cfg(self->chunk_ofs, 2);
-                if (r == 1 || r == 3) {
-                    c = f25;
-                    f25 = f24;
-                    f24 = c;
-                }
-                if ((u8)(r + 0xFE) <= 1) {
-                    c = f27;
-                    f27 = f26;
-                    f26 = c;
-                }
-                mag = 5;
-                if ((s32)(f26 + f24 + (f27 + f25)) != 0) {
-                    step = 0x200;
-                }
-            }
-            break;
-        default:
-            break;
-        }
-        if (mag == 0) {
-            /* `mag` is still 0 only when no case arm fired: that is this unit's rule-8 replacement for the
-             * `block_53` edge, and the pad scan below is what retail's label reached. */
-            if ((s32)self->unk5E5 != 0 || (s32)self->unk5E6 != 0) {
-                u16 w = *(u16*)((u8*)self + 0xC8);
-                u8 r;
-                u8 c;
-                if ((s32)(w & 0x3C00) != 0 && (u16)*(u16*)((u8*)self + 0xD4) >= 0x32) {
-                    if ((s32)(w & 0x2000) != 0) {
-                        f25 = 1;
-                    } else if ((s32)(w & 0x1000) != 0) {
-                        f24 = 1;
-                    }
-                    if ((s32)(w & 0x800) != 0) {
-                        f27 = 1;
-                    } else if ((s32)(w & 0x400) != 0) {
-                        f26 = 1;
-                    }
-                    r = get_cfg(self->chunk_ofs, 9);
-                    if (r == 1 || r == 3) {
-                        c = f25;
-                        f25 = f24;
-                        f24 = c;
-                    }
-                    if ((u8)(r + 0xFE) <= 1) {
-                        c = f27;
-                        f27 = f26;
-                        f26 = c;
-                    }
-                    spC = lbl_8079A080;
-                    camera_aim_zoom_get(self, &sp9, &sp8, &spC);
-                    mag = 1;
-                    step = 0x4C;
-                    t = (s32*)lbl_805C6118;
-                    while (t[0] != -1) {
-                        if ((s32)*(u16*)((u8*)self + 0xD4) >= t[0]) {
-                            f32 a = (f32)t[1];
-                            f32 m = spC * ((f32)t[2] - a);
-                            mag = (s32)(a + m);
-                            f32 b = (f32)t[3];
-                            f32 s = spC * ((f32)t[4] - b);
-                            step = (s32)(b + s);
-                            break;
-                        }
-                        t += 5;
-                    }
-                }
-            }
-        {
-            s32 c = f25 + f24;
-                if (c != 0 && (s32)(f27 + f26) != 0) {
-                    step = (s32)(lbl_8079A0F0 * (f32)step);
-                    mag = (s32)(lbl_8079A0F0 * (f32)mag);
-                    if (mag < 1) {
-                        mag = 1;
-                    }
-                }
-                if (c != 0) {
-                    dir = mag;
-                    if ((s32)f25 == 0) {
-                        dir = -mag;
-                    }
-                    self->unk5E5 = 5;
-                }
-                if ((s32)f27 != 0) {
-                    self->unk5E5 = 0xA;
-                    speed += step;
-                }
-                if ((s32)f26 != 0) {
-                    self->unk5E5 = 0xA;
-                    speed -= step;
-                }
-            }
-        }
-        break;
-    }
-    switch (arg2) {
+        pl_motion_stick_input(self, mode, speed, dir, mag, step, increase, decrease, turnPositive, turnNegative);
+    } while (0);
+    switch (mode) {
     case 0:
-        *(s32*)((u8*)self + 0xA8) = speed;
+        self->field_0x0A8 = speed;
         fn_8027A000(self, dir);
-        switch (arg1) {
+        switch (motion) {
         case 0x3E9:
             pl_aim_motion_set(self, 0x406, 0x407);
             return;
@@ -8928,17 +8942,17 @@ extern "C" void pl_motion_stick_move(_PLW* self, u16 arg1, u8 arg2)
         }
         break;
     case 1:
-        *(s32*)((u8*)self + 0xA8) = speed;
+        self->field_0x0A8 = speed;
         fn_8027A044(self, (s16)(dir << 6));
         return;
     case 2: {
-        *(s32*)((u8*)self + 0xA8) = speed;
-        u16 m = *(u16*)((u8*)self + 0x38);
+        self->field_0x0A8 = speed;
+        u16 m = self->field_0x038;
         u16 d = speed - m;
         if ((u32)(d - 0x4001) <= 0x3FFF) {
-            *(s32*)((u8*)self + 0xA8) = m + 0x4000;
+            self->field_0x0A8 = m + 0x4000;
         } else if ((u32)(d - 0x8000) <= 0x3FFF) {
-            *(s32*)((u8*)self + 0xA8) = m - 0x4000;
+            self->field_0x0A8 = m - 0x4000;
         }
         fn_8027A08C(self, (s8)dir);
         break;
@@ -9627,12 +9641,12 @@ extern "C" void pl_impact_pos_get(_PLW* self, nw4r::math::VEC3* out)
 /* 0x8027C208: the action-class gate - whether the actor may start the given action id. */
 extern "C" s32 pl_item_now_usable_ck(_PLW* self, u16 arg1)
 {
-    nw4r::math::VEC3 sp24;
-    s32 sp18;
-    s32 sp14;
-    s32 sp10;
-    s32 spC;
-    s16 sp8;
+    nw4r::math::VEC3 hitPosition;
+    _CP_VECTOR hitRotation;
+    s32 hitWord;
+    s32 weaponId;
+    s32 weaponWord;
+    s16 hitKind;
     if (self->field_0x00A == 7) {
         if (arg1 == 0x15B) {
             if ((u32)self->act_no <= 1U) {
@@ -9672,8 +9686,8 @@ extern "C" s32 pl_item_now_usable_ck(_PLW* self, u16 arg1)
     case 0x23:
     case 0x24:
         if (em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, (nw4r::math::VEC3*)&self->motion_pos_0x3C,
-                                    &sp8, &sp24, (_CP_VECTOR*)&sp18, &sp14) != 0xFFFFU &&
-            sp8 == 3) {
+                                    &hitKind, &hitPosition, &hitRotation, &hitWord) != 0xFFFFU &&
+            hitKind == 3) {
             return 1;
         }
         break;
@@ -9684,8 +9698,8 @@ extern "C" s32 pl_item_now_usable_ck(_PLW* self, u16 arg1)
             return 0;
         }
         if (em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, (nw4r::math::VEC3*)&self->motion_pos_0x3C,
-                                    &sp8, &sp24, (_CP_VECTOR*)&sp18, &sp14) != 0xFFFFU &&
-            sp8 == 4) {
+                                    &hitKind, &hitPosition, &hitRotation, &hitWord) != 0xFFFFU &&
+            hitKind == 4) {
             return 1;
         }
         break;
@@ -9703,8 +9717,8 @@ extern "C" s32 pl_item_now_usable_ck(_PLW* self, u16 arg1)
             return 0;
         }
         if (em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, (nw4r::math::VEC3*)&self->motion_pos_0x3C,
-                                    &sp8, &sp24, (_CP_VECTOR*)&sp18, &sp14) != 0xFFFFU &&
-            sp8 == 5) {
+                                    &hitKind, &hitPosition, &hitRotation, &hitWord) != 0xFFFFU &&
+            hitKind == 5) {
             return 1;
         }
         break;
@@ -9825,12 +9839,12 @@ extern "C" s32 pl_item_now_usable_ck(_PLW* self, u16 arg1)
             return 0;
         }
     case 0x17C:
-        if (pl_stg_weapon_near_find(self, &sp24, &sp10, &spC) == 1) {
+        if (pl_stg_weapon_near_find(self, &hitPosition, &weaponId, &weaponWord) == 1) {
             return 1;
         }
         break;
     case 0x247:
-        if (pl_stg_weapon_near_find(self, &sp24, &sp10, &spC) == 5) {
+        if (pl_stg_weapon_near_find(self, &hitPosition, &weaponId, &weaponWord) == 5) {
             return 1;
         }
         break;
