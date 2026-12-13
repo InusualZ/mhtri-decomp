@@ -16,14 +16,15 @@
  *     (`ef/fn_803066F0.c`'s `eft041_model_create`, `ef/fn_8030681C.cpp`'s `eft041_move`..`eft041_kill`): the
  *     dispatcher and its four state bodies are one family in every other effect of the band; no pool word pins them
  *     (seam request seam-eft-em#1).
- *   - `eft_em_tint_model_create`: retail loads the speed table's row pointer (r5) before the `0.0f` arguments and
- *     keeps the type in r4, ours the reverse; the case-0 loop's counter, piece pointer and part tables take
- *     r17/r14/r18,r20,r21 in retail against r18/r17/r20,r21,r14.  No gain from a row-pointer or float local,
- *     fall-before-speed, the inverted group test, an `s32`/`u32` `kind`, the declaration permutes, `s8` `part`/`end`,
- *     a second counter or a `while` loop.
+ * FLAGS. Scoped `opt_dead_assignments off` in `eft_em_tint_model_create` puts the case-0 counter,
+ *   piece pointer and end/mid/first tables in r17/r14/r18/r20/r21. With the pass enabled they take
+ *   r18/r17/r20/r21/r14, changing 18 instructions from +0x3C4 at the same 0x674 bytes.
+ * SHAPES. Reuse one row pointer for the launch speed and fall step. MWCC loads the speed row into r5
+ *   before setting up the zero arguments and keeps the type in r4. The degrees local puts the rotation
+ *   arguments in retail order.
  * SHAPES. The debris pieces are indexed (`work->pieces_0x04[i]`), not walked by pointer.  `eft_em_tint_create` takes
- *   its float before the colour and frame count.  The case-0 hide branch counts with `end` and stops at `part`
- *   (the show branch the other way round).
+ *   its float before the colour and frame count. The case-0 loops use the midpoint both as the first range's
+ *   bound and the second range's start.
  */
 #include "types.h"
 #include "ef.h"
@@ -285,6 +286,8 @@ void eft_em_tint_dispatch(_EFT* self) {
     }
 }
 
+#pragma push
+#pragma opt_dead_assignments off
 /* 0x80305C08 (0x674): places the debris on its joint, creates its effect (the splash variant under water) and its
  * piece models, launches each piece in a random direction and picks the pieces' visible parts. */
 void eft_em_tint_model_create(_EFT* self) {
@@ -296,6 +299,7 @@ void eft_em_tint_model_create(_EFT* self) {
     s32 end;
     u8 type;
     s32 part;
+    const f32* row;
 
     nw4r::math::VEC3 vel;
     nw4r::math::VEC3 ofs;
@@ -350,13 +354,18 @@ void eft_em_tint_model_create(_EFT* self) {
         work->pieces_0x04[i].model_0x04->field_0x2C = ran_suu(0);
         work->pieces_0x04[i].model_0x04->field_0x30 = ran_suu(0);
         if (i < eft_tint_group_a_counts[self->type_0x02]) {
-            setVector3(&vel, 0.0f, 0.0f, eft_tint_speed_a[kind][self->type_0x02]);
-            work->fall_0xD0 = eft_tint_fall_a[kind][self->type_0x02];
+            row = eft_tint_speed_a[kind];
+            setVector3(&vel, 0.0f, 0.0f, row[self->type_0x02]);
+            row = eft_tint_fall_a[kind];
+            work->fall_0xD0 = row[self->type_0x02];
         } else {
-            setVector3(&vel, 0.0f, 0.0f, eft_tint_speed_b[kind][self->type_0x02]);
-            work->fall_0xD0 = eft_tint_fall_b[kind][self->type_0x02];
+            row = eft_tint_speed_b[kind];
+            setVector3(&vel, 0.0f, 0.0f, row[self->type_0x02]);
+            row = eft_tint_fall_b[kind];
+            work->fall_0xD0 = row[self->type_0x02];
         }
-        rotVecX(&vel, 0xC000 - (u16)(0.5f + 65536.0f * (f32)(u32)(ran_suu(0) % 60) / 360.0f));
+        u32 degrees = ran_suu(0) % 60;
+        rotVecX(&vel, 0xC000 - (u16)(0.5f + 65536.0f * (f32)degrees / 360.0f));
         rotVecY(&vel, ran_suu(0));
         *(nw4r::math::VEC3*)&work->pieces_0x04[i].vel_0x08 = vel;
     }
@@ -364,19 +373,17 @@ void eft_em_tint_model_create(_EFT* self) {
     case 0:
         for (i = 0; i < work->count_0x00; i++) {
             if (ran_suu(0) & 1) {
-                for (part = eft_tint_part_first[self->type_0x02]; part < (end = eft_tint_part_mid[self->type_0x02]);
-                     part++) {
+                for (part = eft_tint_part_first[self->type_0x02]; part < eft_tint_part_mid[self->type_0x02]; part++) {
                     work->pieces_0x04[i].model_0x04->setVisibility(part, 1);
                 }
-                for (; end < eft_tint_part_end[self->type_0x02]; end++) {
+                for (end = eft_tint_part_mid[self->type_0x02]; end < eft_tint_part_end[self->type_0x02]; end++) {
                     work->pieces_0x04[i].model_0x04->setVisibility(end, 0);
                 }
             } else {
-                for (end = eft_tint_part_first[self->type_0x02]; end < (part = eft_tint_part_mid[self->type_0x02]);
-                     end++) {
+                for (end = eft_tint_part_first[self->type_0x02]; end < eft_tint_part_mid[self->type_0x02]; end++) {
                     work->pieces_0x04[i].model_0x04->setVisibility(end, 0);
                 }
-                for (; part < eft_tint_part_end[self->type_0x02]; part++) {
+                for (part = eft_tint_part_mid[self->type_0x02]; part < eft_tint_part_end[self->type_0x02]; part++) {
                     work->pieces_0x04[i].model_0x04->setVisibility(part, 1);
                 }
             }
@@ -412,6 +419,7 @@ void eft_em_tint_model_create(_EFT* self) {
     self->flag_0x01 = 1;
     eft_em_tint_move(self);
 }
+#pragma pop
 
 /* 0x8030627C (0x294): after the record's delay, moves each piece (drag, fall, spin), fades it out over the last 10
  * frames, and runs and tints the effect; the record ends when its timer runs out. */
