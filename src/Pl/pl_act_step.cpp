@@ -33,12 +33,13 @@
  *   `buff_b_level_0x44D`, `buff_timer_0x46A`, `hold_timer_0x66A`, `frame_b_0x024`, `entry_hold_0x012`.
  *   GUESS (from the body): `pl_facing_turn_set` (sets both facing words +0x058/+0x0A8 to the +0x398 base turned by
  *   its argument; `pl_act_knockback_enter` turns the actor by 0 or 0x8000 with it).
+ * SHAPES. `pl_condition_tick` combines the act-kind 6 and 8/9 exits. The last test branches over the
+ *   shared return block (bgt followed by b), restoring the 1648-byte body.
  * RESIDUALS. Every function is written.  `GetItemData` keeps the local `u8*` view: `menu/menu_item.h` and
- *   `ai/ai_npc.h` both define `_HIT_W`.  22 functions partial; the lowest is `pl_act_net_hook_main`.
+ *   `ai/ai_npc.h` both define `_HIT_W`.  19 functions partial; the lowest is `pl_act_net_hook_main`.
  *   Recorded causes:
  *  - `pl_frame_post_step`: retail tests the master check with `bne` over a `b` to the epilogue; every `if`, `switch`
  *    and inline-helper spelling of the early return folds it into one `beq`;
- *  - `pl_condition_tick`: the act-kind 8/9 return keeps `bgt` over a `b` (the same fold);
  *  - `pl_act_status_step`: one extra `clrlwi` before the `+0x5C4` nibble store, and the cap/health compare takes
  *    r0/r3 the other way round (`health < cap` measured lower);
  *  - `pl_scan_act_select`: row 3/24's `flags == 24` test branches into row 16's body (`beq`) where ours repeats the
@@ -15896,19 +15897,17 @@ void pl_condition_tick(_PLW* self) {
             self->field_0x3DC |= 0x100000;
         }
         act_kind = self->field_0x00A;
-        if (act_kind != 6) {
-            if ((u8)(act_kind + 248) <= 1) {
+        if (act_kind == 6 || (u8)(act_kind + 248) <= 1) {
+            return;
+        }
+        if (self->kind_0x09 != 2 && pl_act_held_ck(self) != 1) {
+            self->field_0x389 = 1;
+            if ((s32)self->frame_0x020 % 8 == 0 && Pl_cat_skill_ck(self, 47) == 0 &&
+                (u32)pl_act_gauge_step_unlatched(self, -1, NULL) == 1) {
                 return;
             }
-            if (self->kind_0x09 != 2 && pl_act_held_ck(self) != 1) {
-                self->field_0x389 = 1;
-                if ((s32)self->frame_0x020 % 8 == 0 && Pl_cat_skill_ck(self, 47) == 0 &&
-                    (u32)pl_act_gauge_step_unlatched(self, -1, NULL) == 1) {
-                    return;
-                }
-                if (self->frame_0x020 % 16 == 0) {
-                    eft004_set_pl2(self, 39, 255, pl_frame_window_1, pl_float_zero, pl_float_zero, 0);
-                }
+            if (self->frame_0x020 % 16 == 0) {
+                eft004_set_pl2(self, 39, 255, pl_frame_window_1, pl_float_zero, pl_float_zero, 0);
             }
         }
     } else if ((self->field_0x5A4 & 0x400) != 0 && Pl_Skill_ck(self, 1) == 0) {
