@@ -42,9 +42,8 @@
  *            first-word index through hbmKbCandHasPrev, so the index is reloaded for the calls as retail does.
  * SHAPES.    hbmKbCandHandleInput shares a word counter between the two area events. The final release
  *            loop uses the separate selection index in r29 alongside the advancing pointer in r30.
- * RESIDUALS. hbmKbCandLayout, hbmKbCandScrollBy: the loop counter and the induction pointer take
- *            each other's saved registers (hbmKbCandLayout: inline loop helpers and 200 declaration orders measured
- *            no better).
+ * RESIDUALS. hbmKbCandScrollBy swaps the loop counter and induction pointer.
+ *            hbmKbCandLayout still differs in register allocation, starting with self in r27 instead of r26.
  * RESIDUALS. hbmKbWidgetShowPredictInput: the two TexMap temporaries take each other's stack slots (0x08/0x24);
  *            renaming them or negating the test measured no better.
  * SHAPES.    hbmKbCandSetWords indexes `self->words->words[i]` at each use in the second loop (a `word` local swaps r4/r5).
@@ -97,8 +96,8 @@
  *            divergence insn 10: retail `<DIFF_INSERT>` vs ours `beq 0x20c`
  * FLAGS. hbmKbCandDraw: scoped `#pragma opt_lifetimes off` (98.36 -> 98.48, size equal).
  * FLAGS. `hbmKbWidgetCreateParts` takes scoped `#pragma opt_loop_invariants off` and `#pragma opt_strength_reduction off`.
- * SHAPES. `hbmKbCandLayout` declares their locals in the order the declaration hill-climb measured best.
- * SHAPES. `hbmKbCandLayout` declares their locals in the order the regsim plan gave (the plan's order measures best).
+ * SHAPES. `hbmKbCandLayout` selects the last whole word with one conditional expression. Sharing
+ *   the store at +0x1EC gives retail's 1684 bytes. The two directions have separate slot counters.
  */
 
 #include "types.h"
@@ -1811,38 +1810,39 @@ extern "C" void hbmKbCandLayout(HbmKbCandidateList* self) {
     f32 x = self->scroll;
     f32 left = self->area->pane->mTranslate.x;
     f32 areaWidth = self->area->pane->mSize.width;
+    s32 previousSlot;
     s32 i;
-    s32 index;
     s32 slot;
+    s32 index;
     s32 selected = self->selected;
+    nw4r::lyt::Pane* frame;
     bool whole;
 
     for (i = 0; i < 20; i++) {
         HbmKbTextPane* text = self->texts[i]->pane;
-        nw4r::lyt::Pane* frame = self->frames[i]->pane;
+        frame = self->frames[i]->pane;
         const nw4r::lyt::Size size = text->GetSize();
         text->SetString(L"", 0);
         text->SetVisible(false);
         hbmKbSetPaneSize(frame, nw4r::lyt::Size(0.0f, size.height));
     }
 
-    slot = 20;
+    previousSlot = 20;
     index = self->window->isPaged() ? self->first : 0;
     while (x > 0.0f) {
-        nw4r::lyt::Pane* frame;
         HbmKbTextPane* text;
         f32 width;
         f32 pos;
         if (index == 0) {
             break;
         }
-        slot--;
+        previousSlot--;
         index--;
-        if (slot < 0) {
-            slot = 19;
+        if (previousSlot < 0) {
+            previousSlot = 19;
         }
-        text = self->texts[slot]->pane;
-        frame = self->frames[slot]->pane;
+        text = self->texts[previousSlot]->pane;
+        frame = self->frames[previousSlot]->pane;
         text->SetString(self->words->words[index], 0);
         text->SetVisible(true);
         const nw4r::lyt::Size size = text->GetSize();
@@ -1855,9 +1855,9 @@ extern "C" void hbmKbCandLayout(HbmKbCandidateList* self) {
         hbmKbSetPaneTranslate(text, HbmKbVec2(pos, 0.0f));
         hbmKbSetPaneTranslate(frame, HbmKbVec2(pos, 0.0f));
         if (index == selected) {
-            self->highlights[slot]->setMode(1);
+            self->highlights[previousSlot]->setMode(1);
         } else {
-            self->highlights[slot]->setMode(2);
+            self->highlights[previousSlot]->setMode(2);
         }
     }
     self->shownFirst = index;
@@ -1867,7 +1867,6 @@ extern "C" void hbmKbCandLayout(HbmKbCandidateList* self) {
     x = self->scroll;
     while (x < areaWidth) {
         HbmKbTextPane* text;
-        nw4r::lyt::Pane* frame;
         f32 width;
         f32 pos;
         if (index == self->count) {
@@ -1908,11 +1907,7 @@ extern "C" void hbmKbCandLayout(HbmKbCandidateList* self) {
     if (!(x - margin <= areaWidth) && hbmKbShownCount(self) != 1) {
         whole = false;
     }
-    if (whole) {
-        self->lastWhole = self->shownLast;
-    } else {
-        self->lastWhole = self->shownLast - 1;
-    }
+    self->lastWhole = whole ? self->shownLast : self->shownLast - 1;
     self->tailOffset = x;
 }
 
