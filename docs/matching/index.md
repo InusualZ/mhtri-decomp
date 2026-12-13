@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (321)
+## Ideas that work (322)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -330,6 +330,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 342 | [Preserve a byte test at the join of two track-selection paths](342-track-byte-test.md) | works | source-shape, allocator | MWCC drops a byte mask before a zero test when the same local supplies the next call argument and store. |
 | 343 | [Separate area and selection counters in an event handler](343-separate-event-loop-counters.md) | works | source-shape, allocator | The last loop swaps its counter and advancing pointer even though the earlier loops match. |
 | 344 | [Keep a table reload while sharing a later sentinel load](344-selective-loop-reloads.md) | works | source-shape, pragma | Disabling common subexpression elimination restores a loop load but adds another unwanted load later in the function. |
+| 345 | [Use an inline helper for three exits from a switch](345-three-switch-exits.md) | works | source-shape, allocator | A motion switch can take the fallback path, skip to the shared update, or skip the update and reach the caller's write-back. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
