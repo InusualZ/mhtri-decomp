@@ -99,8 +99,10 @@
  * RESIDUALS. mwcc-debugger dump, `fn_801EDB34`: regsim 2/7 callee-saved, 7/7 volatile, best plan cost 7; first
  *            divergence insn 24: retail `mr r29, r3` vs ours `mr r30, r3`; the kept declaration permutation moves it closer;
  *            the plan's backend temporary (`mr r48,r3`) is not nameable
- * RESIDUALS. lb_dye_pane_draw: retail keeps the two loop counters unmasked and narrows at each use (`u32 i` with `(u8)i` uses measures 97.00 against 97.52), passes `lit` to
- *   `lb_list_row_draw` without a `clrlwi` (an `s32 lit` measures 95.50) and stores `sel_id_0x014` through `clrlwi 16` (a `u16` field measures 97.33).
+ * RESIDUALS. lb_dye_pane_draw loads the player and forms the equipment base before loading and scaling
+ *   the slot index. Retail reverses those two pairs of instructions. The other 416 words match.
+ * SHAPES. lb_dye_pane_draw separates the part and grid highlights. Narrowing the part index in the comparison
+ *   keeps it in r4 for lb_dye_part_ck. Inlining lb_dye_slots forms the array base before the indexed add.
  * SHAPES. lb_dye_inner_draw: `count` is a `u32` holding `fn_801F3EDC`'s page count (a few tens at most); the loop bound
  *   narrows it with `(u16)` as retail does.
  * SHAPES. `lb_equip_box_wear_step` declares `entry` after `id` (regsim plan 1); `lb_color_pane_draw` takes the hill-climbed declaration order.
@@ -7933,27 +7935,37 @@ namespace s_801F3294 {
 extern "C" {
 
 
+#pragma push
+#pragma dont_inline off
+static inline ::_EQUIP* lb_dye_slots(::_PLW* player)
+{
+    return player->equipA;
+}
+
 /* 0x801FA2C8 (0x690): the dye pane: the armour piece list (each piece's dye state), or the colour grid of the picked
  * piece with the free cell picking its colour off the frame buffer, the colour's swatch and the help line. */
 void lb_dye_pane_draw(LbPage* self)
 {
+    u8 i;
     _SPR_DATA_ spr;
     _mh_ivec2_ base;
     _mh_ivec2_ origin;
     _mh_ivec2_ pos;
     u32 color;
-    const s16* cells;
     ::_EQUIP* equip;
-    u16 frame;
-    u16 anim;
-    u16 count;
-    s16 picked;
-    u8 i;
-    u8 selected;
-    u8 dye;
+    bool gridLit;
     bool lit;
-    bool enabled;
+    u8 selected;
+    u32 part;
     bool locked;
+    u16 anim;
+    const s16* cells;
+    u16 frame;
+    const u16* partRows;
+    u32 count;
+    s16 picked;
+    u8 dye;
+    bool enabled;
     s16 help;
 
     if ((u32)(self->state_0x000 - 1) > 1) {
@@ -7961,10 +7973,12 @@ void lb_dye_pane_draw(LbPage* self)
             get_lsp_data(0x1C7D, &pos);
             draw_sprite_ary(lb_dye_pane_frame, &pos);
             get_lsp_data(0x1C76, &base);
-            i = 0;
+            part = 0;
+            partRows = lb_dye_part_lsp;
             do {
-                lit = self->part_0x004 == i;
-                if (lb_dye_part_ck((::_PLW*)self->next_0x028, (u16)i) == 1) {
+                u8 partIndex;
+                lit = self->part_0x004 == (partIndex = (u8)part);
+                if (lb_dye_part_ck((::_PLW*)self->next_0x028, (u16)partIndex) == 1) {
                     enabled = 1;
                     locked = 0;
                 } else {
@@ -7972,13 +7986,13 @@ void lb_dye_pane_draw(LbPage* self)
                     locked = 1;
                 }
                 color = GetMenuFontColor(enabled, lit, 1, 0);
-                if (i == 0) {
-                    get_lsp_data(lb_dye_part_lsp[i], &pos);
+                if ((u8)part == 0) {
+                    get_lsp_data(partRows[(u8)part], &pos);
                     pos.x += base.x;
                     pos.y += base.y;
                     lb_chg::lb_list_row_draw((s32)LbStr(0, 0x232), lit, (s16*)&pos, color, 9);
                 } else {
-                    equip = &((::_PLW*)self->next_0x028)->equipA[lb_dye_part_equip_index[i]];
+                    equip = &lb_dye_slots((::_PLW*)self->next_0x028)[lb_dye_part_equip_index[(u8)part]];
                     if (equip->item_id == 0) {
                         dye = 0;
                     } else if (EnableChangeColor(equip) == 1) {
@@ -7986,10 +8000,10 @@ void lb_dye_pane_draw(LbPage* self)
                     } else {
                         dye = self->next_0x028->sub_0x262;
                     }
-                    Put_equip_dtl_syo_item1(equip, NULL, lit, locked, dye, base, lb_dye_part_lsp[i]);
+                    Put_equip_dtl_syo_item1(equip, NULL, lit, locked, dye, base, partRows[(u8)part]);
                 }
-                i++;
-            } while (i < 6);
+                part++;
+            } while (part < 6);
             fn_801F54C4();
             lb_panel_msg_draw(0x1877, 0x121);
         }
@@ -8011,21 +8025,21 @@ void lb_dye_pane_draw(LbPage* self)
         draw_sprite_anim_ary(lb_color_pane_grid_frame, frame, &origin);
         draw_sprite_anim_ary(lb_color_pane_grid_mark, frame, &origin);
         count = fn_801F3EDC(self);
-        for (i = 0; i < count; i++) {
+        for (i = 0; i < (u16)count; i++) {
             if (i == picked) {
                 selected = 1;
-                lit = 1;
+                gridLit = 1;
             } else {
                 selected = 0;
-                lit = 0;
+                gridLit = 0;
             }
-            color = GetMenuFontColor(1, lit, 1, 0);
+            color = GetMenuFontColor(1, gridLit, 1, 0);
             switch (cells[i]) {
             case -1:
                 get_lsp_data(lb_color_pane_cell_lsp[i], &pos);
                 pos.x += base.x;
                 pos.y += base.y;
-                lb_chg::lb_list_row_draw((s32)LbStr(0, 0x231), lit, (s16*)&pos, color, 9);
+                lb_chg::lb_list_row_draw((s32)LbStr(0, 0x231), gridLit, (s16*)&pos, color, 9);
                 break;
             case -2:
                 sprite_frame_apply(&spr, 0x1CBA, frame, &pos);
@@ -8034,13 +8048,13 @@ void lb_dye_pane_draw(LbPage* self)
                 lb_cursor_prompt_draw(selected, (s16*)&pos);
                 break;
             case -3:
-                if (lit == 1) {
+                if (gridLit == 1) {
                     anim = self->anim_0x00E + 10;
                 } else {
                     anim = 1;
                 }
                 draw_sprite_anim_ary(lb_color_pane_free_frame, anim, &origin);
-                if (lit == 1) {
+                if (gridLit == 1) {
                     GXDrawDone();
                     sprite_frame_apply(&spr, 0x1CA8, frame, &pos);
                     spr_data_copy((s16*)&spr, get_lsp_data(0x1CA6, NULL));
@@ -8051,8 +8065,8 @@ void lb_dye_pane_draw(LbPage* self)
                     GXPeekARGB((u16)((f32)(pos.x + spr.pos_x) * ((f32)(s16)Screen_w.width / Screen_w.width_f)),
                                (u16)((f32)(pos.y + spr.pos_y) * ((f32)(s16)Screen_w.height / Screen_w.height_f)), &color);
                     color <<= 8;
-                    self->sel_id_0x014 = (((color >> 24) & 0xF8) << 8) | (((color >> 16) & 0xFC) << 3)
-                                         | (((color >> 8) & 0xF8) >> 3);
+                    reinterpret_cast<u16&>(self->sel_id_0x014) =
+                        (((color >> 24) & 0xF8) << 8) | (((color >> 16) & 0xFC) << 3) | (((color >> 8) & 0xF8) >> 3);
                     draw_sprite(spr, &pos);
                 }
                 break;
@@ -8086,7 +8100,7 @@ void lb_dye_pane_draw(LbPage* self)
         }
     }
 }
-
+#pragma pop
 
 /* 0x801FA958 (0x880): the box menu's draw pass: the top list, or the active pane with its help line and the
  * reason a pick is refused. */
