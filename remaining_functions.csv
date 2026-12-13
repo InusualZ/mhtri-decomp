@@ -928,7 +928,6 @@ size_bytes,unit,function,match_percent,address
 1684,Pl/pl_act,pl_item_now_usable_ck,99.9667,0x8027C208
 1684,ef/eft052,eft052_item_get_step,98.8717,0x8035A034
 1684,homebutton/hbm_kb_widget,hbmKbCandLayout,97.8147,0x805520C8
-1708,enemy/fn_80138074,ExecCallbackC__13ResUserDataAcFPQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,99.6136,0x80139B6C
 1712,menu/menu_item_effect,eft027_move,99.5444,0x8031DEB8
 1720,lobby/lb_menu_scratch,lb_menu_marker_update,99.407,0x8021E538
 1736,Network/PatInterface,handleNetworkState1,99.5392,0x803FE95C

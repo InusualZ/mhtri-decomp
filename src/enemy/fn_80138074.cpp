@@ -25,19 +25,11 @@
  *   Its six hooks are GUESS names from the dispatch: Attach (+0x18, run by `em_res_user_data_set`), CalcAnmItem /
  *   CalcAnmItemEx (+0x1C/+0x20, ExecCallbackA's items), CalcMtxItem / CalcMtxItemEx (+0x24/+0x28, ExecCallbackB's),
  *   CalcWorldEnd (+0x2C, run at the end of ExecCallbackC).
- * RESIDUALS. Every row is written; 72 of 73 rows match.
- *  - `ExecCallbackC`: the TYPE-name loop reuses the test's `lwz r4,0(name)` in the body where retail reloads it
- *    (`lwz r0` in the bottom test, `lwz r4` in the body; the Wii/1.3 debugger's CSE merges the two loads; `opt_common_subs`,
- *    `opt_propagation`, `opt_loop_invariants` off, a `while` form, an indexed form and a moved `name++` do not change it), so
- *    ours is 4 B short and `kind`/`type` swap r21/r23;
- *  - flipcheck: `.data` and `.sdata` claimed, not emitted as retail's: the accessor strings (0x805A1398..0x805A1530)
- *    the panics name through `lbl_805A13xx` externs, and the `.sdata` literals merge under `-str reuse` (one `"ref"`
- *    where retail keeps three, so the order and size differ);
- *  - flipcheck: the destructor calls ICalcWorldCallback's destructor out of line (`g3d/g3d_scnmdlsmpl`'s kept
- *    copy), so the object carries that inline destructor's weak copy (`.text` 0x2C8C against 0x2C50 before the
- *    link dead-strips it); extabindex differs in one byte;
- *  - flipcheck: `anm_chr_result_rot_mtx_get`, `res_node_user_data_get` and `res_user_data_ctor` are registry names
- *    the map does not carry yet.
+ * FLAGS. Scoped `opt_common_subs off` keeps the separate TYPE loop loads into r0 and r4. Sharing the
+ *   linked item's node index between the sentinel check and GetResNode avoids an extra load (1708 bytes).
+ * RESIDUALS.
+ *  - The accessor strings at 0x805A1398..0x805A1530 are still referenced through externs, leaving .data short.
+ *   The unlinked object also contains weak functions outside the retail range (.text 0x2CC8 vs 0x2C50).
  * SHAPES. `#pragma peephole off` is scoped to the bodies whose retail keeps the unfused `clrlwi`/`rlwinm` + `cmpwi`,
  *   `clrlwi` + `slwi`, narrowing masks and the `li r0,N; psq_lx` FPR epilogue (ExecCallbackB/C and em_post_update
  *   among them).  Early exits: `if (item == NULL) return;` ahead of the item loops (ExecCallbackA/B,
@@ -53,7 +45,7 @@
  *   members are called as C++.  ExecCallbackC calls `calcMtxAngX` through a `u32` view (retail converts its
  *   result unmasked).  The destructor is compiled under `#pragma dont_inline on`: retail calls the base destructor
  *   out of line (`li r4,0; bl`), `-inline noauto` inlines it away.
- * SHAPES. `ExecCallbackC` declares their locals in the order the regsim plan gave (the plan's order measures best).
+ * SHAPES. `ExecCallbackC` declares joint1 before joint0 so their names survive calls in r22 and r21.
  */
 
 struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` parameters name this type (C scopes a struct first named in a prototype) */
@@ -1341,12 +1333,19 @@ void joint_local_mtx_get(Mtx34* out, void* arg1, Mtx34* arg2) {
 
 } /* extern "C" */
 
+/* The three accessors have distinct member-name strings in the small-data pool. */
+static char itemConstRefName[] = "ref";
+static char itemRefName[] = "ref";
+static char userDataRefName[] = "ref";
+
 /* The node user data's TYPE values: a twist about X, a twist about Y, a blend of two joints. */
 const char* user_data_type_names[] = {"T-X", "T-Y", "DBL", NULL};
 
 #pragma peephole off
 /* Rebuilds the matrix of every node whose user data names a twist or a blend of two joints, then copies the
  * matrices the work's linked user-data items name. */
+#pragma push
+#pragma opt_common_subs off
 void ResUserDataAc::ExecCallbackC(nw4r::math::MTX34* pMtxArray, nw4r::g3d::ResMdl mdl, nw4r::g3d::FuncObjCalcWorld* pFuncObj) {
     Mtx34 parentMtx;
     Mtx34 parentInv;
@@ -1370,10 +1369,10 @@ void ResUserDataAc::ExecCallbackC(nw4r::math::MTX34* pMtxArray, nw4r::g3d::ResMd
     count = mdl.GetResNodeNumEntries();
     for (i = 0; i < count; i++) {
         u8 kind;
-        const char* joint0;
         f32 weight;
-        u32 k;
         const char* joint1;
+        u32 k;
+        const char* joint0;
         {
             nw4r::g3d::ResNode found = mdl.GetResNode(i);
             res_node_assign(&node, &found);
@@ -1491,7 +1490,8 @@ void ResUserDataAc::ExecCallbackC(nw4r::math::MTX34* pMtxArray, nw4r::g3d::ResMd
         }
     }
     if (item != NULL) {
-        while (item->field_0x00 != (u32)-1) {
+        u32 nodeIndex;
+        while ((nodeIndex = item->field_0x00) != (u32)-1) {
             switch (item->field_0x04) {
             case 0:
             case 3:
@@ -1501,7 +1501,7 @@ void ResUserDataAc::ExecCallbackC(nw4r::math::MTX34* pMtxArray, nw4r::g3d::ResMd
                     u32 dst;
                     u32 src;
                     {
-                        nw4r::g3d::ResNode found = mdl.GetResNode(item->field_0x00);
+                        nw4r::g3d::ResNode found = mdl.GetResNode(nodeIndex);
                         res_node_assign(&node, &found);
                     }
                     dst = res_node_mtx_id_get(&node);
@@ -1520,6 +1520,7 @@ void ResUserDataAc::ExecCallbackC(nw4r::math::MTX34* pMtxArray, nw4r::g3d::ResMd
     }
     CalcWorldEnd(pMtxArray, mdl, pFuncObj);
 }
+#pragma pop
 #pragma peephole on
 
 extern "C" {
@@ -1548,7 +1549,7 @@ void* res_user_data_item_ofs_to_ptr(ResUserData* self, s32 arg1) {
 /* Returns the item's value header, asserting the item is valid. */
 ResUserDataItemData* res_user_data_item_ref(ResUserData* self) {
     if (res_user_data_item_valid_ck(self) == 0) {
-        nw4r::db::Panic(lbl_805A143C, 38, lbl_805A1420, res_user_data_item_class_name(), "ref");
+        nw4r::db::Panic(lbl_805A143C, 38, lbl_805A1420, res_user_data_item_class_name(), itemRefName);
     }
     return res_user_data_item_ptr(self);
 }
@@ -1571,7 +1572,7 @@ s32 res_user_data_item_value_type_get(ResUserData* self) {
 /* Returns the item's value header, asserting the item is valid. */
 ResUserDataItemData* res_user_data_item_ref_const(ResUserData* self) {
     if (res_user_data_item_valid_ck(self) == 0) {
-        nw4r::db::Panic(lbl_805A146C, 38, lbl_805A1450, res_user_data_item_class_name(), "ref");
+        nw4r::db::Panic(lbl_805A146C, 38, lbl_805A1450, res_user_data_item_class_name(), itemConstRefName);
     }
     return res_user_data_item_ptr_const(self);
 }
@@ -1633,7 +1634,7 @@ ResUserDataItemData* res_user_data_item_find(ResUserData* self, const char* key)
 /* Returns the item's value header, asserting the item is valid. */
 ResUserDataItemData* res_user_data_ref(ResUserData* self) {
     if (res_user_data_valid_ck(self) == 0) {
-        nw4r::db::Panic(lbl_805A13C0, 87, lbl_805A13A4, res_user_data_class_name(), "ref");
+        nw4r::db::Panic(lbl_805A13C0, 87, lbl_805A13A4, res_user_data_class_name(), userDataRefName);
     }
     return res_user_data_ptr(self);
 }
