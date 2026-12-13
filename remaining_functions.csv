@@ -909,12 +909,7 @@ size_bytes,unit,function,match_percent,address
 1592,WUD/wud,WUDiLoadDeviceInfo,90.5427,0x804FBBB0
 1592,menu/menu_result,q_result_reward_page_draw,98.8945,0x8039B9C0
 1596,quest/quest_entry,quest_successive_step,99.6993,0x803B177C
-1600,hud/cockpit_quest,cockpit_take_menu_draw,99.5,0x802E646C
 1620,Pl/pl_motion,quest_scene_end,99.2346,0x8028D778
-1624,camera/camera_main,camera_shoulder_update,99.8645,0x802B9C04
-1624,enemy/em019_ai,em019_act7_rush,99.9507,0x8037C6D8
-1632,enemy/fn_802F5138,em032_frame_update,98.2843,0x802F5538
-1632,quest/quest_entry,quest_capture_reward_roll,99.1912,0x803AC6B0
 1680,lobby/lb_pane_ui,lb_dye_pane_draw,99.0476,0x801FA2C8
 1684,homebutton/hbm_kb_widget,hbmKbCandLayout,98.3492,0x805520C8
 1712,menu/menu_item_effect,eft027_move,99.8949,0x8031DEB8
