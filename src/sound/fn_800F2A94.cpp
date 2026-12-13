@@ -18,10 +18,7 @@
  *   bgm_ctrl); every BgmCtrl field name is a GUESS from the code that reads it. Foreign registry names (GUESS):
  *   snd_stream_bgm_flag_get, snd_bgm_loading_get, snd_bgm_fade_level_get, stream_cmd_play_locked, lb_special_bgm_ck,
  *   lb_item_list_done_ck, lb_item_list_done_clear, se_volume_curve_tbl.
- * RESIDUALS. bgm_ctrl_frame: the lobby channel-2 block (retail's `switch (area)` tests 5..7 as a u8
- *   `addi 0xFB; clrlwi; cmplwi` and case 2 with `cmplwi`, keeps that compare in cr0 for the default case and
- *   threads the case-2 idle path past the default's first test; ours lowers it signed - a (u8)/(u32) cast, case
- *   orders, an if chain and an inline helper all measured lower). snd_quest_frame_end: case 1's `req == 0` compare
+ * RESIDUALS. snd_quest_frame_end: case 1's `req == 0` compare
  *   in cr1 (retail computes it once, ours twice) and one extra saved GPR. bgm_em_slot_select,
  *   bgm_lobby_area_update, demo_stream_stop_ck, bgm_quest_clear_frame: register colouring and one `clrlwi`
  *   before a store.
@@ -33,6 +30,9 @@
  *   slots 0/1) or the lobby tracks. Retail's u8 range tests are `(u8)(x + 0xFB) <= 2`-style (addi of the
  *   complement): `(u8)(x - 5)` compiles to `subi` and loses the row. A loop that ends after three hits is
  *   `for (i < 6) { if (n >= 3) break; }`. `cond ? 1 : 2` gives retail's cntlzw/extrwi/neg/addi select.
+ * SHAPES. The lobby departure switch breaks into the shared channel-2 update. The positional stream and timer
+ *   reset paths continue past it. Named u8 locals for both channel states preserve the
+ *   lobby dispatch's register order.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: demo_stream_stop_ck: scope 0 order
  *   `ch2`, `up`, `ch0`. snd_quest_frame_begin puts the two player pointer declarations on either side
  *   of the table declaration. The idle and playing paths share the request for an environment track change.
@@ -1647,126 +1647,135 @@ void bgm_ctrl_frame(void) {
             }
             return;
         }
-        if (work->depart_flag == 0) {
-            if (work->ch_state[1] == 0 || work->ch_state[1] == 4) {
-                bgm_lobby_area_update(map, work->area, work->area_prev);
-            } else {
-                if (work->area != work->area_prev) {
+        do {
+            switch (work->depart_flag) {
+            case 0: {
+                u8 channel1;
+                u8 channel2;
+                if ((channel1 = work->ch_state[1]) == 0 || channel1 == 4) {
                     bgm_lobby_area_update(map, work->area, work->area_prev);
-                } else if ((work->ch_state[2] == 0 || work->ch_state[2] == 4) && work->depart_flag != 1 &&
-                           (u8)(work->area + 0xFB) <= 2 && work->lobby_delay == 0) {
-                    work->ch_cur_track[2] = 0;
-                    bgm_lobby_area_update(map, work->area, work->area_prev);
-                }
-                if (work->depart_timer == 0) {
-                    work->depart_flag = 0;
                 } else {
-                    work->depart_timer--;
-                }
-                if (work->depart_flag != 0) {
-                    return;
-                }
-                if (work->lobby_delay > 0) {
-                    work->lobby_delay--;
-                }
-            }
-            switch (work->area) {
-            case 2:
-                if (work->ch_state[2] == 0 || work->ch_state[2] == 4) {
-                    work->behind_flag = 0;
-                } else {
-                    if (work->ch_state[2] == 2 && work->area_prev != 2 && work->area == 2) {
-                        bgm_ch_req(2, 4);
+                    if (work->area != work->area_prev) {
+                        bgm_lobby_area_update(map, work->area, work->area_prev);
+                    } else if (((channel2 = work->ch_state[2]) == 0 || channel2 == 4) && work->depart_flag != 1 &&
+                               (u8)(work->area + 0xFB) <= 2 && work->lobby_delay == 0) {
+                        work->ch_cur_track[2] = 0;
+                        bgm_lobby_area_update(map, work->area, work->area_prev);
                     }
-                    if (work->ch_state[2] == 2) {
-                        StreamCmd cmd = bgm_lobby_cmd;
-                        VEC3 spot(0.0f, 154.0f, -620.0f);
-                        f32 range = 2000.0f;
-                        _PLW* player = (_PLW*)get_move_work_adrs(2);
-                        if (player != NULL) {
-                            player += (s8)my_player_no();
-                            if (player->slot_active != 0) {
-                                u8* curve = se_volume_curve_tbl[0];
-                                f32 dist = calcVecDistXZ(&spot, &player->vec_0x03C);
-                                if (dist > range) {
-                                    dist = range;
-                                }
-                                s32 idx = 100.0f * (dist / range);
-                                if (idx >= 100) {
-                                    idx = 99;
-                                }
-                                work->volume[5] = curve[100 + idx];
-                                cmd.volume = work->volume[5];
-                                stream_cmd_play_locked(2, &cmd);
+                    if (work->depart_timer == 0) {
+                        work->depart_flag = 0;
+                    } else {
+                        work->depart_timer--;
+                    }
+                    if (work->depart_flag != 0) {
+                        return;
+                    }
+                    if (work->lobby_delay > 0) {
+                        work->lobby_delay--;
+                    }
+                }
+                u8 currentArea = work->area;
+                if ((u8)(currentArea + 0xFB) > 2) {
+                    if ((u32)currentArea == 2) {
+                        if (work->ch_state[2] == 0 || work->ch_state[2] == 4) {
+                            work->behind_flag = 0;
+                            break;
+                        } else {
+                            if (work->ch_state[2] == 2 && work->area_prev != 2 && currentArea == 2) {
+                                bgm_ch_req(2, 4);
                             }
+                            if (work->ch_state[2] == 2) {
+                                StreamCmd cmd = bgm_lobby_cmd;
+                                VEC3 spot(0.0f, 154.0f, -620.0f);
+                                f32 range = 2000.0f;
+                                _PLW* player = (_PLW*)get_move_work_adrs(2);
+                                if (player != NULL) {
+                                    player += (s8)my_player_no();
+                                    if (player->slot_active != 0) {
+                                        u8* curve = se_volume_curve_tbl[0];
+                                        f32 dist = calcVecDistXZ(&spot, &player->vec_0x03C);
+                                        if (dist > range) {
+                                            dist = range;
+                                        }
+                                        s32 idx = 100.0f * (dist / range);
+                                        if (idx >= 100) {
+                                            idx = 99;
+                                        }
+                                        work->volume[5] = curve[100 + idx];
+                                        cmd.volume = work->volume[5];
+                                        stream_cmd_play_locked(2, &cmd);
+                                    }
+                                }
+                            }
+                            continue;
                         }
                     }
-                    break;
+                } else {
+                    work->lobby_timer = 0;
+                    continue;
                 }
-            default:
                 if (work->ch_state[2] == 2) {
                     if (lobby_w.field_0x15F == 1) {
-                        if (work->area_prev == 2 && work->area != 2) {
+                        if (work->area_prev == 2 && currentArea != 2) {
                             if (system_w.field_0x8b2 != 0) {
                                 system_w.field_0x8b2 = 0;
                             }
                             bgm_ch_req(2, 1);
                         }
-                    } else if (work->area_prev == 2 && work->area != 2) {
+                    } else if (work->area_prev == 2 && currentArea != 2) {
                         bgm_ch_req(2, 5);
                     }
                 }
-                {
-                    s32 tries = 0;
-                    if (work->ch_state[2] == 0 || work->ch_state[2] == 4) {
-                        StreamCmd cmd;
-                        stream_cmd_copy(&cmd, &bgm_lobby_cmd);
-                        if (work->lobby_timer > 0) {
-                            work->lobby_timer--;
-                            break;
-                        }
-                        s32 pick;
-                        do {
-                            pick = ran_suu(0) % 7;
-                            if (work->lobby_rand != (u8)pick) {
-                                break;
-                            }
-                            tries++;
-                        } while (tries <= 10);
-                        work->lobby_rand = pick;
-                        if (lobby_w.field_0x15F != 0) {
-                            if (system_w.field_0x8b2 == 2) {
-                                system_w.field_0x8b2 = 0;
-                                return;
-                            }
-                            if (system_w.field_0x8b2 != 1) {
-                                break;
-                            }
-                            work->lobby_rand = 7;
-                            work->ch_cur_track[2] = 0x57;
-                        } else {
-                            system_w.field_0x8b2 = 0;
-                            work->ch_cur_track[2] = pick + 0x50;
-                        }
-                        bgm_ch_req(2, work->ch_cur_track[2]);
-                        work->lobby_timer = 90;
-                        if (work->area != 2) {
-                            bgm_ch_req(2, 5);
-                            cmd.volume = 0;
-                            stream_cmd_play_locked(2, &cmd);
-                        }
-                    } else if (work->ch_state[2] == 2 && system_w.field_0x8b2 == 1) {
-                        system_w.field_0x8b2 = 2;
-                    }
-                }
-                break;
-            case 5:
-            case 6:
-            case 7:
-                work->lobby_timer = 0;
                 break;
             }
-        }
+            default:
+                continue;
+            }
+
+            s32 tries = 0;
+            if (work->ch_state[2] == 0 || work->ch_state[2] == 4) {
+                StreamCmd cmd;
+                stream_cmd_copy(&cmd, &bgm_lobby_cmd);
+                if (work->lobby_timer > 0) {
+                    work->lobby_timer--;
+                    break;
+                }
+                s32 pick;
+                do {
+                    pick = ran_suu(0) % 7;
+                    if (work->lobby_rand != (u8)pick) {
+                        break;
+                    }
+                    tries++;
+                } while (tries <= 10);
+                work->lobby_rand = pick;
+                if (lobby_w.field_0x15F != 0) {
+                    switch ((u32)system_w.field_0x8b2) {
+                    case 2:
+                        system_w.field_0x8b2 = 0;
+                        return;
+                    case 1:
+                        work->lobby_rand = 7;
+                        work->ch_cur_track[2] = 0x57;
+                        break;
+                    default:
+                        continue;
+                    }
+                } else {
+                    system_w.field_0x8b2 = 0;
+                    work->ch_cur_track[2] = pick + 0x50;
+                }
+                bgm_ch_req(2, work->ch_cur_track[2]);
+                work->lobby_timer = 90;
+                if (work->area != 2) {
+                    bgm_ch_req(2, 5);
+                    cmd.volume = 0;
+                    stream_cmd_play_locked(2, &cmd);
+                }
+            } else if (work->ch_state[2] == 2 && system_w.field_0x8b2 == 1) {
+                system_w.field_0x8b2 = 2;
+            }
+        } while (0);
     } else {
         if ((u32)lb_special_bgm_ck() == 1) {
             if (work->arena_flag == 0) {
