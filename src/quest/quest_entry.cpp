@@ -70,7 +70,7 @@
  *  - quest_intruder_step, quest_successive_step: retail re-tests the variant rank after its scan as `clrlwi` of
  *    the kept byte; ours reloads the byte (`lbz`); a u8/u16/s32/u32 `rank`, a `(u8)` re-test and a separate found
  *    byte do not reproduce it.
- *  - quest_part_reward_roll, quest_capture_reward_roll, quest_monsters_spawn, quest_init, quest_enter_load,
+ *  - quest_part_reward_roll, quest_monsters_spawn, quest_init, quest_enter_load,
  *    quest_start_load: register colouring (callee-saved permutations) that declaration order, per-function
  *    `opt_*` pragmas and fresh loop variables do not reach.  quest_part_reward_roll's named locals now take
  *    retail's registers; `out` still colours after the `+3` induction variable and `table`'s copy (both backend
@@ -84,10 +84,12 @@
  *  - quest_element_progress_step: `armed` and the countdown's `remaining` swap colours (r24/r29).
  *  - flipcheck: `.text` (the rows above), one `extabindex` size word; quest_main_step is not 100 %.
  * SHAPES. Declaration order decides the callee-saved colours (playbook 63): see quest_list_load_*, quest_pair_apply,
- *   quest_monster_setup, quest_item_deposit, quest_capture_reward_roll.  Loop counters the target keeps dead are
- *   written as their own variables (`u16 j` in quest_item_deposit, the threshold scan in quest_init).  The bodies are
- *   in address order; the `.data` tables sit above them, the `.sdata` rows too so the `"%s"` object is last; the switch
- *   arms of quest_result_field_text_get follow its jump table's order.  Out-params of `em_get_unique_work` are
+ *   quest_monster_setup, quest_item_deposit.  Loop counters the target keeps dead are
+ *   written as their own variables (`u16 j` in quest_item_deposit, the threshold scan in quest_init).
+ *   quest_capture_reward_roll declares the second pass's pick count before its capture key.  It walks each packed
+ *   destination by row index and scopes the last loop's slot index separately.
+ *   The bodies are in address order.  The `.data` tables and `.sdata` rows sit above them, leaving the `"%s"` object
+ *   last.  The switch arms of quest_result_field_text_get follow jump table order.  Out-params of `em_get_unique_work` are
  *   block-scoped per case (retail gives each call site its own stack pair).  The extra-condition tests count their six
  *   board rows with an `s16` index (an `s32` one splits the unrolled loop); quest_stat_get follows quest_score_deduct.
  *   quest_main_step's arena ids 3/4/1 enter the area hand-off through `if (0) { case N: }` blocks (playbook 241)
@@ -1704,10 +1706,7 @@ void quest_capture_reward_roll(QuestWork* work, _PLW* owner) {
     Q_LotEntry* lot;
     u16 total;
     s32 rolls;
-    s32 k;
     s32 n;
-    s32 base;
-    Q_ItemPair* src;
 
     progress = quest_slot_progress_get(NULL);
     if (progress == 2) {
@@ -1764,36 +1763,39 @@ void quest_capture_reward_roll(QuestWork* work, _PLW* owner) {
             quest_lot_pick(chance, table, &(quest_item_pair_tbl_c + i * 0x10)[12], picks, total);
         }
     }
-    for (rolls = 0, k = 0; k < 41; k++) {
+
+    s32 capture_picks;
+    s32 capture_key;
+    for (rolls = 0, capture_key = 0; capture_key < 41; capture_key++) {
         if (rolls >= 3) {
             break;
         }
-        n = work->capture_counts_0x4E2[k];
+        n = work->capture_counts_0x4E2[capture_key];
         if (n == 0) {
             continue;
         }
-        picks = 2;
+        capture_picks = 2;
         if (Pl_Skill_ck(owner, 0xBD) == 1) {
-            picks = 3;
+            capture_picks = 3;
         }
         if (n >= 2) {
-            picks++;
+            capture_picks++;
         }
         j = 0;
-        for (; j < picks; j++) {
+        for (; j < capture_picks; j++) {
             chance[j] = 32;
         }
-        for (; j < picks; j++) {
+        for (; j < capture_picks; j++) {
             chance[j] = 22;
         }
         for (; j < 12; j++) {
             chance[j] = 0;
         }
-        work->capture_counts_0x4E2[k] = 0;
+        work->capture_counts_0x4E2[capture_key] = 0;
         if (progress == 0) {
-            table = em_hokaku_rem_l[k];
+            table = em_hokaku_rem_l[capture_key];
         } else {
-            table = em_hokaku_rem_h[k];
+            table = em_hokaku_rem_h[capture_key];
         }
         total = 0;
         for (lot = table; lot->id != 0; lot++) {
@@ -1803,29 +1805,32 @@ void quest_capture_reward_roll(QuestWork* work, _PLW* owner) {
             continue;
         }
         if (progress == 0) {
-            table = em_hokaku_rem_l[k];
+            table = em_hokaku_rem_l[capture_key];
         } else {
-            table = em_hokaku_rem_h[k];
+            table = em_hokaku_rem_h[capture_key];
         }
-        if (picks > 0) {
-            quest_lot_pick(chance, table, &(quest_item_pair_tbl_d + rolls * 0x10)[12], picks, total);
+        if (capture_picks > 0) {
+            quest_lot_pick(chance, table, &(quest_item_pair_tbl_d + rolls * 0x10)[12], capture_picks, total);
         }
         rolls++;
     }
-    for (i = 0, src = quest_item_pair_tbl_c, base = 28; i < 2; src += 0x10, base += 0x10, i++) {
+
+    for (s32 row = 0; row < 2; row++) {
+        Q_ItemPair* source_row = quest_item_pair_tbl_c + row * 0x10;
         n = 0;
         for (j = 0; j < 4; j++) {
-            if (src[j + 12].id != 0) {
-                item_pair_copy(&quest_item_pair_tbl_a[n + base], &src[j + 12]);
+            if (source_row[j + 12].id != 0) {
+                item_pair_copy(&quest_item_pair_tbl_a[n + (row * 0x10 + 28)], &source_row[j + 12]);
                 n++;
             }
         }
     }
-    for (i = 0, src = quest_item_pair_tbl_d, base = 40; i < 2; src += 0x10, base += 4, i++) {
+    for (s32 row = 0; row < 2; row++) {
+        Q_ItemPair* source_row = quest_item_pair_tbl_d + row * 0x10;
         n = 0;
-        for (j = 0; j < 4; j++) {
-            if (src[j + 12].id != 0) {
-                item_pair_copy(&quest_item_pair_tbl_b[n + base], &src[j + 12]);
+        for (s32 j = 0; j < 4; j++) {
+            if (source_row[j + 12].id != 0) {
+                item_pair_copy(&quest_item_pair_tbl_b[n + (row * 4 + 40)], &source_row[j + 12]);
                 n++;
             }
         }
