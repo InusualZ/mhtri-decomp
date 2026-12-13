@@ -18,10 +18,9 @@
  *   unit, the field names of `CamWork` and its members, and the foreign callee names proposed in
  *   config/RMHE08/name_registry.jsonl (lane camera-main) with their leaf headers.
  * FLAGS. `camera_quake_apply` takes a scoped `#pragma optimization_level 4` (same size, matches).
+ * SHAPES. camera_shoulder_update forms the plane numerator in one expression and names the denominator
+ *   before taking its reciprocal. This keeps the z product in f2 and the completed numerator in f12.
  * RESIDUALS.
- *   - camera_shoulder_update: the plane intersection's `normal.z` takes f2 where retail uses f10 (the mwcc-debugger
- *     dump renders stack operands as fixups; the stack slots all pair, so the residual is float colouring only; the debugger's final dump reproduces the
- *     object's 406 instructions, and `f32 num`/`f32 t` placed before, after or late measured the same).
  *   - `light/light.cpp` views the same 0x4F8 bytes as `LightWork` (light/light_work.h) and declares the accessor
  *     `camera_work_get` with that return type, so this unit returns `camera_work` through that view;
  *     camera_quake_update keeps the `LightWork` member types.
@@ -2725,12 +2724,13 @@ extern "C" void camera_shoulder_update(CamWork* work)
             normal.z = look.z;
             seg[0] = cam->pos;
             seg[1] = *(&(cam->target + look));
-            num = normal.z * (plane.z - seg[1].z);
-            num += normal.x * (plane.x - seg[1].x) + normal.y * (plane.y - seg[1].y);
+            num = normal.z * (plane.z - seg[1].z) +
+                  (normal.x * (plane.x - seg[1].x) + normal.y * (plane.y - seg[1].y));
             dir.x = seg[1].x - seg[0].x;
             dir.y = seg[1].y - seg[0].y;
             dir.z = seg[1].z - seg[0].z;
-            t = num * (1.0f / (dir.z * normal.z + (dir.x * normal.x + dir.y * normal.y)));
+            f32 den = dir.z * normal.z + (dir.x * normal.x + dir.y * normal.y);
+            t = num * (1.0f / den);
             seg[1].x = seg[1].x + dir.x * t;
             seg[1].y = seg[1].y + dir.y * t;
             seg[1].z = seg[1].z + dir.z * t;
