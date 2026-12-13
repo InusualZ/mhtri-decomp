@@ -924,7 +924,6 @@ size_bytes,unit,function,match_percent,address
 1676,mh3_pad,pad_menu_merge,99.7494,0x80044304
 1680,ef/eft013_fx,fn_801093F4,99.4286,0x801093F4
 1680,lobby/lb_pane_ui,lb_dye_pane_draw,97.3976,0x801FA2C8
-1684,ef/eft052,eft052_item_get_step,98.8717,0x8035A034
 1684,homebutton/hbm_kb_widget,hbmKbCandLayout,98.3492,0x805520C8
 1712,menu/menu_item_effect,eft027_move,99.8949,0x8031DEB8
 1720,lobby/lb_menu_scratch,lb_menu_marker_update,99.5767,0x8021E538

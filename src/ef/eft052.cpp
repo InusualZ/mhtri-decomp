@@ -27,7 +27,7 @@
  *   `eft052_hold_frame_sprites`, `eft052_hold_row_sprites`, `eft052_hold_arrow_sprites`.
  * FLAGS. `eft052_box_list_draw` takes a scoped `#pragma opt_common_subs off` (same size, row at 100 %).
  * SHAPES. `eft052_item_half_get` shifts the loaded field in a separate `value >>= 1` statement (row 100 %).
- * RESIDUALS. Every row is written; 21 partial rows (`measure.py ef/eft052` lists them), including:
+ * RESIDUALS. Every row is written. Partial rows include:
  *  - `eft052_place`: the register colouring only (regsim EXACT: retail's `table` is r26 and the loop counter r27, ours r27/r29);
  *  - `eft052_hold_list_draw`, `fn_80358B40`: register colouring only;
  *  - `hud_msg_update`: retail steps its first queue walk by 8 bytes (`queue += 2`, kept as written).
@@ -39,7 +39,10 @@
  *            result in a `u32` local before the call that takes it as `u16` (the nested call otherwise copies it through r0 before the narrowing).
  * SHAPES. `eft_area_se_req` tests `(u32)(type - 9) <= 1` and `(s32)type == 1`; `eft052_box_menu_draw` writes the
  *            enable test as `if (total == 0 && i != 2) enabled = false; else enabled = true;` (retail's arm order).
- * FLAGS. `eft052_item_get_step` takes a scoped `#pragma optimization_level 4` (size unchanged, raises its row).
+ * FLAGS. `eft052_item_get_step` takes a scoped `#pragma optimization_level 4` for the switch dispatch.
+ * SHAPES. `eft052_item_get_step` widens the nested box-capacity result to `u32` in the `item_slots_room_get` call.
+ *   This keeps the scaled cell index before the capacity call and narrows the result directly from r3 to r5.
+ *   The 0x694-byte body matches.
  * SHAPES. hud_msg_free's scan loop is `for (queue = ..., i = 0; i < 16; queue++, i++)`; hud_msg_enqueue writes the same header with `i` declared before `queue` (the other declaration order measures lower).
  * SHAPES. `fn_80358B40` declares its locals in the order the register-allocation simulation (regsim) names.
  */
@@ -1077,7 +1080,7 @@ extern "C" s32 eft052_item_get_step(void)
         if (lb_cmd_pressed_ck(0x10)) {
             cell = box->column_0x01 + box->row_0x12 * box->grid_0x38.columns_0x00;
             room = item_slots_room_get(box->cells_0x24[cell].item_0x00, &lobby_world_block->field_0x0180,
-                                       userdata_box_capacity(lobby_world_block));
+                                       (u32)userdata_box_capacity(lobby_world_block));
             if (room > 0 && box->cells_0x24[cell].count_0x02 != 0) {
                 if (room < box->cells_0x24[cell].count_0x02) {
                     item_box_store(box->cells_0x24[cell].item_0x00, room, tmp);
