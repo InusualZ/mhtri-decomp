@@ -17,9 +17,9 @@
  *   data that points at it (the dump answers `zz_` or a linker-folded duplicate's name); `em019_act<N>_*` steps
  *   are named by the action id `em_act_run` dispatches on.  Where a callee's owner header declares another
  *   signature than retail's call, the call goes through a cast view (`_c1`/`_c2`).
+ * SHAPES. In em019_act7_rush, form the distance before multiplying it by scale. The separate
+ *   assignment keeps the distance in f0 as the first fmuls operand for both approach angles.
  * RESIDUALS. Partial rows:
- *  - `em019_act7_rush`: retail multiplies `ratio * scale` as (f0, f31); ours (f31, f0) (an operand swap and a `ratio`
- *    local were measured; regsim's declaration plan, two function-scope angles, closed the register half);
  *  - `em019_act7_jump`: retail loads +0x1C0 after the angle conversion in the `+=`; ours before it;
  *  - `em019_spawn_point_pick`: retail narrows `first` before the loop and colours i/first r28/r30, ours r30/r28
  *    (every declaration order measured);
@@ -1774,7 +1774,9 @@ void em019_act7_rush(_ENEMY_WORK* self, u8 kind)
             angle_a = calcVecAng2(&self->pos, &self->vec_0x36C) + 0x4000;
             f32 scale = 2.0f / get_em_base_scale(self);
 
-            setVector3(&pos, 0.0f, 0.0f, 1650.0f * em_target_dist_ratio_get(self, 3.0f, 0.3f, 2000.0f) * scale);
+            f32 distance = 1650.0f * em_target_dist_ratio_get(self, 3.0f, 0.3f, 2000.0f);
+            distance = distance * scale;
+            setVector3(&pos, 0.0f, 0.0f, distance);
             rotVecY(&pos, angle_a);
             self->vec_0x36C += pos;
             em_approach_start(self, 200.0f, 0);
@@ -1784,7 +1786,9 @@ void em019_act7_rush(_ENEMY_WORK* self, u8 kind)
             angle_b = calcVecAng2(&self->pos, &self->vec_0x36C) - 0x4000;
             f32 scale = 2.0f / get_em_base_scale(self);
 
-            setVector3(&pos, 0.0f, 0.0f, 1650.0f * em_target_dist_ratio_get(self, 3.0f, 0.3f, 2000.0f) * scale);
+            f32 distance = 1650.0f * em_target_dist_ratio_get(self, 3.0f, 0.3f, 2000.0f);
+            distance = distance * scale;
+            setVector3(&pos, 0.0f, 0.0f, distance);
             rotVecY(&pos, angle_b);
             self->vec_0x36C += pos;
             em_approach_start(self, 200.0f, 0);

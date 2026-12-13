@@ -21,10 +21,10 @@
  *   `ef/eft013_fx.cpp`) is a registry name.
  * RESIDUALS. em032_act0_idle / em032_act0_idle_swim: the if / else-if spelling (`<= 2 || (u32)(m - 5) <= 1` first, then the 3..4
  *   test, with or without an empty branch) measures 81-82 %, 4 B short, against 97.4 for the kept form.
- * RESIDUALS. Every row is written; 10 rows short of 100:
+ * RESIDUALS. Every row is written. Six functions remain below 100%:
  *  - `em032_act0_idle`, `em032_act0_idle_swim`: retail tests both mode ranges before either motion block (a mixed
  *    unsigned/signed chain no if, else-if or switch spelling reproduces);
- *  - `em032_area_attacker_ck`, `em032_frame_update`, `em032_act5_leap`: register colouring only;
+ *  - `em032_area_attacker_ck`, `em032_act5_leap`: register colouring only;
  *  - `em032_act10_se_play`, `em032_act11_se_play`: block layout of the 3..4 mode range.
  *   Data: `.data` (the program table, the jump tables, the sound programs and the demo key tables), `.sdata`,
  *   `.bss` and the `.sdata2` pool are emitted in retail order; the pool stops 4 bytes short (the 8-byte alignment pad
@@ -39,6 +39,8 @@
  *   turn constants that feeds a call is a `(u16)` ternary; the static initializer reads the vector pairs through
  *   `extern` declarations and defines them after itself (so each is addressed on its own); `em032_frame_update`'s
  *   enemy-record search tests the searching record (`work`) with `em_work_die_ck`, as retail does.
+ *   Masking the shell count with 0xFFFF writes the named count directly. Declaring count, index and
+ *   shell in that order gives r27, r30 and r31 in the final scan.
  * RESIDUALS. em032_area_attacker_ck: regsim's EXACT plans give the masked `area` copy (r43/r44 `rlwinm`) its own
  *            local; `u8 want = area` leaves the mask a separate vreg (94.26), retail masks in place in r30.
  * RESIDUALS. mwcc-debugger dump, `em032_act11_se_play`: regsim 0/0 callee-saved, 16/16 volatile (EXACT); first
@@ -426,7 +428,6 @@ extern "C" void em032_frame_update(_ENEMY_WORK* work) {
     u32 max;
     u16 i;
     EmAreaWork* pl;
-    _SHELL_W* shell;
     found = 0;
     remain = quest_time_limit_get();
 
@@ -522,9 +523,13 @@ extern "C" void em032_frame_update(_ENEMY_WORK* work) {
                         }
                     }
                 }
-                max = shell_pool.work_max_0x04;
+                u32 count;
+                u16 index;
+                _SHELL_W* shell;
+
+                count = shell_pool.work_max_0x04 & 0xFFFF;
                 shell = shell_pool.work_0x08;
-                for (i = 0; i < (u16)max && found == 0; i++, shell++) {
+                for (index = 0; index < count && found == 0; index++, shell++) {
                     if ((s32)shell->active_0x00 != 0 && work->area_no == shell->area_0x08 &&
                         vec3_distance(&work->pos, &shell->pos_0x18) <= 200.0f &&
                         ((EmHitSlot*)shell->hit_0x5C)->power_0x3C > 0.0f &&
