@@ -20,23 +20,25 @@
  * SHAPES. the constructor sits in a `#pragma dont_inline on` region: retail calls every getter, template and copy
  *   operator out of line there while the rest of the unit inlines them. SetupGX tests the record block through the
  *   Is*Cap accessors, which lets the compiler reuse one mGXMemCap load for the test and the address.
+ * SHAPES. The constructor walks both TEV colour arrays. Indexing the destination adds an address calculation
+ *   at 0x80530ABC inside the loop. Walking pointers reproduces the 0x664-byte instruction sequence.
+ *   The two texture vector assignments call ef_vec2_assign at 0x800AA75C and the material colour
+ *   calls light_color_assign at 0x802BF430. Implicit assignments select different callees.
  * SHAPES. ReserveGXMem groups the 4-byte control records before scaling their count. The separate SRT byte
  *   count and the map/stage subtotal reproduce retail's allocation-size calculation.
  * RESIDUALS. Init (0x805313A8): retail copies DefaultBlackColor as one aggregate (four lha, then four sth); src/gx.h
  *   declares GXColorS10::operator= out of line, so the copy here is field by field.
- *   Constructor (0x80530A50): the TEV colour loop indexes its destination where retail walks a pointer (the
- *   implicit GXColorS10 copy of request hkb-lyt#4 walks it). The mTevKCols copies call ut::Color::operator=(const
- *   GXColor&), which the map still names fn_800647A0 (g3d/g3d_anmclr.cpp's copy).
  *   SetupGX (0x805323D4): two saved registers swap in the TEV-stage loop (r26 / r31).
- *   Flip blockers: flipcheck reports .text 0x2D38 against the claimed 0x2D48 (-0x10) and the bytes differ from +0x304
- *   (retail emits the AnimationLinkList constructor before the Material constructor, and the copy operators before
- *   the templates); our object also emits five weak copies the target object lacks (ut::Color ctor, dtor and
- *   operator=(const Color&), math::VEC2 operator=, the LinkList dtor), which retail resolves to other units' copies.
+ *   Flip blockers: .text differs from +0x304. Retail emits the AnimationLinkList constructor before the
+ *   Material constructor and the copy operators before the templates. Some calls still resolve to different
+ *   addresses in the unit layout.
  */
 #pragma auto_inline on
 
 #include "homebutton/hkb_material.h"
 #include "homebutton/hkb_layout_decl.h"
+#include "ef/ef_particle.h"
+#include "light/light.h"
 
 #include "MSL_C/string.h"
 #include "MEM/MEMAllocFromAllocator.h"
@@ -252,8 +254,10 @@ Material::Material(const res::Material* pRes, const ResBlockSet& resBlockSet) {
     Init();
     SetName(pRes->name);
 
-    for (int i = 0; i < 3; i++) {
-        mTevCols[i] = pRes->tevCols[i];
+    const GXColorS10* resTevCol = pRes->tevCols;
+    GXColorS10* tevCol = mTevCols;
+    for (int i = 0; i < 3; i++, resTevCol++, tevCol++) {
+        *tevCol = *resTevCol;
     }
     for (int i = 0; i < 4; i++) {
         mTevKCols[i] = pRes->tevKCols[i];
@@ -304,9 +308,9 @@ Material::Material(const res::Material* pRes, const ResBlockSet& resBlockSet) {
 
         TexSRT* texSRTs = GetTexSRTAry();
         for (int i = 0; i < texSRTNum; i++) {
-            texSRTs[i].translate = resTexSRTs[i].translate;
+            ef_vec2_assign(&texSRTs[i].translate, &resTexSRTs[i].translate);
             texSRTs[i].rotate = resTexSRTs[i].rotate;
-            texSRTs[i].scale = resTexSRTs[i].scale;
+            ef_vec2_assign(&texSRTs[i].scale, &resTexSRTs[i].scale);
         }
 
         TexCoordGen* texCoordGens = GetTexCoordGenAry();
@@ -321,7 +325,7 @@ Material::Material(const res::Material* pRes, const ResBlockSet& resBlockSet) {
         }
 
         if (allocMatCol) {
-            *GetMatColAry() = *detail::ConvertOffsToPtr<ut::Color>(pRes, resOffs);
+            light_color_assign(GetMatColAry(), *detail::ConvertOffsToPtr<ut::Color>(pRes, resOffs));
             resOffs += sizeof(ut::Color);
         }
 

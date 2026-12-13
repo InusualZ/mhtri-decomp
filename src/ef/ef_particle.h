@@ -38,16 +38,28 @@ typedef struct EfParticleInherit {
     /* +0x08 */ u8 alpha_flags[2];
 } EfParticleInherit; /* size: 0x0A (lower bound: +0x09 is the highest offset ef_particle_init reads) */
 
-#ifdef __cplusplus
-extern "C" {
+/* GC/3.0a5.2 rejects never_inline. Wii/1.3 needs it on the first declaration. */
+#if defined(__MWERKS__) && __MWERKS__ == 0x4199
+#define EF_PARTICLE_NOINLINE
+#else
+#define EF_PARTICLE_NOINLINE __attribute__((never_inline))
 #endif
 
-__attribute__((never_inline)) u8* ef_resource_draw_setting(void* p);        /* the particle's colour block (chain head + 0x94) */
-__attribute__((never_inline)) f32 ef_particle_get_scale(EfParticle* self); /* the record's scale product for the current phase */
-__attribute__((never_inline)) f32 ef_particle_get_scale_y(EfParticle* self); /* the record's scale for the current emitter phase */
+#ifdef __cplusplus
+extern "C" {
+EF_PARTICLE_NOINLINE nw4r::math::_VEC2* ef_vec2_assign(nw4r::math::_VEC2* dst, const nw4r::math::_VEC2* src);
+EF_PARTICLE_NOINLINE void ef_vec2_copy(nw4r::math::_VEC2* dst, const nw4r::math::_VEC2* src);
+#endif
+
+/* untyped: opaque emitter resource handle for the colour block at offset 0x94 */
+EF_PARTICLE_NOINLINE u8* ef_resource_draw_setting(void* p);
+EF_PARTICLE_NOINLINE f32 ef_particle_get_scale(EfParticle* self); /* the record's scale product for the current phase */
+EF_PARTICLE_NOINLINE f32 ef_particle_get_scale_y(EfParticle* self); /* the record's scale for the current emitter phase */
 
 #ifdef __cplusplus
 }
 #endif
+
+#undef EF_PARTICLE_NOINLINE
 
 #endif /* MHTRI_EF_EF_PARTICLE_H */

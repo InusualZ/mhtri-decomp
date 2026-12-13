@@ -20,10 +20,13 @@
  *   GUESS (the particle parameters `ef/ef_resource.cpp` binds textures into): `ef_emres_get_ptcl_param`.
  * RESIDUALS. none: every row and the data sections are byte-identical (flipcheck READY).
  *   The `.sdata2` pool ends with flick_alpha's 2pi and the `SinRad` copy's 256/2pi (0x807960A0/A4).
+ * NAMES. GUESS: ef_vec2_assign returns the destination after ef_vec2_copy copies the two floats. The
+ *   particle scale pairs and Material texture transforms use the same wrapper at 0x800AA75C.
  * SHAPES. `Particle` derives from `nw4r::ef::ReferencedObject` (`ef/ef_effect.h`); its members reach `EfParticle`'s
  *   fields through that view (the two definitions meet in `ef.h`'s layout).
  * SHAPES. The `particle.h` accessors are C-linkage `inline` functions marked `__attribute__((never_inline))`
- *   (`ef/ef_particle.h` carries the mark for the three it declares), defined before their callers: their weak
+ *   at their first declaration. Removing the attribute shortens .text from 5428 to 5316 bytes on Wii/1.3.
+ *   GC/3.0a5.2 (Material) rejects the attribute. The helpers are defined before their callers. Their weak
  *   copies follow `ef_particle_param_init` and `Initialize` in reverse order of use (nested ones after their
  *   caller), and the colour and alpha asserts' strings are the `@STRING@` tail (alpha defined before colour).
  * SHAPES. The `.sdata2` constants are literals, which gives retail's pool order (2.0f, 1.0f, 100.0f, the
@@ -125,8 +128,6 @@ public:
 /* Forward declarations: the unit's own functions, in address order, since a later one is called by an
  * earlier one (the object lays them out the same way). */
 extern "C" inline __attribute__((never_inline)) u8 ef_rad_to_byte_angle(f32 angle);
-extern "C" inline __attribute__((never_inline)) f32* fn_800AA75C(f32* dst, f32* src);
-extern "C" inline __attribute__((never_inline)) void fn_800AA78C(f32* dst, f32* src);
 extern "C" inline __attribute__((never_inline)) f32 ef_pm_scale_b(EfParticleMgr* mgr, EfParticle* self, f32 v);
 extern "C" inline __attribute__((never_inline)) f32 ef_pm_scale_a(EfParticleMgr* mgr, EfParticle* self, f32 v);
 extern "C" inline __attribute__((never_inline)) VEC3* ef_effect_get_velocity(nw4r::ef::Effect* effect);
@@ -146,16 +147,16 @@ extern "C" inline __attribute__((never_inline)) u8 ef_rad_to_byte_angle(f32 angl
 }
 
 /* Copies the two floats of a two-float record. */
-extern "C" inline __attribute__((never_inline)) void fn_800AA78C(f32* dst, f32* src)
+extern "C" inline __attribute__((never_inline)) void ef_vec2_copy(nw4r::math::_VEC2* dst, const nw4r::math::_VEC2* src)
 {
-    dst[0] = src[0];
-    dst[1] = src[1];
+    dst->x = src->x;
+    dst->y = src->y;
 }
 
 /* Copies a two-float record and returns the destination. */
-extern "C" inline __attribute__((never_inline)) f32* fn_800AA75C(f32* dst, f32* src)
+extern "C" inline __attribute__((never_inline)) nw4r::math::_VEC2* ef_vec2_assign(nw4r::math::_VEC2* dst, const nw4r::math::_VEC2* src)
 {
-    fn_800AA78C(dst, src);
+    ef_vec2_copy(dst, src);
     return dst;
 }
 
@@ -328,8 +329,8 @@ extern "C" void ef_particle_param_init(EfParticleParams* self, EfParticleParamDe
     self->colors[1][1][1] = ppd->colors[1][1][1];
     self->colors[1][1][2] = ppd->colors[1][1][2];
     self->colors[1][1][3] = ppd->colors[1][1][3];
-    fn_800AA75C(&self->scale_0x10.x, &ppd->size.x);
-    fn_800AA75C(&self->scale_0x18.x, &ppd->scale.x);
+    ef_vec2_assign(&self->scale_0x10, &ppd->size);
+    ef_vec2_assign(&self->scale_0x18, &ppd->scale);
     self->field_0x20 = ppd->rotate;
 
     for (i = 0; i < 3; i++) {
@@ -344,9 +345,9 @@ extern "C" void ef_particle_param_init(EfParticleParams* self, EfParticleParamDe
 
     for (i = 0; i < 3; i++) {
         self->textures[i] = ppd->textures[i];
-        fn_800AA75C(&self->field_0x2C[i].x, &ppd->tex_scale[i].x);
+        ef_vec2_assign(&self->field_0x2C[i], &ppd->tex_scale[i]);
         self->tex_rotate[i] = ppd->tex_rotate[i];
-        fn_800AA75C(&self->field_0x50[i].x, &ppd->tex_translate[i].x);
+        ef_vec2_assign(&self->field_0x50[i], &ppd->tex_translate[i]);
     }
 
     self->tex_wrap = ppd->tex_wrap;

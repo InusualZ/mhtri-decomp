@@ -8,7 +8,7 @@
  *   is a GUESS from its body; the map has only `fn_` stems for the rest, so plain definitions are `extern "C"`.
  *   GUESS (from the body): `eft_effect_foreach_pm_scale` (0x800FCEB0) walks the particle managers with the scale callback.
  *   GUESS (from what they hold and who reads them): the `eft001_res_*` and `eft002_*` tables, `pl_frame_eft_color_get`
- *   (STOPGAP ef-game3#19), the file-local `eft002_create` and `eft002_pm_release` (their own map rows, split off
+ *   (STOPGAP ef-game3#19), the file-local `eft002_create` and `eft002_pm_set_scale` (their own map rows, split off
  *   `fn_800FC428` and `fn_800FCEC8`).
  * RESIDUALS. None: every row matches and flipcheck is READY.
  * SHAPES. The two returned values consumed by pointer (`res_tex_srt_copy_ctor(&srt, access.GetResTexSrt(false))`,
@@ -40,6 +40,7 @@
 #include "enemy/ENEMY_WORK.h"
 #include "sound/fn_800D7F54.h"
 #include "ef/eft002.h"
+#include "ef/ef_particle.h"
 #include "Pl/pl_hit.h" /* hit_flag_ck (rule 2: the owner's header) */
 #include "ef/eft001.h" /* eft_rot_vec_copy, fn_800FC0F0 */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
@@ -118,11 +119,11 @@ struct _EFT001_SRC_SHELL {
     /* +0x0A */ u8 level_0x0A;      /* 3..4 select colour set 2 for type 32 */
 };
 
-/* One particle-manager entry `fn_800FCEC8` walks: the manager sits after an 88-byte header.
- * size: 0x59 - lower bound. */
+/* One particle-manager entry `fn_800FCEC8` walks: the scale pair begins at +0x58.
+ * size: 0x60 - lower bound. */
 struct _EFT001_PM_ENTRY {
     /* +0x00 */ u8 unused_0x00[0x58];
-    /* +0x58 */ u8 field_0x58;
+    /* +0x58 */ nw4r::math::_VEC2 scale;
 };
 
 /* ---------------------------------------------------------------------------------------------------
@@ -155,9 +156,6 @@ void eft_res_slot_release(void* self);
 void eft_res_models_release(void* p, s32 mode);
 
 bool eft_water_state_ck(void* self);
-/* untyped: an opaque handle passed through (the effect record is only handed on) */
-
-void fn_800AA75C(void* dst);
 }
 
 /* STOPGAP-BEGIN(ef-game3#19) */
@@ -165,7 +163,7 @@ extern "C" u8 pl_frame_eft_color_get(struct _EFT001_SRC_OWNER* owner);
 /* STOPGAP-END(ef-game3#19) */
 
 extern "C" _EFT* fn_800FC27C(nw4r::math::VEC3* pos, u32 type, u32 param, u8 area, f32 scale);
-extern "C" void fn_800FCEC8(void* entry, u32 index);
+extern "C" void fn_800FCEC8(void* entry, u32 scale);
 extern "C" void fn_800FC384(_EFT* self);
 extern "C" void fn_800FC428(_EFT* self);
 extern "C" void fn_800FC3A4(_EFT* self);
@@ -926,19 +924,18 @@ extern "C" void eft_effect_foreach_pm_scale(nw4r::ef::Effect* self, u32 arg, boo
     self->ForeachParticleManager(fn_800FCEC8, arg, flag);
 }
 
-/* The particle-manager walk callback: forwards the entry (offset by its 88-byte header) to the shared
- * particle release. */
-static void eft002_pm_release(_EFT001_PM_ENTRY* entry);
+/* The callback forwards the scale address in r4 to the manager setter. */
+static void eft002_pm_set_scale(_EFT001_PM_ENTRY* entry, u32 scale);
 
-extern "C" void fn_800FCEC8(void* entry, u32 index)
+extern "C" void fn_800FCEC8(void* entry, u32 scale)
 {
-    eft002_pm_release((_EFT001_PM_ENTRY*)entry);
+    eft002_pm_set_scale((_EFT001_PM_ENTRY*)entry, scale);
 }
 
-/* Hands the particle manager behind the entry's 88-byte header to the shared particle release. */
-static void eft002_pm_release(_EFT001_PM_ENTRY* entry)
+/* Copy the scale pair supplied by the particle-manager walk. */
+static void eft002_pm_set_scale(_EFT001_PM_ENTRY* entry, u32 scale)
 {
-    fn_800AA75C(&entry->field_0x58);
+    ef_vec2_assign(&entry->scale, (const nw4r::math::_VEC2*)scale);
 }
 
 /* Per-frame body of the effect: advances the two-step state machine, drives the texture-SRT animation on

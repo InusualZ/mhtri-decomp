@@ -219,7 +219,6 @@ extern f32 light_demo_point_table[24];
 
 extern "C" {
 void light_id_reset(void);
-GXColor* light_color_assign(GXColor* self, const ut::Color& src);
 g3d::LightSetting* root_light_setting_get(LightSceneRoot* root);
 u32 light_map_lobby_ck(void);
 void light_flare_setup(LightPointWork* w);

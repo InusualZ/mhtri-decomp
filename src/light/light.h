@@ -21,7 +21,9 @@
 struct LightWork;
 
 #ifdef __cplusplus
+namespace nw4r { namespace ut { struct Color; } }
 extern "C" {
+GXColor* light_color_assign(GXColor* self, const nw4r::ut::Color& src);
 #endif
 
 struct LightWork* camera_work_get(void);
