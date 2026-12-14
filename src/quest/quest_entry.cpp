@@ -70,8 +70,8 @@
  *  - quest_intruder_step: retail re-tests the variant rank after its scan as `clrlwi` of
  *    the kept byte; ours reloads the byte (`lbz`); a u8/u16/s32/u32 `rank`, a `(u8)` re-test and a separate found
  *    byte do not reproduce it.
- *  - quest_part_reward_roll, quest_monsters_spawn, quest_init, quest_enter_load,
- *    quest_start_load: register colouring (callee-saved permutations) that declaration order, per-function
+ *  - quest_part_reward_roll, quest_monsters_spawn, quest_init, quest_enter_load:
+ *    register colouring (callee-saved permutations) that declaration order, per-function
  *    `opt_*` pragmas and fresh loop variables do not reach.  quest_part_reward_roll's named locals now take
  *    retail's registers; `out` still colours after the `+3` induction variable and `table`'s copy (both backend
  *    temporaries), and the second loop's induction variables differ.  regsim's plans for quest_monsters_spawn
@@ -83,6 +83,9 @@
  *  - quest_slot_byte_get: `flags` and the `slot * 8` temporary swap volatile colours (r5/r6).
  *  - quest_element_progress_step: `armed` and the countdown's `remaining` swap colours (r24/r29).
  *  - flipcheck: `.text` (the rows above), one `extabindex` size word; quest_main_step is not 100 %.
+ * SHAPES. In quest_start_load, retail keeps quest_work_ptr in r5 while deriving the row and work
+ *   keys in r3/r4 and loading nora_set_proc through r6. GUESS: key_match receives the quest as
+ *   its third argument, like element_ck. Two arguments leave the base in r4 and the table in r5.
  * SHAPES. quest_successive_step keeps the scanned rank in a u16 and masks it after each scan.
  *   The byte comparisons give cmplw in the loop and clrlwi r0,r27,24 on exit. Reading the variant
  *   again emits an lbz after the map lookup.
@@ -2901,7 +2904,8 @@ void quest_start_load(void) {
         work->rank_sel_0x22D8 = param->rank_sel_0x09;
         quest_work_ptr->field_0x6975 = 0;
         if (quest_players_state_get() == 1 &&
-            nora_set_proc.key_match(&quest_work_ptr->record_0x03C->field_0x32C, (u8*)&quest_work_ptr->release_0x6760) == 1) {
+            nora_set_proc.key_match(&quest_work_ptr->record_0x03C->field_0x32C, (u8*)&quest_work_ptr->release_0x6760,
+                                    quest_work_ptr) == 1) {
             quest_work_ptr->intruder_done_0x6976 = 1;
             quest_work_ptr->field_0x6975 = 1;
         }

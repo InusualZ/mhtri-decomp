@@ -72,7 +72,7 @@ typedef struct QuestMonsterVariantList {
  * check, a row/work key match and the weighted lot table of a monster id. size: 0x10 */
 typedef struct NoraSetProc {
     /* +0x0 */ u8 (*element_ck)(u8 kind, u8 index, struct QuestWork* work);
-    /* +0x4 */ u8 (*key_match)(u8* row_keys, u8* work_keys);
+    /* +0x4 */ u8 (*key_match)(u8* row_keys, u8* work_keys, struct QuestWork* work);
     /* +0x8 */ Q_LotEntry* (*lot_table_get)(u16 monster);
     /* +0xC */ u8 unused_0xC[0x4];
 } NoraSetProc;
