@@ -467,7 +467,6 @@ size_bytes,unit,function,match_percent,address
 508,Pl/pl_act,pl_shell_ids_set,98.3071,0x8027AC2C
 508,enemy/em015_prog,em015_rest,98.7402,0x801795FC
 512,fn_80047398,face_tex_bind,97.1875,0x800478F0
-512,homebutton/hbm_text_panel,hbmKbWidgetUpdate,99.9375,0x8054D9F0
 512,lobby/fn_80212810,lb_seisan_row_flags_get,97.5781,0x80213870
 512,lobby/lb_server_sel_trans,lb_server_select_servers_draw,99.2969,0x803C92A4
 516,WUD/wud,WUDiUpdateWiiFitSaveData,94.7287,0x804FB360
@@ -860,7 +859,7 @@ size_bytes,unit,function,match_percent,address
 1312,sound/se_req,se_point_frame,99.6951,0x800DFDCC
 1316,AX/AXFXReverbHiExp,AXFXReverbHiExpCallback,92.1277,0x80475200
 1328,WUD/wud,WUDiLoadWiiFitSaveData,98.4428,0x804FC290
-1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,98.5934,0x8054D0AC
+1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,98.5994,0x8054D0AC
 1332,VI/i2c,__VISendI2CData,98.6787,0x804E95A0
 1340,WPAD/WPADHIDParser,wpadExtCalibrationReadDone,99.9403,0x804F3C40
 1340,enemy/em024_ai,em024_tev_color_update,99.9104,0x803580E8
@@ -903,12 +902,9 @@ size_bytes,unit,function,match_percent,address
 1556,lobby/lb_pane_ui,lb_entry_pane_scroll_refresh,98.946,0x801EF760
 1572,menu/menu_placeinfo,placeinfo_world_draw,99.7837,0x8043BA38
 1576,NHTTP/NHTTP_request,NHTTPi_createRequestObject,93.934,0x80515774
-1576,homebutton/hbm_text_panel,hbmTextPaneListenerOnEvent,99.9619,0x8054E894
-1584,lobby/lb_equip_page,pl_rig_kind8_pose,92.2348,0x802283C8
-1588,Network/NetworkSessionStable,setNetworkConnectionEvent__20NetworkSessionStableFlScUllPCUc,99.9748,0x803D1CE0
-1592,WUD/wud,WUDiLoadDeviceInfo,90.5427,0x804FBBB0
-1592,menu/menu_result,q_result_reward_page_draw,98.8945,0x8039B9C0
-1596,quest/quest_entry,quest_successive_step,99.6993,0x803B177C
+1584,lobby/lb_equip_page,pl_rig_kind8_pose,94.3308,0x802283C8
+1592,WUD/wud,WUDiLoadDeviceInfo,95.9925,0x804FBBB0
+1592,menu/menu_result,q_result_reward_page_draw,99.8744,0x8039B9C0
 1620,Pl/pl_motion,quest_scene_end,99.2346,0x8028D778
 1680,lobby/lb_pane_ui,lb_dye_pane_draw,99.0476,0x801FA2C8
 1684,homebutton/hbm_kb_widget,hbmKbCandLayout,98.3492,0x805520C8
