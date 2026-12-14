@@ -54,8 +54,9 @@
  *    spellings found nothing better); `faint_count` is stored with an `extsb` retail lacks (the `u8`
  *    `my_faint_count_0x92` into the `s8` field; a cast measured the same); the `field_0x1E8` sum and the
  *    `item_value_total` update load their operands in another order (four spellings measured equal).
- *  - `q_result_reward_page_draw` (cases 1 and 2 swap the row index
- *    and the value): register colouring only; declaration hills of 80-100 orders took what they found.
+ *  - `q_result_reward_page_draw`: nine words differ in the hunt page: the strength-reduced
+ *    count and zenny array base and the reward value swap r26/r28. Regsim found no declaration
+ *    order for the two compiler-generated lifetimes.
  *  - `q_result_phase_next`: retail leaves the loop by `bne exit; b top`, ours by `beq top`; `for (;;)`, `while`,
  *    `do-while`, `continue` and a return inside the loop all compile the same.
  *  - `q_result_time_page_draw`: the row pointer and the rank-kind walk swap r28/r27 (loop-header orders measured).
@@ -81,6 +82,9 @@
  * SHAPES. `q_result_points_page_draw` indexes the row sprite table with the displayed-row count and uses the
  *   loop index for the total row. MWCC strength-reduces both indices to the retail pointer walks.
  *   The initialization order and the three-point sum reproduce retail across all 0x734 text bytes.
+ * SHAPES. `q_result_reward_page_draw` scopes the totals and kept-item locals to their pages
+ *   and indexes hunt sprites by the displayed row. These lifetimes reproduce the retail loop
+ *   counters and sprite table walks.
  * SHAPES. q_result_task declares its locals in the order regsim plan 1 gave (98.24 -> 98.50).
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): Pl_cat_skill_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_room_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_count_sum_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); get_wide_offset_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
@@ -2723,8 +2727,10 @@ void q_result_page_step_b(QResultScreen* self)
  * or the kept items, with the page total and the arrows. */
 void q_result_reward_page_draw(QResultScreen* self)
 {
+    s32 display_row;
     s32 total = 0;
     Q_UserData* user = get_userdata();
+    s32 hunt_index;
     _SPR_DATA_ value_spr;
     _SPR_DATA_ count_spr;
     _SPR_DATA_ label;
@@ -2736,8 +2742,6 @@ void q_result_reward_page_draw(QResultScreen* self)
     u16* lsp;
     s32 value;
     u32 bonus;
-    IdValue* item;
-    ItemDataRecord* data;
 
     q_result_header_draw(self);
     get_lsp_data(0x1237, &anchor);
@@ -2746,35 +2750,39 @@ void q_result_reward_page_draw(QResultScreen* self)
     value_spr.pos.x += 38;
     spr_data_copy(&count_spr, get_lsp_data(0x124F, NULL));
     switch (self->cursor) {
-    case 0:
-        for (i = 0, lsp = q_result_reward_row_lsp; i < 4; lsp++, i++) {
-            switch (i) {
+    case 0: {
+        s32 row;
+        u16* row_lsp;
+        s32 row_value;
+        for (row = 0, row_lsp = q_result_reward_row_lsp; row < 4; row_lsp++, row++) {
+            switch (row) {
             case 0:
-                value = self->zenny_total;
-                total += value;
+                row_value = self->zenny_total;
+                total += row_value;
                 break;
             case 1:
-                value = self->hunt_zenny_total;
-                total += value;
+                row_value = self->hunt_zenny_total;
+                total += row_value;
                 break;
             case 2:
-                value = self->item_value_total;
-                total += value;
+                row_value = self->item_value_total;
+                total += row_value;
                 break;
             case 3:
-                value = total;
+                row_value = total;
                 break;
             default:
                 continue;
             }
-            spr_data_copy(&label, get_lsp_data(*lsp, &row_pos));
+            spr_data_copy(&label, get_lsp_data(*row_lsp, &row_pos));
             label.pos.x -= 34;
-            draw_font(label, (s8*)q_result_msg_entry(0, i), 0, &anchor);
+            draw_font(label, (s8*)q_result_msg_entry(0, row), 0, &anchor);
             value_spr.pos.y = row_pos.y;
-            sprintf(text, q_result_fmt_zenny, value);
+            sprintf(text, q_result_fmt_zenny, row_value);
             draw_font(value_spr, (s8*)text, 2, &anchor);
         }
         break;
+    }
     case 1:
         for (i = 0, lsp = q_result_zenny_row_lsp; i < 5; i++) {
             spr_data_copy(&label, get_lsp_data(*lsp, &row_pos));
@@ -2829,13 +2837,13 @@ void q_result_reward_page_draw(QResultScreen* self)
         }
         break;
     case 2:
-        for (i = 0, lsp = q_result_hunt_row_lsp; i < 2; i++) {
-            if (self->hunt_count[i] != 0) {
-                sprintf(text, q_result_fmt_str, str_tbl_33_get(self->hunt_monster[i]));
-                sprintf(count_text, q_result_msg_string(9), self->hunt_count[i]);
-                value = self->hunt_zenny[i] * self->hunt_count[i];
+        for (hunt_index = 0, display_row = 0; hunt_index < 2; hunt_index++) {
+            if (self->hunt_count[hunt_index] != 0) {
+                sprintf(text, q_result_fmt_str, str_tbl_33_get(self->hunt_monster[hunt_index]));
+                sprintf(count_text, q_result_msg_string(9), self->hunt_count[hunt_index]);
+                value = self->hunt_zenny[hunt_index] * self->hunt_count[hunt_index];
                 total += value;
-                spr_data_copy(&label, get_lsp_data(*lsp, &row_pos));
+                spr_data_copy(&label, get_lsp_data(q_result_hunt_row_lsp[display_row], &row_pos));
                 label.pos.x -= 34;
                 draw_font(label, (s8*)text, 0, &anchor);
                 count_spr.pos.y = row_pos.y;
@@ -2843,28 +2851,34 @@ void q_result_reward_page_draw(QResultScreen* self)
                 value_spr.pos.y = row_pos.y;
                 sprintf(text, q_result_fmt_zenny, value);
                 draw_font(value_spr, (s8*)text, 2, &anchor);
-                lsp++;
+                display_row++;
             }
         }
         break;
-    case 3:
-        for (i = 0, item = self->kept_items, lsp = q_result_item_row_lsp; i < self->kept_item_count;
-             item++, lsp++, i++) {
+    case 3: {
+        s32 row;
+        u16* row_lsp;
+        IdValue* item;
+        s32 row_value;
+        ItemDataRecord* data;
+        for (row = 0, item = self->kept_items, row_lsp = q_result_item_row_lsp; row < self->kept_item_count;
+             item++, row_lsp++, row++) {
             data = GetItemData(item->id);
             sprintf(text, q_result_fmt_str, (char*)ItemName(item->id));
             sprintf(count_text, q_result_msg_string(9), item->value);
-            value = data->field_0x010 * item->value;
-            total += value;
-            spr_data_copy(&label, get_lsp_data(*lsp, &row_pos));
+            row_value = data->field_0x010 * item->value;
+            total += row_value;
+            spr_data_copy(&label, get_lsp_data(*row_lsp, &row_pos));
             label.pos.x -= 34;
             draw_font(label, (s8*)text, 0, &anchor);
             count_spr.pos.y = row_pos.y;
             draw_font(count_spr, (s8*)count_text, 0, &anchor);
             value_spr.pos.y = row_pos.y;
-            sprintf(text, q_result_fmt_zenny, value);
+            sprintf(text, q_result_fmt_zenny, row_value);
             draw_font(value_spr, (s8*)text, 2, &anchor);
         }
         break;
+    }
     }
     spr_data_copy(&label, get_lsp_data(0x124E, NULL));
     label.pos.x -= 24;
