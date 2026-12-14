@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (324)
+## Ideas that work (325)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -333,6 +333,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 345 | [Use an inline helper for three exits from a switch](345-three-switch-exits.md) | works | source-shape, allocator | A motion switch can take the fallback path, skip to the shared update, or skip the update and reach the caller's write-back. |
 | 346 | [Test dead assignment elimination when loop registers rotate together](346-dead-assignments-loop-registers.md) | works | pragma, allocator, source-shape | A loop has the right instructions and branch targets but its counter, pointer and table bases all use different saved registers. |
 | 347 | [Use an enum to keep a branch between consecutive label IDs](347-enum-label-selection.md) | works | source-shape | An integer ternary produces subfc and subfe while retail loads the default ID between cmpwi and bge. |
+| 348 | [Trace a constant shift in pane names to an inline array initializer](348-inline-initializer-data-order.md) | works | data, source-shape, pragma | Several pooled string offsets are short by the same amount, even though their order and alignment agree with retail. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
