@@ -65,7 +65,9 @@
  *    first at once (`(s32)` casts: worse).
  *  - `lb_city_filter_list_draw`: retail clears the title id with `clrlwi r4,r4,16` after the ternary; ours omits it
  *    (`(u16)` cast, an `s32`/`u16` local: no change).
- *  - `draw_search_city_dialog`, `lb_community_*_draw`, `placeinfo_world_draw`: register colouring.
+ *  - `draw_search_city_dialog`, `lb_community_*_draw`: register colouring.
+ *  - `placeinfo_world_draw`: giving the port its own data pointer and initializing plots after it
+ *    restores the farm counter and plot count. Three words use r23 for the ship data instead of r25.
  *  - Data: `.data` 0x80603EA0-0x80604638 (the six combo tables `lobby/lb_companion_ui.cpp` reads: 0x80603EA0,
  *    0x806042B8, 0x806043E8, 0x806045F8, 0x8060461C, 0x80604628) and `.sdata` 0x80793A28-0x80793A67 (the small tables
  *    0x806045F8 points at) are not emitted: `lobby/lb_companion_ui.h` declares two of them under their map names.
@@ -2450,7 +2452,6 @@ void placeinfo_world_draw(MenuSlot* slot) {
     PlaceUserData* ud;
     PlaceFarmPlot* plot;
     PlaceShip* ship;
-    u8 plots;
     u8 days;
     s32 i;
 
@@ -2467,17 +2468,17 @@ void placeinfo_world_draw(MenuSlot* slot) {
     sprintf(text, "%d", ((PlaceUserData*)lobby_world_block)->resource_points_0x3F04);
     draw_font_idx(0x291B, (s8*)text, 0, &row);
     if (kujira_open == 1) {
-        ud = (PlaceUserData*)lobby_world_block;
+        PlaceUserData* port = (PlaceUserData*)lobby_world_block;
         put_lsp_anchor_offset(rows[1], &row, frame);
         draw_sprite_ary((u16*)get_menu_lsp_tbl(0x152), &row);
         draw_font_idx(0x291A, (s8*)LbStr(0, 0x285), 0, &row);
         if (kujira_event_over_ck() == 1) {
-            if (-(ud->kujira_days_0x4834 / 2) == 0) {
+            if (-(port->kujira_days_0x4834 / 2) == 0) {
                 sprintf(text, (char*)LbStr(0, 0x198));
                 draw_font_idx(0x291B, (s8*)text, 0, &row);
             } else {
                 draw_font_idx(0x291B, (s8*)LbStr(0, 0x286), 0, &row);
-                days = ud->kujira_days_0x4834;
+                days = port->kujira_days_0x4834;
                 if (-(s8)days & 1) {
                     sprintf(text, (char*)LbStr(0, 0x197), -((s8)days / 2));
                 } else {
@@ -2489,7 +2490,7 @@ void placeinfo_world_draw(MenuSlot* slot) {
             draw_font_idx(0x291B, (s8*)LbStr(0, 0x287), 0, &row);
         }
     }
-    plots = 0;
+    u8 plots = 0;
     if (farm_open == 1) {
         plots = lb_world_submode_get();
         if (plots != 0) {
