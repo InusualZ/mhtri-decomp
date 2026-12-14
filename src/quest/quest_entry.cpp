@@ -67,7 +67,7 @@
  *    `continue` skipping it, so the clear and the hand-off sit after the hunt body instead of before it (86.7 %,
  *    2940 B against 2832 B; a single call per site duplicates the inline clear, 86.3 % at 3148 B); id 4's test ends
  *    `bne`+`b` where retail has `beq`+`b`.
- *  - quest_intruder_step, quest_successive_step: retail re-tests the variant rank after its scan as `clrlwi` of
+ *  - quest_intruder_step: retail re-tests the variant rank after its scan as `clrlwi` of
  *    the kept byte; ours reloads the byte (`lbz`); a u8/u16/s32/u32 `rank`, a `(u8)` re-test and a separate found
  *    byte do not reproduce it.
  *  - quest_part_reward_roll, quest_monsters_spawn, quest_init, quest_enter_load,
@@ -83,6 +83,9 @@
  *  - quest_slot_byte_get: `flags` and the `slot * 8` temporary swap volatile colours (r5/r6).
  *  - quest_element_progress_step: `armed` and the countdown's `remaining` swap colours (r24/r29).
  *  - flipcheck: `.text` (the rows above), one `extabindex` size word; quest_main_step is not 100 %.
+ * SHAPES. quest_successive_step keeps the scanned rank in a u16 and masks it after each scan.
+ *   The byte comparisons give cmplw in the loop and clrlwi r0,r27,24 on exit. Reading the variant
+ *   again emits an lbz after the map lookup.
  * SHAPES. Declaration order decides the callee-saved colours (playbook 63): see quest_list_load_*, quest_pair_apply,
  *   quest_monster_setup, quest_item_deposit.  Loop counters the target keeps dead are
  *   written as their own variables (`u16 j` in quest_item_deposit, the threshold scan in quest_init).
@@ -4019,7 +4022,7 @@ void quest_successive_step(Q_MoveWork* work) {
     Q_SlotPair* key;
     QuestSpawnRec* spawn;
     QuestMonsterVariantList* variant;
-    u8 rank;
+    u16 rank;
 
     quest = quest_work_ptr;
     if (quest == NULL) {
@@ -4058,12 +4061,13 @@ void quest_successive_step(Q_MoveWork* work) {
             break;
         }
         while ((rank = variant->rank) != 0xFF) {
-            if (rank == stage_map_kind_get(get_now_mapno())) {
+            if ((u8)rank == stage_map_kind_get(get_now_mapno())) {
                 break;
             }
             variant++;
         }
-        if (variant->rank == 0xFF) {
+        rank &= 0xFF;
+        if ((u8)rank == 0xFF) {
             break;
         }
         key->id_0x00 = quest->record_0x03C->slot_pairs_0x314[quest->spawn_count_0x308].id_0x00;
@@ -4124,12 +4128,13 @@ void quest_successive_step(Q_MoveWork* work) {
             break;
         }
         while ((rank = variant->rank) != 0xFF) {
-            if (rank == stage_map_kind_get(get_now_mapno())) {
+            if ((u8)rank == stage_map_kind_get(get_now_mapno())) {
                 break;
             }
             variant++;
         }
-        if (variant->rank == 0xFF) {
+        rank &= 0xFF;
+        if ((u8)rank == 0xFF) {
             break;
         }
         key->id_0x00 = quest->record_0x03C->slot_pairs_0x314[quest->spawn_count_0x308].id_0x00;
