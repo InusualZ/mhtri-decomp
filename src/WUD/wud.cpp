@@ -13,8 +13,9 @@
  *   Scoped pragmas, each measured on its own row: `opt_strength_reduction off` keeps the `i * 12` / `i * 0x60` index
  *   arithmetic (`__wudClearControlBlock`, `WUDiInsertWbcNode`, `WUDiInsertDeviceNode`, `WUDiUpdateWiiFitSaveData`,
  *   `WUDiSyncRegisterDevice`); `opt_common_subs off` (`WUDiInsertWbcNode`, `WUDiInsertDeviceNode`, `WUDiLoadWiiFitSaveData`,
- *   `WUDiSyncRegisterDevice`); `opt_propagation off` (`WUDiSyncRegisterDevice`); `optimization_level 3`
- *   (`WUDiLoadDeviceInfo`); `global_optimizer off` (`WUDiSyncFiber`: it keeps the target's inner switches as compare trees
+ *   `WUDiSyncRegisterDevice`); `opt_propagation off` (`WUDiSyncRegisterDevice`); `optimization_level 4`
+ *   (`WUDiLoadDeviceInfo`: hoists the ten-remote search count into the balance-board loop preheader and keeps the remote
+ *   loop rolled); `global_optimizer off` (`WUDiSyncFiber`: it keeps the target's inner switches as compare trees
  *   and its if/else values unspeculated, `li; b join`, where the optimizer turns a small switch into ifs and speculates;
  *   `opt_optimizecontrolflow off` instead measured -191 B on the row); `opt_optimizecontrolflow off`
  *   (`WUDiLoadWiiFitSaveData`: the step switch stays the target's compare tree with the rest of the optimizer on, the
@@ -54,10 +55,9 @@
  *   (`WUDiShutdownFiber`, `WUDiPatchCallback`) are Wii dispatch chains, so the unit stays on Wii/1.3.
  *   `WUDiSyncFiber`: register colouring only - the target keeps `device` of cases 0x10/0x11 in r29 (ours r25), the inlined
  *   new-record search's counter and cursor swap, and the duration temporary of case 2 is r3 there (ours r29).
- *   `WUDiLoadDeviceInfo`: the inner search's exit test is threaded into the found/not-found jumps in the target (the
- *   `i >= 9` guard is source); no goto-free spelling tried (while, do-while, `j == 10`, `j > 9`, a found flag, an inline
- *   helper returning the result, a `switch` on the address compare with `default:` in the loop, O2/O4, `global_optimizer off`)
- *   produces it: a jump out of a loop past its exit code (idea 217).
+ *   `WUDiLoadDeviceInfo`: the target branches directly from search exhaustion to the next remote slot, while the
+ *   reconstructed loop checks `j >= 10` after the search (idea 217). Loop padding, scheduling of the history lookup's
+ *   interrupt guard, and saved-register assignment also differ.
  *   `__wudClearControlBlock`: the target's node cursor starts at `wudCB` with the field offset in the displacement.
  *   `WUDiSearchCallback`, `RemovePatchCallback`, `WUDiPatchWriteCallback`, `__wudAppendRuntimePatch`,
  *   `WUDiInsertDeviceNode`, `WUDiDeleteAllLinkKeys`, `WUDiStoreDeviceInfoToSC`, `WUDiVendorEventCallback`,
@@ -99,8 +99,9 @@
  * SHAPES. The inline `wudGetDeviceByIndex` declares `device` before `cb`, which moves the registers of its callers (`WUDiSyncCheckSearch` among them) toward retail.
  * SHAPES. The four list-move bodies (`WUDiMoveDeviceToHead`/`ToTail`, `WUDiMoveWbcToHead`/`ToTail`) declare `node`
  *            at function scope, then `cb`, `level`, `i` (the regsim plan order).
- * SHAPES. `WUDiLoadDeviceInfo` declares their locals in the order the declaration hill-climb measured best.
- * SHAPES. `WUDiLoadDeviceInfo` declares their locals in the order the regsim plan gave (the plan's order measures best).
+ * SHAPES. `WUDiLoadDeviceInfo` reuses the first remote record's address in the balance-board duplicate search. The
+ *   balance board's address has one cursor shared by both comparisons and the copy. The history fallback selects the
+ *   last remote record before decrementing the registered count.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: WUDiInsertWbcNode: hoisted `node`,
  *   `other`, `head`, `cur` | : hoisted `history`.
  */
@@ -1463,13 +1464,13 @@ void InitFlushCallback(s32 result)
 }
 
 /* Whether the console settings' device array already holds the device at `bdAddr`. */
-static inline BOOL wudScHasDevice(const u8* bdAddr)
+static inline BOOL wudScHasDevice(const u8* bdAddr, WUDScDevice* records)
 {
     u8 count = wudBtDeviceInfo.count;
     s32 i;
 
     for (i = 0; i < count; i++) {
-        if (memcmp(wudBtDeviceInfo.devices[i].bdAddr, bdAddr, 6) == 0) {
+        if (memcmp(records[i].bdAddr, bdAddr, 6) == 0) {
             return TRUE;
         }
     }
@@ -1487,17 +1488,17 @@ static inline void wudPrintDevice(WUDDevice* device)
 /* Rebuilds the device table from the console settings: the paired remotes (moving later entries into empty slots), the
  * balance board of the history and the balance board array; then writes the arrays back and flushes them. Returns 5. */
 #pragma push
-#pragma optimization_level 3
+#pragma optimization_level 4
 u8 WUDiLoadDeviceInfo(void)
 {
     WUDCB* cb;
     s32 j;
     WUDScDeviceArray* array;
-    u8 registered;
     u8 zero[6];
+    s32 i;
     WUDDevice* device;
     s32 remaining;
-    s32 i;
+    u8 registered;
 
     memset(&wudBtDeviceInfo, 0, sizeof(WUDScDeviceArray) - sizeof(wudBtDeviceInfo.pad_0x461));
     memset(&wudBtCmpDeviceInfo, 0, sizeof(WUDScCmpDeviceArray) - sizeof(wudBtCmpDeviceInfo.pad_0x205));
@@ -1549,8 +1550,8 @@ u8 WUDiLoadDeviceInfo(void)
     if (wudLinkedWbc != 0 && memcmp(wudBtDeviceInfo.devices[14].name, "Nintendo RVL-WBC", 0x10) == 0) {
         device = wudGetNewDevice();
         if (device == NULL) {
-            registered--;
             device = wudGetDeviceByIndex(9);
+            registered--;
         }
         memcpy(device->bdAddr, wudBtDeviceInfo.devices[14].bdAddr, 6);
         memcpy(device->name, wudBtDeviceInfo.devices[14].name, 0x13);
@@ -1569,16 +1570,16 @@ u8 WUDiLoadDeviceInfo(void)
     }
     wudBtDeviceInfo.count = registered;
     remaining = wudBtCmpDeviceInfo.count;
-    cb->simple = 1;
+    wudCB.simple = 1;
     for (i = 5; i >= 0; i--) {
         if (remaining == 0) {
             break;
         }
-        if (memcmp(wudBtCmpDeviceInfo.devices[i].bdAddr, zero, 6) != 0 &&
-            !wudScHasDevice(wudBtCmpDeviceInfo.devices[i].bdAddr)) {
+        const u8* address = wudBtCmpDeviceInfo.devices[i].bdAddr;
+        if (memcmp(address, zero, 6) != 0 && !wudScHasDevice(address, array->devices)) {
             device = wudGetNewDevice();
             if (device != NULL) {
-                memcpy(device->bdAddr, wudBtCmpDeviceInfo.devices[i].bdAddr, 6);
+                memcpy(device->bdAddr, address, 6);
                 memcpy(device->name, wudBtCmpDeviceInfo.devices[i].name, 0x40);
                 memcpy(device->linkKey, wudBtCmpDeviceInfo.devices[i].linkKey, 0x10);
                 device->linkState = 1;
@@ -1595,8 +1596,8 @@ u8 WUDiLoadDeviceInfo(void)
             }
         }
     }
-    cb->simple = 0;
-    cb->initState = 4;
+    wudCB.simple = 0;
+    wudCB.initState = 4;
     memset(&wudBtCmpDeviceInfo, 0, sizeof(WUDScCmpDeviceArray) - sizeof(wudBtCmpDeviceInfo.pad_0x205));
     SCSetBtDeviceInfoArray(&wudBtDeviceInfo);
     SCSetBtCmpDeviceInfoArray(&wudBtCmpDeviceInfo);
