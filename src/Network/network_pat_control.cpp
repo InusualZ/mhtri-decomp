@@ -87,7 +87,7 @@
  *    declaration order); `updatePeerCardBlock`: callee-saved registers coloured differently
  *    (`updatePeerCardBlock` keeps one more peer-address induction copy than retail, and `const char*` casts on the
  *    `sprintf` names change nothing);
- *  - `initWorkRecord`: one `li` scheduled two slots later; `initNetworkPatControl`: one value in r0 where retail
+ *  - `initNetworkPatControl`: one value in r0 where retail
  *    uses r3; `getSelectedServerTypeName`: retail loads the flags word first and the type into the dead server
  *    register (`flags | type` keeps ours' order and swaps the `or`; locals for the two words change nothing; the
  *    pair reads like one 64-bit field, which `net_session_close.cpp` reads as `u32` too).
@@ -107,7 +107,8 @@
  *  - `drawTextRuns` switches on `bit + 1` (bit n carries tag n + 1) with the cases in retail's order; the glyph copy in
  *    `layoutTextRuns` keeps retail's `extsb` through a `(s32)` cast; `exportNetworkSave` copies the save byte with one;
  *  - `NetworkLayerIdExportTo` is called after an unused `getNetworkLayerPat` (retail evaluates the layer object first);
- *  - the placement `new` of the friend list in `initWorkRecord` (its EH frame);
+ *  - the placement `new` of the friend list in `initWorkRecord` (its EH frame). The timeout pointer
+ *    puts the high address adjustment before the zero load at +0x3B4;
  *  - a server type's index is `type - 1LL` (retail's `li r0,-1` + `addc`); the friend-card readers keep the status
  *    and settings words in locals (retail reads each once) and walk the record and its session with their own
  *    pointers; `checkLayerEntry` reaches the rank ranges and filters through a `NetServerConfig` pointer and the
@@ -3015,14 +3016,15 @@ void initWorkRecord(void)
     for (i = 0; i < 4; i++) {
         memset(&work->peers_0x7488[i], 0, sizeof(NetPeerRec));
     }
-    work->fetch_timeouts_0xC37C[0] = 0;
-    work->fetch_timeouts_0xC37C[1] = 0;
-    work->fetch_timeouts_0xC37C[2] = 0;
-    work->fetch_timeouts_0xC37C[3] = 0;
-    work->fetch_timeouts_0xC37C[4] = 0;
-    work->fetch_timeouts_0xC37C[5] = 0;
-    work->fetch_timeouts_0xC37C[6] = 0;
-    work->fetch_timeouts_0xC37C[7] = 0;
+    s32* timeouts = work->fetch_timeouts_0xC37C;
+    timeouts[0] = 0;
+    timeouts[1] = 0;
+    timeouts[2] = 0;
+    timeouts[3] = 0;
+    timeouts[4] = 0;
+    timeouts[5] = 0;
+    timeouts[6] = 0;
+    timeouts[7] = 0;
     work->flag_0xC379 = 0;
     strcpy(work->player_name_0xC1C8, system_w.player_name_0x8a3);
     work->flag_0x82C4 = 0;
