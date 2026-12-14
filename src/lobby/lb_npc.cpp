@@ -84,7 +84,8 @@
  *    that needs a `u16` return on the declaration, which costs `fn_80203664` and `fn_80203A24` their match;
  *  - `fn_802050AC`: retail schedules `lwz r4,44(r31)` between the `(s16)(u16)` mask and the signed `/ 5`;
  *  - `fn_801FCB68`: the table and quotient registers (r5/r4) are swapped;
- *  - `fn_8020623C`: `self` and `center` take r30/r31 the other way round;
+ *  - `fn_8020623C`: both bodies are 0x5E8 bytes. The first difference at +0x14 copies `self` to r30
+ *    in retail and r31 in the candidate. `center` takes the other register. Regsim finds no declaration-order fix.
  *  - `lb_npc_ground_drop`: the second `+= 48.0f` adds with the operands' registers swapped;
  *  - `lb_npc_map_setup`: retail loads the record's first byte into r3 for the loop test;
  *  - `lb_player_menu_area_return`: the strength-reduced peer pointer and the counter are stepped in the other order;
