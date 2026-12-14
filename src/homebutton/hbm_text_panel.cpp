@@ -46,8 +46,10 @@
  *            the caret phase before the 0x1A00 word; hbmPanelLayoutLines: retail recomputes start + visible where ours
  *            keeps it; hbmPanelDrawComposition, hbmPanelPrepareGlyph, hbmPanelFindLink: float
  *            and saved-register colouring.
- * RESIDUALS. hbmTextPaneListenerOnEvent, hbmKbWidgetUpdate: their only differences are the .data offsets of the pane
- *            names (r31 + 0x46C/0x480/0x490 against ours), which follow the .data layout below.
+ * FLAGS. hbmIsTypable's 24-byte Latin-1 initializer belongs in .data at +0xA0, after s_scrollKeyDefs
+ *        and before the first jump table. Scoped const_type moves it from .rodata +0x258 and restores
+ *        the pane name offsets in hbmKbWidgetUpdate and hbmTextPaneListenerOnEvent.
+ * SHAPES. A failed up-pane name check falls through to the down-pane test on both press and repeat.
  * SHAPES. fn_805482CC passes the 15.0f bound as a literal argument (a `bound` local loads the pooled float before the 0x195C store).
  * RESIDUALS. hbmPanelHandleKeyDown (0x80548950): retail tests the key as `addis r3,r31,1; subi r0,r3,0x309B`; only the
  *            literal `(u16)(key + 0xCF65)` reproduces it, and `(u16)(key - 0x309B)` is kept.
@@ -1695,6 +1697,29 @@ static HkbKeyDef s_scrollKeyDefs[2] = {
     {0, "P_txtScrll_DOWN", 8, hbmTextScrollGroup, HBM_TEXT_SCROLL_ANIMS},
 };
 
+#pragma push
+#pragma auto_inline on
+#pragma section const_type ".data"
+/* Drop Latin-1 characters that the font cannot show. */
+static BOOL hbmIsTypable(u16 c)
+{
+    u16 dropped[12] = {0xAF, 0xB6, 0xB8, 0xB9, 0xBC, 0xBD, 0xBE, 0xD0, 0xDE, 0xF0, 0xFE, 0};
+    s32 i;
+
+    if (c < dropped[0] || c > dropped[10]) {
+        return 1;
+    }
+    for (i = 0; i < 11; i++) {
+        if (c == dropped[i]) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+#pragma section const_type
+#pragma pop
+
 /* The caret's blink phase, in degrees (two per frame). */
 static f32 s_caretPhase;
 
@@ -2193,23 +2218,6 @@ u32 hbmPanelQuery31(HbmTextPanel* self)
 
 #pragma push
 #pragma auto_inline on
-/* Whether `c` may be typed: the Latin-1 characters the font cannot show are dropped. */
-static BOOL hbmIsTypable(u16 c)
-{
-    u16 dropped[12] = {0xAF, 0xB6, 0xB8, 0xB9, 0xBC, 0xBD, 0xBE, 0xD0, 0xDE, 0xF0, 0xFE, 0};
-    s32 i;
-
-    if (c < dropped[0] || c > dropped[10]) {
-        return 1;
-    }
-    for (i = 0; i < 11; i++) {
-        if (c == dropped[i]) {
-            return 0;
-        }
-    }
-    return 1;
-}
-
 /* Takes the next character from the panel's key queue, dropping the characters that may not be typed. */
 static u16 hbmPanelNextKey(HbmPanelView* self)
 {
@@ -5885,14 +5893,12 @@ void hbmTextPaneListenerOnEvent(HbmTextPaneListener* self, HbmPaneComponentView*
         hbmNameCopyWithChar(paneName, 17, name, 0, 'P');
         if (event == 4 && (info->trigger & 0x10)) {
             if (self->widget->v_0x124() == 0) {
-                if (self->widget->v_0x22C()) {
-                    if (hbmNameMatches("P_txtScrll_UP", paneName)) {
-                        HbmScrollMessage scroll = {0, 0, 0.0f};
+                if (self->widget->v_0x22C() && hbmNameMatches("P_txtScrll_UP", paneName)) {
+                    HbmScrollMessage scroll = {0, 0, 0.0f};
 
-                        scroll.distance = self->widget->writer.v_0x028();
-                        self->widget->v_0x018(24, (u32*)&scroll);
-                        self->widget->anim.v_0x05C(paneName)->v_0x010(0);
-                    }
+                    scroll.distance = self->widget->writer.v_0x028();
+                    self->widget->v_0x018(24, (u32*)&scroll);
+                    self->widget->anim.v_0x05C(paneName)->v_0x010(0);
                 } else if (self->widget->v_0x230()) {
                     if (hbmNameMatches("P_txtScrll_DOWN", paneName)) {
                         HbmScrollMessage scroll = {0, 0, 0.0f};
@@ -5905,18 +5911,16 @@ void hbmTextPaneListenerOnEvent(HbmTextPaneListener* self, HbmPaneComponentView*
             }
         }
         if (event == 2 && (info->held & 0x10) && !(info->trigger & 0x10)) {
-            if (self->widget->v_0x22C()) {
-                if (hbmNameMatches("P_txtScrll_UP", paneName)) {
-                    if (component->v_0x028(info->channel)) {
-                        u32 heldFrames = self->widget->anim.v_0x030(info->channel, name);
+            if (self->widget->v_0x22C() && hbmNameMatches("P_txtScrll_UP", paneName)) {
+                if (component->v_0x028(info->channel)) {
+                    u32 heldFrames = self->widget->anim.v_0x030(info->channel, name);
 
-                        if (heldFrames >= 60 && heldFrames % 20 == 0) {
-                            HbmScrollMessage scroll = {0, 0, 0.0f};
+                    if (heldFrames >= 60 && heldFrames % 20 == 0) {
+                        HbmScrollMessage scroll = {0, 0, 0.0f};
 
-                            scroll.distance = self->widget->writer.v_0x028();
-                            self->widget->v_0x018(24, (u32*)&scroll);
-                            self->widget->anim.v_0x05C(paneName)->v_0x010(0);
-                        }
+                        scroll.distance = self->widget->writer.v_0x028();
+                        self->widget->v_0x018(24, (u32*)&scroll);
+                        self->widget->anim.v_0x05C(paneName)->v_0x010(0);
                     }
                 }
             } else if (self->widget->v_0x230()) {
