@@ -15,7 +15,7 @@ extern "C" {
 /* 0x803CBA9C / 0x803CBB98 - the frame writer's entry points on a connection that `NetworkSessionStable` drives
  * (attach a default writer; hand it `length` bytes of channel `kind`, or none). */
 void networkStreamWriter_attach(NetworkConnectionStable* connection, NetworkStreamWriterDefault* stream);
-void networkStreamWriter_reserve(NetworkConnectionStable* connection, const u8* bytes, u32 length, s8 kind);
+void networkStreamWriter_reserve(NetworkConnectionStable* connection, const u8* bytes, u32 length, s32 kind);
 
 }
 

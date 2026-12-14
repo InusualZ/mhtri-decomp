@@ -34,8 +34,6 @@
  *  - `upPerformance`: retail reloads `networkRateFloor` (the `.sdata` word) for the clamp, ours reuses the register;
  *  - `downPerformance`, `upPerformance`: the session base's `addis` is scheduled before the slot's `mulli`, retail
  *    after (both statement orders and a direct `slots_14828[index]` test tried); the lerp product swaps its operands;
- *  - `setNetworkConnectionEvent`: the relay kind byte loads into r0 before its `extsb` into r6 (retail loads r6
- *    itself; no cast, an `(s32)` cast, a record pointer and an `s8` field tried);
  *  - `.data`: the string/jump-table labels pair by address, not by name (`@NNNN` against `lbl_...`).
  * SHAPES. `NetworkSessionStable : NetworkSessionBase` overrides all 38 base slots; the tables are compiler output
  *   (rule 10): 0x805FA6E8 from `~NetworkSessionStable`, 0x805FA6A8 from `~NetworkUnitPacket`.
@@ -44,7 +42,8 @@
  *  - the slot bounds test is `index < 0 || 4 <= index` with an early return (`index >= 4` merges both compares);
  *  - `slots_14828[index].field` rather than a local slot pointer where retail recomputes the base (`post` and `set` included);
  *  - `setNetworkConnectionEvent` names the frame's slot `frame` inside the delivery loop and gives the relay loop
- *    its own counter `j`;
+ *    its own counter `j`. The receive API fills an unsigned byte. The relay reads it as a signed
+ *    byte for the word argument (lbz r6, extsb r6,r6), while delivery copies the byte unchanged.
  *  - `sendStream`'s queueing loop has its own counter `j` (one shared `index` swaps r26/r29);
  *  - `connect` reads its tests and the `start` call through the inline `getSlot` (its parameter copy keeps the
  *    slot address from surviving the call), then stores through `slots_14828[index]`;
@@ -1133,9 +1132,9 @@ void NetworkSessionStable::setNetworkConnectionEvent(s32 event, s8 index, u32 ar
                             networkStreamWriter_bytes(&reader);
                             slot = &slots_14828[usable];
                             networkStreamWriter_attach(slot->connection_2C, &reader);
-                            networkStreamWriter_reserve(slot->connection_2C, ((const NetworkConnectionFrame*)data)->record_08.bytes_04,
-                                                        ((const NetworkConnectionFrame*)data)->record_08.length_00,
-                                                        (s8)((const NetworkConnectionFrame*)data)->record_08.kind_08);
+                            const NetworkConnectionEventRecord& relay = ((const NetworkConnectionFrame*)data)->record_08;
+                            networkStreamWriter_reserve(slot->connection_2C, relay.bytes_04, relay.length_00,
+                                                        reinterpret_cast<const s8&>(relay.kind_08));
                         }
                         break;
                     }

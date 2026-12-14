@@ -20,6 +20,8 @@
  *   0x803CC00C (`GoalOverlay::SceneCreated`, `J3DColorBlockLightOff::setColorChanNum`, `nw4hbm::ut::TextWriterBase`'s
  *   char-space accessors) are folded one-store bodies, not evidence.
  * RESIDUALS. The constructor calls `NetworkConnection(s32)`, which is unwritten in `Network/NetworkConnection.cpp`.
+ * SHAPES. networkStreamWriter_reserve takes the channel in r6 and sign-extends r8 before the peer
+ *   send. An s32 argument keeps that sequence and the relay caller's signed load in r6.
  * SHAPES. The pool's floats are literals in the bodies; MWCC pools them in first-use order, which is retail's.
  *   `open` spells each sequence as `rand() + (u32)(...)` with no local (a `base` local adds the operands the
  *   other way).  `sendChannel` tests the stored `overhead` and logs `(u16)overhead() + size(0xFF)` as one expression:
@@ -555,7 +557,7 @@ void networkStreamWriter_attach(NetworkConnectionStable* connection, NetworkStre
 }
 
 /* Hands the collected frames, and `length` bytes of channel `kind`, to the peer and empties the collection. */
-void networkStreamWriter_reserve(NetworkConnectionStable* connection, const u8* bytes, u32 length, s8 kind)
+void networkStreamWriter_reserve(NetworkConnectionStable* connection, const u8* bytes, u32 length, s32 kind)
 {
     s32 result;
 
