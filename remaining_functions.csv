@@ -896,12 +896,9 @@ size_bytes,unit,function,match_percent,address
 1484,KPAD/kpad,calc_dpd_variable,96.6307,0x804BEAE0
 1484,quest/arenatask,arena_task,96.6307,0x804463C4
 1508,enemy/em_kind,em_prog_partner_cond_ck,99.9602,0x8013EFD4
-1508,quest/quest_entry,quest_start_load,99.9072,0x803AEED0
 1512,lobby/lb_npc,fn_8020623C,98.7116,0x8020623C
-1544,Network/network_pat_control,initWorkRecord,99.4819,0x80428CAC
-1556,lobby/lb_pane_ui,lb_entry_pane_scroll_refresh,98.946,0x801EF760
-1572,menu/menu_placeinfo,placeinfo_world_draw,99.7837,0x8043BA38
-1576,NHTTP/NHTTP_request,NHTTPi_createRequestObject,93.934,0x80515774
+1572,menu/menu_placeinfo,placeinfo_world_draw,99.9618,0x8043BA38
+1576,NHTTP/NHTTP_request,NHTTPi_createRequestObject,97.4467,0x80515774
 1584,lobby/lb_equip_page,pl_rig_kind8_pose,94.3308,0x802283C8
 1592,WUD/wud,WUDiLoadDeviceInfo,95.9925,0x804FBBB0
 1592,menu/menu_result,q_result_reward_page_draw,99.8744,0x8039B9C0
