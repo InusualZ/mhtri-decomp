@@ -29,7 +29,7 @@
  *   the saved registers the parameters were copied to.
  * SHAPES. `lb_dye_inner_draw` declares `slotRows` after the loop counter (the regsim plan order).
  * RESIDUALS. fn_801EDA34: retail emits `bge; b` around the `mr` (104 B) where ours emits `blt` over it (100 B); ternary and early-return spellings reach 104 B at 91.9 % (the join moves through r0), the pragma sweep does not move it.
- * RESIDUALS. All 129 rows are written; 38 short of 100, by cause:
+ * RESIDUALS. All 129 rows are written. Remaining differences include:
  *  - `lobby_enter_seq_step`/`lobby_scene_setup_step`: retail keeps one "system file done" block (`field_0x865 = 0;
  *    state = 3`) inside case 2, entered from case 0, from case 1's system-file start and backwards from `case 0x64`,
  *    and one `game_system_file_create_start` test inside case 1 that case 0 enters - branches into the middle of
@@ -53,7 +53,7 @@
  *    unmasked counter), `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
  *    (`lb_gun_set_detail_draw` also lacks two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards inside an if/else shell)
  *    `lb_box_top_draw`, `lb_equip_set_pane_step` (parameter homes),
- *    `lb_equip_box_wear_step`, `lb_entry_pane_scroll_refresh` (the `kind == 10` test is `cmplwi`), `fn_801EE1E4`,
+ *    `lb_equip_box_wear_step`, `fn_801EE1E4`,
  *    `fn_801EDC4C`, `fn_801ED184`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;
  *  - `lb_equip_icon_cell_draw`: retail loads the `draw_frame_rect_z` float before `r7`/`r8` (a named
  *    `static const` does not move it); `fn_801EDA34`: retail's
@@ -109,6 +109,8 @@
  * SHAPES. `fn_801EDC4C` and `lb_box_lists_draw` declare their locals in the order the declaration hill-climb measured best.
  * SHAPES. lb_box_menu_draw: `str` is an `s32` (a string id, -1 or 0xC7..0xCD; s16 reads 98.51, s32 98.91, size 2172 vs target 2176 both ways).
  * SHAPES. `lb_entry_pane_scroll_refresh` and `lb_my_set_list_draw` declare their locals in the order the declaration hill-climb measured best.
+ * SHAPES. `lb_entry_pane_scroll_refresh` compares the two range offsets as u32 and promotes kind to s32 for the
+ *   equality with 10. This removes both extra masks and keeps the signed compare (1564 B to retail's 1556 B).
  * SHAPES. `lb_my_set_list_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
  * SHAPES. lb_box_grid_draw: `count` and `marked` are `s32` holding a record count and a picked index (small values; 95.65 against 94.99 as `s16`, size 2348 B against 2356 B target, same as `s16`).
  * SHAPES. lb_entry_pane_menu_step declares its locals in the order regsim plan 1 gave (98.90 -> 99.03).
@@ -2005,10 +2007,10 @@ extern "C" void lb_entry_pane_scroll_refresh(LbEntryPane* self)
     id = lb_digit_pane_value(self);
     rec = &db->equip_0x0E00[id];
     if (rec->kind_0x00 != 0) {
-        if (self->slot_kind_0x016 >= 1 && self->slot_kind_0x016 <= 3) {
+        if ((u32)(self->slot_kind_0x016 - 1) <= 2) {
             memset(set, 0, sizeof(set));
             kind = self->scroll_0x04C.kind_0x00;
-            if ((u32)(kind - 5) <= 1 || kind == 10) {
+            if ((u32)(kind - 5) <= 1 || (s32)kind == 10) {
                 if (self->set_ids_0x018[0] != -1) {
                     equip_record_copy(&set[0], &db->equip_0x0E00[self->set_ids_0x018[0]]);
                 } else {
@@ -2080,7 +2082,7 @@ extern "C" void lb_entry_pane_scroll_refresh(LbEntryPane* self)
                     break;
                 }
                 lb_scroll_tables_set(&self->scroll_0x04C, &set[0], &set[1], &show[0], &show[1]);
-            } else if ((u8)((u8)equip_kind_table_class(rec->kind_0x00) - 1) <= 1) {
+            } else if ((u32)((u8)equip_kind_table_class(rec->kind_0x00) - 1) <= 1) {
                 switch (self->slot_kind_0x016) {
                 case 1:
                     if (self->set_ids_0x018[0] != -1) {
