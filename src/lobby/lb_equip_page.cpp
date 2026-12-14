@@ -30,13 +30,11 @@
  *   stack-slot order, not a colouring choice; the declaration orders measured the same).
  * RESIDUALS.
  *  - `pl_rig_kind2/4_pose` reach their shared pose blocks goto-free (idea 183's `do { switch } while (0)`, kind4's
- *    keyed-pose exit as an inline helper's `return`, idea 219).  `pl_rig_kind8_pose`: cases 0x462 (leaning) and 0x465
- *    reach case 0x463's lowered grip by falling through case 0x465's test (false while leaning, so 2 redundant
- *    instructions) with case 0x464 moved ahead of them (92.2 %, 1616 B against 1584 B; the block-duplicating
- *    spelling measures 85.2 %); case 0x464's branch into the middle of case 0x463 (the turned-back head)
- *    crosses that interval, so its copy stays inlined
- *    (9 instructions, and case 0x463 reuses `0.0f` in a register where retail reloads it at the join); the default's
- *    stage test sits before the resting pose instead of after it (the resting pose is the switch's break target).
+ *    keyed-pose exit as an inline helper's `return`, idea 219). `pl_rig_kind8_pose` keeps the retail case order and
+ *    the 0x462 lean-first branch (94.33 %, 1640 B against 1584 B). Its leaning path reaches the lowered grip by
+ *    falling through tests for 0x464 and 0x465. Retail branches directly there and 0x464 branches across 0x465
+ *    into the shared turned-back head pose, which stays duplicated here. The lowered pose reuses the zero load
+ *    in a register, and the default tests the stage before the resting pose, where retail tests it after.
  *    `pl_rig_kind0_pose` reaches case 0x44D's charge stretch from cases 0x468/0x46F/0x48E/0x494 through one merged
  *    case whose frame-check constant is a ternary on `motion` (95.3 %, 1400 B against 1452 B; retail tests each
  *    case with its own `Pl_frame_check_alt` call, and an inner `switch` of four calls measures 93.1 % at 1452 B);
@@ -4795,22 +4793,25 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
                 pl_rig_key_tilt_lerp(plw, pl_rig_k8_458_head, head);
                 attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k8_458_lift);
                 return;
-            case 0x496:
-            case 0x464:
-                pl_rig_key_scale_lerp(plw, pl_rig_k8_464_grip, grip);
-                pl_rig_head_back_set(attach, head);
-                return;
             case 0x494:
             case 0x462:
-                if (leaning == 0) {
+                if (leaning != 0) {
+                    if (Pl_act_ck(plw, 4, 25) != 1 && Pl_act_ck(plw, 4, 75) != 1) {
+                        continue;
+                    }
+                } else {
                     pl_rig_key_scale_lerp(plw, pl_rig_k8_462_grip, grip);
                     pl_rig_head_back_set(attach, head);
                     return;
                 }
-                if (Pl_act_ck(plw, 4, 25) != 1 && Pl_act_ck(plw, 4, 75) != 1) {
-                    continue;
+                /* Fall through to the lowered grip when leaning and grip-checked. */
+            case 0x496:
+            case 0x464:
+                if (motion == 0x464 || motion == 0x496) {
+                    pl_rig_key_scale_lerp(plw, pl_rig_k8_464_grip, grip);
+                    pl_rig_head_back_set(attach, head);
+                    return;
                 }
-                /* a leaning grip-checked pose falls through the 0x465 test (false while leaning) to the lowered grip */
             case 0x497:
             case 0x465:
                 if (leaning == 0) {
