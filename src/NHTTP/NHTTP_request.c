@@ -15,13 +15,16 @@
  *   `NHTTPi_probeSocket`, `NHTTPi_openSocket`, `NHTTPi_SocConnect`, `NHTTPi_SocShutdown`,
  *   `NHTTPi_resolveHostName`, `NHTTPi_findHeaderField`.
  * SHAPES.
- *   - `NHTTPi_createRequestObject` is a `do { ... } while (0)` whose `break`s reach the shared cleanup (rule 8).
+ *   - `NHTTPi_createRequestObject` uses local allocation results for the null tests and first clears,
+ *     avoiding three field reloads. The path scan uses its index as the bound, and the port parser
+ *     shares the offset past the colon between its pointer and length calculations.
  *   - `volatile NHTTPSock.length` where retail re-reads it (playbook 130); `if (r > 0) { ... } else { return r; }`
  *     after `SORecv`/`SOSend` (playbook 131); `NHTTPi_SocRecv` returns -1001 directly when the request has no
  *     connection.
  * RESIDUALS.
- *   - `NHTTPi_createRequestObject`: retail calls `NHTTPi_SetError` and jumps to the cleanup from inside the URL
- *     scan loop, a two-level exit rule 8 forbids; plus register colouring.
+ *   - `NHTTPi_createRequestObject`: 97.45%, 0x61C B versus retail 0x628. A malformed escape sets a negative
+ *     scan state so the shared URL error path can break to cleanup. Retail calls `NHTTPi_SetError`
+ *     inside the scan and branches directly to cleanup. Register colouring differs from the prologue.
  *   - `NHTTPi_findHeaderField` (prologue copy order), `NHTTPi_SocSend` (the `sslHandle` load scheduled above the
  *     `r31` save): register colouring or scheduling.
  * RESIDUALS. NHTTPi_SocSend: regsim EXACT; retail loads `lwz r0,172(r3)` before saving r31 (`stw r31,12(r1)`), ours
@@ -86,6 +89,9 @@ NHTTPRequest* NHTTPi_createRequestObject(NHTTPInfo* info, const char* url, s32 m
                                          NHTTPFreeBufferCallback freeCallback) {
     char urlBuffer[0x100];
     char* urlCopy = urlBuffer;
+    NHTTPResponse* response;
+    char* parsedURL;
+    char* host;
     s32 out;
     s32 sawSlash;
     s32 rest;
@@ -101,7 +107,7 @@ NHTTPRequest* NHTTPi_createRequestObject(NHTTPInfo* info, const char* url, s32 m
     s32 size;
     s32 number;
     s8 decoded;
-    u8 c;
+    char c;
     u32 escaped;
     char* hostStart;
 
@@ -116,12 +122,13 @@ NHTTPRequest* NHTTPi_createRequestObject(NHTTPInfo* info, const char* url, s32 m
             break;
         }
         NHTTPi_memclr(request, 0x258);
-        request->response = NHTTPi_alloc(0x43C, 4);
-        if (request->response == NULL) {
+        response = NHTTPi_alloc(0x43C, 4);
+        request->response = response;
+        if (response == NULL) {
             NHTTPi_SetError(info, 1);
             break;
         }
-        NHTTPi_memclr(request->response, 0x43C);
+        NHTTPi_memclr(response, 0x43C);
         request->response->userBuffer = buffer;
         request->response->bufferSize = bufferSize;
         request->response->bufferFullCallback = bufferFullCallback;
@@ -157,42 +164,43 @@ NHTTPRequest* NHTTPi_createRequestObject(NHTTPInfo* info, const char* url, s32 m
             NHTTPi_SetError(info, 4);
             break;
         }
-        p = restPtr;
         i = 0;
         escapes = 0;
         state = 0;
-        decoded = 0;
-        while (i < rest && *p != '/') {
+        p = restPtr;
+        while (i < rest && (c = *p) != '/') {
             if (state == 2) {
                 state -= 1;
             } else if (state == 1) {
                 decoded = NHTTPi_strToHex(restPtr + i - 1, 2);
                 state -= 1;
                 if (decoded < 0) {
+                    state = -1;
                     break;
                 }
                 if (decoded == '/') {
                     escapes -= 1;
                     break;
                 }
-            } else if ((s8)*p == '%') {
+            } else if ((s8)c == '%') {
                 state = 2;
                 escapes += 1;
             }
             i++;
             p++;
         }
-        if (decoded < 0 || state != 0) {
+        if (state != 0) {
             NHTTPi_SetError(info, 4);
             break;
         }
         size = prefix + rest - escapes * 2 + 1;
-        request->url = NHTTPi_alloc(size, 4);
-        if (request->url == NULL) {
+        parsedURL = NHTTPi_alloc(size, 4);
+        request->url = parsedURL;
+        if (parsedURL == NULL) {
             NHTTPi_SetError(info, 1);
             break;
         }
-        NHTTPi_memclr(request->url, size);
+        NHTTPi_memclr(parsedURL, size);
         NHTTPi_memcpy(request->url, urlCopy, prefix);
         p = restPtr;
         i = 0;
@@ -225,10 +233,10 @@ NHTTPRequest* NHTTPi_createRequestObject(NHTTPInfo* info, const char* url, s32 m
             i++;
             p++;
         }
-        request->url[prefix + out] = 0;
+        i = 0;
+        request->url[out + prefix] = 0;
         hostStart = request->url + prefix;
         p = hostStart;
-        i = 0;
         for (size = out; size > 0; size--) {
             if (*p == '/' || *p == ':') {
                 request->hostEnd = i + prefix;
@@ -244,19 +252,17 @@ NHTTPRequest* NHTTPi_createRequestObject(NHTTPInfo* info, const char* url, s32 m
             request->pathStart = request->hostEnd;
         } else if ((s8)hostStart[i] == ':') {
             p = hostStart + i;
-            for (size = out - i; size > 0; size--) {
+            for (; i < out; i++, p++) {
                 if (*p == '/') {
                     request->pathStart = i + prefix;
                     break;
                 }
-                i++;
-                p++;
             }
             if (i == out) {
                 request->pathStart = i + prefix;
             } else {
-                number = NHTTPi_strtonum(request->url + request->hostEnd + 1,
-                                         request->pathStart - (request->hostEnd + 1));
+                s32 portStart = request->hostEnd + 1;
+                number = NHTTPi_strtonum(request->url + portStart, request->pathStart - portStart);
                 if (number < 0) {
                     number = request->port;
                 } else if (number > 0xFFFF) {
@@ -267,12 +273,13 @@ NHTTPRequest* NHTTPi_createRequestObject(NHTTPInfo* info, const char* url, s32 m
             }
         }
         hostLength = request->hostEnd - ((request->useSSL != 0) + 7);
-        request->host = NHTTPi_alloc(hostLength + 1, 4);
-        if (request->host == NULL) {
+        host = NHTTPi_alloc(hostLength + 1, 4);
+        request->host = host;
+        if (host == NULL) {
             NHTTPi_SetError(info, 1);
             break;
         }
-        NHTTPi_memclr(request->host, hostLength + 1);
+        NHTTPi_memclr(host, hostLength + 1);
         NHTTPi_memcpy(request->host, request->url + ((request->useSSL != 0) + 7), hostLength);
         NHTTPi_memcpy(&request->boundaryDashes, NHTTPi_postDataRawCode, 0x14);
         request->method = method;
