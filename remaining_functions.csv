@@ -877,12 +877,6 @@ size_bytes,unit,function,match_percent,address
 1412,DWCi/gsPlatform,DWCi_socketLookupHost,97.9603,0x8050BC40
 1416,Pl/player_control,pl_part_model_bind,92.952,0x802688B0
 1420,enemy/em_pop,em_set_work_init,92.707,0x803B7490
-1428,ef/system_core,loading_sprite_step,99.3838,0x800D0980
-1428,lobby/lb_npc,lb_arm_wrestle_step,99.986,0x8020FE18
-1432,enemy/em_common,em_ambient_color_update,96.8017,0x80136E38
-1432,lobby/lb_pane_ui,fn_801EDC4C,99.8743,0x801EDC4C
-1436,g3d/g3d_draw,PrepareIndMtxOp__Q24nw4r3g3dFQ34nw4r3g3d6ResMatQ34nw4r3g3d7ResNodeQ34nw4r3g3d6ResShp,99.9777,0x800777B0
-1436,lobby/lb_quest_ui,lb_kitchen_meal_serve,99.415,0x80390984
 1452,lobby/lb_equip_page,pl_rig_kind0_pose,99.876,0x80227354
 1460,AX/AXFXReverbStdExp,AXFXReverbStdExpCallback,96.9315,0x80476120
 1476,lobby/lb_quest_screen,quest_area_spawn_apply,97.8049,0x803A8128
