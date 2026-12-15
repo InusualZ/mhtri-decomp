@@ -57,7 +57,7 @@
  * SHAPES.    HbmKbTextBufferBase's destructor is its class's only virtual, so MWCC emits a one-slot
  *            __vt__19HbmKbTextBufferBase here; retail's table (0x806516A8) has 22 slots, the free hbmText* functions.
  * RESIDUALS. getPaneVisible: retail loads mpLyt before the prologue's saves (scheduling on/off, accessor and local
- *            spellings leave it after); setWideScreen: retail's 4:3 rectangle sits above the 16:9 one on the stack;
+ *            spellings leave it after);
  *            hbmTextPutChar: retail keeps the `(u16)count` mask the u32 count drops (a u8/u16/s32 count is worse).
  * RESIDUALS. The text writer's width cache (.bss 0x80790250, 0x580 bytes; hbmTextCharWidths, registry name) is used
  *            only here, but its link slot (between hbm_text_panel's and hbm_anim_record's .bss) puts its definition in
@@ -97,8 +97,8 @@
  * RESIDUALS. .data 0x80651568..0x80652340 spans at least 10 TUs (datagap.py emission-order seams), so the data cannot match
  *            until the range is re-cut.
  * RESIDUALS. mwcc-debugger dump, `fn_8055E194`: no regsim plan (dump unavailable for this row); first divergence
- * RESIDUALS. mwcc-debugger dump, `setWideScreen`: regsim 1/1 callee-saved, 3/3 volatile (EXACT, colouring is not the
- *            cause); first divergence insn 21: retail `lfs f3, 0x30(r1)` vs ours `lfs f3, 0x20(r1)`
+ * SHAPES.    setWideScreen takes the two aspect ratios through `nw4r::ut::Rect::GetWidth()` (the inline's argument order loads the
+ *            4:3 rectangle's edges first; the spelled-out `right - left` loads the 16:9 ones first).
  */
 
 #include "types.h"
@@ -1759,11 +1759,11 @@ void HbmPaneManager::setWideScreen() {
     nw4r::ut::Rect wide;
     hbmGetScreenRect16x9((VuVec4*)&wide);
     nw4r::math::_VEC2 scale;
-    scale.x = (wide.right - wide.left) / (standard.right - standard.left);
+    scale.x = wide.GetWidth() / standard.GetWidth();
     scale.y = 1.0f;
     mpLyt->mpRootPane->mScale = scale;
     nw4r::math::_VEC2 adjust;
-    adjust.x = (standard.right - standard.left) / (wide.right - wide.left);
+    adjust.x = standard.GetWidth() / wide.GetWidth();
     adjust.y = 1.0f;
     mDrawInfo.mLocationAdjustScale = adjust;
     mDrawInfo.mFlag.locationAdjust = 1;

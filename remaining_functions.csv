@@ -137,7 +137,6 @@ size_bytes,unit,function,match_percent,address
 212,lobby/lb_equip_page,pl_rig_sub_color_apply,99.8113,0x8022375C
 216,Network/PatInterface,sendNtcCircleUserValue,96.1111,0x80402FD0
 216,lobby/lb_pane_ui,fn_801ED464,99.4444,0x801ED464
-216,lobby/lb_pane_ui,lb_equip_icon_cell_draw,88.8889,0x801F6CE4
 216,menu/menu_row,place_list_overlap_find,94.1667,0x8034CA7C
 220,draw_shape,drawshape_set_scale__FPC8_MH_VEC2PC8_MH_VEC2,99.0,0x80053D9C
 220,menu/menu_placeinfo,place_model_load,94.9091,0x8043CCBC
@@ -172,7 +171,6 @@ size_bytes,unit,function,match_percent,address
 244,g3d/g3d_state,g3d_tex_obj_cache_load,98.2787,0x80085E48
 244,lobby/lb_quest_screen,note_value_to_slot,98.5246,0x803A4F7C
 244,sound/fn_800D7F54,fn_800D9DB4,99.8361,0x800D9DB4
-248,homebutton/hbm_value,setWideScreen__14HbmPaneManagerFv,99.5484,0x8055C1D4
 248,quest/quest_item_slot,quest_item_pair_copy_block,98.7097,0x803AA67C
 252,DWCi/gt2Main,gt2Send,95.3968,0x8050E150
 252,Pl/pl_act,fn_802699C8,98.8095,0x802699C8

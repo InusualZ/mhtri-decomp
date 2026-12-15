@@ -25,6 +25,8 @@
  *   `lb_cursor_box_step`, `lb_progress_rewards_check`, `lobby_scene_setup_step`, `lb_digit_pane_value`,
  *   `lb_list_pane_init`, `lb_list_pane_pos_set`, `lb_page_walk_head`, `lb_pane_draw`) and every named `.data`/`.sdata`
  *   table.  Foreign callees named through the registry (lane lobby-pane-ui) are GUESS names too.
+ * SHAPES. `draw_frame_rect_z` takes `z` before `alpha` and `color` (same registers, `f1`/`r7`/`r8`): the call then loads the float before
+ *   the two integer constants, as retail does (`lb_equip_icon_cell_draw` 88.89 -> 100).
  * SHAPES. `lb_equip_set_pane_init` rewrites its `a`/`b`/`c` parameters in place (no `id_*` copies): retail keeps them in
  *   the saved registers the parameters were copied to.
  * SHAPES. `lb_equip_set_pane_step` reads `ids_0x04[0]` at each use (a `u16 id` local keeps the id in r4; retail leaves it in r0).
@@ -60,8 +62,7 @@
  *    `lb_box_top_draw` (parameter homes),
  *    `lb_equip_box_wear_step`, `fn_801EE1E4`,
  *    `fn_801EDC4C`, `fn_801ED184`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;
- *  - `lb_equip_icon_cell_draw`: retail loads the `draw_frame_rect_z` float before `r7`/`r8` (a named
- *    `static const` does not move it); `fn_801EDA34`: retail's
+ *  - `fn_801EDA34`: retail's
  *    `bge`/`b` pair around the minimum (regsim exact; ternary, `return value` pair and `>=` select spellings measure
  *    the same or worse); `fn_801EDA9C`: the box capacity's `clrlwi` scheduled late; `fn_801ED184` (the `db` temporary and `count` swap r30/r31; regsim's plan needs a named local for the unnamed
  *    `lobby_world_block` load and measures equal), `fn_801ED464` (the `id`/`limit` pair swaps r30/r31; regsim's EXACT plan needs the callee-result temporary `mr r41,r3` as a named local),
@@ -6084,7 +6085,7 @@ void lb_equip_icon_cell_draw(const _mh_ivec2_* pos, ::LbEquipRec* rec, u8 framed
         }
         draw_equipicon(spr, (::_EQUIP*)rec, pos);
         if (framed != 0) {
-            draw_frame_rect_z(pos->x, pos->y, spr.width, spr.height, 95, 0xFFC400FF, 0.0f);
+            draw_frame_rect_z(pos->x, pos->y, spr.width, spr.height, 0.0f, 95, 0xFFC400FF);
         }
     }
 }

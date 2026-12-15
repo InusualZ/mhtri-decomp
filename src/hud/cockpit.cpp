@@ -556,7 +556,7 @@ void draw_digit_rect(HudPos3 pos, HudSize2 size, u8 digit, u32 color)
 }
 
 /* 0x802DA06C (0xD0): draws the atlas digit `digit` as a `w` x `h` rectangle at (`x`, `y`, `z`). */
-void draw_frame_rect_z(s16 x, s16 y, s16 w, s16 h, u8 digit, u32 color, f32 z)
+void draw_frame_rect_z(s16 x, s16 y, s16 w, s16 h, f32 z, u8 digit, u32 color)
 {
     HudPos3 pos(x, y, z);
     HudSize2 size(w, h);
