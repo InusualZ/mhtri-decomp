@@ -39,8 +39,6 @@
  *    the map (`lbl_8079C2AC`) where ours is anonymous;
  *  - `lb_trade_step`: retail truncates `toggle_word_step`'s last argument (`clrlwi r7`), a `u16` parameter that
  *    `menu/menu_message.h` declares `s32` (request quest-q3#19);
- *  - `lb_kitchen_meal_serve`: the two rare bytes load in the other order and one `lhz` is scheduled after the
- *    `lb_param_w` address;
  *  - `lb_kitchen_skill_text`: retail keeps the comparison limit in r3; ours (`limit = size`, the better of the two
  *    spellings) keeps it in r31;
  *  - `lb_kitchen_skill_text`, `lb_kitchen_pick_draw`, `lb_trade_cost_draw`: their format strings are literals, so
@@ -64,6 +62,8 @@
  *            every declaration order measured)
  * SHAPES. `lb_kitchen_skill_apply` truncates its `u16 skill` in place with `skill = (u16)skill;` ahead of the flag test, which keeps the
  *            masked copy in the parameter's own register (r4) as retail does.
+ * SHAPES. In `lb_kitchen_meal_serve`, the local meal slots pointer places the `lb_param_w` address setup ahead of
+ *            the first halfword load in the unrolled bonus copy.
  * SHAPES. `lb_kitchen_courses_roll` runs its second loop on its own counter `round`, declared between `count` and
  *            `list`.
  */
@@ -962,7 +962,7 @@ void lb_kitchen_meal_serve(LbKitchenWork* work) {
             userdata_zenny_add(-lb_kitchen_cost_tbl[work->tier * 2 + 1]);
             break;
         }
-        switch (work->picks[1].rare + work->picks[0].rare) {
+        switch (work->picks[0].rare + work->picks[1].rare) {
         case 2:
             work->bonuses[0] = lb_kitchen_bonus_roll(work, 100);
             if (work->bonuses[0] != 0) {
@@ -1070,14 +1070,12 @@ void lb_kitchen_meal_serve(LbKitchenWork* work) {
         eft052_page_count_add(work->special_id, 1);
         break;
     }
-    lb_param_w.value_0x16 = work->bonuses[0];
-    work->npc->deco_skill_id[0] = work->bonuses[0];
-    lb_param_w.value_0x18 = work->bonuses[1];
-    work->npc->deco_skill_id[1] = work->bonuses[1];
-    lb_param_w.value_0x1A = work->bonuses[2];
-    work->npc->deco_skill_id[2] = work->bonuses[2];
-    lb_param_w.value_0x1C = work->bonuses[3];
-    work->npc->deco_skill_id[3] = work->bonuses[3];
+    u16* meal_bonuses = lb_param_w.slots_0x16;
+    for (s32 i = 0; i < 4; i++) {
+        u16 bonus_id = work->bonuses[i];
+        meal_bonuses[i] = bonus_id;
+        work->npc->deco_skill_id[i] = bonus_id;
+    }
     if (game_ready_ck() == 1 && work->choice.cursor == 1 && work->online == 1) {
         meal_result_send(lobby_w.meal_area_0x149);
     }
