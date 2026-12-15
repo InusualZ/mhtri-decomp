@@ -90,10 +90,9 @@ size_bytes,unit,function,match_percent,address
 164,lobby/lb_quest_screen,note_trade_route_draw,98.5366,0x803A7208
 164,userdata_item,userdata_equip_box_add,99.7561,0x8004C5BC
 168,BTE/rfc_ts_frames,rfc_send_test,93.5714,0x8049DF6C
-168,Pl/player_control,player_move_start__Fl,99.6429,0x80268260
 168,fn_8004CAD8,hunter_rank_points_get,89.7619,0x8004DDD4
 168,lobby/lb_npc,lb_npc_ground_drop,99.5238,0x801FE20C
-168,menu/menu_message,draw_sprite_blink,94.0476,0x802AA4F4
+168,menu/menu_message,draw_sprite_blink,99.7619,0x802AA4F4
 168,quest/arenatask,arena_light_init,99.8809,0x80446B8C
 172,MSL_C/mem,__copy_longs_rev_unaligned,99.0698,0x8045B92C
 172,NHTTP/NHTTP_request,NHTTPi_SocSend,95.3488,0x80516B2C
