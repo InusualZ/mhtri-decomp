@@ -33,7 +33,6 @@
  *    last, to r14/r15; the shared-corner loop's constant order follows the colouring.  An unused `&pos` changes nothing.
  *  - `pl_coll_shape_hits`: retail keeps `count * 0x18` across the floor-kind `if` and recomputes it for `count++`;
  *    ours does the opposite (`opt_common_subs off` -63 B, `count++` split out -16 B).
- *  - `pl_wall_slot_push`: retail reuses the edge branch's `slot * 0xC` for `pl_coll_closest_0[slot]`; ours recomputes.
  *  - register colouring only (declaration orders hill-climbed, no gain): `coll_wall_slide`,
  *    `pl_coll_sweep_ck`, `findInterSection3`, `em_coll_shape_hits`.
  * SHAPES. `coll_line_check` receives `from` before `to`: the retail subtraction uses the vector in r4
@@ -1079,7 +1078,6 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
 s8 pl_wall_slot_push(PlSlideWork* work, VEC3* push, s8 slot, u8* flag) {
     PlBox unused_box;
     PlCollPoly* box;
-    nw4r::math::VEC3* touch;
     nw4r::math::VEC3* from;
     f32 len;
     f32 dy;
@@ -1124,11 +1122,9 @@ s8 pl_wall_slot_push(PlSlideWork* work, VEC3* push, s8 slot, u8* flag) {
         }
     } else {
         if (pl_coll_slot_kind[slot] == 0) {
-            touch = &pl_coll_closest_1[slot];
-            point = pl_coll_closest_0[slot] - *touch;
+            point = pl_coll_closest_0[slot] - pl_coll_closest_1[slot];
         } else {
-            touch = &pl_coll_closest_1[slot];
-            point = pl_coll_closest_2[slot] - *touch;
+            point = pl_coll_closest_2[slot] - pl_coll_closest_1[slot];
         }
         if (work->slide == 0) {
             normal = point;
@@ -1138,7 +1134,7 @@ s8 pl_wall_slot_push(PlSlideWork* work, VEC3* push, s8 slot, u8* flag) {
                 normal += pl_hit_box[slot].normal;
             }
             offset = normal * work->radius;
-            point = *touch + offset;
+            point = pl_coll_closest_1[slot] + offset;
             VEC3 start;
             setVector3(&start, pl_coll_closest_0[slot].x, pl_coll_closest_0[slot].y, pl_coll_closest_0[slot].z);
             offset = point - start;
@@ -1162,7 +1158,7 @@ s8 pl_wall_slot_push(PlSlideWork* work, VEC3* push, s8 slot, u8* flag) {
             if (pl_coll_slot_kind[slot] == 0) {
                 offset = point - flat;
             } else {
-                offset = (point + *touch) - pl_coll_closest_0[slot];
+                offset = (point + pl_coll_closest_1[slot]) - pl_coll_closest_0[slot];
             }
             offset.y = 0.0f;
         }
