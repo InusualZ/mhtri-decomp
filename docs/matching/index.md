@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (342)
+## Ideas that work (346)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -351,6 +351,10 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 363 | [A quotient of two differences loads the wrong object first: write both through the type's inline accessor](363-quotient-of-two-differences.md) | works | source-shape | `(a.right - a.left) / (b.right - b.left)` loads the fields of `a` first where retail loads those of `b` |
 | 364 | [A local whose stack slot lies below the call temporaries belongs to an inlined helper: write the helper](364-local-whose-stack-slot.md) | works | source-shape, allocator | An address-taken local sits at the top of the small stack slots in ours and at the bottom in retail, below the temporaries of by-value arguments |
 | 365 | [The loads of a three-term sum follow the grouping of its terms: try the parenthesisations, not only the order](365-loads-of-a-three.md) | works | source-shape | `a + (b + c)` with two memory operands loads them in another order than retail, and swapping operands inside one grouping does not help |
+| 366 | [Frame slots exchanged between a named local and a call result: take the result by const reference so it stays a temporary](366-frame-slots-exchanged-between.md) | works | source-shape, allocator | Only two stack offsets differ: a small object returned by value and another local have each other's slot |
+| 367 | [One struct local whose fields go to separate out-pointers is really separate locals](367-one-struct-local-whose.md) | works | source-shape, allocator | Every stack offset around one call with several out-pointers is off by the same few bytes |
+| 368 | [A nested argument expression starts after the other arguments' narrowing: do its first step in a statement](368-nested-argument-expression-starts.md) | works | source-shape | `f(id, -(-x))`-like arguments: retail has the first `neg`/`extsh` ahead of the `clrlwi` of another argument, ours after it |
+| 369 | [A final failure test folds into a conditional return: assign the success value to a local before returning it](369-final-failure-test-folds.md) | works | source-shape | Retail branches over a separate `li r3,-1; blr`, ours has `li r3,-1; bgtlr` and is 4 B shorter |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
