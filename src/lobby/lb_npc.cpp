@@ -1,6 +1,8 @@
 /*
  * lobby/lb_npc.cpp - the lobby NPC group: the NPC tables and motion lookups, the NPC work state machines, the
  *   lobby player's act layer and control, the arm-wrestle and shop screens and the lobby screen dispatcher.
+ * FLAGS. Scoped dont_inline off lets the opponent search return directly to the step check in lb_arm_wrestle_step.
+ *   A return from the outer function at +0x118 instead targets the epilogue. The void helper keeps all 1428 bytes.
  * RANGE. .text 0x801FBF78-0x80212810 (389 functions); .ctors 0x8056F35C-0x8056F360 (`__sinit_\lb_npc_cpp`), .data
  *   0x805B8D44-0x805B97BC, .bss 0x806A7B90-0x806AA790 (`lb_npc`, the 0x12 x 0x268 NPC work array), .sdata
  *   0x80791D50-0x80791DC0, .sbss 0x80794AB0-0x80794B08, .sdata2 0x80799880-0x80799C18, extab, extabindex.  Four bands,
@@ -75,9 +77,6 @@
  *   Every constructor, destructor and the CALC_MAT override row is at 100.  The base vtable row 0x805B8D80
  *   (`lb_npc_scn_obj_callback_vtable`) is this unit's own copy of the interface's vtable; g3d_scnobj defines the other.
  *   10 rows below 100 (`python tools/objdiff/unitscore.py lobby/lb_npc --measure --threshold 100`); the recorded causes:
- *  - `lb_arm_wrestle_step`: the opponent search's found path branches to the post-switch `step == 3` test where ours
- *    `return`s to the epilogue (one branch target); no goto-free spelling reaches it (playbook 217: MWCC threads no
- *    flag or inlined return, the flag's `li`/`cmpi` survive every backend pass);
  *  - `lb_player_remote_follow`: the family-0 `return` group leaves a dead `b` to the epilogue after the compare tree
  *    and a `b` over it (playbook 218; the goto spelling of the function has the same two branches);
  *  - `lb_npc_act_set`, `fn_801FC810`: retail stores a `ran_suu` result into a halfword with no `clrlwi`/`extsh`;
@@ -10599,6 +10598,35 @@ void lobby_net_flag_send(u32 flag);
 s32 checkOtherInvite(u8 id, s8* result);
 void lb_arm_wrestle_draw(void);
 
+#pragma push
+#pragma dont_inline off
+static inline void lb_arm_wrestle_find_opponent(LbArmWrestleWork* work, LbLobbyWork* lw)
+{
+    u32 count;
+    s16 i;
+    _PLW* plw;
+
+    plw = (_PLW*)get_move_work_adrs(2);
+    count = get_move_work_max(2);
+
+    for (i = 0; i < (u16)count; i++, plw++) {
+        if (lb_arm_wrestle_lost_ck(work->self_0x10, plw) != 1 && Pl_master_ck(plw) != 1 &&
+            (Pl_act_ck(plw, 0, 19) == 1 || Pl_act_ck(plw, 0, 20) == 1) && Get_motion_no(plw) == 630 &&
+            Pl_frame_check(plw, 1, 200.0f, 0.0f) == 1) {
+            work->step_0x00++;
+            work->opponent_0x14 = plw;
+            work->wait_0x04 = 300;
+            lobby_net_flag_send(0);
+            return;
+        }
+    }
+    if (Get_motion_no(work->self_0x10) == 630 && Pl_frame_check(work->self_0x10, 1, 200.0f, 0.0f) == 1 &&
+        (u32)lb_cmd_pressed_ck(0x20) == 1) {
+        lw->field_0x145 = 1;
+        lb_arm_wrestle_close();
+    }
+}
+
 /* 0x8020FE18 - the arm-wrestle screen's frame. */
 void lb_arm_wrestle_step(void)
 {
@@ -10609,29 +10637,9 @@ void lb_arm_wrestle_step(void)
     case 0:
         work->step_0x00++;
         break;
-    case 1: {
-        _PLW* plw = (_PLW*)get_move_work_adrs(2);
-        u32 count = get_move_work_max(2);
-        s16 i;
-
-        for (i = 0; i < (u16)count; i++, plw++) {
-            if (lb_arm_wrestle_lost_ck(work->self_0x10, plw) != 1 && Pl_master_ck(plw) != 1 &&
-                (Pl_act_ck(plw, 0, 19) == 1 || Pl_act_ck(plw, 0, 20) == 1) && Get_motion_no(plw) == 630 &&
-                Pl_frame_check(plw, 1, 200.0f, 0.0f) == 1) {
-                work->step_0x00++;
-                work->opponent_0x14 = plw;
-                work->wait_0x04 = 300;
-                lobby_net_flag_send(0);
-                return;
-            }
-        }
-        if (Get_motion_no(work->self_0x10) == 630 && Pl_frame_check(work->self_0x10, 1, 200.0f, 0.0f) == 1 &&
-            (u32)lb_cmd_pressed_ck(0x20) == 1) {
-            lw->field_0x145 = 1;
-            lb_arm_wrestle_close();
-        }
+    case 1:
+        lb_arm_wrestle_find_opponent(work, lw);
         break;
-    }
     case 2:
         if (work->wait_0x04 > 0) {
             work->wait_0x04--;
@@ -10743,6 +10751,8 @@ void lb_arm_wrestle_step(void)
         subTransSet((u32)lb_arm_wrestle_draw, 0, 0);
     }
 }
+
+#pragma pop
 
 #pragma fp_contract off
 /* 0x802103AC - draws the arm-wrestle countdown digit, pulsing over each second. */
