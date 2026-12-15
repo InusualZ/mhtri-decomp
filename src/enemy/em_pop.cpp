@@ -23,8 +23,8 @@
  *   GUESS: em_set_reward_item_add, em_set_kill_record, em_set_work_state_get, em_set_userdata_flag_ck
  *   GUESS: quest_pouch_items_settle, em_set_result_store, em_set_result_restore, em_set_enemy_detach
  * RESIDUALS. Every row is written.
- *  - em_set_work_init: the 32-entry area-set clear is a 4x8 loop (`area_sets_0x001C` is s16[32], the old `unused_0x003C`
- *    included); retail colours the byte offset r5 and the -1 r4, ours r3 and r5 (regsim: no local edit reaches it);
+ *  - em_set_work_init: 21 instruction words differ in the lobby rotation copy, starting at 0x2A4. Retail keeps the
+ *    lobby pointer in r5 instead of r7 and uses r0 for the delay byte in the last three rows.
  *  - em_set_kill_record: register numbering, the `capped == 1` exit as `bne; b` in retail, a `mr` copy of the first
  *    reward rate, and `em_mini_kill_kind_get`'s s32 prototype (retail masks a u8 result at each use, request
  *    enemy-em-pop#2);
@@ -36,7 +36,9 @@
  *   offset beside the count; the point rows copy field by field through pointers; em_set_result_store takes the
  *   player work before `my_player_no`.
  * SHAPES. `em_set_move_start` stores the area count as `(u8)stage_map_area_count_get(..)` (retail's `clrlwi` before the word store).
- * SHAPES. `em_set_work_init` and `em_set_kill_record` declare their locals in the order the declaration hill-climb measured best.
+ * SHAPES. The area clear writes eight slots per iteration and MWCC unrolls it twice, matching the retail offset
+ *   in r5 and the -1 in r4. Naming the work pointer before the rotation kind stores matches their load and store
+ *   registers. `em_set_work_init` and `em_set_kill_record` retain their measured declaration order.
  */
 
 #include "types.h"
@@ -210,7 +212,6 @@ void em_set_work_init(void) {
     s32 count;
     s32 ofs;
     LbParamWork* param;
-    s32 j;
 
     work = (Q_MoveWork*)get_move_work_adrs(0);
     if (work != NULL) {
@@ -253,10 +254,15 @@ void em_set_work_init(void) {
                 }
             }
         }
-        for (i = 0; i < 4; i++) {
-            for (j = 0; j < 8; j++) {
-                em_set_work_ptr.work->area_sets_0x001C[i * 8 + j] = -1;
-            }
+        for (s32 area = 0; area < 32; area += 8) {
+            em_set_work_ptr.work->area_sets_0x001C[area] = -1;
+            em_set_work_ptr.work->area_sets_0x001C[area + 1] = -1;
+            em_set_work_ptr.work->area_sets_0x001C[area + 2] = -1;
+            em_set_work_ptr.work->area_sets_0x001C[area + 3] = -1;
+            em_set_work_ptr.work->area_sets_0x001C[area + 4] = -1;
+            em_set_work_ptr.work->area_sets_0x001C[area + 5] = -1;
+            em_set_work_ptr.work->area_sets_0x001C[area + 6] = -1;
+            em_set_work_ptr.work->area_sets_0x001C[area + 7] = -1;
         }
         em_set_work_ptr.work->season_0x000B = em_set_work_ptr.work->userdata_0x04E4.em_set_0x3F98.season_0xD2;
         param = &lb_param_w;
@@ -266,25 +272,29 @@ void em_set_work_init(void) {
         count = 0;
         ofs = 0;
         if (param->rotation_0x1E[0][0] != 0) {
-            em_set_work_ptr.work->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[0][0];
+            EmSetWork* set = em_set_work_ptr.work;
+            set->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[0][0];
             em_set_work_ptr.work->rotation_bytes_0x65C4[ofs + 1] = param->rotation_0x1E[0][1];
             ofs += 2;
             count++;
         }
         if (param->rotation_0x1E[1][0] != 0) {
-            em_set_work_ptr.work->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[1][0];
+            EmSetWork* set = em_set_work_ptr.work;
+            set->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[1][0];
             em_set_work_ptr.work->rotation_bytes_0x65C4[ofs + 1] = param->rotation_0x1E[1][1];
             ofs += 2;
             count++;
         }
         if (param->rotation_0x1E[2][0] != 0) {
-            em_set_work_ptr.work->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[2][0];
+            EmSetWork* set = em_set_work_ptr.work;
+            set->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[2][0];
             em_set_work_ptr.work->rotation_bytes_0x65C4[ofs + 1] = param->rotation_0x1E[2][1];
             ofs += 2;
             count++;
         }
         if (param->rotation_0x1E[3][0] != 0) {
-            em_set_work_ptr.work->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[3][0];
+            EmSetWork* set = em_set_work_ptr.work;
+            set->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[3][0];
             em_set_work_ptr.work->rotation_bytes_0x65C4[ofs + 1] = param->rotation_0x1E[3][1];
             ofs += 2;
             count++;
