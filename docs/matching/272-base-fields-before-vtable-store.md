@@ -26,7 +26,8 @@ the target has.
 
 **Result.** homebutton/tiHKBManager, the HkbManager constructor inlining the sentinel's constructor: 99.57 % with
 one class, 100 % with `HkbNode` (prev, next) as the base of `HkbManagerNode` (manager); the emitted
-`__vt__14HkbManagerNode` is the target's 0x18-byte table.
+`__vt__14HkbManagerNode` is the target's 0x18-byte table. homebutton/hbm_value `hbmVuCreatePredictWidget` needed the split twice: a root holding the `+0x0C` word below the
+primary base (92 -> 95.3 %), then an intermediate class holding the `+0x1B88` flag below the final class (100 %).
 
 **Example.**
 
