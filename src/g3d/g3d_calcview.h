@@ -25,7 +25,11 @@ u32 res_node_mtx_id_get(const void* p);
 /* untyped: opaque handle - the ResMdlInfo handle */
 const struct ResMdlInfoData* res_mdl_info_data(const void* pInfo); /* 0x8006FF50 - the info block, asserting the handle is valid */
 /* 0x8006FEC8 - the node id of position/normal matrix `mtxID` */
-u32 res_mdl_info_get_node_of_pos_nrm_mtx(const void* pInfo, u32 mtxID); /* untyped: opaque handle - the info handle */
+#ifdef __cplusplus
+u32 res_mdl_info_get_node_of_pos_nrm_mtx(const u32& info, u32 mtxID);
+#else
+u32 res_mdl_info_get_node_of_pos_nrm_mtx(const u32* info, u32 mtxID);
+#endif
 s32* fn_80070054(void* pOut, const void* pKey);
 void mtx34_copy_ps(Mtx34* pDst, const Mtx34* pSrc);   /* 0x8007100C - paired-single copy of a 3x4 matrix */
 /* 0x8006F5A0 - `pDst` = the axis of matrix `pMtx` expressed in the parent matrix `pParentMtx`'s frame. */
