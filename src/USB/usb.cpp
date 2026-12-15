@@ -5,7 +5,7 @@
  *   most of the others; the "USB ERR: " string object (.data 0x8062AB98) is one copy read from both halves
  *   of the range (0x804E4850..0x804E63E0), so the halves are one TU.  The right edge 0x804E6710 is the first
  *   reader of the VI state (.sbss 0x80795608, .bss 0x8075B110).
- * FLAGS. `cflags_base` (-O4,p).  `__sthbrx` is the byte-reversed halfword store intrinsic.
+ * FLAGS. `cflags_base` (-O4,p).
  * NAMES. `IUSB_OpenLib`, `IUSB_CloseLib`, `IUSB_OpenDeviceIds`, `IUSB_CloseDeviceAsync`, `__LongBlkMsgInt` and
  *   `__IntrBlkMsgInt` are the map's names; the log strings name `IUSB_OpenDeviceIdsAsync`, `IUSB_CloseDevice`,
  *   `IUSB_IsoMsgAsync`, `__CtrlMsgInt`, `_GetStrCb`, `_GetDescrCb` and `IUSB_RegisterInsertionNotifyWithIdAsync`.
@@ -19,10 +19,7 @@
  *   the short/long bulk logs, the GetStr/GetDescr family, the insertion-notify-with-id texts); the stripped functions
  *   are written in their string positions so the object's .data is the target's byte for byte.  Their bodies are
  *   GUESSES beyond the strings and their order (no code of theirs is in the DOL).
- * RESIDUALS. All 22 linked rows have a body.  `__CtrlMsgInt` (0x804E57C0): retail schedules the stage-byte set-up
- *   (`li r6,0`/`li r5,1`/`li r0,2`) ahead of the request byte and stores the three `sthbrx` after it and the first
- *   `DCFlushRange` arguments; every order of the four set-up stores (and of the vector block) keeps the `sthbrx` three
- *   slots early, and indexed stores or a reordered halfword trio do not move them.
+ * RESIDUALS. All 22 linked rows have a body.
  *   `usbIsoPacketTotal` (0x804E5F30): retail keeps the result in r31 across the oversize log and branches to one
  *   epilogue (a `return result` inside the loop is constant-folded; a `for (;;)` with two breaks rotates the loop; a
  *   `BOOL ok` flag or an inline summing helper keeps a test of the flag), which needs `goto` (rule 8).  The target's
@@ -35,7 +32,8 @@
  *   helpers name themselves through `__FUNCTION__`, which MWCC pools at the function's start.
  *   Every request and buffer is freed through the inline `usbFree` (its parameter colours the clean-list block of
  *   `IUSB_RequestDone` after the walk pointer) and taken through `usbAlloc`.  `__CtrlMsgInt` stores the request type,
- *   then the three byte-reversed halfwords, then the request byte and the stage byte.
+ *   request byte, three little-endian halfwords and stage byte. The inline sthbrx in usbWriteLE16 lets MWCC
+ *   schedule the first DCFlushRange arguments before all three stores. The __sthbrx intrinsic emits them too early.
  */
 
 #include "types.h"
@@ -478,6 +476,11 @@ s32 IUSB_WriteBlkMsg(s32 fd, s32 endpoint, u32 length, void* data) /* untyped: c
     return __LongBlkMsgInt(fd, endpoint, length, data, NULL, NULL, 0);
 }
 
+static inline void usbWriteLE16(register u16* dest, register u16 val)
+{
+    asm { sthbrx val, 0, dest }
+}
+
 /* Runs a control transfer (`requestType`/`request`/`value`/`index`/`length`) with an optional data stage; blocks unless `async` is set. */
 s32 __CtrlMsgInt(s32 fd, u8 requestType, u8 request, u16 value, u16 index, u16 length, void* data, USBCallback callback, void* callbackArg, u8 async) /* untyped: caller-owned payload */
 {
@@ -509,10 +512,10 @@ s32 __CtrlMsgInt(s32 fd, u8 requestType, u8 request, u16 value, u16 index, u16 l
                     result = -22;
                 } else {
                     *typeBuf = requestType;
-                    __sthbrx(value, valueBuf, 0);
-                    __sthbrx(index, indexBuf, 0);
-                    __sthbrx(length, lengthBuf, 0);
                     *requestBuf = request;
+                    usbWriteLE16(valueBuf, value);
+                    usbWriteLE16(indexBuf, index);
+                    usbWriteLE16(lengthBuf, length);
                     *stageBuf = 0;
                     vectors[0].base = typeBuf;
                     vectors[0].length = 1;
