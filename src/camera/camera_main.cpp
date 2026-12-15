@@ -18,6 +18,10 @@
  *   unit, the field names of `CamWork` and its members, and the foreign callee names proposed in
  *   config/RMHE08/name_registry.jsonl (lane camera-main) with their leaf headers.
  * FLAGS. `camera_quake_apply` takes a scoped `#pragma optimization_level 4` (same size, matches).
+ * SHAPES. camera_follow_collide shares the step by reference with the wall turn and masks yaw
+ *   into its own word. The wall turn and push-out each use vector helpers, as does the distance
+ *   correction. Inlining them places the six VEC3 results at +0x4C, +0x40, +0x34, +0x28, +0x10
+ *   and +0x1C in execution order. Naming the scaled delta puts it below the final difference.
  * SHAPES. camera_shoulder_update forms the plane numerator in one expression and names the denominator
  *   before taking its reciprocal. This keeps the z product in f2 and the completed numerator in f12.
  * RESIDUALS.
@@ -27,13 +31,6 @@
  *   - The unit's `.data` and `.sdata` are not emitted (the tables are declared `extern` under their map names: the
  *     camera ranges, shake, aim-eye, kill-cut key, area, lobby, script and demo-camera tables); `.bss` emits only
  *     `camera_work`.
-  *   - camera_follow_collide: retail jumps from the wall turn (and its step limit) straight into the ground clamp and
- *     from the swimming line check past it, which MWCC builds only from jumps (it neither threads a flag nor merges
- *     tails, playbook 213).  The goto-free shape (playbook 219) is two inline helpers: camera_follow_collide_move, a
- *     `do { } while (0)` whose `break` reaches the ground clamp and a `return` that skips it, and
- *     camera_follow_wall_turn, whose step limit returns past the rotation.  Every branch pairs; the residual is
- *     colouring (kind/area/yaw shifted in r29..r31, the helper's `step` copy in r24, three temporaries' stack
- *     slots).  A goto spelling with `clamped` hoisted and the floor stored to `pos.y` first measures 98.66.
  *   - Register allocation: camera_quake_apply keeps
  *     the row where retail keeps the row's byte offset (row types and an inline index tried);
  *     camera_event_script_step loads the latch mask into r0 before extending it into r4.
@@ -1462,11 +1459,27 @@ extern "C" u8 camera_follow_wall_ck(CamFollow* cam, nw4r::math::VEC3* pos, u16 y
     return coll_line_check(&probe, &cam->target, 28.0f, NULL, 1, 0xFFFF, area, 1) > 0;
 }
 
+static inline void camera_follow_difference(nw4r::math::VEC3& out, const nw4r::math::VEC3& a, const nw4r::math::VEC3& b)
+{
+    out = a - b;
+}
+
+static inline void camera_follow_sum(nw4r::math::VEC3& out, const nw4r::math::VEC3& a, const nw4r::math::VEC3& b)
+{
+    out = a + b;
+}
+
+static inline void camera_follow_retract(nw4r::math::VEC3& target, const nw4r::math::VEC3& direction, f32 distance)
+{
+    nw4r::math::VEC3 delta = direction * distance;
+    target = target - delta;
+}
+
 /* Turns the follow camera off the wall it is pressed against, in 0x80 steps towards its wall side. */
-static inline void camera_follow_wall_turn(CamFollow* cam, _PLW* player, u32 yaw, nw4r::math::VEC3* rel, u32 step)
+static inline void camera_follow_wall_turn(CamFollow* cam, _PLW* player, u32 yaw, nw4r::math::VEC3* rel, u32& step)
 {
     u32 turn;
-    u8 blocked;
+    s32 blocked;
 
     blocked = 1;
     turn = 0;
@@ -1474,15 +1487,55 @@ static inline void camera_follow_wall_turn(CamFollow* cam, _PLW* player, u32 yaw
         step += 0x80;
         if (step >= 0x10000)
             return;
-        turn = (u16)-step;
-        if (cam->wall_side == 1)
-            turn = (u16)step;
+        turn = cam->wall_side == 1 ? (u16)step : (u16)-step;
         blocked = camera_follow_wall_ck(cam, &player->vec_0x03C, yaw + turn);
     }
-    *rel = *(&(cam->pos - cam->target));
+    camera_follow_difference(*rel, cam->pos, cam->target);
     rotVecY(rel, (u16)turn);
-    cam->pos = *(&(cam->target + *rel));
+    camera_follow_sum(cam->pos, cam->target, *rel);
     cam->yaw_goal = (u16)(cam->yaw_goal + (u16)turn);
+}
+
+static inline void camera_follow_push_out(CamFollow* cam, _PLW* player, nw4r::math::VEC3* before,
+                                          nw4r::math::VEC3* rel, u32& clamped)
+{
+    u32 pushed;
+
+    *before = cam->pos;
+    coll_push_out(&cam->pos, 20.0f, 1, 1);
+    pushed = 0;
+    if (cam->yaw_snap == 1 || (s8)cam->yaw_hold > 0 || (s8)cam->pitch_hold > 0)
+        pushed = 1;
+    if (pushed == 0 && cam->pushed == 1 && cam->moved == 1)
+        cam->push_hold = 1;
+    if (vec3_dist_sq(before, &cam->pos) > 0.0f) {
+        cam->moved = 1;
+        if (pushed == 0 && cam->push_hold == 0) {
+            camera_follow_difference(*rel, cam->pos, cam->target);
+            if (player->kind_0x09 == 3) {
+                u32 pitch;
+
+                rel->y += cam->range_rec->target_offset.y;
+                pitch = calcVecAngX(rel);
+                cam->pitch_goal = pitch;
+                if ((s16)pitch > 0x3E94) {
+                    cam->pitch_goal = 0x3E94;
+                    clamped = 1;
+                } else if ((s16)pitch < -0x3E94) {
+                    cam->pitch_goal = -0x3E94;
+                    clamped = 1;
+                }
+                if (clamped != 0)
+                    rotVecX(rel, (u16)(cam->pitch_goal - pitch));
+            }
+            rel->y = 0.0f;
+            cam->yaw_goal = (u16)calcVecAng3(rel);
+        }
+    } else {
+        cam->moved = 0;
+        cam->push_hold = 0;
+    }
+    cam->pushed = pushed;
 }
 
 /* Moves the follow camera out of the walls: turns it off a wall the player hugs, or pushes it out of the collision and
@@ -1494,10 +1547,9 @@ static inline u8 camera_follow_collide_move(CamFollow* cam, _PLW* player, nw4r::
     f32 dist_b;
     f32 dist_a;
     u8 area;
-    u32 pushed;
     u32 clamped;
-    u32 yaw;
     u32 step;
+    u32 yaw;
     u8 kind;
 
     kind = 0;
@@ -1510,7 +1562,7 @@ static inline u8 camera_follow_collide_move(CamFollow* cam, _PLW* player, nw4r::
     do {
         if ((pl_status_bit_ck((_ENEMY_WORK*)player, 0x1C0) != 0 || cam->wall_side != 0) && player->kind_0x09 != 3) {
             if (coll_line_check(old_pos, old_target, 28.0f, hit, 1, 0xFFFF, area, 1) > 0 && cam->hit_kind == 0) {
-                yaw = (u16)cam->yaw;
+                yaw = cam->yaw & 0xFFFF;
                 if (cam->wall_side == 0) {
                     if (camera_follow_wall_dist(cam, &player->vec_0x03C, yaw + 0x80, &dist_a) == 0)
                         cam->wall_side = 1;
@@ -1527,41 +1579,7 @@ static inline u8 camera_follow_collide_move(CamFollow* cam, _PLW* player, nw4r::
                 cam->wall_side = 0;
             }
         }
-        *before = cam->pos;
-        coll_push_out(&cam->pos, 20.0f, 1, 1);
-        pushed = 0;
-        if (cam->yaw_snap == 1 || (s8)cam->yaw_hold > 0 || (s8)cam->pitch_hold > 0)
-            pushed = 1;
-        if (pushed == 0 && cam->pushed == 1 && cam->moved == 1)
-            cam->push_hold = 1;
-        if (vec3_dist_sq(before, &cam->pos) > 0.0f) {
-            cam->moved = 1;
-            if (pushed == 0 && cam->push_hold == 0) {
-                *rel = *(&(cam->pos - cam->target));
-                if (player->kind_0x09 == 3) {
-                    u32 pitch;
-
-                    rel->y += cam->range_rec->target_offset.y;
-                    pitch = calcVecAngX(rel);
-                    cam->pitch_goal = pitch;
-                    if ((s16)pitch > 0x3E94) {
-                        cam->pitch_goal = 0x3E94;
-                        clamped = 1;
-                    } else if ((s16)pitch < -0x3E94) {
-                        cam->pitch_goal = -0x3E94;
-                        clamped = 1;
-                    }
-                    if (clamped != 0)
-                        rotVecX(rel, (u16)(cam->pitch_goal - pitch));
-                }
-                rel->y = 0.0f;
-                cam->yaw_goal = (u16)calcVecAng3(rel);
-            }
-        } else {
-            cam->moved = 0;
-            cam->push_hold = 0;
-        }
-        cam->pushed = pushed;
+        camera_follow_push_out(cam, player, before, rel, clamped);
         if (player->kind_0x09 == 3) {
             if (coll_line_check(&cam->target, &cam->pos, 25.0f, hit, 3, -5, area, 1) > 0) {
                 cam->pos.x = hit->x;
@@ -1592,6 +1610,34 @@ static inline u8 camera_follow_collide_move(CamFollow* cam, _PLW* player, nw4r::
     return kind;
 }
 
+static inline void camera_follow_adjust_distance(CamWork* work, CamFollow* cam, nw4r::math::VEC3& old_pos,
+                                                 nw4r::math::VEC3& rel, f32 old_dist, f32 new_dist)
+{
+    if (old_dist <= 0.00001f) {
+        cam->target.x += 0.1f;
+        cam->target.z += 0.1f;
+    } else if (new_dist <= 0.00001f) {
+        cam->target.x += 0.1f;
+        cam->target.z += 0.1f;
+    } else if (old_dist > new_dist) {
+        old_dist -= new_dist;
+        camera_follow_difference(rel, old_pos, cam->target);
+        if (work->player->kind_0x09 != 3)
+            rel.y = 0.0f;
+        vec3_normalize_into(&rel, &rel);
+        camera_follow_retract(cam->target, rel, old_dist);
+    }
+}
+
+static inline void camera_follow_adjust_target(CamWork* work, CamFollow* cam, nw4r::math::VEC3& old_pos,
+                                               nw4r::math::VEC3& old_target, nw4r::math::VEC3& rel)
+{
+    f32 old_dist = vec3_distance(&old_pos, &old_target);
+    f32 new_dist = vec3_distance(&cam->pos, &old_target);
+
+    camera_follow_adjust_distance(work, cam, old_pos, rel, old_dist, new_dist);
+}
+
 /* Keeps the follow camera out of the walls and the ground: turns it off a wall the player hugs, pushes it out of
  * the collision, clamps it over the ground and pulls the target back when the camera got closer. */
 extern "C" void camera_follow_collide(CamWork* work, CamFollow* cam, _PLW* player)
@@ -1601,27 +1647,10 @@ extern "C" void camera_follow_collide(CamWork* work, CamFollow* cam, _PLW* playe
     nw4r::math::VEC3 hit;
     nw4r::math::VEC3 rel;
     nw4r::math::VEC3 before;
-    f32 old_dist;
-    f32 new_dist;
     u8 kind;
 
     kind = camera_follow_collide_move(cam, player, &old_pos, &old_target, &hit, &rel, &before);
-    old_dist = vec3_distance(&old_pos, &old_target);
-    new_dist = vec3_distance(&cam->pos, &old_target);
-    if (old_dist <= 0.00001f) {
-        cam->target.x += 0.1f;
-        cam->target.z += 0.1f;
-    } else if (new_dist <= 0.00001f) {
-        cam->target.x += 0.1f;
-        cam->target.z += 0.1f;
-    } else if (old_dist > new_dist) {
-        old_dist -= new_dist;
-        rel = *(&(old_pos - cam->target));
-        if (work->player->kind_0x09 != 3)
-            rel.y = 0.0f;
-        vec3_normalize_into(&rel, &rel);
-        cam->target = *(&(cam->target - (rel * old_dist)));
-    }
+    camera_follow_adjust_target(work, cam, old_pos, old_target, rel);
     cam->occluded = 0;
     if (camera_water_clamp(cam, &cam->target) != 0)
         cam->occluded = 1;
