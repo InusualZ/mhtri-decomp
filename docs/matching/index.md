@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (335)
+## Ideas that work (337)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -344,6 +344,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 356 | [Constructor float arguments loaded before the object's address: write the global in the argument list](356-constructor-float-arguments-loaded.md) | works | source-shape, allocator | An `lfs` comes before `addi r3,r1,N` (the `this` argument) at a constructor call, where retail forms the address first |
 | 357 | [A u16 parameter masked after the u16 call result it is compared with: name the result in a u16 local](357-u16-parameter-masked-after.md) | works | source-shape, allocator | The two `clrlwi` of a bounds test come in the opposite order: ours narrows the call's result before the parameter |
 | 358 | [A masked field plus a value scaled from its own low byte: compute the value first, then clear and add in place](358-masked-field-plus-a.md) | works | source-shape, allocator | `x = (x & MASK) + f((u8)x)` masks the high part first, where retail takes the low byte first and masks after the multiply |
+| 359 | [An element address retail sums into the base's own register: load the base into the pointer, then add the index in place](359-element-address-retail-sums.md) | works | source-shape, allocator | Retail forms `&base[i]` with `add rB,rB,rI`, over the loaded base; ours adds into a fresh register, and nothing else differs |
+| 360 | [Same-size code with a float converted from another register: the call passes its arguments in the wrong order](360-same-size-code-with.md) | works | source-shape | The code has retail's size and instructions, but the `xoris`/`lfd` integer-to-float conversion reads a different argument register |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
