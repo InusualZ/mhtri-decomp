@@ -15,13 +15,15 @@
  * FLAGS. `cflags_main`; `#pragma peephole off` over the file (retail keeps the unfused `clrlwi`/`cmpwi` pairs);
  *   `#pragma fp_contract off` around `fn_8010D1A8` (retail keeps `fmuls` + `fadds` for the interpolation).
  * RESIDUALS.
- *  - `fn_8010C8F8`, `fn_8010CE80`: ours save the registers through `_savegpr_27` and a frame 0x10 larger where retail
- *    stores four registers inline, and invert the null/flag test before the state bump (`fn_8010CE80` runs its loop
- *    inside the `enemy != NULL && mode == 1` block, tests `(u32)em_work_die_ck`, and still keeps one register more than
- *    retail; nested `if`s measure equal).
+ *  - `fn_8010C8F8`: ours saves the registers through `_savegpr_27` and a frame 0x10 larger where retail stores four
+ *    registers inline, and inverts the null/flag test before the state bump (loop inside the block, tested
+ *    `(u32)em_work_die_ck`, still one register more than retail; nested `if`s measure equal).
  *   `fn_8010C7B8` differs only in the two branch displacements to the epilogue (same size and instructions);
  *   `fn_8010C710` reads 100 % with `i` declared before `work` (regsim search).
  *   flipcheck: `.text` differs (the rows above); `.data`, `.sdata` and `.sdata2` are emitted and byte-identical.
+ * SHAPES. `fn_8010CE80` (100 %) reads one model, `work->models_0x1c[0]`, for every node (`GetResNode(i + 1)`): an `[i]` index made
+ *   the compiler walk a pointer (one register more, `_savegpr_27`); the guard is an early `enemy == NULL || mode != 1` return
+ *   (retail's `beq body; b end`), and `fn_8010D1A8` takes `(self, scale, index)` (the float second: its load precedes the `extsh`).
  * SHAPES. `fn_8010C7B8` indexes `work->models_0x1c[i]` at each use (retail reloads it), keeps `i` an `s16`, and reads the
  *   source record once into `plw`; mode 0 copies the action bytes at +0x0A/+0x0C and mode 2 those at +0x171/+0x172 of the player view.
  * SHAPES. `fn_8010CD68` runs its first loop for a different area as well as for flag 0, reloads `models[i]` instead of
@@ -174,7 +176,7 @@ void fn_8010CD68(_EFT* self, MHchar** models, s32 count);
 void fn_8010CE80(struct PrimRec* arg);
 void fn_8010CFCC(_EFT* self, nw4r::math::MTX34* out, nw4r::math::MTX34* mtx, s16 index);
 void fn_8010D12C(nw4r::math::MTX34* a, nw4r::math::MTX34* b);
-f32 fn_8010D1A8(_EFT* self, s32 arg1, f32 farg0);
+f32 fn_8010D1A8(_EFT* self, f32 farg0, s32 arg1);
 void fn_8010D29C(_EFT* self);
 void fn_8010D2AC(_EFT* self);
 }
@@ -494,7 +496,7 @@ extern "C" void fn_8010C8F8(_EFT* self)
             f32 s;
             fn_8010CFCC(self, &mtxB, &mtxA, i);
             fn_8010D12C(&mtxB, &mtxB);
-            s = fn_8010D1A8(self, i, f31);
+            s = fn_8010D1A8(self, f31, i);
             setVector3(&model->scale_0x1C, s, s, s);
             mhchar_draw_mode_set(model, 1);
             model->move2(&mtxB, 0);
@@ -566,27 +568,28 @@ extern "C" void fn_8010CE80(struct PrimRec* arg)
     s16 i;
 
     enemy = (_ENEMY_WORK*)self->source_0x30;
-    if (enemy != NULL && work->mode_0x48 == 1) {
-        if ((u32)em_work_die_ck(enemy) == 1) {
-            return;
-        }
-        get_joint_wmat_em(enemy, work->id_0x34, &mtxA);
-        f31 = get_em_scale(enemy);
-        for (i = 0; i < work->count2_0x30; i++) {
-            f32 s;
-            s32 base;
-            s32 handle;
-            s32 idx;
-            fn_8010CFCC(self, &mtxB, &mtxA, i);
-            fn_8010D12C(&mtxB, &mtxB);
-            s = fn_8010D1A8(self, i, f31);
-            VEC3 scale(s, s, s);
-            scaleMat34W(&mtxB, &scale);
-            base = mhchar_wld_mtx_array_get((MHchar*)((_EFT_MODEL_VIEW*)work->models_0x1c[i])->field_0x118);
-            handle = (s32)reinterpret_cast<const nw4r::g3d::ResMdl*>(&((_EFT_MODEL_VIEW*)work->models_0x1c[i])->field_0x114)->GetResNode(i + 1).mpData;
-            idx = res_node_mtx_id_get(&handle);
-            mtx34_copy_ps(&((nw4r::math::MTX34*)base)[idx], &mtxB);
-        }
+    if (enemy == NULL || work->mode_0x48 != 1) {
+        return;
+    }
+    if ((u32)em_work_die_ck(enemy) == 1) {
+        return;
+    }
+    get_joint_wmat_em(enemy, work->id_0x34, &mtxA);
+    f31 = get_em_scale(enemy);
+    for (i = 0; i < work->count2_0x30; i++) {
+        f32 s;
+        s32 base;
+        s32 handle;
+        s32 idx;
+        fn_8010CFCC(self, &mtxB, &mtxA, i);
+        fn_8010D12C(&mtxB, &mtxB);
+        s = fn_8010D1A8(self, f31, i);
+        VEC3 scale(s, s, s);
+        scaleMat34W(&mtxB, &scale);
+        base = mhchar_wld_mtx_array_get((MHchar*)((_EFT_MODEL_VIEW*)work->models_0x1c[0])->field_0x118);
+        handle = (s32)reinterpret_cast<const nw4r::g3d::ResMdl*>(&((_EFT_MODEL_VIEW*)work->models_0x1c[0])->field_0x114)->GetResNode(i + 1).mpData;
+        idx = res_node_mtx_id_get(&handle);
+        mtx34_copy_ps(&((nw4r::math::MTX34*)base)[idx], &mtxB);
     }
 }
 
@@ -626,7 +629,7 @@ extern "C" void fn_8010D12C(nw4r::math::MTX34* a, nw4r::math::MTX34* b)
 
 #pragma fp_contract off
 /* Interpolates the effect scale over the day-cycle keyframes and applies the record's own scale. */
-extern "C" f32 fn_8010D1A8(_EFT* self, s32 arg1, f32 farg0)
+extern "C" f32 fn_8010D1A8(_EFT* self, f32 farg0, s32 arg1)
 {
     s32 idx;
     _EFT_LIGHT_WORK* work;

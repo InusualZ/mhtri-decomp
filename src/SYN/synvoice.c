@@ -17,9 +17,12 @@
  * SHAPES. `SYNVoiceSetupAdpcm` counts the ten coefficients with an `s16` index.
  * SHAPES. `SYNVoicePitchRatio` holds each branch's table pointers in block locals (`fine`/`octave`/`semitone`, then `down`/`fine`)
  *    under a scoped `#pragma opt_propagation off`: the loads are then the target's indexed `lfsx` through derived pointers.
+ * SHAPES. `SYNVoicePitchRatio`'s positive branch loads the octave and semitone entries into `f32` locals (`o`, `s`) before the product, so
+ *    the `% 100` quotient is shared (70.19 -> 79.91 %, 81 instructions as retail).
  * RESIDUALS. `SYNVoicePitchRatio` 0x804E0750: the target materialises the table base and three derived pointers
- *    (+0x190, +0x1C0, +0x0) right after the first test and shares one `cents / 100` quotient; ours has no `addi 0` pointer,
- *    makes the `down` pointer late (+0x1F0) and divides again (-8 B); one-TU spellings (four statics) leave it.
+ *    (+0x190, +0x1C0, +0x0) right after the first test; ours has no `addi 0` pointer and makes the `down` pointer late
+ *    (+0x1F0), and the scheduler orders the three field loads and quotients differently (-8 B); one-TU spellings (four
+ *    statics), a function-scope fine pointer and the pointer declaration order leave it.
  *    `SYNVoiceSetupAdpcm` 0x804E09F0: the loop-start/length loads and the ADPCM address sums take other registers;
  *    macro spellings leave it.  flipcheck: .sdata2 pool order.
  * SHAPES. `SYNVoiceUpdateMix` passes the synth to the frame callback (`SYNFrameCallback` takes the voice, the synth and
@@ -353,7 +356,9 @@ f32 SYNVoicePitchRatio(SYNVoice* voice)
         f32* octaveTbl = table->octave;
         f32* semitoneTbl = table->semitone;
 
-        return fineTbl[cents % 100] * (octaveTbl[cents / 1200] * semitoneTbl[cents % 1200 / 100]);
+        f32 o = octaveTbl[cents / 1200];
+        f32 s = semitoneTbl[cents % 1200 / 100];
+        return fineTbl[cents % 100] * (o * s);
     }
     if (cents < 0) {
         f32* downTbl = table->down;
