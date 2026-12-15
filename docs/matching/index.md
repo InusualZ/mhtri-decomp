@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (330)
+## Ideas that work (334)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -339,6 +339,10 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 351 | [A virtual destructor takes its slot from declaration order: declare it before the other virtuals](351-virtual-destructor-takes-its.md) | works | vtable | A virtual destructor call loads slot 0x0C where retail loads 0x08, and the row is otherwise identical |
 | 352 | [A base class with no key function gets a weak table the static initialiser loads by name](352-base-class-with-no.md) | works | vtable, data | A static initialiser loads a base class's table off the `.data` section anchor where retail loads it by its own name (`lis __vt__X@ha`) |
 | 353 | [A base destructor called with flag 0 from another unit is the derived class's own destructor](353-base-destructor-called-with.md) | works | vtable, source-shape | A deleting-destructor wrapper calls another class's destructor with `li r4,0` where an explicit qualified call compiles to `li r4,-1` |
+| 354 | [A default value returned by li and a conditional blr: nest the not-equal arm and return the first case last](354-default-value-returned-by.md) | works | source-shape | Retail returns a default with `li r3,N; bnelr` where a switch or if-chain emits a branch and a `blr` per case, 8 B longer |
+| 355 | [A zero loaded before the index shift of a store: form the element's address first](355-zero-loaded-before-the.md) | works | source-shape, allocator | `li rN,0` for a store sits right after a call, before the index shift, where retail loads the zero after it |
+| 356 | [Constructor float arguments loaded before the object's address: write the global in the argument list](356-constructor-float-arguments-loaded.md) | works | source-shape, allocator | An `lfs` comes before `addi r3,r1,N` (the `this` argument) at a constructor call, where retail forms the address first |
+| 357 | [A u16 parameter masked after the u16 call result it is compared with: name the result in a u16 local](357-u16-parameter-masked-after.md) | works | source-shape, allocator | The two `clrlwi` of a bounds test come in the opposite order: ours narrows the call's result before the parameter |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
