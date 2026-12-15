@@ -98,16 +98,16 @@
  * SHAPES. `em_hit_mask_get` reads `big` from the field before `flags` (`flags & 1` after the load swaps r4/r5) and sets `mask` in an if/else.
  * SHAPES. `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get` and `em_key_curve_eval` read the multiplied field into a
  *   local and write `field * scale` (fmuls field,scale); the direct `scale * field` keeps fmuls scale,field.
+ * FLAGS. Scoped inline_depth(1) in em_ambient_color_update inlines the unpack and blend helpers while
+ *   keeping both GXColor assignments as calls. Unrestricted inlining shortens the function by 24 bytes.
  * RESIDUALS. Every row is written.
  *  - `em_act_advance`: the recover-band pointer and the stat level take each other's register (r3/r4);
- *    `em_ambient_color_update`: the point-light blend converts the channel before the half difference (the
- *    scheduler; an `s16` step local moves the `fctiwz` the other way);
  *  - the definitions in 0x80128308..0x80128BF8 are not in address order (`em_delay_act_fire`, `fn_80128590`,
  *    `fn_801285A0`, `em_state_set`..`fn_80128AEC`, `em_combat_reset`), so `extabindex` pairs with the wrong functions
  *    from 0x80026F34 on;
  *  - the data this unit reads from `em_snd_proc_tbl` (.bss 0x806A7734, `em_hook_get` slot 7) is shared with
  *    `enemy/em_kind.cpp` and left unclaimed;
- *  - 28 written rows short of 100 %, register allocation or instruction scheduling only; the shapes known not to
+ *  - Remaining register allocation and instruction scheduling differences include shapes known not to
  *    reach retail: `em_delay_act_set`/`em_delay_act_tick` (retail's `li r0,0` + `mulli` index; a one-slot `for`
  *    loop recovers it in `em_delay_act_set` but not the `add` base; `optimization_level 4` does not change it),
  *    `em_break_part_active_ck` (retail adds the 0x488 base before the loop; a sub-struct pointer local is worse),
@@ -117,9 +117,6 @@
  *    `em_stamina_add_capped`, `fn_8012BDF4`: one `fmuls` whose operands retail orders with the callee-saved (or
  *    long-lived) register second where ours puts it first; swapping the source operands, a named `f32` copy,
  *    `opt_common_subs off`, `optimization_level 4` and `scheduling off` all leave the object unchanged;
- *  - `em_ambient_color_update`: the point-light blend converts the channel before the half difference (retail
- *    after it) and multiplies `step * ratio` (ours `ratio * step`); `+=`, operand orders, the ratio inlined and the
- *    three pragmas above do not reach it;
  *  - `em_level_raise`: the `u8 kind` parameter stores raw (`stb r31`) as retail does, but the later `kind == 1` test
  *    narrows it first (`clrlwi`) where retail compares r31 (`(u32)`/`(s32)` casts and a `u32` parameter with
  *    `peephole on` measure equal or lower); `em_approach_start` takes `u16 flags` in every declaration and stores it raw;
@@ -271,7 +268,6 @@
 #include "enemy/res_user_data_ac.h" /* UserDataItem (rule 1) */
 #include "enemy/em_user_data_items_get.h" /* em_user_data_items_get (the owner's leaf header, rule 2) */
 #include "light/light_point_color_get.h" /* light_point_color_get (the owner's leaf header, rule 2) */
-#include "color_rgba_copy.h" /* color_rgba_copy (the owner's leaf header, rule 2) */
 #include "enemy/em_char_pose_sync.h" /* em_char_pose_sync (the owner's leaf header, rule 2) */
 #include "enemy/em_damage_record_clear.h" /* em_damage_record_clear (the owner's leaf header, rule 2) */
 #include "enemy/em_static_data_latch.h" /* em_static_data_latch (the owner's leaf header, rule 2) */
@@ -10025,9 +10021,22 @@ extern "C" void em_record_0x750_clear(_ENEMY_WORK* self)
     self->field_0x760 = 0;
 }
 
+static inline void unpack_ambient(GXColor& dst, const u32& word)
+{
+    dst = *reinterpret_cast<const GXColor*>(&word);
+}
+
+static inline s16 blend_ambient_channel(s16 channel, const s16& target, f32 ratio)
+{
+    f32 half = 0.5f * (channel - target);
+    return target + (s16)half * ratio;
+}
+
 /* 0x80136E38 (0x598): steps the materials' channel-0 colour (+0x75C) toward the stage cell's light tint (the
  * underwater cells under water), brightened by the nearest point light; `snap` 1 takes the target at once,
  * otherwise each channel moves 5 per call. */
+#pragma push
+#pragma inline_depth(1)
 extern "C" void em_ambient_color_update(_ENEMY_WORK* self, u8 snap)
 {
     s16 target[3];
@@ -10053,9 +10062,9 @@ extern "C" void em_ambient_color_update(_ENEMY_WORK* self, u8 snap)
         cell += 3;
     }
     u32 ref_word = stage_cell_get(air, 1);
-    color_rgba_copy((u8*)&ref, (u8*)&ref_word);
+    unpack_ambient(ref, ref_word);
     u32 tint_word = stage_cell_get(cell, 1);
-    color_rgba_copy((u8*)&tint, (u8*)&tint_word);
+    unpack_ambient(tint, tint_word);
     target[0] = (ref.r == 0) ? (s16)color.r : (s16)(tint.r * color.r / ref.r);
     if (ref.g == 0) {
         target[1] = color.g;
@@ -10097,9 +10106,9 @@ extern "C" void em_ambient_color_update(_ENEMY_WORK* self, u8 snap)
             }
         }
         ratio = bright / 255.0f;
-        target[0] = (s16)(0.5f * (color.r - target[0])) * ratio + target[0];
-        target[1] = (s16)(0.5f * (color.g - target[1])) * ratio + target[1];
-        target[2] = (s16)(0.5f * (color.b - target[2])) * ratio + target[2];
+        target[0] = blend_ambient_channel(color.r, target[0], ratio);
+        target[1] = blend_ambient_channel(color.g, target[1], ratio);
+        target[2] = blend_ambient_channel(color.b, target[2], ratio);
         for (i = 0; i < 3; i++) {
             if (target[i] > 255) {
                 target[i] = 255;
@@ -10134,6 +10143,7 @@ extern "C" void em_ambient_color_update(_ENEMY_WORK* self, u8 snap)
     }
     self->field_0x75C = (color.r << 24) | (color.g << 16) | (color.b << 8) | 0xFF;
 }
+#pragma pop
 
 /* 0x801373D0 (0x234): applies the +0x1D4 alpha ratio to every material: the channel-4 colour's alpha, the blend
  * mode (opaque at 1.0 or above) and the alpha-compare references. */
