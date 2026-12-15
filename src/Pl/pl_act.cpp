@@ -103,9 +103,7 @@
  *  - `pl_sharpness_add`: a `clrlwi` before the `stb` of `m` into +0x56B (peephole is off; a `u8` local is worse);
  *  - `fn_80278D1C`: retail branches every id range test forward to its block (8, then 2, then 4) with a fall-through
  *    `b`; the nested if, the else-if chain and a `switch` all lay the blocks out differently;
- *  - `fn_802693C4`: retail adds the record offset into the base register (`add r4,r4,r0`), ours into a fresh one
- *    (`pl_parts_value_get` reads 100 % with `obj = pl_global->table; obj += self->chunk_ofs;`); `fn_8027AF88`: one
- *    `extsb` target register (r4 against r0);
+ *  - `fn_8027AF88`: one `extsb` target register (r4 against r0);
  *  - `pl_status_sheet_get`: the implicit int->float conversion constant rows (compiler-synthesised, playbook 29);
  *  - `equip_skill_points_get`/`equip_skill_tree_has_ck`: MWCC's `switch` decision tree against retail's three linear `subi`/`cmplwi` range
  *    tests, and in `equip_skill_tree_has_ck` the `deco_count` bound retail re-masks from r0; the label-chain shape that rule 8
@@ -117,7 +115,7 @@
  *  - the int-to-float conversion constant: `pl_gun_deviation_get`, `Pl_chr_set_attr`, `Pl_get_gunner_vec`, `pl_eye_mtx_get`
  *    and `pl_shell_ids_set` load MWCC's synthesised `@NNNN` where the target names the pool row (`lbl_8079A008`,
  *    `lbl_8079A0A0`, `lbl_8079A0B8`) - one relocation name each until `.sdata2` is emitted;
- *  - `Pl_chr_set_attr`/`fn_8026A178`: retail moves the flags argument into r9 after the frame's float conversion
+ *  - `Pl_chr_set_attr`: retail moves the flags argument into r9 after the frame's float conversion
  *    (a float local and a `(s32)` cast measured);
  *  - `fn_80278144`/`pl_area_spot_valid_ck`: the early `(u32)((u8)m - 6) <= 1` exit inlines `li r3,0; b epilogue` (+8 B each)
  *    where retail shares one block through a label (rule 8; docs/pl.md);
@@ -257,8 +255,8 @@
  *            tail) and `return 0` falls out last; the natural switch measures 94.47 and a 4/6/7/8 case group 93.68,
  *            so the loop form stays at 99.24.
  * RESIDUALS. pl_kind_item_equip_find: regsim aims `slot` at r5 and the @14193 temp at r6, ours the reverse; no
- *            declaration order reaches both. fn_802693C4: `work` (r35) is r3 in ours and r4 in retail.
- * RESIDUALS. Pl_chr_set_attr / fn_8026A178: the `mr r9,r31` argument copy is scheduled before the motion-id call in
+ *            declaration order reaches both.
+ * RESIDUALS. Pl_chr_set_attr: the `mr r9,r31` argument copy is scheduled before the motion-id call in
  *            ours and after it in retail (regsim EXACT).
  * RESIDUALS. fn_8027FB84: retail masks the u8 `cap` (`clrlwi r0,r29,24`) before the final `cmpwi`; `cap` as u32/s32
  *            or a `(u8)` compare measure lower or equal.
@@ -416,7 +414,8 @@ u32 fn_802693C4(s32 player, u8 part, s32 value)
     obj->part_flag_0x0B[part] = 0;
     obj->group[0][part] = value;
     obj->state[part] = 2;
-    work = &pl_global->objects[player];
+    work = pl_global->objects;
+    work += player;
     if (part < 7) {
         ((PlSeRig*)work->model_0x13C)->field_0x9C0[part] = 0;
     } else {
@@ -978,7 +977,7 @@ void fn_8026A178(_PLW* self, s32 layer, u16 motion, s32 a, s32 b, u32 d)
         id = fn_8026A068(self, motion);
     }
     mhchar_motion_layer_set(&((PlJointHolder*)self->physics_0x13C)->chr_0x04, layer, 0, self->chunk_ofs, motion, a,
-                            id, d, b, pl_act_float_one);
+                            b, id, d, pl_act_float_one);
 }
 
 /* 0x8026A3A8 (0x44): turns the actor's heading (+0x0A8) to its stick angle (+0x0D0) seen from the camera. */

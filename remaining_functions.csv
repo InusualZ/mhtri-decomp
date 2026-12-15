@@ -97,11 +97,9 @@ size_bytes,unit,function,match_percent,address
 172,MSL_C/mem,__copy_longs_rev_unaligned,99.0698,0x8045B92C
 172,NHTTP/NHTTP_request,NHTTPi_SocSend,95.3488,0x80516B2C
 172,NHTTP/NHTTP_util,NHTTPi_containsString,94.0698,0x8051738C
-172,Pl/pl_act,fn_8026A178,97.2093,0x8026A178
-172,enemy/fn_802F5138,em032_area_attacker_ck,94.2558,0x802F548C
+172,enemy/fn_802F5138,em032_area_attacker_ck,94.7674,0x802F548C
 172,font/flfnt,font_str_char_count,98.8372,0x8005C9B8
 172,sound/fn_800D7F54,se_talk_point_set,89.186,0x800DBACC
-176,Pl/pl_act,fn_802693C4,99.6591,0x802693C4
 176,Pl/pl_act_step,fn_80260198,99.6591,0x80260198
 176,lobby/lb_equip_page,pl_rig_model_color_set,99.3182,0x80223658
 180,BTE/l2c_link,l2c_link_sec_comp,95.2222,0x804952C8
