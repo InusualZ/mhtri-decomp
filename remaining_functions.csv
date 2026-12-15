@@ -572,7 +572,6 @@ size_bytes,unit,function,match_percent,address
 728,Pl/pl_act,pl_area_stamina_drain_step,99.9176,0x80276E08
 728,WENC/wenc,WENCGetEncodeData,93.3242,0x804EB22C
 728,ef/eft_slot,eft_slot_linked_state_change,99.2308,0x8034782C
-728,g3d/g3d_scnmdlsmpl,__ct__Q34nw4r3g3d12ScnMdlSimpleFP12MEMAllocatorQ34nw4r3g3d6ResMdlPQ34nw4r4math5MTX34PUlPQ34nw4r4math5MTX34PQ34nw4r4math5MTX33PQ34nw4r4math5MTX34ii,98.7912,0x80080C60
 728,lobby/lb_pane_ui,lobby_scene_setup_step,92.1154,0x801FB80C
 728,menu/menu_placeinfo,lb_community_list_draw,97.3901,0x80439290
 732,ef/eft_res,eft_res_archive_load_callback,96.4208,0x800F8358

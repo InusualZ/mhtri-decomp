@@ -113,7 +113,7 @@ extern "C" u8 res_tev_get_num_stages(ResHandle* pSelf) {
 
 /* 0x8009A278 - copy the block to a 0x20-aligned destination, rebase its recorded size by the amount
  * the copy moved it by, and store the copy back to the cache. */
-extern "C" u32 res_tev_copy_to(ResHandle* pSelf, void* pDst) {
+extern "C" ResHandle res_tev_copy_to(ResHandle* pSelf, void* pDst) {
     u32 src = res_tev_ref(pSelf);
     nw4r::g3d::detail::Copy32ByteBlocks(pDst, (const void*)src, 0x200);
 
@@ -125,7 +125,9 @@ extern "C" u32 res_tev_copy_to(ResHandle* pSelf, void* pDst) {
     pData->mDlSize = size;
 
     res_tev_dc_store((ResHandle*)&copy, 0);
-    return (u32)copy.mpData;
+    ResHandle result;
+    result.mpData = copy.mpData;
+    return result;
 }
 
 /* 0x8009A2F4 - store or invalidate the block's own `mSize` bytes. */
