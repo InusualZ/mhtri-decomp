@@ -35,9 +35,9 @@
  *    falling through tests for 0x464 and 0x465. Retail branches directly there and 0x464 branches across 0x465
  *    into the shared turned-back head pose, which stays duplicated here. The lowered pose reuses the zero load
  *    in a register, and the default tests the stage before the resting pose, where retail tests it after.
- *    `pl_rig_kind0_pose` reaches case 0x44D's charge stretch from cases 0x468/0x46F/0x48E/0x494 through one merged
- *    case whose frame-check constant is a ternary on `motion` (95.3 %, 1400 B against 1452 B; retail tests each
- *    case with its own `Pl_frame_check_alt` call, and an inner `switch` of four calls measures 93.1 % at 1452 B);
+ *  - `pl_rig_kind0_pose`: three frame-check exits (0x468, 0x46F, 0x48E) branch on success to the charge scale
+ *    and unconditionally on failure to the final update. Retail branches on failure and uses the unconditional
+ *    branch for success. The six words differ at +0x480/+0x484, +0x4A4/+0x4A8 and +0x4C8/+0x4CC.
  *  - `lb_ship_holds_fill`: retail reloads the seed for the second roll test as well as recomputing `% 100` (the
  *    `(s32)` cast on the first test stops only the `% 100` reuse), and colours its counters one register apart;
  *    retail does not sign-extend `weight_table_index`'s result (an `s32` return in the declaration measures +4 B
@@ -77,6 +77,9 @@
  * RESIDUALS. pl_rig_slot_bind, pl_rig_model_setup: regsim plans need an unnamed temporary declared as a local (the
  *            tool refuses: the temporary is not a local plus field offset); register colouring is the only difference.
  * FLAGS. `pl_rig_model_move` takes a scoped `#pragma opt_lifetimes off`.
+ * SHAPES. `pl_rig_kind0_pose` uses an inline helper and a single-pass loop (idea 345) to share the charge scale
+ *   across four frame-checked motions and four unconditional charge motions. Each frame-checked motion emits
+ *   its own call. The helper restores the retail size (1452 B from 1400 B) and all 95 instruction relocations.
  * SHAPES. `pl_rig_model_move` declares `i` before `flag` (declaration-order hill climb).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: pl_rig_hair_parts_map: hoisted
  *   `len` | pl_rig_slot_bind: hoisted `len`, `mdl` | lb_ship_holds_fill: hoisted `roll`, `cell`, `rolls`, `order`,
@@ -4230,6 +4233,151 @@ extern "C" void pl_rig_kind4_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
     attach->adj_0x014[4].scale_0x00.z = attach->adj_0x014[3].scale_0x00.z;
 }
 
+/* Applies the keyed, charged, or resting pose for a kind-0 attachment outside the lobby. */
+static inline void pl_rig_kind0_motion_pose(_PLW* plw, PlSeAttach* attach, u16 motion, nw4r::math::_VEC3* scale)
+{
+    u8 leaning;
+
+    if (fn_8026A3A0(plw) != 0 && attach->allow_0x11 != 2) {
+        scale->x = 2.6f;
+        scale->y = 1.0f;
+        scale->z = 2.5f;
+    }
+    leaning = ((PlSeRig*)plw->physics_0x13C)->models_0x004[0].model.field_0x44 > 0.0f;
+    do {
+        switch (motion) {
+        case 0x164:
+        case 0x139:
+            if (leaning == 0) {
+                attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_139_roll);
+                pl_rig_key_pair_get(plw, pl_rig_k0_139_scale, &scale->x, &scale->z);
+            } else {
+                attach->adj_0x014[2].trans_0x0C.z = 100.0f;
+                scale->x = 1.0f;
+                scale->y = 1.0f;
+                scale->z = 1.0f;
+            }
+            return;
+        case 0x41B:
+        case 0x3EA:
+            if (leaning == 0) {
+                if (motion == 0x3EA) {
+                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_3ea_roll);
+                    pl_rig_key_pair_get(plw, pl_rig_k0_3ea_scale, &scale->x, &scale->z);
+                } else {
+                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_3ea_roll);
+                    pl_rig_key_pair_get(plw, pl_rig_k0_41b_scale, &scale->x, &scale->z);
+                }
+            } else {
+                attach->adj_0x014[2].trans_0x0C.z = 100.0f;
+                scale->x = 1.0f;
+                scale->y = 1.0f;
+                scale->z = 1.0f;
+            }
+            return;
+        case 0x46B:
+        case 0x450:
+            if (leaning == 0) {
+                attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_450_roll);
+                pl_rig_key_pair_get(plw, pl_rig_k0_450_scale, &scale->x, &scale->z);
+            } else {
+                attach->adj_0x014[2].trans_0x0C.z = 100.0f;
+                scale->x = 1.0f;
+                scale->y = 1.0f;
+                scale->z = 1.0f;
+            }
+            return;
+        case 0x482:
+        case 0x48F:
+            if (leaning == 0) {
+                attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_450_roll);
+                pl_rig_key_pair_get(plw, pl_rig_k0_482_scale, &scale->x, &scale->z);
+            } else {
+                attach->adj_0x014[2].trans_0x0C.z = 100.0f;
+                scale->x = 1.0f;
+                scale->y = 1.0f;
+                scale->z = 1.0f;
+            }
+            return;
+        case 0x421:
+        case 0x41C:
+        case 0x3F1:
+        case 0x3EB:
+            if (leaning == 0) {
+                switch (motion) {
+                case 0x3EB:
+                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_3eb_roll);
+                    pl_rig_key_pair_get(plw, pl_rig_k0_3eb_scale, &scale->x, &scale->z);
+                    return;
+                case 0x3F1:
+                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_3f1_roll);
+                    pl_rig_key_pair_get(plw, pl_rig_k0_3f1_scale, &scale->x, &scale->z);
+                    return;
+                case 0x41C:
+                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_41c_roll);
+                    pl_rig_key_pair_get(plw, pl_rig_k0_41c_scale, &scale->x, &scale->z);
+                    return;
+                case 0x421:
+                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_421_roll);
+                    pl_rig_key_pair_get(plw, pl_rig_k0_421_scale, &scale->x, &scale->z);
+                    return;
+                }
+            } else {
+                attach->adj_0x014[2].trans_0x0C.z = 0.0f;
+                scale->x = 2.6f;
+                scale->y = 1.0f;
+                scale->z = 2.5f;
+            }
+            return;
+        case 0x468:
+            if (leaning == 0 && Pl_frame_check_alt(plw, 2, 50.0f, 0.0f) != 1) {
+                return;
+            }
+            break;
+        case 0x46F:
+            if (leaning == 0 && Pl_frame_check_alt(plw, 2, 56.0f, 0.0f) != 1) {
+                return;
+            }
+            break;
+        case 0x48E:
+            if (leaning == 0 && Pl_frame_check_alt(plw, 2, 54.0f, 0.0f) != 1) {
+                return;
+            }
+            break;
+        case 0x494:
+            if (leaning == 0 && Pl_frame_check_alt(plw, 2, 70.0f, 0.0f) != 1) {
+                return;
+            }
+            break;
+        case 0x492:
+        case 0x47E:
+        case 0x46D:
+        case 0x44D:
+            break;
+        default:
+            continue;
+        }
+        switch (pl_charge_stage_get(plw)) {
+        case 0:
+            attach->adj_0x014[5].scale_0x00.x = 1.0f;
+            break;
+        case 1:
+            attach->adj_0x014[5].scale_0x00.x = 1.5f;
+            break;
+        case 2:
+            attach->adj_0x014[5].scale_0x00.x = 2.2f;
+            break;
+        default:
+            attach->adj_0x014[5].scale_0x00.x = 3.0f;
+            break;
+        }
+        return;
+    } while (0);
+    if (fn_8026A3A0(plw) == 0 || attach->allow_0x11 == 2) {
+        attach->adj_0x014[2].trans_0x0C.z = 100.0f;
+    }
+}
+
 /* ------------------------------------------------------------------------------------------------ */
 /* 0x80227354 */
 
@@ -4248,134 +4396,7 @@ extern "C" void pl_rig_kind0_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
         scale->y = 1.0f;
         scale->z = 2.5f;
     } else {
-        u8 leaning;
-
-        if (fn_8026A3A0(plw) != 0 && attach->allow_0x11 != 2) {
-            scale->x = 2.6f;
-            scale->y = 1.0f;
-            scale->z = 2.5f;
-        }
-        leaning = ((PlSeRig*)plw->physics_0x13C)->models_0x004[0].model.field_0x44 > 0.0f;
-        switch (motion) {
-        case 0x164:
-        case 0x139:
-            if (leaning == 0) {
-                attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_139_roll);
-                pl_rig_key_pair_get(plw, pl_rig_k0_139_scale, &scale->x, &scale->z);
-            } else {
-                attach->adj_0x014[2].trans_0x0C.z = 100.0f;
-                scale->x = 1.0f;
-                scale->y = 1.0f;
-                scale->z = 1.0f;
-            }
-            break;
-        case 0x41B:
-        case 0x3EA:
-            if (leaning == 0) {
-                if (motion == 0x3EA) {
-                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_3ea_roll);
-                    pl_rig_key_pair_get(plw, pl_rig_k0_3ea_scale, &scale->x, &scale->z);
-                } else {
-                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_3ea_roll);
-                    pl_rig_key_pair_get(plw, pl_rig_k0_41b_scale, &scale->x, &scale->z);
-                }
-            } else {
-                attach->adj_0x014[2].trans_0x0C.z = 100.0f;
-                scale->x = 1.0f;
-                scale->y = 1.0f;
-                scale->z = 1.0f;
-            }
-            break;
-        case 0x46B:
-        case 0x450:
-            if (leaning == 0) {
-                attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_450_roll);
-                pl_rig_key_pair_get(plw, pl_rig_k0_450_scale, &scale->x, &scale->z);
-            } else {
-                attach->adj_0x014[2].trans_0x0C.z = 100.0f;
-                scale->x = 1.0f;
-                scale->y = 1.0f;
-                scale->z = 1.0f;
-            }
-            break;
-        case 0x482:
-        case 0x48F:
-            if (leaning == 0) {
-                attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_450_roll);
-                pl_rig_key_pair_get(plw, pl_rig_k0_482_scale, &scale->x, &scale->z);
-            } else {
-                attach->adj_0x014[2].trans_0x0C.z = 100.0f;
-                scale->x = 1.0f;
-                scale->y = 1.0f;
-                scale->z = 1.0f;
-            }
-            break;
-        case 0x421:
-        case 0x41C:
-        case 0x3F1:
-        case 0x3EB:
-            if (leaning == 0) {
-                switch (motion) {
-                case 0x3EB:
-                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_3eb_roll);
-                    pl_rig_key_pair_get(plw, pl_rig_k0_3eb_scale, &scale->x, &scale->z);
-                    break;
-                case 0x3F1:
-                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_3f1_roll);
-                    pl_rig_key_pair_get(plw, pl_rig_k0_3f1_scale, &scale->x, &scale->z);
-                    break;
-                case 0x41C:
-                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_41c_roll);
-                    pl_rig_key_pair_get(plw, pl_rig_k0_41c_scale, &scale->x, &scale->z);
-                    break;
-                case 0x421:
-                    attach->adj_0x014[2].trans_0x0C.z = pl_rig_key_get(plw, pl_rig_k0_421_roll);
-                    pl_rig_key_pair_get(plw, pl_rig_k0_421_scale, &scale->x, &scale->z);
-                    break;
-                }
-            } else {
-                attach->adj_0x014[2].trans_0x0C.z = 0.0f;
-                scale->x = 2.6f;
-                scale->y = 1.0f;
-                scale->z = 2.5f;
-            }
-            break;
-        case 0x468:
-        case 0x46F:
-        case 0x48E:
-        case 0x494:
-            /* each frame-checked motion waits for its own frame before the charge stretch */
-            if (leaning == 0 &&
-                Pl_frame_check_alt(plw, 2,
-                                   motion == 0x468 ? 50.0f : motion == 0x46F ? 56.0f : motion == 0x48E ? 54.0f : 70.0f,
-                                   0.0f) != 1) {
-                break;
-            }
-        case 0x492:
-        case 0x47E:
-        case 0x46D:
-        case 0x44D:
-            switch (pl_charge_stage_get(plw)) {
-            case 0:
-                attach->adj_0x014[5].scale_0x00.x = 1.0f;
-                break;
-            case 1:
-                attach->adj_0x014[5].scale_0x00.x = 1.5f;
-                break;
-            case 2:
-                attach->adj_0x014[5].scale_0x00.x = 2.2f;
-                break;
-            default:
-                attach->adj_0x014[5].scale_0x00.x = 3.0f;
-                break;
-            }
-            break;
-        default:
-            if (fn_8026A3A0(plw) == 0 || attach->allow_0x11 == 2) {
-                attach->adj_0x014[2].trans_0x0C.z = 100.0f;
-            }
-            break;
-        }
+        pl_rig_kind0_motion_pose(plw, attach, motion, scale);
     }
     attach->adj_0x014[4].scale_0x00.z = 1.0f + 1.2f * (scale->z - 1.0f);
 }
