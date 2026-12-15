@@ -3,8 +3,7 @@
  * acdata -> `_arena_eq_data` conversion, the task `ArenaSelExec` (0x80041A34) installs, and the
  * per-player arena setup the task drives.
  *
- * `.text` 0x804459DC..0x80448404 (20 functions, 10792 B; the object emits 10796 B, `arena_task` being 4 B
- * over), extab 0x8001DE9C..0x8001DF24, extabindex 0x8003EB20..0x8003EBEC.
+ * `.text` 0x804459DC..0x80448404 (20 functions, 10792 B), extab 0x8001DE9C..0x8001DF24, extabindex 0x8003EB20..0x8003EBEC.
  * Definitions follow `.text` address order (the object is a permutation of the target once the unit flips).
  * Module `quest` and file
  * name `arenatask.cpp` are class-1 evidence: `.data` 0x80607390 is the bare `__FILE__` string
@@ -34,8 +33,8 @@
  *     compiler's `__sinit` word (the two vector arrays are defined with `VEC3(x, y, z)` initialisers).
  *   - the orphan census lists `stage_w` (0x806B87C0, shared by four units, so not claimable here) and
  *     `multi_arena_clr_time` (shared with `quest/quest_entry`); `dataclaim.py --fixpoint` has nothing to claim.
- *   `flipcheck.py` answers NOT READY: `.text` bytes, `.sbss`, `.sdata` (one pad byte), `.sdata2`
- *     and one extabindex byte (`arena_task`'s size, 4 B over); extab is byte-identical.
+ *   - The object emits 10952 B of text: `arena_task` is 24 B over and four emitted inline helpers add
+ *     136 B. The emitted extab and extabindex are 152 B and 228 B, against 136 B and 204 B in retail.
  *
  * FLAGS. `#pragma opt_lifetimes off` scoped to `arena_result_next` (same size, raises its row).
  * NAMES: real names from the map/dump where they exist; the rest are GUESSES from the bodies -
@@ -88,16 +87,13 @@
  *     swapped (r19/r23 against retail's r23/r19) and the network picker loop's counter, slot and pad
  *     pointers one register off; no declaration order reaches more (`regsim search --no-edits`: the current
  *     order is best, 12/23 callee-saved), and the stage index loads its operands into r3/r0 swapped.
- *   - `arena_task` (1528 B vs 1484): retail has one Vs start (`arena_vs_mode_enter`, inline) that step 0's online
- *     re-entry jumps forward into and step 1's won result falls into.  Here step 0 sets `result = 8` on the re-entry,
- *     skips its own setup (`result != 8`) and falls into step 1, whose draw/game call is skipped the same way; step
- *     1's won tail and `result == 8` then share the Vs start.  `result` is the guard local, so there is no loop and
- *     no preheader (the `step = 6; continue;` re-dispatch measured 86.6 %: dump 09 after-loop-code-motion showed the
- *     loop's preheader hoisting the `arena_draw_func`, `system_w` and zero constants into callee-saved registers,
- *     `_savegpr_24` where retail stores r29-r31).  Residual: the guard costs `li r31,8`, two compares and `result`
- *     takes r31 where retail has the task in r31.
- *     The other residual: `player_count_set`'s owner parameter is `u8`, so ours narrows the `s8` count
- *     (`clrlwi`) and tests it in r0 where retail passes the `extsb` result in r3 (u8/s32 locals score the same).
+ *   - `arena_task` (1508 of 1484 B, 98.07 %, up from 1528 B and 96.63 %): the one-shot loop
+ *     lets step 0's online re-entry fall through to step 1 without testing a separate sentinel.
+ *     Seeding the result with the task step eliminates the initial `li` and restores the task
+ *     pointer to r31. Step 1 returns on a zero game result so the shared Vs entry still handles
+ *     step 0. Retail branches directly to that entry, bypassing the remaining guard compares.
+ *     `countOccupiedServerSlots` returns 0 through 4. Keeping the count in a u8 removes the
+ *     recast for `player_count_set`; the comparison still uses the unsigned instruction form.
  *   - `arena_result_next`: compiled at `optimization_level 4` (the unroller's `li 2` for the item loop's
  *     `mtctr` is hoisted out of the slot loop only there, and the prologue saves r23 like retail's).  Left:
  *     the slot loop's `&system_w + i` walker is a frontend temporary numbered above `slot`, so the two swap
@@ -775,38 +771,38 @@ static inline void arena_vs_mode_enter(ArenaWork* work) {
 /* The arena task body: step 0 loads the arena and sets its mode up, step 1 runs the match and reacts to
  * its result (a Vs start, a leave to the lobby, a network drop), steps 2-5 unwind to the title. */
 extern "C" void arena_task(TaskSlot* task) {
-    s32 result = 0;
     ArenaWork* work = &arena_work;
+    s32 result = task->step_0x08;
 
     switch (task->step_0x08) {
     case 0:
-        if (file_loading_ck(NULL, NULL) == 1) {
-            break;
-        }
-        if (system_w.net_session_0x90f == 0) {
-            system_w.vs_mode_0x8b0 = 1;
-            if (system_w.online_0x8ae == 1 && work->sub_mode_0x4E == 3) {
-                arena_cfg_apply(0);
-                result = 8;
+        do {
+            if (file_loading_ck(NULL, NULL) == 1) {
+                return;
             }
-        } else {
-            s8 server = (s8)NetCtrlWk::getSelectedServer();
-            s8 count;
+            if (system_w.net_session_0x90f == 0) {
+                system_w.vs_mode_0x8b0 = 1;
+                if (system_w.online_0x8ae == 1 && work->sub_mode_0x4E == 3) {
+                    arena_cfg_apply(0);
+                    break;
+                }
+            } else {
+                s8 server = (s8)NetCtrlWk::getSelectedServer();
+                u8 count;
 
-            if (server < 0) {
-                my_player_no_set(0);
-            } else {
-                my_player_no_set(server);
+                if (server < 0) {
+                    my_player_no_set(0);
+                } else {
+                    my_player_no_set(server);
+                }
+                count = countOccupiedServerSlots();
+                if (count == 0) {
+                    player_count_set(1);
+                } else {
+                    player_count_set(count);
+                }
+                net_session_close_start();
             }
-            count = countOccupiedServerSlots();
-            if (count <= 0) {
-                player_count_set(1);
-            } else {
-                player_count_set(count);
-            }
-            net_session_close_start();
-        }
-        if (result != 8) {
             arena_result_next(work);
             arena_resource_load();
             if (system_w.online_0x8ae == 1) {
@@ -830,9 +826,10 @@ extern "C" void arena_task(TaskSlot* task) {
             set_com_motion_type(3);
             title_se_load();
             return;
-        }
+        } while (0);
+        /* Fall through to enter Versus. */
     case 1:
-        if (result != 8) {
+        if (result != 0) {
             nwMoveStart();
             prim_init_all();
             ai_npc_reaction_forward();
@@ -844,29 +841,32 @@ extern "C" void arena_task(TaskSlot* task) {
                 subTransSetPrio(6, arena_draw_func[1], 0, 0);
             }
             nwMoveEnd();
+            if (result == 0) {
+                return;
+            }
         }
         if (result == 1) {
-                system_w.field_0x7ce = 0;
-                system_w.field_0x866 = 0;
-                all_reset();
-                setSoftresetFlag(1);
-                clear_FqResult_work();
-                clear_qResult_work();
-                if (work->mode_0x04 == 2) {
-                    s32 other = (s8)my_player_no() != 0;
-                    _arena_eq_data eq;
+            system_w.field_0x7ce = 0;
+            system_w.field_0x866 = 0;
+            all_reset();
+            setSoftresetFlag(1);
+            clear_FqResult_work();
+            clear_qResult_work();
+            if (work->mode_0x04 == 2) {
+                s32 other = (s8)my_player_no() != 0;
+                _arena_eq_data eq;
 
-                    dl_acdata_to_ar_eqdata(&eq, work->slot_0x14[other != 0].player_0x00);
-                    memcpy(arena_user_data_buf + 0x14, &eq, 0xEC);
-                    dl_acdata_to_ar_eqdata(&eq, work->slot_0x14[(other == 0) & 0xFF].player_0x00);
-                    memcpy(arena_user_data_buf + 0x114, &eq, 0xEC);
-                    PlayMode_set(6);
-                    GameMode_set(1);
-                    GameModeExec();
-                    return;
-                }
+                dl_acdata_to_ar_eqdata(&eq, work->slot_0x14[other != 0].player_0x00);
+                memcpy(arena_user_data_buf + 0x14, &eq, 0xEC);
+                dl_acdata_to_ar_eqdata(&eq, work->slot_0x14[(other == 0) & 0xFF].player_0x00);
+                memcpy(arena_user_data_buf + 0x114, &eq, 0xEC);
+                PlayMode_set(6);
+                GameMode_set(1);
+                GameModeExec();
+                return;
+            }
         }
-        if (result == 1 || result == 8) {
+        if (result == 1 || result == 0) {
             arena_vs_mode_enter(work);
             break;
         }
