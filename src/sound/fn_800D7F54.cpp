@@ -3675,7 +3675,6 @@ SeSlot* st_ice_break_se_req(nw4r::math::VEC3* pos)
 /* Positional SE: bank 46, id `30 + (arg & 3)`, at the caller's position broadcast over all three axes. */
 extern "C" SeSlot* se_torch_slot_req(u32 arg)
 {
-    f32 c = lbl_807963E0;
-    nw4r::math::VEC3 v(c, c, c);
+    nw4r::math::VEC3 v(lbl_807963E0, lbl_807963E0, lbl_807963E0);
     return se_slot_req_pos(46, ((u8)arg & 3) + 30, &v);
 }

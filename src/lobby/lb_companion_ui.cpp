@@ -42,10 +42,9 @@
  * FLAGS. `lb_s13_dance_values_draw` takes a scoped `#pragma opt_strength_reduction off`; its locals are declared with `i` after
  *   `value` (the regsim plan order), which makes the row exact.
  * RESIDUALS. Every row is written.
- *  - `lb_entry_flags_clear`: retail materialises both `.sbss` bases before the first store, ours folds the first into
- *    its `stb`'s sda21 operand (a `u8* seen = lbl_80794B90;` local, a counted loop over both arrays and a `u8` index do
- *    not change it; regsim reports the colouring exact, so the difference is in the instruction selector's address
- *    folding, not the allocator);
+ *  - `lb_entry_flags_clear` (99.25 %): retail loads the zero before the first `.sbss` base (`li r0` ahead of `li r4`), ours
+ *    after it; `handled` is declared first and assigned after the first store (that gives the register order and the late
+ *    `li r3`); a `u8 zero` local, assigning `seen` late, and a direct `lbl_80794B90[0]` store measure equal or lower;
  *  - `lb_act_announce`: ours adds one `b`; `lb_act_handover`: ours saves one register fewer and its branch targets
  *    shift;
  *  - `lb_combo_rate_get`: the `get_move_work_adrs` result and the row pointer swap r29/r31 (colouring only);
@@ -484,10 +483,11 @@ void lb_act_announce(u8 unused, LbActReq* req) {
 #pragma opt_propagation off
 /* Zeroes the two 8-entry per-entry byte arrays `lbl_80794B90`/`lbl_80794B98`; no caller in this file. */
 void lb_entry_flags_clear(void) {
+    u8* handled;
     u8* seen = lbl_80794B90;
-    u8* handled = lbl_80794B98;
 
     seen[0] = 0;
+    handled = lbl_80794B98;
     handled[0] = 0;
     seen[1] = 0;
     handled[1] = 0;

@@ -25,9 +25,10 @@
  * FLAGS. `equip_record_register` and `equip_worn_color_set` take a scoped `#pragma dont_inline on`: the `GXColor` assignment stays a call to the implicit `_GXColor::operator=`, whose kept copy is `__as__8_GXColorFRC8_GXColor` (0x8004C4F0, emitted here).
  * SHAPES. `userdata_save_import` copies the four random-ring halfwords in a `for (i < 4)` loop (MWCC unrolls it with the `system_w` address first).
  * SHAPES. `userdata_equip_box_set` holds the box capacity in a `u16` local before the bounds test (the `index`/capacity `clrlwi` pair takes retail's registers).
- * SHAPES. `item_box_take` holds the box capacity (a `u16` return) in an `s32`.
+ * SHAPES. `item_box_take` holds the box capacity (a `u16` return) in an `s32`; `userdata_equip_box_rec_get` holds it in a `u16` local
+ *   before the test (retail masks the index before the capacity).
  * RESIDUALS. register allocation or scheduling only (no source shape found): item_box_take, item_box_store,
- *   userdata_item_consume, userdata_equip_box_rec_get/set/add/add_new, userdata_new_game_init (the arena-row loop's
+ *   userdata_item_consume, userdata_equip_box_set/add/add_new, userdata_new_game_init (the arena-row loop's
  *   registers and the flag-bit loop's test), item_room_get/item_room_or_full_get (retail keeps the found count in r31).
  *   `userdata_pl_look_set`'s second slot loop steps `i++, slots++` in the `for` header (retail increments the index first).
  *   face_spr_draw / face_spr_add: retail leaves each search loop straight into the draw/queue code (a goto-shaped
@@ -1952,7 +1953,9 @@ extern "C" u16 userdata_equip_box_free_count(void)
 /* Equipment-box record `index`, or NULL past the box's capacity. */
 extern "C" _EQUIP* userdata_equip_box_rec_get(u16 index)
 {
-    if (index >= userdata_box_capacity(userdata_block())) {
+    u16 cap = userdata_box_capacity(userdata_block());
+
+    if (index >= cap) {
         return NULL;
     }
     return &userdata_block()->equip_box_0x0E00[index];
