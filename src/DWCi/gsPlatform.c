@@ -20,8 +20,8 @@
  *   `DWCi_localAddressList`, `DWCi_localAddresses`, `gsiMemoryCallbacks`. The file name `gsPlatform.c` is a GUESS (the
  *   GameSpy common platform layer; the SDK spreads these over gsPlatformSocket / gsPlatformUtil / gsMemory, but the
  *   retail bytes link them as one object; no `__FILE__` string).
- * RESIDUALS. `DWCi_socketLookupHost` keeps the name hash in r0 where retail colours it r28 (the unrolled hash loop
- *   shifts every temporary by one register). `DWCi_socketGetLocalHostEntry` places its two SO option words 4 bytes
+ * RESIDUALS. `DWCi_socketLookupHost` keeps the scaled cache index in r31 where retail uses r30 (12 words,
+ *   first at +0x438). `DWCi_socketGetLocalHostEntry` places its two SO option words 4 bytes
  *   lower on the stack (no declaration order moves them). The resolver cache and the local host record are function
  *   statics, so the object names them `@LOCAL@<function>@<name>` where the map has `DWCi_hostCache`,
  *   `DWCi_localHostAliases`, `DWCi_localHostEntry`, `DWCi_localAddressList`, `DWCi_localAddresses` (same bytes, same
@@ -31,7 +31,9 @@
  *   `DWCi_socketLookupHost` and the local host record, its alias list and address tables are statics of
  *   `DWCi_socketGetLocalHostEntry` (retail addresses each by its own symbol, and lays them out in that order); the
  *   memory hooks carry a zero initialiser and the last socket error is a tentative definition, which places them
- *   first in `.bss` and last in `.sbss` as retail has them (playbook idea 158).
+ *   first in `.bss` and last in `.sbss` as retail has them (playbook idea 158). The unsigned hash uses
+ *   compound modulo to keep the same value in r28 from the unrolled loop through reduction. Declaring
+ *   the cache before the probe puts the cache in r30 and the probe in r29.
  */
 #include "DWCi/gsPlatform.h"
 #include "DWCi/dwc_nasfunc.h"
@@ -211,13 +213,13 @@ DWCiHostEntry* DWCi_socketLookupHost(char* host) {
     static struct DWCiHostCacheEntry** DWCi_hostCache = NULL;
     u32 i;
     int j;
-    int hash;
-    u32 probe;
     int slot;
     int count;
     int length;
     DWCiHostCacheEntry* entry;
     DWCiHostCacheEntry** cache;
+    u32 probe;
+    u32 hash;
     DWCiHostEntry* result;
 
     if (strncmp("clear", host, strlen("clear")) == 0) {
@@ -245,9 +247,9 @@ DWCiHostEntry* DWCi_socketLookupHost(char* host) {
     length = strlen(host);
     hash = 0;
     for (i = 0; i < (u32)length; i++) {
-        hash += host[i] << ((i % 8) * 4);
+        hash += (u32)host[i] << ((i % 8) * 4);
     }
-    hash = (u32)hash % DWCI_HOST_CACHE_SIZE;
+    hash %= DWCI_HOST_CACHE_SIZE;
     cache = DWCi_hostCache;
     for (probe = 0; probe < 15; probe++) {
         entry = cache[(u32)(hash + probe * probe) % DWCI_HOST_CACHE_SIZE];
