@@ -24,9 +24,7 @@
  *            a text-field key handler leaves on one `v_0x054() || !v_0x0CC()` return (playbook 160); a local whose
  *            Rect is zeroed is declared after the code retail runs first (playbook 199); slot 0x23C takes one
  *            argument and the scroll view's slot 0x10 returns f64; the caret phase goes through hbmSinDeg.
- * RESIDUALS. fn_8054F178: (Wii/1.3 stand-in dump; the unit builds with GC/3.0a5.2) the two loads and stores stay in source order after the
- *   scheduling pass; retail loads both first (`lbz r4,0(r4)` reusing the argument register); local-first spellings and
- *   `scheduling off`/`optimization_level 3` measure equal or lower.
+ * SHAPES.    fn_8054F178 reads its flag and word through `const` pointers so the loads pass the stores (playbook 132).
  * RESIDUALS. hbmPanelHandleMessage (0x8054358C): retail's frame is 0x270 against 0x280. The coordinate temporaries
  *            occupy different stack slots. The cell-list code still has
  *            register differences, and the jump tables and keyboard state refer to the unit data residuals below.
@@ -55,8 +53,6 @@
  * SHAPES. fn_805482CC passes the 15.0f bound as a literal argument (a `bound` local loads the pooled float before the 0x195C store).
  * SHAPES.    hbmPanelHandleKeyDown (0x80548950) tests the key as `(u16)(key + 0xCF65) <= 1` (0x10000 - 0x309B): retail's
  *            `addis r3,r31,1; subi r0,r3,0x309B`; the spelling `(u16)(key - 0x309B)` omits the `addis`.
- * RESIDUALS. fn_8054F178: retail loads both arguments before either store (`lbz r4; lwz r0; stb; stw`); every spelling
- *            tried keeps one load/store pair after the other.
  * SHAPES.    HbmKbTextWidget's destructor (0x8054CF38) is the widget's first declared virtual, so it is the key function
  *            (playbook 68) and this unit emits __vt__15HbmKbTextWidget (0x244 bytes) and the pane manager's thunk
  *            @6660@__dt__15HbmKbTextWidgetFv; the derived destructors (homebutton/hbm_value.cpp's HbmKbTextField,
@@ -5736,7 +5732,7 @@ extern "C" void fn_8054F164(HkbWidget* self) {
 }
 
 /* Stores the keyboard widget's +0x19FA byte and +0x19FC word from the caller's pair. */
-extern "C" void fn_8054F178(HkbWidget* self, u8* flag, u32* value) {
+extern "C" void fn_8054F178(HkbWidget* self, const u8* flag, const u32* value) {
     self->flag_19FA = *flag;
     self->value_19FC = *value;
 }

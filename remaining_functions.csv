@@ -3,16 +3,12 @@ size_bytes,unit,function,match_percent,address
 8,homebutton/hkb_keyboard,fn_805365DC,0,0x805365DC
 8,homebutton/hkb_keyboard,fn_80536DB8,0,0x80536DB8
 8,sound/mhchar,__ct__14MHcharBankFileFv,0,0x800E3AE8
-20,homebutton/hbm_text_panel,fn_8054F178,59.0,0x8054F178
 24,menu/get_pop_dat_ptr,__sinit_\get_pop_dat_ptr_cpp,66.6667,0x803C3A44
 28,enemy/em_common,em_mot_speed_set,83.5714,0x8012F8C8
 28,lobby/lb_equip_page,res_ofs_ptr_get,85.0,0x802235E0
-32,ai/ai_npc,ai_taru_move_ck__FP8_AINPC_W,98.75,0x802D7EB0
-32,lobby/fn_801E7530,lb_count_add_cap99,97.5,0x801E936C
 36,homebutton/hkb_widget_tail,hkbKbdInputConstruct,0,0x8056D814
 40,MSL_C/file_io,__prep_buffer,96.0,0x8045AB58
 40,ai/ai_npc,fn_802D6690,99.0,0x802D6690
-40,ai/ai_npc,fn_802D77DC,78.8,0x802D77DC
 40,mh3_pad,lang_index_set,99.0,0x80041304
 48,hud/layout,note_box_size,91.6667,0x802E45D4
 48,menu/menu_item_sub,menu_item_sub_page14_draw,94.1667,0x8036BB1C
@@ -27,7 +23,6 @@ size_bytes,unit,function,match_percent,address
 68,ef/eft_slot,eft_slot_counters_step,94.1176,0x80344E58
 72,ai/ai_npc,fn_802D7F10,98.8889,0x802D7F10
 80,homebutton/hbm_hermite,hbmHermite,94.25,0x8055F650
-80,hud/cockpit,cockpit_notice_show,89.75,0x802DFC1C
 80,lobby/lb_companion_ui,lb_entry_flags_clear,85.75,0x80338A84
 84,OS/OSPlayRecord,__OSStartPlayRecord,90.4762,0x804D62D0
 84,SO/socket,SOAddressToString,80.1429,0x80520604
@@ -56,7 +51,7 @@ size_bytes,unit,function,match_percent,address
 104,lobby/lb_pane_ui,fn_801EDA34,95.7692,0x801EDA34
 108,Pl/pl_act,fn_8026A068,60.9259,0x8026A068
 108,draw_shape,atlas_cell20_uv_get,98.3333,0x80055D20
-108,menu/menu_message,GetMenuFontColor__Fbbbb,95.963,0x802AA3EC
+108,menu/menu_message,GetMenuFontColor__Fbbbb,96.1111,0x802AA3EC
 108,nw_resource,nw_res_list_load,99.6296,0x800D5CAC
 112,homebutton/hkb_material,Init__Q34nw4r3lyt8MaterialFv,67.4286,0x805313A8
 116,Network/NetworkWiiMediator,postMediatorRecord,96.5517,0x80415FAC

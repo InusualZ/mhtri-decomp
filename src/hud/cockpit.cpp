@@ -21,9 +21,8 @@
  *   `se_req_page_toggle`, `se_item_get_play`, `place_rec_copy`, `word_read`, `em_hit_parts_get`, `em_tall_ck`,
  *   `em_part_sphere_get`, `place_list_highlight_draw`, `pl_root_lock_ck`, `item_bonus_class_get`, `chara_icon_tex_tbl`.
  * FLAGS. `ainpc_page_label_draw` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %; it gives the single range test for steps 2..3).
- * RESIDUALS. `cockpit_notice_show` 89.8: the `1 << kind` mask is shifted into r0 and narrowed into r5; retail shifts and
- *   narrows in r5.
- *   `cockpit_notice_update` 97.8: retail sets `ofs` after the loop's pointer induction (`li r8` after `mr r7`).
+ * SHAPES. `cockpit_notice_show` keeps the `1 << kind` mask in a `u32` (the `u8` local narrows into a second register).
+ * RESIDUALS. `cockpit_notice_update` 97.8: retail sets `ofs` after the loop's pointer induction (`li r8` after `mr r7`).
  *   `ainpc_page_select_button_ck` 96.6: the inversion needs `else if (down == 0)` to stay branched (a plain `else`
  *   becomes `subfic/or/srwi`); ours keeps the redundant compare.
  *   `cockpit_msg_slot_update` 99.3: `ef/eft052.h` declares `hud_item_msg_push` returning s32 and `hud_msg_sub_set`
@@ -3416,7 +3415,7 @@ void cockpit_lobby_reset(void)
 void cockpit_notice_show(u8 kind, u32 fresh)
 {
     CockpitNotice* notice = &cockpit_notice;
-    u8 bit = 1 << kind;
+    u32 bit = 1 << kind;
 
     notice->active |= bit;
     if (fresh == 1) {

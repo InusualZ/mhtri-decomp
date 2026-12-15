@@ -29,8 +29,7 @@
  * RESIDUALS. lb_talk_screen_open: retail reloads the `kind` byte (`lbz r0,2(r31)`) for the page-count test where ours reuses the
  *   masked parameter (`clrlwi r0,r30,24`); reading it through `lobby_w.menu_0xAC` again measures 91.7 (+12 B) and an
  *   inline `kind == 1` predicate measures equal.
- * RESIDUALS. lb_count_add_cap99: dump 03 adds into its own vreg (`add r34,r35,r36`, coloured r0) where retail adds back into r3; ternary, `u16` and
- *   in-place spellings lower the row.
+ * SHAPES. lb_count_add_cap99 widens `a` into the sum local and adds `b` in place (`add r3,r3,r0`; playbook 333 split).
  * RESIDUALS. Every row is written.
  *  - `lb_daily_menu_roll`: retail clears the point rows with three zero registers copied from the row offset and adds
  *    the offset to the base each pass; ours stores one zero through a strength-reduced pointer (struct copy, inline
@@ -41,7 +40,6 @@
  *  - `lb_deli_screen_draw`: retail loads the hold count after the panel/string arguments of `lb_help_num_put`;
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
  *  - `lb_hunt_info_draw`: retail adds the variant row offset before the table base (`add rX, t, base`);
- *  - `lb_count_add_cap99`: retail returns through `ble` + `clrlwi`, ours through `blelr`;
  *  - `lb_trade_page_draw`, `lb_farm_seed_list_draw`, `lb_farm_seed_info_draw`,
  *    `lb_talk_screen_open`,
  *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`, `lb_farm_plot_info_draw`,
@@ -1143,8 +1141,9 @@ void lb_part_rec_copy(LbPartRec* dst, const LbPartRec* src)
 
 u16 lb_count_add_cap99(u16 a, u16 b)
 {
-    u32 v = a + b;
+    u32 v = a;
 
+    v += b;
     if (v > 0x63U) {
         v = 0x63;
     }

@@ -51,10 +51,10 @@
  *   AINPCSetup, AINPCStatus, EmWeakPoint, AINPCTimeChance, AINPCSpawnPos, ResultRankPoints; the view's fields
  *   `drift_vel`/`drift_active`, `phase`, `timer_0x1AC`, `hold_kind_0x492`/`hold_time_0x4C0` (`_PLW`).
  * FLAGS. `fn_802D3F1C` takes a scoped `#pragma opt_lifetimes off` (same size, row at 100 %).
- * RESIDUALS. ai_taru_move_ck: dump 03 loads straight into r3 (`lbz r3,..; extsb r3,r3`) where retail loads r0 and extends into r3; `(s8)`, `s8`/`s32`
- *   locals and an `s8` return all measure equal or lower.  fn_802D6690: frontend `add r33,r37,r35` puts the table base first, retail the
- *   scaled index.  fn_802D77DC: dump 03 compares the narrowed byte with `cmpi` (signed) in a chain of blocks that ends in `b B6`; retail
- *   folds the default into `li; bnelr`; `#pragma peephole on`, if-chain, ternary and case orders measure lower.
+ * RESIDUALS. fn_802D6690: frontend `add r33,r37,r35` puts the table base first, retail the scaled index (`&tbl[i]`, `tbl + i`,
+ *   `i + tbl`, a byte-pointer subscript and a byte-pointer sum all measure equal).
+ * SHAPES.    ai_taru_move_ck returns `(s8)(u8)field_0x450` (lbz r0; extsb r3,r0: playbook 102); fn_802D77DC widens the byte to an
+ *   `s32` local (signed compares) and nests the `!= 1` arm so the 0x32 return sits last (`li; bnelr` default).
  * RESIDUALS. 17 rows partial (objdiff); the measured ones:
  *  - `ai_npc_enemy_scan`, `fn_802D7F10`: scratch/callee-saved register colouring
  *    (declaration orders and the `u32` parameter re-mask of `ai_npc_skill_group_get` tried);
@@ -71,9 +71,7 @@
  *  - `ai_npc_m3_step5_arm`: the formation-3 `spin` is `clrlwi; rlwinm` in retail, `(s16)` gives `extsh; rlwinm`;
  *  - `ai_npc_demo_frame_ck`: retail converts in r3 (`lwz r3; extsh r3,r3`), ours through r0;
  *  - `fn_802D66B8`, `fn_802D6690`: `add` operand order of the tuning row address (`offset, base`);
- *  - `fn_802D77DC`: retail's `li r3,30; bnelr` default (a `switch` gives the signed compares, not the layout);
  *  - `fn_802D3398`: retail re-reads `*row` at the top of the second loop's body;
- *  - `ai_taru_move_ck`: retail loads +0x450 into r0 before `extsb r3,r0`;
  *  - `_AINPC_W()` (map row `__ct__Q216view_fn_802D0F348_AINPC_WFv`, the namespaced view's mangling): `MHchar`'s
  *    implicit constructor and the VEC3 at +0x32C are constructed and `mhchar_construct`/`em_land_data_init` run in the
  *    body after the vectors, where retail constructs the model first and the land record (+0x324) in member order
@@ -11422,13 +11420,14 @@ s32 ai_npc_level_rank_get(u8 value)
 /* 0x802D77DC - the +0x414 timer for the best slot level, in frames. */
 s16 fn_802D77DC(u8 slot)
 {
-    switch (slot) {
-    case 1:
-        return 0x32;
-    case 2:
-        return 0x46;
+    s32 k = slot;
+    if (k != 1) {
+        if (k == 2) {
+            return 0x46;
+        }
+        return 0x1E;
     }
-    return 0x1E;
+    return 0x32;
 }
 
 /* 0x802D7A50 - raises the player-side AI NPC's "release" flag when the record is live, then
@@ -12033,7 +12032,7 @@ s32 ai_taru_move_ck(struct _AINPC_W* self)
     if (self->field_0x171 != 3) {
         return -1;
     }
-    return self->field_0x450;
+    return (s8)(u8)self->field_0x450;
 }
 
 /* 0x802D7ED0 (0x40): whether the companion is within the barrel reach of its last move target. */
