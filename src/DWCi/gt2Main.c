@@ -73,7 +73,7 @@ s32 gt2Connect(GT2Socket socket, u32* connection, const char* remoteAddress, con
     if (!DWCi_parseAddress((char*)remoteAddress, &ip, &port) || ip == 0 || port == 0) {
         return 4;
     }
-    if ((DWCi_socketTokenFromPeer(ip) & 0xE0000000) == 0xE0000000) {
+    if ((SONtoHl(ip) & 0xE0000000) == 0xE0000000) {
         return 4;
     }
     result = gti2NewOutgoingConnection((DWCiConn*)socket, &newConnection, ip, port);

@@ -289,7 +289,7 @@ s32 NetworkSocketWii::listen(const NetworkPeerAddress* address)
     memset(&sa, 0, sizeof(sa));
     sa.len = 8;
     sa.family = 2;
-    sa.addr = DWCi_peerTokenFromSocket(0);
+    sa.addr = SOHtoNl(0);
     sa.port = SOHtoNs(address->port_04);
     result = SOBind(socket_0C, &sa);
     if (result < 0) {
@@ -501,7 +501,7 @@ s32 NetworkSocketWii::receive(u8* out, s32 size, NetworkPeerAddress* address)
             return 0;
         }
         memcpy(address->ip_00, &sa.addr, 4);
-        address->port_04 = SOAddressToHostPort(sa.port);
+        address->port_04 = SONtoHs(sa.port);
     }
     if ((mode_14 == 1 || mode_14 == 4) && result == 0) {
         errorCode_08 = 0;

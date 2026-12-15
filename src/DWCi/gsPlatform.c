@@ -342,7 +342,7 @@ DWCiHostEntry* DWCi_socketGetLocalHostEntry(void) {
 
 /* 0x8050C450 (0x74): non-zero when the address is a private one (10/8, 172.16/12, 192.168/16). */
 int DWCi_hostAddressIsPrivate(DWCiHostAddr* host) {
-    u32 addr = DWCi_socketTokenFromPeer(host->addr);
+    u32 addr = SONtoHl(host->addr);
     int first = addr >> 24;
     int second = (addr >> 16) & 0xFF;
 

@@ -11,21 +11,21 @@
 extern "C" {
 #endif
 
-/* 0x80520658 / 0x80520664 - the peer-id word at `msg+8` and the negotiator socket token a record's
- * +0x08 holds.  Retail's body for both is a bare `blr`: the argument comes back unchanged, so this
- * build has them as two 4-byte SOCKET entries that do no conversion, and their names are taken from
- * how their call sites use the result (`DWCi_socketTokenFromPeer(token)`, the peer word read out of
- * a received `msg+8`, compared against a record's token; `DWCi_peerTokenFromSocket(rec->token)`,
- * written into `msg+8` of an outgoing one). */
-s32 DWCi_socketTokenFromPeer(u32 peerId);
+/* One IPv4 address word. size: 0x4 */
+typedef struct SOInAddr {
+    /* +0x0 */ u32 addr;
+} SOInAddr;
 
-s32 DWCi_peerTokenFromSocket(s32 sock);
+/* 0x80520658 / 0x80520664 - a word from network to host order and back; a bare `blr` each on this big-endian CPU. */
+u32 SONtoHl(u32 netLong);
 
-/* 0x80520604 - format the network-order address word at *addr as "a.b.c.d". */
-char* SOAddressToString(u32* addr);
+u32 SOHtoNl(u32 hostLong);
 
-/* 0x8052065C - the port conversion `DWCi_sendControlFrame`/`DWCi_sendTo` store into a connection. */
-u16 SOAddressToHostPort(u16 port);
+/* 0x80520604 - format a network-order address as "a.b.c.d" in a static buffer. */
+char* SOInetNtoA(SOInAddr in);
+
+/* 0x8052065C - a port from network to host order. */
+u16 SONtoHs(u16 netShort);
 
 /* 0x8051FAC0 - close the socket whose descriptor is inside the SO band's connection record; the
  * NHTTP library's async cleanup closes the one `NHTTPi_Startup` opened (`-1` when there is none). */
@@ -53,11 +53,6 @@ typedef struct SOSockAddrIn {
     /* +0x2 */ u16 port;
     /* +0x4 */ u32 addr;
 } SOSockAddrIn;
-
-/* One IPv4 address word of a resolver answer. size: 0x4 */
-typedef struct SOInAddr {
-    /* +0x0 */ u32 addr;
-} SOInAddr;
 
 /* The resolver answer `SOGetHostByName` returns (a `hostent`): name, aliases, address type, address length
  * and the NULL-terminated address list. size: 0x10 */

@@ -29,7 +29,7 @@
 #include "Runtime.PPCEABI.H/memset.h"
 #include "unsplit/DWCi.h"                /* the band's unowned data and helpers (rule 2) */
 #include "MSL_C/alloc.h"
-#include "unsplit/SO.h"                  /* SOAddressToString / SOAddressToHostPort / SOHtoNs */
+#include "unsplit/SO.h"                  /* SOInetNtoA / SONtoHs / SOHtoNs */
 #include "SO/soi.h"
 #include "unsplit/Runtime.PPCEABI.H.h"   /* sprintf / strchr / strlen / atoi */
 
@@ -162,7 +162,7 @@ s32 DWCi_createConnection(DWCiConn** out, char* host, u32 bufSize1, u32 bufSize2
     salen = 8;
     DWCi_socketGetLocalName(conn->sock, &sa, &salen);
     conn->addr = sa.addr;
-    conn->port = SOAddressToHostPort(sa.port);
+    conn->port = SONtoHs(sa.port);
     *out = conn;
     return 0;
 }

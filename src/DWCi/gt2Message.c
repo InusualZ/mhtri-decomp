@@ -857,12 +857,12 @@ s32 gti2ReceiveMessages(DWCiConn* socket) {
         if (len == -1) {
             error = DWCi_socketGetLastError(socket->sock);
             if (error == -15) {
-                port = SOAddressToHostPort(from.port);
+                port = SONtoHs(from.port);
                 if (!DWCi_requestReconnect(socket, from.addr, port)) {
                     return 0;
                 }
             } else if (error == -23) {
-                port = SOAddressToHostPort(from.port);
+                port = SONtoHs(from.port);
                 if (!DWCi_requestRetry(socket, from.addr, port, 0)) {
                     return 0;
                 }
@@ -870,7 +870,7 @@ s32 gti2ReceiveMessages(DWCiConn* socket) {
                 DWCi_connectionShutdown(socket);
                 return 0;
             }
-        } else if (!gti2HandleMessage(socket, DWCi_gt2ReceiveBuffer, len, from.addr, SOAddressToHostPort(from.port))) {
+        } else if (!gti2HandleMessage(socket, DWCi_gt2ReceiveBuffer, len, from.addr, SONtoHs(from.port))) {
             return 0;
         }
     }

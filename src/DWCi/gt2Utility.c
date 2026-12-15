@@ -31,7 +31,7 @@
 #include "Runtime.PPCEABI.H/memset.h"
 #include "unsplit/DWCi.h"                /* the band's unowned data and helpers (rule 2) */
 #include "MSL_C/alloc.h"
-#include "unsplit/SO.h"                  /* SOAddressToString / SOAddressToHostPort / SOHtoNs */
+#include "unsplit/SO.h"                  /* SOInetNtoA / SONtoHs / SOHtoNs */
 #include "SO/soi.h"
 #include "unsplit/Runtime.PPCEABI.H.h"   /* sprintf / strchr / strlen / atoi */
 
@@ -66,7 +66,7 @@ u32 DWCi_parseAddress(char* str, u32* outAddr, u16* outPort);
 /* 0x80512200 - the host-to-network short wrapper the transport clients call. */
 u16 DWCi_htons(u16 port)
 {
-    return SOAddressToHostPort(port);
+    return SONtoHs(port);
 }
 
 /* 0x80512210 - format an address for the log/text layer: "addr:port", "addr", ":port" or the empty
@@ -87,10 +87,10 @@ char* DWCi_formatAddress(u32 addr, u16 port, char* buf)
 
         if (port != 0) {
             withPort = addr;
-            sprintf(out, "%s:%d", SOAddressToString(&withPort), port);
+            sprintf(out, "%s:%d", SOInetNtoA(*(SOInAddr*)&withPort), port);
         } else {
             withoutPort = addr;
-            sprintf(out, "%s", SOAddressToString(&withoutPort));
+            sprintf(out, "%s", SOInetNtoA(*(SOInAddr*)&withoutPort));
         }
     } else {
         if (port != 0) {

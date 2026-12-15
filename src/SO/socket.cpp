@@ -16,16 +16,14 @@
  * NAMES. `socket.cpp` is the SDK's library name ("SOCKET"), not a recovered file name (GUESS). The function names
  *   are the map's, GUESSes as listed in `SO/soi.cpp`'s header: `SOSocket`, `SOListen`, `SOAccept`,
  *   `SOGetSockName`, `SOGetPeerName`, `SORecvFrom`, `SOSendTo`, `SOFcntl`, `SOPoll`, `SOInetAtoN`,
- *   `SOAddressToString`, `DWCi_socketTokenFromPeer`, `SOAddressToHostPort`, `DWCi_peerTokenFromSocket`,
+ *   `SOInetNtoA`, `SONtoHl`, `SONtoHs`, `SOHtoNl`,
  *   `SOGetHostByName`, `SOGetAddrInfo`, `SOFreeAddrInfo`; `socketVersion`, `socketRegistered` and `soAddressText`
- *   are GUESSes in the SDK's scheme.
+ *   are GUESSes in the SDK's scheme.  `SOInetNtoA`, `SONtoHl`, `SONtoHs` and `SOHtoNl` are the names public Wii
+ *   decompilations give the same bodies in the same order (owner-approved check, this file only).
  * SHAPES. Every request is `SOiPrepare` -> `SOiAlloc`'d IPC block -> `IOS_Ioctl(v)` -> `SOiFree` -> `SOiConclude`,
  *   written `if (result == 0) { ...; result = SOiConclude(...); } return result;`; the local declaration order is
  *   load-bearing for the register allocation; the MEM2 / alignment checks are static inlines.
- * RESIDUALS. `SOAddressToString` takes its address BY VALUE in retail (`char* SOAddressToString(SOInAddr in)`):
- *   every caller stores the word to a stack slot and passes its address, and the by-value definition measures
- *   100 % here; the prototype stays `u32*` until the callers in `DWCi/natneg.c` and `DWCi/fn_805113B0.c` pass
- *   the struct (request net-so#2).
+ * SHAPES. `SOInetNtoA` takes its address by value: every caller copies the word to a temporary and passes its address.
  * RESIDUALS. Register allocation only: `SOGetSockName` /
  *   `SOGetPeerName` (the `NETMemCpy` argument moves ordered `r4`, `r5`, `r3` in retail; three spellings of the
  *   copy measured identical), `RecvFrom`, `SendTo`,
@@ -473,26 +471,26 @@ s32 SOInetAtoN(const char* name, u8* out) {
     return result;
 }
 
-/* 0x80520604 (0x54): formats a network-order address word as "a.b.c.d". */
-char* SOAddressToString(u32* addr) {
-    u8* bytes = (u8*)addr;
+/* 0x80520604 (0x54): formats a network-order address as "a.b.c.d". */
+char* SOInetNtoA(SOInAddr in) {
+    u8* bytes = (u8*)&in;
     sprintf(soAddressText, "%d.%d.%d.%d", bytes[0], bytes[1], bytes[2], bytes[3]);
     return soAddressText;
 }
 
 /* 0x80520658 (0x4): network-to-host order of a word (identity on this big-endian machine). */
-s32 DWCi_socketTokenFromPeer(u32 peerId) {
-    return peerId;
+u32 SONtoHl(u32 netLong) {
+    return netLong;
 }
 
 /* 0x8052065C (0x8): network-to-host order of a port. */
-u16 SOAddressToHostPort(u16 port) {
-    return port;
+u16 SONtoHs(u16 netShort) {
+    return netShort;
 }
 
 /* 0x80520664 (0x4): host-to-network order of a word. */
-s32 DWCi_peerTokenFromSocket(s32 sock) {
-    return sock;
+u32 SOHtoNl(u32 hostLong) {
+    return hostLong;
 }
 
 /* 0x80520668 (0x8): host-to-network order of a port. */

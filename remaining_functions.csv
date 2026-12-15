@@ -23,7 +23,6 @@ size_bytes,unit,function,match_percent,address
 80,homebutton/hbm_hermite,hbmHermite,94.25,0x8055F650
 80,lobby/lb_companion_ui,lb_entry_flags_clear,99.25,0x80338A84
 84,OS/OSPlayRecord,__OSStartPlayRecord,90.4762,0x804D62D0
-84,SO/socket,SOAddressToString,80.1429,0x80520604
 84,lobby/fn_802FA9A0,lb_barter_price_scale,98.5714,0x802FF928
 88,homebutton/tiHKBManager,onDisconnect__14HkbManagerNodeFP6HkbArg,98.8636,0x8056BE2C
 92,Network/network_pat_control,getSelectedServerTypeName__9NetCtrlWkFv,99.0435,0x8042EABC
@@ -596,7 +595,7 @@ size_bytes,unit,function,match_percent,address
 796,DWCi/natneg,DWCi_NatNegStartSession,97.8794,0x805132C0
 796,Pl/pl_act,pl_area_buff_apply,97.4372,0x8027D0D4
 796,enemy/em007_act,em007_action_select,99.8995,0x801DF8EC
-800,DWCi/natneg,DWCi_natNegSendInit,98.875,0x80512E90
+800,DWCi/natneg,DWCi_natNegSendInit,99.5,0x80512E90
 800,enemy/em_model,em_pop_obj_tint_set,91.935,0x803BB1EC
 800,homebutton/hkb_keyboard,update__11HkbKeyStateFv,99.94,0x80537B2C
 808,OS/OSFatal,DrawFatalText,93.3168,0x804CF350

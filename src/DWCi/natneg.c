@@ -40,19 +40,20 @@
  *   DWCi_natNegOnConnect        99.86   two swapped registers (fd/addr of the inlined send)
  *   (DWCi_natNegSetSocket is byte-identical: `DWCi_natNegSendReport` copies `DWCi_natNegServerAddr0` into a local
  *   `server` before the inlined send, which fixes the fd/addr colours there)
- *   DWCi_natNegSendInit         98.78   the same swap in the four sends, and the local-address walk's
- *                                       `beq`/`b` pair after `DWCi_hostAddressIsUsable` (ours falls through)
+ *   DWCi_natNegSendInit         99.50   registers only: `entry`/`i` of the local-address walk and the fd/addr pair of
+ *                                       three sends (85 declaration orders and spellings of the walk measured)
  *   DWCi_NatNegStartSession     96.31   the string-pool base is colour r31 in ours, r25 in the target
  *   DWCi_natNegPollReplies      93.26   see below
  *   DWCi_natNegTickSocket       93.17   see below
  *
- * Load-bearing source shapes (each measured): the token lookup, the close-by-token and the send are
+ * Load-bearing source shapes (each measured): the token lookup, the close-by-token, the send, the local port and
+ * the local address (retail's slot of the name length lies below the `SOInetNtoA` temporaries: 98.88 -> 99.50) are
  * `static inline` helpers - MWCC inlines them into SetSocket, TickSocket, OnReply and the senders exactly
  * as the target has them (a helper defined *after* its first use is not inlined; a non-inline `static` is
  * emitted as a symbol); `(gameFd != -1) ? gameFd : fd` written in that polarity and inside the argument list
  * reproduces the target's `beq`/`b` pair and its load order (100 % on OnConnectPing); the local-address walk
- * is a top-tested `for (;;)` with the exit in an `else` (`for (...; ...; i++)` is bottom-tested and costs
- * 10 points); a stack local's address is *reverse declaration order*, so the locals are declared in the
+ * is a top-tested `for (i = 0;; i++)` that breaks on the null entry (a condition in the `for` is bottom-tested and
+ * costs 10 points); a stack local's address is *reverse declaration order*, so the locals are declared in the
  * target's reverse order (frames match to the byte); `u16 port` on `DWCi_natNegFormatAddress` is what
  * yields the `mr r0,r3` / `clrlwi` argument shape at its callers.
  *
@@ -96,7 +97,7 @@
 #include "DWCi/natneg.h"            /* the owner's own header: the entry points and the data */
 #include "unsplit/DWCi.h"                /* the band's unowned data and helpers (rule 2) */
 #include "SO/soi.h"
-#include "unsplit/SO.h"                  /* SOAddressToString / SOAddressToHostPort / SOHtoNs */
+#include "unsplit/SO.h"                  /* SOInetNtoA / SONtoHs / SOHtoNs */
 #include "unsplit/Runtime.PPCEABI.H.h"   /* sprintf / memcmp / memcpy / strlen */
 
 /* The sized form of this unit's own `natNegMessageMagic`.  The owner's header has to carry the *unsized*
@@ -261,10 +262,10 @@ char* DWCi_natNegFormatAddress(u32 addr, u16 port, char* buf) {
 
         if (port != 0) {
             withPort = addr;
-            sprintf(out, DWCi_natNegAddressFormat, SOAddressToString(&withPort), port);
+            sprintf(out, DWCi_natNegAddressFormat, SOInetNtoA(*(SOInAddr*)&withPort), port);
         } else {
             withoutPort = addr;
-            sprintf(out, DWCi_natNegAddressFormatHost, SOAddressToString(&withoutPort));
+            sprintf(out, DWCi_natNegAddressFormatHost, SOInetNtoA(*(SOInAddr*)&withoutPort));
         }
     } else {
         if (port != 0) {
@@ -319,17 +320,17 @@ u32 DWCi_natNegPollReplies(s32 sock, struct DWCiNatNegSession* session) {
                 switch (msg.body.init.portType) {
                 case 1:
                     DWCi_natNegType1Seen = 1;
-                    DWCi_natNegFormatAddress(from.addr, SOAddressToHostPort(from.port), 0);
+                    DWCi_natNegFormatAddress(from.addr, SONtoHs(from.port), 0);
                     break;
                 case 2:
                     session->ert2Missing = 0;
                     DWCi_natNegType2Seen = 1;
-                    DWCi_natNegFormatAddress(from.addr, SOAddressToHostPort(from.port), 0);
+                    DWCi_natNegFormatAddress(from.addr, SONtoHs(from.port), 0);
                     break;
                 case 3:
                     session->ert3Missing = 0;
                     DWCi_natNegType3Seen = 1;
-                    DWCi_natNegFormatAddress(from.addr, SOAddressToHostPort(from.port), 0);
+                    DWCi_natNegFormatAddress(from.addr, SONtoHs(from.port), 0);
                     break;
                 default:
                     break;
@@ -345,7 +346,7 @@ u32 DWCi_natNegPollReplies(s32 sock, struct DWCiNatNegSession* session) {
                 s32 i;
 
                 memcpy(&msg, in, 21);
-                msg.cookie = DWCi_socketTokenFromPeer(msg.cookie);
+                msg.cookie = SONtoHl(msg.cookie);
                 switch (msg.cookie) {
                 case 0:
                     DWCi_natNegSlot0Ready = 1;
@@ -373,7 +374,7 @@ u32 DWCi_natNegPollReplies(s32 sock, struct DWCiNatNegSession* session) {
                         if (entry == 0) {
                             break;
                         }
-                        loopback = DWCi_peerTokenFromSocket(0x7F000001);
+                        loopback = SOHtoNl(0x7F000001);
                         ip = entry->addr;
                         if (ip != (u32)loopback) {
                             addr = ip;
@@ -391,10 +392,10 @@ u32 DWCi_natNegPollReplies(s32 sock, struct DWCiNatNegSession* session) {
                 } else {
                     port = local.port;
                 }
-                session->table[msg.cookie].ownPort = SOAddressToHostPort(port);
+                session->table[msg.cookie].ownPort = SONtoHs(port);
                 session->table[msg.cookie].seenAddr = msg.body.init.localAddr;
-                session->table[msg.cookie].seenPort = SOAddressToHostPort(msg.body.init.localPort);
-                DWCi_natNegFormatAddress(from.addr, SOAddressToHostPort(from.port), 0);
+                session->table[msg.cookie].seenPort = SONtoHs(msg.body.init.localPort);
+                DWCi_natNegFormatAddress(from.addr, SONtoHs(from.port), 0);
                 slot = &session->table[msg.cookie];
                 if (slot != 0) {
                     DWCi_natNegFormatAddress(slot->ownAddr, slot->ownPort, 0);
@@ -520,13 +521,12 @@ static inline void DWCi_natNegSendTo(s32 sock, DWCiNatNegPacket* pkt, s32 len, u
  * the NAT type and mapping scheme the idle sockets worked out, and the game name. */
 static inline void DWCi_natNegSendReport(DWCiNatNegSocket* node) {
     DWCiNatNegPacket pkt;
-    u32 addr;
     u32 server;
 
     memcpy(pkt.magic, natNegMessageMagic, 6);
     pkt.version = 3;
     pkt.type = 13;
-    pkt.cookie = DWCi_peerTokenFromSocket(node->token);
+    pkt.cookie = SOHtoNl(node->token);
     pkt.body.report.clientIndex = node->clientIndex;
     pkt.body.report.negResult = (node->result == 0);
     pkt.body.report.natType = DWCi_natNegNatType;
@@ -534,8 +534,7 @@ static inline void DWCi_natNegSendReport(DWCiNatNegSocket* node) {
     if (strlen(DWCi_availableGameName) != 0) {
         memcpy(pkt.body.report.gameName, DWCi_availableGameName, 50);
     }
-    addr = DWCi_natNegServerAddr0;
-    SOAddressToString(&addr);
+    SOInetNtoA(*(SOInAddr*)&DWCi_natNegServerAddr0);
     server = DWCi_natNegServerAddr0;
     DWCi_natNegSendTo(node->fd, &pkt, 73, server, 27901);
 }
@@ -562,56 +561,59 @@ void DWCi_natNegSetSocket(DWCiNatNegSocket* rec, u32 result, u32 resultArg, DWCi
     }
 }
 
+/* The local port `sock` is bound to, in network order; 0 when the name cannot be read. */
+static inline u16 DWCi_natNegLocalPort(s32 sock) {
+    DWCiSockAddrIn local;
+    int localLen = 8;
+
+    if (DWCi_socketGetLocalName(sock, &local, &localLen) == -1) {
+        return 0;
+    }
+    return local.port;
+}
+
+/* This console's address for the peers: the first private one, else the last that is not the loopback. */
+static inline u32 DWCi_natNegLocalAddress(void) {
+    DWCiHostEntry* host;
+    DWCiHostAddr* entry;
+    u32 ip = 0;
+    s32 i;
+
+    host = DWCi_socketGetLocalHostEntry();
+    if (host == 0) {
+        return 0;
+    }
+    for (i = 0;; i++) {
+        entry = host->hosts[i];
+        if (entry == 0) {
+            break;
+        }
+        if (entry->addr != SOHtoNl(0x7F000001)) {
+            ip = entry->addr;
+            if (DWCi_hostAddressIsPrivate(entry) != 0) {
+                return ip;
+            }
+        }
+    }
+    return ip;
+}
+
 /* 0x80512E90 (0x320): send the INIT probes of a negotiation - one per port type, each to the server that
  * type is answered by, until the server acknowledges it - and arm the retry timer. */
 void DWCi_natNegSendInit(DWCiNatNegSocket* node) {
     DWCiNatNegPacket pkt;
     DWCiNatNegPacket* p = &pkt;
-    DWCiHostEntry* host;
-    u32 ip;
-    DWCiHostAddr* entry;
-    u32 a;
-    s32 i;
     u32 wire;
     s32 len;
     u16 port;
-    s32 sock;
-    u32 addr1;
-    u32 addr2;
-    u32 addr3;
-    u32 addr4;
-    int localLen;
 
     memcpy(p->magic, natNegMessageMagic, 6);
     pkt.version = 3;
     pkt.type = 0;
-    pkt.cookie = DWCi_peerTokenFromSocket(node->token);
-    ip = 0;
+    pkt.cookie = SOHtoNl(node->token);
     pkt.body.wireInit.clientIndex = node->clientIndex;
     pkt.body.wireInit.useGamePort = (node->gameFd != -1);
-    host = DWCi_socketGetLocalHostEntry();
-    if (host == 0) {
-        a = 0;
-    } else {
-        i = 0;
-        for (;;) {
-            entry = host->hosts[i];
-            if (entry != 0) {
-                a = entry->addr;
-                if (a != (u32)DWCi_peerTokenFromSocket(0x7F000001)) {
-                    ip = a;
-                    if (DWCi_hostAddressIsPrivate(entry) != 0) {
-                        break;
-                    }
-                }
-                i++;
-            } else {
-                a = ip;
-                break;
-            }
-        }
-    }
-    wire = DWCi_socketTokenFromPeer(a);
+    wire = SONtoHl(DWCi_natNegLocalAddress());
     pkt.body.wireInit.localAddr[0] = wire >> 24;
     pkt.body.wireInit.localAddr[1] = wire >> 16;
     pkt.body.wireInit.localAddr[2] = wire >> 8;
@@ -621,78 +623,27 @@ void DWCi_natNegSendInit(DWCiNatNegSocket* node) {
     strcpy(pkt.body.wireInit.gameName, DWCi_availableGameName);
     len = strlen(DWCi_availableGameName) + 22;
     if (pkt.body.wireInit.useGamePort != 0 && node->initAck[0] == 0) {
-        DWCiSockAddrIn sa;
-        s32 dstSock;
-        u32 dst;
-
         p->body.wireInit.portType = 0;
-        addr1 = DWCi_natNegServerAddr0;
-        SOAddressToString(&addr1);
-        dstSock = node->gameFd;
-        dst = DWCi_natNegServerAddr0;
-        sa.family = 2;
-        sa.port = SOHtoNs(27901);
-        sa.addr = dst;
-        DWCi_socketSendTo(dstSock, p, len, 0, &sa, 8);
+        SOInetNtoA(*(SOInAddr*)&DWCi_natNegServerAddr0);
+        DWCi_natNegSendTo(node->gameFd, p, len, DWCi_natNegServerAddr0, 27901);
     }
     if (node->initAck[1] == 0) {
-        DWCiSockAddrIn sa;
-        s32 dstSock;
-        u32 dst;
-
         p->body.wireInit.portType = 1;
-        addr2 = DWCi_natNegServerAddr0;
-        SOAddressToString(&addr2);
-        dstSock = node->fd;
-        dst = DWCi_natNegServerAddr0;
-        sa.family = 2;
-        sa.port = SOHtoNs(27901);
-        sa.addr = dst;
-        DWCi_socketSendTo(dstSock, p, len, 0, &sa, 8);
+        SOInetNtoA(*(SOInAddr*)&DWCi_natNegServerAddr0);
+        DWCi_natNegSendTo(node->fd, p, len, DWCi_natNegServerAddr0, 27901);
     }
-    {
-        DWCiSockAddrIn local;
-
-        sock = (pkt.body.wireInit.useGamePort != 0) ? node->gameFd : node->fd;
-        localLen = 8;
-        if (DWCi_socketGetLocalName(sock, &local, &localLen) == -1) {
-            port = 0;
-        } else {
-            port = local.port;
-        }
-    }
-    port = SOAddressToHostPort(port);
+    port = SONtoHs(DWCi_natNegLocalPort((pkt.body.wireInit.useGamePort != 0) ? node->gameFd : node->fd));
     pkt.body.wireInit.localPort[0] = port >> 8;
     pkt.body.wireInit.localPort[1] = port;
     if (node->initAck[2] == 0) {
-        DWCiSockAddrIn sa;
-        s32 dstSock;
-        u32 dst;
-
         p->body.wireInit.portType = 2;
-        addr3 = DWCi_natNegServerAddr1;
-        SOAddressToString(&addr3);
-        dstSock = node->fd;
-        dst = DWCi_natNegServerAddr1;
-        sa.family = 2;
-        sa.port = SOHtoNs(27901);
-        sa.addr = dst;
-        DWCi_socketSendTo(dstSock, p, len, 0, &sa, 8);
+        SOInetNtoA(*(SOInAddr*)&DWCi_natNegServerAddr1);
+        DWCi_natNegSendTo(node->fd, p, len, DWCi_natNegServerAddr1, 27901);
     }
     if (node->initAck[3] == 0) {
-        DWCiSockAddrIn sa;
-        s32 dstSock;
-        u32 dst;
-
         p->body.wireInit.portType = 3;
-        addr4 = DWCi_natNegServerAddr2;
-        SOAddressToString(&addr4);
-        dstSock = node->fd;
-        dst = DWCi_natNegServerAddr2;
-        sa.family = 2;
-        sa.port = SOHtoNs(27901);
-        sa.addr = dst;
-        DWCi_socketSendTo(dstSock, p, len, 0, &sa, 8);
+        SOInetNtoA(*(SOInAddr*)&DWCi_natNegServerAddr2);
+        DWCi_natNegSendTo(node->fd, p, len, DWCi_natNegServerAddr2, 27901);
     }
     node->deadline = current_time() + 500;
     node->retryLimit = 10;
@@ -865,18 +816,16 @@ void DWCi_NatNegEndSession(u32 session) {
  * and whether the negotiation is past its probing - and re-arms the retry timer. */
 static inline void DWCi_natNegSendPing(DWCiNatNegSocket* node) {
     DWCiNatNegPacket pkt;
-    u32 addr;
 
     memcpy(pkt.magic, natNegMessageMagic, 6);
     pkt.version = 3;
     pkt.type = 7;
-    pkt.cookie = DWCi_peerTokenFromSocket(node->token);
+    pkt.cookie = SOHtoNl(node->token);
     pkt.body.connect.remoteAddr = node->peerAddr;
     pkt.body.connect.remotePort = SOHtoNs(node->peerPort);
     pkt.body.connect.gotYourData = node->gotYourData;
     pkt.body.connect.finished = (node->state != 2);
-    addr = node->peerAddr;
-    SOAddressToString(&addr);
+    SOInetNtoA(*(SOInAddr*)&node->peerAddr);
     DWCi_natNegSendTo((node->gameFd != -1) ? node->gameFd : node->fd, &pkt, 20, node->peerAddr, node->peerPort);
     node->deadline = current_time() + 700;
     node->retryLimit = 7;
@@ -993,21 +942,19 @@ void DWCi_NatNegProcess(void) {
  * the peer's final one, then either finish the negotiation with the result the packet carries or note
  * the peer's address, tell the progress callback and start pinging. */
 void DWCi_natNegOnConnect(DWCiNatNegSocket* node, DWCiNatNegPacket* msg, DWCiNatNegHeader* sender) {
-    u32 addr;
     u32 result;
 
-    addr = msg->body.connect.remoteAddr;
-    SOAddressToString(&addr);
-    SOAddressToHostPort(msg->body.connect.remotePort);
+    SOInetNtoA(*(SOInAddr*)&msg->body.connect.remoteAddr);
+    SONtoHs(msg->body.connect.remotePort);
     if (msg->body.connect.finished == 0) {
         DWCiNatNegPacket ack;
 
         memcpy(ack.magic, natNegMessageMagic, 6);
         ack.version = 3;
         ack.type = 6;
-        ack.cookie = DWCi_peerTokenFromSocket(node->token);
+        ack.cookie = SOHtoNl(node->token);
         ack.body.init.clientIndex = node->clientIndex;
-        DWCi_natNegSendTo(node->fd, &ack, 21, sender->addr, SOAddressToHostPort(sender->port));
+        DWCi_natNegSendTo(node->fd, &ack, 21, sender->addr, SONtoHs(sender->port));
     }
     if (node->state < 2) {
         if (msg->body.connect.finished != 0) {
@@ -1020,7 +967,7 @@ void DWCi_natNegOnConnect(DWCiNatNegSocket* node, DWCiNatNegPacket* msg, DWCiNat
             DWCi_natNegSetSocket(node, result, -1, 0);
         } else {
             node->peerAddr = msg->body.connect.remoteAddr;
-            node->peerPort = SOAddressToHostPort(msg->body.connect.remotePort);
+            node->peerPort = SONtoHs(msg->body.connect.remotePort);
             node->retryCount = 0;
             node->state = 2;
             node->progressCb(2, node->userData);
@@ -1032,14 +979,12 @@ void DWCi_natNegOnConnect(DWCiNatNegSocket* node, DWCiNatNegPacket* msg, DWCiNat
 /* 0x80513E80 (0x378): a CONNECT_PING (type 7) reached a socket record - remember the peer's address, and
  * ping back until the peer has our data and the negotiation can move on to state 3. */
 void DWCi_natNegOnConnectPing(DWCiNatNegSocket* node, DWCiNatNegPacket* msg, DWCiNatNegHeader* sender) {
-    u32 addr;
 
     if (node->state >= 2) {
-        addr = sender->addr;
-        SOAddressToString(&addr);
-        SOAddressToHostPort(sender->port);
+        SOInetNtoA(*(SOInAddr*)&sender->addr);
+        SONtoHs(sender->port);
         node->peerAddr = sender->addr;
-        node->peerPort = SOAddressToHostPort(sender->port);
+        node->peerPort = SONtoHs(sender->port);
         node->gotYourData = 1;
         if (msg->body.connect.gotYourData == 0) {
             DWCi_natNegSendPing(node);
@@ -1073,7 +1018,7 @@ void DWCi_natNegOnReply(DWCiNatNegSocket* node, DWCiNatNegPacket* msg, DWCiNatNe
         break;
     case 2:
         msg->type = 3;
-        DWCi_natNegSendTo(node->fd, msg, 21, sender->addr, SOAddressToHostPort(sender->port));
+        DWCi_natNegSendTo(node->fd, msg, 21, sender->addr, SONtoHs(sender->port));
         break;
     case 14:
         node->state = 6;
@@ -1100,15 +1045,14 @@ void DWCi_NatNegSendPacket(void* data, u32 size, void* header) {
         u32 type;
 
         type = ((u8*)data)[7];
-        addr = ((DWCiNatNegHeader*)header)->addr;
-        SOAddressToString(&addr);
-        SOAddressToHostPort(((DWCiNatNegHeader*)header)->port);
+        SOInetNtoA(*(SOInAddr*)&((DWCiNatNegHeader*)header)->addr);
+        SONtoHs(((DWCiNatNegHeader*)header)->port);
         if (type == 5 || type == 7) {
             DWCiNatNegSocket* node;
 
             if ((s32)size >= 20) {
                 memcpy(&msg, (u8*)data, 20);
-                node = DWCi_natNegFindByToken(DWCi_socketTokenFromPeer(msg.cookie));
+                node = DWCi_natNegFindByToken(SONtoHl(msg.cookie));
                 if (node != 0) {
                     if (type == 5) {
                         DWCi_natNegOnConnect(node, &msg, (DWCiNatNegHeader*)header);
@@ -1122,7 +1066,7 @@ void DWCi_NatNegSendPacket(void* data, u32 size, void* header) {
 
             if ((s32)size >= 21) {
                 memcpy(&msg, (u8*)data, 21);
-                node = DWCi_natNegFindByToken(DWCi_socketTokenFromPeer(msg.cookie));
+                node = DWCi_natNegFindByToken(SONtoHl(msg.cookie));
                 if (node != 0) {
                     DWCi_natNegOnReply(node, &msg, (DWCiNatNegHeader*)header);
                 }
