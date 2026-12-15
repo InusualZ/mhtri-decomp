@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (328)
+## Ideas that work (330)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -205,6 +205,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 214 | [A global whose address stays in a saved register all function long is read through a pointer local](214-global-whose-address-stays.md) | works | source-shape, allocator | Retail forms a global's address once (`lis`/`addi` into a saved register) and every later field access goes through it, while ours re-forms `lis`/`addi` before each late access and saves one register fewer. |
 | 215 | [A dead value in r3 at a call to a void(void) callee: declare the callee with the owner's empty parameter list](215-dead-value-in-r3.md) | works | source-shape | Retail calls a function with some value already in r3 and no extension, while ours passes it as an argument (an extra `extsb`/`clrlwi`, the call moved before a store) because a consumer's declaration invented a... |
 | 216 | [A u16 loop bound narrowed after the counter's li: keep the call's raw result and narrow it in the loop condition](216-u16-loop-bound-narrowed.md) | works | source-shape, allocator | Retail sets the loop counter (`li r27,0`) before narrowing the bound (`clrlwi r29,r3,16`), and ours narrows first, so the two instructions swap and the counter, pointer and bound registers rotate. |
+| 217 | [Return from a void inline helper to reach the code after a switch](217-branch-from-a-loop.md) | works | source-shape, pragma | The successful path of a search inside a case must skip the rest of the case and reach the post-switch test. |
 | 219 | [Forward jumps into joins at two nesting depths: an inline helper's return for the far one, a do-while(0) break for the near one](219-forward-jumps-two-depths.md) | works | source-shape | Retail jumps forward from one arm past a whole later pass into a shared block, and from another arm past that block too (or from a loop's limit exit past the code after the loop); a flag keeps its test (MWCC does not... |
 | 220 | [An unreachable b after a nested switch is the inner switch's default: return](220-unreachable-b-after-a.md) | works | source-shape | Retail has a second `b <end>` right after the last case of each inner switch (dead code), ours goes straight to the next outer case's dispatch. |
 | 221 | [An element tested before a call and stored after it: read the tests through an inline element accessor](221-inline-accessor-blocks-cse-across-call.md) | works | source-shape, allocator | Ours keeps an array element's address in a saved register across a call (an extra saved register, a bigger frame) where retail keeps only the scaled index and rebuilds the base after the call. |
@@ -337,8 +338,9 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 349 | [Check for a third callback argument when the base stays in r5](349-callback-base-register.md) | works | source-shape, allocator | A callback receives two field addresses in r3 and r4. Retail keeps their base in r5 and uses r6 for the callback table. |
 | 350 | [Group vector operations by inline depth to recover stack offsets](350-inline-vector-result-slots.md) | works | source-shape, allocator | The frame size, registers and control flow agree, but several VEC3 results occupy the wrong stack slots. |
 | 351 | [Compare the byte-reversed store intrinsic with an inline sthbrx helper](351-byte-reversed-store-scheduling.md) | works | source-shape | Three sthbrx instructions have the right operands but precede the argument setup for a cache flush. |
+| 352 | [Limit inline depth to retain nested color assignments](352-inline-depth-and-color-assignment.md) | works | source-shape, pragma, relocations | Inlining the arithmetic helpers also removes two required calls to the GXColor assignment operator. |
 
-## Ruled out - tried and it did not work, do not re-run (14)
+## Ruled out - tried and it did not work, do not re-run (13)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -354,7 +356,6 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 90 | [Absorb `dw` / `CAMELLIA_RL1` IR shape](090-absorb-rl1-ir-shape.md) | ruled-out | source-shape, allocator | With the level-4 pragma the frame is right and only a window in the key-schedule absorb chain differs (register choice plus where `CAMELLIA_RL1` is computed); source rewrites of that chain were the highest-probability... |
 | 91 | [Pragma combination search](091-pragma-combination-search.md) | ruled-out | pragma, flags | With the level-4 pragma the frame is correct and only a short window differs; a per-function pragma (or a combination) that suppresses the level-4 reassociation while keeping the frame would finish the job. |
 | 213 | [A branch into the middle of another case is not an optimisation: MWCC Wii/1.3 has no tail-merge or cross-jump pass](213-branch-into-the-middle.md) | ruled-out | source-shape, tooling | Retail's switch branches into the middle of a sibling case's code (forwards or backwards) and holds one copy of a shared tail; every goto-free spelling either repeats the tail or moves it, and no flag, pragma or pass... |
-| 217 | [A branch from a loop body to the code after the enclosing switch is not reachable goto-free: MWCC threads no flag or inline return](217-branch-from-a-loop.md) | ruled-out | source-shape | Retail's search loop inside a switch case jumps from its found path straight to the code after the switch (skipping the post-loop code), and every goto-free spelling either adds a test or reorders the loop. |
 | 241 | [A case that jumps forward into the middle of the next case: put the next case's label inside an if (0) block](241-case-that-jumps-forward.md) | ruled-out | source-shape | Retail's switch case ends with a `b` into the middle of the following case (past that case's own test), so the shared tail exists once; the goto-free source repeats the tail in each case and the function grows by its... |
 
 ## Not tried yet (7)

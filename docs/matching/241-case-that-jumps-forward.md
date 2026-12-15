@@ -58,8 +58,8 @@ Limits, measured:
   jumps come from later cases), `lb_city_select_screen_step`, `fn_8004CAD8` `write_wpad_memory` (step 4 into step 3),
   `Network/network_pat_control` `updateMessagePool`, the after-switch tails `pl_act_net_hook_main` keeps inside the
   switch, and the refresh hold tail of `lobby_net_update` (case 2 inside an `if (0)` measured -28 B there).
-* **A jump to after the switch from a loop** (`lobby/lb_npc` `lb_arm_wrestle_step`, idea 217) and **a jump out of a
-  plain loop** (`ef/eft_res`, `enemy/enemy_control`, `camera/camera_main`) have no `switch` to put a label in.
+* **A jump to after the switch from a loop** (`lobby/lb_npc` `lb_arm_wrestle_step`, idea 217) can use
+  a void inline helper. **A jump out of a plain loop** (`ef/eft_res`, `enemy/enemy_control`, `camera/camera_main`) has no `switch` to put a label in.
 
 **Example.**
 
