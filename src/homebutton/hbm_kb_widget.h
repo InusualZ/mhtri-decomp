@@ -163,47 +163,33 @@ public:
     /* +0x1FC */ HbmKbCandidateSet* words;
 }; /* size: 0x200 */
 
-/* The polymorphic head of the widget's primary base: its first word after the guard bytes is cleared before the table
- * pointer is stored (playbook 272), so it is a base of its own; `create` is declared first and defined by no unit
- * here, so no table of this class is emitted.  size: 0x10 */
-class HbmKbWidgetRoot {
-public:
-    HbmKbWidgetRoot() : field_0x0C(0) {}
-
-    /* slot +0x008 */ virtual ~HbmKbWidgetRoot() {}
-    /* slot +0x00C */ virtual void create(MEMAllocator* allocator);
-
-    /* +0x04 */ u8 unused_0x04[8];
-    /* +0x0C */ u32 field_0x0C;
-}; /* size: 0x10 */
-
-/* The widget's primary base (class table 0x806500A0): its layout block, its flags and the owner that built it, with the
- * seventeen slots of the widget's primary table (0x08..0x48; its destructor runs no code of its own).
+/* The widget's primary base (class table 0x806500A0): the band's input widget with the keyboard layout block it was
+ * given, its flags and the owner that built it, and the slots 0x24..0x48 of the widget's tables (0x08..0x20 are the
+ * input widget's).  `init` is its first non-inline virtual and is defined in homebutton/hbm_kb_widget.cpp, which
+ * emits the table.  GUESS names for slots 0x20..0x48 (read off the widget's overrides).
  * size: 0x17F4 (approximation: the layout block is a byte range the constructor clears) */
-class HbmKbWidgetPrimary : public HbmKbWidgetRoot {
+class HbmKbWidgetPrimary : public HkbInputWidget {
 public:
     HbmKbWidgetPrimary(HbmKbOwnerView* pOwner) : flag_17E8(0), predictEnabled(1), textureMode(1), owner(pOwner) {
         memset(layoutBlock, 0, sizeof(layoutBlock));
     }
 
-    /* slot +0x00C */ virtual void create(MEMAllocator* allocator);
+    /* slot +0x00C */ virtual void create(MEMAllocator* allocator) {}
     /* slot +0x008 */ virtual ~HbmKbWidgetPrimary() {}
     /* slot +0x010 */ virtual void init();
-    /* slot +0x014 */ virtual void setState(s32 state);
-    /* untyped: caller-owned payload - the record the property id selects */
-    /* slot +0x018 */ virtual void setProperty(u32 id, void* value);
-    /* slot +0x01C */ virtual void v_0x01C();
-    /* slot +0x020 */ virtual void v_0x020();
-    /* slot +0x024 */ virtual void v_0x024();
-    /* slot +0x028 */ virtual void v_0x028();
-    /* slot +0x02C */ virtual void v_0x02C();
-    /* slot +0x030 */ virtual void v_0x030();
-    /* slot +0x034 */ virtual bool isPredicting();
-    /* slot +0x038 */ virtual void v_0x038();
-    /* slot +0x03C */ virtual void setActive(s32 active);
-    /* slot +0x040 */ virtual void v_0x040();
-    /* slot +0x044 */ virtual bool isLocked();
-    /* slot +0x048 */ virtual void v_0x048();
+    /* slot +0x014 */ virtual void setEventSink(HkbEventSink* sink);
+    /* slot +0x01C */ virtual void onCommand(u32 command, u32 arg);
+    /* slot +0x020 */ virtual void onPaneEvent(u32 layout, const char* unused);
+    /* slot +0x024 */ virtual void calcComponents();
+    /* slot +0x028 */ virtual void refreshPredictOn();
+    /* slot +0x02C */ virtual void refreshPredictOff();
+    /* slot +0x030 */ virtual void clearCandidateTexts();
+    /* slot +0x034 */ virtual bool isPredicting() { return flag_17E8; }
+    /* slot +0x038 */ virtual void resetInputFocus();
+    /* slot +0x03C */ virtual void setPredicting(u8 flag);
+    /* slot +0x040 */ virtual void setInvalidMode(u8 flag);
+    /* slot +0x044 */ virtual u8 isInvalidMode();
+    /* slot +0x048 */ virtual void setTextureMode(u32 mode);
 
     /* +0x0010 */ u8 layoutBlock[0x17D8];
     /* +0x17E8 */ u8 flag_17E8;
@@ -217,8 +203,8 @@ public:
  * the compiler's.  size: 0x189C (approximation: only the bases' layout is used) */
 class HbmKbWidgetBases : public HbmKbWidgetPrimary, public HbmPaneManager {};
 
-/* The widget's third base (+0x189C): the receiver of its pane events (slot 0x08 is hbmKbWidgetHandleEvent's adjustor
- * thunk 0x805546AC).  size: 0x4 */
+/* The widget's third base (+0x189C): the receiver of its pane events (slot 0x08 is HbmKbPredictWidget::handleEvent's adjustor
+ * thunk).  size: 0x4 */
 class HbmKbWidgetEventSink {
 public:
     /* slot +0x008 */ virtual void handleEvent(u32 sender, s32 event, s32 arg);
@@ -241,9 +227,10 @@ public:
 
 /* The keyboard widget as its constructor builds it: the primary base, the pane manager at +0x17F4 and the event sink
  * at +0x189C (class table 0x8064FEA0 with its secondary tables at +0x4C and +0xC0), then the pane handler, the text
- * buffer, the candidate list and the four handlers of its buttons and switch.  A slot with no body here is declared
- * first, so it stays the key function and the table is not emitted here; the destructor is inline and reached
- * through hbmKbWidgetDestroy.  size: 0x1B88 */
+ * buffer, the candidate list, the four handlers of its buttons and switch and its prediction mode byte.  The
+ * destructor is the first declared non-inline virtual (the key function, defined in homebutton/hbm_kb_widget.cpp), so
+ * the class table is emitted there together with the adjustor thunks of the overrides of the pane manager's and the
+ * event sink's virtuals; `create` has no body of its own in a registered unit yet.  size: 0x1B8C */
 class HbmKbPredictWidget : public HbmKbWidgetPrimary, public HbmPaneManager, public HbmKbWidgetEventSink {
 public:
     HbmKbPredictWidget(HbmKbOwnerView* pOwner, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
@@ -253,18 +240,42 @@ public:
           leftHandler(1, (HbmKbWidget*)this, (HkbWidget*)(HbmKbWidgetEventSink*)this),
           rightHandler(2, (HbmKbWidget*)this, (HkbWidget*)(HbmKbWidgetEventSink*)this),
           switchHandler(3, (HbmKbWidget*)this, (HkbWidget*)(HbmKbWidgetEventSink*)this),
-          windowHandler(4, (HbmKbWidget*)this, (HkbWidget*)(HbmKbWidgetEventSink*)this) {}
+          windowHandler(4, (HbmKbWidget*)this, (HkbWidget*)(HbmKbWidgetEventSink*)this), predictMode(1) {}
 
+    /* slot +0x008 */ virtual ~HbmKbPredictWidget();
+    /* slot +0x00C */ virtual void create(MEMAllocator* allocator);
     /* slot +0x010 */ virtual void init();
-    /* slot +0x008 */ virtual ~HbmKbPredictWidget() {
-        textBuffer->~HbmKbTextBuffer();
-        MEMFreeToAllocator(allocator, textBuffer);
-        for (HbmKey* key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL); key != NULL;
-             key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL)) {
-            nw4r::ut::List_Remove(&mComponents, key);
-            key->destroy(allocator);
-        }
-    }
+    /* slot +0x020 */ virtual void onPaneEvent(u32 layout, const char* unused);
+    /* slot +0x024 */ virtual void calcComponents();
+    /* slot +0x028 */ virtual void refreshPredictOn();
+    /* slot +0x02C */ virtual void refreshPredictOff();
+    /* slot +0x030 */ virtual void clearCandidateTexts();
+    /* slot +0x038 */ virtual void resetInputFocus();
+    /* slot +0x03C */ virtual void setPredicting(u8 flag);
+    /* slot +0x040 */ virtual void setInvalidMode(u8 flag);
+    /* slot +0x048 */ virtual void setTextureMode(u32 mode);
+    /* slot +0x0CC */ virtual void drawComponents();
+    /* slot +0x0D0 */ virtual void scrollNextWord();
+    /* slot +0x0D4 */ virtual void scrollPrevWord();
+    /* slot +0x0D8 */ virtual void scrollNextPage();
+    /* slot +0x0DC */ virtual void scrollPrevPage();
+    /* slot +0x0E0 */ virtual void setPredictLook(s32 animate);
+    /* slot +0x0E4 */ virtual void resetCandidate();
+    /* slot +0x0E8 */ virtual void cancelCandidate();
+    /* slot +0x0EC */ virtual void focusCandidate(s32 code);
+    /* slot +0x0F0 */ virtual void updateScrollButtons();
+    /* slot +0x0F4 */ virtual u16 getFirstWord();
+    /* slot +0x0F8 */ virtual HbmKbCandidateList* getCandidateList() { return &candidates; }
+    /* slot +0x0FC */ virtual void setPredictMode(u8 mode);
+    /* slot +0x100 */ virtual u8 getPredictMode() { return predictMode; }
+    /* slot +0x104 */ virtual void setSelected(s32 index);
+    /* slot +0x108 */ virtual void setPressed(s32 index);
+    /* slot +0x10C */ virtual s32 getPressed();
+    /* slot +0x110 */ virtual void updateAreaWidth();
+    /* slot +0x114 */ virtual void setWideScreen();
+    /* slot +0x118 */ virtual void setStandardScreen();
+    /* slot +0x11C */ virtual void unfocusParts();
+    /* slot +0x120 */ virtual void handleEvent(u32 sender, s32 event, s32 arg);
 
     /* +0x18A0 */ HbmKbPredictPaneHandler paneHandler;
     /* +0x18B0 */ HbmKbTextBuffer* textBuffer;
@@ -276,28 +287,15 @@ public:
     /* +0x1B28 */ GXTexObj textureOn;
     /* +0x1B48 */ GXTexObj textureOff;
     /* +0x1B68 */ HbmKbWindowHandler windowHandler;
-}; /* size: 0x1B88 */
+    /* +0x1B88 */ u8 predictMode;
+    /* +0x1B89 */ u8 pad_0x1B89[3];
+}; /* size: 0x1B8C */
 
 #endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/* untyped: opaque band object - the widget or a class derived from it */
-void* hbmKbWidgetDestroy(void* self, s32 flag);
-
-void hbmKbWidgetShowPredictInput(HbmKbWidget* self);
-
-void hbmKbWidgetDrawCandidates(HbmKbWidget* self);
-
-void hbmKbWidgetUpdateCandidates(HbmKbWidget* self);
-
-void hbmKbWidgetHandleEvent(HbmKbWidget* self, u32 sender, s32 event, s32 arg);
-
-void fn_80551EB0(HkbWidget* self);
-
-void fn_80551F08(HkbWidget* self);
 
 void hbmKbCandScrollBy(HbmKbCandidateList* self, s32 delta);
 

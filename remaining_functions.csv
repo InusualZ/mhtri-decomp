@@ -1,5 +1,5 @@
 size_bytes,unit,function,match_percent,address
-8,homebutton/hkb_keyboard,fn_805365D4,0,0x805365D4
+8,homebutton/hkb_keyboard,isPredicting__18HbmKbWidgetPrimaryFv,0,0x805365D4
 8,homebutton/hkb_keyboard,fn_805365DC,0,0x805365DC
 8,homebutton/hkb_keyboard,fn_80536DB8,0,0x80536DB8
 8,sound/mhchar,__ct__14MHcharBankFileFv,0,0x800E3AE8
@@ -172,7 +172,6 @@ size_bytes,unit,function,match_percent,address
 228,sound/sound_obj,snd_obj_play_chain,98.9474,0x800E6C60
 232,Network/NetworkWiiMediator,pushTransferRecord__18NetworkWiiMediatorFScPCUcl,98.7069,0x80416E38
 232,enemy/em004_act,em004_route_points_get,99.4828,0x801CA170
-232,homebutton/hbm_kb_widget,hbmKbWidgetDestroy,98.2759,0x8054F90C
 232,hud/cockpit,ainpc_page_select_button_ck,98.2759,0x802DCA14
 232,hud/cockpit_quest,quest_targets_update_a,96.5517,0x802E8BA4
 232,lobby/fn_801E7530,lb_farm_seed_ck,94.8103,0x801E9E50
@@ -189,7 +188,7 @@ size_bytes,unit,function,match_percent,address
 244,g3d/g3d_state,g3d_tex_obj_cache_load,98.2787,0x80085E48
 244,lobby/lb_quest_screen,note_value_to_slot,98.5246,0x803A4F7C
 244,sound/fn_800D7F54,fn_800D9DB4,99.8361,0x800D9DB4
-248,homebutton/hbm_value,v_0x03C__14HbmPaneManagerFv,99.5484,0x8055C1D4
+248,homebutton/hbm_value,setWideScreen__14HbmPaneManagerFv,99.5484,0x8055C1D4
 248,quest/quest_item_slot,quest_item_pair_copy_block,98.7097,0x803AA67C
 252,DWCi/gt2Main,gt2Send,95.3968,0x8050E150
 252,Pl/pl_act,fn_802699C8,98.8095,0x802699C8
@@ -330,7 +329,7 @@ size_bytes,unit,function,match_percent,address
 380,menu/menu_combo,menu_item_cell_draw,97.8947,0x8031CAC4
 384,OS/OSExec,OSExecPackArgs,98.9062,0x804CDD70
 384,OS/OSLaunch,OSLaunchPackArgs,98.9062,0x804D71F0
-384,homebutton/hbm_kb_widget,hbmKbWidgetUpdateScrollButtons,95.8333,0x80551134
+384,homebutton/hbm_kb_widget,updateScrollButtons__18HbmKbPredictWidgetFv,95.8333,0x80551134
 388,homebutton/hkb_widget_tail,hkbKbdInputSyncShift,92.1959,0x8056D8DC
 388,hud/cockpit,cockpit_notice_update,97.7526,0x802DFD38
 392,ef/fn_80105314,fn_801063A8,99.3878,0x801063A8
@@ -510,7 +509,7 @@ size_bytes,unit,function,match_percent,address
 632,SC/SCSystemConfig,SCAddItem,93.9557,0x804DBC30
 632,ef/eft_slot,eft_slot_work_update,99.7785,0x80343EEC
 632,ef/fn_800FD864_fx,fn_80100088,99.9367,0x80100088
-636,homebutton/hbm_kb_widget,hbmKbWidgetShowPredictInput,99.8239,0x805504EC
+636,homebutton/hbm_kb_widget,init__18HbmKbPredictWidgetFv,99.8239,0x805504EC
 636,sound/mhchar,mhchar_frame_check,90.283,0x800E16DC
 640,OS/OS,OSExceptionInit,99.125,0x804CAF20
 640,Pl/pl_act,talisman_roll,98.6875,0x8027F778

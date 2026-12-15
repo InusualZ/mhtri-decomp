@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (329)
+## Ideas that work (330)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -338,6 +338,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 350 | [Under a function-wide dont_inline, return the handle temporary from the callee as a POD struct](350-under-a-function-wide.md) | works | pragma, source-shape, allocator | A class temporary built from a callee's u32 result becomes a `bl __ct__` once the caller has to compile under `#pragma dont_inline on` |
 | 351 | [A virtual destructor takes its slot from declaration order: declare it before the other virtuals](351-virtual-destructor-takes-its.md) | works | vtable | A virtual destructor call loads slot 0x0C where retail loads 0x08, and the row is otherwise identical |
 | 352 | [A base class with no key function gets a weak table the static initialiser loads by name](352-base-class-with-no.md) | works | vtable, data | A static initialiser loads a base class's table off the `.data` section anchor where retail loads it by its own name (`lis __vt__X@ha`) |
+| 353 | [A base destructor called with flag 0 from another unit is the derived class's own destructor](353-base-destructor-called-with.md) | works | vtable, source-shape | A deleting-destructor wrapper calls another class's destructor with `li r4,0` where an explicit qualified call compiles to `li r4,-1` |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 

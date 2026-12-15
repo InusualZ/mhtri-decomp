@@ -218,8 +218,8 @@ public:
     /* slot +0x030 */ virtual u32 getHoldFrames(u32 channel, const char* name);
     /* slot +0x034 */ virtual void setInputActive(u8 active);
     /* slot +0x038 */ virtual void drawPane(const char* name);
-    /* slot +0x03C */ virtual void v_0x03C();
-    /* slot +0x040 */ virtual void v_0x040();
+    /* slot +0x03C */ virtual void setWideScreen();
+    /* slot +0x040 */ virtual void setStandardScreen();
     /* slot +0x044 */ virtual void v_0x044();
     /* slot +0x048 */ virtual void setCursorTarget(u32 target);
     /* slot +0x04C */ virtual void resetCursor();

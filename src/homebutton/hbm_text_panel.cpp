@@ -5479,7 +5479,7 @@ void fn_8054E808(HbmTextPanel* self)
 void fn_8054E81C(void* panel)
 {
     HbmTextPanel* self = (HbmTextPanel*)panel;
-    ((HbmPaneManager*)&self->field_0x1A04)->HbmPaneManager::v_0x03C();
+    ((HbmPaneManager*)&self->field_0x1A04)->HbmPaneManager::setWideScreen();
     hbmTextWriterSetStandardScreen((HbmTextWriter*)&self->sub, 0);
 }
 
@@ -5487,7 +5487,7 @@ void fn_8054E81C(void* panel)
 void fn_8054E858(void* panel)
 {
     HbmTextPanel* self = (HbmTextPanel*)panel;
-    ((HbmPaneManager*)&self->field_0x1A04)->HbmPaneManager::v_0x040();
+    ((HbmPaneManager*)&self->field_0x1A04)->HbmPaneManager::setStandardScreen();
     hbmTextWriterSetStandardScreen((HbmTextWriter*)&self->sub, 1);
 }
 
