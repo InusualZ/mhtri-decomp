@@ -17,6 +17,8 @@
  * RESIDUALS.
  *   - `NHTTPi_Base64Encode`: retail divides by 3 with `li r0,3; divwu` and multiplies with `mulli` (no
  *     reciprocal, no shift-subtract); no spelling, local, inline divisor or `optimization_level` reproduces it.
+ *     A scoped `#pragma optimize_for_size on` gives exactly that divide and multiply, but stops the 2x loop unrolling retail has
+ *     (276 B, 54.4 %), and the `opt_unroll_*` and `optimization_level` pragmas do not bring it back.
  *   - `NHTTPi_containsString`, `NHTTPi_uintToStr`, `NHTTPi_compareToken`: register colouring
  *     or scheduling.
  * FLAGS. scoped `#pragma peephole off` around NHTTPi_strtonum and NHTTPi_containsString (containsString 85.81 ->

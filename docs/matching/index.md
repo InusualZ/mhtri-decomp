@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (346)
+## Ideas that work (347)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -355,6 +355,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 367 | [One struct local whose fields go to separate out-pointers is really separate locals](367-one-struct-local-whose.md) | works | source-shape, allocator | Every stack offset around one call with several out-pointers is off by the same few bytes |
 | 368 | [A nested argument expression starts after the other arguments' narrowing: do its first step in a statement](368-nested-argument-expression-starts.md) | works | source-shape | `f(id, -(-x))`-like arguments: retail has the first `neg`/`extsh` ahead of the `clrlwi` of another argument, ours after it |
 | 369 | [A final failure test folds into a conditional return: assign the success value to a local before returning it](369-final-failure-test-folds.md) | works | source-shape | Retail branches over a separate `li r3,-1; blr`, ours has `li r3,-1; bgtlr` and is 4 B shorter |
+| 370 | [One saved register too many in a loop over an object array: retail reads one fixed element, not the one at the counter](370-one-saved-register-too.md) | works | source-shape, allocator | A loop keeps a walking pointer in an extra saved register (`_savegpr_27`, larger frame) where retail loads the same field offset every pass |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
