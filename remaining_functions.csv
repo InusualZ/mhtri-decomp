@@ -66,7 +66,6 @@ size_bytes,unit,function,match_percent,address
 132,quest/quest_item_slot,quest_item_slot_find,99.0909,0x803AA94C
 132,sound/mhchar,mhchar_mat_hide_set,99.8485,0x800E3164
 136,enemy/em_kind,fn_801406E0,99.7059,0x801406E0
-140,enemy/fn_8011D448,em_parts_break,99.4286,0x8011EA04
 140,lobby/lb_equip_page,lb_ship_order_commit,99.7143,0x8022081C
 140,lobby/lb_screen_step,lb_smith_pl_turn_step,96.8571,0x80360818
 140,stage/stg_w,stage_area_timer_arm,98.5714,0x802B45F4
@@ -118,7 +117,6 @@ size_bytes,unit,function,match_percent,address
 192,userdata_item,item_room_or_full_get,99.7917,0x8004B3A0
 196,enemy/em_common,em_max_hp_set,99.7959,0x80131FA0
 196,homebutton/hkb_textbox,AllocStringBuffer__Q34nw4r3lyt7TextBoxFUs,96.8367,0x8052D824
-196,hud/cockpit_quest,quest_mark_draw,99.7959,0x802EA278
 196,menu/get_pop_dat_ptr,lb_room_slot_release,95.4082,0x803C00F0
 200,enemy/em004_act,em004_act3_dive_turn2,99.8,0x801C5894
 200,enemy/em_common,em_team_area_alert_set,91.9,0x8012C300
@@ -141,7 +139,6 @@ size_bytes,unit,function,match_percent,address
 216,lobby/lb_pane_ui,fn_801ED464,99.4444,0x801ED464
 216,lobby/lb_pane_ui,lb_equip_icon_cell_draw,88.8889,0x801F6CE4
 216,menu/menu_row,place_list_overlap_find,94.1667,0x8034CA7C
-220,ai/ai_npc,fn_802D3398,98.0909,0x802D3398
 220,draw_shape,drawshape_set_scale__FPC8_MH_VEC2PC8_MH_VEC2,99.0,0x80053D9C
 220,menu/menu_placeinfo,place_model_load,94.9091,0x8043CCBC
 224,ef/eft023_fx,fn_80116EEC,99.6071,0x80116EEC

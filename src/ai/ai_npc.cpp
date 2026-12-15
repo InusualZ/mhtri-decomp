@@ -71,7 +71,6 @@
  *  - `ai_npc_m3_step5_arm`: the formation-3 `spin` is `clrlwi; rlwinm` in retail, `(s16)` gives `extsh; rlwinm`;
  *  - `ai_npc_demo_frame_ck`: retail converts in r3 (`lwz r3; extsh r3,r3`), ours through r0;
  *  - `fn_802D66B8`, `fn_802D6690`: `add` operand order of the tuning row address (`offset, base`);
- *  - `fn_802D3398`: retail re-reads `*row` at the top of the second loop's body;
  *  - `_AINPC_W()` (map row `__ct__Q216view_fn_802D0F348_AINPC_WFv`, the namespaced view's mangling): `MHchar`'s
  *    implicit constructor and the VEC3 at +0x32C are constructed and `mhchar_construct`/`em_land_data_init` run in the
  *    body after the vectors, where retail constructs the model first and the land record (+0x324) in member order
@@ -105,12 +104,8 @@
  *    `arg * N`: a row struct folds the index into one `mulli`.
  * RESIDUALS. fn_802D66B8: operand order of one `add` (`add r3,r0,r3` against ours `add r3,r3,r0`); regsim EXACT, the
  *            r35 temp (r0/r3) is not a target.
- * RESIDUALS. fn_802D3398: `#pragma opt_common_subs off` re-reads *row in the second loop as retail does but also in
- *            the first (224 B against 220 B); a `weight` local, a `while` form and `row[0]` indexing compile
- *            identically.
- * RESIDUALS. mwcc-debugger dump, `fn_802D3398`: regsim 3/3 callee-saved, 9/9 volatile (EXACT, colouring is not the
- *            cause); first divergence insn 31: retail `lhz r0, 0x0(r30)` vs ours `<DIFF_DELETE>`; size differs from
- *            retail
+ * SHAPES. fn_802D3398 takes a scoped `#pragma opt_common_subs off` (the second loop re-reads `*row` in its body as retail does)
+ *   and keeps the first loop's value in a `weight` local (`while ((weight = *walk) != 0xFFFF)`), so that loop does not re-read too.
  * RESIDUALS. mwcc-debugger dump, `fn_802D6A00`: regsim 1/7 callee-saved, 36/36 volatile, best plan cost 4; first
  *            divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`; size differs from retail (300 B vs 304 B)
  * SHAPES. fn_802D1AFC keeps `fn_802D89D4`'s result in a `u16 motion` local before the second `fn_802D40EC` call (retail moves it through r0).
@@ -9889,15 +9884,17 @@ s32 fn_802D32B4(struct _AINPC_W* self, u16* row)
 #define AINPC_SELECTOR_SET ((void (*)(struct _AINPC_W*, u8, s32))fn_802D41E0)
 
 /* 0x802D3398 - the same for the four-byte rows the dispatchers use. */
+#pragma opt_common_subs off
 s32 fn_802D3398(struct _AINPC_W* self, u16* row)
 {
     u16 walked;
     u16 roll;
+    u16 weight;
     u16* walk = row;
     u16 total = 0;
 
-    while (*walk != 0xFFFF) {
-        total += *walk;
+    while ((weight = *walk) != 0xFFFF) {
+        total += weight;
         walk += 2;
     }
     if (total == 0) {
@@ -9914,6 +9911,7 @@ s32 fn_802D3398(struct _AINPC_W* self, u16* row)
     }
     return 0;
 }
+#pragma opt_common_subs reset
 #pragma peephole off
 
 /* 0x802D3474 - the same motion setter for the "blocked" arm. */

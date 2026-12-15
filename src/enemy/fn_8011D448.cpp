@@ -22,7 +22,6 @@
  *    index temporaries) and `second` above `first`; no declaration order, block-local, initialiser or type reaches it.
  *  - `em_parts_refresh`: retail re-zero-extends the group (`clrlwi r27,r24,24`) before the group loop and keeps
  *    `all` in r26; every `u8`/`u32`/`s32` group and helper-parameter spelling elides the `clrlwi`.
- *  - `em_parts_break`: `li r0,1`/`clrlwi r5` take swapped scratch registers (every shift spelling tried).
  *  - `em_seq_exec`: the jitter-mode test ends `beq body; b skip` (ours `bne skip`) and the three int-to-float slots
  *    alternate 0x8/0x10 from the other end; the `switch` spellings merge the 0-7 cases.
  *  - `em_seq_run`: the stage-2 `alpha <= 0.0f` test loads into f0/f1 swapped; the snore index's
@@ -35,8 +34,8 @@
  *   checks of `enemy/em_common.cpp` return `u32` (retail compares them `cmplwi`); `em_get_part_limit`,
  *   `em_roster_slot_effect_set`, `em_ground_ck`, `UpdateValue` and `se_em_snore_req` are called through casts where
  *   the owner's declared parameters differ from the registers retail passes.
- * RESIDUALS. em_parts_break: `li r0,1` and the group mask swap registers (r35 r5 vs retail r0, r36 r0 vs r5), so
- *            retail's `slw r31,r0,r5` reads in the other operand order; regsim has no cost-0 source plan.
+ * SHAPES. em_parts_break passes `quest_arena_need_add` (team, `field_0x01A`, group): the third argument is the group byte retail
+ *   already holds in r5 for the shift, which is what the callee reads as its `value`.
  * SHAPES. em_damage_eval takes the declaration order the hill-climb measured best (98.34 -> 98.40).
  */
 
@@ -423,7 +422,7 @@ extern "C" void em_parts_break(_ENEMY_WORK* self, u8 group)
     if (self->broken_groups_0x014 & bit) {
         return;
     }
-    ((void (*)(u8, u16))quest_arena_need_add)(self->team, self->field_0x01A);
+    quest_arena_need_add(self->team, self->field_0x01A, group);
     self->broken_groups_0x014 |= (s8)bit;
     if (self->field_0x1C8 & 8) {
         em_net_send(self, 5, 2);
