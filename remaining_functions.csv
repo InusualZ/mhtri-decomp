@@ -202,7 +202,6 @@ size_bytes,unit,function,match_percent,address
 256,enemy/em034_prog,fn_801B63E8,98.4375,0x801B63E8
 256,enemy/enemy_control,emc_joint_cache_fill,90.8594,0x801447F0
 256,homebutton/hbm_kb_cursor,hbmKbCursorDrawFooter,99.6875,0x80568FF0
-256,homebutton/hbm_kb_event,__sinit_\hbm_kb_event_cpp,77.6562,0x80566340
 256,lobby/fn_80212810,lb_text_center_print,93.0625,0x8021555C
 256,lobby/lb_companion_ui,lb_s13_entry_list_draw,93.75,0x8033E21C
 256,stage/shell,pull_shell_work__FUl,97.3438,0x802AA764
@@ -773,7 +772,7 @@ size_bytes,unit,function,match_percent,address
 1288,ef/ef_drawbillboardstrategy,ef_billboard_normal_quad,87.7547,0x800BA1E0
 1296,quest/quest_entry,quest_monsters_spawn,97.7315,0x803AE424
 1300,DWCi/natneg,DWCi_natNegTickSocket,93.2277,0x80513690
-1304,homebutton/hbm_kb_event,hkbKbAnimRewindPanes,97.2577,0x805638D4
+1304,homebutton/hbm_kb_event,enter__16HkbKbStateClosedFv,97.2577,0x805638D4
 1312,fn_80056F24,glare_filter_capture,98.5518,0x800572F0
 1312,sound/fn_800D7F54,se_slot_level_calc,98.8628,0x800D92E4
 1312,sound/se_req,se_point_frame,99.6951,0x800DFDCC

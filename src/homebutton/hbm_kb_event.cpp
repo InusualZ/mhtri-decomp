@@ -15,14 +15,12 @@
  * NAMES.     GUESS file name: the band's `hbm_` prefix + the event forwarders; no `__FILE__` string and no runtime-dump name.
  * NAMES.     GUESS view classes HkbVuController, HkbVuChild, HkbVuContent, HkbVuWidget, HkbVuPart, HkbKbSubPart,
  *            HkbKbLinkSub, HkbKbWrapped, HkbKbPart38..HkbKbPart54 (named for the owner slot that returns them) and
- *            HkbKbOwner (homebutton/hbm_kb_event.h), HkbVuKeyboard and HkbKbAnimView (this file): named from the members
+ *            HkbVuKeyboard (this file): named from the members
  *            the bodies call them through; their slots are named by offset (v_0xNNN), the retail names are not recoverable.
  * NAMES.     GUESS function names (the map rows carry them): hkbVuEnterState0..14 / hkbVuEnterKanaState0 /
  *            hkbVuReenterState10 (the state number each stores at +0x44), hkbVuSaveKeys / hkbVuRestoreKeys /
- *            hkbVuResetKeys (the +0x48..+0x4F saved key state), hkbKbAnimRewindPanes / hkbKbAnimApplyShow /
- *            hkbKbAnimFinishPanes / hkbKbAnimApplyHide / hkbKbAnimRewindCursor0/3 (the panel animations over 30 frames),
- *            hkbKbSetSlideEnd, hkbKbPreDrawZAlways / hkbKbPreDrawZLequal, hkbKbForward148WhileActiveB/C,
- *            hkbKbRefreshParts, hkbKbDispatchInput and hkbKbDispatchPointer.
+ *            hkbVuResetKeys (the +0x48..+0x4F saved key state) and hkbKbSetSlideEnd; the panel animations over 30 frames
+ *            are the state classes' enter / refreshParts methods.
  * NAMES.     GUESS hkbVuCreateKeyboard / hkbVuInitState / hkbVuSetOpenImmediate (slots 0x0C, 0x10 and 0xEC of the keyboard
  *            object's table 0x80657A20: they build the parts, enter the first state and switch open/closed with sound
  *            28/29), the part views SysKbdPart..SysKbdGuiPart (named for the factory slot and the pane manager offset
@@ -45,39 +43,34 @@
  *            declare their destructors so no weak copy of an implicit one is emitted.
  * SHAPES.    The four state objects are MWCC's: their inline constructors build the static initialiser and their
  *            implicit destructors the weak deleting destructors 0x805661EC..0x80566340.
- * SHAPES.    fn_80563740 and hkbKbAnimApplyShow declare their case-block locals at function scope: inside the case block
+ * SHAPES.    HkbKbStateClosed::dispatchPointer and HkbKbStateOpening::refreshParts declare their case-block locals at function scope: inside the case block
  *            they cost a frame pointer (`mr r31,r1`) under `global_optimizer off`.
  * SHAPES.    The animations build each pane translation from an HkbPoint constructed at the call (a VEC2 returned by value
  *            adds a copy, a by-value float keeps it in f31); hkbLayoutLabels is not `const` (retail loads the labels
  *            before the call that follows).
  * SHAPES.    hkbVuSaveKeys / hkbVuRestoreKeys spell the modifier test `!(state & 0x100)` and `!off ? 0x100 : 0` (the
  *            `cntlzw` forms).
- * RESIDUALS. fn_80562244, fn_80562BFC, fn_80562FE4, hkbVuEnterState4: retail loads the next receiver
- *            (`lwz r3,0x1C/0x18(r31)`) before the `stw r0,0x44(r31)` state store; every source order, `volatile` and
- *            scheduler model tried keeps the store first.
- * RESIDUALS. hkbKbDispatchPointer: retail sets `addi r11,r1,0x50` after the f30/f31 `psq_st` saves (ours before them),
- *            and its +infinity operand is the unit's pool word lbl_8079D74C (ours an anonymous pool entry).
- * RESIDUALS. hkbKbAnimRewindPanes: retail's frame is 0x10 smaller and swaps r30/r31 (self/alpha); hkbVuEnterKanaState0 and
- *            hkbVuEnterState14: the pane-name string offsets differ by the five unwritten factories' strings that precede
- *            them in retail's pool.
- * RESIDUALS. The functions are free `extern "C"` functions taking the band's views (VuObject, KbObject) as `self`; the
- *            members they are need their map rows renamed to the mangled names before they can become methods.
+ * RESIDUALS. HkbKbStateClosed::enter: retail's frame is 0x10 smaller and swaps r30/r31 (self/alpha).
  * NAMES.     GUESS table names __vt__10HkbKbState (0x806579C8) and __vt__16HkbKbStateClosed / __vt__14HkbKbStateOpen /
  *            __vt__17HkbKbStateOpening / __vt__17HkbKbStateClosing (0x80657970 / 0x806578C0 / 0x80657918 / 0x80657868),
  *            the tables the static initialiser stores; HkbKbStateClosing's shares its parent's slots, so retail's
  *            closing state derives from the opening one (the initialiser drops the middle table store).
- * RESIDUALS. __sinit_\hbm_kb_event_cpp: retail emits the state classes' tables here (0x80657868..0x80657A20) and
- *            addresses them from one `.data` base (`addi r0,r29,0x2D8`); ours references them by name (`lis/addi
- *            __vt__...`), because their key functions are this unit's free `extern "C"` functions (0x805636A4,
- *            0x80563610, 0x805647F4, hkbKbAnimApplyShow/Hide), which would have to become the classes' members first.
+ * SHAPES.    The four state classes are real classes: their methods are the slot functions (HkbKbStateClosed::reset ...
+ *            enter, HkbKbStateOpen, HkbKbStateOpening, HkbKbStateClosing), so the compiler emits their tables (reverse
+ *            class order, the state classes declared before homebutton/gui.h so HbmGuiAttachable's weak table comes
+ *            first) and the static initialiser.  The base HkbKbState declares its nine part getters (slots 0x34..0x54)
+ *            inline: with no key function its table is weak, deferred, and the initialiser names it
+ *            (`lis __vt__10HkbKbState`) while the four emitted tables are addressed off the section start.
+ * NAMES.     GUESS slot names (the retail names are not recoverable): reset, calc, preDraw, drawActive, refreshParts,
+ *            dispatchPointer, dispatchInput, enter, leave (slots 0x10..0x30).  The getters (slots 0x34..0x54) are named for
+ *            the part they return: the owner's slots 0x68..0xA0 load SysKbdVuObject's members +0x1C, +0x10, +0x14, +0x18,
+ *            +0x2C, +0x20, +0x24 and +0x28 (menu/menu_sysmsg.h).  The state's owner is the keyboard Vu object, seen
+ *            through homebutton/hbm_kb_event.h's HkbKbWrapped view.
  * NAMES.     GUESS factories hkbVuCreateMemoCursor / hkbVuCreateMemoCursorSpare / hkbVuCreateTextWidget /
  *            hkbVuCreateTextWidgetB (slots 0x140, 0x144, 0xB8, 0x148) and the class HbmKbMemoCursor
  *            (homebutton/hbm_kb_cursor.h, the memo cursor over HbmKbTextWidget); they construct through the inline
  *            constructors of homebutton/hbm_kb_text_widget.h.
- * RESIDUALS. mwcc-debugger dump, `__sinit_\hbm_kb_event_cpp`: no regsim plan (dump unavailable for this row); first
- *            divergence insn 2: retail `lis r4, __dt__16HkbKbStateClosedFv@ha` vs ours `lis r6,
- *            __vt__16HkbKbStateClosed@ha`
- */
+*/
 
 #include "types.h"
 #include "sys_mem.h"
@@ -96,6 +89,160 @@
 #include "homebutton/hbm_kb_cursor.h"
 #include "homebutton/hbm_text_panel.h"
 #include "homebutton/hkb_keyboard.h"
+class HkbKbState;
+
+/* The saved keyboard state at the keyboard Vu object's +0x4C: the shift flag, the layout, the caps flag and whether
+ * the modifier was off.  size: 0x1 */
+struct HkbVuSavedKeys {
+    u8 shift : 1;       /* +0x0 */
+    u8 layout : 4;      /* +0x0 */
+    u8 caps : 1;        /* +0x0 */
+    u8 modifierOff : 1; /* +0x0 */
+    u8 dirty : 1;       /* +0x0 */
+}; /* size: 0x1 */
+
+/* The saved panel position at the keyboard Vu object's +0x4D.  size: 0x1 */
+struct HkbVuSavedPanel {
+    u8 column : 4; /* +0x0 */
+    u8 row : 4;    /* +0x0 */
+}; /* size: 0x1 */
+
+/* The keyboard's Vu object: the Vu object's fields (homebutton/hbm_vu_object.h's VuObject), the saved keyboard state,
+ * then the three alternative wrapped keyboards the states put at +0x1C and the default parts the states copy to
+ * +0x14..+0x2C.  size: 0x7C */
+struct HkbVuKeyboard {
+    /* +0x00 */ VuVTable* vt;
+    /* +0x04 */ MEMAllocator* allocator;
+    /* +0x08 */ nw4r::lyt::ResourceAccessor* resources;
+    /* +0x0C */ HbmTextBufferSet* textBuffers;
+    /* +0x10 */ SysKbdInputView* input;
+    /* +0x14 */ void* field_0x14;
+    /* +0x18 */ void* field_0x18;
+    /* +0x1C */ VuSub* sub_0x1C;
+    /* +0x20 */ void* field_0x20;
+    /* +0x24 */ void* field_0x24;
+    /* +0x28 */ void* field_0x28;
+    /* +0x2C */ void* field_0x2C;
+    /* +0x30 */ HbmSoundPlayer* sound;
+    /* +0x34 */ s32 layoutType;
+    /* +0x38 */ s32 language;
+    /* +0x3C */ u8 field_0x3C;
+    /* +0x3D */ u8 unused_0x3D[3];
+    /* +0x40 */ HkbKbState* state;
+    /* +0x44 */ s32 field_0x44;
+    /* +0x48 */ u8 savedMode;
+    /* +0x49 */ u8 savedCursor;
+    /* +0x4A */ u8 savedPanelShown;
+    /* +0x4B */ u8 savedListState;
+    union {
+        /* +0x4C */ HkbVuSavedKeys savedKeys;
+        /* +0x4C */ u8 savedKeysByte;
+    };
+    union {
+        /* +0x4D */ HkbVuSavedPanel savedPanel;
+        /* +0x4D */ u8 savedPanelByte;
+    };
+    /* +0x4E */ u8 savedPad[2];
+    /* +0x50 */ void* altWrapped[3];
+    /* +0x5C */ void* defaultParts[7];
+    /* +0x78 */ HbmGuiPaneWidget* guiPart;
+}; /* size: 0x7C */
+extern "C" void hkbVuRestoreKeys(HkbVuKeyboard* self);
+extern "C" void hkbVuResetKeys(HkbVuKeyboard* self);
+
+/* The keyboard object's states (its +0x40): the closed, opening, open and closing panel.  Slot 0x0C returns the state
+ * number, slot 0x2C enters the state and slot 0x30 leaves it; the base's own slots 0x34..0x54 hand out the owner's
+ * parts and are shared by all four.  The owner is the keyboard Vu object, which the states see through the views of
+ * homebutton/hbm_kb_event.h.
+ * size: 0x8 */
+class HkbKbState {
+public:
+    HkbKbState() : owner(NULL) {}
+    /* slot +0x008 */ virtual ~HkbKbState() {}
+    /* slot +0x00C */ virtual s32 getState() = 0;
+    /* slot +0x010 */ virtual void reset() = 0;
+    /* slot +0x014 */ virtual void calc() = 0;
+    /* slot +0x018 */ virtual void preDraw() = 0;
+    /* slot +0x01C */ virtual void drawActive() = 0;
+    /* slot +0x020 */ virtual void refreshParts() = 0;
+    /* slot +0x024 */ virtual s32 dispatchPointer(s32 key, f32 x, f32 y, s32 arg_b, s32 arg_c, s32 arg_d) = 0;
+    /* untyped: the input record is passed through untouched */
+    /* slot +0x028 */ virtual s32 dispatchInput(void* input) = 0;
+    /* slot +0x02C */ virtual void enter() = 0;
+    /* slot +0x030 */ virtual void leave() = 0;
+    /* slot +0x034 */ virtual HkbKbWrapped* getPanel() { return ((HkbKbWrapped*)owner)->v_0x068(); }
+    /* slot +0x038 */ virtual HkbKbPart38* getInput() { return ((HkbKbWrapped*)owner)->v_0x070(); }
+    /* slot +0x03C */ virtual HkbKbPart3C* getKeyboard() { return ((HkbKbWrapped*)owner)->v_0x078(); }
+    /* slot +0x040 */ virtual HkbKbPart40* getKeypad() { return ((HkbKbWrapped*)owner)->v_0x080(); }
+    /* slot +0x044 */ virtual HkbKbPart44* getSignPanel() { return ((HkbKbWrapped*)owner)->v_0x088(); }
+    /* slot +0x048 */ virtual HkbKbPart48* getPredictWidget() { return ((HkbKbWrapped*)owner)->v_0x090(); }
+    /* slot +0x04C */ virtual HkbKbPart4C* getToolbar() { return ((HkbKbWrapped*)owner)->v_0x098(); }
+    /* slot +0x050 */ virtual HkbKbPart50* getSelector() { return ((HkbKbWrapped*)owner)->v_0x0A0(); }
+    /* slot +0x054 */ virtual HkbKbPart54* getGuiPart() { return (HkbKbPart54*)owner->guiPart; }
+
+    /* +0x04 */ HkbVuKeyboard* owner;
+}; /* size: 0x8 */
+
+/* State 0: the panel is closed. size: 0x8 */
+class HkbKbStateClosed : public HkbKbState {
+public:
+    /* slot +0x00C */ virtual s32 getState() { return 0; }
+    /* slot +0x010 */ virtual void reset();
+    /* slot +0x014 */ virtual void calc();
+    /* slot +0x018 */ virtual void preDraw();
+    /* slot +0x01C */ virtual void drawActive();
+    /* slot +0x020 */ virtual void refreshParts();
+    /* slot +0x024 */ virtual s32 dispatchPointer(s32 key, f32 x, f32 y, s32 arg_b, s32 arg_c, s32 arg_d);
+    /* untyped: the input record is passed through untouched */
+    /* slot +0x028 */ virtual s32 dispatchInput(void* input);
+    /* slot +0x02C */ virtual void enter();
+    /* slot +0x030 */ virtual void leave() {}
+}; /* size: 0x8 */
+
+/* State 1: the panel slides in over 30 frames. size: 0xC */
+class HkbKbStateOpening : public HkbKbState {
+public:
+    HkbKbStateOpening() : frame(0.0f) {}
+    /* slot +0x00C */ virtual s32 getState() { return 1; }
+    /* slot +0x010 */ virtual void reset();
+    /* slot +0x014 */ virtual void calc();
+    /* slot +0x018 */ virtual void preDraw();
+    /* slot +0x01C */ virtual void drawActive();
+    /* slot +0x020 */ virtual void refreshParts();
+    /* slot +0x024 */ virtual s32 dispatchPointer(s32 key, f32 x, f32 y, s32 arg_b, s32 arg_c, s32 arg_d);
+    /* untyped: the input record is passed through untouched */
+    /* slot +0x028 */ virtual s32 dispatchInput(void* input);
+    /* slot +0x02C */ virtual void enter();
+    /* slot +0x030 */ virtual void leave() {}
+
+    /* +0x08 */ f32 frame;
+}; /* size: 0xC */
+
+/* State 2: the panel is open and takes the input. size: 0x8 */
+class HkbKbStateOpen : public HkbKbState {
+public:
+    /* slot +0x00C */ virtual s32 getState() { return 2; }
+    /* slot +0x010 */ virtual void reset();
+    /* slot +0x014 */ virtual void calc();
+    /* slot +0x018 */ virtual void preDraw();
+    /* slot +0x01C */ virtual void drawActive();
+    /* slot +0x020 */ virtual void refreshParts();
+    /* slot +0x024 */ virtual s32 dispatchPointer(s32 key, f32 x, f32 y, s32 arg_b, s32 arg_c, s32 arg_d);
+    /* untyped: the input record is passed through untouched */
+    /* slot +0x028 */ virtual s32 dispatchInput(void* input);
+    /* slot +0x02C */ virtual void enter();
+    /* slot +0x030 */ virtual void leave() {}
+}; /* size: 0x8 */
+
+/* State 3: the panel slides out over 30 frames: the opening state with the hide animation and the closing cursor
+ * (its table shares the opening state's other slots). size: 0xC */
+class HkbKbStateClosing : public HkbKbStateOpening {
+public:
+    /* slot +0x00C */ virtual s32 getState() { return 3; }
+    /* slot +0x020 */ virtual void refreshParts();
+    /* slot +0x02C */ virtual void enter();
+}; /* size: 0xC */
+
 #include "homebutton/gui.h"
 #include "nw4r/fn_805012C4.h"
 #include "RVLGX/GXPixel.h"
@@ -245,154 +392,6 @@ public:
     /* +0x04 */ u8 unused_0x04[0x10];
     /* +0x14 */ HbmPaneManager mPaneManager;
 }; /* size: 0xBC */
-
-struct HkbVuKeyboard;
-
-/* The keyboard object's states (its +0x40): the closed, opening, open and closing panel.  Slot 0x0C returns the state
- * number, slot 0x2C enters the state and slot 0x30 leaves it; the base's own slots 0x34..0x54 are shared by all four.
- * size: 0x8 */
-class HkbKbState {
-public:
-    HkbKbState() : owner(NULL) {}
-    /* slot +0x008 */ virtual ~HkbKbState() {}
-    /* slot +0x00C */ virtual s32 getState() = 0;
-    /* slot +0x010 */ virtual void reset() = 0;
-    /* slot +0x014 */ virtual void calc() = 0;
-    /* slot +0x018 */ virtual void v_0x018() = 0;
-    /* slot +0x01C */ virtual void v_0x01C() = 0;
-    /* slot +0x020 */ virtual void v_0x020() = 0;
-    /* slot +0x024 */ virtual void v_0x024() = 0;
-    /* slot +0x028 */ virtual void v_0x028() = 0;
-    /* slot +0x02C */ virtual void enter() = 0;
-    /* slot +0x030 */ virtual void leave() = 0;
-    /* slot +0x034 */ virtual void v_0x034();
-
-    /* +0x04 */ HkbVuKeyboard* owner;
-}; /* size: 0x8 */
-
-/* State 0: the panel is closed. size: 0x8 */
-class HkbKbStateClosed : public HkbKbState {
-public:
-    /* slot +0x00C */ virtual s32 getState() { return 0; }
-    /* slot +0x010 */ virtual void reset();
-    /* slot +0x014 */ virtual void calc();
-    /* slot +0x018 */ virtual void v_0x018();
-    /* slot +0x01C */ virtual void v_0x01C();
-    /* slot +0x020 */ virtual void v_0x020();
-    /* slot +0x024 */ virtual void v_0x024();
-    /* slot +0x028 */ virtual void v_0x028();
-    /* slot +0x02C */ virtual void enter();
-    /* slot +0x030 */ virtual void leave() {}
-}; /* size: 0x8 */
-
-/* State 2: the panel is open and takes the input. size: 0x8 */
-class HkbKbStateOpen : public HkbKbState {
-public:
-    /* slot +0x00C */ virtual s32 getState() { return 2; }
-    /* slot +0x010 */ virtual void reset();
-    /* slot +0x014 */ virtual void calc();
-    /* slot +0x018 */ virtual void v_0x018();
-    /* slot +0x01C */ virtual void v_0x01C();
-    /* slot +0x020 */ virtual void v_0x020();
-    /* slot +0x024 */ virtual void v_0x024();
-    /* slot +0x028 */ virtual void v_0x028();
-    /* slot +0x02C */ virtual void enter();
-    /* slot +0x030 */ virtual void leave() {}
-}; /* size: 0x8 */
-
-/* State 1: the panel slides in over 30 frames. size: 0xC */
-class HkbKbStateOpening : public HkbKbState {
-public:
-    HkbKbStateOpening() : frame(0.0f) {}
-    /* slot +0x00C */ virtual s32 getState() { return 1; }
-    /* slot +0x010 */ virtual void reset();
-    /* slot +0x014 */ virtual void calc();
-    /* slot +0x018 */ virtual void v_0x018();
-    /* slot +0x01C */ virtual void v_0x01C();
-    /* slot +0x020 */ virtual void v_0x020();
-    /* slot +0x024 */ virtual void v_0x024();
-    /* slot +0x028 */ virtual void v_0x028();
-    /* slot +0x02C */ virtual void enter();
-    /* slot +0x030 */ virtual void leave() {}
-
-    /* +0x08 */ f32 frame;
-}; /* size: 0xC */
-
-/* State 3: the panel slides out over 30 frames: the opening state with the hide animation and the closing cursor
- * (its table shares the opening state's other slots). size: 0xC */
-class HkbKbStateClosing : public HkbKbStateOpening {
-public:
-    /* slot +0x00C */ virtual s32 getState() { return 3; }
-    /* slot +0x020 */ virtual void v_0x020();
-    /* slot +0x02C */ virtual void enter();
-}; /* size: 0xC */
-
-/* The saved keyboard state at the keyboard Vu object's +0x4C: the shift flag, the layout, the caps flag and whether
- * the modifier was off.  size: 0x1 */
-struct HkbVuSavedKeys {
-    u8 shift : 1;       /* +0x0 */
-    u8 layout : 4;      /* +0x0 */
-    u8 caps : 1;        /* +0x0 */
-    u8 modifierOff : 1; /* +0x0 */
-    u8 dirty : 1;       /* +0x0 */
-}; /* size: 0x1 */
-
-/* The saved panel position at the keyboard Vu object's +0x4D.  size: 0x1 */
-struct HkbVuSavedPanel {
-    u8 column : 4; /* +0x0 */
-    u8 row : 4;    /* +0x0 */
-}; /* size: 0x1 */
-
-/* The keyboard's Vu object: the Vu object's fields (homebutton/hbm_vu_object.h's VuObject), the saved keyboard state,
- * then the three alternative wrapped keyboards the states put at +0x1C and the default parts the states copy to
- * +0x14..+0x2C.  size: 0x7C */
-struct HkbVuKeyboard {
-    /* +0x00 */ VuVTable* vt;
-    /* +0x04 */ MEMAllocator* allocator;
-    /* +0x08 */ nw4r::lyt::ResourceAccessor* resources;
-    /* +0x0C */ HbmTextBufferSet* textBuffers;
-    /* +0x10 */ SysKbdInputView* input;
-    /* +0x14 */ void* field_0x14;
-    /* +0x18 */ void* field_0x18;
-    /* +0x1C */ VuSub* sub_0x1C;
-    /* +0x20 */ void* field_0x20;
-    /* +0x24 */ void* field_0x24;
-    /* +0x28 */ void* field_0x28;
-    /* +0x2C */ void* field_0x2C;
-    /* +0x30 */ HbmSoundPlayer* sound;
-    /* +0x34 */ s32 layoutType;
-    /* +0x38 */ s32 language;
-    /* +0x3C */ u8 field_0x3C;
-    /* +0x3D */ u8 unused_0x3D[3];
-    /* +0x40 */ HkbKbState* state;
-    /* +0x44 */ s32 field_0x44;
-    /* +0x48 */ u8 savedMode;
-    /* +0x49 */ u8 savedCursor;
-    /* +0x4A */ u8 savedPanelShown;
-    /* +0x4B */ u8 savedListState;
-    union {
-        /* +0x4C */ HkbVuSavedKeys savedKeys;
-        /* +0x4C */ u8 savedKeysByte;
-    };
-    union {
-        /* +0x4D */ HkbVuSavedPanel savedPanel;
-        /* +0x4D */ u8 savedPanelByte;
-    };
-    /* +0x4E */ u8 savedPad[2];
-    /* +0x50 */ void* altWrapped[3];
-    /* +0x5C */ void* defaultParts[7];
-    /* +0x78 */ HbmGuiPaneWidget* guiPart;
-}; /* size: 0x7C */
-extern "C" void hkbVuRestoreKeys(HkbVuKeyboard* self);
-extern "C" void hkbVuResetKeys(HkbVuKeyboard* self);
-
-/* An animation object of the keyboard: its wrapped keyboard and its frame.
- * size: 0xC (approximation: the members the animation steps read) */
-struct HkbKbAnimView {
-    /* +0x00 */ KbVTable* vt;
-    /* +0x04 */ HkbKbWrapped* wrapped;
-    /* +0x08 */ f32 frame;
-}; /* size: 0xC */
 
 /* The four states of the keyboard object (.sbss 0x80795A90 / 0x80795A98, .bss 0x80790D34 / 0x80790D4C). */
 HkbKbStateClosed hkbKbStateClosed;
@@ -1179,12 +1178,12 @@ extern "C" {
 /* ---------------------------------------------------------------------------------------------------
  * no-op virtuals: the retail body is a bare `blr`
  * ------------------------------------------------------------------------------------------------ */
-void fn_80563610(KbObject* self) { (void)self; }
+void HkbKbStateClosed::reset() { }
 
 /* ---------------------------------------------------------------------------------------------------
  * small virtual forwarders: `return self->sub->vt->slot(...)`
  * ------------------------------------------------------------------------------------------------ */
-void fn_80563614(KbObject* self) { ((HkbKbWrapped*)self->sub_0x04)->v_0x0F0(); }
+void HkbKbStateClosed::calc() { ((HkbKbWrapped*)owner)->v_0x0F0(); }
 
 /* ---------------------------------------------------------------------------------------------------
  * accessors
@@ -1196,45 +1195,44 @@ void* fn_80563628(KbObject* self) { return self->field_0x44; }
  * ------------------------------------------------------------------------------------------------ */
 #pragma push
 #pragma global_optimizer off
-void fn_80563630(KbObject* self)
+void HkbKbStateClosed::refreshParts()
 {
-    switch (((HkbKbWrapped*)self->sub_0x04)->v_0x0F0()) {
+    switch (((HkbKbWrapped*)owner)->v_0x0F0()) {
     case 1:
     case 2:
-        ((HkbKbOwner*)self)->v_0x034()->v_0x14C();
+        getPanel()->v_0x14C();
         break;
     }
 }
 #pragma pop
 
-void fn_805636A4(KbObject* self) { ((HkbKbWrapped*)self->sub_0x04)->v_0x068(); }
 
-void fn_805636B8(KbObject* self) { (void)self; }
+void HkbKbStateClosed::preDraw() { }
 
-void fn_805636BC(KbObject* self)
+void HkbKbStateClosed::drawActive()
 {
-    if (((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() == 1 || ((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() == 2)
-        ((HkbKbOwner*)self)->v_0x034()->v_0x148();
+    if (((HkbKbWrapped*)owner)->v_0x0F0() == 1 || ((HkbKbWrapped*)owner)->v_0x0F0() == 2)
+        getPanel()->v_0x148();
 }
 
 #pragma push
 #pragma global_optimizer off
-s32 fn_80563740(KbObject* self, s32 a, f32 x, f32 y, s32 b, s32 c, s32 d)
+s32 HkbKbStateClosed::dispatchPointer(s32 key, f32 x, f32 y, s32 arg_b, s32 arg_c, s32 arg_d)
 {
     s32 ret;
     KbArgs args; /* the copy of the argument tuple the callee receives as its 8th argument */
 
-    switch (((HkbKbWrapped*)self->sub_0x04)->v_0x0F0()) {
+    switch (((HkbKbWrapped*)owner)->v_0x0F0()) {
     case 1:
     case 2: {
-        ((HkbKbOwner*)self)->v_0x034();
-        args.a = a;
+        getPanel();
+        args.a = key;
         args.x = x;
         args.y = y;
-        args.b = b;
-        args.c = c;
-        args.d = d;
-        ret = ((HkbKbOwner*)self)->v_0x034()->v_0x224(a, x, y, b, c, d, &args);
+        args.b = arg_b;
+        args.c = arg_c;
+        args.d = arg_d;
+        ret = getPanel()->v_0x224(key, x, y, arg_b, arg_c, arg_d, &args);
         break;
     }
     default:
@@ -1247,13 +1245,14 @@ s32 fn_80563740(KbObject* self, s32 a, f32 x, f32 y, s32 b, s32 c, s32 d)
 
 #pragma push
 #pragma global_optimizer off
-s32 fn_80563834(KbObject* self, void* value)
+/* untyped: the input record is passed through untouched */
+s32 HkbKbStateClosed::dispatchInput(void* input)
 {
-    switch (((HkbKbWrapped*)self->sub_0x04)->v_0x0F0()) {
+    switch (((HkbKbWrapped*)owner)->v_0x0F0()) {
     case 1:
     case 2:
-        ((HkbKbOwner*)self)->v_0x034();
-        return ((HkbKbOwner*)self)->v_0x034()->v_0x228(value);
+        getPanel();
+        return getPanel()->v_0x228(input);
     }
     return 0;
 }
@@ -1287,54 +1286,49 @@ static inline void hkbPaneSetAlpha(nw4r::lyt::Pane* pane, u8 alpha)
 #pragma global_optimizer off
 /* 0x805638D4 (0x518): Puts every animated pane at its start: the wrapped keyboard's panel while it is active,
  * otherwise the sliding parts at their start y and alpha. */
-void hkbKbAnimRewindPanes(HkbKbAnimView* self)
+void HkbKbStateClosed::enter()
 {
-    switch (self->wrapped->v_0x0F0()) {
+    switch (((HkbKbWrapped*)owner)->v_0x0F0()) {
     case 1:
     case 2:
-        hbmKbCursorSetMode(((HkbKbOwner*)self)->v_0x034(), 1);
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbPanelY[0]));
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, 255);
+        hbmKbCursorSetMode(getPanel(), 1);
+        hkbPaneSetTranslate(getPanel()->child_0x1A04.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbPanelY[0]));
+        hkbPaneSetAlpha(getPanel()->child_0x1A04.getLayout()->mpRootPane, 255);
         break;
     default:
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, hkbKbAlpha[0]);
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x03C()->child_0x4C.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x040()->child_0x34.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x048()->child_0x17F4.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x04C()->v_0x0B4(), HkbPoint(0.0f, hkbKbSlideY[0] / 3.0f));
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x04C()->v_0x0B0(), HkbPoint(0.0f, -hkbKbSlideY[0] / 3.0f));
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x054()->child_0x04.getLayout()->mpRootPane, HkbPoint(0.0f, 0.0f));
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x03C()->child_0x4C.getLayout()->mpRootPane, hkbKbAlpha[0]);
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x040()->child_0x34.getLayout()->mpRootPane, hkbKbAlpha[0]);
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x048()->child_0x17F4.getLayout()->mpRootPane, hkbKbAlpha[0]);
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x04C()->v_0x0B4(), hkbKbAlpha[0]);
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x04C()->v_0x0B0(), hkbKbAlpha[0]);
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x054()->child_0x04.getLayout()->mpRootPane, hkbKbAlpha[0]);
+        hkbPaneSetTranslate(getPanel()->child_0x1A04.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
+        hkbPaneSetAlpha(getPanel()->child_0x1A04.getLayout()->mpRootPane, hkbKbAlpha[0]);
+        hkbPaneSetTranslate(getKeyboard()->child_0x4C.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
+        hkbPaneSetTranslate(getKeypad()->child_0x34.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
+        hkbPaneSetTranslate(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
+        hkbPaneSetTranslate(getToolbar()->v_0x0B4(), HkbPoint(0.0f, hkbKbSlideY[0] / 3.0f));
+        hkbPaneSetTranslate(getToolbar()->v_0x0B0(), HkbPoint(0.0f, -hkbKbSlideY[0] / 3.0f));
+        hkbPaneSetTranslate(getGuiPart()->child_0x04.getLayout()->mpRootPane, HkbPoint(0.0f, 0.0f));
+        hkbPaneSetAlpha(getKeyboard()->child_0x4C.getLayout()->mpRootPane, hkbKbAlpha[0]);
+        hkbPaneSetAlpha(getKeypad()->child_0x34.getLayout()->mpRootPane, hkbKbAlpha[0]);
+        hkbPaneSetAlpha(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane, hkbKbAlpha[0]);
+        hkbPaneSetAlpha(getToolbar()->v_0x0B4(), hkbKbAlpha[0]);
+        hkbPaneSetAlpha(getToolbar()->v_0x0B0(), hkbKbAlpha[0]);
+        hkbPaneSetAlpha(getGuiPart()->child_0x04.getLayout()->mpRootPane, hkbKbAlpha[0]);
         break;
     }
 }
 #pragma pop
 
-void fn_80563DEC(KbObject* self) { ((HkbKbWrapped*)self->sub_0x04)->v_0x078(); }
 
-void fn_80563E00(KbObject* self) { ((HkbKbWrapped*)self->sub_0x04)->v_0x080(); }
 
-void fn_80563E14(KbObject* self) { ((HkbKbWrapped*)self->sub_0x04)->v_0x090(); }
 
-void fn_80563E28(KbObject* self) { ((HkbKbWrapped*)self->sub_0x04)->v_0x098(); }
 
-void* fn_80563E3C(KbObject* self) { return self->sub_0x04->field_0x78; }
 
-void fn_80563E48(KbObject* self) { (void)self; }
+void HkbKbStateOpening::reset() { }
 
-void fn_80563E4C(KbObject* self) { (void)self; }
+void HkbKbStateOpening::calc() { }
 
 #pragma push
 #pragma global_optimizer off
 /* 0x80563E50 (0x6A8): Refreshes the parts and puts every animated pane at the show animation's current frame (a
  * Hermite curve over 30 frames), then marks the animation finished. */
-void hkbKbAnimApplyShow(HkbKbAnimView* self)
+void HkbKbStateOpening::refreshParts()
 {
     f32 y;
     u8 alpha;
@@ -1342,50 +1336,50 @@ void hkbKbAnimApplyShow(HkbKbAnimView* self)
     HkbKbWrapped* wrapped;
     f32 to;
 
-    ((HkbKbOwner*)self)->v_0x034()->v_0x14C();
-    if (((HkbKbOwner*)self)->v_0x04C()->v_0x010()) {
-        ((HkbKbOwner*)self)->v_0x03C()->v_0x114();
+    getPanel()->v_0x14C();
+    if (getToolbar()->v_0x010()) {
+        getKeyboard()->v_0x114();
     } else {
-        ((HkbKbOwner*)self)->v_0x040()->v_0x038();
+        getKeypad()->v_0x038();
     }
-    if (((HkbKbOwner*)self)->v_0x048()->v_0x100()) {
-        ((HkbKbOwner*)self)->v_0x048()->v_0x0CC();
+    if (getPredictWidget()->v_0x100()) {
+        getPredictWidget()->v_0x0CC();
     }
-    ((HkbKbOwner*)self)->v_0x04C()->child_0x14.v_0x01C();
-    ((HkbKbOwner*)self)->v_0x054()->child_0x04.v_0x01C();
-    if (30.0f <= self->frame) {
-        self->wrapped->v_0x0E4(1);
+    getToolbar()->child_0x14.v_0x01C();
+    getGuiPart()->child_0x04.v_0x01C();
+    if (30.0f <= frame) {
+        ((HkbKbWrapped*)owner)->v_0x0E4(1);
     }
-    y = hbmHermite(self->frame, 0.0f, hkbKbSlideY[0], 0.0f, 30.0f, hkbKbSlideY[1], 0.0f);
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x03C()->child_0x4C.getLayout()->mpRootPane, HkbPoint(0.0f, y));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x040()->child_0x34.getLayout()->mpRootPane, HkbPoint(0.0f, y));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x048()->child_0x17F4.getLayout()->mpRootPane, HkbPoint(0.0f, y));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x04C()->v_0x0B4(), HkbPoint(0.0f, y / 3.0f));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x04C()->v_0x0B0(), HkbPoint(0.0f, -y / 3.0f));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x054()->child_0x04.getLayout()->mpRootPane, HkbPoint(0.0f, 0.0f));
-    alpha = hbmHermite(self->frame, 0.0f, hkbKbAlpha[0], 0.0f, 30.0f, hkbKbAlpha[1], 0.0f);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x03C()->child_0x4C.getLayout()->mpRootPane, alpha);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x040()->child_0x34.getLayout()->mpRootPane, alpha);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x048()->child_0x17F4.getLayout()->mpRootPane, alpha);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x04C()->v_0x0B4(), alpha);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x054()->child_0x04.getLayout()->mpRootPane, alpha);
-    switch (self->wrapped->v_0x0F0()) {
+    y = hbmHermite(frame, 0.0f, hkbKbSlideY[0], 0.0f, 30.0f, hkbKbSlideY[1], 0.0f);
+    hkbPaneSetTranslate(getKeyboard()->child_0x4C.getLayout()->mpRootPane, HkbPoint(0.0f, y));
+    hkbPaneSetTranslate(getKeypad()->child_0x34.getLayout()->mpRootPane, HkbPoint(0.0f, y));
+    hkbPaneSetTranslate(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane, HkbPoint(0.0f, y));
+    hkbPaneSetTranslate(getToolbar()->v_0x0B4(), HkbPoint(0.0f, y / 3.0f));
+    hkbPaneSetTranslate(getToolbar()->v_0x0B0(), HkbPoint(0.0f, -y / 3.0f));
+    hkbPaneSetTranslate(getGuiPart()->child_0x04.getLayout()->mpRootPane, HkbPoint(0.0f, 0.0f));
+    alpha = hbmHermite(frame, 0.0f, hkbKbAlpha[0], 0.0f, 30.0f, hkbKbAlpha[1], 0.0f);
+    hkbPaneSetAlpha(getKeyboard()->child_0x4C.getLayout()->mpRootPane, alpha);
+    hkbPaneSetAlpha(getKeypad()->child_0x34.getLayout()->mpRootPane, alpha);
+    hkbPaneSetAlpha(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane, alpha);
+    hkbPaneSetAlpha(getToolbar()->v_0x0B4(), alpha);
+    hkbPaneSetAlpha(getGuiPart()->child_0x04.getLayout()->mpRootPane, alpha);
+    switch (((HkbKbWrapped*)owner)->v_0x0F0()) {
     case 1:
     case 2:
-        panelY = hbmHermite(self->frame, 0.0f, hkbKbPanelY[0], 0.0f, 30.0f, hkbKbPanelY[1], 0.0f);
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane,
+        panelY = hbmHermite(frame, 0.0f, hkbKbPanelY[0], 0.0f, 30.0f, hkbKbPanelY[1], 0.0f);
+        hkbPaneSetTranslate(getPanel()->child_0x1A04.getLayout()->mpRootPane,
                             HkbPoint(0.0f, panelY));
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, 255);
-        wrapped = ((HkbKbOwner*)self)->v_0x034();
+        hkbPaneSetAlpha(getPanel()->child_0x1A04.getLayout()->mpRootPane, 255);
+        wrapped = getPanel();
         to = wrapped->v_0x254();
-        wrapped->v_0x244(hbmHermite(self->frame, 0.0f, wrapped->v_0x250(), 0.0f, 30.0f, to, 0.0f));
+        wrapped->v_0x244(hbmHermite(frame, 0.0f, wrapped->v_0x250(), 0.0f, 30.0f, to, 0.0f));
         break;
     default:
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, HkbPoint(0.0f, y));
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, alpha);
+        hkbPaneSetTranslate(getPanel()->child_0x1A04.getLayout()->mpRootPane, HkbPoint(0.0f, y));
+        hkbPaneSetAlpha(getPanel()->child_0x1A04.getLayout()->mpRootPane, alpha);
         break;
     }
-    self->frame = 30.0f;
+    frame = 30.0f;
 }
 #pragma pop
 
@@ -1394,22 +1388,21 @@ f32 fn_805644F8(KbObject* self) { return self->tail_0x1A04.float_0x104; }
 f32 fn_80564500(KbObject* self) { return self->tail_0x1A04.float_0x108; }
 
 /* 0x80564508 (0x1DC): Sets the z mode to always-pass and redraws the parts the current mode shows. */
-void hkbKbPreDrawZAlways(KbObject* self)
+void HkbKbStateOpening::preDraw()
 {
-    HkbKbOwner* owner = (HkbKbOwner*)self;
 
     GXSetZMode(1, 7, 1);
-    if (((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() != 1 && ((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() != 2)
-        owner->v_0x054()->v_0x088();
-    owner->v_0x04C()->v_0x098();
-    if (((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() != 1 && ((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() != 2)
-        owner->v_0x034()->v_0x148();
-    if (owner->v_0x048()->v_0x100())
-        owner->v_0x048()->v_0x024();
-    if (owner->v_0x04C()->v_0x010())
-        owner->v_0x03C()->v_0x110();
+    if (((HkbKbWrapped*)owner)->v_0x0F0() != 1 && ((HkbKbWrapped*)owner)->v_0x0F0() != 2)
+        getGuiPart()->v_0x088();
+    getToolbar()->v_0x098();
+    if (((HkbKbWrapped*)owner)->v_0x0F0() != 1 && ((HkbKbWrapped*)owner)->v_0x0F0() != 2)
+        getPanel()->v_0x148();
+    if (getPredictWidget()->v_0x100())
+        getPredictWidget()->v_0x024();
+    if (getToolbar()->v_0x010())
+        getKeyboard()->v_0x110();
     else
-        owner->v_0x040()->v_0x03C();
+        getKeypad()->v_0x03C();
 }
 
 /* ---------------------------------------------------------------------------------------------------
@@ -1419,99 +1412,96 @@ void hkbKbPreDrawZAlways(KbObject* self)
 void HbmGuiPaneWidget::calcComponents() { HbmPaneManager::calcComponents(); }
 
 /* 0x805646EC (0x84): Forwards slot 0x148 of the wrapped object while its state is 1 or 2. */
-void hkbKbForward148WhileActiveB(KbObject* self)
+void HkbKbStateOpening::drawActive()
 {
-    if (((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() == 1 || ((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() == 2)
-        ((HkbKbOwner*)self)->v_0x034()->v_0x148();
+    if (((HkbKbWrapped*)owner)->v_0x0F0() == 1 || ((HkbKbWrapped*)owner)->v_0x0F0() == 2)
+        getPanel()->v_0x148();
 }
 
 /* ---------------------------------------------------------------------------------------------------
  * constant returns
  * ------------------------------------------------------------------------------------------------ */
-s32 fn_80564770(KbObject* self) { (void)self; return 0; }
+s32 HkbKbStateOpening::dispatchPointer(s32 key, f32 x, f32 y, s32 arg_b, s32 arg_c, s32 arg_d) { return 0; }
 
-s32 fn_80564778(KbObject* self) { (void)self; return 0; }
+/* untyped: the input record is passed through untouched */
+s32 HkbKbStateOpening::dispatchInput(void* input) { return 0; }
 
 #pragma push
 #pragma global_optimizer off
 /* 0x80564780 (0x74): Rewinds the animation and, while the wrapped keyboard is active, puts the cursor in mode 0. */
-void hkbKbAnimRewindCursor0(HkbKbAnimView* self)
+void HkbKbStateOpening::enter()
 {
-    self->frame = 0.0f;
-    switch (self->wrapped->v_0x0F0()) {
+    frame = 0.0f;
+    switch (((HkbKbWrapped*)owner)->v_0x0F0()) {
     case 1:
     case 2:
-        hbmKbCursorSetMode(((HkbKbOwner*)self)->v_0x034(), 0);
+        hbmKbCursorSetMode(getPanel(), 0);
         break;
     }
 }
 #pragma pop
 
-void fn_805647F4(KbObject* self) { (void)self; }
+void HkbKbStateOpen::reset() { }
 
-void fn_805647F8(KbObject* self) { (void)self; }
+void HkbKbStateOpen::calc() { }
 
 /* 0x805647FC (0x230): Refreshes the parts the current mode and the wrapped state show. */
-void hkbKbRefreshParts(KbObject* self)
+void HkbKbStateOpen::refreshParts()
 {
-    HkbKbOwner* owner = (HkbKbOwner*)self;
 
-    if (owner->v_0x04C()->v_0x010())
-        owner->v_0x03C()->v_0x114();
+    if (getToolbar()->v_0x010())
+        getKeyboard()->v_0x114();
     else
-        owner->v_0x040()->v_0x038();
-    owner->v_0x04C()->child_0x14.v_0x01C();
-    if (owner->v_0x048()->v_0x100())
-        owner->v_0x048()->v_0x0CC();
-    owner->v_0x034()->v_0x14C();
-    if (owner->v_0x050()->v_0x0B8())
-        owner->v_0x050()->child_0x1C.v_0x01C();
-    if (owner->v_0x044()->v_0x0D8())
-        owner->v_0x044()->child_0x24.v_0x01C();
-    if (((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() != 1 && ((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() != 2)
-        owner->v_0x054()->child_0x04.v_0x01C();
+        getKeypad()->v_0x038();
+    getToolbar()->child_0x14.v_0x01C();
+    if (getPredictWidget()->v_0x100())
+        getPredictWidget()->v_0x0CC();
+    getPanel()->v_0x14C();
+    if (getSelector()->v_0x0B8())
+        getSelector()->child_0x1C.v_0x01C();
+    if (getSignPanel()->v_0x0D8())
+        getSignPanel()->child_0x24.v_0x01C();
+    if (((HkbKbWrapped*)owner)->v_0x0F0() != 1 && ((HkbKbWrapped*)owner)->v_0x0F0() != 2)
+        getGuiPart()->child_0x04.v_0x01C();
 }
 
-void fn_80564A2C(KbObject* self) { ((HkbKbWrapped*)self->sub_0x04)->v_0x0A0(); }
 
-void fn_80564A40(KbObject* self) { ((HkbKbWrapped*)self->sub_0x04)->v_0x088(); }
 
 /* 0x80564A54 (0x27C): Sets the z mode to less-or-equal and redraws the parts the current mode shows. */
-void hkbKbPreDrawZLequal(KbObject* self)
+void HkbKbStateOpen::preDraw()
 {
-    HkbKbOwner* owner = (HkbKbOwner*)self;
 
     GXSetZMode(1, 3, 1);
-    if (((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() != 1 && ((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() != 2)
-        owner->v_0x054()->v_0x088();
-    owner->v_0x04C()->v_0x098();
-    if (((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() != 1 && ((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() != 2)
-        owner->v_0x034()->v_0x148();
-    if (owner->v_0x048()->v_0x100())
-        owner->v_0x048()->v_0x024();
-    if (owner->v_0x04C()->v_0x010())
-        owner->v_0x03C()->v_0x110();
+    if (((HkbKbWrapped*)owner)->v_0x0F0() != 1 && ((HkbKbWrapped*)owner)->v_0x0F0() != 2)
+        getGuiPart()->v_0x088();
+    getToolbar()->v_0x098();
+    if (((HkbKbWrapped*)owner)->v_0x0F0() != 1 && ((HkbKbWrapped*)owner)->v_0x0F0() != 2)
+        getPanel()->v_0x148();
+    if (getPredictWidget()->v_0x100())
+        getPredictWidget()->v_0x024();
+    if (getToolbar()->v_0x010())
+        getKeyboard()->v_0x110();
     else
-        owner->v_0x040()->v_0x03C();
-    if (owner->v_0x050()->v_0x0B8())
-        owner->v_0x050()->v_0x0A4();
-    if (owner->v_0x044()->v_0x0D8())
-        owner->v_0x044()->v_0x0D0();
+        getKeypad()->v_0x03C();
+    if (getSelector()->v_0x0B8())
+        getSelector()->v_0x0A4();
+    if (getSignPanel()->v_0x0D8())
+        getSignPanel()->v_0x0D0();
 }
 
 /* 0x80564CD0 (0x84): Forwards slot 0x148 of the wrapped object while its state is 1 or 2. */
-void hkbKbForward148WhileActiveC(KbObject* self)
+void HkbKbStateOpen::drawActive()
 {
-    if (((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() == 1 || ((HkbKbWrapped*)self->sub_0x04)->v_0x0F0() == 2)
-        ((HkbKbOwner*)self)->v_0x034()->v_0x148();
+    if (((HkbKbWrapped*)owner)->v_0x0F0() == 1 || ((HkbKbWrapped*)owner)->v_0x0F0() == 2)
+        getPanel()->v_0x148();
 }
 
 /* 0x80564D54 (0x534): Hands a pointer event to the parts the current mode shows and reports whether any took it;
  * when the mode flag changed underneath, re-arms the wrapped object and the parts for the new mode. */
-s32 hkbKbDispatchPointer(KbObject* self, s32 key, f32 x, f32 y, s32 arg_b, s32 arg_c, s32 arg_d)
+s32 HkbKbStateOpen::dispatchPointer(s32 key, f32 x, f32 y, s32 arg_b, s32 arg_c, s32 arg_d)
 {
     KbArgs args;
-    u32 mode = ((HkbKbOwner*)self)->v_0x04C()->v_0x010();
+    u32 mode = getToolbar()->v_0x010();
     s32 handled_list;
     s32 handled_mode;
     s32 handled_panel;
@@ -1523,35 +1513,35 @@ s32 hkbKbDispatchPointer(KbObject* self, s32 key, f32 x, f32 y, s32 arg_b, s32 a
     args.b = arg_b;
     args.c = arg_c;
     args.d = arg_d;
-    if (((HkbKbOwner*)self)->v_0x050()->v_0x0B8())
-        return ((HkbKbOwner*)self)->v_0x050()->child_0x1C.v_0x020(key, x, y, arg_b, arg_c, arg_d, &args);
-    ((HkbKbOwner*)self)->v_0x034()->v_0x220(key, arg_b, arg_c, arg_d, &args);
-    if (((HkbKbOwner*)self)->v_0x044()->v_0x0D8())
-        return ((HkbKbOwner*)self)->v_0x044()->v_0x0E0(key, x, y, arg_b, arg_c, arg_d, &args);
+    if (getSelector()->v_0x0B8())
+        return getSelector()->child_0x1C.v_0x020(key, x, y, arg_b, arg_c, arg_d, &args);
+    getPanel()->v_0x220(key, arg_b, arg_c, arg_d, &args);
+    if (getSignPanel()->v_0x0D8())
+        return getSignPanel()->v_0x0E0(key, x, y, arg_b, arg_c, arg_d, &args);
     if (mode)
-        handled_mode = ((HkbKbOwner*)self)->v_0x03C()->v_0x12C(key, x, y, arg_b, arg_c, arg_d, &args);
+        handled_mode = getKeyboard()->v_0x12C(key, x, y, arg_b, arg_c, arg_d, &args);
     else
-        handled_mode = ((HkbKbOwner*)self)->v_0x040()->v_0x114(key, x, y, arg_b, arg_c, arg_d, &args);
-    handled_list = ((HkbKbOwner*)self)->v_0x04C()->child_0x14.v_0x020(key, x, y, arg_b, arg_c, arg_d, &args);
+        handled_mode = getKeypad()->v_0x114(key, x, y, arg_b, arg_c, arg_d, &args);
+    handled_list = getToolbar()->child_0x14.v_0x020(key, x, y, arg_b, arg_c, arg_d, &args);
     handled_panel = 0;
-    if (((HkbKbOwner*)self)->v_0x048()->v_0x100())
-        handled_panel = ((HkbKbOwner*)self)->v_0x048()->child_0x17F4.v_0x020(key, x, y, arg_b, arg_c, arg_d, &args);
+    if (getPredictWidget()->v_0x100())
+        handled_panel = getPredictWidget()->child_0x17F4.v_0x020(key, x, y, arg_b, arg_c, arg_d, &args);
     handled_wrapped = 0;
     if (handled_panel == 0)
-        handled_wrapped = ((HkbKbOwner*)self)->v_0x034()->v_0x224(key, x, y, arg_b, arg_c, arg_d, &args);
+        handled_wrapped = getPanel()->v_0x224(key, x, y, arg_b, arg_c, arg_d, &args);
     else
-        ((HkbKbOwner*)self)->v_0x034()->v_0x224(key, 1e39f, 1e39f, arg_b, arg_c, arg_d, &args); /* +infinity: no position */
+        getPanel()->v_0x224(key, 1e39f, 1e39f, arg_b, arg_c, arg_d, &args); /* +infinity: no position */
     handled_mode = (handled_list | handled_panel | handled_wrapped | handled_mode) != 0;
-    if (mode != ((HkbKbOwner*)self)->v_0x04C()->v_0x010()) {
-        ((HkbKbOwner*)self)->v_0x034()->v_0x018(6, 0);
-        if (!((HkbKbOwner*)self)->v_0x04C()->v_0x010() && ((HkbKbOwner*)self)->v_0x040()->v_0x040() == 3)
-            ((HkbKbOwner*)self)->v_0x048()->v_0x040(1);
+    if (mode != getToolbar()->v_0x010()) {
+        getPanel()->v_0x018(6, 0);
+        if (!getToolbar()->v_0x010() && getKeypad()->v_0x040() == 3)
+            getPredictWidget()->v_0x040(1);
         else
-            ((HkbKbOwner*)self)->v_0x048()->v_0x040(0);
-        if (((HkbKbOwner*)self)->v_0x04C()->v_0x010())
-            ((HkbKbOwner*)self)->v_0x03C()->v_0x034();
+            getPredictWidget()->v_0x040(0);
+        if (getToolbar()->v_0x010())
+            getKeyboard()->v_0x034();
         else
-            ((HkbKbOwner*)self)->v_0x040()->v_0x034();
+            getKeypad()->v_0x034();
     }
     return handled_mode;
 }
@@ -1559,72 +1549,71 @@ s32 hkbKbDispatchPointer(KbObject* self, s32 key, f32 x, f32 y, s32 arg_b, s32 a
 /* 0x80565288 (0x328): Hands an input record to the part the current mode selects and, when the mode flag
  * changed underneath, re-arms the wrapped object and the parts for the new mode. */
 /* untyped: the input record is passed through untouched */
-s32 hkbKbDispatchInput(KbObject* self, void* input)
+s32 HkbKbStateOpen::dispatchInput(void* input)
 {
-    u32 mode = ((HkbKbOwner*)self)->v_0x04C()->v_0x010();
+    u32 mode = getToolbar()->v_0x010();
     s32 result;
 
-    if (((HkbKbOwner*)self)->v_0x050()->v_0x0B8())
+    if (getSelector()->v_0x0B8())
         return 0;
-    ((HkbKbOwner*)self)->v_0x038()->v_0x020(input);
-    if (((HkbKbOwner*)self)->v_0x044()->v_0x0D8())
-        return ((HkbKbOwner*)self)->v_0x044()->v_0x0E4(input);
+    getInput()->v_0x020(input);
+    if (getSignPanel()->v_0x0D8())
+        return getSignPanel()->v_0x0E4(input);
     if (mode)
-        result = ((HkbKbOwner*)self)->v_0x03C()->v_0x130(input);
+        result = getKeyboard()->v_0x130(input);
     else
-        result = ((HkbKbOwner*)self)->v_0x040()->v_0x118(input);
-    if (mode != ((HkbKbOwner*)self)->v_0x04C()->v_0x010()) {
-        ((HkbKbOwner*)self)->v_0x034()->v_0x018(6, 0);
-        if (!((HkbKbOwner*)self)->v_0x04C()->v_0x010() && ((HkbKbOwner*)self)->v_0x040()->v_0x040() == 3)
-            ((HkbKbOwner*)self)->v_0x048()->v_0x040(1);
+        result = getKeypad()->v_0x118(input);
+    if (mode != getToolbar()->v_0x010()) {
+        getPanel()->v_0x018(6, 0);
+        if (!getToolbar()->v_0x010() && getKeypad()->v_0x040() == 3)
+            getPredictWidget()->v_0x040(1);
         else
-            ((HkbKbOwner*)self)->v_0x048()->v_0x040(0);
-        if (((HkbKbOwner*)self)->v_0x04C()->v_0x010())
-            ((HkbKbOwner*)self)->v_0x03C()->v_0x034();
+            getPredictWidget()->v_0x040(0);
+        if (getToolbar()->v_0x010())
+            getKeyboard()->v_0x034();
         else
-            ((HkbKbOwner*)self)->v_0x040()->v_0x034();
-        ((HkbKbOwner*)self)->v_0x034()->v_0x228(input);
+            getKeypad()->v_0x034();
+        getPanel()->v_0x228(input);
     }
     return result;
 }
 
-void fn_805655B0(KbObject* self) { ((HkbKbWrapped*)self->sub_0x04)->v_0x070(); }
 
 /* 0x805655C4 (0x604): Puts every animated pane at its end: the wrapped keyboard's panel while it is active,
  * otherwise at the sliding parts' end y and alpha; then hands the parts the mode's focus. */
-void hkbKbAnimFinishPanes(HkbKbAnimView* self)
+void HkbKbStateOpen::enter()
 {
-    if (self->wrapped->v_0x0F0() == 1 || self->wrapped->v_0x0F0() == 2) {
-        hbmKbCursorSetMode(((HkbKbOwner*)self)->v_0x034(), 2);
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane,
+    if (((HkbKbWrapped*)owner)->v_0x0F0() == 1 || ((HkbKbWrapped*)owner)->v_0x0F0() == 2) {
+        hbmKbCursorSetMode(getPanel(), 2);
+        hkbPaneSetTranslate(getPanel()->child_0x1A04.getLayout()->mpRootPane,
                             HkbPoint(0.0f, hkbKbPanelY[1]));
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, 255);
+        hkbPaneSetAlpha(getPanel()->child_0x1A04.getLayout()->mpRootPane, 255);
     } else {
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane,
+        hkbPaneSetTranslate(getPanel()->child_0x1A04.getLayout()->mpRootPane,
                             HkbPoint(0.0f, hkbKbSlideY[1]));
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, hkbKbAlpha[1]);
+        hkbPaneSetAlpha(getPanel()->child_0x1A04.getLayout()->mpRootPane, hkbKbAlpha[1]);
     }
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x03C()->child_0x4C.getLayout()->mpRootPane,
+    hkbPaneSetTranslate(getKeyboard()->child_0x4C.getLayout()->mpRootPane,
                         HkbPoint(0.0f, hkbKbSlideY[1]));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x040()->child_0x34.getLayout()->mpRootPane,
+    hkbPaneSetTranslate(getKeypad()->child_0x34.getLayout()->mpRootPane,
                         HkbPoint(0.0f, hkbKbSlideY[1]));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x048()->child_0x17F4.getLayout()->mpRootPane,
+    hkbPaneSetTranslate(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane,
                         HkbPoint(0.0f, hkbKbSlideY[1]));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x04C()->v_0x0B4(), HkbPoint(0.0f, hkbKbSlideY[1] / 3.0f));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x04C()->v_0x0B0(), HkbPoint(0.0f, -hkbKbSlideY[1] / 3.0f));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x054()->child_0x04.getLayout()->mpRootPane, HkbPoint(0.0f, 0.0f));
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x03C()->child_0x4C.getLayout()->mpRootPane, hkbKbAlpha[1]);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x040()->child_0x34.getLayout()->mpRootPane, hkbKbAlpha[1]);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x048()->child_0x17F4.getLayout()->mpRootPane, hkbKbAlpha[1]);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x04C()->v_0x0B4(), hkbKbAlpha[1]);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x04C()->v_0x0B0(), hkbKbAlpha[1]);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x054()->child_0x04.getLayout()->mpRootPane, hkbKbAlpha[1]);
-    ((HkbKbOwner*)self)->v_0x03C()->v_0x034();
-    ((HkbKbOwner*)self)->v_0x040()->v_0x034();
-    if (((HkbKbOwner*)self)->v_0x04C()->v_0x010()) {
-        ((HkbKbOwner*)self)->v_0x03C()->v_0x034();
+    hkbPaneSetTranslate(getToolbar()->v_0x0B4(), HkbPoint(0.0f, hkbKbSlideY[1] / 3.0f));
+    hkbPaneSetTranslate(getToolbar()->v_0x0B0(), HkbPoint(0.0f, -hkbKbSlideY[1] / 3.0f));
+    hkbPaneSetTranslate(getGuiPart()->child_0x04.getLayout()->mpRootPane, HkbPoint(0.0f, 0.0f));
+    hkbPaneSetAlpha(getKeyboard()->child_0x4C.getLayout()->mpRootPane, hkbKbAlpha[1]);
+    hkbPaneSetAlpha(getKeypad()->child_0x34.getLayout()->mpRootPane, hkbKbAlpha[1]);
+    hkbPaneSetAlpha(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane, hkbKbAlpha[1]);
+    hkbPaneSetAlpha(getToolbar()->v_0x0B4(), hkbKbAlpha[1]);
+    hkbPaneSetAlpha(getToolbar()->v_0x0B0(), hkbKbAlpha[1]);
+    hkbPaneSetAlpha(getGuiPart()->child_0x04.getLayout()->mpRootPane, hkbKbAlpha[1]);
+    getKeyboard()->v_0x034();
+    getKeypad()->v_0x034();
+    if (getToolbar()->v_0x010()) {
+        getKeyboard()->v_0x034();
     } else {
-        ((HkbKbOwner*)self)->v_0x040()->v_0x034();
+        getKeypad()->v_0x034();
     }
 }
 
@@ -1632,44 +1621,44 @@ void hkbKbAnimFinishPanes(HkbKbAnimView* self)
 #pragma global_optimizer off
 /* 0x80565BC8 (0x550): Puts every animated pane at the hide animation's current frame (the show curve run back over
  * 30 frames), then marks the animation finished. */
-void hkbKbAnimApplyHide(HkbKbAnimView* self)
+void HkbKbStateClosing::refreshParts()
 {
     f32 y;
     u8 alpha;
     f32 panelY;
 
-    if (30.0f <= self->frame) {
-        self->wrapped->v_0x0E4(1);
+    if (30.0f <= frame) {
+        ((HkbKbWrapped*)owner)->v_0x0E4(1);
     }
-    ((HkbKbOwner*)self)->v_0x034()->v_0x14C();
-    y = hbmHermite(self->frame, 0.0f, hkbKbSlideY[1], 0.0f, 30.0f, hkbKbSlideY[0], 0.0f);
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x03C()->child_0x4C.getLayout()->mpRootPane, HkbPoint(0.0f, y));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x040()->child_0x34.getLayout()->mpRootPane, HkbPoint(0.0f, y));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x048()->child_0x17F4.getLayout()->mpRootPane, HkbPoint(0.0f, y));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x04C()->v_0x0B4(), HkbPoint(0.0f, y / 3.0f));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x04C()->v_0x0B0(), HkbPoint(0.0f, -y / 3.0f));
-    hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x054()->child_0x04.getLayout()->mpRootPane, HkbPoint(0.0f, 0.0f));
-    alpha = hbmHermite(self->frame, 0.0f, hkbKbAlpha[1], 0.0f, 30.0f, hkbKbAlpha[0], 0.0f);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x03C()->child_0x4C.getLayout()->mpRootPane, alpha);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x040()->child_0x34.getLayout()->mpRootPane, alpha);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x048()->child_0x17F4.getLayout()->mpRootPane, alpha);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x04C()->v_0x0B4(), alpha);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x04C()->v_0x0B0(), alpha);
-    hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x054()->child_0x04.getLayout()->mpRootPane, alpha);
-    switch (self->wrapped->v_0x0F0()) {
+    getPanel()->v_0x14C();
+    y = hbmHermite(frame, 0.0f, hkbKbSlideY[1], 0.0f, 30.0f, hkbKbSlideY[0], 0.0f);
+    hkbPaneSetTranslate(getKeyboard()->child_0x4C.getLayout()->mpRootPane, HkbPoint(0.0f, y));
+    hkbPaneSetTranslate(getKeypad()->child_0x34.getLayout()->mpRootPane, HkbPoint(0.0f, y));
+    hkbPaneSetTranslate(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane, HkbPoint(0.0f, y));
+    hkbPaneSetTranslate(getToolbar()->v_0x0B4(), HkbPoint(0.0f, y / 3.0f));
+    hkbPaneSetTranslate(getToolbar()->v_0x0B0(), HkbPoint(0.0f, -y / 3.0f));
+    hkbPaneSetTranslate(getGuiPart()->child_0x04.getLayout()->mpRootPane, HkbPoint(0.0f, 0.0f));
+    alpha = hbmHermite(frame, 0.0f, hkbKbAlpha[1], 0.0f, 30.0f, hkbKbAlpha[0], 0.0f);
+    hkbPaneSetAlpha(getKeyboard()->child_0x4C.getLayout()->mpRootPane, alpha);
+    hkbPaneSetAlpha(getKeypad()->child_0x34.getLayout()->mpRootPane, alpha);
+    hkbPaneSetAlpha(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane, alpha);
+    hkbPaneSetAlpha(getToolbar()->v_0x0B4(), alpha);
+    hkbPaneSetAlpha(getToolbar()->v_0x0B0(), alpha);
+    hkbPaneSetAlpha(getGuiPart()->child_0x04.getLayout()->mpRootPane, alpha);
+    switch (((HkbKbWrapped*)owner)->v_0x0F0()) {
     case 1:
     case 2:
-        panelY = hbmHermite(self->frame, 0.0f, hkbKbPanelY[1], 0.0f, 30.0f, hkbKbPanelY[0], 0.0f);
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane,
+        panelY = hbmHermite(frame, 0.0f, hkbKbPanelY[1], 0.0f, 30.0f, hkbKbPanelY[0], 0.0f);
+        hkbPaneSetTranslate(getPanel()->child_0x1A04.getLayout()->mpRootPane,
                             HkbPoint(0.0f, panelY));
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, 255);
+        hkbPaneSetAlpha(getPanel()->child_0x1A04.getLayout()->mpRootPane, 255);
         break;
     default:
-        hkbPaneSetTranslate(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, HkbPoint(0.0f, y));
-        hkbPaneSetAlpha(((HkbKbOwner*)self)->v_0x034()->child_0x1A04.getLayout()->mpRootPane, alpha);
+        hkbPaneSetTranslate(getPanel()->child_0x1A04.getLayout()->mpRootPane, HkbPoint(0.0f, y));
+        hkbPaneSetAlpha(getPanel()->child_0x1A04.getLayout()->mpRootPane, alpha);
         break;
     }
-    self->frame = 30.0f;
+    frame = 30.0f;
 }
 #pragma pop
 
@@ -1677,17 +1666,17 @@ void hkbKbAnimApplyHide(HkbKbAnimView* self)
 #pragma global_optimizer off
 /* 0x80566118 (0xB0): Rewinds the animation; while the wrapped keyboard is active it puts the cursor in mode 3 and
  * runs the wrapped keyboard's slot 0xDC, otherwise the wrapped keyboard's slot 0x13C. */
-void hkbKbAnimRewindCursor3(HkbKbAnimView* self)
+void HkbKbStateClosing::enter()
 {
-    self->frame = 0.0f;
-    switch (self->wrapped->v_0x0F0()) {
+    frame = 0.0f;
+    switch (((HkbKbWrapped*)owner)->v_0x0F0()) {
     case 1:
     case 2:
-        hbmKbCursorSetMode(((HkbKbOwner*)self)->v_0x034(), 3);
-        self->wrapped->v_0x0DC();
+        hbmKbCursorSetMode(getPanel(), 3);
+        ((HkbKbWrapped*)owner)->v_0x0DC();
         break;
     default:
-        ((HkbKbOwner*)self)->v_0x034()->v_0x13C();
+        getPanel()->v_0x13C();
         break;
     }
 }
@@ -1695,20 +1684,6 @@ void hkbKbAnimRewindCursor3(HkbKbAnimView* self)
 
 void fn_805661C8(KbObject* self) { (void)self; }
 
-void fn_805661D4(KbObject* self) { (void)self; }
-
-s32 fn_805661D8(KbObject* self) { (void)self; return 3; }
-
-void fn_805661E0(KbObject* self) { (void)self; }
-
-s32 fn_805661E4(KbObject* self) { (void)self; return 2; }
-
 /* The five deleting destructors of the state classes (0x805661EC, 0x8056622C, 0x80566280, 0x805662C0, 0x80566300) and
  * the static initialiser (0x80566340) are the compiler's: HkbKbState's inline destructors and the four state objects. */
-s32 fn_8056626C(KbObject* self) { (void)self; return 1; }
-
-void fn_80566274(KbObject* self) { (void)self; }
-
-s32 fn_80566278(KbObject* self) { (void)self; return 0; }
-
 }

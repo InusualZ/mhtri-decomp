@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (328)
+## Ideas that work (329)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -337,6 +337,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 349 | [Check for a third callback argument when the base stays in r5](349-callback-base-register.md) | works | source-shape, allocator | A callback receives two field addresses in r3 and r4. Retail keeps their base in r5 and uses r6 for the callback table. |
 | 350 | [Under a function-wide dont_inline, return the handle temporary from the callee as a POD struct](350-under-a-function-wide.md) | works | pragma, source-shape, allocator | A class temporary built from a callee's u32 result becomes a `bl __ct__` once the caller has to compile under `#pragma dont_inline on` |
 | 351 | [A virtual destructor takes its slot from declaration order: declare it before the other virtuals](351-virtual-destructor-takes-its.md) | works | vtable | A virtual destructor call loads slot 0x0C where retail loads 0x08, and the row is otherwise identical |
+| 352 | [A base class with no key function gets a weak table the static initialiser loads by name](352-base-class-with-no.md) | works | vtable, data | A static initialiser loads a base class's table off the `.data` section anchor where retail loads it by its own name (`lis __vt__X@ha`) |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
