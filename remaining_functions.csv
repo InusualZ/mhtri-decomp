@@ -583,7 +583,6 @@ size_bytes,unit,function,match_percent,address
 656,lobby/lb_server_sel_trans,lb_screen26_step,99.6342,0x803C59A0
 656,sound/fn_800D7F54,se_hit_bank_req,99.5976,0x800DC0A8
 660,homebutton/hbm_text_panel,hbmPanelUpdate,96.2424,0x80546310
-664,Pl/pl_motion,scene_area_change_step,99.6386,0x8028D2DC
 664,fn_80059550,save_msg_text_draw,97.4398,0x8005A648
 664,sound/fn_800D7F54,se_fishing_cast,73.2831,0x800DB044
 668,Pl/pl_act,fn_80279C20,99.4012,0x80279C20
@@ -884,12 +883,8 @@ size_bytes,unit,function,match_percent,address
 1432,lobby/lb_pane_ui,fn_801EDC4C,99.8743,0x801EDC4C
 1436,g3d/g3d_draw,PrepareIndMtxOp__Q24nw4r3g3dFQ34nw4r3g3d6ResMatQ34nw4r3g3d7ResNodeQ34nw4r3g3d6ResShp,99.9777,0x800777B0
 1436,lobby/lb_quest_ui,lb_kitchen_meal_serve,99.415,0x80390984
-1444,USB/usb,__CtrlMsgInt,98.338,0x804E57C0
-1452,lobby/lb_equip_page,pl_rig_kind0_pose,95.2672,0x80227354
-1456,Pl/pl_motion,quest_scene_load,99.5604,0x8028C6CC
-1460,AX/AXFXReverbStdExp,AXFXReverbStdExpCallback,91.9343,0x80476120
-1460,Pl/pl_coll,coll_line_check,99.0548,0x80293A88
-1460,lobby/lb_quest_ui,lb_kitchen_step,99.6301,0x80390F20
+1452,lobby/lb_equip_page,pl_rig_kind0_pose,99.876,0x80227354
+1460,AX/AXFXReverbStdExp,AXFXReverbStdExpCallback,96.9315,0x80476120
 1476,lobby/lb_quest_screen,quest_area_spawn_apply,97.8049,0x803A8128
 1484,KPAD/kpad,calc_dpd_variable,99.973,0x804BEAE0
 1484,quest/arenatask,arena_task,98.0701,0x804463C4
