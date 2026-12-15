@@ -106,7 +106,8 @@
  * SHAPES. lb_dye_inner_draw: `count` is a `u32` holding `fn_801F3EDC`'s page count (a few tens at most); the loop bound
  *   narrows it with `(u16)` as retail does.
  * SHAPES. `lb_equip_box_wear_step` declares `entry` after `id` (regsim plan 1); `lb_color_pane_draw` takes the hill-climbed declaration order.
- * SHAPES. `fn_801EDC4C` and `lb_box_lists_draw` declare their locals in the order the declaration hill-climb measured best.
+ * SHAPES. The digit pane passes the slot count directly to all four searches. A shared count local swaps
+ *   r26 and r27 in the first search and takes r29 in the last. lb_box_lists_draw uses the measured local order.
  * SHAPES. lb_box_menu_draw: `str` is an `s32` (a string id, -1 or 0xC7..0xCD; s16 reads 98.51, s32 98.91, size 2172 vs target 2176 both ways).
  * SHAPES. `lb_entry_pane_scroll_refresh` and `lb_my_set_list_draw` declare their locals in the order the declaration hill-climb measured best.
  * SHAPES. `lb_entry_pane_scroll_refresh` compares the two range offsets as u32 and promotes kind to s32 for the
@@ -1207,7 +1208,6 @@ extern "C" s32 fn_801EDC4C(LbDigitPane* self, LbListPane* list)
     s32 result;
     u16 value;
     s16 index;
-    s32 limit;
     LbItemDb* db;
     s16 move;
     s32 free;
@@ -1230,14 +1230,14 @@ extern "C" s32 fn_801EDC4C(LbDigitPane* self, LbListPane* list)
             self->pick_max_0x16 = index;
             if (index > 0) {
                 entry = &lobby_world_block->slots_0x180[self->cursor_0x1A];
-                limit = userdata_item_slot_count(lobby_world_block);
-                move = item_pair_index_find(entry->id, userdata_equip_item_slots_get(lobby_world_block), limit);
+                move = item_pair_index_find(entry->id,
+                    userdata_equip_item_slots_get(lobby_world_block), userdata_item_slot_count(lobby_world_block));
                 list->entry_max_0x022 = move;
                 list->item_id_0x024 = entry->id;
                 if (move < 0) {
                     self->phase_0x00 += 1;
-                    limit = userdata_item_slot_count(lobby_world_block);
-                    free = item_pair_index_find(0, userdata_equip_item_slots_get(lobby_world_block), limit);
+                    free = item_pair_index_find(0,
+                        userdata_equip_item_slots_get(lobby_world_block), userdata_item_slot_count(lobby_world_block));
                     if (free >= 0) {
                         if (list->side_0x005 == 1 && *GetItemData(list->item_id_0x024) == 1) {
                             extra = item_pair_index_find(0, &userdata_equip_item_slots_get(lobby_world_block)[0x18], 8);
@@ -1310,16 +1310,15 @@ extern "C" s32 fn_801EDC4C(LbDigitPane* self, LbListPane* list)
                             &userdata_pouch_get(lobby_world_block, list->side_0x005)[list->entry_max_0x022], 1, 1, 0);
                 item_box_slot_take(&lobby_world_block->slots_0x180[0], self->cursor_0x1A, -self->pick_count_0x18);
             }
-            limit = userdata_item_slot_count(lobby_world_block);
-            list->entry_max_0x022 = item_pair_index_find(id, userdata_equip_item_slots_get(lobby_world_block), limit);
+            list->entry_max_0x022 = item_pair_index_find(id,
+                userdata_equip_item_slots_get(lobby_world_block), userdata_item_slot_count(lobby_world_block));
             list->row_sub_0x016 = list->entry_max_0x022 / 8;
             self->phase_0x00 += 1;
             sysSE_stop(5);
             break;
         case 2:
-            limit = userdata_item_slot_count(lobby_world_block);
             if (item_pair_index_find(lobby_world_block->slots_0x180[self->cursor_0x1A].id,
-                            userdata_equip_item_slots_get(lobby_world_block), limit) < 0) {
+                            userdata_equip_item_slots_get(lobby_world_block), userdata_item_slot_count(lobby_world_block)) < 0) {
                 self->phase_0x00 -= 1;
             } else {
                 self->phase_0x00 = 0;
