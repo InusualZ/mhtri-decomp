@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (339)
+## Ideas that work (340)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -348,6 +348,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 360 | [Same-size code with a float converted from another register: the call passes its arguments in the wrong order](360-same-size-code-with.md) | works | source-shape | The code has retail's size and instructions, but the `xoris`/`lfd` integer-to-float conversion reads a different argument register |
 | 361 | [A swapped scratch register beside a call made through a function-pointer cast: the cast hides an argument](361-swapped-scratch-register-beside.md) | works | source-shape, process | Two scratch registers are exchanged before a call that the source makes through a cast to another function type |
 | 362 | [Only one of two loops re-reads its value: turn common subexpressions off and hold the other loop's value in a local](362-only-one-of-two.md) | works | pragma, source-shape | Retail loads `*p` again in the body of one loop, but not in another loop of the same function; ours loads it once in both |
+| 363 | [A quotient of two differences loads the wrong object first: write both through the type's inline accessor](363-quotient-of-two-differences.md) | works | source-shape | `(a.right - a.left) / (b.right - b.left)` loads the fields of `a` first where retail loads those of `b` |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
