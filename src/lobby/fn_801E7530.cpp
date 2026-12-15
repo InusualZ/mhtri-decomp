@@ -35,8 +35,8 @@
  *    the offset to the base each pass; ours stores one zero through a strength-reduced pointer (struct copy, inline
  *    setter, chained stores and a flat u16 index measured, none closer);
  *  - `lb_farm_seed_ck`: ours folds `seed >= 8 && seed < 12` into one `subi`/`cmplwi` range test; retail keeps two
- *    compares (nested ifs, an else-if chain, `<= 11`, `||` early-out and `u32` compares measured, none closer; the
- *    `level` join also keeps an extra `clrlwi` before the `cmplw`);
+ *    compares (nested ifs, an else-if chain, `<= 11`, `||` early-out and `u32` compares measured, none closer; a `u32`
+ *    `level` with `(u8)(level + 1)` removed the extra `clrlwi` of the join, 94.81 -> 96.28, the function is now 4 B short);
  *  - `lb_deli_screen_draw`: retail loads the hold count after the panel/string arguments of `lb_help_num_put`;
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
  *  - `lb_hunt_info_draw`: retail adds the variant row offset before the table base (`add rX, t, base`);
@@ -1491,14 +1491,14 @@ s8 lb_farm_seed_ck(const LbFarmPlot* plot, u8 seed)
 {
     s32 result = 0;
     const LbFarmSeedRow* row = &lb_farm_seed_rows[seed];
-    u8 level;
+    u32 level;
 
     if (LB_USER_DATA->zenny_0x3F04 < row->price_0x2) {
         result = 2;
     }
     level = plot->level_0x2;
     if (plot->grade_0x1 == 3) {
-        level++;
+        level = (u8)(level + 1);
     }
     if (level < row->level_0x0) {
         result = -1;

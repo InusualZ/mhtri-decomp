@@ -157,7 +157,7 @@ size_bytes,unit,function,match_percent,address
 232,enemy/em004_act,em004_route_points_get,99.4828,0x801CA170
 232,hud/cockpit,ainpc_page_select_button_ck,98.2759,0x802DCA14
 232,hud/cockpit_quest,quest_targets_update_a,96.5517,0x802E8BA4
-232,lobby/fn_801E7530,lb_farm_seed_ck,94.8103,0x801E9E50
+232,lobby/fn_801E7530,lb_farm_seed_ck,96.2759,0x801E9E50
 232,menu/menu_row,note_slot_cursor_step,99.8276,0x8034C1D0
 232,mh3_pad,stage_map_set,96.2069,0x80040DE8
 236,AX/AXOut,__AXOutInitDSP,87.7627,0x804701C0
@@ -183,7 +183,6 @@ size_bytes,unit,function,match_percent,address
 256,enemy/em034_prog,fn_801B63E8,98.4375,0x801B63E8
 256,enemy/enemy_control,emc_joint_cache_fill,90.8594,0x801447F0
 256,homebutton/hbm_kb_cursor,hbmKbCursorDrawFooter,99.6875,0x80568FF0
-256,lobby/fn_80212810,lb_text_center_print,93.0625,0x8021555C
 256,lobby/lb_companion_ui,lb_s13_entry_list_draw,93.75,0x8033E21C
 256,stage/shell,pull_shell_work__FUl,97.3438,0x802AA764
 256,userdata_item,userdata_item_consume,96.875,0x8004B200

@@ -27,8 +27,7 @@
  *   - `lb_seisan_row_flags_get`: retail joins the blade and gun unlock bytes in r0 and narrows once (`clrlwi` before the
  *     `extsh` argument), ours loads each arm into r4 (a ternary, a u32 local and `(u8)` casts give ours); the record pointer
  *     takes r28 where retail has r29.
- *   - register colouring or scheduling only: `lb_text_center_print` (retail loads `spr.width` before `spr.pos.x`),
- *     `lb_list_draw_ex`, `lb_item_window_draw`, `lb_seisan_row_flags_get`, `lb_kakou_weapon_flags_get`,
+ *   - register colouring or scheduling only: `lb_list_draw_ex`, `lb_item_window_draw`, `lb_seisan_row_flags_get`, `lb_kakou_weapon_flags_get`,
  *     `lb_kakou_icon_build`, `lb_gun_recipe_material_flags_get`,
  *     `lb_kakou_source_draw`.
  *   - this unit's views of foreign records (`LbArmorView`, `LbArmorExView`, `LbBladeView`, `LbGunView` over the Pl rows,
@@ -48,8 +47,8 @@
  *   previous row taken before the `-1` test (the row walkers); flags built with `|=` from a zeroed byte; a kept `bool`
  *   for the values passed to `GetMenuFontColor`; a `continue`/`break` switch instead of retail's goto-shaped material
  *   filter (lb_seisan_materials_get).
- * RESIDUALS. mwcc-debugger dump, `lb_text_center_print`: regsim 8/8 callee-saved, 9/11 volatile, best plan cost 0;
- *            first divergence insn 21: retail `lha r0, 0x14(r1)` vs ours `lha r6, 0xc(r1)`
+ * SHAPES. `lb_text_center_print` sums the centre as `(spr.width >> 1) + (ofs->x + spr.pos.x)` (width, offset, position: retail's
+ *   load order; the other orderings of the three terms measured lower), 93.06 -> 100.
  * SHAPES. lb_seisan_row_flags_get: `cond` is a `u16` (it holds the u8 unlock byte of the blade or gun row, passed on to
  *   an `s16` parameter; row 99.02 %).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_kakou_source_draw: scope 3
@@ -1764,8 +1763,8 @@ void lb_text_center_print(u16 id, s8* str, s16 color, s16 size, const _mh_ivec2_
 
     font_set_size(size, size);
     spr_data_copy(&spr, get_lsp_data(id, NULL));
-    x = menu_text_block_center_x((char*)str, (s16)(spr.pos.x + ((spr.width >> 1) + ofs->x)), size, &lines);
-    y = spr.pos.y + ((spr.height >> 1) + ofs->y);
+    x = menu_text_block_center_x((char*)str, (s16)((spr.width >> 1) + (ofs->x + spr.pos.x)), size, &lines);
+    y = (spr.height >> 1) + (ofs->y + spr.pos.y);
     y -= (s16)(lines * (size >> 1));
     if (rgba == 0) {
         font_color_set(color);
