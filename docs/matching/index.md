@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (337)
+## Ideas that work (339)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -346,6 +346,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 358 | [A masked field plus a value scaled from its own low byte: compute the value first, then clear and add in place](358-masked-field-plus-a.md) | works | source-shape, allocator | `x = (x & MASK) + f((u8)x)` masks the high part first, where retail takes the low byte first and masks after the multiply |
 | 359 | [An element address retail sums into the base's own register: load the base into the pointer, then add the index in place](359-element-address-retail-sums.md) | works | source-shape, allocator | Retail forms `&base[i]` with `add rB,rB,rI`, over the loaded base; ours adds into a fresh register, and nothing else differs |
 | 360 | [Same-size code with a float converted from another register: the call passes its arguments in the wrong order](360-same-size-code-with.md) | works | source-shape | The code has retail's size and instructions, but the `xoris`/`lfd` integer-to-float conversion reads a different argument register |
+| 361 | [A swapped scratch register beside a call made through a function-pointer cast: the cast hides an argument](361-swapped-scratch-register-beside.md) | works | source-shape, process | Two scratch registers are exchanged before a call that the source makes through a cast to another function type |
+| 362 | [Only one of two loops re-reads its value: turn common subexpressions off and hold the other loop's value in a local](362-only-one-of-two.md) | works | pragma, source-shape | Retail loads `*p` again in the body of one loop, but not in another loop of the same function; ours loads it once in both |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
