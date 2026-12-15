@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (340)
+## Ideas that work (342)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -349,6 +349,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 361 | [A swapped scratch register beside a call made through a function-pointer cast: the cast hides an argument](361-swapped-scratch-register-beside.md) | works | source-shape, process | Two scratch registers are exchanged before a call that the source makes through a cast to another function type |
 | 362 | [Only one of two loops re-reads its value: turn common subexpressions off and hold the other loop's value in a local](362-only-one-of-two.md) | works | pragma, source-shape | Retail loads `*p` again in the body of one loop, but not in another loop of the same function; ours loads it once in both |
 | 363 | [A quotient of two differences loads the wrong object first: write both through the type's inline accessor](363-quotient-of-two-differences.md) | works | source-shape | `(a.right - a.left) / (b.right - b.left)` loads the fields of `a` first where retail loads those of `b` |
+| 364 | [A local whose stack slot lies below the call temporaries belongs to an inlined helper: write the helper](364-local-whose-stack-slot.md) | works | source-shape, allocator | An address-taken local sits at the top of the small stack slots in ours and at the bottom in retail, below the temporaries of by-value arguments |
+| 365 | [The loads of a three-term sum follow the grouping of its terms: try the parenthesisations, not only the order](365-loads-of-a-three.md) | works | source-shape | `a + (b + c)` with two memory operands loads them in another order than retail, and swapping operands inside one grouping does not help |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
