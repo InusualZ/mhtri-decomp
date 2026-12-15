@@ -34,8 +34,11 @@
  *  - `pl_coll_shape_hits`: retail keeps `count * 0x18` across the floor-kind `if` and recomputes it for `count++`;
  *    ours does the opposite (`opt_common_subs off` -63 B, `count++` split out -16 B).
  *  - `pl_wall_slot_push`: retail reuses the edge branch's `slot * 0xC` for `pl_coll_closest_0[slot]`; ours recomputes.
- *  - register colouring only (declaration orders hill-climbed, no gain): `coll_wall_slide`, `coll_line_check`,
+ *  - register colouring only (declaration orders hill-climbed, no gain): `coll_wall_slide`,
  *    `pl_coll_sweep_ck`, `findInterSection3`, `em_coll_shape_hits`.
+ * SHAPES. `coll_line_check` receives `from` before `to`: the retail subtraction uses the vector in r4
+ *   minus the vector in r3 at entry. The two grid passes have separate loop counters, and the local
+ *   declaration order reproduces the saved registers for the grid cell, hit count and loop values.
  * SHAPES. Locals are declared in retail's construction order: a box or plane right before its first use, a slide
  *   work after the vectors; `PlSlideWork::ends` is an array (its constructor loops), `PlBodySegment` has no
  *   constructor of its own (the implicit one constructs its two ends).  `pl_hit_box_set`/`pl_land_copy` copy through
@@ -196,7 +199,7 @@ s32 stage_water_surface_get(VEC3* pos, u8 flag, u16* hit_layer, f32* out, u32 ki
 void pl_area_ground_probe(VEC3* pos, u8 flag, LandData* land, u32 kind);
 void vec3_scale_inv(VEC3* v, f32 divisor);
 s32 coll_wall_slide(VEC3* to, VEC3* from, f32 radius, VEC3* pos, u32 kind, u16 layers, u8 mode, u8 area);
-s32 coll_line_check(VEC3* to, VEC3* from, f32 radius, VEC3* hit, u8 flags, u32 kind, u8 area, u16 layers);
+s32 coll_line_check(VEC3* from, VEC3* to, f32 radius, VEC3* hit, u8 flags, u32 kind, u8 area, u16 layers);
 void pl_coll_shape_set(_PLW* self, u8 mode, u16 layers);
 void em_coll_shape_set(_ENEMY_WORK* self, u8 mode, u16 layers);
 }
@@ -1185,7 +1188,7 @@ void vec3_scale_inv(VEC3* v, f32 divisor) {
  * polygons of area `area` (0xFF the current one) in grid A (`flags` bit 0) and grid B (bit 1); with `hit` null it
  * answers 1 on the first hit, else it collects every hit and returns `pl_line_hit_nearest`'s answer (the nearest one
  * in `hit`); -1 when the area has no land data. */
-s32 coll_line_check(VEC3* to, VEC3* from, f32 radius, VEC3* hit, u8 flags, u32 kind, u8 area, u16 layers) {
+s32 coll_line_check(VEC3* from, VEC3* to, f32 radius, VEC3* hit, u8 flags, u32 kind, u8 area, u16 layers) {
     VEC3 lo_copy;
     VEC3 lo_copy2;
     PlSlideWork work;
@@ -1197,18 +1200,22 @@ s32 coll_line_check(VEC3* to, VEC3* from, f32 radius, VEC3* hit, u8 flags, u32 k
     s32 count_y;
     s32 count_z;
     PlCollPoly* poly;
-    s32 y;
-    s32 z;
-    s32 x;
     PlCollPoly** list;
+    s32 z;
     s32 grid_x;
+    s32 y;
+    s32 x;
     s32 grid_y;
     s32 grid_z;
     s32 i;
     s32 seen_count;
     s32 collect;
-    PlLandCell* cell;
     s32 taken_count;
+    PlLandCell* cell;
+
+    s32 z_b;
+    s32 y_b;
+    s32 x_b;
 
     collect = hit != NULL;
     if (area == 0xFF) {
@@ -1280,12 +1287,12 @@ s32 coll_line_check(VEC3* to, VEC3* from, f32 radius, VEC3* hit, u8 flags, u32 k
     }
     if ((u8)flags & 2) {
         pl_land_grid_b_span(&lo, &hi, &count_x, &count_y, &count_z, cell, &start_x, &start_y, &start_z);
-        for (x = 0; x < count_x; x++) {
-            for (y = 0; y < count_y; y++) {
-                for (z = 0; z < count_z; z++) {
-                    grid_x = start_x + x;
-                    grid_y = start_y + y;
-                    grid_z = start_z + z;
+        for (x_b = 0; x_b < count_x; x_b++) {
+            for (y_b = 0; y_b < count_y; y_b++) {
+                for (z_b = 0; z_b < count_z; z_b++) {
+                    grid_x = start_x + x_b;
+                    grid_y = start_y + y_b;
+                    grid_z = start_z + z_b;
                     if (pl_land_grid_b_range_ck(grid_x, grid_y, grid_z, cell) != 1) {
                         continue;
                     }
