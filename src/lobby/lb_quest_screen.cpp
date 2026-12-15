@@ -54,9 +54,9 @@
  *   `cmplwi` from the `(u32)` switch; a plain or `(s32)` switch loses more), `note_trade_slots_draw` (the row and
  *   blink induction pointers swap r28/r30), `note_trade_offers_roll` (retail sign-extends `i` before
  *   `goods_count - i` and loads `slot_0x24` before the bonus-slot modulo), `note_trade_offer_draw` (one temp register);
- *   in the tail `quest_area_spawn_apply` (backend CSE after loop unrolling, `after-common-subexpression-elimination`
- *   following `after-loop-transforms`, keeps the six `need` words and the kind in registers for the free-slot search
- *   and the store; retail reloads them - `#pragma opt_common_subs off` only restores the kind reload),
+ *   `quest_area_spawn_apply` (saved register assignments differ from the prologue onward. Regsim's best order
+ *   reached 5/18 saved-register targets. Both free-slot scans in `need` reload the last word, while retail
+ *   retains that word and reloads the kind at the store),
  *   `quest_enemy_kill_record` (retail keeps `em_mini_kill_kind_get`'s result unmasked: its prototype returns u8,
  *   request lobby-lb-quest-screen#1; and masks `area` at the `quest_spawn_rec_find_in` call, which constant
  *   propagation drops in ours), `quest_net_kill_apply` (retail tests the element with `cmplwi 3; bgt; beq`, ours
@@ -92,7 +92,9 @@
  *            note_slot_table@l`
  * SHAPES. note_trade_open's `roll` is a `u32` (`seed % 100`, 0..99, so any width holds it; it raises the row, size off
  *   target by 4 B: 416 B against 420 B, a `u16` is 420 B).
- * SHAPES. quest_area_spawn_apply: `j` is a `u16` slot counter (0..6; s32 leaves the size at 1428, u16 reaches the target's 1476).
+ * SHAPES. quest_area_spawn_apply: the u16 slot counter gives the 1476-byte retail size, and signed bound checks
+ *   give the retail cmpwi instructions. Comparing need first fixes the duplicate-kind compare order. A cursor
+ *   puts the release loop's index increment before its pointer increment as in retail.
  */
 
 #include "types.h"
@@ -773,8 +775,8 @@ extern "C" void quest_area_spawn_apply(Q_MoveWork* work, u8 index, u8 sub) {
         } else if (em_area_entry_near_ck(entry, index, sub) == 0) {
             continue;
         }
-        if (slot->monster_0x00 == need[0] || slot->monster_0x00 == need[1] || slot->monster_0x00 == need[2] ||
-            slot->monster_0x00 == need[3] || slot->monster_0x00 == need[4] || slot->monster_0x00 == need[5]) {
+        if (need[0] == slot->monster_0x00 || need[1] == slot->monster_0x00 || need[2] == slot->monster_0x00 ||
+            need[3] == slot->monster_0x00 || need[4] == slot->monster_0x00 || need[5] == slot->monster_0x00) {
             continue;
         }
         for (j = 0; j < 6; j++) {
@@ -782,7 +784,7 @@ extern "C" void quest_area_spawn_apply(Q_MoveWork* work, u8 index, u8 sub) {
                 break;
             }
         }
-        if (j >= 6) {
+        if ((s32)j >= 6) {
             break;
         }
         need[j] = slot->monster_0x00;
@@ -793,8 +795,8 @@ extern "C" void quest_area_spawn_apply(Q_MoveWork* work, u8 index, u8 sub) {
         if (enemy->active == 0 || (enemy->field_0x1C8 & 1) != 0 || enemy->field_0x00C != 0) {
             continue;
         }
-        if (enemy->team == need[0] || enemy->team == need[1] || enemy->team == need[2] || enemy->team == need[3] ||
-            enemy->team == need[4] || enemy->team == need[5]) {
+        if (need[0] == enemy->team || need[1] == enemy->team || need[2] == enemy->team || need[3] == enemy->team ||
+            need[4] == enemy->team || need[5] == enemy->team) {
             continue;
         }
         for (j = 0; j < 6; j++) {
@@ -802,7 +804,7 @@ extern "C" void quest_area_spawn_apply(Q_MoveWork* work, u8 index, u8 sub) {
                 break;
             }
         }
-        if (j >= 6) {
+        if ((s32)j >= 6) {
             break;
         }
         need[j] = enemy->team;
@@ -815,7 +817,7 @@ extern "C" void quest_area_spawn_apply(Q_MoveWork* work, u8 index, u8 sub) {
                     break;
                 }
             }
-            if (j >= 6) {
+            if ((s32)j >= 6) {
                 add[i] = need[i];
             }
         }
@@ -845,15 +847,16 @@ extern "C" void quest_area_spawn_apply(Q_MoveWork* work, u8 index, u8 sub) {
                     break;
                 }
             }
-            if (j < 6) {
+            if ((s32)j < 6) {
                 work->kinds_0x2164[j] = add[i];
                 em_kind_release(work->kinds_0x2164[j]);
             }
         }
     }
     if (list != NULL) {
-        for (i = 0; i < n; i++) {
-            em_area_entry_release((EmAreaEntry*)list[i]);
+        QuestBossSpawn** cursor = list;
+        for (i = 0; i < n; i++, cursor++) {
+            em_area_entry_release((EmAreaEntry*)*cursor);
         }
         work_mem_free(list);
     }
