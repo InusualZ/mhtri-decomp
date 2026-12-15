@@ -2220,7 +2220,7 @@ void pl_rig_hair_parts_map(PlSeRig* rig)
             nw4r::g3d::ResNode res = pl_rig_res_mdl(model)->GetResNode(node);
             len = strlen(pl_rig_hair_part_names[part]);
 
-            if (memcmp(pl_rig_hair_part_names[part], em007_res_node_name((ResHandle*)&res), len) == 0) {
+            if (memcmp(pl_rig_hair_part_names[part], em007_res_node_name(res), len) == 0) {
                 rig->hair_part_0x9E3[node] = part;
             }
         }
@@ -2248,7 +2248,7 @@ void pl_rig_face_parts_map(PlSeRig* rig)
             nw4r::g3d::ResNode res = pl_rig_res_mdl(model)->GetResNode(node);
             s32 len = strlen(pl_rig_face_part_names[part]);
 
-            if (memcmp(pl_rig_face_part_names[part], em007_res_node_name((ResHandle*)&res), len - 1) == 0) {
+            if (memcmp(pl_rig_face_part_names[part], em007_res_node_name(res), len - 1) == 0) {
                 rig->face_part_0x9F9[node] = part;
             }
         }
@@ -2588,7 +2588,7 @@ void pl_rig_slot_node_map(PlSeRig* rig, PlSeSlot* slot, u32 index, u32 node)
 {
     nw4r::g3d::ResNode res(0);
     nw4r::g3d::ResNode own = pl_rig_res_mdl(&rig->models_0x004[index].model)->GetResNode(node);
-    nw4r::g3d::ResNode body = pl_rig_res_mdl(&rig->models_0x004[0].model)->GetResNode(em007_res_node_name((ResHandle*)&own));
+    nw4r::g3d::ResNode body = pl_rig_res_mdl(&rig->models_0x004[0].model)->GetResNode(em007_res_node_name(own));
 
     res_node_assign((ResHandle*)&res, (ResHandle*)&body);
     if (res_node_is_valid((ResHandle*)&res) != 0) {
@@ -2691,7 +2691,7 @@ void pl_rig_slot_bind(PlSeRig* rig, PlSeSlot* slot, u32 index)
         if (index - 4 <= 1) {
             for (node = 1; node < count; node++) {
                 nw4r::g3d::ResNode own = mdl->GetResNode(node);
-                if (memcmp(em007_res_node_name((ResHandle*)&own), pl_rig_node_cl, strlen(pl_rig_node_cl)) != 0) {
+                if (memcmp(em007_res_node_name(own), pl_rig_node_cl, strlen(pl_rig_node_cl)) != 0) {
                     pl_rig_slot_node_map(rig, slot, index, node);
                 }
             }

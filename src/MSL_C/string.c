@@ -18,8 +18,9 @@
  *    `beqlr` + `bne`/`blr` pair) and regsim search's exact plan declares the inner block's `a`, `b`, `p`, `q` in that order.
  * SHAPES. `strcpy` and `strcmp` copy/compare word-wise once both pointers share an alignment, using the
  *    zero-byte test `(w - 0x01010101) & ~w & 0x80808080`; the rest walk with pre-incremented byte pointers.
- * RESIDUALS. mwcc-debugger dump, `strcmp`: regsim 0/0 callee-saved, 16/18 volatile, best plan cost 0; first
- *            divergence insn 0: retail `lbz r5, 0x0(r3)` vs ours `lbz r6, 0x0(r3)`
+ * SHAPES. `strcmp` takes `off = p & 3` before the alignment test (`q & 3 == off`): 98.94 -> 99.51.
+ * RESIDUALS. `strcmp`: retail computes `q & 3` before `p & 3` (ours the reverse), and the word loop's `andc` temporary takes
+ *            r0/r6 for retail's r5/r6.
  * RESIDUALS. mwcc-debugger dump, `strtok`: regsim 0/0 callee-saved, 22/23 volatile, best plan cost 0; first
  *            divergence insn 68: retail `<DIFF_INSERT>` vs ours `stw r4, strtok_cursor@sda21`; the cursor load goes through a
  *            `start` local (`d = start - 1`); retail stores the cursor after `li r0,0` and keeps the incremented pointer in
@@ -140,8 +141,8 @@ int strcmp(const char* a, const char* b)
         return diff;
     }
     {
-        if (((u32)q & 3) == ((u32)p & 3)) {
-            u32 off = (u32)p & 3;
+        u32 off = (u32)p & 3;
+        if (((u32)q & 3) == off) {
 
             if (off != 0) {
                 u32 n;

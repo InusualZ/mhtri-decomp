@@ -61,7 +61,8 @@
  *  - `ai_npc_m2_step11_arm`: retail colours `arg` (r30) before `armed` (r29); `armed` is the only local and outnumbers
  *    the parameter (regsim: no declaration order reaches it, a `limit` copy coalesces into `arg`);
  *  - `fn_802D6A00`: retail colours `i`, `best`, `self` as the stalled nodes and the `w` base last; ours stalls the
- *    base first (regsim plan 2/7), and the closing `mask` keeps a `clrlwi` retail lacks;
+ *    base first (regsim plan 2/7); the closing mask is ORed into `field_0x3F4` in place (`|=`), which drops the trailing `clrlwi`
+ *    (97.2 -> 98.53, size 300 B = retail);
  *  - `fn_802D3F1C`: the second `hit[].result` load is a split web (r3) where retail reuses `value`'s r4; a loop
  *    over the two entries is worse;
  *  - `ai_npc_step4_arm`: the closing row read is `lhax` where retail adds the offset and loads `lha 0` (needs the
@@ -107,7 +108,7 @@
  * SHAPES. fn_802D3398 takes a scoped `#pragma opt_common_subs off` (the second loop re-reads `*row` in its body as retail does)
  *   and keeps the first loop's value in a `weight` local (`while ((weight = *walk) != 0xFFFF)`), so that loop does not re-read too.
  * RESIDUALS. mwcc-debugger dump, `fn_802D6A00`: regsim 1/7 callee-saved, 36/36 volatile, best plan cost 4; first
- *            divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`; size differs from retail (300 B vs 304 B)
+ *            divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`
  * SHAPES. fn_802D1AFC keeps `fn_802D89D4`'s result in a `u16 motion` local before the second `fn_802D40EC` call (retail moves it through r0).
  * SHAPES. fn_802D2F7C forms the motion row as `entry = (MotionEntry*)lbl_805D3AD8; entry += row;` (base first, then the scaled add).
  * SHAPES. ai_npc_item_stock_get declares `i` first after `self` (regsim's plan order; row 100 %).
@@ -11269,12 +11270,10 @@ void fn_802D6A00(struct _AINPC_W* self)
     }
     self->field_0x414 = fn_802D77DC((u8)best);
     {
-        u16 mask = self->field_0x400[0];
-
+        self->field_0x3F4 = self->field_0x400[0];
         for (i = 1; i < 4; i++) {
-            mask = mask | self->field_0x400[i];
+            self->field_0x3F4 |= self->field_0x400[i];
         }
-        self->field_0x3F4 = mask;
     }
 }
 

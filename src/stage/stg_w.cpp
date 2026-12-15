@@ -49,8 +49,8 @@
  *   - stage_part_scatter_step: retail keeps `part + k * 12` live across mhchar_res_node_get, ours
  *     re-derives it after the call.
  *   - stage_eft_strips_spawn (the two hoisted float constants swap f30/f31), stage_part_bodies_set (r27..r29
- *     permuted), stage_area_model_load_req, stage_part_joints_hide, stage_parts_check, stage_area_timer_arm,
- *     stage_area_colour_update (a 4-byte stack slot): register allocation and scheduling.
+ *     permuted), stage_area_model_load_req, stage_part_joints_hide, stage_parts_check, stage_area_timer_arm:
+ *     register allocation and scheduling.
  * SHAPES.
  *   - `stage_w` is a `StageWork` object and the three entry points `VEC3` objects, so `__sinit` constructs them.
  *     The member classes with constructors (`StageSlot`, `StageArea`, `StageAreaRow`, `StagePart`, `StageEftSeat` and
@@ -90,8 +90,8 @@
  *     retail's exits; no `goto`).
  * RESIDUALS. stage_area_timer_arm: regsim shows `bit` (r34) in r4 against retail r5 and three backend temps rotated
  *            (r37 r4/r0, r38 r0/r3, r40 r3/r4); `1u`, `bit <<= index` and an `s32 bit` do not move them.
- * RESIDUALS. mwcc-debugger dump, `stage_area_colour_update`: regsim 1/1 callee-saved, 14/14 volatile (EXACT);
- *            first divergence insn 10: retail `addi r3, r1, 0xc` vs ours `addi r3, r1, 0x10`
+ * SHAPES. `stage_area_colour_update` keeps the fog's range and colour as separate locals (`colour`, `end`, `start`, then the 4-byte
+ *   fog handle `fog`, then `handle`), the outputs of `fn_8007A1B8`; one `StageFogRec fog` put the frame slots 4 B off.
  * SHAPES. `stage_parts_seat` declares `j` and `part` first at function scope (regsim plan 1).
  */
 
@@ -3037,13 +3037,16 @@ extern "C" void stage_light_blend_set(StageBlendRec* rec, void* obj, u8 store)
 extern "C" void stage_area_colour_update(void)
 {
     StageWork* st = (StageWork*)&stage_w;
-    s32 handle;
     StageFogRec rec;
-    StageFogRec fog;
+    u32 colour;
+    f32 end;
+    f32 start;
+    s32 fog;
+    s32 handle;
 
     handle = ((nw4r::g3d::ScnRoot*)pRoot)->GetFog(0);
     stage_fog_copy(&fog, &handle);
-    fn_8007A1B8(&fog, 0, &fog.colour, &fog.end, 0, 0, &fog.start);
+    fn_8007A1B8(&fog, 0, &colour, &end, 0, 0, &start);
 
     do {
         if (GameMode_ck() == 2) {

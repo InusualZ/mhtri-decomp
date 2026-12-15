@@ -4,14 +4,14 @@
 
 #include "types.h"
 
-struct ResHandle;
+#include "g3d/g3d_resnode.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* 0x801E0A84 - the name of resource node `node`. */
-const char* em007_res_node_name(const struct ResHandle* node);
+const char* em007_res_node_name(const nw4r::g3d::ResNode& node);
 
 #ifdef __cplusplus
 }

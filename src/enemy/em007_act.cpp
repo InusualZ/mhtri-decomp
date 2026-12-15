@@ -37,8 +37,7 @@
  *   arguments, retail after), `em007_model_eft_create` (one extra `clrlwi`: the res-id argument is narrowed to u16 by the frontend (PCode
  *   dump `backend-02-after-initpcode`: `rlwinm r4,r43,0,16,31` after the `lhzx`), no cast or local removes it; the
  *   made-flag is `bool`, so its store is raw like retail's; its extab record is 0x18, retail 0x8 - the
- *   new-expression's landing pad), `em007_model_copy_bind_nodes` (the two node temporaries'
- *   stack slots swap), `em007_action_select` (retail keeps the first switch's answer in r28, ours r30),
+ *   new-expression's landing pad), `em007_action_select` (retail keeps the first switch's answer in r28, ours r30),
  *   `em007_act7_10` (the `fn_8012D3E0` answer is narrowed into r0, retail r6).
  *   Data: `Em007UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table
  *   (0x805B75B8); it is built with placement `new` over `operator new` (a new-expression adds a landing pad).
@@ -56,8 +55,8 @@
  *   local assigned first (`em007_act7_8`'s hit mask, `em007_act7_3`'s speed) and a
  *   product whose operands retail swaps takes its call result through a local (`em007_act2_10`/`7_1`/`7_11`).  The data is defined between the functions in retail
  *   order (the jump tables fall between the definitions).
- * RESIDUALS. mwcc-debugger dump, `em007_model_copy_bind_nodes`: regsim 5/5 callee-saved, 11/11 volatile (EXACT);
- *            first divergence insn 22: retail `stw r3, 0xc(r1)` vs ours `stw r3, 0x10(r1)`
+ * SHAPES. `em007_res_node_name` takes a `const ResNode&`, so `em007_model_copy_bind_nodes` and `lb_equip_page` pass the by-value
+ *   `GetResNode` result as a compiler temporary (retail's frame slots) instead of a named local.
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
  */
 
@@ -4268,13 +4267,11 @@ void em007_model_copy_bind_nodes(struct Em007EftWork* work, u8 index) {
     u32 i;
 
     for (i = 0; i < work->node_count_0x29; i++) {
-        nw4r::g3d::ResNode src = ((nw4r::g3d::ResMdl*)&work->models_0x08[index]->field_0x114)->GetResNode(i);
         nw4r::g3d::ResNode found = ((nw4r::g3d::ResMdl*)&work->copy_0x24->model_0x08->field_0x114)
-                                       ->GetResNode(em007_res_node_name((ResHandle*)&src));
+                                       ->GetResNode(em007_res_node_name(((nw4r::g3d::ResMdl*)&work->models_0x08[index]->field_0x114)->GetResNode(i)));
         res_node_assign(&node, &found);
-        nw4r::g3d::ResNode src2 = ((nw4r::g3d::ResMdl*)&work->models_0x08[index]->field_0x114)->GetResNode(i);
         ((nw4r::g3d::ResMdl*)&work->copy_0x24->model_0x08->field_0x114)
-            ->GetResNode(em007_res_node_name((ResHandle*)&src2));
+            ->GetResNode(em007_res_node_name(((nw4r::g3d::ResMdl*)&work->models_0x08[index]->field_0x114)->GetResNode(i)));
         if (res_node_is_valid((ResHandle*)&node)) {
             work->copy_0x24->nodes_0x0C[i] = res_node_mtx_id_get(&node);
         }
@@ -4282,8 +4279,8 @@ void em007_model_copy_bind_nodes(struct Em007EftWork* work, u8 index) {
 }
 
 /* 0x801E0A84 (0x3C): Returns the name of resource node `node`. */
-const char* em007_res_node_name(const struct ResHandle* node) {
-    return (const char*)em007_res_name_at((void**)node, res_node_ref(node)->mToResName);
+const char* em007_res_node_name(const nw4r::g3d::ResNode& node) {
+    return (const char*)em007_res_name_at((void**)&node, res_node_ref((const ResHandle*)&node)->mToResName);
 }
 
 /* 0x801E0AC0 (0x1C): `base + offset`, or NULL when the offset is 0. */

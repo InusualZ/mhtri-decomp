@@ -28,7 +28,7 @@
  * SHAPES. `item_box_take` holds the box capacity (a `u16` return) in an `s32`; `userdata_equip_box_rec_get` holds it in a `u16` local
  *   before the test (retail masks the index before the capacity).
  * RESIDUALS. register allocation or scheduling only (no source shape found): item_box_take, item_box_store,
- *   userdata_item_consume, userdata_equip_box_set/add/add_new, userdata_new_game_init (the arena-row loop's
+ *   userdata_equip_box_set/add/add_new, userdata_new_game_init (the arena-row loop's
  *   registers and the flag-bit loop's test), item_room_get/item_room_or_full_get (retail keeps the found count in r31).
  *   `userdata_pl_look_set`'s second slot loop steps `i++, slots++` in the `for` header (retail increments the index first).
  *   face_spr_draw / face_spr_add: retail leaves each search loop straight into the draw/queue code (a goto-shaped
@@ -46,10 +46,8 @@
  *            returns `subf r3` directly; `room = ...; return room` is unchanged and a flag with `break` scores 89.35.
  * RESIDUALS. userdata_equip_box_add: regsim's EXACT plan folds the `user + i * 12` intermediate (r40) into `rec`;
  *            retail adds in place (`add r31,r28,r0; addi r31,r31,3584`); a block-local `rec` scores 98.66.
- * RESIDUALS. userdata_item_consume: retail masks the id (`clrlwi r3,r4,16`) after the first `neg`/`extsh` of the
- *            amount; a named negated local compiles identically.
- * RESIDUALS. mwcc-debugger dump, `userdata_item_consume`: regsim 3/3 callee-saved, 3/3 volatile (EXACT, colouring is
- *            not the cause); first divergence insn 13: retail `<DIFF_INSERT>` vs ours `clrlwi r3, r4, 16`
+ * SHAPES. `userdata_item_consume` negates the amount into the parameter (`delta = -delta`) before the call that negates it back, which
+ *   orders the `neg`/`extsh` pair ahead of the id's `clrlwi`.
  */
 
 #pragma peephole off
@@ -1446,7 +1444,8 @@ extern "C" s16 userdata_item_consume(Q_UserData* user, u16 id, s16 delta)
     if (delta > 0) {
         return 0;
     }
-    rest = item_box_take(id, -(s16)-delta);
+    delta = -delta;
+    rest = item_box_take(id, -delta);
     if (rest > 0) {
         if (userdata_gunner_ck(user) == 1) {
             rest = item_pouch_take(user, id, rest, 0);

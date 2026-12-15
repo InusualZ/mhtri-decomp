@@ -19,7 +19,9 @@
  *   `font_typed_count`, `flfnt_frame_work`, `flfnt_default_config`, `flfnt_palette`.  `FlFnt` and its field
  *   names are GUESSES read off the bodies.
  * RESIDUALS. `.sbss` holds 8 bytes per object in retail (font_typed_count at +0x8), ours packs them.
- * RESIDUALS. utf82unicode2/flfntUtf8Decode: retail keeps the final continuation-byte test as a branch
+ * SHAPES. flfntUtf8Decode tests the final continuation byte with `if (bad) return -1;` and returns the assembled value through
+ *   the local `c` (a direct `return expr` becomes `li; bgtlr`, 4 B short).
+ * RESIDUALS. utf82unicode2: retail keeps the final continuation-byte test as a branch
  *   (`subi`/`cmplwi 0x3F`/`ble`) with its own `li r3,0 ; b` arm; every spelling tried either splits the range test or
  *   becomes a select.  `utf82unicode2` writes both final tests as `s32 r = 0; if (range) r = N; return r;`, which
  *   keeps the branch (the `return N`/`return 0` pair and the ternary become a select) but merges the zero arm
@@ -613,10 +615,11 @@ extern "C" s32 flfntUtf8Decode(u8** cursor)
             return -1;
         }
         (*cursor)++;
-        if (c2 >= 0x80 && c2 <= 0xBF) {
-            return ((c & 0x1F) << 6) | (c2 & 0x3F);
+        if (c2 < 0x80 || c2 > 0xBF) {
+            return -1;
         }
-        return -1;
+        c = ((c & 0x1F) << 6) | (c2 & 0x3F);
+        return c;
     }
     if (c >= 0xE0 && c <= 0xEF) {
         c2 = **cursor;
@@ -632,10 +635,11 @@ extern "C" s32 flfntUtf8Decode(u8** cursor)
             return -1;
         }
         (*cursor)++;
-        if (c3 >= 0x80 && c3 <= 0xBF) {
-            return ((c & 0xF) << 12) | ((c2 & 0x3F) << 6) | (c3 & 0x3F);
+        if (c3 < 0x80 || c3 > 0xBF) {
+            return -1;
         }
-        return -1;
+        c = ((c & 0xF) << 12) | ((c2 & 0x3F) << 6) | (c3 & 0x3F);
+        return c;
     }
     return -1;
 }

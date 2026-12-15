@@ -40,13 +40,11 @@
  *   (99.8 %: r30/r31 swap between the work base and the copied matrix pointer).
  * SHAPES. `atlas_cell28_uv_get` shifts the row with `(u32)value >> 3` (retail's logical `srwi`; the int shift gives `srawi`).
  * FLAGS. scoped `#pragma global_optimizer off` around drawshape_set_translate, drawshape_set_tex_translate,
- *        drawshape_set_offset_f32 and drawshape_set_tex_scale (retail's saved-register order: the work base takes the
+ *        drawshape_set_offset_f32, drawshape_set_tex_scale and drawshape_set_tex_offset_f32 (99.25 -> 100; retail's saved-register order: the work base takes the
  *        offset pointer's r30 once that dies).
  * SHAPES. `drawshape_set_scale` declares `m` before `trans` (the stack slots then match retail's 0x38/0x8).
  * RESIDUALS. `drawshape_set_scale`: retail keeps the work base in r30 and the position matrix pointer in r31, ours the
  *            reverse; moving the position-matrix pointer into a local before the flag test measures 67.6.
- * RESIDUALS. mwcc-debugger dump, `drawshape_set_tex_offset_f32`: regsim 3/6 callee-saved, 5/5 volatile, best plan
- *            cost 4; first divergence insn 38: retail `lis r30, drawshape_work@ha` vs ours `lis r31, drawshape_work@ha`
  */
 
 #include "types.h"
@@ -908,6 +906,8 @@ extern "C" void drawshape_set_tex_offset_uniform(f32 scale, const f32* offset) {
 }
 
 /* 0x8005445C (0x124): rotates and scales the texture coordinates, then moves them by `offset`. */
+#pragma push
+#pragma global_optimizer off
 extern "C" void drawshape_set_tex_offset_f32(const f32* scale, u16 angle, const f32* offset) {
     Mtx m;
 
@@ -920,6 +920,7 @@ extern "C" void drawshape_set_tex_offset_f32(const f32* scale, u16 angle, const 
     m[1][3] = offset[1];
     drawshape_tex_mtx_apply(m);
 }
+#pragma pop
 
 /* 0x80054580 (0x228): the GX state of the shape `drawshape_exec` draws. */
 extern "C" void drawshape_gx_begin_setup(void) {
