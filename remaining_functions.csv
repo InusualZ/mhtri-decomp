@@ -890,12 +890,9 @@ size_bytes,unit,function,match_percent,address
 1460,AX/AXFXReverbStdExp,AXFXReverbStdExpCallback,91.9343,0x80476120
 1460,Pl/pl_coll,coll_line_check,99.0548,0x80293A88
 1460,lobby/lb_quest_ui,lb_kitchen_step,99.6301,0x80390F20
-1476,camera/camera_main,camera_follow_collide,97.8076,0x802B7258
-1476,hud/cockpit_quest,cockpit_item_tag_update,98.8347,0x802E4C5C
-1476,lobby/lb_quest_screen,quest_area_spawn_apply,94.3442,0x803A8128
-1484,KPAD/kpad,calc_dpd_variable,96.6307,0x804BEAE0
-1484,quest/arenatask,arena_task,96.6307,0x804463C4
-1508,enemy/em_kind,em_prog_partner_cond_ck,99.9602,0x8013EFD4
+1476,lobby/lb_quest_screen,quest_area_spawn_apply,97.8049,0x803A8128
+1484,KPAD/kpad,calc_dpd_variable,99.973,0x804BEAE0
+1484,quest/arenatask,arena_task,98.0701,0x804463C4
 1512,lobby/lb_npc,fn_8020623C,98.7116,0x8020623C
 1572,menu/menu_placeinfo,placeinfo_world_draw,99.9618,0x8043BA38
 1576,NHTTP/NHTTP_request,NHTTPi_createRequestObject,97.4467,0x80515774
