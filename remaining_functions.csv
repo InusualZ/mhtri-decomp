@@ -871,12 +871,9 @@ size_bytes,unit,function,match_percent,address
 1384,nw_resource,__ct__18NwResMemoryManagerFUlUlllll,98.6127,0x800D3D70
 1388,homebutton/hbm_text_panel,hbmPanelHitTest,91.9481,0x80547D00
 1396,enemy/fn_8011D448,em_seq_run,99.914,0x80124C5C
-1400,Pl/pl_coll,pl_wall_slot_push,99.2143,0x80293504
-1404,ef/eft_slot,eft_slot_unbound_step,98.8889,0x80346A8C
-1408,userdata_item,userdata_new_game_init,98.7216,0x8004991C
-1412,DWCi/gsPlatform,DWCi_socketLookupHost,97.9603,0x8050BC40
-1416,Pl/player_control,pl_part_model_bind,92.952,0x802688B0
-1420,enemy/em_pop,em_set_work_init,92.707,0x803B7490
+1412,DWCi/gsPlatform,DWCi_socketLookupHost,99.83,0x8050BC40
+1416,Pl/player_control,pl_part_model_bind,99.887,0x802688B0
+1420,enemy/em_pop,em_set_work_init,99.662,0x803B7490
 1452,lobby/lb_equip_page,pl_rig_kind0_pose,99.876,0x80227354
 1460,AX/AXFXReverbStdExp,AXFXReverbStdExpCallback,96.9315,0x80476120
 1476,lobby/lb_quest_screen,quest_area_spawn_apply,97.8049,0x803A8128
