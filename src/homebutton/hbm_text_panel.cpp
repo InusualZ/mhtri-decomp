@@ -57,13 +57,16 @@
  *            `addis r3,r31,1; subi r0,r3,0x309B`; the spelling `(u16)(key - 0x309B)` omits the `addis`.
  * RESIDUALS. fn_8054F178: retail loads both arguments before either store (`lbz r4; lwz r0; stb; stw`); every spelling
  *            tried keeps one load/store pair after the other.
- * SHAPES.    fn_8054CF38 is HbmKbTextWidget's destructor (mangled __dt__15HbmKbTextWidgetFv); it stays a C-named wrapper
- *            `if (self) { self->HbmKbTextWidget::~HbmKbTextWidget(); if (flag > 0) delete }` around the inline destructor:
- *            its callers (the adjustor thunk fn_8054F6BC and homebutton/hbm_value.cpp's derived destructor
- *            0x8055E948) pass the destructor flag through, which source can express only once the widget's table
- *            and its thunks are emitted here (a qualified destructor call passes -1, measured).
- * RESIDUALS. fn_8054CF38: the wrapper keeps the inline destructor's own `beq` after the outer one (one extra
- *            instruction); dropping the outer test or deleting through `delete self` measures worse.
+ * SHAPES.    HbmKbTextWidget's destructor (0x8054CF38) is the widget's first declared virtual, so it is the key function
+ *            (playbook 68) and this unit emits __vt__15HbmKbTextWidget (0x244 bytes) and the pane manager's thunk
+ *            @6660@__dt__15HbmKbTextWidgetFv; the derived destructors (homebutton/hbm_value.cpp's HbmKbTextField,
+ *            homebutton/hbm_kb_cursor.cpp's HbmKbMemoCursor) call it with flag 0.  The pane listener's null test
+ *            guards its destructor call and its free together (retail's `beq` skips both).
+ * RESIDUALS. __vt__15HbmKbTextWidget: 29 of 145 words match the target's relocations.  Its other slots are still the
+ *            C functions of this unit and homebutton/hbm_value.cpp (the writer's slots 0x28..0xB4, hbmTextWriterDraw
+ *            0x8055A8A0 among them) over the placeholder-named virtuals of HbmKbEventSource, HbmPanelSubView,
+ *            HbmCandidateStrings and HbmKbTextPanel, so the table names members that no unit defines yet; the
+ *            widget's own slots 0x224..0x240 (hbmKbWidgetInput, ...) are not declared.
  * RESIDUALS. hbmKbWidgetCreatePanel: retail hoists def->numAnims into r22 (buffers in r18); a named count local colours
  *            before the widget and the allocator (r22/r23/r24 rotate; six placements measured), so the loop reads
  *            def->numAnims each pass. tools/mwcc-debugger has no GC/3.0a5.2 tables to ask.
@@ -75,8 +78,8 @@
  *            ours carries __dt__15HbmPanelSubViewFv, __dt__16HbmTextCellStoreFv, __dt__Q34nw4r2ut5ColorFv,
  *            __dt__14HbmPaneHandlerFv and __dt__15HbmEventHandlerFv; retail's object keeps only the referenced
  *            __dt__16HbmKbEventSourceFv (after hbmKbSlot150DeletingDtor, ours directly after the constructor), the
- *            link drops the unreferenced ones. HbmTextBufferSet's table is emitted here while the panel's, the
- *            widget's and the buffers' tables are not.
+ *            link drops the unreferenced ones. HbmTextBufferSet's and HbmKbTextWidget's tables are emitted here while the
+ *            panel's and the buffers' tables are not.
  * NAMES.     Other units' symbols come from their owners' headers (hbm_value, hbm_hermite, hbm_kb_event, hbm_kb_widget,
  *            hkb_keyboard, hkb_widget_tail, tiHKBManager, hbm_gui_draw, KPR, MSL_C extras).
  * RESIDUALS. .data 0x8064E760..0x8064F360 spans at least 3 TUs (datagap.py emission-order seams at 0x8064F0BC and
@@ -88,7 +91,7 @@
  *            included here, so the rename sweep cannot make it clash with the typed definitions.
  * NAMES.     GUESS classes HbmPanelPart and its kind HbmPanelPartA (band keys with a state word; members reset,
  *            setState, getResource, getState).
- * NAMES.     GUESS class HbmKbTextWidget (the keyboard widget: the panel plus the pane manager, table 0x8064ECC0).
+ * NAMES.     GUESS class HbmKbTextWidget (the keyboard widget: the panel plus the pane manager, table 0x8064ECC0, emitted here).
  * NAMES.     GUESS classes HbmKbTextPanel (the panel as its constructor builds it), HbmKbEventSource (its first base, a
  *            receiver list broadcast through slot 0x18), HbmKbCandidateBuffer/HbmKbConverterBuffer (the 0x200-character
  *            text buffers of tables 0x8064F1C0/0x8064F0BC, after the panel's candidateList/converter fields),
@@ -106,9 +109,6 @@
  * RESIDUALS. mwcc-debugger dump, `hbmPanelCreate`: regsim 3/3 callee-saved, 18/24 volatile, best plan cost 0 (the
  *            Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 28:
  *            retail `lwz r6, 0x19e4(r31)` vs ours `lwz r8, 0x19e4(r31)`
- * RESIDUALS. mwcc-debugger dump, `fn_8054CF38`: regsim None callee-saved, None volatile (the Wii/1.3 stand-in
- *            compiles it differently from the unit's compiler: a hint only); first divergence insn 10: retail `<DIFF_INSERT>`
- *            vs ours `beq 0xa9c0`; size differs from retail (308 B vs 312 B)
  * RESIDUALS. hbmPanelClearText, Reset, Relayout, SetWordWrap: the one non-register difference of the four is the
  *            free-list index after the inlined unlink (retail `slwi r0,rN,3`, ours `clrlslwi r0,rN,16,3`: retail
  *            reloads the count where ours reuses the masked loop counter); the rest is volatile-register numbering.
@@ -5001,16 +5001,18 @@ void hbmPanelResetCandidate(HbmTextPanel* self)
 }
 
 /* 0x8054CF38 (0x134): Destroys the keyboard widget (its pane listener, its pane parts, the font, the pane manager and
- * the panel) and frees it when `flag` is positive. */
-extern "C" HbmKbTextWidget* fn_8054CF38(HbmKbTextWidget* self, s32 flag)
+ * the panel). */
+HbmKbTextWidget::~HbmKbTextWidget()
 {
-    if (self != NULL) {
-        self->HbmKbTextWidget::~HbmKbTextWidget();
-        if (flag > 0) {
-            operator delete(self);
-        }
+    if (paneListener != NULL) {
+        paneListener->~HbmTextPaneListener();
+        MEMFreeToAllocator(HbmKbTextPanel::allocator, paneListener);
     }
-    return self;
+    for (HbmKey* key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL); key != NULL;
+         key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL)) {
+        nw4r::ut::List_Remove(&mComponents, key);
+        key->destroy(HbmKbTextPanel::allocator);
+    }
 }
 
 /* 0x8054D06C (0x40): Deleting destructor of a helper with no base destructor to run. */
@@ -5906,11 +5908,6 @@ extern "C" void fn_8054F6B4(HkbWidget* self) {
     hbmPanelLayoutText((HbmPanelView*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_10)));
 }
 #pragma pop
-
-/* Adjustor thunk: base #7 -> fn_8054CF38. */
-extern "C" void fn_8054F6BC(HkbWidget* self, s32 flag) {
-    fn_8054CF38((HbmKbTextWidget*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_1A04)), flag);
-}
 
 /* Adjustor thunk: base #2 -> hbmPanelDrawCaret. */
 extern "C" void fn_8054F6C4(HkbWidget* self, f32 x, f32 y) {

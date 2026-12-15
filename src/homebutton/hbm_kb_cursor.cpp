@@ -29,9 +29,13 @@
  * SHAPES.    The text block at +0x10 has its vptr at its own +0x4C (HbmCursorTextView derives from a 0x4C-byte head).
  * SHAPES.    The empty override at 0x80568CA8 (slot 0x16C) is its own row, hbmKbCursorIgnorePositionChange.
  * SHAPES.    hbmKbCursorRestOffset is zero yet lives in .sdata: `#pragma explicit_zero_data` around its definition.
- * RESIDUALS. Unwritten: hbmKbCursorDestroy 0x80566440 (0xB0), the keyboard's destructor: it stores the keyboard's four
- *            tables (0x80657F10 +0x00/+0x20/+0xB8/+0x1AC) and calls the widget's destructor 0x8054CF38 with 0, which
- *            needs HbmKbTextWidget's destructor out of line (hbm_text_panel.cpp's fn_8054CF38 is still a C wrapper; its callers pass the delete flag through, which a qualified destructor call cannot) and the memo cursor's class table emitted from this unit, whose ~50 slots are still free C functions over placeholder-named parent slots.
+ * SHAPES.    HbmKbMemoCursor's destructor (0x80566440) is its first declared virtual, so it is the key function and this
+ *            unit emits __vt__15HbmKbMemoCursor (0x2F0 bytes) and the pane manager's thunk @6660@__dt__15HbmKbMemoCursorFv;
+ *            it frees the text buffer (a virtual destructor call, flag -1) and the texture object, then the text widget's
+ *            destructor runs with flag 0.
+ * RESIDUALS. __vt__15HbmKbMemoCursor: 29 of 188 words match the target's relocations.  The other slots are still free C
+ *            functions over the placeholder-named virtuals of HbmKbTextWidget's chain (homebutton/hbm_kb_text_widget.h),
+ *            so the table names members no unit defines yet.
  * RESIDUALS. hbmKbCursorCreate: the pane handler's widget (+0x0C) is stored after its table pointer; retail stores it
  *            before (the field belongs to hbm_text_panel.cpp's file-local HbmTextPaneListener base, playbook 272).
  * SHAPES.    HbmKey is 0x2C bytes (homebutton/hbm_value.h); the parts that use a state word declare `mState` at +0x2C
@@ -865,9 +869,13 @@ const char* hbmKbCursorPaneNames[9] = {
     "N_Header", "N_Body", "B_Body", "N_Footer", "Nigaoe", "T_Nigaoe", "B_Nigaoe", "T_Letter", "T_TouchLetter",
 };
 
-/* 0x80566440 (0xB0): the keyboard's deleting destructor (slot 0x08); its body stores the class's four table
- * pointers, so it is left to the keyboard's class (RESIDUALS). */
-HbmCursorInput* hbmKbCursorDestroy(HbmCursorInput* self, s32 flag);
+/* 0x80566440 (0xB0): Destroys the memo keyboard: its text buffer and its texture object, then the text widget. */
+HbmKbMemoCursor::~HbmKbMemoCursor()
+{
+    textBuffer->~HbmKbTextBuffer();
+    MEMFreeToAllocator(HbmKbTextPanel::allocator, textBuffer);
+    MEMFreeToAllocator(HbmKbTextPanel::allocator, texObj);
+}
 
 /* The flag and limit the keyboard's reset hands to slot 0x10C (.sdata 0x8079472F / 0x80794730). */
 u8 hbmKbCursorResetFlag = 1;
@@ -2029,10 +2037,4 @@ void hbmKbCursorAdj1A04Calc(u8* base) { hbmKbCursorCalc((HbmCursorInput*)(base -
 
 /* 0x80569D9C (0x8): +0x1A04 base -> hbmKbCursorReset. */
 void hbmKbCursorAdj1A04Reset(u8* base) { hbmKbCursorReset((HbmCursorInput*)(base - 0x1A04)); }
-
-/* 0x80569DA4 (0x8): +0x1A04 base -> hbmKbCursorDestroy. */
-HbmCursorInput* hbmKbCursorAdj1A04Destroy(u8* base, s32 flag)
-{
-    return hbmKbCursorDestroy((HbmCursorInput*)(base - 0x1A04), flag);
-}
 }

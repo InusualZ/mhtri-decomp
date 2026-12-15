@@ -21,10 +21,10 @@ class Pane;
 }
 }  // namespace nw4r
 
-/* The memo keyboard (class table 0x80657F10, whose slot bodies are homebutton/hbm_kb_cursor.cpp's C functions): the
+/* The memo keyboard (class table 0x80657F10, whose other slot bodies are homebutton/hbm_kb_cursor.cpp's C functions): the
  * keyboard text widget with the memo's panes, its scroll state, its pane geometry and its text buffer; the text part
  * factory of homebutton/hbm_kb_event.cpp builds it through this inline constructor.  Its destructor is
- * homebutton/hbm_kb_cursor.cpp's hbmKbCursorDestroy, so the class table is not emitted from it.  GUESS name.
+ * homebutton/hbm_kb_cursor.cpp's (0x80566440), its key function, so that unit emits the class table.  GUESS name.
  * size: 0x1BEC */
 class HbmKbMemoCursor : public HbmKbTextWidget {
 public:

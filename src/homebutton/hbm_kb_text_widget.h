@@ -379,9 +379,9 @@ public:
 }; /* size: 0x1A04 */
 
 /* The keyboard widget: the text panel with the pane manager as its second base (+0x1A04), the pane listener and
- * the built-in font (class table 0x8064ECC0 with its secondary tables at +0x20, +0xB8 and +0x1AC).  Its first new
- * slot (0x220) is declared first, so it stays the key function and the table is not emitted here; the destructor
- * (0x8054CF38) is inline and reached through fn_8054CF38.
+ * the built-in font (class table 0x8064ECC0 with its secondary tables at +0x20, +0xB8 and +0x1AC).  The destructor
+ * (0x8054CF38, defined in homebutton/hbm_text_panel.cpp) is declared first, so it is the key function and that unit
+ * emits the table; the slots 0x224..0x240 are not declared yet.
  * size: 0x1AF4 */
 class HbmKbTextWidget : public HbmKbTextPanel, public HbmPaneManager {
 public:
@@ -390,18 +390,8 @@ public:
         : HbmKbTextPanel(owner), HbmPaneManager(resAccessor, layoutName, sound), textBoxName(boxName), fontName(font),
           scrollUpShown(0), scrollDownShown(0), separatorShown(0), paneListener(NULL) {}
 
+    /* slot +0x008 */ virtual ~HbmKbTextWidget();
     /* slot +0x220 */ virtual void v_0x220();
-    /* slot +0x008 */ virtual ~HbmKbTextWidget() {
-        if (paneListener != NULL) {
-            paneListener->~HbmTextPaneListener();
-        }
-        MEMFreeToAllocator(HbmKbTextPanel::allocator, paneListener);
-        for (HbmKey* key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL); key != NULL;
-             key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL)) {
-            nw4r::ut::List_Remove(&mComponents, key);
-            key->destroy(HbmKbTextPanel::allocator);
-        }
-    }
 
     /* +0x1AAC */ const char* textBoxName;
     /* +0x1AB0 */ const char* fontName;

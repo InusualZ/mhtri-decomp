@@ -22,7 +22,9 @@ remove their hand-written copies. Keep a byte that the base's own virtuals read 
 class holding it gives the derived destructor a second null test.
 
 **Result.** homebutton/hbm_value 0x8055E8F0: 99.95 % with a qualified call, 95.45 % with an intermediate class, 100 % as
-`HbmKbPredictField::~HbmKbPredictField() {}`. `__vt__17HbmKbPredictField` and its thunk are then compiler output.
+`HbmKbPredictField::~HbmKbPredictField() {}`. `__vt__17HbmKbPredictField` and its thunk are then compiler output. The same change closed
+homebutton/hbm_text_panel `HbmKbTextWidget::~HbmKbTextWidget` (98.64 -> 100 %), whose C wrapper kept a second null test,
+and homebutton/hbm_kb_cursor `HbmKbMemoCursor::~HbmKbMemoCursor` (0 -> 100 %).
 
 **Example.**
 

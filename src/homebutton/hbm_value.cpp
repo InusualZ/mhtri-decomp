@@ -2467,16 +2467,6 @@ HbmCellphoneKeypad::~HbmCellphoneKeypad()
 {
 }
 
-void* fn_8055E948(void* self, s32 flag)
-{
-    if (self != 0) {
-        fn_8054CF38(self, 0);
-        if (flag > 0)
-            operator delete(self);
-    }
-    return self;
-}
-
 /* The HbmKbList as the band builds it: only its destructor is its own, so its class table (0x80651C40) and the
  * this-adjusting destructor thunk come out of this unit. */
 class HbmKbToolbar : public HbmKbList {
@@ -2560,7 +2550,7 @@ HkbKeyboard* hbmVuCreateKeyboard(SysKbdVuObject* self)
 const char hbmKbTextBoxName[] = "T_2l_TextBox";
 
 /* The text widget as the keyboard object builds it (GUESS name): only its destructor is its own, so its class table
- * (0x80651D0C) comes out of the unit that defines that destructor, fn_8055E948 (0x8055E948). */
+ * (0x80651D0C) comes out of the unit that defines that destructor (0x8055E948), this one. */
 class HbmKbTextField : public HbmKbTextWidget {
 public:
     HbmKbTextField(HbmPanelOwnerView* owner, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
@@ -2569,6 +2559,9 @@ public:
 
     virtual ~HbmKbTextField();
 };
+
+/* 0x8055E948: Destroys the text widget the keyboard object owns (its base's destructor runs with flag 0). */
+HbmKbTextField::~HbmKbTextField() {}
 
 /* 0x8055E194 (0xF4): Builds the text widget the keyboard object owns (slot +0xB8 of its class table). */
 HbmKbTextWidget* hbmVuCreateTextWidget(SysKbdVuObject* self)
@@ -2604,12 +2597,5 @@ HbmKbPredictWidget* hbmVuCreatePredictWidget(SysKbdVuObject* self)
 
 /* The keyboard object's default handler; its static initialiser stores the class table. */
 SysKbdHandlerBase hbm_kb_default_handler;
-
-/* ---------------------------------------------------------------------------------------------------
- * adjustor thunks: the retail body is `subi r3,r3,N; b <deleting destructor>` (the flag passes through)
- * ------------------------------------------------------------------------------------------------ */
-
-/* 0x8055EAD0 (0x8): Adjusts a base pointer by -0x1A04 and runs the deleting destructor. */
-u8* hbmDeletingDtorThunk1A04(u8* base, s32 flag) { return (u8*)fn_8055E948(base - 0x1A04, flag); }
 
 }
