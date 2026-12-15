@@ -93,7 +93,7 @@ public:
  * its inline destructor (0x805576EC) are this unit's.  size: 0x34 */
 class HbmAnimPart : public HbmKey {
 public:
-    HbmAnimPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener) {}
+    HbmAnimPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener), mState(0) {}
 
     virtual void reset();
     virtual void setState(u32 state);
@@ -101,6 +101,7 @@ public:
     virtual void show();
     virtual s32 getType();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ s32 mType;
 }; /* size: 0x34 */
 

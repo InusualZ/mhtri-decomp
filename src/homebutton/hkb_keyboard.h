@@ -855,7 +855,7 @@ public:
 /* A key of the software keyboard: a band key with its kind; the class table is 0x8064DC04.  size: 0x34 */
 class HkbKey : public HbmKey {
 public:
-    HkbKey(nw4r::lyt::Pane* pText) : HbmKey(pText) {}
+    HkbKey(nw4r::lyt::Pane* pText) : HbmKey(pText), mState(0) {}
 
     /* slot +0x008 */ virtual void reset();
     /* slot +0x014 */ virtual void setState(u32 state);
@@ -865,6 +865,7 @@ public:
 
     s32 isLit();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ u32 mType;
 };
 

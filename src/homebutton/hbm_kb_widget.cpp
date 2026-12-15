@@ -55,6 +55,9 @@
  *            unit's own pool (0x8079D6A0..0x8079D6D0) but load from MWCC's anonymous entries (`@NN`): an ARG row each.
  * RESIDUALS. The pane-name strings and the `.sdata` names load from MWCC's anonymous pool (`...data.0`, `@NN`) at
  *            retail's offsets, where retail names the map's `lbl_` rows.
+ * SHAPES.    HbmKbPredictWidget and its handlers, HbmKbWidgetRoot/HbmKbWidgetPrimary and HbmKbWidgetEventSink live in
+ *            homebutton/hbm_kb_widget.h (hbm_value.cpp constructs the widget inline); the handlers' destructors are inline
+ *            and empty there, as the widget's destructor calls none.
  * SHAPES.    hbmKbWidgetDestroy (0x8054F90C) is HbmKbPredictWidget's destructor; it stays a C-named wrapper
  *            `if (self) { widget->HbmKbPredictWidget::~HbmKbPredictWidget(); if (flag > 0) delete }` around the inline
  *            destructor (as homebutton/hbm_text_panel.cpp's fn_8054CF38): the adjustor thunk 0x8055467C and
@@ -75,7 +78,7 @@
  *            local declared before `group`.
  * RESIDUALS. hbmKbWidgetCreateParts: retail colours the animation count first (r31) and the class-table constants
  *            one register lower (r24..r30), ours the count at r23; HbmKey's (pane, listener) constructor in
- *            homebutton/hbm_value.h stores mState itself, so ours stores it before the part's class pointer, not after.
+ *            each part now stores its own mState (HbmKey is 0x2C bytes), which moved this row 98.71 -> 98.94 %.
  * RESIDUALS. datagap reads emission-order seams in the claimed `.data` (0x8064FFC4 .. 0x806500A0); they are not TU
  *            edges: every class table there holds only this unit's functions and the shared bases' members, and this
  *            unit's constructors store 0x8064FFC4/0x8064FFF0/0x8065001C/0x80650038.
@@ -121,8 +124,8 @@
  * its inline destructor (0x80550494) are this unit's.  size: 0x34 */
 class HbmKbWidgetPart : public HbmKey {
 public:
-    HbmKbWidgetPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener) { reset(); }
-    HbmKbWidgetPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener, u32 type) : HbmKey(pane, listener) {
+    HbmKbWidgetPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener), mState(0) { reset(); }
+    HbmKbWidgetPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener, u32 type) : HbmKey(pane, listener), mState(0) {
         reset();
         mType = type;
     }
@@ -134,6 +137,7 @@ public:
     virtual u32 getState();
     virtual u32 getType();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ u32 mType;
 }; /* size: 0x34 */
 
@@ -393,170 +397,6 @@ public:
     /* slot +0x024 */ virtual s32 getState();
 }; /* size: 0x04 */
 
-/* The prediction dictionary the candidate list shows: the word count, then the words (61 wide characters each).
- * size: 0x4 + count * 0x7A */
-struct HbmKbCandidateSet {
-    /* +0x00 */ s32 count;
-    /* +0x04 */ wchar_t words[1][0x3D];
-}; /* size: 0x7E (approximation: the word array runs to `count`) */
-
-struct HbmKbInputEvent;
-
-/* The primary base of the prediction window's input handlers and of the candidate list (class table 0x80650064): an
- * event handler with the handler's id at +0x08, the keyboard widget it belongs to at +0x0C and the listener its
- * events go to at +0x10.  Its members are defined below as C functions (0x8054FA34, 0x805544CC, 0x805544DC), so
- * its table is not emitted here.
- * size: 0x14 */
-class HbmKbHandlerBase : public HbmEventHandler {
-public:
-    HbmKbHandlerBase(u32 handlerId, HbmKbWidget* pWidget, HkbWidget* pListener)
-        : id(handlerId), widget(pWidget), listener(pListener) {}
-
-    /* slot +0x008 */ virtual ~HbmKbHandlerBase();
-    /* untyped: caller-owned payload - the argument record of the event */
-    /* slot +0x00C */ virtual void onEvent(u32 eventId, u32 event, void* data);
-    /* slot +0x018 */ virtual void handleInput(HbmKbPartView* sender, u32 event, const HbmKbInputEvent* input);
-
-    /* +0x08 */ u32 id;
-    /* +0x0C */ HbmKbWidget* widget;
-    /* +0x10 */ HkbWidget* listener;
-}; /* size: 0x14 */
-
-/* The input record the handlers read: the pointer position at +0x00, the trigger kind at +0x04, the trigger flags at
- * +0x0C and the button state at +0x10.  size: 0x14 */
-struct HbmKbInputEvent {
-    /* +0x00 */ s32 position;
-    /* +0x04 */ u32 trigger;
-    /* +0x08 */ u32 unused_0x08;
-    /* +0x0C */ u32 flags;
-    /* +0x10 */ u32 state;
-}; /* size: 0x14 */
-
-/* The handler of one prediction-window scroll button (class table 0x8065001C): the button's key and base
- * components and its part.  Its members are defined below as C functions, so its table is not emitted here.
- * size: 0x20 */
-class HbmKbButtonHandler : public HbmKbHandlerBase {
-public:
-    HbmKbButtonHandler(u32 handlerId, HbmKbWidget* pWidget, HkbWidget* pListener);
-
-    /* slot +0x008 */ virtual ~HbmKbButtonHandler();
-    /* slot +0x018 */ virtual void handleInput(HbmKbPartView* sender, u32 event, const HbmKbInputEvent* input);
-
-    /* +0x14 */ HbmKbButtonView* keyComponent;
-    /* +0x18 */ HbmKbButtonView* baseComponent;
-    /* +0x1C */ HbmKbPartView* part;
-}; /* size: 0x20 */
-
-/* The handler of the prediction on/off switch (class table 0x8064FFF0): the on and off buttons' key and base
- * components and their parts, and the listener of the parts' animations at +0x14.  Its members are defined below
- * as C functions, so its table is not emitted here.  size: 0x30 */
-class HbmKbSwitchHandler : public HbmKbHandlerBase, public HbmKeyListener {
-public:
-    HbmKbSwitchHandler(u32 handlerId, HbmKbWidget* pWidget, HkbWidget* pListener);
-
-    /* slot +0x008 */ virtual ~HbmKbSwitchHandler();
-    /* slot +0x018 */ virtual void handleInput(HbmKbPartView* sender, u32 event, const HbmKbInputEvent* input);
-    /* slot +0x008 */ virtual void onAnimEvent(u32 event, HbmKey* key, HbmKeyAnim* anim);
-
-    /* +0x18 */ HbmKbButtonView* onKey;
-    /* +0x1C */ HbmKbPartView* source;
-    /* +0x20 */ HbmKbButtonView* offKey;
-    /* +0x24 */ HbmKbButtonView* offBase;
-    /* +0x28 */ HbmKbPartView* onButton;
-    /* +0x2C */ HbmKbPartView* offButton;
-}; /* size: 0x30 */
-
-/* The handler of the prediction window (class table 0x8064FFC4): its key component and its part, and the listener
- * of the part's animations at +0x14.  Its members are defined below as C functions, so its table is not emitted
- * here.  size: 0x20 */
-class HbmKbWindowHandler : public HbmKbHandlerBase, public HbmKeyListener {
-public:
-    HbmKbWindowHandler(u32 handlerId, HbmKbWidget* pWidget, HkbWidget* pListener);
-
-    /* slot +0x008 */ virtual ~HbmKbWindowHandler();
-    /* slot +0x008 */ virtual void onAnimEvent(u32 event, HbmKey* key, HbmKeyAnim* anim);
-
-    /* +0x18 */ HbmKbButtonView* keyComponent;
-    /* +0x1C */ HbmKbPartView* part;
-}; /* size: 0x20 */
-
-/* The scroll-listener base of the candidate list (+0x14, its table 0x80650054): the scroller reports the end of a
- * scroll through it.  size: 0x04 */
-class HbmKbScrollListener {
-public:
-    /* slot +0x008 */ virtual void onScrolled(s32 kind, s32 delta);
-}; /* size: 0x04 */
-
-/* The prediction-candidate list embedded in the keyboard widget (+0x18B8): twenty word slots (a text pane, its
- * frame and its highlight each), the window it scrolls through the dictionary and the scroller that moves it.
- * Its members are defined below as C functions, so its table (0x80650038) is not emitted here.
- * size: 0x200 */
-class HbmKbCandidateList : public HbmKbHandlerBase, public HbmKbScrollListener {
-public:
-    HbmKbCandidateList(u32 handlerId, HbmKbWidget* pWidget, HkbWidget* pListener);
-
-    /* slot +0x008 */ virtual ~HbmKbCandidateList();
-    /* slot +0x018 */ virtual void handleInput(HbmKbPartView* sender, u32 event, const HbmKbInputEvent* input);
-    /* slot +0x008 */ virtual void onScrolled(s32 kind, s32 delta);
-
-    /* +0x018 */ HbmKbScrollerView scroller;
-    /* +0x028 */ f32 value_028;
-    /* +0x02C */ u8 flag_02C;
-    /* +0x02D */ u8 flag_02D;
-    /* +0x02E */ u8 unused_0x02E[2];
-    /* +0x030 */ u32 value_030;
-    /* +0x034 */ u8 unused_0x034[4];
-    /* +0x038 */ HbmKbWordPartView* texts[20];
-    /* +0x088 */ HbmKbWordPartView* frames[20];
-    /* +0x0D8 */ HbmKbPartView* area;
-    /* +0x0DC */ HbmKbPartView* window;
-    /* +0x0E0 */ HbmKbHighlightView* highlights[20];
-    /* +0x130 */ HbmIdValue highlightValues[20];
-    /* +0x1D0 */ s32 selected;
-    /* +0x1D4 */ s32 pressed;
-    /* +0x1D8 */ s32 first;
-    /* +0x1DC */ f32 scroll;
-    /* +0x1E0 */ s32 count;
-    /* +0x1E4 */ s32 shownFirst;
-    /* +0x1E8 */ s32 shownLast;
-    /* +0x1EC */ s32 lastWhole;
-    /* +0x1F0 */ f32 tailOffset;
-    /* +0x1F4 */ f32 areaWidth;
-    /* +0x1F8 */ u8 touched;
-    /* +0x1F9 */ u8 unused_0x1F9[3];
-    /* +0x1FC */ HbmKbCandidateSet* words;
-}; /* size: 0x200 */
-
-/* The widget's primary base: 0x17F4 bytes and the seventeen slots of the widget's primary table (0x08..0x48; its
- * destructor runs no code of its own).  size: 0x17F4 (approximation: only the size and the slots are used) */
-class HbmKbWidgetPrimary {
-public:
-    /* slot +0x00C */ virtual void create(MEMAllocator* allocator);
-    /* slot +0x008 */ virtual ~HbmKbWidgetPrimary() {}
-    /* slot +0x010 */ virtual void init();
-    /* slot +0x014 */ virtual void setState(s32 state);
-    /* untyped: caller-owned payload - the record the property id selects */
-    /* slot +0x018 */ virtual void setProperty(u32 id, void* value);
-    /* slot +0x01C */ virtual void v_0x01C();
-    /* slot +0x020 */ virtual void v_0x020();
-    /* slot +0x024 */ virtual void v_0x024();
-    /* slot +0x028 */ virtual void v_0x028();
-    /* slot +0x02C */ virtual void v_0x02C();
-    /* slot +0x030 */ virtual void v_0x030();
-    /* slot +0x034 */ virtual bool isPredicting();
-    /* slot +0x038 */ virtual void v_0x038();
-    /* slot +0x03C */ virtual void setActive(s32 active);
-    /* slot +0x040 */ virtual void v_0x040();
-    /* slot +0x044 */ virtual bool isLocked();
-    /* slot +0x048 */ virtual void v_0x048();
-
-    /* +0x0004 */ u8 unused_0x0004[0x17F0];
-}; /* size: 0x17F4 */
-
-/* The widget's first two bases, its primary base and its pane manager at +0x17F4: the conversion between them is
- * the compiler's.  size: 0x189C (approximation: only the bases' layout is used) */
-class HbmKbWidgetBases : public HbmKbWidgetPrimary, public HbmPaneManager {};
-
 /* The keyboard widget the band's handlers run on, as the handlers of this unit see it: its own slots (named by
  * offset), the layout base at +0x17F4, the DrawInfo its layout is drawn with, the prediction-candidate list and
  * the gui components of the prediction window.  Declared as virtuals so MWCC emits the canonical
@@ -681,36 +521,6 @@ public:
     /* +0x1B80 */ HbmKbButtonView* switchButton;
     /* +0x1B84 */ HbmKbPartView* switchPart;
     /* +0x1B88 */ u8 flag_1B88;
-}; /* size: 0x1B8C */
-
-/* The widget's third base (+0x189C): the receiver of its pane events (slot 0x08 is hbmKbWidgetHandleEvent's adjustor
- * thunk 0x805546AC).  size: 0x4 */
-class HbmKbWidgetEventSink {
-public:
-    /* slot +0x008 */ virtual void handleEvent(u32 sender, s32 event, s32 arg);
-}; /* size: 0x4 */
-
-/* The keyboard widget as its destructor builds it: the primary base, the pane manager at +0x17F4 and the event sink
- * at +0x189C (class table 0x8064FEA0 with its secondary tables at +0x4C and +0xC0).  A slot with no body here is
- * declared first, so it stays the key function and the table is not emitted here; the destructor is inline and
- * reached through hbmKbWidgetDestroy.  size: 0x1B8C (approximation: the fields the destructor touches) */
-class HbmKbPredictWidget : public HbmKbWidgetPrimary, public HbmPaneManager, public HbmKbWidgetEventSink {
-public:
-    /* slot +0x010 */ virtual void init();
-    /* slot +0x008 */ virtual ~HbmKbPredictWidget() {
-        textBuffer->~HbmKbTextBuffer();
-        MEMFreeToAllocator(allocator, textBuffer);
-        for (HbmKey* key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL); key != NULL;
-             key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL)) {
-            nw4r::ut::List_Remove(&mComponents, key);
-            key->destroy(allocator);
-        }
-    }
-
-    /* +0x18A0 */ u8 unused_0x18A0[0x10];
-    /* +0x18B0 */ HbmKbTextBuffer* textBuffer;
-    /* +0x18B4 */ MEMAllocator* allocator;
-    /* +0x18B8 */ u8 unused_0x18B8[0x2D4];
 }; /* size: 0x1B8C */
 
 /* The layout base of the widget, through which its panes and components are found by name. */

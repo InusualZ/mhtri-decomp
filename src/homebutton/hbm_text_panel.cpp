@@ -155,7 +155,7 @@
  * this unit's.  size: 0x34 */
 class HbmPanelPart : public HbmKey {
 public:
-    HbmPanelPart(nw4r::lyt::Pane* pane) : HbmKey(pane) {}
+    HbmPanelPart(nw4r::lyt::Pane* pane) : HbmKey(pane), mState(0) {}
 
     virtual void reset();
     virtual void setState(u32 state);
@@ -164,6 +164,7 @@ public:
     virtual void* getResource();
     virtual u32 getState();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ void* mpResource;
 }; /* size: 0x34 */
 

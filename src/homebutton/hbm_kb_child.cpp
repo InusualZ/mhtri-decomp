@@ -77,14 +77,15 @@ struct HbmKbChildKeyCode {
  * of its inline destructor (0x80555F5C) are this unit's.  size: 0x34 */
 class HbmKbChildPart : public HbmKey {
 public:
-    HbmKbChildPart(nw4r::lyt::Pane* pane) : HbmKey(pane) {}
-    HbmKbChildPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener) {}
+    HbmKbChildPart(nw4r::lyt::Pane* pane) : HbmKey(pane), mState(0) {}
+    HbmKbChildPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener), mState(0) {}
 
     virtual void reset();
     virtual void setState(u32 state);
     virtual ~HbmKbChildPart() {}
     virtual u32 getType();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ u32 mType;
 }; /* size: 0x34 */
 

@@ -268,17 +268,16 @@ public:
 }; /* size: 0x4 */
 
 /* The band's animated pane component (class table 0x8065184C in this unit's .data): its pane, its animation list
- * and its state.  Keys, buttons and the widgets' parts derive from it.  size: 0x30 */
+ * and its list link.  Keys, buttons and the widgets' parts derive from it and add their own state word at +0x2C.
+ * size: 0x2C */
 class HbmKey {
 public:
     HbmKey(nw4r::lyt::Pane* pane) : mpPane(pane), mpCurAnim(NULL), mpListener(NULL) {
         nw4r::ut::List_Init(&mAnims, 0x10);
-        mState = 0;
     }
 
     HbmKey(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : mpPane(pane), mpCurAnim(NULL), mpListener(listener) {
         nw4r::ut::List_Init(&mAnims, 0x10);
-        mState = 0;
     }
 
     /* slot +0x008 */ virtual void reset();
@@ -300,8 +299,7 @@ public:
     /* +0x18 */ HbmKeyListener* mpListener;
     /* +0x1C */ nw4r::ut::Link mLink;
     /* +0x24 */ u8 unused_0x24[8];
-    /* +0x2C */ s32 mState;
-}; /* size: 0x30 */
+}; /* size: 0x2C */
 
 /* The fixed part of the keyboard's text buffer: its capacity, length, text storage, pending dead key and allocator.
  * size: 0x1C */

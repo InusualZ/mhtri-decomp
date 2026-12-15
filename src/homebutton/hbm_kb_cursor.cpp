@@ -31,12 +31,12 @@
  * SHAPES.    hbmKbCursorRestOffset is zero yet lives in .sdata: `#pragma explicit_zero_data` around its definition.
  * RESIDUALS. Unwritten: hbmKbCursorDestroy 0x80566440 (0xB0), the keyboard's destructor: it stores the keyboard's four
  *            tables (0x80657F10 +0x00/+0x20/+0xB8/+0x1AC) and calls the widget's destructor 0x8054CF38 with 0, which
- *            needs homebutton/hbm_text_panel.cpp's file-local HbmKbTextWidget in a header and its destructor out of line.
+ *            needs HbmKbTextWidget's destructor out of line (hbm_text_panel.cpp's fn_8054CF38 is still a C wrapper; its callers pass the delete flag through, which a qualified destructor call cannot) and the memo cursor's class table emitted from this unit, whose ~50 slots are still free C functions over placeholder-named parent slots.
  * RESIDUALS. hbmKbCursorCreate: the pane handler's widget (+0x0C) is stored after its table pointer; retail stores it
  *            before (the field belongs to hbm_text_panel.cpp's file-local HbmTextPaneListener base, playbook 272).
- * RESIDUALS. HbmKbCursorArrows::create: retail's cursor key is 0x2C bytes and its constructor stores no +0x2C word;
- *            homebutton/hbm_value.h's HbmKey is 0x30 with mState at +0x2C set by its constructor (one extra store, and
- *            the allocation is 0x30). The key group's table is __vt__19HbmKbCursorKeyGroup (hbm_value.cpp's row).
+ * SHAPES.    HbmKey is 0x2C bytes (homebutton/hbm_value.h); the parts that use a state word declare `mState` at +0x2C
+ *            themselves (HbmKbCursorPart here), HbmKbCursorKey has none, so HbmKbCursorArrows::create allocates 0x2C
+ *            and stores no extra word (99.31 -> 100 %). The key group's table is __vt__19HbmKbCursorKeyGroup (hbm_value.cpp's row).
  * RESIDUALS. hbmKbCursorUpdate: the button origin's two stack copies sit at other offsets (retail keeps the origin at
  *            +0x50 and a later int-copy at +0x28; ours the reverse, and a float copy; the declaration order of
  *            rect/scale/origin does not move them) and the `+0xC4`/`+0x58` operand loads follow them.
@@ -91,7 +91,7 @@
  * this unit's.  size: 0x34 */
 class HbmKbCursorPart : public HbmKey {
 public:
-    HbmKbCursorPart(nw4r::lyt::Pane* pane) : HbmKey(pane) {}
+    HbmKbCursorPart(nw4r::lyt::Pane* pane) : HbmKey(pane), mState(0) {}
 
     virtual void reset();
     virtual void setState(u32 state);
@@ -99,6 +99,7 @@ public:
     virtual u32 getType();
     virtual u32 getState();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ u32 mType;
 }; /* size: 0x34 */
 

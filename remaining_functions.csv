@@ -354,7 +354,6 @@ size_bytes,unit,function,match_percent,address
 416,homebutton/hkb_widget_tail,CreateAnimTransform__9HkbLayoutFPCvPQ34nw4r3lyt16ResourceAccessor,99.3077,0x8056F02C
 416,stage/stg_w,stage_demo_markers_place,97.8365,0x802B4ABC
 420,homebutton/hbm_text_panel,hbmPanelDeleteBackward,99.1429,0x80548E40
-420,homebutton/hbm_value,fn_8055E288,0.0,0x8055E288
 420,lobby/fn_80212810,lb_kakou_weapon_flags_get,97.8095,0x80214134
 420,lobby/lb_quest_screen,note_trade_open,96.5238,0x803A5100
 424,BTE/uusb_ppc,uusb_evt_read_cback,99.0094,0x80479790
@@ -414,7 +413,6 @@ size_bytes,unit,function,match_percent,address
 488,enemy/em_prog_support,lb_spot_save_step,67.9754,0x80383370
 488,lobby/lb_npc,fn_802050AC,98.2377,0x802050AC
 492,OS/OSPlayRecord,__OSStopPlayRecord,95.4797,0x804D6330
-492,homebutton/hbm_value,__dt__14SysKbdVuObjectFv,0.0,0x8055CB34
 492,homebutton/tiHKBManager,fn_8056A638,98.374,0x8056A638
 492,lobby/lb_pane_ui,lb_dye_inner_draw,95.2439,0x801FA0DC
 496,DWCi/gt2Auth,gti2GetResponse,98.9516,0x8050CA60
@@ -497,7 +495,6 @@ size_bytes,unit,function,match_percent,address
 616,Pl/pl_act_step,pl_guard_ck,99.0584,0x80264C3C
 616,ai/ai_npc,ai_npc_step4_arm,98.8961,0x802C3178
 616,ef/eft041,eft041_move,97.987,0x8030681C
-616,homebutton/hbm_kb_cursor,create__17HbmKbCursorArrowsFP12MEMAllocatorPQ34nw4r3lyt16ResourceAccessor,99.3052,0x8056725C
 616,menu/menu_friendlist,movie_page04_split_draw,98.474,0x80442774
 624,enemy/em_common,em_owner_slot_update,99.8718,0x801252DC
 624,homebutton/hbm_text_panel,hbmPanelReset,97.6603,0x8054690C

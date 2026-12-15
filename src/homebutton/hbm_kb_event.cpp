@@ -472,13 +472,13 @@ SysKbdView::~SysKbdView()
         field_0x78->~HbmGuiPaneWidget();
         MEMFreeToAllocator(mAllocator, field_0x78);
     }
-    mSoftKeyboard = NULL;
-    mSlidePart = NULL;
-    mPanel = NULL;
-    mPredictPart = NULL;
-    mCanceller = NULL;
-    mAuxPart = NULL;
-    mList = NULL;
+    mKeyboard = NULL;
+    mKeypad = NULL;
+    mTextWidget = NULL;
+    mPredictWidget = NULL;
+    mToolbar = NULL;
+    mSelector = NULL;
+    mSignPanel = NULL;
 }
 
 /* Destroys the pane widget's pane manager (at +4). */

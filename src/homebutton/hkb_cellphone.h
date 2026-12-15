@@ -371,7 +371,7 @@ public:
 /* A keypad key or mode button: the state machine over the button animations. size: 0x34 */
 class HkbCellphoneKeyButton : public HbmKey {
 public:
-    HkbCellphoneKeyButton(nw4r::lyt::Pane* pane) : HbmKey(pane), mRadio(0) {
+    HkbCellphoneKeyButton(nw4r::lyt::Pane* pane) : HbmKey(pane), mState(0), mRadio(0) {
         reset();
         setState(mState);
     }
@@ -387,6 +387,7 @@ public:
     virtual void setState(u32 state);
     virtual BOOL isRadio();                               /* +0x24 */
 
+    s32 mState;                                           /* +0x2C */
     BOOL mRadio;                                          /* +0x30 */
 };
 
