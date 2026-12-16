@@ -25,6 +25,8 @@
  * FLAGS. `stage_area_models_seat` takes a scoped `#pragma opt_loop_invariants off` + `opt_strength_reduction off` (same size, raises its row).
  * SHAPES. stage_colour_cycle_update pairs source and destination channels in the first block. The inline
  *   lerps group them by endpoint. A local alpha puts the lfs before the three integer arguments.
+ * SHAPES. In stage_part_scatter_step, declaring the joint counter before the scatter definition pointer puts
+ *   them in retail's r28 and r27, respectively.
  * RESIDUALS.
  *   - stage_map_obj_load reads `map_com_eft_name_ptr`/`eft_map_common_mdl_name_ptr` (.sbss 0x80794A88/0x80794A8C,
  *     between ef/eft_res.cpp's and enemy/enemy_control.cpp's claims; no registered unit owns them, rule 12); retail
@@ -44,8 +46,6 @@
  *     spelling and an inline helper give `&pos` first.
  *   - stage_area_load: retail narrows `areano` after the stage_map_group_get call and reuses it as the r7 argument;
  *     its id buffer size (0x28) is read from the frame.
- *   - stage_part_scatter_step: retail keeps `part + k * 12` live across mhchar_res_node_get, ours
- *     re-derives it after the call.
  *   - stage_part_bodies_set (r27..r29
  *     permuted), stage_area_model_load_req, stage_part_joints_hide, stage_parts_check, stage_area_timer_arm:
  *     register allocation and scheduling.
@@ -2571,9 +2571,9 @@ StageScatterDef* stg_scatter_defs[7] = {
  * writes each joint's position and rotation into the model's nodes. */
 extern "C" void stage_part_scatter_step(StageWork* w, StagePart* part, MHchar* chr, u8* joints, u8 kind)
 {
+    u8 i;
     StageScatterDef* def = stg_scatter_defs[kind];
     nw4r::g3d::ResNode node(0);
-    u8 i;
 
     if (part->joint_base[0].y < def->floor_y)
         part->state++;
