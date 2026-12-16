@@ -18,14 +18,15 @@
  * RESIDUALS. encodeAdpcmFrame: same size and instruction stream, GPR colouring only (retail keeps the vector
  *    index in r11 and `4 * v` in r31, ours r19/r9; declaration orders and block-local orders hill-climbed with no
  *    gain); bestScale/bestVec are left uninitialised as retail does (no store before the vector loop, so a
- *    `vecCount <= 0` call packs stack garbage).  refineAdpcmCodebook: register numbering and an 8-byte shorter
- *    body (retail saves r18..r31, ours r19..r31; the inlined step-up keeps one hoisted `&a[1]` base for both
- *    pointer walks), and the two inlined `autocorrFromPredictor` matrices take swapped stack slots.
+ *    `vecCount <= 0` call packs stack garbage). refineAdpcmCodebook has the retail size and relocations.
+ *    The frame index and accumulator row use r6/r7 in the opposite order, the weighted distance still
+ *    schedules and colours its floating-point intermediates differently, and the step-up uses a biased
+ *    pointer for the unrolled updates where retail copies the base of the non-leading coefficients.
  *    computeAdpcmCoefs: the codebook split indexes `(3 * i + 1) * 8` per element and adds `book + step` where ours
  *    strength-reduces to `lfdux` and adds `step + book`; the coefficient export walks `book` by pointer where
  *    ours indexes it from the base, and the prologue copies `work` before `src`.
- *    .text 0x32F0 against the claimed 0x3310: computeAdpcmCoefs -0xC, refineAdpcmCodebook -0x8, and the
- *    in-object 16-byte alignment gaps shrink by 0xC.
+ *    .text 0x3320 against the claimed 0x3310: computeAdpcmCoefs is 0xC bytes larger and the alignment gap
+ *    after it grows by 4 bytes.
  * SHAPES. the 3x3 matrices are flat `f64` arrays used 1-based (row and column 0 unused) with stride 3, walked by
  *    explicit running indices (`row`, `k`, `idx`) where retail's code keeps integer index registers; the order-2
  *    step-down in adpcmReflection2 is the generic loop `for (i = 1; i > 0; i--)`, which keeps retail's counted
@@ -36,6 +37,10 @@
  *    predictions are an order loop `pred += x[i + 1 - k] * coef[v * 2 + k]` over a flat coefficient table: the
  *    unrolled `i + 1` index and the per-vector `coef + 4 * v` row are what retail's loads show (the closed form
  *    strength-reduces both to pointer walks and hoists the pair).
+ * SHAPES. refineAdpcmCodebook names both autocorrelation scratch matrices to place them at retail offsets
+ *    0x88 and 0x40 in the 0x220-byte stack frame. A named accumulator row emits the indexed-update load
+ *    and a local step-up loop recovers the r18-r31 save range. These changes raise the score from 93.16
+ *    to 97.11 at the retail size of 0x564 bytes.
  * SHAPES. adpcmLuDecompose2: the row swap's short column counter keeps the indexed loads and stores when
  *    MWCC unrolls the loop. A named weighted pivot magnitude reproduces retail's floating-point registers.
  *    The reciprocal scan reuses the matrix offset `row` and counts columns with `i`. That gives the
@@ -124,9 +129,8 @@ static inline void autocorrelate(f64* out, s16* pcm)
 }
 
 /* Computes the autocorrelation (lags 0..2) of the order-2 predictor `src` by the step-down recursion. */
-static inline void autocorrFromPredictor(f64* src, f64* dst)
+static inline void autocorrFromPredictor(f64* src, f64* dst, f64 mtx[3][3])
 {
-    f64 mtx[3][3];
     s32 i;
 
     mtx[2][0] = 1.0;
@@ -421,6 +425,7 @@ s32 computeAdpcmCoefs(const s16* src, s32 samples, DspAdpcmInfo* info, f64* work
     s32 n;
     s32 round;
     f64* split;
+    f64 mtx[3][3];
     f64 step[3];
 
     for (i = 0; i < 28; i++) {
@@ -460,7 +465,7 @@ s32 computeAdpcmCoefs(const s16* src, s32 samples, DspAdpcmInfo* info, f64* work
     r[1] = 0.0;
     r[2] = 0.0;
     for (i = 0; i < frames; i++) {
-        autocorrFromPredictor(&work[3 * i], book);
+        autocorrFromPredictor(&work[3 * i], book, mtx);
         for (j = 1; j <= 2; j++) {
             r[j] += book[j];
         }
@@ -504,16 +509,16 @@ s32 computeAdpcmCoefs(const s16* src, s32 samples, DspAdpcmInfo* info, f64* work
 }
 
 /* Returns the weighted distance between the codebook predictor `pred` and the frame predictor `frame`. */
-static inline f64 predictorDistance(f64* pred, f64* frame)
+static inline f64 predictorDistance(f64* pred, f64* frame, f64 mtx[3][3])
 {
     f64 ac[3];
     f64 v1;
     f64 v2;
     f64 v3;
 
-    autocorrFromPredictor(frame, ac);
-    v1 = pred[0] * pred[0] + pred[1] * pred[1] + pred[2] * pred[2];
+    autocorrFromPredictor(frame, ac, mtx);
     v2 = pred[0] * pred[1] + pred[1] * pred[2];
+    v1 = pred[0] * pred[0] + pred[1] * pred[1] + pred[2] * pred[2];
     v3 = pred[0] * pred[2];
     return ac[0] * v1 + 2.0 * ac[1] * v2 + 2.0 * ac[2] * v3;
 }
@@ -526,6 +531,8 @@ void refineAdpcmCodebook(f64* codebook, s32 count, f64* frames, s32 frameCount)
     s32 members[8];
     f64 ac[3];
     f64 acc[8][3];
+    f64 distanceMatrix[3][3];
+    f64 accumMatrix[3][3];
     s32 pass;
     s32 f;
     s32 c;
@@ -539,11 +546,12 @@ void refineAdpcmCodebook(f64* codebook, s32 count, f64* frames, s32 frameCount)
             }
         }
         for (f = 0; f < frameCount; f++) {
+            f64* row;
             s32 bestIdx = 0;
             f64 best = 1e30;
 
             for (c = 0; c < count; c++) {
-                f64 d = predictorDistance(&codebook[3 * c], &frames[3 * f]);
+                f64 d = predictorDistance(&codebook[3 * c], &frames[3 * f], distanceMatrix);
 
                 if (d < best) {
                     best = d;
@@ -551,9 +559,10 @@ void refineAdpcmCodebook(f64* codebook, s32 count, f64* frames, s32 frameCount)
                 }
             }
             members[bestIdx]++;
-            autocorrFromPredictor(&frames[3 * f], ac);
+            autocorrFromPredictor(&frames[3 * f], ac, accumMatrix);
+            row = acc[bestIdx];
             for (j = 0; j <= 2; j++) {
-                acc[bestIdx][j] += ac[j];
+                row[j] += ac[j];
             }
         }
         for (c = 0; c < count; c++) {
@@ -564,9 +573,22 @@ void refineAdpcmCodebook(f64* codebook, s32 count, f64* frames, s32 frameCount)
             }
         }
         for (c = 0; c < count; c++) {
+            s32 i;
+            s32 k;
+            f64* predictor;
+            f64* coefs;
+
             levinsonDurbin2(acc[c], ac, &codebook[3 * c]);
             clampReflections(ac);
-            predictorFromReflections(&codebook[3 * c], ac, 2);
+            predictor = &codebook[3 * c];
+            coefs = predictor + 1;
+            predictor[0] = 1.0;
+            for (i = 1; i <= 2; i++) {
+                predictor[i] = ac[i];
+                for (k = 1; k < i; k++) {
+                    coefs[k - 1] += predictor[i] * predictor[i - k];
+                }
+            }
         }
     }
 }
