@@ -44,7 +44,7 @@
  *                                       three sends (85 declaration orders and spellings of the walk measured)
  *   DWCi_NatNegStartSession     96.31   the string-pool base is colour r31 in ours, r25 in the target
  *   DWCi_natNegPollReplies      93.26   see below
- *   DWCi_natNegTickSocket       93.17   see below
+ *   DWCi_natNegTickSocket       99.96   see below
  *
  * Load-bearing source shapes (each measured): the token lookup, the close-by-token, the send, the local port and
  * the local address (retail's slot of the name length lies below the `SOInetNtoA` temporaries: 98.88 -> 99.50) are
@@ -74,12 +74,12 @@
  *     and the `slot != 0` test (retail `bne body; b next`, ours `beq next`); `else { continue; }`, `else { break; }`, an
  *     `else` re-assigning `addr`/`slot`/`port`, a `for (i = 0;; i++)` header with `continue`, and the inverted if/else
  *     all measured the same or added the duplicated `i++`.
- *   - `DWCi_natNegTickSocket` (1276 B against 1300): the two inlined copies of the report and ping builders
- *     compute `negResult` / `finished` as the un-folded `cmpwi; bne; li 0; b; li 1` branch pair where every
- *     other copy in the unit (SetSocket, OnConnectPing) and every spelling tried (`!=`, `== ? 0 : 1`, an
- *     if/else into a `u8`, a hand-written copy) folds to `subfic`/`cntlzw`; the recv loop's exit test
- *     reloads `node->fd` into `r0` in the target and shares `r3` in ours; the `for` index takes r29 where
- *     the target has r30.
+ *   - `DWCi_natNegTickSocket` (1300 B on both sides): the closed-record removal helper gives the
+ *     loop index r30. Testing for closure after handling each datagram and using `opt_common_subs off`
+ *     restore the separate receive-loop descriptor loads. The default-first report and ping switches
+ *     with `opt_optimizecontrolflow off` preserve both arms and bring the function from 93.23 to 99.96.
+ *     Six instructions differ: at +0x1FC and +0x44C, MWCC branches on equality and reverses the two
+ *     adjacent 0/1 loads relative to retail.
  *   - The fd/address register swap in the inlined send (SetSocket, OnConnect, SendInit): the first-loaded
  *     argument is the lower register in the target and the higher one here; swapping the helper's
  *     parameter order moved it the wrong way (OnConnectPing 100 -> 97.1).
@@ -524,6 +524,7 @@ static inline void DWCi_natNegSendTo(s32 sock, DWCiNatNegPacket* pkt, s32 len, u
  * the NAT type and mapping scheme the idle sockets worked out, and the game name. */
 static inline void DWCi_natNegSendReport(DWCiNatNegSocket* node) {
     DWCiNatNegPacket pkt;
+    u32 negResult;
     u32 server;
 
     memcpy(pkt.magic, natNegMessageMagic, 6);
@@ -531,7 +532,15 @@ static inline void DWCi_natNegSendReport(DWCiNatNegSocket* node) {
     pkt.type = 13;
     pkt.cookie = SOHtoNl(node->token);
     pkt.body.report.clientIndex = node->clientIndex;
-    pkt.body.report.negResult = (node->result == 0);
+    switch (node->result) {
+    default:
+        negResult = 0;
+        break;
+    case 0:
+        negResult = 1;
+        break;
+    }
+    pkt.body.report.negResult = negResult;
     pkt.body.report.natType = DWCi_natNegNatType;
     pkt.body.report.mappingScheme = DWCi_natNegMappingScheme;
     if (strlen(DWCi_availableGameName) != 0) {
@@ -819,6 +828,7 @@ void DWCi_NatNegEndSession(u32 session) {
  * and whether the negotiation is past its probing - and re-arms the retry timer. */
 static inline void DWCi_natNegSendPing(DWCiNatNegSocket* node) {
     DWCiNatNegPacket pkt;
+    u32 finished;
 
     memcpy(pkt.magic, natNegMessageMagic, 6);
     pkt.version = 3;
@@ -827,7 +837,15 @@ static inline void DWCi_natNegSendPing(DWCiNatNegSocket* node) {
     pkt.body.connect.remoteAddr = node->peerAddr;
     pkt.body.connect.remotePort = SOHtoNs(node->peerPort);
     pkt.body.connect.gotYourData = node->gotYourData;
-    pkt.body.connect.finished = (node->state != 2);
+    switch (node->state) {
+    default:
+        finished = 1;
+        break;
+    case 2:
+        finished = 0;
+        break;
+    }
+    pkt.body.connect.finished = finished;
     SOInetNtoA(*(SOInAddr*)&node->peerAddr);
     DWCi_natNegSendTo((node->gameFd != -1) ? node->gameFd : node->fd, &pkt, 20, node->peerAddr, node->peerPort);
     node->deadline = current_time() + 700;
@@ -837,15 +855,29 @@ static inline void DWCi_natNegSendPing(DWCiNatNegSocket* node) {
     }
 }
 
+/* Removes the closed socket record from the negotiator list. */
+static inline void DWCi_natNegRemoveClosedSocket(DWCiNatNegSocket* node) {
+    s32 i;
+
+    for (i = 0; i < (s32)ArrayLength(DWCi_natNegSocketList); i++) {
+        if (node == (DWCiNatNegSocket*)ArrayNth(DWCi_natNegSocketList, i)) {
+            ArrayRemoveAt(DWCi_natNegSocketList, i);
+            return;
+        }
+    }
+}
+
 /* 0x80513690 (0x514): one step of a negotiator socket - keep the idle sockets polled, drop a closed
  * record from the list, feed every waiting datagram to the packet router, then act on the timers of
  * the current state: probe again or give up (0, 2), announce the peer (3), report the server
  * answers (1) and repeat or abandon the report (5). */
+#pragma push
+#pragma opt_common_subs off
+#pragma opt_optimizecontrolflow off
 void DWCi_natNegTickSocket(DWCiNatNegSocket* node) {
     int len;
     DWCiSockAddrIn from;
     s32 n;
-    s32 i;
 
     len = 8;
     if (DWCi_natNegIdlePolling != 0) {
@@ -856,22 +888,20 @@ void DWCi_natNegTickSocket(DWCiNatNegSocket* node) {
         return;
     }
     if (node->state == 4) {
-        for (i = 0; i < (s32)ArrayLength(DWCi_natNegSocketList); i++) {
-            if (node == (DWCiNatNegSocket*)ArrayNth(DWCi_natNegSocketList, i)) {
-                ArrayRemoveAt(DWCi_natNegSocketList, i);
-                return;
-            }
-        }
+        DWCi_natNegRemoveClosedSocket(node);
         return;
     }
     if (node->fd != -1) {
-        while (node->state != 4 && node->fd != -1 && DWCi_socketHasData(node->fd) != 0) {
+        while (DWCi_socketHasData(node->fd) != 0) {
             n = DWCi_socketRecvFrom(node->fd, DWCi_natNegSocketRecvBuffer, 512, 0, &from, &len);
             if (n == -1) {
                 DWCi_socketGetLastError(node->fd);
                 break;
             }
             DWCi_NatNegSendPacket(DWCi_natNegSocketRecvBuffer, n, &from);
+            if (node->state == 4 || node->fd == -1) {
+                break;
+            }
         }
     }
     if (node->state == 0 || node->state == 2) {
@@ -927,6 +957,7 @@ void DWCi_natNegTickSocket(DWCiNatNegSocket* node) {
         }
     }
 }
+#pragma pop
 
 /* 0x80513BB0 (0x74): step every negotiator socket, newest first; with no list, step the idle one. */
 void DWCi_NatNegProcess(void) {
