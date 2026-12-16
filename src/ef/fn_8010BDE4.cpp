@@ -12,13 +12,16 @@
  * RESIDUALS.
  *  - `fn_8010C0E0`: the two loop-exit `bgt` branches land on the shared tail where retail's land on the nearer
  *    blocks (the instructions are equal);
- *  - `fn_8010BDE4`: retail keeps the three step bases 0x300/0x900/0x400 in `r30`/`r31`/`r21` (a 0x10 larger frame,
- *    `_savegpr_21`) where ours folds them into the `addi`s (`_savegpr_24`).
+ *  - `fn_8010BDE4` (99.58 %, size and instructions equal): only the float registers differ - retail holds -1.0 in `f27` and
+ *    the int-to-float magic in `f28` where ours has the magic in `f27` and -1.0 in `f31` (a local for -1.0 would move its
+ *    pool entry before 14.0).
  *   flipcheck: `.text` differs (the two rows above); `.sdata2` is byte-identical.
  * SHAPES. The work block is a view of `_EFT::work_0x38`.  The pool is written as literals in retail's creation order:
  *   the water scale's 0.5/1.0, the model scale 1.0, the vector 14/0/0, then -1.0, 2.0 and 0.8 inline at their uses
  *   (hoisting them into locals pools -1.0 before 14.0).
- * SHAPES. fn_8010BDE4: `base_c` stays s32 (0x400 does not fit u8; a u8 spelling measured +0.55 but truncates).
+ * SHAPES. fn_8010BDE4: the three step fields are seeded with their base (0x300/0x900/0x400, kept in `r30`/`r31`/`r21` as in retail) and then
+ *   incremented in memory by `(u16)ran_suu(0) % 512u` (the unsigned `% 512` is retail's `clrlwi 23`; 90.35 -> 99.29 %, the frame now 0xC0);
+ *   `i` is declared first (r23/r24 as retail).  `base_c` stays s32 (0x400 does not fit u8; a u8 spelling measured +0.55 but truncates).
  * SHAPES. `fn_8010C0E0` declares `i` before `work`; the source record is read as `_ENEMY_WORK` (`active`, `state_0x006`).
  */
 
@@ -109,13 +112,13 @@ void fn_8010C464(_EFT* self);
 /* Seeds the two per-model frame records and hands off to the placement handler. */
 extern "C" void fn_8010BDE4(_EFT* self)
 {
+    s32 i;
     _EFT_FRAME_WORK* work = (_EFT_FRAME_WORK*)self->work_0x38;
     nw4r::math::MTX34 mtx;
     f32 scale;
     s32 base_a;
     s32 base_b;
     s32 base_c;
-    s32 i;
 
 
     self->state_0x05++;
@@ -145,9 +148,12 @@ extern "C" void fn_8010BDE4(_EFT* self)
             work->entries[i].vecB_0x14.x = work->entries[i].vecB_0x14.x + (f32)((u16)ran_suu(0) % 8);
         }
         work->entries[i].vecB_0x14.y = (f32)((u16)ran_suu(0) % 15);
-        work->entries[i].step_0x38 = base_a + ((u16)ran_suu(0) % 512);
-        work->entries[i].step_0x3c = base_b + ((u16)ran_suu(0) % 512);
-        work->entries[i].step_0x40 = base_c + ((u16)ran_suu(0) % 512);
+        work->entries[i].step_0x38 = base_a;
+        work->entries[i].step_0x38 += (u16)ran_suu(0) % 512u;
+        work->entries[i].step_0x3c = base_b;
+        work->entries[i].step_0x3c += (u16)ran_suu(0) % 512u;
+        work->entries[i].step_0x40 = base_c;
+        work->entries[i].step_0x40 += (u16)ran_suu(0) % 512u;
         vec3_scale_in_place(&work->entries[i].vecB_0x14, scale);
         work->scale_a_0x94 = 2.0f * scale;
         work->scale_b_0x98 = 0.8f * scale;

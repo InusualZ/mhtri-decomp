@@ -12,17 +12,19 @@
  *   the static `eft029_start`, `eft029_start_effects|model`, `eft029_move[_charge|_model_keys|_model_swing|_effects|
  *   _charge2|_hold]`, `eft029_state_next`, `eft029_free`, `eft029_spawn_ck`, `eft030_set|release|dispatch|start|move|
  *   state_next|free`) and every data name.  The map renames and the split of `eft029_dispatch` at +0x3C are requests.
- * RESIDUALS. `eft029_move_charge2`: retail's act-number decision tree compares with `cmplwi`; every `switch` spelling
- *   MWCC 1.3 lowers to `cmpwi` (probed: u16/u32/unsigned long/enum operands), and the shared fail block sits after the
- *   colour-scale call.  `.data` (jump tables after both families' tables) and `.sdata2` (one merged pool) differ until
- *   the seam is cut.
+ * RESIDUALS. `eft029_move_charge2` (97.65 %, size and instruction count equal): retail's act-number decision tree compares
+ *   with `cmplwi`; every `switch` spelling MWCC 1.3 lowers to `cmpwi` (probed: u16/u32/unsigned long/enum operands, a
+ *   `(u32)` or mask cast, `optimization_level 3`).  `.data` (jump tables after both families' tables) and `.sdata2` (one
+ *   merged pool) differ until the seam is cut.
  * SHAPES. The out-pointer vector helpers are called through by-value spellings (`VEC3_SUB`, `VEC3_ADD`, `VEC3_SCALE`):
  *   retail builds each result in a compiler temporary.  `change_color_scale_eff` is called with its scale fifth
  *   (`EFT_COLOR_SCALE`; the owner's prologue saves f1 between r6 and r7).  The empty-result setters test the builder's
  *   result with `return`; `eft029_start_effects` picks its parameter through a `switch`; the frame counters are
  *   pre-incremented into a local before the key reads; the charge-act test is `(u16)(act + (u16)-24) <= 6`; the
  *   eft030 alpha is a `u8` local and its fade `x / 8.0f`; the `default:` case of the variant switch comes first.
- * SHAPES. `eft029_move_charge2` declares `joint` first (regsim plan 1: callee-saved 4/4).
+ * SHAPES. `eft029_move_charge2` declares `joint` first (regsim plan 1: callee-saved 4/4).  The failure exit (field test or no act
+ *   in the set) is one block placed before the joint/effect code, as in retail: a `do { ... } while (0)` whose act cases `continue` past it
+ *   and whose end is the `charge_end` + `return` (90.11 -> 97.65 %, -4 B).
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): EFT_COLOR_SCALE (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
@@ -970,91 +972,94 @@ extern "C" void eft029_move_charge2(_EFT* self)
     work->color.r = 230;
     work->color.g = 255;
     work->color.b = 150;
-    if (plw->field_0x00A == 4) {
-        switch (plw->act_no) {
-        case 7:
-        case 8:
-        case 9:
-        case 10:
-        case 17:
-        case 29:
-        case 30:
-        case 38:
-        case 39:
-        case 40:
-        case 41:
-        case 42:
-        case 43:
-        case 55:
-        case 56:
-            switch (self->field_0x06) {
-            case 0:
-                joint = 2;
-                if (work->stage == 1) {
-                    if ((s32)work->stage_prev == 0) {
-                        eft029_set_scale(plw, 1, 1.0f);
-                        if (self->area_0x44 == get_now_areano()) {
-                            pl_se_req_charge_start(plw, 1);
-                            pl_se_req_charge_level(plw, 0);
+    do {
+        if (plw->field_0x00A == 4) {
+            switch (plw->act_no) {
+            case 7:
+            case 8:
+            case 9:
+            case 10:
+            case 17:
+            case 29:
+            case 30:
+            case 38:
+            case 39:
+            case 40:
+            case 41:
+            case 42:
+            case 43:
+            case 55:
+            case 56:
+                switch (self->field_0x06) {
+                case 0:
+                    joint = 2;
+                    if (work->stage == 1) {
+                        if ((s32)work->stage_prev == 0) {
+                            eft029_set_scale(plw, 1, 1.0f);
+                            if (self->area_0x44 == get_now_areano()) {
+                                pl_se_req_charge_start(plw, 1);
+                                pl_se_req_charge_level(plw, 0);
+                            }
+                            self->field_0x06++;
                         }
-                        self->field_0x06++;
+                    } else {
+                        frame = ++self->field_0x10;
+                        s = getKeyData(eft029_key_tables[self->type_0x02], frame);
+                        work->scale[1] = s;
+                        work->scale[0] = s;
                     }
-                } else {
-                    frame = ++self->field_0x10;
-                    s = getKeyData(eft029_key_tables[self->type_0x02], frame);
-                    work->scale[1] = s;
-                    work->scale[0] = s;
-                }
-                break;
-            case 1:
-                joint = 2;
-                if (work->stage == 2) {
-                    if (work->stage_prev == 1) {
-                        eft029_set_scale(plw, 13, 1.5f);
-                        eft029_set_scale(plw, 15, 1.0f);
-                        if (self->area_0x44 == get_now_areano()) {
-                            pl_se_req_charge_level(plw, 1);
+                    break;
+                case 1:
+                    joint = 2;
+                    if (work->stage == 2) {
+                        if (work->stage_prev == 1) {
+                            eft029_set_scale(plw, 13, 1.5f);
+                            eft029_set_scale(plw, 15, 1.0f);
+                            if (self->area_0x44 == get_now_areano()) {
+                                pl_se_req_charge_level(plw, 1);
+                            }
+                            self->field_0x06++;
+                            self->field_0x07 = 0;
+                            self->timer_0x0C = 4;
+                            pl_impact_pos_get(plw, &tip);
+                            if (self->area_0x44 == get_now_areano()) {
+                                pl_se_req_charge_tip(plw, &tip);
+                            }
                         }
-                        self->field_0x06++;
-                        self->field_0x07 = 0;
-                        self->timer_0x0C = 4;
-                        pl_impact_pos_get(plw, &tip);
-                        if (self->area_0x44 == get_now_areano()) {
-                            pl_se_req_charge_tip(plw, &tip);
-                        }
+                    } else {
+                        work->scale[0] = 1.0f;
+                        work->scale[1] = 1.0f;
                     }
-                } else {
-                    work->scale[0] = 1.0f;
-                    work->scale[1] = 1.0f;
+                    break;
+                default:
+                    if ((s32)self->field_0x07 == 0 && --self->timer_0x0C < 0) {
+                        self->field_0x07++;
+                        eft029_set_scale(plw, 17, 2.0f);
+                    }
+                    joint = 11;
+                    work->scale[0] = 0.5f;
+                    work->scale[1] = 0.5f;
+                    break;
                 }
-                break;
-            default:
-                if ((s32)self->field_0x07 == 0 && --self->timer_0x0C < 0) {
-                    self->field_0x07++;
-                    eft029_set_scale(plw, 17, 2.0f);
-                }
-                joint = 11;
-                work->scale[0] = 0.5f;
-                work->scale[1] = 0.5f;
-                break;
+                EFT_COLOR_SCALE(work->effects[0], 1, &work->color, &work->color, 5000.0f, &self->pos_0x18, 1);
+                continue;
             }
-            EFT_COLOR_SCALE(work->effects[0], 1, &work->color, &work->color, 5000.0f, &self->pos_0x18, 1);
-            work->stage_prev = work->stage;
-            ((_EFT029_PL_PHYS*)plw->physics_0x13C)->chr.get_joint_wpos(joint, &self->pos_0x18);
-            SetRootMtxTrans(work->effects[0], &self->pos_0x18);
-            if (effect_move(work->effects[0]) == 0) {
-                self->flag_0x01 = 0;
-                self->state_0x05++;
-                return;
-            }
-            eft_effect_foreach_pm_scale(work->effects[0], (u32)work->scale, 1);
-            eft_res_models_spawn(self, (void**)work->effects, 1, work->count, 0);
-            return;
         }
+        pl_se_req_charge_end(plw);
+        self->flag_0x01 = 0;
+        self->state_0x05++;
+        return;
+    } while (0);
+    work->stage_prev = work->stage;
+    ((_EFT029_PL_PHYS*)plw->physics_0x13C)->chr.get_joint_wpos(joint, &self->pos_0x18);
+    SetRootMtxTrans(work->effects[0], &self->pos_0x18);
+    if (effect_move(work->effects[0]) == 0) {
+        self->flag_0x01 = 0;
+        self->state_0x05++;
+        return;
     }
-    pl_se_req_charge_end(plw);
-    self->flag_0x01 = 0;
-    self->state_0x05++;
+    eft_effect_foreach_pm_scale(work->effects[0], (u32)work->scale, 1);
+    eft_res_models_spawn(self, (void**)work->effects, 1, work->count, 0);
 }
 
 /* 0x8011C98C (0x1E8): While the player holds act 34 or 44 the effects grow along the type's scale keys on joint 2 and

@@ -38,8 +38,9 @@
  *   sendEvent(); } while (0)`.
  * RESIDUALS. onPaneEvent: the one-shot shift toggle `bShift ^= 1` extracts and reinserts the bit where retail does `xori` +
  *   an unshifted `rlwimi` on the flag word; only a hand-written mask update reproduces it, which is not kept.
- * RESIDUALS. findCommandByName: the loop index and the scaled offset swap r30/r31; createKeys: retail keeps only the
- *   key kind 1 in a register (ours also 2); HkbRecentKeys::push: retail strength-reduces the second half of the
+ * RESIDUALS. findCommandByName: the loop index and the scaled offset swap r30/r31; createKeys: the loop's counter, key,
+ *   def, group and animation registers are one lower than retail's (r18 j, r31 numAnims there; ours r23/r18) with the same
+ *   instructions (97.3 %); HkbRecentKeys::push: retail strength-reduces the second half of the
  *   shift loop through r3+8; HkbKeyButton::HkbKeyButton: retail stores the vptr after the three argument fields.
  * RESIDUALS. String and key-state references name our pooled `...data.0` and the hkbGetKbdState statics where
  *   the target names lbl_8064A950 and the .sbss words 0x80794D60/0x80794D64 of homebutton/hkb_widget_tail.cpp.
@@ -57,6 +58,8 @@
  *            the saved set).
  * SHAPES. DrawQuad(alpha) copies each `MultipleAlpha` result through a `ut::Color c` local (the stack slots then match) and walks
  *   the two colour arrays with `src`/`dst` pointers declared after `int i`, which gives retail's r23-r25.
+ * SHAPES. createKeys reads `def->anims[j]->name`/`->kind` at each use (retail reloads the record) and holds `def->numAnims` in a `u32`
+ *   local (retail's `lwz r31`, no `clrlwi`); 94.91 -> 97.32 %.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: createKeys: hoisted `pKey`.
  */
 #include "homebutton/hkb_keyboard.h"
@@ -1735,14 +1738,14 @@ void HkbKeyboard::createKeys(MEMAllocator* pAllocator) {
         }
         nw4r::ut::List_Append(&mComponents, pKey);
         const char* group = def->group;
-        for (j = 0; j < def->numAnims; j++) {
-            const HkbAnimDef* pAnimDef = def->anims[j];
-            const void* res = mpResAccessor->GetResource(0, pAnimDef->name, NULL);
+        u32 numAnims = def->numAnims;
+        for (j = 0; j < numAnims; j++) {
+            const void* res = mpResAccessor->GetResource(0, def->anims[j]->name, NULL);
             nw4r::lyt::AnimTransform* anim = getLayout()->CreateAnimTransform(res, mpResAccessor);
             if (group == NULL) {
-                pKey->addAnim(pAllocator, pAnimDef->kind, anim, 0, 1);
+                pKey->addAnim(pAllocator, def->anims[j]->kind, anim, 0, 1);
             } else {
-                pKey->addGroupAnim(pAllocator, pAnimDef->kind, anim, group, 0, 1);
+                pKey->addGroupAnim(pAllocator, def->anims[j]->kind, anim, group, 0, 1);
             }
         }
     }

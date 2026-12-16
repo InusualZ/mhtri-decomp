@@ -15,6 +15,10 @@
  *    nothing in the data proves the seams.
  * SHAPES. the stream record is a bitfield pair (`FileModes`, `FileState`) read through 32-bit loads; `__fwrite`
  *    copies into the buffer in chunks and flushes on a newline for line-buffered streams.
+ * SHAPES. `__fwrite` advances `bytes_to_go -= chunk` before the pointer updates (retail reuses the loaded chunk for the three of them,
+ *   the buffer length takes a reload); its locals are declared `saved_buffer_size`, `chunk`, `use_buffer`, `saved_buffer`, `bytes_to_go`,
+ *   `unbuffered_io`, `bytes_written`, `newline` (94.40 -> 94.98 %).  RESIDUAL: ours hoists the constant 1 of the loop's error store into
+ *   `r24` (retail keeps `li r3,1` in place and shares `r25` between the count and `newline`), so `stmw` starts one register lower.
  * SHAPES. `__prep_buffer` masks `buffer_alignment & position` (alignment first): the operand order moves the inlined copy's temporaries
  *   one step closer to retail's registers in `__flush_buffer`.
  * FLAGS. _fseek takes a scoped `#pragma opt_propagation off` (same size, row 100 %).
@@ -75,14 +79,14 @@ s32 __flush_buffer(FILE* file, u32* bytes_flushed)
 /* untyped: byte range */
 u32 __fwrite(const void* buffer, u32 size, u32 count, FILE* file)
 {
-    u32 chunk;
     u32 saved_buffer_size;
-    u8* newline;
-    u32 bytes_to_go;
-    u8* saved_buffer;
-    u32 bytes_written;
+    u32 chunk;
     s32 use_buffer;
+    u8* saved_buffer;
+    u32 bytes_to_go;
     s32 unbuffered_io;
+    u32 bytes_written;
+    u8* newline;
 
     if (fwide(file, 0) == 0) {
         fwide(file, -1);
@@ -133,9 +137,9 @@ u32 __fwrite(const void* buffer, u32 size, u32 count, FILE* file)
             }
             if (chunk != 0) {
                 memcpy(file->buffer_ptr, buffer, chunk);
+                bytes_to_go -= chunk;
                 buffer = (u8*)buffer + chunk;
                 file->buffer_ptr += chunk;
-                bytes_to_go -= chunk;
                 file->buffer_len -= chunk;
             }
             if ((file->buffer_len == 0 || newline != NULL || file->mode.buffer_mode == 0)

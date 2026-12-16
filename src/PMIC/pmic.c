@@ -19,7 +19,8 @@
  *    `menu/menu_plsearch.cpp`.
  * RESIDUALS. register numbering only, no instruction differences: `PMICInit` (0x80522E00: the registers and fold
  *    bases of the buffer carving chain; the request pool loop and the state tests match) and `PMICFilterSamples`
- *    (0x80526980: the FPR numbers of the hoisted constants and temporaries; local declaration orders were measured).
+ *    (0x80526980: the FPR numbers of the hoisted constants and temporaries; local declaration orders were measured;
+ *    96.10 % with all 195 instructions equal).
  *    flipcheck blockers: the two rows above; `.data` and `.sdata` end 4 B short of the split (trailing alignment pad
  *    the compiler does not emit, as in KPR/kpr.c).
  * SHAPES. the request helpers `PMICPopFree`, `PMICPushQueue` and `PMICPushFree` are `static inline` and expand into
@@ -30,7 +31,9 @@
  *    declared in the order `i`, `offset`, `word`, `length`, `status`, flags; a state switch of one or two cases is an
  *    if chain, a polling `if (state == n)` ladder rather than a `switch` (`PMICPollRequests`).
  *    `PMICFilterSamples` reads each follower global into a local before the branch that uses it, stores it back,
- *    and re-reads the global afterwards (the re-read is the `frsp` retail keeps), under `fp_contract off`.
+ *    and re-reads the global afterwards (the re-read is the `frsp` retail keeps), under `fp_contract off`; the two
+ *    output samples are computed into `outL`/`outR` from the globals before both stores (retail multiplies both before the first
+ *    `stfd`, 94.54 -> 96.10 %; a store between the products forces the reload of the second gain).
  *    Register order follows declaration order: `level` is declared first in `PMICSetGain`/`PMICGetParam`, `n` before
  *    `write` in `PMICPushCapture`, `capacity` before `write` in `PMICWrite`, `second` after `capacity` in
  *    `PMICPopPlay`; `PMICSetBuffers` carves both rings from the `area` parameter itself.
@@ -1973,6 +1976,8 @@ s32 PMICFilterSamples(s16* left, s16* right, s32 count, s32 reset, s32* silent)
     f32 gainA;
     f32 gainB;
     f32 diff;
+    f32 outL;
+    f32 outR;
     f32 target;
     s32 gated;
     s32 attack;
@@ -2073,9 +2078,11 @@ s32 PMICFilterSamples(s16* left, s16* right, s32 count, s32 reset, s32* silent)
             }
         }
         PMICFilterGainA = gainA;
-        *left = (s16)(0.5f + inputL * PMICFilterGainB);
+        outL = 0.5f + inputL * PMICFilterGainB;
+        outR = 0.5f + inputR * PMICFilterGainA;
+        *left = (s16)outL;
         left++;
-        *right = (s16)(0.5f + inputR * PMICFilterGainA);
+        *right = (s16)outR;
         right++;
     }
     if (silent != NULL) {
