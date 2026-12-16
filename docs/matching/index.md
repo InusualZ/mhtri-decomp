@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (353)
+## Ideas that work (354)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -362,6 +362,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 374 | [Same size and same instructions, only branch displacements differ: a statement sits on the wrong side of the branch](374-same-size-and-same.md) | works | source-shape, measurement | 99.8 %+, equal size, every instruction equal, but one or two branches show another displacement |
 | 375 | [A register set before a call and never used there is an argument that the local prototype dropped](375-register-set-before-a.md) | works | source-shape, symbols | Retail sets or sign-extends r4..r10 just before a bl, and nothing there reads it; ours uses r0 or leaves it out |
 | 376 | [Retail has a conditional branch over a lone b where ours has one inverted branch: write the else arm that re-reads the tested field](376-retail-has-a-conditional.md) | works | source-shape | Retail has `beq then; b end` (4 bytes more); ours has one `bne end` |
+| 377 | [Two hoisted float constants swap registers: compare against the literal, not a local that holds it](377-two-hoisted-float-constants.md) | works | source-shape, allocator | F30 and f31 are exchanged: a loop limit of 0.0f and the int-to-float constant are loaded in the other order |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
