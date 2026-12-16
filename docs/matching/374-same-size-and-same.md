@@ -22,6 +22,9 @@ the other runs. Move that statement in or out of the guarded block.
 **Result.** ef/eft016 `fn_8010C7B8` 99.88 -> 100 %: the timer reset runs for every mode, not only in the last case. sound/fn_800D7F54
 `se_req_pos_ps` 99.88 -> 100 %: the bank test belongs inside the positional block.
 
+ef/fn_8010BDE4 `fn_8010C0E0` 99.95 -> 100 %: the model update runs every frame, and only the timer reset and the state step are under
+`if (timer <= 0)`; ours had the whole body inside the test.
+
 **Example.**
 
 ```cpp
