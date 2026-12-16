@@ -689,12 +689,10 @@ size_bytes,unit,function,match_percent,address
 1296,quest/quest_entry,quest_monsters_spawn,97.7315,0x803AE424
 1300,DWCi/natneg,DWCi_natNegTickSocket,93.2277,0x80513690
 1304,homebutton/hbm_kb_event,enter__16HkbKbStateClosedFv,97.2577,0x805638D4
-1312,fn_80056F24,glare_filter_capture,98.5518,0x800572F0
-1312,sound/fn_800D7F54,se_slot_level_calc,98.8628,0x800D92E4
-1312,sound/se_req,se_point_frame,99.6951,0x800DFDCC
-1316,AX/AXFXReverbHiExp,AXFXReverbHiExpCallback,92.1277,0x80475200
-1328,WUD/wud,WUDiLoadWiiFitSaveData,98.4428,0x804FC290
-1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,98.75,0x8054D0AC
+1312,fn_80056F24,glare_filter_capture,98.5579,0x800572F0
+1316,AX/AXFXReverbHiExp,AXFXReverbHiExpCallback,97.3252,0x80475200
+1328,WUD/wud,WUDiLoadWiiFitSaveData,98.9096,0x804FC290
+1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,99.6084,0x8054D0AC
 1332,VI/i2c,__VISendI2CData,98.7988,0x804E95A0
 1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.5804,0x80471E50
 1364,OS/OS,OSInit,99.9707,0x804CA9C0
