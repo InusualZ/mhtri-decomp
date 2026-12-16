@@ -1,4 +1,6 @@
 /* WUD/wud.cpp - the Wii remote device manager over the Bluetooth stack: device table, pairing/sync and the stack callbacks.
+ * FLAGS. Scoped opt_lifetimes off in __wudSecurityEventStackCallback reuses r29 for the PIN address
+ *   after selecting the host or device address. Splitting the lifetime uses r26 in eight instructions.
  * RANGE. .text 0x804F9B30-0x80500130 (90 functions, in address order); .data 0x8062DBF0-0x8062ED98; .bss 0x8075EAA0-0x80760C48;
  *   .sdata 0x807941C8-0x807941E0; .sbss 0x80795720-0x80795758; .sdata2 0x8079D478-0x8079D480.
  *   Edges: the left edge 0x804F9B30 (`WUDIsLinkedWBC`) is the first reader of .sbss 0x80795738 and the first .data
@@ -61,7 +63,7 @@
  *   `__wudClearControlBlock`: the target's node cursor starts at `wudCB` with the field offset in the displacement.
  *   `WUDiSearchCallback`, `RemovePatchCallback`, `WUDiPatchWriteCallback`, `__wudAppendRuntimePatch`,
  *   `WUDiInsertDeviceNode`, `WUDiDeleteAllLinkKeys`, `WUDiVendorEventCallback`,
- *   `__wudSecurityEventStackCallback`, `WUDiSyncRegisterDevice`: load scheduling and callee-saved register assignment (the
+ *   `WUDiSyncRegisterDevice`: load scheduling and callee-saved register assignment (the
  *   declaration orders of the rows that have a declaration block are measured).
  *   `WUDiMove*` (the `device` parameter and the index swap r29/r31), `WUDiSyncCheck*`, `WUDiSyncDone`,
  *   `WUDiInsertDeviceNodeTail`: register numbering only.
@@ -2822,6 +2824,8 @@ void CleanupCallback(s32 result)
 
 /* Handles the device manager's security events: brings the HID host up after the stack is enabled, answers the PIN
  * request with the host address, keeps the link key of a completed authentication and counts the links. */
+#pragma push
+#pragma opt_lifetimes off
 void __wudSecurityEventStackCallback(u8 event, union BtaDmSecEventData* data)
 {
     WUDCB* cb;
@@ -2958,6 +2962,7 @@ void __wudSecurityEventStackCallback(u8 event, union BtaDmSecEventData* data)
         break;
     }
 }
+#pragma pop
 
 /* Handles the stack's device search events: logs an inquiry hit, stores a discovery hit, and ends or cancels the search. */
 void WUDiSearchCallback(s32 event, const u8* data)
