@@ -489,7 +489,6 @@ size_bytes,unit,function,match_percent,address
 720,enemy/em024_ai,em024_act7_sub2,99.2222,0x80351C78
 720,g3d/g3d_scnroot,Construct__Q34nw4r3g3d7ScnRootFP12MEMAllocatorPUlUlUlUlUl,98.0,0x800827E4
 724,enemy/em_common,em_area_vacant_wait_ck,99.0332,0x8012E968
-724,homebutton/hbm_value,hbmTextWriterDrawLine,99.8342,0x8055A59C
 728,Pl/pl_act,pl_area_stamina_drain_step,99.9176,0x80276E08
 728,WENC/wenc,WENCGetEncodeData,93.3242,0x804EB22C
 728,ef/eft_slot,eft_slot_linked_state_change,99.4231,0x8034782C
@@ -677,12 +676,7 @@ size_bytes,unit,function,match_percent,address
 1232,ef/eft_slot,eft_slot_linked_step,99.3344,0x8034735C
 1232,quest/arenatask,arena_result_next,98.2078,0x80446EE8
 1240,quest/quest_entry,quest_enter_load,99.4839,0x803AF4B4
-1244,Pl/pl_act_step,fn_802602A0,99.8875,0x802602A0
-1260,ef/eft053,eft053_get_shell_data__FP4_PLWUcPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3PQ34nw4r4math4VEC3,99.3651,0x803669A0
-1264,lobby/fn_8030121C,lb_kujira_menu_step,99.9051,0x8030121C
-1268,stage/stg_w,stage_part_scatter_step,99.7161,0x802B1814
-1272,homebutton/hbm_value,hbmTextWriterDraw,99.9057,0x8055A8A0
-1276,Pl/pl_coll,pl_coll_sweep_ck,99.4514,0x8029403C
+1276,Pl/pl_coll,pl_coll_sweep_ck,99.5455,0x8029403C
 1288,ef/ef_drawbillboardstrategy,ef_billboard_normal_quad,99.8602,0x800BA1E0
 1296,quest/quest_entry,quest_monsters_spawn,98.7654,0x803AE424
 1300,DWCi/natneg,DWCi_natNegTickSocket,99.9569,0x80513690
