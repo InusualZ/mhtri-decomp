@@ -24,7 +24,7 @@ default-then-override pair as an `if`/`else` (keep the branch order the target's
 when the default is also the value of a third path (`pl_act_status_step`'s `step = 1` measured -24.6 B), so measure.
 
 **Result.** `Pl/pl_act_step` (Wii/1.3, `mt.py tryvar`): `fn_8025A7FC` +12.6 B, `pl_act_fishing`'s `limit` +12.6 B,
-`pl_act_slinger_aim` 98.65 -> 100 (+8.0 B), `fn_802602A0`'s yaw rate +7.8 B.
+`pl_act_slinger_aim` 98.65 -> 100 (+8.0 B), `pl_act_turn_toward_target`'s yaw rate +7.8 B.
 
 **Example.**
 

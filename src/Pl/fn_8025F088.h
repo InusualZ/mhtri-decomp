@@ -26,7 +26,6 @@ void fn_8025FA00(struct _PLW* self);
 s32 fn_8025FF0C(struct _PLW* self, u8 mode);
 s32 fn_80260198(struct _PLW* self);
 void fn_80260248(struct _PLW* self, s32 mode, s16 delta);
-void fn_802602A0(struct _PLW* self);
 s32 fn_8026077C(u8 a, u8 b);
 void fn_802607C4(struct _PLW* self);
 void pl_frame_step(struct _PLW* self);

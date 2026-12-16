@@ -70,7 +70,7 @@
  *  - `fn_8025FF0C`, `fn_80260198`: the `pl_move_work` scan keeps a dead loop counter and adds the row base before
  *    the entry offset (row-pointer and pointer-plus-index spellings measured equal);
  *  - `fn_8025A7FC`: one `clrlwi r3,r3,24` on the incremented `+0x3A6` before the compare that ours folds;
- *  - `fn_802602A0`, `fn_8024676C`: register colouring only (the actor, the turn rates and the shared 0/1 constant
+ *  - `fn_8024676C`: register colouring only (the actor, the turn rates and the shared 0/1 constant
  *    take other saved registers; declaration order searched);
  *  - `fn_802607C4`: `diff` lives in r4 and the bearing in r3 in retail, where ours uses r0 and r4 (the bearing and
  *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched);
@@ -148,7 +148,8 @@
  * SHAPES. pl_act_stun: `need` is an `s32` holding a u8 `pl_stun_shake_needs` entry (and its doubling, narrowed by the
  *   `(s8)` casts at the use; a `u8` local measures 99.14 % at 4 B over).  pl_act_step_pitfall_hold and fn_8025FF0C: `i` is
  *   an `s16` counter (bounds 3 and 10; an `s32` lowers the rows: 97.70 % and 99.05 %).
- * SHAPES. `fn_802602A0` declares its locals in the order the register-allocation simulation (regsim) names.
+ * NAMES. GUESS pl_act_turn_toward_target adjusts yaw and pitch toward the stored angles at +0xA8 and +0xAC.
+ * SHAPES. The current and target pitch locals precede lean, keeping the two loads in r4 and r5 through the turn.
  * SHAPES. pl_scan_act_select declares its locals in the order regsim plan 1 gave (98.53 -> 98.58).
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: pl_facing_turn_set (u32 value with a (u16) cast regresses pl_act_knockback_enter 100 -> 98.06, a u16 value regresses pl_facing_turn_set 100 -> 83.57); pl_mode8_free_ck (no direct call compiles against the owner declaration (pl_act)); se_entry_request (the owner takes an _ENEMY_WORK* and returns SeEntry*, the Pl units pass a _PLW* and read _se_w*); pl_sharpness_add (direct call regresses pl_sharpness_add 98.99 -> 93.99); pl_armed_act_no_get (direct call regresses pl_motion_request_latch 100.00 -> 78.04).
  */
@@ -13045,7 +13046,7 @@ void fn_8025F088(_PLW* self) {
     self->field_0x5C8 = 0;
     fn_80278D1C(self);
     fn_80277EC0(self);
-    fn_802602A0(self);
+    pl_act_turn_toward_target(self);
     fn_8027AF34(self);
     fn_802607C4(self);
     pl_model_pos_sync(self);
@@ -13529,7 +13530,9 @@ void fn_80260248(_PLW* self, s32 mode, s16 delta) {
 
 /* Turns the actor toward its stored facing `_PLW`+0x0A8 and pitch +0x0AC at the turn rate of its act (slower while
  * guarding or locked on), leaning the body (`_PLW`+0x0B0) into the turn, and blends the run motions' lean pose. */
-extern "C" void fn_802602A0(_PLW* self) {
+extern "C" void pl_act_turn_toward_target(_PLW* self) {
+    s32 currentPitch;
+    s32 targetPitch;
     f32 lean;
     u16 bank;
     u16 diff;
@@ -13620,13 +13623,15 @@ extern "C" void fn_802602A0(_PLW* self) {
             self->field_0x0B0 = 0xA00;
         }
     }
-    pitch = self->field_0x0AC - self->rot_0x54.x;
+    currentPitch = self->rot_0x54.x;
+    targetPitch = self->field_0x0AC;
+    pitch = targetPitch - currentPitch;
     if ((u16)(pitch + pitchRate) < (u32)(pitchRate * 2)) {
-        self->rot_0x54.x = self->field_0x0AC;
+        self->rot_0x54.x = targetPitch;
     } else if (pitch < 0x8000) {
-        self->rot_0x54.x = (u16)(self->rot_0x54.x + pitchRate);
+        self->rot_0x54.x = (u16)(currentPitch + pitchRate);
     } else {
-        self->rot_0x54.x = (u16)(self->rot_0x54.x - pitchRate);
+        self->rot_0x54.x = (u16)(currentPitch - pitchRate);
     }
     if ((u32)(motion - 0x77) <= 1 || motion == (s16)0x65 || motion == (s16)0x73) {
         if (self->field_0x648 == 0) {

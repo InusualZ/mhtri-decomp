@@ -36,7 +36,7 @@ extern const f32 pl_float_110;	/* 0x80799FC4: 110 - added to `_PLW`+0x60 before 
                                  * (`fn_8025F088`) */
 extern const f32 pl_float_0_6;	/* 0x80799FC8: 0.6 - second `fn_800524C0` blend factor (`fn_8025F088`) */
 extern const f32 pl_float_0_01;	/* 0x80799FCC: 0.01 - scale on the u32->f32 conversion product
-                                 * (`fn_802602A0`) */
+                                 * (`pl_act_turn_toward_target`) */
 extern const f32 pl_float_2250000;	/* 0x80799FD0: 2250000 - initial nearest-distance sentinel
                                      * (`fn_802607C4`) */
 extern const f32 pl_float_1000;	/* 0x80799FD4: 1000 - second argument of the `ai_npc_player_near_ck` call
