@@ -23,6 +23,8 @@
  *   foreign callee names proposed in config/RMHE08/name_registry.jsonl by lane stage-stg-w (`eft_res_file_load`,
  *   `map_com_eft_file_tbl`, `map_com_efm_file_tbl`, ...) are GUESSes too.
  * FLAGS. `stage_area_models_seat` takes a scoped `#pragma opt_loop_invariants off` + `opt_strength_reduction off` (same size, raises its row).
+ * SHAPES. stage_colour_cycle_update pairs source and destination channels in the first block. The inline
+ *   lerps group them by endpoint. A local alpha puts the lfs before the three integer arguments.
  * RESIDUALS.
  *   - stage_map_obj_load reads `map_com_eft_name_ptr`/`eft_map_common_mdl_name_ptr` (.sbss 0x80794A88/0x80794A8C,
  *     between ef/eft_res.cpp's and enemy/enemy_control.cpp's claims; no registered unit owns them, rule 12); retail
@@ -40,8 +42,6 @@
  *     with two `slwi 2`; a `f32*` table view gives the shifts but not the schedule.
  *   - stage_demo_markers_place: retail computes the marker point (offsets, count, mod) before `&pos`; every argument
  *     spelling and an inline helper give `&pos` first.
- *   - stage_colour_cycle_update: the second and third colour lerps colour their float registers in order, the first
- *     interleaved; one inline helper gives all three the first one's colouring.
  *   - stage_area_load: retail narrows `areano` after the stage_map_group_get call and reuses it as the r7 argument;
  *     its id buffer size (0x28) is read from the frame.
  *   - stage_part_scatter_step: retail keeps `part + k * 12` live across mhchar_res_node_get, ours
@@ -659,17 +659,17 @@ ShellSetFuncs* shell_set_func_ptr;
 static inline u32 stage_colour_lerp(const u32* from, const u32* to, f32 t)
 {
     f32 tb;
-    f32 fb;
     f32 tg;
-    f32 fg;
     f32 tr;
-    f32 fr;
     f32 ta;
+    f32 fb;
+    f32 fg;
+    f32 fr;
     f32 fa;
-    s32 a;
-    s32 r;
-    s32 g;
     s32 b;
+    s32 g;
+    s32 r;
+    s32 a;
 
     fa = (f32)(*from >> 24);
     fr = (f32)((*from >> 16) & 0xFF);
@@ -4669,13 +4669,45 @@ extern "C" void stage_colour_cycle_update(void)
         frac = peak - prev;
     }
     t = frac / span;
-    colour[0] = stage_colour_lerp(&from->colour_a, &to->colour_a, t);
+    {
+        f32 fa;
+        f32 ta;
+        f32 fr;
+        f32 tr;
+        f32 fg;
+        f32 tg;
+        f32 fb;
+        f32 tb;
+        s32 a;
+        s32 r;
+        s32 g;
+        s32 b;
+
+        fa = (f32)(from->colour_a >> 24);
+        fr = (f32)((from->colour_a >> 16) & 0xFF);
+        fg = (f32)((from->colour_a >> 8) & 0xFF);
+        fb = (f32)(from->colour_a & 0xFF);
+        ta = (f32)(to->colour_a >> 24);
+        tr = (f32)((to->colour_a >> 16) & 0xFF);
+        tg = (f32)((to->colour_a >> 8) & 0xFF);
+        tb = (f32)(to->colour_a & 0xFF);
+        fa = fa + t * (ta - fa);
+        fr = fr + t * (tr - fr);
+        fg = fg + t * (tg - fg);
+        fb = fb + t * (tb - fb);
+        a = (s32)fa;
+        r = (s32)fr;
+        g = (s32)fg;
+        b = (s32)fb;
+        colour[0] = ((u8)b | ((u8)g << 8)) | (((u8)a << 24) | ((u8)r << 16));
+    }
     colour[1] = colour[0];
     colour[2] = stage_colour_lerp(&from->colour_b, &to->colour_b, t);
     colour[3] = colour[2];
     colour[4] = stage_colour_lerp(&from->colour_c, &to->colour_c, t);
     colour[5] = colour[4];
-    filter_panel_upper_set(0, 6, colour, 0.3f);
+    f32 alpha = 0.3f;
+    filter_panel_upper_set(0, 6, colour, alpha);
 }
 
 
