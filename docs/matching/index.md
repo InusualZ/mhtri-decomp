@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (356)
+## Ideas that work (359)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -365,6 +365,9 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 377 | [Two hoisted float constants swap registers: compare against the literal, not a local that holds it](377-two-hoisted-float-constants.md) | works | source-shape, allocator | F30 and f31 are exchanged: a loop limit of 0.0f and the int-to-float constant are loaded in the other order |
 | 378 | [A switch whose compare tree has one blt more than ours: list the cases that do nothing](378-switch-whose-compare-tree.md) | works | source-shape | Retail's switch tree tests a bound with an extra `blt` (4 bytes more); the bodies are equal |
 | 379 | [A named call result colours below retail's: pass the call directly as the argument](379-named-call-result-colours.md) | works | source-shape, allocator | Two saved registers are exchanged; one holds the result of a call that another call uses later |
+| 380 | [Two adjacent u32 reads joined by or, then addc/addic: the fields are one 64-bit number](380-two-adjacent-u32-reads.md) | works | source-shape, data | Retail loads the word at the lower offset first; ours loads the other one first and exchanges the operands of `or` |
+| 381 | [Table rows reached through separate sums: index a flat element table with i*K+k, not an array of structs](381-table-rows-reached-through.md) | works | source-shape, data | A loop reads K values of each table row; the address arithmetic for the values after the first differs |
+| 382 | [The zero compare comes first but its body last: test for zero around the switch](382-zero-compare-comes-first.md) | works | source-shape | A chain of `cmpwi` tests has the same values as ours, but 0 is tested first; the bodies are in the same order |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
