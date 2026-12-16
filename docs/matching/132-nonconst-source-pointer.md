@@ -41,6 +41,9 @@ radius load as unable to alias the store and deletes the first store as dead - t
 and giving both parameters one type or embedding the source record in the destination does not either: the `const`
 is the lever.
 
+A const reference has the same effect across volatile stores: homebutton/hbm_gui_draw `hbmGuiDrawLine` 94.05 -> 100 % with
+`GXColor& color` for `const GXColor& color`; retail reloads the colour word before each write to the graphics FIFO.
+
 **Example.**
 
 ```c

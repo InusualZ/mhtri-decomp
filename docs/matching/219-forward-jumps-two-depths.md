@@ -46,6 +46,9 @@ kept for the turn inside `do { } while (0)` 95.31, `switch (0)` form 97.87 (reje
 `updateMessagePool` (states 3/4/6 backwards into states 1/2) 75.96, `quest/quest_entry` `quest_main_step` (fail and
 clear tails entered backwards) 83.72.
 
+sound/mhchar `mhchar_frame_check` 90.28 -> 99.62 %: a `hold` flag that only selected the arm past the frame computation is replaced
+by `break` out of a `do { } while (0)` around both, which also frees the flag's saved register.
+
 **Example.**
 
 ```
