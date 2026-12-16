@@ -683,11 +683,9 @@ size_bytes,unit,function,match_percent,address
 1268,stage/stg_w,stage_part_scatter_step,99.7161,0x802B1814
 1272,homebutton/hbm_value,hbmTextWriterDraw,99.9057,0x8055A8A0
 1276,Pl/pl_coll,pl_coll_sweep_ck,99.4514,0x8029403C
-1276,lobby/lb_quest_screen,note_trade_offers_roll,99.5141,0x803A5B60
-1284,stage/stg_w,stage_colour_cycle_update,98.5358,0x802B4E58
-1288,ef/ef_drawbillboardstrategy,ef_billboard_normal_quad,87.7547,0x800BA1E0
-1296,quest/quest_entry,quest_monsters_spawn,97.7315,0x803AE424
-1300,DWCi/natneg,DWCi_natNegTickSocket,93.2277,0x80513690
+1288,ef/ef_drawbillboardstrategy,ef_billboard_normal_quad,99.8602,0x800BA1E0
+1296,quest/quest_entry,quest_monsters_spawn,98.7654,0x803AE424
+1300,DWCi/natneg,DWCi_natNegTickSocket,99.9569,0x80513690
 1304,homebutton/hbm_kb_event,enter__16HkbKbStateClosedFv,97.2577,0x805638D4
 1312,fn_80056F24,glare_filter_capture,98.5579,0x800572F0
 1316,AX/AXFXReverbHiExp,AXFXReverbHiExpCallback,97.3252,0x80475200
