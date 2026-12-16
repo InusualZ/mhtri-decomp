@@ -28,6 +28,9 @@ opt_strength_reduction reset` and re-measure the unit; never file-wide without m
 **Result.** `lobby/fn_801E0ADC` `em007_model_eft_update` (3316 B): 88.81 (3072 B) -> 98.33 (3312 B); with the
 range test spelled `(u16)(step + 0xFFFE) <= 2` (retail's `addis`+`addi`), 98.47 at 3316 B, the residual register
 colouring only. No other row of the unit moved.
+The pragma also keeps the address of a stack array element rebuilt in every pass (`addi r28,r1,0x18; add r28,r28,r30`). A loop in
+the same function that retail does walk with a pointer then needs that pointer written out: stage/stg_w `stage_map_obj_load`,
+96.06 -> 98.46 %.
 
 **Example.**
 
