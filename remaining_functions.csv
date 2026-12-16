@@ -865,12 +865,9 @@ size_bytes,unit,function,match_percent,address
 1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.4167,0x80471E50
 1364,OS/OS,OSInit,98.0088,0x804CA9C0
 1364,WUD/wud,__wudSecurityEventStackCallback,99.7654,0x804FEF10
-1372,Pl/pl_coll,findInterSection3__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3PQ34nw4r4math4VEC3UcUlUcUsPUcP8LandDataUc,99.3732,0x80295998
-1380,DSPADPCM/dspadpcm,refineAdpcmCodebook,89.887,0x80473070
-1384,homebutton/hkb_textbox,DrawSelf__Q34nw4r3lyt7TextBoxFRCQ34nw4r3lyt8DrawInfo,99.7977,0x8052CE98
-1384,nw_resource,__ct__18NwResMemoryManagerFUlUlllll,98.6127,0x800D3D70
-1388,homebutton/hbm_text_panel,hbmPanelHitTest,91.9481,0x80547D00
-1396,enemy/fn_8011D448,em_seq_run,99.914,0x80124C5C
+1380,DSPADPCM/dspadpcm,refineAdpcmCodebook,97.113,0x80473070
+1384,homebutton/hkb_textbox,DrawSelf__Q34nw4r3lyt7TextBoxFRCQ34nw4r3lyt8DrawInfo,99.841,0x8052CE98
+1388,homebutton/hbm_text_panel,hbmPanelHitTest,92.6888,0x80547D00
 1412,DWCi/gsPlatform,DWCi_socketLookupHost,99.83,0x8050BC40
 1416,Pl/player_control,pl_part_model_bind,99.887,0x802688B0
 1420,enemy/em_pop,em_set_work_init,99.662,0x803B7490
