@@ -317,7 +317,7 @@ size_bytes,unit,function,match_percent,address
 456,homebutton/hbm_anim_record,onPaneEvent__16HbmAnimPanelBaseFUlPCc,99.7807,0x80557004
 456,lobby/fn_80212810,lb_item_window_draw,99.8246,0x802174E0
 456,menu/menu_combo,menu_sel_pair_draw,92.3684,0x8031CC40
-460,OS/OSExec,OSExecPackArgsWide,97.9565,0x804CE050
+460,OS/OSExec,OSExecPackArgsWide,98.3478,0x804CE050
 460,OS/OSPlayTime,__OSGetPlayTime,97.913,0x804D6EC0
 460,RSO/runtime,RSORelocate,99.4783,0x804DAA24
 464,Pl/pl_act,pl_hit_attack_build,99.1379,0x80277974
@@ -331,7 +331,7 @@ size_bytes,unit,function,match_percent,address
 472,Pl/pl_act_step,fn_802607C4,99.322,0x802607C4
 472,enemy/em020_prog,lobby_net_state_send,99.1102,0x803779D4
 472,homebutton/hbm_text_panel,hbmKbWidgetCalc,99.8729,0x8054D818
-472,nw4r/math_geometry,Set__Q34nw4r4math4AABBFPCQ34nw4r4math4AABBPCQ34nw4r4math5MTX34,95.5932,0x805016D0
+472,nw4r/math_geometry,Set__Q34nw4r4math4AABBFPCQ34nw4r4math4AABBPCQ34nw4r4math5MTX34,98.0509,0x805016D0
 476,NHTTP/NHTTP_util,NHTTPi_Base64Encode,90.8403,0x80517438
 476,SO/socket,SOGetInterfaceOpt,99.7899,0x80521158
 476,homebutton/hbm_value,hbmTextPutChar,98.4874,0x80559638

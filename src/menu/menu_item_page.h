@@ -95,8 +95,8 @@ u32 color_lerp(u32 value, u32 mask);
 void menu_select_window_draw(u8 sel, u8 count, s8** texts, const _mh_ivec2_* pos, s16* flags); /* menu/menu_message.cpp */
 u8 GameMode_ck(void);
 u16 userdata_box_capacity(void* userdata);
-s32 userdata_pouch_size(u8 idx);
-void* userdata_pouch_get(void* userdata, u8 idx);
+s32 userdata_pouch_size(s32 kind);
+void* userdata_pouch_get(void* userdata, s32 kind);
 u32 item_count_find(u16 id, void* a, s32 b);
 u32 userdata_item_count_total(u16 id, void* userdata);
 u8 monster_size_crown_get(u8 a, u16 b);

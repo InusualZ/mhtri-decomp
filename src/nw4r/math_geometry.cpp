@@ -46,6 +46,7 @@ inline f32 PLANE::Test(const _VEC3& p) const {
 
 /* 0x805016D0 (0x1D8): sets this box to the axis-aligned bounds of `box` transformed by `mtx`. */
 void AABB::Set(const AABB* box, const MTX34* mtx) {
+    f32 maxZ;
     f32 minX;
     f32 ya;
     f32 minY;
@@ -53,7 +54,6 @@ void AABB::Set(const AABB* box, const MTX34* mtx) {
     f32 maxX;
     f32 za;
     f32 maxY;
-    f32 maxZ;
     f32 yb;
     f32 t;
     f32 zb;
@@ -84,12 +84,12 @@ void AABB::Set(const AABB* box, const MTX34* mtx) {
         maxX += za;
     }
 
+    ya = mtx->m[1][1] * box->min.y;
+    za = mtx->m[1][2] * box->min.z;
+    yb = mtx->m[1][1] * box->max.y;
+    zb = mtx->m[1][2] * box->max.z;
     minY = mtx->m[1][3] + mtx->m[1][0] * box->min.x;
     maxY = mtx->m[1][3] + mtx->m[1][0] * box->max.x;
-    ya = mtx->m[1][1] * box->min.y;
-    yb = mtx->m[1][1] * box->max.y;
-    za = mtx->m[1][2] * box->min.z;
-    zb = mtx->m[1][2] * box->max.z;
     if (minY > maxY) {
         t = minY;
         minY = maxY;
@@ -110,12 +110,12 @@ void AABB::Set(const AABB* box, const MTX34* mtx) {
         maxY += za;
     }
 
+    ya = mtx->m[2][1] * box->min.y;
+    za = mtx->m[2][2] * box->min.z;
+    yb = mtx->m[2][1] * box->max.y;
+    zb = mtx->m[2][2] * box->max.z;
     minZ = mtx->m[2][3] + mtx->m[2][0] * box->min.x;
     maxZ = mtx->m[2][3] + mtx->m[2][0] * box->max.x;
-    ya = mtx->m[2][1] * box->min.y;
-    yb = mtx->m[2][1] * box->max.y;
-    za = mtx->m[2][2] * box->min.z;
-    zb = mtx->m[2][2] * box->max.z;
     if (minZ > maxZ) {
         t = minZ;
         minZ = maxZ;

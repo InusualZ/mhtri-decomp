@@ -17,13 +17,15 @@
  *    word 0x80795334 the partition-offset helper caches), `OSExecPartition*`/`OSExecTmd`/`OSAppLoaderHeader` and their
  *    fields, the `OS_*` low-memory macros, the DVDLow* names in `DVD/dvd_broadway.h` (from the DI command shapes: open
  *    partition takes offset, ticket, certs, TMD and callback; the ticket-view variant takes seven arguments).
- * SHAPES. `OSExecPackArgsWide` declares `arg` after `base`, `table` and `str` (the regsim plan order).
+ * SHAPES. `OSExecPackArgsWide` takes the page through a byte view (`base`) and a record view (`args`) like `OSExecPackArgs`,
+ *    declares `count`, `table`, `cursor`, `j`, `base`, `args`, `str`, `arg` in that order (permdecl best of 120: 97.96 -> 98.35).
  * SHAPES. `OSExecPackArgs` takes the page through a byte view (`base`) and a record view (`args`) and declares `count`
  *    first (page r30, argv r29, count r31; idea 297: a local cast from the parameter is its own node and colours above it).
  * RESIDUALS. `OSExecPackArgs`: the table-size temporaries take r4/r3/r0 where retail has r3/r4/r6 (99.53; a `n = count + 1`
  *    local is 97.2).
- *    `OSExecPackArgsWide`: the page and `argv` take r29/r30 swapped (and the argc/cursor/argument pointer other saved
- *    registers), declaration order measured without effect.  The .sbss word
+ *    `OSExecPackArgsWide`: argc/argv take r25/r29 where retail has r27/r28, and `str`/`arg` r27/r26 where retail has r25/r26
+ *    (colouring only, same instructions; the byte view and the declaration order are measured, `str` inside the loop and
+ *    hoisted out of the branches are worse).  The .sbss word
  *    0x80795334 is `OSExecDataOffset` here and `lbl_80795334` in the map (rename filed).  Flip: not READY (the rows above;
  *    .data/.sdata/.sbss contents equal, only tail padding differs).
  * SHAPES. `OSExecJump` flushes the instruction cache and branches with inline asm, under a scoped `#pragma scheduling off`
@@ -163,17 +165,18 @@ BOOL OSExecWideToHex(char* dst, const char* src)
 /* 0x804CE050 (0x1CC): packs `argc` arguments of `argv` at the end of `page`; every other argument past the second is a wide string stored as hex. */
 BOOL OSExecPackArgsWide(OSExecArgPage* page, s32 argc, char** argv)
 {
-    u8* base = (u8*)page;
-    u32* table;
-    char* str;
-    u8* cursor;
-    char** arg;
     u32 count;
+    u32* table;
+    u8* cursor;
     u32 j;
+    u8* base = (u8*)page;
+    OSExecArgPage* args = (OSExecArgPage*)base;
+    char* str;
+    char** arg;
 
-    memset(page, 0, sizeof(OSExecArgPage));
+    memset(base, 0, sizeof(OSExecArgPage));
     if (argc == 0) {
-        page->argsOffset = 0;
+        args->argsOffset = 0;
     } else {
         count = argc;
         cursor = base + sizeof(OSExecArgPage);
@@ -196,7 +199,7 @@ BOOL OSExecPackArgsWide(OSExecArgPage* page, s32 argc, char** argv)
             table[j] = (u32)argv[j];
         }
         table[-1] = count;
-        page->argsOffset = (u32)(table - 1) - (u32)base;
+        args->argsOffset = (u32)(table - 1) - (u32)base;
     }
     return TRUE;
 }
