@@ -91,7 +91,6 @@
  *    quotient, the swapped subscript, a pointer-to-array cast and `#pragma scheduling off` all measured; the order is
  *    fixed before scheduling; the Wii/1.3 dump's regsim plan is exact on the named locals and leaves the unnamed `@`
  *    temporary of the row load in r4 where retail has r5);
- *  - `talisman_roll`: retail re-extends the points (`extsb`) before the `+ 10` (`(s32)`, `(s8)`, `(s8)10` measured);
  *  - `equip_gun_clip_get`: retail numbers `kind` (r4) below `clip` (r5) at the entry (regsim's EXACT plan, the declaration
  *    order rec/kind/clip, measures 95.7 against the 99.1 of the kept order; `kind` is an `s32` for the retail `cmpwi`, the
  *    mask shift an unsigned one);
@@ -11308,7 +11307,7 @@ void talisman_roll(_EQUIP* out, u8 table)
     }
     if (row->skill1_group != 0) {
         out->skill_id[n] = talisman_skill_pick(row->skill1_group - 1, 0);
-        out->deco_level = (u8)(row->skill1_points + 10);
+        out->deco_level = (row->skill1_points + 10) & 0xFF;
         n++;
     }
     if (n >= 3 || row->skill2_points == 0) {
@@ -11316,7 +11315,7 @@ void talisman_roll(_EQUIP* out, u8 table)
     }
     if (row->skill2_group != 0) {
         out->skill_id[n] = talisman_skill_pick(row->skill2_group - 1, out->skill_id[n - 1]);
-        out->deco_level |= (u16)((u8)(row->skill2_points + 10) << 8);
+        out->deco_level |= (u16)(((row->skill2_points + 10) & 0xFF) << 8);
     }
 }
 

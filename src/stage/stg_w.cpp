@@ -36,7 +36,7 @@
  *     int->float magic (0x4330000000000000) between 1.0f and -1.0f (both first used by stage_area_models_seat),
  *     ours after 360.0f (its first user, stage_area_point_get, in `.text` order), and pads the pool's end to 8.
  *   - stage_area_models_seat: the animation setup reads the model through a `chr` local (retail reuses the loop test's
- *     load) and the map-7/18 area test is `(u8)(areano - 1) <= 2`; retail still recomputes the slot pointer before the
+ *     load) and the map-7/18 area test is `(u8)(areano + 0xFF) <= 2`; retail still recomputes the slot pointer before the
  *     frame loop and loads both handle words through r0. Retail keeps six zero registers (r19..r31) live across the loop and `i * 4` as an
  *     offset (ours strength-reduces it to a pointer); `opt_common_subs off` separates the zeros but costs more.
  *   - stage_part_break: retail loads the koware degrees before the argument registers and indexes the koware table
@@ -1288,7 +1288,7 @@ extern "C" void stage_area_models_seat(void)
             w->anims[i] = 0;
             if (i == 1) {
                 if (w->mapno == 7 || w->mapno == 18) {
-                    if ((u8)(w->areano - 1) <= 2) {
+                    if ((u8)(w->areano + 0xFF) <= 2) {
                         w->flags = 1;
                     }
                 } else {

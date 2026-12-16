@@ -18,13 +18,12 @@
  *   through `IOS_Ioctlv` and closes the device again; the order of the two stores before the ioctl is load-bearing.
  *   `SSLRead`/`SSLWrite` split the transfer into an unaligned head (through a 32-byte bounce buffer), the 32-byte
  *   multiple and the tail, each through the `SSLiRecv`/`SSLiSend` inline; both walk the parameters `buf`/`length`
- *   themselves (no local copies) and declare `bounce, ret, total, fd, size` in that order (the saved-register
- *   colouring of `ret`/`total`). The certificate buffers are four
+ *   themselves (no local copies) and declare `bounce, ret, fd, size, total, body, tail` in that order (the
+ *   saved-register colouring: the aligned bulk and the tail count are locals of their own, not `size` again). The certificate buffers are four
  *   file statics in one `.bss` run (retail addresses them from one base register, `addi rX,base,0` for the
  *   mutex), and the one-time buffer set-up is written out in both setters.
  * RESIDUALS. `SSLRead`/`SSLWrite`: the inlined chunk locals sit below their vectors (retail: above; no
- *   declaration or statement order inside the inline moves the vectors), and `size` takes r30 above the
- *   parameters where retail gives it the lowest saved register, so the parameters sit one register low. `.data`/`.sdata` end 3 / 4 bytes short of the claims (the NCD
+ *   declaration or statement order inside the inline moves the vectors); only the frame offsets differ. `.data`/`.sdata` end 3 / 4 bytes short of the claims (the NCD
  *   object's 8-byte alignment pad).
  *   `SSLSetClientCert`/`SSLSetRootCA`: the base `lis`/`addi` of the statics relocates against our local section
  *   symbol where retail names `sslMutex`. Flip blocker (row 36): retail `.comment` marks `sslClientCert`, `sslClientKey`
@@ -186,9 +185,11 @@ static inline s32 SSLiSend(s32 fd, s32 ssl, u8* data, u32 size) {
 s32 SSLRead(s32 ssl, void* buf, s32 length) {
     u8 bounce[32] __attribute__((aligned(32)));
     s32 ret;
-    s32 total;
     s32 fd;
     u32 size;
+    s32 total;
+    u32 body;
+    u32 tail;
 
     fd = IOS_Open("/dev/net/ssl", 0);
     ret = -1;
@@ -220,11 +221,11 @@ s32 SSLRead(s32 ssl, void* buf, s32 length) {
             return ret;
         }
     }
-    if (length != 0 && (size = (u32)length & ~0x1F) != 0) {
-        ret = SSLiRecv(fd, ssl, (u8*)buf, size);
+    if (length != 0 && (body = (u32)length & ~0x1F) != 0) {
+        ret = SSLiRecv(fd, ssl, (u8*)buf, body);
         if (ret > 0) {
             total += ret;
-            if ((u32)ret < size) {
+            if ((u32)ret < body) {
                 IOS_Close(fd);
                 return total;
             }
@@ -238,9 +239,9 @@ s32 SSLRead(s32 ssl, void* buf, s32 length) {
             return ret;
         }
     }
-    if (length != 0 && (size = (u32)length & 0x1F) != 0) {
+    if (length != 0 && (tail = (u32)length & 0x1F) != 0) {
         memset(bounce, 0, sizeof(bounce));
-        ret = SSLiRecv(fd, ssl, bounce, size);
+        ret = SSLiRecv(fd, ssl, bounce, tail);
         if (ret > 0) {
             memcpy(buf, bounce, ret);
             total += ret;
@@ -264,9 +265,11 @@ s32 SSLRead(s32 ssl, void* buf, s32 length) {
 s32 SSLWrite(s32 ssl, void* buf, s32 length) {
     u8 bounce[32] __attribute__((aligned(32)));
     s32 ret;
-    s32 total;
     s32 fd;
     u32 size;
+    s32 total;
+    u32 body;
+    u32 tail;
 
     fd = IOS_Open("/dev/net/ssl", 0);
     ret = -1;
@@ -295,11 +298,11 @@ s32 SSLWrite(s32 ssl, void* buf, s32 length) {
             return ret;
         }
     }
-    if (length != 0 && (size = (u32)length & ~0x1F) != 0) {
-        ret = SSLiSend(fd, ssl, (u8*)buf, size);
+    if (length != 0 && (body = (u32)length & ~0x1F) != 0) {
+        ret = SSLiSend(fd, ssl, (u8*)buf, body);
         if (ret > 0) {
             total += ret;
-            if ((u32)ret < size) {
+            if ((u32)ret < body) {
                 IOS_Close(fd);
                 return total;
             }
@@ -313,10 +316,10 @@ s32 SSLWrite(s32 ssl, void* buf, s32 length) {
             return ret;
         }
     }
-    if (length != 0 && (size = (u32)length & 0x1F) != 0) {
+    if (length != 0 && (tail = (u32)length & 0x1F) != 0) {
         memset(bounce, 0, sizeof(bounce));
-        memcpy(bounce, buf, size);
-        ret = SSLiSend(fd, ssl, bounce, size);
+        memcpy(bounce, buf, tail);
+        ret = SSLiSend(fd, ssl, bounce, tail);
         if (ret > 0) {
             total += ret;
         } else {
