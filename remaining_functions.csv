@@ -380,7 +380,7 @@ size_bytes,unit,function,match_percent,address
 480,DWCi/gsPlatform,DWCi_socketGetLocalHostEntry,99.9417,0x8050C270
 480,lobby/lb_server_sel_trans,lb_server_select_types_draw,99.3333,0x803C8F94
 484,g3d/g3d_state,g3d_light_table_set_setting,99.3802,0x800854B8
-484,menu/menu_sysmsg,kbd_key_input__Fv,94.2149,0x80455F6C
+484,menu/menu_sysmsg,kbd_key_input__Fv,96.3223,0x80455F6C
 488,enemy/em_prog_support,lb_spot_save_step,81.7623,0x80383370
 488,lobby/lb_npc,fn_802050AC,98.2377,0x802050AC
 492,OS/OSPlayRecord,__OSStopPlayRecord,95.4797,0x804D6330
@@ -414,7 +414,7 @@ size_bytes,unit,function,match_percent,address
 528,homebutton/hkb_widget_tail,Bind__16HkbAnimTransformFPQ34nw4r3lyt4Panebb,98.7121,0x8056ECB0
 528,lobby/lb_server_sel_trans,lb_screen26_trade_build,99.3182,0x803C5C64
 528,main,fn_8003F730,99.6591,0x8003F730
-528,menu/menu_message,menu_list_fill,90.0,0x802A674C
+528,menu/menu_message,menu_list_fill,94.7348,0x802A674C
 532,SYN/synvoice,SYNVoiceSetupAdpcm,92.3083,0x804E09F0
 532,lobby/fn_801E0ADC,lb_eqshop_armor_page_build,98.3459,0x801E4650
 536,Network/NetworkPeerGameSpy,receive__18NetworkPeerGameSpyFPUcPlPUcPlPUc,99.1418,0x8041DA10
@@ -441,7 +441,7 @@ size_bytes,unit,function,match_percent,address
 576,enemy/fn_802F5138,em032_act10_se_play,99.9306,0x802F87B8
 576,menu/get_pop_dat_ptr,lb_screen24_step,98.6111,0x803BFB10
 584,Pl/pl_hit,hit_life_update,99.2329,0x80299EF8
-584,SC/SCSystemConfig,SCParseConfBuffer,92.5205,0x804DB6C0
+584,SC/SCSystemConfig,SCParseConfBuffer,96.6986,0x804DB6C0
 584,enemy/em007_act,em007_act7_10,99.9315,0x801D9CE4
 584,lobby/fn_801E7530,lb_daily_menu_roll,97.7397,0x801E9640
 588,DWCi/natneg,DWCi_natNegOnConnect,99.8639,0x80513C30
@@ -483,7 +483,7 @@ size_bytes,unit,function,match_percent,address
 632,ef/eft_slot,eft_slot_work_update,99.7785,0x80343EEC
 632,ef/fn_800FD864_fx,fn_80100088,99.9367,0x80100088
 636,homebutton/hbm_kb_widget,init__18HbmKbPredictWidgetFv,99.8239,0x805504EC
-636,sound/mhchar,mhchar_frame_check,90.283,0x800E16DC
+636,sound/mhchar,mhchar_frame_check,99.6226,0x800E16DC
 640,OS/OS,OSExceptionInit,99.125,0x804CAF20
 640,Pl/pl_act,talisman_roll,98.6875,0x8027F778
 640,menu/menu_result,q_result_time_page_draw,99.4375,0x8039B730
@@ -504,7 +504,6 @@ size_bytes,unit,function,match_percent,address
 668,Pl/player_control,pl_part_load_request,99.1916,0x80268E70
 668,enemy/em033_prog,em033_roster_pick,99.2814,0x8035E580
 668,lobby/lb_screen_step,lb_smith_kakou_draw,98.7425,0x803659E8
-672,homebutton/hbm_gui_draw,hbmGuiDrawLine,94.0476,0x8056A1D8
 672,lobby/lb_equip_page,pl_rig_slot_bind,99.8512,0x80224550
 676,homebutton/hbm_kb_list,create__9HbmKbListFP12MEMAllocator,99.2308,0x80554834
 676,light/light,light_point_nearest_get,98.3195,0x802BFC1C

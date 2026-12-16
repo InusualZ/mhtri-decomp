@@ -25,8 +25,12 @@
  *   `menu_item_pages_resort` (re-sorts the pages and re-points the pick and the selected slot), `MenuRowLayout`.
  * RESIDUALS. GetMenuFontColor: the same conditional-return merge (retail `bne` over a separate `blr`, ours `bnelr`, 108 B against 104 B); the pragma sweep does not move it. The inner test is written `if (b != 1) return 0xC3C3C3FF; return 0xF0F0F0FF;` (the F0 arm first, `beqlr`; +0.15 points against the else form's C3-first `bnelr`; `?:`, switch, color local and braces-less else measure equal or lower).
  * RESIDUALS. 9 rows below 100 %, register allocation or branch layout only:
- *  - `menu_list_fill`: retail keeps the call result unextended (`mr r28,r3`), the s8 prototype adds an `extsb` (index as
- *    s32/s16/u16/s8 all measured the same; u8/u32 move it to `clrlwi`/`extsb`); `self` and the record pointer in r29/r30 swapped, each `id` extension before the record test (an `s32 id` with `(s8)` casts at the compares measures worse);
+ *  - `menu_list_fill`: retail keeps the call result unextended (`mr r28,r3`; the owner header's `s8 my_player_no` adds an `extsb`, and `s32` there is
+ *    90.0 -> 90.9 here but regresses 14 camera/lobby callers, so the header stays; index as s32/s16/u16/s8 all measured the same; u8/u32
+ *    move it to `clrlwi`/`extsb`); `self` and the record pointer in r29/r30 swapped (no declaration order moves it); retail's
+ *    `id` stays unextended in r5 with a separate `extsb r0,r5` temp, ours keeps the extended copy (`id = (s8)(id + 1)` and the
+ *    second loop's own `s8 i` counter with `rec` in the for-increment gave 90.0 -> 94.73 and the size, 528 B; an `s32 id` with
+ *    `(s8)id` compares 96.4 but is 4 B long, plain `id++` 84.9);
  *  - `menu_scroll_init`: retail `blt`+`b` around the `rows` copy, ours one `bge` (116 vs 120 B; if, ternary and
  *    empty-then forms measured the same);
  *  - `GetMenuFontColor`: retail keeps the inner `if (b == 1)` as `bne` + `blr`, MWCC folds it into a conditional return;
@@ -243,46 +247,46 @@ extern "C" u8 menu_list_fill(MenuListWork* self, s32 index)
                 self->list_count_0x1BB++;
                 *dst++ = id;
             }
-            id++;
+            id = (s8)(id + 1);
             if (rec[0x130] != 0 && id != pick) {
                 self->list_count_0x1BB++;
                 *dst++ = id;
             }
-            id++;
+            id = (s8)(id + 1);
             if (rec[0x260] != 0 && id != pick) {
                 self->list_count_0x1BB++;
                 *dst++ = id;
             }
-            id++;
+            id = (s8)(id + 1);
             if (rec[0x390] != 0 && id != pick) {
                 self->list_count_0x1BB++;
                 *dst++ = id;
             }
-            id++;
+            id = (s8)(id + 1);
             if (rec[0x4C0] != 0 && id != pick) {
                 self->list_count_0x1BB++;
                 *dst++ = id;
             }
-            id++;
+            id = (s8)(id + 1);
             rec += 0x5F0;
         }
     } else if (self->kind_0x00F == 1) {
         u8* rec = get_move_work_adrs(2);
         s8 count;
         s8 pick;
-        s32 i;
+        s8 i;
 
         if ((s8)index < 0) {
             index = my_player_no();
         }
         count = get_move_work_max(2);
+        i = 0;
         pick = index;
-        for (i = 0; i < count; i++) {
+        for (; i < count; i++, rec += 0xB20) {
             if (rec[0] != 0 && rec[8] != pick) {
                 self->list_count_0x1BB++;
                 *dst++ = rec[8];
             }
-            rec += 0xB20;
         }
     }
     return self->list_count_0x1BB;

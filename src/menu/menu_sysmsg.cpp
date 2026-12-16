@@ -17,9 +17,10 @@
  *   registry names `pl_gesture_req`, `vi_next_frame_buffer`, `userdata_phrase_get`, `draw_uv_rect`,
  *   `hbmPanelSetInputEnabled`, `hbmPanelClearKanaQueue`, `hbmKbdIsTextEmpty`, `hkbNodeAppend`, `hkbNodeRemove`,
  *   `kbd_modifier_bits`, `sys_font_code_table`.
- * RESIDUALS. `kbd_key_input`: retail's key switch is a `cmplwi` tree with another pivot (no case order, `u32`/`u8` key
- *   local or cast reproduces it; `NetCtrlWk::hasSubError` returns `u8` in the owner header because retail re-truncates it
- *   at this caller).  `kbd_command_step`, `kbd_step`: loop register colouring in the cursor searches.  `kbd_layout_load`: an
+ * RESIDUALS. `kbd_key_input`: retail's key switch tree has the same shape (pivots 70, 41, 4, 1; the default is a block of its own,
+ *   case 0 is not a case) but tests with `cmplwi` where ours uses `cmpwi` (a `u32` local, `+0u` and a cast leave the
+ *   mixed 40-case tree signed, while a smaller case set goes unsigned; no spelling found).  `NetCtrlWk::hasSubError` returns `u8` in the owner header because retail re-truncates it
+ *   at this caller.  `kbd_command_step`, `kbd_step`: loop register colouring in the cursor searches.  `kbd_layout_load`: an
  *   `extsh` on the two 512 arguments (an `s16` local, a cast, a `static const s16` and `peephole off` do not keep
  *   it).  `kbd_command_step`: retail saves r24-r31 (frame 0x50, ours r27-r31 and 0x40) and reloads `kbd_request`
  *   after the chat test.  `onKey`: the mode switch value in r0 (retail r3) and the modifiers in r5 (retail r0).  `.sbss`: retail keeps
@@ -2121,8 +2122,6 @@ int kbd_key_input(void)
         return 1;
     }
     switch (kbd_request->key) {
-    case 0:
-        return 0;
     case 41:
         return 0;
     case 1:
@@ -2134,6 +2133,7 @@ int kbd_key_input(void)
     case 70:
     case 71:
     case 72:
+        return 0;
     default:
         return 0;
     /* the printable, editing, cursor and keypad keys open the keyboard with the key */

@@ -24,14 +24,15 @@
  *    table, the items (type|name-length byte, name, value) and `SCed`; the item-id table is built downwards from
  *    the `SCed` marker.
  * RESIDUALS. 18 of 21 rows match the target.  `SCParseConfBuffer` 0x804DB6C0 and `SCFlushStep` 0x804DC6A0 differ
- *    in the shared failure exits (the target branches to one block from inside the item loop and from every NAND
- *    call, which needs `goto`: four `li r3, 2; b` pairs in the item loop, the delete/open blocks duplicated per
- *    step) and register numbering; `SCAddItem` keeps a scheduling and colouring residual around its `memmove` (the
+ *    in the shared failure exits and register numbering.  `SCParseConfBuffer`'s item loop breaks out on any failed
+ *    check (one folded `if`) and the failure joins the shared exit, 592 B against 584 B: the target branches to the
+ *    exit from inside the loop, ours re-tests `i < count` after it.  `SCFlushStep` branches to one block from every
+ *    NAND call (the delete/open blocks are duplicated per step); `SCAddItem` keeps a scheduling and colouring residual around its `memmove` (the
  *    target colours `first` r0 and `*last` r5) and the closing counter updates (same size); the declaration order
  *    (250 sampled orders of the 11 locals), the memmove operand spellings, `ItemNumTotal++` placements, the type-byte
  *    store spellings and scoped optimization_level/scheduling/peephole/strength-reduction pragmas do not move it.
  *    `SCFlushStep` shares its delete block between steps 0 and 1 and step 5's open block with step 1 (a `goto` or
- *    case labels inside an `if`).  flipcheck: `.text` (+0x74: `SCParseConfBuffer` +32 B and `SCFlushStep` +92 B;
+ *    case labels inside an `if`).  flipcheck: `.text` (+0x64: `SCParseConfBuffer` +8 B and `SCFlushStep` +92 B;
  *    `SCAddItem` same size), the `@NN` relocation names of `SCv0`/`SCed`, and the
  *    tail padding of `.rodata`/`.sdata`/`.sbss`.
  * SHAPES. `SCAddItem` reads the moved length as `offsets[ItemNumTotal] - first` and takes `last` as `&offsets[ItemNumTotal]`
@@ -433,20 +434,14 @@ static u32 SCParseConfBuffer(u8* buf, u32 size)
         offset = (u8*)(offsets + count + 1) - buf;
         cursor = offsets;
         for (i = 0; i < count; i++) {
-            if (offset > size) {
-                return 2;
-            }
-            if ((u8*)cursor - buf > size) {
-                return 2;
-            }
-            if (*cursor != offset) {
-                return 2;
-            }
-            if (!SCParseItem(buf + offset, &item)) {
-                return 2;
+            if (offset > size || (u8*)cursor - buf > size || *cursor != offset || !SCParseItem(buf + offset, &item)) {
+                break;
             }
             cursor++;
             offset += item.totalLength;
+        }
+        if (i < count) {
+            break;
         }
         if (offset > size) {
             break;

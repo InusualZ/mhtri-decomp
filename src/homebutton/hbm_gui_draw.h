@@ -15,7 +15,7 @@ extern "C" {
 void hbmGuiDrawQuad(const GXColor& color, f32 left, f32 top, f32 right, f32 bottom, f32 z, f32 scale);
 
 /* Draws a vertical (left == right) or horizontal segment as a quad width/6 thick at depth z. */
-void hbmGuiDrawLine(u8 width, const GXColor& color, f32 left, f32 top, f32 right, f32 bottom, f32 z);
+void hbmGuiDrawLine(u8 width, GXColor& color, f32 left, f32 top, f32 right, f32 bottom, f32 z);
 
 #ifdef __cplusplus
 }

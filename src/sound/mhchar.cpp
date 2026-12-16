@@ -33,8 +33,8 @@
  *   - `mhchar_mat_hide_set` (99.85): retail keeps the `ResMatMisc` copy's source temporary below the copy on the stack
  *     (0x8 against 0xC); ours has the opposite order.  `mhchar_mdl_prepare` and this function call the compiler's
  *     out-of-line `ResMatMisc`/`ResTexSrt` copy constructors under `#pragma dont_inline on`.
- *   - `mhchar_frame_check`: the hold path jumps into the shared case switch (a `goto` shape); the body uses a
- *     flag, one saved register more.
+ *   - `mhchar_frame_check`: the hold path leaves a `do { } while (0)` block with `break` into the shared case switch
+ *     (99.62); the one residual is the dead `fading = 1` inside `timer - rate <= 0` (retail's arm is a bare `b`).
  *   - `mhchar_layer_weight_update`: retail hoists the motion-table walk's trip count into
  *     a saved register; ours reloads it (register colouring only).
  *   - `mhchar_motion_layer_set`: retail keeps `layer * 4` in a saved register across the calls (colouring).
@@ -703,7 +703,6 @@ extern "C" u32 mhchar_frame_check(MHchar* chr, u16 mode, u16 reverse, f32 a, f32
     f32 rate = self->rate[0];
     f32 timer = self->blend_timer;
     int fading = 0;
-    int hold = 0;
     f32 prev;
     f32 cur;
 
@@ -717,34 +716,35 @@ extern "C" u32 mhchar_frame_check(MHchar* chr, u16 mode, u16 reverse, f32 a, f32
     } else if (timer > 0.0f) {
         fading = 1;
     }
-    if ((u32)(mode - 6) <= 1 || (s32)mode == 2) {
-        if (fading && mhchar_motion_flag_ck(chr, 1) == 0) {
-            hold = 1;
+    do {
+        if ((u32)(mode - 6) <= 1 || (s32)mode == 2) {
+            if (fading && mhchar_motion_flag_ck(chr, 1) == 0) {
+                prev = self->frame[0];
+                cur = prev;
+                break;
+            }
+        } else if (fading && mhchar_motion_flag_ck(chr, 1) == 0) {
+            return 0;
         }
-    } else if (fading && mhchar_motion_flag_ck(chr, 1) == 0) {
-        return 0;
-    }
-    if (hold) {
-        prev = self->frame[0];
-        cur = prev;
-    } else if (reverse == 0) {
-        prev = self->frame[0];
-        cur = prev + self->rate[0];
-        if (cur > self->end_frame[0]) {
-            cur = self->loop_frame[0];
-            if (cur < 0.0f) {
-                cur = self->end_frame[0];
-            } else {
+        if (reverse == 0) {
+            prev = self->frame[0];
+            cur = prev + self->rate[0];
+            if (cur > self->end_frame[0]) {
+                cur = self->loop_frame[0];
+                if (cur < 0.0f) {
+                    cur = self->end_frame[0];
+                } else {
+                    wrapped = 1;
+                }
+            }
+        } else {
+            prev = self->prev_frame[0];
+            cur = self->frame[0];
+            if (cur < prev) {
                 wrapped = 1;
             }
         }
-    } else {
-        prev = self->prev_frame[0];
-        cur = self->frame[0];
-        if (cur < prev) {
-            wrapped = 1;
-        }
-    }
+    } while (0);
     switch (mode) {
     case 0:
         if (wrapped == 0) {

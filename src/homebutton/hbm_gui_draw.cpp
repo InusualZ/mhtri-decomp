@@ -11,9 +11,8 @@
  * SHAPES.    hbmGuiDrawQuad: the four vertices are separate locals declared v3..v0 and the matrices trans, scale,
  *            identity (MWCC places same-size locals in reverse declaration order, smaller ones first), and the
  *            centre is `left + (right - left) / 2.0f` (retail's fmuls operand order).
- * RESIDUALS. hbmGuiDrawLine: retail reloads the colour word before each of the four FIFO writes (`lwz r0,0(r31)`),
- *            ours loads it once per branch (162 vs 168 instructions); by-value/by-reference/pointer colour
- *            parameters, a per-vertex inline, an address-bound FIFO object and optimization pragmas all keep the CSE.
+ * SHAPES.    hbmGuiDrawLine: the colour is a non-const `GXColor&` (a const reference lets MWCC load the word once per branch;
+ *            retail reloads it before each FIFO write, which the volatile FIFO store forces for a mutable object).
  * RESIDUALS. .sdata2: retail orders the pool 0.0, 0.5, 6.0, bias; ours 0.5, 0.0, 6.0, bias (first use in
  *            hbmGuiDrawQuad is the 0.5).
  */
@@ -153,7 +152,7 @@ void hbmGuiDrawQuad(const GXColor& color, f32 left, f32 top, f32 right, f32 bott
 }
 
 /* 0x8056A1D8 (0x2A0): draws a vertical (left == right) or horizontal segment as a quad width/6 thick at depth z. */
-void hbmGuiDrawLine(u8 width, const GXColor& color, f32 left, f32 top, f32 right, f32 bottom, f32 z)
+void hbmGuiDrawLine(u8 width, GXColor& color, f32 left, f32 top, f32 right, f32 bottom, f32 z)
 {
     Mtx mtx;
     f32 half;
@@ -166,23 +165,23 @@ void hbmGuiDrawLine(u8 width, const GXColor& color, f32 left, f32 top, f32 right
     if (left == right) {
         GXBegin(0x80, 0, 4);
         hbmGuiPosition3f32(left - half, top, z);
-        hbmGuiColor1u32(*(const u32*)&color);
+        hbmGuiColor1u32(*(u32*)&color);
         hbmGuiPosition3f32(left - half, bottom, z);
-        hbmGuiColor1u32(*(const u32*)&color);
+        hbmGuiColor1u32(*(u32*)&color);
         hbmGuiPosition3f32(right + half, bottom, z);
-        hbmGuiColor1u32(*(const u32*)&color);
+        hbmGuiColor1u32(*(u32*)&color);
         hbmGuiPosition3f32(right + half, top, z);
-        hbmGuiColor1u32(*(const u32*)&color);
+        hbmGuiColor1u32(*(u32*)&color);
     } else {
         GXBegin(0x80, 0, 4);
         hbmGuiPosition3f32(left, top - half, z);
-        hbmGuiColor1u32(*(const u32*)&color);
+        hbmGuiColor1u32(*(u32*)&color);
         hbmGuiPosition3f32(left, bottom + half, z);
-        hbmGuiColor1u32(*(const u32*)&color);
+        hbmGuiColor1u32(*(u32*)&color);
         hbmGuiPosition3f32(right, bottom + half, z);
-        hbmGuiColor1u32(*(const u32*)&color);
+        hbmGuiColor1u32(*(u32*)&color);
         hbmGuiPosition3f32(right, top - half, z);
-        hbmGuiColor1u32(*(const u32*)&color);
+        hbmGuiColor1u32(*(u32*)&color);
     }
 }
 
