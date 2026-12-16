@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (370)
+## Ideas that work (372)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -379,6 +379,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 390 | [One struct local whose fields go to separate out-pointers is really separate locals](390-one-struct-local-whose.md) | works | source-shape, allocator | Every stack offset around one call with several out-pointers is off by the same few bytes |
 | 391 | [A nested argument expression starts after the other arguments' narrowing: do its first step in a statement](391-nested-argument-expression-starts.md) | works | source-shape | `f(id, -(-x))`-like arguments: retail has the first `neg`/`extsh` ahead of the `clrlwi` of another argument, ours after it |
 | 392 | [Retail sign-extends a byte whose definitions are all constants: keep it as u8 and read it through (s8) casts](392-retail-sign-extends-a.md) | works | source-shape | Retail has `extsb` before a compare and before a call; ours has neither, and the function is 4 to 8 bytes short |
+| 393 | [A run of alternating constant stores into two tables is an unrolled loop: the constant is loaded before the bases](393-run-of-alternating-constant.md) | works | source-shape | Sixteen `stb` of zero into two tables in turn match, but retail loads the zero before the first table address |
+| 394 | [The counter's li comes after the bound's load: read the bound into a local before the for](394-counters-li-comes-after.md) | works | source-shape | `li i,0` stands before the load of the loop bound in ours and after it in retail |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 
