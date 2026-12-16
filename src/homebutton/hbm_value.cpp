@@ -65,8 +65,7 @@
  * RESIDUALS. HbmTextWriter duplicates hbm_text_panel.cpp's file-local HbmPanelSubView (the same object, table 0x80651708,
  *            whose constructor is hbm_text_panel's); merging them is a header change outside this unit.
  * RESIDUALS. hbmTextWriterDrawLine / hbmTextWriterDraw: retail loads the cursor x before caretEndX for the caret-moved
- *            test and compares in the other operand order; hbmTextWriterMeasureGlyph: the width, scale and font-scale
- *            floats take f31/f30/f29 in another order (register colouring only).
+ *            test and compares in the other operand order.
  * SHAPES.    SysKbdVuObject's destructor (0x8055CB34) frees the parts at +0x14..+0x2C, +0x10 and +0x0C through their
  *            virtual destructors (slot 0x08, the toolbar's slot 0x94). Members: +0x14 HkbKeyboardBase*, +0x18
  *            HkbCellphoneKeypad*, +0x20 HbmKbPredictWidget*, +0x28 HbmKbChild*, +0x2C HbmAnimPanel*, +0x0C HbmTextBufferSet*;
@@ -1394,6 +1393,7 @@ extern "C" void hbmTextWriterRefresh(HbmTextWriter* writer, const nw4r::ut::Font
 /* 0x8055AF94 (0x144): Fills in the glyph box of `box->code`: the line height, and the width the font gives the
  * character (or the fixed width) scaled to the font size, plus the character spacing. */
 extern "C" void hbmTextWriterMeasureGlyph(HbmTextWriter* writer, HbmGlyphBox* box) {
+    f32 sx;
     f32 width;
     u16 code;
 
@@ -1408,7 +1408,6 @@ extern "C" void hbmTextWriterMeasureGlyph(HbmTextWriter* writer, HbmGlyphBox* bo
         width += writer->mFixedWidth;
     } else {
         const nw4r::ut::Font* font;
-        f32 sx;
         f32 scale = writer->v_0x038().x;
 
         if (0.0f == scale) {
@@ -1416,7 +1415,8 @@ extern "C" void hbmTextWriterMeasureGlyph(HbmTextWriter* writer, HbmGlyphBox* bo
         }
         font = writer->mFont;
         sx = writer->mScale.x;
-        width += font->GetCharWidth(code) * sx / scale;
+        f32 cw = font->GetCharWidth(code);
+        width += cw * sx / scale;
     }
     box->bounds.right = (box->bounds.right < width) ? width : box->bounds.right;
 }

@@ -60,7 +60,7 @@
  *   interrupt guard, and saved-register assignment also differ.
  *   `__wudClearControlBlock`: the target's node cursor starts at `wudCB` with the field offset in the displacement.
  *   `WUDiSearchCallback`, `RemovePatchCallback`, `WUDiPatchWriteCallback`, `__wudAppendRuntimePatch`,
- *   `WUDiInsertDeviceNode`, `WUDiDeleteAllLinkKeys`, `WUDiStoreDeviceInfoToSC`, `WUDiVendorEventCallback`,
+ *   `WUDiInsertDeviceNode`, `WUDiDeleteAllLinkKeys`, `WUDiVendorEventCallback`,
  *   `__wudSecurityEventStackCallback`, `WUDiSyncRegisterDevice`: load scheduling and callee-saved register assignment (the
  *   declaration orders of the rows that have a declaration block are measured).
  *   `WUDiMove*` (the `device` parameter and the index swap r29/r31), `WUDiSyncCheck*`, `WUDiSyncDone`,
@@ -92,8 +92,6 @@
  *            5 EXACT; first divergence insn 11: retail `li r29, 0x0` vs ours `li r31, 0x0`; the plan wants the
  *            strength-reduced offset (`li r62,0`) as a named local between `found` and `cb`; apply-local refuses it (not an
  *            addi of a local) and every declaration permutation measured no better
- * RESIDUALS. mwcc-debugger dump, `WUDiStoreDeviceInfoToSC`: regsim 4/8 callee-saved, 7/7 volatile, best plan cost
- *            4; first divergence insn 5: retail `lis r29, wudCB@ha` vs ours `lis r30, ...bss.0@ha`
  * SHAPES. `WUDiInsertWbcNode` takes `&wbcNodes[i].next` into a `nextp` local in each unlink arm and reads and writes the
  *   link through it (retail's `lwzu` and the shared `0(r5)` accesses).
  * SHAPES. The inline `wudGetDeviceByIndex` declares `device` before `cb`, which moves the registers of its callers (`WUDiSyncCheckSearch` among them) toward retail.
@@ -706,9 +704,9 @@ s32 WUDiStoreDeviceInfoToSC(void)
     if (wudScIsBusy()) {
         return 0x16;
     }
-    array = &wudBtDeviceInfo;
-    memset(array->devices, 0, sizeof(WUDScDevice) * 10);
+    memset(wudBtDeviceInfo.devices, 0, sizeof(WUDScDevice) * 10);
     wudBtDeviceInfo.count = wudGetDeviceCount();
+    array = &wudBtDeviceInfo;
     i = 0;
     for (node = wudCB.deviceHead; node != NULL; node = node->next) {
         memcpy(array->devices[i].bdAddr, node->device->bdAddr, 6);

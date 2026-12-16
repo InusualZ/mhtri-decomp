@@ -21,8 +21,9 @@
  *   assignment keeps the distance in f0 as the first fmuls operand for both approach angles.
  * RESIDUALS. Partial rows:
  *  - `em019_act7_jump`: retail loads +0x1C0 after the angle conversion in the `+=`; ours before it;
- *  - `em019_spawn_point_pick`: retail narrows `first` before the loop and colours i/first r28/r30, ours r30/r28
- *    (every declaration order measured);
+ *  - `em019_spawn_point_pick`: retail narrows `first` before the loop (`clrlwi r30,r30,24`) and colours i/first r28/r30, ours r30/r28
+ *    (every declaration order measured; a `first = (u8)first` self-assignment reproduces the narrowing at 99.43 but is no
+ *    spelling a developer writes, a `u8` copy local and a `u32` copy measure 0 and -12 B);
  *   Data: `.ctors` is not
  *   emitted (`em019_se_shift_init` is a plain function: `VEC3(x, y, z)`/`VEC3::operator=` are C-linkage helpers, not a
  *   constructor pair); the map splits `em019_se_shift` at 0x806C2400 and `em019_se_ofs_mot28` at 0x805EE810 (one

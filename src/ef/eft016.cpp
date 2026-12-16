@@ -18,7 +18,6 @@
  *  - `fn_8010C8F8`: ours saves the registers through `_savegpr_27` and a frame 0x10 larger where retail stores four
  *    registers inline, and inverts the null/flag test before the state bump (loop inside the block, tested
  *    `(u32)em_work_die_ck`, still one register more than retail; nested `if`s measure equal).
- *   `fn_8010C7B8` differs only in the two branch displacements to the epilogue (same size and instructions);
  *   `fn_8010C710` reads 100 % with `i` declared before `work` (regsim search).
  *   flipcheck: `.text` differs (the rows above); `.data`, `.sdata` and `.sdata2` are emitted and byte-identical.
  * SHAPES. `fn_8010CE80` (100 %) reads one model, `work->models_0x1c[0]`, for every node (`GetResNode(i + 1)`): an `[i]` index made
@@ -379,9 +378,9 @@ extern "C" void fn_8010C7B8(_EFT* self)
     case 2:
         work->field_0x49 = plw->field_0x171;
         work->field_0x4a = plw->field_0x172;
-        work->timer_0x4c = 0;
         break;
     }
+    work->timer_0x4c = 0;
 
     fn_8010C8F8(self);
 }

@@ -83,8 +83,7 @@
  *    as does `optimization_level 2`; an inner `for (;;)` changes nothing.
  *  - `importLayerPeers`: the new peer's id address is shared between `formatNetId` and `importNetId`; retail
  *    recomputes it for `importNetId` and shares that one with the listed copy's `strcpy` (cast spellings change nothing);
- *  - `resetArenaVectors`: the arena base and the vector index take each other's volatile register (regsim finds no
- *    declaration order); `updatePeerCardBlock`: callee-saved registers coloured differently
+ *  - `updatePeerCardBlock`: callee-saved registers coloured differently
  *    (`updatePeerCardBlock` keeps one more peer-address induction copy than retail, and `const char*` casts on the
  *    `sprintf` names change nothing);
  *  - `initNetworkPatControl`: one value in r0 where retail
@@ -410,10 +409,10 @@ void setupArenaVectors(NetCtrlWk* work)
  */
 void resetArenaVectors(NetCtrlWk* work)
 {
-    u8* base = net_arena_base;
     u32 k;
+    u8* base;
 
-    if (base != 0) {
+    if ((base = net_arena_base) != 0) {
         for (k = 0; k < 64; k++) {
             work->arrA_0x7A98[k] = (u32*)(base + k * 0x400);
             work->arrB_0x7B98[k] = 0;

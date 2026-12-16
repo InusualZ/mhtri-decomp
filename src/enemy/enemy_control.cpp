@@ -18,8 +18,7 @@
  *   em_stat_level_pick (retail reloads `weight` in both roll loops (the `s16` arena counter gives the dead increment);
  *   `opt_common_subs off` gives the reloads but loses the hoisted `variant * 4`: 89.7 against 91.4; the plan-1
  *   declaration order with the block locals hoisted measures lower),
- *   em_size_scale_pick (`mr r4,r29` before `li r3,0` for the roll walk; declaring `roll` before `pct`, with or without
- *   the block locals hoisted, shortens the row to 304 B), emc_status_report (`clrlwi r4,r7` /
+ *   emc_status_report (`clrlwi r4,r7` /
  *   `extsb r4,r4` where ours narrows through r0).
  *  - flipcheck: `.bss` 2 and `.sdata2` 4 tail-padding bytes short of the claim; `.text` 16 bytes long (the rows above).
  *  - `EmUserDataObj` is `enemy/fn_80138074.cpp`'s `ResUserDataAc` (two definitions until that unit exports it).
@@ -41,7 +40,7 @@
  * SHAPES. `em_res_buffers_free` steps both buffer pointers in the `for` header (`i++, main++, sub++`): retail increments the
  *   counter first, which the pointer bumps at the end of the body do not give.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: em_size_scale_pick: scope 0 order
- *   `roll`, `pct` | em_stat_level_pick: scope 0 order `roll`, `delta`, `level`; scope 4 order `total`, `r` |
+ *   `roll`, `pct`, `total`, `r`, `sum`, `pick` (hoisted; `r = roll` is assigned before `total = 0`, retail's `mr r4,r29` before `li r3,0`) | em_stat_level_pick: scope 0 order `roll`, `delta`, `level`; scope 4 order `total`, `r` |
  *   emc_event_targets_ready_ck: hoisted `found`, `i`, `work`; scope 0 order `found`, `waiting`, `t`, `ev`, `i`,
  *   `all`, `target`, `work`, `works`, `max` | em_sub_buffer_release: hoisted `index`, `set`, `i`.
  */
@@ -1081,17 +1080,21 @@ EmSizeRoll* em_size_tbl_get(u8 variant) {
 f32 em_size_scale_pick(u8 size, u8 variant, u16 seed) {
     EmSizeRoll* roll;
     u16 pct;
+    s16 total;
+    EmSizeRoll* r;
+    s16 sum;
+    s16 pick;
     pct = 100;
     roll = em_size_tbl_get(variant);
     if (roll != NULL && roll->weight != 0xFFFF) {
-        EmSizeRoll* r;
-        s16 total = 0;
-        for (r = roll; r->weight != 0xFFFF; r++) {
+        r = roll;
+        total = 0;
+        for (; r->weight != 0xFFFF; r++) {
             total += (s16)r->weight;
         }
         if (total != 0) {
-            s16 pick = seed % total;
-            s16 sum = 0;
+            pick = seed % total;
+            sum = 0;
             for (; roll->weight != 0xFFFF; roll++) {
                 sum += (s16)roll->weight;
                 if (pick < sum) {

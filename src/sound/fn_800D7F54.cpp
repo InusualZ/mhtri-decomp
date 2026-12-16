@@ -110,6 +110,7 @@
 #include "sound/fn_800E83CC.h" /* fn_800E83CC (rule 2: the owner's header) */
 #include "sound/fn_800E8080.h" /* fn_800E8080 (rule 2: the owner's header) */
 #include "sound/fn_800E8150.h" /* fn_800E8150 (rule 2: the owner's header) */
+#include "fn_8004CAD8/item_se_ck.h" /* item_se_ck (rule 2: the owner's leaf header) */
 #include "types.h"
 #include "nw4r/math.h"
 #include "mh3_pad.h"
@@ -831,9 +832,9 @@ void se_req_pos_ps(_se_w* work, s32 id, s32 param, nw4r::math::VEC3* pos) {
         if (fn_800D8D8C(pos) == 1) {
             id += 100;
         }
-    }
-    if (fn_800F2890(bank, id) == 0) {
-        return;
+        if (fn_800F2890(bank, id) == 0) {
+            return;
+        }
     }
     s = fn_800D8E58(work, id);
     if (s == NULL) {
@@ -1265,8 +1266,6 @@ extern "C" SeSlot* se_slot_req_pos(s32 kind, s32 id, nw4r::math::VEC3* pos) {
  *                          `clrlwi r0,r5,24`), retail keeps it in the parameter's own r29
  *                          (`clrlwi r29,r29,8` then `clrlwi r0,r29,24`). Same two instructions.
  * fn_800D9DB4      99.836  same mask residual as `se_frame_req`.
- * se_req_pos_ps    99.062  the `p` counter (r30 retail / r31 ours) and the bank-then-slot pointer
- *                          (r31 retail / r30 ours) are mirrored.
  * se_slot_req_pos      98.718  allocator colouring only: retail `kind`/slot r30, `loud` r29, `work` r31;
  *                          ours r29, r31, r30. Declaration order, a `u8`/`bool` `loud`, a local copy of
  *                          `kind`, the arm order and a `? :` remap were all tried and do not move it.
@@ -3220,8 +3219,6 @@ extern "C" void se_work_init(void) {
 
 /* --- the code-driven handle helper ----------------------------------------------------------------- */
 
-extern "C" u32 item_se_ck(void);
-
 /* Switches on the caller's sound code: a few codes are silent, two bump the global SE level, and the
  * rest open a per-frame voice whose rate is scaled like `se_item_get_play`'s. */
 extern "C" void se_item_pickup_play(u16 code) {
@@ -3241,7 +3238,7 @@ extern "C" void se_item_pickup_play(u16 code) {
     case 395:
         return;
     }
-    if (item_se_ck() == 1) {
+    if (item_se_ck(code) == 1) {
         se_slot_req(4);
         return;
     }
