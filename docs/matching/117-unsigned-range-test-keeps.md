@@ -23,6 +23,7 @@ return-heavy function (see the example), so measure each test.
 
 **Result.** `OS/OSUtf`: `OSUTF32toANSI` 91.4 -> 100 % (`code < 0x80 || 0x9F < code`, `code >= 0x152 && 0x2122 >= code`);
 `OSUTF8to32` kept its two compares and went to 100 % with `ch >= 0xD800 && 0xDFFF >= ch`; `OSUTF16to32` 61.6 -> 76.1 %.
+Also `lb_farm_seed_ck` (lobby/fn_801E7530, 96.28 -> 100 %) and `plsearch_page22_draw` (menu/menu_plsearch, 96.31 -> 100 %), both on a `u8`.
 
 **Example.**
 

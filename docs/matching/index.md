@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (359)
+## Ideas that work (361)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -368,6 +368,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 380 | [Two adjacent u32 reads joined by or, then addc/addic: the fields are one 64-bit number](380-two-adjacent-u32-reads.md) | works | source-shape, data | Retail loads the word at the lower offset first; ours loads the other one first and exchanges the operands of `or` |
 | 381 | [Table rows reached through separate sums: index a flat element table with i*K+k, not an array of structs](381-table-rows-reached-through.md) | works | source-shape, data | A loop reads K values of each table row; the address arithmetic for the values after the first differs |
 | 382 | [The zero compare comes first but its body last: test for zero around the switch](382-zero-compare-comes-first.md) | works | source-shape | A chain of `cmpwi` tests has the same values as ours, but 0 is tested first; the bodies are in the same order |
+| 383 | [Retail tests both the bound and one value of a range: leave through two separate early returns](383-retail-tests-both-the.md) | works | source-shape | Retail has `cmplwi 3; bgt; beq`, ours has the single test `cmplwi 2; bgt` |
+| 384 | [A local copy of a parameter takes another local's stack slot: pass the parameter's own address](384-local-copy-of-a.md) | works | source-shape, data | Two stack slots are exchanged; one holds a copy of a parameter whose address is passed on |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
