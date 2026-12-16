@@ -21,11 +21,12 @@
  * FLAGS. `pl_players_ready_ck` takes a scoped `#pragma opt_propagation off` (98.9, same size; its locals are hoisted in the regsim plan order).
  * FLAGS. `pl_parts_load_step` and `pl_part_load_request` take a scoped `#pragma optimization_level 4` (same size, raise their rows).
  * SHAPES. `pl_players_ready_ck` declares `i` after `ready2` (the regsim plan order).
- * RESIDUALS. `pl_part_model_bind` and `pl_part_load_request`: retail keeps `part * 4` and the record-plus-index
+ * RESIDUALS. `pl_part_load_request`: retail keeps `part * 4` and the record-plus-index
  *   pointers in saved registers for the whole body, ours recomputes them after calls (no source order found that keeps
  *   them). `player_move_start_ck`, `pl_players_ready_ck`, `pl_net_slot_ready_ck`, `pl_parts_load_step`,
  *   `player_move_start`, `init_player_work`: register numbering only (declaration-order searches exhausted).
- *   `pl_part_model_bind`'s `mat = mdl.GetResMat(i)` calls `ResCommon<ResMatData>::operator=`, retail
+ *   `pl_part_model_bind`: the inline weapon file kind takes r21 instead of retail's r19 (eight instructions);
+ *   `mat = mdl.GetResMat(i)` calls `ResCommon<ResMatData>::operator=` where retail calls
  *   `ResMat::operator=` (`g3d/g3d_resmat.h` declares none for `ResMat`).
  *   `Pl/player_control.h` declares `player_work_array_get(void)` because `ef/system_core.cpp` redeclares it so;
  *   the definition takes the player count. The target's `.sdata` lacks three intra-section relocations
@@ -35,6 +36,8 @@
  * SHAPES. `pl_players_ready_ck` walks the server-select branch with its own `i2`/`ready2`/`plw2` declared after the
  *   first branch's locals (the saved registers of that branch then match; `expected` still takes r30 where retail has r29).
  * SHAPES. `pl_part_model_bind` keeps the part index copy `p` in a `u8` (the `u8 part` parameter, 0..0xFF).
+ *   Offsetting the weapon source before the destination reproduces the pointer calculation order. A signed
+ *   weapon slot computed after entry registration restores the extra `subi` and matches the 0x588-byte size.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: player_move_start_ck: scope 0
  *   order `i`, `slot`, `pending`, `obj`, `work` | pl_part_model_bind: scope 11 order `dst`, `src`.
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: se_entry_request (the owner takes an _ENEMY_WORK* and returns SeEntry*, the Pl units pass a _PLW* and read _se_w*).
@@ -887,7 +890,7 @@ u32 pl_equip_file_get(s32 player, u8 part) {
     return file;
 }
 
-/* 0x802688B0 - binds a part's read file to the player's model: the old model goes, the file moves into the
+/* 0x802688B0 (0x588): binds a part's read file to the player's model: the old model goes, the file moves into the
  * player's own memory, the model is built from it, and the face/makeup textures are pointed at the face work. */
 #pragma push
 #pragma optimization_level 4
@@ -896,14 +899,16 @@ void pl_part_model_bind(_PLW* plw, _PLOBJ* obj, u8 part, s32 unused) {
     nw4r::g3d::ResMat mat(NULL);
     nw4r::g3d::ResTexObj tex(NULL);
     char name[0x100];
+    u32 count;
+    u16 size;
+    void* image;
+    u8* weapon_dst;
+    s32 weapon_kind;
+    u8* weapon_src;
+    s32 weapon_slot;
     PlSeRig* rig;
     MHchar* model;
-    void* image;
-    u16 size;
-    u32 count;
-    u32 i;
     u8 p = part;
-    s32 id;
 
     obj->gate[p] = NULL;
     rig = (PlSeRig*)plw->physics_0x13C;
@@ -969,27 +974,26 @@ void pl_part_model_bind(_PLW* plw, _PLOBJ* obj, u8 part, s32 unused) {
                 }
             }
         } else {
-            u8* dst;
             s32 offset;
 
-            id = pl_weapon_file_kind(obj->req_id[p], part);
-            {
-                u8* src = (u8*)getResMemAdrs(obj->load_mem[p]);
+            weapon_kind = pl_weapon_file_kind(obj->req_id[p], part);
+            weapon_src = (u8*)getResMemAdrs(obj->load_mem[p]);
 
-                dst = (u8*)getResMemAdrs(obj->bound_mem[p]);
-                offset = pl_weapon_part_offsets[id] * 0x5000;
-                dst += offset;
-                if (dst != src + offset) {
-                    memcpy(dst, src + offset, pl_weapon_part_blocks[id] * 0x5000);
-                }
+            weapon_dst = (u8*)getResMemAdrs(obj->bound_mem[p]);
+            offset = pl_weapon_part_offsets[weapon_kind] * 0x5000;
+            weapon_src += offset;
+            weapon_dst += offset;
+            if (weapon_dst != weapon_src) {
+                memcpy(weapon_dst, weapon_src, pl_weapon_part_blocks[weapon_kind] * 0x5000);
             }
             strcpy(name, pl_weapon_file_name_make(part, obj->req_id[p]));
-            obj->res_entry[p] = nw_res_entry_add(name, dst);
-            pl_rig_weapon_load(rig, part - 7, part);
+            obj->res_entry[p] = nw_res_entry_add(name, weapon_dst);
+            weapon_slot = (s32)part - 7;
+            pl_rig_weapon_load(rig, weapon_slot, part);
             if (model->g3d_0x10C != NULL) {
                 model->g3d_0x10C->stage = 4;
             }
-            obj->gate[p] = &rig->field_0x9C7[part - 7];
+            obj->gate[p] = &rig->field_0x9C7[weapon_slot];
         }
     }
     if ((part == 0 || part >= 7) && obj->part_flag_0x0B[part] != 0) {
@@ -1015,7 +1019,7 @@ void pl_part_model_bind(_PLW* plw, _PLOBJ* obj, u8 part, s32 unused) {
         if (image != NULL) {
             res_mdl_copy_ctor((struct ResHandle*)&mdl, (struct ResHandle*)&rig->models_0x004[part].model.field_0x114);
             count = mdl.GetResMatNumEntries();
-            for (i = 0; i < count; i++) {
+            for (u32 i = 0; i < count; i++) {
                 const char* mat_name;
 
                 mat = mdl.GetResMat(i);
@@ -1031,16 +1035,12 @@ void pl_part_model_bind(_PLW* plw, _PLOBJ* obj, u8 part, s32 unused) {
                 } else if (strcmp(mat_name, "face") != 0) {
                     continue;
                 }
-                {
-                    u32 map;
+                tex = mat.GetResTexObj();
+                for (u32 map = 0; map < 8; map++) {
+                    GXTexObj* obj_tex = tex.GetTexObj((_GXTexMapID)map);
 
-                    tex = mat.GetResTexObj();
-                    for (map = 0; map < 8; map++) {
-                        GXTexObj* obj_tex = tex.GetTexObj((_GXTexMapID)map);
-
-                        if (obj_tex != NULL) {
-                            GXInitTexObj(obj_tex, image, size, size, 6, 0, 0, 0);
-                        }
+                    if (obj_tex != NULL) {
+                        GXInitTexObj(obj_tex, image, size, size, 6, 0, 0, 0);
                     }
                 }
             }

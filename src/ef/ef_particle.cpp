@@ -10,7 +10,7 @@
  *   except over the `particle.h` accessors (the table store, the `extsh` + `cmpwi` pair and `Initialize`'s kept
  *   `clrlwi` + `cmpwi` need it off); `#pragma dont_inline` around the constructor (the base constructor stays a call).
  * NAMES. `Particle`'s members are nw4r's (GUESS: `Initialize`'s parameter types, the unit's own views).
- *   GUESS: `ef_particle_params_ctor`, `ef_particle_delete` (member construction, deleting destructor),
+ *   GUESS: `ef_particle_params_ctor` (member construction),
  *   `ef_particle_param_init` (copies the resource descriptor `ppd`), `ef_rad_to_byte_angle`, `ef_pm_scale_a`,
  *   `ef_pm_scale_b`, `ef_effect_get_velocity` (returns effect + 0x88).
  *   GUESS: the `.data` labels `ef_particle_file_name`, `ef_particle_err_*` (their text).
@@ -112,6 +112,7 @@ namespace ef {
 class Particle : public ReferencedObject {
 public:
     Particle();
+    ~Particle();
 
     /* +0x20 */ EfParticleParams mParams; /* the view `EfParticle::params` */
     /* +0xCC */ VEC3 mPosition;           /* the view `EfParticle::field_0xCC` */
@@ -279,16 +280,8 @@ EfParticleParams::EfParticleParams()
 {
 }
 
-/* Frees the record when the caller asks for it (positive flag); always returns the pointer so a
- * deleting expression can keep using it. */
-extern "C" EfParticle* ef_particle_delete(EfParticle* p, s32 flag)
-{
-    if (p != 0) {
-        if ((s16)flag > 0) {
-            operator delete(p);
-        }
-    }
-    return p;
+/* 0x800AA27C (0x44): Destroys the pooled particle object. */
+nw4r::ef::Particle::~Particle() {
 }
 
 /* The destructor slot: hands the record to its owner for the actual teardown. */

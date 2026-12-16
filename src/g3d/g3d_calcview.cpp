@@ -101,7 +101,7 @@ f32 fn_8006F908(const f32* pMtx, u32 idx);
 u32 res_node_mtx_id_get(void* self);
 u32 res_node_get_parent_const(const ResHandle* pSelf);
 const ResMdlInfoData* res_mdl_info_data(const void* pInfo);
-u32 res_mdl_info_get_node_of_pos_nrm_mtx(const void* pInfo, u32 mtxID);
+u32 res_mdl_info_get_node_of_pos_nrm_mtx(const u32& info, u32 mtxID);
 u32 res_mdl_info_num_pos_nrm_mtx(const void* pInfo);
 u32 fn_8006FE7C(void* self, u32 off);
 u32 res_mdl_info_ptr(void* self);
@@ -165,15 +165,14 @@ const BillboardFunc g3d_billboard_func_tbl[8] = {
 
 extern "C" {
 
-/* 0x8006FEC8 (0x58): the node id of position/normal matrix `mtxID`. */
-/* untyped: opaque handle - the ResMdlInfo handle */
-inline u32 res_mdl_info_get_node_of_pos_nrm_mtx(const void* pInfo, u32 mtxID)
+/* 0x8006FEC8 (0x88): the node id of position/normal matrix `mtxID`. */
+inline u32 res_mdl_info_get_node_of_pos_nrm_mtx(const u32& info, u32 mtxID)
 {
-    if (!(mtxID < res_mdl_info_num_pos_nrm_mtx(pInfo))) {
+    if (!(mtxID < res_mdl_info_num_pos_nrm_mtx(&info))) {
         nw4r::db::Panic("g3d_resmdl_ac.h", 103, "NW4R:Failed assertion mtxID < GetNumPosNrmMtx()");
     }
-    u32 ofs = res_mdl_info_data(pInfo)->mToPosNrmMtxTable;
-    const u32* pTable = (const u32*)((const u8*)res_mdl_info_data(pInfo) + ofs + 4);
+    u32 ofs = res_mdl_info_data(&info)->mToPosNrmMtxTable;
+    const u32* pTable = (const u32*)((const u8*)res_mdl_info_data(&info) + ofs + 4);
     return pTable[mtxID];
 }
 
@@ -631,7 +630,7 @@ void mtx34_calc_billboard_y(Mtx34* pOut, const Mtx34* pWorldArray, u32 bUniformS
     u32 parent;
     u32 info = res_mdl_info_handle((void*)pMdl);
     const Mtx34* pWorld;
-    int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(&info, mtxId);
+    int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(info, mtxId);
     if (nodeId >= 0) {
         u32 nodeWord = (u32)pMdl->GetResNode(nodeId).mpData;
         res_node_copy_ctor(&node, &nodeWord);
@@ -680,7 +679,7 @@ void mtx34_calc_billboard_y_persp(Mtx34* pOut, const Mtx34* pWorldArray, u32 bUn
     u32 parent;
     u32 info = res_mdl_info_handle((void*)pMdl);
     const Mtx34* pWorld;
-    int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(&info, mtxId);
+    int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(info, mtxId);
     if (nodeId >= 0) {
         u32 nodeWord = (u32)pMdl->GetResNode(nodeId).mpData;
         res_node_copy_ctor(&node, &nodeWord);
@@ -833,7 +832,7 @@ void g3d_calc_view(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33* pView
                 g3d_billboard_func_tbl[bbIdx](&pViewPosMtxArray[i], pWorldMtxArray, test_flag_bit29(attr), pCamera,
                                               (const nw4r::g3d::ResMdl*)&mdl, i);
                 info = res_mdl_info_handle((void*)pMdl);
-                int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(&info, i);
+                int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(info, i);
                 if (nodeId < 0) {
                     nw4r::db::Panic("g3d_calcview.cpp", 0x456, "NW4R:Failed assertion node_id >= 0");
                 }
@@ -859,7 +858,7 @@ void g3d_calc_view(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33* pView
                 }
             } else {
                 parentInfo = res_mdl_info_handle((void*)pMdl);
-                int parentNodeId = res_mdl_info_get_node_of_pos_nrm_mtx(&parentInfo, i);
+                int parentNodeId = res_mdl_info_get_node_of_pos_nrm_mtx(parentInfo, i);
                 if (parentNodeId >= 0) {
                     parentTmp = (u32)pMdl->GetResNode((u32)parentNodeId).mpData;
                     res_node_copy_ctor(&parentNode, &parentTmp);
@@ -989,7 +988,7 @@ void g3d_calc_view_lc(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33* pV
                     g3d_billboard_func_tbl[bbIdx](pPos, pWorldMtxArray, test_flag_bit29(attr), pCamera,
                                                   (const nw4r::g3d::ResMdl*)&mdl, base + i);
                     info = res_mdl_info_handle((void*)pMdl);
-                    int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(&info, base + i);
+                    int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(info, base + i);
                     if (nodeId < 0) {
                         nw4r::db::Panic("g3d_calcview.cpp", 0x54C, "NW4R:Failed assertion node_id >= 0");
                     }
@@ -1015,7 +1014,7 @@ void g3d_calc_view_lc(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33* pV
                     }
                 } else {
                     parentInfo = res_mdl_info_handle((void*)pMdl);
-                    int parentNodeId = res_mdl_info_get_node_of_pos_nrm_mtx(&parentInfo, base + i);
+                    int parentNodeId = res_mdl_info_get_node_of_pos_nrm_mtx(parentInfo, base + i);
                     if (parentNodeId >= 0) {
                         parentTmp = (u32)pMdl->GetResNode((u32)parentNodeId).mpData;
                         res_node_copy_ctor(&parentNode, &parentTmp);
@@ -1169,7 +1168,7 @@ void g3d_calc_view_lc_dma(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33
                     g3d_billboard_func_tbl[bbIdx](pPos, pWorldMtxArray, test_flag_bit29(attr), pCamera,
                                                   (const nw4r::g3d::ResMdl*)&mdl, base + i);
                     info = res_mdl_info_handle((void*)pMdl);
-                    int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(&info, base + i);
+                    int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(info, base + i);
                     if (nodeId < 0) {
                         nw4r::db::Panic("g3d_calcview.cpp", 0x669, "NW4R:Failed assertion node_id >= 0");
                     }
@@ -1195,7 +1194,7 @@ void g3d_calc_view_lc_dma(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33
                     }
                 } else {
                     parentInfo = res_mdl_info_handle((void*)pMdl);
-                    int parentNodeId = res_mdl_info_get_node_of_pos_nrm_mtx(&parentInfo, base + i);
+                    int parentNodeId = res_mdl_info_get_node_of_pos_nrm_mtx(parentInfo, base + i);
                     if (parentNodeId >= 0) {
                         parentTmp = (u32)pMdl->GetResNode((u32)parentNodeId).mpData;
                         res_node_copy_ctor(&parentNode, &parentTmp);

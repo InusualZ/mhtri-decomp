@@ -58,7 +58,6 @@
  *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset;
  *  - `loading_disp_draw`: the sprite loop's float registers (retail's `spr_w`/`spr_h` pair sits in f26/f27, ours f29/f30;
  *    a 120-order hill climb over the float declarations found no better order);
- *  - `loading_sprite_step`: the right-to-left pass's start index lands in r5/r0 the other way round (one `mr`);
  *  - `resident_file_load`, `move_work_kind_alloc`: register colouring only.
  *   SHAPES. `snd_se_level_set`/`movie_playing_ck` are cast views: retail sign-extends the SE level (an `s16`
  *   parameter; the owner's callers pass `s32`) and compares the movie test's result whole (its owner returns `u8`).
@@ -73,6 +72,8 @@
  *   (the section's 8-byte tail).
  * SHAPES. `work_stack_alloc` reads the block count once into a `u8 n` for the bottom-side bound test and the live-flag
  *   store (the other block-table stores re-read `count_0x20`, as retail does).
+ *   `loading_sprite_step` keeps the sprite count and derives the last index from it. This places the copy of the
+ *   starting index after the two address calculations, matching retail's right-to-left loop setup.
  */
 
 #include "types.h"
@@ -1727,7 +1728,7 @@ extern "C" void loading_disp_reset(u8 mode) {
 extern "C" void loading_sprite_step(void) {
     SysLoading* disp = &sys_loading;
     s32 i;
-    s32 last;
+    s32 count;
 
     switch (disp->phase_0x02) {
     case 0:
@@ -1811,13 +1812,12 @@ extern "C" void loading_sprite_step(void) {
                 return;
             }
         }
-        i = sys_loading_counts[system_w.field_0x09] - 1;
-        last = i;
-        for (; i >= 0; i--) {
+        count = sys_loading_counts[system_w.field_0x09];
+        for (i = count - 1; i >= 0; i--) {
             if (i < disp->head_0x03) {
                 break;
             }
-            if (i == last) {
+            if (i == count - 1) {
                 switch (disp->timer_0x64[i]) {
                 case 0:
                 case 1:

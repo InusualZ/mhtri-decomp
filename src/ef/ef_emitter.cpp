@@ -280,6 +280,7 @@ struct EfSysResourceSub {
 class Emitter : public ReferencedObject {
 public:
     Emitter();
+    ~Emitter();
 
     virtual void SendClosing();
     virtual void DestroyFunc();
@@ -406,7 +407,6 @@ static inline EfEmitterWork* EfGetWork(void* p) {
 void operator delete(void* ptr) throw();
 
 extern "C" {
-void* fn_800A630C(void* self, s16 flag);
 }
 /* This unit's own symbols, in address order (the file defines them in that order). */
 extern "C" {
@@ -586,12 +586,8 @@ nw4r::ef::Emitter::Emitter() : particles(0x14) {
 nw4r::ef::EfSysResourceSub::EfSysResourceSub() {
 }
 
-/* 0x800A630C - the resource object's deleting destructor. */
-extern "C" void* fn_800A630C(void* self, s16 flag) {
-    if (self != NULL && flag > 0) {
-        operator delete(self);
-    }
-    return self;
+/* 0x800A630C (0x44): Destroys the pooled emitter object. */
+nw4r::ef::Emitter::~Emitter() {
 }
 
 

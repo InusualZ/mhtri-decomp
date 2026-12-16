@@ -24,8 +24,6 @@
  *    `all` in r26; every `u8`/`u32`/`s32` group and helper-parameter spelling elides the `clrlwi`.
  *  - `em_seq_exec`: the jitter-mode test ends `beq body; b skip` (ours `bne skip`) and the three int-to-float slots
  *    alternate 0x8/0x10 from the other end; the `switch` spellings merge the 0-7 cases.
- *  - `em_seq_run`: the stage-2 `alpha <= 0.0f` test loads into f0/f1 swapped; the snore index's
- *    `(tick & 0x7F) + group * 31` adds its operands the other way round.
  *  - data: `.data` lacks the 4-byte pad at 0x805A0FAC.
  * SHAPES. `#pragma peephole off` (retail keeps the unfused `clrlwi`+`slwi`/`stb` pairs), `optimization_level 4` (the
  *   move-kind switches lower to `subi`+`cmplwi` range tests, as in `ef/eft029_fx.cpp`), `fp_contract off` (no fused
@@ -3542,6 +3540,8 @@ extern "C" void em_seq_run(_ENEMY_WORK* self, EmSeqCmd* seq, u8 drop)
     u32 index;
     u32 breath;
     u32 joint;
+    f32 alpha;
+    f32 zero;
 
     if (self->state_0x05 == 0) {
         self->state_0x05++;
@@ -3630,7 +3630,9 @@ extern "C" void em_seq_run(_ENEMY_WORK* self, EmSeqCmd* seq, u8 drop)
                         break;
                     case 2:
                         self->seq_stage_0x8D2++;
-                        if (self->alpha_0x1D4 <= 0.0f) {
+                        alpha = self->alpha_0x1D4;
+                        zero = 0.0f;
+                        if (alpha <= zero) {
                             self->seq_timer_0x20 = 0;
                         } else {
                             self->seq_timer_0x20 = 60;
@@ -3693,8 +3695,9 @@ extern "C" void em_seq_run(_ENEMY_WORK* self, EmSeqCmd* seq, u8 drop)
         self->seq_hook_0x910(self);
     }
     if (em_area_ck(self) == 1 && (em_act_ck(self, 10, 0xBA) != 0 || em_act_ck(self, 11, 0x1C) != 0)) {
-        index = ((system_w.field_0x0c & 0x7F) + self->group * 31) & 0x7F;
-        switch (index) {
+        index = system_w.field_0x0c & 0x7F;
+        index += self->group * 31;
+        switch (index & 0x7F) {
         case 0:
             breath = 0;
             break;

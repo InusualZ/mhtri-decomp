@@ -1,6 +1,6 @@
 /*
- * ef/ef_particlemanager.cpp - nw4r::ef::ParticleManager: its constructor and the two parameter sub-object
- *   constructors, its six virtuals (`SendClosing`, `DestroyFunc`, `Initialize`, `CreateParticle`, `Calc`, `Draw`),
+ * ef/ef_particlemanager.cpp - nw4r::ef::ParticleManager: its constructor and deleting destructor, the two
+ *   parameter sub-object constructors, its six virtuals (`SendClosing`, `DestroyFunc`, `Initialize`, `CreateParticle`, `Calc`, `Draw`),
  *   the retire paths, the field functions, the matrix accessors, the colour fade and the static initialiser of the
  *   file's two static matrices.
  * RANGE. .text 0x800AB664-0x800AEE48 (43 functions); extab 0x80009E6C-0x80009F74, extabindex 0x80023148-0x800232D4,
@@ -46,8 +46,6 @@
  *    `ok1_`: declaring it first (r55), without an initialiser, through a copy (propagated away), a copy-first
  *    assert (the copy becomes an early `mr r6`), an inline-function assert (972 B) and an `||` chain (648 B)
  *    were measured; `regsim search` finds one EXACT plan, a number inside the macro's block, not a source shape.
- *  - `ef_particle_manager_delete` keeps its C name: the row is the pool's deleting destructor without a table
- *    store (an MWCC destructor stores the table), as `ef/ef_emitter.cpp`'s 0x800A630C.
  *  - Rule 7: the own rows `fn_800AB6BC`/`fn_800AB6FC` (the parameter sub-objects' constructors), `fn_800AB740`,
  *    `fn_800AB9F4`, `fn_800AC0E4`, `fn_800AC100`, `fn_800AD0CC`, `fn_800AD514`, `fn_800ADA24`, `fn_800ADE98`,
  *    `fn_800AE500`, `fn_800AE5B0`, `fn_800AE628`, `fn_800AE6A4` and the callees `fn_800A3FFC`, `fn_800A3800`,
@@ -220,6 +218,7 @@ class DrawInfo;
 class ParticleManager : public ReferencedObject {
 public:
     ParticleManager();
+    ~ParticleManager();
 
     virtual void SendClosing();
     virtual void DestroyFunc();
@@ -492,7 +491,6 @@ extern "C" s32 ef_pm_retire_particle(EfPmManager* self, EfPmParticle* target);
 extern "C" s32 fn_800AB9F4(EfPmManager* self);
 extern "C" void fn_800AC0E4(EfPmManager* self, EfPmSetterParams* p);
 extern "C" void fn_800AC100(EfPmManager* self, u8 a, void* b, void* c, f32 f, const nw4r::math::VEC3* d);
-extern "C" void* ef_particle_manager_delete(void* p, s32 n);
 extern "C" void ef_draw_info_set_depth_offset(EfDrawInfo* self, f32 offset, const nw4r::math::VEC3* origin);
 extern "C" EfDrawInfo* ef_draw_info_copy(EfDrawInfo* dst, const EfDrawInfo* src);
 extern "C" MTX34* ef_pm_get_mtx(void* target, MTX34* out);
@@ -898,11 +896,8 @@ extern "C" void fn_800AC100(EfPmManager* self, u8 a, void* b, void* c, f32 f, co
     self->stateA.b.vec = *((const nw4r::math::VEC3*)d);
 }
 
-/* Delete-like helper: free only a live object. */
-extern "C" void* ef_particle_manager_delete(void* p, s32 n) {
-    if (p != NULL && (s16)n > 0)
-        operator delete(p);
-    return p;
+/* 0x800AC178 (0x44): Destroys the pooled particlemanager object. */
+nw4r::ef::ParticleManager::~ParticleManager() {
 }
 
 /* 0x800AC1BC (0x13C): allocates a particle from the effect system's memory manager, initialises it with

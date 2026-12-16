@@ -9,6 +9,8 @@
  *   fp_contract off` around the functions that keep retail's unfused `fmuls`+`fadds`.
  * SHAPES. cockpit_take_menu_draw selects a TakeCountLabel with a ternary. The enum keeps the default
  *   load between cmpwi and bge. Integer literals instead produce subfc and subfe.
+ * SHAPES. cockpit_item_tag_update uses a separate candidate index for the selected slot. Direct
+ *   slot indexing keeps the item ID cursor in r3, the ID in r4 and the scaled slot address in r5.
  * VIEWS. `cockpit_npc_entries_update`, `cockpit_notice_hold`, `cockpit_event_notice_spawn`,
  *   `cockpit_hud_hidden_self_ck`, `cockpit_hud_hidden_ck`, `cockpit_party_elements_draw`, `cockpit_take_menu_update`,
  *   `cockpit_supply_cell_pos_get`, `cockpit_supply_notice_spawn`, `cockpit_free_play_ck` and `quest_bar_id_keep`
@@ -30,7 +32,7 @@
  * FLAGS. `quest_gauge_bar_draw` takes a scoped `#pragma optimization_level 4` (same size, matches).
  * RESIDUALS. register colouring or scheduling only (same instructions): `cockpit_ammo_gauge_draw`/
  *   `cockpit_split_ammo_gauge_draw` (`icons` is a backend temporary of the table address and colours before
- *   `step`), `cockpit_item_tag_update` (the second search loop's counters),
+ *   `step`),
  *   `quest_gauge_bar_draw` (the `origin.x`/`origin.y` volatile temporaries r7/r6 swapped).
  *   `cockpit_name_tags_draw`: the first `Pl_area_flag_get` result lives in r26 in retail, r25 in ours.
  *   `cockpit_hunt_log_draw`, `cockpit_item_list_entry_draw`, `quest_gauge_update`,
@@ -684,7 +686,6 @@ void cockpit_item_tag_update(_PLW* plw, CockpitItemTag* tag) {
     ItemDataRecord* data;
     s32 i;
     s32 j;
-    _SLOTENT* slot;
 
     tag->tex_idx_0x15 = 0;
     tag->count_0x19 = 0;
@@ -828,13 +829,12 @@ void cockpit_item_tag_update(_PLW* plw, CockpitItemTag* tag) {
         tag->color_0x10 = 0xF06060FF;
         return;
     }
-    for (i = 0; i < 11; i++) {
-        if (ids[i] == 0) {
+    for (s32 candidate = 0; candidate < 11; candidate++) {
+        if (ids[candidate] == 0) {
             break;
         }
-        slot = &plw->slot_id[plw->field_0x304];
-        if (slot->item_id == ids[i] && slot->value > 0) {
-            data = GetItemData(ids[i]);
+        if (plw->slot_id[plw->field_0x304].item_id == ids[candidate] && plw->slot_id[plw->field_0x304].value > 0) {
+            data = GetItemData(ids[candidate]);
             tag->tex_idx_0x15 = data->tex_idx_0x004;
             tag->count_0x19 = plw->slot_id[plw->field_0x304].value;
             tag->color_0x10 = item_kind_color_tbl[data->kind];

@@ -28,8 +28,6 @@
  *    Repeating the update measures 99.23% (1632 B vs 1620 B); a shared update after the switch measures 98.70%.
  *  - field_scene_main: the post-exit block sits after the switch in retail; the source keeps it in case 0 (ours is 408 B
  *    against 404 B; the `exit_point` if/else form places retail's `li`).
- *  - quest_scene_load, scene_area_change_step: a `case 0: case 1:` pair compares `cmplwi 1`/`cmpwi 2` in retail; the
- *    `(u32)` switch gets `cmplwi` for both.
  *  - data: the class-7 step/row tables, the stage tables and the `.sdata` stage records are `extern` map symbols the
  *    object does not emit (dtk's split of the TU's `.data` carries relocations into another unit inside some tables),
  *    so `.data`/`.sdata` are not matched; `.sbss` lacks `quest_stage_release_none` (only the `.sdata` records use it).
@@ -38,8 +36,8 @@
  * SHAPES. Callees whose owner header types a parameter or return differently from the retail call are called through a
  *   `_c1` cast view.  The exit points are a `VEC3(x, y, z)`-constructed `nw4r::math::VEC3`, so MWCC's `__sinit` builds them
  *   (`.ctors`).  The scene inits clear the root counters with unrolled loops; the network slot loops count in an `int`.
- * RESIDUALS. scene_area_change_step: the sub-step `switch` measured as `(u32)`, plain `u8`, `(s32)` and an if chain: none gives
- *            retail's `cmplwi 1; cmpwi 2` pair.
+ * FLAGS. Scoped optimization_level 4 in quest_scene_load and scene_area_change_step combines cases 0 and 1
+ *   into cmplwi 1 while keeping cmpwi 2 for the final case on the promoted byte selector.
  * FLAGS. net_error_dialog_draw takes a scoped `#pragma opt_propagation off` (same size, raises its row; `width` is `s16`).
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): player_count_set_c1 (direct call regresses 3 function(s), first quest_scene_work_init 100.00 -> 99.83); stage_map_kind_get_c1 (direct call regresses 1 function(s), first pl_map_kind_get 100.00 -> 93.33); mhchar_res_bank_set_c1 (direct call regresses 1 function(s), first pl_motion_set__Fv 100.00 -> 99.14).
  */
@@ -1996,14 +1994,15 @@ extern "C" {
 
 /* 0x8028C6CC (0x5B0): the quest scene's load mode: the scene resources, the motion banks, the subsystem inits, the
  * stage and its first area, then (in a network session) the wait for every player before the scene starts. */
+#pragma push
+#pragma optimization_level 4
 void quest_scene_load(_PL_ROOT* root) {
     s32 i;
-    u8 seq;
 
     loading_disp_set(1, 1);
     if (PlayMode_ck() == 3 || PlayMode_ck() == 6) {
     }
-    switch (seq = root->seq_0x01) {
+    switch (root->seq_0x01) {
     case 0:
         root->loading_0x22E5 = 1;
         quest_snd_wk_init();
@@ -2145,14 +2144,14 @@ void quest_scene_load(_PL_ROOT* root) {
         }
         break;
     case 6:
-        switch ((u32)root->kind_0x02) {
+        switch (root->kind_0x02) {
         case 0:
         case 1:
             demo_sound_update();
             root->kind_0x02++;
             break;
         case 2:
-            root->seq_0x01 = seq + 1;
+            root->seq_0x01++;
             break;
         }
         break;
@@ -2181,6 +2180,7 @@ void quest_scene_load(_PL_ROOT* root) {
     }
     player_control_move();
 }
+#pragma pop
 
 /* 0x8028CC7C (0xC0): steps every actor and subsystem for one frame unless the scene is frozen or the pad is held,
  * then updates the HUD and the hit registry. */
@@ -2395,6 +2395,8 @@ void pl_warp_start(u8 mode, nw4r::math::VEC3* pos, u16 angle) {
 
 /* 0x8028D2DC (0x298): steps an area change: releases the old area's effects and slot, loads the destination area
  * into a free slot, enters it and resumes the frame. */
+#pragma push
+#pragma optimization_level 4
 void scene_area_change_step(u8 kind) {
     _PL_ROOT* root = (_PL_ROOT*)get_move_work_adrs(0);
     s8 slot;
@@ -2461,7 +2463,7 @@ void scene_area_change_step(u8 kind) {
         if (isServerSelectState() == 1) {
             setTransferMode(1);
         }
-        switch ((u32)root->sub_step_0x03) {
+        switch (root->sub_step_0x03) {
         case 0:
         case 1:
             demo_sound_update();
@@ -2480,6 +2482,7 @@ void scene_area_change_step(u8 kind) {
         break;
     }
 }
+#pragma pop
 
 /* 0x8028D574 - the `flag_0x114 == 1` predicate, 1 when the work is absent. */
 u32 quest_move_idle_ck(void) {

@@ -30,9 +30,9 @@
  *   two separate `addi r0,r30,1` cannot come from a source spelling: 14 spellings, a hand-inlined NewArray (48.96) and a
  *   `const u32` NewArray parameter all measure no better. This one missing instruction is also why flipcheck reports the
  *   `.text` 4 B short and the `.ctors` word and two later relocations shifted by 4.
- * RESIDUALS. DrawSelf: no dump (the Wii/1.3 stand-in compiles DrawSelf to a 448 B frame, GC/3.0a5.2 and retail 512 B);
- *   float register colouring (retail keeps hMag in f30 and a later 0.0 in f31; ours swaps them;
- *   init-to-0, reversed-case and if-chain spellings of the alignment switch measure 98.90 / 96.33 / 97.07 against 99.80).
+ * RESIDUALS. DrawSelf: the named line offset puts the zero used by the writer copy in f31.
+ *   The alignment, text width and line width use f28/f30/f29 instead of retail f30/f29/f28.
+ *   GC/3.0a5.2 emits 1384 bytes with ten differing words, down from fourteen.
  * RESIDUALS. CharWriter::SetTextColor(Color, Color) is a file static here (src/nw4r/fn_80502828.h has no such
  *   member: request hkb-b#4); weak copies the target lacks (Color, Font, CharWriter record dtors).
  */
@@ -240,7 +240,8 @@ void TextBox::DrawSelf(const DrawInfo& drawInfo) {
         f32 lineWidth;
         int lineStrNum = CalcLineStrNum(&lineWidth, &writer, strPos, remain, mSize.width, &bOver);
 
-        writer.SetCursorX(textRect.left + (textWidth - lineWidth) * hMag);
+        f32 offset = (textWidth - lineWidth) * hMag;
+        writer.SetCursorX(textRect.left + offset);
         writer.PrintMutable(strPos, lineStrNum);
         if (bOver) {
             writer.PrintMutable(L"\n", 1);

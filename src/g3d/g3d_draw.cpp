@@ -21,12 +21,13 @@
  *   DrawResMdlDirectly; its consumers call the C name) and DrawResMdlReplacement's field names.  fn_80078904
  *   (ResNode::IsVisible) keeps its stem because `g3d/g3d_scnmdl.cpp` calls it by that name (g3d-draw#14).  ResMdl's
  *   copy constructor (0x80077E34) and ResCommon<ResMdlData>'s (0x80077E64) are members, named by their manglings.
- * RESIDUALS. PrepareIndMtxOp: the model-info word is a named local (retail: a temporary), so three stack slots
- *   shift (a `const u32&` temporary does not move them).  sort: the first/last/i registers differ (r27/r28/r29
+ * RESIDUALS. sort: the first/last/i registers differ (r27/r28/r29
  *   for retail's r28/r29/r26); sort and __sort recompute the /12 reciprocal once more than retail (one `subi`).  The handle assignments call this TU's own copies where retail calls other units' (res_node_assign,
  *   res_mat_misc_copy_ctor): relocation names only.  The ResCommon<T>::operator= instances come out at the end of
  *   the object (retail: after each class's operator=).  Data: the literals are emitted but not yet in retail's
  *   order, and the inline copies' strings are merged; flipcheck is not ready.  STOPGAPs: g3d-draw#1, #3, #9.
+ * SHAPES. The node lookup binds the model info result by const reference. Its temporary is at sp+0x1C,
+ *   leaving the shape node handle at sp+0x28 and both earlier handle temporaries at sp+0x24 and sp+0x20.
  * SHAPES. `#pragma dont_inline on` reproduces retail's out-of-line accessors and compiler-generated assignments;
  *   the loop counters declared first (DrawMdlZ*, PrepareIndMtxOp) and the record pointer declared before the count
  *   (GatherMdlZ) give retail's register colouring; the specular half vector is written without a named scale and
@@ -176,14 +177,14 @@ static G3dIndMtxCallback* PrepareIndMtxOp(ResMat mat, ResNode node, ResShp shp) 
                     nrmMtx.m[2][2] = pNrm->m[2][2];
                 } else {
                     ResMdl mdl(fn_80094094(&mat));
-                    u32 info = res_mdl_get_info(&mdl);
-                    int shpNodeID = res_mdl_info_get_node_of_pos_nrm_mtx(&info, shp.ptr()->curMtxIdx);
+                    int shpNodeID = res_mdl_info_get_node_of_pos_nrm_mtx(res_mdl_get_info(&mdl), shp.ptr()->curMtxIdx);
                     if (shpNodeID < 0) {
                         nw4r::db::Panic("g3d_draw.cpp", 0x64, "NW4R:Failed assertion shpNodeID >= 0");
                     }
-                    ResNode shpNode(mdl.GetResNode(shpNodeID));
+                    ResHandle shpNode;
+                    res_node_copy_ctor(&shpNode, (u32*)&mdl.GetResNode(shpNodeID));
                     ResNodeData* pNodeData = res_node_ref_nonconst((ResHandle*)&node);
-                    mtx34_concat(&nrmMtx, (const math::MTX34*)res_node_ref_nonconst((ResHandle*)&shpNode)->mInvModelMtx,
+                    mtx34_concat(&nrmMtx, (const math::MTX34*)res_node_ref_nonconst(&shpNode)->mInvModelMtx,
                                  (const math::MTX34*)pNodeData->mModelMtx);
                     const Mat33* pNrm = g3d_state_get_nrm_mtx(shp.ptr()->curMtxIdx);
                     math::_MTX34 shpNrmMtx;

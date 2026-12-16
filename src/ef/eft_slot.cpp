@@ -11,7 +11,8 @@
  *   `eft_slot_live_ck` and the `cntlzw`/`srwi` of `eft_slot_persist_ck`; playbook 39); `#pragma optimization_level 4`
  *   around the slot programs whose switches retail lowers to range tests (`eft_slot_track_step`, `eft_slot_mode_rearm`,
  *   `eft_slot_unbound_step`, `eft_slot_roam_step`, `eft_slot_arena_state_change`..`eft_slot_arena_step`).
- * FLAGS. `#pragma opt_lifetimes off` scoped to `eft_slot_unbound_step` (same size, raises its row).
+ * SHAPES. A bool for all_here in eft_slot_unbound_step lets MWCC reuse r31 after the record scan.
+ *   With u32 the two scan counters and their array bases instead occupy different registers.
  * NAMES. Every definition is a GUESS from its body (the dump has only placeholders here): the pool (`eft_slot_pool`,
  *   `eft_slot_clear`, `eft_slot_pool_clear`, `eft_slot_find_free`, `eft_slot_spawn`, `eft_slot_spawn_targets`), the
  *   definition table (`eft_def_table`, `eft_def_get`, `eft_def_flags`, `eft_def_handler`, `eft_def_model_block`), the
@@ -40,7 +41,7 @@
  *    once for both;
  *  - `eft_slot_linked_step`: retail narrows `state` (`clrlwi`) at the state compares and the request call, ours
  *    keeps it narrow;
- *  - `eft_slot_unbound_step`, `eft_slot_linked_state_change`, `eft_slot_track_step`,
+ *  - `eft_slot_linked_state_change`, `eft_slot_track_step`,
  *    `eft_slot_track_recount`, `eft_slot_work_update`: register assignment only.
  *   Data: `.data`/`.sdata`/`.sdata2` byte-identical (the object's `.sdata` reads 0x1FE against the claim's 0x200).
  *   flipcheck also names `.text` 0x52F4 against the claim's 0x52F0 and two `extabindex`
@@ -2505,15 +2506,13 @@ extern "C" s32 eft_slot_escape_time_get(EftSlot* slot)
 /* One frame of an unbound slot: gathers the enemies and records it tracks, follows a mode-3 area move, rates its area
  * (held, threatened, idle or gone), requests the new state and, after 600 frames of state 3, picks the area to flee
  * to. */
-#pragma push
-#pragma opt_lifetimes off
 extern "C" void eft_slot_unbound_step(EftSlot* slot)
 {
     _ENEMY_WORK* work;
     s16 frames;
     EftTargetRecord* record = (EftTargetRecord*)em_area_entry_tbl;
     u32 max;
-    u32 all_here;
+    bool all_here;
     _ENEMY_WORK* works[32];
     u8 nw;
     u8 key;
@@ -2680,7 +2679,6 @@ extern "C" void eft_slot_unbound_step(EftSlot* slot)
         break;
     }
 }
-#pragma pop
 #pragma pop
 
 /* The definitions' state-change handler: state 3 arms its 900-frame countdown, states 4 and 5 pick the area to flee

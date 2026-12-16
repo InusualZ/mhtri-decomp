@@ -1,46 +1,40 @@
 ---
 id: 217
-title: A branch from a loop body to the code after the enclosing switch is not reachable goto-free: MWCC threads no flag or inline return
-status: ruled-out
-problem: Retail's search loop inside a switch case jumps from its found path straight to the code after the switch (skipping the post-loop code), and every goto-free spelling either adds a test or reorders the loop.
-tags: [source-shape]
+title: Return from a void inline helper to reach the code after a switch
+status: works
+problem: The successful path of a search inside a case must skip the rest of the case and reach the post-switch test.
+tags: [source-shape, pragma]
 applies: [Wii/1.3]
-demo: 
-related: [145, 183, 101, 213]
+demo:
+related: [101, 214, 216, 299]
 ---
 
-# 217. A branch from a loop body to the code after the enclosing switch is not reachable goto-free: MWCC threads no flag or inline return
+# 217. Return from a void inline helper to reach the code after a switch
 
-**Problem.** Inside `case 1:` a `for` loop searches; its found path ends with `b <after-switch>` while the loop's
-normal exit falls into the post-loop code. `return` lands on the epilogue instead (one branch target differs),
-and `break` only leaves the loop.
+In `lb_arm_wrestle_step`, finding an opponent must skip the cancellation
+check and reach the common test of `work->step_0x00`. A return from the
+outer function goes to its epilogue. A loop break reaches the cancellation
+check. Both destinations are wrong.
 
-**Why it happens.** Measured with `tools/mwcc-debugger` on `lb_arm_wrestle_step` (Wii/1.3, the unit's real
-command line): with a `found` flag the `li r26,1` on the found path and the `cmpi r26,0` after the loop are
-present in every one of the 32 backend dumps from `after-unreachable-block-deletion` to `after-code-labels` - no
-pass (constant propagation, global optimization, the branch passes) threads a branch whose condition is constant
-on an incoming edge. An inlined `static inline` helper returning TRUE/FALSE keeps its return value and tests it
-again (idea 101). Idea 213 found no tail-merge or cross-jump pass either. Idea 183's `continue` inside `do { } while (0)` is captured by the inner `for`. So the edge
-exists only when the source has it.
+Move the **whole case body**, including the cancellation check, into a
+`static inline void` helper. Return immediately after recording the opponent.
+When the loop finishes normally, let the helper run the cancellation check.
+The caller has just the helper call and a break.
 
-**How to work it.** Do not spend variants on it. Measured spellings, best first: `return` (the residual: one
-branch target), a flag (+16 B), `if (i >= count)` after a `break` (+12 B), an inlined helper (+16 B), the
-post-loop code moved inside a `for (;;)` (same size, top-tested loop, far worse). Record the one-branch residual.
-
-**Result.** `lobby/lb_npc` `lb_arm_wrestle_step`: `return` 99.99 (the residual); a scratch-only `goto` to the
-post-switch test 100.0; flag 98.85 (1444 B); `if (i >= count)` 98.04 (1440 B); inline helper 98.67 (1444 B);
-`for (;;)` with the exit test first 74.28.
-
-**Example.**
-
-```
+```cpp
 case 1:
-    for (i = 0; i < (u16)count; i++, plw++) {
-        if (...) {
-            ...;
-            return;          /* retail: b <after-switch test>; residual of one branch target */
-        }
-    }
-    <post-loop code>
+    lb_arm_wrestle_find_opponent(work, lw);
     break;
 ```
+
+A Boolean result would keep a flag and a second test. The debugger showed
+both instructions surviving every backend pass in the flag version, which
+added 16 bytes. The void helper needs no result. Its early return branches
+straight to the common test after the switch.
+
+In `lobby/lb_npc.cpp`, scope `#pragma dont_inline off` over the helper and
+caller because the surrounding code disables inlining. Check the object
+for an unexpected out-of-line call. With the helper inlined, declaring
+the count, index and player pointer in that order restored the saved
+registers. The branch at +0x118 now reaches the retail destination.
+All 1,428 bytes and 53 relocations match.

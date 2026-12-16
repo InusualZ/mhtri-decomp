@@ -8,7 +8,7 @@
  *   `slwi` unfused; every written row measured better with it off); `#pragma optimization_level 4` around
  *   `lb_trade_msg_draw` (retail's subi + cmplwi switch-range lowering, playbook 108).
  * FLAGS. `lb_kitchen_courses_roll` takes a scoped `#pragma opt_loop_invariants off` (size unchanged, raises its row).
- * FLAGS. `#pragma opt_common_subs off` scoped to `lb_kitchen_meal_serve` and `#pragma opt_lifetimes off` to `lb_kitchen_step` (same sizes, raise both rows).
+ * FLAGS. `#pragma opt_common_subs off` scoped to `lb_kitchen_meal_serve` (same size, raises its row).
  * NAMES. `lb_quest_ui` is the registered GUESS; the groups' names (`lb_kitchen_*`, `lb_trade_*`,
  *   `lb_scene_eft_*`) and every data name are GUESSes from the bodies: the kitchen pays zenny or resource points for a
  *   pair of ingredients (`lb_kitchen_pair_find` keys the pair tables on the two groups) and fills `lb_param_w`'s meal
@@ -36,13 +36,11 @@
  *    (r26 += 2); ours steps a row pointer (4 B short, and the registers number differently).
  *    `row` is an `s32` and the second row's index a separate `s32 next = row + 1` (a `u16` row or an inline `row + 1`
  *    folds the second row onto the first row's pointer or masks the index);
- *  - `lb_kitchen_courses_roll`, `lb_kitchen_step`: register order in the loops (retail gives the loop index r31/r27);
+ *  - `lb_kitchen_courses_roll`: register order in the loop (retail gives the loop index r31);
  *  - `lb_scene_eft_move`: retail schedules the 1.0f `lfs` after the area byte's `lbz`, and its pool word is named by
  *    the map (`lbl_8079C2AC`) where ours is anonymous;
  *  - `lb_trade_step`: retail truncates `toggle_word_step`'s last argument (`clrlwi r7`), a `u16` parameter that
  *    `menu/menu_message.h` declares `s32` (request quest-q3#19);
- *  - `lb_kitchen_meal_serve`: the two rare bytes load in the other order and one `lhz` is scheduled after the
- *    `lb_param_w` address;
  *  - `lb_kitchen_skill_text`: retail keeps the comparison limit in r3; ours (`limit = size`, the better of the two
  *    spellings) keeps it in r31;
  *  - `lb_kitchen_skill_text`, `lb_kitchen_pick_draw`, `lb_trade_cost_draw`: their format strings are literals, so
@@ -66,6 +64,8 @@
  *            every declaration order measured)
  * SHAPES. `lb_kitchen_skill_apply` truncates its `u16 skill` in place with `skill = (u16)skill;` ahead of the flag test, which keeps the
  *            masked copy in the parameter's own register (r4) as retail does.
+ * SHAPES. In `lb_kitchen_meal_serve`, the local meal slots pointer places the `lb_param_w` address setup ahead of
+ *            the first halfword load in the unrolled bonus copy.
  * SHAPES. `lb_kitchen_courses_roll` runs its second loop on its own counter `round`, declared between `count` and
  *            `list`.
  */
@@ -966,7 +966,7 @@ void lb_kitchen_meal_serve(LbKitchenWork* work) {
             userdata_zenny_add(-lb_kitchen_cost_tbl[work->tier * 2 + 1]);
             break;
         }
-        switch (work->picks[1].rare + work->picks[0].rare) {
+        switch (work->picks[0].rare + work->picks[1].rare) {
         case 2:
             work->bonuses[0] = lb_kitchen_bonus_roll(work, 100);
             if (work->bonuses[0] != 0) {
@@ -1074,14 +1074,12 @@ void lb_kitchen_meal_serve(LbKitchenWork* work) {
         eft052_page_count_add(work->special_id, 1);
         break;
     }
-    lb_param_w.value_0x16 = work->bonuses[0];
-    work->npc->deco_skill_id[0] = work->bonuses[0];
-    lb_param_w.value_0x18 = work->bonuses[1];
-    work->npc->deco_skill_id[1] = work->bonuses[1];
-    lb_param_w.value_0x1A = work->bonuses[2];
-    work->npc->deco_skill_id[2] = work->bonuses[2];
-    lb_param_w.value_0x1C = work->bonuses[3];
-    work->npc->deco_skill_id[3] = work->bonuses[3];
+    u16* meal_bonuses = lb_param_w.slots_0x16;
+    for (s32 i = 0; i < 4; i++) {
+        u16 bonus_id = work->bonuses[i];
+        meal_bonuses[i] = bonus_id;
+        work->npc->deco_skill_id[i] = bonus_id;
+    }
     if (game_ready_ck() == 1 && work->choice.cursor == 1 && work->online == 1) {
         meal_result_send(lobby_w.meal_area_0x149);
     }
@@ -1091,12 +1089,9 @@ void lb_kitchen_meal_serve(LbKitchenWork* work) {
 
 /* 0x80390F20 (0x5B4): The kitchen screen's frame step: the opening talk page and choice, the pick and special pages,
  * the guest's wait for the host's meal, the eating motion with its messages, and the close; then the draw callback. */
-#pragma push
-#pragma opt_lifetimes off
 void lb_kitchen_step(void) {
     LbKitchenWork* work = (LbKitchenWork*)lobby_w.menu_0xAC;
     char text[0x40];
-    void* name;
     s32 i;
 
     work->page_moved = 0;
@@ -1221,11 +1216,9 @@ void lb_kitchen_step(void) {
             for (i = 0; i < 3; i++) {
                 if (lb_param_w.flag_0x0C[i] != 0 && lb_param_w.value_0x10[i] != 0) {
                     if (lb_param_w.value_0x10[i] > 0) {
-                        name = LbStr(0, lb_param_w.flag_0x0C[i] + 89);
-                        sprintf(text, (const char*)LbStr(0, 145), name);
+                        sprintf(text, (const char*)LbStr(0, 145), LbStr(0, lb_param_w.flag_0x0C[i] + 89));
                     } else {
-                        name = LbStr(0, lb_param_w.flag_0x0C[i] + 89);
-                        sprintf(text, (const char*)LbStr(0, 146), name);
+                        sprintf(text, (const char*)LbStr(0, 146), LbStr(0, lb_param_w.flag_0x0C[i] + 89));
                     }
                     hud_msg_push(0, text);
                 }
@@ -1233,8 +1226,7 @@ void lb_kitchen_step(void) {
             for (i = 0; i < 4; i++) {
                 lb_param_w.slots_0x16[i] = work->bonuses[i];
                 if (work->bonuses[i] != 0) {
-                    name = (void*)str_tbl_course_get(work->bonuses[i]);
-                    sprintf(text, (const char*)LbStr(0, 144), name);
+                    sprintf(text, (const char*)LbStr(0, 144), str_tbl_course_get(work->bonuses[i]));
                     hud_msg_push(0, text);
                 }
             }
@@ -1259,7 +1251,6 @@ void lb_kitchen_step(void) {
         subTransSet((u32)lb_kitchen_draw_task, 0, NULL);
     }
 }
-#pragma pop
 
 /* The kitchen screen's sprite tables. */
 u16 lb_kitchen_frame_ids[6] = {0x20AF, 0x20B0, 0x20AD, 0x20AE, 0xFFFF, 0x0000};

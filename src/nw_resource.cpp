@@ -36,13 +36,12 @@
  *   evaluates it before the handles; float-last was 91.30 %, float-second 100 %).  The Particle pool's
  *   `GarbageCollection` is declared, never defined (the manager collects particles itself): the declaration
  *   instantiates the pool class before the manager's, which puts the manager's vtable first in `.data`, as retail.
+ * SHAPES. Placement array new in `NwResMemoryManager` passes each element's nonvirtual destructor to
+ *   `__construct_new_array`. Adding the Emitter, ParticleManager and Particle declarations restores the three
+ *   missing address loads and the retail constructor size of 0x568.
  * RESIDUALS. `.sdata2`: retail's 2.0f entry is 8 B (0x807963C0), ours 4 B.
  *   The pooled ef classes are views in `nw_resource.h` (`nw4r::ef::Effect`/`Emitter`/`ParticleManager`/
  *   `Particle`/`DrawInfo`); their full classes live in their own units, so the type is defined twice.
- *   The pool array constructors reach only symbols that exist: the Emitter, ParticleManager and Particle views
- *   declare no destructor (retail passes the owners' C-linkage deleting destructors 0x800A630C/
- *   `ef_particle_manager_delete`/`ef_particle_delete`, ours 0: two `lis`/`addi` against one `li`), and the count is
- *   reloaded where retail keeps it in r30 (a cached local measured worse).
  *   `nw_res_effect_init` copies the pool sizes through a `NwResEfPoolSizes*` local under a scoped
  *   `#pragma opt_propagation off`: retail materialises the struct's address first (`li r3,sizes@sda21` + four
  *   `lhz`/`sth`), which the optimizer otherwise folds into the first load (the pointer local alone, a `dst`/`src`
