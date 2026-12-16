@@ -49,6 +49,10 @@ declaration-order search around a stepped pointer therefore cannot reach retail'
 The same holds when a record pointer walks beside the table: retail sets the record walkers first and the table's last.
 lobby/lb_server_sel_trans `lb_screen26_picks_draw` 99.29 -> 100 %, `lb_screen26_trade_list_draw` 95.37 -> 99.71 %,
 `lb_screen26_combo_list_draw` 97.37 -> 99.29 %; light/light `light_point_nearest_get` 98.32 -> 99.15 % (three local arrays).
+Records too: `userdata_worn_refresh` (fn_8004CAD8, 98.90 -> 100 %), `lb_player_menu_area_return` (lobby/lb_npc, 97.50 -> 100 %) and
+`pig_name_set` (menu/menu_placeinfo, 99.15 -> 100 %) index their records. `lb_screen26_combo_list_draw` takes `row = &work->rows[i]`
+in the loop body, after the first use of `i` (-> 100 %). `place_list_overlap_find` and `lb_city_member_list_draw` walk the pointer
+in retail and measure worse with an index.
 
 **Example.**
 
