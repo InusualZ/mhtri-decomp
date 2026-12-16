@@ -49,6 +49,9 @@ clear tails entered backwards) 83.72.
 sound/mhchar `mhchar_frame_check` 90.28 -> 99.62 %: a `hold` flag that only selected the arm past the frame computation is replaced
 by `break` out of a `do { } while (0)` around both, which also frees the flag's saved register.
 
+ef/eft029_fx `eft029_move_charge2` 90.11 -> 97.65 %: one failure block, reached from two tests, sits before the success code. The tests and
+the failure block (which returns) go inside `do { } while (0)`, and the success path leaves with `continue`.
+
 **Example.**
 
 ```

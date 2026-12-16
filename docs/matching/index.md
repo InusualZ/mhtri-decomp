@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (347)
+## Ideas that work (350)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -356,6 +356,9 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 368 | [A nested argument expression starts after the other arguments' narrowing: do its first step in a statement](368-nested-argument-expression-starts.md) | works | source-shape | `f(id, -(-x))`-like arguments: retail has the first `neg`/`extsh` ahead of the `clrlwi` of another argument, ours after it |
 | 369 | [A final failure test folds into a conditional return: assign the success value to a local before returning it](369-final-failure-test-folds.md) | works | source-shape | Retail branches over a separate `li r3,-1; blr`, ours has `li r3,-1; bgtlr` and is 4 B shorter |
 | 370 | [One saved register too many in a loop over an object array: retail reads one fixed element, not the one at the counter](370-one-saved-register-too.md) | works | source-shape, allocator | A loop keeps a walking pointer in an extra saved register (`_savegpr_27`, larger frame) where retail loads the same field offset every pass |
+| 371 | [A field stored with a constant and then incremented by a random value: seed it, then add in place with an unsigned modulus](371-field-stored-with-a.md) | works | source-shape, allocator | Retail keeps constants in saved registers, stores them, then reloads and adds; ours folds constant and value into one addi |
+| 372 | [The second float product reloads its gain after the first store: compute both products into locals before storing](372-second-float-product-reloads.md) | works | source-shape | Retail multiplies both samples before the first store; ours stores the first, then reloads the second gain |
+| 373 | [A flag that only skips the statement after an inner search loop: move loop and statement into an inline helper that returns on the hit](373-flag-that-only-skips.md) | works | source-shape | Ours sets and tests a hit flag after an inner search; retail branches from the match straight to the next outer pass |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
