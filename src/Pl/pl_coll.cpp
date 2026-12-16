@@ -33,11 +33,12 @@
  *    last, to r14/r15; the shared-corner loop's constant order follows the colouring.  An unused `&pos` changes nothing.
  *  - `pl_coll_shape_hits`: retail keeps `count * 0x18` across the floor-kind `if` and recomputes it for `count++`;
  *    ours does the opposite (`opt_common_subs off` -63 B, `count++` split out -16 B).
- *  - register colouring only (declaration orders hill-climbed, no gain): `coll_wall_slide`,
- *    `pl_coll_sweep_ck`, `em_coll_shape_hits`.
- * SHAPES. `coll_line_check` receives `from` before `to`: the retail subtraction uses the vector in r4
- *   minus the vector in r3 at entry. The two grid passes have separate loop counters, and the local
- *   declaration order reproduces the saved registers for the grid cell, hit count and loop values.
+ *  - register colouring only (declaration orders hill-climbed, no gain): `coll_wall_slide`, `em_coll_shape_hits`.
+ *  - `pl_coll_sweep_ck` (0x4FC): 22 register operands differ in the grid B loop, starting at +0x3E4.
+ * SHAPES. `coll_line_check` and `pl_coll_sweep_ck` receive `from` before `to`: the retail subtraction
+ *   uses the vector in r4 minus the vector in r3 at entry. The two grid passes in `coll_line_check`
+ *   have separate loop counters, and the declarations reproduce the saved registers for the grid cell,
+ *   hit count and loop values.
  * SHAPES. Locals are declared in retail's construction order: a box or plane right before its first use, a slide
  *   work after the vectors; `PlSlideWork::ends` is an array (its constructor loops), `PlBodySegment` has no
  *   constructor of its own (the implicit one constructs its two ends).  `pl_hit_box_set`/`pl_land_copy` copy through
@@ -1319,7 +1320,7 @@ s32 coll_line_check(VEC3* from, VEC3* to, f32 radius, VEC3* hit, u8 flags, u32 k
 
 /* 0x8029403C (0x4FC): the yes/no form of the sweep: 1 on the first polygon the sphere of
  * `radius` meets between `from` and `to` in grid A (`flags` bit 0) or grid B (bit 1) of area `area`. */
-s32 pl_coll_sweep_ck(VEC3* to, VEC3* from, f32 radius, u32 flags, u32 kind, u8 area, u16 layers) {
+s32 pl_coll_sweep_ck(VEC3* from, VEC3* to, f32 radius, u32 flags, u32 kind, u8 area, u16 layers) {
     VEC3 lo_copy;
     VEC3 lo_copy2;
     PlSlideWork work;
