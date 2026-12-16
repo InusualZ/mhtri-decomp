@@ -63,9 +63,10 @@
  *            0x8055A8A0 among them) over the placeholder-named virtuals of HbmKbEventSource, HbmPanelSubView,
  *            HbmCandidateStrings and HbmKbTextPanel, so the table names members that no unit defines yet; the
  *            widget's own slots 0x224..0x240 (hbmKbWidgetInput, ...) are not declared.
- * RESIDUALS. hbmKbWidgetCreatePanel: retail hoists def->numAnims into r22 (buffers in r18); a named count local colours
- *            before the widget and the allocator (r22/r23/r24 rotate; six placements measured), so the loop reads
- *            def->numAnims each pass. tools/mwcc-debugger has no GC/3.0a5.2 tables to ask.
+ * SHAPES.    The const scroll definitions keep numAnims in r22 across the animation loop. The dynamic group
+ *            initializer still places the table at .data+0x20.
+ * RESIDUALS. hbmKbWidgetCreatePanel: 24 words differ in register allocation for the inlined cell-list
+ *            operations and the text box pointer (r19 where retail uses r20).
  * SHAPES.    The constructor builds the scroll record's first 0x10 bytes as HbmKbScrollerView
  *            (homebutton/hbm_kb_scroller.h); the code reads it through HbmPanelScrollView, whose slot 0x10 returns f64
  *            and slot 0x14 an s32 where homebutton/hbm_kb_widget.cpp's callers measure f32 and bool.
@@ -1306,7 +1307,7 @@ const HkbAnimDef hbmTextScrollAnimDefs[8] = {
      &hbmTextScrollAnimDefs[4], &hbmTextScrollAnimDefs[5], &hbmTextScrollAnimDefs[6], &hbmTextScrollAnimDefs[7]}
 
 /* The text box's two scroll buttons (.data 0x8064E780); the static initializer fills in the down button's group. */
-static HkbKeyDef s_scrollKeyDefs[2] = {
+static const HkbKeyDef s_scrollKeyDefs[2] = {
     {0, "P_txtScrll_UP", 8, NULL, HBM_TEXT_SCROLL_ANIMS},
     {0, "P_txtScrll_DOWN", 8, hbmTextScrollGroup, HBM_TEXT_SCROLL_ANIMS},
 };
