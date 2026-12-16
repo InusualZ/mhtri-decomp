@@ -7,9 +7,11 @@
  *   which output level a logical 1 is driven with and starts at 1, the latter is set by the first send); both are
  *   two-word arrays because the target objects are 8 bytes (the second word is never read).  `i2cSdaActiveHigh` is
  *   volatile: `sendSlaveAddr` reloads it after the acknowledge check.
- * RESIDUALS. Relocations: the two-word state arrays carry offset 0 of `i2cSdaActiveHigh` where retail names the word itself.
- *   `__VISendI2CData` (0x804E95A0): register numbering only - the target keeps the arguments in
- *   r29/r26/r27 and the interrupt level in r28, ours in r24-r26; `permdecl` over the two locals does not move it.
+ * SHAPES. Dedicated cursor and byte-count locals put the data pointer and count in retail's r26/r27.
+ * RESIDUALS. `__VISendI2CData` (0x804E95A0): 78 instruction words differ in register operands, down from 83 at the
+ *   same 0x534 size. The first difference is the saved address at +0x18 (r24 vs retail r29), followed by
+ *   the GPIO base, bit counter and inlined wait temporaries. Function relocations agree with retail.
+ *   The compiled .text ends 12 bytes before the end of the split because of trailing padding.
  */
 #include "types.h"
 #include "OS/OSDisableInterrupts.h"
@@ -89,6 +91,8 @@ BOOL sendSlaveAddr(u8 addr)
 BOOL __VISendI2CData(u8 slaveAddr, const u8* data, s32 size)
 {
     BOOL level;
+    s32 remaining = size;
+    const u8* cursor = data;
     s32 i;
 
     if (i2cStarted[0] == 0) {
@@ -110,8 +114,8 @@ BOOL __VISendI2CData(u8 slaveAddr, const u8* data, s32 size)
         return FALSE;
     }
     I2C_GPIO_DIR = (I2C_GPIO_DIR & ~I2C_SDA) | (I2C_SCL | I2C_SDA);
-    while (size != 0) {
-        slaveAddr = *data++;
+    while (remaining != 0) {
+        slaveAddr = *cursor++;
         for (i = 0; i < 8; i++) {
             if (slaveAddr & 0x80) {
                 I2C_SDA_HIGH();
@@ -135,7 +139,7 @@ BOOL __VISendI2CData(u8 slaveAddr, const u8* data, s32 size)
         I2C_SDA_LOW();
         I2C_GPIO_DIR = (I2C_GPIO_DIR & ~I2C_SDA) | (I2C_SCL | I2C_SDA);
         I2C_OUT_CLR(I2C_SCL);
-        size--;
+        remaining--;
     }
     I2C_GPIO_DIR = (I2C_GPIO_DIR & ~I2C_SDA) | (I2C_SCL | I2C_SDA);
     I2C_SDA_LOW();
