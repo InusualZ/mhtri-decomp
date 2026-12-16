@@ -9,8 +9,8 @@ struct LbComboRecipe;
 #ifdef __cplusplus
 extern "C" {
 #endif
-/* The success rate of `recipe` in `mode` for the cursor `kind`. */
-s8 lb_combo_rate_get(struct LbComboRecipe* recipe, s32 mode, u8 kind);
+/* The success rate of `recipe` in percent in `mode` (0 carried, 2 pouches or box, 1 always 100). */
+s8 lb_combo_rate_get(struct LbComboRecipe* recipe, s32 mode);
 #ifdef __cplusplus
 }
 #endif

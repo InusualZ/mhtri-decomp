@@ -7760,8 +7760,9 @@ void lb_color_pane_draw(LbColorPane* self)
 #pragma peephole off
 
 /* ---------------------------------------------------------------------------------------------------
- * The two shared spellings that disagree with the DOL (see the header): `lobby_world_block` is a pointer,
- * and `lb_list_row_draw` takes five arguments.  A scoped `extern "C"` declaration cannot be beaten by a
+ * The shared spelling that disagrees with the DOL (see the header): `lobby_world_block` is a pointer, and this
+ * unit's `lb_list_row_draw` view passes the text and the position as words (`unsplit/lobby.h` now carries the owner's
+ * five-argument form).  A scoped `extern "C"` declaration cannot be beaten by a
  * global re-declaration - MWCC reports `illegal function overloading` (10197) - so the correct shape
  * lives in this scope, which names the same symbols.
  * ------------------------------------------------------------------------------------------------- */

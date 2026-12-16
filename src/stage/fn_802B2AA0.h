@@ -247,7 +247,6 @@ extern "C" void camera_view_angles_update(StageAreaObj* area);
 extern "C" void camera_quake_req(s32 kind);
 extern "C" void camera_quake_update(StageAreaObj* area, u8 kind);
 extern "C" void light_dir_set(nw4r::math::VEC3* vec);
-extern "C" void eft038_set(void);
 extern "C" void lb_sub12_send(u8 index);
 extern "C" u8 get_cfg(u8 kind, u8 mode);
 

@@ -21,8 +21,8 @@ extern "C" {
 #endif
 
 struct _HIT_W;
-/* 0x801268B0 - the enemy's part limit record. */
-struct EmPartLimit* em_get_part_limit(struct _ENEMY_WORK* work);
+/* 0x801268B0 - the limit record of part `part` of the enemy. */
+struct EmPartLimit* em_get_part_limit(struct _ENEMY_WORK* work, u8 part);
 /* 0x80127158 - re-applies the special part selected by `selector`. */
 void em_special_part_apply(struct _ENEMY_WORK* work, u8 selector);
 /* 0x801285C0 - arms the action step; the net receiver passes the two bytes of the message and 4. */

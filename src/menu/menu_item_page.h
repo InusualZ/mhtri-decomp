@@ -8,6 +8,7 @@
 
 #include "types.h"
 #include "menu/menu_item.h"
+#include "lobby/lb_combo_rate_get.h"
 #include "menu/menu_message.h"
 
 #ifdef __cplusplus
@@ -110,7 +111,6 @@ void ainpc_entry_kill_kind(s32 flag);
 s32 hud_notice_spawn(s32 a, u8 b, s16 c, s16 d, s32 e, s32 f, s32 g);
 s8* str_tbl_34_get(u8 idx);
 u16* lb_page_row_pair_get(u16 a, u16* b, u16* c, u16 d);
-s8 lb_combo_rate_get(void* a, u16 b);
 u32 lb_combo_rate_sprintf(void* a, void* b);
 
 /* The lobby item database `item_page_item_price` reads the price block out of: a 4-byte pointer at

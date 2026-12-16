@@ -270,6 +270,7 @@ u16 cockpit_flash_anim_ids[] = { 0x0BCF, 0x0BD0, 0x0BD1, 0x0BD3, 0x0BD4, 0xFFFF 
 #include "userdata_item.h"            /* userdata_item_count_total (rule 2) */
 #include "get_FqResult_work.h"        /* userdata_zenny_add (rule 2) */
 #include "sound/fn_800D7F54.h"        /* sysSE_stop (rule 2) */
+#include "lobby/lb_combo_rate_get.h"
 
 /* ---- the delivery menu's tables (.data, .sdata) and work block (.bss) ---- */
 LbChoiceTmpl lb_deli_choice_tmpl = { 1, 0, 0, 0x117, 4, NULL, 0, 3 };
@@ -366,7 +367,6 @@ u8 lb_triplet_value1_get(u8 a, u8 b);
 LbComboIndex* lb_combo_index_find(u16 item);
 LbComboRecipe* lb_combo_recipe_find(u16 a, u16 b, s32 mode);
 u32 lb_combo_recipe_open_ck(_PLW* plw, LbComboRecipe* recipe);
-s8 lb_combo_rate_get(LbComboRecipe* recipe, s32 mode);
 void lb_tutorial_page_draw(void);
 void lb_tutorial_note_draw(void);
 s32 lb_tutorial_entry_find(LbTutorialEntry* entry);

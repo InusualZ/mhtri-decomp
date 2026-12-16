@@ -1283,8 +1283,7 @@ extern "C" void menu_sel_cursor_result_draw(MenuSelCursor* cur, const u16* lsp_i
         sprite_frame_apply(&spr, 0x3B6, cur->blend_0x21, NULL);
         if (cur->flag_0x11 != 0) {
             LbComboRecipe* rec = (LbComboRecipe*)cur->record_0x00;
-            sprintf(text, (char*)strs[0], lb_combo_rate_get(rec, cur->kind_0x0E == 2 ? 2 : 0,
-                                                            cur->kind_0x0E));
+            sprintf(text, (char*)strs[0], lb_combo_rate_get(rec, cur->kind_0x0E == 2 ? 2 : 0));
         } else {
             sprintf(text, (char*)strs[1]);
         }

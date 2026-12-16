@@ -44,9 +44,6 @@ void* hbmPanelClearText(void* p);
 void hbmPanelSetDrawPosition(void* self, void* arg);
 
 /* untyped: opaque band object, typed by the callers' views */
-void hbmPanelPrepareGlyph(void* self);
-
-/* untyped: opaque band object, typed by the callers' views */
 void hbmPanelNewLine(void* self);
 
 /* untyped: opaque band object, typed by the callers' views */

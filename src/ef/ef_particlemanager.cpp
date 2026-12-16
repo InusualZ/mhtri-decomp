@@ -500,7 +500,7 @@ extern "C" void fn_800AE500(EfPmManager* self, s32 arg1);
 extern "C" void fn_800AE5B0(EfPmManager* self);
 extern "C" void fn_800AE628(EfPmManager* self);
 extern "C" nw4r::math::MTX34* ef_pm_particle_mtx(EfPmManager* manager);
-extern "C" void fn_800AE6A4();
+extern "C" void fn_800AE6A4(EfPmManager* self);
 extern "C" void ef_pm_modulate_color(EfPmManager* self, EfPmParticle* pp, u8* colorPri, u8* colorSec);
 extern "C" void ef_pm_handle(void* a, EfPmManager* m);
 
@@ -1378,7 +1378,7 @@ extern "C" nw4r::math::MTX34* ef_pm_particle_mtx(EfPmManager* manager) {
     return &ef_pm_mtx_local_to_emitter;
 }
 
-extern "C" void fn_800AE6A4() {
+extern "C" void fn_800AE6A4(EfPmManager* self) {
 }
 
 /* 0x800AE6A8 (0x764): multiplies a particle's two colours by the manager's colour, faded toward the

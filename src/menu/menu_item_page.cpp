@@ -628,7 +628,7 @@ extern "C" void item_page_draw_detail2(MenuSlot* slot)
                 draw_font_anim_idx(0x4C8, id, (s8*)ItemName(item->id), 4, &pos);
                 draw_font_anim_idx(0x4C9, id, (s8*)ItemName(item_a), 0, &pos);
                 draw_font_anim_idx(0x4CA, id, (s8*)ItemName(item_b), 0, &pos);
-                sprintf(text, "%d%", (s8)lb_combo_rate_get(item, 3));
+                sprintf(text, "%d%", (s8)lb_combo_rate_get((LbComboRecipe*)item, 3));
                 draw_font_anim_idx(0x4D4, id, text, 1, &pos);
                 lb_combo_rate_sprintf(text, item);
                 draw_font_anim_idx(0x4D5, id, text, 1, &pos);

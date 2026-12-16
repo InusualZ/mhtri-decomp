@@ -450,7 +450,7 @@ void pl_players_start_poll(_PLGLOBAL* global, _PLW* plw) {
             if (pl_net_slot_ready_ck(plw) == 1) {
                 player_move_start(i);
                 if (global->ready < global->count) {
-                    ((void (*)(_PLW*))pl_parts_refresh)(plw);
+                    pl_parts_refresh(plw);
                 }
                 global->ready++;
             }
@@ -550,7 +550,7 @@ void player_control_move(void) {
             plw->field_0x002 = Get_pl_type(&plw->equipB, &plw->equipC);
             pl_weapon_parts_refresh(plw->chunk_ofs, &plw->equipB, &plw->equipC);
             if (GameMode_ck() == 2) {
-                ((void (*)(_PLW*))pl_parts_refresh)(plw);
+                pl_parts_refresh(plw);
             }
         }
         global->state = 3;

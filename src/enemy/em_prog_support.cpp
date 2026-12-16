@@ -121,9 +121,6 @@
 
 /* The entry post with the sender byte read signed, as retail passes it (the owner declares a `u8`). */
 #define net_post_entry_c1 ((BOOL (*)(u8, char*, u32, s8))NetCtrlWk::postEntry)
-/* The wall slide with the probe height retail passes in f1, loaded right after the second pointer argument (the
- * owner's declaration stops at the area byte). */
-#define coll_wall_slide_c1 ((s32 (*)(VEC3*, VEC3*, f32, VEC3*, s32, s32, s32, u8))coll_wall_slide)
 
 struct LbSpotWork;
 struct ChatLog;
@@ -1733,7 +1730,7 @@ extern "C" void note_work_wall_slide(NoteWork* self) {
     from = self->vec_0x17C;
     from.y += 24.0f;
     to = self->vec_0x170;
-    coll_wall_slide_c1(&from, &to, 48.0f, &self->vec_0x170, 0xFFFF, 0, 1, self->field_0x195);
+    coll_wall_slide(&from, &to, 48.0f, &self->vec_0x170, 0xFFFF, 0, 1, self->field_0x195);
 }
 
 /* 0x80385E9C (0x44): constructs a record's model and its two positions. */

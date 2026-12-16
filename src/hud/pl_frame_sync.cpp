@@ -3691,7 +3691,7 @@ void em_net_parts_pack(_ENEMY_WORK* work, NetEmParts* out) {
         rec = &work->parts_0x838[part];
         out->damage_level[part] = em_parts_damage_level_get(work, part);
         out->value[part] = rec->value_0x02;
-        if (broken < 2 && em_get_part_limit(work)->break_limit_0x04 > 0) {
+        if (broken < 2 && em_get_part_limit(work, part)->break_limit_0x04 > 0) {
             out->broken_part[broken] = em_parts_state_get(work, part);
             out->broken_value[broken] = rec->value_0x04;
             broken++;
@@ -3714,7 +3714,7 @@ void em_net_parts_unpack(_ENEMY_WORK* work, const NetEmParts* in) {
         }
         rec->damage_level = in->damage_level[part];
         rec->value_0x02 = in->value[part];
-        if (broken < 2 && em_get_part_limit(work)->break_limit_0x04 > 0) {
+        if (broken < 2 && em_get_part_limit(work, part)->break_limit_0x04 > 0) {
             rec->field_0x01 = in->broken_part[broken];
             rec->value_0x04 = in->broken_value[broken];
             broken++;

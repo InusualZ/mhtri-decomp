@@ -268,6 +268,7 @@ typedef struct ResolverView {
 #include "mh3_pad/system_w.h"
 
 #include "ef/fn_800CDB2C.h"
+#include "lobby/eft038_set.h"
 
 #pragma fp_contract off
 #pragma peephole off
@@ -4211,7 +4212,7 @@ extern "C" void stage_area_timer_arm(u8 index)
 
     if ((st->area_mask & bit) == 0) {
         st->area_mask |= bit;
-        eft038_set();
+        eft038_set(index);
     }
     now = quest_time_limit_get();
     st->area_timers[index] = now - quest_time_elapsed_get();

@@ -71,6 +71,8 @@
 #include "stage/stg_w.h"
 #include "mh3_pad/lb_param_w.h"
 #include "lobby/lb_ship_open.h"
+#include "lobby/eft038_set.h"
+#include "lobby/lb_npc_appear_ck.h"
 #include "lobby/lb_entry_changed_clr.h"
 #include "lobby/lb_npc_dress_refresh_all.h"
 #include "lobby/lb_world_submode_get.h"

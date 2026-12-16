@@ -31,7 +31,7 @@
  *   move-kind switches lower to `subi`+`cmplwi` range tests, as in `ef/eft029_fx.cpp`), `fp_contract off` (no fused
  *   multiply-adds in the target) and `pool_data off` (the tables are defined here); the creators take `u32`
  *   type/timer arguments; the reactions' inner `switch (em_hit_dir_get(...))` list `default:` first; the move/flag
- *   checks of `enemy/em_common.cpp` return `u32` (retail compares them `cmplwi`); `em_get_part_limit`,
+ *   checks of `enemy/em_common.cpp` return `u32` (retail compares them `cmplwi`);
  *   `em_roster_slot_effect_set`, `em_ground_ck`, `UpdateValue` and `se_em_snore_req` are called through casts where
  *   the owner's declared parameters differ from the registers retail passes.
  * SHAPES. em_parts_break passes `quest_arena_need_add` (team, `field_0x01A`, group): the third argument is the group byte retail
@@ -180,10 +180,10 @@ struct EmEnemyRec {
     /* +0x004 */ u8 pad_0x004[0xB14];
 };
 
-/* `em_get_part_limit` takes the part in r4; its header spells the one-argument form the net sync uses. */
+/* The flinch-limit record of one part (`em_get_part_limit`, typed here by its readers' fields). */
 static inline EmPartLimitRec* em_part_limit_get(_ENEMY_WORK* self, u8 part)
 {
-    return ((EmPartLimitRec* (*)(_ENEMY_WORK*, u8))em_get_part_limit)(self, part);
+    return (EmPartLimitRec*)em_get_part_limit(self, part);
 }
 
 /* The move block a script motion record points at: the start velocity and acceleration, and the per-axis limits

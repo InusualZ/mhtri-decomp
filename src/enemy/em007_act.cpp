@@ -37,8 +37,7 @@
  *   arguments, retail after), `em007_model_eft_create` (one extra `clrlwi`: the res-id argument is narrowed to u16 by the frontend (PCode
  *   dump `backend-02-after-initpcode`: `rlwinm r4,r43,0,16,31` after the `lhzx`), no cast or local removes it; the
  *   made-flag is `bool`, so its store is raw like retail's; its extab record is 0x18, retail 0x8 - the
- *   new-expression's landing pad), `em007_action_select` (retail keeps the first switch's answer in r28, ours r30),
- *   `em007_act7_10` (the `fn_8012D3E0` answer is narrowed into r0, retail r6).
+ *   new-expression's landing pad), `em007_action_select` (retail keeps the first switch's answer in r28, ours r30).
  *   Data: `Em007UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table
  *   (0x805B75B8); it is built with placement `new` over `operator new` (a new-expression adds a landing pad).
  *   `.sdata2` stops at 0x28C: the trailing alignment word is the link's.
@@ -103,6 +102,7 @@
 /* The motion setter's own width (`em_mot_set` narrows its motion to u16 first, `enemy/em_common.h`): a ternary of
  * u16 arms passed to it is masked in place after the join. */
 #define em_mot_set_c1 ((void (*)(struct _ENEMY_WORK*, u16, s32, s32))em_mot_set)
+#include "enemy/em_reaction_req.h"
 #include "enemy/em_se_tbl_play.h"
 #include "enemy/em_se_tbl_play_alt.h"
 #include "enemy/em_se_record.h"
@@ -282,7 +282,6 @@ void em_target_pos_set(struct _ENEMY_WORK* self, void* p);
 void em_hit_window_set(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
 void em_hit_window_set_default(struct _ENEMY_WORK* self, u32 a, u32 b);
 
-void em_reaction_req(struct _ENEMY_WORK* self, u32 a, u32 b);
 void em_busy_set(struct _ENEMY_WORK* self);
 u32 em_busy_ck(struct _ENEMY_WORK* self);
 
@@ -1673,7 +1672,7 @@ extern "C" void em007_act7_10(struct _ENEMY_WORK* self) {
         if ((em_frame_check(self, 1, 138.0f, 0.0f) == 1) && (em_busy_ck(self) == 1)) {
             u8 answer = fn_8012D3E0(self, 0);
             if (answer != 0xFF) {
-                em_reaction_req(self, 1, 2);
+                em_reaction_req(self, 1, 2, answer);
                 em_state_set(self, 8, 0);
                 break;
             }

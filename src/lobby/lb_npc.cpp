@@ -162,6 +162,7 @@ typedef struct LbPigRegion {
 #include "lobby/lb_spot_tbl.h"
 #include "lobby/lb_page_arrow_ids.h"
 /* The foreign callees the registry names (one leaf header each, beside its owner unit). */
+#include "lobby/lb_npc_appear_ck.h"
 #include "Pl/coll_wall_slide.h"
 #include "Pl/npc_ground_check.h"
 #include "Pl/pl_act_status_step.h"
@@ -868,7 +869,7 @@ void lb_npc_ground_drop(_LB_NPC* self)
         from.y += 48.0f;
         to = self->pos_0x10;
         to.y += 48.0f;
-        self->field_0x22A = coll_wall_slide(&from, &to, &self->pos_0x10, 0xFFFF, 0, 1, self->field_0x004);
+        self->field_0x22A = coll_wall_slide(&from, &to, 48.0f, &self->pos_0x10, 0xFFFF, 0, 1, self->field_0x004);
     }
 }
 
@@ -3297,7 +3298,6 @@ void ainpc_page_update(void);
 void fn_801FD0F8(void);
 void fn_801FD174(_LB_NPC* self);
 void fn_801FD338(_LB_NPC* self, LbNpcModel* data);
-u32 lb_npc_appear_ck(void);
 void em007_npc_model_eft_start(u8 index);
 void mhchar_res_bank_set(s32 a, u8* b, u32* res);
 void nw_res_list_load(void* rec);
@@ -3369,7 +3369,7 @@ void lb_npc_map_setup(void)
         if (count >= 0x12) {
             break;
         }
-        if (lb_npc_appear_ck() == 1) {
+        if (lb_npc_appear_ck(data[0]) == 1) {
             fn_801FD338(npc, (LbNpcModel*)data);
             npc++;
             count++;
@@ -6761,7 +6761,7 @@ extern "C" {
 u32 event_demo_ck(void);
 namespace s_802076D4 {
 extern "C" {
-void pl_parts_refresh(void);
+void pl_parts_refresh(_PLW* self);
 u32 event_demo_running_ck(void);
 u32 fn_80208928(_PLW* self);
 void lb_player_first_frame(_PLW* self);
@@ -6792,7 +6792,7 @@ void lb_player_frame(_PLW* self)
     if (self->slot_active == 0) {
         return;
     }
-    pl_parts_refresh();
+    pl_parts_refresh(self);
     self->drawn_0x01A = 0;
     switch (self->field_0x004) {
     case 0:

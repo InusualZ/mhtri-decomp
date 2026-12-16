@@ -49,7 +49,6 @@
  *   the shared `eft_light_trail_update` call. Masking the 16-bit yaw sum explicitly keeps yaw in r30.
  *   The light-kind blocks fill both `color_a` and `color_b` (the dead `color_a` stores go, the shared
  *   `+1`/`+2` offsets keep retail's `lbzx`).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): coll_wall_slide_c1 (no direct call compiles against the owner header).
  */
 
 #include "types.h"
@@ -104,9 +103,6 @@
 #include "sound/mhchar_joint_mtx_get.h"
 #include "sound/copied_mat_access_valid_ck.h"
 #include "sound/sound_job_request.h"
-
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define coll_wall_slide_c1 ((s32 (*)(VEC3*, VEC3*, f32, VEC3*, u32, u16, u8, u8))coll_wall_slide)
 
 /* ---- the per-family work block `_EFT::work_0x38` points at ---- */
 
@@ -1827,7 +1823,7 @@ void eft_light_lantern_update(_EFT* self)
                             pivot.y += local.m[1][3];
                             pivot.z += local.m[2][3];
                             light_pos = pos;
-                            coll_wall_slide_c1(&pivot, &pos, 40.0f, &light_pos, 0xFFFF, 0, 1, self->area_0x44);
+                            coll_wall_slide(&pivot, &pos, 40.0f, &light_pos, 0xFFFF, 0, 1, self->area_0x44);
                             light_point_scale_set(work->light_id_0x2C, &light_pos, 1.0f, 0);
                         }
                     }
@@ -2574,7 +2570,7 @@ void eft_light_blade_place(_EFT* self)
         tip.y += tip_mtx.m[1][3];
         tip.z += tip_mtx.m[2][3];
         light_pos = blade;
-        coll_wall_slide_c1(&tip, &blade, 40.0f, &light_pos, 0xFFFF, 0, 1, self->area_0x44);
+        coll_wall_slide(&tip, &blade, 40.0f, &light_pos, 0xFFFF, 0, 1, self->area_0x44);
         if (light_pos.y < 10.0f + source->ground_y_0x060) {
             light_pos.y = 10.0f + source->ground_y_0x060;
         }

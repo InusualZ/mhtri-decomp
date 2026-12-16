@@ -67,7 +67,7 @@
  *    data at 0x805EE428 (the same seam); `.sbss` ends at 5 B where the target object carries a 3-byte tail.
  *    `jump_err_msg_str` (`.sbss` 0x80794B10) is unclaimed and shared with `menu/menu_placeinfo.cpp` (rule 12 finding
  *    in `unsplit/unknown.h`, filed).
- *  - Signature casts: `em_get_part_limit`, `pl_parts_refresh`, `requestListRefreshAlias`, `userdata_item_slot_count`,
+ *  - Signature casts: `requestListRefreshAlias`, `userdata_item_slot_count`,
  *    `quest_grade_get`, `calcVecAngX` and `importLayerPeers` (retail reads an `s32` count) are called through a function-pointer cast where the owner's declaration
  *    differs from the retail call (decl requests filed).
  * SHAPES. `Em020UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table; it is
@@ -3188,7 +3188,7 @@ u8 em020_status_flags_get(_ENEMY_WORK* self)
                 flags |= 8;
             if ((self->flags_0x836 & 2) != 0)
                 flags |= 4;
-            else if ((s32)self->field_0x7A0 <= (s32)(0.65f * (s32)self->field_0x7A4) + ((EmPartLimit* (*)(_ENEMY_WORK*, u8))em_get_part_limit)(self, 0)->break_limit_0x04)
+            else if ((s32)self->field_0x7A0 <= (s32)(0.65f * (s32)self->field_0x7A4) + em_get_part_limit(self, 0)->break_limit_0x04)
                 flags |= 2;
             else
                 flags |= 1;
@@ -4127,7 +4127,7 @@ void lobby_net_peer_load(_PLW* plw, const NetPeerRec* peer, u8 slot, u8 notify)
             plw->set_valid |= 0x20;
             plw->set_valid |= 0x40;
             pl_equip_models_set(plw, profile->equip_0x10[0], profile->equip_0x10[1], profile->equip_0x10[2]);
-            ((void (*)(_PLW*))pl_parts_refresh)(plw);
+            pl_parts_refresh(plw);
             if (plw->physics_0x13C != NULL)
                 pl_physics_rebind(plw->physics_0x13C, plw);
             card->loaded_0x002 = 1;
@@ -4340,7 +4340,7 @@ void lobby_net_card_apply(_PLW* plw, const LbNetPacketHead* packet)
     pl_equip_model_set(plw, profile->equip_0x10[7]);
     pl_equip_model_set(plw, profile->equip_0x10[8]);
     pl_parts_color_set(plw, 5, plw->field_0x25C[4]);
-    ((void (*)(_PLW*))pl_parts_refresh)(plw);
+    pl_parts_refresh(plw);
 }
 
 /* 0x803777C8 (0x38): sends profile part 2 when online. */

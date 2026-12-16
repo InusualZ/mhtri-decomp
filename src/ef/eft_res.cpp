@@ -260,7 +260,7 @@ void eft_res_models_spawn(_EFT*, void**, s32, s32, void*);
 void fn_800F95A4(void*);
 u32 fn_800F97F0(u16, void*, void*);
 void fn_800FA450(void*);
-void fn_800FA5D4(_EFT*);
+void fn_800FA5D4(_EFT*, MHchar*);
 void fn_800FD864(void);
 void sound_job_request(s32, u8, s32, s32, s32, void*, s32);
 void mhchar_reset(void*);
@@ -2150,9 +2150,9 @@ extern "C" void eft_res_models_spawn(_EFT* self, void** models, s32 mode, s32 co
     if (mode & 2) {
         for (i = 0; i < count; i++) {
             if (((EftModel**)models)[i] != NULL
-                && ((EftResModelLink*)((EftModel**)models)[i]->field_0x10C)->field_0x04
-                       == ((EftModel**)models)[i]->field_0x118) {
-                fn_800FA5D4(self);
+                && ((EftModel**)models)[i]->field_0x118
+                       == ((EftResModelLink*)((EftModel**)models)[i]->field_0x10C)->field_0x04) {
+                fn_800FA5D4(self, (MHchar*)((EftModel**)models)[i]);
                 sound_job_request(1, ((EftModel**)models)[i]->field_0x35, (s32)((EftModel**)models)[i]->field_0x118, 0,
                                   flags, arg, 0);
                 g3d_root_model_bind(pRoot, ((EftModel**)models)[i]->field_0x118);

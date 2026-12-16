@@ -67,7 +67,6 @@ size_bytes,unit,function,match_percent,address
 136,enemy/em_kind,fn_801406E0,99.7059,0x801406E0
 140,lobby/lb_equip_page,lb_ship_order_commit,99.7143,0x8022081C
 140,lobby/lb_screen_step,lb_smith_pl_turn_step,96.8571,0x80360818
-140,stage/stg_w,stage_area_timer_arm,98.5714,0x802B45F4
 144,homebutton/hkb_keyboard,findCommandByName__15HkbKeyboardBaseFPCc,93.3333,0x805368E4
 148,fn_8004CAD8,userdata_size_records_update,98.1081,0x8004E4D4
 148,lobby/lb_companion_ui,lb_act_best_keep,99.7297,0x803399B4
@@ -89,7 +88,6 @@ size_bytes,unit,function,match_percent,address
 164,userdata_item,userdata_equip_box_add,99.7561,0x8004C5BC
 168,BTE/rfc_ts_frames,rfc_send_test,93.5714,0x8049DF6C
 168,fn_8004CAD8,hunter_rank_points_get,89.7619,0x8004DDD4
-168,lobby/lb_npc,lb_npc_ground_drop,99.5238,0x801FE20C
 168,menu/menu_message,draw_sprite_blink,99.7619,0x802AA4F4
 168,quest/arenatask,arena_light_init,99.8809,0x80446B8C
 172,MSL_C/mem,__copy_longs_rev_unaligned,99.0698,0x8045B92C
@@ -112,7 +110,6 @@ size_bytes,unit,function,match_percent,address
 192,MSL_C/mem,__copy_longs_unaligned,97.7083,0x8045B86C
 192,MSL_C/string,strcpy,94.1667,0x8045F554
 192,enemy/fn_802F5138,em032_act0_idle,97.4167,0x802F5B98
-192,hud/pl_frame_sync,em_net_parts_pack,99.4792,0x80335EEC
 192,userdata_item,item_room_or_full_get,99.7917,0x8004B3A0
 196,enemy/em_common,em_max_hp_set,99.7959,0x80131FA0
 196,homebutton/hkb_textbox,AllocStringBuffer__Q34nw4r3lyt7TextBoxFUs,96.8367,0x8052D824
@@ -164,7 +161,6 @@ size_bytes,unit,function,match_percent,address
 236,fn_8004CAD8,exportItemBoxPage,95.7288,0x8004FC80
 236,sound/fn_800D7F54,se_frame_req,99.8305,0x800D9CC8
 240,hud/cockpit_quest,quest_targets_update_b,96.6667,0x802E8C8C
-240,hud/pl_frame_sync,em_net_parts_unpack,99.8333,0x80335FAC
 240,quest/quest_entry,quest_arena_need_get,99.0,0x803B6800
 244,enemy/em020_prog,lobby_net_leave_select,99.6721,0x80375C3C
 244,g3d/g3d_state,g3d_tex_obj_cache_load,98.2787,0x80085E48
@@ -197,7 +193,6 @@ size_bytes,unit,function,match_percent,address
 272,WPAD/wpad,wpadUpdateRadioSensitivity,99.7794,0x804EB9E0
 272,enemy/em004_act,em004_state_act_arm,98.3824,0x801C2A78
 272,homebutton/hbm_text_panel,hbmPanelSetItemCaret,99.3382,0x80542C7C
-272,lobby/lb_npc,lb_npc_map_setup,99.8529,0x801FC8F0
 276,OS/OSPlayTime,__OSWriteExpiredFlag,99.8261,0x804D6BF0
 276,Pl/pl_act,pl_input_button_hold_count,98.8406,0x8026AA9C
 276,fn_80040598,fn_80040598,99.8551,0x80040598
@@ -350,7 +345,6 @@ size_bytes,unit,function,match_percent,address
 460,OS/OSExec,OSExecPackArgsWide,97.9565,0x804CE050
 460,OS/OSPlayTime,__OSGetPlayTime,96.8696,0x804D6EC0
 460,RSO/runtime,RSORelocate,99.4783,0x804DAA24
-460,ef/eft_res,eft_res_models_spawn,99.8,0x800F93D8
 464,Pl/pl_act,pl_hit_attack_build,99.1379,0x80277974
 464,lobby/fn_80212810,lb_list_dialog_draw,97.9655,0x80214B30
 464,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackBFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,93.9483,0x80229698
@@ -423,7 +417,6 @@ size_bytes,unit,function,match_percent,address
 556,fn_8004CAD8,read_wpad_memory__FP13_vs_user_dataUc,94.2806,0x8004FA54
 556,lobby/fn_801E0ADC,lb_eqshop_goods_draw,99.9784,0x801E6198
 560,lobby/lb_screen_step,lb_smith_detach_draw,98.5,0x803653A0
-568,Pl/pl_act,equip_skill_points_get,98.0141,0x80271BD4
 568,ef/system_core,memory_layout_init,98.3099,0x800CF3E4
 568,enemy/em_model,em_pop_obj_callback_bind,90.6338,0x803BCD38
 572,hud/cockpit_quest,cockpit_split_ammo_gauge_draw,99.6154,0x802F1CF8
@@ -433,7 +426,6 @@ size_bytes,unit,function,match_percent,address
 576,menu/get_pop_dat_ptr,lb_screen24_step,98.6111,0x803BFB10
 584,Pl/pl_hit,hit_life_update,99.2329,0x80299EF8
 584,SC/SCSystemConfig,SCParseConfBuffer,96.6986,0x804DB6C0
-584,enemy/em007_act,em007_act7_10,99.9315,0x801D9CE4
 584,lobby/fn_801E7530,lb_daily_menu_roll,97.7397,0x801E9640
 588,DWCi/natneg,DWCi_natNegOnConnect,99.8639,0x80513C30
 588,lobby/fn_801E7530,lb_goods_slots_draw,99.6258,0x801E80FC
@@ -469,7 +461,6 @@ size_bytes,unit,function,match_percent,address
 628,homebutton/hbm_text_panel,hbmPanelRelayout,97.8025,0x8054CB48
 628,sound/mhchar,mhchar_motion_layer_set,99.586,0x800E12CC
 632,BTE/btm_inq,btm_process_inq_results,99.3861,0x80485D90
-632,Pl/pl_act,equip_skill_tree_has_ck,97.4557,0x80271E0C
 632,SC/SCSystemConfig,SCAddItem,93.9557,0x804DBC30
 632,ef/eft_slot,eft_slot_work_update,99.7785,0x80343EEC
 632,ef/fn_800FD864_fx,fn_80100088,99.9367,0x80100088

@@ -2982,17 +2982,12 @@ u8* GetItemData__FUs(u16);
 u16 pl_item_slot_find(_PLW*, u16);
 s32 item_pair_clear(s16*);
 
-void pl_parts_refresh(_PLW*, s32);
-
-
-void* equip_slot_rec_get(void);
+void* equip_slot_rec_get(_EQUIP*);
 
 u32 fn_80274AEC(u8*, u32, u8);
 
 s16 item_take(u16, s16, void*, int, int, int);
 u32 pl_obj_ready_ck(void*);
-u32 fn_802693C4(u8, int, s32);
-u32 pl_parts_set(u8, int, s32);
 u32 pl_weapon_parts_refresh(s32, _EQUIP*, _EQUIP*);
 void pl_equip_color_apply(_PLW*, u8);
 void fn_80272B10(_PLW*, s32);
@@ -4017,7 +4012,7 @@ extern "C" s32 pl_item_room_get(_PLW* plw, u16 item, s16 value) {
 }
 
 /* Flushes the skill sets whose cached values no longer resolve, and the decoration slots. */
-extern "C" void pl_parts_refresh(_PLW* plw, s32 arg) {
+extern "C" void pl_parts_refresh(_PLW* plw) {
     u8 i;
     u8 id;
     u32 mask;
@@ -4100,14 +4095,14 @@ extern "C" s8 equip_skill_points_get(u8* raw, u8 skill) {
     {
         s32 kind = rec->kind;
 
-        switch ((u32)kind) {
+        switch (kind) {
         case 1:
         case 2:
         case 3:
         case 4:
         case 5:
             {
-                u8* r = (u8*)equip_slot_rec_get();
+                u8* r = (u8*)equip_slot_rec_get(rec);
 
                 if (r[14] == skill) {
                     v = (s8)r[15];
@@ -4149,12 +4144,22 @@ extern "C" s8 equip_skill_points_get(u8* raw, u8 skill) {
                 }
             }
             break;
-        default:
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+        case 12:
+        case 13:
+        case 14:
+        case 15:
             for (i = 0; i < 3; i++) {
                 if (rec->skill_id[i] != 0) {
                     v += fn_80271AD8(rec->skill_id[i], skill);
                 }
             }
+            break;
+        default:
             break;
         }
     }
@@ -4204,6 +4209,8 @@ extern "C" s8 equip_columns_torso_points_get(u8* rec, u8 skill) {
 extern "C" u32 equip_skill_tree_has_ck(u8* raw, u8 skill) {
     _EQUIP* rec = (_EQUIP*)raw;
     u32 ok = 0;
+    s32 n;
+    s32 m;
     int i;
 
     if (rec->item_id == 0 || skill == 0) {
@@ -4212,14 +4219,14 @@ extern "C" u32 equip_skill_tree_has_ck(u8* raw, u8 skill) {
     {
         s32 kind = rec->kind;
 
-        switch ((u32)kind) {
+        switch (kind) {
         case 1:
         case 2:
         case 3:
         case 4:
         case 5:
             {
-                u8* r = (u8*)equip_slot_rec_get();
+                u8* r = (u8*)equip_slot_rec_get(rec);
 
                 if (r[14] == skill && (s8)r[15] != 0) {
                     ok = 1;
@@ -4251,24 +4258,36 @@ extern "C" u32 equip_skill_tree_has_ck(u8* raw, u8 skill) {
                     }
                 }
             }
-            if ((s32)rec->deco_count < 3) {
-                if (rec->skill_id[rec->deco_count] == skill &&
+            n = rec->deco_count;
+            if (n < 3) {
+                if (rec->skill_id[n] == skill &&
                     (s8)(u8)rec->deco_level - 10 != 0) {
                     ok = 1;
                 }
-                if ((s32)rec->deco_count + 1 < 3 &&
-                    rec->skill_id[rec->deco_count + 1] == skill &&
+                m = n + 1;
+                if (m < 3 &&
+                    rec->skill_id[m] == skill &&
                     (s8)(u8)((rec->deco_level >> 8) & 0xFF) - 10 != 0) {
                     ok = 1;
                 }
             }
             break;
-        default:
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+        case 12:
+        case 13:
+        case 14:
+        case 15:
             for (i = 0; i < 3; i++) {
                 if (rec->skill_id[i] != 0 && fn_80271B4C(rec->skill_id[i], skill) == 1) {
                     ok = 1;
                 }
             }
+            break;
+        default:
             break;
         }
     }
