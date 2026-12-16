@@ -19,8 +19,8 @@
  * RESIDUALS. LightFlare(): `MHchar`'s implicit constructor constructs its +0x04 VEC3 before the explicit
  *   `mhchar_construct` (retail calls only that, which is MHchar's own constructor; request vec3-world#3).
  *   light_update, light_point_nearest_get, light_set_default_select: retail's `(u8)i` index and the loaded slot byte take r4 where
- *   ours take r0 (regsim's plan leaves r39/r41/r42 on r0; named locals for them measure equal). light_init: the light-setting/object registers and one `addi`
- *   scheduled late. light_flare_update: the camera temporary's stack slot.
+ *   ours take r0 (regsim's plan leaves r39/r41/r42 on r0; named locals for them measure equal). light_init: the light-setting and object registers swap r26/r27 (`setting` declared
+ *   first, between and after `objs` measured equal or r29). light_flare_update: the camera temporary's stack slot.
  * SHAPES. `light_em_slot_alloc` sets `i = 0` ahead of `base = slot * 3` (retail schedules the counter first).
  *   `light_set_get`/`light_setting_get_light_set` keep the out-pointer form (a by-value LightSet measured
  *   worse); a pointer to the light set held across the loop (`pset`) is retail's register shape; the returned
@@ -29,7 +29,8 @@
  *            header does.
  * SHAPES. `light_flare_setup` loops its second pass on its own counter `flare_index` (declared before `i`), which
  *            is what colours the loop counter and the model pointer like retail.
- * SHAPES. light_init's `num` is an `s16` (raises its row).
+ * SHAPES. light_init's `num` is the callee's `u32` (retail keeps it unextended and compares `cmplw`); `w` is declared first,
+ *   which gives retail's r28 (the other orders measured 98.8 / 97.9).
  * SHAPES. light_update: `k` is an `s16` loop counter 0..3 (96.03 against 95.86 as `u8`, size 2592 B against 2588 B target, same as `u8`).
  * SHAPES. light_update declares its locals in the order regsim plan 1 gave (96.03 -> 96.28).
  * SHAPES. light_update's player loop ends with `&objs[3] + base` (retail's size, 2588 B; `&objs[base + 3]` costs 4 B).
@@ -286,9 +287,10 @@ extern "C" void light_id_reset(void)
  * directional light. */
 void light_init(void)
 {
-    g3d::LightObj* objs;
     LightPointWork* w;
-    s16 num;
+    g3d::LightObj* objs;
+    g3d::LightSetting* setting;
+    u32 num;
     u32 i;
 
     w = &light_point_work;
@@ -297,7 +299,7 @@ void light_init(void)
     root_light_setting_get((LightSceneRoot*)pRoot);
     GXColor amb = {0xFF, 0xFF, 0xFF, 0xFF};
     memset(w, 0, sizeof(LightPointWork));
-    g3d::LightSetting* setting = root_light_setting_get((LightSceneRoot*)pRoot);
+    setting = root_light_setting_get((LightSceneRoot*)pRoot);
     objs = light_setting_get_light_obj_array(setting);
     w->state_sub = 0;
     w->state = 0;

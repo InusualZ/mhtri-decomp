@@ -47,8 +47,6 @@
  *   builder orders and a wrapper builder move the whole frame instead; every declaration order of a per-site one-byte
  *   builder, with the push inline or written out, leaves them).
  *   Register numbering only (the colouring order is read with tools/mwcc-debugger, playbook idea 244):
- *   `WPADiSendWriteData` (the push written out: `address` and `count` take each other's stack slots; every declaration
- *   order and a function-scope `item`/`level` leave it or move the frame);
  *   `wpadHidOpenCallback` (the push's `used` takes r28 for the original's r31, and the inlined pop's and peek's
  *   `level`/`used` swap r27/r28; a named `used`, split declarations and a caller-written push leave them); `wpadCountIdleReports` (`format` is a local or frontend temporary numbered below the
  *   backend `chan * 4`, which takes r3; the original gives r3 to `format`); `wpadUpdateRadioSensitivity` (`average`
@@ -2440,13 +2438,12 @@ s32 wpadSendWriteByte(WPADCmdQueue* queue, u8 value, u32 addr, WPADCallback call
 s32 WPADiSendWriteData(WPADCmdQueue* queue, const void* src, s32 size, u32 addr, WPADCallback callback) /* untyped: byte range */
 {
     WPADCommand cmd;
-    u32 address = addr;
     s8 count = size & 0x1F;
 
     cmd.reportId = 0x16;
     cmd.length = 0x15;
     cmd.callback = callback;
-    memcpy(&cmd.data[0], &address, 4);
+    memcpy(&cmd.data[0], &addr, 4);
     memcpy(&cmd.data[4], &count, 1);
     memcpy(&cmd.data[5], src, size);
     {

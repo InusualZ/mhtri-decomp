@@ -18,11 +18,11 @@
  * RESIDUAL.
  *   * `quest_item_pair_copy_block`/`_row`: callee-saved colouring (target `rec`=r29, `flagged`=r30, `kind`=r31; ours
  *     `kind`=r29, `rec`=r30, `flagged`=r31), plus `quest_item_slot_find`'s mask/load scheduling.
- *   * `quest_item_slot_add` 97.13 % (`s16 i` brings back the dead loop counters; ours is then 436 B against 432 B): the target
- *     stores the rotation byte before masking it (`addi; stb; clrlwi`), skips the `extsb` before the merged count store and
- *     compares `extsh r0,r3` without extending `result` itself.
+ *   * `quest_item_slot_add` 99.91 % (432 B = target): the target compares `extsh r0,r3` without extending `result` itself
+ *     (ours `extsh r3,r3`; a separate `s16 found`, a `(s16)result` test and a `(u16)` cast measured: same bytes or worse).
  *     Kept: `u32 result` (the unsigned `cmplwi r3,5` and the `extsh` temp), the `Q_ItemCount* slot` declaration inside
- *     the branch, `Q_ItemCount::num` as `s8`, the moving pointer.
+ *     the branch, `Q_ItemCount::num` as `s8`, the moving pointer, `(*rot)++` (the target stores the rotation byte before
+ *     masking it; `*rot = *rot + 1` masked first) and `slot->num += (s8)count` (no `extsb` before the merged store).
  *
  * SHAPES: the zone objects are defined after every function body under `#pragma pool_data off`, so the
  * `__sinit` loads each object's own address (pooled, MWCC addresses them from one `r30` section base); `quest_item_slots_use` is one `switch` with `default:` first and an inner `switch
@@ -39,8 +39,7 @@
  * SHAPES. `quest_item_pair_copy_block` passes post-incremented pointers (`item_pair_copy(dst++, rec++)`) and picks the
  *   count with `n = flagged == 0 ? 0x18 : 0x10` (the `if` spelling puts `li r31,0x10` before the `cmpwi`).
  * SHAPES. `quest_item_pair_copy_row` passes post-incremented pointers (`item_pair_copy(dst++, rec++)`).
- * SHAPES. quest_item_slot_add: `i` is an `s16` (counts 0..4 over the five slots; ours is 436 B against the target's 432 B,
- *   an `s32` is 420 B).
+ * SHAPES. quest_item_slot_add: `i` is an `s16` (counts 0..4 over the five slots; an `s32` is 420 B against the target's 432 B).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: quest_item_pair_copy_block:
  *   hoisted `n`, `flagged`, `rec`.
  */
@@ -293,7 +292,7 @@ s32 quest_item_slot_add(Q_ItemCount* slots, u8* rot, u16 id, s16 count) {
             slot = &slots[(s8)*rot];
             slot->id = id;
             slot->num = (s8)count;
-            *rot = *rot + 1;
+            (*rot)++;
             if ((s8)*rot >= 5) {
                 *rot = 0;
             }
@@ -310,7 +309,7 @@ s32 quest_item_slot_add(Q_ItemCount* slots, u8* rot, u16 id, s16 count) {
                     result = 3;
                     break;
                 }
-                slot->num = slot->num + (s8)count;
+                slot->num += (s8)count;
                 if ((s8)slot->num <= 0) {
                     slot->id = 0;
                     slot->num = 0;

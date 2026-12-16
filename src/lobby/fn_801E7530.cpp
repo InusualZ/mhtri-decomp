@@ -34,9 +34,6 @@
  *  - `lb_daily_menu_roll`: retail clears the point rows with three zero registers copied from the row offset and adds
  *    the offset to the base each pass; ours stores one zero through a strength-reduced pointer (struct copy, inline
  *    setter, chained stores and a flat u16 index measured, none closer);
- *  - `lb_farm_seed_ck`: ours folds `seed >= 8 && seed < 12` into one `subi`/`cmplwi` range test; retail keeps two
- *    compares (nested ifs, an else-if chain, `<= 11`, `||` early-out and `u32` compares measured, none closer; a `u32`
- *    `level` with `(u8)(level + 1)` removed the extra `clrlwi` of the join, 94.81 -> 96.28, the function is now 4 B short);
  *  - `lb_deli_screen_draw`: retail loads the hold count after the panel/string arguments of `lb_help_num_put`;
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
  *  - `lb_hunt_info_draw`: retail adds the variant row offset before the table base (`add rX, t, base`);
@@ -50,10 +47,8 @@
  *   the other arguments).
  * SHAPES. The free-hunt point rows are written through a flat u16 index (`n * 3`): retail's `slwi`/`subf`/`slwi` is that
  *   index, not a 6-byte struct `mulli`.
- * RESIDUALS. lb_farm_seed_ck: regsim volatile targets r34(level)/r37 backend temporary differ at cost 0 (no
- *            declaration order moves them).
- * RESIDUALS. mwcc-debugger dump, `lb_farm_seed_ck`: regsim 1/1 callee-saved, 10/12 volatile, best plan cost 0; first
- *            divergence insn 16: retail `lbz r5, 0x2(r3)` vs ours `lbz r7, 0x2(r3)`
+ * SHAPES. `lb_farm_seed_ck` writes the range's upper bound constant-first (`seed >= 8 && 12 > seed`): the fold into one
+ *   `subi`/`cmplwi` test needs `variable OP constant` on both sides (playbook 117).
  * SHAPES. `lb_goods_single_cell_draw` formats into a 16-byte `buf` (the frame is retail's 0x30; an 8-byte one gives 0x20).
  * RESIDUALS. mwcc-debugger dump, `lb_farm_seed_list_draw`: regsim 3/7 callee-saved, 12/12 volatile, best plan cost
  *            3 EXACT; first divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`
@@ -1504,7 +1499,7 @@ s8 lb_farm_seed_ck(const LbFarmPlot* plot, u8 seed)
     }
     if (level < row->level_0x0) {
         result = -1;
-    } else if ((s32)seed >= 8 && (s32)seed < 12) {
+    } else if (seed >= 8 && 12 > seed) {
         switch (row->level_0x0) {
         case 1:
             if (lb_unlock_cond_ck(0x10) == 0) {

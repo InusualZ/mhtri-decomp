@@ -59,13 +59,14 @@
  *   and the store; retail reloads them - `#pragma opt_common_subs off` only restores the kind reload),
  *   `quest_enemy_kill_record` (retail keeps `em_mini_kill_kind_get`'s result unmasked: its prototype returns u8,
  *   request lobby-lb-quest-screen#1; and masks `area` at the `quest_spawn_rec_find_in` call, which constant
- *   propagation drops in ours), `quest_net_kill_apply` (retail tests the element with `cmplwi 3; bgt; beq`, ours
- *   folds it to `cmplwi 2; bgt`), `quest_arena_key_set`, `quest_arena_need_add` (operand order of the shift and the
+ *   propagation drops in ours), `quest_arena_key_set`, `quest_arena_need_add` (operand order of the shift and the
  *   index add).
  *   Data: the note trade's tables are defined after the bodies (the target relocates each by name, which MWCC only
  *   does for an object not yet defined); `.data`/`.sdata` emission order is not checked against the target.
  *   flipcheck: `.text`/extab/extabindex short of the claim (partial rows); the `.sdata`/`.sdata2` pool is shared with
  *   `menu/multi_result.cpp` (fold candidate).
+ * SHAPES. `quest_net_kill_apply` leaves on `element > 3` and on `element == 3` in two separate early returns: `element <= 3 &&
+ *   element != 3` and a switch both fold to `cmplwi 2; bgt`, retail keeps `cmplwi 3; bgt; beq`.
  * SHAPES. The note band's `NoteWork` (`enemy/note_work.h` -> `sound/mhchar.h`) and the quest tail's
  *   `quest/quest_entry.h` (-> `pl.h`) define `MHchar` and `_GXChannelID` twice, so the tail reaches its `quest_entry`
  *   callees through the leaf `quest/quest_record_find.h`.  `QuestBossSpawn` (`em_large_spawn`) and `EmAreaEntry`
@@ -1359,32 +1360,36 @@ extern "C" void quest_net_kill_apply(u8 area, u16 key, u16 count, s32 how, u8 el
                 item->set_d.count[kind] += (u16)taken;
                 userdata_capture_count_add(kind, (u16)taken);
             }
-            if (element <= 3 && element != 3) {
+            if (element > 3) {
+                return;
+            }
+            if (element == 3) {
+                return;
+            }
+            if (quest_flag_4000000_ck(NULL) == 1) {
+                item->hunt_end_0x6977 = 0;
+                element = 2 - element;
+            }
+            if (quest_flag_80000000_ck(NULL) == 1) {
+                item->hunt_end_0x6977 = 0;
+            }
+            if (quest_element_progress_step(kind, how, &first) == 1 && quest_flag_8_ck(NULL) != 1 &&
+                quest_flag_80000_ck(NULL) == 0) {
                 if (quest_flag_4000000_ck(NULL) == 1) {
-                    item->hunt_end_0x6977 = 0;
-                    element = 2 - element;
-                }
-                if (quest_flag_80000000_ck(NULL) == 1) {
-                    item->hunt_end_0x6977 = 0;
-                }
-                if (quest_element_progress_step(kind, how, &first) == 1 && quest_flag_8_ck(NULL) != 1 &&
-                    quest_flag_80000_ck(NULL) == 0) {
-                    if (quest_flag_4000000_ck(NULL) == 1) {
-                        if ((u8)(element - 1) <= 1) {
-                            done = 1;
-                        }
-                    } else if (quest_flag_2000000_ck(NULL) == 1 || quest_flag_80000000_ck(NULL) == 1) {
-                        if (element == 0) {
-                            quest_element_pick_ck((QuestWork*)item, 1, 0);
-                        } else if (element == 1) {
-                            quest_element_pick_ck((QuestWork*)item, 0, 0);
-                        }
-                    } else if (quest_flag_40000_ck(NULL) == 1) {
-                        for (i = 0; i < 3; i++) {
-                            if (quest_element_live_ck((QuestWork*)item, i) != 0 &&
-                                quest_element_pick_ck((QuestWork*)item, i, 0) == 0) {
-                                break;
-                            }
+                    if ((u8)(element - 1) <= 1) {
+                        done = 1;
+                    }
+                } else if (quest_flag_2000000_ck(NULL) == 1 || quest_flag_80000000_ck(NULL) == 1) {
+                    if (element == 0) {
+                        quest_element_pick_ck((QuestWork*)item, 1, 0);
+                    } else if (element == 1) {
+                        quest_element_pick_ck((QuestWork*)item, 0, 0);
+                    }
+                } else if (quest_flag_40000_ck(NULL) == 1) {
+                    for (i = 0; i < 3; i++) {
+                        if (quest_element_live_ck((QuestWork*)item, i) != 0 &&
+                            quest_element_pick_ck((QuestWork*)item, i, 0) == 0) {
+                            break;
                         }
                     }
                 }
