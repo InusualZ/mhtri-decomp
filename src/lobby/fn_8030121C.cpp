@@ -11,13 +11,13 @@
  *   effect type it seeds): every `lb_barter_*`/`lb_kujira_*`/`lb_box_*`/`lb_screen11_draw` function (the trader of
  *   `lobby/fn_802FA9A0.cpp`'s `lb_barter_*` family), `eft_em_*`, and the tables `lb_*_ids`, `lb_barter_count_fmt`,
  *   `eft_em_res_*`, `eft_em_key_rgb_*`.  Registry names: `se_req_pos_impact`.
+ * SHAPES. lb_kujira_menu_step tests a local copy of the ship flags against the selected bit
+ *   (r4 and r3), then updates the byte in place on the set path.
  * RESIDUALS.
  *   - the enemy effect spawner (0x80304508-0x80305924, its `.data` tables and jump tables, `.sdata2` 0x8079ADA8-
  *     0x8079ADB8) reads as its own TU (effect type 0x27; the neighbouring types 0x28, 0x29 and 0x2A are each their own
  *     TU by duplicated pool words), but no pool word, string or record pins the 0x80304508 edge.
- *   - `lb_kujira_menu_draw`,
- *     `lb_kujira_menu_step` (the ship-bit toggle's registers): register colouring that no
- *     declaration order reaches.
+ *   - `lb_kujira_menu_draw`: register colouring that no declaration order reaches.
  *   - `lb_barter_cart_draw`: retail keeps a `clrlwi` on the first `get_lsp_data` id (a phi of two constants).
  *   - `lb_barter_gauge_draw`: the two share computations take one stack temporary in retail, two in ours (frame 0x60
  *     against 0x70).
@@ -307,8 +307,9 @@ s32 lb_kujira_menu_step(LbBarterWork* work) {
             u8 kind = work->menu_0x009[work->cursor_0x032];
             if (kind <= 2) {
                 s32 bit = 1 << kind;
-                if (bit & work->ship_bits_0x003) {
-                    work->ship_bits_0x003 = work->ship_bits_0x003 & ~bit;
+                u8 ships = work->ship_bits_0x003;
+                if (ships & bit) {
+                    work->ship_bits_0x003 = ships & ~bit;
                 } else {
                     work->ship_bits_0x003 |= bit;
                 }
