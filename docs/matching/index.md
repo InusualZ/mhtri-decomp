@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (361)
+## Ideas that work (363)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -370,6 +370,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 382 | [The zero compare comes first but its body last: test for zero around the switch](382-zero-compare-comes-first.md) | works | source-shape | A chain of `cmpwi` tests has the same values as ours, but 0 is tested first; the bodies are in the same order |
 | 383 | [Retail tests both the bound and one value of a range: leave through two separate early returns](383-retail-tests-both-the.md) | works | source-shape | Retail has `cmplwi 3; bgt; beq`, ours has the single test `cmplwi 2; bgt` |
 | 384 | [A local copy of a parameter takes another local's stack slot: pass the parameter's own address](384-local-copy-of-a.md) | works | source-shape, data | Two stack slots are exchanged; one holds a copy of a parameter whose address is passed on |
+| 385 | [Ours tests the bound again after a search loop: return from the bottom of a do-while](385-ours-tests-the-bound.md) | works | source-shape | Retail's search loop ends with `blt loop; b end`; ours has one more `cmpwi; bge` behind the loop |
+| 386 | [Retail computes a flag without a branch where ours skips one \|=: write the else arm](386-retail-computes-a-flag.md) | works | source-shape | Retail has `cntlzw`/`neg`/`and` or a similar select; ours has a branch over one `ori` |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
