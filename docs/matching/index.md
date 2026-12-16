@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (372)
+## Ideas that work (373)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -381,6 +381,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 392 | [Reuse the selected alpha when scaling a material argument](392-reuse-scaled-alpha.md) | works | source-shape, allocator, pragma | The body alpha starts in r3 and reaches the call in r9 while retail keeps it in r9 throughout. |
 | 393 | [Check the callee's output size when stack offsets diverge](393-check-output-record-size.md) | works | source-shape, measurement | Several locals move by eight bytes and the stack frame is sixteen bytes short despite equal instruction counts. |
 | 394 | [Compare register order across repeated colour calculations](394-compare-repeated-channel-groups.md) | works | allocator, source-shape | One inline helper matches the first colour calculation but assigns the wrong registers in later copies. |
+| 395 | [Separate load order from comparison order in a short-circuit test](395-separate-load-and-comparison-order.md) | works | source-shape, allocator | Two floats load in the right order but fcmpu takes the opposite operands. Reversing the equality also reverses the loads. |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 
