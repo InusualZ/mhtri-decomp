@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (331)
+## Ideas that work (332)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -340,6 +340,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 351 | [Compare the byte-reversed store intrinsic with an inline sthbrx helper](351-byte-reversed-store-scheduling.md) | works | source-shape | Three sthbrx instructions have the right operands but precede the argument setup for a cache flush. |
 | 352 | [Limit inline depth to retain nested color assignments](352-inline-depth-and-color-assignment.md) | works | source-shape, pragma, relocations | Inlining the arithmetic helpers also removes two required calls to the GXColor assignment operator. |
 | 353 | [Check the type of a comparison result after mismatched loops](353-bool-after-two-scans.md) | works | allocator, source-shape | Two scans match in size and control flow but assign their counters and array bases to different saved registers. |
+| 354 | [Check element destructors when placement array new passes zero](354-pooled-array-destructors.md) | works | source-shape, symbols, relocations | Each placement array allocation is one instruction short and lacks the destructor address relocations. |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 
