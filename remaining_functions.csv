@@ -558,7 +558,6 @@ size_bytes,unit,function,match_percent,address
 744,lobby/lb_pane_ui,lobby_enter_seq_step,92.2849,0x801FB524
 748,lobby/lb_quest_ui,lb_scene_eft_move,97.861,0x80393D4C
 752,lobby/fn_80219260,lb_talk_reward_give,99.9468,0x8021CE70
-752,stage/stg_w,stage_area_visibility_build,92.367,0x802B2F60
 760,homebutton/hbm_text_panel,hbmPanelCursorUp,99.2632,0x8054A8E4
 760,sound/fn_800D7F54,fn_800D87B8,95.9737,0x800D87B8
 764,IPC/ipcclt,IOS_IoctlvReboot,97.4607,0x804BCD70

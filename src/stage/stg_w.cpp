@@ -38,8 +38,6 @@
  *     offset (ours strength-reduces it to a pointer); `opt_common_subs off` separates the zeros but costs more.
  *   - stage_part_break: retail loads the koware degrees before the argument registers and indexes the koware table
  *     with two `slwi 2`; a `f32*` table view gives the shifts but not the schedule.
- *   - stage_area_visibility_build: retail branches from the matched-event test straight to the next kept joint;
- *     the `hit` flag adds its stores (an inline match helper is worse; the jump needs a `goto`).
  *   - stage_demo_markers_place: retail computes the marker point (offsets, count, mod) before `&pos`; every argument
  *     spelling and an inline helper give `&pos` first.
  *   - stage_colour_cycle_update: the second and third colour lerps colour their float registers in order, the first
@@ -3345,6 +3343,21 @@ u8 stg_toggle_m22a1_show[14] = {0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 
 
 }
 
+/* Shows joint `id` unless it is one of the area's visible-joint events (the list ends at 0xFF). */
+static inline void vis_joint_show_unless_event(StageWork* st, MHchar* chr, u8 id)
+{
+    u8 j;
+
+    for (j = 0; j < 8; j++) {
+        if (st->vis_ids[j] == 0xFF)
+            break;
+        if (id == st->vis_ids[j]) {
+            return;
+        }
+    }
+    chr->setVisibility(id, 1);
+}
+
 /* Builds the current area's visibility set from the map/area tables: shows the kept joints that are not
  * visible-joint events and hides the dropped ones. */
 extern "C" void stage_area_visibility_build(StageWork* st, u8 kind)
@@ -3366,9 +3379,10 @@ extern "C" void stage_area_visibility_build(StageWork* st, u8 kind)
     nw4r::math::VEC3 poly;
 
     if (kind == 1) {
-        if (stg_vis_maps[st->mapno] != NULL) {
-            list = stg_vis_maps[st->mapno][st->areano];
+        if (stg_vis_maps[st->mapno] == NULL) {
+            return;
         }
+        list = stg_vis_maps[st->mapno][st->areano];
     } else if (kind == 0) {
         switch (st->mapno) {
         case 1:
@@ -3429,19 +3443,7 @@ extern "C" void stage_area_visibility_build(StageWork* st, u8 kind)
 
     if (changed != 0) {
         for (; *keep != 0xFF; keep++) {
-            u8 hit = 0;
-            u8 j;
-            for (j = 0; j < 8; j++) {
-                if (st->vis_ids[j] == 0xFF)
-                    break;
-                if (*keep == st->vis_ids[j]) {
-                    hit = 1;
-                    break;
-                }
-            }
-            if (hit == 0) {
-                chr->setVisibility(*keep, 1);
-            }
+            vis_joint_show_unless_event(st, chr, *keep);
         }
         for (; *drop != 0xFF; drop++) {
             chr->setVisibility(*drop, 0);
