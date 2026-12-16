@@ -3464,7 +3464,6 @@ void lb_s13_skill_info_draw(u8 skill) {
 void lb_s13_skill_list_draw(LbScreen13Work* work, bool active) {
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
-    u16* layout;
     bool sel;
     s16 i;
 
@@ -3472,14 +3471,14 @@ void lb_s13_skill_list_draw(LbScreen13Work* work, bool active) {
     draw_sprite_anim_ary(lb_s13_frame_sprite_ids, 8, &base);
     draw_sprite_idx(0x1EF2, &base);
     lb_page_arrow_draw(0x1EBC, work->page_0x03A, work->pages_0x03C, work->moved_0x040, active);
-    for (i = 0, layout = lb_s13_skill_layout_ids; i < work->skill_count_0x03E; layout++, i++) {
+    for (i = 0; i < work->skill_count_0x03E; i++) {
         if (i == work->cursor_0x038) {
             sel = true;
             lb_s13_skill_info_draw(work->skill_rows_0x018[i]);
         } else {
             sel = false;
         }
-        get_lsp_data(*layout, &pos);
+        get_lsp_data(lb_s13_skill_layout_ids[i], &pos);
         pos.x += base.x;
         pos.y += base.y;
         lb_s13_skill_row_draw(work->skill_rows_0x018[i], work->skill_flags_0x024[i] == 0, sel, active,

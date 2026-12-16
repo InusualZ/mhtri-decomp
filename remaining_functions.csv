@@ -147,7 +147,7 @@ size_bytes,unit,function,match_percent,address
 232,mh3_pad,stage_map_set,96.2069,0x80040DE8
 236,AX/AXOut,__AXOutInitDSP,87.7627,0x804701C0
 236,Pl/pl_act,fn_8027FB84,98.2203,0x8027FB84
-236,fn_8004CAD8,exportItemBoxPage,95.7288,0x8004FC80
+236,fn_8004CAD8,exportItemBoxPage,96.3898,0x8004FC80
 236,sound/fn_800D7F54,se_frame_req,99.8305,0x800D9CC8
 240,hud/cockpit_quest,quest_targets_update_b,96.6667,0x802E8C8C
 240,quest/quest_entry,quest_arena_need_get,99.0,0x803B6800
@@ -211,7 +211,7 @@ size_bytes,unit,function,match_percent,address
 308,ef/eft_res,eft_res_blocks_get,87.8571,0x800F8B44
 308,font/flfnt,flfntDrawText,97.3377,0x8005BFDC
 308,hud/cockpit_quest,cockpit_npc_digit_draw,97.3377,0x802EF0FC
-308,lobby/lb_companion_ui,lb_s13_skill_list_draw,91.6883,0x8033F13C
+308,lobby/lb_companion_ui,lb_s13_skill_list_draw,92.2078,0x8033F13C
 308,stage/shell,shell_block_alloc,87.8571,0x802AAB04
 312,fn_8004C9A0,equip_record_wear,97.8846,0x8004C9A0
 312,menu/get_pop_dat_ptr,move_work_name_draw,98.718,0x803C3098
@@ -247,7 +247,6 @@ size_bytes,unit,function,match_percent,address
 352,Network/NetworkWiiMediator,popTransferRecord__18NetworkWiiMediatorFScPUcll,97.1932,0x80416F20
 352,Network/net_session_close,installCommunityCallback,95.3977,0x80435570
 352,Pl/player_control,pl_players_ready_ck,99.7159,0x802673E8
-352,lobby/lb_npc,lb_player_menu_area_return,97.5,0x80209328
 356,Network/NetworkSessionStable,downPerformance__20NetworkSessionStableFSc,97.5281,0x803D4354
 356,Pl/pl_act,pl_weapon0_hit_feedback,98.8764,0x80280248
 356,enemy/enemy_control,enemy_control_move,98.8202,0x80143C14
@@ -256,7 +255,6 @@ size_bytes,unit,function,match_percent,address
 360,enemy/em033_prog,em033_area_roster_ck,99.6111,0x8035E81C
 360,homebutton/hbm_text_panel,hbmPanelLayoutText,99.8333,0x80545C44
 364,menu/get_pop_dat_ptr,lb_room_box_list_set,99.7802,0x803C0450
-368,lobby/lb_server_sel_trans,lb_screen26_combo_list_draw,99.2935,0x803C6C08
 372,Pl/pl_act,fn_80278144,97.7419,0x80278144
 376,enemy/enemy_control,em_sub_buffer_claim,97.8191,0x80147160
 376,lobby/fn_801E0ADC,lb_eqshop_goods_screen_draw,98.0319,0x801E64E8
@@ -306,7 +304,6 @@ size_bytes,unit,function,match_percent,address
 444,lobby/lb_quest_ui,lb_kitchen_skill_text,99.8649,0x80391780
 448,VF/vf,VFcodeSjisToUtf16,90.3571,0x80521730
 448,homebutton/tiHKBManager,hkbGuiDrawLine,97.3214,0x8056A478
-448,menu/menu_placeinfo,pig_name_set,99.1518,0x8043CA1C
 452,menu/menu_plsearch,mailbox_reply_draw,99.646,0x8044E108
 456,Network/NetworkSessionStable,moveOutOfBand__20NetworkSessionStableFSc,99.6053,0x803D4690
 456,TRK/targimpl,TRKTargetAccessFPRegister,96.0175,0x8046D138
@@ -393,9 +390,9 @@ size_bytes,unit,function,match_percent,address
 576,enemy/fn_802F5138,em032_act10_se_play,99.9306,0x802F87B8
 584,Pl/pl_hit,hit_life_update,99.2329,0x80299EF8
 584,SC/SCSystemConfig,SCParseConfBuffer,96.6986,0x804DB6C0
-584,lobby/fn_801E7530,lb_daily_menu_roll,97.8082,0x801E9640
+584,lobby/fn_801E7530,lb_daily_menu_roll,97.8767,0x801E9640
 588,DWCi/natneg,DWCi_natNegOnConnect,99.8639,0x80513C30
-588,lobby/fn_801E7530,lb_goods_slots_draw,99.6258,0x801E80FC
+588,lobby/fn_801E7530,lb_goods_slots_draw,99.8639,0x801E80FC
 592,RSO/runtime,RSORelocateSmallDataSection,99.5608,0x804DABF0
 592,fn_8004CAD8,lobby_friend_list_sort,98.9189,0x8004ED4C
 592,homebutton/hbm_text_panel,hbmPanelSetWordWrap,97.6689,0x8054F18C
@@ -418,7 +415,6 @@ size_bytes,unit,function,match_percent,address
 616,menu/menu_friendlist,movie_page04_split_draw,98.7013,0x80442774
 624,homebutton/hbm_text_panel,hbmPanelReset,97.7885,0x8054690C
 624,lobby/lb_quest_ui,lb_kitchen_open,96.5256,0x8038F4D8
-624,lobby/lb_server_sel_trans,lb_screen26_trade_list_draw,99.7115,0x803C71E0
 624,menu/menu_combo,menu_page02_draw,98.6218,0x8031BD7C
 628,ef/eft_res,eft_common_load,97.293,0x800F6710
 628,enemy/em033_prog,em033_color_update,99.3949,0x8035DD48
@@ -520,7 +516,6 @@ size_bytes,unit,function,match_percent,address
 788,ENC/enc,ENCiConvertUtf8ToUtf16,99.7411,0x804AEDF0
 788,hud/layout,window_frame_tex_draw,99.9239,0x802E33B4
 788,lobby/lb_pane_ui,lb_gun_set_detail_draw,98.9848,0x801F90E0
-792,fn_8004CAD8,userdata_worn_refresh,98.904,0x8004CDA4
 792,fn_80056F24,screen_tex_draw,98.3838,0x80058BD0
 792,homebutton/hbm_text_panel,hbmPanelCursorDown,99.2929,0x8054ABDC
 796,DWCi/natneg,DWCi_NatNegStartSession,97.8794,0x805132C0

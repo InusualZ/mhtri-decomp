@@ -63,8 +63,6 @@
  *    which puts the add in place but gives it its own register (the residual colouring).
  *  - `lb_city_member_list_draw`: retail computes `work + (s16)i` (`extsh ; add r17`) after the icon colour call; ours
  *    before it (regsim: best declaration order 12 of 19 saved registers).
- *  - `pig_name_set`: the second loop's `i`/`entry` swap r27/r28 (regsim reproduces the colouring; the two webs are
- *    split differently from the first loop's).
  *  - `lb_city_timer_draw`: retail extends both `font_locate` coordinates after the second `fctiwz`; ours extends the
  *    first at once (`(s32)` casts: worse).
  *  - `lb_city_filter_list_draw`: retail clears the title id with `clrlwi r4,r4,16` after the ternary; ours omits it
@@ -2851,7 +2849,6 @@ void pig_name_set(const char* name) {
     s32 i;
     s32 j;
     u8* entry;
-    u8* other;
     u8 mask;
 
     memset(changed, 0xFF, sizeof(changed));
@@ -2880,16 +2877,16 @@ void pig_name_set(const char* name) {
             *entry = ids[first + (i)];
         }
     }
-    for (i = 0, entry = changed; i < 8; i++, entry++) {
-        if (*entry != 0xFF) {
+    for (i = 0; i < 8; i++) {
+        if (changed[i] != 0xFF) {
             mask = 1 << i;
-            for (j = i + 1, other = &changed[j]; j < 8; j++, other++) {
-                if (*entry == *other) {
-                    *other = 0xFF;
+            for (j = i + 1; j < 8; j++) {
+                if (changed[i] == changed[j]) {
+                    changed[j] = 0xFF;
                     mask |= (u8)(1 << j);
                 }
             }
-            *entry = 0xFF;
+            changed[i] = 0xFF;
             place_model_group_load(mask, ids[first + (i)]);
         }
     }
