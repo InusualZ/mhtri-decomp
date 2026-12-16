@@ -47,13 +47,14 @@
  *   GUESS (from each body and its callers): lobby_res_slots_init, note_pane_state_0, note_pane_state_1
  *   GUESS: note_pane_state_2, note_pane_state_3, note_pane_state_4, note_pane_state_5, note_pane_state_6
  *   GUESS: note_pane_state_9
+ * SHAPES. note_trade_offers_roll subtracts the unsigned index in a word before narrowing to s16
+ *   (lha, extsh, subf, extsh). Keeping the dice sum local to the offer loop selects r9 for it and r7 for k.
  * RESIDUALS. Every row is written (95).  Partial:
  *   `note_slot_to_value` (volatile register choice: retail keeps the index in r10 and the hoisted `slot` in r5),
  *   `note_value_to_slot` (the same: table walk in r5/r6, value in r4), `note_trade_open` (the `li` pair of `sum`/`i`
  *   is scheduled after the `slot_count != 1` test), `note_trade_route_draw` (retail tests case 2 with `cmpwi`, ours
  *   `cmplwi` from the `(u32)` switch; a plain or `(s32)` switch loses more), `note_trade_slots_draw` (the row and
- *   blink induction pointers swap r28/r30), `note_trade_offers_roll` (retail sign-extends `i` before
- *   `goods_count - i` and loads `slot_0x24` before the bonus-slot modulo), `note_trade_offer_draw` (one temp register);
+ *   blink induction pointers swap r28/r30), `note_trade_offer_draw` (one temp register);
  *   `quest_area_spawn_apply` (saved register assignments differ from the prologue onward. Regsim's best order
  *   reached 5/18 saved-register targets. Both free-slot scans in `need` reload the last word, while retail
  *   retains that word and reloads the kind at the store),
@@ -2492,9 +2493,8 @@ extern "C" void note_trade_offers_roll(LbNoteTradeWork* w, s16 slot) {
     s32 j;
     s8* dice;
     s8 delta;
-    s8 sum;
-    u16 roll;
     s16 k;
+    u16 roll;
     s32 boost;
 
     seed = w->timer_0xD0->seed_0x10[slot];
@@ -2530,7 +2530,9 @@ extern "C" void note_trade_offers_roll(LbNoteTradeWork* w, s16 slot) {
             offer->kind_0x04 = seed % 6;
         }
         seed = rand_lcg_step(seed);
-        left = w->goods_count_0x32 - i;
+        s32 remaining = w->goods_count_0x32;
+        remaining = remaining - (u32)i;
+        left = remaining;
         if (left > 0) {
             pick = seed % left;
         } else {
@@ -2553,6 +2555,7 @@ extern "C" void note_trade_offers_roll(LbNoteTradeWork* w, s16 slot) {
         offer->points_max_0x0C += dice[1];
         offer->points_min_0x0A += dice[5];
         seed = rand_lcg_step(seed);
+        s8 sum;
         roll = seed % 100;
         for (k = 0, sum = 0; dice[k * 2] != 0; k++) {
             sum += dice[k * 2];
