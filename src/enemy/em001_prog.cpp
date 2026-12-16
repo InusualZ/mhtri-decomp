@@ -28,9 +28,11 @@
  *  - `em001_spawn_step`: retail lowers the two `switch ((u8)arg2)` windows as `subi`/`cmplwi` ranges off the shared
  *    `arg2 - 1` (r30) and colours arg1..arg3 r30/r28/r29; ours tests each window with `cmpwi`/`blt` pairs (16 B
  *    larger) and colours them r28/r29/r30;
- *  - `em001_target_range_ck`: float colouring only (f30/f31 swap; the instructions match);
+ *  - `em001_target_range_ck`: float colouring only (f30/f31 swap of `dist`/`limit`; the `other * limit` operand order matches since
+ *    the second scaled value is a local; all 120 orders of the five locals measured);
  *  - `em001_tev_color_update`: the 0xFF/0xDC colour constants take r3 where retail uses r9 (regsim: no declaration
- *    order moves a volatile);
+ *    order moves a volatile; the green constant is the 7th argument's register r9 in retail, and the shared-variable, `(s32)`/`(u32)`
+ *    cast and inline-argument spellings measured the same);
  *  - `em001_act7_25`: one `fmuls` operand order.
  *   flipcheck: the functions are not in address order (extabindex pairs them by position), `.data`/`.rodata`/`.sdata`
  *   /`.sdata2` are not emitted in retail order (the pool and tables are `extern` `lbl_` symbols), and
@@ -5886,7 +5888,8 @@ s32 em001_target_range_ck(struct _ENEMY_WORK* self, u8 arg1) {
         a = self->pos + b;
         dist = calcDistanceSqXZ(&a, &target->pos);
         limit = lbl_8079709C * get_em_chg_scale(self);
-        if (dist < (lbl_8079709C * get_em_chg_scale(self)) * limit) {
+        f32 other = lbl_8079709C * get_em_chg_scale(self);
+        if (dist < other * limit) {
             return 1;
         }
     }

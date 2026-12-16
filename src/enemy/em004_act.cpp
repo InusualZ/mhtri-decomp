@@ -21,9 +21,6 @@
  * RESIDUALS. Partial rows:
  *  - `em004_route_points_get`: `e = &em004_route_tbl[i]` shares the loop test's `i * 8` like retail; the two frontend temporaries
  *    for the record key and the offset take r5/r4 where retail has r4/r5 (regsim: volatile 16/18; key/compare-order spellings measured);
- *  - `em004_state_act_arm` (4 B short): retail branches over a `b` to the epilogue after `em_die_ck` (`bne`+`b`),
- *    ours folds it into one `beq` (early return, empty-then, success-first, `else return`, `switch` and
- *    `do { } while (0)` all measured);
  *  - `em004_act3_dive_turn2`: the turn flag's `and` result lands in r0, retail's in r7 (regsim: no declaration
  *    order reaches it, the volatile temporary is a backend one; `(u16)` ternary spellings and a `u16` local measured).
  *   Data: `.ctors` is not emitted (`em004_offset_init` is a plain function: `VEC3(x, y, z)`/`VEC3::operator=` are C-linkage
@@ -38,9 +35,6 @@
  *   computed in separate statements (`bias`, `dist`), which orders `.sdata2` like retail.
  * RESIDUALS. mwcc-debugger dump, `em004_route_points_get`: regsim 3/3 callee-saved, 16/18 volatile, best plan cost
  *            0; first divergence insn 21: retail `cmplw r0, r4` vs ours `cmplw r0, r5`
- * RESIDUALS. mwcc-debugger dump, `em004_state_act_arm`: regsim 1/1 callee-saved, 2/2 volatile (EXACT); first
- *            divergence insn 17: retail `bne 0xcc` vs ours `beq 0x178`; size differs from retail (272 B vs 268 B); retail
- *            branches over a `b` after the die test; every early-return spelling measured
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21); get_move_work_max (the definition returns u16 but 22 units declare u16/u32/s32; declaring all u16 regresses 67 functions, first em_spawn_count_get 100 -> 98.15).
  */
 
@@ -363,22 +357,20 @@ void em004_rot_flip(struct _ENEMY_WORK* self) {
 
 /* 0x801C2A78 (0x110): while busy in the alive state, arms action 3's 0x18 or 0x2C step for the two map states. */
 void em004_state_act_arm(struct _ENEMY_WORK* self) {
-    if (em_busy_ck(self) != 0 && (u8)self->field_0x1E2 == 1 && (u8)self->action != 10) {
-        if ((u32)em_die_ck(self) == 1) {
-            return;
+    if (em_busy_ck(self) == 0 || (u8)self->field_0x1E2 != 1 || (u8)self->action == 10 || (u32)em_die_ck(self) == 1) {
+        return;
+    }
+    if ((u8)self->field_0x1E3 == 2) {
+        if ((s32)self->field_0x23C == 0 && em_act_ck(self, 3, 0x18) == 0) {
+            em_act_step_arm(self, 3, 0x18, 0);
+            em_user_data_reenter(self);
+            em_state_refresh(self);
         }
-        if ((u8)self->field_0x1E3 == 2) {
-            if ((s32)self->field_0x23C == 0 && em_act_ck(self, 3, 0x18) == 0) {
-                em_act_step_arm(self, 3, 0x18, 0);
-                em_user_data_reenter(self);
-                em_state_refresh(self);
-            }
-        } else if ((u8)self->field_0x1E3 == 1) {
-            if (em_motion_slot_angle_avg(self, 0) == -1 && em_act_ck(self, 3, 0x2C) == 0) {
-                em_act_step_arm(self, 3, 0x2C, 0);
-                em_user_data_reenter(self);
-                em_state_refresh(self);
-            }
+    } else if ((u8)self->field_0x1E3 == 1) {
+        if (em_motion_slot_angle_avg(self, 0) == -1 && em_act_ck(self, 3, 0x2C) == 0) {
+            em_act_step_arm(self, 3, 0x2C, 0);
+            em_user_data_reenter(self);
+            em_state_refresh(self);
         }
     }
 }

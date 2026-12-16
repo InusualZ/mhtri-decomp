@@ -70,7 +70,10 @@
  *     X = 0x80512490..0x805125F0, P = 0x805125F0..0x80512990, Q = 0x80512990..0x805145B8.  A single
  *     symbol cannot be both `extern[]` (ADDR16) and sized (SDA21) in one MWCC TU - the first use fixes the
  *     addressing, measured with a scratch pair - so inside one unit the sized declaration wins ten sites
- *     to one.
+ *     to one.  Two more rows differ by one branch: the `private(entry)` break (retail `beq i++; b exit`, ours `bne exit`)
+ *     and the `slot != 0` test (retail `bne body; b next`, ours `beq next`); `else { continue; }`, `else { break; }`, an
+ *     `else` re-assigning `addr`/`slot`/`port`, a `for (i = 0;; i++)` header with `continue`, and the inverted if/else
+ *     all measured the same or added the duplicated `i++`.
  *   - `DWCi_natNegTickSocket` (1276 B against 1300): the two inlined copies of the report and ping builders
  *     compute `negResult` / `finished` as the un-folded `cmpwi; bne; li 0; b; li 1` branch pair where every
  *     other copy in the unit (SetSocket, OnConnectPing) and every spelling tried (`!=`, `== ? 0 : 1`, an

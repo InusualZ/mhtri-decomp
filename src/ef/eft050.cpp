@@ -18,11 +18,10 @@
  *   `eft050_rolls_school_0`/`_12`.  `CockpitSharedDb` +0x51A4/+0x51A5 are the two dances
  *   picked on screen 13 (`lobby/lb_companion_ui.cpp` copies them to and from `LbScreen13Work::dance_0x016` and hands
  *   the same pair to `ai_npc_pair_values_get`).
+ * SHAPES. `lb_s13_status_skills_draw` reads the hold rows as a flat `u16` table (`rows[i * 3 + k]`, which keeps retail's base + running
+ *   offset) and `lb_s13_status_skill_name_ids` as the 6-byte `[3]` table (`@sda21`); the row-count test is `(rows + slots[0])[4]` (retail's `add` operand order).
  * FLAGS. eft050_kind_roll takes a scoped `#pragma opt_common_subs off` (retail reloads `tbl->weight` in the loop body).
- * RESIDUALS. 4 partial rows:
- *  - `lb_s13_status_skills_draw`: retail keeps the skill row address as base + offset (`add r25, r29, r30`, frame 0x30)
- *    where ours strength-reduces it to one pointer (frame 0x20); retail reads `lb_s13_status_skill_name_ids` `@sda21`
- *    (a 6-byte table; declaring it `[3]` gives the `@sda21` but scores lower, so the `[6]` spelling stays);
+ * RESIDUALS. 2 partial rows:
  *  - `eft050_fish_appear`: register assignment only (retail: the shared zero in r31, `work` r30, `self` r29);
  *  - `lb_item_box_grid_draw`: the sprite id is a `u16` assigned in an `if`/`else` (retail's `clrlwi r3, r3, 16` after the
  *    merge); a ternary or a cast folds the narrowing away.
@@ -179,11 +178,6 @@ typedef struct EftHoldItem {
     /* +0x0C */ u16 item_id_0x0C;
 } EftHoldItem;
 
-/* One hold row of `lb_s13_status_skills_draw`: the three sprite ids a row draws, left to right. size: 0x6 */
-typedef struct CockpitRow {
-    /* +0x00 */ u16 icons_0x00[3];
-} CockpitRow;
-
 /* One fish kind of the table `eft050_fish_kind_get` addresses by the kind byte: the catch id, the bite strength and nibble
  * count, and the adult scale. size: 0x14 */
 typedef struct Eft050Slot {
@@ -280,7 +274,8 @@ void eft050_fish_kind_set(_EFT* self, MHchar* model);
  * referenced by name, never defined (playbook 29). */
 extern const u16 lb_s13_status_values_sprite_ids[];
 extern const u16 lb_s13_status_skills_sprite_ids[];
-extern CockpitRow lb_s13_status_skill_rows[];
+/* three sprite ids per hold row, left to right */
+extern const u16 lb_s13_status_skill_rows[];
 extern const u16 lb_s13_status_dance_sprite_ids[];
 extern const u16 lb_s13_status_page_sprite_ids[];
 extern const u16 lb_item_box_col_layout_ids[];
@@ -291,7 +286,7 @@ extern const u16 lb_item_box_page_sprite_ids[];
 extern Eft050Slot eft050_fish_kinds[];
 extern const u16 eft050_rolls_school_0[];
 extern const u16 eft050_rolls_school_12[];
-extern const u16 lb_s13_status_skill_name_ids[6];
+extern const u16 lb_s13_status_skill_name_ids[3];
 
 /* The fish tables of this unit's `.data`/`.sdata` (declared until the unit emits its data). */
 extern f32 eft050_bite_speed[];
@@ -382,13 +377,13 @@ extern "C" void lb_s13_status_skills_draw(CockpitPanel* self, const _mh_ivec2_* 
     const u8* slots = lb_entry_id_get(sel);
     draw_font_idx(0x2043, get_player_name_str(sel), 1, pos);
     draw_font_idx_num(0x2044, self->mode_0x14, 1, pos);
-    if (rows[slots[0] + 4] == 0) {
+    if ((rows + slots[0])[4] == 0) {
         draw_font_idx(0x2046, LbStr(0, 0x1C1), 1, pos);
     } else {
-        for (s8 i = 0; i < rows[slots[0] + 4]; i++) {
-            draw_sprite_idx(lb_s13_status_skill_rows[i].icons_0x00[0], pos);
-            draw_sprite_idx(lb_s13_status_skill_rows[i].icons_0x00[1], pos);
-            draw_sprite_idx(lb_s13_status_skill_rows[i].icons_0x00[2], pos);
+        for (s8 i = 0; i < (rows + slots[0])[4]; i++) {
+            draw_sprite_idx(lb_s13_status_skill_rows[i * 3 + 0], pos);
+            draw_sprite_idx(lb_s13_status_skill_rows[i * 3 + 1], pos);
+            draw_sprite_idx(lb_s13_status_skill_rows[i * 3 + 2], pos);
             draw_font_idx(lb_s13_status_skill_name_ids[i], get_item_name_str(slots[i + 1]), 1, pos);
         }
     }

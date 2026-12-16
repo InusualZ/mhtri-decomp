@@ -226,8 +226,8 @@ s32 pl_players_ready_ck(void) {
     }
     if (isServerSelectState() == 0) {
         expected = NetCtrlWk::countValidServerIndexes();
-        flags = pl_res_loaded_flags;
         loaded = 0;
+        flags = pl_res_loaded_flags;
 
         if (flags[0] == 1) {
             loaded = 1;

@@ -60,7 +60,8 @@
  *    count and zenny array base and the reward value swap r26/r28. Regsim found no declaration
  *    order for the two compiler-generated lifetimes.
  *  - `q_result_phase_next`: retail leaves the loop by `bne exit; b top`, ours by `beq top`; `for (;;)`, `while`,
- *    `do-while`, `continue` and a return inside the loop all compile the same.
+ *    `do-while`, `continue`, a return inside the loop and idea 277's `if (c) break; else continue;` all compile the same
+ *    (the exit block is the fall-through, so the pass folds `bne exit; b top` into `beq top`).
  *  - `q_result_time_page_draw`: the row pointer and the rank-kind walk swap r28/r27 (loop-header orders measured).
  *  - `multi_box_grid_clear`: one `mullw` operand order (both operand orders and casts measured equal).
  *   flipcheck: `.text` (the rows above, +4 B) and extabindex differ; `.sbss` emits `multi_box_save_keep`'s 2 bytes of

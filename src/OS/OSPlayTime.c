@@ -12,7 +12,9 @@
  * RESIDUALS. `__OSInitPlayTime`: the target tests the `ESP_DiGetTicketView` result as `== -1017` then `beq` + `b` to the
  *    `__OSGetPlayTime` call, and the second result switch as a linear `0`, `-1017` chain, where the source gives one `bne`
  *    and a compare tree (`bge`) - every switch/if spelling and every Wii compiler measured the same; `__OSPlayTimeAlarmExpired`:
- *    one `mr` scheduled earlier; `__OSGetPlayTime`: the empty-branch shape of the consumption test and a limit reload;
+ *    one `mr` scheduled earlier; `__OSGetPlayTime`: the empty-branch shape of the consumption test (retail `bgt end; beq body; b end` and a dead compare after the
+ *    second `ESP_GetConsumption`; `> 0`/`== 0`/`else`, `< 0`, an inner switch and an empty `if` after the call measured) and the
+ *    r5/r6 swap of the byte offset and the limit value in the kind-4 tail (the value local is read after the kind store; no declaration order moves it);
  *    `__OSPlayTimeFadeCallback`: a callee-saved swap and the order of the two float constants; `__OSWriteExpiredFlag`:
  *    the `li r4,0x3F` / `li r5,0` pair order (declaration order, the permission spelling and pragma probes measured
  *    without effect).  The .sdata2 claim (float 0.995 and the int-to-float bias) is not emitted by name; .sbss differs by
@@ -229,6 +231,7 @@ s32 __OSGetPlayTime(ESTicketView* ticketView, s32* limitKind, u32* limitValue)
     s32 result;
     s32 lastLimit = 0;
     s32 i;
+    u32 value;
 
     if ((u32)ticketView & 0x1F) {
         memcpy(&localView, ticketView, sizeof(ESTicketView));
@@ -265,9 +268,10 @@ s32 __OSGetPlayTime(ESTicketView* ticketView, s32* limitKind, u32* limitValue)
             lastLimit--;
             if (ticketView->limits[lastLimit].kind == 4) {
                 *limitKind = 4;
-                *limitValue = ticketView->limits[lastLimit].value;
+                value = ticketView->limits[lastLimit].value;
+                *limitValue = value;
                 if (consumedCount != 0) {
-                    *limitValue = ticketView->limits[lastLimit].value - consumed[lastLimit].used;
+                    *limitValue = value - consumed[lastLimit].used;
                 }
             } else {
                 *limitKind = 9;

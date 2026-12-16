@@ -5,17 +5,16 @@
  *   .sdata2 0x80798C68-0x80798CF8, extab, extabindex.
  * NAMES. `em034_prog` is a GUESS from `em034_prog_tbl` (0x805B17A8), the first object of the unit's `.data`; the
  *   `.bss` record name is a GUESS (a pair of model-space points).
- * RESIDUALS. Every row is written; 4 partial rows.
+ * RESIDUALS. Every row is written; 3 partial rows.
  *  - `fn_801B4694`: register colouring of the loop index and the narrowed kind (retail compares
  *    `cmplw kind, code`, ours the operands swapped);
- *  - `fn_801B4458`: retail masks the callee's count (`clrlwi r31,r3,24`) after `li r30,0` and the list load, ours
- *    before them (a `u32` count, `& 0xFF` and counting in the `for` init measured the same or worse);
  *  - `fn_801B47A4`: retail's frame is 0x50 against our 0x40 and its loops count with `mtctr`/`bdnz` (1200 B against
  *    1180 B);
  *  - `fn_801B63E8`: retail narrows the chosen motion with `clrlwi r4,r4,16` after the select; a `u16`/`u32`/`s32`
  *    local, a `(u16)` cast and the if-form do not reproduce it.
  *   flipcheck: `.ctors`/`.rodata`/`.sdata`/`.sdata2` claimed, not emitted; `.data`/`.text` short of the claim.
- * SHAPES. `fn_801B4458` steps the seat pointer in the `for` increment (`i++, list++`), which orders `i++` before it as retail does.
+ * SHAPES. `fn_801B4458` steps the seat pointer in the `for` increment (`i++, list++`), which orders `i++` before it as retail does, and
+ *   keeps the callee's count in a `u32` local narrowed in the loop test (`i < (u8)n`), which puts retail's `clrlwi` after the list load.
  * SHAPES. The callees the folded sources declared with different signatures are called through cast macros
  *   (`<name>_cN`, `<name>_viewN`: the same direct call), and the header declarations that disagree are renamed away
  *   around their `#include` (`#define <name> <name>_hidden_<header>`).  `#pragma peephole off` is scoped to the
@@ -253,7 +252,6 @@ extern "C" u32 fn_801B4398(_ENEMY_WORK* work, u32 kind, u32* out) {
  * (or two-point segment midpoint) is nearest the work record's `pos`; 0xFF when the set is empty. */
 extern "C" u8 fn_801B4458(_ENEMY_WORK* self, u8 kind) {
     f32 bestDist;
-    u8 count;
     EmSeatRec* list;
     u8 i;
     f32 dist;
@@ -265,8 +263,8 @@ extern "C" u8 fn_801B4458(_ENEMY_WORK* self, u8 kind) {
     nw4r::math::VEC3 mid;
     nw4r::math::VEC3 a;
     nw4r::math::VEC3 b;
-    count = (u8)fn_801B4398(self, kind, (u32*)&list);
-    for (i = 0; i < count; i++, list++) {
+    u32 n = fn_801B4398(self, kind, (u32*)&list);
+    for (i = 0; i < (u8)n; i++, list++) {
         if (list->code == 1) {
             vec_to_mh_vec3(&a, (Vec*)list->vec_0x04);
             vec_to_mh_vec3(&b, (Vec*)list->vec_0x10);
