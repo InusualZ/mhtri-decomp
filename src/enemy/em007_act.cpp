@@ -295,7 +295,7 @@ void em_mot_speed_set(struct _ENEMY_WORK* self, f32 a);
 u32 em_mot_end_ck(struct _ENEMY_WORK* self);
 f32 em_height_base_get(struct _ENEMY_WORK* self);
 void em_height_set(struct _ENEMY_WORK* self, f32 a);
-void em_move_mode_set(struct _ENEMY_WORK* self, u32 a);
+void em_move_mode_set(struct _ENEMY_WORK* self, u8 a);
 void em_stamina_add(struct _ENEMY_WORK* self, u32 a);
 void em_busy_timer_reset(struct _ENEMY_WORK* self);
 void em_timer_0x81C_arm(struct _ENEMY_WORK* self);
@@ -385,7 +385,7 @@ void em_mot_set_blend(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c, u32 d);
 void em_mot_set_ck(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
 u32 em_mot_end_ck(struct _ENEMY_WORK* self);
 void em_mot_speed_set(struct _ENEMY_WORK* self, f32 a);
-void em_move_mode_set(struct _ENEMY_WORK* self, u32 a);
+void em_move_mode_set(struct _ENEMY_WORK* self, u8 a);
 void em_move_offset_rot_apply(struct _ENEMY_WORK* self, _CP_VECTOR* rot);
 void em_stamina_add(struct _ENEMY_WORK* self, u32 a);
 void em_bait_react(struct _ENEMY_WORK* self);
@@ -2595,7 +2595,7 @@ s32 em_area_leave_ck(struct _ENEMY_WORK* self);
 
 u32 em_act11_wait_ck(struct _ENEMY_WORK* self);
 
-void em_move_mode_set(struct _ENEMY_WORK* self, u32 a);
+void em_move_mode_set(struct _ENEMY_WORK* self, u8 a);
 struct _ENEMY_WORK* em_ally_find(struct _ENEMY_WORK* self, u8 kind, u8 distance_check);
 void em_camera_req(struct _ENEMY_WORK* self, u32 a, u32 b);
 u32 em_flags836_ck(struct _ENEMY_WORK* self, u32 a);

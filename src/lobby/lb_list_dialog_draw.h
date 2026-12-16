@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 /* 0x80214B30 - draws `list` as a framed dialog titled `title` at (x, y), right-aligned when both are 0.  GUESS name. */
-void lb_list_dialog_draw(struct LbList* list, s16 x, s16 y, s8* title, u32 active);
+void lb_list_dialog_draw(struct LbList* list, s16 x, s16 y, s8* title, bool active);
 
 #ifdef __cplusplus
 }

@@ -136,7 +136,7 @@
  *    `clrlwi` copies after the loop-entry test; the `(u8)` casts at the comparisons, the narrow locals, `u8`
  *    parameters in the declarations, and the conversions inside the loop body measure 81-91);
  *  - `em_area_vacant_wait_ck`: `entry` has exactly K = 29 neighbours in the colouring graph, so it stalls and is
- *    coloured before the loop's temporaries (r3 where retail has r5); `em_patrol_step`, `em_owner_slot_update`,
+ *    coloured before the loop's temporaries (r3 where retail has r5); `em_patrol_step`,
  *    `em_part_slot_get`: register allocation `regsim search` finds no order for (`em_patrol_step`: `best` stalls).
  *   flipcheck: `.bss`/`.ctors`/`.data`/`.rodata`/`.sdata` claimed, not emitted; `.sdata2`/`.text`/extab/extabindex
  *   differ from the target (the rows above, and `.sdata2` pooled per literal rather than at the map's addresses).
@@ -182,7 +182,7 @@
  *   against the cast signature.  The `#define <name> <name>_hidden_<header>` renames that remain hide declarations other units
  *   spell differently (`em_eft_fx`, `fn_8011D448`, `em007_act`, `em001_prog`, ...): removing one and aligning the headers to the
  *   definition fails to compile (an `illegal function overloading` or `_CP_VECTOR*` against `u32*`) or costs `em_stamina_regen`
- *   (`em004_act9_call_heal` 100 -> 98.1), `em_area_ck` (`em_parts_refresh` 99.26 -> 98.91) or `em_pl_slot_leaving_ck`.
+ *   (`em004_act9_call_heal` 100 -> 98.1), `em_area_ck` (`em_parts_refresh` 99.26 -> 98.91); (`em_pl_slot_leaving_ck` took the definition's `u8` and lost its rename).
  * SHAPES. `fn_8012D3E0` declares `max` before `i` and narrows the call result in the statement, `max = (u16)get_move_work_max(2)`: the `clrlwi` then
  *            precedes `li r30,0` and `max` takes r31 as retail has it (an `u16` local stores the same value but schedules the `li` first).
  * RESIDUALS. em_team_member_claim: a `u8 area_no` local, `(state_sub & 0xFF)` and a `u32` local all still store the
@@ -239,11 +239,9 @@
 #include "Pl/Pl_master_ck.h"
 #define em_area_ck em_area_ck_hidden_fn_8012BDF4_h
 #define fn_8012D188 fn_8012D188_hidden_fn_8012BDF4_h
-#define em_pl_slot_leaving_ck fn_8012D1A8_hidden_fn_8012BDF4_h
 #define pl_torch_ck fn_8012D7FC_hidden_fn_8012BDF4_h
 #include "enemy/fn_8012BDF4.h"
 #undef pl_torch_ck
-#undef em_pl_slot_leaving_ck
 #undef fn_8012D188
 #undef em_area_ck
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
@@ -615,7 +613,6 @@ extern "C" f32 lbl_80796C90;
 extern "C" f32 lbl_80796C94;
 
 extern "C" u32 em_pl_target_ck(_ENEMY_WORK* enemy, _PLW* work);
-extern "C" s32 em_pl_slot_leaving_ck(u32 index);
 extern "C" s32 fn_8012D188(_ENEMY_WORK* enemy, _PLW* work);
 extern "C" u32 em_busy_ck(_ENEMY_WORK* enemy);
 extern "C" s32 fn_8012CF2C(_ENEMY_WORK* enemy);
@@ -5065,7 +5062,7 @@ extern "C" u32 em_busy_ck(_ENEMY_WORK* enemy)
 }
 
 /* Whether the given player slot is in the "out of action" state; only player 0 is looked at. */
-extern "C" s32 em_pl_slot_leaving_ck(u32 index)
+extern "C" s32 em_pl_slot_leaving_ck(u8 index)
 {
     _PLAYER_ROOT* root;
 

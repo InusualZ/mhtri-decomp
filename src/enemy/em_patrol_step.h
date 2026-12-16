@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void em_patrol_step(struct _ENEMY_WORK* self, s32 a);
+u32 em_patrol_step(struct _ENEMY_WORK* self, u8 a);
 #ifdef __cplusplus
 }
 #endif

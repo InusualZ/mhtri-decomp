@@ -225,7 +225,7 @@ u32 color_lerp(u32, u32, u8, f32, f32);/* 0x802E270C hud/layout.cpp */
 f32 sqrt_f32(s32, s32, f32);
 void drawshape_set_corner_colors(u32, s32, s32, u32);   /* 0x80053960 fn_8004CAD8.cpp */
 void drawshape_set_offset_ivec2(s16*);                  /* 0x80054178 fn_8004CAD8.cpp */
-void quest_gauge_update(void*, s32);           /* 0x802E796C hud/cockpit_quest.cpp */
+void quest_gauge_update(void*, u8);            /* 0x802E796C hud/cockpit_quest.cpp */
 void quest_gauge_draw(void);                 /* 0x802E7FA0 hud/cockpit_quest.cpp */
 void quest_targets_update_b(void*);                /* 0x802E8C8C hud/cockpit_quest.cpp */
 void quest_marker_arm(void);                 /* 0x802E8E64 hud/cockpit_quest.cpp */

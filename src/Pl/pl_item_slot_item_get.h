@@ -18,7 +18,7 @@ u16 pl_item_slot_find(_PLW* plw, u16 item);
 /* 0x80274B20: the icon kind of `item` from the item/kind pair table, 0xFF when absent. */
 u8 pl_item_icon_kind_get(u16 item);
 /* 0x8027993C: the next (`forward`) or previous item slot on item page 2, 0xFF otherwise. */
-u16 pl_item_slot_next_get(_PLW* plw, u16 slot, s32 forward);
+u16 pl_item_slot_next_get(_PLW* plw, u16 slot, u8 forward);
 /* 0x8027A4EC: whether the player is in an aiming act. */
 u32 pl_aim_act_ck(_PLW* plw);
 /* 0x8027AC18: whether the player's item menu byte (+0x5BB) is set. */

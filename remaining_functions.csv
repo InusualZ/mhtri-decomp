@@ -233,7 +233,6 @@ size_bytes,unit,function,match_percent,address
 320,Pl/pl_act,pl_area_spot_valid_ck,97.375,0x80278310
 320,RVLGX/GXBump,GXSetIndTexMtx,82.55,0x804B8F70
 320,WPAD/WPADHIDParser,wpadReportAck,99.6875,0x804F4F10
-320,stage/stg_w,stage_eft_strips_spawn,97.25,0x802B414C
 324,SEQ/seq,SEQSetState,98.8889,0x804DD870
 324,ef/eft013_fx,fn_80107640,99.0123,0x80107640
 324,enemy/em_kind,fn_8013CAA0,98.7037,0x8013CAA0
@@ -438,7 +437,6 @@ size_bytes,unit,function,match_percent,address
 616,ai/ai_npc,ai_npc_step4_arm,98.8961,0x802C3178
 616,ef/eft041,eft041_move,98.474,0x8030681C
 616,menu/menu_friendlist,movie_page04_split_draw,98.7013,0x80442774
-624,enemy/em_common,em_owner_slot_update,99.8718,0x801252DC
 624,homebutton/hbm_text_panel,hbmPanelReset,97.7885,0x8054690C
 624,lobby/lb_quest_screen,quest_net_kill_apply,99.3526,0x803A9B7C
 624,lobby/lb_quest_ui,lb_kitchen_open,96.5256,0x8038F4D8

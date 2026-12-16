@@ -100,7 +100,7 @@ f32 calcVecDistXZ(const void* a, const void* b);
 void em_attack_done_set(struct _ENEMY_WORK* self);
 void em_ground_snap(struct _ENEMY_WORK* self);
 void eft_rot_vec_copy(_CP_VECTOR* dst, const _CP_VECTOR* src);
-u32 quest_sub_state_end_ck(u32 a);
+s32 quest_sub_state_end_ck(s32 flag);
 void em_move_vec_set(struct _ENEMY_WORK* self, void* vec);
 void em_attack_start(struct _ENEMY_WORK* self);
 

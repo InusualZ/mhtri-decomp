@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* Draws one item cell: icon, name and count, lit when active and dimmed on request. */
-void menu_item_cell_draw(struct _mh_ivec2_* pos, u16 id, s16 count, s32 has, s32 active, s32 dim);
+void menu_item_cell_draw(struct _mh_ivec2_* pos, u16 id, s16 count, bool has, bool active, bool dim);
 
 #ifdef __cplusplus
 }

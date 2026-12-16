@@ -89,7 +89,7 @@ void em_move_vec_set(struct _ENEMY_WORK* self, void* vec);
  * 0/0); the body compares r4 against `self->+0x43B`. */
 void em_motion_kind_set(struct _ENEMY_WORK* self, u32 mode, u32 value);
 /* 0x80131FA0 - r3 (`self`) and r4 (the scalar the motion modes pass: 80). */
-void em_max_hp_set(struct _ENEMY_WORK* self, u32 a);
+void em_max_hp_set(struct _ENEMY_WORK* self, s32 a);
 /* The effect-slot step band the per-action state machines drive the motion through; the signatures are the call
  * sites' (each is a leaf this unit never re-enters). */
 /* `em_mot_speed_set` is deliberately NOT declared here: it is one of the 0x8012F symbols whose C

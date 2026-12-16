@@ -18,6 +18,7 @@ extern "C" {
 /* The record `enemy_data_find` returns lives in `enemy/ENEMY_DATA.h` (rule 1: one home
  * for the type, now that a second unit reads it). */
 #include "enemy/ENEMY_DATA.h"
+#include "enemy/em_part_spot_nearest_get.h" /* em_part_spot_nearest_get: the owner's declaration */
 
 /* The user-data accessor record `enemy/fn_80138074.c` reconstructs: the vtable at +0 (emitted by the
  * other TU, `lbl_805A6D28`), the enemy work at +4, a flag word at +8.  size: 0x0C */
@@ -51,7 +52,6 @@ void fn_801678A0(struct _ENEMY_WORK* self);
 void fn_80167968(struct _ENEMY_WORK* self);
 
 /* ---- enemy-band callees owned by other registered units ---- */
-u32 em_part_spot_nearest_get(struct _ENEMY_WORK* self, const void* src, nw4r::math::VEC3* dst, u32 a);
 void em_move_target_set(struct _ENEMY_WORK* self, u8 point, u8 mode, f32 speed);
 void em_action_finish(struct _ENEMY_WORK* self);
 void em_act_arm_unless_down(struct _ENEMY_WORK* self, u8 a, u8 b);
@@ -75,7 +75,7 @@ void em_mot_set(struct _ENEMY_WORK* self, s32 motion, s32 start, s32 frame);
 void em_mot_set_ck(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
 u32 em_mot_end_ck(struct _ENEMY_WORK* self);
 f32 em_fall_height_get(struct _ENEMY_WORK* self);
-void em_move_mode_set(struct _ENEMY_WORK* self, u32 a);
+void em_move_mode_set(struct _ENEMY_WORK* self, u8 a);
 void em_fall_start(struct _ENEMY_WORK* self, f32 lift);
 void em_motion_kind_set(struct _ENEMY_WORK* self, u32 a, u32 b);
 void em_frame_flag_set(void);

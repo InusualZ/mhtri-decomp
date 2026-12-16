@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 /* 0x800F69A0 - hands the assigned effect slots `ids` of list `list` to the effect resources. */
-void eft_pro_slot_list_set(u8 group, struct StageEftEntry* list, u8* ids);
+void eft_pro_slot_list_set(u32 group, struct StageEftEntry* list, u8* ids);
 
 /* 0x800F69B8 - releases every loaded stage effect resource. */
 void eft_res_stage_release_all(void);

@@ -321,6 +321,8 @@
 #include "userdata_item/userdata_pl_look_set.h"
 #include "vs_user_name_copy.h"
 #include "sound/fn_800D7F54.h"         /* se_handle_clear (rule 2) */
+#include "ef/eft052.h"                /* hud_item_msg_push (rule 2) */
+#include "lobby/lb_event_request.h"   /* lb_event_request (rule 2) */
 #include "Network/network_pat_control.h" /* NetCtrlWk, isServerSelectState (rule 2) */
 #include "mh3_pad/system_w.h"          /* system_w (rule 2) */
 
@@ -1108,9 +1110,9 @@ namespace s_8026BA1C {
 
 /* Unmangled map names: `extern "C"` so the compiler emits the map's spelling. */
 extern "C" {
-void fn_8026A618(_PLW* self, u32 id);
-u32 pl_part_flag_ck(_PLW* self, u32 id);
-void fn_8026A678(_PLW* self, u32 id);
+void fn_8026A618(_PLW* self, s32 id);
+u32 pl_part_flag_ck(_PLW* self, s32 id);
+void fn_8026A678(_PLW* self, s32 id);
 u32 pl_id_bit_ck(_PLW* self, u32 id);
 u32 fn_8026B99C(_PLW* self);
 u32 fn_8026B934(_PLW* self);
@@ -2955,7 +2957,7 @@ extern f32 lbl_8079A07C;
 extern "C" {
 void equip_record_copy(_EQUIP*, _EQUIP*);
 u32 fn_8026FFBC(_PLW*);
-u32 fn_80273ED8(_PLW*, int, s8);
+u32 fn_80273ED8(_PLW*, int, s32);
 
 int fn_802753E4(_PLW*, u16);
 void pl_equip_refresh(_PLW*);
@@ -2976,7 +2978,7 @@ s32 pl_equip_model_id_get(_PLW*, _EQUIP*);
 u32 pl_item_icon_kind_get(u16);
 void equip_columns_skills_get(_EQUIP*, u16*, s8*, u8*);
 void* memset(void*, int, u32);
-u16 pl_item_slot_next_get(_PLW*, u16, int);
+u16 pl_item_slot_next_get(_PLW*, u16, u8);
 void pl_held_item_refresh(_PLW*);
 u8* GetItemData__FUs(u16);
 u16 pl_item_slot_find(_PLW*, u16);
@@ -6213,7 +6215,7 @@ namespace s_80276B58 {
 extern "C" void eft_rot_vec_copy(_CP_VECTOR*, void*);
 extern "C" f32 vec3_distance(void*, void*);
 extern "C" u32 stage_map_kind_get(u8);
-extern "C" u32 fn_802753E4(_PLW*, s32);
+extern "C" u32 fn_802753E4(_PLW*, u16);
 extern "C" void fn_80278D1C(_PLW*);
 } /* namespace s_80276B58 */
 
@@ -8059,7 +8061,6 @@ extern "C" void fn_8027B358(_PLW* self)
     }
 }
 
-extern "C" s32 pl_item_room_get(_PLW*, u16, s32);
 
 /* 0x8027B0BC: steps the handling-direction state machine - an 8-way direction on a five-row grid of
  * stored action entries - from the pad edge events. */
@@ -8363,9 +8364,9 @@ struct _MOVE_WORK {
 namespace s_80276B58 {
 
 
-extern "C" void pl_act_add_hold_gauge(_MOVE_WORK*, s32);
-extern "C" void pl_defense_up_mark(_MOVE_WORK*, s32, s32);
-extern "C" void fn_8027D6C0(_MOVE_WORK*, s32, s32);
+extern "C" void pl_act_add_hold_gauge(_MOVE_WORK*, s16);
+extern "C" void pl_defense_up_mark(_MOVE_WORK*, u8, s16);
+extern "C" void fn_8027D6C0(_MOVE_WORK*, u8, s16);
 
 /* 0x8027D0D4: applies one scripted action to every move-work record of type 2 whose kind byte matches
  * `arg0` - the per-action clamps and the state-helper calls of the attack/critical chain. */
@@ -8984,8 +8985,6 @@ extern "C" void pl_motion_stick_move(_PLW* self, u16 motion, u8 mode)
 /* The callees of the bodies below, under the map's spellings. */
 extern "C" void hit_flag_set__FP6_HIT_WUl(void*, u32);
 extern "C" void hit_flags_clear(void*);
-extern "C" void hud_item_msg_push(s32, s32, s32);
-extern "C" void lb_event_request(s32);
 extern "C" u16 ran_suu__Fl(s32);
 extern "C" void item_pair_copy(void*, void*);
 extern "C" u32 fn_80274DCC(_PLW*, u8);

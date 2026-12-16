@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* 0x8004B7B0 - how many more of item `id` the `count` slots of `slots` can take. */
-s32 item_slots_room_get(u16 id, struct IdValue* slots, u16 count);
+s32 item_slots_room_get(u16 id, struct IdValue* slots, s32 count);
 
 #ifdef __cplusplus
 }

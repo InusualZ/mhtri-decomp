@@ -104,7 +104,7 @@ void pl_sharpness_add(struct _PLW* self, s16 motion, u8 a);
 
 /* The act entry and frame step call these: 0x8027AC2C is the act's status-block store, 0x80278BE4 the act tail
  * the frame step falls into. */
-void pl_shell_ids_set(struct _PLW* self, u32 a, u32 b);
+void pl_shell_ids_set(struct _PLW* self, u8 a, u8 b);
 void pl_ride_down_set(struct _PLW* self);
 
 /* 0x80277974 - the shared attack set-up the shell band's `fn_80284204` fills its attack entry with

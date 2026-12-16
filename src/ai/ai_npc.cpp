@@ -200,11 +200,11 @@ extern f32 lbl_8079A6B8;
 /* The motion band's shared helpers (this unit's own, 0x802D2904-0x802D9D30), declared ahead of their
  * definitions in the call sites' own argument shapes; `ai_npc_talk` is not written yet. */
 void ai_npc_motion_set(struct _AINPC_W* self, u32 motion, s32 param, u32 flag);
-void ai_npc_motion_change(struct _AINPC_W* self, u32 motion, s32 param, u32 flag);
+void ai_npc_motion_change(struct _AINPC_W* self, s32 motion, s32 a, s32 b);
 u32 ai_npc_motion_end_ck(struct _AINPC_W* self);
 u32 ai_npc_frame_ck(struct _AINPC_W* self, u32 flag, f32 low, f32 high);
-void ai_npc_variant_set(struct _AINPC_W* self, u32 variant);
-void fn_802D2ABC(struct _AINPC_W* self, u32 flag, u16 a, u16 se);
+void ai_npc_variant_set(struct _AINPC_W* self, u8 variant);
+void fn_802D2ABC(struct _AINPC_W* self, s32 motion, s32 step, s32 gauge);
 void ai_npc_base_state_set(struct _AINPC_W* self, u32 state);
 u32 ai_npc_flag_ck(struct _AINPC_W* self, u32 flag);
 void fn_802D2B88(struct _AINPC_W* self, u32 flag);
@@ -238,7 +238,7 @@ void fn_802D3CCC(struct _AINPC_W* self, u32 a);
 void fn_802D3CD4(struct _AINPC_W* self, u32 a);
 void fn_802D3CFC(struct _AINPC_W* self, u32 a);
 void fn_802D29B8(struct _AINPC_W* self, u32 a);
-void ai_npc_variant_set(struct _AINPC_W* self, u32 a);
+void ai_npc_variant_set(struct _AINPC_W* self, u8 variant);
 u32 ai_npc_frame_ck(struct _AINPC_W* self, u32 a, f32 b, f32 c);
 void fn_802D2B88(struct _AINPC_W* self, u32 a);
 void fn_802D2B98(struct _AINPC_W* self, u32 a);

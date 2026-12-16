@@ -167,7 +167,7 @@ void em_parts_damage_ck(_ENEMY_WORK* self);
 void em_act_effect_ck(_ENEMY_WORK* self);
 void em019_part_flag_set(_ENEMY_WORK* self, u32 flag);
 u32 em019_ally_wait_ck(_ENEMY_WORK* self, u8 near);
-void em_move_mode_set(_ENEMY_WORK* self, u32 a);
+void em_move_mode_set(_ENEMY_WORK* self, u8 a);
 
 void em019_work_clear(_ENEMY_WORK* self);
 void em019_init(_ENEMY_WORK* self, u8 mode);

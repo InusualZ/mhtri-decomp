@@ -23,7 +23,7 @@ s32 lb_panel_msg_draw(s32 panel, s16 id);
 s32 lb_panel_yes_no_draw(s32 panel, s32 sel);
 /* 0x802159F0 - the page arrows of layout `panel`: page `page` of `count`, lit by the page-step `flags`, dimmed
  * unless `active`.  GUESS name. */
-s32 lb_page_arrow_draw(s32 panel, s16 page, s16 count, u16 flags, u32 active);
+void lb_page_arrow_draw(u16 panel, s16 page, s16 count, u16 x, s32 active);
 /* 0x80217934 - closes the lobby panel (a tail call into 0x802178B8 with 0).  GUESS name. */
 void lb_panel_close(void);
 /* 0x802146F0 - fills the choice box `menu` from its template `def`, with the disabled-row mask `disabled`.  GUESS. */

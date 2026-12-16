@@ -12,7 +12,7 @@ extern "C" {
 void camera_arena_mode_req(void);
 
 /* requests camera quake `kind`. */
-void camera_quake_req(s32 kind);
+void camera_quake_req(u8 kind);
 
 #ifdef __cplusplus
 }

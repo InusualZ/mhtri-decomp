@@ -46,7 +46,7 @@
  *     its id buffer size (0x28) is read from the frame.
  *   - stage_part_scatter_step: retail keeps `part + k * 12` live across mhchar_res_node_get, ours
  *     re-derives it after the call.
- *   - stage_eft_strips_spawn (the two hoisted float constants swap f30/f31), stage_part_bodies_set (r27..r29
+ *   - stage_part_bodies_set (r27..r29
  *     permuted), stage_area_model_load_req, stage_part_joints_hide, stage_parts_check, stage_area_timer_arm:
  *     register allocation and scheduling.
  * SHAPES.
@@ -90,6 +90,8 @@
  *            (r37 r4/r0, r38 r0/r3, r40 r3/r4); `1u`, `bit <<= index` and an `s32 bit` do not move them.
  * SHAPES. `stage_area_colour_update` keeps the fog's range and colour as separate locals (`colour`, `end`, `start`, then the 4-byte
  *   fog handle `fog`, then `handle`), the outputs of `fn_8007A1B8`; one `StageFogRec fog` put the frame slots 4 B off.
+ * SHAPES. `stage_eft_strips_spawn` compares against the literal `0.0f` (no `limit` local): the local made the compiler hoist the
+ *   0.0f before the int-to-float constant and swap f30/f31.
  * SHAPES. `stage_parts_seat` declares `j` and `part` first at function scope (regsim plan 1).
  */
 
@@ -4034,7 +4036,6 @@ Vec stg_eft_strip_points[4] = {
 extern "C" void stage_eft_strips_spawn(StageWork* st)
 {
     nw4r::math::VEC3 pos;
-    f32 limit;
     s32 i;
     f32* strip;
     u8* slot;
@@ -4042,8 +4043,7 @@ extern "C" void stage_eft_strips_spawn(StageWork* st)
     if (st->mapno == 0xA && st->areano == 1) {
         strip = stg_eft_strip_frames;
         slot = (u8*)stg_eft_strip_points;
-        limit = 0.0f;
-        for (; strip[0] > limit; strip += 3, slot += 0x0C) {
+        for (; strip[0] > 0.0f; strip += 3, slot += 0x0C) {
             for (i = 0; (f32)i < strip[2] / strip[1]; i++) {
                 f32 frame = strip[0] + (f32)i * strip[1];
                 if (mhchar_frame_check((void*)st->chars[0], 0, 0, frame, 0.0f) != 0) {

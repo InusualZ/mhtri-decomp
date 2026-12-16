@@ -493,7 +493,7 @@ struct PlayerPad;
 extern "C" {
 void lb_npc_walk_blend_set(_PLW* plw, s16 frames);
 void lb_npc_act_req(_PLW* self, u32 kind, s32 act, s32 flags);
-s32 lb_npc_act_busy_ck(u8 kind, u16 act);
+s32 lb_npc_act_busy_ck(u32 kind, u32 act);
 void lb_npc_net_flag_on(void);
 void lb_npc_net_flag_off(void);
 void lb_pad_input_flush(struct PlayerPad* pad);

@@ -410,7 +410,7 @@ s32 lb_panel_yes_no_draw(s32, s32);
 s32 lb_cursor_prompt_draw(u8, s16 *);
 s32 lb_button_prompt_draw(s32, s16 *);
 #ifndef MHTRI_LOBBY_LB_LIST_INIT_H
-s32 lb_page_arrow_draw(s32, s16, s16, u16, u32);
+void lb_page_arrow_draw(u16, s16, s16, u16, s32);
 #endif
 s32 lb_points_draw(s32);
 #ifndef MHTRI_LOBBY_LB_LIST_INIT_H

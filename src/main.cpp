@@ -275,7 +275,7 @@ extern "C" void fn_804E8D40(void);
 extern "C" u32 VIGetTvFormat(void);
 extern "C" void OSPanic(const char* file, int line, const char* msg, ...);
 extern "C" void OSReport(const char* fmt, ...);
-extern "C" void GXAdjustForOverscan(void* src, void* dst, u32 offset, u32 size);
+extern "C" void GXAdjustForOverscan(void* src, void* dst, u16 offset, u16 size);
 extern "C" void render_mode_copy(GXRenderModeObj* dst, GXRenderModeObj* src);
 extern "C" u32 GXInit(void* base, u32 size);
 extern "C" void GXSetViewportJitter(f32, f32, f32, f32, f32, f32);

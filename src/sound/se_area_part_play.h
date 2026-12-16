@@ -9,7 +9,7 @@
 extern "C" {
 
 /* 0x800DCFEC - plays the part-break sound of part `index` at `pos`. */
-void se_area_part_play(u8 index, nw4r::math::VEC3* pos);
+void se_area_part_play(u32 index, nw4r::math::VEC3* pos);
 
 }
 #endif

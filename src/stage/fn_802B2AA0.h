@@ -202,7 +202,7 @@ extern "C" s32 fn_8007A1B8(const void* a, s32 b, void* c, void* d, s32 e, s32 f,
 extern "C" void my_player_no_set(s8 value);  /* s8 is the owner's spelling (the argument
  * narrows with `extsb` in retail); `ef/fn_800CDB2C.h` declares it the same way. */
 extern "C" void fn_800DD38C(void);
-extern "C" u32 mhchar_frame_check(void* chr, s32 a, s32 b, f32 c, f32 d);
+extern "C" u32 mhchar_frame_check(void* chr, u16 a, u16 b, f32 c, f32 d);
 extern "C" f32 lb_item_list_step_get(void);  /* f32, the owner's return type (`lobby/lb_menu_pos_tbl.cpp`): retail converts it with `__cvt_fp2unsigned` */
 extern "C" f32 lb_item_list_depth_get(u32 index);
 extern "C" s32 getItemListSelection(void);
@@ -244,7 +244,7 @@ extern "C" nw4r::math::VEC3 get_camera_target_pos(void);
 extern "C" u32 camera_underwater_ck(void);
 extern "C" void camera_view_apply(s32 a, StageAreaObj* area, void* vec, f32 pitch, f32 span);
 extern "C" void camera_view_angles_update(StageAreaObj* area);
-extern "C" void camera_quake_req(s32 kind);
+extern "C" void camera_quake_req(u8 kind);
 extern "C" void camera_quake_update(StageAreaObj* area, u8 kind);
 extern "C" void light_dir_set(nw4r::math::VEC3* vec);
 extern "C" void lb_sub12_send(u8 index);

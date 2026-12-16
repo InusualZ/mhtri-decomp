@@ -604,7 +604,7 @@ s32 userdata_item_total_count(LbItemDb* db, u16 id);
 s32 item_slots_room_get(u16 id, void* slots, s32 count);
 s32 item_pair_index_find(u16 id, IdValue* base, s32 count);
 s32 item_take(u16 id, s16 a, void* p, s32 b, s32 c, s32 d);
-void userdata_pouch_item_give(LbItemDb* db, u16 id, s16 a, u8 side, s32 b);
+void userdata_pouch_item_give(LbItemDb* db, u16 id, s16 a, u8 side, u8 b);
 s32 item_pair_clear(void* p);
 s32 item_slots_store(void* dst, u16 count, u16 id, s16 v, void* tmp);
 s32 item_box_slot_take(IdValue* slots, u16 index, s16 delta);
@@ -6021,9 +6021,9 @@ void lb_box_combine_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor)
     _mh_ivec2_ frame;
     _mh_ivec2_ pos;
     const u16* table;
-    s32 has;
-    s32 active;
-    s32 dim;
+    bool has;
+    bool active;
+    bool dim;
 
     get_lsp_data(0x1B36, &frame);
     draw_sprite_anim_ary(get_menu_lsp_tbl(0x36), cursor->blend_0x20, &frame);
