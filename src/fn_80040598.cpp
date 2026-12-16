@@ -50,13 +50,12 @@
  *     them after the merge above.  `kbd_init` and `kbd_open` need `#pragma peephole off` (scoped around the
  *     two): the dump's peephole-forward pass turns the entry `rlwinm r,r3,0,24,31` of the `u8` parameter into
  *     `mr`, which drops the mask retail keeps in front of the indirect call.
- *   - `fn_80040598` (276 B target / 280 B ours): one extra `b`.  The target compares 0xFF, 3, 4, reaches
- *     its default body by fall-through and places case 3 then case 0xFF after it; MWCC lays the bodies
- *     out in case-label order, so the default body needs a jump (default-first source order flips the
- *     compare order to 3, 0xFF, 4; an `if` chain interleaves the compares).  Passing `end` as
- *     `RSOLinkList`'s `bss` argument gives the target's r5/r4 colouring.  `switch (mode & 0xFF)` is what reproduces the target's `clrlwi` + `cmplwi` pair - a
- *     plain `switch (mode)`, an `if`/`else if` chain on `mode & 0xFF` (276 B, but 84 %) and `-O4,p
- *     -func_align 4` were all measured worse; `-O4,p` costs this function 22 points and drops
+ *   - `fn_80040598` (276 B, 100 %): the compare chain is 0xFF, 3, 4 with the bodies laid out default, 3, 0xFF.  The 0xFF
+ *     test is its own `if (... != 0xFF) { switch } else { 0xFF body }` (a switch lays its bodies out in case-label order,
+ *     which cannot put the 0xFF body last behind a 0xFF-first chain).  Passing `end` as
+ *     `RSOLinkList`'s `bss` argument gives the target's r5/r4 colouring.  `mode & 0xFF` is what reproduces the target's
+ *     `clrlwi` + `cmplwi` pair - a plain `switch (mode)`, an `if`/`else if` chain on `mode & 0xFF` (276 B, but 84 %) and
+ *     `-O4,p -func_align 4` were all measured worse; `-O4,p` costs this function 22 points and drops
  *     `CntSdRsoTerminate` from 100 % to 84.3 %, so `-O3 -inline noauto` stands.
  *
  * Inventory, addresses and sizes: `python tools/units/ledger.py unit fn_80040598.cpp`.
@@ -66,11 +65,7 @@
  *   0x807947C4, written only here: the aligned BSS end for load modes 3 and the default).
  * DATA. `.sbss` 0x807947C4..0x807947C8 is this unit's (sole referencer); 0x807947B4..0x807947D0's other
  *   words are read by `mh3_pad.cpp` too and stay unclaimed.
- * RESIDUALS. `fn_80040598`'s switch: retail's compare chain is 0xFF, 3, 4 with the bodies laid out default, 3, 0xFF; the
- *            compares follow the source's case order and the bodies too, so all 24 label orders were measured: 4, default, 3,
- *            0xFF has retail's bodies (compare chain 4, 3, 0xFF; 99.83), default, 0xFF, 3, 4 has retail's chain with the
- *            two branch targets swapped (99.86, kept).
- * SHAPES. `fn_80040598` lists its cases as default, 0xFF, 3, 4.
+ * SHAPES. `fn_80040598` tests 0xFF first with an `if`, then switches over default, 3, 4 (the 0xFF body last).
  */
 
 #include "types.h"
@@ -125,19 +120,20 @@ extern "C" void* fn_80040598(const char* path, void* buffer, u32 mode)
     if (bssSize != 0) {
         end = ALIGN32((u32)buffer + size);
 
-        switch (mode & 0xFF) {
-        default:
-            lbl_807947C0 = ALIGN32(end + bssSize);
-            rso_overlay_bss_end = ALIGN32(end + bssSize);
-            break;
-        case 0xFF:
+        if ((mode & 0xFF) != 0xFF) {
+            switch (mode & 0xFF) {
+            default:
+                lbl_807947C0 = ALIGN32(end + bssSize);
+                rso_overlay_bss_end = ALIGN32(end + bssSize);
+                break;
+            case 3:
+                rso_overlay_bss_end = ALIGN32(end + bssSize);
+                break;
+            case 4:
+                break;
+            }
+        } else {
             lbl_807947B8 = ALIGN32(end + bssSize);
-            break;
-        case 3:
-            rso_overlay_bss_end = ALIGN32(end + bssSize);
-            break;
-        case 4:
-            break;
         }
     }
 

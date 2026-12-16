@@ -29,7 +29,7 @@
  *   before the test (retail masks the index before the capacity).
  * RESIDUALS. register allocation or scheduling only (no source shape found): item_box_take, item_box_store,
  *   userdata_equip_box_set/add/add_new, userdata_new_game_init (the arena-row loop's
- *   registers and the flag-bit loop's test), item_room_get/item_room_or_full_get (retail keeps the found count in r31).
+ *   registers and the flag-bit loop's test).
  *   `userdata_pl_look_set`'s second slot loop steps `i++, slots++` in the `for` header (retail increments the index first).
  *   face_spr_draw / face_spr_add: retail leaves each search loop straight into the draw/queue code (a goto-shaped
  *   exit rule 8 forbids); the loop-then-test form keeps the counter live (+32 B / +12 B).
@@ -42,8 +42,9 @@
  *   retail's `lis`/`addi` before the first `lhz`.
  * FLAGS. scoped `#pragma optimization_level 4` around userdata_equip_box_add_new; `(u16)userdata_box_capacity(...)`
  *        casts on the capacity argument (item_box_store) drop the `mr r0,r3` temp.
- * RESIDUALS. item_room_get: retail returns the match path through the shared `mr r3,r31` tail (`subf r31,...`), ours
- *            returns `subf r3` directly; `room = ...; return room` is unchanged and a flag with `break` scores 89.35.
+ * SHAPES. `item_room_get` and `item_room_or_full_get` search the table in a `static inline` helper that returns the found
+ *   room from inside the loop (retail's found path joins the `mr r3,r31` tail past the cap load); the second keeps the
+ *   record id in a `u16` local so the empty counter takes r5.
  * RESIDUALS. userdata_equip_box_add: regsim's EXACT plan folds the `user + i * 12` intermediate (r40) into `rec`;
  *            retail adds in place (`add r31,r28,r0; addi r31,r31,3584`); a block-local `rec` scores 98.66.
  * SHAPES. `userdata_item_consume` negates the amount into the parameter (`delta = -delta`) before the call that negates it back, which
@@ -1463,51 +1464,63 @@ extern "C" s16 userdata_item_consume(Q_UserData* user, u16 id, s16 delta)
 }
 
 /* The room a table has for item `id`: the item's cap less the count held, or the cap when it holds none. */
+static inline s32 item_room_table_search(const ItemDataRecord* data, u16 id, const IdValue* table, s32 count)
+{
+    s32 i;
+
+    for (i = 0; i < count; i++, table++) {
+        if (table->id == id) {
+            return data->max_num_0x003 - table->value;
+        }
+    }
+    return data->max_num_0x003;
+}
+
 extern "C" s32 item_room_get(u16 id, const IdValue* table, s32 count)
 {
     s32 room = 0;
     ItemDataRecord* data;
-    s32 i;
 
     if (id != 0) {
         data = GetItemData(id);
         if (data != NULL) {
-            for (i = 0; i < count; i++, table++) {
-                if (table->id == id) {
-                    return data->max_num_0x003 - table->value;
-                }
-            }
-            room = data->max_num_0x003;
+            room = item_room_table_search(data, id, table, count);
         }
     }
     return room;
 }
 
 /* The same, but 0xFF (no room) when the table holds neither the item nor an empty record. */
+static inline s32 item_room_or_full_search(const ItemDataRecord* data, u16 id, const IdValue* table, s32 count)
+{
+    s32 empty = 0;
+    s32 i;
+    u16 cur;
+
+    for (i = 0; i < count; i++, table++) {
+        cur = table->id;
+        if (cur == id) {
+            return data->max_num_0x003 - table->value;
+        }
+        if (cur == 0) {
+            empty++;
+        }
+    }
+    if (empty == 0) {
+        return -1;
+    }
+    return data->max_num_0x003;
+}
+
 extern "C" s32 item_room_or_full_get(u16 id, const IdValue* table, s32 count)
 {
     s32 room = 0;
     ItemDataRecord* data;
-    s32 empty;
-    s32 i;
 
     if (id != 0) {
         data = GetItemData(id);
         if (data != NULL) {
-            empty = 0;
-            for (i = 0; i < count; i++, table++) {
-                if (table->id == id) {
-                    return data->max_num_0x003 - table->value;
-                }
-                if (table->id == 0) {
-                    empty++;
-                }
-            }
-            if (empty == 0) {
-                room = -1;
-            } else {
-                room = data->max_num_0x003;
-            }
+            room = item_room_or_full_search(data, id, table, count);
         }
     }
     return room;

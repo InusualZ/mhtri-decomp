@@ -24,18 +24,14 @@
  *   `menu_pad_map_set`, `menu_yes_no_draw`, `draw_sprite_blink` (alpha scaled by `cockpit_blink_get`),
  *   `menu_item_pages_resort` (re-sorts the pages and re-points the pick and the selected slot), `MenuRowLayout`.
  * RESIDUALS. GetMenuFontColor: the same conditional-return merge (retail `bne` over a separate `blr`, ours `bnelr`, 108 B against 104 B); the pragma sweep does not move it. The inner test is written `if (b != 1) return 0xC3C3C3FF; return 0xF0F0F0FF;` (the F0 arm first, `beqlr`; +0.15 points against the else form's C3-first `bnelr`; `?:`, switch, color local and braces-less else measure equal or lower).
- * RESIDUALS. 9 rows below 100 %, register allocation or branch layout only:
+ * RESIDUALS. 5 rows below 100 %, register allocation or branch layout only:
  *  - `menu_list_fill`: retail keeps the call result unextended (`mr r28,r3`; the owner header's `s8 my_player_no` adds an `extsb`, and `s32` there is
  *    90.0 -> 90.9 here but regresses 14 camera/lobby callers, so the header stays; index as s32/s16/u16/s8 all measured the same; u8/u32
  *    move it to `clrlwi`/`extsb`); `self` and the record pointer in r29/r30 swapped (no declaration order moves it); retail's
  *    `id` stays unextended in r5 with a separate `extsb r0,r5` temp, ours keeps the extended copy (`id = (s8)(id + 1)` and the
  *    second loop's own `s8 i` counter with `rec` in the for-increment gave 90.0 -> 94.73 and the size, 528 B; an `s32 id` with
  *    `(s8)id` compares 96.4 but is 4 B long, plain `id++` 84.9);
- *  - `menu_scroll_init`: retail `blt`+`b` around the `rows` copy, ours one `bge` (116 vs 120 B; if, ternary and
- *    empty-then forms measured the same);
  *  - `GetMenuFontColor`: retail keeps the inner `if (b == 1)` as `bne` + `blr`, MWCC folds it into a conditional return;
- *  - `menu_choice_window_draw`, `menu_entry_window_draw`: retail tests the entry colour with `beq` over a `b`, ours one
- *    `bne` (4 B each), plus register order;
  *  - `draw_sprite_blink`: the scaled byte is its own `u16` and the high part is cleared in place and re-added
  *    (`color &= 0xFFFFFF00; color += scaled`: 94.05 -> 99.76); only the `mullw` operand order differs (retail
  *    `byte * alpha`, ours `alpha * byte`; swapping the product, a `u32` scaled and an `s32` alpha measured equal or worse);
@@ -46,6 +42,8 @@
  *    `menu/menu_select_window_draw.h` still carries `menu/menu_combo.cpp`'s call-site view and is not included here.
  *   `menu/menu_item.cpp` and `menu/menu_combo.cpp` still declare `menu_slot_*`, `menu_item_slot_accepts`, `menu_list_*`,
  *   `menu_cursor_column_step`, `menu_choice_window_draw` and `fn_802A9BCC` (`menu_item_pages_resort`) themselves.
+ * SHAPES. A branch pair `beq then; b end` is an if/else whose other arm is a re-read of what the test just loaded: `menu_scroll_init` takes
+ *   `limit = scroll->field_0x007` in the last-page arm, the two window draws test `field_0x0C != 0` and take it in the then-arm.
  * SHAPES. `++x`/`x--` instead of `x = x + 1` keeps a narrow local in place (`menu_cursor_move`,
  *   `menu_frame_entries_build`, `menu_cursor_page_move`).
  *  - A local declared first and assigned later, in the target's register order, picks its callee-saved register
@@ -1458,7 +1456,9 @@ extern "C" void menu_scroll_init(MenuScroll* scroll, u16 index, u16 total, u8 ro
     page = index / rows;
     scroll->col = page;
     scroll->row = index % rows;
-    if (page < pages - 1) {
+    if (page >= pages - 1) {
+        limit = scroll->field_0x007;
+    } else {
         limit = rows;
     }
     scroll->row_limit = limit;
@@ -1975,18 +1975,17 @@ extern "C" void menu_choice_window_draw(MenuEntry* entries, u8 count, _mh_ivec2_
         draw_sprite_ary((u16*)get_menu_lsp_tbl(43), &row);
         x = menu_text_center_x((char*)entries->field_0x08, (s16)(row.x + lsp->pos.x), lsp->width);
         y = row.y + lsp->pos.y;
-        color = entries->field_0x0C;
-        if (color == 0) {
-            if (entries->field_0x02 != 0) {
-                if (entries->selected != 0) {
-                    font_print_ex(x + 2, y + 1, 1, (s8*)"%s", (s8*)entries->field_0x08);
-                    color = 0xF0F0F0FF;
-                } else {
-                    color = 0xC3C3C3FF;
-                }
+        if (entries->field_0x0C != 0) {
+            color = entries->field_0x0C;
+        } else if (entries->field_0x02 != 0) {
+            if (entries->selected != 0) {
+                font_print_ex(x + 2, y + 1, 1, (s8*)"%s", (s8*)entries->field_0x08);
+                color = 0xF0F0F0FF;
             } else {
-                color = 0x646464FF;
+                color = 0xC3C3C3FF;
             }
+        } else {
+            color = 0x646464FF;
         }
         font_locate(x, y);
         flfntSetColor(color);
@@ -2017,18 +2016,17 @@ extern "C" void menu_entry_window_draw(u16 id, u32* frame_ids, u32* cursor_ids, 
     for (i = 0; i < count; i++, rows++) {
         draw_sprite_ary(&frame[2], &row);
         flags = 1;
-        color = rows->field_0x0C;
-        if (color == 0) {
-            if (rows->field_0x02 != 0) {
-                if (rows->selected != 0) {
-                    flags |= 4;
-                    color = 0xF0F0F0FF;
-                } else {
-                    color = 0xC3C3C3FF;
-                }
+        if (rows->field_0x0C != 0) {
+            color = rows->field_0x0C;
+        } else if (rows->field_0x02 != 0) {
+            if (rows->selected != 0) {
+                flags |= 4;
+                color = 0xF0F0F0FF;
             } else {
-                color = 0x646464FF;
+                color = 0xC3C3C3FF;
             }
+        } else {
+            color = 0x646464FF;
         }
         spr_data_copy(&spr, get_lsp_data(frame[1], NULL));
         spr.color = color;

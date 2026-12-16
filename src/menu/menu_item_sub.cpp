@@ -13,11 +13,10 @@
  *   `menu_item_sub_page14_title_draw`, `menu_item_sub_page09_rows_build`, `menu_item_sub_comment_text`,
  *   `menu_item_sub_team_text`, and the registry names `lb_title_owned_ck`, `lb_title_range_find`, `net_entry_post`,
  *   `menu_entry_window_draw` (lane menu-item-sub).
- * SHAPES. menu_item_sub_page14_draw tests `field_0x001 > 1` first, then switches on `(s32)` for arms 2 and 3 (retail's unsigned `cmplwi 1` then signed `cmpwi 2/3`); the block order of the three tails still differs (retail: card, title, card; ours: title, card) - a plain `u8` switch, an if-chain, an `else` wrapped switch and a `default` range test measure lower.
- * RESIDUALS. menu_item_sub_page14_draw: dump 03 lowers the switch to an `cmpli` (unsigned) chain; retail compares signed (`cmpwi`); `(s32)` and
- *   plain operand spellings lower the row.
- * RESIDUALS. `menu_item_sub_page14_draw`: retail tests 0..1 unsigned (`cmplwi`) and 2/3 signed (`cmpwi`); an `int` switch
- *   gives signed tests throughout, a `u32` switch unsigned ones.  `menu_item_sub_page14_title_draw`: `i`, `marked` and
+ * SHAPES. menu_item_sub_page14_draw is a switch over `(s32)field_0x001` (cases 0/1 and 3 the card, 2 the title) under a scoped
+ *   `#pragma optimization_level 4`: retail's `cmplwi 1` run test, signed `cmpwi 2/3` and card/title/card tail order (an `if (> 1)` around a switch or
+ *   `else` forms stop at 98.75; the plain switch without the level is 78 %).
+ * RESIDUALS. `menu_item_sub_page14_title_draw`: `i`, `marked` and
  *   `picked` take other registers (declaration orders searched).  `menu_item_sub_page15_draw`: `marked`/`current`
  *   swap registers.  `menu_item_sub_page09_step`: the `(s8)entry_count_a` argument loads through r0.  The four
  *   foreign callees are spelled by their registry names until the map carries them.  `.bss`: the buffers are 0xAA and
@@ -575,21 +574,23 @@ s32 menu_item_sub_page14_step(MenuSlot* slot) {
     return ret;
 }
 
+#pragma optimization_level 4
 /* 0x8036BB1C (0x30): draws page 14: the title list while it is open, else the card. */
 void menu_item_sub_page14_draw(MenuSlot* slot) {
-    if (slot->field_0x001 > 1) {
-        switch ((s32)slot->field_0x001) {
-        case 2:
-            menu_item_sub_page14_title_draw(slot);
-            return;
-        case 3:
-            break;
-        default:
-            return;
-        }
+    switch ((s32)slot->field_0x001) {
+    case 0:
+    case 1:
+        menu_item_sub_page14_card_draw(slot);
+        break;
+    case 2:
+        menu_item_sub_page14_title_draw(slot);
+        break;
+    case 3:
+        menu_item_sub_page14_card_draw(slot);
+        break;
     }
-    menu_item_sub_page14_card_draw(slot);
 }
+#pragma optimization_level reset
 
 /* 0x8036BB4C (0x2A4): draws the guild card: the title, the comment, the cursor and the help line. */
 static void menu_item_sub_page14_card_draw(MenuSlot* slot) {

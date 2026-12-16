@@ -82,12 +82,9 @@
  *            measures lower, as does `param = lo` after the split.
  * SHAPES. fn_800D9DB4 takes `(work, id, id2, param, id3)`: the packed kind/owner word is the fourth argument and the
  *            third is the id stored at +0x30 (its callers pass -1 there, as `se_frame_req` stores).
- * RESIDUALS. mwcc-debugger dump, `se_item_pickup_play`: regsim 2/2 callee-saved, 3/5 volatile, best plan cost 0;
- *            first divergence insn 21: retail `bne 0x2bf0` vs ours `beq 0x482c`; size differs from retail (276 B vs 284 B);
- *            fn_800F2680's result goes through a u8 local; retail lays the shared silent return of cases 139/395 out as `bne`
- *            + `b` where ours emits two `b`, and builds the s16 argument in r4 (`lwz r4; extsh r4,r4`) where ours loads r0
  * SHAPES. `fn_800DBE94` declares `work` and `s` ahead of `lw` (regsim plan order); `se_item_pickup_play` keeps
- *            `fn_800F2680`'s result in a `u8` local and folds cases 139 and 395 into one return.
+ *            `fn_800F2680`'s result in a `u8` local and stacks every silent code (381, 382, 139, 395) on one `return`
+ *            ahead of the 110/111 arm (retail has no separate block for the 381/382 run; a separate 381/382 group costs a dead `b`).
  * RESIDUALS. se_hit_bank_req: colouring only (regsim plan 1 folds `louder`'s temporary into the local, which no spelling
  *            tried reaches: `louder = f(pos) == 1`, a two-step form and a split `bank` declaration measure equal or worse).
  * SHAPES. `se_slot_level_calc` keeps `i` in an `s32` and `mode` in a `u8` (mode takes 0..3).
@@ -3229,13 +3226,12 @@ extern "C" void se_item_pickup_play(u16 code) {
     switch (code) {
     case 381:
     case 382:
+    case 139:
+    case 395:
         return;
     case 110:
     case 111:
         se_slot_req(5);
-        return;
-    case 139:
-    case 395:
         return;
     }
     if (item_se_ck(code) == 1) {

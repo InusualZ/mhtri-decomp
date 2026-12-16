@@ -12,7 +12,7 @@ extern "C" {
 #endif
 
 /* 0x80182918 - the damage counter's level (0 below 1, 1 below 100, then from the part-3 damage level). */
-u32 em015_damage_level(struct _ENEMY_WORK* self);
+u8 em015_damage_level(struct _ENEMY_WORK* self);
 
 #ifdef __cplusplus
 }

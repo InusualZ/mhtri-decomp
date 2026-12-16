@@ -1053,7 +1053,7 @@ void snd_quest_frame_end(void) {
                     work->em_state[i] = 1;
                     work->em_cur_track[i] = work->em_req_track[i];
                 }
-            } else if (work->em_req_track[i] == 0 || work->em_yield[i] == 1) {
+            } else if (work->em_yield[i] == 1) {
                 bgm_ch_req(i + 1, 0x15);
                 work->em_state[i] = 2;
             } else if (work->em_req_track[i] == 0) {

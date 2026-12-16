@@ -19,27 +19,24 @@
  *  - `lb_smith_deco_draw`, `lb_smith_attach_draw`, `lb_smith_detach_draw`, `lb_smith_kakou_draw`: retail computes the
  *    page-draw mode before the scroll address (`addi r3,0x154` after the branch); ours has it at initpcode, before the
  *    branch, because the frontend folds the mode statement back into the call argument (a separate `mode`, a scroll
- *    variable, an inline helper, a `u8`/`bool` view and per-function pragmas leave it there);
+ *    variable, an inline helper, a `u8`/`bool` view, `?:`, `&&` and flag-first spellings of the mode, a masked mode and
+ *    a per-function `optimization_level 4` leave it there; a direct call through an `s32` prototype is the same bytes);
  *  - `lb_smith_kakou_preview_set`: the same argument order for `lb_scroll_materials_set`'s recipe address (8 bytes);
  *  - `lb_smith_make_preview_set`: the three gun-part records' stack slots (retail ascending, a 4-byte gap after the
  *    first);
  *  - `lb_smith_deco_info_draw`: retail narrows the argument in its
  *    own register (`clrlwi r4,r4`/`extsb r4,r4`), ours through r0;
- *  - `lb_smith_pl_turn_step`: retail returns from the busy test through `bne`/`b` (4 bytes; nested, else-return and
- *    inline-helper shapes all give `beq`);
  *   Data: `.sbss` is 4 bytes short of the claimed 8 (only `deco_sei_tbl_ptr` is referenced; 0x80794BEC is not), and
  *   `.sdata` ends 4 zero bytes short of the target's 104 (alignment fill).
  *   flipcheck: 39 foreign callees carry registry names the map does not have yet.
- * SHAPES. A string id chosen by a one-value test is a ternary of u16 arms passed to `LbStr`'s u16 parameter (the sum
+ * SHAPES. An early return on two calls' results is one `||` condition in retail's order (`chk_pointer() == 1 ||
+ *   lobby_net_busy_ck() == 1`: the last operand's `bne body; b end` pair, playbook 255).  A string id chosen by a one-value test is a ternary of u16 arms passed to `LbStr`'s u16 parameter (the sum
  *   is masked in place, `lb_smith_sort_labels_draw`).  A callee whose retail argument is wider or narrower than its owner's declaration is called through a `_c1`
  *   view (`lb_cmd_pressed_ck(...) == 1` is an unsigned compare in retail); a `bool` parameter passes a flag on to
  *   `GetMenu*Color` unnormalised.  A page-build loop keeps its `last` bound and an `s32` count; refusal bits start at 0
  *   and are ORed in.  The goods-window loops index the rows and the layout table by the loop counter.  A centred text
  *   sums `base + spr.pos + (size >> 1)` and subtracts the line offset in a second statement.  Retail's `addi 0xFE`
  *   range tests are `(u8)(x + 0xFE) <= 1`.  The upgrade recipe is `kakou_data[kind]` then `+= item`.
- * RESIDUALS. lb_smith_pl_turn_step: retail's `lobby_net_busy_ck() == 1` return is `bne body; b end` (a block that
- *            only jumps), ours a single `beq end`; nested ifs, an empty-then/else and early-return spellings give the
- *            same bytes (regsim EXACT).
  * RESIDUALS. mwcc-debugger dump, `lb_smith_deco_draw`: regsim 1/1 callee-saved, 3/3 volatile (EXACT, colouring is
  *            not the cause); first divergence insn 8: retail `<DIFF_INSERT>` vs ours `addi r3, r3, 0x154`
  * SHAPES. `lb_smith_detach_list_build` declares `deco`, `id`, `flags`, `i` in that order (regsim plan order).
@@ -696,18 +693,16 @@ void lb_smith_pl_turn_step(_PLW* plw)
 {
     u16 press;
 
-    if ((u32)chk_pointer() != 1) {
-        if (lobby_net_busy_ck() == 1) {
-            return;
+    if ((u32)chk_pointer() == 1 || lobby_net_busy_ck() == 1) {
+        return;
+    }
+    press = Psw[0].button_0x2C0.press_0x08;
+    if ((press & 0xC00) != 0) {
+        if ((press & 0x800) != 0) {
+            plw->field_0x032 -= 0x400;
         }
-        press = Psw[0].button_0x2C0.press_0x08;
-        if ((press & 0xC00) != 0) {
-            if ((press & 0x800) != 0) {
-                plw->field_0x032 -= 0x400;
-            }
-            if ((press & 0x400) != 0) {
-                plw->field_0x032 += 0x400;
-            }
+        if ((press & 0x400) != 0) {
+            plw->field_0x032 += 0x400;
         }
     }
 }

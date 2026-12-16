@@ -4,7 +4,9 @@
  *   initializer of its vector pair.
  * RANGE. .text 0x801B0010-0x801B4348 (58 functions); .ctors 0x8056F344-0x8056F348, .data 0x805B0FD0-0x805B17A8,
  *   .bss 0x806A7A88-0x806A7AA0, .sdata2 0x80798B38-0x80798C68, extab, extabindex.
- * FLAGS. `cflags_main`; `#pragma peephole off`, `#pragma pool_data off` and `#pragma fp_contract off` file-wide.
+ * FLAGS. `cflags_main`; `#pragma peephole off`, `#pragma pool_data off` and `#pragma fp_contract off` file-wide;
+ *   `#pragma optimization_level 4` around `em_area_engaged_ck` (retail lowers its 1/2 case run to `subi` + `cmplwi` and lays
+ *   the team 1/2 body first, which only a switch under that level gives).
  * NAMES. `em030_prog` from the map's `em030_prog_tbl` (0x805B0FD0, the first object of the unit's `.data`, whose
  *   slots are this range's entry points); `em030_condition_ck` and `em030_homing_range_ck` are runtime-dump names.
  *   GUESS (the `Em030ProgTbl` slot each fills): em030_init, em030_frame_update, em030_action_dispatch, em030_noop,
@@ -17,9 +19,9 @@
  *   GUESS (data): em030_se_tbl_<sub-state>, em030_se_tbl_alt_<sub-state>, em030_se_rec_<table>_<letter>,
  *   em030_se_branch_00_b, em030_vec_pair_0, the `Em030ProgTbl` slot names.
  * SHAPES. `em030_act2_circle` reads the bearing word into a `u32 ang` right after `calcVecAngXY` (retail loads it before the kind test).
- * RESIDUALS. 2 rows short, every data section byte-identical:
+ * RESIDUALS. 1 row short, every data section byte-identical:
  *   `em030_act7_0` - the motion choice `state_0x006 == 1 ? 0x0F : 0x10` takes r4/r5 where retail
- *   takes r3/r4; `em_area_engaged_ck` - retail lays the team 1/2 block before the 5/7 switch.
+ *   takes r3/r4.
  *   flipcheck: the callees `em001_act13_early_ck` and `em_team_area_alert_set_near` are the name
  *   registry's proposals (lane enemy-small3), not map names yet.
  * SHAPES. `em030_target_gone_ck` and `em030_torch_near_ck` take `&ainpc_w` into a local (`_AINPC_W* aw`) before reading the
@@ -30,10 +32,6 @@
  *   between the functions in retail order (the three action dispatchers' jump
  *   tables come before it, the motion-events table after it).  The `.bss` vector pair is built by MWCC's own
  *   `__sinit` from `Em030VecPair`'s constructor.
- * RESIDUALS. em_area_engaged_ck: the positive-form `if ((u32)(team - 1) <= 1) {...} else switch` that lays the team
- *            1/2 block first measures 39.8 B lower.
- * RESIDUALS. mwcc-debugger dump, `em_area_engaged_ck`: regsim 4/4 callee-saved, 5/5 volatile (EXACT, colouring is
- *            not the cause); first divergence insn 26: retail `ble 0x80` vs ours `ble 0xb0`
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: get_move_work_max (the definition returns u16 but 22 units declare u16/u32/s32; declaring all u16 regresses 67 functions, first em_spawn_count_get 100 -> 98.15).
  */
 
@@ -178,6 +176,7 @@ extern "C" Em030ProgTbl em030_prog_tbl = {
 /* bodies                                                                                            */
 /* ------------------------------------------------------------------------------------------------ */
 
+#pragma optimization_level 4
 /* 0x801B0010 (0xFC): whether any live kind-3 work record in `area` is engaged, asking the per-team checker
  * (cases 1/2 the shared one, 5 and 7 their own) for each 0xB18-byte record. */
 extern "C" u32 em_area_engaged_ck(u32 area) {
@@ -192,26 +191,30 @@ extern "C" u32 em_area_engaged_ck(u32 area) {
     for (i = 0; i < max; i++, work++) {
         if (work->active != 0 && work->area_no == (u8)area) {
             team = work->team;
-            if ((u32)(team - 1) > 1) {
-                switch (team) {
-                case 5:
-                    if (em005_act13_early_ck(work) == 1) {
-                        return 1;
-                    }
-                    break;
-                case 7:
-                    if (em007_act13_early_ck(work) == 1) {
-                        return 1;
-                    }
-                    break;
+            switch (team) {
+            case 1:
+            case 2:
+                if (em001_act13_early_ck(work) == 1) {
+                    return 1;
                 }
-            } else if (em001_act13_early_ck(work) == 1) {
-                return 1;
+                break;
+            case 5:
+                if (em005_act13_early_ck(work) == 1) {
+                    return 1;
+                }
+                break;
+            case 7:
+                if (em007_act13_early_ck(work) == 1) {
+                    return 1;
+                }
+                break;
             }
         }
     }
     return 0;
 }
+
+#pragma optimization_level reset
 
 /* 0x801B010C (0x1C).  The em030 program's "condition" hook: the action 7 branch reports the record's
  * +0x330 byte, every other action reports -1. */

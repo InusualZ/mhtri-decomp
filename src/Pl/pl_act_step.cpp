@@ -36,10 +36,8 @@
  * SHAPES. `pl_condition_tick` combines the act-kind 6 and 8/9 exits. The last test branches over the
  *   shared return block (bgt followed by b), restoring the 1648-byte body.
  * RESIDUALS. Every function is written.  `GetItemData` keeps the local `u8*` view: `menu/menu_item.h` and
- *   `ai/ai_npc.h` both define `_HIT_W`.  19 functions partial; the lowest is `pl_act_net_hook_main`.
+ *   `ai/ai_npc.h` both define `_HIT_W`.  18 functions partial; the lowest is `pl_act_net_hook_main`.
  *   Recorded causes:
- *  - `pl_frame_post_step`: retail tests the master check with `bne` over a `b` to the epilogue; every `if`, `switch`
- *    and inline-helper spelling of the early return folds it into one `beq`;
  *  - `pl_act_status_step`: one extra `clrlwi` before the `+0x5C4` nibble store, and the cap/health compare takes
  *    r0/r3 the other way round (`health < cap` measured lower);
  *  - `pl_scan_act_select`: row 3/24's `flags == 24` test branches into row 16's body (`beq`) where ours repeats the
@@ -17220,18 +17218,16 @@ void pl_frame_post_step(_PLW* self) {
                 lb_event_request(16);
             }
         }
-        if (isServerSelectState()) {
-            if (Pl_master_ck(self) == 0) {
-                return;
+        if (isServerSelectState() == 0 || Pl_master_ck(self) == 0) {
+            return;
+        }
+        if ((u32)fn_80245E20(self) == 1) {
+            if (self->field_0x00A != 8 && self->field_0x00A != 9 && pl_act_stage_get(self) == 0 &&
+                (s16)self->field_0x012 == 0 && system_w.field_0x0c % 15 == 0) {
+                Pl_net_send(self, 2, 0);
             }
-            if ((u32)fn_80245E20(self) == 1) {
-                if (self->field_0x00A != 8 && self->field_0x00A != 9 && pl_act_stage_get(self) == 0 &&
-                    (s16)self->field_0x012 == 0 && system_w.field_0x0c % 15 == 0) {
-                    Pl_net_send(self, 2, 0);
-                }
-            } else {
-                Pl_net_send_hit_kind5(self->area_0x16, &self->vec_0x03C, self->field_0x058);
-            }
+        } else {
+            Pl_net_send_hit_kind5(self->area_0x16, &self->vec_0x03C, self->field_0x058);
         }
     }
 }

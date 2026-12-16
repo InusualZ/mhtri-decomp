@@ -28,13 +28,8 @@
  *   (`lbz r0,0x7ca(r4)` twice per profile) where common-subexpression elimination folds the loads (380 B against 368 B).
  * SHAPES. `NCDiGetEnabledConfigList`: the profile flags byte is a function-scope `u8 flags` declared between `buffer` and
  *   `i` (a block-scope local gave buffer r4 but swapped flags and `i`).
- * RESIDUALS.
- *   `NCDGetLinkStatus` branches `blt`+`b` around its `result = -1` where ours emits one `bge` (five spellings of the
- *   negative-status test measured identical).
- * RESIDUALS. NCDGetLinkStatus: retail tests `reply[1] < 0` with `blt` over a `b`, ours with `bge`; the ternary, an
- *            empty-if/else and an else-less form compile identically.
- * RESIDUALS. mwcc-debugger dump, `NCDGetLinkStatus`: regsim 4/4 callee-saved, 1/1 volatile (EXACT, colouring is not
- *            the cause); first divergence insn 46: retail `blt 0x310` vs ours `bge 0x31c`; size differs from retail
+ * SHAPES. `NCDGetLinkStatus` keeps the link word when it is not negative: `if (ncdReply[1] >= 0) result = ncdReply[1]; else
+ *   result = -1;` (the re-read arm leaves retail's `blt` over a `b`).
  */
 
 #include "NCD/ncdsystem.h"
@@ -203,8 +198,9 @@ s32 NCDGetLinkStatus(void) {
         } else {
             result = ncdReply[0];
             if (result == 0) {
-                result = ncdReply[1];
-                if (result < 0) {
+                if (ncdReply[1] >= 0) {
+                    result = ncdReply[1];
+                } else {
                     result = -1;
                 }
             }

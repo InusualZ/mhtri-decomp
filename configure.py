@@ -918,7 +918,7 @@ config.libs = [
             # Metrowerks' Gecko exception runtime (one TU, .cp resolved as C++): see the unit header.
             Object(Matching, "Runtime.PPCEABI.H/Gecko_ExceptionPPC.cp"),
             Object(Matching, "MSL_C/GCN_Mem_Alloc.c"),
-            Object(NonMatching, "MSL_C/alloc.cpp"),
+            Object(Matching, "MSL_C/alloc.cpp"),
             Object(Matching, "MSL_C/ansi_files.c"),
             Object(Matching, "MSL_C/ansi_fp.c"),
             Object(NonMatching, "MSL_C/file_io.c"),
@@ -1299,7 +1299,7 @@ config.libs = [
             Object(NonMatching, "SO/socket.cpp"),  # the SOCKET half of the SO band: src/SO/socket.cpp header
             # SSL/ssl and NCD/ncdsystem: same SDK build; GC/3.0a5.2 measured 5 / 5 better, 0 worse (docs/network.md).
             Object(NonMatching, "SSL/ssl.cpp"),
-            Object(NonMatching, "NCD/ncdsystem.c"),
+            Object(Matching, "NCD/ncdsystem.c"),
             Object(Matching, "NET/netmisc.c"),  # the RevoEX NET helpers after NCD: src/NET/netmisc.c header
         ],
     },
@@ -1665,7 +1665,7 @@ config.libs = [
             # lib because it is the same module and the same measured flags; its retail file name is not
             # evidenced - the unit is defined by its extab group (see the file header comment).
             Object(Matching, "sys_mem.cpp"),
-            Object(NonMatching, "fn_80040598.cpp"),
+            Object(Matching, "fn_80040598.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `800408A8` - the game-root
             # pad / mode file (initKPAD/shutdownKPAD/setWpadCallback, get_ControlType/get_rcSwitch_*,
             # GameModeExec/VsGameModeExec/ArenaSelExec, disp_beta, setSoftresetFlag).  Its original source

@@ -10,12 +10,10 @@
  *   every callee it reaches is a C++ mangling (`MHchar` members, nw4r functions).
  * FLAGS. `cflags_main`; `#pragma peephole off` over the file (retail keeps the unfused `clrlwi`/`cmpwi` pairs).
  * RESIDUALS.
- *  - `fn_8010C0E0`: the two loop-exit `bgt` branches land on the shared tail where retail's land on the nearer
- *    blocks (the instructions are equal);
  *  - `fn_8010BDE4` (99.58 %, size and instructions equal): only the float registers differ - retail holds -1.0 in `f27` and
  *    the int-to-float magic in `f28` where ours has the magic in `f27` and -1.0 in `f31` (a local for -1.0 would move its
  *    pool entry before 14.0).
- *   flipcheck: `.text` differs (the two rows above); `.sdata2` is byte-identical.
+ *   flipcheck: `.text` differs (`fn_8010BDE4`'s float registers); `.sdata2` is byte-identical.
  * SHAPES. The work block is a view of `_EFT::work_0x38`.  The pool is written as literals in retail's creation order:
  *   the water scale's 0.5/1.0, the model scale 1.0, the vector 14/0/0, then -1.0, 2.0 and 0.8 inline at their uses
  *   (hoisting them into locals pools -1.0 before 14.0).
@@ -214,14 +212,14 @@ extern "C" void fn_8010C0E0(_EFT* self)
             if (work->entries[i].timer_0x44 <= 0) {
                 work->entries[i].timer_0x44 = 0xF;
                 work->entries[i].state_0x00++;
-                work->entries[i].model_0x04->move2(&mtx, 0);
-                work->entries[i].vecB_0x14.y = work->entries[i].vecB_0x14.y - work->scale_a_0x94;
-                vec3_scale_in_place(&work->entries[i].vecA_0x08, work->scale_b_0x98);
-                work->entries[i].vecC_0x20 += work->entries[i].vecB_0x14;
-                work->entries[i].vecC_0x20 += work->entries[i].vecA_0x08;
-                work->entries[i].angle_0x30 = work->entries[i].angle_0x30 + work->entries[i].step_0x3c;
-                eft_res_models_spawn(self, &work->entries[i].model_0x04, 2, 1, NULL);
             }
+            work->entries[i].model_0x04->move2(&mtx, 0);
+            work->entries[i].vecB_0x14.y = work->entries[i].vecB_0x14.y - work->scale_a_0x94;
+            vec3_scale_in_place(&work->entries[i].vecA_0x08, work->scale_b_0x98);
+            work->entries[i].vecC_0x20 += work->entries[i].vecB_0x14;
+            work->entries[i].vecC_0x20 += work->entries[i].vecA_0x08;
+            work->entries[i].angle_0x30 = work->entries[i].angle_0x30 + work->entries[i].step_0x3c;
+            eft_res_models_spawn(self, &work->entries[i].model_0x04, 2, 1, NULL);
             break;
         case 2:
             rotLocalMatZ(work->entries[i].angle_0x2c, &mtx);
@@ -232,15 +230,15 @@ extern "C" void fn_8010C0E0(_EFT* self)
             mtx.m[2][3] = work->entries[i].vecC_0x20.z;
             if (work->entries[i].timer_0x44 <= 0) {
                 work->entries[i].state_0x00++;
-                work->entries[i].model_0x04->move2(&mtx, 0);
-                work->entries[i].vecB_0x14.y = work->entries[i].vecB_0x14.y - work->scale_a_0x94;
-                vec3_scale_in_place(&work->entries[i].vecA_0x08, work->scale_b_0x98);
-                work->entries[i].vecC_0x20 += work->entries[i].vecB_0x14;
-                work->entries[i].vecC_0x20 += work->entries[i].vecA_0x08;
-                work->entries[i].angle_0x30 = work->entries[i].angle_0x30 + work->entries[i].step_0x3c;
-                work->entries[i].angle_0x2c = work->entries[i].angle_0x2c + work->entries[i].step_0x38;
-                eft_res_models_spawn(self, &work->entries[i].model_0x04, 2, 1, NULL);
             }
+            work->entries[i].model_0x04->move2(&mtx, 0);
+            work->entries[i].vecB_0x14.y = work->entries[i].vecB_0x14.y - work->scale_a_0x94;
+            vec3_scale_in_place(&work->entries[i].vecA_0x08, work->scale_b_0x98);
+            work->entries[i].vecC_0x20 += work->entries[i].vecB_0x14;
+            work->entries[i].vecC_0x20 += work->entries[i].vecA_0x08;
+            work->entries[i].angle_0x30 = work->entries[i].angle_0x30 + work->entries[i].step_0x3c;
+            work->entries[i].angle_0x2c = work->entries[i].angle_0x2c + work->entries[i].step_0x38;
+            eft_res_models_spawn(self, &work->entries[i].model_0x04, 2, 1, NULL);
             break;
         }
     }

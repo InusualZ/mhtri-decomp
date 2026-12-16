@@ -30,8 +30,6 @@
  *  - `fn_8010B198`: retail keeps the slot flag 1 and the search's trip count 2 in callee-saved registers and colours
  *    the type's tables r20-r23 where ours takes other registers (so ours saves from r21: `_savegpr_21`/`_restgpr_21`
  *    where retail calls `_savegpr_20`/`_restgpr_20`);
- *  - `fn_8010B71C`: the final store of the damage level keeps a `clrlwi` retail does not have (a `u8` level
- *    colours the registers differently and scores lower);
  *  - `fn_80107DDC`, `fn_8010AD00`: instruction-identical; they read short until the map splits each at +0x3C into the
  *    dispatcher and its file-local state-0 body (`eft013_state0_setup`, `eft014_state0_setup`, GUESS names; split
  *    filed): case 0 tail-calls a static defined right after the dispatcher;
@@ -1638,7 +1636,7 @@ extern "C" void fn_8010B71C(_EFT013* self) {
     nw4r::math::VEC3 b;
     nw4r::math::VEC3 c3;
     nw4r::math::MTX34 mtx;
-    u32 level;
+    u8 level;
     s32 i;
     s32 end;
     u32 draw;
@@ -1652,7 +1650,7 @@ extern "C" void fn_8010B71C(_EFT013* self) {
     }
     self->area_0x44 = src->act_id;
     level = em015_damage_level(src);
-    switch ((u8)level) {
+    switch (level) {
     case 1:
         if (self->field_0x08 == 0) {
             self->field_0x07 = 1;

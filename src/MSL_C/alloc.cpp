@@ -14,10 +14,10 @@
  * RESIDUALS. `free` 92.9: the target keeps the block pointer and the argument in one saved register (r31) and the pool
  *    address in r30 where ours takes three, and orders the fixed-pool path first; `SubBlock_merge_next` 93.6: the
  *    target builds the flag word before the merged size; `.bss` ours 52 B vs 56 B and `.sbss` 1 B vs 8 B (map rows pad).
- * RESIDUALS. `Block_link`: retail lowers the previous-block-free test as `beq`+`b` to the shared exit (one extra
- *    `b`, 4 B larger); `&&`, `== 0`, an empty `then` and a `while` spelling all compile to the single `bne`.
  * SHAPES. a sub-block header is `{size|flags, owner, prev, next}` with the size repeated in the last word of a free
  *    block; bit 1 of the size word marks a block in use, bit 2 a free predecessor.
+ * SHAPES. `Block_link` takes `merged = sb` in the used-predecessor arm of the previous-block test (`if (prev_size & 2) {...} else`):
+ *    retail's `beq` over a `b` is that empty-looking arm.
  * SHAPES. `Block_link` unlinks the merged block through `(*startp)->next` and `sb->next->prev->next = sb->next` (retail
  *    reloads through the list head and the neighbour).
  * SHAPES. `free` and `deallocate_from_fixed_pools` keep `block->prev` in one local (declared before `next` in
@@ -111,7 +111,9 @@ static void Block_link(Block* ths, SubBlock* sb)
         merged = sb;
         if (!(sb->size & 4)) {
             u32 prev_size = ((u32*)sb)[-1];
-            if (!(prev_size & 2)) {
+            if (prev_size & 2) {
+                merged = sb;
+            } else {
                 merged = (SubBlock*)((char*)sb - prev_size);
                 merged->size &= 7;
                 merged->size = (merged->size & 7) | ((prev_size + SubBlock_size(sb)) & ~7);
