@@ -34,7 +34,7 @@
  *  - `pl_coll_shape_hits`: retail keeps `count * 0x18` across the floor-kind `if` and recomputes it for `count++`;
  *    ours does the opposite (`opt_common_subs off` -63 B, `count++` split out -16 B).
  *  - register colouring only (declaration orders hill-climbed, no gain): `coll_wall_slide`,
- *    `pl_coll_sweep_ck`, `findInterSection3`, `em_coll_shape_hits`.
+ *    `pl_coll_sweep_ck`, `em_coll_shape_hits`.
  * SHAPES. `coll_line_check` receives `from` before `to`: the retail subtraction uses the vector in r4
  *   minus the vector in r3 at entry. The two grid passes have separate loop counters, and the local
  *   declaration order reproduces the saved registers for the grid cell, hit count and loop values.
@@ -1846,10 +1846,10 @@ s32 findInterSection3(nw4r::math::VEC3* from, nw4r::math::VEC3* to, nw4r::math::
     s32 count_z;
     PlCollPoly** taken;
     PlCollPoly* poly;
-    s32 y;
-    s32 z;
-    s32 x;
     PlCollPoly** list;
+    s32 z;
+    s32 y;
+    s32 x;
     s32 grid_x;
     s32 grid_y;
     s32 grid_z;
@@ -1910,13 +1910,16 @@ s32 findInterSection3(nw4r::math::VEC3* from, nw4r::math::VEC3* to, nw4r::math::
         }
     }
     if (flags & 2) {
+        s32 z_b;
+        s32 y_b;
+        s32 x_b;
         pl_land_grid_b_span(&seg_to, &seg_from, &count_x, &count_y, &count_z, cell, &start_x, &start_y, &start_z);
-        for (x = 0; x < count_x; x++) {
-            for (y = 0; y < count_y; y++) {
-                for (z = 0; z < count_z; z++) {
-                    grid_x = start_x + x;
-                    grid_y = start_y + y;
-                    grid_z = start_z + z;
+        for (x_b = 0; x_b < count_x; x_b++) {
+            for (y_b = 0; y_b < count_y; y_b++) {
+                for (z_b = 0; z_b < count_z; z_b++) {
+                    grid_x = start_x + x_b;
+                    grid_y = start_y + y_b;
+                    grid_z = start_z + z_b;
                     if (pl_land_grid_b_range_ck(grid_x, grid_y, grid_z, cell) != 1) {
                         continue;
                     }
