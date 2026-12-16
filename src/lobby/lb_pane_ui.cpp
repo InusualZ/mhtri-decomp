@@ -60,7 +60,7 @@
  *    `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
  *    (`lb_gun_set_detail_draw` also lacks two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards inside an if/else shell)
  *    `lb_box_top_draw` (parameter homes),
- *    `lb_equip_box_wear_step`, `fn_801EE1E4`,
+ *    `fn_801EE1E4`,
  *    `fn_801EDC4C`, `fn_801ED184`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;
  *  - `fn_801EDA34`: retail's
  *    `bge`/`b` pair around the minimum (regsim exact; ternary, `return value` pair and `>=` select spellings measure
@@ -111,7 +111,8 @@
  *   keeps it in r4 for lb_dye_part_ck. Inlining lb_dye_slots forms the array base before the indexed add.
  * SHAPES. lb_dye_inner_draw: `count` is a `u32` holding `fn_801F3EDC`'s page count (a few tens at most); the loop bound
  *   narrows it with `(u16)` as retail does.
- * SHAPES. `lb_equip_box_wear_step` declares `entry` after `id` (regsim plan 1); `lb_color_pane_draw` takes the hill-climbed declaration order.
+ * SHAPES. `lb_equip_box_wear_step` declares `entry` after `id` (regsim plan 1) and tests `kind != 0` before the kind switch, so
+ *   the compare of 0 comes first while its arm sits last; `lb_color_pane_draw` takes the hill-climbed declaration order.
  * SHAPES. `fn_801EDC4C` and `lb_box_lists_draw` declare their locals in the order the declaration hill-climb measured best.
  * SHAPES. lb_box_menu_draw: `str` is an `s32` (a string id, -1 or 0xC7..0xCD); the pouch-size call is an inline argument of `item_pair_index_find` (no `count` local: retail
  *   evaluates it into r0/r26 scratch, a local takes r29/r30), the select `str = cond ? 0xC9 : 0xC7` and `side == 0 ? 0xC7 : 0xC8` are `?:`; the first arm keeps its if/else.
@@ -3057,61 +3058,62 @@ extern "C" s32 lb_equip_box_wear_step(LbEquipBoxWork* self)
         case 1:
             id = lb_digit_pane_value(entry);
             rec = &lobby_world_block->equip_0x0E00[id];
-            switch (rec->kind_0x00) {
-            case 11:
-                entry->phase_0x000++;
-                sysSE_stop(0x2B);
-                lb_equip_set_pane_init(&self->set_0x2A8, 0, id, 0xFFFF, 0xFFFF, 0, entry->page_0x028);
-                break;
-            case 12:
-                entry->phase_0x000++;
-                sysSE_stop(0x2B);
-                lb_equip_set_pane_init(&self->set_0x2A8, 1, 0xFFFF, id, 0xFFFF, 0, entry->page_0x028);
-                break;
-            case 13:
-                entry->phase_0x000++;
-                sysSE_stop(0x2B);
-                lb_equip_set_pane_init(&self->set_0x2A8, 2, 0xFFFF, 0xFFFF, id, 0, entry->page_0x028);
-                break;
-            default:
-                switch ((u8)equip_kind_table_class(rec->kind_0x00)) {
-                case 1:
-                    if (userdata_equip_box_worn_ck(lobby_world_block, id) == 0) {
-                        entry->phase_0x000 = 2;
-                        sysSE_stop(3);
-                        lb_equip_entry_apply(id);
-                        userdata_pl_look_apply(self->page_0x010, lobby_world_block);
-                        lb_game_ready_param_set((LbMenuPanel*)self);
-                        lb_entry_pane_list_reset(entry, self);
-                        self->changed_0x004 = 1;
-                    } else {
-                        sysSE_req(2);
-                    }
+            if (rec->kind_0x00 != 0) {
+                switch (rec->kind_0x00) {
+                case 11:
+                    entry->phase_0x000++;
+                    sysSE_stop(0x2B);
+                    lb_equip_set_pane_init(&self->set_0x2A8, 0, id, 0xFFFF, 0xFFFF, 0, entry->page_0x028);
                     break;
-                case 0:
-                    if (equip_wearable_ck(lobby_world_block, (_EQUIP*)rec) == 1U) {
-                        entry->phase_0x000 = 2;
-                        sysSE_stop(3);
-                        if (userdata_equip_box_worn_ck(lobby_world_block, id) == 1U) {
-                            set_slot_none(lobby_world_block, rec->kind_0x00);
-                        } else {
-                            lb_equip_entry_apply(id);
-                        }
-                        userdata_pl_look_apply(self->page_0x010, lobby_world_block);
-                        lb_game_ready_param_set((LbMenuPanel*)self);
-                        lb_entry_pane_list_reset(entry, self);
-                    } else {
-                        sysSE_req(2);
-                    }
+                case 12:
+                    entry->phase_0x000++;
+                    sysSE_stop(0x2B);
+                    lb_equip_set_pane_init(&self->set_0x2A8, 1, 0xFFFF, id, 0xFFFF, 0, entry->page_0x028);
+                    break;
+                case 13:
+                    entry->phase_0x000++;
+                    sysSE_stop(0x2B);
+                    lb_equip_set_pane_init(&self->set_0x2A8, 2, 0xFFFF, 0xFFFF, id, 0, entry->page_0x028);
                     break;
                 default:
-                    sysSE_req(2);
+                    switch ((u8)equip_kind_table_class(rec->kind_0x00)) {
+                    case 1:
+                        if (userdata_equip_box_worn_ck(lobby_world_block, id) == 0) {
+                            entry->phase_0x000 = 2;
+                            sysSE_stop(3);
+                            lb_equip_entry_apply(id);
+                            userdata_pl_look_apply(self->page_0x010, lobby_world_block);
+                            lb_game_ready_param_set((LbMenuPanel*)self);
+                            lb_entry_pane_list_reset(entry, self);
+                            self->changed_0x004 = 1;
+                        } else {
+                            sysSE_req(2);
+                        }
+                        break;
+                    case 0:
+                        if (equip_wearable_ck(lobby_world_block, (_EQUIP*)rec) == 1U) {
+                            entry->phase_0x000 = 2;
+                            sysSE_stop(3);
+                            if (userdata_equip_box_worn_ck(lobby_world_block, id) == 1U) {
+                                set_slot_none(lobby_world_block, rec->kind_0x00);
+                            } else {
+                                lb_equip_entry_apply(id);
+                            }
+                            userdata_pl_look_apply(self->page_0x010, lobby_world_block);
+                            lb_game_ready_param_set((LbMenuPanel*)self);
+                            lb_entry_pane_list_reset(entry, self);
+                        } else {
+                            sysSE_req(2);
+                        }
+                        break;
+                    default:
+                        sysSE_req(2);
+                        break;
+                    }
                     break;
                 }
-                break;
-            case 0:
+            } else {
                 sysSE_req(2);
-                break;
             }
             break;
         }

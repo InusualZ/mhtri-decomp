@@ -51,9 +51,8 @@
  * RESIDUALS. Every row written; the partial rows, each with what was measured:
  *  - `q_result_task`: the set-up pointers colour differently (`&system_w`, the user record, the player work and the
  *    reward row sit in retail's r24/r23/r25/r31, ours r25/r24/r23/r29; a 150-order declaration hill and block-scoped
- *    spellings found nothing better); `faint_count` is stored with an `extsb` retail lacks (the `u8`
- *    `my_faint_count_0x92` into the `s8` field; a cast measured the same, as did moving the store after the sum or
- *    reading the field into a local); the `item_value_total` update loads the total after the item's price where
+ *    spellings found nothing better); `my_faint_count_0x92` is an `s8` (Q_ItemWork), so the store
+ *    into the `s8` `faint_count` carries no `extsb` (99.74 -> 99.88 %); the `item_value_total` update loads the total after the item's price where
  *    retail loads it first (`price` local; `+=`, `= x + ...` and swapped factors measure equal).
  *    The `field_0x1E8` sum is built in a `base` local, then `faint_count * -20 + base` (retail's evaluation order).
  *  - `q_result_reward_page_draw`: nine words differ in the hunt page: the strength-reduced
@@ -62,7 +61,8 @@
  *  - `q_result_phase_next`: retail leaves the loop by `bne exit; b top`, ours by `beq top`; `for (;;)`, `while`,
  *    `do-while`, `continue`, a return inside the loop and idea 277's `if (c) break; else continue;` all compile the same
  *    (the exit block is the fall-through, so the pass folds `bne exit; b top` into `beq top`).
- *  - `q_result_time_page_draw`: the row pointer and the rank-kind walk swap r28/r27 (loop-header orders measured).
+ *  - `q_result_time_page_draw`: the row pointer and the rank-kind walk swap r28/r27 (loop-header orders and the 119 declaration
+ *    orders measured; `quest_record_get` is called before `get_qResult_work` as retail does, 99.44 -> 99.5 %).
  *  - `multi_box_grid_clear`: one `mullw` operand order (both operand orders and casts measured equal).
  *   flipcheck: `.text` (the rows above, +4 B) and extabindex differ; `.sbss` emits `multi_box_save_keep`'s 2 bytes of
  *   the claimed 0x8 (the body reads only bytes 0 and 1); `.sdata`/`.sdata2` differ only by their trailing alignment.
@@ -2676,12 +2676,14 @@ void q_result_time_page_draw(QResultScreen* self)
     static u8 q_result_time_rank_kind[3] = {0, 1, 2};
     QResultTextBox* box;
     s32 i;
-    Q_ResultWork* q = get_qResult_work();
+    Q_ResultWork* q;
     s16 minutes;
     s16 seconds;
-    QuestRecord* rec = quest_record_get();
+    QuestRecord* rec;
     s32 elapsed;
 
+    rec = quest_record_get();
+    q = get_qResult_work();
     if (q_result_file_ready(self) == 1) {
         sprite_frame_apply(&spr, 0x121B, self->open_frame, &anchor);
         draw_window_frame_style(anchor.x, anchor.y, 0x118, 0x96, 0);

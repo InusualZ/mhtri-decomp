@@ -23,7 +23,8 @@
  * RESIDUALS. All 70 rows written; 2 short of 100.
  *  - `em_act_face_away`: self/player/grip pointer take r30/r31/r29 where retail has r29/r30/r31, and the three VEC3
  *    temporaries sit one slot apart (a declaration-order search over 400 orders and a grip-pointer-free spelling
- *    measured no better);
+ *    measured no better; the store of the joint word goes through the same `grip` pointer as the offset, as retail's
+ *    `stw r0,0xc(r31)` does: 97.66 -> 97.67 %);
  *  - `em026_area_keep_set`'s source record is this unit's `Em026KeepSrc`, the same three words as
  *    `enemy/em040_ai.cpp`'s local `EmAreaKeepSrc` (one shared type once that unit's copy moves to a header).
  *  - flip: the three `Pl/pl_act.cpp` callees are registry names (`pl_cling_req_set`, `pl_shake_off_ck`,
@@ -244,7 +245,7 @@ extern "C" void em_eff_offset_clr(_ENEMY_WORK* self)
  * turns the record's y angle to the reverse bearing and stores the sub-step. */
 extern "C" u32 em_act_face_away(_ENEMY_WORK* self, _PLW* pl)
 {
-    nw4r::math::VEC3* offset = &self->grip_0x328.offset;
+    EmGripBlock* grip = &self->grip_0x328;
     u32 ang_a;
     u32 ang_b;
     u32 bits;
@@ -280,13 +281,13 @@ extern "C" u32 em_act_face_away(_ENEMY_WORK* self, _PLW* pl)
 
     nw4r::math::VEC3 dir;
     nw4r::math::VEC3 seed(0.0f, 0.0f, 10.0f);
-    *offset = seed;
+    grip->offset = seed;
 
     {
         nw4r::math::VEC3 target = self->pos - pl->vec_0x03C;
         dir = target;
         calcVecAngXY(&dir, &ang_a, &ang_b);
-        rotVecY(offset, (u16)(ang_a - pl->field_0x058));
+        rotVecY(&grip->offset, (u16)(ang_a - pl->field_0x058));
     }
     {
         nw4r::math::VEC3 target = pl->vec_0x03C - self->pos;
@@ -294,7 +295,7 @@ extern "C" u32 em_act_face_away(_ENEMY_WORK* self, _PLW* pl)
         calcVecAngXY(&dir, &ang_a, &ang_b);
     }
     self->field_0x1C0 = ang_a - pl->field_0x058;
-    self->grip_0x328.joint_0x0C = 3;
+    grip->joint_0x0C = 3;
     pl_cling_req_set(pl, self->group);
     return 1;
 }

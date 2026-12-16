@@ -138,11 +138,13 @@
  *   * `fn_8003F58C` 94.05 % - 148 B both. One argument-setup order swap (`mr r5,r3` before `mr r6,r4`) and one
  *     coalesced `lis r9` where retail uses a scratch `r4`; the PCode after peephole-forward already has our
  *     order (mwcc-debugger dump 16), so the spelling of the call does not reach it.
- *   * `fn_8003F730` 99.66 % - 528 B both, 9 ARG rows and nothing else. The PAL case reads the three mode fields
- *     back through `Rmode` (retail reloads the global after the store; `GXPal528IntDf.field` here costs a
- *     third callee-saved register: 97.50 -> 99.66 %); `fn_8003F9E4` keeps the direct spelling (the `Rmode`
- *     one measures 97.86 there). What is left: the `Rmode = _f_bss` store goes through `r0`/`r4` where retail
- *     keeps the base in `r3`, and the epilogue's `lbl_80794781` load takes `r3` where retail takes `r4`.
+ *   * `fn_8003F730` 100 % (was 99.66 %): retail's `arg != 0` arm jumps past the `OSReport` and the
+ *     `Rmode = _f_bss` store of the `else` arm (the `b` lands on the `lbl_80794781` load), so `OSReport` and that
+ *     store sit inside the `else`; the old source reported the mode on both paths. The PAL case reads the three
+ *     mode fields back through `Rmode` (retail reloads the global after the store; 97.50 -> 99.66 % earlier).
+ *     `fn_8003F9E4` keeps the direct spelling (the `Rmode` one measures 97.86 there). The `VIGetScanMode` and
+ *     `WPADGetStatus` calls carry their real names (the map names 0x804E8D40 and 0x804ED620; the headers cannot be
+ *     included here, they redefine `GXRenderModeObj`/`OSAlarm`).
  *   * `fn_8003FC64` 99.58 % - one `lis r4` vs `lis r3` scratch-register choice on the warning-counter base -
  *     the same tie-break the pragma-region move flipped in `screen_aspect_get`/`fn_80040360`, but an off/reset
  *     pair placed at this function does not reach it (97.50 % with the pragma over its own body).
@@ -271,8 +273,10 @@ extern "C" u8 SCGetProgressiveMode(void);
 extern "C" u8 SCGetAspectRatio(void);
 extern "C" u8 SCGetLanguage(void);
 extern "C" u32 VIGetDTVStatus(void);
-extern "C" void fn_804E8D40(void);
+extern "C" u32 VIGetScanMode(void);
 extern "C" u32 VIGetTvFormat(void);
+extern "C" void VIInit(void);
+extern "C" s32 WPADGetStatus(void); /* owned by WPAD/wpad.cpp; its header redefines OSAlarm here */
 extern "C" void OSPanic(const char* file, int line, const char* msg, ...);
 extern "C" void OSReport(const char* fmt, ...);
 extern "C" void GXAdjustForOverscan(void* src, void* dst, u16 offset, u16 size);
@@ -335,8 +339,6 @@ extern "C" void lang_index_set(void);
 extern "C" void pad_motor_stop_all(void);
 extern "C" void game_system_init(void);
 extern "C" void game_frame_run(void);
-extern "C" int fn_804ED620(void);
-extern "C" void VIInit(void);
 extern "C" void OSSetResetCallback(void* arg);
 extern "C" void OSSetPowerCallback(void* arg);
 
@@ -443,7 +445,7 @@ int main(void)
                 continue;
             }
         }
-        if (fn_804ED620() == 3) {
+        if (WPADGetStatus() == 3) {
             pad_motor_stop_all();
         }
         if (reset_request != 0 && system_w.unk2158 != 0) {
@@ -595,51 +597,53 @@ extern "C" void fn_8003F730(s32 arg)
     lbl_80794781 = SCGetAspectRatio();
     lbl_80794782 = SCGetLanguage();
     lbl_80794785 = VIGetDTVStatus();
-    fn_804E8D40();
+    VIGetScanMode();
     lbl_80794783 = VIGetTvFormat();
     lbl_80794784 = 0;
 
     if (arg != 0) {
         render_mode_copy((GXRenderModeObj*)_f_bss, (GXRenderModeObj*)arg);
         Rmode = (GXRenderModeObj*)_f_bss;
-    } else if (lbl_80794780 == 1 && lbl_80794785 == 1) {
-        lbl_80794784 = 0;
-        Rmode = &GXNtsc480ProgSoft;
-        GXAdjustForOverscan(&GXNtsc480ProgSoft, _f_bss, 0, 16);
-        if (lbl_80794783 != 0) {
-            *(u32*)_f_bss = 22;
-        }
     } else {
-        switch (lbl_80794783) {
-        case 0:
+        if (lbl_80794780 == 1 && lbl_80794785 == 1) {
             lbl_80794784 = 0;
-            Rmode = &GXNtsc480IntDf;
-            GXAdjustForOverscan(&GXNtsc480IntDf, _f_bss, 0, 16);
-            break;
-        case 5:
-            lbl_80794784 = 0;
-            Rmode = &GXNtsc480IntDf;
-            GXAdjustForOverscan(&GXNtsc480IntDf, _f_bss, 0, 16);
-            *(u32*)_f_bss = 20;
-            break;
-        case 1:
-            lbl_80794784 = 1;
-            Rmode = &GXPal528IntDf;
-            GXAdjustForOverscan(&GXPal528IntDf, _f_bss, 0, 40);
-            ((GXRenderModeObj*)_f_bss)->xfbHeight = Rmode->xfbHeight;
-            ((GXRenderModeObj*)_f_bss)->viYOrigin = Rmode->viYOrigin;
-            ((GXRenderModeObj*)_f_bss)->viHeight = Rmode->viHeight;
-            break;
-        default:
-            OSPanic(_f_data, 749, lbl_8057C82C);
+            Rmode = &GXNtsc480ProgSoft;
+            GXAdjustForOverscan(&GXNtsc480ProgSoft, _f_bss, 0, 16);
+            if (lbl_80794783 != 0) {
+                *(u32*)_f_bss = 22;
+            }
+        } else {
+            switch (lbl_80794783) {
+            case 0:
+                lbl_80794784 = 0;
+                Rmode = &GXNtsc480IntDf;
+                GXAdjustForOverscan(&GXNtsc480IntDf, _f_bss, 0, 16);
+                break;
+            case 5:
+                lbl_80794784 = 0;
+                Rmode = &GXNtsc480IntDf;
+                GXAdjustForOverscan(&GXNtsc480IntDf, _f_bss, 0, 16);
+                *(u32*)_f_bss = 20;
+                break;
+            case 1:
+                lbl_80794784 = 1;
+                Rmode = &GXPal528IntDf;
+                GXAdjustForOverscan(&GXPal528IntDf, _f_bss, 0, 40);
+                ((GXRenderModeObj*)_f_bss)->xfbHeight = Rmode->xfbHeight;
+                ((GXRenderModeObj*)_f_bss)->viYOrigin = Rmode->viYOrigin;
+                ((GXRenderModeObj*)_f_bss)->viHeight = Rmode->viHeight;
+                break;
+            default:
+                OSPanic(_f_data, 749, lbl_8057C82C);
+            }
         }
+        OSReport(lbl_8057C850, *(u32*)_f_bss);
+        Rmode = (GXRenderModeObj*)_f_bss;
     }
 
-    OSReport(lbl_8057C850, *(u32*)_f_bss);
-    Rmode = (GXRenderModeObj*)_f_bss;
     lbl_80794791 = (lbl_80794781 == 1);
-    lbl_80794792 = ((GXRenderModeObj*)_f_bss)->viXOrigin;
-    lbl_80794794 = ((GXRenderModeObj*)_f_bss)->viYOrigin;
+    lbl_80794792 = Rmode->viXOrigin;
+    lbl_80794794 = Rmode->viYOrigin;
 }
 
 #pragma peephole reset

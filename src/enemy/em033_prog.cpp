@@ -1438,6 +1438,7 @@ u8 em033_hold_kind_get(struct _ENEMY_WORK* self) {
     return self->em033_0x328.hold_kind_0x33A;
 }
 
+#pragma dont_inline on
 void em033_color_update(struct _ENEMY_WORK* self) {
     GXColor colour;
     GXColor base = {0x7F, 0x7F, 0x7F, 0x00};
@@ -1451,20 +1452,20 @@ void em033_color_update(struct _ENEMY_WORK* self) {
     if (self->field_0x1E4 != 0) {
         switch (self->em033_0x328.hold_kind_0x33A) {
         case 1:
-            color_rgba_copy((u8*)&colour, (u8*)&hold_1);
+            colour = hold_1;
             break;
         case 2:
-            color_rgba_copy((u8*)&colour, (u8*)&hold_2);
+            colour = hold_2;
             break;
         case 3:
-            color_rgba_copy((u8*)&colour, (u8*)&hold_3);
+            colour = hold_3;
             break;
         case 4:
-            color_rgba_copy((u8*)&colour, (u8*)&hold_4);
+            colour = hold_4;
             break;
         default:
-            color_rgba_copy((u8*)&colour, (u8*)&base);
-            color_rgba_copy((u8*)&colour, (u8*)&base);
+            colour = base;
+            colour = base;
             self->em033_0x328.timer_0x328 = 0;
             break;
         }
@@ -1491,6 +1492,7 @@ void em033_color_update(struct _ENEMY_WORK* self) {
         self->em033_0x328.scale_0x348 = VEC3(1.0f, 1.0f, 1.0f);
     }
 }
+#pragma dont_inline reset
 
 void em033_motion_events(struct _ENEMY_WORK* self) {
     em033_color_update(self);

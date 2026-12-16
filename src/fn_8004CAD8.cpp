@@ -1163,14 +1163,11 @@ extern "C" void userdata_size_record_set(u8 monster, u16 size)
 extern "C" u8 monster_size_crown_get(u8 monster, u16 size)
 {
     const u16* table;
-    u16 silver;
-    u16 gold;
-    u16 small;
 
     monster_size_table_get(monster, &table);
-    gold = table[1];
-    silver = table[0];
-    small = table[2];
+    u32 silver = table[0];
+    u32 gold = table[1];
+    u32 small = table[2];
     if (silver == 0 && gold == 0 && small == 0) {
         return 0xFF;
     }

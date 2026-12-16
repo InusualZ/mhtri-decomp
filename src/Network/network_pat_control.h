@@ -208,8 +208,13 @@ typedef struct NetSrvRec {
     /* +0x2C */ s32 capacity_0x2C;
     /* +0x30 */ s32 value_0x30;
     /* +0x34 */ u8 pad_0x34[0x4];
-    /* +0x38 */ u32 flags_0x38;
-    /* +0x3C */ u32 type_0x3C;          /* 1-based server type, matched against `NetServerType` */
+    /* +0x38 */ union {
+        struct {
+            /* +0x38 */ u32 flags_0x38;
+            /* +0x3C */ u32 type_0x3C;          /* 1-based server type, matched against `NetServerType` */
+        };
+        /* +0x38 */ s64 type_wide_0x38;         /* the same two words read as one 64-bit type number */
+    };
 } NetSrvRec; /* size: 0x40 */
 
 /* The server table layer command 18 delivers: the count and up to 80 servers.  size: 0x1408 */

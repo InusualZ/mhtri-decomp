@@ -45,9 +45,6 @@
  *   is `homebutton/hkb_widget_tail.c`'s (its only readers).
  *  - Unwritten: 0x804513B0-0x804513FC (`menu/menu_sysmsg.cpp`'s, above).
  *  - `plsearch_page19_step`: register colouring only (`lobby` takes r27 where retail has r30).
- *  - `plsearch_page22_draw`: retail keeps the mailbox sub-step's `> 10 && < 20` / `>= 20 && < 30` tests as separate
- *    compares; MWCC folds each into `addi`+`clrlwi`+`cmplwi` (opt_common_subs, opt_propagation, opt_lifetimes,
- *    opt_dead_code, peephole and level 2 tried).
  *  - `gallery_demo_load_step`: the sub-step 6 switch tests `== 2` with `cmpwi` after a `cmplwi 1` (ours: `cmplwi`
  *    both, or `cmpwi` both on a plain `u8` operand), and `sub + 1` keeps a `clrlwi`.
  *  - `initPatTerms` (`bne`+`blr` vs `beqlr`), `resetPatTermsState` (the 0 is materialised after the state test),
@@ -56,7 +53,8 @@
  *  - Data: `.data`, `.sdata`, `.bss` and the vtable are emitted, in this file's order rather than the four TUs';
  *    nine callees are registry names not yet in the map (`sys_tex_image_get`, `userdata_save_export`/`_import`,
  *    `friend_pick_*`, `friend_card_view`, `hud_mail_notice_clear`, `card_equip_ids_build`).
- * SHAPES. The NAND wrappers dispatch the call's result with `case 0` first and the busy cases falling into `default`;
+ * SHAPES. `plsearch_page22_draw` writes the upper bounds constant first (`sub > 10 && 20 > sub`): MWCC folds the `sub < 20` spelling
+ *   into `addi`+`clrlwi`+`cmplwi`, retail keeps two compares. The NAND wrappers dispatch the call's result with `case 0` first and the busy cases falling into `default`;
  *   the file checksums walk a `bytes` pointer (`bytes = ctl->buffer; sum = 0; bytes += 8;` then `sum += *bytes;
  *   bytes++`); the file steps reach `save_ctl` through a `ctl` pointer but read `step` directly.  The draws pass the
  *   anchor `pos` by value to `put_lsp_anchor_offset` and index a `rows` table local; their colour flags are `bool`.
@@ -3765,9 +3763,9 @@ void plsearch_page22_draw(MenuSlot* slot) {
             mailbox_draw(slot, box);
             break;
         }
-        if (sub > 10 && sub < 20) {
+        if (sub > 10 && 20 > sub) {
             mailbox_mail_draw(&msg->mail, 9, (s8)slot->field_0x18C);
-        } else if (sub >= 20 && sub < 30) {
+        } else if (sub >= 20 && 30 > sub) {
             mailbox_reply_draw(slot);
         } else {
             switch (sub) {

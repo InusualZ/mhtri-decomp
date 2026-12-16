@@ -36,8 +36,8 @@
  * RESIDUALS. __vt__15HbmKbMemoCursor: 29 of 188 words match the target's relocations.  The other slots are still free C
  *            functions over the placeholder-named virtuals of HbmKbTextWidget's chain (homebutton/hbm_kb_text_widget.h),
  *            so the table names members no unit defines yet.
- * RESIDUALS. hbmKbCursorCreate: the pane handler's widget (+0x0C) is stored after its table pointer; retail stores it
- *            before (the field belongs to hbm_text_panel.cpp's file-local HbmTextPaneListener base, playbook 272).
+ * SHAPES.    HbmKbCursorPaneHandler derives from HbmTextPaneListener (hbm_kb_text_widget.h), whose constructor stores the
+ *            widget at +0x0C: retail stores it before the final table pointer (hbmKbCursorCreate 99.95 -> 100 %).
  * SHAPES.    HbmKey is 0x2C bytes (homebutton/hbm_value.h); the parts that use a state word declare `mState` at +0x2C
  *            themselves (HbmKbCursorPart here), HbmKbCursorKey has none, so HbmKbCursorArrows::create allocates 0x2C
  *            and stores no extra word (99.31 -> 100 %). The key group's table is __vt__19HbmKbCursorKeyGroup (hbm_value.cpp's row).
@@ -774,16 +774,15 @@ static inline void hbmKbCursorPlacePane(nw4r::lyt::Pane* pane, const HbmCursorPo
     pane->mTranslate.z = translate.z;
 }
 
-/* The keyboard's pane handler (class table 0x80657EF0): the text panel's listener (its widget at +0x0C) with the
+/* The keyboard's pane handler (class table 0x80657EF0): the text panel's listener (HbmTextPaneListener, widget at +0x0C) with the
  * keyboard at +0x10.  size: 0x14 */
-class HbmKbCursorPaneHandler : public HbmPaneHandler {
+class HbmKbCursorPaneHandler : public HbmTextPaneListener {
 public:
-    HbmKbCursorPaneHandler(HbmCursorInput* pKeyboard) : widget(pKeyboard), keyboard(pKeyboard) {}
+    HbmKbCursorPaneHandler(HbmCursorInput* pKeyboard) : HbmTextPaneListener((HbmPanelView*)pKeyboard), keyboard(pKeyboard) {}
 
     /* slot +0x008 */ virtual ~HbmKbCursorPaneHandler();
     /* slot +0x018 */ virtual void onPaneEvent(HbmComponent* pComponent, u32 event, HbmPaneTrigger* pTrigger);
 
-    /* +0x0C */ HbmCursorInput* widget;
     /* +0x10 */ HbmCursorInput* keyboard;
 }; /* size: 0x14 */
 

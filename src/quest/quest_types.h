@@ -160,7 +160,7 @@ struct Q_ItemWork {
     /* +0x008F */ s8 supply_count_0x8F;  /* drops delivered */
     /* +0x0090 */ s8 field_0x90;
     /* +0x0091 */ u8 faint_count_0x91;  /* faints so far (all players) */
-    /* +0x0092 */ u8 my_faint_count_0x92;  /* faints of the local player */
+    /* +0x0092 */ s8 my_faint_count_0x92;  /* faints of the local player (an `s8`: the result screen stores it into an `s8` without `extsb`) */
     /* +0x0093 */ u8 grade_0x93;  /* the quest grade `quest_grade_set` derives */
     /* +0x0094 */ union {
         struct {   /* the quest view of the block */

@@ -2,9 +2,9 @@
  *
  * `.text` 0x800E46E8..0x800E5430, 65 functions written (the rest of the range is not decompiled yet).
  * Each function keeps the `#pragma` state it had in its retired source. The retired header's notes follow below.
- * NAMES. GUESS (from each body and its callers): `stream_volume_slot_set`.
- * RESIDUALS. fn_800E4FB4: dump 03 takes `addi r34,r32,0x10` as the base of every access; retail reads the first word through r3
- *   and adds 0x10 on the other path (the `cond_negate` shapes measure equal).
+ * NAMES. GUESS (from each body and its callers): `stream_volume_slot_set`, `snd_stream_reloc_entry_get` (0x800E4FBC, the table lookup `fn_800E4FB4` tail-calls).
+ * SHAPES. `fn_800E4FB4` is the 8 B tail-call wrapper `addi r3,r3,0x10; b` that falls into the next 56 B function
+ *   (the retail row was one 0x40 B symbol and is split at 0x800E4FBC, as `snd_stream_reloc.cpp` does for `fn_800E7EA4`).
  */
 
 /* Retired header of `sound/fn_800E46E8.cpp` (kept for its notes and residuals): */
@@ -44,8 +44,8 @@
  *   * 11 functions are still unwritten (0 %): `fn_800E5720` (1608 B), `fn_800E6314` (728), `fn_800E6A58`
  *     (520), `fn_800E6818` (512), `fn_800E6D8C` (496), `fn_800E7078` (492), `fn_800E8B1C` (428),
  *     `fn_800E8888` (336), `fn_800E89F8` (292), `fn_800E6764` (180) and `fn_800E7EA4` (24 B, 66 %).
- *   * `fn_800E7EA4`/`fn_800E7EBC`/`fn_800E77DC`/`fn_800E6A18`/`fn_800E6FB8`/`fn_800E6FF8`/`fn_800E7038`/
- *     `fn_800E4FB4` are the "materialise the state pointer, then a redundant branch" shape: retail emits
+ *   * `fn_800E7EA4`/`fn_800E7EBC`/`fn_800E77DC`/`fn_800E6A18`/`fn_800E6FB8`/`fn_800E6FF8`/`fn_800E7038`
+ *     (and `fn_800E4FB4`, solved by splitting its row at the `b`: the shape is a tail call into the next function) are the "materialise the state pointer, then a redundant branch" shape: retail emits
  *     `addi r3,r3,OFF` / `b` where ours folds `OFF` into the displacement (24-64 B, 66-93 %).  Neither
  *     `&block->state[i]`, `block->state + i`, a `for(;;) { ...; break; }`, a `while` nor a `do/while(0)`
  *     reproduces it, and marking `snd_reloc_state_entry` `inline` (so the wrappers inline it) does not either - it
@@ -136,6 +136,8 @@ void fn_800E4C78(StreamRec* rec, RelocTable* table);
 void fn_800E4C80(StreamRec* rec, RelocTable* table);
 void fn_800E4C88(StreamRec* rec, RelocTable* table);
 void* fn_800E4FB4(StreamRec* rec, u32 entry_idx);
+/* untyped: a relocated table entry: a caller-owned payload pointer */
+void* snd_stream_reloc_entry_get(RelocState* state, u32 entry_idx);
 
 void snd_reverb_state_advance(ReverbMgr* mgr, u32 idx);
 ReverbHiData* fn_800E5184(ReverbFx* fx);
@@ -577,8 +579,13 @@ extern "C" void* fn_800E4F4C(u32 idx, u32 entry_idx)
 /* Looks up one entry of a stream's third relocation table. */
 extern "C" void* fn_800E4FB4(StreamRec* rec, u32 entry_idx)
 {
-    RelocState* state = rec->reloc + 2;
+    return snd_stream_reloc_entry_get(rec->reloc + 2, entry_idx);
+}
 
+/* Looks up one entry of a relocation table. */
+/* untyped: a relocated table entry: a caller-owned payload pointer */
+extern "C" void* snd_stream_reloc_entry_get(RelocState* state, u32 entry_idx)
+{
     if (state->table == 0) {
         return 0;
     }

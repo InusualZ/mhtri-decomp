@@ -21,8 +21,11 @@
  *     a struct wrapper, an unsized array, `__attribute__((aligned(4)))` and a function-local static all align it to 8.
  *   - `lb_seisan_materials_get` takes the bonus row as a pointer into `gun_level_bonus_tbl` (`tbl + row * 7`), which puts
  *     retail's `bonus * 2` and table address before the clearing of `out`; the table index form puts them in the loop preheader.
- *   - `lb_list_dialog_draw`: retail keeps `x = frame + 20` unextended (`addi r25,r3,0x14`); the call result
- *     assigned to the `s16` is extended first.
+ *   - `lb_list_dialog_draw` (99.09 %, 468 B against 464): retail adds 20 to the call result without extending it
+ *     (`addi r25,r3,0x14`; the result already is an extended `s16`), ours extends first (`extsh r25,r3`).  Declaring
+ *     `put_frame_dialog_title` to return `s16` closes it (100 %, 464 B) but regresses `draw_search_city_dialog`
+ *     (menu/menu_placeinfo.cpp, 100 -> 99.53) and the lb_server_sel_trans list draws, so the prototype stays `s32`.
+ *     `i = 0` before the shadow/text sums gives retail's `li r28,0` placement.
  *   - `lb_sprite_pulse_draw`, `lb_count_window_draw`: `mullw` operand order; both source orders give ours.
  *   - `lb_seisan_row_flags_get`: retail joins the blade and gun unlock bytes in r0 and narrows once (`clrlwi` before the
  *     `extsh` argument), ours loads each arm into r4 (a ternary, a u32 local and `(u8)` casts give ours); the record pointer
@@ -1548,9 +1551,10 @@ void lb_list_dialog_draw(LbList* list, s16 x, s16 y, s8* title, bool active)
     x = put_frame_dialog_title(x, y, list->width_0x1C, list->height_0x1E, 0, 0, 0, title, 4);
     y += 20;
     x += 20;
+    i = 0;
     shadow_x = x + 12;
     text_x = x + 10;
-    for (i = 0; i < list->count_0x06; i++) {
+    for (; i < list->count_0x06; i++) {
         put_frame_separator(x, y, list->width_0x1C - 40, 26, 0);
         if (list->cursor_0x00 == i) {
             cur = 1;

@@ -87,9 +87,9 @@
  *    (`updatePeerCardBlock` keeps one more peer-address induction copy than retail, and `const char*` casts on the
  *    `sprintf` names change nothing);
  *  - `initNetworkPatControl`: one value in r0 where retail
- *    uses r3; `getSelectedServerTypeName`: retail loads the flags word first and the type into the dead server
- *    register (`flags | type` keeps ours' order and swaps the `or`; locals for the two words change nothing; the
- *    pair reads like one 64-bit field, which `net_session_close.cpp` reads as `u32` too).
+ *    uses r3;
+ *  - `getSelectedServerTypeName` (closed): the flags and type words are one 64-bit type number,
+ *    `NetSrvRec::type_wide_0x38`, so the zero test is the `or` of both words, loaded high word first.
  *  - flip blockers: `.data` is 0x5E0 against the 0x620 claim (tables the open rows own; retail's `.data` also carries `language_group_table` and `pat_server_host`); retail keeps
  *    `netNullQuery`, `netNullHook`, `netUtf8ToUtf16` force-active (`.comment`), ours lets the linker strip them;
  *  - data: the `.rodata` certificate is byte-identical after linking (the split object holds a relocation at +0x244, the
@@ -6587,10 +6587,10 @@ char* NetCtrlWk::getSelectedServerTypeName(void)
         return " ";
     }
     server = &work->server_list_0x660.entries_0x008[work->selected_server_index_0xA114];
-    if ((server->type_0x3C | server->flags_0x38) == 0) {
+    if (server->type_wide_0x38 == 0) {
         return " ";
     }
-    return types[(s32)((s64)server->type_0x3C - 1)].name_0x00;
+    return types[(s32)(server->type_wide_0x38 - 1)].name_0x00;
 }
 
 /*
