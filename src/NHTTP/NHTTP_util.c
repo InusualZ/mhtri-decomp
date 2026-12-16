@@ -251,8 +251,8 @@ s32 NHTTPi_uintToStr(char* buf, u32 value) {
 
             started = TRUE;
             length++;
-            *out++ = digit + '0';
             value -= digit * power;
+            *out++ = digit + '0';
         } else if (started) {
             *out++ = '0';
             length++;

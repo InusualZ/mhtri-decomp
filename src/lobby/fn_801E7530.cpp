@@ -40,7 +40,7 @@
  *  - `lb_deli_screen_draw`: retail loads the hold count after the panel/string arguments of `lb_help_num_put`;
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
  *  - `lb_hunt_info_draw`: retail adds the variant row offset before the table base (`add rX, t, base`);
- *  - `lb_trade_page_draw`, `lb_farm_seed_list_draw`, `lb_farm_seed_info_draw`,
+ *  - `lb_trade_page_draw`, `lb_farm_seed_list_draw`,
  *    `lb_talk_screen_open`,
  *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`, `lb_farm_plot_info_draw`,
  *    `lb_part_slot_open_ck`, `lb_farm_plot_days_get`: register colouring;
@@ -59,7 +59,9 @@
  *            3 EXACT; first divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`
  * SHAPES. `lb_hunt_day_roll` stores `roll % 100 > 80` in the flag: retail's `(x ^ 0x50) >> 1` less `(x ^ 0x50) & x` idiom is the
  *   greater-than test (the `< 80` reading folds to `andi. 0x50`).
- * SHAPES. lb_farm_seed_info_draw declares `id` before `row` (`mt.py hill` order search; raises its row).
+ * SHAPES. lb_farm_seed_info_draw declares `id` before `row` (`mt.py hill` order search; raises its row) and passes
+ *   `LbStr(1, 0x2C)` straight to `sprintf` as the last argument: a named `unit` local took r28, the argument temporary
+ *   takes retail's r31 and is evaluated before the price call (99.51 -> 100).
  * SHAPES. lb_trade_page_draw: `id` is an `s32` holding the u16 row id (0..0xFFFF) that `key[0]` and the cell draw take.
  *   The price-row loop steps `row` in the `for` header (`i++, row++`) and `idp` at the end of the body: retail's `addi` order.
  * SHAPES. `lb_hunt_info_draw` declares its locals in the order the declaration hill-climb measured best.
@@ -2539,7 +2541,6 @@ void lb_farm_seed_info_draw(u8 seed, u16 fertilizer)
     const u16* id;
     const LbFarmHarvestRow* row;
     s32 i;
-    void* unit;
 
     get_lsp_data(0x17FD, &anchor);
     draw_sprite_ary(lb_farm_seed_info_frame, &anchor);
@@ -2554,8 +2555,7 @@ void lb_farm_seed_info_draw(u8 seed, u16 fertilizer)
         id++;
     }
     draw_font_idx(0x180F, (s8*)LbStr(0, seed + 0x169), 0, &anchor);
-    unit = LbStr(1, 0x2C);
-    sprintf(text, lb_farm_seed_price_fmt, lb_farm_seed_price_get(seed), unit);
+    sprintf(text, lb_farm_seed_price_fmt, lb_farm_seed_price_get(seed), LbStr(1, 0x2C));
     draw_font_idx(0x1810, (s8*)text, 2, &anchor);
     draw_font_idx(0x1811, (s8*)LbStr(0, lb_farm_seed_rows[seed].days_0x1 + 0x148), 2, &anchor);
 }

@@ -18,9 +18,12 @@
  *    fields, the `OS_*` low-memory macros, the DVDLow* names in `DVD/dvd_broadway.h` (from the DI command shapes: open
  *    partition takes offset, ticket, certs, TMD and callback; the ticket-view variant takes seven arguments).
  * SHAPES. `OSExecPackArgsWide` declares `arg` after `base`, `table` and `str` (the regsim plan order).
- * RESIDUALS. In
- *    `OSExecPackArgs`/`OSExecPackArgsWide`: the page and `argv` take r29/r30 swapped (and the wide packer's
- *    argc/cursor/argument pointer other saved registers), declaration order measured without effect.  The .sbss word
+ * SHAPES. `OSExecPackArgs` takes the page through a byte view (`base`) and a record view (`args`) and declares `count`
+ *    first (page r30, argv r29, count r31; idea 297: a local cast from the parameter is its own node and colours above it).
+ * RESIDUALS. `OSExecPackArgs`: the table-size temporaries take r4/r3/r0 where retail has r3/r4/r6 (99.53; a `n = count + 1`
+ *    local is 97.2).
+ *    `OSExecPackArgsWide`: the page and `argv` take r29/r30 swapped (and the argc/cursor/argument pointer other saved
+ *    registers), declaration order measured without effect.  The .sbss word
  *    0x80795334 is `OSExecDataOffset` here and `lbl_80795334` in the map (rename filed).  Flip: not READY (the rows above;
  *    .data/.sdata/.sbss contents equal, only tail padding differs).
  * SHAPES. `OSExecJump` flushes the instruction cache and branches with inline asm, under a scoped `#pragma scheduling off`
@@ -90,17 +93,18 @@ u32 __OSBootFlag;
 /* 0x804CDD70 (0x180): packs `argc` strings of `argv` at the end of `page`, followed by the argv table and argc. */
 BOOL OSExecPackArgs(OSExecArgPage* page, s32 argc, char** argv)
 {
+    u32 count;
     u8* base = (u8*)page;
+    OSExecArgPage* args = (OSExecArgPage*)base;
     u32* table;
     char** arg;
     char* str;
     u8* cursor;
-    u32 count;
     u32 j;
 
-    memset(page, 0, sizeof(OSExecArgPage));
+    memset(base, 0, sizeof(OSExecArgPage));
     if (argc == 0) {
-        page->argsOffset = 0;
+        args->argsOffset = 0;
     } else {
         count = argc;
         cursor = base + sizeof(OSExecArgPage);
@@ -116,7 +120,7 @@ BOOL OSExecPackArgs(OSExecArgPage* page, s32 argc, char** argv)
             table[j] = (u32)argv[j];
         }
         table[-1] = count;
-        page->argsOffset = (u32)(table - 1) - (u32)base;
+        args->argsOffset = (u32)(table - 1) - (u32)base;
     }
     return TRUE;
 }

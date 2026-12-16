@@ -56,12 +56,12 @@
  *   `NHTTPi_Startup` and `NHTTP_AddPostDataAscii` (same sizes as retail; residuals below).
  *
  * Residuals (each measured with `symdiff.py -u NHTTP/NHTTP_bgnend` on this file):
- *   - NHTTPi_Startup: retail colours the `base`/`info` parameter web r31 and the message-group local
- *     r30; ours colours the message group r31 and `info` r26, so every `info` use is one register off
- *     (`mr r3,r26` where retail has `mr r3,r31`).  The instruction stream is otherwise identical.  Six
- *     declaration permutations of the local block (message group first, last, `memory` moved, `base`
- *     dropped in favour of the parameter) were measured: every one keeps `lis r31` for the message
- *     group, so this is the allocator's web priority, not a declaration-order lever.
+ *   - NHTTPi_Startup (98.35): `error` is an `s32` (retail compares the call result with `cmpwi`, no `extsh`); the
+ *     tail then differs: retail moves the result to r4 after the `bge` and forms the first message as
+ *     `addi r3,r30,0` from the hoisted `lis`, ours moves it before the branch and `OSReport` takes the global
+ *     (`lis`+`addi`, 4 B more); with the `messages` local in the first call it is `mr r3,r30` (97.9).  `s16 error`
+ *     is 98.3 and 4 B short; `&messages[0]`, `messages + 0`, an assignment inside the condition and a block-scoped
+ *     copy of `error` change nothing.
  *   - NHTTP_AddPostDataAscii: the boundary-code search is the `static inline` `NHTTPi_makeUniqueCode`
  *     (its `return TRUE` from inside both loops is retail's `li r0,1` / `li r0,0` and one `cmpwi`
  *     after them); the instruction stream pairs, and the residual is colouring: retail keeps `value`
@@ -181,7 +181,7 @@ s32 NHTTPi_Startup(NHTTPInfo* info, NHTTPAllocFn alloc, NHTTPFreeFn free, u32 ar
     NHTTPRequestInfo* request = (NHTTPRequestInfo*)NHTTPi_GetReqInfoP(base);
     NHTTPMutexInfo* mutex = (NHTTPMutexInfo*)NHTTPi_GetMutexInfoP(base);
     NHTTPThreadInfo* thread = (NHTTPThreadInfo*)NHTTPi_GetThreadInfoP(base);
-    s16 error;
+    s32 error;
 
     memory = 0;
     bgnend->alloc_fn = (void*)alloc;
@@ -217,7 +217,7 @@ s32 NHTTPi_Startup(NHTTPInfo* info, NHTTPAllocFn alloc, NHTTPFreeFn free, u32 ar
     }
     error = NCDGetCurrentIpConfig(bgnend);
     if (error < 0) {
-        OSReport(messages, error);
+        OSReport(NHTTPi_startupMessages, error);
         OSPanic(messages + 0x20, 230, messages + 0x30);
     }
     bgnend->field_0x7CC = 1;

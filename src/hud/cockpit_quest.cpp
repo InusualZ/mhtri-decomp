@@ -40,9 +40,11 @@
  *   `#pragma scheduling on` / `peephole on` around the function move other instructions.
  *   `cockpit_npc_digit_draw`: the z reload of the projected point is scheduled earlier than retail (the `HudPos3`
  *   constructor in `hud/cockpit.h` evaluates its three arguments before storing).
- *   `quest_bar_a_next_id`/`quest_bar_b_next_id`: they reference compiler-local panic strings where the target
- *   references `quest_source_file_name`/`quest_assert_fail_msg`; `quest_bar_b_next_id` keeps a `clrlwi` on the
- *   return (a `u16 id` parameter costs more).
+ *   `quest_bar_b_next_id`: keeps a `clrlwi r3,r31,16` on the return where retail returns the masked `and` result
+ *   with `mr r3,r31`; retail's caller (`quest_gauge_blend_update`) still treats r3 as a `u16`. An `s32`/`u32` return
+ *   makes the row 100 but `quest_gauge_blend_update` gains a `clrlwi` (99.13); a `u16 id` parameter adds a `clrlwi`
+ *   (98.72); `u16 res` local, early return and direct `return cond ? ... : 0` stay 99.2.
+ *   The two panic strings are this unit's `quest_source_file_name`/`quest_assert_fail_msg` objects.
  *   Data: `.data`/`.sdata` objects are defined where their first user is, not yet in the target's order; the
  *   `.sdata2` pool is compiler-made; `.sdata` is 8 bytes longer than the target's.
  *   `cockpit_shell_marker_draw`/`cockpit_eye_marker_draw(_split)`: the by-value `_VEC3` argument's copy address is
@@ -205,6 +207,9 @@ _mh_tex_uv_ cockpit_timer_ring_uvs[36] = {
 u8 cockpit_timer_ring_cells[12] = {
     0, 20, 4, 4, 24, 8, 8, 28, 12, 12, 32, 16,
 };
+
+char quest_source_file_name[] = "cockpit_quest.cpp";
+char quest_assert_fail_msg[] = "NW4R:Failed assertion 0";
 
 u16 quest_bar_id_step_table[2][5] = {
     { 0x0000, 0x0100, 0x01C0, 0x02C0, 0x0300 },
@@ -1528,7 +1533,7 @@ u16 quest_bar_a_next_id(u16 id, u8 kind, _PLW* plw) {
                 row = 1;
                 break;
             default:
-                nw4r::db::Panic("cockpit_quest.cpp", 0x7F8, "NW4R:Failed assertion 0");
+                nw4r::db::Panic(quest_source_file_name, 0x7F8, quest_assert_fail_msg);
                 break;
             }
             off = quest_bar_id_step_table[row][off];
@@ -1583,7 +1588,7 @@ u16 quest_bar_b_next_id(s32 id, u8 kind, _PLW* plw) {
                 row = 1;
                 break;
             default:
-                nw4r::db::Panic("cockpit_quest.cpp", 0x828, "NW4R:Failed assertion 0");
+                nw4r::db::Panic(quest_source_file_name, 0x828, quest_assert_fail_msg);
                 break;
             }
             off = quest_bar_id_step_table[row][off];

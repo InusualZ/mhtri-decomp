@@ -29,6 +29,8 @@
  *            retail for no caller in this unit; they keep their C spelling.
  * RESIDUALS. The two onPaneEvent bodies and updateLabels: the inline lookups' index, page and key-table registers come
  *            out in another order than retail's.
+ * SHAPES.    HbmAnimPanel::onPaneEvent lists the page-step keys 25 and 26 as empty cases beside the close key 24 (the base
+ *            handles them): the switch then has retail's compare tree with its extra `blt` (98.77 -> 99.75, 404 -> 408 B).
  * RESIDUALS. HbmAnimPanelBase's table is not this unit's: its key function is slot 0x40, kept at 0x80454970 by another
  *            unit, so the member is declared and never defined here.
  * FLAGS. HbmAnimPanel::create: scoped `opt_loop_invariants off` + `opt_strength_reduction off` (97.98 -> 98.74, size equal).
@@ -425,6 +427,9 @@ void HbmAnimPanel::onPaneEvent(u32 event, const char* paneName) {
         switch (code) {
         case 24:
             mpSound->play(9);
+            break;
+        case 26:
+        case 25:
             break;
         }
     } else {

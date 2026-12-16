@@ -14,8 +14,8 @@
  *    `DVDResetDriveSync` is a GUESS (a blocking drive-command wrapper that waits on a flag a callback sets).
  * RESIDUALS. `OSLaunchTitleWithArgs`: the tmd view and the check flag take r28/r29 swapped, the stack slot of `flags` is 8 bytes
  *    higher (0x80 vs 0x78), and the unrolled argv copy loop schedules its index and pointer increments in another order;
- *    `OSLaunchPackArgs`: the page and `argv` take r29/r30 swapped and the table-size temporaries other volatile registers
- *    (declaration order measured without effect).  Flip blockers: .data holds 0x118 bytes of strings (0x118..0x31C: the
+ *    `OSLaunchPackArgs` (99.53): the table-size temporaries take r4/r3/r0 where retail has r3/r4/r6 (the page and
+ *    `argv` registers match since the page is read through a byte view and a record view, with `count` declared first).  Flip blockers: .data holds 0x118 bytes of strings (0x118..0x31C: the
  *    `__OSLaunchTitlevForSystem`, `OSLaunchManualViewer` and `OSLaunchPDChannel` texts) that no function of the unit or the
  *    DOL references (code the linker dropped), .sdata/.sbss are emitted but unclaimed bytes differ, and .text claims 0x180
  *    more than the object.
@@ -79,17 +79,18 @@ typedef struct OSLaunchArgPage {
 /* 0x804D71F0 (0x180): packs `argc` strings of `argv` at the end of `page`, followed by the argv table and argc. */
 BOOL OSLaunchPackArgs(OSLaunchArgPage* page, s32 argc, char** argv)
 {
+    u32 count;
     u8* base = (u8*)page;
+    OSLaunchArgPage* args = (OSLaunchArgPage*)base;
     u32* table;
     char** arg;
     char* str;
     u8* cursor;
-    u32 count;
     u32 j;
 
-    memset(page, 0, sizeof(OSLaunchArgPage));
+    memset(base, 0, sizeof(OSLaunchArgPage));
     if (argc == 0) {
-        page->argsOffset = 0;
+        args->argsOffset = 0;
     } else {
         count = argc;
         cursor = base + sizeof(OSLaunchArgPage);
@@ -105,7 +106,7 @@ BOOL OSLaunchPackArgs(OSLaunchArgPage* page, s32 argc, char** argv)
             table[j] = (u32)argv[j];
         }
         table[-1] = count;
-        page->argsOffset = (u32)(table - 1) - (u32)base;
+        args->argsOffset = (u32)(table - 1) - (u32)base;
     }
     return TRUE;
 }

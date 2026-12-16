@@ -47,9 +47,11 @@
  * RESIDUALS. HbmKbPredictWidget::init: the two TexMap temporaries take each other's stack slots (0x08/0x24);
  *            renaming them or negating the test measured no better.
  * SHAPES.    hbmKbCandSetWords indexes `self->words->words[i]` at each use in the second loop (a `word` local swaps r4/r5).
- * RESIDUALS. HbmKbPredictWidget::updateScrollButtons: retail reloads the button pane after the visibility test; ours reuses
- *            the loaded value (an inline visibility test, an inline show block and a direct flag test measured no
- *            better).
+ * RESIDUALS. HbmKbPredictWidget::updateScrollButtons (99.96): retail reloads the key pane after the visibility test and
+ *            shows the key before the base; ours shows the base first (the store to it makes the key pane reload, which
+ *            gives retail's size) so the two reloaded loads (0x1ad0/0x1acc, 0x1af0/0x1aec) swap.  Key first reuses the
+ *            loaded pane (368 B); an inline visibility test, a handler or view method for the test, `== false` and a
+ *            nested else measured no better.
  * RESIDUALS. hbmKbCandDraw: retail's frame is 0x80 with the scissor rectangle above the transformed corners; ours 0x70.
  * RESIDUALS. The `.sdata2` constants (0.0f, 640.0f, 1.0f, 20.0f, 0.01f, 0.5f, 15.0f, the int->float magics) are this
  *            unit's own pool (0x8079D6A0..0x8079D6D0) but load from MWCC's anonymous entries (`@NN`): an ARG row each.
@@ -1223,8 +1225,8 @@ void HbmKbPredictWidget::updateScrollButtons() {
         leftHandler.baseComponent->pane->SetVisible(false);
         leftHandler.part->play(0);
     } else if (!leftHandler.keyComponent->pane->IsVisible()) {
-        leftHandler.keyComponent->pane->SetVisible(true);
         leftHandler.baseComponent->pane->SetVisible(true);
+        leftHandler.keyComponent->pane->SetVisible(true);
         leftHandler.baseComponent->replay();
     }
     if (candidates.lastWhole >= candidates.count - 1) {
@@ -1232,8 +1234,8 @@ void HbmKbPredictWidget::updateScrollButtons() {
         rightHandler.baseComponent->pane->SetVisible(false);
         rightHandler.part->play(0);
     } else if (!rightHandler.keyComponent->pane->IsVisible()) {
-        rightHandler.keyComponent->pane->SetVisible(true);
         rightHandler.baseComponent->pane->SetVisible(true);
+        rightHandler.keyComponent->pane->SetVisible(true);
         rightHandler.baseComponent->replay();
     }
 }
