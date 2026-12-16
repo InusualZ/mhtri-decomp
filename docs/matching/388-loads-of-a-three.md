@@ -1,5 +1,5 @@
 ---
-id: 365
+id: 388
 title: The loads of a three-term sum follow the grouping of its terms: try the parenthesisations, not only the order
 status: works
 problem: `a + (b + c)` with two memory operands loads them in another order than retail, and swapping operands inside one grouping does not help
@@ -8,7 +8,7 @@ applies: [Wii/1.3]
 demo: 
 ---
 
-# 365. The loads of a three-term sum follow the grouping of its terms: try the parenthesisations, not only the order
+# 388. The loads of a three-term sum follow the grouping of its terms: try the parenthesisations, not only the order
 
 **Problem.** A centre coordinate is the sum of a halved width, an offset and a position. The only differences are the order of the three
 loads and the registers that follow from it.

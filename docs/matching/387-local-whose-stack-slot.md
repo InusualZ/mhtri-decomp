@@ -1,5 +1,5 @@
 ---
-id: 364
+id: 387
 title: A local whose stack slot lies below the call temporaries belongs to an inlined helper: write the helper
 status: works
 problem: An address-taken local sits at the top of the small stack slots in ours and at the bottom in retail, below the temporaries of by-value arguments
@@ -8,7 +8,7 @@ applies: [Wii/1.3]
 demo: 
 ---
 
-# 364. A local whose stack slot lies below the call temporaries belongs to an inlined helper: write the helper
+# 387. A local whose stack slot lies below the call temporaries belongs to an inlined helper: write the helper
 
 **Problem.** The frame has retail's size, but the slots are in another order: an `int` whose address goes to one call is below the copies
 made for by-value struct arguments, where ours puts it above them.

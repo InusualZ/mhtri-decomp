@@ -1,5 +1,5 @@
 ---
-id: 366
+id: 389
 title: Frame slots exchanged between a named local and a call result: take the result by const reference so it stays a temporary
 status: works
 problem: Only two stack offsets differ: a small object returned by value and another local have each other's slot
@@ -8,7 +8,7 @@ applies: [Wii/1.3]
 demo: 
 ---
 
-# 366. Frame slots exchanged between a named local and a call result: take the result by const reference so it stays a temporary
+# 389. Frame slots exchanged between a named local and a call result: take the result by const reference so it stays a temporary
 
 **Problem.** A handle returned by value is stored in a named local only to pass its address to the next call. The code is equal, but
 that local and a second one have exchanged slots.

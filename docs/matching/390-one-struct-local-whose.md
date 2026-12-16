@@ -1,5 +1,5 @@
 ---
-id: 367
+id: 390
 title: One struct local whose fields go to separate out-pointers is really separate locals
 status: works
 problem: Every stack offset around one call with several out-pointers is off by the same few bytes
@@ -8,7 +8,7 @@ applies: [Wii/1.3]
 demo: 
 ---
 
-# 367. One struct local whose fields go to separate out-pointers is really separate locals
+# 390. One struct local whose fields go to separate out-pointers is really separate locals
 
 **Problem.** A function passes `&rec.a`, `&rec.b` and `&rec.c` to a call that fills them, and retail's addresses do not fit that
 struct's layout (here by 4 B).

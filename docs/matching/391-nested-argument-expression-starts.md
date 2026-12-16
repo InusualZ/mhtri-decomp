@@ -1,5 +1,5 @@
 ---
-id: 368
+id: 391
 title: A nested argument expression starts after the other arguments' narrowing: do its first step in a statement
 status: works
 problem: `f(id, -(-x))`-like arguments: retail has the first `neg`/`extsh` ahead of the `clrlwi` of another argument, ours after it
@@ -8,7 +8,7 @@ applies: [Wii/1.3]
 demo: 
 ---
 
-# 368. A nested argument expression starts after the other arguments' narrowing: do its first step in a statement
+# 391. A nested argument expression starts after the other arguments' narrowing: do its first step in a statement
 
 **Problem.** An argument needs two steps. Retail computes the first one before it narrows the other argument; ours
 keeps both steps together, after the narrowing.
