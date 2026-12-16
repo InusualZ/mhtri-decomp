@@ -177,7 +177,6 @@ size_bytes,unit,function,match_percent,address
 268,NHTTP/NHTTP_request,NHTTPi_SocRecv_sub,99.5522,0x805167AC
 268,WPAD/WPADHIDParser,wpadReportButtonsDpd10Ext9,97.8358,0x804F6960
 268,WUD/wud,WUDiDeleteAllLinkKeys,99.0299,0x804FB8E0
-268,menu/get_pop_dat_ptr,lb_pop_room_enter,97.5373,0x803BEFD4
 272,DWCi/gt2Auth,gti2GetChallenge,98.8971,0x8050C950
 272,WPAD/wpad,wpadUpdateRadioSensitivity,99.7794,0x804EB9E0
 272,homebutton/hbm_text_panel,hbmPanelSetItemCaret,99.3382,0x80542C7C
@@ -306,7 +305,6 @@ size_bytes,unit,function,match_percent,address
 440,lobby/fn_802FA9A0,lb_kujira_day_step,99.9091,0x802FF2C0
 444,OS/OSPlayTime,__OSPlayTimeFadeCallback,97.8829,0x804D6A30
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
-444,enemy/em_prog_support,lb_screen16_step,97.0721,0x803831B4
 444,homebutton/hbm_text_panel,hbmPanelFindLink,98.6487,0x80546BDC
 444,lobby/lb_quest_ui,lb_kitchen_skill_text,99.8649,0x80391780
 448,VF/vf,VFcodeSjisToUtf16,90.3571,0x80521730
@@ -383,7 +381,6 @@ size_bytes,unit,function,match_percent,address
 536,homebutton/hbm_kb_cursor,hbmKbCursorHandleTouchMessage,99.903,0x80566A7C
 536,mh3_pad,kpad_pointer_read,98.8433,0x80044D78
 540,ef/system_core,loading_disp_reset,99.9852,0x800D0764
-540,homebutton/hbm_kb_child,onPaneEvent__21HbmKbChildPaneHandlerFP12HbmComponentUlP14HbmPaneTrigger,99.4074,0x80556840
 540,lobby/lb_server_sel_trans,lb_server_select_rooms_draw,99.4074,0x803C94A4
 544,enemy/em_common,em_hate_update,98.8382,0x8012B64C
 552,Network/network_socket_streams,receive__18NetworkMultipleUdpFlPUcl,97.7899,0x803CE984
@@ -487,7 +484,7 @@ size_bytes,unit,function,match_percent,address
 708,SYN/synenv,SYNSetupModulationEnvelope,98.1582,0x804DFF10
 708,homebutton/hbm_text_panel,hbmPanelTruncateText,99.3503,0x80548FE4
 712,THP/THPDec,THPVideoDecode,89.4438,0x804E1120
-712,homebutton/hbm_text_panel,hbmPanelOnTextChanged,98.4551,0x805492A8
+712,homebutton/hbm_text_panel,hbmPanelOnTextChanged,99.0449,0x805492A8
 716,lobby/fn_80212810,lb_kakou_icon_build,96.9776,0x802142D8
 720,SSL/ssl,SSLRead,96.8389,0x8051BAC8
 720,enemy/em024_ai,em024_act7_sub2,99.2222,0x80351C78

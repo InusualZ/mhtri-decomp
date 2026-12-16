@@ -4096,11 +4096,7 @@ void hbmPanelOnTextChanged(HbmPanelView* self, u32* from, u32* to)
             cell->length = end - breakEnd;
             if (text[end - 1] == 10 && end != breakEnd) {
                 position = end - 1;
-                if (*to >= end) {
-                    self->cursorOffset = self->cursorCell->length - 1;
-                } else {
-                    self->cursorOffset = *to - breakEnd;
-                }
+                self->cursorOffset = (*to >= end) ? self->cursorCell->length - 1 : *to - breakEnd;
             } else {
                 position = end;
                 self->cursorOffset = *to - breakEnd;

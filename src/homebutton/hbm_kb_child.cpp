@@ -25,7 +25,8 @@
  *            no (pane, listener) constructor and its +0x18 is typed HbmKeyAnim* in homebutton/hbm_value.h (request
  *            hb-kb-parts#2); create's registers shift by one with it.
  * RESIDUALS. The static initialiser restores r30/r31 after its last store where retail restores them between the stores.
- * RESIDUALS. The pane handler's onPaneEvent keeps the code index in a temporary where retail keeps the scaled offset.
+ * SHAPES. `hbmKbChildFindCode` (inlined into onPaneEvent) walks the table through a local `table` pointer with `u16 i` declared
+ *            before it: the name and the code then share retail's scaled offset (`lwz 4(base+off)` / `lwzx base,off`).
  * RESIDUALS. setLanguage: retail schedules the language register copy before the pool base; ours after.
  * SHAPES. `resetKeys` and `fadeOtherKeys` declare `key` and `i`, assign `i = 0` and then `key = ...[i]` as statements, and step with
  *            `i++; key = ...[i];` in a `while`: that gives retail's table base in r31 and byte offset in r30 (the `for`
@@ -427,9 +428,11 @@ static inline void hbmKbChildMakePartName(char* dst, const char* src, char c) {
 
 /* Returns the language code of the dictionary key `name`, or 11. */
 static inline s32 hbmKbChildFindCode(const char* name) {
-    for (u16 i = 0; i < 9; i++) {
-        if (hbmNameMatches(hbmKbChildKeyCodes[i].name, name)) {
-            return hbmKbChildKeyCodes[i].code;
+    u16 i;
+    const HbmKbChildKeyCode* table = hbmKbChildKeyCodes;
+    for (i = 0; i < 9; i++) {
+        if (hbmNameMatches(table[i].name, name)) {
+            return table[i].code;
         }
     }
     return 11;

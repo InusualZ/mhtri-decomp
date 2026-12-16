@@ -25,8 +25,6 @@
  *   `LbRoomWork`, `LbScreen30Work`, `LbScreen34Work`, `PopEftModels`.
  * FLAGS. `entry_list_update` takes a scoped `#pragma opt_lifetimes off` (row at 100 %, same size).
  * RESIDUALS. Every function is written.  Partial rows:
- *  - `lb_pop_room_enter`: retail leaves the peer search with no `i < 4` test after the loop (`b` to the end), ours
- *    tests `i` again (+4 B); the `while`/`return` shapes measure lower;
  *  - `entry_list_update`: the second loop's pointer sits in r29 where retail keeps r28 (`goods` is reused);
  *  - `lb_pop_screen_draw`: retail range-checks steps 0/1 with `cmplwi` and compares 2/3/4 signed; the `(u32)` switch
  *    makes every compare unsigned (97.5), the plain switch and the if/else shapes measure 82-95;
@@ -50,15 +48,12 @@
  * RESIDUALS. mwcc-debugger dump, `pop_dat_spare_load`: regsim 5/5 callee-saved, 2/3 volatile, best plan cost 1;
  *            first divergence insn 20: retail `lwz r28, 0x4(r31)` vs ours `lwz r29, 0x4(r31)`; size differs from
  *            retail
- * RESIDUALS. mwcc-debugger dump, `lb_pop_room_enter`: regsim 0/3 callee-saved, 2/2 volatile, best plan cost 5
- *            EXACT; first divergence insn 20: retail `beq 0xd30` vs ours `beq 0xd64`; size differs from retail (268 B vs 272
- *            B); plan declaration order applied (registers match); retail does not retest `i >= 4` after the loop - its loop
- *            exit returns directly and the found path jumps to the body behind it (`!(i < 4)`, `i == 4`, an `if (i < 4)` wrap
- *            and the body inside the loop with `break` measured)
  * RESIDUALS. mwcc-debugger dump, `lb_pop_screen_draw`: regsim 3/3 callee-saved, 9/9 volatile (EXACT); first
  *            divergence insn 30: retail `cmpwi r0, 0x2` vs ours `cmplwi r0, 0x2`
  * SHAPES. `lb_name_entry_screen_step` lists the lock switch's `default` arm first (retail's fall-through arm after the two compares).
  * SHAPES. `lb_pop_room_enter` declares `place`, `kind`, `player`, `peer`, `i` (regsim plan order).
+ * SHAPES. `lb_pop_room_enter` searches the peers with `do { if (match) break; i++; peer++; if (i >= 4) return; } while (1);`: the
+ *   bound test sits at the loop's bottom and leaves by `return`, so retail's `b end` replaces the `i >= 4` retest after the loop.
  * FLAGS. lb_room_box_list_set takes a scoped `#pragma opt_common_subs off`; its `rows++` sits in the for header (raises its row).
  */
 
@@ -976,14 +971,17 @@ void lb_pop_room_enter(LbPopWork* work)
 
     sysSE_req(0);
     peer = &lobby_state_block.peers_0x0008[1];
-    for (i = 1; i < 4; i++, peer++) {
+    i = 1;
+    do {
         if (memcmp(work->id_0x1F, peer->id_0x00, 10) == 0) {
             break;
         }
-    }
-    if (i >= 4) {
-        return;
-    }
+        i++;
+        peer++;
+        if (i >= 4) {
+            return;
+        }
+    } while (1);
     switch (peer->card.room_0x93) {
     default:
         kind = 5;
