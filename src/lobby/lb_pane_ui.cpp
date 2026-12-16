@@ -25,9 +25,17 @@
  *   `lb_cursor_box_step`, `lb_progress_rewards_check`, `lobby_scene_setup_step`, `lb_digit_pane_value`,
  *   `lb_list_pane_init`, `lb_list_pane_pos_set`, `lb_page_walk_head`, `lb_pane_draw`) and every named `.data`/`.sdata`
  *   table.  Foreign callees named through the registry (lane lobby-pane-ui) are GUESS names too.
+ * SHAPES. `draw_frame_rect_z` takes `z` before `alpha` and `color` (same registers, `f1`/`r7`/`r8`): the call then loads the float before
+ *   the two integer constants, as retail does (`lb_equip_icon_cell_draw` 88.89 -> 100).
  * SHAPES. `lb_equip_set_pane_init` rewrites its `a`/`b`/`c` parameters in place (no `id_*` copies): retail keeps them in
  *   the saved registers the parameters were copied to.
+ * SHAPES. `lb_equip_set_pane_step` reads `ids_0x04[0]` at each use (a `u16 id` local keeps the id in r4; retail leaves it in r0).
+ * SHAPES. `lb_my_set_detail_draw` holds the page row count in an `s32` and narrows it `(u8)` at the compare and the arrow call (retail copies the raw
+ *   result); its saved registers stay shifted against retail's (declaration orders measured).
  * SHAPES. `lb_dye_inner_draw` declares `slotRows` after the loop counter (the regsim plan order).
+ * SHAPES. `lb_count_box_draw` picks the pulse frame with an `if`/`else` into a `u16` local (a `?:` reads the narrowed copy in r0).
+ * SHAPES. `lb_model_pane_draw` counts with a `u32 i` and narrows it `(u8)i` at the compare and the table uses: retail adds
+ *   the text id to the unmasked counter (`addi r28,r31,0x23F`).
  * RESIDUALS. fn_801EDA34: retail emits `bge; b` around the `mr` (104 B) where ours emits `blt` over it (100 B); ternary and early-return spellings reach 104 B at 91.9 % (the join moves through r0), the pragma sweep does not move it.
  * RESIDUALS. All 129 rows are written. Remaining differences include:
  *  - `lobby_enter_seq_step`/`lobby_scene_setup_step`: retail keeps one "system file done" block (`field_0x865 = 0;
@@ -49,14 +57,12 @@
  *    `lb_dye_pane_step` (`self`/`pad`/`widths` in r28/r29/r27 for retail's r29/r27/r28: `self` is a stalled
  *    parameter node, no declaration order reaches it - regsim), `lb_box_lists_draw`, `lb_box_menu_draw`,
  *    `lb_entry_pane_menu_step` (the sort loop), `lb_entry_pane_sort_apply`,
- *    `lb_model_pane_draw` (the row text id from the
- *    unmasked counter), `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
+ *    `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
  *    (`lb_gun_set_detail_draw` also lacks two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards inside an if/else shell)
- *    `lb_box_top_draw`, `lb_equip_set_pane_step` (parameter homes),
+ *    `lb_box_top_draw` (parameter homes),
  *    `lb_equip_box_wear_step`, `fn_801EE1E4`,
  *    `fn_801EDC4C`, `fn_801ED184`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;
- *  - `lb_equip_icon_cell_draw`: retail loads the `draw_frame_rect_z` float before `r7`/`r8` (a named
- *    `static const` does not move it); `fn_801EDA34`: retail's
+ *  - `fn_801EDA34`: retail's
  *    `bge`/`b` pair around the minimum (regsim exact; ternary, `return value` pair and `>=` select spellings measure
  *    the same or worse); `fn_801EDA9C`: the box capacity's `clrlwi` scheduled late; `fn_801ED184` (the `db` temporary and `count` swap r30/r31; regsim's plan needs a named local for the unnamed
  *    `lobby_world_block` load and measures equal), `fn_801ED464` (the `id`/`limit` pair swaps r30/r31; regsim's EXACT plan needs the callee-result temporary `mr r41,r3` as a named local),
@@ -108,7 +114,8 @@
  * SHAPES. `lb_equip_box_wear_step` declares `entry` after `id` (regsim plan 1); `lb_color_pane_draw` takes the hill-climbed declaration order.
  * SHAPES. The digit pane passes the slot count directly to all four searches. A shared count local swaps
  *   r26 and r27 in the first search and takes r29 in the last. lb_box_lists_draw uses the measured local order.
- * SHAPES. lb_box_menu_draw: `str` is an `s32` (a string id, -1 or 0xC7..0xCD; s16 reads 98.51, s32 98.91, size 2172 vs target 2176 both ways).
+ * SHAPES. lb_box_menu_draw: `str` is an `s32` (a string id, -1 or 0xC7..0xCD); the pouch-size call is an inline argument of `item_pair_index_find` (no `count` local: retail
+ *   evaluates it into r0/r26 scratch, a local takes r29/r30), the select `str = cond ? 0xC9 : 0xC7` and `side == 0 ? 0xC7 : 0xC8` are `?:`; the first arm keeps its if/else.
  * SHAPES. `lb_entry_pane_scroll_refresh` and `lb_my_set_list_draw` declare their locals in the order the declaration hill-climb measured best.
  * SHAPES. `lb_entry_pane_scroll_refresh` compares the two range offsets as u32 and promotes kind to s32 for the
  *   equality with 10. This removes both extra masks and keeps the signed compare (1564 B to retail's 1556 B).
@@ -120,6 +127,9 @@
  *   destination argument. The inline equipment lookup keeps the item ID by reference until both table calls finish.
  * RESIDUALS. The second item-selection step aligns at 1820 B and 99.73%; 22 words differ in register operands.
  *   The first divergence is instruction 7, where retail holds the reset value in r31 and this build uses r27.
+ * SHAPES. lb_entry_pane_menu_step: the sort loop's row count goes through a `u16 next` local before `j = next + i`
+ *   (retail's `add` operand order); the set's three ids are `if (ids[n] == 0xFFFF) id = -1; else id = ids[n];` (retail's
+ *   `li` follows the compare).
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lb_choice_draw_c1 (no direct call compiles against the owner header); lb_help_num_put_c1 (direct call regresses 2 function(s), first lb_box_grid_draw 95.65 -> 95.47).
  */
 #include "types.h"
@@ -1870,16 +1880,14 @@ extern "C" s32 lb_equip_set_pane_step(LbEquipPane* self, LbEntryPane* entry, LbE
     s16 id_a;
     s16 id_b;
     s16 id_c;
-    u16 id;
 
     result = 0;
     self->scroll_0x10.moved_0x06 = 0;
     switch (self->phase_0x00) {
     case 0:
         if (lb_cmd_pressed_ck(0x10) == 1U) {
-            id = self->ids_0x04[0];
-            if (id != 0xFFFF) {
-                id_a = id;
+            if (self->ids_0x04[0] != 0xFFFF) {
+                id_a = self->ids_0x04[0];
             } else {
                 id_a = -1;
             }
@@ -1901,7 +1909,7 @@ extern "C" s32 lb_equip_set_pane_step(LbEquipPane* self, LbEntryPane* entry, LbE
                 sysSE_req(0);
                 break;
             case 1:
-                if (id != 0xFFFF && Gunner_opt_ok_ck((_EQUIP*)&lobby_world_block->equip_0x0E00[id]) == 0) {
+                if (self->ids_0x04[0] != 0xFFFF && Gunner_opt_ok_ck((_EQUIP*)&lobby_world_block->equip_0x0E00[self->ids_0x04[0]]) == 0) {
                     sysSE_req(2);
                     break;
                 }
@@ -1911,7 +1919,7 @@ extern "C" s32 lb_equip_set_pane_step(LbEquipPane* self, LbEntryPane* entry, LbE
                 sysSE_req(0);
                 break;
             case 2:
-                if (id != 0xFFFF && Gunner_opt_ok_ck((_EQUIP*)&lobby_world_block->equip_0x0E00[id]) == 0) {
+                if (self->ids_0x04[0] != 0xFFFF && Gunner_opt_ok_ck((_EQUIP*)&lobby_world_block->equip_0x0E00[self->ids_0x04[0]]) == 0) {
                     sysSE_req(2);
                     break;
                 }
@@ -2550,6 +2558,7 @@ extern "C" s32 lb_entry_pane_menu_step(LbEntryPane* self, LbEquipBoxWork* owner,
     s16 id_b;
     s16 id_c;
     u16 j;
+    u16 next;
 
     switch (self->sort_step_0x023) {
     case 0:
@@ -2866,7 +2875,8 @@ extern "C" s32 lb_entry_pane_menu_step(LbEntryPane* self, LbEquipBoxWork* owner,
             count = userdata_box_capacity(lobby_world_block);
             rec = &lobby_world_block->equip_0x0E00[0];
             for (i = 0; i < count; i++, rec++) {
-                j = (u16)lb_equip_row_next(order, -1, rec, count - i, kinds, picked, weapon) + i;
+                next = lb_equip_row_next(order, -1, rec, count - i, kinds, picked, weapon);
+                j = next + i;
                 for (; j > i; j--) {
                     lb_equip_record_swap(j - 1, j, set);
                 }
@@ -2875,16 +2885,19 @@ extern "C" s32 lb_entry_pane_menu_step(LbEntryPane* self, LbEquipBoxWork* owner,
             self->digit_tens_0x00C = 0;
             self->digit_hundreds_0x002 = 0;
             if (set != NULL) {
-                id_a = -1;
-                if (set->ids_0x04[0] != 0xFFFF) {
+                if (set->ids_0x04[0] == 0xFFFF) {
+                    id_a = -1;
+                } else {
                     id_a = set->ids_0x04[0];
                 }
-                id_b = -1;
-                if (set->ids_0x04[1] != 0xFFFF) {
+                if (set->ids_0x04[1] == 0xFFFF) {
+                    id_b = -1;
+                } else {
                     id_b = set->ids_0x04[1];
                 }
-                id_c = -1;
-                if (set->ids_0x04[2] != 0xFFFF) {
+                if (set->ids_0x04[2] == 0xFFFF) {
+                    id_c = -1;
+                } else {
                     id_c = set->ids_0x04[2];
                 }
                 lb_list_pane_pos_set(self, id_a, id_b, id_c);
@@ -5592,7 +5605,13 @@ void lb_count_box_draw(const _mh_ivec2_* unused, u8 value, u8 max, u16 flags, u1
             set_blendmode(4, 5, 1);
         }
         if ((flags & 3) != 0) {
-            sprite_frame_apply(&spr, 22, (u16)(frame != 0 ? frame : 1), NULL);
+            u16 shown;
+            if (frame != 0) {
+                shown = frame;
+            } else {
+                shown = 1;
+            }
+            sprite_frame_apply(&spr, 22, shown, NULL);
             color = spr.color_0x1C;
         }
     }
@@ -6065,7 +6084,7 @@ void lb_equip_icon_cell_draw(const _mh_ivec2_* pos, ::LbEquipRec* rec, u8 framed
         }
         draw_equipicon(spr, (::_EQUIP*)rec, pos);
         if (framed != 0) {
-            draw_frame_rect_z(pos->x, pos->y, spr.width, spr.height, 95, 0xFFC400FF, 0.0f);
+            draw_frame_rect_z(pos->x, pos->y, spr.width, spr.height, 0.0f, 95, 0xFFC400FF);
         }
     }
 }
@@ -6988,7 +7007,7 @@ void lb_my_set_detail_draw(u16 lsp, ::LbMySetPane* pane, u16 weapon, u16 armor_d
     u16 present;
     ::_PLW* plw;
     bool arrows;
-    u8 rows;
+    s32 rows;
     u8 page;
 
     plw = (::_PLW*)pane->page_0x14;
@@ -7022,11 +7041,11 @@ void lb_my_set_detail_draw(u16 lsp, ::LbMySetPane* pane, u16 weapon, u16 armor_d
         draw_sprite_ary(lb_my_set_detail_frame, &pos);
         if (page_mode != 3) {
             rows = lb_my_set_pane_rows_get(pane);
-            if (rows >= 2) {
+            if ((u8)rows >= 2) {
                 if (page_mode == 2) {
                     arrows = 0;
                 }
-                LbPutAnaPageArrow(0x1C00, 0, pane->row_0x07, rows, pane->row_moved_0x0A, &pos, arrows, 0);
+                LbPutAnaPageArrow(0x1C00, 0, pane->row_0x07, (u8)rows, pane->row_moved_0x0A, &pos, arrows, 0);
             }
             page = pane->row_0x07;
         } else {
@@ -7504,7 +7523,7 @@ void lb_model_pane_draw(::LbModelPane* self)
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
     u32 color;
-    u8 i;
+    u32 i;
     bool selected;
     s16 help;
     bool enabled;
@@ -7526,27 +7545,27 @@ void lb_model_pane_draw(::LbModelPane* self)
         help = 0x11D;
         break;
     }
-    for (i = 0; i < self->part_0x06; i++) {
+    for (i = 0; (u8)i < self->part_0x06; i++) {
         text = i + 0x23F;
-        selected = self->cursor_0x04 == i;
+        selected = self->cursor_0x04 == (u8)i;
         enabled = 1;
         worn = 0;
         switch (self->mode_0x02) {
         case 0:
-            if (world->count_0x009E == i) {
+            if (world->count_0x009E == (u8)i) {
                 enabled = 0;
                 worn = 1;
             }
             break;
         case 1:
-            if (world->count_0x0002 == i) {
+            if (world->count_0x0002 == (u8)i) {
                 enabled = 0;
                 worn = 1;
             }
             break;
         }
         color = GetMenuFontColor(enabled, selected, 1, worn);
-        get_lsp_data(lb_model_pane_rows[i], &pos);
+        get_lsp_data(lb_model_pane_rows[(u8)i], &pos);
         pos.x += base.x;
         pos.y += base.y;
         lb_chg::lb_list_row_draw((s32)LbStr(0, text), selected, (s16*)&pos, color, 0xD);
@@ -8116,7 +8135,6 @@ void lb_box_menu_draw(void)
     MenuSelCursor* cursor;
     s32 str;
     s16 index;
-    s32 count;
     u16 id;
 
     self = (LbBoxMenu*)lobby_w.menu_0xAC;
@@ -8170,18 +8188,13 @@ void lb_box_menu_draw(void)
                 if (userdata_equip_item_id_get((::LbItemDb*)lobby_world_block, index) != 0 && fn_801ED200(index, self->side_0x005) <= 0) {
                     id = userdata_equip_item_id_get((::LbItemDb*)lobby_world_block, index);
                     if (self->side_0x005 == 0) {
-                        count = userdata_pouch_size(1);
-                        if (item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, 1), count) >= 0) {
+                        if (item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, 1), userdata_pouch_size(1)) >= 0) {
                             str = 0xCA;
                         } else {
                             str = 0xC8;
                         }
                     } else {
-                        count = userdata_pouch_size(0);
-                        str = 0xC7;
-                        if (item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, 0), count) >= 0) {
-                            str = 0xC9;
-                        }
+                        str = item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, 0), userdata_pouch_size(0)) >= 0 ? 0xC9 : 0xC7;
                     }
                     lb_panel_str_print(0x1877, str, 2);
                 }
@@ -8250,16 +8263,15 @@ void lb_box_menu_draw(void)
                 id = userdata_pouch_get((::LbItemDb*)lobby_world_block, self->side_0x005 == 0)[index].id;
                 if (id != 0) {
                     if (fn_801EDA34(index, self->side_0x005) <= 0) {
-                        count = userdata_pouch_size(self->side_0x005);
-                        if (item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, self->side_0x005), count)
-                            >= 0) {
+                        if (item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, self->side_0x005),
+                                                 userdata_pouch_size(self->side_0x005)) >= 0) {
                             if (self->side_0x005 == 0) {
                                 str = 0xC9;
                             } else {
                                 str = 0xCA;
                             }
                         } else {
-                            str = 0xC8 - (self->side_0x005 == 0);
+                            str = self->side_0x005 == 0 ? 0xC7 : 0xC8;
                         }
                         lb_panel_str_print(0x1877, str, 2);
                     } else if (pl_item_pouch_ok_ck((::_PLW*)self->page_0x010, id) == 0) {

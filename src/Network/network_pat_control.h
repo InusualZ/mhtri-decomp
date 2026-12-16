@@ -984,7 +984,7 @@ typedef struct NetCtrlWk {
     static NetServerNotice* getServerNotice(void);
     static s32 getSelectedServerTypeIndex(void);
     static u8 getLobbyReadyByte(void);
-    static BOOL hasSubError(void);
+    static u8 hasSubError(void);
     static void clearSubError(void);
     static void setSubError(s8 code);
     static char* getErrorMessage(void);

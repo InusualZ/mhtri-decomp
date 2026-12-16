@@ -29,21 +29,27 @@
  * SHAPES.    The text block at +0x10 has its vptr at its own +0x4C (HbmCursorTextView derives from a 0x4C-byte head).
  * SHAPES.    The empty override at 0x80568CA8 (slot 0x16C) is its own row, hbmKbCursorIgnorePositionChange.
  * SHAPES.    hbmKbCursorRestOffset is zero yet lives in .sdata: `#pragma explicit_zero_data` around its definition.
- * RESIDUALS. Unwritten: hbmKbCursorDestroy 0x80566440 (0xB0), the keyboard's destructor: it stores the keyboard's four
- *            tables (0x80657F10 +0x00/+0x20/+0xB8/+0x1AC) and calls the widget's destructor 0x8054CF38 with 0, which
- *            needs homebutton/hbm_text_panel.cpp's file-local HbmKbTextWidget in a header and its destructor out of line.
+ * SHAPES.    HbmKbMemoCursor's destructor (0x80566440) is its first declared virtual, so it is the key function and this
+ *            unit emits __vt__15HbmKbMemoCursor (0x2F0 bytes) and the pane manager's thunk @6660@__dt__15HbmKbMemoCursorFv;
+ *            it frees the text buffer (a virtual destructor call, flag -1) and the texture object, then the text widget's
+ *            destructor runs with flag 0.
+ * RESIDUALS. __vt__15HbmKbMemoCursor: 29 of 188 words match the target's relocations.  The other slots are still free C
+ *            functions over the placeholder-named virtuals of HbmKbTextWidget's chain (homebutton/hbm_kb_text_widget.h),
+ *            so the table names members no unit defines yet.
  * RESIDUALS. hbmKbCursorCreate: the pane handler's widget (+0x0C) is stored after its table pointer; retail stores it
  *            before (the field belongs to hbm_text_panel.cpp's file-local HbmTextPaneListener base, playbook 272).
- * RESIDUALS. HbmKbCursorArrows::create: retail's cursor key is 0x2C bytes and its constructor stores no +0x2C word;
- *            homebutton/hbm_value.h's HbmKey is 0x30 with mState at +0x2C set by its constructor (one extra store, and
- *            the allocation is 0x30). The key group's table is __vt__19HbmKbCursorKeyGroup (hbm_value.cpp's row).
- * RESIDUALS. hbmKbCursorCreateMemoKeys: only the callee-saved colouring differs (this/allocator r24/r25 against
- *            retail's r25/r26, loop temporaries rotated by one).
- * RESIDUALS. hbmKbCursorUpdate: the text box button's half-height difference multiplies as `0.5 * d` against retail's
- *            `d * 0.5`, and the button origin's two stack copies sit at other offsets (29 of 631 words).
+ * SHAPES.    HbmKey is 0x2C bytes (homebutton/hbm_value.h); the parts that use a state word declare `mState` at +0x2C
+ *            themselves (HbmKbCursorPart here), HbmKbCursorKey has none, so HbmKbCursorArrows::create allocates 0x2C
+ *            and stores no extra word (99.31 -> 100 %). The key group's table is __vt__19HbmKbCursorKeyGroup (hbm_value.cpp's row).
+ * RESIDUALS. hbmKbCursorUpdate: the button origin's two stack copies sit at other offsets (retail keeps the origin at
+ *            +0x50 and a later int-copy at +0x28; ours the reverse, and a float copy; the declaration order of
+ *            rect/scale/origin does not move them) and the `+0xC4`/`+0x58` operand loads follow them.
+ * SHAPES.    hbmKbCursorUpdate halves with `x / 2.0f` (a `* 0.5f` puts the constant first in `fmuls`), and the scroll
+ *            end is `n = (f32)rows; textEnd = n * textEnd`.
  * RESIDUALS. hbmKbCursorHandleTouchMessage: stack offsets of the returned origin and the point/line messages differ
  *            (every declaration order measured 99.90 % at best); hbmKbCursorDrawFooter: f0/f1 swapped around the
  *            `-1.0f * height` product.
+ * SHAPES.    hbmKbCursorHandleTouchMessage declares `result`, the point and line messages, then `origin = result`.
  * RESIDUALS. Data: the target's .data range 0x80657BA8..0x80658200 spans three TUs (datagap seams at 0x80657E68 and
  *            0x80657EF0); the unit still declares lbl_80794728 / lbl_80794738 / lbl_80657E14 / lbl_8079D750..D784 extern.
  * NAMES.     GUESS classes HbmKbCursorPart, its kinds HbmKbCursorPartA/B and HbmKbCursorKey (band keys with a state
@@ -89,7 +95,7 @@
  * this unit's.  size: 0x34 */
 class HbmKbCursorPart : public HbmKey {
 public:
-    HbmKbCursorPart(nw4r::lyt::Pane* pane) : HbmKey(pane) {}
+    HbmKbCursorPart(nw4r::lyt::Pane* pane) : HbmKey(pane), mState(0) {}
 
     virtual void reset();
     virtual void setState(u32 state);
@@ -97,6 +103,7 @@ public:
     virtual u32 getType();
     virtual u32 getState();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ u32 mType;
 }; /* size: 0x34 */
 
@@ -862,9 +869,13 @@ const char* hbmKbCursorPaneNames[9] = {
     "N_Header", "N_Body", "B_Body", "N_Footer", "Nigaoe", "T_Nigaoe", "B_Nigaoe", "T_Letter", "T_TouchLetter",
 };
 
-/* 0x80566440 (0xB0): the keyboard's deleting destructor (slot 0x08); its body stores the class's four table
- * pointers, so it is left to the keyboard's class (RESIDUALS). */
-HbmCursorInput* hbmKbCursorDestroy(HbmCursorInput* self, s32 flag);
+/* 0x80566440 (0xB0): Destroys the memo keyboard: its text buffer and its texture object, then the text widget. */
+HbmKbMemoCursor::~HbmKbMemoCursor()
+{
+    textBuffer->~HbmKbTextBuffer();
+    MEMFreeToAllocator(HbmKbTextPanel::allocator, textBuffer);
+    MEMFreeToAllocator(HbmKbTextPanel::allocator, texObj);
+}
 
 /* The flag and limit the keyboard's reset hands to slot 0x10C (.sdata 0x8079472F / 0x80794730). */
 u8 hbmKbCursorResetFlag = 1;
@@ -1003,9 +1014,9 @@ void hbmKbCursorHandleTouchMessage(HbmCursorInput* self, s32 id, u32* arg)
     switch (id) {
     case 14: {
         Vec2f result = ((HbmCursorSelfView*)self)->v_0x188();
-        Vec2f origin = result;
         HbmCursorPointMsg point;
         HbmCursorLineMsg lineMsg;
+        Vec2f origin = result;
         s32 caretLine;
         s32 line;
 
@@ -1114,8 +1125,7 @@ void hbmKbCursorCreateMemoKeys(KbObject* self, MEMAllocator* allocator)
             break;
         }
         nw4r::ut::List_Append(&((HbmPaneManager*)&self->tail_0x1A04)->mComponents, pPart);
-        u32 numAnims = def->numAnims;
-        for (u16 j = 0; j < numAnims; j++) {
+        for (u16 j = 0; j < def->numAnims; j++) {
             const void* res = ((HbmPaneManager*)&self->tail_0x1A04)->mpResAccessor->GetResource(0, def->anims[j]->name, NULL);
             nw4r::lyt::AnimTransform* anim = ((HbmPaneManager*)&self->tail_0x1A04)->getLayout()->CreateAnimTransform(res, ((HbmPaneManager*)&self->tail_0x1A04)->mpResAccessor);
             pPart->addAnim(allocator, def->anims[j]->kind, anim, 0, 1);
@@ -1479,7 +1489,7 @@ void hbmKbCursorUpdate(HbmCursorInput* self)
 
     {
         f32 height = (f32)self->rows * ((HbmCursorTextView*)&self->textBlock)->v_0x028();
-        f32 y = self->buttonTranslate.y - (height - self->buttonHeight) * 0.5f;
+        f32 y = self->buttonTranslate.y - (height - self->buttonHeight) / 2.0f;
 
         self->textBoxButtonPane->mSize = nw4r::lyt::Size(self->textBoxButtonPane->mSize.width, height);
         hbmKbCursorPlacePane(self->textBoxButtonPane, HbmCursorPoint(self->buttonTranslate.x, y));
@@ -1502,10 +1512,10 @@ void hbmKbCursorUpdate(HbmCursorInput* self)
     }
 
     textHeight = (f32)self->rows * ((HbmCursorTextView*)&self->textBlock)->v_0x028();
-    textTop = self->textBoxTranslate.y - (textHeight - self->textBoxHeight) * 0.5f;
+    textTop = self->textBoxTranslate.y - (textHeight - self->textBoxHeight) / 2.0f;
     if (self->mode == 2) {
         textHeight = hbmKbCursorTwoRows * ((HbmCursorTextView*)&self->textBlock)->v_0x028();
-        textTop = self->textBoxTranslate.y - (textHeight - self->textBoxHeight) * 0.5f - self->position;
+        textTop = self->textBoxTranslate.y - (textHeight - self->textBoxHeight) / 2.0f - self->position;
     } else {
         self->textOffset = hbmKbCursorRestOffset;
     }
@@ -1525,7 +1535,7 @@ void hbmKbCursorUpdate(HbmCursorInput* self)
         if (((HbmCursorScrollerView*)&self->scroll_1BAC)->v_0x014() == 0) {
             f32 textEnd;
 
-            if (self->position - ((HbmCursorTextView*)&self->textBlock)->v_0x028() * 0.5f > 0.0f) {
+            if (self->position - ((HbmCursorTextView*)&self->textBlock)->v_0x028() / 2.0f > 0.0f) {
                 if (self->upArrowShown == 0) {
                     self->manager()->getPaneAnim("P_txtScrll_UP")->setState(5);
                     self->manager()->mpRoot->findComponent(self->manager()->findTextBox("B_txtScrll_UP"))->v_0x010();
@@ -1537,8 +1547,11 @@ void hbmKbCursorUpdate(HbmCursorInput* self)
                 self->upArrowShown = 0;
             }
             textEnd = ((HbmCursorTextView*)&self->textBlock)->v_0x028();
-            textEnd = (f32)((HbmCursorTextView*)&self->textBlock)->v_0x034() * textEnd;
-            if (self->position + textHeight + ((HbmCursorTextView*)&self->textBlock)->v_0x028() * 0.5f < textEnd) {
+            {
+                f32 n = (f32)((HbmCursorTextView*)&self->textBlock)->v_0x034();
+                textEnd = n * textEnd;
+            }
+            if (self->position + textHeight + ((HbmCursorTextView*)&self->textBlock)->v_0x028() / 2.0f < textEnd) {
                 if (self->downArrowShown == 0) {
                     self->manager()->getPaneAnim("P_txtScrll_DOWN")->setState(5);
                     self->manager()->mpRoot->findComponent(self->manager()->findTextBox("B_txtScrll_DOWN"))->v_0x010();
@@ -2024,10 +2037,4 @@ void hbmKbCursorAdj1A04Calc(u8* base) { hbmKbCursorCalc((HbmCursorInput*)(base -
 
 /* 0x80569D9C (0x8): +0x1A04 base -> hbmKbCursorReset. */
 void hbmKbCursorAdj1A04Reset(u8* base) { hbmKbCursorReset((HbmCursorInput*)(base - 0x1A04)); }
-
-/* 0x80569DA4 (0x8): +0x1A04 base -> hbmKbCursorDestroy. */
-HbmCursorInput* hbmKbCursorAdj1A04Destroy(u8* base, s32 flag)
-{
-    return hbmKbCursorDestroy((HbmCursorInput*)(base - 0x1A04), flag);
-}
 }

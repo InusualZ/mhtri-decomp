@@ -37,17 +37,17 @@
  * SHAPES.    The text-width helper is inline (retail repeats it in every caller); its result is named in a local
  *            before `+ margin` (retail's operand order), and the candidate pane sizes and positions go through
  *            temporaries (Size, a VEC2 with a constructor, a VEC3) as retail's stack stores show.
- * SHAPES.    An inline helper is a CSE boundary: hbmKbWidgetClearCandidateTexts loops through hbmKbCandClearTexts (the
- *            counter then takes r31 and the induction pointer r30, as retail), and hbmKbWidgetScrollPrevPage tests the
+ * SHAPES.    An inline helper is a CSE boundary: HbmKbPredictWidget::clearCandidateTexts loops through hbmKbCandClearTexts (the
+ *            counter then takes r31 and the induction pointer r30, as retail), and HbmKbPredictWidget::scrollPrevPage tests the
  *            first-word index through hbmKbCandHasPrev, so the index is reloaded for the calls as retail does.
  * SHAPES.    hbmKbCandHandleInput shares a word counter between the two area events. The final release
  *            loop uses the separate selection index in r29 alongside the advancing pointer in r30.
  * RESIDUALS. hbmKbCandScrollBy swaps the loop counter and induction pointer.
  *            hbmKbCandLayout still differs in register allocation, starting with self in r27 instead of r26.
- * RESIDUALS. hbmKbWidgetShowPredictInput: the two TexMap temporaries take each other's stack slots (0x08/0x24);
+ * RESIDUALS. HbmKbPredictWidget::init: the two TexMap temporaries take each other's stack slots (0x08/0x24);
  *            renaming them or negating the test measured no better.
  * SHAPES.    hbmKbCandSetWords indexes `self->words->words[i]` at each use in the second loop (a `word` local swaps r4/r5).
- * RESIDUALS. hbmKbWidgetUpdateScrollButtons: retail reloads the button pane after the visibility test; ours reuses
+ * RESIDUALS. HbmKbPredictWidget::updateScrollButtons: retail reloads the button pane after the visibility test; ours reuses
  *            the loaded value (an inline visibility test, an inline show block and a direct flag test measured no
  *            better).
  * RESIDUALS. hbmKbCandDraw: retail's frame is 0x80 with the scissor rectangle above the transformed corners; ours 0x70.
@@ -55,13 +55,30 @@
  *            unit's own pool (0x8079D6A0..0x8079D6D0) but load from MWCC's anonymous entries (`@NN`): an ARG row each.
  * RESIDUALS. The pane-name strings and the `.sdata` names load from MWCC's anonymous pool (`...data.0`, `@NN`) at
  *            retail's offsets, where retail names the map's `lbl_` rows.
- * SHAPES.    hbmKbWidgetDestroy (0x8054F90C) is HbmKbPredictWidget's destructor; it stays a C-named wrapper
- *            `if (self) { widget->HbmKbPredictWidget::~HbmKbPredictWidget(); if (flag > 0) delete }` around the inline
- *            destructor (as homebutton/hbm_text_panel.cpp's fn_8054CF38): the adjustor thunk 0x8055467C and
- *            homebutton/hbm_value.cpp's derived destructor pass the flag through, which a qualified destructor call
- *            cannot (it passes -1).  Testing `self` rather than the typed local gives retail's r29/r30.
- * RESIDUALS. hbmKbWidgetDestroy: the inline destructor keeps its own `beq` after the wrapper's (one extra
- *            instruction).
+ * SHAPES.    HbmKbPredictWidget and its handlers, HbmKbWidgetPrimary and HbmKbWidgetEventSink live in
+ *            homebutton/hbm_kb_widget.h (hbm_value.cpp constructs the widget inline); the handlers' destructors are inline
+ *            and empty there, as the widget's destructor calls none.
+ * SHAPES.    The widget's class table (0x8064FEA0, 73 words) and the primary base's (0x806500A0) are emitted here: the
+ *            widget's destructor is its first declared non-inline virtual (its key function, playbook 68) and the
+ *            base's `init` is the base's.  The table is the primary part (the base's 17 slots), the pane manager's part
+ *            at +0x4C, the event sink's part at +0xC0 and then the widget's new virtuals and its overrides of the
+ *            secondary bases' virtuals, in declaration order (playbook 150); the compiler emits the this-adjusting
+ *            thunks (`@6132@name`, `@6300@name`) and the destructor takes `li r4,0` / `-1` from its callers.
+ *            HbmKbPredictField (homebutton/hbm_value.cpp) shares the table's words but its destructor.
+ * RESIDUALS. __vt__18HbmKbPredictWidget: 69 of 73 words match the target's relocations.  `create` (0x8054FBB4,
+ *            hbmKbWidgetCreate, 1392 B) is still a C function over the HbmKbWidget view, so the table names an undefined
+ *            HbmKbPredictWidget::create.  isPredicting, getCandidateList
+ *            and getPredictMode are inline accessors whose weak copies the linker folded into other units' rows
+ *            (hbm_text_panel.cpp's fn_8054A8DC and hbmKbWidgetGetFlag1B88); `__vt__18HbmKbWidgetPrimary`'s create is the
+ *            shared empty slot fn_8054F53C.
+ * NAMES.     GUESS virtual names of HbmKbWidgetPrimary and HbmKbPredictWidget, read off what each target does: the
+ *            prediction switch (setPredicting, setPredictLook, refreshPredictOn/Off), the invalid-mode flag
+ *            (setInvalidMode/isInvalidMode, which plays the window's animations 11/12), the candidate list (focusCandidate,
+ *            cancelCandidate, resetCandidate, setSelected, setPressed, getPressed, getFirstWord, getCandidateList,
+ *            scrollNextWord/PrevWord/NextPage/PrevPage, updateScrollButtons, clearCandidateTexts), resetInputFocus,
+ *            updateAreaWidth, unfocusParts, handleEvent, and the primary base's slot 0x20 (`onPaneEvent` in the input
+ *            widget's root, which here receives the layout block pointer).  setWideScreen/setStandardScreen are
+ *            HbmPaneManager's former v_0x03C/v_0x040.
  * SHAPES.    hbmKbWidgetCreate: the first pane manager is a named local converted in place (`(HbmKbWidgetBases*)self`),
  *            the switch panes bind through the inline hbmKbAttachSwitch, the candidate texts reset through
  *            hbmKbCandResetTexts, and the text buffer's storage is its own local before the placement new: each
@@ -75,7 +92,7 @@
  *            local declared before `group`.
  * RESIDUALS. hbmKbWidgetCreateParts: retail colours the animation count first (r31) and the class-table constants
  *            one register lower (r24..r30), ours the count at r23; HbmKey's (pane, listener) constructor in
- *            homebutton/hbm_value.h stores mState itself, so ours stores it before the part's class pointer, not after.
+ *            each part now stores its own mState (HbmKey is 0x2C bytes), which moved this row 98.71 -> 98.94 %.
  * RESIDUALS. datagap reads emission-order seams in the claimed `.data` (0x8064FFC4 .. 0x806500A0); they are not TU
  *            edges: every class table there holds only this unit's functions and the shared bases' members, and this
  *            unit's constructors store 0x8064FFC4/0x8064FFF0/0x8065001C/0x80650038.
@@ -83,17 +100,13 @@
  *            reset, setAnim, setState, getState, getType).
  * NAMES.     GUESS data names hbmKbWidgetAnimDefs, hbmKbWidgetKeyDefs, hbmKbWidgetTextGroup, hbmKbWidgetScrollGroup,
  *            hbmKbWidgetTextNames, hbmKbWidgetFrameNames; GUESS function names hbmKbWidgetCreate,
- *            hbmKbWidgetCreateParts, hbmKbWidgetUnfocusParts.
+ *            hbmKbWidgetCreateParts.
  * NAMES.     GUESS classes HbmKbWindowHandler, HbmKbTextBuffer and HbmKbTextBufferBase, HbmKbWidgetPrimary,
  *            HbmKbWidgetBases, HbmKbPaneNames; the class-table rows of HbmKbWindowHandler, HbmKbSwitchHandler,
  *            HbmKbButtonHandler, HbmKbCandidateList and HbmKbHandlerBase are named from the constructors' stores and
  *            the shared slots (onEvent 0x805544CC in every handler table).
  * SHAPES.    The key table's group words are pointer variables, so the unit's static initialiser (0x80554600) patches
  *            them, as homebutton/hbm_anim_record.cpp's table does.
- * RESIDUALS. hbmKbWidgetDestroy: `(*widget).~...`, a reference local and the qualified pointer call all keep the
- *            inline destructor's own null test.
- * RESIDUALS. mwcc-debugger dump, `hbmKbWidgetDestroy`: no regsim plan (dump unavailable for this row); first
- *            divergence insn 10: retail `<DIFF_INSERT>` vs ours `beq 0x20c`
  * FLAGS. hbmKbCandDraw: scoped `#pragma opt_lifetimes off` (98.36 -> 98.48, size equal).
  * FLAGS. `hbmKbWidgetCreateParts` takes scoped `#pragma opt_loop_invariants off` and `#pragma opt_strength_reduction off`.
  * SHAPES. `hbmKbCandLayout` selects the last whole word with one conditional expression. Sharing
@@ -121,8 +134,8 @@
  * its inline destructor (0x80550494) are this unit's.  size: 0x34 */
 class HbmKbWidgetPart : public HbmKey {
 public:
-    HbmKbWidgetPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener) { reset(); }
-    HbmKbWidgetPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener, u32 type) : HbmKey(pane, listener) {
+    HbmKbWidgetPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener), mState(0) { reset(); }
+    HbmKbWidgetPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener, u32 type) : HbmKey(pane, listener), mState(0) {
         reset();
         mType = type;
     }
@@ -134,6 +147,7 @@ public:
     virtual u32 getState();
     virtual u32 getType();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ u32 mType;
 }; /* size: 0x34 */
 
@@ -393,170 +407,6 @@ public:
     /* slot +0x024 */ virtual s32 getState();
 }; /* size: 0x04 */
 
-/* The prediction dictionary the candidate list shows: the word count, then the words (61 wide characters each).
- * size: 0x4 + count * 0x7A */
-struct HbmKbCandidateSet {
-    /* +0x00 */ s32 count;
-    /* +0x04 */ wchar_t words[1][0x3D];
-}; /* size: 0x7E (approximation: the word array runs to `count`) */
-
-struct HbmKbInputEvent;
-
-/* The primary base of the prediction window's input handlers and of the candidate list (class table 0x80650064): an
- * event handler with the handler's id at +0x08, the keyboard widget it belongs to at +0x0C and the listener its
- * events go to at +0x10.  Its members are defined below as C functions (0x8054FA34, 0x805544CC, 0x805544DC), so
- * its table is not emitted here.
- * size: 0x14 */
-class HbmKbHandlerBase : public HbmEventHandler {
-public:
-    HbmKbHandlerBase(u32 handlerId, HbmKbWidget* pWidget, HkbWidget* pListener)
-        : id(handlerId), widget(pWidget), listener(pListener) {}
-
-    /* slot +0x008 */ virtual ~HbmKbHandlerBase();
-    /* untyped: caller-owned payload - the argument record of the event */
-    /* slot +0x00C */ virtual void onEvent(u32 eventId, u32 event, void* data);
-    /* slot +0x018 */ virtual void handleInput(HbmKbPartView* sender, u32 event, const HbmKbInputEvent* input);
-
-    /* +0x08 */ u32 id;
-    /* +0x0C */ HbmKbWidget* widget;
-    /* +0x10 */ HkbWidget* listener;
-}; /* size: 0x14 */
-
-/* The input record the handlers read: the pointer position at +0x00, the trigger kind at +0x04, the trigger flags at
- * +0x0C and the button state at +0x10.  size: 0x14 */
-struct HbmKbInputEvent {
-    /* +0x00 */ s32 position;
-    /* +0x04 */ u32 trigger;
-    /* +0x08 */ u32 unused_0x08;
-    /* +0x0C */ u32 flags;
-    /* +0x10 */ u32 state;
-}; /* size: 0x14 */
-
-/* The handler of one prediction-window scroll button (class table 0x8065001C): the button's key and base
- * components and its part.  Its members are defined below as C functions, so its table is not emitted here.
- * size: 0x20 */
-class HbmKbButtonHandler : public HbmKbHandlerBase {
-public:
-    HbmKbButtonHandler(u32 handlerId, HbmKbWidget* pWidget, HkbWidget* pListener);
-
-    /* slot +0x008 */ virtual ~HbmKbButtonHandler();
-    /* slot +0x018 */ virtual void handleInput(HbmKbPartView* sender, u32 event, const HbmKbInputEvent* input);
-
-    /* +0x14 */ HbmKbButtonView* keyComponent;
-    /* +0x18 */ HbmKbButtonView* baseComponent;
-    /* +0x1C */ HbmKbPartView* part;
-}; /* size: 0x20 */
-
-/* The handler of the prediction on/off switch (class table 0x8064FFF0): the on and off buttons' key and base
- * components and their parts, and the listener of the parts' animations at +0x14.  Its members are defined below
- * as C functions, so its table is not emitted here.  size: 0x30 */
-class HbmKbSwitchHandler : public HbmKbHandlerBase, public HbmKeyListener {
-public:
-    HbmKbSwitchHandler(u32 handlerId, HbmKbWidget* pWidget, HkbWidget* pListener);
-
-    /* slot +0x008 */ virtual ~HbmKbSwitchHandler();
-    /* slot +0x018 */ virtual void handleInput(HbmKbPartView* sender, u32 event, const HbmKbInputEvent* input);
-    /* slot +0x008 */ virtual void onAnimEvent(u32 event, HbmKey* key, HbmKeyAnim* anim);
-
-    /* +0x18 */ HbmKbButtonView* onKey;
-    /* +0x1C */ HbmKbPartView* source;
-    /* +0x20 */ HbmKbButtonView* offKey;
-    /* +0x24 */ HbmKbButtonView* offBase;
-    /* +0x28 */ HbmKbPartView* onButton;
-    /* +0x2C */ HbmKbPartView* offButton;
-}; /* size: 0x30 */
-
-/* The handler of the prediction window (class table 0x8064FFC4): its key component and its part, and the listener
- * of the part's animations at +0x14.  Its members are defined below as C functions, so its table is not emitted
- * here.  size: 0x20 */
-class HbmKbWindowHandler : public HbmKbHandlerBase, public HbmKeyListener {
-public:
-    HbmKbWindowHandler(u32 handlerId, HbmKbWidget* pWidget, HkbWidget* pListener);
-
-    /* slot +0x008 */ virtual ~HbmKbWindowHandler();
-    /* slot +0x008 */ virtual void onAnimEvent(u32 event, HbmKey* key, HbmKeyAnim* anim);
-
-    /* +0x18 */ HbmKbButtonView* keyComponent;
-    /* +0x1C */ HbmKbPartView* part;
-}; /* size: 0x20 */
-
-/* The scroll-listener base of the candidate list (+0x14, its table 0x80650054): the scroller reports the end of a
- * scroll through it.  size: 0x04 */
-class HbmKbScrollListener {
-public:
-    /* slot +0x008 */ virtual void onScrolled(s32 kind, s32 delta);
-}; /* size: 0x04 */
-
-/* The prediction-candidate list embedded in the keyboard widget (+0x18B8): twenty word slots (a text pane, its
- * frame and its highlight each), the window it scrolls through the dictionary and the scroller that moves it.
- * Its members are defined below as C functions, so its table (0x80650038) is not emitted here.
- * size: 0x200 */
-class HbmKbCandidateList : public HbmKbHandlerBase, public HbmKbScrollListener {
-public:
-    HbmKbCandidateList(u32 handlerId, HbmKbWidget* pWidget, HkbWidget* pListener);
-
-    /* slot +0x008 */ virtual ~HbmKbCandidateList();
-    /* slot +0x018 */ virtual void handleInput(HbmKbPartView* sender, u32 event, const HbmKbInputEvent* input);
-    /* slot +0x008 */ virtual void onScrolled(s32 kind, s32 delta);
-
-    /* +0x018 */ HbmKbScrollerView scroller;
-    /* +0x028 */ f32 value_028;
-    /* +0x02C */ u8 flag_02C;
-    /* +0x02D */ u8 flag_02D;
-    /* +0x02E */ u8 unused_0x02E[2];
-    /* +0x030 */ u32 value_030;
-    /* +0x034 */ u8 unused_0x034[4];
-    /* +0x038 */ HbmKbWordPartView* texts[20];
-    /* +0x088 */ HbmKbWordPartView* frames[20];
-    /* +0x0D8 */ HbmKbPartView* area;
-    /* +0x0DC */ HbmKbPartView* window;
-    /* +0x0E0 */ HbmKbHighlightView* highlights[20];
-    /* +0x130 */ HbmIdValue highlightValues[20];
-    /* +0x1D0 */ s32 selected;
-    /* +0x1D4 */ s32 pressed;
-    /* +0x1D8 */ s32 first;
-    /* +0x1DC */ f32 scroll;
-    /* +0x1E0 */ s32 count;
-    /* +0x1E4 */ s32 shownFirst;
-    /* +0x1E8 */ s32 shownLast;
-    /* +0x1EC */ s32 lastWhole;
-    /* +0x1F0 */ f32 tailOffset;
-    /* +0x1F4 */ f32 areaWidth;
-    /* +0x1F8 */ u8 touched;
-    /* +0x1F9 */ u8 unused_0x1F9[3];
-    /* +0x1FC */ HbmKbCandidateSet* words;
-}; /* size: 0x200 */
-
-/* The widget's primary base: 0x17F4 bytes and the seventeen slots of the widget's primary table (0x08..0x48; its
- * destructor runs no code of its own).  size: 0x17F4 (approximation: only the size and the slots are used) */
-class HbmKbWidgetPrimary {
-public:
-    /* slot +0x00C */ virtual void create(MEMAllocator* allocator);
-    /* slot +0x008 */ virtual ~HbmKbWidgetPrimary() {}
-    /* slot +0x010 */ virtual void init();
-    /* slot +0x014 */ virtual void setState(s32 state);
-    /* untyped: caller-owned payload - the record the property id selects */
-    /* slot +0x018 */ virtual void setProperty(u32 id, void* value);
-    /* slot +0x01C */ virtual void v_0x01C();
-    /* slot +0x020 */ virtual void v_0x020();
-    /* slot +0x024 */ virtual void v_0x024();
-    /* slot +0x028 */ virtual void v_0x028();
-    /* slot +0x02C */ virtual void v_0x02C();
-    /* slot +0x030 */ virtual void v_0x030();
-    /* slot +0x034 */ virtual bool isPredicting();
-    /* slot +0x038 */ virtual void v_0x038();
-    /* slot +0x03C */ virtual void setActive(s32 active);
-    /* slot +0x040 */ virtual void v_0x040();
-    /* slot +0x044 */ virtual bool isLocked();
-    /* slot +0x048 */ virtual void v_0x048();
-
-    /* +0x0004 */ u8 unused_0x0004[0x17F0];
-}; /* size: 0x17F4 */
-
-/* The widget's first two bases, its primary base and its pane manager at +0x17F4: the conversion between them is
- * the compiler's.  size: 0x189C (approximation: only the bases' layout is used) */
-class HbmKbWidgetBases : public HbmKbWidgetPrimary, public HbmPaneManager {};
-
 /* The keyboard widget the band's handlers run on, as the handlers of this unit see it: its own slots (named by
  * offset), the layout base at +0x17F4, the DrawInfo its layout is drawn with, the prediction-candidate list and
  * the gui components of the prediction window.  Declared as virtuals so MWCC emits the canonical
@@ -681,36 +531,6 @@ public:
     /* +0x1B80 */ HbmKbButtonView* switchButton;
     /* +0x1B84 */ HbmKbPartView* switchPart;
     /* +0x1B88 */ u8 flag_1B88;
-}; /* size: 0x1B8C */
-
-/* The widget's third base (+0x189C): the receiver of its pane events (slot 0x08 is hbmKbWidgetHandleEvent's adjustor
- * thunk 0x805546AC).  size: 0x4 */
-class HbmKbWidgetEventSink {
-public:
-    /* slot +0x008 */ virtual void handleEvent(u32 sender, s32 event, s32 arg);
-}; /* size: 0x4 */
-
-/* The keyboard widget as its destructor builds it: the primary base, the pane manager at +0x17F4 and the event sink
- * at +0x189C (class table 0x8064FEA0 with its secondary tables at +0x4C and +0xC0).  A slot with no body here is
- * declared first, so it stays the key function and the table is not emitted here; the destructor is inline and
- * reached through hbmKbWidgetDestroy.  size: 0x1B8C (approximation: the fields the destructor touches) */
-class HbmKbPredictWidget : public HbmKbWidgetPrimary, public HbmPaneManager, public HbmKbWidgetEventSink {
-public:
-    /* slot +0x010 */ virtual void init();
-    /* slot +0x008 */ virtual ~HbmKbPredictWidget() {
-        textBuffer->~HbmKbTextBuffer();
-        MEMFreeToAllocator(allocator, textBuffer);
-        for (HbmKey* key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL); key != NULL;
-             key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL)) {
-            nw4r::ut::List_Remove(&mComponents, key);
-            key->destroy(allocator);
-        }
-    }
-
-    /* +0x18A0 */ u8 unused_0x18A0[0x10];
-    /* +0x18B0 */ HbmKbTextBuffer* textBuffer;
-    /* +0x18B4 */ MEMAllocator* allocator;
-    /* +0x18B8 */ u8 unused_0x18B8[0x2D4];
 }; /* size: 0x1B8C */
 
 /* The layout base of the widget, through which its panes and components are found by name. */
@@ -891,22 +711,22 @@ HbmKbChildKeyDef hbmKbWidgetKeyDefs[26] = {
 };
 
 /* Empty virtual slot. */
-extern "C" void fn_8054F7BC(void) {
+void HbmKbWidgetPrimary::clearCandidateTexts() {
 }
 
-/* The widget's own update, then the +0x10 virtual slot. */
-extern "C" void fn_8054F7C0(HkbWidget* self, HkbEventSink* sink) {
-    ((HkbInputWidget*)self)->HkbInputWidget::setEventSink(sink);
-    self->v_0x010();
+/* Takes the event sink through the input widget's own setter, then re-initialises the widget. */
+void HbmKbWidgetPrimary::setEventSink(HkbEventSink* sink) {
+    HkbInputWidget::setEventSink(sink);
+    init();
 }
 
-/* Empty virtual slot. */
-extern "C" void fn_8054F800(void) {
+/* Initialises nothing: the widget's own init does the work. */
+void HbmKbWidgetPrimary::init() {
 }
 
-/* Copies the caller's keyboard-layout block over the record's own. */
-extern "C" void fn_8054F804(HkbLayoutRecord* self, void* source) {
-    memcpy(self->buffer_10, source, 0x17D8);
+/* Copies the caller's keyboard-layout block over the widget's own. */
+void HbmKbWidgetPrimary::onPaneEvent(u32 layout, const char* unused) {
+    memcpy(layoutBlock, (const void*)layout, 0x17D8);
 }
 
 /* The property record the widget's slot +0x18 fills (id 0x1F) and applies (id 0x1D): a flag byte at +0x04.
@@ -918,46 +738,43 @@ struct HkbWidgetProperty {
 };
 
 /* Stores the +0x17E8 flag, then reads property 0x1F, sets its flag and applies it as property 0x1D. */
-extern "C" void hkbKbWidgetSetPropertyFlag(HkbWidget* self, u8 flag) {
+void HbmKbWidgetPrimary::setPredicting(u8 flag) {
     HkbWidgetProperty prop;
-    self->flag_17E8 = flag;
-    self->v_0x018(0x1F, &prop);
+    flag_17E8 = flag;
+    sendEvent(0x1F, &prop);
     prop.flag_04 = flag;
-    self->v_0x018(0x1D, &prop);
+    sendEvent(0x1D, &prop);
 }
 
-/* Property handler: id 0x22 sets the widget's byte through slot +0x40, id 0x23 reads it back through slot +0x44. */
-extern "C" void hkbKbWidgetHandleByteProperty(HkbWidget* self, s32 id, u8* value) {
-    if (id == 0x22) {
-        self->v_0x040(*value);
+/* Command handler: 0x22 sets the invalid-mode flag from the record's byte, 0x23 reads it back into it. */
+void HbmKbWidgetPrimary::onCommand(u32 command, u32 arg) {
+    if ((s32)command == 0x22) {
+        setInvalidMode(*(u8*)arg);
     }
-    if (id == 0x23) {
-        *value = self->v_0x044();
+    if ((s32)command == 0x23) {
+        *(u8*)arg = isInvalidMode();
     }
 }
 
-/* Stores the widget's +0x17E9 flag. */
-extern "C" void fn_8054F8FC(HkbWidget* self, u8 flag) {
-    self->flag_17E9 = flag;
+/* Stores the invalid-mode flag. */
+void HbmKbWidgetPrimary::setInvalidMode(u8 flag) {
+    predictEnabled = flag;
 }
 
-/* The widget's +0x17E9 flag. */
-extern "C" u8 fn_8054F904(HkbWidget* self) {
-    return self->flag_17E9;
+/* The invalid-mode flag. */
+u8 HbmKbWidgetPrimary::isInvalidMode() {
+    return predictEnabled;
 }
 
-/* 0x8054F90C (0xE8): Destroys the keyboard widget (its text buffer, its pane parts and the pane manager) and frees it
- * when `flag` is positive. */
-/* untyped: opaque band object - the widget or a class derived from it (homebutton/hbm_value.cpp) */
-extern "C" void* hbmKbWidgetDestroy(void* self, s32 flag) {
-    HbmKbPredictWidget* widget = (HbmKbPredictWidget*)self;
-    if (self != NULL) {
-        widget->HbmKbPredictWidget::~HbmKbPredictWidget();
-        if (flag > 0) {
-            operator delete(widget);
-        }
+/* Destroys the keyboard widget: its text buffer, then its pane parts. */
+HbmKbPredictWidget::~HbmKbPredictWidget() {
+    textBuffer->~HbmKbTextBuffer();
+    MEMFreeToAllocator(allocator, textBuffer);
+    for (HbmKey* key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL); key != NULL;
+         key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL)) {
+        nw4r::ut::List_Remove(&mComponents, key);
+        key->destroy(allocator);
     }
-    return widget;
 }
 
 /* Releases the object's storage and returns the pointer. */
@@ -1020,15 +837,6 @@ extern "C" void* fn_8054FB34(void* self, int flag) {
     return self;
 }
 
-/* Releases the object's storage and returns the pointer. */
-extern "C" void* fn_8054FB74(void* self, int flag) {
-    if (self != 0) {
-        if (flag > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
 
 /* Empty virtual slot. */
 extern "C" void fn_80550124(void) {
@@ -1196,103 +1004,103 @@ void HbmKbWidgetPart::reset() {
 
 
 /* Shows the prediction input, clears its candidate texts and frames, and binds the on/off texture to the switch. */
-extern "C" void hbmKbWidgetShowPredictInput(HbmKbWidget* self) {
-    hbmKbLayout(self)->getPaneAnim("N_predictInput")->play(0);
-    self->predictEnabled = 0;
-    self->setPredictMode(1);
-    self->setActive(0);
-    self->drawInfo.mFlag.invisiblePaneCalculateMtx = 1;
-    hbmKbCandResetTexts(&self->candidates);
-    f32 areaWidth = self->areaRight - self->areaLeft;
-    self->candidates.tailOffset = 0.0f;
-    self->candidates.areaWidth = areaWidth;
-    if (self->textureMode == 0) {
-        nw4r::lyt::TexMap texMap(self->textureOff);
-        self->offButton->pane->GetMaterial()->GetTexMapAry()[0] = texMap;
+void HbmKbPredictWidget::init() {
+    getPaneAnim("N_predictInput")->setState(0);
+    predictEnabled = 0;
+    setPredictMode(1);
+    setPredicting(0);
+    mDrawInfo.mFlag.invisiblePaneCalculateMtx = 1;
+    hbmKbCandResetTexts(&candidates);
+    f32 areaWidth = mScreenRect.right - mScreenRect.left;
+    candidates.tailOffset = 0.0f;
+    candidates.areaWidth = areaWidth;
+    if (textureMode == 0) {
+        nw4r::lyt::TexMap texMap(textureOff);
+        switchHandler.offKey->pane->GetMaterial()->GetTexMapAry()[0] = texMap;
     } else {
-        nw4r::lyt::TexMap texMap(self->textureOn);
-        self->offButton->pane->GetMaterial()->GetTexMapAry()[0] = texMap;
+        nw4r::lyt::TexMap texMap(textureOn);
+        switchHandler.offKey->pane->GetMaterial()->GetTexMapAry()[0] = texMap;
     }
-    self->switchPart->play(9);
-    self->layoutView->setVisible(0);
-    self->layoutView->setDrawInfo(&self->drawInfo);
+    windowHandler.part->play(9);
+    mpLyt->Animate(0);
+    mpLyt->CalculateMtx(mDrawInfo);
 }
 
-/* Stores the keyboard widget's +0x1B88 byte. */
-extern "C" void fn_80550768(HkbWidget* self, u8 flag) {
-    self->flag_1B88 = flag;
+/* Stores the prediction mode byte. */
+void HbmKbPredictWidget::setPredictMode(u8 mode) {
+    predictMode = mode;
 }
 
 /* Hides the candidate text area, steps the layout base, shows the area again and draws the candidate list. */
-extern "C" void hbmKbWidgetDrawCandidates(HbmKbWidget* self) {
-    hbmKbLayout(self)->findTextBox("N_prdc_Texts")->SetVisible(false);
-    hbmKbPaneManager(self)->HbmPaneManager::calcComponents();
-    hbmKbLayout(self)->findTextBox("N_prdc_Texts")->SetVisible(true);
-    hbmKbCandDraw(&self->candidates, &self->drawInfo);
+void HbmKbPredictWidget::calcComponents() {
+    findTextBox("N_prdc_Texts")->SetVisible(false);
+    HbmPaneManager::calcComponents();
+    findTextBox("N_prdc_Texts")->SetVisible(true);
+    hbmKbCandDraw(&candidates, &mDrawInfo);
 }
 
 /* Steps the layout base and the candidate scroller, re-lays the candidate words out and, while the layout is shown,
  * animates and recalculates the candidate text area. */
-extern "C" void hbmKbWidgetUpdateCandidates(HbmKbWidget* self) {
-    hbmKbPaneManager(self)->HbmPaneManager::drawComponents();
-    self->candidates.scroller.step();
-    if (self->candidates.scroller.isMoving()) {
-        self->candidates.scroll = self->candidates.scroller.getOffset();
+void HbmKbPredictWidget::drawComponents() {
+    HbmPaneManager::drawComponents();
+    candidates.scroller.step();
+    if (candidates.scroller.isMoving()) {
+        candidates.scroll = candidates.scroller.getOffset();
     }
-    hbmKbCandLayout(&self->candidates);
-    if (self->layoutShown) {
-        hbmKbLayout(self)->findTextBox("N_prdc_Texts")->Animate(0);
-        hbmKbLayout(self)->findTextBox("N_prdc_Texts")->CalculateMtx(self->drawInfo);
+    hbmKbCandLayout(&candidates);
+    if (mbInputActive) {
+        findTextBox("N_prdc_Texts")->Animate(0);
+        findTextBox("N_prdc_Texts")->CalculateMtx(mDrawInfo);
     }
 }
 
-/* Stores the keyboard widget's +0x17EC word, then dispatches slot +0x10 on itself. */
-extern "C" void fn_805508F4(HkbWidget* self, u32 value) {
-    self->value_17EC = value;
-    self->v_0x010();
+/* Stores the texture mode, then re-initialises the widget. */
+void HbmKbPredictWidget::setTextureMode(u32 mode) {
+    textureMode = mode;
+    init();
 }
 
-/* Stores the keyboard widget's +0x17EC word. */
-extern "C" void fn_80550908(HkbWidget* self, u32 value) {
-    self->value_17EC = value;
+/* Stores the texture mode. */
+void HbmKbWidgetPrimary::setTextureMode(u32 mode) {
+    textureMode = mode;
 }
 
 /* Switches the prediction buttons between the on and the off look, optionally replaying the window's animation. */
-extern "C" void hbmKbWidgetSetPredictLook(HbmKbWidget* self, s32 animate) {
-    bool off = !self->isPredicting();
+void HbmKbPredictWidget::setPredictLook(s32 animate) {
+    bool off = !isPredicting();
     if (off) {
-        self->switchButton->pane->SetVisible(true);
-        self->switchPart->play(8);
+        windowHandler.keyComponent->pane->SetVisible(true);
+        windowHandler.part->play(8);
     } else {
-        self->switchPart->play(9);
+        windowHandler.part->play(9);
     }
-    if (self->isPredicting()) {
-        hbmKbLayout(self)->getPaneAnim("P_OnBtn")->setFrame(0);
+    if (isPredicting()) {
+        getPaneAnim("P_OnBtn")->setAnim(0);
         if (animate) {
-            self->sound->play(17);
+            mpSound->play(17);
         }
     } else {
-        hbmKbLayout(self)->getPaneAnim("P_OffBtn")->setFrame(0);
-        hbmKbLayout(self)->getPaneAnim("P_prdc_scrl_Left")->play(0);
-        hbmKbLayout(self)->getPaneAnim("P_prdc_scrl_Rght")->play(0);
+        getPaneAnim("P_OffBtn")->setAnim(0);
+        getPaneAnim("P_prdc_scrl_Left")->setState(0);
+        getPaneAnim("P_prdc_scrl_Rght")->setState(0);
         if (animate) {
-            self->sound->play(16);
+            mpSound->play(16);
         }
     }
 }
 
-/* Turns the widget's two mode flags off and back on in order. */
-extern "C" void fn_80550ACC(HkbWidget* self) {
-    self->v_0x03C(0);
-    self->v_0x0E0(0);
-    self->v_0x03C(1);
+/* Turns the prediction off and back on around a refresh of its look. */
+void HbmKbPredictWidget::refreshPredictOn() {
+    setPredicting(0);
+    setPredictLook(0);
+    setPredicting(1);
 }
 
-/* Turns the widget's two mode flags on and back off in order. */
-extern "C" void fn_80550B38(HkbWidget* self) {
-    self->v_0x03C(1);
-    self->v_0x0E0(0);
-    self->v_0x03C(0);
+/* Turns the prediction on and back off around a refresh of its look. */
+void HbmKbPredictWidget::refreshPredictOff() {
+    setPredicting(1);
+    setPredictLook(0);
+    setPredicting(0);
 }
 
 /* Clears every candidate text of the list. */
@@ -1304,161 +1112,160 @@ static inline void hbmKbCandClearTexts(HbmKbCandidateList* list) {
 }
 
 /* Clears every candidate text and the panel's pending-candidate mark. */
-extern "C" void hbmKbWidgetClearCandidateTexts(HbmKbWidget* self) {
-    hbmKbCandClearTexts(&self->candidates);
-    HbmKbPanelState* panel = self->owner->getPanel();
+void HbmKbPredictWidget::clearCandidateTexts() {
+    hbmKbCandClearTexts(&candidates);
+    HbmKbPanelState* panel = owner->getPanel();
     panel->candidatePending = 0;
 }
 
-/* Drops the panel's pending candidate and resets the focus and the cursor. */
-extern "C" void hbmKbWidgetResetCandidate(HbmKbWidget* self) {
-    HbmKbPanelState* panel = self->owner->getPanel();
+/* Drops the panel's pending candidate and resets the selection and the pressed word. */
+void HbmKbPredictWidget::resetCandidate() {
+    HbmKbPanelState* panel = owner->getPanel();
     panel->candidatePending = 0;
-    hbmPanelResetCandidate((struct HbmTextPanel*)self->owner->getPanel());
-    self->setFocus(-1);
-    self->setCursor(-1);
+    hbmPanelResetCandidate((struct HbmTextPanel*)owner->getPanel());
+    setSelected(-1);
+    setPressed(-1);
 }
 
-/* Stores the keyboard widget's +0x1A88 word. */
-extern "C" void fn_80550CBC(HkbWidget* self, u32 value) {
-    self->value_1A88 = value;
+/* Stores the selected candidate word. */
+void HbmKbPredictWidget::setSelected(s32 index) {
+    candidates.selected = index;
 }
 
-/* Stores the keyboard widget's +0x1A8C word. */
-extern "C" void fn_80550CC4(HkbWidget* self, u32 value) {
-    self->value_1A8C = value;
+/* Stores the pressed candidate word. */
+void HbmKbPredictWidget::setPressed(s32 index) {
+    candidates.pressed = index;
 }
 
-/* Drops the panel's pending candidate, applies property 0x17 and resets the focus and the cursor. */
-extern "C" void hbmKbWidgetCancelCandidate(HbmKbWidget* self) {
-    HbmKbPanelState* panel = self->owner->getPanel();
+/* Drops the panel's pending candidate, applies property 0x17 and resets the selection and the pressed word. */
+void HbmKbPredictWidget::cancelCandidate() {
+    HbmKbPanelState* panel = owner->getPanel();
     panel->candidatePending = 0;
-    self->setProperty(0x17, 0);
-    self->setFocus(-1);
-    self->setCursor(-1);
+    sendEvent(0x17, 0);
+    setSelected(-1);
+    setPressed(-1);
 }
 
-/* Marks the panel's candidate pending, applies the candidate code as property 0x16 and moves focus and cursor to it. */
-extern "C" void hbmKbWidgetFocusCandidate(HbmKbWidget* self, s32 code) {
+/* Marks the panel's candidate pending, applies the candidate code as property 0x16 and selects and presses it. */
+void HbmKbPredictWidget::focusCandidate(s32 code) {
     u32 value;
-    HbmKbPanelState* panel = self->owner->getPanel();
+    HbmKbPanelState* panel = owner->getPanel();
     panel->candidatePending = 1;
     value = (u16)code;
-    self->setProperty(0x16, &value);
-    self->setFocus(code);
-    self->setCursor(code);
+    sendEvent(0x16, &value);
+    setSelected(code);
+    setPressed(code);
 }
 
 /* Stores the +0x17E8 flag, applies it as property 0x1D, resets the switch labels and shows the on or the off buttons;
  * switched off, it also hides the switch, resets its part and clears every candidate text. */
-extern "C" void hbmKbWidgetSetPredictFlag(HbmKbWidget* self, u8 flag) {
+void HbmKbPredictWidget::setPredicting(u8 flag) {
     HkbWidgetProperty prop;
     u32 i;
-    self->flag_17E8 = flag;
-    self->setProperty(0x1F, &prop);
+    flag_17E8 = flag;
+    sendEvent(0x1F, &prop);
     prop.flag_04 = flag;
-    self->setProperty(0x1D, &prop);
-    self->onLabel->play(0);
-    self->offLabel->play(0);
+    sendEvent(0x1D, &prop);
+    switchHandler.onButton->play(0);
+    switchHandler.offButton->play(0);
     if (flag) {
-        self->onButton->pane->SetVisible(true);
-        self->onButtonFrame->pane->SetVisible(true);
-        self->offButton->pane->SetVisible(false);
-        self->offButtonFrame->pane->SetVisible(false);
+        switchHandler.onKey->pane->SetVisible(true);
+        switchHandler.source->pane->SetVisible(true);
+        switchHandler.offKey->pane->SetVisible(false);
+        switchHandler.offBase->pane->SetVisible(false);
     } else {
-        self->onButton->pane->SetVisible(false);
-        self->onButtonFrame->pane->SetVisible(false);
-        self->offButton->pane->SetVisible(true);
-        self->offButtonFrame->pane->SetVisible(true);
+        switchHandler.onKey->pane->SetVisible(false);
+        switchHandler.source->pane->SetVisible(false);
+        switchHandler.offKey->pane->SetVisible(true);
+        switchHandler.offBase->pane->SetVisible(true);
     }
     if (!flag) {
-        self->switchButton->pane->SetVisible(false);
-        self->switchPart->play(0);
+        windowHandler.keyComponent->pane->SetVisible(false);
+        windowHandler.part->play(0);
         for (i = 0; i < 20; i++) {
-            self->candidates.texts[i]->pane->SetString(L"", 0);
+            candidates.texts[i]->pane->SetString(L"", 0);
         }
     }
 }
 
 /* Takes a new keyboard layout block: resets the scroller, holds the prediction button while the layout base
  * re-binds and the keys refresh, then empties the candidate list and commits. */
-extern "C" void hbmKbWidgetSetLayout(HbmKbWidget* self, const u8* layout) {
+void HbmKbPredictWidget::onPaneEvent(u32 layout, const char* unused) {
     HbmKbButtonState* button;
-    self->candidates.scroller.reset();
-    memcpy(self->layoutBlock, layout, 0x17D8);
-    button = (HbmKbButtonState*)hkbGetPaneComponentByName((PaneManager*)self->root,
-                                                         self->isPredicting() ? "B_OnBtn" : "B_OffBtn");
+    candidates.scroller.reset();
+    memcpy(layoutBlock, (const u8*)layout, 0x17D8);
+    button = (HbmKbButtonState*)hkbGetPaneComponentByName((PaneManager*)mpRoot, isPredicting() ? "B_OnBtn" : "B_OffBtn");
     if (button) {
         button->held = 1;
     }
-    hbmKbPaneManager(self)->HbmPaneManager::init();
-    self->refreshKeys();
+    HbmPaneManager::init();
+    resetCandidate();
     if (button) {
         button->held = 0;
     }
-    self->candidates.pressed = -1;
-    self->candidates.selected = -1;
-    self->candidates.scroll = 0.0f;
-    self->candidates.shownFirst = 0;
-    self->candidates.shownLast = 0;
-    hbmKbResetHighlights(&self->candidates);
-    self->candidates.first = 0;
-    self->candidates.scroll = 0.0f;
-    self->candidates.pressed = -1;
-    hbmKbCandSetWords(&self->candidates);
-    self->commitCandidate();
+    candidates.pressed = -1;
+    candidates.selected = -1;
+    candidates.scroll = 0.0f;
+    candidates.shownFirst = 0;
+    candidates.shownLast = 0;
+    hbmKbResetHighlights(&candidates);
+    candidates.first = 0;
+    candidates.scroll = 0.0f;
+    candidates.pressed = -1;
+    hbmKbCandSetWords(&candidates);
+    updateScrollButtons();
 }
 
 /* Shows the left and right scroll buttons while there are candidates beyond the window, hides them otherwise. */
-extern "C" void hbmKbWidgetUpdateScrollButtons(HbmKbWidget* self) {
-    if (self->candidates.first <= 0) {
-        self->leftArrow->pane->SetVisible(false);
-        self->leftButton->pane->SetVisible(false);
-        self->leftAnim->play(0);
-    } else if (!self->leftArrow->pane->IsVisible()) {
-        self->leftArrow->pane->SetVisible(true);
-        self->leftButton->pane->SetVisible(true);
-        self->leftButton->replay();
+void HbmKbPredictWidget::updateScrollButtons() {
+    if (candidates.first <= 0) {
+        leftHandler.keyComponent->pane->SetVisible(false);
+        leftHandler.baseComponent->pane->SetVisible(false);
+        leftHandler.part->play(0);
+    } else if (!leftHandler.keyComponent->pane->IsVisible()) {
+        leftHandler.keyComponent->pane->SetVisible(true);
+        leftHandler.baseComponent->pane->SetVisible(true);
+        leftHandler.baseComponent->replay();
     }
-    if (self->candidates.lastWhole >= self->candidates.count - 1) {
-        self->rightArrow->pane->SetVisible(false);
-        self->rightButton->pane->SetVisible(false);
-        self->rightAnim->play(0);
-    } else if (!self->rightArrow->pane->IsVisible()) {
-        self->rightArrow->pane->SetVisible(true);
-        self->rightButton->pane->SetVisible(true);
-        self->rightButton->replay();
+    if (candidates.lastWhole >= candidates.count - 1) {
+        rightHandler.keyComponent->pane->SetVisible(false);
+        rightHandler.baseComponent->pane->SetVisible(false);
+        rightHandler.part->play(0);
+    } else if (!rightHandler.keyComponent->pane->IsVisible()) {
+        rightHandler.keyComponent->pane->SetVisible(true);
+        rightHandler.baseComponent->pane->SetVisible(true);
+        rightHandler.baseComponent->replay();
     }
 }
 
 /* Scrolls the candidate list one word on while its last word is not wholly shown, and replays the window. */
-extern "C" void hbmKbWidgetScrollNextWord(HbmKbWidget* self) {
-    if (self->candidates.lastWhole < self->candidates.count - 1) {
-        hbmKbCandScrollBy(&self->candidates, 1);
-        self->sound->play(11);
+void HbmKbPredictWidget::scrollNextWord() {
+    if (candidates.lastWhole < candidates.count - 1) {
+        hbmKbCandScrollBy(&candidates, 1);
+        mpSound->play(11);
     }
 }
 
 /* Scrolls the candidate list one word back while its first word is not shown, and replays the window. */
-extern "C" void hbmKbWidgetScrollPrevWord(HbmKbWidget* self) {
-    if (self->candidates.first > 0) {
-        hbmKbCandScrollBy(&self->candidates, -1);
-        self->sound->play(11);
+void HbmKbPredictWidget::scrollPrevWord() {
+    if (candidates.first > 0) {
+        hbmKbCandScrollBy(&candidates, -1);
+        mpSound->play(11);
     }
 }
 
 /* Scrolls the candidate list one word on, unless its last word is already shown. */
-extern "C" void hbmKbWidgetScrollNextPage(HbmKbWidget* self) {
-    if (self->candidates.lastWhole < self->candidates.count - 1) {
-        if (self->candidates.scroll > 0.0f) {
-            hbmKbCandScrollTo(&self->candidates, self->candidates.first);
-        } else if (!(self->candidates.scroll < 0.0f)) {
-            s32 index = hbmKbCandNextWindow(&self->candidates, self->candidates.first);
+void HbmKbPredictWidget::scrollNextPage() {
+    if (candidates.lastWhole < candidates.count - 1) {
+        if (candidates.scroll > 0.0f) {
+            hbmKbCandScrollTo(&candidates, candidates.first);
+        } else if (!(candidates.scroll < 0.0f)) {
+            s32 index = hbmKbCandNextWindow(&candidates, candidates.first);
             if (index >= 0) {
-                hbmKbCandScrollTo(&self->candidates, index);
+                hbmKbCandScrollTo(&candidates, index);
             }
         }
-        self->sound->play(11);
+        mpSound->play(11);
     }
 }
 
@@ -1468,32 +1275,31 @@ static inline bool hbmKbCandHasPrev(const HbmKbCandidateList* list) {
 }
 
 /* Scrolls the candidate list one word back, unless its first word is already shown. */
-extern "C" void hbmKbWidgetScrollPrevPage(HbmKbWidget* self) {
-    if (hbmKbCandHasPrev(&self->candidates)) {
-        if (self->candidates.scroll < 0.0f) {
-            hbmKbCandScrollTo(&self->candidates, self->candidates.first);
-        } else if (!(self->candidates.scroll > 0.0f)) {
-            hbmKbCandScrollTo(&self->candidates, hbmKbCandPrevWindow(&self->candidates, self->candidates.first));
+void HbmKbPredictWidget::scrollPrevPage() {
+    if (hbmKbCandHasPrev(&candidates)) {
+        if (candidates.scroll < 0.0f) {
+            hbmKbCandScrollTo(&candidates, candidates.first);
+        } else if (!(candidates.scroll > 0.0f)) {
+            hbmKbCandScrollTo(&candidates, hbmKbCandPrevWindow(&candidates, candidates.first));
         }
-        self->sound->play(11);
+        mpSound->play(11);
     }
 }
 
-/* Virtual slot +0x4C of base #5, then the widget's own +0x11C slot. */
-extern "C" void fn_8055148C(HkbWidget* self) {
-    HkbWidget* base = (HkbWidget*)&self->vtable_17F4;
-    base->v_0x04C();
-    self->v_0x11C();
+/* Resets the pane manager's cursor, then takes the focus off every part of the prediction window. */
+void HbmKbPredictWidget::resetInputFocus() {
+    resetCursor();
+    unfocusParts();
 }
 
 /* Empty virtual slot. */
-extern "C" void fn_805514DC(void) {
+void HbmKbWidgetPrimary::resetInputFocus() {
 }
 
 /* 0x805514E0 (0x1A0): Takes the focus off every focused or pressed part of the prediction window. */
-extern "C" void hbmKbWidgetUnfocusParts(HbmKbWidget* self) {
+void HbmKbPredictWidget::unfocusParts() {
     for (u32 i = 0; i < 26; i++) {
-        HbmKey* pPart = hbmKbPaneManager(self)->getPaneAnim(hbmKbWidgetKeyDefs[i].name);
+        HbmKey* pPart = getPaneAnim(hbmKbWidgetKeyDefs[i].name);
         if (pPart != NULL) {
             switch (((HbmKbWidgetPart*)pPart)->getType()) {
             case 1:
@@ -1545,69 +1351,69 @@ void HbmKbWidgetPart::setState(u32 state) {
 }
 
 
-/* Stores the +0x17E9 flag and re-targets the pane it selects. */
-extern "C" void fn_80551698(HkbWidget* self, u8 flag) {
-    if (flag == self->flag_17E9) {
+/* Stores the invalid-mode flag and plays the window's invalid-mode animation for it. */
+void HbmKbPredictWidget::setInvalidMode(u8 flag) {
+    if (flag == predictEnabled) {
         return;
     }
-    self->flag_17E9 = flag;
+    predictEnabled = flag;
     if (flag != 0) {
-        self->pane_1B84->v_0x014(11);
+        windowHandler.part->play(11);
         return;
     }
-    self->pane_1B84->v_0x014(12);
+    windowHandler.part->play(12);
 }
 
 /* The widget's event handler (base #6): window states, candidate commit, selection and the prediction switch. */
-extern "C" void hbmKbWidgetHandleEvent(HbmKbWidget* self, u32 sender, s32 event, s32 arg) {
+void HbmKbPredictWidget::handleEvent(u32 sender, s32 event, s32 arg) {
     (void)sender;
     switch (event) {
     case 0:
-        self->sound->play(arg);
+        mpSound->play(arg);
         break;
     case 0x100:
-        self->commitCandidate();
+        updateScrollButtons();
         break;
     case 0x101:
-        if (self->getCandidateCode() != 0xFFFF) {
+        if (getPressed() != 0xFFFF) {
             u32 code;
-            HbmKbPanelState* panel = self->owner->getPanel();
+            HbmKbPanelState* panel = owner->getPanel();
             panel->candidatePending = 0;
-            code = (u16)self->getCandidateCode();
-            self->sound->play(9);
-            self->setProperty(0x15, &code);
+            code = (u16)getPressed();
+            mpSound->play(9);
+            sendEvent(0x15, &code);
         }
         break;
     case 0x102:
         if (arg >= 0) {
-            self->selectCandidate(arg);
+            focusCandidate(arg);
         } else {
-            self->clearCandidate();
+            cancelCandidate();
         }
         break;
     case 0x300:
-        self->setActive(1);
-        self->root->refresh();
-        hbmKbLayout(self)->getPaneAnim("P_prdc_scrl_Left")->play(0);
-        hbmKbLayout(self)->getPaneAnim("P_prdc_scrl_Rght")->play(0);
-        if (self->predictEnabled) {
-            hbmKbLayout(self)->getPaneAnim("W_predictWindow")->play(11);
+        setPredicting(1);
+        mpRoot->v_0x010();
+        getPaneAnim("P_prdc_scrl_Left")->setState(0);
+        getPaneAnim("P_prdc_scrl_Rght")->setState(0);
+        if (predictEnabled) {
+            getPaneAnim("W_predictWindow")->setState(11);
         }
         break;
     case 0x301:
-        self->clearCandidate();
-        self->setActive(0);
-        self->root->refresh();
+        cancelCandidate();
+        setPredicting(0);
+        mpRoot->v_0x010();
         break;
     case 0x400:
-        self->root->refresh();
+        mpRoot->v_0x010();
         break;
     }
 }
 
-/* The keyboard widget's +0x1A8C word. */
-extern "C" u32 fn_80551964(HkbWidget* self) {
-    return self->value_1A8C;
+/* The pressed candidate word. */
+s32 HbmKbPredictWidget::getPressed() {
+    return candidates.pressed;
 }
 
 /* Empty virtual slot. */
@@ -1772,21 +1578,21 @@ extern "C" void fn_80551E5C(HkbWidget* self, s32 event) {
     }
 }
 
-/* Virtual slot +0x10 on base #5, then the widget's own +0x110 slot. */
-extern "C" void fn_80551EB0(HkbWidget* self) {
-    ((HbmPaneManager*)&self->vtable_17F4)->HbmPaneManager::v_0x03C();
-    self->v_0x110();
+/* Switches the pane manager to the 16:9 screen, then updates the candidate area's width. */
+void HbmKbPredictWidget::setWideScreen() {
+    HbmPaneManager::setWideScreen();
+    updateAreaWidth();
 }
 
-/* The width the two +0x186C/+0x1874 timers span. */
-extern "C" void fn_80551EF4(HkbWidget* self) {
-    self->value_1AAC = self->value_1874 - self->value_186C;
+/* The width the pane manager's screen rectangle spans. */
+void HbmKbPredictWidget::updateAreaWidth() {
+    candidates.areaWidth = mScreenRect.right - mScreenRect.left;
 }
 
-/* Virtual slot +0x10 on base #5, then the widget's own +0x110 slot. */
-extern "C" void fn_80551F08(HkbWidget* self) {
-    ((HbmPaneManager*)&self->vtable_17F4)->HbmPaneManager::v_0x040();
-    self->v_0x110();
+/* Switches the pane manager to the 4:3 screen, then updates the candidate area's width. */
+void HbmKbPredictWidget::setStandardScreen() {
+    HbmPaneManager::setStandardScreen();
+    updateAreaWidth();
 }
 
 /* 0x80551F4C (0x17C): Builds an empty candidate list: no words, no selection, the full area width. */
@@ -2331,9 +2137,9 @@ extern "C" void hbmKbSwitchHandleInput(HbmKbSwitchHandler* self, HbmKbPartView* 
     }
 }
 
-/* The low half of the keyboard widget's +0x1A90 word. */
-extern "C" u16 fn_805544C0(HkbWidget* self) {
-    return (u16)self->value_1A90;
+/* The first shown candidate word, as a half word. */
+u16 HbmKbPredictWidget::getFirstWord() {
+    return (u16)candidates.first;
 }
 
 /* Forwards the caller's pair to the widget's +0x18 slot. */
@@ -2346,15 +2152,15 @@ extern "C" void fn_805544DC(void) {
 }
 
 /* Empty virtual slot. */
-extern "C" void fn_805544E0(void) {
+void HbmKbWidgetPrimary::refreshPredictOff() {
 }
 
 /* Empty virtual slot. */
-extern "C" void fn_805544E4(void) {
+void HbmKbWidgetPrimary::refreshPredictOn() {
 }
 
 /* Empty virtual slot. */
-extern "C" void fn_805544E8(void) {
+void HbmKbWidgetPrimary::calcComponents() {
 }
 
 /* Destroys the part (the inline base destructors run here). */
@@ -2386,40 +2192,11 @@ extern "C" void fn_80554674(HkbWidget* self, s32 arg1, u32 arg2, HkbFlagRecord* 
     fn_80553F84((HkbWidget*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_14)), arg1, arg2, rec);
 }
 
-/* Adjustor thunk: base #5 -> hbmKbWidgetDestroy. */
-extern "C" void fn_8055467C(HkbWidget* self, s32 flag) {
-    hbmKbWidgetDestroy((HbmKbPredictWidget*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_17F4)), flag);
-}
 
-/* Adjustor thunk: base #5 -> fn_80551F08. */
-extern "C" void fn_80554684(HkbWidget* self) {
-    fn_80551F08((HkbWidget*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_17F4)));
-}
 
-/* Adjustor thunk: base #5 -> fn_80551EB0. */
-extern "C" void fn_8055468C(HkbWidget* self) {
-    fn_80551EB0((HkbWidget*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_17F4)));
-}
 
-/* Adjustor thunk: base #5 -> hbmKbWidgetUpdateCandidates. */
-extern "C" void fn_80554694(HkbWidget* self) {
-    hbmKbWidgetUpdateCandidates((HbmKbWidget*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_17F4)));
-}
 
-/* Adjustor thunk: base #5 -> hbmKbWidgetDrawCandidates. */
-extern "C" void fn_8055469C(HkbWidget* self) {
-    hbmKbWidgetDrawCandidates((HbmKbWidget*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_17F4)));
-}
 
-/* Adjustor thunk: base #5 -> hbmKbWidgetShowPredictInput. */
-extern "C" void fn_805546A4(HkbWidget* self) {
-    hbmKbWidgetShowPredictInput((HbmKbWidget*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_17F4)));
-}
-
-/* Adjustor thunk: base #6 -> hbmKbWidgetHandleEvent. */
-extern "C" void fn_805546AC(HkbWidget* self, u32 sender, s32 event, s32 arg) {
-    hbmKbWidgetHandleEvent((HbmKbWidget*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_189C)), sender, event, arg);
-}
 
 /* The candidate words' text panes (.data 0x8064FC10) and frame buttons (.data 0x8064FDA0). */
 HbmKbPaneNames hbmKbWidgetTextNames = {{

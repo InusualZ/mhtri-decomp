@@ -19,17 +19,22 @@
  *   names this unit proposed are in the name registry (GUESS: ai_npc_joint_mtx_get, eft013_npc_place, eft025_npc_set,
  *   chacha_mask_se00/01/16/17_req).
  * FLAGS. `#pragma opt_loop_invariants off` scoped to em007_model_eft_update (98.47 to 99.52, same size).
+ * SHAPES. Em007ModelCopy::ExecCallbackB reads the world matrix array into a `wld` local before indexing it (retail moves
+ *   `pManip` into r3 before the node index load; indexing the call result inline schedules it after).
  * SHAPES. lb_eqshop_help_draw keeps `msg` an `s32` and tests `(u16)msg != 0xFFFF` (retail leaves the pick unnarrowed).
  * RESIDUALS. Every row is written.  `Em007ModelCopy` is declared in enemy/em007_act.h; MaskEftView is this unit's view
  *   of `Em007EftWork` (enemy/em007_act.cpp, request lobby-801e0adc#4).
  *   - em007_model_eft_job_draw: register colouring only (the hold angle of the second pose).
- *   - Em007ModelCopy::ExecCallbackB: retail moves `pManip` into r3 before the node index load (scheduling).
  *   - lb_goods_hold_give: retail multiplies `mullw r3,r3,r0` (price first) where ours emits `r0,r3`; swapping the
  *     operands does not move it (regsim: colouring exact).
- *   - register colouring only: lb_eqshop_armor_page_build, lb_eqshop_goods_draw,
+ *   - `lb_eqshop_goods_draw` indexes `lb_eqshop_goods_row_lsp[i]` (a stepped pointer reorders the loop increments); its two
+ *     part records sit 4 B lower than retail's (a 4 B gap before them; nested declarations and reorders measure worse).
+ *   - register colouring only: lb_eqshop_armor_page_build,
  *     lb_title_frame_draw, and
  *     lb_eqshop_goods_screen_draw (the stats page's mode argument).
- *   - lb_eqshop_weapon_step: retail recomputes the goods row after `userdata_equip_mask_get`, ours keeps it in r29.
+ *   - lb_eqshop_weapon_step: the `userdata_equip_mask_get` result is held in a `u8 mask` local (retail recomputes the goods
+ *     row after the call; an inline call argument keeps the row in r29 and a u32/s32 local narrows it early); what remains
+ *     is the r0/r3 colouring of the mask and the row temporary (mask in r5 in retail).
  *   flipcheck: `.data`/`.sdata`/`.sbss` claimed, not emitted, `.sdata2` emitted in source order (not retail's); `.text`/
  *   extab/extabindex short of the claim.  The trade tables (0x805BA660-0x805BA750) are an unclaimed hole read by this
  *   unit and lobby/fn_801E7530 (src/unsplit/lb_trade_rows.h, request #8).  LbShopListTmpl is the 0x14 template
@@ -1277,13 +1282,14 @@ void Em007ModelCopy::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3d::
     MaskEftView* work;
     _AINPC_W* npc;
     u32 joint;
+    nw4r::math::MTX34* wld;
 
     work = (MaskEftView*)eft_0x04->work_0x38;
     npc = (_AINPC_W*)eft_0x04->source_0x30;
     if (work->mode_0x28 == 0 && npc->field_0x420 == 4) {
         if (nodes_0x0C[node] != 0xFF) {
-            joint_mtx_store((MtxHolder*)pManip,
-                            &mhchar_wld_mtx_array_get((nw4r::g3d::ScnMdlSimple*)model_0x08->field_0x118)[nodes_0x0C[node]]);
+            wld = mhchar_wld_mtx_array_get((nw4r::g3d::ScnMdlSimple*)model_0x08->field_0x118);
+            joint_mtx_store((MtxHolder*)pManip, &wld[nodes_0x0C[node]]);
         }
         pFuncObj->SetCallbackNodeID(node + 1);
         return;
@@ -1292,8 +1298,8 @@ void Em007ModelCopy::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3d::
         return;
     }
     if (nodes_0x0C[node] != 0xFF) {
-        joint_mtx_store((MtxHolder*)pManip,
-                        &mhchar_wld_mtx_array_get((nw4r::g3d::ScnMdlSimple*)model_0x08->field_0x118)[nodes_0x0C[node]]);
+        wld = mhchar_wld_mtx_array_get((nw4r::g3d::ScnMdlSimple*)model_0x08->field_0x118);
+        joint_mtx_store((MtxHolder*)pManip, &wld[nodes_0x0C[node]]);
     }
     if (work->mode_0x28 == 0) {
         switch (npc->field_0x420) {
@@ -2570,9 +2576,9 @@ s32 lb_eqshop_weapon_step(LbEquipShopWork* self)
             if (lb_cmd_pressed_ck(0x10) != 0) {
                 if (self->goods_0x134[self->cursor_0x0EC].flags_0x00 == 0) {
                     self->pick_0x0F6 = self->cursor_0x0EC;
+                    u8 mask = userdata_equip_mask_get((struct Q_UserData*)lobby_world_block);
                     if (lb_equip_flags_ck(self->goods_0x134[self->cursor_0x0EC].kind_0x01,
-                                          self->goods_0x134[self->cursor_0x0EC].id_0x02,
-                                          userdata_equip_mask_get((struct Q_UserData*)lobby_world_block)) == 1) {
+                                          self->goods_0x134[self->cursor_0x0EC].id_0x02, mask) == 1) {
                         self->step_0x001 = 1;
                     } else {
                         self->step_0x001 = 3;
@@ -3048,7 +3054,6 @@ void lb_eqshop_goods_draw(LbEquipShopWork* self)
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
     u16 title = lb_eqshop_goods_titles[self->kind_0x064];
-    const u16* lsp;
     s32 i;
     s32 active;
     s32 open;
@@ -3066,7 +3071,7 @@ void lb_eqshop_goods_draw(LbEquipShopWork* self)
     draw_sprite_ary(lb_eqshop_goods_frame, &base);
     draw_sprite_idx(title, &base);
     lb_page_arrow_draw(0x1914, self->page_0x0F2, self->pages_0x0F4, self->page_moved_0x0FA, active);
-    for (i = 0, lsp = lb_eqshop_goods_row_lsp; i < self->count_0x0F8; i++, lsp++) {
+    for (i = 0; i < self->count_0x0F8; i++) {
         open = self->goods_0x134[i].flags_0x00 == 0;
         lb_row_init(&row, self->goods_0x134[i].kind_0x01, self->goods_0x134[i].id_0x02);
         if (i == self->cursor_0x0EC) {
@@ -3075,7 +3080,7 @@ void lb_eqshop_goods_draw(LbEquipShopWork* self)
         } else {
             sel = 0;
         }
-        spr = get_lsp_data(*lsp, NULL);
+        spr = get_lsp_data(lb_eqshop_goods_row_lsp[i], NULL);
         pos.x = base.x + spr->pos.x;
         pos.y = base.y + spr->pos.y;
         flags = 2;

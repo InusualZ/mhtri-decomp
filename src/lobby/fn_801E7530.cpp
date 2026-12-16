@@ -24,12 +24,12 @@
  * FLAGS. lb_farm_seed_ck takes a scoped `#pragma opt_common_subs off`.
  * FLAGS. lb_daily_menu_roll takes a scoped `#pragma opt_strength_reduction off` (584 B, equal to retail).
  * SHAPES. `lb_part_recs_reset` steps `src`, `i`, `dst` in that order at the end of a `while` body (retail's increment order).
- * SHAPES. `lb_farm_plot_tabs_draw` declares `plot` before `frame` (the regsim plan order).
+ * SHAPES. `lb_farm_plot_tabs_draw` declares `plot` before `frame` (the regsim plan order), takes `base = self->plot_0x08 * 3` into a
+ *            local before indexing `lb_farm_tab_order[base + i]`, and runs under `#pragma opt_strength_reduction off` with an `s32 i`.
  * RESIDUALS. lb_talk_screen_open: retail reloads the `kind` byte (`lbz r0,2(r31)`) for the page-count test where ours reuses the
  *   masked parameter (`clrlwi r0,r30,24`); reading it through `lobby_w.menu_0xAC` again measures 91.7 (+12 B) and an
  *   inline `kind == 1` predicate measures equal.
- * RESIDUALS. lb_count_add_cap99: dump 03 adds into its own vreg (`add r34,r35,r36`, coloured r0) where retail adds back into r3; ternary, `u16` and
- *   in-place spellings lower the row.
+ * SHAPES. lb_count_add_cap99 widens `a` into the sum local and adds `b` in place (`add r3,r3,r0`; playbook 333 split).
  * RESIDUALS. Every row is written.
  *  - `lb_daily_menu_roll`: retail clears the point rows with three zero registers copied from the row offset and adds
  *    the offset to the base each pass; ours stores one zero through a strength-reduced pointer (struct copy, inline
@@ -37,21 +37,17 @@
  *  - `lb_farm_seed_ck`: ours folds `seed >= 8 && seed < 12` into one `subi`/`cmplwi` range test; retail keeps two
  *    compares (nested ifs, an else-if chain, `<= 11`, `||` early-out and `u32` compares measured, none closer; the
  *    `level` join also keeps an extra `clrlwi` before the `cmplw`);
- *  - `lb_hunt_day_roll`: retail lowers `roll % 100 < 80` with the two-register signed-less-than idiom where ours folds
- *    the constant (`andi.`), plus register colouring;
  *  - `lb_deli_screen_draw`: retail loads the hold count after the panel/string arguments of `lb_help_num_put`;
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
  *  - `lb_hunt_info_draw`: retail adds the variant row offset before the table base (`add rX, t, base`);
- *  - `lb_farm_plot_tabs_draw`: retail indexes the tab order with a plain int counter and no strength reduction
- *    (`#pragma opt_strength_reduction off`, `s32 i`); the colouring is left (regsim EXACT: frame r29/i r27, retail
- *    i r29/frame r27; the three declaration orders tried measure equal or worse);
- *  - `lb_count_add_cap99`: retail returns through `ble` + `clrlwi`, ours through `blelr`;
- *  - `lb_farm_harvest`, `lb_trade_page_draw`, `lb_farm_seed_list_draw`, `lb_farm_seed_info_draw`,
+ *  - `lb_trade_page_draw`, `lb_farm_seed_list_draw`, `lb_farm_seed_info_draw`,
  *    `lb_talk_screen_open`,
  *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`, `lb_farm_plot_info_draw`,
  *    `lb_part_slot_open_ck`, `lb_farm_plot_days_get`: register colouring;
  *  - flipcheck: `.data` (2344 B) and `.sdata` (232 B) are claimed but not emitted (the tables are declared, not
  *    defined), including `lb_kujira_gift_items`, which `lobby/fn_802FA9A0` references.
+ * SHAPES. `lb_goods_slots_draw` reads the page arrow's mode into its own `page` local just before the call (retail computes `page - 1` after
+ *   the other arguments).
  * SHAPES. The free-hunt point rows are written through a flat u16 index (`n * 3`): retail's `slwi`/`subf`/`slwi` is that
  *   index, not a 6-byte struct `mulli`.
  * RESIDUALS. lb_farm_seed_ck: regsim volatile targets r34(level)/r37 backend temporary differ at cost 0 (no
@@ -61,10 +57,11 @@
  * SHAPES. `lb_goods_single_cell_draw` formats into a 16-byte `buf` (the frame is retail's 0x30; an 8-byte one gives 0x20).
  * RESIDUALS. mwcc-debugger dump, `lb_farm_seed_list_draw`: regsim 3/7 callee-saved, 12/12 volatile, best plan cost
  *            3 EXACT; first divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`
- * RESIDUALS. lb_hunt_day_roll: `and r0,r0,x` where ours folds `andi. r0,r0,0x50`; `80 > roll`, `!(roll >= 80)` and a named `s32 roll`
- *            all fold the same way.
+ * SHAPES. `lb_hunt_day_roll` stores `roll % 100 > 80` in the flag: retail's `(x ^ 0x50) >> 1` less `(x ^ 0x50) & x` idiom is the
+ *   greater-than test (the `< 80` reading folds to `andi. 0x50`).
  * SHAPES. lb_farm_seed_info_draw declares `id` before `row` (`mt.py hill` order search; raises its row).
  * SHAPES. lb_trade_page_draw: `id` is an `s32` holding the u16 row id (0..0xFFFF) that `key[0]` and the cell draw take.
+ *   The price-row loop steps `row` in the `for` header (`i++, row++`) and `idp` at the end of the body: retail's `addi` order.
  * SHAPES. `lb_hunt_info_draw` declares its locals in the order the declaration hill-climb measured best.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_farm_seed_list_draw: scope 0
  *   order `cell`, `id`, `i`, `ok`, `enabled`, `seed`, `sel`.
@@ -674,6 +671,7 @@ void lb_goods_slots_draw(LbMenuWork* self)
     s32 step;
     s16 i;
     s32 mode;
+    s32 page;
 
     get_lsp_data(0x1DB1U, &anchor);
     draw_sprite_ary((const u16*)lbl_805B7CFC, &anchor);
@@ -713,8 +711,9 @@ void lb_goods_slots_draw(LbMenuWork* self)
         }
         idp++;
     }
+    page = self->mode_0x01;
     lb_page_arrow_draw(0x1D93, self->list_mode_0x0C, self->stage_0x0E, self->item_id_0x12,
-                (u32)((self->mode_0x01 - 1) << __cntlzw((self->mode_0x01 - 1) ^ 1)) >> 0x1FU);
+                (u32)((page - 1) << __cntlzw((page - 1) ^ 1)) >> 0x1FU);
 }
 void lb_goods_sale_draw(LbMenuWork* self)
 {
@@ -974,7 +973,7 @@ void lb_trade_page_draw(LbMenuWork* self)
     if ((u32)self->list_mode_0x0C <= 2U) {
         row = &((const LbTableRow*)lb_trade_price_rows)[self->list_mode_0x0C * 6];
         draw_font_idx(0x1E59U, (s8*)LbStr(0, 0x139U), 1, &anchor);
-        for (i = 0, idp = lbl_805B7EF4; i < self->count_0x10; i++) {
+        for (i = 0, idp = lbl_805B7EF4; i < self->count_0x10; i++, row++) {
             id = row->id_0x00;
             if (self->selected_0x08 == i) {
                 key[0] = id;
@@ -989,7 +988,6 @@ void lb_trade_page_draw(LbMenuWork* self)
             pos.y += anchor.y;
             lb_item_cell_draw_layout1(id, row->value_0x02, (s16*)&pos, 1, selected, 1, 0x10);
             idp++;
-            row++;
         }
         return;
     }
@@ -1143,8 +1141,9 @@ void lb_part_rec_copy(LbPartRec* dst, const LbPartRec* src)
 
 u16 lb_count_add_cap99(u16 a, u16 b)
 {
-    u32 v = a + b;
+    u32 v = a;
 
+    v += b;
     if (v > 0x63U) {
         v = 0x63;
     }
@@ -1173,7 +1172,7 @@ void lb_hunt_day_roll(u8* monsters, u16* variant, u16* flag)
         v += 4;
     }
     *variant = v;
-    *flag = (u16)ran_suu(1) % 100 < 80;
+    *flag = (u16)ran_suu(1) % 100 > 80;
     if (lb_unlock_cond_ck(10) == 0) {
         count = 0;
     } else {
@@ -1699,7 +1698,7 @@ void lb_farm_harvest(LbFarmWork* self)
                     for (j = 0; j < 10; j++) {
                         rng = rand_lcg_step(rng);
                     }
-                    lb_farm_harvest_roll(&self->harvest_0x54[base + rolls], extra, mult, 10 - rolls, rng);
+                    lb_farm_harvest_roll(&self->harvest_0x54[rolls + base], extra, mult, 10 - rolls, rng);
                 }
             }
         }
@@ -2208,7 +2207,8 @@ void lb_farm_plot_tabs_draw(LbFarmWork* self)
     u16 frame;
 
     for (i = 0; i < 3; i++) {
-        plot = lb_farm_tab_order[self->plot_0x08 * 3 + i];
+        s32 base = self->plot_0x08 * 3;
+        plot = lb_farm_tab_order[base + i];
         if (plot < self->plot_count_0x0A) {
             if (plot != self->plot_0x08) {
                 frame = 6;

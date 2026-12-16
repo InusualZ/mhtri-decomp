@@ -20,8 +20,7 @@
  *   lb_item_list_done_ck, lb_item_list_done_clear, se_volume_curve_tbl.
  * RESIDUALS. snd_quest_frame_end: case 1's `req == 0` compare
  *   in cr1 (retail computes it once, ours twice) and one extra saved GPR. bgm_em_slot_select,
- *   bgm_lobby_area_update, demo_stream_stop_ck, bgm_quest_clear_frame: register colouring and one `clrlwi`
- *   before a store.
+ *   demo_stream_stop_ck, bgm_quest_clear_frame: register colouring and one `clrlwi` before a store.
  *   .bss/.sdata end 4 bytes short of the claims (0x244/0x44 emitted,
  *   0x248/0x48 claimed: the alignment pad before the next unit). Not flippable yet: the registry names above
  *   must land in the map first.
@@ -33,6 +32,8 @@
  * SHAPES. The lobby departure switch breaks into the shared channel-2 update. The positional stream and timer
  *   reset paths continue past it. Named u8 locals for both channel states preserve the
  *   lobby dispatch's register order.
+ * SHAPES. bgm_lobby_area_update holds the lobby track in a `u8 track` and selects with `(u8)0x3C : (u8)0x3D`: with peephole off an
+ *   int-typed select keeps a `clrlwi` before the byte store (retail has none); both the `u8` local and the `u8` arms are needed.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: demo_stream_stop_ck: scope 0 order
  *   `ch2`, `up`, `ch0`. snd_quest_frame_begin puts the two player pointer declarations on either side
  *   of the table declaration. The idle and playing paths share the request for an environment track change.
@@ -2068,13 +2069,13 @@ void bgm_lobby_area_update(u8 map, u8 area, u8 prev) {
                     bgm_ch_req(1, 3);
                 }
                 {
-                    s32 track;
+                    u8 track;
                     if (lobby_w.field_0x15F != 0) {
                         track = 0x42;
                     } else if (lobby_w.field_0x15C != 0) {
                         track = 0x3E;
                     } else {
-                        track = getItemListSelection() == 0 ? 0x3C : 0x3D;
+                        track = getItemListSelection() == 0 ? (u8)0x3C : (u8)0x3D;
                     }
                     work->ch_cur_track[1] = track;
                 }
@@ -2134,13 +2135,13 @@ void bgm_lobby_area_update(u8 map, u8 area, u8 prev) {
             }
             break;
         default: {
-            s32 track;
+            u8 track;
             if (lobby_w.field_0x15F != 0) {
                 track = 0x42;
             } else if (lobby_w.field_0x15C != 0) {
                 track = 0x3E;
             } else {
-                track = getItemListSelection() == 0 ? 0x3C : 0x3D;
+                track = getItemListSelection() == 0 ? (u8)0x3C : (u8)0x3D;
             }
             if (work->ch_track[1] != (u8)track) {
                 bgm_ch_req(1, 1);

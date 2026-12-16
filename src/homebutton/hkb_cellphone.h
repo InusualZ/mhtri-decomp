@@ -264,6 +264,8 @@ public:
  * through; it reports characters and state changes through post(). size: 0x34 */
 class HkbCellphoneInput : public HkbLayoutInputWidget {
 public:
+    HkbCellphoneInput(HkbKeyboardView* view) : keyboard(view) {}
+
     virtual ~HkbCellphoneInput();
     virtual void create(MEMAllocator* allocator);
     virtual void init();
@@ -369,7 +371,7 @@ public:
 /* A keypad key or mode button: the state machine over the button animations. size: 0x34 */
 class HkbCellphoneKeyButton : public HbmKey {
 public:
-    HkbCellphoneKeyButton(nw4r::lyt::Pane* pane) : HbmKey(pane), mRadio(0) {
+    HkbCellphoneKeyButton(nw4r::lyt::Pane* pane) : HbmKey(pane), mState(0), mRadio(0) {
         reset();
         setState(mState);
     }
@@ -385,6 +387,7 @@ public:
     virtual void setState(u32 state);
     virtual BOOL isRadio();                               /* +0x24 */
 
+    s32 mState;                                           /* +0x2C */
     BOOL mRadio;                                          /* +0x30 */
 };
 
@@ -465,6 +468,10 @@ public:
  * targets that receive the committed text and the symbol requests. size: 0xEC */
 class HkbCellphoneKeypad : public HkbCellphoneInput, public HbmPaneManager {
 public:
+    HkbCellphoneKeypad(HkbKeyboardView* view, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+                       HbmSoundPlayer* sound)
+        : HkbCellphoneInput(view), HbmPaneManager(resAccessor, layoutName, sound), mPaneListener(NULL) {}
+
     virtual ~HkbCellphoneKeypad();
     virtual void create(MEMAllocator* allocator);
     virtual void init();

@@ -31,7 +31,6 @@
  *  - `em001_target_range_ck`: float colouring only (f30/f31 swap; the instructions match);
  *  - `em001_tev_color_update`: the 0xFF/0xDC colour constants take r3 where retail uses r9 (regsim: no declaration
  *    order moves a volatile);
- *  - `em001_act7_6`: retail narrows the approach step's `0x80` argument (`clrlwi r5,r5,16`), no tried spelling keeps it;
  *  - `em001_act7_25`: one `fmuls` operand order.
  *   flipcheck: the functions are not in address order (extabindex pairs them by position), `.data`/`.rodata`/`.sdata`
  *   /`.sdata2` are not emitted in retail order (the pool and tables are `extern` `lbl_` symbols), and
@@ -2634,6 +2633,7 @@ void em001_act7_5(_ENEMY_WORK *self, u8 arg1) {
 
 /* The entry action: pick a scale profile from the argument, then run the frame checks. */
 void em001_act7_6(_ENEMY_WORK *self, u8 arg1) {
+    u16 step;
     s32 temp_r0;
     u16 var_r5;
     u8 temp_r5;
@@ -2675,7 +2675,12 @@ void em001_act7_6(_ENEMY_WORK *self, u8 arg1) {
         if (--self->timer_0x020 <= 0) {
             self->timer_0x020 = 0;
         }
-        if ((em_approach_step(self, 0, (u16)((s32)arg1 == 0 ? 0x80 : 0x40)) == 1) && (self->timer_0x020 <= 0)) {
+        if ((s32)arg1 == 0) {
+            step = 0x80;
+        } else {
+            step = 0x40;
+        }
+        if ((em_approach_step(self, 0, step) == 1) && (self->timer_0x020 <= 0)) {
             self->state++;
             self->state_0x006 = 0U;
             switch (arg1) {

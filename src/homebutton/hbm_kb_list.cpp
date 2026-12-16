@@ -47,7 +47,7 @@
  * copy of its inline destructor (0x80554AE0) are this unit's.  size: 0x34 */
 class HbmKbListPart : public HbmKey {
 public:
-    HbmKbListPart(nw4r::lyt::Pane* pane) : HbmKey(pane) {}
+    HbmKbListPart(nw4r::lyt::Pane* pane) : HbmKey(pane), mState(0) {}
 
     virtual void reset();
     virtual void setState(u32 state);
@@ -55,6 +55,7 @@ public:
     virtual u32 getType();
     virtual u32 getState();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ u32 mType;
 }; /* size: 0x34 */
 

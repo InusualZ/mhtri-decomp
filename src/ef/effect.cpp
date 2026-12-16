@@ -21,9 +21,9 @@
  * FLAGS. fn_800F9E04 takes scoped `#pragma opt_propagation off` + `opt_loop_invariants off`.
  * SHAPES. fn_800F9E04: `color` and the second loop's index `j` (s32, a field index 0..0xFF) are function-scope locals declared first
  *   (regsim plan 1).
- * RESIDUALS. 3 partial rows:
- *  - `fn_800FA450`: retail sets `j = 0` before copying `stage_effect_block_get()` into `rec` (`li r30,0` ahead of `mr r31,r3`;
- *    a `for (j = 0, rec = ...)` header and a separate `j = 0;` measure no better); declarations follow regsim's plan;
+ * SHAPES. `fn_800FA450` takes `stage_effect_block_get()` into a `block` local, then `j = 0; rec = block;` ahead of the `for (; j < 4; j++)`
+ *    (`li r30,0` before `mr r31,r3` as retail; a `for (j = 0, rec = ...)` header and a bare `j = 0;` measured no better).
+ * RESIDUALS. 2 partial rows:
  *  - `effect_layer_reset`: retail's virtual call stages the table in r12 (`lwz r12,0(r3);
  *    lwz r12,N(r12)`); the typed-table views here stage it in r4/r5 - the real class (
  *    `MemoryManagerBase`) are not declarable from this unit without a second copy of their definitions;
@@ -693,8 +693,10 @@ extern "C" void fn_800FA450(void* effect) {
     pos.x = root->m[0][3];
     pos.y = root->m[1][3];
     pos.z = root->m[2][3];
-    rec = (EftEmitterRecord*)stage_effect_block_get();
-    for (j = 0; j < 4; j++) {
+    EftEmitterRecord* block = (EftEmitterRecord*)stage_effect_block_get();
+    j = 0;
+    rec = block;
+    for (; j < 4; j++) {
         if (fn_800FA208(&pos, rec) == 1) {
             fn_800F9E04(NULL, effect, 0, (EftColorParams*)rec, which);
         }

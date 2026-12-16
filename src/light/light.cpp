@@ -33,6 +33,10 @@
  * SHAPES. light_init's `num` is an `s16` (raises its row).
  * SHAPES. light_update: `k` is an `s16` loop counter 0..3 (96.03 against 95.86 as `u8`, size 2592 B against 2588 B target, same as `u8`).
  * SHAPES. light_update declares its locals in the order regsim plan 1 gave (96.03 -> 96.28).
+ * SHAPES. light_update's player loop ends with `&objs[3] + base` (retail's size, 2588 B; `&objs[base + 3]` costs 4 B).
+ * RESIDUALS. light_update: retail recomputes `(base + 3) * 0x44` after the player's light loop where ours strength-reduces
+ *            it into a second induction pointer (`add`/`addi 0x110`); `opt_strength_reduction off` removes that but also
+ *            the retail pointer strides of the `src`/`light_color` walks (2600 B), so it is not used.
  */
 
 #include "types.h"
@@ -1363,7 +1367,7 @@ extern "C" void light_update(LightPointWork* w)
                 pl->light_color[j] = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
                 obj->InitLightColor(faded);
             }
-            light_obj_point_apply(w, &objs[base + 3], &pl->pos);
+            light_obj_point_apply(w, &objs[3] + base, &pl->pos);
         }
         npc = (LightNpcView*)ainpc_work_get();
         if (npc->active != 0) {

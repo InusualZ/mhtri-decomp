@@ -7,7 +7,9 @@
  *   edge is the hash table (`DWCi/hashtable.c`, which calls every array function out of line).
  * FLAGS. `cflags_base` (-func_align 16): the retail functions start 16-byte aligned.
  * NAMES. GameSpy SDK names (`Array*`). The file name is the GameSpy SDK's `darray.c` (no `__FILE__` string).
- * RESIDUALS. `ArraySearch` saves from r22 where retail saves from r23 (`_savegpr_22`/`_restgpr_22`).
+ * RESIDUALS. `ArraySearch` (99.46): the sorted branch's base/elemsize/low/offset registers sit one colour off retail's.
+ * SHAPES. `ArraySearch` runs the unsorted scan through an inline helper (`ArrayLinearFind`) and declares the sorted
+ *            branch's locals as base, high, mid, elemsize, low (mt.py permdecl best order).
  * SHAPES. The bounds-checked element address and the insert are static inlines (retail expands them in every
  *   caller).
  */
@@ -146,23 +148,36 @@ void ArrayReplaceAt(DArray array, const void* newElem, int n) {
     memcpy(ArrayNthInline(array, n), newElem, array->elemsize);
 }
 
+/* The element of `count` at `base` that `comparator` answers 0 for against `key`, or NULL. */
+/* untyped: caller-owned payload - the key */
+static inline char* ArrayLinearFind(const void* key, ArrayCompareFn comparator, char* base, int elemsize, int count) {
+    int i;
+
+    for (i = 0; i < count; i++) {
+        if (comparator(key, base + elemsize * i) == 0) {
+            return base + elemsize * i;
+        }
+    }
+    return NULL;
+}
+
 /* 0x8050B180 (0x198): the index of the element matching `key` from `fromIndex` on (binary search when
  * `isSorted`), or -1. */
 /* untyped: caller-owned payload - the key */
 int ArraySearch(DArray array, const void* key, ArrayCompareFn comparator, int fromIndex, int isSorted) {
+    int count;
     char* res;
     int found = 1;
-    int count;
 
     if (array == NULL || array->count == 0) {
         return -1;
     }
     if (isSorted) {
         char* base = (char*)ArrayNthInline(array, fromIndex);
-        int elemsize = array->elemsize;
-        int low = 0;
         int high = array->count - fromIndex - 1;
         int mid;
+        int elemsize = array->elemsize;
+        int low = 0;
         int result;
 
         found = 0;
@@ -183,16 +198,9 @@ int ArraySearch(DArray array, const void* key, ArrayCompareFn comparator, int fr
     } else {
         char* base = (char*)ArrayNthInline(array, fromIndex);
         int elemsize = array->elemsize;
-        int i;
 
         count = array->count - fromIndex;
-        res = NULL;
-        for (i = 0; i < count; i++) {
-            if (comparator(key, base + elemsize * i) == 0) {
-                res = base + elemsize * i;
-                break;
-            }
-        }
+        res = ArrayLinearFind(key, comparator, base, elemsize, count);
     }
     if (res != NULL && found) {
         return (res - (char*)array->list) / array->elemsize;

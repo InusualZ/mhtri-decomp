@@ -19,8 +19,8 @@
  *   - `.data` is 4 bytes long: MWCC 8-aligns the 64-byte `lb_equip_kind_rank_tbl` (any object whose size is a multiple of
  *     8) where retail has it 4-aligned at +0x44, so every later table sits 4 bytes late; an `s32[16]`, a struct array,
  *     a struct wrapper, an unsized array, `__attribute__((aligned(4)))` and a function-local static all align it to 8.
- *   - `lb_seisan_materials_get`: retail computes `bonus * 2` and the `gun_level_bonus_tbl` address before clearing
- *     `out`, ours in the loop preheader; a clearing loop and other clear spellings do not move them.
+ *   - `lb_seisan_materials_get` takes the bonus row as a pointer into `gun_level_bonus_tbl` (`tbl + row * 7`), which puts
+ *     retail's `bonus * 2` and table address before the clearing of `out`; the table index form puts them in the loop preheader.
  *   - `lb_list_dialog_draw`: retail keeps `x = frame + 20` unextended (`addi r25,r3,0x14`); the call result
  *     assigned to the `s16` is extended first.
  *   - `lb_sprite_pulse_draw`, `lb_count_window_draw`: `mullw` operand order; both source orders give ours.
@@ -36,6 +36,10 @@
  *     `lobby/fn_801E0ADC.cpp`'s `LbIdRow6`, `LbUserNames` over the user data) name bytes their owners leave as padding or
  *     define in their `.cpp`; they fold into the owners' headers when those are touched.
  *   - `item_species_name_get` returns its name in r3 while its owner declares it `void`; called through a typed view.
+ * SHAPES. `lb_kakou_source_draw` steps its row loop as `row++; i++; equips++` in the body (the `for` header's `i++` comes after `equips++`);
+ *   the `ok`/`color` locals of the case blocks and the `msg` local take r24/r27 where retail has r26/r24 (function-scope `ok`/`color`, `color` reused for `ok` measured).
+ * SHAPES. `lb_kakou_weapon_flags_get` steps its loops `deco++, entry++, i++` / `entry++, j++` (retail's update order), counts the
+ *   second loop with `j`, and passes `(u32)userdata_box_capacity(..)` so the `u16` parameter is narrowed at the call (`clrlwi r5,r3,16`).
  * SHAPES. `lb_kakou_weapon_cost_flags_get` and `lb_deco_row_flags_get` load the table's row base into the row pointer and step it by
  *   `row += idx` (retail: `lwzx r30` then `add r30,r30`); indexing the cast table in one expression picks another register.
  * SHAPES. `lb_scene_npc_refresh`, `lb_panel_close` and `lb_scene_npc_refresh_all` return `void` (so does `lb_goods_sale_close`/`lb_kitchen_close`/`lb_trade_close`, the tail-call wrappers elsewhere): an `s32` result keeps r3 live and moves the NPC table's `lis` to r4.
@@ -1094,7 +1098,7 @@ void lb_seisan_materials_get(u8 kind, u16 item, u8 level, LbItemCount* out)
 {
     LbGunView* gun;
     LbSmithGunRow* row;
-    s32 bonus;
+    s16* bonus;
     s16 i;
     s16 n;
 
@@ -1104,7 +1108,7 @@ void lb_seisan_materials_get(u8 kind, u16 item, u8 level, LbItemCount* out)
             break;
         }
     }
-    bonus = gun->bonus_row_0x03 * 7;
+    bonus = gun_level_bonus_tbl + gun->bonus_row_0x03 * 7;
     out[0].item_0x00 = 0;
     out[0].count_0x02 = 0;
     out[1].item_0x00 = 0;
@@ -1125,7 +1129,7 @@ void lb_seisan_materials_get(u8 kind, u16 item, u8 level, LbItemCount* out)
             if (level == 0) {
                 break;
             }
-            if (gun_level_bonus_tbl[bonus] != 0) {
+            if (*bonus != 0) {
                 continue;
             }
             if (level < 4) {
@@ -1133,28 +1137,28 @@ void lb_seisan_materials_get(u8 kind, u16 item, u8 level, LbItemCount* out)
             }
             continue;
         case 2:
-            if (level == 0 || gun_level_bonus_tbl[bonus] != 0 || level > 3) {
+            if (level == 0 || *bonus != 0 || level > 3) {
                 break;
             }
             continue;
         case 3:
-            if (level != 0 && (gun_level_bonus_tbl[bonus] != 0 || level > 2)) {
+            if (level != 0 && (*bonus != 0 || level > 2)) {
                 break;
             }
             continue;
         case 4:
-            if (level != 0 && (gun_level_bonus_tbl[bonus] != 0 || level >= 6) &&
-                (gun_level_bonus_tbl[bonus] != 1 || level >= 3)) {
+            if (level != 0 && (*bonus != 0 || level >= 6) &&
+                (*bonus != 1 || level >= 3)) {
                 break;
             }
             continue;
         case 5:
-            if (level != 0 && gun_level_bonus_tbl[bonus] == 0 && level < 4) {
+            if (level != 0 && *bonus == 0 && level < 4) {
                 break;
             }
             continue;
         case 6:
-            if (level != 0 && (gun_level_bonus_tbl[bonus] != 0 || level > 3)) {
+            if (level != 0 && (*bonus != 0 || level > 3)) {
                 break;
             }
             continue;
@@ -1251,7 +1255,7 @@ u16 lb_kakou_weapon_flags_get(u8 kind, u16 idx, _EQUIP* equip)
         species[2].item_0x00 = 0;
         species[2].count_0x02 = 0;
         equip_deco_ids_get(equip, decos, 1);
-        for (i = 0, deco = decos, entry = species; i < count; i++, deco++, entry++) {
+        for (i = 0, deco = decos, entry = species; i < count; deco++, entry++, i++) {
             id = get_item_species_data(*deco)->item_id;
             found = 0;
             for (j = 0; j < i; j++) {
@@ -1269,9 +1273,9 @@ u16 lb_kakou_weapon_flags_get(u8 kind, u16 idx, _EQUIP* equip)
         }
         if (room < kinds) {
             full = room * 99;
-            for (i = 0, entry = species; i < kinds; i++, entry++) {
+            for (j = 0, entry = species; j < kinds; entry++, j++) {
                 if (item_slots_room_get(entry->item_0x00, ((Q_UserData*)lobby_world_block)->box_0x180,
-                                        userdata_box_capacity(lobby_world_block)) - full < entry->count_0x02) {
+                                        (u32)userdata_box_capacity(lobby_world_block)) - full < entry->count_0x02) {
                     room--;
                 }
                 if ((s32)room < 0) {
@@ -2541,7 +2545,7 @@ void lb_kakou_source_draw(_EQUIP* equips, u8 kind, u16 state, _EQUIP* source, _m
         case 15: {
             u16* row;
             s32 i;
-            for (i = 0, row = lb_kakou_row_ids; i < 4; i++) {
+            for (i = 0, row = lb_kakou_row_ids; i < 4;) {
                 if (equips->kind != 0) {
                     bool ok;
                     shown = 1;
@@ -2552,6 +2556,7 @@ void lb_kakou_source_draw(_EQUIP* equips, u8 kind, u16 state, _EQUIP* source, _m
                     lb_equip_cell_draw_layout3(equips, 0, &at, ok, false, true, 0, 0);
                 }
                 row++;
+                i++;
                 equips++;
             }
             break;

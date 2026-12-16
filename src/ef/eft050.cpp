@@ -24,9 +24,8 @@
  *    where ours strength-reduces it to one pointer (frame 0x20); retail reads `lb_s13_status_skill_name_ids` `@sda21`
  *    (a 6-byte table; declaring it `[3]` gives the `@sda21` but scores lower, so the `[6]` spelling stays);
  *  - `eft050_fish_appear`: register assignment only (retail: the shared zero in r31, `work` r30, `self` r29);
- *  - `lb_item_box_grid_draw`: retail narrows the sprite-id ternary with a `clrlwi r3, r3, 16` (4 B); u16/s16/s32/u32
- *    locals, a `(u16)` cast and an if/else do not reproduce it (672 B).  A `u8` local does (676 B) but truncates
- *    0x2092/0x209B to 0x92/0x9B, so it is wrong code and is not used.
+ *  - `lb_item_box_grid_draw`: the sprite id is a `u16` assigned in an `if`/`else` (retail's `clrlwi r3, r3, 16` after the
+ *    merge); a ternary or a cast folds the narrowing away.
  *   Data: `.sdata2` (0x50) is byte-identical to the claim; `.data` (0x670: the sprite-id and layout tables, the fish
  *   kinds, the roll tables and two jump tables) and `.sdata` (0x64: the roll pointer pairs and small id tables) are
  *   claimed but not emitted (the tables are `extern`; the object emits only the two jump tables, 0x90).  flipcheck
@@ -456,7 +455,11 @@ extern "C" void lb_item_box_grid_draw(CockpitItemBlock* self)
     uv_pair_copy(&frame_pos, &frame);
     for (i = 0; i < 0x32; i++) {
         lb_item_box_cell_pos_get(i, &digit);
-        id = (i < 0x14) ? 0x2092 : 0x209B;
+        if (i < 0x14) {
+            id = 0x2092;
+        } else {
+            id = 0x209B;
+        }
         spr_data_copy(&rec, get_lsp_data(id, 0));
         uv_pair_copy(&rec, &digit);
         frame.pos.x = (s16)(digit.x + frame_pos.x);

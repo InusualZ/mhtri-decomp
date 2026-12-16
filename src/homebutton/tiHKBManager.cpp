@@ -111,6 +111,7 @@
 #include "KBD/kbd_region_us.h"
 #include "homebutton/hbm_hermite.h"
 #include "homebutton/tiHKBManager.h"
+#include "homebutton/hbm_value.h"
 #include "nw4r/fn_805012C4.h"
 #include "HID/hid.h"
 #include "homebutton/hkb_layout.h"
@@ -125,15 +126,6 @@
 #include "RVLGX/GXTev.h"
 #include "RVLGX/GXTransform.h"
 #include "gx.h"
-
-/* The vtables this unit's managers store (the unit's own `.data`; their classes are not reconstructed). */
-extern "C" {
-
-extern char lbl_806582FC[];
-
-extern char lbl_80658358[];
-
-}
 
 /* ---- types -------------------------------------------------------------------------------------- */
 
@@ -600,25 +592,18 @@ extern "C" void fn_8056A870(ColorBlock* self, u32 idx) {
 /* --- 0x8056A884: empty virtual. --- */
 extern "C" void fn_8056A884(void) {}
 
-/* --- 0x8056A888: Manager deleting destructor - free the component list, then the manager. --- */
-extern "C" Manager* fn_8056A888(Manager* self, int flag) {
-    if (self != 0) {
-        self->vtable = (VTable*)lbl_80658358;
-        Node* n = (Node*)nw4r::ut::List_GetNext((nw4r::ut::List*)&self->list_0x0C, 0);
-        while (n != 0) {
-            nw4r::ut::List_Remove((nw4r::ut::List*)&self->list_0x0C, n);
-            if (self->allocator != 0) {
-                MEMFreeToAllocator((MEMAllocator*)self->allocator, n);
-            } else {
-                operator delete(n);
-            }
-            n = (Node*)nw4r::ut::List_GetNext((nw4r::ut::List*)&self->list_0x0C, 0);
+/* 0x8056A888 (0xBC): Frees the component list, each node through the allocator when there is one. */
+HbmPaneLayout::~HbmPaneLayout() {
+    Node* n = (Node*)nw4r::ut::List_GetNext(&mComponents, 0);
+    while (n != 0) {
+        nw4r::ut::List_Remove(&mComponents, n);
+        if (mpAllocator != 0) {
+            MEMFreeToAllocator(mpAllocator, n);
+        } else {
+            operator delete(n);
         }
-        if (flag > 0) {
-            operator delete(self);
-        }
+        n = (Node*)nw4r::ut::List_GetNext(&mComponents, 0);
     }
-    return self;
 }
 
 /* --- 0x8056A944: run virtual slot 4 over every component. --- */
@@ -808,33 +793,25 @@ extern "C" void fn_8056B024(Manager* self, void* arg) {
 /* --- 0x8056B0A4: store the trigger mask. --- */
 extern "C" void fn_8056B0A4(Component* self, u32 v) { self->field_0x78 = v; }
 
-/* --- 0x8056B0AC: PaneManager deleting destructor - free the pane list, then the base Manager. --- */
-extern "C" PaneManager* fn_8056B0AC(PaneManager* self, int flag) {
-    if (self != 0) {
-        self->vtable = (VTable*)lbl_806582FC;
-        Node* n = (Node*)nw4r::ut::List_GetNext((nw4r::ut::List*)&self->list_0x24, 0);
-        while (n != 0) {
-            nw4r::ut::List_Remove((nw4r::ut::List*)&self->list_0x24, n);
-            if (self->allocator != 0) {
-                HkbGuiComponent* c = (HkbGuiComponent*)n->mValue;
-                c->v_0x008(-1);
-                MEMFreeToAllocator((MEMAllocator*)self->allocator, n->mValue);
-                MEMFreeToAllocator((MEMAllocator*)self->allocator, n);
-            } else {
-                HkbGuiComponent* c = (HkbGuiComponent*)n->mValue;
-                if (c != 0) {
-                    c->v_0x008(1);
-                }
-                operator delete(n);
+/* 0x8056B0AC (0x110): Frees the pane list, each component and node through the allocator when there is one. */
+HbmPaneRoot::~HbmPaneRoot() {
+    Node* n = (Node*)nw4r::ut::List_GetNext(&mPanes, 0);
+    while (n != 0) {
+        nw4r::ut::List_Remove(&mPanes, n);
+        if (mpAllocator != 0) {
+            HkbGuiComponent* c = (HkbGuiComponent*)n->mValue;
+            c->v_0x008(-1);
+            MEMFreeToAllocator(mpAllocator, n->mValue);
+            MEMFreeToAllocator(mpAllocator, n);
+        } else {
+            HkbGuiComponent* c = (HkbGuiComponent*)n->mValue;
+            if (c != 0) {
+                c->v_0x008(1);
             }
-            n = (Node*)nw4r::ut::List_GetNext((nw4r::ut::List*)&self->list_0x24, 0);
+            operator delete(n);
         }
-        fn_8056A888(self, 0);
-        if (flag > 0) {
-            operator delete(self);
-        }
+        n = (Node*)nw4r::ut::List_GetNext(&mPanes, 0);
     }
-    return self;
 }
 
 /* --- 0x8056B1BC / 0x8056B1FC: conditional-delete helpers. --- */

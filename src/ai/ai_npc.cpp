@@ -51,10 +51,10 @@
  *   AINPCSetup, AINPCStatus, EmWeakPoint, AINPCTimeChance, AINPCSpawnPos, ResultRankPoints; the view's fields
  *   `drift_vel`/`drift_active`, `phase`, `timer_0x1AC`, `hold_kind_0x492`/`hold_time_0x4C0` (`_PLW`).
  * FLAGS. `fn_802D3F1C` takes a scoped `#pragma opt_lifetimes off` (same size, row at 100 %).
- * RESIDUALS. ai_taru_move_ck: dump 03 loads straight into r3 (`lbz r3,..; extsb r3,r3`) where retail loads r0 and extends into r3; `(s8)`, `s8`/`s32`
- *   locals and an `s8` return all measure equal or lower.  fn_802D6690: frontend `add r33,r37,r35` puts the table base first, retail the
- *   scaled index.  fn_802D77DC: dump 03 compares the narrowed byte with `cmpi` (signed) in a chain of blocks that ends in `b B6`; retail
- *   folds the default into `li; bnelr`; `#pragma peephole on`, if-chain, ternary and case orders measure lower.
+ * RESIDUALS. fn_802D6690: frontend `add r33,r37,r35` puts the table base first, retail the scaled index (`&tbl[i]`, `tbl + i`,
+ *   `i + tbl`, a byte-pointer subscript and a byte-pointer sum all measure equal).
+ * SHAPES.    ai_taru_move_ck returns `(s8)(u8)field_0x450` (lbz r0; extsb r3,r0: playbook 102); fn_802D77DC widens the byte to an
+ *   `s32` local (signed compares) and nests the `!= 1` arm so the 0x32 return sits last (`li; bnelr` default).
  * RESIDUALS. 17 rows partial (objdiff); the measured ones:
  *  - `ai_npc_enemy_scan`, `fn_802D7F10`: scratch/callee-saved register colouring
  *    (declaration orders and the `u32` parameter re-mask of `ai_npc_skill_group_get` tried);
@@ -71,11 +71,6 @@
  *  - `ai_npc_m3_step5_arm`: the formation-3 `spin` is `clrlwi; rlwinm` in retail, `(s16)` gives `extsh; rlwinm`;
  *  - `ai_npc_demo_frame_ck`: retail converts in r3 (`lwz r3; extsh r3,r3`), ours through r0;
  *  - `fn_802D66B8`, `fn_802D6690`: `add` operand order of the tuning row address (`offset, base`);
- *  - `fn_802D1AFC`: retail moves `fn_802D89D4`'s result to r0 before masking it for the call;
- *  - `fn_802D77DC`: retail's `li r3,30; bnelr` default (a `switch` gives the signed compares, not the layout);
- *  - `fn_802D3398`: retail re-reads `*row` at the top of the second loop's body;
- *  - `fn_802D2F7C`: retail adds the row offset to the table base (`addi; mulli; add`), ours multiplies first;
- *  - `ai_taru_move_ck`: retail loads +0x450 into r0 before `extsb r3,r0`;
  *  - `_AINPC_W()` (map row `__ct__Q216view_fn_802D0F348_AINPC_WFv`, the namespaced view's mangling): `MHchar`'s
  *    implicit constructor and the VEC3 at +0x32C are constructed and `mhchar_construct`/`em_land_data_init` run in the
  *    body after the vectors, where retail constructs the model first and the land record (+0x324) in member order
@@ -109,14 +104,12 @@
  *    `arg * N`: a row struct folds the index into one `mulli`.
  * RESIDUALS. fn_802D66B8: operand order of one `add` (`add r3,r0,r3` against ours `add r3,r3,r0`); regsim EXACT, the
  *            r35 temp (r0/r3) is not a target.
- * RESIDUALS. fn_802D3398: `#pragma opt_common_subs off` re-reads *row in the second loop as retail does but also in
- *            the first (224 B against 220 B); a `weight` local, a `while` form and `row[0]` indexing compile
- *            identically.
- * RESIDUALS. mwcc-debugger dump, `fn_802D3398`: regsim 3/3 callee-saved, 9/9 volatile (EXACT, colouring is not the
- *            cause); first divergence insn 31: retail `lhz r0, 0x0(r30)` vs ours `<DIFF_DELETE>`; size differs from
- *            retail
+ * SHAPES. fn_802D3398 takes a scoped `#pragma opt_common_subs off` (the second loop re-reads `*row` in its body as retail does)
+ *   and keeps the first loop's value in a `weight` local (`while ((weight = *walk) != 0xFFFF)`), so that loop does not re-read too.
  * RESIDUALS. mwcc-debugger dump, `fn_802D6A00`: regsim 1/7 callee-saved, 36/36 volatile, best plan cost 4; first
  *            divergence insn 5: retail `mr r29, r3` vs ours `mr r28, r3`; size differs from retail (300 B vs 304 B)
+ * SHAPES. fn_802D1AFC keeps `fn_802D89D4`'s result in a `u16 motion` local before the second `fn_802D40EC` call (retail moves it through r0).
+ * SHAPES. fn_802D2F7C forms the motion row as `entry = (MotionEntry*)lbl_805D3AD8; entry += row;` (base first, then the scaled add).
  * SHAPES. ai_npc_item_stock_get declares `i` first after `self` (regsim's plan order; row 100 %).
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: fn_8010072C (no direct call compiles against the owner declaration (link)); fn_802D41E0 (direct call regresses fn_802D41E0 100.00 -> 86.88).
  */
@@ -9113,8 +9106,6 @@ void fn_802D1954(struct _AINPC_W* self)
 
 /* 0x802D1AFC - the weak-point roll: after the counter-attack window it picks one of the five
  * weak-point rates, bumps it and books the two hit effects. */
-/* `fn_802D89D4` read as a full word: retail masks its result at the argument, not at the return. */
-
 void fn_802D1AFC(struct _AINPC_W* self)
 {
     u16 id;
@@ -9135,7 +9126,8 @@ void fn_802D1AFC(struct _AINPC_W* self)
                 }
                 fn_802D40EC(self, id, (s16)-count);
                 if (self->field_0x42C != 0) {
-                    fn_802D40EC(self, (u16)fn_802D89D4(self, self->field_0x42C), count);
+                    u16 motion = fn_802D89D4(self, self->field_0x42C);
+                    fn_802D40EC(self, motion, count);
                 }
             }
         } else {
@@ -9772,7 +9764,8 @@ void fn_802D2BB0(struct _AINPC_W* self, struct _HIT_W* hit)
 void fn_802D2F7C(struct _AINPC_W* self, u8 index, s32 row)
 {
     struct _HIT_W* hit = &self->hit[index];
-    struct MotionEntry* entry = (struct MotionEntry*)(lbl_805D3AD8 + row * 0x1A);
+    struct MotionEntry* entry = (struct MotionEntry*)lbl_805D3AD8;
+    entry += row;
     f32 limit;
     f32 frame;
 
@@ -9891,15 +9884,17 @@ s32 fn_802D32B4(struct _AINPC_W* self, u16* row)
 #define AINPC_SELECTOR_SET ((void (*)(struct _AINPC_W*, u8, s32))fn_802D41E0)
 
 /* 0x802D3398 - the same for the four-byte rows the dispatchers use. */
+#pragma opt_common_subs off
 s32 fn_802D3398(struct _AINPC_W* self, u16* row)
 {
     u16 walked;
     u16 roll;
+    u16 weight;
     u16* walk = row;
     u16 total = 0;
 
-    while (*walk != 0xFFFF) {
-        total += *walk;
+    while ((weight = *walk) != 0xFFFF) {
+        total += weight;
         walk += 2;
     }
     if (total == 0) {
@@ -9916,6 +9911,7 @@ s32 fn_802D3398(struct _AINPC_W* self, u16* row)
     }
     return 0;
 }
+#pragma opt_common_subs reset
 #pragma peephole off
 
 /* 0x802D3474 - the same motion setter for the "blocked" arm. */
@@ -11422,13 +11418,14 @@ s32 ai_npc_level_rank_get(u8 value)
 /* 0x802D77DC - the +0x414 timer for the best slot level, in frames. */
 s16 fn_802D77DC(u8 slot)
 {
-    switch (slot) {
-    case 1:
-        return 0x32;
-    case 2:
-        return 0x46;
+    s32 k = slot;
+    if (k != 1) {
+        if (k == 2) {
+            return 0x46;
+        }
+        return 0x1E;
     }
-    return 0x1E;
+    return 0x32;
 }
 
 /* 0x802D7A50 - raises the player-side AI NPC's "release" flag when the record is live, then
@@ -12033,7 +12030,7 @@ s32 ai_taru_move_ck(struct _AINPC_W* self)
     if (self->field_0x171 != 3) {
         return -1;
     }
-    return self->field_0x450;
+    return (s8)(u8)self->field_0x450;
 }
 
 /* 0x802D7ED0 (0x40): whether the companion is within the barrel reach of its last move target. */

@@ -23,12 +23,11 @@
  * RESIDUALS. Partial rows:
  *  - `em005_route_point_pick`: the count/target/index registers rotate (r29/r27/r28 in retail); 119 declaration
  *    orders and four loop shapes measured, none reaches retail's colouring;
- *  - `__sinit_\em005_act_cpp`: retail builds each capsule end point through an out-of-line constructor/copy
- *    constructor pair (`VEC3(x, y, z)` returning `this`, then `VEC3::operator=` from that result: `mr r4,r3`) and places those
- *    temporaries below the vector pairs'; the inline pair written here copies from the temporary's address
- *    (`addi r4,r1,N`) and orders the slots the other way.
  *   Data: `Em005UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table
  *   (0x805B69A8); it is built with placement `new` over `operator new` (a new-expression adds a landing pad).
+ * SHAPES. The `__sinit` records are aggregates of `VEC3` temporaries (`EmSeShiftPair {VEC3(..), VEC3(..)}`, and the
+ *   capsule table's `{VEC3(..), VEC3(..), radius}`), which is how retail gets its out-of-line constructor + `operator=` pairs
+ *   and the stack-temporary order; a constructor class around the vectors does not.
  * SHAPES. A `u8` compared with `==` gives `cmplwi`; retail's `cmpwi` comes from a `(s32)` cast or a one-case `switch`,
  *   and a masked byte compared unsigned is `(u8)(x & m) == n`.  The aim angles are `u32` locals holding
  *   `(u16)(calcVecAng2(...) - field_0x1C0)`; the random side offset is written `angle + 0x4000 + bits % 0x2000`.
@@ -98,29 +97,10 @@
 typedef void (*ShellRecJobFn)(struct _ENEMY_WORK* self, EmSpawnRec* rec, u32 mode);
 
 
-/* A point and its per-frame step, built by MWCC's `__sinit`: each vector is constructed into a temporary
- * and copied (`EmSeShift`).  size: 0x18 */
-struct Em005VecPair {
-    /* +0x00 */ EmSeShift pos;
-    /* +0x0C */ EmSeShift step;
-
-    /* Builds (0, y, 0) and (0, dy, 0). */
-    Em005VecPair(f32 y, f32 dy) : pos(0.0f, y, 0.0f), step(0.0f, dy, 0.0f) {}
-};
-
-/* One capsule end point: constructed from its coordinates and copied into place with the vector's copy constructor.
- * size: 0x0C */
-struct Em005CapsulePoint {
-    /* +0x00 */ VEC3 pos;
-
-    Em005CapsulePoint(f32 x, f32 y, f32 z) : pos(x, y, z) {}
-    Em005CapsulePoint(const Em005CapsulePoint& other) : pos(other.pos) {}
-};
-
 /* One capsule of the three-capsule table: its two end points and the radius.  size: 0x1C */
 struct Em005Capsule {
-    /* +0x00 */ Em005CapsulePoint start;
-    /* +0x0C */ Em005CapsulePoint end;
+    /* +0x00 */ VEC3 start;
+    /* +0x0C */ VEC3 end;
     /* +0x18 */ f32 radius;
 };
 
@@ -133,10 +113,10 @@ public:
 };
 
 /* Defined at the end of the unit (MWCC's `__sinit` builds them); the sound records and the capsule test read them first. */
-extern Em005VecPair em005_vec_pair_0;
-extern Em005VecPair em005_vec_pair_1;
-extern Em005VecPair em005_vec_pair_2;
-extern Em005VecPair em005_vec_pair_3;
+extern EmSeShiftPair em005_vec_pair_0;
+extern EmSeShiftPair em005_vec_pair_1;
+extern EmSeShiftPair em005_vec_pair_2;
+extern EmSeShiftPair em005_vec_pair_3;
 extern Em005Capsule em005_capsule_tbl[3];
 
 
@@ -5432,7 +5412,7 @@ u32 em005_capsule_point_ck(u8 index, nw4r::math::VEC3* point) {
         return 0;
     }
     Em005Capsule* entry = &em005_capsule_tbl[index];
-    capsule_box_from_points(&entry->start.pos, &entry->end.pos, entry->radius, &capsule);
+    capsule_box_from_points(&entry->start, &entry->end, entry->radius, &capsule);
     pl_capsule_box_set((PlCapsule*)&capsule, &box);
     return pl_capsule_point_ck(point, &box) == 1;
 }
@@ -5655,14 +5635,14 @@ Em005UserData::~Em005UserData() {
 
 
 /* The unit's `.bss`: the four two-vector records MWCC's `__sinit` seeds. */
-Em005VecPair em005_vec_pair_0(10.0f, -0.4f);
-Em005VecPair em005_vec_pair_1(10.0f, -0.4f);
-Em005VecPair em005_vec_pair_2(70.0f, -0.6f);
-Em005VecPair em005_vec_pair_3(10.0f, -0.4f);
+EmSeShiftPair em005_vec_pair_0 = {VEC3(0.0f, 10.0f, 0.0f), VEC3(0.0f, -0.4f, 0.0f)};
+EmSeShiftPair em005_vec_pair_1 = {VEC3(0.0f, 10.0f, 0.0f), VEC3(0.0f, -0.4f, 0.0f)};
+EmSeShiftPair em005_vec_pair_2 = {VEC3(0.0f, 70.0f, 0.0f), VEC3(0.0f, -0.6f, 0.0f)};
+EmSeShiftPair em005_vec_pair_3 = {VEC3(0.0f, 10.0f, 0.0f), VEC3(0.0f, -0.4f, 0.0f)};
 
 /* The three capsules `em005_capsule_point_ck` tests a point against. */
 Em005Capsule em005_capsule_tbl[3] = {
-    {Em005CapsulePoint(972.4f, 0.0f, -1978.9f), Em005CapsulePoint(-284.9f, -5.0f, -3844.0f), 1400.0f},
-    {Em005CapsulePoint(-2853.6f, 0.0f, 21.2f), Em005CapsulePoint(267.0f, 0.0f, -2288.1f), 1400.0f},
-    {Em005CapsulePoint(-3415.3f, 0.0f, 3388.4f), Em005CapsulePoint(-2674.6f, 0.0f, 94.4f), 1400.0f},
+    {VEC3(972.4f, 0.0f, -1978.9f), VEC3(-284.9f, -5.0f, -3844.0f), 1400.0f},
+    {VEC3(-2853.6f, 0.0f, 21.2f), VEC3(267.0f, 0.0f, -2288.1f), 1400.0f},
+    {VEC3(-3415.3f, 0.0f, 3388.4f), VEC3(-2674.6f, 0.0f, 94.4f), 1400.0f},
 };

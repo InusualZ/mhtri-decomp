@@ -1,5 +1,5 @@
 ---
-id: 350
+id: 364
 title: Group vector operations by inline depth to recover stack offsets
 status: works
 problem: The frame size, registers and control flow agree, but several VEC3 results occupy the wrong stack slots.
@@ -9,7 +9,7 @@ demo:
 related: [123, 196, 285]
 ---
 
-# 350. Group vector operations by inline depth to recover stack offsets
+# 364. Group vector operations by inline depth to recover stack offsets
 
 In `camera_follow_collide`, the first five named vectors already occupied
 the right slots. The remaining twelve differences came in pairs. Each

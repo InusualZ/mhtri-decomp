@@ -10,10 +10,6 @@
 extern "C" {
 #endif
 
-extern char lbl_806582FC[];
-
-extern char lbl_80658358[];
-
 #ifdef __cplusplus
 }
 #endif

@@ -3014,10 +3014,9 @@ void em_level_set(s8 level) {
     }
     main = work->res_buf;
     sub = work->sub_buf;
-    for (i = 0; i < 6; i++, main++, sub++) {
-        s32 c = main->size_class;
-        if ((u32)(c + 1) > 1) {
-            switch (c) {
+    for (i = 0; i < 6; main++, sub++, i++) {
+        if ((u32)(main->size_class + 1) > 1) {
+            switch (main->size_class) {
             case 1:
                 sub->size_class = 1;
                 sub->base = base;

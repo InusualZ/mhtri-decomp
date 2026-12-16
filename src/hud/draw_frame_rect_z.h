@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 /* Draws a rectangle frame of size `w` x `h` at `x`, `y`, depth `z` in colour `color`. */
-void draw_frame_rect_z(s16 x, s16 y, s16 w, s16 h, u8 alpha, u32 color, f32 z);
+void draw_frame_rect_z(s16 x, s16 y, s16 w, s16 h, f32 z, u8 alpha, u32 color);
 
 #ifdef __cplusplus
 }

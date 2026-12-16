@@ -1,5 +1,5 @@
 ---
-id: 351
+id: 365
 title: Compare the byte-reversed store intrinsic with an inline sthbrx helper
 status: works
 problem: Three sthbrx instructions have the right operands but precede the argument setup for a cache flush.
@@ -9,7 +9,7 @@ demo:
 related: [122]
 ---
 
-# 351. Compare the byte-reversed store intrinsic with an inline sthbrx helper
+# 365. Compare the byte-reversed store intrinsic with an inline sthbrx helper
 
 In `USB/usb.cpp`, `__CtrlMsgInt` builds a USB control request. The transfer
 fields are little-endian. Retail writes both request bytes, sets up r3 and

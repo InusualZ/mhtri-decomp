@@ -1,5 +1,5 @@
 ---
-id: 352
+id: 366
 title: Limit inline depth to retain nested color assignments
 status: works
 problem: Inlining the arithmetic helpers also removes two required calls to the GXColor assignment operator.
@@ -9,7 +9,7 @@ demo:
 related: [61, 159]
 ---
 
-# 352. Limit inline depth to retain nested color assignments
+# 366. Limit inline depth to retain nested color assignments
 
 In `em_ambient_color_update`, retail calls the GXColor assignment operator
 twice before blending the three channels. An inline channel helper that

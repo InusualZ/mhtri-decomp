@@ -18,12 +18,9 @@
  *   bodies, in the band's scheme (`get_note_item_slot`, `item_page_option_row_index`).
  *   GUESS (from each body and its callers): `place_rec_alloc_spr`, `place_rec_alloc_idx`, `menu_row_rec_init`,
  *   `place_list_highlight_draw`, `menu_row_monster_index_get`.
- * RESIDUALS. menu_row_clear: dump 03 materialises the zero (`li r35,0`) before the index shifts; retail loads it after `slwi` (scheduler order).
- * RESIDUALS. Three rows short, all register allocation with the instruction stream otherwise equal:
+ * RESIDUALS. Two rows short, all register allocation with the instruction stream otherwise equal:
  *  - `place_list_overlap_find`: retail keeps `menu_work` in r9 and the record pointer in r7 (ours r8/r7), so the
  *    half-extent temporaries and the loop counter take other registers; no declaration order reaches it;
- *  - `menu_row_clear`: retail keeps the scaled index and the zero in separate registers (`slwi r4,r0,4` + `li r0,0`;
- *    ours `li r4,0` first); five spellings, scheduling off and optimisation levels 1/2 give the same stream;
  *  - `note_slot_cursor_step`: the cursor reload before `+ 1` lands in r3 where retail reuses r4.
  *   `menu_row_monster_index_get` calls `monster_icon_cell_get` through an `s8 (*)(u8)` view: the owner returns `u8`,
  *   and only an `s8` callee lets the 8-byte body tail-call without an `extsb`.
@@ -156,9 +153,9 @@ extern "C" u32 menu_row_find(const MenuRowData* entry) {
 
 /* Clears the row at `index` in the 8-row item table. */
 extern "C" void menu_row_clear(u16 index) {
-    MenuRowData* rows = userdata_item_rows_get();
+    MenuRowData* row = &userdata_item_rows_get()[index];
 
-    rows[index].kind = 0;
+    row->kind = 0;
 }
 
 /* Counts the empty rows of the 8-row item table. */

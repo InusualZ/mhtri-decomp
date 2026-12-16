@@ -108,6 +108,8 @@ public:
  * shared members read) */
 class HkbInputWidget {
 public:
+    HkbInputWidget() : mpEventSink(NULL) {}
+
     /* slot +0x008 */ virtual ~HkbInputWidget() {}
     /* slot +0x00C */ virtual void create(MEMAllocator* allocator);
     /* slot +0x010 */ virtual void init();
@@ -126,6 +128,8 @@ public:
  * from it): slots 0x24..0x30.  size: 0x14 */
 class HkbLayoutInputWidget : public HkbInputWidget {
 public:
+    HkbLayoutInputWidget() : mLayoutType(0) {}
+
     /* slot +0x024 */ virtual s32 isBusy();
     /* slot +0x028 */ virtual void setLayoutType(s32 type);
     /* slot +0x02C */ virtual s32 getLayoutType();
@@ -297,6 +301,9 @@ struct HkbCaseBits {
  * the table it selects; every change is pushed to the keyboard that owns it.  size: 0x18 */
 class HkbKeyState {
 public:
+    HkbKeyState(HkbKeyboardBase* owner)
+        : mFlags(0), mbFullWidth(0), mKanaFlags(0), mLayoutIndex(1), mpLayout(NULL), mpOwner(owner) {}
+
     void update();
     void setupPanes(nw4r::lyt::Pane* pRoot);
     void setCaseFlags(u32 flags);
@@ -436,6 +443,9 @@ class HbmPaneManager;
  * reads; the slot order is the one the class table 0x8064DDE0 lists.  size: 0x4C */
 class HkbKeyboardBase : public HkbLayoutInputWidget {
 public:
+    HkbKeyboardBase(HkbContextView* context)
+        : mKeyState(this), mpAllocator(NULL), mbActive(0), mpContext(context) {}
+
     /* slot +0x008 */ virtual ~HkbKeyboardBase();
     /* slot +0x00C */ virtual void create(MEMAllocator* pAllocator);
     /* slot +0x010 */ virtual void init();
@@ -782,6 +792,11 @@ public:
  * the class table 0x8064DC30 lists.  size: 0x150 */
 class HkbKeyboard : public HkbKeyboardBase, public HbmPaneManager, public HbmSoundListener {
 public:
+    HkbKeyboard(HkbContextView* context, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+                HbmSoundPlayer* sound)
+        : HkbKeyboardBase(context), HbmPaneManager(resAccessor, layoutName, sound), mpPaneHandler(NULL),
+          mShiftButton(1, this, this), mCapsButton(0, this, this) {}
+
     /* slot +0x008 */ virtual ~HkbKeyboard();
     /* slot +0x00C */ virtual void create(MEMAllocator* pAllocator);
     /* slot +0x010 */ virtual void init();
@@ -840,7 +855,7 @@ public:
 /* A key of the software keyboard: a band key with its kind; the class table is 0x8064DC04.  size: 0x34 */
 class HkbKey : public HbmKey {
 public:
-    HkbKey(nw4r::lyt::Pane* pText) : HbmKey(pText) {}
+    HkbKey(nw4r::lyt::Pane* pText) : HbmKey(pText), mState(0) {}
 
     /* slot +0x008 */ virtual void reset();
     /* slot +0x014 */ virtual void setState(u32 state);
@@ -850,6 +865,7 @@ public:
 
     s32 isLit();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ u32 mType;
 };
 

@@ -9,10 +9,11 @@
  * layout: `-func_align` accepts only 4/8/16/32/64/128, and `mwcceppc -func_align 256` answers
  * `Unknown option '256'` (measured).
  *
- * Why data: the stubs carry their addresses as absolute immediates and the split target object has no
- * relocation section at all, so any `lis`/`addi` written as an expression would add a relocation the
- * target does not have.  The bytes come from tools/splits/gen_trk_vectors.py, run against the split
- * target object - the acceptance test is `ninja build/RMHE08/ok` plus a byte-for-byte .init comparison.
+ * Why an asm function: the image is opword rows plus one instruction, the reset slot's `b __TRKreset` at
+ *    +0x100, whose REL24 relocation the target carries (the symbol map types the range as a function).  A
+ *    `u32[]` initializer gave the same bytes without that relocation.  The words were generated from the split
+ *    target object by a retired one-shot generator (docs/tools/retired.md).
+ * SHAPES. `dolphin_trk.c` copies vector slots out of the image through `(u8*)gTRKInterruptVectorTable`.
  *
  * Why this file ends/starts here: 0x80004514 is referenced by name from `.data+0x3ea8` of
  * `auto_07_8057C820_data.o`, and MWCC pads every object in .init to 8 bytes, so the only place that
@@ -22,24 +23,116 @@
  * address lies inside the 0x100 (system reset) vector's 256-byte slot and that its bytes are zero.
  *
  * Nothing in the image is executed: no `lis`/`addi` base lands in the range and no 4-byte literal
- * 0x80004380 exists in the DOL, so it is dead runtime-library data kept because its object was linked
+ * 0x80004380 exists in the DOL, so it is dead runtime-library code kept because its object was linked
  * whole (docs/init-section.md).
  */
 
-#include "types.h"
+#include "Runtime.PPCEABI.H/TRK_interrupt_vectors.h"
+#include "TRK/dolphin_trk.h"
 
-__declspec(section ".init") u32 gTRKInterruptVectorTable[101] = {
-    0x4D657472, 0x6F776572, 0x6B732054, 0x61726765, 0x74205265, 0x73696465, 0x6E74204B, 0x65726E65,  /* 0x80004380 */
-    0x6C20666F, 0x7220506F, 0x77657250, 0x43000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x800043A0 */
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x800043C0 */
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x800043E0 */
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x80004400 */
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x80004420 */
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x80004440 */
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x80004460 */
-    0x48464BE0, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x80004480 */
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x800044A0 */
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x800044C0 */
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x800044E0 */
-    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,  /* 0x80004500 */
-};
+/* 0x80004380 (0x194): the banner, then the reset slot's branch to `__TRKreset` at +0x100, then zero fill. */
+__declspec(section ".init") asm void gTRKInterruptVectorTable(void)
+{
+    nofralloc
+    opword 0x4D657472
+    opword 0x6F776572
+    opword 0x6B732054
+    opword 0x61726765
+    opword 0x74205265
+    opword 0x73696465
+    opword 0x6E74204B
+    opword 0x65726E65
+    opword 0x6C20666F
+    opword 0x7220506F
+    opword 0x77657250
+    opword 0x43000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    b __TRKreset
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+    opword 0x00000000
+}

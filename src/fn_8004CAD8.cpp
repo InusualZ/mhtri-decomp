@@ -25,7 +25,7 @@
  *   getDirVec, VEC3::operator=: retail copies VEC3 as words and returns it by NRVO - its VEC3 derives from a base struct
  *   with a constructor; the shared nw4r::math::VEC3 here is a plain struct of floats (a 399-includer header).
  *   hunter_rank_points_get hoists
- *   the 10000000 return above the loop; set_mydata2vs ORs the tick first (`or r0,r4,r0`); lobby_friend_list_sort,
+ *   the 10000000 return above the loop; lobby_friend_list_sort,
  *   userdata_size_records_update, monster_size_crown_get,
  *   my_set_gun_id_swap, userdata_item_row_push, exportEquipRecord, userdata_worn_refresh: register order.
  *   exportItemBoxPage writes `(u16)(page * 50)` (the cast keeps retail's two multiplies; retail has no clrlwi).
@@ -45,6 +45,7 @@
  *            EXACT; first divergence insn 6: retail `lwz r29, lobby_world_block@sda21` vs ours `lwz r31,
  *            lobby_world_block@sda21`
  * SHAPES. `write_wpad_memory`'s counter `i` is `u32` (a 0..16 loop index; +0.05, the size gap is unchanged).
+ * SHAPES. `set_mydata2vs` seeds a `u32` with the tick, then ORs the tag and count into it (retail ORs the tick first).
  */
 
 #pragma peephole off
@@ -1414,8 +1415,8 @@ extern "C" void userdata_friend_row_copy(Q_FriendRow* dst, const Q_FriendRow* sr
  * list no longer has, saves the new ones (up to 50), then orders the list like the saved one. */
 extern "C" void lobby_friend_list_sort(LobbyFriendList* list)
 {
-    Q_FriendBook* book = &get_userdata()->friends_0x53AC;
     s32 i;
+    Q_FriendBook* book = &get_userdata()->friends_0x53AC;
     s32 k;
     s32 j;
     s32 found;
@@ -1424,16 +1425,16 @@ extern "C" void lobby_friend_list_sort(LobbyFriendList* list)
 
     for (i = 0; i < book->count_0x000;) {
         found = 0;
+        row = &book->rows_0x004[i];
         for (j = 0; j < list->count_0x000 && found == 0; j++) {
             LobbyTimerRow* lrow = &list->rows_0x004[j];
-            if (lrow->id_0x14 != NULL && strcmp(lrow->id_0x14, book->rows_0x004[i].id_0x14.text_0x00) == 0) {
+            if (lrow->id_0x14 != NULL && strcmp(lrow->id_0x14, row->id_0x14.text_0x00) == 0) {
                 found = 1;
             }
         }
         if (found == 0 && book->count_0x000 > 0) {
-            row = &book->rows_0x004[i];
-            row->name_0x00.text_0x00[0] = 0;
-            row->id_0x14.text_0x00[0] = 0;
+            book->rows_0x004[i].name_0x00.text_0x00[0] = 0;
+            book->rows_0x004[i].id_0x14.text_0x00[0] = 0;
             for (k = i; k + 1 < book->count_0x000; k++) {
                 userdata_friend_row_copy(&book->rows_0x004[k], &book->rows_0x004[k + 1]);
             }
@@ -1460,13 +1461,14 @@ extern "C" void lobby_friend_list_sort(LobbyFriendList* list)
     }
     for (i = 0; i < book->count_0x000; i++) {
         Q_FriendRow* brow = &book->rows_0x004[i];
+        LobbyTimerRow* irow = &list->rows_0x004[i];
         for (j = 0; j < list->count_0x000; j++) {
             LobbyTimerRow* lrow = &list->rows_0x004[j];
             if (strcmp(lrow->id_0x14, brow->id_0x14.text_0x00) == 0 && j != i) {
                 LobbyTimerRow tmp;
-                lobby_friend_row_copy(&tmp, &list->rows_0x004[i]);
-                lobby_friend_row_copy(&list->rows_0x004[i], &list->rows_0x004[j]);
-                lobby_friend_row_copy(&list->rows_0x004[j], &tmp);
+                lobby_friend_row_copy(&tmp, irow);
+                lobby_friend_row_copy(irow, lrow);
+                lobby_friend_row_copy(lrow, &tmp);
             }
         }
     }
@@ -1544,7 +1546,9 @@ void set_mydata2vs(u8 index, u8 new_seed)
         if (count == 0) {
             count = 1;
         }
-        vs->seed_0xF0 = (u16)OSGetTick() | ((tag << 24) | (count << 16));
+        u32 seed = (u16)OSGetTick();
+        seed |= (tag << 24) | (count << 16);
+        vs->seed_0xF0 = seed;
         user->seed_0x53A8 = vs->seed_0xF0;
     } else {
         vs->seed_0xF0 = user->seed_0x53A8;

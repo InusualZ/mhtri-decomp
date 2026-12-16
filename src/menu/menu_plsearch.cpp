@@ -66,6 +66,8 @@
  *   2140 B: `resume` takes r31 and moves `ret` and the pointers one register; writing the tails out per sub-step
  *   92.9 % at 2268 B, one `do { switch } while (0)` holding both tails after the switch 90.9 %);
  *   `save_nand_read_step` breaks out of its result switch into the one failure report after it.
+ * SHAPES. `pollAccountLoad` takes no argument: its body never reads r3, `lobby_flow_leave_step` calls it with r3 unset, and
+ *   `updateNetworkPatControl`'s `lha r3` before the call is its own `timer_0x128++` statement.
  * SHAPES. `plsearch_page19_step` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: plsearch_page19_step: scope 0
  *   order `scroll`, `ret`, `lobby`, `view`, `friends`, `card`, `resume`, `input`.
@@ -1057,7 +1059,7 @@ void startAccountLoad(void) {
 }
 
 /* 0x8044991C (0x4C): steps the account file write and mirrors "busy" into `system_w`. */
-s32 pollAccountLoad(s16 frame) {
+s32 pollAccountLoad(void) {
     s32 ret = account_file_create();
     if (ret == 0) {
         system_w.field_0x865 = 1;

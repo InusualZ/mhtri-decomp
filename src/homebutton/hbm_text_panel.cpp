@@ -24,9 +24,7 @@
  *            a text-field key handler leaves on one `v_0x054() || !v_0x0CC()` return (playbook 160); a local whose
  *            Rect is zeroed is declared after the code retail runs first (playbook 199); slot 0x23C takes one
  *            argument and the scroll view's slot 0x10 returns f64; the caret phase goes through hbmSinDeg.
- * RESIDUALS. fn_8054F178: (Wii/1.3 stand-in dump; the unit builds with GC/3.0a5.2) the two loads and stores stay in source order after the
- *   scheduling pass; retail loads both first (`lbz r4,0(r4)` reusing the argument register); local-first spellings and
- *   `scheduling off`/`optimization_level 3` measure equal or lower.
+ * SHAPES.    fn_8054F178 reads its flag and word through `const` pointers so the loads pass the stores (playbook 132).
  * RESIDUALS. hbmPanelHandleMessage (0x8054358C): retail's frame is 0x270 against 0x280. The coordinate temporaries
  *            occupy different stack slots. The cell-list code still has
  *            register differences, and the jump tables and keyboard state refer to the unit data residuals below.
@@ -50,18 +48,21 @@
  *        and before the first jump table. Scoped const_type moves it from .rodata +0x258 and restores
  *        the pane name offsets in hbmKbWidgetUpdate and hbmTextPaneListenerOnEvent.
  * SHAPES. A failed up-pane name check falls through to the down-pane test on both press and repeat.
+ * SHAPES.    HbmTextCellList::allocate indexes `&cells[...]` directly (not `at()`); hbmPanelLayoutLines writes the second loop's bound
+ *            `start + 1 + visible`; hbmPanelUpdate reads `s_caretPhase` into a local before the `+= 8`.
  * SHAPES. fn_805482CC passes the 15.0f bound as a literal argument (a `bound` local loads the pooled float before the 0x195C store).
- * RESIDUALS. hbmPanelHandleKeyDown (0x80548950): retail tests the key as `addis r3,r31,1; subi r0,r3,0x309B`; only the
- *            literal `(u16)(key + 0xCF65)` reproduces it, and `(u16)(key - 0x309B)` is kept.
- * RESIDUALS. fn_8054F178: retail loads both arguments before either store (`lbz r4; lwz r0; stb; stw`); every spelling
- *            tried keeps one load/store pair after the other.
- * SHAPES.    fn_8054CF38 is HbmKbTextWidget's destructor (mangled __dt__15HbmKbTextWidgetFv); it stays a C-named wrapper
- *            `if (self) { self->HbmKbTextWidget::~HbmKbTextWidget(); if (flag > 0) delete }` around the inline destructor:
- *            its callers (the adjustor thunk fn_8054F6BC and homebutton/hbm_value.cpp's derived destructor
- *            0x8055E948) pass the destructor flag through, which source can express only once the widget's table
- *            and its thunks are emitted here (a qualified destructor call passes -1, measured).
- * RESIDUALS. fn_8054CF38: the wrapper keeps the inline destructor's own `beq` after the outer one (one extra
- *            instruction); dropping the outer test or deleting through `delete self` measures worse.
+ * SHAPES.    hbmPanelHandleKeyDown (0x80548950) tests the key as `(u16)(key + 0xCF65) <= 1` (0x10000 - 0x309B): retail's
+ *            `addis r3,r31,1; subi r0,r3,0x309B`; the spelling `(u16)(key - 0x309B)` omits the `addis`.
+ * SHAPES.    HbmKbTextWidget's destructor (0x8054CF38) is the widget's first declared virtual, so it is the key function
+ *            (playbook 68) and this unit emits __vt__15HbmKbTextWidget (0x244 bytes) and the pane manager's thunk
+ *            @6660@__dt__15HbmKbTextWidgetFv; the derived destructors (homebutton/hbm_value.cpp's HbmKbTextField,
+ *            homebutton/hbm_kb_cursor.cpp's HbmKbMemoCursor) call it with flag 0.  The pane listener's null test
+ *            guards its destructor call and its free together (retail's `beq` skips both).
+ * RESIDUALS. __vt__15HbmKbTextWidget: 29 of 145 words match the target's relocations.  Its other slots are still the
+ *            C functions of this unit and homebutton/hbm_value.cpp (the writer's slots 0x28..0xB4, hbmTextWriterDraw
+ *            0x8055A8A0 among them) over the placeholder-named virtuals of HbmKbEventSource, HbmPanelSubView,
+ *            HbmCandidateStrings and HbmKbTextPanel, so the table names members that no unit defines yet; the
+ *            widget's own slots 0x224..0x240 (hbmKbWidgetInput, ...) are not declared.
  * RESIDUALS. hbmKbWidgetCreatePanel: retail hoists def->numAnims into r22 (buffers in r18); a named count local colours
  *            before the widget and the allocator (r22/r23/r24 rotate; six placements measured), so the loop reads
  *            def->numAnims each pass. tools/mwcc-debugger has no GC/3.0a5.2 tables to ask.
@@ -73,8 +74,8 @@
  *            ours carries __dt__15HbmPanelSubViewFv, __dt__16HbmTextCellStoreFv, __dt__Q34nw4r2ut5ColorFv,
  *            __dt__14HbmPaneHandlerFv and __dt__15HbmEventHandlerFv; retail's object keeps only the referenced
  *            __dt__16HbmKbEventSourceFv (after hbmKbSlot150DeletingDtor, ours directly after the constructor), the
- *            link drops the unreferenced ones. HbmTextBufferSet's table is emitted here while the panel's, the
- *            widget's and the buffers' tables are not.
+ *            link drops the unreferenced ones. HbmTextBufferSet's and HbmKbTextWidget's tables are emitted here while the
+ *            panel's and the buffers' tables are not.
  * NAMES.     Other units' symbols come from their owners' headers (hbm_value, hbm_hermite, hbm_kb_event, hbm_kb_widget,
  *            hkb_keyboard, hkb_widget_tail, tiHKBManager, hbm_gui_draw, KPR, MSL_C extras).
  * RESIDUALS. .data 0x8064E760..0x8064F360 spans at least 3 TUs (datagap.py emission-order seams at 0x8064F0BC and
@@ -86,7 +87,7 @@
  *            included here, so the rename sweep cannot make it clash with the typed definitions.
  * NAMES.     GUESS classes HbmPanelPart and its kind HbmPanelPartA (band keys with a state word; members reset,
  *            setState, getResource, getState).
- * NAMES.     GUESS class HbmKbTextWidget (the keyboard widget: the panel plus the pane manager, table 0x8064ECC0).
+ * NAMES.     GUESS class HbmKbTextWidget (the keyboard widget: the panel plus the pane manager, table 0x8064ECC0, emitted here).
  * NAMES.     GUESS classes HbmKbTextPanel (the panel as its constructor builds it), HbmKbEventSource (its first base, a
  *            receiver list broadcast through slot 0x18), HbmKbCandidateBuffer/HbmKbConverterBuffer (the 0x200-character
  *            text buffers of tables 0x8064F1C0/0x8064F0BC, after the panel's candidateList/converter fields),
@@ -104,9 +105,6 @@
  * RESIDUALS. mwcc-debugger dump, `hbmPanelCreate`: regsim 3/3 callee-saved, 18/24 volatile, best plan cost 0 (the
  *            Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 28:
  *            retail `lwz r6, 0x19e4(r31)` vs ours `lwz r8, 0x19e4(r31)`
- * RESIDUALS. mwcc-debugger dump, `fn_8054CF38`: regsim None callee-saved, None volatile (the Wii/1.3 stand-in
- *            compiles it differently from the unit's compiler: a hint only); first divergence insn 10: retail `<DIFF_INSERT>`
- *            vs ours `beq 0xa9c0`; size differs from retail (308 B vs 312 B)
  * RESIDUALS. hbmPanelClearText, Reset, Relayout, SetWordWrap: the one non-register difference of the four is the
  *            free-list index after the inlined unlink (retail `slwi r0,rN,3`, ours `clrlslwi r0,rN,16,3`: retail
  *            reloads the count where ours reuses the masked loop counter); the rest is volatile-register numbering.
@@ -141,6 +139,7 @@
 #include "homebutton/hbm_kb_event.h"
 #include "homebutton/hbm_kb_widget.h"
 #include "homebutton/hbm_kb_scroller.h"
+#include "homebutton/hbm_kb_text_widget.h"
 #include "homebutton/hbm_text_buffer_set.h"
 #include "homebutton/hbm_gui_draw.h"
 #include "homebutton/tiHKBManager.h"
@@ -152,7 +151,7 @@
  * this unit's.  size: 0x34 */
 class HbmPanelPart : public HbmKey {
 public:
-    HbmPanelPart(nw4r::lyt::Pane* pane) : HbmKey(pane) {}
+    HbmPanelPart(nw4r::lyt::Pane* pane) : HbmKey(pane), mState(0) {}
 
     virtual void reset();
     virtual void setState(u32 state);
@@ -161,6 +160,7 @@ public:
     virtual void* getResource();
     virtual u32 getState();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ void* mpResource;
 }; /* size: 0x34 */
 
@@ -368,16 +368,6 @@ public:
     /* slot +0x144 */ virtual s32 v_0x144();
 };
 
-/* The mark record at +0xC0 of the text writer (the constructor stores 0xFFFF, 0 and a cleared byte).
- * size: 0x0C */
-struct HbmTextWriterMark {
-    HbmTextWriterMark() : index(0xFFFF), active(0) {}
-
-    /* +0x00 */ u32 index;
-    /* +0x04 */ u32 unused_0x04;
-    /* +0x08 */ u8 active;
-    /* +0x09 */ u8 pad_0x09[0x3];
-};
 
 /* A homebutton/hbm_value.cpp object whose virtual slot returns its +0x18 word.
  * size: 0x1C (approximation: only +0x18 is touched) */
@@ -386,93 +376,6 @@ struct HbmWordView {
     /* +0x18 */ u32 value_0x18;
 };
 
-/* The panel's text writer at +0x10: an nw4r::ut::CharWriter (0x4C bytes) whose class adds the vptr at its own +0x4C
- * (Panel805482CC_SubVtbl) and the layout state below.
- * size: 0x108 (the panel's constructor fills it through +0x105) */
-struct HbmCharBox;
-
-class HbmPanelSubView : public nw4r::ut::CharWriter {
-    /* +0x00 is the CharWriter, +0x4C the compiler-emitted vptr */
-public:
-    HbmPanelSubView()
-        : value_0x050(0), layoutWidth(640.0f), flag_0x09C(0), flag_0x09D(0), lastLine(0), lineSpace(0.0f),
-          charSpacing(0.0f), fontWidth(0.0f), fontHeight(0.0f), value_0x0B4(0.0f), textHeight(0.0f), value_0x0BC(0),
-          value_0x0CC(0), value_0x0D0(0), value_0x0D4(0), value_0x0D8(0), caretIndex(0), value_0x0E0(0),
-          caretVisible(0), caretX(0.0f), caretY(0.0f), scrollY(0.0f), value_0x0F4(0), selectionVisible(0),
-          flag_0x105(1) {
-        memset(bytes_0x0F8, 0, sizeof(bytes_0x0F8));
-    }
-
-    /* slot +0x008 */ virtual void v_0x008();
-    /* slot +0x00C */ virtual void v_0x00C();
-    /* slot +0x010 */ virtual void v_0x010();
-    /* slot +0x014 */ virtual void v_0x014();
-    /* slot +0x018 */ virtual void v_0x018();
-    /* slot +0x01C */ virtual void v_0x01C();
-    /* slot +0x020 */ virtual void v_0x020(const nw4r::ut::Rect* clip);
-    /* slot +0x024 */ virtual void v_0x024();
-    /* slot +0x028 */ virtual f32 v_0x028();
-    /* slot +0x02C */ virtual void v_0x02C();
-    /* slot +0x030 */ virtual void v_0x030();
-    /* slot +0x034 */ virtual s32 v_0x034();
-    /* slot +0x038 */ virtual void v_0x038();
-    /* slot +0x03C */ virtual void v_0x03C();
-    /* slot +0x040 */ virtual void v_0x040();
-    /* slot +0x044 */ virtual void v_0x044();
-    /* slot +0x048 */ virtual void v_0x048();
-    /* slot +0x04C */ virtual void v_0x04C();
-    /* slot +0x050 */ virtual void v_0x050();
-    /* slot +0x054 */ virtual void v_0x054();
-    /* slot +0x058 */ virtual void v_0x058();
-    /* slot +0x05C */ virtual void v_0x05C();
-    /* slot +0x060 */ virtual void v_0x060();
-    /* slot +0x064 */ virtual void v_0x064();
-    /* slot +0x068 */ virtual void v_0x068(HbmCharBox* box);
-    /* slot +0x06C */ virtual void v_0x06C();
-    /* slot +0x070 */ virtual void v_0x070();
-    /* slot +0x074 */ virtual void v_0x074(s32 firstLine, s32 lastLine);
-    /* slot +0x078 */ virtual void v_0x078(s32 first, s32 last);
-    /* slot +0x07C */ virtual void v_0x07C();
-    /* slot +0x080 */ virtual void v_0x080();
-    /* slot +0x084 */ virtual void v_0x084();
-    /* slot +0x088 */ virtual s32 v_0x088();
-    /* slot +0x08C */ virtual u32 v_0x08C();
-    /* slot +0x090 */ virtual void v_0x090();
-    /* slot +0x094 */ virtual void v_0x094();
-
-    /* +0x050 */ u32 value_0x050;          /* cleared by the constructor */
-    /* +0x054 */ u8 unused_0x054[0x34];
-    /* +0x088 */ nw4r::ut::Rect clip;      /* the clip rectangle slot 0x20 sets */
-    /* +0x098 */ f32 layoutWidth;          /* 640 when constructed */
-    /* +0x09C */ u8 flag_0x09C;            /* cleared by the constructor */
-    /* +0x09D */ u8 flag_0x09D;
-    /* +0x09E */ u8 pad_0x09E[0x2];
-    /* +0x0A0 */ s32 lastLine;             /* the index of the last laid-out line */
-    /* +0x0A4 */ f32 lineSpace;            /* the text box's line spacing */
-    /* +0x0A8 */ f32 charSpacing;          /* added to the cursor after every printed character */
-    /* +0x0AC */ f32 fontWidth;            /* the text box's font size */
-    /* +0x0B0 */ f32 fontHeight;
-    /* +0x0B4 */ f32 value_0x0B4;          /* cleared by the constructor */
-    /* +0x0B8 */ f32 textHeight;           /* the laid-out text's height; the caret is on the last line below it */
-    /* +0x0BC */ u32 value_0x0BC;          /* cleared by the constructor */
-    /* +0x0C0 */ HbmTextWriterMark mark;
-    /* +0x0CC */ u32 value_0x0CC;          /* the four words the constructor clears */
-    /* +0x0D0 */ u32 value_0x0D0;
-    /* +0x0D4 */ u32 value_0x0D4;
-    /* +0x0D8 */ u32 value_0x0D8;
-    /* +0x0DC */ s32 caretIndex;           /* the character the caret stands before */
-    /* +0x0E0 */ u32 value_0x0E0;          /* cleared by the constructor */
-    /* +0x0E4 */ u8 caretVisible;          /* cleared by hbmTextWriterHideCaret */
-    /* +0x0E5 */ u8 pad_0x0E5[0x3];
-    /* +0x0E8 */ f32 caretX;               /* cleared by the constructor */
-    /* +0x0EC */ f32 caretY;
-    /* +0x0F0 */ f32 scrollY;              /* the text's vertical scroll, copied from the panel's +0x1960 */
-    /* +0x0F4 */ u32 value_0x0F4;          /* cleared by the constructor */
-    /* +0x0F8 */ u8 bytes_0x0F8[0xC];      /* zero-filled by the constructor */
-    /* +0x104 */ u8 selectionVisible;      /* cleared by hbmTextWriterHideSelection */
-    /* +0x105 */ u8 flag_0x105;            /* set by the constructor */
-    /* +0x106 */ u8 pad_0x106[0x2];
-};
 
 /* The scroll record embedded at +0x1964 (Panel805482CC_ScrollVtbl).
  * size: 0x24 (the panel's next member sits at +0x1988) */
@@ -1036,23 +939,6 @@ struct HbmModeMessage {
     /* +0x05 */ u8 pad_0x05[0x3];
 };
 
-/* The panel's candidate strings at +0x118: a node (target +0x04, count +0x08) and 49 strings of 61 characters.
- * size: 0x1768 */
-class HbmCandidateStrings {
-public:
-    HbmCandidateStrings() : target(0), count(0) {}
-
-    /* slot +0x008 */ virtual void v_0x008();
-    /* slot +0x00C */ virtual void v_0x00C();
-    /* slot +0x010 */ virtual void v_0x010();
-    /* slot +0x014 */ virtual void v_0x014();
-
-    /* +0x00 is the compiler-emitted vptr */
-    /* +0x04 */ u32 target;
-    /* +0x08 */ s32 count;
-    /* +0x0C */ u16 strings[49][61];
-    /* +0x1766 */ u8 pad_0x1766[0x2];
-};
 
 /* The listener the keyboard widget tells about every message (its +0x1A18): slots 0x08, 0x0C and 0x20.
  * size: 0x04 (approximation: only the compiler-emitted vptr at +0x00 is touched) */
@@ -1115,95 +1001,7 @@ struct HbmScrollMessage {
 
 class HbmPanelView;
 
-/* The text panel's pane listener (class table 0x8064ECA0: hbmPanelHelperDeletingDtor, hbmTextPaneListenerOnEvent):
- * the keyboard widget creates it for its pane manager.  onPaneEvent is declared first, so it stays the class's key
- * function and the table is not emitted here (hbmTextPaneListenerOnEvent is its body as a C function).
- * size: 0x10 */
-class HbmTextPaneListener : public HbmPaneHandler {
-public:
-    HbmTextPaneListener(HbmPanelView* pWidget) : widget(pWidget) {}
 
-    /* slot +0x018 */ virtual void onPaneEvent(HbmComponent* pComponent, u32 event, HbmPaneTrigger* pTrigger);
-
-    /* +0x0C */ HbmPanelView* widget;
-}; /* size: 0x10 */
-
-/* One line cell of the panel's text: the run of characters one laid-out paragraph holds, linked by index.
- * size: 0x08 */
-struct HbmTextCell {
-    /* +0x00 */ u16 prev;
-    /* +0x02 */ u16 next;
-    /* +0x04 */ u16 length;                /* the characters the cell holds */
-    /* +0x06 */ u16 lines;                 /* the lines they lay out to */
-};
-
-/* The panel's line-cell list at +0x19E4: `count` free cells, then the free-list sentinel at [count] and the used-list
- * sentinel at [count + 1], linked by u16 index.
- * size: 0x08 */
-struct HbmTextCellList {
-    HbmTextCell* at(u16 index) {
-        return &cells[index];
-    }
-    HbmTextCell* freeList() {
-        return &cells[count];
-    }
-    HbmTextCell* usedList() {
-        return &cells[(u16)(count + 1)];
-    }
-    /* Unlinks `cell` and leaves it linked to itself. */
-    void unlink(HbmTextCell* cell) {
-        u16 next = cell->next;
-        u16 prev = cell->prev;
-        HbmTextCell* list = cells;
-        u16 index = list[next].prev;
-
-        list[next].prev = prev;
-        list[prev].next = next;
-        cell->prev = index;
-        cell->next = index;
-    }
-    /* Links the detached `cell` in after `position`. */
-    void insertAfter(HbmTextCell* position, HbmTextCell* cell) {
-        if (cell->prev == cell->next) {
-            HbmTextCell* list = cells;
-            u16 index = cell->prev;
-            u16 next = position->next;
-
-            cell->prev = list[next].prev;
-            cell->next = next;
-            position->next = index;
-            list[next].prev = index;
-        }
-    }
-    /* Moves the first free cell to the end of the used list. */
-    HbmTextCell* allocate() {
-        HbmTextCell* cell = at(freeList()->next);
-
-        unlink(cell);
-        insertAfter(at(usedList()->prev), cell);
-        return cell;
-    }
-    /* Returns `cell` to the end of the free list. */
-    void release(HbmTextCell* cell) {
-        unlink(cell);
-        insertAfter(at(freeList()->prev), cell);
-    }
-    /* Moves every used cell back to the free list. */
-    void freeAll() {
-        HbmTextCell* cell = at(usedList()->prev);
-
-        while (usedList() != cell) {
-            HbmTextCell* done = cell;
-
-            cell = at(cell->prev);
-            release(done);
-        }
-    }
-
-    /* +0x00 */ HbmTextCell* cells;
-    /* +0x04 */ u16 count;
-    /* +0x06 */ u8 pad_0x06[0x2];
-};
 
 class HbmPanelView;
 extern "C" void hbmPanelOnTextChanged(HbmPanelView* self, u32* from, u32* to);
@@ -1470,190 +1268,6 @@ public:
     /* +0x1AF0 */ u32 pressedButtons;                        /* the pressed buttons plus the auto-repeated ones */
 };
 
-/* The panel's first base (class table 0x80657678, homebutton/hbm_kb_event.cpp's .data): the list of the receivers it
- * broadcasts to (slot 0x18); its constructor initialises the list through slot 0x14.  The panel's constructor emits
- * the out-of-line copy of its inline destructor (0x80542FE0).
- * size: 0x10 */
-class HbmKbEventSource {
-public:
-    HbmKbEventSource() { initReceivers(); }
-
-    /* slot +0x008 */ virtual ~HbmKbEventSource() {}
-    /* slot +0x00C */ virtual void v_0x00C();
-    /* slot +0x010 */ virtual void v_0x010();
-    /* slot +0x014 */ virtual void initReceivers();
-    /* slot +0x018 */ virtual void broadcast();
-    /* slot +0x01C */ virtual void v_0x01C();
-
-    /* +0x04 */ nw4r::ut::List receivers;
-}; /* size: 0x10 */
-
-/* The panel's line cells with their allocator (+0x19E4): the destructor frees the cell array.
- * size: 0x0C */
-struct HbmTextCellStore {
-    ~HbmTextCellStore() { MEMFreeToAllocator(allocator, list.cells); }
-
-    /* +0x00 */ HbmTextCellList list;
-    /* +0x08 */ MEMAllocator* allocator;
-}; /* size: 0x0C */
-
-/* The text panel as its constructor (0x80542D8C) and destructor (0x80543020) build and tear it down: the event source,
- * the text writer and the candidate strings as its bases (class table 0x8064EF04 with its secondary tables at +0x20
- * and +0xB8), then the members HbmPanelView reads.  The table holds this unit's C functions, so v_0x00C (an override
- * of the event source's slot) is declared first: it stays the key function and the table is not emitted here.
- * size: 0x1A04 */
-class HbmKbTextPanel : public HbmKbEventSource, public HbmPanelSubView, public HbmCandidateStrings {
-public:
-    HbmKbTextPanel(HbmPanelOwnerView* pOwner);
-
-    /* slot +0x00C */ virtual void v_0x00C();
-    /* slot +0x008 */ virtual ~HbmKbTextPanel();
-    /* The panel's own slots, appended after the candidate strings' part of its table. */
-    /* slot +0x0D0 */ virtual void v_0x0D0();
-    /* slot +0x0D4 */ virtual void v_0x0D4();
-    /* slot +0x0D8 */ virtual void v_0x0D8();
-    /* slot +0x0DC */ virtual void v_0x0DC();
-    /* slot +0x0E0 */ virtual void v_0x0E0();
-    /* slot +0x0E4 */ virtual void v_0x0E4();
-    /* slot +0x0E8 */ virtual void v_0x0E8();
-    /* slot +0x0EC */ virtual void v_0x0EC();
-    /* slot +0x0F0 */ virtual void v_0x0F0();
-    /* slot +0x0F4 */ virtual void v_0x0F4();
-    /* slot +0x0F8 */ virtual void v_0x0F8();
-    /* slot +0x0FC */ virtual void v_0x0FC();
-    /* slot +0x100 */ virtual void v_0x100();
-    /* slot +0x104 */ virtual void v_0x104();
-    /* slot +0x108 */ virtual void v_0x108();
-    /* slot +0x10C */ virtual void v_0x10C();
-    /* slot +0x110 */ virtual void v_0x110();
-    /* slot +0x114 */ virtual void v_0x114();
-    /* slot +0x118 */ virtual void v_0x118();
-    /* slot +0x11C */ virtual void v_0x11C();
-    /* slot +0x120 */ virtual void v_0x120();
-    /* slot +0x124 */ virtual void v_0x124();
-    /* slot +0x128 */ virtual void v_0x128();
-    /* slot +0x12C */ virtual void v_0x12C();
-    /* slot +0x130 */ virtual void v_0x130();
-    /* slot +0x134 */ virtual void v_0x134();
-    /* slot +0x138 */ virtual void v_0x138();
-    /* slot +0x13C */ virtual void v_0x13C();
-    /* slot +0x140 */ virtual void v_0x140();
-    /* slot +0x144 */ virtual void v_0x144();
-    /* slot +0x148 */ virtual void v_0x148();
-    /* slot +0x14C */ virtual void v_0x14C();
-    /* slot +0x150 */ virtual void v_0x150();
-    /* slot +0x154 */ virtual void v_0x154();
-    /* slot +0x158 */ virtual void v_0x158();
-    /* slot +0x15C */ virtual void v_0x15C();
-    /* slot +0x160 */ virtual void v_0x160();
-    /* slot +0x164 */ virtual void v_0x164();
-    /* slot +0x168 */ virtual void v_0x168();
-    /* slot +0x16C */ virtual void v_0x16C();
-    /* slot +0x170 */ virtual void v_0x170();
-    /* slot +0x174 */ virtual void v_0x174();
-    /* slot +0x178 */ virtual void v_0x178();
-    /* slot +0x17C */ virtual void v_0x17C();
-    /* slot +0x180 */ virtual void v_0x180();
-    /* slot +0x184 */ virtual void v_0x184();
-    /* slot +0x188 */ virtual void v_0x188();
-    /* slot +0x18C */ virtual void v_0x18C();
-    /* slot +0x190 */ virtual void v_0x190();
-    /* slot +0x194 */ virtual void v_0x194();
-    /* slot +0x198 */ virtual void v_0x198();
-    /* slot +0x19C */ virtual void v_0x19C();
-    /* slot +0x1A0 */ virtual void v_0x1A0();
-    /* slot +0x1A4 */ virtual void v_0x1A4();
-    /* slot +0x1A8 */ virtual void v_0x1A8();
-
-    /* +0x1880 */ u8 unused_0x1880[0x78];
-    /* +0x18F8 */ nw4r::ut::Rect textRect;
-    /* +0x1908 */ Mtx textMtx;
-    /* +0x1938 */ s32 inputKind;
-    /* +0x193C */ HbmPanelItemView* textField;
-    /* +0x1940 */ HbmPanelItemView* candidateList;
-    /* +0x1944 */ HbmPanelItemView* converter;
-    /* +0x1948 */ u32 value_0x1948;                          /* cleared by the constructor */
-    /* +0x194C */ s32 mode;
-    /* +0x1950 */ u8 inputLatched;
-    /* +0x1951 */ u8 wordWrap;
-    /* +0x1952 */ u8 spaceAtEnd;
-    /* +0x1953 */ u8 pad_0x1953;
-    /* +0x1954 */ f32 caretX;
-    /* +0x1958 */ f32 caretY;
-    /* +0x195C */ f32 scrollTarget;
-    /* +0x1960 */ f32 scrollY;
-    /* +0x1964 */ HbmKbScrollerView scroller;
-    /* +0x1974 */ f32 value_0x1974;                          /* the scroll record's state the constructor clears */
-    /* +0x1978 */ u8 flag_0x1978;
-    /* +0x1979 */ u8 flag_0x1979;
-    /* +0x197A */ u8 pad_0x197A[0x2];
-    /* +0x197C */ u32 value_0x197C;
-    /* +0x1980 */ u32 unused_0x1980;
-    /* +0x1984 */ f32 idleTime;
-    /* +0x1988 */ s32 scrollRequest;
-    /* +0x198C */ u32 drawPosition;
-    /* +0x1990 */ u32 maxLength;
-    /* +0x1994 */ u32 byteLimit;
-    /* +0x1998 */ u32 maxLines;
-    /* +0x199C */ GXColor caretColor;
-    /* +0x19A0 */ f32 value_0x19A0;                          /* cleared by the constructor */
-    /* +0x19A4 */ u8 textAlpha;
-    /* +0x19A5 */ u8 pad_0x19A5[0x3];
-    /* +0x19A8 */ nw4r::ut::Color textColor;
-    /* +0x19AC */ u8 unused_0x19AC[0x10];
-    /* +0x19BC */ MEMAllocator* allocator;
-    /* +0x19C0 */ HbmPanelOwnerView* owner;
-    /* +0x19C4 */ KPRQueue keyQueue;
-    /* +0x19DC */ s32 keyboardMode;
-    /* +0x19E0 */ u8 converting;
-    /* +0x19E1 */ u8 convertingKana;
-    /* +0x19E2 */ u8 pad_0x19E2[0x2];
-    /* +0x19E4 */ HbmTextCellStore cells;
-    /* +0x19F0 */ HbmTextCell* cursorCell;
-    /* +0x19F4 */ HbmTextCell* lastVisibleCell;
-    /* +0x19F8 */ u16 cursorOffset;
-    /* +0x19FA */ u8 wrapLines;
-    /* +0x19FB */ u8 pad_0x19FB;
-    /* +0x19FC */ u32 minVisibleLines;
-    /* +0x1A00 */ u32 value_0x1A00;                          /* cleared by the constructor */
-}; /* size: 0x1A04 */
-
-/* The keyboard widget: the text panel with the pane manager as its second base (+0x1A04), the pane listener and
- * the built-in font (class table 0x8064ECC0 with its secondary tables at +0x20, +0xB8 and +0x1AC).  Its first new
- * slot (0x220) is declared first, so it stays the key function and the table is not emitted here; the destructor
- * (0x8054CF38) is inline and reached through fn_8054CF38.
- * size: 0x1AF4 */
-class HbmKbTextWidget : public HbmKbTextPanel, public HbmPaneManager {
-public:
-    /* slot +0x220 */ virtual void v_0x220();
-    /* slot +0x008 */ virtual ~HbmKbTextWidget() {
-        if (paneListener != NULL) {
-            paneListener->~HbmTextPaneListener();
-        }
-        MEMFreeToAllocator(HbmKbTextPanel::allocator, paneListener);
-        for (HbmKey* key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL); key != NULL;
-             key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL)) {
-            nw4r::ut::List_Remove(&mComponents, key);
-            key->destroy(HbmKbTextPanel::allocator);
-        }
-    }
-
-    /* +0x1AAC */ const char* textBoxName;
-    /* +0x1AB0 */ const char* fontName;
-    /* +0x1AB4 */ u8 scrollUpShown;
-    /* +0x1AB5 */ u8 scrollDownShown;
-    /* +0x1AB6 */ u8 separatorShown;
-    /* +0x1AB7 */ u8 pad_0x1AB7;
-    /* +0x1AB8 */ HbmTextPaneListener* paneListener;
-    /* +0x1ABC */ nw4r::ut::ResFont font;
-    /* +0x1AD8 */ s32 repeatBit0001;
-    /* +0x1ADC */ s32 repeatBit4000;
-    /* +0x1AE0 */ s32 repeatBit0002;
-    /* +0x1AE4 */ s32 repeatBit8000;
-    /* +0x1AE8 */ s32 repeatBit1000;
-    /* +0x1AEC */ u8 unused_0x1AEC[0x4];
-    /* +0x1AF0 */ u32 pressedButtons;
-}; /* size: 0x1AF4 */
 
 #ifdef __cplusplus
 extern "C" {
@@ -3196,9 +2810,9 @@ void hbmPanelLayoutLines(HbmPanelView* self, u32* cursor)
     firstPosition = position;
     firstLine = line;
     for (;;) {
-        line += cell->lines;
         position += cell->length;
-        if ((s32)(start + visible + 1) <= line) {
+        line += cell->lines;
+        if ((s32)(start + 1 + visible) <= line) {
             break;
         }
         if (&self->cells.cells[self->cells.cells[(u16)(self->cells.count + 1)].prev] == cell) {
@@ -3331,8 +2945,9 @@ void hbmPanelUpdate(HbmPanelView* self)
         wave = hbmSinDeg(s_caretPhase);
         self->caretColor.a = hbmHermite(self->scroll.idleTime, 0.0f, 50.0f, 0.0f, 50.0f, 150.0f, 0.0f) + 20.0f * wave;
     }
+    f32 phase = s_caretPhase;
     self->unused_0x1A00 += 8;
-    s_caretPhase += 2.0f;
+    s_caretPhase = phase + 2.0f;
 }
 
 /* 0x805465A4 (0x20): Returns the record's current value, eased from `from` to `to` over its duration. */
@@ -4258,7 +3873,7 @@ void hbmPanelHandleKeyDown(HbmTextPanel* self, u32 key)
     item = hbmPanelGetInputTarget(self, 0);
 
     if (self->field_0x1950 != 0 && self->field_0x194C == 1) {
-        if ((u16)(key - 0x309B) <= 1) {
+        if ((u16)(key + 0xCF65) <= 1) {
             ((HbmPanelView*)self)->v_0x018(27, NULL);
         } else {
             Panel805482CC_Item* selected = self->field_0x1940;
@@ -4269,7 +3884,7 @@ void hbmPanelHandleKeyDown(HbmTextPanel* self, u32 key)
             selected = self->field_0x1940;
             ((HbmPanelItemView*)selected)->v_0x108(key);
         }
-    } else if ((u16)(key - 0x309B) <= 1) {
+    } else if ((u16)(key + 0xCF65) <= 1) {
         ((HbmPanelView*)self)->v_0x018(27, NULL);
     } else {
         ((HbmPanelItemView*)item)->v_0x04C(key);
@@ -5387,16 +5002,18 @@ void hbmPanelResetCandidate(HbmTextPanel* self)
 }
 
 /* 0x8054CF38 (0x134): Destroys the keyboard widget (its pane listener, its pane parts, the font, the pane manager and
- * the panel) and frees it when `flag` is positive. */
-extern "C" HbmKbTextWidget* fn_8054CF38(HbmKbTextWidget* self, s32 flag)
+ * the panel). */
+HbmKbTextWidget::~HbmKbTextWidget()
 {
-    if (self != NULL) {
-        self->HbmKbTextWidget::~HbmKbTextWidget();
-        if (flag > 0) {
-            operator delete(self);
-        }
+    if (paneListener != NULL) {
+        paneListener->~HbmTextPaneListener();
+        MEMFreeToAllocator(HbmKbTextPanel::allocator, paneListener);
     }
-    return self;
+    for (HbmKey* key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL); key != NULL;
+         key = (HbmKey*)nw4r::ut::List_GetNext(&mComponents, NULL)) {
+        nw4r::ut::List_Remove(&mComponents, key);
+        key->destroy(HbmKbTextPanel::allocator);
+    }
 }
 
 /* 0x8054D06C (0x40): Deleting destructor of a helper with no base destructor to run. */
@@ -5865,7 +5482,7 @@ void fn_8054E808(HbmTextPanel* self)
 void fn_8054E81C(void* panel)
 {
     HbmTextPanel* self = (HbmTextPanel*)panel;
-    ((HbmPaneManager*)&self->field_0x1A04)->HbmPaneManager::v_0x03C();
+    ((HbmPaneManager*)&self->field_0x1A04)->HbmPaneManager::setWideScreen();
     hbmTextWriterSetStandardScreen((HbmTextWriter*)&self->sub, 0);
 }
 
@@ -5873,7 +5490,7 @@ void fn_8054E81C(void* panel)
 void fn_8054E858(void* panel)
 {
     HbmTextPanel* self = (HbmTextPanel*)panel;
-    ((HbmPaneManager*)&self->field_0x1A04)->HbmPaneManager::v_0x040();
+    ((HbmPaneManager*)&self->field_0x1A04)->HbmPaneManager::setStandardScreen();
     hbmTextWriterSetStandardScreen((HbmTextWriter*)&self->sub, 1);
 }
 
@@ -6120,7 +5737,7 @@ extern "C" void fn_8054F164(HkbWidget* self) {
 }
 
 /* Stores the keyboard widget's +0x19FA byte and +0x19FC word from the caller's pair. */
-extern "C" void fn_8054F178(HkbWidget* self, u8* flag, u32* value) {
+extern "C" void fn_8054F178(HkbWidget* self, const u8* flag, const u32* value) {
     self->flag_19FA = *flag;
     self->value_19FC = *value;
 }
@@ -6292,11 +5909,6 @@ extern "C" void fn_8054F6B4(HkbWidget* self) {
     hbmPanelLayoutText((HbmPanelView*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_10)));
 }
 #pragma pop
-
-/* Adjustor thunk: base #7 -> fn_8054CF38. */
-extern "C" void fn_8054F6BC(HkbWidget* self, s32 flag) {
-    fn_8054CF38((HbmKbTextWidget*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_1A04)), flag);
-}
 
 /* Adjustor thunk: base #2 -> hbmPanelDrawCaret. */
 extern "C" void fn_8054F6C4(HkbWidget* self, f32 x, f32 y) {

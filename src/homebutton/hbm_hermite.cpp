@@ -22,10 +22,9 @@
  *            instructions, 81 words differ); local declaration order, a parameter copy and return forms do not move it.
  * RESIDUALS. hbmHermite: same 20-instruction sequence, but retail keeps the quotient in f1 (`fdivs f1,f8,f0`) where
  *            ours uses f0, which recolours every temporary after it; operand orders and local spellings do not move it.
- * RESIDUALS. Unwritten: hbmToFullWidth builds its local table pair from .sdata2 0x8079D718, which points at
- *            0x80652310/0x80652328 inside homebutton/hbm_value.cpp's .data claim (seam, request hbm-misc#92).
- * RESIDUALS. Seam: this unit's .sdata2 pair points at 0x80652310/0x80652328, so this TU's .data starts at 0x80652310,
- *            not at the registered 0x80652340 (homebutton/hbm_value.cpp's claim ends there).
+ * RESIDUALS. Seam: hbmToFullWidth's local wide-string pair is at 0x80652310/0x80652328, so this TU's .data starts there
+ *            (homebutton/hbm_value.cpp's claim ends at 0x80652310).  Retail keeps the pair before this unit's tables;
+ *            ours emits the function-local literals after them, so the .data section scores below 100 on order only.
  * RESIDUALS. .sdata2 0x8079D718..0x8079D738 is declared, not emitted (the pool constants are extern).
  */
 
@@ -165,6 +164,36 @@ u16 hbmToWideChar(u16 c)
         return hkb_cellphone_letter_tables[0][found - (u16*)upper];
     }
     return c;
+}
+
+/* 0x8055EB68 (0xD4): Maps an ASCII letter or digit to its full-width form (+0xFEE0) and a punctuation mark of the
+ * second table to the same slot of the first; any other character is kept. */
+u16 hbmToFullWidth(u16 c)
+{
+    u32 ch = c;
+
+    if (ch >= 'a' && ch <= 'z') {
+        return ch + 0xFEE0;
+    }
+    if (ch >= 'A' && ch <= 'Z') {
+        return ch + 0xFEE0;
+    }
+    if (ch >= '0' && ch <= '9') {
+        return ch + 0xFEE0;
+    }
+    /* size: 0x8 */
+    struct {
+        /* +0x00 */ const wchar_t* fullWidth;
+        /* +0x04 */ const wchar_t* ascii;
+    } punct = {
+        L"\xFF0C" L"\xFF0E" L"\xFF01" L"\xFF1F" L"\xFF1A" L"\x3000" L"\xFF20" L"\xFF0F" L"\xFF3F" L"\xFF0D",
+        L",.!?: @/_-",
+    };
+    u16* found = wcschr((const u16*)punct.ascii, ch);
+    if (found != 0) {
+        return punct.fullWidth[found - (u16*)punct.ascii];
+    }
+    return ch;
 }
 
 /* 0x8055EC3C (0x464): toggles the voiced mark of a kana, first undoing a semi-voiced or small form. */

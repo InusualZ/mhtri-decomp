@@ -15,9 +15,10 @@
  *    `.sdata2` 0x8079D360..0x8079D380 are the constants of the two functions. The cut after 0x804DFF10 is
  *    placed at the first function that reads a table only the next unit's data order can own (0x804E01E0 reads
  *    0x8062A5A0, which follows 0x8062A2A0 in `.data`; the pool window is 0x804E01E0..0x804E0470).
- * RESIDUALS. `SYNSetupVolumeEnvelope` 0x804DFC50: the attack-rate quotient is coloured r0 (target r3) and the
- *    `0xFC400000` load is scheduled one store earlier; `SYNSetupModulationEnvelope` 0x804DFF10: `voice`/`peak` take r30/r31
+ * RESIDUALS. `SYNSetupVolumeEnvelope` 0x804DFC50: the attack-rate quotient and the zero constant take
+ *    r4/r3 where retail has r3/r4; `SYNSetupModulationEnvelope` 0x804DFF10: `voice`/`peak` take r30/r31
  *    (target r31/r30) and the attack-rate quotient is coloured r0 (target r3); the local declaration order leaves it.
+ *    Both attack-rate quotients are stored before the phase and level stores (retail divides first).
  * SHAPES. the timecent-to-time conversion is a static inline helper expanded in place (two pow call sites per
  *    function); the pow result goes through an `f32` local before the `* 1000` scale, which is what puts 1000.0f
  *    after 78643200.0f in the .sdata2 pool and lets both `fctiwz` temps share one stack slot; the decay rate divides
@@ -85,10 +86,10 @@ void SYNSetupVolumeEnvelope(SYNVoice* voice)
     } else {
         time = SYNEnvelopeTime(voice->region->volAttack, voice->region->volAttackKeyScale, voice->velocity);
         if (time != 0) {
+            voice->volAttackRate = 0x640000 / time;
             voice->volAttackBase = 0;
             voice->volLevel = 0xFC400000;
             voice->volPhase = 0;
-            voice->volAttackRate = 0x640000 / time;
         } else {
             voice->volAttackBase = 0;
             voice->volAttackRate = 0x640000;
@@ -127,8 +128,8 @@ void SYNSetupModulationEnvelope(SYNVoice* voice)
         } else {
             time = SYNEnvelopeTime(voice->region->modAttack, voice->region->modAttackKeyScale, voice->velocity);
             if (time != 0) {
-                voice->modPhase = 0;
                 voice->modAttackRate = peak / time;
+                voice->modPhase = 0;
             } else {
                 voice->modAttackRate = peak;
                 voice->modPhase = 0;

@@ -26,8 +26,9 @@
  *   `NCDGetLinkStatus` swaps 0x00/0x20); mwld strips the unreferenced helper again.
  * FLAGS. `NCDiGetEnabledConfigList` is scoped `#pragma opt_common_subs off`: retail re-reads the profile's mode byte
  *   (`lbz r0,0x7ca(r4)` twice per profile) where common-subexpression elimination folds the loads (380 B against 368 B).
- * RESIDUALS. `NCDiGetEnabledConfigList`: the config buffer pointer and the flags byte take r5/r4 where retail has r4/r5
- *   (regsim plan 1 applied: `result` declared before the masks; three `buffer` positions measure equal).
+ * SHAPES. `NCDiGetEnabledConfigList`: the profile flags byte is a function-scope `u8 flags` declared between `buffer` and
+ *   `i` (a block-scope local gave buffer r4 but swapped flags and `i`).
+ * RESIDUALS.
  *   `NCDGetLinkStatus` branches `blt`+`b` around its `result = -1` where ours emits one `bge` (five spellings of the
  *   negative-status test measured identical).
  * RESIDUALS. NCDGetLinkStatus: retail tests `reply[1] < 0` with `blt` over a `b`, ours with `bge`; the ternary, an
@@ -264,6 +265,7 @@ s32 NCDiGetEnabledConfigList(u32* wired, u32* wireless, u32* wirelessOther) {
     u32 wirelessMask = 0;
     u32 otherMask = 0;
     NCDConfig* buffer;
+    u8 flags;
     s32 i;
 
     NCDiInitAndLock();
@@ -271,8 +273,9 @@ s32 NCDiGetEnabledConfigList(u32* wired, u32* wireless, u32* wirelessOther) {
     if (result == 0) {
         buffer = ncdConfigBuffer;
         for (i = 0; i < 3; i++) {
-            if (buffer->profiles[i].flags & 0x80) {
-                if (buffer->profiles[i].flags & 1) {
+            flags = buffer->profiles[i].flags;
+            if (flags & 0x80) {
+                if (flags & 1) {
                     wiredMask |= 1 << i;
                 } else {
                     if (buffer->profiles[i].wireless[2] != 1) {

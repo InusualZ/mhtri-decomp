@@ -89,10 +89,11 @@
  *   em_break_part_data_get, mhchar_mat_hide_set, ef_inst_spawn_joint, em_user_data_items_get, em_char_pose_sync,
  *   eft_em_slot_attach, eft_em_model_fx_spawn (registry proposals)
  * FLAGS. em_fly_step takes a scoped `#pragma optimization_level 4`.
- * FLAGS. em_delay_act_set takes a scoped `#pragma opt_propagation off` (retail keeps index 0 as `li r0,0; mulli`).
+ * FLAGS. em_delay_act_set and em_delay_act_tick take a scoped `#pragma opt_propagation off` with a one-slot `for` over the record
+ *   index (retail keeps index 0 as `li r0,0; mulli` and adds 0xaf0 separately; em_delay_act_tick 100 %).
  * RESIDUALS. em_mot_speed_set: dump 03 `fmuls f1,f33,f32` multiplies the f32 parameter directly; retail's `frsp` + swapped operands is an `f64`
- *   parameter, which the 29-unit prototype (`enemy/em_mot_speed_set.h`) does not allow.  em_delay_act_tick: dump 03 folds the zero index
- *   into `addi r33,r32,0xaf0`; retail keeps `li; mulli` and adds 0xaf0 separately; a one-slot loop and direct indexing measure equal or lower.
+ *   parameter, which the 29-unit prototype (`enemy/em_mot_speed_set.h`) does not allow: an `f64` prototype (owner header, `unsplit/enemy.h`, em007_act's externs)
+ *   gives the row 69 % and widens the float constants of about 120 callers to doubles.
  * SHAPES. `em_stamina_add_capped` halves a hit with `delta *= 0.5f` (the `delta * 0.5f` form puts the constant first in the `fmuls`).
  * SHAPES. `em_area_next_get` reads the neighbour row inside the null test of its address (retail loads it after the test).
  * SHAPES. `em_hit_mask_get` reads `big` from the field before `flags` (`flags & 1` after the load swaps r4/r5) and sets `mask` in an if/else.
@@ -108,15 +109,17 @@
  *  - the data this unit reads from `em_snd_proc_tbl` (.bss 0x806A7734, `em_hook_get` slot 7) is shared with
  *    `enemy/em_kind.cpp` and left unclaimed;
  *  - Remaining register allocation and instruction scheduling differences include shapes known not to
- *    reach retail: `em_delay_act_set`/`em_delay_act_tick` (retail's `li r0,0` + `mulli` index; a one-slot `for`
- *    loop recovers it in `em_delay_act_set` but not the `add` base; `optimization_level 4` does not change it),
+ *    reach retail: `em_delay_act_set` (retail's `li r0,0` + `mulli` index; a one-slot `for`
+ *    loop recovers it but not the `add` base; `optimization_level 4` does not change it),
  *    `em_break_part_active_ck` (retail adds the 0x488 base before the loop; a sub-struct pointer local is worse),
  *    `em_mot_speed_set` (retail rounds `speed` with `frsp` before the multiply, as for an `f64` parameter; an
  *    `(f32)(f64)` cast is worse);
  *  - `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get`, `em_key_curve_eval`, `em_max_hp_set`,
- *    `em_stamina_add_capped`, `fn_8012BDF4`: one `fmuls` whose operands retail orders with the callee-saved (or
+ *    `em_stamina_add_capped`: one `fmuls` whose operands retail orders with the callee-saved (or
  *    long-lived) register second where ours puts it first; swapping the source operands, a named `f32` copy,
  *    `opt_common_subs off`, `optimization_level 4` and `scheduling off` all leave the object unchanged;
+ *  - `fn_8012BDF4` scales the hate value through `f32 scaled = (f32)value; scaled *= 1.5f;` (and `0.8f`), which orders the
+ *    `fmuls` operands as retail does (the `(s32)((f32)value * k)` form puts the constant first);
  *  - `em_level_raise`: the `u8 kind` parameter stores raw (`stb r31`) as retail does, but the later `kind == 1` test
  *    narrows it first (`clrlwi`) where retail compares r31 (`(u32)`/`(s32)` casts and a `u32` parameter with
  *    `peephole on` measure equal or lower); `em_approach_start` takes `u16 flags` in every declaration and stores it raw;
@@ -2421,12 +2424,6 @@ extern "C" void em_delay_act_clear0(_ENEMY_WORK* self)
     em_delay_act_clear(self, 0);
 }
 
-/* The delayed-action record `index`. */
-inline EmDelayRec* em_delay_rec(_ENEMY_WORK* self, s32 index)
-{
-    return &self->delays_0xAF0[index];
-}
-
 #pragma push
 #pragma opt_propagation off
 /* 0x80128274 (0x94): queues action `act`/`sub` with the current target after the control block's delay, unless one
@@ -2455,16 +2452,23 @@ extern "C" void em_delay_act_set(_ENEMY_WORK* self, u8 act, u8 sub)
 extern "C" void em_delay_act_fire(_ENEMY_WORK* self, EmDelayRec* rec);
 
 /* 0x80128308 (0x38): runs the delayed action's timer down and fires it when it runs out. */
+#pragma push
+#pragma opt_propagation off
 extern "C" void em_delay_act_tick(_ENEMY_WORK* self)
 {
-    EmDelayRec* rec = em_delay_rec(self, 0);
+    EmDelayRec* rec;
+    s32 i;
 
-    if (rec->timer > 0) {
-        if (--rec->timer <= 0) {
-            em_delay_act_fire(self, rec);
+    for (i = 0; i < 1; i++) {
+        rec = &self->delays_0xAF0[i];
+        if (rec->timer > 0) {
+            if (--rec->timer <= 0) {
+                em_delay_act_fire(self, rec);
+            }
         }
     }
 }
+#pragma pop
 
 /* 0x80128B0C (0x74): fires a delayed action: restores its target and arms the action. */
 extern "C" void em_delay_act_fire(_ENEMY_WORK* self, EmDelayRec* rec)
@@ -4506,10 +4510,14 @@ extern "C" void fn_8012BDF4(_ENEMY_WORK* enemy)
             value = fn_8012BA00_view1(enemy, table, work, 1, i);
             if (value > 0) {
                 if (Pl_Skill_ck(work, 0xC) == 1) {
-                    value = (s32)((f32)value * 1.5f);
+                    f32 scaled = (f32)value;
+                    scaled *= 1.5f;
+                    value = (s32)scaled;
                 }
                 if (Pl_Skill_ck(work, 0xB) == 1) {
-                    value = (s32)((f32)value * 0.8f);
+                    f32 scaled = (f32)value;
+                    scaled *= 0.8f;
+                    value = (s32)scaled;
                     if (value <= 0) {
                         value = 1;
                     }

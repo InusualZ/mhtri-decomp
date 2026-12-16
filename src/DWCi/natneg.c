@@ -38,7 +38,8 @@
  * `DWCi_NatNegEndSession`, `DWCi_NatNegProcess`, `DWCi_NatNegSendPacket`, `DWCi_natNegOnConnectPing`,
  * `DWCi_natNegOnReply`.  The others:
  *   DWCi_natNegOnConnect        99.86   two swapped registers (fd/addr of the inlined send)
- *   DWCi_natNegSetSocket        99.84   the same swap
+ *   (DWCi_natNegSetSocket is byte-identical: `DWCi_natNegSendReport` copies `DWCi_natNegServerAddr0` into a local
+ *   `server` before the inlined send, which fixes the fd/addr colours there)
  *   DWCi_natNegSendInit         98.78   the same swap in the four sends, and the local-address walk's
  *                                       `beq`/`b` pair after `DWCi_hostAddressIsUsable` (ours falls through)
  *   DWCi_NatNegStartSession     96.31   the string-pool base is colour r31 in ours, r25 in the target
@@ -520,6 +521,7 @@ static inline void DWCi_natNegSendTo(s32 sock, DWCiNatNegPacket* pkt, s32 len, u
 static inline void DWCi_natNegSendReport(DWCiNatNegSocket* node) {
     DWCiNatNegPacket pkt;
     u32 addr;
+    u32 server;
 
     memcpy(pkt.magic, natNegMessageMagic, 6);
     pkt.version = 3;
@@ -534,7 +536,8 @@ static inline void DWCi_natNegSendReport(DWCiNatNegSocket* node) {
     }
     addr = DWCi_natNegServerAddr0;
     SOAddressToString(&addr);
-    DWCi_natNegSendTo(node->fd, &pkt, 73, DWCi_natNegServerAddr0, 27901);
+    server = DWCi_natNegServerAddr0;
+    DWCi_natNegSendTo(node->fd, &pkt, 73, server, 27901);
 }
 
 /* 0x80512C90 (0x1F4): record the result and its address, then act on it - results 1 and 2 finish

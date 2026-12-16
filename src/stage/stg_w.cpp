@@ -32,7 +32,9 @@
  *   - `.sdata2`: the float pool is MWCC's own, from literals (140 of 144 B); retail allocates the unsigned
  *     int->float magic (0x4330000000000000) between 1.0f and -1.0f (both first used by stage_area_models_seat),
  *     ours after 360.0f (its first user, stage_area_point_get, in `.text` order), and pads the pool's end to 8.
- *   - stage_area_models_seat: retail keeps six zero registers (r19..r31) live across the loop and `i * 4` as an
+ *   - stage_area_models_seat: the animation setup reads the model through a `chr` local (retail reuses the loop test's
+ *     load) and the map-7/18 area test is `(u8)(areano - 1) <= 2`; retail still recomputes the slot pointer before the
+ *     frame loop and loads both handle words through r0. Retail keeps six zero registers (r19..r31) live across the loop and `i * 4` as an
  *     offset (ours strength-reduces it to a pointer); `opt_common_subs off` separates the zeros but costs more.
  *   - stage_part_break: retail loads the koware degrees before the argument registers and indexes the koware table
  *     with two `slwi 2`; a `f32*` table view gives the shifts but not the schedule.
@@ -546,8 +548,9 @@ static inline void stage_area_eft_assign(StageEftEntry** list_tbl, u8 mapno, u8 
         count = 1;
         ids[0] = id;
     }
-    for (i = 2; i < list[i].limit; i++) {
-        if (list[i].enabled != 0) {
+    list += 2;
+    for (i = 2; i < list->limit; i++, list++) {
+        if (list->enabled != 0) {
             id = eft_pro_slot_assign(1, 1, mapno, areano, i);
             if (id == 0xFF) {
                 for (i = 0; i < count; i++)
@@ -1066,12 +1069,15 @@ extern "C" void* stage_map_group_get(u8 id)
 /* Loads area `areano` of map `mapno` into slot `slot`: its model files, the play-mode tables and its effect slots. */
 extern "C" void stage_area_load(u8 slot, u8 mapno, u8 areano)
 {
-    StageElem* files = ((StageGroup*)stage_map_group_get(mapno))->elems[areano];
-    StageEftEntry** list_tbl;
+    StageGroup* group;
     StageEftEntry* list;
-    u8 ids[0x28];  /* size from retail's 0x60-byte frame (approximate) */
     s32 i;
+    u8 ids[0x28];  /* size from retail's 0x60-byte frame (approximate) */
+    StageElem* files;
+    StageEftEntry** list_tbl;
 
+    group = (StageGroup*)stage_map_group_get(mapno);
+    files = group->elems[areano];
     if (files->size != 0)
         stage_area_model_load_req(files->name, files->size, slot, mapno, areano, 0);
     if (files->size2 != 0)
@@ -1230,6 +1236,7 @@ extern "C" void stage_area_models_seat(void)
     EftResFileHandle mdl2;
     EftResFileHandle res2;
     struct _g3d_work* work;
+    StageChar* chr;
 
     if (w->cur_slot == -1)
         return;
@@ -1261,8 +1268,9 @@ extern "C" void stage_area_models_seat(void)
             stage_area_joint_visibility_set(w, w->chars[i], i);
             for (frame = 0; frame < w->chars[i]->anim_count; frame++)
                 w->chars[i]->chr.frame_init(frame, frame, 0.0f, 0, 1.0f);
-            res.data_0x00 = (u32)w->chars[i]->chr.field_0x114.mpData;
-            mdl.data_0x00 = w->chars[i]->chr.field_0x110.handle;
+            chr = w->chars[i];
+            res.data_0x00 = (u32)chr->chr.field_0x114.mpData;
+            mdl.data_0x00 = chr->chr.field_0x110.handle;
             if (nw_res_anm_work_num(mdl, res, 1, &work) == 0) {
                 w->anims[i] = 0;
             } else {
@@ -1276,12 +1284,8 @@ extern "C" void stage_area_models_seat(void)
             w->anims[i] = 0;
             if (i == 1) {
                 if (w->mapno == 7 || w->mapno == 18) {
-                    switch (w->areano) {
-                    case 1:
-                    case 2:
-                    case 3:
+                    if ((u8)(w->areano - 1) <= 2) {
                         w->flags = 1;
-                        break;
                     }
                 } else {
                     w->flags = 0;

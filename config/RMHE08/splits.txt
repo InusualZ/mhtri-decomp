@@ -4244,14 +4244,14 @@ homebutton/hbm_anim_record.cpp:
 homebutton/hbm_value.cpp:
 	.text       start:0x80558EB4 end:0x8055EAF0
 	.ctors      start:0x8056F410 end:0x8056F414
-	.data       start:0x80651568 end:0x80652340
+	.data       start:0x80651568 end:0x80652310
 	.sbss       start:0x80795A70 end:0x80795A78
 	.sdata2     start:0x8079D6D0 end:0x8079D718
 
 homebutton/hbm_hermite.cpp:
 	.text       start:0x8055EAF0 end:0x8055F728 align:16
 	.ctors      start:0x8056F414 end:0x8056F418
-	.data       start:0x80652340 end:0x80652530
+	.data       start:0x80652310 end:0x80652530
 	.sbss       start:0x80795A78 end:0x80795A90
 	.sdata2     start:0x8079D718 end:0x8079D738
 

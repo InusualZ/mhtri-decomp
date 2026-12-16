@@ -15,6 +15,13 @@
 struct HkbManager;
 struct MEMAllocator;
 class HkbKeyboardBase;
+class HkbKeyboard;
+class HkbCellphoneKeypad;
+class HbmKbTextWidget;
+class HbmKbPredictWidget;
+class HbmKbList;
+class HbmKbChild;
+class HbmTextBufferSet;
 class HbmAnimPanel;
 class SysKbdPart;
 class SysKbdLayoutPart;
@@ -243,7 +250,7 @@ public:
  * size: 0x1A08 (approximation: the members reached) */
 class SysKbdPanelView {
 public:
-    /* slot +0x008 */ virtual void v_0x008();
+    /* slot +0x008 */ virtual ~SysKbdPanelView();
     /* slot +0x00C */ virtual void v_0x00C();
     /* slot +0x010 */ virtual void v_0x010();
     /* slot +0x014 */ virtual void v_0x014();
@@ -343,7 +350,7 @@ public:
  * (approximation: only the vptr is touched) */
 class SysKbdInputView {
 public:
-    /* slot +0x008 */ virtual void v_0x008();
+    /* slot +0x008 */ virtual ~SysKbdInputView();
     /* slot +0x00C */ virtual void v_0x00C();
     /* slot +0x010 */ virtual void v_0x010();
     /* slot +0x014 */ virtual void v_0x014();
@@ -391,7 +398,7 @@ public:
     /* slot +0x088 */ virtual void v_0x088();
     /* slot +0x08C */ virtual void v_0x08C();
     /* slot +0x090 */ virtual void v_0x090();
-    /* slot +0x094 */ virtual void v_0x094();
+    /* slot +0x094 */ virtual ~SysKbdCancelView();
     /* slot +0x098 */ virtual void v_0x098();
     /* slot +0x09C */ virtual void v_0x09C();
     /* slot +0x0A0 */ virtual void cancel();
@@ -414,15 +421,15 @@ public:
 
     /* +0x04 */ MEMAllocator* mAllocator;
     /* +0x08 */ nw4r::lyt::ResourceAccessor* mResources;
-    /* +0x0C */ u32 field_0x0C;
+    /* +0x0C */ HbmTextBufferSet* mTextBuffers;
     /* +0x10 */ SysKbdInputView* mInput;
-    /* +0x14 */ HkbKeyboardBase* mSoftKeyboard;
-    /* +0x18 */ SysKbdSlidePart* mSlidePart;
-    /* +0x1C */ SysKbdPanelView* mPanel;
-    /* +0x20 */ SysKbdPredictPart* mPredictPart;
-    /* +0x24 */ SysKbdCancelView* mCanceller;
-    /* +0x28 */ SysKbdPart* mAuxPart;
-    /* +0x2C */ HbmAnimPanel* mList;
+    /* +0x14 */ HkbKeyboardBase* mKeyboard;
+    /* +0x18 */ HkbCellphoneKeypad* mKeypad;
+    /* +0x1C */ SysKbdPanelView* mTextWidget;
+    /* +0x20 */ HbmKbPredictWidget* mPredictWidget;
+    /* +0x24 */ SysKbdCancelView* mToolbar;
+    /* +0x28 */ HbmKbChild* mSelector;
+    /* +0x2C */ HbmAnimPanel* mSignPanel;
     /* +0x30 */ SysKbdHandlerBase* mHandler;
     /* +0x34 */ s32 field_0x34;
     /* +0x38 */ s32 field_0x38;
@@ -471,30 +478,30 @@ public:
     /* slot +0x048 */ virtual void v_0x048();
     /* slot +0x04C */ virtual void setStandardScreen(s32 standard);
     /* Sets the text panel writer's candidate mode. */
-    /* slot +0x050 */ virtual void setCandidateMode(bool mode) { mPanel->mWriter.setCandidateMode(mode); }
+    /* slot +0x050 */ virtual void setCandidateMode(bool mode) { mTextWidget->mWriter.setCandidateMode(mode); }
     /* slot +0x054 */ virtual void v_0x054();
     /* slot +0x058 */ virtual void v_0x058();
     /* slot +0x05C */ virtual void v_0x05C();
     /* slot +0x060 */ virtual void v_0x060();
     /* slot +0x064 */ virtual void v_0x064();
     /* Returns the text panel. */
-    /* slot +0x068 */ virtual SysKbdPanelView* getPanel() { return mPanel; }
+    /* slot +0x068 */ virtual SysKbdPanelView* getPanel() { return mTextWidget; }
     /* slot +0x06C */ virtual void v_0x06C();
     /* Returns the key input object. */
     /* slot +0x070 */ virtual SysKbdInputView* getInput() { return mInput; }
     /* slot +0x074 */ virtual void v_0x074();
     /* Returns the soft keyboard. */
-    /* slot +0x078 */ virtual HkbKeyboardBase* getSoftKeyboard() { return mSoftKeyboard; }
+    /* slot +0x078 */ virtual HkbKeyboardBase* getSoftKeyboard() { return mKeyboard; }
     /* slot +0x07C */ virtual void v_0x07C();
     /* slot +0x080 */ virtual void v_0x080();
     /* slot +0x084 */ virtual void v_0x084();
     /* Returns the candidate list. */
-    /* slot +0x088 */ virtual HbmAnimPanel* getList() { return mList; }
+    /* slot +0x088 */ virtual HbmAnimPanel* getList() { return mSignPanel; }
     /* slot +0x08C */ virtual void v_0x08C();
     /* slot +0x090 */ virtual void v_0x090();
     /* slot +0x094 */ virtual void v_0x094();
     /* Returns the object that cancels the input. */
-    /* slot +0x098 */ virtual SysKbdCancelView* getCanceller() { return mCanceller; }
+    /* slot +0x098 */ virtual SysKbdCancelView* getCanceller() { return mToolbar; }
     /* slot +0x09C */ virtual void v_0x09C();
     /* slot +0x0A0 */ virtual void v_0x0A0();
     /* slot +0x0A4 */ virtual void v_0x0A4();

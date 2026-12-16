@@ -1,5 +1,5 @@
 ---
-id: 353
+id: 367
 title: Check the type of a comparison result after mismatched loops
 status: works
 problem: Two scans match in size and control flow but assign their counters and array bases to different saved registers.
@@ -9,7 +9,7 @@ demo:
 related: [282]
 ---
 
-# 353. Check the type of a comparison result after mismatched loops
+# 367. Check the type of a comparison result after mismatched loops
 
 In `eft_slot_unbound_step`, the first register difference appears at
 +0xC8, where retail clears r23 and the candidate clears r27. The next

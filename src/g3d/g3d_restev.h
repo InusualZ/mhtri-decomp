@@ -10,7 +10,7 @@ struct ResHandle;
 extern "C" {
 /* The tev block's 0x200-byte copy to an aligned destination (returns the copy's handle word) and its
  * data-cache store (`flag` != 0: with sync); each takes the resource's one-word handle. */
-u32 res_tev_copy_to(struct ResHandle* pSelf, void* pDst); /* untyped: byte range */
+struct ResHandle res_tev_copy_to(struct ResHandle* pSelf, void* pDst); /* untyped: byte range */
 void res_tev_dc_store(struct ResHandle* pSelf, s32 flag);
 }
 

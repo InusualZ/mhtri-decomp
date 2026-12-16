@@ -23,7 +23,7 @@
  *   `put_message_window`, `menu_select_window_draw`, `menu_choice_window_draw`, `menu_entry_window_draw`,
  *   `menu_pad_map_set`, `menu_yes_no_draw`, `draw_sprite_blink` (alpha scaled by `cockpit_blink_get`),
  *   `menu_item_pages_resort` (re-sorts the pages and re-points the pick and the selected slot), `MenuRowLayout`.
- * RESIDUALS. GetMenuFontColor: the same conditional-return merge (retail `bne` over a separate `blr`, ours `bnelr`, 108 B against 104 B); the pragma sweep does not move it.
+ * RESIDUALS. GetMenuFontColor: the same conditional-return merge (retail `bne` over a separate `blr`, ours `bnelr`, 108 B against 104 B); the pragma sweep does not move it. The inner test is written `if (b != 1) return 0xC3C3C3FF; return 0xF0F0F0FF;` (the F0 arm first, `beqlr`; +0.15 points against the else form's C3-first `bnelr`; `?:`, switch, color local and braces-less else measure equal or lower).
  * RESIDUALS. 9 rows below 100 %, register allocation or branch layout only:
  *  - `menu_list_fill`: retail keeps the call result unextended (`mr r28,r3`), the s8 prototype adds an `extsb` (index as
  *    s32/s16/u16/s8 all measured the same; u8/u32 move it to `clrlwi`/`extsb`); `self` and the record pointer in r29/r30 swapped, each `id` extension before the record test (an `s32 id` with `(s8)` casts at the compares measures worse);
@@ -32,8 +32,9 @@
  *  - `GetMenuFontColor`: retail keeps the inner `if (b == 1)` as `bne` + `blr`, MWCC folds it into a conditional return;
  *  - `menu_choice_window_draw`, `menu_entry_window_draw`: retail tests the entry colour with `beq` over a `b`, ours one
  *    `bne` (4 B each), plus register order;
- *  - `draw_sprite_blink`: retail loads the colour word into r3 and masks it after the multiply, ours masks first (the
- *    operand order and a separate local measured the same);
+ *  - `draw_sprite_blink`: the scaled byte is its own `u16` and the high part is cleared in place and re-added
+ *    (`color &= 0xFFFFFF00; color += scaled`: 94.05 -> 99.76); only the `mullw` operand order differs (retail
+ *    `byte * alpha`, ours `alpha * byte`; swapping the product, a `u32` scaled and an `s32` alpha measured equal or worse);
  *  - `item_pairs_shell_sort`, `put_message`: register allocation only.
  *  - `.data` is 0x190 against 0x18C and `.sdata` 7 against 16 B: one object cannot reproduce the two TUs above (the
  *    second `"%s"` copy and the 4-mod-8 start of the first `.data` object).
@@ -2046,11 +2047,10 @@ s32 GetMenuFontColor(bool a, bool b, bool c, bool d)
         return 0x646464FF;
     }
     if (c == 1) {
-        if (b == 1) {
-            return 0xF0F0F0FF;
-        } else {
+        if (b != 1) {
             return 0xC3C3C3FF;
         }
+        return 0xF0F0F0FF;
     }
     if (b == 1) {
         return 0xE8A40FFF;
@@ -2095,7 +2095,9 @@ extern "C" void draw_sprite_blink(_SPR_DATA_* spr, const _mh_ivec2_* pos)
     u16 alpha = (s32)(120.0f * cockpit_blink_get()) + 136;
 
     set_blendmode(4, 1, 1);
-    spr->color = (spr->color & 0xFFFFFF00) + (u16)(((u8)spr->color * alpha) >> 8);
+    u16 scaled = ((u8)spr->color * alpha) >> 8;
+    spr->color &= 0xFFFFFF00;
+    spr->color += scaled;
     draw_sprite(*spr, pos);
     set_blendmode(4, 5, 1);
 }

@@ -31,6 +31,10 @@ statement on its own; a rewrite that turns an expression into a store and a relo
 cam->roll = d + key[-1].roll;`), `camera_follow_dive_ck` 98.54 -> 100 % (the ground height through a local before
 `300.0f + ground`). `.sdata2` byte-identical before and after.
 
+The same holds for an integer `mullw`: hud/cockpit_quest `quest_mark_draw` 99.80 -> 100 % with `u32 scaled = (u8)rec.color;
+scaled *= alpha;`. In menu/menu_message `draw_sprite_blink` the update fixes the `mullw` but moves the 16-bit narrowing (94.88 against
+99.76 %), so it is not kept there.
+
 **Example.**
 
 ```

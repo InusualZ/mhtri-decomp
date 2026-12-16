@@ -12,16 +12,22 @@
  *   GUESS: `EftModelCallback` and its `Attach` hook (the model object, an ICalcWorldCallback whose table is
  *   0x805A0360; the +0x18 slot runs right after the object is installed on the model).
  * RESIDUALS.
- *  - `EftModelCallback::ExecCallbackC`: the pose-blend loop's float scheduling;
- *  - `fn_801156A0`: register colouring and pool-order differences.
+ *  - `EftModelCallback::ExecCallbackC`: register colouring only (the loop counters and the saved copy of `src + 0xC`
+ *    take r18-r21 where retail has r20-r23; the `a` table word loads into r6 in both, `b` into r22 against r18);
+ *  - `fn_801156A0`: the model-table row pointer and the type byte swap `r3`/`r4`, plus pool-order differences.
  *   `.data`/`.sdata` are still declared, not emitted.
  *   Relocation names that differ from retail: pool constants, save helpers, `fn_8050131C`/`MTX34Zero`.
+ * SHAPES. `fn_801156A0` reads the matrix translation `z` (the extra float `mtx34_trans_get_c1` passes in f1) after the x and y adds, as retail loads it.
  * SHAPES. The model object is built with placement `new` over `operator new` (no landing pad, as retail), and its
  *   later stores go through `work->objects[i]` (retail reloads it).  Functions are defined in retail's address order.  u8 area stores take `get_now_areano()` uncast (a `(u8)`
  *   cast keeps a `clrlwi` under peephole off); type tests that retail compares signed are `(s32)` casts.
  *   `fn_8011661C` bumps its phase twice (`field_0x07++; field_0x07++;`: one `clrlwi` between the adds) and tests
  *   `--timer <= 0` first.
- * SHAPES. ExecCallbackC: `k` is u16 (counts 4..0x1A against a 0x1B bound, passed to a u32 parameter); the narrow loop counter measures closer to retail.
+ * FLAGS. `EftModelCallback::ExecCallbackC` takes a scoped `#pragma fp_contract off` (retail multiplies and adds with `fmuls`/`fadds`;
+ *   the `cflags_main` default fuses them into `fmadds`, +56 B against the 744 B target).
+ * SHAPES. ExecCallbackC: `k` is `u32`; the `a` table word is read in the `mtx34_blend` call; the half-sums are `(x + y) / 2.0f`; the
+ *   three `VEC3` locals are the ones retail constructs (the middle one holds the blended position) and the matrix temporaries are
+ *   declared `out`, `ma`, `mb`, `mc`; the scaled column is `m[i][2]`.
  * FLAGS. `fn_801156A0` takes a scoped `#pragma optimization_level 4` (932 B, the target size).
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): mtx34_trans_get_c1 (no direct call compiles against the owner header).
  */
@@ -334,9 +340,9 @@ extern "C" void fn_801156A0(_EFT* self)
             v.x *= -1.0f;
         }
         mulVecMat(&v, &work->mtx[i][0]);
-        z = work->mtx[i][0].m[2][3];
         work->mtx[i][0].m[0][3] += v.x;
         work->mtx[i][0].m[1][3] += v.y;
+        z = work->mtx[i][0].m[2][3];
         work->mtx[i][0].m[2][3] = z + v.z;
         mtx34_trans_get_c1(&work->mtx[i][0], &self->pos_0x18, z);
         work->models[i]->pos_0x04 = self->pos_0x18;
@@ -520,6 +526,8 @@ void EftModelCallback::Attach()
     }
 }
 
+#pragma push
+#pragma fp_contract off
 /* Places one eft021 model's pose from the shared offset tables. */
 void EftModelCallback::ExecCallbackC(nw4r::math::MTX34* mtx_arr, nw4r::g3d::ResMdl mdl,
                                      nw4r::g3d::FuncObjCalcWorld* pFuncObj)
@@ -527,27 +535,22 @@ void EftModelCallback::ExecCallbackC(nw4r::math::MTX34* mtx_arr, nw4r::g3d::ResM
     EftModelCallback* obj = this;
     _EFT* effect;
     nw4r::math::MTX34* dst;
-    nw4r::math::VEC3* a;
     nw4r::math::VEC3* b;
     _EFT_WORK_B* work;
     nw4r::math::MTX34* src;
-    u16 k;
+    u32 k;
     s32 group;
     s32 inner;
-    f32 f31 = 0.5f;
-    f32 f5;
-    f32 f4;
-    f32 f0;
 
     effect = obj->owner_0x04;
     work = (_EFT_WORK_B*)effect->work_0x38;
     nw4r::math::VEC3 scratch0;
-    nw4r::math::VEC3 scratch1;
+    nw4r::math::VEC3 pos;
     nw4r::math::VEC3 scratch2;
-    nw4r::math::MTX34 mc;
     nw4r::math::MTX34 out;
     nw4r::math::MTX34 ma;
     nw4r::math::MTX34 mb;
+    nw4r::math::MTX34 mc;
     nw4r::g3d::ResNode h0((void*)0);
     nw4r::g3d::ResNode h1((void*)0);
     s32 id0;
@@ -562,24 +565,24 @@ void EftModelCallback::ExecCallbackC(nw4r::math::MTX34* mtx_arr, nw4r::g3d::ResM
         mtx34_copy(&mb, &src[group + 1]);
         mtx34_copy(&mc, &src[group + 2]);
         for (inner = 0; inner < 6; inner++) {
-            a = lbl_805A0330[inner];
             b = lbl_805A0300[inner];
             id1 = (s32)mdl.GetResNode((u32)k).mpData;
             res_node_assign(&h1, &id1);
             dst = &mtx_arr[res_node_mtx_id_get(&h1)];
-            mtx34_blend(&out, &ma, &mb, a->x, a->y, 1);
-            out.m[0][3] *= lbl_805A0244[effect->type_0x02];
-            out.m[1][3] *= lbl_805A0244[effect->type_0x02];
-            out.m[2][3] *= lbl_805A0244[effect->type_0x02];
-            f5 = b->z * ((mb.m[0][3] + mc.m[0][3]) * f31) +
-                 (b->x * ((ma.m[0][3] + mb.m[0][3]) * f31) + mb.m[0][3] * b->y);
-            f4 = b->z * ((mb.m[1][3] + mc.m[1][3]) * f31) +
-                 (b->x * ((ma.m[1][3] + mb.m[1][3]) * f31) + mb.m[1][3] * b->y);
-            f0 = b->z * ((mb.m[2][3] + mc.m[2][3]) * f31) +
-                 (b->x * ((ma.m[2][3] + mb.m[2][3]) * f31) + mb.m[2][3] * b->y);
-            out.m[0][3] = f5;
-            out.m[1][3] = f4;
-            out.m[2][3] = f0;
+            mtx34_blend(&out, &ma, &mb, lbl_805A0330[inner]->x, lbl_805A0330[inner]->y, 1);
+            out.m[0][2] *= lbl_805A0244[effect->type_0x02];
+            out.m[1][2] *= lbl_805A0244[effect->type_0x02];
+            out.m[2][2] *= lbl_805A0244[effect->type_0x02];
+            pos.x = b->z * ((mb.m[0][3] + mc.m[0][3]) / 2.0f) +
+                 (b->x * ((ma.m[0][3] + mb.m[0][3]) / 2.0f) + mb.m[0][3] * b->y);
+            pos.y = b->z * ((mb.m[1][3] + mc.m[1][3]) / 2.0f) +
+                 (b->x * ((ma.m[1][3] + mb.m[1][3]) / 2.0f) + mb.m[1][3] * b->y);
+            pos.z = b->z * ((mb.m[2][3] + mc.m[2][3]) / 2.0f) +
+                 (b->x * ((ma.m[2][3] + mb.m[2][3]) / 2.0f) + mb.m[2][3] * b->y);
+            
+            out.m[0][3] = pos.x;
+            out.m[1][3] = pos.y;
+            out.m[2][3] = pos.z;
             mtx34_copy(dst, &out);
             k++;
             if (k >= 0x1B) {
@@ -588,6 +591,8 @@ void EftModelCallback::ExecCallbackC(nw4r::math::MTX34* mtx_arr, nw4r::g3d::ResM
         }
     }
 }
+
+#pragma pop
 
 /* Creates the effect's eft022 record at the current area. */
 void eft022_set(nw4r::math::VEC3* pos, u8 area)

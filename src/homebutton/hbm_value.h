@@ -88,6 +88,10 @@ class HbmSoundPlayer;
 struct HbmKeyAnim;
 class HbmKey;
 
+/* The text box the keyboard's text widgets lay their text in (.data 0x80652300). */
+extern const char hbmKbTextBoxName[];
+
+
 namespace nw4r {
 namespace lyt {
 class Pane;
@@ -101,11 +105,16 @@ class AnimTransform;
 class HbmComponent;
 class HbmPaneHandler;
 
-/* The component manager at the pane manager's +0x10 (the gui manager class of the band, tables 0x806582FC /
- * 0x80658358), as the slots the band calls.
- * size: 0x4 (approximation: only the vptr is touched) */
+/* The component manager at the pane manager's +0x10 (the gui manager class of the band, table 0x80658358 in
+ * homebutton/tiHKBManager.cpp's .data): its event handler, its allocator and its component list, then the slots the
+ * band calls.  The destructor is declared first and defined by that unit, so the table is only referenced.
+ * size: 0x18 */
 class HbmPaneLayout {
 public:
+    HbmPaneLayout(HbmEventHandler* handler, MEMAllocator* allocator) : mpHandler(handler), mpAllocator(allocator) {
+        nw4r::ut::List_Init(&mComponents, 8);
+    }
+
     /* slot +0x008 */ virtual ~HbmPaneLayout();
     /* slot +0x00C */ virtual void v_0x00C();
     /* slot +0x010 */ virtual void v_0x010();
@@ -127,7 +136,29 @@ public:
     /* slot +0x050 */ virtual void v_0x050();
     /* slot +0x054 */ virtual void setDrawInfo(nw4r::lyt::DrawInfo* drawInfo);
     /* slot +0x058 */ virtual void setEnable(s32 enable);
-}; /* size: 0x4 */
+
+    /* +0x04 */ HbmEventHandler* mpHandler;
+    /* +0x08 */ MEMAllocator* mpAllocator;
+    /* +0x0C */ nw4r::ut::List mComponents;
+}; /* size: 0x18 */
+
+/* The pane manager's component manager as `createRoot` builds it (table 0x806582FC in homebutton/tiHKBManager.cpp's
+ * .data; GUESS name): the base with a second list at +0x24.  Its first slot has no body here, so the table is only
+ * referenced.  size: 0x30 */
+class HbmPaneRoot : public HbmPaneLayout {
+public:
+    HbmPaneRoot(HbmEventHandler* handler, MEMAllocator* allocator)
+        : HbmPaneLayout(handler, allocator), field_0x18(NULL), field_0x20(NULL) {
+        nw4r::ut::List_Init(&mPanes, 8);
+    }
+
+    /* slot +0x008 */ virtual ~HbmPaneRoot();
+
+    /* +0x18 */ u32 field_0x18;
+    /* +0x1C */ u8 unused_0x1C[4];
+    /* +0x20 */ u32 field_0x20;
+    /* +0x24 */ nw4r::ut::List mPanes;
+}; /* size: 0x30 */
 
 /* The pane manager's cursor (embedded at its +0x8C): the last five panes it was pointed at, oldest first (the same
  * object as homebutton/hkb_keyboard.h's HkbRecentKeys, whose clear/push/getLast fill slots 0x08/0x0C/0x14 of its
@@ -187,8 +218,8 @@ public:
     /* slot +0x030 */ virtual u32 getHoldFrames(u32 channel, const char* name);
     /* slot +0x034 */ virtual void setInputActive(u8 active);
     /* slot +0x038 */ virtual void drawPane(const char* name);
-    /* slot +0x03C */ virtual void v_0x03C();
-    /* slot +0x040 */ virtual void v_0x040();
+    /* slot +0x03C */ virtual void setWideScreen();
+    /* slot +0x040 */ virtual void setStandardScreen();
     /* slot +0x044 */ virtual void v_0x044();
     /* slot +0x048 */ virtual void setCursorTarget(u32 target);
     /* slot +0x04C */ virtual void resetCursor();
@@ -237,17 +268,16 @@ public:
 }; /* size: 0x4 */
 
 /* The band's animated pane component (class table 0x8065184C in this unit's .data): its pane, its animation list
- * and its state.  Keys, buttons and the widgets' parts derive from it.  size: 0x30 */
+ * and its list link.  Keys, buttons and the widgets' parts derive from it and add their own state word at +0x2C.
+ * size: 0x2C */
 class HbmKey {
 public:
     HbmKey(nw4r::lyt::Pane* pane) : mpPane(pane), mpCurAnim(NULL), mpListener(NULL) {
         nw4r::ut::List_Init(&mAnims, 0x10);
-        mState = 0;
     }
 
     HbmKey(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : mpPane(pane), mpCurAnim(NULL), mpListener(listener) {
         nw4r::ut::List_Init(&mAnims, 0x10);
-        mState = 0;
     }
 
     /* slot +0x008 */ virtual void reset();
@@ -269,8 +299,7 @@ public:
     /* +0x18 */ HbmKeyListener* mpListener;
     /* +0x1C */ nw4r::ut::Link mLink;
     /* +0x24 */ u8 unused_0x24[8];
-    /* +0x2C */ s32 mState;
-}; /* size: 0x30 */
+}; /* size: 0x2C */
 
 /* The fixed part of the keyboard's text buffer: its capacity, length, text storage, pending dead key and allocator.
  * size: 0x1C */

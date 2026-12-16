@@ -34,6 +34,7 @@
  * FLAGS. HbmAnimPanel::create: scoped `opt_loop_invariants off` + `opt_strength_reduction off` (97.98 -> 98.74, size equal).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: create: hoisted `j`, `pPart`,
  *   `numAnims`.
+ * SHAPES. HbmAnimPanel::create declares `numAnims` ahead of `pPart` (all 120 orders measured; the remaining rows are register colouring).
  */
 
 #include "types.h"
@@ -92,7 +93,7 @@ public:
  * its inline destructor (0x805576EC) are this unit's.  size: 0x34 */
 class HbmAnimPart : public HbmKey {
 public:
-    HbmAnimPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener) {}
+    HbmAnimPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener), mState(0) {}
 
     virtual void reset();
     virtual void setState(u32 state);
@@ -100,6 +101,7 @@ public:
     virtual void show();
     virtual s32 getType();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ s32 mType;
 }; /* size: 0x34 */
 
@@ -346,8 +348,8 @@ void HbmAnimPanel::create(MEMAllocator* allocator) {
     const char* group;
     u16 j;
     u16 i;
-    HbmAnimPart* pPart;
     u32 numAnims;
+    HbmAnimPart* pPart;
 
     HbmAnimPanelBase::create(allocator);
     HbmAnimPanelPaneHandler* pHandler =

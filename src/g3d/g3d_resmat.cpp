@@ -333,31 +333,39 @@ const ResMatTexCoordGenData& res_mat_tex_coord_gen_data(const ResMatTexCoordGen&
 }
 
 /* 0x80094674 (0x4C): copies the `ResMatPix` block's 0x20 bytes to `pDst`; returns the aligned handle. */
-extern "C" u32 res_mat_pix_copy_to(ResHandle* pSelf, u32 pDst) {
+extern "C" ResHandle res_mat_pix_copy_to(ResHandle* pSelf, u32 pDst) {
     detail::Copy32ByteBlocks((void*)pDst, (void*)reinterpret_cast<const ResMatPix*>(pSelf)->ptr(), 0x20);
 
-    return (u32)ResMatPix((void*)pDst).mpData;
+    ResHandle result;
+    result.mpData = ResMatPix((void*)pDst).mpData;
+    return result;
 }
 
 /* 0x800946C0 (0x4C): copies the `ResMatTevColor` block's 0x80 bytes to `pDst`; returns the aligned handle. */
-extern "C" u32 res_mat_tev_color_copy_to(ResHandle* pSelf, u32 pDst) {
+extern "C" ResHandle res_mat_tev_color_copy_to(ResHandle* pSelf, u32 pDst) {
     detail::Copy32ByteBlocks((void*)pDst, (void*)reinterpret_cast<const ResMatTevColor*>(pSelf)->ptr(), 0x80);
 
-    return (u32)ResMatTevColor((void*)pDst).mpData;
+    ResHandle result;
+    result.mpData = ResMatTevColor((void*)pDst).mpData;
+    return result;
 }
 
 /* 0x8009470C (0x4C): copies the `ResMatIndMtxAndScale` block's 0x40 bytes to `pDst`; returns the aligned handle. */
-extern "C" u32 res_mat_ind_mtx_copy_to(ResHandle* pSelf, u32 pDst) {
+extern "C" ResHandle res_mat_ind_mtx_copy_to(ResHandle* pSelf, u32 pDst) {
     detail::Copy32ByteBlocks((void*)pDst, (void*)reinterpret_cast<const ResMatIndMtxAndScale*>(pSelf)->ptr(), 0x40);
 
-    return (u32)ResMatIndMtxAndScale((void*)pDst).mpData;
+    ResHandle result;
+    result.mpData = ResMatIndMtxAndScale((void*)pDst).mpData;
+    return result;
 }
 
 /* 0x80094758 (0x4C): copies the `ResMatTexCoordGen` block's 0xA0 bytes to `pDst`; returns the aligned handle. */
-extern "C" u32 res_mat_tex_coord_gen_copy_to(ResHandle* pSelf, u32 pDst) {
+extern "C" ResHandle res_mat_tex_coord_gen_copy_to(ResHandle* pSelf, u32 pDst) {
     detail::Copy32ByteBlocks((void*)pDst, (void*)reinterpret_cast<const ResMatTexCoordGen*>(pSelf)->ptr(), 0xA0);
 
-    return (u32)ResMatTexCoordGen((void*)pDst).mpData;
+    ResHandle result;
+    result.mpData = ResMatTexCoordGen((void*)pDst).mpData;
+    return result;
 }
 
 /* 0x800947A4 (0xC4): returns texture map `id`'s object, or NULL. */

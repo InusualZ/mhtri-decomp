@@ -22,19 +22,22 @@
  *   classes HkbContextView, HkbTextSink, HbmKeyView, HbmSoundPlayer and HbmComponent name only the slots this
  *   file calls.  getMode and isHalfWidth of HkbKeyboardBase are inline; their kept copies sit in
  *   menu/menu_sysmsg.cpp's range (0x804534B0, 0x80452C08).
- * RESIDUALS. 0x8053658C/0x805365D4/0x805365DC/0x80536DB8: weak out-of-line copies of inline virtual accessors that the vtables of
+ * RESIDUALS. 0x8053658C/0x805365DC/0x80536DB8: weak out-of-line copies of inline virtual accessors that the vtables of
  *   homebutton/hbm_text_panel.cpp (0x8064EE00, 0x8064F044), hbm_kb_widget.cpp, hbm_kb_event.cpp, hbm_kb_list.cpp, hbm_value.cpp and
  *   hbm_kb_cursor.cpp point at; this object holds no relocation to them (callers.py --pointers), so the link order, not a use here,
  *   gives them this range; they need the owners' class models first.
- * RESIDUALS. unwritten: 0x8053658C, 0x805365D4, 0x805365DC, 0x80536DB8 (88 bytes; the linker folds identical weak inline accessors, so each
- *            of these is shared by the vtables of several unrelated classes - 0x805365D4 `lbz r3,0x17E8(r3)` by HbmKbPredictWidget's
- *            table and two hbm_value tables, 0x805365DC `lwz r3,0x20(r3)` by SysKbdView's and one hbm_value table, 0x80536DB8
+ * RESIDUALS. 0x805365D4 is HbmKbWidgetPrimary::isPredicting (`lbz r3,0x17E8(r3)`), the weak copy of homebutton/hbm_kb_widget.h's
+ *   inline accessor; the widget's tables are the only ones that point at it.
+ * RESIDUALS. unwritten: 0x8053658C, 0x805365DC, 0x80536DB8 (80 bytes; the linker folds identical weak inline accessors, so each
+ *            of these is shared by the vtables of several unrelated classes - 0x805365DC `lwz r3,0x20(r3)` by SysKbdView's and one hbm_value table, 0x80536DB8
  *            `lbz r3,4(r3)` by HbmKbList, HbmKbListBase and HbmKbToolbar, 0x8053658C by HbmKbTextWidget, HbmKbTextPanel and two
  *            more - so no single class owns the copy and the evidence does not say which TU's inline emitted it first): inline accessors of band classes
  *   (homebutton/hbm_text_panel.cpp's panel and three widget classes) emitted here first; their classes are not modelled.
  * RESIDUALS. HkbKeyboardBase::updateView (0x805366D0): the notification buffers sit at 0x9/0x8 (retail 0xc/0x8, event at 0x10 against
  *   our 0xc); no declaration order or scope moves them. The merged lamp call comes from `do { switch (..) {..default: continue;}
  *   sendEvent(); } while (0)`.
+ * RESIDUALS. onPaneEvent: the one-shot shift toggle `bShift ^= 1` extracts and reinserts the bit where retail does `xori` +
+ *   an unshifted `rlwimi` on the flag word; only a hand-written mask update reproduces it, which is not kept.
  * RESIDUALS. findCommandByName: the loop index and the scaled offset swap r30/r31; createKeys: retail keeps only the
  *   key kind 1 in a register (ours also 2); HkbRecentKeys::push: retail strength-reduces the second half of the
  *   shift loop through r3+8; HkbKeyButton::HkbKeyButton: retail stores the vptr after the three argument fields.

@@ -18,9 +18,9 @@
  *   light_obj_is_specular_light/light_obj_is_point_light/light_obj_is_directional (0x80077D4C/0x80077D64/
  *   0x80077DD8), vec3_negate (0x80077DBC),
  *   mtx34_set (0x80077DF0, MTX34's twelve-float constructor), g3d_draw_res_mdl_directly (0x800793A4, nw4r's
- *   DrawResMdlDirectly; its consumers call the C name) and DrawResMdlReplacement's field names.  fn_80077E34,
- *   fn_80077E64 and fn_80078904 (ResMdl's copy constructor and ResNode::IsVisible) keep their stems because
- *   `g3d/g3d_scnmdl.cpp` calls them by those names (g3d-draw#14).
+ *   DrawResMdlDirectly; its consumers call the C name) and DrawResMdlReplacement's field names.  fn_80078904
+ *   (ResNode::IsVisible) keeps its stem because `g3d/g3d_scnmdl.cpp` calls it by that name (g3d-draw#14).  ResMdl's
+ *   copy constructor (0x80077E34) and ResCommon<ResMdlData>'s (0x80077E64) are members, named by their manglings.
  * RESIDUALS. sort: the first/last/i registers differ (r27/r28/r29
  *   for retail's r28/r29/r26); sort and __sort recompute the /12 reciprocal once more than retail (one `subi`).  The handle assignments call this TU's own copies where retail calls other units' (res_node_assign,
  *   res_mat_misc_copy_ctor): relocation names only.  The ResCommon<T>::operator= instances come out at the end of
@@ -127,7 +127,6 @@ extern "C" {
 s32 light_obj_is_specular_light(const nw4r::g3d::LightObj* pLObj);
 s32 light_obj_is_point_light(const nw4r::g3d::LightObj* pLObj);
 s32 light_obj_is_directional(const nw4r::g3d::LightObj* pLObj);
-void fn_80077E64(s32* pDst, s32* pSrc);
 void SetupDraw1Mat1ShpSwap(nw4r::g3d::Draw1Mat1ShpSwap* pSwap, nw4r::g3d::DrawResMdlReplacement* pRep, u32 idx);
 u32 fn_80078608(s32* pDst, s32* pSrc);
 }
@@ -293,17 +292,6 @@ void mtx34_set(Mtx34* dst, f32 m00, f32 m01, f32 m02, f32 m03, f32 m10, f32 m11,
     dst->m[2][1] = m21;
     dst->m[2][2] = m22;
     dst->m[2][3] = m23;
-}
-
-/* 0x80077E34 (0x30): copy-constructs a model handle (this unit's copy, which `g3d/g3d_scnmdl.cpp` calls too). */
-s32 fn_80077E34(s32 pOut, void* pIn) { /* untyped: opaque handle - the source ResMdl */
-    fn_80077E64((s32*)pOut, (s32*)pIn);
-    return pOut;
-}
-
-/* 0x80077E64 (0xC): copies the handle word. */
-void fn_80077E64(s32* pDst, s32* pSrc) {
-    *pDst = *pSrc;
 }
 
 /* 0x80077E70 (0x540): points the swap's handles at the replacement's blocks for material `idx` (a null handle where

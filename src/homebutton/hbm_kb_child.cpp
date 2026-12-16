@@ -35,6 +35,8 @@
  * FLAGS. HbmKbChild::create: scoped `opt_loop_invariants off` + `opt_strength_reduction off` (97.70 -> 98.56, size equal).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: create: hoisted `j`, `pPart`,
  *   `numAnims`.
+ * SHAPES. HbmKbChild::create declares `j`, `group`, `i`, `numAnims`, `pPart` in that order (a sweep of all 120 orders of
+ *   the five locals; the part pointer and the animation count colour the loop like retail's r18-r23 except the last pair).
  */
 
 #include "types.h"
@@ -75,14 +77,15 @@ struct HbmKbChildKeyCode {
  * of its inline destructor (0x80555F5C) are this unit's.  size: 0x34 */
 class HbmKbChildPart : public HbmKey {
 public:
-    HbmKbChildPart(nw4r::lyt::Pane* pane) : HbmKey(pane) {}
-    HbmKbChildPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener) {}
+    HbmKbChildPart(nw4r::lyt::Pane* pane) : HbmKey(pane), mState(0) {}
+    HbmKbChildPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener), mState(0) {}
 
     virtual void reset();
     virtual void setState(u32 state);
     virtual ~HbmKbChildPart() {}
     virtual u32 getType();
 
+    /* +0x2C */ s32 mState;
     /* +0x30 */ u32 mType;
 }; /* size: 0x34 */
 
@@ -186,11 +189,11 @@ HbmKbChildPaneHandler::~HbmKbChildPaneHandler() {}
 /* 0x80555C34 (0x328): Creates the pane handler and the pane manager, hides the root, and creates one part per key with
  * its animations. */
 void HbmKbChild::create(MEMAllocator* allocator) {
-    const char* group;
     u16 j;
+    const char* group;
     u16 i;
-    HbmKbChildPart* pPart;
     u32 numAnims;
+    HbmKbChildPart* pPart;
 
     HbmKbChildBase::create(allocator);
     HbmKbChildPaneHandler* pHandler =

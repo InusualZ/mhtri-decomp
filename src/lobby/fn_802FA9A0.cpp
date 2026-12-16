@@ -24,19 +24,23 @@
  * RESIDUALS. lb_barter_stock_add: retail advances one `page` pointer (`addi r3,r3,0x454`) across the four tail tests; ours folds the
  *   offsets into `work` (a `page++` pointer measures the same, a counted loop is unrolled by two: 94.9 %, 208 B; with `page++` in the loop header 96.0 %: the first compare is
  *   folded and the pointer is advanced after it).
- * RESIDUALS. Every row is written; 12 rows are short of 100:
- *   - lb_barter_step: the tab switch is lowered as an unsigned range test then a signed `cmpwi 2` in retail (ours a
- *     signed binary search), and `3 - (ok == 0)` is `neg`+`addi` there (ours `subfic`);
+ * RESIDUALS. Every row is written; 11 rows are short of 100:
+ *   - lb_barter_step: the tab switch is on `(u32)tab` (retail's unsigned range test; ours then tests case 2 with `cmplwi`
+ *     where retail has a signed `cmpwi 2`); the tab count is `ok == 0 ? 2 : 3` in a local (retail's `neg`+`addi`, one call
+ *     before `lb_cmd_repeat_get`); the ready byte stored from `lb_barter_settle_ok_ck` keeps its `clrlwi` before the `stb`
+ *     (peephole off; a `u8` return type closes the row but adds a `clrlwi` to lb_barter_tabs_draw's caller, an `s32`/`u8`
+ *     `now` local and `(u8)` casts measure lower);
  *   - lb_barter_cart_slot_find: retail returns a first-loop hit through the function's single exit (ours its own
  *     `mr r3`); the shape needs a jump rule 8 forbids;
  *   - lb_kujira_day_step, lb_barter_stock_add, lb_barter_page_fill, lb_barter_price_scale, lb_barter_refs_kind_build,
- *     lb_barter_settle, lb_barter_page_fill_kind, lb_barter_open: register colouring or operand order only;
+ *     lb_barter_settle, lb_barter_open: register colouring or operand order only;
  *   - eft036_move: retail tests kind 2 with a signed `cmpwi` after an unsigned range test (ours `cmplwi`, the switch is
  *     on `(u32)kind`), the player record pointer is r23 where ours is r24, and the three `get_camera_*` return
  *     temporaries sit above `pos`/`offset` in retail's frame.
  *   MWCC emits the `__sinit` at the end of `.text` where retail has it at 0x802FF180 (the end of the em023 TU).
  *   flipcheck: `.rodata`/`.data`/`.sdata`/`.sdata2` claimed, not emitted (reached through `extern` declarations: one
  *   source cannot lay the TUs' pools out in retail order); `.text` order differs at the `__sinit`.
+ * SHAPES. `lb_barter_page_fill_kind` steps `ref`, `out`, `i` in that order in the `for` header (retail's increment order).
  * SHAPES. The six id-table predicates take a `u32` and narrow it in a temporary.  The eft036 steps keep the
  *   dispatcher's `_ENEMY_WORK*` parameter and view it as the `_EFT` it is.  `light_point_scale_set` takes its float
  *   before the flag byte, and the two `lb_npc_talk_ok_*` results are compared unsigned.  In em023 a one-value test
@@ -3209,7 +3213,7 @@ s32 lb_barter_step(LbBarterWork* work, u8* mask) {
     switch (work->step_0x001) {
     case 0:
         if (lb_cmd_pressed_ck(0x10) != 0) {
-            switch (work->tab_0x030) {
+            switch ((u32)work->tab_0x030) {
             case 0:
             case 1:
                 lb_barter_page_fill(work, 0);
@@ -3244,8 +3248,8 @@ s32 lb_barter_step(LbBarterWork* work, u8* mask) {
                 sysSE_req(1);
             }
         } else if (lb_cmd_repeat_ck(3) != 0) {
-            work->tab_0x030 = menu_cursor_step(work->tab_0x030, 3 - (lb_barter_settle_ok_ck(work) == 0),
-                                               lb_cmd_repeat_get(), 1, 2);
+            s32 tabs = lb_barter_settle_ok_ck(work) == 0 ? 2 : 3;
+            work->tab_0x030 = menu_cursor_step(work->tab_0x030, tabs, lb_cmd_repeat_get(), 1, 2);
             lb_barter_refs_build(work, mask);
         }
         break;
@@ -3535,7 +3539,7 @@ void lb_barter_page_fill_kind(LbBarterWork* work, s16 page) {
     } else {
         srcs = lb_barter_src_b[work->kind_0x008];
     }
-    for (i = 0; i < 5; i++, ref++, out++) {
+    for (i = 0; i < 5; ref++, out++, i++) {
         if (ref->index_0x00 == 0xFFFF) {
             break;
         }

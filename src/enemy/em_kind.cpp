@@ -14,11 +14,12 @@
  *   and the `Pl/pl_act.cpp` callees `pl_act6_52_54_61_62_ck`/`pl_act6_class_ck` (registry proposals).
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_any_player_seen_ck (no direct call compiles against the owner declaration (em001_prog)); fn_801409C8 (no direct call compiles against the owner declaration (em_kind)); fn_8013BDE4 (direct call regresses fn_8013BDE4 100.00 -> 99.35).
  * RESIDUALS. Every row is written.
- *  - `fn_8013BE60` (+16 B): the in-loop exits (`return result`) each reload the result where retail branches to one
- *    shared `lha` (a goto shape, rule 8); this size difference shifts every later function, so it blocks a flip;
+ *  - `fn_8013BE60` (+12 B): the exits inside the `in[1]` switch (`return result`) each reload the result where retail
+ *    branches to one shared `lha` (a goto shape, rule 8; the mismatched-id exit is a `break` out of the loop and
+ *    does share it; an `if` chain in place of the switch, with or without the one-case `sub` switch, scores 88 and 84);
+ *    this size difference shifts every later function, so it blocks a flip;
  *  - `fn_80140778`: retail adds the recursive offset to `pos` before it sign-extends it for `in` and keeps one more
- *    register free; `fn_8013C7E0`: retail stores the first `em_area_next` answer (`stb r3`) and then narrows it
- *    into r30 (`clrlwi r30,r3,24`), ours copies it (`mr r30,r3`) first (a `u8`/`s32` local and chained assignments measure equal or worse);
+ *    register free;
  *  - `fn_8013CAA0`: retail re-narrows the table byte it passes to `fn_8013AB74` (`clrlwi`);
  *  - `fn_8013C57C`, `fn_8013FD98`, `fn_80140354`, `fn_801406E0`,
  *    `fn_80140E48`, `fn_80140FB0`: register allocation only;
@@ -28,6 +29,7 @@
  *   `em_common.cpp`'s `em_hook_get` reads it too.
  * SHAPES. em_prog_partner_cond_ck keeps the case 8 partner pointer at function scope. The two
  *   motion checks share ainpc_w in r29. A case-local pointer uses r28 instead.
+ * SHAPES. `fn_8013C7E0` case 2 stores the `em_area_next` answer to the field and reads `current` back from it.
  * SHAPES. `#pragma peephole off` from the first interpreter body to the end of the file (back on around
  *   `fn_8013C7E0`, measured per function), `#pragma fp_contract off` up to the run driver (docs/enemy.md), and
  *   `#pragma optimization_level 4` around `fn_8013BE60` and `fn_801408B4`: only level 4 lowers a two-value `switch`
@@ -452,7 +454,7 @@ s16 fn_8013BE60(_ENEMY_WORK* self, u8* in, u8 id, u8 sub, s16 value) {
                 in += step;
             } else {
                 fn_80140AF8(self, 0, 0);
-                return result;
+                break;
             }
             switch (sub) {
             default:
@@ -740,8 +742,8 @@ void fn_8013C7E0(_ENEMY_WORK *self, u8 *in) {
         if (preset == 253) {
             preset = self->field_0x1FF;
         }
-        current = em_area_next(self, self->area_no, preset);
-        self->field_0x9F7 = current;
+        self->field_0x9F7 = em_area_next(self, self->area_no, preset);
+        current = self->field_0x9F7;
         self->field_0x9F8 = preset;
         while ((u8)current != preset) {
             if (em_area_allowed_ck(self, self->field_0x1E0, (u8)current) == 1) {

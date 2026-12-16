@@ -18,7 +18,7 @@ s32 pollBootLoad(void);
 
 void startAccountLoad(void);
 
-s32 pollAccountLoad(s16 frame);
+s32 pollAccountLoad(void);
 
 /* 0x8044F520 - the lobby mailbox inside the lobby state block (+0x1FC4); `Network/net_session_close.cpp`
  * appends received mail to it (GUESS name: the body returns that address).  `NetMailBox` is that consumer's. */

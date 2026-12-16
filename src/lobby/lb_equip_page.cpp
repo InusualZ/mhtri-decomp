@@ -74,7 +74,10 @@
  * RESIDUALS. pl_rig_model_color_set: regsim's EXACT plan gives the `slot * 2` index temp (@5396) its own local, kept
  *            in saved r30 across the first setMatColor; the 2-D `color_mat_0x9CD[slot]` indexing has no source
  *            spelling that names it.
- * RESIDUALS. pl_rig_slot_bind, pl_rig_model_setup: regsim plans need an unnamed temporary declared as a local (the
+ * SHAPES. lb_ship_box_grid_draw picks the hold list into `list` and forms `cells = list + first` (retail adds into a fresh register).
+ * RESIDUALS. lb_ship_box_grid_draw: the `ship * 2` index and `cells` take r30/r29 where retail has r29/r30 (declaration orders measured equal or lower).
+ * SHAPES. pl_rig_slot_bind passes `strlen(pl_rig_node_cl)` straight to `memcmp` (a `len` local colours r30/r31 the other way round).
+ * RESIDUALS. pl_rig_slot_bind (second loop's `node` takes r31 where retail reuses r29), pl_rig_model_setup: regsim plans need an unnamed temporary declared as a local (the
  *            tool refuses: the temporary is not a local plus field offset); register colouring is the only difference.
  * FLAGS. `pl_rig_model_move` takes a scoped `#pragma opt_lifetimes off`.
  * SHAPES. `pl_rig_kind0_pose` uses an inline helper and a single-pass loop (idea 345) to share the charge scale
@@ -82,7 +85,7 @@
  *   its own call. The helper restores the retail size (1452 B from 1400 B) and all 95 instruction relocations.
  * SHAPES. `pl_rig_model_move` declares `i` before `flag` (declaration-order hill climb).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: pl_rig_hair_parts_map: hoisted
- *   `len` | pl_rig_slot_bind: hoisted `len`, `mdl` | lb_ship_holds_fill: hoisted `roll`, `cell`, `rolls`, `order`,
+ *   `len` | pl_rig_slot_bind: hoisted `mdl` | lb_ship_holds_fill: hoisted `roll`, `cell`, `rolls`, `order`,
  *   `voyages`, `i`, `table`, `chance`, `got`, `missed`, `bonus`.
  */
 #include "types.h"
@@ -1435,6 +1438,7 @@ void lb_ship_box_grid_draw(Eft052ItemBox* box, u8 ship)
     _mh_ivec2_ base;
     _mh_ivec2_ picked;
     Eft052BoxCell* cells;
+    Eft052BoxCell* list;
     s32 i;
     s32 first;
     s32 found;
@@ -1446,11 +1450,11 @@ void lb_ship_box_grid_draw(Eft052ItemBox* box, u8 ship)
     spr_data_copy(&icon, get_lsp_data(0x1307, NULL));
     uv_pair_copy(&base, &icon);
     if (box->state_0x00 == 4) {
-        cells = box->sorted_0x28;
+        list = box->sorted_0x28;
     } else {
-        cells = box->cells_0x24;
+        list = box->cells_0x24;
     }
-    for (i = 0, cells += first; i < 30; i++) {
+    for (i = 0, cells = list + first; i < 30; i++) {
         s32 index;
 
         lb_ship_cell_pos_get(i, &cell_pos);
@@ -2601,7 +2605,6 @@ void pl_rig_slot_bind(PlSeRig* rig, PlSeSlot* slot, u32 index)
 {
     nw4r::g3d::ResNode res(0);
     u32 count;
-    s32 len;
     nw4r::g3d::ResMdl* mdl;
     u32 node;
 
@@ -2691,9 +2694,7 @@ void pl_rig_slot_bind(PlSeRig* rig, PlSeSlot* slot, u32 index)
         if (index - 4 <= 1) {
             for (node = 1; node < count; node++) {
                 nw4r::g3d::ResNode own = mdl->GetResNode(node);
-                len = strlen(pl_rig_node_cl);
-
-                if (memcmp(em007_res_node_name((ResHandle*)&own), pl_rig_node_cl, len) != 0) {
+                if (memcmp(em007_res_node_name((ResHandle*)&own), pl_rig_node_cl, strlen(pl_rig_node_cl)) != 0) {
                     pl_rig_slot_node_map(rig, slot, index, node);
                 }
             }

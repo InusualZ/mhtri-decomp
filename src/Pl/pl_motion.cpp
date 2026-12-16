@@ -28,11 +28,11 @@
  *    Repeating the update measures 99.23% (1632 B vs 1620 B); a shared update after the switch measures 98.70%.
  *  - field_scene_main: the post-exit block sits after the switch in retail; the source keeps it in case 0 (ours is 408 B
  *    against 404 B; the `exit_point` if/else form places retail's `li`).
- *  - net_error_dialog_draw: the two `0.5f` products swap their `fmuls` operands.
  *  - data: the class-7 step/row tables, the stage tables and the `.sdata` stage records are `extern` map symbols the
  *    object does not emit (dtk's split of the TU's `.data` carries relocations into another unit inside some tables),
  *    so `.data`/`.sdata` are not matched; `.sbss` lacks `quest_stage_release_none` (only the `.sdata` records use it).
  *    The two jump tables are compiler-local (`@NNNN`) against the map's `jumptable_805CBFC0`/`jumptable_805CC278`.
+ * SHAPES. net_error_dialog_draw centres the dialog with `span = screen.x - width; centre = span; centre *= 0.5f;` (an inline `0.5f * (..)`, `(..) * 0.5f` or one local puts the constant first or the product in f1).
  * SHAPES. Callees whose owner header types a parameter or return differently from the retail call are called through a
  *   `_c1` cast view.  The exit points are a `VEC3(x, y, z)`-constructed `nw4r::math::VEC3`, so MWCC's `__sinit` builds them
  *   (`.ctors`).  The scene inits clear the root counters with unrolled loops; the network slot loops count in an `int`.
@@ -2511,9 +2511,14 @@ void net_error_dialog_draw(void) {
     s16 width = 590;
     s32 x;
     s32 code;
+    f32 span;
+    f32 centre;
 
     get_ScreenSize(&screen);
-    x = 0.5f * (screen.x - width);
+    span = screen.x - width;
+    centre = span;
+    centre *= 0.5f;
+    x = centre;
     set_zmode(false, 0, false);
     set_blendmode(4, 5, 1);
     put_frame_dialog(x, 40, width, 400, 0, 0x14120AF0);
@@ -2526,7 +2531,10 @@ void net_error_dialog_draw(void) {
     }
     flfntSetSize(22, 22);
     flfntSetColor(-1);
-    flfntSetPos((s16)(0.5f * (screen.x - 220.0f)), 360);
+    span = screen.x - 220.0f;
+    centre = span;
+    centre *= 0.5f;
+    flfntSetPos((s16)centre, 360);
     code = MH3GetSessionErrorCode();
     sprintf(text, net_error_code_fmt, MH3GetErrorString2(51), code);
     flfntPrintf(text);

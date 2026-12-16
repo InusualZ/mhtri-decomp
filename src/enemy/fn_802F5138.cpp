@@ -42,7 +42,7 @@
  *   Masking the shell count with 0xFFFF writes the named count directly. Declaring count, index and
  *   shell in that order gives r27, r30 and r31 in the final scan.
  * RESIDUALS. em032_area_attacker_ck: regsim's EXACT plans give the masked `area` copy (r43/r44 `rlwinm`) its own
- *            local; `u8 want = area` leaves the mask a separate vreg (94.26), retail masks in place in r30.
+ *            local; `u8 want = area` leaves the mask a separate vreg (94.77), retail masks in place in r30.
  * RESIDUALS. mwcc-debugger dump, `em032_act11_se_play`: regsim 0/0 callee-saved, 16/16 volatile (EXACT); first
  *            divergence insn 39: retail `ble 0x397c` vs ours `ble 0x39b0`
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: em032_frame_update: hoisted `em`,
@@ -409,11 +409,10 @@ extern "C" u32 em032_area_attacker_ck(u8 area) {
 
     rec = (_ENEMY_WORK*)get_move_work_adrs(3);
     max = get_move_work_max(3);
-    for (i = 0; i < max; i++) {
+    for (i = 0; i < max; i++, rec++) {
         if ((u32)em_work_die_ck(rec) != 1 && (rec->field_0x1C8 & 1) != 0 && rec->area_no == want) {
             return 1;
         }
-        rec++;
     }
     return 0;
 }

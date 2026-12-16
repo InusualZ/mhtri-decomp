@@ -11,8 +11,8 @@
 extern "C" {
 #endif
 
-/* 0x80004380 (0x194) - the exception vector code the debugger copies over the low-memory vectors. */
-extern u32 gTRKInterruptVectorTable[101];
+/* 0x80004380 (0x194) - the exception vector image the debugger copies over the low-memory vectors (an asm function). */
+void gTRKInterruptVectorTable(void);
 
 #ifdef __cplusplus
 }

@@ -65,7 +65,7 @@
  *    first at once (`(s32)` casts: worse).
  *  - `lb_city_filter_list_draw`: retail clears the title id with `clrlwi r4,r4,16` after the ternary; ours omits it
  *    (`(u16)` cast, an `s32`/`u16` local: no change).
- *  - `draw_search_city_dialog`, `lb_community_*_draw`: register colouring.
+ *  - `lb_community_*_draw`: register colouring.
  *  - `placeinfo_world_draw`: giving the port its own data pointer and initializing plots after it
  *    restores the farm counter and plot count. Three words use r23 for the ship data instead of r25.
  *  - Data: `.data` 0x80603EA0-0x80604638 (the six combo tables `lobby/lb_companion_ui.cpp` reads: 0x80603EA0,
@@ -83,7 +83,7 @@
  * RESIDUALS. mwcc-debugger dump, `place_model_load`: regsim 3/8 callee-saved, 7/7 volatile, best plan cost 4; first
  *            divergence insn 6: retail `mr r25, r4` vs ours `mr r26, r4`; size differs from retail
  * FLAGS. lb_city_list_draw: scoped `#pragma optimization_level 4` (99.23 -> 99.28, size equal).
- * SHAPES. draw_search_city_dialog: `help` stays s32 (message ids 0x1EE.. do not fit u8; a u8 spelling measured +0.41 but truncates).
+ * SHAPES. draw_search_city_dialog: the default help id is an `if`/`else` assignment (`help = 0x1FA` before the test schedules the `li` early); `help` stays s32 (message ids 0x1EE.. do not fit u8; a u8 spelling measured +0.41 but truncates).
  * SHAPES. `lb_city_member_list_draw` takes the hill-climbed declaration order.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: place_model_release: scope 0 order
  *   `model`, `last`, `work`, `chr`, `i`, `slot`.
@@ -1505,9 +1505,10 @@ void draw_search_city_dialog(LbCitySelectWork* work, bool active) {
         }
         break;
     default:
-        help = 0x1FA;
         if (work->community_0x005 == 0) {
             help = 0x1F1;
+        } else {
+            help = 0x1FA;
         }
         break;
     }

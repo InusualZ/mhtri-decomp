@@ -30,8 +30,7 @@
  *   foreign rows are GUESS too (the `pl_item_*`, `pl_*_ck`, `ai_npc_*_ck`, `draw_*`, `cockpit_*_ids` rows in
  *   config/RMHE08/name_registry.jsonl under lane hud-cockpit-quest).
  * FLAGS. `quest_gauge_bar_draw` takes a scoped `#pragma optimization_level 4` (same size, matches).
- * RESIDUALS. register colouring or scheduling only (same instructions): `quest_mark_draw` (`mullw` operand order: both
- *   source orders give `mullw r0,r30,r0`, retail `r0,r0,r30`), `cockpit_ammo_gauge_draw`/
+ * RESIDUALS. register colouring or scheduling only (same instructions): `cockpit_ammo_gauge_draw`/
  *   `cockpit_split_ammo_gauge_draw` (`icons` is a backend temporary of the table address and colours before
  *   `step`),
  *   `quest_gauge_bar_draw` (the `origin.x`/`origin.y` volatile temporaries r7/r6 swapped).
@@ -2856,7 +2855,9 @@ void quest_mark_draw(const _mh_ivec2_* pos, u8 mode, u32 color, u16 frame) {
     while (*ids != 0xFFFF) {
         spr_data_copy(&rec, get_lsp_data(*ids, 0));
         sprite_frame_apply(&rec, *ids, frame, 0);
-        rec.color = rgb + (u8)((alpha * (u32)(u8)rec.color) / 255);
+        u32 scaled = (u8)rec.color;
+        scaled *= alpha;
+        rec.color = rgb + (u8)(scaled / 255);
         draw_sprite(rec, pos);
         ids++;
     }

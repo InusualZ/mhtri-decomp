@@ -28,9 +28,6 @@
  *    paths measures 76.2); its relocations therefore run twice where retail's run once (the leave block's `isSessionFlagSet`,
  *    `system_w`, `lobby_w`, `PlayStream` and `loading_disp_set`, and the entry block's `stage_map_set`, `lobby_wp`,
  *    `my_player_no_set` and `updateLobbyEventFlags`);
- *  - `game_mode_flow_task`: retail keeps a separate `nwMoveEnd` for the arena and the quest exits, ours shares one;
- *  - `lobby_flow_leave_step`: retail calls `pollAccountLoad` with r3 unset, its declaration takes a frame (`li r3,0`);
- *  - `npc_trade_pick`: retail keeps the list start in a second register (`mr r3,r24` per case);
  *  - `pig_dress_list_build`, `name_menu_page_build`, `pig_dress_list_draw`, `name_menu_open`,
  *    `name_menu_step`, `pig_menu_step` (`toggle_word_step`'s last argument: retail masks it to 16 bits, the shared
  *    declaration takes an `s32`): register choice and operand order.
@@ -40,6 +37,8 @@
  *   flipcheck: `.text` 0x281C against the claimed 0x277C (the duplicated blocks of `lobby_flow_boot_step`),
  *   extab/extabindex differing; the `.sdata`/`.sdata2` pools are partial (a candidate fold with `lobby/lb_quest_screen`,
  *   which owns the `.sdata2` word 0x8079C448 that `note_pane_player_near_ck` reads).
+ * SHAPES. `game_mode_flow_task` calls `nwMoveEnd` inside both the arena and the quest exit before its `return` (retail keeps a call per exit).
+ * SHAPES. `npc_trade_pick` assigns `trade = start = npc_trade_tbl_N` in each case, tests `trade == NULL` and steps `i` next to `trade++`.
  * SHAPES. `name_menu_page_build` declares `ofs` first (the regsim plan order).
  * SHAPES. `name_menu_list_draw` indexes `name_menu_row_tbl[i]` (a `row` cursor local takes the other saved register).
  * SHAPES. `pig_dress_list_draw` declares `i`, `color`, then `sel` and `cur` (the regsim plan order).
@@ -246,12 +245,13 @@ extern "C" void game_mode_flow_task(TaskSlot* task) {
                     PlayMode_set(6);
                     GameMode_set(3);
                     ArenaSelExec();
+                    nwMoveEnd();
                 } else {
                     PlayMode_set(6);
                     GameMode_set(1);
                     GameModeExec();
+                    nwMoveEnd();
                 }
-                nwMoveEnd();
                 return;
             }
             break;
@@ -668,7 +668,7 @@ extern "C" void lobby_flow_leave_step(TaskSlot* task) {
         task->step_0x0A++;
         break;
     case 2:
-        if (pollAccountLoad(0) != 0) {
+        if (pollAccountLoad() != 0) {
             game_system_file_create_start();
             task->step_0x0A++;
         }
@@ -1292,31 +1292,31 @@ extern "C" s32 npc_trade_pick(_PLW* me) {
     }
     switch (stage_map_kind_get(get_now_mapno())) {
     case 1:
-        start = npc_trade_tbl_1;
+        trade = start = npc_trade_tbl_1;
         break;
     case 2:
-        start = npc_trade_tbl_2;
+        trade = start = npc_trade_tbl_2;
         break;
     case 3:
-        start = npc_trade_tbl_3;
+        trade = start = npc_trade_tbl_3;
         break;
     case 4:
-        start = npc_trade_tbl_4;
+        trade = start = npc_trade_tbl_4;
         break;
     case 5:
-        start = npc_trade_tbl_5;
+        trade = start = npc_trade_tbl_5;
         break;
     default:
         return 0xFF;
     }
-    if (start == NULL) {
+    if (trade == NULL) {
         return 0xFF;
     }
-    for (count = 0, trade = start; trade->want != 0xFFFF; trade++) {
+    for (count = 0; trade->want != 0xFFFF; trade++) {
         count++;
     }
     trade = start + ran_suu(1) % count;
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < count;) {
         held = Pl_item_timer_get(me, trade->want);
         if (held >= 1) {
             result = 1;
@@ -1339,6 +1339,7 @@ extern "C" s32 npc_trade_pick(_PLW* me) {
             }
         }
         trade++;
+        i++;
         if (trade->want == 0xFFFF) {
             trade = start;
         }

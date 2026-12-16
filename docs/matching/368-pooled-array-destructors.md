@@ -1,5 +1,5 @@
 ---
-id: 354
+id: 368
 title: Check element destructors when placement array new passes zero
 status: works
 problem: Each placement array allocation is one instruction short and lacks the destructor address relocations.
@@ -8,7 +8,7 @@ applies: [Wii/1.3]
 demo:
 ---
 
-# 354. Check element destructors when placement array new passes zero
+# 368. Check element destructors when placement array new passes zero
 
 The `NwResMemoryManager` constructor was 12 bytes short. At three
 `__construct_new_array` calls, MWCC passed a null destructor with

@@ -51,6 +51,7 @@
  * SHAPES. `lb_screen26_trade_commit` declares `roll`, `sum`, `pick`, `i` and assigns them in statements (split
  *            initialisers, regsim plan order).
  * FLAGS. lb_screen26_trade_tabs_draw takes a scoped `#pragma opt_strength_reduction off` (same size, raises its row).
+ * SHAPES. lb_screen26_trade_tabs_draw takes `base = work->page * 3` into a local before indexing `lb_s26_tab_order[base + i]` (the inline sum forms the table address first).
  * FLAGS. lb_server_select_types_draw and lb_server_select_servers_draw take a scoped `#pragma optimization_level 4` (same size, raises both rows).
  * FLAGS. npc_talk_start takes a scoped `#pragma optimization_level 4` (524 B, row at 100 %); lb_server_select_rooms_draw the same (same size, raises its row).
  * FLAGS. lb_screen26_trade_build takes a scoped `#pragma opt_loop_invariants off` (same size, raises its row).
@@ -1986,7 +1987,8 @@ void lb_screen26_trade_tabs_draw(LbScreen26Work* work, u32 active, u8 arrows)
     u16 blink;
 
     for (i = 0; i < 3; i++) {
-        tab = lb_s26_tab_order[work->page * 3 + i];
+        s32 base = work->page * 3;
+        tab = lb_s26_tab_order[base + i];
         if (tab != work->page) {
             frame = 6;
             blink = 0;

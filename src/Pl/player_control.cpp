@@ -683,8 +683,9 @@ void player_move_start(s32 index) {
             }
         }
     } else {
-        _PLWORK* one = &global->objects[index];
+        _PLWORK* one = global->objects;
 
+        one += index;
         if (one->active != 0) {
             pl_rig_weapon_kind_set((PlSeRig*)one->model_0x13C);
         }

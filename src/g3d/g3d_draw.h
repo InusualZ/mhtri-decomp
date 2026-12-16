@@ -16,8 +16,7 @@ void mtx34_set(Mtx34* dst, f32 m00, f32 m01, f32 m02, f32 m03,
                  f32 m10, f32 m11, f32 m12, f32 m13,
                  f32 m20, f32 m21, f32 m22, f32 m23);
 
-/* The ResMdl copy constructor and ResNode::IsVisible copies `g3d/g3d_scnmdl.cpp` calls. */
-s32 fn_80077E34(s32 pOut, void* pIn); /* 0x80077E34 */ /* untyped: opaque handle - the source ResMdl */
+/* The ResNode::IsVisible copy `g3d/g3d_scnmdl.cpp` calls. */
 bool fn_80078904(s32 pNode);          /* 0x80078904 */
 
 #ifdef __cplusplus

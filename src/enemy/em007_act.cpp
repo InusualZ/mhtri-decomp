@@ -34,8 +34,7 @@
  * FLAGS. em007_act7_8 takes a scoped `#pragma opt_common_subs off`.
  * RESIDUALS. Partial rows (register colouring, scheduling or stack slots only): `em007_act7_8` (the angle's
  *   u16 result is coloured r3, retail keeps it in r27 with the s32 term; the shell call loads its table before the
- *   arguments, retail after), `em007_act9_1` (retail loads the 1.0f gauge argument after `mr r3,r30`, ours before),
- *   `em007_model_eft_create` (one extra `clrlwi`: the res-id argument is narrowed to u16 by the frontend (PCode
+ *   arguments, retail after), `em007_model_eft_create` (one extra `clrlwi`: the res-id argument is narrowed to u16 by the frontend (PCode
  *   dump `backend-02-after-initpcode`: `rlwinm r4,r43,0,16,31` after the `lhzx`), no cast or local removes it; the
  *   made-flag is `bool`, so its store is raw like retail's; its extab record is 0x18, retail 0x8 - the
  *   new-expression's landing pad), `em007_model_copy_bind_nodes` (the two node temporaries'
@@ -54,7 +53,7 @@
  *   `em_act_ck`.  A motion id chosen by a one-value test is a ternary of u16 arms passed through the u16 view
  *   `em_mot_set` (the sum is masked in place).  The pool's order follows the source text: `em007_act2_11`'s turn angle is one expression and
  *   `em007_act7_8` computes the XZ distance before the angle.  A value retail computes before an argument list is a
- *   local assigned first (`em007_act7_8`'s hit mask, `em007_act7_3`'s speed, `em007_act9_1`'s gauge scale) and a
+ *   local assigned first (`em007_act7_8`'s hit mask, `em007_act7_3`'s speed) and a
  *   product whose operands retail swaps takes its call result through a local (`em007_act2_10`/`7_1`/`7_11`).  The data is defined between the functions in retail
  *   order (the jump tables fall between the definitions).
  * RESIDUALS. mwcc-debugger dump, `em007_model_copy_bind_nodes`: regsim 5/5 callee-saved, 11/11 volatile (EXACT);
@@ -1673,7 +1672,8 @@ extern "C" void em007_act7_10(struct _ENEMY_WORK* self) {
             ((Em007ShellSpawnFn)shell_set_func_ptr->method_0x2C)(self, 5, 0x21, &sp14, 1.0f, self->field_0xAEA);
         }
         if ((em_frame_check(self, 1, 138.0f, 0.0f) == 1) && (em_busy_ck(self) == 1)) {
-            if (((u8 (*)(struct _ENEMY_WORK*, u32))fn_8012D3E0)(self, 0) != 0xFF) {
+            u8 answer = fn_8012D3E0(self, 0);
+            if (answer != 0xFF) {
                 em_reaction_req(self, 1, 2);
                 em_state_set(self, 8, 0);
                 break;
@@ -1951,8 +1951,7 @@ extern "C" void em007_act9_1(struct _ENEMY_WORK* self, u8 arg1) {
         switch (self->state_0x006) {
         case 0:
             if (em_frame_check(self, 0, 20.0f, 0.0f) == 1) {
-                f32 scale = 1.0f;
-                em_gauge_period_step(self, scale, (s32)(0.005f * (f32)(s32)self->field_0x7A4), 1);
+                em_gauge_period_step(self, 1.0f, (s32)(0.005f * (f32)(s32)self->field_0x7A4), 1);
                 em_stamina_regen(self, 1.0f, 0x32, 1);
             }
             if (em_frame_check(self, 0, 22.0f, 0.0f) == 1) {

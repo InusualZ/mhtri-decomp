@@ -42,9 +42,15 @@ class Pane;
 class Layout;
 }  // namespace lyt
 }  // namespace nw4r
+class HkbKbPart38;
+class HkbKbPart3C;
+class HkbKbPart40;
 class HkbKbPart44;
 class HkbKbPart48;
+class HkbKbPart4C;
 class HkbKbPart50;
+class HkbKbPart54;
+class HkbKbWrapped;
 class HbmTextBufferSet;
 class SysKbdInputView;
 class SysKbdPart;
@@ -402,21 +408,21 @@ public:
     /* slot +0x05C */ virtual void v_0x05C();
     /* slot +0x060 */ virtual void v_0x060();
     /* slot +0x064 */ virtual void v_0x064();
-    /* slot +0x068 */ virtual void v_0x068();
+    /* slot +0x068 */ virtual HkbKbWrapped* v_0x068();
     /* slot +0x06C */ virtual void v_0x06C();
-    /* slot +0x070 */ virtual void v_0x070();
+    /* slot +0x070 */ virtual HkbKbPart38* v_0x070();
     /* slot +0x074 */ virtual void v_0x074();
-    /* slot +0x078 */ virtual void v_0x078();
+    /* slot +0x078 */ virtual HkbKbPart3C* v_0x078();
     /* slot +0x07C */ virtual void v_0x07C();
-    /* slot +0x080 */ virtual void v_0x080();
+    /* slot +0x080 */ virtual HkbKbPart40* v_0x080();
     /* slot +0x084 */ virtual void v_0x084();
-    /* slot +0x088 */ virtual void v_0x088();
+    /* slot +0x088 */ virtual HkbKbPart44* v_0x088();
     /* slot +0x08C */ virtual void v_0x08C();
-    /* slot +0x090 */ virtual void v_0x090();
+    /* slot +0x090 */ virtual HkbKbPart48* v_0x090();
     /* slot +0x094 */ virtual void v_0x094();
-    /* slot +0x098 */ virtual void v_0x098();
+    /* slot +0x098 */ virtual HkbKbPart4C* v_0x098();
     /* slot +0x09C */ virtual void v_0x09C();
-    /* slot +0x0A0 */ virtual void v_0x0A0();
+    /* slot +0x0A0 */ virtual HkbKbPart50* v_0x0A0();
     /* slot +0x0A4 */ virtual void v_0x0A4();
     /* slot +0x0A8 */ virtual void v_0x0A8();
     /* slot +0x0AC */ virtual void v_0x0AC();
@@ -1008,32 +1014,6 @@ public:
     /* slot +0x084 */ virtual void v_0x084();
     /* slot +0x088 */ virtual void v_0x088();
     /* +0x04 */ HkbKbSubPart child_0x04; /* an embedded sub-object the dispatchers call */
-};
-
-/* The keyboard object the dispatchers run on: slots 0x34..0x54 return the wrapped object and its parts.
- * size: 0x04 (approximation: only the compiler-emitted vptr at +0x00 are touched) */
-class HkbKbOwner {
-public:
-    /* slot +0x008 */ virtual void v_0x008();
-    /* slot +0x00C */ virtual void v_0x00C();
-    /* slot +0x010 */ virtual void v_0x010();
-    /* slot +0x014 */ virtual void v_0x014();
-    /* slot +0x018 */ virtual void v_0x018();
-    /* slot +0x01C */ virtual void v_0x01C();
-    /* slot +0x020 */ virtual void v_0x020();
-    /* slot +0x024 */ virtual void v_0x024();
-    /* slot +0x028 */ virtual void v_0x028();
-    /* slot +0x02C */ virtual void v_0x02C();
-    /* slot +0x030 */ virtual void v_0x030();
-    /* slot +0x034 */ virtual HkbKbWrapped* v_0x034();
-    /* slot +0x038 */ virtual HkbKbPart38* v_0x038();
-    /* slot +0x03C */ virtual HkbKbPart3C* v_0x03C();
-    /* slot +0x040 */ virtual HkbKbPart40* v_0x040();
-    /* slot +0x044 */ virtual HkbKbPart44* v_0x044();
-    /* slot +0x048 */ virtual HkbKbPart48* v_0x048();
-    /* slot +0x04C */ virtual HkbKbPart4C* v_0x04C();
-    /* slot +0x050 */ virtual HkbKbPart50* v_0x050();
-    /* slot +0x054 */ virtual HkbKbPart54* v_0x054();
 };
 #endif
 

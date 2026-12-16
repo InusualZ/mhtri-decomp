@@ -26,10 +26,7 @@
  *   `se_req_pos_id54` / `se_req_pos_id84` / `se_req_pos_id83` / `se_req_pos_id49` (`sound/fn_800D7F54.cpp`),
  *   `eft_stage_spawn_flag` (`ef/eft_res.cpp`), `vec3_scale_in_place` (`fn_8004CAD8.cpp`), `RetireParticleAll`,
  *   `change_color_scale_eff`, `eft_water_state_ck` (`ef/effect.cpp`), `ai_npc_motion_step_ck` (`ai/ai_npc.cpp`).
- * RESIDUALS. Every row has a body; 7 rows are short of 100 %:
- *  - `eft013_setup_effect`, `eft013_setup_uv_model`: retail keeps the source record and the work pointer in other
- *    callee-saved registers; `eft013_setup_effect` also multiplies `get_enemy_data(...)->scale * get_em_scale(...)`
- *    with the operands swapped;
+ * RESIDUALS. Every row has a body; the rows short of 100 %:
  *  - `fn_8010B198`: retail keeps the slot flag 1 and the search's trip count 2 in callee-saved registers and colours
  *    the type's tables r20-r23 where ours takes other registers (so ours saves from r21: `_savegpr_21`/`_restgpr_21`
  *    where retail calls `_savegpr_20`/`_restgpr_20`);
@@ -55,7 +52,9 @@
  *   retail compares `cmpwi` are `switch`es; the small-data tables are declared with their sizes (`@sda21`); empty
  *   switch arms that retail compares explicitly `return` while the default `break`s (`eft013_em_set`); a flag retail
  *   compares against the zero it just stored is written as a compare with that field (`fn_80109A84`).
- * FLAGS. eft013_setup_uv_model: scoped `#pragma opt_propagation off` (95.31 -> 95.60, size equal).
+ * SHAPES. eft013_setup_uv_model's last switch lists the cases in retail's block order (9/13/28, 26/27, 29).
+ * SHAPES. `eft013_setup_effect` multiplies as `k = data->scale; k *= s;` (a plain `a * b` ignores the operand order) and
+ *   tests the type with a `switch` in the option-1 branch (`cmpwi`).
  * SHAPES. `eft013_setup_effect` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: eft013_setup_uv_model: hoisted
  *   `pl`, `enemy`, `npc` | fn_8010B198: hoisted `joint`, `sc`, `id`, `s`; scope 0 order `i`, `slot`, `n`, `work`,
@@ -1916,7 +1915,9 @@ extern "C" void eft013_setup_effect(_EFT013* self) {
         switch (self->type_0x02) {
         case 8: {
             f32 s = get_em_scale((_ENEMY_WORK*)enemy);
-            work->scale_0x28 = s * ((_EFT013_ENEMY_DATA*)get_enemy_data((_ENEMY_WORK*)enemy))->field_0x9C->scale_0x04;
+            f32 k = ((_EFT013_ENEMY_DATA*)get_enemy_data((_ENEMY_WORK*)enemy))->field_0x9C->scale_0x04;
+            k *= s;
+            work->scale_0x28 = k;
             if (work->scale_0x28 > eft013_f32_one) {
                 work->scale_0x28 = eft013_f32_one;
             }
@@ -1943,7 +1944,9 @@ extern "C" void eft013_setup_effect(_EFT013* self) {
             break;
         case 21: {
             f32 s = get_em_scale((_ENEMY_WORK*)enemy);
-            work->scale_0x28 = s * ((_EFT013_ENEMY_DATA*)get_enemy_data((_ENEMY_WORK*)enemy))->field_0x9C->scale_0x04;
+            f32 k = ((_EFT013_ENEMY_DATA*)get_enemy_data((_ENEMY_WORK*)enemy))->field_0x9C->scale_0x04;
+            k *= s;
+            work->scale_0x28 = k;
             if (work->scale_0x28 > eft013_f32_one) {
                 work->scale_0x28 = eft013_f32_one;
             }
@@ -2067,19 +2070,23 @@ extern "C" void eft013_setup_effect(_EFT013* self) {
     }
     self->state_0x05++;
     if (work->option_0x46 == 1) {
-        if (self->type_0x02 == 8 || self->type_0x02 == 21) {
+        switch (self->type_0x02) {
+        case 8:
+        case 21:
             work->effects[0] = res_eft_create(256, 32, 0);
             if (work->effects[0] == NULL) {
                 fn_8010A318(self);
                 return;
             }
             delta = 0;
-        } else {
+            break;
+        default:
             work->effects[0] = res_eft_create((u16)(id - delta), grp, 0);
             if (work->effects[0] == NULL) {
                 fn_8010A318(self);
                 return;
             }
+            break;
         }
     } else {
         work->effects[0] = res_eft_create((u16)(id - delta), grp, 0);
@@ -2130,8 +2137,6 @@ extern "C" void eft013_setup_effect(_EFT013* self) {
 
 #pragma optimization_level 4
 
-#pragma push
-#pragma opt_propagation off
 /* 0x801086C4 (0x2FC): state 0 of the model effects (types 9, 13, 26-29): creates the pooled effects and the UV
  * model, seats the effects on the source joint, picks the start timer and plays the start sound. */
 extern "C" void eft013_setup_uv_model(_EFT013* self) {
@@ -2223,18 +2228,17 @@ extern "C" void eft013_setup_uv_model(_EFT013* self) {
         case 28:
             se_req_pos_id53(&pos);
             break;
-        case 29:
-            se_req_pos_id74(&pos);
-            break;
         case 26:
         case 27:
             se_req_pos_ps(self->source_0x30->se_handle_0xB14, 16, 2, &pos);
+            break;
+        case 29:
+            se_req_pos_id74(&pos);
             break;
         }
     }
     fn_80108A2C(self);
 }
-#pragma pop
 #pragma optimization_level reset
 
 #pragma optimization_level 4

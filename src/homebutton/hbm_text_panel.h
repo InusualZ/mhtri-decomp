@@ -59,9 +59,6 @@ void hbmPanelDrawCaret(void* self);
 void hbmPanelCloseCandidates(void* self);
 
 /* untyped: opaque band object, typed by the callers' views */
-void fn_8054CF38(void* self, s32 flag);
-
-/* untyped: opaque band object, typed by the callers' views */
 void hbmKbWidgetReset(void* self);
 
 /* untyped: opaque band object, typed by the callers' views */

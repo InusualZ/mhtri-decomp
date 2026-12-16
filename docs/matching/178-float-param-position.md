@@ -23,6 +23,9 @@ that position in the callee's declaration (the callee's own body is unaffected: 
 **Result.** camera/camera_main: `coll_line_check(from, to, radius, hit, ...)` (radius third, not last) took
 camera_follow_wall_dist 94.74 -> 100 and camera_follow_wall_ck 76.00 -> 100; `coll_push_out(pos, radius, a, b)` the same.
 
+lobby/lb_pane_ui `lb_equip_icon_cell_draw` 88.89 -> 100: `draw_frame_rect_z(x, y, w, h, z, digit, color)`, with the depth before
+the two integer constants; its definition in hud/cockpit stays at 100.
+
 **Example.**
 
 ```

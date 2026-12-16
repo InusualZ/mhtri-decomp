@@ -50,6 +50,10 @@
  *   `#pragma pool_data off`; the strings are literals in first-use order, and res_mdl_info_ref is `inline` (a weak
  *   copy after Construct, its strings in the inline tail after the vtable, playbook 80).  The five `*_end_edit`
  *   hooks are defined after InitBuffer, retail's order.  scn_typename_ScnMdl is defined here (`.rodata`).
+ * FLAGS. G3dProcCalcMat, InitBuffer and UpdateVisBuffer compile under a scoped `#pragma push` / `dont_inline on` /
+ *   `pop`: the `ResMdl view(GetResMdl())` copy is then retail's out-of-line `ResMdl` copy constructor call (the
+ *   unit's own copy, 0x80077E34, which `g3d/g3d_draw.cpp` emits).  The `*_copy_to` callees return their handle as a
+ *   POD `ResHandle`, so InitBuffer's `&copy_to(...)` temporaries need no `HandleTemp` constructor call under the pragma.
  */
 
 #include "types.h"
@@ -59,7 +63,7 @@
 #include "g3d/g3d_anmchr.h"       /* G3dObj::operator delete, TypeObj::GetTypeName, type_obj_set_name, TypeObj::operator==, G3dObj (rule 2: owner g3d/g3d_anmchr.cpp) */
 #include "g3d/g3d_anmshp.h"       /* ResVtxPos::ref, AnmObjShp::GetTypeObjStatic (rule 2: owner g3d/g3d_anmshp.cpp) */
 #include "g3d/g3d_anmtexpat.h"    /* apply_tex_pat_anm_result (rule 2) */
-#include "g3d/g3d_draw.h" /* fn_80077E34, fn_80078904, g3d_draw_res_mdl_directly (rule 2) */
+#include "g3d/g3d_draw.h" /* fn_80078904, g3d_draw_res_mdl_directly (rule 2) */
 #include "g3d/g3d_scninline.h" /* the scene inline copies, placement new (rule 2) */
 #include "g3d/fn_8005AA28.h"     /* res_node_is_valid (rule 2) */
 #include "g3d/g3d_resnode.h"     /* nw4r::g3d::ResNode (rule 1) */
@@ -737,6 +741,8 @@ bool ScnMdl::IsVisBufferEnabled() const
     return (mFlags & 2) == 0;
 }
 
+#pragma push
+#pragma dont_inline on
 /* 0x8007D59C (0x590): the material pass: refreshes the flagged replacement buffers, then applies the
  * texture-pattern, texture-SRT and colour animations to each material's replacement (or resource) blocks. */
 /* untyped: caller-owned payload - the pass's info block */
@@ -744,7 +750,7 @@ void ScnMdl::G3dProcCalcMat(u32 param, void* pInfo)
 {
     CheckCallback_CALC_MAT(CALLBACK_TIMING_A, param, pInfo);
 
-    u32 view;
+    ResMdl view(GetResMdl());
     ResHandle matHandle;
     ResHandle texObj;
     ResHandle tlutObj;
@@ -756,11 +762,10 @@ void ScnMdl::G3dProcCalcMat(u32 param, void* pInfo)
     nw4r::g3d::ClrAnmResult clrResult;
     nw4r::g3d::TexSrtAnmResult texSrtResult;
 
-    fn_80077E34((s32)&view, &GetResMdl());
-    u32 numMat = reinterpret_cast<ResMdl*>(&view)->GetResMatNumEntries();
+    u32 numMat = view.GetResMatNumEntries();
 
     for (u32 i = 0; i < numMat; i++) {
-        res_mat_copy_ctor(&matHandle, (ResHandle*)&reinterpret_cast<ResMdl*>(&view)->GetResMat(i));
+        res_mat_copy_ctor(&matHandle, (ResHandle*)&view.GetResMat(i));
 
         if (TestMatBufferFlag(i, 0x1)) {
             scn_mdl_clean_mat_buffer(this, i, 0x1);
@@ -844,6 +849,7 @@ void ScnMdl::G3dProcCalcMat(u32 param, void* pInfo)
 
     CheckCallback_CALC_MAT(CALLBACK_TIMING_C, param, pInfo);
 }
+#pragma pop
 
 /* 0x8007DB2C (0x8): the material-colour animation. */
 nw4r::g3d::AnmObjMatClr* nw4r::g3d::ScnMdlSimple::GetAnmObjMatClr()
@@ -1042,21 +1048,21 @@ bool ScnMdl::GetScnObjOption(u32 option, u32* pValue) const
     return true;
 }
 
-
 /* 0x8007E01C (0x45C): fills the node-visibility buffer from the nodes' flags, then copies every material's blocks
  * into the replacement buffers that exist and clears each material's buffer-flag word. */
+#pragma push
+#pragma dont_inline on
 void ScnMdl::InitBuffer()
 {
-    u32 view;
+    ResMdl view(GetResMdl());
     ResHandle matHandle;
-    fn_80077E34((s32)&view, &GetResMdl());
-    u32 numMat = reinterpret_cast<ResMdl*>(&view)->GetResMatNumEntries();
-    u32 numNode = reinterpret_cast<ResMdl*>(&view)->GetResNodeNumEntries();
+    u32 numMat = view.GetResMatNumEntries();
+    u32 numNode = view.GetResNodeNumEntries();
     u32 i;
 
     if (mReplacement.mpNodeVisible != 0) {
         for (i = 0; i < numNode; i++) {
-            if (fn_80078904((s32)&reinterpret_cast<ResMdl*>(&view)->GetResNode(i)) != 0) {
+            if (fn_80078904((s32)&view.GetResNode(i)) != 0) {
                 mReplacement.mpNodeVisible[i] = 1;
             } else {
                 mReplacement.mpNodeVisible[i] = 0;
@@ -1065,7 +1071,7 @@ void ScnMdl::InitBuffer()
     }
 
     for (i = 0; i < numMat; i++) {
-        res_mat_copy_ctor(&matHandle, (ResHandle*)&reinterpret_cast<ResMdl*>(&view)->GetResMat(i));
+        res_mat_copy_ctor(&matHandle, (ResHandle*)&view.GetResMat(i));
         mpDLBuffer[i] = 0;
 
         if (mReplacement.mpTexObjDataArray) {
@@ -1096,44 +1102,46 @@ void ScnMdl::InitBuffer()
             if (((u32)mReplacement.mpPixDLArray + i * 0x20) & 0x1F) {
                 nw4r::db::Panic("g3d_scnmdl.cpp", 1312, "NW4R:Failed assertion ((u32)&mReplacement.pixDLArray[i] & 0x1f) == 0");
             }
-            res_mat_pix_end_edit(&HandleTemp(res_mat_pix_copy_to(
+            res_mat_pix_end_edit(&res_mat_pix_copy_to(
                 (ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatPix(),
-                (u32)mReplacement.mpPixDLArray + i * 0x20)).mHandle);
+                (u32)mReplacement.mpPixDLArray + i * 0x20));
         }
         if (mReplacement.mpTevColorDLArray) {
             if (((u32)mReplacement.mpTevColorDLArray + i * 0x80) & 0x1F) {
                 nw4r::db::Panic("g3d_scnmdl.cpp", 1318, "NW4R:Failed assertion ((u32)&mReplacement.tevColorDLArray[i] & 0x1f) == 0");
             }
-            res_mat_tev_color_end_edit(&HandleTemp(res_mat_tev_color_copy_to(
+            res_mat_tev_color_end_edit(&res_mat_tev_color_copy_to(
                 (ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatTevColor(),
-                (u32)mReplacement.mpTevColorDLArray + i * 0x80)).mHandle);
+                (u32)mReplacement.mpTevColorDLArray + i * 0x80));
         }
         if (mReplacement.mpIndMtxAndScaleDLArray) {
             if (((u32)mReplacement.mpIndMtxAndScaleDLArray + i * 0x40) & 0x1F) {
                 nw4r::db::Panic("g3d_scnmdl.cpp", 1324, "NW4R:Failed assertion ((u32)&mReplacement.indMtxAndScaleDLArray[i] & 0x1f) == 0");
             }
-            res_mat_ind_mtx_end_edit(&HandleTemp(res_mat_ind_mtx_copy_to(
+            res_mat_ind_mtx_end_edit(&res_mat_ind_mtx_copy_to(
                 (ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatIndMtxAndScale(),
-                (u32)mReplacement.mpIndMtxAndScaleDLArray + i * 0x40)).mHandle);
+                (u32)mReplacement.mpIndMtxAndScaleDLArray + i * 0x40));
         }
         if (mReplacement.mpTexCoordGenDLArray) {
             if (((u32)mReplacement.mpTexCoordGenDLArray + i * 0xA0) & 0x1F) {
                 nw4r::db::Panic("g3d_scnmdl.cpp", 1330, "NW4R:Failed assertion ((u32)&mReplacement.texCoordGenDLArray[i] & 0x1f) == 0");
             }
-            res_mat_tex_coord_gen_end_edit(&HandleTemp(res_mat_tex_coord_gen_copy_to(
+            res_mat_tex_coord_gen_end_edit(&res_mat_tex_coord_gen_copy_to(
                 (ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatTexCoordGen(),
-                (u32)mReplacement.mpTexCoordGenDLArray + i * 0xA0)).mHandle);
+                (u32)mReplacement.mpTexCoordGenDLArray + i * 0xA0));
         }
         if (mReplacement.mpTevDataArray) {
             if (((u32)mReplacement.mpTevDataArray + i * 0x200) & 0x1F) {
                 nw4r::db::Panic("g3d_scnmdl.cpp", 1336, "NW4R:Failed assertion ((u32)&mReplacement.tevDataArray[i] & 0x1f) == 0");
             }
-            res_tev_end_edit(&HandleTemp(res_tev_copy_to(
+            res_tev_end_edit(&res_tev_copy_to(
                 (ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResTev(),
-                (u8*)mReplacement.mpTevDataArray + i * 0x200)).mHandle);
+                (u8*)mReplacement.mpTevDataArray + i * 0x200));
         }
     }
 }
+
+#pragma pop
 
 extern "C" {
 
@@ -1191,22 +1199,22 @@ extern "C" void scn_mdl_clean_mat_buffer(ScnMdl* pMdl, u32 matID, u32 option)
         res_mat_misc_end_edit((ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatMisc().CopyTo((u8*)rep.mpMatMiscDataArray + matID * 0xC));
     }
     if ((option & 0x80) && rep.mpPixDLArray) {
-        res_mat_pix_end_edit(&HandleTemp(res_mat_pix_copy_to((ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatPix(), (u32)rep.mpPixDLArray + matID * 0x20)).mHandle);
+        res_mat_pix_end_edit(&res_mat_pix_copy_to((ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatPix(), (u32)rep.mpPixDLArray + matID * 0x20));
     }
     if ((option & 0x100) && rep.mpTevColorDLArray) {
-        res_mat_tev_color_end_edit(&HandleTemp(res_mat_tev_color_copy_to((ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatTevColor(),
-                                                 (u32)rep.mpTevColorDLArray + matID * 0x80)).mHandle);
+        res_mat_tev_color_end_edit(&res_mat_tev_color_copy_to((ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatTevColor(),
+                                                 (u32)rep.mpTevColorDLArray + matID * 0x80));
     }
     if ((option & 0x200) && rep.mpIndMtxAndScaleDLArray) {
-        res_mat_ind_mtx_end_edit(&HandleTemp(res_mat_ind_mtx_copy_to((ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatIndMtxAndScale(),
-                                             (u32)rep.mpIndMtxAndScaleDLArray + matID * 0x40)).mHandle);
+        res_mat_ind_mtx_end_edit(&res_mat_ind_mtx_copy_to((ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatIndMtxAndScale(),
+                                             (u32)rep.mpIndMtxAndScaleDLArray + matID * 0x40));
     }
     if ((option & 0x400) && rep.mpTexCoordGenDLArray) {
-        res_mat_tex_coord_gen_end_edit(&HandleTemp(res_mat_tex_coord_gen_copy_to((ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatTexCoordGen(),
-                                                        (u32)rep.mpTexCoordGenDLArray + matID * 0xA0)).mHandle);
+        res_mat_tex_coord_gen_end_edit(&res_mat_tex_coord_gen_copy_to((ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResMatTexCoordGen(),
+                                                        (u32)rep.mpTexCoordGenDLArray + matID * 0xA0));
     }
     if ((option & 0x800) && rep.mpTevDataArray) {
-        res_tev_end_edit(&HandleTemp(res_tev_copy_to((ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResTev(), (u8*)rep.mpTevDataArray + matID * 0x200)).mHandle);
+        res_tev_end_edit(&res_tev_copy_to((ResHandle*)&reinterpret_cast<ResMat&>(matHandle).GetResTev(), (u8*)rep.mpTevDataArray + matID * 0x200));
     }
 
     pMdl->mpDLBuffer[matID] &= ~option;
@@ -1214,20 +1222,18 @@ extern "C" void scn_mdl_clean_mat_buffer(ScnMdl* pMdl, u32 matID, u32 option)
 
 /* 0x8007E7FC (0xB8): writes one byte per node into the visibility buffer (1 where the node is visible) and clears
  * the refresh bit. */
+#pragma push
+#pragma dont_inline on
 void ScnMdl::UpdateVisBuffer()
 {
-    u32 view;
-    nw4r::g3d::ResMdl handle = GetResMdl();
+    nw4r::g3d::ResMdl view(GetResMdl());
     s32 numNodes;
     u32 i;
 
-    fn_80077E34((s32)&view, &handle);
-    numNodes = reinterpret_cast<nw4r::g3d::ResMdl*>(&view)->GetResNodeNumEntries();
+    numNodes = view.GetResNodeNumEntries();
     if (mReplacement.mpNodeVisible != 0) {
         for (i = 0; i < (u32)numNodes; i++) {
-            nw4r::g3d::ResNode node = reinterpret_cast<nw4r::g3d::ResMdl*>(&view)->GetResNode(i);
-
-            if (fn_80078904((s32)&node) != 0) {
+            if (fn_80078904((s32)&view.GetResNode(i)) != 0) {
                 mReplacement.mpNodeVisible[i] = 1;
             } else {
                 mReplacement.mpNodeVisible[i] = 0;
@@ -1236,6 +1242,7 @@ void ScnMdl::UpdateVisBuffer()
     }
     mFlags &= ~1u;
 }
+#pragma pop
 
 /* AnmObj::IsBound and the AnmObjShp DynamicCast are inline here: their weak copies follow SetAnmObj, IsBound
  * (0x8007EA08) first and the cast (0x8007EA10) second. */

@@ -52,8 +52,10 @@
  *  - `q_result_task`: the set-up pointers colour differently (`&system_w`, the user record, the player work and the
  *    reward row sit in retail's r24/r23/r25/r31, ours r25/r24/r23/r29; a 150-order declaration hill and block-scoped
  *    spellings found nothing better); `faint_count` is stored with an `extsb` retail lacks (the `u8`
- *    `my_faint_count_0x92` into the `s8` field; a cast measured the same); the `field_0x1E8` sum and the
- *    `item_value_total` update load their operands in another order (four spellings measured equal).
+ *    `my_faint_count_0x92` into the `s8` field; a cast measured the same, as did moving the store after the sum or
+ *    reading the field into a local); the `item_value_total` update loads the total after the item's price where
+ *    retail loads it first (`price` local; `+=`, `= x + ...` and swapped factors measure equal).
+ *    The `field_0x1E8` sum is built in a `base` local, then `faint_count * -20 + base` (retail's evaluation order).
  *  - `q_result_reward_page_draw`: nine words differ in the hunt page: the strength-reduced
  *    count and zenny array base and the reward value swap r26/r28. Regsim found no declaration
  *    order for the two compiler-generated lifetimes.
@@ -912,8 +914,10 @@ BOOL q_result_task(Q_MoveWork* move)
                 self->hunt_points_total += self->hunt_points[1] * self->hunt_count[1];
             }
             self->faint_count = work->my_faint_count_0x92;
-            q->field_0x1E8 = self->faint_count * -20 + ((self->hunt_points_total + self->point_rows[2]) +
-                                                         (self->point_rows[0] + self->point_rows[1]));
+            {
+                s32 base = (self->hunt_points_total + self->point_rows[2]) + (self->point_rows[0] + self->point_rows[1]);
+                q->field_0x1E8 = self->faint_count * -20 + base;
+            }
             quest_item_pair_tbl_copy((Q_ItemPair*)self->grid_items, (Q_ItemPair*)self->grid_kept);
             if (q_result_items_left_ck(self, 1) == 1) {
                 self->ready_flag = 1;
@@ -925,8 +929,10 @@ BOOL q_result_task(Q_MoveWork* move)
             for (i = 0; i < 0x23; i++) {
                 if (q->kept_0x1EC[i].id != 0) {
                     item_pair_copy(&self->kept_items[self->kept_item_count], &q->kept_0x1EC[i]);
-                    self->item_value_total += GetItemData(self->kept_items[self->kept_item_count].id)->field_0x010 *
-                                              self->kept_items[self->kept_item_count].value;
+                    {
+                        s32 price = GetItemData(self->kept_items[self->kept_item_count].id)->field_0x010;
+                        self->item_value_total += price * self->kept_items[self->kept_item_count].value;
+                    }
                     self->kept_item_count++;
                 }
             }
