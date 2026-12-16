@@ -46,6 +46,9 @@ complete PCode dump (before any backend pass) the stepped pointer reads `mr row_
 reads `mr row_tbl,r3; li i,0; mr iv,row_tbl` - the induction pointer is created by the front-end optimiser after the
 counter's init, and `loop-code-motion`/`loop-strength-reduction`/the scheduler never reorder it. A statement-order or
 declaration-order search around a stepped pointer therefore cannot reach retail's `li` slot.
+The same holds when a record pointer walks beside the table: retail sets the record walkers first and the table's last.
+lobby/lb_server_sel_trans `lb_screen26_picks_draw` 99.29 -> 100 %, `lb_screen26_trade_list_draw` 95.37 -> 99.71 %,
+`lb_screen26_combo_list_draw` 97.37 -> 99.29 %; light/light `light_point_nearest_get` 98.32 -> 99.15 % (three local arrays).
 
 **Example.**
 
