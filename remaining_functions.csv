@@ -397,13 +397,13 @@ size_bytes,unit,function,match_percent,address
 576,enemy/fn_802F5138,em032_act10_se_play,99.9306,0x802F87B8
 584,Pl/pl_hit,hit_life_update,99.2329,0x80299EF8
 584,SC/SCSystemConfig,SCParseConfBuffer,96.6986,0x804DB6C0
-584,lobby/fn_801E7530,lb_daily_menu_roll,97.7397,0x801E9640
+584,lobby/fn_801E7530,lb_daily_menu_roll,97.8082,0x801E9640
 588,DWCi/natneg,DWCi_natNegOnConnect,99.8639,0x80513C30
 588,lobby/fn_801E7530,lb_goods_slots_draw,99.6258,0x801E80FC
 592,RSO/runtime,RSORelocateSmallDataSection,99.5608,0x804DABF0
 592,fn_8004CAD8,lobby_friend_list_sort,98.9189,0x8004ED4C
 592,homebutton/hbm_text_panel,hbmPanelSetWordWrap,97.6689,0x8054F18C
-592,menu/menu_combo,menu_equip_panel_draw,96.1824,0x8031B080
+592,menu/menu_combo,menu_equip_panel_draw,97.2230,0x8031B080
 592,menu/menu_friendlist,friend_card_equip_page_draw__FP14FriendCardViewP6_EQUIPUc,98.6487,0x80440EB8
 596,WUD/wud,WUDiPatchWriteCallback,98.255,0x804FDA80
 596,enemy/em_act_step,em_act_face_away,97.6711,0x8032C9D8
@@ -411,7 +411,7 @@ size_bytes,unit,function,match_percent,address
 600,stage/stg_w,stage_area_load,96.9867,0x802AE5C0
 604,ai/ai_npc,ai_npc_m2_step0_arm,99.6026,0x802C6BE0
 604,mh3_pad,pad_fs_stick_read,94.4901,0x8004325C
-604,stage/stg_w,stage_map_obj_load,96.0596,0x802B2318
+604,stage/stg_w,stage_map_obj_load,98.4570,0x802B2318
 608,homebutton/hbm_text_panel,hbmPanelClearText,97.7303,0x80546660
 612,enemy/fn_802F5138,em032_act5_leap,99.902,0x802F72DC
 612,menu/menu_friendlist,friend_card_confirm_draw__FP14FriendCardViewUcUs,98.6928,0x804413B8

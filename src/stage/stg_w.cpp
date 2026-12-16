@@ -23,6 +23,9 @@
  *   foreign callee names proposed in config/RMHE08/name_registry.jsonl by lane stage-stg-w (`eft_res_file_load`,
  *   `map_com_eft_file_tbl`, `map_com_efm_file_tbl`, ...) are GUESSes too.
  * FLAGS. `stage_area_models_seat` takes a scoped `#pragma opt_loop_invariants off` + `opt_strength_reduction off` (same size, raises its row).
+ * FLAGS. `stage_map_obj_load` takes a scoped `#pragma opt_strength_reduction off`: retail rebuilds `ids + i` (`addi`+`add`) each pass of the
+ *   slot-assign loop where ours strength-reduces a stack pointer; the area-record loop then walks its own `area` pointer to keep its
+ *   increment (96.06 -> 98.46 %, same size 604 B).
  * RESIDUALS.
  *   - stage_map_obj_load reads `map_com_eft_name_ptr`/`eft_map_common_mdl_name_ptr` (.sbss 0x80794A88/0x80794A8C,
  *     between ef/eft_res.cpp's and enemy/enemy_control.cpp's claims; no registered unit owns them, rule 12); retail
@@ -2781,6 +2784,8 @@ extern "C" void stage_arena_land_grid_load_req(u32 a, u32 b)
     stage_arena_land_grid_load((u8)a, (u8)b);
 }
 
+#pragma push
+#pragma opt_strength_reduction off
 /* Clears the area records of map `mapno`, reads each area's record file into them, and loads the map's common eft
  * and efm archives into freshly assigned effect slots. */
 extern "C" void stage_map_obj_load(u8 mapno)
@@ -2811,9 +2816,10 @@ extern "C" void stage_map_obj_load(u8 mapno)
     buf = (u8*)work_mem_alloc(0x1E0);
     if (buf == 0)
         return;
-    for (i = 0; i < count; i++) {
+    area = areas;
+    for (i = 0; i < count; i++, area++) {
         if (g->area_files[i] != 0 && load_file(g->area_files[i], (u32)buf, 0x1E0) > 0)
-            memcpy(&areas[i], buf, 0x1E0);
+            memcpy(area, buf, 0x1E0);
     }
     work_mem_free(buf);
 
@@ -2842,6 +2848,8 @@ extern "C" void stage_map_obj_load(u8 mapno)
         eft_res_file_load(mfile, 3, 0, mdl_ids, mproids, mnames);
     }
 }
+
+#pragma pop
 
 /* Whether `pos` lies in one of the zones of list `zone`; `out` receives the zone hit. */
 extern "C" u32 stage_zone_hit_ck(StageZone* zone, StageZone** out, VEC3* pos)

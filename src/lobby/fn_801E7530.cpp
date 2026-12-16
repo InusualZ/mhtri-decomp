@@ -1283,9 +1283,8 @@ void lb_daily_menu_roll(u8* today)
         idx++;
         monster++;
     }
-    for (i = 0, pick = picks; i < count; i++) {
+    for (i = 0, pick = picks; i < count; i++, pick++) {
         *pick = lb_rand_pick_take(pool);
-        pick++;
     }
     lb_param_w.rotation_0x1E[0][0] = picks[0];
     lb_param_w.rotation_0x1E[0][1] = 2;
