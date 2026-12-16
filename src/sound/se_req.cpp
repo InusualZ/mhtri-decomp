@@ -21,9 +21,10 @@
  * RESIDUALS. `shell_se_req`: retail joins the tails of cases 1->0, 34->35, 36->37 (the earlier case branches into the
  *   later one's held-slot code with the SE id in r31) and 19->18 (into the timer store); a `goto`-free source cannot
  *   join them, so cases 0/1, 34/35 and 36/37 share one label with a `kind` test (+0x34 B net) and 19 keeps its own
- *   copy. `se_point_frame`: retail carries a dead `b` to the epilogue after the no-table path's branch to the slot
- *   loop (one instruction short). `se_pool` (0x80794978, `.sbss`) has no registered owner (`src/unsplit/se_pool.h`).
+ *   copy. `se_pool` (0x80794978, `.sbss`) has no registered owner (`src/unsplit/se_pool.h`).
  *   flipcheck: the seven registry names are undefined until they land; `pl_se_req_flag` is force-active in retail.
+ * SHAPES. The listener update uses an else return to retain the second branch at +0xE8.
+ *   se_slot_level_calc takes the zone level directly from r3 without a byte mask.
  * SHAPES. The held-slot refresh is one inline (`se_slot_hold_req`) in `shell_se_req2` and one macro pair
  *   (`SE_SLOT_HOLD_FIND`/`SE_SLOT_HOLD_REQ`) in `shell_se_req`; the inline form there scores lower.
  */
@@ -1001,11 +1002,12 @@ extern "C" void se_point_frame(SePool* self, s32 arg)
         if (work == 0) {
             se_point_work_open(0);
         }
-        if (work == 0) {
+        if (work != 0) {
+            work->listener_pos = pool->cam_pos;
+            work->listener_target = pool->cam_target;
+        } else {
             return;
         }
-        work->listener_pos = pool->cam_pos;
-        work->listener_target = pool->cam_target;
     } else {
         rec = table->recs;
         if (table->loaded == 0 || table->count == 0) {
@@ -1173,7 +1175,7 @@ extern "C" void se_point_area_scan(SePoolView* pool)
 }
 
 /* 0x800E0428 (0xDC): returns the level the zone around `pos` gives the current area, 0 outside every zone. */
-extern "C" u8 se_point_zone_level_get(_se_w* work, nw4r::math::VEC3* pos)
+extern "C" u32 se_point_zone_level_get(_se_w* work, nw4r::math::VEC3* pos)
 {
     SePoolView* pool = (SePoolView*)work;
     s32 i;

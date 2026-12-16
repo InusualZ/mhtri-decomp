@@ -1,6 +1,8 @@
 /* sound/snd_bank_loader.cpp - the sound bank/file loader: the sound work record, the per-scene SE/BGM bank loads
  * (`16/whd`/`16/tsb` pairs per chunk), the stream (`srt`) loads and the voice/stream queries the SE layer drives.
  *
+ * NAMES. GUESS: snd_voice_mix_get copies four halfwords from the voice mix at +0x24. The caller
+ *   clamps the second halfword to 15 before indexing se_volume_curve_tbl.
  * RANGE. `.text` 0x800EEAE0..0x800F2A94 (74 functions, all written, definitions in address order); `.data`
  * 0x805980A8..0x8059B170, `.sdata` 0x80791470..0x80791650, `.sdata2` 0x80796588..0x807965A0, `.sbss`
  * 0x80794A24..0x80794A40, `.bss` 0x806A1120..0x806A11B8, plus its `extab`/`extabindex`. The data is emitted by this
@@ -113,14 +115,6 @@ typedef struct SndWhdHeader {
     /* +0x08 */ SndWhdSlot slots[1]; /* `count` of them */
 } SndWhdHeader; /* size: 0x8 + 0x48 * count */
 
-/* The four half-words `fn_800F2540` copies out of a voice (its pan/mix block at +0x24). */
-typedef struct SndVoiceMix {
-    /* +0x00 */ u16 pan;
-    /* +0x02 */ u16 field_02;
-    /* +0x04 */ u16 field_04;
-    /* +0x06 */ u16 field_06;
-} SndVoiceMix; /* size: 0x8 */
-
 /* The per-voice record `fn_800E7FC4` / `fn_800E4F4C` hand back; the owner declares them `void*`, so
  * this is the field view the accesses below trace. */
 typedef struct SndVoice {
@@ -132,7 +126,7 @@ typedef struct SndVoice {
     /* +0x1C */ u8  unused_1C[0x04];
     /* +0x20 */ u16 loop_len;    /* fn_800F2924 (through fn_800E4F4C) */
     /* +0x22 */ u8  unused_22[0x02];
-    /* +0x24 */ SndVoiceMix mix;  /* fn_800F2540 copies it out */
+    /* +0x24 */ SndVoiceMix mix;  /* snd_voice_mix_get copies it out */
     /* +0x2C */ u8  unused_2C[0x0F];
     /* +0x3B */ u8  unused_3B[0x0D];
 } SndVoice; /* size: 0x48 (approximate: only the fields below 0x2C are touched) */
@@ -257,7 +251,6 @@ extern "C" void snd_quest_end_stream_load(void);
 extern "C" void lobby_bgm_load(void);
 extern "C" void fn_800F2328(u8 arg0, u8 arg1);
 extern "C" void fn_800F2468(u8 arg0);
-extern "C" void fn_800F2540(u32 arg0, s32 arg1, SndVoiceMix* out);
 extern "C" void snd_chunk_ids_snapshot(u32 arg0);
 extern "C" u8 fn_800F2680(u32 arg0, u32 arg1);
 extern "C" u8 fn_800F26B8(u32 arg0, u32 arg1, u8 arg2);
@@ -2165,20 +2158,20 @@ extern "C" void fn_800F2468(u8 arg0)
     load_file_req("16/srt/bgm/MH3BGM_LOBBY.srt", 0x92D1A000, 0x2000, (u32)fn_800F0448, 5, args);
 }
 
-/* The four pan/pitch halves of one voice. */
-extern "C" void fn_800F2540(u32 arg0, s32 arg1, SndVoiceMix* out)
+/* 0x800F2540 (0x9C): Copies the voice mix or clears it if the voice is unavailable. */
+extern "C" void snd_voice_mix_get(u32 arg0, s32 arg1, SndVoiceMix* out)
 {
     SndVoice* v;
 
     out->pan = 0;
-    out->field_02 = 0;
+    out->curveIndex = 0;
     out->field_04 = 0;
     out->field_06 = 0;
     if (arg0 < 0x31 && fn_800F04FC(arg0) != 0) {
         v = (SndVoice*)fn_800E7FC4(arg0, arg1);
         if (v != NULL) {
             out->pan = v->mix.pan;
-            out->field_02 = v->mix.field_02;
+            out->curveIndex = v->mix.curveIndex;
             out->field_04 = v->mix.field_04;
             out->field_06 = v->mix.field_06;
         }
