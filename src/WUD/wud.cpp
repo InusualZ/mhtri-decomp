@@ -51,9 +51,9 @@
  * RESIDUALS. Every row has a body.
  *   `WUDiUpdateWiiFitSaveData`: the target folds `wudSetWiiFitSaveData`'s NULL and `&local != NULL` tests late and leaves dead
  *   `bl memcpy` calls behind unconditional branches; ours drops the NULL ones and keeps an `addic.` test of the local.
- *   `WUDiLoadWiiFitSaveData`: case 0's `?:` is speculated (`li r0,0xFF; bne; li r0,1`) where the target branches to two
- *   `li`s (if/else, a both-arms local and every opt_* pragma tried keep it), and the checksum loops' cursor and sums take
- *   other registers.  GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches
+ *   WUDiLoadWiiFitSaveData uses an inline switch to keep the two NAND result paths separate.
+ *   The branch sense and literal order differ, as do the checksum cursor and sum registers.
+ *   GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches
  *   (`WUDiShutdownFiber`, `WUDiPatchCallback`) are Wii dispatch chains, so the unit stays on Wii/1.3.
  *   `WUDiSyncFiber`: register colouring only - the target keeps `device` of cases 0x10/0x11 in r29 (ours r25), the inlined
  *   new-record search's counter and cursor swap, and the duration temporary of case 2 is r3 there (ours r29).
@@ -1633,6 +1633,16 @@ void WUDiPatchStepDone(s32 result)
     wudPatchStep++;
 }
 
+static inline u32 wudInitStep(s32 result)
+{
+    switch (result) {
+    default:
+        return 0xFF;
+    case 0:
+        return 1;
+    }
+}
+
 /* Steps the read of Wii Fit's save file at bring-up: opens, seeks and reads it into the work area, checks the balance
  * board record's checksum and copies a valid record into the history of the console settings; returns the next
  * bring-up step (2 while it runs, 3 when it is done). */
@@ -1658,7 +1668,7 @@ u8 WUDiLoadWiiFitSaveData(void)
     switch (wudPatchStep) {
     case 0:
         result = NANDInit();
-        wudPatchStep = (result == 0) ? 1 : 0xFF;
+        wudPatchStep = wudInitStep(result);
         WUDiDebugPrint("NANDInit. [%d]\n", result);
         break;
     case 1:
