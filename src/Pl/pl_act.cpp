@@ -103,7 +103,6 @@
  *  - `pl_sharpness_add`: a `clrlwi` before the `stb` of `m` into +0x56B (peephole is off; a `u8` local is worse);
  *  - `fn_80278D1C`: retail branches every id range test forward to its block (8, then 2, then 4) with a fall-through
  *    `b`; the nested if, the else-if chain and a `switch` all lay the blocks out differently;
- *  - `fn_8027AF88`: one `extsb` target register (r4 against r0);
  *  - `pl_status_sheet_get`: the implicit int->float conversion constant rows (compiler-synthesised, playbook 29);
  *  - `equip_skill_points_get`/`equip_skill_tree_has_ck`: MWCC's `switch` decision tree against retail's three linear `subi`/`cmplwi` range
  *    tests, and in `equip_skill_tree_has_ck` the `deco_count` bound retail re-masks from r0; the label-chain shape that rule 8
@@ -278,8 +277,7 @@
  *            cost 5 EXACT; first divergence insn 9: retail `addi r30, r3, pl_input_button_masks@l` vs ours `addi r29, r3,
  *            pl_input_button_masks@l`; declaration order mask, i, buttons applied; the plan needs the frontend temporary `in
  *            + i` as a named local, which is pointer arithmetic (apply-local refuses an `add`)
- * RESIDUALS. mwcc-debugger dump, `fn_8027AF88`: regsim 3/3 callee-saved, 24/24 volatile (EXACT); first divergence
- *            insn 55: retail `extsb r4, r0` vs ours `extsb r0, r0`
+ * SHAPES. `fn_8027AF88` passes the cell index as the second argument of `cockpit_pointer_target_set(id, cell)` (retail's `extsb r4`).
  * SHAPES. `fn_802753E4` sums the three flag/value pairs in a `for (j < 3)` loop (MWCC unrolls it; unrolled by hand the first
  *            `lha` folds its `extsh`); `fn_8027D40C` declares `i` before `n`.
  * SHAPES. `equip_gun_level_bonus_get` steps `i++, row++` in the for header (retail's remainder-loop increment
@@ -6216,7 +6214,7 @@ extern "C" {
 void lb_entry_handover_send(s32, u8, u8);
 }
 extern "C" void pl_item_add(_PLW*, u16, s16);
-extern "C" void cockpit_pointer_target_set(u16);
+extern "C" void cockpit_pointer_target_set(u16, s8);
 
 extern "C" s32 pl_part_flag_ck(_PLW*, s32);
 extern "C" u8 pl_stagger_level_get(_PLW*);
@@ -7621,7 +7619,7 @@ extern "C" void fn_8027AF88(_PLW* self)
     pl_item_add(self, *(u16*)(q + 1506 + *(s8*)(q + 1505) * 4),
                 *(s16*)(q + 1508 + *(s8*)(q + 1505) * 4));
     *(u32*)(q + 1668 + (*(s8*)(q + 1505) >> 5) * 4) |= 1 << (*(s8*)(q + 1505) & 31);
-    cockpit_pointer_target_set(*(u16*)(q + 1506 + *(s8*)(q + 1505) * 4));
+    cockpit_pointer_target_set(*(u16*)(q + 1506 + *(s8*)(q + 1505) * 4), *(s8*)(q + 1505));
     *(s16*)(q + 1506 + *(s8*)(q + 1505) * 4) = 0;
     *(s16*)(q + 1508 + *(s8*)(q + 1505) * 4) = 0;
 }

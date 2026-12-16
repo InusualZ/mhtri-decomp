@@ -69,7 +69,7 @@
  * RESIDUALS. mwcc-debugger dump, `quest_targets_update_b`: regsim 5/5 callee-saved, 10/10 volatile (EXACT, colouring
  *            is not the cause); first divergence insn 42: retail `<DIFF_INSERT>` vs ours `li r0, 0x4`
  * RESIDUALS. mwcc-debugger dump, `cockpit_npc_digit_draw`: regsim 2/2 callee-saved, 7/7 volatile (EXACT); first
- *            divergence insn 48: retail `lfs f0, lbl_8079A920@sda21` vs ours `lfs f4, 0x4c(r1)`
+ *            divergence insn 50: ours loads `screen.z` (`lfs f1, 0x4c(r1)`) one instruction early; naming `half = 0.5f * size.w` took it from 96.56 to 97.34
  * FLAGS. `quest_gauge_draw` and `cockpit_split_gauge_draw` take a scoped `#pragma optimization_level 4` (same size, match).
  * SHAPES. `cockpit_split_item_ring_draw` declares its locals in the order the register-allocation simulation (regsim) names.
  *   `cockpit_prompt_draw` holds the string table in a local before indexing it (the index `slwi` then follows the `li`).
@@ -4782,7 +4782,8 @@ void cockpit_npc_digit_draw(CockpitWork* work) {
         screen.x *= hud_screen_width_get();
         screen.y *= 1.07142854f;
         HudSize2 size(32.0f, 32.0f);
-        HudPos3 pos(screen.x - 0.5f * size.w, screen.y, screen.z);
+        f32 half = 0.5f * size.w;
+        HudPos3 pos(screen.x - half, screen.y, screen.z);
         draw_digit_rect(pos, size, work->npc_digit_0x04C, work->npc_digit_color_0x050);
     }
 }

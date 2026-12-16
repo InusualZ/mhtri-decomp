@@ -227,16 +227,13 @@ size_bytes,unit,function,match_percent,address
 300,enemy/fn_802F5138,em032_act11_se_play,99.8667,0x802F89F8
 304,lobby/fn_80219260,lb_menu_row_insert,99.079,0x8021DDA8
 308,NHTTP/NHTTP_request,NHTTPi_findHeaderField,97.1429,0x80516270
-308,Pl/pl_act,fn_8027AF88,99.8701,0x8027AF88
 308,Pl/pl_act_step,pl_gather_item_take,97.1688,0x8024BCB0
 308,SYN/synvoice,SYNVoicePitchRatio,79.9091,0x804E0750
 308,TRK/dolphin_trk,TRKOverrideInterruptVectors,97.1169,0x80468EE4
 308,WUD/wud,WUDiStoreDeviceInfoToSC,98.8961,0x804FA2B0
 308,ef/eft_res,eft_res_blocks_get,87.8571,0x800F8B44
 308,font/flfnt,flfntDrawText,97.3377,0x8005BFDC
-308,hud/cockpit_quest,cockpit_npc_digit_draw,96.5584,0x802EF0FC
-308,light/light,light_point_scale_set,97.4026,0x802BFAE8
-308,lobby/fn_802FA9A0,lb_barter_cart_slot_find,97.5714,0x802FFF4C
+308,hud/cockpit_quest,cockpit_npc_digit_draw,97.3377,0x802EF0FC
 308,lobby/lb_companion_ui,lb_s13_skill_list_draw,91.6883,0x8033F13C
 308,stage/shell,shell_block_alloc,87.8571,0x802AAB04
 312,fn_8004C9A0,equip_record_wear,97.8846,0x8004C9A0

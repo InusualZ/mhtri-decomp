@@ -30,8 +30,6 @@
  *     before `lb_cmd_repeat_get`); the ready byte stored from `lb_barter_settle_ok_ck` keeps its `clrlwi` before the `stb`
  *     (peephole off; a `u8` return type closes the row but adds a `clrlwi` to lb_barter_tabs_draw's caller, an `s32`/`u8`
  *     `now` local and `(u8)` casts measure lower);
- *   - lb_barter_cart_slot_find: retail returns a first-loop hit through the function's single exit (ours its own
- *     `mr r3`); the shape needs a jump rule 8 forbids;
  *   - lb_kujira_day_step, lb_barter_stock_add, lb_barter_page_fill, lb_barter_price_scale, lb_barter_refs_kind_build,
  *     lb_barter_settle, lb_barter_open: register colouring or operand order only;
  *   - eft036_move: retail tests kind 2 with a signed `cmpwi` after an unsigned range test (ours `cmplwi`, the switch is
@@ -50,8 +48,8 @@
  *   their tables (`a[i]`, not walking pointers), loop counters are `s16` where retail unrolls by two and `s32` where it
  *   unrolls fully, row indices into the u16 reference table are `u16`, `toggle_word_step`'s last argument is a `u16`,
  *   and the goods table is picked with a conditional expression.
- * RESIDUALS. mwcc-debugger dump, `lb_barter_cart_slot_find`: regsim 0/0 callee-saved, 10/10 volatile (EXACT);
- *            first divergence insn 20: retail `bne 0x56d8` vs ours `bne 0x5580`; size differs from retail (308 B vs 312 B)
+ * SHAPES. `lb_barter_cart_slot_find` is an inline scan body behind a one-line wrapper: the first loop's `return` then jumps to the
+ *            inlined body's end like retail's single exit (idea 219); `slot` is declared first and the first loop steps `row++, i++`.
  * SHAPES. `lb_barter_refs_kind_build` walks the first table through its own pointer `src_a` (declared after
  *            `src`), the plan's extra named local.
  * FLAGS. lb_barter_entry_flags takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
@@ -3046,14 +3044,14 @@ u32 lb_barter_settle_ok_ck(LbBarterWork* work) {
 
 /* The cart row `item` goes to: in the buying mode (or for a stackable row) the row that already holds it, otherwise
  * the first empty row; -1 when there is none. */
-s16 lb_barter_cart_slot_find(LbBarterWork* work, LbBarterCartRow* cart, u16 item, u8 once) {
-    LbBarterCartRow* row;
-    s16 i;
+static inline s16 lb_barter_cart_slot_scan(LbBarterWork* work, LbBarterCartRow* cart, u16 item, u8 once) {
     s16 slot = -1;
+    s16 i;
+    LbBarterCartRow* row;
 
     if (work->mode_0x010 == 0 || once == 1) {
         row = cart;
-        for (i = 0; i < 10; i++, row++) {
+        for (i = 0; i < 10; row++, i++) {
             if (row->item_0x00 == item && row->count_0x02 != 0) {
                 if (once == 0) {
                     slot = i;
@@ -3069,6 +3067,10 @@ s16 lb_barter_cart_slot_find(LbBarterWork* work, LbBarterCartRow* cart, u16 item
         }
     }
     return slot;
+}
+
+s16 lb_barter_cart_slot_find(LbBarterWork* work, LbBarterCartRow* cart, u16 item, u8 once) {
+    return lb_barter_cart_slot_scan(work, cart, item, once);
 }
 
 /* The cart's total: price times count in the buying mode, the price sum otherwise. */

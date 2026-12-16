@@ -20,14 +20,13 @@
  *   `mhchar_construct` (retail calls only that, which is MHchar's own constructor; request vec3-world#3).
  *   light_update, light_point_nearest_get, light_set_default_select: retail's `(u8)i` index and the loaded slot byte take r4 where
  *   ours take r0 (regsim's plan leaves r39/r41/r42 on r0; named locals for them measure equal). light_init: the light-setting/object registers and one `addi`
- *   scheduled late. light_flare_update: the camera temporary's stack slot. light_point_scale_set: `mode`'s copy
- *   scheduled one instruction early.
+ *   scheduled late. light_flare_update: the camera temporary's stack slot.
  * SHAPES. `light_em_slot_alloc` sets `i = 0` ahead of `base = slot * 3` (retail schedules the counter first).
  *   `light_set_get`/`light_setting_get_light_set` keep the out-pointer form (a by-value LightSet measured
  *   worse); a pointer to the light set held across the loop (`pset`) is retail's register shape; the returned
  *   `get_camera_pos()` temporary is assigned directly as retail does.
- * RESIDUALS. mwcc-debugger dump, `light_point_scale_set`: regsim 3/3 callee-saved, 12/12 volatile (EXACT); first
- *            divergence insn 10: retail `<DIFF_INSERT>` vs ours `mr r31, r5`
+ * SHAPES. `light_point_scale_set` declares `scale` before `mode` (retail copies the float parameter before r5; idea 178), as its
+ *            header does.
  * SHAPES. `light_flare_setup` loops its second pass on its own counter `flare_index` (declared before `i`), which
  *            is what colours the loop counter and the model pointer like retail.
  * SHAPES. light_init's `num` is an `s16` (raises its row).
@@ -605,7 +604,7 @@ void light_point_set(u16 id, math::VEC3* pos, GXColor* color, f32 range, f32 fal
 
 /* 0x802BFAE8 (0x134): registers a point light with the map's colour scaled by `scale`; refused during a demo
  * unless `mode` is set. */
-extern "C" s32 light_point_scale_set(u16 id, math::VEC3* pos, u8 mode, f32 scale)
+extern "C" s32 light_point_scale_set(u16 id, math::VEC3* pos, f32 scale, u8 mode)
 {
     GXColor color;
     f32 range;
