@@ -1,0 +1,28 @@
+---
+id: 379
+title: A named call result colours below retail's: pass the call directly as the argument
+status: works
+problem: Two saved registers are exchanged; one holds the result of a call that another call uses later
+tags: [source-shape, allocator]
+applies: [Wii/1.3]
+demo: 
+---
+
+# 379. A named call result colours below retail's: pass the call directly as the argument
+
+**Problem.** A string or pointer from one call must survive a second call, and is then the last argument of a third one. Ours keeps it in
+another saved register than retail, and no declaration order changes that.
+
+**Why it happens.** A named local is coloured with the other locals. The compiler evaluates arguments from right to left, so a call
+written as the last argument also runs first, but its result is a temporary with its own place in the colouring order.
+
+**How to work it.** Check that retail makes the call first. Then remove the local and write the call as the argument.
+
+**Result.** lobby/fn_801E7530 `lb_farm_seed_info_draw`: 99.51 -> 100 %; all 120 declaration orders had failed.
+
+**Example.**
+
+```cpp
+unit = LbStr(1, 0x2C); sprintf(text, fmt, price_get(seed), unit);
+sprintf(text, fmt, price_get(seed), LbStr(1, 0x2C));
+```
