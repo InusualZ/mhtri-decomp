@@ -35,9 +35,9 @@
  *            the 0.0f; hbmPanelLayoutText (0x80545C44), hbmKbWidgetCalc: frame size; register allocation otherwise.
  * SHAPES.    Slot 0x18C's/0x188's Vec2f result is named through a temporary (`Vec2f scaleTemp = ...; Vec2f scale =
  *            scaleTemp;`): retail stores the returned r3/r4 into both and reads the temporary.
- * RESIDUALS. hbmPanelHitTest (0x80547D00): the stack order of the slot-0x18C temporaries (retail: scale 0x20, the pen
- *            temporary 0x28, scaleTemp 0x30) and the f30/f31 halves of scale; declaring scale apart and assigning it
- *            measures worse.
+ * SHAPES. Binding the scale result to a const reference before copying it restores the scale and pen slots.
+ * RESIDUALS. hbmPanelHitTest (0x80547D00): line geometry scheduling and the folded previous-index
+ *   return still differ. The body is 1384 bytes against 1388 in retail.
  * RESIDUALS. The line-cell family (hbmPanelClearText, Reset, Relayout, SetWordWrap, Create, OnTextChanged,
  *            CursorUp/Down, SetItemCaret, DeleteBackward, TruncateText): the volatile-register numbering inside the
  *            inlined unlink/insertAfter/syncCursorCell differs per caller; every declaration order of their locals
@@ -3962,8 +3962,7 @@ u32 hbmPanelHitTest(HbmPanelView* self, f32 x, f32 y)
     lineTop = 0.0f;
     lineBottom = lineTop;
     {
-        Vec2f scaleTemp = self->v_0x18C();
-        Vec2f scale = scaleTemp;
+        Vec2f scale = static_cast<const Vec2f&>(self->v_0x18C());
 
         i = 0;
         self->drawPosition = 0;
@@ -3978,16 +3977,20 @@ u32 hbmPanelHitTest(HbmPanelView* self, f32 x, f32 y)
             } else {
                 box.bounds.right = 9.4727f;
             }
-            lineBottom = lineTop + scale.y * (box.bounds.bottom - box.bounds.top);
-            charRight = penX + scale.x * (box.bounds.right - box.bounds.left);
+            f32 width = scale.x * box.bounds.GetWidth();
+            f32 height = scale.y * (box.bounds.bottom - box.bounds.top);
+            lineBottom = lineTop + height;
+            charRight = penX + width;
             if (self->v_0x174(self->textField->v_0x048(), i, penX)) {
                 if (py >= lineTop && py <= lineBottom) {
                     return i != 0 ? i - 1 : i;
                 }
                 lineTop += scale.y * self->writer.v_0x028();
                 penX = self->v_0x18C().x;
-                lineBottom = lineTop + scale.y * (box.bounds.bottom - box.bounds.top);
-                charRight = penX + scale.x * (box.bounds.right - box.bounds.left);
+                f32 width = scale.x * (box.bounds.right - box.bounds.left);
+                f32 height = scale.y * (box.bounds.bottom - box.bounds.top);
+                lineBottom = height + lineTop;
+                charRight = width + penX;
             }
             if (charRight >= scale.x * self->textRect.GetWidth()) {
                 if (py >= lineTop && py <= lineBottom) {
@@ -3995,8 +3998,10 @@ u32 hbmPanelHitTest(HbmPanelView* self, f32 x, f32 y)
                 }
                 lineTop += scale.y * self->writer.v_0x028();
                 penX = self->v_0x18C().x;
-                lineBottom = lineTop + scale.y * (box.bounds.bottom - box.bounds.top);
-                charRight = penX + scale.x * (box.bounds.right - box.bounds.left);
+                f32 width = scale.x * (box.bounds.right - box.bounds.left);
+                f32 height = scale.y * (box.bounds.bottom - box.bounds.top);
+                lineBottom = height + lineTop;
+                charRight = width + penX;
             }
             if (x <= box.bounds.left && py >= lineTop && py <= lineBottom) {
                 return i;
