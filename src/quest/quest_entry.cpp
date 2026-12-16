@@ -67,13 +67,16 @@
  *    `continue` skipping it, so the clear and the hand-off sit after the hunt body instead of before it (86.7 %,
  *    2940 B against 2832 B; a single call per site duplicates the inline clear, 86.3 % at 3148 B); id 4's test ends
  *    `bne`+`b` where retail has `beq`+`b`.
- *  - quest_part_reward_roll, quest_monsters_spawn, quest_init, quest_enter_load:
+ *  - quest_part_reward_roll, quest_init, quest_enter_load:
  *    register colouring (callee-saved permutations) that declaration order, per-function
  *    `opt_*` pragmas and fresh loop variables do not reach.  quest_part_reward_roll's named locals now take
  *    retail's registers; `out` still colours after the `+3` induction variable and `table`'s copy (both backend
- *    temporaries), and the second loop's induction variables differ.  regsim's plans for quest_monsters_spawn
- *    (9 of 13 callee-saved) and quest_enter_load (12 of 14) need backend temporaries declared as locals, which the
- *    copy propagation folds back.
+ *    temporaries), and the second loop's induction variables differ.  regsim's plan for quest_enter_load
+ *    (12 of 14 callee-saved) needs backend temporaries declared as locals, which copy propagation folds back.
+ *  - quest_monsters_spawn: 1296 B on both sides. Walking the first list directly fixes the saved registers in
+ *    the release loop, and naming its destination element restores the address calculation order. The first
+ *    spawn loop still permutes saved registers, and all four spawn calls extend the order byte in r0 before
+ *    masking it into r5. Retail extends it in r5.
  *  - quest_supply_drop_step: `kind` and case 1's `id` are backend temporaries (copy-propagated) whose colours swap;
  *    a separate case-1 local is folded back the same way.
  *  - quest_arena_need_get: `flags` and the work base swap colours and the row add takes its operands reversed;
@@ -2549,17 +2552,17 @@ void quest_monsters_spawn(Q_ItemWork* item) {
         }
         return;
     }
-    for (slot = list; slot->monster_0x00 != 0; slot++) {
-        if (slot->element_index_0x28 == -1) {
+    for (; list->monster_0x00 != 0; list++) {
+        if (list->element_index_0x28 == -1) {
             continue;
         }
-        for (i = 0; i < slot->count_0x04; i++) {
+        for (i = 0; i < list->count_0x04; i++) {
             if ((s8)item->result_kind_0x308 >= 2) {
                 continue;
             }
             if (quest_work_ptr != NULL && quest_work_ptr->monsters_0x675C != NULL) {
                 for (k = 0; k < 6; k++) {
-                    if ((u8)slot->monster_0x00 == quest_work_ptr->key_rows_0x0319[k].id_0x00) {
+                    if ((u8)list->monster_0x00 == quest_work_ptr->key_rows_0x0319[k].id_0x00) {
                         break;
                     }
                 }
@@ -2567,44 +2570,44 @@ void quest_monsters_spawn(Q_ItemWork* item) {
                     break;
                 }
             } else {
-                k = slot->element_index_0x28;
+                k = list->element_index_0x28;
             }
             item->slot_key_0x46C[k] = (s8)item->result_kind_0x308;
             order = &work->spawn_order_0x225C[k];
             *order = (s8)item->result_kind_0x308;
-            em_ground_rec_set(&rec, &slot->element_0x08);
+            em_ground_rec_set(&rec, &list->element_0x08);
             spawn = &work->spawn_0x2274[k];
             spawn->order_0x0 = *order;
-            spawn->slot_0x8 = slot;
-            spawn->count_0x4 = slot->count_0x04;
-            spawn->monster_0x6 = slot->monster_0x00;
+            spawn->slot_0x8 = list;
+            spawn->count_0x4 = list->count_0x04;
+            spawn->monster_0x6 = list->monster_0x00;
             spawn->boss_0xC = NULL;
-            if (slot->element_0x08.byte_0x02 == 3) {
-                boss = em_large_spawn(slot->monster_0x00, &rec, (s8)item->result_kind_0x308);
+            if (list->element_0x08.byte_0x02 == 3) {
+                boss = em_large_spawn(list->monster_0x00, &rec, (s8)item->result_kind_0x308);
                 if (boss == NULL) {
                     continue;
                 }
                 enemy = boss->enemy_0x30;
                 spawn->boss_0xC = boss;
             } else {
-                enemy = em_small_spawn(slot->monster_0x00, &rec, (s8)item->result_kind_0x308);
+                enemy = em_small_spawn(list->monster_0x00, &rec, (s8)item->result_kind_0x308);
                 if (enemy == NULL) {
                     continue;
                 }
             }
             item->slot_key_0x46C[(s8)item->result_kind_0x308] = (s8)item->result_kind_0x308;
-            if (slot->element_index_0x28 >= 3) {
+            if (list->element_index_0x28 >= 3) {
                 continue;
             }
-            item->elements_0x94[k].flags = slot->flags_0x2C | 8;
-            item->elements_0x94[k].id = slot->monster_0x00;
+            item->elements_0x94[k].flags = list->flags_0x2C | 8;
+            item->elements_0x94[k].id = list->monster_0x00;
             item->elements_0x94[k].value = 1;
-            if (slot->element_0x08.byte_0x02 == 3) {
+            if (list->element_0x08.byte_0x02 == 3) {
                 em_quest_element_set_large((struct _ENEMY_WORK*)boss, k);
             } else {
                 em_quest_element_set(enemy, k);
             }
-            item->armed_0x2D4[k] = slot->monster_0x00;
+            item->armed_0x2D4[k] = list->monster_0x00;
             item->result_kind_0x308++;
         }
     }
@@ -2637,9 +2640,10 @@ void quest_monsters_spawn(Q_ItemWork* item) {
                         }
                     }
                     item->slot_key_0x46C[(s8)item->result_kind_0x308] = (s8)item->result_kind_0x308;
-                    item->elements_0x94[k].flags = slot->flags_0x2C | 8;
-                    item->elements_0x94[k].id = slot->monster_0x00;
-                    item->elements_0x94[k].value = 1;
+                    Q_Element* element = &item->elements_0x94[k];
+                    element->flags = slot->flags_0x2C | 8;
+                    element->id = slot->monster_0x00;
+                    element->value = 1;
                     if (slot->element_0x08.byte_0x02 == 3) {
                         em_quest_element_set_large((struct _ENEMY_WORK*)boss, k);
                     } else {
