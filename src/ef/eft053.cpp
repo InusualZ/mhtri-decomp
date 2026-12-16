@@ -23,18 +23,18 @@
  *   Data GUESSes from their readers: `eft053_models_map<M>_area<A>` (the model list `eft053_model_list_get` picks for
  *   map M, area A), `eft053_model_lists`, `eft053_lever_offset` (the lever head offset), `eft053_place_table` (the rank
  *   gimmicks' stations).
- * RESIDUALS. Every row is written; 13 of 18 match.  The open rows, all register colouring or scheduling:
+ * RESIDUALS. Every row is written; 16 of 18 match.  The open rows:
  *  - `eft053_slot_swing_step`: at its three `eft028_set_scaled` calls retail loads `variant` (`lbz r6`) before the
  *    `scale` literal (`lfs f1`), ours after; a `(u8)` cast, a double or an int literal changes nothing;
  *  - `eft053_slot_gimmick_step`: `work` is r27 and `enemy` shares r28 with `p` in retail, ours r28 and r30/r27
  *    (declaration orders and moving `work`'s declaration do not reach it);
- *  - `eft053_get_shell_data`: the `vec3_scale_in_place` pointer argument is copied before the scale, retail after
- *    (`ang /= 4.0f` first moves the copy but adds an `fmr`);
  *   Data: `.data` is emitted and matches (the 7 model lists, their pointer table, the two `Vec` tables, the six jump
  *   tables in retail order; the claim's last 4 bytes are dtk's trailing gap); `.rodata` is the shot angle initialiser
  *   (12 of 16 B, retail pads the section); `.sdata2` is emitted from the literals and is byte-identical to the
  *   claim (224 B, both int-conversion doubles included); extab/extabindex are byte-identical.
  * SHAPES. `eft053_slot_lever_step` clears tilt, master and moved in that order to match the initial loads.
+ *   `eft053_get_shell_data` computes the quarter angle in a local before calling `vec3_scale_in_place`, so
+ *   MWCC emits the multiply into f1 before copying the vector pointer to r3, as retail does.
  *   The angle conversion is one expression, `0.5f + 65536.0f * (0.01f * (45.0f * a)) / 360.0f`: its literal
  *   order is the pool's order, and `eft053_shell_pos_project` keeps both arms of the angle test (with one shared arm
  *   MWCC if-converts them).  Retail's `x * 0.5f`/`x * 0.25f` with the variable first is `x / 2.0f`/`x / 4.0f` (a
@@ -560,7 +560,8 @@ s32 eft053_get_shell_data(_PLW* plw, u8 index, VEC3* a, VEC3* b, VEC3* c)
             VEC3 tmp_a = *c * scale_off;
             *b += tmp_a;
             *a = *b + (*c * off_a);
-            vec3_scale_in_place(c, ang / 4.0f);
+            f32 quarter_ang = ang / 4.0f;
+            vec3_scale_in_place(c, quarter_ang);
             return 1;
         }
     }
