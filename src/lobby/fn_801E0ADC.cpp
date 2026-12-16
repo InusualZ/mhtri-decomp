@@ -29,8 +29,7 @@
  *     operands does not move it (regsim: colouring exact).
  *   - `lb_eqshop_goods_draw` indexes `lb_eqshop_goods_row_lsp[i]` (a stepped pointer reorders the loop increments); its two
  *     part records sit 4 B lower than retail's (a 4 B gap before them; nested declarations and reorders measure worse).
- *   - register colouring only: lb_eqshop_armor_page_build,
- *     lb_title_frame_draw, and
+ *   - register colouring only: lb_title_frame_draw and
  *     lb_eqshop_goods_screen_draw (the stats page's mode argument).
  *   - lb_eqshop_weapon_step: the `userdata_equip_mask_get` result is held in a `u8 mask` local (retail recomputes the goods
  *     row after the call; an inline call argument keeps the row in r29 and a u32/s32 local narrows it early); what remains
@@ -2256,9 +2255,10 @@ void lb_eqshop_armor_page_build(LbEquipShopWork* self, s16 page)
     lb_eqshop_goods_clear(self, page);
     kind = lb_eqshop_armor_kinds[self->category_list_0x044.cursor_0x00];
     self->kind_0x064 = kind;
-    need = 1;
     if (kind == 0xB) {
         need = 3;
+    } else {
+        need = 1;
     }
     table = (LbIdRow6*)lb_eqshop_armor_tables[self->category_list_0x044.cursor_0x00];
     n = 0;

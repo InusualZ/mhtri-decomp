@@ -20,7 +20,9 @@
  *   `place_list_highlight_draw`, `menu_row_monster_index_get`.
  * RESIDUALS. Two rows short, all register allocation with the instruction stream otherwise equal:
  *  - `place_list_overlap_find`: retail keeps `menu_work` in r9 and the record pointer in r7 (ours r8/r7), so the
- *    half-extent temporaries and the loop counter take other registers; no declaration order reaches it;
+ *    half-extent temporaries and the loop counter take other registers; no declaration order reaches it (a hill over the
+ *    declarations lowers it).  The bound is read into a `count` local before the loop: that places `li i,0` after the count
+ *    load as retail does (94.2 -> 97.5 %);
  *  - `note_slot_cursor_step`: the cursor reload before `+ 1` lands in r3 where retail reuses r4.
  *   `menu_row_monster_index_get` calls `monster_icon_cell_get` through an `s8 (*)(u8)` view: the owner returns `u8`,
  *   and only an `s8` callee lets the 8-byte body tail-call without an `extsb`.
@@ -344,6 +346,7 @@ extern "C" s32 place_list_overlap_find(s16 x, s16 y, s16 width, s16 height) {
     s16 rec_y2;
     s32 i;
     s16 bottom;
+    s32 count;
     rec = menu_work.slot[0].place_entries;
 
     if (rec == 0) {
@@ -353,7 +356,8 @@ extern "C" s32 place_list_overlap_find(s16 x, s16 y, s16 width, s16 height) {
     right = (s16)(x + width / 2);
     top = (s16)(y - height / 2);
     bottom = (s16)(y + height / 2);
-    for (i = 0; i < menu_work.slot[0].place_count; i++, rec++) {
+    count = menu_work.slot[0].place_count;
+    for (i = 0; i < count; i++, rec++) {
         if (rec->active != 0) {
             rec_x2 = (s16)(rec->pos_x + rec->width);
             rec_y2 = (s16)(rec->pos_y + rec->height);

@@ -27,10 +27,14 @@
  *   GUESS (pages and em003): `placeinfo_award_ck`, `placeinfo_world_draw`, `placeinfo_net_draw`,
  *   `placeinfo_server_info_draw`, `placeinfo_layer_info_draw`, `placeinfo_award_icons`, `em003_call_se_frames`,
  *   `em003_call_se_ids`.
+ * SHAPES. `lb_community_list_draw`/`_ex_draw` pick the row colour with `if (full) color = 0x646464FF; else color = -1;` (the
+ *   default-then-override spelling loads the -1 ahead of the two counts; 97.4 -> 98.9 %).
  * SHAPES. `lb_city_timer_draw` takes the two pen coordinates as `s32` locals before `font_locate` (retail narrows them at the
  *   call); `place_model_area_load` indexes the lobby's slot ids through a local `idx = i + first`.
  * FLAGS. lb_city_select_draw takes a scoped `#pragma opt_loop_invariants off`.
  * RESIDUALS.
+ *  - `lb_community_list_draw`, `lb_community_list_ex_draw` (99.1 %): register colouring only (retail keeps the unnarrowed
+ *    `x + 0x5A` temp and `name_x` in their own registers; the best declaration orders are applied, a hill over them is exhausted).
  *  - `lb_community_select_step`: retail keeps its page-count tail (pages = total / 8, cursor clamp) in state 8 step 2
  *    and reaches it by backward jumps from step 3 and from six places in states 4 and 3.  No loop can hold step 3
  *    without a case label inside it (rule 8), so step 2 keeps the tail inline and the seven jump sites call the static
@@ -1267,10 +1271,10 @@ void lb_community_info_draw(LbCitySelectWork* work) {
 void lb_community_list_draw(LbCitySelectWork* work, bool active) {
     s32 x;
     s32 name_x;
-    s16 i;
     s16 free_x;
-    s16 event_x;
+    s16 i;
     s16 count_x;
+    s16 event_x;
     s32 text_x;
     s32 text_y;
     s32 y;
@@ -1308,9 +1312,10 @@ void lb_community_list_draw(LbCitySelectWork* work, bool active) {
             flags = 2;
         }
         GetMenuFontColor(1, cursor, active, 0);
-        color = -1;
         if ((u32)view->value_0x54 == (u32)view->value_0x5C) {
             color = 0x646464FF;
+        } else {
+            color = -1;
         }
         text_y = (s16)y + 3;
         lb_font_print(text_x, text_y, (s8*)view->comment_0x41, color, flags);
@@ -1335,10 +1340,10 @@ void lb_community_list_draw(LbCitySelectWork* work, bool active) {
  * population. */
 void lb_community_list_ex_draw(LbCitySelectWork* work, bool active) {
     s32 x;
-    s16 i;
     s32 text_x;
-    s16 first_x;
+    s16 i;
     s16 second_x;
+    s16 first_x;
     s16 event_x;
     s32 name_x;
     s16 count_x;
@@ -1381,9 +1386,10 @@ void lb_community_list_ex_draw(LbCitySelectWork* work, bool active) {
             flags = 2;
         }
         GetMenuFontColor(1, cursor, active, 0);
-        color = -1;
         if ((u32)view->value_0x54 == (u32)view->value_0x5C) {
             color = 0x646464FF;
+        } else {
+            color = -1;
         }
         text_y = (s16)y + 3;
         lb_font_print(text_x, text_y, (s8*)view->comment_0x41, color, flags);

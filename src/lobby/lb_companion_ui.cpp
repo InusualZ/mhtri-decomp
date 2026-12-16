@@ -38,15 +38,11 @@
  *   the `lb_s13_*` draw helpers and tables.  Registry GUESSes for other units' rows: `place_rec_item_set`,
  *   `place_rec_zenny_set`, `lb_npc_choice_draw`, `ai_npc_behaviour_get`, `lb_npc_entry_flag_set`, `lb_screen13_draw`,
  *   `ai_npc_skill_group_get`, `ai_npc_pair_values_get`, `ai_npc_level_rank_get`.
- * FLAGS. `lb_entry_flags_clear` takes a scoped `#pragma opt_propagation off`.
+ * FLAGS. `lb_entry_flags_clear` takes a scoped `#pragma opt_propagation off` (without it the unrolled loop adds two instructions).
  * FLAGS. `lb_s13_dance_values_draw` takes a scoped `#pragma opt_strength_reduction off`; its locals are declared with `i` after
  *   `value` (the regsim plan order), which makes the row exact.
  * RESIDUALS. Every row is written.
- *  - `lb_entry_flags_clear` (99.25 %): retail loads the zero before the first `.sbss` base (`li r0` ahead of `li r4`), ours
- *    after it; `handled` is declared first and assigned after the first store (that gives the register order and the late
- *    `li r3`); a `u8 zero` local, assigning `seen` late, and a direct `lbl_80794B90[0]` store measure equal or lower;
- *  - `lb_act_announce`: ours adds one `b`; `lb_act_handover`: ours saves one register fewer and its branch targets
- *    shift;
+ *  - `lb_act_announce`: ours adds one `b`;
  *  - `lb_combo_rate_get`: the `get_move_work_adrs` result and the row pointer swap r29/r31 (colouring only);
  *  - `lb_s13_skill_list_draw`, `lb_s13_entry_list_draw`: one argument load scheduled before the flag test, and the
  *    callee-saved colours (the best declaration orders are applied);
@@ -483,26 +479,12 @@ void lb_act_announce(u8 unused, LbActReq* req) {
 #pragma opt_propagation off
 /* Zeroes the two 8-entry per-entry byte arrays `lbl_80794B90`/`lbl_80794B98`; no caller in this file. */
 void lb_entry_flags_clear(void) {
-    u8* handled;
-    u8* seen = lbl_80794B90;
+    s32 i;
 
-    seen[0] = 0;
-    handled = lbl_80794B98;
-    handled[0] = 0;
-    seen[1] = 0;
-    handled[1] = 0;
-    seen[2] = 0;
-    handled[2] = 0;
-    seen[3] = 0;
-    handled[3] = 0;
-    seen[4] = 0;
-    handled[4] = 0;
-    seen[5] = 0;
-    handled[5] = 0;
-    seen[6] = 0;
-    handled[6] = 0;
-    seen[7] = 0;
-    handled[7] = 0;
+    for (i = 0; i < 8; i++) {
+        lbl_80794B90[i] = 0;
+        lbl_80794B98[i] = 0;
+    }
 }
 #pragma pop
 
@@ -644,6 +626,7 @@ void lb_entry_handover_send(u8 kind, u8 index, u8 value) {
 void lb_act_handover(u8 unused, LbActReq* req) {
     LbMoveWork* work;
     LbMoveEntry* moves;
+    LbMoveEntry* entry;
     u8 index;
     LbCompanionPair* pair;
     LbCompanionWork* companion;
@@ -656,7 +639,7 @@ void lb_act_handover(u8 unused, LbActReq* req) {
             if (req->sel_0x04.bytes_0x00.b_0x01 == 0) {
                 if (isReadyCountOne() == 1) {
                     index = req->sel_0x04.bytes_0x00.d_0x03;
-                    if ((companion->bits_0x684[index >> 5] & (bit = 1 << (index & 0x1F))) != 0) {
+                    if (((bit = 1 << (index & 0x1F)) & companion->bits_0x684[index >> 5]) != 0) {
                         index = 0xFF;
                     } else {
                         companion->bits_0x684[index >> 5] =
@@ -672,12 +655,13 @@ void lb_act_handover(u8 unused, LbActReq* req) {
                     if (moves == NULL) {
                         return;
                     }
-                    moves[index].flag_0x659 = 0;
-                    u8 d = req->sel_0x04.bytes_0x00.d_0x03;
-                    if (d != 0xFF) {
-                        pair = &companion->pairs_0x5E2[d];
-                        pl_item_add((_PLW*)&moves[index], pair->id_0x00, pair->value_0x02);
-                        cockpit_pointer_target_set(pair->id_0x00, (s8)d);
+                    entry = &moves[index];
+                    entry->flag_0x659 = 0;
+                    index = req->sel_0x04.bytes_0x00.d_0x03;
+                    if (index != 0xFF) {
+                        pair = &companion->pairs_0x5E2[index];
+                        pl_item_add((_PLW*)entry, pair->id_0x00, pair->value_0x02);
+                        cockpit_pointer_target_set(pair->id_0x00, (s8)index);
                     }
                 }
                 companion->bits_0x684[0] = companion->bits_0x684[0] | req->mask_0x08.word_0x00;
