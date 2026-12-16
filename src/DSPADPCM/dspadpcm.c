@@ -15,10 +15,10 @@
  *    body), encodeAdpcmFrames, encodeAdpcmFrame, computeAdpcmCoefs, refineAdpcmCodebook, levinsonDurbin2,
  *    adpcmReflection2, adpcmCovariance2, adpcmLuDecompose2, adpcmLuSolve2 (from what each body computes);
  *    the library name `DSPADPCM` and the file name `dspadpcm.c` are GUESSES.
- * RESIDUALS. encodeAdpcmFrame: same size and instruction stream, GPR colouring only (retail keeps the vector
- *    index in r11 and `4 * v` in r31, ours r19/r9; declaration orders and block-local orders hill-climbed with no
- *    gain); bestScale/bestVec are left uninitialised as retail does (no store before the vector loop, so a
- *    `vecCount <= 0` call packs stack garbage). refineAdpcmCodebook has the retail size and relocations.
+ * RESIDUALS. encodeAdpcmFrame has the retail size and instruction sequence. The GPR assignments differ,
+ *    including the vector index and byte offset in retail r11/r31. Regsim found no exact declaration order.
+ *    Retail initializes neither bestScale nor bestVec before the vector loop and callers supply a positive
+ *    vecCount. refineAdpcmCodebook has the retail size and relocations.
  *    The frame index and accumulator row use r6/r7 in the opposite order, the weighted distance still
  *    schedules and colours its floating-point intermediates differently, and the step-up uses a biased
  *    pointer for the unrolled updates where retail copies the base of the non-leading coefficients.
@@ -37,6 +37,8 @@
  *    predictions are an order loop `pred += x[i + 1 - k] * coef[v * 2 + k]` over a flat coefficient table: the
  *    unrolled `i + 1` index and the per-vector `coef + 4 * v` row are what retail's loads show (the closed form
  *    strength-reduces both to pointer walks and hoists the pair).
+ * SHAPES. Declaring encodeAdpcmFrame's error accumulator, overflow and scale factor at function scope
+ *    recovers retail's f4/f5 assignments and improves its objdiff score from 95.4167 to 95.5804 at 0x540 bytes.
  * SHAPES. refineAdpcmCodebook names both autocorrelation scratch matrices to place them at retail offsets
  *    0x88 and 0x40 in the 0x220-byte stack frame. A named accumulator row emits the indexed-update load
  *    and a local step-up loop recovers the r18-r31 save range. These changes raise the score from 93.16
@@ -273,6 +275,7 @@ s32 encodeAdpcmFrames(DspAdpcmInfo* info, s32 vecCount, const s16* src, s32 samp
 /* Quantises one frame against every coefficient pair and keeps the encoding with the least squared error. */
 void encodeAdpcmFrame(s16* coef, s32 vecCount, s16* pcm, s32 loopIdx, u8* dst, AdpcmLoopState* loopState)
 {
+    f64 err;
     s16 out[16];
     s16 bestOut[16];
     s32 nib[14];
@@ -283,6 +286,8 @@ void encodeAdpcmFrame(s16* coef, s32 vecCount, s16* pcm, s32 loopIdx, u8* dst, A
     s32 k;
     s32 i;
     s32 v;
+    s32 over;
+    s32 factor;
 
     out[0] = pcm[0];
     out[1] = pcm[1];
@@ -290,8 +295,6 @@ void encodeAdpcmFrame(s16* coef, s32 vecCount, s16* pcm, s32 loopIdx, u8* dst, A
     for (v = 0; v < vecCount; v++) {
         s32 maxRes = 0;
         s32 scale;
-        s32 over;
-        f64 err;
         s32 limit;
 
         for (i = 0; i < 14; i++) {
@@ -325,8 +328,6 @@ void encodeAdpcmFrame(s16* coef, s32 vecCount, s16* pcm, s32 loopIdx, u8* dst, A
             scale = -1;
         }
         do {
-            s32 factor;
-
             scale++;
             factor = 1 << scale;
             over = 0;
