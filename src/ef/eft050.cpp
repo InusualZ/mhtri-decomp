@@ -22,7 +22,8 @@
  *   offset) and `lb_s13_status_skill_name_ids` as the 6-byte `[3]` table (`@sda21`); the row-count test is `(rows + slots[0])[4]` (retail's `add` operand order).
  * FLAGS. eft050_kind_roll takes a scoped `#pragma opt_common_subs off` (retail reloads `tbl->weight` in the loop body).
  * RESIDUALS. 2 partial rows:
- *  - `eft050_fish_appear`: register assignment only (retail: the shared zero in r31, `work` r30, `self` r29);
+ *  - `eft050_fish_appear`: register assignment only (retail: the shared zero in r31, `work` r30, `self` r29, `slot` r28);
+ *    the ring-distance fraction is a named `t` (98.30 -> 98.36); retail's `fmuls f0,f1,f0` operand order stays swapped;
  *  - `lb_item_box_grid_draw`: the sprite id is a `u16` assigned in an `if`/`else` (retail's `clrlwi r3, r3, 16` after the
  *    merge); a ternary or a cast folds the narrowing away.
  *   Data: `.sdata2` (0x50) is byte-identical to the claim; `.data` (0x670: the sprite-id and layout tables, the fish
@@ -904,7 +905,8 @@ extern "C" void eft050_fish_appear(_EFT* self)
             return;
         }
         inner = 0.7f * work->scale_0x24;
-        dist = inner + ((ran_suu(1) & 0x3F) / 100.0f) * (work->scale_0x24 - inner);
+        f32 t = (ran_suu(1) & 0x3F) / 100.0f;
+        dist = inner + t * (work->scale_0x24 - inner);
         ofs.x = 0.0f;
         ofs.y = 0.0f;
         ofs.z = dist;

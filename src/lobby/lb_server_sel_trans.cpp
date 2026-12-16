@@ -23,11 +23,11 @@
  *   qnpc_talk_data, npc_talk_item_fmt, npc_talk_str_fmt.
  *   GUESS (screen 0x1B): lb_server_select_close/rooms_open/rooms_build/type_info_draw/types_draw/title_draw/
  *   help_draw/servers_draw/rooms_draw/draw.
- * RESIDUALS. 16 rows below 100 %, register/stack colouring or one scheduling pair each (hill-climbed declaration
+ * RESIDUALS. 15 rows below 100 %, register/stack colouring or one scheduling pair each (hill-climbed declaration
  *   orders are applied): lb_screen26_trade_list_draw, lb_screen26_combo_list_draw, lb_screen26_trade_tabs_draw,
  *   lb_server_select_types_draw, lb_screen26_trade_commit, lb_server_select_rooms_build,
  *   lb_server_select_rooms_draw, lb_server_select_help_draw, lb_screen26_trade_build,
- *   lb_screen26_picks_draw, lb_server_select_servers_draw, lb_server_select_screen_step, lb_screen26_box_draw,
+ *   lb_server_select_servers_draw, lb_server_select_screen_step, lb_screen26_box_draw,
  *   lb_screen26_step, lb_screen26_combo_items_draw.
  *   lb_screen26_step: the one-case compare is `cmplwi 2` where retail has `cmpwi 2`.
  *   The server-select list draws keep `x` sign-extended at its assignment where retail extends it at each use.
@@ -42,12 +42,14 @@
  *   and switch tables when it generates the function, after every global defined above it, so the counter's tables
  *   follow the SE callback (its jump table) and the trade tables follow the talk window (its 16-byte format buffer);
  *   the 16-byte `npc_talk_item_fmt` and 8-byte `npc_talk_str_fmt` buffers reproduce the retail padding.
- * RESIDUALS. lb_screen26_picks_draw: dump 03 shows the backend temporary r37 is a copy of `work` strength-reduced by
- *            2 per iteration with the +0x94 offset folded into each load (retail `lhz 0x94(r30)` with r30 stepping
- *            by 2); a `u16* pick = work->picks` local gives `addi r30,r26,0x94` (98.5) and swaps the increments.
- * RESIDUALS. mwcc-debugger dump, `lb_screen26_picks_draw`: regsim 6/6 callee-saved, 9/9 volatile, best plan cost 4;
- *            first divergence insn 15: retail `li r31, lb_s26_pick_row_lsp@sda21` vs ours `li r30,
- *            lb_s26_pick_row_lsp@sda21`
+ * SHAPES. The row-sprite tables (`lb_s26_*_row_lsp`) are indexed `table[i]`, not walked with an explicit `lsp++`:
+ *            retail creates the strength-reduced walkers of the work fields first and the table walker last, and an
+ *            explicit pointer in the `for` header is initialised first (lb_screen26_picks_draw 100 %,
+ *            lb_screen26_trade_list_draw 95.4 -> 99.7, lb_screen26_combo_list_draw 97.4 -> 99.3).
+ * RESIDUALS. lb_screen26_trade_list_draw, lb_screen26_combo_list_draw: only the saved-register numbering of the loop
+ *            counter against the `picked`/row walkers is left (every declaration order measured, none closes it).
+ *            lb_screen26_step: the signed `cmpwi 2` after the unsigned range test `cmplwi 1` is not reachable: a
+ *            signed switch emits `cmpwi 0; blt; cmpwi 1` (-8 B), an `if` chain or a `(u32)` view measures 96.9..98.4.
  * SHAPES. `lb_screen26_trade_commit` declares `roll`, `sum`, `pick`, `i` and assigns them in statements (split
  *            initialisers, regsim plan order).
  * FLAGS. lb_screen26_trade_tabs_draw takes a scoped `#pragma opt_strength_reduction off` (same size, raises its row).
@@ -1878,7 +1880,6 @@ void lb_screen26_combo_list_draw(LbScreen26Work* work, u32 active)
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
     LbComboRow* row;
-    const u16* lsp;
     s16 i;
     s32 picked;
     s32 grey;
@@ -1897,10 +1898,10 @@ void lb_screen26_combo_list_draw(LbScreen26Work* work, u32 active)
         lb_text_center_print(0x2511, (s8*)LbStr(3, 24), 0, 18, &base, spr.color);
         return;
     }
-    for (i = 0, row = work->rows, lsp = lb_s26_combo_row_lsp; i < work->row_count; lsp++, row++, i++) {
+    for (i = 0, row = work->rows; i < work->row_count; row++, i++) {
         picked = i == work->cursor;
         grey = work->rows[i].flags == 0;
-        get_lsp_data(*lsp, &pos);
+        get_lsp_data(lb_s26_combo_row_lsp[i], &pos);
         pos.x += base.x;
         pos.y += base.y;
         lb_item_cell_draw_layout1_c1(row->result, row->price, (s16*)&pos, grey, picked, active, 2);
@@ -2024,7 +2025,6 @@ void lb_screen26_trade_list_draw(LbScreen26Work* work, bool active, u8 locked)
     _mh_ivec2_ pos;
     u16 hold[2];
     s16 i;
-    const u16* lsp;
     bool held;
     bool picked;
     s32 color;
@@ -2033,7 +2033,7 @@ void lb_screen26_trade_list_draw(LbScreen26Work* work, bool active, u8 locked)
     draw_sprite_ary(lb_s26_trade_frame_sprites, &base);
     get_lsp_data(0x2552, &base);
     draw_sprite_ary(lb_s26_trade_list_sprites, &base);
-    for (i = 0, lsp = lb_s26_reward_row_lsp; i < 4; lsp++, i++) {
+    for (i = 0; i < 4; i++) {
         if (i == work->grid_cursor && locked == 0 && work->grid_mode == 1) {
             picked = true;
             hold[0] = work->rewards[i];
@@ -2042,13 +2042,13 @@ void lb_screen26_trade_list_draw(LbScreen26Work* work, bool active, u8 locked)
         } else {
             picked = false;
         }
-        get_lsp_data(*lsp, &pos);
+        get_lsp_data(lb_s26_reward_row_lsp[i], &pos);
         pos.x += base.x;
         pos.y += base.y;
         color = GetMenuFontColor(true, picked, active, false);
         lb_list_row_draw((s8*)ItemName(work->rewards[i]), picked, &pos, color, 14);
     }
-    for (i = 0, lsp = lb_s26_offer_row_lsp; i < 5; lsp++, i++) {
+    for (i = 0; i < 5; i++) {
         if (i == work->cursor && locked == 0 && work->grid_mode == 0) {
             picked = true;
             hold[0] = work->offer_items[i];
@@ -2058,7 +2058,7 @@ void lb_screen26_trade_list_draw(LbScreen26Work* work, bool active, u8 locked)
             picked = false;
         }
         held = work->offer_counts[i] != 0;
-        get_lsp_data(*lsp, &pos);
+        get_lsp_data(lb_s26_offer_row_lsp[i], &pos);
         pos.x += base.x;
         pos.y += base.y;
         GetMenuFontColor(held, picked, active, false);
@@ -2074,19 +2074,18 @@ void lb_screen26_picks_draw(LbScreen26Work* work, u32 active)
 {
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
-    const u16* lsp;
     s32 picked;
     s16 i;
 
     get_lsp_data(0x259C, &base);
     draw_sprite_ary(lb_s26_picks_sprites, &base);
-    for (i = 0, lsp = lb_s26_pick_row_lsp; i < 3; lsp++, i++) {
+    for (i = 0; i < 3; i++) {
         if (i == work->picked && active == 1) {
             picked = 1;
         } else {
             picked = 0;
         }
-        get_lsp_data(*lsp, &pos);
+        get_lsp_data(lb_s26_pick_row_lsp[i], &pos);
         pos.x += base.x;
         pos.y += base.y;
         lb_item_cell_draw_layout11(work->picks[i], 0, (s32)&pos, 1, picked, 1, 0x80);

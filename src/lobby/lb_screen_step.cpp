@@ -24,8 +24,6 @@
  *  - `lb_smith_kakou_preview_set`: the same argument order for `lb_scroll_materials_set`'s recipe address (8 bytes);
  *  - `lb_smith_make_preview_set`: the three gun-part records' stack slots (retail ascending, a 4-byte gap after the
  *    first);
- *  - `lb_smith_deco_info_draw`: retail narrows the argument in its
- *    own register (`clrlwi r4,r4`/`extsb r4,r4`), ours through r0;
  *   Data: `.sbss` is 4 bytes short of the claimed 8 (only `deco_sei_tbl_ptr` is referenced; 0x80794BEC is not), and
  *   `.sdata` ends 4 zero bytes short of the target's 104 (alignment fill).
  *   flipcheck: 39 foreign callees carry registry names the map does not have yet.
@@ -2672,7 +2670,7 @@ void lb_smith_deco_info_draw(_PLW* plw, u16 item)
         if (pl_skill_valid_ck(plw, species->kind) == 0) {
             spr.color = 0x878787FF;
         }
-        lb_sprite_num_draw(&spr, (s8)species->kind_points, 2, &base);
+        lb_sprite_num_draw(&spr, species->kind_points, 2, &base);
         menu_row_rec_init(&rec, species->kind);
         place_rec_alloc_idx(&rec, 0x1A72, &base, -4, 9);
     }
@@ -2687,7 +2685,7 @@ void lb_smith_deco_info_draw(_PLW* plw, u16 item)
         if (pl_skill_valid_ck(plw, species->kind2) == 0) {
             spr.color = 0x878787FF;
         }
-        lb_sprite_num_draw(&spr, (s8)species->kind2_points, 2, &base);
+        lb_sprite_num_draw(&spr, species->kind2_points, 2, &base);
         menu_row_rec_init(&rec, species->kind2);
         place_rec_alloc_idx(&rec, 0x1A75, &base, -4, 9);
     }

@@ -77,9 +77,9 @@ struct ItemSpeciesRecord {
     /* +0x002 */ u16 item_id;        /* the item the record is for (`menu/menu_infomation.cpp` looks up its class) */
     /* +0x004 */ u32 unused_0x004;
     /* +0x008 */ u8 kind;
-    /* +0x009 */ u8 kind_points;     /* the points the decoration adds to skill `kind` (signed, read as `s8`) */
+    /* +0x009 */ s8 kind_points;     /* the points the decoration adds to skill `kind` (signed: retail loads it with `lbz`+`extsb` in the argument register) */
     /* +0x00A */ u8 kind2;           /* its second skill (0 = none) */
-    /* +0x00B */ u8 kind2_points;    /* the points it adds to `kind2` (signed, read as `s8`) */
+    /* +0x00B */ s8 kind2_points;    /* the points it adds to `kind2` (signed) */
 };
 
 /* One 0x18-byte menu entry: the three entry arrays inside a `MenuSlot` are made of these, and the

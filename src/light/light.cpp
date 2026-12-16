@@ -18,7 +18,10 @@
  * FLAGS. light_em_slot_find_free takes a scoped `#pragma optimization_level 4`.
  * RESIDUALS. LightFlare(): `MHchar`'s implicit constructor constructs its +0x04 VEC3 before the explicit
  *   `mhchar_construct` (retail calls only that, which is MHchar's own constructor; request vec3-world#3).
- *   light_update, light_point_nearest_get, light_set_default_select: retail's `(u8)i` index and the loaded slot byte take r4 where
+ * SHAPES. light_point_nearest_get indexes `dist[i]`, `index[i]` and `behind[i]` (explicit `dp++`/`ip++`/`bp++` walkers took the
+ *   saved registers retail gives the strength-reduced ones, 98.3 -> 99.15); its remaining difference is the loop counter's
+ *   register (retail r21, the lowest; ours r31).
+ *   light_update, light_set_default_select: retail's `(u8)i` index and the loaded slot byte take r4 where
  *   ours take r0 (regsim's plan leaves r39/r41/r42 on r0; named locals for them measure equal). light_init: the light-setting and object registers swap r26/r27 (`setting` declared
  *   first, between and after `objs` measured equal or r29). light_flare_update: the camera temporary's stack slot.
  * SHAPES. `light_em_slot_alloc` sets `i = 0` ahead of `base = slot * 3` (retail schedules the counter first).
@@ -629,10 +632,7 @@ extern "C" LightPoint* light_point_nearest_get(LightPointWork* w, math::VEC3* po
     u8 behind[10];
     u8 swap;
     s32 j;
-    u8* bp;
-    s32* ip;
     LightPoint* p;
-    f32* dp;
     s32 index[10];
     s32 i;
     s32 k;
@@ -647,26 +647,20 @@ extern "C" LightPoint* light_point_nearest_get(LightPointWork* w, math::VEC3* po
         behind[i] = 0;
     }
     p = w->point;
-    dp = dist;
-    ip = index;
-    bp = behind;
     for (i = 0; i < 10; i++) {
         if (p->active != 0) {
             f32 d = vec3_dist_sq(pos, &p->pos);
-            *dp = d;
-            *ip = i;
+            dist[i] = d;
+            index[i] = i;
             if (mode == 1) {
                 s32 rot = get_camera_rot_y();
                 u16 ang = rot - (u16)calcVecAng2(pos, &p->pos);
                 if (ang > light_flare_angle && ang < (u16)-light_flare_angle &&
                     d > light_flare_dist * light_flare_dist) {
-                    *bp = 1;
+                    behind[i] = 1;
                 }
             }
         }
-        dp++;
-        ip++;
-        bp++;
         p++;
     }
     for (j = 0; j < 10; j++) {
