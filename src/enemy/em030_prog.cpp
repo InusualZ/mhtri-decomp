@@ -19,9 +19,9 @@
  *   GUESS (data): em030_se_tbl_<sub-state>, em030_se_tbl_alt_<sub-state>, em030_se_rec_<table>_<letter>,
  *   em030_se_branch_00_b, em030_vec_pair_0, the `Em030ProgTbl` slot names.
  * SHAPES. `em030_act2_circle` reads the bearing word into a `u32 ang` right after `calcVecAngXY` (retail loads it before the kind test).
- * RESIDUALS. 1 row short, every data section byte-identical:
- *   `em030_act7_0` - the motion choice `state_0x006 == 1 ? 0x0F : 0x10` takes r4/r5 where retail
- *   takes r3/r4.
+ * SHAPES. `em030_act7_0` picks the motion through an if / else-if / else chain (`kind == 1`, `state_0x006 == 1`, else): a ternary
+ *   or a preset-and-override takes r4/r5 for the select where retail takes r3/r4.
+ * RESIDUALS. None in code; every data section is byte-identical.
  *   flipcheck: the callees `em001_act13_early_ck` and `em_team_area_alert_set_near` are the name
  *   registry's proposals (lane enemy-small3), not map names yet.
  * SHAPES. `em030_target_gone_ck` and `em030_torch_near_ck` take `&ainpc_w` into a local (`_AINPC_W* aw`) before reading the
@@ -1363,8 +1363,10 @@ extern "C" void em030_act7_0(_ENEMY_WORK* work, u32 kind) {
                 }
                 if ((u8)kind == 1) {
                     motion = 0x10;
+                } else if (work->state_0x006 == 1) {
+                    motion = 0x0F;
                 } else {
-                    motion = work->state_0x006 == 1 ? 0x0F : 0x10;
+                    motion = 0x10;
                 }
                 em_mot_set(work, motion, 0, 0);
             }

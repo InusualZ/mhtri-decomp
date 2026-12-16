@@ -24,6 +24,8 @@
  *   `gifts_0x108`, `zenny_0x148`, `PopEftModels::phase_0x24`, and the types `PopFile`, `PopFilePoint`, `LbPopWork`,
  *   `LbRoomWork`, `LbScreen30Work`, `LbScreen34Work`, `PopEftModels`.
  * FLAGS. `entry_list_update` takes a scoped `#pragma opt_lifetimes off` (row at 100 %, same size).
+ * SHAPES. `lb_screen24_step` picks the action table with `if (game_ready_ck() == 1) {ready} else {normal}`: a preset followed by an
+ *   override puts the preset's `li` before the call where retail schedules it after.
  * RESIDUALS. Every function is written.  Partial rows:
  *  - `entry_list_update`: the second loop's pointer sits in r29 where retail keeps r28 (`goods` is reused);
  *  - `lb_pop_screen_draw`: retail range-checks steps 0/1 with `cmplwi` and compares 2/3/4 signed; the `(u32)` switch
@@ -34,7 +36,7 @@
  *    lower);
  *  - `__sinit_\get_pop_dat_ptr_cpp`: our second load is scheduled before the `li`, retail's after it;
  *  - the rest (`lb_room_slot_release`, `lb_room_box_list_set`,
- *    `lb_pop_peer_*`, `lb_screen24_step`): register numbering or one scheduling swap.
+ *    `lb_pop_peer_*`): register numbering or one scheduling swap.
  *   Data: `.data`, `.sdata`, `.sdata2`, `.sbss`, `.bss` are byte-identical to the target (the definitions sit where
  *   the retail emission order puts them: the `.data` tables after the pop file loads, the small tables beside their
  *   draws; the tables `lb_room_lock_draw` and `lb_pop_peer_list_draw` read are defined after those draws, which keeps
@@ -1384,9 +1386,10 @@ void lb_screen24_step(void)
         break;
     case 1:
         ainpc_page_hold_set();
-        actions = lb_room_menu_actions;
         if (game_ready_ck() == 1) {
             actions = lb_room_menu_actions_ready;
+        } else {
+            actions = lb_room_menu_actions;
         }
         switch (lb_choice_step(&work->menu_0x08)) {
         case 1:
