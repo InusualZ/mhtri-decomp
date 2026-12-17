@@ -504,6 +504,8 @@ size_bytes,unit,function,match_percent,address
 780,lobby/lb_pane_ui,lb_my_set_detail_draw,99.4103,0x801F87B0
 784,PMIC/pmic,PMICInit,95.9184,0x80522E00
 784,draw_shape_arm,draw_sprite_track,93.0357,0x80056AF0
+784,g3d/g3d_scnroot,"scnroot_sort<PPQ34nw4r3g3d6ScnObj,PFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b>__FPPQ34nw4r3g3d6ScnObjPPQ34nw4r3g3d6ScnObjPFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b_v",97.449,0x80083758
+784,g3d/g3d_scnroot,"scnroot_sort<PPQ34nw4r3g3d6ScnObj,RPFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b>__FPPQ34nw4r3g3d6ScnObjPPQ34nw4r3g3d6ScnObjRPFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b_v",97.449,0x80083C68
 784,homebutton/hbm_kb_widget,hbmKbCandDraw,98.4847,0x805529C0
 788,ENC/enc,ENCiConvertUtf8ToUtf16,99.7411,0x804AEDF0
 788,hud/layout,window_frame_tex_draw,99.9239,0x802E33B4
@@ -519,6 +521,8 @@ size_bytes,unit,function,match_percent,address
 808,WPAD/WPADHIDParser,wpadReportReadData,98.8119,0x804F4BE0
 808,homebutton/hbm_kb_child,create__10HbmKbChildFP12MEMAllocator,99.5545,0x80555C34
 812,menu/menu_placeinfo,lb_community_list_ex_draw,99.1379,0x80439568
+820,g3d/g3d_draw,"__sort<PQ34nw4r3g3d4MdlZ,RPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b>__3stdFPQ34nw4r3g3d4MdlZPQ34nw4r3g3d4MdlZRPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b_v",99.439,0x80079B38
+820,g3d/g3d_draw,"sort<PQ34nw4r3g3d4MdlZ,PFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b>__3stdFPQ34nw4r3g3d4MdlZPQ34nw4r3g3d4MdlZPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b_v",97.7805,0x80079604
 824,SC/SCSystemConfig,SCFlushStep,82.7718,0x804DC6A0
 828,lobby/lb_quest_board,draw_quest_board,98.9613,0x80394DA4
 828,userdata_item,face_spr_draw,95.5652,0x80048964
