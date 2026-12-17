@@ -61,3 +61,6 @@ u16 t = flag_wide();    s->f = t;  s->g = t + 1;    /* clrlwi before the add    
 `return` mask, raw `sth` for both stores, and the mask on the arithmetic use. (Stage-3's first demo only
 showed the return position and reported the store form as not reproduced; the store is indeed raw either way,
 and the idea's text now says so.)
+
+**A cast at one caller is evidence.** `pl_attack_range_tier_get` was declared `s32`, and one caller reached it through a function-pointer
+cast to a `u8` return type. Declaring it `u8` removed the cast and closed another caller (Pl/pl_act `pl_sharpness_add`, 98.99 -> 100 %).

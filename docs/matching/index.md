@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (375)
+## Ideas that work (376)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -384,6 +384,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 395 | [Retail narrows a value and masks it again: give the cast and the mask a statement each](395-retail-narrows-a-value.md) | works | source-shape | Retail has `clrlwi r0,r3,16` and then `rlwinm`; ours has only the `rlwinm`, or an `extsh` |
 | 396 | [The sign extension of an s8 field in a byte sum is missing: mask the sum with 0xFF instead of casting it to u8](396-sign-extension-of-an.md) | works | source-shape | Retail has `lbz; extsb; addi; clrlwi`, ours has no `extsb` |
 | 397 | [One local reused for the phases of a function takes the top saved register: give each phase its own local](397-one-local-reused-for.md) | works | source-shape, allocator | The parameters sit one saved register too low, and a size or a count holds the highest one |
+| 398 | [Retail masks a u8 local again before a late test: read the u8 field through an explicit (u8) cast](398-retail-masks-a-u8.md) | works | source-shape | Retail has a `clrlwi` of a local that came from a `u8` field, just before a compare or a loop; ours uses the local directly |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

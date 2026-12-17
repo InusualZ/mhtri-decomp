@@ -84,3 +84,7 @@ does not - the "When NOT to apply" case above. Writing the plain assignment took
 **A float converted into a `u16` field (peephole off).** `field += (int)ef_truncate_float(x)` keeps a `clrlwi` of
 the converted value; `field += (u16)ef_truncate_float(x)` is retail's `fctiwz; lwz; lhz; add; sth` - the operand
 already has the field's type. `ef/ef_emitter` fn_800A834C (Wii/1.3).
+
+**A negated value and a step by one.** `extent->y = 0; ... extent->y -= height;` stores the negation raw, where `height = -height` and
+`y = -height` add an `extsh` (hud/layout `note_box_size`, 91.67 -> 100 %). `sub_step += 1` on a `u8` field does the same against
+`sub_step = sub + 1` (menu/menu_plsearch `gallery_demo_load_step`, 99.28 -> 100 %).
