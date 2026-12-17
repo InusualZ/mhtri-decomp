@@ -44,8 +44,8 @@
  *   `kpad_pointer_read` and `kpad_read_dpd` (colouring), `lang_index_set` (`add` operand
  *   order).  `kpad_pointer_read`: all six
  *   declaration orders measure equal; naming `&kpad_work` as `kp` at function scope measures worse.
- *   `pad_fs_stick_read`: retail keeps the two s16 stick values in
- *   saved registers and re-extends them at every use; ours spills the one-element arrays to the stack.
+ *   `pad_fs_stick_read`: retail keeps the two stick values in
+ *   saved registers and re-extends them at every use; ours spills the one-element `s32` arrays to the stack (`s16` arrays and `s32`/`s16` scalars measure worse).
  *   `pad_gc_stick_read`: the stick arrays are `u8` read through `(s8)` casts (retail stores the getters' results
  *   without `extsb`); its first `pad_atan2_s8` argument is extended through r0 where retail extends in r3.  `pad_motor_start`: retail stores `time` without the `clrlwi`; `SystemWork.field_0x33` is `u8` in the
  *   shared `system_work.h` (`s8` would match, 95 includers), so the store goes through an `s8` view.  `pointer_smooth`:
@@ -1783,8 +1783,8 @@ extern "C" void pad_fs_stick_read(s32 chan, PlayerPad* pad)
 {
     PadFsBlock* fsb;
     WPADFSStatus* fs;
-    s16 y[1];
-    s16 x[1];
+    s32 y[1];
+    s32 x[1];
     s32 i;
     u16 bits;
     u8 dir;

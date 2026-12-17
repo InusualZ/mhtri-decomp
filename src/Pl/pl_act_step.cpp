@@ -1242,7 +1242,7 @@ extern "C" void pl_weapon_record_rearm(_PLW* self) {
         break;
     }
     self->field_0x56C = self->field_0x56E;
-    self->field_0x56B = ((u8 (*)(_PLW*))pl_attack_range_tier_get)(self);
+    self->field_0x56B = pl_attack_range_tier_get(self);
     pl_shell_ids_set(self, 0xFF, 0xFF);
     pl_weapon_class_refresh(self);
 }

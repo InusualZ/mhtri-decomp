@@ -11,6 +11,7 @@
  *   three `.bss` objects through one `...bss.0` base, which retail does not) and `#pragma optimization_level 4`
  *   (`plsearch_draw`, `plsearch_page19_open`, `save_nand_read_step`, `writePatTermsVoice` and
  *   `gallery_demo_load_step` rise, nothing falls); `plsearch_search_draw` alone stays at level 3 (0 % at level 4).
+ * SHAPES. `gallery_demo_load_step` switches on the plain `u8` kind (retail's `cmplwi 1` then `cmpwi 2`; a `(u32)` cast gives `cmplwi` for both) and steps the sub-step with `+= 1` (`sub + 1` keeps a `clrlwi`).
  * NAMES. Module and file from the `__FILE__` string "menu_plsearch.cpp".  `sPatTerms` (.sbss 0x80794D58) is a GUESS:
  *   the terms object's constructor publishes itself there.
  *   GUESS (from each body and its callers): game_data_file_create_start, game_system_file_create_start,
@@ -45,11 +46,9 @@
  *   is `homebutton/hkb_widget_tail.c`'s (its only readers).
  *  - Unwritten: 0x804513B0-0x804513FC (`menu/menu_sysmsg.cpp`'s, above).
  *  - `plsearch_page19_step`: register colouring only (`lobby` takes r27 where retail has r30).
- *  - `gallery_demo_load_step`: the sub-step 6 switch tests `== 2` with `cmpwi` after a `cmplwi 1` (ours: `cmplwi`
- *    both, or `cmpwi` both on a plain `u8` operand), and `sub + 1` keeps a `clrlwi`.
  *  - `initPatTerms` (`bne`+`blr` vs `beqlr`), `resetPatTermsState` (the 0 is materialised after the state test),
  *    `lb_plsearch_open` (a `clrlwi` on
- *    the server type index; a local for the call result and `peephole on` around the function measure no better), `mailbox_draw`/`mailbox_reply_draw`/`plsearch_search_draw` (register colouring).
+ *    the server type index: retail stores the call's `u8` result raw, `NetCtrlWk::getSelectedServerTypeIndex` is declared `s32` in `Network/network_pat_control.h`; a local for the call result and `peephole on` around the function measure no better), `mailbox_draw`/`mailbox_reply_draw`/`plsearch_search_draw` (register colouring).
  *  - Data: `.data`, `.sdata`, `.bss` and the vtable are emitted, in this file's order rather than the four TUs';
  *    nine callees are registry names not yet in the map (`sys_tex_image_get`, `userdata_save_export`/`_import`,
  *    `friend_pick_*`, `friend_card_view`, `hud_mail_notice_clear`, `card_equip_ids_build`).
@@ -4267,14 +4266,14 @@ void gallery_demo_load_step(Q_MoveWork* work) {
         }
         break;
     case 6:
-        switch ((u32)work->demo_kind_0x0002) {
+        switch (work->demo_kind_0x0002) {
         case 0:
         case 1:
             demo_sound_update();
             work->demo_kind_0x0002++;
             break;
         case 2:
-            work->demo_sub_0x0001 = sub + 1;
+            work->demo_sub_0x0001 += 1;
             break;
         }
         break;

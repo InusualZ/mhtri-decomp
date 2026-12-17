@@ -29,8 +29,7 @@
  * `prim_queue_draw`'s `rlwinm`+`cmpwi` zero test fuses into `rlwinm.`+`bne` and the whole unit loses ~5
  * points (prim_queue_draw 74.5 -> 85.3, fn_800E4148 85.8 -> 89.7, fn_800E4284 89.9 -> 94.3).
  *
- * Residuals: `prim_list_exec` (-4 B) keeps no `clrlwi` after `system_lobby_flag_get` (declared `u8` or `s32`, local or cast: all
- *   measured the same) and colours the handle and the two loop counters r23/r21/r22 where retail has r21/r22/r23 (no order of the five block locals moves it); `fn_800E4390` is
+ * Residuals: `fn_800E4390` is
  * size-exact and differs only in register colouring (`fn_800E4390`: regsim search's best plan,
  * `cur`/`raw` block locals ahead of `f`, reaches 4/5 volatile targets and measures worse - the unnamed `@` temporary
  * stays r0 where retail has r5).  `fn_800E3D7C` reads 100 % with `p`, `i`, `base` declared in that order and
@@ -42,15 +41,15 @@
  *   flipcheck: `.bss` claimed, not emitted.
  *   flipcheck: `.sdata2` size gap.
  * NAMES. GUESS (from each body and its callers): `sound_free_lists_reset`.
- * RESIDUALS. `prim_list_exec`, `fn_800E4390`: see the paragraph above.
- * SHAPES. `prim_list_exec` tests `mode` with a one-case `switch` (retail's `cmpwi`; `mode == 1` gives `cmplwi`).
+ * RESIDUALS. `fn_800E4390`: see the paragraph above.
+ * SHAPES. `prim_list_exec` tests `mode` with a one-case `switch` (retail's `cmpwi`; `mode == 1` gives `cmplwi`); `system_lobby_flag_get` comes from its leaf header (`u8` return, retail's `clrlwi` before the test; the local `s32` declaration lost it); the handle `h` is declared in the record loop's body (colouring) and is a class with a virtual `draw` (the canonical `lwz r12,0(r3)` / `lwz r12,0xc(r12)` call).
  * SHAPES. `set_zmode` masks the depth-write flag (`write & 0xFF`) where it passes it to `GXSetZMode`: retail narrows it with a `clrlwi`.
  * SHAPES. `prim_queue_draw` and `fn_800E4148` sit in `#pragma optimization_level 4` (only level 4 lowers the 0..1 case group as
  *            `cmplwi 1; ble` with the other cases signed); `prim_queue_draw` switches on `mode` and on the record kind; its kind-2
  *            handle is a class (`PrimKind2Obj`, a 0x1C-byte base then five placeholder virtuals) so the call is the canonical
  *            `lwz r12,0x1c(r3)` / `lwz r12,0x1c(r12)`; no table is emitted (nothing constructs it).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: fn_800E4390: hoisted `cur`, `raw`
- *   | prim_list_exec: hoisted `p`, `h`.
+ *   | prim_list_exec: hoisted `p`.
  */
 
 #include "types.h"
@@ -62,6 +61,7 @@
 #include "mh3_pad.h"
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers */
 #include "ef/nw_res_manager.h"
+#include "ef/system_lobby_flag_get.h"
 #include "g3d/g3d_state.h" /* g3d_state_invalidate (rule 2) */
 #include "g3d/g3d_camera_types.h" /* nw4r::g3d::Camera (rule 2) */
 #include "g3d/g3d_scnobj.h"       /* nw4r::g3d::ScnObj::GetMtx / GetMtxPtr (rule 2) */
@@ -89,14 +89,7 @@ typedef struct DrawCtx {
     /* 0xBC */ u8 pad_0xBC[0x00];
 };
 
-/* The leading vtable of a draw handle (`prim_list_exec` calls slot 3 = +0xC).  size: 0x10 */
 typedef struct Obj Obj;
-typedef struct ObjVtbl {
-    /* 0x00 */ void (*slot0)();
-    /* 0x04 */ void (*slot1)();
-    /* 0x08 */ void (*slot2)();
-    /* 0x0C */ void (*slot3)(Obj* self, u32 a, u32 b, WorkBuf* c);
-} ObjVtbl;
 
 /* The secondary interface `prim_queue_draw` reaches through +0x1C and whose slot at +0x1C it calls.
  * size: 0x20 (approximate) */
@@ -122,9 +115,11 @@ struct PrimKind2Obj : PrimKind2Base {
     virtual void draw(void* m);
 };
 
-/* A draw handle.  size: 0x20 */
+/* A draw handle (`prim_list_exec` calls its second virtual, vtable +0xC; the slot before it only fixes its
+ * position, nothing constructs it so no table is emitted).  size: 0x20 */
 struct Obj {
-    /* 0x00 */ ObjVtbl* vtbl;
+    /* 0x00 */ virtual void slot0();
+    virtual void draw(u32 a, u32 b, WorkBuf* c);
     /* 0x04 */ u8 pad_0x04[0x18];
     /* 0x1C */ ObjSub* sub;
 };
@@ -155,7 +150,6 @@ u32 stage_water_enabled_ck(void);
 void fn_80074AA8(void* a, u32 b, f32* out, u32 d);
 /* free: retail C linkage, the map carries the unmangled name */
 u32 stage_water_b_enabled_ck(void);
-s32 system_lobby_flag_get(void);
 u32 camera_mode1_ck(void);
 u32 camera_work_ck(void);
 s32 my_player_no(void);
@@ -236,7 +230,6 @@ extern "C" void prim_list_exec(void* a, u8 mode)
     u32 sel;
     u32 sub;
     PrimRec* p;
-    Obj* h;
     ctx = (DrawCtx*)word_read(a);
     sel = stage_water_enabled_ck();
     if (sel == 1) {
@@ -247,6 +240,7 @@ extern "C" void prim_list_exec(void* a, u8 mode)
     for (u32 i = 0; i < 2; i++) {
         p = (PrimRec*)prim_rec_pool[i];
         for (u32 j = 0; j < prim_rec_count[i]; j++, p++) {
+            Obj* h;
             if (!(p->flags & 0x200)) {
                 if (system_lobby_flag_get()) {
                     continue;
@@ -287,7 +281,7 @@ extern "C" void prim_list_exec(void* a, u8 mode)
                     reinterpret_cast<nw4r::g3d::ScnMdlSimple*>(h)->CalcSkinning();
                     p->started = 1;
                 }
-                h->vtbl->slot3(h, 4, 0, (WorkBuf*)&b40);
+                h->draw(4, 0, (WorkBuf*)&b40);
             }
             if (!fn_800E4148(p, (WorkBuf*)&b40)) {
                 continue;

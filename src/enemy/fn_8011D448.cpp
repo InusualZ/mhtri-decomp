@@ -20,11 +20,10 @@
  *  - `em_damage_eval`: register colouring only.  The mwcc-debugger dump plus the colouring model reproduce retail's
  *    registers when `damage` and the `em_part_limit_get` result (`rec`) are numbered as late webs (above the `@`
  *    index temporaries) and `second` above `first`; no declaration order, block-local, initialiser or type reaches it.
- *  - `em_parts_refresh`: retail re-zero-extends the group (`clrlwi r27,r24,24`) before the group loop and keeps
- *    `all` in r26; every `u8`/`u32`/`s32` group and helper-parameter spelling elides the `clrlwi`.
  *  - `em_seq_exec`: the jitter-mode test ends `beq body; b skip` (ours `bne skip`) and the three int-to-float slots
  *    alternate 0x8/0x10 from the other end; the `switch` spellings merge the 0-7 cases.
  *  - data: `.data` lacks the 4-byte pad at 0x805A0FAC.
+ * SHAPES. `em_parts_refresh` reads the group as `(u8)rec->group`: the explicit cast keeps retail's `clrlwi` of the group before the group loop (a plain u8/u32/s32 read or a cast at the helper call elides it).
  * SHAPES. `#pragma peephole off` (retail keeps the unfused `clrlwi`+`slwi`/`stb` pairs), `optimization_level 4` (the
  *   move-kind switches lower to `subi`+`cmplwi` range tests, as in `ef/eft029_fx.cpp`), `fp_contract off` (no fused
  *   multiply-adds in the target) and `pool_data off` (the tables are defined here); the creators take `u32`
@@ -499,7 +498,7 @@ extern "C" void em_parts_refresh(_ENEMY_WORK* self, u8 part, s32 flag)
                         }
                     }
                 }
-                group = rec->group;
+                group = (u8)rec->group;
                 if (group & 0x80) {
                     inverted = 1;
                 }

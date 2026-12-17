@@ -99,7 +99,6 @@
  *    which forms the row address offset-first as retail does;
  *  - `pl_area_stamina_drain_step`: retail's `self->unk37C -= v` subtracts the unextended `v` (r31) after the `extsh r0` compare;
  *    `-= (s16)v` reuses the extended copy (r3), and `-= v` moves the `extsh` ahead of the `sth`;
- *  - `pl_sharpness_add`: a `clrlwi` before the `stb` of `m` into +0x56B (peephole is off; a `u8` local is worse);
  *  - `fn_80278D1C`: retail branches every id range test forward to its block (8, then 2, then 4) with a fall-through
  *    `b`; the nested if, the else-if chain and a `switch` all lay the blocks out differently;
  *  - `pl_status_sheet_get`: the implicit int->float conversion constant rows (compiler-synthesised, playbook 29);
@@ -149,6 +148,9 @@
  *    0x2178, 0x1D8, 0x928 and 0xD50; every compared section differs in bytes.
  *  - `equip_color_table`/`armor_color_table` (0x805C6238/0x805C6278) are this unit's `.data`, read through `extern`
  *    declarations until the section is emitted.
+ * SHAPES. `pl_act_enter_raw` forms the random byte pair in a `u16 hi` and ORs `lo` in with `hi |= lo` (the one-expression `(ran & 0xFF00) | lo` adds a `clrlwi` and swaps the `or` operands).
+ * SHAPES. `fn_8027FB84` reads the first two caps as `(u8)row->stage_end[2]`: the explicit casts keep the `clrlwi` of the final `cap != 0` test (and its in-place `cap = cap - 1`).
+ * SHAPES. `pl_attack_range_tier_get` returns `u8` (retail's callers treat it as a byte: `pl_act_step.cpp` stored it raw) and `pl_sharpness_add` holds the tier in a `u8 m`, so the `stb` into +0x56B stores r29 raw; the last tier is an `if`/`return 6`, not a ternary (the ternary gains a `clrlwi` under the `u8` return).
  * SHAPES. `pl_area_buff_apply` steps the record pointer in the `for` header after `i++` (retail's update order); the hoisted constants and the loop
  *   state keep the mirrored colouring recorded in the residuals.
  * SHAPES. `pl_net_slot_bind` ORs the seven valid bits as `(u16)` constants (`set_valid |= (u16)1`): the plain `int` constants keep a `clrlwi`
@@ -256,15 +258,10 @@
  *            declaration order reaches both.
  * RESIDUALS. Pl_chr_set_attr: the `mr r9,r31` argument copy is scheduled before the motion-id call in
  *            ours and after it in retail (regsim EXACT).
- * RESIDUALS. fn_8027FB84: retail masks the u8 `cap` (`clrlwi r0,r29,24`) before the final `cmpwi`; `cap` as u32/s32
- *            or a `(u8)` compare measure lower or equal.
  * RESIDUALS. mwcc-debugger dump, `Get_pl_type`: regsim 2/2 callee-saved, 8/8 volatile (EXACT, colouring is not the
  *            cause); first divergence insn 39: retail `extsh r4, r31` vs ours `extsh r0, r31`
  * RESIDUALS. mwcc-debugger dump, `pl_attack_range_tier_get`: regsim 1/1 callee-saved, 17/19 volatile, best plan cost
  *            0; first divergence insn 14: retail `lwzx r5, r3, r0` vs ours `lwzx r4, r3, r0`
- * RESIDUALS. mwcc-debugger dump, `fn_8027FB84`: regsim 6/6 callee-saved, 7/7 volatile (EXACT, colouring is not the
- *            cause); first divergence insn 47: retail `clrlwi r0, r29, 24` vs ours `<DIFF_DELETE>`; size differs
- *            from retail
  * SHAPES. `fn_802699C8` forms the record as `obj = g->table; obj += player;` (retail adds in place; `&g->table[player]` keeps
  *            the table load in a separate register).
  * RESIDUALS. mwcc-debugger dump, `fn_802699C8`: regsim 0/0 callee-saved, 22/26 volatile, best plan cost 1; first
@@ -5584,7 +5581,10 @@ extern "C" void pl_act_enter_raw(struct _PLW* plw, u8 kind, u16 no, u16 mask)
     if ((mask & 0x20) != 0) {
         u8 lo = plw->field_0x0B6;
 
-        plw->field_0x0B6 = (ran_suu(1) & 0xFF00) | lo;
+        u16 hi = ran_suu(1) & 0xFF00;
+
+        hi |= lo;
+        plw->field_0x0B6 = hi;
     } else {
         plw->field_0x0B6 = ran_suu(1);
     }
@@ -7468,7 +7468,7 @@ extern "C" s32 fn_802784B8(_PLW* self)
 }
 
 /* 0x80278590: the actor's attack-range tier for the current weapon class. */
-extern "C" s32 pl_attack_range_tier_get(_PLW* self)
+extern "C" u8 pl_attack_range_tier_get(_PLW* self)
 {
     if (pl_item_page2_ck(self) == 1) {
         return 0;
@@ -7491,7 +7491,10 @@ extern "C" s32 pl_attack_range_tier_get(_PLW* self)
     if (v <= t[4]) {
         return 4;
     }
-    return v <= t[5] ? 5 : 6;
+    if (v <= t[5]) {
+        return 5;
+    }
+    return 6;
 }
 
 /* 0x802789EC: resets the actor's whole action state and re-applies the armour skill values. */
@@ -9276,7 +9279,7 @@ extern "C" void pl_sharpness_add(_PLW* self, s16 arg1, u8 arg2)
             *(s16*)((u8*)self + 0x56C) = lim;
             changed = 1;
         }
-        s32 m = pl_attack_range_tier_get(self);
+        u8 m = pl_attack_range_tier_get(self);
         u8 old = *(u8*)((u8*)self + 0x56B);
         if ((u8)m != old) {
             if (old > (u8)m) {
@@ -11375,10 +11378,10 @@ u8 fn_8027FB84(u8 kind, u16 item_id, u8 level)
         row = (PlArmorLevelRec*)equip_armor_ex_rec_find(kind, item_id);
         switch (userdata_rank_band_get()) {
         case 0:
-            cap = row->stage_end[2];
+            cap = (u8)row->stage_end[2];
             break;
         case 1:
-            cap = row->stage_end[2];
+            cap = (u8)row->stage_end[2];
             break;
         case 2:
             if (slot->top_step != 0) {
@@ -11394,7 +11397,7 @@ u8 fn_8027FB84(u8 kind, u16 item_id, u8 level)
         }
     }
     if (cap != 0) {
-        cap--;
+        cap = cap - 1;
     }
     return cap;
 }
