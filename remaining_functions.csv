@@ -670,12 +670,10 @@ size_bytes,unit,function,match_percent,address
 1204,lobby/fn_801E7530,lb_farm_plot_info_draw,99.9668,0x801EB80C
 1208,lobby/lb_quest_screen,quest_enemy_kill_record,99.7682,0x803A96C4
 1212,camera/camera_main,camera_event_script_step,99.967,0x802BCA30
-1212,draw_shape,drawshape_exec__Fv,99.6535,0x800547A8
-1216,lobby/lb_quest_board,lb_quest_board_step_screen,93.9276,0x80394200
+1216,lobby/lb_quest_board,lb_quest_board_step_screen,96.2829,0x80394200
 1228,WPAD/WPADHIDParser,wpadDecodeExtDualStick,99.9674,0x804F5770
-1232,ef/eft_slot,eft_slot_linked_step,99.3344,0x8034735C
-1232,quest/arenatask,arena_result_next,98.2078,0x80446EE8
-1240,quest/quest_entry,quest_enter_load,99.4839,0x803AF4B4
+1232,quest/arenatask,arena_result_next,98.9773,0x80446EE8
+1240,quest/quest_entry,quest_enter_load,99.8871,0x803AF4B4
 1276,Pl/pl_coll,pl_coll_sweep_ck,99.5455,0x8029403C
 1288,ef/ef_drawbillboardstrategy,ef_billboard_normal_quad,99.8602,0x800BA1E0
 1296,quest/quest_entry,quest_monsters_spawn,98.7654,0x803AE424
