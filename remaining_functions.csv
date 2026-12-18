@@ -343,7 +343,7 @@ size_bytes,unit,function,match_percent,address
 484,menu/menu_sysmsg,kbd_key_input__Fv,96.3223,0x80455F6C
 488,enemy/em_prog_support,lb_spot_save_step,81.7623,0x80383370
 488,lobby/lb_npc,fn_802050AC,98.2377,0x802050AC
-492,OS/OSPlayRecord,__OSStopPlayRecord,95.4797,0x804D6330
+492,OS/OSPlayRecord,__OSStopPlayRecord,98.8618,0x804D6330
 492,homebutton/tiHKBManager,fn_8056A638,98.374,0x8056A638
 492,lobby/lb_pane_ui,lb_dye_inner_draw,99.2276,0x801FA0DC
 496,DWCi/gt2Auth,gti2GetResponse,99.0726,0x8050CA60
@@ -664,12 +664,7 @@ size_bytes,unit,function,match_percent,address
 1192,Network/NetworkSessionStable,send__20NetworkSessionStableFScll,97.7685,0x803D2A9C
 1192,Network/PatInterface,handleNetworkState2Fmp,99.3289,0x803FF4EC
 1200,enemy/em034_prog,fn_801B47A4,93.5567,0x801B47A4
-1200,menu/menu_infomation,equip_skill_trees_list,99.6667,0x8031949C
-1204,OS/OSPlayRecord,PlayRecordCallback,95.8206,0x804D5E10
-1204,WPAD/wpad,wpadHidOpenCallback,99.784,0x804EE2A0
-1204,lobby/fn_801E7530,lb_farm_plot_info_draw,99.9668,0x801EB80C
-1208,lobby/lb_quest_screen,quest_enemy_kill_record,99.7682,0x803A96C4
-1212,camera/camera_main,camera_event_script_step,99.967,0x802BCA30
+1204,OS/OSPlayRecord,PlayRecordCallback,98.3056,0x804D5E10
 1216,lobby/lb_quest_board,lb_quest_board_step_screen,96.2829,0x80394200
 1228,WPAD/WPADHIDParser,wpadDecodeExtDualStick,99.9674,0x804F5770
 1232,quest/arenatask,arena_result_next,98.9773,0x80446EE8
