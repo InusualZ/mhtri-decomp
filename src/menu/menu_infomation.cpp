@@ -22,15 +22,13 @@
  *   `menu/menu_item.h`, `menu/menu_row.h`, `draw_shape.h`) or in the leaf headers `Pl/pl_status_sheet_get.h`,
  *   `hud/draw_font_align.h` and `userdata_hunter_rank_info_get.h`.  Ten `Pl/fn_80273B14.h` getters are called
  *   through `_c1` views: their owner declarations return `s32`/`void*` where this screen reads `s16`/`u8` and typed rows.
- * RESIDUALS. Every row has a body; 144 of 149 are byte-identical.  The 5 open rows, largest first:
+ * RESIDUALS. Every row has a body; 145 of 149 are byte-identical.  The 4 open rows, largest first:
  *  - `ammo_table_draw`: the resolve/column web takes r15 (the last register) where retail colours it r23 inside the
  *    final cascade and leaves r15 to the cells' `better`; the exact stall-pick simulation reaches retail's registers
  *    only with an interference ours lacks (the web live through the totals row's first two cells), and no spelling of
  *    the totals cells (a second local, function-scope `better`/`state`, block-local `col`) produces it.
  *  - `skill_table_body_draw`: register colouring of `tree`/`torso` and a loop web (regsim's best plan 27 of 30, with
  *    a walking-pointer local that measures worse).
- *  - `equip_skill_trees_list`: register colouring (`plw`/`flags`/the output pointers r14-r20 vs retail's r17-r21);
- *    regsim's model diverges on this graph; a two-trip loop over the decoration slots loses 150 B.
  *  - `weapon_affinity_compare`: the masked class (r3 in retail) and the `worn->kind` load (r4) take each other's
  *    volatile register; the load is a higher backend temporary than the mask in every spelling tried.
  *  - `Put_equip_dtl_basis_sword_colorX`: retail masks the tier into r0 for the zero test and keeps the raw r3 for
@@ -39,6 +37,8 @@
  *    0x248, 0x63 of 0x68, 0x1C of 0x20); `.text` is in retail's function order.
  * SHAPES. `ammo_kind_label_draw`'s `d.x = d.x - pos.x` stores through the `extsh` retail has; `d.x -= pos.x` drops it
  *   (playbook 38).
+ *  - `equip_skill_trees_list`: declaring the bowgun total and skill counter after `frame` gives them r29 and r28.
+ *    Sharing these locals with the single-piece case makes MWCC put the counter in r30 and `frame` in r28.
  *  - `ammo_grid_draw` (playbook 281): the spill set is Chaitin's cost/degree pick, so the source decides which webs
  *    are cheap: `total` and the first cell's `first_count` are `s32` (no `clrlwi` before the zero test, `stw` spills);
  *    `first_count = count & 0xFF` makes its web a backend temp numbered after the hoisted `mode & 4` (the spill slots
@@ -7296,6 +7296,8 @@ u8 equip_deco_skills_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u16* ids, 
  * piece's or a new skill, bit 5 one the hunter's class cannot use; returns how many it lists. */
 u8 equip_skill_trees_list(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u8* skills, s8* points, s8* deco_points, u8* marks) {
     _EQUIP* frame = view->shown[0];
+    s8 bowgun_value;
+    s32 bowgun_skill;
     _EQUIP* barrel = view->shown[1];
     _EQUIP* stock = view->shown[2];
     _EQUIP* worn_frame = view->worn[0];
@@ -7363,33 +7365,33 @@ u8 equip_skill_trees_list(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u8* skills, s
         if (frame->kind == 0xB && barrel->kind == 0xC && stock->kind == 0xD) {
             equip_decos_sort(barrel, stock, decos);
             count = 0;
-            for (skill = 0; skill < 0x55; skill++) {
-                value = equip_skill_points_get(frame, skill);
-                value += equip_skill_points_get(barrel, skill);
-                value += equip_skill_points_get(stock, skill);
-                if (value != 0) {
-                    skills[count] = skill;
+            for (bowgun_skill = 0; bowgun_skill < 0x55; bowgun_skill++) {
+                bowgun_value = equip_skill_points_get(frame, bowgun_skill);
+                bowgun_value += equip_skill_points_get(barrel, bowgun_skill);
+                bowgun_value += equip_skill_points_get(stock, bowgun_skill);
+                if (bowgun_value != 0) {
+                    skills[count] = bowgun_skill;
                     marks[count] |= 1;
                     if ((flags & 8) && (flags & 1) && worn_frame->kind == 0xB && worn_barrel->kind == 0xC &&
                         worn_stock->kind == 0xD) {
-                        worn_value = equip_skill_points_get(worn_frame, skill);
-                        worn_value += equip_skill_points_get(worn_barrel, skill);
-                        worn_value += equip_skill_points_get(worn_stock, skill);
-                        if (worn_value != 0 && worn_value != value) {
-                            marks[count] |= (worn_value < value) ? 2 : 4;
+                        worn_value = equip_skill_points_get(worn_frame, bowgun_skill);
+                        worn_value += equip_skill_points_get(worn_barrel, bowgun_skill);
+                        worn_value += equip_skill_points_get(worn_stock, bowgun_skill);
+                        if (worn_value != 0 && worn_value != bowgun_value) {
+                            marks[count] |= (worn_value < bowgun_value) ? 2 : 4;
                         }
                     }
-                    if (pl_equip_skill_valid_ck(plw, frame, barrel, skill) == 0) {
+                    if (pl_equip_skill_valid_ck(plw, frame, barrel, bowgun_skill) == 0) {
                         marks[count] |= 0x20;
                     }
-                    points[count] = value;
+                    points[count] = bowgun_value;
                     for (j = 0; j < 5; j++) {
                         deco_skill = deco_skill_id_get(decos[j], 0);
-                        if (deco_skill != 0 && skill == deco_skill) {
+                        if (deco_skill != 0 && bowgun_skill == deco_skill) {
                             deco_points[count] += deco_skill_points_get(decos[j], 0);
                         }
                         deco_skill = deco_skill_id_get(decos[j], 1);
-                        if (deco_skill != 0 && skill == deco_skill) {
+                        if (deco_skill != 0 && bowgun_skill == deco_skill) {
                             deco_points[count] += deco_skill_points_get(decos[j], 1);
                         }
                     }
