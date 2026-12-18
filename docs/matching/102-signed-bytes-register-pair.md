@@ -35,3 +35,8 @@ s8 index;                     /* field */
 f(index);                     /* lbz r4; extsb r4,r4 */
 return (s8)(u8)index;         /* lbz r0; extsb r3,r0 */
 ```
+
+In `camera_event_script_step`, the channel latch takes a mask in r4.
+Declaring the script argument as `s8` produces the in-place extension.
+The mode setters still copy the low byte, and the indexed camera keys
+use the signed argument directly. All 1,212 bytes and 15 relocations match.
