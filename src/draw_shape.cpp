@@ -36,8 +36,9 @@
  *   saved matrix pointer of the apply tail), `atlas_digit/cell20/cell28/cell64_uv_get` (96.1-98.3 %: r6/r7 swap between
  *   the value and the `mulhw` product), `drawshape_tex_obj_get` (98.8 %: the work base and slot offset take r28/r29
  *   where retail has them in r30/r31), `drawshape_tev_stages_set` (99.4 %: the stage pointer and the counter swap
- *   r29/r30), `drawshape_exec` (99.65 %: one vertex loop's pointer and count swap r25/r26), `drawshape_gx_begin_setup`
+ *   r29/r30), `drawshape_gx_begin_setup`
  *   (99.8 %: r30/r31 swap between the work base and the copied matrix pointer).
+ * SHAPES. drawshape_exec scopes each vertex count to its loop, giving the first pointer r26 and count r25.
  * SHAPES. `atlas_cell28_uv_get` shifts the row with `(u32)value >> 3` (retail's logical `srwi`; the int shift gives `srawi`).
  * FLAGS. scoped `#pragma global_optimizer off` around drawshape_set_translate, drawshape_set_tex_translate,
  *        drawshape_set_offset_f32, drawshape_set_tex_scale and drawshape_set_tex_offset_f32 (99.25 -> 100; retail's saved-register order: the work base takes the
@@ -1004,13 +1005,12 @@ void drawshape_exec(void) {
 
     const u32* color = drawshape_work.colors;
     s32 color_step = (drawshape_work.flags & 0x20000) == 0;
-    s32 n;
     if ((drawshape_work.flags & 0x40000) == 0) {
         const _MH_VEC2* uv = (const _MH_VEC2*)drawshape_work.uvs;
         if ((drawshape_work.flags & 1) == 0) {
             if ((drawshape_work.flags & 0x10000) == 0) {
                 const _mh_ivec2_* v = (const _mh_ivec2_*)drawshape_work.vertices;
-                for (n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
+                for (s32 n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
                     drawshape_gx_position2s16(v->x, v->y);
                     drawshape_gx_color1u32(*color);
                     if (drawshape_work.flags & 2) {
@@ -1019,7 +1019,7 @@ void drawshape_exec(void) {
                 }
             } else {
                 const _MH_VEC2* v = (const _MH_VEC2*)drawshape_work.vertices;
-                for (n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
+                for (s32 n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
                     drawshape_gx_position2f32(v->x, v->y);
                     drawshape_gx_color1u32(*color);
                     if (drawshape_work.flags & 2) {
@@ -1029,7 +1029,7 @@ void drawshape_exec(void) {
             }
         } else {
             const nw4r::math::VEC3* v = (const nw4r::math::VEC3*)drawshape_work.vertices;
-            for (n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
+            for (s32 n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
                 drawshape_gx_position3f32(v->x, v->y, v->z);
                 drawshape_gx_color1u32(*color);
                 if (drawshape_work.flags & 2) {
@@ -1044,14 +1044,14 @@ void drawshape_exec(void) {
         if ((drawshape_work.flags & 1) == 0) {
             if ((drawshape_work.flags & 0x10000) == 0) {
                 const _mh_ivec2_* v = (const _mh_ivec2_*)drawshape_work.vertices;
-                for (n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
+                for (s32 n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
                     drawshape_gx_position2s16(v->x, v->y);
                     drawshape_gx_color1u32(*color);
                     drawshape_gx_texcoord2f32(uv->u * su, uv->v * sv);
                 }
             } else {
                 const _MH_VEC2* v = (const _MH_VEC2*)drawshape_work.vertices;
-                for (n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
+                for (s32 n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
                     drawshape_gx_position2f32(v->x, v->y);
                     drawshape_gx_color1u32(*color);
                     drawshape_gx_texcoord2f32(uv->u * su, uv->v * sv);
@@ -1059,7 +1059,7 @@ void drawshape_exec(void) {
             }
         } else {
             const nw4r::math::VEC3* v = (const nw4r::math::VEC3*)drawshape_work.vertices;
-            for (n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
+            for (s32 n = drawshape_work.count; n > 0; n--, v++, color += color_step, uv++) {
                 drawshape_gx_position3f32(v->x, v->y, v->z);
                 drawshape_gx_color1u32(*color);
                 drawshape_gx_texcoord2f32(uv->u * su, uv->v * sv);
