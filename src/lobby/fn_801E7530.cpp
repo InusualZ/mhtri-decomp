@@ -39,10 +39,12 @@
  *  - `lb_hunt_info_draw`: retail adds the variant row offset before the table base (`add rX, t, base`);
  *  - `lb_trade_page_draw`, `lb_farm_seed_list_draw`,
  *    `lb_talk_screen_open`,
- *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`, `lb_farm_plot_info_draw`,
+ *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`,
  *    `lb_part_slot_open_ck`, `lb_farm_plot_days_get`: register colouring;
  *  - flipcheck: `.data` (2344 B) and `.sdata` (232 B) are claimed but not emitted (the tables are declared, not
  *    defined), including `lb_kujira_gift_items`, which `lobby/fn_802FA9A0` references.
+ * SHAPES. lb_farm_plot_info_draw passes the bonus string directly to sprintf. MWCC saves it in r30
+ *   across the format string lookup.
  * SHAPES. `lb_goods_slots_draw` reads the page arrow's mode into its own `page` local just before the call (retail computes `page - 1` after
  *   the other arguments).
  * SHAPES. The free-hunt point rows are written through a flat u16 index (`n * 3`): retail's `slwi`/`subf`/`slwi` is that
@@ -2388,9 +2390,7 @@ void lb_farm_plot_info_draw(LbFarmWork* self, u8 active)
         draw_font_idx(0x172C, (s8*)LbStr(0, 0x158), 0, &anchor);
     } else {
         if (plot->grade_0x1 < 3) {
-            void* bonus = LbStr(0, plot->bonus_0x5 + 0x15C);
-
-            sprintf(text, (char*)LbStr(0, plot->grade_0x1 + 0x150), bonus);
+            sprintf(text, (char*)LbStr(0, plot->grade_0x1 + 0x150), (char*)LbStr(0, plot->bonus_0x5 + 0x15C));
         } else {
             sprintf(text, (char*)LbStr(0, plot->grade_0x1 + 0x150));
         }
