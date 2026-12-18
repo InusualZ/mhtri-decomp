@@ -67,12 +67,14 @@
  *    `continue` skipping it, so the clear and the hand-off sit after the hunt body instead of before it (86.7 %,
  *    2940 B against 2832 B; a single call per site duplicates the inline clear, 86.3 % at 3148 B); id 4's test ends
  *    `bne`+`b` where retail has `beq`+`b`.
- *  - quest_part_reward_roll, quest_init, quest_enter_load:
+ *  - quest_part_reward_roll, quest_init:
  *    register colouring (callee-saved permutations) that declaration order, per-function
  *    `opt_*` pragmas and fresh loop variables do not reach.  quest_part_reward_roll's named locals now take
  *    retail's registers; `out` still colours after the `+3` induction variable and `table`'s copy (both backend
- *    temporaries), and the second loop's induction variables differ.  regsim's plan for quest_enter_load
- *    (12 of 14 callee-saved) needs backend temporaries declared as locals, which copy propagation folds back.
+ *    temporaries), and the second loop's induction variables differ.
+ *  - quest_enter_load: 1240 B on both sides. Seven instructions differ in the initial stage archive load.
+ *    At +0x2E4, the stage file table base uses r30 instead of retail's r31. The buffer index uses r31
+ *    instead of r30. Alternate index types, scoped locals and an inline archive helper leave the swap.
  *  - quest_monsters_spawn: 1296 B on both sides. Walking the first list directly fixes the saved registers in
  *    the release loop, and naming its destination element restores the address calculation order. The first
  *    spawn loop still permutes saved registers, and all four spawn calls extend the order byte in r0 before
@@ -110,7 +112,8 @@
  *            first divergence insn 35: retail `slwi r6, r0, 3` vs ours `slwi r5, r0, 3`
  * SHAPES. quest_supply_drop_step: `kind` is an `s8`, the width of `supply_kind_0x8B` (0..3) it copies and of the `s8`
  *   parameters it is passed to.
- * SHAPES. `quest_enter_load` declares its locals in the order the declaration hill-climb measured best.
+ * SHAPES. `quest_enter_load` scans the time thresholds in descending order. MWCC unrolls the three comparisons.
+ *   The resource selection keeps a local quest pointer, and its archive loop takes each file entry by pointer.
  */
 
 #include "quest/quest_entry.h"
@@ -3000,10 +3003,10 @@ void quest_enter_load(void) {
     char path[0x20];
     Q_MoveWork* work;
     Q_QuestStat* stat;
-    s32 minutes;
     s32 time_class;
-    u8 stage;
-    u8 id;
+    s32 minutes;
+    s32 stage;
+    s32 id;
     u8 kind;
     s32 res;
     ResFileEntry* file;
@@ -3059,14 +3062,9 @@ void quest_enter_load(void) {
     ((StageMapView*)stage_w)->mapno = work->map_0xED;
     ((StageMapView*)stage_w)->areano = work->sub_0xEA;
     minutes = quest_work_ptr->field_0x01C / (60.0f * Screen_w.frame_scale);
-    time_class = 2;
-    if (minutes <= quest_time_class_tbl[2]) {
-        time_class = 1;
-        if (minutes <= quest_time_class_tbl[1]) {
-            time_class = 0;
-            if (minutes <= quest_time_class_tbl[0]) {
-                time_class = -1;
-            }
+    for (time_class = 2; time_class >= 0; time_class--) {
+        if (minutes > quest_time_class_tbl[time_class]) {
+            break;
         }
     }
     quest_work_ptr->time_class_0x6A38 = time_class;
@@ -3077,12 +3075,13 @@ void quest_enter_load(void) {
         load_file(path, (u32)quest_dcm_buffers()[stage], stage_dcm_file_table[stage].size);
     }
     ids = NULL;
-    kind = quest_work_ptr->record_0x03C->field_0x08B;
+    QuestWork* quest = quest_work_ptr;
+    kind = quest->record_0x03C->field_0x08B;
     if (kind == 6) {
         ids = quest_res_ids_kind_6;
     }
     if (kind == 7) {
-        if (quest_work_ptr->stat_0x6AA4.valid_0x00 == 0) {
+        if (quest->stat_0x6AA4.valid_0x00 == 0) {
             ids = quest_res_ids_arena;
         } else {
             ids = &quest_res_ids_arena[1];
@@ -3093,10 +3092,11 @@ void quest_enter_load(void) {
     }
     if (ids != NULL) {
         for (; (id = *ids) != 0; ids++) {
-            if (stage_dcm_file_table[id].size != 0 && quest_dcm_buffers()[id] == NULL) {
+            ResFileEntry* entry = &stage_dcm_file_table[id];
+            if (entry->size != 0 && quest_dcm_buffers()[id] == NULL) {
                 stage_dcm_path_get(path, id);
-                quest_dcm_buffers()[id] = (u8*)work_mem_alloc(stage_dcm_file_table[id].size);
-                load_file(path, (u32)quest_dcm_buffers()[id], stage_dcm_file_table[id].size);
+                quest_dcm_buffers()[id] = (u8*)work_mem_alloc(entry->size);
+                load_file(path, (u32)quest_dcm_buffers()[id], entry->size);
             }
         }
     }
