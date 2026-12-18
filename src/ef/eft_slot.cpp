@@ -39,8 +39,6 @@
  *    local, `+= 1`, `++timer`, a cast and the direct `field = field + 1` all keep it or lose the compare (regsim: exact);
  *  - `eft_slot_arena_state_change`: retail stores the u32 `index` raw to +0x36 and narrows for the call, ours narrows
  *    once for both;
- *  - `eft_slot_linked_step`: retail narrows `state` (`clrlwi`) at the state compares and the request call, ours
- *    keeps it narrow;
  *  - `eft_slot_linked_state_change`, `eft_slot_track_step`,
  *    `eft_slot_track_recount`, `eft_slot_work_update`: register assignment only.
  *   Data: `.data`/`.sdata`/`.sdata2` byte-identical (the object's `.sdata` reads 0x1FE against the claim's 0x200).
@@ -59,6 +57,8 @@
  * SHAPES. `eft_slot_roam_step` switches on the stored state and carries the next state in a separate local.
  *   A bool for the area count and target declared before index reproduce the retail registers. Copying the
  *   block index and then incrementing its byte field puts the store before the narrowing compare.
+ * SHAPES. eft_slot_linked_step switches on the stored state, keeping the proposed state separate.
+ *   The resulting clrlwi feeds both the compare and the request in r4.
  * SHAPES. `eft_slot_unbound_step` and `eft_slot_linked_step` declare their locals in the order the declaration hill-climb measured best.
  */
 
@@ -2798,7 +2798,7 @@ extern "C" void eft_slot_linked_step(EftSlot* slot)
     u32 max;
     u8 count;
     u8 base;
-    s32 state;
+    u8 state;
     _ENEMY_WORK* work;
     u8 i;
     u8 index;
@@ -2822,7 +2822,7 @@ extern "C" void eft_slot_linked_step(EftSlot* slot)
         return;
     }
     state = slot->field_0x08;
-    switch (state) {
+    switch (slot->field_0x08) {
     case 0:
         if (eft_slot_area_rate(slot, slot->field_0x14, 0) == 0) {
             state = 2;
@@ -2856,7 +2856,7 @@ extern "C" void eft_slot_linked_step(EftSlot* slot)
         }
         break;
     }
-    if (slot->field_0x08 != (u8)state) {
+    if (slot->field_0x08 != state) {
         eft_slot_state_request(slot, state, (_ENEMY_WORK*)slot->field_0x18, 0);
     }
     switch (slot->field_0x08) {
