@@ -47,6 +47,8 @@
  *   GUESS (from each body and its callers): lobby_res_slots_init, note_pane_state_0, note_pane_state_1
  *   GUESS: note_pane_state_2, note_pane_state_3, note_pane_state_4, note_pane_state_5, note_pane_state_6
  *   GUESS: note_pane_state_9
+ * SHAPES. quest_enemy_kill_record narrows the local area slot at the merge. An unsigned kill index
+ *   places the item base first in the add before the slot counter increment.
  * SHAPES. note_trade_offers_roll subtracts the unsigned index in a word before narrowing to s16
  *   (lha, extsh, subf, extsh). Keeping the dice sum local to the offer loop selects r9 for it and r7 for k.
  * RESIDUALS. Every row is written (95).  Partial:
@@ -58,9 +60,7 @@
  *   `quest_area_spawn_apply` (saved register assignments differ from the prologue onward. Regsim's best order
  *   reached 5/18 saved-register targets. Both free-slot scans in `need` reload the last word, while retail
  *   retains that word and reloads the kind at the store),
- *   `quest_enemy_kill_record` (retail keeps `em_mini_kill_kind_get`'s result unmasked: its prototype returns u8,
- *   request lobby-lb-quest-screen#1; and masks `area` at the `quest_spawn_rec_find_in` call, which constant
- *   propagation drops in ours), `quest_arena_key_set`, `quest_arena_need_add` (operand order of the shift and the
+ *   `quest_arena_key_set`, `quest_arena_need_add` (operand order of the shift and the
  *   index add).
  *   Data: the note trade's tables are defined after the bodies (the target relocates each by name, which MWCC only
  *   does for an object not yet defined); `.data`/`.sdata` emission order is not checked against the target.
@@ -1197,7 +1197,7 @@ extern "C" void quest_enemy_kill_record(Q_MoveWork* work, _ENEMY_WORK* enemy, u8
     u8 kind;
     u8 how;
     u32 big;
-    u32 area;
+    u8 area;
     u32 element;
     s32 done;
     QuestSpawnRec* entry;
@@ -1222,7 +1222,8 @@ extern "C" void quest_enemy_kill_record(Q_MoveWork* work, _ENEMY_WORK* enemy, u8
             big = 1;
             size = 100.0f * get_em_chg_scale(enemy) + 0.5f;
         }
-        area = enemy->area_slot_0x013;
+        s32 slot = enemy->area_slot_0x013;
+        area = slot;
     } else {
         _ENEMY_MINI_WORK* mini = (_ENEMY_MINI_WORK*)enemy;
         key = mini->order_0x16;
@@ -1251,7 +1252,7 @@ extern "C" void quest_enemy_kill_record(Q_MoveWork* work, _ENEMY_WORK* enemy, u8
             item->size_0x534[kind].max = size;
         }
     }
-    entry = quest_spawn_rec_find_in(key, (u8)area);
+    entry = quest_spawn_rec_find_in(key, area);
     if (entry != NULL && entry->count_0x4 > 0) {
         entry->count_0x4--;
     }
@@ -1259,7 +1260,7 @@ extern "C" void quest_enemy_kill_record(Q_MoveWork* work, _ENEMY_WORK* enemy, u8
         if (big == 1 && Pl_motion_input_ck(0) == 0) {
             for (i = 3; i < 6; i++) {
                 if (kind == work->spawn_0x2274[i].monster_0x6) {
-                    ((QuestWork*)item)->slot_kills_0x6980[i - 3]++;
+                    ((QuestWork*)item)->slot_kills_0x6980[(u32)i - 3]++;
                     break;
                 }
             }
