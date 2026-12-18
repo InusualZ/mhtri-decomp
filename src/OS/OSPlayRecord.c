@@ -5,19 +5,15 @@
  *    0x80793FC8-0x80793FD0; .sbss 0x807953D0-0x807953F0.  Cut from the OS core band 0x804C1760-0x804D9B4C.
  *    Evidence: the play-record path string and the callback jump table (.data 0x806295E0..0x80629628), the
  *    0x200-byte work buffer (.bss 0x8074E160) and the `PlayRecord*` words are read only here; the 12-byte handler
- *    `PlayRecordAlarmHandler` (0x804D5E00) tail-branches to the `scope:local` `PlayRecordCallback`, which pins the
- *    left edge two words before the callback (a local referenced from another unit is renamed by dtk, measured).
- * FLAGS. `cflags_base` with `mw_version` GC/3.0a5.2 (the per-object override in configure.py): the callback's 7-case switch
- *    is a jump table in the target and a compare chain under Wii/1.3 (that compiler tables from 8 cases, the GC
- *    compilers from 7; GC/3.0a3 and 3.0a5 measure the same, GC/2.7 is worse).
- * NAMES. `PlayRecordCallback`, `PlayRecord*` words, `__OSStartPlayRecord`, `__OSStopPlayRecord` are the map's names;
- *    `PlayRecordAlarmHandler`, `PlayRecordPath`, `PlayRecordWork`, `PlayRecordStartTime` are GUESSes (the handler
- *    re-enters the callback with a zero result; the path string, the 0x200-byte buffer and the 64-bit time the
- *    callback copies out of the record).
- * RESIDUALS. `__OSStartPlayRecord` schedules `li r3,0` one slot early under the GC compiler (Wii/1.3 gives it 100 %
- *    but no jump table); the callback and stop path take the record address as a fresh `addi rX,rBase,0` where ours
- *    uses the base register; stop path's 9/8 compare pair stays two compares in the target; `.sdata` pad word
- *    0x80793FCC (4 B of the claim, unreferenced) is not emitted; flipcheck: text bytes differ.
+ *    GUESS PlayRecordAlarmHandler, PlayRecordPath and PlayRecordStartTime from their calls and uses.
+ *    GUESS PlayRecordWork, PlayRecordAlarm, PlayRecordFile and PlayRecordCommandWork from the arguments
+ *    to the NAND and alarm calls at offsets 0, 0x80, 0xB0 and 0x13C in the 0x200-byte work area.
+ * SHAPES. The zero initializer puts the 0x80-byte record before the first use of the alarm. Separate
+ *    objects produce the addi by zero for record addresses. Aligning the record to 32 bytes agrees with
+ *    0x8074E160 and raises the stop path from 95.93 to 98.86. The final eight bytes are apparent padding.
+ * RESIDUALS. The callback lacks a nop at the checksum loop, reverses the two timestamp stores on close
+ *    and schedules the alarm address early at two retry sites. The stop path combines the 9/8 comparisons.
+ *    __OSStartPlayRecord schedules li r3,0 early. The unreferenced .sdata pad at 0x80793FCC is not emitted.
  * SHAPES. the callback is `switch (state)` plus a shared tail `switch (state)` reached by `break`; the record write
  *    (time, word sum, checksum) is one `static inline` helper used by the callback and by the stop path.
  */
@@ -50,21 +46,18 @@ typedef struct PlayRecord {
     /* +0x68 */ u32 tail[6];
 } PlayRecord; /* size: 0x80 */
 
-/* size: 0x200 */
-typedef struct PlayRecordBuffer {
-    /* +0x000 */ PlayRecord record;
-    /* +0x080 */ OSAlarm alarm;
-    /* +0x0B0 */ NANDFileInfo file;
-    /* +0x13C */ u8 commandBlock[0xBC]; /* a NANDCommandBlock, whose layout stays with the NAND band */
-    /* +0x1F8 */ u8 pad_0x1F8[0x8];
-} PlayRecordBuffer; /* size: 0x200 */
-
-#define PLAYREC_BLOCK ((NANDCommandBlock*)PlayRecordWork.commandBlock)
-#define PLAYREC_BLOCK_OF(w) ((NANDCommandBlock*)(w)->commandBlock)
+/* Command storage extends to the end of the aligned work area. */
+typedef struct PlayRecordCommand {
+    /* +0x00 */ NANDCommandBlock block;
+    /* +0xBC */ u8 pad_0xBC[8];
+} PlayRecordCommand; /* size: 0xC4 */
 
 static void PlayRecordCallback(s32 result, NANDCommandBlock* block);
 
-PlayRecordBuffer PlayRecordWork;
+PlayRecord PlayRecordWork __attribute__((aligned(32))) = {0};
+static OSAlarm PlayRecordAlarm;
+static NANDFileInfo PlayRecordFile;
+static PlayRecordCommand PlayRecordCommandWork;
 char PlayRecordPath[] = "/title/00000001/00000002/data/play_rec.dat";
 
 s64 PlayRecordStartTime;
@@ -103,8 +96,6 @@ static inline void PlayRecordSeal(PlayRecord* record)
  * back into it. */
 static void PlayRecordCallback(s32 result, NANDCommandBlock* block)
 {
-    PlayRecordBuffer* work = &PlayRecordWork;
-    PlayRecord* record = &work->record;
     s32 error = 0;
 
     PlayRecordLastError = result;
@@ -120,8 +111,8 @@ static void PlayRecordCallback(s32 result, NANDCommandBlock* block)
         case PLAYREC_OPEN:
             if (result == -10) {
                 PlayRecordRetry = 1;
-                OSCreateAlarm(&work->alarm);
-                OSSetAlarm(&work->alarm, PLAYREC_TIMER_CLOCK, PlayRecordAlarmHandler);
+                OSCreateAlarm(&PlayRecordAlarm);
+                OSSetAlarm(&PlayRecordAlarm, PLAYREC_TIMER_CLOCK, PlayRecordAlarmHandler);
                 return;
             }
             if (result == 0) {
@@ -138,7 +129,7 @@ static void PlayRecordCallback(s32 result, NANDCommandBlock* block)
         case PLAYREC_READ:
             if ((u32)result == sizeof(PlayRecord)) {
                 PlayRecordGet = 1;
-                PlayRecordStartTime = record->time;
+                PlayRecordStartTime = PlayRecordWork.time;
                 PlayRecordState = PLAYREC_SEEK;
             } else {
                 PlayRecordError = 1;
@@ -174,7 +165,7 @@ static void PlayRecordCallback(s32 result, NANDCommandBlock* block)
                 return;
             }
             if (result == 0) {
-                PlayRecordStartTime = record->time;
+                PlayRecordStartTime = PlayRecordWork.time;
                 PlayRecordState = PLAYREC_OPEN;
                 break;
             }
@@ -191,33 +182,33 @@ static void PlayRecordCallback(s32 result, NANDCommandBlock* block)
     PlayRecordRetry = 0;
     switch (PlayRecordState) {
     case PLAYREC_OPEN:
-        error = NANDOpenAsync(PlayRecordPath, &work->file, 3, PlayRecordCallback, PLAYREC_BLOCK_OF(work));
+        error = NANDOpenAsync(PlayRecordPath, &PlayRecordFile, 3, PlayRecordCallback, &PlayRecordCommandWork.block);
         break;
     case PLAYREC_READ:
-        error = NANDReadAsync(&work->file, record, sizeof(PlayRecord), PlayRecordCallback,
-                              PLAYREC_BLOCK_OF(work));
+        error = NANDReadAsync(&PlayRecordFile, &PlayRecordWork, sizeof(PlayRecord), PlayRecordCallback,
+                              &PlayRecordCommandWork.block);
         break;
     case PLAYREC_SEEK:
-        error = NANDSeekAsync(&work->file, 0, 0, PlayRecordCallback, PLAYREC_BLOCK_OF(work));
+        error = NANDSeekAsync(&PlayRecordFile, 0, 0, PlayRecordCallback, &PlayRecordCommandWork.block);
         break;
     case PLAYREC_WAIT:
-        OSCreateAlarm(&work->alarm);
-        OSSetAlarm(&work->alarm, (s64)PLAYREC_TIMER_CLOCK * 60, PlayRecordAlarmHandler);
+        OSCreateAlarm(&PlayRecordAlarm);
+        OSSetAlarm(&PlayRecordAlarm, (s64)PLAYREC_TIMER_CLOCK * 60, PlayRecordAlarmHandler);
         break;
     case PLAYREC_WRITE:
-        PlayRecordSeal(record);
-        error = NANDWriteAsync(&work->file, record, sizeof(PlayRecord), PlayRecordCallback,
-                               PLAYREC_BLOCK_OF(work));
+        PlayRecordSeal(&PlayRecordWork);
+        error = NANDWriteAsync(&PlayRecordFile, &PlayRecordWork, sizeof(PlayRecord), PlayRecordCallback,
+                               &PlayRecordCommandWork.block);
         break;
     case PLAYREC_CLOSE:
-        error = NANDCloseAsync(&work->file, PlayRecordCallback, PLAYREC_BLOCK_OF(work));
+        error = NANDCloseAsync(&PlayRecordFile, PlayRecordCallback, &PlayRecordCommandWork.block);
         break;
     }
 
     if (error != 0) {
         if (error == -3) {
-            OSCreateAlarm(&work->alarm);
-            OSSetAlarm(&work->alarm, PLAYREC_TIMER_CLOCK, PlayRecordAlarmHandler);
+            OSCreateAlarm(&PlayRecordAlarm);
+            OSSetAlarm(&PlayRecordAlarm, PLAYREC_TIMER_CLOCK, PlayRecordAlarmHandler);
             PlayRecordRetry = 1;
         } else {
             PlayRecordError = 1;
@@ -226,11 +217,11 @@ static void PlayRecordCallback(s32 result, NANDCommandBlock* block)
             case PLAYREC_SEEK:
             case PLAYREC_WRITE:
                 PlayRecordState = PLAYREC_CLOSE;
-                error = NANDCloseAsync(&work->file, PlayRecordCallback, PLAYREC_BLOCK_OF(work));
+                error = NANDCloseAsync(&PlayRecordFile, PlayRecordCallback, &PlayRecordCommandWork.block);
                 if (error == -3) {
                     PlayRecordRetry = 1;
-                    OSCreateAlarm(&work->alarm);
-                    OSSetAlarm(&work->alarm, PLAYREC_TIMER_CLOCK, PlayRecordAlarmHandler);
+                    OSCreateAlarm(&PlayRecordAlarm);
+                    OSSetAlarm(&PlayRecordAlarm, PLAYREC_TIMER_CLOCK, PlayRecordAlarmHandler);
                 }
                 break;
             default:
@@ -261,7 +252,6 @@ void __OSStartPlayRecord(void)
 /* 0x804D6330 (0x1EC): stops the record machine, writing the record out itself when the machine is waiting. */
 void __OSStopPlayRecord(void)
 {
-    PlayRecordBuffer* work = &PlayRecordWork;
     BOOL enabled = OSDisableInterrupts();
     s32 state;
 
@@ -270,14 +260,14 @@ void __OSStopPlayRecord(void)
     if (state == PLAYREC_FAILED || state == PLAYREC_IDLE || state == PLAYREC_STOPPED || state == PLAYREC_TIMEOUT) {
         OSRestoreInterrupts(enabled);
     } else if (state == PLAYREC_WAIT) {
-        OSCancelAlarm(&work->alarm);
+        OSCancelAlarm(&PlayRecordAlarm);
         OSRestoreInterrupts(enabled);
-        PlayRecordSeal(&work->record);
-        NANDWrite(&work->file, &work->record, sizeof(PlayRecord));
-        NANDClose(&work->file);
+        PlayRecordSeal(&PlayRecordWork);
+        NANDWrite(&PlayRecordFile, &PlayRecordWork, sizeof(PlayRecord));
+        NANDClose(&PlayRecordFile);
     } else {
         if (PlayRecordRetry != 0) {
-            OSCancelAlarm(&work->alarm);
+            OSCancelAlarm(&PlayRecordAlarm);
             OSRestoreInterrupts(enabled);
         } else {
             s64 start;
@@ -300,16 +290,16 @@ void __OSStopPlayRecord(void)
         case PLAYREC_READ:
         case PLAYREC_SEEK:
         case PLAYREC_WRITE:
-            NANDClose(&work->file);
+            NANDClose(&PlayRecordFile);
             break;
         case PLAYREC_OPEN:
             if (PlayRecordLastError == 0 && PlayRecordRetry == 0) {
-                NANDClose(&work->file);
+                NANDClose(&PlayRecordFile);
             }
             break;
         case PLAYREC_CLOSE:
             if (PlayRecordRetry != 0) {
-                NANDClose(&work->file);
+                NANDClose(&PlayRecordFile);
             }
             break;
         }
