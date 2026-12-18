@@ -29,3 +29,9 @@ the other differences. The function grew from 1,916 bytes to the retail 1,920.
 state = slot->field_0x08;
 switch (slot->field_0x08) {
 ```
+
+In `eft_slot_linked_step`, the same change preserves the 1,232-byte
+function size. A byte local for the proposed state and a switch on
+the field produce `clrlwi r4,r29,24` before the comparison. The call
+then reuses r4, eliminating the later `mr r4,r29`. All 28 relocations
+match. Check both uses even when the size already agrees.
