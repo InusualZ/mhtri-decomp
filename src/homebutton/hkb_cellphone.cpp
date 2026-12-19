@@ -50,9 +50,10 @@
  * RESIDUALS. HkbCellphoneInput::onPaneEvent (0x8053E968): the register allocator swaps name/backward (r27/r28 vs ours
  *   r28/r30) and the counter/base pairs of the inlined findKey loops; no declaration-order or helper-signature
  *   variant moved it.
- * RESIDUALS. HkbCellphoneKeypad::create (0x8053F7BC): the key buttons' inline constructor stores the band key's
- *   state before the vptr (HbmKey's constructor body), retail after it; the loop counters and button pointers
- *   take other callee-saved registers (retail i r30/r29, ours r17/r31).
+ * SHAPES. Separate key and tag counters and button locals, with an indexed key group reload, match retail's
+ *   allocation through the key loop and the tag counter updates.
+ * RESIDUALS. HkbCellphoneKeypad::create (0x8053F7BC): six register operands differ because the tag group snapshot
+ *   and tag animation offset exchange r17 and r18. The function matches retail's 0x488-byte size.
  * RESIDUALS. String literals and the section-relative bases are compiler-local (@NNN, ...data.0) where retail's
  *   relocations name dtk's lbl_ rows; the bytes are the same.
  */
@@ -538,9 +539,7 @@ HkbCellphonePaneListener::~HkbCellphonePaneListener() {}
 /* 0x8053F7BC (0x488): Sets the keypad up: the input, the pane listener and the text field, then one key button
  * per key window and one tag button per mode tag, each with its animations. */
 void HkbCellphoneKeypad::create(MEMAllocator* alloc) {
-    u16 j;
-    HkbCellphoneKeyButton* button;
-    u16 i;
+    u16 animIndex;
     const char* group;
     HkbCellphoneWindow* window;
 
@@ -549,33 +548,34 @@ void HkbCellphoneKeypad::create(MEMAllocator* alloc) {
     HbmPaneManager::create(alloc, mPaneListener);
     mpRoot->setVisible(0);
     mpRoot->setEnable(1);
-    for (i = 0; i < 19; i++) {
-        button = new (alloc) HkbCellphoneKeyButton(findTextBox(sKeyWindows[i].name));
-        nw4r::ut::List_Append(&mComponents, button);
-        group = sKeyWindows[i].group;
-        window = &sKeyWindows[i];
-        for (j = 0; j < 5; j++) {
-            void* res = mpResAccessor->GetResource(0, sKeyAnims[j].name, NULL);
+    for (u16 keyIndex = 0; keyIndex < 19; keyIndex++) {
+        HkbCellphoneKeyButton* keyButton =
+            new (alloc) HkbCellphoneKeyButton(findTextBox(sKeyWindows[keyIndex].name));
+        nw4r::ut::List_Append(&mComponents, keyButton);
+        group = sKeyWindows[keyIndex].group;
+        for (animIndex = 0; animIndex < 5; animIndex++) {
+            void* res = mpResAccessor->GetResource(0, sKeyAnims[animIndex].name, NULL);
             nw4r::lyt::AnimTransform* anim = getLayout()->CreateAnimTransform(res, mpResAccessor);
             if (group != NULL) {
-                button->addGroupAnim(alloc, sKeyAnims[j].state, anim, window->group, 0, 1);
+                keyButton->addGroupAnim(alloc, sKeyAnims[animIndex].state, anim, sKeyWindows[keyIndex].group, 0, 1);
             } else {
-                button->addAnim(alloc, sKeyAnims[j].state, anim, 0, 1);
+                keyButton->addAnim(alloc, sKeyAnims[animIndex].state, anim, 0, 1);
             }
         }
     }
-    for (i = 0; i < 4; i++) {
-        button = new (alloc) HkbCellphoneTagButton(findTextBox(sTagWindows[i].name));
-        nw4r::ut::List_Append(&mComponents, button);
-        group = sTagWindows[i].group;
-        window = &sTagWindows[i];
-        for (j = 0; j < 6; j++) {
-            void* res = mpResAccessor->GetResource(0, sTagAnims[j].name, NULL);
+    for (u16 tagIndex = 0; tagIndex < 4; tagIndex++) {
+        HkbCellphoneTagButton* tagButton =
+            new (alloc) HkbCellphoneTagButton(findTextBox(sTagWindows[tagIndex].name));
+        nw4r::ut::List_Append(&mComponents, tagButton);
+        group = sTagWindows[tagIndex].group;
+        window = &sTagWindows[tagIndex];
+        for (animIndex = 0; animIndex < 6; animIndex++) {
+            void* res = mpResAccessor->GetResource(0, sTagAnims[animIndex].name, NULL);
             nw4r::lyt::AnimTransform* anim = getLayout()->CreateAnimTransform(res, mpResAccessor);
             if (group != NULL) {
-                button->addGroupAnim(alloc, sTagAnims[j].state, anim, window->group, 0, 1);
+                tagButton->addGroupAnim(alloc, sTagAnims[animIndex].state, anim, window->group, 0, 1);
             } else {
-                button->addAnim(alloc, sTagAnims[j].state, anim, 0, 1);
+                tagButton->addAnim(alloc, sTagAnims[animIndex].state, anim, 0, 1);
             }
         }
     }
