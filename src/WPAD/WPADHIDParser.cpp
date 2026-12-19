@@ -26,9 +26,12 @@
  *   0x8075EA00.. are not understood yet.
  * SHAPES. wpadExtCalibrationReadDone reads the first byte by index and adds the valid byte offset to
  *   the saved reply address for the remaining bytes. This gives add r3,r0,r5 in both device paths.
+ *   wpadDecodeDpd declares the X rotation's sine product before dy and keeps the Y rotation's cosine product
+ *   in the sum. This matches the rotation's floating-point register assignments and operand order.
  * RESIDUALS. `wpadAccCalibrationReadDone`: the ten-bit pointer coordinates of the four calibration points are loaded and
- *   combined in a different order (register numbering follows).  `wpadDecodeDpd` numbers the rotation loop's array bases and two float temporaries
- *   differently.  `wpadDecodeExtDualStick` loads the default layout's button high byte into r5 where the original uses
+ *   combined in a different order (register numbering follows).  `wpadDecodeDpd` numbers the array bases, loop indices
+ *   and packed-coordinate temporaries differently (0x494 bytes on both sides).
+ *   `wpadDecodeExtDualStick` loads the default layout's button high byte into r5 where the original uses
  *   r7 (no spelling of the button word moves it).  `wpadReportReadData` and
  *   `wpadReportStatus` differ in register numbering (no declaration order moves it); `wpadReportStatus` also
  *   keeps an extsh on the extension bit (the original's rlwinm+srawi pair without it is what `#pragma peephole off`
@@ -968,13 +971,16 @@ void wpadDecodeDpd(s32 chan, WPADSample** sample, u32 format, u8* data, s32 leng
     }
     for (i = 0; i < 4; i++) {
         if ((*sample)->dpd[i].x != 0 || (*sample)->dpd[i].y != 0x2FF) {
+            f32 dx;
+            f32 xSin;
+            f32 dy;
             WPADDpdObject* object = &(*sample)->dpd[i];
-            f32 dx = ((f32)(*sample)->dpd[i].x + wpadDpdCenterX[chan]) - wpadDpdPivotX[chan];
-            f32 dy = ((f32)object->y + wpadDpdCenterY[chan]) - wpadDpdPivotY[chan];
-            f32 term = dy * (f32)sin(-1.0f * wpadDpdRoll[chan]);
-            object->x = wpadDpdPivotX[chan] + ((dx * (f32)cos(-1.0f * wpadDpdRoll[chan])) - term);
-            term = dy * (f32)cos(-1.0f * wpadDpdRoll[chan]);
-            (*sample)->dpd[i].y = wpadDpdPivotY[chan] + ((dx * (f32)sin(-1.0f * wpadDpdRoll[chan])) + term);
+            dx = ((f32)(*sample)->dpd[i].x + wpadDpdCenterX[chan]) - wpadDpdPivotX[chan];
+            dy = ((f32)object->y + wpadDpdCenterY[chan]) - wpadDpdPivotY[chan];
+            xSin = dy * (f32)sin(-1.0f * wpadDpdRoll[chan]);
+            object->x = wpadDpdPivotX[chan] + ((dx * (f32)cos(-1.0f * wpadDpdRoll[chan])) - xSin);
+            (*sample)->dpd[i].y = wpadDpdPivotY[chan] + ((dx * (f32)sin(-1.0f * wpadDpdRoll[chan])) +
+                                                        dy * (f32)cos(-1.0f * wpadDpdRoll[chan]));
         }
     }
 }
