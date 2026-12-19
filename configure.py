@@ -934,7 +934,7 @@ config.libs = [
             Object(NonMatching, "MSL_C/string.c"),
             Object(Matching, "MSL_C/float.c"),
             Object(NonMatching, "MSL_C/strtold.c"),
-            Object(NonMatching, "MSL_C/strtoul.c"),
+            Object(Matching, "MSL_C/strtoul.c"),
             Object(Matching, "MSL_C/wctype.c"),
             Object(Matching, "MSL_C/wmem.c"),
             Object(Matching, "MSL_C/wprintf.c"),
