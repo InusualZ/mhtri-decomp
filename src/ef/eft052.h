@@ -45,16 +45,16 @@ void eft052_hold_entry_set(void* entry, u8 flag);
 /* 0x8035B5FC - pushes the text `text` on channel `ch` onto the HUD message list and returns the new
  * entry's id (-1 when the list is missing or full).  GUESS name; `lobby/lb_companion_ui.h` still carries
  * its own two-argument view. */
-s32 hud_msg_push(u32 ch, const char* text);
+s8 hud_msg_push(u32 ch, const char* text);
 /* 0x8035B648 - queues text `text` of kind `kind` with room for a second line; returns its id or -1 (added with the
  * `ef/system_core.cpp` pad-connection notice). */
 s32 hud_msg_push_two_line(s32 kind, const char* text);
 /* 0x8035B700 - pushes one item message (`kind` the channel, `id` the message, `arg` the item id it names) onto the
  * HUD log: builds the line from the string table and the item name.  `hud_item_msg_push` is a GUESS name from
  * those two uses. */
-s32 hud_item_msg_push(s32 kind, s32 id, u16 arg);
+s8 hud_item_msg_push(s32 kind, s32 id, u16 arg);
 /* 0x8035B878 / 0x8035B97C - replaces the second line of message `id`; the id of the message on screen. */
-s32 hud_msg_sub_set(u8 id, const char* text);
+s32 hud_msg_sub_set(s8 id, const char* text);
 s32 hud_msg_shown_id_get(void);
 
 #ifdef __cplusplus

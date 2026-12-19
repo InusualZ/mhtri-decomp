@@ -26,6 +26,9 @@
  *   `hud_item_msg_push`, `hud_msg_sub_set`, `hud_msg_shown_id_get`, `hud_msg_work`) and `eft_area_se_req`; the data
  *   `eft052_hold_frame_sprites`, `eft052_hold_row_sprites`, `eft052_hold_arrow_sprites`.
  * FLAGS. `eft052_box_list_draw` takes a scoped `#pragma opt_common_subs off` (same size, row at 100 %).
+ * SHAPES. Both push functions return a signed byte, including -1 for failure. Keeping the item
+ *   result as s8 preserves the four mr instructions. The cockpit stores r3 directly and sign-extends
+ *   the id before calling hud_msg_sub_set.
  * SHAPES. `eft052_hold_list_draw` sums the title's centre as `(half + (base + spr))`, stores `pos.y` before subtracting `lines * 9`,
  *   indexes the row sprites (`table[i]`, no stepped pointer) and declares `enabled` before `picked` (retail's load order and registers).
  * SHAPES. `hud_msg_step` reads `hud_msg_work` in case 2 (a block-local, so retail's late `lwz` stays after the timer test), steps the speed with `*= -1.0f`
@@ -1510,7 +1513,7 @@ extern "C" void hud_msg_draw(void)
 }
 
 /* 0x8035B5FC (0x4C): Queues text `text` of kind `ch` and returns the new entry's id (-1 when none is free). */
-extern "C" s32 hud_msg_push(u32 ch, const char* text)
+extern "C" s8 hud_msg_push(u32 ch, const char* text)
 {
     HudMsg* msg;
 
@@ -1546,12 +1549,12 @@ extern "C" s32 hud_msg_push_two_line(s32 kind, const char* text)
 
 /* 0x8035B700 (0x178): Builds one item message line from the string table (`kind` 1 plain, 2 with the item name, 3
  * after a hunter's name, 4 with a number) and queues it; returns its id or -1. */
-extern "C" s32 hud_item_msg_push(s32 kind, s32 id, u16 arg)
+extern "C" s8 hud_item_msg_push(s32 kind, s32 id, u16 arg)
 {
     char name[0x20];
     char line[0x100];
     char** table = (char**)get_str_tbl(4);
-    s32 result = -1;
+    s8 result = -1;
 
     if (hud_msg_work != NULL) {
         switch (kind) {
@@ -1585,7 +1588,7 @@ extern "C" s32 hud_item_msg_push(s32 kind, s32 id, u16 arg)
 }
 
 /* 0x8035B878 (0x104): Gives the queued message `id` its second line `text`, centred under it; returns the id or -1. */
-extern "C" s32 hud_msg_sub_set(u8 id, const char* text)
+extern "C" s32 hud_msg_sub_set(s8 id, const char* text)
 {
     HudMsg* msg = hud_msg_find(id);
     s32 len;

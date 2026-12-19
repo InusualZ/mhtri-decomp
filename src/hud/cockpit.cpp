@@ -20,14 +20,13 @@
  *   `atlas_icon_uv_get`, `pointer_reset`, `kpad_pointer_read`, `pointer_update`, `pointer_dpd_state`,
  *   `se_req_page_toggle`, `se_item_get_play`, `place_rec_copy`, `word_read`, `em_hit_parts_get`, `em_tall_ck`,
  *   `em_part_sphere_get`, `place_list_highlight_draw`, `pl_root_lock_ck`, `item_bonus_class_get`, `chara_icon_tex_tbl`.
+ * SHAPES. cockpit_msg_slot_update stores the returned signed message id directly and extends it
+ *   on the call that sets the second line.
  * FLAGS. `ainpc_page_label_draw` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %; it gives the single range test for steps 2..3).
  * SHAPES. `cockpit_notice_show` keeps the `1 << kind` mask in a `u32` (the `u8` local narrows into a second register).
  * RESIDUALS. `cockpit_notice_update` 97.8: retail sets `ofs` after the loop's pointer induction (`li r8` after `mr r7`).
  *   `ainpc_page_select_button_ck` 96.6: the inversion needs `else if (down == 0)` to stay branched (a plain `else`
  *   becomes `subfic/or/srwi`); ours keeps the redundant compare.
- *   `cockpit_msg_slot_update` 99.3: `ef/eft052.h` declares `hud_item_msg_push` returning s32 and `hud_msg_sub_set`
- *   taking u8, so ours `extsb`s the stored id and drops the `extsb` before the call; declaring s8 for both gives 100
- *   (the owner's definitions would change with it; requests hud-cockpit#3/#4).
  *   `ainpc_page_target_pick` 99.9: retail pairs each by-value cursor copy with its label result (0x38/0x3C,
  *   0x30/0x34, ...), ours pools the copies apart; an inline label helper pairs them but in the other order (99.89).
  *   `ainpc_page_cursor_in_box_ck` 99.7: retail loads the box offset before the cursor and the box position; no operand

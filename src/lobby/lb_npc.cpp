@@ -127,6 +127,7 @@
 #include "nw4r/math.h"
 
 #include "lobby/lb_npc.h"
+#include "ef/eft052.h"
 #include "pl.h"   /* MHchar (the NPC body at +0x58) and its members */
 #include "gx.h"   /* _GXColor */
 #include "enemy/lobby_state_block.h"   /* lobby_state_block (owned by enemy/em020_prog.cpp) */
@@ -6939,7 +6940,6 @@ void lb_player_trade_notice(_PLW* self);
 void lb_player_turn_step(_PLW* self);
 void lb_player_remote_ease(_PLW* self);
 void pl_rig_model_move(PlSeRig* rig);
-s32 hud_msg_push(u32 ch, const char* text);
 u16 fn_802089F4(_PLW* self);
 void yure_player_init(_PLW* self);
 void yure_player_clear_flags(_PLW* self);
@@ -8653,7 +8653,6 @@ void pl_act_set_flag(_PLW* self, u32 flag);
 void pl_model_set_state(_PLW* self, u8 state);
 u32 game_ready_ck(void);
 u32 menu_busy_ck(void);
-s32 hud_msg_push(u32 ch, const char* text);
 void userdata_progress_flag_set(u32 flag);
 void cockpit_ticket_acquire(_PLW* self, u16* tickets);
 void place_info_set(u8* info);
@@ -10036,7 +10035,6 @@ void lobby_net_item_request_send(_PLW* self, _PLW* owner);
 u32 userdata_item_slot_count(LbNpcUserData* data);
 _SLOTENT* userdata_equip_item_slots_get(LbNpcUserData* data);
 s32 item_pair_index_find(u16 item, _SLOTENT* slots, u32 count);
-void hud_item_msg_push(u32 kind, u32 a, u32 item);
 void camera_talk_reset(void);
 void lb_panel_close(void);
 
@@ -10852,7 +10850,6 @@ void lb_page_walk_head(_mh_ivec2_* pos, s16 slot);
 void ainpc_page_hold_clear(void);
 void ainpc_page_hold_set(void);
 void camera_talk_lock_set(u8 value);
-s32 hud_msg_push(u32 ch, const char* text);
 _PLW* my_player_work_get(void);
 extern u16 lb_shop_banner_wide[];
 extern u16 lb_shop_banner[];
