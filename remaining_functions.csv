@@ -651,12 +651,9 @@ size_bytes,unit,function,match_percent,address
 1144,ef/eft052,fn_80358B40,98.4895,0x80358B40
 1144,menu/multi_result,lobby_flow_boot_step,81.8147,0x803A168C
 1148,g3d/g3d_scnmdlsmpl,SetAnmObj__Q34nw4r3g3d12ScnMdlSimpleFPQ34nw4r3g3d6AnmObjQ44nw4r3g3d12ScnMdlSimple10AnmObjType,89.4878,0x80080064
-1148,hud/cockpit,cockpit_msg_slot_update,99.2857,0x802DEC18
-1156,NAND/NANDLogging,asyncRoutine,96.4637,0x804C9A70
-1160,homebutton/hkb_cellphone,create__18HkbCellphoneKeypadFP12MEMAllocator,99.5172,0x8053F7BC
-1160,lobby/fn_801E7530,lb_hunt_info_draw,99.3966,0x801E843C
-1164,DWCi/gt2Message,gti2HandleMessage,96.1512,0x8050FCD0
-1172,WPAD/WPADHIDParser,wpadDecodeDpd,98.6962,0x804F5050
+1160,homebutton/hkb_cellphone,create__18HkbCellphoneKeypadFP12MEMAllocator,99.8966,0x8053F7BC
+1160,lobby/fn_801E7530,lb_hunt_info_draw,99.5862,0x801E843C
+1172,WPAD/WPADHIDParser,wpadDecodeDpd,98.8157,0x804F5050
 1192,Network/NetworkSessionStable,send__20NetworkSessionStableFScll,99.4799,0x803D2A9C
 1204,OS/OSPlayRecord,PlayRecordCallback,98.3056,0x804D5E10
 1216,lobby/lb_quest_board,lb_quest_board_step_screen,96.2829,0x80394200
