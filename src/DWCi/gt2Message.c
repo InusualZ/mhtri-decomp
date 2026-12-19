@@ -16,12 +16,14 @@
  *   GUESS `DWCi_gt2ReceiveBuffer`. The file name is the GameSpy SDK's `gt2Message.c` (no `__FILE__` string).
  * SHAPES. `gti2BufferIncomingMessage` fetches the last buffered message into `bufferedMessage` with a comma expression in the
  *   `else if` test: a direct cast-and-compare gives `cmplw serial, field` where retail has `cmplw field, serial`.
- * RESIDUALS. Register colouring and block order remain in `gti2HandleMessage` and `gti2ReceiveMessages`.
+ * SHAPES. In `gti2HandleMessage`, function-scope peer port, peer address and owner declarations before the protocol
+ *   locals give the inlined closed reply its retail registers. The unrecognized and delivery paths share a success
+ *   return, and the delivery helper returns early for inactive connections.
+ * RESIDUALS. Register colouring and block order remain in `gti2ReceiveMessages`.
  *   `gti2HandleReliablePacket` restarts the delivery scan through the loop's own `i--` (the shift loop leaves `i` at
  *   the new count) where retail branches back to the scan's head and keeps a second `b` (4 B short); it also colours
  *   the header length / header pointer and two delivery locals the other way round.
- *   `gti2HandleMessage` folds the delivery's 0/1 into
- *   a select where retail re-tests it, and `gti2ReceiveMessages` the same for the inlined `DWCi_requestRetry`
+ *   `gti2ReceiveMessages` folds the inlined `DWCi_requestRetry` result into a select where retail re-tests it
  *   (every if/return, ternary and nested spelling of the retry tail tried; none moves it without costing
  *   `DWCi_requestRetry` itself).
  * SHAPES. `gti2HandleNack` resends through its own `gti2NackResendInline`: the serial number is read into a local first and the
@@ -707,25 +709,27 @@ s32 gti2HandleUnreliableMessage(DWCiReq* connection, s32 type, u8* message, s32 
     return 1;
 }
 
-/* 0x8050FCD0 (0x48C): one datagram from `ip:port`: a new connection attempt, a protocol message of a known
- * connection, or application data. */
 /* Hands an application message to the receive filters or the received callback. */
 static inline s32 gti2DeliverInline(DWCiReq* connection, u8* message, s32 len) {
-    if (connection->state == GTI2_STATE_CONNECTED || connection->state == GTI2_STATE_CLOSING) {
-        if (ArrayLength(connection->receiveFilters) != 0) {
-            if (!gti2ReceiveFilterCallback(connection, 0, message, len, 0)) {
-                return 0;
-            }
-            return 1;
-        }
-        return gti2ReceivedCallback(connection, message, len, 0) != 0;
+    if (connection->state != GTI2_STATE_CONNECTED && connection->state != GTI2_STATE_CLOSING) {
+        return 1;
     }
-    return 1;
+    if (ArrayLength(connection->receiveFilters) != 0) {
+        if (!gti2ReceiveFilterCallback(connection, 0, message, len, 0)) {
+            return 0;
+        }
+        return 1;
+    }
+    return gti2ReceivedCallback(connection, message, len, 0) != 0;
 }
 
+/* 0x8050FCD0 (0x48C): Dispatches an incoming datagram. */
 s32 gti2HandleMessage(DWCiConn* socket, u8* message, s32 len, u32 ip, u16 port) {
     DWCiReq* connection;
     s32 handled;
+    u16 peerPort;
+    u32 peerAddress;
+    DWCiConn* owner;
     s32 isProtocol;
     s32 headerLength = len - socket->protocolOffset;
     u8* header = message + socket->protocolOffset;
@@ -771,7 +775,10 @@ s32 gti2HandleMessage(DWCiConn* socket, u8* message, s32 len, u32 ip, u16 port) 
     }
     if (connection->state == GTI2_STATE_CLOSED) {
         if (!isProtocol || header[2] != GTI2_MSG_CLOSED) {
-            if (!gti2SendClosedInline(connection)) {
+            owner = connection->conn;
+            peerPort = connection->port;
+            peerAddress = connection->addr;
+            if (!gti2SocketSendClosedInline(owner, peerAddress, peerPort)) {
                 return 0;
             }
         }
@@ -779,9 +786,9 @@ s32 gti2HandleMessage(DWCiConn* socket, u8* message, s32 len, u32 ip, u16 port) 
     }
     if (isProtocol && headerLength >= 4 && memcmp(header + 2, &DWCi_protocolMagic, GTI2_MAGIC_LEN) == 0) {
         isProtocol = 0;
-        header += 2;
         message[3] = message[1];
         message[2] = message[0];
+        header += 2;
         len -= 2;
         message += 2;
     }
@@ -790,9 +797,7 @@ s32 gti2HandleMessage(DWCiConn* socket, u8* message, s32 len, u32 ip, u16 port) 
             if (!gti2UnrecognizedMessageCallback(socket, ip, port, message, len, &handled)) {
                 return 0;
             }
-            return 1;
-        }
-        if (!gti2DeliverInline(connection, message, len)) {
+        } else if (!gti2DeliverInline(connection, message, len)) {
             return 0;
         }
         return 1;
