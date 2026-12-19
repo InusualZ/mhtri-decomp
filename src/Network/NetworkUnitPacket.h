@@ -48,7 +48,7 @@ void networkStreamWriter_putU16b(NetworkStreamWriterDefault* self, u16 value);
 void networkStreamWriter_putU32(NetworkStreamWriterDefault* self, u32 value);
 void networkStreamWriter_putU32b(NetworkStreamWriterDefault* self, u32 value);
 void networkStreamWriter_enable1(NetworkStreamWriterDefault* self, u32 value);
-void networkStreamWriter_enable2(NetworkStreamWriterDefault* self, u32 value);
+void networkStreamWriter_enable2(NetworkStreamWriterDefault* self, u8 value);
 void networkStreamWriter_enable3(NetworkStreamWriterDefault* self, u32 value);
 /* 0x803F9CAC - sets or clears the frame flag 0x04 (GUESS: offset-derived name). */
 void networkStreamWriter_setFlag04(NetworkStreamWriterDefault* self, s32 on);

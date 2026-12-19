@@ -35,6 +35,8 @@
  *   `add stamp4, offset`.  `networkPacket_takeByte` reads `*self->cursor_14++` (member spelling: data pointer loaded
  *   first).  The two cleanup ranges that end before `memmove` (`networkStreamQueue_discard`, `_removeMessage`) need
  *   memmove declared `__attribute__((nothrow))` (`MSL_C/alloc.h`), MSL's `_MSL_CANT_THROW`; `throw()` does not do it.
+ *   `networkStreamWriter_enable2` takes u8: `NetworkSessionStable::send` masks r17 into r4 at the call, and
+ *   the 0x3C-byte callee and the three other retail call sites retain their prior instruction sequences.
  */
 
 #include "Network/NetworkUnitPacket.h"
@@ -557,7 +559,7 @@ void networkStreamWriter_enable1(NetworkStreamWriterDefault* self, u32 value)
 }
 
 /* Sets the frame's channel flag: 1 for channel 0, 2 for channel 1. */
-void networkStreamWriter_enable2(NetworkStreamWriterDefault* self, u32 value)
+void networkStreamWriter_enable2(NetworkStreamWriterDefault* self, u8 value)
 {
     if ((u8)value == 0) {
         self->message_10[0x11] |= 1;
