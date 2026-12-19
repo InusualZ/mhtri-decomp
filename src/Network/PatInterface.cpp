@@ -41,6 +41,8 @@
  * FLAGS. sendReqUnknownCheck and sendReqUserObject take a scoped `#pragma peephole off`.
  * SHAPES. sendReqUnknownCheck and sendReqUserObject count their tags in a `u8` and store through `tags[count++] = N`: retail
  *   masks the post-incremented index (`mr`, `addi`, `clrlwi`) before `stbx`.
+ * SHAPES. handleNetworkState2Fmp tests the user count field directly. MWCC initializes the row
+ *   offset before loading the count and shares the load with the check after the loop.
  * RESIDUALS. Every row has a body; the open ones, in address order:
  *  - signature-bound (the declarations other units call through; a retype measured at 100 % is filed as a request):
  *    `getSomething4` (the `s8` return adds an `extsb`), `sendNtcLayerUserPosition`, `sendNtcCircleChat`,
@@ -55,8 +57,6 @@
  *    keeps `self + 0x10000` per use); `#pragma opt_strength_reduction off` and `-O2`-level spellings are worse;
  *  - `sendReqUserObject`: the error path is retail's through a by-value `postError_288(self, info)`; the vcall stages
  *    its vptr through a scratch register;
- *  - `handleNetworkState2Fmp`: the user-row search's offset induction `li r6,0` is scheduled after the count load
- *    (retail before it; declaration order and the comma-initialised `for` tried);
  *  - `handleNetworkState1`: `mode`'s `li r4,2` is scheduled before the `cmpwi` of `flag` (retail after; an if/else
  *    if-converts, an earlier `mode = 2` costs a callee-saved register);
  *  - `sendReqLoginInfo`: the tag-9 `li` and the count `li` swap in each branch, and the `putItemAny` argument setup
@@ -1660,15 +1660,14 @@ s32 handleNetworkState2Fmp(NetworkInstance* self)
         /* falls through */
     case 10:
     {
-        s32 count;
         s32 i;
 
-        for (i = 0, count = (s32)st->userRowCount_8BB4; i < count; i++) {
+        for (i = 0; i < (s32)st->userRowCount_8BB4; i++) {
             if (((NetworkUserRow*)st->userRows_8BB8)[i].id_00 == st->userRow_8B54.id_00) {
                 break;
             }
         }
-        if (i >= count) {
+        if (i >= (s32)st->userRowCount_8BB4) {
             return -(s32)st->requestState_6135;
         }
         st->userRow_8B54.field_30 = 2;
