@@ -34,7 +34,7 @@ extern "C" {
 u8 fn_801B4458(struct _ENEMY_WORK* self, u8 kind);
 s32 fn_801B45B0(void* point, void* seat, f32 radius);
 void fn_801B4694(struct _ENEMY_WORK* self, u8 seat);
-void fn_801B47A4(struct _ENEMY_WORK* self);
+void em034_seat_update(struct _ENEMY_WORK* self);
 s32 fn_801B4C54(u16 id);
 void fn_801B4D14(struct _ENEMY_WORK* self, u8 kind);
 void fn_801B4E38(void);

@@ -954,7 +954,7 @@ struct _ENEMY_WORK {
     /* +0x43E */ u8 field_0x43E;
     /* +0x43F */ u8 field_0x43F;        /* `em_roar_latch_set` sets it, `fn_80137648` reads it back */
     /* +0x440 */ s16 field_0x440;    /* the action frame counter `enemy/em034_prog.cpp`'s
-                                        * `fn_801B47A4` tests against 0x1C2 and `enemy/em030_prog.cpp`'s
+                                        * `em034_seat_update` tests against 0x1C2 and `enemy/em030_prog.cpp`'s
                                         * em030 `fn_801B0A28` against 300/1800 */
     /* +0x442 */ s16 status_timer_0x442;  /* the frames the +0x43D status has run */
     /* +0x444 */ s16 sight_timer_0x444[4];  /* per player, the frames its sight mark (+0x38F) holds */
@@ -1089,7 +1089,7 @@ struct _ENEMY_WORK {
     /* +0x831 */ u8 unused_0x831[0x833 - 0x831];
     /* +0x833 */ u8 field_0x833;       /* the "approach armed" byte TWO readers branch on:
                                         * `enemy/em030_prog.cpp`'s em030 `fn_801B0A28` and
-                                        * `enemy/em034_prog.cpp`'s `fn_801B47A4` */
+                                        * `enemy/em034_prog.cpp`'s `em034_seat_update` */
     /* +0x834 */ u8 field_0x834;      /* the "already seated" byte `fn_801671AC` tests against 1 */
     /* +0x835 */ u8 field_0x835;      /* the seat flag `fn_80166DF8` sets */
     /* +0x836 */ u16 flags_0x836;       /* bit 0x8000 is the "aim target found" flag `fn_801D75D0`
