@@ -55,7 +55,7 @@
  *    reloads after each call stay; the callee-saved colouring is shifted by the offset temporary regsim names `@9750`, which no
  *    named local reaches without a byte-offset access),
  *    `lb_dye_pane_step` (`self`/`pad`/`widths` in r28/r29/r27 for retail's r29/r27/r28: `self` is a stalled
- *    parameter node, no declaration order reaches it - regsim), `lb_box_lists_draw`, `lb_box_menu_draw`,
+ *    parameter node, no declaration order reaches it - regsim), `lb_box_menu_draw`,
  *    `lb_entry_pane_menu_step` (the sort loop), `lb_entry_pane_sort_apply`,
  *    `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
  *    (`lb_gun_set_detail_draw` also lacks two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards inside an if/else shell)
@@ -114,7 +114,10 @@
  * SHAPES. `lb_equip_box_wear_step` declares `entry` after `id` (regsim plan 1) and tests `kind != 0` before the kind switch, so
  *   the compare of 0 comes first while its arm sits last; `lb_color_pane_draw` takes the hill-climbed declaration order.
  * SHAPES. The digit pane passes the slot count directly to all four searches. A shared count local swaps
- *   r26 and r27 in the first search and takes r29 in the last. lb_box_lists_draw uses the measured local order.
+ *   r26 and r27 in the first search and takes r29 in the last.
+ * SHAPES. lb_box_lists_draw increments its signed short row counter before the entry pointer and pouch index.
+ *   Retail opens the sort panel with the base pouch and an optional second list, and reads the menu row at +0x06
+ *   for the button guide. The local order preserves retail register allocation (1076 B, 100%).
  * SHAPES. lb_box_menu_draw: `str` is an `s32` (a string id, -1 or 0xC7..0xCD); the pouch-size call is an inline argument of `item_pair_index_find` (no `count` local: retail
  *   evaluates it into r0/r26 scratch, a local takes r29/r30), the select `str = cond ? 0xC9 : 0xC7` and `side == 0 ? 0xC7 : 0xC8` are `?:`; the first arm keeps its if/else.
  * SHAPES. `lb_entry_pane_scroll_refresh` and `lb_my_set_list_draw` declare their locals in the order the declaration hill-climb measured best.
@@ -276,7 +279,8 @@ typedef struct LbListPane {
     /* +0x001 */ u8 phase_0x001;        /* the step switch `fn_801ED688`/`fn_801EE1E4` dispatch on */
     /* +0x002 */ u8 unused_0x002[3];
     /* +0x005 */ u8 side_0x005;         /* which of the two panes (0/1) the item comes from */
-    /* +0x006 */ u8 unused_0x006[0xA];
+    /* +0x006 */ s16 menu_row_0x006;   /* the row selecting the button guide */
+    /* +0x008 */ u8 unused_0x008[8];
     /* +0x010 */ void* data_0x010;      /* the equipment work block `fn_801ED284` backs up */
     /* +0x014 */ s16 row_0x014;         /* the cursor row */
     /* +0x016 */ u8 row_sub_0x016;      /* the 8-step row pair `menu_cursor_step_fixed_tail` walks */
@@ -5420,13 +5424,13 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
     u8 sort_sorted;
     u16 mode;
     s32 marking;
-    MenuListEntry* entry;
-    s32 i;
+    s16 i;
     s16 index;
     s16 marked;
-    s16 row;
+    MenuListEntry* entry;
     u32 flags;
     u8 side;
+    s16 row;
     u8 pages;
     ::IdValue* pouch;
 
@@ -5447,7 +5451,7 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
     get_lsp_data(0x1BC5, &pos);
     if (side == 1) {
         if (page + 1 == pages) {
-            flags = 0x800 | 1;
+            flags |= 1;
         }
         draw_sprite_anim_ary(lb_box_pouch_tabs, 1, &pos);
     } else {
@@ -5461,8 +5465,9 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
     memset(entries, 0, sizeof(entries));
     entry = entries;
     index = page * 8;
+    i = 0;
     marking = parts & 4;
-    for (i = 0; i < 8; i++) {
+    while (i < 8) {
         entry->present_0x02 = 1;
         entry->field_0x01 = 0;
         if (marking != 0) {
@@ -5489,7 +5494,7 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
                 entry->present_0x02 = 0;
             }
         } else if ((parts & 0x20) != 0) {
-            if (fn_801EDA34(index, self->side_0x005) > 0) {
+            if (fn_801EDA34((u16)index, self->side_0x005) > 0) {
                 entry->present_0x02 = 1;
             } else {
                 entry->present_0x02 = 0;
@@ -5507,7 +5512,7 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
                 entry->present_0x02 = 0;
             }
         } else if ((parts & 0x100) != 0) {
-            if (fn_801ED200(index, self->side_0x005) > 0) {
+            if (fn_801ED200((u16)index, self->side_0x005) > 0) {
                 entry->present_0x02 = 1;
             } else {
                 entry->present_0x02 = 0;
@@ -5516,6 +5521,7 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
             entry->present_0x02 = 1;
         }
         entry->index_0x06 = index;
+        i++;
         entry++;
         index++;
     }
@@ -5533,15 +5539,15 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
         menu_frame_draw_blocks(pouch, entries, page + 1, pages, mode, flags, &pos);
         if (marking != 0 && sorting == 0) {
             if (get_option_cfg(7) == 0) {
-                if (self->move_max_0x01E == 0) {
+                if (self->menu_row_0x006 == 0) {
                     put_button_guide_b_idx(0x1BCF, 3);
-                } else if (self->move_max_0x01E == 1) {
+                } else if (self->menu_row_0x006 == 1) {
                     draw_lsp_sprite_variant(0x1BCF, 4);
                 }
             } else {
-                if (self->move_max_0x01E == 0) {
+                if (self->menu_row_0x006 == 0) {
                     put_button_guide_b_idx(0x1BCF, 0xC);
-                } else if (self->move_max_0x01E == 1) {
+                } else if (self->menu_row_0x006 == 1) {
                     draw_lsp_sprite_variant(0x1BCF, 0xC);
                 }
             }
@@ -5551,7 +5557,7 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
         }
         return 0;
     }
-    menu_frame_entries_build(side == 1 ? (u16*)&pouch[0x18] : NULL, NULL, pages, 0x1BC4, 1);
+    menu_frame_entries_build((u16*)pouch, side == 1 ? (u16*)&pouch[0x18] : NULL, pages, 0x1BC4, 1);
     lb_panel_msg_draw(0x1877, 0xC5);
     lb_panel_yes_no_draw(0x1879, self->stepper_0x02C);
     return 1;

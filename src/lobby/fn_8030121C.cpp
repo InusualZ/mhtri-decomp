@@ -13,16 +13,15 @@
  *   `eft_em_res_*`, `eft_em_key_rgb_*`.  Registry names: `se_req_pos_impact`.
  * SHAPES. lb_kujira_menu_step tests a local copy of the ship flags against the selected bit
  *   (r4 and r3), then updates the byte in place on the set path.
+ * SHAPES. lb_barter_cart_draw types both layout IDs as u16 to retain clrlwi after selection.
  * RESIDUALS.
  *   - the enemy effect spawner (0x80304508-0x80305924, its `.data` tables and jump tables, `.sdata2` 0x8079ADA8-
  *     0x8079ADB8) reads as its own TU (effect type 0x27; the neighbouring types 0x28, 0x29 and 0x2A are each their own
  *     TU by duplicated pool words), but no pool word, string or record pins the 0x80304508 edge.
  *   - `lb_kujira_menu_draw`: register colouring that no declaration order reaches.
- *   - `lb_barter_cart_draw`: retail keeps a `clrlwi` on the first `get_lsp_data` id (a phi of two constants).
  *   - `lb_barter_gauge_draw`: the two share computations take one stack temporary in retail, two in ours (frame 0x60
  *     against 0x70).
  *   - foreign generated names this file cannot respell: none.
- *   flipcheck: .text short of byte-identical (0x4 short: `lb_barter_cart_draw`'s `clrlwi`, so its extabindex size).
  * SHAPES. Tables before their users, all at the top (retail's `.data` holds every table ahead of the jump tables).  A
  *   one-value signed test is a one-case `switch` (`eft_em_create`'s id 44).  The camera height is read straight off
  *   `get_camera_pos()` (a named copy costs a frame slot).  `GetMenuFontColor`'s selection flags are `bool` locals.  The item cell drawers are called
@@ -721,7 +720,7 @@ void lb_barter_cart_draw(LbBarterWork* work, u8 side, s32 active) {
     u8 i;
 
     index = work->cart_row_0x038 + work->cart_col_0x03A * 5;
-    get_lsp_data(side == 0 ? 0x23B6 : 0x23D7, &base);
+    get_lsp_data(side == 0 ? (u16)0x23B6 : (u16)0x23D7, &base);
     if (work->type_0x000 == 2) {
         if (side == 0) {
             part = 0;
