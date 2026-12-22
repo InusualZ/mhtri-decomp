@@ -42,7 +42,10 @@
  *   `server` before the inlined send, which fixes the fd/addr colours there)
  *   DWCi_natNegSendInit         99.50   registers only: `entry`/`i` of the local-address walk and the fd/addr pair of
  *                                       three sends (85 declaration orders and spellings of the walk measured)
- *   DWCi_NatNegStartSession     96.31   the string-pool base is colour r31 in ours, r25 in the target
+ *   DWCi_NatNegStartSession     97.96   the string-pool base is colour r31 in ours, r25 in the target (declared first/late,
+ *                                       no local, `#pragma peephole off`: worse); retail also forms the first fallback as
+ *                                       `addi r7,r25,0` before the name test where ours copies `mr r7,r31` at the call.
+ *                                       The `ok` flag is written as `a == 0 || b == 0 || c == 0 ? 0 : 1` (retail's layout)
  *   DWCi_natNegPollReplies      93.26   see below
  *   DWCi_natNegTickSocket       93.17   see below
  *
@@ -766,10 +769,10 @@ s32 DWCi_NatNegStartSession(s32 gameFd, s32 cookie, s32 clientIndex, DWCiCallbac
         }
         DWCi_natNegServerAddr2 = addr;
     }
-    if (DWCi_natNegServerAddr0 != 0 && DWCi_natNegServerAddr1 != 0 && DWCi_natNegServerAddr2 != 0) {
-        ok = 1;
-    } else {
+    if (DWCi_natNegServerAddr0 == 0 || DWCi_natNegServerAddr1 == 0 || DWCi_natNegServerAddr2 == 0) {
         ok = 0;
+    } else {
+        ok = 1;
     }
     if (ok == 0) {
         return 3;

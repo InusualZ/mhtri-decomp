@@ -52,7 +52,9 @@
  *            gives retail's size) so the two reloaded loads (0x1ad0/0x1acc, 0x1af0/0x1aec) swap.  Key first reuses the
  *            loaded pane (368 B); an inline visibility test, a handler or view method for the test, `== false` and a
  *            nested else measured no better.
- * RESIDUALS. hbmKbCandDraw: retail's frame is 0x80 with the scissor rectangle above the transformed corners; ours 0x70.
+ * RESIDUALS. hbmKbCandDraw: retail's frame is 0x80 (ours 0x70): the scissor x/width temporaries (0x40, 0x48) sit in a 24-byte
+ *            object above the pane rectangle with 8 spare bytes after it. Measured: one `_VEC2 clip[3]` (clip[0].x/clip[1].x)
+ *            gives 0x80 and 98.48 -> 98.65; it is not kept because the third element is never used.
  * RESIDUALS. The `.sdata2` constants (0.0f, 640.0f, 1.0f, 20.0f, 0.01f, 0.5f, 15.0f, the int->float magics) are this
  *            unit's own pool (0x8079D6A0..0x8079D6D0) but load from MWCC's anonymous entries (`@NN`): an ARG row each.
  * RESIDUALS. The pane-name strings and the `.sdata` names load from MWCC's anonymous pool (`...data.0`, `@NN`) at

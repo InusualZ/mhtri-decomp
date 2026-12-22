@@ -478,12 +478,12 @@ size_bytes,unit,function,match_percent,address
 732,homebutton/hbm_text_panel,hbmPanelFindLineOverflow,99.8033,0x8054E52C
 732,homebutton/tiHKBManager,hkbChannelUpdate,98.5246,0x8056C978
 732,sound/fn_800D7F54,fn_800D8AB0,97.7049,0x800D8AB0
-736,light/light,light_set_default_select,99.5109,0x802C0224
+736,light/light,light_set_default_select,99.61957,0x802C0224
 736,lobby/lb_screen_step,lb_smith_make_preview_set,99.9348,0x803602A4
 740,Network/network_pat_control,importLayerPeers,98.2973,0x80427C00
 740,lobby/lb_companion_ui,lb_dance_list_step,99.7297,0x8033D1F8
 744,TRK/exi2_comm,__EXI2Imm,97.6882,0x80522668
-744,ef/eft022_fx,ExecCallbackC__16EftModelCallbackFPQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,98.1075,0x80116080
+744,ef/eft022_fx,ExecCallbackC__16EftModelCallbackFPQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,99.18279,0x80116080
 744,lobby/lb_pane_ui,lobby_enter_seq_step,92.2849,0x801FB524
 748,lobby/lb_quest_ui,lb_scene_eft_move,97.861,0x80393D4C
 752,lobby/fn_80219260,lb_talk_reward_give,99.9468,0x8021CE70
@@ -511,7 +511,7 @@ size_bytes,unit,function,match_percent,address
 788,hud/layout,window_frame_tex_draw,99.9239,0x802E33B4
 788,lobby/lb_pane_ui,lb_gun_set_detail_draw,98.9848,0x801F90E0
 792,homebutton/hbm_text_panel,hbmPanelCursorDown,99.2929,0x8054ABDC
-796,DWCi/natneg,DWCi_NatNegStartSession,97.8794,0x805132C0
+796,DWCi/natneg,DWCi_NatNegStartSession,97.96482,0x805132C0
 796,Pl/pl_act,pl_area_buff_apply,97.4372,0x8027D0D4
 796,enemy/em007_act,em007_action_select,99.8995,0x801DF8EC
 800,DWCi/natneg,DWCi_natNegSendInit,99.5,0x80512E90

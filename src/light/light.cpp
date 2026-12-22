@@ -24,6 +24,8 @@
  *   light_update, light_set_default_select: retail's `(u8)i` index and the loaded slot byte take r4 where
  *   ours take r0 (regsim's plan leaves r39/r41/r42 on r0; named locals for them measure equal). light_init: the light-setting and object registers swap r26/r27 (`setting` declared
  *   first, between and after `objs` measured equal or r29). light_flare_update: the camera temporary's stack slot.
+ * SHAPES. `light_set_default_select` steps the ambient-slot loop as `i++, index++` in the `for` header (retail bumps the two
+ *   together); `index` and `i` still take r30/r31 where retail has r31/r30.
  * SHAPES. `light_em_slot_alloc` sets `i = 0` ahead of `base = slot * 3` (retail schedules the counter first).
  *   `light_set_get`/`light_setting_get_light_set` keep the out-pointer form (a by-value LightSet measured
  *   worse); a pointer to the light set held across the loop (`pset`) is retail's register shape; the returned
@@ -836,9 +838,8 @@ extern "C" void light_set_default_select(s32 index)
             set.SelectLightObj(2, 2);
             break;
         }
-        for (i = 0, index = (index - 3) * 4 + 5; i < 4; i++) {
+        for (i = 0, index = (index - 3) * 4 + 5; i < 4; i++, index++) {
             set.SelectLightObj(i, index);
-            index++;
         }
         break;
     case 7:
