@@ -61,8 +61,6 @@
  *  - `q_result_phase_next`: retail leaves the loop by `bne exit; b top`, ours by `beq top`; `for (;;)`, `while`,
  *    `do-while`, `continue`, a return inside the loop and idea 277's `if (c) break; else continue;` all compile the same
  *    (the exit block is the fall-through, so the pass folds `bne exit; b top` into `beq top`).
- *  - `q_result_time_page_draw`: the row pointer and the rank-kind walk swap r28/r27 (loop-header orders and the 119 declaration
- *    orders measured; `quest_record_get` is called before `get_qResult_work` as retail does, 99.44 -> 99.5 %).
  *  - `multi_box_grid_clear`: one `mullw` operand order (both operand orders and casts measured equal).
  *   flipcheck: `.text` (the rows above, +4 B) and extabindex differ; `.sbss` emits `multi_box_save_keep`'s 2 bytes of
  *   the claimed 0x8 (the body reads only bytes 0 and 1); `.sdata`/`.sdata2` differ only by their trailing alignment.
@@ -77,6 +75,8 @@
  *   `q_result_phase_input` runs case 4's body for every phase it does not name (`case 4: default:` last, `case 0:`
  *   empty); `seconds` is `elapsed - minutes * per_minute`, not a second division.
  * FLAGS. `multi_box_phase_input` takes a scoped `#pragma opt_lifetimes off` (same size, raises its row).
+ * SHAPES. `q_result_time_page_draw` takes its row as `box = &q_result_time_rows[i]` in the loop body (retail sets the counter, then the row
+ *   and the rank-kind walk as induction pointers: 99.5 -> 100 %); `quest_record_get` is called before `get_qResult_work`.
  * SHAPES. `multi_box_phase_input` uses a separate pointer in its second record loop, keeping the scan in r4.
  *   Naming the player index and then the pad pointer in the save confirmation path emits the `mulli` before the
  *   pad base load. All 0x780 text bytes match retail.
@@ -2687,7 +2687,8 @@ void q_result_time_page_draw(QResultScreen* self)
     if (q_result_file_ready(self) == 1) {
         sprite_frame_apply(&spr, 0x121B, self->open_frame, &anchor);
         draw_window_frame_style(anchor.x, anchor.y, 0x118, 0x96, 0);
-        for (i = 0, box = q_result_time_rows; i < 4; box++, i++) {
+        for (i = 0; i < 4; i++) {
+            box = &q_result_time_rows[i];
             draw_font_order(&box->pos, box->width, box->height, box->color, (s8*)q_result_msg_entry(9, i), box->flags,
                             &anchor);
             if ((u32)((s16)i - 1) <= 2) {

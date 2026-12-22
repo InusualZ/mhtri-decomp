@@ -30,7 +30,7 @@ void quest_item_pair_copy_row(Q_ItemPair* dst, u16 id, s8 row, u8 kind);
 void quest_item_pair_copy_cell(Q_ItemPair* dst, u16 id, s8 col);
 
 /* The five-slot list's entry for `id`, sign-extended; the callers compare it against 0. */
-s16 quest_item_slot_find(Q_ItemCount* slots, u16 id);
+s32 quest_item_slot_find(Q_ItemCount* slots, u16 id);
 /* Adds `count` of `id` to the list; the result byte is what the menu switches on. */
 s32 quest_item_slot_add(Q_ItemCount* slots, u8* rot, u16 id, s16 count);
 /* Records the item a caller hands over in the local slot's move work, then merges it into the item

@@ -29,7 +29,9 @@
  *   - `lb_sprite_pulse_draw`, `lb_count_window_draw`: `mullw` operand order; both source orders give ours.
  *   - `lb_seisan_row_flags_get`: retail joins the blade and gun unlock bytes in r0 and narrows once (`clrlwi` before the
  *     `extsh` argument), ours loads each arm into r4 (a ternary, a u32 local and `(u8)` casts give ours); the record pointer
- *     takes r28 where retail has r29.
+ *     takes r28 where retail has r29.  The non-gun arm steps `row += idx` from the table word (retail's `lwzx r29; add r29`,
+ *     99.02 -> 99.10); the gun arm still loads into r3 first (`row += idx` on a `LbSmithGunRow*` local, casts and a cast `+ idx`
+ *     measure equal or lower, 97.7 at best after a declaration hill).
  *   - register colouring or scheduling only: `lb_list_draw_ex`, `lb_item_window_draw`, `lb_seisan_row_flags_get`, `lb_kakou_weapon_flags_get`,
  *     `lb_kakou_icon_build`, `lb_gun_recipe_material_flags_get`,
  *     `lb_kakou_source_draw`.
@@ -945,7 +947,8 @@ u16 lb_seisan_row_flags_get(u16 kind, u16 idx, u8 level)
         locked = row->kind_0x00;
         item = row->item_0x02;
     } else {
-        row = &((LbSmithRow*)seisan_data[kind])[idx];
+        row = (LbSmithRow*)seisan_data[kind];
+        row += idx;
         locked = row->kind_0x00;
         item = row->item_0x02;
         if ((u8)equip_kind_table_class(kind) == 0) {

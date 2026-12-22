@@ -33,6 +33,8 @@
  *    last, to r14/r15; the shared-corner loop's constant order follows the colouring.  An unused `&pos` changes nothing.
  *  - `pl_coll_shape_hits`: retail keeps `count * 0x18` across the floor-kind `if` and recomputes it for `count++`;
  *    ours does the opposite (`opt_common_subs off` -63 B, `count++` split out -16 B).
+ *    `swapped` is declared before `i` (a declaration hill, 99.10 -> 99.28); the angle and the four table bases still colour
+ *    r30/r27-r29 where retail has r25/r27-r30 (`swapped = 0` before `count = 0`: -0.2 B).
  *  - register colouring only (declaration orders hill-climbed, no gain): `coll_wall_slide`,
  *    `pl_coll_sweep_ck`, `em_coll_shape_hits`.
  * SHAPES. `coll_line_check` receives `from` before `to`: the retail subtraction uses the vector in r4
@@ -1688,8 +1690,8 @@ void pl_coll_shape_hits(PlBodySegment* seg, f32 radius, u32 kind, u16 layers, _P
     s8* free_at;
     u32 angle;
     u8 count;
-    u32 i;
     s32 swapped;
+    u32 i;
     s32 last;
 
     coll_wall_slide(&seg->start, &seg->end, radius, &self->vec_0x03C, kind, layers, self->kind_0x09 != 3, self->area_0x16);

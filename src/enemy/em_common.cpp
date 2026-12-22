@@ -124,8 +124,7 @@
  *  - `em_level_raise`: the `u8 kind` parameter stores raw (`stb r31`) as retail does, but the later `kind == 1` test
  *    narrows it first (`clrlwi`) where retail compares r31 (`(u32)`/`(s32)` casts and a `u32` parameter with
  *    `peephole on` measure equal or lower); `em_approach_start` takes `u16 flags` in every declaration and stores it raw;
- *  - `em_team_member_claim`: retail stores `state_sub` raw (`stb r30`) where ours reuses the compare's masked copy;
- *    `em_hate_update`: retail loads the four default bands through one base in index
+ *  - `em_hate_update`: retail loads the four default bands through one base in index
  *    order (a `const` pointer or the statement order is worse);
  *  - `em_nearest_area_get`: retail loads `set->count` first, into a temporary, and sign-extends it later; `em_team_area_alert_set`:
  *    a load or `li` hoisted to a different point (`em_team_area_alert_set`: retail forms both
@@ -181,10 +180,8 @@
  *   (`em004_act9_call_heal` 100 -> 98.1), `em_area_ck` (`em_parts_refresh` 99.26 -> 98.91); (`em_pl_slot_leaving_ck` took the definition's `u8` and lost its rename).
  * SHAPES. `fn_8012D3E0` declares `max` before `i` and narrows the call result in the statement, `max = (u16)get_move_work_max(2)`: the `clrlwi` then
  *            precedes `li r30,0` and `max` takes r31 as retail has it (an `u16` local stores the same value but schedules the `li` first).
- * RESIDUALS. em_team_member_claim: a `u8 area_no` local, `(state_sub & 0xFF)` and a `u32` local all still store the
- *            masked copy (-4.8 to -13 B); retail stores the raw r30.
- * RESIDUALS. mwcc-debugger dump, `em_team_member_claim`: regsim 3/3 callee-saved, 11/11 volatile (EXACT, colouring
- *            is not the cause); first divergence insn 40: retail `stb r30, 0xa05(r31)` vs ours `stb r4, 0xa05(r31)`
+ * SHAPES. `em_team_member_claim` takes `state_sub` as `u8` (its callers pass the area byte): retail stores the raw register
+ *            where a `u32` parameter made the store reuse the compare's masked copy (99.91 -> 100).
  * SHAPES. `em_area_decide` runs the hook, roam and leave tests inside a `do { } while (0)` whose `break`s skip the shared
  *   `fn_80129984` call (an `if`/`else` chain and a ternary or `||` condition sharing the call are worse).
  */
@@ -4604,7 +4601,7 @@ extern "C" s32 fn_8012C20C(_ENEMY_WORK* enemy, u32 index)
 
 /* Claims the first enemy-side record of `team` that no other record's `state_sub` owns, marking it
  * with `flags_0xA04` bit 0 and returning 1; 0 when none is free. */
-extern "C" s32 em_team_member_claim(u32 team, u32 state_sub)
+extern "C" s32 em_team_member_claim(u32 team, u8 state_sub)
 {
     _ENEMY_WORK* work;
     u16 max;
