@@ -25,9 +25,6 @@
  * RESIDUALS. Every row is written.
  *  - em_set_work_init: 21 instruction words differ in the lobby rotation copy, starting at 0x2A4. Retail keeps the
  *    lobby pointer in r5 instead of r7 and uses r0 for the delay byte in the last three rows.
- *  - em_set_kill_record: register numbering, the `capped == 1` exit as `bne; b` in retail, a `mr` copy of the first
- *    reward rate, and `em_mini_kill_kind_get`'s s32 prototype (retail masks a u8 result at each use, request
- *    enemy-em-pop#2);
  *  - em_set_field_setup and quest/quest_entry.cpp's quest_enter_load: retail keeps `stage * 8` in a saved
  *    register across `stage_dcm_path_get` (register colouring; decl permutes and local types tried);
  *  - data: `.bss`/`.ctors`/`.sdata`/`.sdata2` byte-identical; `.data` 1329 of 1336 B (trailing alignment).
@@ -38,7 +35,10 @@
  * SHAPES. `em_set_move_start` stores the area count as `(u8)stage_map_area_count_get(..)` (retail's `clrlwi` before the word store).
  * SHAPES. The area clear writes eight slots per iteration and MWCC unrolls it twice, matching the retail offset
  *   in r5 and the -1 in r4. Naming the work pointer before the rotation kind stores matches their load and store
- *   registers. `em_set_work_init` and `em_set_kill_record` retain their measured declaration order.
+ *   registers. `em_set_work_init` retains its measured declaration order.
+ * SHAPES. In `em_set_kill_record`, the combined reward guard emits the retail `bne; b` exit. MWCC unrolls the
+ *   four-rate loop and copies the first rate into the running total. Declaring `pick`, `sum`, then `roll` matches
+ *   the retail register order r3, r4, r5.
  */
 
 #include "types.h"
@@ -765,9 +765,9 @@ void em_set_kill_record(struct _ENEMY_WORK* enemy, u8 mini) {
     QuestSpawnRec* rec;
     EmSetPointRow* row;
     s32 i;
-    s32 roll;
     s32 pick;
     s32 sum;
+    s32 roll;
 
     tries = 0;
     large_enemy = NULL;
@@ -882,29 +882,16 @@ void em_set_kill_record(struct _ENEMY_WORK* enemy, u8 mini) {
         }
     }
     cockpit_hunt_log_push(monster, count, log_kind);
-    if (reward == NULL) {
-        return;
-    }
-    if (capped == 1) {
+    if (reward == NULL || capped == 1) {
         return;
     }
     for (i = 0; i < tries; i++) {
         roll = (u16)ran_suu(0) % 100;
-        pick = 0;
-        sum = reward->rate_0x0[0];
-        if (sum <= roll) {
-            pick = 1;
-            sum += reward->rate_0x0[1];
-            if (sum <= roll) {
-                pick = 2;
-                sum += reward->rate_0x0[2];
-                if (sum <= roll) {
-                    pick = 3;
-                    sum += reward->rate_0x0[3];
-                    if (sum <= roll) {
-                        pick = 4;
-                    }
-                }
+        sum = 0;
+        for (pick = 0; pick < 4; pick++) {
+            sum += reward->rate_0x0[pick];
+            if (sum > roll) {
+                break;
             }
         }
         if (pick < 4 && reward->item_0x4[pick] != 0) {
