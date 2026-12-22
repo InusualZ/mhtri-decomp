@@ -645,12 +645,8 @@ size_bytes,unit,function,match_percent,address
 1116,sound/snd_bank_loader,demo_bgm_load__FUc,99.9283,0x800F1984
 1124,homebutton/hbm_hermite,hbmKanaToggleDakuten,98.1851,0x8055EC3C
 1124,menu/menu_item_sub,menu_item_sub_page09_step,99.1993,0x8036C284
-1128,lobby/fn_80219260,lb_award_check_all,99.3794,0x8021B144
-1132,font/flfnt,font_print_typed,99.9823,0x8005CA64
-1136,ef/eft016,fn_8010C8F8,83.1303,0x8010C8F8
-1144,ef/eft052,fn_80358B40,98.4895,0x80358B40
-1144,menu/multi_result,lobby_flow_boot_step,81.8147,0x803A168C
-1148,g3d/g3d_scnmdlsmpl,SetAnmObj__Q34nw4r3g3d12ScnMdlSimpleFPQ34nw4r3g3d6AnmObjQ44nw4r3g3d12ScnMdlSimple10AnmObjType,89.4878,0x80080064
+1144,menu/multi_result,lobby_flow_boot_step,88.493,0x803A168C
+1148,g3d/g3d_scnmdlsmpl,SetAnmObj__Q34nw4r3g3d12ScnMdlSimpleFPQ34nw4r3g3d6AnmObjQ44nw4r3g3d12ScnMdlSimple10AnmObjType,92.2753,0x80080064
 1160,homebutton/hkb_cellphone,create__18HkbCellphoneKeypadFP12MEMAllocator,99.8966,0x8053F7BC
 1160,lobby/fn_801E7530,lb_hunt_info_draw,99.5862,0x801E843C
 1172,WPAD/WPADHIDParser,wpadDecodeDpd,98.8157,0x804F5050
