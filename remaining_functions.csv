@@ -639,12 +639,9 @@ size_bytes,unit,function,match_percent,address
 1092,KPAD/kpad,KPADInitEx,99.2491,0x804C08B0
 1096,homebutton/hkb_cellphone_keys,__sinit_\hkb_cellphone_keys_cpp,96.4453,0x8055F728
 1096,lobby/fn_8030121C,lb_barter_cart_draw,99.635,0x8030230C
-1100,OS/OSLaunch,OSLaunchTitleWithArgs,95.8036,0x804D7A80
-1104,DWCi/gt2Message,gti2HandleReliablePacket,99.5217,0x8050F3C0
-1104,enemy/em_pop,em_set_kill_record,98.8225,0x803B89CC
-1116,sound/snd_bank_loader,demo_bgm_load__FUc,99.9283,0x800F1984
-1124,homebutton/hbm_hermite,hbmKanaToggleDakuten,98.1851,0x8055EC3C
-1124,menu/menu_item_sub,menu_item_sub_page09_step,99.1993,0x8036C284
+1100,OS/OSLaunch,OSLaunchTitleWithArgs,95.8255,0x804D7A80
+1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6014,0x8050F3C0
+1124,homebutton/hbm_hermite,hbmKanaToggleDakuten,98.2384,0x8055EC3C
 1144,menu/multi_result,lobby_flow_boot_step,88.493,0x803A168C
 1148,g3d/g3d_scnmdlsmpl,SetAnmObj__Q34nw4r3g3d12ScnMdlSimpleFPQ34nw4r3g3d6AnmObjQ44nw4r3g3d12ScnMdlSimple10AnmObjType,92.2753,0x80080064
 1160,homebutton/hkb_cellphone,create__18HkbCellphoneKeypadFP12MEMAllocator,99.8966,0x8053F7BC
