@@ -633,12 +633,7 @@ size_bytes,unit,function,match_percent,address
 1068,sound/snd_bank_loader,pl_weapon_se_bank_load,98.3895,0x800EFDD8
 1072,Pl/pl_hit,hit_registry_update,99.5336,0x8029A358
 1076,fn_8004CAD8,write_wpad_memory__FUcUc,84.829,0x8004F620
-1076,lobby/lb_pane_ui,lb_box_lists_draw,96.6952,0x801F59B8
-1076,menu/menu_friendlist,movie_page17_draw,97.881,0x80443120
-1076,menu/menu_sysmsg,onKey__14SysKbdListenerFP14SysKbdKeyEvent,99.8885,0x804513FC
-1092,KPAD/kpad,KPADInitEx,99.2491,0x804C08B0
-1096,homebutton/hkb_cellphone_keys,__sinit_\hkb_cellphone_keys_cpp,96.4453,0x8055F728
-1096,lobby/fn_8030121C,lb_barter_cart_draw,99.635,0x8030230C
+1096,homebutton/hkb_cellphone_keys,__sinit_\hkb_cellphone_keys_cpp,99.2701,0x8055F728
 1100,OS/OSLaunch,OSLaunchTitleWithArgs,95.8255,0x804D7A80
 1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6014,0x8050F3C0
 1124,homebutton/hbm_hermite,hbmKanaToggleDakuten,98.2384,0x8055EC3C
