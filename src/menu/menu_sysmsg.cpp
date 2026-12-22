@@ -23,8 +23,10 @@
  *   at this caller.  `kbd_command_step`, `kbd_step`: loop register colouring in the cursor searches.  `kbd_layout_load`: an
  *   `extsh` on the two 512 arguments (an `s16` local, a cast, a `static const s16` and `peephole off` do not keep
  *   it).  `kbd_command_step`: retail saves r24-r31 (frame 0x50, ours r27-r31 and 0x40) and reloads `kbd_request`
- *   after the chat test.  `onKey`: the mode switch value in r0 (retail r3) and the modifiers in r5 (retail r0).  `.sbss`: retail keeps
+ *   after the chat test.  `.sbss`: retail keeps
  *   the 8-byte `kbd_setting` 4-aligned (ours is 8-aligned, +4 B).  The inline band copies follow their first callers.
+ * FLAGS. onKey also uses opt_propagation off to keep the mode local in r3 and the modifiers in r0.
+ *   Propagating the switch operand into a temporary changes six instructions at 0x1B8..0x1DC.
  * SHAPES. The keyboard object is reached through view classes with inline slots; its list is the band's
  *   `HbmAnimPanel`, whose base slot 0x40 (`getPage`) is defined inline here (its retail copy is this TU's);
  *   one-case `cmpwi` tests are one-case `switch`es; `(s8)(u8)++var` gives retail's clrlwi+extsb; the cursor searches step the globals in place.
@@ -497,6 +499,7 @@ void kbd_draw(void);
 /* 0x804513FC (0x434): Counts the modifier keys, then turns the key into the request's key, modifier and command
  * bytes. */
 #pragma opt_common_subs off
+#pragma opt_propagation off
 void SysKbdListener::onKey(SysKbdKeyEvent* event)
 {
     resetIdleFrames();
@@ -555,7 +558,8 @@ void SysKbdListener::onKey(SysKbdKeyEvent* event)
         kbd_request_buf.key = key;
         u8 modifiers = event->modifiers;
         kbd_request_buf.modifiers = modifiers;
-        switch ((u32)kbd_request->mode) {
+        u32 mode = kbd_request->mode;
+        switch (mode) {
         case 0:
             if ((modifiers & 0x2F) == 2 && key >= 0x3A && key <= 0x45) {
                 pl_gesture_req(kbd_gesture_table[(u8)(key - 0x3A)] + 1);
@@ -632,6 +636,7 @@ void SysKbdListener::onKey(SysKbdKeyEvent* event)
     }
 }
 
+#pragma opt_propagation reset
 #pragma opt_common_subs reset
 /* Destroys the listener. */
 SysKbdListener::~SysKbdListener() {}

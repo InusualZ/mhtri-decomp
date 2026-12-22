@@ -27,15 +27,16 @@
  *    spelling 99.66; sub-steps 0/1 merged with sub-step 2's tail repeated 95.81; every tail repeated 92.28.
  *  - `movie_page04_draw`: retail reloads `row->page_kind` after each call in the value switch; MWCC keeps it in a
  *    saved register.
- *  - `movie_page04_draw`, `movie_page04_split_draw`, `movie_page17_draw`, `friend_card_equip_page_draw`,
+ *  - `movie_page04_draw`, `movie_page04_split_draw`, `friend_card_equip_page_draw`,
  *    `friend_card_confirm_draw`: retail clears the loop counter between the table call and the copy of its result
  *    (`bl`, `li i,0`, `mr`); MWCC puts the `li` before the call or after the copy, whichever statement order is used.
- *  - `movie_page17_draw`: register colouring of the page count.
  *  - `option_cursor_draw`: retail compares the value state before materialising 0xFFFF (`cmpwi` first); MWCC schedules
  *    the compare after it in every spelling tried (if/else, ternary, int locals).
  * FLAGS. `friend_pick_step` takes a scoped `#pragma opt_propagation off` (size unchanged, raises its row).
  * FLAGS. page17_rows_build takes a scoped `#pragma opt_loop_invariants off` (same size, row 100 %).
- * SHAPES. `movie_page17_draw` declares its locals in the order the declaration hill-climb measured best.
+ * SHAPES. `movie_page17_draw` initializes the row counter before assigning the value table to its loop pointer.
+ *   The local declaration order keeps retail's saved registers. Promoting the signed row kind and caching the
+ *   help index elide two redundant instructions, restoring the retail size of 0x434.
  * SHAPES. `friend_pick_step` uses separate list locals for the profile reply and page selection, and inlines
  *   the pad read with a helper-local pad pointer. This gives retail's GPR allocation outside the request dispatch.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: movie_page04_draw: scope 0 order
@@ -2170,16 +2171,15 @@ void movie_page17_draw(MenuSlot* slot) {
     _SPR_DATA_ spr;
     u8 pages;
     u8 arrows;
-    u16* names;
-    u16* values;
-    s32 i;
-    MenuEntry* row;
-    s8* text;
+    const u16* values;
     s32 color;
+    s8* text;
+    MenuEntry* row;
+    u16* names;
+    s32 i;
     u16* sprites;
     u8** msgs;
     u16 index;
-    u8 value;
     u8*** msg_tables;
 
     get_lsp_data(0x74C, &pos);
@@ -2191,17 +2191,19 @@ void movie_page17_draw(MenuSlot* slot) {
     }
     row = slot->entries_b;
     names = (u16*)get_menu_lsp_tbl(0xDA);
-    values = (u16*)get_menu_lsp_tbl(0xDB);
-    for (i = 0; i < slot->scroll.row_limit; names++, values++, i++, row++) {
+    const u16* value_table = (const u16*)get_menu_lsp_tbl(0xDB);
+    i = 0;
+    values = value_table;
+    for (; i < slot->scroll.row_limit; names++, values++, i++, row++) {
         if (row->page_kind == -1 || *names == 0xFFFF) {
             continue;
         }
         spr_data_copy(&spr, get_lsp_data(*names, NULL));
         spr.color = row->field_0x0C;
-        if (row->page_kind <= 2) {
-            text = (s8*)get_menu_msg(0x20, row->page_kind);
+        if ((s32)row->page_kind <= 2) {
+            text = (s8*)get_menu_msg(0x20, (s32)row->page_kind);
         } else {
-            text = (s8*)MH3GetErrorString2(row->page_kind + 0x27);
+            text = (s8*)MH3GetErrorString2((s32)row->page_kind + 0x27);
         }
         draw_font(spr, text, 4, &pos);
         get_lsp_data(*values, &at);
@@ -2259,11 +2261,12 @@ void movie_page17_draw(MenuSlot* slot) {
         if (slot->scroll.index <= 2) {
             text = (s8*)msgs[ck_option_cfg(page17_option_ids[slot->scroll.index])];
         } else {
-            switch (slot->scroll.index) {
+            index = slot->scroll.index;
+            switch (index) {
             case 3:
             case 5:
-                value = page17_transfer_get(slot->scroll.index);
-                text = (s8*)MH3GetErrorString2(value + page17_value_msg[slot->scroll.index - 3]);
+                text = (s8*)MH3GetErrorString2(page17_value_msg[slot->scroll.index - 3] +
+                                              (s32)page17_transfer_get(index));
                 break;
             default:
                 text = (s8*)MH3GetErrorString2(page17_value_msg[slot->scroll.index - 3]);
