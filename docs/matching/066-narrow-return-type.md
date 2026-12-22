@@ -64,3 +64,8 @@ and the idea's text now says so.)
 
 **A cast at one caller is evidence.** `pl_attack_range_tier_get` was declared `s32`, and one caller reached it through a function-pointer
 cast to a `u8` return type. Declaring it `u8` removed the cast and closed another caller (Pl/pl_act `pl_sharpness_add`, 98.99 -> 100 %).
+
+**A parameter too wide.** `em_team_member_claim(u32 team, u32 state_sub)` stored the masked copy that a compare had hoisted; retail
+stores the raw register. Its callers pass the area byte, and `u8 state_sub` closes it (enemy/em_common, 99.91 -> 100 %).
+**The test narrows, not the result.** `quest_item_slot_add` (quest/quest_item_slot, 99.91 -> 100 %): `quest_item_slot_find` returns
+`s32` and the caller tests `(s16)result == 0`. An `s16` return type extends the result itself.

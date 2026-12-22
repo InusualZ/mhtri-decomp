@@ -63,3 +63,6 @@ for (i = 0; i < work->row_count; i++) {
     ...
 }
 ```
+
+`q_result_time_page_draw` (menu/menu_result, 99.50 -> 100 %): `box = &q_result_time_rows[i]` in the loop body, after 119 declaration
+orders had failed.
