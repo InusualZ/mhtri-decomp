@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (373)
+## Ideas that work (374)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -382,6 +382,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 393 | [Check the callee's output size when stack offsets diverge](393-check-output-record-size.md) | works | source-shape, measurement | Several locals move by eight bytes and the stack frame is sixteen bytes short despite equal instruction counts. |
 | 394 | [Compare register order across repeated colour calculations](394-compare-repeated-channel-groups.md) | works | allocator, source-shape | One inline helper matches the first colour calculation but assigns the wrong registers in later copies. |
 | 395 | [Separate load order from comparison order in a short-circuit test](395-separate-load-and-comparison-order.md) | works | source-shape, allocator | Two floats load in the right order but fcmpu takes the opposite operands. Reversing the equality also reverses the loads. |
+| 396 | [Check loop entry when hoisted instructions appear in the wrong order](396-loop-preheader-order.md) | works | source-shape, tooling | Two callback addresses and a constant load use the right registers but appear in a different order before a fixed-count loop. |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 
