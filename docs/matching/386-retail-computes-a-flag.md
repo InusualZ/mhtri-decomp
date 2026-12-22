@@ -26,3 +26,6 @@ expression was worse here.
 if (selection == 0) { off_mask |= 2; }                        /* branch */
 if (selection == 0) { off_mask |= 2; } else { off_mask = 0; } /* select */
 ```
+
+**Two float clamps.** `kpad_read_dpd` (mh3_pad, 99.63 -> 100 %) wrote `x < -1 ? -1 : (x > 1 ? 1 : x)` for both coordinates. Retail is
+an if/else-if chain into a local for each, stored after the chain; `y` is declared before `x` and assigned after the declarations.
