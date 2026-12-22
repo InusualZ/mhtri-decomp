@@ -35,10 +35,10 @@
  *   measure switch + tail 54.77, if/else chain 52.49, for/break 52.49. This row blocks a flip.
  *   snd_quest_bgm_set: register colouring only (retail keeps the three parameters in r25..r27, ours r27..r29).
  *   pl_weapon_se_bank_load (98.39): register colouring and one scheduled load.
- *   snd_area_bank_load, snd_area_env_bank_load,
- *   demo_bgm_load: register choice / operand order only.
+ *   snd_area_bank_load, snd_area_env_bank_load: register choice and operand order.
  *   `.data` (4 B), `.sdata` (1 B) and `.sbss` (5 B) are short of their claims by the alignment tail before the next
  *   unit's 8-aligned section (`demo_stream_slot` is two bytes used, sized 3); every byte up to it matches.
+ * SHAPES. demo_bgm_load saves the map kind before the comparison to keep the two subf operands in order.
  * SHAPES. `#pragma pool_data off`; `for (;;)` + `break` reproduces demo_bgm_load's shared BGM tail; `x = c ? x :
  *   f(x)` reproduces the `bne` + `b` pair retail has for an unchanged value (snd_stage_bank_load, quest_bgm_load,
  *   snd_area_env_bank_load); int locals where retail keeps byte loads unextended (pl_weapon_se_bank_load).
@@ -1866,7 +1866,8 @@ s32 demo_bgm_load(u8 index)
         return -1;
     }
     mapno = get_now_mapno();
-    alt = mapno != stage_map_kind_get(mapno);
+    u8 kind = stage_map_kind_get(mapno);
+    alt = kind != mapno;
     cfg = &lbl_8059AF80[index];
     set_stream_main_vol_flag(0, 1);
     set_stream_main_vol_flag(1, 0);
