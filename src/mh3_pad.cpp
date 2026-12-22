@@ -41,7 +41,7 @@
  *   consumers use), so the `.ctors` word (0x8056F2C4) that points at the initialiser is not emitted.
  *   Register allocation or scheduling only: `pad_acc_y_delta`/`pad_fs_acc_y_delta` (r3/r4 swapped for the two sample pointers),
  *   `stage_map_set` (the flush size's constant is formed before `lbl_807947C0` loads), `pad_wpad_init`,
- *   `kpad_pointer_read` and `kpad_read_dpd` (colouring), `lang_index_set` (`add` operand
+ *   `kpad_pointer_read` (colouring), `lang_index_set` (`add` operand
  *   order).  `kpad_pointer_read`: all six
  *   declaration orders measure equal; naming `&kpad_work` as `kp` at function scope measures worse.
  *   `pad_fs_stick_read`: retail keeps the two stick values in
@@ -2896,11 +2896,29 @@ extern "C" void kpad_read_dpd(WPADStatus* s)
         pointer_dpd_state = 0;
     }
     {
+        f32 y;
         f32 x = kp->status.pos.x;
-        f32 y = kp->status.pos.y;
+        f32 nx;
+        f32 ny;
 
-        pointer_norm_x = x < -1.0f ? -1.0f : (x > 1.0f ? 1.0f : x);
-        pointer_norm_y = y < -1.0f ? -1.0f : (y > 1.0f ? 1.0f : y);
+        y = kp->status.pos.y;
+
+        if (x < -1.0f) {
+            nx = -1.0f;
+        } else if (x > 1.0f) {
+            nx = 1.0f;
+        } else {
+            nx = x;
+        }
+        pointer_norm_x = nx;
+        if (y < -1.0f) {
+            ny = -1.0f;
+        } else if (y > 1.0f) {
+            ny = 1.0f;
+        } else {
+            ny = y;
+        }
+        pointer_norm_y = ny;
     }
 }
 

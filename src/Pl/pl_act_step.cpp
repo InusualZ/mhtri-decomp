@@ -70,7 +70,7 @@
  *  - `fn_8025FF0C`, `fn_80260198`: the `pl_move_work` scan keeps a dead loop counter and adds the row base before
  *    the entry offset (row-pointer and pointer-plus-index spellings measured equal);
  *  - `fn_8025A7FC`: one `clrlwi r3,r3,24` on the incremented `+0x3A6` before the compare that ours folds;
- *  - `fn_802602A0`, `fn_8024676C`: register colouring only (the actor, the turn rates and the shared 0/1 constant
+ *  - `fn_802602A0`: register colouring only (the actor, the turn rates and the shared 0/1 constant
  *    take other saved registers; declaration order searched);
  *  - `fn_802607C4`: `diff` lives in r4 and the bearing in r3 in retail, where ours uses r0 and r4 (the bearing and
  *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched);
@@ -144,7 +144,7 @@
  *            B)
  * RESIDUALS. mwcc-debugger dump, `pl_gather_item_take`: regsim 2/2 callee-saved, 6/6 volatile (EXACT); first
  *            divergence insn 24: retail `cmplwi r0, 0x2` vs ours `cmplwi r0, 0x3`
- * SHAPES. fn_8024676C: `angle` is s32 (the u32 entry angle, 0..0xFFFF, passed on to a u16 parameter).
+ * SHAPES. fn_8024676C: `angle` is s32, assigned `(u16)stage_entry_angle_get(..)` (retail narrows the u32 entry angle once at the call result and passes it raw; a u16 local colours the registers differently).
  * SHAPES. pl_act_stun: `need` is an `s32` holding a u8 `pl_stun_shake_needs` entry (and its doubling, narrowed by the
  *   `(s8)` casts at the use; a `u8` local measures 99.14 % at 4 B over).  pl_act_step_pitfall_hold and fn_8025FF0C: `i` is
  *   an `s16` counter (bounds 3 and 10; an `s32` lowers the rows: 97.70 % and 99.05 %).
@@ -1492,7 +1492,7 @@ extern "C" void fn_8024676C(_PLW* self) {
     self->drawn_0x01A = 0;
     map = get_now_mapno();
     area = get_now_areano();
-    angle = stage_entry_angle_get(map, area);
+    angle = (u16)stage_entry_angle_get(map, area);
     pl_pos_place(self, stage_entry_pos_get(map, area), angle, map, area, 0);
     pl_act_stage_latch_set(self, 0);
     self->field_0x017 = self->area_0x16;

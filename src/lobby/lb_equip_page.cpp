@@ -52,7 +52,8 @@
  *  - `pl_rig_model_setup`/`pl_rig_weapon_load`: retail folds the model's member offsets into one displacement
  *    (`rig + slot * 0x164 + 0x118`), so those reads are written in place rather than through `pl_rig_res_mdl`/
  *    `pl_rig_scn_mdl`, and `pl_rig_model_setup` sets `i = 0` before taking the model's `ResMdl`; the rest is register
- *    colouring;
+ *    colouring (`pl_rig_weapon_load` is 100 %: its file assign, material compare and node copy are `static inline`
+ *    helpers, which is what puts their locals' stack slots below the function's own);
  *  - `res_ofs_ptr_get`: retail branches over the add (`beq`), ours returns early (`bnelr`; `!=`-first and ternary
  *    spellings reverse the blocks, -O1/-O2 and `opt_dead_code`/`opt_lifetimes`/`opt_propagation off` do not help);
  *  - `pl_rig_hair_parts_map`/`pl_rig_face_parts_map`: the part loops are `for` loops (a `do`/`while` keeps a
@@ -2438,6 +2439,29 @@ void pl_rig_weapon_kind_set(PlSeRig* rig)
     }
 }
 
+/* Compares material `i` of sub-model `slot` against the dyed material's name prefix. */
+static inline s32 pl_rig_weapon_mat_cmp(PlSeRig* rig, u8 slot, u8 i)
+{
+    nw4r::g3d::ResMat mat = ((nw4r::g3d::ResMdl*)&rig->sub_0x0A14[slot].model.field_0x114)->GetResMat(i);
+
+    return memcmp(res_mat_name_get(&mat), pl_rig_mat_sym, 3);
+}
+
+/* Copies the model's node 2 handle into `dst`. */
+static inline void pl_rig_weapon_node_get(nw4r::g3d::ResNode* dst, MHchar* model)
+{
+    nw4r::g3d::ResNode sub = pl_rig_res_mdl(model)->GetResNode(2);
+
+    res_node_assign((ResHandle*)dst, (ResHandle*)&sub);
+}
+
+/* Points `res` at equipment file `file_id`. */
+static inline void pl_rig_weapon_res_assign(u32* res, PlSeRig* rig, u8 file_id)
+{
+    u32 arg = pl_equip_file_get(rig->plw->chunk_ofs, file_id);
+    res_file_assign(res, &arg);
+}
+
 /* 0x80223EF0 (0x3C8): Loads sub-model `slot` from equipment file `file_id`, picks its attachment kind, hooks its
  * world callback and maps its dyed material. */
 #pragma push
@@ -2445,7 +2469,6 @@ void pl_rig_weapon_kind_set(PlSeRig* rig)
 void pl_rig_weapon_load(PlSeRig* rig, u8 slot, u8 file_id)
 {
     u32 res;
-    u32 arg;
     u8 kind;
     MHchar* model;
     s32 light;
@@ -2520,8 +2543,7 @@ void pl_rig_weapon_load(PlSeRig* rig, u8 slot, u8 file_id)
         }
         break;
     }
-    arg = pl_equip_file_get(rig->plw->chunk_ofs, file_id);
-    res_file_assign(&res, &arg);
+    pl_rig_weapon_res_assign(&res, rig, file_id);
     model = &rig->sub_0x0A14[slot].model;
     mhchar_model_create(model, &res, flags, light);
     rig->sub_0x0A14[slot].model.field_0x40 = 0;
@@ -2532,9 +2554,7 @@ void pl_rig_weapon_load(PlSeRig* rig, u8 slot, u8 file_id)
     pl_rig_attach_cb(attach)->ApplyTiming((nw4r::g3d::ScnMdlSimple*)rig->sub_0x0A14[slot].model.field_0x118, 2, 0);
     rig->sub_mat_0xA01[slot] = 0xFF;
     for (i = 0; i < mhchar_mat_num_get(model); i++) {
-        nw4r::g3d::ResMat mat = ((nw4r::g3d::ResMdl*)&rig->sub_0x0A14[slot].model.field_0x114)->GetResMat(i);
-
-        if (memcmp(res_mat_name_get(&mat), pl_rig_mat_sym, 3) == 0) {
+        if (pl_rig_weapon_mat_cmp(rig, slot, i) == 0) {
             rig->sub_mat_0xA01[slot] = i;
             model->getMatColor(i, GX_COLOR0, &rig->sub_color_0xA08[slot]);
             break;
@@ -2546,9 +2566,7 @@ void pl_rig_weapon_load(PlSeRig* rig, u8 slot, u8 file_id)
     if (pl_item_page2_ck(rig->plw) != 0 && rig->sub_0x0A14[2].model.field_0x118 != 0) {
         nw4r::g3d::ResNode tmp(0);
         bool show = pl_weapon_alt_form_ck(rig->plw) == 0;
-        nw4r::g3d::ResNode sub = pl_rig_res_mdl(&rig->sub_0x0A14[2].model)->GetResNode(2);
-
-        res_node_assign((ResHandle*)&tmp, (ResHandle*)&sub);
+        pl_rig_weapon_node_get(&tmp, &rig->sub_0x0A14[2].model);
         if (res_node_is_valid((ResHandle*)&tmp) != 0) {
             rig->sub_0x0A14[2].model.setVisibility(res_node_get_id((ResHandle*)&tmp), show);
         }

@@ -579,10 +579,10 @@ extern "C" void draw_quest_board(LbQuestBoardWork* work) {
     _mh_ivec2_ row_pos;
     _SPR_DATA_ spr;
     char text[0x10];
-    s16 row;
     s32 index;
     LbQuestBoardEntry* entry;
     NetProfileRec* profile;
+    s16 row;
     u16 frame;
     s32 selected;
     char* name;
