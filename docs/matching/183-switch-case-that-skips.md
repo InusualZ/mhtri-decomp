@@ -52,3 +52,12 @@ do {
     hit_latch(self, quake);                  /* one copy      */
 } while (0);
 ```
+
+## Sharing a failed cast
+
+In `ScnMdlSimple::SetAnmObj`, successful casts continue past the
+single failure return. A failed cast breaks from the switch to that
+return. This replaces each local `li r3,0` and branch to the epilogue
+with one branch to the shared failure path. With sequential guards
+for attachment, the function shrinks from 1,260 to 1,228 bytes.
+Retail reaches the attach blocks directly and still saves 80 bytes.
