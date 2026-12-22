@@ -43,3 +43,6 @@ if (self->field_0x128 == 2) {     /* not: threshold = 15; if (...) threshold = 1
     threshold = 15;
 }
 ```
+
+**A two-constant argument.** `lb_city_filter_list_draw` (menu/menu_placeinfo, 98.25 -> 99.20 %, retail's size): a ternary passed to a
+`u16` parameter loses retail's `clrlwi`. An if/else into a `u16` local keeps it.

@@ -26,3 +26,6 @@ need it.
 level = (u8)(row->points + 10);    /* lbz; addi; clrlwi */
 level = (row->points + 10) & 0xFF; /* lbz; extsb; addi; clrlwi */
 ```
+
+**Narrow in a second statement.** `flfntColorPuts` (font/flfnt, 95.91 -> 99.30 %, retail's size): `(u8)` around a sum of two `char`
+digits dropped both `extsb`. `color = mark[3] - '0' + (mark[2] - '0') * 10; color = (u8)color;` keeps them (idea 395).

@@ -66,3 +66,6 @@ for (i = 0; i < work->row_count; i++) {
 
 `q_result_time_page_draw` (menu/menu_result, 99.50 -> 100 %): `box = &q_result_time_rows[i]` in the loop body, after 119 declaration
 orders had failed.
+
+`pl_input_button_hold_count` (Pl/pl_act, 98.84 -> 100 %): `mask = &pl_input_button_masks[i]` in the body. Retail colours the pointer
+after a `base + i` temporary, which a stepped pointer never gives.
