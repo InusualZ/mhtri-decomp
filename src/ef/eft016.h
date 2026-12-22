@@ -5,9 +5,13 @@
 
 #include "types.h"
 
+struct _EFT;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+void eft016_light_update(struct _EFT* self);
 
 /* 0x8010C554 (0x88): spawns the five-light player hit effect. */
 void eft_pl_hit_light_spawn(struct _PLW* source);

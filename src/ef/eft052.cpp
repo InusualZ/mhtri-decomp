@@ -12,7 +12,7 @@
  *   (retail keeps `fmuls` + `fsubs` in `hud_msg_step` and `hud_msg_sub_set`).
  * NAMES. The file name is a GUESS from the family tag (`eft052_set` seeds `_EFT::field_0x03 = 52`; no `__FILE__`
  *   string is reachable and the dump has only placeholders).  Every definition is a GUESS from its body and callers:
- *   the family (`eft052_set`, `eft052_release`, `eft052_dispatch`, `eft052_place`, `fn_80358B40` the path flight,
+ *   the family (`eft052_set`, `eft052_release`, `eft052_dispatch`, `eft052_place`, `eft052_path_flight_step` the path flight,
  *   `eft052_state_step`, `eft052_pool_release`), the part report (`eft052_part_damage_ck`,
  *   `eft052_part_level_even_ck`, `eft052_part_gauge_add`), the item page (`eft052_item_value_get`,
  *   `eft052_item_half_get`, `eft052_page_counts_get`, `eft052_page_count_add`, `eft052_page_take`, `eft052_page_put`,
@@ -36,7 +36,6 @@
  * SHAPES. `eft052_item_half_get` shifts the loaded field in a separate `value >>= 1` statement (row 100 %).
  * RESIDUALS. Every row is written. Partial rows include:
  *  - `eft052_place`: the register colouring only (regsim EXACT: retail's `table` is r26 and the loop counter r27, ours r27/r29);
- *  - `fn_80358B40`: register colouring only;
  *  - `hud_msg_update`: retail steps its first queue walk by 8 bytes (`queue += 2`, kept as written).
  *   flipcheck: `.bss`/`.data`/`.sbss`/`.sdata`/`.sdata2` claimed, not emitted.
  * SHAPES. The pooled `0.0f` is loaded through its label `lbl_8079B640` (a literal emits a 4-byte `.sdata2` of ours).
@@ -51,13 +50,15 @@
  *   This keeps the scaled cell index before the capacity call and narrows the result directly from r3 to r5.
  *   The 0x694-byte body matches.
  * SHAPES. hud_msg_free's scan loop is `for (queue = ..., i = 0; i < 16; queue++, i++)`; hud_msg_enqueue writes the same header with `i` declared before `queue` (the other declaration order measures lower).
- * SHAPES. `fn_80358B40` declares its locals in the order the register-allocation simulation (regsim) names.
+ * SHAPES. The path flight rerolls in the non-singleton branch. Advancing the slot before the index
+ *   keeps the two addi instructions in retail order.
  */
 
 #include "types.h"
 #include "nw4r/math.h"
 #include "enemy/ENEMY_WORK.h"
 #include "ef.h"
+#include "ef/eft052.h"
 #include "ef/res_eft_model_create_light.h"
 #include "ef/eft_res.h"
 #include "ef/effect.h"
@@ -135,7 +136,6 @@ extern "C" void eft052_set();
 extern "C" void eft052_release(_EFT* self);
 extern "C" void eft052_dispatch(_EFT* self);
 extern "C" void eft052_place(_EFT* self);
-extern "C" void fn_80358B40(_EFT* self);
 extern "C" void eft052_state_step(_EFT* self);
 extern "C" void eft052_pool_release(_EFT* self);
 
@@ -191,7 +191,7 @@ extern "C" void eft052_dispatch(_EFT* self)
         eft052_place(self);
         return;
     case 1:
-        fn_80358B40(self);
+        eft052_path_flight_step(self);
         return;
     case 2:
         eft052_state_step(self);
@@ -250,12 +250,12 @@ extern "C" void eft052_place(_EFT* self)
     work->timer_0x3C = 0;
     work->path_0x3D = -1;
     work->last_path_0x3E = -1;
-    fn_80358B40(self);
+    eft052_path_flight_step(self);
 }
 
 /* 0x80358B40 (0x478): Runs both parts along the area's paths: each picks a path (never the last one twice), flies it
  * at a random speed with its joint animation, then hides for a random wait. */
-extern "C" void fn_80358B40(_EFT* self)
+extern "C" void eft052_path_flight_step(_EFT* self)
 {
     EftPartSlot* slot;
     s32 i;
@@ -268,15 +268,15 @@ extern "C" void fn_80358B40(_EFT* self)
     f32 dist;
     u8 speed;
 
-    for (i = 0, slot = work->slots_0x04; i < work->count_0x00; i++, slot++) {
+    for (i = 0, slot = work->slots_0x04; i < work->count_0x00; slot++, i++) {
         switch (slot->phase_0x04) {
         case 0:
             if (work->timer_0x3C == 0) {
-                if (work->path_count_0x48 == 1) {
-                    work->path_0x3D = 0;
-                } else {
+                if (work->path_count_0x48 != 1) {
                     while (work->last_path_0x3E == work->path_0x3D)
                         work->path_0x3D = (u16)ran_suu(1) % work->path_count_0x48;
+                } else {
+                    work->path_0x3D = 0;
                 }
                 work->last_path_0x3E = work->path_0x3D;
             }
@@ -442,7 +442,6 @@ extern "C" s32 eft052_item_half_get(u16 id)
 extern CockpitHoldBlock cockpit_hold_block;
 
 /* This unit's own out-of-order definitions. */
-extern "C" s32 eft052_page_count_ck(u16 id, u8 use_rows);
 extern "C" void eft052_hold_row_set(CockpitHoldBlock* block, s16 row);
 extern "C" void eft052_hold_entry_copy(CockpitHoldEntry* dst, CockpitHoldEntry* src);
 
@@ -679,8 +678,9 @@ extern "C" void eft052_hold_row_get(u16* out_row, s32* out_value)
 }
 
 /* 0x80359568 (0x64): Hands the caller's entry to the block (its +0x19 byte first) and re-seeds the block. */
-extern "C" void eft052_hold_entry_set(CockpitHoldEntry* entry, u8 flag)
+extern "C" void eft052_hold_entry_set(void* payload, u8 flag) /* untyped: caller-owned hold entry */
 {
+    CockpitHoldEntry* entry = (CockpitHoldEntry*)payload;
     entry->quiet_0x19 = flag;
     memset(&cockpit_hold_block, 0, 0x54);
     eft052_hold_entry_copy(&cockpit_hold_block.entry_0x38, entry);

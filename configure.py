@@ -842,7 +842,7 @@ config.libs = [
             Object(NonMatching, "ef/fn_80105314.cpp"),
             Object(NonMatching, "ef/eft013_fx.cpp"),
             Object(NonMatching, "ef/fn_8010BDE4.cpp"),
-            Object(NonMatching, "ef/eft016.cpp"),
+            Object(Matching, "ef/eft016.cpp"),
             Object(NonMatching, "ef/eft018.cpp"),
             Object(Matching, "ef/eft019.cpp"),
             Object(Matching, "ef/fn_80114E34.cpp"),
