@@ -269,10 +269,6 @@
  * SHAPES. `pl_pos_blend_start` takes its frame count as `s16` (`pl_act.h`): the store to +0xB4 is then the raw register where
  *            an `s32` parameter reuses the `extsh` copy.  `pl_carry_item_get` counts with an `s16` variable (dead counter kept beside
  *            the `bdnz`), declares `id`, `i`, `v` in that order and keeps `v` a `u32`.
- * RESIDUALS. mwcc-debugger dump, `pl_input_button_hold_count`: regsim 5/8 callee-saved, 15/15 volatile, best plan
- *            cost 5 EXACT; first divergence insn 9: retail `addi r30, r3, pl_input_button_masks@l` vs ours `addi r29, r3,
- *            pl_input_button_masks@l`; declaration order mask, i, buttons applied; the plan needs the frontend temporary `in
- *            + i` as a named local, which is pointer arithmetic (apply-local refuses an `add`)
  * SHAPES. `fn_8027AF88` passes the cell index as the second argument of `cockpit_pointer_target_set(id, cell)` (retail's `extsb r4`).
  * SHAPES. `fn_802753E4` sums the three flag/value pairs in a `for (j < 3)` loop (MWCC unrolls it; unrolled by hand the first
  *            `lha` folds its `extsh`); `fn_8027D40C` declares `i` before `n`.
@@ -13911,7 +13907,8 @@ void pl_input_button_hold_count(_PLW* self, PlInput* in)
     s32 i;
     u16 buttons;
 
-    for (i = 0, mask = pl_input_button_masks; i < 8; i++) {
+    for (i = 0; i < 8; i++) {
+        mask = &pl_input_button_masks[i];
         switch (in->hold_state[i]) {
         case 0:
             in->hold_count[i] = 0;

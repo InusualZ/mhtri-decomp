@@ -69,7 +69,7 @@
  * RESIDUALS. hkbSetModifierState: the first statement's and/andc/or and the channel pointer take other registers
  *            (retail r0/r4/r7, ours r4/r5/r0).
  * RESIDUALS. hkbChannelUpdate: register numbering of the bit/index/usage-pointer triple in the edge loops.
- * RESIDUALS. hkbGuiDrawLine: retail reloads the colour word before each FIFO write (also hbm_gui_draw's residual).
+ * SHAPES. `hkbGuiDrawLine` takes the colour as a non-const `GXColor&`: the second FIFO colour word is then reloaded after the first u32 store, as retail does (a const reference reuses one load).
  * SHAPES. hkbGuiPaneComponentContains declares the point and the local point `aligned(8)` (retail's slots are 8-aligned: the matrix and the
  *            local point then sit at retail's offsets).
  * RESIDUALS. hkbGuiPaneComponentContains: the point and the rectangle swap stack slots (retail declares the rectangle before the point,
@@ -497,7 +497,7 @@ public:
 };
 
 /* 0x8056A478 (0x1C0): Draws a `width`-wide line of one colour from (x0, y0) to (x1, y1) at depth z. */
-extern "C" void hkbGuiDrawLine(u8 width, const GXColor& color, f32 x0, f32 y0, f32 x1, f32 y1, f32 z) {
+extern "C" void hkbGuiDrawLine(u8 width, GXColor& color, f32 x0, f32 y0, f32 x1, f32 y1, f32 z) {
     Mtx mtx;
     GXClearVtxDesc();
     GXSetVtxDesc(9, 1);
@@ -519,11 +519,11 @@ extern "C" void hkbGuiDrawLine(u8 width, const GXColor& color, f32 x0, f32 y0, f
     GXWGFifo.f32 = x0;
     GXWGFifo.f32 = y0;
     GXWGFifo.f32 = z;
-    GXWGFifo.u32 = *(const u32*)&color;
+    GXWGFifo.u32 = *(u32*)&color;
     GXWGFifo.f32 = x1;
     GXWGFifo.f32 = y1;
     GXWGFifo.f32 = z;
-    GXWGFifo.u32 = *(const u32*)&color;
+    GXWGFifo.u32 = *(u32*)&color;
 }
 
 /* --- 0x8056A638: per-stage update dispatcher - returns 0/1/2/3 by which transition fired. --- */

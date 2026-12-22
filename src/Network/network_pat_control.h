@@ -1042,7 +1042,7 @@ s32 CalculateEvents(void);
 /* 0x80426D10 - zeroes the work record's idle-frame counter (the software keyboard calls it on every key). */
 void resetIdleFrames(void);
 u32 isServerSelectState(void);
-u32 isReadyCountOne(void);
+bool isReadyCountOne(void);
 /* untyped: byte range - the command record the session manager sends to the players */
 void broadcastSessionCommand(void* cmd, u32 size);
 s32 isServerSlotOccupied(u8 index);

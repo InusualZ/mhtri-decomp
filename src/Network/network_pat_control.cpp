@@ -5363,7 +5363,7 @@ u8 NetCtrlWk::countValidServerIndexes(void)
 /*
  * Whether the ready counter is at one.
  */
-u32 isReadyCountOne(void)
+bool isReadyCountOne(void)
 {
     return net_ctrl_wk->ready_count_0x044 == 1;
 }

@@ -161,7 +161,7 @@ size_bytes,unit,function,match_percent,address
 252,enemy/em_model,em_pop_work_alloc,98.7302,0x803B9E90
 252,homebutton/tiHKBManager,hkbGuiPaneManagerWalkInChildren,83.7143,0x8056B320
 256,enemy/em034_prog,fn_801B63E8,98.4375,0x801B63E8
-256,enemy/enemy_control,emc_joint_cache_fill,90.8594,0x801447F0
+256,enemy/enemy_control,emc_joint_cache_fill,92.0312,0x801447F0
 256,homebutton/hbm_kb_cursor,hbmKbCursorDrawFooter,99.6875,0x80568FF0
 256,lobby/lb_companion_ui,lb_s13_entry_list_draw,93.75,0x8033E21C
 256,stage/shell,pull_shell_work__FUl,97.3438,0x802AA764
@@ -176,7 +176,6 @@ size_bytes,unit,function,match_percent,address
 272,WPAD/wpad,wpadUpdateRadioSensitivity,99.7794,0x804EB9E0
 272,homebutton/hbm_text_panel,hbmPanelSetItemCaret,99.3382,0x80542C7C
 276,OS/OSPlayTime,__OSWriteExpiredFlag,99.8261,0x804D6BF0
-276,Pl/pl_act,pl_input_button_hold_count,98.8406,0x8026AA9C
 280,Network/net_session_close,startRosterFetch,95.5429,0x80435D1C
 280,ef/fn_800FD864_fx,fn_80100330,99.2857,0x80100330
 280,homebutton/tiHKBManager,hkbSetModifierState,93.8571,0x8056C4D0
@@ -244,7 +243,6 @@ size_bytes,unit,function,match_percent,address
 352,Pl/player_control,pl_players_ready_ck,99.7159,0x802673E8
 356,Network/NetworkSessionStable,downPerformance__20NetworkSessionStableFSc,97.5281,0x803D4354
 356,Pl/pl_act,pl_weapon0_hit_feedback,98.8764,0x80280248
-356,enemy/enemy_control,enemy_control_move,98.8202,0x80143C14
 356,homebutton/hkb_keyboard,updateComponents__11HkbKeyboardFv,99.8876,0x8053C868
 360,WUD/wud,WUDiSyncDone,99.5556,0x804FA5E0
 360,enemy/em033_prog,em033_area_roster_ck,99.6111,0x8035E81C
@@ -296,11 +294,10 @@ size_bytes,unit,function,match_percent,address
 444,homebutton/hbm_text_panel,hbmPanelFindLink,98.6487,0x80546BDC
 444,lobby/lb_quest_ui,lb_kitchen_skill_text,99.8649,0x80391780
 448,VF/vf,VFcodeSjisToUtf16,90.3571,0x80521730
-448,homebutton/tiHKBManager,hkbGuiDrawLine,97.3214,0x8056A478
 452,menu/menu_plsearch,mailbox_reply_draw,99.646,0x8044E108
 456,Network/NetworkSessionStable,moveOutOfBand__20NetworkSessionStableFSc,99.6053,0x803D4690
 456,TRK/targimpl,TRKTargetAccessFPRegister,96.0175,0x8046D138
-456,font/flfnt,flfntColorPuts,95.9123,0x8005C618
+456,font/flfnt,flfntColorPuts,99.2982,0x8005C618
 456,homebutton/hbm_anim_record,onPaneEvent__16HbmAnimPanelBaseFUlPCc,99.7807,0x80557004
 456,lobby/fn_80212810,lb_item_window_draw,99.8246,0x802174E0
 456,menu/menu_combo,menu_sel_pair_draw,92.3684,0x8031CC40
