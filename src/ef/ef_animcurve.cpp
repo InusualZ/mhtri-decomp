@@ -45,7 +45,9 @@
  *    duplicates its division, +0x98 B);
  *  - `ef_anim_resolve_key_index`: volatile colours only: `flags` takes r4 and the tick count r3 where retail has
  *    r3/r4 (widening `flags`/`bit5`/`count`, dropping `flags` or `bit5` for re-reads, inlining a `count`, `span`,
- *    `pos` or `div` and hoisting the declarations do not move it);
+ *    `pos` or `div` and hoisting the declarations do not move it); the same r3/r4 swap sits in the curve evaluators'
+ *    `idx` re-read after `ef_anim_advance_dividers` (a `cur` copy, `stride * idx`, `recA + stride`, `type` before
+ *    `recB`, `s32 idx` and `idx` declared last all measure 0 to -20 B);
  *   flipcheck: `.data` and `.sdata2` are byte-identical; `.text` differs only in the rows above, and the
  *   `.sdata2` layout reads as different because the map names the pool words (`ef_anim_f32_*`) where our
  *   literals are anonymous `@` constants of the same bytes at the same offsets.

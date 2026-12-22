@@ -121,7 +121,7 @@
  * SHAPES. `lb_entry_pane_scroll_refresh` compares the two range offsets as u32 and promotes kind to s32 for the
  *   equality with 10. This removes both extra masks and keeps the signed compare (1564 B to retail's 1556 B).
  * SHAPES. `lb_my_set_list_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
- * SHAPES. lb_box_grid_draw: `count` and `marked` are `s32` holding a record count and a picked index (small values; 95.65 against 94.99 as `s16`, size 2348 B against 2356 B target, same as `s16`).
+ * SHAPES. lb_box_grid_draw: `index` and `marked` are `s16` (retail re-extends `index` at every compare with `picked` and copies it raw into `marked`: 95.65 -> 97.39 against `s32`; `count` stays `s32`, `s16` measures 2.2 B worse; `reason` as `s32` or `c` as `s16`/`u8` measure 0 to -2.2 B).  The grid is 2388 B against 2356 B: ours keeps a third `+4` induction pointer (a copy of the offset temporary) where retail has two, so `reason` is spilled instead of taking r14.
  * SHAPES. lb_entry_pane_menu_step declares its locals in the order regsim plan 1 gave (98.90 -> 99.03).
  * SHAPES. The second item-selection step keeps the selected pouch and equipment slots in typed locals.
  *   Retail scales the pouch index before the slot-count call and forms the equipment slot before the copy's
@@ -5673,17 +5673,17 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
     s16 reason;
     s32 count;
     u8 counts;
-    u8 selected;
     const u16* cols;
+    u8 selected;
     _mh_ivec2_ cell;
     ::IdValue* slot;
     _mh_ivec2_ row_pos;
     _mh_ivec2_ pos;
     s16 right;
     const u16* rows;
-    s32 index;
+    s16 index;
     s16 row;
-    s32 marked;
+    s16 marked;
     s32 marking;
     s16 picked;
     s32 c;

@@ -695,13 +695,13 @@ size_bytes,unit,function,match_percent,address
 2088,lobby/fn_801E0ADC,lb_eqshop_weapon_step,99.9425,0x801E5000
 2140,menu/menu_plsearch,plsearch_page19_step,98.2318,0x8044BF38
 2156,quest/quest_entry,quest_part_reward_roll,98.4434,0x803ABE44
-2176,menu/menu_infomation,skill_table_body_draw,98.8879,0x8030A9B4
+2176,menu/menu_infomation,skill_table_body_draw,98.9154,0x8030A9B4
 2216,lobby/fn_802FA9A0,lb_barter_step,99.1516,0x803004D0
 2288,ef/ef_animcurve,ef_anim_resolve_key_index,99.8077,0x8009D5C0
 2296,WPAD/wpad,wpadSampleChanged,94.0767,0x804EBAF0
 2312,Pl/pl_act_step,pl_act_fishing,99.3858,0x8024AA54
 2348,menu/get_pop_dat_ptr,lb_room_wpad_step,99.7615,0x803C0F3C
-2356,lobby/lb_pane_ui,lb_box_grid_draw,95.652,0x801F6168
+2356,lobby/lb_pane_ui,lb_box_grid_draw,97.4177,0x801F6168
 2368,ef/eft053,eft053_slot_gimmick_step,99.3243,0x80369D50
 2384,Network/NetworkLayerPat,move__15NetworkLayerPatFv,99.9664,0x803E1B2C
 2408,ef/ef_animcurve,ef_anim_curve_f32,99.5764,0x8009F85C

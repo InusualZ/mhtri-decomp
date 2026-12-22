@@ -28,7 +28,8 @@
  *    only with an interference ours lacks (the web live through the totals row's first two cells), and no spelling of
  *    the totals cells (a second local, function-scope `better`/`state`, block-local `col`) produces it.
  *  - `skill_table_body_draw`: register colouring of `tree`/`torso` and a loop web (regsim's best plan 27 of 30, with
- *    a walking-pointer local that measures worse).
+ *    a walking-pointer local that measures worse; the piece loop's counter is block-local, 98.89 -> 98.92, the other
+ *    loops' block-local counters measure 0 to -26 B and a 200-evaluation declaration hill-climb finds nothing).
  *  - `equip_skill_trees_list`: register colouring (`plw`/`flags`/the output pointers r14-r20 vs retail's r17-r21);
  *    regsim's model diverges on this graph; a two-trip loop over the decoration slots loses 150 B.
  *  - `weapon_affinity_compare`: the masked class (r3 in retail) and the `worn->kind` load (r4) take each other's
@@ -1085,7 +1086,7 @@ void skill_table_body_draw(_PLW* plw, _EQUIP* columns, u8* trees, s8* points, u8
         start = 0;
     }
     tree = trees + start;
-    for (i = drawn; i < 10; i++) {
+    for (s32 i = drawn; i < 10; i++) {
         rows = (u16*)get_menu_lsp_tbl(0x197);
         if (*tree == 0) {
             put_lsp_anchor_offset(rows[i], &header, pos);
