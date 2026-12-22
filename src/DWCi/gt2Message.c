@@ -20,9 +20,9 @@
  *   locals give the inlined closed reply its retail registers. The unrecognized and delivery paths share a success
  *   return, and the delivery helper returns early for inactive connections.
  * RESIDUALS. Register colouring and block order remain in `gti2ReceiveMessages`.
- *   `gti2HandleReliablePacket` restarts the delivery scan through the loop's own `i--` (the shift loop leaves `i` at
- *   the new count) where retail branches back to the scan's head and keeps a second `b` (4 B short); it also colours
- *   the header length / header pointer and two delivery locals the other way round.
+ *   gti2HandleReliablePacket is 4 bytes short. After delivery the shift loop leaves i at the new count,
+ *   so i-- starts the next scan. Retail branches back to ArrayLength. The VDP header store also adds
+ *   the protocol offset and message pointer in the opposite register order.
  *   `gti2ReceiveMessages` folds the inlined `DWCi_requestRetry` result into a select where retail re-tests it
  *   (every if/return, ternary and nested spelling of the retry tail tried; none moves it without costing
  *   `DWCi_requestRetry` itself).
@@ -40,7 +40,8 @@
  *   inside the scan reusing its index. `gti2HandleServerChallenge` and `gti2HandleClientResponse` sit in an
  *   `auto_inline off` block: defined ahead of `gti2HandleReliableMessage` in retail order, `-inline auto` would fold
  *   both into it (0x7BC -> 0xD54 B); `dont_inline` there also stops their own static inlines from folding.
- * SHAPES. `gti2HandleReliablePacket` declares its locals in the order the register-allocation simulation (regsim) names.
+ * SHAPES. gti2HandleReliablePacket reads start before len and initializes shiftEnd after both loads.
+ *   The overflow helper shares the failed close send and connection error result test.
  * SHAPES. The reliable app and client-challenge handlers return success separately from the guarded branches.
  *   The reject handler assigns its callback result before returning, keeping the send failure ahead of the callback.
  *   The close handler gets its local-close flag from an inline predicate, which puts the flag in retail's r26.
@@ -475,12 +476,15 @@ static inline s32 gti2DeliverBufferedMessagesInline(DWCiReq* connection) {
             }
             {
                 GTI2IncomingBufferMessage* other;
-                s32 shiftEnd = 0;
                 s32 end;
                 s32 count;
-                s32 len = bufferedMessage->len;
-                s32 start = bufferedMessage->start;
+                s32 shiftEnd;
+                s32 len;
+                s32 start;
 
+                start = bufferedMessage->start;
+                len = bufferedMessage->len;
+                shiftEnd = 0;
                 ArrayDeleteAt(connection->incomingBufferMessages, i);
                 count = ArrayLength(connection->incomingBufferMessages);
                 for (i = 0; i < count; i++) {
@@ -499,6 +503,13 @@ static inline s32 gti2DeliverBufferedMessagesInline(DWCiReq* connection) {
         }
     }
     return 1;
+}
+
+static inline s32 gti2HandleOverflowInline(DWCiReq* connection) {
+    if (!gti2SendClosedInline(connection)) {
+        return 0;
+    }
+    return gti2ConnectionError(connection, 1, 4);
 }
 
 /* 0x8050F3C0 (0x450): a reliable packet: acknowledges our messages, then delivers it in order, buffers it or
@@ -555,10 +566,7 @@ s32 gti2HandleReliablePacket(DWCiReq* connection, s32 type, u8* message, s32 len
         return 0;
     }
     if (overflow) {
-        if (!gti2SendClosedInline(connection)) {
-            return 0;
-        }
-        if (!gti2ConnectionError(connection, 1, 4)) {
+        if (!gti2HandleOverflowInline(connection)) {
             return 0;
         }
     }
