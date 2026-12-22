@@ -28,8 +28,7 @@
  *   (216 B against 224 B), and `c` takes r4 where retail keeps it in r3.
  *   flfntStrCells/flKnjMsgNumPtr: `state`/`len`
  *   take r31/r30 swapped.  flfntDrawText: the second ASCII test re-reads wide_mode (retail jumps straight to
- *   the glyph path).  flfntColorPuts: retail keeps the `extsb` of both colour digits.  font_print_typed: the
- *   multibyte-next '\n' test branches to the '~' test (retail: straight to the newline block).
+ *   the glyph path).  flfntColorPuts: retail keeps the `extsb` of both colour digits.
  *   font_str_char_count: the byte and
  *   `two` swap r4/r5.
  * RESIDUALS. font_str_char_count: regsim aims `two` (r35) at r4 and the @1828 temp at r5, ours the reverse;
@@ -40,6 +39,8 @@
  *            divergence insn 20: retail `ble 0xb2c` vs ours `<DIFF_DELETE>`; size differs from retail
  * RESIDUALS. mwcc-debugger dump, `flfntDrawText`: regsim 3/4 callee-saved, 6/6 volatile, best plan cost 0; first
  *            divergence insn 30: retail `bne 0xe14` vs ours `bne 0xdfc`; size differs from retail (308 B vs 316 B)
+ * SHAPES. font_print_typed inlines font_print_single. Early returns finish the copy and color paths,
+ *   while both newline tests reach the same flush. A plain byte breaks out to the final copy.
  * FLAGS. flfntStackReset takes a scoped `#pragma optimization_level 4` (row 100 %).
  */
 
@@ -1076,10 +1077,54 @@ extern "C" s32 font_str_char_count(const char* text)
     return count;
 }
 
+static inline void font_print_single(char*& p, char* out, s32& n, s32 x, s32& y, s32 line_h)
+{
+    char code[8];
+    s32 i;
+    s32 len;
+    do {
+        if ((len = utf82unicode2((u8*)&p[1])) > 1) {
+            if (*p != '\n') {
+                out[n++] = *p++;
+                for (i = 0; i < len; i++) {
+                    out[n++] = *p++;
+                }
+                return;
+            }
+        } else if (*p == '~' && p[1] == 'C') {
+            code[0] = p[2];
+            code[1] = p[3];
+            code[2] = '\0';
+            p += 4;
+            if (n != 0) {
+                out[n] = '\0';
+                flfntFontPuts(out);
+                n = 0;
+                out[0] = '\0';
+                flfntSetPos(flfntGetPosX(), y);
+            }
+            flfntSetPaletteColor(atoi(code));
+            return;
+        } else if (*p != '\n') {
+            break;
+        }
+        p++;
+        if (n != 0) {
+            out[n] = '\0';
+            flfntFontPuts(out);
+            n = 0;
+            out[0] = '\0';
+        }
+        y += line_h;
+        flfntSetPos(x, y);
+        return;
+    } while (0);
+    out[n++] = *p++;
+}
+
 /* 0x8005CA64 (0x46C): prints the first `count` characters of `text` at (x, y); 1 once all are out. */
 extern "C" s8 font_print_typed(s32 x, s32 y, s16 color, s32 count, const char* text)
 {
-    char code[8];
     char src[256];
     char out[256];
     s32 total;
@@ -1121,36 +1166,8 @@ extern "C" s8 font_print_typed(s32 x, s32 y, s16 color, s32 count, const char* t
             for (i = 0; i < len; i++) {
                 out[n++] = *p++;
             }
-        } else if ((len = utf82unicode2((u8*)&p[1])) > 1 && *p != '\n') {
-            out[n++] = *p++;
-            for (i = 0; i < len; i++) {
-                out[n++] = *p++;
-            }
-        } else if (*p == '~' && p[1] == 'C') {
-            code[0] = p[2];
-            code[1] = p[3];
-            code[2] = '\0';
-            p += 4;
-            if (n != 0) {
-                out[n] = '\0';
-                flfntFontPuts(out);
-                n = 0;
-                out[0] = '\0';
-                flfntSetPos(flfntGetPosX(), y);
-            }
-            flfntSetPaletteColor(atoi(code));
-        } else if (*p == '\n') {
-            p++;
-            if (n != 0) {
-                out[n] = '\0';
-                flfntFontPuts(out);
-                n = 0;
-                out[0] = '\0';
-            }
-            y += line_h;
-            flfntSetPos(x, y);
         } else {
-            out[n++] = *p++;
+            font_print_single(p, out, n, x, y, line_h);
         }
     }
     if (n != 0) {
