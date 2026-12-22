@@ -36,7 +36,8 @@
  *    the link first (the operand order that puts the model pointer in retail's r4);
  *  - `eft_common_load`: both loops walk an explicit `u8* p` over `ids` (97.07 -> 97.29); retail still orders the saved
  *    registers file r28, i r29, p r30, j r31 where ours puts `file` highest;
- *  - `eft_res_archive_load_callback`: retail hoists the 128-entry `mtctr` count into r18 (one saved register more);
+ *  - `eft_res_archive_load_callback` (99.40): saved-register numbering only: retail keeps `proids` r21, `table` r26, `i` r23;
+ *    ours `i` r21, `proids` r26, `table` r23 (a one-move hill climb over the twelve declarations finds nothing better);
  *  - `eft_res_slot_get`: the search loop's natural exit runs the caller's NULL test (`li r31,0`; `cmpwi`) where
  *    retail returns at once (a jump past the tail); the inline `eft_res_slot_find` scores best of the goto-free
  *    forms (a `found` flag, a `break` plus an index test and the tail moved into the loop all score lower);
@@ -64,7 +65,7 @@
  * FLAGS. eft_res_archive_load_callback: scoped `#pragma optimization_level 4` (96.42 -> 97.65, size equal).
  * SHAPES. `eft_res_files_load` declares its locals in the order the register-allocation simulation (regsim) names (`from_area` before `area`).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: eft_res_archive_load_callback:
- *   scope 0 order `ctrl`, `resource`, `proids`, `table`, `count`, `file`, `names`, `slot`, `mode`, `i`, `j`.
+ *   scope 0 order `ctrl`, `resource`, `slot`, `proids`, `count`, `file`, `names`, `table`, `mode`, `i`, `pos`, `j`, `index` (hill-climbed: 98.44 -> 99.40).
  */
 
 #include "types.h"
@@ -1555,15 +1556,17 @@ extern "C" void eft_res_files_load(EftResFile* file, s32 mode, u32 flags, u8* id
 extern "C" void eft_res_archive_load_callback(char* path, void* data, u32 size, EftFileLoadCtx* ctx) {
     EftControl* ctrl;
     EfResourceManager* resource;
+    EftProSlot* slot;
     u8* proids;
-    u8* table;
     s32 count;
     void* file;
     char** names;
-    EftProSlot* slot;
+    u8* table;
     s32 mode;
     s32 i;
+    u16 pos;
     s32 j;
+    u32 index;
     ctrl = &eft_control;
     table = lbl_806A2D34;
     proids = ctx->proids_0x00;
@@ -1571,8 +1574,6 @@ extern "C" void eft_res_archive_load_callback(char* path, void* data, u32 size, 
     names = ctx->names_0x08;
     count = pack_entry_count(data);
     mode = ctx->mode_0x0C;
-    u16 pos;
-    u32 index;
 
     for (i = 0; i < count; i++) {
         pos = (u16)ctx->first_0x04 + i;

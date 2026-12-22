@@ -15,9 +15,9 @@
  *  - `EftModelCallback::ExecCallbackC` (99.18): register colouring only (the loop counters and the saved copy of `src + 0xC`
  *    take r18-r21 where retail has r20-r23; `b` is r22 against r18, `dst` r23 against r19); 120 declaration orders of
  *    its locals measured, none beats the written one;
- *  - `fn_801156A0`: the model-table row pointer and the type byte swap `r3`/`r4`, plus pool-order differences.
  *   `.data`/`.sdata` are still declared, not emitted.
  *   Relocation names that differ from retail: pool constants, save helpers, `fn_8050131C`/`MTX34Zero`.
+ * SHAPES. `fn_801156A0` reads the tint through a `const _GXColor*` local (`color = *tint`), which puts the type byte in r3 and the row pointer in r4 as retail does.
  * SHAPES. `fn_801156A0` reads the matrix translation `z` (the extra float `mtx34_trans_get_c1` passes in f1) after the x and y adds, as retail loads it.
  * SHAPES. The model object is built with placement `new` over `operator new` (no landing pad, as retail), and its
  *   later stores go through `work->objects[i]` (retail reloads it).  Functions are defined in retail's address order.  u8 area stores take `get_now_areano()` uncast (a `(u8)`
@@ -351,7 +351,8 @@ extern "C" void fn_801156A0(_EFT* self)
         work->models[i]->field_0x28 = self->field_0x24;
         work->models[i]->field_0x2C = self->field_0x28;
         work->models[i]->field_0x30 = self->field_0x2C;
-        color = lbl_805A0258[self->type_0x02];
+        const _GXColor* tint = &lbl_805A0258[self->type_0x02];
+        color = *tint;
         switch (self->type_0x02) {
         case 0:
             setMatColor__6MHcharFUl12_GXChannelID8_GXColorb(work->models[i], 0, GX_COLOR0A0, color, 0);

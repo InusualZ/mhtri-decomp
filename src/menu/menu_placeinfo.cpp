@@ -29,6 +29,8 @@
  *   `em003_call_se_ids`.
  * SHAPES. `lb_community_list_draw`/`_ex_draw` pick the row colour with `if (full) color = 0x646464FF; else color = -1;` (the
  *   default-then-override spelling loads the -1 ahead of the two counts; 97.4 -> 98.9 %).
+ * SHAPES. `lb_city_filter_list_draw` assigns the title id to a `u16` local in an if/else, which keeps retail's `clrlwi r4,r4,16` after the join
+ *   (a ternary argument, a `(u16)` cast and `s32`/`u32`/`u16` initialised locals fold it away).
  * SHAPES. `lb_city_timer_draw` takes the two pen coordinates as `s32` locals before `font_locate` (retail narrows them at the
  *   call); `place_model_area_load` indexes the lobby's slot ids through a local `idx = i + first`.
  * FLAGS. lb_city_select_draw takes a scoped `#pragma opt_loop_invariants off`.
@@ -65,8 +67,8 @@
  *    before it (regsim: best declaration order 12 of 19 saved registers).
  *  - `lb_city_timer_draw`: retail extends both `font_locate` coordinates after the second `fctiwz`; ours extends the
  *    first at once (`(s32)` casts: worse).
- *  - `lb_city_filter_list_draw`: retail clears the title id with `clrlwi r4,r4,16` after the ternary; ours omits it
- *    (`(u16)` cast, an `s32`/`u16` local: no change).
+ *  - `lb_city_filter_list_draw` (99.20): register colouring of `text_x`/`y`/`cursor`/`flags` (r27/r26/r23/r22 against retail's
+ *    r23/r22/r26/r27); a hill climb over the ten declarations found no better order.
  *  - `lb_community_*_draw`: register colouring.
  *  - `placeinfo_world_draw`: giving the port its own data pointer and initializing plots after it
  *    restores the farm counter and plot count. Three words use r23 for the ship data instead of r25.
@@ -1530,8 +1532,14 @@ void lb_city_filter_list_draw(LbCitySelectWork* work, bool active) {
     u32 flags;
     s32 color;
     s8* text;
+    u16 title;
 
-    x = put_frame_dialog_title(0x14, 0x68, 0x12C, 0x114, 0x505070FF, 0, 0, (s8*)LbStr(0, kind == 1 ? 0x278 : 0x271), 4);
+    if (kind == 1) {
+        title = 0x278;
+    } else {
+        title = 0x271;
+    }
+    x = put_frame_dialog_title(0x14, 0x68, 0x12C, 0x114, 0x505070FF, 0, 0, (s8*)LbStr(0, title), 4);
     lb_page_arrow_put((s16)(x + 0xAA), 0x5E, work->list_page_0x1318, work->list_pages_0x131A,
                       work->arrow_moved_0x008, active);
     text_x = x + 0x1E;

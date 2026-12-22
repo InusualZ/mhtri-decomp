@@ -280,7 +280,7 @@ size_bytes,unit,function,match_percent,address
 420,lobby/fn_80212810,lb_kakou_weapon_flags_get,99.8095,0x80214134
 420,lobby/lb_quest_screen,note_trade_open,96.5238,0x803A5100
 424,BTE/uusb_ppc,uusb_evt_read_cback,99.0094,0x80479790
-424,menu/menu_placeinfo,lb_city_filter_list_draw,98.2547,0x80439BF0
+424,menu/menu_placeinfo,lb_city_filter_list_draw,99.198,0x80439BF0
 428,Pl/pl_act,pl_target_lock_ck,98.0841,0x8027A340
 428,light/light,light_init__Fv,99.5794,0x802BF284
 432,enemy/em_prog_support,chat_log_lines_draw,98.6574,0x803840F4
@@ -466,7 +466,7 @@ size_bytes,unit,function,match_percent,address
 728,ef/eft_slot,eft_slot_linked_state_change,99.4231,0x8034782C
 728,lobby/lb_pane_ui,lobby_scene_setup_step,92.1154,0x801FB80C
 728,menu/menu_placeinfo,lb_community_list_draw,99.1483,0x80439290
-732,ef/eft_res,eft_res_archive_load_callback,98.4426,0x800F8358
+732,ef/eft_res,eft_res_archive_load_callback,99.3989,0x800F8358
 732,g3d/g3d_calcview,mtx34_calc_billboard_y_persp,99.8907,0x80070134
 732,homebutton/hbm_text_panel,hbmPanelFindLineOverflow,99.8033,0x8054E52C
 732,homebutton/tiHKBManager,hkbChannelUpdate,98.5246,0x8056C978
@@ -563,7 +563,6 @@ size_bytes,unit,function,match_percent,address
 924,menu/menu_placeinfo,lb_city_member_list_draw,96.5801,0x80438DBC
 924,mh3_pad,pad_wpad_init,99.2641,0x80041AA4
 932,Network/network_pat_control,layoutTextRuns,96.0944,0x804309E8
-932,ef/eft022_fx,fn_801156A0,99.7854,0x801156A0
 952,sound/fn_800F2A94,snd_quest_frame_end,98.8235,0x800F3F98
 956,Pl/pl_coll,hit_ground_comon__FPQ34nw4r4math4VEC3UcP8LandDataPfUlUsPfPfP15_HIT_TENJO_DATA,98.7238,0x80291CD0
 960,Pl/pl_act,pl_status_sheet_get,99.9167,0x80270F50
