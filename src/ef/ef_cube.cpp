@@ -16,9 +16,8 @@
  *   `ef_cube_f32_percent`, `ef_cube_f64_int_bias`, `ef_cube_f32_min_size`, `ef_cube_f32_pi`, `ef_cube_f32_pi_epsilon`,
  *   `ef_cube_f32_minus_one`.
  * RESIDUALS.
- *  - `Emission`: the spiral's `dir = 0` is scheduled before the `n % 2` test where retail sets it after (tried: a
- *    ternary, if/else); the side faces' row counter takes r18 where retail's takes r23 (tried: reusing the spiral's
- *    `i`, the counter declarations' orders by hill climb).
+ *  - `Emission`: MWCC schedules the bottom spiral's `dir = 0` before the signed parity calculation.
+ *    Retail schedules it between the comparison and the branch (+0x498 through +0x4A8).
  *  - flipcheck: `.text` only (`.data`, `.sdata2`, extab and extabindex are byte-identical).
  * SHAPES. The function is `nw4r::ef::EmitterFormCube::Emission` (declared in `ef/ef_emform.h`; this unit defines the key
  *   function, so the class's table is emitted here, after the strings).  The particle manager's spawn is its
@@ -27,8 +26,8 @@
  * SHAPES. The strings are global definitions in retail's order; `-pool off` (configure.py) gives each its own
  *   `lis`/`addi`.
  * SHAPES. The float constants are literals, pooled in creation order with the `(f32)int` bias after
- *   `ef_cube_emit`'s; MWCC hoists them out of the loops as retail does.  The three spiral/ring blocks
- *   declare their own counters in the order that reproduces retail's register assignment.
+ *   `ef_cube_emit`'s; MWCC hoists them out of the loops as retail does. Declaring the side-face counters in
+ *   the even-grid scope, with the inner counter first, puts the row counter in retail's r23.
  */
 
 #include "types.h"
@@ -190,6 +189,9 @@ void nw4r::ef::EmitterFormCube::Emission(EfWork* em, ParticleManager* pm, int n,
 
     if (flags & 0x20000) {
         f32 step = 2.0f / (f32)(int)(n + 1);
+        int k;
+        int j;
+
         {
             int i;
             int col;
@@ -281,9 +283,6 @@ void nw4r::ef::EmitterFormCube::Emission(EfWork* em, ParticleManager* pm, int n,
         }
 
         {
-            int j;
-            int k;
-
             /* The four side faces, one ring per row from the bottom up. */
             for (j = 1; j <= (int)n; j++) {
                 f32 v = (f32)j * step - 1.0f;
