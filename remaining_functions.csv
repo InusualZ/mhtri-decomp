@@ -198,7 +198,6 @@ size_bytes,unit,function,match_percent,address
 432,enemy/em_prog_support,chat_log_lines_draw,98.6574,0x803840F4
 432,homebutton/hbm_text_panel,hbmPanelPrepareGlyph,99.6296,0x80547114
 436,BTE/btm_inq,BTM_StartInquiry,97.4771,0x80485078
-436,WUD/wud,RemovePatchCallback,98.6239,0x804FDCE0
 440,lobby/fn_802FA9A0,lb_kujira_day_step,99.9091,0x802FF2C0
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
 444,homebutton/hbm_text_panel,hbmPanelFindLink,98.6487,0x80546BDC
@@ -281,7 +280,6 @@ size_bytes,unit,function,match_percent,address
 592,fn_8004CAD8,lobby_friend_list_sort,99.0203,0x8004ED4C
 592,homebutton/hbm_text_panel,hbmPanelSetWordWrap,99.527,0x8054F18C
 592,menu/menu_combo,menu_equip_panel_draw,97.2230,0x8031B080
-596,WUD/wud,WUDiPatchWriteCallback,98.5906,0x804FDA80
 596,enemy/em_act_step,em_act_face_away,97.6711,0x8032C9D8
 600,menu/menu_item,menu_slot_panel_draw,98.6667,0x802A26F4
 600,stage/stg_w,stage_area_load,96.9867,0x802AE5C0

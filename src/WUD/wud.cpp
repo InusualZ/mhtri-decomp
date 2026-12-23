@@ -107,8 +107,9 @@
  *   last remote record before decrementing the registered count.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: WUDiInsertWbcNode: hoisted `node`,
  *   `other`, `head`, `cur` | : hoisted `history`.
- * SHAPES.    `RemovePatchCallback` (the inlined patch write computes its chunk from `wudPatchSent` after clearing it),
- *            `WUDiPatchWriteCallback` (the record count is a `?:`) and the `wudClearDevInfos` inline follow
+ * SHAPES.    `RemovePatchCallback` and `WUDiPatchWriteCallback` share the inline `wudWritePatch` (name is a GUESS; a
+ *            `u8` length from a `?:`, the address written by a four-pass shift loop).  It, `WUDiPatchWriteCallback`'s record
+ *            count (a `?:`) and the `wudClearDevInfos` inline follow
  *            robojumper/sdk_2009-12-11 19e2ec48d61a source/wpad/WUD.c (no licence, owner-approved 2026-12-23).
  */
 
@@ -2301,15 +2302,30 @@ void WUDiPatchRecordCallback(s32 result)
     BTM_VendorSpecificCommand(0xFC4F, size + 1, batch, WUDiPatchRecordCallback);
 }
 
+/* Sends the next 0xFB bytes (at most) of the patch code to the controller's RAM. */
+/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WUD.c __wudWritePatch (no licence;
+ * owner-approved 2026-12-23). */
+static inline void wudWritePatch(void)
+{
+    u8 command[4 + 0xFB];
+    s32 i;
+    u8 length = (wudPatchLength - wudPatchSent < 0xFB) ? wudPatchLength - wudPatchSent : 0xFB;
+
+    for (i = 0; i < 4; i++) {
+        command[i] = (wudPatchAddress + wudPatchSent) >> (i * 8);
+    }
+    for (i = 0; i < length; i++) {
+        command[4 + i] = wudPatchImage[8 + wudPatchSent + i];
+    }
+    wudPatchSent += length;
+    WUDiDebugPrint("Download the patch codes [%d]\n", wudPatchSent);
+    BTM_VendorSpecificCommand(0xFC4C, length + 4, command, WUDiPatchWriteCallback);
+}
+
 /* Writes the next block of the patch code to the controller's RAM, then starts the record stream once the code is all sent. */
 void WUDiPatchWriteCallback(s32 result)
 {
     u8 batch[0x100];
-    u8 command[4 + 0xFB];
-    u8 chunk;
-    s32 length;
-    s32 i;
-    u32 address;
 
     if (result != 0) {
         if (wudPatchLength == wudPatchSent) {
@@ -2329,22 +2345,7 @@ void WUDiPatchWriteCallback(s32 result)
             BTM_VendorSpecificCommand(0xFC4F, size + 1, batch, WUDiPatchRecordCallback);
             return;
         }
-        length = 0xFB;
-        if (wudPatchLength - wudPatchSent < 0xFB) {
-            length = wudPatchLength - wudPatchSent;
-        }
-        chunk = length;
-        address = wudPatchAddress + wudPatchSent;
-        command[0] = address;
-        command[1] = address >> 8;
-        command[2] = address >> 16;
-        command[3] = address >> 24;
-        for (i = 0; i < chunk; i++) {
-            command[4 + i] = wudPatchImage[8 + wudPatchSent + i];
-        }
-        wudPatchSent += chunk;
-        WUDiDebugPrint("Download the patch codes [%d]\n", wudPatchSent);
-        BTM_VendorSpecificCommand(0xFC4C, chunk + 4, command, WUDiPatchWriteCallback);
+        wudWritePatch();
         return;
     }
     WUDiDebugPrint("Reset again!\n");
@@ -2352,28 +2353,15 @@ void WUDiPatchWriteCallback(s32 result)
 }
 
 /* Starts the patch code download after the controller acknowledged the patch removal. */
-/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WUD.c __wudRemovePatchCallback and
- * __wudWritePatch, inlined (no licence; owner-approved 2026-12-23). */
+/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WUD.c __wudRemovePatchCallback (no
+ * licence; owner-approved 2026-12-23). */
 void RemovePatchCallback(s32 result)
 {
-    u8 command[4 + 0xFB];
-    u8 chunk;
-    s32 i;
 
     WUDiDebugPrint("RemovePatch Callback\n");
     if (result != 0) {
         wudPatchSent = 0;
-        chunk = (wudPatchLength - wudPatchSent < 0xFB) ? wudPatchLength - wudPatchSent : 0xFB;
-        command[0] = wudPatchAddress;
-        command[1] = wudPatchAddress >> 8;
-        command[2] = wudPatchAddress >> 16;
-        command[3] = wudPatchAddress >> 24;
-        for (i = 0; i < chunk; i++) {
-            command[4 + i] = wudPatchImage[8 + wudPatchSent + i];
-        }
-        wudPatchSent += chunk;
-        WUDiDebugPrint("Download the patch codes [%d]\n", chunk);
-        BTM_VendorSpecificCommand(0xFC4C, chunk + 4, command, WUDiPatchWriteCallback);
+        wudWritePatch();
         return;
     }
     WUDiDebugPrint("Reset again!\n");
