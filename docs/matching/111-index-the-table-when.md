@@ -69,3 +69,7 @@ orders had failed.
 
 `pl_input_button_hold_count` (Pl/pl_act, 98.84 -> 100 %): `mask = &pl_input_button_masks[i]` in the body. Retail colours the pointer
 after a `base + i` temporary, which a stepped pointer never gives.
+
+**Large functions too.** `wpadAccCalibrationReadDone` (WPAD/WPADHIDParser, 93.90 -> 100 %): `data[offset + N]` instead of a
+`raw = &data[offset]` local, which hid that retail keeps `offset` live across a call. `g3d_calc_view_lc_dma` (g3d/g3d_calcview,
+98.43 -> 99.03 %): each batch is stored at `&pViewPosMtxArray[base]` instead of through pointers stepped by 40.
