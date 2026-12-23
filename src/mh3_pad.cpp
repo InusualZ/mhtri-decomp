@@ -31,18 +31,19 @@
  * FLAGS. `pad_wpad_read` uses scoped optimization level 4, `opt_lifetimes off` and `opt_common_subs off`.
  *   Retail reloads the Psw base between device blocks and reuses one channel stride multiply.
  * FLAGS. `kpad_obj_copy` copies the pointer centre through an 8-byte word struct (retail pairs the two GPR loads); a `Vec2` assignment copies through `lfs`/`stfs`.
- * RESIDUALS. lang_index_set: the frontend emits `add base, idx*2` (dump 03 `add r38,r37,r35`, base first) where retail adds the index first;
- *   `+`, `(u32)` integer and index-first spellings compile to the same object.  kpad_obj_copy: the copy of `center` goes through
+ * FLAGS. `pad_acc_y_delta`/`pad_fs_acc_y_delta` take a scoped `#pragma opt_propagation off`: retail forms the previous
+ *   sample's address first and loads the current sample first.
+ * SHAPES. `lang_select_table` is a flat byte table indexed `language * LANG_SELECT_COLUMNS + column`: retail adds the
+ *   scaled index before the base, which an index into an array of row structs does not (it adds the base first).
+ * RESIDUALS. kpad_obj_copy: the copy of `center` goes through
  *   `u32` words (retail's lwz/lwz/stw/stw); retail loads both words before the stores, this unit's dump has no scheduling pass
  *   and `#pragma scheduling on` lowers the row (-25 B).
  * RESIDUALS. `pad_records_construct`/`player_pad_construct`/`pad_fs_block_construct` are byte-identical plain
  *   functions standing for MWCC's static initialiser and the PlayerPad / Nunchuk-block constructors (a class
  *   `PlayerPad` whose +0xFC block holds 32 constructed VEC3s cannot be expressed in the flat header layout its 150
  *   consumers use), so the `.ctors` word (0x8056F2C4) that points at the initialiser is not emitted.
- *   Register allocation or scheduling only: `pad_acc_y_delta`/`pad_fs_acc_y_delta` (r3/r4 swapped for the two sample pointers),
- *   `stage_map_set` (the flush size's constant is formed before `lbl_807947C0` loads), `pad_wpad_init`,
- *   `kpad_pointer_read` (colouring), `lang_index_set` (`add` operand
- *   order).  `kpad_pointer_read`: all six
+ *   Register allocation or scheduling only: `stage_map_set` (the flush size's constant is formed before `lbl_807947C0` loads), `pad_wpad_init`,
+ *   `kpad_pointer_read` (colouring).  `kpad_pointer_read`: all six
  *   declaration orders measure equal; naming `&kpad_work` as `kp` at function scope measures worse.
  *   `pad_fs_stick_read`: retail keeps the two stick values in
  *   saved registers and re-extends them at every use; ours spills the one-element `s32` arrays to the stack (`s16` arrays and `s32`/`s16` scalars measure worse).
@@ -243,11 +244,9 @@ typedef struct PadOutEntry {
     /* +0x02 */ u16 mask;
 } PadOutEntry;
 
-/* One row of `lang_select_table` per console language: the strap image and the message language. size: 0x2 */
-typedef struct LangSelect {
-    /* +0x00 */ u8 strap;
-    /* +0x01 */ u8 lang;
-} LangSelect;
+/* The columns of a `lang_select_table` row (one row per console language): the strap image and the message
+ * language. */
+enum LangSelectColumn { LANG_SELECT_STRAP, LANG_SELECT_LANG, LANG_SELECT_COLUMNS };
 
 /* Swaps the two bytes of a 16-bit word. */
 #define LZ16_SWAP(v) ((u16)((((v) >> 8) & 0xFF) | (((v) & 0xFF) << 8)))
@@ -257,7 +256,7 @@ extern char** sdk_link_text_ptr;
 extern u16 mem2_lz_image_a[];
 extern u16 sys_font_lz_image[];
 extern u16 mem2_lz_image_b[];
-extern LangSelect lang_select_table[8];
+extern u8 lang_select_table[8 * LANG_SELECT_COLUMNS];
 extern char* lang_suffix_table[7];
 extern char* strap_tpl_name_table[6];
 extern u16 pad_btn_map_out[16];
@@ -853,18 +852,15 @@ extern "C" void sdk_link_refs(void)
 /* Sets the message-language index from the console language. */
 extern "C" void lang_index_set(void)
 {
-    SystemWork* sys;
-    LangSelect* sel;
+    SystemWork* sys = &system_w;
 
-    sys = &system_w;
-    sel = &lang_select_table[sys->language_0x01];
-    sys->field_0x09 = sel->lang;
+    sys->field_0x09 = lang_select_table[sys->language_0x01 * LANG_SELECT_COLUMNS + LANG_SELECT_LANG];
 }
 
 /* Loads the console language's strap image into its MEM2 slot. */
 extern "C" void strap_tpl_load(void)
 {
-    load_file(strap_tpl_name_table[lang_select_table[system_w.language_0x01].strap], 0x90F49000, 0x65000);
+    load_file(strap_tpl_name_table[lang_select_table[system_w.language_0x01 * LANG_SELECT_COLUMNS + LANG_SELECT_STRAP]], 0x90F49000, 0x65000);
 }
 
 /* Copies `name` into `out` with the language suffix before its extension. */
@@ -1999,6 +1995,8 @@ extern "C" void pad_fs_acc_hist_get(s32 chan, VEC3* out, u8 count)
     }
 }
 
+#pragma push
+#pragma opt_propagation off
 /* Returns how far the remote's Y acceleration moved since the previous frame. */
 extern "C" s32 pad_acc_y_delta(s32 chan)
 {
@@ -2010,15 +2008,18 @@ extern "C" s32 pad_acc_y_delta(s32 chan)
 
     fsb = &Psw[chan].fs_block;
     idx = fsb->index;
-    cur = &fsb->acc_ring[1][idx];
     prev = &fsb->acc_ring[1][(idx - 1) & 0xF];
-    delta = prev->y - cur->y;
+    cur = &fsb->acc_ring[1][idx];
+    delta = cur->y - prev->y;
     if (delta < 0.0f) {
         delta = -delta;
     }
     return delta;
 }
+#pragma pop
 
+#pragma push
+#pragma opt_propagation off
 /* Returns how far the Nunchuk's Y acceleration moved since the previous frame. */
 extern "C" s32 pad_fs_acc_y_delta(s32 chan)
 {
@@ -2030,14 +2031,15 @@ extern "C" s32 pad_fs_acc_y_delta(s32 chan)
 
     fsb = &Psw[chan].fs_block;
     idx = fsb->index;
-    cur = &fsb->acc_ring[0][idx];
     prev = &fsb->acc_ring[0][(idx - 1) & 0xF];
-    delta = prev->y - cur->y;
+    cur = &fsb->acc_ring[0][idx];
+    delta = cur->y - prev->y;
     if (delta < 0.0f) {
         delta = -delta;
     }
     return delta;
 }
+#pragma pop
 
 /* Feeds the pointer the samples channel 0 buffered since the last frame (Classic Controller or Nunchuk format). */
 extern "C" void kpad_pointer_read(void)

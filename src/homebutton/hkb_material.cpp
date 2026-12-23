@@ -27,7 +27,8 @@
  * SHAPES. ReserveGXMem groups the 4-byte control records before scaling their count. The separate SRT byte
  *   count and the map/stage subtotal reproduce retail's allocation-size calculation.
  * RESIDUALS. Init (0x805313A8): retail copies DefaultBlackColor as one aggregate (four lha, then four sth); src/gx.h
- *   declares GXColorS10::operator= out of line, so the copy here is field by field.
+ *   declares GXColorS10::operator= out of line, so the copy here is field by field.  Without that member declaration
+ *   (a POD colour) `mTevCols[0] = DefaultBlackColor;` matches the row; `g3d/g3d_resmat.cpp` defines the member.
  *   SetupGX (0x805323D4): two saved registers swap in the TEV-stage loop (r26 / r31).
  *   Flip blockers: .text differs from +0x304. Retail emits the AnimationLinkList constructor before the
  *   Material constructor and the copy operators before the templates. Some calls still resolve to different

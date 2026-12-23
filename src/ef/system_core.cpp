@@ -58,7 +58,8 @@
  *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset;
  *  - `loading_disp_draw`: the sprite loop's float registers (retail's `spr_w`/`spr_h` pair sits in f26/f27, ours f29/f30;
  *    a 120-order hill climb over the float declarations found no better order);
- *  - `resident_file_load`, `move_work_kind_alloc`: register colouring only.
+ *  - `move_work_kind_alloc`: register colouring only.
+ *   SHAPES. `resident_file_load` assigns the address in one chain (`u32 file = system_w.field_0x880 = ...`).
  *   SHAPES. `snd_se_level_set`/`movie_playing_ck` are cast views: retail sign-extends the SE level (an `s16`
  *   parameter; the owner's callers pass `s32`) and compares the movie test's result whole (its owner returns `u8`).
  *   The range tests in `loading_disp_draw`
@@ -1276,9 +1277,8 @@ extern "C" __declspec(export) u32 fn_800CFBE0(void) {
 
 /* 0x800CFBF0 (0x74): Loads the resident file into the top 0xA900 bytes of the +0x4C region and binds it. */
 extern "C" void resident_file_load(void) {
-    u32 file = system_w.field_0x4c + system_w.field_0x50 - 0xA900;
+    u32 file = system_w.field_0x880 = system_w.field_0x4c + system_w.field_0x50 - 0xA900;
 
-    system_w.field_0x880 = file;
     load_file(sys_resident_path, file, 0xA900);
     tex_slot_free(0, 5);
     tex_palette_bind((TPLPalette*)file, 0);

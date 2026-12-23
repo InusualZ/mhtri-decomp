@@ -27,7 +27,10 @@
  * FLAGS. `pl_rig_model_setup` takes a scoped `#pragma opt_lifetimes off` (same size, raises its row).
  * SHAPES. The kind 0 and 3 motion gates select between two u8 constants after testing for zero.
  *   MWCC emits cntlzw, srwi and addi without narrowing the result again on return.
- * RESIDUALS. res_ofs_ptr_get: retail branches `beq` over `add; blr` (28 B) where ours hoists the `add` and returns with `bnelr` (24 B); `!=` form, ternary, a result local and `optimization_level 1/2` do not reach it.
+ * SHAPES. `res_ofs_ptr_get` holds the base in a `u8*` local and returns from both arms of `if (offset != 0)`: with a
+ *   `u32` base MWCC hoists the `add` over the test and returns with `bnelr`.
+ * SHAPES. `lb_ship_order_commit` builds the price in an `s32 cost` (`cost = price; cost *= voyages;`): the product then
+ *   stays in the argument register for the `neg`.
  * RESIDUALS. pl_rig_slot_node_map: the `own`/`body` ResNode temporaries take the stack words 0x0C/0x08 where retail has 0x08/0x0C (a
  *   stack-slot order, not a colouring choice; the declaration orders measured the same).
  * RESIDUALS.
@@ -56,8 +59,6 @@
  *    `pl_rig_scn_mdl`, and `pl_rig_model_setup` sets `i = 0` before taking the model's `ResMdl`; the rest is register
  *    colouring (`pl_rig_weapon_load` is 100 %: its file assign, material compare and node copy are `static inline`
  *    helpers, which is what puts their locals' stack slots below the function's own);
- *  - `res_ofs_ptr_get`: retail branches over the add (`beq`), ours returns early (`bnelr`; `!=`-first and ternary
- *    spellings reverse the blocks, -O1/-O2 and `opt_dead_code`/`opt_lifetimes`/`opt_propagation off` do not help);
  *  - `pl_rig_hair_parts_map`/`pl_rig_face_parts_map`: the part loops are `for` loops (a `do`/`while` keeps a
  *    `clrlwi` before the bottom test); the hair map's counters are coloured apart (-O4 and the face map's declaration
  *    order measure lower);
@@ -71,8 +72,6 @@
  *   g3d header defines it inline; retail references it), one extab/extabindex entry more than retail.
  *   `pl_rig_hair_style_tbls`/`pl_rig_face_style_tbls` (.sdata 0x807922B0/0x807922B8) lie outside every registered
  *   range (`unsplit/pl_rig_style.h`).
- * RESIDUALS. lb_ship_order_commit: regsim EXACT for the saved set; the mullw result vreg (r37) is r0 in ours and r3
- *            in retail and is not a regsim target.
  * RESIDUALS. pl_rig_model_color_set: regsim's EXACT plan gives the `slot * 2` index temp (@5396) its own local, kept
  *            in saved r30 across the first setMatColor; the 2-D `color_mat_0x9CD[slot]` indexing has no source
  *            spelling that names it.
@@ -509,9 +508,13 @@ void lb_box_screen_close(void)
 /* 0x8022081C (0x8C): Sends the edited order: pays for it, takes the two items and stores the order on its ship. */
 void lb_ship_order_commit(LbShipWork* work, LbShipBlock* trade)
 {
+    s32 cost;
+
     work->order_0x04C.voyages_seen_0x05 = work->order_0x04C.voyages_0x04;
     eft052_page_count_add(work->order_0x04C.item_0x00, 1);
-    userdata_zenny_add(-(work->price_0x046 * work->order_0x04C.voyages_0x04));
+    cost = work->price_0x046;
+    cost *= work->order_0x04C.voyages_0x04;
+    userdata_zenny_add(-cost);
     eft052_page_count_add(work->order_0x04C.bonus_0x02, 1);
     work->order_0x04C.seed_0x06 = ran_suu(1);
     lb_ship_order_copy(&trade->orders_0x04[work->ship_0x02E], &work->order_0x04C);
@@ -2134,12 +2137,13 @@ const char* res_mat_name_get(const nw4r::g3d::ResMat* mat)
 /* 0x802235E0 (0x1C): The address `offset` bytes past the block `*base` points at, NULL for a zero offset. */
 const void* res_ofs_ptr_get(const u32* base, s32 offset)
 {
-    u32 addr = *base;
+    u8* addr = (u8*)*base;
 
-    if (offset == 0) {
+    if (offset != 0) {
+        return addr + offset;
+    } else {
         return 0;
     }
-    return (const u8*)addr + offset;
 }
 
 /* 0x802235FC (0x5C): Dyes model `slot` with palette entry `index`. */

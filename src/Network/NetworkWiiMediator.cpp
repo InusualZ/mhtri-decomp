@@ -42,8 +42,6 @@
  *  - `filterReflectText`: same size and instruction stream; the callee-saved registers are coloured differently
  *    (retail keeps `self`/`text` in r15/r16 and `found` in r25), and retail re-adds `k + n` for the two boundary
  *    loops' tests where MWCC strength-reduces it into its own register (declaration orders tried);
- *  - `postMediatorRecord`: retail keeps an `ori r3,r3,0` copy of the first filter result before testing it (a
- *    `bool` local, a `(u32)` cast and a conditional spelling tried);
  *  - `parseReflectPacket`: retail stores the copied bytes (`out[0] = in[0]`, `out[0] = c`) without the `extsb` ours
  *    keeps under `peephole off`, and re-reads `in[1]` after the `out[0]` store (`peephole on`, `u8*`/`const u8*`
  *    parameters and a `char` `c` tried: each trades one `extsb` for another or a `clrlwi`);
@@ -52,6 +50,8 @@
  *    `pushTransferRecord`: r29-r31 permuted; `setGameInfo2d1c`: the title length in r29 where retail reuses r28;
  *  - `.data`: MWCC names the jump tables anonymously while the map calls them `jumptable_806024B8` (177 entries),
  *    `jumptable_8060277C` (10), `jumptable_806027A4` (32), so objdiff reports their relocations unpaired.
+ * SHAPES. `postMediatorRecord` ORs both filter results into a `bool found = false` with `|=`: the first `|=` is retail's
+ *   `ori r3,r3,0` before the test.
  * SHAPES. `NetworkMediator` (table 0x80602978: destructor 0x804136D0, a pure `update`) and `NetworkWiiMediator :
  *   NetworkMediator` (table 0x80602968: destructor 0x80413724, `update` 0x804138EC) are emitted here (rule 10), with
  *   `PatTerms` (`menu/PatTerms.h`) as the member at +0x6DD8.
@@ -1507,10 +1507,11 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
 /* 0x80415FAC (0x74): whether `record` holds a word of the first or the second filter table (each pass masks it). */
 s32 postMediatorRecord(NetworkWiiMediator* self, u8* record)
 {
-    s32 found;
+    bool found = false;
 
-    found = filterReflectText(self, (char*)record, 0) != 0;
-    return (found | filterReflectText(self, (char*)record, 2)) != 0;
+    found |= filterReflectText(self, (char*)record, 0);
+    found |= filterReflectText(self, (char*)record, 2);
+    return found;
 }
 
 /* 0x80416020 (0x8): filters `text` against the single-line table. */

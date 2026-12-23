@@ -22,8 +22,8 @@
  *            inlined searches, restoring four address loads and matching retail's 0x464-byte size.
  * RESIDUALS. hbmKanaToggleDakuten differs in 16 instruction words. The inlined searches initialise their table
  *            pointers before their counters, and one small-kana search carries its pointer in r31 instead of r28.
- * RESIDUALS. hbmHermite: same 20-instruction sequence, but retail keeps the quotient in f1 (`fdivs f1,f8,f0`) where
- *            ours uses f0, which recolours every temporary after it; operand orders and local spellings do not move it.
+ * RESIDUALS. hbmHermite: same 20-instruction sequence and retail's quotient register; retail keeps `t + t` in f5 and
+ *            `t * d` in f0 where ours uses f0 and f2.  Named `two_t`/`td` locals and declaration orders measure lower.
  * RESIDUALS. Seam: hbmToFullWidth's local wide-string pair is at 0x80652310/0x80652328, so this TU's .data starts there
  *            (homebutton/hbm_value.cpp's claim ends at 0x80652310).  Retail keeps the pair before this unit's tables;
  *            ours emits the function-local literals after them, so the .data section scores below 100 on order only.
@@ -345,13 +345,11 @@ s32 hbmCanBreakBefore(u16 c) { (void)c; return 1; }
 f32 hbmHermite(f32 a, f32 b, f32 c, f32 d, f32 e, f32 f, f32 g)
 {
     f32 dt = a - b;
-    f32 de = e - b;
     f32 dv = c - f;
-    f32 t = dt / de;
+    f32 t = dt / (e - b);
     f32 t2 = t * t;
-    f32 two_t = t + t;
     f32 u = t2 - t;
-    return (c + dv * (two_t * u - t2)) - dt * (t * d - ((d + d * u) + g * u));
+    return (c + ((t + t) * u - t2) * dv) - dt * (t * d - ((d + d * u) + g * u));
 }
 
 }

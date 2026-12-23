@@ -57,14 +57,17 @@
  *   stores through such a copy too.  The handshake retry count is a post-increment in the compare.
  *   `wpadDispatchReport` takes its sample slot through the `wpadCurrentSample` inline and declares `level` between `cb`
  *   and `result`; the calibration sums are initialised `sumX = sumY = 0.0f`.
- * RESIDUALS. `wpadReportButtons`, `wpadReportButtonsAccel`: retail zero-extends the channel into the table index
+ * RESIDUALS. `wpadReportButtonsAccel`: retail zero-extends the channel into the table index
  *            (`clrlslwi r,r3,24,2`) where ours scales the raw register (`slwi r,r3,2`); a `(u8)` cast, a `& 0xFF`, a `u32`
  *            or `u8` local and a table pointer measure equal or lower.
  * RESIDUALS. mwcc-debugger dump, `wpadReportButtonsDpd10Ext9`: regsim 4/4 callee-saved, 4/4 volatile (EXACT);
  *            first divergence insn 14: retail `lbz r0, 0x2(r4)` vs ours `lbz r6, 0x2(r4)`
  * FLAGS. wpadReportReadData: scoped `#pragma opt_dead_assignments off` (98.74 -> 98.81, size equal).
- * FLAGS. `wpadReportButtons` and `wpadReportButtonsAccel` take a scoped `#pragma optimization_level 1`: retail loads the
- *   control block before the button mask, which the default scheduling places after it.
+ * FLAGS. `wpadReportButtons` takes a scoped `#pragma scheduling 603`: retail zero-extends the channel (`clrlslwi`) and
+ *   loads the control block before the button mask (the default model masks first; `optimization_level 1` drops the
+ *   extension).
+ * FLAGS. `wpadReportButtonsAccel` takes a scoped `#pragma optimization_level 1`: retail loads the control block before
+ *   the button mask (`scheduling 603` measures lower here, 89.97 against 99.08).
  * FLAGS. `wpadReportButtonsAccelExt16` takes a scoped `#pragma opt_dead_assignments off`.
  */
 
@@ -1442,7 +1445,8 @@ void wpadReportInterleavedB(u8 chan, u8* report, WPADSample* sample)
     OSRestoreInterrupts(level);
 }
 
-#pragma optimization_level 1
+#pragma push
+#pragma scheduling 603
 /* Decodes the report-0x30 payload: the button word only. */
 void wpadReportButtons(u8 chan, u8* report, WPADSample* sample)
 {
@@ -1458,6 +1462,9 @@ void wpadReportButtons(u8 chan, u8* report, WPADSample* sample)
     cb->flags.buttonByteTopBit = (report[1] >> 7) & 1;
 }
 
+#pragma pop
+
+#pragma optimization_level 1
 /* Decodes the report-0x31 payload: the button word and the remote's accelerometer, relative to its zero point. */
 void wpadReportButtonsAccel(u8 chan, u8* report, WPADSample* sample)
 {

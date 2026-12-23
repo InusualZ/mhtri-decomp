@@ -17,9 +17,7 @@
  *   retry `c = 2` jumps into the else branch's `li r30,2`: a cross-jump into another branch, idea 213),
  *   em_stat_level_pick (retail reloads `weight` in both roll loops (the `s16` arena counter gives the dead increment);
  *   `opt_common_subs off` gives the reloads but loses the hoisted `variant * 4`: 89.7 against 91.4; the plan-1
- *   declaration order with the block locals hoisted measures lower),
- *   emc_status_report (`clrlwi r4,r7` /
- *   `extsb r4,r4` where ours narrows through r0).
+ *   declaration order with the block locals hoisted measures lower).
  *  - flipcheck: `.bss` 2 and `.sdata2` 4 tail-padding bytes short of the claim; `.text` 16 bytes long (the rows above).
  *  - `EmUserDataObj` is `enemy/fn_80138074.cpp`'s `ResUserDataAc` (two definitions until that unit exports it).
  * SHAPES. `#pragma peephole off` and `#pragma pool_data off` over the bodies; `optimization_level 4` on
@@ -30,6 +28,8 @@
  *   of ENEMY_WORK.h/ENEMY_MINI_WORK.h.  The record constructors are `inline` under
  *   `#pragma dont_inline on` so MWCC emits the implicit `EmcWork` ctor and the member ctors as weak functions after
  *   `__sinit_\enemy_control_cpp`.
+ * SHAPES. emc_status_report passes the stored `status_0xD9C.area_slot_0x06` back to the spawn-record search: the
+ *   read-back is retail's `clrlwi r4,r7` / `extsb r4,r4`.
  * SHAPES. emc_event_hold_release: every local sits at function scope in regsim's plan order, and every access indexes
  *   `emc_event_hold.rec[n]` (a hold-record pointer local swaps the table base and the pointer in r5/r6).
  * RESIDUALS. mwcc-debugger dump, `emc_joint_cache_fill`: regsim 4/4 callee-saved, 9/10 volatile, best plan cost 0;
@@ -1966,7 +1966,7 @@ void emc_status_report(u16 enemy_id, u8 phase, u8 step, u8 kind, s8 area_slot) {
     emc_work.status_0xD9C.step = step;
     emc_work.status_0xD9C.kind = kind;
     emc_work.status_0xD9C.area_slot_0x06 = area_slot;
-    rec = quest_spawn_rec_find_in(enemy_id, (s8)(u8)area_slot);
+    rec = quest_spawn_rec_find_in(enemy_id, emc_work.status_0xD9C.area_slot_0x06);
     if (rec != NULL) {
         emc_work.status_0xD9C.value_0x07 = rec->count_0x4;
     }

@@ -91,9 +91,8 @@
  * FLAGS. em_fly_step takes a scoped `#pragma optimization_level 4`.
  * FLAGS. em_delay_act_set and em_delay_act_tick take a scoped `#pragma opt_propagation off` with a one-slot `for` over the record
  *   index (retail keeps index 0 as `li r0,0; mulli` and adds 0xaf0 separately; em_delay_act_tick 100 %).
- * RESIDUALS. em_mot_speed_set: dump 03 `fmuls f1,f33,f32` multiplies the f32 parameter directly; retail's `frsp` + swapped operands is an `f64`
- *   parameter, which the 29-unit prototype (`enemy/em_mot_speed_set.h`) does not allow: an `f64` prototype (owner header, `unsplit/enemy.h`, em007_act's externs)
- *   gives the row 69 % and widens the float constants of about 120 callers to doubles.
+ * SHAPES. `em_mot_speed_set` multiplies by the stored field (`self->field_0x7BC * self->field_0x7C4`): the read-back
+ *   gives retail's `frsp` of the parameter after the `stfs`.
  * SHAPES. `em_part_spot_nearest_get` reads the `s8` record count into an `s8 n` (the loop tests `i < n`; a `u8` copy or an `s32 count` loses the retail `extsb`) and keeps `want` a `u8`.
  * SHAPES. `em_stamina_add_capped` halves a hit with `delta *= 0.5f` (the `delta * 0.5f` form puts the constant first in the `fmuls`).
  * SHAPES. `em_area_next_get` reads the neighbour row inside the null test of its address (retail loads it after the test).
@@ -112,9 +111,7 @@
  *  - Remaining register allocation and instruction scheduling differences include shapes known not to
  *    reach retail: `em_delay_act_set` (retail's `li r0,0` + `mulli` index; a one-slot `for`
  *    loop recovers it but not the `add` base; `optimization_level 4` does not change it),
- *    `em_break_part_active_ck` (retail adds the 0x488 base before the loop; a sub-struct pointer local is worse),
- *    `em_mot_speed_set` (retail rounds `speed` with `frsp` before the multiply, as for an `f64` parameter; an
- *    `(f32)(f64)` cast is worse);
+ *    `em_break_part_active_ck` (retail adds the 0x488 base before the loop; a sub-struct pointer local is worse);
  *  - `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get`, `em_key_curve_eval`, `em_max_hp_set`,
  *    `em_stamina_add_capped`: one `fmuls` whose operands retail orders with the callee-saved (or
  *    long-lived) register second where ours puts it first; swapping the source operands, a named `f32` copy,
@@ -6245,7 +6242,7 @@ extern "C" void em_motion_blend_step(_ENEMY_WORK* self, f32 target, f32 step)
 extern "C" void em_mot_speed_set(_ENEMY_WORK* self, f32 speed)
 {
     self->field_0x7C4 = speed;
-    mhchar_motion_speed_set((struct MHchar*)self->char_0x024, self->field_0x7BC * (f32)speed);
+    mhchar_motion_speed_set((struct MHchar*)self->char_0x024, self->field_0x7BC * self->field_0x7C4);
 }
 
 /* 0x8012F8E4 (0x8): returns the model's base scale. */

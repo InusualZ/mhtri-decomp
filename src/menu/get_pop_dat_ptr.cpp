@@ -34,7 +34,6 @@
  *    peephole off; a scoped `peephole on` measures lower), +4 B;
  *  - `lb_room_wpad_step`: `r6`/`r7` swap in the VS slot merge loop (a value temporary and a pointer temporary measure
  *    lower);
- *  - `__sinit_\get_pop_dat_ptr_cpp`: our second load is scheduled before the `li`, retail's after it;
  *  - the rest (`lb_room_slot_release`, `lb_room_box_list_set`,
  *    `lb_pop_peer_*`): register numbering or one scheduling swap.
  *   Data: `.data`, `.sdata`, `.sdata2`, `.sbss`, `.bss` are byte-identical to the target (the definitions sit where
@@ -42,6 +41,8 @@
  *   draws; the tables `lb_room_lock_draw` and `lb_pop_peer_list_draw` read are defined after those draws, which keeps
  *   MWCC from pooling their addresses).  `lb_room_sub_row_sprites` and `lb_item_box_frame_sprites` are one entry
  *   shorter than their runs (the trailing zero is alignment padding in the target).
+ * SHAPES. `eft_em_model_pair_colors` and the two colours it copies are `GXColor`: the static initialiser then loads each
+ *   colour just before its store (two `u32` words load the second one before the array's address is formed).
  * SHAPES. `lb_room_rooms_draw` passes `(u8)sel != 0`; `lb_item_box_rows_draw` spells `(u8)(state + 0xFF) <= 1` for
  *   retail's `addi 0xFF`; `eft_em_model_pair_move` declares its colours after the model block load and sits under
  *   `#pragma fp_contract off` (retail keeps `fmuls`+`fadds`); declaration orders were picked with `permdecl`.
@@ -353,8 +354,8 @@ const struct EmWeightEntry*** pop_item_tbl_9;
 }
 
 /* The two colours of the 0x38 model effect (`.sbss` 0x80794C88), filled by the static initialiser from the white
- * and red colour words of `src/mh3_pad.cpp`. */
-u32 eft_em_model_pair_colors[2] = {eft_color_white, eft_color_red};
+ * and red colours of `src/mh3_pad.cpp`. */
+GXColor eft_em_model_pair_colors[2] = {eft_color_white, eft_color_red};
 
 /* Hands out the ten pop-data pointers. */
 const struct EmWeightEntry**** get_pop_dat_ptr(void)
