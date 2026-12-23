@@ -621,12 +621,8 @@ size_bytes,unit,function,match_percent,address
 1028,lobby/lb_pane_ui,lb_box_top_draw,98.7743,0x801F55B4
 1028,lobby/lb_pane_ui,lb_color_pane_step,99.5914,0x801F39E8
 1032,lobby/lb_pane_ui,lb_color_pane_draw,96.5504,0x801F9CD4
-1040,Pl/pl_act_step,pl_act_step_offhand_gesture,99.9115,0x8024F200
-1040,SEQ/seq,SEQRunAudioFrame,99.2308,0x804DD460
 1040,lobby/lb_pane_ui,lb_dye_pane_step,98.6731,0x801F4804
-1044,lobby/fn_801E0ADC,em007_model_eft_job_draw,99.9425,0x801E2260
-1044,menu/menu_placeinfo,lb_city_select_draw,97.8697,0x80439EF8
-1052,lobby/fn_802FA9A0,eft036_move,99.7719,0x802FAB98
+1044,menu/menu_placeinfo,lb_city_select_draw,97.8736,0x80439EF8
 1056,enemy/em_model,em_pop_rec_step,98.7879,0x803BB920
 1072,Pl/pl_hit,hit_registry_update,99.7201,0x8029A358
 1076,fn_8004CAD8,write_wpad_memory__FUcUc,86.3234,0x8004F620
