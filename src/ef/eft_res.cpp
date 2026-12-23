@@ -40,7 +40,8 @@
  *    ours `i` r21, `proids` r26, `table` r23 (a one-move hill climb over the twelve declarations finds nothing better);
  *  - `eft_res_slot_get`: the search loop's natural exit runs the caller's NULL test (`li r31,0`; `cmpwi`) where
  *    retail returns at once (a jump past the tail); the inline `eft_res_slot_find` scores best of the goto-free
- *    forms (a `found` flag, a `break` plus an index test and the tail moved into the loop all score lower);
+ *    forms (a `found` flag, a `break` plus an index test, the tail moved into the loop, an open-coded `while` 78.51
+ *    and a helper answering `bool` through an out pointer 90.18 all score lower; scoped pragmas do not move it);
  *  - `eft_res_blocks_get`: retail shares one `return NULL` block (after the run-found tail) between its two bound tests;
  *    ours returns inline after the skip loop and after the run loop (two more blocks, +12 B). The tail itself follows
  *    the loops as retail's does (the scan loop `break`s on `run == count` and the outer loop leaves on `*flags == 0`);

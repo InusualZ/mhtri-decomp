@@ -26,7 +26,8 @@
  *    one instruction shorter and re-tests the value; the bodies keep retail's layout.  The `if (0) { case N: }`
  *    spelling 99.66; sub-steps 0/1 merged with sub-step 2's tail repeated 95.81; every tail repeated 92.28.
  *  - `movie_page04_draw`: retail reloads `row->page_kind` after each call in the value switch; MWCC keeps it in a
- *    saved register.
+ *    saved register (`opt_propagation off`, a `static inline` value-draw helper and other spellings of the switch
+ *    operand keep the register; `opt_common_subs off` reloads but loses retail's range compares).
  *  - `movie_page04_draw`, `movie_page04_split_draw`, `movie_page17_draw`, `friend_card_equip_page_draw`,
  *    `friend_card_confirm_draw`: retail clears the loop counter between the table call and the copy of its result
  *    (`bl`, `li i,0`, `mr`); MWCC puts the `li` before the call or after the copy, whichever statement order is used.
@@ -36,6 +37,8 @@
  * FLAGS. `friend_pick_step` takes a scoped `#pragma opt_propagation off` (size unchanged, raises its row).
  * FLAGS. page17_rows_build takes a scoped `#pragma opt_loop_invariants off` (same size, row 100 %).
  * SHAPES. `movie_page17_draw` declares its locals in the order the declaration hill-climb measured best.
+ * SHAPES. `movie_page04_draw` takes the help table list from `get_menu_msg_tbl` before it reads the scroll index
+ *   (retail reads the index after the call) and tests rows 2 and 3 with `index == 2 || index == 3`.
  * SHAPES. `friend_pick_step` uses separate list locals for the profile reply and page selection, and inlines
  *   the pad read with a helper-local pad pointer. This gives retail's GPR allocation outside the request dispatch.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: movie_page04_draw: scope 0 order
@@ -1605,6 +1608,7 @@ void movie_page04_draw(MenuSlot* slot) {
     u16* sprites;
     u8** msgs;
     u16 index;
+    u8*** help_tbls;
 
     get_lsp_data(0x74C, &pos);
     draw_sprite_ary((const u16*)get_menu_lsp_tbl(0xD7), &pos);
@@ -1672,9 +1676,10 @@ void movie_page04_draw(MenuSlot* slot) {
         text = (s8*)get_menu_msg(0x21, slot->scroll.index);
         break;
     case 1:
+        help_tbls = (u8***)get_menu_msg_tbl(0x23);
         index = slot->scroll.index;
-        msgs = ((u8***)get_menu_msg_tbl(0x23))[index];
-        if ((u16)(index - 2) <= 1) {
+        msgs = help_tbls[index];
+        if (index == 2 || index == 3) {
             text = (s8*)msgs[0];
         } else {
             text = (s8*)msgs[ck_cfg(slot->worker->chunk_ofs, page04_option_ids[index])];

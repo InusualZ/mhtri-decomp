@@ -125,7 +125,6 @@ size_bytes,unit,function,match_percent,address
 216,lobby/lb_pane_ui,fn_801ED464,99.4444,0x801ED464
 216,menu/menu_row,place_list_overlap_find,97.5,0x8034CA7C
 220,draw_shape,drawshape_set_scale__FPC8_MH_VEC2PC8_MH_VEC2,99.0,0x80053D9C
-220,menu/menu_placeinfo,place_model_load,94.9091,0x8043CCBC
 224,ef/eft023_fx,fn_80116EEC,99.6071,0x80116EEC
 224,enemy/enemy_control,emc_event_hold_release,99.4643,0x80145840
 224,font/flfnt,utf82unicode2__FPUc,86.4286,0x8005BE40
@@ -307,7 +306,6 @@ size_bytes,unit,function,match_percent,address
 464,Pl/pl_act,pl_hit_attack_build,99.1379,0x80277974
 464,lobby/fn_80212810,lb_list_dialog_draw,99.0948,0x80214B30
 464,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackBFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,93.9483,0x80229698
-464,menu/menu_placeinfo,place_model_release,92.8017,0x8043CD98
 468,DWCi/gsAvailable,DWCi_natProbePoll,94.641,0x8050C770
 468,enemy/em016_prog,em016_swim_rest,99.9145,0x80185938
 468,lobby/lb_quest_screen,note_trade_slots_draw,99.6581,0x803A6750
@@ -515,7 +513,7 @@ size_bytes,unit,function,match_percent,address
 812,menu/menu_placeinfo,lb_community_list_ex_draw,99.1379,0x80439568
 820,g3d/g3d_draw,"__sort<PQ34nw4r3g3d4MdlZ,RPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b>__3stdFPQ34nw4r3g3d4MdlZPQ34nw4r3g3d4MdlZRPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b_v",99.439,0x80079B38
 820,g3d/g3d_draw,"sort<PQ34nw4r3g3d4MdlZ,PFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b>__3stdFPQ34nw4r3g3d4MdlZPQ34nw4r3g3d4MdlZPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b_v",97.7805,0x80079604
-824,SC/SCSystemConfig,SCFlushStep,82.7718,0x804DC6A0
+824,SC/SCSystemConfig,SCFlushStep,88.0291,0x804DC6A0
 828,lobby/lb_quest_board,draw_quest_board,99.0338,0x80394DA4
 828,userdata_item,face_spr_draw,95.5652,0x80048964
 832,Network/NetworkSessionManagerPat,networkSessionReflect0,98.6779,0x803DD750
@@ -571,7 +569,7 @@ size_bytes,unit,function,match_percent,address
 964,enemy/em007_act,em007_model_eft_create,99.5643,0x801E0574
 968,lobby/lb_companion_ui,lb_combo_rate_get,99.9587,0x8033AED0
 972,enemy/em007_act,em007_act7_8,99.8148,0x801D9918
-972,menu/menu_friendlist,movie_page04_draw,96.9753,0x80441D80
+972,menu/menu_friendlist,movie_page04_draw,98.2716,0x80441D80
 980,Pl/pl_act,pl_act_enter_raw,99.9184,0x802756F0
 988,Pl/pl_coll,coll_wall_slide,99.7571,0x8029208C
 992,Network/PatInterface,handleNetworkState2Binary,88.4718,0x803FF994

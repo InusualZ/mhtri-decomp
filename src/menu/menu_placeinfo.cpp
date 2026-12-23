@@ -56,9 +56,6 @@
  *  - `lb_city_select_draw`: case 3's steps 3/4 range test is `subi`+`cmplwi` in retail, `cmpwi 3 ; blt ; cmpwi 4`
  *    in ours (one instruction); `case 4: case 3:`, a `default:` range test and `(u8)`/`(s32)`/`(u32)` switch
  *    operands do not move it.
- *  - `place_model_release`, `place_model_load`: retail keeps `index * 0x174` in a saved register across the calls and
- *    stores through `work + offset` (`stwx`), plus a `mr r6,r30` copy of the slot pointer; not reproduced by an
- *    inline member (no change), a block-local slot pointer, a byte-offset pointer or a global-based store.
  *  - The list draws (`lb_city_list_draw`, `lb_city_list_ex_draw`, `lb_city_member_list_draw`, `lb_community_*_draw`):
  *    retail updates the label x in place (`addi r22,r22,0xa`); MWCC's frontend propagates `x += 10` into the later
  *    uses (the first backend dump already has `x + 10` at each use), so the source keeps the text x in its own local,
@@ -84,13 +81,13 @@
  *   header spells a `void`/`s32` return retail tests or stores as a byte go through signature casts
  *   (`requestListRefreshAlias`, `requestCommand17`, `getSelectedServerTypeIndex`).  The asserts sit on retail's lines
  *   288 and 292 (`#line`).
- * RESIDUALS. mwcc-debugger dump, `place_model_load`: regsim 3/8 callee-saved, 7/7 volatile, best plan cost 4; first
- *            divergence insn 6: retail `mr r25, r4` vs ours `mr r26, r4`; size differs from retail
  * FLAGS. lb_city_list_draw: scoped `#pragma optimization_level 4` (99.23 -> 99.28, size equal).
  * SHAPES. draw_search_city_dialog: the default help id is an `if`/`else` assignment (`help = 0x1FA` before the test schedules the `li` early); `help` stays s32 (message ids 0x1EE.. do not fit u8; a u8 spelling measured +0.41 but truncates).
  * SHAPES. `lb_city_member_list_draw` takes the hill-climbed declaration order.
- * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: place_model_release: scope 0 order
- *   `model`, `last`, `work`, `chr`, `i`, `slot`.
+ * FLAGS. place_model_load and place_model_release take a scoped `#pragma optimization_level 4` (release 92.80 -> 97.20:
+ *   retail keeps `index * 0x174` across the calls; -O3 recomputes it, +28 B).
+ * SHAPES. `place_model_load` and `place_model_release` hold no slot pointer: every access is `work->models[index].x`
+ *   (a `model` local turns the `stwx` of `anm` into `stw` and drops retail's address copy).
  */
 
 #include "types.h"
@@ -2927,13 +2924,14 @@ void place_model_group_load(u8 mask, u8 id) {
     lb_interior_load(2, mask, kind);
 }
 
+#pragma push
+#pragma optimization_level 4
 /* 0x8043CCBC (0xDC): loads interior `id` into slot `index` and records the map/area of the first load. */
 void place_model_load(u8 mode, u8 index, u8 id, u8 map, u8 area) {
     u8 first;
     u8 count;
     PlaceModelWork* work = &place_model_work;
     u8 kind = lb_interior_kind_get(id);
-    PlaceModel* model;
 
     if (work->map == 0xFF) {
         work->map = map;
@@ -2941,13 +2939,12 @@ void place_model_load(u8 mode, u8 index, u8 id, u8 map, u8 area) {
     if (work->area == 0xFF) {
         work->area = area;
     }
-    model = work->models + index;
-    if (model->used != 1) {
+    if (work->models[index].used != 1) {
         get_option_pair(area, &first, &count);
         if (index < count) {
-            model->used = 1;
-            model->interior_id = kind;
-            model->flags = place_interior_flags[kind];
+            work->models[index].used = 1;
+            work->models[index].interior_id = kind;
+            work->models[index].flags = place_interior_flags[kind];
             work->models[index].anm = NULL;
             lb_interior_load(mode, index, kind);
         }
@@ -2957,26 +2954,21 @@ void place_model_load(u8 mode, u8 index, u8 id, u8 map, u8 area) {
 /* 0x8043CD98 (0x1D0): releases slot `index`: its animation works, model and interior, and the resource when no
  * other slot uses it. */
 void place_model_release(u8 index) {
-    PlaceModel* model;
-    u32 last;
-    PlaceModelWork* work;
+    PlaceModelWork* work = &place_model_work;
+    u32 last = 1;
     MHchar* chr;
     s32 i;
-    PlaceModel* slot;
-    work = &place_model_work;
-    last = 1;
-    model = &work->models[index];
     u8 res;
 
-    if (model->used != 0) {
-        model->used = 0;
+    if (work->models[index].used != 0) {
+        work->models[index].used = 0;
         for (i = 1; i >= 0; i--) {
-            if (model->works[i] != NULL) {
-                push_g3d_wk(model->works[i]);
-                model->works[i] = NULL;
+            if (work->models[index].works[i] != NULL) {
+                push_g3d_wk(work->models[index].works[i]);
+                work->models[index].works[i] = NULL;
             }
         }
-        chr = &model->chr;
+        chr = &work->models[index].chr;
         mhchar_model_release(chr);
         if (work->models[index].chr.g3d_0x10C != NULL) {
             push_g3d_wk(work->models[index].chr.g3d_0x10C);
@@ -2985,8 +2977,7 @@ void place_model_release(u8 index) {
         mhchar_reset(chr);
         work->models[index].chr.field_0x34 = 0;
         lb_interior_release(work->models[index].interior_id);
-        slot = &work->models[index];
-        res = slot->res_index;
+        res = work->models[index].res_index;
         if (res != 0xFF) {
             for (i = 0; i < 8; i++) {
                 if (work->models[i].used != 0 && i != index && res == work->models[i].res_index) {
@@ -3000,10 +2991,11 @@ void place_model_release(u8 index) {
         }
         work->models[index].interior_id = 0xFF;
         work->models[index].flags = 0;
-        model->anm = NULL;
-        slot->res_index = 0xFF;
+        work->models[index].anm = NULL;
+        work->models[index].res_index = 0xFF;
     }
 }
+#pragma pop
 
 /* 0x8043CF68 (0x58): releases all eight slots and forgets the loaded map/area. */
 void place_model_release_all(void) {
