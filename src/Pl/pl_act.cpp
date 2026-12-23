@@ -135,7 +135,6 @@
  *    (`pl_act_held_class_get` reads 100 % with `(s32)self->act_no == 0xC`; `pl_item_pouch_ok_ck` with `fn_80274DCC`
  *    returning `u32`);
  *  - `pl_weapon0_hit_feedback`: the self/quake callee-saved registers are swapped (r31/r30), every spelling tried;
- *  - `pl_weapon_parts_refresh`: the weapon pointer and the variant sit in r26/r29 where retail has r27/r27 (98.5 %);
  *  - the other partial rows have no recorded cause.
  *  - `fn_8026CC7C` is byte-identical; its switch table relocation goes through MWCC's local `@NNNN` where the target
  *    names `jumptable_805C5FA0` (same address).  The extab record names agree (`@etb_800126CC` is in both objects).
@@ -162,6 +161,8 @@
  * SHAPES. `pl_hit_attack_build` stores `t` to +0x38 before converting `u` and declares `u, t` ahead of `f` (the conversion bias takes
  *   f1 where retail has f2; every declaration position and a chained store measured the same).
  * SHAPES. `pl_weapon_class_refresh` adds the +0x12 bonuses through a `PlWeaponRec* rec` local (`+= call()->bonus` loads the bonus before the running value).
+ * SHAPES. `pl_weapon_parts_refresh` advances the table and work pointers with `+= player` for retail's in-place adds.
+ *   A separate stock-state local reuses the barrel-state register r24.
  * SHAPES. `pl_weapon_record_read` adds the skill bonus as `+= (s16)0x32`: an operand of the field's own type stores the field raw, where `+= 0x32` keeps an `extsh`.
  * SHAPES. `pl_impact_pos_get` builds the pose vector as `VEC3(*(const Vec*)(pl_rig_pose_drawn + weapon * 0x18 + 0xC))`
  *   over the byte table: a `_VEC3::as_vec()` call on a typed `PlSeVecPair` row computes the temporary's address after
@@ -835,6 +836,7 @@ void pl_id_bit_clear(_PLW* self, s32 id)
 #pragma optimization_level 4
 u32 pl_weapon_parts_refresh(s32 player, _EQUIP* weapon, _EQUIP* parts)
 {
+    _PLWORK* work;
     PlSeRig* rig;
     u16 barrel;
     u16 stock;
@@ -850,8 +852,11 @@ u32 pl_weapon_parts_refresh(s32 player, _EQUIP* weapon, _EQUIP* parts)
     if (pl_global == NULL) {
         return 0;
     }
-    obj = &pl_global->table[player];
-    rig = (PlSeRig*)pl_global->objects[player].model_0x13C;
+    obj = pl_global->table;
+    obj += player;
+    work = pl_global->objects;
+    work += player;
+    rig = (PlSeRig*)work->model_0x13C;
     rig->sub_kind_0x9CA[0] = 0xFF;
     rig->sub_kind_0x9CA[1] = 0xFF;
     rig->sub_kind_0x9CA[2] = 0xFF;
@@ -947,16 +952,16 @@ u32 pl_weapon_parts_refresh(s32 player, _EQUIP* weapon, _EQUIP* parts)
             }
             changed++;
         }
-        cur = obj->group[3][9];
-        id = cur & 0xFFFFFF;
-        kind = (u32)(cur & 0xFF000000) >> 24;
+        s32 currentStock = obj->group[3][9];
+        id = currentStock & 0xFFFFFF;
+        kind = (u32)(currentStock & 0xFF000000) >> 24;
         if (kind != type || id != stock || forced > 0) {
             if (stock == 0xFFFF) {
                 fn_802693C4(player, 9, -1);
             } else {
                 obj->group[3][9] = 0xFFFF;
                 fn_802693C4(player, 9, (type << 24) | stock);
-                obj->group[3][9] = cur;
+                obj->group[3][9] = currentStock;
             }
             changed++;
         }
