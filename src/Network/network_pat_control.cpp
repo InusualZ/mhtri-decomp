@@ -141,6 +141,8 @@
  *    `updateNetworkPatControl`'s case 0xC walks the server list through a pointer formed at the case's entry;
  *  - `updateNetworkPatControl`'s case 0x21 is the inline `sendFirstInviteEntry`: its first scan's `return` is
  *    retail's branch from the in-flight test straight to `updateFriendTransferModes`;
+ *  - `updateMessagePool` uses separate event and arena-message counters before the command pool. This improves
+ *    register allocation without changing the 5712-byte extent (retail 5504).
  *  - `updateMessagePool` command 0x16 reads the state block and the profile into locals before the check (retail's
  *    call order; two call arguments are evaluated last first);
  *  - `updateMessagePool`: steps 2..6 are a `for (;;)` over `switch ((u32)state)`: step 2's failures, then (falling
@@ -1216,10 +1218,11 @@ void updateMessagePool(void)
     if (em020_quest_active_ck() == 0) {
         return;
     }
-    for (i = 0; i < 0x40; i++) {
-        if (work->events_0x7996[i].kind_0x0 != 0) {
-            slot = work->events_0x7996[i].slot_0x2;
-            switch (work->events_0x7996[i].action_0x1) {
+    s32 eventIndex;
+    for (eventIndex = 0; eventIndex < 0x40; eventIndex++) {
+        if (work->events_0x7996[eventIndex].kind_0x0 != 0) {
+            slot = work->events_0x7996[eventIndex].slot_0x2;
+            switch (work->events_0x7996[eventIndex].action_0x1) {
             case 1:
                 message.kind_0x00 = 2;
                 message.valid_0x01 = 1;
@@ -1235,14 +1238,15 @@ void updateMessagePool(void)
                 handleLobbyNetMessage(&message);
                 break;
             }
-            memset(&work->events_0x7996[i], 0, sizeof(work->events_0x7996[i]));
+            memset(&work->events_0x7996[eventIndex], 0, sizeof(work->events_0x7996[eventIndex]));
         }
     }
     sendFirstChatEntry(work, command);
-    for (i = 0; i < 0x40; i++) {
-        if (work->arrC_0x7C98[i] != 0) {
-            handleLobbyNetMessage((struct NetLobbyMessage*)work->arrA_0x7A98[i]);
-            freeArenaBlock((u32)work->arrA_0x7A98[i]);
+    s32 messageIndex;
+    for (messageIndex = 0; messageIndex < 0x40; messageIndex++) {
+        if (work->arrC_0x7C98[messageIndex] != 0) {
+            handleLobbyNetMessage((struct NetLobbyMessage*)work->arrA_0x7A98[messageIndex]);
+            freeArenaBlock((u32)work->arrA_0x7A98[messageIndex]);
         }
     }
     for (entry = work->command_pool_0x6320.entries_0x008, i = 0; i < 0x80; i++, entry++) {
