@@ -85,8 +85,6 @@
  *    `fn_8027B0BC`'s `stb`s into `q + 0x5E1` with no `clrlwi`) and loses none;
  *    every other row is byte-identical between the two.  `fn_80271AD8`/`fn_802724E8`/`equip_skill_points_get` are written in the forms both versions
  *    match (`lvl = lvl + x`, `*count = *count + 1`, `v = v + r[N]`);
- *  - `pl_input_refresh`: the Classic Controller arm's held/alt/pressed locals take r3/r6 where retail has r6/r3 (block
- *    locals and every declaration order measured);
  *  - `fn_8026A068`: retail divides the id before it loads the work's byte (`kind` local, no local, a pre-computed
  *    quotient, the swapped subscript, a pointer-to-array cast and `#pragma scheduling off` all measured; the order is
  *    fixed before scheduling; the Wii/1.3 dump's regsim plan is exact on the named locals and leaves the unnamed `@`
@@ -14021,10 +14019,10 @@ void pl_input_refresh(_PLW* self, u32 value)
     PlayerPad* pad;
     s32 swung;
     s16 hold;
-    u16 pressed;
-    u16 pressed_prev;
-    u16 held;
-    u16 held_alt;
+    u32 pressed;
+    u32 pressed_prev;
+    u32 held;
+    u32 held_alt;
 
     Vec3 unused;
     move = (SysQuestMove*)get_move_work_adrs(0);

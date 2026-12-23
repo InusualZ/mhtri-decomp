@@ -53,8 +53,8 @@
  *   `li`s (if/else, a both-arms local and every opt_* pragma tried keep it), and the checksum loops' cursor and sums take
  *   other registers.  GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches
  *   (`WUDiShutdownFiber`, `WUDiPatchCallback`) are Wii dispatch chains, so the unit stays on Wii/1.3.
- *   `WUDiSyncFiber`: register colouring only - the target keeps `device` of cases 0x10/0x11 in r29 (ours r25), the inlined
- *   new-record search's counter and cursor swap, and the duration temporary of case 2 is r3 there (ours r29).
+ *   `WUDiSyncFiber`: register colouring only - the target keeps `device` of cases 0x10/0x11 in r29 (ours r25) and the
+ *   inlined new-record search's counter and cursor swap (every order of the declarations measured).
  *   `WUDiLoadDeviceInfo`: the target branches directly from search exhaustion to the next remote slot, while the
  *   reconstructed loop checks `j >= 10` after the search (idea 217). Loop padding, scheduling of the history lookup's
  *   interrupt guard, and saved-register assignment also differ.
@@ -82,7 +82,9 @@
  *   local assigned on both arms (`wudIsLinkKeyBusy`).  Under `global_optimizer off` (`WUDiSyncFiber`): a block-scope local
  *   makes the function keep a frame pointer, so every local is at function scope; a value the target joins (`li; b join;
  *   stb`) is a named local assigned on both arms, never `?:` or two stores; the call-free cases use `state` and `duration`
- *   apart from `next`, which lives across calls; the interrupt-guarded counts are read through u32-returning inlines
+ *   apart from `next`, which lives across calls, and case 2's simple-mode
+ *   length joins through its own `u32 searchLength` (retail's `li r0` pair); the interrupt-guarded counts are read
+ *   through u32-returning inlines
  *   (a u8 return is zero-extended again at each compare).  `wudCalcCrc` declares its two sums and assigns the high one first.
  *   `WUDiSyncFiber` case 0x10 wraps its device-type switch in `do { } while (0)` (idea 183): the 0x11 paths `continue`
  *   past the shared `state = 0xF`, which the simple-mode store and the other types reach by `break`, as the target does.
@@ -880,6 +882,7 @@ void WUDiSyncFiber(void)
     WUDCB* cb = &wudCB;
     u32 state;
     u8 duration;
+    u32 searchLength;
     WUDDevice* stored;
     u32 level;
     u16 time;
@@ -915,11 +918,11 @@ void WUDiSyncFiber(void)
             inquiry.duration = duration - (u8)cb->searching;
         } else {
             if (wudGetLinkNumber() == 3) {
-                duration = 8;
+                searchLength = 8;
             } else {
-                duration = 3;
+                searchLength = 3;
             }
-            inquiry.duration = duration;
+            inquiry.duration = searchLength;
         }
         wudInquiryCount = 0;
         memset(&wudInquiryResult, 0, sizeof(wudInquiryResult));

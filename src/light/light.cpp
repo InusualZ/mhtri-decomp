@@ -37,6 +37,8 @@
  * SHAPES. light_init's `num` is the callee's `u32` (retail keeps it unextended and compares `cmplw`); `w` is declared first,
  *   which gives retail's r28 (the other orders measured 98.8 / 97.9).
  * SHAPES. light_update: `k` is an `s16` loop counter 0..3 (96.03 against 95.86 as `u8`, size 2592 B against 2588 B target, same as `u8`).
+ *   `s32 k` (96.92, 2576 B) and `s32 k` with `base = i * 4 + 5` in the player loop body (96.97, 2580 B) score higher but leave
+ *   the retail size, which drops `extabindex` from 100 %.
  * SHAPES. light_update declares its locals in the order regsim plan 1 gave (96.03 -> 96.28).
  * SHAPES. light_update's player loop ends with `&objs[3] + base` (retail's size, 2588 B; `&objs[base + 3]` costs 4 B).
  * RESIDUALS. light_update: retail recomputes `(base + 3) * 0x44` after the player's light loop where ours strength-reduces

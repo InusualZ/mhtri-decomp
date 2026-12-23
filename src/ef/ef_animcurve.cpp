@@ -37,9 +37,8 @@
  *  - `ef_anim_curve_u8`: `seed`/`mode` swap callee-saved registers (r22/r21) and the index load takes r3 where
  *    retail takes r4 (hoisting any other top-level declaration, or a u8/u16 `count`, scores lower);
  *  - `ef_anim_curve_f32`, `ef_anim_curve_rotate`: the hoisted `(f32)(hash >> 16)` conversion constant takes f31
- *    and `t` f30 (retail the other way round), the index load takes r3 where retail takes r4, and `rotate`'s
- *    sign-byte `lbzx` lists `pairBytes` first (`[pairBytes]`, `pairBytes + range` and `range + count` do not
- *    move it). The FPR pair is the register allocator's order (mwcc-debugger, `regalloc-fpr-pass-1`): locals are
+ *    and `t` f30 (retail the other way round) and the index load takes r3 where retail takes r4.
+ *    The FPR pair is the register allocator's order (mwcc-debugger, `regalloc-fpr-pass-1`): locals are
  *    numbered in reverse declaration order, the conversion constants are temporaries numbered above every local,
  *    and colouring runs from the highest number, so every constant takes f31 before the named `t` (inlining `t`
  *    duplicates its division, +0x98 B);
@@ -51,6 +50,8 @@
  *   flipcheck: `.data` and `.sdata2` are byte-identical; `.text` differs only in the rows above, and the
  *   `.sdata2` layout reads as different because the map names the pool words (`ef_anim_f32_*`) where our
  *   literals are anonymous `@` constants of the same bytes at the same offsets.
+ * SHAPES. `ef_anim_curve_rotate` reads each random record's sign byte through a `const u8* sign` local (the inline
+ *   `*((const u8*)range + pairBytes)` swaps the `lbzx` operands).
  * SHAPES. `ef_anim_name_hash` sums `d*K + c*K + (a*K + b*K) + 0x4BF53` in that grouping (retail's add order).
  * SHAPES. The data is the unit's own: the two divisor tables are defined first (`.data` +0x0/+0x100), the strings
  *   are literals (first-use order, `#pragma pool_data off`) and every float is a literal (the `.sdata2` pool in
@@ -1293,7 +1294,8 @@ void ef_anim_curve_rotate(const u8* mCmdList, f32* target, u32 step, u16 seed, u
             hash = ef_anim_rand_next(hash);
         }
         BOOL negate = FALSE;
-        if (*((const u8*)range + pairBytes) != 0) {
+        const u8* sign = (const u8*)range + pairBytes;
+        if (*sign != 0) {
             if ((hash & 0x10000) == 0) {
                 negate = TRUE;
             }
@@ -1354,7 +1356,8 @@ void ef_anim_curve_rotate(const u8* mCmdList, f32* target, u32 step, u16 seed, u
             hashA = ef_anim_rand_next(hashA);
         }
         BOOL negateA = FALSE;
-        if (*((const u8*)rangeA + pairBytes) != 0) {
+        const u8* signA = (const u8*)rangeA + pairBytes;
+        if (*signA != 0) {
             if ((hashA & 0x10000) == 0) {
                 negateA = TRUE;
             }
@@ -1394,7 +1397,8 @@ void ef_anim_curve_rotate(const u8* mCmdList, f32* target, u32 step, u16 seed, u
             hashB = ef_anim_rand_next(hashB);
         }
         BOOL negateB = FALSE;
-        if (*((const u8*)rangeB + pairBytes) != 0) {
+        const u8* signB = (const u8*)rangeB + pairBytes;
+        if (*signB != 0) {
             if ((hashB & 0x10000) == 0) {
                 negateB = TRUE;
             }
@@ -1443,14 +1447,16 @@ void ef_anim_curve_rotate(const u8* mCmdList, f32* target, u32 step, u16 seed, u
         hashB = ef_anim_rand_next(hashB);
     }
     BOOL negateA = FALSE;
-    if (*((const u8*)rangeA + pairBytes) != 0) {
+    const u8* signA = (const u8*)rangeA + pairBytes;
+    if (*signA != 0) {
         if ((hashA & 0x10000) == 0) {
             negateA = TRUE;
         }
         hashA = ef_anim_rand_next(hashA);
     }
     BOOL negateB = FALSE;
-    if (*((const u8*)rangeB + pairBytes) != 0) {
+    const u8* signB = (const u8*)rangeB + pairBytes;
+    if (*signB != 0) {
         if ((hashB & 0x10000) == 0) {
             negateB = TRUE;
         }

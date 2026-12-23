@@ -49,11 +49,11 @@
  *   GUESS: `multi_box_grid_clear`, `multi_box_cursor_clamp`, `multi_box_grid_step`, `multi_box_phase_ck`,
  *   GUESS: `multi_box_phase_step`, `multi_box_result_step`, `multi_box_phase_input`; `multi_box_rem_exist_ck` and `multi_box_cursor_item_get` carry the dump's manglings
  * RESIDUALS. Every row written; the partial rows, each with what was measured:
- *  - `q_result_task`: the set-up pointers colour differently (`&system_w`, the user record, the player work and the
- *    reward row sit in retail's r24/r23/r25/r31, ours r25/r24/r23/r29; a 150-order declaration hill and block-scoped
- *    spellings found nothing better); `my_faint_count_0x92` is an `s8` (Q_ItemWork), so the store
- *    into the `s8` `faint_count` carries no `extsb` (99.74 -> 99.88 %); the `item_value_total` update loads the total after the item's price where
- *    retail loads it first (`price` local; `+=`, `= x + ...` and swapped factors measure equal).
+ *  - `q_result_task`: the reward row takes r29 where retail has r31, and the unlock loop's `events` mask and table
+ *    cursor swap r22/r24 (a 150-order declaration hill, block-scoped spellings and `events` as `u32`/`s32` found
+ *    nothing better); `my_faint_count_0x92` is an `s8` (Q_ItemWork), so the store into the `s8` `faint_count` carries
+ *    no `extsb` (99.74 -> 99.88 %).  The `item_value_total` update holds the item's record in an `ItemDataRecord*` (a
+ *    `price` local loads the price before the total, 99.88 -> 99.91 %).
  *    The `field_0x1E8` sum is built in a `base` local, then `faint_count * -20 + base` (retail's evaluation order).
  *  - `q_result_reward_page_draw`: nine words differ in the hunt page: the strength-reduced
  *    count and zenny array base and the reward value swap r26/r28. Regsim found no declaration
@@ -931,8 +931,8 @@ BOOL q_result_task(Q_MoveWork* move)
                 if (q->kept_0x1EC[i].id != 0) {
                     item_pair_copy(&self->kept_items[self->kept_item_count], &q->kept_0x1EC[i]);
                     {
-                        s32 price = GetItemData(self->kept_items[self->kept_item_count].id)->field_0x010;
-                        self->item_value_total += price * self->kept_items[self->kept_item_count].value;
+                        ItemDataRecord* data = GetItemData(self->kept_items[self->kept_item_count].id);
+                        self->item_value_total += data->field_0x010 * self->kept_items[self->kept_item_count].value;
                     }
                     self->kept_item_count++;
                 }

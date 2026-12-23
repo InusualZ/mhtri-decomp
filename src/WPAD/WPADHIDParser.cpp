@@ -24,8 +24,7 @@
  *   `wpadIsFirstPartyExtension`; GUESS data names `wpadExtType`, `wpadExtSubType`, `wpadExtNone` (the 21 0xFF bytes an
  *   absent extension reads as); GUESS field `WPADCB::extStatus`.  Statics are named from use; the .bss rows at
  *   0x8075EA00.. are not understood yet.
- * RESIDUALS. `wpadAccCalibrationReadDone`: the ten-bit pointer coordinates of the four calibration points are loaded and
- *   combined in a different order (register numbering follows).  `wpadExtCalibrationReadDone` adds the block offset to the
+ * RESIDUALS. `wpadExtCalibrationReadDone` adds the block offset to the
  *   buffer in the other operand order.  `wpadDecodeDpd` numbers the rotation loop's array bases and two float temporaries
  *   differently.  `wpadDecodeExtDualStick` loads the default layout's button high byte into r5 where the original uses
  *   r7 (no spelling of the button word moves it).  `wpadReportReadData` and
@@ -36,6 +35,10 @@
  *   `wpadReportButtonsDpd10Ext9` schedules its `-4` one slot later (no store order, copy or inline moves either).
  *   Flip blockers: .text (the partial rows) and .sdata2 (`wpadDecodeDpd` converts the unsigned pointer size, which needs
  *   the 4330000000000000 constant).
+ * SHAPES. `wpadAccCalibrationReadDone` (exact): the calibration reads index `data[offset + N]` (a `raw = &data[offset]` local
+ *   keeps the offset in a volatile register and reorders the ten-bit loads, 93.9 -> 99.6 without it), `sum` is declared
+ *   before `offset` (retail's `li sum` precedes the `mulli`), and the pivot loop adds both centres before it
+ *   accumulates either pivot (`px += cx; py += cy; pivotX += px; pivotY += py`, 99.6 -> 100).
  * SHAPES. A pointer coordinate's low byte is `(s16)(b & 0xFF)` (the mask keeps the extsh a bare cast drops); an extension
  *   axis's low bits are `(s16)((s16)((s32)b >> n) & m)` (retail keeps the dead srawi), its high bits `(s16)(b << 2)`
  *   (`* 4` numbers the registers differently); the board's packed words are `((u16)(hi << n) & mask) | ((s16)(lo >> m) &
@@ -279,32 +282,31 @@ void wpadAccCalibrationReadDone(s32 chan, s32 result)
     }
     if (cb->calibrationPhase == 0) {
         for (block = 0; block < 2; block++) {
-            s32 offset = block * 11;
             u32 sum = 0;
+            s32 offset = block * 11;
             s32 j;
 
             for (j = offset; j < offset + 10; j++) {
                 sum += data[j];
             }
             if ((u8)(sum + 0x55) == data[offset + 10]) {
-                u8* raw = &data[offset];
                 WPADDpdCalPoint* point;
 
                 WPADiDebugPrint("Dpd Setting is ok.\n");
-                read[0].x = (s16)(raw[0] & 0xFF) | ((raw[2] << 4) & 0x300);
-                read[0].y = 767 - (s16)((s16)(raw[1] & 0xFF) | ((raw[2] << 2) & 0x300));
+                read[0].x = (s16)(data[offset + 0] & 0xFF) | ((data[offset + 2] << 4) & 0x300);
+                read[0].y = 767 - (s16)((s16)(data[offset + 1] & 0xFF) | ((data[offset + 2] << 2) & 0x300));
                 read[0].size = cb->reportRate;
                 read[0].index = 0;
-                read[1].x = (s16)(raw[3] & 0xFF) | ((raw[2] << 8) & 0x300);
-                read[1].y = 767 - (s16)((s16)(raw[4] & 0xFF) | ((raw[2] << 6) & 0x300));
+                read[1].x = (s16)(data[offset + 3] & 0xFF) | ((data[offset + 2] << 8) & 0x300);
+                read[1].y = 767 - (s16)((s16)(data[offset + 4] & 0xFF) | ((data[offset + 2] << 6) & 0x300));
                 read[1].size = cb->reportRate;
                 read[1].index = 1;
-                read[2].x = (s16)(raw[5] & 0xFF) | ((raw[7] << 4) & 0x300);
-                read[2].y = 767 - (s16)((s16)(raw[6] & 0xFF) | ((raw[7] << 2) & 0x300));
+                read[2].x = (s16)(data[offset + 5] & 0xFF) | ((data[offset + 7] << 4) & 0x300);
+                read[2].y = 767 - (s16)((s16)(data[offset + 6] & 0xFF) | ((data[offset + 7] << 2) & 0x300));
                 read[2].size = cb->reportRate;
                 read[2].index = 2;
-                read[3].x = (s16)(raw[8] & 0xFF) | ((raw[7] << 8) & 0x300);
-                read[3].y = 767 - (s16)((s16)(raw[9] & 0xFF) | ((raw[7] << 6) & 0x300));
+                read[3].x = (s16)(data[offset + 8] & 0xFF) | ((data[offset + 7] << 8) & 0x300);
+                read[3].y = 767 - (s16)((s16)(data[offset + 9] & 0xFF) | ((data[offset + 7] << 6) & 0x300));
                 read[3].size = cb->reportRate;
                 read[3].index = 3;
                 point = read;
@@ -362,8 +364,8 @@ void wpadAccCalibrationReadDone(s32 chan, s32 result)
     wpadDpdPivotX[chan] = 0.0f;
     for (i = 0; i < 4; i++) {
         px[i] += wpadDpdCenterX[chan];
-        wpadDpdPivotX[chan] += px[i];
         py[i] += wpadDpdCenterY[chan];
+        wpadDpdPivotX[chan] += px[i];
         wpadDpdPivotY[chan] += py[i];
     }
     wpadDpdPivotX[chan] *= 0.25f;
