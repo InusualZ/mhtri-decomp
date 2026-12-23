@@ -65,6 +65,7 @@
  *   order `row`, `i`.
  */
 #include "types.h"
+#include "lobby/lb_kakou_icon_build.h"
 
 #pragma peephole off
 #pragma pool_data off
@@ -1300,10 +1301,10 @@ u16 lb_kakou_weapon_flags_get(u8 kind, u16 idx, _EQUIP* equip)
 
 /* 0x802142D8 (0x2CC): builds the upgrade results of the box piece `equip` into `out` (four records) and their prices
  * into `prices`; returns the refusal state (1 no upgrade, 2 a gun part, 4 a gunner piece, 8 no path, 0x40 the cap). */
-s32 lb_kakou_icon_build(_EQUIP* equip, s32 wearer, _EQUIP* out, s32* prices)
+u16 lb_kakou_icon_build(_EQUIP* equip, s32 wearer, _EQUIP* out, s32* prices)
 {
     Q_UserData* user;
-    s32 state;
+    u16 state;
     s32 i;
     _EQUIP* rec;
     s32* price;

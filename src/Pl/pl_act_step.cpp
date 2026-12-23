@@ -45,7 +45,8 @@
  *    retail's first place); an inline helper or a `do { } while (0)` would need the tests behind the switch, which
  *    the other rows leave by `break`; the 3/24 test leaves with `bne` (an empty then-arm `if (== 24) {} else break;` measured +0.6 B, not used); the allocator colours the
  *    loop's saved registers differently (declaration order searched), which also lets ours reuse a row word retail
- *    reloads (`lhz r0,0(r5)`, 4 B short);
+ *    reloads (`lhz r0,0(r5)`, 4 B short); keys 248 and 247 are dispatched apart in retail, 248 storing its 0.0 probe
+ *    and jumping over 247's 1.0 into a shared tail (a `goto` shape), where ours tests the key again;
  *  - `pl_act_fishing`: `count` and `bite` take each other's registers (declaration order searched);
  *  - `pl_act_net_hook_main` (5928 B vs 5600): retail lays the use motion after item 0x2C's effect and the drink motion
  *    after item 0x1A's stamina and jumps to them from every later item (walls, playbook 213); ours has two exits from

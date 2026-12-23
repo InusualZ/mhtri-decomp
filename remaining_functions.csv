@@ -748,15 +748,14 @@ size_bytes,unit,function,match_percent,address
 4352,Network/net_session_close,sessionReflectCallback,99.9954,0x80432154
 4616,Network/NetworkSessionManagerPat,networkSessionReflect1,99.6993,0x803DC548
 4900,MSL_C/strtold,__strtold,97.9151,0x8045F9E8
-4968,Network/NetworkSessionStable,move__20NetworkSessionStableFv,99.2464,0x803CFEEC
-5008,lobby/lb_pane_ui,lb_pane_draw,97.6597,0x801F6DBC
+4968,Network/NetworkSessionStable,move__20NetworkSessionStableFv,99.2786,0x803CFEEC
+5008,lobby/lb_pane_ui,lb_pane_draw,98.7340,0x801F6DBC
 5504,Network/network_pat_control,updateMessagePool,94.1468,0x80425790
 5600,Pl/pl_act_step,pl_act_net_hook_main,90.285,0x8024D61C
 5628,WPAD/wpad,WPADControlSpeaker,99.8756,0x804EF900
 5708,sound/se_req,shell_se_req__FP5_se_wPQ34nw4r4math4VEC3UcUl,97.7092,0x800DE2FC
 5960,ef/ef_cube,Emission__Q34nw4r2ef15EmitterFormCubeFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34,99.849,0x800CA200
 6452,Pl/pl_act_step,pl_scan_act_select,98.5772,0x80262940
-7596,Runtime.PPCEABI.H/TRK_interrupt_vector_stubs,gTRKSystemResetVectorSlot,99.8736,0x80004514
 8732,homebutton/hbm_text_panel,hbmPanelHandleMessage,99.847,0x8054358C
 8976,Network/NetworkLayerPat,reflect__15NetworkLayerPatFllllPCUc,99.2727,0x803EBB9C
 10096,ef/eft018,eft_light_lantern_update,99.9921,0x8010E2A8

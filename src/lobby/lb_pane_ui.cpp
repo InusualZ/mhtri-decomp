@@ -18,7 +18,7 @@
  *   `lobby_scene_setup_dispatch`, `lb_list_equipment_slot_find`) and their callers. Per function (playbook 108/208, each measured
  *   against the unit): `optimization_level 4` on `fn_801EEDC4`, `lb_equip_set_pane_init`,
  *   `lb_entry_pane_scroll_refresh`, `lb_color_pane_step`, `lb_dye_pane_step`; `opt_common_subs off` on `fn_801EDC4C`
- *   and `lb_pane_draw`; `opt_strength_reduction off` on `lb_pane_draw` (97.51 -> 97.66, 5008 B = target).  The whole page band at `-O4` scores the same but for `lb_box_grid_draw` (-1.2 B).
+ *   and `lb_pane_draw`.  The whole page band at `-O4` scores the same but for `lb_box_grid_draw` (-1.2 B).
  * NAMES. `lb_pane_ui` is a GUESS from what the three bands draw; no `__FILE__` string or dump name covers the range.
  *   GUESS (from each body and its callers): every `lb_*` row of the range (`lb_box_*`, `lb_entry_pane_*`, `lb_equip_*`,
  *   `lb_my_set_*`, `lb_gun_set_*`, `lb_color_*`, `lb_dye_*`, `lb_model_pane_*`, `lb_set_pane_draw`, `lb_count_box_draw`,
@@ -48,8 +48,10 @@
  *    case 6's `return 0` becomes the helper's `return` (no `li r3,0`);
  *  - `lb_color_pane_step`: retail's camera path returns 0 straight to the epilogue (`li r3,0; b`); inside the inline
  *    helper it is a `return` to the shared `mr r3,r29` (one instruction, the only difference);
- *  - an `s16` index retail re-extends at every use where ours extends once at the definition (`lb_pane_draw`'s and
- *    `lb_box_grid_draw`'s grid walks), and register colouring / scheduling:
+ *  - an `s16` index retail re-extends at every use where ours extends once at the definition (`lb_box_grid_draw`'s
+ *    grid walk); `lb_pane_draw` (4992 B against 5008) lacks retail's `clrlwi` on the `u16`/`u8` arguments of its
+ *    draw calls, reads `flags_0x008` once where retail reloads it, and orders its byte spill slots differently;
+ *    register colouring / scheduling:
  *    `lb_box_grid_draw` (keeps `reason` on the stack), `lb_color_pane_draw`, `lb_dye_pane_draw`,
  *    `lb_dye_inner_draw` (the two slot tables are read through non-const locals assigned after the loop counter, so retail's
  *    reloads after each call stay; the callee-saved colouring is shifted by the offset temporary regsim names `@9750`, which no
@@ -321,7 +323,7 @@ typedef struct LbPaneScroll {
     /* +0x11 */ u8 unused_0x11[0x17];
     /* +0x28 */ u16 kakou_0x28;        /* the crafting state `lb_kakou_icon_build` returned */
     /* +0x2A */ u8 unused_0x2A[2];
-    /* +0x2C */ u8* kakou_icon_0x2C;   /* the crafting icon record it built */
+    /* +0x2C */ ::_EQUIP* kakou_recs_0x2C; /* the records the crafting step built (a caller stack array) */
     /* +0x30 */ u8 unused_0x30[0x50];
 } LbPaneScroll; /* size: 0x80 */
 
@@ -6097,31 +6099,25 @@ void lb_equip_icon_cell_draw(const _mh_ivec2_* pos, ::LbEquipRec* rec, u8 framed
  * scroll list, the count box, the open sort menu, and the help line with the reason a pick is refused. */
 #pragma push
 #pragma opt_common_subs off
-#pragma opt_strength_reduction off
 void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
 {
     _SPR_DATA_ spr;
-    _mh_ivec2_ base;
-    _mh_ivec2_ row_pos;
     _mh_ivec2_ cell;
+    _mh_ivec2_ row_pos;
     _mh_ivec2_ pos;
-    u8 kakou_icon[0x10];
-    u8 kakou_table[0x10];
-    const u16* rows;
-    const u16* cols;
+    _mh_ivec2_ base;
+    ::_EQUIP kakou_recs[4];
+    s32 kakou_prices[4];
     const u16* titles;
     const u16* classes;
     ::LbEquipRec* rec;
     _SPR_DATA_* uv;
-    s32 sorting;
+    u32 kind;
     s32 active;
     s32 c;
-    s32 slot;
-    u32 kind;
     s16 index;
     s16 row;
     s16 page;
-    s16 picked;
     s16 help;
     s16 reason;
     s16 line;
@@ -6130,9 +6126,12 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
     u16 flags;
     u16 dim;
     u8 enabled;
+    s32 sorting;
     u8 marked;
+    u32 base_color;
     u8 worn;
     u8 has_pick;
+    s16 picked;
     u8 guide;
     u8 counts;
 
@@ -6192,6 +6191,7 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
         uv = (_SPR_DATA_*)get_lsp_data(lb_box_grid_cols[0], &cell);
         spr_data_copy((s16*)&spr, get_lsp_data(lb_box_grid_cols[9], NULL));
         uv_pair_copy(&spr, uv);
+        base_color = spr.color_0x1C;
         if (self->slot_kind_0x016 == 6) {
             picked = self->set_ids_0x018[0];
             selected = -1;
@@ -6213,15 +6213,11 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
         if (sorting != 0) {
             page = 0;
         }
-        row = 0;
-        rows = lb_box_grid_rows;
-        slot = 0;
-        do {
-            get_lsp_data(*rows, &row_pos);
-            cols = lb_box_grid_cols;
+        for (row = 0; row < 10; row++) {
+            get_lsp_data(lb_box_grid_rows[row], &row_pos);
             for (c = 0; c < 10; c++) {
                 if (sorting != 0) {
-                    index = self->sorted_ids_0x16C[slot + c];
+                    index = self->sorted_ids_0x16C[row * 10 + c];
                 }
                 rec = &((::LbItemDb*)lobby_world_block)->equip_0x0E00[index];
                 worn = userdata_equip_box_worn_ck((::LbItemDb*)lobby_world_block, index) == 1;
@@ -6308,7 +6304,7 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
                     case 7:
                         if ((u8)equip_kind_table_class(rec->kind_0x00) == 0xFF) {
                             enabled = 0;
-                        } else if (lb_kakou_icon_build((::_EQUIP*)rec, 0, kakou_icon, kakou_table) == 0) {
+                        } else if (lb_kakou_icon_build((::_EQUIP*)rec, 0, kakou_recs, kakou_prices) == 0) {
                             enabled = 1;
                         } else {
                             enabled = 0;
@@ -6317,7 +6313,7 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
                     case 8:
                         if ((u8)equip_kind_table_class(rec->kind_0x00) == 0xFF) {
                             enabled = 0;
-                        } else if (lb_kakou_icon_build((::_EQUIP*)rec, 1, kakou_icon, kakou_table) == 0) {
+                        } else if (lb_kakou_icon_build((::_EQUIP*)rec, 1, kakou_recs, kakou_prices) == 0) {
                             enabled = 1;
                         } else {
                             enabled = 0;
@@ -6346,7 +6342,7 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
                 } else {
                     dim = 0;
                 }
-                get_lsp_data(*cols, &cell);
+                get_lsp_data(lb_box_grid_cols[c], &cell);
                 pos.x = cell.x + (row_pos.x + base.x);
                 pos.y = cell.y + (row_pos.y + base.y);
                 spr_anim_frame_set(&spr, spr.anim_0x20, dim, NULL);
@@ -6354,12 +6350,12 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
                     if (worn != 0) {
                         spr.color_0x1C = color_mult(0x3C68B8FF, 0xB4B4B4FF);
                     } else {
-                        spr.color_0x1C = color_mult(spr.color_0x1C, 0x323232FF);
+                        spr.color_0x1C = color_mult(base_color, 0x323232FF);
                     }
                 } else if (worn != 0) {
                     spr.color_0x1C = 0x3C68B8FF;
                 } else {
-                    spr.color_0x1C = color_mult(spr.color_0x1C, 0x7E7E7EFF);
+                    spr.color_0x1C = color_mult(base_color, 0x7E7E7EFF);
                 }
                 draw_sprite(spr, &pos);
                 if (index == selected && self->held_0x020 == 0 && sorting == 0) {
@@ -6370,12 +6366,8 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
                 if (sorting == 0) {
                     index++;
                 }
-                cols++;
             }
-            rows++;
-            slot += 10;
-            row++;
-        } while (row < 10);
+        }
         if (picked != -1 && sorting == 0) {
             rec = &((::LbItemDb*)lobby_world_block)->equip_0x0E00[picked];
             get_lsp_data(0x1AE0, &pos);
@@ -6416,16 +6408,16 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
                 lb_entry_pane_scroll_refresh(self);
                 switch (self->slot_kind_0x016) {
                 case 7:
-                    self->scroll_0x04C.kakou_0x28 = lb_kakou_icon_build((::_EQUIP*)rec, 0, kakou_icon, kakou_table);
-                    self->scroll_0x04C.kakou_icon_0x2C = kakou_icon;
+                    self->scroll_0x04C.kakou_0x28 = lb_kakou_icon_build((::_EQUIP*)rec, 0, kakou_recs, kakou_prices);
+                    self->scroll_0x04C.kakou_recs_0x2C = kakou_recs;
                     break;
                 case 8:
-                    self->scroll_0x04C.kakou_0x28 = lb_kakou_icon_build((::_EQUIP*)rec, 1, kakou_icon, kakou_table);
-                    self->scroll_0x04C.kakou_icon_0x2C = kakou_icon;
+                    self->scroll_0x04C.kakou_0x28 = lb_kakou_icon_build((::_EQUIP*)rec, 1, kakou_recs, kakou_prices);
+                    self->scroll_0x04C.kakou_recs_0x2C = kakou_recs;
                     break;
                 default:
                     self->scroll_0x04C.kakou_0x28 = 0;
-                    self->scroll_0x04C.kakou_icon_0x2C = NULL;
+                    self->scroll_0x04C.kakou_recs_0x2C = NULL;
                     break;
                 }
                 if (active == 0 || counts == 0) {
