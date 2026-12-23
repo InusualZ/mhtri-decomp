@@ -27,12 +27,12 @@
  * RESIDUALS. `cockpit_notice_update` 97.8: retail sets `ofs` after the loop's pointer induction (`li r8` after `mr r7`).
  *   `ainpc_page_select_button_ck` 96.6: the inversion needs `else if (down == 0)` to stay branched (a plain `else`
  *   becomes `subfic/or/srwi`); ours keeps the redundant compare.
- *   `ainpc_page_target_pick` 99.9: retail pairs each by-value cursor copy with its label result (0x38/0x3C,
- *   0x30/0x34, ...), ours pools the copies apart; an inline label helper pairs them but in the other order (99.89).
  *   `ainpc_page_cursor_in_box_ck` 99.7: retail loads the box offset before the cursor and the box position; no operand
  *   order of the sums moves the loads.
  *   `cockpit_msg_slot_choice_a/b_build` 99.4/99.2: the hoisted 0/1 constants take r31/r30 the other way round
  *   (no statement order moves them).
+ * SHAPES. ainpc_page_target_pick passes the label result directly to an inline copy helper. Each
+ *   cursor argument and label result now occupy adjacent stack slots, starting at 0x38 and 0x3C.
  * SHAPES. The range tests are spelled as MWCC's own u8 forms (`(u8)(step + 253) <= 1`); a `switch` with default
  *   first places the default arm right after the compare chain (`ainpc_page_open_ck`, `item_get_with_msg`,
  *   `ainpc_page_label_draw`); a `_mh_ivec2_` result is bound to a `const&` before `uv_pair_copy` (no copy
@@ -1439,6 +1439,11 @@ u32 ainpc_page_dpd_ready_ck(void)
     return 0;
 }
 
+static inline void ainpc_page_label_copy(_mh_ivec2_* dst, const _mh_ivec2_& pos)
+{
+    uv_pair_copy(dst, &pos);
+}
+
 /* 0x802DBB90 (0x420): finds what the cursor is over: a place-list entry of the item list (its help record decides the
  * pick's kind and id, and a changed pick moves the label), or, in world mode, a monster.  Returns 1 on a pick. */
 u32 ainpc_page_target_pick(void)
@@ -1467,8 +1472,7 @@ u32 ainpc_page_target_pick(void)
         case 1:
         case 2:
             if (st->sel.valid == 0 || st->sel.kind != 0 || st->sel.id != rec->value_0x08) {
-                const _mh_ivec2_& label = ainpc_page_label_pos_get(0, st->cursor);
-                uv_pair_copy(&st->sel.pos, &label);
+                ainpc_page_label_copy(&st->sel.pos, ainpc_page_label_pos_get(0, st->cursor));
             }
             st->sel.valid = 1;
             st->sel.kind = 0;
@@ -1480,8 +1484,7 @@ u32 ainpc_page_target_pick(void)
         case 3:
         case 4:
             if (st->sel.valid == 0 || st->sel.kind != 0 || st->sel.id != rec->value_0x06) {
-                const _mh_ivec2_& label = ainpc_page_label_pos_get(0, st->cursor);
-                uv_pair_copy(&st->sel.pos, &label);
+                ainpc_page_label_copy(&st->sel.pos, ainpc_page_label_pos_get(0, st->cursor));
             }
             st->sel.valid = 1;
             st->sel.kind = 0;
@@ -1492,8 +1495,7 @@ u32 ainpc_page_target_pick(void)
             break;
         case 5:
             if (st->sel.valid == 0 || st->sel.kind != 0 || st->sel.id != 0xFFFF) {
-                const _mh_ivec2_& label = ainpc_page_label_pos_get(0, st->cursor);
-                uv_pair_copy(&st->sel.pos, &label);
+                ainpc_page_label_copy(&st->sel.pos, ainpc_page_label_pos_get(0, st->cursor));
             }
             st->sel.valid = 1;
             st->sel.kind = 0;
@@ -1504,8 +1506,7 @@ u32 ainpc_page_target_pick(void)
             break;
         case 6:
             if (st->sel.valid == 0 || st->sel.kind != 0 || st->sel.id != rec->value_0x0A) {
-                const _mh_ivec2_& label = ainpc_page_label_pos_get(0, st->cursor);
-                uv_pair_copy(&st->sel.pos, &label);
+                ainpc_page_label_copy(&st->sel.pos, ainpc_page_label_pos_get(0, st->cursor));
             }
             st->sel.valid = 1;
             st->sel.kind = 0;
@@ -1516,8 +1517,7 @@ u32 ainpc_page_target_pick(void)
             break;
         case 7:
             if (st->sel.valid == 0 || st->sel.kind != 1 || st->sel.id != rec->value_0x04) {
-                const _mh_ivec2_& label = ainpc_page_label_pos_get(1, st->cursor);
-                uv_pair_copy(&st->sel.pos, &label);
+                ainpc_page_label_copy(&st->sel.pos, ainpc_page_label_pos_get(1, st->cursor));
             }
             st->sel.valid = 1;
             st->sel.kind = 1;
@@ -1526,8 +1526,7 @@ u32 ainpc_page_target_pick(void)
             break;
         case 8:
             if (st->sel.valid == 0 || st->sel.kind != 2 || st->sel.id != rec->value_0x04) {
-                const _mh_ivec2_& label = ainpc_page_label_pos_get(2, st->cursor);
-                uv_pair_copy(&st->sel.pos, &label);
+                ainpc_page_label_copy(&st->sel.pos, ainpc_page_label_pos_get(2, st->cursor));
             }
             st->sel.valid = 1;
             st->sel.kind = 2;
@@ -1536,8 +1535,7 @@ u32 ainpc_page_target_pick(void)
             break;
         case 9:
             if (st->sel.valid == 0 || st->sel.kind != 3 || st->sel.id != rec->value_0x04) {
-                const _mh_ivec2_& label = ainpc_page_label_pos_get(3, st->cursor);
-                uv_pair_copy(&st->sel.pos, &label);
+                ainpc_page_label_copy(&st->sel.pos, ainpc_page_label_pos_get(3, st->cursor));
             }
             st->sel.valid = 1;
             st->sel.kind = 3;
