@@ -34,7 +34,6 @@
  *   case 1 falling into it and case 2 branching back - a `goto` layout; rule 8 forbids it and the conformant shapes
  *   measure switch + tail 54.77, if/else chain 52.49, for/break 52.49. This row blocks a flip.
  *   snd_quest_bgm_set: register colouring only (retail keeps the three parameters in r25..r27, ours r27..r29).
- *   pl_weapon_se_bank_load (98.39): register colouring and one scheduled load.
  *   snd_area_bank_load, snd_area_env_bank_load: register choice and operand order.
  *   `.data` (4 B), `.sdata` (1 B) and `.sbss` (5 B) are short of their claims by the alignment tail before the next
  *   unit's 8-aligned section (`demo_stream_slot` is two bytes used, sized 3); every byte up to it matches.
@@ -54,7 +53,9 @@
  * FLAGS. snd_area_env_bank_load takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
  * FLAGS. snd_quest_bgm_set: scoped `#pragma optimization_level 4` (98.78 -> 100, size equal).
  * SHAPES. fn_800F06AC: `bank` is a `u16` holding the u8 bank index `p[1]` (it indexes the bank-name table).
- * SHAPES. `pl_weapon_se_bank_load` takes the hill-climbed declaration order.
+ * SHAPES. pl_weapon_se_bank_load saves the previous chunk before advancing the current index and
+ *   decrements the suffix index before lookup. The declaration order reproduces retail register allocation
+ *   (98.39 to 100, 1068 B on both sides after the change).
  */
 
 #include "types.h"
@@ -969,14 +970,14 @@ extern "C" void pl_weapon_se_bank_load(_PLW* work)
 {
     char name[0x88];
     u32 args[3];
-    s32 next;
-    s32 type;
-    s32 variant;
     s32 sub;
     s32 chunk;
+    s32 type;
+    s32 variant;
     const u8* tbl;
     u32* size;
     s32 i;
+    s32 previous;
 
     if (work->slot_active == 0) {
         return;
@@ -988,6 +989,7 @@ extern "C" void pl_weapon_se_bank_load(_PLW* work)
     variant = equip_variant_get(&work->equipB);
     chunk = lbl_8079160C[work->chunk_ofs];
     size = lbl_80598A48[type].size;
+    previous = chunk;
     args[1] = chunk;
     args[2] = chunk;
     fn_800F0410(chunk);
@@ -1007,54 +1009,55 @@ extern "C" void pl_weapon_se_bank_load(_PLW* work)
     if ((u32)(type - 4) <= 2) {
         sprintf(name, "16/whd/%s_com.whd", lbl_8059853C[type]);
     } else {
-        sprintf(name, "16/whd/%s_com_%s.whd", lbl_8059853C[type], lbl_807915E8[sub - 1]);
+        sub--;
+        sprintf(name, "16/whd/%s_com_%s.whd", lbl_8059853C[type], lbl_807915E8[sub]);
     }
     load_file_req(name, snd_wk->whd_ofs[chunk], *size, (u32)fn_800F0230, 3, args);
-    next = chunk + 1;
-    snd_wk->whd_ofs[chunk + 1] = *size + snd_wk->whd_ofs[chunk];
+    chunk++;
+    snd_wk->whd_ofs[previous + 1] = *size + snd_wk->whd_ofs[previous];
     size++;
     if ((u32)(type - 4) <= 2) {
         for (i = 0; i < 3; i++) {
-            chunk = next;
-            args[1] = next;
-            args[2] = next;
-            fn_800F0410(next);
+            previous = chunk;
+            args[1] = chunk;
+            args[2] = chunk;
+            fn_800F0410(chunk);
             snd_wk->load_count++;
             if (i != 0) {
                 variant = equip_variant_get(&(&work->equipB)[i + 1]);
             }
             args[0] = 0;
             sprintf(name, "16/tsb/wp_%s.tsb", lbl_80598530[i]);
-            load_file_req(name, snd_wk->tsb_ofs[next], snd_wk->tsb_size[next], (u32)fn_800F0230, 3, args);
+            load_file_req(name, snd_wk->tsb_ofs[chunk], snd_wk->tsb_size[chunk], (u32)fn_800F0230, 3, args);
             args[0] = 1;
             if (fn_800EFD88(variant, type) == 0) {
                 sprintf(name, "16/whd/%s%03d.whd", lbl_80598530[i], variant);
             } else {
                 sprintf(name, "16/whd/%s%03d_e.whd", lbl_80598530[i], variant);
             }
-            load_file_req(name, snd_wk->whd_ofs[next], *size, (u32)fn_800F0230, 3, args);
-            next++;
+            load_file_req(name, snd_wk->whd_ofs[chunk], *size, (u32)fn_800F0230, 3, args);
+            chunk++;
             if (i != 2) {
-                snd_wk->whd_ofs[chunk + 1] = *size + snd_wk->whd_ofs[chunk];
+                snd_wk->whd_ofs[previous + 1] = *size + snd_wk->whd_ofs[previous];
                 size++;
             }
         }
         return;
     }
-    args[1] = next;
-    args[2] = next;
-    fn_800F0410(next);
+    args[1] = chunk;
+    args[2] = chunk;
+    fn_800F0410(chunk);
     snd_wk->load_count++;
     args[0] = 0;
     sprintf(name, "16/tsb/%s.tsb", lbl_8059853C[type]);
-    load_file_req(name, snd_wk->tsb_ofs[next], snd_wk->tsb_size[next], (u32)fn_800F0230, 3, args);
+    load_file_req(name, snd_wk->tsb_ofs[chunk], snd_wk->tsb_size[chunk], (u32)fn_800F0230, 3, args);
     args[0] = 1;
     if (fn_800EFD88(variant, type) == 0) {
         sprintf(name, "16/whd/%s%03d.whd", lbl_80598560[type], variant);
     } else {
         sprintf(name, "16/whd/%s%03d_e.whd", lbl_80598560[type], variant);
     }
-    load_file_req(name, snd_wk->whd_ofs[next], *size, (u32)fn_800F0230, 3, args);
+    load_file_req(name, snd_wk->whd_ofs[chunk], *size, (u32)fn_800F0230, 3, args);
 }
 #pragma pop
 
