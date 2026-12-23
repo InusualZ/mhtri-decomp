@@ -124,7 +124,7 @@ def _mode_for(path: str) -> int:
 def atomic_write(path: str | os.PathLike, data: bytes | str, append: bool = False) -> None:
     """Write `data` byte-exactly (str is UTF-8, never newline-translated): a unique temp file beside the
     target, then `os.replace`, so a reader sees the old bytes or the new ones and two writers never share a
-    temp file. `append` appends in place to an existing file (a missing one is created atomically).
+    temp file. The data is flushed to the disk before the rename. `append` appends in place to an existing file (a missing one is created atomically).
     Parent directories are created; the temp file never outlives a failure.
     """
     path = os.path.abspath(os.fspath(path))
@@ -139,6 +139,8 @@ def atomic_write(path: str | os.PathLike, data: bytes | str, append: bool = Fals
     try:
         with os.fdopen(fd, "wb") as fh:
             fh.write(raw)
+            fh.flush()
+            os.fsync(fh.fileno())  # the data reaches the disk before the rename, so a crash cannot leave zeros
         os.chmod(tmp, _mode_for(path))
         os.replace(tmp, path)
     finally:
