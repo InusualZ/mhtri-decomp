@@ -31,7 +31,7 @@ u32 AIGetDMABytesLeft(void);
 u32 AIGetDMAStartAddr(void);
 
 /* 0x8046D560 (0x10): returns the same count as AIGetDMABytesLeft. */
-u32 __ARGetInterruptStatus(void);
+u32 AIGetDMALength(void);
 
 /* 0x8046D570 (0x8): returns whether AIInit has run. */
 s32 AICheckInit(void);

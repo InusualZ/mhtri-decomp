@@ -13,15 +13,12 @@
  *    caller is AXFXReverbHiShutdown); the Alloc/Clear/Free/ApplySettings rows are GUESSES from what each body does;
  *    the three tables are file statics named after their rows (sHiExpModeLength / sHiExpModeGain / sHiExpFilterLength);
  *    AXFXReverbHiExpGetMemSize is the SDK API name, its body a GUESS (no target bytes).
- * SHAPES. AXFXReverbHiExpCallback groups the fused cursors in an array and names the three
- *    crosstalk sums, all three ahead of the first result. The early tap indices wrap in a three-element loop.
- * RESIDUALS. AXFXReverbHiExpCallback has the retail size of 1316 bytes. It differs in register allocation,
- *    starting with the mix rate in f2 instead of f6 at +0xB4, and in two load orders of the last index wraps.
- *    The unused AXFXReverbHiExpGetMemSize adds `.text` that mwld strips, as in `DVD/dvd_broadway.c`.
- *    `.text` pads are linker-added.
- * SHAPES. the comb accumulator is a loop over j with `comb += a` (the `+=` keeps retail's per-sample `0.0f` load
- *    inside the loop) and the filter index wraps are a loop over j (retail's `addi r9,r4,8` base for the third
- *    wrap); the early taps are one sum expression; ApplySettings indexes the mode tables through `reverb->mode`
+ * SHAPES. AXFXReverbHiExpCallback runs the three combs, the two series allpasses and each index wrap as `k` loops (MWCC
+ *    unrolls them) with function-scope float locals, after koopthekoopa/wii-ipl (CC0, 43469364f615),
+ *    libs/RVL_SDK/src/axfx/AXFXReverbHiExp.c.
+ * RESIDUALS. none in `.text`.  The unused AXFXReverbHiExpGetMemSize adds `.text` that mwld strips, as in
+ *    `DVD/dvd_broadway.c`.  `.text` pads are linker-added.
+ * SHAPES. the early taps are one sum expression; ApplySettings indexes the mode tables through `reverb->mode`
  *    to recover retail's r8/r9 pair. The early and fused buffers are `AXFXBuffer`
  *    pointer triples copied to locals before the sample loop.  AXFXReverbHiExpGetMemSize sits ahead of the init so
  *    32000.0f leads `.sdata2` (MWCC pools literals as each function is generated); the decay exponent is a named
@@ -176,123 +173,120 @@ void AXFXReverbHiExpShutdown(AXFXReverbHi* reverb)
 /* Runs one 96-sample block of the three-channel reverb network over the buffers in place. */
 void AXFXReverbHiExpCallback(AXFXBuffer* buffer, AXFXReverbHi* reverb)
 {
-    s32* chan[3];
-    f32 res[3];
+    u32 i, j, k;
+
+    f32* earlyLine;
+    f32* allpassLine;
+
+    s32* busParam[3];
+    f32 mixed[3];
     f32 out[3];
-    s32* early[3];
-    s32* fused[3];
-    u32 i;
-    f32 lpk;
-    f32 mixRate;
-    f32 damp;
-    u32 c;
-    u32 j;
-    f32 lpkInv;
-    f32 dry;
+    s32* busIn[3];
+    s32* busOut[3];
+    f32 in;
+    f32 earlySum;
+    f32* preDelayLine;
+    f32 delayed;
+    f32* combLine;
+    f32 combOut;
+    f32 allpassCoef;
+    f32 lpfOut;
+    f32 lpfGain;
+    f32 lpfCoef;
+    f32 fusedGain;
+    f32 crosstalk;
+    f32 others0;
+    f32 others1;
+    f32 others2;
+
+    f32 sum;
+    f32 tap;
+    f32 feed;
 
     if (reverb->flags != 0) {
         reverb->flags &= ~2;
         return;
     }
-    chan[0] = buffer->out0;
-    chan[1] = buffer->out1;
-    chan[2] = buffer->out2;
+    busParam[0] = buffer->out0;
+    busParam[1] = buffer->out1;
+    busParam[2] = buffer->out2;
     if (reverb->early_buf != 0) {
-        early[0] = reverb->early_buf->out0;
-        early[1] = reverb->early_buf->out1;
-        early[2] = reverb->early_buf->out2;
+        busIn[0] = reverb->early_buf->out0;
+        busIn[1] = reverb->early_buf->out1;
+        busIn[2] = reverb->early_buf->out2;
     }
     if (reverb->fused_buf != 0) {
-        fused[0] = reverb->fused_buf->out0;
-        fused[1] = reverb->fused_buf->out1;
-        fused[2] = reverb->fused_buf->out2;
+        busOut[0] = reverb->fused_buf->out0;
+        busOut[1] = reverb->fused_buf->out1;
+        busOut[2] = reverb->fused_buf->out2;
     }
-    lpkInv = 1.0f - reverb->coef10;
-    lpk = reverb->coef10;
-    dry = 0.6f * reverb->dry_gain;
-    mixRate = 0.5f * reverb->crosstalk;
-    damp = reverb->coef6;
+    lpfGain = 1.0f - reverb->coef10;
+    lpfCoef = reverb->coef10;
+    allpassCoef = reverb->coef6;
+    fusedGain = 0.6f * reverb->dry_gain;
+    crosstalk = 0.5f * reverb->crosstalk;
     for (i = 0; i < 96; i++) {
-        for (c = 0; c < 3; c++) {
-            f32 in;
-            f32* line;
-            f32 early_sum;
-            f32 delayed;
-            f32 comb;
-            f32 a;
-            f32 b;
-            f32 lp;
-            f32 d;
-            f32 tail;
-
+        for (j = 0; j < 3; j++) {
             if (reverb->early_buf != 0) {
-                in = (f32)(*chan[c] + *early[c]++);
+                in = *busParam[j] + *busIn[j]++;
             } else {
-                in = (f32)*chan[c];
+                in = *busParam[j];
             }
-            line = (f32*)reverb->delay0[c];
-            early_sum = reverb->coef0 * line[reverb->early_idx[0]] + reverb->coef1 * line[reverb->early_idx[1]] + reverb->coef2 * line[reverb->early_idx[2]];
-            line[reverb->early_idx[2]] = in;
+            earlyLine = (f32*)reverb->delay0[j];
+            earlySum = (reverb->coef0 * earlyLine[reverb->early_idx[0]]) + (reverb->coef1 * earlyLine[reverb->early_idx[1]]) +
+                       (reverb->coef2 * earlyLine[reverb->early_idx[2]]);
+            earlyLine[reverb->early_idx[2]] = in;
             if (reverb->length1 != 0) {
-                line = (f32*)reverb->delay1[c];
-                delayed = line[reverb->idx3];
-                line[reverb->idx3] = in;
+                preDelayLine = (f32*)reverb->delay1[j];
+                delayed = preDelayLine[reverb->idx3];
+                preDelayLine[reverb->idx3] = in;
             } else {
                 delayed = in;
             }
-            comb = 0.0f;
-            for (j = 0; j < 3; j++) {
-                line = (f32*)reverb->delay2[c][j];
-                a = line[reverb->filter_idx[j]];
-                comb += a;
-                line[reverb->filter_idx[j]] = delayed + a * reverb->filter_gain[j];
+            sum = 0.0f;
+            for (k = 0; k < 3; k++) {
+                combLine = (f32*)reverb->delay2[j][k];
+                combOut = combLine[reverb->filter_idx[k]];
+                combLine[reverb->filter_idx[k]] = delayed + (combOut * reverb->filter_gain[k]);
+                sum += combOut;
             }
-            line = (f32*)reverb->delay3[c][0];
-            a = line[reverb->idx7];
-            b = comb + a * damp;
-            line[reverb->idx7] = b;
-            a = a - b * damp;
-            line = (f32*)reverb->delay3[c][1];
-            b = line[reverb->idx8];
-            d = a + b * damp;
-            line[reverb->idx8] = d;
-            a = b - d * damp;
-            lp = lpkInv * a + lpk * reverb->coef7[c];
-            reverb->coef7[c] = lp;
-            line = (f32*)reverb->delay4[c];
-            a = line[reverb->idx9[c]];
-            tail = lp + a * damp;
-            line[reverb->idx9[c]] = tail;
-            reverb->idx9[c]++;
-            out[c] = a - tail * damp;
-            if (reverb->idx9[c] >= reverb->length7[c]) {
-                reverb->idx9[c] = 0;
+            for (k = 0; k < 2; k++) {
+                allpassLine = (f32*)reverb->delay3[j][k];
+                tap = allpassLine[reverb->allpass_idx[k]];
+                feed = sum + (tap * allpassCoef);
+                allpassLine[reverb->allpass_idx[k]] = feed;
+                sum = tap - (feed * allpassCoef);
             }
-            out[c] *= dry;
-            out[c] += early_sum;
+            lpfOut = (lpfGain * sum) + (lpfCoef * reverb->coef7[j]);
+            reverb->coef7[j] = lpfOut;
+            allpassLine = (f32*)reverb->delay4[j];
+            tap = allpassLine[reverb->idx9[j]];
+            feed = lpfOut + (tap * allpassCoef);
+            allpassLine[reverb->idx9[j]] = feed;
+            out[j] = tap - (feed * allpassCoef);
+            if (++reverb->idx9[j] >= reverb->length7[j]) {
+                reverb->idx9[j] = 0;
+            }
+            out[j] *= fusedGain;
+            out[j] += earlySum;
         }
-        {
-            f32 others0;
-            f32 others1;
-            f32 others2;
-            others0 = out[1] + out[2];
-            others1 = out[0] + out[2];
-            others2 = out[0] + out[1];
-            res[0] = out[0] + mixRate * others0;
-            res[1] = out[1] + mixRate * others1;
-            res[2] = out[2] + mixRate * others2;
-            *chan[0]++ = (s32)(res[0] * reverb->params.a.mix);
-            *chan[1]++ = (s32)(res[1] * reverb->params.a.mix);
-            *chan[2]++ = (s32)(res[2] * reverb->params.a.mix);
-            if (reverb->fused_buf != 0) {
-                *fused[0]++ = (s32)(res[0] * reverb->params.a.early_gain);
-                *fused[1]++ = (s32)(res[1] * reverb->params.a.early_gain);
-                *fused[2]++ = (s32)(res[2] * reverb->params.a.early_gain);
-            }
+        others0 = out[1] + out[2];
+        others1 = out[0] + out[2];
+        others2 = out[0] + out[1];
+        mixed[0] = out[0] + (others0 * crosstalk);
+        mixed[1] = out[1] + (others1 * crosstalk);
+        mixed[2] = out[2] + (others2 * crosstalk);
+        *busParam[0]++ = (s32)(mixed[0] * reverb->params.a.mix);
+        *busParam[1]++ = (s32)(mixed[1] * reverb->params.a.mix);
+        *busParam[2]++ = (s32)(mixed[2] * reverb->params.a.mix);
+        if (reverb->fused_buf != 0) {
+            *busOut[0]++ = (s32)(mixed[0] * reverb->params.a.early_gain);
+            *busOut[1]++ = (s32)(mixed[1] * reverb->params.a.early_gain);
+            *busOut[2]++ = (s32)(mixed[2] * reverb->params.a.early_gain);
         }
-        for (j = 0; j < 3; j++) {
-            if (++reverb->early_idx[j] >= reverb->length0) {
-                reverb->early_idx[j] = 0;
+        for (k = 0; k < 3; k++) {
+            if (++reverb->early_idx[k] >= reverb->length0) {
+                reverb->early_idx[k] = 0;
             }
         }
         if (reverb->length1 != 0) {
@@ -300,50 +294,15 @@ void AXFXReverbHiExpCallback(AXFXBuffer* buffer, AXFXReverbHi* reverb)
                 reverb->idx3 = 0;
             }
         }
-        for (j = 0; j < 3; j++) {
-            if (++reverb->filter_idx[j] >= reverb->filter_len[j]) {
-                reverb->filter_idx[j] = 0;
+        for (k = 0; k < 3; k++) {
+            if (++reverb->filter_idx[k] >= reverb->filter_len[k]) {
+                reverb->filter_idx[k] = 0;
             }
         }
-        if (++reverb->idx7 >= reverb->length5) {
-            reverb->idx7 = 0;
-        }
-        if (++reverb->idx8 >= reverb->length6) {
-            reverb->idx8 = 0;
-        }
-    }
-}
-
-/* Frees the delay lines of an armed unit. */
-void AXFXReverbHiExpFreeLines(AXFXReverbHi* reverb)
-{
-    u32 i;
-    u32 j;
-
-    for (i = 0; i < 3; i++) {
-        if (reverb->delay0[i] != 0) {
-            AXFXFree(reverb->delay0[i]);
-            reverb->delay0[i] = 0;
-        }
-        if (reverb->delay1[i] != 0) {
-            AXFXFree(reverb->delay1[i]);
-            reverb->delay1[i] = 0;
-        }
-        for (j = 0; j < 3; j++) {
-            if (reverb->delay2[i][j] != 0) {
-                AXFXFree(reverb->delay2[i][j]);
-                reverb->delay2[i][j] = 0;
+        for (k = 0; k < 2; k++) {
+            if (++reverb->allpass_idx[k] >= reverb->allpass_len[k]) {
+                reverb->allpass_idx[k] = 0;
             }
-        }
-        for (j = 0; j < 2; j++) {
-            if (reverb->delay3[i][j] != 0) {
-                AXFXFree(reverb->delay3[i][j]);
-                reverb->delay3[i][j] = 0;
-            }
-        }
-        if (reverb->delay4[i] != 0) {
-            AXFXFree(reverb->delay4[i]);
-            reverb->delay4[i] = 0;
         }
     }
 }
@@ -416,6 +375,40 @@ void AXFXReverbHiExpClearLines(AXFXReverbHi* reverb)
     }
 }
 
+/* Frees the delay lines of an armed unit. */
+void AXFXReverbHiExpFreeLines(AXFXReverbHi* reverb)
+{
+    u32 i;
+    u32 j;
+
+    for (i = 0; i < 3; i++) {
+        if (reverb->delay0[i] != 0) {
+            AXFXFree(reverb->delay0[i]);
+            reverb->delay0[i] = 0;
+        }
+        if (reverb->delay1[i] != 0) {
+            AXFXFree(reverb->delay1[i]);
+            reverb->delay1[i] = 0;
+        }
+        for (j = 0; j < 3; j++) {
+            if (reverb->delay2[i][j] != 0) {
+                AXFXFree(reverb->delay2[i][j]);
+                reverb->delay2[i][j] = 0;
+            }
+        }
+        for (j = 0; j < 2; j++) {
+            if (reverb->delay3[i][j] != 0) {
+                AXFXFree(reverb->delay3[i][j]);
+                reverb->delay3[i][j] = 0;
+            }
+        }
+        if (reverb->delay4[i] != 0) {
+            AXFXFree(reverb->delay4[i]);
+            reverb->delay4[i] = 0;
+        }
+    }
+}
+
 /*
  * Validates the settings against the mode tables and computes the delay lengths and filter
  * coefficients.
@@ -480,10 +473,10 @@ BOOL AXFXReverbHiExpApplySettings(AXFXReverbHi* reverb)
         decay = (-3.0f * (f32)tap) / (32000.0f * reverb->time);
         reverb->filter_gain[i] = (f32)pow(10.0, decay);
     }
-    reverb->idx7 = 0;
-    reverb->length5 = sHiExpFilterLength[reverb->filter_mode][3];
-    reverb->idx8 = 0;
-    reverb->length6 = sHiExpFilterLength[reverb->filter_mode][4];
+    reverb->allpass_idx[0] = 0;
+    reverb->allpass_len[0] = sHiExpFilterLength[reverb->filter_mode][3];
+    reverb->allpass_idx[1] = 0;
+    reverb->allpass_len[1] = sHiExpFilterLength[reverb->filter_mode][4];
     reverb->idx9[0] = 0;
     reverb->length7[0] = sHiExpFilterLength[reverb->filter_mode][5];
     reverb->idx9[1] = 0;

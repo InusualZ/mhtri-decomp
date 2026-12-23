@@ -20,16 +20,9 @@
  * SHAPES. CalcLineRectImpl / CalcStringRectImpl are plain statics: retail emits them after their first user
  *   (DrawSelf, GetTextDrawRect), so they are defined there. SetFont(NULL) in the destructor keeps retail's dead
  *   GetWidth/GetHeight code.
- * RESIDUALS. AllocStringBuffer: retail evaluates `minLen + 1` twice into r0 (alloc size, then NewArray's loop count) and keeps
- *   minLen in r30, the byte count in r31; ours folds the two into one in-place `addi r30,r30,1` (the `num` local gives
- *   retail's r30/r31 roles; an `minLen + 1U` argument alone swaps them: 92.35 against 96.84; 14 other spellings
- *   of the bytes, guard, store and count measured no better).
- *   Dump (Wii/1.3 stand-in; its AllocStringBuffer object is byte-identical to GC/3.0a5.2's): the inlined NewArray makes one
- *   persistent parameter temporary for `minLen + 1U` (backend-03, vreg r35 `@3729`, copied again at the loop entry) and the
- *   allocator colours the highest vreg first (bytes r34 -> r31, the temporary r35 -> r31 shared with minLen), so retail's
- *   two separate `addi r0,r30,1` cannot come from a source spelling: 14 spellings, a hand-inlined NewArray (48.96) and a
- *   `const u32` NewArray parameter all measure no better. This one missing instruction is also why flipcheck reports the
- *   `.text` 4 B short and the `.ctors` word and two later relocations shifted by 4.
+ * SHAPES. AllocStringBuffer keeps `minLen` in its own `allocLen` local, computes the byte count unconditionally and
+ *   guards the body with `>`; NewArray takes `allocLen + 1`. The body is cf-decomp's (CC0,
+ *   github.com/ACreTeam/cf-decomp ecef279ab1d5, src/lib/nw4r/lyt/lyt_textBox.cpp).
  * RESIDUALS. DrawSelf: the named line offset puts the zero used by the writer copy in f31.
  *   The alignment, text width and line width use f28/f30/f29 instead of retail f30/f29/f28.
  *   GC/3.0a5.2 emits 1384 bytes with ten differing words, down from fourteen.
@@ -347,16 +340,15 @@ void TextBox::AllocStringBuffer(u16 minLen) {
         return;
     }
 
-    const u32 textBufBytes = (minLen + 1) * sizeof(wchar_t);
-    if (textBufBytes <= mTextBufBytes) {
-        return;
-    }
+    u32 allocLen = minLen;
+    u32 textBufBytes = (minLen + 1) * sizeof(wchar_t);
 
-    FreeStringBuffer();
-    const u32 num = minLen + 1U;
-    mTextBuf = Layout::NewArray<wchar_t>(num);
-    if (mTextBuf) {
-        mTextBufBytes = (u16)textBufBytes;
+    if (textBufBytes > mTextBufBytes) {
+        FreeStringBuffer();
+        mTextBuf = Layout::NewArray<wchar_t>(allocLen + 1);
+        if (mTextBuf != NULL) {
+            mTextBufBytes = textBufBytes;
+        }
     }
 }
 

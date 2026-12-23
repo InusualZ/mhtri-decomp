@@ -14,8 +14,9 @@
  *    tail bytes; the unaligned ones merge two source words per destination word.
  * SHAPES. the helpers count the block loop in its own `j`; `__copy_longs_aligned` walks the source head bytes through a
  *    local `sp` and then sets `src` before `dst`; `__copy_longs_rev_unaligned` reads the last word into `w2`.
- * RESIDUALS. __copy_longs_unaligned: the head's `src - 1` stays in r4 (retail r7) and the destination word pointer
- *    takes r7 (retail r4); a separate `sp` local, its declaration orders and hill-climbed orders score lower.
+ * SHAPES. `__copy_longs_unaligned` advances its two parameters in place through byte and word cast-lvalue views
+ *    (`SRC_BYTES`/`SRC_LONGS`), MSL's own form, after koopthekoopa/wii-ipl (CC0, 43469364f615),
+ *    libs/MSL/src/MSL_Common/mem_funcs.c.  The same form on `__copy_longs_rev_unaligned` scores 95.8 against 99.77.
  * RESIDUALS. __copy_longs_rev_unaligned: the tail's byte source stays in r4 where retail forms it in r3 (`add r3,r4,r9`);
  *    a separate local for it scores lower.
  */
@@ -224,60 +225,62 @@ static void __copy_longs_rev_aligned(u8* dst, const u8* src, u32 n)
     }
 }
 
-static void __copy_longs_unaligned(u8* dst, const u8* src, u32 n)
-{
-    u32 i = (-(u32)dst) & 3;
-    u32 j;
-    u32* wd;
-    u32 w0;
-    u32 w1;
-    u32 soff;
-    u32 lsh;
-    u8* wb;
-    u32 rsh;
-    const u32* ws;
-    const u8* sb;
+/* Byte and word views of the two cursors, which the helper advances in place (MSL's own form). */
+#define SRC_BYTES ((u8*)pSrc)
+#define DEST_BYTES ((u8*)pDest)
+#define SRC_LONGS ((u32*)pSrc)
+#define DEST_LONGS ((u32*)pDest)
 
-    src = src - 1;
-    dst = dst - 1;
+static void __copy_longs_unaligned(u8* pDest, const u8* pSrc, u32 n) {
+    u32 i, v1, v2;
+    u32 src, ls, rs;
+
+    i = (-(u32)pDest) & 3;
+    SRC_BYTES = ((u8*)pSrc) - 1;
+    DEST_BYTES = ((u8*)pDest) - 1;
+
     if (i != 0) {
         n -= i;
+
         do {
-            *++dst = *++src;
-        } while (--i != 0);
+            *++DEST_BYTES = *++SRC_BYTES;
+        } while (--i);
     }
-    soff = (u32)(src + 1) & 3;
-    lsh = ((u32)(src + 1) << 3) & 0x18;
-    rsh = 32 - lsh;
-    sb = src - soff;
-    wb = dst - 3;
-    ws = (const u32*)sb;
-    wd = (u32*)wb;
-    j = n >> 3;
-    sb = (const u8*)ws;
-    sb++;
-    ws = (const u32*)sb;
-    w0 = *ws;
+
+    src = ((u32)(SRC_BYTES + 1)) & 3;
+    ls = src << 3;
+    rs = 32 - ls;
+
+    SRC_BYTES -= src;
+
+    SRC_LONGS = &((u32*)&SRC_BYTES[1])[-1];
+    DEST_LONGS = &((u32*)&DEST_BYTES[1])[-1];
+
+    i = n >> 3;
+    v1 = *++SRC_LONGS;
+
     do {
-        w1 = ws[1];
-        wd[1] = (w0 << lsh) | (w1 >> rsh);
-        w0 = *(ws += 2);
-        *(wd += 2) = (w1 << lsh) | (w0 >> rsh);
-    } while (--j != 0);
+        v2 = *++SRC_LONGS;
+        *++DEST_LONGS = (v1 << ls) | (v2 >> rs);
+        v1 = *++SRC_LONGS;
+        *++DEST_LONGS = (v2 << ls) | (v1 >> rs);
+    } while (--i);
+
     if (n & 4) {
-        w1 = *++ws;
-        *++wd = (w0 << lsh) | (w1 >> rsh);
+        v2 = *++SRC_LONGS;
+        *++DEST_LONGS = (v1 << ls) | (v2 >> rs);
     }
+
+    SRC_BYTES = &((u8*)&SRC_LONGS[1])[-1];
+    DEST_BYTES = &((u8*)&DEST_LONGS[1])[-1];
+
     n &= 3;
-    src = (const u8*)ws;
-    dst = (u8*)wd;
-    src += 3;
-    dst += 3;
+
     if (n != 0) {
-        src -= 4 - soff;
+        SRC_BYTES -= 4 - src;
         do {
-            *++dst = *++src;
-        } while (--n != 0);
+            *++DEST_BYTES = *++SRC_BYTES;
+        } while (--n);
     }
 }
 

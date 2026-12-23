@@ -47,7 +47,6 @@ size_bytes,unit,function,match_percent,address
 156,homebutton/hbm_kb_child,__sinit_\hbm_kb_child_cpp,89.7436,0x80556F08
 156,homebutton/hbm_text_panel,hbmTextCellListInit,84.8718,0x80542BE0
 156,homebutton/hkb_keyboard,setShiftOff__11HkbKeyboardFv,99.7436,0x8053A888
-160,OS/OSPlayTime,__OSPlayTimeAlarmExpired,95.0,0x804D6E20
 160,enemy/em_kind,fn_80140E48,99.375,0x80140E48
 160,enemy/em_kind,fn_80140FB0,99.375,0x80140FB0
 164,DWCi/gt2Connection,gti2AcceptConnection,89.4146,0x8050D940
@@ -68,11 +67,8 @@ size_bytes,unit,function,match_percent,address
 180,g3d/g3d_state,g3d_fog_table_load,99.9333,0x8008819C
 188,HID/hid,hid_set_suspend,94.8936,0x805273E0
 188,WPAD/wpad,wpadCountIdleReports,99.3617,0x804EC3F0
-192,MSL_C/mem,__copy_longs_unaligned,98.0208,0x8045B86C
-192,MSL_C/string,strcpy,94.1667,0x8045F554
 192,enemy/fn_802F5138,em032_act0_idle,97.4167,0x802F5B98
 196,enemy/em_common,em_max_hp_set,99.7959,0x80131FA0
-196,homebutton/hkb_textbox,AllocStringBuffer__Q34nw4r3lyt7TextBoxFUs,96.8367,0x8052D824
 196,menu/get_pop_dat_ptr,lb_room_slot_release,95.4082,0x803C00F0
 200,enemy/em_common,em_team_area_alert_set,91.9,0x8012C300
 200,lobby/fn_801E7530,lb_talk_screen_open,98.8,0x801EC680
@@ -131,11 +127,9 @@ size_bytes,unit,function,match_percent,address
 268,WUD/wud,WUDiDeleteAllLinkKeys,99.0299,0x804FB8E0
 272,WPAD/wpad,wpadUpdateRadioSensitivity,99.7794,0x804EB9E0
 272,homebutton/hbm_text_panel,hbmPanelSetItemCaret,99.3382,0x80542C7C
-276,OS/OSPlayTime,__OSWriteExpiredFlag,99.8261,0x804D6BF0
 280,Network/net_session_close,startRosterFetch,95.5429,0x80435D1C
 280,homebutton/tiHKBManager,hkbSetModifierState,93.8571,0x8056C4D0
 280,lobby/lb_pane_ui,fn_801EDB34,99.5714,0x801EDB34
-284,MSL_C/string,strcmp,99.507,0x8045F684
 284,Pl/pl_act_step,pl_act_step_pitfall_arm,98.5915,0x8024F8A8
 284,fn_8004CAD8,exportEquipRecord,98.0282,0x8004FD6C
 284,fn_80056F24,fade_update,96.4789,0x80058140
@@ -181,7 +175,6 @@ size_bytes,unit,function,match_percent,address
 336,Network/net_session_close,getProfileMemberCounts,99.6429,0x804349A4
 340,ef/eft_res,eft_res_file_load,99.7647,0x800F8634
 340,enemy/enemy_control,em_stat_level_pick,97.1765,0x80142638
-344,OS/OSPlayTime,__OSInitPlayTime,97.5581,0x804D7090
 344,WUD/wud,WUDiSyncCheckSearch,99.3023,0x804F9C60
 348,Network/PatInterface,sendLayerBinaryRecord,97.7011,0x80403304
 348,lobby/fn_80219260,lb_award_rows_apply,99.4253,0x8021B690
@@ -231,7 +224,6 @@ size_bytes,unit,function,match_percent,address
 436,WPAD/WPADClamp,wpadStickDeadzoneSquare,93.5321,0x804F8A40
 436,WUD/wud,RemovePatchCallback,94.7248,0x804FDCE0
 440,lobby/fn_802FA9A0,lb_kujira_day_step,99.9091,0x802FF2C0
-444,OS/OSPlayTime,__OSPlayTimeFadeCallback,97.8829,0x804D6A30
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
 444,homebutton/hbm_text_panel,hbmPanelFindLink,98.6487,0x80546BDC
 444,lobby/lb_quest_ui,lb_kitchen_skill_text,99.8649,0x80391780
@@ -244,7 +236,6 @@ size_bytes,unit,function,match_percent,address
 456,lobby/fn_80212810,lb_item_window_draw,99.8246,0x802174E0
 456,menu/menu_combo,menu_sel_pair_draw,95.9649,0x8031CC40
 460,OS/OSExec,OSExecPackArgsWide,98.3478,0x804CE050
-460,OS/OSPlayTime,__OSGetPlayTime,97.913,0x804D6EC0
 464,Pl/pl_act,pl_hit_attack_build,99.1379,0x80277974
 464,lobby/fn_80212810,lb_list_dialog_draw,99.0948,0x80214B30
 464,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackBFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,93.9483,0x80229698
@@ -525,7 +516,6 @@ size_bytes,unit,function,match_percent,address
 1300,DWCi/natneg,DWCi_natNegTickSocket,99.9569,0x80513690
 1304,homebutton/hbm_kb_event,enter__16HkbKbStateClosedFv,97.2577,0x805638D4
 1312,fn_80056F24,glare_filter_capture,98.6585,0x800572F0
-1316,AX/AXFXReverbHiExp,AXFXReverbHiExpCallback,97.7356,0x80475200
 1328,WUD/wud,WUDiLoadWiiFitSaveData,98.9096,0x804FC290
 1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,99.6084,0x8054D0AC
 1332,VI/i2c,__VISendI2CData,98.7988,0x804E95A0
@@ -537,7 +527,6 @@ size_bytes,unit,function,match_percent,address
 1416,Pl/player_control,pl_part_model_bind,99.887,0x802688B0
 1420,enemy/em_pop,em_set_work_init,99.662,0x803B7490
 1452,lobby/lb_equip_page,pl_rig_kind0_pose,99.876,0x80227354
-1460,AX/AXFXReverbStdExp,AXFXReverbStdExpCallback,96.9315,0x80476120
 1476,lobby/lb_quest_screen,quest_area_spawn_apply,97.8049,0x803A8128
 1484,quest/arenatask,arena_task,98.0701,0x804463C4
 1572,menu/menu_placeinfo,placeinfo_world_draw,99.9618,0x8043BA38
@@ -552,7 +541,6 @@ size_bytes,unit,function,match_percent,address
 1720,lobby/lb_menu_scratch,lb_menu_marker_update,99.5767,0x8021E538
 1736,Network/PatInterface,handleNetworkState1,99.5392,0x803FE95C
 1740,menu/menu_friendlist,friend_pick_step,99.4069,0x8043F398
-1776,WPAD/WPADEncrypt,WPADiCreateKey,89.241,0x804F72C0
 1820,lobby/lb_pane_ui,fn_801EE1E4,99.7253,0x801EE1E4
 2024,homebutton/hbm_text_panel,hbmPanelDrawComposition,99.8617,0x8054734C
 2056,homebutton/hkb_cellphone,onPaneEvent__17HkbCellphoneInputFUlPCc,99.6401,0x8053E968

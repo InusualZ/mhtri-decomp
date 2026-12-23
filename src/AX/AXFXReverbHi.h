@@ -36,10 +36,8 @@ typedef struct AXFXReverbHi {
     /* +0x080 */ u32 size2[3];
     /* +0x08C */ f32 filter_gain[3];
     /* +0x098 */ void* delay3[3][2];     /* 3 channels x 2 lines, size3[] */
-    /* +0x0B0 */ u32 idx7;
-    /* +0x0B4 */ u32 idx8;
-    /* +0x0B8 */ u32 length5;
-    /* +0x0BC */ u32 length6;
+    /* +0x0B0 */ u32 allpass_idx[2];
+    /* +0x0B8 */ u32 allpass_len[2];
     /* +0x0C0 */ u32 size3[2];
     /* +0x0C8 */ void* delay4[3];        /* per-channel buffers, size4[] */
     /* +0x0D4 */ u32 idx9[3];

@@ -11,18 +11,15 @@
  * NAMES. GUESS: the unit name (SDK spelling), `WPADiCreateKey`, `WPADiCreateKeyFor3rd` (SDK names: the extension key
  *   generators), `wpadDecryptExtension`; data `wpadRandModulus/Increment/Multiplier/Seed` (the LCG), `wpadKeyAnsTable`,
  *   `wpadKeySBox`, `wpadKey3rdAnsTable`, `wpadKey3rdSBox` (the generators' tables), `wpadRor8`/`wpadRol8`/`wpadRol8Modulo`.
- * RESIDUALS. `WPADiCreateKey`: the six key bytes are scheduled and spilled differently (same size and 0xA0 frame; the
- *   key1 tail and the answer byte 4 are spilled where ours spills other temporaries); everything before and after them
- *   matches.  Objdiff synthesizes R_PPC_NONE entries for five string-pool offsets in each generator. With
- *   ppc_calculate_pool_relocations disabled, `WPADiCreateKeyFor3rd` matches all 1784 bytes. The four words in
- *   the S-box at 0x8062C99C, 0x8062CBE4, 0x8062CE10 and 0x8062CF90 are retail bytes, preserved by
- *   block_relocations in config.yml. The remaining flip blocker is the key block in `WPADiCreateKey`.
+ * RESIDUALS. none in `.text`.  The four words in the S-box at 0x8062C99C, 0x8062CBE4, 0x8062CE10 and 0x8062CF90 are
+ *    retail bytes, preserved by block_relocations in config.yml.
  * SHAPES. The S-boxes are one-dimensional and indexed `(idx + n) * 0x100 + byte` (the original adds the row offset to the
  *   byte before the load); the answer row is a `u8` offset into a flat table; the LCG step is an unsigned modulo; the
- *   decryption index is a `u8`.  The rotate helpers take the shift first: inline arguments are evaluated right to
- *   left (playbook 161), and retail evaluates the rotated value before the shift.  `WPADiCreateKey` computes its key
- *   bytes in the order 0, 2, 3, 4, 1, 5 with separate shift and XOR bytes for keys 0 and 2. The first S-box load after
- *   OSDisableInterrupts still uses r12 where retail uses r4.
+ *   decryption index is a `u8`.  `WPADiCreateKey`'s six key
+ *   bytes are one expression each, in order, through `wpadRor` (value first, `count % 8` inside the helper), after
+ *   koopthekoopa/wii-ipl (CC0, 43469364f615), libs/RVL_SDK/src/wpad/WPADEncrypt.c.  The other rotate helpers, used by
+ *   `WPADiCreateKeyFor3rd`, take the shift first: inline arguments are evaluated right to left (playbook 161), and retail
+ *   evaluates the rotated value before the shift.
  *   `WPADiCreateKeyFor3rd` uses named XOR and shift bytes for keys 0 and 5. For key 1, reducing the shift inside
  *   the rotation with a promoted XOR operand reproduces the retail r9/r10 allocation.
  */
@@ -381,6 +378,15 @@ static inline u8 wpadRor8(u8 shift, u8 value)
     return (value >> shift) | (value << (8 - shift));
 }
 
+/* Rotates the byte `value` right by the low three bits of `count`. */
+static u8 wpadRor(u8 value, u8 count)
+{
+    u8 shift = count % 8;
+    u8 result = value >> shift | value << (8 - shift);
+
+    return result;
+}
+
 /* Builds the channel's extension key: ten random bytes, the six key bytes derived from them and the answer row, and
  * the two eight-byte decryption tables. */
 void WPADiCreateKey(s32 chan)
@@ -415,20 +421,12 @@ void WPADiCreateKey(s32 chan)
                     wpadKeySBox[rand[2]], wpadKeySBox[rand[3]], wpadKeySBox[rand[4]], wpadKeySBox[rand[5]],
                     wpadKeySBox[rand[6]], wpadKeySBox[rand[7]], wpadKeySBox[rand[8]], wpadKeySBox[rand[9]]);
     level = OSDisableInterrupts();
-    u8 shift0 = wpadKeySBox[rand[2]] % 8;
-    u8 mixed0 = wpadKeyAnsTable[ansOffset + 0] ^ wpadKeySBox[rand[5]];
-    key[0] = ((u8)((mixed0 >> shift0) | (mixed0 << (8 - shift0))) - wpadKeySBox[rand[9]]) ^ wpadKeySBox[rand[4]];
-    u8 mixed2 = wpadKeyAnsTable[ansOffset + 2] ^ wpadKeySBox[rand[6]];
-    u8 shift2 = wpadKeySBox[rand[8]] % 8;
-    key[2] = ((u8)((mixed2 >> shift2) | (mixed2 << (8 - shift2))) - wpadKeySBox[rand[2]]) ^ wpadKeySBox[rand[8]];
-    key[3] = (wpadRor8(wpadKeySBox[rand[7]] % 8, wpadKeyAnsTable[ansOffset + 3] ^ wpadKeySBox[rand[4]])
-              - wpadKeySBox[rand[3]]) ^ wpadKeySBox[rand[2]];
-    key[4] = (wpadRor8(wpadKeySBox[rand[6]] % 8, wpadKeyAnsTable[ansOffset + 4] ^ wpadKeySBox[rand[1]])
-              - wpadKeySBox[rand[0]]) ^ wpadKeySBox[rand[3]];
-    key[1] = (wpadRor8(wpadKeySBox[rand[0]] % 8, wpadKeyAnsTable[ansOffset + 1] ^ wpadKeySBox[rand[1]])
-              - wpadKeySBox[rand[5]]) ^ wpadKeySBox[rand[7]];
-    key[5] = (wpadRor8(wpadKeySBox[rand[8]] % 8, wpadKeyAnsTable[ansOffset + 5] ^ wpadKeySBox[rand[7]])
-              - wpadKeySBox[rand[5]]) ^ wpadKeySBox[rand[9]];
+    key[0] = (wpadRor(wpadKeyAnsTable[ansOffset + 0] ^ wpadKeySBox[rand[5]], wpadKeySBox[rand[2]]) - wpadKeySBox[rand[9]]) ^ wpadKeySBox[rand[4]];
+    key[1] = (wpadRor(wpadKeyAnsTable[ansOffset + 1] ^ wpadKeySBox[rand[1]], wpadKeySBox[rand[0]]) - wpadKeySBox[rand[5]]) ^ wpadKeySBox[rand[7]];
+    key[2] = (wpadRor(wpadKeyAnsTable[ansOffset + 2] ^ wpadKeySBox[rand[6]], wpadKeySBox[rand[8]]) - wpadKeySBox[rand[2]]) ^ wpadKeySBox[rand[0]];
+    key[3] = (wpadRor(wpadKeyAnsTable[ansOffset + 3] ^ wpadKeySBox[rand[4]], wpadKeySBox[rand[7]]) - wpadKeySBox[rand[3]]) ^ wpadKeySBox[rand[2]];
+    key[4] = (wpadRor(wpadKeyAnsTable[ansOffset + 4] ^ wpadKeySBox[rand[1]], wpadKeySBox[rand[6]]) - wpadKeySBox[rand[3]]) ^ wpadKeySBox[rand[4]];
+    key[5] = (wpadRor(wpadKeyAnsTable[ansOffset + 5] ^ wpadKeySBox[rand[7]], wpadKeySBox[rand[8]]) - wpadKeySBox[rand[5]]) ^ wpadKeySBox[rand[9]];
     WPADiDebugPrint("key : %d %d %d %d %d %d \n", key[0], key[1], key[2], key[3], key[4], key[5]);
     ft[0] = wpadKeySBox[(idx + 1) * 0x100 + key[4]] ^ wpadKeySBox[(idx + 2) * 0x100 + rand[3]];
     ft[1] = wpadKeySBox[(idx + 1) * 0x100 + key[2]] ^ wpadKeySBox[(idx + 2) * 0x100 + rand[5]];

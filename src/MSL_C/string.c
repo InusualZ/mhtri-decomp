@@ -4,7 +4,6 @@
  *
  * RANGE. .text 0x8045F554..0x8045F9E8 (9 functions in the map, 0x494 B); .sdata 0x80793CE8..0x80793CF0; .sdata2
  *    0x8079CA00..0x8079CA08.
- * FLAGS. `strcmp` takes a scoped `#pragma opt_common_subs off` (same size, raises its row).
  * FLAGS. the `Runtime.PPCEABI.H` lib's `cflags_ppceabi`; `#pragma ipa file` is what moves the pooled "" literal from
  *    `.rodata` to `.sdata2` (the target has no `.rodata`); code scores are the same with and without it.
  * NAMES. file name GUESS (MSL `string`); `strtok` is the map's name and a GUESS (the dump has a placeholder there); `strlen` is registered separately (`MSL/strlen.cpp`); the statics
@@ -12,77 +11,88 @@
  *    is reset to).
  * EVIDENCE. `strtok`'s two `.sdata` statics (0x80793CE8 / 0x80793CEC) point at the pooled empty string `.sdata2`
  *    0x8079CA00; no function of the run calls outside it.
- * RESIDUALS. register allocation only: `strcpy` (the two `& 3` loads and the constant register), `strcmp` (same),
- *    `strtok` (`li r0,0` scheduled after the cursor store, 3 instructions).
+ * RESIDUALS. `strtok`: retail forms the incremented pointer, loads the 0, stores the cursor and then the byte; ours stores
+ *    the cursor before loading the 0 (3 instructions).
+ * SHAPES. `strcpy` and `strcmp` are MSL's own word-at-a-time bodies, `register` locals and `goto bytecopy`/`goto adjust`
+ *    included, after koopthekoopa/wii-ipl (CC0, 43469364f615), libs/MSL/src/MSL_Common/string.c.
  *    `strstr` is byte-identical: the needle guard is one `needle == 0 || (first = *needle) == 0` return (retail's
  *    `beqlr` + `bne`/`blr` pair) and regsim search's exact plan declares the inner block's `a`, `b`, `p`, `q` in that order.
- * SHAPES. `strcpy` and `strcmp` copy/compare word-wise once both pointers share an alignment, using the
- *    zero-byte test `(w - 0x01010101) & ~w & 0x80808080`; the rest walk with pre-incremented byte pointers.
- * SHAPES. `strcmp` takes `off = p & 3` before the alignment test (`q & 3 == off`): 98.94 -> 99.51.
- * RESIDUALS. `strcmp`: retail computes `q & 3` before `p & 3` (ours the reverse), and the word loop's `andc` temporary takes
- *            r0/r6 for retail's r5/r6.
- * RESIDUALS. mwcc-debugger dump, `strtok`: regsim 0/0 callee-saved, 22/23 volatile, best plan cost 0; first
- *            divergence insn 68: retail `<DIFF_INSERT>` vs ours `stw r4, strtok_cursor@sda21`; the cursor load goes through a
- *            `start` local (`d = start - 1`); retail stores the cursor after `li r0,0` and keeps the incremented pointer in
- *            r4
  * SHAPES. `strtok` reads the cursor through a `start` local and stores `++t` / `*(t - 1) = 0` at the end.
  */
 #pragma ipa file
 #include "types.h"
 
-#define HAS_ZERO_BYTE(w) ((((w) + 0xFEFEFEFF) & ~(w)) & 0x80808080)
+/* The zero-byte test's constants. */
+#define K1 0x80808080
+#define K2 0xfefefeff
 
-char* strcpy(char* dst, const char* src)
-{
-    u8* d = (u8*)dst;
-    const u8* s = (const u8*)src;
-    u32 c;
-    u32 n;
+char* strcpy(char* dst, const char* src) {
+    register u8* destb;
+    register u8* fromb;
+    register u32 w, t, align;
+    register u32 k1;
+    register u32 k2;
 
-    if (((u32)d & 3) == ((u32)s & 3)) {
-        u32 off = (u32)s & 3;
+    fromb = (u8*)src;
+    destb = (u8*)dst;
 
-        if (off != 0) {
-            c = *s;
-            *d = c;
-            if (c == 0) {
+    if ((align = ((int)fromb & 3)) != ((int)destb & 3)) {
+        goto bytecopy;
+    }
+
+    if (align) {
+        if ((*destb = *fromb) == 0) {
+            return dst;
+        }
+
+        for (align = 3 - align; align; align--) {
+            if ((*(++destb) = *(++fromb)) == 0) {
                 return dst;
             }
-            for (n = 3 - off; n > 0; n--) {
-                c = *++s;
-                *++d = c;
-                if (c == 0) {
-                    return dst;
-                }
-            }
-            d++;
-            s++;
         }
-        {
-            u32* ws = (u32*)s;
-            u32* wd = (u32*)d;
-            u32 w = *ws;
 
-            if (!HAS_ZERO_BYTE(w)) {
-                wd--;
-                do {
-                    *++wd = w;
-                    w = *++ws;
-                } while (!HAS_ZERO_BYTE(w));
-                wd++;
-            }
-            s = (const u8*)ws;
-            d = (u8*)wd;
+        ++destb;
+        ++fromb;
+    }
+
+    k1 = K1;
+    k2 = K2;
+
+    w = *((int*)(fromb));
+    t = w + k2;
+    t &= ~w;
+    t &= k1;
+    if (t) {
+        goto bytecopy;
+    }
+
+    --((int*)(destb));
+
+    do {
+        *(++((int*)(destb))) = w;
+        w = *(++((int*)(fromb)));
+        t = w + k2;
+        t &= ~w;
+        t &= k1;
+
+        if (t) {
+            goto adjust;
         }
+    } while (1);
+
+adjust:
+    ++((int*)(destb));
+bytecopy:
+    if ((*destb = *fromb) == 0) {
+        return dst;
     }
-    c = *s;
-    *d = c;
-    if (c != 0) {
-        do {
-            c = *++s;
-            *++d = c;
-        } while (c != 0);
-    }
+    do {
+        if ((*(++destb) = *(++fromb)) == 0) {
+            return dst;
+        }
+
+    } while (1);
+
     return dst;
 }
 
@@ -126,83 +136,81 @@ char* strcat(char* dst, const char* src)
     return dst;
 }
 
-#pragma push
-#pragma opt_common_subs off
-int strcmp(const char* a, const char* b)
-{
-    const u8* p = (const u8*)a;
-    const u8* q = (const u8*)b;
-    u32 c;
-    s32 diff;
+int strcmp(const char* a, const char* b) {
+    register u8* left = (u8*)a;
+    register u8* right = (u8*)b;
+    s32 k1, k2, align, x, dist;
+    u32 l1, r1;
 
-    c = *p;
-    diff = c - *q;
-    if (diff != 0) {
-        return diff;
+    l1 = *left;
+    r1 = *right;
+    dist = l1 - r1;
+
+    if (dist) {
+        return dist;
     }
-    {
-        u32 off = (u32)p & 3;
-        if (((u32)q & 3) == off) {
 
-            if (off != 0) {
-                u32 n;
-
-                if (c == 0) {
-                    return 0;
-                }
-                for (n = 3 - off; n > 0; n--) {
-                    c = *++p;
-                    diff = c - *++q;
-                    if (diff != 0) {
-                        return diff;
-                    }
-                    if (c == 0) {
-                        return 0;
-                    }
-                }
-                p++;
-                q++;
+    if ((align = ((u32)left & 3)) != ((u32)right & 3)) {
+        goto bytecopy;
+    }
+    if (align) {
+        if (l1 == 0) {
+            return (0);
+        }
+        for (align = 3 - align; align; align--) {
+            l1 = *(++left);
+            r1 = *(++right);
+            if (l1 - r1) {
+                return (l1 - r1);
             }
-            {
-                const u32* wp = (const u32*)p;
-                const u32* wq = (const u32*)q;
-                u32 wa = *wp;
-                u32 wb = *wq;
-
-                if (!HAS_ZERO_BYTE(wa)) {
-                    while (wa == wb) {
-                        wa = *++wp;
-                        wb = *++wq;
-                        if (((wa + 0xFEFEFEFF) & 0x80808080) != 0) {
-                            break;
-                        }
-                    }
-                }
-                p = (const u8*)wp;
-                q = (const u8*)wq;
-            }
-            c = *p;
-            diff = c - *q;
-            if (diff != 0) {
-                return diff;
+            if (l1 == 0) {
+                return (0);
             }
         }
+        left++;
+        right++;
     }
-    if (c == 0) {
-        return 0;
+
+    k1 = K1;
+    k2 = K2;
+    l1 = *(int*)left;
+    r1 = *(int*)right;
+    x = l1 + k2;
+    x &= ~l1;
+    if (x & k1) {
+        goto adjust;
     }
-    for (;;) {
-        c = *++p;
-        diff = c - *++q;
-        if (diff != 0) {
-            return diff;
+    while (l1 == r1) {
+        l1 = *(++((int*)(left)));
+        r1 = *(++((int*)(right)));
+        x = l1 + k2;
+        if (x & k1) {
+            goto adjust;
         }
-        if (c == 0) {
-            return 0;
-        }
     }
+
+adjust:
+    l1 = *left;
+    r1 = *right;
+    dist = l1 - r1;
+    if (dist) {
+        return (dist);
+    }
+bytecopy:
+    if (l1 == 0) {
+        return (0);
+    }
+    do {
+        l1 = *(++left);
+        r1 = *(++right);
+        if (l1 - r1) {
+            return (l1 - r1);
+        }
+        if (l1 == 0) {
+            return (0);
+        }
+    } while (1);
 }
-#pragma pop
 
 int strncmp(const char* a, const char* b, u32 n)
 {

@@ -1354,7 +1354,7 @@ config.libs = [
             Object(Matching, "OS/OSStateFlags.c", cflags=cflags_base),
             Object(Matching, "OS/OSNet.c", cflags=cflags_base),
             Object(Matching, "OS/OSNandbootInfo.c", cflags=cflags_base),
-            Object(NonMatching, "OS/OSPlayTime.c", cflags=cflags_base),
+            Object(Matching, "OS/OSPlayTime.c", cflags=cflags_base),
             Object(NonMatching, "OS/OSLaunch.c", cflags=cflags_base),
             Object(Matching, "Runtime.PPCEABI.H/__init_user.c", cflags=cflags_base),
             Object(Matching, "PAD/PADClamp.c", cflags=cflags_base),
@@ -1363,8 +1363,8 @@ config.libs = [
             # AXFX reverb run (lib OS flags, function_align 16): ranges, names and seams in the unit headers under src/AX/AXFX*.
             Object(Matching, "AX/AXFXReverbHi.c"),
             Object(Matching, "AX/AXFXReverbStd.c"),
-            Object(NonMatching, "AX/AXFXReverbHiExp.c"),
-            Object(NonMatching, "AX/AXFXReverbStdExp.cpp"),
+            Object(Matching, "AX/AXFXReverbHiExp.c"),
+            Object(Matching, "AX/AXFXReverbStdExp.cpp"),
             Object(Matching, "AX/AXFXChorus.cpp"),
             Object(Matching, "AX/AXFXDelay.cpp"),
             Object(Matching, "AX/AXFXHooks.cpp"),
@@ -1562,7 +1562,7 @@ config.libs = [
             Object(NonMatching, "WPAD/wpad.cpp", cflags=cflags_base),
             # -fp_contract off: fused-op evidence on the FLAGS line of src/WPAD/WPADHIDParser.cpp
             Object(NonMatching, "WPAD/WPADHIDParser.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
-            Object(NonMatching, "WPAD/WPADEncrypt.cpp", cflags=cflags_base),
+            Object(Matching, "WPAD/WPADEncrypt.cpp", cflags=cflags_base),
             # -fp_contract off: fused-op evidence on the FLAGS line of src/WPAD/WPADClamp.cpp
             Object(NonMatching, "WPAD/WPADClamp.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
             Object(Matching, "WPAD/WPADMem.cpp", cflags=cflags_base),

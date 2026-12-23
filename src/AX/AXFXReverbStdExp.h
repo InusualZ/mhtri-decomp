@@ -34,10 +34,8 @@ typedef struct AXFXReverbStd {
     /* +0x094 */ u32 size2[3];
     /* +0x0A0 */ f32 filter_gain[3];
     /* +0x0AC */ void* delay3[4][2];     /* 4 channels x 2 lines, size3[] words */
-    /* +0x0CC */ u32 idx7;
-    /* +0x0D0 */ u32 idx8;
-    /* +0x0D4 */ u32 length5;
-    /* +0x0D8 */ u32 length6;
+    /* +0x0CC */ u32 allpass_idx[2];
+    /* +0x0D4 */ u32 allpass_len[2];
     /* +0x0DC */ u32 size3[2];
     /* +0x0E4 */ void* delay4[4];        /* per-channel buffers, size4[] words each */
     /* +0x0F4 */ u32 idx9[4];
