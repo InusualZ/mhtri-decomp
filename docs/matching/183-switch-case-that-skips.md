@@ -61,3 +61,18 @@ return. This replaces each local `li r3,0` and branch to the epilogue
 with one branch to the shared failure path. With sequential guards
 for attachment, the function shrinks from 1,260 to 1,228 bytes.
 Retail reaches the attach blocks directly and still saves 80 bytes.
+
+## Testing the first case and executing it last
+
+In `pl_act_step_offhand_gesture`, the game checks 0, 2 and 3 in
+that order. The corresponding blocks appear in the order 2, 3, 0.
+Put case 0 first with a single `break` and place its work immediately
+after the switch. Cases 2, 3 and default use `continue` to leave the
+enclosing single-pass loop.
+
+Also check the destination of each branch against its own function
+start. In the previous build, instruction 47 displayed `bne 0xC510`
+on both sides. The functions started at different offsets, so the
+two displacements differed by 0x300. The missing cat skill must exit
+the step before the second skill check. Both changes together match
+all 1,040 bytes and 46 relocations.
