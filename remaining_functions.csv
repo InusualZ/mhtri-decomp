@@ -690,9 +690,8 @@ size_bytes,unit,function,match_percent,address
 1740,menu/menu_friendlist,friend_pick_step,99.4069,0x8043F398
 1776,WPAD/WPADEncrypt,WPADiCreateKey,89.241,0x804F72C0
 1820,lobby/lb_pane_ui,fn_801EE1E4,99.7253,0x801EE1E4
-2024,homebutton/hbm_text_panel,hbmPanelDrawComposition,99.4506,0x8054734C
+2024,homebutton/hbm_text_panel,hbmPanelDrawComposition,99.8617,0x8054734C
 2056,homebutton/hkb_cellphone,onPaneEvent__17HkbCellphoneInputFUlPCc,99.6401,0x8053E968
-2088,lobby/fn_801E0ADC,lb_eqshop_weapon_step,99.9425,0x801E5000
 2140,menu/menu_plsearch,plsearch_page19_step,98.2318,0x8044BF38
 2156,quest/quest_entry,quest_part_reward_roll,98.4434,0x803ABE44
 2176,menu/menu_infomation,skill_table_body_draw,98.9154,0x8030A9B4
@@ -702,13 +701,12 @@ size_bytes,unit,function,match_percent,address
 2312,Pl/pl_act_step,pl_act_fishing,99.3858,0x8024AA54
 2348,menu/get_pop_dat_ptr,lb_room_wpad_step,99.7615,0x803C0F3C
 2356,lobby/lb_pane_ui,lb_box_grid_draw,97.4177,0x801F6168
-2368,ef/eft053,eft053_slot_gimmick_step,99.3243,0x80369D50
+2368,ef/eft053,eft053_slot_gimmick_step,99.6622,0x80369D50
 2384,Network/NetworkLayerPat,move__15NetworkLayerPatFv,99.9664,0x803E1B2C
 2408,ef/ef_animcurve,ef_anim_curve_f32,99.5764,0x8009F85C
-2452,ef/ef_drawstrategyimpl,SetupGPTexture__Q34nw4r2ef16DrawStrategyImplFP14EfDrawParticleRC20EfEmitterDrawSettingRCQ34nw4r2ef8DrawInfob,99.5024,0x800C7CE0
+2452,ef/ef_drawstrategyimpl,SetupGPTexture__Q34nw4r2ef16DrawStrategyImplFP14EfDrawParticleRC20EfEmitterDrawSettingRCQ34nw4r2ef8DrawInfob,99.5269,0x800C7CE0
 2468,ef/ef_animcurve,ef_anim_curve_u8,99.5543,0x8009DEB0
 2468,g3d/g3d_draw1mat1shp,Draw1Mat1ShpDirectly__Q24nw4r3g3dFQ34nw4r3g3d6ResMatQ34nw4r3g3d6ResShpPCQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34UlPQ34nw4r3g3d16Draw1Mat1ShpSwapP17G3dIndMtxCallback,99.4619,0x800769F4
-2472,g3d/g3d_calcvtx,fn_8007270C,99.6926,0x8007270C
 2516,homebutton/hbm_kb_cursor,hbmKbCursorUpdate,99.1479,0x8056802C
 2520,Network/NetworkWiiMediator,filterReflectText,96.9841,0x804155D4
 2520,g3d/g3d_calcview,g3d_calc_view_lc,98.9603,0x80071198

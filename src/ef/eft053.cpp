@@ -26,8 +26,10 @@
  * RESIDUALS. Every row is written; 13 of 18 match.  The open rows, all register colouring or scheduling:
  *  - `eft053_slot_swing_step`: at its three `eft028_set_scaled` calls retail loads `variant` (`lbz r6`) before the
  *    `scale` literal (`lfs f1`), ours after; a `(u8)` cast, a double or an int literal changes nothing;
- *  - `eft053_slot_gimmick_step`: `work` is r27 and `enemy` shares r28 with `p` in retail, ours r28 and r30/r27
- *    (declaration orders and moving `work`'s declaration do not reach it);
+ *  - `eft053_slot_gimmick_step`: retail loads `shell_set_func_ptr` (`lwz r6`) after the area byte of the
+ *    `method_0x7C` call, ours before the `addi` pair (one `lwz`, 4 B moved); a pointer local, an area local first and an
+ *    inline helper taking the table last leave it (`work` is declared right after `p`, before `mtx`: retail loads it
+ *    before the matrix constructor call);
  *  - `eft053_get_shell_data`: the `vec3_scale_in_place` pointer argument is copied before the scale, retail after
  *    (`ang /= 4.0f` first moves the copy but adds an `fmr`);
  *   Data: `.data` is emitted and matches (the 7 model lists, their pointer table, the two `Vec` tables, the six jump
@@ -1700,6 +1702,7 @@ extern "C" s32 eft053_slot_steer_step(_EFT* self, s32 index, s32 table_off)
 extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
 {
     s32 p;
+    Eft053Work* work = (Eft053Work*)self->work_0x38;
     MTX34 mtx;
     u32 ang[3] = {0, 0x8000, 0};
     VEC3 joint;
@@ -1707,7 +1710,6 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
     VEC3 dir;
     VEC3 ground;
     VEC3 offset;
-    Eft053Work* work = (Eft053Work*)self->work_0x38;
     _ENEMY_WORK* enemy;
     _ENEMY_WORK* target;
     MHchar** model;
