@@ -9,24 +9,21 @@
  *    the bare-return row 0x804681C4 (owned by `MSL/w_math.cpp`).
  * EVIDENCE. `.sdata2` 0x8079CA08..0x8079CA28 pools `NAN(`, `0.0`, `DBL_MIN`, `DBL_MAX` and the string `INFINITY` is
  *    `.rodata` 0x80572B78; the value `0.0` repeats at 0x8079C9F8 and 0x8079CA28, so it is a TU of its own.
- * RESIDUALS. .text 4904 B against 4900 B with the same instruction stream except four sites: (1) the callee-saved
- *    colouring - the named locals take retail's registers in retail's order (hex_state r31 .. n_mant r22), but the
- *    parameters `overflow`/`read_arg`/`read` and the `_current_locale` address stall in simplify and are coloured first
- *    (r31..r28) where retail colours them after the locals (r19/r18/r17, locale r15), which renames every register in
- *    the function; the dump (`tools/mwcc-debugger`, pass 1) shows them pushed in the scan after the locals with degree
- *    31-33 against K=29, and `regsim verify` diverges on this function's spill picks, so no source order was found;
- *    (2) both hexadecimal digit cases compare the nibble count as `li r0,14; cmplw` in retail and `cmplwi` here (a
- *    local constant, `14 > n`, `(int)` and `sizeof` spellings fold the same); (3) `SCAN_SIG_START` keeps the upper-cased
- *    character in r3 in retail and in r0 here (one `mr`); (4) the mantissa repack loop takes the update form on the
- *    second byte (`lbzu`) in retail and on the store (`stbu`) here. `.rodata` is 9 B against the map's 16 B (padding).
- *    The hexadecimal exponent's overflow test reads the decimal `exp`, as retail does.
+ * RESIDUALS. .text 4900 B, equal to the retail size. The callee-saved register allocation differs. Retail keeps
+ *    `overflow` in r19, `read_arg` in r18, `read` in r17 and the `_current_locale` address in r15, while the compiled
+ *    object uses r31, r30, r29 and r28, respectively. The allocator dump puts these webs across the simplify threshold
+ *    (degree 31-33 at K=29). Both hexadecimal digit cases compare the nibble count with `li r0,14; cmplw` in retail
+ *    and a narrowing mask followed by `cmplwi` here. The repack loop differs in volatile register allocation and
+ *    instruction scheduling. .rodata is 9 B against the map's 16 B padded range. The hexadecimal exponent's overflow
+ *    test reads the decimal `exp`, as retail does.
  * SHAPES. a sixteen-state decimal scanner driven by a switch on a bit-flag state word, with the hexadecimal digits in a
  *    second switch on a second state word; the reader callback is `read(arg, 0, 0)` / `read(arg, c, 1)`. The
- *    declaration order is MSL's (`state`, `hex_state`, `count`, `spaces`, `c`, `d`, `negative`, ...), which is what
- *    puts the named locals in retail's registers; the digit stores are `text[length++]`, the NaN tag loop is a `while`
+ *    declaration order keeps the scanner counters near the sign and exponent locals. The digit stores are
+ *    `text[length++]`, the NaN tag loop is a `while`
  *    with the class tests in its condition, the success test is one conditional expression, `sh` is initialised with
  *    `bit + 12` before the mask and reduced after it, and the result pointer is set before the normalising shift.
- * SHAPES. `n_mant` is a `u16` (counts mantissa nibbles, at most 14: the `n_mant < 14` guards; 97.92 against 97.89 as `u32`, size 4904 B against 4900 B target, `u32` was 4896 B).
+ * SHAPES. The lookahead local keeps the upper-case result in r3 in SCAN_SIG_START. The separate next-byte pointer
+ *    puts the update form on the second load (`lbzu`) in the mantissa repack loop.
  */
 #include "MSL_C/ansi_fp.h"
 #include "MSL_C/ctype.h"
@@ -81,10 +78,10 @@ f64 __strtold(int max_width, ReadProc read, ReadArg* read_arg, int* chars_scanne
     int state = SCAN_START;
     int hex_state = 0;
     int count = 1;
-    int spaces = 0;
     int c;
     decimal d = { 0 };
     int negative = 0;
+    int spaces = 0;
     int exp_negative = 0;
     int exp = 0;
     int exp_adj = 0;
@@ -207,9 +204,12 @@ f64 __strtold(int max_width, ReadProc read, ReadArg* read_arg, int* chars_scanne
             } else if (!ctype_class(c, CTYPE_DIGIT)) {
                 state = SCAN_FAILURE;
             } else if (c == '0') {
+                int next;
+
                 count++;
-                c = read(read_arg, 0, 0);
-                if (TO_UPPER(c) == 'X') {
+                next = read(read_arg, 0, 0);
+                c = next;
+                if (TO_UPPER(next) == 'X') {
                     hex_state = HEX_START;
                     state = SCAN_HEX;
                 } else {
@@ -545,6 +545,7 @@ f64 __strtold(int max_width, ReadProc read, ReadArg* read_arg, int* chars_scanne
         for (i = 0; i < 7; i++) {
             u8 v = *src;
             u32 sh = bit + 12;
+            u8* next;
 
             if (bit + 8 > 0x34) {
                 v &= (u8)(0xFF << (0x34 - bit));
@@ -552,7 +553,9 @@ f64 __strtold(int max_width, ReadProc read, ReadArg* read_arg, int* chars_scanne
             sh %= 8;
             src++;
             *dst |= v >> sh;
-            *++dst |= v << (8 - sh);
+            next = dst + 1;
+            *next |= v << (8 - sh);
+            dst = next;
             bit += 8;
         }
         bin_exp += exp + 0x3FF;
