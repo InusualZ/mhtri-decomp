@@ -91,7 +91,7 @@ typedef struct LbBarterWork {
     /* +0x04E */ u8 pad_0x04E[2];
     /* +0x050 */ u32 dialog_0x050;         /* the confirmation dialogs' state word */
     /* +0x054 */ s32 frames_0x054;
-    /* +0x058 */ u8 ready_0x058;           /* the trade could be settled */
+    /* +0x058 */ bool ready_0x058;         /* the trade could be settled */
     /* +0x059 */ u8 pad_0x059[3];
     /* +0x05C */ s32 arg_0x05C;
     /* +0x060 */ s32 arg_0x060;
@@ -235,7 +235,7 @@ s32 lb_barter_stock_get(LbBarterWork* work, u16 item);
 s32 lb_barter_wanted_ck(LbBarterWork* work, u16 item);
 void lb_barter_stock_build(LbBarterWork* work);
 void lb_barter_reset(LbBarterWork* work);
-u32 lb_barter_settle_ok_ck(LbBarterWork* work);
+bool lb_barter_settle_ok_ck(LbBarterWork* work);
 s16 lb_barter_cart_slot_find(LbBarterWork* work, LbBarterCartRow* cart, u16 item, u8 once);
 u16 lb_barter_cart_total(LbBarterWork* work, LbBarterCartRow* cart);
 u32 lb_barter_entry_flags(LbBarterWork* work, LbBarterCartRow* cart, s16 index);

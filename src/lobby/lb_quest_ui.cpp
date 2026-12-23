@@ -2567,7 +2567,7 @@ void lb_scene_eft_move(_EFT* self) {
                             work->timers[i][j] = emitter->base + ran_suu(1) % emitter->spread;
                             rot.y = emitter->heading;
                             vec_to_mh_vec3(&pos, &emitter->pos);
-                            eft028_set_scaled(emitter->kind, &pos, &rot, 1.0f, self->area_0x44, 0);
+                            eft028_set_scaled(emitter->kind, &pos, &rot, self->area_0x44, 1.0f, 0);
                         }
                     }
                 }
@@ -2584,7 +2584,7 @@ void lb_scene_eft_move(_EFT* self) {
                 }
                 if (--work->timers[i][0] <= 0) {
                     work->timers[i][0] = 8;
-                    eft028_set_scaled(12, &view->pos, &rot, 1.0f, self->area_0x44, 0);
+                    eft028_set_scaled(12, &view->pos, &rot, self->area_0x44, 1.0f, 0);
                 }
                 break;
             case 2:

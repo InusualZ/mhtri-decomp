@@ -57,6 +57,7 @@
  *    refresh switch's hold tail sits after the switch where retail keeps it
  *    inside case 0 and cases 1/2 branch back to it (a backward jump: wall; case 2 inside an `if (0)` measured
  *    worse).  The sub-error and refresh tails are shared through `do { switch } while (0)` + `continue` (idea 183).
+ *    Retail's case 0 else-branch also branches into case 2's body, sharing its `setErrorCode(4)` (ours repeats it).
  *  - `quest_info_detail_draw`: retail keeps `clrlwi` + `cmpwi` unfused and schedules `li r3,id` after them; peephole
  *    off keeps the pair but schedules the `li` first, peephole on (applied) fuses them to `clrlwi.`.
  *  - `lobby_net_leave_select` (case 3 swaps r30/r31 for `map`/`angle`), `em020_arm_mot1_side_wait80` (retail builds

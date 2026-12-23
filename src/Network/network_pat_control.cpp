@@ -798,7 +798,7 @@ s32 layerReflectCallback(u32 command, s32 result, s32 count, void* data)
                 formatNetId(id_text, &((NetSessionChatRecord*)data)->sender_0x000);
                 postMediatorRecord(getInstance(), ((NetSessionChatRecord*)data)->text_0x035);
                 color = ((NetSessionChatRecord*)data)->color_0x238;
-                if (isServerSelectState() == 1 && ((NetSessionChatRecord*)data)->color_0x238 == 0xF0EFF0FF) {
+                if (isServerSelectState() == 1 && ((NetSessionChatRecord*)data)->color_0x238 == 0xF0F0F0FF) {
                     color = 0x56FF56FF;
                 }
                 postChatLogLine(1, member, color, ((NetSessionChatRecord*)data)->chars_0x035, id_text,

@@ -22,11 +22,9 @@
  *    The frame index and accumulator row use r6/r7 in the opposite order, the weighted distance still
  *    schedules and colours its floating-point intermediates differently, and the step-up uses a biased
  *    pointer for the unrolled updates where retail copies the base of the non-leading coefficients.
- *    computeAdpcmCoefs: the codebook split indexes `(3 * i + 1) * 8` per element and adds `book + step` where ours
- *    strength-reduces to `lfdux` and adds `step + book`; the coefficient export walks `book` by pointer where
- *    ours indexes it from the base, and the prologue copies `work` before `src`.
- *    .text 0x3320 against the claimed 0x3310: computeAdpcmCoefs is 0xC bytes larger and the alignment gap
- *    after it grows by 4 bytes.
+ *    computeAdpcmCoefs: retail's size (0xCD8); register colouring (source, sample and work pointers, counters) and
+ *    the operand order of the codebook split's `fadd` (retail `book + step`, ours `step + book` with either source
+ *    spelling) remain; declaration order hill-climbed with no gain.
  * SHAPES. the 3x3 matrices are flat `f64` arrays used 1-based (row and column 0 unused) with stride 3, walked by
  *    explicit running indices (`row`, `k`, `idx`) where retail's code keeps integer index registers; the order-2
  *    step-down in adpcmReflection2 is the generic loop `for (i = 1; i > 0; i--)`, which keeps retail's counted
@@ -45,8 +43,9 @@
  *    MWCC unrolls the loop. A named weighted pivot magnitude reproduces retail's floating-point registers.
  *    The reciprocal scan reuses the matrix offset `row` and counts columns with `i`. That gives the
  *    elimination loops retail's outer index in r26, row offset in r28 and inner column in r24.
- * SHAPES. computeAdpcmCoefs: `j` is an `s16` (a column index 0..2; 98.58 against 97.28 as `s32`, size 3300 B against 3288 B target, `s32` was 3276 B).
- * SHAPES. computeAdpcmCoefs declares its locals in the order regsim plan 1 gave (98.58 -> 98.59).
+ * SHAPES. computeAdpcmCoefs: `j` is an `s16` (a column index 0..2; 98.58 against 97.28 as `s32`).
+ * SHAPES. computeAdpcmCoefs declares its locals in the order regsim plan 1 gave; the coefficient export walks `book`
+ *    with the row pointer `split` (retail's `addi r7,r7,0x18`; 99.05 with it).
  */
 
 #pragma function_align 16
@@ -488,9 +487,9 @@ s32 computeAdpcmCoefs(const s16* src, s32 samples, DspAdpcmInfo* info, f64* work
         round++;
         refineAdpcmCodebook(book, 1 << round, work, frames);
     }
-    for (i = 0; i < (1 << round); i++) {
+    for (i = 0, split = book; i < (1 << round); i++, split += 3) {
         for (j = 1; j <= 2; j++) {
-            f64 v = 2048.0 * (-1.0 * book[3 * i + j]);
+            f64 v = 2048.0 * (-1.0 * split[j]);
 
             if (v > 0.0) {
                 if (v > 32767.0) {
