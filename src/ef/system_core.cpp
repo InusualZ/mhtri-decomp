@@ -56,19 +56,18 @@
  *    zero in r31 and `system_w` in r30, ours the other way round (declaration orders and a named zero do not move it);
  *  - `loading_disp_reset`: two loads keep `0x18`/`0x14(r30)` where retail has `0x14`/`0x10` from the array's own address
  *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset;
- *  - `loading_disp_draw`: the sprite loop's float registers (retail's `spr_w`/`spr_h` pair sits in f26/f27, ours f29/f30;
- *    a 120-order hill climb over the float declarations found no better order);
  *  - `resident_file_load`, `move_work_kind_alloc`: register colouring only.
  *   SHAPES. `snd_se_level_set`/`movie_playing_ck` are cast views: retail sign-extends the SE level (an `s16`
  *   parameter; the owner's callers pass `s32`) and compares the movie test's result whole (its owner returns `u8`).
- *   The range tests in `loading_disp_draw`
+ *   In `loading_disp_draw`, the background and sprite passes reuse tex_w and tex_h. Declaring them before
+ *   base_x gives f26, f27 and f28 in that order. The range tests in `loading_disp_draw`
  *   are written `(u32)(u8)(mode + 0xFF) <= 3` (an `if`, not a `switch`: the switch lowers to `subi` with no `clrlwi`, 4 B
  *   short) and `(u8)(mode + 0xFC)` (retail's 8-bit wrap); split declarations and their order are
  *   register-allocation shapes (`enemy_work_release_all`, the work-stack and texture binders, `load_queue_task`,
  *   `loading_pad_icon_draw`'s float order).  The functions are defined in retail address order (extab identical);
  *   the C functions carry `extern "C"` one by one.  `.bss`'s side table and work stack carry a 4-byte tail pad (retail's
  *   objects are 0x50/0x668) and `.sbss` an `unused_sbss_0x04` word (retail's hole before `pad_notice_shown`).
- *   flipcheck: `.text` 4 bytes short (`loading_disp_draw`) and the open rows above; `.sdata` is 0x14 to retail's 0x18
+ *   flipcheck: the open rows above remain; `.sdata` is 0x14 to retail's 0x18
  *   (the section's 8-byte tail).
  * SHAPES. `work_stack_alloc` reads the block count once into a `u8 n` for the bottom-side bound test and the live-flag
  *   store (the other block-table stores re-read `count_0x20`, as retail does).
@@ -1933,11 +1932,9 @@ extern "C" void loading_disp_draw(void) {
     nw4r::math::VEC3 corner[4];
     GXTexObj* obj;
     GXTlutObj* tlut;
-    f32 base_x;
     f32 tex_w;
     f32 tex_h;
-    f32 spr_h;
-    f32 spr_w;
+    f32 base_x;
     f32 cell_u;
     f32 cell_v;
     f32 text_y;
@@ -2002,7 +1999,7 @@ extern "C" void loading_disp_draw(void) {
         } else {
             spr = get_lsp_data(0x11C6, NULL);
             if (spr != NULL) {
-                spr_h = spr_w = 256.0f;
+                tex_h = tex_w = 256.0f;
                 drawshape_tex_obj_get(spr->tex_flag, &obj, &tlut);
                 GXLoadTlut(tlut, 0);
                 GXLoadTexObj(obj, 0);
@@ -2132,8 +2129,8 @@ extern "C" void loading_disp_draw(void) {
             fn_800D2098(u0, v1);
             system_nop();
         }
-        spr_w = disp->tex_0xD8[1].width_0x28;
-        spr_h = disp->tex_0xD8[1].height_0x2A;
+        tex_w = disp->tex_0xD8[1].width_0x28;
+        tex_h = disp->tex_0xD8[1].height_0x2A;
         GXLoadTexObj((GXTexObj*)disp->tex_0xD8[1].body, 0);
     } while (0);
 
@@ -2148,10 +2145,10 @@ extern "C" void loading_disp_draw(void) {
         uv = &loading_sprite_uv[system_w.field_0x09][i];
         cell_u = uv->u;
         cell_v = uv->v;
-        u0 = cell_u / spr_w;
-        v0 = cell_v / spr_h;
-        u1 = (64.0f + cell_u) / spr_w;
-        v1 = (64.0f + cell_v) / spr_h;
+        u0 = cell_u / tex_w;
+        v0 = cell_v / tex_h;
+        u1 = (64.0f + cell_u) / tex_w;
+        v1 = (64.0f + cell_v) / tex_h;
         for (j = 0; j < 4; j++) {
             corner[j] = disp->quad_0x34[j];
             if (disp->angle_0x08[i] != 0) {
