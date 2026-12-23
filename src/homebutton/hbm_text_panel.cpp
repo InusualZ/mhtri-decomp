@@ -101,7 +101,9 @@
  *            panel's constructor puts its state in the initialiser list and the key queue and cell list in the body.
  * RESIDUALS. hbmTextCellListInit (156 B, ours 152 B): retail derives `last` from the loop-test count (`subi r5,r5,1`
  *            on the last `lhz r5,4(r3)`) and reloads `list->count` (`lhz r0,4(r3)`) for the free cell; `last =
- *            list->count - 1` (84.49) and moving it before the free pointer (81.03) score lower.
+ *            list->count - 1` (84.49) and moving it before the free pointer (81.03) score lower, as do the `at`/`freeList`
+ *            members, an index or `s32` count local, a count assigned in the loop condition and the links written
+ *            through a static inline setter; none keeps both the reload and the reuse.
  * RESIDUALS. mwcc-debugger dump, `hbmPanelSetItemCaret`: regsim 2/2 callee-saved, 15/17 volatile, best plan cost 0
  *            (the Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 29:
  *            retail `lhz r8, 0x4(r7)` vs ours `lhz r6, 0x4(r7)`

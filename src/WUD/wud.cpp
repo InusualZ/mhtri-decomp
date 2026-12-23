@@ -49,6 +49,8 @@
  * RESIDUALS. Every row has a body.
  *   `WUDiUpdateWiiFitSaveData`: the target folds `wudSetWiiFitSaveData`'s NULL and `&local != NULL` tests late and leaves dead
  *   `bl memcpy` calls behind unconditional branches; ours drops the NULL ones and keeps an `addic.` test of the local.
+ *   `if (linkKey)` in the helper folds that test but lays the function out 24 B short (83.33); parameter copies,
+ *   casts, reference parameters and pragmas on the helper or the caller give no dead call.
  *   `WUDiLoadWiiFitSaveData`: case 0's `?:` is speculated (`li r0,0xFF; bne; li r0,1`) where the target branches to two
  *   `li`s (if/else, a both-arms local and every opt_* pragma tried keep it), and the checksum loops' cursor and sums take
  *   other registers.  GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches

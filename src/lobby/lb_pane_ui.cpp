@@ -45,7 +45,8 @@
  *    No case label may sit inside a block, so ours keeps both blocks in place in case 1/case 2 and a second copy of
  *    each after the switch (the start, then the done block) for case 0 and 0x64 to reach by `break`/`continue`;
  *    the dump's first PCode (03) already has the copies, so they are the source's (+48 B, the copies and 0x64's `b`);
- *    case 6's `return 0` becomes the helper's `return` (no `li r3,0`);
+ *    case 6's `return 0` becomes the helper's `return` (no `li r3,0`).  Keeping one copy by `break`/`continue` from
+ *    case 1, case 2 or both moves the block to the end and scores lower (lobby_scene_setup_step 89.29, 88.76, 85.93);
  *  - `lb_color_pane_step`: retail's camera path returns 0 straight to the epilogue (`li r3,0; b`); inside the inline
  *    helper it is a `return` to the shared `mr r3,r29` (one instruction, the only difference);
  *  - an `s16` index retail re-extends at every use where ours extends once at the definition (`lb_box_grid_draw`'s

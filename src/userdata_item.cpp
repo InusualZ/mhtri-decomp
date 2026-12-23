@@ -31,7 +31,8 @@
  *   userdata_equip_box_add.
  *   `userdata_pl_look_set`'s second slot loop steps `i++, slots++` in the `for` header (retail increments the index first).
  *   face_spr_draw / face_spr_add: retail leaves each search loop straight into the draw/queue code (a goto-shaped
- *   exit rule 8 forbids); the loop-then-test form keeps the counter live (+32 B / +12 B).
+ *   exit rule 8 forbids); the loop-then-test form keeps the counter live (+32 B / +12 B). In face_spr_add a static
+ *   inline run search returning from both loops scores lower (86.10, +40 B).
  *   Flip blockers: the 11 registry callees resolve only once their names land in the map; retail force-actives
  *   userdata_item_room_get, userdata_equip_box_free_index and userdata_equip_box_rec_get (.comment), ours does not.
  * SHAPES. `drawSpr2TF` scales the depth with `depth = angle; depth *= 1/1024` (the single-expression product swaps the `fmuls`
