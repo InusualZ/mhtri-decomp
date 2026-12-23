@@ -149,6 +149,7 @@
  *   an `s16` counter (bounds 3 and 10; an `s32` lowers the rows: 97.70 % and 99.05 %).
  * NAMES. GUESS pl_act_turn_toward_target adjusts yaw and pitch toward the stored angles at +0xA8 and +0xAC.
  * SHAPES. The current and target pitch locals precede lean, keeping the two loads in r4 and r5 through the turn.
+ * SHAPES. pl_scan_act_select places quest result 4 before 5 and 6 so that the action 2/6 pair precedes 3/7.
  * SHAPES. pl_scan_act_select declares its locals in the order regsim plan 1 gave (98.53 -> 98.58).
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: pl_facing_turn_set (u32 value with a (u16) cast regresses pl_act_knockback_enter 100 -> 98.06, a u16 value regresses pl_facing_turn_set 100 -> 83.57); pl_mode8_free_ck (no direct call compiles against the owner declaration (pl_act)); se_entry_request (the owner takes an _ENEMY_WORK* and returns SeEntry*, the Pl units pass a _PLW* and read _se_w*); pl_sharpness_add (direct call regresses pl_sharpness_add 98.99 -> 93.99); pl_armed_act_no_get (direct call regresses pl_motion_request_latch 100.00 -> 78.04).
  */
@@ -15618,19 +15619,19 @@ s32 pl_scan_act_select(_PLW* self) {
                     kind = 9;
                     arg = row->arg_0x04;
                     switch (quest->result_0x0FA) {
+                    case 4:
+                        if (pl_float_zero == probe) {
+                            act = 2;
+                        } else {
+                            act = 6;
+                        }
+                        break;
                     case 5:
                     case 6:
                         if (pl_float_zero == probe) {
                             act = 3;
                         } else {
                             act = 7;
-                        }
-                        break;
-                    case 4:
-                        if (pl_float_zero == probe) {
-                            act = 2;
-                        } else {
-                            act = 6;
                         }
                         break;
                     case 7:
