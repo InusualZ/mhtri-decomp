@@ -22,9 +22,9 @@
  * SHAPES. Em007ModelCopy::ExecCallbackB reads the world matrix array into a `wld` local before indexing it (retail moves
  *   `pManip` into r3 before the node index load; indexing the call result inline schedules it after).
  * SHAPES. lb_eqshop_help_draw keeps `msg` an `s32` and tests `(u16)msg != 0xFFFF` (retail leaves the pick unnarrowed).
+ * SHAPES. em007_model_eft_job_draw uses a separate hold angle for pose two, keeping the product in r27.
  * RESIDUALS. Every row is written.  `Em007ModelCopy` is declared in enemy/em007_act.h; MaskEftView is this unit's view
  *   of `Em007EftWork` (enemy/em007_act.cpp, request lobby-801e0adc#4).
- *   - em007_model_eft_job_draw: register colouring only (the hold angle of the second pose).
  *   - lb_goods_hold_give: retail multiplies `mullw r3,r3,r0` (price first) where ours emits `r0,r3`; swapping the
  *     operands does not move it (regsim: colouring exact).
  *   - `lb_eqshop_goods_draw` indexes `lb_eqshop_goods_row_lsp[i]` (a stepped pointer reorders the loop increments); its two
@@ -1100,6 +1100,7 @@ void em007_model_eft_hold(_EFT* eft)
 void em007_model_eft_job_draw(PrimRec* job)
 {
     _EFT* eft;
+    u32 hold_angle;
     MaskEftView* work;
     _AINPC_W* npc;
     _PLW* plw;
@@ -1175,13 +1176,13 @@ void em007_model_eft_job_draw(PrimRec* job)
         rotLocalMatZ(0x10000 - angle, &back_mtx);
         break;
     case 2:
-        angle = work->hold_timer_0x54 * 0x222;
+        hold_angle = work->hold_timer_0x54 * 0x222;
         mtx34_identity(&mask_mtx);
         mtx34_identity(&back_mtx);
         rotMatrixY(npc->vec_0x190.y, &mask_mtx);
-        rotLocalMatZ(angle, &mask_mtx);
+        rotLocalMatZ(hold_angle, &mask_mtx);
         rotMatrixY(npc->vec_0x190.y, &back_mtx);
-        rotLocalMatZ(0x10000 - angle, &back_mtx);
+        rotLocalMatZ(0x10000 - hold_angle, &back_mtx);
         break;
     }
     if (work->se_timer_a_0x5A % 40 == 0 && eft->area_0x44 == get_now_areano()) {
