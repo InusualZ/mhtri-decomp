@@ -34,15 +34,14 @@
  *   float moves), and `ef_directional_local_mtx` takes the rotation last for the same reason; the loops' 0.0f, 0.5f
  *   and epsilon are literals so MWCC hoists them, the billboard 1.0f is the pool symbol; the texcoord tables are
  *   `__declspec(section ".sdata")` (retail reaches them `@sda21`); the first-ahead loops use their own iterator;
- *   `ef_billboard_normal_quad`'s unrolled branch is an `asm` block in an inline helper with `register` parameters
- *   (the target's own paired-single sequence, f21-f25 clobbered); the two GX setups' pointer asserts are the NW4R
+ *   `ef_billboard_normal_quad` uses register locals for the paired-single scratch operands shared with the scalar
+ *   branch by the allocator. This reproduces the paired-single block and the 0x150 frame. The GX setups use the NW4R
  *   expression form `(void)(ok || (Panic(...), 0))`, whose value leaves retail's dead `li r0,0; cmpwi r0,0`
  *   (playbook 103).
  * RESIDUALS. Every row is written.  The source order differs from retail's, so `.text` and the extab and extabindex
  *   records run in another order.  1 partial row:
- *  - `ef_billboard_normal_quad` (0x800BA1E0): the `register` parameters the asm block needs keep the roll branch's
- *    temporaries out of f21-f31, so our frame saves f15-f20 too (0x1B0 against 0x150) and the roll branch's
- *    registers differ.
+ *  - `ef_billboard_normal_quad` (0x800BA1E0): matches retail's 0x508 size, 36 text relocations and unwind
+ *    payload. Nine words differ in the roll branch's floating-point register assignments, first at +0x238.
  *   Data: `.sdata` is emitted and matches; `.sdata2` is our own pool (the literals); `.data` holds only the vtable -
  *   the strings stay `extern` (the three quad writers' strings, one "ef_drawbillboardstrategy.cpp" copy each, are the
  *   weak tail after the vtable).
@@ -270,6 +269,13 @@ inline void ef_billboard_quad_corners(register VEC3* out, register const EfDrawP
                                       register const EfVec2* pivot, register f32 axis_x, register f32 axis_y,
                                       register f32 cos_roll, register f32 sin_roll, register f32 scale_x,
                                       register f32 scale_y) {
+    register f32 center_z;
+    register f32 center_xy;
+    register f32 scale;
+    register f32 rolled_y;
+    register f32 rolled_x;
+    register f32 scratch;
+    register f32 pivot_offset;
     asm {
         psq_l      f0, 0xAC(p), 0, 0
         psq_l      f2, 0x00(mtx), 0, 0
@@ -286,37 +292,37 @@ inline void ef_billboard_quad_corners(register VEC3* out, register const EfDrawP
         ps_sum0    f12, f11, f12, f11
         psq_l      f3, 0x28(mtx), 0, 0
         ps_mul     f4, f2, f0
-        ps_merge00 f25, f6, f12
+        ps_merge00 center_xy, f6, f12
         ps_madd    f5, f3, f1, f4
-        ps_sum0    f21, f5, f6, f5
-        psq_l      f7, 0(pivot), 0, 0
-        ps_merge00 f13, sin_roll, cos_roll
-        ps_merge00 f24, scale_x, scale_y
-        ps_muls0   f22, f13, axis_x
-        ps_merge10 f22, f22, f22
-        ps_muls0   f23, f13, axis_y
-        ps_neg     f13, f23
-        ps_merge01 f23, f23, f13
-        ps_nmsub   f7, f24, f7, f7
-        ps_madds0  f13, f22, f7, f25
-        ps_madds1  f25, f23, f7, f13
-        psq_st     f21, 0x08(out), 1, 0
-        psq_st     f21, 0x14(out), 1, 0
-        psq_st     f21, 0x20(out), 1, 0
-        psq_st     f21, 0x2C(out), 1, 0
-        ps_muls0   f7, f22, f24
-        ps_muls1   f13, f23, f24
-        ps_add     f22, f7, f13
-        ps_neg     f13, f13
-        ps_add     f7, f7, f13
-        ps_sub     f13, f25, f7
-        psq_st     f13, 0x00(out), 0, 0
-        ps_sub     f13, f25, f22
-        psq_st     f13, 0x0C(out), 0, 0
-        ps_add     f13, f25, f7
-        psq_st     f13, 0x18(out), 0, 0
-        ps_add     f13, f25, f22
-        psq_st     f13, 0x24(out), 0, 0
+        ps_sum0    center_z, f5, f6, f5
+        psq_l      pivot_offset, 0(pivot), 0, 0
+        ps_merge00 scratch, sin_roll, cos_roll
+        ps_merge00 scale, scale_x, scale_y
+        ps_muls0   rolled_x, scratch, axis_x
+        ps_merge10 rolled_x, rolled_x, rolled_x
+        ps_muls0   rolled_y, scratch, axis_y
+        ps_neg     scratch, rolled_y
+        ps_merge01 rolled_y, rolled_y, scratch
+        ps_nmsub   pivot_offset, scale, pivot_offset, pivot_offset
+        ps_madds0  scratch, rolled_x, pivot_offset, center_xy
+        ps_madds1  center_xy, rolled_y, pivot_offset, scratch
+        psq_st     center_z, 0x08(out), 1, 0
+        psq_st     center_z, 0x14(out), 1, 0
+        psq_st     center_z, 0x20(out), 1, 0
+        psq_st     center_z, 0x2C(out), 1, 0
+        ps_muls0   pivot_offset, rolled_x, scale
+        ps_muls1   scratch, rolled_y, scale
+        ps_add     rolled_x, pivot_offset, scratch
+        ps_neg     scratch, scratch
+        ps_add     pivot_offset, pivot_offset, scratch
+        ps_sub     scratch, center_xy, pivot_offset
+        psq_st     scratch, 0x00(out), 0, 0
+        ps_sub     scratch, center_xy, rolled_x
+        psq_st     scratch, 0x0C(out), 0, 0
+        ps_add     scratch, center_xy, pivot_offset
+        psq_st     scratch, 0x18(out), 0, 0
+        ps_add     scratch, center_xy, rolled_x
+        psq_st     scratch, 0x24(out), 0, 0
     }
 }
 
@@ -331,11 +337,12 @@ void ef_billboard_normal_quad(nw4r::ef::DrawBillboardStrategy* self, EfDrawParti
     }
     VEC3 rotate;
     ef_particle_get_rotate(p, (Vec3*)&rotate);
-    if (0.0f != rotate.z) {
+    if (ef_billboard_zero != rotate.z) {
         VEC3 center;
         VEC3 pos;
         VEC3 edge_a;
         VEC3 edge_b;
+        f32 e;
         f32 cos_z;
         f32 sin_z;
         f32 px;
@@ -348,15 +355,13 @@ void ef_billboard_normal_quad(nw4r::ef::DrawBillboardStrategy* self, EfDrawParti
         f32 ssx;
         f32 csy;
         f32 ssy;
-        f32 ox;
         f32 oy;
         f32 a;
         f32 b;
         f32 c;
         f32 d;
-        f32 e;
-        f32 f;
         f32 g;
+        f32 f;
         f32 h;
 
         mtx34_mult_vec3(&center, mtx, (const VEC3*)&p->world_pos);
@@ -371,7 +376,7 @@ void ef_billboard_normal_quad(nw4r::ef::DrawBillboardStrategy* self, EfDrawParti
         ssx = sin_z * scale_x;
         csy = cos_z * scale_y;
         ssy = sin_z * scale_y;
-        ox = px - csx * px - ssy * py;
+        f32 ox = px - csx * px - ssy * py;
         oy = py + ssx * px - csy * py;
         pos.x = center.x + (xc * ox + ys * oy);
         pos.y = center.y + (xs * ox - yc * oy);
@@ -386,10 +391,10 @@ void ef_billboard_normal_quad(nw4r::ef::DrawBillboardStrategy* self, EfDrawParti
         h = yc * csy;
         edge_a.x = a - b - c - d;
         edge_a.y = h + (g + (e - f));
-        edge_a.z = 0.0f;
+        edge_a.z = ef_billboard_zero;
         edge_b.x = d + (a + b - c);
         edge_b.y = (g + (e + f)) - h;
-        edge_b.z = 0.0f;
+        edge_b.z = ef_billboard_zero;
         ef_billboard_write_quad(self, &pos, (Vec*)&edge_a, (Vec*)&edge_b, flags);
     } else {
         VEC3* out;

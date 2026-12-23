@@ -35,3 +35,9 @@ Check the callee's parameter type first (playbook 57): the mask only appears whe
 self->field_0x194 = fn_802D30F8(ang, self->field_0x194, distance > lim ? (u16)1536 : (u16)2560);
 return pl_act6_class_ck(plw, 1) == 1 ? (s16)0 : (s16)-1;
 ```
+
+In `pl_rig_kind0_allow_get` and `pl_rig_kind3_allow_get` in `src/lobby/lb_equip_page.cpp`, keep the local and return type as `u8`.
+Writing `allow = fn_8026A3A0(self) == 0 ? (u8)2 : (u8)1;` gives the same
+`cntlzw`, `srwi`, `addi` sequence as adding one to the comparison, and
+eliminates the extra `clrlwi`. Widening the return type changes the caller
+`pl_slot_motion_allow_get`.

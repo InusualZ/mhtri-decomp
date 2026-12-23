@@ -17,9 +17,11 @@
  * SHAPES.    hbmToWideChar reads hkb_cellphone_letter_tables (homebutton/hkb_cellphone_keys.h) as an unsized array: retail
  *            addresses it with `lis`/`@l` pairs, a sized declaration gives `@sda21`.
  * SHAPES.    hbmVec4Set takes (y, w, z, x): the parameter order that reproduces retail's register assignment.
- * FLAGS. hbmKanaToggleDakuten takes a scoped `#pragma opt_propagation off`.
- * RESIDUALS. hbmKanaToggleDakuten: r30/r31 swapped between the parameter and the inlined toggle's result (281
- *            instructions, 81 words differ); local declaration order, a parameter copy and return forms do not move it.
+ * FLAGS.     hbmKanaToggleDakuten takes a scoped `#pragma opt_propagation off`.
+ * SHAPES.    Local references in hbmKanaToggleDakuten keep the modifier tests' table addresses separate from the
+ *            inlined searches, restoring four address loads and matching retail's 0x464-byte size.
+ * RESIDUALS. hbmKanaToggleDakuten differs in 16 instruction words. The inlined searches initialise their table
+ *            pointers before their counters, and one small-kana search carries its pointer in r31 instead of r28.
  * RESIDUALS. hbmHermite: same 20-instruction sequence, but retail keeps the quotient in f1 (`fdivs f1,f8,f0`) where
  *            ours uses f0, which recolours every temporary after it; operand orders and local spellings do not move it.
  * RESIDUALS. Seam: hbmToFullWidth's local wide-string pair is at 0x80652310/0x80652328, so this TU's .data starts there
@@ -206,14 +208,16 @@ u16 hbmKanaToggleDakuten(u16 c)
 
     if (c == 0x3000)
         return c;
-    if (wcschr(hbmKanaHandakuten.table[1], c) != 0) {
+    const HbmKanaPair& handakuten = hbmKanaHandakuten;
+    if (wcschr(handakuten.table[1], c) != 0) {
         plain = hbmKanaToggleHandakuten(c);
         toggled = hbmKanaTogglePair(&hbmKanaDakuten, plain);
         if (toggled != plain)
             c = toggled;
         return c;
     }
-    if (wcschr(hbmKanaSmall.table[1], c) != 0) {
+    const HbmKanaPair& small = hbmKanaSmall;
+    if (wcschr(small.table[1], c) != 0) {
         plain = hbmKanaToggleSmall(c);
         toggled = hbmKanaTogglePair(&hbmKanaDakuten, plain);
         if (toggled != plain)

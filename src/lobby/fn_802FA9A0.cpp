@@ -30,9 +30,6 @@
  *     measures lower, and only an `if`/`goto` pair gives retail's compares);
  *   - lb_kujira_day_step, lb_barter_stock_add, lb_barter_page_fill, lb_barter_price_scale, lb_barter_refs_kind_build,
  *     lb_barter_settle, lb_barter_open: register colouring or operand order only;
- *   - eft036_move: retail tests kind 2 with a signed `cmpwi` after an unsigned range test (ours `cmplwi`, the switch is
- *     on `(u32)kind`), the player record pointer is r23 where ours is r24, and the three `get_camera_*` return
- *     temporaries sit above `pos`/`offset` in retail's frame.
  *   MWCC emits the `__sinit` at the end of `.text` where retail has it at 0x802FF180 (the end of the em023 TU).
  *   flipcheck: `.rodata`/`.data`/`.sdata`/`.sdata2` claimed, not emitted (reached through `extern` declarations: one
  *   source cannot lay the TUs' pools out in retail order); `.text` order differs at the `__sinit`.
@@ -54,7 +51,9 @@
  *            `src`), the plan's extra named local.
  * FLAGS. lb_barter_entry_flags takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
  * SHAPES. lb_kujira_day_step: `i` is an `s16` (counts 0..2 against a bit mask; an `s32` measures 98.04 %).
- * SHAPES. `eft036_move` declares `i` before `player` (regsim plan 1).
+ * FLAGS. eft036_move uses optimization_level 4 on the promoted byte switch to emit cmplwi 1 and
+ *   cmpwi 2. At level 3 the signed switch adds eight bytes, and casting to u32 gives cmplwi 2.
+ * SHAPES. eft036_move declares i before player.
  */
 #include "types.h"
 #include "lobby/fn_802FA9A0.h"
@@ -226,6 +225,8 @@ void eft036_model_create(struct _ENEMY_WORK* work) {
 
 /* Places the filter model in front of the camera each frame and fades it: kind 0 shows it only under water, kinds
  * 1 and 2 fade it out inside the area's camera-hide spheres or past the third map's line. */
+#pragma push
+#pragma optimization_level 4
 void eft036_move(struct _ENEMY_WORK* work) {
     _EFT* self = (_EFT*)work;
     Eft036Work* w = (Eft036Work*)self->work_0x38;
@@ -247,7 +248,7 @@ void eft036_move(struct _ENEMY_WORK* work) {
     players = (EmAreaWork*)get_move_work_adrs(2);
     player = players + (s8)my_player_no();
     if (w->kind_0x14 != 1 || (lb_event_gate2_ck() != 1 && LbCheckKujiraEvent() != 0)) {
-        switch ((u32)w->kind_0x14) {
+        switch (w->kind_0x14) {
         case 0:
         case 1:
             cam_pos = *(&get_camera_pos());
@@ -341,6 +342,7 @@ void eft036_move(struct _ENEMY_WORK* work) {
         }
     }
 }
+#pragma pop
 
 /* Advances the effect to its end state. */
 void eft036_end(struct _ENEMY_WORK* work) {

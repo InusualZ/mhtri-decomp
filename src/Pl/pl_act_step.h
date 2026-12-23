@@ -14,6 +14,7 @@ extern "C" {
 /* 0x80257E70 - the three-timer reset of the guard act (GUESS name: the map had only the stem and the runtime dump a
  * placeholder); `extern "C"` because the map row is unmangled. */
 void pl_act_guard_timer_reset(struct _PLW* self);
+void pl_act_turn_toward_target(struct _PLW* self);
 
 #ifdef __cplusplus
 }

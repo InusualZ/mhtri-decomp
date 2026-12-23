@@ -32,8 +32,9 @@
  *     camera ranges, shake, aim-eye, kill-cut key, area, lobby, script and demo-camera tables); `.bss` emits only
  *     `camera_work`.
  *   - Register allocation: camera_quake_apply keeps
- *     the row where retail keeps the row's byte offset (row types and an inline index tried);
- *     camera_event_script_step loads the latch mask into r0 before extending it into r4.
+ *     the row where retail keeps the row's byte offset (row types and an inline index tried).
+ * SHAPES. CamScriptOp has a signed argument byte. The channel latch loads and extends it in r4,
+ *   while the mode setters copy the byte unchanged.
  * SHAPES.  camera_shoulder_update's segment end points are one `VEC3 seg[2]` (an array local takes the slots above `eye`
  *   and constructs in index order, as retail's 0x98/0xA4 do) and `angles` is declared after `key` (below it).
  *   The vector accessors return by value (`get_camera_pos`, `get_camera_direction`, `get_camera_target_pos`,
@@ -457,7 +458,7 @@ struct CamScriptOp {
         /* +0x0 */ s16 value;
         /* +0x0 */ struct {
             /* +0x0 */ u8 low;
-            /* +0x1 */ u8 arg;
+            /* +0x1 */ s8 arg;
         } bytes; /* size: 0x2 */
     };
     /* +0x2 */ s8 size;
@@ -3916,24 +3917,24 @@ extern "C" s32 camera_event_script_step(CamWork* work, CamEvent* cam)
         next = (CamScriptOp*)((u32*)next + op->size);
         switch (op->opcode) {
         case 0:
-            cam->interp = op->bytes.arg;
+            cam->interp = (u8)op->bytes.arg;
             break;
         case 1:
-            cam->pos_space = op->bytes.arg;
+            cam->pos_space = (u8)op->bytes.arg;
             cam->pos_arg = op->bytes.low;
             break;
         case 2:
-            camera_script_pos_read(&cam->pos_keys[(s8)op->bytes.arg], cam, word);
+            camera_script_pos_read(&cam->pos_keys[op->bytes.arg], cam, word);
             break;
         case 3:
-            cam->target_space = op->bytes.arg;
+            cam->target_space = (u8)op->bytes.arg;
             cam->target_arg = op->bytes.low;
             break;
         case 4:
-            camera_script_target_read(&cam->target_keys[(s8)op->bytes.arg], cam, word);
+            camera_script_target_read(&cam->target_keys[op->bytes.arg], cam, word);
             break;
         case 5:
-            cam->field_0x89 = op->bytes.arg;
+            cam->field_0x89 = (u8)op->bytes.arg;
             break;
         case 6:
             cam->field_0x98 = op->value;
@@ -4017,10 +4018,10 @@ extern "C" s32 camera_event_script_step(CamWork* work, CamEvent* cam)
             cam->field_0xEC = op->value;
             break;
         case 33:
-            cam->field_0xF0[(s8)op->bytes.arg] = op->bytes.low;
+            cam->field_0xF0[op->bytes.arg] = op->bytes.low;
             break;
         case 34:
-            camera_event_channel_latch(cam, (s8)op->bytes.arg);
+            camera_event_channel_latch(cam, op->bytes.arg);
             break;
         case 35:
             cam->field_0xFC = (op->value >> 14) & 3;
@@ -4031,7 +4032,7 @@ extern "C" s32 camera_event_script_step(CamWork* work, CamEvent* cam)
             cam->loop = next;
             break;
         case 37:
-            if ((s8)op->bytes.arg != 0)
+            if (op->bytes.arg != 0)
                 camera_event_path_step(work, cam);
             cam->timer--;
             if (cam->timer_max <= 0 || cam->timer >= 0) {
@@ -4061,7 +4062,7 @@ extern "C" s32 camera_event_script_step(CamWork* work, CamEvent* cam)
             break;
         case 38:
             camera_event_path_step(work, cam);
-            if ((s8)op->bytes.arg != 0) {
+            if (op->bytes.arg != 0) {
                 next = cam->loop;
                 run = 0;
                 result = 0;

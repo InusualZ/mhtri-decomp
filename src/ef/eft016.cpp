@@ -14,12 +14,14 @@
  *   mangling (`MHchar` members, nw4r functions).
  * FLAGS. `cflags_main`; `#pragma peephole off` over the file (retail keeps the unfused `clrlwi`/`cmpwi` pairs);
  *   `#pragma fp_contract off` around `fn_8010D1A8` (retail keeps `fmuls` + `fadds` for the interpolation).
- * RESIDUALS.
- *  - `fn_8010C8F8`: ours saves the registers through `_savegpr_27` and a frame 0x10 larger where retail stores four
- *    registers inline, and inverts the null/flag test before the state bump (loop inside the block, tested
- *    `(u32)em_work_die_ck`, still one register more than retail; nested `if`s measure equal).
- *   `fn_8010C710` reads 100 % with `i` declared before `work` (regsim search).
- *   flipcheck: `.text` differs (the rows above); `.data`, `.sdata` and `.sdata2` are emitted and byte-identical.
+ * NAMES. eft016_light_update is a GUESS from the per-frame model and light updates.
+ * SHAPES. All 15 functions match. The linker discards the extra weak definitions.
+ *   The 0x48 bytes of weak nw4r math bodies include `VEC3::operator=` and its unwind record.
+ *   The final 3 bytes of the retail `.sdata` range are alignment fill.
+ * SHAPES. `eft016_light_update` uses a signed 16-bit loop index and reloads the model count before the signed
+ *   comparison on each iteration. The final count feeds the spawn call in the per-model branch. The
+ *   player area countdown runs independently of the shared timer reset.
+ * SHAPES. `fn_8010C710` declares `i` before `work` (regsim search).
  * SHAPES. `fn_8010CE80` (100 %) reads one model, `work->models_0x1c[0]`, for every node (`GetResNode(i + 1)`): an `[i]` index made
  *   the compiler walk a pointer (one register more, `_savegpr_27`); the guard is an early `enemy == NULL || mode != 1` return
  *   (retail's `beq body; b end`), and `fn_8010D1A8` takes `(self, scale, index)` (the float second: its load precedes the `extsh`).
@@ -48,6 +50,7 @@
 #include "nw4r/math.h"
 #include "gx.h"
 #include "ef.h"
+#include "ef/eft016.h"
 #include "pl.h"
 #include "enemy/ENEMY_WORK.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
@@ -170,7 +173,6 @@ void eft_npc_aura_create(void* source);
 void fn_8010C710(_EFT* self);
 void fn_8010C77C(_EFT* self);
 void fn_8010C7B8(_EFT* self);
-void fn_8010C8F8(_EFT* self);
 void fn_8010CD68(_EFT* self, MHchar** models, s32 count);
 void fn_8010CE80(struct PrimRec* arg);
 void fn_8010CFCC(_EFT* self, nw4r::math::MTX34* out, nw4r::math::MTX34* mtx, s16 index);
@@ -329,7 +331,7 @@ extern "C" void fn_8010C77C(_EFT* self)
         fn_8010C7B8(self);
         break;
     case 1:
-        fn_8010C8F8(self);
+        eft016_light_update(self);
         break;
     case 2:
         fn_8010D29C(self);
@@ -382,17 +384,17 @@ extern "C" void fn_8010C7B8(_EFT* self)
     }
     work->timer_0x4c = 0;
 
-    fn_8010C8F8(self);
+    eft016_light_update(self);
 }
 
-/* State 1: the per-frame placement. */
-extern "C" void fn_8010C8F8(_EFT* self)
+/* 0x8010C8F8 (0x470): Updates the light models and the player area effect. */
+extern "C" void eft016_light_update(_EFT* self)
 {
     _EFT_LIGHT_WORK* work = (_EFT_LIGHT_WORK*)self->work_0x38;
     _EFT_PLW_VIEW* plw;
+    f32 scale;
+    s16 i;
     _EFT_ENEMY_VIEW* em;
-    f32 f31;
-    s32 i;
 
     nw4r::math::MTX34 mtxA;
     nw4r::math::MTX34 mtxB;
@@ -408,33 +410,29 @@ extern "C" void fn_8010C8F8(_EFT* self)
 
     switch (work->mode_0x48) {
     case 0:
-        if (plw->slot_active == 0) {
+        if (plw->slot_active == 0 ||
+            Pl_act_ck((_PLW*)plw, work->field_0x49, work->field_0x4a) == 0) {
             self->state_0x05++;
             self->flag_0x01 = 0;
             return;
         }
-        if (Pl_act_ck((_PLW*)self->source_0x30, work->field_0x49, work->field_0x4a) == 0) {
-            self->state_0x05++;
-            self->flag_0x01 = 0;
-            return;
-        }
-        pl_joint_mtx_get((_PLW*)self->source_0x30, work->id_0x34, &mtxA);
-        f31 = 1.0f;
+        pl_joint_mtx_get((_PLW*)plw, work->id_0x34, &mtxA);
+        scale = 1.0f;
         work->count2_0x30 = plw->field_0x07;
         self->area_0x44 = plw->area_0x16;
         break;
     case 1:
-        if (em_work_die_ck((_ENEMY_WORK*)self->source_0x30) == 1) {
+        if (em_work_die_ck((_ENEMY_WORK*)em) == 1U) {
             self->state_0x05++;
             self->flag_0x01 = 0;
             return;
         }
         switch (self->type_0x02) {
         case 0:
-            if (((em_status_ck((_ENEMY_WORK*)self->source_0x30, 0x10) == 1 &&
-                  em_act_leap_ck(em->field_0x1e5, em->field_0x1e6) == 1 && em->field_0x950 > 0) ||
-                 fn_80137614((_ENEMY_WORK*)self->source_0x30) == 1 ||
-                 fn_80137648((_ENEMY_WORK*)self->source_0x30) == 1)) {
+            if (((em_status_ck((_ENEMY_WORK*)em, 0x10) == 1 &&
+                  em_act_leap_ck(em->field_0x1e5, em->field_0x1e6) == 1U && em->field_0x950 > 0) ||
+                 fn_80137614((_ENEMY_WORK*)em) == 1 ||
+                 fn_80137648((_ENEMY_WORK*)em) == 1)) {
                 break;
             }
             self->state_0x05++;
@@ -448,10 +446,10 @@ extern "C" void fn_8010C8F8(_EFT* self)
             self->flag_0x01 = 0;
             return;
         case 2:
-            if (((em_status_ck((_ENEMY_WORK*)self->source_0x30, 0x10) == 1 &&
-                  em_act_leap_ck(em->field_0x1e5, em->field_0x1e6) == 1 && em->field_0x950 > 0) ||
-                 fn_80137614((_ENEMY_WORK*)self->source_0x30) == 1 ||
-                 fn_80137648((_ENEMY_WORK*)self->source_0x30) == 1)) {
+            if (((em_status_ck((_ENEMY_WORK*)em, 0x10) == 1 &&
+                  em_act_leap_ck(em->field_0x1e5, em->field_0x1e6) == 1U && em->field_0x950 > 0) ||
+                 fn_80137614((_ENEMY_WORK*)em) == 1 ||
+                 fn_80137648((_ENEMY_WORK*)em) == 1)) {
                 break;
             }
             self->flag_0x01 = 0;
@@ -463,57 +461,56 @@ extern "C" void fn_8010C8F8(_EFT* self)
             self->flag_0x01 = 0;
             return;
         }
-        get_joint_wmat_em((_ENEMY_WORK*)self->source_0x30, work->id_0x34, &mtxA);
-        f31 = get_em_scale((_ENEMY_WORK*)self->source_0x30);
+        get_joint_wmat_em((_ENEMY_WORK*)em, work->id_0x34, &mtxA);
+        scale = get_em_scale((_ENEMY_WORK*)em);
         self->area_0x44 = em->field_0x1e1;
         break;
     case 2:
-        if (em->active != 0 &&
-            ai_npc_motion_step_ck((_ENEMY_WORK*)self->source_0x30, work->field_0x49, work->field_0x4a) != 0 &&
-            em->field_0x232 > 0) {
-            ai_npc_joint_mtx_get((_ENEMY_WORK*)self->source_0x30, work->id_0x34, &mtxA);
-            f31 = 1.0f;
-            self->area_0x44 = em->field_0x1a4;
-            break;
+        if (em->active == 0 ||
+            ai_npc_motion_step_ck((_ENEMY_WORK*)em, work->field_0x49, work->field_0x4a) == 0 ||
+            em->field_0x232 <= 0) {
+            self->state_0x05++;
+            self->flag_0x01 = 0;
+            return;
         }
-        self->state_0x05++;
-        self->flag_0x01 = 0;
-        return;
+        ai_npc_joint_mtx_get((_ENEMY_WORK*)em, work->id_0x34, &mtxA);
+        scale = 1.0f;
+        self->area_0x44 = em->field_0x1a4;
+        break;
     }
 
     self->flag_0x01 = 1;
     self->rot_0x24.y += 2048.0f;
 
     if (self->type_0x02 >= 2) {
-        MHchar* model = work->models_0x1c[0];
-        mhchar_draw_mode_set(model, 1);
-        model->move(0);
+        mhchar_draw_mode_set(work->models_0x1c[0], 1);
+        work->models_0x1c[0]->move(0);
         fn_8010CD68(self, work->models_0x1c, work->count_0x18);
     } else {
-        for (i = 0; i < work->count2_0x30; i++) {
-            MHchar* model = work->models_0x1c[i];
+        s32 count;
+        for (i = 0; count = work->count2_0x30, (s16)i < count; i++) {
             f32 s;
             fn_8010CFCC(self, &mtxB, &mtxA, i);
             fn_8010D12C(&mtxB, &mtxB);
-            s = fn_8010D1A8(self, f31, i);
-            setVector3(&model->scale_0x1C, s, s, s);
-            mhchar_draw_mode_set(model, 1);
-            model->move2(&mtxB, 0);
+            s = fn_8010D1A8(self, scale, i);
+            setVector3(&work->models_0x1c[i]->scale_0x1C, s, s, s);
+            mhchar_draw_mode_set(work->models_0x1c[i], 1);
+            work->models_0x1c[i]->move2(&mtxB, 0);
         }
-    }
 
-    eft_res_models_spawn(self, (void**)&work->models_0x1c[0], 2, work->count2_0x30, NULL);
+        eft_res_models_spawn(self, (void**)&work->models_0x1c[0], 2, count, NULL);
+    }
     self->timer_0x0C++;
     if (self->timer_0x0C >= 0x20) {
         self->timer_0x0C = 0;
-        if (work->mode_0x48 == 0) {
-            work->timer_0x4c--;
-            if (work->timer_0x4c <= 0) {
-                work->timer_0x4c = 0x2D;
-                if (self->area_0x44 == get_now_areano()) {
-                    setVector3(&vec, mtxA.m[0][3], mtxA.m[1][3], mtxA.m[2][3]);
-                    fn_800DAA4C(&vec);
-                }
+    }
+    if (work->mode_0x48 == 0) {
+        work->timer_0x4c--;
+        if (work->timer_0x4c <= 0) {
+            work->timer_0x4c = 0x2D;
+            if (self->area_0x44 == (u8)get_now_areano()) {
+                setVector3(&vec, mtxA.m[0][3], mtxA.m[1][3], mtxA.m[2][3]);
+                fn_800DAA4C(&vec);
             }
         }
     }

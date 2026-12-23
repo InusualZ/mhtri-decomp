@@ -33,3 +33,10 @@ Also `lb_screen26_trade_list_draw` (lobby/lb_server_sel_trans): the second count
 for (index = 0; index < 4; index++) { selected[index] = ...; }
 for (j = 0; j < 4; j++) { if (selected[j] != 0) { ... } }   /* was `index` again */
 ```
+
+If a separate counter leaves the swap in place, check which other
+locals both loops write. In `equip_skill_trees_list`, the bowgun loop
+also shared its point total with the first loop. Declaring a separate
+total and counter after the frame pointer puts the frame in r30, the
+total in r29 and the counter in r28. All 1,200 bytes and 23 relocations
+match.

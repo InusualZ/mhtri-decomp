@@ -59,6 +59,8 @@
  * SHAPES. `eft_slot_roam_step` switches on the stored state and carries the next state in a separate local.
  *   A bool for the area count and target declared before index reproduce the retail registers. Copying the
  *   block index and then incrementing its byte field puts the store before the narrowing compare.
+ * SHAPES. eft_slot_linked_step switches on the stored state, keeping the proposed state separate.
+ *   The resulting clrlwi feeds both the compare and the request in r4.
  * SHAPES. `eft_slot_unbound_step` and `eft_slot_linked_step` declare their locals in the order the declaration hill-climb measured best.
  */
 
@@ -2348,9 +2350,9 @@ extern "C" void eft_slot_track_step(EftSlot* slot)
     _ENEMY_WORK* bound = (_ENEMY_WORK*)slot->field_0x18;
     s32 i;
     u8 shape;
-    u8 index = 0;
-    u8 state;
     _ENEMY_WORK* target = NULL;
+    u8 state;
+    u8 index = 0;
 
     if (bound != NULL) {
         eft_slot_kind_set(slot, bound->area_no, 0);
@@ -2797,7 +2799,7 @@ extern "C" void eft_slot_linked_step(EftSlot* slot)
     u32 max;
     u8 count;
     u8 base;
-    s32 state;
+    u8 state;
     _ENEMY_WORK* work;
     u8 i;
     u8 index;
@@ -2821,7 +2823,7 @@ extern "C" void eft_slot_linked_step(EftSlot* slot)
         return;
     }
     state = slot->field_0x08;
-    switch (state) {
+    switch (slot->field_0x08) {
     case 0:
         if (eft_slot_area_rate(slot, slot->field_0x14, 0) == 0) {
             state = 2;
@@ -2855,7 +2857,7 @@ extern "C" void eft_slot_linked_step(EftSlot* slot)
         }
         break;
     }
-    if (slot->field_0x08 != (u8)state) {
+    if (slot->field_0x08 != state) {
         eft_slot_state_request(slot, state, (_ENEMY_WORK*)slot->field_0x18, 0);
     }
     switch (slot->field_0x08) {

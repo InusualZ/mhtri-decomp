@@ -5,11 +5,9 @@
  *   .sdata2 0x80798C68-0x80798CF8, extab, extabindex.
  * NAMES. `em034_prog` is a GUESS from `em034_prog_tbl` (0x805B17A8), the first object of the unit's `.data`; the
  *   `.bss` record name is a GUESS (a pair of model-space points).
- * RESIDUALS. Every row is written; 3 partial rows.
+ * RESIDUALS. Every row is written; 2 partial rows.
  *  - `fn_801B4694`: register colouring of the loop index and the narrowed kind (retail compares
  *    `cmplw kind, code`, ours the operands swapped);
- *  - `fn_801B47A4`: retail's frame is 0x50 against our 0x40 and its loops count with `mtctr`/`bdnz` (1200 B against
- *    1180 B);
  *  - `fn_801B63E8`: retail narrows the chosen motion with `clrlwi r4,r4,16` after the select. `em_mot_set` declared with a
  *    `u16 motion` and an if/else into a `u16` local give 100 %, but then `em_act_arm_mot_mode` (enemy/em_act_step)
  *    narrows where retail does not (100 -> 98.95); no local form closes this row under the `s32` declaration.
@@ -32,7 +30,9 @@
  *            `em_wave_segment` (a value local, a count-less compare and casts measured).
  * SHAPES. `fn_801B4694` keeps the random phase and the seat count in a `u32` and narrows both operands in the bound test
  *   (`(u8)index < (u8)count`).
- * SHAPES. `fn_801B47A4` keeps `count` in a `u32` and `i`/`j` in `u16` (loop counters over the area records, each below 0x100).
+ * NAMES. GUESS em034_seat_update marks occupied seats before choosing the next seat in slot_0x328.
+ * SHAPES. The seat count stays in a word and narrows at each test. Advancing each work pointer in
+ *   the for increment keeps the counter first. The free-seat scan counts upward with mtctr and bdnz.
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: eft_rot_vec_copy (no direct call compiles against the owner declaration (eft002)).
  */
 
@@ -340,17 +340,17 @@ extern "C" void fn_801B4694(_ENEMY_WORK* self, u8 index) {
 
 /* 0x801B47A4 (0x4B0): the per-tick seat update; marks which of the up-to-10 seats the kind-3 work and kind-2 area
  * records occupy, re-picks the current seat (`fn_801B4458`) and arms the seat action (`em_motion_kind_set`). */
-extern "C" void fn_801B47A4(_ENEMY_WORK* self) {
+extern "C" void em034_seat_update(_ENEMY_WORK* self) {
     u8 flags[0x0A];
     EmSeatRec* list;
-    _ENEMY_WORK* work;
+    u16 i;
     u8 any;
     u8 seated;
     EmAreaWork* area;
-    u16 i;
+    _ENEMY_WORK* work;
     u16 j;
     u8 k;
-    u8 n;
+    u16 n;
     u32 count;
     u16 max;
 
@@ -364,21 +364,21 @@ extern "C" void fn_801B47A4(_ENEMY_WORK* self) {
         }
     } else if ((u8)(self->field_0x43B + 0xFE) <= 1) {
         count = fn_801B4398(self, self->area_no, (u32*)&list);
-        if (count > 0x0A) {
+        if ((u8)count > 0x0A) {
             count = 0x0A;
         }
         memset(flags, 0, 0x0A);
         max = get_move_work_max(3);
         work = (_ENEMY_WORK*)get_move_work_adrs(3);
-        for (i = 0; i < max; i++) {
+        for (i = 0; i < max; i++, work++) {
             if (work->active != 0 && (work->field_0x1C8 & 1) != 0 && self->area_no == work->area_no) {
                 any = 1;
-                if ((self->field_0x43B == 3 || self->field_0x440 > 0x1C2) && count != 0) {
-                    for (j = 0; j < count; j++) {
+                if ((self->field_0x43B == 3 || self->field_0x440 > 0x1C2) && (u8)count != 0) {
+                    for (j = 0; j < (u8)count; j++) {
                         if (j >= 0x0A) {
                             break;
                         }
-                        if (fn_801B45B0(&work->pos, &list[j], lbl_80798C78) == 1) {
+                        if ((u32)fn_801B45B0(&work->pos, &list[j], lbl_80798C78) == 1) {
                             flags[j] = 1;
                             if (j == self->slot_0x328) {
                                 seated = 1;
@@ -387,19 +387,18 @@ extern "C" void fn_801B47A4(_ENEMY_WORK* self) {
                     }
                 }
             }
-            work++;
         }
-        if ((self->field_0x43B == 3 || self->field_0x440 > 0x1C2) && count != 0) {
+        if ((self->field_0x43B == 3 || self->field_0x440 > 0x1C2) && (u8)count != 0) {
             max = get_move_work_max(2);
             area = (EmAreaWork*)get_move_work_adrs(2);
-            for (i = 0; i < max; i++) {
+            for (i = 0; i < max; i++, area++) {
                 if (area->active != 0 && em_pl_slot_leaving_ck(area->field_0x008) == 0 &&
                     em_pl_target_ck(self, (_PLW*)area) != 0) {
-                    for (j = 0; j < count; j++) {
+                    for (j = 0; j < (u8)count; j++) {
                         if (j >= 0x0A) {
                             break;
                         }
-                        if (fn_801B45B0(&area->vec_0x3C, &list[j], lbl_80798C78) == 1) {
+                        if ((u32)fn_801B45B0(&area->vec_0x3C, &list[j], lbl_80798C78) == 1) {
                             flags[j] = 1;
                             if (j == self->slot_0x328) {
                                 seated = 1;
@@ -407,13 +406,13 @@ extern "C" void fn_801B47A4(_ENEMY_WORK* self) {
                         }
                     }
                 }
-                area++;
             }
         }
-        if (seated || (self->flag_0x329 == 1 && self->field_0x833 != 0)) {
+        if (seated == 1 || (self->flag_0x329 == 1 && self->field_0x833 != 0)) {
             em_motion_kind_set(self, 2, 0);
             self->flag_0x329 = 0;
-            em_hit_by_set(self, (s16)(ran_suu(0) & 0x1F), 0);
+            s32 delay = ran_suu(0);
+            em_hit_by_set(self, (s16)(delay & 0x1F), 0);
         }
         if (any == 0) {
             em_motion_kind_set(self, 0, 0);
@@ -422,18 +421,14 @@ extern "C" void fn_801B47A4(_ENEMY_WORK* self) {
             k = 0;
             if (self->slot_0x328 != 0xFF) {
                 k = self->slot_0x328;
-                n = count;
-                if (count != 0) {
-                    do {
-                        k += 1;
-                        if (k >= count) {
-                            k = 0;
-                        }
-                        if (flags[k] == 0) {
-                            break;
-                        }
-                        n--;
-                    } while (n != 0);
+                for (n = 0; n < (u8)count; n++) {
+                    k += 1;
+                    if (k >= (u8)count) {
+                        k = 0;
+                    }
+                    if (flags[k] == 0) {
+                        break;
+                    }
                 }
                 self->slot_0x328 = k;
             }
@@ -450,7 +445,7 @@ extern "C" void fn_801B47A4(_ENEMY_WORK* self) {
         }
         max = get_move_work_max(3);
         work = (_ENEMY_WORK*)get_move_work_adrs(3);
-        for (i = 0; i < max; i++) {
+        for (i = 0; i < max; i++, work++) {
             if (work->active != 0 && (work->field_0x1C8 & 1) != 0 &&
                 self->area_no == work->area_no) {
                 u8 seat = fn_801B4458(self, self->area_no);
@@ -463,7 +458,6 @@ extern "C" void fn_801B47A4(_ENEMY_WORK* self) {
                 fn_801B4694(self, self->slot_0x328);
                 return;
             }
-            work++;
         }
     }
 }
@@ -548,7 +542,7 @@ extern "C" void fn_801B4EA8(_ENEMY_WORK* self) {
             em_motion_kind_set(self, 1, 0);
             self->field_0x834 = 0;
         }
-        fn_801B47A4(self);
+        em034_seat_update(self);
     }
 }
 

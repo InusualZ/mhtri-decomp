@@ -1,6 +1,4 @@
-/* ef/eft052.h - the item-page and hold-block entry points of `ef/eft052.cpp` other units call (docs/plan.md 6.5
- * rule 2); `unsplit/lobby.h` re-exports it.  `eft052_hold_entry_set` takes `void*`: `lobby/fn_801E7530.cpp` hands
- * its own 0x1C-byte item-hold block, the definition spells it `CockpitHoldEntry*`. */
+/* Item-page, hold-block, HUD and effect entry points for eft052.cpp. */
 #ifndef MHTRI_EF_EFT052_H
 #define MHTRI_EF_EFT052_H
 
@@ -8,9 +6,13 @@
 
 struct _ENEMY_WORK;
 
+struct _EFT;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+void eft052_path_flight_step(struct _EFT* self);
 
 /* The item page's count for one item id moved by `delta` (a negative `delta` adds). */
 void eft052_page_count_add(u16 id, s32 delta);
@@ -40,21 +42,21 @@ s32 eft052_part_level_even_ck(struct _ENEMY_WORK* self, u32 part);
 
 /* Hands the caller's item-hold entry (its +0x19 byte set to `flag`) to the hold block and re-seeds
  * the block from it. */
-void eft052_hold_entry_set(void* entry, u8 flag);
+void eft052_hold_entry_set(void* entry, u8 flag); /* untyped: caller-owned hold entry */
 
 /* 0x8035B5FC - pushes the text `text` on channel `ch` onto the HUD message list and returns the new
  * entry's id (-1 when the list is missing or full).  GUESS name; `lobby/lb_companion_ui.h` still carries
  * its own two-argument view. */
-s32 hud_msg_push(u32 ch, const char* text);
+s8 hud_msg_push(u32 ch, const char* text);
 /* 0x8035B648 - queues text `text` of kind `kind` with room for a second line; returns its id or -1 (added with the
  * `ef/system_core.cpp` pad-connection notice). */
 s32 hud_msg_push_two_line(s32 kind, const char* text);
 /* 0x8035B700 - pushes one item message (`kind` the channel, `id` the message, `arg` the item id it names) onto the
  * HUD log: builds the line from the string table and the item name.  `hud_item_msg_push` is a GUESS name from
  * those two uses. */
-s32 hud_item_msg_push(s32 kind, s32 id, u16 arg);
+s8 hud_item_msg_push(s32 kind, s32 id, u16 arg);
 /* 0x8035B878 / 0x8035B97C - replaces the second line of message `id`; the id of the message on screen. */
-s32 hud_msg_sub_set(u8 id, const char* text);
+s32 hud_msg_sub_set(s8 id, const char* text);
 s32 hud_msg_shown_id_get(void);
 
 #ifdef __cplusplus

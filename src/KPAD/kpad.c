@@ -28,13 +28,14 @@
  *   isec_nrm11, icenter_org, kp_mode_table, kp_fs_fstick_*, kp_cl_stick_*, kp_cl_trigger_*, kp_rm_acc_max,
  *   kp_fs_acc_max, kp_ex_trigger_*, kp_ex_analog_*, kp_stick_clamp_mode, kp_dpd_center_init, kp_initialized,
  *   kp_init_angle, kp_dist_init, kp_acc_mtx, inside_kpads, kp_wbc_*).
+ * SHAPES. KPADInitEx runs the four channels in a do-while loop. This puts the sampling callback's
+ *   high address before the constant 1 and the connect callback's high address in the loop preheader.
  * RESIDUALS.
  *   - KPADSetBtnRepeat has no target bytes: mwld strips it (no caller). It is what puts 0.0f/0.5f at the head of
  *     `.sdata2` and `inside_kpads` at `.bss`+0 (MWCC orders both by first use). Our object carries it (+0x88
  *     `.text`) and its 200.0f literal (`.sdata2`+0x8); a trial link with this unit Matching differs from the retail
  *     DOL only inside the open rows' bytes, so mwld strips both.
  *   - calc_dpd_variable: the midpoint x product at +0x3CC uses `fmuls f7,f7,f8`; retail uses `fmuls f7,f8,f7`.
- *   - KPADInitEx: `lis KPADiSamplingCallback@ha` is scheduled after `lis KPADiConnectCallback@ha` (target: before).
  *   - `mh3_pad.cpp` still declares KPADInit/KPADShutdown locally instead of including `kpad.h`.
  * SHAPES. `.sbss` statics are defined in reverse of their target order (MWCC emits `.sbss` reversed); loops over
  *   `kobj_*` are do-while with the end compare at the bottom; read_kpad_button stages the classic word in a local
@@ -1559,7 +1560,8 @@ void KPADInitEx(KPADUnifiedWpadStatus* uniRingBufs, u32 length)
     memset(inside_kpads, 0, sizeof(inside_kpads));
     kp_err_dist_max = 1.0f + (f32)WPADGetDpdSensitivity();
 
-    for (i = 0; i < 4; i++) {
+    i = 0;
+    do {
         kp = &inside_kpads[i];
         kp->connect_cb = WPADSetConnectCallback(i, KPADiConnectCallback);
         kp->sampling_cb = WPADSetSamplingCallback(i, KPADiSamplingCallback);
@@ -1598,7 +1600,7 @@ void KPADInitEx(KPADUnifiedWpadStatus* uniRingBufs, u32 length)
             kp->uni_ring_bf = NULL;
         }
         clear_wpad_ring(kp);
-    }
+    } while (++i < 4);
 
     WPADSetCallbackByKPAD(TRUE);
     set_obj_interval(kp_obj_interval);

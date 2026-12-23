@@ -35,3 +35,18 @@ s8 index;                     /* field */
 f(index);                     /* lbz r4; extsb r4,r4 */
 return (s8)(u8)index;         /* lbz r0; extsb r3,r0 */
 ```
+
+In `camera_event_script_step`, the channel latch takes a mask in r4.
+Declaring the script argument as `s8` produces the in-place extension.
+The mode setters still copy the low byte, and the indexed camera keys
+use the signed argument directly. All 1,212 bytes and 15 relocations match.
+
+Follow the signed byte through the callee as well. In
+`cockpit_msg_slot_update`, retail stores r3 directly and sign-extends
+the message ID when setting the second line. Declaring only the item
+push result as `s8` moved an extra extension to its return. The inner
+push returns a signed byte or -1. Giving both functions and the
+intermediate result that type preserves the original four `mr`
+instructions. With a signed ID parameter on the second-line setter,
+all 1,148 caller bytes and 33 relocations match, and the owner's
+instruction bytes stay unchanged.

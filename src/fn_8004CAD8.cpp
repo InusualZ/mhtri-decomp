@@ -45,7 +45,7 @@
  * RESIDUALS. mwcc-debugger dump, `exportEquipRecord`: regsim 2/5 callee-saved, 12/12 volatile, best plan cost 4
  *            EXACT; first divergence insn 6: retail `lwz r29, lobby_world_block@sda21` vs ours `lwz r31,
  *            lobby_world_block@sda21`
- * SHAPES. `write_wpad_memory`'s counter `i` is `u32` (a 0..16 loop index; +0.05, the size gap is unchanged).
+ * SHAPES. write_wpad_memory walks both title pointers after each successful comparison with a signed index.
  * SHAPES. `set_mydata2vs` seeds a `u32` with the tick, then ORs the tag and count into it (retail ORs the tick first).
  */
 
@@ -1675,7 +1675,7 @@ s32 write_wpad_memory(u8 player, u8 mode)
     u16 pressed;
     _vs_user_data* vs;
     s32 ret;
-    u32 i;
+    s32 i;
 
     if (lobby_net_busy_ck() == 1) {
         pressed = 0;
@@ -1687,10 +1687,14 @@ s32 write_wpad_memory(u8 player, u8 mode)
         switch (wpad_mem_step) {
         case 0:
             if (wpad_game_title_get(wpad_mem_chan, &title) == 0) {
+                const u16* actual = title;
+                const u16* expected = wpad_game_title;
                 for (i = 0; i < 16; i++) {
-                    if (title[i] != wpad_game_title[i]) {
+                    if (*actual != *expected) {
                         break;
                     }
+                    actual++;
+                    expected++;
                 }
                 if (i >= 16) {
                     if (mode == 1) {

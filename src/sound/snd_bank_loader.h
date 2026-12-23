@@ -5,9 +5,18 @@
 
 #include "types.h"
 
+/* The four half-words `snd_voice_mix_get` copies out of a voice (its pan/mix block at +0x24). */
+typedef struct SndVoiceMix {
+    /* +0x00 */ u16 pan;
+    /* +0x02 */ u16 curveIndex;
+    /* +0x04 */ u16 field_04;
+    /* +0x06 */ u16 field_06;
+} SndVoiceMix; /* size: 0x8 */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+void snd_voice_mix_get(u32 handle, s32 id, SndVoiceMix* out);
 /* 0x80791610 (.sdata) - the volume per option step `set_SE_volume`/`set_BGM_volume` index (GUESS name). */
 extern u8 se_volume_table[];
 void fn_800F0F9C(u8 id);

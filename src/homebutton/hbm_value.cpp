@@ -64,10 +64,8 @@
  *            hbm_text_panel, hbm_kb_widget, hbm_kb_list or hbm_kb_child; it is declared in unsplit/homebutton.h.
  * RESIDUALS. HbmTextWriter duplicates hbm_text_panel.cpp's file-local HbmPanelSubView (the same object, table 0x80651708,
  *            whose constructor is hbm_text_panel's); merging them is a header change outside this unit.
- * RESIDUALS. hbmTextWriterDrawLine / hbmTextWriterDraw: retail loads the cursor x before caretEndX for the caret-moved
- *            test and compares in the other operand order; hbmTextWriterDrawLine reads the cursor x into `cx` before `moved = 1`
- *            (99.83 -> 99.89) and still loads the y compare's operands in the other order (a `cy` local: 99.1-98.6);
- *            hbmTextWriterDraw (1272 B) keeps the plain form.
+ * SHAPES.    Both caret tests load the cursor coordinate into a local, then compare the end coordinate
+ *            on the left. Nesting the y test keeps its load after the x branch.
  * SHAPES.    SysKbdVuObject's destructor (0x8055CB34) frees the parts at +0x14..+0x2C, +0x10 and +0x0C through their
  *            virtual destructors (slot 0x08, the toolbar's slot 0x94). Members: +0x14 HkbKeyboardBase*, +0x18
  *            HkbCellphoneKeypad*, +0x20 HbmKbPredictWidget*, +0x28 HbmKbChild*, +0x2C HbmAnimPanel*, +0x0C HbmTextBufferSet*;
@@ -1180,11 +1178,13 @@ extern "C" void hbmTextWriterDrawLine(HbmTextWriter* writer, HbmTextCaret* caret
 
                 writer->mCursorPos.x = caret->x;
                 writer->v_0x05C(caret);
-                f32 cx = writer->mCursorPos.x;
+                f32 cursorX = writer->mCursorPos.x;
                 moved = 1;
-                if (writer->caretEndX == cx &&
-                    writer->caretEndY == writer->mCursorPos.y - writer->scrollY) {
-                    moved = 0;
+                if (writer->caretEndX == cursorX) {
+                    f32 cursorY = writer->mCursorPos.y;
+                    if (writer->caretEndY == cursorY - writer->scrollY) {
+                        moved = 0;
+                    }
                 }
                 writer->caretMoved = moved;
             }
@@ -1276,10 +1276,13 @@ extern "C" void hbmTextWriterDraw(HbmTextWriter* writer, HbmTextCaret* caret) {
 
                 writer->mCursorPos.x = caret->x;
                 writer->v_0x05C(caret);
+                f32 cursorX = writer->mCursorPos.x;
                 moved = 1;
-                if (writer->mCursorPos.x == writer->caretEndX &&
-                    writer->mCursorPos.y - writer->scrollY == writer->caretEndY) {
-                    moved = 0;
+                if (writer->caretEndX == cursorX) {
+                    f32 cursorY = writer->mCursorPos.y;
+                    if (writer->caretEndY == cursorY - writer->scrollY) {
+                        moved = 0;
+                    }
                 }
                 writer->caretMoved = moved;
                 if (y != writer->mCursorPos.y) {

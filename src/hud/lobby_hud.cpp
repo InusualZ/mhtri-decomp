@@ -14,10 +14,10 @@
  *   draws); no `__FILE__` string covers the range; the file name is a GUESS.  GUESS: `lobby_hud_frame_update`,
  *   `lobby_hud_reset`, the table names; foreign (registry): `mhchar_node_id_get`, `lb_npc_mark_state_get`,
  *   `hud_info_toggle_step`.
- * RESIDUALS. Register allocation residuals: `hud_key_table_draw` (the `ids` walker and the strength-reduced
- *   `cockpit_state` pointer swap r27/r28).  `.sdata2`: the 2.0f `draw_lsp_anim_ary` scales the depth by is
- *   `enemy/em022_prog`'s named global `lsp_slide_depth_scale` (0x8079AF48), not a pool literal of this unit.
- *   flipcheck: `.text` (the two rows above).
+ * SHAPES. `hud_key_table_draw` indexes the row sprites by the number of active cards already drawn. MWCC
+ *   walks the row table in r28 and cockpit_state in r27, reproducing 0x3F0 bytes.
+ * RESIDUALS. `.sdata2`: `draw_lsp_anim_ary` scales depth by 2.0f using
+ *   `enemy/em022_prog`'s named global `lsp_slide_depth_scale` (0x8079AF48).
  */
 
 #include "types.h"
@@ -247,7 +247,7 @@ extern "C" void hud_key_table_draw(void) {
     _mh_ivec2_ pos;
     _mh_ivec2_ row_pos;
     _SPR_DATA_ spr;
-    u16* ids;
+    s32 active_row;
     s32 i;
     LbQuestPage* card;
     s16 friend_row;
@@ -268,12 +268,12 @@ extern "C" void hud_key_table_draw(void) {
     sprite_frame_apply(&spr, 6292, n, &pos);
     draw_sprite_anim_ary(hud_key_frame_spr, n, &pos);
     card = lobby_hunter_cards;
-    for (i = 0, ids = hud_key_row_lsp_ids; i < 10; i++, card++) {
+    for (i = 0, active_row = 0; i < 10; i++, card++) {
         if (card->active_0x000 == 0) {
             continue;
         }
         mw = card->player_0x124;
-        get_lsp_data(*ids, &row_pos);
+        get_lsp_data(hud_key_row_lsp_ids[active_row], &row_pos);
         row_pos.x += pos.x;
         row_pos.y += pos.y;
         draw_sprite_ary(hud_key_row_spr, &row_pos);
@@ -294,7 +294,7 @@ extern "C" void hud_key_table_draw(void) {
         spr_data_copy(&spr, get_lsp_data(6326, NULL));
         draw_sprite_uv_color_idx(6326, mw->field_0x002, spr.color, &row_pos);
         if (mw->field_0xB01 != 0 && friend_row == 0) {
-            get_lsp_data(*ids, &row_pos);
+            get_lsp_data(hud_key_row_lsp_ids[active_row], &row_pos);
             row_pos.x += pos.x;
             row_pos.y += pos.y;
             {
@@ -305,13 +305,13 @@ extern "C" void hud_key_table_draw(void) {
         }
         level = ((NetUserProfile*)card->card_0x024)->level_0xF3;
         if (level != 0) {
-            spr_data_copy(&spr, get_lsp_data(*ids, &row_pos));
+            spr_data_copy(&spr, get_lsp_data(hud_key_row_lsp_ids[active_row], &row_pos));
             row_pos.x += (s16)(pos.x + spr.width - 22);
             row_pos.y += pos.y;
             spr_data_copy(&spr, get_lsp_data(317, NULL));
             draw_tex_icon_square(row_pos.x, row_pos.y, 20, spr.color, chara_icon_tex_tbl[level]);
         }
-        spr_data_copy(&spr, get_lsp_data(*ids, &row_pos));
+        spr_data_copy(&spr, get_lsp_data(hud_key_row_lsp_ids[active_row], &row_pos));
         row_pos.x += (s16)(pos.x + spr.width - 44);
         row_pos.y += pos.y;
         switch ((u8)cockpit_state.transfer_mode_0x07C[i]) {
@@ -327,7 +327,7 @@ extern "C" void hud_key_table_draw(void) {
             draw_tex_icon_square(row_pos.x, row_pos.y, 20, 0xFFFFFFFF, 35);
             break;
         }
-        ids++;
+        active_row++;
     }
 }
 

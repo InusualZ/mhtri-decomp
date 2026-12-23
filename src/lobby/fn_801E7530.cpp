@@ -35,14 +35,18 @@
  *    the offset to the base each pass; ours stores one zero through a strength-reduced pointer (struct copy, inline
  *    setter, chained stores and a flat u16 index measured, none closer);
  *  - `lb_deli_screen_draw`: retail loads the hold count after the panel/string arguments of `lb_help_num_put`;
- *  - `lb_goods_slots_draw`: the loop's three induction pointers step in the other order (retail: flags, id table, row table);
- *  - `lb_hunt_info_draw`: retail adds the variant row offset before the table base (`add rX, t, base`);
+ *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
+ *  - lb_hunt_info_draw: 19 words differ in register allocation and operand order. The sprite id
+ *    uses r0 before narrowing instead of r3. The variant row adds its base before the offset,
+ *    and the monster and final sprite loops use different pointer registers.
  *  - `lb_trade_page_draw`, `lb_farm_seed_list_draw`,
  *    `lb_talk_screen_open`,
- *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`, `lb_farm_plot_info_draw`,
+ *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`,
  *    `lb_part_slot_open_ck`, `lb_farm_plot_days_get`: register colouring;
  *  - flipcheck: `.data` (2344 B) and `.sdata` (232 B) are claimed but not emitted (the tables are declared, not
  *    defined), including `lb_kujira_gift_items`, which `lobby/fn_802FA9A0` references.
+ * SHAPES. lb_farm_plot_info_draw passes the bonus string directly to sprintf. MWCC saves it in r30
+ *   across the format string lookup.
  * SHAPES. `lb_goods_slots_draw` indexes the id table (`lbl_80791B80[i]`, no walker) so the loop pointers are inductions in retail's order; it reads the page arrow's mode into its own `page` local just before the call (retail computes `page - 1` after
  *   the other arguments).
  * SHAPES. The free-hunt point rows are written through a flat u16 index (`n * 3`): retail's `slwi`/`subf`/`slwi` is that
@@ -59,7 +63,8 @@
  *   takes retail's r31 and is evaluated before the price call (99.51 -> 100).
  * SHAPES. lb_trade_page_draw: `id` is an `s32` holding the u16 row id (0..0xFFFF) that `key[0]` and the cell draw take.
  *   The price-row loop steps `row` in the `for` header (`i++, row++`) and `idp` at the end of the body: retail's `addi` order.
- * SHAPES. `lb_hunt_info_draw` declares its locals in the order the declaration hill-climb measured best.
+ * SHAPES. lb_hunt_info_draw resolves the monster table through an inline typed view. A separate
+ *   counter starts before the final sprite pointer, putting its zero before the table relocation.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_farm_seed_list_draw: scope 0
  *   order `cell`, `id`, `i`, `ok`, `enabled`, `seed`, `sel`.
  */
@@ -746,6 +751,11 @@ void lb_goods_sale_draw(LbMenuWork* self)
 
 #pragma push
 #pragma opt_loop_invariants off
+static inline const LbHuntMonsterRow* lb_hunt_rows()
+{
+    return (const LbHuntMonsterRow*)lbl_805B7A88;
+}
+
 void lb_hunt_info_draw(LbMenuWork* self)
 {
     LbSprData spr;
@@ -755,14 +765,12 @@ void lb_hunt_info_draw(LbMenuWork* self)
     LbUserDataView* user;
     const u8* monster;
     const u16* idp;
-    const LbHuntMonsterRow* rows;
     s32 type;
     s32 t;
     u8 kind;
     s32 i;
     u8 variant;
     u16 shown;
-    u8 m;
 
     user = LB_USER_DATA;
     if (chk_pointer() == 0) {
@@ -799,15 +807,14 @@ void lb_hunt_info_draw(LbMenuWork* self)
     draw_font_idx(0x1D80U, (s8*)LbStr(0, lbl_805B7E18[t + 2] + 0x122), 0, &anchor);
     shown = 0;
     for (i = 0, monster = day.monster_0x0, idp = lbl_80791BA8; i < 2; i++) {
-        m = *monster;
-        rows = (const LbHuntMonsterRow*)lbl_805B7A88;
-        if (rows[m].kind_0x0 != 0) {
+        u8 m = *monster;
+        if (lb_hunt_rows()[m].kind_0x0 != 0) {
             get_lsp_data(*idp, &pos);
             pos.x += anchor.x;
             pos.y += anchor.y;
             draw_sprite_ary((const u16*)lbl_805B7E0C, &pos);
-            draw_monstericon_idx(0x1D59, rows[m].kind_0x0, &pos);
-            draw_font_idx(0x1D5FU, (s8*)str_tbl_33_get(rows[m].kind_0x0), 0, &pos);
+            draw_monstericon_idx(0x1D59, lb_hunt_rows()[m].kind_0x0, &pos);
+            draw_font_idx(0x1D5FU, (s8*)str_tbl_33_get(lb_hunt_rows()[m].kind_0x0), 0, &pos);
             shown++;
         }
         monster++;
@@ -818,8 +825,9 @@ void lb_hunt_info_draw(LbMenuWork* self)
         spr.pos_0x00.y += 0x32;
         draw_font((const _SPR_DATA_&)spr, (s8*)LbStr(0, 0x13CU), 0, &anchor);
     }
+    s32 j = 0;
     idp = lbl_80791B98;
-    for (i = 0; i < 3; i++) {
+    for (; j < 3; j++) {
         get_lsp_data(*idp, &pos);
         pos.x += anchor.x;
         pos.y += anchor.y;
@@ -2384,9 +2392,7 @@ void lb_farm_plot_info_draw(LbFarmWork* self, u8 active)
         draw_font_idx(0x172C, (s8*)LbStr(0, 0x158), 0, &anchor);
     } else {
         if (plot->grade_0x1 < 3) {
-            void* bonus = LbStr(0, plot->bonus_0x5 + 0x15C);
-
-            sprintf(text, (char*)LbStr(0, plot->grade_0x1 + 0x150), bonus);
+            sprintf(text, (char*)LbStr(0, plot->grade_0x1 + 0x150), (char*)LbStr(0, plot->bonus_0x5 + 0x15C));
         } else {
             sprintf(text, (char*)LbStr(0, plot->grade_0x1 + 0x150));
         }

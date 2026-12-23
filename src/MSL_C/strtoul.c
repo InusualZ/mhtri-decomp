@@ -7,11 +7,9 @@
  *    generated label; GUESS: it differs only in the `__div2u` / carry arithmetic); the state names are GUESSes.
  * EVIDENCE. both `__strtoul` variants take the string reader of the scanner unit by pointer and read the locale
  *    class table; `strtol` / `atoi` call `__strtoul`; `errno` is the only data they write.
- * RESIDUALS. COARSE: no data separates `atoi` from `strtol`; `__strtoul` 96.3 and `__strtoull` 96.7: the target
- *    shares one failure tail between the non-alphanumeric and the out-of-base paths where ours duplicates it, sets
- *    the width counter after the argument registers of the first read, and `__strtoull` keeps a zero in r14 (a
- *    sign-extended 64-bit compare against it) and spills `chars_scanned` to the stack.
  * SHAPES. a six-state scanner (sign, base prefix, digits) driven by a switch on the state word.
+ *    In both scanners, the non-alphanumeric path branches backward to the out-of-base letter's exit.
+ *    The initial width increment follows the first read's `mtctr` and precedes its `bctrl`.
  */
 #include "MSL_C/ctype.h"
 #include "MSL_C/errno.h"
@@ -50,7 +48,7 @@ u32 __strtoul(int base, int max_width, ReadProc read, ReadArg* read_arg, int* ch
     if (base < 0 || base == 1 || base > 36 || max_width < 1) {
         state = SCAN_FAILURE;
     } else {
-        count = 1;
+        count++;
         c = read(read_arg, 0, 0);
     }
 
@@ -115,13 +113,17 @@ u32 __strtoul(int base, int max_width, ReadProc read, ReadArg* read_arg, int* ch
                 }
             } else if (IS_CLASS(c, CTYPE_ALPHA)) {
                 if (TO_UPPER(c) - ('A' - 10) >= base) {
-                    state = (state == SCAN_DIGIT_LOOP) ? SCAN_FINISHED : SCAN_FAILURE;
+                scan_end:
+                    if (state == SCAN_DIGIT_LOOP) {
+                        state = SCAN_FINISHED;
+                    } else {
+                        state = SCAN_FAILURE;
+                    }
                     break;
                 }
                 c = TO_UPPER(c) - ('A' - 10);
             } else {
-                state = (state == SCAN_DIGIT_LOOP) ? SCAN_FINISHED : SCAN_FAILURE;
-                break;
+                goto scan_end;
             }
             if (value > limit) {
                 *overflow = 1;
@@ -164,7 +166,7 @@ u64 __strtoull(int base, int max_width, ReadProc read, ReadArg* read_arg, int* c
     if (base < 0 || base == 1 || base > 36 || max_width < 1) {
         state = SCAN_FAILURE;
     } else {
-        count = 1;
+        count++;
         c = read(read_arg, 0, 0);
     }
 
@@ -229,13 +231,17 @@ u64 __strtoull(int base, int max_width, ReadProc read, ReadArg* read_arg, int* c
                 }
             } else if (IS_CLASS(c, CTYPE_ALPHA)) {
                 if (TO_UPPER(c) - ('A' - 10) >= base) {
-                    state = (state == SCAN_DIGIT_LOOP) ? SCAN_FINISHED : SCAN_FAILURE;
+                scan_end:
+                    if (state == SCAN_DIGIT_LOOP) {
+                        state = SCAN_FINISHED;
+                    } else {
+                        state = SCAN_FAILURE;
+                    }
                     break;
                 }
                 c = TO_UPPER(c) - ('A' - 10);
             } else {
-                state = (state == SCAN_DIGIT_LOOP) ? SCAN_FINISHED : SCAN_FAILURE;
-                break;
+                goto scan_end;
             }
             if (value > limit) {
                 *overflow = 1;

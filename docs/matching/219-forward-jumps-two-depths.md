@@ -86,3 +86,16 @@ static inline u8 move(Cam* cam)
     return kind;
 }
 ```
+
+## One branch into shared newline handling
+
+In `font_print_typed`, a single-byte character before a multibyte
+sequence normally travels with it. A newline instead goes straight to
+the line flush. Combining the length and newline tests in one condition
+sent that branch through the color-code test, leaving just instruction
+135 different at 1,132 bytes.
+
+The inline `font_print_single` returns after copying the pair or changing
+color. Both newline paths fall through to the flush, which also returns.
+Only a plain byte breaks out of the single-pass loop to the final copy.
+The caller matches all 283 instructions and 25 relocations.

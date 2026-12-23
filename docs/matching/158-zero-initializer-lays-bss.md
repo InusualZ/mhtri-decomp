@@ -40,3 +40,12 @@ DWCiAvailableCheck DWCi_availableCheck;    /* tentative: emitted when first used
 **Demonstration.** `158-zero-initializer-lays-bss.cpp` is compiled with `-lang c`: the uninitialised trio lands as
 game name, probe state, host name (first use), the zero-initialised names land in definition order ahead of
 everything else.
+
+**OS play record.** In `OSPlayRecord.c`, a single work structure had
+the right offsets but MWCC passed its base with `mr` where retail used
+`addi r4,r31,0`. Separate the record, alarm, file and command storage.
+The alarm is used first, so explicitly zero-initialize the record to
+keep it at offset zero. The four objects start at 0, 0x80, 0xB0 and
+0x13C and occupy the full 0x200 bytes. Check the stop path as well.
+Aligning the record to 32 bytes improved its score from 95.93% to
+98.86% with no change to the callback score.

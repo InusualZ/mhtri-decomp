@@ -9,8 +9,8 @@
  * NAMES. GUESS (from each body and its callers): se_entry_request
  * FLAGS. `se_slot_kind_dispatch` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %).
  * RESIDUALS (call-shape casts). remaining cast fn_800E8444_c1 (retail calls it without its key argument; no direct call compiles).
- * RESIDUALS. se_slot_level_calc: `a`/`b`/`mode` take other callee-saved GPRs than retail (r27/r28/r25 against r20/r26/r28; regsim: no
- *   plan reproduces all callee-saved targets).
+ * SHAPES. The 8-byte SndVoiceMix at sp+0x10 moves the two IDs to sp+0x18 in the retail 0xF0 frame.
+ *   Keeping the volume product separate puts scale in the second fmuls operand.
  * RESIDUALS. se_slot_kind_dispatch: dump 03 builds `cmpi 3; blt; cmpi 4; ble` for the 3..4 arms and no `subi; cmplwi` range test;
  *   all 24 case/default orders and `kind` locals (u8/s32/u32) measure equal or lower.
  * Naming note: the symbol map has only fn_XXXXXXXX for this range (checked with symedit: every fn_ name this file uses is a bare .text entry in config/RMHE08/symbols.txt)
@@ -109,6 +109,7 @@
 #include "sound/fn_800E8150.h" /* fn_800E8150 (rule 2: the owner's header) */
 #include "fn_8004CAD8/item_se_ck.h" /* item_se_ck (rule 2: the owner's leaf header) */
 #include "types.h"
+#include "sound/snd_bank_loader.h"
 #include "nw4r/math.h"
 #include "mh3_pad.h"
 #include "draw_shape/mtx34_copy.h" /* mtx34_copy, owned by draw_shape.cpp's range (rule 2) */
@@ -2601,7 +2602,6 @@ extern "C" u32 fn_800F26B8(s32 handle, u32 id, s32 which);
 extern "C" u32 camera_underwater_ck(void);
 extern "C" void fn_800F2714(s32 handle, u32 id, s32 which, u32 value);
 extern "C" u8 fn_800F2680(s32 id, s32 kind);
-extern "C" void fn_800F2540(s32 handle, u32 id, u16* out);
 extern "C" f32 vec3_distance(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
 u8 PlayMode_ck(void);
 extern "C" u32 event_demo_ck__Fv(void);
@@ -2846,7 +2846,7 @@ extern "C" void se_slot_level_calc(_se_w* work, SeSlot* slot) {
     sys = (SeSysWorkVol*)se_pool;
     s32 ids[2];
     u8 levels[2];
-    u16 params[2];
+    SndVoiceMix mix;
     f32 scale;
 
     ids[0] = s->id;
@@ -2896,16 +2896,17 @@ extern "C" void se_slot_level_calc(_se_w* work, SeSlot* slot) {
         if (ids[i] == -1) {
             continue;
         }
-        levels[i] = (u8)fn_800F2680(s->owner, ids[i]);
-        fn_800F2540(s->owner, ids[i], params);
-        if (params[0] >= 20) {
-            params[0] = 19;
+        levels[i] = fn_800F2680(s->owner, ids[i]);
+        snd_voice_mix_get(s->owner, ids[i], &mix);
+        if (mix.pan >= 20) {
+            mix.pan = 19;
         }
-        if (params[1] >= 16) {
-            params[1] = 15;
+        if (mix.curveIndex >= 16) {
+            mix.curveIndex = 15;
         }
-        f32 near = lbl_80597260[params[0]];
-        volumes = se_volume_curve_tbl[params[1]] + mode * 100;
+        f32 near = lbl_80597260[mix.pan];
+        volumes = se_volume_curve_tbl[mix.curveIndex];
+        volumes += mode * 100;
         f32 dist;
 
         if (PlayMode_ck() == 2) {
@@ -2915,7 +2916,7 @@ extern "C" void se_slot_level_calc(_se_w* work, SeSlot* slot) {
                 dist = other;
             }
         } else if (work == NULL) {
-            dist = vec3_distance(&sys->field_0x00004, &s->pos);
+            dist = vec3_distance(&((SeSysWorkVol*)se_pool)->field_0x00004, &s->pos);
         } else if (GameMode_ck() == 2 && event_demo_ck__Fv() == 0) {
             if (w->field_0x008 == 12 || w->field_0x008 == 8) {
                 dist = vec3_distance(&sys->field_0x0001C, &s->pos);
@@ -2934,13 +2935,15 @@ extern "C" void se_slot_level_calc(_se_w* work, SeSlot* slot) {
 
         if (i == 0) {
             s->field_0x1C = 0.00787f * (f32)volume;
-            s->field_0x1C = s->field_0x1C * (0.00787f * (f32)levels[i]) * scale;
+            f32 level = s->field_0x1C * (0.00787f * (f32)levels[i]);
+            s->field_0x1C = level * scale;
             if (s->field_0x4B != 0) {
                 s->field_0x1C = s->field_0x1C * (0.00787f * (f32)s->field_0x4E);
             }
         } else {
             s->field_0x20 = 0.00787f * (f32)volume;
-            s->field_0x20 = s->field_0x20 * (0.00787f * (f32)levels[i]) * scale;
+            f32 level = s->field_0x20 * (0.00787f * (f32)levels[i]);
+            s->field_0x20 = level * scale;
             if (s->field_0x4B != 0) {
                 s->field_0x20 = s->field_0x20 * (0.00787f * (f32)s->field_0x4E);
             }

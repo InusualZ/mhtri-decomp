@@ -14,9 +14,9 @@
  *    `__OSGetIOSRev` fills), `InquiryDriveInfo`/`InquiryCommandBlock` (the two halves of the former 0x50-byte .bss row),
  *    `AppGamename`, `DefaultGamename`, `OSBootInfo`/`OSBootInfo2` (the blocks at 0x80000000 and *0x800000F4),
  *    `OSRebootParams.arenaLimit`/`arenaResume`, `BI2DebugFlagHolder`, `AreWeInitialized`, the `OS_*` low-memory macros.
- * RESIDUALS. `OSInit` (0x554 B): register numbering of the inlined `__OSGetIOSRev`'s
- *    date/version pair (swapped; swapping its declarations fixes `OSInit` and breaks the standalone row), the two firmware-record colours land in swapped stack slots, and the arena-low default
- *    0x80004000 is a plain constant here where the target's disassembly names it `_f_init` (the same bits).
+ * RESIDUALS. `OSInit` (0x554 B): the split target annotates the arena-low default 0x80004000 with `_f_init`
+ *    relocations at +0x108 and +0x17C. The C constant preserves the shared upper-half load for the preceding
+ *    low-memory read. Using the linker symbol emits a second upper-half load.
  *    `OSExceptionInit`: the integrator size and the jump size share r21 in the target (compiler temporaries coloured
  *    last); here they are locals coloured among the others (one shared local, inline expressions and declaration order
  *    measured no better).  Flip: not READY, the above.
@@ -26,7 +26,8 @@
  *    `never_inline` (the target calls them); the target's `.bss` and `.sbss` order is the order the compiler first meets
  *    the definitions, so the definitions sit ahead of the functions in that order; the empty `(void)0` bodies keep the
  *    target's branch shape; `inquiry` is signed (the compare tree is the signed one) and the inquiry word is volatile
- *    (the target reads it twice); `OSInit` copies the BI2 debug flag through `*BI2DebugFlag`.
+ *    (the target reads it twice); `OSInit` copies the BI2 debug flag through `*BI2DebugFlag`, masks the IOS version
+ *    before filling the revision record, and passes the error colors through an inline helper to match their stack slots.
  */
 
 #include "types.h"
@@ -454,6 +455,12 @@ extern u8 _stack_addr[];
 extern u8 __ArenaLo[];
 extern u8 __ArenaHi[];
 
+static inline void ReportFirmwareError(GXColor background, GXColor foreground)
+{
+    OSFatal(foreground, background,
+            "\n\nERROR #002\nAn error has occurred.\nPress the Eject Button, remove the\nGame Disc, and turn off the power to \nthe console. \nPlease read the Wii Operations Manual \nfor further instructions.\n");
+}
+
 /* 0x804CA9C0 (0x554): brings up the OS once: arenas, exception vectors, interrupts, caches, devices and the title checks. */
 void OSInit(void)
 {
@@ -592,15 +599,16 @@ void OSInit(void)
             OSPanic("OS.c", OS_LINE_BOOT_PROGRAM_B, "Failed to run app");
         }
         {
+            u32 currentVersion;
             GXColor bgColor = { 0, 0, 255, 0 };
             GXColor fgColor = { 255, 255, 255, 0 };
 
+            currentVersion = OS_IOS_VERSION_WORD & 0xFFFFFF;
             __OSGetIOSRev(&rev);
             if (rev.major != (OS_REQUIRED_IOS_WORD >> 16)
-                || (rev.major == (OS_REQUIRED_IOS_WORD >> 16) && (OS_IOS_VERSION_WORD & 0xFFFFFF) < OS_REQUIRED_IOS_WORD)) {
+                || (rev.major == (OS_REQUIRED_IOS_WORD >> 16) && currentVersion < OS_REQUIRED_IOS_WORD)) {
                 OSReport("OS ERROR: This firmware is an improper version for this SDK. Please use a correct Firmware.\n");
-                OSFatal(fgColor, bgColor,
-                        "\n\nERROR #002\nAn error has occurred.\nPress the Eject Button, remove the\nGame Disc, and turn off the power to \nthe console. \nPlease read the Wii Operations Manual \nfor further instructions.\n");
+                ReportFirmwareError(bgColor, fgColor);
                 OSPanic("OS.c", OS_LINE_IOS_VERSION, "Failed to run app");
             }
         }

@@ -24,7 +24,7 @@ default-then-override pair as an `if`/`else` (keep the branch order the target's
 when the default is also the value of a third path (`pl_act_status_step`'s `step = 1` measured -24.6 B), so measure.
 
 **Result.** `Pl/pl_act_step` (Wii/1.3, `mt.py tryvar`): `fn_8025A7FC` +12.6 B, `pl_act_fishing`'s `limit` +12.6 B,
-`pl_act_slinger_aim` 98.65 -> 100 (+8.0 B), `fn_802602A0`'s yaw rate +7.8 B.
+`pl_act_slinger_aim` 98.65 -> 100 (+8.0 B), `pl_act_turn_toward_target`'s yaw rate +7.8 B.
 The same holds for a three-way choice and for a pointer: `em030_act7_0` (enemy/em030_prog, 98.38 -> 100 %) picks its motion
 with an if / else-if / else chain, and `lb_screen24_step` (menu/get_pop_dat_ptr, 98.61 -> 100 %) picks its table with if/else.
 Also `lb_eqshop_armor_page_build` (lobby/fn_801E0ADC, 98.35 -> 100 %).

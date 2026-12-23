@@ -18,9 +18,11 @@
  *   `else` forms stop at 98.75; the plain switch without the level is 78 %).
  * RESIDUALS. `menu_item_sub_page14_title_draw`: `i`, `marked` and
  *   `picked` take other registers (declaration orders searched).  `menu_item_sub_page15_draw`: `marked`/`current`
- *   swap registers.  `menu_item_sub_page09_step`: the `(s8)entry_count_a` argument loads through r0.  The four
+ *   swap registers.  The four
  *   foreign callees are spelled by their registry names until the map carries them.  `.bss`: the buffers are 0xAA and
  *   0x3E bytes (the `memset` lengths); the map's 0xAC/0x44 include alignment padding.
+ * SHAPES. menu_item_sub_page09_step reads entry_count_a as a signed byte like menu_effect_slot.
+ *   Assigning the byte index inside the subscript adds the scaled index before the row displacement.
  * SHAPES. Flags handed to `GetMenuFontColor`'s `bool` parameters are `bool` locals; the quest-mode range test is
  *   spelled `(u32)(mode - 3) > 3`; page 14's owned-title test is an inline helper (the `neg/or/srwi` retest).
  * SHAPES. menu_item_sub_page14_title_draw: `picked` is s16 (a u8 cursor index, 0..0xFF, used as an array index).
@@ -809,7 +811,7 @@ s32 menu_item_sub_page09_step(MenuSlot* slot) {
             slot->field_0x001 = 0;
             sysSE_req(1);
         } else {
-            slot->field_0x01A = menu_cursor_step(slot->field_0x01A, (s8)slot->entry_count_a, input, 1, 2);
+            slot->field_0x01A = menu_cursor_step(slot->field_0x01A, (s8&)slot->entry_count_a, input, 1, 2);
             if (input & 3) {
                 menu_item_sub_page09_rows_build(slot, slot->field_0x01A);
             }
@@ -844,9 +846,7 @@ s32 menu_item_sub_page09_step(MenuSlot* slot) {
         switch (kbd_move()) {
         case 1:
             src = (s8*)menu_item_sub_team_text;
-            dst = lobby_state_block.rows_0x13E6[0];
-            index = slot->field_0x1A2 + slot->field_0x1A3 * slot->field_0x1A0;
-            dst += index * sizeof(lobby_state_block.rows_0x13E6[0]);
+            dst = lobby_state_block.rows_0x13E6[index = slot->field_0x1A2 + slot->field_0x1A3 * slot->field_0x1A0];
             room = 0x1E;
             memset(dst, 0, sizeof(lobby_state_block.rows_0x13E6[0]));
             for (;;) {

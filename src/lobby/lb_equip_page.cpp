@@ -25,6 +25,8 @@
  *   `mhchar_wld_mtx_array_get`, `pl_rig_hair_style_tbls`, `pl_rig_face_style_tbls`.
  * FLAGS. pl_rig_weapon_load takes a scoped `#pragma opt_lifetimes off`.
  * FLAGS. `pl_rig_model_setup` takes a scoped `#pragma opt_lifetimes off` (same size, raises its row).
+ * SHAPES. The kind 0 and 3 motion gates select between two u8 constants after testing for zero.
+ *   MWCC emits cntlzw, srwi and addi without narrowing the result again on return.
  * RESIDUALS. res_ofs_ptr_get: retail branches `beq` over `add; blr` (28 B) where ours hoists the `add` and returns with `bnelr` (24 B); `!=` form, ternary, a result local and `optimization_level 1/2` do not reach it.
  * RESIDUALS. pl_rig_slot_node_map: the `own`/`body` ResNode temporaries take the stack words 0x0C/0x08 where retail has 0x08/0x0C (a
  *   stack-slot order, not a colouring choice; the declaration orders measured the same).
@@ -59,9 +61,6 @@
  *  - `pl_rig_hair_parts_map`/`pl_rig_face_parts_map`: the part loops are `for` loops (a `do`/`while` keeps a
  *    `clrlwi` before the bottom test); the hair map's counters are coloured apart (-O4 and the face map's declaration
  *    order measure lower);
- *  - `pl_rig_kind0_allow_get`/`pl_rig_kind3_allow_get`: retail adds 1 to the `fn_8026A3A0` test with no `clrlwi`
- *    after it; kind0's `u32 allow` moves the narrowing to the return (every u8 spelling, `!`, the ternary and the
- *    `bool` cast keep it, and a wider return type costs `pl_slot_motion_allow_get`), kind3's `u32` measures lower;
  *  - `pl_rig_model_move` (`v` takes r27 and the four loop counters r31 where retail has r31 and r25, and the two
  *    pointer/counter set-ups of the first loops are exchanged; declaration orders, separate loop counters, a ternary
  *    for `v` and dropping the element pointer of the second loop measured) and the remaining rows: register colouring
@@ -3266,7 +3265,7 @@ extern "C" f32 pl_rig_attach_pose_set(PlSeRig* rig, u32 index, u32 kind)
  * (from the motion frame windows and whether the body leans forward). */
 extern "C" u8 pl_rig_kind0_allow_get(_PLW* self, u16 motion)
 {
-    u32 allow = 2;
+    u8 allow = 2;
     u8 leaning = ((PlSeRig*)self->physics_0x13C)->models_0x004[0].model.field_0x44 > 0.0f;
 
     switch (motion) {
@@ -3385,7 +3384,7 @@ extern "C" u8 pl_rig_kind0_allow_get(_PLW* self, u16 motion)
         }
         break;
     default:
-        allow = (fn_8026A3A0(self) == 0) + 1;
+        allow = fn_8026A3A0(self) == 0 ? (u8)2 : (u8)1;
         break;
     }
     return allow;
@@ -3614,7 +3613,7 @@ extern "C" u8 pl_rig_kind3_allow_get(_PLW* self, u16 motion)
         }
         break;
     default:
-        allow = (fn_8026A3A0(self) == 0) + 1;
+        allow = fn_8026A3A0(self) == 0 ? (u8)2 : (u8)1;
         break;
     }
     return allow;

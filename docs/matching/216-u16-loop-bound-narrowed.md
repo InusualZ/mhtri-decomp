@@ -35,3 +35,11 @@ s16 i;
 
 for (i = 0; i < (u16)count; i++, plw++) {   /* li r27,0 then clrlwi r29,r3,16 */
 ```
+
+The same pattern applies to a byte bound used by multiple loops.
+In `em034_seat_update`, keep the seat count in a word and narrow
+it at the ten-seat cap, each nonzero check and each loop bound.
+An early byte conversion loses the separate masks. In the final
+search, a forward counter tracks attempts while a byte index wraps
+through the seats. MWCC emits `mtctr` and `bdnz` for that search.
+The resulting 1,200 bytes and 31 relocations match retail.

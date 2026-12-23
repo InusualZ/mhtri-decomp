@@ -24,9 +24,13 @@
  *   `wpadIsFirstPartyExtension`; GUESS data names `wpadExtType`, `wpadExtSubType`, `wpadExtNone` (the 21 0xFF bytes an
  *   absent extension reads as); GUESS field `WPADCB::extStatus`.  Statics are named from use; the .bss rows at
  *   0x8075EA00.. are not understood yet.
- * RESIDUALS. `wpadExtCalibrationReadDone` adds the block offset to the
- *   buffer in the other operand order.  `wpadDecodeDpd` numbers the rotation loop's array bases and two float temporaries
- *   differently.  `wpadDecodeExtDualStick` loads the default layout's button high byte into r5 where the original uses
+ * SHAPES. wpadExtCalibrationReadDone reads the first byte by index and adds the valid byte offset to
+ *   the saved reply address for the remaining bytes. This gives add r3,r0,r5 in both device paths.
+ *   wpadDecodeDpd declares the X rotation's sine product before dy and keeps the Y rotation's cosine product
+ *   in the sum. This matches the rotation's floating-point register assignments and operand order.
+ * RESIDUALS. `wpadDecodeDpd` numbers the array bases, loop indices
+ *   and packed-coordinate temporaries differently (0x494 bytes on both sides).
+ *   `wpadDecodeExtDualStick` loads the default layout's button high byte into r5 where the original uses
  *   r7 (no spelling of the button word moves it).  `wpadReportReadData` and
  *   `wpadReportStatus` differ in register numbering (no declaration order moves it); `wpadReportStatus` also
  *   keeps an extsh on the extension bit (the original's rlwinm+srawi pair without it is what `#pragma peephole off`
@@ -415,9 +419,12 @@ void wpadExtCalibrationReadDone(s32 chan, s32 result)
 {
     WPADCB* cb = wpadCBTable[chan];
     s32 valid = -1;
-    u8* data = (u8*)cb->replyA;
+    const u32 address = cb->replyA;
+    const u8* data = (const u8*)address;
     s32 offset;
     s32 block;
+    u8 first;
+    const u8* calibration;
 
     switch (result) {
     case -1:
@@ -457,19 +464,21 @@ void wpadExtCalibrationReadDone(s32 chan, s32 result)
                 cb->calB.nunchuk.accOne[1] = 0x2CC;
                 cb->calB.nunchuk.accOne[2] = 0x2CC;
             } else {
-                cb->calB.nunchuk.accZero[0] = (data[valid] << 2) | ((data[valid + 3] >> 4) & 3);
-                cb->calB.nunchuk.accZero[1] = (data[valid + 1] << 2) | ((data[valid + 3] >> 2) & 3);
-                cb->calB.nunchuk.accZero[2] = (data[valid + 2] << 2) | (data[valid + 3] & 3);
-                cb->calB.nunchuk.accOne[0] = (data[valid + 4] << 2) | ((data[valid + 7] >> 4) & 3);
-                cb->calB.nunchuk.accOne[1] = (data[valid + 5] << 2) | ((data[valid + 7] >> 2) & 3);
-                cb->calB.nunchuk.accOne[2] = (data[valid + 6] << 2) | (data[valid + 7] & 3);
-                cb->calB.nunchuk.stickX[2] = (s8)data[valid + 8];
-                cb->calB.nunchuk.stickX[1] = (s8)data[valid + 9];
-                cb->calB.nunchuk.stickY[2] = (s8)data[valid + 11];
-                cb->calB.nunchuk.stickY[1] = (s8)data[valid + 12];
+                first = data[valid];
+                calibration = (const u8*)(valid + address);
+                cb->calB.nunchuk.accZero[0] = (first << 2) | ((calibration[3] >> 4) & 3);
+                cb->calB.nunchuk.accZero[1] = (calibration[1] << 2) | ((calibration[3] >> 2) & 3);
+                cb->calB.nunchuk.accZero[2] = (calibration[2] << 2) | (calibration[3] & 3);
+                cb->calB.nunchuk.accOne[0] = (calibration[4] << 2) | ((calibration[7] >> 4) & 3);
+                cb->calB.nunchuk.accOne[1] = (calibration[5] << 2) | ((calibration[7] >> 2) & 3);
+                cb->calB.nunchuk.accOne[2] = (calibration[6] << 2) | (calibration[7] & 3);
+                cb->calB.nunchuk.stickX[2] = (s8)calibration[8];
+                cb->calB.nunchuk.stickX[1] = (s8)calibration[9];
+                cb->calB.nunchuk.stickY[2] = (s8)calibration[11];
+                cb->calB.nunchuk.stickY[1] = (s8)calibration[12];
                 if (cb->centerValid == 0) {
-                    cb->calB.nunchuk.stickX[0] = (s8)data[valid + 10];
-                    cb->calB.nunchuk.stickY[0] = (s8)data[valid + 13];
+                    cb->calB.nunchuk.stickX[0] = (s8)calibration[10];
+                    cb->calB.nunchuk.stickY[0] = (s8)calibration[13];
                 }
                 WPADiDebugPrint("0G:  fsaccX = %d,  fsaccY = %d,  fsaccZ = %d\n", cb->calB.nunchuk.accZero[0],
                                 cb->calB.nunchuk.accZero[1], cb->calB.nunchuk.accZero[2]);
@@ -482,21 +491,23 @@ void wpadExtCalibrationReadDone(s32 chan, s32 result)
             }
             break;
         case 2: {
-            cb->calB.classic.leftX[2] = (s8)data[valid];
-            cb->calB.classic.leftX[1] = (s8)data[valid + 1];
-            cb->calB.classic.leftY[2] = (s8)data[valid + 3];
-            cb->calB.classic.leftY[1] = (s8)data[valid + 4];
-            cb->calB.classic.rightX[2] = (s8)data[valid + 6];
-            cb->calB.classic.rightX[1] = (s8)data[valid + 7];
-            cb->calB.classic.rightY[2] = (s8)data[valid + 9];
-            cb->calB.classic.rightY[1] = (s8)data[valid + 10];
+            first = data[valid];
+            calibration = (const u8*)(valid + address);
+            cb->calB.classic.leftX[2] = (s8)first;
+            cb->calB.classic.leftX[1] = (s8)calibration[1];
+            cb->calB.classic.leftY[2] = (s8)calibration[3];
+            cb->calB.classic.leftY[1] = (s8)calibration[4];
+            cb->calB.classic.rightX[2] = (s8)calibration[6];
+            cb->calB.classic.rightX[1] = (s8)calibration[7];
+            cb->calB.classic.rightY[2] = (s8)calibration[9];
+            cb->calB.classic.rightY[1] = (s8)calibration[10];
             if (cb->centerValid == 0) {
-                cb->calB.classic.leftX[0] = (s8)data[valid + 2];
-                cb->calB.classic.leftY[0] = (s8)data[valid + 5];
-                cb->calB.classic.rightX[0] = (s8)data[valid + 8];
-                cb->calB.classic.rightY[0] = (s8)data[valid + 11];
-                cb->calB.classic.leftTrigger = data[valid + 12];
-                cb->calB.classic.rightTrigger = data[valid + 13];
+                cb->calB.classic.leftX[0] = (s8)calibration[2];
+                cb->calB.classic.leftY[0] = (s8)calibration[5];
+                cb->calB.classic.rightX[0] = (s8)calibration[8];
+                cb->calB.classic.rightY[0] = (s8)calibration[11];
+                cb->calB.classic.leftTrigger = calibration[12];
+                cb->calB.classic.rightTrigger = calibration[13];
             }
             WPADiDebugPrint("CL:  X = %d,  X max = %d,  X min = %d\n", cb->calB.classic.leftX[0], cb->calB.classic.leftX[2],
                             cb->calB.classic.leftX[1]);
@@ -962,13 +973,16 @@ void wpadDecodeDpd(s32 chan, WPADSample** sample, u32 format, u8* data, s32 leng
     }
     for (i = 0; i < 4; i++) {
         if ((*sample)->dpd[i].x != 0 || (*sample)->dpd[i].y != 0x2FF) {
+            f32 dx;
+            f32 xSin;
+            f32 dy;
             WPADDpdObject* object = &(*sample)->dpd[i];
-            f32 dx = ((f32)(*sample)->dpd[i].x + wpadDpdCenterX[chan]) - wpadDpdPivotX[chan];
-            f32 dy = ((f32)object->y + wpadDpdCenterY[chan]) - wpadDpdPivotY[chan];
-            f32 term = dy * (f32)sin(-1.0f * wpadDpdRoll[chan]);
-            object->x = wpadDpdPivotX[chan] + ((dx * (f32)cos(-1.0f * wpadDpdRoll[chan])) - term);
-            term = dy * (f32)cos(-1.0f * wpadDpdRoll[chan]);
-            (*sample)->dpd[i].y = wpadDpdPivotY[chan] + ((dx * (f32)sin(-1.0f * wpadDpdRoll[chan])) + term);
+            dx = ((f32)(*sample)->dpd[i].x + wpadDpdCenterX[chan]) - wpadDpdPivotX[chan];
+            dy = ((f32)object->y + wpadDpdCenterY[chan]) - wpadDpdPivotY[chan];
+            xSin = dy * (f32)sin(-1.0f * wpadDpdRoll[chan]);
+            object->x = wpadDpdPivotX[chan] + ((dx * (f32)cos(-1.0f * wpadDpdRoll[chan])) - xSin);
+            (*sample)->dpd[i].y = wpadDpdPivotY[chan] + ((dx * (f32)sin(-1.0f * wpadDpdRoll[chan])) +
+                                                        dy * (f32)cos(-1.0f * wpadDpdRoll[chan]));
         }
     }
 }

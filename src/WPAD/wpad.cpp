@@ -48,8 +48,7 @@
  *   builder orders and a wrapper builder move the whole frame instead; every declaration order of a per-site one-byte
  *   builder, with the push inline or written out, leaves them).
  *   Register numbering only (the colouring order is read with tools/mwcc-debugger, playbook idea 244):
- *   `wpadHidOpenCallback` (the push's `used` takes r28 for the original's r31, and the inlined pop's and peek's
- *   `level`/`used` swap r27/r28; a named `used`, split declarations and a caller-written push leave them); `wpadCountIdleReports` (`format` is a local or frontend temporary numbered below the
+ *   `wpadCountIdleReports` (`format` is a local or frontend temporary numbered below the
  *   backend `chan * 4`, which takes r3; the original gives r3 to `format`); `wpadUpdateRadioSensitivity` (`average`
  *   takes r3, the original r5).
  *   `wpadSamplingFiber`: the loop's callee-saved registers and command stack slots are numbered differently.
@@ -86,6 +85,8 @@
  *   (`reconnectLevel` in `wpadShutdownCallback`, `sendLevel` in `wpadSendWbcCommand`), `wpadDropLink` copies the handle into an `s8` (the
  *   field's type), `wpadPollSample` spells the back sample in place, `wpadUpdateRadioSensitivity` accumulates `sum` in
  *   two statements and `wpadInitSequence` picks `calSize` with `?:`.
+ *   `wpadHidOpenCallback` matches all 0x4B4 bytes when the read push and the pop receive the queue count in a local
+ *   `s8` by reference.  The push's first `extsb.` takes r31 (was r28), and the drain loop's interrupt levels take r27.
  * RESIDUALS. mwcc-debugger dump, `wpadUpdateRadioSensitivity`: regsim 0/0 callee-saved, 27/28 volatile, best plan
  *            cost 0; first divergence insn 23: retail `clrlwi r5, r3, 16` vs ours `clrlwi r3, r3, 16`
  * FLAGS. `wpadSampleChanged` takes a scoped `#pragma opt_dead_assignments off` (size unchanged, raises its row).
@@ -176,15 +177,21 @@ static u16 wpadMoveHoldCount[4] = { 6, 4, 6 };
 /* The number of still samples that decay a group's moving count by one. */
 static u16 wpadMoveDecayPeriod[4] = { 30, 30, 30 };
 
-/* Returns the number of commands waiting in `queue`. */
-static inline s8 wpadQueueCount(WPADCmdQueue* queue)
+/* Counts the commands waiting in `queue` with interrupts disabled. */
+static inline void wpadQueueCount(WPADCmdQueue* queue, s8& used)
 {
     u32 level = OSDisableInterrupts();
-    s8 used = queue->tail - queue->head;
+    used = queue->tail - queue->head;
     if (used < 0) {
         used = used + queue->capacity;
     }
     OSRestoreInterrupts(level);
+}
+
+static inline s8 wpadQueueCount(WPADCmdQueue* queue)
+{
+    s8 used;
+    wpadQueueCount(queue, used);
     return used;
 }
 
@@ -428,6 +435,7 @@ static inline s32 wpadQueueReadMemory(WPADCmdQueue* queue, void* dest, u16 size,
 /* Queues the same read as `wpadQueueReadMemory`, pushing a block-local copy of the command. */
 static inline s32 wpadQueueReadMemoryCopy(WPADCmdQueue* queue, void* dest, u16 size, u32 addr, WPADCallback callback) /* untyped: caller-owned byte buffer */
 {
+    s8 used;
     WPADCommand cmd;
     u32 address = addr;
     u16 length = size;
@@ -444,7 +452,8 @@ static inline s32 wpadQueueReadMemoryCopy(WPADCmdQueue* queue, void* dest, u16 s
         WPADCommand item = cmd;
         u32 level = OSDisableInterrupts();
 
-        if (queue->capacity - 1 == (u32)wpadQueueCount(queue)) {
+        wpadQueueCount(queue, used);
+        if (queue->capacity - 1 == (u32)used) {
             OSRestoreInterrupts(level);
             return FALSE;
         }
@@ -908,8 +917,10 @@ static inline BOOL wpadQueuePeek(WPADCmdQueue* queue, WPADCommand* cmd)
 static inline BOOL wpadQueuePop(WPADCmdQueue* queue)
 {
     u32 level = OSDisableInterrupts();
+    s8 used;
 
-    if (wpadQueueCount(queue) == 0) {
+    wpadQueueCount(queue, used);
+    if (used == 0) {
         OSRestoreInterrupts(level);
         return FALSE;
     }

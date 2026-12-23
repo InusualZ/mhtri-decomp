@@ -19,13 +19,12 @@
  *   (res_mdl_get_info, res_mdl_info_num_pos_nrm_mtx, res_mdl_info_num_view_mtx, res_mdl_info_ref, world_mtx_attr_*,
  *   g3d_calc_world, g3d_calc_skinning, g3d_calc_view*, g3d_lc_*, g3d_dc_invalidate_range, g3d_calc_material_directly,
  *   g3d_apply_vis_anm_result, g3d_draw_res_mdl_directly, type_obj_set_name_anmchr).
- * RESIDUALS. SetAnmObj: retail's first switch jumps straight into the per-type attach blocks (the NOT_SPECIFIED
- *   chain included), a goto shape rule 8 forbids; the two-switch form with one cast-result local keeps a second
- *   dispatch and saves r28 (single local, NOT_SPECIFIED last: 89.5; five typed locals: 88.2; per-case inline
- *   attach helpers: 34.3).
+ * RESIDUALS. SetAnmObj: retail branches from the explicit casts and the NOT_SPECIFIED cast chain directly into
+ *   the attach blocks. The do-while shares the failed-cast return, and sequential attach guards leave a second
+ *   dispatch and keep the selector live across the casts. The compiler saves r28 at instruction 6.
  *   EnableScnMdlCallbackTiming (0x80080B10) and ICalcWorldCallback's destructor (0x800810DC) are defined under
  *   their manglings.
- *   flipcheck: `.text` is 0x6C bytes longer (SetAnmObj) and in definition order; `.rodata`, `.data` and `.sdata`
+ *   flipcheck: `.text` is 0x50 bytes longer (SetAnmObj) and in definition order; `.rodata`, `.data` and `.sdata`
  *   are emitted at the target's sizes (the `.data` range shows an emission-order seam in 0x8058F388-0x8058F488).
  * FLAGS. The constructor compiles under a scoped `#pragma push` / `dont_inline on` / `pop`: its mResMdl copy is then
  *   retail's call to the out-of-line ResMdl copy constructor (0x80077E34, emitted by `g3d/g3d_draw.cpp`); 98.79 % without.
@@ -461,52 +460,54 @@ bool ScnMdlSimple::SetAnmObj(AnmObj* pObj, AnmObjType type)
     if (pObj == NULL || pObj->GetParent() != NULL) {
         return false;
     }
-    switch (type) {
-    case ANMOBJTYPE_CHR:
-        if ((pAnm = DynamicCast<AnmObjChr>(pObj)) == NULL) {
-            return false;
+    do {
+        switch (type) {
+        case ANMOBJTYPE_CHR:
+            if ((pAnm = DynamicCast<AnmObjChr>(pObj)) != NULL) {
+                continue;
+            }
+            break;
+        case ANMOBJTYPE_VIS:
+            if ((pAnm = DynamicCast<AnmObjVis>(pObj)) != NULL) {
+                continue;
+            }
+            break;
+        case ANMOBJTYPE_MATCLR:
+            if ((pAnm = DynamicCast<AnmObjMatClr>(pObj)) != NULL) {
+                continue;
+            }
+            break;
+        case ANMOBJTYPE_TEXPAT:
+            if ((pAnm = DynamicCast<AnmObjTexPat>(pObj)) != NULL) {
+                continue;
+            }
+            break;
+        case ANMOBJTYPE_TEXSRT:
+            if ((pAnm = DynamicCast<AnmObjTexSrt>(pObj)) != NULL) {
+                continue;
+            }
+            break;
+        case ANMOBJTYPE_NOT_SPECIFIED:
+            if ((pAnm = DynamicCast<AnmObjChr>(pObj)) != NULL) {
+                type = ANMOBJTYPE_CHR;
+            } else if ((pAnm = DynamicCast<AnmObjVis>(pObj)) != NULL) {
+                type = ANMOBJTYPE_VIS;
+            } else if ((pAnm = DynamicCast<AnmObjMatClr>(pObj)) != NULL) {
+                type = ANMOBJTYPE_MATCLR;
+            } else if ((pAnm = DynamicCast<AnmObjTexPat>(pObj)) != NULL) {
+                type = ANMOBJTYPE_TEXPAT;
+            } else if ((pAnm = DynamicCast<AnmObjTexSrt>(pObj)) != NULL) {
+                type = ANMOBJTYPE_TEXSRT;
+            } else {
+                break;
+            }
+            continue;
+        default:
+            break;
         }
-        break;
-    case ANMOBJTYPE_VIS:
-        if ((pAnm = DynamicCast<AnmObjVis>(pObj)) == NULL) {
-            return false;
-        }
-        break;
-    case ANMOBJTYPE_MATCLR:
-        if ((pAnm = DynamicCast<AnmObjMatClr>(pObj)) == NULL) {
-            return false;
-        }
-        break;
-    case ANMOBJTYPE_TEXPAT:
-        if ((pAnm = DynamicCast<AnmObjTexPat>(pObj)) == NULL) {
-            return false;
-        }
-        break;
-    case ANMOBJTYPE_TEXSRT:
-        if ((pAnm = DynamicCast<AnmObjTexSrt>(pObj)) == NULL) {
-            return false;
-        }
-        break;
-    case ANMOBJTYPE_NOT_SPECIFIED:
-        if ((pAnm = DynamicCast<AnmObjChr>(pObj)) != NULL) {
-            type = ANMOBJTYPE_CHR;
-        } else if ((pAnm = DynamicCast<AnmObjVis>(pObj)) != NULL) {
-            type = ANMOBJTYPE_VIS;
-        } else if ((pAnm = DynamicCast<AnmObjMatClr>(pObj)) != NULL) {
-            type = ANMOBJTYPE_MATCLR;
-        } else if ((pAnm = DynamicCast<AnmObjTexPat>(pObj)) != NULL) {
-            type = ANMOBJTYPE_TEXPAT;
-        } else if ((pAnm = DynamicCast<AnmObjTexSrt>(pObj)) != NULL) {
-            type = ANMOBJTYPE_TEXSRT;
-        } else {
-            return false;
-        }
-        break;
-    default:
         return false;
-    }
-    switch (type) {
-    case ANMOBJTYPE_CHR:
+    } while (0);
+    if (type == ANMOBJTYPE_CHR) {
         if (!pAnm->IsBound()) {
             nw4r::db::Warning("g3d_scnmdlsmpl.cpp", 0x246,
                               "ScnMdlSimple::SetAnmObj does not 'Bind' AnmObjChr now. Please 'Bind' before call "
@@ -522,7 +523,8 @@ bool ScnMdlSimple::SetAnmObj(AnmObj* pObj, AnmObjType type)
         mpAnmObjChr = static_cast<AnmObjChr*>(pAnm);
         pAnm->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
         return true;
-    case ANMOBJTYPE_VIS:
+    }
+    if (type == ANMOBJTYPE_VIS) {
         if (!pAnm->IsBound()) {
             nw4r::db::Warning("g3d_scnmdlsmpl.cpp", 0x259,
                               "ScnMdlSimple::SetAnmObj does not 'Bind' AnmObjVis now. Please 'Bind' before call "
@@ -538,7 +540,8 @@ bool ScnMdlSimple::SetAnmObj(AnmObj* pObj, AnmObjType type)
         mpAnmObjVis = static_cast<AnmObjVis*>(pAnm);
         pAnm->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
         return true;
-    case ANMOBJTYPE_MATCLR:
+    }
+    if (type == ANMOBJTYPE_MATCLR) {
         if (!pAnm->IsBound()) {
             return false;
         }
@@ -551,7 +554,8 @@ bool ScnMdlSimple::SetAnmObj(AnmObj* pObj, AnmObjType type)
         mpAnmObjMatClr = static_cast<AnmObjMatClr*>(pAnm);
         pAnm->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
         return true;
-    case ANMOBJTYPE_TEXPAT:
+    }
+    if (type == ANMOBJTYPE_TEXPAT) {
         if (!pAnm->IsBound()) {
             return false;
         }
@@ -564,20 +568,19 @@ bool ScnMdlSimple::SetAnmObj(AnmObj* pObj, AnmObjType type)
         mpAnmObjTexPat = static_cast<AnmObjTexPat*>(pAnm);
         pAnm->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
         return true;
-    default:
-        if (!pAnm->IsBound()) {
-            return false;
-        }
-        if (mpAnmObjTexSrt != NULL) {
-            RemoveAnmObj(mpAnmObjTexSrt);
-        }
-        if (mpAnmObjTexSrt != NULL) {
-            nw4r::db::Panic("g3d_scnmdlsmpl.cpp", 0x287, "NW4R:Failed assertion !mpAnmObjTexSrt");
-        }
-        mpAnmObjTexSrt = static_cast<AnmObjTexSrt*>(pAnm);
-        pAnm->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
-        return true;
     }
+    if (!pAnm->IsBound()) {
+        return false;
+    }
+    if (mpAnmObjTexSrt != NULL) {
+        RemoveAnmObj(mpAnmObjTexSrt);
+    }
+    if (mpAnmObjTexSrt != NULL) {
+        nw4r::db::Panic("g3d_scnmdlsmpl.cpp", 0x287, "NW4R:Failed assertion !mpAnmObjTexSrt");
+    }
+    mpAnmObjTexSrt = static_cast<AnmObjTexSrt*>(pAnm);
+    pAnm->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
+    return true;
 }
 
 /* 0x8008074C (0x178): detaches `pObj` from whichever slot holds it; false when no slot does. */

@@ -55,3 +55,15 @@ static inline void FillFrame(u8* fb, GXColor color) {
 helper (`TRKReadBuffer1_ui32`, inline only), which gives retail's colouring (the unit 8/15 -> 15/15 with ideas 18
 and 119). `BTE/bta_dm_act` (GC/3.0a5.2): Broadcom's static `bta_dm_get_remname` inlined at the three
 discovery-result sites took `bta_dm_sdp_result` 99.81 -> 100 (idea 143).
+
+## Pairing arguments and results in the HUD
+
+`ainpc_page_target_pick` calls `ainpc_page_label_pos_get` at seven sites.
+A local const reference for each result groups the cursor copies in
+one part of the stack and the results in another. Moving the entire
+calculation into a helper pairs them in reverse order.
+
+Keep the calculation in the caller and pass its result directly to
+`ainpc_page_label_copy`, an inline helper taking a const reference.
+The first cursor and result occupy offsets 0x38 and 0x3C, the next
+pair 0x30 and 0x34. All 1,056 bytes and 22 relocations match.

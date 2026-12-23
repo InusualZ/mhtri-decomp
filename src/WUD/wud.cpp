@@ -1,4 +1,6 @@
 /* WUD/wud.cpp - the Wii remote device manager over the Bluetooth stack: device table, pairing/sync and the stack callbacks.
+ * FLAGS. Scoped opt_lifetimes off in __wudSecurityEventStackCallback reuses r29 for the PIN address
+ *   after selecting the host or device address. Splitting the lifetime uses r26 in eight instructions.
  * RANGE. .text 0x804F9B30-0x80500130 (90 functions, in address order); .data 0x8062DBF0-0x8062ED98; .bss 0x8075EAA0-0x80760C48;
  *   .sdata 0x807941C8-0x807941E0; .sbss 0x80795720-0x80795758; .sdata2 0x8079D478-0x8079D480.
  *   Edges: the left edge 0x804F9B30 (`WUDIsLinkedWBC`) is the first reader of .sbss 0x80795738 and the first .data
@@ -51,9 +53,9 @@
  *   `bl memcpy` calls behind unconditional branches; ours drops the NULL ones and keeps an `addic.` test of the local.
  *   `if (linkKey)` in the helper folds that test but lays the function out 24 B short (83.33); parameter copies,
  *   casts, reference parameters and pragmas on the helper or the caller give no dead call.
- *   `WUDiLoadWiiFitSaveData`: case 0's `?:` is speculated (`li r0,0xFF; bne; li r0,1`) where the target branches to two
- *   `li`s (if/else, a both-arms local and every opt_* pragma tried keep it), and the checksum loops' cursor and sums take
- *   other registers.  GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches
+ *   WUDiLoadWiiFitSaveData uses an inline switch to keep the two NAND result paths separate.
+ *   The branch sense and literal order differ, as do the checksum cursor and sum registers.
+ *   GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches
  *   (`WUDiShutdownFiber`, `WUDiPatchCallback`) are Wii dispatch chains, so the unit stays on Wii/1.3.
  *   `WUDiSyncFiber`: register colouring only - the target keeps `device` of cases 0x10/0x11 in r29 (ours r25) and the
  *   inlined new-record search's counter and cursor swap (every order of the declarations measured).
@@ -63,7 +65,7 @@
  *   `__wudClearControlBlock`: the target's node cursor starts at `wudCB` with the field offset in the displacement.
  *   `WUDiSearchCallback`, `RemovePatchCallback`, `WUDiPatchWriteCallback`, `__wudAppendRuntimePatch`,
  *   `WUDiInsertDeviceNode`, `WUDiDeleteAllLinkKeys`, `WUDiVendorEventCallback`,
- *   `__wudSecurityEventStackCallback`, `WUDiSyncRegisterDevice`: load scheduling and callee-saved register assignment (the
+ *   `WUDiSyncRegisterDevice`: load scheduling and callee-saved register assignment (the
  *   declaration orders of the rows that have a declaration block are measured).
  *   `WUDiMove*` (the `device` parameter and the index swap r29/r31), `WUDiSyncCheck*`, `WUDiSyncDone`,
  *   `WUDiInsertDeviceNodeTail`: register numbering only.
@@ -1636,6 +1638,16 @@ void WUDiPatchStepDone(s32 result)
     wudPatchStep++;
 }
 
+static inline u32 wudInitStep(s32 result)
+{
+    switch (result) {
+    default:
+        return 0xFF;
+    case 0:
+        return 1;
+    }
+}
+
 /* Steps the read of Wii Fit's save file at bring-up: opens, seeks and reads it into the work area, checks the balance
  * board record's checksum and copies a valid record into the history of the console settings; returns the next
  * bring-up step (2 while it runs, 3 when it is done). */
@@ -1661,7 +1673,7 @@ u8 WUDiLoadWiiFitSaveData(void)
     switch (wudPatchStep) {
     case 0:
         result = NANDInit();
-        wudPatchStep = (result == 0) ? 1 : 0xFF;
+        wudPatchStep = wudInitStep(result);
         WUDiDebugPrint("NANDInit. [%d]\n", result);
         break;
     case 1:
@@ -2827,6 +2839,8 @@ void CleanupCallback(s32 result)
 
 /* Handles the device manager's security events: brings the HID host up after the stack is enabled, answers the PIN
  * request with the host address, keeps the link key of a completed authentication and counts the links. */
+#pragma push
+#pragma opt_lifetimes off
 void __wudSecurityEventStackCallback(u8 event, union BtaDmSecEventData* data)
 {
     WUDCB* cb;
@@ -2963,6 +2977,7 @@ void __wudSecurityEventStackCallback(u8 event, union BtaDmSecEventData* data)
         break;
     }
 }
+#pragma pop
 
 /* Handles the stack's device search events: logs an inquiry hit, stores a discovery hit, and ends or cancels the search. */
 void WUDiSearchCallback(s32 event, const u8* data)

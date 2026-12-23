@@ -23,20 +23,20 @@
  *   GUESS: pig_dress_flag_tbl, pig_dress_sprite_tbl, pig_dress_row_tbl, name_menu_sprite_tbl, name_menu_row_tbl
  *   GUESS (from each body and its callers): game_mode_sub_state_set1, game_mode_flow_task
  * RESIDUALS. No row is unwritten; 12 are partial:
- *  - `lobby_flow_boot_step`: retail reaches the leave request and the lobby entry from two places each through one
- *    copy (a jump into the shared block); the source repeats both blocks (81.8; a flag variable that merges the leave
- *    paths measures 76.2); its relocations therefore run twice where retail's run once (the leave block's `isSessionFlagSet`,
- *    `system_w`, `lobby_w`, `PlayStream` and `loading_disp_set`, and the entry block's `stage_map_set`, `lobby_wp`,
- *    `my_player_no_set` and `updateLobbyEventFlags`);
+ *  - `lobby_flow_boot_step` (88.5%, 1216/1144 B): retail branches back from the server request to the button's
+ *    leave block; the source still emits a copy for each path. The leave-kind selection uses one store, where
+ *    retail uses a store per arm.
  *  - `pig_dress_list_build`, `name_menu_page_build`, `pig_dress_list_draw`, `name_menu_open`,
  *    `name_menu_step`, `pig_menu_step` (`toggle_word_step`'s last argument: retail masks it to 16 bits, the shared
  *    declaration takes an `s32`): register choice and operand order.
  *  - `npc_gift_roll` stops its walk at a weight of 0xFF (the tables end at 0xFFFF; the weights reach 100 first).
  *   Data: the tables are defined after the bodies (the target relocates each by name, which MWCC only does for an
  *   object not yet defined); `.data`/`.sdata` emission order is not checked against the target.
- *   flipcheck: `.text` 0x281C against the claimed 0x277C (the duplicated blocks of `lobby_flow_boot_step`),
+ *   flipcheck: `.text` 0x27C8 against the claimed 0x277C (the shared leave block in `lobby_flow_boot_step`),
  *   extab/extabindex differing; the `.sdata`/`.sdata2` pools are partial (a candidate fold with `lobby/lb_quest_screen`,
  *   which owns the `.sdata2` word 0x8079C448 that `note_pane_player_near_ck` reads).
+ * SHAPES. `lobby_flow_boot_step` returns from the movie sub-steps and falls through to case 4 when the movie
+ *   is skipped, sharing the stage entry including the player reset. Case 5 enters without the player reset.
  * SHAPES. `game_mode_flow_task` calls `nwMoveEnd` inside both the arena and the quest exit before its `return` (retail keeps a call per exit).
  * SHAPES. `npc_trade_pick` assigns `trade = start = npc_trade_tbl_N` in each case, tests `trade == NULL` and steps `i` next to `trade++`.
  * SHAPES. `name_menu_page_build` declares `ofs` first (the regsim plan order).
@@ -263,11 +263,7 @@ extern "C" void game_mode_flow_task(TaskSlot* task) {
 
 /* Asks the game-mode flow to leave the lobby: the leave kind by the session's state, then sub-state 3. */
 static inline void lobby_flow_leave_req(TaskSlot* task) {
-    if ((u32)NetCtrlWk::isSessionFlagSet() == 1) {
-        lobby_w.field_0x0B0 = 4;
-    } else {
-        lobby_w.field_0x0B0 = 2;
-    }
+    lobby_w.field_0x0B0 = (u32)NetCtrlWk::isSessionFlagSet() == 1 ? 4 : 2;
     system_w.field_0x7ce = 3;
     lobby_w.leave_wait_0x174 = 15;
     task->sub_0x09 = 3;
@@ -354,16 +350,7 @@ extern "C" void lobby_flow_boot_step(TaskSlot* task) {
             if (isOnlineFlagClear() != 0) {
                 movie_bgm_load();
                 task->sub_step_0x0B++;
-            } else {
-                stage_map_set(0x15);
-                lobby_w.leave_wait_0x174 = 0;
-                task->sub_0x09 = 2;
-                task->step_0x0A = 0;
-                task->sub_step_0x0B = 0;
-                lobby_wp->field_0x007 = 0;
-                lobby_wp->field_0x006 = 0;
-                my_player_no_set(0);
-                NetCtrlWk::updateLobbyEventFlags();
+                return;
             }
             break;
         case 1:
@@ -372,7 +359,7 @@ extern "C" void lobby_flow_boot_step(TaskSlot* task) {
                 PlayStream(0, 14);
                 task->sub_step_0x0B++;
             }
-            break;
+            return;
         case 2:
             if (Check_movie_finish() == 1) {
                 Movie_close();
@@ -384,9 +371,11 @@ extern "C" void lobby_flow_boot_step(TaskSlot* task) {
             } else {
                 subTransSet((u32)Movie_draw_sub, 0, NULL);
             }
-            break;
+            return;
+        default:
+            return;
         }
-        break;
+        /* fall through */
     case 4:
         stage_map_set(0x15);
         lobby_w.leave_wait_0x174 = 0;

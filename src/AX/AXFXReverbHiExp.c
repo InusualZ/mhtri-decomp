@@ -13,17 +13,16 @@
  *    caller is AXFXReverbHiShutdown); the Alloc/Clear/Free/ApplySettings rows are GUESSES from what each body does;
  *    the three tables are file statics named after their rows (sHiExpModeLength / sHiExpModeGain / sHiExpFilterLength);
  *    AXFXReverbHiExpGetMemSize is the SDK API name, its body a GUESS (no target bytes).
- * RESIDUALS. AXFXReverbHiExpCallback: register numbering (the fused pointers take r10-r12 where retail has r3/r5/r6,
- *    the loop pointers r3/r5..r9 where retail has r7..r12, the float invariants f2..f5 where retail has f3..f6);
- *    the three early-tap index wraps want a loop over an index array, which needs `idx0`..`idx2` of
- *    AX/AXFXReverbHi.h retyped as one `u32[3]` (request sdk-ax-vi#1, measured as a gain on this row); the dead
- *    AXFXReverbHiExpGetMemSize adds `.text` the target does not carry (mwld strips it, as in `DVD/dvd_broadway.c`);
+ * SHAPES. AXFXReverbHiExpCallback groups the fused cursors in an array and names the three
+ *    crosstalk sums before mixing. The early tap indices wrap in a three-element loop.
+ * RESIDUALS. AXFXReverbHiExpCallback has the retail size of 1316 bytes. Sixty instruction words
+ *    differ, starting with the mix rate in f2 instead of f6 at +0xB4.
+ *    The unused AXFXReverbHiExpGetMemSize adds `.text` that mwld strips, as in `DVD/dvd_broadway.c`.
  *    `.text` pads are linker-added.
  * SHAPES. the comb accumulator is a loop over j with `comb += a` (the `+=` keeps retail's per-sample `0.0f` load
  *    inside the loop) and the filter index wraps are a loop over j (retail's `addi r9,r4,8` base for the third
  *    wrap); the early taps are one sum expression; ApplySettings indexes the mode tables through `reverb->mode`
- *    rather than its validated local (retail's r8/r9 pair); the float invariants are declared mixRate, dry, lpkInv,
- *    damp, lpk; the early/fused buffers are `AXFXBuffer`
+ *    to recover retail's r8/r9 pair. The early and fused buffers are `AXFXBuffer`
  *    pointer triples copied to locals before the sample loop.  AXFXReverbHiExpGetMemSize sits ahead of the init so
  *    32000.0f leads `.sdata2` (MWCC pools literals as each function is generated); the decay exponent is a named
  *    temporary so -3.0f is pooled before 10.0.
@@ -181,17 +180,15 @@ void AXFXReverbHiExpCallback(AXFXBuffer* buffer, AXFXReverbHi* reverb)
     f32 res[3];
     f32 out[3];
     s32* early[3];
-    s32* fused0;
-    s32* fused1;
-    s32* fused2;
-    f32 mixRate;
-    f32 dry;
-    f32 lpkInv;
-    f32 damp;
-    f32 lpk;
+    s32* fused[3];
     u32 i;
+    f32 lpk;
+    f32 mixRate;
+    f32 damp;
     u32 c;
     u32 j;
+    f32 lpkInv;
+    f32 dry;
 
     if (reverb->flags != 0) {
         reverb->flags &= ~2;
@@ -206,9 +203,9 @@ void AXFXReverbHiExpCallback(AXFXBuffer* buffer, AXFXReverbHi* reverb)
         early[2] = reverb->early_buf->out2;
     }
     if (reverb->fused_buf != 0) {
-        fused0 = reverb->fused_buf->out0;
-        fused1 = reverb->fused_buf->out1;
-        fused2 = reverb->fused_buf->out2;
+        fused[0] = reverb->fused_buf->out0;
+        fused[1] = reverb->fused_buf->out1;
+        fused[2] = reverb->fused_buf->out2;
     }
     lpkInv = 1.0f - reverb->coef10;
     lpk = reverb->coef10;
@@ -229,7 +226,7 @@ void AXFXReverbHiExpCallback(AXFXBuffer* buffer, AXFXReverbHi* reverb)
             f32 tail;
 
             if (reverb->early_buf != 0) {
-                in = (f32)(*early[c]++ + *chan[c]);
+                in = (f32)(*chan[c] + *early[c]++);
             } else {
                 in = (f32)*chan[c];
             }
@@ -271,26 +268,26 @@ void AXFXReverbHiExpCallback(AXFXBuffer* buffer, AXFXReverbHi* reverb)
             if (reverb->idx9[c] >= reverb->length7[c]) {
                 reverb->idx9[c] = 0;
             }
-            out[c] = early_sum + out[c] * dry;
+            out[c] *= dry;
+            out[c] += early_sum;
         }
         {
-            s32* p0 = chan[0];
-            s32* p1 = chan[1];
-            s32* p2 = chan[2];
-
-            res[0] = out[0] + mixRate * (out[1] + out[2]);
-            res[1] = out[1] + mixRate * (out[0] + out[2]);
-            res[2] = out[2] + mixRate * (out[0] + out[1]);
-            chan[0] = p0 + 1;
-            chan[1] = p1 + 1;
-            chan[2] = p2 + 1;
-            *p0 = (s32)(res[0] * reverb->params.a.mix);
-            *p1 = (s32)(res[1] * reverb->params.a.mix);
-            *p2 = (s32)(res[2] * reverb->params.a.mix);
+            f32 others0;
+            f32 others1;
+            f32 others2;
+            others0 = out[1] + out[2];
+            res[0] = out[0] + mixRate * others0;
+            others1 = out[0] + out[2];
+            res[1] = out[1] + mixRate * others1;
+            others2 = out[0] + out[1];
+            res[2] = out[2] + mixRate * others2;
+            *chan[0]++ = (s32)(res[0] * reverb->params.a.mix);
+            *chan[1]++ = (s32)(res[1] * reverb->params.a.mix);
+            *chan[2]++ = (s32)(res[2] * reverb->params.a.mix);
             if (reverb->fused_buf != 0) {
-                *fused0++ = (s32)(res[0] * reverb->params.a.early_gain);
-                *fused1++ = (s32)(res[1] * reverb->params.a.early_gain);
-                *fused2++ = (s32)(res[2] * reverb->params.a.early_gain);
+                *fused[0]++ = (s32)(res[0] * reverb->params.a.early_gain);
+                *fused[1]++ = (s32)(res[1] * reverb->params.a.early_gain);
+                *fused[2]++ = (s32)(res[2] * reverb->params.a.early_gain);
             }
         }
         for (j = 0; j < 3; j++) {

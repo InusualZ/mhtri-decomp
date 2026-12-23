@@ -21,8 +21,6 @@
  * FLAGS. `lb_screen07_step` takes a scoped `#pragma opt_common_subs off` (same size, row at 100 %).
  * FLAGS. `lb_award_hunt_bits_count` takes a scoped `#pragma optimization_level 4` (same size; row at 100 %).
  * RESIDUALS.
- *  - `lb_award_check_all` (98.5): retail hoists the bit loops' `li rN,2` ctr
- *    counts and the `1` shift base out of the loops into saved registers; ours rebuilds them per loop.
  *  - `lb_scroll_side_stage` (98.3): kinds 1/2 copy only, 5/6/10 take the second-page test and every other kind copies
  *    (retail's three `memcpy(a, src)` tails); retail loads the kind after the page test (`lbz r3` after the three base
  *    pointers) where ours hoists the load into r4 (a late `kind = ...` turns the range tests into signed compares).
@@ -48,7 +46,8 @@
  * SHAPES. `lb_menu_row_insert` reads `row->rank_0x0C` into `rank` inside the first test (`cur->rank_0x0C > (rank = row->rank_0x0C)`):
  *            retail loads the current row's rank before the new row's, which a statement before the test does not give (99.08 -> 100).
  * FLAGS. lb_equip_detail_blade_draw takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
- * SHAPES. `lb_award_check_all` declares its locals in the order the register-allocation simulation (regsim) names.
+ * SHAPES. lb_award_check_all passes zero in r5 to lb_award_progress_ck. The callee ignores r5,
+ *   so the unused parameter's word type is a guess. In case 19 the count precedes the bit index.
  */
 #include "types.h"
 
@@ -1288,7 +1287,7 @@ void lb_award_monsters_ck(LbSaveView* save, s16 award, u8 check, u8 all) {
 }
 
 /* Sets award `award` once every flag of the progress list is set. */
-void lb_award_progress_ck(LbSaveView* save, s16 award) {
+void lb_award_progress_ck(LbSaveView* save, s16 award, s32) {
     u16* flag;
 
     for (flag = lb_award_progress_flags; *flag != 0xFFFF; flag++) {
@@ -1406,7 +1405,7 @@ void lb_award_check_all(void) {
             break;
         }
         case 9:
-            lb_award_progress_ck(save, i);
+            lb_award_progress_ck(save, i, 0);
             break;
         case 10:
             if (ai_npc_level_get(save->companion_points_0x51A0) >= 30) {
@@ -1436,8 +1435,8 @@ void lb_award_check_all(void) {
             break;
         case 19:
             if (lb_award_hunt_bits_count(save) >= 100) {
-                s16 j;
                 s16 count = 0;
+                s16 j;
                 s16 bit;
 
                 for (j = 0; j < 8; j++) {

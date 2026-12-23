@@ -18,7 +18,7 @@ extern "C" {
 /* 0x800DFDCC - runs the area's sound points for one frame (`SePool` is the pool `se_pool` points at). */
 void se_point_frame(struct SePool* self, s32 arg);
 /* 0x800E0428 - the level the point zone around `pos` gives the current area (`work` is the SE pool). */
-u8 se_point_zone_level_get(struct _se_w* work, nw4r::math::VEC3* pos);
+u32 se_point_zone_level_get(struct _se_w* work, nw4r::math::VEC3* pos);
 /* 0x800DD40C - starts the pool's point voice `kind` (0..2 pick voices 9..11) at `pos`.  GUESS name. */
 void se_point_req(u8 kind, nw4r::math::VEC3* pos);
 

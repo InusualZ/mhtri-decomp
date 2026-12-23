@@ -12,8 +12,8 @@
  *    `OSLaunchTitleDirect`, `OSLaunchTitleWithArgs` (its log text says "OSLaunchTitle()"), `OSLaunchShopChannelHelp`,
  *    `OSLaunchSystemMode`, `NANDGetUsage` (calls `ISFS_GetUsage`); `ESTmdView` is a local record.  The foreign DVD function
  *    `DVDResetDriveSync` is a GUESS (a blocking drive-command wrapper that waits on a flag a callback sets).
- * RESIDUALS. `OSLaunchTitleWithArgs`: the tmd view and the check flag take r28/r29 swapped, the stack slot of `flags` is 8 bytes
- *    higher (0x80 vs 0x78), and the unrolled argv copy loop schedules its index and pointer increments in another order;
+ * RESIDUALS. `OSLaunchTitleWithArgs`: the TMD view and the check flag take r28/r29 swapped, and the unrolled argv copy
+ *    loop uses `cmplwi` instead of `cmpwi` and schedules its index and pointer increments in another order;
  *    `OSLaunchPackArgs` (99.53): the table-size temporaries take r4/r3/r0 where retail has r3/r4/r6 (the page and
  *    `argv` registers match since the page is read through a byte view and a record view, with `count` declared first).  Flip blockers: .data holds 0x118 bytes of strings (0x118..0x31C: the
  *    `__OSLaunchTitlevForSystem`, `OSLaunchManualViewer` and `OSLaunchPDChannel` texts) that no function of the unit or the
@@ -25,11 +25,11 @@
  *    allocation results of `__OSRelaunchTitle` and `OSLaunchTitleWithArgs` are compared with `(void*)0` (the SDK's
  *    `NULL`, a pointer: `li r0,0` + `cmplw`; this project's integer `NULL` gives `cmpwi`); the boot title id is split into
  *    block-scope `hi`/`lo` locals and stored low word first; the region is a block-scope local (kept in a saved register
- *    across `SCGetProductGameRegion`); `OSLaunchTitleWithArgs`'s `argc`/`i` are signed and `argc` is post-incremented in
- *    the table allocation; `OSTitleHasContent` takes a non-const view and reads the title id as one `u64` (with a const
+ *    across `SCGetProductGameRegion`); `OSLaunchTitleWithArgs` post-increments `argc` in the table allocation.
+ *    Natural alignment of `name` places `flags` at retail's 0x78 stack offset; `OSTitleHasContent` takes a
+ *    non-const view and reads the title id as one `u64` (with a const
  *    view the scheduler hoists the loads above the count stores); in `OSLaunchShopChannelHelp` `argv` is declared before
  *    `url`.
- * SHAPES. `OSLaunchTitleWithArgs` keeps `argc` in a `u32` (the argv count, 0..0xFFFFFFFF).
  */
 
 #include "types.h"
@@ -352,7 +352,7 @@ void OSLaunchTitleWithArgs(u64 titleId, u32 launchCode, char** argv, BOOL checkT
     OSLaunchArgPage* page;
     char** table;
     OSStateFlags flags;
-    char name[24] __attribute__((aligned(32)));
+    char name[24];
     u64 bootTitleId __attribute__((aligned(32)));
     BOOL ok;
     u32 argc;

@@ -33,8 +33,8 @@
  *     compiler's `__sinit` word (the two vector arrays are defined with `VEC3(x, y, z)` initialisers).
  *   - the orphan census lists `stage_w` (0x806B87C0, shared by four units, so not claimable here) and
  *     `multi_arena_clr_time` (shared with `quest/quest_entry`); `dataclaim.py --fixpoint` has nothing to claim.
- *   - The object emits 10952 B of text: `arena_task` is 24 B over and four emitted inline helpers add
- *     136 B. The emitted extab and extabindex are 152 B and 228 B, against 136 B and 204 B in retail.
+ *   - The object emits 10940 B of text: `arena_task` is 24 B over, `arena_result_next` is 12 B under, and
+ *     four emitted inline helpers add 136 B. Extab and extabindex are 152 B and 228 B, against 136 B and 204 B in retail.
  *
  * FLAGS. `#pragma opt_lifetimes off` scoped to `arena_result_next` (same size, raises its row).
  * NAMES: real names from the map/dump where they exist; the rest are GUESSES from the bodies -
@@ -61,7 +61,8 @@
  *   - `arena_player_init`: `0xF778` is a `u16` local; `(u32)Get_motion_no(plw) < 700`; `i++, plw++`.
  *   - `arena_eqdata_from_userdata`: `chunk_ofs % 4`, the else branch re-assigns `buf`, `work` is a local
  *     for `&arena_work`; both packed words are byte-wise on the `vsuser` side.
- *   - `arena_result_next`: `slots` assigned inside the local-mode branch and `slot++` in the loop.
+ *   - `arena_result_next`: index the first slot loop and advance the slot pointer in the ready-mask loop.
+ *     A separate counter in the network loop gives it retail's r24.
  *   - `arena_task`: `task->wait_0x0C--` (not `wait - 1`), `(other == 0) & 0xFF` for the second slot index.
  *   - `arena_resource_load`: `#pragma pool_data off` around it (retail materialises each data address with its
  *     own `lis`/`addi`; pooled, MWCC shares one `...data.0` base, 91.30 -> 96.31 %), `name` declared first and
@@ -94,11 +95,11 @@
  *     step 0. Retail branches directly to that entry, bypassing the remaining guard compares.
  *     `countOccupiedServerSlots` returns 0 through 4. Keeping the count in a u8 removes the
  *     recast for `player_count_set`; the comparison still uses the unsigned instruction form.
- *   - `arena_result_next`: compiled at `optimization_level 4` (the unroller's `li 2` for the item loop's
- *     `mtctr` is hoisted out of the slot loop only there, and the prologue saves r23 like retail's).  Left:
- *     the slot loop's `&system_w + i` walker is a frontend temporary numbered above `slot`, so the two swap
- *     r30/r31 (regsim: retail needs it numbered between `slot` and `slots`; a `SystemWork*` local changes
- *     the code, -19.7 / -40 B), and the item pointer and bit counter swap r4/r5.
+ *   - `arena_result_next` (1220 of 1232 B, 98.98 %, up from 97.85 % with the same object comparison):
+ *     `optimization_level 4` hoists the item loop's CTR count and saves r23 as in retail. The slot setup
+ *     and unrolled ready-mask loop now match. At the ready-mask tail, retail derives a fresh slot
+ *     pointer in r5 from the index and work pointer. The candidate continues with r29 and omits
+ *     the three address instructions. All 30 relocation types, destinations and addends agree.
  *   - `arena_light_init` 99.88 % (one extra arena_light_colors site): the first colour load is `lwz r0, 0(r30)` in retail and
  *     `lwz r0, arena_light_colors@l(r3)` here (one instruction); `*colors`, a walking pointer and
  *     `pool_data off` leave it unchanged.
@@ -1137,7 +1138,6 @@ extern "C" void arena_eqdata_setup(ArenaWork* params, u8 mode) {
 #pragma push
 #pragma opt_lifetimes off
 extern "C" void arena_result_next(ArenaWork* work) {
-    ArenaEqSlot* slot;
     ArenaEqSlot* slots;
     s32 i;
     s32 count;
@@ -1172,8 +1172,10 @@ extern "C" void arena_result_next(ArenaWork* work) {
         }
         work->ready_mask_0x08 = 7;
         work->item_mask_0x0A = 0;
+        i = 0;
         slots = work->slot_0x14;
-        for (i = 0, slot = slots; i < count; i++, slot++) {
+        for (; i < count; i++) {
+            ArenaEqSlot* slot = &slots[i];
             s32 k;
             const u32* items;
             s32 bit;
@@ -1198,8 +1200,8 @@ extern "C" void arena_result_next(ArenaWork* work) {
                 system_w.vs_player_pending_0x850[slot->user_0x14->player_0xCF] = 1;
             }
         }
-        for (i = 0; i < count; i++) {
-            slots[i].user_0x14->ready_mask_0xBC |= work->ready_mask_0x08;
+        for (s32 player = 0; player < count; player++, slots++) {
+            slots->user_0x14->ready_mask_0xBC |= work->ready_mask_0x08;
         }
         switch (work->sub_mode_0x4E) {
         case 1:
@@ -1221,8 +1223,8 @@ extern "C" void arena_result_next(ArenaWork* work) {
         NetCtrlWk::copyStaging((u8*)quest_init(0)->record_0x03C);
         work->mode_0x04 = 2;
         work->player_count_0x05 = countOccupiedServerSlots();
-        for (i = 0; i < work->player_count_0x05; i++) {
-            arena_eqdata_reset(work, &work->slot_0x14[i], i);
+        for (s32 player = 0; player < work->player_count_0x05; player++) {
+            arena_eqdata_reset(work, &work->slot_0x14[player], player);
         }
         arena_eqdata_setup(work, 1);
         work->phase_0x01 = 0xC8;

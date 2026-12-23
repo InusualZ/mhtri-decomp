@@ -27,9 +27,11 @@
  *   GUESS: `lb_quest_board_party_step`, `lb_quest_board_effect_init`, `lb_quest_board_effect_move`
  * RESIDUALS. Every row is written.  flipcheck: `.data`/`.sdata`/`.sdata2` emitted byte-identical (the tables sit
  *   before their first users, so the step screen's jump table leads `.data`); `.text`/extab/extabindex short.
- *  - `lb_quest_board_step_screen`: retail cross-jumps the identical error tails (`step = 2; wait = 30`) into one copy
- *    (case 2: after the first error, case 3: after the second); the first error with its own tail and the others
- *    sharing one is the best spelling, duplicated tails stay separate and measure lower;
+ *  - `lb_quest_board_step_screen`: 96.2829% (1260 B vs retail 1216 B). Case 2 keeps a second copy of the
+ *    retry stores (`step = 2; wait = 30`). In case 3, the profile and party-size errors share the retry stores
+ *    and sound via a do-while exit (playbook 183), improving on the tail after all three checks (93.9276%).
+ *    Retail branches back to the shared tail on the third error, where this form repeats it. The prologue also
+ *    uses r28 for both halves of the `lobby_w` address, where retail uses r3 for the high half.
  *  - `draw_quest_board`: register colouring of the hoisted table bases (`lis` r31/r24/r23/r22 in retail).
  * SHAPES. A sprite id chosen by a one-value test is a ternary of u16 arms passed to `draw_sprite_idx`'s u16 parameter
  *   (the sum is masked in place, `lb_quest_board_summary_draw`; its locals are declared `entry, i, profile, labels`,
@@ -221,27 +223,35 @@ extern "C" void lb_quest_board_step_screen(void) {
             sysSE_req(1);
             break;
         }
-        if (profile->flag_0x08D == 1) {
-            NetCtrlWk::setSubError(25);
-        } else if (entry->players <= profile->active_0x040) {
-            NetCtrlWk::setSubError(24);
-        } else if (lb_quest_board_accept_input() == 1) {
-            NetCtrlWk::setSubError(27);
-        } else {
-            switch (lb_yes_no_step(&work->field_0x258)) {
-            case 1:
-                work->step_0x242 = 4;
-                break;
-            case 2:
-                work->step_0x242 = 2;
-                break;
+        do {
+            if (profile->flag_0x08D == 1) {
+                NetCtrlWk::setSubError(25);
+            } else if (entry->players <= profile->active_0x040) {
+                NetCtrlWk::setSubError(24);
+            } else {
+                continue;
             }
+            work->step_0x242 = 2;
+            work->wait_0x3A4 = 30;
+            sysSE_req(1);
+            return;
+        } while (0);
+        if (lb_quest_board_accept_input() == 1) {
+            NetCtrlWk::setSubError(27);
+            work->step_0x242 = 2;
+            work->wait_0x3A4 = 30;
+            sysSE_req(1);
+            return;
+        }
+        switch (lb_yes_no_step(&work->field_0x258)) {
+        case 1:
+            work->step_0x242 = 4;
+            break;
+        case 2:
+            work->step_0x242 = 2;
             break;
         }
-        work->step_0x242 = 2;
-        work->wait_0x3A4 = 30;
-        sysSE_req(1);
-        return;
+        break;
     case 4:
         if (entry == NULL) {
             NetCtrlWk::setSubError(10);

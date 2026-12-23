@@ -38,7 +38,8 @@
  * FLAGS. `hit_damage_pl` disables propagation so the named hit and facing angles load into r0 and r3 at
  *   0x8029B0FC and 0x8029B100 and the subtract at 0x8029B104 uses r3 as its minuend and destination.
  * RESIDUALS. Every row is written; the partial rows:
- *  - `hit_registry_update`: register permutation (retail keeps the hit in r29 and the NPC record in r31);
+ *  - hit_registry_update: the high half of ainpc_w takes r26 instead of r28, moving the player and enemy
+ *    loop counts and indices to r28/r27 instead of r27/r26;
  *  - `hit_life_update`: retail reads the second motion pair through a `+4` base register (an unrolled four-entry loop
  *    over a `u16[4]` view, inline or not, measures worse);
  *  - `hit_damage_em`: register permutation across its 14 callee-saved locals, and the two `u8` rate conversions take
@@ -57,8 +58,8 @@
  *   denominator inputs to reproduce retail's float load order and registers. Subtracting resistance in place
  *   from the selected `s16` element level keeps a single `extsh` for the absolute-value comparison.
  * SHAPES. hit_damage_em declares its locals in the order regsim plan 1 gave (99.39 -> 99.87).
- * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: hit_registry_update: hoisted
- *   `npc`, `body`, `plw`, `em`, `count`, `i`, `target` | hit_damage_em: scope 0 order `build`, `cut_ok`, `damage`,
+ * SHAPES. Declaring target first in hit_registry_update keeps the final body walk in r27.
+ * SHAPES. hit_damage_em: scope 0 order `build`, `cut_ok`, `damage`,
  *   `side_kind`, `status`, `heavy`, `halved`, `rates`, `plw`, `mask`, `wear`, `half`.
  */
 
@@ -365,6 +366,7 @@ extern "C" s32 body_hit_mask_ck(_BODY_W* body, _HIT_W* hit)
 #pragma opt_lifetimes off
 extern "C" void hit_registry_update(void)
 {
+    _BODY_W* target;
     _AINPC_W* npc;
     HitRegistry* reg;
     _HIT_W* hit;
@@ -373,7 +375,6 @@ extern "C" void hit_registry_update(void)
     _ENEMY_WORK* em;
     u16 count;
     s32 i;
-    _BODY_W* target;
 
     reg = &hit_registry;
     hit = reg->head_0x00;

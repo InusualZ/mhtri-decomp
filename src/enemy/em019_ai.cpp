@@ -19,8 +19,8 @@
  *   signature than retail's call, the call goes through a cast view (`_c1`/`_c2`).
  * SHAPES. In em019_act7_rush, form the distance before multiplying it by scale. The separate
  *   assignment keeps the distance in f0 as the first fmuls operand for both approach angles.
+ * SHAPES. em019_act7_jump converts the turn to an integer delta before loading the angle at +0x1C0.
  * RESIDUALS. Partial rows:
- *  - `em019_act7_jump`: retail loads +0x1C0 after the angle conversion in the `+=`; ours before it;
  *  - `em019_spawn_point_pick`: retail narrows `first` before the loop (`clrlwi r30,r30,24`) and colours i/first r28/r30, ours r30/r28
  *    (every declaration order measured; a `first = (u8)first` self-assignment reproduces the narrowing at 99.43 but is no
  *    spelling a developer writes, a `u8` copy local and a `u32` copy measure 0 and -12 B);
@@ -1920,7 +1920,8 @@ void em019_act7_jump(_ENEMY_WORK* self)
     case 2: {
         f32 turn = 65536.0f * (10.0f * get_em_base_scale(self)) / 360.0f;
 
-        self->field_0x1C0 += (u16)(0.5f + turn);
+        s32 delta = (u16)(0.5f + turn);
+        self->field_0x1C0 += delta;
         em_move_offset_apply(self);
         if (em_frame_check(self, 3, 2.0f, 62.0f) == 1 && system_w.field_0x0c % 12 == 0) {
             setVector3(&pos, 0.0f, 0.0f, 0.0f);

@@ -25,6 +25,7 @@
  *   `lb_cursor_box_step`, `lb_progress_rewards_check`, `lobby_scene_setup_step`, `lb_digit_pane_value`,
  *   `lb_list_pane_init`, `lb_list_pane_pos_set`, `lb_page_walk_head`, `lb_pane_draw`) and every named `.data`/`.sdata`
  *   table.  Foreign callees named through the registry (lane lobby-pane-ui) are GUESS names too.
+ * SHAPES. lb_box_top_draw indexes both row tables directly. An explicit submenu pointer swaps r29 and r30 with the index.
  * SHAPES. `draw_frame_rect_z` takes `z` before `alpha` and `color` (same registers, `f1`/`r7`/`r8`): the call then loads the float before
  *   the two integer constants, as retail does (`lb_equip_icon_cell_draw` 88.89 -> 100).
  * SHAPES. `lb_equip_set_pane_init` rewrites its `a`/`b`/`c` parameters in place (no `id_*` copies): retail keeps them in
@@ -48,19 +49,19 @@
  *    case 6's `return 0` becomes the helper's `return` (no `li r3,0`).  Keeping one copy by `break`/`continue` from
  *    case 1, case 2 or both moves the block to the end and scores lower (lobby_scene_setup_step 89.29, 88.76, 85.93);
  *  - `lb_color_pane_step`: retail's camera path returns 0 straight to the epilogue (`li r3,0; b`); inside the inline
- *    helper it is a `return` to the shared `mr r3,r29` (one instruction, the only difference);
+ *    helper it loads zero into r29 and branches to the shared return move instead.
  *  - an `s16` index retail re-extends at every use where ours extends once at the definition (`lb_box_grid_draw`'s
  *    grid walk); `lb_pane_draw` (4992 B against 5008) lacks retail's `clrlwi` on the `u16`/`u8` arguments of its
  *    draw calls, reads `flags_0x008` once where retail reloads it, and orders its byte spill slots differently;
  *    register colouring / scheduling:
- *    `lb_box_grid_draw` (keeps `reason` on the stack), `lb_color_pane_draw`, `lb_dye_pane_draw`,
+ *    `lb_box_grid_draw` (keeps `reason` on the stack), `lb_dye_pane_draw`,
  *    `lb_dye_inner_draw` (the two slot tables are read through non-const locals assigned after the loop counter, so retail's
  *    reloads after each call stay; the callee-saved colouring is shifted by the offset temporary regsim names `@9750`, which no
  *    named local reaches without a byte-offset access),
  *    `lb_dye_pane_step` (`self`/`pad`/`widths` in r28/r29/r27 for retail's r29/r27/r28: `self` is a stalled
- *    parameter node, no declaration order reaches it - regsim), `lb_box_lists_draw`, `lb_box_menu_draw`,
+ *    parameter node, no declaration order reaches it - regsim), `lb_box_menu_draw`,
  *    `lb_entry_pane_menu_step` (the sort loop), `lb_entry_pane_sort_apply`,
- *    `lb_my_set_detail_draw` (the page row count re-masked at the use),
+ *    `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
  *    `lb_gun_set_detail_draw` (two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards: an empty
  *    if/else and a default-only `switch` both compile to nothing),
  *    `lb_box_top_draw` (parameter homes),
@@ -116,9 +117,15 @@
  * SHAPES. lb_dye_inner_draw: `count` is a `u32` holding `fn_801F3EDC`'s page count (a few tens at most); the loop bound
  *   narrows it with `(u16)` as retail does.
  * SHAPES. `lb_equip_box_wear_step` declares `entry` after `id` (regsim plan 1) and tests `kind != 0` before the kind switch, so
- *   the compare of 0 comes first while its arm sits last; `lb_color_pane_draw` takes the hill-climbed declaration order.
+ *   the compare of 0 comes first while its arm sits last.
+ * SHAPES. `lb_color_pane_draw` selects the cell table and header with if/else (playbook 267) and
+ *   narrows the grid count at the loop condition (216). A reference to the selected cell keeps the second load
+ *   and restores the cell table and scaled index in r26 and r27.
  * SHAPES. The digit pane passes the slot count directly to all four searches. A shared count local swaps
- *   r26 and r27 in the first search and takes r29 in the last. lb_box_lists_draw uses the measured local order.
+ *   r26 and r27 in the first search and takes r29 in the last.
+ * SHAPES. lb_box_lists_draw increments its signed short row counter before the entry pointer and pouch index.
+ *   Retail opens the sort panel with the base pouch and an optional second list, and reads the menu row at +0x06
+ *   for the button guide. The local order preserves retail register allocation (1076 B, 100%).
  * SHAPES. lb_box_menu_draw: `str` is an `s32` (a string id, -1 or 0xC7..0xCD); the pouch-size call is an inline argument of `item_pair_index_find` (no `count` local: retail
  *   evaluates it into r0/r26 scratch, a local takes r29/r30), the select `str = cond ? 0xC9 : 0xC7` and `side == 0 ? 0xC7 : 0xC8` are `?:`; the first arm keeps its if/else.
  * SHAPES. `lb_entry_pane_scroll_refresh` and `lb_my_set_list_draw` declare their locals in the order the declaration hill-climb measured best.
@@ -280,7 +287,8 @@ typedef struct LbListPane {
     /* +0x001 */ u8 phase_0x001;        /* the step switch `fn_801ED688`/`fn_801EE1E4` dispatch on */
     /* +0x002 */ u8 unused_0x002[3];
     /* +0x005 */ u8 side_0x005;         /* which of the two panes (0/1) the item comes from */
-    /* +0x006 */ u8 unused_0x006[0xA];
+    /* +0x006 */ s16 menu_row_0x006;   /* the row selecting the button guide */
+    /* +0x008 */ u8 unused_0x008[8];
     /* +0x010 */ void* data_0x010;      /* the equipment work block `fn_801ED284` backs up */
     /* +0x014 */ s16 row_0x014;         /* the cursor row */
     /* +0x016 */ u8 row_sub_0x016;      /* the 8-step row pair `menu_cursor_step_fixed_tail` walks */
@@ -4310,6 +4318,7 @@ static inline void lb_color_pane_dispatch(LbPageOwner* owner, LbColorPane* self,
             }
             if (lb_cmd_pressed_ck(0x80) == 1) {
                 lb_cam_manual_begin(owner);
+                result = 0;
                 return;
             }
             widths = lb_color_grid_widths;
@@ -5284,11 +5293,9 @@ s16 fn_801F5534(LbPage* self)
  * pick would be refused (with the reason on the help line), then the guide. */
 void lb_box_top_draw(LbBoxMenu* self)
 {
-    const u16* sub_panels;
     s16 reason;
     u32 closing;
     _mh_ivec2_ base;
-    const u16* panels;
     s32 i;
     u32 color;
     _SPR_DATA_ spr;
@@ -5296,7 +5303,6 @@ void lb_box_top_draw(LbBoxMenu* self)
     s8* text;
     _mh_ivec2_ pos;
     s32 selected;
-    const u16* str_bases;
     bool enabled;
     bool lit;
 
@@ -5311,7 +5317,7 @@ void lb_box_top_draw(LbBoxMenu* self)
         } else {
             draw_sprite_anim_ary(lb_box_top_frame_alt, 1, &base);
         }
-        for (i = 0, panels = lb_box_top_row_panels; i < self->menu_rows_0x00C; i++) {
+        for (i = 0; i < self->menu_rows_0x00C; i++) {
             if (self->menu_row_0x006 == i) {
                 selected = self->menu_page_0x00A == 0;
                 lit = 1;
@@ -5320,15 +5326,13 @@ void lb_box_top_draw(LbBoxMenu* self)
                 lit = 0;
             }
             color = GetMenuFontColor(1, lit, self->menu_page_0x00A == 0, 0);
-            lb_frame_draw_at(0x1A80, *panels, (s8*)LbStr(0, i + 0x212), selected, color, 0);
-            panels++;
+            lb_frame_draw_at(0x1A80, lb_box_top_row_panels[i], (s8*)LbStr(0, i + 0x212), selected, color, 0);
         }
         if (self->menu_page_0x00A >= 1) {
             sprite_frame_apply(&spr, 0x1A9C, self->menu_row_0x006, &base);
             draw_sprite_anim_ary(lb_box_sub_frame, lb_box_sub_frame_kinds[self->menu_subrows_0x00E], &base);
             reason = -1;
-            for (i = 0, sub_panels = lb_box_sub_row_panels, str_bases = lb_box_sub_str_bases;
-                 i < self->menu_subrows_0x00E; i++) {
+            for (i = 0; i < self->menu_subrows_0x00E; i++) {
                 enabled = 1;
                 switch (self->menu_row_0x006) {
                 case 5:
@@ -5382,7 +5386,7 @@ void lb_box_top_draw(LbBoxMenu* self)
                     lit = 0;
                 }
                 color = GetMenuFontColor(enabled, lit, 1, 0);
-                sprite_frame_apply(&spr, *sub_panels, self->menu_row_0x006, &pos);
+                sprite_frame_apply(&spr, lb_box_sub_row_panels[i], self->menu_row_0x006, &pos);
                 pos.x += base.x;
                 pos.y += base.y;
                 if ((u32)self->menu_row_0x006 <= 1) {
@@ -5393,13 +5397,12 @@ void lb_box_top_draw(LbBoxMenu* self)
                             text = (s8*)LbStr(0, 0x21C);
                         }
                     } else {
-                        text = (s8*)LbStr(0, i + str_bases[self->menu_row_0x006]);
+                        text = (s8*)LbStr(0, i + lb_box_sub_str_bases[self->menu_row_0x006]);
                     }
                 } else {
-                    text = (s8*)LbStr(0, i + str_bases[self->menu_row_0x006]);
+                    text = (s8*)LbStr(0, i + lb_box_sub_str_bases[self->menu_row_0x006]);
                 }
                 lb_chg::lb_list_row_draw((s32)text, selected, (s16*)&pos, color, 6);
-                sub_panels++;
             }
         }
         lb_panel_msg_draw(0x1877, fn_801F5534((LbPage*)self));
@@ -5424,13 +5427,13 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
     u8 sort_sorted;
     u16 mode;
     s32 marking;
-    MenuListEntry* entry;
-    s32 i;
+    s16 i;
     s16 index;
     s16 marked;
-    s16 row;
+    MenuListEntry* entry;
     u32 flags;
     u8 side;
+    s16 row;
     u8 pages;
     ::IdValue* pouch;
 
@@ -5451,7 +5454,7 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
     get_lsp_data(0x1BC5, &pos);
     if (side == 1) {
         if (page + 1 == pages) {
-            flags = 0x800 | 1;
+            flags |= 1;
         }
         draw_sprite_anim_ary(lb_box_pouch_tabs, 1, &pos);
     } else {
@@ -5465,8 +5468,9 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
     memset(entries, 0, sizeof(entries));
     entry = entries;
     index = page * 8;
+    i = 0;
     marking = parts & 4;
-    for (i = 0; i < 8; i++) {
+    while (i < 8) {
         entry->present_0x02 = 1;
         entry->field_0x01 = 0;
         if (marking != 0) {
@@ -5493,7 +5497,7 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
                 entry->present_0x02 = 0;
             }
         } else if ((parts & 0x20) != 0) {
-            if (fn_801EDA34(index, self->side_0x005) > 0) {
+            if (fn_801EDA34((u16)index, self->side_0x005) > 0) {
                 entry->present_0x02 = 1;
             } else {
                 entry->present_0x02 = 0;
@@ -5511,7 +5515,7 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
                 entry->present_0x02 = 0;
             }
         } else if ((parts & 0x100) != 0) {
-            if (fn_801ED200(index, self->side_0x005) > 0) {
+            if (fn_801ED200((u16)index, self->side_0x005) > 0) {
                 entry->present_0x02 = 1;
             } else {
                 entry->present_0x02 = 0;
@@ -5520,6 +5524,7 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
             entry->present_0x02 = 1;
         }
         entry->index_0x06 = index;
+        i++;
         entry++;
         index++;
     }
@@ -5537,15 +5542,15 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
         menu_frame_draw_blocks(pouch, entries, page + 1, pages, mode, flags, &pos);
         if (marking != 0 && sorting == 0) {
             if (get_option_cfg(7) == 0) {
-                if (self->move_max_0x01E == 0) {
+                if (self->menu_row_0x006 == 0) {
                     put_button_guide_b_idx(0x1BCF, 3);
-                } else if (self->move_max_0x01E == 1) {
+                } else if (self->menu_row_0x006 == 1) {
                     draw_lsp_sprite_variant(0x1BCF, 4);
                 }
             } else {
-                if (self->move_max_0x01E == 0) {
+                if (self->menu_row_0x006 == 0) {
                     put_button_guide_b_idx(0x1BCF, 0xC);
-                } else if (self->move_max_0x01E == 1) {
+                } else if (self->menu_row_0x006 == 1) {
                     draw_lsp_sprite_variant(0x1BCF, 0xC);
                 }
             }
@@ -5555,7 +5560,7 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
         }
         return 0;
     }
-    menu_frame_entries_build(side == 1 ? (u16*)&pouch[0x18] : NULL, NULL, pages, 0x1BC4, 1);
+    menu_frame_entries_build((u16*)pouch, side == 1 ? (u16*)&pouch[0x18] : NULL, pages, 0x1BC4, 1);
     lb_panel_msg_draw(0x1877, 0xC5);
     lb_panel_yes_no_draw(0x1879, self->stepper_0x02C);
     return 1;
@@ -7636,19 +7641,21 @@ void lb_color_pane_draw(LbColorPane* self)
     u16 frame;
     u8 i;
     u16 picked;
-    u16 count;
+    u32 count;
     bool lit;
     s16 help;
 
-    cells = lbl_805B87D8;
     if (self->mode_0x02 == 0) {
         cells = lbl_805B87F4;
+    } else {
+        cells = lbl_805B87D8;
     }
     get_lsp_data(0x1CF8, &pos);
     draw_sprite_ary(lb_color_pane_frame, &pos);
-    head = lb_color_pane_head_inner;
     if (self->mode_0x02 == 1) {
         head = lb_color_pane_head_hair;
+    } else {
+        head = lb_color_pane_head_inner;
     }
     draw_sprite_ary(head, &pos);
     get_lsp_data(0x1CF6, &grid);
@@ -7657,7 +7664,7 @@ void lb_color_pane_draw(LbColorPane* self)
     draw_sprite_anim_ary(lb_color_pane_grid_mark, 1, &origin);
     picked = lb_color_grid_index(lb_color_grid_widths, self->column_0x04, self->row_0x06);
     count = fn_801F3588(lb_color_grid_widths);
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < (u16)count; i++) {
         if (i == picked) {
             selected = 1;
             lit = 1;
@@ -7666,7 +7673,8 @@ void lb_color_pane_draw(LbColorPane* self)
             lit = 0;
         }
         color = GetMenuFontColor(1, lit, 1, 0);
-        switch (cells[i]) {
+        const s16& cellType = cells[i];
+        switch (cellType) {
         case -2:
             sprite_frame_apply(&spr, 0x1CBA, 1, &pos);
             pos.x += origin.x;
@@ -7698,7 +7706,7 @@ void lb_color_pane_draw(LbColorPane* self)
             get_lsp_data(lb_color_pane_cell_lsp[i + 1], &pos);
             pos.x += grid.x;
             pos.y += grid.y;
-            lb_color_slot_draw((s16*)&pos, color, selected, cells[i], 1);
+            lb_color_slot_draw((s16*)&pos, color, selected, cellType, 1);
             break;
         }
     }

@@ -28,6 +28,7 @@
  * RESIDUALS. `glare_filter_capture`'s unsigned-to-float conversion constant comes from our pool, not the
  *   target's `glare_f64_u32_bias` (a relocation name difference only).
  * RESIDUALS. `screen_capture_draw`: the state pointer is r28 where retail has r30 (register numbering only).
+ * SHAPES. glare_filter_capture loads its projection dimensions from the capture_size_get result at sp+0x18.
  * RESIDUALS. `glare_filter_capture`: the same lazy `extsh` of `width`/`height` inside the halving loop.
  * RESIDUALS. `filter_panel_draw`: retail's frame is 0x10 B larger and its two strips use disjoint saved
  *   registers; `fade_update`/`fade_set`: volatile register assignment only (declaration orders measured).
@@ -431,7 +432,7 @@ extern "C" void glare_filter_capture(GlareFilter* glare) {
         GXInvalidateTexAll();
         GXInitTexObj(&tex, glare->tex_buf, dst_w, dst_h, 6, 0, 0, 0);
         GXInitTexObjLOD(&tex, 1, 1, glare_f32_zero, glare_f32_zero, glare_f32_zero, 0, 0, 0);
-        C_MTXOrtho(proj, glare_f32_zero, screen.y, glare_f32_zero, screen.x, glare_f32_zero, glare_f32_one);
+        C_MTXOrtho(proj, glare_f32_zero, capture.y, glare_f32_zero, capture.x, glare_f32_zero, glare_f32_one);
         GXSetProjection(proj, 1);
         PSMTXIdentity(view);
         GXLoadPosMtxImm(view, 0);

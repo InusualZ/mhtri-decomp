@@ -36,16 +36,20 @@
  *    shape of inline helpers' argument copies (a max helper and a scale/clamp helper); `dont_inline` (needed for the
  *    out-of-line ResMat/ResMatChan copies) keeps any helper out of line, so the copies are written as blocks over s32
  *    channels; its two colour words sit at 0x18/0x14 (ours 0x20/0x1C);
- *  - `em_roster_spare_draw`: register colouring - the dump colours `total` r30, `place`/`num` r29, `kind` r30 and
- *    `rec` r28 (retail: `rec` r29, `place`/`num` r28); declaration orders and a separate `kinds` base measured equal;
+ *  - `em_roster_spare_draw`: retail keeps `rec` in r29 and `place`/`num` in r28; ours swaps them. The first
+ *    kind weight is loaded directly into `total` (retail loads it through r0), and the scan's pointer and
+ *    accumulator use different volatile registers. The missing move leaves 1000 of 1004 bytes.
  *  - `em_pop_work_alloc`: the 0x11200 and 0x80 constants and the table walk take swapped saved registers;
- *  - `em_pop_rec_step`: step 2's first exit block (`field_0x008 = 3`) is the target of later backward branches (a
- *    shared tail); the nested and `||` spellings measured equal or worse;
+ *  - `em_pop_rec_step`: keeping step 2's spring exit at its retail position raises the match from 97.63% to 98.79%.
+ *    The spring exit stores through r3 (retail r31), and three later branches share a second copy of the exit
+ *    at the end of the function (+12 B). Retail branches backward to the first copy.
  *  - `pl_area_ground_probe` is `void` in its owner `Pl/pl_coll.cpp`, but retail leaves `hit_ground_comon`'s s32 in r3
  *    and this unit truncates it (`clrlwi` before the store), so its leaf header returns s32 (request enemy-em-model#1);
  *  - the out-of-line nw4r copies `dont_inline` produces (ResMat/ResMatChan copy ctors, the ResMat/ResMdl assignments,
  *    ICalcWorldCallback's dtor) are weak definitions in this object that the target's object does not carry.
- * SHAPES. `em_roster_spare_draw` hands `VEC3::operator=` the spare placement's `_VEC3` as a `static_cast<const VEC3&>`
+ * SHAPES. `em_roster_spare_draw` keeps a local spare record pointer for the placement count, restoring retail's
+ *   initial load order. Switching on the first point load removes a reload and brings the score to 97.00%.
+ *   It hands `VEC3::operator=` the spare placement's `_VEC3` as a `static_cast<const VEC3&>`
  *   (a record that adds no data to its base): the other spellings measure worse - `VEC3(place->pos_0x04)` builds a
  *   temporary through the converting constructor (93.34 %, +24 B), a `VEC3`-typed `EmPopSparePlace::pos_0x04` makes
  *   the spare copy of `em_roster_record_copy` assign member by member (100 % to 0 %), and `_VEC3::as_vec3()` /
@@ -732,29 +736,30 @@ u32 em_roster_spare_draw(EmPopRec* rec) {
 
     if (rec->spare_0x1E8 != NULL) {
         map = pl_map_kind_get();
+        const EmPopSpare* spare = rec->spare_0x1E8;
         num = 0;
-        if (rec->spare_0x1E8->places_0x004[0].valid_0x00 != 0) {
+        if (spare->places_0x004[0].valid_0x00 != 0) {
             num = 1;
         }
-        if (rec->spare_0x1E8->places_0x004[1].valid_0x00 != 0) {
+        if (spare->places_0x004[1].valid_0x00 != 0) {
             num++;
         }
-        if (rec->spare_0x1E8->places_0x004[2].valid_0x00 != 0) {
+        if (spare->places_0x004[2].valid_0x00 != 0) {
             num++;
         }
-        if (rec->spare_0x1E8->places_0x004[3].valid_0x00 != 0) {
+        if (spare->places_0x004[3].valid_0x00 != 0) {
             num++;
         }
-        if (rec->spare_0x1E8->places_0x004[4].valid_0x00 != 0) {
+        if (spare->places_0x004[4].valid_0x00 != 0) {
             num++;
         }
-        if (rec->spare_0x1E8->places_0x004[5].valid_0x00 != 0) {
+        if (spare->places_0x004[5].valid_0x00 != 0) {
             num++;
         }
-        if (rec->spare_0x1E8->places_0x004[6].valid_0x00 != 0) {
+        if (spare->places_0x004[6].valid_0x00 != 0) {
             num++;
         }
-        if (rec->spare_0x1E8->places_0x004[7].valid_0x00 != 0) {
+        if (spare->places_0x004[7].valid_0x00 != 0) {
             num++;
         }
         if (num != 0) {
@@ -806,13 +811,14 @@ u32 em_roster_spare_draw(EmPopRec* rec) {
                     eft_rot_vec_copy(&rec->rot_0x020, &place->rot_0x10);
                     rec->radius_0x1F0 = place->radius_0x1C;
                     rec->height_0x1F4 = place->height_0x20;
-                    rec->state_0x1F8 = kind->point_0x06;
+                    u8 point = kind->point_0x06;
+                    rec->state_0x1F8 = point;
                     rec->state_0x1FC = kind->point_0x06;
                     rec->slot_id_0x1FA = kind->count_0x08;
                     rec->bonus_0x1FE = kind->bonus_0x0A;
                     rec->uses_0x204 = kind->uses_0x0C;
                     rec->uses_max_0x206 = kind->uses_max_0x0E;
-                    switch (kind->point_0x06) {
+                    switch (point) {
                     case 5:
                     case 6:
                     case 7:
@@ -1540,10 +1546,11 @@ void em_pop_rec_step(EmPopObj* obj) {
         }
         break;
     case 2:
+        if (rec->field_0x005 == 0xA) {
+            rec->field_0x008 = 3;
+            break;
+        }
         for (;;) {
-            if (rec->field_0x005 == 0xA) {
-                break;
-            }
             rec->in_area_0x001 = quest_move_area_sub_ck(rec->kind_0x004);
             if (rec->in_area_0x001 == 0 || rec->model_0x038.field_0x118 == 0) {
                 break;
