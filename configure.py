@@ -1559,7 +1559,8 @@ config.libs = [
             Object(Matching, "VI/vi.cpp", cflags=cflags_base),
             Object(NonMatching, "VI/i2c.cpp", cflags=cflags_base),
             Object(Matching, "VI/vi3in1.cpp", cflags=cflags_base),
-            Object(NonMatching, "WENC/wenc.cpp"),
+            # GC/3.0a5.2: WENCGetEncodeData matches only with this compiler; evidence on the FLAGS line of src/WENC/wenc.cpp
+            Object(Matching, "WENC/wenc.cpp", mw_version="GC/3.0a5.2"),
             Object(NonMatching, "WPAD/wpad.cpp", cflags=cflags_base),
             # -fp_contract off: fused-op evidence on the FLAGS line of src/WPAD/WPADHIDParser.cpp
             Object(NonMatching, "WPAD/WPADHIDParser.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),

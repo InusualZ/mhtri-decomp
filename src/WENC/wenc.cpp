@@ -3,18 +3,12 @@
  *   Edges: its .rodata table and .sdata2 literal are read only by this function; both edges are 4-aligned (the
  *   function starts at 0x804EB22C, so the TU compiled without 16-byte function alignment, unlike its neighbours,
  *   whose starts are all 16-aligned).
- * FLAGS. the `OS` lib block of configure.py (`cflags_os`).
+ * FLAGS. `mw_version="GC/3.0a5.2"` (owner-approved 2026-12-23): with the body below WENCGetEncodeData is 100 % on
+ *   GC/3.0a5.2 and 88.35 on the pinned Wii/1.3 (the previous Wii/1.3 source scored 93.32); the TU's 4-aligned start
+ *   (its neighbours are 16-aligned) agrees with a different toolchain. No other cflags.
  * NAMES. `WENCGetEncodeData` is the map's name; the state record `WENCInfo` and its field names are read from the algorithm.
- * RESIDUALS. The loop tail: retail shares only `bit2 * 4` and `bit1 * 2` between the step-table index and the output nibble
- *   (728 bytes, `bit2 * 4` kept in r18); this source shares `bit1 * 2 + bit2 * 4` and the index sum (720), and every spelling
- *   that reaches 728 bytes (`stepScale[bit1 * 2 + (bit0 + bit2 * 4)]` and five others) swaps r18 to `bit1 * 2` and scores lower.
- *   The prologue's 16-word `stepScale` copy registers shift with r18.
- *   The .rodata table and .sdata2 literal match byte for byte but are emitted as the compiler-local `@18`/`@72`, where the map
- *   names them `lbl_80573C40`/`lbl_8079D3C0`. The target .text carries 12 bytes of tail padding up to WPAD's 16-aligned start
- *   (0x2E4) that this 4-aligned object does not emit.
- * SHAPES. The allocator follows the declaration order (`i`, `sign`, `bit2`..`bit0`, then the state); the bits are cleared
- *   `bit0` first; the absolute difference is `__abs`; the nibble is truncated to `u8` before the shift and OR-ed back
- *   as `out[i / 2] = out[i / 2] | ...`; the shift is `(i & 1) == 0 ? 4 : 0`.
+ *   The body follows github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a `source/wenc/wenc.c` (no licence; owner-approved
+ *   2026-12-23).
  */
 
 #include "types.h"
@@ -22,14 +16,24 @@
 #include "Runtime.PPCEABI.H/memset.h"
 
 /* Encodes `sampleCount` samples into `out`, high nibble first; returns `sampleCount`. */
+/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wenc/wenc.c (no licence; owner-approved 2026-12-23). */
 s32 WENCGetEncodeData(WENCInfo* info, u32 flags, const s16* samples, s32 sampleCount, u8* out)
 {
     const f64 stepScale[8] = { 0.8984375, 0.8984375, 0.8984375, 0.8984375, 1.19921875, 1.59765625, 2.0, 2.3984375 };
-    s32 i;
+    u8 nibble;
+    u8* dst;
+    const s16* src;
+    int i;
+    s32 sample;
     s32 sign;
     s32 bit2;
     s32 bit1;
     s32 bit0;
+    s32 halfQuarter;
+    s32 next;
+    s32 shift;
+    s32 index;
+    s32 byteCount;
     s32 predictor;
     s32 step;
     s32 delta;
@@ -37,10 +41,16 @@ s32 WENCGetEncodeData(WENCInfo* info, u32 flags, const s16* samples, s32 sampleC
     s32 half;
     s32 quarter;
 
-    memset(out, 0, (sampleCount + 1) / 2);
-    if ((flags & 1) == 0) {
+    byteCount = (sampleCount + 1) / 2;
+
+    memset(out, 0, byteCount);
+
+    src = samples;
+    dst = out;
+
+    if (!(flags & 1)) {
         predictor = 0;
-        step = 0x7F;
+        step = 127;
         delta = 0;
         remainder = 0;
         half = 0;
@@ -53,59 +63,79 @@ s32 WENCGetEncodeData(WENCInfo* info, u32 flags, const s16* samples, s32 sampleC
         half = info->half;
         quarter = info->quarter;
     }
-    for (i = 0; i < sampleCount; i++) {
-        s16 sample = *samples++;
 
-        bit0 = 0;
-        bit1 = 0;
-        bit2 = 0;
-        sign = 0;
+    for (i = 0; i < sampleCount; i++) {
+        sign = bit2 = bit1 = bit0 = 0;
+
+        sample = *src++;
         if (sample < predictor) {
             sign = 1;
         }
+
         remainder = __abs(sample - predictor);
         if (remainder >= step) {
             bit2 = 1;
             remainder -= step;
         }
+
         half = step / 2;
         if (remainder >= half) {
             bit1 = 1;
             remainder -= half;
         }
+
         quarter = half / 2;
         if (remainder >= quarter) {
             bit0 = 1;
             remainder -= quarter;
         }
-        delta = (1 - sign * 2) * (step * bit2 + half * bit1 + quarter * bit0 + quarter / 2);
-        if (delta > 0xFFFF) {
-            delta = 0xFFFF;
+
+        halfQuarter = quarter / 2;
+
+        delta = (1 - sign * 2) * (step * bit2 + half * bit1 + quarter * bit0 + halfQuarter);
+
+        if (delta > 0xffff) {
+            delta = 0xffff;
         }
+
         if (delta < -0x10000) {
             delta = -0x10000;
         }
-        predictor += delta;
-        if (predictor > 0x7FFF) {
-            predictor = 0x7FFF;
+
+        next = predictor + delta;
+
+        if (next > 0x7fff) {
+            next = 0x7fff;
         }
-        if (predictor < -0x8000) {
-            predictor = -0x8000;
+
+        if (next < -0x8000) {
+            next = -0x8000;
         }
-        out[i / 2] = out[i / 2] | (u8)(sign * 8 + bit2 * 4 + bit1 * 2 + bit0) << ((i & 1) == 0 ? 4 : 0);
-        step = (s32)((f64)step * stepScale[bit0 + bit2 * 4 + bit1 * 2]);
-        if (step <= 0x7F) {
-            step = 0x7F;
+
+        predictor = next;
+        shift = (i & 1) == 0 ? 4 : 0;
+
+        nibble = sign * 8 + bit2 * 4 + bit1 * 2 + bit0;
+        dst[i / 2] |= nibble << shift;
+
+        index = bit2 * 4 + bit1 * 2 + bit0;
+        step = step * stepScale[index];
+
+        if (step <= 0x007f) {
+            step = 0x007f;
         }
+
         if (step >= 0x6000) {
             step = 0x6000;
         }
     }
+
     info->predictor = predictor;
     info->step = step;
     info->delta = delta;
     info->remainder = remainder;
     info->half = half;
     info->quarter = quarter;
+
     return sampleCount;
 }

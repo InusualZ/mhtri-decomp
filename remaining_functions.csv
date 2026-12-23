@@ -356,7 +356,6 @@ size_bytes,unit,function,match_percent,address
 720,g3d/g3d_scnroot,Construct__Q34nw4r3g3d7ScnRootFP12MEMAllocatorPUlUlUlUlUl,98.0,0x800827E4
 724,enemy/em_common,em_area_vacant_wait_ck,99.0332,0x8012E968
 728,Pl/pl_act,pl_area_stamina_drain_step,99.9176,0x80276E08
-728,WENC/wenc,WENCGetEncodeData,93.3242,0x804EB22C
 728,ef/eft_slot,eft_slot_linked_state_change,99.4231,0x8034782C
 728,lobby/lb_pane_ui,lobby_scene_setup_step,92.1154,0x801FB80C
 728,menu/menu_placeinfo,lb_community_list_draw,99.7528,0x80439290
