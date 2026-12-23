@@ -41,8 +41,7 @@
  *            inlined unlink/insertAfter/syncCursorCell differs per caller; every declaration order of their locals
  *            and five loop spellings of syncCursorCell were measured, none closes all callers.
  * RESIDUALS. hbmPanelUpdate: retail stores slot 0x10's raw f64 to scrollY and its frsp copy to the writer, and loads
- *            the caret phase before the 0x1A00 word; hbmPanelLayoutLines: retail recomputes start + visible where ours
- *            keeps it; hbmPanelDrawComposition (99.86), hbmPanelPrepareGlyph, hbmPanelFindLink: float
+ *            the caret phase before the 0x1A00 word; hbmPanelDrawComposition (99.86), hbmPanelPrepareGlyph, hbmPanelFindLink: float
  *            and saved-register colouring (DrawComposition: the width test's `pen`/`advance` take f2/f3 where retail
  *            has f3/f2, the space-glyph block's two widths take f28/f29 for f31/f30, and its `fmuls`/`fadds`
  *            operand order follows the register numbers, not the source; the quad corners' declaration and statement
@@ -52,7 +51,7 @@
  *        the pane name offsets in hbmKbWidgetUpdate and hbmTextPaneListenerOnEvent.
  * SHAPES. A failed up-pane name check falls through to the down-pane test on both press and repeat.
  * SHAPES.    HbmTextCellList::allocate indexes `&cells[...]` directly (not `at()`); hbmPanelLayoutLines writes the second loop's bound
- *            `start + 1 + visible`; hbmPanelUpdate reads `s_caretPhase` into a local before the `+= 8`.
+ *            `start + (visible + 1)`; hbmPanelUpdate reads `s_caretPhase` into a local before the `+= 8`.
  * SHAPES. fn_805482CC passes the 15.0f bound as a literal argument (a `bound` local loads the pooled float before the 0x195C store).
  * SHAPES.    hbmPanelHandleKeyDown (0x80548950) tests the key as `(u16)(key + 0xCF65) <= 1` (0x10000 - 0x309B): retail's
  *            `addis r3,r31,1; subi r0,r3,0x309B`; the spelling `(u16)(key - 0x309B)` omits the `addis`.
@@ -2817,7 +2816,7 @@ void hbmPanelLayoutLines(HbmPanelView* self, u32* cursor)
     for (;;) {
         position += cell->length;
         line += cell->lines;
-        if ((s32)(start + 1 + visible) <= line) {
+        if ((s32)(start + (visible + 1)) <= line) {
             break;
         }
         if (&self->cells.cells[self->cells.cells[(u16)(self->cells.count + 1)].prev] == cell) {

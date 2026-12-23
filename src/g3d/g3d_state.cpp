@@ -86,15 +86,14 @@
  *     retail copies an uninitialised byte).
  *   G3dIndMtxCallback, G3dIndMtxCallbackStd: the constructors' and destructors' empty bodies are complete (the
  *     compiler emits the vtable stores, the base constructor call and the deleting tail).
- *   G3dIndMtxCallbackStd::SetNrmMapMtx: saves one register more than retail (`_savegpr_25` for `_savegpr_26`, the
- *     index stays in r4 in retail) and reuses the light direction it loaded for the first row where retail reloads
- *     it for VEC3(x, y, z) (tried: every store through `mtx[idx]`, a light-direction reference, the operand order; scoped
- *     common_subs/propagation/lifetimes/scheduling/optimization_level pragmas - none better; `peephole on` is the best).
+ *   G3dIndMtxCallbackStd::SetNrmMapMtx: retail's size, register numbering only (`this` in r31 where ours is r26, and
+ *     the first element is stored through the saved `pMtx` in retail).  Indexing `mtx[idx]` instead of `pMtx`, a
+ *     reference, a const pointer, the places of `pMtx`/`idx`, and scoped pragmas are equal or worse.
  *   The map splits 0x800884AC, 0x80088560 and 0x80088700 out of their callers' rows: each is a static function its
  *     caller tail-branches into, and dtk's analysis had merged it into the caller.
  *   g3d_tex_obj_cache_load, g3d_tlut_obj_cache_load: retail recomputes the copied entry's address (`slwi`/`mulli`)
  *     where ours reuses the compare's offset register (tlut's `pTlut`, `i` and `bit` are function-scope locals in regsim's plan order, which fixes its registers).
- *   extab: the records differ only where the register saves do (SetNrmMapMtx).  The object also carries the weak copies of LightObj's constructor/destructor, LightSetting's
+ *   The object also carries the weak copies of LightObj's constructor/destructor, LightSetting's
  *     destructor and G3dLightTable's implicit destructor (no static-destructor registration, as retail); the link
  *     keeps g3d_light.cpp's and g3d_scnroot.cpp's copies.
  * SHAPES. G3dLightTable's members are the LightSetting (built in the initialiser list over the table's own
@@ -128,7 +127,7 @@
  *   empty, so its object gets no `__register_global_object` (retail has none).
  * RESIDUALS. mwcc-debugger dump, `g3d_tex_obj_cache_load`: regsim 6/6 callee-saved, 5/6 volatile, best plan cost 0;
  *            first divergence insn 33: retail `slwi r0, r27, 5` vs ours `<DIFF_DELETE>`; size differs from retail
- * FLAGS. G3dIndMtxCallbackStd::SetNrmMapMtx takes a scoped `#pragma optimization_level 4` (raises its row; ours stays 4 B over).
+ * FLAGS. G3dIndMtxCallbackStd::SetNrmMapMtx takes a scoped `#pragma optimization_level 4` (raises its row).
  */
 
 #include "types.h"

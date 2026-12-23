@@ -35,7 +35,7 @@
  *  - `menu_split_item_page_draw`: `get_menu_msg(16, confirm)` - retail copies `confirm` (`mr r4,r24`) before the
  *    `clrlwi`, ours masks it in place (-4 B); `(u16)`/`(s16)`/`(u32)` casts give ours;
  *  - `menu_main_draw`: the second sub-list loop's counter and hoisted colour constants take other registers
- *    (r23/r24/r27), and `selected`/`top` swap r3/r4; declaration orders (hill, 60 orders) and statement order tried;
+ *    (r23/r24/r27); declaration orders (hill, 196 orders), the counter's scope and type, and statement order tried;
  *  - data: the `__FILE__` string sits at +0x150 in retail's `.data` behind a 4-byte gap (0x805CDFC4), ours at
  *    +0x14C; the `.sdata`/`.sdata2` tails are one/four bytes short (alignment padding).
  * SHAPES. `MenuSlot` (`menu/menu_item.h`) is the one view of the menu slot at `.bss` 0x806AC8C8.
@@ -54,7 +54,7 @@
  *        r3,r30,24`).
  * SHAPES. `menu_split_item_page_draw` keeps `confirm` in an `s8` (takes -1, 0 or 1).
  * SHAPES. menu_main_draw declares its locals in the order regsim plan 1 gave (99.81 -> 99.87); the sub-list loops count
- *   with their own `k`, not the six-row loop's `i` (99.92).
+ *   with their own `k`, not the six-row loop's `i`; its `selected`/`top` flags are `bool` (retail's r3/r4).
  */
 
 #include "types.h"
@@ -1547,8 +1547,8 @@ extern "C" void menu_main_draw(u32 idx)
     s32 i;
     s32 k;
     u16 frame;
-    u32 selected;
-    u32 top;
+    bool selected;
+    bool top;
     u16* table;
     u16 help;
     s8* text;

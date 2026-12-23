@@ -42,7 +42,7 @@
  *  - `eft_slot_linked_step`: retail narrows `state` (`clrlwi`) at the state compares and the request call, ours
  *    keeps it narrow;
  *  - `eft_slot_linked_state_change`, `eft_slot_track_step`,
- *    `eft_slot_track_recount`, `eft_slot_work_update`: register assignment only.
+ *    `eft_slot_track_recount`: register assignment only.
  *   Data: `.data`/`.sdata`/`.sdata2` byte-identical (the object's `.sdata` reads 0x1FE against the claim's 0x200).
  *   flipcheck also names `.text` 0x52F4 against the claim's 0x52F0 and two `extabindex`
  *   records in swapped order (0x80344658 `eft_slot_enemy_rank` / 0x80344DA4).
@@ -53,8 +53,8 @@
  * SHAPES. A `get_move_work_max` count is held in a `u32` and narrowed at the loop compare (`(u16)max`), which keeps the
  *   retail late `clrlwi` (playbook 168); `(u32)` on `em_work_die_ck`/`em_action_mid_ck` results gives retail's
  *   `cmplwi`; the two-value tests `x == 1 || x == 2` are `(u32)(x - 1) <= 1`.
- * RESIDUALS. eft_slot_work_update: regsim plan 1 wants a zero local (`li r40,0`) declared after `record`; `u8 zero` assigned at the
- *            top or before the scan is folded away (no change).
+ * SHAPES. `eft_slot_work_update`'s wrap-around search indexes `work[next]` at each access (a `record` pointer swaps
+ *   the loop counter's and the pointer's saved registers).
  * SHAPES. `eft_slot_track_step` declares `i` before `shape` (regsim plan 1).
  * SHAPES. `eft_slot_roam_step` switches on the stored state and carries the next state in a separate local.
  *   A bool for the area count and target declared before index reproduce the retail registers. Copying the
@@ -1179,7 +1179,6 @@ extern "C" void eft_slot_work_update(EftSlot* slot) {
     u32 count;
     EmAreaWork* work;
     s8 current = ((s8 (*)(void))my_player_no)();
-    EmAreaWork* record;
     u16 i;
     u8 next;
     u32 found;
@@ -1235,8 +1234,8 @@ extern "C" void eft_slot_work_update(EftSlot* slot) {
                 if (next >= (u16)count) {
                     next = 0;
                 }
-                record = &work[next];
-                if (record->active != 0 && em_pl_slot_leaving_ck(next) == 0 && slot->field_0x14 == record->area_no) {
+                if (work[next].active != 0 && em_pl_slot_leaving_ck(next) == 0 &&
+                    slot->field_0x14 == work[next].area_no) {
                     slot->work_0x03 = next;
                     slot->armed_0x02 = 0;
                     eft_net_send(slot, 5, 0);

@@ -383,7 +383,6 @@ size_bytes,unit,function,match_percent,address
 592,fn_8004CAD8,lobby_friend_list_sort,99.0203,0x8004ED4C
 592,homebutton/hbm_text_panel,hbmPanelSetWordWrap,97.6689,0x8054F18C
 592,menu/menu_combo,menu_equip_panel_draw,97.2230,0x8031B080
-592,menu/menu_friendlist,friend_card_equip_page_draw__FP14FriendCardViewP6_EQUIPUc,98.6487,0x80440EB8
 596,WUD/wud,WUDiPatchWriteCallback,98.255,0x804FDA80
 596,enemy/em_act_step,em_act_face_away,97.6711,0x8032C9D8
 600,menu/menu_item,menu_slot_panel_draw,98.6667,0x802A26F4
@@ -407,7 +406,6 @@ size_bytes,unit,function,match_percent,address
 628,homebutton/hbm_text_panel,hbmPanelRelayout,97.8025,0x8054CB48
 632,BTE/btm_inq,btm_process_inq_results,99.3861,0x80485D90
 632,SC/SCSystemConfig,SCAddItem,93.9557,0x804DBC30
-632,ef/eft_slot,eft_slot_work_update,99.7785,0x80343EEC
 632,ef/fn_800FD864_fx,fn_80100088,99.9367,0x80100088
 636,homebutton/hbm_kb_widget,init__18HbmKbPredictWidgetFv,99.8239,0x805504EC
 636,sound/mhchar,mhchar_frame_check,99.6226,0x800E16DC
@@ -419,7 +417,6 @@ size_bytes,unit,function,match_percent,address
 648,enemy/em_common,em_patrol_step,99.4753,0x801277F4
 652,Pl/pl_act_step,fn_8025FF0C,99.6012,0x8025FF0C
 652,lobby/lb_equip_page,pl_rig_model_setup,99.816,0x80223318
-656,homebutton/hbm_text_panel,hbmPanelLayoutLines,99.939,0x80545E10
 656,lobby/lb_server_sel_trans,lb_screen26_step,99.6342,0x803C59A0
 656,sound/fn_800D7F54,se_hit_bank_req,99.6342,0x800DC0A8
 660,homebutton/hbm_text_panel,hbmPanelUpdate,97.3939,0x80546310
@@ -444,7 +441,6 @@ size_bytes,unit,function,match_percent,address
 692,sound/snd_bank_loader,fn_800F0F9C,56.5029,0x800F0F9C
 692,stage/stg_w,stage_area_models_seat,96.9942,0x802AEC44
 696,SO/socket,RecvFrom,98.5057,0x80520670
-700,lobby/lb_equip_page,lb_ship_box_grid_draw,99.8,0x80222908
 700,stage/stg_w,stage_part_break,94.8,0x802B1558
 704,SSL/ssl,SSLWrite,99.8068,0x8051BD98
 704,main,main,99.9432,0x8003F218
@@ -481,7 +477,7 @@ size_bytes,unit,function,match_percent,address
 764,IPC/ipcclt,IOS_IoctlvReboot,97.4607,0x804BCD70
 764,ef/fn_8010BDE4,fn_8010BDE4,99.5812,0x8010BDE4
 768,Pl/pl_motion,quest_scene_boot,95.7292,0x8028C168
-768,homebutton/hkb_keyboard,createKeys__11HkbKeyboardFP12MEMAllocator,97.3177,0x805389F8
+768,homebutton/hkb_keyboard,createKeys__11HkbKeyboardFP12MEMAllocator,97.4479,0x805389F8
 772,ENC/enc,ENCiConvertUtf16ToUtf8,99.2953,0x804AEAE0
 776,DWCi/gt2Message,gti2HandleClientResponse,99.768,0x8050E720
 776,MSL_C/file_io,__fwrite,94.9845,0x8045AC38
@@ -528,7 +524,7 @@ size_bytes,unit,function,match_percent,address
 860,menu/menu_item_sub,menu_item_sub_page15_draw,99.7674,0x8036B2C0
 860,menu/menu_plsearch,mailbox_draw,99.0233,0x8044DC78
 864,homebutton/hbm_kb_widget,hbmKbWidgetCreateParts,98.9352,0x80550128
-868,lobby/lb_equip_page,pl_rig_model_move,96.8203,0x80224AC4
+868,lobby/lb_equip_page,pl_rig_model_move,97.7189,0x80224AC4
 872,sound/fn_800D7F54,se_entry_request,99.9771,0x800D9804
 876,ef/eft013_fx,fn_8010B198,97.4795,0x8010B198
 880,enemy/em020_prog,quest_info_detail_draw,99.0455,0x8036D6A8
@@ -543,13 +539,12 @@ size_bytes,unit,function,match_percent,address
 892,lobby/fn_8030121C,lb_kujira_menu_draw,99.9552,0x80303D0C
 896,BTE/bta_dm_pm,bta_dm_pm_set_mode,98.7946,0x8047E05C
 904,sound/mhchar,mhchar_model_create,99.8894,0x800E2228
-912,DWCi/natneg,DWCi_natNegPollReplies,95.7632,0x805125F0
+912,DWCi/natneg,DWCi_natNegPollReplies,97.5175,0x805125F0
 912,hud/cockpit_quest,quest_gauge_update,99.1228,0x802E796C
 916,Pl/pl_act_step,pl_act_walk,99.9563,0x80252FD4
 916,WUD/wud,__wudClearControlBlock,97.5764,0x804FCA30
 916,hud/layout,draw_title_window,99.5415,0x802E3718
-916,lobby/lb_equip_page,lb_ship_holds_fill,98.1004,0x8022015C
-916,lobby/lb_quest_screen,note_trade_offer_draw,99.9563,0x803A6A48
+916,lobby/lb_equip_page,lb_ship_holds_fill,98.4498,0x8022015C
 920,Network/network_pat_control,updatePeerCardBlock,97.9087,0x80427868
 920,Pl/pl_act,fn_80278D1C,99.4696,0x80278D1C
 920,Pl/pl_coll,GetGroundHit2__FPQ34nw4r4math4VEC3UlUcPUc,98.6739,0x80291664
@@ -716,14 +711,14 @@ size_bytes,unit,function,match_percent,address
 2688,enemy/fn_8011D448,em_seq_exec,99.4926,0x801236D0
 2696,g3d/g3d_calcview,g3d_calc_view_lc_dma,99.0282,0x80071C48
 2788,WUD/wud,WUDiSyncFiber,99.6485,0x804FA750
-2816,menu/menu_result,q_result_task,99.9148,0x8039756C
+2816,menu/menu_result,q_result_task,99.9716,0x8039756C
 2832,quest/quest_entry,quest_main_step,86.6935,0x803B01C4
 2856,Pl/pl_coll,pl_wall_resolve,98.1443,0x802929DC
 2884,enemy/fn_8011D448,em_damage_eval,98.3967,0x8011F654
 3008,enemy/em020_prog,lobby_net_update,96.2061,0x80375D30
 3128,Pl/pl_act_step,pl_act_status_step,99.8504,0x80260B38
 3288,DSPADPCM/dspadpcm,computeAdpcmCoefs,99.0547,0x80472390
-3296,menu/menu_item,menu_main_draw,99.9211,0x802A1714
+3296,menu/menu_item,menu_main_draw,99.9515,0x802A1714
 3312,menu/menu_placeinfo,lb_community_select_step,98.2669,0x8043A720
 3464,fn_80059550,strap_task,92.6744,0x800595E4
 3532,ef/ef_particlemanager,Calc__Q34nw4r2ef15ParticleManagerFv,99.9434,0x800AC2F8
@@ -737,7 +732,7 @@ size_bytes,unit,function,match_percent,address
 3912,lobby/fn_80212810,lb_scroll_rows_build,99.0082,0x80218138
 3960,menu/charmake,charmake_move__Fv,99.3737,0x804449CC
 3988,Pl/pl_hit,hit_damage_em,99.9338,0x8029B918
-3988,menu/menu_sysmsg,kbd_command_step__Fv,99.6590,0x80454978
+3988,menu/menu_sysmsg,kbd_command_step__Fv,99.674,0x80454978
 4000,quest/arenatask,arena_game_task,99.165,0x804473B8
 4168,ef/system_core,loading_disp_draw,99.6209,0x800D104C
 4224,WPAD/wpad,WPADControlDpd,99.9006,0x804F14A0

@@ -1899,11 +1899,11 @@ void kbd_command_step(void)
                 }
             } else if (kbd_cursor_mode == 2 && req->gesture_open == 0) {
                 s32 start_x;
+                s32 cur_y;
+                const KbdKeyPos* row;
+                const KbdKeyPos* pos;
                 s32 start_y;
                 s32 cur_x;
-                s32 cur_y;
-                const KbdKeyPos* pos;
-                const KbdKeyPos* row;
                 start_x = kbd_list_x;
                 cur_x = start_x;
                 kbd_prev_x = start_x;

@@ -60,8 +60,9 @@
  *    `lb_dye_pane_step` (`self`/`pad`/`widths` in r28/r29/r27 for retail's r29/r27/r28: `self` is a stalled
  *    parameter node, no declaration order reaches it - regsim), `lb_box_lists_draw`, `lb_box_menu_draw`,
  *    `lb_entry_pane_menu_step` (the sort loop), `lb_entry_pane_sort_apply`,
- *    `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
- *    (`lb_gun_set_detail_draw` also lacks two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards inside an if/else shell)
+ *    `lb_my_set_detail_draw` (the page row count re-masked at the use),
+ *    `lb_gun_set_detail_draw` (two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards: an empty
+ *    if/else and a default-only `switch` both compile to nothing),
  *    `lb_box_top_draw` (parameter homes),
  *    `fn_801EE1E4`,
  *    `fn_801EDC4C`, `fn_801ED184`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;

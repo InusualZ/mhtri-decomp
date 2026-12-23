@@ -49,9 +49,8 @@
  *   GUESS: `multi_box_grid_clear`, `multi_box_cursor_clamp`, `multi_box_grid_step`, `multi_box_phase_ck`,
  *   GUESS: `multi_box_phase_step`, `multi_box_result_step`, `multi_box_phase_input`; `multi_box_rem_exist_ck` and `multi_box_cursor_item_get` carry the dump's manglings
  * RESIDUALS. Every row written; the partial rows, each with what was measured:
- *  - `q_result_task`: the reward row takes r29 where retail has r31, and the unlock loop's `events` mask and table
- *    cursor swap r22/r24 (a 150-order declaration hill, block-scoped spellings and `events` as `u32`/`s32` found
- *    nothing better); `my_faint_count_0x92` is an `s8` (Q_ItemWork), so the store into the `s8` `faint_count` carries
+ *  - `q_result_task`: the reward row takes r29 where retail has r31 (declaration hill, block-scoped spellings
+ *    found nothing better); `my_faint_count_0x92` is an `s8` (Q_ItemWork), so the store into the `s8` `faint_count` carries
  *    no `extsb` (99.74 -> 99.88 %).  The `item_value_total` update holds the item's record in an `ItemDataRecord*` (a
  *    `price` local loads the price before the total, 99.88 -> 99.91 %).
  *    The `field_0x1E8` sum is built in a `base` local, then `faint_count * -20 + base` (retail's evaluation order).
@@ -88,7 +87,8 @@
  * SHAPES. `q_result_reward_page_draw` scopes the totals and kept-item locals to their pages
  *   and indexes hunt sprites by the displayed row. These lifetimes reproduce the retail loop
  *   counters and sprite table walks.
- * SHAPES. q_result_task declares its locals in the order regsim plan 1 gave (98.24 -> 98.50).
+ * SHAPES. q_result_task declares its locals in the order regsim plan 1 gave (98.24 -> 98.50), with `event` ahead of
+ *   the unlock loop's `events` mask (retail's r22/r24).
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): Pl_cat_skill_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_room_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_count_sum_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); get_wide_offset_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
@@ -740,8 +740,8 @@ BOOL q_result_task(Q_MoveWork* move)
     u8 arena;
     s32 word;
     s32 bit;
-    u16 events;
     QResultUnlockEvent* event;
+    u16 events;
 
     sys = &system_w;
     user = get_userdata();

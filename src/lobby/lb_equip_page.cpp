@@ -39,7 +39,7 @@
  *    and unconditionally on failure to the final update. Retail branches on failure and uses the unconditional
  *    branch for success. The six words differ at +0x480/+0x484, +0x4A4/+0x4A8 and +0x4C8/+0x4CC.
  *  - `lb_ship_holds_fill`: retail reloads the seed for the second roll test as well as recomputing `% 100` (the
- *    `(s32)` cast on the first test stops only the `% 100` reuse), and colours its counters one register apart;
+ *    `(s32)` cast on the first test stops only the `% 100` reuse);
  *    retail does not sign-extend `weight_table_index`'s result (an `s32` return in the declaration measures +4 B
  *    here, but the owner `lobby/lb_npc` defines it `s16`);
  *  - `LbEquipModelCallbackB::ExecCallbackB`: the sway search loop is bottom-tested in retail with its exhausted exit
@@ -62,8 +62,10 @@
  *  - `pl_rig_kind0_allow_get`/`pl_rig_kind3_allow_get`: retail adds 1 to the `fn_8026A3A0` test with no `clrlwi`
  *    after it; kind0's `u32 allow` moves the narrowing to the return (every u8 spelling, `!`, the ternary and the
  *    `bool` cast keep it, and a wider return type costs `pl_slot_motion_allow_get`), kind3's `u32` measures lower;
- *  - `pl_rig_model_move` (the colouring order is `flag`, `rig`, the zero, `v` where retail's is `v`, `flag`, `rig`;
- *    declaration orders and the `v` spellings do not move it) and the remaining rows: register colouring only.
+ *  - `pl_rig_model_move` (`v` takes r27 and the four loop counters r31 where retail has r31 and r25, and the two
+ *    pointer/counter set-ups of the first loops are exchanged; declaration orders, separate loop counters, a ternary
+ *    for `v` and dropping the element pointer of the second loop measured) and the remaining rows: register colouring
+ *    only.
  *   flipcheck: `.data`/`.sdata` claimed, not emitted (only the two class tables and the switch tables are); the
  *   `.data` run is not in one TU's emission order (the class tables at 0x805BAB58 sit between the rig's tables), so
  *   it is left declared.  The inline base destructor `__dt__Q34nw4r3g3d18ICalcWorldCallbackFv` is emitted here (the
@@ -75,8 +77,8 @@
  * RESIDUALS. pl_rig_model_color_set: regsim's EXACT plan gives the `slot * 2` index temp (@5396) its own local, kept
  *            in saved r30 across the first setMatColor; the 2-D `color_mat_0x9CD[slot]` indexing has no source
  *            spelling that names it.
- * SHAPES. lb_ship_box_grid_draw picks the hold list into `list` and forms `cells = list + first` (retail adds into a fresh register).
- * RESIDUALS. lb_ship_box_grid_draw: the `ship * 2` index and `cells` take r30/r29 where retail has r29/r30 (declaration orders measured equal or lower).
+ * SHAPES. lb_ship_box_grid_draw picks the hold list into `list` and indexes `list[first + i]` in the loop (a walked
+ *   cell pointer swaps the two saved registers).
  * SHAPES. pl_rig_slot_bind passes `strlen(pl_rig_node_cl)` straight to `memcmp` (a `len` local colours r30/r31 the other way round).
  * RESIDUALS. pl_rig_slot_bind (second loop's `node` takes r31 where retail reuses r29), pl_rig_model_setup: regsim plans need an unnamed temporary declared as a local (the
  *            tool refuses: the temporary is not a local plus field offset); register colouring is the only difference.
@@ -84,10 +86,11 @@
  * SHAPES. `pl_rig_kind0_pose` uses an inline helper and a single-pass loop (idea 345) to share the charge scale
  *   across four frame-checked motions and four unconditional charge motions. Each frame-checked motion emits
  *   its own call. The helper restores the retail size (1452 B from 1400 B) and all 95 instruction relocations.
- * SHAPES. `pl_rig_model_move` declares `i` before `flag` (declaration-order hill climb).
+ * SHAPES. `pl_rig_model_move` declares `i` before `flag` (declaration-order hill climb) and passes
+ *   `&rig->attachments_0x1230[i]` to the pose call (a local for it costs a saved register's order).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: pl_rig_hair_parts_map: hoisted
  *   `len` | pl_rig_slot_bind: hoisted `mdl` | lb_ship_holds_fill: hoisted `roll`, `cell`, `rolls`, `order`,
- *   `voyages`, `i`, `table`, `chance`, `got`, `missed`, `bonus`.
+ *   `voyages`, `i`, `table`, `chance`, `bonus`, `got`, `missed`.
  */
 #include "types.h"
 #include "nw4r/math.h"
@@ -343,9 +346,9 @@ void lb_ship_holds_fill(LbShipWork* work, LbShipBlock* trade)
     s32 i;
     s16 table;
     u16 chance;
+    u16 bonus;
     u16 got;
     u16 missed;
-    u16 bonus;
 
     memset(work->holds_0x0E0, 0, sizeof(work->holds_0x0E0));
     for (ship = 0; ship < 3; ship++) {
@@ -1438,7 +1441,6 @@ void lb_ship_box_grid_draw(Eft052ItemBox* box, u8 ship)
     _mh_ivec2_ cell_pos;
     _mh_ivec2_ base;
     _mh_ivec2_ picked;
-    Eft052BoxCell* cells;
     Eft052BoxCell* list;
     s32 i;
     s32 first;
@@ -1455,7 +1457,7 @@ void lb_ship_box_grid_draw(Eft052ItemBox* box, u8 ship)
     } else {
         list = box->cells_0x24;
     }
-    for (i = 0, cells = list + first; i < 30; i++) {
+    for (i = 0; i < 30; i++) {
         s32 index;
 
         lb_ship_cell_pos_get(i, &cell_pos);
@@ -1477,10 +1479,9 @@ void lb_ship_box_grid_draw(Eft052ItemBox* box, u8 ship)
             spr_anim_draw(&mark, box->frame_0x08, &pos);
             set_blendmode(4, 5, 1);
         }
-        if (cells->item_0x00 != 0) {
-            draw_itemicon_item_id(icon, cells->item_0x00, &pos);
+        if (list[first + i].item_0x00 != 0) {
+            draw_itemicon_item_id(icon, list[first + i].item_0x00, &pos);
         }
-        cells++;
     }
     if (box->picked_0x0C != 0 && found != 0) {
         set_blendmode(4, 1, 1);
@@ -2884,7 +2885,6 @@ extern "C" void pl_rig_model_move(PlSeRig* rig)
 
     for (i = 0; i < 3; i++) {
         PlSeModel* m = &rig->sub_0x0A14[i];
-        PlSeAttach* a = &rig->attachments_0x1230[i];
         u8 kind;
 
         if (m->model.field_0x118 == 0) {
@@ -2906,7 +2906,7 @@ extern "C" void pl_rig_model_move(PlSeRig* rig)
         }
         pl_rig_model_place(rig, &m->model, rig->plw, pl_rig_attach_pose_set(rig, i, kind));
         m->model.move((u16)v);
-        pl_rig_attach_motion_pose(rig, a, kind);
+        pl_rig_attach_motion_pose(rig, &rig->attachments_0x1230[i], kind);
     }
 
     if (flag != 0) {
