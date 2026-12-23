@@ -27,22 +27,20 @@
  *   pointed through a two-store helper (retail computes the link address once for both stores).
  * SHAPES. The three `.sdata` bytes 0x80794750..0x80794752 are one 3-byte object (hkbKbdShiftDefaults): separate
  *   zero-initialised globals would land in `.sbss`.
- * SHAPES. hkbKbdInputUpdate is one body whose early exits leave a `for (;;)` (the single hkbKbdInputSyncShift call and
- *   retail's stack layout: an inline helper with returns allocates its locals upwards).  The function keys share one
- *   send after the switch (the others `continue`), the space key and the special keys build their event directly or
- *   through hkbKbdInputSendKey (its locals sit below the iterator temporaries), the decimal point falls through to
- *   the refusing default, the kana punctuation goes through hkbKbdInputToKana, ' ' is compared as `L' '` (cmplwi),
- *   the special-key number is an `s32` and the caps-lock usage test is a one-case switch.  The usage table is a
- *   local static of the special-key branch, so `.rodata` keeps retail's order (event initialisers first).
+ * SHAPES. hkbKbdInputUpdate uses a single for (;;) to funnel early exits to hkbKbdInputSyncShift. The repeated-key
+ *   helper shares one send after the switch. Its space case continues to the condition of a single-pass loop,
+ *   placing the space send after the shared function-key block. The queue's decimal-point case falls through to the
+ *   refusing default. Kana punctuation goes through hkbKbdInputToKana, the character loop compares space as L' '
+ *   (cmplwi), the special-key number is s32, and the caps-lock usage test is a one-case switch. Keeping the usage
+ *   table local to the special-key branch preserves the order in .rodata.
  * RESIDUALS. hkbKbdInputSyncShift: retail loads hkbKbdShiftDefaults' second and third bytes as `sym+1@sda21` /
  *   `sym+2@sda21`; ours materialises the base (`li r3,sym@sda21`) and loads at +1/+2.
  * RESIDUALS. hkbGetKbdState's guard and object are retail's `.sbss` 0x80794D60/0x80794D64, inside
  *   menu/menu_plsearch.cpp's and menu/menu_sysmsg.cpp's claims (a seam request); ours are this object's own.
  * RESIDUALS. HkbLayout::CreateAnimTransform, HkbAnimTransform::Bind(Pane*): register
  *   allocation only (the file-version test's two registers, the counter and the content count).
- * RESIDUALS. hkbKbdInputUpdate (97.98 %): retail places the shared function-key send between the key cases and the
- *   space case (`li r0,29` falls into it, the other three keys `b` to it); ours lays it after the space case.  Every
- *   other instruction matches.  Four inline sends with `continue` are not merged by this compiler (lower).
+ * RESIDUALS. hkbKbdInputUpdate (99.99369 %, 0xEDC B) swaps the two 8-byte repeated-key event slots. Retail puts
+ *   the space event at r1+0x10 and the shared function-key event at r1+0x18. Six load/store address operands differ.
  * RESIDUALS. Unwritten: the input widget's constructor 0x8056D814 (0x24) stores the table 0x80658458, whose slots name
  *   other units' inline functions (0x8055CD20, 0x8054F53C, 0x80556DBC) - writing it needs the widget's class with an
  *   MWCC-emitted table (rule 10).
@@ -388,6 +386,56 @@ static inline void hkbKbdInputSendKey(HkbKbdInput* self, u32 key, u32 mods) {
 #pragma push
 #pragma pool_data off
 
+static inline void hkbKbdInputSendSpace(HkbKbdInput* self, u32 mods) {
+    if (self->owner->getInputMode()->isBusy() || !self->owner->getConfig()->isNumeric()) {
+        HkbKbdKeyEvent event = {8, mods};
+        self->sendEvent(38, &event);
+    }
+}
+
+static inline void hkbKbdInputSendRepeated(HkbKbdInput* self, u16 code, u32 mods) {
+    do {
+        u32 key;
+        switch (code) {
+        case 0xF16E:
+        case 0xF1AE:
+            self->sendEvent(2, NULL);
+            return;
+        case 0xF1C8:
+            self->sendEvent(1, NULL);
+            return;
+        case 0xF176:
+        case 0xF1B6:
+            key = 32;
+            break;
+        case 0xF174:
+        case 0xF1B4:
+            key = 31;
+            break;
+        case 0xF172:
+        case 0xF1B2:
+            key = 30;
+            break;
+        case 0xF178:
+        case 0xF1B8:
+            key = 29;
+            break;
+        case ' ':
+            /* Sends the space event in the loop condition. */
+            continue;
+        case 0xF173:
+        case 0xF175:
+        case 0xF177:
+        case 0xF1B3:
+        case 0xF1B5:
+        default:
+            return;
+        }
+        hkbKbdInputSendKey(self, key, mods);
+        return;
+    } while (hkbKbdInputSendSpace(self, mods), false);
+}
+
 /* 0x8056DA60 (0xEDC): Turns this frame's USB keyboard keys into the widget's events - the pressed control keys, the
  * repeated function keys, the characters the owner queued and the pressed character keys - then follows the
  * shift key. */
@@ -428,46 +476,7 @@ extern "C" s32 hkbKbdInputUpdate(HkbKbdInput* self, HkbManager* manager) {
             for (; hkbKeyIterValid(&it); it = hkbKeyIterSeek(&it)) {
                 u16 code = hkbKeyIterGetCode(&it);
                 hkbKeyIterGetUsage(&it);
-                u32 key;
-                switch (code) {
-                case 0xF16E:
-                case 0xF1AE:
-                    self->sendEvent(2, NULL);
-                    continue;
-                case 0xF1C8:
-                    self->sendEvent(1, NULL);
-                    continue;
-                case 0xF176:
-                case 0xF1B6:
-                    key = 32;
-                    break;
-                case 0xF174:
-                case 0xF1B4:
-                    key = 31;
-                    break;
-                case 0xF172:
-                case 0xF1B2:
-                    key = 30;
-                    break;
-                case 0xF178:
-                case 0xF1B8:
-                    key = 29;
-                    break;
-                case ' ':
-                    if (self->owner->getInputMode()->isBusy() || !self->owner->getConfig()->isNumeric()) {
-                        HkbKbdKeyEvent event = {8, mods};
-                        self->sendEvent(38, &event);
-                    }
-                    continue;
-                case 0xF173:
-                case 0xF175:
-                case 0xF177:
-                case 0xF1B3:
-                case 0xF1B5:
-                default:
-                    continue;
-                }
-                hkbKbdInputSendKey(self, key, mods);
+                hkbKbdInputSendRepeated(self, code, mods);
             }
         }
 
