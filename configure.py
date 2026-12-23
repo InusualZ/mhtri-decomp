@@ -1192,7 +1192,7 @@ config.libs = [
             Object(Matching, "Network/GameSpyInterfaceThread.cpp",
                    cflags=[f for f in cflags_network if f not in ("-O4,p", "-inline auto")] + ["-O3", "-inline noauto", "-pool off"]),
             # Flags: unit header of src/Network/NetworkPeerGameSpy.cpp (the interface unit's flags).
-            Object(NonMatching, "Network/NetworkPeerGameSpy.cpp",
+            Object(Matching, "Network/NetworkPeerGameSpy.cpp",
                    cflags=[f for f in cflags_network if f not in ("-O4,p", "-inline auto")] + ["-O3", "-inline noauto", "-pool off"]),
         ],
     },

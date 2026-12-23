@@ -38,9 +38,8 @@
  *    channels; its two colour words sit at 0x18/0x14 (ours 0x20/0x1C).  Also measured, all lower: inline peak/scale
  *    helpers under `dont_inline off`, `auto_inline off` or `inline_depth(1)`, clamp macros, unblocked statements and
  *    scoped optimizer pragmas;
- *  - `em_roster_spare_draw` (99.40%): retail keeps the kind array's base in r3 and the selected kind in r30; ours
- *    uses r30 for both, which also moves the scan's volatile registers. A separate caller local for the base, a
- *    `const` view and the declaration orders leave it.
+ *  - `em_roster_spare_draw` (99.50%): the kind scan's volatile registers: retail keeps the array's base in r3, the
+ *    walked pointer in r6 and the index in r5; ours uses r6, r5 and r3.
  *  - `em_pop_work_alloc`: the 0x11200 and 0x80 constants and the table walk take swapped saved registers;
  *  - `em_pop_rec_step`: keeping step 2's spring exit at its retail position raises the match from 97.63% to 98.79%.
  *    The spring exit stores through r3 (retail r31), and three later branches share a second copy of the exit
@@ -65,7 +64,8 @@
  *   branch-free default (`em_roster_record_result_get`, `em_drop_offset_get`).  `optimization_level 4` on
  *   `em_pop_spare_init` (retail rebuilds each 5-byte run's base), `em_pop_spare_spawn`, `em_roster_spare_draw`,
  *   `em_roster_pop_entry_add` and `em_drop_item_spawn`; `opt_common_subs off` on `em_weight_table_pick` (the weight
- *   reload); `opt_propagation off` on `em_roster_spare_draw`.  `x / 2.0f` (not `x * 0.5f`) keeps retail's
+ *   reload); `em_roster_spare_draw` keeps propagation on (99.40 -> 99.50 against `opt_propagation off`).
+ *   `x / 2.0f` (not `x * 0.5f`) keeps retail's
  *   `fmuls x, 0.5` operand order; `rec = recs; rec += index;` keeps the result out of r3 (`em_roster_record_get`).
  * RESIDUALS. em_pop_work_alloc: regsim plan 1 declares the `new` temporary as a local first; `cb = new ...` before
  *            or after `work` measures 8.2 B lower; a callback local, a size local, inline array/table helpers (kept
@@ -761,8 +761,6 @@ static inline s32 em_spare_weight_total(const EmPopSpareKind* kinds) {
  * drawn. */
 #pragma push
 #pragma optimization_level 4
-#pragma push
-#pragma opt_propagation off
 u32 em_roster_spare_draw(EmPopRec* rec) {
     u8 map;
     s32 num;
@@ -868,7 +866,6 @@ u32 em_roster_spare_draw(EmPopRec* rec) {
     }
     return 0;
 }
-#pragma pop
 #pragma pop
 
 /* Steps the population work: once its files are loaded it clears the spare table and loads the pop files; while

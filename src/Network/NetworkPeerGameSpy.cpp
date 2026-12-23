@@ -8,11 +8,14 @@
  *   0x806036B0) is followed by this unit's string, an order MWCC cannot emit inside one object (vtables come last).
  * FLAGS. `-O3 -inline noauto -pool off` and file-scope `#pragma peephole off`, as `Network/GameSpyInterfaceThread.cpp`
  *   (configure.py).
+ * FLAGS. `NetworkPeerGameSpy::receive` takes a scoped `#pragma optimization_level 4` (99.14 -> 99.93, size equal:
+ *   retail's `clrlwi` before `cursor += aLen16`).
  * NAMES. GUESS: the file name, from the class whose members fill the range.  The peer's slot names are
  *   `NetworkPeerBase`'s - GUESS: setContext, send, receive, put, move, reset (the base slot each overrides); `armDrop`/`init`
  *   are GUESSes from the base's +0x20/+0x24 slots.
- * RESIDUALS. `NetworkPeerGameSpy::receive`: retail has a `clrlwi` before `cursor += aLen16` that ours drops (a `(u16)` cast
- *   and `(u32)` spellings measured the same), and its length sum takes `r3` then `addi r22` where ours adds in r22.  `.data`: the bytes match; the map row `lbl_806036B0` labels the
+ * SHAPES. `NetworkPeerGameSpy::receive` writes the consumed length as `4 + aLen16 + bLen16` (retail adds the header size
+ *   first: 99.93 -> 100 with the scoped `optimization_level 4`).
+ * DATA. `.data`: the bytes match; the map row `lbl_806036B0` labels the
  *   anonymous put-overflow literal our object names `@N`, and the target's last 4 bytes are the link's alignment pad.
  * SHAPES. `receive` reads the second length only through `bLen16` (no separate `payload` local for the first frame test).
  * SHAPES. The include set is `Network/GameSpyInterfaceThread.cpp`'s (the interface's class and the peer base), so the
@@ -117,6 +120,8 @@ s32 NetworkPeerGameSpy::send(const u8* a, s32 aLen, const u8* b, s32 bLen, s8 fl
 }
 
 /* Pulls one framed message out of the peer's receive buffer. */
+#pragma push
+#pragma optimization_level 4
 s32 NetworkPeerGameSpy::receive(u8* a, s32* aLen, u8* b, s32* bLen, u8* flag)
 {
     u16 aLen16;
@@ -179,7 +184,7 @@ s32 NetworkPeerGameSpy::receive(u8* a, s32* aLen, u8* b, s32* bLen, u8* flag)
             *bLen = payload;
         }
     }
-    consumed = aLen16 + bLen16 + 4;
+    consumed = 4 + aLen16 + bLen16;
     received_10 = received_10 - consumed;
     if (received_10 != 0) {
         memmove(recvBuffer_614, cursor, received_10);
@@ -187,6 +192,7 @@ s32 NetworkPeerGameSpy::receive(u8* a, s32* aLen, u8* b, s32* bLen, u8* flag)
     UnlockMutex(&mutex_6614);
     return consumed;
 }
+#pragma pop
 
 /* Appends a buffer to the peer's receive queue. */
 s32 NetworkPeerGameSpy::put(const u8* data, s32 size, u32 a, u32 b, u32 c)

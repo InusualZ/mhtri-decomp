@@ -7,6 +7,7 @@
  * FLAGS. `cflags_lobby`; `#pragma pool_data off` (retail loads every table with its own `lis`/`addi`); `#pragma peephole off` file-wide (retail keeps `clrlwi`/`rlwinm` + `cmpwi` and `clrlwi` +
  *   `slwi` unfused; every written row measured better with it off); `#pragma optimization_level 4` around
  *   `lb_trade_msg_draw` (retail's subi + cmplwi switch-range lowering, playbook 108).
+ * FLAGS. `lb_kitchen_open` takes a scoped `#pragma optimization_level 4` (96.53 -> 97.49, size unchanged).
  * FLAGS. `lb_kitchen_courses_roll` takes a scoped `#pragma opt_loop_invariants off` (size unchanged, raises its row).
  * FLAGS. `#pragma opt_common_subs off` scoped to `lb_kitchen_meal_serve` (same size, raises its row).
  * NAMES. `lb_quest_ui` is the registered GUESS; the groups' names (`lb_kitchen_*`, `lb_trade_*`,
@@ -265,6 +266,8 @@ int lb_kitchen_pair_seen_ck(u16 a, u16 b) {
 
 /* 0x8038F4D8 (0x270): Opens the kitchen for the cook `npc`: clears the screen block, works out the online meal's
  * area, clears the received meal, picks the tier from the unlocks and rolls the twelve ingredients from the seed. */
+#pragma push
+#pragma optimization_level 4
 void lb_kitchen_open(_PLW* npc, s32 arg) {
     LbKitchenWork* work = (LbKitchenWork*)lobby_w.menu_0xAC;
     u32 code;
@@ -345,6 +348,7 @@ void lb_kitchen_open(_PLW* npc, s32 arg) {
         base += 3;
     }
 }
+#pragma pop
 
 /* 0x8038F748 (0x4): Closes the kitchen screen. */
 void lb_kitchen_close(void) {

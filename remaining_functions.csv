@@ -295,7 +295,6 @@ size_bytes,unit,function,match_percent,address
 528,lobby/lb_server_sel_trans,lb_screen26_trade_build,99.3182,0x803C5C64
 528,menu/menu_message,menu_list_fill,94.7348,0x802A674C
 532,SYN/synvoice,SYNVoiceSetupAdpcm,92.3083,0x804E09F0
-536,Network/NetworkPeerGameSpy,receive__18NetworkPeerGameSpyFPUcPlPUcPlPUc,99.1418,0x8041DA10
 536,enemy/em_kind,fn_8013C57C,99.7388,0x8013C57C
 536,homebutton/hbm_kb_cursor,hbmKbCursorHandleTouchMessage,99.903,0x80566A7C
 536,mh3_pad,kpad_pointer_read,98.8433,0x80044D78
@@ -338,7 +337,7 @@ size_bytes,unit,function,match_percent,address
 616,ef/eft041,eft041_move,98.474,0x8030681C
 616,menu/menu_friendlist,movie_page04_split_draw,98.7013,0x80442774
 624,homebutton/hbm_text_panel,hbmPanelReset,97.7885,0x8054690C
-624,lobby/lb_quest_ui,lb_kitchen_open,96.5256,0x8038F4D8
+624,lobby/lb_quest_ui,lb_kitchen_open,97.4872,0x8038F4D8
 624,menu/menu_combo,menu_page02_draw,98.6218,0x8031BD7C
 628,ef/eft_res,eft_common_load,97.293,0x800F6710
 628,enemy/em033_prog,em033_color_update,99.3949,0x8035DD48
@@ -377,7 +376,7 @@ size_bytes,unit,function,match_percent,address
 688,hud/cockpit_quest,cockpit_item_list_entry_draw,98.4593,0x802EE3AC
 688,hud/cockpit_quest,cockpit_name_tags_draw,99.9128,0x802E5764
 692,Pl/pl_coll,pl_coll_shape_hits,99.2775,0x80295290
-692,sound/snd_bank_loader,fn_800F0F9C,56.5029,0x800F0F9C
+692,sound/snd_bank_loader,fn_800F0F9C,59.2486,0x800F0F9C
 692,stage/stg_w,stage_area_models_seat,96.9942,0x802AEC44
 696,SO/socket,RecvFrom,98.5057,0x80520670
 700,stage/stg_w,stage_part_break,94.8,0x802B1558
@@ -498,7 +497,7 @@ size_bytes,unit,function,match_percent,address
 988,Pl/pl_coll,coll_wall_slide,99.7571,0x8029208C
 992,Network/PatInterface,handleNetworkState2Binary,88.4718,0x803FF994
 996,enemy/em_kind,fn_8013BE60,98.7349,0x8013BE60
-1004,enemy/em_model,em_roster_spare_draw,99.4024,0x803BA1B4
+1004,enemy/em_model,em_roster_spare_draw,99.502,0x803BA1B4
 1020,DWCi/gt2Message,gti2ReceiveMessages,98.451,0x805104B0
 1028,lobby/lb_pane_ui,lb_color_pane_step,99.9611,0x801F39E8
 1040,lobby/lb_pane_ui,lb_dye_pane_step,98.6731,0x801F4804
