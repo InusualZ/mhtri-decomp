@@ -395,11 +395,10 @@ static inline BOOL ReadBigEndian16(const u8* p, const u8* end, u32* value)
  * returns 0 on success and 2 when the image is malformed. */
 static u32 SCParseConfBuffer(u8* buf, u32 size)
 {
-    u8* end;
     u32 count;
     u16* offsets;
+    u8* end;
     const SCItemName* entry = ItemNames;
-    const SCItemName* entryEnd;
     u32 i;
     u16* cursor;
     u32 offset;
@@ -407,6 +406,7 @@ static u32 SCParseConfBuffer(u8* buf, u32 size)
     u32 pad;
     u32 nameLength;
     u16* idTable;
+    const SCItemName* entryEnd;
     u16* tail;
     u8* tableStart;
     SCItem item;

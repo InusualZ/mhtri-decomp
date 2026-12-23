@@ -3699,9 +3699,14 @@ SYN/synenv.c:
 	.sdata2     start:0x8079D360 end:0x8079D380
 
 SYN/synvoice.c:
-	.text       start:0x804E01E0 end:0x804E1120 align:16
-	.data       start:0x8062A2A0 end:0x8062AB20
-	.sdata2     start:0x8079D380 end:0x8079D3A0
+	.text       start:0x804E01E0 end:0x804E0750 align:16
+	.data       start:0x8062A2A0 end:0x8062A730
+	.sdata2     start:0x8079D380 end:0x8079D388
+
+SYN/synpitch.c:
+	.text       start:0x804E0750 end:0x804E1120 align:16
+	.data       start:0x8062A730 end:0x8062AB20
+	.sdata2     start:0x8079D388 end:0x8079D3A0
 
 THP/THPDec.c:
 	.text       start:0x804E1120 end:0x804E45B0 align:16

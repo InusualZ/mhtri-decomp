@@ -50,7 +50,7 @@ void gt2Listen(GT2Socket socket, NetworkCallback connectAttemptCallback) {
 }
 
 /* 0x8050DF80 (0x4): accepts a pending connection with `callbacks`. */
-s32 gt2Accept(GT2Connection connection, const GT2ConnectionCallbacks* callbacks) {
+s32 gt2Accept(GT2Connection connection, GT2ConnectionCallbacks* callbacks) {
     return gti2AcceptConnection((DWCiReq*)connection, callbacks);
 }
 
@@ -63,7 +63,7 @@ void gt2Reject(GT2Connection connection, const char* message, s32 length) {
 /* 0x8050DFA0 (0x1A8): connects to `remoteAddress` ("host:port"), optionally blocking until the attempt ends. */
 /* untyped: byte range - the connect message */
 s32 gt2Connect(GT2Socket socket, u32* connection, const char* remoteAddress, const void* message, u32 length,
-               u32 timeout, const GT2ConnectionCallbacks* callbacks, s32 blocking) {
+               u32 timeout, GT2ConnectionCallbacks* callbacks, s32 blocking) {
     DWCiReq* newConnection;
     u32 ip;
     u16 port;

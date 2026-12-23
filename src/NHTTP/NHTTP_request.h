@@ -47,7 +47,7 @@ s32 NHTTPi_SocRecv_sub(NHTTPConnection* connection, s32 fd, u8* buf, s32 length,
  * receive flags, so `conn` is a request and `handle` a mutex there (a shared-file request). */
 s32 NHTTPi_SocRecv(s32 handle, NHTTPConnection* conn, s32 flags, u8* buf, s32 length, s32 arg);
 s32 NHTTPi_SocSend_sub(s32 fd, u8* buf, s32 length, s32 flags);
-s32 NHTTPi_SocSend(struct NHTTPRequest* request, s32 fd, u8* buf, s32 length, s32 flags);
+s32 NHTTPi_SocSend(const struct NHTTPRequest* request, s32 fd, u8* buf, s32 length, s32 flags);
 void NHTTPi_SocShutdown(NHTTPMutexInfo* mutex, struct NHTTPRequest* request, s32 fd);
 u32 NHTTPi_resolveHostName(struct NHTTPRequest* request, const char* name);
 

@@ -283,6 +283,11 @@ struct HkbCharEvent {
     /* +0x0C */ u32 unused_0x0C;
 };
 
+/* The one-byte argument of the lamp and enter-key events. size: 0x1 */
+struct HkbFlagEvent {
+    /* +0x0 */ u8 bOn;
+};
+
 /* The case argument of notification 0x12 (the input mode). size: 0x4 */
 struct HkbModeEvent {
     /* +0x0 */ s32 mode;

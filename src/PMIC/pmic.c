@@ -1967,10 +1967,10 @@ s32 PMICGetParam(u32 index, u32* reply, PMICUserCallback callback, s32 arg)
  * gain; reports through `silent` whether most of the block was gated. */
 s32 PMICFilterSamples(s16* left, s16* right, s32 count, s32 reset, s32* silent)
 {
-    f32 inputL;
-    f32 inputR;
     f32 magL;
     f32 magR;
+    f32 inputL;
+    f32 inputR;
     f32 levelA;
     f32 levelB;
     f32 gainA;

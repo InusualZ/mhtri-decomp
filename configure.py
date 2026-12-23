@@ -1219,11 +1219,11 @@ config.libs = [
             Object(Matching, "DWCi/darray.c", cflags=cflags_base),  # src/DWCi/darray.c header
             Object(Matching, "DWCi/hashtable.c", cflags=cflags_base),  # src/DWCi/hashtable.c header
             Object(NonMatching, "DWCi/gsPlatform.c", cflags=cflags_base),  # src/DWCi/gsPlatform.c header
-            Object(NonMatching, "DWCi/gsAvailable.c", cflags=cflags_base),  # src/DWCi/gsAvailable.c header
+            Object(Matching, "DWCi/gsAvailable.c", cflags=cflags_base),  # src/DWCi/gsAvailable.c header
             Object(NonMatching, "DWCi/gt2Auth.c", cflags=cflags_base),  # src/DWCi/gt2Auth.c header
             Object(Matching, "DWCi/gt2Buffer.c", cflags=cflags_base),  # src/DWCi/gt2Buffer.c header
             Object(Matching, "DWCi/gt2Callback.c", cflags=cflags_base),  # src/DWCi/gt2Callback.c header
-            Object(NonMatching, "DWCi/gt2Connection.c", cflags=cflags_base),  # src/DWCi/gt2Connection.c header
+            Object(Matching, "DWCi/gt2Connection.c", cflags=cflags_base),  # src/DWCi/gt2Connection.c header
             Object(NonMatching, "DWCi/gt2Main.c", cflags=cflags_base),  # src/DWCi/gt2Main.c header
             Object(NonMatching, "DWCi/gt2Message.c", cflags=cflags_base),  # src/DWCi/gt2Message.c header
             Object(Matching, "DWCi/gt2Socket.c", cflags=cflags_base),
@@ -1549,7 +1549,8 @@ config.libs = [
             Object(Matching, "SI/SISamplingRate.c", cflags=cflags_base),
             Object(Matching, "SYN/syn.c", cflags=cflags_base),
             Object(NonMatching, "SYN/synenv.c", cflags=cflags_base),
-            Object(NonMatching, "SYN/synvoice.c", cflags=cflags_base),
+            Object(Matching, "SYN/synvoice.c", cflags=cflags_base),
+            Object(NonMatching, "SYN/synpitch.c", cflags=cflags_base),
             Object(NonMatching, "THP/THPDec.c", cflags=cflags_base),
             # Flags: cflags_base (-O4,p, 16-byte function alignment): 298 of 301 starts in 0x804E45B0..0x80500770 are 16-aligned
             # (WENC is 4-aligned, stays on cflags_os); evidence in the unit headers of src/WPAD/wpad.cpp and .pi/notes/sdk-compiler-survey.md.

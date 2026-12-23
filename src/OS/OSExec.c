@@ -6,9 +6,10 @@
  *    Evidence: .data 0x8061C850 ("OSExec(): Failed to exec") and 0x8061C8B0 (the apploader date) are read by
  *    `__OSLaunchNextFirmware` and `__OSBootDolSimple`; the first four functions are argument-packing helpers
  *    (`strlen`/`strcpy`/`memset`) whose twin heads the OSLaunch unit at 0x804D71F0.
- * FLAGS. `cflags_base` (configure.py), the default of the OS band, plus `opt_lifetimes off` and `opt_loop_invariants off`
- *    for the whole file: `__OSLaunchNextFirmware` goes from 95.3 % to 98.2 % and its size from 1644 to the target's 1668 B
- *    with them (each alone gives 97.4 % and 96.1 %); every other row is unchanged.
+ * FLAGS. `cflags_base` (configure.py), the default of the OS band, plus `opt_loop_invariants off` for the whole file and
+ *    `opt_lifetimes off` scoped to `__OSLaunchNextFirmware`, which goes from 95.3 % to 98.2 % and from 1644 to the
+ *    target's 1668 B with both (each alone gives 97.4 % and 96.1 %). File-wide, `opt_lifetimes off` holds the two packers
+ *    below retail (99.53 and 98.35 %).
  * NAMES. `OSExecPackArgs`, `OSExecJump`, `OSExecSetReady`, `OSExecSetState`, `OSExecReady`, `OSExecState`, `OSExecParams`,
  *    `OSExecWideToHex`, `OSExecPackArgsWide` are GUESSes (the argument packer twins `OSLaunchPackArgs`; the jump flushes the
  *    icache and branches; the two setters store one `.sbss` word each).  `__OSLaunchNextFirmware`, `__OSLaunchMenu`,
@@ -17,15 +18,13 @@
  *    word 0x80795334 the partition-offset helper caches), `OSExecPartition*`/`OSExecTmd`/`OSAppLoaderHeader` and their
  *    fields, the `OS_*` low-memory macros, the DVDLow* names in `DVD/dvd_broadway.h` (from the DI command shapes: open
  *    partition takes offset, ticket, certs, TMD and callback; the ticket-view variant takes seven arguments).
- * SHAPES. `OSExecPackArgsWide` takes the page through a byte view (`base`) and a record view (`args`) like `OSExecPackArgs`,
- *    declares `count`, `table`, `cursor`, `j`, `base`, `args`, `str`, `arg` in that order (permdecl best of 120: 97.96 -> 98.35).
- * SHAPES. `OSExecPackArgs` takes the page through a byte view (`base`) and a record view (`args`) and declares `count`
- *    first (page r30, argv r29, count r31; idea 297: a local cast from the parameter is its own node and colours above it).
- * RESIDUALS. `OSExecPackArgs`: the table-size temporaries take r4/r3/r0 where retail has r3/r4/r6 (99.53; a `n = count + 1`
- *    local is 97.2).
- *    `OSExecPackArgsWide`: argc/argv take r25/r29 where retail has r27/r28, and `str`/`arg` r27/r26 where retail has r25/r26
- *    (colouring only, same instructions; the byte view and the declaration order are measured, `str` inside the loop and
- *    hoisted out of the branches are worse).  The .sbss word
+ * SHAPES. the packers take the page through a byte view (`base`) and a record view (`args`) and, after the strings,
+ *    align `cursor` in place, step it down to the argv table and once more to argc (CC0 reconstruction: ACreTeam/cf-decomp
+ *    ecef279ab1d5, lib/RVL_SDK/src/os/OSLaunch.c `PackArgs`). `OSExecPackArgs` declares `count` first (page r30, argv r29,
+ *    count r31; idea 297: a local cast from the parameter is its own node and colours above it); `OSExecPackArgsWide`
+ *    declares `count`, `table`, `j`, `base`, `args`, `str`, `cursor`, `arg`.
+ * RESIDUALS. `OSExecPackArgsWide`: `str` and the `arg` walker take r26/r25 where retail has r25/r26 (99.43, colouring
+ *    only); declaration order, a per-branch or hoisted `str` and a `for` walker leave it or score lower.  The .sbss word
  *    0x80795334 is `OSExecDataOffset` here and `lbl_80795334` in the map (rename filed).  Flip: not READY (the rows above;
  *    .data/.sdata/.sbss contents equal, only tail padding differs).
  * SHAPES. `OSExecJump` flushes the instruction cache and branches with inline asm, under a scoped `#pragma scheduling off`
@@ -69,7 +68,6 @@
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "Runtime.PPCEABI.H/memset.h"
 
-#pragma opt_lifetimes off
 #pragma opt_loop_invariants off
 
 /* The exec parameter block's address in low memory, valid once it points into MEM1. */
@@ -117,12 +115,15 @@ BOOL OSExecPackArgs(OSExecArgPage* page, s32 argc, char** argv)
             strcpy((char*)cursor, str);
             *arg = (char*)(cursor - base);
         }
-        table = (u32*)(base + (((u32)(cursor - base)) & ~3)) - (count + 1);
+        cursor = base + (((u32)(cursor - base)) & ~3);
+        cursor -= sizeof(char*) * (count + 1);
+        table = (u32*)cursor;
         for (j = 0; j < count + 1; j++) {
             table[j] = (u32)argv[j];
         }
-        table[-1] = count;
-        args->argsOffset = (u32)(table - 1) - (u32)base;
+        cursor -= sizeof(u32);
+        *(u32*)cursor = count;
+        args->argsOffset = (u32)(cursor - base);
     }
     return TRUE;
 }
@@ -167,11 +168,11 @@ BOOL OSExecPackArgsWide(OSExecArgPage* page, s32 argc, char** argv)
 {
     u32 count;
     u32* table;
-    u8* cursor;
     u32 j;
     u8* base = (u8*)page;
     OSExecArgPage* args = (OSExecArgPage*)base;
     char* str;
+    u8* cursor;
     char** arg;
 
     memset(base, 0, sizeof(OSExecArgPage));
@@ -194,12 +195,15 @@ BOOL OSExecPackArgsWide(OSExecArgPage* page, s32 argc, char** argv)
                 *arg = (char*)(cursor - base);
             }
         }
-        table = (u32*)(base + (((u32)(cursor - base)) & ~3)) - (count + 1);
+        cursor = base + (((u32)(cursor - base)) & ~3);
+        cursor -= sizeof(char*) * (count + 1);
+        table = (u32*)cursor;
         for (j = 0; j < count + 1; j++) {
             table[j] = (u32)argv[j];
         }
-        table[-1] = count;
-        args->argsOffset = (u32)(table - 1) - (u32)base;
+        cursor -= sizeof(u32);
+        *(u32*)cursor = count;
+        args->argsOffset = (u32)(cursor - base);
     }
     return TRUE;
 }
@@ -283,6 +287,8 @@ typedef struct OSExecTmd {
         __OSReturnToMenuForError();                           \
     }
 
+#pragma push
+#pragma opt_lifetimes off
 /* 0x804CE2B0 (0x684): closes the running partition and opens the next one's IOS, then relaunches the title through ES. */
 void __OSLaunchNextFirmware(void)
 {
@@ -428,6 +434,7 @@ void __OSLaunchNextFirmware(void)
     }
     OS_EXEC_CHECK(1125)
 }
+#pragma pop
 
 /* 0x804CE940 (0xC8): launches the system menu (title 1-2) with its single ticket view and returns only on failure. */
 void __OSLaunchMenu(void)

@@ -33,9 +33,9 @@
  *            `lbz r3,4(r3)` by HbmKbList, HbmKbListBase and HbmKbToolbar, 0x8053658C by HbmKbTextWidget, HbmKbTextPanel and two
  *            more - so no single class owns the copy and the evidence does not say which TU's inline emitted it first): inline accessors of band classes
  *   (homebutton/hbm_text_panel.cpp's panel and three widget classes) emitted here first; their classes are not modelled.
- * RESIDUALS. HkbKeyboardBase::updateView (0x805366D0): the notification buffers sit at 0x9/0x8 (retail 0xc/0x8, event at 0x10 against
- *   our 0xc); no declaration order or scope moves them. The merged lamp call comes from `do { switch (..) {..default: continue;}
- *   sendEvent(); } while (0)`.
+ * SHAPES. The one-byte lamp and enter-key notification arguments are a `HkbFlagEvent` record (a struct local takes a
+ *   4-byte stack slot, where a bare `u8` packs after the event record).  updateView's merged lamp call comes from
+ *   `do { switch (..) {..default: continue;} sendEvent(); } while (0)`.
  * RESIDUALS. onPaneEvent: the one-shot shift toggle `bShift ^= 1` extracts and reinserts the bit where retail does `xori` +
  *   an unshifted `rlwimi` on the flag word; only a hand-written mask update reproduces it, which is not kept.
  * RESIDUALS. createKeys: the loop's counter, key,
@@ -1149,8 +1149,8 @@ void HkbKeyboardBase::onCommand(u32 command, u32 arg) {
 /* 0x805366D0 (0x208): Announces the case mode and the case/kana lamp state, then refreshes the enter key. */
 void HkbKeyboardBase::updateView() {
     HkbModeEvent ev;
-    u8 bCaseLamp;
-    u8 bKanaLamp;
+    HkbFlagEvent bCaseLamp;
+    HkbFlagEvent bKanaLamp;
     ev.mode = mKeyState.getMode();
     sendEvent(0x12, &ev);
     sendEvent(0x27, NULL);
@@ -1158,10 +1158,10 @@ void HkbKeyboardBase::updateView() {
         do {
             switch (mKeyState.getMode()) {
             case 1:
-                bCaseLamp = 1;
+                bCaseLamp.bOn = 1;
                 break;
             case 2:
-                bCaseLamp = 0;
+                bCaseLamp.bOn = 0;
                 break;
             default:
                 continue;
@@ -1172,10 +1172,10 @@ void HkbKeyboardBase::updateView() {
         do {
             switch (mKeyState.getKanaFrame()) {
             case 6:
-                bKanaLamp = 1;
+                bKanaLamp.bOn = 1;
                 break;
             case 7:
-                bKanaLamp = 0;
+                bKanaLamp.bOn = 0;
                 break;
             default:
                 continue;
@@ -1292,11 +1292,12 @@ void HkbKeyboardBase::updateEnterKey() {
     if (mpContext->v_0x098() == NULL || mpContext->v_0x098()->v_0x010() != 0) {
         switch (getLayoutType()) {
         case 0: {
-            u8 bEnable = 0;
+            HkbFlagEvent bEnable;
+            bEnable.bOn = 0;
             if (isHalfWidth() && (mKeyState.mFlags & 0xF) == 0) {
-                bEnable = 1;
+                bEnable.bOn = 1;
             } else {
-                bEnable = 0;
+                bEnable.bOn = 0;
             }
             sendEvent(0x14, &bEnable);
             break;
@@ -1486,8 +1487,8 @@ void HkbKeyboard::setHalfWidth(u32 bHalfWidth) {
 /* 0x80537B2C (0x320): Selects the layout table for the case mode and pushes the case and lamp state to the
  * keyboard. */
 void HkbKeyState::update() {
-    u8 bEnterKey;
-    u8 bLamp;
+    HkbFlagEvent bEnterKey;
+    HkbFlagEvent bLamp;
     if (mLayoutIndex != 0 || mpOwner->mbActive) {
         setMode(0);
     }
@@ -1499,18 +1500,18 @@ void HkbKeyState::update() {
     if (mbFullWidth == 0) {
         switch (mFlags & 0xF) {
         case 0:
-            bEnterKey = 1;
+            bEnterKey.bOn = 1;
             mpOwner->sendEvent(0x14, &bEnterKey);
             break;
         case 1:
-            bEnterKey = 0;
-            bLamp = 1;
+            bEnterKey.bOn = 0;
+            bLamp.bOn = 1;
             mpOwner->sendEvent(0x14, &bEnterKey);
             mpOwner->sendEvent(0x13, &bLamp);
             break;
         case 2:
-            bEnterKey = 0;
-            bLamp = 0;
+            bEnterKey.bOn = 0;
+            bLamp.bOn = 0;
             mpOwner->sendEvent(0x14, &bEnterKey);
             mpOwner->sendEvent(0x13, &bLamp);
             break;
@@ -1519,8 +1520,8 @@ void HkbKeyState::update() {
         switch (mFlags & 0xF) {
         case 0: {
             u32 kanaMode = mKanaFlags & 0xF;
-            bEnterKey = 0;
-            bLamp = 0;
+            bEnterKey.bOn = 0;
+            bLamp.bOn = 0;
             mpOwner->sendEvent(0x14, &bEnterKey);
             if (kanaMode & 4) {
                 mpOwner->sendEvent(0x30, &bLamp);
@@ -1535,8 +1536,8 @@ void HkbKeyState::update() {
             switch (kanaMode) {
             case 0:
             case 8:
-                bEnterKey = 0;
-                bLamp = 1;
+                bEnterKey.bOn = 0;
+                bLamp.bOn = 1;
                 mpOwner->sendEvent(0x14, &bEnterKey);
                 mpOwner->sendEvent(0x13, &bLamp);
                 break;
@@ -1544,8 +1545,8 @@ void HkbKeyState::update() {
             case 5:
             case 9:
             case 13:
-                bEnterKey = 0;
-                bLamp = 0;
+                bEnterKey.bOn = 0;
+                bLamp.bOn = 0;
                 mpOwner->sendEvent(0x14, &bEnterKey);
                 if (kanaMode & 4) {
                     mpOwner->sendEvent(0x2F, &bLamp);

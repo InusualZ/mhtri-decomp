@@ -23,10 +23,8 @@
  *    tails after `return 0` in the order 25, 27, 26, 11, 3, the parse status, 28, 29 (a `goto`-label layout), while
  *    the goto-free form emits 11, 3 and the status tail inside the loop (one extra `b` before the loop test, 716 B of
  *    712) and the outer tails in nesting order 29, 28, 26, 27, 25 (early `if`-returns score 77.28);
- *    `THPParseHuffmanTable` 0x804E19F0: register numbering and the slot of the `THPHuffCounts` cursor load
- *    (declaration orders were hill-climbed); `THPParseQuantTable` 0x804E1650: register numbering and the operand
- *    order of the scaled `fmul`/`fsubs` (declaration orders were hill-climbed).
- *    flipcheck: .text bytes differ (the three rows above).
+ *    `THPParseHuffmanTable` 0x804E19F0 and `THPParseQuantTable` 0x804E1650: register numbering only (declaration
+ *    orders were hill-climbed).  flipcheck: .text bytes differ (the three rows above).
  * SHAPES. `THPVideoDecode` returns the SDK's `s32` and keeps the parse status (a u8 return) in a `u16`: every case `continue`s on
  *    success and `break`s on a parse error to one `return result` after the switch (retail's shared `clrlwi r3,r3,24`);
  *    `done = 0` follows the cursor store so the 0 for `rowY` stays its own `li` (which aligns the 0xFF-skip loop as
@@ -37,9 +35,10 @@
  *    row register; `row += 16` keeps the unextended sum); `THPDecodeFrame512x448` tests `--restartCounter == 0` on
  *    the decremented value while 640x480 and AnySize re-read the field; `THPDecodeFrameAnySize` holds the width in a
  *    `u32` declared last; `THPBuildLookupTables` reads the six table selectors (scaled to table indices) into locals
- *    in DC0..AC2 order before the six stores; `THPParseHuffmanTable` sums the counts with a `u8` counter, walks the
- *    sixteen code lengths with one rolled loop (the compiler unrolls it by two), keeps a `u16` code index, and takes
- *    its `huffman` local just before that loop, and spells the table index `((selector & 0xF) << 1) + (selector >> 4)`;
+ *    in DC0..AC2 order before the six stores; the two table parsers follow the CC0 reconstruction in
+ *    yannicksuter/mscharged-decomp b843f01b0ba7, libs path src/RVL_SDK/thp/THPDec.c: a `u16 length` counted down in a
+ *    `for (;;)`, `THPParseHuffmanTable` building its tables through the three inline `THPHuffGenerate*` helpers, and
+ *    `THPParseQuantTable` as plain nested loops the compiler unrolls;
  *    `THPParseFrameHeader` stores the quantiser selector with `*cursor++`.
  */
 
@@ -279,124 +278,126 @@ u8 THPParseScanHeader(void)
 u8 THPParseQuantTable(void)
 {
     f32 raw[64];
-    u16 remaining;
+    u16 length;
+    u16 table;
     u16 i;
     u16 row;
-    u16 table;
-    u16 j;
-    s32 count;
-    f64 rowScale;
+    u16 col;
 
-    remaining = THP_READ_U16(THPState->cursor) - 2;
+    length = THP_READ_U16(THPState->cursor) - 2;
     THPState->cursor += 2;
-    do {
-        j = 0;
+    for (;;) {
         table = *THPState->cursor++;
-        for (count = 8; count != 0; count--) {
-            raw[THPZigzagTable[j + 0]] = (f32)*THPState->cursor++;
-            raw[THPZigzagTable[j + 1]] = (f32)*THPState->cursor++;
-            raw[THPZigzagTable[j + 2]] = (f32)*THPState->cursor++;
-            raw[THPZigzagTable[j + 3]] = (f32)*THPState->cursor++;
-            raw[THPZigzagTable[j + 4]] = (f32)*THPState->cursor++;
-            raw[THPZigzagTable[j + 5]] = (f32)*THPState->cursor++;
-            raw[THPZigzagTable[j + 6]] = (f32)*THPState->cursor++;
-            raw[THPZigzagTable[j + 7]] = (f32)*THPState->cursor++;
-            j += 8;
+        for (i = 0; i < 64; i++) {
+            raw[THPZigzagTable[i]] = (f32)*THPState->cursor++;
         }
         i = 0;
         for (row = 0; row < 8; row++) {
-            rowScale = THPAanScale[row];
-            THPState->quant[table][i] = THPAanScale[0] * ((f64)raw[i] * rowScale);
-            i++;
-            THPState->quant[table][i] = THPAanScale[1] * ((f64)raw[i] * rowScale);
-            i++;
-            THPState->quant[table][i] = THPAanScale[2] * ((f64)raw[i] * rowScale);
-            i++;
-            THPState->quant[table][i] = THPAanScale[3] * ((f64)raw[i] * rowScale);
-            i++;
-            THPState->quant[table][i] = THPAanScale[4] * ((f64)raw[i] * rowScale);
-            i++;
-            THPState->quant[table][i] = THPAanScale[5] * ((f64)raw[i] * rowScale);
-            i++;
-            THPState->quant[table][i] = THPAanScale[6] * ((f64)raw[i] * rowScale);
-            i++;
-            THPState->quant[table][i] = THPAanScale[7] * ((f64)raw[i] * rowScale);
-            i++;
+            for (col = 0; col < 8; col++) {
+                THPState->quant[table][i] = (f32)((f64)raw[i] * THPAanScale[row] * THPAanScale[col]);
+                i++;
+            }
         }
-        remaining -= 0x41;
-    } while (remaining != 0);
+        length = length - 65;
+        if (length == 0) {
+            break;
+        }
+    }
     return 0;
 }
 
 #pragma push
 #pragma opt_unroll_loops off
+static inline void THPHuffGenerateSizeTable(void)
+{
+    s32 p;
+    s32 l;
+    s32 i;
+
+    p = 0;
+    for (l = 1; l <= 16; l++) {
+        i = (s32)THPHuffCounts[l - 1];
+        while (i--) {
+            THPHuffSizes[p++] = (u8)l;
+        }
+    }
+    THPHuffSizes[p] = 0;
+}
+
+static inline void THPHuffGenerateCodeTable(void)
+{
+    u8 si;
+    u16 p;
+    u16 code;
+
+    p = 0;
+    code = 0;
+    si = THPHuffSizes[0];
+    while (THPHuffSizes[p]) {
+        while (THPHuffSizes[p] == si) {
+            ((u16*)THPHuffCodes)[p++] = code;
+            code++;
+        }
+        code <<= 1;
+        si++;
+    }
+}
+
+static inline void THPHuffGenerateDecoderTables(u8 tabIndex)
+{
+    s32 p;
+    s32 l;
+    THPHuffTable* h;
+
+    p = 0;
+    h = &THPState->huffman[tabIndex];
+    for (l = 1; l <= 16; l++) {
+        if (THPHuffCounts[l - 1]) {
+            h->valueOffset[l] = p - ((u16*)THPHuffCodes)[p];
+            p += THPHuffCounts[l - 1];
+            h->maxCode[l] = ((u16*)THPHuffCodes)[p - 1];
+        } else {
+            h->maxCode[l] = -1;
+            h->valueOffset[l] = -1;
+        }
+    }
+    h->maxCode[17] = 0xFFFFF;
+}
+
 u8 THPParseHuffmanTable(void)
 {
-    u8 selector;
-    u16 total;
-    u16 remaining;
-    u8 table;
-    s32 count;
-    s32 k;
-    s32 length;
-    u8 sizeValue;
-    u16 codeIndex;
-    u16 code;
-    s32 j;
-    s32 l;
-    THPHuffTable* huffman;
+    u8 t_class;
+    u8 id;
     u8 i;
+    u8 table;
+    u16 length;
+    u16 total;
 
     THPHuffSizes = THPWorkEnd;
     THPHuffCodes = THPWorkEnd + 0x101;
-    remaining = THP_READ_U16(THPState->cursor) - 2;
+    length = THP_READ_U16(THPState->cursor) - 2;
     THPState->cursor += 2;
-    do {
-        selector = *THPState->cursor++;
-        table = ((selector & 0xF) << 1) + (selector >> 4);
+    for (;;) {
+        i = *THPState->cursor++;
+        id = (u8)(i & 15);
+        t_class = (u8)(i >> 4);
         THPHuffCounts = THPState->cursor;
+        table = (u8)((id << 1) + t_class);
         total = 0;
         for (i = 0; i < 16; i++) {
             total += *THPState->cursor++;
         }
         THPState->huffman[table].symbols = THPState->cursor;
         THPState->cursor += total;
-        k = 0;
-        for (length = 1; length <= 16; length++) {
-            count = THPHuffCounts[length - 1];
-            for (; count != 0; count--) {
-                THPHuffSizes[k++] = length;
-            }
-        }
-        THPHuffSizes[k] = 0;
-        codeIndex = 0;
-        code = 0;
-        sizeValue = THPHuffSizes[0];
-        while (THPHuffSizes[codeIndex] != 0) {
-            while (sizeValue == THPHuffSizes[codeIndex]) {
-                ((u16*)THPHuffCodes)[codeIndex] = code;
-                codeIndex++;
-                code++;
-            }
-            code = (code * 2) & 0xFFFE;
-            sizeValue++;
-        }
-        huffman = &THPState->huffman[table];
-        j = 0;
-        for (l = 1; l <= 16; l++) {
-            if (THPHuffCounts[l - 1] != 0) {
-                huffman->valueOffset[l] = j - ((u16*)THPHuffCodes)[j];
-                j += THPHuffCounts[l - 1];
-                huffman->maxCode[l] = ((u16*)THPHuffCodes)[j - 1];
-            } else {
-                huffman->maxCode[l] = -1;
-                huffman->valueOffset[l] = -1;
-            }
-        }
-        huffman->maxCode[17] = 0xFFFFF;
-        remaining = remaining - (total + 0x11);
+        THPHuffGenerateSizeTable();
+        THPHuffGenerateCodeTable();
+        THPHuffGenerateDecoderTables(table);
         THPState->tableMask = THPState->tableMask | (1 << table);
-    } while (remaining != 0);
+        length = length - (17 + total);
+        if (length == 0) {
+            break;
+        }
+    }
     return 0;
 }
 #pragma pop

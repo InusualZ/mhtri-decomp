@@ -34,6 +34,8 @@
  * RESIDUALS. mwcc-debugger dump, `NHTTPi_findHeaderField`: regsim 6/6 callee-saved, 5/5 volatile (EXACT) (the
  *            Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 6: retail
  *            `mr r29, r5` vs ours `mr r28, r4`
+ * SHAPES. `NHTTPi_SocSend` takes the request as `const` (the signature of the CC0 reconstruction ACreTeam/cf-decomp
+ *   ecef279ab1d5, lib/RevoEX/src/nhttp/NHTTP_socket_RVL.c): the handle load then lands before the register save.
  */
 
 #include "NHTTP/d_nhttp.h"
@@ -744,7 +746,7 @@ s32 NHTTPi_SocSend_sub(s32 fd, u8* buf, s32 length, s32 flags) {
 
 /* Send `length` bytes through SSL when the request holds a context, through the aligned SO send
  * otherwise, mapping a failure the way `NHTTPi_SocRecv` does. */
-s32 NHTTPi_SocSend(NHTTPRequest* request, s32 fd, u8* buf, s32 length, s32 flags) {
+s32 NHTTPi_SocSend(const NHTTPRequest* request, s32 fd, u8* buf, s32 length, s32 flags) {
     s32 result;
 
     if (request->sslHandle > 0) {
