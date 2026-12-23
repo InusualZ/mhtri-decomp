@@ -44,12 +44,11 @@
  *  - `lb_city_select_draw`: retail's state 8 branches back to state 5's own entry (`bne` to the case-5 block, past the
  *    compare chain).  Without a case label inside a loop (rule 8) the source re-dispatches (`state = 5; continue;`
  *    around the switch): `li r3,5 ; b <dispatch>`, and the frontend hoists the `lobby_w.state` load into the loop's
- *    preheader (dump 03, block B1), so the switch compares r3 and case 5 reads the hoisted r0; `#pragma
+ *    preheader (dump 03, block B1), so the switch compares r3 and case 8 reads the hoisted r0; `#pragma
  *    optimization_level 4` over the function and `state` declared before `work` keep `work` in r31.  The case-in-loop spelling 99.08; case 5's
  *    body repeated in case 8 87.0; `case 5: case 8:` with a state test 70.2.
- *  - `lb_city_select_draw`: case 3's steps 3/4 range test is `subi`+`cmplwi` in retail, `cmpwi 3 ; blt ; cmpwi 4`
- *    in ours (one instruction); `case 4: case 3:`, a `default:` range test and `(u8)`/`(s32)`/`(u32)` switch
- *    operands do not move it.
+ *    Case 8's early search guard scores 97.8736% (was 97.8697%). The re-dispatch still adds a state assignment
+ *    and a branch. The function is 0x420 bytes against retail's 0x414.
  *  - `place_model_release`, `place_model_load`: retail keeps `index * 0x174` in a saved register across the calls and
  *    stores through `work + offset` (`stwx`), plus a `mr r6,r30` copy of the slot pointer; not reproduced by an
  *    inline member (no change), a block-local slot pointer, a byte-offset pointer or a global-based store.
@@ -1666,22 +1665,21 @@ void lb_city_select_draw(void) {
             lb_city_timer_draw(work);
             break;
         case 8:
-            if (work->step_0x001 == 0 || work->step_0x001 >= 3 || lobby_w.state_0x000 == 37) {
-                if (work->step_0x001 == 3) {
-                    if (work->server_type_0x003 == 3) {
-                        lb_community_list_ex_draw(work, 1);
-                    } else {
-                        lb_community_list_draw(work, 1);
-                    }
-                }
-                if (work->server_type_0x003 == 3 && work->step_0x001 == 3 && work->sub_0x002 == 1) {
-                    put_message((s8*)jump_err_msg_str->msg_0x08, 20, 0xC0C0C0FF);
-                }
-                break;
+            if (work->step_0x001 > 0 && work->step_0x001 < 3 && lobby_w.state_0x000 != 37) {
+                state = 5;
+                continue;
             }
-            /* the search steps redraw the search dialog: re-dispatch as state 5 */
-            state = 5;
-            continue;
+            if (work->step_0x001 == 3) {
+                if (work->server_type_0x003 == 3) {
+                    lb_community_list_ex_draw(work, 1);
+                } else {
+                    lb_community_list_draw(work, 1);
+                }
+            }
+            if (work->server_type_0x003 == 3 && work->step_0x001 == 3 && work->sub_0x002 == 1) {
+                put_message((s8*)jump_err_msg_str->msg_0x08, 20, 0xC0C0C0FF);
+            }
+            break;
         case 13:
             put_message((s8*)LbStr(3, 0x1F6), 18, -1);
             break;
