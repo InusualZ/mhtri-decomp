@@ -542,7 +542,7 @@ size_bytes,unit,function,match_percent,address
 988,Pl/pl_coll,coll_wall_slide,99.7571,0x8029208C
 992,Network/PatInterface,handleNetworkState2Binary,88.4718,0x803FF994
 996,enemy/em_kind,fn_8013BE60,98.7349,0x8013BE60
-1004,enemy/em_model,em_roster_spare_draw,97.004,0x803BA1B4
+1004,enemy/em_model,em_roster_spare_draw,99.4024,0x803BA1B4
 1020,DWCi/gt2Message,gti2ReceiveMessages,98.451,0x805104B0
 1028,lobby/lb_pane_ui,lb_color_pane_step,99.9611,0x801F39E8
 1040,lobby/lb_pane_ui,lb_dye_pane_step,98.6731,0x801F4804
@@ -570,13 +570,12 @@ size_bytes,unit,function,match_percent,address
 1296,quest/quest_entry,quest_monsters_spawn,98.7654,0x803AE424
 1300,DWCi/natneg,DWCi_natNegTickSocket,99.9569,0x80513690
 1304,homebutton/hbm_kb_event,enter__16HkbKbStateClosedFv,97.2577,0x805638D4
-1312,fn_80056F24,glare_filter_capture,98.5579,0x800572F0
+1312,fn_80056F24,glare_filter_capture,98.6585,0x800572F0
 1316,AX/AXFXReverbHiExp,AXFXReverbHiExpCallback,97.3252,0x80475200
 1328,WUD/wud,WUDiLoadWiiFitSaveData,98.9096,0x804FC290
 1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,99.6084,0x8054D0AC
 1332,VI/i2c,__VISendI2CData,98.7988,0x804E95A0
 1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.5804,0x80471E50
-1364,OS/OS,OSInit,99.9707,0x804CA9C0
 1380,DSPADPCM/dspadpcm,refineAdpcmCodebook,97.113,0x80473070
 1384,homebutton/hkb_textbox,DrawSelf__Q34nw4r3lyt7TextBoxFRCQ34nw4r3lyt8DrawInfo,99.841,0x8052CE98
 1388,homebutton/hbm_text_panel,hbmPanelHitTest,92.6888,0x80547D00
@@ -586,7 +585,6 @@ size_bytes,unit,function,match_percent,address
 1452,lobby/lb_equip_page,pl_rig_kind0_pose,99.876,0x80227354
 1460,AX/AXFXReverbStdExp,AXFXReverbStdExpCallback,96.9315,0x80476120
 1476,lobby/lb_quest_screen,quest_area_spawn_apply,97.8049,0x803A8128
-1484,KPAD/kpad,calc_dpd_variable,99.973,0x804BEAE0
 1484,quest/arenatask,arena_task,98.0701,0x804463C4
 1512,lobby/lb_npc,fn_8020623C,98.7116,0x8020623C
 1572,menu/menu_placeinfo,placeinfo_world_draw,99.9618,0x8043BA38

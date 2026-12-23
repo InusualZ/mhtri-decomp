@@ -14,12 +14,10 @@
  *    `__OSGetIOSRev` fills), `InquiryDriveInfo`/`InquiryCommandBlock` (the two halves of the former 0x50-byte .bss row),
  *    `AppGamename`, `DefaultGamename`, `OSBootInfo`/`OSBootInfo2` (the blocks at 0x80000000 and *0x800000F4),
  *    `OSRebootParams.arenaLimit`/`arenaResume`, `BI2DebugFlagHolder`, `AreWeInitialized`, the `OS_*` low-memory macros.
- * RESIDUALS. `OSInit` (0x554 B): the split target annotates the arena-low default 0x80004000 with `_f_init`
- *    relocations at +0x108 and +0x17C. The C constant preserves the shared upper-half load for the preceding
- *    low-memory read. Using the linker symbol emits a second upper-half load.
- *    `OSExceptionInit`: the integrator size and the jump size share r21 in the target (compiler temporaries coloured
+ * RESIDUALS. `OSExceptionInit`: the integrator size and the jump size share r21 in the target (compiler temporaries coloured
  *    last); here they are locals coloured among the others (one shared local, inline expressions and declaration order
  *    measured no better).  Flip: not READY, the above.
+ * SHAPES. `OSInit`'s arena-low default is the constant 0x80004000 (config.yml blocks dtk's `_f_init` relocation).
  * SHAPES. the exception vector, FPR/PS init, default handler and debugger entries are `asm` functions with `nofralloc`;
  *    `ClearRange` is an inline helper whose arguments evaluate right to left and which picks its flush start with a
  *    ternary (an if/else swaps the size and flush-start registers); `ClearArena`/`ClearMEM2Arena` are

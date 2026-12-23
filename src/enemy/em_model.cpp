@@ -36,9 +36,9 @@
  *    shape of inline helpers' argument copies (a max helper and a scale/clamp helper); `dont_inline` (needed for the
  *    out-of-line ResMat/ResMatChan copies) keeps any helper out of line, so the copies are written as blocks over s32
  *    channels; its two colour words sit at 0x18/0x14 (ours 0x20/0x1C);
- *  - `em_roster_spare_draw`: retail keeps `rec` in r29 and `place`/`num` in r28; ours swaps them. The first
- *    kind weight is loaded directly into `total` (retail loads it through r0), and the scan's pointer and
- *    accumulator use different volatile registers. The missing move leaves 1000 of 1004 bytes.
+ *  - `em_roster_spare_draw` (99.40%): retail keeps the kind array's base in r3 and the selected kind in r30; ours
+ *    uses r30 for both, which also moves the scan's volatile registers. A separate caller local for the base, a
+ *    `const` view and the declaration orders leave it.
  *  - `em_pop_work_alloc`: the 0x11200 and 0x80 constants and the table walk take swapped saved registers;
  *  - `em_pop_rec_step`: keeping step 2's spring exit at its retail position raises the match from 97.63% to 98.79%.
  *    The spring exit stores through r3 (retail r31), and three later branches share a second copy of the exit
@@ -47,8 +47,10 @@
  *    and this unit truncates it (`clrlwi` before the store), so its leaf header returns s32 (request enemy-em-model#1);
  *  - the out-of-line nw4r copies `dont_inline` produces (ResMat/ResMatChan copy ctors, the ResMat/ResMdl assignments,
  *    ICalcWorldCallback's dtor) are weak definitions in this object that the target's object does not carry.
- * SHAPES. `em_roster_spare_draw` keeps a local spare record pointer for the placement count, restoring retail's
- *   initial load order. Switching on the first point load removes a reload and brings the score to 97.00%.
+ * SHAPES. `em_roster_spare_draw` takes the placement, the weight total and the kind scan from three inline helpers:
+ *   the placement helper's `place = ...; place += index;` gives retail's saved registers, the total's loop (unrolled)
+ *   retail's `mr` after the first weight, and the scan's walked `kind` pointer its induction copy.
+ *   It keeps a local spare record pointer for the placement count (retail's initial load order; no reload of the first point).
  *   It hands `VEC3::operator=` the spare placement's `_VEC3` as a `static_cast<const VEC3&>`
  *   (a record that adds no data to its base): the other spellings measure worse - `VEC3(place->pos_0x04)` builds a
  *   temporary through the converting constructor (93.34 %, +24 B), a `VEC3`-typed `EmPopSparePlace::pos_0x04` makes
@@ -717,6 +719,41 @@ u32 em_roster_sub_record_clear(EmPopSubRec* rec) {
     return (u32)memset(rec, 0, sizeof(EmPopSubRec));
 }
 
+/* The placement at `index` of a spare record. */
+static inline EmPopSparePlace* em_spare_place_get(EmPopSpare* spare, s32 index) {
+    EmPopSparePlace* place = spare->places_0x004;
+    place += index;
+    return place;
+}
+
+/* The index of the kind that holds the weighted draw `roll`; 8 when none does. */
+static inline s32 em_spare_kind_index(const EmPopSpareKind* kinds, s32 roll) {
+    const EmPopSpareKind* kind = kinds;
+    s32 acc = 0;
+    s32 i;
+    for (i = 0; i < 8; i++, kind++) {
+        if (kind->valid_0x07 != 0) {
+            acc += kind->weight_0x00;
+            if (roll <= acc) {
+                break;
+            }
+        }
+    }
+    return i;
+}
+
+/* The summed weight of the kinds in use. */
+static inline s32 em_spare_weight_total(const EmPopSpareKind* kinds) {
+    s32 total = 0;
+    s32 i;
+    for (i = 0; i < 8; i++) {
+        if (kinds[i].valid_0x07 != 0) {
+            total += kinds[i].weight_0x00;
+        }
+    }
+    return total;
+}
+
 /* Draws the record's placement and kind from its spare record, by count and by weight; returns 1 when one was
  * drawn. */
 #pragma push
@@ -727,11 +764,10 @@ u32 em_roster_spare_draw(EmPopRec* rec) {
     u8 map;
     s32 num;
     s32 total;
-    EmPopSparePlace* place;
     s32 roll;
     s32 i;
-    s32 acc;
     EmPopSpareKind* kind;
+    EmPopSparePlace* place;
     u16 model;
 
     if (rec->spare_0x1E8 != NULL) {
@@ -764,45 +800,12 @@ u32 em_roster_spare_draw(EmPopRec* rec) {
         }
         if (num != 0) {
             roll = ran_suu(0) % num;
-            place = rec->spare_0x1E8->places_0x004;
-            place += roll;
-            total = 0;
-            if (rec->spare_0x1E8->kinds_0x124[0].valid_0x07 != 0) {
-                total = rec->spare_0x1E8->kinds_0x124[0].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[1].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[1].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[2].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[2].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[3].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[3].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[4].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[4].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[5].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[5].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[6].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[6].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[7].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[7].weight_0x00;
-            }
+            place = em_spare_place_get(rec->spare_0x1E8, roll);
+            total = em_spare_weight_total(rec->spare_0x1E8->kinds_0x124);
             if (total != 0) {
                 roll = ran_suu(0) % total;
                 kind = rec->spare_0x1E8->kinds_0x124;
-                acc = 0;
-                for (i = 0; i < 8; i++) {
-                    if (kind[i].valid_0x07 != 0) {
-                        acc += kind[i].weight_0x00;
-                        if (roll <= acc) {
-                            break;
-                        }
-                    }
-                }
+                i = em_spare_kind_index(kind, roll);
                 if (i < 8) {
                     kind = &kind[i];
                     rec->aim_0x1D0 = static_cast<const nw4r::math::VEC3&>(place->pos_0x04);
