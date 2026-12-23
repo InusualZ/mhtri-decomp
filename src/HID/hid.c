@@ -18,10 +18,10 @@
  *    functions; the keyboard unit's state starts at 0x80795A08, first read by 0x80528890.
  * RESIDUALS. all 44 rows have a body; `hid_set_suspend` (0x805273E0): retail schedules the `li r4,1` ioctl number
  *    before the callback's `addi r9` in both calls (argument types, casts and `sizeof` were measured).
- *    `hid_device_manage_change` (0x80528080): the unrolled stale-marking loop keeps the counter in r4 and the device
- *    pointer in r5 where ours swaps them (declaration order, index/pointer walks and the counter type were measured).
- *    flipcheck blockers: the two rows above and trailing .data/.sbss/.sdata padding the object does not emit.
- * SHAPES. `#pragma dont_inline on` brackets the rows from `hid_set_suspend` to `hid_end` (the target calls them
+ *    flipcheck blockers: the row above and trailing .data/.sbss/.sdata padding the object does not emit.
+ * SHAPES. `hid_device_manage_change`'s stale-marking loop walks a separate `slot` pointer, advanced before the
+ *    counter (`slot++, i++`), which gives retail's counter/pointer registers.
+ *    `#pragma dont_inline on` brackets the rows from `hid_set_suspend` to `hid_end` (the target calls them
  *    where the compiler would otherwise expand them) and is reset before `hid_interface_free`, which the pool
  *    initialisers do expand; the init and end callbacks are called with (result, arg) and the error mapping is the
  *    branch-free `(status == -8) ? -5 : -4`; thunks forward with `s32` parameters (no `extsh`).
@@ -718,10 +718,11 @@ void hid_device_manage_change(HIDChangeEntry* entry)
     u32 length = entry->length;
     HIDDevice* device;
     int i;
+    HIDDevice* slot = devices;
 
-    for (i = 0; i < HID_DEVICES; i++) {
-        if (devices[i].state == HID_DEVICE_PRESENT) {
-            devices[i].state = HID_DEVICE_STALE;
+    for (i = 0; i < HID_DEVICES; slot++, i++) {
+        if (slot->state == HID_DEVICE_PRESENT) {
+            slot->state = HID_DEVICE_STALE;
         }
     }
     while (length != -1) {

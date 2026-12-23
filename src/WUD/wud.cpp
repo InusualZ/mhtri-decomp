@@ -64,7 +64,7 @@
  *   interrupt guard, and saved-register assignment also differ.
  *   `__wudClearControlBlock`: the target's node cursor starts at `wudCB` with the field offset in the displacement.
  *   `WUDiSearchCallback`, `RemovePatchCallback`, `WUDiPatchWriteCallback`, `__wudAppendRuntimePatch`,
- *   `WUDiInsertDeviceNode`, `WUDiDeleteAllLinkKeys`, `WUDiVendorEventCallback`,
+ *   `WUDiDeleteAllLinkKeys`, `WUDiVendorEventCallback`,
  *   `WUDiSyncRegisterDevice`: load scheduling and callee-saved register assignment (the
  *   declaration orders of the rows that have a declaration block are measured).
  *   `WUDiMove*` (the `device` parameter and the index swap r29/r31), `WUDiSyncCheck*`, `WUDiSyncDone`,
@@ -97,7 +97,7 @@
  *            5 EXACT; first divergence insn 11: retail `li r29, 0x0` vs ours `li r31, 0x0`; the plan wants the
  *            strength-reduced offset (`li r62,0`) as a named local between `found` and `cb`; apply-local refuses it (not an
  *            addi of a local) and every declaration permutation measured no better
- * SHAPES. `WUDiInsertWbcNode` takes `&wbcNodes[i].next` into a `nextp` local in each unlink arm and reads and writes the
+ * SHAPES. `WUDiInsertWbcNode` and `WUDiInsertDeviceNode` take `&...Nodes[i].next` into a `nextp` local in each unlink arm and read and write the
  *   link through it (retail's `lwzu` and the shared `0(r5)` accesses).
  * SHAPES. The inline `wudGetDeviceByIndex` declares `device` before `cb`, which moves the registers of its callers (`WUDiSyncCheckSearch` among them) toward retail.
  * SHAPES. The four list-move bodies (`WUDiMoveDeviceToHead`/`ToTail`, `WUDiMoveWbcToHead`/`ToTail`) declare `node`
@@ -2725,6 +2725,7 @@ void WUDiInsertDeviceNode(WUDDevice* device)
     s32 i;
     u32 level;
     WUDDevice* other;
+    WUDDeviceNode** nextp;
 
     level = OSDisableInterrupts();
     for (i = 0; i < 10; i++) {
@@ -2744,19 +2745,21 @@ void WUDiInsertDeviceNode(WUDDevice* device)
                         if (cur == head->next) {
                             break;
                         }
-                        cb->deviceHead = cb->deviceNodes[i].next;
+                        nextp = &cb->deviceNodes[i].next;
+                        cb->deviceHead = *nextp;
                     } else {
-                        cb->deviceNodes[i].prev->next = cb->deviceNodes[i].next;
+                        nextp = &cb->deviceNodes[i].next;
+                        cb->deviceNodes[i].prev->next = *nextp;
                     }
-                    cb->deviceNodes[i].next->prev = cb->deviceNodes[i].prev;
+                    (*nextp)->prev = cb->deviceNodes[i].prev;
                     if (cur != cb->deviceHead) {
                         cb->deviceNodes[i].prev = cur->prev;
-                        cb->deviceNodes[i].next = cur;
+                        *nextp = cur;
                         cur->prev->next = node;
                         cur->prev = node;
                     } else {
                         cb->deviceNodes[i].prev = cur;
-                        cb->deviceNodes[i].next = cur->next;
+                        *nextp = cur->next;
                         cur->next->prev = node;
                         cur->next = node;
                     }

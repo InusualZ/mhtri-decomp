@@ -15,10 +15,11 @@
  *    (0x804B5FA0) are GUESS names taken from their bodies and from the arguments this unit passes.
  * RESIDUALS. `DrawFatalText`: the target's line break and line-full paths jump straight back to the line test (a jump into
  *    the loop head, the shape of a `goto`), while the conformant `for(;;)` + `while` + after-loop `*str == 0` re-test costs
- *    8 bytes (0x330 vs 0x328); the pixel store is `stbux` where the target uses `stbx` plus a separate pointer, the
- *    `color.r * texel * 239` multiplies are scheduled in the other order (any association measures the same), and the pixel
+ *    8 bytes (0x334 vs 0x328), and the pixel
  *    loop's counters take other volatile registers. The .bss run is 0xC short of the claim (link padding) and the format
  *    string is an anonymous .sdata word here, not `s_fatalFormat`.
+ * NAMES (source). `DrawFatalText`'s parameter types and pixel loop follow `ScreenReport` in
+ *    github.com/doldecomp/forecast (CC0) @ 92a5782ad2ff `src/revolution/OS/OSFatal.c`.
  * SHAPES. the RGB to YCbCr conversion (ITU-R BT.601 coefficients) is an inline helper expanded for the background and
  *    the text colour, and its results are passed straight to the frame fill and the text drawer (named `GXColor` locals
  *    swap the two argument-copy stack slots); the frame fill is the inline helper `FillFrame` (written in place, its
@@ -88,7 +89,7 @@ static inline void WaitRetraces(s32 count) {
 }
 
 /* 0x804CF350 (0x328): draws `str` at (`x`, `y`) of the YCbCr framebuffer `fb`, line by line, with `color`. */
-static void DrawFatalText(u8* fb, s32 width, s32 height, GXColor color, s32 x, s32 y, u16 leading, const char* str) {
+static void DrawFatalText(u8* fb, u16 width, u16 height, GXColor color, s32 x, s32 y, u32 leading, const char* str) {
     u32 glyph[72];
     s32 glyphWidth;
     s32 limit = height - 24;
@@ -127,13 +128,15 @@ static void DrawFatalText(u8* fb, s32 width, s32 height, GXColor color, s32 x, s
                 u32* line = &glyph[(row & 7) + (row >> 3) * 24];
 
                 for (col = 0; col < 24; col++) {
-                    s32 texel = (line[(col >> 3) * 8] >> ((7 - (col & 7)) * 4)) & 0xF;
+                    u8 texel = (line[(col >> 3) * 8] >> ((7 - (col & 7)) * 4)) & 0xF;
 
                     if (texel != 0) {
-                        u8* pixel = dst + (col + row * width) * 2;
+                        u32 at = col + width * row;
+                        u8* pixel = dst + at * 2;
 
-                        pixel[0] = color.r * texel * 239 / 255 / 15 + 16;
-                        if ((cx + col) & 1) {
+                        texel = ((color.r * (texel * 0xEF)) / 255) / 15 + 16;
+                        pixel[0] = texel;
+                        if ((cx + col) % 2 != 0) {
                             pixel[-1] = color.g;
                             pixel[1] = color.b;
                         } else {

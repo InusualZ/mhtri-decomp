@@ -27,9 +27,10 @@
  * RESIDUALS. Register allocation only: `SOGetSockName` /
  *   `SOGetPeerName` (the `NETMemCpy` argument moves ordered `r4`, `r5`, `r3` in retail; three spellings of the
  *   copy measured identical), `RecvFrom`, `SendTo`,
- *   `SOGetInterfaceOpt` (parameter registers swapped), `RecvFrom` / `SendTo` (the parameters sit two / one
+ *   `RecvFrom` / `SendTo` (the parameters sit two / one
  *   registers lower than retail's r25-r30; a pairwise declaration-order search on `RecvFrom` measured identical).
- * SHAPES. `RecvFrom` names the argument record (`args = &block->args`), which is what makes retail address the
+ * SHAPES. `SOGetInterfaceOpt` stores `level`/`option` through `block->request` before taking the `request` pointer.
+ *    `RecvFrom` names the argument record (`args = &block->args`), which is what makes retail address the
  *   peer-address bytes from it (`addi r21,r4,0x20`) and save from r21; its copy-back length is
  *   `from->len > address[0] ? (u32)address[0] : (u32)from->len` (u8 arms add a `clrlwi`).
  * RESIDUALS. mwcc-debugger dump, `SOGetPeerName`: regsim 4/4 callee-saved, 2/2 volatile (EXACT, colouring is not the
@@ -843,10 +844,10 @@ s32 SOGetInterfaceOpt(struct SOInterface* iface, s32 level, s32 option, void* va
             if (block == NULL) {
                 result = -49;
             } else {
+                block->request[0] = level;
+                block->request[1] = option;
                 request = block->request;
-                request[0] = level;
                 answerLength = &request[8];
-                request[1] = option;
                 answer = (u8*)&answerLength[8];
                 *answerLength = length == NULL || *length < 0 ? 0 : *length;
                 block->vectors[0].base = request;

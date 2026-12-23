@@ -59,6 +59,8 @@
  *   The data sections otherwise differ only in their aligned tails.
  * SHAPES. `wpadQueueWriteData` copies its `addr` parameter into the report itself, with no local copy of it (retail
  *   stores the address after the builder's other stores; `WPADControlDpd` 99.26 -> 99.90).
+ * SHAPES. `wpadSamplingFiber` sends its keep-alive through the inline `wpadSendKeepAlive` (name is a GUESS), which
+ *    moves the command's stack copy closer to retail's order.
  * SHAPES. A command is a local `WPADCommand` passed by value to an inline push (`wpadQueuePush`): the 0x30-byte stack copy
  *   and the `memset` + `memcpy` into the ring are the by-value parameter.  The frame says where the command was built: one
  *   built in the function's own body lies above its copy, one built inside an inline builder (`wpadQueueLed`,
@@ -995,6 +997,18 @@ static inline BOOL wpadReconnectPending(void)
 
 /* The periodic sampling work: starts the stack, follows the system settings, sends one queued command per channel
  * and samples every connected remote. */
+static inline void wpadSendKeepAlive(s32 chan)
+{
+    WPADCommand cmd;
+
+    cmd.reportId = 0x10;
+    cmd.length = 1;
+    wpadCBTable[chan]->motorDirty = 0;
+    cmd.data[0] = 0;
+    cmd.callback = NULL;
+    wpadSendCommand(chan, cmd);
+}
+
 void wpadSamplingFiber(void)
 {
     s32 status;
@@ -1085,14 +1099,7 @@ void wpadSamplingFiber(void)
                 if ((sentAux | sent) == TRUE || wpadQueueCount(&wpadCBTable[chan]->cmdQueue) > 0) {
                     wpadCBTable[chan]->motorDirty = 0;
                 } else if (wpadChanStateB[chan] == 5) {
-                    WPADCommand cmd;
-
-                    cmd.reportId = 0x10;
-                    cmd.length = 1;
-                    wpadCBTable[chan]->motorDirty = 0;
-                    cmd.data[0] = 0;
-                    cmd.callback = NULL;
-                    wpadSendCommand(chan, cmd);
+                    wpadSendKeepAlive(chan);
                 }
                 wpadChanStateB[chan] = (wpadCBTable[chan]->motorDirty != 0) ? wpadChanStateB[chan] + 1 : 0;
                 wpadPollSample(chan);

@@ -392,9 +392,9 @@ s32 PMICInit(u8* work, s32 size)
             OSInitThreadQueue(&PMICSyncQueue);
             base = (u8*)(((u32)work + 0x1F) & ~0x1F);
             PMICControlBuffer = base;
+            PMICChunkBuffer = base + 0x20;
             PMICCaptureIso[0] = (USBIsoRequest*)(base + 0x420);
             capData0 = base + 0x440;
-            PMICChunkBuffer = base + 0x20;
             capSizes0 = capData0 + 0x100;
             ((USBIsoRequest*)(base + 0x420))->packetCount = 8;
             capIso1 = capSizes0 + 0x20;
