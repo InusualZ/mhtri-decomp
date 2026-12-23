@@ -549,7 +549,6 @@ size_bytes,unit,function,match_percent,address
 1144,menu/multi_result,lobby_flow_boot_step,88.493,0x803A168C
 1148,g3d/g3d_scnmdlsmpl,SetAnmObj__Q34nw4r3g3d12ScnMdlSimpleFPQ34nw4r3g3d6AnmObjQ44nw4r3g3d12ScnMdlSimple10AnmObjType,92.2753,0x80080064
 1160,homebutton/hkb_cellphone,create__18HkbCellphoneKeypadFP12MEMAllocator,99.8966,0x8053F7BC
-1160,lobby/fn_801E7530,lb_hunt_info_draw,99.6552,0x801E843C
 1172,WPAD/WPADHIDParser,wpadDecodeDpd,98.8157,0x804F5050
 1192,Network/NetworkSessionStable,send__20NetworkSessionStableFScll,99.4799,0x803D2A9C
 1204,OS/OSPlayRecord,PlayRecordCallback,98.3056,0x804D5E10
