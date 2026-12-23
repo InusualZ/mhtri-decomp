@@ -59,9 +59,9 @@
  *    `u8` closed/hidden flags, a shared `layer` local, a `PatLayerData` reference or pointer local in the loop and
  *    `opt_pointer_analysis`/`opt_load_deletion` off change nothing; indexing `row[i]` measures lower). The
  *    callee-saved colouring is one apart (`data` r25/retail r26, `count` r26/r27): `regsim search`
- *    reaches 19/23 webs only by naming the community loop's copied counter and reordering ~50 case locals, and a
- *    block-local counter alone costs 7.8 B. A second search also reaches 19/23 by naming the community session
- *    array base and reordering locals. In the community reply, retail addresses the entries at +4 and the sessions
+ *    reached 19/23 webs by naming the community loop's copied counter and reordering ~50 case locals. A
+ *    case-local member index gives the community reply its retail index and row registers (r20/r21). A second search
+ *    reaches 19/23 by naming the session array base and reordering locals. Retail addresses the entries at +4 and the sessions
  *    at +0x15E4 relative to the member table. Naming the table restores the entry and valid-byte offsets. The
  *    session base still differs. Embedding NetFriendRoster here also changes the matching NetCommunityRec destructor.
  * SHAPES. The definitions follow the retail `.text` order.  Retail emits the request records' members right after
@@ -5558,13 +5558,14 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
             if (row->memberCount_000 > 100) {
                 row->memberCount_000 = 100;
             }
-            for (j = 0; j < row->memberCount_000; member++, j++) {
-                importFriendRec(&members->entries_0x004[j], member->userId_000, member->name_008);
-                unpackLayerSettings((NetLayerSettings*)&community->memberSessions_0x1700[j],
+            s32 memberIndex;
+            for (memberIndex = 0; memberIndex < row->memberCount_000; member++, memberIndex++) {
+                importFriendRec(&members->entries_0x004[memberIndex], member->userId_000, member->name_008);
+                unpackLayerSettings((NetLayerSettings*)&community->memberSessions_0x1700[memberIndex],
                                     (PatTagList*)&member->tags_140);
             }
-            for (; j < 100; j++) {
-                members->entries_0x004[j].valid_0x35 = 0;
+            for (; memberIndex < 100; memberIndex++) {
+                members->entries_0x004[memberIndex].valid_0x35 = 0;
             }
             members->count_0x000 = row->memberCount_000;
             this->communities_F1AC.count_0x00000++;

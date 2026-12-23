@@ -11,8 +11,8 @@ struct _EFT;
 extern "C" {
 #endif
 
-/* 0x80395C84 - resets the quest board (the first argument is unused). */
-void lb_quest_board_reset(s32 unused, s32 mode);
+/* 0x80395C84 - resets the quest board and clears its party state. */
+void lb_quest_board_reset(void);
 #ifdef __cplusplus
 }
 #endif

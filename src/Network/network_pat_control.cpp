@@ -73,8 +73,8 @@
  *    local `sub_state`), so the reducible loop lets the backend `loop-code-motion` pass (dump 09) hoist the jump table
  *    base, a 0 and the 0x3C delay out of the dispatch (retail re-enters by `b` and has no loop); keeping the case
  *    0x7 loop inside the case also hoists a 0 and `addis` there, and the 0x1F block placed before the body
- *    (fallthrough) or the body copied after it (inline helper) measures lower. The function has retail's size;
- *    what differs is those hoisted constants, the `++` steps of case 0x1F (retail stores 1, 2, 0x20 with `li`;
+ *    (fallthrough) or the body copied after it (inline helper) measures lower. The function is 0x2C60 B against retail's 0x2C68 B.
+ *    The remaining differences include those hoisted constants, the `++` steps of case 0x1F (retail stores 1, 2, 0x20 with `li`;
  *    the constant stores measure -141 B) and the callee-saved colouring that follows them.
  *  - `layerReflectCallback`: a joining peer's id address is shared between `formatNetId` and `importNetId`, and its
  *    name and slot offset are re-derived for `postChatLogLine`, where retail does the opposite (`opt_common_subs off`
@@ -164,6 +164,9 @@
  *  - `initNetworkLibrary` is handed `PatLibraryParams` cast to the owner's `sNetworkLibraryInitParam` (one 0x2C block
  *    read two ways: this unit names the allocator/game words, the owner keeps `gameInfo[8]`; folding them is a rule-1
  *    item).
+ * SHAPES. In case 0x20, the retail call to lb_quest_board_reset does not prepare r3 or r4. The callee
+ *   reads neither register as an argument. Removing both arguments eliminates two li instructions
+ *   (98.79486 to 98.86488 in objdiff, with the other 224 function scores unchanged).
  * SHAPES. loadPeerCard steps `profile` from the profile table base with `+=` (the `&table[index]` spelling swaps r3/r5).
  * SHAPES. updateNetworkPatControl declares the held mask before the menu and dialog pointers and assigns it
  *   after reading the pressed mask. This keeps the menu load ahead of the dialog load as in retail
@@ -4958,7 +4961,7 @@ void updateNetworkPatControl(void)
                 work->flag_0x82C5 = 0;
                 work->flag_0x82C7 = 0;
                 work->flag_0x82C8 = 0;
-                lb_quest_board_reset(0, 0);
+                lb_quest_board_reset();
                 return;
             }
             work->state_0x011 = 7;

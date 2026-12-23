@@ -38,6 +38,7 @@
  *   the order the allocator's colouring needs).  The row loops index their layout tables (`lb_quest_board_row_lsp[row]`, playbook 111); a two-way test on
  *   a `u8` kind that retail compares signed is a `switch`; `lb_cmd_repeat_get()` goes through a `u16` local before
  *   the cursor step (retail evaluates it first).
+ *   lb_quest_board_reset takes no arguments. Its retail network-control caller branches without preparing r3 or r4.
  */
 
 #pragma pool_data off
@@ -1026,7 +1027,7 @@ extern "C" void lb_quest_board_party_step(void) {
 
 /* 0x80395C84 (0x80): Resets the quest board: closes the lobby panel, resets the party state and clears the
  * payload's three party bits. */
-extern "C" void lb_quest_board_reset(s32 unused, s32 mode) {
+extern "C" void lb_quest_board_reset(void) {
     LbQuestBoardWork* work = lobby_w.menu_0xAC;
     _PLW* plw = (_PLW*)get_move_work_adrs(2);
 
