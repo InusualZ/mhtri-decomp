@@ -30,7 +30,9 @@
  *   behaviour.
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set_blend (direct call regresses em016_swim_short_turn 100.00 -> 98.36); em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
  * RESIDUALS. `em018_motion_events` (12344 B vs 12336 B): retail dispatches motions 0x55 and 0x56 to separate
- *   heads that converge on the water tail. The combined case compares the cached selector (`cmplwi r4,0x55`,
+ *   heads that converge on the water tail (jump table entries 0x55 -> 0x8019B65C, 0x56 -> 0x8019B73C; the
+ *   first head ends in `b` to the tail that the second falls into, with no compare: a jump from one case into
+ *   another's code, which only `goto` writes). The combined case compares the cached selector (`cmplwi r4,0x55`,
  *   `bne`) and both jump-table entries target the same head. Caching removes the extra halfword load
  *   (99.902725 -> 99.93028) and changes three register operands in the dispatch. The repeated
  *   tail measured 98.70 (+160 B), a nested `switch` on `em_get_mot_no` 99.84 (+20 B). Every other row is

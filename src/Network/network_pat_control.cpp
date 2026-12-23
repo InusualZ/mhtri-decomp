@@ -73,8 +73,9 @@
  *    local `sub_state`), so the reducible loop lets the backend `loop-code-motion` pass (dump 09) hoist the jump table
  *    base, a 0 and the 0x3C delay out of the dispatch (retail re-enters by `b` and has no loop); keeping the case
  *    0x7 loop inside the case also hoists a 0 and `addis` there, and the 0x1F block placed before the body
- *    (fallthrough) or the body copied after it (inline helper) measures lower. The function remains 36 B larger;
- *    regsim pairs 9 callee-saved webs across the two shapes and its best plan reaches 4 of those 9.
+ *    (fallthrough) or the body copied after it (inline helper) measures lower. The function has retail's size;
+ *    what differs is those hoisted constants, the `++` steps of case 0x1F (retail stores 1, 2, 0x20 with `li`;
+ *    the constant stores measure -141 B) and the callee-saved colouring that follows them.
  *  - `layerReflectCallback`: a joining peer's id address is shared between `formatNetId` and `importNetId`, and its
  *    name and slot offset are re-derived for `postChatLogLine`, where retail does the opposite (`opt_common_subs off`
  *    scores lower here).
@@ -138,6 +139,10 @@
  *    `stepFileDownloads` adds `(group * 15 + 6)` to the fetch index as one term (retail loads the index first);
  *  - `can_enter_server` takes the hunter rank as `u16` (the caller narrows it at the call, after the type's copy);
  *    `updateNetworkPatControl`'s case 0xC walks the server list through a pointer formed at the case's entry;
+ *  - `updateNetworkPatControl`'s case 0x21 is the inline `sendFirstInviteEntry`: its first scan's `return` is
+ *    retail's branch from the in-flight test straight to `updateFriendTransferModes`;
+ *  - `updateMessagePool` command 0x16 reads the state block and the profile into locals before the check (retail's
+ *    call order; two call arguments are evaluated last first);
  *  - `updateMessagePool`: steps 2..6 are a `for (;;)` over `switch ((u32)state)`: step 2's failures, then (falling
  *    through) its success block as the re-entry state 7, then (falling through) the `default:` chain, where steps 3
  *    and 4 share one check in a `do { } while (0)` whose exits fall to the step 5 and 6 tests (inert there: the record
@@ -1097,6 +1102,44 @@ static inline void stepLayerEntryCheck(NetCtrlWk* work, NetCommandEntry* entry, 
     }
 }
 
+/* Sends the first queued invite entry and marks it sending, unless one is already in flight. */
+static inline void sendFirstInviteEntry(NetCtrlWk* work)
+{
+    NetCtrlEntry* entry;
+    s32 i;
+
+    entry = work->entries_0x7CD8;
+    for (i = 0; i < 16; i++, entry++) {
+        if (entry->in_use_0x00 == 2) {
+            return;
+        }
+    }
+    entry = work->entries_0x7CD8;
+    for (i = 0; i < 16; i++, entry++) {
+        if (entry->in_use_0x00 == 1) {
+            if (entry->kind_0x02 == 0 || entry->kind_0x02 == 1) {
+                clearPhaseSlot(0x12);
+                getNetworkSessionManagerPat(getPatsObject(), 0)->request412((u32)entry->name_0x04,
+                                                                            entry->value_0x4C, -1);
+            } else {
+                s8 slot = lookupFriendSlot((u8*)entry->text_0x50);
+
+                if (slot >= 0) {
+                    clearPhaseSlot(0x12);
+                    getNetworkSessionManagerPat(getPatsObject(), 0)->request412((u32)entry->name_0x04,
+                                                                                entry->value_0x4C, slot);
+                } else {
+                    work->layer_results_0x6244[15] = 0;
+                    getNetworkLayerPat(getPatsObject(), 0)->sendMessage_64(entry->name_0x04, entry->value_0x4C, 1,
+                                                                           entry->flags_0x03);
+                }
+            }
+            entry->in_use_0x00 = 2;
+            break;
+        }
+    }
+}
+
 /* Sends the first queued chat entry (a room message, a session request or a friend message) and marks it sending,
  * unless one is already in flight. */
 static inline void sendFirstChatEntry(NetCtrlWk* work, s32& command)
@@ -1469,8 +1512,9 @@ void updateMessagePool(void)
             state = entry->state_0x00;
             if (state == 1) {
                 if (entry->command_0x01 == 0x16) {
-                    stepLayerEntryCheck(work, entry, (const NetworkLayerId*)getCommunityStateBlock(),
-                                        getCommunityUserProfile(), &command);
+                    target = (const NetworkLayerId*)getCommunityStateBlock();
+                    profile = getCommunityUserProfile();
+                    stepLayerEntryCheck(work, entry, target, profile, &command);
                     break;
                 } else if (entry->command_0x01 == 0x17) {
                     target = (const NetworkLayerId*)getCommunityRecord(entry->args_0x10[0]);
@@ -4921,43 +4965,11 @@ void updateNetworkPatControl(void)
             work->sub_state_0x017 = 0x21;
             work->step_0x018 = 0;
             return;
-        case 0x21: {
-            NetCtrlEntry* entry;
-            s32 i;
-
-            entry = work->entries_0x7CD8;
-            for (i = 0; i < 16; i++, entry++) {
-                if (entry->in_use_0x00 == 2) {
-                    break;
-                }
-            }
-            if (i == 16) {
-                entry = work->entries_0x7CD8;
-                for (i = 0; i < 16; i++, entry++) {
-                    if (entry->in_use_0x00 == 1) {
-                        if (entry->kind_0x02 == 0 || entry->kind_0x02 == 1) {
-                            clearPhaseSlot(0x12);
-                            getNetworkSessionManagerPat(getPatsObject(), 0)->request412((u32)entry->name_0x04, entry->value_0x4C, -1);
-                        } else {
-                            s8 slot = lookupFriendSlot((u8*)entry->text_0x50);
-
-                            if (slot >= 0) {
-                                clearPhaseSlot(0x12);
-                                getNetworkSessionManagerPat(getPatsObject(), 0)->request412((u32)entry->name_0x04, entry->value_0x4C, slot);
-                            } else {
-                                work->layer_results_0x6244[15] = 0;
-                                getNetworkLayerPat(getPatsObject(), 0)->sendMessage_64(entry->name_0x04, entry->value_0x4C, 1, entry->flags_0x03);
-                            }
-                        }
-                        entry->in_use_0x00 = 2;
-                        break;
-                    }
-                }
-            }
+        case 0x21:
+            sendFirstInviteEntry(work);
             updateFriendTransferModes();
             updateTransferMode();
             return;
-        }
         case 0x22:
             work->flag_0x82C4 = 0;
             work->flag_0x82C5 = 0;

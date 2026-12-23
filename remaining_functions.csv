@@ -741,7 +741,7 @@ size_bytes,unit,function,match_percent,address
 3912,lobby/fn_80212810,lb_scroll_rows_build,99.0082,0x80218138
 3960,menu/charmake,charmake_move__Fv,99.3737,0x804449CC
 3988,Pl/pl_hit,hit_damage_em,99.9338,0x8029B918
-3988,menu/menu_sysmsg,kbd_command_step__Fv,98.8054,0x80454978
+3988,menu/menu_sysmsg,kbd_command_step__Fv,99.6590,0x80454978
 4000,quest/arenatask,arena_game_task,99.165,0x804473B8
 4168,ef/system_core,loading_disp_draw,99.6209,0x800D104C
 4224,WPAD/wpad,WPADControlDpd,99.9006,0x804F14A0
@@ -750,14 +750,14 @@ size_bytes,unit,function,match_percent,address
 4900,MSL_C/strtold,__strtold,97.9151,0x8045F9E8
 4968,Network/NetworkSessionStable,move__20NetworkSessionStableFv,99.2786,0x803CFEEC
 5008,lobby/lb_pane_ui,lb_pane_draw,98.7340,0x801F6DBC
-5504,Network/network_pat_control,updateMessagePool,94.1468,0x80425790
+5504,Network/network_pat_control,updateMessagePool,94.1504,0x80425790
 5600,Pl/pl_act_step,pl_act_net_hook_main,90.285,0x8024D61C
 5628,WPAD/wpad,WPADControlSpeaker,99.8756,0x804EF900
 5708,sound/se_req,shell_se_req__FP5_se_wPQ34nw4r4math4VEC3UcUl,97.7092,0x800DE2FC
 5960,ef/ef_cube,Emission__Q34nw4r2ef15EmitterFormCubeFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34,99.849,0x800CA200
 6452,Pl/pl_act_step,pl_scan_act_select,98.5772,0x80262940
 8732,homebutton/hbm_text_panel,hbmPanelHandleMessage,99.847,0x8054358C
-8976,Network/NetworkLayerPat,reflect__15NetworkLayerPatFllllPCUc,99.2727,0x803EBB9C
+8976,Network/NetworkLayerPat,reflect__15NetworkLayerPatFllllPCUc,99.2754,0x803EBB9C
 10096,ef/eft018,eft_light_lantern_update,99.9921,0x8010E2A8
-11368,Network/network_pat_control,updateNetworkPatControl,98.4638,0x80429B94
+11368,Network/network_pat_control,updateNetworkPatControl,98.7949,0x80429B94
 12336,enemy/em018_prog,em018_motion_events,99.9303,0x8019A1D4

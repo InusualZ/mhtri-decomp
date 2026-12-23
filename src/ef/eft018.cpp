@@ -26,7 +26,10 @@
  * RESIDUALS. Every row is written.
  *  - `eft_light_lantern_update`: the yaw addition and its 16-bit mask use r3 as scratch where retail computes
  *    all three instructions in r30. The explicit mask gives the yaw and pitch their retail registers (r30/r29)
- *    for the rest of cases 40/47;
+ *    for the rest of cases 40/47. Forming the sum in `angle`
+ *    itself (two statements, as `eft_light_beam_aim_job` does, or a `(u16)`/`u32` form) puts the chain in one register
+ *    but swaps the two colours (`angle` r29, the pitch r30; retail r30/r29); a separate pitch local and 300
+ *    declaration orders do not swap them back, and inline helpers for the sum keep r3;
  *  - `eft_light_dispatch`: retail keeps a `b` stub as case 0's body (the compare branches to it, it jumps to the
  *    type switch after the outer exit); ours branches straight to the type switch (the type switch inside case 0,
  *    an inline init helper and `break` exits measure worse; `default` first, `do { break; } while (0)` and
