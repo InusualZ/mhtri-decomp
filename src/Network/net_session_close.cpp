@@ -33,7 +33,8 @@
  *   the two jump tables).
  *   Partial rows:
  *  - `sessionReflectCallback`: case 12 loads the error code through `data`'s parameter register r7 where retail
- *    uses its saved copy r28 (a typed local, the operand order and a nested test measured equal);
+ *    uses its saved copy r28. The Wii/1.3 trace shows the load through r36 (data) before copy propagation
+ *    in pass 12 replaces its base with r7. A typed error record, an inline predicate and a switch leave it unchanged;
  *  - `sendProfileHead`, `installCommunityCallback`, `startRosterFetch`: retail computes the first presence value
  *    into its own register before the constant stores and stores it after the first kind; every store order, a
  *    temporary, an inline pair setter and `scheduling off`/`optimization_level 2-3` on the function leave our value

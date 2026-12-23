@@ -18,10 +18,9 @@
  *   Where a body identifies nothing, an override is named for the vtable offset it fills (`slot_068`, as `slot_13C` in
  *   the base).
  * RESIDUALS. Every row has a body.
- *  - `networkSessionReflect1`: callee-saved colouring in the 0x8044 (retail stores the notice slot into +0x536 with no
- *    `extsb`), 0x8045/0x804E member loops and one later case (r22/r23, r29-r31 permuted; the Wii/1.3 debugger's
- *    regalloc dump colours `slot` first, retail last; declaration orders and a block-local slot change nothing; regsim's best plan reaches 19 of 23 callee-saved targets
- *    by folding one temp into `value`, none is exact);
+ *  - `networkSessionReflect1`: 20 instruction words differ at the same 0x1208 size. The slot and loop counter
+ *    still exchange r22/r23 in cases 0x8044 and 0x805E. Case 0x804B loads the slot through r0 before extending
+ *    into r4, where retail uses r4 throughout. Case 0x804E exchanges r29/r31 between the slot and member pointer.
  *  - `networkSessionReflect0`: retail sets r3 for `postEvent` before the code select and selects into r4 after the
  *    compare; the debugger dump shows our `code` precoloured r4 at initpcode, and every `if`/`else`/ternary/inline-helper
  *    spelling either keeps that order or becomes MWCC's branchless `subf`/`nor`/`srawi` select; the pre-allocation
@@ -69,6 +68,9 @@
  *            callee-saved, 7/7 volatile (EXACT); first divergence insn 38: retail `lwz r12, 0x0(r3)` vs ours `lwz r12,
  *            0x540(r31)`
  * SHAPES. networkSessionReflect1: `kind` is a `u16` holding the `u8` field `kind_08` (0..255; 99.70 against 99.66, size equal).
+ * SHAPES. networkSessionReflect1 stores the unsigned notice byte before narrowing for signed slot checks in 0x8044,
+ *   0x805C, and 0x805D. The 0x804E loop advances the member before its counter. Together these shapes reduce differing
+ *   instructions from 29 to 20.
  */
 
 #include "Network/NetworkSessionManager.h"
@@ -2525,9 +2527,11 @@ void networkSessionReflect1(NetworkSessionManagerPat* self, s32 code, s32 reques
         break;
     case 0x8044: {
         self->circleInfoRequestId_41C = *(const s32*)data;
-        self->selfIndex_536 = ((const PatPlayerNotice*)data)->slot_04;
-        if (self->circleInfoRequestId_41C <= 0 || ((const PatPlayerNotice*)data)->slot_04 < 0 ||
-            self->getWord_524() <= ((const PatPlayerNotice*)data)->slot_04) {
+        u8 slot = ((const PatPlayerNotice*)data)->slot_04;
+
+        (u8&)self->selfIndex_536 = slot;
+        if (self->circleInfoRequestId_41C <= 0 || (s8)slot < 0 ||
+            self->getWord_524() <= (s8)slot) {
             NetworkErrorInfo error;
 
             error.code_00 = 0x80000000;
@@ -2536,7 +2540,7 @@ void networkSessionReflect1(NetworkSessionManagerPat* self, s32 code, s32 reques
             ((NetworkInstanceDispatch*)getInstance_())->postError(*(NetworkPostedError*)&error);
             break;
         }
-        self->addPlayerRecord(((const PatPlayerNotice*)data)->slot_04, self->matchOptions_3EC.userId_08,
+        self->addPlayerRecord((s8)slot, self->matchOptions_3EC.userId_08,
                               self->matchOptions_3EC.name_10, 0, 0, 0);
         self->requestFlags_30C[6] |= 0x20000;
         break;
@@ -2608,7 +2612,7 @@ void networkSessionReflect1(NetworkSessionManagerPat* self, s32 code, s32 reques
             ((NetworkInstanceDispatch*)getInstance_())->postError(*(NetworkPostedError*)&error);
             break;
         }
-        self->hostIndex_537 = (s8)slot;
+        (u8&)self->hostIndex_537 = slot;
         self->requestFlags_30C[6] |= 0x40000;
         break;
     }
@@ -2618,7 +2622,7 @@ void networkSessionReflect1(NetworkSessionManagerPat* self, s32 code, s32 reques
 
         if ((s8)slot >= 0 && (s8)slot < self->getWord_524() && self->players_538[(s8)slot].active_00 != 0 &&
             self->hostIndex_537 != (s8)slot) {
-            self->hostIndex_537 = (s8)slot;
+            (u8&)self->hostIndex_537 = slot;
             if (self->players_538[(s8)slot].announced_01 != 0) {
                 self->postEvent(14, (s8)slot, 0, 0, NULL, self->unused_08);
             }
@@ -2650,8 +2654,8 @@ void networkSessionReflect1(NetworkSessionManagerPat* self, s32 code, s32 reques
         self->requestFlags_30C[7] |= 0x200000;
         break;
     case 0x804E: {
-        const PatMatchMember* member = ((const PatMatchNotice*)data)->members_04;
         s32 index;
+        const PatMatchMember* member = ((const PatMatchNotice*)data)->members_04;
         u8 slot;
 
         self->matchMemberCount_664 = 0;
@@ -2660,7 +2664,7 @@ void networkSessionReflect1(NetworkSessionManagerPat* self, s32 code, s32 reques
         if (count > 4) {
             count = 4;
         }
-        for (index = 0; index < count; index++, member++) {
+        for (index = 0; index < count; member++, index++) {
             slot = member->slot_07;
 
             if ((s8)slot >= 0 && (s8)slot < self->getWord_524()) {

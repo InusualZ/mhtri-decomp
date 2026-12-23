@@ -22,11 +22,8 @@
  *   (playbook 58: not their sole referencer, so unclaimable).  Rows:
  *  - `init`: `set` returns `s32` where retail's slot returns an `s8` (`mr` against `extsb`, request net-stream#1:
  *    the `s8` return also needs `NetworkSessionManagerPat::connectPeer`'s local `slot` declared `s8`);
- *  - `move`: the saved-register numbering differs (retail's slot cursor r24, cursor base r20, index r17; the `this`
- *    stride cursor is copied before the buffer spill), and the congestion `packet` sits at 0x70 against retail's 0x28
- *    (retail allocates it below the inlined writers' streams; an inline member helper moves it there but turns its
- *    log string into a weak `@STRING@` at the end of `.data`, a file-static inline helper places both right for
- *    +0.001 on the row and is not kept);
+ *  - `move`: the saved-register numbering differs (retail's slot cursor r24 and first-pass stride cursor r23);
+ *    retail copies the stride cursor before the buffer spill. The congestion-overhead add has reversed operands.
  *  - `execControlOne`, `getBandwidth`, `setRate`: the `.sdata2` double pairs by address, not by name;
  *  - `send`: the loop's queue, slot and congestion values use different saved registers, and the
  *    frame-size check reverses the operands of its add; the body measures 1192 B, equal to retail;
@@ -61,6 +58,9 @@
  *    both slot loops start from one `first` cursor and step `slot++, index++`; `buffer` (the hoisted
  *    `sendBuffer_0D`, retail's stack spill) feeds the queue copy; `writeOp7` carries the drop loop, so its stream
  *    dies after it; the inlined writers' terminator is an `s8[1]` (retail gives each a 4-byte slot);
+ *    `measureSlotCongestion` puts its packet at 0x28 and the three inlined writers' streams at 0x40, 0x58 and
+ *    0x70, as in retail. The queue occupancy reference, separate packet length and counter initialization order reduce register differences;
+ *    the 4968 B body improves from 99.27858% to 99.3599% with relocation scoring disabled.
  *  - `send`'s running frame sequence is a `u16` and each message size an `s32` (retail's `mr`/`clrlwi` pairs), and
  *    it reaches the slot's queues through one `NetworkSlotQueues` pointer;
  *  - the packet getters return `u32` and the source casts `(u16)` where retail masks; the `.sdata2` floats are `const`;
@@ -367,6 +367,38 @@ inline void NetworkSessionStable::writeOp7()
     }
 }
 
+/* Measures one slot and sends a congestion report when due. */
+static inline void measureSlotCongestion(NetworkSessionStable* self, NetworkSessionSlot* slot, s8 index,
+                                         s32& length, s32& overhead)
+{
+    slot->measureTime_108 = self->time_16CDC;
+    NetworkStreamWriter packet;
+    networkStreamQueue_fillPacket(&slot->queues_54.send_00[0], &packet);
+    length = (u16)networkPacket_getLength(&packet);
+    overhead = (u16)networkPacket_getMessageOverhead();
+    if (length < overhead + (u16)networkPacket_getFrameOverhead()) {
+        slot->congestionCount_110 = 0;
+        slot->congestion_10C = networkSessionCongestionKeep * slot->congestion_10C + networkRateMin * (f32)length;
+    } else if ((f32)length <= slot->congestion_10C) {
+        if (slot->congestionCount_110 > 0) {
+            slot->congestionCount_110 = slot->congestionCount_110 - 1;
+        }
+        slot->congestion_10C = networkSessionCongestionKeep * slot->congestion_10C + networkRateMin * (f32)length;
+    } else {
+        if (slot->congestionCount_110 < 0xFFFF) {
+            slot->congestionCount_110 = slot->congestionCount_110 + 1;
+        }
+        slot->congestion_10C = (f32)length;
+    }
+    if (slot->congestionCount_110 > 7) {
+        getNetworkLogger()->log_14("NetworkSessionStable::move: [%d] %d <= %f congestion worse %d\n", index, length,
+                                   slot->congestion_10C, slot->congestionCount_110);
+    }
+    if (networkRateMax + slot->measureSend_114 <= self->time_16CDC) {
+        self->writeOp6(index);
+    }
+}
+
 /* One tick: steps every slot's close, link and session machines and flushes its queue, then measures the usable
    slots' congestion, tunes the rate governor and times out a missing host or subhost. */
 void NetworkSessionStable::move()
@@ -382,6 +414,7 @@ void NetworkSessionStable::move()
     s32 subhostsOver;
     s32 hostsOver;
     s32 subhostsWarn;
+    s32 packetLength;
     s32 peers;
     s32 overhead;
     u16 encoded;
@@ -587,11 +620,12 @@ void NetworkSessionStable::move()
             }
             queued = slot->queueUsed_518[channel];
             sendResult = send(index, 1, queued > 0);
+            s32& queueUsed = slot->queueUsed_518[channel];
             room = slots_14828[usable].connection_2C->getSendRoom();
-            if (slot->queueUsed_518[channel] > 0 && room > 0 && sendResult != 0) {
+            if (queueUsed > 0 && room > 0 && sendResult != 0) {
                 length = 0;
                 consumed = 0;
-                if (slot->queueUsed_518[channel] > 0 && room > 0) {
+                if (queueUsed > 0 && room > 0) {
                     queue = slot->queue_118 + (channel << 10);
 
                     memcpy(&recordLength, queue, 2);
@@ -605,10 +639,10 @@ void NetworkSessionStable::move()
                 }
                 networkStreamWriter_reserve(slots_14828[usable].connection_2C, (const u8*)sendBuffer_0D, length, (s8)channel);
                 if (consumed > 0) {
-                    slot->queueUsed_518[channel] = slot->queueUsed_518[channel] - consumed;
-                    if (slot->queueUsed_518[channel] > 0) {
+                    queueUsed = queueUsed - consumed;
+                    if (queueUsed > 0) {
                         memmove(slot->queue_118 + (channel << 10), slot->queue_118 + (channel << 10) + consumed,
-                                slot->queueUsed_518[channel]);
+                                queueUsed);
                     }
                 }
             } else {
@@ -627,43 +661,18 @@ void NetworkSessionStable::move()
         }
         }
     }
+    subhostsWarn = 0;
     connectedCount = 0;
-    hostsOver = 0;
     hostsWarn = 0;
     subhostsOver = 0;
-    subhostsWarn = 0;
+    hostsOver = 0;
     memset(sizes, 0, sizeof(sizes));
     for (index = 0, slot = first; index < 4; slot++, index++) {
         if (isConnected(index) != 0) {
             usable = getUsableSlot(index);
             if (usable >= 0) {
                 if (networkRateMax + slot->measureTime_108 <= time_16CDC) {
-                    slot->measureTime_108 = time_16CDC;
-                    NetworkStreamWriter packet;
-                    networkStreamQueue_fillPacket(&slot->queues_54.send_00[0], &packet);
-                    length = (u16)networkPacket_getLength(&packet);
-                    overhead = (u16)networkPacket_getMessageOverhead();
-                    if (length < (u16)networkPacket_getFrameOverhead() + overhead) {
-                        slot->congestionCount_110 = 0;
-                        slot->congestion_10C = networkSessionCongestionKeep * slot->congestion_10C + networkRateMin * (f32)length;
-                    } else if ((f32)length <= slot->congestion_10C) {
-                        if (slot->congestionCount_110 > 0) {
-                            slot->congestionCount_110 = slot->congestionCount_110 - 1;
-                        }
-                        slot->congestion_10C = networkSessionCongestionKeep * slot->congestion_10C + networkRateMin * (f32)length;
-                    } else {
-                        if (slot->congestionCount_110 < 0xFFFF) {
-                            slot->congestionCount_110 = slot->congestionCount_110 + 1;
-                        }
-                        slot->congestion_10C = (f32)length;
-                    }
-                    if (slot->congestionCount_110 > 7) {
-                        getNetworkLogger()->log_14("NetworkSessionStable::move: [%d] %d <= %f congestion worse %d\n", index, length,
-                                                   slot->congestion_10C, slot->congestionCount_110);
-                    }
-                    if (networkRateMax + slot->measureSend_114 <= time_16CDC) {
-                        writeOp6(index);
-                    }
+                    measureSlotCongestion(this, slot, index, packetLength, overhead);
                 }
                 connectedCount++;
                 sizes[index] = slot->congestionCount_110 + slots_14828[usable].connection_2C->getCongestion();
