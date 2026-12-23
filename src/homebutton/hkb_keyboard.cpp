@@ -58,10 +58,10 @@
  *   `HkbKeyButton`'s table pointer, as retail does.
  * SHAPES. DrawQuad(alpha) copies each `MultipleAlpha` result through a `ut::Color c` local (the stack slots then match) and walks
  *   the two colour arrays with `src`/`dst` pointers declared after `int i`, which gives retail's r23-r25.
- * SHAPES. createKeys reads `def->anims[j]->name`/`->kind` at each use (retail reloads the record) and holds `def->numAnims` in a `u32`
- *   local (retail's `lwz r31`, no `clrlwi`); 94.91 -> 97.32 %.
+ * SHAPES. createKeys reads `def->anims[j]->name`/`->kind` and `def->numAnims` at each use (retail reloads the record)
+ *   and declares `group` ahead of the loop, as ACreTeam/cf-decomp @ ecef279ab1d5 LayoutByNW4R::createAnmPane_
+ *   (src/lib/keyboard/tiPcKeyboard.cpp) declares its per-record locals.
  * SHAPES. createKeys declares the key counter `i` in its `for` (the function-scope form scores lower).
- * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: createKeys: hoisted `pKey`.
  */
 #include "homebutton/hkb_keyboard.h"
 
@@ -1723,11 +1723,10 @@ void HkbKeyboard::create(MEMAllocator* pAllocator) {
 /* 0x805389F8 (0x300): Creates one key component per key definition, with its animations, and lists them in the
  * pane manager. */
 void HkbKeyboard::createKeys(MEMAllocator* pAllocator) {
-    u16 j;
-    HkbKey* pKey;
+    const char* group;
     for (u16 i = 0; i < 142; i++) {
         const HkbKeyDef* def = &hkbKeyDefs[i];
-        pKey = NULL;
+        HkbKey* pKey = NULL;
         switch (def->type) {
         case 0:
             pKey = new (MEMAllocFromAllocator(pAllocator, sizeof(HkbCharKey))) HkbCharKey(findTextBox(def->name));
@@ -1743,9 +1742,8 @@ void HkbKeyboard::createKeys(MEMAllocator* pAllocator) {
             break;
         }
         nw4r::ut::List_Append(&mComponents, pKey);
-        const char* group = def->group;
-        u32 numAnims = def->numAnims;
-        for (j = 0; j < numAnims; j++) {
+        group = def->group;
+        for (u16 j = 0; j < def->numAnims; j++) {
             const void* res = mpResAccessor->GetResource(0, def->anims[j]->name, NULL);
             nw4r::lyt::AnimTransform* anim = getLayout()->CreateAnimTransform(res, mpResAccessor);
             if (group == NULL) {

@@ -163,42 +163,47 @@ struct HbmTextCell {
 };
 
 /* The panel's line-cell list at +0x19E4: `count` free cells, then the free-list sentinel at [count] and the used-list
- * sentinel at [count + 1], linked by u16 index.
+ * sentinel at [count + 1], linked by u16 index. Its shapes are ACreTeam/cf-decomp's RowInfoManager
+ * (github.com/ACreTeam/cf-decomp @ ecef279ab1d5, tiInputForm.h).
  * size: 0x08 */
 struct HbmTextCellList {
     HbmTextCell* at(u16 index) {
         return &cells[index];
     }
     HbmTextCell* freeList() {
-        return &cells[count];
+        return at(getCount());
+    }
+    u16 getCount() const {
+        return count;
     }
     HbmTextCell* usedList() {
-        return &cells[(u16)(count + 1)];
+        return at(getCount() + 1);
     }
     /* Unlinks `cell` and leaves it linked to itself. */
     void unlink(HbmTextCell* cell) {
-        u16 next = cell->next;
         u16 prev = cell->prev;
-        HbmTextCell* list = cells;
-        u16 index = list[next].prev;
+        u16 next = cell->next;
+        HbmTextCell* prevCell = at(cell->prev);
+        u16 index = at(cell->next)->prev;
 
-        list[next].prev = prev;
-        list[prev].next = next;
+        at(cell->next)->prev = prev;
+        prevCell->next = next;
         cell->prev = index;
         cell->next = index;
     }
     /* Links the detached `cell` in after `position`. */
     void insertAfter(HbmTextCell* position, HbmTextCell* cell) {
-        if (cell->prev == cell->next) {
-            HbmTextCell* list = cells;
-            u16 index = cell->prev;
-            u16 next = position->next;
-
-            cell->prev = list[next].prev;
-            cell->next = next;
-            position->next = index;
-            list[next].prev = index;
+        if (cell->prev != cell->next) {
+            return;
         }
+        u16 index = cell->prev;
+        u16 next = position->next;
+        HbmTextCell* nextCell = at(position->next);
+
+        cell->prev = nextCell->prev;
+        cell->next = next;
+        position->next = index;
+        nextCell->prev = index;
     }
     /* Moves the first free cell to the end of the used list. */
     HbmTextCell* allocate() {

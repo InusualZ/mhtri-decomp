@@ -43,7 +43,6 @@ size_bytes,unit,function,match_percent,address
 152,Pl/pl_act,pl_kind_item_equip_find,99.2105,0x8027DF38
 156,Network/NetworkWiiMediator,updateServerTime,98.4615,0x804144D8
 156,homebutton/hbm_kb_child,__sinit_\hbm_kb_child_cpp,89.7436,0x80556F08
-156,homebutton/hbm_text_panel,hbmTextCellListInit,84.8718,0x80542BE0
 156,homebutton/hkb_keyboard,setShiftOff__11HkbKeyboardFv,99.7436,0x8053A888
 160,enemy/em_kind,fn_80140E48,99.375,0x80140E48
 160,enemy/em_kind,fn_80140FB0,99.375,0x80140FB0
@@ -124,7 +123,6 @@ size_bytes,unit,function,match_percent,address
 284,fn_8004CAD8,exportEquipRecord,98.0282,0x8004FD6C
 284,fn_80056F24,fade_update,96.4789,0x80058140
 288,BTE/rfc_ts_frames,rfc_send_msc,76.6667,0x8049DC80
-288,homebutton/hbm_text_panel,hbmPanelCreate,98.0556,0x80545B24
 288,lobby/lb_quest_ui,lb_kitchen_courses_roll,99.8611,0x8038F9A4
 292,MSL_C/string,strtok,97.2603,0x8045F858
 292,quest/quest_item_slot,quest_item_pair_copy_row,99.4521,0x803AA774
@@ -193,7 +191,6 @@ size_bytes,unit,function,match_percent,address
 412,lobby/fn_8030121C,lb_barter_gauge_draw,99.7961,0x80301F54
 416,g3d/g3d_state,SetNrmMapMtx__20G3dIndMtxCallbackStdF14_GXIndTexMtxIDPCQ34nw4r4math4VEC3PCQ34nw4r4math5MTX34Q44nw4r3g3d14ResMatMiscData14IndirectMethod,98.6442,0x80088858
 416,stage/stg_w,stage_demo_markers_place,97.8365,0x802B4ABC
-420,homebutton/hbm_text_panel,hbmPanelDeleteBackward,99.1429,0x80548E40
 420,lobby/fn_80212810,lb_kakou_weapon_flags_get,99.8095,0x80214134
 420,lobby/lb_quest_screen,note_trade_open,96.5238,0x803A5100
 424,BTE/uusb_ppc,uusb_evt_read_cback,99.0094,0x80479790
@@ -285,7 +282,7 @@ size_bytes,unit,function,match_percent,address
 588,DWCi/natneg,DWCi_natNegOnConnect,99.8639,0x80513C30
 588,lobby/fn_801E7530,lb_goods_slots_draw,99.8639,0x801E80FC
 592,fn_8004CAD8,lobby_friend_list_sort,99.0203,0x8004ED4C
-592,homebutton/hbm_text_panel,hbmPanelSetWordWrap,97.6689,0x8054F18C
+592,homebutton/hbm_text_panel,hbmPanelSetWordWrap,99.527,0x8054F18C
 592,menu/menu_combo,menu_equip_panel_draw,97.2230,0x8031B080
 596,WUD/wud,WUDiPatchWriteCallback,98.5906,0x804FDA80
 596,enemy/em_act_step,em_act_face_away,97.6711,0x8032C9D8
@@ -294,7 +291,7 @@ size_bytes,unit,function,match_percent,address
 604,ai/ai_npc,ai_npc_m2_step0_arm,99.6026,0x802C6BE0
 604,mh3_pad,pad_fs_stick_read,95.0530,0x8004325C
 604,stage/stg_w,stage_map_obj_load,98.4570,0x802B2318
-608,homebutton/hbm_text_panel,hbmPanelClearText,97.7303,0x80546660
+608,homebutton/hbm_text_panel,hbmPanelClearText,99.5395,0x80546660
 612,enemy/fn_802F5138,em032_act5_leap,99.902,0x802F72DC
 612,menu/menu_friendlist,friend_card_confirm_draw__FP14FriendCardViewUcUs,98.6928,0x804413B8
 612,quest/quest_entry,quest_init__FUc,99.6405,0x803AD47C
@@ -302,12 +299,12 @@ size_bytes,unit,function,match_percent,address
 616,ai/ai_npc,ai_npc_step4_arm,98.8961,0x802C3178
 616,ef/eft041,eft041_move,98.474,0x8030681C
 616,menu/menu_friendlist,movie_page04_split_draw,98.7013,0x80442774
-624,homebutton/hbm_text_panel,hbmPanelReset,97.7885,0x8054690C
+624,homebutton/hbm_text_panel,hbmPanelReset,99.5513,0x8054690C
 624,lobby/lb_quest_ui,lb_kitchen_open,97.4872,0x8038F4D8
 624,menu/menu_combo,menu_page02_draw,98.6218,0x8031BD7C
 628,ef/eft_res,eft_common_load,97.293,0x800F6710
 628,enemy/em033_prog,em033_color_update,99.3949,0x8035DD48
-628,homebutton/hbm_text_panel,hbmPanelRelayout,97.8025,0x8054CB48
+628,homebutton/hbm_text_panel,hbmPanelRelayout,99.5541,0x8054CB48
 632,BTE/btm_inq,btm_process_inq_results,99.3861,0x80485D90
 632,SC/SCSystemConfig,SCAddItem,93.9557,0x804DBC30
 632,ef/fn_800FD864_fx,fn_80100088,99.9367,0x80100088
@@ -348,9 +345,8 @@ size_bytes,unit,function,match_percent,address
 700,stage/stg_w,stage_part_break,94.8,0x802B1558
 704,main,main,99.9432,0x8003F218
 708,SYN/synenv,SYNSetupModulationEnvelope,98.1582,0x804DFF10
-708,homebutton/hbm_text_panel,hbmPanelTruncateText,99.3503,0x80548FE4
+708,homebutton/hbm_text_panel,hbmPanelTruncateText,99.7458,0x80548FE4
 712,THP/THPDec,THPVideoDecode,89.4438,0x804E1120
-712,homebutton/hbm_text_panel,hbmPanelOnTextChanged,99.0449,0x805492A8
 716,lobby/fn_80212810,lb_kakou_icon_build,96.9776,0x802142D8
 720,enemy/em024_ai,em024_act7_sub2,99.2222,0x80351C78
 720,g3d/g3d_scnroot,Construct__Q34nw4r3g3d7ScnRootFP12MEMAllocatorPUlUlUlUlUl,98.0,0x800827E4
@@ -373,7 +369,7 @@ size_bytes,unit,function,match_percent,address
 760,sound/fn_800D7F54,fn_800D87B8,95.9737,0x800D87B8
 764,IPC/ipcclt,IOS_IoctlvReboot,97.4607,0x804BCD70
 768,Pl/pl_motion,quest_scene_boot,95.7292,0x8028C168
-768,homebutton/hkb_keyboard,createKeys__11HkbKeyboardFP12MEMAllocator,97.4479,0x805389F8
+768,homebutton/hkb_keyboard,createKeys__11HkbKeyboardFP12MEMAllocator,97.5521,0x805389F8
 772,ENC/enc,ENCiConvertUtf16ToUtf8,99.2953,0x804AEAE0
 776,DWCi/gt2Message,gti2HandleClientResponse,99.768,0x8050E720
 776,Pl/pl_motion,vs_scene_end,93.1701,0x8028EC28
@@ -484,7 +480,7 @@ size_bytes,unit,function,match_percent,address
 1304,homebutton/hbm_kb_event,enter__16HkbKbStateClosedFv,97.2577,0x805638D4
 1312,fn_80056F24,glare_filter_capture,98.6585,0x800572F0
 1328,WUD/wud,WUDiLoadWiiFitSaveData,98.9096,0x804FC290
-1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,99.6084,0x8054D0AC
+1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,99.8795,0x8054D0AC
 1332,VI/i2c,__VISendI2CData,98.7988,0x804E95A0
 1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.5804,0x80471E50
 1380,DSPADPCM/dspadpcm,refineAdpcmCodebook,97.2725,0x80473070
@@ -576,7 +572,7 @@ size_bytes,unit,function,match_percent,address
 5708,sound/se_req,shell_se_req__FP5_se_wPQ34nw4r4math4VEC3UcUl,97.7092,0x800DE2FC
 5960,ef/ef_cube,Emission__Q34nw4r2ef15EmitterFormCubeFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34,99.849,0x800CA200
 6452,Pl/pl_act_step,pl_scan_act_select,98.5772,0x80262940
-8732,homebutton/hbm_text_panel,hbmPanelHandleMessage,99.847,0x8054358C
+8732,homebutton/hbm_text_panel,hbmPanelHandleMessage,99.8859,0x8054358C
 8976,Network/NetworkLayerPat,reflect__15NetworkLayerPatFllllPCUc,99.2754,0x803EBB9C
 10096,ef/eft018,eft_light_lantern_update,99.9921,0x8010E2A8
 11368,Network/network_pat_control,updateNetworkPatControl,98.7949,0x80429B94

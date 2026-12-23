@@ -28,8 +28,7 @@
  * RESIDUALS. hbmPanelHandleMessage (0x8054358C): retail's frame is 0x270 against 0x280. The coordinate temporaries
  *            occupy different stack slots. The cell-list code still has
  *            register differences, and the jump tables and keyboard state refer to the unit data residuals below.
- * RESIDUALS. hbmTextCellListInit (0x80542BE0): retail reloads the count for the free-list index (`slwi`, no
- *            `clrlwi`) where ours reuses the loop's; hbmPanelGetTextOrigin (0x8054826C): retail loads the rect before
+ * RESIDUALS. hbmPanelGetTextOrigin (0x8054826C): retail loads the rect before
  *            the 0.0f; hbmPanelLayoutText (0x80545C44), hbmKbWidgetCalc: frame size; register allocation otherwise.
  * SHAPES.    Slot 0x18C's/0x188's Vec2f result is named through a temporary (`Vec2f scaleTemp = ...; Vec2f scale =
  *            scaleTemp;`): retail stores the returned r3/r4 into both and reads the temporary.
@@ -38,10 +37,12 @@
  *   return still differ. The body is 1384 bytes against 1388 in retail.
  * SHAPES. hbmPanelHitTest forms each line's edges directly (`lineTop + scale.y * h`, `penX + scale.x * w`); `width`
  *   and `height` locals score lower (92.69 against 93.08).
- * RESIDUALS. The line-cell family (hbmPanelClearText, Reset, Relayout, SetWordWrap, Create, OnTextChanged,
- *            CursorUp/Down, SetItemCaret, DeleteBackward, TruncateText): the volatile-register numbering inside the
- *            inlined unlink/insertAfter/syncCursorCell differs per caller; every declaration order of their locals
- *            and five loop spellings of syncCursorCell were measured, none closes all callers.
+ * RESIDUALS. The line-cell family (hbmPanelClearText, Reset, Relayout, SetWordWrap, CursorUp/Down, SetItemCaret,
+ *            TruncateText): the volatile-register numbering inside the inlined unlink/insertAfter/syncCursorCell differs
+ *            per caller; declaring `total` before `length` in syncCursorCell raises most of them and lowers SetItemCaret.
+ * NAMES.     The line-cell list is textinput::inputform::Base::RowInfoManager of ACreTeam/cf-decomp @ ecef279ab1d5
+ *            (tiInputForm.h, src/lib/keyboard/tiInputForm.cpp): its init, unlink and linkAfter
+ *            shapes are the ones HbmTextCellList and hbmTextCellListInit use.
  * RESIDUALS. hbmPanelUpdate: retail stores slot 0x10's raw f64 to scrollY and its frsp copy to the writer, and loads
  *            the caret phase before the 0x1A00 word; hbmPanelDrawComposition (99.86), hbmPanelPrepareGlyph, hbmPanelFindLink: float
  *            and saved-register colouring (DrawComposition: the width test's `pen`/`advance` take f2/f3 where retail
@@ -101,20 +102,9 @@
  * SHAPES.    Constructors and destructors are the classes' own: a class whose table this unit does not emit declares an
  *            override (or a C-function slot) before its destructor so the destructor is not its key function; the
  *            panel's constructor puts its state in the initialiser list and the key queue and cell list in the body.
- * RESIDUALS. hbmTextCellListInit (156 B, ours 152 B): retail derives `last` from the loop-test count (`subi r5,r5,1`
- *            on the last `lhz r5,4(r3)`) and reloads `list->count` (`lhz r0,4(r3)`) for the free cell; `last =
- *            list->count - 1` (84.49) and moving it before the free pointer (81.03) score lower, as do the `at`/`freeList`
- *            members, an index or `s32` count local, a count assigned in the loop condition and the links written
- *            through a static inline setter; none keeps both the reload and the reuse.
  * RESIDUALS. mwcc-debugger dump, `hbmPanelSetItemCaret`: regsim 2/2 callee-saved, 15/17 volatile, best plan cost 0
  *            (the Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 29:
  *            retail `lhz r8, 0x4(r7)` vs ours `lhz r6, 0x4(r7)`
- * RESIDUALS. mwcc-debugger dump, `hbmPanelCreate`: regsim 3/3 callee-saved, 18/24 volatile, best plan cost 0 (the
- *            Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 28:
- *            retail `lwz r6, 0x19e4(r31)` vs ours `lwz r8, 0x19e4(r31)`
- * RESIDUALS. hbmPanelClearText, Reset, Relayout, SetWordWrap: the one non-register difference of the four is the
- *            free-list index after the inlined unlink (retail `slwi r0,rN,3`, ours `clrlslwi r0,rN,16,3`: retail
- *            reloads the count where ours reuses the masked loop counter); the rest is volatile-register numbering.
  * FLAGS. hbmPanelCheckWordWrap: scoped `#pragma opt_lifetimes off` (the row is exact with it).
  * SHAPES.    hbmPanelHandleMessage: references to the two mode-change records retain retail's stack
  *            stores at 0x90/0x98 and the r23..r31 save range. The text scratch fields follow the order of
@@ -1557,34 +1547,25 @@ u16 hbmKbSpacingToDeadKey(s32 layout, u16 c)
 /* 0x80542BE0 (0x9C): Links every cell into the free list and leaves the used list empty. */
 void hbmTextCellListInit(HbmTextCellList* list)
 {
-    u16 i;
-
-    for (i = 0; i < list->count; i++) {
-        HbmTextCell* cell = &list->cells[i];
+    for (u16 i = 0; i < list->count; i++) {
+        HbmTextCell* cell = list->at(i);
 
         cell->prev = i - 1;
         cell->next = i + 1;
         cell->length = 0;
         cell->lines = 0;
     }
-    {
-        HbmTextCell* free = &list->cells[list->count];
-        u16 last = i - 1;
+    HbmTextCell* free = list->freeList();
+    u16 last = list->count - 1;
 
-        HbmTextCell* cells;
-
-        free->prev = last;
-        free->next = 0;
-        cells = list->cells;
-        cells[last].next = list->count;
-        cells[0].prev = list->count;
-    }
-    {
-        HbmTextCell* used = &list->cells[(u16)(list->count + 1)];
-
-        used->prev = list->count + 1;
-        used->next = list->count + 1;
-    }
+    free->prev = last;
+    free->next = 0;
+    HbmTextCell* cells = list->cells;
+    cells[last].next = list->count;
+    cells[0].prev = list->count;
+    HbmTextCell* used = list->at(list->count + 1);
+    used->prev = list->count + 1;
+    used->next = list->count + 1;
 }
 
 #pragma push
