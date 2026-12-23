@@ -26,6 +26,10 @@
  *            hkbHidDone, hkbManagerStartDriver/Init/Shutdown/SetMap/Update, hkbChannelKeyEvent/Update/UpdateModifiers,
  *            hkbKeyIterSeek/Valid/GetUsage/GetCode/GetChar/GetCharForUsage, hkbKeyIterBeginWord0/1/3,
  *            hkbSetModifierOverride (channel 0's override value and mask).
+ * SHAPES.    Bodies of hkbSetModifierState, hkbChannelUpdate, the channel detach helper and fn_8056A638 follow
+ *            textinput::input::HKBManager (SetModifierState, KeyState_::Update, DetachChannel) and
+ *            textinput::gui::GUIComponent::updatePointerImpl of ACreTeam/cf-decomp ecef279ab1d5 (CC0),
+ *            src/lib/keyboard/tiHKBManager.cpp and tiGUIManager.cpp; the event record reads through inline getters.
  * SHAPES.    The gui classes are polymorphic so MWCC emits the canonical `lwz r12,0(r3); lwz r12,N(r12)` dispatch;
  *            hkbGuiPaneManagerAddPane constructs a PaneComponent through the inline constructors (table stores, the
  *            virtual init call), the non-allocator node through a temporary assigned after its stores (a
@@ -51,24 +55,13 @@
  * SHAPES.    hkbGuiManagerUpdate: the switch sits in `do { } while (0)` (idea 183) - cases 1 and 3 `break` into the shared
  *            contained block after case 5, as retail lays it out, the others `continue` past it; `c` is declared before
  *            the other locals.
- * SHAPES.    hkbSetModifierState materialises the lock change as `((old - locks) | (locks - old)) >> 31` (retail's
- *            subf/subf/or/srwi.; both words are masked to 0x700, so it is `old != locks`).
  * SHAPES.    HkbManager::filterAllowed tests the allow-list pointer through the inline getAllowedChars: that keeps the
  *            pointer out of a register, so the loop reloads it and indexes with `lhzx` as retail.
  * SHAPES.    hkbGuiPaneComponentDraw halves the size with `/ 2.0f` (retail's fmuls operand order).
- * FLAGS. hkbSetModifierState takes a scoped `#pragma opt_dead_assignments off` (same size, raises its row).
  * FLAGS. hkbGuiSetBoundingTriggerTargets takes a scoped `#pragma opt_loop_invariants off`.
  * SHAPES. hkbManagerSetMap indexes `self->channels[i]` at each use (a `ch` local takes r29 where retail has r27);
  *            hkbGuiSetBoundingTriggerTargets holds the pane (`n->mKey`) in a function-scope local declared first.
- * SHAPES. `hkbSetModifierState` holds the masked modifier bits (0..0x700) in an `s16`.
- * SHAPES. `hkbSetModifierState` writes the lock word as `(value & mask) | (self->lockModifiers & ~mask)` (the `andc` takes retail's r4;
- *            moving the statement into the loop, a hoisted `ch`, or the `and` into a temporary measured worse).
- * RESIDUALS. fn_8056A638: retail schedules `lfs f31,4(r4)` before `mr r28,r4`; every declaration order tried keeps the
- *            move first.
- * RESIDUALS. HkbManagerNode::onDisconnect: retail holds the manager in r0 and the scaled index in r6 (ours r6/r0).
- * RESIDUALS. hkbSetModifierState: the first statement's and/andc/or and the channel pointer take other registers
- *            (retail r0/r4/r7, ours r4/r5/r0).
- * RESIDUALS. hkbChannelUpdate: register numbering of the bit/index/usage-pointer triple in the edge loops.
+ * RESIDUALS. hkbSetModifierState: the LED word of the inlined sendLeds takes r4 and the zero r3 (retail r3 and r4).
  * SHAPES. `hkbGuiDrawLine` takes the colour as a non-const `GXColor&`: the second FIFO colour word is then reloaded after the first u32 store, as retail does (a const reference reuses one load).
  * SHAPES. hkbGuiPaneComponentContains declares the point and the local point `aligned(8)` (retail's slots are 8-aligned: the matrix and the
  *            local point then sit at retail's offsets).
@@ -89,9 +82,6 @@
  * RESIDUALS. mwcc-debugger dump, `hkbGuiPaneManagerWalkInChildren`: regsim 1/9 callee-saved, 0/0 volatile, best plan
  *            cost 4; first divergence insn 0: retail `stwu r1, -0x40(r1)` vs ours `stwu r1, -0x30(r1)`; size differs
  *            from retail
- * RESIDUALS. mwcc-debugger dump, `hkbSetModifierState`: regsim 4/6 callee-saved, 10/18 volatile, best plan cost 8
- *            (the Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 7:
- *            retail `mulli r7, r0, 0x6c` vs ours `mulli r0, r0, 0x6c`
  * RESIDUALS. mwcc-debugger dump, `hkbGuiPaneComponentContains`: regsim 2/2 callee-saved, 2/2 volatile (EXACT) (the
  *            Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 28:
  *            retail `addi r4, r1, 0x38` vs ours `addi r4, r1, 0x30`
@@ -529,11 +519,10 @@ extern "C" void hkbGuiDrawLine(u8 width, GXColor& color, f32 x0, f32 y0, f32 x1,
 /* --- 0x8056A638: per-stage update dispatcher - returns 0/1/2/3 by which transition fired. --- */
 extern "C" u32 fn_8056A638(Component* self, StageEvent* p) {
     HkbGuiComponent* view = (HkbGuiComponent*)self;
-    u32 idx;
-    f32 x = p->x;
+    u32 idx = p->getIdx();
     u32 result = 0;
-    f32 y = p->y;
-    idx = p->idx;
+    f32 x = p->getX();
+    f32 y = p->getY();
     if (view->v_0x058(p) != 0) {
         if (view->v_0x064(x, y) != 0) {
             if (view->v_0x024(idx) != 0) {
@@ -1122,27 +1111,18 @@ void HkbManagerNode::onConnect(HkbArg* arg)
 }
 
 /* 0x8056BE2C: reset one channel's state. */
+static inline void hkbManagerDetachChannel(HkbManager* mgr, u8 index)
+{
+    mgr->active[index] = 0;
+    mgr->channels[index].reset();
+}
+
 void HkbManagerNode::onDisconnect(HkbArg* arg)
 {
-    u32 index = arg->index;
-    HkbManager* mgr;
-    HkbChannel* ch;
-    if (index >= 1) {
+    if (arg->index >= 1) {
         return;
     }
-    mgr = manager;
-    mgr->active[index] = 0;
-    ch = &mgr->channels[index];
-    ch->held = 0;
-    ch->pressed = 0;
-    ch->released = 0;
-    ch->repeated = 0;
-    ch->curSlots = 0;
-    ch->nextSlots = 0;
-    ch->modifiers &= 0x00000700;
-    ch->overrideMask = 0;
-    ch->overrideValue = 0;
-    ch->ledRetry = 0;
+    hkbManagerDetachChannel(manager, arg->index);
 }
 
 /* 0x8056BE84: forward a channel update. */
@@ -1336,25 +1316,19 @@ void hkbManagerSetMap(HkbManager* self, s32 mapIndex)
     }
 }
 
-#pragma push
-#pragma opt_dead_assignments off
 /* 0x8056C4D0 (0x118): Sets the lock bits `mask` to `value` and re-sends the LEDs when they changed. */
 void hkbSetModifierState(HkbManager* self, u32 value, u32 mask)
 {
-    self->lockModifiers = (value & mask) | (self->lockModifiers & ~mask);
+    self->lockModifiers = (self->lockModifiers & ~mask) | (value & mask);
     for (u8 i = 0; i < 1; i++) {
-        HkbChannel* ch = &self->channels[i];
-        u32 locks = self->lockModifiers & 0x700;
-        s16 old = ch->modifiers & 0x700;
-        ch->modifiers &= ~0x700;
-        u32 changed = ((old - locks) | (locks - old)) >> 31;
-        ch->modifiers |= self->lockModifiers;
-        if (changed && self->active[i]) {
-            ch->sendLeds();
+        bool lockChanged = (self->channels[i].modifiers & 0x700) == (self->lockModifiers & 0x700) ? false : true;
+        self->channels[i].modifiers &= ~0x700;
+        self->channels[i].modifiers |= self->lockModifiers;
+        if (lockChanged && self->active[i]) {
+            self->channels[i].sendLeds();
         }
     }
 }
-#pragma pop
 
 /* 0x8056C5E8 (0xC): Sets channel 0's modifier override value and mask. */
 void hkbSetModifierOverride(HkbManager* self, u32 a, u32 b)
@@ -1469,8 +1443,7 @@ void hkbChannelUpdateModifiers(HkbChannel* ch);
  * pressed, released and auto-repeated slots. */
 void hkbChannelUpdate(HkbChannel* ch)
 {
-    u32 bit;
-    s32 i;
+    u32 i;
     u32 saved = OSDisableInterrupts();
     ch->prevSlots = ch->curSlots;
     ch->curSlots = ch->nextSlots;
@@ -1484,29 +1457,26 @@ void hkbChannelUpdate(HkbChannel* ch)
     ch->held = ch->curSlots;
     ch->pressed = 0;
     for (i = 0; i < 8; i++) {
-        bit = 1 << i;
-        if ((ch->curSlots & bit) && (!(ch->prevSlots & bit) || ch->prevUsage[i] != ch->curUsage[i])) {
-            ch->pressed |= bit;
+        if ((ch->curSlots & (1 << i)) && (!(ch->prevSlots & (1 << i)) || ch->prevUsage[i] != ch->curUsage[i])) {
+            ch->pressed |= 1 << i;
         }
     }
     ch->released = 0;
     for (i = 0; i < 8; i++) {
-        bit = 1 << i;
-        if ((ch->prevSlots & bit) && (!(ch->curSlots & bit) || ch->prevUsage[i] != ch->curUsage[i])) {
-            ch->released |= bit;
+        if ((ch->prevSlots & (1 << i)) && (!(ch->curSlots & (1 << i)) || ch->prevUsage[i] != ch->curUsage[i])) {
+            ch->released |= 1 << i;
         }
     }
     ch->repeated = 0;
     for (i = 0; i < 8; i++) {
-        bit = 1 << i;
-        if (ch->curSlots & bit) {
-            if (ch->pressed & bit) {
+        if (ch->curSlots & (1 << i)) {
+            if (ch->pressed & (1 << i)) {
                 ch->repeatTimer[i] = 30;
-                ch->repeated |= bit;
+                ch->repeated |= 1 << i;
             }
             if (--ch->repeatTimer[i] == 0) {
                 ch->repeatTimer[i] = 8;
-                ch->repeated |= bit;
+                ch->repeated |= 1 << i;
             }
         }
     }

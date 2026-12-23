@@ -60,18 +60,6 @@ u16 hbmKanaToggleSmall(u16 c);
 
 u16 hbmKanaCycle(u16 c);
 
-extern f32 lbl_8079D720;
-
-extern f32 lbl_8079D724;
-
-extern f32 lbl_8079D728;
-
-extern f32 lbl_8079D72C;
-
-extern f32 lbl_8079D730;
-
-extern f32 lbl_8079D734;
-
 #ifdef __cplusplus
 }
 #endif

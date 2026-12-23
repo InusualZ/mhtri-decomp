@@ -124,6 +124,10 @@ struct Pane {
 /* The per-update event record fn_8056A638 reads: the stage index at +0, the point at +4/+8 and the
  * event mask at +0x10.  size: 0x14 */
 struct StageEvent {
+    u32 getIdx() const { return idx; }
+    f32 getX() const { return x; }
+    f32 getY() const { return y; }
+
     /* +0x00 */ u32 idx;
     /* +0x04 */ f32 x;
     /* +0x08 */ f32 y;

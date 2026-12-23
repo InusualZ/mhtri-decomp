@@ -28,15 +28,16 @@
  *   the saved reply address for the remaining bytes. This gives add r3,r0,r5 in both device paths.
  *   wpadDecodeDpd declares the X rotation's sine product before dy and keeps the Y rotation's cosine product
  *   in the sum. This matches the rotation's floating-point register assignments and operand order.
+ * SHAPES.    `wpadReportAck` and `wpadReportButtonsDpd10Ext9` (and `wpadReportStatus`, `wpadReportReadData`, which also gain) merge the two button bytes
+ *   through `wpadMakeButtons`, the `MAKE_BUTTON` expression of robojumper/sdk_2009-12-11 19e2ec48d61a
+ *   source/wpad/WPADHIDParser.c (no licence, owner-approved 2026-12-23).
  * RESIDUALS. `wpadDecodeDpd` numbers the array bases, loop indices
  *   and packed-coordinate temporaries differently (0x494 bytes on both sides).
  *   `wpadDecodeExtDualStick` loads the default layout's button high byte into r5 where the original uses
  *   r7 (no spelling of the button word moves it).  `wpadReportReadData` and
  *   `wpadReportStatus` differ in register numbering (no declaration order moves it); `wpadReportStatus` also
  *   keeps an extsh on the extension bit (the original's rlwinm+srawi pair without it is what `#pragma peephole off`
- *   emits for a plain `(b & 2) >> 1`, but the pragma costs the rest of the function 8 points).  `wpadReportStatus`,
- *   `wpadReportReadData` and `wpadReportAck` build the merged button word in the other register of the rlwimi pair.
- *   `wpadReportButtonsDpd10Ext9` schedules its `-4` one slot later (no store order, copy or inline moves either).
+ *   emits for a plain `(b & 2) >> 1`, but the pragma costs the rest of the function 8 points). 
  *   Flip blockers: .text (the partial rows) and .sdata2 (`wpadDecodeDpd` converts the unsigned pointer size, which needs
  *   the 4330000000000000 constant).
  * SHAPES. `wpadAccCalibrationReadDone` (exact): the calibration reads index `data[offset + N]` (a `raw = &data[offset]` local
@@ -60,8 +61,6 @@
  * RESIDUALS. `wpadReportButtonsAccel`: retail zero-extends the channel into the table index
  *            (`clrlslwi r,r3,24,2`) where ours scales the raw register (`slwi r,r3,2`); a `(u8)` cast, a `& 0xFF`, a `u32`
  *            or `u8` local and a table pointer measure equal or lower.
- * RESIDUALS. mwcc-debugger dump, `wpadReportButtonsDpd10Ext9`: regsim 4/4 callee-saved, 4/4 volatile (EXACT);
- *            first divergence insn 14: retail `lbz r0, 0x2(r4)` vs ours `lbz r6, 0x2(r4)`
  * FLAGS. wpadReportReadData: scoped `#pragma opt_dead_assignments off` (98.74 -> 98.81, size equal).
  * FLAGS. `wpadReportButtons` takes a scoped `#pragma scheduling 603`: retail zero-extends the channel (`clrlslwi`) and
  *   loads the control block before the button mask (the default model masks first; `optimization_level 1` drops the
@@ -667,6 +666,14 @@ void wpadDpdCalibrationReadDone(s32 chan, s32 error, s32 which)
     }
 }
 
+/* The core buttons of an input report, from its two button bytes. */
+/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WPADHIDParser.c MAKE_BUTTON (no licence;
+ * owner-approved 2026-12-23). */
+static inline u16 wpadMakeButtons(u8 high, u8 low)
+{
+    return (u16)((u16)((u16)((u16)(low) & 0x00ff)) | (u16)((u16)((high) << 8) & 0xff00));
+}
+
 /* Handles the input report of the dispatch table that carries nothing the driver reads. */
 void wpadReportIgnored(u8 chan, u8* report, WPADSample* sample)
 {
@@ -742,7 +749,7 @@ void wpadReportStatus(u8 chan, u8* report, WPADSample* sample)
         cb->infoOut = NULL;
     }
     memcpy(sample, wpadSpareSample(wpadCBTable[chan]), sizeof(WPADSample));
-    sample->buttons = ((((report[1] & ~0xFF00) | ((report[2] << 8) & 0xFF00)) & 0x9F1F) & ~0x6000) | (sample->buttons & 0x6000);
+    sample->buttons = ((wpadMakeButtons(report[2], report[1]) & 0x9F1F) & ~0x6000) | (sample->buttons & 0x6000);
     if (sample->deviceType != cb->deviceType) {
         sample->deviceType = cb->deviceType;
         sample->extensionError = -4;
@@ -833,7 +840,7 @@ void wpadReportReadData(u8 chan, u8* report, WPADSample* sample)
         WPADiDebugPrint("received data is out of range!\n");
     }
     memcpy(sample, wpadSpareSample(wpadCBTable[chan]), sizeof(WPADSample));
-    sample->buttons = ((((report[1] & ~0xFF00) | ((report[2] << 8) & 0xFF00)) & 0x9F1F) & ~0x6000) | (sample->buttons & 0x6000);
+    sample->buttons = ((wpadMakeButtons(report[2], report[1]) & 0x9F1F) & ~0x6000) | (sample->buttons & 0x6000);
     if (sample->deviceType != cb->deviceType) {
         sample->deviceType = cb->deviceType;
         sample->extensionError = -4;
@@ -854,7 +861,7 @@ void wpadReportAck(u8 chan, u8* report, WPADSample* sample)
 
     WPADiDebugPrint("Received ack!\n");
     memcpy(sample, wpadSpareSample(wpadCBTable[chan]), sizeof(WPADSample));
-    sample->buttons = ((((report[1] & ~0xFF00) | ((report[2] << 8) & 0xFF00)) & 0x9F1F) & ~0x6000) | (sample->buttons & 0x6000);
+    sample->buttons = ((wpadMakeButtons(report[2], report[1]) & 0x9F1F) & ~0x6000) | (sample->buttons & 0x6000);
     if (sample->deviceType != cb->deviceType) {
         sample->deviceType = cb->deviceType;
         sample->extensionError = -4;
@@ -1313,7 +1320,7 @@ void wpadReportButtonsDpd10Ext9(u8 chan, u8* report, WPADSample* sample)
 {
     WPADCB* cb = wpadCBTable[chan];
 
-    sample->buttons = ((report[1] & ~0xFF00) | ((report[2] << 8) & 0xFF00)) & 0x9F1F;
+    sample->buttons = wpadMakeButtons(report[2], report[1]) & 0x9F1F;
     sample->extensionError = -4;
     sample->deviceType = cb->deviceType;
     cb->flags.buttonByteTopBit = (report[1] >> 7) & 1;

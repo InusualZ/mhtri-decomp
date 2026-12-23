@@ -107,6 +107,9 @@
  *   last remote record before decrementing the registered count.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: WUDiInsertWbcNode: hoisted `node`,
  *   `other`, `head`, `cur` | : hoisted `history`.
+ * SHAPES.    `RemovePatchCallback` (the inlined patch write computes its chunk from `wudPatchSent` after clearing it),
+ *            `WUDiPatchWriteCallback` (the record count is a `?:`) and the `wudClearDevInfos` inline follow
+ *            robojumper/sdk_2009-12-11 19e2ec48d61a source/wpad/WUD.c (no licence, owner-approved 2026-12-23).
  */
 
 #include "types.h"
@@ -1832,6 +1835,22 @@ void WUDiShutdownAlarmHandler(OSAlarm* alarm, OSContext* context)
 /* Resets the control block: the per-handle tables, both recently-used lists, the state machines and the device records. */
 #pragma push
 #pragma opt_strength_reduction off
+/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WUD.c __wudClearDevInfos (no licence;
+ * owner-approved 2026-12-23). */
+static inline void wudClearDevInfos()
+{
+    WUDCB* cb = &wudCB;
+    u32 level = OSDisableInterrupts();
+    memset(cb->devices, 0, sizeof(cb->devices));
+    memset(cb->wbcDevices, 0, sizeof(cb->wbcDevices));
+    cb->remoteCount = 0;
+    cb->wbcCount = 0;
+    cb->wbcLinkNumber = 0;
+    cb->linkNumber = 0;
+    cb->syncRetries = 0;
+    OSRestoreInterrupts(level);
+}
+
 void __wudClearControlBlock(void)
 {
     WUDCB* cb = &wudCB;
@@ -1881,16 +1900,7 @@ void __wudClearControlBlock(void)
     memset(cb->linkKeyAddr, 0, 6);
     cb->bufferHead = 0;
     cb->bufferTail = 10;
-    level = OSDisableInterrupts();
-    cb = &wudCB;
-    memset(cb->devices, 0, sizeof(cb->devices));
-    memset(cb->wbcDevices, 0, sizeof(cb->wbcDevices));
-    cb->remoteCount = 0;
-    cb->wbcCount = 0;
-    cb->wbcLinkNumber = 0;
-    cb->linkNumber = 0;
-    cb->syncRetries = 0;
-    OSRestoreInterrupts(level);
+    wudClearDevInfos();
 }
 #pragma pop
 
@@ -2309,10 +2319,7 @@ void WUDiPatchWriteCallback(s32 result)
 
             wudPatchRecordIndex = 0;
             wudPatchRecordCount = wudPatchTable.count;
-            count = 0x13;
-            if (wudPatchRecordCount - wudPatchRecordIndex < 0x13) {
-                count = wudPatchRecordCount - wudPatchRecordIndex;
-            }
+            count = (wudPatchRecordCount - wudPatchRecordIndex < 0x13) ? wudPatchRecordCount - wudPatchRecordIndex : 0x13;
             records = count;
             batch[0] = count;
             size = records * 0xD;
@@ -2345,25 +2352,26 @@ void WUDiPatchWriteCallback(s32 result)
 }
 
 /* Starts the patch code download after the controller acknowledged the patch removal. */
+/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WUD.c __wudRemovePatchCallback and
+ * __wudWritePatch, inlined (no licence; owner-approved 2026-12-23). */
 void RemovePatchCallback(s32 result)
 {
     u8 command[4 + 0xFB];
-    const u8* image;
     u8 chunk;
     s32 i;
 
     WUDiDebugPrint("RemovePatch Callback\n");
     if (result != 0) {
-        chunk = (wudPatchLength < 0xFB) ? wudPatchLength : 0xFB;
+        wudPatchSent = 0;
+        chunk = (wudPatchLength - wudPatchSent < 0xFB) ? wudPatchLength - wudPatchSent : 0xFB;
         command[0] = wudPatchAddress;
         command[1] = wudPatchAddress >> 8;
         command[2] = wudPatchAddress >> 16;
         command[3] = wudPatchAddress >> 24;
-        image = wudPatchImage;
         for (i = 0; i < chunk; i++) {
-            command[4 + i] = image[8 + i];
+            command[4 + i] = wudPatchImage[8 + wudPatchSent + i];
         }
-        wudPatchSent = chunk;
+        wudPatchSent += chunk;
         WUDiDebugPrint("Download the patch codes [%d]\n", chunk);
         BTM_VendorSpecificCommand(0xFC4C, chunk + 4, command, WUDiPatchWriteCallback);
         return;
