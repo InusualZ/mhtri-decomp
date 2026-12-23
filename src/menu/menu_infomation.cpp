@@ -28,10 +28,10 @@
  *    loops' block-local counters measure 0 to -26 B and a 200-evaluation declaration hill-climb finds nothing).
  *  - `weapon_affinity_compare`: the masked class (r3 in retail) and the `worn->kind` load (r4) take each other's
  *    volatile register; the load is a higher backend temporary than the mask in every spelling tried.
- *  - `Put_equip_dtl_basis_sword_colorX`: retail masks the tier into r0 for the zero test and keeps the raw r3 for
- *    `n - 1`; ours masks in place (four spellings of the local measured the same).
  *  - Data: `.data`, `.sdata` and `.sdata2` are byte-identical to retail's up to the target's tail padding (0x244 of
  *    0x248, 0x63 of 0x68, 0x1C of 0x20); `.text` is in retail's function order.
+ * SHAPES. `Put_equip_dtl_basis_sword_colorX` assigns the tier inside the test and then decrements it (retail masks into
+ *   r0 and subtracts from the raw r3).
  * SHAPES. `ammo_kind_label_draw`'s `d.x = d.x - pos.x` stores through the `extsh` retail has; `d.x -= pos.x` drops it
  *   (playbook 38).
  *  - `equip_skill_trees_list`: declaring the bowgun total and skill counter after `frame` gives them r29 and r28.
@@ -2035,11 +2035,11 @@ u32 sword_color_table[5] = { 0x872828FF, 0x3B4E8CFF, 0x8F7428FF, 0x5746B1FF, 0x3
 /* 0x8030D338 - the sword's colour panel: classifies the slot (`equip_color_tier_get`), draws the `get_menu_lsp_tbl(0x8E|0x8F)`
  * sprite run recoloured from `sword_color_table` and, for the colour forms, up to two label rows. */
 void Put_equip_dtl_basis_sword_colorX(_PLW* plw, _EQUIP_INDEX* idx, u16 a, u16 b, _mh_ivec2_* pos, u8 c) {
-    u8 n = equip_color_tier_get(idx->shown[0]);
-    if (n == 0) {
+    u8 sel;
+    if ((sel = equip_color_tier_get(idx->shown[0])) == 0) {
         return;
     }
-    int sel = n - 1;
+    sel--;
     u32 color = sword_color_table[(u8)sel];
     u16* tbl;
     _mh_ivec2_ vec;

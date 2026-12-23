@@ -14,8 +14,9 @@
  *   by cmpwi 2. Level 3 adds an eight-byte lower-bound test with the same selector.
  * SHAPES. The joint count and selected joint are separate bytes. This lets the visibility loop use r21
  *   while the selected joint stays in r15. The declarations follow the MWCC register allocation probe.
- * RESIDUALS. `eft027_move` has seven differing words. The 90000.0f threshold and radius use f28 and
- *   f26 respectively where retail uses f26 and f28. The enemy reach product also reverses its operands.
+ * RESIDUALS. `eft027_move`: the 90000.0f threshold and the spot radius use f28 and f26 where retail uses f26 and f28
+ *   (declaration order and a separate spot-radius local do not move them).
+ * SHAPES. `eft027_move` squares the enemy radius in the compare itself (retail's `fmuls` operand order).
  */
 
 #include "types.h"
@@ -401,8 +402,7 @@ extern "C" void eft027_move(_EFT* self)
             for (k = 0; k < enemy_max; k++, enemy++) {
                 if (enemy->active != 0 && em_area_ck(enemy) && (enemy->field_0x1C8 & 1)) {
                     radius = get_enemy_data(enemy)->size_0x54->radius_0x24;
-                    radius = get_enemy_data(enemy)->size_0x54->radius_0x24 * radius;
-                    if (vec3_dist_sq(&enemy->pos, &part->model->pos_0x04) < radius)
+                    if (vec3_dist_sq(&enemy->pos, &part->model->pos_0x04) < radius * get_enemy_data(enemy)->size_0x54->radius_0x24)
                         near = 1;
                 }
             }
