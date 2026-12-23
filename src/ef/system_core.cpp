@@ -58,7 +58,8 @@
  *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset;
  *  - `loading_disp_draw`: the sprite loop's float registers (retail's `spr_w`/`spr_h` pair sits in f26/f27, ours f29/f30;
  *    a 120-order hill climb over the float declarations found no better order);
- *  - `move_work_kind_alloc`: register colouring only.
+ *  - `move_work_kind_alloc`: register colouring only (case 6's `count * 0x41` keeps the shifted value in r0 where
+ *    retail uses r30; operand forms, inline size helpers and scoped optimizer pragmas measured equal or worse).
  *   SHAPES. `resident_file_load` assigns the address in one chain (`u32 file = system_w.field_0x880 = ...`).
  *   SHAPES. `snd_se_level_set`/`movie_playing_ck` are cast views: retail sign-extends the SE level (an `s16`
  *   parameter; the owner's callers pass `s32`) and compares the movie test's result whole (its owner returns `u8`).

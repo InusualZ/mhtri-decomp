@@ -56,7 +56,6 @@ size_bytes,unit,function,match_percent,address
 164,userdata_item,userdata_equip_box_add,99.7561,0x8004C5BC
 168,BTE/rfc_ts_frames,rfc_send_test,93.5714,0x8049DF6C
 168,fn_8004CAD8,hunter_rank_points_get,89.7619,0x8004DDD4
-168,menu/menu_message,draw_sprite_blink,99.7619,0x802AA4F4
 168,quest/arenatask,arena_light_init,99.8809,0x80446B8C
 172,MSL_C/mem,__copy_longs_rev_unaligned,99.7674,0x8045B92C
 172,NHTTP/NHTTP_request,NHTTPi_SocSend,95.3488,0x80516B2C
@@ -67,7 +66,6 @@ size_bytes,unit,function,match_percent,address
 176,lobby/lb_equip_page,pl_rig_model_color_set,99.3182,0x80223658
 180,BTE/l2c_link,l2c_link_sec_comp,95.2222,0x804952C8
 180,g3d/g3d_state,g3d_fog_table_load,99.9333,0x8008819C
-184,lobby/lb_equip_page,pl_rig_slot_node_map,99.913,0x80224498
 188,HID/hid,hid_set_suspend,94.8936,0x805273E0
 188,WPAD/wpad,wpadCountIdleReports,99.3617,0x804EC3F0
 192,MSL_C/mem,__copy_longs_unaligned,98.0208,0x8045B86C
@@ -82,7 +80,6 @@ size_bytes,unit,function,match_percent,address
 204,enemy/fn_802F5138,em032_act0_idle_swim,97.5686,0x802F5C58
 208,lobby/fn_80212810,lb_sprite_pulse_draw,99.8077,0x8021584C
 208,lobby/fn_802FA9A0,lb_barter_stock_add,97.9231,0x802FFC04
-208,lobby/lb_equip_page,pl_rig_hair_parts_map,99.3269,0x80223878
 212,DWCi/gt2Connection,gti2StartConnectionAttempt,91.8113,0x8050D860
 212,Network/PatInterface,sendNtcLayerUserTransfer,96.2264,0x80403230
 212,Pl/pl_act,Get_equip_rare__FP6_EQUIP,99.6226,0x8027FD7C
@@ -101,7 +98,6 @@ size_bytes,unit,function,match_percent,address
 228,Pl/pl_act,pl_attack_range_tier_get,99.2105,0x80278590
 228,ef/eft_res,eft_res_slot_get,94.5614,0x800F8788
 228,sound/sound_obj,snd_obj_play_chain,98.9474,0x800E6C60
-232,Network/NetworkWiiMediator,pushTransferRecord__18NetworkWiiMediatorFScPCUcl,98.7069,0x80416E38
 232,enemy/em004_act,em004_route_points_get,99.4828,0x801CA170
 232,hud/cockpit,ainpc_page_select_button_ck,98.2759,0x802DCA14
 232,hud/cockpit_quest,quest_targets_update_a,96.5517,0x802E8BA4
@@ -129,7 +125,6 @@ size_bytes,unit,function,match_percent,address
 256,lobby/lb_companion_ui,lb_s13_entry_list_draw,93.75,0x8033E21C
 256,stage/shell,pull_shell_work__FUl,97.3438,0x802AA764
 260,WPAD/WPADHIDParser,wpadReportButtonsAccel,99.0769,0x804F5E60
-260,enemy/em016_prog,em016_strafe_point_get,96.4615,0x80182C40
 264,enemy/em_common,em_nearest_area_get,96.8939,0x801271BC
 264,menu/multi_result,name_menu_page_build,98.4091,0x803A2FD8
 268,WPAD/WPADHIDParser,wpadReportButtonsDpd10Ext9,97.8358,0x804F6960
@@ -144,16 +139,14 @@ size_bytes,unit,function,match_percent,address
 284,Pl/pl_act_step,pl_act_step_pitfall_arm,98.5915,0x8024F8A8
 284,fn_8004CAD8,exportEquipRecord,98.0282,0x8004FD6C
 284,fn_80056F24,fade_update,96.4789,0x80058140
-284,menu/menu_message,put_message__FPScsUl,99.0141,0x802A88EC
 288,BTE/rfc_ts_frames,rfc_send_msc,76.6667,0x8049DC80
 288,homebutton/hbm_text_panel,hbmPanelCreate,98.0556,0x80545B24
 288,lobby/lb_quest_ui,lb_kitchen_courses_roll,99.8611,0x8038F9A4
-288,menu/menu_message,item_pairs_shell_sort,98.0556,0x802A979C
 292,MSL_C/string,strtok,97.2603,0x8045F858
 292,quest/quest_item_slot,quest_item_pair_copy_row,99.4521,0x803AA774
 296,Network/NetworkSessionManagerPat,updatePlayerRecord__24NetworkSessionManagerPatFScPCUcPCcUl,99.9189,0x803DE238
 296,homebutton/tiHKBManager,hkbGuiPaneComponentContains,99.8784,0x8056B8AC
-300,Network/net_session_close,sendProfileHead,93.52,0x80435740
+300,Network/net_session_close,sendProfileHead,98.4,0x80435740
 300,ai/ai_npc,fn_802D6A00,98.5333,0x802D6A00
 300,enemy/fn_802F5138,em032_act11_se_play,99.8667,0x802F89F8
 308,NHTTP/NHTTP_request,NHTTPi_findHeaderField,97.1429,0x80516270
@@ -170,7 +163,6 @@ size_bytes,unit,function,match_percent,address
 316,Network/NetworkWiiMediator,parseReflectPacket,94.8734,0x804152CC
 316,enemy/em019_ai,em019_spawn_point_pick,98.2911,0x8038277C
 316,enemy/em_common,em_level_raise,98.6709,0x8013170C
-316,lobby/fn_801E0ADC,lb_eqshop_draw,99.8734,0x801E6C20
 316,menu/menu_result,q_result_phase_next,98.6076,0x803970FC
 320,Pl/pl_act,pl_area_spot_valid_ck,97.375,0x80278310
 320,RVLGX/GXBump,GXSetIndTexMtx,82.55,0x804B8F70
@@ -194,7 +186,6 @@ size_bytes,unit,function,match_percent,address
 348,Network/PatInterface,sendLayerBinaryRecord,97.7011,0x80403304
 348,lobby/fn_80219260,lb_award_rows_apply,99.4253,0x8021B690
 352,Network/NetworkWiiMediator,popTransferRecord__18NetworkWiiMediatorFScPUcll,97.1932,0x80416F20
-352,Network/net_session_close,installCommunityCallback,95.3977,0x80435570
 352,Pl/player_control,pl_players_ready_ck,99.7159,0x802673E8
 356,Network/NetworkSessionStable,downPerformance__20NetworkSessionStableFSc,97.5281,0x803D4354
 356,Pl/pl_act,pl_weapon0_hit_feedback,98.8764,0x80280248

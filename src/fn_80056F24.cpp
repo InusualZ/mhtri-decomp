@@ -35,7 +35,8 @@
  * SHAPES. `glare_filter_capture` narrows the dimmed `lum` in its own statement (retail subtracts in place) and
  *   composes `argb` from the alpha downwards (retail's `or` order).
  * RESIDUALS. `filter_panel_draw`: retail's frame is 0x10 B larger and its two strips use disjoint saved
- *   registers; `fade_update`/`fade_set`: volatile register assignment only (declaration orders measured).
+ *   registers; `fade_update`/`fade_set`: volatile register assignment only (declaration orders measured; for
+ *   `fade_update` also the direct `fade_work.` form, per-slot inline helpers and scoped optimizer pragmas).
  * FLAGS. scoped `#pragma optimization_level 4` around fade_set (95.71 -> 100).
  * RESIDUALS. mwcc-debugger dump, `fade_update`: regsim 0/0 callee-saved, 28/37 volatile, best plan cost 0; first
  *            divergence insn 6: retail `addi r6, r3, fade_work@l` vs ours `addi r3, r3, fade_work@l`

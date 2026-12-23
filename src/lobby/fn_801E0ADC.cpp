@@ -19,6 +19,8 @@
  *   names this unit proposed are in the name registry (GUESS: ai_npc_joint_mtx_get, eft013_npc_place, eft025_npc_set,
  *   chacha_mask_se00/01/16/17_req).
  * FLAGS. `#pragma opt_loop_invariants off` scoped to em007_model_eft_update (98.47 to 99.52, same size).
+ * FLAGS. `#pragma optimization_level 4` scoped to lb_eqshop_draw: states 4 and 5 share a `case` pair that retail tests
+ *   first with `subi`/`cmplwi` (the file's level tests them one at a time).
  * SHAPES. Em007ModelCopy::ExecCallbackB reads the world matrix array into a `wld` local before indexing it (retail moves
  *   `pManip` into r3 before the node index load; indexing the call result inline schedules it after).
  * SHAPES. lb_eqshop_help_draw keeps `msg` an `s32` and tests `(u16)msg != 0xFFFF` (retail leaves the pick unnarrowed).
@@ -3343,6 +3345,8 @@ void lb_eqshop_help_draw(LbEquipShopWork* self)
     }
 }
 
+#pragma push
+#pragma optimization_level 4
 /* The shop's draw callback: the background, the menu lists by state, the goods or box screens, and the help line. */
 void lb_eqshop_draw(void)
 {
@@ -3350,34 +3354,35 @@ void lb_eqshop_draw(void)
 
     set_zmode(0, 0, 0);
     set_blendmode(4, 5, 1);
-    if ((u32)(self->state_0x000 - 4) > 1) {
-        switch (self->state_0x000) {
-        case 1:
-            lb_eqshop_bg_draw(0, 1);
-            lb_eqshop_menu_draw(&self->menu_0x004, 0xFF, 0);
-            break;
-        case 2:
-            lb_eqshop_bg_draw(0, 1);
-            lb_eqshop_menu_draw(&self->type_list_0x024, 0xFF, 0);
-            break;
-        case 3:
-            lb_eqshop_bg_draw(0, 1);
-            lb_eqshop_menu_draw(&self->category_list_0x044, self->type_list_0x024.cursor_0x00, 0);
-            lb_panel_msg_draw(0x1877, self->type_list_0x024.cursor_0x00 == 0 ? 0x49 : 0x4A);
-            break;
-        case 6:
-            lb_equip_bg_draw();
-            menu_money_draw(0x18D8);
-            lb_eqshop_box_pane_draw(self);
-            break;
-        }
-    } else {
+    switch (self->state_0x000) {
+    case 1:
+        lb_eqshop_bg_draw(0, 1);
+        lb_eqshop_menu_draw(&self->menu_0x004, 0xFF, 0);
+        break;
+    case 2:
+        lb_eqshop_bg_draw(0, 1);
+        lb_eqshop_menu_draw(&self->type_list_0x024, 0xFF, 0);
+        break;
+    case 3:
+        lb_eqshop_bg_draw(0, 1);
+        lb_eqshop_menu_draw(&self->category_list_0x044, self->type_list_0x024.cursor_0x00, 0);
+        lb_panel_msg_draw(0x1877, self->type_list_0x024.cursor_0x00 == 0 ? 0x49 : 0x4A);
+        break;
+    case 4:
+    case 5:
         lb_equip_bg_draw();
         menu_money_draw(0x18D8);
         lb_eqshop_goods_screen_draw(self);
+        break;
+    case 6:
+        lb_equip_bg_draw();
+        menu_money_draw(0x18D8);
+        lb_eqshop_box_pane_draw(self);
+        break;
     }
     lb_eqshop_help_draw(self);
 }
+#pragma pop
 
 /* Opens the trade-goods sale for `plw`: clears the menu work and enters lobby screen 4. */
 void lb_goods_sale_open(_PLW* plw, s32 arg)

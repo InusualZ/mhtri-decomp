@@ -47,7 +47,7 @@
  *    parameters and a `char` `c` tried: each trades one `extsb` for another or a `clrlwi`);
  *  - `updateServerTime`: the 64-bit tail `return 0` emits `li r3,0` where retail emits `li r4,0` + `mr r3,r4`;
  *  - `popTransferRecord`: retail computes `&length` before the queue address for the first `memcpy`;
- *    `pushTransferRecord`: r29-r31 permuted; `setGameInfo2d1c`: the title length in r29 where retail reuses r28;
+ *    `setGameInfo2d1c`: the title length in r29 where retail reuses r28;
  *  - `.data`: MWCC names the jump tables anonymously while the map calls them `jumptable_806024B8` (177 entries),
  *    `jumptable_8060277C` (10), `jumptable_806027A4` (32), so objdiff reports their relocations unpaired.
  * SHAPES. `postMediatorRecord` ORs both filter results into a `bool found = false` with `|=`: the first `|=` is retail's
@@ -68,9 +68,10 @@
  *  - `getNASToken` returns the token inside `DWCSvlResult` (`DWCi/dwc_nasfunc.h`);
  *  - `NetworkPool::isECStarted` (0x8041793C) is defined here: retail emits the pool's accessor in this range.
  * RESIDUALS. updateServerTime: regsim EXACT; retail returns the empty path as `li r4,0; mr r3,r4` (a zero u64 kept in
- *            a register), ours `li r3,0`; a `result` local (80.69) and an else assignment (98.46) do not produce it.
- * RESIDUALS. mwcc-debugger dump, `pushTransferRecord`: regsim 2/3 callee-saved, 13/13 volatile, best plan cost 4;
- *            first divergence insn 8: retail `mr r31, r6` vs ours `mr r29, r6`
+ *            a register), ours `li r3,0`; a `result` local (80.69), an else assignment, a ternary, inline helpers, typed
+ *            zeros (`0ull`, `(s64)0`, `(u32)0`) and scoped optimizer pragmas (98.46) do not produce it.
+ * SHAPES. `pushTransferRecord` addresses the second copy as `&queue[*queued + 2]` (the pointer-sum spellings colour
+ *         the size, the count pointer and the queue the other way round).
  * SHAPES. filterReflectText declares its locals in the order regsim plan 1 gave (96.90 -> 96.98).
  */
 
@@ -2015,7 +2016,7 @@ s32 NetworkWiiMediator::pushTransferRecord(s8 slot, const u8* data, s32 size)
     length = size;
     queue = &transfer_queue[slot << 12];
     memcpy(queue + *queued, &length, sizeof(length));
-    memcpy(*queued + queue + 2, data, size);
+    memcpy(&queue[*queued + 2], data, size);
     *queued = size + *queued + 2;
     return size + 2;
 }

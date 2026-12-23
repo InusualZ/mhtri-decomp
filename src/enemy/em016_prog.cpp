@@ -19,10 +19,8 @@
  *   programs are named `<species>_se_seq_<sub>`/`_se_alt_seq_<sub>` after the first `state_sub` that plays them,
  *   their records `<table>_rec<N>`; `em017_0x328`'s alert pair and `EmActWork` are this unit's views.
  * FLAGS. em016_action_select takes a scoped `#pragma optimization_level 4` (the 5/6/8 range test comes out as retail's `subi`+`cmplwi`).
- * RESIDUALS. 4 rows short of 100:
- *  - `em016_frame_em017`: self sits in r31 where retail has r29 (the loop's found/rec/max/i take r31..r27);
- *  - `em016_strafe_point_get`: the selected offset lands in r4 where retail has r3 (`&v` computed late);
- *  - `em016_action_allow_ck`, `em016_swim_rest`: one scratch register coloured differently.
+ * RESIDUALS. 1 row short of 100:
+ *  - `em016_swim_rest`: one scratch register coloured differently (the loop index's `clrlwi` temporary).
  *  `.ctors` is not emitted: `em016_static_init` is a plain function (a real `__sinit` needs the vector pair
  *  constructors). flipcheck also names `fn_805012E8` (no map row in this tree).
  * SHAPES. A motion id (or `em_approach_step` mask) chosen by a one-value test is a ternary of u16 arms passed through
@@ -37,8 +35,8 @@
  *   +0x30 and +0x3C are called without the table argument the header spells (r6/r8 there is only the table base),
  *   and their id argument is a `u16`.  `x -= n; if (x < lim)` (not a local) gives retail's store-then-`extsh`.
  *   The aim fade step is a named `.sdata2` word: a literal `x - -0.005f` folds into `x + 0.005f`.
- * RESIDUALS. mwcc-debugger dump, `em016_strafe_point_get`: regsim 3/3 callee-saved, 4/5 volatile, best plan cost 0;
- *            first divergence insn 25: retail `li r3, 0x11c7` vs ours `li r4, 0x11c7`
+ * SHAPES. `em016_strafe_point_get` adds the yaw back into the offset local (`angle = (u16)(yaw + angle)`) before the
+ *   call, so the offset keeps r3 and `&v` is formed after it.
  * SHAPES. em016_frame_effect: `ang` is a `u16` (the `(u16)calcVecAngX` heading, only ever tested as `(u16)(ang + 0x8000)`;
  *   an `s16` measures 99.14 % at 4 B over).
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_reaction_req (no direct call compiles against the owner declaration (em027_prog)); em_turn_seq_start (no direct call compiles against the owner declaration (em008_prog)); em_turn_seq_step (no direct call compiles against the owner declaration (em027_prog)); em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21); em_mot_set_blend (direct call regresses em016_swim_short_turn 100.00 -> 98.36); eft026_pl_spawn (no direct call compiles against the owner declaration (eft026_fx)); stage_map_kind_get (direct call regresses em016_action_select 100.00 -> 97.80).
@@ -525,30 +523,31 @@ void em016_strafe_point_get(_ENEMY_WORK* self, u8 kind, VEC3* out) {
     v.x = 0.0f;
     v.y = 0.0f;
     v.z = 2500.0f;
-    u32 offset;
+    u32 angle;
     switch (kind) {
     default:
-        offset = 0x11C7;
+        angle = 0x11C7;
         v.z = 2200.0f;
         break;
     case 1:
-        offset = 0x9555;
+        angle = 0x9555;
         v.z = 2500.0f;
         break;
     case 2:
-        offset = 0xAAAB;
+        angle = 0xAAAB;
         v.z = 2600.0f;
         break;
     case 10:
-        offset = 0xA000;
+        angle = 0xA000;
         v.z = 1700.0f;
         break;
     case 11:
-        offset = 0x4E39;
+        angle = 0x4E39;
         v.z = 2200.0f;
         break;
     }
-    rotVecY(&v, (u16)(self->field_0x1C0 + offset));
+    angle = (u16)(self->field_0x1C0 + angle);
+    rotVecY(&v, angle);
     *out = self->pos + v;
 }
 

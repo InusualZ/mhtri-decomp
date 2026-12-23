@@ -35,7 +35,9 @@
  *  - `em_pop_obj_tint_set`: retail re-sign-extends the channels at every use and keeps `0 < r` as `li 0; cmpw`, the
  *    shape of inline helpers' argument copies (a max helper and a scale/clamp helper); `dont_inline` (needed for the
  *    out-of-line ResMat/ResMatChan copies) keeps any helper out of line, so the copies are written as blocks over s32
- *    channels; its two colour words sit at 0x18/0x14 (ours 0x20/0x1C);
+ *    channels; its two colour words sit at 0x18/0x14 (ours 0x20/0x1C).  Also measured, all lower: inline peak/scale
+ *    helpers under `dont_inline off`, `auto_inline off` or `inline_depth(1)`, clamp macros, unblocked statements and
+ *    scoped optimizer pragmas;
  *  - `em_roster_spare_draw` (99.40%): retail keeps the kind array's base in r3 and the selected kind in r30; ours
  *    uses r30 for both, which also moves the scan's volatile registers. A separate caller local for the base, a
  *    `const` view and the declaration orders leave it.
@@ -66,7 +68,8 @@
  *   reload); `opt_propagation off` on `em_roster_spare_draw`.  `x / 2.0f` (not `x * 0.5f`) keeps retail's
  *   `fmuls x, 0.5` operand order; `rec = recs; rec += index;` keeps the result out of r3 (`em_roster_record_get`).
  * RESIDUALS. em_pop_work_alloc: regsim plan 1 declares the `new` temporary as a local first; `cb = new ...` before
- *            or after `work` measures 8.2 B lower.
+ *            or after `work` measures 8.2 B lower; a callback local, a size local, inline array/table helpers (kept
+ *            out of line by `dont_inline`) and scoped optimizer pragmas measure equal or worse.
  * RESIDUALS. mwcc-debugger dump, `em_pop_work_alloc`: regsim 6/8 callee-saved, 3/3 volatile, best plan cost 4; first
  *            divergence insn 15: retail `lis r31, 0x1` vs ours `lis r30, 0x1`
  * SHAPES. em_pop_obj_tint_set: `r`/`g`/`b` are s16, the width of the (s16) casts that fill them; the 0xFF clamps compare the s16 values.

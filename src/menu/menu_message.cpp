@@ -24,7 +24,7 @@
  *   `menu_pad_map_set`, `menu_yes_no_draw`, `draw_sprite_blink` (alpha scaled by `cockpit_blink_get`),
  *   `menu_item_pages_resort` (re-sorts the pages and re-points the pick and the selected slot), `MenuRowLayout`.
  * RESIDUALS. GetMenuFontColor: the same conditional-return merge (retail `bne` over a separate `blr`, ours `bnelr`, 108 B against 104 B); the pragma sweep does not move it. The inner test is written `if (b != 1) return 0xC3C3C3FF; return 0xF0F0F0FF;` (the F0 arm first, `beqlr`; +0.15 points against the else form's C3-first `bnelr`; `?:`, switch, color local and braces-less else measure equal or lower; an inline helper for the inner choice, switch, `do`/`break` and every scoped pragma too).
- * RESIDUALS. 5 rows below 100 %, register allocation or branch layout only:
+ * RESIDUALS. 2 rows below 100 %, register allocation or branch layout only:
  *  - `menu_list_fill`: retail keeps the call result unextended (`mr r28,r3`; the owner header's `s8 my_player_no` adds an `extsb`, and `s32` there is
  *    90.0 -> 90.9 here but regresses 14 camera/lobby callers, so the header stays; index as s32/s16/u16/s8 all measured the same; u8/u32
  *    move it to `clrlwi`/`extsb`); `self` and the record pointer in r29/r30 swapped (no declaration order moves it); retail's
@@ -32,10 +32,6 @@
  *    second loop's own `s8 i` counter with `rec` in the for-increment gave 90.0 -> 94.73 and the size, 528 B; an `s32 id` with
  *    `(s8)id` compares 96.4 but is 4 B long, plain `id++` 84.9);
  *  - `GetMenuFontColor`: retail keeps the inner `if (b == 1)` as `bne` + `blr`, MWCC folds it into a conditional return;
- *  - `draw_sprite_blink`: the scaled byte is its own `u16` and the high part is cleared in place and re-added
- *    (`color &= 0xFFFFFF00; color += scaled`: 94.05 -> 99.76); only the `mullw` operand order differs (retail
- *    `byte * alpha`, ours `alpha * byte`; swapping the product, a `u32` scaled and an `s32` alpha measured equal or worse);
- *  - `item_pairs_shell_sort`, `put_message`: register allocation only.
  *  - `.data` is 0x190 against 0x18C and `.sdata` 7 against 16 B: one object cannot reproduce the two TUs above (the
  *    second `"%s"` copy and the 4-mod-8 start of the first `.data` object).
  *  - `menu_select_window_draw` is defined with the types its body uses (`s8** texts`, `s16* flags`); its leaf
@@ -53,14 +49,11 @@
  *    needs a `u16` variable, not a cast.
  *  - The draw helpers' default colours are `if (c == 0) c = ...;` on the parameter; a value `x = a ? b : c` is a
  *    ternary where retail loads the else value first (`menu_frame_row_draw`); a `switch` on `flags & 3` needs the
- *    `u32` parameter for its `cmplwi` chain (`menu_frame_draw_blocks`); `put_message` keeps the text y in `size`.
- * RESIDUALS. draw_sprite_blink: retail keeps the colour word in r3 (`lwz r3,28(r29)`) and masks `clrlwi r0,r3,24`
- *            first; ours loads into r0 and clears the high byte first (dump: r35 @3681 r0 vs r3, r38 r3 vs r0);
- *            operand-order and temp spellings give the same bytes.
- * RESIDUALS. mwcc-debugger dump, `put_message__FPScsUl`: regsim 3/6 callee-saved, 15/15 volatile, best plan cost
- *            0; first divergence insn 5: retail `mr r30, r3` vs ours `mr r29, r3`
- * RESIDUALS. mwcc-debugger dump, `item_pairs_shell_sort`: regsim 5/10 callee-saved, 14/14 volatile, best plan cost
- *            4; first divergence insn 5: retail `mr r29, r3` vs ours `mr r30, r3`
+ *    `u32` parameter for its `cmplwi` chain (`menu_frame_draw_blocks`); `put_message` keeps the text y in `text_y`, declared before `text_x`.
+ *  - `draw_sprite_blink` takes the byte into the `u16 scaled` first and multiplies it in place (retail's `mullw`
+ *    operand order), then clears the low byte of the colour and adds it (`color &= ...; color += scaled`).
+ *  - `item_pairs_shell_sort` counts with an `s32 i` compared as `(u32)i < count` (retail's `cmplw`; a `u32 i` colours
+ *    the gap last).
  */
 
 #include "types.h"
@@ -1109,11 +1102,11 @@ extern "C" void put_frame_cursor_bar(s16 x, s16 y, s16 width, s16 height, u32 co
 /* Draws the message `msg` (glyph size `size`, 18 when 0) centred on screen inside a dialog frame, in `color`. */
 void put_message(s8* msg, s16 size, u32 color)
 {
+    s16 text_y;
+    s16 text_x;
     s16 lines;
     s16 center_x;
     s16 center_y;
-    s16 text_x;
-    s16 text_y;
 
     font_flush();
     if (size == 0) {
@@ -1126,10 +1119,10 @@ void put_message(s8* msg, s16 size, u32 color)
     center_x = get_wide_offset(3) + 320;
     center_y = (s32)Screen_w.height_f >> 1;
     text_x = menu_text_block_center_x((char*)msg, center_x, size, &lines);
-    size = center_y - lines * (size >> 1);
-    put_frame_dialog(text_x - 40, size - 30, (center_x - (text_x - 40)) * 2, (center_y - (size - 30)) * 2, 0, 0);
+    text_y = center_y - lines * (size >> 1);
+    put_frame_dialog(text_x - 40, text_y - 30, (center_x - (text_x - 40)) * 2, (center_y - (text_y - 30)) * 2, 0, 0);
     flfntSetColor(color);
-    font_locate(text_x, size);
+    font_locate(text_x, text_y);
     font_print(msg);
 }
 
@@ -1626,6 +1619,7 @@ extern "C" u32 item_pair_sort_key(IdValue* pair)
 /* Shell-sorts the first `count` slots by their sort key, ties broken by the larger count first. */
 extern "C" void item_pairs_shell_sort(IdValue* pairs, u32 count)
 {
+    s32 i;
     s32 gap = 1;
     IdValue pivot;
 
@@ -1634,9 +1628,7 @@ extern "C" void item_pairs_shell_sort(IdValue* pairs, u32 count)
     }
     gap /= 3;
     while (gap >= 1) {
-        u32 i;
-
-        for (i = gap; i < count; i++) {
+        for (i = gap; (u32)i < count; i++) {
             u32 key;
             s32 j;
 
@@ -2097,7 +2089,9 @@ extern "C" void draw_sprite_blink(_SPR_DATA_* spr, const _mh_ivec2_* pos)
     u16 alpha = (s32)(120.0f * cockpit_blink_get()) + 136;
 
     set_blendmode(4, 1, 1);
-    u16 scaled = ((u8)spr->color * alpha) >> 8;
+    u16 scaled = (u8)spr->color;
+
+    scaled = (scaled * alpha) >> 8;
     spr->color &= 0xFFFFFF00;
     spr->color += scaled;
     draw_sprite(*spr, pos);
