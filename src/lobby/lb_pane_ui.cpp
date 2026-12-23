@@ -25,6 +25,7 @@
  *   `lb_cursor_box_step`, `lb_progress_rewards_check`, `lobby_scene_setup_step`, `lb_digit_pane_value`,
  *   `lb_list_pane_init`, `lb_list_pane_pos_set`, `lb_page_walk_head`, `lb_pane_draw`) and every named `.data`/`.sdata`
  *   table.  Foreign callees named through the registry (lane lobby-pane-ui) are GUESS names too.
+ * SHAPES. lb_box_top_draw indexes both row tables directly. An explicit submenu pointer swaps r29 and r30 with the index.
  * SHAPES. `draw_frame_rect_z` takes `z` before `alpha` and `color` (same registers, `f1`/`r7`/`r8`): the call then loads the float before
  *   the two integer constants, as retail does (`lb_equip_icon_cell_draw` 88.89 -> 100).
  * SHAPES. `lb_equip_set_pane_init` rewrites its `a`/`b`/`c` parameters in place (no `id_*` copies): retail keeps them in
@@ -47,10 +48,10 @@
  *    the dump's first PCode (03) already has the copies, so they are the source's (+48 B, the copies and 0x64's `b`);
  *    case 6's `return 0` becomes the helper's `return` (no `li r3,0`);
  *  - `lb_color_pane_step`: retail's camera path returns 0 straight to the epilogue (`li r3,0; b`); inside the inline
- *    helper it is a `return` to the shared `mr r3,r29` (one instruction, the only difference);
+ *    helper it loads zero into r29 and branches to the shared return move instead.
  *  - an `s16` index retail re-extends at every use where ours extends once at the definition (`lb_pane_draw`'s and
  *    `lb_box_grid_draw`'s grid walks), and register colouring / scheduling:
- *    `lb_box_grid_draw` (keeps `reason` on the stack), `lb_color_pane_draw`, `lb_dye_pane_draw`,
+ *    `lb_box_grid_draw` (keeps `reason` on the stack), `lb_dye_pane_draw`,
  *    `lb_dye_inner_draw` (the two slot tables are read through non-const locals assigned after the loop counter, so retail's
  *    reloads after each call stay; the callee-saved colouring is shifted by the offset temporary regsim names `@9750`, which no
  *    named local reaches without a byte-offset access),
@@ -59,7 +60,6 @@
  *    `lb_entry_pane_menu_step` (the sort loop), `lb_entry_pane_sort_apply`,
  *    `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
  *    (`lb_gun_set_detail_draw` also lacks two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards inside an if/else shell)
- *    `lb_box_top_draw` (parameter homes),
  *    `fn_801EE1E4`,
  *    `fn_801EDC4C`, `fn_801ED184`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;
  *  - `fn_801EDA34`: retail's
@@ -112,7 +112,10 @@
  * SHAPES. lb_dye_inner_draw: `count` is a `u32` holding `fn_801F3EDC`'s page count (a few tens at most); the loop bound
  *   narrows it with `(u16)` as retail does.
  * SHAPES. `lb_equip_box_wear_step` declares `entry` after `id` (regsim plan 1) and tests `kind != 0` before the kind switch, so
- *   the compare of 0 comes first while its arm sits last; `lb_color_pane_draw` takes the hill-climbed declaration order.
+ *   the compare of 0 comes first while its arm sits last.
+ * SHAPES. `lb_color_pane_draw` selects the cell table and header with if/else (playbook 267) and
+ *   narrows the grid count at the loop condition (216). A reference to the selected cell keeps the second load
+ *   and restores the cell table and scaled index in r26 and r27.
  * SHAPES. The digit pane passes the slot count directly to all four searches. A shared count local swaps
  *   r26 and r27 in the first search and takes r29 in the last.
  * SHAPES. lb_box_lists_draw increments its signed short row counter before the entry pointer and pouch index.
@@ -4310,6 +4313,7 @@ static inline void lb_color_pane_dispatch(LbPageOwner* owner, LbColorPane* self,
             }
             if (lb_cmd_pressed_ck(0x80) == 1) {
                 lb_cam_manual_begin(owner);
+                result = 0;
                 return;
             }
             widths = lb_color_grid_widths;
@@ -5284,11 +5288,9 @@ s16 fn_801F5534(LbPage* self)
  * pick would be refused (with the reason on the help line), then the guide. */
 void lb_box_top_draw(LbBoxMenu* self)
 {
-    const u16* sub_panels;
     s16 reason;
     u32 closing;
     _mh_ivec2_ base;
-    const u16* panels;
     s32 i;
     u32 color;
     _SPR_DATA_ spr;
@@ -5296,7 +5298,6 @@ void lb_box_top_draw(LbBoxMenu* self)
     s8* text;
     _mh_ivec2_ pos;
     s32 selected;
-    const u16* str_bases;
     bool enabled;
     bool lit;
 
@@ -5311,7 +5312,7 @@ void lb_box_top_draw(LbBoxMenu* self)
         } else {
             draw_sprite_anim_ary(lb_box_top_frame_alt, 1, &base);
         }
-        for (i = 0, panels = lb_box_top_row_panels; i < self->menu_rows_0x00C; i++) {
+        for (i = 0; i < self->menu_rows_0x00C; i++) {
             if (self->menu_row_0x006 == i) {
                 selected = self->menu_page_0x00A == 0;
                 lit = 1;
@@ -5320,15 +5321,13 @@ void lb_box_top_draw(LbBoxMenu* self)
                 lit = 0;
             }
             color = GetMenuFontColor(1, lit, self->menu_page_0x00A == 0, 0);
-            lb_frame_draw_at(0x1A80, *panels, (s8*)LbStr(0, i + 0x212), selected, color, 0);
-            panels++;
+            lb_frame_draw_at(0x1A80, lb_box_top_row_panels[i], (s8*)LbStr(0, i + 0x212), selected, color, 0);
         }
         if (self->menu_page_0x00A >= 1) {
             sprite_frame_apply(&spr, 0x1A9C, self->menu_row_0x006, &base);
             draw_sprite_anim_ary(lb_box_sub_frame, lb_box_sub_frame_kinds[self->menu_subrows_0x00E], &base);
             reason = -1;
-            for (i = 0, sub_panels = lb_box_sub_row_panels, str_bases = lb_box_sub_str_bases;
-                 i < self->menu_subrows_0x00E; i++) {
+            for (i = 0; i < self->menu_subrows_0x00E; i++) {
                 enabled = 1;
                 switch (self->menu_row_0x006) {
                 case 5:
@@ -5382,7 +5381,7 @@ void lb_box_top_draw(LbBoxMenu* self)
                     lit = 0;
                 }
                 color = GetMenuFontColor(enabled, lit, 1, 0);
-                sprite_frame_apply(&spr, *sub_panels, self->menu_row_0x006, &pos);
+                sprite_frame_apply(&spr, lb_box_sub_row_panels[i], self->menu_row_0x006, &pos);
                 pos.x += base.x;
                 pos.y += base.y;
                 if ((u32)self->menu_row_0x006 <= 1) {
@@ -5393,13 +5392,12 @@ void lb_box_top_draw(LbBoxMenu* self)
                             text = (s8*)LbStr(0, 0x21C);
                         }
                     } else {
-                        text = (s8*)LbStr(0, i + str_bases[self->menu_row_0x006]);
+                        text = (s8*)LbStr(0, i + lb_box_sub_str_bases[self->menu_row_0x006]);
                     }
                 } else {
-                    text = (s8*)LbStr(0, i + str_bases[self->menu_row_0x006]);
+                    text = (s8*)LbStr(0, i + lb_box_sub_str_bases[self->menu_row_0x006]);
                 }
                 lb_chg::lb_list_row_draw((s32)text, selected, (s16*)&pos, color, 6);
-                sub_panels++;
             }
         }
         lb_panel_msg_draw(0x1877, fn_801F5534((LbPage*)self));
@@ -7648,19 +7646,21 @@ void lb_color_pane_draw(LbColorPane* self)
     u16 frame;
     u8 i;
     u16 picked;
-    u16 count;
+    u32 count;
     bool lit;
     s16 help;
 
-    cells = lbl_805B87D8;
     if (self->mode_0x02 == 0) {
         cells = lbl_805B87F4;
+    } else {
+        cells = lbl_805B87D8;
     }
     get_lsp_data(0x1CF8, &pos);
     draw_sprite_ary(lb_color_pane_frame, &pos);
-    head = lb_color_pane_head_inner;
     if (self->mode_0x02 == 1) {
         head = lb_color_pane_head_hair;
+    } else {
+        head = lb_color_pane_head_inner;
     }
     draw_sprite_ary(head, &pos);
     get_lsp_data(0x1CF6, &grid);
@@ -7669,7 +7669,7 @@ void lb_color_pane_draw(LbColorPane* self)
     draw_sprite_anim_ary(lb_color_pane_grid_mark, 1, &origin);
     picked = lb_color_grid_index(lb_color_grid_widths, self->column_0x04, self->row_0x06);
     count = fn_801F3588(lb_color_grid_widths);
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < (u16)count; i++) {
         if (i == picked) {
             selected = 1;
             lit = 1;
@@ -7678,7 +7678,8 @@ void lb_color_pane_draw(LbColorPane* self)
             lit = 0;
         }
         color = GetMenuFontColor(1, lit, 1, 0);
-        switch (cells[i]) {
+        const s16& cellType = cells[i];
+        switch (cellType) {
         case -2:
             sprite_frame_apply(&spr, 0x1CBA, 1, &pos);
             pos.x += origin.x;
@@ -7710,7 +7711,7 @@ void lb_color_pane_draw(LbColorPane* self)
             get_lsp_data(lb_color_pane_cell_lsp[i + 1], &pos);
             pos.x += grid.x;
             pos.y += grid.y;
-            lb_color_slot_draw((s16*)&pos, color, selected, cells[i], 1);
+            lb_color_slot_draw((s16*)&pos, color, selected, cellType, 1);
             break;
         }
     }
