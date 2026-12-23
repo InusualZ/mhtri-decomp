@@ -29,15 +29,15 @@
  *   The callee names this unit asked for (`enemy-em018#N`) are GUESS except where the owner's comment names the
  *   behaviour.
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set_blend (direct call regresses em016_swim_short_turn 100.00 -> 98.36); em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
- * RESIDUALS. `em018_motion_events` (12344 B vs 12336 B): retail dispatches motions 0x55 and 0x56 to separate
- *   heads that converge on the water tail (jump table entries 0x55 -> 0x8019B65C, 0x56 -> 0x8019B73C; the
- *   first head ends in `b` to the tail that the second falls into, with no compare: a jump from one case into
- *   another's code, which only `goto` writes). The combined case compares the cached selector (`cmplwi r4,0x55`,
- *   `bne`) and both jump-table entries target the same head. Caching removes the extra halfword load
- *   (99.902725 -> 99.93028) and changes three register operands in the dispatch. The repeated
- *   tail measured 98.70 (+160 B), a nested `switch` on `em_get_mot_no` 99.84 (+20 B). Every other row is
- *   byte-identical, and so is every claimed data section apart from that table word (`.sdata2` is 0x2DC of the
- *   0x2E0 claim: the last word is the alignment fill before the next unit's pool).
+ * RESIDUALS. `em018_motion_events` (12344 B vs 12336 B, 99.93028%): retail dispatches motions 0x55 and 0x56
+ *   to 0x8019B65C and 0x8019B73C respectively. The first prefix branches to the water tail and the second
+ *   falls through to it. The combined case uses one table entry address and picks a prefix with
+ *   `cmplwi r4,0x55` and `bne`. The cached selector stays in r4 through the dispatch, changing three operands
+ *   from retail r0. The duplicated tail measures 98.69812% (12496 B); moving it after the switch with a
+ *   single-pass loop measures 97.35603% (12340 B). Fall-through with a prefix flag adds 12 B, and fall-through
+ *   with a motion test or nested switch adds 20 B. These size deltas hold at optimization levels 3 and 4.
+ *   Every other row is byte-identical, and so is every claimed data section apart from that table word
+ *   (`.sdata2` is 0x2DC of the 0x2E0 claim: the last word is the alignment fill before the next unit's pool).
  *   `fn_80192410` (the aim-bit 0x08 probe) keeps its generated name: `ef/eft026_fx.cpp`, `enemy/em025_prog.cpp` and
  *   the leaf header `enemy/fn_80192410.h` spell it, so the rename is filed (`dat-em018#1`, `em018_aim_flag8_ck`).
  * SHAPES. A motion id or probe chosen by a one-value test is a ternary of u16/u8 arms passed through a view of the
