@@ -687,12 +687,11 @@ size_bytes,unit,function,match_percent,address
 3988,Pl/pl_hit,hit_damage_em,99.9338,0x8029B918
 3988,menu/menu_sysmsg,kbd_command_step__Fv,99.6590,0x80454978
 4000,quest/arenatask,arena_game_task,99.165,0x804473B8
-4168,ef/system_core,loading_disp_draw,99.6209,0x800D104C
 4224,WPAD/wpad,WPADControlDpd,99.9119,0x804F14A0
 4352,Network/net_session_close,sessionReflectCallback,99.9954,0x80432154
-4616,Network/NetworkSessionManagerPat,networkSessionReflect1,99.6993,0x803DC548
-4900,MSL_C/strtold,__strtold,97.9151,0x8045F9E8
-4968,Network/NetworkSessionStable,move__20NetworkSessionStableFv,99.2786,0x803CFEEC
+4616,Network/NetworkSessionManagerPat,networkSessionReflect1,99.9003,0x803DC548
+4900,MSL_C/strtold,__strtold,98.0759,0x8045F9E8
+4968,Network/NetworkSessionStable,move__20NetworkSessionStableFv,99.3599,0x803CFEEC
 5008,lobby/lb_pane_ui,lb_pane_draw,98.8155,0x801F6DBC
 5504,Network/network_pat_control,updateMessagePool,94.1831,0x80425790
 5600,Pl/pl_act_step,pl_act_net_hook_main,93.0143,0x8024D61C
