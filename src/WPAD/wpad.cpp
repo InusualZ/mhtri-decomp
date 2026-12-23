@@ -41,12 +41,10 @@
  *   `WUDRegisterAllocator`, `WUDSet*Callback`, `WUDStart*`, `WUDStop*`, `WUDSetHidRecvCallback`, `WUDSetHidConnCallback`,
  *   `WUDIsSyncing`, `WUDIsHistoryAddr`, from the `WUD...()` log strings where one exists), SC (`SCGetWpadMotorMode`,
  *   `SCGetWpadSensorBarPosition`, `SCGetWpadSpeakerVolume`), `OSReturnToMenuPending`.
- * RESIDUALS. `WPADControlSpeaker` (the first two one-byte writes of the "off" path) and `WPADControlDpd` (its three
- *   one-byte writes, its only differing rows, 99.90 %): the value/size bytes and the command and its by-value copy take
- *   each other's stack slots (declaring `size` above `byteValue` and assigning it later drops `wpadSendWriteByte`;
- *   alternate
- *   builder orders and a wrapper builder move the whole frame instead; every declaration order of a per-site one-byte
- *   builder, with the push inline or written out, leaves them).
+ * RESIDUALS. The five one-byte writes in `WPADControlSpeaker` and the three in `WPADControlDpd` each
+ *   place the 0x30-byte command below its by-value push copy. Retail reverses those two slots. In the first
+ *   speaker write the command starts at sp+0x518, retail sp+0x548. Moving the write into the caller shifts
+ *   earlier command slots too.
  *   Register numbering only (the colouring order is read with tools/mwcc-debugger, playbook idea 244):
  *   `wpadCountIdleReports` (`format` is a local or frontend temporary numbered below the
  *   backend `chan * 4`, which takes r3; the original gives r3 to `format`); `wpadUpdateRadioSensitivity` (`average`
@@ -65,7 +63,8 @@
  *   and the `memset` + `memcpy` into the ring are the by-value parameter.  The frame says where the command was built: one
  *   built in the function's own body lies above its copy, one built inside an inline builder (`wpadQueueLed`,
  *   `wpadQueueInfoRequest`, `wpadQueueStreamData`, `wpadQueueWriteByte`) usually lies below it (the residuals list the
- *   exceptions).  The one-byte builders store the report id first.  `wpadSendWriteByte` forwards to `wpadQueueWriteByte`;
+ *   exceptions).  The one-byte builder copies the value parameter directly, restoring the size and value byte slots.
+ *   `wpadSendWriteByte` passes its parameter address to `wpadQueueWriteData` with length 1 to retain its own slots.
  *   `wpadSendReadMemory` carries its own copy of the read body.  `wpadSendReadMemory`, `WPADiSendWriteData` and
  *   `WPADiSendSetReportType` (and the inline builders `wpadQueueReadMemoryCopy`/`wpadQueueDpdEnableCopy`, which
  *   `wpadHidOpenCallback` and `wpadInitSequence` use) write the push out in a block (`WPADCommand item = cmd;` is the by-value copy) so that
@@ -386,7 +385,6 @@ static inline BOOL wpadQueueStreamData(WPADCmdQueue* queue, const void* data, u3
 static inline BOOL wpadQueueWriteByte(WPADCmdQueue* queue, u8 value, u32 addr, WPADCallback callback)
 {
     WPADCommand cmd;
-    u8 byteValue = value;
     u32 address = addr;
     u8 size = 1;
 
@@ -395,7 +393,7 @@ static inline BOOL wpadQueueWriteByte(WPADCmdQueue* queue, u8 value, u32 addr, W
     cmd.callback = callback;
     memcpy(&cmd.data[0], &address, 4);
     memcpy(&cmd.data[4], &size, 1);
-    memcpy(&cmd.data[5], &byteValue, 1);
+    memcpy(&cmd.data[5], &value, 1);
     return wpadQueuePush(queue, cmd);
 }
 
@@ -2444,7 +2442,7 @@ s32 WPADiSendSetReportType(WPADCmdQueue* queue, u32 type, s32 onChangeOnly, WPAD
 /* Queues a one-byte write of `value` to the remote address `addr`. */
 s32 wpadSendWriteByte(WPADCmdQueue* queue, u8 value, u32 addr, WPADCallback callback)
 {
-    return wpadQueueWriteByte(queue, value, addr, callback);
+    return wpadQueueWriteData(queue, &value, 1, addr, callback);
 }
 
 /* Queues a write of `size` bytes (at most 16) from `src` to the remote address `addr`. */
