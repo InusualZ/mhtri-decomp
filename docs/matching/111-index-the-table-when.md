@@ -78,3 +78,9 @@ after a `base + i` temporary, which a stepped pointer never gives.
 **Large functions too.** `wpadAccCalibrationReadDone` (WPAD/WPADHIDParser, 93.90 -> 100 %): `data[offset + N]` instead of a
 `raw = &data[offset]` local, which hid that retail keeps `offset` live across a call. `g3d_calc_view_lc_dma` (g3d/g3d_calcview,
 98.43 -> 99.03 %): each batch is stored at `&pViewPosMtxArray[base]` instead of through pointers stepped by 40.
+
+**A scan for element-pointer locals (waves w70/w71, 63 functions).** A local `p = &a[i]` or `p = a + i` in a function
+that makes calls, replaced by `a[i].x` on every access, closed seven: `lb_ship_box_grid_draw` (99.8), `eft_slot_work_update`
+(99.78), `friend_card_equip_page_draw` (98.65, retail `bl; li i,0; mr`), `emc_event_hold_release` (99.46),
+`place_model_load`/`place_model_release` (with a scoped `optimization_level 4`), and improved `pl_rig_model_move`. Where retail
+really keeps the pointer the rewrite loses badly (77-93 %), so keep it only when it measures; most of the 63 did not move.

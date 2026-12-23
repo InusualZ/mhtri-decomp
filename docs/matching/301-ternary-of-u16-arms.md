@@ -48,3 +48,6 @@ same lever (each is a u16 motion/sprite/string id argument).
         em_mot_set_c1(self, a == 1 ? (u16)0x1E : (u16)0x1F, 2, 0);   /* srawi r4 ; addi r4,r4,0x1f ; clrlwi r4,r4,16 */
         em_mot_set(self, (u16)(a == 1 ? 0x1E : 0x1F), 2, 0);         /* srawi r4 ; addi r0,r4,0x1f ; clrlwi r4,r0,16 */
 ```
+
+**u8 arms too.** `note_trade_offer_draw` (lobby/lb_quest_screen, 99.956 -> 100): `active ? (u8)0 : (u8)0x80` passed to a
+`u8` parameter puts the `andc` result straight into the argument register.
