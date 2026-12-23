@@ -45,7 +45,9 @@
  *   other instruction matches.  Four inline sends with `continue` are not merged by this compiler (lower).
  * RESIDUALS. Unwritten: the input widget's constructor 0x8056D814 (0x24) stores the table 0x80658458, whose slots name
  *   other units' inline functions (0x8055CD20, 0x8054F53C, 0x80556DBC) - writing it needs the widget's class with an
- *   MWCC-emitted table (rule 10).
+ *   MWCC-emitted table (rule 10).  Probed byte-exact: the constructor of `class X : HkbInputWidget` with `u8` bytes at
+ *   +0x20/+0x21 (cleared in the body) and the owner at +0x24 (initialiser list).  It needs the map row renamed to that
+ *   constructor and homebutton/hbm_value.cpp's `fn_8055DF88` to construct it with `new`.
  * FLAGS. hkbKbdInputUpdate takes a scoped `#pragma pool_data off`: retail forms each `.rodata` object's address with
  *   its own `lis`/`addi` before its loop, ours otherwise hoists one section base for the whole function (96.07 ->
  *   97.80; `u16 c` read before `bAccept` in the queue loop then gives retail's registers, 97.98).

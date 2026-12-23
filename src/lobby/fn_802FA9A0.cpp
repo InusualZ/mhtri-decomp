@@ -24,15 +24,15 @@
  * RESIDUALS. lb_barter_stock_add: retail advances one `page` pointer (`addi r3,r3,0x454`) across the four tail tests; ours folds the
  *   offsets into `work` (a `page++` pointer measures the same, a counted loop is unrolled by two: 94.9 %, 208 B; with `page++` in the loop header 96.0 %: the first compare is
  *   folded and the pointer is advanced after it).
- * RESIDUALS. Every row is written; 11 rows are short of 100:
+ * RESIDUALS. Every row is written; 3 rows are short of 100:
  *   - lb_barter_step: one compare short: retail tests case 2 of the tab switch with a signed `cmpwi 2` after the unsigned
  *     `0..1` range test (ours `cmplwi`, the switch is on `(u32)tab`; a plain, `(u16)`, enum or conditional selector
  *     measures lower, and only an `if`/`goto` pair gives retail's compares);
- *   - lb_kujira_day_step, lb_barter_stock_add, lb_barter_page_fill, lb_barter_price_scale, lb_barter_refs_kind_build,
- *     lb_barter_settle, lb_barter_open: register colouring or operand order only;
+ *   - lb_kujira_day_step, lb_barter_stock_add: register colouring or operand order only;
  *   MWCC emits the `__sinit` at the end of `.text` where retail has it at 0x802FF180 (the end of the em023 TU).
  *   flipcheck: `.rodata`/`.data`/`.sdata`/`.sdata2` claimed, not emitted (reached through `extern` declarations: one
  *   source cannot lay the TUs' pools out in retail order); `.text` order differs at the `__sinit`.
+ * SHAPES. `lb_barter_price_scale` multiplies two `f32` locals in place (one expression keeps both products in f0).
  * SHAPES. `lb_barter_page_fill_kind` steps `ref`, `out`, `i` in that order in the `for` header (retail's increment order).
  * SHAPES. `lb_barter_settle_ok_ck` returns `bool`, `ready_0x058` is a `bool` and `lb_barter_step` keeps the old value in a
  *   `bool`: retail stores the call result unmasked and `lb_barter_tabs_draw` tests it unmasked (a `u8` return masks both).
@@ -2837,7 +2837,12 @@ u8 lb_barter_rate_get(LbBarterWork* work, u16 index) {
 
 /* Scales `price` by `rate` percent. */
 u16 lb_barter_price_scale(u16 price, u8 rate) {
-    return price * (rate * 0.01f);
+    f32 value = price;
+    f32 scale = rate;
+
+    scale *= 0.01f;
+    value *= scale;
+    return value;
 }
 
 /* The price of goods row `index` at its rolled rate. */

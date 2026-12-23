@@ -33,13 +33,14 @@
  *   (the accessors' strings last, in reverse) says they were deferred inline functions (the TU was built with the
  *   inliner off), which this source does not reproduce for them.
  *   Register-only residuals: the seven matrix setters (98.7-99.2 %: r30/r31 swap between the work-block base and the
- *   saved matrix pointer of the apply tail), `atlas_digit/cell20/cell28/cell64_uv_get` (96.1-98.3 %: r6/r7 swap between
- *   the value and the `mulhw` product), `drawshape_tex_obj_get` (98.8 %: the work base and slot offset take r28/r29
+ *   saved matrix pointer of the apply tail), `drawshape_tex_obj_get` (98.8 %: the work base and slot offset take r28/r29
  *   where retail has them in r30/r31), `drawshape_tev_stages_set` (99.4 %: the stage pointer and the counter swap
  *   r29/r30), `drawshape_gx_begin_setup`
  *   (99.8 %: r30/r31 swap between the work base and the copied matrix pointer).
  * SHAPES. drawshape_exec scopes each vertex count to its loop, giving the first pointer r26 and count r25.
- * SHAPES. `atlas_cell28_uv_get` shifts the row with `(u32)value >> 3` (retail's logical `srwi`; the int shift gives `srawi`).
+ * SHAPES. The four atlas cell getters write their corners through the `atlas_cell_uv_set`/`_set_below` inlines (the argument
+ *   temporaries give retail's r6/r7); `atlas_cell28_uv_get` shifts the row with `(u32)value >> 3` (retail's logical `srwi`;
+ *   the int shift gives `srawi`).
  * FLAGS. scoped `#pragma global_optimizer off` around drawshape_set_translate, drawshape_set_tex_translate,
  *        drawshape_set_offset_f32, drawshape_set_tex_scale and drawshape_set_tex_offset_f32 (99.25 -> 100; retail's saved-register order: the work base takes the
  *        offset pointer's r30 once that dies).
@@ -1566,31 +1567,35 @@ extern "C" void reward_tex_load(void) {
     draw_shape_tex_slots_clear(21, 25);
 }
 
+/* Writes the two corners of a square atlas cell of `size` pixels at (`u`, `v`). */
+static inline void atlas_cell_uv_set(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, s16 u, s16 v, s16 size) {
+    uv0->u = u;
+    uv0->v = v;
+    uv1->u = u + size;
+    uv1->v = uv0->v + size;
+}
+
+/* The same for a cell whose v continues from the caller's: `row` cells below the v already in `uv0`. */
+static inline void atlas_cell_uv_set_below(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, s16 u, s32 row, s16 size) {
+    uv0->u = u;
+    uv0->v = uv0->v + row * size;
+    uv1->u = u + size;
+    uv1->v = uv0->v + size;
+}
+
 /* 0x80055C5C (0x68): the two-digit atlas cell of `value` (38-pixel cells, ones across and tens down). */
 extern "C" void atlas_digit_uv_get(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, u8 value) {
-    s16 u = (value % 10) * 38;
-    uv0->u = u;
-    uv0->v = (value / 10) * 38;
-    uv1->u = u + 38;
-    uv1->v = uv0->v + 38;
+    atlas_cell_uv_set(uv0, uv1, (value % 10) * 38, (value / 10) * 38, 38);
 }
 
 /* 0x80055CC4 (0x5C): the 28-pixel atlas cell of `value` (eight per row), offset down by the caller's v. */
 extern "C" void atlas_cell28_uv_get(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, u8 value) {
-    s16 u = (value % 8) * 28;
-    uv0->u = u;
-    uv0->v = uv0->v + ((u32)value >> 3) * 28;
-    uv1->u = u + 28;
-    uv1->v = uv0->v + 28;
+    atlas_cell_uv_set_below(uv0, uv1, (value % 8) * 28, (u32)value >> 3, 28);
 }
 
 /* 0x80055D20 (0x6C): the 20-pixel atlas cell of `value` (twelve per row, from the second row). */
 extern "C" void atlas_cell20_uv_get(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, u8 value) {
-    s16 u = (value % 12) * 20;
-    uv0->u = u;
-    uv0->v = (value / 12 + 1) * 20;
-    uv1->u = u + 20;
-    uv1->v = uv0->v + 20;
+    atlas_cell_uv_set(uv0, uv1, (value % 12) * 20, (value / 12 + 1) * 20, 20);
 }
 
 /* 0x80055D8C (0x3C): the 20-pixel icon cell of `value`, its column read from the icon table. */
@@ -1604,11 +1609,7 @@ extern "C" void atlas_icon_uv_get(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, u8 value) 
 
 /* 0x80055DC8 (0x68): the 64-pixel atlas cell of `value` (twelve per row). */
 extern "C" void atlas_cell64_uv_get(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, u8 value) {
-    s16 u = (value % 12) << 6;
-    uv0->u = u;
-    uv0->v = (value / 12) << 6;
-    uv1->u = u + 64;
-    uv1->v = uv0->v + 64;
+    atlas_cell_uv_set(uv0, uv1, (value % 12) << 6, (value / 12) << 6, 64);
 }
 
 /* 0x80055E30 (0x10): selects the resource arena the loaders draw from and clears the switch. */

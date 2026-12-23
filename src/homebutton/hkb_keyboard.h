@@ -310,6 +310,7 @@ public:
     s32 getMode();
     u16 getChar(u16 index);
     u16 findChar(const char* paneName);
+    u32 findCommand(const char* paneName);
 
     /* Returns whether the half-width set is shown. */
     s32 isHalfWidth() { return mbFullWidth == 0; }
@@ -747,15 +748,22 @@ public:
     /* +0x0C */ HkbKeyboard* mpKeyboard;
 };
 
-/* An event handler that hands the manager's events on as pane events. The keyboard file emits its table
- * (0x8064DDA4).  size: 0x8 */
+/* An event handler that hands the manager's events on as pane events, with its owner's kind, keyboard and sound
+ * listener. The keyboard file emits its table (0x8064DDA4).  size: 0x14 */
 class HbmPaneEventHandler : public HbmEventHandler {
 public:
+    HbmPaneEventHandler(u32 type, HkbKeyboard* pKeyboard, HbmSoundListener* pSound)
+        : mType(type), mpKeyboard(pKeyboard), mpSound(pSound) {}
+
     /* slot +0x008 */ virtual ~HbmPaneEventHandler();
     /* untyped: caller-owned payload - the argument record of the event */
     /* slot +0x00C */ virtual void onEvent(u32 id, u32 event, void* data);
     /* slot +0x018 */ virtual void onPaneEvent(HbmComponent* pComponent, u32 event, HbmPaneTrigger* pTrigger);
-};
+
+    /* +0x08 */ u32 mType;
+    /* +0x0C */ HkbKeyboard* mpKeyboard;
+    /* +0x10 */ HbmSoundListener* mpSound;
+}; /* size: 0x14 */
 
 /* The keyboard's shift or caps button: its key, base and animation components and whether it is lit; the
  * keyboard file emits its table (0x8064DD88).  size: 0x24 */
@@ -778,9 +786,6 @@ public:
     /* Finds the button's key and base components and its animation in `pManager`, and takes the base's events. */
     void attach(HbmPaneManager* pManager, const char* keyName, const char* baseName);
 
-    /* +0x08 */ u32 mType;
-    /* +0x0C */ HkbKeyboard* mpKeyboard;
-    /* +0x10 */ HbmSoundListener* mpSound;
     /* +0x14 */ HbmComponent* mpKey;
     /* +0x18 */ HbmComponent* mpBase;
     /* +0x1C */ HbmKey* mpAnim;

@@ -38,9 +38,9 @@
  *   sendEvent(); } while (0)`.
  * RESIDUALS. onPaneEvent: the one-shot shift toggle `bShift ^= 1` extracts and reinserts the bit where retail does `xori` +
  *   an unshifted `rlwimi` on the flag word; only a hand-written mask update reproduces it, which is not kept.
- * RESIDUALS. findCommandByName: the loop index and the scaled offset swap r30/r31; createKeys: the loop's counter, key,
+ * RESIDUALS. createKeys: the loop's counter, key,
  *   def, group and animation registers are numbered differently from retail's with the same instructions; HkbRecentKeys::push: retail strength-reduces the second half of the
- *   shift loop through r3+8; HkbKeyButton::HkbKeyButton: retail stores the vptr after the three argument fields.
+ *   shift loop through r3+8.
  * RESIDUALS. String and key-state references name our pooled `...data.0` and the hkbGetKbdState statics where
  *   the target names lbl_8064A950 and the .sbss words 0x80794D60/0x80794D64 of homebutton/hkb_widget_tail.cpp.
  * RESIDUALS. .sdata/.bss/.sbss: ours end without the target's trailing alignment padding (0xA5/0x2C/5 against
@@ -51,10 +51,11 @@
  *   pane-switch helpers are file-scope statics so their names join the unit's string pool; single-case `switch`es
  *   and `||` early returns give retail's `beq; b` branch shapes; the shift/caps code toggles the case word through
  *   mask expressions and bit fields (HkbCaseBits) where retail does.
- * RESIDUALS. findCommandByName: regsim (Wii/1.3 stand-in) needs the `i * 0x18` temp (@7349) numbered below `i`
- *            (retail: i r31, offset r30); a `u32 offset` local and split declarations do not change it.
  * RESIDUALS. setShiftOff: retail's `clrrwi r4,r0,4` sits in r4 where ours reuses r0 (peephole temp; regsim EXACT for
  *            the saved set).
+ * SHAPES. findCommandByName's search is the inline `HkbKeyState::findCommand` (the loop index then takes r31).  The
+ *   button's kind, keyboard and sound listener are `HbmPaneEventHandler`'s members: its constructor stores them before
+ *   `HkbKeyButton`'s table pointer, as retail does.
  * SHAPES. DrawQuad(alpha) copies each `MultipleAlpha` result through a `ut::Color c` local (the stack slots then match) and walks
  *   the two colour arrays with `src`/`dst` pointers declared after `int i`, which gives retail's r23-r25.
  * SHAPES. createKeys reads `def->anims[j]->name`/`->kind` at each use (retail reloads the record) and holds `def->numAnims` in a `u32`
@@ -1193,14 +1194,19 @@ u16 HkbKeyboardBase::findCharByName(const char* paneName) {
     return mKeyState.findChar(paneName);
 }
 
-/* 0x805368E4 (0x90): Returns the command of the key pane `paneName`, or 33 when it is no command key. */
-u32 HkbKeyboardBase::findCommandByName(const char* paneName) {
+/* Returns the command of the key pane `paneName`, or 33 when it is no command key. */
+inline u32 HkbKeyState::findCommand(const char* paneName) {
     for (u16 i = 0; i < 27; i++) {
-        if (hbmNameMatches(mKeyState.mpLayout->commandKeys[i].paneName, paneName)) {
-            return mKeyState.mpLayout->commandKeys[i].command;
+        if (hbmNameMatches(mpLayout->commandKeys[i].paneName, paneName)) {
+            return mpLayout->commandKeys[i].command;
         }
     }
     return 33;
+}
+
+/* 0x805368E4 (0x90): Returns the command of the key pane `paneName`, or 33 when it is no command key. */
+u32 HkbKeyboardBase::findCommandByName(const char* paneName) {
+    return mKeyState.findCommand(paneName);
 }
 
 /* 0x80536974 (0x114): Sets the case lock (0 none, 1 shift, 2 caps, 3 both). */
@@ -3087,7 +3093,7 @@ void HkbSpaceKey::setAnim(s32 anim) {
 
 /* 0x8053E1B4 (0x34): Builds a shift or caps button for `pKeyboard`, its components still to be found. */
 HkbKeyButton::HkbKeyButton(u32 type, HkbKeyboard* pKeyboard, HbmSoundListener* pSound)
-    : mType(type), mpKeyboard(pKeyboard), mpSound(pSound) {
+    : HbmPaneEventHandler(type, pKeyboard, pSound) {
     mpKey = NULL;
     mpBase = NULL;
     mpAnim = NULL;
