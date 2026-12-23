@@ -699,9 +699,8 @@ size_bytes,unit,function,match_percent,address
 5628,WPAD/wpad,WPADControlSpeaker,99.8756,0x804EF900
 5708,sound/se_req,shell_se_req__FP5_se_wPQ34nw4r4math4VEC3UcUl,97.7092,0x800DE2FC
 5960,ef/ef_cube,Emission__Q34nw4r2ef15EmitterFormCubeFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34,99.849,0x800CA200
-6452,Pl/pl_act_step,pl_scan_act_select,98.5772,0x80262940
+6452,Pl/pl_act_step,pl_scan_act_select,98.5859,0x80262940
 8732,homebutton/hbm_text_panel,hbmPanelHandleMessage,99.847,0x8054358C
-8976,Network/NetworkLayerPat,reflect__15NetworkLayerPatFllllPCUc,99.2754,0x803EBB9C
-10096,ef/eft018,eft_light_lantern_update,99.9921,0x8010E2A8
-11368,Network/network_pat_control,updateNetworkPatControl,98.7949,0x80429B94
+8976,Network/NetworkLayerPat,reflect__15NetworkLayerPatFllllPCUc,99.3311,0x803EBB9C
+11368,Network/network_pat_control,updateNetworkPatControl,98.8649,0x80429B94
 12336,enemy/em018_prog,em018_motion_events,99.9303,0x8019A1D4

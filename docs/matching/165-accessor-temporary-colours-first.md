@@ -36,3 +36,18 @@ later-created `@` and changed nothing.
 inline EfTextureData* ef_particle_texture(EfDrawParticle* pp, int layer) { return pp->texture[layer]; }
 tex = ef_particle_texture(pp, layer);   /* coloured first: r28; `pp->texture[layer]` gave r23 */
 ```
+
+### Keep the first use inside the helper
+
+In `eft_light_lantern_update` in `src/ef/eft018.cpp`, the original yaw
+calculation differed at only three instructions. The compiler trace showed
+two temporaries. The sum used r3 and the masked yaw used r30. The declaration
+search reproduced 17 of 18 saved-register assignments and all 407 volatile
+assignments. Splitting the addition and mask in the caller kept them together
+but exchanged the yaw and pitch registers.
+
+Pass the source record to the inline helper, compute the yaw in a `u32`,
+mask it in a second statement, rotate the offset there and return the yaw.
+A helper that only computes the angle leaves the sum in r3. Including
+`rotVecY` keeps the whole `addis`, `subi`, `clrlwi` sequence in r30
+and matches all 10,096 bytes and 559 relocations with Wii/1.3.

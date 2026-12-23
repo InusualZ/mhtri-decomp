@@ -38,3 +38,11 @@ work->step_0x00++;
 work->count_0x06 = 89;
 camera_lobby_mode_req();
 ```
+
+In `updateNetworkPatControl`, the sole direct call to `lb_quest_board_reset`
+at 0x8042C03C leaves earlier work in r3 and r4. The callee uses neither
+incoming value. The only other address reference is its unwind index.
+Changing the owner definition, leaf declaration and caller together removes
+two extra `li` instructions. All 42 owner scores and all 224 sibling scores
+stay unchanged. The caller improves from 98.79486% to 98.86488% even though
+it is now eight bytes short.
