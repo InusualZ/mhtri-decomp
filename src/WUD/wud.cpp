@@ -82,7 +82,8 @@
  *   `tBTA_DM_SEC` (BTE/bta_dm_int.h).  A case that only leaves the function is a `return` at the end of its switch, which keeps
  *   it in the compare tree (`WUDiClearFiber` case 7).  Declaration order is a colouring input: the list moves declare `u32 level;`
  *   first and assign it after the declarations, and `WUDiAddDevice` declares `device` before the interrupt level.  The patch
- *   address and length are accumulated a byte per statement (`__wudAppendRuntimePatch`); the link key busy test keeps a `busy`
+ *   address and length are accumulated in a four-pass byte loop (`__wudAppendRuntimePatch`, after
+ *   github.com/robojumper/sdk_2009-12-11 (no licence; owner approved 2026-12-23) 19e2ec48d61a `source/wpad/WUD.c`); the link key busy test keeps a `busy`
  *   local assigned on both arms (`wudIsLinkKeyBusy`).  Under `global_optimizer off` (`WUDiSyncFiber`): a block-scope local
  *   makes the function keep a frame pointer, so every local is at function scope; a value the target joins (`li; b join;
  *   stb`) is a named local assigned on both arms, never `?:` or two stores; the call-free cases use `state` and `duration`
@@ -92,8 +93,6 @@
  *   (a u8 return is zero-extended again at each compare).  `wudCalcCrc` declares its two sums and assigns the high one first.
  *   `WUDiSyncFiber` case 0x10 wraps its device-type switch in `do { } while (0)` (idea 183): the 0x11 paths `continue`
  *   past the shared `state = 0xF`, which the simple-mode store and the other types reach by `break`, as the target does.
- * RESIDUALS. mwcc-debugger dump, `__wudAppendRuntimePatch`: regsim 1/1 callee-saved, 22/24 volatile, best plan cost
- *            0; first divergence insn 23: retail `lbz r4, 0xe8(r31)` vs ours `lbz r5, 0xe8(r31)`
  * RESIDUALS. mwcc-debugger dump, `WUDiDeleteAllLinkKeys`: regsim 3/6 callee-saved, 10/10 volatile, best plan cost
  *            5 EXACT; first divergence insn 11: retail `li r29, 0x0` vs ours `li r31, 0x0`; the plan wants the
  *            strength-reduced offset (`li r62,0`) as a named local between `found` and `cb`; apply-local refuses it (not an
@@ -2385,12 +2384,19 @@ void SuperPeekPokeCallback(s32 result)
 void __wudAppendRuntimePatch(void)
 {
     WUDiDebugPrint("__wudAppendRuntimePatch()\n");
-    wudPatchAddress = ((wudPatchImage[3] << 8) + wudPatchImage[2]);
-    wudPatchAddress = (wudPatchAddress << 8) + wudPatchImage[1];
-    wudPatchAddress = wudPatchImage[0] + (wudPatchAddress << 8);
-    wudPatchLength = ((wudPatchImage[7] << 8) + wudPatchImage[6]);
-    wudPatchLength = (wudPatchLength << 8) + wudPatchImage[5];
-    wudPatchLength = (wudPatchLength << 8) + wudPatchImage[4];
+    wudPatchLength = 0;
+    wudPatchAddress = 0;
+    /* the little-endian address and length words that lead the patch image */
+    {
+        int i;
+
+        for (i = 0; i < 4; i++) {
+            wudPatchAddress <<= 8;
+            wudPatchAddress += wudPatchImage[3 - i];
+            wudPatchLength <<= 8;
+            wudPatchLength += wudPatchImage[7 - i];
+        }
+    }
     if (__OSInIPL != 0) {
         WUDiDebugPrint("SuperPeekPoke\n");
         BTM_VendorSpecificCommand(0xFC0A, 9, wudSetupCommand, SuperPeekPokeCallback);

@@ -1565,7 +1565,7 @@ config.libs = [
             Object(NonMatching, "WPAD/WPADHIDParser.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
             Object(Matching, "WPAD/WPADEncrypt.cpp", cflags=cflags_base),
             # -fp_contract off: fused-op evidence on the FLAGS line of src/WPAD/WPADClamp.cpp
-            Object(NonMatching, "WPAD/WPADClamp.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
+            Object(Matching, "WPAD/WPADClamp.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
             Object(Matching, "WPAD/WPADMem.cpp", cflags=cflags_base),
             Object(Matching, "WPAD/debug_msg.cpp", cflags=cflags_base),
             Object(NonMatching, "WUD/wud.cpp", cflags=cflags_base),

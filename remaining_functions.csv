@@ -109,7 +109,6 @@ size_bytes,unit,function,match_percent,address
 252,Pl/pl_act,fn_802699C8,98.8095,0x802699C8
 252,SO/socket,SOGetPeerName,96.6667,0x80520024
 252,SO/socket,SOGetSockName,96.6667,0x8051FF28
-252,WUD/wud,__wudAppendRuntimePatch,99.6825,0x804FDF00
 252,enemy/em_model,em_pop_work_alloc,98.7302,0x803B9E90
 252,homebutton/tiHKBManager,hkbGuiPaneManagerWalkInChildren,83.7143,0x8056B320
 256,enemy/em034_prog,fn_801B63E8,98.4375,0x801B63E8
@@ -192,7 +191,6 @@ size_bytes,unit,function,match_percent,address
 388,hud/cockpit,cockpit_notice_update,97.7526,0x802DFD38
 392,ef/fn_80105314,fn_801063A8,99.3878,0x801063A8
 396,NHTTP/NHTTP_bgnend,NHTTP_AddPostDataAscii,99.5455,0x80514ACC
-400,WPAD/WPADClamp,wpadClampAxes,97.85,0x804F8D30
 400,WUD/wud,WUDiInsertDeviceNode,98.01,0x804FEB20
 400,draw_shape,drawshape_tex_obj_get,98.8,0x80054C74
 404,Network/NetworkWiiMediator,setGameInfo2d1c,99.8515,0x80416620
@@ -215,7 +213,6 @@ size_bytes,unit,function,match_percent,address
 432,enemy/em_prog_support,chat_log_lines_draw,98.6574,0x803840F4
 432,homebutton/hbm_text_panel,hbmPanelPrepareGlyph,99.6296,0x80547114
 436,BTE/btm_inq,BTM_StartInquiry,97.4771,0x80485078
-436,WPAD/WPADClamp,wpadStickDeadzoneSquare,93.5321,0x804F8A40
 436,WUD/wud,RemovePatchCallback,94.7248,0x804FDCE0
 440,lobby/fn_802FA9A0,lb_kujira_day_step,99.9091,0x802FF2C0
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
