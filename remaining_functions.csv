@@ -627,12 +627,9 @@ size_bytes,unit,function,match_percent,address
 1044,lobby/fn_801E0ADC,em007_model_eft_job_draw,99.9425,0x801E2260
 1044,menu/menu_placeinfo,lb_city_select_draw,97.8697,0x80439EF8
 1052,lobby/fn_802FA9A0,eft036_move,99.7719,0x802FAB98
-1056,enemy/em_model,em_pop_rec_step,97.6326,0x803BB920
-1056,hud/cockpit,ainpc_page_target_pick,99.9091,0x802DBB90
-1064,ef/eft_slot,eft_slot_track_step,99.7556,0x803465B0
-1068,sound/snd_bank_loader,pl_weapon_se_bank_load,98.3895,0x800EFDD8
-1072,Pl/pl_hit,hit_registry_update,99.5336,0x8029A358
-1076,fn_8004CAD8,write_wpad_memory__FUcUc,84.829,0x8004F620
+1056,enemy/em_model,em_pop_rec_step,98.7879,0x803BB920
+1072,Pl/pl_hit,hit_registry_update,99.7201,0x8029A358
+1076,fn_8004CAD8,write_wpad_memory__FUcUc,86.3234,0x8004F620
 1096,homebutton/hkb_cellphone_keys,__sinit_\hkb_cellphone_keys_cpp,99.2701,0x8055F728
 1100,OS/OSLaunch,OSLaunchTitleWithArgs,95.8255,0x804D7A80
 1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6014,0x8050F3C0
