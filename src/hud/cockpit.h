@@ -11,7 +11,9 @@ struct HudPos3 {
     /* +0x00 */ f32 x;
     /* +0x04 */ f32 y;
     /* +0x08 */ f32 z;
-    HudPos3(f32 px, f32 py, f32 pz) : x(px), y(py), z(pz) {}
+    /* x and z by reference, y by value: retail loads z at its store (`cockpit_npc_digit_draw`) and keeps x and y in
+     * registers there and in `draw_frame_rect_z`. */
+    HudPos3(const f32& px, f32 py, const f32& pz) : x(px), y(py), z(pz) {}
 };
 /* A float extent passed by value to the textured-rectangle helper `draw_digit_rect`.  size: 0x8 */
 struct HudSize2 {

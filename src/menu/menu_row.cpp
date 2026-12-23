@@ -23,7 +23,8 @@
  *    half-extent temporaries and the loop counter take other registers; no declaration order reaches it (a hill over the
  *    declarations lowers it).  The bound is read into a `count` local before the loop: that places `li i,0` after the count
  *    load as retail does (94.2 -> 97.5 %);
- *  - `note_slot_cursor_step`: the cursor reload before `+ 1` lands in r3 where retail reuses r4.
+ *  - `note_slot_cursor_step`: the cursor reload before `+ 1` lands in r3 where retail reuses r4 (`++`, `+= 1`, `= + 1` and a
+ *    `next` local of each width measured equal or lower);
  *   `menu_row_monster_index_get` calls `monster_icon_cell_get` through an `s8 (*)(u8)` view: the owner returns `u8`,
  *   and only an `s8` callee lets the 8-byte body tail-call without an `extsb`.
  * SHAPES. `note_slot_cursor_bounds` returns the slot pair packed into the high half of its result.  `menu_row_find` and

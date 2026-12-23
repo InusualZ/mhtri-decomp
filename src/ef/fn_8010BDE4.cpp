@@ -9,14 +9,10 @@
  * NAMES. The map has only `fn_` stems for this range, so the definitions are `extern "C"`; the unit is C++ because
  *   every callee it reaches is a C++ mangling (`MHchar` members, nw4r functions).
  * FLAGS. `cflags_main`; `#pragma peephole off` over the file (retail keeps the unfused `clrlwi`/`cmpwi` pairs).
- * RESIDUALS.
- *  - `fn_8010BDE4` (99.58 %, size and instructions equal): only the float registers differ - retail holds -1.0 in `f27` and
- *    the int-to-float magic in `f28` where ours has the magic in `f27` and -1.0 in `f31` (a local for -1.0 would move its
- *    pool entry before 14.0).
- *   flipcheck: `.text` differs (`fn_8010BDE4`'s float registers); `.sdata2` is byte-identical.
  * SHAPES. The work block is a view of `_EFT::work_0x38`.  The pool is written as literals in retail's creation order:
  *   the water scale's 0.5/1.0, the model scale 1.0, the vector 14/0/0, then -1.0, 2.0 and 0.8 inline at their uses
- *   (hoisting them into locals pools -1.0 before 14.0).
+ *   (hoisting them into locals pools -1.0 before 14.0); the mirrored x is `*= -1.0f` (retail multiplies the field by
+ *   the constant).
  * SHAPES. fn_8010BDE4: the three step fields are seeded with their base (0x300/0x900/0x400, kept in `r30`/`r31`/`r21` as in retail) and then
  *   incremented in memory by `(u16)ran_suu(0) % 512u` (the unsigned `% 512` is retail's `clrlwi 23`; 90.35 -> 99.29 %, the frame now 0xC0);
  *   `i` is declared first (r23/r24 as retail).  `base_c` stays s32 (0x400 does not fit u8; a u8 spelling measured +0.55 but truncates).
@@ -140,7 +136,7 @@ extern "C" void fn_8010BDE4(_EFT* self)
             work->entries[i].timer_0x44 = 0;
         }
         if (i == 1) {
-            work->entries[i].vecB_0x14.x = -1.0f * work->entries[i].vecB_0x14.x;
+            work->entries[i].vecB_0x14.x *= -1.0f;
             work->entries[i].vecB_0x14.x = work->entries[i].vecB_0x14.x - (f32)((u16)ran_suu(0) % 8);
         } else {
             work->entries[i].vecB_0x14.x = work->entries[i].vecB_0x14.x + (f32)((u16)ran_suu(0) % 8);

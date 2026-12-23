@@ -42,7 +42,8 @@
  *   functions standing for MWCC's static initialiser and the PlayerPad / Nunchuk-block constructors (a class
  *   `PlayerPad` whose +0xFC block holds 32 constructed VEC3s cannot be expressed in the flat header layout its 150
  *   consumers use), so the `.ctors` word (0x8056F2C4) that points at the initialiser is not emitted.
- *   Register allocation or scheduling only: `stage_map_set` (the flush size's constant is formed before `lbl_807947C0` loads), `pad_wpad_init`,
+ *   Register allocation or scheduling only: `stage_map_set` (the flush size's constant is formed before `lbl_807947C0` loads; size/base/end locals, casts and an
+ *   inline helper measured equal or worse), `pad_wpad_init`,
  *   `kpad_pointer_read` (colouring).  `kpad_pointer_read`: all six
  *   declaration orders measure equal; naming `&kpad_work` as `kp` at function scope measures worse.
  *   `pad_fs_stick_read`: retail keeps the two stick values in

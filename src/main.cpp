@@ -137,7 +137,8 @@
  *     `fn_8003FC64`.
  *   * `fn_8003F58C` 94.05 % - 148 B both. One argument-setup order swap (`mr r5,r3` before `mr r6,r4`) and one
  *     coalesced `lis r9` where retail uses a scratch `r4`; the PCode after peephole-forward already has our
- *     order (mwcc-debugger dump 16), so the spelling of the call does not reach it.
+ *     order (mwcc-debugger dump 16), so the spelling of the call does not reach it (locals for the time, period and alarm
+ *     measured equal).
  *   * `fn_8003F730` 100 % (was 99.66 %): retail's `arg != 0` arm jumps past the `OSReport` and the
  *     `Rmode = _f_bss` store of the `else` arm (the `b` lands on the `lbl_80794781` load), so `OSReport` and that
  *     store sit inside the `else`; the old source reported the mode on both paths. The PAL case reads the three

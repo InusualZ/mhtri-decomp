@@ -19,6 +19,10 @@
  *   the bank tables `mhchar_bank*`, `mhchar_world_callback`.
  * FLAGS. `mhchar_model_release` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %).
  * FLAGS. `mhchar_motion_layer_set` takes a scoped `#pragma optimization_level 4` (same size, raises its row).
+ * FLAGS. `mhchar_layer_weight_update` takes a scoped `#pragma optimization_level 4`: only level 4 hoists the inlined
+ *   search's trip count out of the layer loop (`li r30,2`, `_savegpr_27`), as retail.
+ * SHAPES. `mhchar_layer_weight_update` keeps the first layer-3 animation in a local and clears `fade_weight` after the
+ *   call; the live layers' share is a second variable, `rest`.
  * SHAPES. `mhchar_motion_layer_set` declares `anm` before `looped` (the animation takes retail's r29, the `motion`/`looped`
  *   pair r28; a declaration inside the branch swaps them).
  * RESIDUALS.
@@ -37,8 +41,8 @@
  *     out-of-line `ResMatMisc`/`ResTexSrt` copy constructors under `#pragma dont_inline on`.
  *   - `mhchar_frame_check`: the hold path leaves a `do { } while (0)` block with `break` into the shared case switch
  *     (99.62); the one residual is the dead `fading = 1` inside `timer - rate <= 0` (retail's arm is a bare `b`).
- *   - `mhchar_layer_weight_update`: retail hoists the motion-table walk's trip count into
- *     a saved register; ours reloads it (register colouring only).
+ *   - `mhchar_layer_weight_update` (99.67): in the inlined detach search retail keeps the walking pointer in r4 and the
+ *     counter in r5, ours the mirror (the helper's parameter order, counter type and loop forms: equal or lower).
  *   - The `res_file_*`/`nw_*`/`res_anm_chr_ctor`/`frame_ctrl_set_play_policy` callees are registry names; until
  *     they land in the map the relocations read as a name difference.
  */
@@ -924,6 +928,7 @@ inline void mhchar_fade_anm_destroy(MHcharModel* self, nw4r::g3d::AnmObjChrRes* 
     anm->Destroy();
 }
 
+#pragma optimization_level 4
 /* 0x800E1E50 (0x348): Steps the cross-fade: fades the outgoing layers 3..5 by a Hermite curve (detaching them
  * when it ends) and spreads the remaining weight over the playing layers 0..2. */
 extern "C" void mhchar_layer_weight_update(MHchar* chr)
@@ -936,8 +941,9 @@ extern "C" void mhchar_layer_weight_update(MHchar* chr)
     if (self->blend == 0) {
         return;
     }
+    nw4r::g3d::AnmObjChr* fading = mhchar_layer_anm_get(chr, 3);
     fade_weight = 0.0f;
-    if (mhchar_layer_anm_get(chr, 3)) {
+    if (fading) {
         self->blend_timer -= self->rate[0];
         if (self->blend_timer <= fade_weight) {
             self->blend_timer = fade_weight;
@@ -976,7 +982,7 @@ extern "C" void mhchar_layer_weight_update(MHchar* chr)
         }
     }
     total = 0.0f;
-    fade_weight = 1.0f - fade_weight;
+    f32 rest = 1.0f - fade_weight;
     for (i = 0; i < 3; i++) {
         if (mhchar_layer_anm_get(chr, i)) {
             total += self->weight[i];
@@ -984,12 +990,13 @@ extern "C" void mhchar_layer_weight_update(MHchar* chr)
     }
     for (i = 0; i < 3; i++) {
         if (mhchar_layer_anm_get(chr, i) && total > 0.0f) {
-            self->blend->SetWeight(i, fade_weight * (self->weight[i] / total));
+            self->blend->SetWeight(i, rest * (self->weight[i] / total));
         } else {
             self->blend->SetWeight(i, 0.0f);
         }
     }
 }
+#pragma optimization_level reset
 
 /* 0x800E2198 (0x90): Whether layer `layer`'s next step passes its end frame. */
 extern "C" u32 mhchar_motion_end_ck(MHchar* chr, s32 layer)

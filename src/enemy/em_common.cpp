@@ -6132,14 +6132,14 @@ extern "C" f32 em_motion_blend_scale_get(_ENEMY_WORK* self)
 extern "C" void em_mat_blend_reset(_ENEMY_WORK* self);
 
 /* 0x8012F504 (0xB4): starts `motion` on the embedded MHchar unless bit 2 of +0x1C8 freezes the motion. */
-extern "C" void em_mot_set_blend(_ENEMY_WORK* self, u32 motion, u32 start, u32 frame, u32 loop)
+extern "C" void em_mot_set_blend(_ENEMY_WORK* self, u16 motion, u32 start, u32 frame, u32 loop)
 {
     s32 frames;
 
     if ((self->field_0x1C8 & 4) == 0) {
         self->field_0x7C4 = 1.0f;
-        frames = em_motion_frame_get(self, (u16)motion);
-        mhchar_motion_set_c1((struct MHchar*)self->char_0x024, 2, self->field_0x00B, (u16)motion, start, (f32)(s32)frame,
+        frames = em_motion_frame_get(self, motion);
+        mhchar_motion_set_c1((struct MHchar*)self->char_0x024, 2, self->field_0x00B, motion, start, (f32)(s32)frame,
                              frames, loop, em_motion_blend_scale_get(self));
         em_mat_blend_reset(self);
     }
