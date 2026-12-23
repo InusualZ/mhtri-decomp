@@ -32,3 +32,7 @@ the two integer constants; its definition in hud/cockpit stays at 100.
 s32 coll_line_check(VEC3* from, VEC3* to, f32 radius, VEC3* hit, s32 kind, s32 mask, u8 area, s32 mode);
 /* addi r3; addi r4; lfs f1; addi r5; li r6 ... li r9; bl */
 ```
+
+**The other direction.** `eft028_set_scaled` (ef/eft028_set) had its `f32 scale` before the `u8 variant`; retail loads the byte first.
+Moving the float parameter after it closed `eft053_slot_swing_step` (ef/eft053, 99.22 -> 100 %) and `lb_scene_eft_move`
+(lobby/lb_quest_ui, 97.86 -> 100 %).

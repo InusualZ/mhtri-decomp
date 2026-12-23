@@ -69,3 +69,7 @@ cast to a `u8` return type. Declaring it `u8` removed the cast and closed anothe
 stores the raw register. Its callers pass the area byte, and `u8 state_sub` closes it (enemy/em_common, 99.91 -> 100 %).
 **The test narrows, not the result.** `quest_item_slot_add` (quest/quest_item_slot, 99.91 -> 100 %): `quest_item_slot_find` returns
 `s32` and the caller tests `(s16)result == 0`. An `s16` return type extends the result itself.
+
+**A prototype with the wrong buffers.** `lb_pane_draw` (lobby/lb_pane_ui) had a frame 0x20 bytes short: `lb_kakou_icon_build` was declared
+with one buffer. Its definition takes `(_EQUIP*, s32, _EQUIP*, s32*)` and returns `u16`; with that prototype the caller reserves both
+buffers (97.66 -> 98.73 %).

@@ -28,3 +28,5 @@ definition, then make the caller's local and the field `bool`. Measure every cal
 u8 ready = isReadyCountOne();   /* clrlwi */
 bool ready = isReadyCountOne(); /* raw r3 */
 ```
+
+`lb_barter_step` (lobby/fn_802FA9A0, 99.15 -> 99.89 %): `lb_barter_settle_ok_ck` and the field it sets are `bool`.
