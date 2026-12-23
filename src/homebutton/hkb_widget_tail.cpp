@@ -43,11 +43,10 @@
  * RESIDUALS. hkbKbdInputUpdate (97.98 %): retail places the shared function-key send between the key cases and the
  *   space case (`li r0,29` falls into it, the other three keys `b` to it); ours lays it after the space case.  Every
  *   other instruction matches.  Four inline sends with `continue` are not merged by this compiler (lower).
- * RESIDUALS. Unwritten: the input widget's constructor 0x8056D814 (0x24) stores the table 0x80658458, whose slots name
- *   other units' inline functions (0x8055CD20, 0x8054F53C, 0x80556DBC) - writing it needs the widget's class with an
- *   MWCC-emitted table (rule 10).  Probed byte-exact: the constructor of `class X : HkbInputWidget` with `u8` bytes at
- *   +0x20/+0x21 (cleared in the body) and the owner at +0x24 (initialiser list).  It needs the map row renamed to that
- *   constructor and homebutton/hbm_value.cpp's `fn_8055DF88` to construct it with `new`.
+ * RESIDUALS. The input widget's table 0x80658458 (0x28) is not emitted here: its slot functions are free functions
+ *   (and slots 0x08/0x0C sit in other units), so our object only references __vt__11HkbKbdInput.
+ * SHAPES. The input widget's constructor derives from HkbInputWidget (its inline constructor clears +0x0C before the
+ *   table store), takes the owner in the initialiser list and clears the two bytes in the body.
  * FLAGS. hkbKbdInputUpdate takes a scoped `#pragma pool_data off`: retail forms each `.rodata` object's address with
  *   its own `lis`/`addi` before its loop, ours otherwise hoists one section base for the whole function (96.07 ->
  *   97.80; `u16 c` read before `bAccept` in the queue loop then gives retail's registers, 97.98).
@@ -258,32 +257,6 @@ public:
     /* +0x30 */ HbmSoundPlayer* mpSound;
 }; /* size: 0x34 */
 
-/* The USB keyboard's input widget (table .data 0x80658458, constructor 0x8056D814): its event sink at +0x0C, the
- * characters queued by its owner at +0x10, their count at +0x20, the first-activation flag at +0x21 and the owner
- * it reports to at +0x24.  Its slots are declared to dispatch through them; nothing here defines one, so no table
- * is emitted.
- * size: 0x28 */
-class HkbKbdInput {
-public:
-    /* slot +0x008 */ virtual ~HkbKbdInput();
-    /* slot +0x00C */ virtual void create(MEMAllocator* allocator);
-    /* slot +0x010 */ virtual void init();
-    /* slot +0x014 */ virtual void setEventSink(HkbEventSink* sink);
-    /* untyped: caller-owned payload - the argument record of event `id` */
-    /* slot +0x018 */ virtual void sendEvent(u32 id, void* data);
-    /* slot +0x01C */ virtual void onCommand(u32 command, u32 arg);
-    /* slot +0x020 */ virtual s32 update(HkbManager* manager);
-    /* slot +0x024 */ virtual void queueKey(HkbManager* manager, u8 usage, s8 bReset);
-
-    /* +0x04 */ u8 unused_0x04[8];
-    /* +0x0C */ HkbEventSink* mpEventSink;
-    /* +0x10 */ u16 queue[8];
-    /* +0x20 */ s8 queued;
-    /* +0x21 */ s8 activated;
-    /* +0x22 */ u8 unused_0x22[2];
-    /* +0x24 */ HkbKbdInputOwner* owner;
-}; /* size: 0x28 */
-
 /* The character record of event 0 (a typed character): the character, the case bits (1 shift, 2 caps lock) and
  * the typed flag.  size: 0x10 */
 struct HkbKbdCharEvent {
@@ -311,6 +284,12 @@ struct HkbKbdShiftDefaults {
 }; /* size: 0x3 */
 
 HkbKbdShiftDefaults hkbKbdShiftDefaults = {0, 1, 0};
+
+/* 0x8056D814 (0x24): An idle widget with no queued characters, reporting to `owner`. */
+HkbKbdInput::HkbKbdInput(HkbKbdInputOwner* owner) : owner(owner) {
+    queued = 0;
+    activated = 0;
+}
 
 /* 0x8056D838 (0xA4): Takes the start shift state and sets the manager's modifiers, reporting the first
  * activation (0x100) once. */

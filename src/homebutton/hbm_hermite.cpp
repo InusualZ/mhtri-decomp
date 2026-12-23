@@ -22,6 +22,9 @@
  *            inlined searches, restoring four address loads and matching retail's 0x464-byte size.
  * RESIDUALS. hbmKanaToggleDakuten differs in 16 instruction words. The inlined searches initialise their table
  *            pointers before their counters, and one small-kana search carries its pointer in r31 instead of r28.
+ *            Without the pragma and with the inline taking `const HbmKanaPair&` the instructions follow retail's order
+ *            (counter before table pointer) and only the colouring of `c`, the plain form and the counter differs
+ *            (97.58 against 98.24, so not taken).
  * RESIDUALS. hbmHermite: same 20-instruction sequence and retail's quotient register; retail keeps `t + t` in f5 and
  *            `t * d` in f0 where ours uses f0 and f2.  Named `two_t`/`td` locals and declaration orders measure lower.
  * RESIDUALS. Seam: hbmToFullWidth's local wide-string pair is at 0x80652310/0x80652328, so this TU's .data starts there

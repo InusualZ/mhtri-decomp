@@ -2371,10 +2371,7 @@ VuHeader* fn_8055DF3C(VuOwner* self)
 
 void fn_8055DF88(VuOwner* self)
 {
-    void* obj = MEMAllocFromAllocator((MEMAllocator*)self->allocator, 0x28);
-
-    if (obj != 0)
-        hkbKbdInputConstruct(obj, self);
+    new ((MEMAllocator*)self->allocator) HkbKbdInput((HkbKbdInputOwner*)self);
 }
 
 /* A plain deleting destructor with no base-destructor call. */

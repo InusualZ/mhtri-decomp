@@ -3,7 +3,6 @@ size_bytes,unit,function,match_percent,address
 8,homebutton/hkb_keyboard,fn_805365DC,0,0x805365DC
 8,homebutton/hkb_keyboard,fn_80536DB8,0,0x80536DB8
 8,sound/mhchar,__ct__14MHcharBankFileFv,0,0x800E3AE8
-36,homebutton/hkb_widget_tail,hkbKbdInputConstruct,0,0x8056D814
 40,ai/ai_npc,fn_802D6690,99.0,0x802D6690
 52,menu/menu_plsearch,resetPatTermsState,83.8461,0x80450FF0
 56,g3d/g3d_anmscn,light_setting_get_light_set,91.7857,0x8006522C
@@ -578,7 +577,7 @@ size_bytes,unit,function,match_percent,address
 1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.5804,0x80471E50
 1380,DSPADPCM/dspadpcm,refineAdpcmCodebook,97.113,0x80473070
 1384,homebutton/hkb_textbox,DrawSelf__Q34nw4r3lyt7TextBoxFRCQ34nw4r3lyt8DrawInfo,99.841,0x8052CE98
-1388,homebutton/hbm_text_panel,hbmPanelHitTest,92.6888,0x80547D00
+1388,homebutton/hbm_text_panel,hbmPanelHitTest,93.0836,0x80547D00
 1412,DWCi/gsPlatform,DWCi_socketLookupHost,99.83,0x8050BC40
 1416,Pl/player_control,pl_part_model_bind,99.887,0x802688B0
 1420,enemy/em_pop,em_set_work_init,99.662,0x803B7490
