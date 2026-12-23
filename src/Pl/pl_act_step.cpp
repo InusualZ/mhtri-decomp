@@ -50,16 +50,11 @@
  *    reloads (`lhz r0,0(r5)`, 4 B short); keys 248 and 247 are dispatched apart in retail, 248 storing its 0.0 probe
  *    and jumping over 247's 1.0 into a shared tail (a `goto` shape), where ours tests the key again;
  *  - `pl_act_fishing`: `count` and `bite` take each other's registers (declaration order searched);
- *  - `pl_act_net_hook_main` (5928 B vs 5600): retail lays the use motion after item 0x2C's effect and the drink motion
- *    after item 0x1A's stamina and jumps to them from every later item (walls, playbook 213); ours has two exits from
- *    one `do { switch } while (0)`: `break` runs the use motion after the switch, the eight stamina items `continue`
- *    to the drink motion after the loop (no flag: the four saved registers match retail's `stw` list).  The tails sit
- *    after the switch instead of in the middle, and items 0x168/0xD/0x2C and 0x14B/0x14C repeat their shared
- *    effect (6 `ef_inst_spawn(self, 0)` copies).  A flag for the drink motion measured 88.2-89.3 % (mwcc-debugger
- *    `regalloc-gpr-pass-1-assigned`: the flag keeps its register live over the switch, so the shared `li 0` stored to
- *    `+0x3EA`, which retail reads from `level`'s r29, becomes a fifth saved temp: `_savegpr_27`); an inline helper per
- *    drink site 84.9 % (6316 B); a third exit for the spawn needs a third nesting level that the drink `continue`
- *    cannot leave;
+ *  - `pl_act_net_hook_main` (5736 B vs 5600): retail lays the use motion after item 0x2C's effect and the drink
+ *    motion after item 0x1A's stamina, then branches to them from other items. The source keeps both exits after
+ *    the switch. Item 0xD6's bonus and item 0x91's three shared effects re-enter the dispatch loop with a new
+ *    selector, where retail branches directly to the effect blocks. Items 0x168/0xD/0x2C and 0x14B/0x14C still
+ *    repeat their spawn tails. Grouping them under shared guarded cases measured a lower function score.
  *  - `pl_act_net_hook_b`: case 0x17F sits between case 2 and the 0x246/0x34 arm as in retail; case 2's fall-through
  *    skips it through a `field_0x306 == 0x17F` test (3 instructions, 12 B over);
  *  - `pl_gather_item_take`: retail dispatches `cmplwi 2; ble` then `cmpwi 3` and `cmpwi 5` (0-2 pickup, 3 fail, each
@@ -117,11 +112,10 @@
  *    (retail keeps one copy and jumps; `pl_gather_item_take` 97.2 %, `pl_act_fishing` 99.4 %,
  *    `pl_act_net_hook_b` 97.9 %, `pl_scan_act_select` 98.5 %, `pl_item_use_act_pick` 99.7 %: the duplicated or
  *    re-ordered code shifts the later branches);
- *  - `pl_act_net_hook_main` ends every item in the use motion (`0x162`/`0x133` + `fn_8024CA50`) by `break` to one copy
- *    after the switch, and the stamina items that end in the drink motion (`0x162`/`0x12E`) `continue` the enclosing
- *    `do { } while (0)` to its copy after the loop; `default` returns;
- *    item 0xD6's bonus path repeats item 0xD0's effect, and its bonus-item result is one `switch` whose
- *    `case 0: case 1: case 2:` run lowers to the unsigned `cmplwi r0,2; ble` range test;
+ *  - `pl_act_net_hook_main` ends each use-motion item by breaking out of the switch. The drink-motion selector
+ *    exits the enclosing loop, and other selectors dispatch an existing effect again. Retail item 0x91 rolls
+ *    15-19 branch to the start of item 0x179, including its stamina-cap effect.
+ *    The bonus-item result uses one switch whose cases 0-2 lower to the unsigned `cmplwi r0,2; ble` range test.
  *  - a stepped field takes a typed constant through a compound assignment (`field -= (u16)0x300`), which stores the
  *    value raw where `field = local - 0x300` adds a `clrlwi` (playbook 38);
  *  - `fn_8025E448`'s roster switch sits in a `do { } while (0)`: the arms that fire `continue` past the default clear
@@ -4518,8 +4512,10 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
     if (PlayMode_ck() == 2) {
         partner = (_PLW*)pl_partner_work_get(self);
     }
+    enum { StaminaLoss = -1, DrinkMotion = -2 };
+    s32 effect = self->field_0x306;
     do {
-    switch (self->field_0x306) {
+    switch (effect) {
     case 0x168:
         pl_health_recover(self, 0x32, 0);
         fn_8024D3C8(self);
@@ -4881,6 +4877,7 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
     case 0x1B:
         pl_stamina_add(self, 0x96);
         ef_inst_spawn(self, 5);
+        effect = DrinkMotion;
         continue;
     case 0xA7:
         self->field_0x466 = fn_8024CD8C(self, 0x4650);
@@ -4889,6 +4886,7 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
             pl_model_state_set(self, 1, 0x22, 0);
         }
         pl_stamina_add(self, 0x12C);
+        effect = DrinkMotion;
         continue;
     case 0xA6:
         self->field_0x464 = fn_8024CD8C(self, 0x4650);
@@ -4897,17 +4895,22 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
             pl_model_state_set(self, 1, 0x21, 0);
         }
         pl_stamina_add(self, 0x12C);
+        effect = DrinkMotion;
         continue;
     case 0x1A:
         ef_inst_spawn(self, 5);
         pl_stamina_add(self, 0x12C);
+        effect = DrinkMotion;
         continue;
     case 0x1C:
         if ((self->field_0x0B6 & 1) != 0) {
             pl_stamina_add(self, 0x96);
             ef_inst_spawn(self, 5);
+            effect = DrinkMotion;
             continue;
         }
+        /* fallthrough */
+    case StaminaLoss:
         fn_80276CE8(self, -0x96);
         if (self->kind_0x09 == 3) {
             Pl_chr_set_attr_default(self, 0x163, 4, 0);
@@ -4937,15 +4940,14 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
         pl_health_recover(self, 0x14, 0);
         ef_inst_spawn(self, 0);
         fn_8024D3C8(self);
+        effect = DrinkMotion;
         continue;
     case 0xD6:
         if (Pl_master_ck(self) == 1) {
             pl_item_add(self, self->field_0x306, -1);
         }
         if ((self->field_0x0B6 & 0x8000) != 0) {
-            pl_health_recover(self, 0x14, 0);
-            ef_inst_spawn(self, 0);
-            fn_8024D3C8(self);
+            effect = 0xD0;
             continue;
         }
         if (Pl_master_ck(self) == 1) {
@@ -4991,30 +4993,14 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
                     } else {
                         pl_act_enter_raw(self, 6, 0x1F, 0xC);
                     }
+                    effect = DrinkMotion;
                     continue;
                 }
-                fn_80276CE8(self, -0x96);
-                if (self->kind_0x09 == 3) {
-                    Pl_chr_set_attr_default(self, 0x163, 4, 0);
-                } else {
-                    Pl_chr_set_attr_default(self, 0x134, 4, 0);
-                }
-                return;
+                effect = StaminaLoss;
+                continue;
             }
-            if (roll < 20) {
-                pl_gauge_ceiling_grow(self, 0x96, 0);
-                pl_health_recover(self, 0x96, 0);
-                fn_8024D3C8(self);
-                ef_inst_spawn(self, 0);
-            } else {
-                fn_80276CE8(self, 0x96);
-                self->field_0x412 = fn_8024CD8C(self, 0x1518);
-                if (Pl_master_ck(self) == 1) {
-                    pl_model_state_set(self, 1, 0x17, 0);
-                    fn_8024D3C8(self);
-                }
-                ef_inst_spawn(self, 5);
-            }
+            effect = roll < 20 ? 0x179 : 0xF;
+            continue;
         } else if (roll < 70) {
             if (roll < 50) {
                 if (pl_defense_up_set(self, 1, 0x28) == 1) {
@@ -5056,7 +5042,7 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
     }
     fn_8024CA50(self, 0);
     return;
-    } while (0);
+    } while (effect != DrinkMotion);
     pl_item_drink_motion(self);
 }
 #pragma opt_common_subs reset
