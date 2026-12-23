@@ -547,7 +547,7 @@ size_bytes,unit,function,match_percent,address
 1040,lobby/lb_pane_ui,lb_dye_pane_step,98.6731,0x801F4804
 1044,menu/menu_placeinfo,lb_city_select_draw,97.8736,0x80439EF8
 1056,enemy/em_model,em_pop_rec_step,98.7879,0x803BB920
-1072,Pl/pl_hit,hit_registry_update,99.7201,0x8029A358
+1072,Pl/pl_hit,hit_registry_update,99.7948,0x8029A358
 1076,fn_8004CAD8,write_wpad_memory__FUcUc,86.3234,0x8004F620
 1096,homebutton/hkb_cellphone_keys,__sinit_\hkb_cellphone_keys_cpp,99.2701,0x8055F728
 1100,OS/OSLaunch,OSLaunchTitleWithArgs,95.8255,0x804D7A80
@@ -570,12 +570,12 @@ size_bytes,unit,function,match_percent,address
 1300,DWCi/natneg,DWCi_natNegTickSocket,99.9569,0x80513690
 1304,homebutton/hbm_kb_event,enter__16HkbKbStateClosedFv,97.2577,0x805638D4
 1312,fn_80056F24,glare_filter_capture,98.6585,0x800572F0
-1316,AX/AXFXReverbHiExp,AXFXReverbHiExpCallback,97.3252,0x80475200
+1316,AX/AXFXReverbHiExp,AXFXReverbHiExpCallback,97.7356,0x80475200
 1328,WUD/wud,WUDiLoadWiiFitSaveData,98.9096,0x804FC290
 1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,99.6084,0x8054D0AC
 1332,VI/i2c,__VISendI2CData,98.7988,0x804E95A0
 1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.5804,0x80471E50
-1380,DSPADPCM/dspadpcm,refineAdpcmCodebook,97.113,0x80473070
+1380,DSPADPCM/dspadpcm,refineAdpcmCodebook,97.2725,0x80473070
 1384,homebutton/hkb_textbox,DrawSelf__Q34nw4r3lyt7TextBoxFRCQ34nw4r3lyt8DrawInfo,99.841,0x8052CE98
 1388,homebutton/hbm_text_panel,hbmPanelHitTest,93.0836,0x80547D00
 1412,DWCi/gsPlatform,DWCi_socketLookupHost,99.83,0x8050BC40

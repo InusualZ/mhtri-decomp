@@ -14,9 +14,9 @@
  *    the three tables are file statics named after their rows (sHiExpModeLength / sHiExpModeGain / sHiExpFilterLength);
  *    AXFXReverbHiExpGetMemSize is the SDK API name, its body a GUESS (no target bytes).
  * SHAPES. AXFXReverbHiExpCallback groups the fused cursors in an array and names the three
- *    crosstalk sums before mixing. The early tap indices wrap in a three-element loop.
- * RESIDUALS. AXFXReverbHiExpCallback has the retail size of 1316 bytes. Sixty instruction words
- *    differ, starting with the mix rate in f2 instead of f6 at +0xB4.
+ *    crosstalk sums, all three ahead of the first result. The early tap indices wrap in a three-element loop.
+ * RESIDUALS. AXFXReverbHiExpCallback has the retail size of 1316 bytes. It differs in register allocation,
+ *    starting with the mix rate in f2 instead of f6 at +0xB4, and in two load orders of the last index wraps.
  *    The unused AXFXReverbHiExpGetMemSize adds `.text` that mwld strips, as in `DVD/dvd_broadway.c`.
  *    `.text` pads are linker-added.
  * SHAPES. the comb accumulator is a loop over j with `comb += a` (the `+=` keeps retail's per-sample `0.0f` load
@@ -276,10 +276,10 @@ void AXFXReverbHiExpCallback(AXFXBuffer* buffer, AXFXReverbHi* reverb)
             f32 others1;
             f32 others2;
             others0 = out[1] + out[2];
-            res[0] = out[0] + mixRate * others0;
             others1 = out[0] + out[2];
-            res[1] = out[1] + mixRate * others1;
             others2 = out[0] + out[1];
+            res[0] = out[0] + mixRate * others0;
+            res[1] = out[1] + mixRate * others1;
             res[2] = out[2] + mixRate * others2;
             *chan[0]++ = (s32)(res[0] * reverb->params.a.mix);
             *chan[1]++ = (s32)(res[1] * reverb->params.a.mix);

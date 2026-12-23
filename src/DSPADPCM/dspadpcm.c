@@ -19,8 +19,8 @@
  *    including the vector index and byte offset in retail r11/r31. Regsim found no exact declaration order.
  *    Retail initializes neither bestScale nor bestVec before the vector loop and callers supply a positive
  *    vecCount. refineAdpcmCodebook has the retail size and relocations.
- *    The frame index and accumulator row use r6/r7 in the opposite order, the weighted distance still
- *    schedules and colours its floating-point intermediates differently, and the step-up uses a biased
+ *    The weighted distance still schedules and colours its floating-point intermediates differently, and
+ *    the step-up uses a biased
  *    pointer for the unrolled updates where retail copies the base of the non-leading coefficients.
  *    computeAdpcmCoefs: retail's size (0xCD8); register colouring (source, sample and work pointers, counters) and
  *    the operand order of the codebook split's `fadd` (retail `book + step`, ours `step + book` with either source
@@ -37,6 +37,7 @@
  *    strength-reduces both to pointer walks and hoists the pair).
  * SHAPES. Declaring encodeAdpcmFrame's error accumulator, overflow and scale factor at function scope
  *    recovers retail's f4/f5 assignments and improves its objdiff score from 95.4167 to 95.5804 at 0x540 bytes.
+ * SHAPES. refineAdpcmCodebook declares its accumulator `row` pointer at function scope.
  * SHAPES. refineAdpcmCodebook names both autocorrelation scratch matrices to place them at retail offsets
  *    0x88 and 0x40 in the 0x220-byte stack frame. A named accumulator row emits the indexed-update load
  *    and a local step-up loop recovers the r18-r31 save range. These changes raise the score from 93.16
@@ -533,6 +534,7 @@ void refineAdpcmCodebook(f64* codebook, s32 count, f64* frames, s32 frameCount)
     f64 acc[8][3];
     f64 distanceMatrix[3][3];
     f64 accumMatrix[3][3];
+    f64* row;
     s32 pass;
     s32 f;
     s32 c;
@@ -546,7 +548,6 @@ void refineAdpcmCodebook(f64* codebook, s32 count, f64* frames, s32 frameCount)
             }
         }
         for (f = 0; f < frameCount; f++) {
-            f64* row;
             s32 bestIdx = 0;
             f64 best = 1e30;
 
