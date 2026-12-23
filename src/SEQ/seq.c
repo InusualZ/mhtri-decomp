@@ -15,15 +15,14 @@
  *    0x804DD460; `.sdata2` 0x8079D330..0x8079D350 are the tempo/tick constants of the per-frame runner; the
  *    callers are `sound/snd_stream_reloc.cpp` (init at 0x804DD430, per frame at 0x804DD460).
  * FLAGS. SEQRunAudioFrame takes a scoped `#pragma opt_propagation off`.
- * RESIDUALS. `SEQRunAudioFrame` 0x804DD460: the .sdata2 pool is created in a different order (target 65536, 96,
- *    signed-int double, 1e6, 32000, unsigned-int double; ours 1e6, 65536, 96, 32000, ...), so seven pool relocations name
- *    other constants; an inline tempo-scale helper leaves it.  The tempo case's variable-length-quantity value is dead
- *    in ours and kept in the target (24 B shorter); a named `length` local leaves it.  `SEQSetState` 0x804DD870: track
- *    pointer r8 and VLQ byte r7 where the target uses r7/r8; declaration order leaves it.  flipcheck: .text 0x654 vs
- *    0x670, .sdata2 order.
+ * RESIDUALS. `SEQRunAudioFrame` 0x804DD460: .sdata2 uses the same values at different offsets (target 65536,
+ *    96, signed conversion bias, 1000000, 32000, unsigned conversion bias; ours 1000000, 65536, 96, 32000,
+ *    unsigned conversion bias, signed conversion bias). `SEQSetState` 0x804DD870: track pointer r8 and VLQ byte r7
+ *    where the target uses r7/r8; declaration order leaves it. Unit .text is 0x664 vs target 0x670.
  * SHAPES. the track cursor lives in the track record and is re-read after every byte (a variable-length quantity
  *    reader expanded in place); `SEQHandleEvent` reads each message byte and advances the cursor as two
- *    statements (a post-increment `*track->cursor++` swaps the r3/r5 colouring).
+ *    statements (a post-increment `*track->cursor++` swaps the r3/r5 colouring). The tempo case loads the track's
+ *    sequence before calculating and storing the new rate, reproducing the target's instruction schedule.
  */
 
 #include "types.h"
@@ -203,6 +202,7 @@ void SEQRunAudioFrame(void)
                             SEQFinishTrack(track);
                             break;
                         case 0x51: {
+                            SEQSequence* trackSequence;
                             u32 microseconds;
                             f32 rate;
                             SEQReadVariableLength(track);
@@ -210,10 +210,11 @@ void SEQRunAudioFrame(void)
                             microseconds = (microseconds << 8) + *++track->cursor;
                             microseconds = (microseconds << 8) + *++track->cursor;
                             track->cursor++;
+                            trackSequence = track->sequence;
                             rate = 1000000.0f / (f32)microseconds;
                             track->quarterNotesPerSecond = rate;
                             track->pulsesPerFrame =
-                                (u32)(65536.0f * (96.0f / (32000.0f / rate / (f32)track->sequence->division)));
+                                (u32)(65536.0f * (96.0f / (32000.0f / rate / (f32)trackSequence->division)));
                             break;
                         }
                         default:
