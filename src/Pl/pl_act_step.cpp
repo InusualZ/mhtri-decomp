@@ -35,6 +35,8 @@
  *   its argument; `pl_act_knockback_enter` turns the actor by 0 or 0x8000 with it).
  * SHAPES. `pl_condition_tick` combines the act-kind 6 and 8/9 exits. The last test branches over the
  *   shared return block (bgt followed by b), restoring the 1648-byte body.
+ * SHAPES. pl_act_step_offhand_gesture exits step zero when the cat skill is absent. The next
+ *   switch tests zero first but runs its body last, after the switch in a single-pass loop.
  * RESIDUALS. Every function is written.  `GetItemData` keeps the local `u8*` view: `menu/menu_item.h` and
  *   `ai/ai_npc.h` both define `_HIT_W`.  18 functions partial; the lowest is `pl_act_net_hook_main`.
  *   Recorded causes:
@@ -63,8 +65,6 @@
  *    jumping to the bonus check); results 0-3 under one label dispatch as `cmplwi 3; ble`.  Separate `case 3:` with a
  *    result test 89.6 %, the bonus check after the switch 72.6 %;
  *  - `pl_guard_ck`: the allocator gives the scan-row pointer and the weapon kind other registers;
- *  - `pl_act_step_offhand_gesture`: `.text`, extab and extabindex are byte-identical; the target's extabindex
- *    `R_PPC_ADDR32` names dtk's `@etb_80011EFC` where MWCC writes its own local, which no source reaches;
  *  - `pl_act_step_pitfall_arm`: one extra `clrlwi r0,r0,24` on the case-0 store, the `u8` local's own conversion; the
  *    local is what gives retail's three-instruction range test (`addi r0,r3,-1; cmplwi r0,1; ble`);
  *  - `fn_8025FF0C`, `fn_80260198`: the `pl_move_work` scan keeps a dead loop counter and adds the row base before
@@ -5259,6 +5259,8 @@ extern "C" void pl_act_step_offhand_gesture(_PLW* self, s32 part)
             } else {
                 self->field_0x007 = 3;
             }
+        } else {
+            break;
         }
         if (Pl_Skill_ck(self, 32) == 1) {
             self->field_0x007++;
@@ -5274,34 +5276,39 @@ extern "C" void pl_act_step_offhand_gesture(_PLW* self, s32 part)
                 }
             }
         } else if (self->field_0x006 == 0) {
-            switch (self->field_0x007) {
-            case 2:
-                if (part == 0) {
-                    if (Pl_frame_check(self, 0, pl_frame_window_142, pl_float_zero) == 1) {
-                        self->field_0x006++;
-                        Pl_chr_set_attr_default(self, 313, 0, 238);
+            do {
+                switch (self->field_0x007) {
+                case 0:
+                    break;
+                case 2:
+                    if (part == 0) {
+                        if (Pl_frame_check(self, 0, pl_frame_window_142, pl_float_zero) == 1) {
+                            self->field_0x006++;
+                            Pl_chr_set_attr_default(self, 313, 0, 238);
+                        }
+                    } else {
+                        if (Pl_frame_check(self, 0, pl_frame_window_142, pl_float_zero) == 1) {
+                            self->field_0x006++;
+                            Pl_chr_set_attr_default(self, 356, 0, 238);
+                        }
                     }
-                } else {
-                    if (Pl_frame_check(self, 0, pl_frame_window_142, pl_float_zero) == 1) {
-                        self->field_0x006++;
-                        Pl_chr_set_attr_default(self, 356, 0, 238);
+                    continue;
+                case 3:
+                    if (part == 0) {
+                        if (Pl_frame_check(self, 0, pl_frame_window_190, pl_float_zero) == 1) {
+                            self->field_0x006++;
+                            Pl_chr_set_attr_default(self, 313, 0, 238);
+                        }
+                    } else {
+                        if (Pl_frame_check(self, 0, pl_frame_window_190, pl_float_zero) == 1) {
+                            self->field_0x006++;
+                            Pl_chr_set_attr_default(self, 356, 0, 238);
+                        }
                     }
+                    continue;
+                default:
+                    continue;
                 }
-                break;
-            case 3:
-                if (part == 0) {
-                    if (Pl_frame_check(self, 0, pl_frame_window_190, pl_float_zero) == 1) {
-                        self->field_0x006++;
-                        Pl_chr_set_attr_default(self, 313, 0, 238);
-                    }
-                } else {
-                    if (Pl_frame_check(self, 0, pl_frame_window_190, pl_float_zero) == 1) {
-                        self->field_0x006++;
-                        Pl_chr_set_attr_default(self, 356, 0, 238);
-                    }
-                }
-                break;
-            case 0:
                 if (Pl_Skill_ck(self, 32) == 1) {
                     if (part == 0) {
                         if (Pl_frame_check(self, 0, pl_frame_window_246, pl_float_zero) == 1) {
@@ -5315,8 +5322,7 @@ extern "C" void pl_act_step_offhand_gesture(_PLW* self, s32 part)
                         }
                     }
                 }
-                break;
-            }
+            } while (0);
         }
         if (Pl_frame_check(self, 0, pl_frame_window_260, pl_float_zero) == 1) {
             if (Pl_motion_input_ck(1) == 0) {
