@@ -39,7 +39,7 @@
  *    local, `+= 1`, `++timer`, a cast and the direct `field = field + 1` all keep it or lose the compare (regsim: exact);
  *  - `eft_slot_arena_state_change`: retail stores the u32 `index` raw to +0x36 and narrows for the call, ours narrows
  *    once for both;
- *  - `eft_slot_linked_state_change`, `eft_slot_track_step`,
+ *  - `eft_slot_linked_state_change`,
  *    `eft_slot_track_recount`, `eft_slot_work_update`: register assignment only.
  *   Data: `.data`/`.sdata`/`.sdata2` byte-identical (the object's `.sdata` reads 0x1FE against the claim's 0x200).
  *   flipcheck also names `.text` 0x52F4 against the claim's 0x52F0 and two `extabindex`
@@ -53,7 +53,7 @@
  *   `cmplwi`; the two-value tests `x == 1 || x == 2` are `(u32)(x - 1) <= 1`.
  * RESIDUALS. eft_slot_work_update: regsim plan 1 wants a zero local (`li r40,0`) declared after `record`; `u8 zero` assigned at the
  *            top or before the scan is folded away (no change).
- * SHAPES. `eft_slot_track_step` declares `i` before `shape` (regsim plan 1).
+ * SHAPES. eft_slot_track_step declares target before state and index to put target in r28 and index in r26.
  * SHAPES. `eft_slot_roam_step` switches on the stored state and carries the next state in a separate local.
  *   A bool for the area count and target declared before index reproduce the retail registers. Copying the
  *   block index and then incrementing its byte field puts the store before the narrowing compare.
@@ -2349,9 +2349,9 @@ extern "C" void eft_slot_track_step(EftSlot* slot)
     _ENEMY_WORK* bound = (_ENEMY_WORK*)slot->field_0x18;
     s32 i;
     u8 shape;
-    u8 index = 0;
-    u8 state;
     _ENEMY_WORK* target = NULL;
+    u8 state;
+    u8 index = 0;
 
     if (bound != NULL) {
         eft_slot_kind_set(slot, bound->area_no, 0);
