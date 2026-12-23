@@ -25,17 +25,20 @@
  *   call; the live layers' share is a second variable, `rest`.
  * SHAPES. `mhchar_motion_layer_set` declares `anm` before `looped` (the animation takes retail's r29, the `motion`/`looped`
  *   pair r28; a declaration inside the branch swaps them).
+ * SHAPES. .data is retail's: the jump table, the two callback tables (the base `ICalcWorldCallback` table 0x80597CC0 is
+ *   the weak table of a class with no key function, g3d/g3d_calcworld_callback.h), then the `g3d_anmchr.h` assert
+ *   strings, which follow the tables because `anm_obj_chr_node_get_child` is an `inline` function (playbook 80) whose
+ *   weak copy lands after its caller `mhchar_layer_anm_get`, compiled under `#pragma dont_inline on`.
  * RESIDUALS.
  *   - `MHcharModel` repeats pl.h's `MHchar` prefix: pl.h's record stops at +0x140 and its embedders pad the
  *     rest, so the full layout cannot move into pl.h without re-cutting every embedder.  Modelling `MHchar` as
  *     a class with a `ResMdl` member (lb_npc's `mhchar_construct`, request lobby-npc#4) waits on that move.
- *   - `__ct__14MHcharBankFileFv` (0x800E3AE8): retail's array thunk tail-calls `res_file_ctor` (the C-named
- *     `ResFile(void* = NULL)` constructor, a draw_shape row); a C++ constructor returns `this`, so ours saves it.
- *     A member (`MHcharResHandle(void* = 0)`) or base-class constructor spelling keeps the same frame and `bl`: MWCC never turns a
- *     constructor's last constructor call into a tail call.
- *   - .data: retail emits the base `ICalcWorldCallback` table (0x80597CC0) here and the two callback tables
- *     before the assert strings; the g3d header defines the base slots out of line, so this object emits
- *     neither the base table nor that order.
+ *   - `__ct__14MHcharBankFileFv` (0x800E3AE8, `li r4,0; b res_file_ctor`) is MWCC's `__defctor` thunk: an array of a
+ *     class whose only constructor has a defaulted argument gets `__defctor__<class>Fv`, which tail-calls the
+ *     constructor with the default (measured on Wii/1.3).  The banks are `nw4r::g3d::ResFile` arrays and
+ *     `res_file_ctor` (draw_shape, 0x80054FE8) is `ResFile::ResFile(void* = NULL)`; the row closes once `ResFile` carries
+ *     that constructor and the map rows become `__ct__Q34nw4r3g3d7ResFileFPv` and `__defctor__Q34nw4r3g3d7ResFileFv`
+ *     (every `res_file_ctor` caller, 21 files, in one change).  A user constructor (`MHcharBankFile()`) saves `this`.
  *   - `mhchar_mat_hide_set` (99.85): retail keeps the `ResMatMisc` copy's source temporary below the copy on the stack
  *     (0x8 against 0xC); ours has the opposite order.  `mhchar_mdl_prepare` and this function call the compiler's
  *     out-of-line `ResMatMisc`/`ResTexSrt` copy constructors under `#pragma dont_inline on`.
@@ -191,7 +194,7 @@ void anm_obj_chr_res_set_play_policy(nw4r::g3d::AnmObjChrRes* anm, nw4r::g3d::Pl
 void mhchar_layer_frame_range_set(MHchar* self, s32 layer, s32 to_end, s32 loop, u8 looped);
 u32 mhchar_motion_flag_ck(MHchar* self, u32 mask);
 nw4r::g3d::AnmObjChr* mhchar_layer_anm_get(MHchar* self, s32 layer);
-nw4r::g3d::AnmObjChr* anm_obj_chr_node_get_child(nw4r::g3d::AnmObjChrNode* node, int idx);
+inline nw4r::g3d::AnmObjChr* anm_obj_chr_node_get_child(nw4r::g3d::AnmObjChrNode* node, int idx);
 void mhchar_layer_trans_delta_get(MHchar* self, nw4r::math::VEC3* out, s32 layer, f32 from, f32 to);
 void mhchar_layer_weight_update(MHchar* self);
 const char* res_anm_chr_get_name(const nw4r::g3d::ResAnmChr* res);
@@ -872,15 +875,8 @@ extern "C" void mhchar_motion_update(MHchar* chr)
     }
 }
 
-/* Layer `layer`'s animation (the blend's child). */
-extern "C" nw4r::g3d::AnmObjChr* mhchar_layer_anm_get(MHchar* chr, s32 layer)
-{
-    MHcharModel* self = reinterpret_cast<MHcharModel*>(chr);
-    return anm_obj_chr_node_get_child(self->blend, layer);
-}
-
 /* Child `idx` of the node, asserting the index (nw4r's inline accessor, kept here). */
-extern "C" nw4r::g3d::AnmObjChr* anm_obj_chr_node_get_child(nw4r::g3d::AnmObjChrNode* node, int idx)
+extern "C" inline nw4r::g3d::AnmObjChr* anm_obj_chr_node_get_child(nw4r::g3d::AnmObjChrNode* node, int idx)
 {
     int valid = 0;
     if (idx >= 0 && idx <= node->mChildrenArraySize - 1) {
@@ -892,6 +888,15 @@ extern "C" nw4r::g3d::AnmObjChr* anm_obj_chr_node_get_child(nw4r::g3d::AnmObjChr
     }
     return node->mpChildrenArray[idx];
 }
+
+#pragma dont_inline on
+/* Layer `layer`'s animation (the blend's child). */
+extern "C" nw4r::g3d::AnmObjChr* mhchar_layer_anm_get(MHchar* chr, s32 layer)
+{
+    MHcharModel* self = reinterpret_cast<MHcharModel*>(chr);
+    return anm_obj_chr_node_get_child(self->blend, layer);
+}
+#pragma dont_inline reset
 
 /* 0x800E1CC8 (0x188): The root-node translation layer `layer` moves between frames `from` and `to`. */
 extern "C" void mhchar_layer_trans_delta_get(MHchar* chr, nw4r::math::VEC3* out, s32 layer, f32 from, f32 to)

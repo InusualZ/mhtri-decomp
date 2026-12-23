@@ -12,7 +12,7 @@
  *   node-tree and node-mix byte-code runners), res_mdl_get_info is a GUESS and res_mdl_info_num_view_mtx is a GUESS
  *   (the ResMdlInfo handle and its view-matrix count).  ResMdl::ref/ptr (0x800740A8/0x8007410C, the non-const
  *   accessors), ICalcWorldCallback::ExecCallbackC/B/A (0x80073D30/0x80073DC0/0x80073F64, the empty default
- *   callbacks) and NodeMtxRec's implicit assignment (0x80073FA0) are the compiler's names for the weak copies.
+ *   callbacks, in-class bodies of g3d/g3d_calcworld_callback.h) and NodeMtxRec's implicit assignment (0x80073FA0) are the compiler's names for the weak copies.
  * RESIDUALS. The map still spells 0x80073D30, 0x80073DC0, 0x80073F64, 0x80073FA0, 0x800740A8 and 0x8007410C by their
  *   stems; every row is 100 % once they carry the manglings above (other units' vtables reference the three
  *   callbacks, so the flip needs the renames first).
@@ -286,16 +286,6 @@ inline nw4r::g3d::ResMdlData* nw4r::g3d::ResMdl::ptr() {
 }
 
 } /* extern "C" */
-
-/* ICalcWorldCallback's default callbacks: empty, emitted after the dispatchers that call them virtually. */
-inline void nw4r::g3d::ICalcWorldCallback::ExecCallbackA(ChrAnmResult*, ResMdl, FuncObjCalcWorld*) {
-}
-
-inline void nw4r::g3d::ICalcWorldCallback::ExecCallbackB(WorldMtxManip*, ResMdl, FuncObjCalcWorld*) {
-}
-
-inline void nw4r::g3d::ICalcWorldCallback::ExecCallbackC(math::MTX34*, ResMdl, FuncObjCalcWorld*) {
-}
 
 extern "C" {
 

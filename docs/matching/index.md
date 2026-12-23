@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (385)
+## Ideas that work (386)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -394,6 +394,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 405 | [Check loop entry when hoisted instructions appear in the wrong order](405-loop-preheader-order.md) | works | source-shape, tooling | Two callback addresses and a constant load use the right registers but appear in a different order before a fixed-count loop. |
 | 406 | [A field of a looked-up record passed to a call: hand the record to an inline helper so the result stays in r4](406-field-of-a-looked.md) | works | source-shape, allocator | Retail keeps a lookup's record pointer in r4 (`mr r4,r3; mr r3,rX; lbz r4,0x14(r4)`), ours loads the field off r3 first (`lbz r0,0x14(r3); mr r3,rX; extsh r4,r0`). |
 | 407 | [A weak inline-virtual copy with no relocation in its range was emitted by a virtual call in the function before it](407-weak-inline-virtual-copy.md) | works | vtable, sections, source-shape | A tiny accessor (`lbz r3,0x17E8(r3); blr`) sits between a unit's own functions, nothing in the unit references it, and only other units' class tables point at it, so it scores 0 and looks like a foreign function. |
+| 408 | [An 8-byte `li r4,0` + `b <ctor>` thunk an array constructor names is MWCC's `__defctor` for a defaulted-argument constructor](408-defctor-array-thunk.md) | works | source-shape, data | A static array's `__construct_array` names an 8-byte function that tail-calls a constructor with a zero argument, and no user constructor spelling produces the tail call |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

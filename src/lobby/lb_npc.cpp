@@ -16,7 +16,8 @@
  *   the NPC table band (except `fn_801FDEB4`, `fn_801FDEE4`, `fn_801FDF70` and `lb_npc_motion_restart`, which keep
  *   it on), from `fn_80203114` to the end of the NPC work band, and over the act layer; the control band is under
  *   `#pragma dont_inline on` and `#pragma peephole off`; `#pragma fp_contract off` around `lb_arm_wrestle_draw`
- *   (retail keeps `fmuls` + `fadds`).
+ *   (retail keeps `fmuls` + `fadds`); `#pragma dont_inline on` around `LbNpcMatCallback::~LbNpcMatCallback` (retail
+ *   calls the base's in-class destructor out of line; inlined, the row falls from 100 to 73).
  * NAMES. `lb_npc`, `npc_data_town`, `npc_data_village`, `npc_lp_tbl`, `npc_model_*`, `npc_sub_data`,
  *   `npc_event_set_data`, `lb_npc_Get_motion_no`, `lb_npc_area_ck` and `get_talk_npc_data_ptr` are the map's; the dump
  *   gives only placeholders for the rest.
@@ -74,8 +75,9 @@
  * RESIDUALS. `_LB_NPC`, `LbNpcChar` and `LbNpcMatCallback` are classes (lobby/lb_npc.h): the `lb_npc` array is a static
  *   object, so the compiler emits `__sinit`, the array destructor and the whole constructor/destructor chain; the
  *   body's constructor (`MHchar::MHchar`) builds its vectors, resource file handle and `ResMdl` as members (pl.h).
- *   Every constructor, destructor and the CALC_MAT override row is at 100.  The base vtable row 0x805B8D80
- *   (`lb_npc_scn_obj_callback_vtable`) is this unit's own copy of the interface's vtable; g3d_scnobj defines the other.
+ *   Every constructor, destructor and the CALC_MAT override row is at 100.  The base vtable 0x805B8D80
+ *   (`__vt__Q34nw4r3g3d15IScnObjCallback`) is the weak table of an interface with no key function (its virtuals are
+ *   in-class bodies, g3d/g3d_scnobj.h), emitted here because this unit builds the base.
  *   10 rows below 100 (`python tools/objdiff/unitscore.py lobby/lb_npc --measure --threshold 100`); the recorded causes:
  *  - `lb_player_remote_follow`: the family-0 `return` group leaves a dead `b` to the epilogue after the compare tree
  *    and a `b` over it (playbook 218; the goto spelling of the function has the same two branches);
@@ -1338,10 +1340,12 @@ LbNpcChar::~LbNpcChar()
 {
 }
 
+#pragma dont_inline on
 /* 0x801FF834 (0x5C): destroys the material hook through the scene-object callback base. */
 LbNpcMatCallback::~LbNpcMatCallback()
 {
 }
+#pragma dont_inline reset
 
 /* 0x801FF890 (0x6C): constructs the vectors and the character block in member order. */
 _LB_NPC::_LB_NPC()
