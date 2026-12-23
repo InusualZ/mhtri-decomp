@@ -37,8 +37,9 @@
  *  - `em_roster_spare_draw`: register colouring - the dump colours `total` r30, `place`/`num` r29, `kind` r30 and
  *    `rec` r28 (retail: `rec` r29, `place`/`num` r28); declaration orders and a separate `kinds` base measured equal;
  *  - `em_pop_work_alloc`: the 0x11200 and 0x80 constants and the table walk take swapped saved registers;
- *  - `em_pop_rec_step`: step 2's first exit block (`field_0x008 = 3`) is the target of later backward branches (a
- *    shared tail); the nested and `||` spellings measured equal or worse;
+ *  - `em_pop_rec_step`: keeping step 2's spring exit at its retail position raises the match from 97.63% to 98.79%.
+ *    The spring exit stores through r3 (retail r31), and three later branches share a second copy of the exit
+ *    at the end of the function (+12 B). Retail branches backward to the first copy.
  *  - `pl_area_ground_probe` is `void` in its owner `Pl/pl_coll.cpp`, but retail leaves `hit_ground_comon`'s s32 in r3
  *    and this unit truncates it (`clrlwi` before the store), so its leaf header returns s32 (request enemy-em-model#1);
  *  - the out-of-line nw4r copies `dont_inline` produces (ResMat/ResMatChan copy ctors, the ResMat/ResMdl assignments,
@@ -1538,10 +1539,11 @@ void em_pop_rec_step(EmPopObj* obj) {
         }
         break;
     case 2:
+        if (rec->field_0x005 == 0xA) {
+            rec->field_0x008 = 3;
+            break;
+        }
         for (;;) {
-            if (rec->field_0x005 == 0xA) {
-                break;
-            }
             rec->in_area_0x001 = quest_move_area_sub_ck(rec->kind_0x004);
             if (rec->in_area_0x001 == 0 || rec->model_0x038.field_0x118 == 0) {
                 break;
