@@ -284,7 +284,6 @@ size_bytes,unit,function,match_percent,address
 408,homebutton/hbm_anim_record,onPaneEvent__12HbmAnimPanelFUlPCc,99.754906,0x80557910
 412,enemy/enemy_control,em_sub_buffer_release,98.835,0x801472D8
 412,lobby/fn_8030121C,lb_barter_gauge_draw,99.7961,0x80301F54
-412,lobby/lb_equip_page,pl_rig_kind3_allow_get,98.9806,0x80225F48
 416,Pl/pl_act,pl_sharpness_add,98.9904,0x80278674
 416,g3d/g3d_state,SetNrmMapMtx__20G3dIndMtxCallbackStdF14_GXIndTexMtxIDPCQ34nw4r4math4VEC3PCQ34nw4r4math5MTX34Q44nw4r3g3d14ResMatMiscData14IndirectMethod,98.6442,0x80088858
 416,homebutton/hkb_widget_tail,CreateAnimTransform__9HkbLayoutFPCvPQ34nw4r3lyt16ResourceAccessor,99.3077,0x8056F02C
@@ -615,12 +614,8 @@ size_bytes,unit,function,match_percent,address
 996,enemy/em_kind,fn_8013BE60,98.7349,0x8013BE60
 1004,enemy/em_model,em_roster_spare_draw,95.7888,0x803BA1B4
 1008,hud/lobby_hud,hud_key_table_draw,99.7817,0x803248D4
-1012,Pl/pl_act,pl_weapon_parts_refresh,99.7629,0x802695A4
 1020,DWCi/gt2Message,gti2ReceiveMessages,98.451,0x805104B0
-1024,lobby/lb_equip_page,pl_rig_kind0_allow_get,99.7656,0x80225734
-1028,lobby/lb_pane_ui,lb_box_top_draw,98.7743,0x801F55B4
-1028,lobby/lb_pane_ui,lb_color_pane_step,99.5914,0x801F39E8
-1032,lobby/lb_pane_ui,lb_color_pane_draw,96.5504,0x801F9CD4
+1028,lobby/lb_pane_ui,lb_color_pane_step,99.9611,0x801F39E8
 1040,lobby/lb_pane_ui,lb_dye_pane_step,98.6731,0x801F4804
 1044,menu/menu_placeinfo,lb_city_select_draw,97.8736,0x80439EF8
 1056,enemy/em_model,em_pop_rec_step,98.7879,0x803BB920
