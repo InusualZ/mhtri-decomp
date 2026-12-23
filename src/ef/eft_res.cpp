@@ -34,12 +34,14 @@
  *  - `eft_res_file_load`: retail tests the descriptor's size word in r4, ours in r0 (both branches);
  *  - `eft_res_models_spawn`: the texture loop loads the model's +0x118 before its +0x10C link in retail; ours loads
  *    the link first (the operand order that puts the model pointer in retail's r4);
- *  - `eft_common_load`: retail carries the `eft` run's `j - 1` as its own induction register (three for the loop),
- *    ours derives it with `addi` from `j`;
- *  - `eft_res_archive_load_callback`: retail hoists the 128-entry `mtctr` count into r18 (one saved register more);
+ *  - `eft_common_load`: both loops walk an explicit `u8* p` over `ids` (97.07 -> 97.29); retail still orders the saved
+ *    registers file r28, i r29, p r30, j r31 where ours puts `file` highest;
+ *  - `eft_res_archive_load_callback` (99.40): saved-register numbering only: retail keeps `proids` r21, `table` r26, `i` r23;
+ *    ours `i` r21, `proids` r26, `table` r23 (a one-move hill climb over the twelve declarations finds nothing better);
  *  - `eft_res_slot_get`: the search loop's natural exit runs the caller's NULL test (`li r31,0`; `cmpwi`) where
  *    retail returns at once (a jump past the tail); the inline `eft_res_slot_find` scores best of the goto-free
- *    forms (a `found` flag, a `break` plus an index test and the tail moved into the loop all score lower);
+ *    forms (a `found` flag, a `break` plus an index test, the tail moved into the loop, an open-coded `while` 78.51
+ *    and a helper answering `bool` through an out pointer 90.18 all score lower; scoped pragmas do not move it);
  *  - `eft_res_blocks_get`: retail shares one `return NULL` block (after the run-found tail) between its two bound tests;
  *    ours returns inline after the skip loop and after the run loop (two more blocks, +12 B). The tail itself follows
  *    the loops as retail's does (the scan loop `break`s on `run == count` and the outer loop leaves on `*flags == 0`);
@@ -64,7 +66,7 @@
  * FLAGS. eft_res_archive_load_callback: scoped `#pragma optimization_level 4` (96.42 -> 97.65, size equal).
  * SHAPES. `eft_res_files_load` declares its locals in the order the register-allocation simulation (regsim) names (`from_area` before `area`).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: eft_res_archive_load_callback:
- *   scope 0 order `ctrl`, `resource`, `proids`, `table`, `count`, `file`, `names`, `slot`, `mode`, `i`, `j`.
+ *   scope 0 order `ctrl`, `resource`, `slot`, `proids`, `count`, `file`, `names`, `table`, `mode`, `i`, `pos`, `j`, `index` (hill-climbed: 98.44 -> 99.40).
  */
 
 #include "types.h"
@@ -385,33 +387,34 @@ extern "C" void eft_common_load(void) {
     u8 ids[0x50];
     u32 i;
     u32 j;
+    u8* p;
 
     switch (GameMode_ck()) {
     case 2:
         file = lobby_eft_mdl_file;
-        for (i = 0; efm_common_proID_tbl_ptr[1][i] != 0xFF; i++) {
-            ids[i] = eft_pro_slot_assign(0, 3, 1, 0, i);
+        for (i = 0, p = ids; efm_common_proID_tbl_ptr[1][i] != 0xFF; i++, p++) {
+            *p = eft_pro_slot_assign(0, 3, 1, 0, i);
         }
         eft_res_file_load(file, 3, 0, ids, efm_common_proID_tbl_ptr[1], lobby_eft_mdl_name_ptr);
         file = lb_comn_eft_file;
         ids[0] = eft_pro_slot_assign(0, 2, 1, 0, 0);
-        for (i = 1, j = 2; eft_common_proID_tbl_ptr[1][j - 1] != 0xFF; i += 2, j += 2) {
-            ids[j - 1] = eft_pro_slot_assign(0, 1, 1, 0, i);
-            ids[j] = eft_pro_slot_assign(0, 1, 1, 1, j);
+        for (i = 1, j = 2, p = &ids[2]; eft_common_proID_tbl_ptr[1][j - 1] != 0xFF; i += 2, j += 2, p += 2) {
+            p[-1] = eft_pro_slot_assign(0, 1, 1, 0, i);
+            p[0] = eft_pro_slot_assign(0, 1, 1, 1, j);
         }
         eft_res_file_load(file, 0, 0, ids, eft_common_proID_tbl_ptr[1], lb_comn_eft_name_ptr);
         break;
     case 1:
         file = q_comn_efm_file;
-        for (i = 0; efm_common_proID_tbl_ptr[0][i] != 0xFF; i++) {
-            ids[i] = eft_pro_slot_assign(0, 3, 0, 0, i);
+        for (i = 0, p = ids; efm_common_proID_tbl_ptr[0][i] != 0xFF; i++, p++) {
+            *p = eft_pro_slot_assign(0, 3, 0, 0, i);
         }
         eft_res_file_load(file, 3, 0, ids, efm_common_proID_tbl_ptr[0], q_comn_efm_name_ptr);
         file = q_comn_eft_file;
         ids[0] = eft_pro_slot_assign(0, 2, 0, 0, 0);
-        for (i = 1, j = 2; eft_common_proID_tbl_ptr[0][j - 1] != 0xFF; i += 2, j += 2) {
-            ids[j - 1] = eft_pro_slot_assign(0, 1, 0, 0, i);
-            ids[j] = eft_pro_slot_assign(0, 1, 0, 1, j);
+        for (i = 1, j = 2, p = &ids[2]; eft_common_proID_tbl_ptr[0][j - 1] != 0xFF; i += 2, j += 2, p += 2) {
+            p[-1] = eft_pro_slot_assign(0, 1, 0, 0, i);
+            p[0] = eft_pro_slot_assign(0, 1, 0, 1, j);
         }
         eft_res_file_load(file, 0, 0, ids, eft_common_proID_tbl_ptr[0], q_comn_eft_name_ptr);
         break;
@@ -1554,15 +1557,17 @@ extern "C" void eft_res_files_load(EftResFile* file, s32 mode, u32 flags, u8* id
 extern "C" void eft_res_archive_load_callback(char* path, void* data, u32 size, EftFileLoadCtx* ctx) {
     EftControl* ctrl;
     EfResourceManager* resource;
+    EftProSlot* slot;
     u8* proids;
-    u8* table;
     s32 count;
     void* file;
     char** names;
-    EftProSlot* slot;
+    u8* table;
     s32 mode;
     s32 i;
+    u16 pos;
     s32 j;
+    u32 index;
     ctrl = &eft_control;
     table = lbl_806A2D34;
     proids = ctx->proids_0x00;
@@ -1570,8 +1575,6 @@ extern "C" void eft_res_archive_load_callback(char* path, void* data, u32 size, 
     names = ctx->names_0x08;
     count = pack_entry_count(data);
     mode = ctx->mode_0x0C;
-    u16 pos;
-    u32 index;
 
     for (i = 0; i < count; i++) {
         pos = (u16)ctx->first_0x04 + i;

@@ -198,7 +198,7 @@ struct EmcWork {
     /* +0x360 */ u32 field_0x360;
     /* +0x364 */ u32 field_0x364;
     /* +0x368 */ s16 field_0x368;    /* the delay frames `emc_delay_frames_get` returns */
-    /* +0x36A */ u8 field_0x36A;     /* the last `isReadyCountOne` answer */
+    /* +0x36A */ bool field_0x36A;   /* the last `isReadyCountOne` answer */
     /* +0x36B */ u8 field_0x36B;     /* set for the one frame the ready count turned to one (`emc_host_ck`) */
     /* +0x36C */ EmcJointCache joint_cache[2];
     /* +0xD9C */ EmcStatus status_0xD9C;   /* the last event `hud/pl_frame_sync.cpp` replays to its peers */

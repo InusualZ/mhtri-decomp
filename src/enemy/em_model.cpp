@@ -29,7 +29,9 @@
  *    until those classes are modelled there, so the relocations differ by name only;
  *  - `em_pop_obj_callback_bind`: retail's first search jumps into the second loop's bind tail (a shared tail); without
  *    `goto` the best shape is a break-out first loop and a second loop guarded by `i >= 0x20` with `i = 0x20` set first
- *    (the `mode != 0 ||` guard and the flag-free unrolled form are worse); the bind tail still repeats (+20 B);
+ *    (the `mode != 0 ||` guard and the flag-free unrolled form are worse, two inline search helpers score 85.59 and
+ *    `optimization_level 4` changes nothing); retail's first search enters the tail inside the second loop, which only
+ *    a jump writes (our two `>= 0x20` tests, +20 B);
  *  - `em_pop_obj_tint_set`: retail re-sign-extends the channels at every use and keeps `0 < r` as `li 0; cmpw`, the
  *    shape of inline helpers' argument copies (a max helper and a scale/clamp helper); `dont_inline` (needed for the
  *    out-of-line ResMat/ResMatChan copies) keeps any helper out of line, so the copies are written as blocks over s32

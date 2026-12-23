@@ -18,9 +18,14 @@
  * FLAGS. light_em_slot_find_free takes a scoped `#pragma optimization_level 4`.
  * RESIDUALS. LightFlare(): `MHchar`'s implicit constructor constructs its +0x04 VEC3 before the explicit
  *   `mhchar_construct` (retail calls only that, which is MHchar's own constructor; request vec3-world#3).
- *   light_update, light_point_nearest_get, light_set_default_select: retail's `(u8)i` index and the loaded slot byte take r4 where
+ * SHAPES. light_point_nearest_get indexes `dist[i]`, `index[i]` and `behind[i]` (explicit `dp++`/`ip++`/`bp++` walkers took the
+ *   saved registers retail gives the strength-reduced ones, 98.3 -> 99.15); its remaining difference is the loop counter's
+ *   register (retail r21, the lowest; ours r31).
+ *   light_update, light_set_default_select: retail's `(u8)i` index and the loaded slot byte take r4 where
  *   ours take r0 (regsim's plan leaves r39/r41/r42 on r0; named locals for them measure equal). light_init: the light-setting and object registers swap r26/r27 (`setting` declared
  *   first, between and after `objs` measured equal or r29). light_flare_update: the camera temporary's stack slot.
+ * SHAPES. `light_set_default_select` steps the ambient-slot loop as `i++, index++` in the `for` header (retail bumps the two
+ *   together); `index` and `i` still take r30/r31 where retail has r31/r30.
  * SHAPES. `light_em_slot_alloc` sets `i = 0` ahead of `base = slot * 3` (retail schedules the counter first).
  *   `light_set_get`/`light_setting_get_light_set` keep the out-pointer form (a by-value LightSet measured
  *   worse); a pointer to the light set held across the loop (`pset`) is retail's register shape; the returned
@@ -32,6 +37,8 @@
  * SHAPES. light_init's `num` is the callee's `u32` (retail keeps it unextended and compares `cmplw`); `w` is declared first,
  *   which gives retail's r28 (the other orders measured 98.8 / 97.9).
  * SHAPES. light_update: `k` is an `s16` loop counter 0..3 (96.03 against 95.86 as `u8`, size 2592 B against 2588 B target, same as `u8`).
+ *   `s32 k` (96.92, 2576 B) and `s32 k` with `base = i * 4 + 5` in the player loop body (96.97, 2580 B) score higher but leave
+ *   the retail size, which drops `extabindex` from 100 %.
  * SHAPES. light_update declares its locals in the order regsim plan 1 gave (96.03 -> 96.28).
  * SHAPES. light_update's player loop ends with `&objs[3] + base` (retail's size, 2588 B; `&objs[base + 3]` costs 4 B).
  * RESIDUALS. light_update: retail recomputes `(base + 3) * 0x44` after the player's light loop where ours strength-reduces
@@ -629,10 +636,7 @@ extern "C" LightPoint* light_point_nearest_get(LightPointWork* w, math::VEC3* po
     u8 behind[10];
     u8 swap;
     s32 j;
-    u8* bp;
-    s32* ip;
     LightPoint* p;
-    f32* dp;
     s32 index[10];
     s32 i;
     s32 k;
@@ -647,26 +651,20 @@ extern "C" LightPoint* light_point_nearest_get(LightPointWork* w, math::VEC3* po
         behind[i] = 0;
     }
     p = w->point;
-    dp = dist;
-    ip = index;
-    bp = behind;
     for (i = 0; i < 10; i++) {
         if (p->active != 0) {
             f32 d = vec3_dist_sq(pos, &p->pos);
-            *dp = d;
-            *ip = i;
+            dist[i] = d;
+            index[i] = i;
             if (mode == 1) {
                 s32 rot = get_camera_rot_y();
                 u16 ang = rot - (u16)calcVecAng2(pos, &p->pos);
                 if (ang > light_flare_angle && ang < (u16)-light_flare_angle &&
                     d > light_flare_dist * light_flare_dist) {
-                    *bp = 1;
+                    behind[i] = 1;
                 }
             }
         }
-        dp++;
-        ip++;
-        bp++;
         p++;
     }
     for (j = 0; j < 10; j++) {
@@ -842,9 +840,8 @@ extern "C" void light_set_default_select(s32 index)
             set.SelectLightObj(2, 2);
             break;
         }
-        for (i = 0, index = (index - 3) * 4 + 5; i < 4; i++) {
+        for (i = 0, index = (index - 3) * 4 + 5; i < 4; i++, index++) {
             set.SelectLightObj(i, index);
-            index++;
         }
         break;
     case 7:

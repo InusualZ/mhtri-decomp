@@ -28,7 +28,7 @@
  *   (216 B against 224 B), and `c` takes r4 where retail keeps it in r3.
  *   flfntStrCells/flKnjMsgNumPtr: `state`/`len`
  *   take r31/r30 swapped.  flfntDrawText: the second ASCII test re-reads wide_mode (retail jumps straight to
- *   the glyph path).  flfntColorPuts: retail keeps the `extsb` of both colour digits.
+ *   the glyph path).  flfntColorPuts: the colour is summed as `mark[3] - '0' + (mark[2] - '0') * 10` into an `s32` and masked in its own statement (`(u8)` inside the sum drops retail's two `extsb`); the rest is colouring (`color` takes r28 where retail keeps it in r26).
  *   font_str_char_count: the byte and
  *   `two` swap r4/r5.
  * RESIDUALS. font_str_char_count: regsim aims `two` (r35) at r4 and the @1828 temp at r5, ours the reverse;
@@ -921,12 +921,12 @@ extern "C" void flfntColorPuts(char* text)
 {
     char line[512];
     char rest[512];
-    char* tail;
-    char* mark;
     char* newline;
+    char* mark;
     s16 size_x;
     s16 pos_y;
     s16 pos_x;
+    char* tail;
     s16 left;
     s32 color;
 
@@ -942,7 +942,8 @@ extern "C" void flfntColorPuts(char* text)
     left = pos_x;
     do {
         if (mark[1] == 'C') {
-            color = (u8)(mark[3] + (mark[2] - '0') * 10 - '0');
+            color = mark[3] - '0' + (mark[2] - '0') * 10;
+            color = (u8)color;
             if (color >= 16) {
                 strcpy(mark, mark + 4);
                 tail = mark;

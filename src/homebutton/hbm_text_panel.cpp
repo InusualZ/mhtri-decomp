@@ -42,8 +42,11 @@
  *            and five loop spellings of syncCursorCell were measured, none closes all callers.
  * RESIDUALS. hbmPanelUpdate: retail stores slot 0x10's raw f64 to scrollY and its frsp copy to the writer, and loads
  *            the caret phase before the 0x1A00 word; hbmPanelLayoutLines: retail recomputes start + visible where ours
- *            keeps it; hbmPanelDrawComposition, hbmPanelPrepareGlyph, hbmPanelFindLink: float
- *            and saved-register colouring.
+ *            keeps it; hbmPanelDrawComposition (99.86), hbmPanelPrepareGlyph, hbmPanelFindLink: float
+ *            and saved-register colouring (DrawComposition: the width test's `pen`/`advance` take f2/f3 where retail
+ *            has f3/f2, the space-glyph block's two widths take f28/f29 for f31/f30, and its `fmuls`/`fadds`
+ *            operand order follows the register numbers, not the source; the quad corners' declaration and statement
+ *            orders were permuted: the two later quads take the best orders).
  * FLAGS. hbmIsTypable's 24-byte Latin-1 initializer belongs in .data at +0xA0, after s_scrollKeyDefs
  *        and before the first jump table. Scoped const_type moves it from .rodata +0x258 and restores
  *        the pane name offsets in hbmKbWidgetUpdate and hbmTextPaneListenerOnEvent.
@@ -99,7 +102,9 @@
  *            panel's constructor puts its state in the initialiser list and the key queue and cell list in the body.
  * RESIDUALS. hbmTextCellListInit (156 B, ours 152 B): retail derives `last` from the loop-test count (`subi r5,r5,1`
  *            on the last `lhz r5,4(r3)`) and reloads `list->count` (`lhz r0,4(r3)`) for the free cell; `last =
- *            list->count - 1` (84.49) and moving it before the free pointer (81.03) score lower.
+ *            list->count - 1` (84.49) and moving it before the free pointer (81.03) score lower, as do the `at`/`freeList`
+ *            members, an index or `s32` count local, a count assigned in the loop condition and the links written
+ *            through a static inline setter; none keeps both the reload and the reuse.
  * RESIDUALS. mwcc-debugger dump, `hbmPanelSetItemCaret`: regsim 2/2 callee-saved, 15/17 volatile, best plan cost 0
  *            (the Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 29:
  *            retail `lhz r8, 0x4(r7)` vs ours `lhz r6, 0x4(r7)`
@@ -3348,10 +3353,14 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
                 }
                 {
                     HbmCharBox box;
+                    f32 pen;
+                    f32 advance;
 
                     box.code = *text;
                     self->writer.v_0x068(&box);
-                    if (self->writer.mCursorPos.x + (box.bounds.right - box.bounds.left) >= self->textRect.GetWidth()) {
+                    pen = self->writer.mCursorPos.x;
+                    advance = box.bounds.right - box.bounds.left;
+                    if (advance + pen >= self->textRect.GetWidth()) {
                         self->v_0x160();
                     }
                 }
@@ -3376,8 +3385,8 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
         x = self->writer.mCursorPos.x;
         left = box.bounds.left + x;
         y = self->writer.mCursorPos.y;
-        right = box.bounds.right + x;
         top = box.bounds.top + y;
+        right = box.bounds.right + x;
         bottom = y + self->writer.GetFontHeight();
         s_highlightDeadKey.a = self->textAlpha;
         hbmGuiDrawQuad(s_highlightDeadKey, left, top, right, bottom, 0.0f, 1.0f);
@@ -3423,12 +3432,12 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
             self->writer.MoveCursorX(self->writer.charSpacing);
         }
         if ((u8)KPRLookAhead(&self->keyQueue, 0, 0) != 0) {
-            f32 x;
-            f32 y;
             f32 left;
             f32 top;
-            f32 right;
             f32 bottom;
+            f32 x;
+            f32 right;
+            f32 y;
 
             c = hbmKbPeekSpacingChar(&self->keyQueue);
             {
@@ -3438,9 +3447,9 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
             self->writer.v_0x068(&box);
             x = self->writer.mCursorPos.x;
             left = box.bounds.left + x;
-            right = box.bounds.right + x;
             y = self->writer.mCursorPos.y;
             top = box.bounds.top + y;
+            right = box.bounds.right + x;
             bottom = y + self->writer.GetFontHeight();
             }
             {
@@ -3461,12 +3470,12 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
         }
     }
     while ((c = *lookahead) != 0) {
-        f32 x;
-        f32 y;
         f32 left;
-        f32 top;
-        f32 right;
         f32 bottom;
+        f32 x;
+        f32 top;
+        f32 y;
+        f32 right;
 
         if (self->inputLatched) {
             c = hbmToFullWidth(c);
@@ -3477,9 +3486,9 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
         self->writer.v_0x068(&box);
         x = self->writer.mCursorPos.x;
         left = box.bounds.left + x;
-        right = box.bounds.right + x;
         y = self->writer.mCursorPos.y;
         top = box.bounds.top + y;
+        right = box.bounds.right + x;
         bottom = y + self->writer.GetFontHeight();
         s_highlightLookahead.a = self->textAlpha;
         hbmGuiDrawQuad(s_highlightLookahead, left, top, right, bottom, 0.0f, 1.0f);

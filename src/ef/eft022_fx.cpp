@@ -12,11 +12,12 @@
  *   GUESS: `EftModelCallback` and its `Attach` hook (the model object, an ICalcWorldCallback whose table is
  *   0x805A0360; the +0x18 slot runs right after the object is installed on the model).
  * RESIDUALS.
- *  - `EftModelCallback::ExecCallbackC`: register colouring only (the loop counters and the saved copy of `src + 0xC`
- *    take r18-r21 where retail has r20-r23; the `a` table word loads into r6 in both, `b` into r22 against r18);
- *  - `fn_801156A0`: the model-table row pointer and the type byte swap `r3`/`r4`, plus pool-order differences.
+ *  - `EftModelCallback::ExecCallbackC` (99.18): register colouring only (the loop counters and the saved copy of `src + 0xC`
+ *    take r18-r21 where retail has r20-r23; `b` is r22 against r18, `dst` r23 against r19); 120 declaration orders of
+ *    its locals measured, none beats the written one;
  *   `.data`/`.sdata` are still declared, not emitted.
  *   Relocation names that differ from retail: pool constants, save helpers, `fn_8050131C`/`MTX34Zero`.
+ * SHAPES. `fn_801156A0` reads the tint through a `const _GXColor*` local (`color = *tint`), which puts the type byte in r3 and the row pointer in r4 as retail does.
  * SHAPES. `fn_801156A0` reads the matrix translation `z` (the extra float `mtx34_trans_get_c1` passes in f1) after the x and y adds, as retail loads it.
  * SHAPES. The model object is built with placement `new` over `operator new` (no landing pad, as retail), and its
  *   later stores go through `work->objects[i]` (retail reloads it).  Functions are defined in retail's address order.  u8 area stores take `get_now_areano()` uncast (a `(u8)`
@@ -25,7 +26,8 @@
  *   `--timer <= 0` first.
  * FLAGS. `EftModelCallback::ExecCallbackC` takes a scoped `#pragma fp_contract off` (retail multiplies and adds with `fmuls`/`fadds`;
  *   the `cflags_main` default fuses them into `fmadds`, +56 B against the 744 B target).
- * SHAPES. ExecCallbackC: `k` is `u32`; the `a` table word is read in the `mtx34_blend` call; the half-sums are `(x + y) / 2.0f`; the
+ * SHAPES. ExecCallbackC: the `b` table row is read after the node lookup and after the `a` row (`a` is a local, then `b`, then the blend call), as retail loads them;
+ *   `k` is `u32`; the `a` table word is read in the `mtx34_blend` call; the half-sums are `(x + y) / 2.0f`; the
  *   three `VEC3` locals are the ones retail constructs (the middle one holds the blended position) and the matrix temporaries are
  *   declared `out`, `ma`, `mb`, `mc`; the scaled column is `m[i][2]`.
  * FLAGS. `fn_801156A0` takes a scoped `#pragma optimization_level 4` (932 B, the target size).
@@ -349,7 +351,8 @@ extern "C" void fn_801156A0(_EFT* self)
         work->models[i]->field_0x28 = self->field_0x24;
         work->models[i]->field_0x2C = self->field_0x28;
         work->models[i]->field_0x30 = self->field_0x2C;
-        color = lbl_805A0258[self->type_0x02];
+        const _GXColor* tint = &lbl_805A0258[self->type_0x02];
+        color = *tint;
         switch (self->type_0x02) {
         case 0:
             setMatColor__6MHcharFUl12_GXChannelID8_GXColorb(work->models[i], 0, GX_COLOR0A0, color, 0);
@@ -565,11 +568,12 @@ void EftModelCallback::ExecCallbackC(nw4r::math::MTX34* mtx_arr, nw4r::g3d::ResM
         mtx34_copy(&mb, &src[group + 1]);
         mtx34_copy(&mc, &src[group + 2]);
         for (inner = 0; inner < 6; inner++) {
-            b = lbl_805A0300[inner];
             id1 = (s32)mdl.GetResNode((u32)k).mpData;
             res_node_assign(&h1, &id1);
             dst = &mtx_arr[res_node_mtx_id_get(&h1)];
-            mtx34_blend(&out, &ma, &mb, lbl_805A0330[inner]->x, lbl_805A0330[inner]->y, 1);
+            nw4r::math::VEC3* a = lbl_805A0330[inner];
+            b = lbl_805A0300[inner];
+            mtx34_blend(&out, &ma, &mb, a->x, a->y, 1);
             out.m[0][2] *= lbl_805A0244[effect->type_0x02];
             out.m[1][2] *= lbl_805A0244[effect->type_0x02];
             out.m[2][2] *= lbl_805A0244[effect->type_0x02];

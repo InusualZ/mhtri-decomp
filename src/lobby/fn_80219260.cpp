@@ -24,7 +24,7 @@
  *  - `lb_scroll_side_stage` (98.3): kinds 1/2 copy only, 5/6/10 take the second-page test and every other kind copies
  *    (retail's three `memcpy(a, src)` tails); retail loads the kind after the page test (`lbz r3` after the three base
  *    pointers) where ours hoists the load into r4 (a late `kind = ...` turns the range tests into signed compares).
- *  - `lb_award_rows_apply` (98.3), `lb_menu_row_insert` (99.1): register order only.
+ *  - `lb_award_rows_apply` (98.3): register order only.
  *  - `lb_talk_reward_give`: the reward table word loads into the saved register (`lwz r31,0x10(r3); add r31,r31,r0`) where retail adds into it from r3.
  *  - `lb_screen07_step` (98.8): the base and byte registers swap (r4/r3).
  *  - `.data`: our first table after `lb_equip_detail_draw`'s jump table is 8-aligned (+4 B); every later table
@@ -43,8 +43,8 @@
  *   `lb_talk_state` is defined at the foot so every use keeps its own `lis`/`addi`.
  *   `lb_equip_detail_item_draw` types the arms of its anchor ternary `(u16)`: the join then keeps retail's `clrlwi` before
  *   the `u16` parameter.
- * RESIDUALS. mwcc-debugger dump, `lb_menu_row_insert`: regsim 5/5 callee-saved, 11/11 volatile (EXACT); first
- *            divergence insn 16: retail `mr r5, r27` vs ours `mr r6, r27`
+ * SHAPES. `lb_menu_row_insert` reads `row->rank_0x0C` into `rank` inside the first test (`cur->rank_0x0C > (rank = row->rank_0x0C)`):
+ *            retail loads the current row's rank before the new row's, which a statement before the test does not give (99.08 -> 100).
  * FLAGS. lb_equip_detail_blade_draw takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
  * SHAPES. lb_award_check_all passes zero in r5 to lb_award_progress_ck. The callee ignores r5,
  *   so the unused parameter's word type is a guess. In case 19 the count precedes the bit index.
@@ -2645,6 +2645,7 @@ s32 lb_menu_row_insert(LbMenuRow* row, LbMenuRow* rows) {
     s32 i;
     s32 at;
     LbMenuRow* cur;
+    s32 rank;
 
     if (rows->table_0x00 == 0 && rows->model_0x04 == 0) {
         at = 0;
@@ -2652,11 +2653,11 @@ s32 lb_menu_row_insert(LbMenuRow* row, LbMenuRow* rows) {
         at = 0;
         cur = rows;
         while (cur->table_0x00 != 0 || cur->model_0x04 != 0) {
-            if (cur->rank_0x0C > row->rank_0x0C) {
+            if (cur->rank_0x0C > (rank = row->rank_0x0C)) {
                 break;
             }
-            if (row->rank_0x0C == cur->rank_0x0C) {
-                if (row->rank_0x0C < 3) {
+            if (rank == cur->rank_0x0C) {
+                if (rank < 3) {
                     if (cur->dist_0x08 > row->dist_0x08) {
                         break;
                     }

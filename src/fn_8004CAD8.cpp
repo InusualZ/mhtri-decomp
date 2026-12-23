@@ -27,8 +27,8 @@
  *   hunter_rank_points_get hoists
  *   the 10000000 return above the loop; lobby_friend_list_sort,
  *   userdata_size_records_update, monster_size_crown_get,
- *   my_set_gun_id_swap, userdata_item_row_push, exportEquipRecord, userdata_worn_refresh: register order.
- *   exportItemBoxPage writes `(u16)(page * 50)` (the cast keeps retail's two multiplies; retail has no clrlwi).
+ *   my_set_gun_id_swap, userdata_item_row_push, exportEquipRecord: register order.
+ *   exportItemBoxPage indexes both the record and the box (`&rec->equip_0x000[i]`, `&src[i]`), as retail sets the counter before the pointers.
  *   userdata_hunter_points_apply reads hunter_points_0x3DE0 as u32 (retail compares it unsigned; the shared field is s32).
  *   Data: .data/.sdata/.sdata2 not yet emitted in retail order (string literals and pool entries compile to @N);
  *   .data 0x80581180..0x805813E8 (event_flag_id_table, hunter_rank_points_table, gallery_unlock_table) is read only
@@ -298,11 +298,10 @@ extern "C" void userdata_worn_refresh(Q_UserData* user)
         user->parts_0x002C[1].kind = 13;
         user->parts_0x002C[1].item_id = user->weapon_0x0020.item_id;
     } else {
-        _EQUIP* part;
-        for (i = 0, part = user->parts_0x002C; i < 2; i++, part++) {
+        for (i = 0; i < 2; i++) {
             if (user->box_parts_0x008E[i] != 0xFFFF &&
                 (u8)equip_kind_table_class(user->equip_box_0x0E00[user->box_parts_0x008E[i]].kind) == 2) {
-                equip_record_copy(part, &user->equip_box_0x0E00[user->box_parts_0x008E[i]]);
+                equip_record_copy(&user->parts_0x002C[i], &user->equip_box_0x0E00[user->box_parts_0x008E[i]]);
             }
         }
     }
@@ -1928,7 +1927,6 @@ extern "C" void exportItemBoxPage(ItemBoxPageRecord* rec, s32 page)
 {
     Q_UserData* user = userdata_block();
     int i;
-    _EQUIP* dst;
     _EQUIP* src;
 
     rec->profile_0x2D0 = user->profile_0x001C;
@@ -1937,12 +1935,9 @@ extern "C" void exportItemBoxPage(ItemBoxPageRecord* rec, s32 page)
     for (i = 0; i < 30; i++) {
         rec->item_seen_0x258[i] = user->item_seen_0x4AD8[i];
     }
-    src = &user->equip_box_0x0E00[(u16)(page * 50)];
-    dst = rec->equip_0x000;
+    src = &user->equip_box_0x0E00[page * 50];
     for (i = 0; i < 50; i++) {
-        equip_record_copy(dst, src);
-        dst++;
-        src++;
+        equip_record_copy(&rec->equip_0x000[i], &src[i]);
     }
     rec->mark_0x2DA[0] = 'U';
     rec->mark_0x2DA[1] = 'U';

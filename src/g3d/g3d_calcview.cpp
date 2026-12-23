@@ -52,6 +52,9 @@
  *   The parent and node handle temporaries are named words copied by res_node_copy_ctor.  The view loops bind the
  *   position and normal matrices of index `i` to references first (their pointer registers come out in retail's
  *   order); the locked-cache loops set their base index before the output pointers.
+ * SHAPES. `g3d_calc_view_lc_dma` stores each batch to `&pViewPosMtxArray[base]` (normal and texture matrices too), not
+ *   through walked pointers: the compiler's induction slots then come out in retail's order (98.43 -> 99.03).  The same
+ *   spelling in `g3d_calc_view_lc` gains nothing.
  */
 #include "types.h"
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMdl (rule 2) */
@@ -1094,8 +1097,6 @@ void g3d_calc_view_lc_dma(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33
         Mtx34* pPosBufNext = (Mtx34*)(pLC + 0x2800);
         nw4r::math::MTX33* pNrmBufNext = (nw4r::math::MTX33*)(pLC + 0x3000);
         Mtx34* pTexBufNext = (Mtx34*)(pLC + 0x3800);
-        nw4r::math::MTX33* pNrmOut;
-        nw4r::math::MTX34* pTexOut;
         u32 mtxBytes = numMtx * 0x30;
         g3d_dc_invalidate_range(pViewPosMtxArray, round_up_32(mtxBytes));
         u32 numDma = 1;
@@ -1117,8 +1118,6 @@ void g3d_calc_view_lc_dma(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33
             g3d_lc_queue_wait(0);
         }
         u32 base = 0;
-        pNrmOut = pViewNrmMtxArray;
-        pTexOut = pViewTexMtxArray;
         for (; base < numMtx; base += 40) {
             u32 num = numMtx - base;
             u32 posBlocks;
@@ -1212,7 +1211,7 @@ void g3d_calc_view_lc_dma(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33
                     }
                 }
             }
-            nw4r::ut::LC::StoreBlocks(pViewPosMtxArray, pPosBuf, posBlocks);
+            nw4r::ut::LC::StoreBlocks(&pViewPosMtxArray[base], pPosBuf, posBlocks);
             if (pViewNrmMtxArray != NULL) {
                 for (u32 i = 0; i < num; i++) {
                     Mtx34& pos = pPosBuf[i];
@@ -1234,18 +1233,15 @@ void g3d_calc_view_lc_dma(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33
                 }
             }
             if (pViewNrmMtxArray != NULL) {
-                nw4r::ut::LC::StoreBlocks(pNrmOut, pNrmBuf, nrmBlocks);
+                nw4r::ut::LC::StoreBlocks(&pViewNrmMtxArray[base], pNrmBuf, nrmBlocks);
                 if (pViewTexMtxArray != NULL) {
-                    nw4r::ut::LC::StoreBlocks(pTexOut, pTexBuf, posBlocks);
+                    nw4r::ut::LC::StoreBlocks(&pViewTexMtxArray[base], pTexBuf, posBlocks);
                 }
             }
             word_swap_b((u32*)&pWorldBuf, (u32*)&pWorldBufNext);
             word_swap_b((u32*)&pPosBuf, (u32*)&pPosBufNext);
             word_swap_a((u32*)&pNrmBuf, (u32*)&pNrmBufNext);
             word_swap_b((u32*)&pTexBuf, (u32*)&pTexBufNext);
-            pViewPosMtxArray += 40;
-            pNrmOut += 40;
-            pTexOut += 40;
         }
     }
 }

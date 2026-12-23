@@ -10,8 +10,9 @@ struct _EQUIP;
 extern "C" {
 #endif
 
-/* Builds the crafting icon record of `rec` into `icon`; returns its crafting state. */
-u8 lb_kakou_icon_build(struct _EQUIP* rec, s32 flag, u8* icon, u8* table);
+/* Builds the records crafting `equip` would give into `out[4]` and their prices into `prices[4]`; returns the
+   crafting state bits (the callers read the low 16). */
+u16 lb_kakou_icon_build(struct _EQUIP* equip, s32 wearer, struct _EQUIP* out, s32* prices);
 
 #ifdef __cplusplus
 }

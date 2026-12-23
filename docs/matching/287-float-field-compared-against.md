@@ -50,3 +50,6 @@ dump's FPR assignment (`tools/mwcc-debugger`, `regalloc-fpr-pass-1-all.txt`) whe
     if (0.0f != (rot_weight = em->rot_weight)) { ... }
     if (0.0f != em->spread_scale) { ... }           /* retail: lfs f1,zero; lfs f0,0x70(r28) - direct read */
 ```
+
+**An integer field too.** `lb_menu_row_insert` (lobby/fn_80219260, 99.08 -> 100 %): retail loads the current row's rank before the new
+one's. `if (cur->rank > (rank = row->rank))`, with `rank` used in the later tests.

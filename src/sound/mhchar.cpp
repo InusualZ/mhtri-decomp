@@ -19,6 +19,8 @@
  *   the bank tables `mhchar_bank*`, `mhchar_world_callback`.
  * FLAGS. `mhchar_model_release` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %).
  * FLAGS. `mhchar_motion_layer_set` takes a scoped `#pragma optimization_level 4` (same size, raises its row).
+ * SHAPES. `mhchar_motion_layer_set` declares `anm` before `looped` (the animation takes retail's r29, the `motion`/`looped`
+ *   pair r28; a declaration inside the branch swaps them).
  * RESIDUALS.
  *   - `MHcharModel` repeats pl.h's `MHchar` prefix: pl.h's record stops at +0x140 and its embedders pad the
  *     rest, so the full layout cannot move into pl.h without re-cutting every embedder.  Modelling `MHchar` as
@@ -37,7 +39,6 @@
  *     (99.62); the one residual is the dead `fading = 1` inside `timer - rate <= 0` (retail's arm is a bare `b`).
  *   - `mhchar_layer_weight_update`: retail hoists the motion-table walk's trip count into
  *     a saved register; ours reloads it (register colouring only).
- *   - `mhchar_motion_layer_set`: retail keeps `layer * 4` in a saved register across the calls (colouring).
  *   - The `res_file_*`/`nw_*`/`res_anm_chr_ctor`/`frame_ctrl_set_play_policy` callees are registry names; until
  *     they land in the map the relocations read as a name difference.
  */
@@ -610,13 +611,14 @@ extern "C" void mhchar_motion_layer_set(MHchar* chr, s32 layer, u32 kind, s32 in
                                         f32 start, s32 loop, u32 flags, f32 rate)
 {
     MHcharModel* self = reinterpret_cast<MHcharModel*>(chr);
+    nw4r::g3d::AnmObjChrRes* anm;
     u8 looped;
 
     if (self->scn_mdl) {
         if (layer == 0) {
             mhchar_motion_set(chr, kind, index, motion, hold, start, loop, flags, rate);
         } else if (layer < 3) {
-            nw4r::g3d::AnmObjChrRes* anm = mhchar_bank_anm_create(kind, index, motion, &self->mdl);
+            anm = mhchar_bank_anm_create(kind, index, motion, &self->mdl);
             if (anm && self->blend) {
                 anm->Bind(self->mdl);
                 self->motion_no[layer] = motion;

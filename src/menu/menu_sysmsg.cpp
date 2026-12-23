@@ -22,15 +22,23 @@
  *   mixed 40-case tree signed, while a smaller case set goes unsigned; no spelling found).  `NetCtrlWk::hasSubError` returns `u8` in the owner header because retail re-truncates it
  *   at this caller.  `kbd_command_step`, `kbd_step`: loop register colouring in the cursor searches.  `kbd_layout_load`: an
  *   `extsh` on the two 512 arguments (an `s16` local, a cast, a `static const s16` and `peephole off` do not keep
- *   it).  `kbd_command_step`: retail saves r24-r31 (frame 0x50, ours r27-r31 and 0x40) and reloads `kbd_request`
- *   after the chat test.  `.sbss`: retail keeps
+ *   it).  `kbd_command_step`: the after-loop `.x` of the gesture cursor search
+ *   recomputes `cur_y * 4` (one `slwi`, retail keeps it in r0; `row[kbd_list_y]`, `pos->x` and the two-index
+ *   forms measure worse), the rest is register numbering (two declaration hills, no better order).
+ *   .sbss: retail keeps
  *   the 8-byte `kbd_setting` 4-aligned (ours is 8-aligned, +4 B).  The inline band copies follow their first callers.
  * FLAGS. onKey also uses opt_propagation off to keep the mode local in r3 and the modifiers in r0.
  *   Propagating the switch operand into a temporary changes six instructions at 0x1B8..0x1DC.
  * SHAPES. The keyboard object is reached through view classes with inline slots; its list is the band's
  *   `HbmAnimPanel`, whose base slot 0x40 (`getPage`) is defined inline here (its retail copy is this TU's);
- *   one-case `cmpwi` tests are one-case `switch`es; `(s8)(u8)++var` gives retail's clrlwi+extsb; the cursor searches step the globals in place.
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): ck_WideMode_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
+ *   one-case `cmpwi` tests are one-case `switch`es; `kbd_command_step` tests `kbd_request->command` again after
+ *   assigning `command` (retail's reload) and walks the gesture list through a `row` pointer (retail keeps the row
+ *   across the loop's end and indexes the final `.x` from it); `(s8)(u8)++var` gives retail's clrlwi+extsb; the cursor
+ *   searches step the globals in place.
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): ck_WideMode_c1 in
+ *   `kbd_screen_mode_update` (the direct call and `(u32)` regress it to 91.8).  `kbd_step` compares with `(u32)ck_WideMode()`
+ *   (retail's `cmplw`), lacks one `extsb` on `kbd_target_slot` before `postEntryWithText` (no cast or local reaches it) and
+ *   numbers the two cursor searches' saved registers differently (declaration and copy orders tried).
  */
 
 #include "types.h"
@@ -1576,7 +1584,7 @@ int kbd_step(s32 channel, u16 trigger, u16 held, u16 release)
             kbd_object->getSoftKeyboard()->isHalfWidth() != 0) {
             kbd_object->getSoftKeyboard()->setHalfWidth(0);
         }
-        if (kbd_wide_mode != ck_WideMode_c1()) {
+        if (kbd_wide_mode != (u32)ck_WideMode()) {
             kbd_screen_mode_update();
         }
     }
@@ -1702,7 +1710,7 @@ void kbd_command_step(void)
         chat = 1;
     }
     command = kbd_request->command;
-    if (command != 0 && kbd_cursor_mode != 0) {
+    if (kbd_request->command != 0 && kbd_cursor_mode != 0) {
         switch (kbd_request->command_kind) {
         case 1:
             if (kbd_request->command >= 58 && kbd_request->command <= 69 &&
@@ -1900,6 +1908,7 @@ void kbd_command_step(void)
                 s32 cur_x;
                 s32 cur_y;
                 const KbdKeyPos* pos;
+                const KbdKeyPos* row;
                 start_x = kbd_list_x;
                 cur_x = start_x;
                 kbd_prev_x = start_x;
@@ -1931,12 +1940,13 @@ void kbd_command_step(void)
                         }
                     }
                     cur_x = kbd_list_x;
+                    row = kbd_list_pos[cur_x];
                     cur_y = kbd_list_y;
-                    pos = &kbd_list_pos[kbd_list_x][kbd_list_y];
+                    pos = &row[cur_y];
                 } while (((pos->x == 0.0f && pos->y == 0.0f) ||
                           (kbd_list_cursor.x == pos->x && kbd_list_cursor.y == pos->y - kbd_offset_y)) &&
                          (start_x != kbd_list_x || start_y != kbd_list_y));
-                kbd_list_cursor.x = kbd_list_pos[kbd_list_x][kbd_list_y].x;
+                kbd_list_cursor.x = row[cur_y].x;
                 kbd_list_cursor.y = kbd_list_pos[kbd_list_x][kbd_list_y].y - kbd_offset_y;
             }
         }

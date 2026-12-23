@@ -26,13 +26,14 @@
  *  - `GetGroundHit2`, `hit_ground_comon`: the five-hit cap leaves both loops with one branch in retail (`goto`-shaped);
  *    the conformant double `break` costs three instructions in each (100 % with a `goto`, refused by rule 8). An
  *    inline helper whose `return` leaves both loops measures worse (`blt`+`b` for retail's `bge`, and the count's copy).
- *  - `pl_wall_resolve` (0x802929DC): register colouring, named by the compiler debugger (the Wii/1.3 stand-in compiles
- *    this unit byte-identically; the final dump MATCHes 711/711 instructions): the `regalloc` pass (dump 24) colours
- *    `work` (node r32) and `flag` (r34) fifth and fourth, to r27/r28, and `pos` to r14, where retail spills `pos` to
- *    0x8(r1) at entry (`stw r4,0x8(r1)` against our `mr r14,r4`, reloaded `lwz r3,0x8(r1)`) and colours `flag`/`work`
- *    last, to r14/r15; the shared-corner loop's constant order follows the colouring.  An unused `&pos` changes nothing.
+ *  - `pl_wall_resolve` (0x802929DC): retail keeps a `k++` counter nothing reads in both shared-corner loops and
+ *    materialises the corner index (`li r0,k`) after the compares; ours has neither (16 B short).  The face and edge
+ *    loops colour `i`, `face_at` and `edge_at` differently (20 declarations hill-climbed, 260 orders, no gain); an
+ *    inline helper for the shared-corner loop measures 17 B worse, and the pragma variants tried gain nothing.
  *  - `pl_coll_shape_hits`: retail keeps `count * 0x18` across the floor-kind `if` and recomputes it for `count++`;
  *    ours does the opposite (`opt_common_subs off` -63 B, `count++` split out -16 B).
+ *    `swapped` is declared before `i` (a declaration hill, 99.10 -> 99.28); the angle and the four table bases still colour
+ *    r30/r27-r29 where retail has r25/r27-r30 (`swapped = 0` before `count = 0`: -0.2 B).
  *  - register colouring only (declaration orders hill-climbed, no gain): `coll_wall_slide`, `em_coll_shape_hits`.
  *  - `pl_coll_sweep_ck` (0x4FC): 22 register operands differ in the grid B loop, starting at +0x3E4.
  * SHAPES. `coll_line_check` and `pl_coll_sweep_ck` receive `from` before `to`: the retail subtraction
@@ -53,7 +54,9 @@
  * SHAPES. `pl_tri2d_cross` keeps its two products in a local array (retail stores and reloads them around the
  *   one-ulp test); the grid cell index is `index = (x * dim_y + y) * dim_z` then `cells[index + z]` (the last `add`
  *   keeps the product first); the shape-hit yaw is the call's raw result narrowed in a second statement.
- * SHAPES. pl_wall_resolve declares its locals in the order regsim plan 1 gave (94.65 -> 94.71).
+ * SHAPES. `pl_wall_resolve`: the shared corner is `corner = &first[k]` (retail forms the address from the triangle's
+ *   first vertex), the inner `m` is `s8`, `kind_at` is set in the face and drop loops' `for` headers, and `face_count`
+ *   and `edge_count` are zeroed in the face loop's.
  */
 
 /* ==== 0x8029135C-0x80295EF4: the collision queries ==== */
@@ -816,22 +819,20 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
     PlCollPoly* b;
     PlCollPoly* a;
     nw4r::math::VEC3* corner;
-    s8* face_at;
     s8* edge_at;
-    s8* drop_at;
+    s8* face_at;
     s8* kind_at;
+    s8* drop_at;
     s8 face_count;
     s8 edge_count;
     s8 drop_count;
     s32 i;
     s32 j;
-    s32 n;
-    s32 lim;
     s8 slot;
     f32 len;
     f32 cap;
     s32 k;
-    s32 m;
+    s8 m;
     s32 found;
     u8 mask;
     nw4r::math::VEC3* other;
@@ -852,10 +853,8 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
             }
         } else {
             PlPushBound bound;
-            drop_count = 0;
-            face_count = 0;
-            edge_count = 0;
-            for (i = 0; i < pl_coll_hit_count; i++) {
+drop_count = 0;
+            for (i = 0, face_count = 0, edge_count = 0; i < pl_coll_hit_count; i++) {
                 if (pl_coll_slot_used[i] == 0) {
                     faces[face_count++] = i;
                 } else {
@@ -891,7 +890,8 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
                         continue;
                     }
                     mask = 0;
-                    for (k = 0, first = &a->vtx0, corner = first; k < 3; k++, corner++) {
+                    for (k = 0, first = &a->vtx0; k < 3; k++) {
+                        corner = &first[k];
                         for (m = 0, other = &b->vtx0; m < 3; m++, other++) {
                             if (corner->x == other->x && corner->y == other->y && corner->z == other->z) {
                                 mask += (u8)(1 << m);
@@ -920,8 +920,7 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
                 }
             }
             if (edge_count >= 2) {
-                kind_at = &drop_kind[drop_count];
-                for (i = 0, edge_at = edges; i < edge_count - 1; i++, edge_at++) {
+                for (i = 0, edge_at = edges, kind_at = &drop_kind[drop_count]; i < edge_count - 1; i++, edge_at++) {
                     found = 0;
                     for (k = 0; k < drop_count; k++) {
                         if (*edge_at == dropped[k]) {
@@ -956,8 +955,7 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
                 }
             }
             if (drop_count > 0 && edge_count > drop_count) {
-                kind_at = &drop_kind[drop_count];
-                for (i = 0, drop_at = drop_kind, face_at = dropped; drop_count > i; i++, drop_at++, face_at++) {
+                for (i = 0, drop_at = drop_kind, face_at = dropped, kind_at = &drop_kind[drop_count]; drop_count > i; i++, drop_at++, face_at++) {
                     if (*drop_at != 1) {
                         continue;
                     }
@@ -975,7 +973,8 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
                             continue;
                         }
                         mask = 0;
-                    for (k = 0, first = &a->vtx0, corner = first; k < 3; k++, corner++) {
+                    for (k = 0, first = &a->vtx0; k < 3; k++) {
+                        corner = &first[k];
                         for (m = 0, other = &b->vtx0; m < 3; m++, other++) {
                             if (corner->x == other->x && corner->y == other->y && corner->z == other->z) {
                                 mask += (u8)(1 << m);
@@ -1689,8 +1688,8 @@ void pl_coll_shape_hits(PlBodySegment* seg, f32 radius, u32 kind, u16 layers, _P
     s8* free_at;
     u32 angle;
     u8 count;
-    u32 i;
     s32 swapped;
+    u32 i;
     s32 last;
 
     coll_wall_slide(&seg->start, &seg->end, radius, &self->vec_0x03C, kind, layers, self->kind_0x09 != 3, self->area_0x16);

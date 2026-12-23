@@ -69,7 +69,6 @@
  *    function's `opt_propagation off`);
  *  - `ai_npc_m2_step0_arm`: the state-0 `switch` compares `cmplwi 1; cmpwi 2` in retail; `flag & 0xFF` gives both
  *    unsigned, `(u8)flag` changes the lowering;
- *  - `ai_npc_m3_step5_arm`: the formation-3 `spin` is `clrlwi; rlwinm` in retail, `(s16)` gives `extsh; rlwinm`;
  *  - `ai_npc_demo_frame_ck`: retail converts in r3 (`lwz r3; extsh r3,r3`), ours through r0;
  *  - `fn_802D66B8`, `fn_802D6690`: `add` operand order of the tuning row address (`offset, base`);
  *  - `_AINPC_W()` (map row `__ct__Q216view_fn_802D0F348_AINPC_WFv`, the namespaced view's mangling): `MHchar`'s
@@ -3704,7 +3703,8 @@ void ai_npc_m3_step5_arm(_AINPC_W* self, u8 arg)
                 pos.y += mtx.m[1][3];
                 pos.z += mtx.m[2][3];
                 ::eft019_set_subtype(0x84, 5, &pos, self->area, &self->vec_0x190, 0, 1.5f);
-                spin = (s16)::ran_suu(0) & 0x4000;
+                spin = (u16)::ran_suu(0);
+                spin = spin & 0x4000;
                 shell_set_func_ptr->method_0x90((::_AINPC_W*)self, 1, ::ran_suu(0) % 3, spin, angle,
                                                 shell_set_func_ptr);
                 break;

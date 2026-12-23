@@ -27,10 +27,16 @@
  *   GUESS (pages and em003): `placeinfo_award_ck`, `placeinfo_world_draw`, `placeinfo_net_draw`,
  *   `placeinfo_server_info_draw`, `placeinfo_layer_info_draw`, `placeinfo_award_icons`, `em003_call_se_frames`,
  *   `em003_call_se_ids`.
+ * SHAPES. `lb_community_list_draw`/`_ex_draw` pick the row colour with `if (full) color = 0x646464FF; else color = -1;` (the
+ *   default-then-override spelling loads the -1 ahead of the two counts; 97.4 -> 98.9 %).
+ * SHAPES. `lb_city_filter_list_draw` assigns the title id to a `u16` local in an if/else, which keeps retail's `clrlwi r4,r4,16` after the join
+ *   (a ternary argument, a `(u16)` cast and `s32`/`u32`/`u16` initialised locals fold it away).
  * SHAPES. `lb_city_timer_draw` takes the two pen coordinates as `s32` locals before `font_locate` (retail narrows them at the
  *   call); `place_model_area_load` indexes the lobby's slot ids through a local `idx = i + first`.
  * FLAGS. lb_city_select_draw takes a scoped `#pragma opt_loop_invariants off`.
  * RESIDUALS.
+ *  - `lb_community_list_draw`, `lb_community_list_ex_draw` (99.1 %): register colouring only (retail keeps the unnarrowed
+ *    `x + 0x5A` temp and `name_x` in their own registers; the best declaration orders are applied, a hill over them is exhausted).
  *  - `lb_community_select_step`: retail keeps its page-count tail (pages = total / 8, cursor clamp) in state 8 step 2
  *    and reaches it by backward jumps from step 3 and from six places in states 4 and 3.  No loop can hold step 3
  *    without a case label inside it (rule 8), so step 2 keeps the tail inline and the seven jump sites call the static
@@ -49,21 +55,16 @@
  *    body repeated in case 8 87.0; `case 5: case 8:` with a state test 70.2.
  *    Case 8's early search guard scores 97.8736% (was 97.8697%). The re-dispatch still adds a state assignment
  *    and a branch. The function is 0x420 bytes against retail's 0x414.
- *  - `place_model_release`, `place_model_load`: retail keeps `index * 0x174` in a saved register across the calls and
- *    stores through `work + offset` (`stwx`), plus a `mr r6,r30` copy of the slot pointer; not reproduced by an
- *    inline member (no change), a block-local slot pointer, a byte-offset pointer or a global-based store.
  *  - The list draws (`lb_city_list_draw`, `lb_city_list_ex_draw`, `lb_city_member_list_draw`, `lb_community_*_draw`):
  *    retail updates the label x in place (`addi r22,r22,0xa`); MWCC's frontend propagates `x += 10` into the later
  *    uses (the first backend dump already has `x + 10` at each use), so the source keeps the text x in its own local,
  *    which puts the add in place but gives it its own register (the residual colouring).
  *  - `lb_city_member_list_draw`: retail computes `work + (s16)i` (`extsh ; add r17`) after the icon colour call; ours
  *    before it (regsim: best declaration order 12 of 19 saved registers).
- *  - `pig_name_set`: the second loop's `i`/`entry` swap r27/r28 (regsim reproduces the colouring; the two webs are
- *    split differently from the first loop's).
  *  - `lb_city_timer_draw`: retail extends both `font_locate` coordinates after the second `fctiwz`; ours extends the
  *    first at once (`(s32)` casts: worse).
- *  - `lb_city_filter_list_draw`: retail clears the title id with `clrlwi r4,r4,16` after the ternary; ours omits it
- *    (`(u16)` cast, an `s32`/`u16` local: no change).
+ *  - `lb_city_filter_list_draw` (99.20): register colouring of `text_x`/`y`/`cursor`/`flags` (r27/r26/r23/r22 against retail's
+ *    r23/r22/r26/r27); a hill climb over the ten declarations found no better order.
  *  - `lb_community_*_draw`: register colouring.
  *  - `placeinfo_world_draw`: giving the port its own data pointer and initializing plots after it
  *    restores the farm counter and plot count. Three words use r23 for the ship data instead of r25.
@@ -79,13 +80,13 @@
  *   header spells a `void`/`s32` return retail tests or stores as a byte go through signature casts
  *   (`requestListRefreshAlias`, `requestCommand17`, `getSelectedServerTypeIndex`).  The asserts sit on retail's lines
  *   288 and 292 (`#line`).
- * RESIDUALS. mwcc-debugger dump, `place_model_load`: regsim 3/8 callee-saved, 7/7 volatile, best plan cost 4; first
- *            divergence insn 6: retail `mr r25, r4` vs ours `mr r26, r4`; size differs from retail
  * FLAGS. lb_city_list_draw: scoped `#pragma optimization_level 4` (99.23 -> 99.28, size equal).
  * SHAPES. draw_search_city_dialog: the default help id is an `if`/`else` assignment (`help = 0x1FA` before the test schedules the `li` early); `help` stays s32 (message ids 0x1EE.. do not fit u8; a u8 spelling measured +0.41 but truncates).
  * SHAPES. `lb_city_member_list_draw` takes the hill-climbed declaration order.
- * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: place_model_release: scope 0 order
- *   `model`, `last`, `work`, `chr`, `i`, `slot`.
+ * FLAGS. place_model_load and place_model_release take a scoped `#pragma optimization_level 4` (release 92.80 -> 97.20:
+ *   retail keeps `index * 0x174` across the calls; -O3 recomputes it, +28 B).
+ * SHAPES. `place_model_load` and `place_model_release` hold no slot pointer: every access is `work->models[index].x`
+ *   (a `model` local turns the `stwx` of `anm` into `stw` and drops retail's address copy).
  */
 
 #include "types.h"
@@ -1266,10 +1267,10 @@ void lb_community_info_draw(LbCitySelectWork* work) {
 void lb_community_list_draw(LbCitySelectWork* work, bool active) {
     s32 x;
     s32 name_x;
-    s16 i;
     s16 free_x;
-    s16 event_x;
+    s16 i;
     s16 count_x;
+    s16 event_x;
     s32 text_x;
     s32 text_y;
     s32 y;
@@ -1307,9 +1308,10 @@ void lb_community_list_draw(LbCitySelectWork* work, bool active) {
             flags = 2;
         }
         GetMenuFontColor(1, cursor, active, 0);
-        color = -1;
         if ((u32)view->value_0x54 == (u32)view->value_0x5C) {
             color = 0x646464FF;
+        } else {
+            color = -1;
         }
         text_y = (s16)y + 3;
         lb_font_print(text_x, text_y, (s8*)view->comment_0x41, color, flags);
@@ -1334,10 +1336,10 @@ void lb_community_list_draw(LbCitySelectWork* work, bool active) {
  * population. */
 void lb_community_list_ex_draw(LbCitySelectWork* work, bool active) {
     s32 x;
-    s16 i;
     s32 text_x;
-    s16 first_x;
+    s16 i;
     s16 second_x;
+    s16 first_x;
     s16 event_x;
     s32 name_x;
     s16 count_x;
@@ -1380,9 +1382,10 @@ void lb_community_list_ex_draw(LbCitySelectWork* work, bool active) {
             flags = 2;
         }
         GetMenuFontColor(1, cursor, active, 0);
-        color = -1;
         if ((u32)view->value_0x54 == (u32)view->value_0x5C) {
             color = 0x646464FF;
+        } else {
+            color = -1;
         }
         text_y = (s16)y + 3;
         lb_font_print(text_x, text_y, (s8*)view->comment_0x41, color, flags);
@@ -1525,8 +1528,14 @@ void lb_city_filter_list_draw(LbCitySelectWork* work, bool active) {
     u32 flags;
     s32 color;
     s8* text;
+    u16 title;
 
-    x = put_frame_dialog_title(0x14, 0x68, 0x12C, 0x114, 0x505070FF, 0, 0, (s8*)LbStr(0, kind == 1 ? 0x278 : 0x271), 4);
+    if (kind == 1) {
+        title = 0x278;
+    } else {
+        title = 0x271;
+    }
+    x = put_frame_dialog_title(0x14, 0x68, 0x12C, 0x114, 0x505070FF, 0, 0, (s8*)LbStr(0, title), 4);
     lb_page_arrow_put((s16)(x + 0xAA), 0x5E, work->list_page_0x1318, work->list_pages_0x131A,
                       work->arrow_moved_0x008, active);
     text_x = x + 0x1E;
@@ -2843,7 +2852,6 @@ void pig_name_set(const char* name) {
     s32 i;
     s32 j;
     u8* entry;
-    u8* other;
     u8 mask;
 
     memset(changed, 0xFF, sizeof(changed));
@@ -2872,16 +2880,16 @@ void pig_name_set(const char* name) {
             *entry = ids[first + (i)];
         }
     }
-    for (i = 0, entry = changed; i < 8; i++, entry++) {
-        if (*entry != 0xFF) {
+    for (i = 0; i < 8; i++) {
+        if (changed[i] != 0xFF) {
             mask = 1 << i;
-            for (j = i + 1, other = &changed[j]; j < 8; j++, other++) {
-                if (*entry == *other) {
-                    *other = 0xFF;
+            for (j = i + 1; j < 8; j++) {
+                if (changed[i] == changed[j]) {
+                    changed[j] = 0xFF;
                     mask |= (u8)(1 << j);
                 }
             }
-            *entry = 0xFF;
+            changed[i] = 0xFF;
             place_model_group_load(mask, ids[first + (i)]);
         }
     }
@@ -2914,13 +2922,14 @@ void place_model_group_load(u8 mask, u8 id) {
     lb_interior_load(2, mask, kind);
 }
 
+#pragma push
+#pragma optimization_level 4
 /* 0x8043CCBC (0xDC): loads interior `id` into slot `index` and records the map/area of the first load. */
 void place_model_load(u8 mode, u8 index, u8 id, u8 map, u8 area) {
     u8 first;
     u8 count;
     PlaceModelWork* work = &place_model_work;
     u8 kind = lb_interior_kind_get(id);
-    PlaceModel* model;
 
     if (work->map == 0xFF) {
         work->map = map;
@@ -2928,13 +2937,12 @@ void place_model_load(u8 mode, u8 index, u8 id, u8 map, u8 area) {
     if (work->area == 0xFF) {
         work->area = area;
     }
-    model = work->models + index;
-    if (model->used != 1) {
+    if (work->models[index].used != 1) {
         get_option_pair(area, &first, &count);
         if (index < count) {
-            model->used = 1;
-            model->interior_id = kind;
-            model->flags = place_interior_flags[kind];
+            work->models[index].used = 1;
+            work->models[index].interior_id = kind;
+            work->models[index].flags = place_interior_flags[kind];
             work->models[index].anm = NULL;
             lb_interior_load(mode, index, kind);
         }
@@ -2944,26 +2952,21 @@ void place_model_load(u8 mode, u8 index, u8 id, u8 map, u8 area) {
 /* 0x8043CD98 (0x1D0): releases slot `index`: its animation works, model and interior, and the resource when no
  * other slot uses it. */
 void place_model_release(u8 index) {
-    PlaceModel* model;
-    u32 last;
-    PlaceModelWork* work;
+    PlaceModelWork* work = &place_model_work;
+    u32 last = 1;
     MHchar* chr;
     s32 i;
-    PlaceModel* slot;
-    work = &place_model_work;
-    last = 1;
-    model = &work->models[index];
     u8 res;
 
-    if (model->used != 0) {
-        model->used = 0;
+    if (work->models[index].used != 0) {
+        work->models[index].used = 0;
         for (i = 1; i >= 0; i--) {
-            if (model->works[i] != NULL) {
-                push_g3d_wk(model->works[i]);
-                model->works[i] = NULL;
+            if (work->models[index].works[i] != NULL) {
+                push_g3d_wk(work->models[index].works[i]);
+                work->models[index].works[i] = NULL;
             }
         }
-        chr = &model->chr;
+        chr = &work->models[index].chr;
         mhchar_model_release(chr);
         if (work->models[index].chr.g3d_0x10C != NULL) {
             push_g3d_wk(work->models[index].chr.g3d_0x10C);
@@ -2972,8 +2975,7 @@ void place_model_release(u8 index) {
         mhchar_reset(chr);
         work->models[index].chr.field_0x34 = 0;
         lb_interior_release(work->models[index].interior_id);
-        slot = &work->models[index];
-        res = slot->res_index;
+        res = work->models[index].res_index;
         if (res != 0xFF) {
             for (i = 0; i < 8; i++) {
                 if (work->models[i].used != 0 && i != index && res == work->models[i].res_index) {
@@ -2987,10 +2989,11 @@ void place_model_release(u8 index) {
         }
         work->models[index].interior_id = 0xFF;
         work->models[index].flags = 0;
-        model->anm = NULL;
-        slot->res_index = 0xFF;
+        work->models[index].anm = NULL;
+        work->models[index].res_index = 0xFF;
     }
 }
+#pragma pop
 
 /* 0x8043CF68 (0x58): releases all eight slots and forgets the loaded map/area. */
 void place_model_release_all(void) {

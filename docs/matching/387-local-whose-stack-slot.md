@@ -33,3 +33,7 @@ static inline u16 localPort(s32 sock) {
     return local.port;
 }
 ```
+
+**A compare helper returns the int.** In `pl_rig_weapon_load` (lobby/lb_equip_page, 99.97 -> 100 %) the file assign, the material compare
+and the node copy are three inline helpers, so their address-taken locals sit below the function's own, in call order. The compare
+helper returns `memcmp`'s `s32` and the caller tests `== 0`; a `bool` return adds a `cntlzw`.

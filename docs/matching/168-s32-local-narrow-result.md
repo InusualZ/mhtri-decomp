@@ -30,3 +30,10 @@ parameter it is passed to.
 s32 size = UtlistSize(list);       /* bl UtlistSize ; clrlwi r5,r3,16 - retail */
 GetArray(list, buf, size);         /* u16 parameter; a `u16 size` local gives mr r0,r3 ... clrlwi r5,r0,16 */
 ```
+
+**Narrowed once, at the call.** `fn_8024676C` (Pl/pl_act_step, 98.64 -> 100 %): retail clears the upper half right after the call and
+passes the value on raw. `angle = (u16)stage_entry_angle_get(...)` into an `s32 angle` matches; a `u16` local gives the same
+instructions but other registers (98.19 %).
+
+**A u16 that retail never narrows.** `pl_input_refresh` (Pl/pl_act, 99.95 -> 100 %): four button locals declared `u16` were masked
+at each use; retail never masks them, and `u32` matches.

@@ -15,16 +15,19 @@
  *   `em_event_settle_kindN` (the handler of reaction kind N at +0x82C; kinds 1/27 keep `em_event_settle`, `_kindN_ck`
  *   the hook slots 0xF/0x10/0x12/0x13 those kinds test), `em_kill_sub_kind_ck` (enemy/em_common.cpp's lane proposal),
  *   `em_seq_*` (the 8-byte {code, argument} action script).
- * FLAGS. `#pragma opt_common_subs off` scoped to em_seq_exec (99.121 to 99.128, same size).
+ * FLAGS. `#pragma opt_common_subs off` scoped to em_seq_exec.
  * RESIDUALS. All 81 rows written; partial rows:
  *  - `em_damage_eval`: register colouring only.  The mwcc-debugger dump plus the colouring model reproduce retail's
  *    registers when `damage` and the `em_part_limit_get` result (`rec`) are numbered as late webs (above the `@`
  *    index temporaries) and `second` above `first`; no declaration order, block-local, initialiser or type reaches it.
- *  - `em_parts_refresh`: retail re-zero-extends the group (`clrlwi r27,r24,24`) before the group loop and keeps
- *    `all` in r26; every `u8`/`u32`/`s32` group and helper-parameter spelling elides the `clrlwi`.
- *  - `em_seq_exec`: the jitter-mode test ends `beq body; b skip` (ours `bne skip`) and the three int-to-float slots
- *    alternate 0x8/0x10 from the other end; the `switch` spellings merge the 0-7 cases.
+ *  - `em_seq_exec`: the jitter-mode test ends `beq body; b skip` (ours `bne skip`; a `switch` spelling of the test
+ *    merges the 0-7 cases), the second half of the mode dispatch compares signed (`cmpwi 4`/`cmpwi 7`; an
+ *    `if ((u32)mode <= 3) else if` chain measures lower) and the three int-to-float slots alternate 0x8/0x10 from the
+ *    other end.
  *  - data: `.data` lacks the 4-byte pad at 0x805A0FAC.
+ * SHAPES. `em_parts_refresh` reads the group as `(u8)rec->group`: the explicit cast keeps retail's `clrlwi` of the group before the group loop (a plain u8/u32/s32 read or a cast at the helper call elides it).
+ * SHAPES. `em_seq_exec` case 31 holds `move->mode[0]` in a `u8` local for the mode and the sign test (retail loads it once),
+ *   keeps `mode` `s32` and dispatches on `(u32)mode` (retail's first test is `cmplwi`).
  * SHAPES. `#pragma peephole off` (retail keeps the unfused `clrlwi`+`slwi`/`stb` pairs), `optimization_level 4` (the
  *   move-kind switches lower to `subi`+`cmplwi` range tests, as in `ef/eft029_fx.cpp`), `fp_contract off` (no fused
  *   multiply-adds in the target) and `pool_data off` (the tables are defined here); the creators take `u32`
@@ -499,7 +502,7 @@ extern "C" void em_parts_refresh(_ENEMY_WORK* self, u8 part, s32 flag)
                         }
                     }
                 }
-                group = rec->group;
+                group = (u8)rec->group;
                 if (group & 0x80) {
                     inverted = 1;
                 }
@@ -2920,6 +2923,7 @@ extern "C" u8 em_seq_exec(_ENEMY_WORK* self, EmSeqCmd* seq, u8 reverse)
     s32 speed;
     EmSeqTurn* turn;
     f32* floats;
+    u8 mflags;
     s32 mode;
     f32 jitter_x;
     f32 jitter_y;
@@ -3073,13 +3077,14 @@ extern "C" u8 em_seq_exec(_ENEMY_WORK* self, EmSeqCmd* seq, u8 reverse)
             em_move_vec2_clr(self);
             self->v_0x310 = move->velocity;
             self->v_0x31C = move->accel;
-            mode = move->mode[0] & ~0xC0;
+            mflags = move->mode[0];
+            mode = mflags & ~0xC0;
             if ((mode >= 0 && mode <= 2) || (mode >= 4 && mode <= 6) || mode == 3 || mode == 7) {
                 jitter_x = (f32)(s32)(self->bits_0x1EC & 0xF000) / 65536.0f;
                 jitter_y = (f32)(s32)((self->bits_0x1EC & 0xF00) << 4) / 65536.0f;
                 jitter_z = (f32)(s32)((self->bits_0x1EC & 0xF0) << 8) / 65536.0f;
             }
-            if (!(move->mode[0] & 0x80)) {
+            if (!(mflags & 0x80)) {
                 jitter_x *= 2.0f;
                 jitter_x -= 1.0f;
                 jitter_y *= 2.0f;
@@ -3087,7 +3092,7 @@ extern "C" u8 em_seq_exec(_ENEMY_WORK* self, EmSeqCmd* seq, u8 reverse)
                 jitter_z *= 2.0f;
                 jitter_z -= 1.0f;
             }
-            switch (mode) {
+            switch ((u32)mode) {
             case 0: case 1: case 2: case 3:
                 self->v_0x310.x = self->v_0x310.x + move->limit.x * jitter_x;
                 self->v_0x310.y = self->v_0x310.y + move->limit.y * jitter_y;

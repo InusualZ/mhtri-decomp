@@ -25,6 +25,7 @@ to land on retail's numbers. Also try naming a slot pointer that one loop derive
 **Result.** `Network/NetworkSessionStable` `sendStream` 99.83 -> 100.00 (second loop on `j`);
 `setNetworkConnectionEvent` 99.65 -> 99.97 (relay loop on `j`, the delivery loop's slot as a block-local `frame`,
 then one declaration move found by `hill`).
+Also `lb_screen26_trade_list_draw` (lobby/lb_server_sel_trans): the second counter, declared first, 99.71 -> 100 %.
 
 **Example.**
 

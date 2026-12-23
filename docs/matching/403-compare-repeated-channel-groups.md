@@ -1,5 +1,5 @@
 ---
-id: 394
+id: 403
 title: Compare register order across repeated colour calculations
 status: works
 problem: One inline helper matches the first colour calculation but assigns the wrong registers in later copies.
@@ -8,7 +8,7 @@ applies: [Wii/1.3]
 demo:
 ---
 
-# 394. Compare register order across repeated colour calculations
+# 403. Compare register order across repeated colour calculations
 
 In `stage_colour_cycle_update`, all three interpolations unpack the
 same four channels in the same instruction order. Compare the

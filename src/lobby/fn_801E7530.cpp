@@ -47,7 +47,7 @@
  *    defined), including `lb_kujira_gift_items`, which `lobby/fn_802FA9A0` references.
  * SHAPES. lb_farm_plot_info_draw passes the bonus string directly to sprintf. MWCC saves it in r30
  *   across the format string lookup.
- * SHAPES. `lb_goods_slots_draw` reads the page arrow's mode into its own `page` local just before the call (retail computes `page - 1` after
+ * SHAPES. `lb_goods_slots_draw` indexes the id table (`lbl_80791B80[i]`, no walker) so the loop pointers are inductions in retail's order; it reads the page arrow's mode into its own `page` local just before the call (retail computes `page - 1` after
  *   the other arguments).
  * SHAPES. The free-hunt point rows are written through a flat u16 index (`n * 3`): retail's `slwi`/`subf`/`slwi` is that
  *   index, not a 6-byte struct `mulli`.
@@ -669,7 +669,6 @@ void lb_goods_slots_draw(LbMenuWork* self)
     _mh_ivec2_ pos;
     char text[16];
     s16 bound;
-    const u16* idp;
     s32 step;
     s16 i;
     s32 mode;
@@ -693,9 +692,9 @@ void lb_goods_slots_draw(LbMenuWork* self)
     sprintf(text, (char*)lbl_80791B88, self->value_0x100);
     draw_font_idx(0x1DB9U, (s8*)text, 2, &anchor);
     draw_font_idx(0x1DBAU, (s8*)LbStr(1, 0x2CU), 0, &anchor);
-    for (i = 0, idp = lbl_80791B80; i < step; i++) {
+    for (i = 0; i < step; i++) {
         if (mode == 0) {
-            get_lsp_data(*idp, &pos);
+            get_lsp_data(lbl_80791B80[i], &pos);
             pos.x += anchor.x;
             pos.y += anchor.y;
             draw_sprite_ary((const u16*)lbl_805B7D4C, &pos);
@@ -711,7 +710,6 @@ void lb_goods_slots_draw(LbMenuWork* self)
                 lb_goods_single_cell_draw(self->flags_0x50[bound + i], &pos);
             }
         }
-        idp++;
     }
     page = self->mode_0x01;
     lb_page_arrow_draw(0x1D93, self->list_mode_0x0C, self->stage_0x0E, self->item_id_0x12,
@@ -1246,7 +1244,6 @@ void lb_daily_menu_roll(u8* today)
     u8 count;
     u8 top;
     u8 idx;
-    u8* pick;
 
     monster = (const LbHuntMonsterRow*)lbl_805B7A88;
     for (i = 0; i < 17; i++) {
@@ -1291,9 +1288,8 @@ void lb_daily_menu_roll(u8* today)
         idx++;
         monster++;
     }
-    for (i = 0, pick = picks; i < count; i++) {
-        *pick = lb_rand_pick_take(pool);
-        pick++;
+    for (i = 0; i < count; i++) {
+        picks[i] = lb_rand_pick_take(pool);
     }
     lb_param_w.rotation_0x1E[0][0] = picks[0];
     lb_param_w.rotation_0x1E[0][1] = 2;

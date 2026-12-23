@@ -33,3 +33,7 @@ static inline void show_unless_listed(Work* w, Chr* chr, u8 id)
     chr->setVisibility(id, 1);
 }
 ```
+
+**A guard search before a second search.** `updateNetworkPatControl` case 0x21 (Network/network_pat_control, 98.46 -> 98.79 %, retail's
+size): the first loop looks for an entry in flight and the second sends the first queued one. As an inline helper, the first loop's
+`return` is retail's direct branch past the second; `if (i == 16)` after a `break` added a compare.

@@ -24,15 +24,15 @@
  *    table, the items (type|name-length byte, name, value) and `SCed`; the item-id table is built downwards from
  *    the `SCed` marker.
  * RESIDUALS. 18 of 21 rows match the target.  `SCParseConfBuffer` 0x804DB6C0 and `SCFlushStep` 0x804DC6A0 differ
- *    in the shared failure exits and register numbering.  `SCParseConfBuffer`'s item loop breaks out on any failed
+ *    in the shared exits and register numbering.  `SCParseConfBuffer`'s item loop breaks out on any failed
  *    check (one folded `if`) and the failure joins the shared exit, 592 B against 584 B: the target branches to the
- *    exit from inside the loop, ours re-tests `i < count` after it.  `SCFlushStep` branches to one block from every
- *    NAND call (the delete/open blocks are duplicated per step); `SCAddItem` keeps a scheduling and colouring residual around its `memmove` (the
+ *    exit from inside the loop, ours re-tests `i < count` after it.  `SCAddItem` keeps a scheduling and colouring residual around its `memmove` (the
  *    target colours `first` r0 and `*last` r5) and the closing counter updates (same size); the declaration order
  *    (250 sampled orders of the 11 locals), the memmove operand spellings, `ItemNumTotal++` placements, the type-byte
  *    store spellings and scoped optimization_level/scheduling/peephole/strength-reduction pragmas do not move it.
- *    `SCFlushStep` shares its delete block between steps 0 and 1 and step 5's open block with step 1 (a `goto` or
- *    case labels inside an `if`).  flipcheck: `.text` (+0x64: `SCParseConfBuffer` +8 B and `SCFlushStep` +92 B;
+ *    `SCFlushStep`'s step 0 failure jumps into step 1's delete block and step 1's success jumps to step 5's open
+ *    block; only a `goto` or a case label inside an `if` writes that, so our copies are repeated (+100 B).
+ *    flipcheck: `.text` (`SCParseConfBuffer` +8 B and `SCFlushStep` +100 B;
  *    `SCAddItem` same size), the `@NN` relocation names of `SCv0`/`SCed`, and the
  *    tail padding of `.rodata`/`.sdata`/`.sbss`.
  * SHAPES. `SCAddItem` reads the moved length as `offsets[ItemNumTotal] - first` and takes `last` as `&offsets[ItemNumTotal]`
@@ -40,7 +40,9 @@
  * SHAPES. `NULL` is redefined as `((void*)0)` for the pointer compares that the target emits as `li`+`cmplw`; the
  *    item lookup and the add/replace paths run inside `do { ... } while (0)` so every failure shares one exit; the
  *    buffers are `__attribute__((aligned(32)))`; the flush state machine is one `switch` whose cases fall through
- *    into the shared error tail.  `SCDeleteItem`'s locals are declared in the target's colouring order (position,
+ *    into the shared error tail, the inline `AbortFlush`, which `SCFlushAsync`'s error path shares (it reaches
+ *    `Control` directly, as retail does).  Step 7 compares `result` with `flushSize` unsigned (`cmplw`).
+ *    `SCDeleteItem`'s locals are declared in the target's colouring order (position,
  *    size, table, entry, end) and its first `memmove` takes `conf + position` byte addresses.
  *    `FinishFlush` and `SCFlushAsync` reach `Control` through a local `SCControl*` (the target's second base
  *    register); `SCFlushAsync` stores the job fields and starts the type probe through `ctrl` but leaves the
@@ -841,6 +843,19 @@ static inline void FinishFlush(void)
     BgJobStatus = ctrl->flushResult;
 }
 
+/* Fails the flush job: closes the file first when it is open, else ends the job at once. */
+static inline void AbortFlush(void)
+{
+    Control.flushResult = SC_STATUS_ERROR;
+    if (Control.fileOpen) {
+        Control.step = 9;
+        if (NANDCloseAsync(&Control.fileInfo, SCFlushStep, COMMAND_BLOCK()) == 0) {
+            return;
+        }
+    }
+    FinishFlush();
+}
+
 void SCFlushAsync(void (*callback)(s32 result))
 {
     BOOL enabled;
@@ -868,14 +883,7 @@ void SCFlushAsync(void (*callback)(s32 result))
             ctrl->step = 0;
             if (NANDPrivateGetTypeAsync(ConfFileName, &ctrl->scratch.type, SCFlushStep,
                                         (NANDCommandBlock*)ctrl->commandBlock) != 0) {
-                Control.flushResult = SC_STATUS_ERROR;
-                if (Control.fileOpen) {
-                    Control.step = 9;
-                    if (NANDCloseAsync(&Control.fileInfo, SCFlushStep, COMMAND_BLOCK()) == 0) {
-                        return;
-                    }
-                }
-                FinishFlush();
+                AbortFlush();
             }
         }
     } else {
@@ -956,7 +964,7 @@ static void SCFlushStep(s32 result, NANDCommandBlock* block)
         }
         break;
     case 7:
-        if (result != (s32)ctrl->flushSize) {
+        if ((u32)result != ctrl->flushSize) {
             break;
         }
         ctrl->fileOpen = FALSE;
@@ -972,16 +980,9 @@ static void SCFlushStep(s32 result, NANDCommandBlock* block)
         /* fall through */
     case 9:
         FinishFlush();
-        return;
+        /* fall through */
     default:
         return;
     }
-    ctrl->flushResult = SC_STATUS_ERROR;
-    if (ctrl->fileOpen) {
-        ctrl->step = 9;
-        if (NANDCloseAsync(&ctrl->fileInfo, SCFlushStep, (NANDCommandBlock*)ctrl->commandBlock) == 0) {
-            return;
-        }
-    }
-    FinishFlush();
+    AbortFlush();
 }

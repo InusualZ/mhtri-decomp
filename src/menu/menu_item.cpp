@@ -34,8 +34,8 @@
  *    `selected`/`title` types tried);
  *  - `menu_split_item_page_draw`: `get_menu_msg(16, confirm)` - retail copies `confirm` (`mr r4,r24`) before the
  *    `clrlwi`, ours masks it in place (-4 B); `(u16)`/`(s16)`/`(u32)` casts give ours;
- *  - `menu_main_draw`: the loop counters and the hoisted colour constants take other registers (r21/r23/r24/r27);
- *    declaration orders tried;
+ *  - `menu_main_draw`: the second sub-list loop's counter and hoisted colour constants take other registers
+ *    (r23/r24/r27), and `selected`/`top` swap r3/r4; declaration orders (hill, 60 orders) and statement order tried;
  *  - data: the `__FILE__` string sits at +0x150 in retail's `.data` behind a 4-byte gap (0x805CDFC4), ours at
  *    +0x14C; the `.sdata`/`.sdata2` tails are one/four bytes short (alignment padding).
  * SHAPES. `MenuSlot` (`menu/menu_item.h`) is the one view of the menu slot at `.bss` 0x806AC8C8.
@@ -53,7 +53,8 @@
  * FLAGS. scoped `#pragma optimization_level 2` around menu_item_frame_update (retail masks the argument with `clrlwi
  *        r3,r30,24`).
  * SHAPES. `menu_split_item_page_draw` keeps `confirm` in an `s8` (takes -1, 0 or 1).
- * SHAPES. menu_main_draw declares its locals in the order regsim plan 1 gave (99.81 -> 99.87).
+ * SHAPES. menu_main_draw declares its locals in the order regsim plan 1 gave (99.81 -> 99.87); the sub-list loops count
+ *   with their own `k`, not the six-row loop's `i` (99.92).
  */
 
 #include "types.h"
@@ -1544,6 +1545,7 @@ extern "C" void menu_main_draw(u32 idx)
     u32 flags;
     s16 offset;
     s32 i;
+    s32 k;
     u16 frame;
     u32 selected;
     u32 top;
@@ -1643,7 +1645,7 @@ extern "C" void menu_main_draw(u32 idx)
                 menu_sub_list_frame_draw(slot, frame, &pos);
                 sprite_frame_apply(&spr, 537, frame, 0);
                 if ((u8)spr.color != 0) {
-                    for (entry = slot->entries_c, i = 0; i < slot->entry_count_c; i++, entry++) {
+                    for (entry = slot->entries_c, k = 0; k < slot->entry_count_c; k++, entry++) {
                         draw_sprite_anim_idx(538, frame, &pos);
                         flags = 0;
                         spr.color = 0x646464FF;
@@ -1676,7 +1678,7 @@ extern "C" void menu_main_draw(u32 idx)
                     } else {
                         table = (u16*)get_menu_lsp_tbl(36);
                     }
-                    for (entry = slot->entries_c, i = 0; i < slot->entry_count_c; i++, entry++, table++) {
+                    for (entry = slot->entries_c, k = 0; k < slot->entry_count_c; k++, entry++, table++) {
                         _SPR_DATA_* rec = get_lsp_data(*table, 0);
 
                         cell.x = pos.x + rec->pos.x;

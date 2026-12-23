@@ -65,3 +65,6 @@ extern "C" VEC3* ef_vec3_from_rotation(register const EfRotation* rot, register 
     return out;
 }
 ```
+
+**Named registers in asm blocks.** `fn_8007270C` (g3d/g3d_calcvtx, 99.69 -> 100 %): the paired-single blocks named `f0`, `f1`, `f3`
+and `f4`, which reserves those registers for the whole function. `register f32` locals in each block let the compiler choose.

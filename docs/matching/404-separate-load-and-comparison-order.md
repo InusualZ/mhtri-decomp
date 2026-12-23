@@ -1,5 +1,5 @@
 ---
-id: 395
+id: 404
 title: Separate load order from comparison order in a short-circuit test
 status: works
 problem: Two floats load in the right order but fcmpu takes the opposite operands. Reversing the equality also reverses the loads.
@@ -8,7 +8,7 @@ applies: [GC/3.0a5.2, Wii/1.3]
 demo:
 ---
 
-# 395. Separate load order from comparison order in a short-circuit test
+# 404. Separate load order from comparison order in a short-circuit test
 
 In `hbmTextWriterDraw`, retail loads cursor X into f1 and end X into
 f0, then compares f0 with f1. Capture the cursor in a local before

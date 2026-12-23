@@ -9,9 +9,12 @@
  *   ShpAnmVtxSet/ShpAnmKeyShape/ShpAnmResult constructors are GUESSES (the 0x218-byte shape-blend result);
  *   CopyResVtxClrHandle is a GUESS and CopyResVtxNrmHandle is a GUESS (the out-of-line handle copies the driver
  *   calls; the dump's GXInitLightColor there is a linker-folded duplicate).
- * RESIDUALS. fn_8007270C: register colouring only - the destination pointer and the key-collection counter swap
- *   r15/r16 (r16/r17 in the normal pass), and the weight compares load into f2 where retail uses f0; the blends are
- *   inline `asm` blocks of paired singles in the vertex loops (MWCC unrolls the key loop four times, as retail).
+ * SHAPES. fn_8007270C matches. The blends are inline `asm` blocks of paired singles in the vertex loops (MWCC unrolls the
+ *   key loop four times, as retail); the block names its accumulators and key temporaries through `register f32`
+ *   locals (a physical f0..f4 reserves them for the whole function, so the weight compares moved to f2; `wk` is
+ *   declared before the two key temporaries so the three take f2/f3/f4), and the position pass takes the destination
+ *   pointer straight from `dst.GetData()` into `out` (a separate `dstVtx` copy swaps r15/r16 with the key counter).
+ * RESIDUALS. fn_8007270C: none for the code.
  *   .data/.sdata: the driver's strings are literals in first-use order, but the `_ac.h` accessor strings are not the inline tail yet (retail: weak `@STRING@` copies, one per inline
  *   instance, after the TU's own strings, playbook 80):
  *   the NW4R_G3D_RESOURCE_* copies are out-of-line definitions emitted ahead of the driver's.
@@ -254,7 +257,7 @@ extern "C" void fn_8007270C(void* pMdl, void* pAnmObjShp, const void** vtxPosTab
             }
             s32 numKeyShape = 0;
             ResVtxPos dst(const_cast<void*>(vtxPosTable[i]));
-            nw4r::math::VEC3* dstVtx = (nw4r::math::VEC3*)dst.GetData();
+            nw4r::math::VEC3* out = (nw4r::math::VEC3*)dst.GetData();
             BlendKey keys[33];
             if (pResult->baseShapeWeight != 0.0f) {
                 const void* pBaseVtx;
@@ -285,34 +288,37 @@ extern "C" void fn_8007270C(void* pMdl, void* pAnmObjShp, const void** vtxPosTab
                 nw4r::db::Panic("g3d_calcvtx.cpp", 111, "NW4R:Failed assertion numKeyShape > 0");
             }
             u32 count = resVtxPos.GetNumVtxPos();
-            nw4r::math::VEC3* out = dstVtx;
             nw4r::math::VEC3* end = out + count;
             BlendKey* pKeyEnd = &keys[numKeyShape];
             while (out < end) {
+                register f32 acc0;
+                register f32 acc1;
                 register f32 w = keys[0].mWeight;
                 register const f32* pSrc = keys[0].mpVtx;
                 asm {
-                    psq_l f0, 0(pSrc), 0, 0
-                    psq_l f1, 8(pSrc), 1, 0
-                    ps_mul f0, f0, w
-                    ps_mul f1, f1, w
+                    psq_l acc0, 0(pSrc), 0, 0
+                    psq_l acc1, 8(pSrc), 1, 0
+                    ps_mul acc0, acc0, w
+                    ps_mul acc1, acc1, w
                 }
                 keys[0].mpVtx = pSrc + 3;
                 for (BlendKey* pKeyShape = &keys[1]; pKeyShape < pKeyEnd; pKeyShape++) {
                     register f32 wk = pKeyShape->mWeight;
+                    register f32 t0;
+                    register f32 t1;
                     register const f32* pKey = pKeyShape->mpVtx;
                     asm {
-                        psq_l f3, 0(pKey), 0, 0
-                        psq_l f4, 8(pKey), 1, 0
-                        ps_madd f0, f3, wk, f0
-                        ps_madd f1, f4, wk, f1
+                        psq_l t0, 0(pKey), 0, 0
+                        psq_l t1, 8(pKey), 1, 0
+                        ps_madd acc0, t0, wk, acc0
+                        ps_madd acc1, t1, wk, acc1
                     }
                     pKeyShape->mpVtx = pKey + 3;
                 }
                 register nw4r::math::VEC3* pOut = out;
                 asm {
-                    psq_st f0, 0(pOut), 0, 0
-                    psq_st f1, 8(pOut), 1, 0
+                    psq_st acc0, 0(pOut), 0, 0
+                    psq_st acc1, 8(pOut), 1, 0
                 }
                 out++;
             }
@@ -366,30 +372,34 @@ extern "C" void fn_8007270C(void* pMdl, void* pAnmObjShp, const void** vtxPosTab
             end = out + count;
             pKeyEnd = &keys[numKeyShape];
             while (out < end) {
+                register f32 acc0;
+                register f32 acc1;
                 register f32 w = keys[0].mWeight;
                 register const f32* pSrc = keys[0].mpVtx;
                 asm {
-                    psq_l f0, 0(pSrc), 0, 0
-                    psq_l f1, 8(pSrc), 1, 0
-                    ps_mul f0, f0, w
-                    ps_mul f1, f1, w
+                    psq_l acc0, 0(pSrc), 0, 0
+                    psq_l acc1, 8(pSrc), 1, 0
+                    ps_mul acc0, acc0, w
+                    ps_mul acc1, acc1, w
                 }
                 keys[0].mpVtx = pSrc + 3;
                 for (BlendKey* pKeyShape = &keys[1]; pKeyShape < pKeyEnd; pKeyShape++) {
                     register f32 wk = pKeyShape->mWeight;
+                    register f32 t0;
+                    register f32 t1;
                     register const f32* pKey = pKeyShape->mpVtx;
                     asm {
-                        psq_l f3, 0(pKey), 0, 0
-                        psq_l f4, 8(pKey), 1, 0
-                        ps_madd f0, f3, wk, f0
-                        ps_madd f1, f4, wk, f1
+                        psq_l t0, 0(pKey), 0, 0
+                        psq_l t1, 8(pKey), 1, 0
+                        ps_madd acc0, t0, wk, acc0
+                        ps_madd acc1, t1, wk, acc1
                     }
                     pKeyShape->mpVtx = pKey + 3;
                 }
                 register nw4r::math::VEC3* pOut = out;
                 asm {
-                    psq_st f0, 0(pOut), 0, 0
-                    psq_st f1, 8(pOut), 1, 0
+                    psq_st acc0, 0(pOut), 0, 0
+                    psq_st acc1, 8(pOut), 1, 0
                 }
                 out++;
             }
@@ -443,30 +453,34 @@ extern "C" void fn_8007270C(void* pMdl, void* pAnmObjShp, const void** vtxPosTab
             end = out + count;
             pKeyEnd = &keys[numKeyShape];
             while (out < end) {
+                register f32 acc0;
+                register f32 acc1;
                 register f32 w = keys[0].mWeight;
                 register const f32* pSrc = keys[0].mpVtx;
                 asm {
-                    psq_l f0, 0(pSrc), 0, 2
-                    psq_l f1, 2(pSrc), 0, 2
-                    ps_mul f0, f0, w
-                    ps_mul f1, f1, w
+                    psq_l acc0, 0(pSrc), 0, 2
+                    psq_l acc1, 2(pSrc), 0, 2
+                    ps_mul acc0, acc0, w
+                    ps_mul acc1, acc1, w
                 }
                 keys[0].mpVtx = pSrc + 1;
                 for (BlendKey* pKeyShape = &keys[1]; pKeyShape < pKeyEnd; pKeyShape++) {
                     register f32 wk = pKeyShape->mWeight;
+                    register f32 t0;
+                    register f32 t1;
                     register const f32* pKey = pKeyShape->mpVtx;
                     asm {
-                        psq_l f3, 0(pKey), 0, 2
-                        psq_l f4, 2(pKey), 0, 2
-                        ps_madd f0, f3, wk, f0
-                        ps_madd f1, f4, wk, f1
+                        psq_l t0, 0(pKey), 0, 2
+                        psq_l t1, 2(pKey), 0, 2
+                        ps_madd acc0, t0, wk, acc0
+                        ps_madd acc1, t1, wk, acc1
                     }
                     pKeyShape->mpVtx = pKey + 1;
                 }
                 register f32* pOut = out;
                 asm {
-                    psq_st f0, 0(pOut), 0, 2
-                    psq_st f1, 2(pOut), 0, 2
+                    psq_st acc0, 0(pOut), 0, 2
+                    psq_st acc1, 2(pOut), 0, 2
                 }
                 out += 1;
             }

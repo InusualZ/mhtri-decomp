@@ -23,11 +23,11 @@
  *   Data GUESSes from their readers: `eft053_models_map<M>_area<A>` (the model list `eft053_model_list_get` picks for
  *   map M, area A), `eft053_model_lists`, `eft053_lever_offset` (the lever head offset), `eft053_place_table` (the rank
  *   gimmicks' stations).
- * RESIDUALS. Every row is written; 16 of 18 match.  The open rows:
- *  - `eft053_slot_swing_step`: at its three `eft028_set_scaled` calls retail loads `variant` (`lbz r6`) before the
- *    `scale` literal (`lfs f1`), ours after; a `(u8)` cast, a double or an int literal changes nothing;
- *  - `eft053_slot_gimmick_step`: `work` is r27 and `enemy` shares r28 with `p` in retail, ours r28 and r30/r27
- *    (declaration orders and moving `work`'s declaration do not reach it);
+ * RESIDUALS. Every row is written. 17 of 18 match.
+ *  - `eft053_slot_gimmick_step`: retail loads `shell_set_func_ptr` (`lwz r6`) after the area byte of the
+ *    `method_0x7C` call, ours before the `addi` pair (one `lwz`, 4 B moved); a pointer local, an area local first and an
+ *    inline helper taking the table last leave it (`work` is declared right after `p`, before `mtx`: retail loads it
+ *    before the matrix constructor call);
  *   Data: `.data` is emitted and matches (the 7 model lists, their pointer table, the two `Vec` tables, the six jump
  *   tables in retail order; the claim's last 4 bytes are dtk's trailing gap); `.rodata` is the shot angle initialiser
  *   (12 of 16 B, retail pads the section); `.sdata2` is emitted from the literals and is byte-identical to the
@@ -45,6 +45,7 @@
  *   waits end (retail has no branch between); the slot programs reload `work->models[index]` at every use (a local
  *   copy costs 6-8 points), except `eft053_slot_gimmick_step`'s sinking arm, which takes the slot once per arm;
  *   `eft053_slot_gimmick_step` declares its shot angles after the matrix constructor call.
+ * SHAPES. `eft028_set_scaled` takes the area byte before the scale: retail loads `variant` before the `scale` literal.
  * SHAPES. `eft053_init` declares their locals in the order the regsim plan gave (the plan's order measures best).
  * SHAPES. eft053_slot_gimmick_step declares its locals in the order regsim plan 1 gave (99.23 -> 99.32).
  */
@@ -1002,7 +1003,7 @@ extern "C" void eft053_slot_swing_step(_EFT* self, s32 index)
                 se_pos += work->models[index]->pos_0x04;
                 eft_rot_vec_copy(&rot, &work->models[index]->rot_0x28);
                 rot.y += 0x8000;
-                eft028_set_scaled(8, &se_pos, &rot, 10.0f, self->area_0x44, 0);
+                eft028_set_scaled(8, &se_pos, &rot, self->area_0x44, 10.0f, 0);
             } else if (work->kind_0x24 == 5 || work->kind_0x24 == 6) {
                 eft026_ramp_place_set(10, &work->models[index]->pos_0x04, &work->models[index]->rot_0x28,
                                       self->area_0x44, reach);
@@ -1011,7 +1012,7 @@ extern "C" void eft053_slot_swing_step(_EFT* self, s32 index)
                 se_pos += work->models[index]->pos_0x04;
                 eft_rot_vec_copy(&rot, &work->models[index]->rot_0x28);
                 rot.y += 0x8000;
-                eft028_set_scaled(13, &se_pos, &rot, 5.0f, self->area_0x44, 0);
+                eft028_set_scaled(13, &se_pos, &rot, self->area_0x44, 5.0f, 0);
             }
             if (self->area_0x44 == get_now_areano()) {
                 setVector3(&se_pos, 0.0f, 0.0f, reach / 2.0f);
@@ -1036,7 +1037,7 @@ extern "C" void eft053_slot_swing_step(_EFT* self, s32 index)
             se_pos += work->models[index]->pos_0x04;
             eft_rot_vec_copy(&rot, &work->models[index]->rot_0x28);
             rot.y += 0x8000;
-            eft028_set_scaled(13, &se_pos, &rot, 5.0f, self->area_0x44, 0);
+            eft028_set_scaled(13, &se_pos, &rot, self->area_0x44, 5.0f, 0);
         }
         if (work->counters[index] >= 4) {
             work->states[index] += 1;
@@ -1701,6 +1702,7 @@ extern "C" s32 eft053_slot_steer_step(_EFT* self, s32 index, s32 table_off)
 extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
 {
     s32 p;
+    Eft053Work* work = (Eft053Work*)self->work_0x38;
     MTX34 mtx;
     u32 ang[3] = {0, 0x8000, 0};
     VEC3 joint;
@@ -1708,7 +1710,6 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
     VEC3 dir;
     VEC3 ground;
     VEC3 offset;
-    Eft053Work* work = (Eft053Work*)self->work_0x38;
     _ENEMY_WORK* enemy;
     _ENEMY_WORK* target;
     MHchar** model;
@@ -1834,8 +1835,8 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
         break;
     }
     if (self->area_0x44 == 1 && work->models[index]->field_0x34 != 0 && system_w.field_0x0c % 10 == 0) {
-        eft028_set_scaled(10, &work->models[index]->pos_0x04, &work->models[index]->rot_0x28, 1.0f,
-                          self->area_0x44, 0);
+        eft028_set_scaled(10, &work->models[index]->pos_0x04, &work->models[index]->rot_0x28,
+                          self->area_0x44, 1.0f, 0);
     }
     model = &work->models[index];
     if ((*model)->field_0x34 != 0) {

@@ -11,9 +11,9 @@
  *   proposed in the registry (em_act_update, em_static_data_latch, em_post_update, light_em_slot_alloc,
  *   light_em_slot_free, nw_res_entry_get, mhchar_model_create, mhchar_draw_mode_set, mhchar_model_release,
  *   snd_em_bank_level_load, eft_res_release, pl_ride_down_set, pl_coll_tri_hit_ck, anim_key_curve_eval, em_file_name_tbl).
- * RESIDUALS. Every function is written; 24 of 154 rows are short of 100 %, register allocation or scheduling except:
+ * RESIDUALS. Every function is written; 23 of 154 rows are short of 100 %, register allocation or scheduling except:
  *   emc_joint_cache_fill (the "found" exit of the joint search goes straight to the next set: a jump out of the inner
- *   loop no goto-free shape reaches - the inline-helper form measured 90.0 against 90.9), em_sub_buffer_claim (the
+ *   loop no goto-free shape reaches - the inline-helper form measured 90.0; the `i < n` scan with `if (i == n)` reads the count once, 92.0, but keeps retail's missing post-loop compare out of reach), em_sub_buffer_claim (the
  *   retry `c = 2` jumps into the else branch's `li r30,2`: a cross-jump into another branch, idea 213),
  *   em_stat_level_pick (retail reloads `weight` in both roll loops (the `s16` arena counter gives the dead increment);
  *   `opt_common_subs off` gives the reloads but loses the hoisted `variant * 4`: 89.7 against 91.4; the plan-1
@@ -33,9 +33,11 @@
  * RESIDUALS. emc_event_hold_release: every local sits at function scope in regsim's plan order; the hold-table base and the
  *            hold pointer swap r5/r6 (a `recs` base local costs 4 B).
  * RESIDUALS. mwcc-debugger dump, `emc_joint_cache_fill`: regsim 4/4 callee-saved, 9/10 volatile, best plan cost 0;
- *            first divergence insn 26: retail `<DIFF_INSERT>` vs ours `mr r7, r5`; size differs from retail
+ *            first divergence insn 26 (before the `i < n` scan): retail `<DIFF_INSERT>` vs ours `mr r7, r5`; size differs from retail
  * SHAPES. `em_variant_element_pick` loads the record pointer into the walking cursor (`slot = list->records`) and copies it to
  *            `slots` after the NULL test (the load then takes the cursor's register, as retail's `lwz r3` + `mr r5,r3`).
+ * SHAPES. `isReadyCountOne` returns `bool` and `EmcWork::field_0x36A` is a `bool` (`enemy_control_move`): retail compares and stores the
+ *   call result raw; a `u8`/`u32` answer adds a `clrlwi` at the compare or at the store.
  * FLAGS. em_sub_buffer_release also takes `#pragma opt_loop_invariants off` + `opt_strength_reduction off` (same size, raises its row).
  * SHAPES. `em_res_buffers_free` steps both buffer pointers in the `for` header (`i++, main++, sub++`): retail increments the
  *   counter first, which the pointer bumps at the end of the body do not give.
@@ -159,7 +161,7 @@ void res_file_init(void* self);
 u32  res_file_bind_self(void* self);
 u32  res_file_bind(void* self, s32* value);
 u32  isServerSelectState(void);
-u8   isReadyCountOne(void);
+bool isReadyCountOne(void);
 }
 
 
@@ -1660,7 +1662,7 @@ void enemy_control_move(void) {
     u8 cache;
 
     if (isServerSelectState() == 1) {
-        u8 ready;
+        bool ready;
         emc_work.field_0x36B = 0;
         ready = isReadyCountOne();
         if (emc_work.field_0x36A == 0 && ready == 1) {
@@ -2051,15 +2053,14 @@ void emc_joint_cache_fill(_ENEMY_WORK* self, u8 index) {
         cache->count = 0;
         while (set->joint != 0xFFFFFFFF) {
             u32 joint = set->joint;
-            u8 i = 0;
-            u8 n;
-            for (n = cache->count; n != 0; n--) {
+            u8 i;
+            u8 n = cache->count;
+            for (i = 0; i < n; i++) {
                 if (joint == cache->mtx[i].joint) {
                     break;
                 }
-                i++;
             }
-            if (n == 0) {
+            if (i == n) {
                 if (cache->count >= 25) {
                     return;
                 }

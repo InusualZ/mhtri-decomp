@@ -1,5 +1,5 @@
 ---
-id: 393
+id: 402
 title: Check the callee's output size when stack offsets diverge
 status: works
 problem: Several locals move by eight bytes and the stack frame is sixteen bytes short despite equal instruction counts.
@@ -8,7 +8,7 @@ applies: [Wii/1.3]
 demo:
 ---
 
-# 393. Check the callee's output size when stack offsets diverge
+# 402. Check the callee's output size when stack offsets diverge
 
 In `se_slot_level_calc`, the two sound IDs started at sp+0x10.
 Retail used sp+0x18. The output buffer immediately below the IDs

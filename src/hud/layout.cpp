@@ -23,9 +23,7 @@
  *   monster_icon_cells, window_*, title_*, prompt_frame_*, window_box_uvs, window_frame_presets, lsp_arena_id_remap),
  *   lsp_data_adrs / sub_lsp_data_adrs (after the dump's `arena_lsp_data_adrs`, which the arena branch reads).
  * FLAGS. `draw_prompt_frame` takes a scoped `#pragma optimization_level 4` (same size, raises its row).
- * RESIDUALS. note_box_size: dump 03 narrows the negated height twice (`extsh r34,r41` ... `extsh r35,r42`); retail keeps only the first; `-height`,
- *   one-expression and `s32` temp spellings measure equal.
- * RESIDUALS. note_box_size: one extra `extsh` after the `neg` (four source shapes reproduce it).
+ * SHAPES. `note_box_size` negates with `extent->y -= height` (`y` was just zeroed; `height = -height` or `y = -height` add an `extsh` after the `neg`).
  * SHAPES. note_line_draw / note_text_draw narrow the centre into an `s16 cx` temporary (retail leaves `x` alone) and take a scoped
  *   `#pragma opt_propagation off`, which keeps the narrowing ahead of the box-width arithmetic.
  * SHAPES. `draw_spin_icon` passes `drawshape_set_rot_scale_ivec2` the scale before the angle (the parameter order of `drawshape_set_rot_scale_ivec2.h`): the float load is then scheduled ahead of the angle's `li`.
@@ -1901,8 +1899,7 @@ void note_box_size(_mh_ivec2_* extent, s16 lines)
     if (lines > 4) {
         s16 height = (lines - 4) * 16;
 
-        height = -height;
-        extent->y = height;
+        extent->y -= height;
     }
 }
 

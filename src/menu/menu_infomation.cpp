@@ -24,7 +24,8 @@
  *   through `_c1` views: their owner declarations return `s32`/`void*` where this screen reads `s16`/`u8` and typed rows.
  * RESIDUALS. Every row has a body; 146 of 149 are byte-identical.  The 3 open rows, largest first:
  *  - `skill_table_body_draw`: register colouring of `tree`/`torso` and a loop web (regsim's best plan 27 of 30, with
- *    a walking-pointer local that measures worse).
+ *    a walking-pointer local that measures worse; the piece loop's counter is block-local, 98.89 -> 98.92, the other
+ *    loops' block-local counters measure 0 to -26 B and a 200-evaluation declaration hill-climb finds nothing).
  *  - `weapon_affinity_compare`: the masked class (r3 in retail) and the `worn->kind` load (r4) take each other's
  *    volatile register; the load is a higher backend temporary than the mask in every spelling tried.
  *  - `Put_equip_dtl_basis_sword_colorX`: retail masks the tier into r0 for the zero test and keeps the raw r3 for
@@ -1081,7 +1082,7 @@ void skill_table_body_draw(_PLW* plw, _EQUIP* columns, u8* trees, s8* points, u8
         start = 0;
     }
     tree = trees + start;
-    for (i = drawn; i < 10; i++) {
+    for (s32 i = drawn; i < 10; i++) {
         rows = (u16*)get_menu_lsp_tbl(0x197);
         if (*tree == 0) {
             put_lsp_anchor_offset(rows[i], &header, pos);

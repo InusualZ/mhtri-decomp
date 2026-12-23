@@ -85,13 +85,10 @@
  *    `fn_8027B0BC`'s `stb`s into `q + 0x5E1` with no `clrlwi`) and loses none;
  *    every other row is byte-identical between the two.  `fn_80271AD8`/`fn_802724E8`/`equip_skill_points_get` are written in the forms both versions
  *    match (`lvl = lvl + x`, `*count = *count + 1`, `v = v + r[N]`);
- *  - `pl_input_refresh`: the Classic Controller arm's held/alt/pressed locals take r3/r6 where retail has r6/r3 (block
- *    locals and every declaration order measured);
  *  - `fn_8026A068`: retail divides the id before it loads the work's byte (`kind` local, no local, a pre-computed
  *    quotient, the swapped subscript, a pointer-to-array cast and `#pragma scheduling off` all measured; the order is
  *    fixed before scheduling; the Wii/1.3 dump's regsim plan is exact on the named locals and leaves the unnamed `@`
  *    temporary of the row load in r4 where retail has r5);
- *  - `talisman_roll`: retail re-extends the points (`extsb`) before the `+ 10` (`(s32)`, `(s8)`, `(s8)10` measured);
  *  - `equip_gun_clip_get`: retail numbers `kind` (r4) below `clip` (r5) at the entry (regsim's EXACT plan, the declaration
  *    order rec/kind/clip, measures 95.7 against the 99.1 of the kept order; `kind` is an `s32` for the retail `cmpwi`, the
  *    mask shift an unsigned one);
@@ -100,7 +97,6 @@
  *    which forms the row address offset-first as retail does;
  *  - `pl_area_stamina_drain_step`: retail's `self->unk37C -= v` subtracts the unextended `v` (r31) after the `extsh r0` compare;
  *    `-= (s16)v` reuses the extended copy (r3), and `-= v` moves the `extsh` ahead of the `sth`;
- *  - `pl_sharpness_add`: a `clrlwi` before the `stb` of `m` into +0x56B (peephole is off; a `u8` local is worse);
  *  - `fn_80278D1C`: retail branches every id range test forward to its block (8, then 2, then 4) with a fall-through
  *    `b`; the nested if, the else-if chain and a `switch` all lay the blocks out differently;
  *  - `pl_status_sheet_get`: the implicit int->float conversion constant rows (compiler-synthesised, playbook 29);
@@ -149,6 +145,9 @@
  *    0x2178, 0x1D8, 0x928 and 0xD50; every compared section differs in bytes.
  *  - `equip_color_table`/`armor_color_table` (0x805C6238/0x805C6278) are this unit's `.data`, read through `extern`
  *    declarations until the section is emitted.
+ * SHAPES. `pl_act_enter_raw` forms the random byte pair in a `u16 hi` and ORs `lo` in with `hi |= lo` (the one-expression `(ran & 0xFF00) | lo` adds a `clrlwi` and swaps the `or` operands).
+ * SHAPES. `fn_8027FB84` reads the first two caps as `(u8)row->stage_end[2]`: the explicit casts keep the `clrlwi` of the final `cap != 0` test (and its in-place `cap = cap - 1`).
+ * SHAPES. `pl_attack_range_tier_get` returns `u8` (retail's callers treat it as a byte: `pl_act_step.cpp` stored it raw) and `pl_sharpness_add` holds the tier in a `u8 m`, so the `stb` into +0x56B stores r29 raw; the last tier is an `if`/`return 6`, not a ternary (the ternary gains a `clrlwi` under the `u8` return).
  * SHAPES. `pl_area_buff_apply` steps the record pointer in the `for` header after `i++` (retail's update order); the hoisted constants and the loop
  *   state keep the mirrored colouring recorded in the residuals.
  * SHAPES. `pl_net_slot_bind` ORs the seven valid bits as `(u16)` constants (`set_valid |= (u16)1`): the plain `int` constants keep a `clrlwi`
@@ -258,15 +257,10 @@
  *            declaration order reaches both.
  * RESIDUALS. Pl_chr_set_attr: the `mr r9,r31` argument copy is scheduled before the motion-id call in
  *            ours and after it in retail (regsim EXACT).
- * RESIDUALS. fn_8027FB84: retail masks the u8 `cap` (`clrlwi r0,r29,24`) before the final `cmpwi`; `cap` as u32/s32
- *            or a `(u8)` compare measure lower or equal.
  * RESIDUALS. mwcc-debugger dump, `Get_pl_type`: regsim 2/2 callee-saved, 8/8 volatile (EXACT, colouring is not the
  *            cause); first divergence insn 39: retail `extsh r4, r31` vs ours `extsh r0, r31`
  * RESIDUALS. mwcc-debugger dump, `pl_attack_range_tier_get`: regsim 1/1 callee-saved, 17/19 volatile, best plan cost
  *            0; first divergence insn 14: retail `lwzx r5, r3, r0` vs ours `lwzx r4, r3, r0`
- * RESIDUALS. mwcc-debugger dump, `fn_8027FB84`: regsim 6/6 callee-saved, 7/7 volatile (EXACT, colouring is not the
- *            cause); first divergence insn 47: retail `clrlwi r0, r29, 24` vs ours `<DIFF_DELETE>`; size differs
- *            from retail
  * SHAPES. `fn_802699C8` forms the record as `obj = g->table; obj += player;` (retail adds in place; `&g->table[player]` keeps
  *            the table load in a separate register).
  * RESIDUALS. mwcc-debugger dump, `fn_802699C8`: regsim 0/0 callee-saved, 22/26 volatile, best plan cost 1; first
@@ -274,10 +268,6 @@
  * SHAPES. `pl_pos_blend_start` takes its frame count as `s16` (`pl_act.h`): the store to +0xB4 is then the raw register where
  *            an `s32` parameter reuses the `extsh` copy.  `pl_carry_item_get` counts with an `s16` variable (dead counter kept beside
  *            the `bdnz`), declares `id`, `i`, `v` in that order and keeps `v` a `u32`.
- * RESIDUALS. mwcc-debugger dump, `pl_input_button_hold_count`: regsim 5/8 callee-saved, 15/15 volatile, best plan
- *            cost 5 EXACT; first divergence insn 9: retail `addi r30, r3, pl_input_button_masks@l` vs ours `addi r29, r3,
- *            pl_input_button_masks@l`; declaration order mask, i, buttons applied; the plan needs the frontend temporary `in
- *            + i` as a named local, which is pointer arithmetic (apply-local refuses an `add`)
  * SHAPES. `fn_8027AF88` passes the cell index as the second argument of `cockpit_pointer_target_set(id, cell)` (retail's `extsb r4`).
  * SHAPES. `fn_802753E4` sums the three flag/value pairs in a `for (j < 3)` loop (MWCC unrolls it; unrolled by hand the first
  *            `lha` folds its `extsh`); `fn_8027D40C` declares `i` before `n`.
@@ -5590,7 +5580,10 @@ extern "C" void pl_act_enter_raw(struct _PLW* plw, u8 kind, u16 no, u16 mask)
     if ((mask & 0x20) != 0) {
         u8 lo = plw->field_0x0B6;
 
-        plw->field_0x0B6 = (ran_suu(1) & 0xFF00) | lo;
+        u16 hi = ran_suu(1) & 0xFF00;
+
+        hi |= lo;
+        plw->field_0x0B6 = hi;
     } else {
         plw->field_0x0B6 = ran_suu(1);
     }
@@ -7474,7 +7467,7 @@ extern "C" s32 fn_802784B8(_PLW* self)
 }
 
 /* 0x80278590: the actor's attack-range tier for the current weapon class. */
-extern "C" s32 pl_attack_range_tier_get(_PLW* self)
+extern "C" u8 pl_attack_range_tier_get(_PLW* self)
 {
     if (pl_item_page2_ck(self) == 1) {
         return 0;
@@ -7497,7 +7490,10 @@ extern "C" s32 pl_attack_range_tier_get(_PLW* self)
     if (v <= t[4]) {
         return 4;
     }
-    return v <= t[5] ? 5 : 6;
+    if (v <= t[5]) {
+        return 5;
+    }
+    return 6;
 }
 
 /* 0x802789EC: resets the actor's whole action state and re-applies the armour skill values. */
@@ -9282,7 +9278,7 @@ extern "C" void pl_sharpness_add(_PLW* self, s16 arg1, u8 arg2)
             *(s16*)((u8*)self + 0x56C) = lim;
             changed = 1;
         }
-        s32 m = pl_attack_range_tier_get(self);
+        u8 m = pl_attack_range_tier_get(self);
         u8 old = *(u8*)((u8*)self + 0x56B);
         if ((u8)m != old) {
             if (old > (u8)m) {
@@ -11313,7 +11309,7 @@ void talisman_roll(_EQUIP* out, u8 table)
     }
     if (row->skill1_group != 0) {
         out->skill_id[n] = talisman_skill_pick(row->skill1_group - 1, 0);
-        out->deco_level = (u8)(row->skill1_points + 10);
+        out->deco_level = (row->skill1_points + 10) & 0xFF;
         n++;
     }
     if (n >= 3 || row->skill2_points == 0) {
@@ -11321,7 +11317,7 @@ void talisman_roll(_EQUIP* out, u8 table)
     }
     if (row->skill2_group != 0) {
         out->skill_id[n] = talisman_skill_pick(row->skill2_group - 1, out->skill_id[n - 1]);
-        out->deco_level |= (u16)((u8)(row->skill2_points + 10) << 8);
+        out->deco_level |= (u16)(((row->skill2_points + 10) & 0xFF) << 8);
     }
 }
 
@@ -11381,10 +11377,10 @@ u8 fn_8027FB84(u8 kind, u16 item_id, u8 level)
         row = (PlArmorLevelRec*)equip_armor_ex_rec_find(kind, item_id);
         switch (userdata_rank_band_get()) {
         case 0:
-            cap = row->stage_end[2];
+            cap = (u8)row->stage_end[2];
             break;
         case 1:
-            cap = row->stage_end[2];
+            cap = (u8)row->stage_end[2];
             break;
         case 2:
             if (slot->top_step != 0) {
@@ -11400,7 +11396,7 @@ u8 fn_8027FB84(u8 kind, u16 item_id, u8 level)
         }
     }
     if (cap != 0) {
-        cap--;
+        cap = cap - 1;
     }
     return cap;
 }
@@ -13914,7 +13910,8 @@ void pl_input_button_hold_count(_PLW* self, PlInput* in)
     s32 i;
     u16 buttons;
 
-    for (i = 0, mask = pl_input_button_masks; i < 8; i++) {
+    for (i = 0; i < 8; i++) {
+        mask = &pl_input_button_masks[i];
         switch (in->hold_state[i]) {
         case 0:
             in->hold_count[i] = 0;
@@ -14027,10 +14024,10 @@ void pl_input_refresh(_PLW* self, u32 value)
     PlayerPad* pad;
     s32 swung;
     s16 hold;
-    u16 pressed;
-    u16 pressed_prev;
-    u16 held;
-    u16 held_alt;
+    u32 pressed;
+    u32 pressed_prev;
+    u32 held;
+    u32 held_alt;
 
     Vec3 unused;
     move = (SysQuestMove*)get_move_work_adrs(0);

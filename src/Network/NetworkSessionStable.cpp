@@ -378,9 +378,9 @@ void NetworkSessionStable::move()
     s32 sendResult;
     s8 usable;
     s32 connectedCount;
-    s32 hostsOver;
     s32 hostsWarn;
     s32 subhostsOver;
+    s32 hostsOver;
     s32 subhostsWarn;
     s32 peers;
     s32 overhead;

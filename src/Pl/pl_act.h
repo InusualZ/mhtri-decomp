@@ -188,7 +188,7 @@ u8 pl_charge_stage_get(struct _PLW* plw);
 s32 pl_act_frame_get(struct _PLW* plw, u8 mode, s32 elapsed);
 void pl_impact_pos_get(struct _PLW* plw, nw4r::math::VEC3* out);
 
-s32 pl_attack_range_tier_get(struct _PLW* self);
+u8 pl_attack_range_tier_get(struct _PLW* self);
 void pl_motion_scratch_clear(struct _PLW* self);
 /* 0x8027E220 - whether the player holds an act its hit filter respects; the second parameter is never read. */
 u32 pl_act_held_ck(_PLW* self);

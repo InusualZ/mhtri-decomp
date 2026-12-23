@@ -18,11 +18,8 @@
  * RESIDUAL.
  *   * `quest_item_pair_copy_block`/`_row`: callee-saved colouring (target `rec`=r29, `flagged`=r30, `kind`=r31; ours
  *     `kind`=r29, `rec`=r30, `flagged`=r31), plus `quest_item_slot_find`'s mask/load scheduling.
- *   * `quest_item_slot_add` 99.91 % (432 B = target): the target compares `extsh r0,r3` without extending `result` itself
- *     (ours `extsh r3,r3`; a separate `s16 found`, a `(s16)result` test and a `(u16)` cast measured: same bytes or worse).
- *     Kept: `u32 result` (the unsigned `cmplwi r3,5` and the `extsh` temp), the `Q_ItemCount* slot` declaration inside
- *     the branch, `Q_ItemCount::num` as `s8`, the moving pointer, `(*rot)++` (the target stores the rotation byte before
- *     masking it; `*rot = *rot + 1` masked first) and `slot->num += (s8)count` (no `extsb` before the merged store).
+ *   * `quest_item_slot_add` is 100 % since `quest_item_slot_find` returns `s32` (raw r3 is `result`, retail extends only for the test:
+ *     `(s16)result == 0`); with an `s16` return the result itself was extended (`extsh r3,r3`, 99.91).
  *
  * SHAPES: the zone objects are defined after every function body under `#pragma pool_data off`, so the
  * `__sinit` loads each object's own address (pooled, MWCC addresses them from one `r30` section base); `quest_item_slots_use` is one `switch` with `default:` first and an inner `switch
@@ -245,7 +242,7 @@ void quest_item_pair_copy_cell(Q_ItemPair* dst, u16 id, s8 col) {
 }
 
 /* The count of the five-slot list's entry for `id`, or 0 when the list has none. */
-s16 quest_item_slot_find(Q_ItemCount* slots, u16 id) {
+s32 quest_item_slot_find(Q_ItemCount* slots, u16 id) {
     if (id == slots[0].id) {
         return (s8)slots[0].num;
     }
@@ -276,7 +273,7 @@ s32 quest_item_slot_add(Q_ItemCount* slots, u8* rot, u16 id, s16 count) {
         return 1;
     }
     result = quest_item_slot_find(slots, id);
-    if (result == 0) {
+    if ((s16)result == 0) {
         result = 5;
         Q_ItemCount* slot = slots;
 

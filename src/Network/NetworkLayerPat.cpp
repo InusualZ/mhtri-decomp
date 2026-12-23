@@ -56,8 +56,9 @@
  *    `a`/`b`, a block-local `b`, a block-local second-loop `a` and a local-free spelling all leave it r26);
  *  - `reflect`: the city-list rows reload `layerId`/`value_076` after each store in retail (12 B); ours has the loads in
  *    the IR and the backend CSE pass (`after-common-subexpression-elimination`, the first) drops them (a non-const row,
- *    `u8` closed/hidden flags, a shared `layer` local and `opt_pointer_analysis`/`opt_load_deletion` off change
- *    nothing). The callee-saved colouring is one apart (`data` r25/retail r26, `count` r26/r27): `regsim search`
+ *    `u8` closed/hidden flags, a shared `layer` local, a `PatLayerData` reference or pointer local in the loop and
+ *    `opt_pointer_analysis`/`opt_load_deletion` off change nothing; indexing `row[i]` measures lower). The
+ *    callee-saved colouring is one apart (`data` r25/retail r26, `count` r26/r27): `regsim search`
  *    reaches 19/23 webs only by naming the community loop's copied counter and reordering ~50 case locals, and a
  *    block-local counter alone costs 7.8 B. A second search also reaches 19/23 by naming the community session
  *    array base and reordering locals. In the community reply, retail addresses the entries at +4 and the sessions
@@ -5290,7 +5291,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
         const PatLayerData* layer = &info->layer_004;
         PatTagList* tags = (PatTagList*)&info->tags_244;
 
-        if (layer->layerId_054 == -1) {
+        if (info->layer_004.layerId_054 == -1) {
             applyLoginRecord((const NetLayerLoginRecord*)layer);
             unpackLayerSettings(&this->layerSettings_F03C, tags);
         }

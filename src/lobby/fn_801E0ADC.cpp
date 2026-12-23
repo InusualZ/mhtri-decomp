@@ -29,12 +29,11 @@
  *     operands does not move it (regsim: colouring exact).
  *   - `lb_eqshop_goods_draw` indexes `lb_eqshop_goods_row_lsp[i]` (a stepped pointer reorders the loop increments); its two
  *     part records sit 4 B lower than retail's (a 4 B gap before them; nested declarations and reorders measure worse).
- *   - register colouring only: lb_eqshop_armor_page_build,
- *     lb_title_frame_draw, and
+ *   - register colouring only: lb_title_frame_draw and
  *     lb_eqshop_goods_screen_draw (the stats page's mode argument).
- *   - lb_eqshop_weapon_step: the `userdata_equip_mask_get` result is held in a `u8 mask` local (retail recomputes the goods
- *     row after the call; an inline call argument keeps the row in r29 and a u32/s32 local narrows it early); what remains
- *     is the r0/r3 colouring of the mask and the row temporary (mask in r5 in retail).
+ *   - lb_eqshop_weapon_step matches: the goods row is a `const LbShopGoods*` local formed after the `u8 mask` call, so
+ *     the mask keeps r5 and the row temporary r0/r4 (the same cursor index as an inline argument, a u32/s32 mask or a
+ *     repeated `goods_0x134[...]` expression each measured worse).
  *   flipcheck: `.data`/`.sdata`/`.sbss` claimed, not emitted, `.sdata2` emitted in source order (not retail's); `.text`/
  *   extab/extabindex short of the claim.  The trade tables (0x805BA660-0x805BA750) are an unclaimed hole read by this
  *   unit and lobby/fn_801E7530 (src/unsplit/lb_trade_rows.h, request #8).  LbShopListTmpl is the 0x14 template
@@ -2257,9 +2256,10 @@ void lb_eqshop_armor_page_build(LbEquipShopWork* self, s16 page)
     lb_eqshop_goods_clear(self, page);
     kind = lb_eqshop_armor_kinds[self->category_list_0x044.cursor_0x00];
     self->kind_0x064 = kind;
-    need = 1;
     if (kind == 0xB) {
         need = 3;
+    } else {
+        need = 1;
     }
     table = (LbIdRow6*)lb_eqshop_armor_tables[self->category_list_0x044.cursor_0x00];
     n = 0;
@@ -2578,8 +2578,8 @@ s32 lb_eqshop_weapon_step(LbEquipShopWork* self)
                 if (self->goods_0x134[self->cursor_0x0EC].flags_0x00 == 0) {
                     self->pick_0x0F6 = self->cursor_0x0EC;
                     u8 mask = userdata_equip_mask_get((struct Q_UserData*)lobby_world_block);
-                    if (lb_equip_flags_ck(self->goods_0x134[self->cursor_0x0EC].kind_0x01,
-                                          self->goods_0x134[self->cursor_0x0EC].id_0x02, mask) == 1) {
+                    const LbShopGoods* good = &self->goods_0x134[self->cursor_0x0EC];
+                    if (lb_equip_flags_ck(good->kind_0x01, good->id_0x02, mask) == 1) {
                         self->step_0x001 = 1;
                     } else {
                         self->step_0x001 = 3;

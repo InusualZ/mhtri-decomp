@@ -61,3 +61,15 @@ u16 t = flag_wide();    s->f = t;  s->g = t + 1;    /* clrlwi before the add    
 `return` mask, raw `sth` for both stores, and the mask on the arithmetic use. (Stage-3's first demo only
 showed the return position and reported the store form as not reproduced; the store is indeed raw either way,
 and the idea's text now says so.)
+
+**A cast at one caller is evidence.** `pl_attack_range_tier_get` was declared `s32`, and one caller reached it through a function-pointer
+cast to a `u8` return type. Declaring it `u8` removed the cast and closed another caller (Pl/pl_act `pl_sharpness_add`, 98.99 -> 100 %).
+
+**A parameter too wide.** `em_team_member_claim(u32 team, u32 state_sub)` stored the masked copy that a compare had hoisted; retail
+stores the raw register. Its callers pass the area byte, and `u8 state_sub` closes it (enemy/em_common, 99.91 -> 100 %).
+**The test narrows, not the result.** `quest_item_slot_add` (quest/quest_item_slot, 99.91 -> 100 %): `quest_item_slot_find` returns
+`s32` and the caller tests `(s16)result == 0`. An `s16` return type extends the result itself.
+
+**A prototype with the wrong buffers.** `lb_pane_draw` (lobby/lb_pane_ui) had a frame 0x20 bytes short: `lb_kakou_icon_build` was declared
+with one buffer. Its definition takes `(_EQUIP*, s32, _EQUIP*, s32*)` and returns `u16`; with that prototype the caller reserves both
+buffers (97.66 -> 98.73 %).

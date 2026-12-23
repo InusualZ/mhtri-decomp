@@ -25,17 +25,17 @@
  *   offsets into `work` (a `page++` pointer measures the same, a counted loop is unrolled by two: 94.9 %, 208 B; with `page++` in the loop header 96.0 %: the first compare is
  *   folded and the pointer is advanced after it).
  * RESIDUALS. Every row is written; 11 rows are short of 100:
- *   - lb_barter_step: the tab switch is on `(u32)tab` (retail's unsigned range test; ours then tests case 2 with `cmplwi`
- *     where retail has a signed `cmpwi 2`); the tab count is `ok == 0 ? 2 : 3` in a local (retail's `neg`+`addi`, one call
- *     before `lb_cmd_repeat_get`); the ready byte stored from `lb_barter_settle_ok_ck` keeps its `clrlwi` before the `stb`
- *     (peephole off; a `u8` return type closes the row but adds a `clrlwi` to lb_barter_tabs_draw's caller, an `s32`/`u8`
- *     `now` local and `(u8)` casts measure lower);
+ *   - lb_barter_step: one compare short: retail tests case 2 of the tab switch with a signed `cmpwi 2` after the unsigned
+ *     `0..1` range test (ours `cmplwi`, the switch is on `(u32)tab`; a plain, `(u16)`, enum or conditional selector
+ *     measures lower, and only an `if`/`goto` pair gives retail's compares);
  *   - lb_kujira_day_step, lb_barter_stock_add, lb_barter_page_fill, lb_barter_price_scale, lb_barter_refs_kind_build,
  *     lb_barter_settle, lb_barter_open: register colouring or operand order only;
  *   MWCC emits the `__sinit` at the end of `.text` where retail has it at 0x802FF180 (the end of the em023 TU).
  *   flipcheck: `.rodata`/`.data`/`.sdata`/`.sdata2` claimed, not emitted (reached through `extern` declarations: one
  *   source cannot lay the TUs' pools out in retail order); `.text` order differs at the `__sinit`.
  * SHAPES. `lb_barter_page_fill_kind` steps `ref`, `out`, `i` in that order in the `for` header (retail's increment order).
+ * SHAPES. `lb_barter_settle_ok_ck` returns `bool`, `ready_0x058` is a `bool` and `lb_barter_step` keeps the old value in a
+ *   `bool`: retail stores the call result unmasked and `lb_barter_tabs_draw` tests it unmasked (a `u8` return masks both).
  * SHAPES. The six id-table predicates take a `u32` and narrow it in a temporary.  The eft036 steps keep the
  *   dispatcher's `_ENEMY_WORK*` parameter and view it as the `_EFT` it is.  `light_point_scale_set` takes its float
  *   before the flag byte, and the two `lb_npc_talk_ok_*` results are compared unsigned.  In em023 a one-value test
@@ -3036,7 +3036,7 @@ void lb_barter_reset(LbBarterWork* work) {
 }
 
 /* Whether the trade can be settled: something is taken and the payment covers it. */
-u32 lb_barter_settle_ok_ck(LbBarterWork* work) {
+bool lb_barter_settle_ok_ck(LbBarterWork* work) {
     u16 get = lb_barter_cart_total(work, work->get_0x784);
     u16 pay = lb_barter_cart_total(work, work->pay_0x7D4);
 
@@ -3206,7 +3206,7 @@ void lb_barter_restart(LbBarterWork* work, u8* mask) {
 s32 lb_barter_step(LbBarterWork* work, u8* mask) {
     s32 result = 0;
     s32 sel = work->cart_row_0x038 + work->cart_col_0x03A * 5;
-    u8 ready;
+    bool ready;
     LbBarterCartRow* cart;
 
     work->frames_0x054++;

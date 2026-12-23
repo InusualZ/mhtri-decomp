@@ -30,10 +30,13 @@
  *  - a byte prompt index retail re-extends with `extsb` at its compare and at `get_menu_msg`, with its `li` scheduled
  *    after the compare (`menu_equip_panel_draw`, `menu_page02_draw`); our extsb dies in constant propagation (dump
  *    05) because every def is a constant, and `s32`/`char` prompts and ternaries (branchless) measured worse;
+ *    `menu_equip_panel_draw` keeps its prompt as `u8 prompt = 0xFF` read through `(s8)` casts: the `extsb` survives and the
+ *    size matches (592 B, 96.18 -> 97.22 %); what is left is retail's `li r26,-1` against our `li r26,0xff` and the `li` of
+ *    cases 2 and 5 scheduled before the compare;
  *    `menu_page02_draw` keeps its prompt as an `s32` read through `(s8)` casts and lets case 10 fall into the
  *    default `return` (retail's one shared epilogue branch); its remaining gap is the `li` of case 5's prompt
  *    scheduled before the compare and the extra `extsb` at the `get_menu_msg` argument;
- *   flipcheck: the four rows above (`menu_equip_panel_draw` 4 bytes short); foreign names `se_combo_mix_req`,
+ *   flipcheck: the four rows above; foreign names `se_combo_mix_req`,
  *   `se_combo_result_req`, `menu_combo_list_step` wait for the registry batch.
  */
 
@@ -427,7 +430,7 @@ extern "C" void menu_equip_panel_draw(MenuSel* self) {
     s32 flags = 4;
     u8 result = 0;
     s32 confirm = 0;
-    s8 prompt = -1;
+    u8 prompt = 0xFF;
     _mh_ivec2_ pos;
 
     if (self->value_0x19E & 4) {
@@ -480,11 +483,11 @@ extern "C" void menu_equip_panel_draw(MenuSel* self) {
     if (result != 0) {
         menu_sel_cursor_result_draw(cur, menu_equip_result_lsp_ids);
     }
-    if (prompt >= 0) {
+    if ((s8)prompt >= 0) {
         get_lsp_data(0x2DC, &pos);
         draw_window_frame_preset(pos.x, pos.y, 0);
         font_set_size(0x10, 0x10);
-        font_print_ex(pos.x + 0x18, pos.y + 0x10, 0, (s8*)get_menu_msg(0x26, prompt));
+        font_print_ex(pos.x + 0x18, pos.y + 0x10, 0, (s8*)get_menu_msg(0x26, (s8)prompt));
     }
     if (confirm != 0) {
         menu_sel_cursor_confirm_draw(cur, self->flag_0x18C, 0x3F0);

@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (374)
+## Ideas that work (383)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -378,11 +378,20 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 389 | [Frame slots exchanged between a named local and a call result: take the result by const reference so it stays a temporary](389-frame-slots-exchanged-between.md) | works | source-shape, allocator | Only two stack offsets differ: a small object returned by value and another local have each other's slot |
 | 390 | [One struct local whose fields go to separate out-pointers is really separate locals](390-one-struct-local-whose.md) | works | source-shape, allocator | Every stack offset around one call with several out-pointers is off by the same few bytes |
 | 391 | [A nested argument expression starts after the other arguments' narrowing: do its first step in a statement](391-nested-argument-expression-starts.md) | works | source-shape | `f(id, -(-x))`-like arguments: retail has the first `neg`/`extsh` ahead of the `clrlwi` of another argument, ours after it |
-| 392 | [Reuse the selected alpha when scaling a material argument](392-reuse-scaled-alpha.md) | works | source-shape, allocator, pragma | The body alpha starts in r3 and reaches the call in r9 while retail keeps it in r9 throughout. |
-| 393 | [Check the callee's output size when stack offsets diverge](393-check-output-record-size.md) | works | source-shape, measurement | Several locals move by eight bytes and the stack frame is sixteen bytes short despite equal instruction counts. |
-| 394 | [Compare register order across repeated colour calculations](394-compare-repeated-channel-groups.md) | works | allocator, source-shape | One inline helper matches the first colour calculation but assigns the wrong registers in later copies. |
-| 395 | [Separate load order from comparison order in a short-circuit test](395-separate-load-and-comparison-order.md) | works | source-shape, allocator | Two floats load in the right order but fcmpu takes the opposite operands. Reversing the equality also reverses the loads. |
-| 396 | [Check loop entry when hoisted instructions appear in the wrong order](396-loop-preheader-order.md) | works | source-shape, tooling | Two callback addresses and a constant load use the right registers but appear in a different order before a fixed-count loop. |
+| 392 | [Retail sign-extends a byte whose definitions are all constants: keep it as u8 and read it through (s8) casts](392-retail-sign-extends-a.md) | works | source-shape | Retail has `extsb` before a compare and before a call; ours has neither, and the function is 4 to 8 bytes short |
+| 393 | [A run of alternating constant stores into two tables is an unrolled loop: the constant is loaded before the bases](393-run-of-alternating-constant.md) | works | source-shape | Sixteen `stb` of zero into two tables in turn match, but retail loads the zero before the first table address |
+| 394 | [The counter's li comes after the bound's load: read the bound into a local before the for](394-counters-li-comes-after.md) | works | source-shape | `li i,0` stands before the load of the loop bound in ours and after it in retail |
+| 395 | [Retail narrows a value and masks it again: give the cast and the mask a statement each](395-retail-narrows-a-value.md) | works | source-shape | Retail has `clrlwi r0,r3,16` and then `rlwinm`; ours has only the `rlwinm`, or an `extsh` |
+| 396 | [The sign extension of an s8 field in a byte sum is missing: mask the sum with 0xFF instead of casting it to u8](396-sign-extension-of-an.md) | works | source-shape | Retail has `lbz; extsb; addi; clrlwi`, ours has no `extsb` |
+| 397 | [One local reused for the phases of a function takes the top saved register: give each phase its own local](397-one-local-reused-for.md) | works | source-shape, allocator | The parameters sit one saved register too low, and a size or a count holds the highest one |
+| 398 | [Retail masks a u8 local again before a late test: read the u8 field through an explicit (u8) cast](398-retail-masks-a-u8.md) | works | source-shape | Retail has a `clrlwi` of a local that came from a `u8` field, just before a compare or a loop; ours uses the local directly |
+| 399 | [A call result compared and stored raw, never narrowed, is a bool: give the callee, the local and the field bool](399-call-result-compared-and.md) | works | source-shape | Ours narrows a call result with `clrlwi` or `extsb` before a compare or a byte store; retail uses `r3` as it is |
+| 400 | [Retail reloads a colour word before each FIFO store: pass the colour by non-const reference](400-retail-reloads-a-colour.md) | works | source-shape | Retail loads a colour word again before each store to the GX FIFO; ours loads it once |
+| 401 | [Reuse the selected alpha when scaling a material argument](401-reuse-scaled-alpha.md) | works | source-shape, allocator, pragma | The body alpha starts in r3 and reaches the call in r9 while retail keeps it in r9 throughout. |
+| 402 | [Check the callee's output size when stack offsets diverge](402-check-output-record-size.md) | works | source-shape, measurement | Several locals move by eight bytes and the stack frame is sixteen bytes short despite equal instruction counts. |
+| 403 | [Compare register order across repeated colour calculations](403-compare-repeated-channel-groups.md) | works | allocator, source-shape | One inline helper matches the first colour calculation but assigns the wrong registers in later copies. |
+| 404 | [Separate load order from comparison order in a short-circuit test](404-separate-load-and-comparison-order.md) | works | source-shape, allocator | Two floats load in the right order but fcmpu takes the opposite operands. Reversing the equality also reverses the loads. |
+| 405 | [Check loop entry when hoisted instructions appear in the wrong order](405-loop-preheader-order.md) | works | source-shape, tooling | Two callback addresses and a constant load use the right registers but appear in a different order before a fixed-count loop. |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

@@ -49,7 +49,8 @@
  *   covers and this object does not emit (24 B and 3 B).
  * RESIDUALS. HkbCellphoneInput::onPaneEvent (0x8053E968): the register allocator swaps name/backward (r27/r28 vs ours
  *   r28/r30) and the counter/base pairs of the inlined findKey loops; no declaration-order or helper-signature
- *   variant moved it.
+ *   variant moved it (also measured: `backward` read at its two uses -24 B, declared after `findAction` -12 B, `bool`/`s32`
+ *   -12/0, `name` ahead of the `locked` test -16 B, a const or absent `event` local 0).
  * SHAPES. Separate key and tag counters and button locals, with an indexed key group reload, match retail's
  *   allocation through the key loop and the tag counter updates.
  * RESIDUALS. HkbCellphoneKeypad::create (0x8053F7BC): six register operands differ because the tag group snapshot

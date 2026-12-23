@@ -8,8 +8,9 @@
  * RESIDUALS. Every row is written; 2 partial rows.
  *  - `fn_801B4694`: register colouring of the loop index and the narrowed kind (retail compares
  *    `cmplw kind, code`, ours the operands swapped);
- *  - `fn_801B63E8`: retail narrows the chosen motion with `clrlwi r4,r4,16` after the select; a `u16`/`u32`/`s32`
- *    local, a `(u16)` cast and the if-form do not reproduce it.
+ *  - `fn_801B63E8`: retail narrows the chosen motion with `clrlwi r4,r4,16` after the select. `em_mot_set` declared with a
+ *    `u16 motion` and an if/else into a `u16` local give 100 %, but then `em_act_arm_mot_mode` (enemy/em_act_step)
+ *    narrows where retail does not (100 -> 98.95); no local form closes this row under the `s32` declaration.
  *   flipcheck: `.ctors`/`.rodata`/`.sdata`/`.sdata2` claimed, not emitted; `.data`/`.text` short of the claim.
  * SHAPES. `fn_801B4458` steps the seat pointer in the `for` increment (`i++, list++`), which orders `i++` before it as retail does, and
  *   keeps the callee's count in a `u32` local narrowed in the loop test (`i < (u8)n`), which puts retail's `clrlwi` after the list load.

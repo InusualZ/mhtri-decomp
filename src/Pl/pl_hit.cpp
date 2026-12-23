@@ -42,7 +42,6 @@
  *    loop counts and indices to r28/r27 instead of r27/r26;
  *  - `hit_life_update`: retail reads the second motion pair through a `+4` base register (an unrolled four-entry loop
  *    over a `u16[4]` view, inline or not, measures worse);
- *  - `hit_damage_npc`: retail loads the 80.0 pool constant before the defence field in `damage * def / (def + 80)`;
  *  - `hit_damage_em`: register permutation across its 14 callee-saved locals, and the two `u8` rate conversions take
  *    each other's stack slot;
  *  - data: `.data`/`.bss` byte-identical; `.sdata`/`.sdata2` differ only by the target's tail padding.
@@ -54,7 +53,7 @@
  *   `hit_registry_update`'s enemy kind test is a `switch` (its 0xA/0xB case becomes the `subi`+`cmplwi` range test) and
  *   reads the NPC through a local pointer; the sound levels go through an `if`/`else if` chain into an `s32` local;
  *   `pl_elem_resist_get` lists `default:` first; `hit_id_list_absent_ck` is one 20-entry loop reading each entry into a
- *   local; `hit_owner_reaction_set` takes the reaction into an `s16`; NPC defence uses the inline `hit_defense_apply`.
+ *   local; `hit_owner_reaction_set` takes the reaction into an `s16`; `hit_damage_npc` names the 80.0 base and the defence in locals (retail loads the constant first).
  * SHAPES. `hit_damage_pl` keeps separate damage and resistance scales and names the raw damage and defence
  *   denominator inputs to reproduce retail's float load order and registers. Subtracting resistance in place
  *   from the selected `s16` element level keeps a single `extsh` for the absolute-value comparison.
@@ -792,12 +791,6 @@ extern "C" s16 pl_elem_resist_get(_PLW* plw, u16 elem)
     return resist;
 }
 
-/* Returns `damage` less the share `defense` absorbs, `defense / (defense + 80)`. */
-static inline f32 hit_defense_apply(f32 damage, f32 defense)
-{
-    return damage - (damage * defense) / (defense + 80.0f);
-}
-
 #pragma push
 #pragma opt_propagation off
 
@@ -1381,6 +1374,8 @@ extern "C" void hit_damage_npc(_AINPC_W* npc, _HIT_W* hit, nw4r::math::VEC3* con
 {
     u32 rot[3];
     s32 blocked;
+    f32 defense;
+    f32 def_base;
     f32 damage;
     s16 amount;
 
@@ -1422,7 +1417,9 @@ extern "C" void hit_damage_npc(_AINPC_W* npc, _HIT_W* hit, nw4r::math::VEC3* con
     }
     npc->field_0x216 = 1;
     damage = hit->life_0x40;
-    damage = hit_defense_apply(damage, npc->field_0x208);
+    def_base = 80.0f;
+    defense = npc->field_0x208;
+    damage = damage - (damage * defense) / (defense + def_base);
     if (hit->attack_kind_0x32 == 1) {
         damage = 0.0f;
         blocked = 1;

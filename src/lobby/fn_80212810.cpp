@@ -14,8 +14,11 @@
  *   `equip_sell_price_get`, and the data `lb_*_ids`/`lb_*_tbl`/`lb_*_layout` (each named for the sprites or values it
  *   holds and the function that reads it).  The foreign names this unit proposed are in the name registry.
  * RESIDUALS.
- *   - `lb_scroll_rows_build`: retail stores `right_rows_0x1D[2]`/`[3]` of the group-2 rows through index registers
- *     (`li r3,2` + `add`); row-indexed spellings fold to constant offsets.  The rest is register colouring.
+ *   - `lb_scroll_rows_build` (99.01 %): retail stores `right_rows_0x1D[2]`/`[3]` of the group-2 rows through index
+ *     registers (`li r3,2` + `add`; row-indexed, `row + n` and `row++` spellings fold to constant offsets), reloads
+ *     `base_0x5C.kind` between the two decoration-count tests (ours reuses r0; `> 0`, a `switch`, `(&base_0x5C)->kind`
+ *     measure equal), and colours `cmp_only`/`row`/`right_decos` r29/r27,r31/r30 where ours has r31/r30/r29 (no
+ *     declaration order improves it).
  *   - `.data` is 4 bytes long: MWCC 8-aligns the 64-byte `lb_equip_kind_rank_tbl` (any object whose size is a multiple of
  *     8) where retail has it 4-aligned at +0x44, so every later table sits 4 bytes late; an `s32[16]`, a struct array,
  *     a struct wrapper, an unsized array, `__attribute__((aligned(4)))` and a function-local static all align it to 8.
@@ -29,7 +32,9 @@
  *   - `lb_sprite_pulse_draw`, `lb_count_window_draw`: `mullw` operand order; both source orders give ours.
  *   - `lb_seisan_row_flags_get`: retail joins the blade and gun unlock bytes in r0 and narrows once (`clrlwi` before the
  *     `extsh` argument), ours loads each arm into r4 (a ternary, a u32 local and `(u8)` casts give ours); the record pointer
- *     takes r28 where retail has r29.
+ *     takes r28 where retail has r29.  The non-gun arm steps `row += idx` from the table word (retail's `lwzx r29; add r29`,
+ *     99.02 -> 99.10); the gun arm still loads into r3 first (`row += idx` on a `LbSmithGunRow*` local, casts and a cast `+ idx`
+ *     measure equal or lower, 97.7 at best after a declaration hill).
  *   - register colouring or scheduling only: `lb_list_draw_ex`, `lb_item_window_draw`, `lb_seisan_row_flags_get`, `lb_kakou_weapon_flags_get`,
  *     `lb_kakou_icon_build`, `lb_gun_recipe_material_flags_get`,
  *     `lb_kakou_source_draw`.
@@ -50,6 +55,8 @@
  *   previous row taken before the `-1` test (the row walkers); flags built with `|=` from a zeroed byte; a kept `bool`
  *   for the values passed to `GetMenuFontColor`; a `continue`/`break` switch instead of retail's goto-shaped material
  *   filter (lb_seisan_materials_get).
+ * SHAPES. `lb_scroll_rows_build` writes the group-2 rows as `rows[row++]` from `row = 1` (99.01, 98.83 with constant
+ *   indexes; the closing `row = 4` is measured too).
  * SHAPES. `lb_text_center_print` sums the centre as `(spr.width >> 1) + (ofs->x + spr.pos.x)` (width, offset, position: retail's
  *   load order; the other orderings of the three terms measured lower), 93.06 -> 100.
  * SHAPES. lb_seisan_row_flags_get: `cond` is a `u16` (it holds the u8 unlock byte of the blade or gun row, passed on to
@@ -58,6 +65,7 @@
  *   order `row`, `i`.
  */
 #include "types.h"
+#include "lobby/lb_kakou_icon_build.h"
 
 #pragma peephole off
 #pragma pool_data off
@@ -945,7 +953,8 @@ u16 lb_seisan_row_flags_get(u16 kind, u16 idx, u8 level)
         locked = row->kind_0x00;
         item = row->item_0x02;
     } else {
-        row = &((LbSmithRow*)seisan_data[kind])[idx];
+        row = (LbSmithRow*)seisan_data[kind];
+        row += idx;
         locked = row->kind_0x00;
         item = row->item_0x02;
         if ((u8)equip_kind_table_class(kind) == 0) {
@@ -1292,10 +1301,10 @@ u16 lb_kakou_weapon_flags_get(u8 kind, u16 idx, _EQUIP* equip)
 
 /* 0x802142D8 (0x2CC): builds the upgrade results of the box piece `equip` into `out` (four records) and their prices
  * into `prices`; returns the refusal state (1 no upgrade, 2 a gun part, 4 a gunner piece, 8 no path, 0x40 the cap). */
-s32 lb_kakou_icon_build(_EQUIP* equip, s32 wearer, _EQUIP* out, s32* prices)
+u16 lb_kakou_icon_build(_EQUIP* equip, s32 wearer, _EQUIP* out, s32* prices)
 {
     Q_UserData* user;
-    s32 state;
+    u16 state;
     s32 i;
     _EQUIP* rec;
     s32* price;
@@ -3702,22 +3711,23 @@ void lb_scroll_rows_build(LbScrollWork* self)
             row = 1;
             if (self->left_group_0x11 == 2 || self->right_group_0x12 == 2) {
                 if (self->left_group_0x11 == 2) {
-                    self->left_rows_0x13[1] = 7;
-                    self->left_rows_0x13[2] = 8;
-                    self->left_rows_0x13[3] = 9;
+                    self->left_rows_0x13[row++] = 7;
+                    self->left_rows_0x13[row++] = 8;
+                    self->left_rows_0x13[row++] = 9;
                 } else {
-                    self->left_rows_0x13[1] = 17;
-                    self->left_rows_0x13[2] = 17;
-                    self->left_rows_0x13[3] = 17;
+                    self->left_rows_0x13[row++] = 17;
+                    self->left_rows_0x13[row++] = 17;
+                    self->left_rows_0x13[row++] = 17;
                 }
+                row = 1;
                 if (self->right_group_0x12 == 2) {
-                    self->right_rows_0x1D[1] = 7;
-                    self->right_rows_0x1D[2] = 8;
-                    self->right_rows_0x1D[3] = 9;
+                    self->right_rows_0x1D[row++] = 7;
+                    self->right_rows_0x1D[row++] = 8;
+                    self->right_rows_0x1D[row++] = 9;
                 } else {
-                    self->right_rows_0x1D[1] = 17;
-                    self->right_rows_0x1D[2] = 17;
-                    self->right_rows_0x1D[3] = 17;
+                    self->right_rows_0x1D[row++] = 17;
+                    self->right_rows_0x1D[row++] = 17;
+                    self->right_rows_0x1D[row++] = 17;
                 }
                 row = 4;
             }

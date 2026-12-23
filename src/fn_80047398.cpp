@@ -13,13 +13,14 @@
  * SHAPES. `FaceWork* work = &face_work` at function entry where retail hoists the base before the first branch; the
  *   loaders index `tex[ctx]` (a direct `tex[N]` is CSE'd with the NULL check, retail reloads it); `face_work_init` sets
  *   the two face-file buffers in a 2-trip loop (written out, the constants fold and the function grows 20 bytes);
- *   `face_draw`'s quad UVs come from float locals (`base`/`span`), not literals, so the `fadds` survive.
+ *   `face_draw`'s quad UVs come from float locals (`base`/`span`), not literals, so the `fadds` survive, and the makeup quad's
+ *   extents are `du`/`dv` locals (puts 0.125 in retail's f27).
  * NAMES. No `__FILE__` string and no runtime-dump name reach the range, so the file keeps the map's stem.  GUESS (from
  *   each body and its callers): every `face_*` row, `face_buf_size_get`, `face_no_tbl`/`face_no_m`/`face_no_f`,
  *   `faceGX*` (the SDK's `GXPosition2s16`/`GXColor4u8`/`GXTexCoord2f32`/`GXEnd`/`GXSetTexCoordGen` emitted out of
  *   line, named in the `dbgGX*`/`fntGX*` scheme), `m_face_file_tbl`/`f_face_file_tbl`/`skin_file_tbl` (draw_shape's).
- * RESIDUALS. Register allocation only: `face_draw` (f28/f29/f27 hold 1.0/0.25/0.125 in retail, ours 1.0 in f29;
- *   the makeup block re-derives `work + i` through r4 where retail reads r27); `face_tex_bind` (the second loop's
+ * RESIDUALS. Register allocation only: `face_draw` (retail keeps 1.0 in f28 and 0.25 in f29, ours swapped; the makeup
+ *   block re-derives `work + i` through r4 where retail reads r27); `face_tex_bind` (the second loop's
  *   texobj pointer takes r26 where retail reuses r28).
  * FLAGS. `face_draw` and `face_buf_reset` take a scoped `#pragma optimization_level 4` (same size).
  */
@@ -440,6 +441,8 @@ void face_draw(void)
     f32 span;
     f32 s;
     f32 t;
+    f32 du;
+    f32 dv;
 
     if (face_work.bound == 1) {
         for (i = 0; i < 10; i++) {
@@ -497,7 +500,9 @@ void face_draw(void)
             t = (f32)(work->makeup[i] / 4 * 16 + work->select[i] * 64) / 128.0f;
             GXLoadTexObj(&work->texobj[8], 0);
             GXSetBlendMode(1, 1, 0, 0);
-            face_quad_draw(352, 112, 32, 16, 255, s, t, 0.25f, 0.125f);
+            du = 0.25f;
+            dv = 0.125f;
+            face_quad_draw(352, 112, 32, 16, 255, s, t, du, dv);
 
             GXDrawDone();
             GXSetTexCopySrc(0, 0, 128, 128);

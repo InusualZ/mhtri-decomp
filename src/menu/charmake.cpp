@@ -14,11 +14,16 @@
  *   entry points' `charmake` stem).  GUESS (from each body and its callers): `charmake_*`, `demo_equip_*`, the types
  *   `CharmakeWork`, `DemoEquipSet`, and every foreign name this file spells from the name registry.
  * RESIDUALS.
- *  - `charmake_move`: retail range-checks the palette cursor on the raw byte (`cmplwi`, `subi`+`clrlwi`+`cmplwi`) and
- *    sign-extends only for the `== 12` case; MWCC sign-extends once before both switches' compares.
+ *  - `charmake_move` (99.37 %): retail sign-extends the palette cursor again for the `== 12` case of both palette
+ *    switches (`extsb r0,r3; cmpwi`) and narrows the `- 9` range test (`subi; clrlwi 24`); with the `u8` field ours
+ *    compares the raw byte.  A `s8` field, `(s8)`/`(char)`/`(u32)` switch operands and `s8`/`s32` cursor locals all
+ *    measure lower (they extend before the first range test).
  *  - `charmake_move` compares `lb_cursor_box_step`'s result unsigned (`cmplwi`) while `lobby/lb_pane_ui.cpp` declares
  *    it `s32`, so the call site casts it to `u32`; `charmake_value_step` takes the pressed buttons it never reads (every
  *    call passes them in r4).
+ * SHAPES. `charmake_move`: `palette_cursor` is a `u8` read as `(s8)` where its sign matters (the range tests use
+ *   the raw byte), and `charmake_color_pick` takes it as `s8` (retail passes the `extsb` result with no
+ *   mask while the callee narrows; row 98.91 -> 99.37).
  */
 
 #include "types.h"
@@ -200,7 +205,7 @@ typedef struct CharmakeWork {
     /* +0x028 */ s8 voice_sample;           /* the next sample the voice row plays */
     /* +0x029 */ u8 pad_0x029[3];
     /* +0x02C */ u32 voice_handle;          /* the sample playing (0: none) */
-    /* +0x030 */ s8 palette_cursor;         /* the colour palette's cell (12: custom) */
+    /* +0x030 */ u8 palette_cursor;         /* the colour palette's cell (12: custom) */
     /* +0x031 */ u8 palette_custom;         /* 1 while the custom colour box is open */
     /* +0x032 */ s16 custom_x;              /* the custom colour box's cursor */
     /* +0x034 */ s16 custom_y;
@@ -329,7 +334,7 @@ nw4r::math::VEC3 charmake_light_dirs[4] = {
 };
 
 /* 0x80443554 (0x4C): picks palette cell `index` of colour kind `kind` (1 the inner wear, else the hair). */
-static void charmake_color_pick(u8 kind, u8 index, u32* rgba, s16* x, s16* y) {
+static void charmake_color_pick(u8 kind, s8 index, u32* rgba, s16* x, s16* y) {
     u16 id;
 
     if (kind == 1) {
@@ -935,13 +940,13 @@ static inline void charmake_palette_step(CharmakeWork* work, u16 pressed, u16 bu
         } else if (pressed & 8) {
             sysSE_req(3);
             work->palette_cursor++;
-            if (work->palette_cursor > 12) {
+            if ((s8)work->palette_cursor > 12) {
                 work->palette_cursor = 0;
             }
         } else if (pressed & 4) {
             sysSE_req(3);
             work->palette_cursor--;
-            if (work->palette_cursor < 0) {
+            if ((s8)work->palette_cursor < 0) {
                 work->palette_cursor = 12;
             }
         } else if (pressed & 1) {
@@ -976,8 +981,8 @@ static inline void charmake_palette_step(CharmakeWork* work, u16 pressed, u16 bu
             }
         } else if (pressed & 0x10) {
             titleSE_req(4);
-            if (work->palette_cursor < 12) {
-                charmake_color_pick(kind, work->palette_cursor, color, &work->custom_x, &work->custom_y);
+            if ((s8)work->palette_cursor < 12) {
+                charmake_color_pick(kind, (s8)work->palette_cursor, color, &work->custom_x, &work->custom_y);
                 rgb[0] = (*color & 0xFF000000) >> 24;
                 rgb[1] = (*color & 0xFF0000) >> 16;
                 rgb[2] = (*color & 0xFF00) >> 8;

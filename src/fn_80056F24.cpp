@@ -27,11 +27,7 @@
  *   no `.sdata2` of its own (target-extra 0x58 B) until the seam is redrawn and each TU emits its own pool.
  * RESIDUALS. `glare_filter_capture`'s unsigned-to-float conversion constant comes from our pool, not the
  *   target's `glare_f64_u32_bias` (a relocation name difference only).
- * RESIDUALS. `screen_tex_draw`: retail extends the quad width/height once into a
- *   register reused by the later `screen_gx_position2s16` calls; ours extends at each call (s16/s32 locals,
- *   s16/s32 writer parameters, inline writers all measured the same).  `screen_capture_draw` takes `s32 w`/`s32 h`
- *   from the float size and extends them into `s16 w16`/`h16` right before their first use, which reproduces the
- *   single extension; what is left is register numbering (the state pointer is r28 where retail has r30).
+ * RESIDUALS. `screen_capture_draw`: the state pointer is r28 where retail has r30 (register numbering only).
  * SHAPES. glare_filter_capture loads its projection dimensions from the capture_size_get result at sp+0x18.
  * RESIDUALS. `glare_filter_capture`: the same lazy `extsh` of `width`/`height` inside the halving loop.
  * RESIDUALS. `filter_panel_draw`: retail's frame is 0x10 B larger and its two strips use disjoint saved
@@ -41,7 +37,7 @@
  *            divergence insn 6: retail `addi r6, r3, fade_work@l` vs ours `addi r3, r3, fade_work@l`
  * SHAPES. `filter_panel_upper_set`/`_lower_set` compute the half height in a local before scaling (retail's
  *            `fmuls` operand order).
- * SHAPES. screen_tex_draw: `h` is u16 (the (s16) screen height, 0..480, passed to an s16 parameter).
+ * SHAPES. `screen_tex_draw` and `screen_capture_draw` take the quad size as `s32 w`/`h` (the float's raw conversion) and extend it into `s16 w16`/`h16` right before its first use: retail extends once, in place, and reuses it.
  * SHAPES. `filter_panel_draw` takes the hill-climbed declaration order.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: filter_panel_draw: scope 0 order
  *   `c5`, `c4`, `c3`, `c2`, `c1`, `c0`, `upper`, `width`, `mid`; scope 5 order `lower_width`, `lower`, `bottom`,
@@ -1145,8 +1141,10 @@ void screen_tex_draw(u8 dim) {
     Mtx44 proj;
     Mtx view;
     u8 shade;
-    s16 w;
-    u16 h;
+    s32 w;
+    s32 h;
+    s16 w16;
+    s16 h16;
     GameDrawState* s = &lbl_8066ACF8;
 
     if (s->screen_tex != NULL) {
@@ -1179,19 +1177,21 @@ void screen_tex_draw(u8 dim) {
         GXSetVtxAttrFmt(0, 11, 1, 5, 0);
         GXSetVtxAttrFmt(0, 13, 1, 4, 0);
         GXSetBlendMode(1, 1, 0, 0);
-        w = (s16)s->screen_size.x;
-        h = (s16)s->screen_size.y;
+        w = s->screen_size.x;
+        h = s->screen_size.y;
         GXBegin(0x80, 0, 4);
         screen_gx_position2s16(0, 0);
         screen_gx_color4u8(shade, shade, shade, 0xFF);
         screen_gx_texcoord2f32(screen_f32_zero, screen_f32_zero);
-        screen_gx_position2s16(w, 0);
+        w16 = w;
+        screen_gx_position2s16(w16, 0);
         screen_gx_color4u8(shade, shade, shade, 0xFF);
         screen_gx_texcoord2f32(screen_f32_one, screen_f32_zero);
-        screen_gx_position2s16(w, h);
+        h16 = h;
+        screen_gx_position2s16(w16, h16);
         screen_gx_color4u8(shade, shade, shade, 0xFF);
         screen_gx_texcoord2f32(screen_f32_one, screen_f32_one);
-        screen_gx_position2s16(0, h);
+        screen_gx_position2s16(0, h16);
         screen_gx_color4u8(shade, shade, shade, 0xFF);
         screen_gx_texcoord2f32(screen_f32_zero, screen_f32_one);
         screen_gx_end();

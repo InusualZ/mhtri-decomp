@@ -13,7 +13,7 @@ extern "C" {
 
 /* 0x80119BB0 - spawns an eft028 record of `kind` and `variant` at `pos` with rotation `rot`, `scale` and `timer`
  * (the setter `eft028_set_koware` has no rotation or scale). */
-void eft028_set_scaled(u8 kind, nw4r::math::VEC3* pos, _CP_VECTOR* rot, f32 scale, u8 variant, long timer);
+void eft028_set_scaled(u8 kind, nw4r::math::VEC3* pos, _CP_VECTOR* rot, u8 variant, f32 scale, long timer);
 
 #ifdef __cplusplus
 }

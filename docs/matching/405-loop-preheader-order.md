@@ -1,5 +1,5 @@
 ---
-id: 396
+id: 405
 title: Check loop entry when hoisted instructions appear in the wrong order
 status: works
 problem: Two callback addresses and a constant load use the right registers but appear in a different order before a fixed-count loop.
@@ -8,7 +8,7 @@ applies: [Wii/1.3]
 demo:
 ---
 
-# 396. Check loop entry when hoisted instructions appear in the wrong order
+# 405. Check loop entry when hoisted instructions appear in the wrong order
 
 In `KPADInitEx`, the two WPAD callback registrations already run in
 the right order. Only the three instructions before the loop differ.

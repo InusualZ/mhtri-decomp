@@ -102,9 +102,7 @@
  *   last.  The switch arms of quest_result_field_text_get follow jump table order.  Out-params of `em_get_unique_work` are
  *   block-scoped per case (retail gives each call site its own stack pair).  The extra-condition tests count their six
  *   board rows with an `s16` index (an `s32` one splits the unrolled loop); quest_stat_get follows quest_score_deduct.
- *   quest_main_step's arena ids 3/4/1 enter the area hand-off through `if (0) { case N: }` blocks (playbook 241)
- *   and the hand-off heads a `for (;;)` holding id 2's case (playbook 252); its clear tail heads the loop of a
- *   one-case `switch (goal)` (playbook 274).  quest_special_element_step gives case 4 its own move local, declared
+ *   quest_special_element_step gives case 4 its own move local, declared
  *   after `el` and `i`; quest_all_player_item_count_sum walks the elements with a pointer.
  * RESIDUALS. mwcc-debugger dump, `quest_arena_need_get`: regsim 1/1 callee-saved, 11/14 volatile, best plan cost 0;
  *            first divergence insn 11: retail `addi r6, r3, quest_work@l` vs ours `addi r4, r3, quest_work@l`

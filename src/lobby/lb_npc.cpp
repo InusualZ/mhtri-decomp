@@ -87,7 +87,6 @@
  *    in retail and r31 in the candidate. `center` takes the other register. Regsim finds no declaration-order fix.
  *  - `lb_npc_ground_drop`: the second `+= 48.0f` adds with the operands' registers swapped;
  *  - `lb_npc_map_setup`: retail loads the record's first byte into r3 for the loop test;
- *  - `lb_player_menu_area_return`: the strength-reduced peer pointer and the counter are stepped in the other order;
  *   flipcheck: `.bss`/`.ctors`/`.sbss`/`.sdata` claimed, not emitted; `.data` and `.sdata2` short of the claim (the
  *   tables and the float pool are written as literals and externs); `.text`/extab/extabindex short of the claim;
  *   90 functions are defined out of address order (the `.text` and `extabindex` order differ from the target's);
@@ -7154,7 +7153,6 @@ typedef struct LbPeerTable {
  * session's peers) back to the plaza spot; 1 when it did. */
 u32 lb_player_menu_area_return(_PLW* self)
 {
-    LobbyPeerCopy* peer;
     s32 i;
     s32 seen;
     LbPeerTable* list;
@@ -7166,9 +7164,9 @@ u32 lb_player_menu_area_return(_PLW* self)
     }
     seen = 0;
     if (lb_player_menu_area_ck(self) == 1) {
-        for (i = 0, peer = list->peers_0x004; i < 10; peer++, i++) {
+        for (i = 0; i < 10; i++) {
             if ((s8)list->peers_0x004[i].id_0x00[0] != 0) {
-                if (memcmp(self->name_0xB05, peer->id_0x00, 10) == 0) {
+                if (memcmp(self->name_0xB05, list->peers_0x004[i].id_0x00, 10) == 0) {
                     if (list->peers_0x004[i].card_0x20[0x92] != 0) {
                         return 0;
                     }

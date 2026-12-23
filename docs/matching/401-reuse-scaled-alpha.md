@@ -1,5 +1,5 @@
 ---
-id: 392
+id: 401
 title: Reuse the selected alpha when scaling a material argument
 status: works
 problem: The body alpha starts in r3 and reaches the call in r9 while retail keeps it in r9 throughout.
@@ -9,7 +9,7 @@ demo:
 related: [278]
 ---
 
-# 392. Reuse the selected alpha when scaling a material argument
+# 401. Reuse the selected alpha when scaling a material argument
 
 In `em024_tev_color_update`, each damage check selects rim and body
 alphas. MWCC converts them to floats, multiplies by the current opacity

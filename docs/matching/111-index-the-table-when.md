@@ -46,6 +46,13 @@ complete PCode dump (before any backend pass) the stepped pointer reads `mr row_
 reads `mr row_tbl,r3; li i,0; mr iv,row_tbl` - the induction pointer is created by the front-end optimiser after the
 counter's init, and `loop-code-motion`/`loop-strength-reduction`/the scheduler never reorder it. A statement-order or
 declaration-order search around a stepped pointer therefore cannot reach retail's `li` slot.
+The same holds when a record pointer walks beside the table: retail sets the record walkers first and the table's last.
+lobby/lb_server_sel_trans `lb_screen26_picks_draw` 99.29 -> 100 %, `lb_screen26_trade_list_draw` 95.37 -> 99.71 %,
+`lb_screen26_combo_list_draw` 97.37 -> 99.29 %; light/light `light_point_nearest_get` 98.32 -> 99.15 % (three local arrays).
+Records too: `userdata_worn_refresh` (fn_8004CAD8, 98.90 -> 100 %), `lb_player_menu_area_return` (lobby/lb_npc, 97.50 -> 100 %) and
+`pig_name_set` (menu/menu_placeinfo, 99.15 -> 100 %) index their records. `lb_screen26_combo_list_draw` takes `row = &work->rows[i]`
+in the loop body, after the first use of `i` (-> 100 %). `place_list_overlap_find` and `lb_city_member_list_draw` walk the pointer
+in retail and measure worse with an index.
 
 **Example.**
 
@@ -61,3 +68,13 @@ Two further examples show how to choose the index when a draw loop walks multipl
 
 - In `lb_box_top_draw`, index both panel tables by `i` and the submenu string bases by the selected row. Walking the submenu panels with a pointer swaps r29 and r30 across 20 instructions.
 - In `hud_key_table_draw`, the card pointer advances on every iteration. A separate `active_row` indexes `hud_key_row_lsp_ids` and advances only after drawing an active card. MWCC puts the row table walk in r28 and the `cockpit_state` walk in r27.
+
+`q_result_time_page_draw` (menu/menu_result, 99.50 -> 100 %): `box = &q_result_time_rows[i]` in the loop body, after 119 declaration
+orders had failed.
+
+`pl_input_button_hold_count` (Pl/pl_act, 98.84 -> 100 %): `mask = &pl_input_button_masks[i]` in the body. Retail colours the pointer
+after a `base + i` temporary, which a stepped pointer never gives.
+
+**Large functions too.** `wpadAccCalibrationReadDone` (WPAD/WPADHIDParser, 93.90 -> 100 %): `data[offset + N]` instead of a
+`raw = &data[offset]` local, which hid that retail keeps `offset` live across a call. `g3d_calc_view_lc_dma` (g3d/g3d_calcview,
+98.43 -> 99.03 %): each batch is stored at `&pViewPosMtxArray[base]` instead of through pointers stepped by 40.

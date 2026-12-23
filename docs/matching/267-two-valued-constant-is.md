@@ -25,6 +25,14 @@ when the default is also the value of a third path (`pl_act_status_step`'s `step
 
 **Result.** `Pl/pl_act_step` (Wii/1.3, `mt.py tryvar`): `fn_8025A7FC` +12.6 B, `pl_act_fishing`'s `limit` +12.6 B,
 `pl_act_slinger_aim` 98.65 -> 100 (+8.0 B), `pl_act_turn_toward_target`'s yaw rate +7.8 B.
+The same holds for a three-way choice and for a pointer: `em030_act7_0` (enemy/em030_prog, 98.38 -> 100 %) picks its motion
+with an if / else-if / else chain, and `lb_screen24_step` (menu/get_pop_dat_ptr, 98.61 -> 100 %) picks its table with if/else.
+Also `lb_eqshop_armor_page_build` (lobby/fn_801E0ADC, 98.35 -> 100 %).
+
+**Limit.** When the two values are one apart and the test is against zero, the if/else becomes `neg`/`or`/`srwi`/`addi` and no measured
+form gives `cmpwi; li; beq; li`. Measured on Network/PatInterface `sendNtcLayerUserTransfer` (96.23 %): preset, if/else, ternary, switch
+and negated tests, with byte and word locals, under `opt_rebuildconditionals off` (two compares), `opt_generateconditionalassignments off`
+(a jump between the arms), both together, and 19 other optimizer settings. The functions that share this shape stay open.
 
 **Example.**
 
@@ -35,3 +43,6 @@ if (self->field_0x128 == 2) {     /* not: threshold = 15; if (...) threshold = 1
     threshold = 15;
 }
 ```
+
+**A two-constant argument.** `lb_city_filter_list_draw` (menu/menu_placeinfo, 98.25 -> 99.20 %, retail's size): a ternary passed to a
+`u16` parameter loses retail's `clrlwi`. An if/else into a `u16` local keeps it.

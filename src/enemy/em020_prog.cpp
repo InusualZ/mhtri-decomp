@@ -46,6 +46,7 @@
  *   Map rows already named (GUESS, from their bodies): the `em020_*` handlers the map carries, lobby_net_err_draw,
  *   em020_profile_send, releaseRemotePlayerParts, sendMemberJoinNotice, handleLobbyNetMessage, dropLobbyMail,
  *   addFriendNotice.  Foreign callees named by this unit are GUESS names too.
+ * SHAPES. `lobby_net_state_send` reads the actor kind as `(u8)plw->field_0x00A`: the explicit cast keeps the `clrlwi` that the final `kind == 0` test needs (a plain u8 read, `& 0xFF` and every wider type lose it).
  * SHAPES. `quest_info_sheet_draw` tests modes 4, 5 and 6 in order. Nested exclusions put the default,
  *    mode 6 and mode 5 draws in retail order while preserving those three comparisons.
  * RESIDUALS.
@@ -56,10 +57,9 @@
  *    refresh switch's hold tail sits after the switch where retail keeps it
  *    inside case 0 and cases 1/2 branch back to it (a backward jump: wall; case 2 inside an `if (0)` measured
  *    worse).  The sub-error and refresh tails are shared through `do { switch } while (0)` + `continue` (idea 183).
+ *    Retail's case 0 else-branch also branches into case 2's body, sharing its `setErrorCode(4)` (ours repeats it).
  *  - `quest_info_detail_draw`: retail keeps `clrlwi` + `cmpwi` unfused and schedules `li r3,id` after them; peephole
  *    off keeps the pair but schedules the `li` first, peephole on (applied) fuses them to `clrlwi.`.
- *  - `lobby_net_state_send`: retail re-truncates `kind` (`clrlwi r0,r30,24`) before the final test; every `kind`
- *    type measured lets MWCC drop it (-4 B).
  *  - `lobby_net_leave_select` (case 3 swaps r30/r31 for `map`/`angle`), `em020_arm_mot1_side_wait80` (retail builds
  *    the motion in r4, ours through r0): register residuals no declaration order or type reached.
  *  - Data: `.sdata2` is 16 B short at +0x454 (the lobby tail's own 0.0f/0.5f/int-to-float pool copies - the lobby
@@ -4404,7 +4404,7 @@ void lobby_net_state_send(_PLW* plw, const LbNetPacketHead* request, u8 broadcas
     u16 act;
 
     if (isNetCityMode() != 0) {
-        kind = plw->field_0x00A;
+        kind = (u8)plw->field_0x00A;
         act = plw->act_no;
         if ((u32)(kind - 0xB) > 1 && kind != 0) {
             kind = 0;
