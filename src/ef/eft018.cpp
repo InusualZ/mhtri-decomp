@@ -24,12 +24,6 @@
  *   `eft_light_colors_a`/`_b`, `eft_light_tint_color`, `eft_light_fade_keys`, `eft_light_model_ids`.  Registry: `se_req_pos_id27`, `se_req_pos_id59`, `eft025_pl_set`,
  *   `lb_pl_act_off_ck` (foreign rows, GUESS for the last two).
  * RESIDUALS. Every row is written.
- *  - `eft_light_lantern_update`: the yaw addition and its 16-bit mask use r3 as scratch where retail computes
- *    all three instructions in r30. The explicit mask gives the yaw and pitch their retail registers (r30/r29)
- *    for the rest of cases 40/47. Forming the sum in `angle`
- *    itself (two statements, as `eft_light_beam_aim_job` does, or a `(u16)`/`u32` form) puts the chain in one register
- *    but swaps the two colours (`angle` r29, the pitch r30; retail r30/r29); a separate pitch local and 300
- *    declaration orders do not swap them back, and inline helpers for the sum keep r3;
  *  - `eft_light_dispatch`: retail keeps a `b` stub as case 0's body (the compare branches to it, it jumps to the
  *    type switch after the outer exit); ours branches straight to the type switch (the type switch inside case 0,
  *    an inline init helper and `break` exits measure worse; `default` first, `do { break; } while (0)` and
@@ -49,7 +43,9 @@
  *   `cmpwi`/`bne`); `eft_light_beam_aim_job`'s angle is a `u32` holding `(u16)` values (masked once at the store).
  *   `EftWorkHead`, `EftWorkSlots` and `EftWorkBody` are unions: the variants reuse the same bytes for different
  *   payloads.  `eft_light_lantern_update`'s early exits are `continue` inside one `do { } while (0)` whose end is
- *   the shared `eft_light_trail_update` call. Masking the 16-bit yaw sum explicitly keeps yaw in r30.
+ *   the shared `eft_light_trail_update` call. The inline helper computes and masks yaw, rotates the offset and returns yaw.
+ *   Keeping that first rotation inside the helper lets MWCC use r30 throughout addis/subi/clrlwi. With the
+ *   rotation outside it, the sum stays in r3 or yaw and pitch exchange r30 and r29.
  *   The light-kind blocks fill both `color_a` and `color_b` (the dead `color_a` stores go, the shared
  *   `+1`/`+2` offsets keep retail's `lbzx`).
  */
@@ -780,10 +776,18 @@ void eft_light_trail_update(_EFT* self, u8 active)
 }
 #pragma peephole reset
 
-/* The player's held light: picks the joint, offset and rotation for the current weapon or motion (the lantern
- * motions also animate its beams and colours), places the light models, then updates the trail. */
 #pragma peephole off
 #pragma optimization_level 4
+static inline u32 eft_light_rotate_lantern_offset(VEC3& offset, _PLW* source)
+{
+    u32 yaw = source->field_0x058 + 0xC000;
+    yaw &= 0xFFFF;
+    rotVecY(&offset, yaw);
+    return yaw;
+}
+
+/* The player's held light: picks the joint, offset and rotation for the current weapon or motion (the lantern
+ * motions also animate its beams and colours), places the light models, then updates the trail. */
 void eft_light_lantern_update(_EFT* self)
 {
     u32 show = 0;
@@ -1464,8 +1468,7 @@ void eft_light_lantern_update(_EFT* self)
                     offset.x = -52.0f;
                     offset.y = 0.0f;
                     offset.z = 0.0f;
-                    angle = (source->field_0x058 + 0xC000) & 0xFFFF;
-                    rotVecY(&offset, angle);
+                    angle = eft_light_rotate_lantern_offset(offset, source);
                     pivot.x = pos.x + offset.x;
                     pivot.y = pos.y + offset.y;
                     pivot.z = pos.z + offset.z;
