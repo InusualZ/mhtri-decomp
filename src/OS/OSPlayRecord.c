@@ -15,7 +15,9 @@
  *    and schedules the alarm address early at two retry sites. The stop path combines the 9/8 comparisons.
  *    __OSStartPlayRecord schedules li r3,0 early. The unreferenced .sdata pad at 0x80793FCC is not emitted.
  * SHAPES. the callback is `switch (state)` plus a shared tail `switch (state)` reached by `break`; the record write
- *    (time, word sum, checksum) is one `static inline` helper used by the callback and by the stop path.
+ *    (time, word sum, checksum) is one `static inline` helper used by the callback and by the stop path, which
+ *    reads `PlayRecordState` itself at each test (after github.com/koopthekoopa/wii-ipl (CC0) 43469364f615
+ *    `libs/RVL_SDK/src/os/OSPlayRecord.c`).
  */
 #include "types.h"
 #include "NAND/nand.h"
@@ -253,13 +255,11 @@ void __OSStartPlayRecord(void)
 void __OSStopPlayRecord(void)
 {
     BOOL enabled = OSDisableInterrupts();
-    s32 state;
 
     PlayRecordTerminate = 1;
-    state = PlayRecordState;
-    if (state == PLAYREC_FAILED || state == PLAYREC_IDLE || state == PLAYREC_STOPPED || state == PLAYREC_TIMEOUT) {
+    if (PlayRecordState == PLAYREC_FAILED || PlayRecordState == PLAYREC_IDLE || PlayRecordState == PLAYREC_STOPPED || PlayRecordState == PLAYREC_TIMEOUT) {
         OSRestoreInterrupts(enabled);
-    } else if (state == PLAYREC_WAIT) {
+    } else if (PlayRecordState == PLAYREC_WAIT) {
         OSCancelAlarm(&PlayRecordAlarm);
         OSRestoreInterrupts(enabled);
         PlayRecordSeal(&PlayRecordWork);

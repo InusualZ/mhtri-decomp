@@ -309,7 +309,7 @@ s32 NHTTPi_sendProxyConnect(NHTTPCommContext* context) {
     NHTTPInfo* bgnend = NHTTPi_GetBgnEndInfoP(info);
     u8* sendBuffer = thread->sendBuffer;
     char portText[12];
-    s32 portLength = NHTTPi_uintToStr(portText, request->port);
+    s32 portLength = NHTTPi_intToStr(portText, request->port);
     s32 result;
 
     result = NHTTPi_appendSendData(context, "CONNECT ", 8);
@@ -499,7 +499,7 @@ s32 NHTTPi_sendRawPostBody(NHTTPCommContext* context) {
     } else {
         length = request->rawBodyLength;
     }
-    digitCount = NHTTPi_uintToStr(digits, length);
+    digitCount = NHTTPi_intToStr(digits, length);
     result = NHTTPi_appendSendData(context, "Content-Length: ", 16);
     if (result != 0) {
         return result;
@@ -566,12 +566,12 @@ s32 NHTTPi_sendMultipartBody(NHTTPCommContext* context) {
         }
     }
     total += 0x18;
-    digitCount = NHTTPi_uintToStr(digits, total);
+    digitCount = NHTTPi_intToStr(digits, total);
     result = NHTTPi_appendSendData(context, NHTTPi_multipartHeader, 44);
     if (result != 0) {
         return result;
     }
-    result = NHTTPi_appendSendData(context, request->code, 0x12);
+    result = NHTTPi_appendSendData(context, &request->multipartBoundary[2], 0x12);
     if (result != 0) {
         return result;
     }
@@ -596,7 +596,7 @@ s32 NHTTPi_sendMultipartBody(NHTTPCommContext* context) {
         return result;
     }
     for (field = request->postDataList; field != NULL; field = field->prev) {
-        result = NHTTPi_appendSendData(context, (char*)&request->boundaryDashes, 0x14);
+        result = NHTTPi_appendSendData(context, request->multipartBoundary, 0x14);
         if (result != 0) {
             return result;
         }
@@ -646,7 +646,7 @@ s32 NHTTPi_sendMultipartBody(NHTTPCommContext* context) {
             break;
         }
     }
-    result = NHTTPi_appendSendData(context, (char*)&request->boundaryDashes, 0x14);
+    result = NHTTPi_appendSendData(context, request->multipartBoundary, 0x14);
     if (result != 0) {
         return result;
     }
@@ -686,7 +686,7 @@ s32 NHTTPi_sendUrlEncodedBody(NHTTPCommContext* context) {
         }
         total += 1;
     }
-    digitCount = NHTTPi_uintToStr(digits, total);
+    digitCount = NHTTPi_intToStr(digits, total);
     result = NHTTPi_appendSendData(context, NHTTPi_urlEncodedHeader, 49);
     if (result != 0) {
         return result;

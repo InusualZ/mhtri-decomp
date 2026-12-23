@@ -10,15 +10,13 @@
  *   loop-alignment `nop`).
  * NAMES. GameSpy SDK names (`gti2GetChallenge`, `gti2GetResponse`, `gti2CheckResponse`); GUESS `DWCi_gt2SecretKey`.
  *   The file name is the GameSpy SDK's `gt2Auth.c` (no `__FILE__` string).
- * RESIDUALS. `gti2GetChallenge` and `gti2GetResponse` colour the parity step's scratch registers differently
- *   (the xor chain's operands land in r3/r4/r0 where retail has r4/r0/r3); `gti2GetResponse`'s absolute value
- *   (a `value = value < 0 ? -value : value` ternary) still swaps its two temporaries; all 120 orders of the parity
- *   xor chain measure no better.
+ * RESIDUALS. `gti2GetResponse`: the absolute value (a `value = value < 0 ? -value : value` ternary) still swaps
+ *   its two temporaries.
+ * SHAPES. `GTI2_CALCULATE_ODD_MODE` is the parity step of github.com/yannicksuter/mscharged-decomp (CC0)
+ *   b843f01b0ba7 `src/RVL_SDK/gamespy/gt2/gt2Auth.c`.
  * SHAPES. The challenge check is a static inline returning 0/1 (retail expands it ahead of the response loop); the
  *   key index is `c * (i * 17991)` with `c` a `char` (retail strength-reduces `i * 17991` and sign-extends `c`);
  *   `gti2GetChallenge` clears `odd` after drawing the first byte.
- * RESIDUALS. mwcc-debugger dump, `gti2GetChallenge`: regsim 5/5 callee-saved, 20/27 volatile, best plan cost 0;
- *            first divergence insn 24: retail `clrlwi r4, r5, 31` vs ours `clrlwi r3, r5, 31`
  */
 #include "DWCi/gt2Auth.h"
 #include "DWCi/dwc_nasfunc.h"
@@ -30,6 +28,9 @@ char DWCi_gt2SecretKey[] = "3b8dd8995f7c40a9a5c5b7dd5b481341";
 
 #define GTI2_CHALLENGE_LEN 32
 #define GTI2_RANDOM_CHAR() (u8)(rand() % 93 + 33)
+/* Whether byte `i` of a challenge must be odd, from the bytes before it. */
+#define GTI2_CALCULATE_ODD_MODE(buffer, i, odd) \
+    ((buffer[(i) - 1] & 1) ^ ((i) & 1) ^ (odd) ^ (buffer[0] & 1) ^ ((buffer[0] < 79) ? 1 : 0) ^ ((buffer[(i) - 1] < buffer[0]) ? 1 : 0))
 
 /* 0x8050C950 (0x110): fills `buffer` with a fresh 32-byte challenge (each byte's parity is a function of the
  * ones before it). */
@@ -41,7 +42,7 @@ u8* gti2GetChallenge(u8* buffer) {
     buffer[0] = GTI2_RANDOM_CHAR();
     odd = 0;
     for (i = 1; i < GTI2_CHALLENGE_LEN; i++) {
-        odd = (buffer[0] & 1) ^ odd ^ ((i ^ buffer[i - 1]) & 1) ^ (buffer[0] < 79) ^ (buffer[i - 1] < buffer[0]);
+        odd = GTI2_CALCULATE_ODD_MODE(buffer, i, odd);
         buffer[i] = GTI2_RANDOM_CHAR();
         if ((odd && !(buffer[i] & 1)) || (!odd && (buffer[i] & 1) == 1)) {
             buffer[i]++;
@@ -58,7 +59,7 @@ static inline int gti2VerifyChallengeInline(const u8* challenge) {
 
     odd = 0;
     for (i = 1; i < GTI2_CHALLENGE_LEN; i++) {
-        odd = (challenge[0] & 1) ^ odd ^ ((i ^ challenge[i - 1]) & 1) ^ (challenge[0] < 79) ^ (challenge[i - 1] < challenge[0]);
+        odd = GTI2_CALCULATE_ODD_MODE(challenge, i, odd);
         if ((odd && !(challenge[i] & 1)) || (!odd && (challenge[i] & 1) == 1)) {
             return 0;
         }

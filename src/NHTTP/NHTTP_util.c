@@ -3,34 +3,22 @@
  *   case-insensitive compare, URL encoding, number parsing and printing, token and substring search, and
  *   Base64 encoding.
  * RANGE. .text 0x80516CA0-0x80517614 (15 functions), in address order; .rodata 0x80574D00-0x80574D28 (the
- *   powers-of-ten table of `NHTTPi_uintToStr`), .data 0x80630B38-0x80630B80 (`NHTTPi_base64Alphabet`).  Both
+ *   powers-of-ten table of `NHTTPi_intToStr`), .data 0x80630B38-0x80630B80 (`NHTTPi_base64Alphabet`).  Both
  *   `.data` edges are 8-byte section starts behind fills (0x80630B31..B38, 0x80630B79..B80) that a 0x41-byte
  *   object inside one TU would not get.  The `.text` edges have no data pin: the left one is where the
  *   socket layer ends, the right one is where the comm thread's helpers begin.
  * SOURCE FILE. GUESS `NHTTP_util.c`: no `__FILE__` string; named for what the TU holds.
  * FLAGS. GC/3.0a5.2 with `cflags_nhttp`, plus `#pragma inline_max_size(8)` (as `d_nhttp.c`).
- * NAMES. GUESS, read off the bodies: `NHTTPi_strToDec`, `NHTTPi_uintToStr`.
+ * NAMES. `NHTTPi_intToStr`, `NHTTPi_memfind`, `NHTTPi_compareToken` and `NHTTPi_Base64Encode` and their
+ *   bodies follow github.com/yannicksuter/mscharged-decomp (CC0) b843f01b0ba7
+ *   `src/RVL_SDK/nhttp/NHTTP_stdlib_RVL.c`.  GUESS, read off the bodies: `NHTTPi_strToDec`.
  * SHAPES.
  *   - the four 4-12 byte shims (`NHTTPi_memcpy`/`strlen`/`strcmp`/`memclr`) are `asm` (MWCC would inline a C
  *     tail-call shim); a range test keeps the constant on the left (`'0' <= c`) to keep retail's two compares.
  *   - `NHTTPi_encodeUrlChar` computes the nibbles as `s32` from `(u8)c`.
- * RESIDUALS.
- *   - `NHTTPi_Base64Encode`: retail divides by 3 with `li r0,3; divwu` and multiplies with `mulli` (no
- *     reciprocal, no shift-subtract); no spelling, local, inline divisor or `optimization_level` reproduces it.
- *     A scoped `#pragma optimize_for_size on` gives exactly that divide and multiply, but stops the 2x loop unrolling retail has
- *     (276 B, 54.4 %), and the `opt_unroll_*` and `optimization_level` pragmas do not bring it back.  `opt_propagation
- *     off` with the 3 in a local gives the `divwu` with the unrolled loop (92.10) but turns `groups * 3` into
- *     `slwi; subf`, so it is not the source's shape; `opt_strength_reduction off` and `-opt speed` change nothing.
- *   - `NHTTPi_containsString`, `NHTTPi_uintToStr`, `NHTTPi_compareToken`: register colouring
- *     or scheduling.
- * FLAGS. scoped `#pragma peephole off` around NHTTPi_strtonum and NHTTPi_containsString (containsString 85.81 ->
- *        93.72); NHTTPi_containsString also takes a scoped `#pragma opt_strength_reduction off` (93.84, same size).
- * SHAPES. `NHTTPi_strtonum` declares `value` and `digits` and assigns `digits = 0` before `value = 0` (that orders the two `li`s as
- *            retail has them).
- * SHAPES. NHTTPi_containsString steps the haystack pointer in the `for` header (`i++, p++`): the counter then increments before
- *   the pointer, as in retail.
- * RESIDUALS. NHTTPi_containsString: the Wii/1.3 stand-in dump differs on the loop-bound temp @1094 (r8 vs retail r10)
- *            and four volatile temps (r42/r43/r46/r47).
+ *   - `NHTTPi_strtonum` declares `value` and `digits` and assigns `digits = 0` before `value = 0` (that orders
+ *     the two `li`s as retail has them).
+ * FLAGS. scoped `#pragma peephole off` around `NHTTPi_strtonum`.
  */
 
 #include "NHTTP/d_nhttp.h"
@@ -238,37 +226,33 @@ s32 NHTTPi_strToDec(const char* s, s32 n) {
 
 /* Write the decimal digits of `value` at `buf` (no terminator; nine or ten digits at most) and answer
  * how many were written. */
-s32 NHTTPi_uintToStr(char* buf, u32 value) {
-    u32 powers[9] = {1000000000, 100000000, 10000000, 1000000, 100000, 10000, 1000, 100, 10};
-    char* out = buf;
-    s32 i;
-    BOOL started = FALSE;
-    s32 length = 0;
+s32 NHTTPi_intToStr(char* buf, u32 value) {
+    int i;
+    int started;
+    unsigned int digit;
+    const unsigned int powers[9] = {1000000000, 100000000, 10000000, 1000000, 100000, 10000, 1000, 100, 10};
+    int length = 0;
 
+    started = FALSE;
     for (i = 0; i < 9; i++) {
-        u32 power = powers[i];
-
-        if (value >= power) {
-            u32 digit = value / power;
-
+        if (value >= powers[i]) {
+            digit = value / powers[i];
+            value -= digit * powers[i];
             started = TRUE;
-            length++;
-            value -= digit * power;
-            *out++ = digit + '0';
+            buf[length++] = (char)(digit + '0');
         } else if (started) {
-            *out++ = '0';
-            length++;
+            buf[length++] = '0';
         }
     }
-    buf[length] = value + '0';
-    return length + 1;
+    buf[length++] = (char)(value + '0');
+    return length;
 }
 
 /* 0x80517248 (0xB4): compare two tokens case-insensitively.  Answers 0 once both have run out at a
  * NUL or a space, -1 as soon as a character differs. */
 s32 NHTTPi_compareToken(const char* a, const char* b) {
-    while (NHTTPi_toLower(*a) == NHTTPi_toLower(*b)) {
-        if (*a == 0 || *a == ' ') {
+    while ((((*a >= 'A') & (*a <= 'Z')) ? *a + ('a' - 'A') : *a) == (((*b >= 'A') & (*b <= 'Z')) ? *b + ('a' - 'A') : *b)) {
+        if (*a == '\0' || *a == ' ') {
             return 0;
         }
         a++;
@@ -308,63 +292,54 @@ s32 NHTTPi_strtonum(const char* s, s32 n) {
 
 /* 0x8051738C (0xAC): find `needle` inside the first `haystackLen` characters of `haystack`.
  * Answers 0 on a hit and -1 on a miss, or when the needle is the longer of the two. */
-#pragma push
-#pragma peephole off
-#pragma push
-#pragma opt_strength_reduction off
-s32 NHTTPi_containsString(const char* haystack, s32 haystackLen, const char* needle, s32 needleLen) {
-    const char* p;
-    s32 i;
-    s32 k;
+s32 NHTTPi_memfind(const char* haystack, s32 haystackLen, const char* needle, s32 needleLen) {
+    int i, j;
+    const char* m;
 
     if (haystackLen < needleLen) {
         return -1;
     }
-    p = haystack;
-    for (i = 0; i < haystackLen - needleLen + 1; i++, p++) {
-        if (needle[0] == *p) {
-            for (k = 1; k < needleLen; k++) {
-                if (haystack[i + k] != needle[k]) {
+    for (i = 0; i < haystackLen - needleLen + 1; i++) {
+        if (haystack[i] == needle[0]) {
+            m = &haystack[i];
+            for (j = 1; j < needleLen; j++) {
+                if (m[j] != needle[j]) {
                     break;
                 }
             }
-            if (k == needleLen) {
+            if (j == needleLen) {
                 return 0;
             }
         }
     }
     return -1;
 }
-#pragma pop
-#pragma pop
+
+static char NHTTPi_base64Alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 /* Base64-encode the NUL-terminated `src` into `dst` (with '=' padding and a terminator).  Answers the
  * encoded length. */
 s32 NHTTPi_Base64Encode(char* dst, const char* src) {
-    const char* alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    char* alphabet = NHTTPi_base64Alphabet;
     char* out = dst;
     s32 length = strlen(src);
-    u32 groups = (u32)(length + 2) / 3;
-    s32 covered = 0;
-    u32 i;
+    s32 i;
 
-    if (length > 0) {
-        covered = groups * 3;
-        for (i = 0; i < groups; i++) {
-            out[0] = alphabet[src[0] >> 2];
-            out[1] = alphabet[((src[0] << 4) & 0x30) + (src[1] >> 4)];
-            out[2] = alphabet[((src[1] << 2) & 0x3C) + (src[2] >> 6)];
-            out[3] = alphabet[src[2] & 0x3F];
-            src += 3;
-            out += 4;
-        }
+    for (i = 0; i < length; i += 3) {
+        out[0] = alphabet[src[0] >> 2];
+        out[1] = alphabet[((src[0] & 3) << 4) + (src[1] >> 4)];
+        out[2] = alphabet[((src[1] & 0xF) << 2) + (src[2] >> 6)];
+        out[3] = alphabet[src[2] & 0x3F];
+        src += 3;
+        out += 4;
     }
-    if (covered == length + 1) {
+
+    if (i == length + 1) {
         out[-1] = '=';
-    } else if (covered == length + 2) {
+    } else if (i == length + 2) {
         out[-2] = '=';
         out[-1] = '=';
     }
-    out[0] = 0;
+    *out = '\0';
     return strlen(dst);
 }

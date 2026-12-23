@@ -21,6 +21,8 @@
  *   - `volatile NHTTPSock.length` where retail re-reads it (playbook 130); `if (r > 0) { ... } else { return r; }`
  *     after `SORecv`/`SOSend` (playbook 131); `NHTTPi_SocRecv` returns -1001 directly when the request has no
  *     connection.
+ *   - `NHTTPi_SocRecv_sub` clamps `length` with a ternary and scopes the receive result to the refill block, after
+ *     github.com/yannicksuter/mscharged-decomp (CC0) b843f01b0ba7 `src/RVL_SDK/nhttp/NHTTP_socket_RVL.c`.
  * RESIDUALS.
  *   - `NHTTPi_createRequestObject`: 97.45%, 0x61C B versus retail 0x628. A malformed escape sets a negative
  *     scan state so the shared URL error path can break to cleanup. Retail calls `NHTTPi_SetError`
@@ -29,8 +31,6 @@
  *     `r31` save): register colouring or scheduling.
  * RESIDUALS. NHTTPi_SocSend: regsim EXACT; retail loads `lwz r0,172(r3)` before saving r31 (`stw r31,12(r1)`), ours
  *            after it (prologue scheduling of the sslHandle load); a hoisted `ssl` local scores the same.
- * RESIDUALS. mwcc-debugger dump, `NHTTPi_SocRecv_sub`: regsim 3/3 callee-saved, 16/17 volatile, best plan cost 0;
- *            first divergence insn 37: retail `addis r3, r30, 0x1` vs ours `addis r4, r30, 0x1`
  * RESIDUALS. mwcc-debugger dump, `NHTTPi_findHeaderField`: regsim 6/6 callee-saved, 5/5 volatile (EXACT) (the
  *            Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 6: retail
  *            `mr r29, r5` vs ours `mr r28, r4`
@@ -281,7 +281,7 @@ NHTTPRequest* NHTTPi_createRequestObject(NHTTPInfo* info, const char* url, s32 m
         }
         NHTTPi_memclr(host, hostLength + 1);
         NHTTPi_memcpy(request->host, request->url + ((request->useSSL != 0) + 7), hostLength);
-        NHTTPi_memcpy(&request->boundaryDashes, NHTTPi_postDataRawCode, 0x14);
+        NHTTPi_memcpy(request->multipartBoundary, NHTTPi_postDataRawCode, 0x14);
         request->method = method;
         request->sslHandle = 0;
         request->clientCert = 0;
@@ -621,11 +621,10 @@ s32 NHTTPi_SocSSLConnect(NHTTPInfo* info, NHTTPMutexInfo* mutex, NHTTPRequest* r
 s32 NHTTPi_SocRecv_sub(NHTTPConnection* connection, s32 fd, u8* buf, s32 length, s32 flags) {
     u8* recvBuffer = connection->recvBuffer;
     s32 got = 0;
-    s32 refill;
 
     if (length > 0) {
         if (connection->recvUnread == 0) {
-            refill = SORecv(fd, recvBuffer, 0x8000, flags);
+            s32 refill = SORecv(fd, recvBuffer, 0x8000, flags);
             if (refill > 0) {
                 connection->recvUnread = refill;
                 connection->recvOffset = 0;
@@ -634,9 +633,7 @@ s32 NHTTPi_SocRecv_sub(NHTTPConnection* connection, s32 fd, u8* buf, s32 length,
             }
         }
         if (connection->recvUnread != 0) {
-            if ((u32)length > connection->recvUnread) {
-                length = connection->recvUnread;
-            }
+            length = (u32)length > connection->recvUnread ? connection->recvUnread : length;
             NHTTPi_memcpy(buf, recvBuffer + connection->recvOffset, length);
             connection->recvUnread -= length;
             if (connection->recvUnread == 0) {

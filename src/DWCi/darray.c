@@ -7,9 +7,8 @@
  *   edge is the hash table (`DWCi/hashtable.c`, which calls every array function out of line).
  * FLAGS. `cflags_base` (-func_align 16): the retail functions start 16-byte aligned.
  * NAMES. GameSpy SDK names (`Array*`). The file name is the GameSpy SDK's `darray.c` (no `__FILE__` string).
- * RESIDUALS. `ArraySearch` (99.46): the sorted branch's base/elemsize/low/offset registers sit one colour off retail's.
- * SHAPES. `ArraySearch` runs the unsorted scan through an inline helper (`ArrayLinearFind`) and declares the sorted
- *            branch's locals as base, high, mid, elemsize, low (mt.py permdecl best order).
+ * SHAPES. `ArraySearch`, `mylsearch` and `mybsearch` follow github.com/yannicksuter/mscharged-decomp (CC0)
+ *   b843f01b0ba7 `src/RVL_SDK/gamespy/darray.c`; the two searches are static inlines.
  * SHAPES. The bounds-checked element address and the insert are static inlines (retail expands them in every
  *   caller).
  */
@@ -148,62 +147,59 @@ void ArrayReplaceAt(DArray array, const void* newElem, int n) {
     memcpy(ArrayNthInline(array, n), newElem, array->elemsize);
 }
 
-/* The element of `count` at `base` that `comparator` answers 0 for against `key`, or NULL. */
-/* untyped: caller-owned payload - the key */
-static inline char* ArrayLinearFind(const void* key, ArrayCompareFn comparator, char* base, int elemsize, int count) {
+/* The first of `count` elements at `base` that `comparator` matches with `key`, or NULL. */
+/* untyped: caller-owned payload - the key and the elements */
+static inline void* mylsearch(const void* key, void* base, int count, int size, ArrayCompareFn comparator) {
     int i;
 
     for (i = 0; i < count; i++) {
-        if (comparator(key, base + elemsize * i) == 0) {
-            return base + elemsize * i;
+        if (comparator(key, (char*)base + size * i) == 0) {
+            return (char*)base + size * i;
         }
     }
     return NULL;
+}
+
+/* The lower bound of `elem` among `num` sorted elements at `base`; `found` tells whether it is present. */
+/* untyped: caller-owned payload - the key and the elements */
+static inline void* mybsearch(const void* elem, void* base, int num, int elemsize, ArrayCompareFn comparator, int* found) {
+    int low, high, mid, result;
+
+    low = 0;
+    high = num - 1;
+    *found = 0;
+    while (low <= high) {
+        mid = (low + high) >> 1;
+        result = comparator((char*)base + mid * elemsize, elem);
+        if (result == 0) {
+            *found = 1;
+        }
+        if (result < 0) {
+            low = mid + 1;
+        } else {
+            high = mid - 1;
+        }
+    }
+    return (char*)base + low * elemsize;
 }
 
 /* 0x8050B180 (0x198): the index of the element matching `key` from `fromIndex` on (binary search when
  * `isSorted`), or -1. */
 /* untyped: caller-owned payload - the key */
 int ArraySearch(DArray array, const void* key, ArrayCompareFn comparator, int fromIndex, int isSorted) {
-    int count;
-    char* res;
+    void* res;
     int found = 1;
 
     if (array == NULL || array->count == 0) {
         return -1;
     }
     if (isSorted) {
-        char* base = (char*)ArrayNthInline(array, fromIndex);
-        int high = array->count - fromIndex - 1;
-        int mid;
-        int elemsize = array->elemsize;
-        int low = 0;
-        int result;
-
-        found = 0;
-        while (low <= high) {
-            mid = (low + high) >> 1;
-            result = comparator(base + mid * elemsize, key);
-            if (result == 0) {
-                found = 1;
-            }
-            if (result < 0) {
-                low = mid + 1;
-            }
-            if (result >= 0) {
-                high = mid - 1;
-            }
-        }
-        res = base + low * elemsize;
+        res = mybsearch(key, ArrayNthInline(array, fromIndex), array->count - fromIndex, array->elemsize, comparator, &found);
     } else {
-        char* base = (char*)ArrayNthInline(array, fromIndex);
-        int elemsize = array->elemsize;
-
-        count = array->count - fromIndex;
-        res = ArrayLinearFind(key, comparator, base, elemsize, count);
+        res = mylsearch(key, ArrayNthInline(array, fromIndex), array->count - fromIndex, array->elemsize, comparator);
     }
     if (res != NULL && found) {
-        return (res - (char*)array->list) / array->elemsize;
+        return ((char*)res - (char*)array->list) / array->elemsize;
     }
     return -1;
 }

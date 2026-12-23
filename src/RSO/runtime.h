@@ -1,31 +1,62 @@
 /*
- * Declarations for the symbols `src/RSO/runtime.c` owns (docs/plan.md 6.5 rule 2).
+ * Declarations for the symbols `src/RSO/runtime.c` owns (rule 2).
  *
- * `fn_804DA7E4` is the owner's `RSOStaticLocateObject` (BOOL fn_804DA7E4(RSOModule*)); a consumer
- * (`src/mh3_pad.cpp`) calls it on a freshly-loaded module and then invokes the module's prolog at
- * +0x24.  The `RSOModule` view here is the partial one the consumers need - the BSS size and the
- * prolog/epilog entry points - with the SDK header's real 0x58-byte size.  Moving the full struct out
- * of `src/RSO/runtime.c` and having it include this header is the follow-up.
+ * `RSOModule` is the RSO file header (size 0x58); the consumers use `bss_size`, `prolog` and `epilog`.
  */
 #ifndef MHTRI_RSO_RUNTIME_H
 #define MHTRI_RSO_RUNTIME_H
 
 #include "types.h"
 
+/* One symbol table of a module: entries, their size in bytes and the string table. */
+/* size: 0xC */
+typedef struct RSOSymbolHeader {
+    /* +0x00 */ u32 tableOffset;
+    /* +0x04 */ u32 tableSize;
+    /* +0x08 */ u32 stringOffset;
+} RSOSymbolHeader;
+
+/* The RSO file header; the offset fields become addresses once the module is located. */
+/* size: 0x58 */
 typedef struct RSOModule {
-    /* +0x00 */ u8 pad_0x00[0x1C];
+    /* +0x00 */ struct RSOModule* next_module_link;
+    /* +0x04 */ struct RSOModule* prev_module_link;
+    /* +0x08 */ u32 section_count;
+    /* +0x0C */ u32 section_info_offset;
+    /* +0x10 */ u32 module_name_offset;
+    /* +0x14 */ u32 module_name_size;
+    /* +0x18 */ u32 module_version;
     /* +0x1C */ u32 bss_size;
-    /* +0x20 */ u8 pad_0x20[0x4];
-    /* +0x24 */ void (*prolog)(struct RSOModule*);
-    /* +0x28 */ void (*epilog)(struct RSOModule*);
-    /* +0x2C */ u8 pad_0x2c[0x2C];
-} RSOModule; /* size: 0x58 */
+    /* +0x20 */ u8 prolog_section_index;
+    /* +0x21 */ u8 epilog_section_index;
+    /* +0x22 */ u8 unresolved_section_index;
+    /* +0x23 */ u8 bss_section_index;
+    union {
+        /* +0x24 */ void (*prolog)(struct RSOModule*);
+        /* +0x24 */ u32 prolog_function_offset;
+    };
+    union {
+        /* +0x28 */ void (*epilog)(struct RSOModule*);
+        /* +0x28 */ u32 epilog_function_offset;
+    };
+    /* +0x2C */ u32 unresolved_function_offset;
+    /* +0x30 */ u32 internal_relocation_table_offset;
+    /* +0x34 */ u32 internal_relocation_table_size;
+    /* +0x38 */ u32 external_relocation_table_offset;
+    /* +0x3C */ u32 external_relocation_table_size;
+    /* +0x40 */ RSOSymbolHeader expHeader;
+    /* +0x4C */ RSOSymbolHeader impHeader;
+} RSOModule;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-int fn_804DA7E4(RSOModule* module);
+/* 0x804D9EC4: fills the section table of the DOL's own module. */
+BOOL RSOStaticLocateObject(RSOModule* module);
+
+/* 0x804DA7E4: FALSE while any import still points at the unresolved handler. */
+BOOL RSOIsImportSymbolResolvedAll(RSOModule* module);
 
 /* 0x804DAE40 (0x70): resets the module queue, locates the static module and queues it. */
 BOOL RSOListInit(RSOModule* staticRso);

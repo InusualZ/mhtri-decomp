@@ -921,7 +921,7 @@ config.libs = [
             Object(Matching, "MSL_C/alloc.cpp"),
             Object(Matching, "MSL_C/ansi_files.c"),
             Object(Matching, "MSL_C/ansi_fp.c"),
-            Object(NonMatching, "MSL_C/file_io.c"),
+            Object(Matching, "MSL_C/file_io.c"),
             Object(Matching, "MSL_C/errno.c"),
             Object(Matching, "MSL_C/locale.c", mw_version="GC/2.7", extra_cflags=["-str reuse,nopool,readonly"]),  # string layout: unit header
             Object(Matching, "MSL_C/mbstring.c"),
@@ -1003,7 +1003,7 @@ config.libs = [
         "cflags": cflags_rso,
         "host": False,
         "objects": [
-            Object(NonMatching, "RSO/runtime.c"),
+            Object(Matching, "RSO/runtime.c"),
         ],
     },
 {
@@ -1216,7 +1216,7 @@ config.libs = [
             Object(Matching, "DWCi/dwc_auth_interface.c", cflags=cflags_base),
             Object(Matching, "DWCi/dwc_nasfunc.c", cflags=cflags_base),
             Object(Matching, "DWCi/dwc_svl.c", cflags=cflags_base),  # src/DWCi/dwc_svl.c header
-            Object(NonMatching, "DWCi/darray.c", cflags=cflags_base),  # src/DWCi/darray.c header
+            Object(Matching, "DWCi/darray.c", cflags=cflags_base),  # src/DWCi/darray.c header
             Object(Matching, "DWCi/hashtable.c", cflags=cflags_base),  # src/DWCi/hashtable.c header
             Object(NonMatching, "DWCi/gsPlatform.c", cflags=cflags_base),  # src/DWCi/gsPlatform.c header
             Object(NonMatching, "DWCi/gsAvailable.c", cflags=cflags_base),  # src/DWCi/gsAvailable.c header
@@ -1257,7 +1257,7 @@ config.libs = [
             Object(NonMatching, "NHTTP/NHTTP_bgnend.c"),
             Object(Matching, "NHTTP/NHTTP_os_RVL.c"),
             Object(NonMatching, "NHTTP/NHTTP_request.c"),
-            Object(NonMatching, "NHTTP/NHTTP_util.c"),
+            Object(Matching, "NHTTP/NHTTP_util.c"),
             Object(Matching, "NHTTP/NHTTP_thread.c"),
             Object(Matching, "NHTTP/d_nhttp.c"),
             Object(Matching, "NHTTP/NHTTP_list.c"),
@@ -1298,7 +1298,7 @@ config.libs = [
             Object(Matching, "SO/soi.cpp"),
             Object(NonMatching, "SO/socket.cpp"),  # the SOCKET half of the SO band: src/SO/socket.cpp header
             # SSL/ssl and NCD/ncdsystem: same SDK build; GC/3.0a5.2 measured 5 / 5 better, 0 worse (docs/network.md).
-            Object(NonMatching, "SSL/ssl.cpp"),
+            Object(Matching, "SSL/ssl.cpp"),
             Object(Matching, "NCD/ncdsystem.c"),
             Object(Matching, "NET/netmisc.c"),  # the RevoEX NET helpers after NCD: src/NET/netmisc.c header
         ],
@@ -1412,7 +1412,7 @@ config.libs = [
             Object(Matching, "AX/AXAlloc.c", cflags=cflags_base),
             Object(Matching, "AX/AXAux.c", cflags=cflags_base),
             Object(Matching, "AX/AXCL.c", cflags=cflags_base),
-            Object(NonMatching, "AX/AXOut.c", cflags=cflags_base),
+            Object(Matching, "AX/AXOut.c", cflags=cflags_base),
             Object(Matching, "AX/AXSPB.c", cflags=cflags_base),
             Object(Matching, "AX/AXVPB.c", cflags=cflags_base),
             Object(Matching, "AX/AXProf.c", cflags=cflags_base),
@@ -1574,7 +1574,7 @@ config.libs = [
             # Only 0x80522334..0x80522E00 is packed at 4 bytes (cflags_os); every other function start is 16-aligned (cflags_base).
             Object(NonMatching, "VF/vf.cpp", cflags=cflags_base),
             # GC/3.0a3 for exi2_comm: evidence on the FLAGS line of src/TRK/exi2_comm.c
-            Object(NonMatching, "TRK/exi2_comm.c", mw_version="GC/3.0a3"),
+            Object(Matching, "TRK/exi2_comm.c", mw_version="GC/3.0a3"),
             Object(NonMatching, "PMIC/pmic.c", cflags=cflags_base),
             Object(Matching, "KPR/kpr.c", cflags=cflags_base),
             Object(NonMatching, "HID/hid.c", cflags=cflags_base),
@@ -1595,7 +1595,7 @@ config.libs = [
             Object(Matching, "nw4r/math_arithmetic.cpp"),
             Object(Matching, "nw4r/math_triangular.cpp"),
             Object(Matching, "nw4r/math_types.cpp"),
-            Object(NonMatching, "nw4r/math_geometry.cpp"),
+            Object(Matching, "nw4r/math_geometry.cpp"),
             Object(Matching, "nw4r/ut_list.cpp"),
             Object(Matching, "nw4r/ut_LinkList.cpp"),
             Object(Matching, "nw4r/ut_binaryFileFormat.cpp"),

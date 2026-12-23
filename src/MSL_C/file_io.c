@@ -13,10 +13,9 @@
  *    nothing in the data proves the seams.
  * SHAPES. the stream record is a bitfield pair (`FileModes`, `FileState`) read through 32-bit loads; `__fwrite`
  *    copies into the buffer in chunks and flushes on a newline for line-buffered streams.
- * SHAPES. `__fwrite` advances `bytes_to_go -= chunk` before the pointer updates (retail reuses the loaded chunk for the three of them,
- *   the buffer length takes a reload); its locals are declared `saved_buffer_size`, `chunk`, `use_buffer`, `saved_buffer`, `bytes_to_go`,
- *   `unbuffered_io`, `bytes_written`, `newline` (94.40 -> 94.98 %).  RESIDUAL: ours hoists the constant 1 of the loop's error store into
- *   `r24` (retail keeps `li r3,1` in place and shares `r25` between the count and `newline`), so `stmw` starts one register lower.
+ * SHAPES. `__fwrite` walks a `write_ptr` copy of the buffer, advances it before `bytes_to_go -= chunk`, and leaves
+ *   the loop with `break` after a failed flush, after github.com/yannicksuter/mscharged-decomp (CC0) b843f01b0ba7
+ *   `src/MSL/direct_io.c`.
  * SHAPES. `__prep_buffer` stores `buffer_size` into `buffer_len` and then subtracts `position & buffer_alignment` with
  *   `-=`; the same two steps match the copy inlined into `__flush_buffer`.
  * FLAGS. _fseek takes a scoped `#pragma opt_propagation off` (same size, row 100 %).
@@ -86,6 +85,7 @@ u32 __fwrite(const void* buffer, u32 size, u32 count, FILE* file)
     s32 unbuffered_io;
     u32 bytes_written;
     u8* newline;
+    u8* write_ptr;
 
     if (fwide(file, 0) == 0) {
         fwide(file, -1);
@@ -119,6 +119,7 @@ u32 __fwrite(const void* buffer, u32 size, u32 count, FILE* file)
         file->buffer_len = 0;
         return 0;
     }
+    write_ptr = (u8*)buffer;
     bytes_written = 0;
     if (bytes_to_go != 0 && (file->buffer_ptr != file->buffer || use_buffer != 0)) {
         file->buffer_len = file->buffer_size - (file->buffer_ptr - file->buffer);
@@ -129,34 +130,34 @@ u32 __fwrite(const void* buffer, u32 size, u32 count, FILE* file)
                 chunk = bytes_to_go;
             }
             if (file->mode.buffer_mode == 1 && chunk != 0) {
-                newline = __memrchr(buffer, '\n', chunk);
+                newline = __memrchr(write_ptr, '\n', chunk);
                 if (newline != NULL) {
-                    chunk = newline + 1 - (u8*)buffer;
+                    chunk = newline + 1 - write_ptr;
                 }
             }
             if (chunk != 0) {
-                memcpy(file->buffer_ptr, buffer, chunk);
+                memcpy(file->buffer_ptr, write_ptr, chunk);
+                write_ptr += chunk;
                 bytes_to_go -= chunk;
-                buffer = (u8*)buffer + chunk;
                 file->buffer_ptr += chunk;
                 file->buffer_len -= chunk;
             }
             if ((file->buffer_len == 0 || newline != NULL || file->mode.buffer_mode == 0)
                 && __flush_buffer(file, NULL) != 0) {
                 file->state.error = 1;
-                bytes_to_go = 0;
                 file->buffer_len = 0;
-            } else {
-                bytes_written += chunk;
+                bytes_to_go = 0;
+                break;
             }
+            bytes_written += chunk;
         } while (bytes_to_go != 0 && use_buffer != 0);
     }
     if (bytes_to_go != 0 && use_buffer == 0) {
         saved_buffer = file->buffer;
         saved_buffer_size = file->buffer_size;
-        file->buffer = (u8*)buffer;
+        file->buffer = write_ptr;
         file->buffer_size = bytes_to_go;
-        file->buffer_ptr = (u8*)buffer + bytes_to_go;
+        file->buffer_ptr = write_ptr + bytes_to_go;
         if (__flush_buffer(file, &chunk) != 0) {
             file->state.error = 1;
             file->buffer_len = 0;

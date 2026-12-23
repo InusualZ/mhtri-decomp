@@ -483,7 +483,7 @@ extern "C" void rso_overlay_boot(void)
     lbl_807947B8 = lbl_807947B4;
     lbl_807947BC = lbl_807947B4 + 0x170000;
     rso_boot_module = (RSOModule*)fn_80040598(rso_boot_name, (void*)lbl_807947B4, 0xFF);
-    fn_804DA7E4(rso_boot_module);
+    RSOIsImportSymbolResolvedAll(rso_boot_module);
     rso_boot_module->prolog(rso_boot_module);
 }
 
@@ -567,8 +567,8 @@ extern "C" void rso_overlay_mode2_load(void)
         rso_overlay_module0 = (RSOModule*)fn_80040598(names[0], (void*)pools[idx[0]], idx[0]);
         pools[idx[1]] = lbl_807947C0;
         rso_overlay_module1 = (RSOModule*)fn_80040598(names[1], (void*)pools[idx[1]], idx[1]);
-        fn_804DA7E4(rso_overlay_module0);
-        fn_804DA7E4(rso_overlay_module1);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module0);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module1);
         rso_overlay_module0->prolog(rso_overlay_module0);
         rso_overlay_module1->prolog(rso_overlay_module1);
         lbl_807947C8[0] = 2;
@@ -596,9 +596,9 @@ extern "C" void rso_overlay_mode1_load(void)
         name = names[3];
         pools[idx[3]] = lbl_807947C0;
         rso_overlay_module2 = (RSOModule*)fn_80040598(name, (void*)pools[idx[3]], idx[3]);
-        fn_804DA7E4(rso_overlay_module0);
-        fn_804DA7E4(rso_overlay_module1);
-        fn_804DA7E4(rso_overlay_module2);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module0);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module1);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module2);
         lbl_807947C8[0] = 1;
         rso_overlay_module0->prolog(rso_overlay_module0);
         rso_overlay_module1->prolog(rso_overlay_module1);
@@ -631,10 +631,10 @@ extern "C" void rso_overlay_mode3_load(void)
         name = names[2];
         pools[3] = lbl_807947C0;
         rso_overlay_module3 = (RSOModule*)fn_80040598(name, (void*)lbl_807947C0, 3);
-        fn_804DA7E4(rso_overlay_module0);
-        fn_804DA7E4(rso_overlay_module1);
-        fn_804DA7E4(rso_overlay_module2);
-        fn_804DA7E4(rso_overlay_module3);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module0);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module1);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module2);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module3);
         lbl_807947C8[0] = 3;
         rso_overlay_module0->prolog(rso_overlay_module0);
         rso_overlay_module1->prolog(rso_overlay_module1);
@@ -660,7 +660,7 @@ extern "C" void stage_map_set(u8 which)
         rso_slot_load_base[rso_slot_pool_index[4]] = lbl_807947C0;
         rso_overlay_module3 = (RSOModule*)fn_80040598(rso_path_table[sel], (void*)rso_slot_load_base[rso_slot_pool_index[4]],
                                                 rso_slot_pool_index[4]);
-        fn_804DA7E4(rso_overlay_module3);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module3);
         rso_overlay_module3->prolog(rso_overlay_module3);
         lbl_807947C8[1] = sel;
     }
@@ -687,9 +687,9 @@ extern "C" void rso_overlay_mode4_load(void)
         name = names[0x13];
         pools[idx[5]] = lbl_807947C0;
         rso_overlay_module2 = (RSOModule*)fn_80040598(name, (void*)pools[idx[5]], idx[5]);
-        fn_804DA7E4(rso_overlay_module0);
-        fn_804DA7E4(rso_overlay_module1);
-        fn_804DA7E4(rso_overlay_module2);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module0);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module1);
+        RSOIsImportSymbolResolvedAll(rso_overlay_module2);
         rso_overlay_module0->prolog(rso_overlay_module0);
         rso_overlay_module1->prolog(rso_overlay_module1);
         rso_overlay_module2->prolog(rso_overlay_module2);
