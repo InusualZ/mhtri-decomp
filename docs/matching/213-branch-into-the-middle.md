@@ -83,3 +83,15 @@ do {
     self->state = 3;
 } while (0);
 ```
+
+### Check where a shared effect starts
+
+In `pl_act_net_hook_main`, follow the branch at unit offset 0xB994 for
+item 0x91 rolls 15 through 19. It lands at 0xAFA0, the start of item
+0x179. The call with 0x384 precedes the fall-through into the gauge and
+health updates. Repeating only the latter updates drops that call.
+
+A loop over an effect selector lets the bonus and random effects reuse
+existing cases. This reduced the compiled size from 5,928 to 5,736 bytes
+and raised the score from 90.285% to 93.0143%. Retail is 5,600 bytes.
+The extra dispatch still differs from the direct branches.
