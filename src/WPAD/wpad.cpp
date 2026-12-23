@@ -41,9 +41,10 @@
  *   `WUDRegisterAllocator`, `WUDSet*Callback`, `WUDStart*`, `WUDStop*`, `WUDSetHidRecvCallback`, `WUDSetHidConnCallback`,
  *   `WUDIsSyncing`, `WUDIsHistoryAddr`, from the `WUD...()` log strings where one exists), SC (`SCGetWpadMotorMode`,
  *   `SCGetWpadSensorBarPosition`, `SCGetWpadSpeakerVolume`), `OSReturnToMenuPending`.
- * RESIDUALS. `WPADControlDpd`: the zero byte and the report id swap r12/r31 in two of its queued reports.
- *   `WPADControlSpeaker` (the first two one-byte writes of the "off" path) and `WPADControlDpd` (its three one-byte
- *   writes): the value/size bytes and the command and its by-value copy take each other's stack slots (alternate
+ * RESIDUALS. `WPADControlSpeaker` (the first two one-byte writes of the "off" path) and `WPADControlDpd` (its three
+ *   one-byte writes, its only differing rows, 99.90 %): the value/size bytes and the command and its by-value copy take
+ *   each other's stack slots (declaring `size` above `byteValue` and assigning it later drops `wpadSendWriteByte`;
+ *   alternate
  *   builder orders and a wrapper builder move the whole frame instead; every declaration order of a per-site one-byte
  *   builder, with the push inline or written out, leaves them).
  *   Register numbering only (the colouring order is read with tools/mwcc-debugger, playbook idea 244):
@@ -59,6 +60,8 @@
  *   (tools/mwcc-debugger/regsim.py search reaches 3 of 11 callee-saved targets with one edit).
  *   Flip blocker: .text (the partial rows).
  *   The data sections otherwise differ only in their aligned tails.
+ * SHAPES. `wpadQueueWriteData` copies its `addr` parameter into the report itself, with no local copy of it (retail
+ *   stores the address after the builder's other stores; `WPADControlDpd` 99.26 -> 99.90).
  * SHAPES. A command is a local `WPADCommand` passed by value to an inline push (`wpadQueuePush`): the 0x30-byte stack copy
  *   and the `memset` + `memcpy` into the ring are the by-value parameter.  The frame says where the command was built: one
  *   built in the function's own body lies above its copy, one built inside an inline builder (`wpadQueueLed`,
@@ -393,13 +396,12 @@ static inline BOOL wpadQueueWriteByte(WPADCmdQueue* queue, u8 value, u32 addr, W
 static inline BOOL wpadQueueWriteData(WPADCmdQueue* queue, const u8* src, s32 size, u32 addr, WPADCallback callback)
 {
     WPADCommand cmd;
-    u32 address = addr;
     s8 count = size & 0x1F;
 
     cmd.reportId = 0x16;
     cmd.length = 0x15;
     cmd.callback = callback;
-    memcpy(&cmd.data[0], &address, 4);
+    memcpy(&cmd.data[0], &addr, 4);
     memcpy(&cmd.data[4], &count, 1);
     memcpy(&cmd.data[5], src, size);
     return wpadQueuePush(queue, cmd);

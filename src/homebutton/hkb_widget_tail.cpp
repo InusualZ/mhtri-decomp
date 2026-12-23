@@ -40,13 +40,15 @@
  *   menu/menu_plsearch.cpp's and menu/menu_sysmsg.cpp's claims (a seam request); ours are this object's own.
  * RESIDUALS. HkbLayout::CreateAnimTransform, HkbAnimTransform::Bind(Pane*): register
  *   allocation only (the file-version test's two registers, the counter and the content count).
- * RESIDUALS. hkbKbdInputUpdate: ours addresses `.rodata` through one hoisted section base (`...rodata.0`, r27 for
- *   the whole function), retail loads each object's address before its loop, which shifts every callee-saved
- *   register by one; retail places the shared function-key send between the key cases and the space case, ours
- *   after the space case.
+ * RESIDUALS. hkbKbdInputUpdate (97.98 %): retail places the shared function-key send between the key cases and the
+ *   space case (`li r0,29` falls into it, the other three keys `b` to it); ours lays it after the space case.  Every
+ *   other instruction matches.  Four inline sends with `continue` are not merged by this compiler (lower).
  * RESIDUALS. Unwritten: the input widget's constructor 0x8056D814 (0x24) stores the table 0x80658458, whose slots name
  *   other units' inline functions (0x8055CD20, 0x8054F53C, 0x80556DBC) - writing it needs the widget's class with an
  *   MWCC-emitted table (rule 10).
+ * FLAGS. hkbKbdInputUpdate takes a scoped `#pragma pool_data off`: retail forms each `.rodata` object's address with
+ *   its own `lis`/`addi` before its loop, ours otherwise hoists one section base for the whole function (96.07 ->
+ *   97.80; `u16 c` read before `bAccept` in the queue loop then gives retail's registers, 97.98).
  * FLAGS. HkbLayout::CreateAnimTransform takes a scoped `#pragma opt_common_subs off` + `opt_propagation off` (same size, raises its row).
  */
 
@@ -383,6 +385,9 @@ static inline void hkbKbdInputSendKey(HkbKbdInput* self, u32 key, u32 mods) {
     self->sendEvent(38, &event);
 }
 
+#pragma push
+#pragma pool_data off
+
 /* 0x8056DA60 (0xEDC): Turns this frame's USB keyboard keys into the widget's events - the pressed control keys, the
  * repeated function keys, the characters the owner queued and the pressed character keys - then follows the
  * shift key. */
@@ -469,9 +474,9 @@ extern "C" s32 hkbKbdInputUpdate(HkbKbdInput* self, HkbManager* manager) {
         {
             int i = 0;
             while (self->queued > 0) {
-                bool bAccept = true;
                 self->queued--;
                 u16 c = self->queue[i++];
+                bool bAccept = true;
                 if (self->owner->getInputMode()->isBusy() || !self->owner->getConfig()->isNumeric()) {
                     if (self->owner->getKeyboard()->isCompactPanel() && (c < '0' || c > '9') && (c < 'A' || c > 'Z') &&
                         (c < 'a' || c > 'z')) {
@@ -664,7 +669,7 @@ extern "C" s32 hkbKbdInputUpdate(HkbKbdInput* self, HkbManager* manager) {
     hkbKbdInputSyncShift(self, manager);
     return 0;
 }
-
+#pragma pop
 
 /* 0x8056E93C (0xDC): Queues the character a key produces under the current modifiers; `bReset` empties the queue
  * and drops the caps lock first. */

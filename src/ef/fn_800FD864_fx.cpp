@@ -1477,8 +1477,8 @@ extern "C" void fn_800FE978(_EFT* self)
         while ((s8)*src != 0) {
             *dst = *src;
             i++;
-            dst++;
             src++;
+            dst++;
         }
         file.name[i] = 0;
         file.size = 0x1000;
