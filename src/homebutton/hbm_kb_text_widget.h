@@ -237,17 +237,19 @@ struct HbmTextCellList {
 
 /* The panel's first base (class table 0x80657678, homebutton/hbm_kb_event.cpp's .data): the list of the receivers it
  * broadcasts to (slot 0x18); its constructor initialises the list through slot 0x14.  The panel's constructor emits
- * the out-of-line copy of its inline destructor (0x80542FE0).
+ * the out-of-line copy of its inline destructor (0x80542FE0).  initReceivers is the first non-inline virtual and is
+ * defined in homebutton/hbm_kb_event.cpp, which emits the table.  The library's textinput::CommandReceiver
+ * (ACreTeam/cf-decomp @ ecef279ab1d5 tiTextInputBase.h: clearSender, onCommand, addSender).
  * size: 0x10 */
 class HbmKbEventSource {
 public:
     HbmKbEventSource() { initReceivers(); }
 
     /* slot +0x008 */ virtual ~HbmKbEventSource() {}
-    /* slot +0x00C */ virtual void v_0x00C();
-    /* slot +0x010 */ virtual void v_0x010();
+    /* slot +0x00C */ virtual void create(MEMAllocator* allocator) {}
+    /* slot +0x010 */ virtual void init() {}
     /* slot +0x014 */ virtual void initReceivers();
-    /* slot +0x018 */ virtual void broadcast();
+    /* slot +0x018 */ virtual void broadcast(u32 id, u32* arg);
     /* slot +0x01C */ virtual void v_0x01C();
 
     /* +0x04 */ nw4r::ut::List receivers;
@@ -264,14 +266,14 @@ struct HbmTextCellStore {
 
 /* The text panel as its constructor (0x80542D8C) and destructor (0x80543020) build and tear it down: the event source,
  * the text writer and the candidate strings as its bases (class table 0x8064EF04 with its secondary tables at +0x20
- * and +0xB8), then the members HbmPanelView reads.  The table holds this unit's C functions, so v_0x00C (an override
+ * and +0xB8), then the members HbmPanelView reads.  The table holds this unit's C functions, so create (an override
  * of the event source's slot) is declared first: it stays the key function and the table is not emitted here.
  * size: 0x1A04 */
 class HbmKbTextPanel : public HbmKbEventSource, public HbmPanelSubView, public HbmCandidateStrings {
 public:
     HbmKbTextPanel(HbmPanelOwnerView* pOwner);
 
-    /* slot +0x00C */ virtual void v_0x00C();
+    /* slot +0x00C */ virtual void create(MEMAllocator* allocator);
     /* slot +0x008 */ virtual ~HbmKbTextPanel();
     /* The panel's own slots, appended after the candidate strings' part of its table. */
     /* slot +0x0D0 */ virtual void v_0x0D0();

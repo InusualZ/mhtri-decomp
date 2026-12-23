@@ -795,16 +795,6 @@ extern "C" void* fn_8054F9F4(void* self, int flag) {
 }
 
 /* Releases the object's storage and returns the pointer. */
-extern "C" void* fn_8054FA34(void* self, int flag) {
-    if (self != 0) {
-        if (flag > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-/* Releases the object's storage and returns the pointer. */
 extern "C" void* fn_8054FA74(void* self, int flag) {
     if (self != 0) {
         if (flag > 0) {
@@ -834,15 +824,6 @@ extern "C" void* fn_8054FAF4(void* self, int flag) {
     return self;
 }
 
-/* Releases the object's storage and returns the pointer. */
-extern "C" void* fn_8054FB34(void* self, int flag) {
-    if (self != 0) {
-        if (flag > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
 
 
 /* Empty virtual slot. */
@@ -1423,8 +1404,8 @@ s32 HbmKbPredictWidget::getPressed() {
     return candidates.pressed;
 }
 
-/* Empty virtual slot. */
-extern "C" void fn_8055196C(void) {
+/* 0x8055196C (0x4): The prediction widget's panes report nothing to it. */
+void HbmKbPredictPaneHandler::onPaneEvent(HbmComponent* pComponent, u32 event, HbmPaneTrigger* pTrigger) {
 }
 
 /* Steps a five-state button through its states for the caller's event. */
@@ -2153,13 +2134,11 @@ u16 HbmKbPredictWidget::getFirstWord() {
     return (u16)candidates.first;
 }
 
-/* Forwards the caller's pair to the widget's +0x18 slot. */
-extern "C" void fn_805544CC(HkbWidget* self, u32 id, void* arg) {
-    self->v_0x018(id, arg);
-}
-
-/* Empty virtual slot. */
-extern "C" void fn_805544DC(void) {
+/* 0x805544CC (0x10): Hands the pane event to the handler's input slot. */
+/* untyped: caller-owned payload - the argument record of the event */
+void HbmKbHandlerBase::onEvent(u32 eventId, u32 event, void* data)
+{
+    handleInput((HbmKbPartView*)eventId, event, (const HbmKbInputEvent*)data);
 }
 
 /* Empty virtual slot. */

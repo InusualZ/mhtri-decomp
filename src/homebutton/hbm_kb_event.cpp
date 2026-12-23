@@ -411,17 +411,23 @@ void HkbInputWidget::setEventSink(HkbEventSink* sink)
     sink->setOwner(this);
 }
 
-void hbmKbEventBroadcast(VuObject* self, u32 id, u32* arg)
+}
+
+/* 0x8056085C (0x90): Hands (id, arg) to every receiver in the list. */
+void HbmKbEventSource::broadcast(u32 id, u32* arg)
 {
-    HkbVuChild* node = (HkbVuChild*)nw4r::ut::List_GetNext((nw4r::ut::List*)&self->list_0x04, 0);
+    HkbVuChild* node = (HkbVuChild*)nw4r::ut::List_GetNext(&receivers, 0);
 
     while (node != 0) {
         node->v_0x01C(id, arg);
-        node = (HkbVuChild*)nw4r::ut::List_GetNext((nw4r::ut::List*)&self->list_0x04, node);
+        node = (HkbVuChild*)nw4r::ut::List_GetNext(&receivers, node);
     }
 }
 
-void fn_805608EC(VuObject* self) { nw4r::ut::List_Init((nw4r::ut::List*)&self->list_0x04, 4); }
+/* 0x805608EC (0xC): Empties the receiver list (the receivers link at their +0x04). */
+void HbmKbEventSource::initReceivers() { nw4r::ut::List_Init(&receivers, 4); }
+
+extern "C" {
 
 /* 0x805608F8 (0x270): Destroys the keyboard object's parts into its allocator, clears the parts it handed out and
  * destroys the Vu object. */

@@ -388,6 +388,30 @@ public:
     /* +0x28 */ s32 inputMode;
     /* +0x2C */ u8 unused_0x2C[0x24];
 }; /* size: 0x50 */
+
+namespace nw4r {
+namespace lyt {
+class Group;
+}  // namespace lyt
+}  // namespace nw4r
+
+/* A group of arrow keys (class table 0x80651830): the layout group and the keys of its panes, linked at their +0x24;
+ * slot 0x10 updates the keys, 0x14 appends one, 0x18 hands them a key.  Its members are defined in
+ * homebutton/hbm_value.cpp (init, the first non-inline virtual, is the key function, so that unit emits the table);
+ * homebutton/hbm_kb_cursor.cpp's arrows build it.  GUESS names init and draw (the two empty slots).  size: 0x14 */
+class HbmKbCursorKeyGroup {
+public:
+    HbmKbCursorKeyGroup(nw4r::lyt::Group* pGroup) : mpGroup(pGroup) { nw4r::ut::List_Init(&mKeys, 0x24); }
+
+    /* slot +0x008 */ virtual void init();
+    /* slot +0x00C */ virtual void draw();
+    /* slot +0x010 */ virtual void update();
+    /* slot +0x014 */ virtual void append(HbmKey* key);
+    /* slot +0x018 */ virtual void select(u32 key);
+
+    /* +0x04 */ nw4r::lyt::Group* mpGroup;
+    /* +0x08 */ nw4r::ut::List mKeys;
+}; /* size: 0x14 */
 #endif
 
 #endif

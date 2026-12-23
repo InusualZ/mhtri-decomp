@@ -1844,7 +1844,7 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
     u32 selectionStart;
     u32 selectionEnd;
 
-    hbmKbEventBroadcast((VuObject*)self, id, arg);
+    ((HbmKbEventSource*)self)->HbmKbEventSource::broadcast(id, arg);
     target = (HbmPanelItemView*)hbmPanelGetInputTarget((HbmTextPanel*)self, 0);
     targetIsText = target == self->textField;
     switch (id) {
@@ -2633,7 +2633,7 @@ void hbmPanelRefreshCandidates(HbmPanelView* self)
         {
             u8 handled = 0;
 
-            hbmKbEventBroadcast((VuObject*)self, 35, (u32*)&handled);
+            ((HbmKbEventSource*)self)->HbmKbEventSource::broadcast(35, (u32*)&handled);
             self->candidates.count = 0;
             self->candidates.v_0x014();
             if (!handled) {

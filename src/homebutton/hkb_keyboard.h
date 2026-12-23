@@ -151,90 +151,7 @@ public:
 class HkbKeyboardBase;
 struct HkbManager;
 
-/* The object the keyboard's +0x48 points at (the input context of the manager), as the slots this file calls
- * see it: no method is defined here, so no table is emitted.  size: 0x4 (approximation: only the vptr) */
-class HkbContextView {
-public:
-    /* slot +0x008 */ virtual void v_0x008();
-    /* slot +0x00C */ virtual void v_0x00C();
-    /* slot +0x010 */ virtual s32 v_0x010();
-    /* slot +0x014 */ virtual void v_0x014();
-    /* slot +0x018 */ virtual void v_0x018();
-    /* slot +0x01C */ virtual void v_0x01C();
-    /* slot +0x020 */ virtual void v_0x020();
-    /* slot +0x024 */ virtual void v_0x024();
-    /* slot +0x028 */ virtual void v_0x028();
-    /* slot +0x02C */ virtual void v_0x02C();
-    /* slot +0x030 */ virtual void v_0x030();
-    /* slot +0x034 */ virtual s32 v_0x034();
-    /* slot +0x038 */ virtual void v_0x038();
-    /* slot +0x03C */ virtual void v_0x03C();
-    /* slot +0x040 */ virtual void v_0x040();
-    /* slot +0x044 */ virtual void v_0x044();
-    /* slot +0x048 */ virtual void v_0x048();
-    /* slot +0x04C */ virtual void v_0x04C();
-    /* slot +0x050 */ virtual void v_0x050();
-    /* slot +0x054 */ virtual void v_0x054();
-    /* slot +0x058 */ virtual void v_0x058();
-    /* slot +0x05C */ virtual void v_0x05C();
-    /* slot +0x060 */ virtual void v_0x060();
-    /* slot +0x064 */ virtual void v_0x064();
-    /* slot +0x068 */ virtual HkbContextView* v_0x068();
-    /* slot +0x06C */ virtual void v_0x06C();
-    /* slot +0x070 */ virtual void v_0x070();
-    /* slot +0x074 */ virtual void v_0x074();
-    /* slot +0x078 */ virtual HkbContextView* v_0x078();
-    /* slot +0x07C */ virtual void v_0x07C();
-    /* slot +0x080 */ virtual void v_0x080();
-    /* slot +0x084 */ virtual void v_0x084();
-    /* slot +0x088 */ virtual void v_0x088();
-    /* slot +0x08C */ virtual void v_0x08C();
-    /* slot +0x090 */ virtual HkbContextView* v_0x090();
-    /* slot +0x094 */ virtual void v_0x094();
-    /* slot +0x098 */ virtual HkbContextView* v_0x098();
-    /* slot +0x09C */ virtual void v_0x09C();
-    /* slot +0x0A0 */ virtual void v_0x0A0();
-    /* slot +0x0A4 */ virtual void v_0x0A4();
-    /* slot +0x0A8 */ virtual void v_0x0A8();
-    /* slot +0x0AC */ virtual void v_0x0AC();
-    /* slot +0x0B0 */ virtual void v_0x0B0();
-    /* slot +0x0B4 */ virtual void v_0x0B4();
-    /* slot +0x0B8 */ virtual void v_0x0B8();
-    /* slot +0x0BC */ virtual void v_0x0BC();
-    /* slot +0x0C0 */ virtual void v_0x0C0();
-    /* slot +0x0C4 */ virtual void v_0x0C4();
-    /* slot +0x0C8 */ virtual void v_0x0C8();
-    /* slot +0x0CC */ virtual void v_0x0CC();
-    /* slot +0x0D0 */ virtual void v_0x0D0();
-    /* slot +0x0D4 */ virtual void v_0x0D4();
-    /* slot +0x0D8 */ virtual void v_0x0D8();
-    /* slot +0x0DC */ virtual void v_0x0DC();
-    /* slot +0x0E0 */ virtual HkbContextView* v_0x0E0();
-    /* slot +0x0E4 */ virtual s32 v_0x0E4();
-    /* slot +0x0E8 */ virtual void v_0x0E8();
-    /* slot +0x0EC */ virtual void v_0x0EC();
-    /* slot +0x0F0 */ virtual void v_0x0F0();
-    /* slot +0x0F4 */ virtual void v_0x0F4();
-    /* slot +0x0F8 */ virtual void v_0x0F8();
-    /* slot +0x0FC */ virtual void v_0x0FC();
-    /* slot +0x100 */ virtual void v_0x100();
-    /* slot +0x104 */ virtual void v_0x104();
-    /* slot +0x108 */ virtual void v_0x108();
-    /* slot +0x10C */ virtual void v_0x10C();
-    /* slot +0x110 */ virtual void v_0x110();
-    /* slot +0x114 */ virtual void v_0x114();
-    /* slot +0x118 */ virtual void v_0x118();
-    /* slot +0x11C */ virtual void v_0x11C();
-    /* slot +0x120 */ virtual void v_0x120();
-    /* slot +0x124 */ virtual void v_0x124();
-    /* slot +0x128 */ virtual void v_0x128();
-    /* slot +0x12C */ virtual void v_0x12C();
-    /* slot +0x130 */ virtual void v_0x130();
-    /* slot +0x134 */ virtual void v_0x134();
-    /* slot +0x138 */ virtual u8 v_0x138();
-    /* slot +0x13C */ virtual void v_0x13C();
-    /* slot +0x140 */ virtual s32 v_0x140();
-};
+class SysKbdView;
 
 /* One kana/symbol key of a layout: the key pane's name and its character per input column. size: 0x20 */
 struct HkbKanaKeyDef {
@@ -449,7 +366,7 @@ class HbmPaneManager;
  * reads; the slot order is the one the class table 0x8064DDE0 lists.  size: 0x4C */
 class HkbKeyboardBase : public HkbLayoutInputWidget {
 public:
-    HkbKeyboardBase(HkbContextView* context)
+    HkbKeyboardBase(SysKbdView* context)
         : mKeyState(this), mpAllocator(NULL), mbActive(0), mpContext(context) {}
 
     /* slot +0x008 */ virtual ~HkbKeyboardBase();
@@ -496,58 +413,9 @@ public:
     /* +0x40 */ MEMAllocator* mpAllocator;
     /* +0x44 */ u8 mbActive;
     /* +0x45 */ u8 pad_0x45[3];
-    /* +0x48 */ HkbContextView* mpContext;
+    /* +0x48 */ SysKbdView* mpContext;
 };
 
-/* Returns the column of the kana key table the kana sub-mode selects. */
-inline s32 HkbKeyState::getKanaColumn() {
-    s32 column = 0;
-    switch (mKanaFlags & 0xF) {
-    case 0:
-        column = 0;
-        break;
-    case 1:
-        column = 0;
-        break;
-    case 2:
-        column = 0;
-        break;
-    case 3:
-        column = 0;
-        break;
-    case 5:
-        column = 1;
-        break;
-    case 6:
-        if (mpOwner->mpContext->v_0x078()->v_0x138() != 14) {
-            column = 3;
-        } else {
-            column = 5;
-        }
-        break;
-    case 8:
-        column = 0;
-        break;
-    case 9:
-        column = 0;
-        break;
-    case 13:
-        column = 2;
-        break;
-    case 10:
-        column = 0;
-        break;
-    case 14: {
-        u8 panelKind = mpOwner->mpContext->v_0x078()->v_0x138();
-        column = 6;
-        if (panelKind != 14) {
-            column = 4;
-        }
-        break;
-    }
-    }
-    return column;
-}
 
 /* ---------------------------------------------------------------------------------------------------
  * The keyboard panel: the keyboard with its pane manager, its key components and its shift/caps buttons.
@@ -802,7 +670,7 @@ public:
  * the class table 0x8064DC30 lists.  size: 0x150 */
 class HkbKeyboard : public HkbKeyboardBase, public HbmPaneManager, public HbmSoundListener {
 public:
-    HkbKeyboard(HkbContextView* context, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+    HkbKeyboard(SysKbdView* context, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
                 HbmSoundPlayer* sound)
         : HkbKeyboardBase(context), HbmPaneManager(resAccessor, layoutName, sound), mpPaneHandler(NULL),
           mShiftButton(1, this, this), mCapsButton(0, this, this) {}

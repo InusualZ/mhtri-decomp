@@ -40,8 +40,10 @@ struct HbmKbInputEvent;
 
 /* The primary base of the prediction window's input handlers and of the candidate list (class table 0x80650064): an
  * event handler with the handler's id at +0x08, the keyboard widget it belongs to at +0x0C and the listener its
- * events go to at +0x10.  Its members are defined below as C functions (0x8054FA34, 0x805544CC, 0x805544DC), so
- * its table is not emitted here.
+ * events go to at +0x10.  onEvent is the first non-inline virtual (the key function, defined in
+ * homebutton/hbm_kb_widget.cpp, which emits the table); the destructor and the empty handleInput are inline and
+ * their weak copies are 0x8054FA34 and 0x805544DC.  The library's nw4rmanager::TiEventHandler (ACreTeam/cf-decomp
+ * @ ecef279ab1d5 tiNw4rManager.h: onEvent hands the event to onTiEvent).
  * size: 0x14 */
 class HbmKbHandlerBase : public HbmEventHandler {
 public:
@@ -51,7 +53,7 @@ public:
     /* slot +0x008 */ virtual ~HbmKbHandlerBase() {}
     /* untyped: caller-owned payload - the argument record of the event */
     /* slot +0x00C */ virtual void onEvent(u32 eventId, u32 event, void* data);
-    /* slot +0x018 */ virtual void handleInput(HbmKbPartView* sender, u32 event, const HbmKbInputEvent* input);
+    /* slot +0x018 */ virtual void handleInput(HbmKbPartView* sender, u32 event, const HbmKbInputEvent* input) {}
 
     /* +0x08 */ u32 id;
     /* +0x0C */ HbmKbWidget* widget;
@@ -184,7 +186,7 @@ public:
     /* slot +0x028 */ virtual void refreshPredictOn();
     /* slot +0x02C */ virtual void refreshPredictOff();
     /* slot +0x030 */ virtual void clearCandidateTexts();
-    /* slot +0x034 */ virtual bool isPredicting() { return flag_17E8; }
+    /* slot +0x034 */ virtual BOOL isPredicting() { return flag_17E8; }
     /* slot +0x038 */ virtual void resetInputFocus();
     /* slot +0x03C */ virtual void setPredicting(u8 flag);
     /* slot +0x040 */ virtual void setInvalidMode(u8 flag);
@@ -213,8 +215,9 @@ public:
 class HbmKbPredictWidget;
 
 /* The prediction widget's pane handler (+0x18A0, class table 0x80650080): the pane handler with the widget it reports
- * to.  Its destructor is empty (its deleting copy is hbm_kb_widget.cpp's 0x8054FB34) and its table is not emitted
- * here.  GUESS name.  size: 0x10 */
+ * to.  Its destructor is empty and inline (its deleting copy is 0x8054FB34); onPaneEvent is empty and defined in
+ * homebutton/hbm_kb_widget.cpp (0x8055196C), the key function, so that unit emits the table.  GUESS name.
+ * size: 0x10 */
 class HbmKbPredictPaneHandler : public HbmPaneHandler {
 public:
     HbmKbPredictPaneHandler(HbmKbPredictWidget* pWidget) : widget(pWidget) {}

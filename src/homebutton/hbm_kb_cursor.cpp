@@ -15,7 +15,7 @@
  * SHAPES.    The views are polymorphic so MWCC emits the canonical `lwz r12,0(r3); lwz r12,<slot>(r12)` dispatch; no
  *            method is defined and nothing is constructed here, so no table is emitted (rule 10).
  * SHAPES.    HbmKbCursorArrows (table 0x80657E50) and HbmKbCursorPaneHandler (table 0x80657EF0) define every slot of
- *            their own here, so MWCC emits both tables; HbmKbCursorKeyGroup's first slot has no body, so its table
+ *            their own here, so MWCC emits both tables; HbmKbCursorKeyGroup (homebutton/hbm_value.h) is defined by hbm_value.cpp, so its table
  *            (0x80651830, hbm_value.cpp) is only referenced.
  * SHAPES.    HbmKbCursorArrows::create passes `loop` as a bool local set by `if (kind == 5)` (retail's li/bne/li; the
  *            direct `kind == 5` argument is cntlzw/srwi).
@@ -810,23 +810,6 @@ public:
     /* slot +0x048 */ virtual void v_0x048();
     /* slot +0x04C */ virtual HbmComponent* findComponent(nw4r::lyt::Pane* pane);
 };
-
-/* A group of arrow keys (class table 0x80651830, homebutton/hbm_value.cpp's .data): the layout group and the keys of
- * its panes, linked at their +0x24; slot 0x10 updates the keys, 0x14 appends one, 0x18 hands them a key.  Its first
- * slot has no body here, so its table is not emitted.  size: 0x14 */
-class HbmKbCursorKeyGroup {
-public:
-    HbmKbCursorKeyGroup(nw4r::lyt::Group* pGroup) : mpGroup(pGroup) { nw4r::ut::List_Init(&mKeys, 0x24); }
-
-    /* slot +0x008 */ virtual void v_0x008();
-    /* slot +0x00C */ virtual void v_0x00C();
-    /* slot +0x010 */ virtual void update();
-    /* slot +0x014 */ virtual void append(HbmKey* key);
-    /* slot +0x018 */ virtual void select(u32 key);
-
-    /* +0x04 */ nw4r::lyt::Group* mpGroup;
-    /* +0x08 */ nw4r::ut::List mKeys;
-}; /* size: 0x14 */
 
 /* The keyboard's scroll arrows (+0x1BE0; class table 0x80657E50): nine key groups of the layout's `G_Arw*` groups,
  * the focused group and the last key handed to it.  size: 0x40 */

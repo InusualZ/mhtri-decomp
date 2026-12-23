@@ -1,7 +1,4 @@
 size_bytes,unit,function,match_percent,address
-8,homebutton/hkb_keyboard,isPredicting__18HbmKbWidgetPrimaryFv,0,0x805365D4
-8,homebutton/hkb_keyboard,fn_805365DC,0,0x805365DC
-8,homebutton/hkb_keyboard,fn_80536DB8,0,0x80536DB8
 8,sound/mhchar,__ct__14MHcharBankFileFv,0,0x800E3AE8
 40,ai/ai_npc,fn_802D6690,99.0,0x802D6690
 52,menu/menu_plsearch,resetPatTermsState,83.8461,0x80450FF0

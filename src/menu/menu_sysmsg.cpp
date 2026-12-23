@@ -74,6 +74,7 @@
 #include "homebutton/hkb_arc_resource_accessor.h"
 #include "homebutton/hkb_layout.h"
 #include "homebutton/hbm_anim_record.h"
+#include "homebutton/hbm_kb_list.h"
 #include "nw4r/RomFont.h"
 #include "Network/network_pat_control.h"
 #include "Network/NetworkPat.h"

@@ -67,11 +67,11 @@
  * SHAPES.    Both caret tests load the cursor coordinate into a local, then compare the end coordinate
  *            on the left. Nesting the y test keeps its load after the x branch.
  * SHAPES.    SysKbdVuObject's destructor (0x8055CB34) frees the parts at +0x14..+0x2C, +0x10 and +0x0C through their
- *            virtual destructors (slot 0x08, the toolbar's slot 0x94). Members: +0x14 HkbKeyboardBase*, +0x18
- *            HkbCellphoneKeypad*, +0x20 HbmKbPredictWidget*, +0x28 HbmKbChild*, +0x2C HbmAnimPanel*, +0x0C HbmTextBufferSet*;
- *            +0x1C (SysKbdPanelView) and +0x24 (SysKbdCancelView) stay menu/menu_sysmsg.h's views, which now declare their
- *            destructors, because the driver's getters hand them out as those views (a cast to the real class would be a
- *            stand-in cast). HbmKbTextWidget / HbmKbList would replace them once the driver uses the real classes.
+ *            virtual destructors (slot 0x08, the toolbar's slot 0x94). Members: +0x14 HkbKeyboard*, +0x18
+ *            HkbCellphoneKeypad*, +0x20 HbmKbPredictWidget*, +0x24 HbmKbList*, +0x28 HbmKbChild*, +0x2C HbmAnimPanel*,
+ *            +0x0C HbmTextBufferSet*; +0x1C (SysKbdPanelView) stays menu/menu_sysmsg.h's view, which declares its
+ *            destructor, because the driver's getter hands it out as that view (a cast to the real class would be a
+ *            stand-in cast). HbmKbTextWidget would replace it once the driver uses the real class.
  * SHAPES.    The prediction widget factory: HkbInputWidget (the +0x0C word cleared before the table pointer) and
  *            HbmKbPredictWidget (the +0x1B88 mode byte stored before the final table pointer) are polymorphic bases whose
  *            own table stores the compiler drops (playbook 272/265); GUESS names HbmKbPredictField /
@@ -1558,21 +1558,21 @@ public:
     /* slot +0x014 */ virtual void notify(u32 event);
 };
 
-/* 0x8055B620 (0x70): Updates every node of the list at +0x08. */
-extern "C" void hbmVuNodesUpdate(VuObject* self) {
+/* 0x8055B620 (0x70): Updates every key of the group. */
+void HbmKbCursorKeyGroup::update() {
     HbmVuNodeView* node;
-    for (node = (HbmVuNodeView*)nw4r::ut::List_GetNext((nw4r::ut::List*)&self->list_0x08, NULL); node != NULL;
-         node = (HbmVuNodeView*)nw4r::ut::List_GetNext((nw4r::ut::List*)&self->list_0x08, node)) {
+    for (node = (HbmVuNodeView*)nw4r::ut::List_GetNext(&mKeys, NULL); node != NULL;
+         node = (HbmVuNodeView*)nw4r::ut::List_GetNext(&mKeys, node)) {
         node->update();
     }
 }
 
-/* 0x8055B690 (0x80): Hands `event` to every node of the list at +0x08. */
-extern "C" void hbmVuNodesNotify(VuObject* self, u32 event) {
+/* 0x8055B690 (0x80): Hands `key` to every key of the group. */
+void HbmKbCursorKeyGroup::select(u32 key) {
     HbmVuNodeView* node;
-    for (node = (HbmVuNodeView*)nw4r::ut::List_GetNext((nw4r::ut::List*)&self->list_0x08, NULL); node != NULL;
-         node = (HbmVuNodeView*)nw4r::ut::List_GetNext((nw4r::ut::List*)&self->list_0x08, node)) {
-        node->notify(event);
+    for (node = (HbmVuNodeView*)nw4r::ut::List_GetNext(&mKeys, NULL); node != NULL;
+         node = (HbmVuNodeView*)nw4r::ut::List_GetNext(&mKeys, node)) {
+        node->notify(key);
     }
 }
 
@@ -1961,19 +1961,16 @@ void HbmKey::destroy(MEMAllocator* allocator) {
     }
 }
 
+/* 0x8055CAB0 (0x8): Appends a key to the group. */
+void HbmKbCursorKeyGroup::append(HbmKey* key) { nw4r::ut::List_Append(&mKeys, key); }
+
+/* 0x8055CAB8 (0x4): Draws nothing (the keys draw with their layout). */
+void HbmKbCursorKeyGroup::draw() {}
+
+/* 0x8055CABC (0x4): Prepares nothing. */
+void HbmKbCursorKeyGroup::init() {}
+
 extern "C" {
-
-/* ---------------------------------------------------------------------------------------------------
- * tail-call thunks: the retail body is `...; b <victim>` (the arguments pass through untouched)
- * ------------------------------------------------------------------------------------------------ */
-void fn_8055CAB0(VuObject* self, void* node) { nw4r::ut::List_Append((nw4r::ut::List*)&self->list_0x08, node); }
-
-/* ---------------------------------------------------------------------------------------------------
- * no-op virtuals: the retail body is a bare `blr`
- * ------------------------------------------------------------------------------------------------ */
-void fn_8055CAB8(VuObject* self) { (void)self; }
-
-void fn_8055CABC(VuObject* self) { (void)self; }
 
 /* Resets nothing. */
 void HbmKey::reset() {}
@@ -2026,7 +2023,7 @@ SysKbdVuObject::SysKbdVuObject(MEMAllocator* allocator, nw4r::lyt::ResourceAcces
 SysKbdVuObject::~SysKbdVuObject()
 {
     if (mKeyboard != NULL) {
-        mKeyboard->~HkbKeyboardBase();
+        mKeyboard->~HkbKeyboard();
         MEMFreeToAllocator(mAllocator, mKeyboard);
     }
     if (mKeypad != NULL) {
@@ -2042,7 +2039,7 @@ SysKbdVuObject::~SysKbdVuObject()
         MEMFreeToAllocator(mAllocator, mPredictWidget);
     }
     if (mToolbar != NULL) {
-        mToolbar->~SysKbdCancelView();
+        mToolbar->~HbmKbList();
         MEMFreeToAllocator(mAllocator, mToolbar);
     }
     if (mSelector != NULL) {
@@ -2374,16 +2371,6 @@ void fn_8055DF88(VuOwner* self)
     new ((MEMAllocator*)self->allocator) HkbKbdInput((HkbKbdInputOwner*)self);
 }
 
-/* A plain deleting destructor with no base-destructor call. */
-void* fn_8055E59C(void* self, s32 flag)
-{
-    if (self != 0) {
-        if (flag > 0)
-            operator delete(self);
-    }
-    return self;
-}
-
 /* 0x8055E69C (0xDC): Whether the keyboard object has no text to commit: true without a text panel or a slot-0x9C
  * object, false while slot 0x9C's object is idle and slot 0x84's holds input, else the panel's commit test. */
 s32 hbmKbdIsTextEmpty(VuObject* self)
@@ -2432,9 +2419,13 @@ void fn_8055E7C0(VuObject* self, u32 a, u32 b)
 
 void* fn_8055E82C(VuObject* self) { return self->field_0x38; }
 
-void fn_8055E834(VuObject* self) { (void)self; }
+}
 
-void fn_8055E838(VuObject* self, void* value) { self->field_0x14 = value; }
+/* 0x8055E834 (0x4): The selector's part has nothing to prepare (its destructor and create are inline: 0x8055E59C,
+ * 0x8055E838). */
+void HbmKbChildBase::init() {}
+
+extern "C" {
 
 /* ---------------------------------------------------------------------------------------------------
  * deleting destructors: `if (self && flag > 0) delete self;` returns the object (the compiler's own
@@ -2444,7 +2435,7 @@ void fn_8055E838(VuObject* self, void* value) { self->field_0x14 = value; }
  * (0x806521A8) and the this-adjusting destructor thunk come out of this unit.  size: 0x150 */
 class HbmKeyboard : public HkbKeyboard {
 public:
-    HbmKeyboard(HkbContextView* context, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
+    HbmKeyboard(SysKbdView* context, nw4r::lyt::ResourceAccessor* resAccessor, const char* layoutName,
                 HbmSoundPlayer* sound)
         : HkbKeyboard(context, resAccessor, layoutName, sound) {}
     virtual ~HbmKeyboard();
@@ -2546,7 +2537,7 @@ HkbCellphoneKeypad* hbmVuCreateKeypad(SysKbdVuObject* self)
 HkbKeyboard* hbmVuCreateKeyboard(SysKbdVuObject* self)
 {
     return new (MEMAllocFromAllocator(self->mAllocator, sizeof(HbmKeyboard))) HbmKeyboard(
-        (HkbContextView*)self, self->mResources, "fs_VK_ascii_keytop_a.brlyt", (HbmSoundPlayer*)self->mHandler);
+        (SysKbdView*)self, self->mResources, "fs_VK_ascii_keytop_a.brlyt", (HbmSoundPlayer*)self->mHandler);
 }
 
 /* The text box the keyboard's text widgets lay their text in. */

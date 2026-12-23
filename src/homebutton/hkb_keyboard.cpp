@@ -19,20 +19,21 @@
  *   method, field and table name (read off the bodies: pane names, notification ids 0x12/0x13/0x14/0x1F/0x29, the
  *   HID usage codes, the kana marks); the classes live in homebutton/hkb_keyboard.h, the band's shared classes
  *   (HbmPaneManager, HbmKey, HbmEventHandler, HkbInputWidget, HkbKbdState) in their owners' headers; the view
- *   classes HkbContextView, HkbTextSink, HbmKeyView, HbmSoundPlayer and HbmComponent name only the slots this
+ *   classes HkbTextSink, HbmKeyView, HbmSoundPlayer and HbmComponent name only the slots this
  *   file calls.  getMode and isHalfWidth of HkbKeyboardBase are inline; their kept copies sit in
  *   menu/menu_sysmsg.cpp's range (0x804534B0, 0x80452C08).
- * RESIDUALS. 0x8053658C/0x805365DC/0x80536DB8: weak out-of-line copies of inline virtual accessors that the vtables of
- *   homebutton/hbm_text_panel.cpp (0x8064EE00, 0x8064F044), hbm_kb_widget.cpp, hbm_kb_event.cpp, hbm_kb_list.cpp, hbm_value.cpp and
- *   hbm_kb_cursor.cpp point at; this object holds no relocation to them (callers.py --pointers), so the link order, not a use here,
- *   gives them this range; they need the owners' class models first.
- * RESIDUALS. 0x805365D4 is HbmKbWidgetPrimary::isPredicting (`lbz r3,0x17E8(r3)`), the weak copy of homebutton/hbm_kb_widget.h's
- *   inline accessor; the widget's tables are the only ones that point at it.
- * RESIDUALS. unwritten: 0x8053658C, 0x805365DC, 0x80536DB8 (80 bytes; the linker folds identical weak inline accessors, so each
- *            of these is shared by the vtables of several unrelated classes - 0x805365DC `lwz r3,0x20(r3)` by SysKbdView's and one hbm_value table, 0x80536DB8
- *            `lbz r3,4(r3)` by HbmKbList, HbmKbListBase and HbmKbToolbar, 0x8053658C by HbmKbTextWidget, HbmKbTextPanel and two
- *            more - so no single class owns the copy and the evidence does not say which TU's inline emitted it first): inline accessors of band classes
- *   (homebutton/hbm_text_panel.cpp's panel and three widget classes) emitted here first; their classes are not modelled.
+ * SHAPES. A virtual call to an inline virtual emits its weak out-of-line copy right after the calling function, in
+ *   first-use order, though no relocation names it: onPaneEvent's calls through the keyboard object (menu/menu_sysmsg.h's
+ *   SysKbdView) give SysKbdView::getPredictWidget (0x805365DC) and HbmKbWidgetPrimary::isPredicting (0x805365D4), and
+ *   updateEnterKey's toolbar test gives HbmKbListBase::getLayoutMode (0x80536DB8); the link keeps these first copies,
+ *   which the band's later class tables point at.  The library's textinput::Manager (ACreTeam/cf-decomp @ ecef279ab1d5
+ *   tiManager.h) has the same getter slots.  Our object also emits the copies of the slots
+ *   retail's earlier menu/menu_sysmsg.cpp emitted first (getPanel, getModeView, isHalfWidth, close, getSoftKeyboard,
+ *   getCanceller); the link drops them.
+ * RESIDUALS. 0x8053658C (64 bytes, unwritten): the text panel's inline canConvert (slot 0x140; cf-decomp's
+ *   inputform::Base::canConvert, `getCurrentString(false) == mpUnfixString`) emitted after onPaneEvent.  The driver
+ *   hands the panel out as menu/menu_sysmsg.h's SysKbdPanelView, a view of homebutton/hbm_kb_text_widget.h's
+ *   HbmKbTextPanel (and hbm_text_panel.cpp's HbmTextPanel/HbmPanelView), so the inline needs those views merged first.
  * SHAPES. The one-byte lamp and enter-key notification arguments are a `HkbFlagEvent` record (a struct local takes a
  *   4-byte stack slot, where a bare `u8` packs after the event record).  updateView's merged lamp call comes from
  *   `do { switch (..) {..default: continue;} sendEvent(); } while (0)`.
@@ -81,6 +82,59 @@
 #include "RVLGX/GXAttr.h"
 #include "RVLGX/GXGeometry.h"
 #include "gx.h"
+#include "homebutton/hbm_kb_list.h"
+#include "homebutton/hbm_kb_widget.h"
+#include "menu/menu_sysmsg.h"
+
+/* Returns the column of the kana key table the kana sub-mode selects. */
+inline s32 HkbKeyState::getKanaColumn() {
+    s32 column = 0;
+    switch (mKanaFlags & 0xF) {
+    case 0:
+        column = 0;
+        break;
+    case 1:
+        column = 0;
+        break;
+    case 2:
+        column = 0;
+        break;
+    case 3:
+        column = 0;
+        break;
+    case 5:
+        column = 1;
+        break;
+    case 6:
+        if (mpOwner->mpContext->getSoftKeyboard()->getPanelKind() != 14) {
+            column = 3;
+        } else {
+            column = 5;
+        }
+        break;
+    case 8:
+        column = 0;
+        break;
+    case 9:
+        column = 0;
+        break;
+    case 13:
+        column = 2;
+        break;
+    case 10:
+        column = 0;
+        break;
+    case 14: {
+        u8 panelKind = mpOwner->mpContext->getSoftKeyboard()->getPanelKind();
+        column = 6;
+        if (panelKind != 14) {
+            column = 4;
+        }
+        break;
+    }
+    }
+    return column;
+}
 
 namespace {
 
@@ -1015,9 +1069,9 @@ void HkbKeyboardBase::onPaneEvent(u32 event, const char* paneName) {
                 inputChar(0x20, 0);
                 break;
             case 31:
-                if (mpContext->v_0x068()->v_0x0E0()->v_0x0E4()) {
+                if (mpContext->getPanel()->getModeView()->isHalfWidth()) {
                     sendEvent(7, NULL);
-                } else if (mpContext->v_0x068()->v_0x140()) {
+                } else if (mpContext->getPanel()->canConvert()) {
                     sendEvent(0x28, NULL);
                 } else {
                     sendEvent(0x2E, NULL);
@@ -1062,8 +1116,8 @@ void HkbKeyboardBase::onPaneEvent(u32 event, const char* paneName) {
             case 18:
                 mKeyState.setKanaMode(0);
                 HkbKeyboardBase::setMode(1);
-                if (mpContext->v_0x090()->v_0x034() == 0) {
-                    mpContext->v_0x090()->v_0x028();
+                if (!mpContext->getPredictWidget()->isPredicting()) {
+                    mpContext->getPredictWidget()->refreshPredictOn();
                 }
                 break;
             case 19:
@@ -1089,8 +1143,8 @@ void HkbKeyboardBase::onPaneEvent(u32 event, const char* paneName) {
                 case 14:
                     break;
                 default:
-                    if (mpContext->v_0x090()->v_0x034() == 0) {
-                        mpContext->v_0x090()->v_0x028();
+                    if (!mpContext->getPredictWidget()->isPredicting()) {
+                        mpContext->getPredictWidget()->refreshPredictOn();
                     }
                     break;
                 }
@@ -1289,7 +1343,7 @@ void HkbKeyboardBase::setLayoutType(s32 type) {
 
 /* 0x80536CC8 (0xF0): Lights the enter key when the context accepts input and the keyboard is idle. */
 void HkbKeyboardBase::updateEnterKey() {
-    if (mpContext->v_0x098() == NULL || mpContext->v_0x098()->v_0x010() != 0) {
+    if (mpContext->getCanceller() == NULL || mpContext->getCanceller()->getLayoutMode() != 0) {
         switch (getLayoutType()) {
         case 0: {
             HkbFlagEvent bEnable;
@@ -2239,7 +2293,7 @@ void HkbKeyboard::updateView() {
 void HkbKeyboard::close() {
     resetCursor();
     refreshKeys();
-    mpContext->v_0x068()->v_0x128();
+    mpContext->getPanel()->close();
 }
 
 /* 0x8053BA6C (0x10): Resets the cursor. */
