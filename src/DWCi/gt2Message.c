@@ -19,13 +19,13 @@
  * SHAPES. In `gti2HandleMessage`, function-scope peer port, peer address and owner declarations before the protocol
  *   locals give the inlined closed reply its retail registers. The unrecognized and delivery paths share a success
  *   return, and the delivery helper returns early for inactive connections.
- * RESIDUALS. Register colouring and block order remain in `gti2ReceiveMessages`.
+ * RESIDUALS. `gti2ReceiveMessages` is 8 bytes short (0x3F4 of 0x3FC).
  *   gti2HandleReliablePacket is 4 bytes short. After delivery the shift loop leaves i at the new count,
  *   so i-- starts the next scan. Retail branches back to ArrayLength. The VDP header store also adds
  *   the protocol offset and message pointer in the opposite register order.
- *   `gti2ReceiveMessages` folds the inlined `DWCi_requestRetry` result into a select where retail re-tests it
- *   (every if/return, ternary and nested spelling of the retry tail tried; none moves it without costing
- *   `DWCi_requestRetry` itself).
+ *   In `gti2ReceiveMessages`, the inlined retry tail uses neg/or/srwi where retail branches on the inner
+ *   connection-error result before testing retry success. Nesting this tail under a non-null peer guard
+ *   restores the retest and size, but moves the null-peer return and changes the saved registers.
  * SHAPES. `gti2HandleNack` resends through its own `gti2NackResendInline`: the serial number is read into a local first and the
  *   type byte read as `(buffer + offset)[protocolOffset + 2]`; the copy `DWCi_appendTransfer` uses keeps the offsets-first sum
  *   (one shared inline gives one of the two 100 %).
