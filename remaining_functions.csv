@@ -681,12 +681,11 @@ size_bytes,unit,function,match_percent,address
 3704,menu/menu_placeinfo,lb_city_select_screen_step,98.2559,0x8043744C
 3744,homebutton/hkb_material,SetupGX__Q34nw4r3lyt8MaterialFbUc,99.7169,0x805323D4
 3784,ef/fn_800FD864_fx,fn_800FE978,99.7992,0x800FE978
-3804,homebutton/hkb_widget_tail,hkbKbdInputUpdate,97.9779,0x8056DA60
-3912,lobby/fn_80212810,lb_scroll_rows_build,99.0082,0x80218138
+3804,homebutton/hkb_widget_tail,hkbKbdInputUpdate,99.9937,0x8056DA60
 3960,menu/charmake,charmake_move__Fv,99.3737,0x804449CC
 3988,Pl/pl_hit,hit_damage_em,99.9338,0x8029B918
 3988,menu/menu_sysmsg,kbd_command_step__Fv,99.6590,0x80454978
-4000,quest/arenatask,arena_game_task,99.165,0x804473B8
+4000,quest/arenatask,arena_game_task,99.8,0x804473B8
 4224,WPAD/wpad,WPADControlDpd,99.9119,0x804F14A0
 4352,Network/net_session_close,sessionReflectCallback,99.9954,0x80432154
 4616,Network/NetworkSessionManagerPat,networkSessionReflect1,99.9003,0x803DC548

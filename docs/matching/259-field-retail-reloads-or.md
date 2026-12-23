@@ -39,3 +39,11 @@ void scrollPrevPage(HbmKbWidget* self) {
     }
 }
 ```
+
+In `lobby/fn_80212810.cpp`, `lb_scroll_rows_build` tests the base kind twice. Reading it
+through `scrollBaseKind` on the first test restores the second `lbz` at +0xE38.
+The group-2 stores also need the second and third row indices saved in both arms
+of the left-column branch and reused on the right. Recomputing them from a fresh
+row counter folds the right stores to fixed offsets. Once all nine missing words
+returned, regsim found the declaration order for both pairs of decoration counts
+and the row counters. The resulting 3,912 bytes and 20 relocations match.
