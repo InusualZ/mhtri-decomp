@@ -36,9 +36,8 @@
  *    setter, chained stores and a flat u16 index measured, none closer);
  *  - `lb_deli_screen_draw`: retail loads the hold count after the panel/string arguments of `lb_help_num_put`;
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
- *  - lb_hunt_info_draw: 19 words differ in register allocation and operand order. The sprite id
- *    uses r0 before narrowing instead of r3. The variant row adds its base before the offset,
- *    and the monster and final sprite loops use different pointer registers.
+ *  - lb_hunt_info_draw: register numbering only; the variant row offset takes a different saved
+ *    register, and the monster and final sprite loops use different pointer registers.
  *  - `lb_trade_page_draw`, `lb_farm_seed_list_draw`,
  *    `lb_talk_screen_open`,
  *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`,
@@ -63,6 +62,8 @@
  *   takes retail's r31 and is evaluated before the price call (99.51 -> 100).
  * SHAPES. lb_trade_page_draw: `id` is an `s32` holding the u16 row id (0..0xFFFF) that `key[0]` and the cell draw take.
  *   The price-row loop steps `row` in the `for` header (`i++, row++`) and `idp` at the end of the body: retail's `addi` order.
+ * SHAPES. lb_hunt_info_draw casts both arms of the page sprite's conditional to `u16` (retail narrows
+ *   the id from r3) and indexes the label table with `variant * 3 + k` at each use, not through a local.
  * SHAPES. lb_hunt_info_draw resolves the monster table through an inline typed view. A separate
  *   counter starts before the final sprite pointer, putting its zero before the table relocation.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_farm_seed_list_draw: scope 0
@@ -766,7 +767,6 @@ void lb_hunt_info_draw(LbMenuWork* self)
     const u8* monster;
     const u16* idp;
     s32 type;
-    s32 t;
     u8 kind;
     s32 i;
     u8 variant;
@@ -777,7 +777,7 @@ void lb_hunt_info_draw(LbMenuWork* self)
         get_lsp_data(0x1D8BU, &anchor);
         draw_sprite_ary((const u16*)lbl_80791B90, &anchor);
         draw_sprite_idx(-(get_option_cfg(7) == 0) + 0x1D8D, &anchor);
-        draw_sprite_idx(self->open_0x05 == 0 ? 0x1D8E : 0x1D8F, &anchor);
+        draw_sprite_idx(self->open_0x05 == 0 ? (u16)0x1D8E : (u16)0x1D8F, &anchor);
     }
     get_lsp_data(0x1D3EU, &anchor);
     draw_sprite_anim_ary((const u16*)lbl_805B7DA0, (u16)self->timer_0x06, &anchor);
@@ -801,10 +801,9 @@ void lb_hunt_info_draw(LbMenuWork* self)
     draw_font_idx(0x1D84U, (s8*)LbStr(0, 0x119U), (s16)((s16)self->list_mode_0x0C == 1 ? 5 : 1), &anchor);
     draw_font_idx(0x1D85U, (s8*)LbStr(0, 0x11AU), (s16)((s16)self->list_mode_0x0C == 2 ? 5 : 1), &anchor);
     draw_font_idx(0x1D7FU, (s8*)LbStr(0, kind + 0x128), 0, &anchor);
-    t = variant * 3;
-    draw_font_idx(0x1D82U, (s8*)LbStr(0, lbl_805B7E18[t] + 0x11D), 0, &anchor);
-    draw_font_idx(0x1D81U, (s8*)LbStr(0, lbl_805B7E18[t + 1] + 0x11F), 0, &anchor);
-    draw_font_idx(0x1D80U, (s8*)LbStr(0, lbl_805B7E18[t + 2] + 0x122), 0, &anchor);
+    draw_font_idx(0x1D82U, (s8*)LbStr(0, lbl_805B7E18[variant * 3] + 0x11D), 0, &anchor);
+    draw_font_idx(0x1D81U, (s8*)LbStr(0, lbl_805B7E18[variant * 3 + 1] + 0x11F), 0, &anchor);
+    draw_font_idx(0x1D80U, (s8*)LbStr(0, lbl_805B7E18[variant * 3 + 2] + 0x122), 0, &anchor);
     shown = 0;
     for (i = 0, monster = day.monster_0x0, idp = lbl_80791BA8; i < 2; i++) {
         u8 m = *monster;

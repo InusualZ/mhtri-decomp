@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void em_turn_seq_start(struct _ENEMY_WORK* self, void* tbl, s32 a, s32 b, s32 c);
+void em_turn_seq_start(struct _ENEMY_WORK* self, void* tbl, s32 a, s32 b, u16 c);
 #ifdef __cplusplus
 }
 #endif

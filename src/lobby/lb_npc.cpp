@@ -83,8 +83,6 @@
  *    that needs a `u16` return on the declaration, which costs `fn_80203664` and `fn_80203A24` their match;
  *  - `fn_802050AC`: retail schedules `lwz r4,44(r31)` between the `(s16)(u16)` mask and the signed `/ 5`;
  *  - `fn_801FCB68`: the table and quotient registers (r5/r4) are swapped;
- *  - `fn_8020623C`: both bodies are 0x5E8 bytes. The first difference at +0x14 copies `self` to r30
- *    in retail and r31 in the candidate. `center` takes the other register. Regsim finds no declaration-order fix.
  *  - `lb_npc_ground_drop`: the second `+= 48.0f` adds with the operands' registers swapped;
  *  - `lb_npc_map_setup`: retail loads the record's first byte into r3 for the loop test;
  *   flipcheck: `.bss`/`.ctors`/`.sbss`/`.sdata` claimed, not emitted; `.data` and `.sdata2` short of the claim (the
@@ -92,6 +90,8 @@
  *   90 functions are defined out of address order (the `.text` and `extabindex` order differ from the target's);
  *   lb_npc, lb_npc_func, lb_cat_name, lb_pig_name, lb_tr_flag_data, lb_item_get_data, lobby_hidden_flag and the
  *   `.data` tables other units read are not defined here.
+ * SHAPES. `fn_8020623C` reaches the spin's centre, angle and speed through one `LbNpcOrbit*` local: retail addresses all
+ *   three from the saved `self + 0x234`.
  * SHAPES. A pass-through float argument is a parameter (`fn_801FE1F8(self, speed)`); a call's narrowing `clrlwi`
  *   right after the `bl` comes from a wider return on the declaration (`ai_behaviour_scaled_get`,
  *   `userdata_box_capacity`); `(s16)(s32)` / `(s32)` casts pick the operand order of a `mullw` and keep an `lha` +
@@ -5586,7 +5586,7 @@ void lb_npc_pig_release(_LB_NPC* self)
 /* 0x8020623C - the opening demo's NPC: stand at the gate, cut to the plaza, then spin round the stored centre. */
 void fn_8020623C(_LB_NPC* self)
 {
-    VEC3* center = static_cast<VEC3*>(&self->event_pos_0x234);
+    LbNpcOrbit* orbit = &self->event_orbit_0x234;
     VEC3 radius;
 
     radius.x = 0.0f;
@@ -5655,61 +5655,61 @@ void fn_8020623C(_LB_NPC* self)
             self->field_0x006++;
             fn_801FDFE4(self, 208, 22, 0);
             rotVecY(&radius, self->field_0x02C);
-            *center = self->pos_0x10 + radius;
-            self->event_angle_0x240 = self->field_0x02C;
-            self->event_spin_0x242 = 0;
+            *static_cast<VEC3*>(&orbit->center) = self->pos_0x10 + radius;
+            orbit->angle = self->field_0x02C;
+            orbit->spin = 0;
         }
         break;
     case 9: {
-        self->field_0x02C = self->event_angle_0x240 += 0x1D1;
-        rotVecY(&radius, self->event_angle_0x240);
-        self->pos_0x10 = *center - radius;
+        self->field_0x02C = orbit->angle += 0x1D1;
+        rotVecY(&radius, orbit->angle);
+        self->pos_0x10 = *static_cast<VEC3*>(&orbit->center) - radius;
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006++;
             fn_801FDFE4(self, 209, 0, 0);
         } else if (lb_npc_motion_play(self, 3, 0.0f, 30.0f) != 0) {
-            self->event_spin_0x242 += 0x889;
+            orbit->spin += 0x889;
         }
-        self->field_0x02C += self->event_spin_0x242;
+        self->field_0x02C += orbit->spin;
         break;
     }
     case 10: {
-        self->field_0x02C = self->event_angle_0x240 += 0x1D1;
-        rotVecY(&radius, self->event_angle_0x240);
-        self->pos_0x10 = *center - radius;
+        self->field_0x02C = orbit->angle += 0x1D1;
+        rotVecY(&radius, orbit->angle);
+        self->pos_0x10 = *static_cast<VEC3*>(&orbit->center) - radius;
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006++;
             fn_801FDFE4(self, 208, 0, 0);
         } else if (lb_npc_motion_play(self, 3, 0.0f, 30.0f) != 0) {
-            self->event_spin_0x242 -= 0x889;
+            orbit->spin -= 0x889;
         }
-        self->field_0x02C += self->event_spin_0x242;
+        self->field_0x02C += orbit->spin;
         break;
     }
     case 11: {
-        self->field_0x02C = self->event_angle_0x240 += 0x1D1;
-        rotVecY(&radius, self->event_angle_0x240);
-        self->pos_0x10 = *center - radius;
+        self->field_0x02C = orbit->angle += 0x1D1;
+        rotVecY(&radius, orbit->angle);
+        self->pos_0x10 = *static_cast<VEC3*>(&orbit->center) - radius;
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006++;
             fn_801FDFE4(self, 209, 0, 0);
         } else if (lb_npc_motion_play(self, 3, 0.0f, 30.0f) != 0) {
-            self->event_spin_0x242 += 0x889;
+            orbit->spin += 0x889;
         }
-        self->field_0x02C += self->event_spin_0x242;
+        self->field_0x02C += orbit->spin;
         break;
     }
     case 12: {
-        self->field_0x02C = self->event_angle_0x240 += 0x1D1;
-        rotVecY(&radius, self->event_angle_0x240);
-        self->pos_0x10 = *center - radius;
+        self->field_0x02C = orbit->angle += 0x1D1;
+        rotVecY(&radius, orbit->angle);
+        self->pos_0x10 = *static_cast<VEC3*>(&orbit->center) - radius;
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006++;
             fn_801FDFE4(self, 1, 0, 0);
         } else if (lb_npc_motion_play(self, 3, 0.0f, 30.0f) != 0) {
-            self->event_spin_0x242 += 0x889;
+            orbit->spin += 0x889;
         }
-        self->field_0x02C += self->event_spin_0x242;
+        self->field_0x02C += orbit->spin;
         break;
     }
     }

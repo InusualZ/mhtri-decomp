@@ -8925,7 +8925,7 @@ extern "C" s32 em_roll_to_get(_ENEMY_WORK* self, nw4r::math::VEC3* target)
 
 /* 0x80134964 (0x1A8): starts a turn towards the target position (`mode` 1: away from it, 2: to angle 0) plus
  * `offset`: picks the turn motion and takes the first step. */
-extern "C" void em_turn_seq_start(_ENEMY_WORK* self, EmTurnMotions* table, u32 mode, u8 flags, u32 offset)
+extern "C" void em_turn_seq_start(_ENEMY_WORK* self, EmTurnMotions* table, u32 mode, u8 flags, u16 offset)
 {
     s16 diff;
     s32 step;

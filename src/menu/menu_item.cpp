@@ -29,7 +29,6 @@
  *  - `menu_slot_panel_draw`, `menu_split_panel_draw`: retail loads `li r3,<801|4073>` after the count compare, ours
  *    before the count load; `if/else`, `?:` and `>=` spellings fold to a branch-free `subfc/adde` (-15 B), and
  *    `#pragma scheduling off` or `optimization_level 3` change nothing - it is the code generator's order;
- *  - `put_menu_cursor`: the colour byte and the blink scale are multiplied in the other operand order (`mullw r0,r4,r0`);
  *  - `menu_lobby_exit_draw`: `title` takes r31 where retail shares r28 with `selected` (declaration orders and
  *    `selected`/`title` types tried);
  *  - `menu_split_item_page_draw`: `get_menu_msg(16, confirm)` - retail copies `confirm` (`mr r4,r24`) before the
@@ -55,6 +54,7 @@
  * SHAPES. `menu_split_item_page_draw` keeps `confirm` in an `s8` (takes -1, 0 or 1).
  * SHAPES. menu_main_draw declares its locals in the order regsim plan 1 gave (99.81 -> 99.87); the sub-list loops count
  *   with their own `k`, not the six-row loop's `i`; its `selected`/`top` flags are `bool` (retail's r3/r4).
+ * SHAPES. `put_menu_cursor` loads the colour byte into the `u16 v` first and then scales it in place (retail's `mullw r0,r0,r4`).
  */
 
 #include "types.h"
@@ -1957,7 +1957,8 @@ void put_menu_cursor(u16* rows, u16 frame, const _mh_ivec2_* pos)
         sprite_frame_apply(&spr, rows[0], frame, 0);
         u16 scale = (s32)(120.0f * cockpit_blink_get()) + 0x88;
 
-        u16 v = ((u8)spr.color * scale) >> 8;
+        u16 v = (u8)spr.color;
+        v = (v * scale) >> 8;
         spr.color &= 0xFFFFFF00;
         spr.color += v;
         draw_sprite(spr, pos);

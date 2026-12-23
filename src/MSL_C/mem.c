@@ -4,18 +4,20 @@
  *
  * RANGE. .text 0x8045B598..0x8045B9D8 (8 functions in the map, 0x440 B).
  * FLAGS. the `Runtime.PPCEABI.H` lib's `cflags_ppceabi`.
- * FLAGS. `__copy_longs_aligned` takes a scoped `#pragma opt_lifetimes off` (same size, 97.23 -> 97.34).
+ * FLAGS. `__copy_longs_aligned` takes a scoped `#pragma opt_lifetimes off` (same size; the row is higher with it).
  * NAMES. file name GUESS (MSL `mem`); `memcpy` and `memset` are registered separately
  *    (`Runtime.PPCEABI.H/memcpy.c`, `memset.c`).
  * EVIDENCE. call-graph closure: `memmove` calls the four `__copy_longs` helpers, nothing else calls them; no data.
- * RESIDUALS. COARSE: MSL may split `mem` and `mem_funcs`; no evidence to separate them. Register allocation only in
- *    `__copy_longs_aligned`, `__copy_longs_unaligned` and `__copy_longs_rev_unaligned` (same opcode
- *    sequences; the target keeps the destination in the parameter register).
+ * RESIDUALS. COARSE: MSL may split `mem` and `mem_funcs`; no evidence to separate them.
  *    `memcmp` is byte-identical: regsim search's exact plan declares `d`, `c`, `p`, `q` in that order.
  * SHAPES. the copy helpers align the destination bytewise, move 32-byte blocks, then single words, then the
  *    tail bytes; the unaligned ones merge two source words per destination word.
- * RESIDUALS. __copy_longs_rev_unaligned: the shift-amount vreg (rsh r41) is r8 against retail r11 and the whole
- *            pointer set is rotated one step (regsim plans cost 12-15 rewrites).
+ * SHAPES. the helpers count the block loop in its own `j`; `__copy_longs_aligned` walks the source head bytes through a
+ *    local `sp` and then sets `src` before `dst`; `__copy_longs_rev_unaligned` reads the last word into `w2`.
+ * RESIDUALS. __copy_longs_unaligned: the head's `src - 1` stays in r4 (retail r7) and the destination word pointer
+ *    takes r7 (retail r4); a separate `sp` local, its declaration orders and hill-climbed orders score lower.
+ * RESIDUALS. __copy_longs_rev_unaligned: the tail's byte source stays in r4 where retail forms it in r3 (`add r3,r4,r9`);
+ *    a separate local for it scores lower.
  */
 #include "types.h"
 
@@ -129,24 +131,24 @@ static void __copy_longs_aligned(u8* dst, const u8* src, u32 n)
 {
     u32 i = (-(u32)dst) & 3;
     u32* wd;
+    u32 j;
     const u32* ws;
-    u8* wb;
-    const u8* sb;
+    const u8* sp;
 
-    src = src - 1;
+    sp = src - 1;
     dst = dst - 1;
     if (i != 0) {
         n -= i;
         do {
-            *++dst = *++src;
+            *++dst = *++sp;
         } while (--i != 0);
     }
-    wb = dst - 3;
-    sb = src - 3;
-    wd = (u32*)wb;
-    ws = (const u32*)sb;
-    i = n >> 5;
-    if (i != 0) {
+    sp -= 3;
+    dst -= 3;
+    ws = (const u32*)sp;
+    wd = (u32*)dst;
+    j = n >> 5;
+    if (j != 0) {
         do {
             wd[1] = ws[1];
             wd[2] = ws[2];
@@ -156,18 +158,18 @@ static void __copy_longs_aligned(u8* dst, const u8* src, u32 n)
             wd[6] = ws[6];
             wd[7] = ws[7];
             *(wd += 8) = *(ws += 8);
-        } while (--i != 0);
+        } while (--j != 0);
     }
-    i = (n >> 2) & 7;
-    if (i != 0) {
+    j = (n >> 2) & 7;
+    if (j != 0) {
         do {
             *++wd = *++ws;
-        } while (--i != 0);
+        } while (--j != 0);
     }
-    dst = (u8*)wd;
     src = (const u8*)ws;
-    dst += 3;
+    dst = (u8*)wd;
     src += 3;
+    dst += 3;
     n &= 3;
     if (n != 0) {
         do {
@@ -225,6 +227,7 @@ static void __copy_longs_rev_aligned(u8* dst, const u8* src, u32 n)
 static void __copy_longs_unaligned(u8* dst, const u8* src, u32 n)
 {
     u32 i = (-(u32)dst) & 3;
+    u32 j;
     u32* wd;
     u32 w0;
     u32 w1;
@@ -250,7 +253,7 @@ static void __copy_longs_unaligned(u8* dst, const u8* src, u32 n)
     wb = dst - 3;
     ws = (const u32*)sb;
     wd = (u32*)wb;
-    i = n >> 3;
+    j = n >> 3;
     sb = (const u8*)ws;
     sb++;
     ws = (const u32*)sb;
@@ -260,7 +263,7 @@ static void __copy_longs_unaligned(u8* dst, const u8* src, u32 n)
         wd[1] = (w0 << lsh) | (w1 >> rsh);
         w0 = *(ws += 2);
         *(wd += 2) = (w1 << lsh) | (w0 >> rsh);
-    } while (--i != 0);
+    } while (--j != 0);
     if (n & 4) {
         w1 = *++ws;
         *++wd = (w0 << lsh) | (w1 >> rsh);
@@ -284,8 +287,10 @@ static void __copy_longs_rev_unaligned(u8* dst, const u8* src, u32 n)
 {
     u8* d = dst + n;
     u32 i = (u32)d & 3;
+    u32 j;
     u32 w0;
     u32 w1;
+    u32 w2;
     u32 soff;
     u32 lsh;
     const u32* ws;
@@ -302,7 +307,7 @@ static void __copy_longs_rev_unaligned(u8* dst, const u8* src, u32 n)
     lsh = ((u32)src << 3) & 0x18;
     soff = (u32)src & 3;
     rsh = 32 - lsh;
-    i = n >> 3;
+    j = n >> 3;
     src = src + (4 - soff);
     ws = (const u32*)src;
     wd = (u32*)d;
@@ -312,10 +317,10 @@ static void __copy_longs_rev_unaligned(u8* dst, const u8* src, u32 n)
         *--wd = (w1 << lsh) | (w0 >> rsh);
         w0 = *--ws;
         *--wd = (w0 << lsh) | (w1 >> rsh);
-    } while (--i != 0);
+    } while (--j != 0);
     if (n & 4) {
-        w1 = *--ws;
-        *--wd = (w1 << lsh) | (w0 >> rsh);
+        w2 = *--ws;
+        *--wd = (w2 << lsh) | (w0 >> rsh);
     }
     n &= 3;
     d = (u8*)wd;

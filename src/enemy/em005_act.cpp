@@ -20,9 +20,8 @@
  *   other function, table, record and field name defined here is a GUESS from its body, its `em005_prog_tbl` slot,
  *   its dispatcher case or the data that points at it: `em005_act<N>_*` steps are named by the action id
  *   `em005_action_run` dispatches on, the sound tables by the first motion that plays them.
- * RESIDUALS. Partial rows:
- *  - `em005_route_point_pick`: the count/target/index registers rotate (r29/r27/r28 in retail); 119 declaration
- *    orders and four loop shapes measured, none reaches retail's colouring;
+ * SHAPES. `em005_route_point_pick` returns its own `best` index (not the `count` parameter) and declares
+ *   `nearest`, `id`, `best`, `i`, `num` in that order, which gives retail's r27-r29.
  *   Data: `Em005UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table
  *   (0x805B69A8); it is built with placement `new` over `operator new` (a new-expression adds a landing pad).
  * SHAPES. The `__sinit` records are aggregates of `VEC3` temporaries (`EmSeShiftPair {VEC3(..), VEC3(..)}`, and the
@@ -5433,6 +5432,7 @@ u8 em005_route_point_pick(struct _ENEMY_WORK* self, u32 first, u8 count, nw4r::m
     nw4r::math::VEC3 pos;
     f32 nearest;
     u8 id;
+    u8 best;
     s32 i;
     u8 num;
 
@@ -5443,17 +5443,17 @@ u8 em005_route_point_pick(struct _ENEMY_WORK* self, u32 first, u8 count, nw4r::m
         em_data_point_get(self, (u16)((self->area_no & 0xF) << 8 | id), &pos);
         if (i == 0) {
             nearest = calcDistanceSqXZ(target, &pos);
-            count = i;
+            best = i;
         } else {
             f32 dist = calcDistanceSqXZ(target, &pos);
             if (nearest > dist) {
                 nearest = dist;
-                count = i;
+                best = i;
             }
         }
         id++;
     }
-    return count;
+    return best;
 }
 
 u32 em005_state_query(struct _ENEMY_WORK* self, u32 arg1) {

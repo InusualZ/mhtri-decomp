@@ -315,6 +315,14 @@ typedef struct LbNpcChar {
  * (`7_LB_NPC`); `sound/fn_800D7F54.cpp` still carries a partial view of the same name that reads only +0x002.
  * Its constructor and destructor are the compiler's (`__ct__7_LB_NPCFv` builds the vectors and the character
  * block in member order; `__dt__7_LB_NPCFv` destroys the block), so the `lb_npc` array is a static object. */
+/* The scripted spin of the opening demo: the centre the NPC circles, its angle on the circle and the spin added
+ * to the heading.  size: 0x10 */
+struct LbNpcOrbit {
+    /* +0x00 */ _VEC3 center; /* ctor-less: the record's constructor builds no vector here */
+    /* +0x0C */ u16 angle;
+    /* +0x0E */ u16 spin;
+}; /* size: 0x10 */
+
 typedef struct _LB_NPC {
     /* +0x000 */ u8 field_0x000;
     /* +0x001 */ u8 field_0x001;
@@ -397,12 +405,7 @@ typedef struct _LB_NPC {
     /* +0x232 */ u8 pad_0x232[2];
     /* +0x234 */ union {   /* size: 0x20 */
         /* +0x234 */ u8 field_0x234[0x20];   /* the NPC's event scratch: byte 0 the event state, byte 1 its argument */
-        struct {   /* size: 0x10 */
-            /* +0x234 */ _VEC3 event_pos_0x234;    /* the scripted spin's centre (ctor-less: the record's
-                                                    * constructor builds no vector here) */
-            /* +0x240 */ u16 event_angle_0x240;    /* its angle */
-            /* +0x242 */ u16 event_spin_0x242;     /* the spin added to the heading */
-        };
+        /* +0x234 */ LbNpcOrbit event_orbit_0x234;
     };
     /* +0x254 */ u8 field_0x254;
     /* +0x255 */ u8 field_0x255;

@@ -18,11 +18,11 @@
  *   Every other function, table and field name defined here is a GUESS from its body, its `em004_prog_tbl` slot,
  *   its dispatcher case or the data that points at it; `em004_act<N>_*` steps are named by the action id
  *   `em004_action_run` dispatches on.
+ * SHAPES. `em_turn_seq_start`'s offset argument is a `u16` to its callers: the ternary's mask is then done in place in the
+ *   argument register (playbook 301, em004_act3_dive_turn2).
  * RESIDUALS. Partial rows:
  *  - `em004_route_points_get`: `e = &em004_route_tbl[i]` shares the loop test's `i * 8` like retail; the two frontend temporaries
  *    for the record key and the offset take r5/r4 where retail has r4/r5 (regsim: volatile 16/18; key/compare-order spellings measured);
- *  - `em004_act3_dive_turn2`: the turn flag's `and` result lands in r0, retail's in r7 (regsim: no declaration
- *    order reaches it, the volatile temporary is a backend one; `(u16)` ternary spellings and a `u16` local measured).
  *   Data: `.ctors` is not emitted (`em004_offset_init` is a plain function: `VEC3(x, y, z)`/`VEC3::operator=` are C-linkage
  *   helpers, not a constructor pair), so the unit cannot flip.
  * SHAPES. The `ShellSetFuncs` +0x14/+0x3C/+0x54/+0x64 calls go through spellings without the trailing table

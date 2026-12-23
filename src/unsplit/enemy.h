@@ -101,7 +101,7 @@ void em_turn_in_window2(struct _ENEMY_WORK* self, f32 a, f32 b, s32 c);
 #else
 void em_turn_in_window2();
 #endif
-void em_turn_seq_start(struct _ENEMY_WORK* self, void* tbl, s32 a, s32 b, s32 c);
+void em_turn_seq_start(struct _ENEMY_WORK* self, void* tbl, s32 a, s32 b, u16 c);
 u32 em_turn_seq_step(struct _ENEMY_WORK *self, void *tbl);
 void em_fly_start(struct _ENEMY_WORK* self, void* tbl);
 void em_fly_step(struct _ENEMY_WORK* self, u32 a, void* tbl);
