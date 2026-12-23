@@ -35,8 +35,8 @@
  *   call); `place_model_area_load` indexes the lobby's slot ids through a local `idx = i + first`.
  * FLAGS. lb_city_select_draw takes a scoped `#pragma opt_loop_invariants off`.
  * RESIDUALS.
- *  - `lb_community_list_draw`, `lb_community_list_ex_draw` (99.1 %): register colouring only (retail keeps the unnarrowed
- *    `x + 0x5A` temp and `name_x` in their own registers; the best declaration orders are applied, a hill over them is exhausted).
+ *  - `lb_community_list_draw` (99.75), `lb_community_list_ex_draw` (99.85): register colouring (retail keeps the
+ *    unnarrowed `x + 0x5A` temp and `name_x` in their own registers); the declarations are in regsim's plan order.
  *  - `lb_community_select_step`: retail keeps its page-count tail (pages = total / 8, cursor clamp) in state 8 step 2
  *    and reaches it by backward jumps from step 3 and from six places in states 4 and 3.  No loop can hold step 3
  *    without a case label inside it (rule 8), so step 2 keeps the tail inline and the seven jump sites call the static
@@ -66,7 +66,6 @@
  *    first at once (`(s32)` casts: worse).
  *  - `lb_city_filter_list_draw` (99.20): register colouring of `text_x`/`y`/`cursor`/`flags` (r27/r26/r23/r22 against retail's
  *    r23/r22/r26/r27); a hill climb over the ten declarations found no better order.
- *  - `lb_community_*_draw`: register colouring.
  *  - `placeinfo_world_draw`: giving the port its own data pointer and initializing plots after it
  *    restores the farm counter and plot count. Three words use r23 for the ship data instead of r25.
  *  - Data: `.data` 0x80603EA0-0x80604638 (the six combo tables `lobby/lb_companion_ui.cpp` reads: 0x80603EA0,
@@ -1268,15 +1267,15 @@ void lb_community_info_draw(LbCitySelectWork* work) {
 void lb_community_list_draw(LbCitySelectWork* work, bool active) {
     s32 x;
     s32 name_x;
-    s16 free_x;
+    u32 flags;
     s16 i;
-    s16 count_x;
-    s16 event_x;
     s32 text_x;
+    s16 event_x;
+    s16 count_x;
+    s16 free_x;
     s32 text_y;
     s32 y;
     bool cursor;
-    u32 flags;
     s32 color;
     NetCommunityView* view;
     char text[0x20];
@@ -1337,17 +1336,17 @@ void lb_community_list_draw(LbCitySelectWork* work, bool active) {
  * population. */
 void lb_community_list_ex_draw(LbCitySelectWork* work, bool active) {
     s32 x;
-    s32 text_x;
+    u32 flags;
     s16 i;
-    s16 second_x;
+    s32 text_x;
     s16 first_x;
+    s16 second_x;
     s16 event_x;
     s32 name_x;
     s16 count_x;
     s32 text_y;
     s32 y;
     bool cursor;
-    u32 flags;
     s32 color;
     NetCommunityView* view;
     char text[0x30];

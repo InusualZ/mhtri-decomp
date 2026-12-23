@@ -11,7 +11,7 @@
  *   proposed in the registry (em_act_update, em_static_data_latch, em_post_update, light_em_slot_alloc,
  *   light_em_slot_free, nw_res_entry_get, mhchar_model_create, mhchar_draw_mode_set, mhchar_model_release,
  *   snd_em_bank_level_load, eft_res_release, pl_ride_down_set, pl_coll_tri_hit_ck, anim_key_curve_eval, em_file_name_tbl).
- * RESIDUALS. Every function is written; 23 of 154 rows are short of 100 %, register allocation or scheduling except:
+ * RESIDUALS. Every function is written; 5 of 154 rows are short of 100 %, register allocation or scheduling except:
  *   emc_joint_cache_fill (the "found" exit of the joint search goes straight to the next set: a jump out of the inner
  *   loop no goto-free shape reaches - the inline-helper form measured 90.0; the `i < n` scan with `if (i == n)` reads the count once, 92.0, but keeps retail's missing post-loop compare out of reach), em_sub_buffer_claim (the
  *   retry `c = 2` jumps into the else branch's `li r30,2`: a cross-jump into another branch, idea 213),
@@ -30,8 +30,8 @@
  *   of ENEMY_WORK.h/ENEMY_MINI_WORK.h.  The record constructors are `inline` under
  *   `#pragma dont_inline on` so MWCC emits the implicit `EmcWork` ctor and the member ctors as weak functions after
  *   `__sinit_\enemy_control_cpp`.
- * RESIDUALS. emc_event_hold_release: every local sits at function scope in regsim's plan order; the hold-table base and the
- *            hold pointer swap r5/r6 (a `recs` base local costs 4 B).
+ * SHAPES. emc_event_hold_release: every local sits at function scope in regsim's plan order, and every access indexes
+ *   `emc_event_hold.rec[n]` (a hold-record pointer local swaps the table base and the pointer in r5/r6).
  * RESIDUALS. mwcc-debugger dump, `emc_joint_cache_fill`: regsim 4/4 callee-saved, 9/10 volatile, best plan cost 0;
  *            first divergence insn 26 (before the `i < n` scan): retail `<DIFF_INSERT>` vs ours `mr r7, r5`; size differs from retail
  * SHAPES. `em_variant_element_pick` loads the record pointer into the walking cursor (`slot = list->records`) and copies it to
@@ -2562,7 +2562,6 @@ void emc_event_hold_release(u8 event) {
     _ENEMY_WORK* works;
     u8 n;
     s32 k;
-    EmcHoldRec* hold;
     u8 i;
     _ENEMY_WORK* work;
     s16 max;
@@ -2572,14 +2571,13 @@ void emc_event_hold_release(u8 event) {
     if (emc_event_hold.event == event) {
         n = 0;
         for (k = 5; k != 0; k--, n++) {
-            hold = &emc_event_hold.rec[n];
-            if (hold->active != 0) {
+            if (emc_event_hold.rec[n].active != 0) {
                 i = 0;
                 work = works;
                 for (; i < max; i++, work++) {
-                    if (work->active != 0 && work->field_0x01A == hold->order) {
+                    if (work->active != 0 && work->field_0x01A == emc_event_hold.rec[n].order) {
                         work->freeze_0x46A = 0;
-                        hold->active = 0;
+                        emc_event_hold.rec[n].active = 0;
                         break;
                     }
                 }

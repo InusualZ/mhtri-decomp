@@ -28,6 +28,7 @@
  *   the 10000000 return above the loop; lobby_friend_list_sort,
  *   userdata_size_records_update, monster_size_crown_get,
  *   my_set_gun_id_swap, userdata_item_row_push, exportEquipRecord: register order.
+ *   lobby_friend_list_sort names the appended row with its own block local (reusing the first loop's `row`: 98.92).
  *   exportItemBoxPage indexes both the record and the box (`&rec->equip_0x000[i]`, `&src[i]`), as retail sets the counter before the pointers.
  *   userdata_hunter_points_apply reads hunter_points_0x3DE0 as u32 (retail compares it unsigned; the shared field is s32).
  *   Data: .data/.sdata/.sdata2 not yet emitted in retail order (string literals and pool entries compile to @N);
@@ -1450,9 +1451,9 @@ extern "C" void lobby_friend_list_sort(LobbyFriendList* list)
         }
         if (index == -1 && book->count_0x000 < 50) {
             book->count_0x000++;
-            row = &book->rows_0x004[book->count_0x000 - 1];
-            strcpy(row->name_0x00.text_0x00, lrow->name_0x00);
-            strcpy(row->id_0x14.text_0x00, lrow->id_0x14);
+            Q_FriendRow* added = &book->rows_0x004[book->count_0x000 - 1];
+            strcpy(added->name_0x00.text_0x00, lrow->name_0x00);
+            strcpy(added->id_0x14.text_0x00, lrow->id_0x14);
         }
     }
     for (i = 0; i < book->count_0x000; i++) {

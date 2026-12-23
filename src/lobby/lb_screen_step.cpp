@@ -21,13 +21,14 @@
  *    branch, because the frontend folds the mode statement back into the call argument (a separate `mode`, a scroll
  *    variable, an inline helper, a `u8`/`bool` view, `?:`, `&&` and flag-first spellings of the mode, a masked mode and
  *    a per-function `optimization_level 4` leave it there; a direct call through an `s32` prototype is the same bytes);
- *  - `lb_smith_kakou_preview_set`: the same argument order for `lb_scroll_materials_set`'s recipe address (8 bytes);
  *  - `lb_smith_make_preview_set`: the three gun-part records' stack slots (retail a 0x08, b 0x18, c 0x24, a 4-byte gap
  *    after a; ours a 0x08, c 0x14, b 0x20, no gap). Declaring c before b gives the ascending order (0x14/0x20), the same
  *    score; no declared scalar claims the unused word, and the retail code never stores to it.
  *   Data: `.sbss` is 4 bytes short of the claimed 8 (only `deco_sei_tbl_ptr` is referenced; 0x80794BEC is not), and
  *   `.sdata` ends 4 zero bytes short of the target's 104 (alignment fill).
  *   flipcheck: 39 foreign callees carry registry names the map does not have yet.
+ * SHAPES. `lb_smith_kakou_preview_set` passes the upgrade's materials through the inline `lb_smith_kakou_materials`: an
+ *   argument that holds an inlined call is computed ahead of `&self->scroll_0x154`.
  * SHAPES. An early return on two calls' results is one `||` condition in retail's order (`chk_pointer() == 1 ||
  *   lobby_net_busy_ck() == 1`: the last operand's `bne body; b end` pair, playbook 255).  A string id chosen by a one-value test is a ternary of u16 arms passed to `LbStr`'s u16 parameter (the sum
  *   is masked in place, `lb_smith_sort_labels_draw`).  A callee whose retail argument is wider or narrower than its owner's declaration is called through a `_c1`
@@ -1734,6 +1735,15 @@ s32 lb_smith_detach_step(LbSmithWork* self)
     return ret;
 }
 
+/* The materials of the upgrade that leads to `row`. */
+static inline LbItemCount* lb_smith_kakou_materials(_EQUIP* row)
+{
+    LbSmithKakouRecipe* recipe = kakou_data[row->kind];
+
+    recipe += row->item_id;
+    return recipe->materials_0x00;
+}
+
 /* 0x80362A24 (0x348): feeds the selected upgrade path to the stats page: the box piece against the upgraded piece
  * (a gun's three parts side by side) and the materials. */
 void lb_smith_kakou_preview_set(LbSmithWork* self)
@@ -1795,9 +1805,8 @@ void lb_smith_kakou_preview_set(LbSmithWork* self)
             lb_scroll_materials_set(&self->scroll_0x154, self->materials_0x254, 4);
             return;
         }
-        row = &self->kakou_rows_0x20C[self->kakou_cursor_0x128];
         lb_scroll_materials_set(&self->scroll_0x154,
-                                kakou_data[row->kind][row->item_id].materials_0x00, 3);
+                                lb_smith_kakou_materials(&self->kakou_rows_0x20C[self->kakou_cursor_0x128]), 3);
         return;
     }
     row = &self->kakou_rows_0x20C[self->kakou_cursor_0x128];

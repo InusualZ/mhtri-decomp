@@ -40,6 +40,8 @@
  *   `s32 k` (96.92, 2576 B) and `s32 k` with `base = i * 4 + 5` in the player loop body (96.97, 2580 B) score higher but leave
  *   the retail size, which drops `extabindex` from 100 %.
  * SHAPES. light_update declares its locals in the order regsim plan 1 gave (96.03 -> 96.28).
+ * SHAPES. light_update's player light loop indexes `objs[base + j]` on every access (idea 111; an `obj` local scores
+ *   96.37 against 96.62, same size).  Indexing the companion loop too scores 96.96 but is 8 B long.
  * SHAPES. light_update's player loop ends with `&objs[3] + base` (retail's size, 2588 B; `&objs[base + 3]` costs 4 B).
  * RESIDUALS. light_update: retail recomputes `(base + 3) * 0x44` after the player's light loop where ours strength-reduces
  *            it into a second induction pointer (`add`/`addi 0x110`); `opt_strength_reduction off` removes that but also
@@ -1314,8 +1316,7 @@ extern "C" void light_update(LightPointWork* w)
                 continue;
             }
             for (j = 0; j < 4; j++) {
-                obj = &objs[base + j];
-                *obj = objs[light_player_src_index[j]];
+                objs[base + j] = objs[light_player_src_index[j]];
                 if (water == 1) {
                     if (screen_split_ck() == 1) {
                         if (j != 0) {
@@ -1352,18 +1353,18 @@ extern "C" void light_update(LightPointWork* w)
                         lpos = stage_cell_vec_get(0, j);
                     }
                     if (j != 0) {
-                        light_obj_dir_set(obj, &lpos);
+                        light_obj_dir_set(&objs[base + j], &lpos);
                     }
                 } else if (pl->cell != 0) {
                     u32 cell = stage_cell_get(pl->cell, j);
                     color_rgba_copy((u8*)&color, (u8*)&cell);
                 } else {
-                    obj->GetLightColor(&color);
+                    objs[base + j].GetLightColor(&color);
                 }
                 u32 at = light_color_fade(&color, pl->light_color[j]);
                 color_rgba_copy((u8*)&faded, (u8*)&at);
                 pl->light_color[j] = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
-                obj->InitLightColor(faded);
+                objs[base + j].InitLightColor(faded);
             }
             light_obj_point_apply(w, &objs[3] + base, &pl->pos);
         }
