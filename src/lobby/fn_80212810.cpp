@@ -14,11 +14,6 @@
  *   `equip_sell_price_get`, and the data `lb_*_ids`/`lb_*_tbl`/`lb_*_layout` (each named for the sprites or values it
  *   holds and the function that reads it).  The foreign names this unit proposed are in the name registry.
  * RESIDUALS.
- *   - `lb_scroll_rows_build` (99.01 %): retail stores `right_rows_0x1D[2]`/`[3]` of the group-2 rows through index
- *     registers (`li r3,2` + `add`; row-indexed, `row + n` and `row++` spellings fold to constant offsets), reloads
- *     `base_0x5C.kind` between the two decoration-count tests (ours reuses r0; `> 0`, a `switch`, `(&base_0x5C)->kind`
- *     measure equal), and colours `cmp_only`/`row`/`right_decos` r29/r27,r31/r30 where ours has r31/r30/r29 (no
- *     declaration order improves it).
  *   - `.data` is 4 bytes long: MWCC 8-aligns the 64-byte `lb_equip_kind_rank_tbl` (any object whose size is a multiple of
  *     8) where retail has it 4-aligned at +0x44, so every later table sits 4 bytes late; an `s32[16]`, a struct array,
  *     a struct wrapper, an unsized array, `__attribute__((aligned(4)))` and a function-local static all align it to 8.
@@ -55,8 +50,12 @@
  *   previous row taken before the `-1` test (the row walkers); flags built with `|=` from a zeroed byte; a kept `bool`
  *   for the values passed to `GetMenuFontColor`; a `continue`/`break` switch instead of retail's goto-shaped material
  *   filter (lb_seisan_materials_get).
- * SHAPES. `lb_scroll_rows_build` writes the group-2 rows as `rows[row++]` from `row = 1` (99.01, 98.83 with constant
- *   indexes; the closing `row = 4` is measured too).
+ * SHAPES. `lb_scroll_rows_build` carries the second and third left row indices across the group-2
+ *   branch for the corresponding right stores. Reading the first base kind through an inline accessor
+ *   retains the second load between the decoration tests. Together these restore nine instructions.
+ *   Declaring both pairs of counts before slot_row and cmp_only restores the saved registers. As in retail,
+ *   a zero base kind clears the left count and skips the right count assignment (r27 and r30 at +0xE34
+ *   and +0xE4C). The comparison path relies on a valid base when it reads the right count.
  * SHAPES. `lb_text_center_print` sums the centre as `(spr.width >> 1) + (ofs->x + spr.pos.x)` (width, offset, position: retail's
  *   load order; the other orderings of the three terms measured lower), 93.06 -> 100.
  * SHAPES. lb_seisan_row_flags_get: `cond` is a `u16` (it holds the u8 unlock byte of the blade or gun row, passed on to
@@ -3141,12 +3140,22 @@ u8 lb_equip_kind_group_get(u8 kind)
     }
 }
 
+static inline u8 scrollBaseKind(const LbScrollWork* self)
+{
+    return self->base_0x5C.kind;
+}
+
 /* 0x80218138 (0xF48): rebuilds the scroll list `self`'s rows for its kind and mode: the left and right column kinds
  * of each row, the two pages' modes and the row count. */
 void lb_scroll_rows_build(LbScrollWork* self)
 {
     s16 count;
     s32 i;
+    s32 left_decos;
+    s32 right_decos;
+    s32 left_slots;
+    s32 right_slots;
+    s16 slot_row;
     s32 cmp_only;
 
     count = 0;
@@ -3659,8 +3668,6 @@ void lb_scroll_rows_build(LbScrollWork* self)
         case 3:
         case 4: {
             s16 row;
-            s32 left_decos;
-            s32 right_decos;
             self->right_rows_0x1D[0] = 1;
             self->left_rows_0x13[0] = 1;
             self->right_rows_0x1D[1] = 4;
@@ -3703,67 +3710,69 @@ void lb_scroll_rows_build(LbScrollWork* self)
         }
         case 1:
         case 2: {
-            s16 row;
-            s32 left_decos;
-            s32 right_decos;
             self->right_rows_0x1D[0] = 1;
             self->left_rows_0x13[0] = 1;
-            row = 1;
+            slot_row = 1;
             if (self->left_group_0x11 == 2 || self->right_group_0x12 == 2) {
+                s32 second;
+                s32 third;
                 if (self->left_group_0x11 == 2) {
-                    self->left_rows_0x13[row++] = 7;
-                    self->left_rows_0x13[row++] = 8;
-                    self->left_rows_0x13[row++] = 9;
+                    self->left_rows_0x13[slot_row++] = 7;
+                    second = slot_row++;
+                    self->left_rows_0x13[second] = 8;
+                    third = slot_row++;
+                    self->left_rows_0x13[third] = 9;
                 } else {
-                    self->left_rows_0x13[row++] = 17;
-                    self->left_rows_0x13[row++] = 17;
-                    self->left_rows_0x13[row++] = 17;
+                    self->left_rows_0x13[slot_row++] = 17;
+                    second = slot_row++;
+                    self->left_rows_0x13[second] = 17;
+                    third = slot_row++;
+                    self->left_rows_0x13[third] = 17;
                 }
-                row = 1;
                 if (self->right_group_0x12 == 2) {
-                    self->right_rows_0x1D[row++] = 7;
-                    self->right_rows_0x1D[row++] = 8;
-                    self->right_rows_0x1D[row++] = 9;
+                    self->right_rows_0x1D[1] = 7;
+                    self->right_rows_0x1D[second] = 8;
+                    self->right_rows_0x1D[third] = 9;
                 } else {
-                    self->right_rows_0x1D[row++] = 17;
-                    self->right_rows_0x1D[row++] = 17;
-                    self->right_rows_0x1D[row++] = 17;
+                    self->right_rows_0x1D[1] = 17;
+                    self->right_rows_0x1D[second] = 17;
+                    self->right_rows_0x1D[third] = 17;
                 }
-                row = 4;
+                slot_row = 4;
             }
-            left_decos = (self->cmp_0x38.kind == 0) ? 0 : equip_deco_count(&self->cmp_0x38);
-            if (self->base_0x5C.kind == 0) {
-                left_decos = 0;
+            left_slots = (self->cmp_0x38.kind == 0) ? 0 : equip_deco_count(&self->cmp_0x38);
+            if (scrollBaseKind(self) == 0) {
+                left_slots = 0;
             }
             if (self->base_0x5C.kind != 0) {
-                right_decos = equip_deco_count(&self->base_0x5C);
+                right_slots = equip_deco_count(&self->base_0x5C);
             }
             if (cmp_only == 0) {
-                self->right_rows_0x1D[row] = 4;
-                self->left_rows_0x13[row] = 4;
-                row++;
-                self->right_rows_0x1D[row] = 5;
-                self->left_rows_0x13[row] = 5;
-                row++;
-            } else if (left_decos + right_decos != 0) {
-                if (left_decos != 0 || self->mode_0x02 == 4) {
-                    self->left_rows_0x13[row] = 5;
+                self->right_rows_0x1D[slot_row] = 4;
+                self->left_rows_0x13[slot_row] = 4;
+                slot_row++;
+                self->right_rows_0x1D[slot_row] = 5;
+                self->left_rows_0x13[slot_row] = 5;
+                slot_row++;
+            } else if (left_slots + right_slots != 0) {
+                if (left_slots != 0 || self->mode_0x02 == 4) {
+                    self->left_rows_0x13[slot_row] = 5;
                 } else {
-                    self->left_rows_0x13[row] = 17;
+                    self->left_rows_0x13[slot_row] = 17;
                 }
-                if (right_decos != 0 || self->mode_0x02 == 4) {
-                    self->right_rows_0x1D[row] = 5;
+                if (right_slots != 0 || self->mode_0x02 == 4) {
+                    self->right_rows_0x1D[slot_row] = 5;
                 } else {
-                    self->right_rows_0x1D[row] = 17;
+                    self->right_rows_0x1D[slot_row] = 17;
                 }
-                row++;
+                slot_row++;
             }
-            self->right_rows_0x1D[row] = 2;
-            self->left_rows_0x13[row] = 2;
-            row++;
-            self->right_rows_0x1D[row] = 6;
-            self->left_rows_0x13[row] = 6;
-            count = row + 1;
+            self->right_rows_0x1D[slot_row] = 2;
+            self->left_rows_0x13[slot_row] = 2;
+            slot_row++;
+            self->right_rows_0x1D[slot_row] = 6;
+            self->left_rows_0x13[slot_row] = 6;
+            count = slot_row + 1;
             break;
         }
         }
