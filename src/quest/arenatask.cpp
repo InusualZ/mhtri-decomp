@@ -83,11 +83,12 @@
  * an extab record (all but the two leaf setters); C++ because `dl_acdata_to_ar_eqdata` is a mangled name.
  *
  * RESIDUALS:
- *   - `arena_game_task` (4000 of 4000 B): every row that differs is a register number.  `mwcc_debugger.py`
- *     plus `regsim.py` (model EXACT against the dump) show the player count and the picker's `player`
- *     swapped (r19/r23 against retail's r23/r19) and the network picker loop's counter, slot and pad
- *     pointers one register off; no declaration order reaches more (`regsim search --no-edits`: the current
- *     order is best, 12/23 callee-saved), and the stage index loads its operands into r3/r0 swapped.
+ *   - `arena_game_task` (4000 B, 99.80 %, up from 99.165 %): the player-count ternary and
+ *     declaration order put the count in r23 and recover retail's network picker allocation.
+ *     Keeping the mode read on the second arm of the button test allows its reuse in the
+ *     following branch. The first register difference is the equipment slot base at +0x184
+ *     (r22 here, r20 in retail). The equipment picker loop and stage index also differ in
+ *     register allocation.
  *   - `arena_task` (1508 of 1484 B, 98.07 %, up from 1528 B and 96.63 %): the one-shot loop
  *     lets step 0's online re-entry fall through to step 1 without testing a separate sentinel.
  *     Seeding the result with the task step eliminates the initial `li` and restores the task
@@ -1248,13 +1249,13 @@ extern "C" s32 arena_game_task(ArenaWork* work) {
     s32 n;
     s32 ready;
     s32 i;
-    ArenaEqSlot* slot;
     s32 player;
+    ArenaEqSlot* slot;
 
     if (isServerSelectState() == 1) {
         NetCtrlWk::flushSession();
     }
-    n = (work->mode_0x04 == 1) + 1;
+    n = work->mode_0x04 == 1 ? 2 : 1;
     for (i = 0; i < (s16)n; i++) {
         pads[i] = &Psw[i].button_0x2C0;
     }
@@ -1536,7 +1537,10 @@ extern "C" s32 arena_game_task(ArenaWork* work) {
                         } else {
                             u32 buttons = pad->pressed_0x04;
 
-                            if ((buttons & 0x10) != 0 || (work->mode_0x04 == 2 && work->select_countdown_0x48 == 0)) {
+                            u32 mode;
+
+                            if ((buttons & 0x10) != 0 ||
+                                ((mode = work->mode_0x04) == 2 && work->select_countdown_0x48 == 0)) {
                                 if (slot_i->grid_mode_0x0C == 0) {
                                     slot_i->ready_0x0B = 1;
                                     sysSE_req(0);
@@ -1545,7 +1549,7 @@ extern "C" s32 arena_game_task(ArenaWork* work) {
                                         lb_sub1d_send(my_player_no(), slot_i->player_0x00);
                                     }
                                 }
-                            } else if (work->mode_0x04 != 2 && (buttons & 0x2000) != 0) {
+                            } else if (mode != 2 && (buttons & 0x2000) != 0) {
                                 slot_i->grid_mode_0x0C ^= 1;
                                 slot_i->stage_col_0x04 = 0;
                                 slot_i->stage_row_0x05 = 0;
