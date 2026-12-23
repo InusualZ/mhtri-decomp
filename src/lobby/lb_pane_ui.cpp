@@ -25,6 +25,7 @@
  *   `lb_cursor_box_step`, `lb_progress_rewards_check`, `lobby_scene_setup_step`, `lb_digit_pane_value`,
  *   `lb_list_pane_init`, `lb_list_pane_pos_set`, `lb_page_walk_head`, `lb_pane_draw`) and every named `.data`/`.sdata`
  *   table.  Foreign callees named through the registry (lane lobby-pane-ui) are GUESS names too.
+ * SHAPES. lb_pane_draw pairs the owner change byte with a u8 zero to retain clrlwi on the guide argument.
  * SHAPES. lb_box_top_draw indexes both row tables directly. An explicit submenu pointer swaps r29 and r30 with the index.
  * SHAPES. `draw_frame_rect_z` takes `z` before `alpha` and `color` (same registers, `f1`/`r7`/`r8`): the call then loads the float before
  *   the two integer constants, as retail does (`lb_equip_icon_cell_draw` 88.89 -> 100).
@@ -51,8 +52,8 @@
  *  - `lb_color_pane_step`: retail's camera path returns 0 straight to the epilogue (`li r3,0; b`); inside the inline
  *    helper it loads zero into r29 and branches to the shared return move instead.
  *  - an `s16` index retail re-extends at every use where ours extends once at the definition (`lb_box_grid_draw`'s
- *    grid walk); `lb_pane_draw` (4992 B against 5008) lacks retail's `clrlwi` on the `u16`/`u8` arguments of its
- *    draw calls, reads `flags_0x008` once where retail reloads it, and orders its byte spill slots differently;
+ *    grid walk); `lb_pane_draw` (4996 B against 5008) lacks retail's `clrlwi` on the `u16` arguments of its
+ *    draw calls, reloads `flags_0x008` where retail reads it once, and orders its byte spill slots differently;
  *    register colouring / scheduling:
  *    `lb_box_grid_draw` (keeps `reason` on the stack), `lb_dye_pane_draw`,
  *    `lb_dye_inner_draw` (the two slot tables are read through non-const locals assigned after the loop counter, so retail's
@@ -6128,7 +6129,6 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
     s16 line;
     u16 frame;
     s16 selected;
-    u16 flags;
     u16 dim;
     u8 enabled;
     s32 sorting;
@@ -6139,6 +6139,7 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
     s16 picked;
     u8 guide;
     u8 counts;
+    u16 flags;
 
     enabled = 1;
     marked = 0;
@@ -6148,7 +6149,7 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
     kind = lb_entry_pane_scroll_kind_get(self);
     if ((u8)kind == 7) {
         if (self->held_0x020 == 0) {
-            lb_box_guide_draw(0x1AB0, 0x1AB1, 0x1ACC, 1, owner != NULL ? owner->changed_0x004 : 0);
+            lb_box_guide_draw(0x1AB0, 0x1AB1, 0x1ACC, 1, owner != NULL ? owner->changed_0x004 : (u8)0);
             return;
         }
         lb_title_frame_draw(&self->list_0x02C, lb_entry_pane_kind_tbl_get(self));
