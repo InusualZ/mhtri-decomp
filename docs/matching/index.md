@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (383)
+## Ideas that work (384)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -392,6 +392,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 403 | [Compare register order across repeated colour calculations](403-compare-repeated-channel-groups.md) | works | allocator, source-shape | One inline helper matches the first colour calculation but assigns the wrong registers in later copies. |
 | 404 | [Separate load order from comparison order in a short-circuit test](404-separate-load-and-comparison-order.md) | works | source-shape, allocator | Two floats load in the right order but fcmpu takes the opposite operands. Reversing the equality also reverses the loads. |
 | 405 | [Check loop entry when hoisted instructions appear in the wrong order](405-loop-preheader-order.md) | works | source-shape, tooling | Two callback addresses and a constant load use the right registers but appear in a different order before a fixed-count loop. |
+| 406 | [A field of a looked-up record passed to a call: hand the record to an inline helper so the result stays in r4](406-field-of-a-looked.md) | works | source-shape, allocator | Retail keeps a lookup's record pointer in r4 (`mr r4,r3; mr r3,rX; lbz r4,0x14(r4)`), ours loads the field off r3 first (`lbz r0,0x14(r3); mr r3,rX; extsh r4,r0`). |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

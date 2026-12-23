@@ -344,7 +344,7 @@ size_bytes,unit,function,match_percent,address
 708,SYN/synenv,SYNSetupModulationEnvelope,98.1582,0x804DFF10
 708,homebutton/hbm_text_panel,hbmPanelTruncateText,99.7458,0x80548FE4
 712,THP/THPDec,THPVideoDecode,89.4438,0x804E1120
-716,lobby/fn_80212810,lb_kakou_icon_build,96.9776,0x802142D8
+716,lobby/fn_80212810,lb_kakou_icon_build,98.9218,0x802142D8
 720,enemy/em024_ai,em024_act7_sub2,99.2222,0x80351C78
 720,g3d/g3d_scnroot,Construct__Q34nw4r3g3d7ScnRootFP12MEMAllocatorPUlUlUlUlUl,98.0,0x800827E4
 724,enemy/em_common,em_area_vacant_wait_ck,99.0332,0x8012E968
