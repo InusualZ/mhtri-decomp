@@ -56,3 +56,8 @@ for (i = 0; i < work->row_count; i++) {
     ...
 }
 ```
+
+Two further examples show how to choose the index when a draw loop walks multiple tables.
+
+- In `lb_box_top_draw`, index both panel tables by `i` and the submenu string bases by the selected row. Walking the submenu panels with a pointer swaps r29 and r30 across 20 instructions.
+- In `hud_key_table_draw`, the card pointer advances on every iteration. A separate `active_row` indexes `hud_key_row_lsp_ids` and advances only after drawing an active card. MWCC puts the row table walk in r28 and the `cockpit_state` walk in r27.

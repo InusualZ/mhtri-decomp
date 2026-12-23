@@ -612,8 +612,7 @@ size_bytes,unit,function,match_percent,address
 988,Pl/pl_coll,coll_wall_slide,99.7571,0x8029208C
 992,Network/PatInterface,handleNetworkState2Binary,88.4718,0x803FF994
 996,enemy/em_kind,fn_8013BE60,98.7349,0x8013BE60
-1004,enemy/em_model,em_roster_spare_draw,95.7888,0x803BA1B4
-1008,hud/lobby_hud,hud_key_table_draw,99.7817,0x803248D4
+1004,enemy/em_model,em_roster_spare_draw,97.004,0x803BA1B4
 1020,DWCi/gt2Message,gti2ReceiveMessages,98.451,0x805104B0
 1028,lobby/lb_pane_ui,lb_color_pane_step,99.9611,0x801F39E8
 1040,lobby/lb_pane_ui,lb_dye_pane_step,98.6731,0x801F4804
