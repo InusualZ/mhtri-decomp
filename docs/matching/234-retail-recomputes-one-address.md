@@ -34,3 +34,10 @@ buffer).
 postMediatorRecord(getInstance(), rec->text_0x035);               /* addi r4,r28,0x35 */
 postChatLogLine(0, member, rec->color_0x238, rec->chars_0x035, ..); /* addi r6,r28,0x35 again */
 ```
+
+The two locked-cache view loops in `g3d_calcview.cpp` need the same index
+computed on both sides of a billboard call. Giving the first addition a signed
+batch offset (0 through 39) and using the unsigned loop counter for the second
+frees r14 for the billboard assertion string. The sum stays unsigned in both
+expressions. This matches the DMA and ordinary paths at 2,696 and 2,520 bytes,
+including 99 and 92 relocations respectively.
