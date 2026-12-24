@@ -537,13 +537,13 @@ void EftModelCallback::ExecCallbackC(nw4r::math::MTX34* mtx_arr, nw4r::g3d::ResM
 {
     EftModelCallback* obj = this;
     _EFT* effect;
-    nw4r::math::MTX34* dst;
-    nw4r::math::VEC3* b;
     _EFT_WORK_B* work;
-    nw4r::math::MTX34* src;
-    u32 k;
     s32 group;
     s32 inner;
+    u32 k;
+    nw4r::math::MTX34* src;
+    nw4r::math::MTX34* dst;
+    nw4r::math::VEC3* b;
 
     effect = obj->owner_0x04;
     work = (_EFT_WORK_B*)effect->work_0x38;

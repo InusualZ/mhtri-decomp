@@ -24,7 +24,7 @@
  *     `put_frame_dialog_title` to return `s16` closes it (100 %, 464 B) but regresses `draw_search_city_dialog`
  *     (menu/menu_placeinfo.cpp, 100 -> 99.53) and the lb_server_sel_trans list draws, so the prototype stays `s32`.
  *     `i = 0` before the shadow/text sums gives retail's `li r28,0` placement.
- *   - `lb_sprite_pulse_draw`, `lb_count_window_draw`: `mullw` operand order; both source orders give ours.
+ *   - `lb_count_window_draw`: `mullw` operand order; both source orders give ours.
  *   - `lb_seisan_row_flags_get`: retail joins the blade and gun unlock bytes in r0 and narrows once (`clrlwi` before the
  *     `extsh` argument), ours loads each arm into r4 (a ternary, a u32 local and `(u8)` casts give ours); the record pointer
  *     takes r28 where retail has r29.  The non-gun arm steps `row += idx` from the table word (retail's `lwzx r29; add r29`,
@@ -1861,7 +1861,7 @@ void lb_sprite_pulse_draw(const u16* ids, const _mh_ivec2_* pos)
     for (; *ids != 0xFFFF; ids++) {
         set_blendmode(4, 1, 1);
         sprite_frame_apply(&spr, *ids, 0, NULL);
-        alpha = (u8)spr.color * alpha >> 8;
+        alpha = (u16)(spr.color & 0xFF) * alpha >> 8;
         spr.color = (spr.color & 0xFFFFFF00) + alpha;
         draw_sprite(spr, pos);
     }

@@ -980,8 +980,8 @@ void cockpit_name_tags_draw(CockpitWork* work, u8 player) {
     f32 top;
     f32 bottom;
     s16 x;
-    s16 y;
     u32 area;
+    s16 y;
     char* name;
 
     handle = ((nw4r::g3d::ScnRoot*)pRoot)->GetCamera(Screen_w.camera_view.player_camera_0x50[player]);

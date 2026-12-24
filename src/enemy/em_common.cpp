@@ -2095,14 +2095,14 @@ extern "C" u32 em_patrol_step(_ENEMY_WORK* self, u8 flags)
     s32 diff;
     u8 seen;
     u8 next;
-    u8 prev;
     u32 prev_only;
+    u8 prev;
     u8 i;
     s32 best;
     u32 next_only;
     u8 count;
-    prev_only = 0;
     next_only = 0;
+    prev_only = 0;
     struct _EM_REC4* points;
 
     nw4r::math::VEC3 a;

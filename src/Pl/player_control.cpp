@@ -18,12 +18,11 @@
  * SHAPES. The tables are defined before the functions (that order emits `.data`/`.sdata`/`.bss`/`.sbss` byte for byte);
  *   callers that pass a wider or narrower type than the callee's declaration go through `_c1` cast views.
  * FLAGS. `#pragma optimization_level 4` scoped to `player_move_start_ck` (same size, raises its row).
- * FLAGS. `pl_players_ready_ck` takes a scoped `#pragma opt_propagation off` (98.9, same size; its locals are hoisted in the regsim plan order).
+ * FLAGS. `pl_players_ready_ck` takes a scoped `#pragma opt_propagation off` (same size; raises the row, which its hoisted locals in the regsim plan order take to 100).
  * FLAGS. `pl_parts_load_step` and `pl_part_load_request` take a scoped `#pragma optimization_level 4` (same size, raise their rows).
- * SHAPES. `pl_players_ready_ck` declares `i` after `ready2` (the regsim plan order).
  * RESIDUALS. `pl_part_load_request`: retail keeps `part * 4` and the record-plus-index
  *   pointers in saved registers for the whole body, ours recomputes them after calls (no source order found that keeps
- *   them). `player_move_start_ck`, `pl_players_ready_ck`, `pl_net_slot_ready_ck`, `pl_parts_load_step`,
+ *   them). `player_move_start_ck`, `pl_net_slot_ready_ck`, `pl_parts_load_step`,
  *   `player_move_start`, `init_player_work`: register numbering only (declaration-order searches exhausted).
  *   `pl_part_model_bind`: the inline weapon file kind takes r21 instead of retail's r19 (eight instructions);
  *   `mat = mdl.GetResMat(i)` calls `ResCommon<ResMatData>::operator=` where retail calls
@@ -34,7 +33,7 @@
  * RESIDUALS. player_move_start: regsim EXACT; retail's address `add r4,r4,r0` stays in r4 where ours uses r3
  *            (volatile temp, not a regsim target).
  * SHAPES. `pl_players_ready_ck` walks the server-select branch with its own `i2`/`ready2`/`plw2` declared after the
- *   first branch's locals (the saved registers of that branch then match; `expected` still takes r30 where retail has r29).
+ *   first branch's locals, declared in the order `ready2`, `i2`, `plw2`, `expected` (the regsim plan).
  * SHAPES. `pl_part_model_bind` keeps the part index copy `p` in a `u8` (the `u8 part` parameter, 0..0xFF).
  *   Offsetting the weapon source before the destination reproduces the pointer calculation order. A signed
  *   weapon slot computed after entry registration restores the extra `subi` and matches the 0x588-byte size.
@@ -219,10 +218,10 @@ s32 pl_players_ready_ck(void) {
     u8* flags;
     s32 loaded;
     _PLW* plw;
-    s32 expected;
-    s32 i2;
     s32 ready2;
+    s32 i2;
     _PLW* plw2;
+    s32 expected;
 
     if (pl_global == NULL) {
         return 0;

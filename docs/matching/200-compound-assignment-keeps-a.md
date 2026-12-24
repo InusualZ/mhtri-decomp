@@ -41,3 +41,6 @@ scaled *= alpha;`. In menu/menu_message `draw_sprite_blink` the update fixes the
 s16 h;  h = (f32)h * 0.93333334f;   /* lfs f1,k ; fmuls f0,f1,f0 */
 s16 h;  h *= 0.93333334f;           /* lfs f1,k ; fmuls f0,f0,f1   (retail) */
 ```
+
+**The other direction.** PMIC/pmic `PMICFilterSamples` 99.59 -> 99.69 %: the two absolute values `magL *= -1.0f;` were
+the wrong spelling and `magL = magL * -1.0f;` colours as retail. Try both forms per statement.

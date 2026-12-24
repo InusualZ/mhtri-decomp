@@ -33,6 +33,8 @@
  *   (GatherMdlZ) give retail's register colouring; the specular half vector is written without a named scale and
  *   under `fp_contract off`.  `MSL/algorithm.h`'s quicksort names the second pivot's `3 * n / 4` before adding the
  *   jitter and tests `!comp(*first, *(j = last - 1))` in one expression (retail's scheduling of both).
+ * RESIDUALS. __sort<MdlZ**>: the multiply-by-reciprocal divide keeps its dividend in r5 where ours uses r3 and
+ *   recomputes it once (volatile GPR colouring of a template instantiation; no source line of ours to reorder).
  */
 
 #include "types.h"

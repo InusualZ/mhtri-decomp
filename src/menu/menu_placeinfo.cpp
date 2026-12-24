@@ -64,8 +64,6 @@
  *    before it (regsim: best declaration order 12 of 19 saved registers).
  *  - `lb_city_timer_draw`: retail extends both `font_locate` coordinates after the second `fctiwz`; ours extends the
  *    first at once (`(s32)` casts: worse).
- *  - `lb_city_filter_list_draw` (99.20): register colouring of `text_x`/`y`/`cursor`/`flags` (r27/r26/r23/r22 against retail's
- *    r23/r22/r26/r27); a hill climb over the ten declarations found no better order.
  *  - `placeinfo_world_draw`: giving the port its own data pointer and initializing plots after it
  *    restores the farm counter and plot count. Three words use r23 for the ship data instead of r25.
  *  - Data: `.data` 0x80603EA0-0x80604638 (the six combo tables `lobby/lb_companion_ui.cpp` reads: 0x80603EA0,
@@ -1520,12 +1518,12 @@ void draw_search_city_dialog(LbCitySelectWork* work, bool active) {
 /* 0x80439BF0 (0x1A8): the value list dialog of the selected tab (events or second filters). */
 void lb_city_filter_list_draw(LbCitySelectWork* work, bool active) {
     s32 x;
-    s32 text_x;
-    s16 y;
+    u32 flags;
+    bool cursor;
     u8 kind = work->tab_kinds_0x12EC[work->tab_cursor_0x130C];
     s16 i;
-    bool cursor;
-    u32 flags;
+    s32 text_x;
+    s16 y;
     s32 color;
     s8* text;
     u16 title;

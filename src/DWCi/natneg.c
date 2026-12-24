@@ -98,6 +98,10 @@
  * `DWCi_natNegTickSocket`) and `.data` 0x806308E8 (0x120 B, the negotiator's string pool, sole referencer
  * `DWCi_NatNegStartSession`, dead-stripped emitters); `DWCi_natProbeStatus` (0x80795818) is written by
  * `DWCi/gsAvailable.c`'s `DWCi_natProbePoll`.
+ * RESIDUALS (mwcc-debugger GPR pass 1). DWCi_natNegOnConnect and DWCi_natNegSendInit: pairs of frontend temporaries
+ *   swap saved registers (no declaration reaches them).  DWCi_natNegTickSocket: the two inlined `finished` choices of
+ *   DWCi_natNegSendPing branch as `bne; li 0; b; li 1` where ours is `beq; li 1; b; li 0`; `case 2` first adds a `b`,
+ *   and a `?:` or `if`/`else` is lowered branchless.
  */
 
 #include "types.h"

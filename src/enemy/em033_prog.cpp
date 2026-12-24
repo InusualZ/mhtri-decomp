@@ -27,8 +27,8 @@
  * RESIDUALS.
  *   5 rows short: `em033_event_notify` - retail tests hold kinds 1..3 as one range (`subi`/`cmplwi 2`), ours
  *   compares 1 and 3 (a switch with and without `default`, and three `if` shapes measured lower);
- *   `em033_roster_pick`, `em033_area_roster_ck` - the loop's pointer, record and count registers colour
- *   differently (a declaration hill climb took 98.62 to 98.80); `em033_color_update` - the step and the target
+ *   `em033_roster_pick` - the loop's pointer, record and count registers colour
+ *   differently; `em033_color_update` - the step and the target
  *   byte trade r4/r5 (two product orders measured the same); `em033_act2_3` - the two by-value move-vector
  *   copies take each other's stack slot.
  *   `.sdata2`: the last pool word (0.8f, `em035_init`'s) follows a zero alignment word in retail: the em035 functions'
@@ -1789,7 +1789,7 @@ u32 em033_area_roster_ck(u8 a) {
     default:
         return 0;
     }
-    n = (u8)em_roster_kind_collect(a, buf, 0x10);
+    n = em_roster_kind_collect(a, buf, 0x10);
     if (n > 0x10) {
         return 0;
     }

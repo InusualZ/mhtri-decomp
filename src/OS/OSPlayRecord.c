@@ -18,6 +18,7 @@
  *    (time, word sum, checksum) is one `static inline` helper used by the callback and by the stop path, which
  *    reads `PlayRecordState` itself at each test (after github.com/koopthekoopa/wii-ipl (CC0) 43469364f615
  *    `libs/RVL_SDK/src/os/OSPlayRecord.c`).
+ * RESIDUALS. __OSStopPlayRecord: retail keeps one `nop` ours does not emit (4 B); the registers colour as retail.
  */
 #include "types.h"
 #include "NAND/nand.h"

@@ -91,6 +91,8 @@
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: se_slot_level_calc: hoisted
  *   `volumes`, `index`, `volume`.
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): fn_800E8444_c1 (no direct call compiles against the owner header).
+ * RESIDUALS. se_entry_request: for a null `enemy` retail's `kind == 8` test branches straight to case 8's body, ours
+ *   falls into the switch (one `beq` target; the jump has no goto-free spelling here).  Registers colour as retail.
  */
 #pragma optimization_level 4
 #pragma peephole off

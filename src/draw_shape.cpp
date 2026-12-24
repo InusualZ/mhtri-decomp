@@ -52,6 +52,8 @@
  * SHAPES. `drawshape_set_scale` declares `m` before `trans` (the stack slots then match retail's 0x38/0x8).
  * RESIDUALS. `drawshape_set_scale`: retail keeps the work base in r30 and the position matrix pointer in r31, ours the
  *            reverse; moving the position-matrix pointer into a local before the flag test measures 67.6.
+ * RESIDUALS. drawshape_set_rot_scale: the `drawshape_work` base and the frontend temporary after it swap r30/r31
+ *   (mwcc-debugger GPR pass 1; regsim's best plan needs the address temporary named and still differs in one node).
  */
 
 #include "types.h"

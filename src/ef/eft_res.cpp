@@ -1561,13 +1561,13 @@ extern "C" void eft_res_archive_load_callback(char* path, void* data, u32 size, 
     EftControl* ctrl;
     EfResourceManager* resource;
     EftProSlot* slot;
-    u8* proids;
     s32 count;
+    u8* table;
     void* file;
     char** names;
-    u8* table;
-    s32 mode;
     s32 i;
+    s32 mode;
+    u8* proids;
     u16 pos;
     s32 j;
     u32 index;

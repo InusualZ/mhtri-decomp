@@ -7136,13 +7136,13 @@ extern "C" s32 Pl_motion_input_ck(s32 arg1)
             break;
         }
         switch (x) {
-        case 3:
-            if (arg1 != 0) {
+        case 5:
+            if (arg1 == 2) {
                 return 0;
             }
             break;
-        case 5:
-            if (arg1 == 2) {
+        case 3:
+            if (arg1 != 0) {
                 return 0;
             }
             break;

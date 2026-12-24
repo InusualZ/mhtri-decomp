@@ -27,7 +27,7 @@
  *   no `.sdata2` of its own (target-extra 0x58 B) until the seam is redrawn and each TU emits its own pool.
  * RESIDUALS. `glare_filter_capture`'s unsigned-to-float conversion constant comes from our pool, not the
  *   target's `glare_f64_u32_bias` (a relocation name difference only).
- * RESIDUALS. `screen_capture_draw`: the state pointer is r28 where retail has r30 (register numbering only).
+ * SHAPES. `screen_capture_draw` declares `shade`, `w16`, `h16`, `w`, `h` in that order (regsim plan order).
  * SHAPES. glare_filter_capture loads its projection dimensions from the capture_size_get result at sp+0x18.
  * RESIDUALS. `glare_filter_capture` (98.66%): retail extends `width`/`height` once into two more saved registers
  *   at the first quad vertex that uses them and halves those copies; ours passes and halves the raw registers
@@ -1051,10 +1051,10 @@ extern "C" void screen_capture_draw(GameDrawState* s, u8 mode) {
     Mtx44 proj;
     Mtx view;
     u8 shade;
-    s32 w;
-    s32 h;
     s16 w16;
     s16 h16;
+    s32 w;
+    s32 h;
 
     if (s->capture_buf != NULL) {
         shade = pad_hold_ck() == 0 ? 0xFF : 0x78;
