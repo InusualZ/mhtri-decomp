@@ -960,13 +960,13 @@ typedef struct NetCtrlWk {
     static s32 getCityCount(void);
     static s32 copyCityViews(NetCityView* views, u32 first, s32 max, u8 keep_counts);
     static void raiseSecondRequestFlag(void);
-    static void requestListRefresh(s8* result);
+    static s32 requestListRefresh(s8* result);
     static void requestListRefreshAlias(s8* result);
     static s32 requestEnterCity(s8* result, s32 index, u8 forced);
     static s32 requestCommand08(s8* result);
     static s32 requestCommand07(s8* result);
     static void requestCommand0E(s8* result, s32 value);
-    static void requestCommand0F(s8* result, s32 value);
+    static s32 requestCommand0F(s8* result, s32 value);
     static void requestCommand17(s8* result, s32 value);
     static s32 requestCommand18(const s32* args, s8* result);
     static void requestSettingsCommand(s8* result, s32 value, const NetSettingsWords* settings);

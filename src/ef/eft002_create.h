@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-/* Declarations for the symbols `src/ef/fn_800FD520.c` owns (docs/plan.md 6.5, rule 2).  C-visible;
+/* Declarations for the symbols `src/ef/eft002_create.cpp` owns (docs/plan.md 6.5, rule 2).  C-visible;
  * kept minimal.
  */
 #ifdef __cplusplus

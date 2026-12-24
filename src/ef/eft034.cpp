@@ -36,13 +36,13 @@
 #include "g3d/g3d_scnmdl.h"              /* scn_mdl_mat_access_get_tev_color (rule 2) */
 #include "g3d/g3d_resmat.h"              /* nw4r::g3d::ResMatTevColor (rule 2) */
 #include "g3d/g3d_calcmaterial.h"        /* res_mat_tev_color_copy_ctor / _end_edit (rule 2) */
-#include "unsplit/sound.h"                /* fn_800E2994 */
+#include "unsplit/sound.h"                /* copied_mat_access_valid_ck */
 #include "camera/camera.h"               /* get_camera_pos (rule 2) */
 #include "ai/fn_802D44F4.h"              /* player_color_get (rule 2) */
 #include "stage/get_now_mapno.h"          /* get_now_mapno (rule 2) */
 #include "ef/eft001.h"                    /* mtx34_set_trans (rule 2) */
-#include "ef/eft004_fx.h"                 /* fn_801006A0 (rule 2) */
-#include "Pl/pl_now_area_ck.h"              /* fn_8026FE98 */
+#include "ef/eft004_fx.h"                 /* eft004_key_spawn (rule 2) */
+#include "Pl/pl_now_area_ck.h"              /* pl_status_bit_ck */
 #include "Pl/pl_skill.h"                 /* Pl_Skill_ck (rule 2) */
 #include "Pl/fn_802693C4.h"              /* Get_motion_no / Pl_frame_check (rule 2) */
 

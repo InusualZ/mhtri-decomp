@@ -14,7 +14,7 @@ profiles (`.claude/agents`) (2); docs (4)
 
 ```
 python tools/objdiff/pairgap.py --summary                  # every unit: counts per class
-python tools/objdiff/pairgap.py -u g3d/fn_80075DCC         # one unit, every class
+python tools/objdiff/pairgap.py -u g3d/g3d_camera         # one unit, every class
 python tools/objdiff/pairgap.py --mode gap                 # only the size gaps, whole tree
 python tools/objdiff/pairgap.py --mode gap --threshold 25  # a looser gap
 python tools/objdiff/pairgap.py --sections all             # include .data/.sdata2/sdata
@@ -71,5 +71,5 @@ None recorded.
 
 ## History (the incidents behind the rules - keep the rule, drop the narrative when the rule is stable)
 
-* **The one number that can be claimed.** The three classes are facts about two ELF files and are exact. What objdiff *does* with a pair is not ours to state, so it was measured (2026-09-28, this tree). objdiff **does** emit a report row for a >50 %-gap pair - it pairs by symbol name and does not decline on size - and of the 146 such pairs in the whole tree **125 carry a `fuzzy_match_percent` that is exactly one matched instruction** out of the target's (`612 B` vs `4 B` -> `1/153` = `0.6535948 %`), **16 carry a handful** (1.4 to 182.9 instructions: a body that is genuinely partial, `ef_cube`'s `fn_800CA200__FUiP2EmP2PmUiUiPvUsUif` at 5960 B vs 760 B reads `12.27 %`), and **5 carry no key at all**
+* **The one number that can be claimed.** The three classes are facts about two ELF files and are exact. What objdiff *does* with a pair is not ours to state, so it was measured (2026-09-28, this tree). objdiff **does** emit a report row for a >50 %-gap pair - it pairs by symbol name and does not decline on size - and of the 146 such pairs in the whole tree **125 carry a `fuzzy_match_percent` that is exactly one matched instruction** out of the target's (`612 B` vs `4 B` -> `1/153` = `0.6535948 %`), **16 carry a handful** (1.4 to 182.9 instructions: a body that is genuinely partial, `ef_cube`'s `Emission__Q34nw4r2ef15EmitterFormCubeFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34` at 5960 B vs 760 B reads `12.27 %`), and **5 carry no key at all**
 * `0 %`. So the filer's "it declines them" is the *symptom* (a row that reads as untouched), not the mechanism; either way the fix is the same one this tool performs, because nothing in the report distinguishes "0 % because unwritten" from "0 % because the body is the wrong size". `--limit 0` on `--mode gap` is the answer to that question for the whole tree in under a second.

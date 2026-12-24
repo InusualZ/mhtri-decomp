@@ -43,7 +43,7 @@
  *  - `lb_community_select_step`: retail branches back to state 8 step 2's page-count and cursor-clamp code from
  *    seven later refresh paths. The single-pass loop sends those paths to one inline refresh after the switch.
  *    Its quotient rounds up using an arithmetic shift, including for negative s16 totals. Step 2 keeps retail's
- *    inline sequence. The suffix adds 0x30 bytes against retail (0x38 before), with an objdiff score of 98.51%
+ *    inline sequence. The suffix adds 0x30 bytes against retail (0x38 before)
  *    (98.27% before). There is no out-of-line refresh function.
  *  - `lb_city_select_screen_step`: state 5 step 3 repeats state 4 step 1's enter-city tail, which retail reaches by a
  *    backward jump from another case of the outer switch (rule 8; idea 252 cannot reach across the nesting; idea 213:
@@ -54,7 +54,7 @@
  *    preheader (dump 03, block B1), so the switch compares r3 and case 8 reads the hoisted r0; `#pragma
  *    optimization_level 4` over the function and `state` declared before `work` keep `work` in r31.  The case-in-loop spelling 99.08; case 5's
  *    body repeated in case 8 87.0; `case 5: case 8:` with a state test 70.2.
- *    Case 8's early search guard scores 97.8736% (was 97.8697%). The re-dispatch still adds a state assignment
+ *    Case 8's early search guard scores slightly higher. The re-dispatch still adds a state assignment
  *    and a branch. The function is 0x420 bytes against retail's 0x414.
  *  - The list draws (`lb_city_list_draw`, `lb_city_list_ex_draw`, `lb_city_member_list_draw`, `lb_community_*_draw`):
  *    retail updates the label x in place (`addi r22,r22,0xa`); MWCC's frontend propagates `x += 10` into the later
@@ -64,8 +64,6 @@
  *    before it (regsim: best declaration order 12 of 19 saved registers).
  *  - `lb_city_timer_draw`: retail extends both `font_locate` coordinates after the second `fctiwz`; ours extends the
  *    first at once (`(s32)` casts: worse).
- *  - `lb_city_filter_list_draw` (99.20): register colouring of `text_x`/`y`/`cursor`/`flags` (r27/r26/r23/r22 against retail's
- *    r23/r22/r26/r27); a hill climb over the ten declarations found no better order.
  *  - `placeinfo_world_draw`: giving the port its own data pointer and initializing plots after it
  *    restores the farm counter and plot count. Three words use r23 for the ship data instead of r25.
  *  - Data: `.data` 0x80603EA0-0x80604638 (the six combo tables `lobby/lb_companion_ui.cpp` reads: 0x80603EA0,
@@ -1520,12 +1518,12 @@ void draw_search_city_dialog(LbCitySelectWork* work, bool active) {
 /* 0x80439BF0 (0x1A8): the value list dialog of the selected tab (events or second filters). */
 void lb_city_filter_list_draw(LbCitySelectWork* work, bool active) {
     s32 x;
-    s32 text_x;
-    s16 y;
+    u32 flags;
+    bool cursor;
     u8 kind = work->tab_kinds_0x12EC[work->tab_cursor_0x130C];
     s16 i;
-    bool cursor;
-    u32 flags;
+    s32 text_x;
+    s16 y;
     s32 color;
     s8* text;
     u16 title;

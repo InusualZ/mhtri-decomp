@@ -63,7 +63,6 @@
  * RESIDUALS. mwcc-debugger dump, `hbmKbCursorDrawFooter`: regsim 2/2 callee-saved, 2/2 volatile (EXACT, colouring is
  *            not the cause); first divergence insn 18: retail `lfs f0, 0x50(r3)` vs ours `lfs f1, 0x50(r3)`
  * FLAGS. hbmKbCursorCreateMemoKeys takes a scoped `#pragma opt_loop_invariants off` (same size, raises its row).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): hbmKbWidgetInput_c1 (no direct call compiles against the owner header).
  */
 
 #include "types.h"
@@ -840,8 +839,6 @@ struct HbmCursorAnchor {
     /* +0x44 */ Vec2f pos;
 }; /* size: 0x4C */
 
-/* The keyboard widget's input as hbm_text_panel.cpp's body takes it (its header declares one parameter). */
-#define hbmKbWidgetInput_c1 ((void (*)(HbmCursorInput*, u32, u32, u32, u32, u32, f32, f32))hbmKbWidgetInput)
 
 extern "C" {
 
@@ -1333,7 +1330,7 @@ void hbmKbCursorInput(HbmCursorInput* self, u32 channel, u32 trigger, u32 held, 
 {
     if (self->mode == 1) {
         if (held & 0x40) {
-            hbmKbWidgetInput_c1(self, channel, 0, 0, 0, repeat, 0.0f, 0.0f);
+            hbmKbWidgetInput((HbmPanelView*)self, channel, 0, 0, 0, repeat, 0.0f, 0.0f);
             return;
         }
         if (trigger & 1)
@@ -1371,7 +1368,7 @@ void hbmKbCursorInput(HbmCursorInput* self, u32 channel, u32 trigger, u32 held, 
             self->arrows->select(1, 3);
         }
     }
-    hbmKbWidgetInput_c1(self, channel, trigger, held, release, repeat, x, y);
+    hbmKbWidgetInput((HbmPanelView*)self, channel, trigger, held, release, repeat, x, y);
 }
 
 void fn_80567D3C(void* p, HkbManager* manager) { fn_8054E05C(p, manager); }

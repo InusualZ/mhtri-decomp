@@ -18,7 +18,7 @@
  * size: 0x237 lower bound (approximate: the highest offset the band touches is +0x1A6 + 0x91). */
 struct MenuQuestWork {
     /* +0x000 */ u8  state_0x000;      /* the screen state the step functions switch on */
-    /* +0x001 */ u8  state_0x001;      /* the list/keyboard sub-state machine (`quest_list_select_step`, `fn_80321A14`) */
+    /* +0x001 */ u8  state_0x001;      /* the list/keyboard sub-state machine (`quest_list_select_step`, `lb_quest_join_settings_step`) */
     /* +0x002 */ u8  submode_0x002;    /* the sub-state that machine's states switch on */
     /* +0x003 */ u8  pad_0x003;
     /* +0x004 */ u16 open_frame_0x004; /* the group menu's open count-up, 0..6 */
@@ -41,7 +41,7 @@ struct MenuQuestWork {
     /* +0x03C */ s16 field_0x03C;      /* the detail page's tab cursor */
     /* +0x03E */ s16 tab_count_0x03E;
     /* +0x040 */ u16 field_0x040;      /* the join request's quest, mirrored from +0x36 */
-    /* +0x042 */ s8  row_0x042;        /* the party size, 1..4 `fn_80321A14` clamps */
+    /* +0x042 */ s8  row_0x042;        /* the party size, 1..4 `lb_quest_join_settings_step` clamps */
     /* +0x043 */ char name_0x043[5];   /* the 4-character session name + NUL the keyboard edits */
     /* +0x048 */ char text_0x048[0x91];/* the 0x90-character comment + NUL the keyboard edits */
     /* +0x0D9 */ u8  pad_0x0D9[0x08B];

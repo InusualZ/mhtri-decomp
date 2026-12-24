@@ -18,13 +18,13 @@
  *   GUESS (from the body and its callers): `ef_smooth_ribbon_sample`, `ef_smooth_scale_mtx`,
  *   GUESS: `ef_smooth_draw_segment`, `ef_smooth_flag_facing`, `ef_smooth_tube_ring`, `ef_smooth_spline_weight`,
  *   GUESS: `ef_smooth_ribbon_curve`, `ef_smooth_ribbon_pair`, `ef_smooth_gx_texcoord`, `ef_smooth_flag_tex`,
- *   GUESS: `ef_smooth_gx_position`, `ef_smooth_gx_position3`, `ef_smooth_ribbon_blend`, `ef_smooth_ribbon_end`,
+ *   GUESS: `ef_smooth_gx_position`, `ef_smooth_gx_position3`, `__ct__13EfRibbonParamFPC13EfRibbonParamPC13EfRibbonParamPC13EfRibbonParamPCQ34nw4r4math4VEC3`, `ef_smooth_ribbon_end`,
  *   GUESS: `ef_smooth_tube_curve`, `ef_smooth_gx_end`, `ef_smooth_flag_reverse`, `ef_smooth_tube_param_copy`,
- *   GUESS: `ef_smooth_tube_blend`, `ef_smooth_tube_param_ctor`, `ef_smooth_ribbon_open`,
- *   GUESS: `ef_smooth_ribbon_param_ctor`, `ef_smooth_tex_mode`, `ef_smooth_draw_order`, `ef_smooth_ribbon_loop`,
- *   GUESS: `ef_smooth_ribbon_to_emitter`, `ef_smooth_ribbon_param_set`, `ef_smooth_ribbon_param_copy`,
+ *   GUESS: `__ct__10EfTubeRingFPC10EfTubeRingPC10EfTubeRingPC10EfTubeRingPCQ34nw4r4math4VEC3`, `__ct__16EfTubeRingSampleFv`, `ef_smooth_ribbon_open`,
+ *   GUESS: `__ct__14EfRibbonSampleFv`, `ef_smooth_tex_mode`, `ef_smooth_draw_order`, `ef_smooth_ribbon_loop`,
+ *   GUESS: `ef_smooth_ribbon_to_emitter`, `__ct__13EfRibbonParamFRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3f`, `ef_smooth_ribbon_param_copy`,
  *   GUESS: `ef_smooth_draw_ribbon`, `ef_smooth_connect_type`, `ef_smooth_tube_open`, `ef_smooth_tube_divide`,
- *   GUESS: `ef_smooth_tube_loop`, `ef_smooth_tube_to_emitter`, `ef_smooth_tube_param_set`, `ef_smooth_draw_tube`,
+ *   GUESS: `ef_smooth_tube_loop`, `ef_smooth_tube_to_emitter`, `__ct__10EfTubeRingFRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3f`, `ef_smooth_draw_tube`,
  *   GUESS: `ef_smooth_begin_side`, `ef_smooth_curve_steps`, `ef_smooth_setup_gx`, `ef_smooth_first_ahead`,
  *   GUESS: `ef_smooth_axis_mode`, `ef_smooth_ahead_type3`, `ef_smooth_ahead_type6`, `ef_smooth_ahead_type6_link1`,
  *   GUESS: `ef_smooth_ahead_type6_link2`.
@@ -73,7 +73,7 @@
 #include "RVLGX/GXGeometry.h"
 #include "g3d/g3d_calcview.h"          /* mtx34_concat (rule 2) */
 #include "nw4r/fn_805012C4.h"          /* mtx34_rotate_vec3 (rule 2) */
-#include "fn_8004CAD8.h"               /* MTX34::MTX34(), vec3_cross, addVec3, subVec3 (rule 2) */
+#include "fn_8004CAD8.h"               /* MTX34::MTX34(), vec3_cross, __pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3, __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3 (rule 2) */
 #include "g3d/g3d_draw.h" /* mtx34_set (rule 2) */
 #include "g3d/g3d_camera.h" /* sin_cos_deg (rule 2) */
 #include "g3d/g3d_anmchr.h"            /* math_reciprocal (rule 2) */

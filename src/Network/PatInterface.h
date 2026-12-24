@@ -616,7 +616,7 @@ typedef struct PatLayerUserInfo {
     /* +0x140 */ PatTagList   tags_140;
 } PatLayerUserInfo;   /* size: 0x244 (the list answers allocate 580 bytes a row) */
 
-/* The inline value of one received item: the scalars `readItemList` reads by type (the strings and byte arrays keep a
+/* The inline value of one received item: the scalars `getFo` reads by type (the strings and byte arrays keep a
  * pointer into the call stack here instead). */
 typedef union PatItemValue {
     /* +0x0 */ u8          byte;    /* type 1 */
@@ -632,7 +632,7 @@ typedef union PatItemValue {
     } bytes;                        /* type 9 */
 } PatItemValue;   /* size: 0x8 */
 
-/* One typed item of a received item list (`readItemList`): its tag, its type (0..9) and its value. */
+/* One typed item of a received item list (`getFo`): its tag, its type (0..9) and its value. */
 typedef struct PatItem {
     /* +0x00 */ u8           tag_00;
     /* +0x01 */ u8           type_01;
@@ -640,10 +640,10 @@ typedef struct PatItem {
     /* +0x08 */ PatItemValue value_08;
 } PatItem;   /* size: 0x10 (`createItemListStack` sizes the array in 16-byte rows) */
 
-/* A received item list: `initItemList` binds `capacity_03` rows at `items_04`, `readItemList` fills `count_02` of them
+/* A received item list: `initItemList` binds `capacity_03` rows at `items_04`, `getFo` fills `count_02` of them
  * (more than the capacity is an overflow the handlers do not report).  Names GUESS from the two bodies. */
 typedef struct PatItemList {
-    /* +0x0 */ u16      marker_00;     /* `initItemList` stores 1, `readItemList` reads it first (0: no items) */
+    /* +0x0 */ u16      marker_00;     /* `initItemList` stores 1, `getFo` reads it first (0: no items) */
     /* +0x2 */ u8       count_02;
     /* +0x3 */ u8       capacity_03;
     /* +0x4 */ PatItem* items_04;

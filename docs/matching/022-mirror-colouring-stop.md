@@ -26,12 +26,12 @@ that flips the order is not one a normal program would write.
 **How to work it.** Budget the search: try the ideas that change web order once each (named temporaries and
 operand order 18, declaration order 63, loop shape 19, a signed vs unsigned count 72), then record the residual on
 the function (in the unit's header, per the matching policy) and move on. **Before stopping for good, try idea
-35** - a chain of dead copies of the competing value flipped exactly this kind of mirror on `fn_8026F908`, after
+35** - a chain of dead copies of the competing value flipped exactly this kind of mirror on `fn_8026F908` (now `pl_act_param_tier_ck`), after
 ~200 source shapes had failed. That is an *unnatural* source shape, so it belongs at the end of the list.
 
-**Result.** `fn_804D9B4C`: ~300 source variants (element types, four positions for each induction variable,
+**Result.** `fn_804D9B4C` (now `LocateObject`): ~300 source variants (element types, four positions for each induction variable,
 `while`/`do..while`/pointer walks/array forms, ten declaration permutations), all 22 GC and all 9 Wii compilers,
-and six `-opt` keyword permutations all produce the identical 21-row colour residual. `fn_804DAA24`'s
+and six `-opt` keyword permutations all produce the identical 21-row colour residual. `fn_804DAA24` (now `RSORelocate`)'s
 `R_PPC_REL24` case is the same story over 31 shapes. Both are documented as known residuals on the function.
 
 **When NOT to apply.** The mirror must be *exact* (same instruction multiset, sizes and relocations). A residual

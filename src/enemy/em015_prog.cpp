@@ -26,7 +26,6 @@
  *   em015_se_alt_seq_<sub-state> (the sub-state that first plays each table) with their em015_se_rec/pos/ofs records,
  *   em015_demo_keys, em015_se_shift; the `Em015ProgTbl` slot names, `Em015SeShift`; `__sinit_\em015_prog_cpp` is the
  *   compiler's.
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_turn_to_target (direct call regresses em015_turn_slam 100.00 -> 97.02); calcVecAngX (direct call regresses em015_mouth_sparks 100.00 -> 99.49).
  * RESIDUALS. `em015_rest`: retail colours `self` r31 and `kind`/`limit` r30, ours the other way round.  The mwcc-debugger
  *   dump (regalloc-gpr, `mt.py regsim verify`: exact) shows the limit's merged web r47 and `self` r32 both stalling in
  *   scan 2 (degrees 12 and 13), pushed in ascending order, so r47 is coloured first and takes r31; retail needs `self`
@@ -80,21 +79,21 @@
 #include "enemy/fn_80138074.h"
 #include "enemy/fn_80147CE0.h"
 #include "draw_shape_arm.h" /* draw_shape_arm (its owner) */
-#include "enemy/fn_801251D0.h" /* em_se_tbl_play_alt/fn_80128030/fn_8012933C/fn_80129668/fn_80129724 */
+#include "enemy/fn_801251D0.h" /* em_se_tbl_play_alt/em_action_finish_swim/em_hit_window_set/em_hit_window_set_default/em_hit_window_clear */
 #include "enemy/fn_8012BDF4.h" /* em_busy_set/em_busy_ck */
 #include "enemy/fn_8012EC74.h"
-#include "enemy/enemy_control.h" /* em_demo_pos_set/fn_8014610C */
+#include "enemy/enemy_control.h" /* em_demo_pos_set/em_demo_rot_set */
 #include "gx.h"
 #include "sound/mhchar.h"       /* MHchar, with the pointer-taking setTevKColor overload */
 #include "unsplit/unknown.h"   /* system_w */
-#include "enemy/fn_801251D0.h" /* em_data_point_get/fn_80126324 + the 0x80129xxx helpers */
+#include "enemy/fn_801251D0.h" /* em_data_point_get/em_move_target_set + the 0x80129xxx helpers */
 #include "enemy/fn_8012EC74.h" /* em_float_depth_get */
 #include "enemy/fn_8012BDF4.h" /* em_act11_wait_ck */
 #include "enemy/fn_80138074.h" /* em_res_user_data_flag_set, ResUserDataAc */
 #include "MSL/new.h" /* the placement `operator new` */
 #include "enemy/fn_8011D448.h" /* em_parts_damage_level_get */
 #include "enemy/em_eft_fx.h"
-#include "fn_8004CAD8.h"       /* sin_idx_get/fn_80051378/rotVecY/calcDistanceSqXZ */
+#include "fn_8004CAD8.h"       /* sin_idx_get/__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3/rotVecY/calcDistanceSqXZ */
 #include "mh3_pad.h"           /* VEC3::VEC3()/VEC3::operator=/VEC3(x, y, z) */
 #include "sys_mem.h"           /* operator delete (the `__dl__FPv` global deleter) */
 #include "stage/stg_w.h"
@@ -119,10 +118,6 @@
 #include "Pl/pl_coll.h"         /* GetGroundHit2 */
 #include "camera/camera_main.h" /* camera_em_shake_req */
 #include "ef/eft026_pl_spawn.h" /* eft026_pl_spawn */
-/* the call sites use the argument-less view: a cast call is the same direct call. */
-#define em_turn_to_target_h ((u32 (*)(_ENEMY_WORK*, u16))em_turn_to_target)
-#define calcVecAngX_s32 ((s32 (*)(nw4r::math::VEC3*))calcVecAngX)
-
 /* The +0x2C, +0x30, +0x3C and +0x50 slots spelled without their trailing table argument: this unit's call sites pass
  * none, and the compiler then loads the table last, into the register the argument would take. */
 typedef void (*ShellJobInjectFn)(struct _ENEMY_WORK* self, s32 a, s32 b, nw4r::math::VEC3* pos, f32 scale,
@@ -3087,13 +3082,13 @@ extern "C" void em015_turn_slam(_ENEMY_WORK* self, u32 kind) {
             em015_part_flag_set(self, 1);
             em_height_follow(self, 10.0f);
             if (em_frame_check(self, 2, 14.0f, 0.0f) == 1) {
-                em_turn_to_target_h(self, 22.857143f * em_mot_frame_get(self));
+                em_turn_to_target(self, 22.857143f * em_mot_frame_get(self));
             } else if (em_frame_check(self, 2, 24.0f, 0.0f) == 1) {
-                em_turn_to_target_h(self, 256.0f + 70.4f * (em_mot_frame_get(self) - 14.0f));
+                em_turn_to_target(self, 256.0f + 70.4f * (em_mot_frame_get(self) - 14.0f));
             } else if (em_frame_check(self, 2, 60.0f, 0.0f) == 1) {
                 em_turn_to_target(self, 0x400);
             } else {
-                em_turn_to_target_h(self, 1024.0f - 85.333336f * (em_mot_frame_get(self) - 60.0f));
+                em_turn_to_target(self, 1024.0f - 85.333336f * (em_mot_frame_get(self) - 60.0f));
             }
         }
         switch ((u8)kind) {
@@ -4486,7 +4481,7 @@ extern "C" void em015_act13_demo_b(_ENEMY_WORK* self) {
     }
 }
 
-/* Arms 0x28/0 and the stage-side `fn_802B1FEC`, then the two pose pairs. */
+/* Arms 0x28/0 and the stage-side `stage_parts_break_all`, then the two pose pairs. */
 extern "C" void em015_act13_demo_c(_ENEMY_WORK* self) {
     switch (self->state) {
     case 0: {
@@ -4650,7 +4645,7 @@ extern "C" void em015_mouth_sparks(_ENEMY_WORK* self) {
         case 0xD0:
             return;
         }
-        pitch = calcVecAngX_s32(&self->vec_0x76C);
+        pitch = calcVecAngX(&self->vec_0x76C);
         setVector3(&vec, 0.0f, -35.0f, 85.0f);
         get_joint_wmat_em(self, 0x1A, &mtx);
         mulVecMat(&vec, &mtx);

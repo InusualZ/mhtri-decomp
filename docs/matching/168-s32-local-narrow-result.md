@@ -21,8 +21,10 @@ r3 (the parameter type decides the mask, idea 57).
 **How to work it.** Declare the local holding the result `s32` (or the callee's own return type), not the type of the
 parameter it is passed to.
 
-**Result.** `ef/ef_emitter` (Wii/1.3): fn_800A6350, fn_800A6420, fn_800A6938 and fn_800A8D30 96.6-97.9 -> 100.
+**Result.** `ef/ef_emitter` (Wii/1.3): fn_800A6350, fn_800A6420 (now `DestroyFunc__Q34nw4r2ef7EmitterFv`), fn_800A6938 and fn_800A8D30 (now `CalcParticle__Q34nw4r2ef7EmitterFv`) 96.6-97.9 -> 100.
 `ef/ef_cube` 99.80 -> 99.87 from `ef_random_u16` returning `s32`.
+
+**More cases.** `fn_801ED184` 99.03 -> 100 % (pass the callee result straight in as the last argument, no `count` local); `fn_802D7F10` 98.89 -> 100 % (`u32 slot = slots[i];` before the compare gives `clrlwi` and `lbz` retail's r0/r4; the same spelling did not move `note_slot_find`).
 
 **Example.**
 

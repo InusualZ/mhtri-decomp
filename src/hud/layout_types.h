@@ -46,12 +46,12 @@ typedef struct _SPR_DATA_ {
     /* +0x0A */ s16 height;
     /* +0x0C */ u16 u_scale;         /* over 100.0f for the texture rectangle */
     /* +0x0E */ u16 v_scale;
-    /* +0x10 */ u16 tex_id;          /* the texture/sprite id `fn_80053E78` is handed */
+    /* +0x10 */ u16 tex_id;          /* the texture/sprite id `drawshape_set_rot_scale` is handed */
     /* +0x12 */ u8 tex_flag;         /* the texture-rect flag byte (zero-extended to u16) */
     /* +0x13 */ u8 wide_idx;         /* the index `get_wide_offset` widens x by */
     /* +0x14 */ _mh_tex_uv_ uv0;
     /* +0x18 */ _mh_tex_uv_ uv1;
-    /* +0x1C */ u32 color;           /* its low byte gates the blit in `fn_802E0CE4` */
+    /* +0x1C */ u32 color;           /* its low byte gates the blit in `spr_anim_frame_draw` */
     /* +0x20 */ const _SPR_ANIM_* anim; /* the animation table `draw_sprite_anim_*` walks */
 } _SPR_DATA_;
 

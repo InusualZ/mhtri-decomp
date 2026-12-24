@@ -24,10 +24,10 @@
 #include "g3d/g3d_anmscn.h"      /* fn_8006584C (rule 2) */
 #include "g3d/g3d_anmclr.h"      /* fn_80063FD0 (rule 2) */
 #include "g3d/g3d_scninline.h" /* the scene inline copies, placement new (rule 2) */
-#include "g3d/g3d_calcmaterial.h" /* fn_8006F158/0x8006F298 (rule 2) */
+#include "g3d/g3d_calcmaterial.h" /* __ct__Q34nw4r3g3d14ResMatTevColorFPv/0x8006F298 (rule 2) */
 #include "g3d/g3d_anmvis.h"      /* fn_8006EC3C (rule 2) */
 #include "g3d/g3d_anmchr.h"      /* nw4r::g3d::ResAnmChr (rule 2) */
-#include "g3d/g3d_calcview.h"    /* fn_800700C0 (rule 2) */
+#include "g3d/g3d_calcview.h"    /* ref__Q34nw4r3g3d6ResMdlCFv (rule 2) */
 #include "g3d/g3d_state.h"
 #include "g3d/g3d_resvtx.h"
 #include "g3d/g3d_cpu.h"
@@ -69,7 +69,7 @@ typedef struct {
     /* +0x8 */ u32 revision;
 } ResRevisionWord; /* size: 0xC (approximate - only +0x8 is evidenced) */
 
-/* The global material table `fn_8005A9BC` returns; only +0x4 is read here. */
+/* The global material table `ref__Q34nw4r3g3d6ResMatFv` returns; only +0x4 is read here. */
 typedef struct {
     /* +0x0 */ u32 pad_0x0;
     /* +0x4 */ u32 field_0x4;

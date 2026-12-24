@@ -1,16 +1,16 @@
 /*
- * g3d/g3d_resanmcamera.cpp - nw4r g3d camera-animation channel evaluator (fn_8008A28C) and its accessors.
- * RANGE. .text 0x8008A220-0x8008A664 (4 functions); extab, extabindex, .data 0x8058FF20-0x80590010.  fn_8008A28C
+ * g3d/g3d_resanmcamera.cpp - nw4r g3d camera-animation channel evaluator (res_anm_camera_get_anm_result) and its accessors.
+ * RANGE. .text 0x8008A220-0x8008A664 (4 functions); extab, extabindex, .data 0x8058FF20-0x80590010.  res_anm_camera_get_anm_result
  *   passes "g3d_resanmcamera.cpp"; res_user_data_ctor's two strings close the fragment.
  * FLAGS. `cflags_g3d`; file-scope `#pragma pool_data off` (each string its own `lis`/`addi`), `#pragma peephole
  *   off` and `#pragma fp_contract off`.
  * NAMES. Map stems.  res_user_data_init is a GUESS (the dead-stripped caller of the `_ac.h` constructor).
  * RESIDUALS. none in code or data; the extra dead-stripped function makes flipcheck read .text/extab as
  *   different, while the linked DOL is byte-identical.
- * SHAPES. fn_8008A220/fn_8008A284 are `g3d_resuser_ac.h` inline accessors: `inline`, referenced by the
+ * SHAPES. res_user_data_ctor/fn_8008A284 are `g3d_resuser_ac.h` inline accessors: `inline`, referenced by the
  *   dead-stripped res_user_data_init at the head of the file, so MWCC emits their weak copies first and their
  *   strings after the out-of-line ones (the inline tail, playbook 80).  res_anm_data_get_result is defined after
- *   fn_8008A28C, in retail's order.
+ *   res_anm_camera_get_anm_result, in retail's order.
  */
 
 #include "types.h"
@@ -66,7 +66,7 @@ typedef struct {
     ResAnmCamValue field_0x58; /* +0x58 */
 } ResAnmCamData; /* size: 0x5C */
 
-/* The camera animation result `fn_8008A28C` fills in. */
+/* The camera animation result `res_anm_camera_get_anm_result` fills in. */
 typedef struct {
     u32 field_0x00; /* +0x00 */
     u32 field_0x04; /* +0x04 */

@@ -10,7 +10,7 @@
  *    is the map's (sic).  GUESS: `MEMShutdown` (the registered shutdown function: clears the memory-controller
  *    interrupt and masks the memory-protection sources), `RealModeJump` (rfi to a physical address with IR/DR off) and the
  *    six `BATSetup*` helpers (the BAT register sets for a 24 MB MEM1 and for each simulated-MEM2 size / arena-end
- *    class `BATConfig` tests); the map had them as `fn_804D1770`..`fn_804D1C80`.
+ *    class `BATConfig` tests); the map had them as `0x804D1770`..`RealModeJump`.
  * RESIDUALS. none recorded yet.
  * SHAPES. the BAT helpers and `RealModeJump` are asm functions with `nofralloc` (mtspr to BAT/SRR registers, isync,
  *    rfi: C cannot spell them; playbook 104); the rest is C.

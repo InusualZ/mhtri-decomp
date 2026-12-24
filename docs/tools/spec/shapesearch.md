@@ -14,12 +14,12 @@ skills (8); CLAUDE.md (1); docs (12)
 
 ```
 python tools/flags/shapesearch.py -u Pl/pl_act                     # worst function, all generators
-python tools/flags/shapesearch.py -u Pl/pl_act -f fn_8027BC48
-python tools/flags/shapesearch.py -u Pl/pl_act -f fn_8027BC48 --gens switch,cond --depth 2
-python tools/flags/shapesearch.py -u Pl/pl_act -f fn_8027BC48 --top 10 --jobs 8
-python tools/flags/shapesearch.py -u Pl/pl_act -f fn_8027BC48 --emit <label>   # dump the winner
-python tools/flags/shapesearch.py -u Pl/pl_act -f fn_8027BC48 --expr "return 0;" --expr "return 1;"
-python tools/flags/shapesearch.py -u Pl/pl_act -f fn_8027BC48 --expr-file cands.txt
+python tools/flags/shapesearch.py -u Pl/pl_act -f Pl_motion_input_ck
+python tools/flags/shapesearch.py -u Pl/pl_act -f Pl_motion_input_ck --gens switch,cond --depth 2
+python tools/flags/shapesearch.py -u Pl/pl_act -f Pl_motion_input_ck --top 10 --jobs 8
+python tools/flags/shapesearch.py -u Pl/pl_act -f Pl_motion_input_ck --emit <label>   # dump the winner
+python tools/flags/shapesearch.py -u Pl/pl_act -f Pl_motion_input_ck --expr "return 0;" --expr "return 1;"
+python tools/flags/shapesearch.py -u Pl/pl_act -f Pl_motion_input_ck --expr-file cands.txt
 python tools/flags/shapesearch.py --list-gens
 ```
 Flags: `--beam`, `--depth`, `--emit`, `--expr`, `--expr-file`, `--gens`, `--jobs`, `--list-gens`, `--max`, `--per-gen`, `--scan`, `--selftest`, `--top`.

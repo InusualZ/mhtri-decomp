@@ -11,7 +11,7 @@
  * `orig/RMHE08/sys/main.dol` finds none in or around it, and the only Panic-carrying function in
  * 0x800E0xxx..0x800E4xxx is at 0x800E1C34.  The module therefore comes from the **placed link-neighbour**,
  * `sound/fn_800E46E8.cpp`, which starts exactly at this range's end (0x800E46E8) - the route
- * `.pi/notes/undecided-modules.report.md` used for the other `module: ?` units.  The content, however, is
+ * used for the other `module: ?` units.  The content, however, is
  * a primitive/GX utility subsystem, not sound: the dump names `prim_init_all` / `set_blendmode` /
  * `set_zmode` suggest a `prim` subsystem whose real module may not be `sound`.  The trigger to revisit is
  * the dump showing a wider `prim_*` family elsewhere.

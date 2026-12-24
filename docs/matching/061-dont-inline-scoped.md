@@ -59,9 +59,9 @@ s32 handleNetworkState1(NetworkInstance* self)
 functions - with `-inline auto` the static helper is folded (one `bl`), inside the pragma pair it is a `bl`
 (two), and after `dont_inline off` it folds again.
 
-**Evidence.** The same lever carried two `lobby` units: `fn_8020C588.cpp` measured `#pragma inline off`,
-`#pragma inline_depth 0` and `#pragma dont_inline on` (all keep the `bl fn_80212060`, 220 B; with `-inline
-auto` `fn_8021213C` came out 276 B against a 92 B target) and kept `dont_inline on`; `fn_801EC9F8.cpp` uses the
+**Evidence.** The same lever carried two `lobby` units: `fn_8020C588.cpp` (now `lobby/lb_npc.cpp`) measured `#pragma inline off`,
+`#pragma inline_depth 0` and `#pragma dont_inline on` (all keep the `bl fn_80212060` (now `lobby_input_locked_ck`), 220 B; with `-inline
+auto` `fn_8021213C (now `lb_cmd_pressed_ck`)` came out 276 B against a 92 B target) and kept `dont_inline on`; `fn_801EC9F8.cpp (now `lobby/lb_pane_ui.cpp`)` uses the
 pair for two helpers (folded into `fn_801ED688`: 860 -> 1556 B, 7.00 %; 95.86 % with the pragma). The
-lib-wide alternative of idea 28 also fixes `fn_8020C588` but moved four other `lobby` units (`fn_801E7530`
+lib-wide alternative of idea 28 also fixes `fn_8020C588` (now `lb_act_gate_demo`) but moved four other `lobby` units (`fn_801E7530`
 27.65 -> 31.76, `lb_npc` 13.37 -> 13.75, `fn_8021E1EC` 9.22 -> 9.66). Names and numbers as measured then.

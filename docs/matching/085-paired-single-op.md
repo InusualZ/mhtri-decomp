@@ -43,6 +43,6 @@ header and move on; the unit stays `NonMatching` and its other functions still c
 one are unreachable. And an `stfd` vs two `stfs` difference (no `psq`) is an ordinary source-shape/flag question
 (ideas 3, 13), not this idea.
 
-**Evidence.** `g3d_cpu`'s `fn_8009A910`: all 90 instructions equal, only the 36 store mnemonics differ. Related: 3
+**Evidence.** `g3d_cpu`'s `fn_8009A910` (now `ZeroMemory32ByteBlocks__Q34nw4r3g3d6detailFPvUl`): all 90 instructions equal, only the 36 store mnemonics differ. Related: 3
 (read the target's disassembly), 13 (stop when the residual is no longer flag-shaped), 21 (fingerprint by what the
 compiler emits, not by disassembler names).

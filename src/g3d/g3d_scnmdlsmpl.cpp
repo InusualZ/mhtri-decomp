@@ -8,7 +8,7 @@
  *   unit's ScnObj vtable and reads the `.sdata2` word 0x80795E60, which is its claim).
  * NAMES. The ScnMdlSimple members are nw4r's (the asserts name `ScnMdlSimple::SetAnmObj`, `mpAnmObjChr` ..
  *   `mpAnmObjTexSrt`, `mdl.IsValid()`, the vtable gives the virtual order, the map rows carry the manglings).
- *   AABB_ctor (0x80080F44) is a GUESS in the `MTX34::MTX34()`/`VEC3::VEC3()` scheme: it runs the two corner records'
+ *   __ct__Q34nw4r4math4AABBFv (0x80080F44) is a GUESS in the `MTX34::MTX34()`/`VEC3::VEC3()` scheme: it runs the two corner records'
  *   constructors, the element constructor of ScnObj's bounding-box array.  scnmdlsmpl_align32 is a GUESS (the
  *   32-byte round-up the matrix-array sizes use), world_mtx_attr_ignore_anm_trans is a GUESS (bit 27 of a world-matrix
  *   attribute, set when the ignore-animation-translation option is on), EnableScnMdlCallbackTiming (sets the

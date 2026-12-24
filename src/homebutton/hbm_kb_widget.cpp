@@ -21,7 +21,7 @@
  *            names of their views; HbmKbCandidateList's two bases follow its constructor's stores at +0x00/+0x14.
  * NAMES.     The widget's base at +0x17F4 is the band's pane manager (homebutton/hkb_keyboard.cpp's HbmPaneManager:
  *            DrawInfo at +0x18, component list at +0x6C, input flag at +0x88); its +0x04/+0x10/+0x14 are the layout
- *            view, the root layout and the sound player, and the slot names follow that lane's view.
+ *            view, the root layout and the sound player, and the slot names follow that view.
  * SHAPES.    The views are polymorphic so MWCC emits the canonical `lwz r12,0(r3); lwz r12,<slot>(r12)` dispatch; no
  *            method is defined and nothing is constructed here, so no table is emitted (rule 10).
  * SHAPES.    The handlers, the candidate list and the text buffer are constructed here, but their virtual members are

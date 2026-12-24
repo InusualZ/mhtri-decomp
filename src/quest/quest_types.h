@@ -109,7 +109,7 @@ struct Q_GradePair {
  * offsets this unit names are here (the lot tables' run at 0x9C is one region, addressed but not
  * walked by name).  MEASURED size 0x6AB8 (`accessextent.py quest_work` / `quest_work_ptr`):
  *   * literal - `quest_init` clears the whole block, `memset(quest_work_ptr, 0, 0x6AB8)` at 0x803AD4BC,
- *     and `fn_803B7F70` does the same at 0x803B7FA0 (`accessextent.py quest_work`, the object form);
+ *     and `em_set_start` does the same at 0x803B7FA0 (`accessextent.py quest_work`, the object form);
  *   * cross-check - the block's readers reach 0x6AB4 at their furthest (`quest_start_load`'s `stb r0,27316`),
  *     i.e. 0x6AB8 rounded up, over 364 resolved accesses in 38 functions;
  *   * the tool's own DISAGREEMENT line here is the OTHER literal: `memcpy(quest_work_ptr, ..., 0x6000)`
@@ -256,9 +256,9 @@ struct Q_ItemWork {
 
 /* The game's save/user block, seen only as the four count blocks this unit reads.  It is the arena
  * buffer `get_userdata` hands out (`*(void**)(&system_w + 0x95C)`, set by `ef/system_core.cpp`'s
- * `memory_layout_init`), and 0x6000 is the whole extent `fn_80047398.cpp`'s `fn_800497B4`/`userdata_clear`
+ * `memory_layout_init`), and 0x6000 is the whole extent `fn_80047398.cpp`'s `userdata_init`/`userdata_clear`
  * clear with `memset(get_userdata(), 0, 0x6000)`.  Nothing reads at or past it: of the 344 functions
- * that reach the block the furthest is `menu/get_pop_dat_ptr.cpp`'s `fn_803C0F3C`, at `+0x5364` for
+ * that reach the block the furthest is `menu/get_pop_dat_ptr.cpp`'s `lb_room_wpad_step`, at `+0x5364` for
  * sixteen 2-byte entries, so the run past the count sets stays unnamed filler. */
 /* One free-hunt monster record of the save block, indexed by monster kind: the bytes and halfwords
  * `em_set_entry_rec_apply` copies into a placement entry.  size: 0x10 */

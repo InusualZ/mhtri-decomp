@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `eft_res_release`, which `ef/eft_res` owns (the name is a registry proposal of lane
+/* Leaf header (docs/plan.md 6.5 rule 2): `eft_res_release`, which `ef/eft_res` owns (the name is a registry proposal
  * enemy-control; the map row is renamed when it lands).  C linkage. */
 #ifndef MHTRI_EF_EFT_RES_RELEASE_H
 #define MHTRI_EF_EFT_RES_RELEASE_H

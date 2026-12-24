@@ -97,7 +97,7 @@ runtime dump (`lib.dumpsyms`). Writes stdout only.
   | `faa04ea9c` (g3d sweep) | 62 | 35 | stale-path 2, wrong-callee 42, flip-blocker 4 | 8.4 s |
   | `d29784bd7` (Pl sweep) | 44 | 15 | stale-path 5, wrong-callee 6 | 7.3 s |
 
-  The stale paths are real (`enemy/fn_801A9540.cpp`, `camera/fn_802B5C58.cpp`, `ai/fn_802D44F4.cpp`,
+  The stale paths are real (`enemy/em027_prog.cpp`, `camera/fn_802B5C58.cpp`, `ai/fn_802D44F4.cpp`,
   `hud/net_char_sync.cpp`, ... added in comments that the tree did not have); the four flip blockers are
   `g3d/g3d_state.cpp`'s claimed-not-emitted `.data`/`.rodata`/`.sdata`/`.sdata2`, which its header does not record.
   Before the clause rule, a first cut paired a symbol with the nearest path and raised 8 false `owner-by-address` items

@@ -21,7 +21,7 @@ public:
     /* +0x10 */ virtual s32 send(const u8* data, s32 size, const u8* data2, s32 size2, s8 kind);
     /* +0x14 */ virtual s32 receive(u8* out, s32* size, u8* out2, s32* size2, u8* kind);
     /* +0x18 */ virtual s32 put(const u8* packet, s32 length, u32 a, u32 b, u32 c);
-    /* +0x1C (docs/memory-dump.md names this one `clearBuffer`) */ virtual s32 move();
+    /* +0x1C (docs/memory-dump.md names this one `move__17NetworkPeerBufferFv`) */ virtual s32 move();
     /* +0x20 */ virtual void armDrop();
     /* +0x24 */ virtual s32 init();
     /* +0x28 */ virtual void reset();

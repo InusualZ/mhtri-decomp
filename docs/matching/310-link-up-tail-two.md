@@ -30,6 +30,8 @@ from each site. Measure every caller: the helper inlines into each, so a win mus
 **Result.** BTE/btm_acl: `btm_acl_created` 99.57 -> 100, `btm_read_remote_features_complete` 99.39 -> 100, unit
 99.91 -> 100 % (+6.8 matched bytes); flipcheck READY, trial flip `main.dol: OK`.
 
+**More cases.** WUD `RemovePatchCallback` 98.62 -> 100 % and `WUDiPatchWriteCallback` 98.59 -> 100 %: one shared `static inline` patch writer for two near-duplicate bodies (the address bytes written by a four-pass shift loop).
+
 **Example.**
 
 ```c

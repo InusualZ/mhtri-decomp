@@ -1,4 +1,4 @@
-/* ef/fn_800AEE48.h - the `ef/ef_drawstripestrategy.cpp` symbols its own header does not carry (`fn_800B4B04`..
+/* ef/fn_800AEE48.h - the `ef/ef_drawstripestrategy.cpp` symbols its own header does not carry (`__dt__Q34nw4r2ef16DrawStrategyImplFv`..
  * `ef_pm_last_alive`), with the two records the particle-list walkers take; it includes the post-field and resource
  * units' own headers. */
 #ifndef MHTRI_EF_FN_800AEE48_H

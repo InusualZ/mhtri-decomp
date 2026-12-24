@@ -1,4 +1,4 @@
-/* Types and macros the units cut from `sound/fn_800E46E8.cpp` share (hoisted at phase 4 so each is defined once). */
+/* Types and macros the units cut from `sound/fn_800E46E8.cpp` share (defined once here). */
 #ifndef MHTRI_SOUND_FN_800E46E8_TYPES_H
 #define MHTRI_SOUND_FN_800E46E8_TYPES_H
 
@@ -27,7 +27,7 @@ typedef struct StreamRec {
     /* +0x24 */ u32 scalar_24;       /* fn_800E4E00 clears it, fn_800E4C0C writes it */
 } StreamRec; /* size: 0x28 */
 
-/* The global stream manager (`lbl_8069A810`). */
+/* The global stream manager (`g_stream_mgr`). */
 typedef struct StreamWork {
     /* +0x00 */ u32 unused_00;
     /* +0x04 */ u32 flags;          /* snd_bank_pending_ck / snd_bank_pending_clear / snd_bank_pending_set bit ops */
@@ -91,7 +91,7 @@ typedef struct ReverbCfg {
     /* +0x18 */ f32 crosstalk;
 } ReverbCfg; /* size: 0x1C */
 
-/* One 8-byte part of a reverb delay line; `dtor_800E5548` walks nine of them. */
+/* One 8-byte part of a reverb delay line; `__dt__7SndLineFv` walks nine of them. */
 typedef struct ReverbPart {
     /* +0x00 */ u32 w[2];
 } ReverbPart; /* size: 0x8 */
@@ -101,7 +101,7 @@ typedef struct ReverbLine {
     /* +0x00 */ ReverbPart part[9];
 } ReverbLine; /* size: 0x48 */
 
-/* The vtable of the global sound object `lbl_80697980`; only slot 5 is reached from this unit. */
+/* The vtable of the global sound object `g_snd_obj`; only slot 5 is reached from this unit. */
 typedef struct SoundVtbl {
     /* +0x00 */ void (*method_00)(void);
     /* +0x04 */ void (*method_04)(void);
@@ -122,7 +122,7 @@ typedef struct Sound {
     /* +0x0070 */ u8 field_70;
     /* +0x0071 */ u8 field_71;       /* fn_800E858C writes */
     /* +0x0072 */ u8 unused_72[2];
-    /* +0x0074 */ u32 field_74;      /* fn_800E6764 divides by it */
+    /* +0x0074 */ u32 field_74;      /* snd_obj_play_pan divides by it */
     /* +0x0078 */ u32 field_78;
     /* +0x007C */ u32 levels2[3];    /* fn_800E84DC indexes it */
     /* +0x0088 */ f32 field_88;
@@ -130,7 +130,7 @@ typedef struct Sound {
     /* +0x0090 */ ReverbLine lines[49];
 } Sound; /* size: 0xE58 (the map's object is 0xE60) */
 
-/* The vtable of the object fn_800E5F40 dispatches from; only slots 6..8 are reached here. */
+/* The vtable of the object snd_cmd_list_run dispatches from; only slots 6..8 are reached here. */
 typedef struct Sound2Vtbl {
     /* +0x00 */ void (*method_00)(void);
     /* +0x04 */ void (*method_04)(void);

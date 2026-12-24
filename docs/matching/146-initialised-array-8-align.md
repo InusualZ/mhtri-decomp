@@ -12,7 +12,7 @@ related: [55, 78, 80]
 # 146. An initialised array whose size is a multiple of 8 is 8-aligned, so a 4-aligned target object is not one array
 
 **Problem.** A unit's `.data` head is several initialised arrays. Emitting a run the map names as one object
-(`wudFirmwareData`, 0x78 B) inserts 4 bytes of padding before it, and everything after it in the section shifts.
+(`wudFirmwareData` (now `wudHidDescriptor`), 0x78 B) inserts 4 bytes of padding before it, and everything after it in the section shifts.
 
 **Why it happens.** MWCC aligns an initialised array whose size is a multiple of 8 to 8 bytes. A target object
 that starts 4-aligned right after a predecessor ending on a non-8-aligned address therefore cannot have a size

@@ -7,7 +7,7 @@
  *   `.data` pool carries only the accessor header's name).
  *   res_vtx_tex_coord_ref, res_vtx_tex_coord_ref_const, res_vtx_fur_vec_ref, res_vtx_fur_pos_ref are GUESSES
  *   (dead-stripped referencers of the inline accessors; no symbols.txt row).
- * RESIDUALS. The calls to accessor copies other units keep (`fn_80069754`, `fn_800736F0`, ...) relocate against their
+ * RESIDUALS. The calls to accessor copies other units keep (`IsValid__Q34nw4r3g3d9ResVtxPosCFv`, `ptr__Q34nw4r3g3d9ResVtxPosFv`, ...) relocate against their
  *   mangled names until those rows are renamed.  flipcheck: the four dead-stripped referencers are object-only
  *   (0x10 bytes, stripped by the link).
  * SHAPES. The accessors are declared by `NW4R_G3D_RESOURCE_FUNC_DECL` (g3d/g3d_rescommon.h) and defined here as

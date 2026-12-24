@@ -65,7 +65,7 @@ Inputs -> outputs: symbols.txt -> rows; rename edits.
   object`; a label inside leaves it as it is), no other symbol may start inside the result, the scopes may differ (a dtk
   label carries none) and the label must have no in-repo reference. `size <object> <size>` sets a data object's size
   (growing or shrinking; never a function, never over another symbol's start). One row per object per batch. Replay:
-  NET-A's hand-written fold of `lbl_80600042` into `PacketTable_BaseOffset_ID1` (0x1732 + 0x4BE) on the map before
+  NET-A's hand-written fold of `lbl_80600042` into `patPacketTable` (0x1732 + 0x4BE) on the map before
   899663afe gives the landed row byte for byte, apart from its separate rename to `patPacketTable`.
 
 ## Lib dependencies

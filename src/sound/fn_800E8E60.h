@@ -8,7 +8,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern u8 lbl_80698AF0[0x1D20]; /* the global slot list (fn_800E615C) */
+extern u8 lbl_80698AF0[0x1D20]; /* the global slot list (snd_cmd_list_get) */
 #ifdef __cplusplus
 }
 #endif

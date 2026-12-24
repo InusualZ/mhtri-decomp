@@ -28,7 +28,7 @@
 #define MHTRI_MH3_PAD_H
 
 #include "types.h"
-#include "mh3_pad/control.h"   /* get_ControlType / fn_80044B14 (rule 2) */
+#include "mh3_pad/control.h"   /* get_ControlType / pad_motor_start_level (rule 2) */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
 #include "mh3_pad/task.h"      /* `TaskSlot`, the task table entry (rule 1) */
 
@@ -48,7 +48,7 @@ extern "C" {
 void* word_copy_return_dst(void *out /* untyped: a raw word the callee copies byte-wise */,
                   const void *src /* untyped: a raw word the callee copies byte-wise */);
 /* 0x80047058 - `Screen_w`'s +0x1A byte as a 0/1 flag; added with the `light/light.cpp` registration
- * (rule 2: this range owns the address), whose `fn_802BECD0` gates the second light work on it. */
+ * (rule 2: this range owns the address), whose `camera_work_get` gates the second light work on it. */
 s32 screen_split_mode_ck(void);
 
 /* The KPAD tunables in this unit's .sdata (0x80790EA0..0x80790ED3) and .sbss (0x80794800): KPAD/kpad.c reads them

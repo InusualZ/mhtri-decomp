@@ -33,7 +33,7 @@
 #include "stage/stage_char_res_body_get.h"
 
 /* The touched tail of the model object `res_eft_UV_model_create_name` returns.  `scale` is set to 1,1,1 by
- * `eft041_model_create`; the three accumulators are the ones `fn_8030627C` adds a masked `ran_suu()` delta to every
+ * `eft041_model_create`; the three accumulators are the ones `eft_em_tint_move` adds a masked `ran_suu()` delta to every
  * frame; `ready` is set to 1 by the model creator and again here. */
 typedef struct UvModelTail {
     u8   pad_0x00[0x1C];  /* +0x00 */

@@ -5,7 +5,7 @@
  * `arena_task` is the task `mh3_pad.cpp`'s `ArenaSelExec` (0x80041A34) hands to `Tsk_Change`;
  * `arena_other_player_eq_set` is what `lobby/lb_companion_ui.cpp`'s act 25 calls with the request's two
  * bytes.  Both were declared locally by those two consumers while the map's rows were still
- * `fn_804463C4`/`fn_80445D58`; the naming pass that registered the band renamed the rows and moved the
+ * `arena_task`/`arena_other_player_eq_set`; the naming pass that registered the band renamed the rows and moved the
  * declarations here.
  *
  * The `extern`s below came from the band header `unsplit/arena.h` when this unit claimed its
@@ -82,7 +82,7 @@ extern const char* arena_texture_names[32];
 /* The 0x200-byte arena user-data record buffer the two `arena_eqdata_from_*` fillers build their
  * record in and `arena_userdata_apply` consumes (`.bss` 0x806E3E10, defined at the foot of `arenatask.cpp`).  Its two
  * 0x100-byte records are selected by the player work's own `chunk_ofs << 8`; the GUESS in the name is
- * that stride, which is what `arena_eqdata_from_vsuser` and `Pl/fn_80288CEC.cpp`'s `fn_8028F1E8`
+ * that stride, which is what `arena_eqdata_from_vsuser` and `Pl/fn_80288CEC.cpp`'s `arena_userdata_slot_apply`
  * both index it with.  `Pl/fn_80288CEC.cpp` is the one foreign reader (rule 2: it includes this
  * header for it). */
 extern u8 arena_user_data_buf[];

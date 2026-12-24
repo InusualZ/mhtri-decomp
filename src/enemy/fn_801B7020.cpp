@@ -25,7 +25,7 @@
  *   em036_vec_pair; the callee `em_pl_hate_get` (0x8012C0EC, registry).
  * RESIDUALS. none in `.text`, `.data`, `.sdata`, `.bss`, `.ctors`; `.sdata2` is 4 B short of the claim (0x8C vs 0x90: the
  *   trailing alignment pad after the last pool word, which the link supplies before em040's 8-aligned pool).
- *   flipcheck: the callee `em_pl_hate_get` (0x8012C0EC) is the name registry's proposal (lane enemy-801b7020) and
+ *   flipcheck: the callee `em_pl_hate_get` (0x8012C0EC) is the name registry's proposal and
  *   is not a map name yet, so a flip links `undefined` until it lands.
  * SHAPES. `#pragma pool_data off` (each sound table is addressed with its own `lis`/`addi`).  `self->state++`, not
  *   `self->state = self->state + 1`; a `switch` for the sparse dispatches; `(s32)(u8)mode` for the gates retail
@@ -286,8 +286,7 @@ void em036_forward_move_set(EmProgWork* self) {
     rot.y = 0.0f;
     rot.z = 45.0f;
     rotVecY(&rot, self->field_0x1C0);
-    nw4r::math::_VEC3 arg = rot;
-    em_move_vec_set((struct _ENEMY_WORK*)self, &arg);
+    em_move_vec_set((struct _ENEMY_WORK*)self, *(Vec*)&rot);
 }
 
 /* 0x801B7118 (0xDC): picks the random-motion kind for ground record `id`: 0 = no record, 1/2 = the kind the

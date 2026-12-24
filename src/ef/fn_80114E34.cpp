@@ -9,10 +9,10 @@
  * FLAGS. `cflags_main`; `#pragma peephole off` over every body (retail keeps the `li r0` + `psq_l` epilogue and the
  *   raw `clrlwi` chains; playbook 39).
  * NAMES. The map has only `fn_` stems here, so the definitions are `extern "C"` in a C++ unit.
- *   GUESS (the data, map `lbl_805A00B8`..`lbl_805A01E0`, `lbl_806A4538`): `eft020_effect_ids`,
+ *   GUESS (the data, `0x805A00B8`..`0x805A01E0`, `eft020_origin`): `eft020_effect_ids`,
  *   `eft020_effect_counts`, `eft020_rgb_keys_aN`/`_bN`, `eft020_rgb_key_tables_a`/`_b`, `eft020_origin`,
- *   `nw4r::math::VEC3`.  The map's `fn_801153B8` is MWCC's `__sinit_\fn_80114E34_cpp` (rename filed; it follows the file
- *   name).
+ *   `nw4r::math::VEC3`.  `__sinit_\fn_80114E34_cpp` (0x801153B8) is MWCC's initialiser for them (it follows the
+ *   file name).
  * RESIDUALS. none in bytes: every row and section matches (`.bss` 0xC of the claimed 0x10, the tail the link's 8-byte
  *   fill).  The `__sinit` row reads 0 in the report until the map names it.
  * SHAPES. `fn_80115100` caches `source_0x30` in a typed local per case (`plw`, `enemy`; case 2 reloads it), tests

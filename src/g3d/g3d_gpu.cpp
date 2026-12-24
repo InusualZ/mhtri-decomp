@@ -13,7 +13,7 @@
 #include "types.h"
 #include "nw4r/math.h"      /* nw4r::math::MTX34 */
 #include "gx/fn_8009AA78.h" /* fn_8009AB1C / fn_8009AC44 - owner gx/fn_8009AA78.c (rule 2) */
-#include "fn_8004CAD8.h"    /* MTX34::MTX34() / fn_80050508 - owner src/fn_8004CAD8.cpp (rule 2) */
+#include "fn_8004CAD8.h"    /* MTX34::MTX34() / mtx34_get_ptr - owner src/fn_8004CAD8.cpp (rule 2) */
 #include "g3d/g3d_gpu.h"
 
 /* `Panic(const char* pFile, int line, const char* pFmt, ...)`; the map's name is the C++ mangling
@@ -57,7 +57,7 @@ extern "C" void GXLoadTexMtxImm(const void* pMtx, u32 id, u32 type);
 extern "C" {
 
 /* Emits the texgen record's eight settings as the two packed command words of the XF `0x1018` state,
- * plus their fixed header.  Caller: fn_80087CCC (0x80087D78), which packs the record it just built. */
+ * plus their fixed header.  Caller: g3d_tex_mtx_current_set (0x80087D78), which packs the record it just built. */
 void GDSetCurrentMtx(Array8* self) {
     G3D_GPU_POINTER_ASSERT(self, 255, "NW4R:Pointer Error\ntArray8(=%p) is not valid pointer.");
 
@@ -72,7 +72,7 @@ void GDSetCurrentMtx(Array8* self) {
 }
 
 /* Expands the stored 3x3 rotation `pSrc` into a 3x4 texture matrix (fourth column the pooled 0.0f) and loads it
- * as texgen matrix `id`; fn_80087CCC (0x80087D24) calls it once per setting that wants a matrix. */
+ * as texgen matrix `id`; g3d_tex_mtx_current_set (0x80087D24) calls it once per setting that wants a matrix. */
 void GDLoadTexMtxImm3x3(const Mat33* pSrc, u32 id) {
     nw4r::math::MTX34 mtx;
 

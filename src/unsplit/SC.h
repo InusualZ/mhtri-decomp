@@ -2,7 +2,7 @@
  * SC declarations with no registered owner (docs/plan.md 6.5 rule 2).
  *
  * The Revolution SDK's disc-interface (SC) library sits in the 0x804D5xxx-0x804DExxx band, which no
- * registered `splits.txt` range covers: the bracketing registered units are `SDK/fn_804C1760.c`'s
+ * registered `splits.txt` range covers: the bracketing registered units are `SDK/MEM/mem_heap.c`'s
  * neighbours (`0x804C1760-0x804C6D68`, `0x804CBC50-0x804CBC60`) below and `0x804D9B4C-0x804DAE40`
  * above, so `stylelint`'s rule 2 has no owner's header to resolve these names to.  The module the
  * names themselves carry is `SC` (`SCCheckStatus`, `SCGetIdleMode`, `SCGetLanguage`,

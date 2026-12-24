@@ -206,7 +206,7 @@
  *    the owner's three-parameter function, and a third argument would emit `li r5,X`;
  *  - an `s16`/`s8` parameter with a compound assignment stores the raw sum and sign-extends only at the compare
  *    (`pl_attack_up_set`, `pl_defense_up_set`, `fn_8027C89C`, `fn_8027A044`, `fn_80276CE8`, `pl_class7_meter_add`, `pl_area_stamina_drain_step`,
- *    `pl_sharpness_add`, `fn_8027D5A4`; playbook 38); `field = field + value` and a temporary extend at the store, and
+ *    `pl_sharpness_add`, `pl_act_add_charge`; playbook 38); `field = field + value` and a temporary extend at the store, and
  *    `field--` stores raw where `field = field - 1` extends (`fn_8027B0BC`);
  *  - a 32-bit accumulator that retail sign-extends only at each compare is an `s32` with `b = (s16)(b + N)` on the
  *    arms that convert and `a -= b` for the difference (`pl_shell_class_get`, `pl_gun_reload_tier_get`, `pl_carry_item_get`);
@@ -1010,7 +1010,7 @@ void pl_camera_heading_update(_PLW* self)
         dir.z = pl_act_float_10;
         rotVecY(&dir, yaw);
         rotVecX(&dir, self->field_0x0AC);
-        self->field_0x0AC = calcVecAngX(&dir);
+        self->field_0x0AC = (u16)calcVecAngX(&dir);
     }
 }
 
@@ -4475,9 +4475,10 @@ extern "C" u16 pl_item_slot_find(_PLW* plw, u16 slot) {
 #include "Pl/pl_act.h"
 #include "Pl/Pl_master_ck.h"
 #include "Pl/pl_skill.h"
-#include "Pl/fn_802693C4.h"   /* the part/motion section's `Pl_chr_set_attr_default`/`fn_8026A2DC`/
+#include "Pl/fn_802693C4.h"   /* the part/motion section's `Pl_chr_set_attr_default`/`pl_model_hide`/
                           * `pl_model_aux_flag_clear`/`Pl_chr_setX` (rule 2) */
 #include "ef/fn_800CDB2C.h"
+#include "hud/pl_frame_sync.h"
 #include "unsplit/unknown.h"
 #include "unsplit/Pl.h"
 #include "unsplit/ef.h"
@@ -4491,7 +4492,7 @@ extern "C" u16 pl_item_slot_find(_PLW* plw, u16 slot) {
 
 /* 0x8045F554 - the runtime string copy `pl_info_text_set` uses to arm a hunter name (owner: `MSL_C/alloc.cpp`, rule 2). */
 #include "MSL_C/alloc.h"
-#include "Pl/fn_8027D684.h" /* PlSkillRec, fn_8027ECAC (this unit's equipment-section header) */
+#include "Pl/fn_8027D684.h" /* PlSkillRec, equip_blade_rec_get (this unit's equipment-section header) */
 
 /* 0x80335CE8 - the act-message sender `pl_act_enter_raw`'s tail calls (owner `hud/net_char_sync.cpp`, leaf header
  * `hud/Pl_net_send.h`).  The owner takes a third `u16`; this band's call sites pass two arguments (`mr r3, r30;
@@ -5754,7 +5755,7 @@ extern "C" void fn_80275C34(struct _PLW* plw, u32 kind, u32 a, u32 b, u32 c, u32
         if (plw->field_0x585 != 0) {
             if (plw->field_0x018 == 1) {
                 if (plw->field_0x002 == 8) {
-                    if (pl_mode8_free_ck() == 1U) {
+                    if (pl_mode8_free_ck(plw) == 1U) {
                         fn_80275C18(plw, 0x3E9, a, b, (u16)d);
                     } else {
                         fn_80275C18(plw, 0x3FC, a, b, (u16)d);
@@ -5770,7 +5771,7 @@ extern "C" void fn_80275C34(struct _PLW* plw, u32 kind, u32 a, u32 b, u32 c, u32
         }
         if (plw->field_0x018 == 1) {
             if (plw->field_0x002 == 8) {
-                if (pl_mode8_free_ck() == 1U) {
+                if (pl_mode8_free_ck(plw) == 1U) {
                     fn_80275C18(plw, 0x3E9, a, b, (u16)d);
                 } else {
                     fn_80275C18(plw, 0x3FC, a, b, (u16)d);
@@ -5852,7 +5853,7 @@ extern "C" void fn_80275C34(struct _PLW* plw, u32 kind, u32 a, u32 b, u32 c, u32
                 fn_80275C18(plw, 0x64, a, b, (u16)d);
             }
         } else if (plw->field_0x002 == 8) {
-            if (pl_mode8_free_ck() == 1U) {
+            if (pl_mode8_free_ck(plw) == 1U) {
                 fn_80275C18(plw, 0x41A, a, b, (u16)d);
             } else {
                 fn_80275C18(plw, 0x438, a, b, (u16)d);
@@ -6185,7 +6186,6 @@ extern "C" u32 Pl_act_state_ck(_PLW*);
 extern "C" void pl_sub_gauge_add(_PLW*, s16);
 extern "C" void fn_80276CE8(_PLW*, s16);
 extern "C" u8 pl_act_kind_get(u8);
-extern "C" u32 pl_mode8_free_ck(void);
 extern "C" void eft_pl_weapon_follow_spawn(_PLW*);
 extern "C" u32 pl_item_page2_ck(_PLW*);
 extern "C" void mhchar_motion_speed_set(u8*, f32);
@@ -6438,13 +6438,13 @@ extern "C" void Pl_act_set_step_table(_PLW* self, u32 table, s32 arg2)
 extern "C" void fn_802771A0(_PLW* self, s32 arg1)
 {
     if (self->kind_0x09 != 3) {
-        if (self->field_0x002 == 8 && pl_mode8_free_ck() == 0) {
+        if (self->field_0x002 == 8 && pl_mode8_free_ck(self) == 0) {
             Pl_act_set_step_table(self, (u32)pl_steps_kind8_guard, (s16)arg1);
         } else {
             Pl_act_set_step_table(self, pl_steps_by_kind[self->field_0x002], (s16)arg1);
         }
     } else {
-        if (self->field_0x002 == 8 && pl_mode8_free_ck() == 0) {
+        if (self->field_0x002 == 8 && pl_mode8_free_ck(self) == 0) {
             Pl_act_set_step_table(self, (u32)pl_steps_kind8_slot3_guard, (s16)arg1);
         } else {
             Pl_act_set_step_table(self, pl_steps_slot3_by_kind[self->field_0x002], (s16)arg1);
@@ -7136,13 +7136,13 @@ extern "C" s32 Pl_motion_input_ck(s32 arg1)
             break;
         }
         switch (x) {
-        case 3:
-            if (arg1 != 0) {
+        case 5:
+            if (arg1 == 2) {
                 return 0;
             }
             break;
-        case 5:
-            if (arg1 == 2) {
+        case 3:
+            if (arg1 != 0) {
                 return 0;
             }
             break;

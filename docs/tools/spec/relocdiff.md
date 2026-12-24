@@ -58,11 +58,11 @@ Inputs -> outputs: obj/ + src/ objects -> tables, exit.
   `jumptable_<ADDR>`, `@N`) of the same relocation type, and the rest of ours are dropped as noise; what remains pairs
   in offset order and is classed `callee` (another symbol), `mangling` (one owner stem, two argument lists),
   `linkage` (one side C), `extra` or `missing`; one of our local labels and a target symbol of the same type at the
-  same address (section, value + addend) are `name-only` (a naming difference, not a callee). Two named data labels (`lbl_80592EF0` vs `lbl_80592F68`) are a real
+  same address (section, value + addend) are `name-only` (a naming difference, not a callee). Two named data labels (`ef_particle_color_file_layer` vs `ef_particle_alpha_file_layer`) are a real
   difference, never noise. The motivating cases, all in the landed tree at 65b341058 and all found:
   `enemy/em001_prog` `fn_801502C8` (a 100 % row) calls `em_after_frame_check` where retail calls `em_frame_check`
-  (+0x158; `fn_801507CC` twice); `ef/ef_particle` `fn_800AB220` passes `fn_800AB058`'s copies of the assert strings
-  (four `lbl_` pairs); `enemy/em004_act` `fn_801CA004` calls `setTevKColor` with `D8_GXColor` where retail mangles
+  (+0x158; `em001_act13_8` twice); `ef/ef_particle` `ef_particle_get_alpha` passes `ef_particle_get_color`'s copies of the assert strings
+  (four `lbl_` pairs); `enemy/em004_act` `em004_tev_color_update` calls `setTevKColor` with `D8_GXColor` where retail mangles
   `DP8_GXColor` (`mangling`, three calls). Whole tree: 374 functions in 108 of 367 units, 25.7 s.
 * **`--values`** is `lib.objcompare.value_diffs`: objdiff and `rawsame` score `lfs f1, @123@sda21(r2)` against
   `lfs f1, lbl_80796EE0@sda21(r2)` as equal whatever the two pool words hold, and `--callees` cancels the pair as pool

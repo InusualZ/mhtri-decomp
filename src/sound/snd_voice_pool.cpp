@@ -202,15 +202,15 @@ extern "C" void fn_800EDA7C(SndNode2* self)
     self->next = self;
 }
 
-/* Resets a voice record and hands it to the state machine. */
-extern "C" void snd_voice_free(SndNode2* list, SndNode2* node)
+/* Resets a voice record, moves it to the head of `list` and returns its former successor. */
+extern "C" SndNode2* snd_voice_free(SndNode2* list, SndNode2* node)
 {
     node->field_0x0C = 0;
     node->field_0x10 = 0;
     node->field_0x18 = 255;
     node->field_0x14 = 0;
     node->field_0x19 = 0;
-    fn_800EDAA8(list, node);
+    return (SndNode2*)fn_800EDAA8(list, node);
 }
 
 /* Moves `node` to the head of `list` and returns its former successor. */

@@ -85,7 +85,7 @@ void pl_act_set_motion_gate(struct _PLW* self, s16 value);
 void pl_act_arm_flags(struct _PLW* self, u32 value);
 void fn_80276CE8(struct _PLW* self, s16 value);
 
-/* 0x80278310 - the three-argument target-check helper `ai/fn_802CC794.cpp` and the enemy units call; C linkage
+/* 0x80278310 - the three-argument target-check helper `ai/ai_npc.cpp` and the enemy units call; C linkage
  * (the map row is unmangled). */
 u32 pl_area_spot_valid_ck(u8 a, nw4r::math::VEC3* v, u8 b);
 
@@ -107,7 +107,7 @@ void pl_sharpness_add(struct _PLW* self, s16 motion, u8 a);
 void pl_shell_ids_set(struct _PLW* self, u8 a, u8 b);
 void pl_ride_down_set(struct _PLW* self);
 
-/* 0x80277974 - the shared attack set-up the shell band's `fn_80284204` fills its attack entry with
+/* 0x80277974 - the shared attack set-up the shell band's `pl_weapon2_attack_set` fills its attack entry with
  * (`hit` is this unit's `_HIT_W`, spelled `void*` here so the consumer needs no type of its own). */
 void pl_hit_attack_build(struct _PLW* self, void* hit, u8* base, u16 idx, s32* ids, u16 flags);
 

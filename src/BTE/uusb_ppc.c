@@ -19,12 +19,12 @@
  *   0x80793D28 uusb_open_pending, 0x80793D2C uusb_fd, 0x80795008 uusb_dev_open, 0x80795009 uusb_initialised,
  *   0x8079500C uusb_bus_index, 0x80795010 uusb_use_bus_index, 0x80795014 uusb_use_custom_ids, 0x80795018 /
  *   0x8079501C uusb_custom_vid / uusb_custom_pid (the .sbss switches nothing in the DOL sets).
- * RESIDUALS. uusb_evt_read_cback: retail tests the buffer against a pointer-typed NULL (`cmplw` on a register
- *   zero, the `(BT_HDR*)NULL` spelling); retail rematerialises that zero with `li r0,0` where ours reuses the r5 zero
- *   of the evt_read_pending store (scoped opt_common_subs/opt_propagation/global_optimizer/opt_lifetimes off and a
- *   NULL local do not split it). UUSB_Open: the vendor id lands in r0 and the bus
+ * RESIDUALS. UUSB_Open: the vendor id lands in r0 and the bus
  *   index in r3 where ours swaps them (r4 / r0). The control block is 0x4C bytes (UUSB_Open clears that much) while the map's object is 0x60, the gap being the
  *   32-byte alignment of the receive stacks.
+ * SHAPES. `uusb_evt_read_cback` starts `len` and `p_new` at zero and rounds `len + sizeof(BT_HDR)` in one
+ *   expression (github.com/revvmp/pokemon-rumble-decomp @ cef1bf3 src/RVL_SDK/bte/uusb_ppc.c
+ *   `uusb_ReadIntrDataCB`, MIT).
  * SHAPES. `UUSB_Write` declares `result`, `p_dst` and `p_buf` in that order, initialised, after
  *   github.com/doldecomp/forecast (CC0) 92a5782ad2ff `uusb_ppc.c`.
  *   Plain C; the receive pipes are re-armed by the static inline helpers uusb_start_evt_read and
@@ -189,7 +189,8 @@ void uusb_close_cback(s32 result, void* arg) { /* untyped: caller-owned payload 
 
 /* 0x80479790 (0x1A8): Posts a received HCI event to the BTU task and starts the next event read. */
 void uusb_evt_read_cback(s32 result, BT_HDR* p_msg) {
-    BT_HDR* p_new;
+    u32 len = 0;
+    BT_HDR* p_new = NULL;
 
     uusb_cb.evt_read_pending = FALSE;
 
@@ -210,7 +211,8 @@ void uusb_evt_read_cback(s32 result, BT_HDR* p_msg) {
             } else {
                 p_msg->event = BT_EVT_TO_BTU_HCI_EVT;
                 p_msg->len = result;
-                memcpy(p_new, p_msg, ((p_msg->len + p_msg->offset + sizeof(BT_HDR)) & ~3) + 4);
+                len = ((sizeof(BT_HDR) + p_msg->len + p_msg->offset) >> 2 << 2) + 4;
+                memcpy(p_new, p_msg, len);
                 OSSwitchFiberEx((u32)p_new, 0, 0, 0, (void (*)(void))bte_hcisu_rcv_msg,
                                 uusb_evt_stack + UUSB_FIBER_STACK_SIZE);
                 GKI_freebuf(p_msg);

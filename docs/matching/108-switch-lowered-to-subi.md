@@ -31,6 +31,8 @@ scratch file with the real cflags (`-O3` versus `#pragma optimization_level 4` v
 the same switch source before and after the pragma (99.4 % with the later tweaks), and the written `fn_80108A74`, `eft013_setup_effect` and
 `eft013_setup_uv_model` all carry the same range chain.
 
+**More cases.** `lb_pop_screen_draw` 97.46 -> 100 %, `note_page_draw` 95.00 -> 100 % (plain switch on the byte), `lb_eqshop_draw` 99.87 -> 100 % (a flat switch with `case 4: case 5:`; the if/else around the switch was the wrong structure), `pl_rig_hair_parts_map` 99.33 -> 100 % (`strlen` straight into `memcmp`, then the scope).
+
 **Example.**
 
 ```

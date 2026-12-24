@@ -61,7 +61,7 @@ typedef struct EfDrawOrderGroup {
 
 struct EfDrawOrderNode;
 
-/* The draw-order node's function table.  The walk (fn_800A39A4) reaches slot +0x1C of the table the
+/* The draw-order node's function table.  The walk (Draw__Q34nw4r2ef9DrawOrderFPQ34nw4r2ef6EffectPCQ34nw4r2ef8DrawInfo) reaches slot +0x1C of the table the
  * node carries at +0x1C. */
 typedef struct EfDrawOrderNodeVtbl {
     /* +0x00 */ u8 pad_0x00[0x1C];
@@ -77,7 +77,7 @@ typedef struct EfDrawOrderNode {
     /* +0x89 */ u8 mDrawOrder;
 } EfDrawOrderNode; /* size: 0x8A (lower bound; the record continues past what this unit reads) */
 
-/* The object fn_800A3F98 constructs and fn_800A4090 destroys.  Base sub-object (vtable at +0x1C)
+/* The object __ct__Q34nw4r2ef6EffectFv constructs and __dt__Q34nw4r2ef6EffectFv destroys.  Base sub-object (vtable at +0x1C)
  * followed by the group at +0x24, the matrix at +0x58, the vector at +0x88 and the draw list at
  * +0x94.  Size is a lower bound: the record continues past +0xA0. */
 typedef struct EfDrawOrderObject {

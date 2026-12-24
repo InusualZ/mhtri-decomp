@@ -1,5 +1,5 @@
 /* Leaf header (docs/plan.md 6.5 rule 2): the `ResFile` accessors `g3d/g3d_resfile.cpp` owns that the character
- * model code calls by their C names (the names are registry proposals of lane sound-mhchar).  C linkage. */
+ * model code calls by their C names (the names are registry proposals).  C linkage. */
 #ifndef MHTRI_G3D_RES_FILE_GET_RES_ANM_CHR_H
 #define MHTRI_G3D_RES_FILE_GET_RES_ANM_CHR_H
 

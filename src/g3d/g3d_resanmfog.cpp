@@ -1,5 +1,5 @@
 /*
- * g3d/g3d_resanmfog.cpp - nw4r g3d fog animation-channel evaluator fn_8008F6E8 (resolve the object, read the
+ * g3d/g3d_resanmfog.cpp - nw4r g3d fog animation-channel evaluator res_anm_fog_get_anm_result (resolve the object, read the
  *   per-channel inline-value bits, evaluate the near/far float channels and the colour channel at the frame, store
  *   the four result words) and its channel-offset resolver fn_8008F8C8.
  * RANGE. .text 0x8008F6E8-0x8008F8E4 (2 functions); extab, extabindex, .data 0x805903F0-0x80590440 (opens on
@@ -9,7 +9,7 @@
  * RESIDUALS. none; flipcheck: `.data` byte-identical.  fn_8008F8C8 is compiled with `#pragma peephole on`
  *   (retail keeps the base word in r0).
  * SHAPES. `#pragma pool_data off`; the two strings are literals.  The channel evaluators take `(self, f32 frame, s32 flag)`: retail schedules the float argument first, and
- *   the ABI-identical `(self, s32 flag, f32 frame)` changes fn_8008F6E8's codegen.
+ *   the ABI-identical `(self, s32 flag, f32 frame)` changes res_anm_fog_get_anm_result's codegen.
  */
 
 #include "types.h"

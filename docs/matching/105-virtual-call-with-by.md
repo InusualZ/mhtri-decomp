@@ -44,14 +44,14 @@ arguments in declaration order.
 
 | Row | Before | After |
 |---|---|---|
-| `fn_800C9540` (torus) | 99.23 | 100 |
-| `fn_800CCFB0` (line) | 98.03 | 100 |
-| `fn_800CD584` (point) | 91.28 | 100 |
-| `fn_800C9DD0` (cube) | 97.26 | 100 |
-| `fn_800CB948` (cylinder) | 95.0 | 100 |
-| `fn_800CBFB0` (cylinder) | 96.09 | 100 |
-| `ef_sphere_spawn` | 98.63 | 99.72 |
-| `fn_800CA200` (cube) | 99.63 | 99.77 |
+| `fn_800C9540` (now `Emission__Q34nw4r2ef16EmitterFormTorusFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34`) (torus) | 99.23 | 100 |
+| `fn_800CCFB0` (now `Emission__Q34nw4r2ef15EmitterFormLineFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34`) (line) | 98.03 | 100 |
+| `fn_800CD584` (now `Emission__Q34nw4r2ef16EmitterFormPointFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34`) (point) | 91.28 | 100 |
+| `fn_800C9DD0` (now `ef_cube_emit__FPQ34nw4r2ef15EmitterFormCubePQ34nw4r4math4VEC3PQ34nw4r4math4VEC3P6EfWorkP15ParticleManagerUsfPCQ34nw4r4math5MTX34`) (cube) | 97.26 | 100 |
+| `fn_800CB948` (now `ef_cylinder_emit__FPQ34nw4r2ef19EmitterFormCylinderP6EfWorkP15ParticleManageriUlP16EfCylinderParamsUsfPCQ34nw4r4math5MTX34fffffff`) (cylinder) | 95.0 | 100 |
+| `fn_800CBFB0` (now `Emission__Q34nw4r2ef19EmitterFormCylinderFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34`) (cylinder) | 96.09 | 100 |
+| `ef_sphere_spawn` (now `Emission__Q34nw4r2ef17EmitterFormSphereFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34`) | 98.63 | 99.72 |
+| `fn_800CA200` (now `Emission__Q34nw4r2ef15EmitterFormCubeFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34`) (cube) | 99.63 | 99.77 |
 
 Every row at 100 % is byte-identical, target against ours. Initialising the copies (`VEC3 a = b;` instead of
 `a = b;`) is the partial step: it turns retail's `lwz`/`stw` copy back on, but the slots stay swapped.

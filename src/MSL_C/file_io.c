@@ -4,7 +4,7 @@
  *
  * RANGE. .text 0x8045AB38..0x8045B3A0 (10 functions in the map, 0x868 B).
  * FLAGS. the `Runtime.PPCEABI.H` lib's `cflags_ppceabi`.
- * NAMES. file name GUESS after the main entries; `ftell` (map row fn_8045B1D8) is a GUESS (a four-byte tail call of
+ * NAMES. file name GUESS after the main entries; `ftell` (0x8045B1D8) is a GUESS (a four-byte tail call of
  *    `_ftell`); the `FILE` field names are GUESSes from the way the functions use the record.
  * EVIDENCE. contiguous run with no data of its own; `__fwrite` calls `__prep_buffer`, `__flush_buffer` and
  *    `_fseek`, `fflush` calls `__flush_all` / `__flush_buffer`; the next function reads the locale character table
@@ -18,7 +18,7 @@
  *   `src/MSL/direct_io.c`.
  * SHAPES. `__prep_buffer` stores `buffer_size` into `buffer_len` and then subtracts `position & buffer_alignment` with
  *   `-=`; the same two steps match the copy inlined into `__flush_buffer`.
- * FLAGS. _fseek takes a scoped `#pragma opt_propagation off` (same size, row 100 %).
+ * FLAGS. _fseek takes a scoped `#pragma opt_propagation off` (same size, row matches).
  */
 #include "MSL_C/file_io.h"
 #include "MSL_C/errno.h"

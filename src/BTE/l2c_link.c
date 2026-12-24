@@ -19,7 +19,7 @@
  *   still generated (requests bte-l2cap#2/#3/#5/#6/#7/#8/#13/#23/#26), so a flip links against undefined symbols.
  * SHAPES. plain C; l2c_link_sec_comp is the security manager's callback (its middle parameter is the reference the
  *   caller registered, unused here).
- * FLAGS. l2c_link_adjust_allocation takes a scoped `#pragma opt_lifetimes off` (same size, row 100 %).
+ * FLAGS. l2c_link_adjust_allocation takes a scoped `#pragma opt_lifetimes off` (same size, row matches).
  */
 
 #include "BTE/l2c_link.h"

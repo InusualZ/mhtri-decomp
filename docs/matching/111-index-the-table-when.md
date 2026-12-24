@@ -54,6 +54,8 @@ Records too: `userdata_worn_refresh` (fn_8004CAD8, 98.90 -> 100 %), `lb_player_m
 in the loop body, after the first use of `i` (-> 100 %). `place_list_overlap_find` and `lb_city_member_list_draw` walk the pointer
 in retail and measure worse with an index.
 
+**More cases.** `friend_card_equip_page_draw` 98.65 -> 100 % (`anchors[i]` for `*anchors++`), `emc_event_hold_release` 99.46 -> 100 % (no `hold` local, `rec[n].x` on every access), `eft_slot_work_update` 99.78 -> 100 % (`work[next].` on every access), `lb_ship_box_grid_draw` 99.8 -> 100 % (`list[first + i]` for a walked cell pointer).
+
 **Example.**
 
 ```

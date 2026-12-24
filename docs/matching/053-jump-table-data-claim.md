@@ -64,7 +64,7 @@ object and `splits.txt`.
 
 **Evidence (dated refinements and one correction).**
 
-*Correction (2026-09-26).* An earlier claim here - that `Pl/fn_8023C2D0`/`fn_80230FBC` were "blocked only by a jump
+*Correction (2026-09-26).* An earlier claim here - that `Pl/fn_8023C2D0`/`fn_80230FBC` (now `pl_se_kind_dispatch`) were "blocked only by a jump
 table misplaced inside `.data`" - was **wrong**. Both units were byte-identical already, and their `.data` claims
 were in `splits.txt`; the misdiagnosis sent a lane hunting a data-placement bug that did not exist. `flipcheck.py`
 judges the **object**, and the objects and their table claims were fine - the blocker was the **link** (idea 55's
@@ -73,7 +73,7 @@ returns READY; against `Pl/fn_802373AC` it returns NOT READY at `.text +0x1671` 
 unit's documented register residual. Re-run 2026-09-29: `flipcheck.py Pl/fn_8023C2D0` READY, and the unit is
 already `Object(Matching)`.
 
-*Claim the table, not the band (2026-09-26, evening).* `stage/fn_802B3270` measured **0 %**: a 23-entry
+*Claim the table, not the band (2026-09-26, evening).* `stage/fn_802B3270` (now `stage/stg_w`) measured **0 %**: a 23-entry
 `switch (st->mapno)` with two nested `areano` dispatches whose arms were unreadable for exactly this reason.
 Claiming **only the table's own range** (`0x805CF728-0x805CF784`, 92 B = 4 x 23 - a size the compare chain proves
 *before* you claim anything) makes our object **emit** it, so the unit's `.data` pairs at 100 %, and `main.elf`
@@ -85,14 +85,14 @@ attributed"). The shapes that finished the 3688 B body are the ones ideas 18/19/
 **struct field** (`w->show[show_i] = v; show_i++;`, worth 28 points), `*src; src++;` rather than `*src++` (7),
 nested dispatches as `switch`es while two callees stay `if`/`else if` (7), a callee returning **`u32`** rather than
 `s32`, and declaring `hide_buf` **before** `show_buf` (declaration order decides the stack slot). A wrong call-site
-prototype is its own defect: `fn_802B4C5C` declared with **1** parameter where retail passes **3** moved 95.69 ->
+prototype is its own defect: `fn_802B4C5C` (now `stage_area_objects_refresh`) declared with **1** parameter where retail passes **3** moved 95.69 ->
 96.38 when fixed.
 
-*A claim of several runs must own what is between them (2026-09-27, `fn_80429B94`).* Claiming a band's jump tables
+*A claim of several runs must own what is between them (2026-09-27, `fn_80429B94` (now `updateNetworkPatControl`)).* Claiming a band's jump tables
 but not the unnamed blobs between them splits the range against dtk's `auto_<n>_<addr>_data` unit, which lands
 *inside* the claiming unit's range, and `dtk dol split` stops with `Cyclic dependency encountered while resolving
 link order: <unit> -> auto_<n>_<addr>_data`. Either claim every run of that section or drop a run; the first is
 right when the blobs are the band's own data. Merging `0x80603C6C-0x80603C98` and `0x80603CE4-0x80603D10` into
-`0x80603C6C-0x80603CE4` (which covers the referenced `lbl_80603C98` colour table and `lbl_80603CB8`) took the split
+`0x80603C6C-0x80603CE4` (which covers the referenced `lbl_80603C98` (now `text_color_table`) colour table and `lbl_80603CB8` (now `text_tag_names`)) took the split
 from that cycle to green with the DOL hash unchanged. A *leading* or *trailing* unclaimed run is harmless (one
 direction, no cycle); only a run **between** two of the unit's own does this.

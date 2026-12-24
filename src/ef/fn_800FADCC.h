@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void fn_800FADCC(struct EftFrameState* self);
+void fn_800FADCC(struct _EFT* self);
 #ifdef __cplusplus
 }
 #endif

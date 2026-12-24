@@ -88,3 +88,5 @@ already has the field's type. `ef/ef_emitter` fn_800A834C (Wii/1.3).
 **A negated value and a step by one.** `extent->y = 0; ... extent->y -= height;` stores the negation raw, where `height = -height` and
 `y = -height` add an `extsh` (hud/layout `note_box_size`, 91.67 -> 100 %). `sub_step += 1` on a `u8` field does the same against
 `sub_step = sub + 1` (menu/menu_plsearch `gallery_demo_load_step`, 99.28 -> 100 %).
+
+**More cases.** `__prep_buffer` 96 -> 100 % and `__flush_buffer` 99.13 -> 100 % (`len = size; len -= pos & align;` in two steps); enemy/em_kind `fn_80140778` 97.22 -> 100 % (`off = f(); off += (u8)skip; in += off; pos += off;`).

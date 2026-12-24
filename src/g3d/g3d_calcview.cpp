@@ -1,7 +1,7 @@
 /*
  * g3d/g3d_calcview.cpp - nw4r g3d view/billboard-matrix calculator: the per-billboard matrix builders
- *   (fn_8006F738, fn_8006F934, fn_8006FBBC) and the material/model accessor chain they drive (res_node_mtx_id_get ..
- *   fn_80070134).
+ *   (mtx34_calc_billboard_std, mtx34_calc_billboard_std_persp, mtx34_calc_billboard_y) and the material/model accessor chain they drive (res_node_mtx_id_get ..
+ *   mtx34_calc_billboard_y_persp).
  * RANGE. .text 0x8006F5A0-0x8007270C (46 functions); extab, extabindex, .rodata 0x8056F638-0x8056F658, .data
  *   0x8058D938-0x8058DD68 (opens on "g3d_calcview.cpp", then the billboard warning strings), .sdata
  *   0x807911A8-0x807911B8, .sdata2 0x80795DA8-0x80795DB8.  Both neighbours cite their own `__FILE__` strings.

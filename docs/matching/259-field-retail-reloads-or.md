@@ -22,11 +22,11 @@ moved into a helper has its counter and pointer numbered in the helper's scope.
 helper that takes the object (or the embedded member's address) as its parameter; leave the other reads in place.
 Measure with `mt.py tryvar` - it is a per-site lever, and the same move elsewhere can measure worse.
 
-**Result.** homebutton/hbm_kb_widget: hbmKbWidgetScrollPrevPage 93.82 -> 100 % (`first > 0` through an inline
-predicate), hbmKbWidgetClearCandidateTexts 93.14 -> 100 % (the 20-pass loop through an inline over the candidate
+**Result.** homebutton/hbm_kb_widget: hbmKbWidgetScrollPrevPage (now `scrollPrevPage__18HbmKbPredictWidgetFv`) 93.82 -> 100 % (`first > 0` through an inline
+predicate), hbmKbWidgetClearCandidateTexts (now `clearCandidateTexts__18HbmKbPredictWidgetFv`) 93.14 -> 100 % (the 20-pass loop through an inline over the candidate
 list), hbmKbWidgetCreateParts 95.36 -> 96.33 % (List_Append through an inline: the list address is recomputed per
 key and the freed saved register takes retail's constant 1). An inline visibility test in
-hbmKbWidgetUpdateScrollButtons measured +0.
+hbmKbWidgetUpdateScrollButtons (now `updateScrollButtons__18HbmKbPredictWidgetFv`) measured +0.
 
 **Example.**
 

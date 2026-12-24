@@ -124,7 +124,7 @@
  *
  * Residual (all measured with the committed `cflags_main`, i.e. `-O3 -inline noauto`; the five functions
  * whose `.text` sizes were wrong now match the target's size exactly):
- *   * the pool `lfd` ARG rows - `main` 99.91 %, `fn_8003FEBC` 99.82 %, `frame_copy_display` 99.95 %,
+ *   * the pool `lfd` ARG rows - `main`, `fn_8003FEBC`, `frame_copy_display`,
  *     `fn_8003FCCC` 99.94 %, `screen_size_float_get` 99.76 %: the int->float conversions `lfd` the target's
  *     `lbl_80795AC0`/`lbl_80795AD0` (the signed/unsigned 2^52 doubles) where our object loads its own
  *     synthesised pool entry (`@91`/`@302`). Our `.sdata2` is 0x10 B - those two f64s - against the target's
@@ -149,6 +149,9 @@
  *   * `fn_8003FC64` 99.58 % - one `lis r4` vs `lis r3` scratch-register choice on the warning-counter base -
  *     the same tie-break the pragma-region move flipped in `screen_aspect_get`/`fn_80040360`, but an off/reset
  *     pair placed at this function does not reach it (97.50 % with the pragma over its own body).
+ * RESIDUALS (GPR colouring, mwcc-debugger pass 1; the named locals already colour as retail). `fn_8003FC64`: the
+ *   `warning_counts` address pair takes r4 where retail has r3; `main`: the `system_w` high half takes r31 where
+ *   retail has r3.  Both are compiler temporaries with no source declaration.
  */
 
 #include "types.h"

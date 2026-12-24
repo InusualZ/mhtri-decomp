@@ -5,7 +5,7 @@
  *   namespace/class runs in link order; each file pools its own `.sdata2` constants (0.0f once per file).
  * FLAGS. the `nw4r` lib block: GC/3.0a5.2 with `cflags_nw4r` (`cflags_os` + `-fp_contract off`); evidence in docs/nw4r.md.
  * NAMES. File from NW4R's math_geometry.cpp (AABB, Frustum). GUESS from the nw4r source, read off the bodies:
- *   AABB::Set (fn_805016D0) and Frustum::IntersectAABB_Ex (fn_805018A8).
+ *   AABB::Set (Set__Q34nw4r4math4AABBFPCQ34nw4r4math4AABBPCQ34nw4r4math5MTX34) and Frustum::IntersectAABB_Ex (IntersectAABB_Ex__Q34nw4r4math7FrustumCFPCQ34nw4r4math4AABB).
  * SHAPES. AABB::Set declares its locals by row pair and swaps through the `swapT` template, after
  *   github.com/ACreTeam/cf-decomp (CC0) ecef279ab1d5 `src/lib/nw4r/math/math_geometry.cpp`;
  *   VEC3Dot declares byz before ax, which colours

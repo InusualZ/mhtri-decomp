@@ -38,7 +38,7 @@
  *   own string ("ef_effect.cpp", or "activitylist.h"/"res_emitter_ac.h" for the two header asserts, whose
  *   functions `fn_800A45DC`/`fn_800A5484` are C-linkage `inline` definitions after their first caller, so their
  *   strings are the weak `@STRING@` tail).
- * SHAPES. `#line` puts each `Panic`/`Warning` on retail's line (`fn_800A45DC` 134, `fn_800A51D8` 423,
+ * SHAPES. `#line` puts each `Panic`/`Warning` on retail's line (`fn_800A45DC` 134, `ef_effect_emitter_get` 423,
  *   `RetireEmitterAll` 160, `RetireParticleAll` 180, `Calc` 267/292/312/323).
  * SHAPES. The constructor's helpers `fn_800A3FFC`/`fn_800A4030` are C-linkage `inline` definitions placed before
  *   it: their weak copies and the implicit `ReferencedObject` constructor follow it in retail's order.
@@ -102,12 +102,12 @@ typedef struct EfEffEmitter {
     virtual void method_0x20();
     virtual void method_0x24();
     /* +0x020 */ u8 pad_0x020[0x04];
-    /* +0x024 */ u32 mField_0x24; /* the two flag bits fn_800A4BBC tests */
+    /* +0x024 */ u32 mField_0x24; /* the two flag bits Calc__Q34nw4r2ef6EffectFUl tests */
     /* +0x028 */ u8 pad_0x028[0x8C];
     /* +0x0B4 */ s32 mField_0xB4;
     /* +0x0B8 */ u8 pad_0x0B8[0x04];
     /* +0x0BC */ void* mField_0xBC; /* freed by fn_800A4474 */
-    /* +0x0C0 */ EfEffList mChildren; /* the child list fn_800A4BBC walks */
+    /* +0x0C0 */ EfEffList mChildren; /* the child list Calc__Q34nw4r2ef6EffectFUl walks */
     /* +0x0CC */ u8 pad_0x0CC[0x18];
     /* +0x0E4 */ u32 mField_0xE4;
     /* +0x0E8 */ u16 mField_0xE8; /* the lifetime count */

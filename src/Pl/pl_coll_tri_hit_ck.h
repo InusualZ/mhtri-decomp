@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `pl_coll_tri_hit_ck`, which `Pl/pl_coll` owns (the name is a registry proposal of lane
+/* Leaf header (docs/plan.md 6.5 rule 2): `pl_coll_tri_hit_ck`, which `Pl/pl_coll` owns (the name is a registry proposal
  * enemy-control; the map row is renamed when it lands).  C linkage. */
 #ifndef MHTRI_PL_PL_COLL_TRI_HIT_CK_H
 #define MHTRI_PL_PL_COLL_TRI_HIT_CK_H

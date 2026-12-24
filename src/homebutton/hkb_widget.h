@@ -175,15 +175,15 @@ struct HkbWidget {
     /* the vptr the virtuals above require sits at +0x0000 and is compiler-emitted; the data
      * members below therefore start at +0x0004. */
     /* +0x0004 */ void* vtable_04;           /* base #1 (adjustor thunk `addi r3, r3, 4`) */
-    /* +0x0008 */ u32 value_08;              /* the word hbmNodeReset clears, fn_80555110 stores */
-    /* +0x000C */ u32 value_0C;              /* the word fn_80554AD8 stores */
+    /* +0x0008 */ u32 value_08;              /* the word hbmNodeReset clears, setLayoutType__9HbmKbListFl stores */
+    /* +0x000C */ u32 value_0C;              /* the word create__13HbmKbListBaseFP12MEMAllocator stores */
     /* +0x0010 */ void* vtable_10;           /* base #2 (adjustor thunk `subi 0x10`) */
     /* +0x0014 */ void* vtable_14;           /* base #3 (adjustor thunk `subi 0x14`) */
     /* +0x0018 */ HkbWidget* table_18;     /* base #4: `lwzu r12, 24(r3)`, slot +0x14 */
     /* +0x001C */ u8 pad_001C[0x8];
-    /* +0x0024 */ HkbWidget* pane_24;       /* the pane hbmKbListResetShown/hbmKbListResetHidden dispatch to */
-    /* +0x0028 */ HkbWidget* pane_28;       /* the pane fn_80550D5C/fn_8055512C dispatch to */
-    /* +0x002C */ u32 state;                 /* the selector fn_8054F120 re-sorts after */
+    /* +0x0024 */ HkbWidget* pane_24;       /* the pane confirm__9HbmKbListFv/cancel__9HbmKbListFv dispatch to */
+    /* +0x0028 */ HkbWidget* pane_28;       /* the pane focusCandidate__18HbmKbPredictWidgetFl/switchLayoutMode__9HbmKbListFUl dispatch to */
+    /* +0x002C */ u32 state;                 /* the selector setState__12HbmPanelPartFUl re-sorts after */
     /* +0x0030 */ void* current;             /* the child the accessors hand back */
     /* +0x0034 */ u8 pad_0034[0x64];
     /* +0x0098 */ f32 value_98;              /* the timer fn_8054F154 stores */
@@ -194,15 +194,15 @@ struct HkbWidget {
     /* +0x00D0 */ u8 pad_00D0[0x34];
     /* +0x0104 */ u8 flag_104;               /* the byte fn_8054F144 reads */
     /* +0x0105 */ u8 pad_0105[0x16E3];
-    /* +0x17E8 */ u8 flag_17E8;              /* the byte fn_8054F810 stores */
+    /* +0x17E8 */ u8 flag_17E8;              /* the byte setPredicting__18HbmKbWidgetPrimaryFUc stores */
     /* +0x17E9 */ u8 flag_17E9;              /* the byte HbmKbWidgetPrimary::setInvalidMode stores, HbmKbPredictWidget::setInvalidMode compares */
     /* +0x17EA */ u8 pad_17EA[0x2];
     /* +0x17EC */ u32 value_17EC;            /* the word HbmKbWidgetPrimary::setTextureMode stores */
     /* +0x17F0 */ u8 pad_17F0[0x4];
     /* +0x17F4 */ void* vtable_17F4;         /* base #5 (adjustor thunk `subi 0x17F4`) */
     /* +0x17F8 */ u8 pad_17F8[0x0C];
-    /* +0x1804 */ HkbWidget* pane_1804;       /* the pane fn_8054F90C clears */
-    /* +0x1808 */ HkbWidget* child_1808;      /* the pane fn_805512B4/fn_80551314 re-targets */
+    /* +0x1804 */ HkbWidget* pane_1804;       /* the pane __dt__18HbmKbPredictWidgetFv clears */
+    /* +0x1808 */ HkbWidget* child_1808;      /* the pane scrollNextWord__18HbmKbPredictWidgetFv/scrollPrevWord__18HbmKbPredictWidgetFv re-targets */
     /* +0x180C */ u8 pad_180C[0x60];
     /* +0x186C */ f32 value_186C;            /* the subtrahend of HbmKbPredictWidget::updateAreaWidth */
     /* +0x1870 */ u8 pad_1870[0x4];
@@ -210,9 +210,9 @@ struct HkbWidget {
     /* +0x1878 */ u8 pad_1878[0x24];
     /* +0x189C */ void* vtable_189C;         /* base #6 (adjustor thunk `subi 0x189C`) */
     /* +0x18A0 */ u8 pad_18A0[0x10];
-    /* +0x18B0 */ u32 value_18B0;            /* the word fn_8054F90C copies */
-    /* +0x18B4 */ u32 value_18B4;            /* the word fn_8054F90C compares */
-    /* +0x18B8 */ u8 sub_18B8[0x84];         /* the sub-object fn_805512B4 hands to fn_80553074 */
+    /* +0x18B0 */ u32 value_18B0;            /* the word __dt__18HbmKbPredictWidgetFv copies */
+    /* +0x18B4 */ u32 value_18B4;            /* the word __dt__18HbmKbPredictWidgetFv compares */
+    /* +0x18B8 */ u8 sub_18B8[0x84];         /* the sub-object scrollNextWord__18HbmKbPredictWidgetFv hands to hbmKbCandScrollBy */
     /* +0x193C */ HkbWidget* child_193C;     /* the sub-widget fn_8054F410/4F424 dispatch to */
     /* +0x1940 */ HkbWidget* child_1940;     /* the sub-widget fn_8054F164 dispatches to */
     /* +0x1944 */ u8 pad_1944[0x4C];
@@ -230,10 +230,10 @@ struct HkbWidget {
     /* +0x1A8C */ u32 value_1A8C;            /* the word HbmKbPredictWidget::setPressed and getPressed use */
     /* +0x1A90 */ u32 value_1A90;            /* the word HbmKbPredictWidget::getFirstWord masks, scrollPrevWord counts */
     /* +0x1A94 */ u8 pad_1A94[0x4];
-    /* +0x1A98 */ s32 count_1A98;            /* the limit fn_805512B4 bounds-checks */
+    /* +0x1A98 */ s32 count_1A98;            /* the limit scrollNextWord__18HbmKbPredictWidgetFv bounds-checks */
     /* +0x1A9C */ u8 pad_1A9C[0x8];
-    /* +0x1AA4 */ s32 index_1AA4;            /* the cursor fn_805512B4 bounds-checks */
-    /* +0x1AA8 */ f32 value_1AA8;            /* the float fn_80553848 stores */
+    /* +0x1AA4 */ s32 index_1AA4;            /* the cursor scrollNextWord__18HbmKbPredictWidgetFv bounds-checks */
+    /* +0x1AA8 */ f32 value_1AA8;            /* the float hbmKbCandHandleInput stores */
     /* +0x1AAC */ f32 value_1AAC;            /* the float HbmKbPredictWidget::updateAreaWidth stores */
     /* +0x1AB0 */ u8 pad_1AB0[0x4];
     /* +0x1AB4 */ u8 flag_1AB4;              /* the byte fn_8054EEBC reads */
@@ -263,7 +263,7 @@ struct HkbChild10 {
     /* +0x10 */ HkbWidget* child_10;
 };
 
-/* The object fn_805546B4 configures: a byte flag at +0x04 and the child it dispatches to.
+/* The object setLayoutMode__13HbmKbListBaseFUl configures: a byte flag at +0x04 and the child it dispatches to.
  * size: 0x14 (approximate) */
 struct HkbFlagChild {
     /* +0x00 */ void* table;

@@ -24,12 +24,10 @@ void mhchar_mat_buffer_clean(struct MHchar* ch, u32 index, s32 arg2);
 void setScaleAll__6MHcharFf(struct MHchar* ch, f32 scale);
 
 
-/* Merged 2026-09-24: a second lane formalized into this shared header.  Declarations it
- * needed that the first did not; a symbol both named keeps the first (verified) signature. */
 void pl_se_req_flag(struct MHchar* model, Vec3* pos, s32 flag);
 void mhchar_joint_mtx_get(void* mhchar, u32 joint, Mtx34* out);
 int copied_mat_access_valid_ck(void* handle);
-/* Merged 2026-09-24: the 0x800EF7D8 proposal's consumer needed this one. */
+/* Consumed by the unit at 0x800EF7D8. */
 /* .sdata 0x80791460 - the two primitive-record lists' capacities, read by `sound/sound_job.cpp` and
  * `sound/fn_800E3CBC.cpp`; no registered range covers it.  GUESS name. */
 extern u16 prim_rec_capacity[2];

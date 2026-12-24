@@ -7,7 +7,7 @@
  * FLAGS. the `OS` lib's `cflags_os`.
  * NAMES. file name GUESS (MetroTRK `nubinit`); `gTRKByteOrder` and `TRKByteOrder` are GUESS (the 8 B object
  *    `TRKInitializeEndian` writes and the buffer readers test); `TRKTerminateSerialHandler` (map row renamed from
- *    fn_804698C8) is GUESS (the 8 B partner of `TRKInitializeSerialHandler`, called from `TRKTerminateNub`).
+ *    TRKTerminateSerialHandler) is GUESS (the 8 B partner of `TRKInitializeSerialHandler`, called from `TRKTerminateNub`).
  * EVIDENCE. `.data` 0x8060F6F0 (`MetroTRK for Revolution v0.4`) is read only by `TRKNubWelcome`;
  *    `TRKInitializeEndian` writes `.sbss` 0x80794E58 and `TRKInitializeNub` touches 0x80794E60.
  * RESIDUALS. none known.

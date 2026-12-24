@@ -86,7 +86,7 @@
  *   same local declared in q_result_task takes r29, even in a narrower block.
  * SHAPES. q_result_task declares its locals in the order regsim plan 1 gave (98.24 -> 98.50), with `event` ahead of
  *   the unlock loop's `events` mask (retail's r22/r24).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): Pl_cat_skill_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_room_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_count_sum_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); get_wide_offset_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): Pl_cat_skill_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); get_wide_offset_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #pragma pool_data off
@@ -140,8 +140,6 @@
  * definitions (`fn_8004CAD8.cpp`, `userdata_item.cpp`); `Pl_cat_skill_ck` is read as returning a byte (stored
  * without a `clrlwi`) and `get_wide_offset` as returning a halfword (added without an `extsh`). */
 #define Pl_cat_skill_ck_c1 ((u8 (*)(struct _PLW*, u16))Pl_cat_skill_ck)
-#define item_slots_room_get_c1 ((s32 (*)(u16, IdValue*, s32))item_slots_room_get)
-#define item_slots_count_sum_c1 ((s32 (*)(u16, IdValue*, s32))item_slots_count_sum)
 #define get_wide_offset_c1 ((s16 (*)(u8))get_wide_offset)
 
 
@@ -1583,7 +1581,7 @@ s32 q_result_phase_input(QResultScreen* self)
                             break;
                         }
                     } else {
-                        room = item_slots_room_get_c1(cell->id, ((Q_UserData*)lobby_world_block)->box_0x180,
+                        room = item_slots_room_get(cell->id, ((Q_UserData*)lobby_world_block)->box_0x180,
                                                    userdata_box_capacity(lobby_world_block));
                         if (room > 0) {
                             if (room > cell->value) {
@@ -2631,7 +2629,7 @@ void q_result_page_set(QResultScreen* self, u8 mode)
                         note = 0xF;
                         break;
                     }
-                } else if (item_slots_room_get_c1(cell->id, ((Q_UserData*)lobby_world_block)->box_0x180,
+                } else if (item_slots_room_get(cell->id, ((Q_UserData*)lobby_world_block)->box_0x180,
                                                   userdata_box_capacity(lobby_world_block)) <= 0) {
                     note = 0x10;
                 }
@@ -3312,7 +3310,7 @@ s32 q_result_owned_count_get(u16 item)
         size = userdata_pouch_size(1);
         count = item_count_find(item, userdata_pouch_get(lobby_world_block, 1), size);
     }
-    return count + (s16)item_slots_count_sum_c1(item, ((Q_UserData*)lobby_world_block)->box_0x180,
+    return count + (s16)item_slots_count_sum(item, ((Q_UserData*)lobby_world_block)->box_0x180,
                                              userdata_box_capacity(lobby_world_block));
 }
 

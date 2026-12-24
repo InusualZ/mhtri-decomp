@@ -44,7 +44,7 @@ typedef struct _SLOTENT {
 typedef struct _PLW _PLW;
 typedef struct _PLW_PHYSICS _PLW_PHYSICS; /* defined in ef/fn_80114E34.cpp; only pointed at here */
 struct _PLW {
-    /* +0x000 */ u8 slot_active;   /* the slot is in use (`fn_800EFAC0`/`pl_weapon_se_bank_load`) */
+    /* +0x000 */ u8 slot_active;   /* the slot is in use (`snd_player_banks_load`/`pl_weapon_se_bank_load`) */
     /* +0x001 */ u8 field_0x001;
     /* +0x002 */ u8 field_0x002;
     /* +0x003 */ union { /* the original and later names of the same 2 bytes (rule 5) */
@@ -87,7 +87,7 @@ struct _PLW {
             };
         };
     };
-    /* +0x014 */ u8 se_name_set;   /* picks the SE/BGM name table (`fn_800EFAC0`) */
+    /* +0x014 */ u8 se_name_set;   /* picks the SE/BGM name table (`snd_player_banks_load`) */
     /* +0x015 */ u8 kind_0x015;   /* the NPC/actor kind `pl_act.cpp` reads as its `kind` */
     /* +0x016 */ u8 area_0x16;
     /* +0x017 */ union { /* the original and later names of the same byte (rule 5) */
@@ -128,7 +128,7 @@ struct _PLW {
                                           * copies into the arena user-data record's byte 8 (the same
                                           * slot the game's user-data block fills at its +158);
                                           * GUESS - derived from that body's store, see the unit header */
-    /* +0x01D */ u8 se_name_idx;   /* indexes the `fn_800EFAC0` name table */
+    /* +0x01D */ u8 se_name_idx;   /* indexes the `snd_player_banks_load` name table */
     /* +0x01E */ u8 field_0x01E;   /* non-zero suppresses the up-swing gate in `pl_rig_model_move` */
     /* +0x01F */ union {   /* one byte, two spellings (rule 5) */
         /* +0x01F */ u8 field_0x01F;   /* the act's follow-up stage latch: `pl_act_stage_latch_set` arms it,
@@ -285,7 +285,7 @@ struct _PLW {
     /* +0x09C */ f32 blend_step_x_0x09C;   /* the per-frame step the lobby walk blend adds to the position */
     /* +0x0A0 */ f32 blend_step_y_0x0A0;
     /* +0x0A4 */ f32 blend_step_z_0x0A4;
-    /* +0x0A8 */ u32 field_0x0A8;          /* the second counter `fn_80264940` feeds (Pl/pl_act_step.cpp) */
+    /* +0x0A8 */ u32 field_0x0A8;          /* the second counter `pl_facing_turn_set` feeds (Pl/pl_act_step.cpp) */
     /* +0x0AC */ union { /* the original and later names of the same 8 bytes (rule 5) */
         struct {   /* the original layout: every member keeps its own offset */
             /* +0x0AC */ union {   /* the run is `[0xB4 - 0xAC]`, with its first word named */
@@ -386,8 +386,8 @@ struct _PLW {
         /* +0x256 */ u8 pad_0x256[0x2];
         /* +0x256 */ s16 field_0x256;  /* the 450-frame timer the "2" act entry presets */
     };
-    /* +0x258 */ u8 field_0x258[0x4];  /* passed to `fn_80223830` by `pl_rig_model_move` */
-    /* +0x25C */ u8 field_0x25C[0x8];  /* passed to `fn_80223708` by `pl_rig_model_move` */
+    /* +0x258 */ u8 field_0x258[0x4];  /* passed to `pl_rig_hair_color_set` by `pl_rig_model_move` */
+    /* +0x25C */ u8 field_0x25C[0x8];  /* passed to `pl_rig_model_skin_color_set` by `pl_rig_model_move` */
     /* +0x264 */ union {
         /* +0x264 */ s16 unk264;
         /* +0x264 */ s16 field_0x264;  /* cleared by the act entry (`pl_act_enter_raw`) */
@@ -506,17 +506,17 @@ struct _PLW {
             /* +0x30F */ u8 field_0x30F;
             /* +0x310 */ union {   /* one halfword, two spellings (rule 5) */
                 /* +0x310 */ u16 field_0x310;         /* the halfword the act entry clears
-                                                       * (`fn_80275C34`); `fn_80280678` clears
+                                                       * (`fn_80275C34`); `pl_weapon0_act_charge` clears
                                                        * the same halfword on entry */
                 /* +0x310 */ s16 charge_gauge_0x310;  /* the accumulating charge gauge
                                                        * `Pl/fn_802840DC.cpp` advances a frame at a
-                                                       * time and saturates at 999 (`fn_802843CC`);
+                                                       * time and saturates at 999 (`pl_weapon2_charge_gauge_step`);
                                                        * `pl_charge_stage2_get` divides it by the charge rate
                                                        * to get the level, so the byte below stays
                                                        * put */
             };
             /* +0x312 */ union {   /* one byte, two spellings (rule 5) */
-                /* +0x312 */ u8 field_0x312;          /* the byte `fn_80280678` clears on entry */
+                /* +0x312 */ u8 field_0x312;          /* the byte `pl_weapon0_act_charge` clears on entry */
                 /* +0x312 */ u8 charge_level_0x312;   /* the level the gauge buys: `pl_charge_stage2_get`
                                                        * writes gauge/rate here and its callers
                                                        * clamp it to 2 */
@@ -676,7 +676,7 @@ struct _PLW {
         /* +0x396 */ s16 field_0x396;  /* armed with the 2-frame hold by `pl_act_stage_latch_set`; > 0 is also
                                        * the first gate this unit's `pl_health_out_ck` peer tests */
     };
-    /* +0x398 */ u16 field_0x398;        /* running damage dealt, `fn_80264940` accumulates into it */
+    /* +0x398 */ u16 field_0x398;        /* running damage dealt, `pl_facing_turn_set` accumulates into it */
     /* +0x39A */ u16 knock_dir_0x39A;   /* the facing a hit knocks the player towards (`Pl/pl_hit.cpp`) */
     /* +0x39C */ u16 field_0x39C;         /* shell/element charge gauge (`fn_80265748`) */
     /* +0x39E */ u8 hit_pending_0x39E;   /* a hit waits to be applied (`pl_hit_react`); cleared by `pl_motion_scratch_clear` */
@@ -878,7 +878,7 @@ struct _PLW {
     /* +0x444 */ s8 field_0x444;  /* the shell timer's re-arm countdown (`fn_80258FCC`) */
     /* +0x445 */ union {   /* one byte, two spellings (rule 5) */
         /* +0x445 */ u8 field_0x445;   /* cleared by the act entry unless the act keeps its timer;
-                                        * `fn_8027E048` advances and clamps the same 0-100
+                                        * `pl_act_timer_step` advances and clamps the same 0-100
                                         * counter */
         /* +0x445 */ u8 pad_0x445[0x1]; /* the padding spelling of the same byte */
     };
@@ -965,7 +965,7 @@ struct _PLW {
     /* +0x474 */ u32 field_0x474;
     /* +0x478 */ u16 field_0x478;   /* the gathering point's kind (0x10 hands out the fixed item 0x2B) */
     /* +0x47A */ u8 field_0x47A;   /* the emote id the gesture act hands stage_area_event_dispatch */
-    /* +0x47B */ u8 field_0x47B;         /* per-player type index `fn_80267C84` reads */
+    /* +0x47B */ u8 field_0x47B;         /* per-player type index `pl_common_motion_type_get` reads */
     /* +0x47C */ union {   /* one run, two spellings (rule 5) */
         /* +0x47C */ u8 pad_0x47C[0x4];
         struct {
@@ -1048,7 +1048,7 @@ struct _PLW {
                 /* +0x567 */ u8 unk567[0x580 - 0x567];
                 struct {
                     /* +0x567 */ union {   /* one byte, two spellings (rule 5) */
-                        /* +0x567 */ u8 atk_act_flag;  /* ORed by `fn_8027E1B8`, masked by
+                        /* +0x567 */ u8 atk_act_flag;  /* ORed by `pl_atk_act_flag_set`, masked by
                                                        * `Pl_atk_act_flag_ck` */
                         /* +0x567 */ u8 field_0x567;   /* the act's arming byte; the act
                                                        * entry clears bit 0 */

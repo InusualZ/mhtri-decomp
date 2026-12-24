@@ -38,7 +38,7 @@
  * RESIDUALS. kpad_obj_copy: the copy of `center` goes through
  *   `u32` words (retail's lwz/lwz/stw/stw); retail loads both words before the stores, this unit's dump has no scheduling pass
  *   and `#pragma scheduling on` lowers the row (-25 B).
- * RESIDUALS. `pad_records_construct`/`player_pad_construct`/`pad_fs_block_construct` are byte-identical plain
+ * RESIDUALS. `__sinit_\mh3_pad_cpp`/`__ct__9PlayerPadFv`/`__ct__10PadFsBlockFv` are byte-identical plain
  *   functions standing for MWCC's static initialiser and the PlayerPad / Nunchuk-block constructors (a class
  *   `PlayerPad` whose +0xFC block holds 32 constructed VEC3s cannot be expressed in the flat header layout its 150
  *   consumers use), so the `.ctors` word (0x8056F2C4) that points at the initialiser is not emitted.
@@ -71,7 +71,7 @@
  *   is used as a bool).
  * RESIDUALS. mwcc-debugger dump, `stage_map_set`: regsim 1/1 callee-saved, 18/19 volatile, best plan cost 0; first
  *            divergence insn 26: retail `<DIFF_INSERT>` vs ours `lwz r3, lbl_807947C0@sda21`
- * FLAGS. kpad_read_acc takes a scoped `#pragma opt_propagation off` (same size, row 100 %).
+ * FLAGS. kpad_read_acc takes a scoped `#pragma opt_propagation off` (same size, row matches).
  * FLAGS. `pad_wpad_init` takes a scoped `#pragma opt_lifetimes off`.
  * SHAPES. pad_wait_table_set bumps the source pointer in the `for` increment (`*table++` in the body schedules the bump early).
  * SHAPES. pad_menu_merge widens the map fields to s32 locals and declares out before bit. This keeps
@@ -93,7 +93,7 @@
 #include "MEM/mem.h"            /* MEMAllocator (rule 1) */
 #include "RSO/runtime.h"     /* RSOModule, RSOStaticLocateObject, RSOUnLinkList (rule 2) */
 #include "fn_80040598.h"     /* the game-root RSO loaders (rule 2) */
-#include "ef/fn_800CDB2C.h"  /* GameMode_ck / fn_800CEE2C (rule 2) */
+#include "ef/fn_800CDB2C.h"  /* GameMode_ck / dvd_open_wait (rule 2) */
 #include "mh3_pad/task.h"    /* `TaskSlot` (rule 1) */
 #include "quest/arenatask.h" /* arena_task: the arena-select task ArenaSelExec installs (rule 2) */
 #include "Runtime.PPCEABI.H/memset.h"
@@ -114,7 +114,7 @@
 #include "MSL_C/strcat.h"
 #include "main.h"               /* get_ScreenSize */
 #include "menu/movie.h"         /* isMoviePlaying */
-#include "userdata_item.h"      /* userdata_frame_reset */
+#include "userdata_item.h"      /* subTransReset */
 #include "MTX/mtx.h"
 #include "MTX/mtx44.h"
 #include "RVLGX/GXPixel.h"
@@ -1045,7 +1045,7 @@ extern "C" void tsk_stop(s16 slot)
     task_slot_table[slot].state = 0;
 }
 
-/* Start a task slot with a fresh body (state 8).  `Tsk_Change__FPvs`: (void*, short). */
+/* Start a task slot with a fresh body (state 8). */
 void Tsk_Change(void* func, s16 slot)
 {
     TaskSlot* task;
@@ -3392,7 +3392,7 @@ void setWpadCallback(void)
 }
 
 
-/* `GameModeExec__Fv` - pick the task body for the current game mode. */
+/* Pick the task body for the current game mode. */
 void GameModeExec(void)
 {
     switch (GameMode_ck()) {
@@ -3456,7 +3456,7 @@ extern "C" void pad_motor_tick(void)
     } while (chan < 4);
 }
 
-/* Per-channel motor / LED state (pad_motor_info_cb in the map). */
+/* Per-channel motor / LED state. */
 extern "C" void pad_motor_info_cb(s32 chan, s32 on)
 {
     if (on != 0) {
@@ -3555,7 +3555,7 @@ u8 option_w[0x24];                     /* +0x80659090: the option table (`mh3_pa
 LbParamWork lb_param_w;                /* +0x806590B4: the lobby parameter block (`mh3_pad/lb_param_w.h`) */
 TaskSlot task_slot_table[16];          /* +0x80659150: the task slot table `Tsk_Change` indexes */
 PlayerPad Psw[4];                      /* +0x80659350: the per-player pad records (`mh3_pad/Psw.h`) */
-PlayerPad Psw_prev[4];                 /* +0x8065A090: the second pad-record array `fn_80046B94` constructs (GUESS: previous frame) */
+PlayerPad Psw_prev[4];                 /* +0x8065A090: the second pad-record array `__sinit_\mh3_pad_cpp` constructs (GUESS: previous frame) */
 PadChanState pad_chan_state[4];        /* +0x8065ADD0: per-channel state records, cleared with `Psw` by `pad_wpad_init` */
 PadBtnTable pad_btn_table_0;              /* +0x8065AE30: copy of the .data button table 0x80580E90 (GUESS name) */
 PadBtnTable pad_btn_table_1;              /* +0x8065AE50: copy of the .data button table 0x80580EB0 (GUESS name) */

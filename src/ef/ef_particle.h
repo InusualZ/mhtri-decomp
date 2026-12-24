@@ -25,7 +25,7 @@ typedef struct EfParticleParamDesc {
     /* +0x7C */ f32 rotate_offset[3];        /* radians */
 } EfParticleParamDesc; /* size: 0x88 (lower bound: +0x7C is the highest offset ef_particle_param_init reads) */
 
-/* What a child particle takes over from its parent particle (ef_particle_init's `inherit`): percentages of the
+/* What a child particle takes over from its parent particle (Initialize__Q34nw4r2ef8ParticleFUsPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3P13EfParticleMgrPCQ34nw4r4math5MTX34fP17EfParticleInheritP10EfParticle's `inherit`): percentages of the
  * parent's velocity, size, alpha and colour, the flag byte (bit 1: the rotation) and, per colour index, which
  * alpha sources multiply in (bit 0: index 0, bit 1: index 1, bit 2: the flicker). */
 typedef struct EfParticleInherit {
@@ -36,7 +36,7 @@ typedef struct EfParticleInherit {
     /* +0x05 */ u8 pad_0x05[0x02];
     /* +0x07 */ u8 flags;
     /* +0x08 */ u8 alpha_flags[2];
-} EfParticleInherit; /* size: 0x0A (lower bound: +0x09 is the highest offset ef_particle_init reads) */
+} EfParticleInherit; /* size: 0x0A (lower bound: +0x09 is the highest offset Initialize__Q34nw4r2ef8ParticleFUsPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3P13EfParticleMgrPCQ34nw4r4math5MTX34fP17EfParticleInheritP10EfParticle reads) */
 
 /* GC/3.0a5.2 rejects never_inline. Wii/1.3 needs it on the first declaration. */
 #if defined(__MWERKS__) && __MWERKS__ == 0x4199

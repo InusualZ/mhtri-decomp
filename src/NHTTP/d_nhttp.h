@@ -121,7 +121,7 @@ typedef struct NHTTPConnection {
     /* +0x024 */ u32 postData;       /* the first word the phase-1 callback exchanges: the piece it hands out */
     /* +0x028 */ u32 postLength;     /* the second: that piece's length, 0 when it is done */
     /* +0x02C */ NHTTPSock* sock;    /* the socket `NHTTPi_SocRecvOffsetRange` reads */
-    /* +0x030 */ NHTTPCompleteCallback completeCallback;   /* the caller's phase-4 hook */
+    /* +0x030 */ NHTTPCompleteCallback completeCallback;   /* the caller's completion hook */
     /* +0x034 */ u32 unused_0x34;
     /* +0x038 */ u32 unused_0x38;
     /* +0x03C */ u32 unused_0x3C;
@@ -253,7 +253,7 @@ s32 NHTTPi_GetConnectionStatus(NHTTPConnection* connection);
  * the body registers this library's version once and hands all three on to `NHTTPi_Startup`,
  * answering 0 when it comes up and -1 when it does not.  The DWCi runtime initialiser calls it that
  * way (its command callbacks plus command 17), and that call site is where the name came from - a
- * GUESS the NHTTP lane may refine when it writes the body. */
+ * GUESS; the body is not written. */
 s32 NHTTPi_RegisterCallbacks(void (*commandCallback)(u32), void (*commandCallbackEx)(u32), u32 command);
 void NHTTPDestroy(NHTTPCompletionCallback callback);
 s32 NHTTPGetError(void);

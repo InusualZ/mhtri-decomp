@@ -23,8 +23,8 @@ typedef struct _mh_ivec2_ {
 #include "hud/spr_data.h"
 #include "lobby/lobby_w.h"       /* `LbLobbyWork` / `lobby_w`, owned by lobby/lb_menu_pos_tbl.cpp (rule 2) */
 #include "lobby/lb_cmd_repeat_ck.h"    /* the command-mask accessors of lobby/lb_npc.cpp, in this unit's view (rule 2) */
-#include "lobby/lb_equip_page.h"  /* fn_80223258, owned by lobby/lb_equip_page.cpp (rule 2) */
-#include "Pl/pl_act.h"            /* fn_802738E8 / fn_80273998 / fn_802738B8, owned by Pl/pl_act.cpp (rule 2) */
+#include "lobby/lb_equip_page.h"  /* pl_equip_color_apply, owned by lobby/lb_equip_page.cpp (rule 2) */
+#include "Pl/pl_act.h"            /* pl_equip_model_set / pl_parts_color_set / fn_802738B8, owned by Pl/pl_act.cpp (rule 2) */
 
 /* One 0xC-byte icon record: `fn_801F86FC` copies one from the world table into the caller's array and
  * writes its kind byte when the id is the "none" marker.  size: 0xC */
@@ -71,7 +71,7 @@ typedef struct LbPage {
     /* +0x00C */ u16 num_0x00C;            /* its out_count, and `fn_801F3EDC`'s answer for kind 0 */
     /* +0x00E */ union {
         /* +0x00E */ u16 field_0x00E;
-        /* +0x00E */ s16 anim_0x00E;       /* the value `fn_801EC804` animates */
+        /* +0x00E */ s16 anim_0x00E;       /* the value `lb_anim_count_step` animates */
     };
     /* +0x010 */ union {
         /* +0x010 */ u16 field_0x010;

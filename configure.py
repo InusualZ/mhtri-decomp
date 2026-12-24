@@ -933,7 +933,7 @@ config.libs = [
             Object(Matching, "MSL_C/signal.c"),
             Object(NonMatching, "MSL_C/string.c"),
             Object(Matching, "MSL_C/float.c"),
-            Object(NonMatching, "MSL_C/strtold.c"),
+            Object(Matching, "MSL_C/strtold.c"),
             Object(Matching, "MSL_C/strtoul.c"),
             Object(Matching, "MSL_C/wctype.c"),
             Object(Matching, "MSL_C/wmem.c"),
@@ -1296,7 +1296,7 @@ config.libs = [
             Object(NonMatching, "NWC24/nwc24_io.c"),   # 0x8051E068-0x8051E864
             # SO/soi: same SDK build (0x4199_60831); GC/3.0a5.2 measured 19 better / 0 worse (docs/network.md).
             Object(Matching, "SO/soi.cpp"),
-            Object(NonMatching, "SO/socket.cpp"),  # the SOCKET half of the SO band: src/SO/socket.cpp header
+            Object(Matching, "SO/socket.cpp"),  # the SOCKET half of the SO band: src/SO/socket.cpp header
             # SSL/ssl and NCD/ncdsystem: same SDK build; GC/3.0a5.2 measured 5 / 5 better, 0 worse (docs/network.md).
             Object(Matching, "SSL/ssl.cpp"),
             Object(Matching, "NCD/ncdsystem.c"),
@@ -1557,13 +1557,13 @@ config.libs = [
             Object(Matching, "TPL/tpl.cpp", cflags=cflags_base),
             Object(NonMatching, "USB/usb.cpp", cflags=cflags_base),
             Object(Matching, "VI/vi.cpp", cflags=cflags_base),
-            Object(NonMatching, "VI/i2c.cpp", cflags=cflags_base),
+            Object(Matching, "VI/i2c.cpp", cflags=cflags_base),
             Object(Matching, "VI/vi3in1.cpp", cflags=cflags_base),
             # GC/3.0a5.2: WENCGetEncodeData matches only with this compiler; evidence on the FLAGS line of src/WENC/wenc.cpp
             Object(Matching, "WENC/wenc.cpp", mw_version="GC/3.0a5.2"),
             Object(NonMatching, "WPAD/wpad.cpp", cflags=cflags_base),
             # -fp_contract off: fused-op evidence on the FLAGS line of src/WPAD/WPADHIDParser.cpp
-            Object(NonMatching, "WPAD/WPADHIDParser.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
+            Object(Matching, "WPAD/WPADHIDParser.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
             Object(Matching, "WPAD/WPADEncrypt.cpp", cflags=cflags_base),
             # -fp_contract off: fused-op evidence on the FLAGS line of src/WPAD/WPADClamp.cpp
             Object(Matching, "WPAD/WPADClamp.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),

@@ -14,16 +14,16 @@
  * Naming note: the symbol map has only fn_XXXXXXXX for this range (checked with symedit: every fn_ name this file uses is a bare .text entry in config/RMHE08/symbols.txt)
  *
  * 196 functions in one C++ TU.  Two globals carry the state:
- *   * the stream manager `lbl_8069A810` (0xD8 B, `.bss`): a flag word at +0x04, the current slot index at
+ *   * the stream manager `g_stream_mgr` (0xD8 B, `.bss`): a flag word at +0x04, the current slot index at
  *     +0x24 with its three-entry table at +0x26, and three per-stream records at +0x5C, stride 0x28
  *     (`fn_800E4C90` is `base + i*0x28 + 0x5C`, `stream_bank_volume_get` bounds the index at 3).  Each record holds
  *     four relocation-table states (`table` + resolved `entries`) at +0x00/+0x08/+0x10/+0x18 and two
  *     scalars at +0x20/+0x24; `snd_reloc_state_rebase` walks one state's table and adds the table base to every entry
  *     whose top bit is clear (`snd_reloc_state_entry` is the read side, `fn_800E7E94`..`7FBC` the per-offset
  *     installers).
- *   * the sound object `lbl_80697980` (0xE60 B): a vtable, the level table `levels[49]` at +0x0A, three
+ *   * the sound object `g_snd_obj` (0xE60 B): a vtable, the level table `levels[49]` at +0x0A, three
  *     level words at +0x7C, two floats at +0x88/+0x8C and the 49 72-byte reverb delay lines at +0x90.
- *     `fn_800E7ABC` is its constructor, `fn_800E7C34`/`dtor_800E5548` the line constructor/destructor.
+ *     `__ct__8SoundObjFv` is its constructor, `__ct__7SndLineFv`/`__dt__7SndLineFv` the line constructor/destructor.
  *     The reverb units themselves live in `snd_reverb_mgr` (`ReverbMgr`): three `ReverbFx` (0x3F4 B each)
  *     with a 1000-byte effect body, their `effects[3]` pointers at +0xBE0 and a pending-bit word at +0xBEC.
  *
@@ -43,10 +43,10 @@
  * `extern "C"` (main.cpp's header records the same convention).
  *
  * Residuals (measured with `python build/tmp/unitreport.py`, the report metric):
- *   * 11 functions are still unwritten (0 %): `fn_800E5720` (1608 B), `fn_800E6314` (728), `fn_800E6A58`
- *     (520), `fn_800E6818` (512), `fn_800E6D8C` (496), `fn_800E7078` (492), `fn_800E8B1C` (428),
- *     `fn_800E8888` (336), `fn_800E89F8` (292), `fn_800E6764` (180) and `fn_800E7EA4` (24 B, 66 %).
- *   * `fn_800E7EA4`/`fn_800E7EBC`/`fn_800E77DC`/`fn_800E6A18`/`fn_800E6FB8`/`fn_800E6FF8`/`fn_800E7038`
+ *   * 11 functions are still unwritten (0 %): `snd_voice_setup` (1608 B), `snd_voice_3d_update` (728), `snd_obj_play_pos_reset`
+ *     (520), `snd_obj_play_pos` (512), `snd_obj_play_regions` (496), `snd_obj_voice_limit` (492), `snd_voice_ring_mix` (428),
+ *     `snd_ai_dma_callback` (336), `snd_voice_upsample_mix` (292), `snd_obj_play_pan` (180) and `fn_800E7EA4` (24 B, 66 %).
+ *   * `fn_800E7EA4`/`fn_800E7EBC`/`snd_line_reverb_get`/`snd_line_cue_get`/`snd_line_wave_get`/`snd_line_sample_get`/`snd_line_region_get`
  *     (and `fn_800E4FB4`, solved by splitting its row at the `b`: the shape is a tail call into the next function) are the "materialise the state pointer, then a redundant branch" shape: retail emits
  *     `addi r3,r3,OFF` / `b` where ours folds `OFF` into the displacement (24-64 B, 66-93 %).  Neither
  *     `&block->state[i]`, `block->state + i`, a `for(;;) { ...; break; }`, a `while` nor a `do/while(0)`

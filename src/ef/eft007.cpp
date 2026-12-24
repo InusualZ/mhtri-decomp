@@ -8,8 +8,8 @@
  *   `fn_80103B60` (retail keeps the unfused compare forms; playbook 39).
  * NAMES. `eft007_set` and `eft007_set_vec` are the runtime dump's own names; `eft007_part_set` and
  *   `eft007_part_spawn` are GUESSes from their bodies; the map has only `fn_` stems for the rest.
- *   GUESS: `eft007_effect_ids`/`eft007_param_ids`/`eft007_colours` (map `lbl_8059DAA0`/`lbl_8059DAC8`/
- *   `lbl_8059DAF0`: the `res_eft_create` arguments by type, the RGBA colours `colour_index_0x08` selects).
+ *   GUESS: `eft007_effect_ids`/`eft007_param_ids`/`eft007_colours` (`0x8059DAA0`/`0x8059DAC8`/
+ *   `eft007_colours`: the `res_eft_create` arguments by type, the RGBA colours `colour_index_0x08` selects).
  * RESIDUALS. none in bytes: every row, `.data` and `.sdata2` match.  Ours names the three switch tables `@NNN` where
  *   retail names the `jumptable_8059DB00`/`DB50`/`DBA0` entries.  The per-type tables it reads
  *   (`eft009_joint_ids`, `eft009_part_effect_counts`, `eft009_part_joint_offsets`) are `ef/eft009.cpp`'s.
@@ -17,9 +17,8 @@
  *   `self` r30 and the loop cursor r29 as retail does; a per-loop `i` or `i` declared last swaps them.
  *   The `eft007` setters take the part index as `u8` and the enemy wrappers as `u32`: the narrowing at the call
  *   is retail's `clrlwi`.
- *   `get_camera_pos`/`get_camera_direction` are called through the out-pointer view (`void (VEC3*)`): the owner's
- *   by-value `VEC3 get_camera_pos()` grows the frame from 0x1C0 to 0x1F0.
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): get_camera_pos_c1 (no direct call compiles against the owner header).
+ *   `get_camera_pos` initialises a block-local `VEC3` (`VEC3 cam = get_camera_pos();`): the result is built in
+ *   place, where an assignment to a function-scope local copies a temporary and grows the frame from 0x1C0 to 0x1F0.
  */
 
 #include "ef/eft_rot_vec_copy.h" /* eft_rot_vec_copy (rule 2: the owner's header) */
@@ -38,7 +37,6 @@
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers */
 #include "ef/pRoot.h"
 #include "ef/eft007_types.h"
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 
 /* --- callees and pool constants the whole unit shares ------------------------------------------- */
 
@@ -55,16 +53,9 @@ extern "C" void eft_state_flags_set(void* self, u8 a, u8 b);
 struct _CP_VECTOR;
 
 /* get_now_areano / get_now_mapno / eftGetKeyAlpha / vec_to_mh_vec3 come from `unsplit/unknown.h` as
- * their real declarations (rule 9).  get_camera_pos / get_camera_direction are NOT converted: their map
- * names are no-argument manglings (`__Fv`) but every call site passes an out pointer, so the only
- * declaration that reproduces the target's codegen is the `extern "C"` map spelling - the real
- * `nw4r::math::VEC3 get_camera_pos()` (struct return, sret) grows the frame 0x1C0 -> 0x1F0 and drops the
- * unit's score, so it is left and reported (rule 9, no real name expressible without a score change).
- * move/setTevKColor are `MHchar` members whose owner (the canonical `pl.h` struct) does not carry them
+ * their real declarations (rule 9).  move/setTevKColor are `MHchar` members whose owner (the canonical `pl.h` struct) does not carry them
  * yet - left as the map spelling and reported. */
 #include "camera/camera.h" /* get_camera_pos (rule 2: the owner's header) */
-/* The call keeps the out-pointer view (`void (VEC3*)`) the target's frame needs: a cast call to the owner's by-value `get_camera_pos` is the same direct call to the map symbol. */
-#define get_camera_pos_c1 ((void (*)(nw4r::math::VEC3*))get_camera_pos)
 
 namespace nw4r {
 
@@ -230,7 +221,7 @@ struct _EFT_JOINT {
     /* +0x0C */ nw4r::math::MTX34 mtx;
     /* +0x3C */ nw4r::math::VEC3 offset;
 };
-/* size: 0x48 - lower bound (the block `fn_800F8B44` hands back is larger). */
+/* size: 0x48 - lower bound (the block `eft_res_blocks_get` hands back is larger). */
 
 /* The 0x48-byte emitter `eft_res_slot_get(0x48)` hands out. */
 struct _EFT_EMITTER {
@@ -548,7 +539,6 @@ extern "C" void fn_80103130(_EFT007* self)
     nw4r::math::VEC3 spare_a;
     nw4r::math::VEC3 spare_b;
     nw4r::math::VEC3 spare_c;
-    nw4r::math::_VEC3 cam;
     if (eft_res_spawn_gate_ck(self, 0) == 0) {
         self->flag_0x01 = 0;
         self->state_0x05++;
@@ -656,7 +646,7 @@ extern "C" void fn_80103130(_EFT007* self)
         change_color_eff(work->effects[0], &self->pos_0x18, color);
     }
     if ((u32)(self->type_0x02 - 13) <= 2) {
-        get_camera_pos_c1((nw4r::math::VEC3*)&cam);
+        nw4r::math::VEC3 cam = get_camera_pos();
         if (cam.y < model->field_0x064) {
             eft_res_models_spawn(self, work->effects, 1, work->count, 0);
         }

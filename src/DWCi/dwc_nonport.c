@@ -187,7 +187,7 @@ void DWCi_Np_CPUCopyFast(u8* dst, const u8* src, u32 len) {
 #pragma pop
 
 /* 0x8062FFD0 (0x24) / 0x8062FFF4 (0x25): the two lines the friend-code reporter prints, the value
- * as `%016lld` (the 64-bit pair `lbl_807957D8`/`0xDC` prints as two varargs registers). */
+ * as `%016lld` (the 64-bit pair `DWCi_consoleFriendCode`/`0xDC` prints as two varargs registers). */
 char DWCi_reportFriendCodeFormat[] = " get console friend code = %016lld\n";
 char DWCi_reportFriendCodeFailedFormat[] = " failed to get console friend code.\n";
 

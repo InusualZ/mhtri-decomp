@@ -36,7 +36,7 @@ s32 fn_80126098(struct _ENEMY_WORK* work);
 s32 fn_801260BC(struct _ENEMY_WORK* work);
 s32 fn_801260E0(struct _ENEMY_WORK* work);
 s32 em_hit_parts_get(struct _ENEMY_WORK* work);
-/* 0x80126278 - three arguments, from the call sites (`enemy/em018_prog.cpp`'s `fn_8019D9BC` sets all three):
+/* 0x80126278 - three arguments, from the call sites (`enemy/em018_prog.cpp`'s `em018_area_point_init` sets all three):
  * r3 the `_ENEMY_WORK`, r4 the 16-bit id, r5 the `VEC3*` fill target. */
 void em_data_point_get(struct _ENEMY_WORK* self, u16 id, nw4r::math::VEC3* out);
 void (*em_hook_get(struct _ENEMY_WORK* work, s32 index))(struct _ENEMY_WORK*);
@@ -103,7 +103,7 @@ void em_part_rec_reset(struct _ENEMY_WORK* self, u8 part);
 /* 0x80127D20 - installs the enemy data's alternate hit-part record `sel` for slot `slot`. */
 void em_part_rec_alt_set(struct _ENEMY_WORK* self, u8 part, u8 alt);
 
-/* 0x80129744 - r3 `self` only; the action band's release hook (`enemy/em009_act.cpp`'s `fn_80389E1C` calls it when
+/* 0x80129744 - r3 `self` only; the action band's release hook (`enemy/em009_act.cpp`'s `em009_act7_2` calls it when
  * its sub-state count reaches 4). */
 void em_hit_window_clear_all(struct _ENEMY_WORK* self);
 void em_owner_slot_set(struct _ENEMY_WORK* self, u8 a);
@@ -123,13 +123,13 @@ void em_action_finish_stand(struct _ENEMY_WORK* self);
 void em_action_finish_swim(struct _ENEMY_WORK* self);
 void em_hit_window_set_default(struct _ENEMY_WORK* self, u32 a, u32 b);
 /* 0x80128AEC - r3 the work record, r4/r5 two scalars it hands to the 0x80128A3C slot helper (`enemy/em025_prog.cpp`'s
- * `fn_801A9724` asks the area table for action 13's slot through it). */
+ * `em025_area_request` asks the area table for action 13's slot through it). */
 void fn_80128AEC(struct _ENEMY_WORK* self, u32 a, u32 b);
 /* 0x80128A14 - r3 the work record and the two scalars its body narrows; the state machines call it after
  * `em_mot_end_ck` reports the motion done. */
 void em_state_set(struct _ENEMY_WORK* self, u32 a, u32 b);
 /* 0x80126454 - `get_enemy_data(self)->extra->table_0x1C` indexed by `self->field_0x38a` in
- * 0x10-byte steps; the caller (`enemy/em008_prog.cpp`'s `fn_8015EFAC`) reads the f32 at +0x4. */
+ * 0x10-byte steps; the caller (`enemy/em008_prog.cpp`'s `em008_act2_20`) reads the f32 at +0x4. */
 f32* em_sight2_get(struct _ENEMY_WORK* self);
 void fn_80129864(struct _ENEMY_WORK* self);
 void fn_80129984(struct _ENEMY_WORK* self);

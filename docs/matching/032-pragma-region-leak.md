@@ -42,8 +42,8 @@ function that only needs a unit flag (idea 33).
 compile with the unfused `clrlwi`+`slwi`, and only `after_reset` gets the folded `rlwinm`.
 
 **Result.** Measured at the time in `src/main.cpp`: scoping `#pragma peephole off` around
-`fn_8003FEBC`/`fn_8003FF98` closed them (98.00 -> 99.82 and 99.02 -> 99.95), and moving the reset past two further
-functions flipped `fn_8004029C` 99.52 -> 100 and `fn_80040360` 99.47 -> 100. Unit 97.77 -> 99.25 %; matched 228 ->
+`fn_8003FEBC`/`fn_8003FF98` (now `frame_copy_display`) closed them (98.00 -> 99.82 and 99.02 -> 99.95), and moving the reset past two further
+functions flipped `fn_8004029C` (now `screen_aspect_get`) 99.52 -> 100 and `fn_80040360` 99.47 -> 100. Unit 97.77 -> 99.25 %; matched 228 ->
 234 across the campaign. The file's header comment records the current placement.
 
 **Demonstration.** `032-pragma-region-leak.cpp` (`ideas.py demo-check 32`) shows the region: a second function in

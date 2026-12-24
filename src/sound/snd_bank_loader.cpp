@@ -26,7 +26,7 @@
  *   snd_chunk_install (quest_snd), snd_stream_buffers_init (fn_800E46E8), snd_audio_init, snd_fx_hooks_set,
  *   snd_output_mode_set (snd_stream_reloc).
  * FLAGS. pl_weapon_se_bank_load takes a scoped `#pragma optimization_level 4`.
- * FLAGS. `snd_area_bank_load` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %).
+ * FLAGS. `snd_area_bank_load` takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * FLAGS. `fn_800F0F9C` takes a scoped `#pragma optimization_level 4` + `opt_loop_invariants off` (56.50 -> 59.25, size
  *   equal; level 4 alone 58.64, with `opt_common_subs off` added 55.58).
  * RESIDUALS. snd_area_bank_load: dump 03 `lwzx r34,r38,r36` then `add r34,r34,r40` reuses r34 for the table entry and the pointer (coloured r5);
@@ -50,8 +50,8 @@
  * SHAPES. `demo_bgm_ready_ck` declares `p`, `i`, `ready` and assigns them as statements in the order `ready`, `i`, `p`: that
  *            orders the three constant loads (`li r29,0`, `li r30,0`, then `li r31,demo_stream_slot`) as retail has them.
  * SHAPES. `snd_chunk_handle_get` reads the handle into an `s32` local (`s32 handle = ...chunk_handle[chunk]`), which extends it in its own register.
- * FLAGS. snd_player_banks_load takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
- * FLAGS. snd_area_env_bank_load takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
+ * FLAGS. snd_player_banks_load takes a scoped `#pragma optimization_level 4` (same size, row matches).
+ * FLAGS. snd_area_env_bank_load takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * FLAGS. snd_quest_bgm_set: scoped `#pragma optimization_level 4` (98.78 -> 100, size equal).
  * SHAPES. fn_800F06AC: `bank` is a `u16` holding the u8 bank index `p[1]` (it indexes the bank-name table).
  * SHAPES. pl_weapon_se_bank_load saves the previous chunk before advancing the current index and
@@ -162,7 +162,7 @@ typedef struct SndFlag3 {
  * declaration to - the lint counts them as the documented rule-2 gap).
  * --------------------------------------------------------------------------------------------- */
 
-/* The file loader (`sound/fn_800DCFEC.c`'s neighbour band).  Its 5th argument is the number of words
+/* The file loader (`sound/fn_800D7F54.cpp`'s neighbour band).  Its 5th argument is the number of words
  * it copies out of the 6th, which is why each call site declares `u32 args[n]` of that size. */
 void load_file_req(char* path, u32 dma, s32 size, u32 cb, s32 words, u32* args);
 

@@ -18,12 +18,7 @@ extern "C" {
 void sound_frame_entry(void);
 
 
-/* Merged 2026-09-24: a second lane formalized into this shared header.  Declarations it
- * needed that the first did not; a symbol both named keeps the first (verified) signature. */
-/* Reconcile 2026-09-25: the owner (`sound/fn_800D7F54.cpp:134`) declares this
- * `SeSlot* se_slot_req_pos(s32, s32, nw4r::math::VEC3*)`, so the `void*` here was a boundary artefact.
- * `sound/se.h` carries the owner's spelling - the two now agree and a consumer that includes both
- * no longer trips `(10505) illegal overloading` (no consumer reads the result). */
+/* The signature is the owner's (`sound/fn_800D7F54.cpp`); `sound/se.h` carries the same spelling. */
 struct SeSlot* se_slot_req_pos(s32 kind, s32 id, Vec3* pos);
 void fn_800DCF0C(s32 handle, Vec3* pos);
 void fn_800DA864(Vec3* pos);
@@ -32,16 +27,16 @@ void fn_800DA93C(Vec3* pos);
 void fn_800DA95C(Vec3* pos);
 void fn_800DCB18(s32 id, Vec3* pos);
 void fn_800DB608(u8 flag, Vec3* pos, u8 arg);
-/* Merged 2026-09-25 (ef/fn_80105314 batch): the two per-position sound requests the enemy-effect
+/* The two per-position sound requests the enemy-effect
  * dispatch (`fn_80105564`) tail-calls. */
 void fn_800DC60C(nw4r::math::VEC3* pos, u32 mode);
 void fn_800DB964(nw4r::math::VEC3* pos);
-/* Merged 2026-09-25 (ef/fn_80105314 batch): the per-position sound requests the enemy-effect
+/* The per-position sound requests the enemy-effect
  * state-0 handlers call. */
 void fn_800DC6D8(nw4r::math::VEC3* pos, u32 mode);
 void fn_800DB974(void* src, nw4r::math::VEC3* pos);
 
-/* Merged 2026-09-24: the per-material impact calls `ef/eft019.cpp`'s creation tail dispatches into. */
+/* The per-material impact calls `ef/eft019.cpp`'s creation tail dispatches into. */
 void fn_800DA8AC(Vec3* pos);
 void fn_800DA9A4(Vec3* pos);
 void fn_800DA9B4(Vec3* pos);
@@ -79,7 +74,7 @@ void se_req_frame_set_bank(struct _se_w* work, s32 a, u32 param, s32 d, s32 e);
 
 /* 0x800DCC24 - the SE request layer's entry the AI band arms with `(work, kind, flag)`; the owner
  * defines it `extern "C" void fn_800DCC24(_se_w*, s32, u8)` (`fn_800D7F54.cpp:1798`).  Added with
- * `ai/fn_802C474C.cpp` (docs/plan.md 6.5 rule 2). */
+ * `ai/ai_npc.cpp` (docs/plan.md 6.5 rule 2). */
 void fn_800DCC24(struct _se_w* work, s32 kind, u8 c);
 /* 0x800DBDD4 - the fixed-SE request the quest-result band's swap timer arms (`li r3,0x18` then
  * `fn_800F04FC`/`se_bank_req(0x18,0)`), so it takes no argument and is declared at C linkage like
@@ -111,13 +106,13 @@ void se_req_frame_set(_se_w* work, s32 a, s32 param, s32 d, s32 e);
 
 /* The SE request layer's own workhorse and code builder, defined by `sound/fn_800D7F54.cpp`.  The map
  * spells them mangled (`se_req_frame_set__FP5_se_wllll`, `SE_Code_Make__Flsls`), so a consumer calls the
- * real C++ declaration and the front-end mangles it back (docs/plan.md 6.5 rule 9).  Merged 2026-09-25
+ * real C++ declaration and the front-end mangles it back (docs/plan.md 6.5 rule 9).
  * for `Pl/fn_80241558.cpp`, whose whole body is 139 `se_req_frame_set` arming calls. */
 void se_req_frame_set(struct _se_w* work, s32 a, s32 param, s32 d, s32 e);
 s32 SE_Code_Make(s32 low_code, s16 low, s32 mid_code, s16 span);
 /* 0x800DB208 - the position-seated shell-SE request (`shell_se_req__FP5_se_wPQ34nw4r4math4VEC3UcUl`),
  * defined without `extern "C"` in `src/sound/fn_800D7F54.cpp`.  Added for
- * `enemy/fn_801BD6C0.cpp` (rule 2). */
+ * `enemy/em006_prog.cpp` (rule 2). */
 void shell_se_req(_se_w* work, nw4r::math::VEC3* pos, u8 id, u32 arg);
 /* 0x800DC8C0 - the electric-effect SE request (`em015_denki_eft_se_req__FP5_se_wPQ34nw4r4math4VEC3Uc`),
  * defined without `extern "C"` in `src/sound/fn_800D7F54.cpp:1766`.  Added with `ef/eft035.cpp`

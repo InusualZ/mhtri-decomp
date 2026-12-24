@@ -27,8 +27,8 @@ struct Node {
     /* +0x08 */ u8    pad_0x08[8];
 }; /* size: 0x10 */
 
-/* A 4-byte function-pointer slot.  The vtable layout is per class (lbl_80658290 has 27 slots,
- * lbl_80658358 has 18); every member is declared `void (*)(void)` so a call site casts to the exact
+/* A 4-byte function-pointer slot.  The vtable layout is per class (__vt__19HkbGuiPaneComponent has 27 slots,
+ * __vt__13HbmPaneLayout has 18); every member is declared `void (*)(void)` so a call site casts to the exact
  * shape it needs without inventing a fake type. */
 struct VTable {
     /* +0x00 */ void (*slot_00)(void); /* +0x04 */ void (*slot_04)(void);

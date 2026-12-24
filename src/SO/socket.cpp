@@ -24,19 +24,10 @@
  *   written `if (result == 0) { ...; result = SOiConclude(...); } return result;`; the local declaration order is
  *   load-bearing for the register allocation; the MEM2 / alignment checks are static inlines.
  * SHAPES. `SOInetNtoA` takes its address by value: every caller copies the word to a temporary and passes its address.
- * RESIDUALS. Register allocation only: `SOGetSockName` /
- *   `SOGetPeerName` (the `NETMemCpy` argument moves ordered `r4`, `r5`, `r3` in retail; three spellings of the
- *   copy measured identical), `RecvFrom`, `SendTo`,
- *   `RecvFrom` / `SendTo` (the parameters sit two / one
- *   registers lower than retail's r25-r30; a pairwise declaration-order search on `RecvFrom` measured identical).
  * SHAPES. `SOGetInterfaceOpt` stores `level`/`option` through `block->request` before taking the `request` pointer.
- *    `RecvFrom` names the argument record (`args = &block->args`), which is what makes retail address the
- *   peer-address bytes from it (`addi r21,r4,0x20`) and save from r21; its copy-back length is
- *   `from->len > address[0] ? (u32)address[0] : (u32)from->len` (u8 arms add a `clrlwi`).
- * RESIDUALS. mwcc-debugger dump, `SOGetPeerName`: regsim 4/4 callee-saved, 2/2 volatile (EXACT, colouring is not the
- *            cause); first divergence insn 32: retail `mr r4, r27` vs ours `mr r3, r28`
- * RESIDUALS. mwcc-debugger dump, `SOGetSockName`: regsim 4/4 callee-saved, 2/2 volatile (EXACT, colouring is not the
- *            cause); first divergence insn 32: retail `mr r4, r27` vs ours `mr r3, r28`
+ * SHAPES. `RecvFrom`/`SendTo` expand the alignment/MEM2 test in place, address the block through `IPCIOVector*` and
+ *   pick the bounce buffer with an if/else; `SOiNameRequest` copies through `SOiCopy` (memcpy's return) over a local
+ *   `addr` copy of the parameter (github.com/yannicksuter/mscharged-decomp @ b843f01 src/RVL_SDK/so/soBasic.c, CC0).
  */
 #include "SO/socket.h"
 #include "SO/soi.h"
@@ -105,25 +96,12 @@ typedef struct SORecvArgs {
     /* +0x20 */ u8 address[0x20];
 } SORecvArgs; /* size: 0x40 */
 
-typedef struct SORecvBlock {
-    /* +0x00 */ IPCIOVector vectors[3];
-    /* +0x18 */ u8 pad_0x18[0x08];
-    /* +0x20 */ SORecvArgs args;
-} SORecvBlock; /* size: 0x60 */
-
 typedef struct SOSendArgs {
     /* +0x00 */ s32 fd;
     /* +0x04 */ s32 flags;
     /* +0x08 */ s32 hasAddress;
     /* +0x0C */ u8 address[0x1C];
 } SOSendArgs; /* size: 0x28 */
-
-typedef struct SOSendBlock {
-    /* +0x00 */ IPCIOVector vectors[2];
-    /* +0x10 */ u8 pad_0x10[0x10];
-    /* +0x20 */ SOSendArgs args;
-    /* +0x48 */ u8 pad_0x48[0x18];
-} SOSendBlock; /* size: 0x60 */
 
 /* Non-zero when `p` is a MEM2 address (the IPC buffers must be). */
 static inline BOOL SOiIsMem2(u32 address) {
@@ -283,34 +261,43 @@ s32 SOConnect(s32 fd, SOSockAddrIn* address) {
     return SOiAddressRequest(fd, address, 4);
 }
 
+/* NETMemCpy with memcpy's return. */
+/* untyped: byte ranges */
+static inline void* SOiCopy(void* dst, const void* src, u32 size) {
+    return NETMemCpy(dst, src, size);
+}
+
 /* Reads a socket's own or peer address. */
 static inline s32 SOiNameRequest(s32 fd, SOSockAddrIn* address, s32 command) {
     s32 device;
-    u8* out;
-    SOIoctlBlock* block;
+    s32* args;
     s32 result;
     s32 size;
+    SOSockAddrIn* out;
+    SOSockAddrIn* addr = address;
 
     result = SOiPrepare(NULL, &device);
     if (result == 0) {
-        if (address == NULL || address->len > 8 || address->len < 8) {
-            result = -28;
-        } else {
-            size = (address->len + 0x3F) & ~0x1F;
-            block = (SOIoctlBlock*)SOiAlloc(12, size);
-            if (block == NULL) {
-                result = -49;
-            } else {
-                block->words[0] = fd;
-                out = block->payload;
-                NETMemCpy(out, address, address->len);
-                result = IOS_Ioctl(device, command, block, 4, out, address->len);
-                if (result >= 0) {
-                    NETMemCpy(address, out, out[0]);
-                }
-                SOiFree(12, block, size);
+        do {
+            if (addr == NULL || addr->len > 8 || addr->len < 8) {
+                result = -28;
+                break;
             }
-        }
+            size = (addr->len + 0x3F) & ~0x1F;
+            args = (s32*)SOiAlloc(12, size);
+            if (args == NULL) {
+                result = -49;
+                break;
+            }
+            args[0] = fd;
+            out = (SOSockAddrIn*)&((u8*)args)[32];
+            SOiCopy(&((u8*)args)[32], addr, addr->len);
+            result = IOS_Ioctl(device, command, args, 4, out, addr->len);
+            if (result >= 0) {
+                SOiCopy(addr, out, out->len);
+            }
+            SOiFree(12, args, size);
+        } while (0);
         result = SOiConclude(NULL, result);
     }
     return result;
@@ -499,36 +486,18 @@ u16 SOHtoNs(u16 port) {
     return port;
 }
 
-/* Non-zero when a caller buffer can be handed to IOS as is: 32-byte aligned, a multiple of 32 bytes, in MEM2. */
-static inline BOOL SOiIsAlignedBuffer(const u8* buffer, s32 length) {
-    return !((u32)buffer & 0x1F) && length % 32 == 0;
-}
-
-static inline BOOL SOiIsDirectBuffer(const u8* buffer, s32 length) {
-    BOOL direct = FALSE;
-    BOOL usable;
-    if (SOiIsAlignedBuffer(buffer, length)) {
-        usable = TRUE;
-        if (SOiIsBufferAddrCheck() && !SOiIsMem2((u32)buffer)) {
-            usable = FALSE;
-        }
-        if (usable) {
-            direct = TRUE;
-        }
-    }
-    return direct;
-}
-
 /* 0x80520670 (0x2B8): receives up to 32 KB, through a bounce buffer when `buffer` is not IPC-ready. */
 s32 RecvFrom(const char* function, s32 fd, u8* buffer, s32 length, s32 flags, SOSockAddrIn* from) {
-    s32 device;
-    s32 result;
+    BOOL canUseBuffer;
+    BOOL valid;
     BOOL direct;
-    s32 size;
-    SORecvBlock* block;
     u8* data;
+    s32 size;
+    IPCIOVector* vectors;
+    s32* args;
+    s32 result;
     u8* address;
-    SORecvArgs* args;
+    s32 device;
 
     if (length > 0x8000) {
         length = 0x8000;
@@ -541,32 +510,54 @@ s32 RecvFrom(const char* function, s32 fd, u8* buffer, s32 length, s32 flags, SO
             result = -28;
         } else {
             direct = TRUE;
-            if (length != 0 && !SOiIsDirectBuffer(buffer, length)) {
-                direct = FALSE;
+            if (length != 0) {
+                BOOL aligned = (canUseBuffer = FALSE);
+                if ((u32)buffer % 32 == 0 && length % 32 == 0) {
+                    aligned = TRUE;
+                }
+                if (aligned) {
+                    valid = TRUE;
+                    if (SOiIsBufferAddrCheck()) {
+                        BOOL inRange = ((u32)buffer & 0x1fffffff) >= 0x10000000 && ((u32)buffer & 0x1fffffff) < 0x18000000;
+                        if (!inRange) {
+                            valid = FALSE;
+                        }
+                    }
+                    if (valid) {
+                        canUseBuffer = TRUE;
+                    }
+                }
+                if (!canUseBuffer) {
+                    direct = FALSE;
+                }
             }
             size = ((from == NULL ? 0 : from->len) + 0x5F) & ~0x1F;
-            block = (SORecvBlock*)SOiAlloc(12, size);
-            data = !direct ? (u8*)SOiAlloc(13, (length + 0x1F) & ~0x1F) : buffer;
-            if (block == NULL || data == NULL) {
+            vectors = (IPCIOVector*)SOiAlloc(12, size);
+            if (direct == FALSE) {
+                data = (u8*)SOiAlloc(13, (length + 0x1F) & ~0x1F);
+            } else {
+                data = buffer;
+            }
+            if (vectors == NULL || data == NULL) {
                 result = -49;
             } else {
-                args = &block->args;
-                args->fd = fd;
-                args->flags = flags;
-                address = args->address;
-                block->vectors[0].base = args;
-                block->vectors[0].length = 8;
-                block->vectors[1].base = data;
-                block->vectors[1].length = length;
+                args = (s32*)&((u8*)vectors)[32];
+                address = &((u8*)args)[32];
+                args[0] = fd;
+                args[1] = flags;
+                vectors[0].base = args;
+                vectors[0].length = 8;
+                vectors[1].base = data;
+                vectors[1].length = length;
                 if (from == NULL) {
-                    block->vectors[2].base = NULL;
-                    block->vectors[2].length = 0;
-                    result = IOS_Ioctlv(device, 0xC, 1, 2, block->vectors);
+                    vectors[2].base = NULL;
+                    vectors[2].length = 0;
+                    result = IOS_Ioctlv(device, 0xC, 1, 2, vectors);
                 } else {
                     NETMemCpy(address, from, from->len);
-                    block->vectors[2].base = address;
-                    block->vectors[2].length = from->len;
-                    result = IOS_Ioctlv(device, 0xC, 1, 2, block->vectors);
+                    vectors[2].base = address;
+                    vectors[2].length = from->len;
+                    result = IOS_Ioctlv(device, 0xC, 1, 2, vectors);
                     if (result >= 0) {
                         NETMemCpy(from, address, from->len > address[0] ? (u32)address[0] : (u32)from->len);
                     }
@@ -578,7 +569,7 @@ s32 RecvFrom(const char* function, s32 fd, u8* buffer, s32 length, s32 flags, SO
             if (!direct) {
                 SOiFree(13, data, (length + 0x1F) & ~0x1F);
             }
-            SOiFree(12, block, size);
+            SOiFree(12, vectors, size);
         }
         result = SOiConclude(function, result);
     }
@@ -587,30 +578,55 @@ s32 RecvFrom(const char* function, s32 fd, u8* buffer, s32 length, s32 flags, SO
 
 /* 0x80520928 (0x22C): sends, through a bounce buffer when `buffer` is not IPC-ready. */
 s32 SendTo(const char* function, s32 fd, const u8* buffer, s32 length, s32 flags, const SOSockAddrIn* to) {
-    s32 device;
-    s32 result;
+    BOOL canUseBuffer;
     BOOL direct;
-    SOSendArgs* args;
-    SOSendBlock* block;
-    u8* data;
+    s32 result;
+    s32 device;
+    BOOL valid;
 
     result = SOiPrepare(function, &device);
     if (result == 0) {
+        u8* data;
+        IPCIOVector* vectors;
+        SOSendArgs* args;
+
         if (to != NULL && (to->len > 8 || to->len < 8)) {
             result = -28;
         } else if (length < 0 || (length > 0 && buffer == NULL)) {
             result = -28;
         } else {
             direct = TRUE;
-            if (length != 0 && !SOiIsDirectBuffer(buffer, length)) {
-                direct = FALSE;
+            if (length != 0) {
+                BOOL aligned = (canUseBuffer = FALSE);
+                if ((u32)buffer % 32 == 0 && length % 32 == 0) {
+                    aligned = TRUE;
+                }
+                if (aligned) {
+                    valid = TRUE;
+                    if (SOiIsBufferAddrCheck()) {
+                        BOOL inRange = ((u32)buffer & 0x1fffffff) >= 0x10000000 && ((u32)buffer & 0x1fffffff) < 0x18000000;
+                        if (!inRange) {
+                            valid = FALSE;
+                        }
+                    }
+                    if (valid) {
+                        canUseBuffer = TRUE;
+                    }
+                }
+                if (!canUseBuffer) {
+                    direct = FALSE;
+                }
             }
-            block = (SOSendBlock*)SOiAlloc(12, 0x60);
-            data = !direct ? (u8*)SOiAlloc(14, (length + 0x1F) & ~0x1F) : (u8*)buffer;
-            if (block == NULL || data == NULL) {
+            vectors = (IPCIOVector*)SOiAlloc(12, 0x60);
+            if (direct == FALSE) {
+                data = (u8*)SOiAlloc(14, (length + 0x1F) & ~0x1F);
+            } else {
+                data = (u8*)buffer;
+            }
+            if (vectors == NULL || data == NULL) {
                 result = -49;
             } else {
-                args = &block->args;
+                args = (SOSendArgs*)&((u8*)vectors)[32];
                 args->fd = fd;
                 args->flags = flags;
                 if (to == NULL) {
@@ -622,16 +638,16 @@ s32 SendTo(const char* function, s32 fd, const u8* buffer, s32 length, s32 flags
                 if (!direct) {
                     NETMemCpy(data, buffer, length);
                 }
-                block->vectors[0].base = data;
-                block->vectors[0].length = length;
-                block->vectors[1].base = args;
-                block->vectors[1].length = sizeof(SOSendArgs);
-                result = IOS_Ioctlv(device, 0xD, 2, 0, block->vectors);
+                vectors[0].base = data;
+                vectors[0].length = length;
+                vectors[1].base = args;
+                vectors[1].length = sizeof(SOSendArgs);
+                result = IOS_Ioctlv(device, 0xD, 2, 0, vectors);
             }
             if (!direct) {
                 SOiFree(14, data, (length + 0x1F) & ~0x1F);
             }
-            SOiFree(12, block, 0x60);
+            SOiFree(12, vectors, 0x60);
         }
         result = SOiConclude(function, result);
     }

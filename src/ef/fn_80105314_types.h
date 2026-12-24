@@ -25,7 +25,7 @@
  * it is not a second definition of that type - docs/plan.md 6.5 rule 1)
  * ------------------------------------------------------------------------------------------------- */
 
-/* The effect object the `eft002` / `fn_800FCED4` / `fn_80104BD0` families all drive.  Only the offsets
+/* The effect object the `eft002` / `fn_800FCED4` / `em_hit_eft_step` families all drive.  Only the offsets
  * this unit reads are named. size: 0x48 */
 struct _EFT013 {
     /* +0x00 */ u8 unused_0x00;

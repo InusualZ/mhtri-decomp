@@ -24,7 +24,7 @@
  *   `wpadCopyCurrentSample`, `wpadFilterButtons`, `wpadStoreSample`, `wpadGetAppType`, `wpadGetGameName`, `wpadSendWbcCommand`,
  *   `wpadSampleChanged`, `wpadSamplingFiber`, `wpadInitSequence`.  GUESS statics `wpadMoveHoldCount`/`wpadMoveDecayPeriod`
  *   (.sdata 0x807941A0/0x807941A8: the per-group hold and decay limits `wpadSampleChanged` compares the WPADCB counters
- *   in `moveCount`/`moveDecay` against).  `BTA_DmSendHciReset` (BTE/bta_dm_api.h; the map's `fn_8047DAC4`: it posts
+ *   in `moveCount`/`moveDecay` against).  `BTA_DmSendHciReset` (BTE/bta_dm_api.h; `0x8047DAC4`: it posts
  *   event 0x10C, whose bta_dm action-table slot 12 is `bta_dm_send_hci_reset`).  GUESS fields `WPADCB::used` (set when
  *   `wpadHidOpenCallback` opens the channel; the sampling fiber polls only used channels and `wpadAssignChannel` refuses
  *   a second board on channel 3) and `WPADCB::extStatusTimer` (the countdown the sampling fiber runs before it clears
@@ -77,7 +77,7 @@
  *   through `wpadGetStatus`.  The sampling fiber's started/running dispatch is `if (status != 3) { if (status == 2) ... }
  *   else ...` (a switch compares 2 first and branches over a `b end`).  The movement test is the inline `wpadMovedBy` returning
  *   `(diff > limit) ? TRUE : FALSE` as an `s32` (robojumper/sdk_2009-12-11 19e2ec48d61a source/wpad/WPAD.c
- *   `__wpadIsAnalogChanged`, no licence, owner-approved 2026-12-23).  The report parser picks the back sample with
+ *   `__wpadIsAnalogChanged`, no licence, owner-approved).  The report parser picks the back sample with
  *   `wpadSpareSample` (WPAD/wpad.h, `(u8)(index == 0)`); this file's own `wpadBackSample` spells the index
  *   `(u8)(index == 0 ? 1 : 0)`, which keeps the byte mask the original has here.  Register numbers follow the
  *   declarations (playbook idea 244): a second critical section takes its own block-local level
@@ -716,7 +716,7 @@ void wpadUpdateRadioSensitivity(s32 chan)
 
 /* TRUE (1) when the two readings differ by more than `limit`. */
 /* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WPAD.c __wpadIsAnalogChanged (no licence;
- * owner-approved 2026-12-23). */
+ * owner-approved). */
 static inline s32 wpadMovedBy(s32 a, s32 b, s32 limit)
 {
     s32 diff = a - b < 0 ? b - a : a - b;

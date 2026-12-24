@@ -26,7 +26,7 @@
  *   - MWCC aligns `__flush_cache` to 16 bytes on its own, which reproduces the target's 12-byte gap after
  *     `__init_hardware` (the split object spells it `gap_00_800065E4_init`); both `.init` sections are
  *     100 B and the relocation pairs are identical.
- * Residual: none - both functions are byte-identical to the target (objdiff 100.0 %, code and relocations).
+ * Residual: none - both functions are byte-identical to the target (code and relocations).
  *
  * Flags live in configure.py (`Runtime.PPCEABI.H` lib, Wii/1.3, cflags_runtime); asm bodies make them
  * irrelevant here.

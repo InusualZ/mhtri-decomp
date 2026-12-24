@@ -2,7 +2,7 @@
  * The quest result work (docs/plan.md 6.5 rule 1): the 0x438-byte `qResult` buffer `get_qResult_work` hands out
  * (`.bss` 0x8066A1E8, owned by `src/fn_8004CAD8.cpp`).  Three units used to carry their own prefix of it -
  * `quest/quest_entry.cpp` (`Q_ResultWork`), `menu/menu_result.cpp` (`QResultWork`) and
- * `lobby/fn_801F9CD4.cpp` (`LbChgQResult`); this is the one merged view, every named field at its offset.
+ * `lobby/lb_pane_ui.cpp` (`LbChgQResult`); this is the one merged view, every named field at its offset.
  */
 #ifndef MHTRI_QUEST_QUEST_RESULT_WORK_H
 #define MHTRI_QUEST_QUEST_RESULT_WORK_H
@@ -36,7 +36,7 @@ struct Q_QuestStat {
 
 /* The two 41-entry count runs the finished quest credits to the save block, the blocks
  * `quest_result_work_flush` clears, and the few bytes the result screen (`menu/menu_result.cpp`) and the
- * lobby colour-choice step (`lobby/fn_801F9CD4.cpp`) read.  Only those offsets are named. */
+ * lobby colour-choice step (`lobby/lb_pane_ui.cpp`) read.  Only those offsets are named. */
 struct Q_ResultWork {
     /* +0x000 */ u16 count_a[0x29];
     /* +0x052 */ u16 count_b[0x29];

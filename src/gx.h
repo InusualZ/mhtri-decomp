@@ -9,7 +9,7 @@
  * `_GXColor` because that is the type the mangled setters encode (`...8_GXColor`); the typedef `GXColor`
  * is the SDK's C spelling and what the draw units use.  Both are the same four bytes.  Consumers:
  * `ef/eft002.cpp`, `ef/eft007.cpp`, `ef/eft009.cpp` and `ef/fn_80114E34.cpp` carry private `_GXColor`
- * copies that move here in wave 2; `ef/ef_drawsmoothstripestrategy.cpp` and `main.cpp` use `GXColor`.
+ * copies that move here as their units are converted; `ef/ef_drawsmoothstripestrategy.cpp` and `main.cpp` use `GXColor`.
  */
 #ifndef MHTRI_GX_H
 #define MHTRI_GX_H

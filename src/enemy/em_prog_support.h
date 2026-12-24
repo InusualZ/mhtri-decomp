@@ -46,7 +46,7 @@ u32 note_pane_motion_frame_ck(NoteWork* self, u32 a, f32 frame, f32 range);
 void note_pane_anim_pair_enter(NoteWork* self, u8 a, u8 b);
 
 /* 0x80385C80 - the mode-1 twin of `note_pane_motion_frame_ck`: whether the motion passed the frame (GUESS name). */
-u32 note_pane_motion_frame_pass_ck(NoteWork* self, u32 a);
+u32 note_pane_motion_frame_pass_ck(NoteWork* self, u32 a, f32 frame, f32 range);
 
 /* 0x80385C98 - stores the quest NPC model's flag byte (GUESS name; the tail sets it to 90). */
 void qn_chr_flag_set(_QNPC_W* self, u8 flag);

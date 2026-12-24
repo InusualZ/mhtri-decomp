@@ -5,7 +5,7 @@
  * RANGE. .text 0x8046BA60..0x8046BBEC (5 functions in the map, 0x18C B).
  * FLAGS. the `OS` lib's `cflags_os`.
  * NAMES. file name GUESS (MetroTRK `mslsupp`); `__read_console` and `__access_file` (map rows renamed from fn_8046BA60 and
- *    fn_8046BB40) are GUESS (the MSL names of the console read hook and of the helper both file hooks share).
+ *    __access_file) are GUESS (the MSL names of the console read hook and of the helper both file hooks share).
  * EVIDENCE. dump names for the other three; every function calls `GetUseSerialIO` / `GetTRKConnected` /
  *    `TRKAccessFile`; the stream table of `ansi_files.c` stores the console hooks.
  * RESIDUALS. none known.

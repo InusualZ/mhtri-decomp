@@ -7,7 +7,7 @@
  * includes this header, and the band header `unsplit/DWCi.h` includes it too (that is how
  * `src/DWCi/gt2Socket.c`/`gt2Utility.c` and this unit itself see the data).  The data ranges
  * (`.sdata` 0x80794368..0x807943A0, `.sbss` 0x80795828..0x80795878, `.bss` 0x807625F0..0x80762C20)
- * were claimed by the data pass on 2026-09-28; nothing here is defined (playbook 29 - the bytes are
+ * are claimed by this unit; nothing here is defined (playbook 29 - the bytes are
  * the target object's).
  *
  * The five entry points the GameSpy interface calls are named from its call sites

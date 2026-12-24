@@ -32,7 +32,7 @@
 #include "enemy/fn_8012EC74.h"        /* get_em_chg_scale, get_joint_wmat_em */
 #include "enemy/fn_801251D0.h"        /* get_enemy_data */
 #include "enemy/em_flag_0x8AD_ck.h"
-#include "fn_8004CAD8.h"              /* setVector3, rotVecY, calcVecAng2, addVec3, vec3_dist_sq, getKeyData, ... */
+#include "fn_8004CAD8.h"              /* setVector3, rotVecY, calcVecAng2, __pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3, vec3_dist_sq, getKeyData, ... */
 #include "ef/eft_res.h"
 #include "ef/effect.h"                /* eft_state_flags_set */
 #include "ef/fn_800CDB2C.h"           /* ran_suu */

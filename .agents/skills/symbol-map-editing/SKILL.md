@@ -51,7 +51,7 @@ flood the context.
    scan and prints it after writing. **Use
    `--code-only` for any scripted rewrite.** The classification is load-bearing because a map name is also a
    *file* name whenever a unit is registered under a generated path, and the scan matches with `\b`, so `/`
-   and `.` are word boundaries: `#include "DWCi/fn_805113B0.h"` is reported as a reference to `fn_805113B0`.
+   and `.` are word boundaries: `#include "DWCi/gt2Message.h"` is reported as a reference to `DWCi_sendControlFrame`.
    Rewriting it corrupts the include - the file on disk keeps its name, and renaming a unit's *file* is a
    **registration move**, not a symbol rename - and only a build would notice. The degenerate case is real: a
    name can have **zero** code references and several path mentions, where a naive "rewrite every reference"

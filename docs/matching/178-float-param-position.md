@@ -26,6 +26,8 @@ camera_follow_wall_dist 94.74 -> 100 and camera_follow_wall_ck 76.00 -> 100; `co
 lobby/lb_pane_ui `lb_equip_icon_cell_draw` 88.89 -> 100: `draw_frame_rect_z(x, y, w, h, z, digit, color)`, with the depth before
 the two integer constants; its definition in hud/cockpit stays at 100.
 
+**More cases.** `Pl_chr_set_attr` 95.12 -> 100 %: a stale prototype in the caller's header had the float after two integers; the owner's order is `(.., blend, f32 start, loop, flags, rate)`.
+
 **Example.**
 
 ```

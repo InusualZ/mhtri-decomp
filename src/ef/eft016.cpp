@@ -40,7 +40,7 @@
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMdl (rule 2) */
 #include "g3d/g3d_resnode.h" /* nw4r::g3d::ResNode (rule 2) */
 #include "ef/eft_state_flags_set.h" /* eft_state_flags_set (rule 2: the owner's header) */
-#include "enemy/em_act_leap_ck.h" /* fn_8012E2D4 (rule 2: the owner's header) */
+#include "enemy/em_act_leap_ck.h" /* em_act_leap_ck (rule 2: the owner's header) */
 #include "enemy/em_status_ck.h" /* em_status_ck (rule 2: the owner's header) */
 #include "enemy/fn_80137614.h" /* fn_80137614 (rule 2: the owner's header) */
 #include "enemy/fn_80137648.h" /* fn_80137648 (rule 2: the owner's header) */

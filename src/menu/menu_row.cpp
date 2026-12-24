@@ -1,6 +1,6 @@
 /*
  * menu/menu_row.cpp - the menu's item-page row code: the note slots' cursor and draw steps, the 8-row `MenuRowData`
- *   table (`fn_8004EA24`'s; find/clear/empty count/reserve), the `MenuSlot::place_entries` help-record list (find,
+ *   table (`userdata_item_rows_get`'s; find/clear/empty count/reserve), the `MenuSlot::place_entries` help-record list (find,
  *   allocate, highlight draw) and the nine `PlaceRec` fillers 0x8034D124-0x8034D2B0, each storing its kind 1-9 at +0x00
  *   and its halfwords from +0x04.  C++; every definition is `extern "C"` (the map rows are plain names).
  * RANGE. .text 0x8034C1D0-0x8034D2B0 (27 functions, all written); extab, extabindex, .sdata2 0x8079B368-0x8079B3A8

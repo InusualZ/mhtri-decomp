@@ -7,7 +7,7 @@
  *    (0x8046EA90).
  * FLAGS. the `OS` lib's group with `cflags_base` (configure.py `cflags=`): every function start of the band is
  *    16-aligned (`-O4,p` default alignment), not the 4-byte packing `cflags_os` gives.
- * NAMES. the `__AX*` and `AX*` names are the map's; `__AXAllocInit` (0x8046E5C0, the map's `PatInterface_VTable`),
+ * NAMES. the `__AX*` and `AX*` names are the map's; `__AXAllocInit` (0x8046E5C0),
  *    `__AXPushFreeStack` (0x8046E720), `AXSetVoicePriority` (0x8046E9F0), `__AXStackHead`, `__AXStackTail`,
  *    `__AXCallbackStack` and the inline `__AXPopStackFromBottom` are GUESSes named from what the code does; the
  *    file name `AXAlloc.c` is a GUESS from the library's naming.

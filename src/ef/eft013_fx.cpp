@@ -26,7 +26,7 @@
  *   `se_req_pos_id54` / `se_req_pos_id84` / `se_req_pos_id83` / `se_req_pos_id49` (`sound/fn_800D7F54.cpp`),
  *   `eft_stage_spawn_flag` (`ef/eft_res.cpp`), `vec3_scale_in_place` (`fn_8004CAD8.cpp`), `RetireParticleAll`,
  *   `change_color_scale_eff`, `eft_water_state_ck` (`ef/effect.cpp`), `ai_npc_motion_step_ck` (`ai/ai_npc.cpp`).
- * RESIDUALS. Every row has a body; the rows short of 100 %:
+ * RESIDUALS. Every row has a body; the rows that do not match:
  *  - `fn_8010B198`: retail keeps the slot flag 1 and the search's trip count 2 in callee-saved registers and colours
  *    the type's tables r20-r23 where ours takes other registers (so ours saves from r21: `_savegpr_21`/`_restgpr_21`
  *    where retail calls `_savegpr_20`/`_restgpr_20`);
@@ -96,12 +96,12 @@
 #include "ef/eft019.h" /* eft019_set / eft019_set_vec (rule 2) */
 #include "ef/eft013_fx.h" /* eft013_set (this unit's own header) */
 #include "sound/fn_800DD1F0.h" /* mhchar_joint_mtx_get (rule 2) */
-#include "fn_8004CAD8.h" /* subVec3 (rule 2) */
+#include "fn_8004CAD8.h" /* __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3 (rule 2) */
 #include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
 #include "g3d/mtx34_inverse.h" /* mtx34_inverse (rule 2) */
 #include "enemy/fn_8012EC74.h" /* get_joint_wmat_em (rule 2) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
-#include "g3d/g3d_scnroot.h" /* VEC2_ctor (rule 2) */
+#include "g3d/g3d_scnroot.h" /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
 #include "ef/GameMode_ck.h" /* GameMode_ck (rule 2) */
 #include "ai/ai_npc_motion_step_ck.h" /* ai_npc_motion_step_ck (rule 2) */
 #include "ef/change_color_scale_eff.h" /* change_color_scale_eff (rule 2) */

@@ -40,7 +40,7 @@
  * Seam: the left edge 0x80040598 is **settled** - `sys_mem.cpp` ends there (its `throw()` extab group
  * ends 0x80006810 / 0x8001E588, exactly where this unit's two records start) and both the dump's name
  * list and the compiled object begin a function there.  The right edge 0x800408A8 is a function start
- * in the dump but probably *not* the translation-unit boundary: `fn_800408A8` calls both of this unit's
+ * in the dump but probably *not* the translation-unit boundary: `rso_overlay_boot` calls both of this unit's
  * loaders, reads/writes this unit's pool pointers and initialises `ck_sub_ovl_idx`'s byte array, and
  * the region 0x800408A8..0x80040FDC is still unowned.
  *
@@ -92,7 +92,7 @@ u32 rso_overlay_bss_end;
 
 /* The keyboard tail of the game's system interface block `system_w` lives in
  * `unsplit/unknown.h` (rule 1/2: the type and its declaration are shared with `main.cpp` and
- * `enemy/fn_8014A1BC.c`, and the symbol's module is undecided). */
+ * `enemy/em001_prog.cpp`, and the symbol's module is undecided). */
 /* Loads the object at `path` into `buffer`, registers it with the RSO runtime, and publishes the end of
  * its BSS as the top of the memory pool `mode` selects.  Returns the buffer, or NULL if the open or the
  * read failed. */

@@ -14,7 +14,7 @@ extern "C" {
 /* 0x800CF384 - `system_w` +0x27, the local player's index (a zero-extended byte load); `Pl/pl_master.cpp`,
  * `sound/fn_800D7F54.cpp`, `hud/move_work_update.cpp` and `main.cpp` read it. */
 s8 my_player_no(void);
-/* 0x800CF394 - the setter paired with it, declared `s8`: every consumer (`light/light.cpp`'s fn_802BEDE8/fn_802BEE3C)
+/* 0x800CF394 - the setter paired with it, declared `s8`: every consumer (`light/light.cpp`'s camera_work_ck_player/camera_kill_cut_start_split)
  * narrows its argument with `extsb`, which only a signed parameter emits; the map name is unmangled (C linkage). */
 void my_player_no_set(s8 value);
 u8  GameMode_ck(void);
@@ -25,7 +25,7 @@ void ef_move_state_dispatch(u8 mode);
 
 s32 load_file_direct(char* path, u32 dma, u32 size);
 s32 dvd_open_wait(const char* path, void* info);
-/* The task-table entry `ef/fn_80059550.cpp` reads (its own return view is `_GXTexObj*`). */
+/* The task-table entry `fn_80059550.cpp` reads (its own return view is `_GXTexObj*`). */
 u8* sys_tex_obj_get(s32 index);
 
 /* 0x800D0708 - `system_w`'s +0x7D3 byte, which the consumers compare against 1; the name comes from the call

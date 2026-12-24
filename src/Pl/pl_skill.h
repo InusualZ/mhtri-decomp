@@ -48,7 +48,7 @@ u16 pl_item_slot_find(struct _PLW* plw, u16 item);
 
 /* One 0x14C-byte player-object record (`pl_global->table`, one per player).  The first 11 bytes are
  * the record's 11 state slots (`pl_obj_ready_ck`/`fn_802693C4`/`player_move_start_ck` walk them); the rest
- * is 7 groups of 11 resource words each (`parts_mdl_release_all`/`fn_802688B0` step `group[k][part]`).
+ * is 7 groups of 11 resource words each (`parts_mdl_release_all`/`pl_part_model_bind` step `group[k][part]`).
  * size: 0x14C */
 struct _PLOBJ {
     /* +0x000 */ u8 state[11];
@@ -80,7 +80,7 @@ struct _PLOBJ {
 struct _PLWORK {
     /* +0x000 */ u8 active;
     /* +0x001 */ u8 unk001a[0x13C - 0x1];
-    /* +0x13C */ u8* model_0x13C;   /* the MHchar/actor model `fn_80223E54` moves */
+    /* +0x13C */ u8* model_0x13C;   /* the MHchar/actor model `pl_rig_weapon_kind_set` moves */
     /* +0x140 */ u8 unk140[0x267 - 0x140];
     /* +0x267 */ u8 busy;   /* `pl_players_ready_ck` counts the records whose byte is set */
     /* +0x268 */ u8 unk268[0xB20 - 0x268];
@@ -93,7 +93,7 @@ struct _PLGLOBAL {
     /* +0x000 */ u8 state;              /* the player-control state machine, 0..5 */
     /* +0x001 */ u8 unk001[0x3];
     /* +0x004 */ s32 count;              /* number of player records (`player_move_start__Fl`) */
-    /* +0x008 */ s32 ready;              /* how many players finished `fn_80267AA0`'s start-up */
+    /* +0x008 */ s32 ready;              /* how many players finished `pl_players_start_poll`'s start-up */
     /* +0x00C */ struct _PLWORK* objects;  /* `count` records */
     /* +0x010 */ struct _PLOBJ* table;    /* one record per player, `pl_obj_ready_ck`/`pl_skill` walk it */
     /* +0x014 */ u8 unk014[0x8];

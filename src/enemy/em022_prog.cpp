@@ -33,7 +33,6 @@
  *   the f1 load (`_c1` view) except in the two leaps, where retail leaves f1 holding the compared height.  The
  *   static initializer is a file-scope object whose inline constructor runs `VEC3::operator=(dst, VEC3(x, y, z)(&tmp, ..))`
  *   per vector, the temporaries declared in reverse; the vectors themselves are zero in `.data`/`.bss`.
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: eft_slot_marks_set_sync (no direct call compiles against the owner declaration (em_common)); anm_chr_result_rot_mul (no direct call compiles against the owner declaration (em001_prog)).
  */
 #include "types.h"
 #include "mh3_pad.h" /* the owner header (rule 2) */
@@ -84,11 +83,6 @@
 
 /* The lobby HUD's depth scale: a named constant, emitted ahead of the unit's pooled literals. */
 const f32 lsp_slide_depth_scale = 2.0f;
-
-/* `em_fall_start` and `em_ground_ck` through the signatures their bodies have: both read a float in f1 (the
- * shared declarations take none). */
-/* `em_approach_step` with the 16-bit angle and rate its body reads (the shared declaration says `s32`). */
-/* the user-data flag setter and destructor over this unit's `EmUserData` view. */
 
 /* The +0x3C `ShellSetFuncs` slot spelled without its trailing table argument (the table load is then emitted
  * last, in r6, as retail has it). */
@@ -200,11 +194,6 @@ struct Em022Zone {
     /* +0x1C */ f32 radius_0x1C;
 };
 Em022Zone em022_nest_zone = {1, nw4r::math::VEC3(15.6f, 242.7f, 427.5f), nw4r::math::VEC3(-1.4f, 242.7f, -165.5f), 400.0f};
-
-/* Callees whose owner prototypes differ from the spelling retail's call sites were compiled with (the float
- * listed before the trailing arguments, a third argument, a typed record): a cast call is the same direct call. */
-#define eft_slot_marks_set_sync_v ((void (*)(_ENEMY_DATA*, u8, u8))eft_slot_marks_set_sync)
-#define anm_chr_result_rot_mul_v ((void (*)(nw4r::g3d::ChrAnmResult*, nw4r::math::MTX33*))anm_chr_result_rot_mul)
 
 /* The unit's own entry points: the original file's definition order is not the address order, so the
  * callers below need these prototypes. */
@@ -336,7 +325,7 @@ void em_act_frame_ck(_ENEMY_WORK* self, u8 motion, u8 state) {
             _ENEMY_DATA* entry = (_ENEMY_DATA*)enemy_data_find(enemy_data_grp(self->team, kind),
                                                            self->field_0x46C);
             if (entry != NULL && entry->field_0x08 == 1) {
-                eft_slot_marks_set_sync_v(entry, 2, self->area_no);
+                eft_slot_marks_set_sync((struct EftSlot*)entry, 2, self->area_no);
             }
             break;
         }
@@ -4429,7 +4418,7 @@ void Em022UserData::CalcAnmItemEx(nw4r::g3d::ChrAnmResult* holder, nw4r::g3d::Re
         angles[1] = 0;
         cpSetRotMatrix((struct _CP_VECTOR*)angles, &mtx);
         nw4r::math::MTX34ToMTX33(&rot, &mtx);
-        anm_chr_result_rot_mul_v(holder, &rot);
+        anm_chr_result_rot_mul(holder, &rot);
     }
 }
 

@@ -2,7 +2,7 @@
 id: 48
 title: A C++ unit's unmangled map name is not a reason for `extern "C"`
 status: works
-problem: The unit is C++ (a `__FILE__` names a `.cpp`, or a callee is mangled) but the map spells its symbols unmangled (`fn_800CCCF8`), so a C++ definition emits a mangled name, objdiff pairs nothing and the unit reads 0 % with byte-perfect code.
+problem: The unit is C++ (a `__FILE__` names a `.cpp`, or a callee is mangled) but the map spells its symbols unmangled (`fn_800CCCF8` (now `Create__Q34nw4r2ef18EmitterFormBuilderFi`)), so a C++ definition emits a mangled name, objdiff pairs nothing and the unit reads 0 % with byte-perfect code.
 tags: [symbols]
 applies: []
 demo: 048-unmangled-name-not-extern-c.cpp

@@ -28,7 +28,7 @@ struct EftControl {
         /* +0x000 */ u32 field_0x00;
     };
     union {
-        /* +0x004 */ void* system_0x04;                              /* the nw4r::ef::EffectSystem fn_800D3C0C builds (eft_res.cpp's view) */
+        /* +0x004 */ void* system_0x04;                              /* the nw4r::ef::EffectSystem nw_res_ef_system_get builds (eft_res.cpp's view) */
         /* +0x004 */ void* effect_0x04;                              /* the active effect handle (effect.cpp's view) */
         /* +0x004 */ nw4r::ef::EffectSystem* effect_system_0x04;     /* the effect system it retires through (fn_800FD864_fx.cpp's view) */
         /* +0x004 */ s32 field_0x04;                                 /* eft019.cpp's view */

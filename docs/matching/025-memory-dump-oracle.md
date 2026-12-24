@@ -29,7 +29,7 @@ into `symbols.txt` through `symedit.py`).
 
 1. Query the dump by address for the name, signature and struct layout (`docs/memory-dump.md`, "Recipe").
 2. For a bulk answer without a Ghidra session use the **companion symbol map** (`DumpSymbols.zip` ->
-   `Dump_Loading85.raw.map`, 48 367 lines of `name [args] address flags`): a real name (`fn_800406AC` ->
+   `Dump_Loading85.raw.map`, 48 367 lines of `name [args] address flags`): a real name (`fn_800406AC` (now `CntSdRsoTerminate`) ->
    `CntSdRsoTerminate`), and **whether an address is a function at all**.
 3. Confirm with the code: the dump is **not** codegen evidence (idea 17), its annotations mix SDK names with Ghidra
    placeholders (`zz_<address>_` marks a genuinely unnamed function), and a `splits.txt` range taken from it still
@@ -37,7 +37,7 @@ into `symbols.txt` through `symedit.py`).
 
 **Result** (measured at the time). For `RSO/runtime` it named eight of the unit's nine functions
 (`LocateObject`, `RSOStaticLocateObject`, `RSOUnLocateObject`, `RSOLink`, `RSOUnLink`, `FindExportIndex`,
-`RSORelocate`, `RSORelocateSmallDataSection`; the ninth, `fn_804DA7E4`, is a `zz_` placeholder there too), and
+`RSORelocate`, `RSORelocateSmallDataSection`; the ninth, `fn_804DA7E4` (now `RSOIsImportSymbolResolvedAll`), is a `zz_` placeholder there too), and
 separately named the four 4-byte `RSONotify*` thunks just *before* the unit's range. It gave their signatures
 (`RSOLink(RSOModule*, RSOModule*, ...)` - the second argument is the *exporting* module, not a private "relocation
 table"), and its `RSOModule` layout confirmed every offset this project had derived by hand, with real field names.

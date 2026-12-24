@@ -17,8 +17,10 @@
  * FLAGS. SEQRunAudioFrame takes a scoped `#pragma opt_propagation off`.
  * RESIDUALS. `SEQRunAudioFrame` 0x804DD460: .sdata2 uses the same values at different offsets (target 65536,
  *    96, signed conversion bias, 1000000, 32000, unsigned conversion bias; ours 1000000, 65536, 96, 32000,
- *    unsigned conversion bias, signed conversion bias). `SEQSetState` 0x804DD870: track pointer r8 and VLQ byte r7
- *    where the target uses r7/r8; declaration order leaves it. Unit .text is 0x664 vs target 0x670.
+ *    unsigned conversion bias, signed conversion bias), which blocks the flip.
+ * SHAPES. `SEQReadVariableLength` is the pointer-walking `for` that ends past the quantity, and `SEQSetState`
+ *   indexes `&sequence->tracks[i]` inside the loop (github.com/Cenzo239/radiant-dawn-decomp @ e1413d0
+ *   lib/xd/libs/dolphin/src/seq/seq.c, CC0).
  * SHAPES. the track cursor lives in the track record and is re-read after every byte (a variable-length quantity
  *    reader expanded in place); `SEQHandleEvent` reads each message byte and advances the cursor as two
  *    statements (a post-increment `*track->cursor++` swaps the r3/r5 colouring). The tempo case loads the track's
@@ -80,16 +82,15 @@ static u8 MidiMessageLengthTable[128] = {
 static SEQSequence* SequenceList;
 static s32 SequencerInitialized;
 
-/* Reads a MIDI variable-length quantity at the cursor, leaving the cursor on its last byte. */
+/* Reads a MIDI variable-length quantity at the cursor and leaves the cursor past it. */
 static inline u32 SEQReadVariableLength(SEQTrack* track)
 {
-    u8 byte = *track->cursor;
-    u32 value = byte & 0x7F;
-    while (byte & 0x80) {
+    u32 value;
+
+    for (value = *track->cursor & 0x7F; *track->cursor & 0x80; value = (value << 7) + (*track->cursor & 0x7F)) {
         track->cursor++;
-        byte = *track->cursor;
-        value = (value << 7) + (byte & 0x7F);
     }
+    track->cursor++;
     return value;
 }
 
@@ -97,7 +98,6 @@ static inline u32 SEQReadVariableLength(SEQTrack* track)
 static inline void SEQSkipEvent(SEQTrack* track)
 {
     u32 length = SEQReadVariableLength(track);
-    track->cursor++;
     track->cursor += length;
 }
 
@@ -206,7 +206,7 @@ void SEQRunAudioFrame(void)
                             u32 microseconds;
                             f32 rate;
                             SEQReadVariableLength(track);
-                            microseconds = *++track->cursor;
+                            microseconds = *track->cursor;
                             microseconds = (microseconds << 8) + *++track->cursor;
                             microseconds = (microseconds << 8) + *++track->cursor;
                             track->cursor++;
@@ -234,7 +234,6 @@ void SEQRunAudioFrame(void)
                         break;
                     }
                     delay = SEQReadVariableLength(track);
-                    track->cursor++;
                     track->wait = delay << 16;
                 }
                 track->wait -= pulses;
@@ -254,19 +253,22 @@ void SEQRunAudioFrame(void)
 
 void SEQSetState(SEQSequence* sequence, u32 state)
 {
+    s32 i;
+
     switch (state) {
     case 1:
     case 2:
         if (sequence->state == 0) {
-            u32 delay;
-            BOOL level = OSDisableInterrupts();
-            SEQTrack* track = sequence->tracks;
-            s32 i;
-            for (i = 0; i < sequence->trackCount; i++, track++) {
+            BOOL level;
+
+            level = OSDisableInterrupts();
+            for (i = 0; i < sequence->trackCount; i++) {
+                SEQTrack* track = &sequence->tracks[i];
+                u32 delay;
+
                 track->cursor = track->start;
                 track->pulsesPerFrame = track->initialPulsesPerFrame;
                 delay = SEQReadVariableLength(track);
-                track->cursor++;
                 track->wait = delay << 16;
                 track->active = 1;
             }
@@ -277,11 +279,12 @@ void SEQSetState(SEQSequence* sequence, u32 state)
         break;
     case 0:
     case 3: {
-        s32 channel;
-        for (channel = 0; channel < 16; channel++) {
-            u8 message[3];
-            BOOL level = OSDisableInterrupts();
-            message[0] = channel | 0xB0;
+        BOOL level;
+        u8 message[3];
+
+        for (i = 0; i < 16; i++) {
+            level = OSDisableInterrupts();
+            message[0] = i | 0xB0;
             message[1] = 123;
             message[2] = 0;
             SYNMIDIInput(&sequence->synth, message);

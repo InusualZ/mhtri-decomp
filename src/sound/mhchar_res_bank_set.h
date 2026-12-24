@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* 0x800E3358 (0x250): assigns a resource file to the bank of the kind (0..5) at the index */
-void mhchar_res_bank_set(s32 kind, u8 index, nw4r::g3d::ResFile* file);
+void mhchar_res_bank_set(s32 kind, s32 index, nw4r::g3d::ResFile* file);
 
 #ifdef __cplusplus
 }

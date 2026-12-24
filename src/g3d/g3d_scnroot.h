@@ -91,7 +91,7 @@ public:
 #endif
 
 /* A fog record (`ScnRoot::mFog`'s elements, the record a fog handle names): the fields the SetGlbSettings fog pass and
- * the Fog accessor copies read and write (nw4r's FogData layout; +0x1A is what fog_set_range_adj_param stores).
+ * the Fog accessor copies read and write (nw4r's FogData layout; +0x1A is what SetFogRangeAdjParam__Q34nw4r3g3d3FogFUsUsRCQ34nw4r4math5MTX44 stores).
  * size: 0x30 */
 struct FogData {
     /* +0x00 */ u32 type;          /* GXFogType: 0 is off, bit 3 the orthographic variant */

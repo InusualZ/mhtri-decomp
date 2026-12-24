@@ -48,7 +48,7 @@ named from source at all: they are the residual, and the unit header should say 
 
 **Evidence** (dated 2026-09-2x). `main.cpp` (batch 3) declared its `.sdata2` constants (0x80795AA0-0x80795AD8) and
 its `.sdata` byte instead of redefining them, which let the remaining float rows in `main`, `fn_8003FEBC`,
-`fn_8003FF98` and `fn_8003FC64` be judged on their instructions rather than on a pool name. `Pl/pl_skill.cpp`
+`fn_8003FF98` (now `frame_copy_display`) and `fn_8003FC64` be judged on their instructions rather than on a pool name. `Pl/pl_skill.cpp`
 (batch 6): declaring its own constants `extern` and using them as load operands took five functions to 100 %,
 +0.072 pt for the unit, nothing worse.
 

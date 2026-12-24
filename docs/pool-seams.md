@@ -27,7 +27,7 @@ Linker: two TUs `fx: v*1.5f+2.5f` / `fy: v*1.5f+3.5f` (8 B `.sdata2` each) link 
 link to two copies of the `0x4330000080000000` magic (24 B with a float between). mwld never merges a pool.
 
 dtk side: a split object holds exactly the pool entries of the `.sdata2` range `splits.txt` claims for the unit;
-everything else stays an **undefined `lbl_8079xxxx`** relocation target. `ef/fn_80101DF4` (claims its run) has
+everything else stays an **undefined `lbl_8079xxxx`** relocation target. `ef/fn_80101DF4` (now `ef/em_effect_ctrl`) (claims its run) has
 `.sdata2` 8 B and 2 `.text` relocations into it; `hud/cockpit_quest` and `hud/fn_802EBED8` (run unclaimed) have no
 `.sdata2` and 103 / 125 relocations to undefined `lbl_8079xxxx`.
 
@@ -65,11 +65,11 @@ A literal address read by two registered units is not always one TU. Measured ca
 
 * **20 groups over 100 of 302 registered units**, 745 shared literal addresses; largest 17, 10, 8, 7, 6, 6, 6 units; 16
   groups are text-adjacent, 4 are **interleaved** (a registered unit lies inside the span and shares no literal: a TU's
-  `.text` is contiguous, so it is part of the fold too - `ai/fn_802D0DCC`, `Pl/pl_master`, `sound/fn_800DCFEC`, which
+  `.text` is contiguous, so it is part of the fold too - `ai/fn_802D0DCC`, `Pl/pl_master`, `sound/fn_800DCFEC` (now `sound/fn_800D7F54`), which
   have matched `.text`, and the three `Network` units of group 11, which do not).
 * Confidence: **high 4, medium 15, low 1** (133 / 584 / 28 shared literals). Medium is almost always "a coarse unit is in it".
 * **The model and the `.data` model disagree in exactly one group**: `Network/NetworkPeerMcs + NetworkSessionStable +
-  fn_803D3CE8 + network_shared_data` (28 shared literals, 1 first-use inversion, its `.data` claims interleave three other
+  fn_803D3CE8 (now `writeOp1__20NetworkSessionStableFUl`) + network_shared_data` (28 shared literals, 1 first-use inversion, its `.data` claims interleave three other
   units' `.data`). Everything else has a contiguous `.data` (or none claimed).
 * **The cockpit group reproduces** (group 10): `menu/fn_802E4978 + hud/cockpit_quest + hud/fn_802EBED8 + ef/eft035`,
   0x802E4978-0x802F5138, 18 shared literals (`.sdata2` and the `.sdata` strings `lbl_807927C0/C4`), text adjacent, first-use
@@ -78,7 +78,7 @@ A literal address read by two registered units is not always one TU. Measured ca
   `tudiscover at 802E4978` puts the TU start in `0x802E4978..0x802E5764` (`pooldup`: `1.0f` at `lbl_8079A8D8` then again at
   `lbl_8079A8FC`).
 * Other folds worth a lane: `Pl/fn_802430E8 .. Pl/pl_act_data` (8 units, high), `enemy/fn_801251D0 .. fn_80137604` (6,
-  high), the 17-unit `enemy/fn_80170600 .. fn_801A9540` chain (a coarse-unit chain: fold in pieces), `Pl/fn_802693C4 ..
+  high), the 17-unit `enemy/fn_80170600 .. fn_801A9540` (now `em025_leave`) (now `enemy/em012_prog`) chain (a coarse-unit chain: fold in pieces), `Pl/fn_802693C4 ..
   fn_8027D684` (idea 58's `0x8079A008` case; `Pl/pl_master` lies inside it).
 
 ## 4. What each tool says now

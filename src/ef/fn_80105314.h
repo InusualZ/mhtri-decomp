@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* The per-frame handler of the enemy-effect controller (state 0 of `eft009`'s dispatcher). */
-/* untyped: a caller-owned payload (the effect record the eft009/fn_80104BD0 dispatchers pass under their own views) */
+/* untyped: a caller-owned payload (the effect record the eft009/em_hit_eft_step dispatchers pass under their own views) */
 void eft_em_effects_move(void* self);
 
 /* `state_0x05++` and the destroy hook of the same controller. */

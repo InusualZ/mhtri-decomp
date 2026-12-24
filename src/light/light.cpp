@@ -17,7 +17,7 @@
  *   record views `LightSceneRoot`, `LightPlayerView`, `LightNpcView`.
  * FLAGS. light_em_slot_find_free takes a scoped `#pragma optimization_level 4`.
  * RESIDUALS. LightFlare(): `MHchar`'s implicit constructor constructs its +0x04 VEC3 before the explicit
- *   `mhchar_construct` (retail calls only that, which is MHchar's own constructor; request vec3-world#3).
+ *   `__ct__6MHcharFv` (retail calls only that, which is MHchar's own constructor; request vec3-world#3).
  * SHAPES. light_point_nearest_get indexes `dist[i]`, `index[i]` and `behind[i]` (explicit `dp++`/`ip++`/`bp++` walkers took the
  *   saved registers retail gives the strength-reduced ones, 98.3 -> 99.15); its remaining difference is the loop counter's
  *   register (retail r21, the lowest; ours r31).

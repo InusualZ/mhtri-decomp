@@ -12,7 +12,7 @@
  * NAMES. The file name is the TU's own `__FILE__` string (0x80593690).  The data names spell their contents (the
  *   assert/warning strings, the "REFF"/"REFT" tags).  Every function name is a GUESS (retail is a C++ class,
  *   nw4r::ef::Resource, whose method names the binary does not carry; the C spelling keeps the existing callers):
- *   GUESS (the singleton): `ef_resource_instance`, `ef_resource_construct`, `ef_resource_init`, `ef_resource_static_init`.
+ *   GUESS (the singleton): `ef_resource_instance`, `__ct__17EfResourceManagerFv`, `ef_resource_init`, `__sinit_\ef_resource_cpp`.
  *   GUESS (the relocation): `ef_resource_relocate_effect_project`, `ef_resource_relocate_emitter_tracks`,
  *   GUESS (the relocation): `ef_resource_relocate_texture_project`, `ef_resource_version` (the assert's `GetVersion()`).
  *   GUESS (per project): `ef_resource_project_num_emitters`, `ef_resource_project_num_textures`,

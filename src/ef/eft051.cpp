@@ -27,10 +27,10 @@
 #include "nw4r/math_types.h" /* mtx34_rotate_vec3 (rule 2) */
 #include "fn_8004CAD8.h" /* the vector helpers (rule 2) */
 #include "Pl/pl_hit_sphere.h" /* hit_point_sphr (rule 2) */
-#include "Pl/fn_80273B14.h" /* fn_802754C0 */
+#include "Pl/fn_80273B14.h" /* pl_act_hold_notify */
 #include "ef/eft_rot_vec_copy.h" /* eft_rot_vec_copy (rule 2) */
 #include "unsplit/ef_control.h" /* eft_control */
-#include "enemy/enemy_control.h" /* fn_80143174 */
+#include "enemy/enemy_control.h" /* __ct__Q34nw4r4math4VEC3FRC3Vec */
 #include "sound/fn_800D7F54.h" /* se_req_orb (rule 2) */
 #include "Pl/Pl_master_ck.h" /* Pl_master_ck, Pl_act_ck (rule 2) */
 #include "Pl/pl_skill.h" /* Pl_Skill_ck (rule 2) */

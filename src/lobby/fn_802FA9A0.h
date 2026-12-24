@@ -248,7 +248,7 @@ void lb_barter_hold_open(LbBarterWork* work);
 void lb_barter_refs_kind_build(LbBarterWork* work, u8 kind);
 void lb_barter_page_fill_kind(LbBarterWork* work, s16 page);
 
-/* The screen-filter effect's (type 0x24) four state steps `enemy/em_sub_state_prog.cpp`'s `fn_802FA964` dispatches
+/* The screen-filter effect's (type 0x24) four state steps `enemy/em_sub_state_prog.cpp`'s `eft036_dispatch` dispatches
  * to; the record is the effect instance (`_EFT`), the parameter keeps the caller's `_ENEMY_WORK` spelling. */
 void eft036_model_create(struct _ENEMY_WORK* work);
 void eft036_move(struct _ENEMY_WORK* work);

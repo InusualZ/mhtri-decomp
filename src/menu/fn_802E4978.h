@@ -1,7 +1,7 @@
 /*
  * menu/fn_802E4978.h - the records and outbound declarations of `hud/cockpit_quest.cpp`'s 0x802E4978 band, the
  *   in-game cockpit: `cockpit_work_init` builds one player's cockpit work in `cockpit_work` (2 entries, stride 0x194),
- *   `fn_802E4AD4`/`cockpit_split_init` pick the viewer, the rest drive the item bar, the quest text and the action prompt.  The
+ *   `cockpit_quest_init`/`cockpit_split_init` pick the viewer, the rest drive the item bar, the quest text and the action prompt.  The
  *   records are the band's views (`pl.h`'s `_PLW` has the fuller layout); the outbound block names the callees whose
  *   owner header cannot be included here, with the clash for each.
  */

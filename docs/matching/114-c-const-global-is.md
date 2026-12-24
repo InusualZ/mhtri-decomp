@@ -10,7 +10,7 @@ demo:
 
 # 114. A C const global is folded into a pool literal: declare it extern before the bodies and define it after them
 
-**Problem.** An SDK unit (`MTX/mtx.c`) mixes `nofralloc` asm functions that load constants by name (`lfs f0, sMtxOne(r0)`)
+**Problem.** An SDK unit (`MTX/mtx.c`) mixes `nofralloc` asm functions that load constants by name (`lfs f0, sMtxOne(r0)` (now `lbl_8079D278`))
 with C functions that need the same values. Defining `const f32 sMtxOne = 1.0f;` at the top of the file makes the C bodies
 fold the value into the compiler's own pool: the object gains six anonymous `@NNN` entries (`.sdata2` 0x34 bytes
 against the target's 0x20) while the named constants stay.

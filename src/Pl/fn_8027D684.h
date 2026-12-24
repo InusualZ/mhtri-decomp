@@ -74,7 +74,7 @@ typedef struct PlSlotRec {
     /* +0x0E */ u8 pad_0x0E[0xA];
 } PlSlotRec; /* size: 0x18 */
 
-/* The armour piece's level row `fn_8027E3F4` hands back (the 0x1C-byte row `fn_8027E354` indexes): the defence step
+/* The armour piece's level row `equip_armor_ex_rec_get` hands back (the 0x1C-byte row `equip_armor_ex_rec_find` indexes): the defence step
  * row and the last level of each defence stage.  size: 0x1C (the row stride) */
 typedef struct PlArmorLevelRec {
     /* +0x00 */ u8 pad_0x00[0x2];

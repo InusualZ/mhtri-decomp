@@ -2,7 +2,7 @@
 id: 177
 title: An out-pointer vector helper whose result lands in a temporary: call it through a view that returns the vector
 status: works
-problem: The stack slots of the helper results (subVec3/addVec3 outputs copied with copyVec3) are ordered differently from retail, shifting every addi rN,r1,X
+problem: The stack slots of the helper results (subVec3 (now `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3`)/addVec3 (now `__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3`) outputs copied with copyVec3 (now `__as__Q34nw4r4math4VEC3FRCQ34nw4r4math4VEC3`)) are ordered differently from retail, shifting every addi rN,r1,X
 tags: [source-shape, allocator]
 applies: []
 demo: 

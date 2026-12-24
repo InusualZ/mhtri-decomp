@@ -15,13 +15,13 @@
 #include "enemy/em_frames2_get.h" /* em_frames2_get (rule 2: the owner's header) */
 #include "enemy/em_part_rec_reset_all.h" /* em_part_rec_reset_all (rule 2: the owner's header) */
 #include "enemy/em_act_queued_arm.h" /* em_act_queued_arm (rule 2: the owner's header) */
-#include "enemy/em_act_request_now.h" /* fn_80128A30 (rule 2: the owner's header) */
+#include "enemy/em_act_request_now.h" /* em_act_request_now (rule 2: the owner's header) */
 #include "enemy/em_act_end.h" /* em_act_end (rule 2: the owner's header) */
 #include "enemy/em_status_set.h" /* em_status_set (rule 2: the owner's header) */
 #include "enemy/em_anger_clear.h" /* em_anger_clear (rule 2: the owner's header) */
 #include "enemy/em_stamina_reset.h" /* em_stamina_reset (rule 2: the owner's header) */
-#include "enemy/em_motion_timer_arm.h" /* fn_80131DB4 (rule 2: the owner's header) */
-#include "enemy/em_fx_flag_set.h" /* fn_80131DF4 (rule 2: the owner's header) */
+#include "enemy/em_motion_timer_arm.h" /* em_motion_timer_arm (rule 2: the owner's header) */
+#include "enemy/em_fx_flag_set.h" /* em_fx_flag_set (rule 2: the owner's header) */
 #include "enemy/em_max_hp_init.h" /* em_max_hp_init (rule 2: the owner's header) */
 #include "enemy/em_ailment_reset.h" /* em_ailment_reset (rule 2: the owner's header) */
 #include "enemy/em_state_refresh.h" /* em_state_refresh (rule 2: the owner's header) */

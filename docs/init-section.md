@@ -81,7 +81,7 @@ wrong; the other is now confirmed from three directions.
 `auto_07_8057C820_data.o` - the first word of the `.data` item at 0x805803EC, which `src/mh3_pad.cpp:143`
 declares as a `.data` pool entry - carries an `R_PPC_ADDR32` to 0x80004514. A grep for literals cannot see a
 relocation. Claiming the range without defining a symbol at that address fails the link with
-`undefined: 'lbl_80004514'` (measured, first attempt).
+`undefined: 'gTRKSystemResetVectorSlot'` (measured, first attempt).
 
 **The range is now owned as two units, both `Object(Matching, ...)`, both 100.00000 %:**
 

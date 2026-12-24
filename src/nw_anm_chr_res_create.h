@@ -1,5 +1,5 @@
 /* Leaf header (docs/plan.md 6.5 rule 2): the g3d object creators and the inline `FrameCtrl` setter copy that
- * `nw_resource.cpp` owns (the names are registry proposals of lane sound-mhchar).  C linkage. */
+ * `nw_resource.cpp` owns (the names are registry proposals).  C linkage. */
 #ifndef MHTRI_NW_ANM_CHR_RES_CREATE_H
 #define MHTRI_NW_ANM_CHR_RES_CREATE_H
 

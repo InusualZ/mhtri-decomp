@@ -25,7 +25,7 @@
  *   `hud_msg_step`, `hud_msg_update`, `hud_msg_open`, `hud_msg_draw`, `hud_msg_push`, `hud_msg_push_two_line`,
  *   `hud_item_msg_push`, `hud_msg_sub_set`, `hud_msg_shown_id_get`, `hud_msg_work`) and `eft_area_se_req`; the data
  *   `eft052_hold_frame_sprites`, `eft052_hold_row_sprites`, `eft052_hold_arrow_sprites`.
- * FLAGS. `eft052_box_list_draw` takes a scoped `#pragma opt_common_subs off` (same size, row at 100 %).
+ * FLAGS. `eft052_box_list_draw` takes a scoped `#pragma opt_common_subs off` (same size, row matches).
  * SHAPES. Both push functions return a signed byte, including -1 for failure. Keeping the item
  *   result as s8 preserves the four mr instructions. The cockpit stores r3 directly and sign-extends
  *   the id before calling hud_msg_sub_set.
@@ -33,7 +33,7 @@
  *   indexes the row sprites (`table[i]`, no stepped pointer) and declares `enabled` before `picked` (retail's load order and registers).
  * SHAPES. `hud_msg_step` reads `hud_msg_work` in case 2 (a block-local, so retail's late `lwz` stays after the timer test), steps the speed with `*= -1.0f`
  *   and narrows the new y into an `s16` local `yi` before the stop test (retail loads the stop row after the `fctiwz` result).
- * SHAPES. `eft052_item_half_get` shifts the loaded field in a separate `value >>= 1` statement (row 100 %).
+ * SHAPES. `eft052_item_half_get` shifts the loaded field in a separate `value >>= 1` statement (row matches).
  * RESIDUALS. Every row is written. Partial rows include:
  *  - `eft052_place`: the register colouring only (regsim EXACT: retail's `table` is r26 and the loop counter r27, ours r27/r29);
  *  - `hud_msg_update`: retail steps its first queue walk by 8 bytes (`queue += 2`, kept as written).
@@ -84,7 +84,7 @@
 #include "font/flfnt.h"                  /* flfntStrLen / font_set_size / font_flush */
 #include "main.h"                        /* get_ScreenSize */
 #include "hud/note_text_max_len.h"       /* note_text_max_len and the note line printers */
-#include "lobby/fn_801E0ADC.h"           /* fn_801E72F4 */
+#include "lobby/fn_801E0ADC.h"           /* item_price_get */
 #include "sound/fn_800EF7D8.h"           /* se_slot_req */
 #include "ef/system_core.h"              /* work_mem_alloc */
 #include "sound/fn_800D7F54.h"           /* sysSE_req / shell_se_req */

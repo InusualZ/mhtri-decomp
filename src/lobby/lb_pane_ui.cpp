@@ -24,7 +24,7 @@
  *   `lb_my_set_*`, `lb_gun_set_*`, `lb_color_*`, `lb_dye_*`, `lb_model_pane_*`, `lb_set_pane_draw`, `lb_count_box_draw`,
  *   `lb_cursor_box_step`, `lb_progress_rewards_check`, `lobby_scene_setup_step`, `lb_digit_pane_value`,
  *   `lb_list_pane_init`, `lb_list_pane_pos_set`, `lb_page_walk_head`, `lb_pane_draw`) and every named `.data`/`.sdata`
- *   table.  Foreign callees named through the registry (lane lobby-pane-ui) are GUESS names too.
+ *   table.  Foreign callees named through the registry are GUESS names too.
  * SHAPES. lb_pane_draw pairs the owner change byte with a u8 zero to retain clrlwi on the guide argument.
  * SHAPES. lb_box_top_draw indexes both row tables directly. An explicit submenu pointer swaps r29 and r30 with the index.
  * SHAPES. `draw_frame_rect_z` takes `z` before `alpha` and `color` (same registers, `f1`/`r7`/`r8`): the call then loads the float before
@@ -144,7 +144,6 @@
  * SHAPES. lb_entry_pane_menu_step: the sort loop's row count goes through a `u16 next` local before `j = next + i`
  *   (retail's `add` operand order); the set's three ids are `if (ids[n] == 0xFFFF) id = -1; else id = ids[n];` (retail's
  *   `li` follows the compare).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lb_choice_draw_c1 (no direct call compiles against the owner header); lb_help_num_put_c1 (direct call regresses 2 function(s), first lb_box_grid_draw 95.65 -> 95.47).
  */
 #include "types.h"
 #include "id_value.h"
@@ -265,7 +264,7 @@ typedef struct LbDigitPane {
     /* +0x08 */ u16 flags_0x08;         /* bit 0x100 / 0x200 arm the two blink timers */
     /* +0x0A */ s16 digit_ones_0x0A;
     /* +0x0C */ s16 digit_tens_0x0C;
-    /* +0x0E */ s16 anim_0x0E;          /* the value `fn_801EC804` animates */
+    /* +0x0E */ s16 anim_0x0E;          /* the value `lb_anim_count_step` animates */
     /* +0x10 */ s16 timer_0x10;
     /* +0x12 */ s16 blink_a_0x12;       /* -1 when idle, ticks 0..6 */
     /* +0x14 */ s16 blink_b_0x14;
@@ -368,7 +367,7 @@ typedef struct LbMenuPanel {
     /* +0x0E */ s16 stage_0x0E;        /* the stage id the row selects */
 } LbMenuPanel; /* size: 0x10 (the extent this range reads) */
 
-/* One 0xC-byte equipment record (the `equip_record_copy`/`fn_8004BD58` copy unit and `Gunner_opt_ok_ck`'s
+/* One 0xC-byte equipment record (the `equip_record_copy`/`item_slots_store` copy unit and `Gunner_opt_ok_ck`'s
  * argument).  Only the kind byte is read here. */
 typedef struct LbEquipRec {
     /* +0x00 */ u8 kind_0x00;
@@ -3833,6 +3832,7 @@ extern u8* lobby_world_block;
 s32 lb_list_row_draw(s32 text, s32 flag, s16* pos, s32 color, u8 mode);
 }
 }  // namespace lb_chg
+#include "lobby/lb_list_init.h" /* lb_choice_draw, lb_help_num_put (rule 2: the owner's header) */
 #include "unsplit/lobby.h"
 #include "hud/spr_data.h"
 /* C++-linkage callees of this section that `unsplit/lobby.h` does not declare: they stay at global scope (their manglings are made there). */
@@ -3845,11 +3845,6 @@ namespace s_801F3294 {
 #define LOBBY_VIEW_IN_NAMESPACE 1
 #include "lobby/lb_pane_ui.h"
 
-/* The owner's views of two `lobby/fn_80212810.cpp` entries that `unsplit/lobby.h`, which this band includes, declares
- * differently: `lb_choice_draw` takes six arguments (`lobby/lb_panel_msg_draw.h`), `lb_help_num_put` a word value
- * (`lobby/lb_list_init.h`). */
-#define lb_choice_draw_c1 ((void (*)(u8*, u16, const u16*, const u16*, u16, u8))lb_choice_draw)
-#define lb_help_num_put_c1 ((s32 (*)(s32, s32, s32))lb_help_num_put)
 
 /* The colour pane `lb_color_pane_init` seeds and `lb_color_pane_step` drives: the step, the done code, the inner (0)
  * or hair (1) mode, the changed flag, the grid cursor and its extent, the free cursor, the three colour words (the
@@ -3863,7 +3858,7 @@ typedef struct LbColorPane {
     /* +0x06 */ s16 row_0x06;
     /* +0x08 */ s16 widest_0x08;        /* `fn_801F353C`'s out_max over the row widths */
     /* +0x0A */ s16 rows_0x0A;          /* its out_count */
-    /* +0x0C */ s16 anim_0x0C;          /* the value `fn_801EC804` animates */
+    /* +0x0C */ s16 anim_0x0C;          /* the value `lb_anim_count_step` animates */
     /* +0x0E */ s16 cursor_x_0x0E;      /* the free colour cursor */
     /* +0x10 */ s16 cursor_y_0x10;
     /* +0x12 */ u8 unused_0x12[2];
@@ -5989,7 +5984,7 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
             case 2:
                 lb_panel_yes_no_draw(0x1893, digits->stepper_0x04);
                 if (slot->id != 0) {
-                    lb_help_num_put_c1(0x1878, 0x36, digits->pick_count_0x18 * eft052_item_value_get(slot->id));
+                    lb_help_num_put(0x1878, 0x36, digits->pick_count_0x18 * eft052_item_value_get(slot->id));
                 }
                 break;
             }
@@ -6378,7 +6373,7 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
         if (picked != -1 && sorting == 0) {
             rec = &((::LbItemDb*)lobby_world_block)->equip_0x0E00[picked];
             get_lsp_data(0x1AE0, &pos);
-            lb_equip_cell_draw(0x1AE0, (::_EQUIP*)rec, self->slot_kind_0x016 == 4 ? 2 : 0, self->slot_kind_0x016);
+            lb_equip_cell_draw(0x1AE0, (::_EQUIP*)rec, self->slot_kind_0x016 == 4 ? 2 : 0);
             font_flush();
         }
         frame = -(active == 0) & 3;
@@ -6461,7 +6456,7 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
         get_lsp_data(0x1968, &pos);
         switch (self->sort_step_0x023) {
         case 1:
-            lb_choice_draw_c1((u8*)&self->sort_lists_0x0CC[0], 0x1968, lb_sort_menu_frame, lb_sort_menu_rows, 0, 0);
+            lb_choice_draw(&self->sort_lists_0x0CC[0], 0x1968, lb_sort_menu_frame, lb_sort_menu_rows, 0, 0);
             draw_sprite_idx(0x196B, &pos);
             help = 0xEA;
             break;
@@ -6757,9 +6752,9 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
                     lb_panel_yes_no_draw(0x1893, self->stepper_0x004);
                     if (picked != -1) {
                         if (equip_deco_count((::_EQUIP*)rec) > 0) {
-                            lb_help_num_put_c1(0x1878, 0xDE, equip_sell_price_get((::_EQUIP*)rec));
+                            lb_help_num_put(0x1878, 0xDE, equip_sell_price_get((::_EQUIP*)rec));
                         } else {
-                            lb_help_num_put_c1(0x1878, 0x36, equip_sell_price_get((::_EQUIP*)rec));
+                            lb_help_num_put(0x1878, 0x36, equip_sell_price_get((::_EQUIP*)rec));
                         }
                     }
                     break;

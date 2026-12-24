@@ -49,7 +49,7 @@
  *            inlined body's end like retail's single exit (idea 219); `slot` is declared first and the first loop steps `row++, i++`.
  * SHAPES. `lb_barter_refs_kind_build` walks the first table through its own pointer `src_a` (declared after
  *            `src`), the plan's extra named local.
- * FLAGS. lb_barter_entry_flags takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
+ * FLAGS. lb_barter_entry_flags takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * SHAPES. lb_kujira_day_step: `i` is an `s16` (counts 0..2 against a bit mask; an `s32` measures 98.04 %).
  * FLAGS. eft036_move uses optimization_level 4 on the promoted byte switch to emit cmplwi 1 and
  *   cmpwi 2. At level 3 the signed switch adds eight bytes, and casting to u32 gives cmplwi 2.
@@ -511,7 +511,7 @@ void lb_progress_unlock(s32 id) {
         break;
     case 0xA2:
         userdata_online_first_set();
-        ((s32 (*)(LbBlockView*))lobby_net_profile_part1_send)(lobby_world_block);
+        lobby_net_profile_part1_send(lobby_world_block);
         break;
     case 0x3D:
         memset(lobby_world_block->kitchen_pairs_0x525C, 0, 0x14);

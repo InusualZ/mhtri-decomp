@@ -15,7 +15,7 @@
 extern "C" {
 #endif
 
-/* The 0x10-byte row record `fn_8004EA24` hands back, indexed by the scroll cursor: the item/equipment
+/* The 0x10-byte row record `userdata_item_rows_get` hands back, indexed by the scroll cursor: the item/equipment
  * fields the page-0 detail panel renders.  Its +0 word is the kind the panel switches on, and the
  * pair at +0x04/+0x06 is passed to `GetEquipName` (a `u16` read of +0x04 narrows to the `u8` it takes). */
 typedef struct MenuRowData {

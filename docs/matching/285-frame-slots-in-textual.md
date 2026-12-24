@@ -12,7 +12,7 @@ related: [249, 105]
 # 285. Frame slots in textual order: a vector helper retail calls with a hidden result pointer is a by-value callee whose results are temporaries
 
 **Problem.** `addi r3,r1,0x3c` where retail has `addi r3,r1,0x18`: the per-case `VEC3` temporaries of a switch
-(`t0`..`t8`, the results of `addVec3`/`subVec3`/`vec3_scale`) and the temporaries of two by-value
+(`t0`..`t8`, the results of `addVec3` (now `__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3`)/`subVec3` (now `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3`)/`vec3_scale`) and the temporaries of two by-value
 `get_worldworld_pos` calls sit in the wrong frame slots. Retail's nine slots descend in exact textual order of
 the expressions that create them, with the two call temporaries in the middle.
 
@@ -26,7 +26,7 @@ constructor under `-inline noauto`). A named `VEC3 w = f();` is not an option ei
 temporary into `w` (six loads/stores) instead of returning into it, and so does a `static inline` by-value helper.
 
 **How to work it.** Call the helpers through a by-value view whose arguments are the inputs only, and use the
-result's address in place: `copyVec3(&dst, &addVec3_byval(&self->pos, &subVec3_byval(&there, &here)))` with
+result's address in place: `copyVec3(&dst, &addVec3_byval(&self->pos, &subVec3_byval(&there, &here)))` (now `__as__Q34nw4r4math4VEC3FRCQ34nw4r4math4VEC3`) with
 `#define addVec3_byval ((nw4r::math::VEC3 (*)(nw4r::math::VEC3*, nw4r::math::VEC3*))addVec3)`. Nested calls put
 the outer result above the inner one (the outer temporary is created first), which is retail's order too. Keep
 the owner's out-pointer declaration; the view is this unit's spelling (rule 2 is untouched: the symbol is still

@@ -36,7 +36,7 @@
 #include "nw4r/math.h"
 #include "pl.h"              /* the Pl module header; pulls in `ef.h`'s `ef_fabsf` */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
-#include "fn_8004CAD8.h"    /* subVec3 / PSVECSubtract / addVec3 / vec3_scale / vec3_distance and the rest (rule 2) */
+#include "fn_8004CAD8.h"    /* __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3 / PSVECSubtract / __pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3 / vec3_scale / vec3_distance and the rest (rule 2) */
 #include "ef/fn_800AEE48.h"  /* `vec3_sub_assign` (rule 2) */
 #include "Pl/fn_80288CEC.h" /* `PlBox`, shared with `Pl/pl_motion.cpp` and `Pl/pl_coll.cpp` (rule 1) */
 #include "Pl/fn_8028F66C.h"  /* `PlBox` (rule 1) */

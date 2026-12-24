@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `em_static_data_latch`, which `enemy/em_motion_update` owns (the name is a registry proposal of lane
+/* Leaf header (docs/plan.md 6.5 rule 2): `em_static_data_latch`, which `enemy/em_motion_update` owns (the name is a registry proposal
  * enemy-control; the map row is renamed when it lands).  C linkage. */
 #ifndef MHTRI_ENEMY_EM_STATIC_DATA_LATCH_H
 #define MHTRI_ENEMY_EM_STATIC_DATA_LATCH_H

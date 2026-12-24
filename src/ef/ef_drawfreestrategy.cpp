@@ -47,8 +47,8 @@
 #include "nw4r/mtx34_mult_vec3.h" /* mtx34_mult_vec3 (rule 2) */
 #include "ef/ef_particle.h"
 #include "ef/ef_particlemanager.h"
-#include "ef/ef_drawstripestrategy.h" /* ef_draw_info_view_mtx/fn_800B54B4 (rule 2) */
-#include "g3d/g3d_calcview.h" /* fn_800710BC (rule 2) */
+#include "ef/ef_drawstripestrategy.h" /* ef_draw_info_view_mtx/ef_particle_get_rotate (rule 2) */
+#include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
 #include "g3d/g3d_draw.h" /* mtx34_set (rule 2) */
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers */
 

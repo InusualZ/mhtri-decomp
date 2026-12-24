@@ -9,7 +9,7 @@
  * NAMES. map names; GUESS: `OSShutdownSystem` (shuts down to standby or launches the menu on the idle-mode setting),
  *    `OSReturnToDataManager` (names the "OSReturnToDataManager()" failure text), `__OSDoHotReset` (the hot-reset tail
  *    `OSRestart` and the menu launchers share), `__OSGetDiscState` (the 1/2/3 disc state the state-flags record keeps; it has no
- *    caller in the DOL's OS core but `fn_804D7A80`), `BootDol` (0x80795380: the DOL offset `OSRestart` hands `__OSReboot`).
+ *    caller in the DOL's OS core but `OSLaunchTitleWithArgs`), `BootDol` (0x80795380: the DOL offset `OSRestart` hands `__OSReboot`).
  * RESIDUALS. .text: `OSReturnToSetting` and `OSSetBootDol` have no caller and the linker strips them, so the object's
  *    .text is 0xBC longer than the claim and `flipcheck` reads NOT READY on .text; the linked DOL is byte-identical.
  *    Their bodies are GUESSES beyond the string order: only their pooled texts survive in the DOL (the seven settings

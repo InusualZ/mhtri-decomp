@@ -28,7 +28,7 @@ re-measure *every* function of the unit after the merge, because the unit's per-
 probe's - is what gets recorded (`mt.py diff -u <unit> <symbol>`, `symdiff.py -u <unit>`).
 
 **Result** (measured at the time). Merging the seven RSO reconstructions moved one function *up*
-(`fn_804DABF0` 99.29 in the probe, 99.36 in-unit) and left the five byte-identical ones at 100 %.
+(`fn_804DABF0` (now `RSORelocateSmallDataSection`) 99.29 in the probe, 99.36 in-unit) and left the five byte-identical ones at 100 %.
 
 **When NOT to apply.** A probe is still the right tool to *find* a shape (`tools/flags/tryvar.py`,
 `shapesearch.py`); this idea is about the step after. If the merged unit is worse than its probes and the cause

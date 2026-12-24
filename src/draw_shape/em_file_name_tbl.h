@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `em_file_name_tbl`, which `draw_shape` owns (the name is a registry proposal of lane
+/* Leaf header (docs/plan.md 6.5 rule 2): `em_file_name_tbl`, which `draw_shape` owns (the name is a registry proposal
  * enemy-control; the map row is renamed when it lands).  C linkage. */
 #ifndef MHTRI_DRAW_SHAPE_EM_FILE_NAME_TBL_H
 #define MHTRI_DRAW_SHAPE_EM_FILE_NAME_TBL_H

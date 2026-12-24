@@ -50,4 +50,4 @@ to a naive scan; the discriminator is the store of the address into an object's 
 **Demonstration.** `052-vtable-compiler-emitted.cpp` (`ideas.py demo-check 52`): a two-method class with a
 constructor makes MWCC emit `__vt__6Widget` (16 bytes: an 8-byte header plus two slots) and the constructor stores
 its address (a relocation to it); the struct-of-function-pointers view of a foreign table adds nothing to `.data`
-(the section is Widget's 16 bytes alone) and reaches the retail table only through the `lbl_805FA908` reference.
+(the section is Widget's 16 bytes alone) and reaches the retail table only through the `lbl_805FA908` (now `__vt__21NetworkSessionManager`) reference.

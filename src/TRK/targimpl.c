@@ -6,18 +6,18 @@
  * RANGE. .text 0x8046BBEC..0x8046D420 (36 functions in the map, 0x1834 B); .rodata 0x805734A8..0x80573530; .data
  *    0x8060F810..0x8060F820; .bss 0x806F6F38..0x806F74E0; .sbss 0x80794E78..0x80794E88.
  * FLAGS. the `OS` lib's `cflags_os`. `#pragma use_lmw_stmw on` (the register-heavy bodies save r24..r31 with stmw).
- * NAMES. The file name targimpl is a GUESS (MetroTRK `targimpl`). gTRKSpecialRegBuffer (map row lbl_806F6FF8) is a GUESS,
- *    gTRKStepState (lbl_806F6F48) is a GUESS, gTRKUseSerialIO (lbl_80794E80) is a GUESS, gTRKMemoryRange (lbl_805734A8) is a
+ * NAMES. The file name targimpl is a GUESS (MetroTRK `targimpl`). gTRKSpecialRegBuffer (0x806F6FF8) is a GUESS,
+ *    gTRKStepState (0x806F6F48) is a GUESS, gTRKUseSerialIO (0x80794E80) is a GUESS, gTRKMemoryRange (0x805734A8) is a
  *    GUESS. TRKLowMemory and TRK_LOMEM (the OS globals at 0x800000D4..0x800000E4) are a GUESS. TRKMemoryRange, TRKStopInfo,
- *    TRKExceptionInfo, TRKExceptionStatus and their fields are a GUESS. TRKTargetCheckMemoryRange (fn_8046BBFC) is a GUESS,
- *    TRKTargetCopyBytes (fn_8046BCF4) is a GUESS, TRKTargetAccessSPR (fn_8046CF6C) is a GUESS, TRKTargetAccessPairedSingle
- *    (fn_8046D048) is a GUESS, TRKTargetAccessFPRegister (fn_8046D138) is a GUESS (named from the instruction templates and the
+ *    TRKExceptionInfo, TRKExceptionStatus and their fields are a GUESS. TRKTargetCheckMemoryRange (0x8046BBFC) is a GUESS,
+ *    TRKTargetCopyBytes (0x8046BCF4) is a GUESS, TRKTargetAccessSPR (0x8046CF6C) is a GUESS, TRKTargetAccessPairedSingle
+ *    (TRKTargetAccessPairedSingle) is a GUESS, TRKTargetAccessFPRegister (0x8046D138) is a GUESS (named from the instruction templates and the
  *    callers); TRKTargetArmStep is a GUESS (the shared tail of the step requests).
  * EVIDENCE. `.data` 0x8060F810 (`gTRKExceptionStatus`), `.bss` 0x806F6F38.. (restore flags, step state, save
  *    state, `gTRKState`, `gTRKCPUState`), `.sbss` 0x80794E78 / 0x80794E80 and `.rodata` 0x805734A8..0x80573530
  *    are read by functions on both sides of every internal candidate boundary, so the run is one TU unless a
  *    boundary moves the globals.
- * FLAGS. `TRKTargetAccessExtended1` takes a scoped `#pragma opt_common_subs off` (row at 100 %, same size).
+ * FLAGS. `TRKTargetAccessExtended1` takes a scoped `#pragma opt_common_subs off` (row matches, same size).
  * RESIDUALS. TRKTargetAccessFPRegister: the target stores the first template word right after its `lwzu` (first template
  *    copy scheduling; declaration order of the locals has no effect). TRKTargetAccessExtended1:
  *    the second flag test recomputes `slwi` of the count, ours reuses the stored byte count (`+=`, statement order, signed

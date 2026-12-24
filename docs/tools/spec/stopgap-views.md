@@ -11,7 +11,7 @@ A STOPGAP block (`/* STOPGAP-BEGIN(<id>) */ ... /* STOPGAP-END(<id>) */`, `lib/r
 member lives inside the owner's class body, which only the owner's header may define (rule 1), and reaching it by offset
 is pointer arithmetic (rule 6). In the network pilot's round 2 this blocked about 9 KB of L3 bodies: the session-close
 roster/profile senders `0x80435740..0x80435E34`, `flushRosterSync`, `refreshRosterCache`, `startRosterFetch`,
-`fn_80435F48` and `fn_80436220` need `NetworkCommunityPat` slots `+0x48/+0x4C/+0x50/+0x60` and `NetworkLayerPat` field
+`copyPeerProfileCard` and `sendPeerMessage` need `NetworkCommunityPat` slots `+0x48/+0x4C/+0x50/+0x60` and `NetworkLayerPat` field
 `+0xA0` (requests `net2-l3#23`/`#24`), and the pat-control message-pool helpers need layer slots `+0x5C/+0x60`. The lane
 filed `field` requests and left the bodies unwritten until the integrator ran.
 

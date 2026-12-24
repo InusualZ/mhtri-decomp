@@ -14,7 +14,7 @@
  */
 #include "types.h"
 #include "nw4r/math.h"
-#include "g3d/g3d_calcview.h" /* fn_800710BC/mtx34_copy_ps (rule 2) */
+#include "g3d/g3d_calcview.h" /* mtx34_concat/mtx34_copy_ps (rule 2) */
 #include "g3d/g3d_camera.h" /* sin_cos_deg (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers (rule 2) */

@@ -51,7 +51,7 @@
 #include "unsplit/g3d.h"      /* the name records and the culling frustum no unit owns (rule 2) */
 #include "nw4r/db_assert.h"   /* nw4r::db::Panic (rule 2) */
 #include "MSL/algorithm.h"    /* std::find / std::distance */
-#include "g3d/g3d_scnmdlsmpl.h" /* AABB_ctor, owner g3d/g3d_scnmdlsmpl.cpp (rule 2) */
+#include "g3d/g3d_scnmdlsmpl.h" /* __ct__Q34nw4r4math4AABBFv, owner g3d/g3d_scnmdlsmpl.cpp (rule 2) */
 #include "mh3_pad.h"            /* VEC3(x, y, z) / VEC3::operator= (rule 2) */
 
 #pragma pool_data off

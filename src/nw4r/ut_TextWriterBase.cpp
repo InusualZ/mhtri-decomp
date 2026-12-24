@@ -9,10 +9,10 @@
  * FLAGS. the `nw4r` lib block: GC/3.0a5.2 with `cflags_nw4r`; evidence in docs/nw4r.md.
  * NAMES. File from NW4R's ut_TextWriterBase.cpp (TextWriterBase<T>'s members and mDefaultTagProcessor), named in the
  *   siblings' <lib>_<file> scheme.
- * NAMES. GUESS from the nw4r source, read off the bodies: TextWriterBase<T>::GetLineHeight (fn_80504A3C <c>,
- *   fn_80504BA4 <w>), Font::GetCharStrmReader (fn_80504AB8), the wchar_t constructor/destructor (fn_80504AF0,
- *   fn_80504B4C), PrintMutable (fn_80504C20), CalcLineRectImpl (fn_80504C28), CalcStringRectImpl (fn_805052B0),
- *   PrintImpl (fn_805053D0), AdjustCursor (fn_80505E5C), the static initialiser (fn_80506598) and the default tag
+ * NAMES. GUESS from the nw4r source, read off the bodies: TextWriterBase<T>::GetLineHeight (GetLineHeight__Q34nw4r2ut17TextWriterBase<c>CFv <c>,
+ *   GetLineHeight__Q34nw4r2ut17TextWriterBase<w>CFv <w>), Font::GetCharStrmReader (GetCharStrmReader__Q34nw4r2ut4FontCFv), the wchar_t constructor/destructor (__ct__Q34nw4r2ut17TextWriterBase<w>Fv,
+ *   __dt__Q34nw4r2ut17TextWriterBase<w>Fv), PrintMutable (PrintMutable__Q34nw4r2ut17TextWriterBase<w>FPCwi), CalcLineRectImpl (CalcLineRectImpl__Q34nw4r2ut17TextWriterBase<w>FPQ34nw4r2ut4RectPPCwi), CalcStringRectImpl (CalcStringRectImpl__Q34nw4r2ut17TextWriterBase<w>FPQ34nw4r2ut4RectPCwi),
+ *   PrintImpl (PrintImpl__Q34nw4r2ut17TextWriterBase<w>FPCwib), AdjustCursor (AdjustCursor__Q34nw4r2ut17TextWriterBase<w>FPfPfPCwi), the static initialiser (__sinit_\ut_TextWriterBase_cpp) and the default tag
  *   processors mDefaultTagProcessor<c>/<w>.
  * RESIDUALS. none in .text or data. TextWriterBase's constructor and destructor have empty bodies by design
  *   (member-list construction and nw4r's empty destructor). Font::GetCharStrmReader is a strong function here (retail's

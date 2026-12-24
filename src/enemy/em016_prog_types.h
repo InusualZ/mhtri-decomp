@@ -36,15 +36,15 @@ struct EmAimRec {
     /* +0x30 */ u8 flag_0x30;
     /* +0x31 */ u8 flag_0x31;
     /* +0x32 */ u8 flag_0x32;
-    /* +0x33 */ u8 flag_0x33;      /* nonzero: `fn_801923CC` reports */
+    /* +0x33 */ u8 flag_0x33;      /* nonzero: `em018_aim_glint_ck` reports */
     /* +0x34 */ u8 flag_0x34;
-    /* +0x35 */ u8 flags_0x35;     /* bit 0x01 `fn_80192618`, 0x02 `em018_aim_flag2_ck`, 0x08 `fn_80192410` */
+    /* +0x35 */ u8 flags_0x35;     /* bit 0x01 `em018_aim_arm`, 0x02 `em018_aim_flag2_ck`, 0x08 `fn_80192410` */
     /* +0x36 */ s16 value_0x36;
     /* +0x38 */ s16 value_0x38;
     /* +0x3A */ s16 value_0x3A;
 };
 
-/* `enemy/em018_prog.cpp`'s reading of the same 0x3C bytes: its initialiser `fn_80192630` seeds two float
+/* `enemy/em018_prog.cpp`'s reading of the same 0x3C bytes: its initialiser `em018_aim_init` seeds two float
  * triples where enemy 016 keeps angles, and its per-frame fade `em018_glow_fade` steps them.  The triple and fade
  * names are a GUESS (glow scales the model tint reads).
  * size: 0x3C */
@@ -85,7 +85,7 @@ struct EmMtxHolder {
  * array as `i * 0x90 + 0x590`); only the liveness byte and the position are read.  size: 0x90 */
 struct EmCluster {
     /* +0x00 */ u8 unused_0x00[0x03];
-    /* +0x03 */ u8 live_0x03;     /* `em016_user_data_cluster_place` needs >= 1 */
+    /* +0x03 */ u8 live_0x03;     /* `CalcMtxItemEx__13Em016UserDataFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorldUlP12UserDataItem` needs >= 1 */
     /* +0x04 */ u8 unused_0x04[0x20];
     /* +0x24 */ VEC3 pos_0x24;    /* the work's +0x5B4 */
     /* +0x30 */ u8 unused_0x30[0x60];
@@ -94,9 +94,9 @@ struct EmCluster {
 /* The enemy work record, as this range's accesses measure it.
  * size: 0xB18 */
 struct EmActWork {
-    /* +0x000 */ u8 active;       /* `fn_80192448` skips an empty record */
+    /* +0x000 */ u8 active;       /* `em018_team_aim_free_ck` skips an empty record */
     /* +0x001 */ u8 unused_0x001[0x003 - 0x001];
-    /* +0x003 */ u8 team;         /* the dispatch key of `em016_action_select` (16/17/21) and `fn_80192448`
+    /* +0x003 */ u8 team;         /* the dispatch key of `em016_action_select` (16/17/21) and `em018_team_aim_free_ck`
                                    * (0x12) */
     /* +0x004 */ u8 unused_0x004[0x00A - 0x004];
     /* +0x00A */ u8 field_0x00A;  /* 1 selects the second entry block of the dispatch */

@@ -80,6 +80,8 @@
  *     negated test) is what puts the first comparison's hit block out of line.
  *   - `NHTTPRequestNode.id` / `NHTTPi_cancelRequest`'s `id` are `s32`: retail's comparison is `cmpw`,
  *     not `cmplw`.
+ * RESIDUALS. NHTTP_AddPostDataAscii: the two frontend temporaries of the loop (index and byte) swap r24/r25
+ *   (mwcc-debugger GPR pass 1; no plan from declaration order).
  */
 
 #include "NHTTP/NHTTP_bgnend.h"

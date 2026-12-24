@@ -92,6 +92,8 @@
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: pl_rig_slot_bind: hoisted `mdl` |
  *   lb_ship_holds_fill: hoisted `roll`, `cell`, `rolls`, `order`,
  *   `voyages`, `i`, `table`, `chance`, `bonus`, `got`, `missed`.
+ * RESIDUALS. pl_rig_sub_color_apply: a `u8` result is narrowed into r0 where retail narrows r3 in place (mwcc-debugger
+ *   GPR pass 1: a backend temporary; no declaration reaches it).
  */
 #include "types.h"
 #include "nw4r/math.h"

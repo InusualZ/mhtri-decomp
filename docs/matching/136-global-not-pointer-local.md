@@ -12,7 +12,7 @@ related: [20, 63, 126]
 # 136. Read a global directly, not through a pointer local, when retail rebuilds its address
 
 **Problem.** A function (or an inline helper expanded several times) works on one global block. Ours names it
-once (`p_inq = &btm_cb.btm_inq_vars;`, `tables = viEncoderTables;`) and keeps that pointer
+once (`p_inq = &btm_cb.btm_inq_vars;`, `tables = viEncoderTables;` (now `viGammaTable`)) and keeps that pointer
 in a register; retail materialises the address with its own `lis` + `addi` at the uses (separately in every
 inlined copy) and its counter/pointer registers come out in another order.
 

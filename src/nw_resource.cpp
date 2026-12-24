@@ -6,7 +6,7 @@
  *
  * RANGE. `.text` 0x800D2FEC-0x800D6C00, `.data` 0x80595378-0x80595790 (two PTMF constants, the eight vtables, the
  *   assert strings), `.sdata` 0x80791370 (the effect pool sizes), `.sbss` 0x80794970-0x80794978, `.sdata2`
- *   0x807963C0.  Seams: `.pi/notes/ef-nwres-seam.md`; the left neighbour is `ef/fn_800CDB2C.cpp`, the right one
+ *   0x807963C0.  Seams: the left neighbour is `ef/fn_800CDB2C.cpp`, the right one
  *   `g3d/g3d_xsi.cpp`.
  * FLAGS. cflags_main.  `#pragma peephole off`: no record-form instruction occurs in the target and the round-up
  *   keeps `not`+`and`.  `#pragma dont_inline on`: retail calls every inline helper out of line (the memory
@@ -24,7 +24,7 @@
  *   `res_mem_index_of_data`, `res_mem_release_all`, `res_table_index_get`, `res_table_clear`, `nw_res_entry_add`,
  *   `nw_res_file_loaded`/`_load`/`_load_entry`, the player-file loaders `nw_res_pl_file_*` over the view
  *   `NwResPlLoadWork`, `nw_res_em_mdl_handle_set`/`_mot_` over the views `NwResKindWork`/`NwResKindSlots`;
- *   lane sound-mhchar's registry names `nw_scn_mdl_create`, `nw_anm_chr_blend_create`,
+ *   the registry names `nw_scn_mdl_create`, `nw_anm_chr_blend_create`,
  *   `nw_anm_chr_res_create`; registry GUESS `ef_system_get_instance`, `ef_system_initialize`, `ef_system_retire_group`,
  *   `pl_res_buffer_get`, `pl_res_loaded_set`,
  *   `res_file_has_anm_tex_srt`, `res_file_get_res_anm_tex_srt_num`, `res_file_get_res_anm_tex_srt`,

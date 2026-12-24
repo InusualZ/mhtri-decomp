@@ -24,7 +24,7 @@
  *   `menu_pad_map_set`, `menu_yes_no_draw`, `draw_sprite_blink` (alpha scaled by `cockpit_blink_get`),
  *   `menu_item_pages_resort` (re-sorts the pages and re-points the pick and the selected slot), `MenuRowLayout`.
  * RESIDUALS. GetMenuFontColor: the same conditional-return merge (retail `bne` over a separate `blr`, ours `bnelr`, 108 B against 104 B); the pragma sweep does not move it. The inner test is written `if (b != 1) return 0xC3C3C3FF; return 0xF0F0F0FF;` (the F0 arm first, `beqlr`; +0.15 points against the else form's C3-first `bnelr`; `?:`, switch, color local and braces-less else measure equal or lower; an inline helper for the inner choice, switch, `do`/`break` and every scoped pragma too).
- * RESIDUALS. 2 rows below 100 %, register allocation or branch layout only:
+ * RESIDUALS. 2 rows that do not match, register allocation or branch layout only:
  *  - `menu_list_fill`: retail keeps the call result unextended (`mr r28,r3`; the owner header's `s8 my_player_no` adds an `extsb`, and `s32` there is
  *    90.0 -> 90.9 here but regresses 14 camera/lobby callers, so the header stays; index as s32/s16/u16/s8 all measured the same; u8/u32
  *    move it to `clrlwi`/`extsb`); `self` and the record pointer in r29/r30 swapped (no declaration order moves it); retail's
@@ -37,7 +37,7 @@
  *  - `menu_select_window_draw` is defined with the types its body uses (`s8** texts`, `s16* flags`); its leaf
  *    `menu/menu_select_window_draw.h` still carries `menu/menu_combo.cpp`'s call-site view and is not included here.
  *   `menu/menu_item.cpp` and `menu/menu_combo.cpp` still declare `menu_slot_*`, `menu_item_slot_accepts`, `menu_list_*`,
- *   `menu_cursor_column_step`, `menu_choice_window_draw` and `fn_802A9BCC` (`menu_item_pages_resort`) themselves.
+ *   `menu_cursor_column_step`, `menu_choice_window_draw` and `menu_item_pages_resort` themselves.
  * SHAPES. A branch pair `beq then; b end` is an if/else whose other arm is a re-read of what the test just loaded: `menu_scroll_init` takes
  *   `limit = scroll->field_0x007` in the last-page arm, the two window draws test `field_0x0C != 0` and take it in the then-arm.
  * SHAPES. `++x`/`x--` instead of `x = x + 1` keeps a narrow local in place (`menu_cursor_move`,

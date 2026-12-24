@@ -3,8 +3,8 @@
  *   pre-prim attribute records, the two display-list draw paths).
  * RANGE. .text 0x80099400-0x8009A174 (42 functions); extab 0x80009880-0x80009968, extabindex
  *   0x8002289C-0x800229F8, .data 0x80591618-0x80591800, .sdata 0x807912B8-0x807912C8.  Left seam:
- *   fn_80099400 calls `ResShp::ref` (fn_80077674) on its own `this` where fn_800993B4 calls `ResNode::ref`
- *   (fn_8005D218), and the `.data` fragment opens with "g3d_resshp.cpp"; the right edge is
+ *   fn_80099400 calls `ResShp::ref` (ref__Q34nw4r3g3d6ResShpCFv) on its own `this` where fn_800993B4 calls `ResNode::ref`
+ *   (res_node_ref_nonconst), and the `.data` fragment opens with "g3d_resshp.cpp"; the right edge is
  *   `g3d/g3d_restev.cpp` (seam request flip-resshp#1: the extabindex record at 0x800229F8 names 0x8009A174
  *   with extab 0x80009968, the ResTev strings start 8-aligned at 0x80591800 after this unit's last string at
  *   0x805917FF, and the `.sdata` "ref" statics of this unit end at 0x807912C4 with the next fragment
@@ -337,7 +337,7 @@ extern "C" void fn_800997E0(ResHandle* pSelf, s32 attr, u32 pData, u32 size) {
     fn_80091F70(pRecord + 6, (u8)(count + 0xB0), size & 0xFF);
 }
 
-/* 0x800998CC - clear one attribute's record (the array form fn_80099E68 walks attr 9..20 with). */
+/* 0x800998CC - clear one attribute's record (the array form Terminate__Q34nw4r3g3d6ResShpFv walks attr 9..20 with). */
 extern "C" void fn_800998CC(ResHandle* pSelf, u32 attr) {
     bool inRange = false;
     if ((u32)(attr - 9) <= 11) {
@@ -484,7 +484,7 @@ extern "C" u32 fn_80099DF8(ResHandle* pSelf) {
 }
 
 /* 0x80099E2C - the handle copy-assignment the shape accessors' `_ac.h` inlines instantiate (the
- * target emits it out of line, and fn_80099F1C's local tag is built through it). */
+ * target emits it out of line, and CallPrePrimitiveDisplayList__Q34nw4r3g3d6ResShpCFbb's local tag is built through it). */
 extern "C" ResHandle* fn_80099E2C(ResHandle* pSelf, const ResHandle* pRhs) {
     fn_80099E5C(pSelf, pRhs);
     return pSelf;
@@ -550,7 +550,7 @@ extern "C" u32 fn_8009A018(ResHandle* pSelf) {
     return fn_80099514(pSelf)->mDlSize;
 }
 
-/* 0x8009A03C - the second handle copy-assignment instantiation (fn_8009A078's local tag). */
+/* 0x8009A03C - the second handle copy-assignment instantiation (CallPrimitiveDisplayList__Q34nw4r3g3d6ResShpCFb's local tag). */
 extern "C" ResHandle* fn_8009A03C(ResHandle* pSelf, const ResHandle* pRhs) {
     fn_8009A06C(pSelf, pRhs);
     return pSelf;

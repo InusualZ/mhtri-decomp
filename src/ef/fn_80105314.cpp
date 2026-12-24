@@ -46,14 +46,14 @@
 #include "ef/fn_80105314_types.h"
 #include "camera/camera.h" /* get_camera_pos (rule 2) */
 #include "enemy/fn_8012BDF4.h" /* em_work_die_ck (rule 2) */
-#include "fn_8004CAD8.h" /* addVec3, VEC3::operator+=, vec_to_mh_vec3, vec3_scale_in_place (rule 2) */
+#include "fn_8004CAD8.h" /* __pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3, VEC3::operator+=, vec_to_mh_vec3, vec3_scale_in_place (rule 2) */
 #include "ef/mtx34_trans_get.h"
 #include "ef/mtx34_trans_add.h"
 #include "ef/eft001.h" /* mtx34_set_trans */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
 #include "enemy/fn_8012EC74.h" /* em_water_check, get_em_scale, get_joint_wmat_em (rule 2) */
 #include "rotLocalMatX.h"
-#include "g3d/g3d_scnroot.h" /* VEC2_ctor (rule 2) */
+#include "g3d/g3d_scnroot.h" /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
 #include "ef/RetireParticleAll.h"
 #include "menu/get_pop_dat_ptr.h" /* get_option_21 (rule 2) */
 #include "ef/ef_effect_root_mtx.h" /* ef_effect_root_mtx (rule 2: a leaf header) */
@@ -224,7 +224,7 @@ struct _EFT013_COLOR_POOL {
 /* State 1 of the enemy-effect controller: ends when the area changes or a demo-only effect leaves the demo, moves
  * the pooled effects (ending when all stopped), recolours them per type (types 44/45/121 only while the camera is
  * at or above y 0, type 120 only at or below it; the listed types keep their colour) and hands them on. */
-/* untyped: a caller-owned payload (the effect record eft009 and fn_80104BD0 pass under their own views) */
+/* untyped: a caller-owned payload (the effect record eft009 and em_hit_eft_step pass under their own views) */
 extern "C" void eft_em_effects_move(void* self_)
 {
     _EFT013* self = (_EFT013*)self_;

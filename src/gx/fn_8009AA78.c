@@ -4,7 +4,7 @@
  * A write-gather-pipe command writer and the six entry points built on it. `fn_8009AB1C`/`28`/`38` are
  * the u32/u16/u8 stores to the pipe window at 0xCC008000; the other functions pack a command word and
  * hand it to one of two shape-identical writers, `fn_800868A0` (opcode byte 0x61, then a u32) and
- * `GDWriteXFCmd` (0x10, a u16 register, then a u32). `fn_8009AA78`/`fn_8009AB48`/`fn_8009AB8C` build
+ * `GDWriteXFCmd` (0x10, a u16 register, then a u32). `fn_8009AA78`/`GDSetCullMode`/`GDSetTexCoordScale2` build
  * that word from bit fields; `fn_8009AC44`/`fn_8009AC98` emit the fixed 0x10 and 0x08 opcodes. The
  * `.sdata2` byte table `lbl_80795F58` ({0,2,1,3}, owned by another unit) is read as `lbl_80795F58[e]`.
  *
@@ -12,7 +12,7 @@
  * `value & 0xFFFF` + `sth` into a bare `sth` and `(x & 0xFF) << 16` into one `rlwinm`; retail emits the
  * unfused `clrlwi`/`slwi` pair everywhere, which costs `fn_8009AB28`/`AB38` four bytes each and the
  * register colouring of `fn_8009AA78`/`AB8C`. `#pragma peephole off` at the top of this file takes all
- * 8 symbols to 100 % (fn_8009AA78 98.90, fn_8009AB28/38 71.25, fn_8009AB8C 77.93 -> 100.00) and
+ * 8 symbols to 100 % (fn_8009AA78 98.90, fn_8009AB28/38 71.25, GDSetTexCoordScale2 77.93 -> 100.00) and
  * reproduces the target's 0x26C-byte `.text`, 0x28-byte `extab` and 0x3C-byte `extabindex` exactly.
  * `-O1` (which is `-opt level=1`, i.e. no peephole) is indistinguishable from `-O3` + the pragma here,
  * so the pragma scopes the setting to this unit rather than moving the shared `auto` lib flag.

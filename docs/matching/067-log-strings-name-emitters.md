@@ -38,7 +38,7 @@ string becomes the class and method of the function, and the neighbours follow.
 (`"%s failed"`) names nothing but its topic; and a string reused by a *helper* the callers inline names the
 helper. Mark guesses in the unit header.
 
-**Result.** Measured at the time (2026-09): five strings named five functions of `Network/fn_803D3CE8`:
+**Result.** Measured at the time (2026-09): five strings named five functions of `Network/fn_803D3CE8` (now `Network/NetworkSessionManager`):
 `NetworkSessionStable::downPerformance` (0x805FA550/0x805FA590), `::upPerformance` (0x805FA5D4/0x805FA610),
 `NetworkSessionStable::move` (0x805FA64C), `NetworkSessionManager::move` (0x805FA788, the old `slot_18`) and
 `NetworkSessionManagerPat::final` (0x805FAB08). The band was renamed off those names and 22 bodies written

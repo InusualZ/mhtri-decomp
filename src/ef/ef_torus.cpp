@@ -36,7 +36,7 @@ char ef_torus_err_params[] = "NW4R:Pointer Error\nparams(=%p) is not valid point
 
 extern "C" {
 
-/* Helpers declared locally: ef_vec3_normalize_to (`ef/ef_util.cpp`'s vector normalise) and fn_80463F04
+/* Helpers declared locally: ef_vec3_normalize_to (`ef/ef_util.cpp`'s vector normalise) and fabsf
  * (the runtime's `fabsf`). */
 extern void ef_vec3_normalize_to(VEC3* out, VEC3* in);
 extern f32 fabsf(f32 x);

@@ -34,7 +34,7 @@ Inputs -> outputs: MAIN build.ninja, src -> object, score.
   compiles at the row's level, and the CLI prints `[flags] ... -[old] +[new]` (`--json`: `flags_reread`). The row's flags
   are its cflags group **and** its `extra_cflags`: until 2026-10-21 the re-read dropped them, so `ef/ef_drawstrategyimpl`
   (`extra_cflags=["-pool off"]`) printed `-[-pool] +[]` on a fresh graph and compiled without `-pool off` -
-  `Create__Q34nw4r2ef19DrawStrategyBuilderFUl` measured 80.80 % and `ef_strategy_init_basis` 83.67 % against 100 % from
+  `Create__Q34nw4r2ef19DrawStrategyBuilderFUl` measured 80.80 % and `__sinit_\ef_drawstrategyimpl_cpp` 83.67 % against 100 % from
   ninja; both read 100 % now, with no `[flags]` line;
 * deletes the object first, then asserts the file exists and its mtime moved — a stale object is impossible;
 * prints the two object paths, the section sizes, and can measure a symbol **with the same objdiff code path the official report uses** (`report generate` on a one-unit project), so the number equals `build/RMHE08/report.json`'s `fuzzy_match_percent` for the same object.

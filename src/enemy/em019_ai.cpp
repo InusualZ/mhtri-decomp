@@ -25,7 +25,7 @@
  *    (every declaration order measured; a `first = (u8)first` self-assignment reproduces the narrowing at 99.43 but is no
  *    spelling a developer writes, a `u8` copy local and a `u32` copy measure 0 and -12 B);
  *   Data: `.ctors` is not
- *   emitted (`em019_se_shift_init` is a plain function: `VEC3(x, y, z)`/`VEC3::operator=` are C-linkage helpers, not a
+ *   emitted (`__sinit_\em019_ai_cpp` is a plain function: `VEC3(x, y, z)`/`VEC3::operator=` are C-linkage helpers, not a
  *   constructor pair); the map splits `em019_se_shift` at 0x806C2400 and `em019_se_ofs_mot28` at 0x805EE810 (one
  *   object each in retail, requests filed); `.sdata2` is 0x2D4 of the claimed 0x2D8 (a trailing pad word).
  * SHAPES. `em019_motion_next` sits in `#pragma optimization_level 4` (only level 4 lowers its 31..32 cases as
@@ -62,7 +62,7 @@
 #include "enemy/note_work.h" /* NoteWork and the pane/slot/layout types (rule 1) */
 #include "lobby/lb_quest_screen.h" /* note_pane_get_motion (rule 2: the owner's header) */
 #include "ef/pRoot.h"
-#include "lobby/lb_server_sel_trans.h" /* fn_803C7EAC / fn_803C7F88 (owner's header, rule 2) */
+#include "lobby/lb_server_sel_trans.h" /* npc_talk_init / npc_talk_update (owner's header, rule 2) */
 #include "Runtime.PPCEABI.H/CPlusLibPPC.h" /* __construct_array (owner's header, rule 2) */
 #include "enemy/em_mot_finished_ck.h"
 #include "enemy/em019_action13_active_ck.h"
@@ -2117,7 +2117,7 @@ void em019_act7_magma_dig(_ENEMY_WORK* self, u8 kind)
                 em_hit_window_clear(self, 0);
         }
         if (em_frame_check(self, 3, 0.0f, 10.0f) == 1)
-            em_turn_to_target(self, EM019_DEG2ANG(18.0f * get_em_base_scale(self)));
+            em_turn_to_target(self, (s32)(0.5f + 65536.0f * (18.0f * get_em_base_scale(self)) / 360.0f));
         if (em_mot_end_ck(self) == 1)
             em_action_finish_stand(self);
         break;

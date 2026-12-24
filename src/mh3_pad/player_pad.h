@@ -1,6 +1,6 @@
 /*
  * `Psw` - the per-player pad record array (.bss 0x80659350, 4 x 0x350 B = 0xD40), defined by `src/mh3_pad.cpp`
- * (its `.bss` 0x806585B8-0x806694E8 is that unit's own; its static initialiser `fn_80046B94` constructs the
+ * (its `.bss` 0x806585B8-0x806694E8 is that unit's own; its static initialiser `__sinit_\mh3_pad_cpp` constructs the
  * array with `__construct_array` over 0x350-byte elements, as it does the twin `Psw_prev`).  The one home of
  * the record type (rule 1; the object is declared in `Psw.h`); it merges the views the tree
  * carried before: `mh3_pad.cpp`'s own (`mode`, `field_0x..`), `Pl/fn_80273B14.h`'s control words and the

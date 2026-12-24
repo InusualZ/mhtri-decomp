@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `light_em_slot_free`, which `light/light` owns (the name is a registry proposal of lane
+/* Leaf header (docs/plan.md 6.5 rule 2): `light_em_slot_free`, which `light/light` owns (the name is a registry proposal
  * enemy-control; the map row is renamed when it lands).  C linkage. */
 #ifndef MHTRI_LIGHT_LIGHT_EM_SLOT_FREE_H
 #define MHTRI_LIGHT_LIGHT_EM_SLOT_FREE_H

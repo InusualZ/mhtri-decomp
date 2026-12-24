@@ -3,12 +3,12 @@
  *   Edges: its .rodata table and .sdata2 literal are read only by this function; both edges are 4-aligned (the
  *   function starts at 0x804EB22C, so the TU compiled without 16-byte function alignment, unlike its neighbours,
  *   whose starts are all 16-aligned).
- * FLAGS. `mw_version="GC/3.0a5.2"` (owner-approved 2026-12-23): with the body below WENCGetEncodeData is 100 % on
- *   GC/3.0a5.2 and 88.35 on the pinned Wii/1.3 (the previous Wii/1.3 source scored 93.32); the TU's 4-aligned start
+ * FLAGS. `mw_version="GC/3.0a5.2"` (owner-approved): with the body below WENCGetEncodeData matches on
+ *   GC/3.0a5.2 and scores 88.35 on the pinned Wii/1.3; the TU's 4-aligned start
  *   (its neighbours are 16-aligned) agrees with a different toolchain. No other cflags.
  * NAMES. `WENCGetEncodeData` is the map's name; the state record `WENCInfo` and its field names are read from the algorithm.
- *   The body follows github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a `source/wenc/wenc.c` (no licence; owner-approved
- *   2026-12-23).
+ *   The body follows github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a `source/wenc/wenc.c` (no licence;
+ *   owner-approved).
  */
 
 #include "types.h"
@@ -16,7 +16,7 @@
 #include "Runtime.PPCEABI.H/memset.h"
 
 /* Encodes `sampleCount` samples into `out`, high nibble first; returns `sampleCount`. */
-/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wenc/wenc.c (no licence; owner-approved 2026-12-23). */
+/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wenc/wenc.c (no licence; owner-approved). */
 s32 WENCGetEncodeData(WENCInfo* info, u32 flags, const s16* samples, s32 sampleCount, u8* out)
 {
     const f64 stepScale[8] = { 0.8984375, 0.8984375, 0.8984375, 0.8984375, 1.19921875, 1.59765625, 2.0, 2.3984375 };

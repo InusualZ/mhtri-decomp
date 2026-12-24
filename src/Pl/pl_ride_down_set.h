@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `pl_ride_down_set`, which `Pl/pl_act` owns (the name is a registry proposal of lane
+/* Leaf header (docs/plan.md 6.5 rule 2): `pl_ride_down_set`, which `Pl/pl_act` owns (the name is a registry proposal
  * enemy-control; the map row is renamed when it lands).  C linkage. */
 #ifndef MHTRI_PL_PL_RIDE_DOWN_SET_H
 #define MHTRI_PL_PL_RIDE_DOWN_SET_H

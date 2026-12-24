@@ -194,7 +194,7 @@ Inputs -> outputs: src/obj objects, splits, map, link inputs -> reasons, exit.
 * **A named `.ctors`/`.dtors` word the link dead-strips is refused (2026-11-02).** mwld keeps an anonymous table word
   (MWCC's static-initialiser entry, only a section symbol over it) and the runtime's `*_reference` names
   (`lib.objcompare.RESERVED_TABLE_SYMBOLS`, playbook idea 46), but a named entry nothing references - a
-  `__declspec(section ".ctors") void* const em008_ctor = em008_static_init;` - is dead-stripped like data, local or
+  `__declspec(section ".ctors") void* const em008_ctor = __sinit_\em008_prog_cpp;` - is dead-stripped like data, local or
   `extern`, while its FORCEACTIVE target stays in `.text`; the linked `.ctors` loses the word and every later entry shifts.
   `lib.objcompare.dead_symbols` now treats such a word as a candidate (`TABLE_SECTIONS`) and `deadstrip_model` refuses it:
   `<unit>: the link dead-strips the named table entry(ies) <name> (0x4 B of .ctors) - ...` (`TABLE_STRIP_LINE`).
@@ -366,7 +366,7 @@ Target: `tools/tests/units/test_flipcheck.py` on `lib.testing` (`FixtureTree`/`G
 ## Known gaps
 
 * READY is necessary, not sufficient (pipeline 8); the relocation half does not run for an already-Matching unit.
-* WP3a (behaviour change, 1 unit on this tree): the link's reference set now reads every relocation section of an input, as undefrefs and the linker do; the old reader kept only the last of dtk's two `.rela.data` in `Network/NetworkCommunityPat`, so `Network/NetworkLayerPatStep`'s `stepRequest__15NetworkLayerPatFP14NetworkRequest` read as unreferenced (a false row-36 trim risk) and is READY now.
+* WP3a (behaviour change, 1 unit on this tree): the link's reference set now reads every relocation section of an input, as undefrefs and the linker do; the old reader kept only the last of dtk's two `.rela.data` in `Network/NetworkCommunityPat`, so `Network/NetworkLayerPatStep`'s `stepRequest__15NetworkLayerPatFP19NetworkLayerRequest` read as unreferenced (a false row-36 trim risk) and is READY now.
 * Its spelling note (a target reference starting with the name) is not `objcompare.spelling_hint`; unifying changes the refusal text lanes parse.
 * `flipcheck.object_graph` restates `lib.objcompare.dead_symbols`' candidate and always-live rules for the whole-link
   walk, so the rules now exist twice. Its one difference, extab records owned by their function, is not in

@@ -9,7 +9,7 @@ header; `configure.py` carries one pointer line per row.
 **The lib group `cflags_lobby`** is `cflags_base` with `-O3` for `-O4,p`, `-inline noauto` and
 `-Cpp_exceptions on`.  `cflags_main` derives from it.
 
-* **`-O3`** (`lobby/lobby_scene.c`): the retail `fn_801EC9E0` (0x18 B, 6 instructions) reads the small-data scene
+* **`-O3`** (`lobby/lobby_scene.c`): the retail `lb_page_record_empty_ck` (0x18 B, 6 instructions) reads the small-data scene
   pointer, then the +0x10 table base, before the argument's byte, and keeps the table base in r4; `-O4,p` instead
   hoists the byte load, splits the base across r3 and reorders the two loads.  `-O3` is byte-identical.  The level
   is per unit: the OS unit beside this group wants `-O4,p`, so probe both.
@@ -32,18 +32,18 @@ header; `configure.py` carries one pointer line per row.
 
 * `lobby/lb_menu_page.cpp`: unit 96.484505 -> 99.55954.
 * `lobby/lb_companion_ui.cpp`: 24 -> 47 functions byte-identical, 60 -> 73 of 133 at or above 80 %.
-* `lobby/lb_pane_ui.cpp` (the digit-entry band): `fn_801EC9F8` 78.90 -> 100.00 (256 -> 308 B); the hair/inner
+* `lobby/lb_pane_ui.cpp` (the digit-entry band): `lb_cursor_box_step` 78.90 -> 100.00 (256 -> 308 B); the hair/inner
   colour band: `get_change_hair_color` 84.23 -> 100.00, `get_change_inner_color` the same.
 * `lobby/lb_npc.cpp`: off around `fn_801FC268` 96.9 -> 100.0, and from `fn_80203114` to the end of the NPC work band
   (0x802076D4), `fn_80203114` 99.38 -> 100.0.
 * `lobby/lb_menu_scratch.cpp` / `lb_menu_pos_tbl.cpp` / `lb_equip_page.cpp` (measured over the range
   0x8021E1EC..0x80224AC4; `tools/flags/infer.py` reads "3 kept `clrlwi` before a narrowing store"): `fn_8021E1EC`
-  94.78 -> 97.10, `fn_8021E484` 95.33 -> 100.00, `fn_80220B50` 92.31 -> 100.00, while `fn_8021E304` 100.00 -> 93.33 and
-  `fn_802216B4` 100.00 -> 87.69 (those two keep the pass on).
+  94.78 -> 97.10, `lb_zone_list_kind_ck` 95.33 -> 100.00, `lb_ship_list_has` 92.31 -> 100.00, while `lb_menu_npc_target_ck` 100.00 -> 93.33 and
+  `lb_ship_sprite_draw` 100.00 -> 87.69 (those two keep the pass on).
 
 **`#pragma dont_inline on` / `__declspec(noinline)`** (measured under `-inline auto`): `lobby/lb_pane_ui.cpp`
-`fn_801ED688` 7.00 -> 95.86 (860 B against 1556 B inlined); `lobby/lb_npc.cpp` `fn_8021213C` 276 B against a 92 B
-target with `fn_80212060` inlined, `fn_80203114` 54.81 -> 99.09, `fn_801FDEE4`/`fn_801FE13C`/`fn_801FCA80`
+`fn_801ED688` 7.00 -> 95.86 (860 B against 1556 B inlined); `lobby/lb_npc.cpp` `lb_cmd_pressed_ck` 276 B against a 92 B
+target with `lobby_input_locked_ck` inlined, `fn_80203114` 54.81 -> 99.09, `fn_801FDEE4`/`lb_npc_motion_restart`/`fn_801FCA80`
 91.1 / 84.4 / 69.7 -> 100.0 / 99.6 / 98.9.
 
 **The `Pl` half of `lobby/lb_equip_page.cpp`** (0x80224AC4..0x80229ECC) has `cflags_pl`'s fingerprint (`Wii/1.0`,
@@ -62,7 +62,7 @@ moves no code.
   ordered disjoint partition, 0x8079B2B0 (below) | 0x8079B2B8/BC (here) | 0x8079B2C0+ (above).
 * Nothing private crosses an edge (only `lobby_world_block`, `lobby_w` and `_savegpr_*` are cited from both sides).
 * The `scope:local` anchors (654 `.data` labels, 0/653 owner-order inversions) order the three switch tables
-  (0x805E27D4 <- `lb_act_dispatch`, 0x805E27F8 <- `lb_act_dispatch_ex`, 0x805E71FC <- `fn_8033C9B0`) and the
+  (0x805E27D4 <- `lb_act_dispatch`, 0x805E27F8 <- `lb_act_dispatch_ex`, 0x805E71FC <- `lb_screen13_step`) and the
   `.data`/`.sdata` runs continue across both edges with ascending owners - the candidate-only class.
 * What agrees with the extent: the unwind pair (extab from 0x8001698C + 8 = 0x80016994 to 0x80016CA4, extabindex
   0x80035CB8 + 0xC = 0x80035CC4 .. 0x8003615C) and the bracketing `hud/pl_frame_sync.cpp` / `ef/eft050.cpp`.

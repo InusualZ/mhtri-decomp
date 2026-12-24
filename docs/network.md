@@ -36,7 +36,7 @@ owned by `Network/network_shared_data.cpp` and are not part of the split.
 
 | unit (GUESS names) | `.text` | `.data` | `.bss` / `.sbss` | `extabindex` (entries) | `extab` | classes / functions |
 | --- | --- | --- | --- | --- | --- | --- |
-| `Network/NetworkPeerBase.cpp` | 803CCDF8-803CCF30 | 805F94E0-805F9510 | | 8003A0BC-8003A0E0 (3) | 800198C8-800198E0 | `NetworkPeerBase` (ctor, `destroy`), `networkPeerError_*`, `networkSmallObject_dtor` |
+| `Network/NetworkPeerBase.cpp` | 803CCDF8-803CCF30 | 805F94E0-805F9510 | | 8003A0BC-8003A0E0 (3) | 800198C8-800198E0 | `NetworkPeerBase` (ctor, `destroy`), `networkPeerError_*`, `__dt__15NetworkUniqueIdFv` |
 | `Network/NetworkPeerBuffer.cpp` | 803CCF30-803CD248 | 805F9510-805F9540 | | 8003A0E0-8003A134 (7) | 800198E0-80019940 | `NetworkPeerBuffer` |
 | `Network/NetworkPeerUdp.cpp` | 803CD248-803CD764 | 805F9540-805F9570 | .bss 806D2C60-806D3240 | 8003A134-8003A170 (5) | 80019940-80019968 | `NetworkPeerUdp` |
 | `Network/NetworkPeerMcs.cpp` | 803CD764-803CE060 | 805F9570-805F9610 | .bss 806D3240-806D3650, .sbss 80794C98-80794CA0 | 8003A170-8003A1DC (9) | 80019968-800199B0 | `NetworkPeerMcs` |
@@ -49,7 +49,7 @@ owned by `Network/network_shared_data.cpp` and are not part of the split.
 
 | cut | that a TU boundary exists | where exactly |
 | --- | --- | --- |
-| left edge 0x803CCDF8 | unchanged, a discovery cap (the TU starts in 0x803CC7CC..0x803CCE54) | `networkSmallObject_dtor` stays with the Base TU: no evidence either way |
+| left edge 0x803CCDF8 | unchanged, a discovery cap (the TU starts in 0x803CC7CC..0x803CCE54) | `__dt__15NetworkUniqueIdFv` stays with the Base TU: no evidence either way |
 | Base / Buffer 0x803CCF30 | strong (zigzag 0x805F9510) | medium: interval 0x803CCE54..0x803CCF30; the error accessors stay with `NetworkPeerBase` |
 | Buffer / Udp 0x803CD248 | strong (zigzag 0x805F9540) | medium: a class boundary (Buffer `destroy` ends there, Udp `setContext` starts); the Udp ctor is in another TU |
 | Udp / Mcs 0x803CD764 | strong (V->S 0x805F9570) | medium-high: class boundary, Mcs `destroy` is its first function |
@@ -76,7 +76,7 @@ function rows unchanged (0 lower, 0 higher), `matched_code` 619,028 both, no oth
 | `NetworkPeerMcs` | 6 of 10 | 99.79 | exact | 36 B of `.text`; `.sbss` 4 of 8 B |
 | `network_socket_streams` | 33 of 35 | 98.45 | exact | `.text` 4 B short, `takeRecord`/`receive` residuals |
 | `NetworkResolverWii` | 7 of 8 | 98.70 | exact | `check` residual |
-| `NetworkSessionBase` | 4 of 6 | 69.70 | exact | constructor and `getSomething5` unwritten |
+| `NetworkSessionBase` | 4 of 6 | 69.70 | exact | constructor and `getNetworkBinaryState` unwritten |
 | `NetworkSessionStable` | 11 of 61 | 3.83 | 0 of 2732 B (unwritten); 8 B `.sdata2` ours-extra (`setRate`'s constant) | state machine unwritten |
 
 Re-cut of the SessionBase / Stable edge (0x803CF730 -> 0x803CF6D8): the whole report compared again, 20,509 rows
@@ -97,7 +97,7 @@ bullet per row (function `match_percent` over the same source, flag against flag
   objects (`Network/NetworkWiiMediator.cpp` - then the 20-byte `Network/NetworkWiiMediator.c` of the worker/net-capcom
   batch - and `OS/OSAlarm.c`, whose `cflags_os` carries the same flag) are `.text align 2**2`, while `cflags_base`'s
   `-O4,p` implies `-func_align 16`, which our objects emitted.  Flipping NetworkWiiMediator with that alignment made the
-  linker round the object's start up to the next 16-byte boundary: `dtk dol diff` reported fn_80413F3C expected at
+  linker round the object's start up to the next 16-byte boundary: `dtk dol diff` reported getReflectPageBuffer expected at
   0x80413F3C but found at 0x80413F40, every following symbol shifted by 4, and main.dol stopped matching build.sha1;
   section sizes were already identical, so the alignment was the entire difference (the same finding as
   `cflags_ppceabi`).  `-Cpp_exceptions on` (flags-audit 2026-09-28): every one of the lib's 7 registered objects then
@@ -113,7 +113,7 @@ bullet per row (function `match_percent` over the same source, flag against flag
   `lis r4,lbl_805F98C4@ha`), where pooling addresses every string of a function through one `@stringBase0` register.
   `-pool` (not `-str`) is the lever: with it on, a function referencing three or more distinct `@NNN` strings
   addresses the second off the first's base (`addi r28,r5,<first>` then `addi r4,r28,<delta>`).  It moved one row
-  (`NetworkMultipleUdp_receive`, now `NetworkMultipleUdp::receive`, 89.53 -> 94.06) and lowered none; it is a no-op
+  (`receive__18NetworkMultipleUdpFlPUcl`, now `NetworkMultipleUdp::receive`, 89.53 -> 94.06) and lowered none; it is a no-op
   on the other seven objects, which are TUs of the same retail family, so all eight rows carry it.
 * **`NetworkSessionManager`**: `-O3` (`-func_align 4` kept: the 4-byte `NetworkRequest::clear` 0x803D4B5C and
   `NetworkRequest::isCancelled` 0x803D5D64).  Every framed function is `-O3` scheduling: `request376` (0x803D53B0)
@@ -122,7 +122,7 @@ bullet per row (function `match_percent` over the same source, flag against flag
   0x803D53B0 59.79 -> 95.15, the constructor 0x803D4904 70.42 -> 93.24, `NetworkSessionManager` 81.63 -> 92.23.
 * **`NetworkSessionManagerPat`** (the game-root `main` lib, `cflags_main`): `initNetworkSessionStable` (0x803DEA30)
   scored 81.39 at `-O4,p` and 100.00 at `-O3`; its 264-byte `.text`, `extab` 0x18 and `extabindex` 0xC match with
-  all ten relocations (`__nw__FUl` at .text+0x34, `constructNetworkSessionObject` at +0x44,
+  all ten relocations (`__nw__FUl` at .text+0x34, `__ct__20NetworkSessionStableFv` at +0x44,
   `networkSessionReflectCallback` at +0x66/+0x6A, the three float constants at +0x8C/+0xA4/+0xBC; `__dl__FPv` at
   extab+0x14; `initNetworkSessionStable` and `@etb_8001A630` in extabindex).  `-pool off` moves no row (94/106 at
   100 either way), so the row takes the lib's flags.
@@ -233,9 +233,9 @@ Earlier unit names cited by the playbook and the notes, and where their ranges l
 | `Network/constructNetworkWiiMediator.cpp` | `.text` 0x80418988..0x804189C8 (64 B) | `Network/sNetworkLibraryWii.cpp` |
 | `Network/initNetworkSessionStable.cpp` | `.text` 0x803DEA30..0x803DEB38 (264 B) | `Network/NetworkSessionManagerPat.cpp` |
 | dtk's `auto_03_8041A170_text` | `clearNetworkLayerPat` (0x8041A170), orphaned while `Network/NetworkPat.cpp` ended at 0x8041A170 | `Network/NetworkPat.cpp` (now ends at 0x8041A194) |
-| `constructNetworkLibrary.cpp` (the map stem of 0x804189C8) | the `sNetworkLibraryWii` class | `Network/sNetworkLibraryWii.cpp` |
+| `Network/sNetworkLibraryWii.cpp` (the map stem of 0x804189C8) | the `sNetworkLibraryWii` class | `Network/sNetworkLibraryWii.cpp` |
 | `Network/NetworkLayerPatStep.cpp` | `stepRequest` (0x803E44C8) | `Network/NetworkLayerPat.cpp` |
-| `fn_80423E74.cpp` (the work-record / PatCamellia band) | `.text` 0x80423E74..0x80429B94 (23840 B, 77 functions) | `Network/network_pat_control.cpp` |
+| `Network/network_pat_control.cpp` (the work-record / PatCamellia band) | `.text` 0x80423E74..0x80429B94 (23840 B, 77 functions) | `Network/network_pat_control.cpp` |
 | the pat-control proposal at 0x80429B94 | `.text` 0x80429B94..0x8043065C (114 functions, 27336 B) | `Network/network_pat_control.cpp` (0x80423E74..0x80432104) |
 | the GameSpy proposal at 0x8041A87C | `.text` 0x8041A87C..0x8041DF10 (71 functions, 13972 B) | `Network/GameSpyInterfaceThread.cpp` (0x8041B194..) and `Network/NetworkReflectService.cpp` |
 | the tail of `lobby/lb_server_sel_trans.cpp` | `.text` 0x803C987C..0x803CCDF8 (74 functions, 13692 B), its extab/extabindex, `.rodata` and `.data` 0x805F8DB0..0x805F94E0 | `Network/NetworkStreamSink.cpp` (seam evidence in its header) |
@@ -272,14 +272,14 @@ Spellings the notes and older unit headers used, and the map's current names.
 | `NetworkLayer_VTable` | `__vt__12NetworkLayer` (0x805FB5D0) |
 | `handleCircleMatchEndInfo` | `handleCircleLeave` |
 | `updateTransferQueue` | `updateFriendTransferModes` |
-| `networkPeer_getSocket` / `networkPeer_getPeerId` | `NetworkByteStream::getData` / `getSize` |
+| `getData__17NetworkByteStreamFv` / `getSize__17NetworkByteStreamFv` | `NetworkByteStream::getData` / `getSize` |
 | `constructNetworkLibrary` | `__ct__18sNetworkLibraryWiiFv` (0x804189C8) |
 | `getGameSpyInterfaceThread`, then `GameSpyInterfaceThread_getInstance` | `getInstance__22GameSpyInterfaceThreadFv` (0x803D6A98) |
-| `clearPatInterface` / `isPatInterfaceReady` | `PatInterface_clear` (0x803FD2D8) / `PatInterface_isReady` (0x803FD644) |
+| `clear__12PatInterfaceFv` / `isReady__12PatInterfaceFv` | `PatInterface_clear` (0x803FD2D8) / `PatInterface_isReady` (0x803FD644) |
 | `constructReflectService` | `__ct__21NetworkReflectServiceFv` (0x8041A1C4) |
 | `create__22GameSpyInterfaceThreadFv` | `__ct__22GameSpyInterfaceThreadFv` (0x8041C66C) |
 | `reflectInit__18NetworkWiiMediatorPFllllPvPv_vPv` (a misspelling the mediator header carried) | `reflectInit__18NetworkWiiMediatorFPFllllPvPv_vPv` |
-| `dtor_803CA338` (and the stale `fn_803CA338`) | `networkInstance_destroyMutex` (0x803CA338) |
+| `__dt__12NetworkMutexFv` (and the stale `fn_803CA338`) | `networkInstance_destroyMutex` (0x803CA338) |
 | `fn_80526F00` / `fn_80529430` / `fn_80529B50` | `KPRLookAhead` / `KBDSetLedsAsync` / `KBDSetChannelValue` (GUESSes, `VF/vf.cpp`) |
 
 The four constructor/accessor rows were renamed twice, the second time to the owners' definition spellings.

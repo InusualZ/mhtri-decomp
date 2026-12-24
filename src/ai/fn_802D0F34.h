@@ -197,7 +197,7 @@ void fn_802D40A4(struct _AINPC_W* self, u16 id);
 void fn_802D40EC(struct _AINPC_W* self, u16 id, s16 delta);
 void fn_802D41C8(struct _AINPC_W* self);
 void fn_802D41D4(struct _AINPC_W* self);
-void fn_802D41E0(struct _AINPC_W* self, s8 selector, s32 reset);
+void fn_802D41E0(struct _AINPC_W* self, u8 selector, s32 reset);
 void fn_802D4200(struct _AINPC_W* self);
 void fn_802D4218(struct _AINPC_W* self);
 void fn_802D4224(struct _AINPC_W* self);

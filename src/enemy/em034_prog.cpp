@@ -11,7 +11,7 @@
  *  - `fn_801B63E8`: retail narrows the chosen motion with `clrlwi r4,r4,16` after the select. `em_mot_set` declared with a
  *    `u16 motion` and an if/else into a `u16` local give 100 %, but then `em_act_arm_mot_mode` (enemy/em_act_step)
  *    narrows where retail does not (100 -> 98.95); no local form closes this row under the `s32` declaration.
- *    Owner ruling 2026-12-23: no local `u16` prototype exception for `em_mot_set`; the row stays at 98.44.
+ *    Owner ruling: no local `u16` prototype exception for `em_mot_set`; the row stays at 98.44.
  *   flipcheck: `.ctors`/`.rodata`/`.sdata`/`.sdata2` claimed, not emitted; `.data`/`.text` short of the claim.
  * SHAPES. `fn_801B4458` steps the seat pointer in the `for` increment (`i++, list++`), which orders `i++` before it as retail does, and
  *   keeps the callee's count in a `u32` local narrowed in the loop test (`i < (u8)n`), which puts retail's `clrlwi` after the list load.
@@ -33,14 +33,13 @@
  * NAMES. GUESS em034_seat_update marks occupied seats before choosing the next seat in slot_0x328.
  * SHAPES. The seat count stays in a word and narrows at each test. Advancing each work pointer in
  *   the for increment keeps the counter first. The free-seat scan counts upward with mtctr and bdnz.
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: eft_rot_vec_copy (no direct call compiles against the owner declaration (eft002)).
  */
 
 #include "ef/eft_rot_vec_copy.h" /* eft_rot_vec_copy (rule 2: the owner's header) */
 #include "enemy/em_motion_kind_set.h" /* em_motion_kind_set (rule 2: the owner's header) */
 #include "enemy/em_se_tbl_play.h" /* em_se_tbl_play (rule 2: the owner's header) */
 #include "enemy/em_se_tbl_play_alt.h" /* em_se_tbl_play_alt (rule 2: the owner's header) */
-#include "enemy/em_move_target_set.h" /* fn_80126324 (rule 2: the owner's header) */
+#include "enemy/em_move_target_set.h" /* em_move_target_set (rule 2: the owner's header) */
 #include "enemy/em_hit_window_set_default.h" /* em_hit_window_set_default (rule 2: the owner's header) */
 #include "enemy/em_pl_target_ck.h" /* em_pl_target_ck (rule 2: the owner's header) */
 #include "enemy/em_pl_slot_leaving_ck.h" /* em_pl_slot_leaving_ck (rule 2: the owner's header) */
@@ -52,13 +51,13 @@
 #include "enemy/em_turn_seq_start.h" /* em_turn_seq_start (rule 2: the owner's header) */
 #include "enemy/em_turn_seq_step.h" /* em_turn_seq_step (rule 2: the owner's header) */
 #include "enemy/em_move_mode_set.h" /* em_move_mode_set (rule 2: the owner's header) */
-#include "enemy/em_fx_flag_set.h" /* fn_80131DF4 (rule 2: the owner's header) */
+#include "enemy/em_fx_flag_set.h" /* em_fx_flag_set (rule 2: the owner's header) */
 #include "enemy/em_mot_set.h" /* em_mot_set (rule 2: the owner's header) */
 #include "enemy/em_mot_set_ck.h" /* em_mot_set_ck (rule 2: the owner's header) */
 #include "enemy/em_mot_speed_set.h" /* em_mot_speed_set (rule 2: the owner's header) */
 #include "enemy/em_mot_end_ck.h" /* em_mot_end_ck (rule 2: the owner's header) */
 #include "enemy/em_action_finish.h" /* em_action_finish (rule 2: the owner's header) */
-#include "enemy/em_hit_by_set.h" /* fn_8012CEB4 (rule 2: the owner's header) */
+#include "enemy/em_hit_by_set.h" /* em_hit_by_set (rule 2: the owner's header) */
 #include "enemy/em_flag_0x8AC_ck.h" /* em_flag_0x8AC_ck (rule 2: the owner's header) */
 #include "types.h"
 #include "Pl/pl_hit_sphere.h" /* PlCapsuleBox (rule 1) */
@@ -71,7 +70,7 @@
 #define em_pl_slot_leaving_ck fn_8012D1A8_hidden_fn_8012BDF4_h
 #include "enemy/fn_8012BDF4.h"
 #undef em_pl_slot_leaving_ck
-#include "enemy/fn_801251D0.h" /* EmGroundRec + fn_80125F54 (rule 1/2: their owner) */
+#include "enemy/fn_801251D0.h" /* EmGroundRec + __ct__11EmGroundRecFv (rule 1/2: their owner) */
 #include "ai/ainpc.h"   /* `_AINPC_W` (rule 1) */
 #include "ai/ainpc_w.h" /* `ainpc_w`, owned by ai/ai_npc.cpp (rule 2) */
 #include "enemy/fn_8012EC74.h"
@@ -94,10 +93,6 @@
 #include "enemy/fn_801B4458.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_rot_vec_copy_c1 ((void (*)(void*, void*))eft_rot_vec_copy)
-/* Callees the folded sources declared with different parameters: each call keeps its own view through a cast
- * (the same direct call). */
 
 /* The 8-byte `lbl_805B1B08` lookup entry: a key byte, a value byte and the list pointer (more records of this shape,
  * keyed by the kind); `enemy/em004_act.cpp`'s `EmLookupEntry` is the different 0x805B3CD8 table.
@@ -208,7 +203,7 @@ extern u8 lbl_805B1F18[];
 extern u8 lbl_805B1FF0[];
 extern u8 lbl_805B20E8[];
 
-/* 0x801B4348 (0x50).  The em030 ground-position hook: the ground record `em_ground_rec_clear` builds for the
+/* 0x801B4348 (0x50).  The em030 ground-position hook: the ground record `__ct__11EmGroundRecFv` builds for the
  * work's +0x1A id is copied onto the work's +0x1B0 when the enemy-control lookup finds it. */
 extern "C" void fn_801B4348(_ENEMY_WORK* work) {
     EmGroundRec rec;
@@ -245,7 +240,7 @@ extern "C" u32 fn_801B4398(_ENEMY_WORK* work, u32 kind, u32* out) {
     return 0;
 }
 
-/* The 0x20-byte ground record `em_ground_rec_clear` prepares and `em_ground_rec_find` fills is `EmGroundRec`
+/* The 0x20-byte ground record `__ct__11EmGroundRecFv` prepares and `em_ground_rec_find` fills is `EmGroundRec`
  * (`enemy/ENEMY_WORK.h`). */
 
 /* The range's functions, in address order. */
@@ -1617,7 +1612,7 @@ extern "C" void fn_801B6C84(_ENEMY_WORK* self, s8* out_state, s8* out_flag) {
         *out_flag = 0;
         if (em_ground_rec_find(self->field_0x01A, &rec) == 1) {
             self->pos = rec.pos_0x08;
-            eft_rot_vec_copy_c1(&self->rot_0x1BC, &rec.field_0x14);
+            eft_rot_vec_copy(&self->rot_0x1BC, &rec.rot_0x14);
         }
     } else {
         em_move_mode_set(self, 0);

@@ -11,7 +11,7 @@
  *   `NHTTPi_RecvBufCopy`, `NHTTPi_SocRecvFromOffset`, `NHTTPi_SocRecvOffsetRange`; GUESS:
  *   `NHTTPi_RecvBufFindUpper` (a case-insensitive compare of the stream against a caller string),
  *   `NHTTPi_RecvBufSkipSpaces` (the index of the first byte that is not a space; the map row was
- *   `NHTTPi_RecvBufFindSpace`, renamed by request net-nhttp#1).
+ *   `NHTTPi_RecvBufSkipSpaces`, renamed by request net-nhttp#1).
  * LAYOUT. The ring: `+0x00` total byte count, `+0x34` the 512-byte block list, `+0x38` the first 1024
  *   bytes of stream; offset `o >= 1024` lives in `blocks[(o - 1024) / 512]->data[(o - 1024) & 511]`.
  * SHAPES. The three walkers share `NHTTPi_RecvBufNextByte` (`static inline`, no symbol): its first arm

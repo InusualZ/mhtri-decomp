@@ -14,8 +14,8 @@ skills (4); CLAUDE.md (3); docs (5); imported by `phantom`
 
 ```
 python tools/units/m2cinput.py build/RMHE08/obj/<unit>.o [-f name]... [-o out.s] [--list]
-python tools/units/m2cinput.py build/RMHE08/obj/RSO/runtime.o -f fn_804DA7E4 -o build/tmp/x.s
-python tools/m2c/m2c.py -t ppc-mwcc-c --no-cache -f fn_804DA7E4 build/tmp/x.s
+python tools/units/m2cinput.py build/RMHE08/obj/RSO/runtime.o -f RSOIsImportSymbolResolvedAll -o build/tmp/x.s
+python tools/m2c/m2c.py -t ppc-mwcc-c --no-cache -f RSOIsImportSymbolResolvedAll build/tmp/x.s
 ```
 Flags: `--addresses`, `--base`, `--dol`, `--list`, `--no-tables`, `--objdump`, `--section`, `--symbols`.
 Exit codes: 0 ok, 1 findings or refusal, 2 could not run (the `lib.findings` convention; today's tool documents none, so `migration.md` records the current behaviour before changing it).
@@ -29,7 +29,7 @@ Inputs -> outputs: target .o -> .s.
 
 * `m2c` (the `tools/m2c` submodule) recovers C from GNU-as style assembly, which makes it a second shape oracle next to the Ghidra decompiler - and the only one that works offline. Our target objects are `build/RMHE08/obj/<unit>.o`, and `powerpc-eabi-objdump -dr` prints them in a shape m2c rejects (a `00000000 <LocateObject>:` header per symbol, and an address in front of every instruction), so this translates one into the other:
 ```
-glabel fn_804DA7E4
+glabel RSOIsImportSymbolResolvedAll
 lwz r6, 12(r3)
 bl RSORelocate
 beq loc_2c8

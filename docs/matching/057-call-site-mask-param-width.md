@@ -54,7 +54,7 @@ So a parameter declared **narrower** than the value adds a mask (widen the proto
 * Check the callee's *own* row after touching its prototype: the type is shared by every caller (ideas 60/72: the
   declared shape is a codegen input), so measure the whole tree, not one wrapper.
 
-**Result.** Measured across one `ai` band without any flag change: `fn_802D2ABC` 56.7 -> 90, `fn_802D287C`
+**Result.** Measured across one `ai` band without any flag change: `fn_802D2ABC` 56.7 -> 90, `fn_802D287C` (now `ai_npc_motion_play`)
 85.9 -> 93.8, `fn_802D2264` 77.9 -> 81.7, and ten thin wrappers went to **100 %**. The mirror case is the same
 lever: `fn_802D3984` (76.14 %) had our mask *too* wide, i.e. a parameter declared wider than retail's. The presence
 *or absence* of the mask is a statement about declared types rather than about the caller's own statements.

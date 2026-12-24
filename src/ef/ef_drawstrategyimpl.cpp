@@ -35,7 +35,7 @@
  *   GUESS (from the bodies): `ef_draw_info_get_fog`, `ef_draw_info_amb_color`, `ef_draw_info_mat_color`,
  *   GUESS: `ef_draw_info_light_mask1`, `ef_draw_info_is_spot_light`, `ef_draw_info_light_mask`,
  *   GUESS: `ef_draw_info_light_enable`, `ef_set_tex_coord_gen`, `ef_pm_first_eldest`, `ef_pm_first_youngest`,
- *   GUESS: `ef_pm_next_eldest`, `ef_pm_next_youngest`, `ef_ahead_context_members_ctor`, `ef_strategy_init_basis`
+ *   GUESS: `ef_pm_next_eldest`, `ef_pm_next_youngest`, `__ct__Q44nw4r2ef16DrawStrategyImpl16AheadContextBaseFv`, `__sinit_\ef_drawstrategyimpl_cpp`
  *   GUESS: (the unit's static initializer, the `.ctors` entry), and the `ef_strategy_impl_*_str` strings by their text.
  *   GUESS (from the body and its callers): `ef_particle_tex_offset_t`, `ef_particle_tex_offset_s`,
  *   GUESS: `ef_particle_tex_scale_t`, `ef_particle_tex_scale_s`, `ef_particle_wrap_t`, `ef_particle_wrap_s`.
@@ -78,10 +78,10 @@
 #include "ef/ef_drawlinestrategy.h"      /* DrawLineStrategy (rule 2) */
 #include "ef/ef_drawpointstrategy.h"     /* DrawPointStrategy (rule 2) */
 #include "ef/ef_drawsmoothstripestrategy.h" /* DrawSmoothStripeStrategy (rule 2) */
-#include "ef/ef_drawstripestrategy.h"    /* DrawStripeStrategy, fn_800B7F58 (rule 2) */
+#include "ef/ef_drawstripestrategy.h"    /* DrawStripeStrategy, ef_vec3_transform (rule 2) */
 #include "ef/fn_800AEE48.h"              /* the stripe unit's walkers and ef_vec3_normalize (rule 2) */
-#include "ef/ef_particle.h"              /* fn_800AB388 (rule 2) */
-#include "ef/ef_particlemanager.h"       /* fn_800AE360 (rule 2) */
+#include "ef/ef_particle.h"              /* ef_resource_draw_setting (rule 2) */
+#include "ef/ef_particlemanager.h"       /* ef_pm_get_mtx (rule 2) */
 #include "RVLGX/GXAttr.h"
 #include "RVLGX/GXGeometry.h"
 #include "RVLGX/GXLight.h"
@@ -90,12 +90,12 @@
 #include "RVLGX/GXTev.h"
 #include "RVLGX/GXTexture.h"
 #include "RVLGX/GXTransform.h"
-#include "g3d/g3d_scnroot.h"             /* VEC2_ctor (rule 2) */
+#include "g3d/g3d_scnroot.h"             /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
 #include "g3d/g3d_draw.h" /* mtx34_set (rule 2) */
-#include "g3d/g3d_calcview.h"            /* fn_800710BC (rule 2) */
+#include "g3d/g3d_calcview.h"            /* mtx34_concat (rule 2) */
 #include "g3d/g3d_state.h"               /* mtx34_inverse (rule 2) */
 #include "nw4r/fn_805012C4.h"            /* mtx34_rotate_vec3 (rule 2) */
-#include "fn_8004CAD8.h"                 /* MTX34::MTX34(), mtx34_identity, fn_80050508 (rule 2) */
+#include "fn_8004CAD8.h"                 /* MTX34::MTX34(), mtx34_identity, mtx34_get_ptr (rule 2) */
 #include "fn_80047398.h"                 /* color_rgba_copy (rule 2) */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
 #include "ef/ef_particle_get_color.h"   /* the particle colour getters (rule 2) */

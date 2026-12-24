@@ -1,5 +1,5 @@
 /* ef/eft_model_slot.cpp - the effect model-slot handlers: the five functions release or update an effect's model slot
- *   (`EftModelOwner`, its handler at slot +0x34).
+ *   (the `_EFT` whose work pointer at +0x38 holds the model, its handler at slot +0x34).
  * RANGE. .text 0x800FACAC-0x800FAE08 (5 functions); extab 0x8000BD4C-0x8000BD6C, extabindex 0x80025ADC-0x80025B0C.
  * FLAGS. `cflags_main`; `#pragma fp_contract off` and `#pragma peephole off` over every body.
  * NAMES. The unit name is a GUESS from what the five functions do; the map has only `fn_` stems for them.
@@ -32,12 +32,6 @@ typedef struct EftJointModel {
     /* +0x04 */ void* field_0x04;
 } EftJointModel; /* size: 0x08 */
 
-/* The owner whose model pointer sits at +0x38. */
-typedef struct EftModelOwner {
-    /* +0x00 */ u8 pad_0x00[0x38];
-    /* +0x38 */ EftJointModel* model_0x38;
-} EftModelOwner; /* size: 0x3C */
-
 extern "C" {
 void eft_res_models_release(void* a, void* b);
 
@@ -49,7 +43,7 @@ void fn_800FB160(void* self);
 void fn_800FBBAC(void* self);
 void fn_800FBBBC(void* self);
 
-void fn_800FADCC(EftFrameState* self);
+void fn_800FADCC(_EFT* self);
 }
 
 #pragma fp_contract off
@@ -85,15 +79,15 @@ extern "C" void eft_npc_slot_attach(void* owner) {
 }
 
 /* 0x800FAD90 - release the model held by the owner. */
-extern "C" void fn_800FAD90(EftModelOwner* self) {
-    EftJointModel* model = self->model_0x38;
+extern "C" void fn_800FAD90(_EFT* self) {
+    EftJointModel* model = (EftJointModel*)self->work_0x38;
     eft_res_models_release(&model->field_0x04, model->field_0x00);
     model->field_0x00 = NULL;
 }
 
 /* 0x800FADCC - dispatch on the effect type byte. */
-extern "C" void fn_800FADCC(EftFrameState* self) {
-    switch (self->mode_0x05) {
+extern "C" void fn_800FADCC(_EFT* self) {
+    switch (self->state_0x05) {
     case 0:
         fn_800FAE08(self);
         break;

@@ -2000,7 +2000,7 @@ s32 PMICFilterSamples(s16* left, s16* right, s32 count, s32 reset, s32* silent)
         magL = inputL / 32768.0f;
         inputR = (f32)*right;
         if (magL < 0.0f) {
-            magL *= -1.0f;
+            magL = magL * -1.0f;
         }
         levelA = levelA + 0.0078125f * (magL - levelA);
         if (levelA > 1.0f) {
@@ -2012,7 +2012,7 @@ s32 PMICFilterSamples(s16* left, s16* right, s32 count, s32 reset, s32* silent)
         levelB = PMICFilterLevelB;
         PMICFilterLevelA = levelA;
         if (magR < 0.0f) {
-            magR *= -1.0f;
+            magR = magR * -1.0f;
         }
         diff = magR - levelB;
         if (diff > 0.0f) {

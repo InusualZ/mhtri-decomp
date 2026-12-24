@@ -1,6 +1,6 @@
 /*
  * Leaf header (docs/plan.md 6.5 rule 2) for `eft_res_file_load` (0x800F8634), the effect archive loader `ef/eft_res.cpp`
- * owns (a registry name of lane stage-stg-w; GUESS).  C linkage.
+ * owns (a registry name; GUESS).  C linkage.
  */
 #ifndef MHTRI_EF_EFT_RES_FILE_LOAD_H
 #define MHTRI_EF_EFT_RES_FILE_LOAD_H

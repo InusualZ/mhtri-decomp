@@ -16,7 +16,7 @@
  *   GUESS: `ef_anim_advance_dividers`, `ef_anim_find_bracket_keys`, `ef_anim_split_resource`, `ef_anim_table_lo`,
  *   GUESS: `ef_anim_table_hi`, `ef_anim_interp_f32`, `ef_anim_key_copy`, `ef_anim_key_search`,
  *   GUESS: `ef_anim_fire_child_key`, `ef_anim_copy_u8_channels`, `ef_anim_key_tick`, `ef_anim_copy_f32_channels`,
- *   GUESS: `ef_creation_queue_reset`, `ef_creation_queue_entry_ctor`, the byte tables `ef_anim_table_lo_bytes`/
+ *   GUESS: `__ct__13CreationQueueFv`, `__ct__18CreationQueueEntryFv`, the byte tables `ef_anim_table_lo_bytes`/
  *   GUESS: `ef_anim_table_hi_bytes`, the `ef_anim_*_str` strings by their text and the `ef_anim_f32_*` constants
  *   GUESS: by their values.  The parameter names are the source's own, from the pointer
  *   messages (`header`, `tick`, `tickF32`, `resDiv`, `final`, `mCmdList`, `target`, `key`, `divL`, `divH`, `pHead`,
@@ -62,7 +62,7 @@
  *   one expression after the two constants (named products colour the floats differently). The key searches read
  *   their u16 keys `stride` bytes apart; the exact-key flag is a `bool` stored through a `bool*` (no `clrlwi` before
  *   its stores); a random record's u16 index is read into a `u32` local (the u16 one takes another register).
- *   `ef_creation_queue_reset` walks the queue entries with a bottom-tested loop.
+ *   `__ct__13CreationQueueFv` walks the queue entries with a bottom-tested loop.
  * SHAPES. The three curve evaluators read a key's flags through its data pointer (`EF_ANIM_KEY_OF(src)`, retail's
  *   `lbz -0xA(data)`) rather than through the record pointer, declare `rstride` uninitialised ahead of a `u32`
  *   `mask` (both pin retail's callee-saved order), add the random block's 4-byte header before the scaled index
@@ -77,7 +77,7 @@
 #include "types.h"
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "nw4r/math.h"
-#include "ef/ef_torus.h" /* fn_800C9DCC (rule 2) */
+#include "ef/ef_torus.h" /* ef_fabsf (rule 2) */
 #include "ef/ef_particlemanager.h"
 #include "ef/ef_animcurve.h" /* the unit's own header */
 #include "ef/ef_creationqueue.h" /* CreationQueue and its two `Add` members (rule 2) */

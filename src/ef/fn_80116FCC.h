@@ -7,6 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+struct _EFT;
 void fn_80116FCC(struct _EFT* self);
 #ifdef __cplusplus
 }

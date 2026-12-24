@@ -3,8 +3,8 @@
  *
  * RANGE. .text 0x80463D98..0x80463DE4 (2 functions in the map, 0x4C B); .sbss 0x80794E18..0x80794E28.
  * FLAGS. the `Runtime.PPCEABI.H` lib's `cflags_ppceabi`.
- * NAMES. file name GUESS (MSL `abort_exit`); `abort` (map row fn_80463D98) is a GUESS (raise(1), set a flag, exit(1)); the flag
- *    `__aborting` (lbl_80794E18) is a GUESS.
+ * NAMES. file name GUESS (MSL `abort_exit`); `abort` (0x80463D98) is a GUESS (raise(1), set a flag, exit(1)); the flag
+ *    `__aborting` (0x80794E18) is a GUESS.
  * EVIDENCE. `.sbss` 0x80794E18 (abort-in-progress flag, written by the first function), 0x80794E1C
  *    (`__stdio_exit`, stored by `__stdio_atexit`) and 0x80794E20 (constraint handler, read by the second
  *    function) are consecutive and follow the console unit's flag.

@@ -47,14 +47,14 @@ typedef struct _ENEMY_PART {
 } _ENEMY_PART;
 
 
-/* The per-enemy work record.  Union of `ef/eft007.cpp`, `ef/eft009.cpp`, `ef/fn_80104BD0.c`,
+/* The per-enemy work record.  Union of `ef/eft007.cpp`, `ef/eft009.cpp`, `ef/em_hit_eft.cpp`,
  * `ef/fn_80114E34.cpp`, `enemy/fn_8012BA00.c`, `enemy/fn_8012BDF4.cpp`, `enemy/fn_8013BE60.c`,
- * `enemy/fn_80149D6C.c` and `enemy/fn_8014A1BC.c`.
+ * `enemy/em001_prog.cpp` and `enemy/em001_prog.cpp`.
  *
  * Disagreements found: the name `state` is used at +0x1E5 by `enemy/fn_8012BDF4.cpp` and at +0x005 by
- * `enemy/fn_8014A1BC.c` (two different bytes -- kept as `action_0x1E5` and `state_0x05` here, and the
+ * `enemy/em001_prog.cpp` (two different bytes -- kept as `action_0x1E5` and `state_0x05` here, and the
  * clash is reported); `pos_0x1BC` is a `_CP_VECTOR` in `ef/eft007.cpp`/`ef/eft009.cpp` and a `VEC3` in
- * `ef/fn_80104BD0.c` (same size, different interpretation); `_se_w` is reached at +0xB14 by
+ * `ef/em_hit_eft.cpp` (same size, different interpretation); `_se_w` is reached at +0xB14 by
  * `ef/eft009.cpp` and +0xB14 by `ef/fn_80114E34.cpp` (agree).
  * size: 0xB1C */
 typedef struct _ENEMY_WORK _ENEMY_WORK;
@@ -86,7 +86,7 @@ struct _ENEMY_WORK {
     /* +0x01A */ union {
         u8 pad_0x1A[0x6];
         struct {
-            /* +0x01A */ u16 field_0x01A;   /* passed to `em_spawn_request` (`enemy/fn_8035E034.cpp`) */
+            /* +0x01A */ u16 field_0x01A;   /* passed to `em_spawn_request` (`enemy/em033_prog.cpp`) */
             /* +0x01C */ u8 unused_0x1C[0x4];
         };
     };
@@ -111,7 +111,7 @@ struct _ENEMY_WORK {
     /* +0x1CC */ union {
         u8 pad_0x1CC[0x14];
         struct {
-            /* +0x1CC */ f32 field_0x1CC;   /* `enemy/fn_8035E034.cpp` seeds the run speed */
+            /* +0x1CC */ f32 field_0x1CC;   /* `enemy/em033_prog.cpp` seeds the run speed */
             /* +0x1D0 */ u8 unused_0x1D0[0x4];
             /* +0x1D4 */ f32 alpha_0x1D4;   /* the action script's "faded out" test (== 0.0f) */
             /* +0x1D8 */ u8 unused_0x1D8[0x8];
@@ -164,8 +164,8 @@ struct _ENEMY_WORK {
                 struct {
                     /* +0x320 */ u8 unused_0x320[0x8];
                     /* +0x328 */ union {
-                        u16 field_0x328;   /* `enemy/fn_8035E034.cpp`'s em035 init (0x708) */
-                        u8 bytes_0x328[0x2];   /* the effect-slot bytes `fn_80154E40` resets */
+                        u16 field_0x328;   /* `enemy/em033_prog.cpp`'s em035 init (0x708) */
+                        u8 bytes_0x328[0x2];   /* the effect-slot bytes `em003_timers_clear` resets */
                     };
                     /* +0x32A */ union {
                         u16 field_0x32A;   /* ... and 0xB4 */
@@ -188,9 +188,9 @@ struct _ENEMY_WORK {
     /* +0x330 */ u8 field_0x330;
     /* +0x331 */ u8 field_0x331;
     /* +0x332 */ union {
-        /* the signed-short reading `enemy/fn_80176C58.cpp` uses (the death timer) */
+        /* the signed-short reading `enemy/em015_prog.cpp` uses (the death timer) */
         s16 timer_0x332;
-        /* `fn_8015D194` of `enemy/fn_801550FC.cpp` clears the byte at +0x333 on its own */
+        /* `em003_call_state_clear` of `enemy/em003_prog.cpp` clears the byte at +0x333 on its own */
         struct {
             /* +0x332 */ u8 field_0x332;
             /* +0x333 */ u8 field_0x333;
@@ -200,19 +200,19 @@ struct _ENEMY_WORK {
     /* +0x335 */ u8 field_0x335;
     /* +0x336 */ u8 field_0x336;
     /* +0x337 */ u8 pad_0x337[0x1];
-    /* +0x338 */ s16 timer_0x338;   /* `fn_80155664` counts this down while it is positive */
+    /* +0x338 */ s16 timer_0x338;   /* `em003_frame_update` counts this down while it is positive */
     /* +0x33A */ union {
         u8 pad_0x33A[0x2];
         struct {
             /* +0x33A */ u8 unused_0x33A;
-            /* +0x33B */ u8 field_0x33B;   /* the monster record id `enemy/fn_8035E034.cpp` caches */
+            /* +0x33B */ u8 field_0x33B;   /* the monster record id `enemy/em033_prog.cpp` caches */
         };
     };
-    /* +0x33C */ u16 counter_0x33C; /* `fn_80155664` cycles it 0..0x31 */
+    /* +0x33C */ u16 counter_0x33C; /* `em003_frame_update` cycles it 0..0x31 */
     /* +0x33E */ union {
         u8 pad_0x33E[0x2E];
         struct {
-            /* +0x33E */ u8 field_0x33E;   /* `enemy/fn_8035E034.cpp` returns this */
+            /* +0x33E */ u8 field_0x33E;   /* `enemy/em033_prog.cpp` returns this */
             /* +0x33F */ u8 field_0x33F;   /* the em033 approach phase */
             /* +0x340 */ u8 unused_0x340[0x2C];
         };
@@ -252,9 +252,9 @@ struct _ENEMY_WORK {
     /* +0x452 */ s16 value_0x452;
     /* +0x454 */ f32 frames_0x454[8];
     /* +0x474 */ u8 pad_0x474[0xE];
-    /* +0x482 */ u8 field_0x482;   /* the byte both action bands read: `enemy/fn_80178378.cpp`'s
+    /* +0x482 */ u8 field_0x482;   /* the byte both action bands read: `enemy/em015_prog.cpp`'s
                                     * `em015_act5_swim_turn` picks its fade constant with it, and
-                                    * `enemy/fn_8015E854.cpp`'s `fn_8015EA24` gates the run-in float on it
+                                    * `enemy/em008_prog.cpp`'s `em008_act2_6` gates the run-in float on it
                                     */
     /* +0x483 */ u8 pad_0x483[0x5];
     /* +0x488 */ struct EmCarrySlot carry_0x488[2]; /* the two carried roster records (`em_seq_step_ck`) */
@@ -270,7 +270,7 @@ struct _ENEMY_WORK {
     /* +0x79A */ u8 field_0x79A;
     /* +0x79B */ u8 field_0x79B;
     /* +0x79C */ u8 pad_0x79C[0x4];
-    /* +0x7A0 */ s32 amount_0x7A0;   /* the clamped gauge fn_8011E658/6EC/760 keep in [0, max] */
+    /* +0x7A0 */ s32 amount_0x7A0;   /* the clamped gauge em_gauge_add/6EC/760 keep in [0, max] */
     /* +0x7A4 */ u32 field_0x7a4;
     /* +0x7A8 */ u8 pad_0x7A8[0x8];
     /* +0x7B0 */ f32 field_0x7B0;
@@ -309,7 +309,7 @@ struct _ENEMY_WORK {
     /* +0x833 */ u8 hit_0x833;          /* a hit landed this frame */
     /* +0x834 */ u8 field_0x834;
     /* +0x835 */ u8 field_0x835;
-    /* +0x836 */ u16 flags_0x836;    /* bit 0x8000 is set once the effect helper is attached (`fn_80154E90`) */
+    /* +0x836 */ u16 flags_0x836;    /* bit 0x8000 is set once the effect helper is attached (`em003_init`) */
     /* +0x838 */ _ENEMY_PART parts_0x838[8]; /* the per-part damage table (stride 6, 8 parts) */
     /* +0x868 */ union {
         u32 values_0x868[14];
@@ -408,7 +408,7 @@ struct _ENEMY_WORK {
     /* +0xA06 */ u8 field_0xA06;
     /* +0xA07 */ u8 field_0xA07;
     /* +0xA08 */ u8 pad_0xA08[0x5];
-    /* +0xA0D */ u8 field_0xA0D;      /* `fn_801592CC` gates a request on it being clear */
+    /* +0xA0D */ u8 field_0xA0D;      /* `em003_act7_7` gates a request on it being clear */
     /* +0xA0E */ u8 pad_0xA0E[0x5B];
     /* +0xA69 */ u8 field_0xa69;
     /* +0xA6A */ u8 pad_0xA6A[0x14];

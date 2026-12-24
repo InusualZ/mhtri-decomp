@@ -32,7 +32,7 @@
 #include "ef/ef_util.h"               /* ef_mtx34_column_length (rule 2) */
 #include "ef/ef_particle.h"           /* ef_particle_get_scale / ef_particle_get_scale_y (rule 2) */
 #include "ef/ef_particlemanager.h"    /* ef_pm_get_mtx (rule 2) */
-#include "g3d/g3d_scnroot.h"          /* VEC2_ctor (rule 2) */
+#include "g3d/g3d_scnroot.h"          /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
 #include "g3d/g3d_calcview.h"         /* mtx34_concat (rule 2) */
 #include "g3d/g3d_anmchr.h"           /* math_reciprocal (rule 2) */
 #include "nw4r/mtx34_mult_vec3.h"     /* mtx34_mult_vec3 (rule 2) */

@@ -43,7 +43,7 @@
  *   def, group and animation registers are numbered differently from retail's with the same instructions; HkbRecentKeys::push: retail strength-reduces the second half of the
  *   shift loop through r3+8.
  * RESIDUALS. String and key-state references name our pooled `...data.0` and the hkbGetKbdState statics where
- *   the target names lbl_8064A950 and the .sbss words 0x80794D60/0x80794D64 of homebutton/hkb_widget_tail.cpp.
+ *   the target names hkbLanguageNames and the .sbss words 0x80794D60/0x80794D64 of homebutton/hkb_widget_tail.cpp.
  * RESIDUALS. .sdata/.bss/.sbss: ours end without the target's trailing alignment padding (0xA5/0x2C/5 against
  *   0xA8/0x30/8); the .sbss also carries the hkbGetKbdState guard and object, which retail keeps once elsewhere.
  * RESIDUALS. lyt_common (0x805352DC..0x80535E3C) is very likely a TU of its own (the layout library's

@@ -14,7 +14,7 @@
 #include "g3d/g3d_obj.h"              /* nw4r::g3d::AnmObj */
 #include "sound/mhchar.h"             /* MHchar */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
-#include "ef/effect.h"                /* eft_vec_ctor (rule 2) */
+#include "ef/effect.h"                /* __ct__8PlSphereFv (rule 2) */
 #include "Pl/pl_hit_sphere.h"         /* PlSphere (rule 1) */
 
 struct _BODY_DATA;
@@ -71,7 +71,7 @@ struct StageArea {
 }; /* size: 0x1DC */
 
 /* A stage model: the `MHchar` with the tail the stage reads (the model's animation count); its constructor is
- * the out-of-line `mhchar_construct`. */
+ * the out-of-line `__ct__6MHcharFv`. */
 struct StageChar {
     /* +0x000 */ MHchar chr;
     /* +0x140 */ u8 pad_0x140[0x1C];

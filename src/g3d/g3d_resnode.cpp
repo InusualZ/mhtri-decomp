@@ -2,7 +2,7 @@
  * g3d/g3d_resnode.cpp - nw4r g3d `ResNode` animation results (`SetAnmResult`/`GetAnmResult` by body) and setters.
  * RANGE. .text 0x80098D5C-0x80099400 (7 functions); extab, extabindex, .data 0x805915C0-0x80591618 (the three
  *   assert strings), .sdata2 0x80795F48-0x80795F50.  Right seam by class: fn_800993B4 calls `ResNode::ref`
- *   (fn_8005D218), fn_80099400 calls `ResShp::ref` (fn_80077674).
+ *   (res_node_ref_nonconst), fn_80099400 calls `ResShp::ref` (ref__Q34nw4r3g3d6ResShpCFv).
  * NAMES. Map stems; `mSubResOfs` is a GUESS (its target class is evidenced only by res_user_data_ctor's
  *   `g3d_resuser_ac.h`).
  * RESIDUALS. none; flipcheck: `.data` and `.sdata2` byte-identical.

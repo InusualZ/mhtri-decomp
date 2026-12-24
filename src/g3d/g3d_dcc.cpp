@@ -4,8 +4,8 @@
  * RANGE. .text 0x80075E9C-0x800761BC (2 functions); extab 0x80008200-0x80008210, extabindex 0x80020928-0x80020940,
  *   .data 0x8058E570-0x8058E608 (opens on "g3d_dcc.cpp", read by both functions; then the pointer error and the
  *   NW4R_G3D_MAYA_DISABLE / NW4R_G3D_3DSMAX_DISABLE messages).  No `.sdata2`: neither function loads a pool word.
- *   `g3d/g3d_camera.cpp`'s tail precedes it; `g3d/g3d_draw1mat1shp.cpp` follows at fn_800761BC, which only
- *   fn_800769F4 calls and whose inline copies read that unit's strings.
+ *   `g3d/g3d_camera.cpp`'s tail precedes it; `g3d/g3d_draw1mat1shp.cpp` follows at SetupMaterial__Q24nw4r3g3dFQ34nw4r3g3d6ResMatUlPQ34nw4r3g3d16Draw1Mat1ShpSwapP17G3dIndMtxCallbackb, which only
+ *   Draw1Mat1ShpDirectly__Q24nw4r3g3dFQ34nw4r3g3d6ResMatQ34nw4r3g3d6ResShpPCQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34UlPQ34nw4r3g3d16Draw1Mat1ShpSwapP17G3dIndMtxCallback calls and whose inline copies read that unit's strings.
  * FLAGS. cflags_g3d (docs/g3d.md); `#pragma peephole off` throughout (playbook idea 106); `#pragma pool_data off`.
  * NAMES. Map stems (nw4r's CalcTexMtx overloads, by the asserts: the pointer parameter is `pM`).
  *   fn_800D79B4 is `g3d/g3d_basic.cpp`'s basic-mode texture matrix builder, declared here until that unit has a

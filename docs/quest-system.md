@@ -30,7 +30,7 @@ else here is a guess.
 
 ### 1.1 The file table (data, not code)
 
-`lbl_8058AFC8`, `.data` **0x8058AFC8..0x8058AFE8** (0x20 B: four rows of `{u32 size; char *name}`) `[bytes]`:
+`quest_file_table`, `.data` **0x8058AFC8..0x8058AFE8** (0x20 B: four rows of `{u32 size; char *name}`) `[bytes]`:
 
 | row | +0x00 size | +0x04 name | what it is |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ else here is a guess.
 | 2 | 0x00000000 | 0x807910F8 (an 8-byte `.sdata` object) | the "no file" variant (size 0) |
 | 3 | 0x00003BC0 | 0x8058AFB8 = `"05/quest03.bin"` | the other list (VS/arena - §4.1) |
 
-`[xref]` the table is referenced from exactly two functions, `fn_803AD200` and `fn_803AD6E0` - it is **private to
+`[xref]` the table is referenced from exactly two functions, `quest_list_load_hunt` and `quest_list_load_arena` - it is **private to
 the quest loader**. Row 1's size (0x64180 = 410,496 B) is exactly the loader's file buffer (0x64400 alloc minus
 its 0x280 header), which is how the buffer's internal split was identified.
 
@@ -47,21 +47,21 @@ its 0x280 header), which is how the buffer's internal split was identified.
 
 The band's only map-named entry point (`[map]` `quest_init__FUc`; `[dump-map]` `quest_init(unsigned`). Body:
 
-1. `kind == 0` -> `bl fn_803AD200` (0x803AD49C), else `bl fn_803AD6E0` (0x803AD4A4).
+1. `kind == 0` -> `bl quest_list_load_hunt` (0x803AD49C), else `bl quest_list_load_arena` (0x803AD4A4).
 2. `quest_work_ptr = &quest_work` (0x806C5858) (0x803AD4B0), then `memset(quest_work, 0, 0x6AB8)` (0x803AD4BC).
 3. `quest_work->0x6758 = 0x19`, then eight `quest_work->0x6698[i] = work_mem_alloc(0x19 * 2)` - eight stacks of
    0x19 `u16` quest ids (0x803AD4C8..0x803AD50C).
 4. `quest_work->0x66B8[0..7] = 0` - the eight counts.
 5. `quest_work->0x03C = work_mem_alloc(0x3000)` - the current quest result record.
 6. Walk `quest_list_items[0..quest_list_count)`: per entry read `u8 kind = item+0x8A` and `u16 id = item+0x2C`,
-   scan the 2x8 `u16` threshold table `lbl_805F2A98` (private; `[xref]` sole referrer `quest_init`), then
+   scan the 2x8 `u16` threshold table `quest_id_threshold_tbl` (private; `[xref]` sole referrer `quest_init`), then
    `quest_work->0x6698[kind][count[kind]++] = id`.
    **Residual:** the scan's row counter is dead in the shipped build (the store does not depend on it) - measured,
    recorded, not guessed.
 7. `memset(quest_work + 0x34C, 0, 6 * 0x30)`.
 8. `memcpy(quest_work + 0x698, get_userdata(), 0x6000)` - the save-data mirror.
-9. `fn_8004E710(quest_work + 0x6AA4, quest_work + 0x45C0)`, the three `f64` timer stores to `+0x6A48`/`+0x6A50`/
-   `+0x6A58` (from `lbl_8079C510`/`lbl_8079C518`), and `0xFF` to `+0x309`/`+0x30A`/`+0x30B`. Returns
+9. `quest_stat_copy(quest_work + 0x6AA4, quest_work + 0x45C0)`, the three `f64` timer stores to `+0x6A48`/`+0x6A50`/
+   `+0x6A58` (from `quest_timer_zero_d`/`quest_timer_start_d`), and `0xFF` to `+0x309`/`+0x30A`/`+0x30B`. Returns
    `quest_work_ptr`.
 
 **Call sites.** The recon dossier's prose says **five**; its own `[xref]` table lists **six**, and this document
@@ -69,19 +69,19 @@ does not resolve the difference - it quotes the table:
 
 | call site | caller | argument | gate around the call |
 | --- | --- | --- | --- |
-| 0x803A140C | `fn_803A13B4` (`menu/multi_result.cpp`) | 0 | none - the result->next-quest machine's first state |
-| 0x803A1528 | `fn_803A13B4` | 0 | `lobby_w->0xB0 == 3` |
-| 0x80447300 | `fn_80446EE8` (unregistered band) | 0 | `fn_803BE8B8(0)` before it |
-| 0x8021F6F4 | `fn_8021F5C8` (`lobby/lb_menu_pos_tbl.cpp`) | 0 | `GameMode_set(2)`, `all_reset()` |
-| 0x8028B994 | `fn_8028B524` (`Pl/pl_motion.cpp`) | 0 | `PlayMode_ck() == 3 \|\| == 6 \|\| == 2` |
-| 0x8028BC68 | `fn_8028BAA8` (`Pl/pl_motion.cpp`) | 1 | `PlayMode_ck() == 3 \|\| == 6 \|\| == 2` |
+| 0x803A140C | `game_mode_flow_task` (`menu/multi_result.cpp`) | 0 | none - the result->next-quest machine's first state |
+| 0x803A1528 | `game_mode_flow_task` | 0 | `lobby_w->0xB0 == 3` |
+| 0x80447300 | `arena_result_next` (unregistered band) | 0 | `arena_cfg_apply(0)` before it |
+| 0x8021F6F4 | `lobby_local_opening_step` (`lobby/lb_menu_pos_tbl.cpp`) | 0 | `GameMode_set(2)`, `all_reset()` |
+| 0x8028B994 | `quest_scene_work_init` (`Pl/pl_motion.cpp`) | 0 | `PlayMode_ck() == 3 \|\| == 6 \|\| == 2` |
+| 0x8028BC68 | `vs_scene_work_init` (`Pl/pl_motion.cpp`) | 1 | `PlayMode_ck() == 3 \|\| == 6 \|\| == 2` |
 
 Only the two `Pl/pl_motion.cpp` sites take the result (`stw r3, 0xDC(r31)` - the `QuestWork *` into the
 move-work root at `+0xDC`), and only they gate on `PlayMode` (§3.1).
 
 ### 1.3 The two loaders
 
-**`fn_803AD200`, 0x803AD200, 0x27C B** - the `quest_init(0)` half `[bytes]`:
+**`quest_list_load_hunt`, 0x803AD200, 0x27C B** - the `quest_init(0)` half `[bytes]`:
 
 ```
 p = work_mem_alloc(0x64400);                       // 0x803AD218
@@ -89,10 +89,10 @@ quest_list_base   (0x80794C20) = p;                // the allocation start
 quest_list_values (0x80794C24) = p + 0x1A0;        // u16 values[]
 quest_list_file   (0x80794C1C) = p + 0x280;        // the file image
 memset(p, 0, 0x64400);
-if (fn_8044FB98() == 1)                            // a quest is already resident
+if (demo_play_ck() == 1)                            // a quest is already resident
     row = (system_w->0x7D8 >= 0x2710) ? &tbl[1] : &tbl[0];              // THE ID TIER GATE
 else
-    row = (PlayMode_ck() == 4 || fn_8042CB9C() == 1) ? &tbl[1] : &tbl[0];  // PlayMode / NET GATE
+    row = (PlayMode_ck() == 4 || isServerSelectState() == 1) ? &tbl[1] : &tbl[0];  // PlayMode / NET GATE
 cnvt_eur_fname(buf, row->name);
 load_file(buf, quest_list_file, row->size);
 count = *((u32 *)quest_list_file + 1);             // header {u32, u32 count}
@@ -105,15 +105,15 @@ quest_list_count     (0x80794C44) = count;
 ```
 
 **The tier gate is on the quest ID, not on hunter rank.** `system_w->0x7D8` is the ID last written by
-`fn_803A13B4` at 0x803A15F8 (zeroed by `fn_803A12D4` 0x803A1324 and by `GalleryDemo_task` 0x8044FE1C), and the
+`game_mode_flow_task` at 0x803A15F8 (zeroed by `lobby_flow_init` 0x803A1324 and by `GalleryDemo_task` 0x8044FE1C), and the
 only comparison of it is at 0x803AD254. The ID itself is a `u16` read from `lb_param_w + 0x00`; the evidence
 that it *is* the quest ID is the `[0xEA60,0xEA6B]` test on the same field (§3.2) plus the arena's own
 `arena_time_table[12]`.
 
-**`fn_803AD6E0`, 0x803AD6E0, 0x214 B** - the `quest_init(kind != 0)` half: byte-for-byte the same parse, but the
+**`quest_list_load_arena`, 0x803AD6E0, 0x214 B** - the `quest_init(kind != 0)` half: byte-for-byte the same parse, but the
 table row is fixed at **index 3** (`05/quest03.bin`, 0x3BC0 B) and there is **no gate at all**.
 
-`[xref]` both loaders have exactly one caller (`quest_init`) and `lbl_8058AFC8` exactly two.
+`[xref]` both loaders have exactly one caller (`quest_init`) and `quest_file_table` exactly two.
 
 **The quest file format, proved by the parse loop** `[bytes]`:
 
@@ -131,11 +131,11 @@ struct QuestFileRecord { /* +0x00 */ u32 ofs_into_file; /* +0x04 */ u16 unused; 
 Owner `mh3_pad.cpp` (`[splits]` `.text` 0x800408A8..0x80047398 `[bytes]`):
 
 ```
-switch (GameMode_get()) {                          // fn_800CF208 -> system_w+0x24
+switch (GameMode_get()) {                          // GameMode_ck -> system_w+0x24
 case 1:  system_w->0x868 = 0;
-         Tsk_Change(fn_8028BF1C, 4);               // 0x800419BC   <-- THE HANDOFF
+         Tsk_Change(quest_game_task, 4);               // 0x800419BC   <-- THE HANDOFF
          break;
-case 2:  Tsk_Change(system_w->0x7D3 == 1 ? fn_803A13B4 : fn_8021F3A8, 4);
+case 2:  Tsk_Change(system_w->0x7D3 == 1 ? game_mode_flow_task : lobby_local_task, 4);
          break;
 default: break;
 }
@@ -145,17 +145,17 @@ default: break;
 
 | entry | address | task installed |
 | --- | --- | --- |
-| `GameModeExec()` | 0x80041978 | GameMode 1 -> `fn_8028BF1C` (the field); GameMode 2 -> `fn_803A13B4` / `fn_8021F3A8` |
-| `fn_80041A0C` | 0x80041A0C | `fn_8028DDCC` (`Pl`) |
-| `VsGameModeExec()` | 0x80041A1C | `fn_8028E528` -> `fn_8028BAA8` -> `quest_init(1)` |
+| `GameModeExec()` | 0x80041978 | GameMode 1 -> `quest_game_task` (the field); GameMode 2 -> `game_mode_flow_task` / `lobby_local_task` |
+| `field_game_task_start` | 0x80041A0C | `field_game_task` (`Pl`) |
+| `VsGameModeExec()` | 0x80041A1C | `vs_game_task` -> `vs_scene_work_init` -> `quest_init(1)` |
 | `TestModeExec()` | 0x80041A2C | nothing (a 4-byte `blr`) |
-| `ArenaSelExec()` | 0x80041A34 | `fn_80040CA8()`, then the arena task `fn_804463C4` (§5) |
+| `ArenaSelExec()` | 0x80041A34 | `rso_overlay_mode3_load()`, then the arena task `arena_task` (§5) |
 
-From the `Tsk_Change(fn_8028BF1C, 4)` instruction on, the field task **owns the game and calls `quest_init(0)`
-itself**: `fn_8028BF1C` (0x8028BF1C, 0x24C B) reads `get_move_work_adrs(0)`, calls `fn_800D2F1C()` and
-`nwMoveStart__Fv()`, branches on `fn_8042CB9C()` and `move_work->0x00`/`+0x01`, and calls `fn_8028B524` /
-`fn_8028C6CC` - and `fn_8028B524` is the function that calls `quest_init(0)` and stores the `QuestWork *` at
-`move_work->0xDC` (0x8028B998). `[xref]` `fn_8028BF1C` has no direct caller besides the task switch, so it is
+From the `Tsk_Change(quest_game_task, 4)` instruction on, the field task **owns the game and calls `quest_init(0)`
+itself**: `quest_game_task` (0x8028BF1C, 0x24C B) reads `get_move_work_adrs(0)`, calls `system_stream_count_step()` and
+`nwMoveStart__Fv()`, branches on `isServerSelectState()` and `move_work->0x00`/`+0x01`, and calls `quest_scene_work_init` /
+`quest_scene_load` - and `quest_scene_work_init` is the function that calls `quest_init(0)` and stores the `QuestWork *` at
+`move_work->0xDC` (0x8028B998). `[xref]` `quest_game_task` has no direct caller besides the task switch, so it is
 a jump-table task entry. `GameModeExec`/`VsGameModeExec`/`ArenaSelExec`/`TestModeExec`/`Tsk_Change` are
 `[dump-map]` names (real); the `fn_` entries are not yet named (rule 7 debt, no rename was made).
 
@@ -166,7 +166,7 @@ a jump-table task entry. `GameModeExec`/`VsGameModeExec`/`ArenaSelExec`/`TestMod
 Three independent filters sit on this path, in execution order:
 
 1. **`PlayMode`** (`system_w+0x25`) - `{2,3,6}` selects the one shared `QuestWork`; any other value gives a
-   **per-player 0x6AB8 block**. This is the single-vs-multi filter, with `fn_8042CB9C()` (`net_ctrl_wk->0x11
+   **per-player 0x6AB8 block**. This is the single-vs-multi filter, with `isServerSelectState()` (`net_ctrl_wk->0x11
    == 7`) as the second input. (§3.1)
 2. **The quest-ID range `[0xEA60, 0xEA6B]`** - twelve arena quests - picks `ArenaSelExec()` over
    `GameModeExec()`. (§3.2)
@@ -183,21 +183,21 @@ Three independent filters sit on this path, in execution order:
 `system_w` is `.bss` 0x806585E0, 0xA5C B `[map]`. The readers and their constants `[bytes]`: `==2` 39 sites
 (mostly `sound/fn_800F2A94.cpp`, the whole `Pl/pl_motion.cpp` scene half, `stage/stg_w.s`); `==3` 21 sites
 (the same two files plus `lobby`, `menu/menu_result.cpp`); `==4` three sites, one of them the **file-selection
-gate** in `fn_803AD200` (0x803AD278); `==6` 11 sites, all `Pl/pl_motion.cpp` and `fn_8044FF18`; `==1` one site
+gate** in `quest_list_load_hunt` (0x803AD278); `==6` 11 sites, all `Pl/pl_motion.cpp` and `gallery_demo_load_step`; `==1` one site
 in `ef/system_core.cpp`.
 
-The decisive reader is `fn_8028B524` (0x8028B524, 0x584 B, `Pl/pl_motion.cpp`), with `fn_8028BAA8`
+The decisive reader is `quest_scene_work_init` (0x8028B524, 0x584 B, `Pl/pl_motion.cpp`), with `vs_scene_work_init`
 (0x8028BAA8, 0x24C B) the same shape ending in `quest_init(1)`:
 
 ```
-/* fn_8028B524, on its own u8 argument */
+/* quest_scene_work_init, on its own u8 argument */
 if (arg == 0 || arg == 2) {
-    if (fn_8042CB9C() == 1)          kind = 0;      /* net_ctrl_wk->0x11 == 7 */
+    if (isServerSelectState() == 1)          kind = 0;      /* net_ctrl_wk->0x11 == 7 */
     else if (PlayMode_ck() == 6)     kind = 7;
     else                             kind = 8;
 } else {
     if (PlayMode_ck() == 3 || PlayMode_ck() == 6)  kind = 4;
-    else if (fn_8042CB9C() == 1)                   kind = 0;
+    else if (isServerSelectState() == 1)                   kind = 0;
     else if (PlayMode_ck() == 6)                   kind = 7;
     else                                           kind = 8;
 }
@@ -212,27 +212,27 @@ else {                                             // 0x8028B9A0..0x8028B9B8
 ```
 
 **So the rule is: `PlayMode ∈ {2,3,6}` -> one shared, globally visible `QuestWork` (the single-instance case);
-any other `PlayMode` -> a per-player 0x6AB8 block.** `fn_8042CB9C()` is 0x18 B inside `Network/network_pat_control.cpp` and
-reads a `.sdata` global (`net_ctrl_wk`); `fn_8028BAA8` additionally does `create_move_work(0)` (0x8028BADC) and
+any other `PlayMode` -> a per-player 0x6AB8 block.** `isServerSelectState()` is 0x18 B inside `Network/network_pat_control.cpp` and
+reads a `.sdata` global (`net_ctrl_wk`); `vs_scene_work_init` additionally does `create_move_work(0)` (0x8028BADC) and
 `set_move_work_max(2, system_w->0x8AF == 0 ? 1 : 2)` / `set_max_player__(that)`.
 
 *What is **not** proved:* what the game calls PlayMode 2/3/6. The note says so explicitly - the writers list and
-the `lbl_80595118` table are the strongest available triangulation, and "single vs multi" is the reading they
+the `move_work_counts` table are the strongest available triangulation, and "single vs multi" is the reading they
 support, not a name from a string or a dump.
 
-Writers of `PlayMode`, `[xref]`, in full: `lobby/lb_pane_ui.cpp` `fn_801FB80C` 0x801FB8D4 = **4** (right after
+Writers of `PlayMode`, `[xref]`, in full: `lobby/lb_pane_ui.cpp` `lobby_scene_setup_step` 0x801FB8D4 = **4** (right after
 `create_move_work(1)`); `lobby/lb_menu_pos_tbl.cpp` 0x8021F504 = **3**, 0x8021F5A0 = **6**; `menu/multi_result.cpp`
-`fn_803A13B4` 0x803A162C = **6** (arena) and 0x803A1648 = **6** (hunt); `quest/quest_entry.cpp` `fn_803ADA70`
-0x803ADC20 = **3** (only when `PlayMode_ck() == 6`); the arena task `fn_804463C4` 0x80446680 = **6**,
+`game_mode_flow_task` 0x803A162C = **6** (arena) and 0x803A1648 = **6** (hunt); `quest/quest_entry.cpp` `quest_monsters_release`
+0x803ADC20 = **3** (only when `PlayMode_ck() == 6`); the arena task `arena_task` 0x80446680 = **6**,
 0x8044677C = **2**, 0x8044696C = **4**.
 
-### 3.2 Layer 2 - the quest-ID range, in `fn_803A13B4` (0x803A13B4, 0x2CC B, `menu/multi_result.cpp`)
+### 3.2 Layer 2 - the quest-ID range, in `game_mode_flow_task` (0x803A13B4, 0x2CC B, `menu/multi_result.cpp`)
 
 This is the arena-vs-normal-hunt decision, and it is a plain ID range `[bytes]`:
 
 ```
 q = lb_param_w->u16_0x00;                          /* THE SELECTED QUEST ID */
-system_w->0x7D8 = q;                               /* 0x803A15F8 - sticky, read by fn_803AD200 */
+system_w->0x7D8 = q;                               /* 0x803A15F8 - sticky, read by quest_list_load_hunt */
 if ((u16)(q + 0x15A0) <= 0xB) {                    /* 0x803A1618 : q in [0xEA60, 0xEA6B] */
     system_w->0x90F = 1;
     PlayMode_set(6); GameMode_set(3);
@@ -250,26 +250,26 @@ The twelve IDs **0xEA60..0xEA6B (60000..60011) are the arena quests**, cross-con
 
 `[bytes]`: for `kind < 9`, `fn_800CF8EC()` allocates/resets a 0x2C-byte block at `system_w+0xA4`; then for kind
 `k`, every non-zero `u16 tbl[k*7 + i]` read from `.data` **0x80595118** becomes
-`fn_800CF948(i, value)` (0x800CF948, 0x148 B), which allocates `value * slot_size[i]` bytes into
+`move_work_kind_alloc(i, value)` (0x800CF948, 0x148 B), which allocates `value * slot_size[i]` bytes into
 `move_work->0x10 + i*4` and records the count at `move_work->0x00 + i*2`.
 
-Slot (`[bytes]`, `fn_800CF948`'s switch): 0 = 0x22E8 (the player/move-work root, `get_move_work_adrs(0)`;
-matches `move_work->0x22E4`), 1 = 0x24, 2 = special (`fn_80267548()` allocates it; the value is stored as the
+Slot (`[bytes]`, `move_work_kind_alloc`'s switch): 0 = 0x22E8 (the player/move-work root, `get_move_work_adrs(0)`;
+matches `move_work->0x22E4`), 1 = 0x24, 2 = special (`player_work_array_get()` allocates it; the value is stored as the
 count - the PL scene object), 3 = 0xB18, 4 = 0x48, 5 = 0x168, 6 = 0x41.
 
-The 9x7 table `lbl_80595118` (`.data` 0x80595118..0x80595198, 0x80 B reserved) and its complete `[xref]` set:
+The 9x7 table `move_work_counts` (`.data` 0x80595118..0x80595198, 0x80 B reserved) and its complete `[xref]` set:
 
 | kind | slot0 | slot1 | slot2 | slot3 | slot4 | slot5 | slot6 | caller |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 1 | 18 | 4 | 32 | 128 | 256 | 512 | `fn_8028B524` (offline/net) |
+| 0 | 1 | 18 | 4 | 32 | 128 | 256 | 512 | `quest_scene_work_init` (offline/net) |
 | 1 | 0 | 18 | 4 | 0 | 128 | 256 | 512 | `lobby/lb_pane_ui.cpp` 0x801FB8DC |
 | 2 | 0 | 18 | 1 | 0 | 96 | 60 | 512 | `lobby/lb_pane_ui.cpp` 0x801FB5CC |
 | 3 | 0 | 18 | 4 | 32 | 32 | 60 | 512 | (not called in this build) |
-| 4 | 1 | 18 | 1 | 32 | 128 | 256 | 512 | `fn_8028B524` (PlayMode 3/6) |
-| 5 | 0 | 18 | 8 | 0 | 128 | 256 | 512 | arena task `fn_804463C4` 0x80446518 |
+| 4 | 1 | 18 | 1 | 32 | 128 | 256 | 512 | `quest_scene_work_init` (PlayMode 3/6) |
+| 5 | 0 | 18 | 8 | 0 | 128 | 256 | 512 | arena task `arena_task` 0x80446518 |
 | 6 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | `charmake_init` 0x80443EAC |
-| 7 | 1 | 18 | 1 | 32 | 128 | 256 | 512 | `fn_8028B524` (PlayMode 6 fallback) |
-| 8 | 1 | 18 | 2 | 32 | 128 | 256 | 512 | `fn_8028B524` (last fallback) |
+| 7 | 1 | 18 | 1 | 32 | 128 | 256 | 512 | `quest_scene_work_init` (PlayMode 6 fallback) |
+| 8 | 1 | 18 | 2 | 32 | 128 | 256 | 512 | `quest_scene_work_init` (last fallback) |
 
 `GUESS` (the note's own marker): kinds 0/4/7/8 are the *field* kinds (slot 0 = 1 player root) and 1/2/5/6 the
 *menu/lobby* kinds (slot 0 = 0) - that is the only reading the table supports, and no string or dump name
@@ -278,7 +278,7 @@ confirms it. The six call sites above are the whole `create_move_work` `[xref]` 
 ### 3.4 Secondary, on the same band (not match-type filters)
 
 * **`quest_flag_*_ck(QuestRecord *)`** - eight functions, 0x78-0x84 B, at **0x803B4BEC..0x803B5120** (inside
-  `enemy/em_pop.cpp`'s registered range, but quest predicates). Each is: `fn_800CF280() == 1 -> 0` (that is
+  `enemy/em_pop.cpp`'s registered range, but quest predicates). Each is: `move_work_state_ck() == 1 -> 0` (that is
   `move_work->0x113 == 1`), `rec == NULL -> quest_record_get()`, then `(rec->0x310 & <one bit>) != 0`. Bits
   `[bytes]` (MSB-numbered): `0x80000`, `0x100`, `0x10`, `0x800000`, `0x4000000`, `0x2000000`, `0x80000000`,
   `0x100000`. `quest_record_get()` (0x803B3394, 0x1C B) is `quest_work_ptr->0x03C`. These are the "is condition
@@ -296,36 +296,36 @@ confirms it. The six call sites above are the whole `create_move_work` `[xref]` 
 ### 4.1 `QuestWork` - `.bss` 0x806C5858, size **0x6AB8** `[bytes: quest_init's memset length]`
 
 `quest_work_ptr` (`.sbss` 0x80794C40) holds its address. `src/unsplit/menu.h` already documents most of it;
-these are the additions from this pass (every one read out of `quest_init` / `fn_803ADA70` / `fn_803AF4B4`):
+these are the additions from this pass (every one read out of `quest_init` / `quest_monsters_release` / `quest_enter_load`):
 
 | offset | type | name (proposed) | evidence |
 | --- | --- | --- | --- |
-| +0x0308 | u8 | result kind | written 1/2 by `fn_803ADA70` 0x803ADB20/48/7C |
+| +0x0308 | u8 | result kind | written 1/2 by `quest_monsters_release` 0x803ADB20/48/7C |
 | +0x0309..+0x030B | u8 x3 | per-player slot states | `quest_init` 0x803AD6B0..0x803AD6C4 sets 0xFF |
 | +0x034C | 6 x 0x30 | result row scratch | `quest_init` memset 0x803AD64C |
-| +0x03FC? | 0x40 | quest element payload | `fn_803AD008` memsets `+0x3F4` (0x40 B) - base differs by 8 from the 0x34C block; **unreconciled** |
-| +0x045C0 | ? | quest-condition sub-block | `fn_8004E710(&0x6AA4, &0x45C0)` |
+| +0x03FC? | 0x40 | quest element payload | `quest_element_build` memsets `+0x3F4` (0x40 B) - base differs by 8 from the 0x34C block; **unreconciled** |
+| +0x045C0 | ? | quest-condition sub-block | `quest_stat_copy(&0x6AA4, &0x45C0)` |
 | +0x0698 | u8[0x6000] | save-data mirror | `memcpy(..., get_userdata(), 0x6000)` 0x803AD680 |
 | +0x6698 | u16 *[8] | per-kind quest-id stacks | eight `work_mem_alloc(0x19*2)`, 0x803AD4E4 |
 | +0x66B8 | s32[8] | those stacks' counts | zeroed 0x803AD514..0x803AD550, incremented 0x803AD630 |
 | +0x6758 | s32 | stack capacity = 0x19 | `li r0,0x19; stw` 0x803AD4C0 |
-| +0x675C | s32 | "players have entered" flag | `fn_803ADA70` 0x803ADAC4 |
-| +0x6760 | u8[8] | per-player enter flags | `fn_803ADA70` 0x803ADBB4 |
-| +0x6803 | u8 | arena element sub-flag | `fn_803B6800` reads `0x6803(r3)` |
-| +0x6977 | u8 | screen active | `fn_803ADA70` 0x803ADB18 |
-| +0x69A5 | u8 | player count for the entry send | `fn_803ADA70` 0x803ADBE8 |
-| +0x6A48/+0x6A50/+0x6A58 | f64 x3 | timers | `lfd` from `lbl_8079C510`/`lbl_8079C518`, 0x803AD694..A8 |
+| +0x675C | s32 | "players have entered" flag | `quest_monsters_release` 0x803ADAC4 |
+| +0x6760 | u8[8] | per-player enter flags | `quest_monsters_release` 0x803ADBB4 |
+| +0x6803 | u8 | arena element sub-flag | `quest_arena_need_get` reads `0x6803(r3)` |
+| +0x6977 | u8 | screen active | `quest_monsters_release` 0x803ADB18 |
+| +0x69A5 | u8 | player count for the entry send | `quest_monsters_release` 0x803ADBE8 |
+| +0x6A48/+0x6A50/+0x6A58 | f64 x3 | timers | `lfd` from `quest_timer_zero_d`/`quest_timer_start_d`, 0x803AD694..A8 |
 | +0x6A3A..+0x6A40 | u8 x7 | entry-send header bytes | `lb_entry_start_send` 0x80339B54..0x80339B9C |
 | +0x6A68 | u8 | last sent entry id | `lb_entry_start_send` 0x80339BB8 |
 | +0x6A8C/+0x6A90? | u32 x2 | handover payload | `lb_entry_handover_send` reads `+0x684`/`+0x688` of `*((void **)(move_work+0xDC))`; **unreconciled base** |
-| +0x6AA4 | 0x10 | arena-select record | `fn_803AF4B4`: byte 0 = "selected", `+0x6AB0` = the chosen quest id (compared with `lb_param_w->0x00` at 0x803AF548) |
+| +0x6AA4 | 0x10 | arena-select record | `quest_enter_load`: byte 0 = "selected", `+0x6AB0` = the chosen quest id (compared with `lb_param_w->0x00` at 0x803AF548) |
 
-**`quest_work+0x6AB0` caches the accepted quest ID** - `fn_803AF4B4` 0x803AF548 compares it with
+**`quest_work+0x6AB0` caches the accepted quest ID** - `quest_enter_load` 0x803AF548 compares it with
 `lb_param_w->0x00` and memsets the 0x10-byte `+0x6AA4` block when they differ.
 
 ### 4.2 The quest-list allocation - one anonymous 0x64400 B block behind four `.sbss` words
 
-`[bytes]` `fn_803AD200` 0x803AD218..2C and `fn_803AD6E0` 0x803AD6F8..0C:
+`[bytes]` `quest_list_load_hunt` 0x803AD218..2C and `quest_list_load_arena` 0x803AD6F8..0C:
 
 | address | name | what it points at |
 | --- | --- | --- |
@@ -336,8 +336,8 @@ these are the additions from this pass (every one read out of `quest_init` / `fn
 | 0x80794C44 | `quest_list_count` (menu.h) | the header's count |
 
 `[xref]` 0x80794C1C has 24 references, **all** inside the two loaders; 0x80794C20 has 6, the same two. Both
-words are private to the loader and are **rule-7 naming debt** (`lbl_80794C1C` -> `quest_list_file_image`,
-`lbl_80794C20` -> `quest_list_alloc_base` are the note's proposed names, marked `GUESS`).
+words are private to the loader and are **rule-7 naming debt** (`quest_list_file` -> `quest_list_file_image`,
+`quest_list_pool` -> `quest_list_alloc_base` are the note's proposed names, marked `GUESS`).
 
 ### 4.3 `MoveWork` - `system_w+0xA4`, 0x2C B `[bytes: fn_800CF8EC allocs 0x2C]`
 
@@ -347,24 +347,24 @@ words are private to the loader and are **rule-7 naming debt** (`lbl_80794C1C` -
 
 | offset | evidence |
 | --- | --- |
-| +0x00, +0x01 | `fn_8028BF1C` 0x8028BF68/84 (task-entry state) |
-| +0xDC | the `QuestWork *` - written by `fn_8028B524` 0x8028B998, read by `lb_entry_handover_send` 0x80338E3C |
-| +0xE9 | the **quest phase byte** - `fn_803AD8F4` returns it, 20+ call sites switch on it (sound BGM at 0x800F3498/0x800F36C4, `draw_shape.cpp` 0x800554B0) |
+| +0x00, +0x01 | `quest_game_task` 0x8028BF68/84 (task-entry state) |
+| +0xDC | the `QuestWork *` - written by `quest_scene_work_init` 0x8028B998, read by `lb_entry_handover_send` 0x80338E3C |
+| +0xE9 | the **quest phase byte** - `quest_phase_get` returns it, 20+ call sites switch on it (sound BGM at 0x800F3498/0x800F36C4, `draw_shape.cpp` 0x800554B0) |
 | +0x113 | `move_work_state_ck` (0x800CF280) reads `lbz 0x113` and returns `== 1` |
-| +0x22E4 | `fn_8044FB98` reads `lbz 0x22E4` = "a quest is resident" - the input to §1.3's tier gate |
+| +0x22E4 | `demo_play_ck` reads `lbz 0x22E4` = "a quest is resident" - the input to §1.3's tier gate |
 
 ### 4.4 `system_w` (`.bss` 0x806585E0, 0xA5C B) and `lb_param_w` (`.bss` 0x806590B4, 0x9C B, `data:2byte`)
 
-`system_w`:`+0x24` u8 GameMode (`fn_800CF208`; `GameMode_set` rejects `>= 4`); `+0x25` u8 PlayMode (§3.1);
+`system_w`:`+0x24` u8 GameMode (`GameMode_ck`; `GameMode_set` rejects `>= 4`); `+0x25` u8 PlayMode (§3.1);
 `+0x7D3` u8 (`GameModeExec` 0x800419CC); `+0x7D8` u32 **the quest ID** (written 0x803A15F8, read 0x803AD250);
-`+0x868` u8 (`GameModeExec` 0x800419AC); `+0x8AF` u8 (`fn_8028BAA8` 0x8028BAE0 - selects 1 vs 2 players);
-`+0x90F` u8 (the arena marker, `fn_803A13B4` 0x803A1624). `lb_param_w`:`+0x00` u16 **the selected quest ID**
-(0x803A15EC `lhz`); `+0x09` u8 (`fn_803A13B4` 0x803A160C, copied from `lobby_w+0x162`). `fn_803A12D4` memsets
+`+0x868` u8 (`GameModeExec` 0x800419AC); `+0x8AF` u8 (`vs_scene_work_init` 0x8028BAE0 - selects 1 vs 2 players);
+`+0x90F` u8 (the arena marker, `game_mode_flow_task` 0x803A1624). `lb_param_w`:`+0x00` u16 **the selected quest ID**
+(0x803A15EC `lhz`); `+0x09` u8 (`game_mode_flow_task` 0x803A160C, copied from `lobby_w+0x162`). `lobby_flow_init` memsets
 `lb_param_w` (0x9C) and `lobby_w` (0x17C) to zero before the result screen runs.
 
 ### 4.5 A naming trap worth recording
 
-`[xref]` `fn_803AD8F4` (0x803AD8F4, 0x38 B) is called from `sound/fn_800F2A94.cpp` (ten sites) and
+`[xref]` `quest_phase_get` (0x803AD8F4, 0x38 B) is called from `sound/fn_800F2A94.cpp` (ten sites) and
 `draw_shape.cpp` (0x800554B0): it is a *global game-state getter* (`get_move_work_adrs(0) ? move_work->0xE9 :
 0`), **not** a quest-local helper. A `fn_` name there misleads a future reader into thinking the quest band owns
 it. The note proposes `quest_phase_get` (`GUESS`).
@@ -390,11 +390,11 @@ exactly one copy in the DOL and its **only referrer is 0x80445B3C, inside this r
 why every name in §1-§4 is class 3/4 and marked.
 
 **The seam at both edges, and the open internal cut.** The left edge 0x804459E4 starts the band's own `.data`
-(0x80607210) and `.sdata` (0x80793B28) runs, and the 8-byte accessor `fn_804459DC` before it reads
+(0x80607210) and `.sdata` (0x80793B28) runs, and the 8-byte accessor `arena_lsp_data_get` before it reads
 `arena_lsp_data_adrs`, whose neighbour `que_info` this band's `arena_quest_info_build` (0x80445B80) fills - so
 0x804459DC is a candidate *first* function and 0x804459E4 the candidate second. The right edge 0x80448404 begins
-the save-file module (nine functions sharing the private `.bss` path buffer `lbl_806E40C0`), and the function
-before it (`arena_camera_light_vec_init`, 0x80448358) writes this band's `.bss` vectors - so the cut is exactly
+the save-file module (nine functions sharing the private `.bss` path buffer `save_nand_task`), and the function
+before it (`__sinit_\arenatask_cpp`, 0x80448358) writes this band's `.bss` vectors - so the cut is exactly
 there. **The internal cut at 0x80446990 is unproven**: under it, the band's `.data` per-function run
 (0x806073B8 `arena_player_init`'s float array, 0x806073E0 `arena_light_init`'s GXColor quad) and its `.bss` run
 (0x806E4078 camera pair, 0x806E4090 light quad) tile a *second* object exactly; under the registered (wider)
@@ -407,9 +407,9 @@ extab/extabindex split points.
 The arena lane measured, in `arena_quest_info_build` (0x80445B80), a walk of quest ids **0x2328..0x2331 - ten
 rows**, with `arena_work+0x0C` selecting one - and its outbox records "not the 0xEA60..0xEA6B range the recon
 dossier guessed for this path". Both readings stand and they are about different things: **`[0xEA60,0xEA6B]` is
-the *selection* gate** (`fn_803A13B4`'s test on `lb_param_w+0x00`, cross-confirmed by `arena_time_table[12]`),
+the *selection* gate** (`game_mode_flow_task`'s test on `lb_param_w+0x00`, cross-confirmed by `arena_time_table[12]`),
 while the arena task's `que_info` rows are built from a **second, ten-entry id range**. The discrepancy is
-**open** - it needs one lane to read `fn_803B1EAC` (0x803B1EAC, owner `lobby/lb_quest_board.cpp`, the callee in
+**open** - it needs one lane to read `quest_record_find` (0x803B1EAC, owner `lobby/lb_quest_board.cpp`, the callee in
 `arena_quest_info_build`) and the private 0x24E0-byte arena config table at 0x80604D30 (ten 0x3B0-byte records,
 per that lane's note) before either range can be called "the" arena id set.
 
@@ -421,14 +421,14 @@ per that lane's note) before either range can be called "the" arena id set.
 `quest/quest_entry` (twice: its own band and the arena-result band folded into it) **and** `enemy/em_pop`; 0x8079A3B8 (the same magic) by
 `Pl/pl_coll` and `menu/menu_item`. **Consequence: a `.sdata2` label pair is not evidence of a common TU**,
 so `tudiscover.py`'s `.sdata2` "strong x1" kind is invalid here - it is exactly the evidence its only "strong"
-cuts in the arena band rest on (`lbl_8079C930 -> lbl_8079C934`, `lbl_8079C96C -> lbl_8079C970`, and its
+cuts in the arena band rest on (`lbl_8079C930 -> lbl_8079C934`, `arena_camera_far_z -> arena_ambient_color`, and its
 `extended` range 0x804437FC..0x80446AE8). The playbook's "referrer-run" test for `.sdata2` therefore needs the
 caveat, or the tool's `.sdata2` class has to go.
 
 **`.data`/`.sdata` sharing is *not* affected**: 12 of 2193 `.sdata` labels and 82 of 11208 `.data` labels are
 multi-cited, and all of those are plausible genuine globals. And **Dolphin `.map` local-symbol prefixes are
 noise, not an owner signal** - `_80444a34s_a_hou_back1_80607220`'s prefix is neither the referrer nor the owner
-(`_802a22a4s_menu_item.cpp_805cdfc8` is referenced from `fn_802A5444`/`fn_802A579C`/`fn_802A64B0`).
+(`_802a22a4s_menu_item.cpp_805cdfc8` is referenced from `menu_item_use_step`/`menu_item_split_use_step`/`menu_item_use_ck`).
 
 The **extabindex staircase** is monotone across the whole 0x80441108..0x804485D4 run (every entry 8 B,
 function addresses strictly rising), so it yields the exact per-function inventory and **no cut**.

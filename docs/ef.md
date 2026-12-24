@@ -6,7 +6,7 @@ system core). The `nw4r::ef` library units (`ef_*.cpp`) keep their notes in thei
 ## The case-0 nested dispatch
 
 The written `_EFT` state dispatchers that carry this residual - `ef/fn_80119C44.c`'s `fn_80119D9C`,
-`ef/eft002.cpp`'s `fn_800FC428`, `ef/fn_8030681C.cpp`'s `fn_80306FF0`, `ef/eft013_fx.cpp`'s `fn_8010AD00`,
+`ef/eft002.cpp`'s `fn_800FC428`, `ef/fn_8030681C.cpp`'s `eft042_dispatch`, `ef/eft013_fx.cpp`'s `fn_8010AD00`,
 `ef/eft023_fx.cpp`'s `fn_80116FDC` and `ef/eft035.cpp`'s `fn_802F2640` - switch on `state_0x05`, and case 0 runs a
 nested switch on the type. Retail lays the blocks out as
 `[compare chain][default blr][case0: b N][case1][case2][case3][exit blr][N: nested dispatch]`: case 0's block is a
@@ -16,7 +16,7 @@ MWCC puts the nested blocks in case 0's slot for every spelling tried in `fn_801
 the nested switch as a case-0 body with `break`, `return` or neither; the cases in either source order; an explicit
 `default` before or after; braces; an explicit trailing `return`; a table lookup or an `s8` operand;
 `#pragma peephole off`. `fn_80119D9C` keeps the `case 0: break;` plus after-switch form, which gives the target's
-size and instruction order with a trailing dead `blr`. Writing case 0 last (`fn_80306FF0`, `fn_800FC428`) gives a
+size and instruction order with a trailing dead `blr`. Writing case 0 last (`eft042_dispatch`, `fn_800FC428`) gives a
 compare chain 1, 2, 3, 0 where retail compares 0, 1, 2, 3.
 
 ## Handler stores through r0
@@ -29,7 +29,7 @@ local, an explicit cast, `void*` fields, a comma expression, the two stores swap
 
 ## Switch-table owners
 
-`jumptable_805E918C` (`_8034239cswitchdataD_805e918c` in the dump) is `ef/eft_slot.cpp`'s `enemy_data_grp`'s, not
+`@4168` (`_8034239cswitchdataD_805e918c` in the dump) is `ef/eft_slot.cpp`'s `enemy_data_grp`'s, not
 the prefix's: playbook 54's 2026-10-06 correction.
 
 ## The peephole pass and the u8 argument masks

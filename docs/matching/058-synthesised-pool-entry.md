@@ -36,15 +36,15 @@ its pool copy (`.sdata2` 8 -> 16 B), and the function still loads the *local* co
 **How to work it.** Measure the referrers first (`python tools/units/callers.py 0x8079A008`): `0x8079A008` is loaded
 by **28 `lfd`s in 9 functions of four registered units** (`Pl/fn_802693C4.cpp`, `Pl/fn_8026FFBC.cpp`,
 `Pl/pl_skill.cpp`, `Pl/fn_80273B14.cpp`). **Claim a pool range only while your unit is its sole referencer.** A
-*private* entry - one no other unit references - is what the claim is for, and it links: `ef/fn_80101DF4`'s
+*private* entry - one no other unit references - is what the claim is for, and it links: `ef/fn_80101DF4` (now `ef/em_effect_ctrl`)'s
 `0x807966E8-0x807966F0` took that unit from data 20/20 to **28/28** and to `Object(Matching)`, with `main.dol: OK`
 and the sha1 unchanged. A *shared* entry means the unit is **not flippable at all** until the original TU is one
 registered unit again (here `.text 0x802693C4-0x80276B58`) or the build post-processes the pool symbol into the
 map's global name - so write that in the unit header instead of claiming anything. `python
 tools/units/datagap.py --flip-blockers` lists the units this class blocks (20 of 228 on 2026-09-26; 25 of 300 scanned units on 2026-09-29, the list is the same kind of unit but no longer the same size). `callers.py 0x8079A008` still resolves the address as an unsplit `.sdata2` object with no registered owner (2026-09-29), which is consistent with the note above: the shared entry is not claimed by any of its four users.
 
-**Result / Example.** `enemy/fn_8012BA00` (`0x80796C68`, shared with `fn_801251D0`/`fn_8012BDF4`/`fn_8021EC74`) and
-`stage/fn_802B2978` (`0x8079A460`, shared with `fn_802B2AA0`/`stg_w`) carry exactly that note in their headers.
+**Result / Example.** `enemy/fn_8012BA00` (`0x80796C68`, shared with `fn_801251D0`/`fn_8012BDF4`/`fn_8021EC74` (now `lb_place_rec_get`)) and
+`stage/fn_802B2978` (now `stage/stg_w`) (`0x8079A460`, shared with `fn_802B2AA0`/`stg_w`) carry exactly that note in their headers.
 
 **When NOT to apply.** Idea 59 is the sibling case that a post-compile step *can* repair (extab names: the entry
 always sits in a section the unit claims); a shared pool entry cannot be repaired that way. For an ordinary literal

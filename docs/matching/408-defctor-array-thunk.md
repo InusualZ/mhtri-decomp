@@ -26,7 +26,7 @@ to its mangling (`__ct__<class>F<args>`), every caller of the constructor in the
 `ResFile(void* = 0);` emits `__defctor__Q34nw4r3g3d7ResFileFv` = `li r4,0; b __ct__Q34nw4r3g3d7ResFileFPv`, retail's
 0x800E3AE8 byte for byte; a user wrapper-class constructor is 0x34 bytes with the saved `this`.  Landed: `ResFile`
 (`src/g3d/g3d_resfile.h`) carries the constructor, defined in `src/draw_shape.cpp` (0x80054FE8, the former
-`res_file_ctor`), the mhchar banks are `nw4r::g3d::ResFile` arrays and the row `__defctor__Q34nw4r3g3d7ResFileFv`
+`res_file_ctor` (now `__ct__Q34nw4r3g3d7ResFileFPv`)), the mhchar banks are `nw4r::g3d::ResFile` arrays and the row `__defctor__Q34nw4r3g3d7ResFileFv`
 went 0 -> 100 %; every other row in the 19 touched units kept its score.  The callers construct the handle
 (`ResFile file;`, `res_file_assign(&file, ResFile(entry->data))`); sites with a named lookup word next to the
 temporary needed that word to become a temporary too (idea 389).

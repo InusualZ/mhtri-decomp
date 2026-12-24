@@ -16,7 +16,7 @@ related: [31, 48, 50]
 free function (`fn_80073398__FP9ResHandle`) and objdiff pairs symbols by name, so neither side pairs and the
 function contributes nothing.
 
-**How it looks.** The report has both `fn_80073398` (target only) and `fn_80073398__FP9ResHandle` (ours only), each
+**How it looks.** The report has both `fn_80073398` (now `ref__Q34nw4r3g3d9ResVtxNrmFv`) (target only) and `fn_80073398__FP9ResHandle` (ours only), each
 unmatched; the same source compiled as a `.c` file pairs fine. This is the source half of idea 31.
 
 **Why it happens.** A C++ front end encodes the parameter list into a free function's symbol (`__F` + argument

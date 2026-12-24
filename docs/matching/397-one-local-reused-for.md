@@ -20,6 +20,8 @@ Short locals are coloured later and leave that register to the parameters.
 
 **Result.** SSL/ssl `SSLRead`: 96.84 -> 98.70 %, `SSLWrite`: 98.10 -> 99.81 %. It did not help `RecvFrom` (SO/socket).
 
+**More cases.** `__copy_longs_aligned` 97.34 -> 100 % (an own block counter `j`, a local source pointer for the head, `src` before `dst` at the tail), `__copy_longs_rev_unaligned` 99.07 -> 99.77 %, `__copy_longs_unaligned` 97.71 -> 98.02 %; `put_message` 99.01 -> 100 % (a separate `text_y` declared before `text_x`); `em005_route_point_pick` 98.56 -> 100 % (the result in its own local rather than a reused parameter, then declaration order).
+
 **Example.**
 
 ```cpp

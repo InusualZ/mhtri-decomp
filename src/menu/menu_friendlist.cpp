@@ -36,7 +36,7 @@
  *  - `option_cursor_draw`: retail compares the value state before materialising 0xFFFF (`cmpwi` first); MWCC schedules
  *    the compare after it in every spelling tried (if/else, ternary, int locals).
  * FLAGS. `friend_pick_step` takes a scoped `#pragma opt_propagation off` (size unchanged, raises its row).
- * FLAGS. page17_rows_build takes a scoped `#pragma opt_loop_invariants off` (same size, row 100 %).
+ * FLAGS. page17_rows_build takes a scoped `#pragma opt_loop_invariants off` (same size, row matches).
  * SHAPES. `movie_page17_draw` initializes the row counter before assigning the value table to its loop pointer.
  *   The local declaration order keeps retail's saved registers. Promoting the signed row kind and caching the
  *   help index elide two redundant instructions, restoring the retail size of 0x434.

@@ -10,7 +10,7 @@
  *   except over the `particle.h` accessors (the table store, the `extsh` + `cmpwi` pair and `Initialize`'s kept
  *   `clrlwi` + `cmpwi` need it off); `#pragma dont_inline` around the constructor (the base constructor stays a call).
  * NAMES. `Particle`'s members are nw4r's (GUESS: `Initialize`'s parameter types, the unit's own views).
- *   GUESS: `ef_particle_params_ctor` (member construction),
+ *   GUESS: `__ct__16EfParticleParamsFv` (member construction),
  *   `ef_particle_param_init` (copies the resource descriptor `ppd`), `ef_rad_to_byte_angle`, `ef_pm_scale_a`,
  *   `ef_pm_scale_b`, `ef_effect_get_velocity` (returns effect + 0x88).
  *   GUESS: the `.data` labels `ef_particle_file_name`, `ef_particle_err_*` (their text).
@@ -39,7 +39,7 @@
  *   `int` is retail's materialised `li 0; cmplwi 1; bgt; li 1` test.
  * SHAPES. `ef_particle_flick_alpha` computes `step * count` and case 1's falling ramp (one sum, then `+ 128`) in
  *   their own statements.
- * SHAPES. `ef_particle_params_ctor`'s array loops compare against the array's end expression (no `end` variable):
+ * SHAPES. `__ct__16EfParticleParamsFv`'s array loops compare against the array's end expression (no `end` variable):
  *   the hoisted bound is a compiler temporary, coloured as retail's member-array construction.
  * SHAPES. `ef_random_u16` returns `s32` (`ef/ef_emitter.h`): retail narrows the result at each store and divides
  *   it signed (`% 254`).
@@ -50,9 +50,9 @@
 #include "sys_mem.h"
 #include "unsplit/ef.h"
 #include "ef/ef_emitter.h" /* ef_truncate_float/ef_res_block_body (rule 2) */
-#include "ef/ef_particlemanager.h" /* fn_800AB740 / fn_800AB658 (rule 2) */
+#include "ef/ef_particlemanager.h" /* fn_800AB740 / math_sin_rad (rule 2) */
 #include "nw4r/math_triangular.h" /* nw4r::math::SinFIdx (rule 2) */
-#include "g3d/g3d_scnroot.h" /* VEC2_ctor (rule 2) */
+#include "g3d/g3d_scnroot.h" /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
 #include "ef/ef_particle.h"
 #include "ef/ef_effect.h" /* ef_ref_object_init (rule 2) */
 #include "ef/ef_creationqueue.h" /* ef_ref_object_add_ref (rule 2) */

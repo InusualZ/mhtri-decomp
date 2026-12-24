@@ -1,5 +1,5 @@
 /* Declarations `enemy/em025_prog.cpp` owns from its effect-slot helpers (0x8019E840-0x8019EC38); the signatures are
- * the call sites' registers, and `fn_8019E9AC` is `s32` because its caller tests the result signed.
+ * the call sites' registers, and `em025_act_bit_ck` is `s32` because its caller tests the result signed.
  */
 #ifndef MHTRI_ENEMY_FN_8019ED34_H
 #define MHTRI_ENEMY_FN_8019ED34_H

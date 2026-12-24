@@ -37,8 +37,8 @@ void color_rgba_copy(u8* dst, const u8* src);
  * `+0x258`/`+0x25C` byte pairs, copies six `_EQUIP` records and two `{u16 id, s16 level}` arrays
  * into the work, and stores the equip type it derives.  Its two consumers are the arena task band's
  * `aqua_eqdata_from_userdata`/`from_vsuser` (both publish the record they built) and
- * `Pl/fn_80288CEC.cpp`'s `fn_8028F1E8`.  Both call sites hand it byte views, so the parameters are
- * the byte pointers they pass.  Renamed from `fn_8004A240` with `quest/arenatask.cpp` (rule 7). */
+ * `Pl/fn_80288CEC.cpp`'s `arena_userdata_slot_apply`.  Both call sites hand it byte views, so the parameters are
+ * the byte pointers they pass.  Renamed from `arena_userdata_apply` with `quest/arenatask.cpp` (rule 7). */
 void arena_userdata_apply(u8* user_data, u8* work);
 
 /* Added with the `ef/eft052.cpp` registration (rule 2: this range owns every one of these
@@ -55,10 +55,10 @@ void* userdata_pouch_get(void* userdata, s32 kind);
 /* 0x8004AF78 - the item-slot run `userdata_gunner_ck` selects (`userdata_pouch_get`'s set 1 for a gunner set, else set 0).  GUESS name. */
 void* userdata_equip_item_slots_get(void* userdata);
 u32 item_count_find(u16 id, void* a, s32 b);
-u32 item_slots_count_sum(u16 id, void* a, u16 b);
+u32 item_slots_count_sum(u16 id, void* a, s32 b);
 void userdata_item_consume(void* userdata, u16 id, s16 delta);
 s32 userdata_item_total_count(void* userdata, u16 id);
-s32 item_slots_room_get(u16 id, void* a, u16 b);
+s32 item_slots_room_get(u16 id, void* a, s32 b);
 s16 userdata_item_give(void* userdata, u16 id, s16 count, s32 flag);
 u32 item_box_store(u16 id, u32 count, u16* slot);
 

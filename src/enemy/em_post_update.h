@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `em_post_update`, which `enemy/fn_80138074` owns (the name is a registry proposal of lane
+/* Leaf header (docs/plan.md 6.5 rule 2): `em_post_update`, which `enemy/fn_80138074` owns (the name is a registry proposal
  * enemy-control; the map row is renamed when it lands).  C linkage. */
 #ifndef MHTRI_ENEMY_EM_POST_UPDATE_H
 #define MHTRI_ENEMY_EM_POST_UPDATE_H

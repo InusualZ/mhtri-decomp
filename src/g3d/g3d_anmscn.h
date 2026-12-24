@@ -4,14 +4,14 @@
 #define MHTRI_G3D_G3D_ANMSCN_H
 
 #include "types.h"
-#include "g3d/g3d_camera_types.h" /* `nw4r::g3d::Camera::PostureInfo`, the object `camera_posture_info_ctor` initialises */
+#include "g3d/g3d_camera_types.h" /* `nw4r::g3d::Camera::PostureInfo`, the object `__ct__Q44nw4r3g3d6Camera11PostureInfoFv` initialises */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* The cluster's owns with plain `fn_XXXXXXXX` map names, so C linkage. */
-/* 0x80064C14 - releases the object the second argument points at (`light/light.cpp`'s fn_802C1AD8 tail-calls it). */
+/* 0x80064C14 - releases the object the second argument points at (`light/light.cpp`'s light_obj_pos_set tail-calls it). */
 void light_obj_pos_vec_set(void *self, const f32 *v);
 s32 fn_80067EE8(const void *p);             /* 0x80067EE8 - `*(u32*)p != 0` */
 #ifdef __cplusplus

@@ -1,17 +1,17 @@
-/* ef/fn_800FD718.c - the state-1/2/3 handlers of the eft002 effect machine (`ef/eft002.cpp`'s `fn_800FD4E4`
- *   dispatches on `state_0x05` to `fn_800FD520` (0), `fn_800FD718` (1), `fn_800FD850` (2) and `fn_800FD860` (3)).
+/* ef/eft002_follow.cpp - the state-1/2/3 handlers of the eft002 effect machine (`ef/eft002.cpp`'s `fn_800FD4E4`
+ *   dispatches on `state_0x05` to `eft002_effect_create` (0), `eft002_follow` (1), `eft002_state_next` (2) and `eft002_release` (3)).
  * RANGE. .text 0x800FD718-0x800FD864 (3 functions); extab 0x8000BE04-0x8000BE0C, extabindex 0x80025BF0-0x80025BFC,
  *   .sdata2 0x80796688-0x80796690 (0.0f and 20.0f, the effect's offset above the shell).
  * NAMES. The map has only `fn_` stems for this range.  The file is C: the only C++ evidence is six mangled callees,
- *   which do not decide the caller's language (as in `ef/fn_800FD520.c`).
+ *   which do not decide the caller's language (as in `ef/eft002_create.cpp`).
  * RESIDUALS. none: the rows and the claimed sections match (the `.sdata2` pair is the body's literals).
  * SHAPES. `type_0x02` is `s8` (retail `cmpwi`; a `u8` emits `cmplwi`).
  *   The area test is an early return (`if (area != get_now_areano()) return;`); as a block MWCC branches to the
  *   `effect_move` block where retail branches to the epilogue.
  *   `work` is declared before `source` (the callee-saved registers colour the other way otherwise), and
  *   `work = self->work_0x38;` stays a statement before the `VEC3` construction.
- *   The state bump is written out in `fn_800FD718` rather than calling `fn_800FD850`.
- *   `VEC3` is a private C copy here (`nw4r/math.h` is C++), as in `ef/fn_80104BD0.c`.
+ *   The state bump is written out in `eft002_follow` rather than calling `eft002_state_next`.
+ *   `VEC3` is a private C copy here (`nw4r/math.h` is C++), as in `ef/em_hit_eft.cpp`.
  */
 
 #include "types.h"

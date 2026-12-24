@@ -43,7 +43,7 @@ void fn_801041BC(void* self);
 void fn_801048A0(void* self);
 void fn_801048B0(void* self);
 /* 0x801048B4 - the single-effect spawner (id/type/joint-delta/scale), defined `extern "C"` in `ef/eft009.cpp`;
- * `enemy/fn_801BD6C0.cpp` calls it. */
+ * `enemy/em006_prog.cpp` calls it. */
 void eft009_spawn_at_joint(struct _ENEMY_WORK* self, u32 id, u32 type, s32 joint_delta, f32 scale);
 #ifdef __cplusplus
 }  /* the map name below is a mangling, so it sits outside the C-linkage block */

@@ -29,7 +29,7 @@ folds into one `rlwinm`; a `(u8)` cast of the same shift is two instructions).
 `(u8)v` is `v & 0xFF`). Keep the field's real type: a `u8` field also drops the `extsb` that an `s8` spelling adds
 (`idByte_11C`). Measure the row before and after; the gain is the removed instruction, nothing else moves.
 
-**Result.** `Network/fn_8041A87C` (2026-09-30), whole file `peephole off`: `updateCallbackStep` 96.22 -> 100 with
+**Result.** `Network/fn_8041A87C` (now `Network/GameSpyInterfaceThread`) (2026-09-30), whole file `peephole off`: `updateCallbackStep` 96.22 -> 100 with
 six `x += 1` spellings (the last, `callbackStep = step + 1` from a `u8` local, only matched as `+= 1`), and
 `startMatch` 93.63 -> 100 with the four id bytes as masks. The same two functions had been bracketed
 `#pragma peephole on` before; the brackets are gone.

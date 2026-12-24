@@ -57,7 +57,7 @@ the map's exact name; the measurement is unchanged (the fix is codegen-neutral),
 flip, whose link now succeeds.
 
 **When NOT to apply.** A `.c` unit needs no change - the C front-end does not mangle. A name with no `__F`/`__Q`
-suffix (`fn_800CCCF8`, `Panic`) is not a mangling; use idea 48 for those.
+suffix (`fn_800CCCF8` (now `Create__Q34nw4r2ef18EmitterFormBuilderFi`), `Panic`) is not a mangling; use idea 48 for those.
 
 **Example.** The check is a one-liner over our objects - a call/reloc target that ends in a *second* argument
 list is this bug:

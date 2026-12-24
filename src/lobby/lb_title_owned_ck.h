@@ -12,7 +12,7 @@ extern "C" {
 #endif
 
 /* 0x8021B624 (0x38): whether title `index` (0..117) is set in the save's owned-title bit mask. */
-u32 lb_title_owned_ck(struct LbEquipWork* self, s32 index);
+u32 lb_title_owned_ck(struct LbEquipWork* self, s16 index);
 /* 0x8021B5AC (0x78): the range-table entry whose interval holds title `value`. */
 s16 lb_title_range_find(s32 value);
 

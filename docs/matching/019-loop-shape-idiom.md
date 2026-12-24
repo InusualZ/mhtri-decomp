@@ -42,7 +42,7 @@ test and the size. (The measurement was done with a pointer walk in the loop; an
 lever; the unrolling seen in the demo (eight-fold at `-O4,p`) also depends on the optimization level, so compare
 under the unit's real flags (idea 16 for scoping it).
 
-**Evidence** (`RSO/runtime`, dated 2026-09-2x). `fn_804DA7E4`: the `mtctr`/`bdnz` idiom and the `srwi.` entry
+**Evidence** (`RSO/runtime`, dated 2026-09-2x). `fn_804DA7E4` (now `RSOIsImportSymbolResolvedAll`): the `mtctr`/`bdnz` idiom and the `srwi.` entry
 test only appeared with `while (count--)` (a `for (i = 0; i < count; i++)` gave `cmplwi` + `ble` and one extra
 instruction). `RSOStaticLocateObject` reproduced retail's `r15..r31` colouring (and `_savegpr_15` instead of
 `_savegpr_14`) only with the two-variable `for`.

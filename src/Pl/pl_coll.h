@@ -77,13 +77,13 @@ struct _HIT_TENJO_DATA {
 
 /* One collision grid of a land record (0x3C bytes, two per `PlLandCell`): the AABB, the cell size, the three
  * dimensions and the two relocated pointers `pl_land_grid_a_load`/`pl_land_grid_b_load` fill from the stage's land
- * file.  `cells` holds one word per cell (a pointer into `polys` after relocation); `fn_802969A8`/`fn_802969D0` index
- * it `[(x * dim_y + y) * dim_z + z]` and `fn_802963B0`/`fn_802963FC` range-check the triple.
+ * file.  `cells` holds one word per cell (a pointer into `polys` after relocation); `pl_land_grid_b_cell`/`pl_land_grid_a_cell` index
+ * it `[(x * dim_y + y) * dim_z + z]` and `pl_land_grid_b_range_ck`/`pl_land_grid_a_range_ck` range-check the triple.
  * size: 0x3C */
 struct PlLandGrid {
     /* +0x00 */ u8 off_grid;           /* 1 when either corner of the box has a fractional coordinate */
     /* +0x01 */ u8 pad_0x01[0x3];
-    /* +0x04 */ nw4r::math::VEC3 min;  /* `fn_80296368` tests a point against `min`/`max` (x and z) */
+    /* +0x04 */ nw4r::math::VEC3 min;  /* `pl_land_box_ck` tests a point against `min`/`max` (x and z) */
     /* +0x10 */ nw4r::math::VEC3 max;
     /* +0x1C */ u32 cell_x;            /* the cell size along each axis (`pl_land_cell_index` divides by it) */
     /* +0x20 */ u32 cell_y;
@@ -119,9 +119,9 @@ extern "C" {
  * fixes the shape. */
 
 extern PlMoveEntry pl_move_work[4][11];       /* 0x806AB848: 4 chunks x 11 x 0x18, element ctor
-                                                  * `fn_80295544` - the shape is the readers' own
+                                                  * `__ct__11PlMoveEntryFv` - the shape is the readers' own
                                                   * `chunk_ofs * 264 + i * 24` addressing */
-extern s8 pl_coll_slot_free[0x10];               /* 0x806ABC68: 16 free/used bytes - `fn_802929DC`
+extern s8 pl_coll_slot_free[0x10];               /* 0x806ABC68: 16 free/used bytes - `pl_wall_resolve`
                                                   * releases a slot with `pl_coll_slot_free[i] = 0` */
 extern PlCollPoly pl_hit_box[0x258 / 0x3C];     /* 0x806ABC78: the wall polygons hit, 10 x 0x3C, element ctor
                                                   * `PlCollPoly()` */
@@ -130,11 +130,11 @@ extern nw4r::math::VEC3 pl_coll_closest_1[0x78 / 0xC]; /* 0x806ABF48: 10 x VEC3 
 extern nw4r::math::VEC3 pl_coll_closest_2[0x78 / 0xC]; /* 0x806ABFC0: 10 x VEC3 */
 extern f32 pl_coll_slot_dist[0x28 / 4];          /* 0x806AC038: 10 per-slot distances; cleared with the
                                                   * two flag arrays by `coll_line_check`/`findInterSection3`,
-                                                  * read one slot at a time by `fn_80294EFC` */
+                                                  * read one slot at a time by `pl_line_hit_nearest` */
 extern u8 pl_coll_slot_hit[0x0C];                /* 0x806AC060: 12 per-slot hit flags, cleared beside
                                                   * `pl_coll_slot_dist` (`findInterSection3`) */
 extern s8 pl_coll_slot_kind[0x0C];               /* 0x806AC06C: 12 per-slot kind bytes, set by the
-                                                  * `pl_coll_slot_*` writers of `fn_802924C0` */
+                                                  * `pl_coll_slot_*` writers of `pl_wall_poly_hit` */
 extern s8 pl_coll_slot_used[0x10];               /* 0x806AC078: 16 per-slot liveness bytes (0/1),
                                                   * written beside `pl_coll_slot_kind` */
 extern PlLandCell pl_land_data[0x7F8 / 0x88];      /* 0x806AC088: 15 x 0x88, element ctor `PlLandCell()` */

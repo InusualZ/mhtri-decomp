@@ -45,7 +45,7 @@ u32 em_status_ck(struct _ENEMY_WORK* self, u8 bits);
 
 void em_state_refresh(struct _ENEMY_WORK* work);
 
-u32 em_turn_to_target(struct _ENEMY_WORK *self, u32 a);
+u32 em_turn_to_target(struct _ENEMY_WORK *self, u16 a);
 
 void em_turn_in_window(struct _ENEMY_WORK* self, f32 lo, f32 hi, s32 angle);
 

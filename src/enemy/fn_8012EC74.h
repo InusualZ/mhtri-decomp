@@ -40,7 +40,7 @@ u32 em_team_damage_over_ck(u8 team, u8 kind);
 void em_finish_flag_set(struct _ENEMY_WORK* enemy);
 /* r3 (`self`) and f1; its callers `fadds` the return into a value they build. */
 f32 em_float_depth_get(struct _ENEMY_WORK* self);
-/* r3 (`self`), f1; no return (`enemy/em016_prog.cpp`'s `fn_801850F8` passes the sum it just built). */
+/* r3 (`self`), f1; no return (`enemy/em016_prog.cpp`'s `em016_swim_rise` passes the sum it just built). */
 void em_surface_clamp(struct _ENEMY_WORK* self, f32 a);
 /* r3 (`self`); returns a word compared against 1 (`cmplwi`) - the teardown step of
  * `enemy/em016_prog.cpp` runs `em_attack_start` only when it answers 1. */
@@ -81,9 +81,8 @@ u32 em_break_state_ck(struct _ENEMY_WORK* self);
  * 16-bit angle back. */
 u16 em_angle_approach(u16 a, u16 b, u16 c);
 
-/* 0x80130350 - r3 `self` and r4 (the `VEC3*` the caller builds); the body writes through r4 only, so no caller
- * reads a return value. */
-void em_move_vec_set(struct _ENEMY_WORK* self, void* vec);
+/* 0x80130350 - sets the move vector from `vec`, taken by value (r4 points at the caller's copy). */
+void em_move_vec_set(struct _ENEMY_WORK* self, Vec vec);
 /* 0x8013072C - r3 (`self`), r4 (narrowed with `clrlwi r4,r4,24`) and r5; the action-mode/latch setter
  * the enemy program functions call.  Names of the two scalars are this unit's call sites' (2/0 and
  * 0/0); the body compares r4 against `self->+0x43B`. */

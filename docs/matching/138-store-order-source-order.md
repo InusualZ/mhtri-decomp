@@ -41,5 +41,5 @@ __AXOutTaskDone = 0;
 ```
 
 **A chained assignment stores its rightmost target first.** `m[0][3] = m[1][3] = m[2][3] = 0.0f` stores
-`m[2][3]` first (`ef/ef_particle` `ef_particle_init`, fn_800A8F18's rotation zeroing, Wii/1.3): write the chain in
+`m[2][3]` first (`ef/ef_particle` `ef_particle_init` (now `Initialize__Q34nw4r2ef8ParticleFUsPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3P13EfParticleMgrPCQ34nw4r4math5MTX34fP17EfParticleInheritP10EfParticle`), fn_800A8F18 (now `CalcBillboard__Q34nw4r2ef7EmitterFv`)'s rotation zeroing, Wii/1.3): write the chain in
 the reverse of retail's store order.

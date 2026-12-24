@@ -52,7 +52,7 @@
  *   - `pl_act_handler_11`/`_21` measured: a single `pl_act_enter` after an if/else with `return` exits is 24 B worse in
  *     both rows than the two calls.
  * FLAGS. `eft_frame_state_step` takes a scoped `#pragma optimization_level 4` (same size, raises its row).
- * FLAGS. pl_act_handler_10 and pl_act_handler_29 take a scoped `#pragma opt_common_subs off` (same size, both rows 100 %).
+ * FLAGS. pl_act_handler_10 and pl_act_handler_29 take a scoped `#pragma opt_common_subs off` (same size, both rows match).
  * SHAPES. `eft_frame_state_step` holds the joint midpoint in a local (`mid = 0.5f * (a.y + b.y); pos.y > 30.0f + mid`, so `pos.y`
  *   loads after the multiply) and clears and sets the mode bits in two statements (`mode &= ~1; mode |= 2;`, in place).
  * SHAPES. `eft_frame_state_step` declares their locals in the order the regsim plan gave (the plan's order measures best).

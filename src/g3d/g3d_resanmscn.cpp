@@ -108,7 +108,7 @@ struct ResLightSetData {
     /* +0x08 */ s32 name;
     /* +0x0C */ u32 id;
     /* +0x10 */ u8 pad_0x10[0x4C - 0x10];
-}; /* size: 0x4C - the stride of the `toResLightSetDataArray` index in fn_800908FC */
+}; /* size: 0x4C - the stride of the `toResLightSetDataArray` index in res_anm_scn_get_res_light_set_by_ref_number */
 
 struct ResAnmLightData {
     /* +0x00 */ u32 size;
@@ -116,7 +116,7 @@ struct ResAnmLightData {
     /* +0x08 */ s32 name;
     /* +0x0C */ u32 id;
     /* +0x10 */ u8 pad_0x10[0x5C - 0x10];
-}; /* size: 0x5C - the stride in fn_80090CBC */
+}; /* size: 0x5C - the stride in res_anm_scn_get_res_anm_light_by_ref_number */
 
 struct ResAnmCameraData {
     /* +0x00 */ u32 size;
@@ -124,7 +124,7 @@ struct ResAnmCameraData {
     /* +0x08 */ s32 name;
     /* +0x0C */ u32 id;
     /* +0x10 */ u8 pad_0x10[0x5C - 0x10];
-}; /* size: 0x5C - the stride in fn_8009107C */
+}; /* size: 0x5C - the stride in res_anm_scn_get_res_anm_camera_by_ref_number */
 
 /* The five one-word `ResCommon<T>` handles a getter returns. */
 struct ResLightSet {

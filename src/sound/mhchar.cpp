@@ -17,7 +17,7 @@
  *   `res_gen_mode_common_copy_ctor`, `res_mat_pix_copy_ctor`, `res_mat_pix_common_copy_ctor`,
  *   `scn_mdl_vis_access_valid_ck` (the nw4r inline accessors this TU keeps out of line);
  *   the bank tables `mhchar_bank*`, `mhchar_world_callback`.
- * FLAGS. `mhchar_model_release` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %).
+ * FLAGS. `mhchar_model_release` takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * FLAGS. `mhchar_motion_layer_set` takes a scoped `#pragma optimization_level 4` (same size, raises its row).
  * FLAGS. `mhchar_layer_weight_update` takes a scoped `#pragma optimization_level 4`: only level 4 hoists the inlined
  *   search's trip count out of the layer loop (`li r30,2`, `_savegpr_27`), as retail.
@@ -35,7 +35,7 @@
  * RESIDUALS.
  *   - `MHcharModel` repeats pl.h's `MHchar` prefix: pl.h's record stops at +0x140 and its embedders pad the
  *     rest, so the full layout cannot move into pl.h without re-cutting every embedder.  Modelling `MHchar` as
- *     a class with a `ResMdl` member (lb_npc's `mhchar_construct`, request lobby-npc#4) waits on that move.
+ *     a class with a `ResMdl` member (lb_npc's `__ct__6MHcharFv`, request lobby-npc#4) waits on that move.
  *   - `mhchar_mat_hide_set` (99.85): retail keeps the `ResMatMisc` copy's source temporary below the copy on the stack
  *     (0x8 against 0xC); ours has the opposite order.  `mhchar_mdl_prepare` and this function call the compiler's
  *     out-of-line `ResMatMisc`/`ResTexSrt` copy constructors under `#pragma dont_inline on`.
@@ -76,7 +76,7 @@
 #include "g3d/CleanUpTracks.h"
 #include "draw_shape.h"            /* res_file_assign */
 #include "draw_shape/mtx34_copy.h"
-#include "fn_8004CAD8.h"           /* cpSetRotMatrixZXY, subVec3, MTX34::MTX34() */
+#include "fn_8004CAD8.h"           /* cpSetRotMatrixZXY, __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3, MTX34::MTX34() */
 #include "vec3_scale.h"
 #include "g3d/g3d_calcworld.h"     /* VEC3::operator+= */
 #include "MSL_C/string.h"     /* strstr */

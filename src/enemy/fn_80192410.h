@@ -7,7 +7,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-u32 fn_80192410(struct EmActWork* self);
+struct _ENEMY_WORK;
+u32 fn_80192410(struct _ENEMY_WORK* self);
 #ifdef __cplusplus
 }
 #endif

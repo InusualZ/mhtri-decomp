@@ -10,7 +10,7 @@
  * FLAGS. `-O3 -inline noauto` (configure.py; docs/network.md), file-scope `#pragma peephole off` (the unfused
  *   `extsh`/`extsb` of the destructor and `readUInt8_`) and `#pragma pool_data off` (each log string of
  *   `connectServer` gets its own `lis`/`addi`).
- * NAMES. `patPacketTable` (the map's `PacketTable_BaseOffset_ID1`), `disableCrypt` (the dump's `resetVar60d0`) and
+ * NAMES. `patPacketTable`, `disableCrypt` (the dump's `resetVar60d0`) and
  *   the field names are GUESSes from the bodies; `checkBufError` and the static initialiser are named by the log
  *   string and the compiler.
  * RESIDUALS. none in `.text` (37 of 37 rows at 100, and a trial `Matching` link keeps main.dol's SHA-1); `.data`

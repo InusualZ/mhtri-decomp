@@ -30,7 +30,7 @@ signature (idea 72's arity, idea 57's widths).
 **When NOT to apply.** If the original really is variadic (a `printf`-shaped function), the prologue *is* the
 target; check the target's prologue before "fixing" it.
 
-**Result.** Measured at the time (2026-09-25, `g3d/fn_80075DCC.cpp`): `void fn_8007B48C(void* self, u32 a, ...)`
+**Result.** Measured at the time (2026-09-25, `g3d/fn_80075DCC.cpp` (now `g3d/g3d_camera.cpp`)): `void fn_8007B48C(void* self, u32 a, ...)` (now `CheckCallback_CALC_VIEW__Q34nw4r3g3d6ScnObjFQ44nw4r3g3d6ScnObj6TimingUlPv`)
 was 108 bytes and the unit scored 27 %; with a fixed unused `void*` it is the 12-byte thunk retail has and
 the unit reached 139/216 symbols at or above the bar.
 

@@ -2,7 +2,7 @@
  * unsplit/NWC24.h - the NWC24 band's remaining spellings with no owner (docs/plan.md 6.5 rule 2): the RTC shadow
  * words the source spells as fixed addresses.
  *
- * The work block `sNwc24Work` (`.bss` 0x80766980) and the request path `Nwc24RequestPath` (`.data` 0x80631178)
+ * The work block `sNwc24RequestMutex` (`.bss` 0x80766980) and the request path `Nwc24RequestPath` (`.data` 0x80631178)
  * are `NWC24/nwc24_msg.c`'s and are declared in `NWC24/nwc24_msg.h`.
  */
 #ifndef MHTRI_UNSPLIT_NWC24_H

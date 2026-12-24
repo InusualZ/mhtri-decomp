@@ -11,7 +11,7 @@
  * map.  CLAUDE.md -> Conventions rule 1; docs/plan.md 6.5.
  *
  * This header is includable from C and C++ (the include counts in the tree put this file in both, once
- * the C units that carry their own `VEC3` copy include it in wave 2).
+ * the C units that carry their own `VEC3` copy include it once converted).
  */
 #ifndef MHTRI_NW4R_MATH_H
 #define MHTRI_NW4R_MATH_H
@@ -156,7 +156,7 @@ typedef nw4r::math::MTX34 Mtx34;
  * (`setVector3__FPQ34nw4r4math4VEC3fff`), so the real declarations sit at global scope: declaring them
  * inside `nw4r::math` would add the `Q34nw4r4math` qualifier and miss the map.  tools/units/mangle.py
  * confirms each spelling; playbook 50 and docs/plan.md 6.5 rule 9 (call the owner, never the
- * mangled identifier).  Additive: a second lane extending this list stays additive. */
+ * mangled identifier).  Extending this list is additive. */
 void setVector3(VEC3* v, f32 x, f32 y, f32 z);
 void rotVecX(VEC3* v, u32 angle);
 void rotVecY(VEC3* v, u32 angle);

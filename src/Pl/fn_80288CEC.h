@@ -12,7 +12,7 @@
 #ifdef __cplusplus
 
 /* The 0x24-byte record the box builders fill: three 0xC-byte vectors.  `VEC3::operator=` copies one
- * 0xC-byte record and `subVec3` writes `vec_0x0C - vec_0x00` into the third, so +0x00/+0x0C are
+ * 0xC-byte record and `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3` writes `vec_0x0C - vec_0x00` into the third, so +0x00/+0x0C are
  * the two endpoints and +0x18 their difference.  size: 0x24 */
 struct PlBox {
     /* +0x00 */ nw4r::math::VEC3 vec_0x00;
@@ -28,7 +28,7 @@ struct PlBox {
  * The player-mode root work (`get_move_work_adrs(0)`).
  *
  * Only the fields these functions read are named (rule 5); untouched bytes keep their offset as an
- * `unused_0xNN` run (rules 4/5).  `recs_0x154` is the four 0x800-byte area records `fn_8028EF7C` /
+ * `unused_0xNN` run (rules 4/5).  `recs_0x154` is the four 0x800-byte area records `quest_spawn_rec_find` /
  * `quest_spawn_rec_find_in` walk when the key is >= 0x20, each an array of 0x10-byte `{key, ...}` entries whose
  * count lives in `rec_counts_0x2154`; `sparse_0x2274` is the six-entry table they walk for a
  * key < 0x20.
@@ -70,7 +70,7 @@ struct _PL_ROOT {
     /* +0x00EA */ u8 area_no_0xEA;       /* the area the players are in */
     /* +0x00EB */ u8 area_no_0xEB;       /* the area `quest_marker_draw_at` places the master's marker in */
     /* +0x00EC */ u8 prev_area_no_0xEC;  /* the area an area change left */
-    /* +0x00ED */ u8 area_no_0xED;       /* the two `fn_8028C570` scene selectors */
+    /* +0x00ED */ u8 area_no_0xED;       /* the two `vs_scene_res_load` scene selectors */
     /* +0x00EE */ u8 unused_0x00EE;
     /* +0x00EF */ u8 npc_present_0xEF;   /* the AI NPC's marker is drawn while this is set (`quest_npc_marker_draw`) */
     /* +0x00F0 */ u8 field_0x00F0;       /* copied from `system_w`'s +0x7CD by the quest scene init */

@@ -377,7 +377,7 @@ s32 em_area_leave_ck(struct _ENEMY_WORK* self);
 void em_busy_set(struct _ENEMY_WORK* self);
 u32 em_act11_wait_ck(struct _ENEMY_WORK* self);
 
-/* `fn_8012EC3C` and `em_alt_mode_ck` read the work record (+0x89F, +0x8AA). */
+/* `em_eft_active_ck` and `em_alt_mode_ck` read the work record (+0x89F, +0x8AA). */
 u32 em_eft_active_ck(struct _ENEMY_WORK* self);
 u32 em_alt_mode_ck(struct _ENEMY_WORK* self);
 

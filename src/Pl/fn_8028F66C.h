@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* One 0x14-byte land/hit record: the six scalar fields the hit queries carry plus the hit position
- * at +0x08.  Evidence: `fn_802977E4` - the record's own initialiser at 0x802977E4 - writes exactly
+ * at +0x08.  Evidence: `pl_land_data_reset` - the record's own initialiser at 0x802977E4 - writes exactly
  * this shape (`sth` +0x00, `stb` +0x02, `stb` +0x03, `sth` +0x04, `stb` +0x06, `stb` +0x07, then
  * `setVector3(+0x08, ...)`), and the constructor constructs only the +0x08 vector.  The scalar fields
  * keep offsets until a reader names them (rule 5's accepted fallback, as in `pl.h`).

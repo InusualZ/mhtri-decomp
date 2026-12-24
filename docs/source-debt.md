@@ -15,7 +15,7 @@ item is a rule 1 (one shared header) debt for a decompiler lane that already has
 | `src/ef/eft009.cpp:107` | 0xB18 (lower bound) | effect-side view, named fields only for what the unit reads |
 | `src/ef/eft007.cpp:183` | 0x22C (lower bound) | effect-side view |
 | `src/ef/fn_80114E34_types.h:100` | opaque (`u8[0xB14]`) | forward-opaque view |
-| `src/ef/fn_80104BD0.c:77` | 0x300 | from a memset length at 0x802FFD98; a different object or a stale size |
+| `src/ef/fn_80104BD0.c:77` (now `ef/em_hit_eft.cpp`) | 0x300 | from a memset length at 0x802FFD98; a different object or a stale size |
 
 Unifying needs: each view's field offsets re-measured against `ENEMY_WORK.h` (the full record's offsets are
 traced from the enemy units' bodies), the 0xB00/0xB1C/0x300 sizes settled (0xB18 is what
@@ -26,7 +26,7 @@ with macros for that reason).
 
 ## Effect heap views
 
-`EmCharBase` (`src/enemy/fn_80138074.c`), `_EFT_S8` (`src/ef/fn_800FD718.c`), `_EFT_HEAP` / `_EFT_HEAP_WORK`
+`EmCharBase` (`src/enemy/fn_80138074.c`), `_EFT_S8` (`src/ef/fn_800FD718.c` (now `ef/eft002_follow.cpp`)), `_EFT_HEAP` / `_EFT_HEAP_WORK`
 (`src/ef/fn_80119C44.c`) are each defined in a single source only; they are the private views the unit's
 own functions were matched against. Moving them to a header is a rule 1 step once a second unit needs them
 (the declaration moves the second time it is needed, never the first).

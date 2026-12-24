@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void fn_800FAD90(struct EftModelOwner* self);
+void fn_800FAD90(struct _EFT* self);
 #ifdef __cplusplus
 }
 #endif

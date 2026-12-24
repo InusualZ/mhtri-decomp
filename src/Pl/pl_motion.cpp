@@ -20,7 +20,7 @@
  *   scene_hud_update, scene_area_change_step, scene_se_handles_release, scene_exit_point_ck, net_player_drop_step,
  *   net_error_dialog_draw; data quest_stage_table/_no_table/_variant_table, quest_stage_NN, quest_stage_release_*,
  *   pl_motion_res_names/_name_*, net_error_msg, net_error_code_fmt, scene_exit_point_a/b.
- *   Registry GUESS names for other units' rows are listed in their leaf headers (`names.py list --lane pl-motion`).
+ *   Registry GUESS names for other units' rows are listed in their leaf headers.
  * RESIDUALS. Every function is written.  Below 100 %:
  *  - quest_scene_boot and vs_scene_end: case 4's movie cut jumps into its close path; the versus end's case 2
  *    reuses case 99's leave block. The source repeats these tails (rule 8).
@@ -39,7 +39,7 @@
  * FLAGS. Scoped optimization_level 4 in quest_scene_load and scene_area_change_step combines cases 0 and 1
  *   into cmplwi 1 while keeping cmpwi 2 for the final case on the promoted byte selector.
  * FLAGS. net_error_dialog_draw takes a scoped `#pragma opt_propagation off` (same size, raises its row; `width` is `s16`).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): player_count_set_c1 (direct call regresses 3 function(s), first quest_scene_work_init 100.00 -> 99.83); stage_map_kind_get_c1 (direct call regresses 1 function(s), first pl_map_kind_get 100.00 -> 93.33); mhchar_res_bank_set_c1 (direct call regresses 1 function(s), first pl_motion_set__Fv 100.00 -> 99.14).
+ * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): player_count_set_c1 (direct call regresses 3 function(s), first quest_scene_work_init 100.00 -> 99.83).
  */
 
 #include "types.h"
@@ -205,14 +205,6 @@ struct QuestStage {
 
 /* `player_count_set` takes a `u8` in its owner's header; retail passes the move-work count as a signed byte. */
 #define player_count_set_c1 ((void (*)(s8))player_count_set)
-/* `mhchar_res_bank_set` takes a `u8` index in its owner's header; retail passes the player loop's `int`. */
-/* `stage_map_kind_get` returns a `u8` in its owner's header; retail takes the whole return register. */
-#define stage_map_kind_get_c1 ((u32 (*)(u8))stage_map_kind_get)
-/* `stage_area_slot_get` returns an `s32` in its owner's header; retail sign-extends a byte. */
-/* `em_set_result_store` takes an `s8` in its owner's header; retail passes the exit point as a `u8`. */
-/* `get_option_cfg` returns a `u8` in its owner's header; retail narrows the whole return register. */
-#define mhchar_res_bank_set_c1 ((void (*)(s32, s32, u32*))mhchar_res_bank_set)
-
 /* This unit's own small data: the network error message the dialog prints and its format, and the staff-roll
  * program hooks the final quest's end mode runs (the overlay fills them). */
 extern "C" {
@@ -327,7 +319,7 @@ extern u32 pl_act_class7_handler_24_steps[];
 extern "C" {
 
 /* 0x80288CEC - the player's primary-act update: `act_no` selects the primary-act flag through a jump table,
- * `pl_hit_result_best_get` latches `+0x565` and `Pl_frame_check` arms `+0x566` and hands the player to `fn_802BE568` once. */
+ * `pl_hit_result_best_get` latches `+0x565` and `Pl_frame_check` arms `+0x566` and hands the player to `camera_pl_quake_req` once. */
 void pl_act_class7_frame_update(_PLW* self, u32 sub, f32 dt) {
     u32 primary = 0;
     s32 result;
@@ -1983,7 +1975,7 @@ void pl_motion_set(void) {
         entry = ckResourceName((char*)pl_weapon_motion_res_ids[plw->field_0x002].b_0x04);
         if (entry != 0) {
             res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
-            mhchar_res_bank_set_c1(1, i, reinterpret_cast<u32*>(&file));
+            mhchar_res_bank_set(1, i, &file);
         }
     }
 }
@@ -3478,12 +3470,12 @@ u32 pl_root_lock_ck(void) {
 }
 
 /* 0x8028F24C - the `+0xE9` area byte through `stage_map_kind_get`. */
-u32 pl_map_kind_get(void) {
+u8 pl_map_kind_get(void) {
     _PL_ROOT* root = (_PL_ROOT*)get_move_work_adrs(0);
     if (root == 0) {
         return 0;
     }
-    return stage_map_kind_get_c1(root->area_no_0xE9);
+    return stage_map_kind_get(root->area_no_0xE9);
 }
 
 /* 0x8028F288 - the root work's `+0x22DB` byte. */

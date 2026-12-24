@@ -13,7 +13,7 @@
 /* The block `lobby_world_block` (a 4-byte pointer in `.sbss`) points at.  This range reads the one byte the
  * item-list page mirrors. */
 /* One 8-byte item-page row at `LbMenuBigBlock::rows_0x4654`: the row's open/ready bytes and its state
- * word (`fn_802208D4` reads the word, `fn_80220038` sets the two bytes of row 0). */
+ * word (`lb_ship_order_reset` reads the word, `lb_ship_open` sets the two bytes of row 0). */
 typedef struct LbMenuRowSlot {
     /* +0x00 */ u8 open_0x00;
     /* +0x01 */ u8 ready_0x01;
@@ -25,7 +25,7 @@ typedef struct LbMenuRowSlot {
 typedef struct LbMenuBigBlock {
     /* +0x0000 */ u8 unused_0x0000[0x4654];
     /* +0x4654 */ LbMenuRowSlot rows_0x4654[3];  /* the three item rows the page lays out */
-    /* +0x466C */ u8 fade_c_0x466C;      /* the third countdown byte `fn_80220114` ticks down */
+    /* +0x466C */ u8 fade_c_0x466C;      /* the third countdown byte `lb_ship_voyage_tick` ticks down */
     /* +0x466D */ u8 unused_0x466D[0x03];
     /* +0x4670 */ u8 count_0x4670;       /* how many item rows the page fills */
     /* +0x4671 */ u8 unused_0x4671[0x1DC];
@@ -33,7 +33,7 @@ typedef struct LbMenuBigBlock {
     /* +0x484E */ u8 unused_0x484E[0x1832];
 } LbMenuBigBlock; /* size: 0x6010+ (the neighbour unit's extent; only the bytes above are read) */
 
-/* The item row `fn_802208D4`/`fn_8022097C`/`fn_80221BBC` operate on.  Only the fields this range
+/* The item row `lb_ship_order_reset`/`lb_ship_page_reset`/`lb_ship_header_draw` operate on.  Only the fields this range
  * touches are named. size: 0x64 (approximate: the extent is the largest offset read here). */
 typedef struct LbMenuItem {
     /* +0x00 */ u8 unused_0x00;
@@ -64,8 +64,8 @@ typedef struct LbMenuItem {
     /* +0x60 */ u16 ids_0x60[];
 } LbMenuItem; /* size: 0x64 */
 
-/* The 3x3 float block `fn_802230C8` fills. */
-/* The block `fn_80064080` hands out; only its +0x08 word is read here. size: 0xC (approximate). */
+/* The 3x3 float block `pl_rig_joint_adj_reset` fills. */
+/* The block `ref__Q34nw4r3g3d6ResMatCFv` hands out; only its +0x08 word is read here. size: 0xC (approximate). */
 typedef struct LbGlobalBlock {
     /* +0x00 */ u8 unused_0x00[8];
     /* +0x08 */ s32 field_0x08;
@@ -99,7 +99,7 @@ typedef struct LbMenuCandidate {
     /* +0x0C */ s32 slot_0x0C;
 } LbMenuCandidate; /* size: 0x10 */
 
-/* The record `fn_8021E1EC` tracks and `fn_8021E304`/`fn_8021E340` classify: a position vector, the y
+/* The record `fn_8021E1EC` tracks and `lb_menu_npc_target_ck`/`lb_spot_open_ck` classify: a position vector, the y
  * the range test runs against and the "busy" byte at +0xB03. size: 0xB04 (approximate: the extent is
  * the largest offset this range reads). */
 typedef struct LbMenuActor {
@@ -118,7 +118,7 @@ typedef struct LbMenuEntryRec {
     /* +0x256 */ u8 mode_0x256;
 } LbMenuEntryRec; /* size: 0x257 */
 
-/* The 8-byte row `fn_802208A8` copies whole. */
+/* The 8-byte row `lb_ship_order_copy` copies whole. */
 typedef struct LbMenuRow8 {
     /* +0x00 */ u16 id_0x00;
     /* +0x02 */ u16 value_0x02;
@@ -174,7 +174,7 @@ s32 CalculateEvents();
 /* 0x80223E54 - `lobby/lb_equip_page.cpp`'s helper the Pl units call on the actor model (C linkage). */
 s32 pl_rig_weapon_kind_set(s32 model);
 /* The page layer's model helpers the rig update (0x80224AC4-0x80229ECC) calls: `pl_equip_color_apply` reads `self->equipA`
- * (a `_PLW`), `fn_80223708`/`fn_80223830` take the actor's +0x25C/+0x258 blocks by pointer. */
+ * (a `_PLW`), `pl_rig_model_skin_color_set`/`pl_rig_hair_color_set` take the actor's +0x25C/+0x258 blocks by pointer. */
 struct _PLW;
 void pl_equip_color_apply(struct _PLW* self, u32 slot);
 void pl_rig_model_skin_color_set(void* rig, void* block_0x25C, u32 slot);

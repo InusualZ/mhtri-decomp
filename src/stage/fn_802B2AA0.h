@@ -22,7 +22,7 @@
 #include "stage/shell_set_func_ptr.h" /* `ShellSetFuncs` and the pointer this unit defines */
 
 /* The band's `#pragma peephole off` is NOT here: a codegen pragma in a shared header leaks into every
- * including TU, so a lane matched a file only because of the leak and another lost rows until the
+ * including TU, so a unit can match only because of the leak and another lose rows until the
  * pragma was restated.  It belongs to the `.c`/`.cpp` that measured the dependency, and every including
  * TU that depends on it now states it there itself: `stage/stage_light_blend_set.cpp`, `enemy/em019_prog.cpp`,
  * `enemy/em020_ai.cpp` and `enemy/em020_prog.cpp`.  `tools/units/stylelint.py` rule 10 fails a codegen
@@ -34,7 +34,7 @@
 
 /* The `stage_w` block itself is `StageWork` (`stage/stage_work.h`). */
 
-/* One 0x4F8-byte per-area runtime object (two of them at `lbl_806BB7E0`). */
+/* One 0x4F8-byte per-area runtime object (two of them at `camera_work`). */
 /* size: 0x4F8 */
 typedef struct StageAreaObj {
     /* +0x000 */ nw4r::math::VEC3 seat_pos;

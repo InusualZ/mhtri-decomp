@@ -3,9 +3,9 @@
  *   between two ground points, the wait for the leader's call, the demo (cut-scene) steps and the sound program.
  * RANGE. .text 0x801B98C8-0x801BB758 (31 functions); .data 0x805B2808-0x805B28D0, .sdata2 0x80798D88-0x80798E40,
  *   extab, extabindex.
- * SEAM. Left edge: `fn_801B985C` (`.ctors` 0x8056F34C) is `enemy/fn_801B7020.cpp`'s static initializer, which MWCC
- *   emits last in a TU, and the 0.0 pool entry repeats at `lbl_80798DA4` from `fn_801B98C8` on (window
- *   0x801B98C8-0x801B9968).  Right edge: the 0.0 entry repeats again at `lbl_80798E40`, first read by `fn_801BB758`
+ * SEAM. Left edge: `__sinit_\fn_801B7020_cpp` (`.ctors` 0x8056F34C) is `enemy/fn_801B7020.cpp`'s static initializer, which MWCC
+ *   emits last in a TU, and the 0.0 pool entry repeats at `lbl_80798DA4` from `em040_leader_find` on (window
+ *   0x801B98C8-0x801B9968).  Right edge: the 0.0 entry repeats again at `lbl_80798E40`, first read by `em006_front_blocked_ck`
  *   alone, and the strong `.sdata2` cut there agrees.
  * FLAGS. `cflags_main`; `#pragma peephole off` file-wide (retail keeps `rlwinm` + `cmpwi` and `addi` + `cmpwi`
  *   pairs), `#pragma pool_data off` (the sound table is addressed by name), `#pragma fp_contract off`.
@@ -20,7 +20,7 @@
  *   em040_act10_finish, em040_act11_se_play, em040_act13_<sub-state>, em040_act13_dispatch.
  *   GUESS (data): em040_se_rec_0, em040_se_tbl; the `em040_0x328` view and its fields.
  * RESIDUALS. none in the bodies, `.data` or `.sdata2`; flipcheck: the callee `eft_em_spawn_tinted_ex` (0x80305930) is
- *   the name registry's proposal (lane enemy-small3) and is not a map name yet, so a flip links `undefined` until it
+ *   the name registry's proposal and is not a map name yet, so a flip links `undefined` until it
  *   lands.
  * SHAPES. `#pragma fp_contract off` keeps the leap's `fmuls`/`fsubs` pairs.  The em040 fields live in the work's
  *   `em040_0x328` view; the leap's drift vector at +0x34C runs past the +0x328 union, so it is read through

@@ -41,6 +41,8 @@ converted.
 63/64 -> 64/64, flipcheck READY, trial flip `main.dol: OK`. The eleven sibling sites above are the same pair and the
 same lever (each is a u16 motion/sprite/string id argument).
 
+**More cases.** `em004_act3_dive_turn2` 99.8 -> 100 % (the callee's last parameter declared `u16` in the caller headers); `em020_arm_mot1_side_wait80` 99.82 -> 100 % (`em_mot_set_blend`'s motion is `u16` and the arms are `(u16)` typed: `addi r4; clrlwi r4,r4,16` without r0); `note_trade_offer_draw` 99.96 -> 100 % (`active ? (u8)0 : (u8)0x80`, arms typed as the `u8` parameter, gives `andc` straight into the argument).
+
 **Example.**
 
 ```

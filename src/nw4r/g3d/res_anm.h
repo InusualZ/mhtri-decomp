@@ -1,6 +1,6 @@
 /*
  * The nw4r g3d animation-channel records that **more than one unit** reconstructs (docs/plan.md 6.5
- * rule 1).  A type two units need is defined once, under `include/`, and included where needed.
+ * rule 1).  A type two units need is defined once, in a header, and included where needed.
  *
  * The two records here are the `ResAnmScn` channel element types whose array strides
  * `g3d/g3d_resanmscn.cpp` indexes: `ResAnmAmbLightData` (stride 0x1C) and `ResAnmFogData` (stride 0x28).

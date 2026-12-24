@@ -7,7 +7,7 @@
  * `snd_bank_layout` (0x800EF7D8, plain C name) lays the six bank tables out from the file cursor and
  * `scene_se_bank_load` (0x800EF9C0, plain C name) loads a scene's SE bank; `srt_ready_ck__Fl` (0x800F04DC)
  * answers whether one of the three BGM streams has its `srt` in.  The two plain-C names are GUESSES from
- * their bodies (the map carried `fn_800EF7D8` / `fn_800EF9C0`).
+ * their bodies (the map carried `fn_800EF7D8` / `scene_se_bank_load`).
  */
 #ifndef MHTRI_SOUND_FN_800EF7D8_H
 #define MHTRI_SOUND_FN_800EF7D8_H

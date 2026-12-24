@@ -2,12 +2,12 @@
  * g3d/g3d_camera.cpp - nw4r g3d `Camera` posture/projection/viewport/scissor methods and the `ResCommon<CameraData>`
  *   accessors.
  * RANGE. .text 0x800746DC-0x80075E9C (30 functions); extab, extabindex, .data 0x8058E430-0x8058E570 (opens on
- *   "g3d_camera.cpp", read from fn_800746DC on), .sdata2 0x80795DC8-0x80795E00.  The six accessors
+ *   "g3d_camera.cpp", read from camera_init on), .sdata2 0x80795DC8-0x80795E00.  The six accessors
  *   res_mdl_info_num_view_mtx..fn_800746D4 before it (no data references) sit in `g3d/g3d_calcworld.cpp` by the candidate cut.
  *   The tail 0x80075DCC-0x80075E9C (sin_cos_deg, fn_80075DD8, fn_80075E98) is this TU's: fn_80075DD8 is called only
  *   from camera_get_projection_mtx/camera_gx_set_projection, sin_cos_deg first from fn_80075940, and the pool words both read (0x80795DF8 from
  *   fn_80075940, 0x80795DFC from sin_cos_deg) end this unit's `.sdata2`; `g3d/g3d_dcc.cpp`'s text opens on its
- *   "g3d_dcc.cpp" referrer fn_80075E9C.
+ *   "g3d_dcc.cpp" referrer g3d_calc_tex_mtx.
  * NAMES. camera_init is a GUESS (the evidence follows).  sin_cos_deg is a GUESS (nw4r::math::SinCosDeg: the 256/360
  *   table-index scale, then the pointer pair passed through).  camera_ref and camera_ref_const are GUESSES (the
  *   ResCommon<CameraData> ref/ref const copies, g3d_rescommon_ac.h:140/143); camera_get_viewport,
@@ -15,10 +15,10 @@
  *   Camera::GetViewport, GetProjectionMtx and GXSetViewport/GXSetProjection/GXSetScissor/GXSetScissorBoxOffset by
  *   their bodies); mtx44_ptr is a GUESS (0x80075844: the MTX44 pointer conversion GXSetProjection reads through).
  *   Map stems, plus the `nw4r::g3d::Camera` members the map carries mangled (`SetPosition`, `SetPosture`,
- *   `SetPerspective`, `GetCameraMtx`); MTX44_ctor is a GUESS (0x80075390: the empty 4x4 matrix constructor).
+ *   `SetPerspective`, `GetCameraMtx`); __ct__Q34nw4r4math5MTX44Fv is a GUESS (0x80075390: the empty 4x4 matrix constructor).
  * RESIDUALS. None in `.text`; flipcheck READY and a trial flip keeps the DOL hash (with the camera renames applied).
  *   The remaining `fn_` stems in this file are the unit's own rows not renamed yet and foreign rows (fn_80067EE8,
- *   fn_800508A8, mtx34_get_ptr's neighbours).
+ *   vec3_to_vec, mtx34_get_ptr's neighbours).
  * SHAPES. File-scope `#pragma peephole off` (retail's unfused forms; playbook idea 106) and `#pragma fp_contract
  *   off`.  Definitions follow retail's address order; camera_ref_const and camera_ref are `inline` under
  *   `#pragma dont_inline on` (weak copies after their first referencer, their `@STRING@` tail after the TU's own
@@ -36,7 +36,7 @@
 #include "MTX/mtx.h" /* C_MTXLookAt / C_MTXLight* (rule 2) */
 #include "MTX/mtx44.h" /* C_MTXOrtho / C_MTXFrustum / C_MTXPerspective (rule 2) */
 #include "nw4r/math_triangular.h" /* math_sincos_idx (rule 2) */
-#include "main.h"         /* fn_8004028C/fn_8004029C, owned by main.cpp (rule 2) */
+#include "main.h"         /* fn_8004028C/screen_aspect_get, owned by main.cpp (rule 2) */
 #include "g3d/g3d_camera_types.h"
 #include "g3d/g3d_anmscn.h" /* fn_80067EE8, owned by g3d/g3d_anmscn.cpp (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */

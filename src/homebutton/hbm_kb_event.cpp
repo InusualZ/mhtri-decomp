@@ -1414,7 +1414,7 @@ void HkbKbStateOpening::preDraw()
 /* ---------------------------------------------------------------------------------------------------
  * tail-call thunks: the retail body is `b <victim>` (the arguments pass through untouched)
  * ------------------------------------------------------------------------------------------------ */
-/* Runs the pane manager's calcComponents. */
+/* Recomputes the pane manager's components. */
 void HbmGuiPaneWidget::calcComponents() { HbmPaneManager::calcComponents(); }
 
 /* 0x805646EC (0x84): Forwards slot 0x148 of the wrapped object while its state is 1 or 2. */

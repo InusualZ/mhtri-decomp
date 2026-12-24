@@ -124,7 +124,7 @@ typedef struct QResultScreen {
 } QResultScreen; /* size: 0x350C */
 
 /* One 4-byte slot of a box grid: the item id and how many of it are left.  Both fields are read by
- * `multi_box_rem_exist_ck` (`lhz` + `lha`) and written by `fn_8039D490` (both halves zeroed).
+ * `multi_box_rem_exist_ck` (`lhz` + `lha`) and written by `multi_box_grid_clear` (both halves zeroed).
  * size: 0x4 */
 typedef struct MultiResultBoxItem {
     /* +0x00 */ u16 item_id;

@@ -11,7 +11,7 @@
  *
  * SEAM - registered edges 0x804459E4 / 0x80448404; the internal extent is NOT proven:
  *   - left: 0x804459E4 starts the band's own `.data` (0x80607210) and `.sdata` (0x80793B28) runs; the
- *     accessor `fn_804459DC` before it reads `arena_lsp_data_adrs`, so it is a candidate first function.
+ *     accessor `arena_lsp_data_get` before it reads `arena_lsp_data_adrs`, so it is a candidate first function.
  *   - right: 0x80448404 begins the save-file module; the unit's `__sinit` (0x80448358) builds
  *     this band's two `.bss` vector arrays, so the cut is exactly there.
  *   - unproven internal cut 0x80446990: the band's `.data` (0x806073B8, 0x806073E0) and `.bss` (0x806E4078,
@@ -43,8 +43,8 @@
  *   `arena_resource_info`, `_PLW`'s `user_profile_*`, `ArenaEqSlot::stage_col_0x04`/`stage_row_0x05`, and
  *   the `SystemWork`/`ArenaWork`/`ArenaEqSlot` fields marked GUESS at their declarations (the state/phase/step
  *   bytes, the cursor/limit pairs, the ready and grid flags, the blink and sync counters).  The 37 callee names
- *   an earlier pass gave the map are listed in `.pi/notes/arenatask-69c4.md`; this pass named the four
- *   `arena_game_task` callees that were left: `snd_bank_layout` (0x800EF7D8, lays the six sound bank tables
+ *   an earlier pass gave the map are in the map; the four
+ *   other `arena_game_task` callees are `snd_bank_layout` (0x800EF7D8, lays the six sound bank tables
  *   out) and `scene_se_bank_load` (0x800EF9C0, loads a scene's SE bank) from `sound/fn_800EF7D8.cpp`'s bodies,
  *   `isSessionStartDone` (0x804344A0, tests `net_ctrl_wk` +0xC153, which the start request's completion
  *   callback sets) and `net_session_abort_start` (0x80434800, clears +0x98 and raises pending action 8) from

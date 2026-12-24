@@ -47,15 +47,15 @@ view has (reported). It is only the edit: **the proof remains the whole-tree bui
 
 **The trap that costs you every row.** Splicing a field **without shrinking its filler** silently enlarges the
 struct while the hand-written `/* +0xNNN */` comments still describe the old layout - the file reads correctly,
-the build is clean, and *every* row of *every* consumer drifts a fraction (measured: `ai/fn_802C474C` 100.00 ->
-99.94, `fn_802C4B68` 100.00 -> 99.91, its unit's `matched_code` 32.52 % -> 0.00 %). Nothing else catches it:
+the build is clean, and *every* row of *every* consumer drifts a fraction (measured: `ai/fn_802C474C` (now `ai/ai_npc`) 100.00 ->
+99.94, `fn_802C4B68` (now `ai_npc_step27_arm`) 100.00 -> 99.91, its unit's `matched_code` 32.52 % -> 0.00 %). Nothing else catches it:
 build, stylelint and the gate's structural checks all pass. So verify a record merge by **re-measuring the
 consumers' rows** - `ninja changes` must print *no* line for a unit that already owned the record. Offsets in
 comments are not evidence; percentages are.
 
 **Result / Example.** (2026-09-26) `src/ai/ainpc.h`, the `_AINPC_W` record (0x49C bytes): after the merge 99
 named members (90 base + 9 spliced), 48 fillers, last field `+0x498`, total unchanged. The newcomer's 12 rows then
-reproduced its own report exactly (`fn_802C5D10` 99.0541, `fn_802C6690` 100.0000, unit 20.159) and the landed
+reproduced its own report exactly (`fn_802C5D10` (now `ai_npc_step82_arm`) 99.0541, `fn_802C6690` (now `ai_npc_step90_arm`) 100.0000, unit 20.159) and the landed
 band's rows did not move at all - which is what made the landing acceptable with one `_AINPC_W` definition
 instead of two.
 

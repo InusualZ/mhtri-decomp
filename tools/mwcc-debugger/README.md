@@ -107,7 +107,7 @@ From the repository root, in git-bash (one line; `\` continues it):
 python tools/mwcc-debugger/mwcc_debugger.py \
   --gdb "$(command -v gdb.exe)" \
   -a 'build/compilers/Wii/1.3/mwcceppc.exe -nodefaults -proc gekko -align powerpc -enum int -fp hardware -Cpp_exceptions off -inline auto -pragma "cats off" -pragma "warn_notinlined off" -maxerrors 1 -nosyspath -RTTI off -fp_contract on -str reuse -multibyte -i src -i build/RMHE08/include -DBUILD_VERSION=0 -DVERSION_RMHE08 -DNDEBUG=1 -O3 -inline noauto -Cpp_exceptions on -lang=c++ -sym on -c src\fn_8004C9A0.cpp -o build/mwcc-debug' \
-  fn_8004C9A0 build/mwcc-debug/dumps
+  equip_record_wear build/mwcc-debug/dumps
 ```
 
 The same for a member function by mangled name or `Class::method`:
@@ -246,7 +246,7 @@ several of them ship their own symbol table.
 ## Verification
 
 The port was checked end-to-end on `src/fn_8004C9A0.cpp`
-(`fn_8004C9A0`), whose header documents a known residual.
+(`equip_record_wear`), whose header documents a known residual.
 
 * `backend-34-after-code-labels.txt` (the last PCode dump) reproduces the
   object `powerpc-eabi-objdump -d` emits, instruction for instruction -

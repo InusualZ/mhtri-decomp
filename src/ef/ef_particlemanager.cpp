@@ -46,8 +46,8 @@
  *    `ok1_`: declaring it first (r55), without an initialiser, through a copy (propagated away), a copy-first
  *    assert (the copy becomes an early `mr r6`), an inline-function assert (972 B) and an `||` chain (648 B)
  *    were measured; `regsim search` finds one EXACT plan, a number inside the macro's block, not a source shape.
- *  - Rule 7: the own rows `fn_800AB6BC`/`fn_800AB6FC` (the parameter sub-objects' constructors), `fn_800AB740`,
- *    `fn_800AB9F4`, `fn_800AC0E4`, `fn_800AC100`, `fn_800AD0CC`, `fn_800AD514`, `fn_800ADA24`, `fn_800ADE98`,
+ *  - Rule 7: the own rows `__ct__10EfPmStateAFv`/`__ct__10EfPmStateBFv` (the parameter sub-objects' constructors), `fn_800AB740`,
+ *    `fn_800AB9F4`, `fn_800AC0E4`, `fn_800AC100`, `fn_800AD0CC`, `fn_800AD514`, `fn_800ADA24`, `__ct__12EfPmVecBlockFv`,
  *    `fn_800AE500`, `fn_800AE5B0`, `fn_800AE628`, `fn_800AE6A4` and the callees `fn_800A3FFC`, `fn_800A3800`,
  *    `fn_800A45DC`, `fn_800A4A1C`, `fn_800A49B8`, `fn_800A6554` keep generated names.
  * SHAPES. `ParticleManager` derives from `nw4r::ef::ReferencedObject` (`ef/ef_effect.h`): the constructor calls the
@@ -95,7 +95,7 @@
 #include "ef/ef_animcurve.h" /* ef_anim_rand_next / ef_anim_name_hash (rule 2) */
 #include "g3d/mtx34_inverse.h" /* mtx34_inverse (rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
-#include "g3d/g3d_anmscn.h" /* vec3_copy_construct (rule 2) */
+#include "g3d/g3d_anmscn.h" /* __ct__Q34nw4r4math4VEC3FRCQ34nw4r4math5_VEC3 (rule 2) */
 #include "draw_shape/mtx34_copy.h" /* mtx34_copy (rule 2) */
 #include "vec3_scale.h" /* vec3_scale (rule 2) */
 #include "nw4r/fn_805012C4.h" /* nw4r::ut::List_GetNext (rule 2) */

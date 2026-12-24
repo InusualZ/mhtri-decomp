@@ -12,7 +12,7 @@
  *   `eft009_set_pos` is the runtime dump's own name; `eft009_spawn_at_joint` and `eft009_spawn_at_pos` are GUESSes from their bodies; the map
  *   has only `fn_` stems for the rest, so plain definitions are `extern "C"`.
  * RESIDUALS. none in bytes: every row, `.data` and `.sdata2` match (the `.sdata2` claim's last word is the 8-byte
- *   fill before `ef/fn_80104BD0.c`'s pool).  Ours names the three switch tables `@NNN` where retail names
+ *   fill before `ef/em_hit_eft.cpp`'s pool).  Ours names the three switch tables `@NNN` where retail names
  *   `jumptable_8059E160`/`jumptable_8059E268`/`jumptable_8059E328`.
  * SHAPES. The two mirrored-offset loops multiply by the literal (`vec.x *= -1.0f`): a hoisted `f32 neg` local
  *   schedules the loop-invariant `lfs f31` one slot early.
@@ -140,7 +140,7 @@ extern "C" void eft_res_models_spawn(void* self, void* list, u32 mode, s32 count
 extern "C" _EFT* eft_res_slot_get(u32 pool_id);
 extern "C" void mtx34_set_trans(nw4r::math::MTX34* mtx, nw4r::math::VEC3* pos);
 extern "C" void mtx34_trans_get(nw4r::math::MTX34* mtx, void* vec);
-/* fn_80104BD0 comes from its owner's header (rule 2). */
+/* em_hit_eft_step comes from its owner's header (rule 2). */
 
 f32 get_em_scale(_ENEMY_WORK* enemy);
 f32 get_em_chg_scale(_ENEMY_WORK* enemy);
