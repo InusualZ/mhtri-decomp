@@ -123,7 +123,6 @@ size_bytes,unit,function,match_percent,address
 300,ai/ai_npc,fn_802D6A00,98.5333,0x802D6A00
 308,NHTTP/NHTTP_request,NHTTPi_findHeaderField,97.1429,0x80516270
 308,Pl/pl_act_step,pl_gather_item_take,97.1688,0x8024BCB0
-308,TRK/dolphin_trk,TRKOverrideInterruptVectors,97.1169,0x80468EE4
 308,ef/eft_res,eft_res_blocks_get,87.8571,0x800F8B44
 308,font/flfnt,flfntDrawText,97.3377,0x8005BFDC
 308,lobby/lb_companion_ui,lb_s13_skill_list_draw,92.2078,0x8033F13C
@@ -230,7 +229,6 @@ size_bytes,unit,function,match_percent,address
 512,lobby/lb_server_sel_trans,lb_server_select_servers_draw,99.375,0x803C92A4
 516,WUD/wud,WUDiUpdateWiiFitSaveData,94.7287,0x804FB360
 516,enemy/em003_prog,em003_call_group_pick,98.9922,0x8015D288
-520,BTE/uusb_ppc,UUSB_Open,99.7308,0x80479CB0
 520,WUD/wud,WUDiSearchCallback,92.0615,0x804FF470
 520,hud/cockpit_quest,cockpit_ammo_gauge_draw,99.6923,0x802ECA20
 520,hud/cockpit_quest,cockpit_hunt_log_draw,97.5308,0x802EF424
@@ -342,7 +340,6 @@ size_bytes,unit,function,match_percent,address
 752,lobby/fn_80219260,lb_talk_reward_give,99.9468,0x8021CE70
 760,homebutton/hbm_text_panel,hbmPanelCursorUp,99.2632,0x8054A8E4
 760,sound/fn_800D7F54,fn_800D87B8,95.9737,0x800D87B8
-764,IPC/ipcclt,IOS_IoctlvReboot,97.4607,0x804BCD70
 768,Pl/pl_motion,quest_scene_boot,95.7292,0x8028C168
 768,homebutton/hkb_keyboard,createKeys__11HkbKeyboardFP12MEMAllocator,97.5521,0x805389F8
 772,ENC/enc,ENCiConvertUtf16ToUtf8,99.2953,0x804AEAE0
@@ -394,7 +391,6 @@ size_bytes,unit,function,match_percent,address
 888,WUD/wud,WUDiSyncRegisterDevice,99.1216,0x804F9F30
 892,lobby/fn_801E7530,lb_farm_edit_draw,99.9327,0x801EBD94
 892,lobby/fn_8030121C,lb_kujira_menu_draw,99.9552,0x80303D0C
-896,BTE/bta_dm_pm,bta_dm_pm_set_mode,98.7946,0x8047E05C
 904,sound/mhchar,mhchar_model_create,99.8894,0x800E2228
 912,DWCi/natneg,DWCi_natNegPollReplies,97.5175,0x805125F0
 912,hud/cockpit_quest,quest_gauge_update,99.1228,0x802E796C
@@ -433,7 +429,6 @@ size_bytes,unit,function,match_percent,address
 1072,Pl/pl_hit,hit_registry_update,99.7948,0x8029A358
 1076,fn_8004CAD8,write_wpad_memory__FUcUc,86.3234,0x8004F620
 1096,homebutton/hkb_cellphone_keys,__sinit_\hkb_cellphone_keys_cpp,99.2701,0x8055F728
-1100,OS/OSLaunch,OSLaunchTitleWithArgs,96.04364,0x804D7A80
 1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6014,0x8050F3C0
 1144,menu/multi_result,lobby_flow_boot_step,88.493,0x803A168C
 1148,g3d/g3d_scnmdlsmpl,SetAnmObj__Q34nw4r3g3d12ScnMdlSimpleFPQ34nw4r3g3d6AnmObjQ44nw4r3g3d12ScnMdlSimple10AnmObjType,92.2753,0x80080064

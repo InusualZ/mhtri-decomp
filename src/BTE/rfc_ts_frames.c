@@ -11,20 +11,14 @@
  *   rfc_send_sabme, 0x8049D6D4 rfc_send_ua and 0x8049D848 rfc_send_disc by their control bytes (0x3F SABME|P, 0x73
  *   UA|F, 0x53 DISC|P), 0x8049DF6C rfc_send_test by the BTE source order and its 0x21 TEST command byte.
  * RESIDUALS. rfc_send_msc: the target schedules the command byte, the length and the DLCI byte in another order and
- *   with other registers (same instructions); moving the length decision before the buffer setup or after the command
- *   byte measures worse. rfc_send_test: the target reuses r4 (is_command, dead after the CR bit) for offset - 2 where
- *   this source takes r6. Neither moves with the BT_HDR payload spelling, local
- *   declaration order or a scoped optimization_level/scheduling/opt_* pragma. The rest of .text, the .data and the .sdata are byte-identical to the target.
+ *   with other registers (same instructions). rfc_send_test: the target reuses r4 (is_command, dead after the CR bit)
+ *   for offset - 2 where this source takes r6. The rest of .text, the .data and the .sdata are byte-identical.
+ *   Under GC/3.0a3 (this unit's flags unchanged) the whole object is the target's: flipcheck READY and main.dol OK,
+ *   measured 2026-12-24. The unit stays on GC/3.0a5.2 until the owner rules on the compiler version.
  * SHAPES. plain C; rfc_send_nsc is static and inlined into rfc_process_mx_message, its only caller. The frame bytes
  *   are reached through BT_BUF's data, except in rfc_send_buf_uih, which spells the payload `(u8*)&p_buf[1]` (the
  *   byte after the header): there the data[] spelling precomputes the +8 and stores with stbux, where the target adds
  *   the offset first and folds the 8 into each store's displacement.
- * RESIDUALS. rfc_send_test: regsim EXACT; retail subtracts the offset into r4 (`addi r4,r6,-2`, the freed
- *            `is_command` register) and materialises the DLCI 0 last (`li r4,0`), ours subtracts in r6 and loads the
- *            0 earlier; `offset = offset - 2` and a `u16 off` local do not change it.
- * RESIDUALS. mwcc-debugger dump, `rfc_send_msc`: regsim 4/4 callee-saved, 13/18 volatile, best plan cost 0 (the
- *            Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 18:
- *            retail `li r6, 0xc` vs ours `li r7, 0xc`
  */
 
 #include "BTE/rfc_ts_frames.h"

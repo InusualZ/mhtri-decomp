@@ -7,21 +7,17 @@
  *     reboot buffer (0x80747300..0x807473C0) and `.sbss` 0x80795240..0x80795258 are read only here
  * FLAGS. the `OS` lib block of `configure.py` (`Wii/1.3`) with `cflags_base` (-O4,p, default alignment 16).
  * NAMES. `__ios_ReplyHandler`, `IPCInterruptHandler`, `IPCCltInitSmallHeap`, `__ios_IpcTimed`, `__ios_TimeoutHandler`,
- *   `IOS_OpenTimed`, `IOS_CloseTimed`, `IOS_Read`, `IOS_Write` and the inline `IPCSendReboot` are GUESSes (from the
+ *   `IOS_OpenTimed`, `IOS_CloseTimed`, `IOS_Read` and `IOS_Write` are GUESSes (from the
  *   use: the reply half of the interrupt handler, the open and close that sleep under a 2 s alarm, the 0x800-byte
- *   twin of `IPCCltInit`, the synchronous twins of the async transfers, the reboot send-and-sleep); the `.sbss` words `__rebootPending`, `__rebootReplyPtr`,
+ *   twin of `IPCCltInit`, the synchronous twins of the async transfers); the `.sbss` words `__rebootPending`, `__rebootReplyPtr`,
  *   `__rebootRequest`, `__timeoutRequest`, `__timedOut` and the reboot buffer `__rebootBuffer` are GUESSes too;
  *   `IPCRequest` fields are named from the commands that fill them.
- * RESIDUALS. `IOS_IoctlvReboot`: the target forms the two inlined ring checks as `(0 - issued) + queued`
- *   (`subfic`+`add`) where `queued - issued` gives `subf` (8 B short in the function, 12 B short in `.text`), and colours
- *   `ret` r31 / `outCount` r30 / `vectors` and the reloaded `req` r29 where this source has r29 / r31 / r30
- *   (local declaration orders measured, no effect). The `__ios_*` statics are out-of-line in the target and the
- *   other helpers are inlined: they are `static inline` here. The ring check expressions are kept as the explicit
- *   `a < b ? a - b : ...` forms that reproduce the target's branchy compare; `queued + (0xFFFFFFFF - issued) + 1`,
- *   `(0 - issued) + queued` and five more spellings of the shared ring count compile identically to `queued - issued`.
  * SHAPES. `strnlen` counts down a copy of `maxlen`, which is what keeps the inlined copies' path pointer in r3 and
- *   the count in r4; `IOS_IoctlvReboot` sends through `IPCSendReboot`, whose parameter is the saved-register copy of
- *   `req` the target reuses after the `memcpy`.
+ *   the count in r4. The ring counts are one expression macro (IPC_RING_COUNT) tested directly, and the reboot buffer
+ *   is a 0x40-byte aligned byte array the reply pointer is cast to: both give the `(0 - issued) + queued` of the two
+ *   ring checks `IOS_IoctlvReboot` inlines (a structure-typed buffer folds them to `queued - issued`).
+ *   After github.com/revvmp/pokemon-rumble-decomp @ cef1bf3 src/RVL_SDK/ipc/ipcclt.c `diff`, `__rpcBuf` and
+ *   `IOS_IoctlvReboot` (MIT).
  *   In `__ios_ReplyHandler`, scoped control-flow, common-subexpression and strength-reduction pragmas preserve
  *   the retail switch pivot at command 6, the vector pointer reload before the base store, and the loop's
  *   index-before-offset increment order.
@@ -58,7 +54,7 @@ typedef struct IPCResponses {
     /* +0x10 */ IPCRequest* slots[IPC_RING_SIZE];
 } IPCResponses;
 
-static IPCRequest __rebootBuffer;
+static u8 __rebootBuffer[IPC_REQUEST_SIZE] __attribute__((aligned(IPC_REQUEST_ALIGN)));
 static OSAlarm __timeout_alarm;
 static IPCResponses __responses;
 
@@ -83,40 +79,29 @@ u32 strnlen(const char* str, u32 maxlen)
     return p - (const u8*)str;
 }
 
-static inline int IPCRingEmpty(void)
-{
-    if (__responses.queued < __responses.issued) {
-        return __responses.queued - __responses.issued;
-    }
-    return (__responses.queued - __responses.issued) == 0;
-}
-
-static inline int IPCRingFull(void)
-{
-    if (__responses.queued < __responses.issued) {
-        return __responses.queued - __responses.issued;
-    }
-    return __responses.queued - __responses.issued >= IPC_RING_SIZE;
-}
+#define IPC_RING_COUNT(a, b) ((a) < (b)) ? ((u32)0xffffffff - (b) + (a) + 1) : ((a) - (b))
 
 /* Hands the next queued request to the IOS. */
 static inline void IPCSubmitNext(void)
 {
     IPCRequest* req;
 
-    if (!IPCRingEmpty()) {
-        req = __responses.slots[__responses.readIndex];
-        if (req != NULL) {
-            if (req->reboot != 0) {
-                __mailboxAck--;
-            }
-            IPCWriteReg(0, (u32)req + PHYS_OFFSET);
-            __responses.readIndex = (__responses.readIndex + 1) & (IPC_RING_SIZE - 1);
-            __responses.issued++;
-            __mailboxAck--;
-            IPCWriteReg(IPC_REG_STATUS, (IPCReadReg(IPC_REG_STATUS) & IPC_REG_ACK_MASK) | 1);
-        }
+    if (IPC_RING_COUNT(__responses.queued, __responses.issued) <= 0) {
+        return;
     }
+
+    req = __responses.slots[__responses.readIndex];
+    if (req == NULL) {
+        return;
+    }
+    if (req->reboot != 0) {
+        __mailboxAck--;
+    }
+    IPCWriteReg(0, (u32)req + PHYS_OFFSET);
+    __responses.readIndex = (__responses.readIndex + 1) % IPC_RING_SIZE;
+    __responses.issued++;
+    __mailboxAck--;
+    IPCWriteReg(IPC_REG_STATUS, (IPCReadReg(IPC_REG_STATUS) & IPC_REG_ACK_MASK) | 1);
 }
 
 #pragma push
@@ -271,7 +256,7 @@ static inline s32 IPCEnqueue(IPCRequest* req)
 {
     s32 ret = 0;
 
-    if (IPCRingFull()) {
+    if (IPC_RING_COUNT(__responses.queued, __responses.issued) >= sizeof(__responses.slots) / sizeof(__responses.slots[0])) {
         ret = -8;
     } else {
         __responses.slots[__responses.writeIndex] = req;
@@ -718,35 +703,13 @@ s32 IOS_Ioctlv(s32 fd, s32 type, s32 inCount, s32 outCount, IPCIOVector* vectors
     return ret;
 }
 
-/* Sends the reboot request and sleeps until its reply lands in the reboot buffer. */
-static inline s32 IPCSendReboot(IPCRequest* req)
-{
-    s32 ret;
-    s32 level;
-
-    OSInitThreadQueue(&__rebootReplyPtr->waiters);
-    DCFlushRange(req, 0x20);
-    level = OSDisableInterrupts();
-    ret = IPCEnqueue(req);
-    if (ret != 0) {
-        OSRestoreInterrupts(level);
-    } else {
-        if (__mailboxAck > 0) {
-            IPCSubmitNext();
-        }
-        OSSleepThread(&__rebootReplyPtr->waiters);
-        OSRestoreInterrupts(level);
-        ret = __rebootReplyPtr->result;
-    }
-    return ret;
-}
-
 /* Sends the reboot ioctlv: the request is copied into a static buffer so the reply survives the heap teardown. */
 s32 IOS_IoctlvReboot(s32 fd, s32 type, s32 inCount, s32 outCount, IPCIOVector* vectors)
 {
-    s32 ret;
-    IPCRequest* req;
+    IPCRequest* rpc;
+    s32 ret = 0;
     s32 level;
+    IPCRequest* req;
 
     level = OSDisableInterrupts();
     if (__rebootPending != 0) {
@@ -755,21 +718,39 @@ s32 IOS_IoctlvReboot(s32 fd, s32 type, s32 inCount, s32 outCount, IPCIOVector* v
     } else {
         __rebootPending = 1;
         OSRestoreInterrupts(level);
-        ret = IPCAllocRequest(&req, 7, fd, NULL, NULL);
-        if (ret == 0) {
-            __rebootRequest = (s32)req;
-            req->reboot = 1;
-            ret = __ios_Ioctlv(req, type, inCount, outCount, vectors);
-            if (ret == 0) {
-                memcpy(&__rebootBuffer, req, IPC_REQUEST_SIZE);
-                __rebootReplyPtr = &__rebootBuffer;
-                ret = IPCSendReboot(req);
+        do {
+            ret = IPCAllocRequest(&rpc, 7, fd, NULL, NULL);
+            if (ret != 0) {
+                break;
             }
-        }
+            __rebootRequest = (s32)rpc;
+            rpc->reboot = 1;
+            ret = __ios_Ioctlv(rpc, type, inCount, outCount, vectors);
+            if (ret != 0) {
+                break;
+            }
+            memcpy(__rebootBuffer, rpc, IPC_REQUEST_SIZE);
+            __rebootReplyPtr = (IPCRequest*)__rebootBuffer;
+            req = rpc;
+            OSInitThreadQueue(&__rebootReplyPtr->waiters);
+            DCFlushRange(req, 0x20);
+            level = OSDisableInterrupts();
+            ret = IPCEnqueue(req);
+            if (ret != 0) {
+                OSRestoreInterrupts(level);
+                break;
+            }
+            if (__mailboxAck > 0) {
+                IPCSubmitNext();
+            }
+            OSSleepThread(&__rebootReplyPtr->waiters);
+            OSRestoreInterrupts(level);
+            ret = __rebootReplyPtr->result;
+        } while (0);
         __rebootPending = 0;
         __rebootRequest = 0;
-        if (req != NULL && ret != 0) {
-            iosFree(hid, req);
+        if (rpc != NULL && ret != 0) {
+            iosFree(hid, rpc);
         }
     }
     return ret;

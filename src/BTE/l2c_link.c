@@ -11,12 +11,9 @@
  *   line. The function starts of this band are packed to 4 bytes.
  * NAMES. the BTE source's.
  * RESIDUALS. l2c_link_sec_comp: the target keeps -(status == 0) in r31 and adds 8 inside the loop; this source
- *   folds the whole event out of the loop (an event local of any width, an inline ternary, a while loop, scoped
- *   opt_loop_invariants/opt_strength_reduction/opt_propagation off measured the same; two calls or a switch are
- *   worse).
- *   flipcheck also
- *   refuses on LogMsg_6, btm_acl_created, btm_cb, btsnd_hcic_accept_conn and btu_cb: the map rows the source names are
- *   still generated (requests bte-l2cap#2/#3/#5/#6/#7/#8/#13/#23/#26), so a flip links against undefined symbols.
+ *   folds the whole event out of the loop.
+ *   Under GC/3.0a3 (this unit's flags unchanged) the whole object is the target's: flipcheck READY and main.dol OK,
+ *   measured 2026-12-24. The unit stays on GC/3.0a5.2 until the owner rules on the compiler version.
  * SHAPES. plain C; l2c_link_sec_comp is the security manager's callback (its middle parameter is the reference the
  *   caller registered, unused here).
  * FLAGS. l2c_link_adjust_allocation takes a scoped `#pragma opt_lifetimes off` (same size, row matches).

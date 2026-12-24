@@ -13,15 +13,13 @@
  * NAMES. Broadcom's bta_dm_pm.c names. GUESS: bta_dm_disable_pm (0x8047DCC4, deregisters from BTM), bta_dm_pm_cback
  *   (0x8047DCDC, the connection-status callback bta_dm_init_pm registers), bta_dm_pm_timer (0x8047E66C, the action of
  *   BTA_DM_PM_TIMER_EVT).
- * RESIDUALS. bta_dm_pm_set_mode colors the volatile registers of the configuration search and the spec lookup
- *   differently (r7/r8/r3/r6 for the table, entry, app id and count where we use r3/r7/r4/r8); a p_pm_cfg local, the
- *   declaration order and a fully pointer-free spelling do not move it. The search reads the service id and app id
- *   from bta_dm_conn_srvcs directly with the configuration on the left (retail's cmplw operand order).
- *   String relocations name the compiler's pool where the map has lbl_80613048 / lbl_80613074.
+ * RESIDUALS. String relocations name the compiler's pool where the map has lbl_80613048 / lbl_80613074.
  * SHAPES. plain C. The pm_cback timer stop loop uses its own block-scoped index (the register order of an inlined
  *   helper); bta_dm_pm_park, bta_dm_pm_sniff and bta_dm_pm_active are static helpers
  *   the compiler inlines into their callers (retail has no out-of-line copy).
- * FLAGS. `bta_dm_pm_set_mode` takes a scoped `#pragma opt_propagation off`.
+ *   bta_dm_pm_set_mode spells every spec lookup out from the table pointers (no spec or action locals), records the
+ *   failed modes before the peer pointer and writes the park/sniff mask on the left: yannicksuter/mscharged-decomp @
+ *   b843f01 src/RVL_SDK/bte/bta_dm_pm.c (CC0; Broadcom's Apache 2.0 Bluedroid source).
  */
 
 #include "BTE/bta_dm_pm.h"
@@ -168,43 +166,37 @@ static void bta_dm_pm_active(u8* peer_addr) {
     BTM_SetPowerMode(bta_dm_cb.pm_id, peer_addr, &pm);
 }
 
-#pragma push
-#pragma opt_propagation off
 /* 0x8047E05C (0x380): Picks the power mode the services connected to `peer_addr` allow and applies it, after their
  * delay unless `timed_out`. */
 static void bta_dm_pm_set_mode(u8* peer_addr, u8 timed_out) {
     u8 pm_action = BTA_DM_PM_NO_ACTION;
     u16 timeout = 0;
-    u8 i, j;
+    u8 i;
+    u8 j;
     u8 failed_pm = 0;
     tBTA_DM_PEER_DEVICE* p_peer_device = NULL;
     u8 allowed_modes = 0;
     u8 pref_modes = 0;
-    tBTA_DM_SRVCS* p_srvcs;
-    tBTA_DM_PM_SPEC* p_pm_spec;
-    tBTA_DM_PM_ACTN* p_act0;
-    tBTA_DM_PM_ACTN* p_act1;
 
     if (!bta_dm_cb.device_list.count) {
         return;
     }
 
-    for (i = 0; i < bta_dm_cb.device_list.count; i++) {
-        if (!bdcmp(bta_dm_cb.device_list.peer_device[i].peer_bdaddr, peer_addr)) {
+    for (i = 0; i < bta_dm_cb.device_list.count; ++i) {
+        if (bdcmp(bta_dm_cb.device_list.peer_device[i].peer_bdaddr, peer_addr) == 0) {
+            failed_pm = bta_dm_cb.device_list.peer_device[i].pm_mode_failed;
             p_peer_device = &bta_dm_cb.device_list.peer_device[i];
-            failed_pm = p_peer_device->pm_mode_failed;
             break;
         }
     }
 
-    if (p_peer_device == NULL) {
+    if (!p_peer_device) {
         return;
     }
 
-    for (i = 0; i < bta_dm_conn_srvcs.count; i++) {
-        if (!bdcmp(bta_dm_conn_srvcs.conn_srvc[i].peer_bdaddr, peer_addr)) {
-            p_srvcs = &bta_dm_conn_srvcs.conn_srvc[i];
-            for (j = 1; j <= p_bta_dm_pm_cfg[0].app_id; j++) {
+    for (i = 0; i < bta_dm_conn_srvcs.count; ++i) {
+        if (bdcmp(bta_dm_conn_srvcs.conn_srvc[i].peer_bdaddr, peer_addr) == 0) {
+            for (j = 1; j <= p_bta_dm_pm_cfg[0].app_id; ++j) {
                 if (p_bta_dm_pm_cfg[j].id == bta_dm_conn_srvcs.conn_srvc[i].id &&
                     (p_bta_dm_pm_cfg[j].app_id == BTA_ALL_APP_ID ||
                      p_bta_dm_pm_cfg[j].app_id == bta_dm_conn_srvcs.conn_srvc[i].app_id)) {
@@ -212,37 +204,58 @@ static void bta_dm_pm_set_mode(u8* peer_addr, u8 timed_out) {
                 }
             }
 
-            p_pm_spec = &p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx];
-            p_act0 = &p_pm_spec->actn_tbl[p_srvcs->state][0];
-            p_act1 = &p_pm_spec->actn_tbl[p_srvcs->state][1];
+            allowed_modes |= p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].allow_mask;
 
-            allowed_modes |= p_pm_spec->allow_mask;
+            if (!(p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                      .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
+                      .power_mode &
+                  failed_pm)) {
+                pref_modes |= p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                                  .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
+                                  .power_mode;
 
-            if (!(failed_pm & p_act0->power_mode)) {
-                pref_modes |= p_pm_spec->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0].power_mode;
-                if (p_pm_spec->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0].power_mode > pm_action) {
-                    pm_action = p_act0->power_mode;
-                    timeout = p_pm_spec->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0].timeout;
+                if (p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                        .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
+                        .power_mode > pm_action) {
+                    pm_action = p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                                    .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
+                                    .power_mode;
+                    timeout = p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                                  .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
+                                  .timeout;
                 }
-            } else if (!(failed_pm & p_act1->power_mode)) {
-                pref_modes |= p_pm_spec->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1].power_mode;
-                if (p_pm_spec->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1].power_mode > pm_action) {
-                    pm_action = p_act1->power_mode;
-                    timeout = p_pm_spec->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1].timeout;
+            } else if (!(p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                             .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
+                             .power_mode &
+                         failed_pm)) {
+                pref_modes |= p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                                  .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
+                                  .power_mode;
+
+                if (p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                        .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
+                        .power_mode > pm_action) {
+                    pm_action = p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                                    .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
+                                    .power_mode;
+                    timeout = p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                                  .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
+                                  .timeout;
                 }
             }
         }
     }
 
-    if ((pm_action & (BTA_DM_PM_PARK | BTA_DM_PM_SNIFF)) && !(allowed_modes & pm_action)) {
-        pm_action = allowed_modes & (BTA_DM_PM_PARK | BTA_DM_PM_SNIFF) & pref_modes;
+    if ((BTA_DM_PM_PARK | BTA_DM_PM_SNIFF) & pm_action && !(allowed_modes & pm_action)) {
+        pm_action = (BTA_DM_PM_PARK | BTA_DM_PM_SNIFF) & allowed_modes & pref_modes;
+
         if (!pm_action) {
             timeout = 0;
         }
     }
 
     if (!timed_out && timeout) {
-        for (i = 0; i < BTA_DM_NUM_PM_TIMER; i++) {
+        for (i = 0; i < BTA_DM_NUM_PM_TIMER; ++i) {
             if (!bta_dm_cb.pm_timer[i].in_use) {
                 bta_dm_cb.pm_timer[i].in_use = TRUE;
                 bdcpy(bta_dm_cb.pm_timer[i].peer_bdaddr, peer_addr);
@@ -269,7 +282,6 @@ static void bta_dm_pm_set_mode(u8* peer_addr, u8 timed_out) {
         bta_dm_pm_active(peer_addr);
     }
 }
-#pragma pop
 
 /* 0x8047E3DC (0x78): Posts the power mode change BTM reports for `bd_addr`. */
 static void bta_dm_pm_btm_cback(const u8* bd_addr, u32 status, u16 value, u8 hci_status) {

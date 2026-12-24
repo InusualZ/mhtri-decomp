@@ -1423,7 +1423,7 @@ config.libs = [
             Object(Matching, "BTE/gki_time.c", cflags=cflags_base),
             Object(Matching, "BTE/gki_ppc.c", cflags=cflags_base),
             Object(Matching, "BTE/hcisu_h2.c", cflags=cflags_base),
-            Object(NonMatching, "BTE/uusb_ppc.c", cflags=cflags_base),
+            Object(Matching, "BTE/uusb_ppc.c", cflags=cflags_base),
             Object(Matching, "BTE/bta_dm_cfg.c"),
             Object(Matching, "BTE/bta_hh_cfg.c"),
             Object(Matching, "BTE/bta_sys_cfg.c"),
@@ -1442,7 +1442,7 @@ config.libs = [
             Object(Matching, "BTE/bta_dm_act.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
             Object(Matching, "BTE/bta_dm_api.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
             Object(Matching, "BTE/bta_dm_main.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(NonMatching, "BTE/bta_dm_pm.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bta_dm_pm.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
             # GC/3.0a5.2 + cflags_nw4r for the bta_hh_* rows: evidence on the FLAGS line of src/BTE/bta_hh_main.c
             Object(Matching, "BTE/bta_hh_act.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
             Object(Matching, "BTE/bta_hh_api.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
@@ -1534,7 +1534,7 @@ config.libs = [
             Object(Matching, "RVLGX/GXTransform.c", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
             Object(Matching, "RVLGX/GXPerf.c", cflags=cflags_base),
             Object(Matching, "IPC/ipcMain.c", cflags=cflags_base),
-            Object(NonMatching, "IPC/ipcclt.c", cflags=cflags_base),
+            Object(Matching, "IPC/ipcclt.c", cflags=cflags_base),
             Object(Matching, "IPC/memory.c", cflags=cflags_base),
             Object(Matching, "IPC/ipcProfile.c", cflags=cflags_base),
             # -fp_contract off: fused-op evidence on the FLAGS line of src/KPAD/kpad.c

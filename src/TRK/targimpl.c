@@ -26,6 +26,8 @@
  *    lays gTRKRestoreFlags, gTRKStepState, gTRKSaveState, gTRKSpecialRegBuffer, gTRKState, gTRKCPUState in that address
  *    order; MWCC emits them in first-use order (gTRKCPUState first), so the object does not match and the unit cannot flip.
  *    `.sbss`: the target puts gTRKUseSerialIO at +8 behind TRK_saved_exceptionID (+0), ours packs it at +0x1.
+ *    Under Wii/1.0a instead of Wii/1.3 all 36 functions are 100 % (main.dol OK; the data layout above still blocks
+ *    the flip; measured 2026-12-24, held for the owner).
  * SHAPES. a template array initialised from `.rodata` is a stack copy; TRKTargetSingleStep and StepOutOfRange inline the same
  *    static helper as TRKTargetCheckStep (the unreachable b/bne pair of the target comes from its constant-folded kind test);
  *    the special-register accessors build a ten-word instruction template on the stack, patch in the register

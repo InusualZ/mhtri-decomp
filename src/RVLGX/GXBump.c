@@ -19,6 +19,8 @@
  *     the add, all six conversions first (retail's size needs the per-register interleave and the masks).
  *   - `.sdata2` claim is 8 B (1024.0f + link padding) while the object emits 4 B, and the pool tool lists the literal
  *     as shared with the other `RVLGX/` units (candidate fold, medium confidence)
+ *   Compiled with Wii/1.0 instead of the unit's Wii/1.3 the whole object is the target's (flipcheck READY,
+ *   main.dol OK, measured 2026-12-24); held for the owner.
  */
 
 #include "RVLGX/GXBump.h"

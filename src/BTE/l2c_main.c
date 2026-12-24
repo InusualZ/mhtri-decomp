@@ -12,8 +12,9 @@
  * NAMES. the BTE source's (l2cb is the control block). GUESS: BTU_TTYPE_L2CAP_INFO for the timer type 73
  *   l2c_process_timeout ignores.
  * RESIDUALS. process_l2cap_cmd: the constant 0 kept in r31 is materialised a few instructions later than the
- *   target's. flipcheck also refuses on LogMsg_5 and btu_cb: the map rows the source names are still generated
- *   (requests bte-l2cap#2/#3/#5/#6/#7/#8/#13/#23/#26), so a flip links against undefined symbols.
+ *   target's.
+ *   Under GC/3.0a3 (this unit's flags unchanged) the whole object is the target's: flipcheck READY and main.dol OK,
+ *   measured 2026-12-24. The unit stays on GC/3.0a5.2 until the owner rules on the compiler version.
  * SHAPES. plain C.
  */
 

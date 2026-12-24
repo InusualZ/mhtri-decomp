@@ -14,11 +14,12 @@
  * RESIDUALS. The callback lacks a nop at the checksum loop, reverses the two timestamp stores on close
  *    and schedules the alarm address early at two retry sites. The stop path combines the 9/8 comparisons.
  *    __OSStartPlayRecord schedules li r3,0 early. The unreferenced .sdata pad at 0x80793FCC is not emitted.
+ *    All of these are the unit's `mw_version="GC/3.0a5.2"` override: without it (the OS lib's Wii/1.3) the whole
+ *    object is the target's (flipcheck READY, main.dol OK, measured 2026-12-24); held for the owner.
  * SHAPES. the callback is `switch (state)` plus a shared tail `switch (state)` reached by `break`; the record write
  *    (time, word sum, checksum) is one `static inline` helper used by the callback and by the stop path, which
  *    reads `PlayRecordState` itself at each test (after github.com/koopthekoopa/wii-ipl (CC0) 43469364f615
  *    `libs/RVL_SDK/src/os/OSPlayRecord.c`).
- * RESIDUALS. __OSStopPlayRecord: retail keeps one `nop` ours does not emit (4 B); the registers colour as retail.
  */
 #include "types.h"
 #include "NAND/nand.h"

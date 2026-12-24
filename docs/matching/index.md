@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (413)
+## Ideas that work (415)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -422,6 +422,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 433 | [add r,index,base where an array of 2-byte structs gives add r,base,index: index a flat byte table](433-flat-byte-table-index.md) | works | source-shape | Retail adds the index first (`add r,index,base`); an array of 2-byte structs gives the opposite order. |
 | 434 | [Retail adds 1 in the loop compare: write i < count + 1](434-loop-bound-plus-one.md) | works | source-shape | Retail adds 1 to the bound inside the loop compare; ours precomputes an end value. |
 | 435 | [Later members stored at small offsets from the pointer passed to a call are one member struct](435-stores-off-sub-object-pointer.md) | works | source-shape | Retail stores later values at small offsets from the pointer it passed to a call; ours stores through `self`. |
+| 436 | [A structure-typed static copy buffer lets MWCC fold a ring count to a subtraction; a byte array keeps (0 - b) + a](436-structure-typed-static-copy.md) | works | source-shape, data | A target `subfic`+`add` where ours has `subf` in an inlined ring-full check |
+| 437 | [Comparing integer bounds as const void* keeps two range compares apart without a pragma](437-comparing-integer-bounds-as.md) | works | source-shape | Two compares in the target merge into one `subis`/`subi` range check in ours |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

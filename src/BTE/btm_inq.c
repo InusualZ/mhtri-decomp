@@ -15,7 +15,9 @@
  *   access codes. btm_clr_inq_db, btm_clr_inq_result_flt, btm_inq_db_find and btm_initiate_inquiry are static helpers
  *   the compiler inlines into their callers.
  * RESIDUALS. BTM_StartInquiry: retail materialises the CLR_FILT state constant 1 with the copy's zero ahead of the
- *   parameter copy (the case order, an if chain and the store order measured the same or worse).
+ *   parameter copy.
+ *   Under GC/3.0a3 (this unit's flags unchanged) the whole object is the target's: flipcheck READY and main.dol OK,
+ *   measured 2026-12-24. The unit stays on GC/3.0a5.2 until the owner rules on the compiler version.
  * SHAPES. btm_process_inq_results reads the event through the STREAM_TO_* macros (block-scoped loop locals) and
  *   declares its locals in the order of github.com/yannicksuter/mscharged-decomp @ b843f01 src/RVL_SDK/bte/btm_inq.c
  *   (CC0).
