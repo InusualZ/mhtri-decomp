@@ -27,6 +27,9 @@
  *   GUESS (pages and em003): `placeinfo_award_ck`, `placeinfo_world_draw`, `placeinfo_net_draw`,
  *   `placeinfo_server_info_draw`, `placeinfo_layer_info_draw`, `placeinfo_award_icons`, `em003_call_se_frames`,
  *   `em003_call_se_ids`.
+ * SHAPES. `placeinfo_model_create` builds its file handle as a `ResFile` temporary and copies the scene model's
+ *   `ResMdl` through `place_mdl_assign`, whose reference parameter keeps it a temporary too: MWCC puts temporaries
+ *   below every named local, and retail has the file temporary above the model one (playbook 389).
  * SHAPES. `lb_community_list_draw`/`_ex_draw` pick the row colour with `if (full) color = 0x646464FF; else color = -1;` (the
  *   default-then-override spelling loads the -1 ahead of the two counts; 97.4 -> 98.9 %).
  * SHAPES. `lb_city_filter_list_draw` assigns the title id to a `u16` local in an if/else, which keeps retail's `clrlwi r4,r4,16` after the join
@@ -111,7 +114,7 @@
 #include "g3d/g3d_obj.h"   /* nw4r::g3d::AnmObj */
 #include "g3d/res_mdl_copy_ctor.h"
 #include "nw_resource.h"
-#include "draw_shape.h"   /* res_file_ctor, res_file_assign */
+#include "draw_shape.h"   /* res_file_assign, nw4r::g3d::ResFile */
 #include "fn_8004CAD8.h"   /* vec_to_mh_vec3 */
 #include "unsplit/lobby_area_view.h"
 #include "MSL_C/printf.h"
@@ -3046,10 +3049,15 @@ void place_model_step(void) {
     }
 }
 
+/* Copies the model handle `src` (a returned handle's temporary) over `dst`. */
+static inline void place_mdl_assign(nw4r::g3d::ResMdl* dst, const nw4r::g3d::ResMdl& src) {
+    res_mdl_copy_ctor((ResHandle*)dst, (const ResHandle*)&src);
+}
+
 /* 0x8043D0F8 (0x284): builds slot `index`'s model from the loaded file `name`, places it and builds its UV animation
  * when the interior asks for one; 1 on success. */
 s32 placeinfo_model_create(u8 index, char* name) {
-    EftResFileHandle res;
+    nw4r::g3d::ResFile res;
     PlaceModel* model;
     s32 base;
     MHchar* chr;
@@ -3061,7 +3069,6 @@ s32 placeinfo_model_create(u8 index, char* name) {
     nw4r::g3d::AnmObj* anm;
     s32 i;
 
-    res_file_ctor(&res.data_0x00, 0);
     nw4r::g3d::ResMdl mdl((void*)0);
     base = 0;
     map = place_model_work.map;
@@ -3078,13 +3085,10 @@ s32 placeinfo_model_create(u8 index, char* name) {
         return 0;
     }
     place_model_work.models[index].res_index = entry->index;
-    {
-        u32 file;
-        res_file_assign(&res.data_0x00, res_file_ctor(&file, (u32)entry->data));
-    }
+    res_file_assign(&res, nw4r::g3d::ResFile(entry->data));
     mhchar_reset(chr);
     chr->g3d_0x10C = NULL;
-    mhchar_model_create(chr, &res.data_0x00, 3, 2);
+    mhchar_model_create(chr, &res, 3, 2);
     chr->field_0x40 = 0;
     chr->ready = 1;
     switch (map) {
@@ -3120,10 +3124,9 @@ s32 placeinfo_model_create(u8 index, char* name) {
     if (!(flags & 2)) {
         return 1;
     }
-    nw4r::g3d::ResMdl scn_mdl = ((nw4r::g3d::ScnMdlSimple*)chr->field_0x118)->GetResMdl();
-    res_mdl_copy_ctor((ResHandle*)&mdl, (ResHandle*)&scn_mdl);
-    if (nw_res_anm_work_num(res, *(EftResFileHandle*)&mdl, 5, works) <= 1) {
-        anm = (nw4r::g3d::AnmObj*)nw_res_anm_create(res, 1.0f, *(EftResFileHandle*)&mdl,
+    place_mdl_assign(&mdl, ((nw4r::g3d::ScnMdlSimple*)chr->field_0x118)->GetResMdl());
+    if (nw_res_anm_work_num(*(EftResFileHandle*)&res, *(EftResFileHandle*)&mdl, 5, works) <= 1) {
+        anm = (nw4r::g3d::AnmObj*)nw_res_anm_create(*(EftResFileHandle*)&res, 1.0f, *(EftResFileHandle*)&mdl,
                                                     (nw4r::g3d::ScnMdlSimple*)chr->field_0x118, 5, works[0], &works[1]);
         if (anm != NULL) {
             model->anm = anm;

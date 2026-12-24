@@ -16,6 +16,11 @@ class ResPltt;
 
 class ResFile {
 public:
+    /* 0x80054FE8 - built from a 32-byte-aligned file address (asserting the alignment); defined out of line in
+     * `draw_shape.cpp`, whose range holds it.  The defaulted argument makes an array of handles use MWCC's
+     * `__defctor__Q34nw4r3g3d7ResFileFv`. */
+    ResFile(void* p = NULL); /* untyped: caller-owned byte range - the resource file's bytes */
+
     u32 GetResPltt(const char* pName) const;
     u32 GetResTex(const char* pName) const;
     ResPltt GetResPltt(const ResName name) const;

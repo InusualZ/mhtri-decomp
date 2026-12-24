@@ -163,8 +163,10 @@ void* res_pltt_ctor(void* out, u32 v);
  * 0x80052844 - stores the texture/palette pair in the draw-shape work's slot `index` (the palette handle
  * only when the texture has one); 0x800529A0 - clears the work's texture slots `first`..`last`.  Added
  * with `quest/arenatask.cpp`'s `arena_resource_load` (rule 2: this range owns the addresses). */
-u32* res_tex_assign(u32* dst, const u32* src);
-u32* res_pltt_assign(u32* dst, const u32* src);
+#ifdef __cplusplus
+u32* res_tex_assign(u32* dst, const u32& src);
+u32* res_pltt_assign(u32* dst, const u32& src);
+#endif
 void draw_shape_tex_slot_set(const u32* tex, const u32* pltt, u16 index, s8 flag);
 void draw_shape_tex_slots_clear(u32 first, u32 last);
 /* 0x80050508 - the 4-byte `blr` twin of fn_8005050C.  Its body does not touch r3, and the retail

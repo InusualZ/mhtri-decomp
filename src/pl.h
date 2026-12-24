@@ -8,6 +8,7 @@
 #include "Pl/plw.h"
 #ifdef __cplusplus
 #include "g3d/g3d_resmat.h"   /* nw4r::g3d::ResMdl, the model body's resource handle */
+#include "g3d/g3d_resfile.h"  /* nw4r::g3d::ResFile, the model body's resource file */
 #endif
 
 #ifdef __cplusplus
@@ -49,13 +50,6 @@ enum _GXChannelID {
     GX_ALPHA0A0,
     GX_ALPHA1A1,
     GX_ALPHAZERO
-};
-#endif
-#ifdef __cplusplus
-/* The resource file handle at `MHchar` +0x110: its constructor calls `res_file_ctor`.  size: 0x4 */
-struct MHcharResFile {
-    /* +0x00 */ s32 handle;
-    MHcharResFile();   /* `lobby/lb_npc.cpp`: inline there, into `MHchar::MHchar` */
 };
 #endif
 /* The byte view of `MHchar` +0x10..0x1B: the area byte sits at +0x16.  size: 0xC */
@@ -121,7 +115,7 @@ typedef struct MHchar {
     /* +0x0F3 */ u8 pad_0xF3[0x19];
     /* +0x10C */ struct _g3d_work* g3d_0x10C;   /* the pooled g3d work `push_shell_chara_heap` releases */
 #ifdef __cplusplus
-    /* +0x110 */ MHcharResFile field_0x110;   /* the resource file handle (constructed first, as retail does) */
+    /* +0x110 */ nw4r::g3d::ResFile field_0x110;   /* the resource file handle (constructed first, as retail does) */
     /* +0x114 */ nw4r::g3d::ResMdl field_0x114;
 #else
     /* +0x110 */ s32 field_0x110;

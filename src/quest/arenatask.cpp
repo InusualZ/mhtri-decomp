@@ -499,12 +499,6 @@ extern "C" void arena_resource_load(void) {
     const char** name;
     ArenaResourceInfo* info = &arena_resource_info;
     char path[128];
-    nw4r::g3d::ResFile file;
-    u32 tex;
-    u32 pltt;
-    u32 file_tmp;
-    u32 tex_word;
-    u32 pltt_word;
     s32 handle;
     void* mem;
     ResEntry* entry;
@@ -517,19 +511,20 @@ extern "C" void arena_resource_load(void) {
         set_arena_idx(1);
         if (mem != NULL) {
             if (load_file(path, (u32)mem, info->size_0x00) != 0) {
-                res_file_ctor((u32*)&file, 0);
+                nw4r::g3d::ResFile file;
+                u32 tex;
+                u32 pltt;
+
                 res_tex_ctor(&tex, 0);
                 res_pltt_ctor(&pltt, 0);
                 nwAddResource((char*)info->name_0x04, mem);
                 entry = ckResourceName((char*)info->name_0x04);
                 if (entry != NULL) {
-                    res_file_assign((u32*)&file, res_file_ctor(&file_tmp, (u32)entry->data));
+                    res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
                     for (i = 0, name = arena_texture_names; i < 31; i++) {
-                        tex_word = file.GetResTex(*name);
-                        res_tex_assign(&tex, &tex_word);
+                        res_tex_assign(&tex, file.GetResTex(*name));
                         if (reinterpret_cast<nw4r::g3d::ResTex*>(&tex)->IsCIFmt()) {
-                            pltt_word = file.GetResPltt(*name);
-                            res_pltt_assign(&pltt, &pltt_word);
+                            res_pltt_assign(&pltt, file.GetResPltt(*name));
                         }
                         draw_shape_tex_slot_set(&tex, &pltt, i, 1);
                         name++;

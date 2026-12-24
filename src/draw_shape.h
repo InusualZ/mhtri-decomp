@@ -8,6 +8,7 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "draw_shape_arm.h" /* draw_shape_arm, draw_shape_arm_pos (their owner) */
+#include "g3d/g3d_resfile.h" /* nw4r::g3d::ResFile, whose constructor this unit defines */
 
 /* One end of `draw_line_2d`'s line (`_DRAW_POINT_2D` in its mangling): the s16 position and the colour.  size: 0x8 */
 typedef struct _DRAW_POINT_2D {
@@ -41,13 +42,14 @@ extern EftResFile f_face_file_tbl[9];
 extern EftResFile skin_file_tbl[3];
 
 /* 0x80055E30 - selects the resource arena index the loaders draw from (and clears the switch byte);
- * `arena_resource_load` picks index 1 for the arena texture pack.  `res_file_ctor` (0x80054FE8) builds a
- * `ResFile` handle from a 32-byte-aligned file address (asserting the alignment) and `res_file_assign`
- * (0x80054FAC) copies one handle over another and returns the destination.  Added with
- * `quest/arenatask.cpp` (rule 2: this unit owns the addresses). */
+ * `arena_resource_load` picks index 1 for the arena texture pack.  `res_file_assign` (0x80054FAC) copies one
+ * `ResFile` handle over another and returns the destination; this unit also defines the handle's constructor
+ * (0x80054FE8, declared in `g3d/g3d_resfile.h`).  Added with `quest/arenatask.cpp` (rule 2: this unit owns the
+ * addresses). */
 void set_arena_idx(u8 index);
-u32* res_file_ctor(u32* dst, u32 file_data);
-u32* res_file_assign(u32* dst, u32* src);
+#ifdef __cplusplus
+nw4r::g3d::ResFile* res_file_assign(nw4r::g3d::ResFile* dst, const nw4r::g3d::ResFile& src);
+#endif
 
 /* 0x800553B4 - loads the stage's shape textures (GUESS name). */
 void draw_shape_stage_load(u8 stage);

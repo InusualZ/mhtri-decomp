@@ -981,8 +981,7 @@ extern "C" void stage_word_copy(void* dst, const void* src)
 /* Completes an area model file load: registers the file and builds the slot's model(s) from it. */
 extern "C" void stage_area_model_load_done(char* name, u8* data, u32 size, u32* ctx)
 {
-    u32 file;
-    u32 file2;
+    nw4r::g3d::ResFile file;
     u8 extra[0x4C];
     s32 index;
     StageSlot* slot;
@@ -995,7 +994,6 @@ extern "C" void stage_area_model_load_done(char* name, u8* data, u32 size, u32* 
     s32 count;
     u8 second;
 
-    res_file_ctor(&file, 0);
     w = SW;
     count = 1;
     second = 0;
@@ -1020,7 +1018,7 @@ extern "C" void stage_area_model_load_done(char* name, u8* data, u32 size, u32* 
             MHchar* chr;
             if (i == 1)
                 kind = second;
-            res_file_assign(&file, res_file_ctor(&file2, (u32)entry->data));
+            res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
             chr = &slot->models[kind].chr;
             mhchar_reset(chr);
             mhchar_model_create(chr, &file, 0x2F, 2);
@@ -1274,12 +1272,12 @@ extern "C" void stage_area_models_seat(void)
                 w->chars[i]->chr.frame_init(frame, frame, 0.0f, 0, 1.0f);
             chr = w->chars[i];
             res.data_0x00 = (u32)chr->chr.field_0x114.mpData;
-            mdl.data_0x00 = chr->chr.field_0x110.handle;
+            mdl.data_0x00 = (u32)chr->chr.field_0x110.mpData;
             if (nw_res_anm_work_num(mdl, res, 1, &work) == 0) {
                 w->anims[i] = 0;
             } else {
                 res2.data_0x00 = (u32)w->chars[i]->chr.field_0x114.mpData;
-                mdl2.data_0x00 = w->chars[i]->chr.field_0x110.handle;
+                mdl2.data_0x00 = (u32)w->chars[i]->chr.field_0x110.mpData;
                 w->anims[i] = (nw4r::g3d::AnmObj*)nw_res_anm_create(mdl2, 1.0f, res2,
                     (nw4r::g3d::ScnMdlSimple*)w->chars[i]->chr.field_0x118, 1, work, 0);
             }

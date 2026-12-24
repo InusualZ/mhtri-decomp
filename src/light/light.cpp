@@ -355,15 +355,13 @@ extern "C" u32 light_map_lobby_ck(void)
 /* 0x802BF4B0 (0x10C): selects the default light sets and creates the ten flare models from effect resource 0x38. */
 extern "C" void light_flare_setup(LightPointWork* w)
 {
-    u32 file;
-    u32 sub;
+    nw4r::g3d::ResFile file;
     ResEntry* entry;
     LightFlare* flare;
     MHchar* chr;
     u8 flare_index;
     u8 i;
 
-    res_file_ctor(&file, 0);
     for (i = 0; i < 40; i++) {
         light_set_default_select(i);
     }
@@ -378,7 +376,7 @@ extern "C" void light_flare_setup(LightPointWork* w)
     if (entry == NULL) {
         return;
     }
-    res_file_assign(&file, res_file_ctor(&sub, (u32)entry->data));
+    res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
     for (flare_index = 0; flare_index < 10; flare_index++) {
         flare = &w->flare[flare_index];
         flare->active = 0;

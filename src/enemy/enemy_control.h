@@ -8,6 +8,7 @@
 #include "types.h"
 #include "nw4r/math.h" /* nw4r::math::VEC3 - the sparkle record's position (rule 11) */
 #include "ef/cp_vector.h"   /* _CP_VECTOR - a spawn request's rotation */
+#include "g3d/g3d_resfile.h" /* nw4r::g3d::ResFile - the file `em_res_file_setup` binds */
 
 struct _ENEMY_WORK;
 struct _ENEMY_MINI_WORK;
@@ -301,7 +302,7 @@ struct _ENEMY_WORK* em_set_boss_spawn(struct EmSetEntry* entry, u16 order);
 u8* em_kind_mem_alloc(u8 kind, u32 size);
 
 /* The rest of the published entry points (GUESS names, see the unit header). */
-void em_res_file_setup(u32* file);
+void em_res_file_setup(nw4r::g3d::ResFile* file);
 void enemy_control_init(void);
 u8 em_kind_slot_claim(u8 kind);
 void em_kind_slot_ready_set(struct EmcSlot* slot);

@@ -7759,6 +7759,7 @@ void lb_color_pane_draw(LbColorPane* self)
 #include "lobby/lb_progress_unlock.h"
 #include "menu/quest_group_clear_count.h"
 #include "menu/menu_plsearch.h" /* the save-file steps and chg_nand_err2msgcode (rule 2) */
+#include "draw_shape.h" /* res_file_assign, nw4r::g3d::ResFile (rule 2) */
 
 #pragma peephole off
 
@@ -7821,8 +7822,6 @@ typedef struct LbChgFileReq {
 extern "C" {
 s32 score_add_clamped(s32 delta, s32* value);
 void stage_map_set(u8 mode);
-s32 res_file_assign(void* dst, void* src);
-void* res_file_ctor(void* out, u32 value);
 void nw_res_list_load(void* rec);
 void mhchar_res_bank_set(u32 kind, u8 arg, void* str);
 void eft_res_pool_reset(void);
@@ -8448,18 +8447,15 @@ void fn_801FB2A8(u8 a, u8 b, u8 c)
  * resource id table, the shared `mot_aicom.brres`, then the caller's own table entry. */
 void fn_801FB364(u8 index)
 {
-    u32 dst; /* the 4-byte ResFile handle (an `LbResRec` here would take a 0x30 frame) */
+    nw4r::g3d::ResFile dst;
 
-    res_file_ctor(&dst, 0);
     {
         LbResId* ids = (LbResId*)pl_common_motion_res_ids;
         u32 name = ids[index + 1].b_0x04; /* the row's name pointer, a `u32` in the shared header */
         LbResource* res = (LbResource*)ckResourceName((char*)name);
 
         if (res != 0) {
-            u32 tmp;
-
-            res_file_assign(&dst, res_file_ctor(&tmp, (u32)res->payload_0x44));
+            res_file_assign(&dst, nw4r::g3d::ResFile(res->payload_0x44));
             mhchar_res_bank_set(0, 0, &dst);
         }
     }
@@ -8467,9 +8463,7 @@ void fn_801FB364(u8 index)
         LbResource* res = (LbResource*)ckResourceName((char*)lbl_805B8CE0);
 
         if (res != 0) {
-            u32 tmp;
-
-            res_file_assign(&dst, res_file_ctor(&tmp, (u32)res->payload_0x44));
+            res_file_assign(&dst, nw4r::g3d::ResFile(res->payload_0x44));
             mhchar_res_bank_set(3, 0, &dst);
         }
     }

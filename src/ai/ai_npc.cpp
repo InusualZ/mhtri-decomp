@@ -367,7 +367,7 @@ void fn_802D84D0(struct _AINPC_W* self, s16 value);
 struct _HIT_W;
 void hit_flag_set(struct _HIT_W* hit, u32 flags);
 u16 ai_get_motion_no(struct _AINPC_W* self);
-#include "draw_shape.h"                    /* res_file_ctor, res_file_assign (rule 2) */
+#include "draw_shape.h"                    /* res_file_assign, nw4r::g3d::ResFile (rule 2) */
 #include "nw_resource.h"                   /* ckResourceName, ResEntry (rule 2) */
 #include "nw_res_list_load.h"
 #include "ainpc_model_res_ids.h"
@@ -565,11 +565,9 @@ extern const f32 ai_npc_f32_0_7;
 void ainpc_init(void)
 {
     _AINPC_W* self = &AINPC_VIEW;
-    u32 file;
-    u32 data;
+    nw4r::g3d::ResFile file;
     ResEntry* entry;
 
-    res_file_ctor(&file, 0);
     self->in_area = 0;
     self->phase = 0;
     self->state = 0;
@@ -588,7 +586,7 @@ void ainpc_init(void)
     ai_npc_variant_set(self, 0);
     entry = ckResourceName((char*)ainpc_model_res_ids[0].b_0x04);
     if (entry != NULL) {
-        res_file_assign(&file, res_file_ctor(&data, (u32)entry->data));
+        res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
         mhchar_reset(&self->model);
         mhchar_model_create(&self->model, &file, 0x29, 6);
     }
@@ -620,14 +618,12 @@ void ainpc_res_load(void)
 /* 0x802C2894 (0x6C): registers the AI companion's animation file with the model banks (kind 3). */
 void ainpc_anim_res_set(void)
 {
-    u32 file;
-    u32 data;
+    nw4r::g3d::ResFile file;
     ResEntry* entry;
 
-    res_file_ctor(&file, 0);
     entry = ckResourceName((char*)ainpc_anim_res_ids[0].b_0x04);
     if (entry != NULL) {
-        res_file_assign(&file, res_file_ctor(&data, (u32)entry->data));
+        res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
         mhchar_res_bank_set(3, 0, &file);
     }
 }

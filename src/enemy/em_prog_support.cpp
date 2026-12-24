@@ -1296,9 +1296,8 @@ extern "C" u32 qnpc_load_ck(u8 map, u8 area) {
 
 /* 0x80384FF8 (0x70): clears resource slot `idx`. */
 extern "C" void note_slot_init(u8 idx) {
-    u32 file;
     NoteSlot* slot = &note_slots[idx];
-    res_file_ctor(&file, 0);
+    nw4r::g3d::ResFile file;
     slot->index_0x00 = idx;
     slot->state_0x01 = 0;
     slot->kind_0x02 = 0xFF;
@@ -1333,8 +1332,7 @@ extern "C" u8 note_slot_find(u8 kind) {
  * resource slot `*ctx` names. */
 extern "C" void qnpc_res_load_done(u32 data, s32 size, s32 flag, u32* ctx) {
     NoteSlot* slot = &note_slots[*ctx];
-    u32 file;
-    res_file_ctor(&file, 0);
+    nw4r::g3d::ResFile file;
     nw4r::g3d::ResMdl mdl(NULL);
     slot->handle_0x04 = nw_res_entry_add((char*)data, (void*)size);
     slot->kind_0x02 = *ctx;
@@ -1382,19 +1380,17 @@ extern "C" void em_prog_work_init(void) {
 
 /* 0x8038530C (0xBC): makes `self` a record of kind `kind` and builds its model from the kind's resource slot. */
 extern "C" void note_work_model_load(NoteWork* self, u8 kind) {
-    u32 file;
+    nw4r::g3d::ResFile file;
     u8 slot;
     ResEntry* entry;
 
-    res_file_ctor(&file, 0);
     slot = note_slot_find(kind);
     if (slot != 0xFF) {
         self->field_0x000 = 1;
         self->field_0x003 = kind;
         entry = nw_res_entry_get(note_slots[slot].handle_0x04);
         if (entry != NULL) {
-            u32 data;
-            res_file_assign(&file, res_file_ctor(&data, (u32)entry->data));
+            res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
             mhchar_model_create(&self->model, &file, 0x4F, 0);
         }
         mhchar_draw_mode_set(&self->model, 2);

@@ -1965,28 +1965,25 @@ void vs_scene_res_load(_PL_ROOT* self) {
 /* 0x8028C5B4 (0x118): loads the players' motion banks: the common bank the player kind names, then each player's
  * weapon bank. */
 void pl_motion_set(void) {
-    u32 file[1];
-    u32 bank[1];
-    u32 weapon[1];
     u8 kind = pl_motion_bank_no_get();
+    nw4r::g3d::ResFile file;
     ResEntry* entry;
     s32 i;
     s32 count;
     _PLW* plw;
 
-    res_file_ctor(file, 0);
     entry = ckResourceName(pl_motion_res_names[kind]);
     if (entry != 0) {
-        res_file_assign(file, res_file_ctor(bank, (u32)entry->data));
-        mhchar_res_bank_set(0, 0, file);
+        res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
+        mhchar_res_bank_set(0, 0, &file);
     }
     plw = (_PLW*)get_move_work_adrs(2);
     count = pl_player_count_get();
     for (i = 0; i < count; i++, plw++) {
         entry = ckResourceName((char*)pl_weapon_motion_res_ids[plw->field_0x002].b_0x04);
         if (entry != 0) {
-            res_file_assign(file, res_file_ctor(weapon, (u32)entry->data));
-            mhchar_res_bank_set_c1(1, i, file);
+            res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
+            mhchar_res_bank_set_c1(1, i, reinterpret_cast<u32*>(&file));
         }
     }
 }

@@ -27,6 +27,9 @@
  * FLAGS. `cflags_main`; `#pragma peephole off` over the file (retail keeps every `clrlwi`+`cmpwi` pair and the
  *   narrowing `clrlwi` of the `u8`/`u16` parameters; with the pass on most rows score lower).
  * FLAGS. eft_res_files_load takes a scoped `#pragma optimization_level 4`.
+ * SHAPES. `res_eft_UV_model_create_name` passes both the `ResFile` and the scene model's `ResMdl` as temporaries
+ *   (`res_mdl_copy_ctor` takes the source by reference): a named model local would sit above the file temporary,
+ *   where retail has it below (playbook 389).
  * SHAPES. `eft_res_blocks_get` declares its locals in the order the declaration hill-climb found best.
  *   `eft_res_file_load` reads the run's first id byte into a local before it fills the context (retail stores the proID
  *   pointer first, after the byte load).
@@ -86,7 +89,7 @@
 #include "sound/sound_job.h" /* split_screen_size_class (rule 2) */
 #include "ef/pRoot.h"
 #include "stage/get_now_mapno.h"
-#include "draw_shape.h" /* res_file_ctor / res_file_assign (rule 2) */
+#include "draw_shape.h" /* res_file_assign (rule 2) */
 #include "g3d/g3d_scnmdlsmpl.h" /* nw4r::g3d::ScnMdlSimple::GetResMdl (rule 2) */
 #include "ef/system_core.h"   /* pack_entry_count, pack_entry_data */
 #include "enemy/enemy_control.h"   /* em_kind_mem_alloc */
@@ -267,8 +270,8 @@ void fn_800FD864(void);
 void sound_job_request(s32, u8, s32, s32, s32, void*, s32);
 void mhchar_reset(void*);
 void mhchar_draw_mode_set(void*, s32);
-void mhchar_model_create(MHchar*, u32*, u32, s32);
-void res_mdl_copy_ctor(void*, void*);
+void mhchar_model_create(MHchar*, nw4r::g3d::ResFile*, u32, s32);
+void res_mdl_copy_ctor(nw4r::g3d::ResMdl*, const nw4r::g3d::ResMdl&);
 extern void* fn_800A5484(void*);
 extern void* fn_800A5A90(void*, void*, void*, u32);
 
@@ -1931,11 +1934,9 @@ void* res_eft_model_create(MHchar* model, u16 id, u32 arg) {
 /* 0x800F8E68 (0xF4): binds the effect model resource `id` (the model-name table entry) to `model` with the light
  * set `light`; returns 1, or 0 without a model, past the table's 0xAD names or when the file is not loaded. */
 bool res_eft_model_create_light(MHchar* model, u16 id, u32 arg, long light) {
-    u32 res;
-    u32 file;
+    nw4r::g3d::ResFile res;
     ResEntry* entry;
 
-    res_file_ctor(&res, 0);
     if (model == NULL) {
         return 0;
     }
@@ -1946,7 +1947,7 @@ bool res_eft_model_create_light(MHchar* model, u16 id, u32 arg, long light) {
     if (entry == NULL) {
         return 0;
     }
-    res_file_assign(&res, res_file_ctor(&file, (u32)entry->data));
+    res_file_assign(&res, nw4r::g3d::ResFile(entry->data));
     mhchar_reset(model);
     model->g3d_0x10C = NULL;
     mhchar_draw_mode_set(model, 1);
@@ -1959,9 +1960,7 @@ bool res_eft_model_create_light(MHchar* model, u16 id, u32 arg, long light) {
  * `res_eft_UV_model_create_name`; NULL without a model or past the table's 0xAD names. */
 /* untyped: opaque handle - the UV animation record the caller stores */
 void* res_eft_UV_model_create(MHchar* model, u16 id, u32 arg, long light, struct _g3d_work** list, long count, u8 flag) {
-    u32 res;
-
-    res_file_ctor(&res, 0);
+    nw4r::g3d::ResFile res;
     nw4r::g3d::ResMdl mdl((void*)0);
     if (model == NULL) {
         return NULL;
@@ -1978,35 +1977,32 @@ void* res_eft_UV_model_create(MHchar* model, u16 id, u32 arg, long light, struct
 /* untyped: opaque handle - the UV animation record the caller stores */
 void* res_eft_UV_model_create_name(MHchar* model, char* name, u32 arg, long light, struct _g3d_work** list, long count,
                                    u8 flag) {
-    EftResFileHandle res;
+    nw4r::g3d::ResFile res;
     ResEntry* entry;
     void* uv;
     f32 strength;
     s32 i;
 
-    res_file_ctor(&res.data_0x00, 0);
     nw4r::g3d::ResMdl mdl((void*)0);
-    u32 file;
 
     entry = ckResourceName(name);
     if (entry == NULL) {
         return NULL;
     }
-    res_file_assign(&res.data_0x00, res_file_ctor(&file, (u32)entry->data));
+    res_file_assign(&res, nw4r::g3d::ResFile(entry->data));
     mhchar_reset(model);
     model->g3d_0x10C = NULL;
     mhchar_draw_mode_set(model, 1);
-    mhchar_model_create(model, &res.data_0x00, arg, light);
+    mhchar_model_create(model, &res, arg, light);
     model->ready = 1;
-    nw4r::g3d::ResMdl scn_mdl = ((nw4r::g3d::ScnMdlSimple*)model->field_0x118)->GetResMdl();
-    res_mdl_copy_ctor(&mdl, &scn_mdl);
-    if (nw_res_anm_work_num(res, *(EftResFileHandle*)&mdl, 5, list) <= count) {
+    res_mdl_copy_ctor(&mdl, ((nw4r::g3d::ScnMdlSimple*)model->field_0x118)->GetResMdl());
+    if (nw_res_anm_work_num(*(EftResFileHandle*)&res, *(EftResFileHandle*)&mdl, 5, list) <= count) {
         if ((u32)(flag - 1) <= 1) {
             strength = 1.0f;
         } else {
             strength = 0.5f;
         }
-        uv = nw_res_anm_create(res, strength, *(EftResFileHandle*)&mdl, (nw4r::g3d::ScnMdlSimple*)model->field_0x118, 5, list[0], &list[1]);
+        uv = nw_res_anm_create(*(EftResFileHandle*)&res, strength, *(EftResFileHandle*)&mdl, (nw4r::g3d::ScnMdlSimple*)model->field_0x118, 5, list[0], &list[1]);
         if (uv != NULL) {
             return uv;
         }
