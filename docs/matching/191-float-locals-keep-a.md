@@ -31,3 +31,7 @@ span = 1.0f;
 GXLoadTexObj(&work->texobj[work->face_type[i]], 0);
 face_quad_draw(0, 0, 128, 128, 255, base, base, span, span);
 ```
+
+In `face_draw`, declaring the makeup quad's `du` before `span` while leaving
+their assignments in place gives 0.25 to f29 and 1.0 to f28. The makeup block
+also recovers the address held in r27. All 2,552 bytes match.
