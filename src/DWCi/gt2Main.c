@@ -9,8 +9,9 @@
  *   close-all-connections helper, gt2CloseAllConnectionsHard). The file name is the GameSpy SDK's `gt2Main.c` (no
  *   `__FILE__` string). GUESS: the map's `gt2CloseConnection` passes `hard` = 1, the SDK's
  *   `gt2CloseConnectionHard` (rename request net-nasfunc#1; the game's GameSpy interface calls it).
- * RESIDUALS. `gt2Send` folds its 0-or-10 result into a branchless select where retail branches (early-return,
- *   result-variable, ternary, switch and inline-helper spellings measured no better).
+ * SHAPES. `gt2Send` returns the `GT2Result` enum: with an `int` return MWCC folds the 0-or-10 tail into a
+ *   branchless select (the form of github.com/YggdrasziI/mlab-decomp (CC0) @ 81abeaa617c5
+ *   src/RVL_SDK/gamespy/gt2/gt2Main.c).
  * SHAPES. `gt2Send` casts its `connection` parameter at each use: a local `DWCiReq*` copy swaps retail's r30/r31.
  *   The blocking `gt2Connect` loop repeats `gt2Think`'s body in place (retail calls the receive and think
  *   steps directly).
@@ -109,28 +110,27 @@ s32 gt2Connect(GT2Socket socket, u32* connection, const char* remoteAddress, con
 
 /* 0x8050E150 (0xFC): sends `message` on a connected connection (through the send filters when there are any). */
 /* untyped: byte range - the datagram */
-s32 gt2Send(GT2Connection connection, const void* message, u32 length, s32 reliable) {
+GT2Result gt2Send(GT2Connection connection, const void* message, u32 length, s32 reliable) {
     u16 vdpLength;
 
     if (((DWCiReq*)connection)->state != GTI2_STATE_CONNECTED) {
-        return 8;
+        return GT2InvalidConnection;
     }
     DWCi_GetStringLength((void**)&message, (int*)&length);
     if (reliable && ((DWCiReq*)connection)->conn->protocolType == 2) {
         memcpy(&vdpLength, message, 2);
         if ((s32)length != (s32)(vdpLength + ((DWCiReq*)connection)->conn->protocolOffset)) {
-            return 9;
+            return GT2InvalidMessage;
         }
     }
     if (ArrayLength(((DWCiReq*)connection)->sendFilters) != 0) {
         gti2SendFilterCallback((DWCiReq*)connection, 0, (u8*)message, length, reliable);
-        return 0;
+        return GT2Success;
     }
-    if (DWCi_flushRequest((DWCiReq*)connection, (u32)message, length, reliable) == 0) {
-        return 10;
-    } else {
-        return 0;
+    if (DWCi_flushRequest((DWCiReq*)connection, (u32)message, length, reliable)) {
+        return GT2Success;
     }
+    return GT2SendFailed;
 }
 
 /* 0x8050E250 (0x8): hard-closes the connection (notify and free at once). */

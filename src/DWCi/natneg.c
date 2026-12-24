@@ -98,8 +98,8 @@
  * `DWCi_natNegTickSocket`) and `.data` 0x806308E8 (0x120 B, the negotiator's string pool, sole referencer
  * `DWCi_NatNegStartSession`, dead-stripped emitters); `DWCi_natProbeStatus` (0x80795818) is written by
  * `DWCi/gsAvailable.c`'s `DWCi_natProbePoll`.
- * RESIDUALS (mwcc-debugger GPR pass 1). DWCi_natNegOnConnect and DWCi_natNegSendInit: pairs of frontend temporaries
- *   swap saved registers (no declaration reaches them).  DWCi_natNegTickSocket: the two inlined `finished` choices of
+ * RESIDUALS (mwcc-debugger GPR pass 1). DWCi_natNegOnConnect: a pair of frontend temporaries
+ *   swaps saved registers (no declaration reaches it).  DWCi_natNegTickSocket: the two inlined `finished` choices of
  *   DWCi_natNegSendPing branch as `bne; li 0; b; li 1` where ours is `beq; li 1; b; li 0`; `case 2` first adds a `b`,
  *   and a `?:` or `if`/`else` is lowered branchless.
  */
@@ -592,7 +592,9 @@ static inline u16 DWCi_natNegLocalPort(s32 sock) {
     return local.port;
 }
 
-/* This console's address for the peers: the first private one, else the last that is not the loopback. */
+/* This console's address for the peers: the first private one, else the last that is not the loopback
+ * (the form of GameSpy's GetLocalIP in github.com/NathanReed2/battalion-wars-2 (MIT) @ 46358692a36d
+ * src/revolution/gamespy/natneg.c). */
 static inline u32 DWCi_natNegLocalAddress(void) {
     DWCiHostEntry* host;
     DWCiHostAddr* entry;
@@ -604,15 +606,16 @@ static inline u32 DWCi_natNegLocalAddress(void) {
         return 0;
     }
     for (i = 0;; i++) {
-        entry = host->hosts[i];
-        if (entry == 0) {
+        if (host->hosts[i] == 0) {
             break;
         }
-        if (entry->addr != SOHtoNl(0x7F000001)) {
-            ip = entry->addr;
-            if (DWCi_hostAddressIsPrivate(entry) != 0) {
-                return ip;
-            }
+        entry = host->hosts[i];
+        if (entry->addr == SOHtoNl(0x7F000001)) {
+            continue;
+        }
+        ip = entry->addr;
+        if (DWCi_hostAddressIsPrivate(entry) != 0) {
+            return ip;
         }
     }
     return ip;

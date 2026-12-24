@@ -38,7 +38,7 @@
 /* The receive ring's byte reader the walkers below share: `*index` is the ring offset and `*block`
  * is the 512-byte block the offset currently lives in (null while the offset is still inside the
  * ring's own first 1024 bytes).  Both are advanced past the byte the call returns. */
-static inline s32 NHTTPi_RecvBufNextByte(NHTTPRecvBuf* ring, NHTTPRecvBlock** block, s32* index) {
+static inline s32 NHTTPi_RecvBufNextByte(const NHTTPRecvBuf* ring, NHTTPRecvBlock** block, s32* index) {
     if (*block == 0) {
         if (*index < 1024) {
             return (char)ring->data[(*index)++];
@@ -81,7 +81,7 @@ void* NHTTPi_commThreadMain(void* arg) {
  * the line ending it found in `*flag`: 1 for a bare LF and 2 for a CRLF pair.  The answer is the
  * offset just past the terminator, or 0 when the terminator is the last byte of the range; -1 when
  * the range holds no line ending. */
-s32 NHTTPi_RecvBufFindLine(NHTTPRecvBuf* ring, s32 start, s32 end, s32* offset, s32* flag) {
+s32 NHTTPi_RecvBufFindLine(const NHTTPRecvBuf* ring, s32 start, s32 end, s32* offset, s32* flag) {
     s32 result;
     s32 n;
     s32 i;
@@ -143,7 +143,7 @@ s32 NHTTPi_RecvBufFindLine(NHTTPRecvBuf* ring, s32 start, s32 end, s32* offset, 
 
 /* 0x805152C4 (0xF8): skips spaces - the index of the first byte between `start` and `end` that is not
  * a space, or -1 when there is none (a header value's start after its colon). */
-s32 NHTTPi_RecvBufSkipSpaces(NHTTPRecvBuf* ring, s32 start, s32 end) {
+s32 NHTTPi_RecvBufSkipSpaces(const NHTTPRecvBuf* ring, s32 start, s32 end) {
     s32 index;
     NHTTPRecvBlock* block;
     s32 i;
@@ -176,7 +176,7 @@ s32 NHTTPi_RecvBufSkipSpaces(NHTTPRecvBuf* ring, s32 start, s32 end) {
 
 /* 0x805153BC (0x1F0): compares the ring bytes from `start` against `name` without case; 0 when they agree up to
  * the end of `name` (a NUL, a space or `terminator` also ending it) or up to `end`, -1 when they do not. */
-s32 NHTTPi_RecvBufFindUpper(NHTTPRecvBuf* ring, s32 start, s32 end, const char* name, char terminator) {
+s32 NHTTPi_RecvBufFindUpper(const NHTTPRecvBuf* ring, s32 start, s32 end, const char* name, char terminator) {
     NHTTPRecvBlock* block;
     s32 index;
     s32 n;

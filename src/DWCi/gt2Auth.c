@@ -10,8 +10,8 @@
  *   loop-alignment `nop`).
  * NAMES. GameSpy SDK names (`gti2GetChallenge`, `gti2GetResponse`, `gti2CheckResponse`); GUESS `DWCi_gt2SecretKey`.
  *   The file name is the GameSpy SDK's `gt2Auth.c` (no `__FILE__` string).
- * RESIDUALS. `gti2GetResponse`: the absolute value (a `value = value < 0 ? -value : value` ternary) still swaps
- *   its two temporaries.
+ * SHAPES. `gti2GetResponse` takes the absolute value with `__abs` and adds the challenge index before the key byte
+ *   (`abs` form of github.com/NathanReed2/battalion-wars-2 (MIT) @ 46358692a36d src/revolution/gamespy/gt2Auth.c).
  * SHAPES. `GTI2_CALCULATE_ODD_MODE` is the parity step of github.com/yannicksuter/mscharged-decomp (CC0)
  *   b843f01b0ba7 `src/RVL_SDK/gamespy/gt2/gt2Auth.c`.
  * SHAPES. The challenge check is a static inline returning 0/1 (retail expands it ahead of the response loop); the
@@ -84,9 +84,8 @@ u8* gti2GetResponse(u8* buffer, const u8* challenge) {
             } else {
                 c = challenge[i - 1];
             }
-            value = challenge[(DWCi_gt2SecretKey[(i + challenge[i]) % keyLength] + i * challenge[i]) % GTI2_CHALLENGE_LEN] ^
-                    DWCi_gt2SecretKey[(c * (i * 17991)) % keyLength];
-            value = value < 0 ? -value : value;
+            value = __abs(challenge[((i * challenge[i]) + DWCi_gt2SecretKey[(i + challenge[i]) % keyLength]) % GTI2_CHALLENGE_LEN] ^
+                          DWCi_gt2SecretKey[(i * 17991 * c) % keyLength]);
             buffer[i] = value % 93 + 33;
         }
     }

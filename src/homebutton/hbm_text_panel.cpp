@@ -43,8 +43,12 @@
  * NAMES.     The line-cell list is textinput::inputform::Base::RowInfoManager of ACreTeam/cf-decomp @ ecef279ab1d5
  *            (tiInputForm.h, src/lib/keyboard/tiInputForm.cpp): its init, unlink and linkAfter
  *            shapes are the ones HbmTextCellList and hbmTextCellListInit use.
+ * SHAPES.    hbmPanelFindLink walks `at`, a copy of `position` declared after the flags and the prefix table
+ *            (`const u16 (*)[10]`, indexed by the prefix loop): the registers of
+ *            textinput::inputform::Base::findURL in github.com/ACreTeam/cf-decomp (CC0) @ ecef279ab1d5
+ *            src/lib/keyboard/tiInputForm.cpp.
  * RESIDUALS. hbmPanelUpdate: retail stores slot 0x10's raw f64 to scrollY and its frsp copy to the writer, and loads
- *            the caret phase before the 0x1A00 word; hbmPanelDrawComposition (99.86), hbmPanelPrepareGlyph, hbmPanelFindLink: float
+ *            the caret phase before the 0x1A00 word; hbmPanelDrawComposition (99.86), hbmPanelPrepareGlyph: float
  *            and saved-register colouring (DrawComposition: the width test's `pen`/`advance` take f2/f3 where retail
  *            has f3/f2, the space-glyph block's two widths take f28/f29 for f31/f30, and its `fmuls`/`fadds`
  *            operand order follows the register numbers, not the source; the quad corners' declaration and statement
@@ -3034,15 +3038,16 @@ void hbmPanelSetDrawPosition(HbmPanelView* self, u32 position)
  * whether one was found and reports its first character and the character that ends it. */
 s32 hbmPanelFindLink(HbmPanelView* self, u32* linkStart, u32* linkEnd, const u16* text, u32 position, u32 end)
 {
-    const u16* table = s_linkPrefixes[0];
     s32 found = 0;
     s32 wordStart = 1;
+    const u16 (*table)[10] = s_linkPrefixes;
+    u32 at;
 
-    for (; position < end; position++) {
-        switch (text[position]) {
+    for (at = position; at < end; at++) {
+        switch (text[at]) {
         case 0:
             if (found && linkEnd != NULL) {
-                *linkEnd = position;
+                *linkEnd = at;
             }
             return found;
         case 10:
@@ -3054,28 +3059,26 @@ s32 hbmPanelFindLink(HbmPanelView* self, u32* linkStart, u32* linkEnd, const u16
                 break;
             }
             if (linkEnd != NULL) {
-                *linkEnd = position;
+                *linkEnd = at;
             }
             return 1;
         case 'H':
         case 'h':
             if (wordStart && !found) {
-                const u16* prefix = table;
                 u32 i;
 
                 wordStart = 0;
                 for (i = 0; i < 2; i++) {
-                    u32 length = wcslen(prefix);
+                    u32 length = wcslen(table[i]);
 
-                    if (wcsnicmp(&text[position], prefix, length) == 0) {
+                    if (wcsnicmp(&text[at], table[i], length) == 0) {
                         if (linkStart != NULL) {
-                            *linkStart = position;
+                            *linkStart = at;
                         }
                         found = 1;
-                        position = position + length - 1;
+                        at = at + length - 1;
                         break;
                     }
-                    prefix += 10;
                 }
             }
             break;

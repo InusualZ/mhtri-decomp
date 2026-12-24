@@ -23,8 +23,8 @@
  *    tails after `return 0` in the order 25, 27, 26, 11, 3, the parse status, 28, 29 (a `goto`-label layout), while
  *    the goto-free form emits 11, 3 and the status tail inside the loop (one extra `b` before the loop test, 716 B of
  *    712) and the outer tails in nesting order 29, 28, 26, 27, 25 (early `if`-returns score 77.28);
- *    `THPParseHuffmanTable` 0x804E19F0 and `THPParseQuantTable` 0x804E1650: register numbering only (declaration
- *    orders were hill-climbed).  flipcheck: .text bytes differ (the three rows above).
+ *    `THPParseHuffmanTable` 0x804E19F0: register numbering only (declaration orders were hill-climbed).
+ *    flipcheck: .text bytes differ (the two rows above).
  * SHAPES. `THPVideoDecode` returns the SDK's `s32` and keeps the parse status (a u8 return) in a `u16`: every case `continue`s on
  *    success and `break`s on a parse error to one `return result` after the switch (retail's shared `clrlwi r3,r3,24`);
  *    `done = 0` follows the cursor store so the 0 for `rowY` stays its own `li` (which aligns the 0xFF-skip loop as
@@ -39,7 +39,9 @@
  *    yannicksuter/mscharged-decomp b843f01b0ba7, libs path src/RVL_SDK/thp/THPDec.c: a `u16 length` counted down in a
  *    `for (;;)`, `THPParseHuffmanTable` building its tables through the three inline `THPHuffGenerate*` helpers, and
  *    `THPParseQuantTable` as plain nested loops the compiler unrolls;
- *    `THPParseFrameHeader` stores the quantiser selector with `*cursor++`.
+ *    `THPParseFrameHeader` stores the quantiser selector with `*cursor++`.  Both table parsers read the segment length,
+ *    then advance the cursor, then subtract 2 in a separate statement; `THPParseHuffmanTable` computes `table` before it
+ *    points `THPHuffCounts` at the counts.
  */
 
 #include "types.h"
@@ -284,8 +286,9 @@ u8 THPParseQuantTable(void)
     u16 row;
     u16 col;
 
-    length = THP_READ_U16(THPState->cursor) - 2;
-    THPState->cursor += 2;
+    length = THP_READ_U16(THPState->cursor);
+    THPState->cursor = THPState->cursor + 2;
+    length = length - 2;
     for (;;) {
         table = *THPState->cursor++;
         for (i = 0; i < 64; i++) {
@@ -375,14 +378,15 @@ u8 THPParseHuffmanTable(void)
 
     THPHuffSizes = THPWorkEnd;
     THPHuffCodes = THPWorkEnd + 0x101;
-    length = THP_READ_U16(THPState->cursor) - 2;
-    THPState->cursor += 2;
+    length = THP_READ_U16(THPState->cursor);
+    THPState->cursor = THPState->cursor + 2;
+    length = length - 2;
     for (;;) {
         i = *THPState->cursor++;
         id = (u8)(i & 15);
         t_class = (u8)(i >> 4);
-        THPHuffCounts = THPState->cursor;
         table = (u8)((id << 1) + t_class);
+        THPHuffCounts = THPState->cursor;
         total = 0;
         for (i = 0; i < 16; i++) {
             total += *THPState->cursor++;

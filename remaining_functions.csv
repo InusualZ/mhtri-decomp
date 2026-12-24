@@ -13,7 +13,6 @@ size_bytes,unit,function,match_percent,address
 96,lobby/lb_npc,fn_801FCB68,98.5417,0x801FCB68
 96,main,fn_8003FC64,99.5833,0x8003FC64
 100,ai/ai_npc,ai_npc_demo_frame_ck,99.6,0x802CB548
-100,homebutton/hbm_value,getPaneVisible__14HbmPaneManagerFPCcPUc,92.0,0x8055BFB8
 100,lobby/lb_npc,fn_801FC810,95.8,0x801FC810
 104,lobby/fn_801E7530,lb_farm_plot_days_get,99.8077,0x801EB7A4
 104,lobby/lb_pane_ui,fn_801EDA34,95.7692,0x801EDA34
@@ -94,7 +93,6 @@ size_bytes,unit,function,match_percent,address
 244,lobby/lb_quest_screen,note_value_to_slot,98.5246,0x803A4F7C
 244,sound/fn_800D7F54,fn_800D9DB4,99.8361,0x800D9DB4
 248,quest/quest_item_slot,quest_item_pair_copy_block,98.7097,0x803AA67C
-252,DWCi/gt2Main,gt2Send,96.1905,0x8050E150
 252,Pl/pl_act,fn_802699C8,98.8095,0x802699C8
 252,enemy/em_model,em_pop_work_alloc,98.7302,0x803B9E90
 252,homebutton/tiHKBManager,hkbGuiPaneManagerWalkInChildren,83.7143,0x8056B320
@@ -118,10 +116,8 @@ size_bytes,unit,function,match_percent,address
 288,lobby/lb_quest_ui,lb_kitchen_courses_roll,99.8611,0x8038F9A4
 292,quest/quest_item_slot,quest_item_pair_copy_row,99.4521,0x803AA774
 296,Network/NetworkSessionManagerPat,updatePlayerRecord__24NetworkSessionManagerPatFScPCUcPCcUl,99.9189,0x803DE238
-296,homebutton/tiHKBManager,hkbGuiPaneComponentContains,99.8784,0x8056B8AC
 300,Network/net_session_close,sendProfileHead,98.4,0x80435740
 300,ai/ai_npc,fn_802D6A00,98.5333,0x802D6A00
-308,NHTTP/NHTTP_request,NHTTPi_findHeaderField,97.1429,0x80516270
 308,Pl/pl_act_step,pl_gather_item_take,97.1688,0x8024BCB0
 308,ef/eft_res,eft_res_blocks_get,87.8571,0x800F8B44
 308,font/flfnt,flfntDrawText,97.3377,0x8005BFDC
@@ -185,7 +181,6 @@ size_bytes,unit,function,match_percent,address
 436,BTE/btm_inq,BTM_StartInquiry,97.4771,0x80485078
 440,lobby/fn_802FA9A0,lb_kujira_day_step,99.9091,0x802FF2C0
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
-444,homebutton/hbm_text_panel,hbmPanelFindLink,98.6487,0x80546BDC
 444,lobby/lb_quest_ui,lb_kitchen_skill_text,99.8649,0x80391780
 448,VF/vf,VFcodeSjisToUtf16,90.3571,0x80521730
 452,menu/menu_plsearch,mailbox_reply_draw,99.646,0x8044E108
@@ -212,7 +207,6 @@ size_bytes,unit,function,match_percent,address
 488,lobby/lb_npc,fn_802050AC,98.2377,0x802050AC
 492,OS/OSPlayRecord,__OSStopPlayRecord,99.187,0x804D6330
 492,lobby/lb_pane_ui,lb_dye_inner_draw,99.2276,0x801FA0DC
-496,DWCi/gt2Auth,gti2GetResponse,99.6774,0x8050CA60
 496,lobby/fn_80212810,lb_count_window_draw,99.8387,0x80214D00
 496,lobby/fn_80219260,lb_scroll_side_stage,98.2661,0x80219340
 496,lobby/lb_npc,lb_npc_act_set,95.4839,0x8020A3E4
@@ -359,7 +353,6 @@ size_bytes,unit,function,match_percent,address
 796,DWCi/natneg,DWCi_NatNegStartSession,97.96482,0x805132C0
 796,Pl/pl_act,pl_area_buff_apply,97.4372,0x8027D0D4
 796,enemy/em007_act,em007_action_select,99.8995,0x801DF8EC
-800,DWCi/natneg,DWCi_natNegSendInit,99.5,0x80512E90
 800,enemy/em_model,em_pop_obj_tint_set,91.935,0x803BB1EC
 808,OS/OSFatal,DrawFatalText,97.7475,0x804CF350
 808,homebutton/hbm_kb_child,create__10HbmKbChildFP12MEMAllocator,99.5545,0x80555C34
@@ -402,7 +395,6 @@ size_bytes,unit,function,match_percent,address
 920,Pl/pl_act,fn_80278D1C,99.4696,0x80278D1C
 920,Pl/pl_coll,GetGroundHit2__FPQ34nw4r4math4VEC3UlUcPUc,98.6739,0x80291664
 920,ef/eft029_fx,eft029_move_charge2,97.6522,0x8011C5F4
-924,THP/THPDec,THPParseQuantTable,99.71861,0x804E1650
 924,menu/menu_placeinfo,lb_city_member_list_draw,96.5801,0x80438DBC
 924,mh3_pad,pad_wpad_init,99.2641,0x80041AA4
 932,Network/network_pat_control,layoutTextRuns,96.0944,0x804309E8
@@ -410,7 +402,7 @@ size_bytes,unit,function,match_percent,address
 956,Pl/pl_coll,hit_ground_comon__FPQ34nw4r4math4VEC3UcP8LandDataPfUlUsPfPfP15_HIT_TENJO_DATA,98.7238,0x80291CD0
 960,Pl/pl_act,pl_status_sheet_get,99.9167,0x80270F50
 960,ef/ef_particlemanager,Draw__Q34nw4r2ef15ParticleManagerFRCQ34nw4r2ef8DrawInfo,99.7292,0x800ADED8
-964,THP/THPDec,THPParseHuffmanTable,97.614105,0x804E19F0
+964,THP/THPDec,THPParseHuffmanTable,97.7178,0x804E19F0
 964,ef/fn_800FD864_fx,fn_800FF8D4,98.7925,0x800FF8D4
 964,enemy/em007_act,em007_model_eft_create,99.5643,0x801E0574
 968,lobby/lb_companion_ui,lb_combo_rate_get,99.9587,0x8033AED0

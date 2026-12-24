@@ -24,7 +24,22 @@ void gt2Reject(GT2Connection connection, const char* message, s32 length);
 s32 gt2Connect(GT2Socket socket, u32* connection, const char* remoteAddress, const void* message, u32 length,
                u32 timeout, GT2ConnectionCallbacks* callbacks, s32 blocking);
 /* untyped: byte range - the datagram */
-s32 gt2Send(GT2Connection connection, const void* message, u32 length, s32 reliable);
+/* The GameSpy GT2 result codes. */
+typedef enum {
+    GT2Success,
+    GT2OutOfMemory,
+    GT2Rejected,
+    GT2NetworkError,
+    GT2AddressError,
+    GT2DuplicateAddress,
+    GT2TimedOut,
+    GT2NegotiationError,
+    GT2InvalidConnection,
+    GT2InvalidMessage,
+    GT2SendFailed
+} GT2Result;
+
+GT2Result gt2Send(GT2Connection connection, const void* message, u32 length, s32 reliable); /* untyped: caller-owned message bytes */
 void gt2CloseConnection(GT2Connection connection);
 /* untyped: caller-owned payload - the table element and the client data */
 void gti2CloseAllConnectionsHardMap(void* elem, void* clientData);

@@ -51,7 +51,7 @@ BOOL NHTTPi_RecvBufCopy(NHTTPRecvBuf* ring, u8* dst, s32 offset, s32 length);
 /* 0x805150CC (0x1F8): walk the ring from `start` to `end` for the end of a line, recording the
  * first `:` in `*offset` and the terminator it found (1 = LF, 2 = CRLF) in `*flag`.  Answers the
  * offset past the terminator (0 when the terminator ends the range), or -1 when there is none. */
-s32 NHTTPi_RecvBufFindLine(NHTTPRecvBuf* ring, s32 start, s32 end, s32* offset, s32* flag);
+s32 NHTTPi_RecvBufFindLine(const NHTTPRecvBuf* ring, s32 start, s32 end, s32* offset, s32* flag);
 
 /* 0x8051570C (0x20): hand the raw receive the socket buffer that starts `offset` bytes into the
  * connection's receive area, with the length left from there.  Retail keeps the tail call, so the
@@ -65,13 +65,13 @@ s32 NHTTPi_SocRecvOffsetRange(s32 handle, NHTTPConnection* conn, s32 flags, s32 
 
 /* 0x805152C4 (0xF8): skips spaces - the index of the first byte between `start` and `end` that is not
  * a space, or -1 when there is none. */
-s32 NHTTPi_RecvBufSkipSpaces(NHTTPRecvBuf* ring, s32 start, s32 end);
+s32 NHTTPi_RecvBufSkipSpaces(const NHTTPRecvBuf* ring, s32 start, s32 end);
 
 /* 0x805153BC (0x1F0): the case-insensitive search `NHTTPi_findHeaderField` names a header with: 0 when
  * the ring's stream between `start` and `end` holds `name` (each character compared upper-cased, the
  * `terminator` character also ending it), -1 when it does not.  Declared from its callers in
  * `d_nhttp.c`. */
-s32 NHTTPi_RecvBufFindUpper(NHTTPRecvBuf* ring, s32 start, s32 end, const char* name, char terminator);
+s32 NHTTPi_RecvBufFindUpper(const NHTTPRecvBuf* ring, s32 start, s32 end, const char* name, char terminator);
 
 /* 0x805156F0 (0x1C): true when the ring holds at least `size` bytes. */
 BOOL NHTTPi_isRecvBufFull(NHTTPRecvBuf* info, u32 size);

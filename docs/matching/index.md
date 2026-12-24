@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (415)
+## Ideas that work (416)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -424,6 +424,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 435 | [Later members stored at small offsets from the pointer passed to a call are one member struct](435-stores-off-sub-object-pointer.md) | works | source-shape | Retail stores later values at small offsets from the pointer it passed to a call; ours stores through `self`. |
 | 436 | [A structure-typed static copy buffer lets MWCC fold a ring count to a subtraction; a byte array keeps (0 - b) + a](436-structure-typed-static-copy.md) | works | source-shape, data | A target `subfic`+`add` where ours has `subf` in an inlined ring-full check |
 | 437 | [Comparing integer bounds as const void* keeps two range compares apart without a pragma](437-comparing-integer-bounds-as.md) | works | source-shape | Two compares in the target merge into one `subis`/`subi` range check in ours |
+| 438 | [A const parameter or method moves its first load above the register save](438-const-parameter-or-method.md) | works | source-shape | Retail loads a member or parameter field before the prologue saves registers (or before a copy); ours loads it after, at the same size. |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

@@ -42,7 +42,9 @@
  * SHAPES.    hbmVuDispatchPointer / hbmVuDispatchInput OR the results as `list | panel | wrapped | mode` (the only order of
  *            24 that reproduces retail's two-pair tree); hbmVuApplyAspectRatio's body is an inline create also uses.
  * SHAPES.    hbmTextAppendChar's character buffer is `u16[12]` (retail's 0x30-byte frame).
- * FLAGS. `HbmPaneManager::getPaneVisible` takes a scoped `#pragma peephole off` (same size, raises its row).
+ * SHAPES. `HbmPaneManager::getPaneVisible` is `const` (textinput::nw4rmanager::Layout::isVisible of
+ *   github.com/ACreTeam/cf-decomp (CC0) @ ecef279ab1d5 src/lib/keyboard/tiNw4rManager.cpp): the layout load then lands
+ *   before the register save.
  * RESIDUALS. HbmTextBuffer duplicates the HbmU16Array and HbmTextValue views of homebutton/hbm_widget.h (same object; only
  *            this unit uses them); the merge is a header change outside this unit.
  * SHAPES.    HbmPaneCursor (the manager's +0x8C) declares `reset` first with no body, so its table 0x80651814 is
@@ -56,9 +58,7 @@
  *            PSMTXCopy at the end of each branch); one shared `&flipped` operand is computed after the join.
  * SHAPES.    HbmKbTextBufferBase's destructor is its class's only virtual, so MWCC emits a one-slot
  *            __vt__19HbmKbTextBufferBase here; retail's table (0x806516A8) has 22 slots, the free hbmText* functions.
- * RESIDUALS. getPaneVisible: retail loads mpLyt before the prologue's saves (scheduling on/off, accessor and local
- *            spellings leave it after);
- *            hbmTextPutChar: retail keeps the `(u16)count` mask the u32 count drops (a u8/u16/s32 count is worse).
+ * RESIDUALS. hbmTextPutChar: retail keeps the `(u16)count` mask the u32 count drops (a u8/u16/s32 count is worse).
  * RESIDUALS. The text writer's width cache (.bss 0x80790250, 0x580 bytes; hbmTextCharWidths, registry name) is used
  *            only here, but its link slot (between hbm_text_panel's and hbm_anim_record's .bss) puts its definition in
  *            hbm_text_panel, hbm_kb_widget, hbm_kb_list or hbm_kb_child; it is declared in unsplit/homebutton.h.
@@ -1720,10 +1720,8 @@ void HbmPaneManager::setPaneVisible(const char* name, s32 visible) {
     }
 }
 
-#pragma push
-#pragma peephole off
 /* 0x8055BFB8 (0x64): Reads whether the pane called `name` is shown; 0 when there is no such pane. */
-s32 HbmPaneManager::getPaneVisible(const char* name, u8* visible) {
+s32 HbmPaneManager::getPaneVisible(const char* name, u8* visible) const {
     nw4r::lyt::Pane* pane = mpLyt->mpRootPane->FindPaneByName(name, true);
     if (pane == NULL) {
         return 0;
@@ -1731,7 +1729,6 @@ s32 HbmPaneManager::getPaneVisible(const char* name, u8* visible) {
     *visible = pane->mFlag & 1;
     return 1;
 }
-#pragma pop
 
 /* 0x8055C01C (0xCC): Sets the text of the text box called `name`. */
 void HbmPaneManager::setPaneText(const char* name, const wchar_t* text) {

@@ -224,7 +224,7 @@ public:
     /* slot +0x048 */ virtual void setCursorTarget(u32 target);
     /* slot +0x04C */ virtual void resetCursor();
     /* slot +0x050 */ virtual void setPaneVisible(const char* name, s32 visible);
-    /* slot +0x054 */ virtual s32 getPaneVisible(const char* name, u8* visible);
+    /* slot +0x054 */ virtual s32 getPaneVisible(const char* name, u8* visible) const;
     /* slot +0x058 */ virtual void setPaneText(const char* name, const wchar_t* text);
     /* slot +0x05C */ virtual HbmKey* getPaneAnim(const char* name);
     /* slot +0x060 */ virtual HbmKey* getKeyAnim(u16 key);

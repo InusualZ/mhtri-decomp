@@ -29,7 +29,7 @@ s32 NHTTPi_cancelRequestById(NHTTPInfo* info, s32 id);
 void NHTTPi_cancelAllRequests(NHTTPInfo* info);
 void NHTTP_DestroyResponse(NHTTPMutexInfo* mutex, NHTTPResponse* response);
 struct NHTTPRecvBuf;
-s32 NHTTPi_findHeaderField(struct NHTTPRecvBuf* ring, const char* name, s32* offset);
+s32 NHTTPi_findHeaderField(const struct NHTTPRecvBuf* ring, const char* name, s32* offset);
 
 /* The socket layer (0x805163A4..0x80516CA0) - the raw SO wrappers with the request's SSL handle in
  * front: a send/receive goes through SSL when the request holds a handle, and the error mapping is
