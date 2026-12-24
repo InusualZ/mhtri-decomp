@@ -58,7 +58,8 @@
  *   GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches
  *   (`WUDiShutdownFiber`, `WUDiPatchCallback`) are Wii dispatch chains, so the unit stays on Wii/1.3.
  *   `WUDiSyncFiber`: register colouring only - the target keeps `device` of cases 0x10/0x11 in r29 (ours r25) and the
- *   inlined new-record search's counter and cursor swap (every order of the declarations measured).
+ *   inlined new-record search's counter and cursor swap. A separate registrationState in case 0x13
+ *   recovers four register operands without changing the 2788-byte size.
  *   `WUDiLoadDeviceInfo`: the target branches directly from search exhaustion to the next remote slot, while the
  *   reconstructed loop checks `j >= 10` after the search (idea 217). Loop padding, scheduling of the history lookup's
  *   interrupt guard, and saved-register assignment also differ.
@@ -882,6 +883,7 @@ static inline u32 wudGetWbcLinkNumber(void)
 #pragma global_optimizer off
 void WUDiSyncFiber(void)
 {
+    u32 registrationState;
     WUDDevice* device;
     BtaDmInq inquiry;
     const char* path;
@@ -1046,17 +1048,17 @@ void WUDiSyncFiber(void)
         }
         device = wudGetNewDevice();
         if (device == NULL) {
-            next = 0xFF;
+            registrationState = 0xFF;
         } else if (device->linkState != 0) {
-            next = 0xFF;
+            registrationState = 0xFF;
         } else {
             memcpy(device, &wudStoredDeviceInfo, sizeof(WUDDevice));
             WUDiAddDevice(device->bdAddr);
             WUDiMoveWbcToHead(device);
-            next = 0x17;
+            registrationState = 0x17;
             wudDevAddrTable[device->handle] = device->bdAddr;
         }
-        cb->syncState = next;
+        cb->syncState = registrationState;
         break;
     case 0x14:
         cb->syncState = WUDiSyncRegisterDevice();
