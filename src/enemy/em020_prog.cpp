@@ -50,14 +50,11 @@
  * SHAPES. `quest_info_sheet_draw` tests modes 4, 5 and 6 in order. Nested exclusions put the default,
  *    mode 6 and mode 5 draws in retail order while preserving those three comparisons.
  * RESIDUALS.
- *  - `lobby_net_update`: 3044 B vs 3008 B; case 0 falls into case 1 with `i == -1` (the pre-switch value) selecting
- *    case 1's own roster-state tests, so case 0 skips them as retail's branch does: one extra compare and branch,
- *    and the tests keep their if-chain order (a separate `resume` local took a callee-saved register and shifted
- *    every later one: 95.9 %; case 0 and case 1 each starting the fetch 93.2 %); the
- *    refresh switch's hold tail sits after the switch where retail keeps it
- *    inside case 0 and cases 1/2 branch back to it (a backward jump: wall; case 2 inside an `if (0)` measured
- *    worse).  The sub-error and refresh tails are shared through `do { switch } while (0)` + `continue` (idea 183).
- *    Retail's case 0 else-branch also branches into case 2's body, sharing its `setErrorCode(4)` (ours repeats it).
+ *  - `lobby_net_update`: 3020 B vs 3008 B, 97.06% (3044 B and 96.21% before). The original roster step distinguishes
+ *    direct entry to case 1 from case 0's fallthrough. The signed mode snapshot keeps the roster fetch before
+ *    its error path. Retail jumps directly from case 0 into the fetch, so its dispatch still differs. The refresh
+ *    step 0 falls through to step 2's shared error path. The input-hold tail is after the switch, and retail keeps
+ *    it inside step 0. The sub-error and refresh paths share tails through single-pass loops (idea 183).
  *  - `quest_info_detail_draw`: retail keeps `clrlwi` + `cmpwi` unfused and schedules `li r3,id` after them; peephole
  *    off keeps the pair but schedules the `li` first, peephole on (applied) fuses them to `clrlwi.`.
  *  - `lobby_net_leave_select`: case 3 swaps r30/r31 for `map`/`angle`; declaration orders, `u32`/`s32` types, inline
@@ -3598,8 +3595,8 @@ void lobby_net_update(void)
     if (isNetCityMode() != 0) {
         block = &lobby_state_block;
         peers = (NetPeerList*)&block->peer_count_0x0004;
-        i = -1; /* -1 on a direct entry to case 1; case 0 leaves a loop counter >= 0 */
-        switch (block->step_0x0000) {
+        u32 initial_step = block->step_0x0000;
+        switch (initial_step) {
         case 0:
             buf = work_mem_alloc(0x2C);
             NetCtrlWk::copyPeerList(peers);
@@ -3622,24 +3619,24 @@ void lobby_net_update(void)
                     NetPeerRec* peer;
 
                     i = 0;
-                    card = lobby_hunter_cards;
+                    LbQuestPage* peer_card = lobby_hunter_cards;
                     peer = peers->peers_0x004;
                     for (; i < count; i++) {
-                        card->active_0x000 = 1;
-                        card->slot_0x001 = i;
-                        card->loaded_0x002 = 0;
-                        card->player_0x124 = players;
-                        strcpy(card->id_0x03, peer->id_0x00.text_0x00);
-                        strcpy(card->name_0x0D, peer->name_0x0A.text_0x00);
+                        peer_card->active_0x000 = 1;
+                        peer_card->slot_0x001 = i;
+                        peer_card->loaded_0x002 = 0;
+                        peer_card->player_0x124 = players;
+                        strcpy(peer_card->id_0x03, peer->id_0x00.text_0x00);
+                        strcpy(peer_card->name_0x0D, peer->name_0x0A.text_0x00);
                         if (i == (s8)my_player_no()) {
                             strcpy(block->self_id_0x16B0, peer->id_0x00.text_0x00);
                             strcpy(block->self_name_0x16BB, peer->name_0x0A.text_0x00);
                             strcpy(players->hunter_0x5CA.id_0x5DB, peer->id_0x00.text_0x00);
-                            buildNetUserProfile((NetUserProfile*)card->card_0x024);
+                            buildNetUserProfile((NetUserProfile*)peer_card->card_0x024);
                         } else {
                             lobby_net_peer_load(players, (NetPeerRec*)getMessageEntry(i), i, 0);
                         }
-                        card++;
+                        peer_card++;
                         players++;
                         peer++;
                     }
@@ -3653,17 +3650,19 @@ void lobby_net_update(void)
             block->step_0x0000++;
             if ((s8)lobby_w.field_0x176 == 2)
                 break;
-        case 1:
-            if (i == -1) {
-                if ((s8)lobby_w.field_0x176 == 2 || (s8)lobby_w.field_0x176 == 0)
+        case 1: {
+            s8 roster_mode = (s8)lobby_w.field_0x176;
+            if (initial_step == 1) {
+                if (roster_mode == 2 || roster_mode == 0)
                     break;
-                if ((s8)lobby_w.field_0x176 != 1) {
-                    setErrorCode(5);
-                    break;
-                }
             }
-            lb_roster_fetch_start(block);
+            if (initial_step != 1 || roster_mode == 1) {
+                lb_roster_fetch_start(block);
+                break;
+            }
+            setErrorCode(5);
             break;
+        }
         case 2:
             if (block->request_0x1696 != 0) {
                 if (block->request_0x1696 == 1) {
@@ -3881,13 +3880,15 @@ void lobby_net_update(void)
                             lobby_w.refresh_step_0x177 = 2;
                         else
                             lobby_w.refresh_step_0x177++;
-                    } else {
-                        setErrorCode(4);
-                        NetCtrlWk::setLayerModeByte(0);
-                        lobby_w.refresh_step_0x177 = 0;
+                        break;
                     }
-                    break;
+                    /* Fall through to the refresh error path. */
                 }
+                case 2:
+                    setErrorCode(4);
+                    NetCtrlWk::setLayerModeByte(0);
+                    lobby_w.refresh_step_0x177 = 0;
+                    break;
                 case 1:
                     if (lobby_w.refresh_result_0x178 == 0)
                         continue;
@@ -3898,11 +3899,6 @@ void lobby_net_update(void)
                         NetCtrlWk::setLayerModeByte(2);
                         lobby_w.refresh_step_0x177 = 0;
                     }
-                    break;
-                case 2:
-                    setErrorCode(4);
-                    NetCtrlWk::setLayerModeByte(0);
-                    lobby_w.refresh_step_0x177 = 0;
                     break;
                 default:
                     continue;

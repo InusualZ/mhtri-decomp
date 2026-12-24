@@ -37,7 +37,8 @@
  *   the owner's declared parameters differ from the registers retail passes.
  * SHAPES. em_parts_break passes `quest_arena_need_add` (team, `field_0x01A`, group): the third argument is the group byte retail
  *   already holds in r5 for the shift, which is what the callee reads as its `value`.
- * SHAPES. em_damage_eval takes the declaration order the hill-climb measured best (98.34 -> 98.40).
+ * SHAPES. In em_damage_eval, inlining the part HP update and declaring total before struck restores
+ *   the hit flag register and reduces the number of differing instructions from 213 to 207.
  */
 
 #include "types.h"
@@ -802,17 +803,38 @@ extern "C" void em_damage_reenter_ck(_ENEMY_WORK* self)
     }
 }
 
+static inline void applyPartDamage(_ENEMY_WORK* self, u8 i, s32& total, s16& most)
+{
+    s16 damage;
+    s32 left;
+
+    damage = self->part_damage_0x7CA[i];
+    left = self->parts_0x838[i].hp_0x02 - damage;
+    total += damage;
+    if ((s16)left <= 0) {
+        self->part_broken_0x82E |= (u16)(1 << i);
+        em_parts_damage_add(self, i, 1);
+        em_parts_hp_reset(self, i);
+        em_parts_refresh(self, i, 0);
+        if (damage > most) {
+            self->react_part_0x831 = i;
+            most = damage;
+        }
+    } else {
+        self->parts_0x838[i].hp_0x02 = left;
+    }
+}
+
 /* 0x8011F654 - settles the frame's damage: part gauges, part limits, ailments and health, then picks the reaction
  * kind (+0x82C) and starts it. */
 extern "C" s32 em_damage_eval(_ENEMY_WORK* self)
 {
     s32 limit_hit = 0;
     u32 seated = 0;
-    s32 struck;
     s32 total;
+    s32 struck;
     s16 most;
     u8 i;
-    s16 damage;
     s32 left;
     EmPartLimitRec* rec;
     s16 second;
@@ -858,21 +880,7 @@ extern "C" s32 em_damage_eval(_ENEMY_WORK* self)
         total = 0;
         most = 0;
         for (i = 0; i < 8; i++) {
-            damage = self->part_damage_0x7CA[i];
-            left = self->parts_0x838[i].hp_0x02 - damage;
-            total += damage;
-            if ((s16)left <= 0) {
-                self->part_broken_0x82E |= (u16)(1 << i);
-                em_parts_damage_add(self, i, 1);
-                em_parts_hp_reset(self, i);
-                em_parts_refresh(self, i, 0);
-                if (damage > most) {
-                    self->react_part_0x831 = i;
-                    most = damage;
-                }
-            } else {
-                self->parts_0x838[i].hp_0x02 = left;
-            }
+            applyPartDamage(self, i, total, most);
             if (!(self->part_mask_0x820 & (1 << i)) || self->part_count_0x821 <= 0) {
                 rec = em_part_limit_get(self, i);
                 if (rec->state_max_0x00 > self->parts_0x838[i].state_0x01) {
