@@ -3,7 +3,7 @@
  *
  * RANGE. .text 0x8048FD58-0x804900D4 (3 functions, 0x37C B); no data. Medium confidence: the hidd_pm_* family between
  *   hidd_proc_repage_timeout and HID_HostGetSDPRecord; no data on either side.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
  *   target under it; under the lib default (Wii/1.3 `cflags_os`) hidd_pm_set_now and
  *   hidd_pm_proc_mode_change do not match.
  * NAMES. the map's.

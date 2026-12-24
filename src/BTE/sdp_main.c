@@ -8,7 +8,7 @@
  *   alignment (0x80618044 -> 0x80618048). The .bss is the SDP control block (0x4638 B, the last BTE .bss object,
  *   cleared by sdp_init).
  * FLAGS. GC/3.0a5 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`), per object in configure.py.
- *   The flag evidence is in BTE/sdp_utils.c's header; the version is this unit's own: under GC/3.0a5.2 (the other SDP
+ *   The flag evidence is in BTE/sdp_utils.c's header; the version is this unit's own: under GC/3.0a3 (the other SDP
  *   units' version) the plain sdp_init folds its four zeros into one `li r0,0` in the last block (0x198 B for 0x1A0 B,
  *   no r29), and no local, pragma or helper reaches the target (a zero local defined after the memset has 28 interference
  *   neighbours, one short of a stall, so `&sdp_cb` is coloured r30 and the string base r31 - the reverse of retail; one

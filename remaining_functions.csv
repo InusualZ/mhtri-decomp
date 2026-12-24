@@ -5,7 +5,6 @@ size_bytes,unit,function,match_percent,address
 64,homebutton/hkb_keyboard,fn_8053658C,0,0x8053658C
 64,menu/menu_plsearch,initPatTerms,93.4375,0x80450F8C
 68,ef/eft_slot,eft_slot_counters_step,94.1176,0x80344E58
-84,OS/OSPlayRecord,__OSStartPlayRecord,90.4762,0x804D62D0
 92,Pl/pl_act,fn_8026A00C,98.0435,0x8026A00C
 96,Pl/pl_act,Pl_cat_skill_ck__FP4_PLWUs,99.875,0x80272AB0
 96,ef/ef_animcurve,ef_anim_latch_tex_type,99.5833,0x800A14A4
@@ -44,7 +43,6 @@ size_bytes,unit,function,match_percent,address
 164,ai/ai_npc,fn_802D66B8,99.7561,0x802D66B8
 164,lobby/lb_quest_screen,note_trade_route_draw,98.5366,0x803A7208
 164,userdata_item,userdata_equip_box_add,99.7561,0x8004C5BC
-168,BTE/rfc_ts_frames,rfc_send_test,93.5714,0x8049DF6C
 168,fn_8004CAD8,hunter_rank_points_get,89.7619,0x8004DDD4
 172,MSL_C/mem,__copy_longs_rev_unaligned,99.7674,0x8045B92C
 172,enemy/fn_802F5138,em032_area_attacker_ck,94.7674,0x802F548C
@@ -52,7 +50,6 @@ size_bytes,unit,function,match_percent,address
 172,sound/fn_800D7F54,se_talk_point_set,89.186,0x800DBACC
 176,Pl/pl_act_step,fn_80260198,99.6591,0x80260198
 176,lobby/lb_equip_page,pl_rig_model_color_set,99.3182,0x80223658
-180,BTE/l2c_link,l2c_link_sec_comp,95.2222,0x804952C8
 180,g3d/g3d_state,g3d_fog_table_load,99.9333,0x8008819C
 188,HID/hid,hid_set_suspend,94.8936,0x805273E0
 188,WPAD/wpad,wpadCountIdleReports,99.3617,0x804EC3F0
@@ -112,7 +109,6 @@ size_bytes,unit,function,match_percent,address
 284,Pl/pl_act_step,pl_act_step_pitfall_arm,98.5915,0x8024F8A8
 284,fn_8004CAD8,exportEquipRecord,98.0282,0x8004FD6C
 284,fn_80056F24,fade_update,96.4789,0x80058140
-288,BTE/rfc_ts_frames,rfc_send_msc,76.6667,0x8049DC80
 288,lobby/lb_quest_ui,lb_kitchen_courses_roll,99.8611,0x8038F9A4
 292,quest/quest_item_slot,quest_item_pair_copy_row,99.4521,0x803AA774
 296,Network/NetworkSessionManagerPat,updatePlayerRecord__24NetworkSessionManagerPatFScPCUcPCcUl,99.9189,0x803DE238
@@ -130,7 +126,6 @@ size_bytes,unit,function,match_percent,address
 316,enemy/em_common,em_level_raise,98.6709,0x8013170C
 316,menu/menu_result,q_result_phase_next,98.6076,0x803970FC
 320,Pl/pl_act,pl_area_spot_valid_ck,97.375,0x80278310
-320,RVLGX/GXBump,GXSetIndTexMtx,82.55,0x804B8F70
 324,ef/eft013_fx,fn_80107640,99.0123,0x80107640
 324,enemy/em_kind,fn_8013CAA0,98.7037,0x8013CAA0
 324,userdata_item,item_box_take,98.9506,0x8004B8BC
@@ -178,14 +173,12 @@ size_bytes,unit,function,match_percent,address
 428,light/light,light_init__Fv,99.5794,0x802BF284
 432,enemy/em_prog_support,chat_log_lines_draw,98.6574,0x803840F4
 432,homebutton/hbm_text_panel,hbmPanelPrepareGlyph,99.6296,0x80547114
-436,BTE/btm_inq,BTM_StartInquiry,97.4771,0x80485078
 440,lobby/fn_802FA9A0,lb_kujira_day_step,99.9091,0x802FF2C0
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
 444,lobby/lb_quest_ui,lb_kitchen_skill_text,99.8649,0x80391780
 448,VF/vf,VFcodeSjisToUtf16,90.3571,0x80521730
 452,menu/menu_plsearch,mailbox_reply_draw,99.646,0x8044E108
 456,Network/NetworkSessionStable,moveOutOfBand__20NetworkSessionStableFSc,99.6053,0x803D4690
-456,TRK/targimpl,TRKTargetAccessFPRegister,96.0175,0x8046D138
 456,font/flfnt,flfntColorPuts,99.2982,0x8005C618
 456,homebutton/hbm_anim_record,onPaneEvent__16HbmAnimPanelBaseFUlPCc,99.7807,0x80557004
 456,lobby/fn_80212810,lb_item_window_draw,99.8246,0x802174E0
@@ -205,7 +198,6 @@ size_bytes,unit,function,match_percent,address
 484,menu/menu_sysmsg,kbd_key_input__Fv,96.3223,0x80455F6C
 488,enemy/em_prog_support,lb_spot_save_step,81.7623,0x80383370
 488,lobby/lb_npc,fn_802050AC,98.2377,0x802050AC
-492,OS/OSPlayRecord,__OSStopPlayRecord,99.187,0x804D6330
 492,lobby/lb_pane_ui,lb_dye_inner_draw,99.2276,0x801FA0DC
 496,lobby/fn_80212810,lb_count_window_draw,99.8387,0x80214D00
 496,lobby/fn_80219260,lb_scroll_side_stage,98.2661,0x80219340
@@ -426,7 +418,6 @@ size_bytes,unit,function,match_percent,address
 1148,g3d/g3d_scnmdlsmpl,SetAnmObj__Q34nw4r3g3d12ScnMdlSimpleFPQ34nw4r3g3d6AnmObjQ44nw4r3g3d12ScnMdlSimple10AnmObjType,92.2753,0x80080064
 1160,homebutton/hkb_cellphone,create__18HkbCellphoneKeypadFP12MEMAllocator,99.8966,0x8053F7BC
 1192,Network/NetworkSessionStable,send__20NetworkSessionStableFScll,99.4799,0x803D2A9C
-1204,OS/OSPlayRecord,PlayRecordCallback,98.3056,0x804D5E10
 1216,lobby/lb_quest_board,lb_quest_board_step_screen,96.2829,0x80394200
 1232,quest/arenatask,arena_result_next,98.9773,0x80446EE8
 1240,quest/quest_entry,quest_enter_load,99.8871,0x803AF4B4
@@ -487,7 +478,6 @@ size_bytes,unit,function,match_percent,address
 2572,ef/ef_animcurve,ef_anim_curve_rotate,99.8445,0x800A02F8
 2588,light/light,light_update,96.6198,0x802C10BC
 2624,Pl/pl_act_step,pl_item_use_act_pick,99.7256,0x80261770
-2672,BTE/l2c_main,process_l2cap_cmd,99.7006,0x8049650C
 2680,ef/ef_sphere,Emission__Q34nw4r2ef17EmitterFormSphereFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34,99.7239,0x800CDB2C
 2688,enemy/fn_8011D448,em_seq_exec,99.4926,0x801236D0
 2696,g3d/g3d_calcview,g3d_calc_view_lc_dma,99.0282,0x80071C48

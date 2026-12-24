@@ -5,7 +5,7 @@
  *   between btm_inq.c and btm_pm.c in the BTE source order. The .bss is the BTM control block btm_cb (0x27C4 B plus the
  *   8-byte alignment pad, read by every btm unit and by bta/l2c); its owner is a GUESS from the BTE source (btm_main.c
  *   defines it) - no other btm unit has .bss, so any of them gives the same .bss order.
- * FLAGS. GC/3.0a5.2 + `cflags_nw4r`, as the btm band (BTE/btm_pm.c's FLAGS line); btm_init compiles to the target
+ * FLAGS. GC/3.0a3 + `cflags_nw4r`, as the btm band (BTE/btm_pm.c's FLAGS line); btm_init compiles to the target
  *   under Wii/1.3 `cflags_os` as well.
  * NAMES. the map's.
  * RESIDUALS. none in .text. The .bss object is 0x27C4 B against the map's 0x27C8 (the memset length is the struct

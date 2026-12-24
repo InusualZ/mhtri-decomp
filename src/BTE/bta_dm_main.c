@@ -8,7 +8,7 @@
  *   the four search state tables and their index bta_dm_search_st_tbl. The .bss is GUESS: bta_dm_search_cb
  *   (0x807392B8, 0x7C B) and bta_dm_cb (0x80739334, 0x104 B) are Broadcom's bta_dm_main.c globals; the readers alone
  *   allow them in BTE/bta_dm_act.c too, with the same layout.
- * FLAGS. GC/3.0a5.2 + `cflags_nw4r`; BTE/bta_dm_act.c's header has the compiler evidence.
+ * FLAGS. GC/3.0a3 + `cflags_nw4r`; BTE/bta_dm_act.c's header has the compiler evidence.
  * NAMES. Broadcom's bta_dm_main.c names.
  * RESIDUALS. none known.
  * SHAPES. plain C; each state table is a u8 [event][3] array (two actions and the next search state).

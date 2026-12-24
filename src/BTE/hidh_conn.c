@@ -7,7 +7,7 @@
  *   pinned by the .data readers (the start by hidh_api.c's last reader, the end by l2c_api.c's first). The .rodata is
  *   the L2CAP callback table hidh_conn_reg registers; the .data (trace strings) is read only by this range's functions
  *   and ends at the 4-byte pad before 0x80615AE0.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
  *   target under it; under the lib default (Wii/1.3 `cflags_os`) twelve of its sixteen rows do not match.
  * NAMES. the map's. GUESS hst_reg_info (hst_reg_info, the BTE source's name for the L2CAP callback table).
  * RESIDUALS. string relocations name the compiler's local pool where the map has lbl_ labels.

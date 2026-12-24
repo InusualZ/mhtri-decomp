@@ -7,7 +7,7 @@
  *   the bta_sys control block. The all-zero address 0x8079D7E8 (.sbss2), passed by address to 0x8047ABF8 by
  *   bta_hh_find_cb, sits with its only reader in BTE/bta_hh_utils.c; Broadcom's bd.c defines a bd_addr_null of that
  *   shape, and placing it here instead gives the same layout.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
  * NAMES. bdcpy and bdcmp, the Broadcom bd.c names (the runtime dump has both at these addresses; bdcpy copies 6 bytes
  *   from r4 to r3, bdcmp compares 6 bytes and returns 0 or -1).
  * RESIDUALS. none known.

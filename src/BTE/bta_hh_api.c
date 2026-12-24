@@ -6,7 +6,7 @@
  *   0x8079D0B0-0x8079D0B8. Strong: the BTA_Hh* run, every function posting a GKI message through bta_sys_sendmsg;
  *   bta_hh_sm_execute follows. The .data string 0x80613590 is read only by BTA_HhOpen; the .sdata2 pair is the
  *   bta_sys registration record (bta_hh_hdl_event, BTA_HhDisable) only BTA_HhEnable reads.
- * FLAGS. the target is GC/3.0a5.2 + cflags_nw4r code, as BTE/bta_hh_main.c: every row matches under it; the `OS` lib
+ * FLAGS. the target is GC/3.0a3 + cflags_nw4r code, as BTE/bta_hh_main.c: every row matches under it; the `OS` lib
  *   default (Wii/1.3 + cflags_os) scores lower.
  * NAMES. the BTE source's. GUESS: BTA_HhDisable (0x8047FE48, posts event 0x170D with no payload; the registration
  *   record's second slot), bta_hh_reg (.sdata2 0x8079D0B0).

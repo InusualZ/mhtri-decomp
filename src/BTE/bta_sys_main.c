@@ -12,7 +12,7 @@
  *   bta_sys_init on. Both are Broadcom bta_sys_main.c globals; BTE/bd.c and BTE/bta_sys_conn.c carry no data, so the
  *   layout is the same with them in either file. The cfg pointer 0x80793D60 (p_bta_sys_cfg) that bta_sys_init and
  *   bta_sys_sendmsg read stays in BTE/gki_time.c (its header has the order evidence).
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
  * NAMES. the map's and the BTE source's: bta_sys_register (0x8047B05C, stores the registration in the control block's
  *   per-subsystem table), bta_sys_cb (0x807391F8), appl_trace_level (0x80795038).
  * RESIDUALS. the target's .bss/.sbss rows carry the link pad (0x90/8 B against 0x8C/1 B).

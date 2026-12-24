@@ -10,7 +10,7 @@
  *   L2CA_SetIdleTimeoutByBdAddr, never by a btm function; its owner is a GUESS from the data order - it follows
  *   btm_sec's .sdata2 and precedes DVD/dvdFatal.c's, so any unit from here to BTE/sdp_utils.c gives the same order,
  *   and BTE/gki_time.c cannot keep it without a second .sdata2 run.
- * FLAGS. GC/3.0a5.2 + `cflags_nw4r`, as the btm band (BTE/btm_pm.c's FLAGS line).
+ * FLAGS. GC/3.0a3 + `cflags_nw4r`, as the btm band (BTE/btm_pm.c's FLAGS line).
  * NAMES. the map's. GUESS (dead-stripped in retail, so no row): BTM_SetSecurityMode and BTM_SetEncryption - their
  *   bodies are reconstructed from the trace strings the .data keeps and the BTE source; mwld strips them again.
  *   btm_sec_find_first_serv, btm_sec_find_next_serv, btm_sec_find_mx_serv, btm_sec_start_get_name,

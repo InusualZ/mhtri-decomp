@@ -3,7 +3,7 @@
  *
  * RANGE. `.text` 0x804B8F00-0x804B9360; `.sdata2` 0x8079D198-0x8079D1A0 (9 functions / 0x430 B).
  *   - `.sdata2` 0x8079D198 (the 1024.0f matrix scale, plus link padding) is read by `GXSetIndTexMtx` only
- * FLAGS. the `OS` lib block of `configure.py` (`Wii/1.3`) with `cflags_base` (-O4,p, -enum int).
+ * FLAGS. `mw_version="Wii/1.0"` (see RESIDUALS) with `cflags_base` (-O4,p, -enum int).
  * NAMES. SDK names (Revolution SDK `GXBump.c`). `GXTevIndirectReg` and `GXIndTexMtxReg` are local bitfield views of
  *   the BP words the two setters build from zero; the words `GXData` keeps use the unions of `RVLGX/GXInit.h`.
  * SHAPES. `RVLGX/GXInit.h` declares `__GXData` `GXData* const` (it lives in `.sdata2`), so MWCC schedules its load
@@ -19,8 +19,8 @@
  *     the add, all six conversions first (retail's size needs the per-register interleave and the masks).
  *   - `.sdata2` claim is 8 B (1024.0f + link padding) while the object emits 4 B, and the pool tool lists the literal
  *     as shared with the other `RVLGX/` units (candidate fold, medium confidence)
- *   Compiled with Wii/1.0 instead of the unit's Wii/1.3 the whole object is the target's (flipcheck READY,
- *   main.dol OK, measured 2026-12-24); held for the owner.
+ *   All of the above held under Wii/1.3; the unit now builds with `mw_version="Wii/1.0"` (owner-approved 2026-12-24),
+ *   under which the whole object is the target's (flipcheck READY, main.dol OK).
  */
 
 #include "RVLGX/GXBump.h"

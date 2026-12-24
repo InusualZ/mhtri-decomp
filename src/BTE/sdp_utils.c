@@ -6,7 +6,7 @@
  *   0x806183E8-0x806184E0. The .text holds the BTE sdp_utils.c functions sdpu_find_ccb_by_cid..sdpu_sort_attr_list and
  *   a 12 B link pad before DB/db.c's 16-aligned DBInit (0x804A4AC0). The .rodata is the 16 B Bluetooth base UUID; the
  *   .data opens with a jump table and is read only by this range's functions, no pad beyond 4-byte alignment.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`), per object in configure.py,
+ * FLAGS. GC/3.0a3 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`), per object in configure.py,
  *   for all six SDP units. Wii/1.3 `cflags_os` lowers the switches here to compare chains (no jump tables: .data 116 B
  *   for the target's 248 B) and unrolls differently (sdp_db .text 4476 B for 3276 B); Wii/1.0, Wii/1.1 and GC/2.7
  *   measure no better. `-ipa file` is what lets sdp_main.c's sdp_config_cfm inline sdp_disconnect, defined after it;

@@ -7,7 +7,7 @@
  *   in that file. Medium confidence: no data on either side of 0x8048C13C, so the start rests on the two bodies;
  *   wbt_ext.c's WBT_ExtCreateRecord follows. The BTU control block BTE_Init clears (.bss 0x80739170) sits in the .bss
  *   order of BTE/gki_time.c's head files and stays there.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
  * NAMES. the map's and the BTE source's: btu_init_core (0x8048C13C; the runtime dump has the same name).
  * RESIDUALS. none known.
  * SHAPES. plain C.

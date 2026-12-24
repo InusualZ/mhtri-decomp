@@ -8,16 +8,15 @@
  *   The end is medium: btm_inq_rmt_name_failed (the last btm_inq.c function in the BTE source) before btm_init; the
  *   next .data pad seam 0x806143F0 allows any cut in [0x8048610C, 0x80486EBC]. The .sdata2 words 0x8079D0B8 and
  *   0x8079D0BC (the GIAC and LIAC access codes) are read only by BTM_SetDiscoverability and btm_event_filter_complete.
- * FLAGS. GC/3.0a5.2 + `cflags_nw4r`, as the btm band (BTE/btm_pm.c's FLAGS line).
+ * FLAGS. GC/3.0a3 + `cflags_nw4r`, as the btm band (BTE/btm_pm.c's FLAGS line).
  * NAMES. the BTE source's. GUESS: 0x80484BE0 BTM_SetInquiryScanType and
  *   0x80484C90 BTM_SetPageScanType (twin bodies; the first reads the interlaced inquiry scan feature bit and calls the
  *   inquiry scan type builder, the second the page scan ones), general_inq_lap/limited_inq_lap for the two .sdata2
  *   access codes. btm_clr_inq_db, btm_clr_inq_result_flt, btm_inq_db_find and btm_initiate_inquiry are static helpers
  *   the compiler inlines into their callers.
- * RESIDUALS. BTM_StartInquiry: retail materialises the CLR_FILT state constant 1 with the copy's zero ahead of the
- *   parameter copy.
- *   Under GC/3.0a3 (this unit's flags unchanged) the whole object is the target's: flipcheck READY and main.dol OK,
- *   measured 2026-12-24. The unit stays on GC/3.0a5.2 until the owner rules on the compiler version.
+* RESIDUALS. None: under GC/3.0a3 (owner-approved 2026-12-24) the whole object is the target's. Under the earlier
+ *   GC/3.0a5.2 pin: BTM_StartInquiry: retail materialises the CLR_FILT state constant 1 with the copy's zero ahead of
+ *   the parameter copy.
  * SHAPES. btm_process_inq_results reads the event through the STREAM_TO_* macros (block-scoped loop locals) and
  *   declares its locals in the order of github.com/yannicksuter/mscharged-decomp @ b843f01 src/RVL_SDK/bte/btm_inq.c
  *   (CC0).

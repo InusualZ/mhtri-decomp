@@ -9,7 +9,7 @@
  *   .sbss2 all-zero address 0x8079D7E8 (bd_addr_null) is read only by bta_hh_find_cb. The .data between the
  *   add-device and the device-table strings holds the strings of the keyboard and mouse report parsers, which the
  *   retail link dead-strips.
- * FLAGS. the target is GC/3.0a5.2 + cflags_nw4r code, as BTE/bta_hh_main.c.
+ * FLAGS. the target is GC/3.0a3 + cflags_nw4r code, as BTE/bta_hh_main.c.
  * NAMES. the BTE source's. GUESS: bd_addr_null (.sbss2 0x8079D7E8); the parser names bta_hh_parse_keybd_rpt and
  *   bta_hh_parse_mice_rpt come from their own trace strings.
  * RESIDUALS. the string relocations name the compiler's pool where the map has lbl_806138A0/lbl_80613924.

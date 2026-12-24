@@ -5,7 +5,7 @@
  *
  * RANGE. .text 0x8046BBEC..0x8046D420 (36 functions in the map, 0x1834 B); .rodata 0x805734A8..0x80573530; .data
  *    0x8060F810..0x8060F820; .bss 0x806F6F38..0x806F74E0; .sbss 0x80794E78..0x80794E88.
- * FLAGS. the `OS` lib's `cflags_os`. `#pragma use_lmw_stmw on` (the register-heavy bodies save r24..r31 with stmw).
+ * FLAGS. the `OS` lib's `cflags_os` on `mw_version="Wii/1.0a"` (see RESIDUALS). `#pragma use_lmw_stmw on` (the register-heavy bodies save r24..r31 with stmw).
  * NAMES. The file name targimpl is a GUESS (MetroTRK `targimpl`). gTRKSpecialRegBuffer (0x806F6FF8) is a GUESS,
  *    gTRKStepState (0x806F6F48) is a GUESS, gTRKUseSerialIO (0x80794E80) is a GUESS, gTRKMemoryRange (0x805734A8) is a
  *    GUESS. TRKLowMemory and TRK_LOMEM (the OS globals at 0x800000D4..0x800000E4) are a GUESS. TRKMemoryRange, TRKStopInfo,
@@ -26,8 +26,8 @@
  *    lays gTRKRestoreFlags, gTRKStepState, gTRKSaveState, gTRKSpecialRegBuffer, gTRKState, gTRKCPUState in that address
  *    order; MWCC emits them in first-use order (gTRKCPUState first), so the object does not match and the unit cannot flip.
  *    `.sbss`: the target puts gTRKUseSerialIO at +8 behind TRK_saved_exceptionID (+0), ours packs it at +0x1.
- *    Under Wii/1.0a instead of Wii/1.3 all 36 functions are 100 % (main.dol OK; the data layout above still blocks
- *    the flip; measured 2026-12-24, held for the owner).
+ *    The unit builds with `mw_version="Wii/1.0a"` (owner-approved 2026-12-24): all 36 functions are 100 %; the data
+ *    layout above still blocks the flip.
  * SHAPES. a template array initialised from `.rodata` is a stack copy; TRKTargetSingleStep and StepOutOfRange inline the same
  *    static helper as TRKTargetCheckStep (the unreachable b/bne pair of the target comes from its constant-folded kind test);
  *    the special-register accessors build a ten-word instruction template on the stack, patch in the register

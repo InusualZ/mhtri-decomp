@@ -8,7 +8,7 @@
  *   btm_chg_all_acl_pkt_types, the last function of the BTE source's btm_acl.c; btm_dev.c's BTM_SecAddDevice follows.
  *   Every .data object is read only by this range's functions; the .data end 0x80613F80 is 8-aligned with no pad, so
  *   that seam is where the readers change, not a pad.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as the matched BTE units (see BTE/l2c_utils.c); btm_bda_to_acl,
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as the matched BTE units (see BTE/l2c_utils.c); btm_bda_to_acl,
  *   btm_set_packet_types, BTM_SetLinkSuperTout, btm_handle_to_acl_index and BTM_GetHCIConnHandle inline into their
  *   callers (`-ipa file`).
  * NAMES. the map's, which are the BTE source's; 0x804819F8 btm_get_acl_disc_reason_code is a GUESS (returns the btm_cb

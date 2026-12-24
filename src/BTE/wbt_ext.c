@@ -4,7 +4,7 @@
  *
  * RANGE. .text 0x8048C1B4-0x8048C294 (1 function, 0xE0 B); no data. Medium confidence: the only function of its family,
  *   between BTE_Init and GAP_Init, with no data on either side.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
  * NAMES. the map's.
  * RESIDUALS. none known; Wii/1.3 schedules the prologue differently.
  * SHAPES. plain C; the handle is `volatile`, which keeps the retail store that clears it before the failure return, and

@@ -7,7 +7,7 @@
  *   follows. The start is pinned by the .data: the last BTE/gki_time.c .data reader is 0x8048ADCC and
  *   btu_hcif_process_event is the first reader of 0x80615140 (no pad beyond 4-byte alignment, so the seam is where the
  *   readers change). Every .data object is read only by this range's functions (the four trace strings).
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
  * NAMES. the map's and the BTE source's. The small per-event handlers (disconnection, authentication, remote name,
  *   encryption, master key, hardware error, role change, mode change, return link keys, PIN and link key requests,
  *   clock offset, QoS violation, eSCO change) are static and inlined into btu_hcif_process_event, as in retail.

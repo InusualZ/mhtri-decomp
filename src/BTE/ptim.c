@@ -3,7 +3,7 @@
  *
  * RANGE. .text 0x8047B130-0x8047B310 (4 functions, 0x1E0 B); no data. Medium: the ptim_* run between
  *   bta_sys_set_trace_level (the last BTE/bta_sys_main.c function) and utl_freebuf; no data on either side pins it.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
  * NAMES. the map's.
  * RESIDUALS. none known.
  * SHAPES. plain C.

@@ -9,7 +9,7 @@
  *   .data strings are read only by bta_dm_pm_cback and bta_dm_pm_set_mode. The .bss object 0x80739438 (0x2E B, read
  *   by bta_dm_enable, the compression callback and this range) is GUESS Broadcom's bta_dm_conn_srvcs, a bta_dm_pm.c
  *   global; BTE/bta_dm_main.c or BTE/bta_dm_act.c would give the same layout.
- * FLAGS. GC/3.0a5.2 + `cflags_nw4r`; BTE/bta_dm_act.c's header has the compiler evidence.
+ * FLAGS. GC/3.0a3 + `cflags_nw4r`; BTE/bta_dm_act.c's header has the compiler evidence.
  * NAMES. Broadcom's bta_dm_pm.c names. GUESS: bta_dm_disable_pm (0x8047DCC4, deregisters from BTM), bta_dm_pm_cback
  *   (0x8047DCDC, the connection-status callback bta_dm_init_pm registers), bta_dm_pm_timer (0x8047E66C, the action of
  *   BTA_DM_PM_TIMER_EVT).

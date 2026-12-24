@@ -6,7 +6,7 @@
  *   sdp_server.c functions sdp_server_handle_client_req..process_service_search_attr_req; sdp_utils.c's
  *   sdpu_find_ccb_by_cid follows. The .data (the two trace format strings) starts after a 4-byte pad beyond 4-byte
  *   alignment (0x806183A4 -> 0x806183A8).
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`), per object in configure.py;
+ * FLAGS. GC/3.0a3 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`), per object in configure.py;
  *   the evidence is in BTE/sdp_utils.c's header. The function starts of this band are packed to 4 bytes.
  * NAMES. the map's, which are the BTE source's.
  * RESIDUALS. string relocations name the compiler's local pool where the map has lbl_ labels.

@@ -6,7 +6,7 @@
  *   l2c_csm.c functions l2c_csm_execute..forward_peer_data; the end is pinned by the .data (forward_peer_data is the
  *   last reader below 0x80616AA8, l2c_link_hci_conn_req the first above). The .data (state switch tables and trace
  *   strings) starts with no pad beyond 4-byte alignment where the readers change.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, per object in configure.py; the evidence is on BTE/l2c_utils.c's FLAGS
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, per object in configure.py; the evidence is on BTE/l2c_utils.c's FLAGS
  *   line. The function starts of this band are packed to 4 bytes.
  * NAMES. the BTE source's. GUESS: tL2C_CCB.sec_pending (+0x37, set by l2cu_allocate_ccb, cleared once the security
  *   check passed and the connect request went out).

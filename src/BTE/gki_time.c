@@ -7,7 +7,7 @@
  *   functions read. Medium end: GKI_init (0x80478D20) opens BTE/gki_ppc.c - Broadcom's gki_time.c ends with the timer
  *   list functions and the OS glue of gki_ppc.c follows; no data on either side.
  * FLAGS. Wii/1.3 with -O4,p: the loop of GKI_update_timer_list is entered over a `nop` that aligns its head, which
- *   Wii/1.3 emits and GC/3.0a5.2 + cflags_nw4r does not (the probe matches 36 of 36 instructions under Wii/1.3, 3 of
+ *   Wii/1.3 emits and GC/3.0a3 + cflags_nw4r does not (the probe matches 36 of 36 instructions under Wii/1.3, 3 of
  *   36 under GC). Every function start of 0x80478790-0x8047ABC4 is 16-aligned (61 of 61), as in BTE/gki_buffer.c
  *   (`cflags_base`); the lib default `cflags_os` packs to 4 bytes, which is why the unit builds with `cflags_base`.
  * NAMES. the map's; GKI_init_timer_list (0x80478A50) is the shared dump's name. GUESS BTA_DisableBluetooth

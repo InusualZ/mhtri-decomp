@@ -7,7 +7,7 @@
  *   +0x88, +0x84), the registrations Broadcom's bta_sys_conn.c opens with, after the two address helpers of BTE/bd.c,
  *   which read no data. Medium end: bta_sys_init opens BTE/bta_sys_main.c, whose .data starts after an 8-byte pad
  *   (0x80612ECB -> 0x80612ED0). Every function reads the control block bta_sys_cb, which BTE/bta_sys_main.c owns.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
  * NAMES. the map's and the BTE source's: bta_sys_rm_register (0x8047AC98, stores +0x80) and bta_sys_compress_register
  *   (0x8047ACA8, stores +0x88); bta_sys_sco_close, bta_sys_idle and bta_sys_busy (0x8047AE50/0x8047AE84/0x8047AEB8)
  *   pass the power manager the BTA_SYS_* status 5, 6 and 7.

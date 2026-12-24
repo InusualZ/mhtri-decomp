@@ -6,7 +6,7 @@
  *   alone between the last btsnd_hcic_* builder and hidd_conn_initiate, no data on either side. The .bss is the HID
  *   device control block (0x148 B, read by the three hidd units); its owner is a GUESS from the BTE source (hidd_api.c
  *   defines it) - any hidd unit gives the same .bss order.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
  *   target under it; under the lib default (Wii/1.3 `cflags_os`) the row matches as well.
  * NAMES. the map's. GUESS hd_cb (hd_cb, the BTE source's name for the HID device control block).
  * RESIDUALS. none.

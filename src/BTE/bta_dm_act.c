@@ -11,7 +11,7 @@
  *   tables bta_service_id_to_uuid_lkup_tbl, bta_service_id_to_btm_srv_id_lkup_tbl (also read by BTA_DmAddDevice) and
  *   bta_security. The .bss object 0x80739288 (0x2D B) is bta_dm_compress_srvcs, read only by bta_dm_enable and the two
  *   compression callbacks. The .sdata2 pair 0x8079D098 is the attribute list bta_dm_find_services copies to its stack.
- * FLAGS. GC/3.0a5.2 + `cflags_nw4r`, as the other BTE units: Wii/1.3 `cflags_os` reschedules BTA_DmSetDeviceName,
+ * FLAGS. GC/3.0a3 + `cflags_nw4r`, as the other BTE units: Wii/1.3 `cflags_os` reschedules BTA_DmSetDeviceName,
  *   BTA_DmSearch and BTA_DmPinReply where GC reproduces them.
  * NAMES. Broadcom's bta_dm_act.c names. GUESS: bta_dm_set_dev_name 0x8047B5D0, bta_dm_set_visibility 0x8047B5D8,
  *   bta_dm_search_cmpl 0x8047C054, bta_dm_disc_result 0x8047C06C, bta_dm_free_sdp_db 0x8047C190, bta_dm_queue_search

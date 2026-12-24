@@ -7,7 +7,7 @@
  *   The .bss is the GAP control block (0x3B0 B, read by GAP_Init and the gap_conn/gap_utils functions, after the BTM
  *   control block and before the HID device one); its owner is a GUESS from the BTE source (gap_api.c defines it) - any
  *   GAP unit gives the same .bss order.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
  *   target under it; under the lib default (Wii/1.3 `cflags_os`) GAP_Init does not match.
  * NAMES. the map's. GUESS gap_cb (gap_cb, the BTE source's name for the GAP control block).
  * RESIDUALS. none.

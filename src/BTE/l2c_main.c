@@ -7,14 +7,13 @@
  *   before 0x80617018, whose readers are the l2cu_* family. The .bss is the L2CAP control block (0x7E8 B, read by every
  *   l2c unit and bta); its owner is a GUESS from the BTE source (l2c_main.c defines it) - any l2c unit gives the same
  *   .bss order.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, per object in configure.py; the evidence is on BTE/l2c_utils.c's FLAGS
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, per object in configure.py; the evidence is on BTE/l2c_utils.c's FLAGS
  *   line. The function starts of this band are packed to 4 bytes.
  * NAMES. the BTE source's (l2cb is the control block). GUESS: BTU_TTYPE_L2CAP_INFO for the timer type 73
  *   l2c_process_timeout ignores.
- * RESIDUALS. process_l2cap_cmd: the constant 0 kept in r31 is materialised a few instructions later than the
+* RESIDUALS. None: under GC/3.0a3 (owner-approved 2026-12-24) the whole object is the target's. Under the earlier
+ *   GC/3.0a5.2 pin: process_l2cap_cmd: the constant 0 kept in r31 is materialised a few instructions later than the
  *   target's.
- *   Under GC/3.0a3 (this unit's flags unchanged) the whole object is the target's: flipcheck READY and main.dol OK,
- *   measured 2026-12-24. The unit stays on GC/3.0a5.2 until the owner rules on the compiler version.
  * SHAPES. plain C.
  */
 
