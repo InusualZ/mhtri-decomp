@@ -1626,7 +1626,7 @@ void lb_box_screen_draw(void)
 
 #include "MSL_C/alloc.h"                    /* memcmp */
 #include "MSL/strlen.h"
-#include "draw_shape.h"                      /* res_file_ctor, res_file_assign */
+#include "draw_shape.h"                      /* res_file_assign, nw4r::g3d::ResFile */
 #include "color_rgba_copy.h"
 #include "mh3_pad.h"                         /* the owner header */
 #include "sound/mhchar.h"                    /* mhchar_reset, mhchar_node_count */
@@ -2047,7 +2047,7 @@ void pl_equip_color_apply(_PLW* self, u32 slot)
 #pragma push
 #pragma opt_lifetimes off
 /* 0x80223318 (0x28C): Creates model `slot` from `file` and maps its dyed, skin and hair materials and its parts. */
-void pl_rig_model_setup(PlSeRig* rig, u32* file, u32 slot, u32 flags)
+void pl_rig_model_setup(PlSeRig* rig, nw4r::g3d::ResFile* file, u32 slot, u32 flags)
 {
     MHchar* model;
     s32 light;
@@ -2389,7 +2389,7 @@ void pl_rig_model_load(PlSeRig* rig, u8 slot)
     arg = pl_equip_file_get(rig->plw->chunk_ofs, slot);
     res_file_handle_copy(&res, &arg);
     file = res;
-    pl_rig_model_setup(rig, &file, slot, pl_rig_model_flags[slot]);
+    pl_rig_model_setup(rig, reinterpret_cast<nw4r::g3d::ResFile*>(&file), slot, pl_rig_model_flags[slot]);
     model = &rig->models_0x004[slot].model;
     if (model->field_0x118 != 0) {
         model->field_0x40 = 0;
@@ -2462,10 +2462,10 @@ static inline void pl_rig_weapon_node_get(nw4r::g3d::ResNode* dst, MHchar* model
 }
 
 /* Points `res` at equipment file `file_id`. */
-static inline void pl_rig_weapon_res_assign(u32* res, PlSeRig* rig, u8 file_id)
+static inline void pl_rig_weapon_res_assign(nw4r::g3d::ResFile* res, PlSeRig* rig, u8 file_id)
 {
     u32 arg = pl_equip_file_get(rig->plw->chunk_ofs, file_id);
-    res_file_assign(res, &arg);
+    res_file_assign(res, *reinterpret_cast<const nw4r::g3d::ResFile*>(&arg));
 }
 
 /* 0x80223EF0 (0x3C8): Loads sub-model `slot` from equipment file `file_id`, picks its attachment kind, hooks its
@@ -2474,7 +2474,7 @@ static inline void pl_rig_weapon_res_assign(u32* res, PlSeRig* rig, u8 file_id)
 #pragma opt_lifetimes off
 void pl_rig_weapon_load(PlSeRig* rig, u8 slot, u8 file_id)
 {
-    u32 res;
+    nw4r::g3d::ResFile res;
     u8 kind;
     MHchar* model;
     s32 light;
@@ -2482,7 +2482,6 @@ void pl_rig_weapon_load(PlSeRig* rig, u8 slot, u8 file_id)
     PlSeAttach* attach;
     u8 i;
 
-    res_file_ctor(&res, 0);
     flags = 0x2C;
     if ((u8)PlayMode_ck() != 4) {
         switch ((u8)GameMode_ck()) {

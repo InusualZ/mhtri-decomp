@@ -159,7 +159,7 @@ extern "C" {
 s32  fn_80093B0C(void);
 void res_file_init(void* self);
 u32  res_file_bind_self(void* self);
-u32  res_file_bind(void* self, s32* value);
+u32  res_file_bind(void* self, nw4r::g3d::ResFile* value);
 u32  isServerSelectState(void);
 bool isReadyCountOne(void);
 }
@@ -373,7 +373,7 @@ extern "C" {
 
 /* Checks the resource file's revision, binds its textures (and those of "shadow_tex.brres") and asserts that every
  * texture was bound. */
-void em_res_file_setup(u32* file) {
+void em_res_file_setup(nw4r::g3d::ResFile* file) {
     u32 bound;
     if (fn_80093B0C() == 0) {
         nw4r::db::Panic("enemy_control.cpp", 810, "NW4R:Failed assertion bRevision");
@@ -383,10 +383,8 @@ void em_res_file_setup(u32* file) {
     if (bound != 1) {
         ResEntry* res = ckResourceName("shadow_tex.brres");
         if (res != 0) {
-            s32 tmp;
-            s32 value;
-            res_file_ctor((u32*)&tmp, (u32)res->data);
-            value = tmp;
+            nw4r::g3d::ResFile shadow(res->data);
+            nw4r::g3d::ResFile value = shadow;
             bound = res_file_bind(file, &value);
         }
     }
@@ -429,8 +427,7 @@ void em_kind_slot_clear_all(void) {
 /* Clears one per-kind slot. */
 void em_kind_slot_clear(u8 index) {
     EmcSlot* slot = &emc_work.slot_0x000[index];
-    s32 tmp;
-    res_file_ctor((u32*)&tmp, 0);
+    nw4r::g3d::ResFile file;
     slot->id = index;
     slot->state = 0;
     slot->kind = 0;
@@ -1122,10 +1119,8 @@ f32 em_size_scale_roll(u16 order, u16 seed) {
 /* Sets up live enemy work `self` for monster `kind`: the kind slot, the area, the defaults, the data, the light and
  * the model. */
 void enemy_work_setup(_ENEMY_WORK* self, u8 kind) {
-    u32 file;
-    u32 tmp;
+    nw4r::g3d::ResFile file;
     u8 slot;
-    res_file_ctor(&file, 0);
     slot = em_kind_slot_find(kind);
     if (slot != 0xFF && self != NULL) {
         EnemyData* data;
@@ -1167,7 +1162,7 @@ void enemy_work_setup(_ENEMY_WORK* self, u8 kind) {
         light = light_em_slot_alloc(self);
         rec = nw_res_entry_get(emc_work.slot_0x000[slot].handle_0x08);
         if (rec != NULL) {
-            res_file_assign(&file, res_file_ctor(&tmp, (u32)rec->data));
+            res_file_assign(&file, nw4r::g3d::ResFile(rec->data));
             mhchar_model_create((MHchar*)self->char_0x024, &file, data->model_flags_0x04 | 0x65, light);
         }
         mhchar_draw_mode_set((MHchar*)self->char_0x024, 2);

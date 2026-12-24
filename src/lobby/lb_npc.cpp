@@ -1372,18 +1372,11 @@ nw4r::g3d::IScnObjCallback::IScnObjCallback()
  */
 namespace s_801FBF78 {
 extern "C" {
-u32* res_file_ctor(u32* dst, u32 file_data);
-u32* res_file_assign(u32* dst, u32* src);
+nw4r::g3d::ResFile* res_file_assign(nw4r::g3d::ResFile* dst, const nw4r::g3d::ResFile& src);
 void mhchar_reset(MHchar* self);
 }
 }
 LbResource* ckResourceName(char* name);
-
-/* Builds the empty resource file handle; expanded into `MHchar::MHchar`, the only constructor of it. */
-inline MHcharResFile::MHcharResFile()
-{
-    s_801FBF78::res_file_ctor((u32*)&handle, 0);
-}
 
 /* 0x801FF984 (0x5C): constructs a model body: its vectors, the resource file and the model resource. */
 MHchar::MHchar() : field_0x114((void*)0)
@@ -1404,17 +1397,14 @@ void lb_npc_char_bind(LbNpcChar* self, _LB_NPC* owner)
 /* 0x801FFA28 - loads the owner's model kind into the body (the model or the village variant) and scales it. */
 void lb_npc_char_load(LbNpcChar* self)
 {
-    u32 res;
+    nw4r::g3d::ResFile res;
     LbNpcModel* model;
     LbResource* file;
 
-    res_file_ctor(&res, 0);
     model = self->owner_0x000->model_0x050;
     file = ckResourceName((char*)npc_model_res_ids[model->model_0x002].b_0x04);
     if (file != 0) {
-        u32 tmp;
-
-        res_file_assign(&res, res_file_ctor(&tmp, (u32)file->payload_0x44));
+        res_file_assign(&res, nw4r::g3d::ResFile(file->payload_0x44));
         switch (model->flag_0x006) {
         case 0:
             mhchar_model_create(&self->body_0x004, &res, 141, 0);
@@ -3302,7 +3292,7 @@ void fn_801FD0F8(void);
 void fn_801FD174(_LB_NPC* self);
 void fn_801FD338(_LB_NPC* self, LbNpcModel* data);
 void em007_npc_model_eft_start(u8 index);
-void mhchar_res_bank_set(s32 a, u8* b, u32* res);
+void mhchar_res_bank_set(s32 a, u8* b, nw4r::g3d::ResFile* res);
 void nw_res_list_load(void* rec);
 void* memset(void* dst, s32 c, u32 n);
 }
@@ -3421,15 +3411,12 @@ void fn_801FCA80(u32 index)
 /* 0x801FCADC - load the `index`-th resource table entry and hand it to effect id 4. */
 void fn_801FCADC(u8* self, u32 index)
 {
-    u32 dst;
+    nw4r::g3d::ResFile dst;
     LbResource* res;
 
-    res_file_ctor(&dst, 0);
     res = ckResourceName((char*)lbl_80582A68[index].b_0x04);
     if (res != 0) {
-        u32 src;
-
-        res_file_assign(&dst, res_file_ctor(&src, (u32)res->payload_0x44));
+        res_file_assign(&dst, nw4r::g3d::ResFile(res->payload_0x44));
         mhchar_res_bank_set(4, self, &dst);
     }
 }

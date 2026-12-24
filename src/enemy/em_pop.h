@@ -11,6 +11,7 @@
 #include "nw4r/math.h"
 #include "pl.h"              /* MHchar, the record's model (rule 1) */
 #include "ef/cp_vector.h"     /* _CP_VECTOR (rule 1) */
+#include "g3d/g3d_resfile.h"  /* nw4r::g3d::ResFile (rule 1) */
 
 struct _g3d_work;
 struct _ENEMY_WORK;
@@ -167,10 +168,10 @@ typedef struct EmPopWork {
     /* +0x000 */ u8 state_0x000;               /* 2: the files are loaded; 3: running */
     /* +0x001 */ u8 pad_0x001[7];
     /* +0x008 */ struct ResEntry* res_0x008;  /* the first population file's resource */
-    /* +0x00C */ u32 res_file_0x00C;           /* its `ResFile` handle */
+    /* +0x00C */ nw4r::g3d::ResFile res_file_0x00C;  /* its file handle */
     /* +0x010 */ u8 pad_0x010[4];
     /* +0x014 */ struct ResEntry* res_0x014; /* the second file's resource */
-    /* +0x018 */ u32 res_file_0x018;           /* its `ResFile` handle */
+    /* +0x018 */ nw4r::g3d::ResFile res_file_0x018;  /* its file handle */
     /* +0x01C */ EmPopRec* recs;      /* 0x11200 B = 128 x 0x224 */
     /* +0x020 */ u32 rec_num;         /* 0x80 */
     /* +0x024 */ EmPopSubRec* subs;   /* 0x10600 B = 128 x 0x20C */

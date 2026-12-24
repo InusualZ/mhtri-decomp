@@ -15,7 +15,7 @@
  *   `anm_obj_chr_node_get_child`, `res_anm_chr_get_name`, `res_anm_chr_ofs_to_ptr`, `res_anm_chr_assign`,
  *   `res_anm_chr_common_assign`, `res_file_bind_self`, `res_file_release`, `res_gen_mode_copy_ctor`,
  *   `res_gen_mode_common_copy_ctor`, `res_mat_pix_copy_ctor`, `res_mat_pix_common_copy_ctor`,
- *   `scn_mdl_vis_access_valid_ck` (the nw4r inline accessors this TU keeps out of line), `MHcharBankFile`;
+ *   `scn_mdl_vis_access_valid_ck` (the nw4r inline accessors this TU keeps out of line);
  *   the bank tables `mhchar_bank*`, `mhchar_world_callback`.
  * FLAGS. `mhchar_model_release` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %).
  * FLAGS. `mhchar_motion_layer_set` takes a scoped `#pragma optimization_level 4` (same size, raises its row).
@@ -29,16 +29,13 @@
  *   the weak table of a class with no key function, g3d/g3d_calcworld_callback.h), then the `g3d_anmchr.h` assert
  *   strings, which follow the tables because `anm_obj_chr_node_get_child` is an `inline` function (playbook 80) whose
  *   weak copy lands after its caller `mhchar_layer_anm_get`, compiled under `#pragma dont_inline on`.
+ * SHAPES. The motion-bank files are `nw4r::g3d::ResFile` arrays: `ResFile`'s only constructor defaults its argument
+ *   (`ResFile(void* = NULL)`), so MWCC builds them through its generated `__defctor__Q34nw4r3g3d7ResFileFv`
+ *   (0x800E3AE8, `li r4,0; b __ct__Q34nw4r3g3d7ResFileFPv`; playbook 408).
  * RESIDUALS.
  *   - `MHcharModel` repeats pl.h's `MHchar` prefix: pl.h's record stops at +0x140 and its embedders pad the
  *     rest, so the full layout cannot move into pl.h without re-cutting every embedder.  Modelling `MHchar` as
  *     a class with a `ResMdl` member (lb_npc's `mhchar_construct`, request lobby-npc#4) waits on that move.
- *   - `__ct__14MHcharBankFileFv` (0x800E3AE8, `li r4,0; b res_file_ctor`) is MWCC's `__defctor` thunk: an array of a
- *     class whose only constructor has a defaulted argument gets `__defctor__<class>Fv`, which tail-calls the
- *     constructor with the default (measured on Wii/1.3).  The banks are `nw4r::g3d::ResFile` arrays and
- *     `res_file_ctor` (draw_shape, 0x80054FE8) is `ResFile::ResFile(void* = NULL)`; the row closes once `ResFile` carries
- *     that constructor and the map rows become `__ct__Q34nw4r3g3d7ResFileFPv` and `__defctor__Q34nw4r3g3d7ResFileFv`
- *     (every `res_file_ctor` caller, 21 files, in one change).  A user constructor (`MHcharBankFile()`) saves `this`.
  *   - `mhchar_mat_hide_set` (99.85): retail keeps the `ResMatMisc` copy's source temporary below the copy on the stack
  *     (0x8 against 0xC); ours has the opposite order.  `mhchar_mdl_prepare` and this function call the compiler's
  *     out-of-line `ResMatMisc`/`ResTexSrt` copy constructors under `#pragma dont_inline on`.
@@ -77,7 +74,7 @@
 #include "hermite_interp.h"
 #include "rotVecZXY.h"
 #include "g3d/CleanUpTracks.h"
-#include "draw_shape.h"            /* res_file_ctor, res_file_assign */
+#include "draw_shape.h"            /* res_file_assign */
 #include "draw_shape/mtx34_copy.h"
 #include "fn_8004CAD8.h"           /* cpSetRotMatrixZXY, subVec3, MTX34::MTX34() */
 #include "vec3_scale.h"
@@ -149,16 +146,10 @@ struct MHcharModel {
     /* +0x160 */ nw4r::g3d::AnmObjChrBlend* blend;
 };
 
-/* A bank's resource file: a `ResFile` handle built empty by `res_file_ctor` (nw4r's `ResFile(void* = NULL)`;
- * the array constructor runs this class's out-of-line copy, 0x800E3AE8).  size: 0x4 */
-struct MHcharBankFile {
-    /* +0x0 */ nw4r::g3d::ResFile file;
-
-    MHcharBankFile() { res_file_ctor((u32*)&file, 0); }
-};
-
 /* The motion banks: per kind, the resource file(s), the motion-to-animation index table and the start of each
- * hundred-group in it (kind 0 the common bank, 1/4 four weapon banks, 2 six banks, 3 one bank). */
+ * hundred-group in it (kind 0 the common bank, 1/4 four weapon banks, 2 six banks, 3 one bank).  The file arrays
+ * are built through MWCC's `__defctor__Q34nw4r3g3d7ResFileFv` (`ResFile`'s only constructor defaults its
+ * argument). */
 extern u16 mhchar_bank0_anm_tbl[400];
 extern u16 mhchar_bank0_start_tbl[10];
 extern u16 mhchar_bank1_anm_tbl[4][300];
@@ -167,12 +158,12 @@ extern u16 mhchar_bank2_anm_tbl[6][150];
 extern u16 mhchar_bank2_start_tbl[6][5];
 extern u16 mhchar_bank3_anm_tbl[160];
 extern u16 mhchar_bank3_start_tbl[5];
-extern MHcharBankFile mhchar_bank1_files[4];
-extern MHcharBankFile mhchar_bank2_files[6];
+extern nw4r::g3d::ResFile mhchar_bank1_files[4];
+extern nw4r::g3d::ResFile mhchar_bank2_files[6];
 
 extern MHcharWorldCallback mhchar_world_callback;
-extern MHcharBankFile mhchar_bank0_file;
-extern MHcharBankFile mhchar_bank3_file;
+extern nw4r::g3d::ResFile mhchar_bank0_file;
+extern nw4r::g3d::ResFile mhchar_bank3_file;
 
 /* The address of a handle word returned by value: the word lives in a temporary for the call it is passed to,
  * where retail copies the returned handle out of line. */
@@ -1020,7 +1011,7 @@ extern "C" void mhchar_model_create(MHchar* chr, nw4r::g3d::ResFile* file, u32 f
     nw4r::g3d::ResAnmChr anm;
     res_anm_chr_ctor(&anm, 0);
 
-    res_file_assign((u32*)&self->file, (u32*)file);
+    res_file_assign(&self->file, *file);
     res_file_init(&self->file);
     res_file_bind_self(&self->file);
     res_mdl_copy_ctor((struct ResHandle*)&self->mdl, res_handle_temp(res_file_get_res_mdl(&self->file, 0)));
@@ -1589,23 +1580,23 @@ extern "C" void mhchar_res_bank_set(s32 kind, s32 index, nw4r::g3d::ResFile* fil
         group = 0;
         switch (kind) {
         case 0:
-            res_file_assign((u32*)&mhchar_bank0_file, (u32*)file);
+            res_file_assign(&mhchar_bank0_file, *file);
             tbl = mhchar_bank0_anm_tbl;
             size = 400;
             break;
         case 1:
         case 4:
-            res_file_assign((u32*)&mhchar_bank1_files[index], (u32*)file);
+            res_file_assign(&mhchar_bank1_files[index], *file);
             tbl = mhchar_bank1_anm_tbl[index];
             size = 300;
             break;
         case 2:
-            res_file_assign((u32*)&mhchar_bank2_files[index], (u32*)file);
+            res_file_assign(&mhchar_bank2_files[index], *file);
             tbl = mhchar_bank2_anm_tbl[index];
             size = 150;
             break;
         case 3:
-            res_file_assign((u32*)&mhchar_bank3_file, (u32*)file);
+            res_file_assign(&mhchar_bank3_file, *file);
             tbl = mhchar_bank3_anm_tbl;
             size = 160;
             break;
@@ -1649,11 +1640,11 @@ extern "C" u32 mhchar_bank_anm_chr_get(nw4r::g3d::ResAnmChr* out, s32 kind, s32 
         u16 no = motion % 1000;
         if (motion < 1000) {
             u32 entry = res_file_get_res_anm_chr(
-                &mhchar_bank0_file.file, mhchar_bank0_anm_tbl[no % 100 + mhchar_bank0_start_tbl[no / 100]]);
+                &mhchar_bank0_file, mhchar_bank0_anm_tbl[no % 100 + mhchar_bank0_start_tbl[no / 100]]);
             res_anm_chr_assign(out, &entry);
         } else {
             u32 entry = res_file_get_res_anm_chr(
-                &mhchar_bank1_files[index].file,
+                &mhchar_bank1_files[index],
                 mhchar_bank1_anm_tbl[index][no % 100 + mhchar_bank1_start_tbl[index][no / 100]]);
             res_anm_chr_assign(out, &entry);
         }
@@ -1661,14 +1652,14 @@ extern "C" u32 mhchar_bank_anm_chr_get(nw4r::g3d::ResAnmChr* out, s32 kind, s32 
     }
     case 2: {
         u32 entry = res_file_get_res_anm_chr(
-            &mhchar_bank2_files[index].file,
+            &mhchar_bank2_files[index],
             mhchar_bank2_anm_tbl[index][motion % 100 + mhchar_bank2_start_tbl[index][motion / 100]]);
         res_anm_chr_assign(out, &entry);
         break;
     }
     case 3: {
         u32 entry = res_file_get_res_anm_chr(
-            &mhchar_bank3_file.file, mhchar_bank3_anm_tbl[motion % 100 + mhchar_bank3_start_tbl[motion / 100]]);
+            &mhchar_bank3_file, mhchar_bank3_anm_tbl[motion % 100 + mhchar_bank3_start_tbl[motion / 100]]);
         res_anm_chr_assign(out, &entry);
         break;
     }
@@ -1756,7 +1747,7 @@ u16 mhchar_bank2_start_tbl[6][5];
 u16 mhchar_bank3_anm_tbl[160];
 u16 mhchar_bank3_start_tbl[5];
 MHcharWorldCallback mhchar_world_callback;
-MHcharBankFile mhchar_bank0_file;
-MHcharBankFile mhchar_bank1_files[4];
-MHcharBankFile mhchar_bank2_files[6];
-MHcharBankFile mhchar_bank3_file;
+nw4r::g3d::ResFile mhchar_bank0_file;
+nw4r::g3d::ResFile mhchar_bank1_files[4];
+nw4r::g3d::ResFile mhchar_bank2_files[6];
+nw4r::g3d::ResFile mhchar_bank3_file;

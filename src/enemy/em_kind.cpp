@@ -25,6 +25,8 @@
  *   registry names land in the map.
  *   `em_snd_proc_tbl` (.bss 0x806A7734) is not this unit's: it sits after `enemy/enemy_control.cpp`'s `.bss` and
  *   `em_common.cpp`'s `em_hook_get` reads it too.
+ * SHAPES. fn_80140CA0 passes the `ResFile` and the file's first model word as temporaries (`res_mdl_copy_ctor` takes
+ *   the source by reference): a named model word would sit above the file temporary (playbook 389).
  * SHAPES. em_prog_partner_cond_ck keeps the case 8 partner pointer at function scope. The two
  *   motion checks share ainpc_w in r29. A case-local pointer uses r28 instead.
  * SHAPES. `fn_8013C7E0` case 2 stores the `em_area_next` answer to the field and reads `current` back from it.
@@ -70,6 +72,7 @@
 #include "enemy/ENEMY_WORK.h"
 #include "nw4r/math.h"
 #include "fn_8004CAD8.h"
+#include "draw_shape.h" /* res_file_assign, nw4r::g3d::ResFile (rule 2: the owner's header) */
 #include "stage/stg_w.h"
 #include "enemy/fn_80138074.h"
 #include "unsplit/enemy.h"
@@ -337,9 +340,7 @@ void em_res_file_setup(void* str);   /* owner: `enemy/enemy_control.cpp`'s range
 void fn_800FA9B8(u8* rec, u8 id);
 
 /* the shared layers the range's helpers call */
-void* res_file_ctor(void* out, u32 a);
-void res_file_assign(void* dst, void* src);
-void res_mdl_copy_ctor(void* a, void* b);
+void res_mdl_copy_ctor(nw4r::g3d::ResMdl* dst, const s32& src);
 s32 nw_res_entry_add(char* name, u32 data);
 void* nw_res_entry_get(s32 handle);
 s32 res_mem_index_get(char* name);
@@ -2953,12 +2954,8 @@ struct EnemyData* enemy_data_by_team_get(u8 id, u8 kind) {
 /* The enemy file loader. */
 void fn_80140CA0(char* name, u32 data, u32 size, u32* ctx) {
     EmcWork* work = (EmcWork*)&emc_work[*ctx * 0x18];
-    u32 h1;
-
-    res_file_ctor(&h1, 0);
+    nw4r::g3d::ResFile h1;
     nw4r::g3d::ResMdl h2((void*)0);
-    u32 tmp;
-    u32 res;
     EmFileRow row;
     u8* rec;
 
@@ -2975,10 +2972,9 @@ void fn_80140CA0(char* name, u32 data, u32 size, u32* ctx) {
     if (rec == NULL) {
         return;
     }
-    res_file_assign(&h1, res_file_ctor(&tmp, ((struct EmHandleRec*)(rec))->field_0x44));
+    res_file_assign(&h1, nw4r::g3d::ResFile((void*)((struct EmHandleRec*)rec)->field_0x44));
     em_res_file_setup(&h1);
-    res = res_file_get_res_mdl(&h1, 0);
-    res_mdl_copy_ctor(&h2, &res);
+    res_mdl_copy_ctor(&h2, res_file_get_res_mdl(&h1, 0));
     mhchar_mdl_prepare(&h2);
     nw_res_em_mdl_handle_set(work);
 }
@@ -3004,15 +3000,13 @@ s32 fn_80140E48(char* name, u32 size, u8 flag) {
 
 void fn_80140EE8(char* name, u32 data, u32 size, u32* ctx) {
     EmcWork* work = (EmcWork*)&emc_work[*ctx * 0x18];
-    u32 h1;
-    u32 tmp;
+    nw4r::g3d::ResFile h1;
 
-    res_file_ctor(&h1, 0);
     work->handle_0x10 = nw_res_entry_add(name, data);
     if (work->handle_0x10 != -1) {
         u8* rec = (u8*)nw_res_entry_get(work->handle_0x10);
         if (rec != NULL) {
-            res_file_assign(&h1, res_file_ctor(&tmp, ((struct EmHandleRec*)(rec))->field_0x44));
+            res_file_assign(&h1, nw4r::g3d::ResFile((void*)((struct EmHandleRec*)rec)->field_0x44));
             em_res_file_setup(&h1);
             mhchar_res_bank_set(2, work->field_0x00, &h1);
             nw_res_em_mot_handle_set(work);

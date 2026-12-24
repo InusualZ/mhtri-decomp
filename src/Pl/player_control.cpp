@@ -874,20 +874,18 @@ void parts_mdl_release_all(_PLW* plw) {
 
 /* 0x8026880C - the resource file of one player's part model. */
 u32 pl_equip_file_get(s32 player, u8 part) {
-    u32 file;
-    u32 tmp;
+    nw4r::g3d::ResFile file;
     ResEntry* entry;
 
-    res_file_ctor(&file, 0);
     if (pl_global == NULL) {
-        return file;
+        return (u32)file.mpData;
     }
     entry = nw_res_entry_get(pl_global->table[player].res_entry[part]);
     if (entry == NULL) {
-        return file;
+        return (u32)file.mpData;
     }
-    res_file_assign(&file, res_file_ctor(&tmp, (u32)entry->data));
-    return file;
+    res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
+    return (u32)file.mpData;
 }
 
 /* 0x802688B0 (0x588): binds a part's read file to the player's model: the old model goes, the file moves into the

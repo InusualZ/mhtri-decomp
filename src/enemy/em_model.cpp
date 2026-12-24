@@ -977,8 +977,7 @@ void em_pop_res_loaded(char* name, void* data /* untyped: byte range - the loade
         nwAddResource(name, data);
         work->res_0x008 = ckResourceName(name);
         if (work->res_0x008 != NULL) {
-            u32 file;
-            res_file_assign(&work->res_file_0x00C, res_file_ctor(&file, (u32)work->res_0x008->data));
+            res_file_assign(&work->res_file_0x00C, nw4r::g3d::ResFile(work->res_0x008->data));
         }
         work->state_0x000 = 2;
         return;
@@ -986,8 +985,7 @@ void em_pop_res_loaded(char* name, void* data /* untyped: byte range - the loade
     nwAddResource(name, data);
     work->res_0x014 = ckResourceName(name);
     if (work->res_0x014 != NULL) {
-        u32 file;
-        res_file_assign(&work->res_file_0x018, res_file_ctor(&file, (u32)work->res_0x014->data));
+        res_file_assign(&work->res_file_0x018, nw4r::g3d::ResFile(work->res_0x014->data));
     }
 }
 

@@ -1,5 +1,4 @@
 size_bytes,unit,function,match_percent,address
-8,sound/mhchar,__ct__14MHcharBankFileFv,0,0x800E3AE8
 40,ai/ai_npc,fn_802D6690,99.0,0x802D6690
 52,menu/menu_plsearch,resetPatTermsState,83.8461,0x80450FF0
 56,g3d/g3d_anmscn,light_setting_get_light_set,91.7857,0x8006522C

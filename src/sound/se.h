@@ -12,7 +12,7 @@
 
 #include "types.h"
 #include "nw4r/math.h"
-#include "draw_shape.h"   /* `res_file_ctor`, owned by draw_shape.cpp (rule 2) */
+#include "draw_shape.h"   /* `res_file_assign` and the `ResFile` handle, owned by draw_shape.cpp (rule 2) */
 
 /* One of the 32 sound-slot records the SE work object carries at +0x3C.
  * size: 0x50 */

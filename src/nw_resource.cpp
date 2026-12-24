@@ -89,7 +89,7 @@
 #include "nw_res_stage_free.h"
 #include "ef/load_file_req.h"
 #include "ef/get_move_work_adrs.h"
-#include "draw_shape.h" /* res_file_ctor, res_file_assign */
+#include "draw_shape.h" /* res_file_assign, nw4r::g3d::ResFile */
 #include "sound/mhchar_res_bank_set.h"
 #include "Pl/fn_802693C4.h" /* Get_pl_type and the weapon-parts refresh */
 #include "Pl/pl_res_buffer_get.h"
@@ -1643,8 +1643,7 @@ struct NwResPlLoadWork {
  * refreshes the weapon parts. */
 /* untyped: byte range - the file image the read delivered */
 void nw_res_pl_file_loaded(char* name, void* data, s32 size, NwResPlLoadWork** ctx) {
-    u32 file;
-    res_file_ctor(&file, 0);
+    nw4r::g3d::ResFile file;
     NwResPlLoadWork* pl = *ctx;
     nwAddResource(name, data);
     if (pl == NULL) {
@@ -1652,8 +1651,7 @@ void nw_res_pl_file_loaded(char* name, void* data, s32 size, NwResPlLoadWork** c
     }
     ResEntry* e = ckResourceName(name);
     if (e != NULL) {
-        u32 tmp;
-        res_file_assign(&file, res_file_ctor(&tmp, (u32)e->data));
+        res_file_assign(&file, nw4r::g3d::ResFile(e->data));
         mhchar_res_bank_set(1, pl->player, &file);
         pl->loaded = 1;
         pl->plType = Get_pl_type((_EQUIP*)pl->equipA, (_EQUIP*)pl->equipB);

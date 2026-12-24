@@ -37,6 +37,11 @@
  *   where retail has them in r30/r31), `drawshape_tev_stages_set` (99.4 %: the stage pointer and the counter swap
  *   r29/r30), `drawshape_gx_begin_setup`
  *   (99.8 %: r30/r31 swap between the work base and the copied matrix pointer).
+ * SHAPES. The handle constructor at 0x80054FE8 is `nw4r::g3d::ResFile::ResFile(void*)`.  The loaders declare the file,
+ *   texture and palette handles in that order where the file is first built and pass each looked-up handle as a
+ *   temporary (`res_file_assign(&file, ResFile(entry->data))`, `res_tex_assign(&tex, file.GetResTex(name))`): MWCC
+ *   gives every temporary a stack slot below all named locals, so a named lookup word would sit above the file
+ *   temporary, where retail has it below (playbook 389).
  * SHAPES. drawshape_exec scopes each vertex count to its loop, giving the first pointer r26 and count r25.
  * SHAPES. The four atlas cell getters write their corners through the `atlas_cell_uv_set`/`_set_below` inlines (the argument
  *   temporaries give retail's r6/r7); `atlas_cell28_uv_get` shifts the row with `(u32)value >> 3` (retail's logical `srwi`;
@@ -166,9 +171,6 @@ static inline nw4r::g3d::ResTex* tex_of(u32* handle) {
 static inline nw4r::g3d::ResPltt* pltt_of(u32* handle) {
     return reinterpret_cast<nw4r::g3d::ResPltt*>(handle);
 }
-static inline const nw4r::g3d::ResFile* file_of(u32* handle) {
-    return reinterpret_cast<const nw4r::g3d::ResFile*>(handle);
-}
 static inline DrawShapeMtxPtr mtx_of(MTX34* m) {
     return (DrawShapeMtxPtr)mtx34_get_ptr(m);
 }
@@ -201,8 +203,8 @@ void res_tex_word_copy(u32* dst, const u32* src);
 void res_tex_word_set(u32* dst, u32 value);
 void res_pltt_word_set(u32* dst, u32 value);
 void res_pltt_word_copy(u32* dst, const u32* src);
-void res_file_word_copy(u32* dst, u32* src);
-void res_file_word_set(u32* dst, u32 value);
+void res_file_word_copy(nw4r::g3d::ResFile* dst, const nw4r::g3d::ResFile* src);
+void res_file_word_set(nw4r::g3d::ResFile* dst, void* value); /* untyped: caller-owned byte range - the file's bytes */
 /* untyped: byte range - the loaded file image */
 void cockpit_tex_load_cb(char* name, void* data);
 /* untyped: byte range - the loaded file image */
@@ -298,8 +300,8 @@ extern "C" void draw_shape_tex_slots_clear(u32 first, u32 last) {
 }
 
 /* 0x80052B84 (0x30): copies one texture handle over another and returns the destination. */
-extern "C" u32* res_tex_assign(u32* dst, const u32* src) {
-    res_tex_word_copy(dst, src);
+extern "C" u32* res_tex_assign(u32* dst, const u32& src) {
+    res_tex_word_copy(dst, &src);
     return dst;
 }
 
@@ -720,8 +722,8 @@ extern "C" void drawshape_tex_wrap_select(u16 id) {
 }
 
 /* 0x80053A90 (0x30): copies one palette handle over another and returns the destination. */
-extern "C" u32* res_pltt_assign(u32* dst, const u32* src) {
-    res_pltt_word_copy(dst, src);
+extern "C" u32* res_pltt_assign(u32* dst, const u32& src) {
+    res_pltt_word_copy(dst, &src);
     return dst;
 }
 
@@ -737,8 +739,8 @@ void drawshape_set_texture_array(u16 id, const _mh_tex_uv_* uvs) {
 
     drawshape_tex_wrap_select(id);
     drawshape_work.flags |= 0x40000;
-    res_tex_assign(&drawshape_work.tex, (const u32*)res_tex_ctor(&tex, drawshape_work.slot_tex[id]));
-    res_pltt_assign(&drawshape_work.pltt, (const u32*)res_pltt_ctor(&pltt, drawshape_work.slot_pltt[id]));
+    res_tex_assign(&drawshape_work.tex, *(const u32*)res_tex_ctor(&tex, drawshape_work.slot_tex[id]));
+    res_pltt_assign(&drawshape_work.pltt, *(const u32*)res_pltt_ctor(&pltt, drawshape_work.slot_pltt[id]));
     drawshape_work.uvs = uvs;
 }
 
@@ -748,8 +750,8 @@ void drawshape_set_texture_rect(u16 id, const _mh_tex_uv_* uv0, const _mh_tex_uv
     u32 pltt;
 
     drawshape_tex_wrap_select(id);
-    res_tex_assign(&drawshape_work.tex, (const u32*)res_tex_ctor(&tex, drawshape_work.slot_tex[id]));
-    res_pltt_assign(&drawshape_work.pltt, (const u32*)res_pltt_ctor(&pltt, drawshape_work.slot_pltt[id]));
+    res_tex_assign(&drawshape_work.tex, *(const u32*)res_tex_ctor(&tex, drawshape_work.slot_tex[id]));
+    res_pltt_assign(&drawshape_work.pltt, *(const u32*)res_pltt_ctor(&pltt, drawshape_work.slot_pltt[id]));
     f32 su = 1.0f / tex_of(&drawshape_work.tex)->GetWidth();
     f32 sv = 1.0f / tex_of(&drawshape_work.tex)->GetHeight();
     drawshape_work.rect_uvs[0][0] = drawshape_work.rect_uvs[3][0] = uv0->u * su;
@@ -771,8 +773,8 @@ extern "C" void drawshape_set_texture_array_f32(u16 id, const f32* uvs) {
     u32 pltt;
 
     drawshape_tex_wrap_select(id);
-    res_tex_assign(&drawshape_work.tex, (const u32*)res_tex_ctor(&tex, drawshape_work.slot_tex[id]));
-    res_pltt_assign(&drawshape_work.pltt, (const u32*)res_pltt_ctor(&pltt, drawshape_work.slot_pltt[id]));
+    res_tex_assign(&drawshape_work.tex, *(const u32*)res_tex_ctor(&tex, drawshape_work.slot_tex[id]));
+    res_pltt_assign(&drawshape_work.pltt, *(const u32*)res_pltt_ctor(&pltt, drawshape_work.slot_pltt[id]));
     drawshape_work.uvs = uvs;
 }
 
@@ -1122,12 +1124,6 @@ extern "C" void drawshape_tex_obj_get(u16 id, GXTexObj** out_tex, GXTlutObj** ou
 void itemicon_tex_load(void) {
     char path[128];
     EftResFile* desc = itemicon_file;
-    u32 file;
-    u32 tex;
-    u32 pltt;
-    u32 file_tmp;
-    u32 tex_tmp;
-    u32 pltt_tmp;
     u32 buf;
     u32 i;
 
@@ -1140,22 +1136,23 @@ void itemicon_tex_load(void) {
     set_arena_idx(0);
     if (buf != 0) {
         if (load_file(path, buf, desc->size_0x00) != 0) {
-            res_file_ctor(&file, 0);
+            nw4r::g3d::ResFile file;
+            u32 tex;
+            u32 pltt;
+
             res_tex_ctor(&tex, 0);
             res_pltt_ctor(&pltt, 0);
             nwAddResource(desc->name_0x04, (void*)buf);
             ResEntry* entry = ckResourceName(desc->name_0x04);
             if (entry != NULL) {
-                res_file_assign(&file, res_file_ctor(&file_tmp, (u32)entry->data));
+                res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
                 for (i = 0; i <= 2; i++) {
                     if (itemicon_tex_name_tbl[i] == NULL) {
                         break;
                     }
-                    tex_tmp = file_of(&file)->GetResTex(itemicon_tex_name_tbl[i]);
-                    res_tex_assign(&tex, &tex_tmp);
+                    res_tex_assign(&tex, file.GetResTex(itemicon_tex_name_tbl[i]));
                     if (tex_of(&tex)->IsCIFmt()) {
-                        pltt_tmp = file_of(&file)->GetResPltt(itemicon_tex_name_tbl[i]);
-                        res_pltt_assign(&pltt, &pltt_tmp);
+                        res_pltt_assign(&pltt, file.GetResPltt(itemicon_tex_name_tbl[i]));
                     }
                     draw_shape_tex_slot_set(&tex, &pltt, i, 0);
                 }
@@ -1169,40 +1166,35 @@ void itemicon_tex_load(void) {
 }
 
 /* 0x80054FAC (0x30): copies one file handle over another and returns the destination. */
-extern "C" u32* res_file_assign(u32* dst, u32* src) {
-    res_file_word_copy(dst, src);
+extern "C" nw4r::g3d::ResFile* res_file_assign(nw4r::g3d::ResFile* dst, const nw4r::g3d::ResFile& src) {
+    res_file_word_copy(dst, &src);
     return dst;
 }
 
 /* 0x80054FDC (0xC) */
-extern "C" void res_file_word_copy(u32* dst, u32* src) {
-    *dst = *src;
+extern "C" void res_file_word_copy(nw4r::g3d::ResFile* dst, const nw4r::g3d::ResFile* src) {
+    dst->mpData = src->mpData;
 }
 
 /* 0x80054FE8 (0x64): builds a file handle from a 32-byte-aligned file address. */
-extern "C" u32* res_file_ctor(u32* dst, u32 file_data) {
-    res_file_word_set(dst, file_data);
-    if (file_data & 0x1F) {
+/* untyped: caller-owned byte range - the resource file's bytes */
+nw4r::g3d::ResFile::ResFile(void* p) {
+    res_file_word_set(this, p);
+    if ((u32)p & 0x1F) {
         nw4r::db::Panic("g3d_resfile_ac.h", 60, "NW4R:Failed assertion !((u32)p & 0x1f)");
     }
-    return dst;
 }
 
 /* 0x8005504C (0x8) */
-extern "C" void res_file_word_set(u32* dst, u32 value) {
-    *dst = value;
+/* untyped: caller-owned byte range - the file's bytes */
+extern "C" void res_file_word_set(nw4r::g3d::ResFile* dst, void* value) {
+    dst->mpData = value;
 }
 
 /* 0x80055054 (0x1B0): loads the frame texture pack into slots 3..6. */
 void gpframe_tex_load(void) {
     char path[128];
     EftResFile* desc = gpframe_file;
-    u32 file;
-    u32 tex;
-    u32 pltt;
-    u32 file_tmp;
-    u32 tex_tmp;
-    u32 pltt_tmp;
     u32 buf;
     ResEntry* entry;
     u32 slot;
@@ -1217,23 +1209,24 @@ void gpframe_tex_load(void) {
     set_arena_idx(0);
     if (buf != 0) {
         if (load_file(path, buf, desc->size_0x00) != 0) {
-            res_file_ctor(&file, 0);
+            nw4r::g3d::ResFile file;
+            u32 tex;
+            u32 pltt;
+
             res_tex_ctor(&tex, 0);
             res_pltt_ctor(&pltt, 0);
             nwAddResource(desc->name_0x04, (void*)buf);
             entry = ckResourceName(desc->name_0x04);
             if (entry != NULL) {
-                res_file_assign(&file, res_file_ctor(&file_tmp, (u32)entry->data));
+                res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
                 for (i = 0; i <= 3; i++) {
                     slot = i + 3;
                     if (gpframe_tex_name_tbl[i] == NULL) {
                         break;
                     }
-                    tex_tmp = file_of(&file)->GetResTex(gpframe_tex_name_tbl[i]);
-                    res_tex_assign(&tex, &tex_tmp);
+                    res_tex_assign(&tex, file.GetResTex(gpframe_tex_name_tbl[i]));
                     if (tex_of(&tex)->IsCIFmt()) {
-                        pltt_tmp = file_of(&file)->GetResPltt(gpframe_tex_name_tbl[i]);
-                        res_pltt_assign(&pltt, &pltt_tmp);
+                        res_pltt_assign(&pltt, file.GetResPltt(gpframe_tex_name_tbl[i]));
                     }
                     draw_shape_tex_slot_set(&tex, &pltt, slot, 0);
                 }
@@ -1250,12 +1243,6 @@ void gpframe_tex_load(void) {
 void menu_tex_load(void) {
     char path[128];
     EftResFile* desc = menu_file;
-    u32 file;
-    u32 tex;
-    u32 pltt;
-    u32 file_tmp;
-    u32 tex_tmp;
-    u32 pltt_tmp;
     u32 buf;
     ResEntry* entry;
     u32 slot;
@@ -1270,23 +1257,24 @@ void menu_tex_load(void) {
     set_arena_idx(0);
     if (buf != 0) {
         if (load_file(path, buf, desc->size_0x00) != 0) {
-            res_file_ctor(&file, 0);
+            nw4r::g3d::ResFile file;
+            u32 tex;
+            u32 pltt;
+
             res_tex_ctor(&tex, 0);
             res_pltt_ctor(&pltt, 0);
             nwAddResource(desc->name_0x04, (void*)buf);
             entry = ckResourceName(desc->name_0x04);
             if (entry != NULL) {
-                res_file_assign(&file, res_file_ctor(&file_tmp, (u32)entry->data));
+                res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
                 for (i = 0; i <= 5; i++) {
                     slot = i + 7;
                     if (menu_tex_name_tbl[i] == NULL) {
                         break;
                     }
-                    tex_tmp = file_of(&file)->GetResTex(menu_tex_name_tbl[i]);
-                    res_tex_assign(&tex, &tex_tmp);
+                    res_tex_assign(&tex, file.GetResTex(menu_tex_name_tbl[i]));
                     if (tex_of(&tex)->IsCIFmt()) {
-                        pltt_tmp = file_of(&file)->GetResPltt(menu_tex_name_tbl[i]);
-                        res_pltt_assign(&pltt, &pltt_tmp);
+                        res_pltt_assign(&pltt, file.GetResPltt(menu_tex_name_tbl[i]));
                     }
                     draw_shape_tex_slot_set(&tex, &pltt, slot, 0);
                 }
@@ -1343,17 +1331,13 @@ extern "C" void draw_shape_stage_load(u8 stage) {
 /* untyped: byte range - the loaded file image */
 extern "C" void cockpit_tex_load_cb(char* name, void* data) {
     u32 slot;
-    u32 file;
+    nw4r::g3d::ResFile file;
     u32 tex;
     u32 pltt;
-    u32 file_tmp;
-    u32 tex_tmp;
-    u32 pltt_tmp;
     char** names;
     u32 i;
     ResEntry* entry;
 
-    res_file_ctor(&file, 0);
     res_tex_ctor(&tex, 0);
     res_pltt_ctor(&pltt, 0);
     if (screen_split_mode_ck()) {
@@ -1364,17 +1348,15 @@ extern "C" void cockpit_tex_load_cb(char* name, void* data) {
     nwAddResource(name, data);
     entry = ckResourceName(name);
     if (entry != NULL) {
-        res_file_assign(&file, res_file_ctor(&file_tmp, (u32)entry->data));
+        res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
         for (i = 0; i <= 5; i++) {
             slot = i + 13;
             if (names[i] == NULL) {
                 break;
             }
-            tex_tmp = file_of(&file)->GetResTex(names[i]);
-            res_tex_assign(&tex, &tex_tmp);
+            res_tex_assign(&tex, file.GetResTex(names[i]));
             if (tex_of(&tex)->IsCIFmt()) {
-                pltt_tmp = file_of(&file)->GetResPltt(names[i]);
-                res_pltt_assign(&pltt, &pltt_tmp);
+                res_pltt_assign(&pltt, file.GetResPltt(names[i]));
             }
             draw_shape_tex_slot_set(&tex, &pltt, slot, 0);
         }
@@ -1386,25 +1368,19 @@ extern "C" void cockpit_tex_load_cb(char* name, void* data) {
 /* 0x80055674 (0xFC): the map texture's load callback: fills slot 19 with the file's first texture. */
 /* untyped: byte range - the loaded file image */
 extern "C" void map_tex_load_cb(char* name, void* data) {
-    u32 file;
+    nw4r::g3d::ResFile file;
     u32 tex;
     u32 pltt;
-    u32 file_tmp;
-    u32 tex_tmp;
-    u32 pltt_tmp;
 
-    res_file_ctor(&file, 0);
     res_tex_ctor(&tex, 0);
     res_pltt_ctor(&pltt, 0);
     nwAddResource(name, data);
     ResEntry* entry = ckResourceName(name);
     if (entry != NULL) {
-        res_file_assign(&file, res_file_ctor(&file_tmp, (u32)entry->data));
-        tex_tmp = res_file_tex_by_index(&file, 0);
-        res_tex_assign(&tex, &tex_tmp);
+        res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
+        res_tex_assign(&tex, res_file_tex_by_index(&file, 0));
         if (tex_of(&tex)->IsCIFmt()) {
-            pltt_tmp = res_file_pltt_by_index(&file, 0);
-            res_pltt_assign(&pltt, &pltt_tmp);
+            res_pltt_assign(&pltt, res_file_pltt_by_index(&file, 0));
         }
         draw_shape_tex_slot_set(&tex, &pltt, 19, 0);
         return;
@@ -1447,25 +1423,19 @@ extern "C" void quest_fin_tex_load(u8 kind) {
 /* 0x80055838 (0xFC): the quest-finish texture's load callback: fills slot 20 with the file's first texture. */
 /* untyped: byte range - the loaded file image */
 extern "C" void quest_fin_tex_load_cb(char* name, void* data) {
-    u32 file;
+    nw4r::g3d::ResFile file;
     u32 tex;
     u32 pltt;
-    u32 file_tmp;
-    u32 tex_tmp;
-    u32 pltt_tmp;
 
-    res_file_ctor(&file, 0);
     res_tex_ctor(&tex, 0);
     res_pltt_ctor(&pltt, 0);
     nwAddResource(name, data);
     ResEntry* entry = ckResourceName(name);
     if (entry != NULL) {
-        res_file_assign(&file, res_file_ctor(&file_tmp, (u32)entry->data));
-        tex_tmp = res_file_tex_by_index(&file, 0);
-        res_tex_assign(&tex, &tex_tmp);
+        res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
+        res_tex_assign(&tex, res_file_tex_by_index(&file, 0));
         if (tex_of(&tex)->IsCIFmt()) {
-            pltt_tmp = res_file_pltt_by_index(&file, 0);
-            res_pltt_assign(&pltt, &pltt_tmp);
+            res_pltt_assign(&pltt, res_file_pltt_by_index(&file, 0));
         }
         draw_shape_tex_slot_set(&tex, &pltt, 20, 0);
         return;
@@ -1477,12 +1447,6 @@ extern "C" void quest_fin_tex_load_cb(char* name, void* data) {
 void village_tex_load(void) {
     char path[128];
     EftResFile* desc = village_file;
-    u32 file;
-    u32 tex;
-    u32 pltt;
-    u32 file_tmp;
-    u32 tex_tmp;
-    u32 pltt_tmp;
     u32 buf;
     ResEntry* entry;
     u32 slot;
@@ -1492,23 +1456,24 @@ void village_tex_load(void) {
     cnvt_eur_fname(path, desc->name_0x04);
     if (buf != 0) {
         if (load_file(path, buf, desc->size_0x00) != 0) {
-            res_file_ctor(&file, 0);
+            nw4r::g3d::ResFile file;
+            u32 tex;
+            u32 pltt;
+
             res_tex_ctor(&tex, 0);
             res_pltt_ctor(&pltt, 0);
             nwAddResource(desc->name_0x04, (void*)buf);
             entry = ckResourceName(desc->name_0x04);
             if (entry != NULL) {
-                res_file_assign(&file, res_file_ctor(&file_tmp, (u32)entry->data));
+                res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
                 for (i = 0; i <= 6; i++) {
                     slot = i + 26;
                     if (village_tex_name_tbl[i] == NULL) {
                         break;
                     }
-                    tex_tmp = file_of(&file)->GetResTex(village_tex_name_tbl[i]);
-                    res_tex_assign(&tex, &tex_tmp);
+                    res_tex_assign(&tex, file.GetResTex(village_tex_name_tbl[i]));
                     if (tex_of(&tex)->IsCIFmt()) {
-                        pltt_tmp = file_of(&file)->GetResPltt(village_tex_name_tbl[i]);
-                        res_pltt_assign(&pltt, &pltt_tmp);
+                        res_pltt_assign(&pltt, file.GetResPltt(village_tex_name_tbl[i]));
                     }
                     draw_shape_tex_slot_set(&tex, &pltt, slot, 0);
                 }
@@ -1525,12 +1490,6 @@ void village_tex_load(void) {
 extern "C" void reward_tex_load(void) {
     char path[128];
     EftResFile* desc = reward_file;
-    u32 file;
-    u32 tex;
-    u32 pltt;
-    u32 file_tmp;
-    u32 tex_tmp;
-    u32 pltt_tmp;
     u32 i;
 
     cnvt_eur_fname(path, desc->name_0x04);
@@ -1538,23 +1497,24 @@ extern "C" void reward_tex_load(void) {
     if (slot >= 0) {
         void* buf = getResMemAdrs(slot);
         if (load_file(path, (u32)buf, desc->size_0x00) != 0) {
-            res_file_ctor(&file, 0);
+            nw4r::g3d::ResFile file;
+            u32 tex;
+            u32 pltt;
+
             res_tex_ctor(&tex, 0);
             res_pltt_ctor(&pltt, 0);
             nwAddResource(desc->name_0x04, buf);
             ResEntry* entry = ckResourceName(desc->name_0x04);
             if (entry != NULL) {
-                res_file_assign(&file, res_file_ctor(&file_tmp, (u32)entry->data));
+                res_file_assign(&file, nw4r::g3d::ResFile(entry->data));
                 for (i = 0; i <= 4; i++) {
                     u32 slot = i + 21;
                     if (reward_tex_name_tbl[i] == NULL) {
                         break;
                     }
-                    tex_tmp = file_of(&file)->GetResTex(reward_tex_name_tbl[i]);
-                    res_tex_assign(&tex, &tex_tmp);
+                    res_tex_assign(&tex, file.GetResTex(reward_tex_name_tbl[i]));
                     if (tex_of(&tex)->IsCIFmt()) {
-                        pltt_tmp = file_of(&file)->GetResPltt(reward_tex_name_tbl[i]);
-                        res_pltt_assign(&pltt, &pltt_tmp);
+                        res_pltt_assign(&pltt, file.GetResPltt(reward_tex_name_tbl[i]));
                     }
                     draw_shape_tex_slot_set(&tex, &pltt, slot, 0);
                 }
