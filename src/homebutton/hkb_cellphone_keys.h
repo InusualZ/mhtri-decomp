@@ -22,7 +22,7 @@ struct HkbCellphoneKey {
 /* One input mode: its key map, the label of the mode button, the key count and the case behaviour. */
 /* size: 0x2C */
 struct HkbCellphoneMode {
-    HkbCellphoneKey* keys;   /* +0x00 */
+    const HkbCellphoneKey* keys;   /* +0x00 */
     wchar_t label[16];       /* +0x04 */
     u32 key_count;           /* +0x24 */
     u16 case_mode;           /* +0x28 */
@@ -39,25 +39,25 @@ extern wchar_t* hkb_cellphone_letter_tables[];
 extern const wchar_t* hkb_cellphone_zero_label;
 extern const wchar_t* hkb_cellphone_predict_label;
 
-extern HkbCellphoneKey hkb_cellphone_map_us_upper[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_us_lower[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_uk_upper[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_uk_lower[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_german_upper[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_german_lower[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_french_upper[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_french_lower[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_italian_upper[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_italian_lower[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_spanish_upper[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_spanish_lower[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_dutch_upper[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_dutch_lower[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_hiragana[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_katakana[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_address_upper[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_address_lower[HKB_CELLPHONE_KEY_COUNT];
-extern HkbCellphoneKey hkb_cellphone_map_numeric[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_us_upper[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_us_lower[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_uk_upper[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_uk_lower[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_german_upper[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_german_lower[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_french_upper[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_french_lower[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_italian_upper[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_italian_lower[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_spanish_upper[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_spanish_lower[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_dutch_upper[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_dutch_lower[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_hiragana[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_katakana[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_address_upper[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_address_lower[HKB_CELLPHONE_KEY_COUNT];
+extern const HkbCellphoneKey hkb_cellphone_map_numeric[HKB_CELLPHONE_KEY_COUNT];
 
 
 extern const HkbCellphoneMode hkb_cellphone_mode_us_title;

@@ -16,13 +16,11 @@
  *   GUESS hkb_cellphone_letter_tables, hkb_cellphone_zero_label and hkb_cellphone_predict_label (the E057 glyph and
  *   the zero the European keypad shows on its zero key); the static initialiser is the compiler's
  *   __sinit_\hkb_cellphone_keys_cpp.
- * RESIDUALS. The static initialiser loads the B_CPkey_11 pane name five instructions before retail
- *   (offset 0x2CC instead of 0x2E0), which shifts five map base calculations. The stores and epilogue match.
  * RESIDUALS. The object emits 0x1C bytes for the 0x20-byte .sdata claim.
- * SHAPES. The maps copy their pane names from hkb_cellphone_key_names at run time (a non-const array read in an
- *   aggregate initialiser); the Latin maps' last key is the B_othersBT_EU pane, the kana and numeric maps' the
- *   B_CPkey_11 pane. The last seven maps assign the shared tenth pane before the remaining Dutch upper-case
- *   names, as seen in the retail initialiser's stores at 0x8055FA10-0x8055FA28.
+ * SHAPES. The maps are `const` and copy their pane names from hkb_cellphone_key_names at run time (a non-const
+ *   array read in an aggregate initialiser), so the static initialiser is generated from the tables alone, in
+ *   declaration order; the Latin maps' last key is the B_othersBT_EU pane, the kana and numeric maps' the
+ *   B_CPkey_11 pane. Without `const` the initialiser reads B_CPkey_11 five instructions early.
  */
 #include "types.h"
 #include "homebutton/hkb_cellphone_keys.h"
@@ -48,7 +46,7 @@ const char* hkb_cellphone_key_names[HKB_CELLPHONE_NAME_COUNT] = {
     "B_SGNkey_close", "B_SGNkey_prev", "B_SGNkey_next", "B_CPkey_Prdc_JP", "B_prdcModeBT_EU",
 };
 
-HkbCellphoneKey hkb_cellphone_map_us_upper[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_us_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L".,?@", L".,?!-':@/$#&1"},
     {hkb_cellphone_key_names[1], L"ABC", L"ABC2"},
     {hkb_cellphone_key_names[2], L"DEF", L"DEF3"},
@@ -63,7 +61,7 @@ HkbCellphoneKey hkb_cellphone_map_us_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"More", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_us_lower[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_us_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L".,?@", L".,?!-':@/$#&1"},
     {hkb_cellphone_key_names[1], L"abc", L"abc2"},
     {hkb_cellphone_key_names[2], L"def", L"def3"},
@@ -78,7 +76,7 @@ HkbCellphoneKey hkb_cellphone_map_us_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"More", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_uk_upper[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_uk_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L".,?@", L".,?!-':@/\x00A3" L"1"},
     {hkb_cellphone_key_names[1], L"ABC", L"ABC2"},
     {hkb_cellphone_key_names[2], L"DEF", L"DEF3"},
@@ -93,7 +91,7 @@ HkbCellphoneKey hkb_cellphone_map_uk_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E9\x03B1", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_uk_lower[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_uk_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L".,?@", L".,?!-':@/\x00A3" L"1"},
     {hkb_cellphone_key_names[1], L"abc", L"abc2"},
     {hkb_cellphone_key_names[2], L"def", L"def3"},
@@ -108,7 +106,7 @@ HkbCellphoneKey hkb_cellphone_map_uk_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E9\x03B1", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_german_upper[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_german_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L"'@_", L".,!?:;-()'@_/&1"},
     {hkb_cellphone_key_names[1], L"ABC", L"ABC\x00C4" L"2"},
     {hkb_cellphone_key_names[2], L"DEF", L"DEF3"},
@@ -123,7 +121,7 @@ HkbCellphoneKey hkb_cellphone_map_german_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E9\x03B1", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_german_lower[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_german_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L"'@_", L".,!?:;-()'@_/&1"},
     {hkb_cellphone_key_names[1], L"abc", L"abc\x00E4" L"2"},
     {hkb_cellphone_key_names[2], L"def", L"def3"},
@@ -138,7 +136,7 @@ HkbCellphoneKey hkb_cellphone_map_german_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E9\x03B1", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_french_upper[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_french_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L".,?@", L".,?!:;'\"-()@/_1"},
     {hkb_cellphone_key_names[1], L"ABC", L"ABC\x00C0\x00C1\x00C4\x00C2\x00C7" L"2"},
     {hkb_cellphone_key_names[2], L"DEF", L"DEF\x00C8\x00C9\x00CB\x00CA" L"3"},
@@ -153,7 +151,7 @@ HkbCellphoneKey hkb_cellphone_map_french_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E5\x03B1", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_french_lower[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_french_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L".,?@", L".,?!:;'\"-()@/_1"},
     {hkb_cellphone_key_names[1], L"abc", L"abc\x00E0\x00E1\x00E4\x00E2\x00E7" L"2"},
     {hkb_cellphone_key_names[2], L"def", L"def\x00E8\x00E9\x00EB\x00EA" L"3"},
@@ -168,7 +166,7 @@ HkbCellphoneKey hkb_cellphone_map_french_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E5\x03B1", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_italian_upper[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_italian_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L".,:", L".,-?!'@:;/()1"},
     {hkb_cellphone_key_names[1], L"ABC", L"ABC\x00C4\x00C1\x00C0\x00C2\x00C7" L"2"},
     {hkb_cellphone_key_names[2], L"DEF", L"DEF\x00CB\x00C9\x00C8\x00CA" L"3"},
@@ -183,7 +181,7 @@ HkbCellphoneKey hkb_cellphone_map_italian_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E9\x03B1", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_italian_lower[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_italian_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L".,:", L".,-?!'@:;/()1"},
     {hkb_cellphone_key_names[1], L"abc", L"abc\x00E4\x00E1\x00E0\x00E2\x00E7" L"2"},
     {hkb_cellphone_key_names[2], L"def", L"def\x00EB\x00E9\x00E8\x00EA" L"3"},
@@ -198,7 +196,7 @@ HkbCellphoneKey hkb_cellphone_map_italian_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E9\x03B1", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_spanish_upper[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_spanish_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L".,?@", L".,:;'\"\x00A1!\x00BF?@/-_1"},
     {hkb_cellphone_key_names[1], L"ABC", L"ABC\x00C7\x00C1\x00C0\x00C4\x00C2" L"2"},
     {hkb_cellphone_key_names[2], L"DEF", L"DEF\x00C9\x00C8\x00CB\x00CA" L"3"},
@@ -213,7 +211,7 @@ HkbCellphoneKey hkb_cellphone_map_spanish_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E5\x03B1", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_spanish_lower[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_spanish_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L".,?@", L".,:;'\"\x00A1!\x00BF?@/-_1"},
     {hkb_cellphone_key_names[1], L"abc", L"abc\x00E7\x00E1\x00E0\x00E4\x00E2" L"2"},
     {hkb_cellphone_key_names[2], L"def", L"def\x00E9\x00E8\x00EB\x00EA" L"3"},
@@ -228,29 +226,9 @@ HkbCellphoneKey hkb_cellphone_map_spanish_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E5\x03B1", L""},
 };
 
-/* Initialises the first Dutch upper-case panes and the tenth pane shared by the final maps. */
-/* size: 0x1 */
-struct CellphonePaneNames {
-    inline CellphonePaneNames()
-    {
-        hkb_cellphone_map_dutch_upper[0].name = hkb_cellphone_key_names[0];
-        hkb_cellphone_map_dutch_upper[1].name = hkb_cellphone_key_names[1];
-        const char* tenthPaneName = hkb_cellphone_key_names[9];
-        hkb_cellphone_map_dutch_upper[9].name = tenthPaneName;
-        hkb_cellphone_map_dutch_lower[9].name = tenthPaneName;
-        hkb_cellphone_map_hiragana[9].name = tenthPaneName;
-        hkb_cellphone_map_katakana[9].name = tenthPaneName;
-        hkb_cellphone_map_address_upper[9].name = tenthPaneName;
-        hkb_cellphone_map_address_lower[9].name = tenthPaneName;
-        hkb_cellphone_map_numeric[9].name = tenthPaneName;
-    }
-};
-
-static CellphonePaneNames cellphonePaneNames;
-
-HkbCellphoneKey hkb_cellphone_map_dutch_upper[HKB_CELLPHONE_KEY_COUNT] = {
-    {0, L".!@", L".,'!?@-_:/\"1"},
-    {0, L"ABC", L"ABC\x00C0\x00C2\x00C4\x00C1\x00C7" L"2"},
+const HkbCellphoneKey hkb_cellphone_map_dutch_upper[HKB_CELLPHONE_KEY_COUNT] = {
+    {hkb_cellphone_key_names[0], L".!@", L".,'!?@-_:/\"1"},
+    {hkb_cellphone_key_names[1], L"ABC", L"ABC\x00C0\x00C2\x00C4\x00C1\x00C7" L"2"},
     {hkb_cellphone_key_names[2], L"DEF", L"DEF\x00C9\x00C8\x00CA\x00CB" L"3"},
     {hkb_cellphone_key_names[3], L"GHI", L"GHI\x00CE\x00CF\x00CD\x00CC" L"4"},
     {hkb_cellphone_key_names[4], L"JKL", L"JKL5"},
@@ -258,12 +236,12 @@ HkbCellphoneKey hkb_cellphone_map_dutch_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[6], L"PQRS", L"PQRS7"},
     {hkb_cellphone_key_names[7], L"TUV", L"TUV\x00D9\x00DB\x00DC\x00DA" L"8"},
     {hkb_cellphone_key_names[8], L"WXYZ", L"WXYZ9"},
-    {0, L"", L""},
+    {hkb_cellphone_key_names[9], L"", L""},
     {hkb_cellphone_key_names[10], L"\xE057" L"0", L" 0"},
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E5\x03B1", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_dutch_lower[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_dutch_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L".!@", L".,'!?@-_:/\"1"},
     {hkb_cellphone_key_names[1], L"abc", L"abc\x00E0\x00E2\x00E4\x00E1\x00E7" L"2"},
     {hkb_cellphone_key_names[2], L"def", L"def\x00E9\x00E8\x00EA\x00EB" L"3"},
@@ -273,12 +251,12 @@ HkbCellphoneKey hkb_cellphone_map_dutch_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[6], L"pqrs", L"pqrs\x00DF" L"7"},
     {hkb_cellphone_key_names[7], L"tuv", L"tuv\x00F9\x00FB\x00FC\x00FA" L"8"},
     {hkb_cellphone_key_names[8], L"wxyz", L"wxyz9"},
-    {0, L"", L""},
+    {hkb_cellphone_key_names[9], L"", L""},
     {hkb_cellphone_key_names[10], L"\xE057" L"0", L" 0"},
     {hkb_cellphone_key_names[HKB_CELLPHONE_NAME_OTHERS_EU], L"\x20AC\x00E5\x03B1", L""},
 };
 
-HkbCellphoneKey hkb_cellphone_map_hiragana[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_hiragana[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L"\x3042", L"\x3042\x3044\x3046\x3048\x304A\x3041\x3043\x3045\x3047\x3049"},
     {hkb_cellphone_key_names[1], L"\x304B", L"\x304B\x304D\x304F\x3051\x3053"},
     {hkb_cellphone_key_names[2], L"\x3055", L"\x3055\x3057\x3059\x305B\x305D"},
@@ -288,12 +266,12 @@ HkbCellphoneKey hkb_cellphone_map_hiragana[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[6], L"\x307E", L"\x307E\x307F\x3080\x3081\x3082"},
     {hkb_cellphone_key_names[7], L"\x3084", L"\x3084\x3086\x3088\x3083\x3085\x3087"},
     {hkb_cellphone_key_names[8], L"\x3089", L"\x3089\x308A\x308B\x308C\x308D"},
-    {0, L"", L"\x309B\x309C"},
+    {hkb_cellphone_key_names[9], L"", L"\x309B\x309C"},
     {hkb_cellphone_key_names[10], L"\x308F\x3092\x3093", L"\x308F\x3092\x3093\x308E\x30FC"},
     {hkb_cellphone_key_names[11], L"\x3001\x3002\xFF01\xFF1F", L"\x3001\x3002\xFF01\xFF1F "},
 };
 
-HkbCellphoneKey hkb_cellphone_map_katakana[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_katakana[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L"\x30A2", L"\x30A2\x30A4\x30A6\x30A8\x30AA\x30A1\x30A3\x30A5\x30A7\x30A9"},
     {hkb_cellphone_key_names[1], L"\x30AB", L"\x30AB\x30AD\x30AF\x30B1\x30B3"},
     {hkb_cellphone_key_names[2], L"\x30B5", L"\x30B5\x30B7\x30B9\x30BB\x30BD"},
@@ -303,12 +281,12 @@ HkbCellphoneKey hkb_cellphone_map_katakana[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[6], L"\x30DE", L"\x30DE\x30DF\x30E0\x30E1\x30E2"},
     {hkb_cellphone_key_names[7], L"\x30E4", L"\x30E4\x30E6\x30E8\x30E3\x30E5\x30E7"},
     {hkb_cellphone_key_names[8], L"\x30E9", L"\x30E9\x30EA\x30EB\x30EC\x30ED"},
-    {0, L"", L"\x309B\x309C"},
+    {hkb_cellphone_key_names[9], L"", L"\x309B\x309C"},
     {hkb_cellphone_key_names[10], L"\x30EF\x30F2\x30F3", L"\x30EF\x30F2\x30F3\x30EE\x30FC"},
     {hkb_cellphone_key_names[11], L"\x3001\x3002\xFF01\xFF1F", L"\x3001\x3002\xFF01\xFF1F "},
 };
 
-HkbCellphoneKey hkb_cellphone_map_address_upper[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_address_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L"@1_", L"@./_-1"},
     {hkb_cellphone_key_names[1], L"ABC", L"ABCabc2"},
     {hkb_cellphone_key_names[2], L"DEF", L"DEFdef3"},
@@ -318,12 +296,12 @@ HkbCellphoneKey hkb_cellphone_map_address_upper[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[6], L"PQRS", L"PQRSpqrs7"},
     {hkb_cellphone_key_names[7], L"TUV", L"TUVtuv8"},
     {hkb_cellphone_key_names[8], L"WXYZ", L"WXYZwxyz9"},
-    {0, L"", L""},
+    {hkb_cellphone_key_names[9], L"", L""},
     {hkb_cellphone_key_names[10], L"\xE057" L"0", L" 0"},
     {hkb_cellphone_key_names[11], L",.!?", L",.!?: "},
 };
 
-HkbCellphoneKey hkb_cellphone_map_address_lower[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_address_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L"@1_", L"@./_-1"},
     {hkb_cellphone_key_names[1], L"abc", L"abcABC2"},
     {hkb_cellphone_key_names[2], L"def", L"defDEF3"},
@@ -333,12 +311,12 @@ HkbCellphoneKey hkb_cellphone_map_address_lower[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[6], L"pqrs", L"pqrsPQRS7"},
     {hkb_cellphone_key_names[7], L"tuv", L"tuvTUV8"},
     {hkb_cellphone_key_names[8], L"wxyz", L"wxyzWXYZ9"},
-    {0, L"", L""},
+    {hkb_cellphone_key_names[9], L"", L""},
     {hkb_cellphone_key_names[10], L"\xE057" L"0", L" 0"},
     {hkb_cellphone_key_names[11], L",.!?", L",.!?: "},
 };
 
-HkbCellphoneKey hkb_cellphone_map_numeric[HKB_CELLPHONE_KEY_COUNT] = {
+const HkbCellphoneKey hkb_cellphone_map_numeric[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[0], L"1", L"1"},
     {hkb_cellphone_key_names[1], L"2", L"2"},
     {hkb_cellphone_key_names[2], L"3", L"3"},
@@ -348,7 +326,7 @@ HkbCellphoneKey hkb_cellphone_map_numeric[HKB_CELLPHONE_KEY_COUNT] = {
     {hkb_cellphone_key_names[6], L"7", L"7"},
     {hkb_cellphone_key_names[7], L"8", L"8"},
     {hkb_cellphone_key_names[8], L"9", L"9"},
-    {0, L",", L","},
+    {hkb_cellphone_key_names[9], L",", L","},
     {hkb_cellphone_key_names[10], L"0", L"0"},
     {hkb_cellphone_key_names[11], L"*", L"*"},
 };

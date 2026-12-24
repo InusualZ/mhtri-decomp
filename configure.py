@@ -1755,7 +1755,7 @@ config.libs = [
             Object(NonMatching, "homebutton/hbm_anim_record.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/hbm_value.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(Matching, "homebutton/hbm_hermite.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
-            Object(NonMatching, "homebutton/hkb_cellphone_keys.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
+            Object(Matching, "homebutton/hkb_cellphone_keys.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(Matching, "homebutton/hkb_sign_keys.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(Matching, "homebutton/hkb_qwerty_keys.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/hbm_kb_event.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),

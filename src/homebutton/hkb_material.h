@@ -50,6 +50,7 @@ public:
     class Iterator {
     public:
         Iterator(detail::LinkListNode* node) : mIterator(node) {}
+        Iterator(detail::LinkListImpl::Iterator it) : mIterator(it) {}
 
         T* operator->() const { return reinterpret_cast<T*>(reinterpret_cast<u8*>(mIterator.mPointer) - Ofs); }
         T& operator*() const { return *operator->(); }
@@ -62,7 +63,7 @@ public:
             ++*this;
             return it;
         }
-        friend bool operator==(Iterator it1, Iterator it2) { return it1.mIterator.mPointer == it2.mIterator.mPointer; }
+        friend bool operator==(Iterator it1, Iterator it2) { return it1.mIterator == it2.mIterator; }
         friend bool operator!=(Iterator it1, Iterator it2) { return !(it1 == it2); }
 
         /* +0x0 */ detail::LinkListImpl::Iterator mIterator;
@@ -74,7 +75,7 @@ public:
         mNode.mPrev = &mNode;
     }
 
-    Iterator GetBeginIter() { return Iterator(mNode.mNext); }
+    Iterator GetBeginIter() { return Iterator(detail::LinkListImpl::GetBeginIter()); }
     Iterator GetEndIter() { return Iterator(&mNode); }
 
     /* Returns the element whose link is `node`. */

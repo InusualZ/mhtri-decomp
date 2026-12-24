@@ -89,7 +89,6 @@ size_bytes,unit,function,match_percent,address
 248,quest/quest_item_slot,quest_item_pair_copy_block,98.7097,0x803AA67C
 252,Pl/pl_act,fn_802699C8,98.8095,0x802699C8
 252,enemy/em_model,em_pop_work_alloc,98.7302,0x803B9E90
-252,homebutton/tiHKBManager,hkbGuiPaneManagerWalkInChildren,83.7143,0x8056B320
 256,enemy/em034_prog,fn_801B63E8,98.4375,0x801B63E8
 256,enemy/enemy_control,emc_joint_cache_fill,92.0312,0x801447F0
 256,lobby/lb_companion_ui,lb_s13_entry_list_draw,93.75,0x8033E21C
@@ -400,7 +399,6 @@ size_bytes,unit,function,match_percent,address
 1056,enemy/em_model,em_pop_rec_step,98.7879,0x803BB920
 1072,Pl/pl_hit,hit_registry_update,99.7948,0x8029A358
 1076,fn_8004CAD8,write_wpad_memory__FUcUc,86.3234,0x8004F620
-1096,homebutton/hkb_cellphone_keys,__sinit_\hkb_cellphone_keys_cpp,99.2701,0x8055F728
 1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6014,0x8050F3C0
 1144,menu/multi_result,lobby_flow_boot_step,88.493,0x803A168C
 1148,g3d/g3d_scnmdlsmpl,SetAnmObj__Q34nw4r3g3d12ScnMdlSimpleFPQ34nw4r3g3d6AnmObjQ44nw4r3g3d12ScnMdlSimple10AnmObjType,92.2753,0x80080064

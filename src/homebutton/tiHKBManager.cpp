@@ -20,8 +20,7 @@
  * NAMES.     GUESS function names (map rows renamed): hkbGuiDrawLine, hkbGuiManagerUpdate, hkbGuiUpdateStageFromArgs,
  *            hkbGuiPaneManagerCreateLayoutScene/WalkInChildren/AddPane, hkbGuiSetBoundingTriggerTargets,
  *            hkbGuiPaneComponentContains/Draw (the HBM gui manager's drawLine_, Manager::update, the PaneManager scene
- *            walk and the PaneComponent members, by their bodies); hkbPaneListGetBeginIter / hkbPaneIterNotEqual (the
- *            out-of-line copies of nw4r::ut::LinkList<Pane,4>::GetBeginIter and Iterator operator!=);
+ *            walk and the PaneComponent members, by their bodies);
  *            hkbLedRequestDone, hkbExtraLedRequestDone, hkbNotifyConnect/Disconnect/Key (the KBD callbacks),
  *            hkbHidDone, hkbManagerStartDriver/Init/Shutdown/SetMap/Update, hkbChannelKeyEvent/Update/UpdateModifiers,
  *            hkbKeyIterSeek/Valid/GetUsage/GetCode/GetChar/GetCharForUsage, hkbKeyIterBeginWord0/1/3,
@@ -66,10 +65,10 @@
  * SHAPES. hkbGuiPaneComponentContains builds the point as a temporary passed by reference to the multiply and declares
  *            the local point `aligned(8)` after the inverse (the shape of textinput::gui::PaneComponent::contain in
  *            github.com/ACreTeam/cf-decomp (CC0) @ ecef279ab1d5 src/lib/keyboard/tiGUIManager.cpp).
- * RESIDUALS. hkbGuiPaneManagerWalkInChildren: retail stops inlining the iterator at the third level and calls
- *            hkbPaneListGetBeginIter / hkbPaneIterNotEqual; ours inlines all three levels (inline_depth,
- *            inline_max_size and inline_max_total_size pragmas change nothing; spelling the levels out loses
- *            hkbGuiPaneManagerCreateLayoutScene's inlining).
+ * SHAPES.    The walk inlines three recursion levels; the third calls the weak copies of
+ *            LinkList<Pane,4>::GetBeginIter and the iterator operator!=. Both fall out of line only with the
+ *            nw4r nesting: GetBeginIter goes through detail::LinkListImpl::GetBeginIter and operator== through the
+ *            detail iterator's operator==.
  * RESIDUALS. The gui vtables __vt__19HkbGuiPaneComponent, __vt__11HbmPaneRoot, __vt__13HbmPaneLayout and __vt__15HkbGuiComponent
  *            are not emitted (their slots name other units' folded inline functions, so the classes keep their key
  *            functions undefined); our .data is the two strings and __vt__14HkbManagerNode.
@@ -839,16 +838,6 @@ extern "C" void hkbGuiPaneManagerWalkInChildren(PaneManager* self, HkbPaneList& 
 }
 
 #pragma pop
-
-/* 0x8056B41C (0x8): Returns the first pane of a child list (the out-of-line LinkList<Pane,4>::GetBeginIter). */
-extern "C" HkbPaneList::Iterator hkbPaneListGetBeginIter(HkbPaneList* list) {
-    return list->GetBeginIter();
-}
-
-/* 0x8056B424 (0x1C): Returns whether two pane iterators differ (the out-of-line Iterator operator!=). */
-extern "C" bool hkbPaneIterNotEqual(HkbPaneList::Iterator it1, HkbPaneList::Iterator it2) {
-    return it1 != it2;
-}
 
 /* 0x8056B440 (0x288): Adds a component for `pane`, numbered by the running pane count, to the pane list and the
  * manager; a picture or window pane's component takes the trigger. */
