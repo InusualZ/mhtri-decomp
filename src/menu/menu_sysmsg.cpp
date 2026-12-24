@@ -38,7 +38,9 @@
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): ck_WideMode_c1 in
  *   `kbd_screen_mode_update` (the direct call and `(u32)` regress it to 91.8).  `kbd_step` compares with `(u32)ck_WideMode()`
  *   (retail's `cmplw`), lacks one `extsb` on `kbd_target_slot` before `postEntryWithText` (no cast or local reaches it) and
- *   numbers the two cursor searches' saved registers differently (declaration and copy orders tried).
+ *   numbers the two cursor searches' coordinate registers differently. Retaining the first cursor's key X coordinate
+ *   in a local also puts the hoisted offset and position pointer in retail's registers. The body is 3548 B against
+ *   the retail 3552 B with the missing sign extension.
  */
 
 #include "types.h"
@@ -1363,6 +1365,7 @@ int kbd_step(s32 channel, u16 trigger, u16 held, u16 release)
                 s32 start_x;
                 s32 start_y;
                 const KbdKeyPos* pos;
+                s32 key_x;
                 start_x = kbd_cursor_x;
                 cur_x = start_x;
                 kbd_prev_x = start_x;
@@ -1396,8 +1399,9 @@ int kbd_step(s32 channel, u16 trigger, u16 held, u16 release)
                     cur_x = kbd_cursor_x;
                     cur_y = kbd_cursor_y;
                     pos = &kbd_key_pos[kbd_cursor_x][kbd_cursor_y];
-                } while (((pos->x == 0 && pos->y == 0) ||
-                          (kbd_cursor_pos.x == pos->x && kbd_cursor_pos.y == pos->y - kbd_offset_y)) &&
+                    key_x = pos->x;
+                } while (((key_x == 0 && pos->y == 0) ||
+                          (kbd_cursor_pos.x == key_x && kbd_cursor_pos.y == pos->y - kbd_offset_y)) &&
                          (start_x != kbd_cursor_x || start_y != kbd_cursor_y));
             }
             kbd_cursor_pos.x = kbd_key_pos[kbd_cursor_x][kbd_cursor_y].x;
