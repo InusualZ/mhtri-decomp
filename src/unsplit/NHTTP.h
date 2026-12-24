@@ -19,25 +19,4 @@
 
 struct NHTTPInfo;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-/*
- * The four `.data` literal groups `NHTTP/NHTTP_bgnend.c`'s bodies address.  dtk assigns them to
- * the auto data run `main/auto_07_80629C40_data`, which no registered unit claims, so rule 2 puts
- * them here (the names are derived from the strings they carry, which are read out of the DOL):
- *
- *   NHTTPi_startupMessages   0x80630A08 (0x48 B) - +0x00 "NCDGetCurrentIpConfig err = %d\n",
- *                            +0x20 "NHTTP_bgnend.c", +0x30 "NCDGetCurrentIpConfig";
- *                            `NHTTPi_Startup` loads the group base once and adds the offsets.
- *   NHTTPi_connRestWarning   0x80630A50 (0x3A B) - "*warning: %d connections rests! ...".
- *   NHTTPi_allocFailMessage  0x80630A90 (0x1B B) - "failed to allocate memory\n".
- *   NHTTPi_postDataRawMessage 0x80630AAC (0x39 B) - "already called NHTTPAddPostDataRaw ...".
- */
-
-#ifdef __cplusplus
-}
-#endif
-
 #endif /* MHTRI_UNSPLIT_NHTTP_H */

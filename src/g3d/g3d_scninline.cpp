@@ -17,8 +17,9 @@
  *   g3d_scnproc.cpp (a ScnLeaf whose G3dProc runs every CheckCallback_* hook) is the candidate.
  *   type_obj_set_name_scnleaf and type_obj_set_name_scngroup are GUESSES (the type-name store copies the run-time type
  *   members call).  res_mdl_ctor_referencer is a GUESS (the dead-stripped caller that places the ResMdl constructor).
- *   IScnObjCallback's empty ExecCallback_CALC_VIEW/CALC_MAT/CALC_WORLD/DRAW_XLU/DRAW_OPA are the slots of
- *   `lobby/lb_npc.cpp`'s callback vtables 0x805B8D80/0x805B8DA0.
+ *   IScnObjCallback's empty ExecCallback_CALC_VIEW/CALC_MAT/CALC_WORLD/DRAW_XLU/DRAW_OPA (the slots of
+ *   `lobby/lb_npc.cpp`'s callback vtables 0x805B8D80/0x805B8DA0) are the class's in-class bodies
+ *   (g3d/g3d_scnobj.h): each weak copy lands after the CheckCallback_* that calls it virtually.
  * RESIDUALS. fn_8007B864, res_mdl_copy_ctor and fn_8007BA38 keep the map stems: two handle copies other units call by
  *   name.  `res_mdl_ctor_referencer` (dead-stripped) is 0x28 bytes with no unwind record where the C spelling was a
  *   4-byte tail call, so the object's `.text` is longer while the image is unchanged.
@@ -85,12 +86,6 @@ void nw4r::g3d::ScnObj::CheckCallback_CALC_VIEW(Timing timing, u32 param, void* 
     }
 }
 
-/* 0x8007B4E4 (0x4): the callback's default CALC_VIEW hook does nothing. */
-/* untyped: caller-owned payload - the pass's info block */
-void nw4r::g3d::IScnObjCallback::ExecCallback_CALC_VIEW(u32 timing, ScnObj* pObj, u32 param, void* pInfo)
-{
-}
-
 /* 0x8007B4E8 (0x58): runs the callback's CALC_MAT hook at `timing` when it is enabled for the pass and the timing. */
 /* untyped: caller-owned payload - the pass's info block */
 void nw4r::g3d::ScnObj::CheckCallback_CALC_MAT(Timing timing, u32 param, void* pInfo)
@@ -98,12 +93,6 @@ void nw4r::g3d::ScnObj::CheckCallback_CALC_MAT(Timing timing, u32 param, void* p
     if (mpFnCallback != NULL && (mCallbackExecOpMask & EXECOP_CALC_MAT) && (mCallbackTiming & timing)) {
         mpFnCallback->ExecCallback_CALC_MAT(timing, this, param, pInfo);
     }
-}
-
-/* 0x8007B540 (0x4): the callback's default CALC_MAT hook does nothing. */
-/* untyped: caller-owned payload - the pass's info block */
-void nw4r::g3d::IScnObjCallback::ExecCallback_CALC_MAT(u32 timing, ScnObj* pObj, u32 param, void* pInfo)
-{
 }
 
 /* 0x8007B544 (0x20): the matrix of `type`, or NULL for an unknown type. */
@@ -122,12 +111,6 @@ void nw4r::g3d::ScnObj::CheckCallback_CALC_WORLD(Timing timing, u32 param, void*
     if (mpFnCallback != NULL && (mCallbackExecOpMask & EXECOP_CALC_WORLD) && (mCallbackTiming & timing)) {
         mpFnCallback->ExecCallback_CALC_WORLD(timing, this, param, pInfo);
     }
-}
-
-/* 0x8007B5BC (0x4): the callback's default CALC_WORLD hook does nothing. */
-/* untyped: caller-owned payload - the pass's info block */
-void nw4r::g3d::IScnObjCallback::ExecCallback_CALC_WORLD(u32 timing, ScnObj* pObj, u32 param, void* pInfo)
-{
 }
 
 /* 0x8007B5C0 (0x34): whether the object's flags disable G3dProc pass `task`. */
@@ -261,12 +244,6 @@ void nw4r::g3d::ScnObj::CheckCallback_DRAW_XLU(Timing timing, u32 param, void* p
     }
 }
 
-/* 0x8007B93C (0x4): the callback's default DRAW_XLU hook does nothing. */
-/* untyped: caller-owned payload - the pass's info block */
-void nw4r::g3d::IScnObjCallback::ExecCallback_DRAW_XLU(u32 timing, ScnObj* pObj, u32 param, void* pInfo)
-{
-}
-
 /* 0x8007B940 (0x58): runs the callback's DRAW_OPA hook at `timing` when it is enabled for the pass and the timing. */
 /* untyped: caller-owned payload - the pass's info block */
 void nw4r::g3d::ScnObj::CheckCallback_DRAW_OPA(Timing timing, u32 param, void* pInfo)
@@ -274,12 +251,6 @@ void nw4r::g3d::ScnObj::CheckCallback_DRAW_OPA(Timing timing, u32 param, void* p
     if (mpFnCallback != NULL && (mCallbackExecOpMask & EXECOP_DRAW_OPA) && (mCallbackTiming & timing)) {
         mpFnCallback->ExecCallback_DRAW_OPA(timing, this, param, pInfo);
     }
-}
-
-/* 0x8007B998 (0x4): the callback's default DRAW_OPA hook does nothing. */
-/* untyped: caller-owned payload - the pass's info block */
-void nw4r::g3d::IScnObjCallback::ExecCallback_DRAW_OPA(u32 timing, ScnObj* pObj, u32 param, void* pInfo)
-{
 }
 
 /* 0x8007B99C: constructs the collector interface. */

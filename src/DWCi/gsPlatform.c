@@ -21,8 +21,7 @@
  *   GameSpy common platform layer; the SDK spreads these over gsPlatformSocket / gsPlatformUtil / gsMemory, but the
  *   retail bytes link them as one object; no `__FILE__` string).
  * RESIDUALS. `DWCi_socketLookupHost` keeps the scaled cache index in r31 where retail uses r30 (12 words,
- *   first at +0x438). `DWCi_socketGetLocalHostEntry` places its two SO option words 4 bytes
- *   lower on the stack (no declaration order moves them). The resolver cache and the local host record are function
+ *   first at +0x438). The resolver cache and the local host record are function
  *   statics, so the object names them `@LOCAL@<function>@<name>` where the map has `DWCi_hostCache`,
  *   `DWCi_localHostAliases`, `DWCi_localHostEntry`, `DWCi_localAddressList`, `DWCi_localAddresses` (same bytes, same
  *   offsets; flipcheck reports the names as missing).
@@ -33,7 +32,8 @@
  *   memory hooks carry a zero initialiser and the last socket error is a tentative definition, which places them
  *   first in `.bss` and last in `.sbss` as retail has them (playbook idea 158). The unsigned hash uses
  *   compound modulo to keep the same value in r28 from the unrolled loop through reduction. Declaring
- *   the cache before the probe puts the cache in r30 and the probe in r29.
+ *   the cache before the probe puts the cache in r30 and the probe in r29.  `DWCi_socketGetLocalHostEntry` passes a
+ *   separate length word to each of its two `SOGetInterfaceOpt` calls (the stack layout needs both).
  */
 #include "DWCi/gsPlatform.h"
 #include "DWCi/dwc_nasfunc.h"
@@ -319,11 +319,12 @@ DWCiHostEntry* DWCi_socketGetLocalHostEntry(void) {
     static DWCiHostAddr* DWCi_localAddressList[16];
     static u8 DWCi_localAddresses[16][12];
     s32 count;
-    s32 length;
     s32 i;
+    s32 countLength;
+    s32 length;
 
-    length = 4;
-    SOGetInterfaceOpt(NULL, 0xFFFE, 0x4002, &count, &length);
+    countLength = 4;
+    SOGetInterfaceOpt(NULL, 0xFFFE, 0x4002, &count, &countLength);
     if ((u32)(count - 1) > 15) {
         return NULL;
     }

@@ -23,10 +23,10 @@ s32 NHTTPi_urlEncodedLengthN(const char* s, s32 n);
 s32 NHTTPi_encodeUrlChar(u8* dst, char c);
 s32 NHTTPi_strToHex(const char* s, s32 n);
 s32 NHTTPi_strToDec(const char* s, s32 n);
-s32 NHTTPi_uintToStr(char* buf, u32 value);
+s32 NHTTPi_intToStr(char* buf, u32 value);
 s32 NHTTPi_compareToken(const char* a, const char* b);
 s32 NHTTPi_strtonum(const char* s, s32 n);
-s32 NHTTPi_containsString(const char* haystack, s32 haystackLen, const char* needle, s32 needleLen);
+s32 NHTTPi_memfind(const char* haystack, s32 haystackLen, const char* needle, s32 needleLen);
 s32 NHTTPi_Base64Encode(char* dst, const char* src);
 
 #ifdef __cplusplus

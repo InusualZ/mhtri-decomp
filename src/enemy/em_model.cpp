@@ -35,10 +35,11 @@
  *  - `em_pop_obj_tint_set`: retail re-sign-extends the channels at every use and keeps `0 < r` as `li 0; cmpw`, the
  *    shape of inline helpers' argument copies (a max helper and a scale/clamp helper); `dont_inline` (needed for the
  *    out-of-line ResMat/ResMatChan copies) keeps any helper out of line, so the copies are written as blocks over s32
- *    channels; its two colour words sit at 0x18/0x14 (ours 0x20/0x1C);
- *  - `em_roster_spare_draw`: retail keeps `rec` in r29 and `place`/`num` in r28; ours swaps them. The first
- *    kind weight is loaded directly into `total` (retail loads it through r0), and the scan's pointer and
- *    accumulator use different volatile registers. The missing move leaves 1000 of 1004 bytes.
+ *    channels; its two colour words sit at 0x18/0x14 (ours 0x20/0x1C).  Also measured, all lower: inline peak/scale
+ *    helpers under `dont_inline off`, `auto_inline off` or `inline_depth(1)`, clamp macros, unblocked statements and
+ *    scoped optimizer pragmas;
+ *  - `em_roster_spare_draw` (99.50%): the kind scan's volatile registers: retail keeps the array's base in r3, the
+ *    walked pointer in r6 and the index in r5; ours uses r6, r5 and r3.
  *  - `em_pop_work_alloc`: the 0x11200 and 0x80 constants and the table walk take swapped saved registers;
  *  - `em_pop_rec_step`: keeping step 2's spring exit at its retail position raises the match from 97.63% to 98.79%.
  *    The spring exit stores through r3 (retail r31), and three later branches share a second copy of the exit
@@ -47,8 +48,10 @@
  *    and this unit truncates it (`clrlwi` before the store), so its leaf header returns s32 (request enemy-em-model#1);
  *  - the out-of-line nw4r copies `dont_inline` produces (ResMat/ResMatChan copy ctors, the ResMat/ResMdl assignments,
  *    ICalcWorldCallback's dtor) are weak definitions in this object that the target's object does not carry.
- * SHAPES. `em_roster_spare_draw` keeps a local spare record pointer for the placement count, restoring retail's
- *   initial load order. Switching on the first point load removes a reload and brings the score to 97.00%.
+ * SHAPES. `em_roster_spare_draw` takes the placement, the weight total and the kind scan from three inline helpers:
+ *   the placement helper's `place = ...; place += index;` gives retail's saved registers, the total's loop (unrolled)
+ *   retail's `mr` after the first weight, and the scan's walked `kind` pointer its induction copy.
+ *   It keeps a local spare record pointer for the placement count (retail's initial load order; no reload of the first point).
  *   It hands `VEC3::operator=` the spare placement's `_VEC3` as a `static_cast<const VEC3&>`
  *   (a record that adds no data to its base): the other spellings measure worse - `VEC3(place->pos_0x04)` builds a
  *   temporary through the converting constructor (93.34 %, +24 B), a `VEC3`-typed `EmPopSparePlace::pos_0x04` makes
@@ -61,10 +64,12 @@
  *   branch-free default (`em_roster_record_result_get`, `em_drop_offset_get`).  `optimization_level 4` on
  *   `em_pop_spare_init` (retail rebuilds each 5-byte run's base), `em_pop_spare_spawn`, `em_roster_spare_draw`,
  *   `em_roster_pop_entry_add` and `em_drop_item_spawn`; `opt_common_subs off` on `em_weight_table_pick` (the weight
- *   reload); `opt_propagation off` on `em_roster_spare_draw`.  `x / 2.0f` (not `x * 0.5f`) keeps retail's
+ *   reload); `em_roster_spare_draw` keeps propagation on (99.40 -> 99.50 against `opt_propagation off`).
+ *   `x / 2.0f` (not `x * 0.5f`) keeps retail's
  *   `fmuls x, 0.5` operand order; `rec = recs; rec += index;` keeps the result out of r3 (`em_roster_record_get`).
  * RESIDUALS. em_pop_work_alloc: regsim plan 1 declares the `new` temporary as a local first; `cb = new ...` before
- *            or after `work` measures 8.2 B lower.
+ *            or after `work` measures 8.2 B lower; a callback local, a size local, inline array/table helpers (kept
+ *            out of line by `dont_inline`) and scoped optimizer pragmas measure equal or worse.
  * RESIDUALS. mwcc-debugger dump, `em_pop_work_alloc`: regsim 6/8 callee-saved, 3/3 volatile, best plan cost 4; first
  *            divergence insn 15: retail `lis r31, 0x1` vs ours `lis r30, 0x1`
  * SHAPES. em_pop_obj_tint_set: `r`/`g`/`b` are s16, the width of the (s16) casts that fill them; the 0xFF clamps compare the s16 values.
@@ -717,21 +722,53 @@ u32 em_roster_sub_record_clear(EmPopSubRec* rec) {
     return (u32)memset(rec, 0, sizeof(EmPopSubRec));
 }
 
+/* The placement at `index` of a spare record. */
+static inline EmPopSparePlace* em_spare_place_get(EmPopSpare* spare, s32 index) {
+    EmPopSparePlace* place = spare->places_0x004;
+    place += index;
+    return place;
+}
+
+/* The index of the kind that holds the weighted draw `roll`; 8 when none does. */
+static inline s32 em_spare_kind_index(const EmPopSpareKind* kinds, s32 roll) {
+    const EmPopSpareKind* kind = kinds;
+    s32 acc = 0;
+    s32 i;
+    for (i = 0; i < 8; i++, kind++) {
+        if (kind->valid_0x07 != 0) {
+            acc += kind->weight_0x00;
+            if (roll <= acc) {
+                break;
+            }
+        }
+    }
+    return i;
+}
+
+/* The summed weight of the kinds in use. */
+static inline s32 em_spare_weight_total(const EmPopSpareKind* kinds) {
+    s32 total = 0;
+    s32 i;
+    for (i = 0; i < 8; i++) {
+        if (kinds[i].valid_0x07 != 0) {
+            total += kinds[i].weight_0x00;
+        }
+    }
+    return total;
+}
+
 /* Draws the record's placement and kind from its spare record, by count and by weight; returns 1 when one was
  * drawn. */
 #pragma push
 #pragma optimization_level 4
-#pragma push
-#pragma opt_propagation off
 u32 em_roster_spare_draw(EmPopRec* rec) {
     u8 map;
     s32 num;
     s32 total;
-    EmPopSparePlace* place;
     s32 roll;
     s32 i;
-    s32 acc;
     EmPopSpareKind* kind;
+    EmPopSparePlace* place;
     u16 model;
 
     if (rec->spare_0x1E8 != NULL) {
@@ -764,45 +801,12 @@ u32 em_roster_spare_draw(EmPopRec* rec) {
         }
         if (num != 0) {
             roll = ran_suu(0) % num;
-            place = rec->spare_0x1E8->places_0x004;
-            place += roll;
-            total = 0;
-            if (rec->spare_0x1E8->kinds_0x124[0].valid_0x07 != 0) {
-                total = rec->spare_0x1E8->kinds_0x124[0].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[1].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[1].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[2].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[2].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[3].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[3].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[4].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[4].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[5].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[5].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[6].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[6].weight_0x00;
-            }
-            if (rec->spare_0x1E8->kinds_0x124[7].valid_0x07 != 0) {
-                total += rec->spare_0x1E8->kinds_0x124[7].weight_0x00;
-            }
+            place = em_spare_place_get(rec->spare_0x1E8, roll);
+            total = em_spare_weight_total(rec->spare_0x1E8->kinds_0x124);
             if (total != 0) {
                 roll = ran_suu(0) % total;
                 kind = rec->spare_0x1E8->kinds_0x124;
-                acc = 0;
-                for (i = 0; i < 8; i++) {
-                    if (kind[i].valid_0x07 != 0) {
-                        acc += kind[i].weight_0x00;
-                        if (roll <= acc) {
-                            break;
-                        }
-                    }
-                }
+                i = em_spare_kind_index(kind, roll);
                 if (i < 8) {
                     kind = &kind[i];
                     rec->aim_0x1D0 = static_cast<const nw4r::math::VEC3&>(place->pos_0x04);
@@ -862,7 +866,6 @@ u32 em_roster_spare_draw(EmPopRec* rec) {
     }
     return 0;
 }
-#pragma pop
 #pragma pop
 
 /* Steps the population work: once its files are loaded it clears the spare table and loads the pop files; while

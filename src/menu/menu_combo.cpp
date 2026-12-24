@@ -19,11 +19,11 @@
  *   `menu_item_two_page_*`, `menu_shared_slot_id_*`, `menu_page02_*` name and the data names;
  *   foreign (registry): `se_combo_mix_req`, `se_combo_result_req`, `menu_combo_list_open`, `menu_combo_list_step`,
  *   `pl_weapon_drawn_ck`.
+ * SHAPES. `menu_sel_pair_draw` holds each cell's `!= 0xFFFF` flag in its own local and takes the focus test from the
+ *   `menu_sel_cell_focused` inline, so both are evaluated before `&pos` and the item, as retail does.
  * RESIDUALS. Every row is written.  The rows short of 100 %, by cause:
- *  - `menu_sel_pair_draw`: retail computes the count, the `!= 0xFFFF` flag and `focused` before `&pos`/`item`; our
- *    frontend substitutes `focused` into the call and evaluates `&pos`/`item` first (mwcc-debugger dump 03
- *    after-unreachable-block-deletion already has that order; locals, in-call expressions, statement orders,
- *    `optimization_level 2/4`, `opt_common_subs`/`opt_code_motion off` all measured equal or worse);
+ *  - `menu_sel_pair_draw` (95.96): the first cell matches; in the second our frontend still evaluates `&pos`/`item`
+ *    before the focus test (local, in-call and helper spellings of the flag measured equal or lower);
  *  - `menu_item_cell_draw`: retail loads the `count < 10` digit-layout id (`li 0x385`) after the compare; ours hoists it above
  *    the `extsh` (a `_SPR_DATA_* sp = &spr` local fixes the `&spr` order; `if`/`else`, an in-call ternary and
  *    per-branch calls measured lower, a ternary turns branchless);
@@ -1219,6 +1219,11 @@ extern "C" void menu_item_cell_draw(const _mh_ivec2_* pos, u16 item, s16 count, 
     }
 }
 
+/* Whether cell `cell` of the pair is the focused one: the cursor is on the cells and `side` names it. */
+static inline bool menu_sel_cell_focused(const MenuSelCursor* cur, u8 side, u8 cell) {
+    return cur->kind_0x0E == 0 && side == cell;
+}
+
 /* 0x8031CC40 (0x1C8): draws the two item cells of the pair, `side` (0 or 1) focused. */
 extern "C" void menu_sel_pair_draw(MenuSel* self, u8 side) {
     MenuSelCursor* cur = &self->cursor_0x1EC;
@@ -1226,7 +1231,8 @@ extern "C" void menu_sel_pair_draw(MenuSel* self, u8 side) {
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
     s16 count;
-    bool focused;
+    bool marked_a;
+    bool marked_b;
 
     get_lsp_data(0x358, &base);
     draw_sprite_anim_ary((const u16*)get_menu_lsp_tbl(0x36), blend, &base);
@@ -1237,11 +1243,8 @@ extern "C" void menu_sel_pair_draw(MenuSel* self, u8 side) {
     } else {
         count = 0;
     }
-    focused = false;
-    if (cur->kind_0x0E == 0 && side == 0) {
-        focused = true;
-    }
-    menu_item_cell_draw(&pos, cur->item_a_0x04, count, cur->slot_a_0x08 != 0xFFFF, focused, blend == 0);
+    marked_a = cur->slot_a_0x08 != 0xFFFF;
+    menu_item_cell_draw(&pos, cur->item_a_0x04, count, marked_a, menu_sel_cell_focused(cur, side, 0), blend == 0);
     get_lsp_data(0x386, &pos);
     draw_sprite_anim_ary(side >= 1 ? (const u16*)get_menu_lsp_tbl(0x37) : (const u16*)get_menu_lsp_tbl(0x38), blend,
                          &pos);
@@ -1250,11 +1253,8 @@ extern "C" void menu_sel_pair_draw(MenuSel* self, u8 side) {
     } else {
         count = 0;
     }
-    focused = false;
-    if (cur->kind_0x0E == 0 && side == 1) {
-        focused = true;
-    }
-    menu_item_cell_draw(&pos, cur->item_b_0x06, count, cur->slot_b_0x0A != 0xFFFF, focused, blend == 0);
+    marked_b = cur->slot_b_0x0A != 0xFFFF;
+    menu_item_cell_draw(&pos, cur->item_b_0x06, count, marked_b, menu_sel_cell_focused(cur, side, 1), blend == 0);
     draw_sprite_anim_idx(0x374, blend, &base);
 }
 

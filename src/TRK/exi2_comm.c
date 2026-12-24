@@ -15,16 +15,12 @@
  *    (`DBInitComm`, `DBQueryData`, `DBRead`, `DBWrite`, `DBInitInterrupts`, the reserve stubs); `.sdata`
  *    0x80794458 (8 B) is read by `DBWrite` and `.sbss` 0x80795920..0x80795938 by the two handlers and the DB
  *    calls; the leaf headers of the exported rows sit beside `TRK/gdev_cc.c`.
- * RESIDUALS. under GC/3.0a3 every row but `__EXI2Imm` matches; `__EXI2Imm` copies the buffer pointer for the unrolled
- *    write loop at the loop entry (target: inside the unrolled preheader, the remainder loop indexing `buffer + i`), and
- *    the index spellings that move it (`buffer[i]`, `buffer + i` temporaries) break the rest of the unroll. Under the
- *    registered Wii/1.3 `__DBIntrHandler`, `DBInitComm`, `DBRead`, `DBWrite`, `__EXI2Imm`, the register rows and
- *    `__DBEXIWriteRam` stay open (scheduling and register numbering). Flipcheck blockers: the .text above and the
- *    trailing .sdata/.sbss padding.
+ * RESIDUALS. None under GC/3.0a3 (Wii/1.3, not the registered compiler, leaves several rows open).
  * SHAPES. the register accesses are spelled as absolute volatile words; the EXI2 select/deselect are inline helpers
  *    that stage the control word in a local; the transfer status starts `FALSE` and accumulates with `|=`; the byte
- *    swaps are written low byte first; `__EXI2Imm` walks the buffer with a copied pointer on the write path and the
- *    parameter itself on the read path.
+ *    swaps are written low byte first; `__EXI2Imm` indexes the buffer on the write path and walks the parameter itself
+ *    on the read path, after github.com/yannicksuter/mscharged-decomp (CC0) b843f01b0ba7
+ *    `src/RVL_SDK/ndev/exi2.c`.
  */
 #include "types.h"
 #include "OS/OSContext.h"
@@ -210,14 +206,12 @@ void EXI2_Unreserve(void)
 BOOL __EXI2Imm(u8* buffer, s32 length, s32 write)
 {
     u32 data;
-    u8* p;
     s32 i;
 
     if (write != 0) {
-        p = buffer;
         data = 0;
         for (i = 0; i < length; i++) {
-            data |= *p++ << ((3 - i) * 8);
+            data |= ((const u8*)buffer)[i] << ((3 - i) * 8);
         }
         EXI2_DATA = data;
     }

@@ -12,20 +12,21 @@
  *    `OSLaunchTitleDirect`, `OSLaunchTitleWithArgs` (its log text says "OSLaunchTitle()"), `OSLaunchShopChannelHelp`,
  *    `OSLaunchSystemMode`, `NANDGetUsage` (calls `ISFS_GetUsage`); `ESTmdView` is a local record.  The foreign DVD function
  *    `DVDResetDriveSync` is a GUESS (a blocking drive-command wrapper that waits on a flag a callback sets).
- * RESIDUALS. `OSLaunchTitleWithArgs`: the TMD view and the check flag take r28/r29 swapped, and the unrolled argv copy
- *    loop uses `cmplwi` instead of `cmpwi` and schedules its index and pointer increments in another order;
- *    `OSLaunchPackArgs` (99.53): the table-size temporaries take r4/r3/r0 where retail has r3/r4/r6 (the page and
- *    `argv` registers match since the page is read through a byte view and a record view, with `count` declared first).  Flip blockers: .data holds 0x118 bytes of strings (0x118..0x31C: the
+ * RESIDUALS. `OSLaunchTitleWithArgs`: the unrolled argv copy loop schedules its index and pointer increments in
+ *    another order.  Flip blockers: .data holds 0x118 bytes of strings (0x118..0x31C: the
  *    `__OSLaunchTitlevForSystem`, `OSLaunchManualViewer` and `OSLaunchPDChannel` texts) that no function of the unit or the
  *    DOL references (code the linker dropped), .sdata/.sbss are emitted but unclaimed bytes differ, and .text claims 0x180
  *    more than the object.
- * SHAPES. the argument packer walks `argv` from the end with `while (arg--, --argc >= 0)` and copies the count inside the
- *    `argc != 0` branch; the buffers the ES calls fill are `aligned(32)` locals; the path buffers of `OSCheckTitleMakerCode`
+ * SHAPES. the argument packer walks `argv` from the end with `while (arg--, --argc >= 0)`, copies the count inside the
+ *    `argc != 0` branch, and after the strings aligns `cursor` in place, steps it down to the argv table and once more to
+ *    argc (CC0 reconstruction: ACreTeam/cf-decomp ecef279ab1d5, lib/RVL_SDK/src/os/OSLaunch.c `PackArgs`); the buffers the
+ *    ES calls fill are `aligned(32)` locals; the path buffers of `OSCheckTitleMakerCode`
  *    are 76 and 68 bytes (the frame size says so); the ticket-view buffer is one view rounded up to 32 bytes; the
  *    allocation results of `__OSRelaunchTitle` and `OSLaunchTitleWithArgs` are compared with `(void*)0` (the SDK's
  *    `NULL`, a pointer: `li r0,0` + `cmplw`; this project's integer `NULL` gives `cmpwi`); the boot title id is split into
- *    block-scope `hi`/`lo` locals and stored low word first; the region is a block-scope local (kept in a saved register
- *    across `SCGetProductGameRegion`); `OSLaunchTitleWithArgs` post-increments `argc` in the table allocation.
+ *    block-scope `hi`/`lo` locals and stored low word first; `OSLaunchTitleWithArgs` declares the region at function scope
+ *    ahead of the TMD view (retail's r28/r29), keeps `argc` signed (`cmpwi`) and post-increments it in the table
+ *    allocation.
  *    Natural alignment of `name` places `flags` at retail's 0x78 stack offset; `OSTitleHasContent` takes a
  *    non-const view and reads the title id as one `u64` (with a const
  *    view the scheduler hoists the loads above the count stores); in `OSLaunchShopChannelHelp` `argv` is declared before
@@ -101,12 +102,15 @@ BOOL OSLaunchPackArgs(OSLaunchArgPage* page, s32 argc, char** argv)
             strcpy((char*)cursor, str);
             *arg = (char*)(cursor - base);
         }
-        table = (u32*)(base + (((u32)(cursor - base)) & ~3)) - (count + 1);
+        cursor = base + (((u32)(cursor - base)) & ~3);
+        cursor -= sizeof(char*) * (count + 1);
+        table = (u32*)cursor;
         for (j = 0; j < count + 1; j++) {
             table[j] = (u32)argv[j];
         }
-        table[-1] = count;
-        args->argsOffset = (u32)(table - 1) - (u32)base;
+        cursor -= sizeof(u32);
+        *(u32*)cursor = count;
+        args->argsOffset = (u32)(cursor - base);
     }
     return TRUE;
 }
@@ -346,6 +350,7 @@ void OSLaunchTitleDirect(u64 titleId)
 /* 0x804D7A80 (0x44C): checks the title (and optionally its maker and region), stores the boot info and state flags for it and launches it; returns only on failure. */
 void OSLaunchTitleWithArgs(u64 titleId, u32 launchCode, char** argv, BOOL checkTitle)
 {
+    u32 region;
     ESTmdView* tmdView = NULL;
     u32 tmdSize = 0;
     OSNandbootInfo* info;
@@ -355,8 +360,8 @@ void OSLaunchTitleWithArgs(u64 titleId, u32 launchCode, char** argv, BOOL checkT
     char name[24];
     u64 bootTitleId __attribute__((aligned(32)));
     BOOL ok;
-    u32 argc;
-    s32 i;
+    s32 argc;
+    u32 i;
     s32 result;
 
     if (ESP_InitLib() != 0) {
@@ -381,16 +386,13 @@ void OSLaunchTitleWithArgs(u64 titleId, u32 launchCode, char** argv, BOOL checkT
             OSReport("OSLaunchTitle(): Company code is not correct\n");
             __OSReturnToMenuForError();
         }
-        {
-            u32 region = tmdView->region;
-
-            if (region == 3) {
-                ok = TRUE;
-            } else if (region == SCGetProductGameRegion()) {
-                ok = TRUE;
-            } else {
-                ok = FALSE;
-            }
+        region = tmdView->region;
+        if (region == 3) {
+            ok = TRUE;
+        } else if (region == SCGetProductGameRegion()) {
+            ok = TRUE;
+        } else {
+            ok = FALSE;
         }
         if (!ok) {
             OSReport("OSLaunchTitle(): Country code is not correct\n");

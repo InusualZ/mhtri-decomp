@@ -15,8 +15,8 @@ extern "C" {
 
 s32 gti2NewOutgoingConnection(DWCiConn* socket, DWCiReq** connection, u32 ip, u16 port);
 s32 gti2NewIncomingConnection(DWCiConn* socket, DWCiReq** connection, u32 ip, u16 port);
-s32 gti2StartConnectionAttempt(DWCiReq* connection, u8* message, s32 len, const GT2ConnectionCallbacks* callbacks);
-s32 gti2AcceptConnection(DWCiReq* connection, const GT2ConnectionCallbacks* callbacks);
+s32 gti2StartConnectionAttempt(DWCiReq* connection, u8* message, s32 len, GT2ConnectionCallbacks* callbacks);
+s32 gti2AcceptConnection(DWCiReq* connection, GT2ConnectionCallbacks* callbacks);
 void gti2RejectConnection(DWCiReq* connection, u8* message, s32 len);
 /* untyped: byte range - the datagram */
 int DWCi_requestFrame(struct DWCiReq* req, void* p, u32 len);

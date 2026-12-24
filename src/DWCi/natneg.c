@@ -46,7 +46,7 @@
  *                                       no local, `#pragma peephole off`: worse); retail also forms the first fallback as
  *                                       `addi r7,r25,0` before the name test where ours copies `mr r7,r31` at the call.
  *                                       The `ok` flag is written as `a == 0 || b == 0 || c == 0 ? 0 : 1` (retail's layout)
- *   DWCi_natNegPollReplies      93.26   see below
+ *   DWCi_natNegPollReplies      97.52   see below
  *   DWCi_natNegTickSocket       99.96   see below
  *
  * Load-bearing source shapes (each measured): the token lookup, the close-by-token, the send, the local port and
@@ -63,8 +63,9 @@
  * Residuals, all measured:
  *   - `DWCi_natNegPollReplies` reaches `natNegMessageMagic` ABSOLUTELY (`lis`/`addi`, the only two ADDR16
  *     sites among twelve) and its two `switch`es are MWCC's COMPARE TREE (`cmpwi 2; beq; bge; ...`), which this
- *     function now reproduces under `#pragma opt_optimizecontrolflow off` (93.26 -> 95.76); the remaining
- *     difference is the ABSOLUTE magic reference below.  `DWCi_natNegOnReply`'s own switch (cases 1, 2, 14) is
+ *     function now reproduces under `#pragma opt_optimizecontrolflow off` (93.26 -> 95.76); with `in` assigned
+ *     inside the `sock != -1` block (retail forms the buffer address after that test; 97.52) the registers and
+ *     frame follow, leaving the ABSOLUTE magic reference and the two branches below.  `DWCi_natNegOnReply`'s own switch (cases 1, 2, 14) is
  *     linear in the target.  The absolute magic reference points at PollReplies (and the 4-byte thunk after
  *     it) being a DIFFERENT translation unit, whose `.sdata` reference to the signature is an `extern` and whose `.sbss` flags (0x8079582C..44)
  *     sit between `DWCi_natNegAddressRingIndex` and the socket list.  Unit-wide `GC/3.0a5.2` measures
@@ -304,8 +305,8 @@ u32 DWCi_natNegPollReplies(s32 sock, struct DWCiNatNegSession* session) {
         && DWCi_natNegSlot2Ready != 0) {
         return 0;
     }
-    in = (DWCiNatNegPacket*)DWCi_natNegRecvBuffer;
     if (sock != -1) {
+        in = (DWCiNatNegPacket*)DWCi_natNegRecvBuffer;
         while (sock != -1 && DWCi_socketHasData(sock) != 0) {
             u32 type;
 

@@ -56,7 +56,9 @@
  *    zero in r31 and `system_w` in r30, ours the other way round (declaration orders and a named zero do not move it);
  *  - `loading_disp_reset`: two loads keep `0x18`/`0x14(r30)` where retail has `0x14`/`0x10` from the array's own address
  *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset;
- *  - `resident_file_load`, `move_work_kind_alloc`: register colouring only.
+ *  - `move_work_kind_alloc`: register colouring only (case 6's `count * 0x41` keeps the shifted value in r0 where
+ *    retail uses r30; operand forms, inline size helpers and scoped optimizer pragmas measured equal or worse).
+ *   SHAPES. `resident_file_load` assigns the address in one chain (`u32 file = system_w.field_0x880 = ...`).
  *   SHAPES. `snd_se_level_set`/`movie_playing_ck` are cast views: retail sign-extends the SE level (an `s16`
  *   parameter; the owner's callers pass `s32`) and compares the movie test's result whole (its owner returns `u8`).
  *   In `loading_disp_draw`, the background and sprite passes reuse tex_w and tex_h. Declaring them before
@@ -1275,9 +1277,8 @@ extern "C" __declspec(export) u32 fn_800CFBE0(void) {
 
 /* 0x800CFBF0 (0x74): Loads the resident file into the top 0xA900 bytes of the +0x4C region and binds it. */
 extern "C" void resident_file_load(void) {
-    u32 file = system_w.field_0x4c + system_w.field_0x50 - 0xA900;
+    u32 file = system_w.field_0x880 = system_w.field_0x4c + system_w.field_0x50 - 0xA900;
 
-    system_w.field_0x880 = file;
     load_file(sys_resident_path, file, 0xA900);
     tex_slot_free(0, 5);
     tex_palette_bind((TPLPalette*)file, 0);

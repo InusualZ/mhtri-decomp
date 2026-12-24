@@ -40,8 +40,6 @@
  *   the branch (the lowering of a `?:`), ours before the compare; a `?:` of two constants one apart (or 0 and 4) is
  *   lowered branchless by initpcode (`subfc`/`subfe`), there is no such sequence anywhere in the target, and
  *   `#pragma scheduling on` / `peephole on` around the function move other instructions.
- *   `cockpit_npc_digit_draw`: the z reload of the projected point is scheduled earlier than retail (the `HudPos3`
- *   constructor in `hud/cockpit.h` evaluates its three arguments before storing).
  *   `quest_bar_b_next_id`: keeps a `clrlwi r3,r31,16` on the return where retail returns the masked `and` result
  *   with `mr r3,r31`; retail's caller (`quest_gauge_blend_update`) still treats r3 as a `u16`. An `s32`/`u32` return
  *   makes the row 100 but `quest_gauge_blend_update` gains a `clrlwi` (99.13); a `u16 id` parameter adds a `clrlwi`
@@ -72,8 +70,8 @@
  *            is not the cause); first divergence insn 42: retail `<DIFF_INSERT>` vs ours `li r0, 0x4`
  * RESIDUALS. mwcc-debugger dump, `quest_targets_update_b`: regsim 5/5 callee-saved, 10/10 volatile (EXACT, colouring
  *            is not the cause); first divergence insn 42: retail `<DIFF_INSERT>` vs ours `li r0, 0x4`
- * RESIDUALS. mwcc-debugger dump, `cockpit_npc_digit_draw`: regsim 2/2 callee-saved, 7/7 volatile (EXACT); first
- *            divergence insn 50: ours loads `screen.z` (`lfs f1, 0x4c(r1)`) one instruction early; naming `half = 0.5f * size.w` took it from 96.56 to 97.34
+ * SHAPES. `cockpit_npc_digit_draw` builds a `HudPos3` whose x and z parameters are `const f32&` (`hud/cockpit.h`): z is
+ *   then read at its store, as retail does.
  * FLAGS. `quest_gauge_draw` and `cockpit_split_gauge_draw` take a scoped `#pragma optimization_level 4` (same size, match).
  * SHAPES. `cockpit_split_item_ring_draw` declares its locals in the order the register-allocation simulation (regsim) names.
  *   `cockpit_prompt_draw` holds the string table in a local before indexing it (the index `slwi` then follows the `li`).

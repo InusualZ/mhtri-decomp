@@ -74,7 +74,8 @@
  *   `_PLW::tail_slot_0x300` and `_PLW::bind_reset_0x00B`.
  *   The rig's implicit members are the compiler's: `__ct__7PlSeRigFv`, `__dt__7PlSeRigFv` and the callback classes'
  *   `__ct__21LbEquipModelCallbackA/BFv` (`Pl/pl_se_rig.h` holds the classes by value; `PlSeRig` is the GUESS name).
- * RESIDUALS. fn_8026A068: retail divides `(id - 1000) / 100` before it loads the kind row; a hoisted group local and an inline index do not reorder the loads.
+ * SHAPES. fn_8026A068 takes its row number from the `pl_motion_row_index` inline: the quotient is then computed before the
+ *   kind load, as retail does (60.9 -> 91.7).
  * RESIDUALS. Every function is written.
  *  - flipcheck: the object emits no `.rodata` (0x40 claimed), `.sbss` (0x8) or `.sdata` (0x48); `.text` 0x1AD38,
  *    `.data` 0x27C, `.sdata2` 0x10, extab 0x930 and extabindex 0xD5C against the claims 0x1AD18, 0x2178, 0x1D8, 0x928 and
@@ -85,14 +86,13 @@
  *    `fn_8027B0BC`'s `stb`s into `q + 0x5E1` with no `clrlwi`) and loses none;
  *    every other row is byte-identical between the two.  `fn_80271AD8`/`fn_802724E8`/`equip_skill_points_get` are written in the forms both versions
  *    match (`lvl = lvl + x`, `*count = *count + 1`, `v = v + r[N]`);
- *  - `fn_8026A068`: retail divides the id before it loads the work's byte (`kind` local, no local, a pre-computed
- *    quotient, the swapped subscript, a pointer-to-array cast and `#pragma scheduling off` all measured; the order is
- *    fixed before scheduling; the Wii/1.3 dump's regsim plan is exact on the named locals and leaves the unnamed `@`
- *    temporary of the row load in r4 where retail has r5);
+ *  - `fn_8026A068`: retail scales the quotient (`slwi r0`) before the kind load, ours keeps it in r4 and scales after
+ *    (two-parameter and whole-row inlines, a `u16`/`u32` quotient and a rows local measured: equal or worse);
+ *  - `fn_8026A00C`: the id and the row swap registers (r5/r6, r6/r4); inline getters, row and group locals: equal;
  *  - `equip_gun_clip_get`: retail numbers `kind` (r4) below `clip` (r5) at the entry (regsim's EXACT plan, the declaration
  *    order rec/kind/clip, measures 95.7 against the 99.1 of the kept order; `kind` is an `s32` for the retail `cmpwi`, the
  *    mask shift an unsigned one);
- *  - 66 functions partial (`sweepcomments.py --unit Pl/pl_act` lists them), including:
+ *  - 24 functions partial (`sweepcomments.py --unit Pl/pl_act` lists them), including:
  *  - `equip_color_rgba_get`/`armor_color_rgba_get` read 100 % with the table indexed flat (`((u8*)table)[index * 3 + k]`),
  *    which forms the row address offset-first as retail does;
  *  - `pl_area_stamina_drain_step`: retail's `self->unk37C -= v` subtracts the unextended `v` (r31) after the `extsh r0` compare;
@@ -107,11 +107,9 @@
  *    regsim exact on `i`, `p`; the fold happens in the frontend before the PCode);
  *  - `pl_parts_refresh`: the three call-spanning values are coloured base/`pend`/mask in r24/r25/r26 by retail, mask/base/
  *    `pend` by ours;
- *  - the int-to-float conversion constant: `pl_gun_deviation_get`, `Pl_chr_set_attr`, `Pl_get_gunner_vec`, `pl_eye_mtx_get`
+ *  - the int-to-float conversion constant: `pl_gun_deviation_get`, `Pl_get_gunner_vec`, `pl_eye_mtx_get`
  *    and `pl_shell_ids_set` load MWCC's synthesised `@NNNN` where the target names the pool row (`lbl_8079A008`,
  *    `lbl_8079A0A0`, `lbl_8079A0B8`) - one relocation name each until `.sdata2` is emitted;
- *  - `Pl_chr_set_attr`: retail moves the flags argument into r9 after the frame's float conversion
- *    (a float local and a `(s32)` cast measured);
  *  - `fn_80278144`/`pl_area_spot_valid_ck`: the early `(u32)((u8)m - 6) <= 1` exit inlines `li r3,0; b epilogue` (+8 B each)
  *    where retail shares one block through a label (rule 8; docs/pl.md);
  *  - `Pl_motion_input_ck`: the case-3/5 failures return inline where retail branches to a shared `return 0`;
@@ -120,8 +118,6 @@
  *    test measured);
  *  - `Get_pl_type`: retail materialises the light/medium threshold (`li r0,30; xoris; subi`) where ours folds it into
  *    `subfic` (`<`, `<=`, `>=`, `30 >`, a `+ 5` sum and an `s16` local measured);
- *  - `equip_defense_get`: the bound (`end`) takes r29 and the slot r30 where retail has r30/r29, and retail adds the
- *    `+ 1` after the step table is set up (declaration orders, the `for` header init and a `count` local measured lower);
  *  - `pl_parts_set`: retail keeps the global in r6 and builds the record base in r7 (the sibling `fn_802693C4`'s spelling,
  *    a block-local reload and the declaration orders measured);
  *  - `pl_area_buff_apply`: retail gives the jump table r23 and the loop bound
@@ -255,8 +251,8 @@
  *            so the loop form stays at 99.24.
  * RESIDUALS. pl_kind_item_equip_find: regsim aims `slot` at r5 and the @14193 temp at r6, ours the reverse; no
  *            declaration order reaches both.
- * RESIDUALS. Pl_chr_set_attr: the `mr r9,r31` argument copy is scheduled before the motion-id call in
- *            ours and after it in retail (regsim EXACT).
+ * SHAPES. Pl_chr_set_attr: `mhchar_motion_set` takes (chr, kind, index, motion, blend, f32 start, loop, flags, rate),
+ *         so the start frame's conversion is emitted before the flags copy.
  * RESIDUALS. mwcc-debugger dump, `Get_pl_type`: regsim 2/2 callee-saved, 8/8 volatile (EXACT, colouring is not the
  *            cause); first divergence insn 39: retail `extsh r4, r31` vs ours `extsh r0, r31`
  * RESIDUALS. mwcc-debugger dump, `pl_attack_range_tier_get`: regsim 1/1 callee-saved, 17/19 volatile, best plan cost
@@ -275,6 +271,8 @@
  *            order).
  * RESIDUALS. equip_skill_tree_has_ck: an if chain `(u8)(kind - 7) > 8 / (u8)(kind - 1) <= 4 / kind == 6` measured worse than the
  *            switch.
+ * SHAPES. `equip_defense_get` keeps the piece's level count in an `s32` and tests `i < count + 1`: retail loads the byte
+ *         early and adds the 1 as the loop bound.
  * SHAPES. `Get_pl_type` writes the bowgun class as an `if`/`else if`/`else` chain (the `?:` form made the class byte through an
  *   extra `clrlwi`); retail still keeps `weight` in r4 and tests `weight - 30` with `addc`/`subfe` where ours uses `subfic`
  *   (a `s16` local, `>= 30`, `< 30` and an early `return` measure equal or lower).
@@ -363,7 +361,7 @@ void Pl_chr_set_attr(_PLW* self, u16 motion, s32 a, s32 b, u32 d)
     } else {
         id = fn_8026A068(self, motion);
     }
-    mhchar_motion_set(&((PlJointHolder*)self->physics_0x13C)->chr_0x04, 0, self->chunk_ofs, motion, a, id, d, b,
+    mhchar_motion_set(&((PlJointHolder*)self->physics_0x13C)->chr_0x04, 0, self->chunk_ofs, motion, a, b, id, d,
                       pl_act_float_one);
 }
 
@@ -649,13 +647,19 @@ s32 fn_8026A00C(u16 id)
     return pl_motion_rows[id / 100][id % 100];
 }
 
+/* The row of an id offset: one row per hundred ids. */
+static inline s32 pl_motion_row_index(u16 index)
+{
+    return index / 100;
+}
+
 /* The motion-number table lookup for the 1000+ range: two levels, the first keyed by the work
  * record's own byte, the second by `(id - 1000) / 100`. */
 s32 fn_8026A068(_PLW* self, u16 id)
 {
     u16 index = (u16)(id - 1000);
-    u8 kind = self->field_0x002;
-    s16* row = pl_motion_kind_rows[kind][index / 100];
+    s32 group = pl_motion_row_index(index);
+    s16* row = pl_motion_kind_rows[self->field_0x002][group];
 
     if (row == NULL) {
         return 0;
@@ -10661,13 +10665,13 @@ u8 equip_level_stage_get(_EQUIP* equip, u8 level)
  * (or the piece's top step). */
 s32 equip_defense_get(_EQUIP* equip)
 {
-    s32 end;
     PlSlotRec* slot;
     _EQUIP* piece;
     s16 total;
     s16* steps;
     s32 i;
     u8 stage;
+    s32 count;
     PlArmorLevelRec* rec;
 
     piece = equip;
@@ -10676,10 +10680,10 @@ s32 equip_defense_get(_EQUIP* equip)
     }
     slot = (PlSlotRec*)equip_slot_rec_get(piece);
     rec = (PlArmorLevelRec*)equip_armor_ex_rec_get(piece);
-    end = piece->deco_count + 1;
+    count = piece->deco_count;
     steps = &pl_armor_defense_steps[0][rec->step_row * 5];
     total = 0;
-    for (i = 1; i < end; i++) {
+    for (i = 1; i < count + 1; i++) {
         stage = equip_level_stage_get(piece, i);
         if (stage == 5) {
             total += slot->top_step;

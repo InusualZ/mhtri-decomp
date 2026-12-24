@@ -33,22 +33,24 @@ namespace g3d {
 
 class ScnObj;
 
-/* The user hook a scene object runs around its calc passes; its vtable lives with the classes that implement it.
- * size: 0x4 */
+/* The user hook a scene object runs around its calc passes.  Every virtual is an in-class body, so the class has no
+ * key function: the vtable (0x805B8D80) is emitted weak by the unit that builds the base (`lobby/lb_npc.cpp`), the
+ * destructor's copy lands after `ScnObj::~ScnObj` (its `delete`, `g3d/g3d_scnobj.cpp`) and each default hook's
+ * after the `ScnObj::CheckCallback_*` that calls it (`g3d/g3d_scninline.cpp`).  size: 0x4 */
 class IScnObjCallback {
 public:
     IScnObjCallback();   /* 0x801FF974, `lobby/lb_npc.cpp` */
-    virtual ~IScnObjCallback();
+    virtual ~IScnObjCallback() {}
     /* untyped: caller-owned payload - the pass's info block */
-    virtual void ExecCallback_CALC_WORLD(u32 timing, ScnObj* pObj, u32 param, void* pInfo);
+    virtual void ExecCallback_CALC_WORLD(u32 timing, ScnObj* pObj, u32 param, void* pInfo) {}
     /* untyped: caller-owned payload - the pass's info block */
-    virtual void ExecCallback_CALC_MAT(u32 timing, ScnObj* pObj, u32 param, void* pInfo);
+    virtual void ExecCallback_CALC_MAT(u32 timing, ScnObj* pObj, u32 param, void* pInfo) {}
     /* untyped: caller-owned payload - the pass's info block */
-    virtual void ExecCallback_CALC_VIEW(u32 timing, ScnObj* pObj, u32 param, void* pInfo);
+    virtual void ExecCallback_CALC_VIEW(u32 timing, ScnObj* pObj, u32 param, void* pInfo) {}
     /* untyped: caller-owned payload - the pass's info block */
-    virtual void ExecCallback_DRAW_OPA(u32 timing, ScnObj* pObj, u32 param, void* pInfo);
+    virtual void ExecCallback_DRAW_OPA(u32 timing, ScnObj* pObj, u32 param, void* pInfo) {}
     /* untyped: caller-owned payload - the pass's info block */
-    virtual void ExecCallback_DRAW_XLU(u32 timing, ScnObj* pObj, u32 param, void* pInfo);
+    virtual void ExecCallback_DRAW_XLU(u32 timing, ScnObj* pObj, u32 param, void* pInfo) {}
 };
 
 /* The draw-order predicate the gather's Sort members take: true when `pLhs` is drawn before `pRhs`. */

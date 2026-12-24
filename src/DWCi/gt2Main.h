@@ -17,12 +17,12 @@ s32 gt2CreateSocket(GT2Socket* socket, const char* localAddress, u32 outgoingBuf
 void gt2CloseSocket(GT2Socket socket);
 void gt2Think(GT2Socket socket);
 void gt2Listen(GT2Socket socket, NetworkCallback connectAttemptCallback);
-s32 gt2Accept(GT2Connection connection, const GT2ConnectionCallbacks* callbacks);
+s32 gt2Accept(GT2Connection connection, GT2ConnectionCallbacks* callbacks);
 /* untyped: byte range - the reject message */
 void gt2Reject(GT2Connection connection, const char* message, s32 length);
 /* untyped: byte range - the connect message */
 s32 gt2Connect(GT2Socket socket, u32* connection, const char* remoteAddress, const void* message, u32 length,
-               u32 timeout, const GT2ConnectionCallbacks* callbacks, s32 blocking);
+               u32 timeout, GT2ConnectionCallbacks* callbacks, s32 blocking);
 /* untyped: byte range - the datagram */
 s32 gt2Send(GT2Connection connection, const void* message, u32 length, s32 reliable);
 void gt2CloseConnection(GT2Connection connection);

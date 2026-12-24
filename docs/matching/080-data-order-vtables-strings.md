@@ -54,6 +54,10 @@ strings-between-vtable-groups (V->S) seams, plus 62 "up" (zigzag) adjacent pairs
 candidate cuts sit in unclaimed `.data` and none is hidden inside a registered unit any more. Ground truth is
 scarce (three built units have vtables), so the tool numbers are soft votes for proposals, not gate evidence.
 
+`sound/mhchar` (2026-12-23): the `g3d_anmchr.h` assert strings followed the two callback tables in retail but preceded
+them in ours; writing their function (`anm_obj_chr_node_get_child`) `inline`, its caller under `dont_inline`, moved
+the strings after the tables and took `.data` from 34.83 % to 100 %.
+
 **Example.** `network_transport`: gaps at 0x805F9570, 0x805F9610 and 0x805F9958 (a vtable follows each) split the
 unit's `.data` into per-class TUs; 0x805F9A40 follows the last vtable and may be an inline tail. **The prediction held:**
 the unit has since been split into per-class units (all four gaps are now unit boundaries, `dataorder.py at` 2026-09-29; 0x805F9A40 turned out to be the next TU, `NetworkSessionStable`, not an inline tail): `NetworkPeerBase`, `NetworkPeerBuffer`, `NetworkPeerUdp`,

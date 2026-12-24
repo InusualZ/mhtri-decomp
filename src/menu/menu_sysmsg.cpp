@@ -19,7 +19,8 @@
  *   `kbd_modifier_bits`, `sys_font_code_table`.
  * RESIDUALS. `kbd_key_input`: retail's key switch tree has the same shape (pivots 70, 41, 4, 1; the default is a block of its own,
  *   case 0 is not a case) but tests with `cmplwi` where ours uses `cmpwi` (a `u32` local, `+0u` and a cast leave the
- *   mixed 40-case tree signed, while a smaller case set goes unsigned; no spelling found).  `NetCtrlWk::hasSubError` returns `u8` in the owner header because retail re-truncates it
+ *   mixed 40-case tree signed, while a smaller case set goes unsigned; `u` suffixes, case ranges, an unsigned enum and
+ *   scoped optimizer pragmas too; no spelling found).  `NetCtrlWk::hasSubError` returns `u8` in the owner header because retail re-truncates it
  *   at this caller.  `kbd_command_step`, `kbd_step`: loop register colouring in the cursor searches.  `kbd_layout_load`: an
  *   `extsh` on the two 512 arguments (an `s16` local, a cast, a `static const s16` and `peephole off` do not keep
  *   it).  `kbd_command_step`: the after-loop `.x` of the gesture cursor search
@@ -75,6 +76,7 @@
 #include "homebutton/hkb_arc_resource_accessor.h"
 #include "homebutton/hkb_layout.h"
 #include "homebutton/hbm_anim_record.h"
+#include "homebutton/hbm_kb_list.h"
 #include "nw4r/RomFont.h"
 #include "Network/network_pat_control.h"
 #include "Network/NetworkPat.h"
@@ -1908,11 +1910,11 @@ void kbd_command_step(void)
                 }
             } else if (kbd_cursor_mode == 2 && req->gesture_open == 0) {
                 s32 start_x;
+                s32 cur_y;
+                const KbdKeyPos* row;
+                const KbdKeyPos* pos;
                 s32 start_y;
                 s32 cur_x;
-                s32 cur_y;
-                const KbdKeyPos* pos;
-                const KbdKeyPos* row;
                 start_x = kbd_list_x;
                 cur_x = start_x;
                 kbd_prev_x = start_x;

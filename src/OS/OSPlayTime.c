@@ -9,24 +9,13 @@
  * NAMES. `OSPlayTimeIsLimited`, `__OSWriteExpiredFlag`, `__OSGetPlayTime`, `__OSInitPlayTime` are the map's names.  GUESS:
  *    `__OSPlayTimeFadeCallback`, `__OSPlayTimeExpiryThread` (the fade-out DMA callback and the thread the expiry alarm starts),
  *    `__OSPlayTimeFadeState` (the pointer to the thread's stack state), `PlayTimeFadeState`.
- * RESIDUALS. `__OSInitPlayTime`: the target tests the `ESP_DiGetTicketView` result as `== -1017` then `beq` + `b` to the
- *    `__OSGetPlayTime` call, and the second result switch as a linear `0`, `-1017` chain, where the source gives one `bne`
- *    and a compare tree (`bge`) - every switch/if spelling and every Wii compiler measured the same; `__OSPlayTimeAlarmExpired`:
- *    one `mr` scheduled earlier; `__OSGetPlayTime`: the empty-branch shape of the consumption test (retail `bgt end; beq body; b end` and a dead compare after the
- *    second `ESP_GetConsumption`; `> 0`/`== 0`/`else`, `< 0`, an inner switch and an empty `if` after the call measured) and the
- *    r5/r6 swap of the byte offset and the limit value in the kind-4 tail (the value local is read after the kind store; no declaration order moves it);
- *    `__OSPlayTimeFadeCallback`: a callee-saved swap and the order of the two float constants; `__OSWriteExpiredFlag`:
- *    the `li r4,0x3F` / `li r5,0` pair order (declaration order, the permission spelling and pragma probes measured
- *    without effect).  The .sdata2 claim (float 0.995 and the int-to-float bias) is not emitted by name; .sbss differs by
- *    the 64-bit alignment pad.
- * SHAPES. the expiry thread's state and the ticket-view copy are `aligned(32)` locals (the ES and DMA calls need aligned buffers).
- *    `__OSInitPlayTime` takes `ESP_InitLib`'s result as a one-case `switch` (the target's `beq` + `b` over the body), runs
- *    `__OSGetPlayTime` under `result != -1017 && result == 0`, and computes the alarm ticks as
- *    `((s64)limitValue + 20) * (OS_BUS_CLOCK / 4)` (signed: `li` + `addc`/`adde`).
- * RESIDUALS. __OSPlayTimeAlarmExpired: regsim EXACT; retail sets `li r9,0` before `mr r3,r31` among OSCreateThread's
- *            arguments, ours the reverse (scheduling; no scoped pragma moves it).
- * RESIDUALS. mwcc-debugger dump, `__OSWriteExpiredFlag`: regsim 2/2 callee-saved, 0/0 volatile (EXACT); first
- *            divergence insn 6: retail `li r5, 0x0` vs ours `li r4, 0x3f`
+ * SHAPES. the expiry thread's state and the ticket-view copy are `aligned(32)` locals (the ES and DMA calls need aligned
+ *    buffers).  Four helpers/bodies follow koopthekoopa/wii-ipl (CC0, 43469364f615), libs/RVL_SDK/src/os/OSPlayTime.c:
+ *    `__OSGetPlayTime` reads the consumption through the inline `__OSPlayTimeGetConsumption`; `__OSInitPlayTime` fetches
+ *    the ticket through the inline `__OSGetPlayTimeCurrent` (a `do { } while (0)` stands for its forward jumps) and takes
+ *    `ESP_InitLib`'s result as a one-case `switch`; `__OSPlayTimeAlarmExpired` steps a `u32` arena cursor past the thread
+ *    to get the stack; the fade callback's scale is a local and `__OSWriteExpiredFlag` declares `result` first.  The alarm
+ *    ticks are `((s64)limitValue + 20) * (OS_BUS_CLOCK / 4)` (signed: `li` + `addc`/`adde`).
  */
 
 #define OS_THREAD_TYPED_API
@@ -55,6 +44,7 @@
 
 #define PLAY_TIME_THREAD_STACK_SIZE 0x1000
 #define PLAY_TIME_THREAD_AREA_SIZE 0x1320
+#define PLAY_TIME_THREAD_SIZE ((sizeof(OSThread) + 0x1F) & ~0x1F)
 #define PLAY_TIME_FADE_STEPS 20
 
 /* size: 0x494 - the fade-out DMA state the expiry thread keeps on its stack: two sample buffers, the one being filled, the read
@@ -70,10 +60,10 @@ typedef struct PlayTimeFadeState {
 } PlayTimeFadeState;
 
 /* The expiry fade state, the alarm that fires the expiry, the time it fires at and the hook that replaces it. */
-PlayTimeFadeState* __OSPlayTimeFadeState;
-BOOL __OSExpireSetExpiredFlag;
-void (*__OSExpireCallback)(void);
 s64 __OSExpireTime;
+void (*__OSExpireCallback)(void);
+BOOL __OSExpireSetExpiredFlag;
+PlayTimeFadeState* __OSPlayTimeFadeState;
 OSAlarm __OSExpireAlarm;
 
 /* 0x804D6A10 (0x18): returns whether an expiry time is armed. */
@@ -85,12 +75,6 @@ BOOL OSPlayTimeIsLimited(void)
 /* 0x804D6A30 (0x1BC): the DMA callback of the expiry fade; refills the next buffer with the last sample scaled down. */
 void __OSPlayTimeFadeCallback(void)
 {
-    PlayTimeFadeState* state;
-    s16* start;
-    s16* out;
-    u32 length;
-    u32 remaining;
-
     if (__OSPlayTimeFadeState->previousCallback != NULL) {
         __OSPlayTimeFadeState->previousCallback();
     }
@@ -103,18 +87,21 @@ void __OSPlayTimeFadeCallback(void)
         __OSPlayTimeFadeState->right = *__OSPlayTimeFadeState->readPtr;
     }
     if (__OSPlayTimeFadeState->blockCount >= 1) {
-        start = &__OSPlayTimeFadeState->buffer[__OSPlayTimeFadeState->bufferIndex][0];
-        out = start;
-        length = __ARGetInterruptStatus();
-        for (remaining = length; remaining != 0; remaining -= 4) {
-            out[0] = __OSPlayTimeFadeState->left;
-            out[1] = __OSPlayTimeFadeState->right;
-            out += 2;
-            __OSPlayTimeFadeState->left = (s16)((f32)__OSPlayTimeFadeState->left * 0.995f);
-            __OSPlayTimeFadeState->right = (s16)((f32)__OSPlayTimeFadeState->right * 0.995f);
+        s16* buffer = __OSPlayTimeFadeState->buffer[__OSPlayTimeFadeState->bufferIndex];
+        s16* out = buffer;
+        u32 length = AIGetDMALength();
+        f32 scale = 0.995f;
+        s32 remaining = length;
+
+        while (remaining) {
+            *out++ = __OSPlayTimeFadeState->left;
+            *out++ = __OSPlayTimeFadeState->right;
+            __OSPlayTimeFadeState->left *= scale;
+            __OSPlayTimeFadeState->right *= scale;
+            remaining -= 4;
         }
-        DCFlushRange(start, length);
-        AIInitDMA((u32)start, length);
+        DCFlushRange(buffer, length);
+        AIInitDMA((u32)buffer, length);
         __OSPlayTimeFadeState->bufferIndex++;
         __OSPlayTimeFadeState->bufferIndex &= 1;
     }
@@ -124,10 +111,10 @@ void __OSPlayTimeFadeCallback(void)
 /* 0x804D6BF0 (0x114): writes the current title id to the expired-flag file, creating it when needed; returns whether it succeeded. */
 BOOL __OSWriteExpiredFlag(void)
 {
-    u8 titleId[32] __attribute__((aligned(32)));
+    s32 result = 0;
     NANDFileInfo file __attribute__((aligned(32)));
-    s32 result;
     BOOL opened = FALSE;
+    u8 titleId[32] __attribute__((aligned(32)));
 
     result = NANDPrivateCreate("/shared2/expired", 0x3F, 0);
     if (result == 0 || result == -6) {
@@ -154,10 +141,7 @@ BOOL __OSWriteExpiredFlag(void)
     if (opened) {
         NANDClose(&file);
     }
-    if (result == 0) {
-        return TRUE;
-    }
-    return FALSE;
+    return result == 0 ? TRUE : FALSE;
 }
 
 /* 0x804D6D10 (0x18): writes the expired flag when the expiry asked for it. */
@@ -206,6 +190,8 @@ void __OSPlayTimeAlarmExpired(OSAlarm* alarm, OSContext* context)
 {
     OSThread* thread;
     OSThread* expiryThread;
+    u32 arena;
+    u8* stack;
 
     if (__OSExpireCallback != NULL) {
         __OSExpireCallback();
@@ -214,64 +200,77 @@ void __OSPlayTimeAlarmExpired(OSAlarm* alarm, OSContext* context)
     for (thread = OS_ACTIVE_THREAD_QUEUE.head; thread != NULL; thread = thread->linkActive.next) {
         OSSuspendThread(thread);
     }
-    expiryThread = (OSThread*)(OS_ARENA_HI_WORD - PLAY_TIME_THREAD_AREA_SIZE);
-    if (!OSCreateThread(expiryThread, __OSPlayTimeExpiryThread, NULL, (u8*)expiryThread + PLAY_TIME_THREAD_AREA_SIZE,
+    arena = OS_ARENA_HI_WORD - PLAY_TIME_THREAD_AREA_SIZE;
+    expiryThread = (OSThread*)arena;
+    arena += PLAY_TIME_THREAD_SIZE;
+    stack = (u8*)arena;
+    if (!OSCreateThread(expiryThread, __OSPlayTimeExpiryThread, NULL, stack + PLAY_TIME_THREAD_STACK_SIZE,
                         PLAY_TIME_THREAD_STACK_SIZE, 0, 0)) {
         __OSDoHotReset();
     }
     OSResumeThread(expiryThread);
 }
 
+/* Reads the ticket's consumption records: first the count, then the records. */
+static inline s32 __OSPlayTimeGetConsumption(ESTicketView* ticketView, ESConsumption* consumed, u32* count)
+{
+    s32 result = ESP_GetConsumption(((u64)ticketView->ticketIdHi << 32) | ticketView->ticketIdLo, NULL, count);
+
+    if (result <= 0) {
+        if (result != 0) {
+            return result;
+        }
+        if (*count != 0) {
+            result = ESP_GetConsumption(((u64)ticketView->ticketIdHi << 32) | ticketView->ticketIdLo, consumed, count);
+            if (result != 0) {
+                return result;
+            }
+        }
+    }
+    return result;
+}
+
 /* 0x804D6EC0 (0x1CC): reads the kind and amount of the ticket's play-time limit, less what it has consumed; returns 0 on success. */
 s32 __OSGetPlayTime(ESTicketView* ticketView, s32* limitKind, u32* limitValue)
 {
+    s32 result;
+    u32 i, consumedCount = 0, lastLimit = 0;
     ESTicketView localView __attribute__((aligned(32)));
     ESConsumption consumed[8] __attribute__((aligned(32)));
-    u32 consumedCount = 0;
-    s32 result;
-    s32 lastLimit = 0;
-    s32 i;
-    u32 value;
 
     if ((u32)ticketView & 0x1F) {
         memcpy(&localView, ticketView, sizeof(ESTicketView));
         ticketView = &localView;
     }
-    result = ESP_GetConsumption(((u64)ticketView->ticketIdHi << 32) | ticketView->ticketIdLo, NULL, &consumedCount);
-    if (result <= 0) {
-        if (result != 0) {
-        } else if (consumedCount != 0) {
-            result = ESP_GetConsumption(((u64)ticketView->ticketIdHi << 32) | ticketView->ticketIdLo, consumed, &consumedCount);
-        }
-    }
+    result = __OSPlayTimeGetConsumption(ticketView, consumed, &consumedCount);
     if (result == 0) {
         for (i = 0; i < 8; i++) {
             if (ticketView->limits[i].kind == 1) {
                 *limitKind = 1;
                 if (consumedCount == 0) {
                     *limitValue = ticketView->limits[i].value;
-                } else if (consumed[i].used >= ticketView->limits[i].value) {
-                    *limitValue = 0;
-                } else {
-                    *limitValue = ticketView->limits[i].value - consumed[i].used;
+                    return result;
                 }
+                if (consumed[i].used >= ticketView->limits[i].value) {
+                    *limitValue = 0;
+                    return result;
+                }
+                *limitValue = ticketView->limits[i].value - consumed[i].used;
                 return result;
-            }
-            if (ticketView->limits[i].kind != 0) {
+            } else if (ticketView->limits[i].kind != 0) {
                 lastLimit = i + 1;
             }
         }
-        if (lastLimit == 0) {
+        if (!lastLimit) {
             *limitKind = 0;
-            *limitValue = -1;
+            *limitValue = 0xFFFFFFFF;
         } else {
             lastLimit--;
             if (ticketView->limits[lastLimit].kind == 4) {
                 *limitKind = 4;
-                value = ticketView->limits[lastLimit].value;
-                *limitValue = value;
-                if (consumedCount != 0) {
-                    *limitValue = value - consumed[lastLimit].used;
+                *limitValue = ticketView->limits[lastLimit].value;
+                if (consumedCount > 0) {
+                    *limitValue -= consumed[lastLimit].used;
                 }
             } else {
                 *limitKind = 9;
@@ -281,13 +280,32 @@ s32 __OSGetPlayTime(ESTicketView* ticketView, s32* limitKind, u32* limitValue)
     return result;
 }
 
+/* Reads the running title's ticket and returns its play-time limit. */
+static inline s32 __OSGetPlayTimeCurrent(s32* limitKind, u32* limitValue)
+{
+    s32 result;
+    ESTicketView ticketView __attribute__((aligned(32)));
+
+    result = ESP_DiGetTicketView(NULL, &ticketView);
+    do {
+        if (result == -1017) {
+            break;
+        }
+        if (result != 0) {
+            result = result;
+            break;
+        }
+        result = __OSGetPlayTime(&ticketView, limitKind, limitValue);
+    } while (0);
+    return result;
+}
+
 /* 0x804D7090 (0x158): reads the running title's ticket and arms the expiry alarm when it carries a time limit. */
 void __OSInitPlayTime(void)
 {
-    ESTicketView ticketView __attribute__((aligned(32)));
+    s32 result;
     u32 limitValue;
     s32 limitKind;
-    s32 result;
     u64 ticks;
 
     __OSExpireTime = 0;
@@ -295,25 +313,20 @@ void __OSInitPlayTime(void)
     __OSExpireSetExpiredFlag = TRUE;
     switch (ESP_InitLib()) {
     case 0:
-        result = ESP_DiGetTicketView(NULL, &ticketView);
-        if (result != -1017 && result == 0) {
-            result = __OSGetPlayTime(&ticketView, &limitKind, &limitValue);
-        }
-        switch (result) {
-        case 0:
-            if (limitKind != 0 && limitKind == 1) {
-                if (limitValue == 0) {
-                    OSPanic("OSPlayTime.c", 737, "Expired");
-                }
-                OSCreateAlarm(&__OSExpireAlarm);
-                ticks = ((s64)limitValue + 20) * (OS_BUS_CLOCK / 4);
-                OSSetAlarm(&__OSExpireAlarm, ticks, __OSPlayTimeAlarmExpired);
-                __OSExpireTime = __OSExpireAlarm.fire;
-                OSReport("PlayTime: %d seconds left\n", limitValue);
+        result = __OSGetPlayTimeCurrent(&limitKind, &limitValue);
+        if (result != 0) {
+            if (result != -1017) {
+                result = result;
             }
-            break;
-        case -1017:
-            break;
+        } else if (limitKind != 0 && limitKind == 1) {
+            if (limitValue == 0) {
+                OSPanic("OSPlayTime.c", 737, "Expired");
+            }
+            OSCreateAlarm(&__OSExpireAlarm);
+            ticks = ((s64)limitValue + 20) * (OS_BUS_CLOCK / 4);
+            OSSetAlarm(&__OSExpireAlarm, ticks, __OSPlayTimeAlarmExpired);
+            __OSExpireTime = __OSExpireAlarm.fire;
+            OSReport("PlayTime: %d seconds left\n", limitValue);
         }
         break;
     }

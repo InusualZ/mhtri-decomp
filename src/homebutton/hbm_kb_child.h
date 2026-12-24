@@ -51,7 +51,9 @@ public:
 }; /* size: 0x04 */
 
 /* The selector's own part: the band's input widget with its allocator; slot 0x20 stores the key code in the
- * selector's +0x10 key code (its callers reach it through the one-argument view HbmKbKeyCodeView).  size: 0x1C */
+ * selector's +0x10 key code (its callers reach it through the one-argument view HbmKbKeyCodeView).  init is the first
+ * non-inline virtual and is defined in homebutton/hbm_value.cpp, which emits the class table (0x80651C1C).
+ * size: 0x1C */
 class HbmKbChildBase : public HkbInputWidget {
 public:
     HbmKbChildBase(SysKbdVuObject* owner) : mKeyCode(2), mpAllocator(NULL), mpOwner(owner) {}

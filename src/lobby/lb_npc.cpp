@@ -16,7 +16,8 @@
  *   the NPC table band (except `fn_801FDEB4`, `fn_801FDEE4`, `fn_801FDF70` and `lb_npc_motion_restart`, which keep
  *   it on), from `fn_80203114` to the end of the NPC work band, and over the act layer; the control band is under
  *   `#pragma dont_inline on` and `#pragma peephole off`; `#pragma fp_contract off` around `lb_arm_wrestle_draw`
- *   (retail keeps `fmuls` + `fadds`).
+ *   (retail keeps `fmuls` + `fadds`); `#pragma dont_inline on` around `LbNpcMatCallback::~LbNpcMatCallback` (retail
+ *   calls the base's in-class destructor out of line; inlined, the row falls from 100 to 73).
  * NAMES. `lb_npc`, `npc_data_town`, `npc_data_village`, `npc_lp_tbl`, `npc_model_*`, `npc_sub_data`,
  *   `npc_event_set_data`, `lb_npc_Get_motion_no`, `lb_npc_area_ck` and `get_talk_npc_data_ptr` are the map's; the dump
  *   gives only placeholders for the rest.
@@ -74,8 +75,9 @@
  * RESIDUALS. `_LB_NPC`, `LbNpcChar` and `LbNpcMatCallback` are classes (lobby/lb_npc.h): the `lb_npc` array is a static
  *   object, so the compiler emits `__sinit`, the array destructor and the whole constructor/destructor chain; the
  *   body's constructor (`MHchar::MHchar`) builds its vectors, resource file handle and `ResMdl` as members (pl.h).
- *   Every constructor, destructor and the CALC_MAT override row is at 100.  The base vtable row 0x805B8D80
- *   (`lb_npc_scn_obj_callback_vtable`) is this unit's own copy of the interface's vtable; g3d_scnobj defines the other.
+ *   Every constructor, destructor and the CALC_MAT override row is at 100.  The base vtable 0x805B8D80
+ *   (`__vt__Q34nw4r3g3d15IScnObjCallback`) is the weak table of an interface with no key function (its virtuals are
+ *   in-class bodies, g3d/g3d_scnobj.h), emitted here because this unit builds the base.
  *   10 rows below 100 (`python tools/objdiff/unitscore.py lobby/lb_npc --measure --threshold 100`); the recorded causes:
  *  - `lb_player_remote_follow`: the family-0 `return` group leaves a dead `b` to the epilogue after the compare tree
  *    and a `b` over it (playbook 218; the goto spelling of the function has the same two branches);
@@ -83,8 +85,6 @@
  *    that needs a `u16` return on the declaration, which costs `fn_80203664` and `fn_80203A24` their match;
  *  - `fn_802050AC`: retail schedules `lwz r4,44(r31)` between the `(s16)(u16)` mask and the signed `/ 5`;
  *  - `fn_801FCB68`: the table and quotient registers (r5/r4) are swapped;
- *  - `fn_8020623C`: both bodies are 0x5E8 bytes. The first difference at +0x14 copies `self` to r30
- *    in retail and r31 in the candidate. `center` takes the other register. Regsim finds no declaration-order fix.
  *  - `lb_npc_ground_drop`: the second `+= 48.0f` adds with the operands' registers swapped;
  *  - `lb_npc_map_setup`: retail loads the record's first byte into r3 for the loop test;
  *   flipcheck: `.bss`/`.ctors`/`.sbss`/`.sdata` claimed, not emitted; `.data` and `.sdata2` short of the claim (the
@@ -92,6 +92,8 @@
  *   90 functions are defined out of address order (the `.text` and `extabindex` order differ from the target's);
  *   lb_npc, lb_npc_func, lb_cat_name, lb_pig_name, lb_tr_flag_data, lb_item_get_data, lobby_hidden_flag and the
  *   `.data` tables other units read are not defined here.
+ * SHAPES. `fn_8020623C` reaches the spin's centre, angle and speed through one `LbNpcOrbit*` local: retail addresses all
+ *   three from the saved `self + 0x234`.
  * SHAPES. A pass-through float argument is a parameter (`fn_801FE1F8(self, speed)`); a call's narrowing `clrlwi`
  *   right after the `bl` comes from a wider return on the declaration (`ai_behaviour_scaled_get`,
  *   `userdata_box_capacity`); `(s16)(s32)` / `(s32)` casts pick the operand order of a `mullw` and keep an `lha` +
@@ -1338,10 +1340,12 @@ LbNpcChar::~LbNpcChar()
 {
 }
 
+#pragma dont_inline on
 /* 0x801FF834 (0x5C): destroys the material hook through the scene-object callback base. */
 LbNpcMatCallback::~LbNpcMatCallback()
 {
 }
+#pragma dont_inline reset
 
 /* 0x801FF890 (0x6C): constructs the vectors and the character block in member order. */
 _LB_NPC::_LB_NPC()
@@ -5586,7 +5590,7 @@ void lb_npc_pig_release(_LB_NPC* self)
 /* 0x8020623C - the opening demo's NPC: stand at the gate, cut to the plaza, then spin round the stored centre. */
 void fn_8020623C(_LB_NPC* self)
 {
-    VEC3* center = static_cast<VEC3*>(&self->event_pos_0x234);
+    LbNpcOrbit* orbit = &self->event_orbit_0x234;
     VEC3 radius;
 
     radius.x = 0.0f;
@@ -5655,61 +5659,61 @@ void fn_8020623C(_LB_NPC* self)
             self->field_0x006++;
             fn_801FDFE4(self, 208, 22, 0);
             rotVecY(&radius, self->field_0x02C);
-            *center = self->pos_0x10 + radius;
-            self->event_angle_0x240 = self->field_0x02C;
-            self->event_spin_0x242 = 0;
+            *static_cast<VEC3*>(&orbit->center) = self->pos_0x10 + radius;
+            orbit->angle = self->field_0x02C;
+            orbit->spin = 0;
         }
         break;
     case 9: {
-        self->field_0x02C = self->event_angle_0x240 += 0x1D1;
-        rotVecY(&radius, self->event_angle_0x240);
-        self->pos_0x10 = *center - radius;
+        self->field_0x02C = orbit->angle += 0x1D1;
+        rotVecY(&radius, orbit->angle);
+        self->pos_0x10 = *static_cast<VEC3*>(&orbit->center) - radius;
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006++;
             fn_801FDFE4(self, 209, 0, 0);
         } else if (lb_npc_motion_play(self, 3, 0.0f, 30.0f) != 0) {
-            self->event_spin_0x242 += 0x889;
+            orbit->spin += 0x889;
         }
-        self->field_0x02C += self->event_spin_0x242;
+        self->field_0x02C += orbit->spin;
         break;
     }
     case 10: {
-        self->field_0x02C = self->event_angle_0x240 += 0x1D1;
-        rotVecY(&radius, self->event_angle_0x240);
-        self->pos_0x10 = *center - radius;
+        self->field_0x02C = orbit->angle += 0x1D1;
+        rotVecY(&radius, orbit->angle);
+        self->pos_0x10 = *static_cast<VEC3*>(&orbit->center) - radius;
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006++;
             fn_801FDFE4(self, 208, 0, 0);
         } else if (lb_npc_motion_play(self, 3, 0.0f, 30.0f) != 0) {
-            self->event_spin_0x242 -= 0x889;
+            orbit->spin -= 0x889;
         }
-        self->field_0x02C += self->event_spin_0x242;
+        self->field_0x02C += orbit->spin;
         break;
     }
     case 11: {
-        self->field_0x02C = self->event_angle_0x240 += 0x1D1;
-        rotVecY(&radius, self->event_angle_0x240);
-        self->pos_0x10 = *center - radius;
+        self->field_0x02C = orbit->angle += 0x1D1;
+        rotVecY(&radius, orbit->angle);
+        self->pos_0x10 = *static_cast<VEC3*>(&orbit->center) - radius;
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006++;
             fn_801FDFE4(self, 209, 0, 0);
         } else if (lb_npc_motion_play(self, 3, 0.0f, 30.0f) != 0) {
-            self->event_spin_0x242 += 0x889;
+            orbit->spin += 0x889;
         }
-        self->field_0x02C += self->event_spin_0x242;
+        self->field_0x02C += orbit->spin;
         break;
     }
     case 12: {
-        self->field_0x02C = self->event_angle_0x240 += 0x1D1;
-        rotVecY(&radius, self->event_angle_0x240);
-        self->pos_0x10 = *center - radius;
+        self->field_0x02C = orbit->angle += 0x1D1;
+        rotVecY(&radius, orbit->angle);
+        self->pos_0x10 = *static_cast<VEC3*>(&orbit->center) - radius;
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006++;
             fn_801FDFE4(self, 1, 0, 0);
         } else if (lb_npc_motion_play(self, 3, 0.0f, 30.0f) != 0) {
-            self->event_spin_0x242 += 0x889;
+            orbit->spin += 0x889;
         }
-        self->field_0x02C += self->event_spin_0x242;
+        self->field_0x02C += orbit->spin;
         break;
     }
     }

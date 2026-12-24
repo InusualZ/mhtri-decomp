@@ -81,8 +81,8 @@
  *    masking it into r5. Retail extends it in r5.
  *  - quest_supply_drop_step: `kind` and case 1's `id` are backend temporaries (copy-propagated) whose colours swap;
  *    a separate case-1 local is folded back the same way.
- *  - quest_arena_need_get: `flags` and the work base swap colours and the row add takes its operands reversed;
- *  - quest_slot_byte_get: `flags` and the `slot * 8` temporary swap volatile colours (r5/r6).
+ *  - quest_arena_need_get: `flags` and the work base swap colours and the row add takes its operands reversed (no
+ *    `flags` local, the run index, a row pointer, declaration orders, a work local and element helpers: equal or lower);
  *  - flipcheck: `.text` (the rows above), one `extabindex` size word; quest_main_step is not 100 %.
  * SHAPES. In quest_start_load, retail keeps quest_work_ptr in r5 while deriving the row and work
  *   keys in r3/r4 and loading nora_set_proc through r6. GUESS: key_match receives the quest as
@@ -106,8 +106,7 @@
  *   after `el` and `i`; quest_all_player_item_count_sum walks the elements with a pointer.
  * RESIDUALS. mwcc-debugger dump, `quest_arena_need_get`: regsim 1/1 callee-saved, 11/14 volatile, best plan cost 0;
  *            first divergence insn 11: retail `addi r6, r3, quest_work@l` vs ours `addi r4, r3, quest_work@l`
- * RESIDUALS. mwcc-debugger dump, `quest_slot_byte_get`: regsim 2/2 callee-saved, 16/18 volatile, best plan cost 0;
- *            first divergence insn 35: retail `slwi r6, r0, 3` vs ours `slwi r5, r0, 3`
+ * SHAPES. quest_slot_byte_get reads `row->flags_0x310` in both tests (no `flags` local: a local takes r6 for r5).
  * SHAPES. quest_supply_drop_step: `kind` is an `s8`, the width of `supply_kind_0x8B` (0..3) it copies and of the `s8`
  *   parameters it is passed to.
  * SHAPES. `quest_enter_load` scans the time thresholds in descending order. MWCC unrolls the three comparisons.
@@ -5590,13 +5589,12 @@ u8 quest_slot_byte_get(QuestRecord* rec, u8 slot) {
         return row->slot_bytes_0x314[slot].value;
     }
     QuestRecordSlotWord* word = &row->slot_words_0x330[slot];
-    u32 flags = row->flags_0x310;
-    if (flags & 5) {
+    if (row->flags_0x310 & 5) {
         if ((word->flags & 1) || (word->flags & 0x400) || (word->flags & 0x4000)) {
             return (u8)word->value;
         }
     }
-    if (flags & 0x200000) {
+    if (row->flags_0x310 & 0x200000) {
         if (row->slot_bytes_0x314[slot].armed == 0) {
             return 0;
         }

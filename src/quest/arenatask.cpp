@@ -75,6 +75,8 @@
  *     +0x14 into the displacements), the equip picker loop of state 0's phase 2 counts with its own
  *     `player` (with `i` the counter is a frontend temporary that colours first and `work` loses r31),
  *     `moved_col` is declared before `moved_row`, and `lb_sub1d_send` takes a `u8` flag.
+ *   - `arena_light_init`: the first colour is read as `*(colors = arena_light_colors)`; a separate assignment and
+ *     `colors[0]` folds the table symbol into that load (99.88 -> 100 %).
  *   - the stage table is indexed through `((const ArenaStageRecord*)arena_stage_config)[stage]` at the
  *     point of use; hoisting it to a local of `arena_vs_mode_enter` moves `arena_task` to 79.89 %.
  *
@@ -101,9 +103,6 @@
  *     and unrolled ready-mask loop now match. At the ready-mask tail, retail derives a fresh slot
  *     pointer in r5 from the index and work pointer. The candidate continues with r29 and omits
  *     the three address instructions. All 30 relocation types, destinations and addends agree.
- *   - `arena_light_init` 99.88 % (one extra arena_light_colors site): the first colour load is `lwz r0, 0(r30)` in retail and
- *     `lwz r0, arena_light_colors@l(r3)` here (one instruction); `*colors`, a walking pointer and
- *     `pool_data off` leave it unchanged.
  *   - `get_move_work_max` is declared locally (rule 2 debt): ten headers view the pair with different types
  *     and adding it to `ef/fn_800CDB2C.h` broke nine units (`illegal overloading`).  The owner's leaf header
  *     `ef/get_move_work_adrs.h` compiles here, but its `u32` return drops `arena_player_init` 100 -> 98.78 % (98.14 %
@@ -113,8 +112,6 @@
  *   - `StageMapView` (`unsplit/stage.h`) duplicates `StageRuntime`'s +0xBC5/+0xBC6 bytes: `stage/fn_802B2AA0.h`
  *     cannot be included beside `pl.h` (both redefine `_GXChannelID` and `MHchar`, verified by compiling both).
  * NAMES. GUESS (from each body and its callers): arena_lsp_data_get
- * RESIDUALS. arena_light_init: retail loads through a hoisted base register (`lwz r0,0(r30)`), ours folds the table
- *            symbol into the displacement (`arena_light_colors@l(r3)`); regsim EXACT.
  */
 
 #include "types.h"
@@ -1019,8 +1016,7 @@ extern "C" void arena_light_init(void) {
     color = arena_ambient_color;
     set_amblight(0, *(_GXColor*)&color);
 
-    colors = arena_light_colors;
-    color = colors[0];
+    color = *(colors = arena_light_colors);
     make_dir_light2(0, &arena_light_vec[0], *(_GXColor*)&color, 0);
     for (i = 0; i < 4; i++) {
         color = colors[i];

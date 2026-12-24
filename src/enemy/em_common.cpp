@@ -91,9 +91,8 @@
  * FLAGS. em_fly_step takes a scoped `#pragma optimization_level 4`.
  * FLAGS. em_delay_act_set and em_delay_act_tick take a scoped `#pragma opt_propagation off` with a one-slot `for` over the record
  *   index (retail keeps index 0 as `li r0,0; mulli` and adds 0xaf0 separately; em_delay_act_tick 100 %).
- * RESIDUALS. em_mot_speed_set: dump 03 `fmuls f1,f33,f32` multiplies the f32 parameter directly; retail's `frsp` + swapped operands is an `f64`
- *   parameter, which the 29-unit prototype (`enemy/em_mot_speed_set.h`) does not allow: an `f64` prototype (owner header, `unsplit/enemy.h`, em007_act's externs)
- *   gives the row 69 % and widens the float constants of about 120 callers to doubles.
+ * SHAPES. `em_mot_speed_set` multiplies by the stored field (`self->field_0x7BC * self->field_0x7C4`): the read-back
+ *   gives retail's `frsp` of the parameter after the `stfs`.
  * SHAPES. `em_part_spot_nearest_get` reads the `s8` record count into an `s8 n` (the loop tests `i < n`; a `u8` copy or an `s32 count` loses the retail `extsb`) and keeps `want` a `u8`.
  * SHAPES. `em_stamina_add_capped` halves a hit with `delta *= 0.5f` (the `delta * 0.5f` form puts the constant first in the `fmuls`).
  * SHAPES. `em_area_next_get` reads the neighbour row inside the null test of its address (retail loads it after the test).
@@ -112,9 +111,7 @@
  *  - Remaining register allocation and instruction scheduling differences include shapes known not to
  *    reach retail: `em_delay_act_set` (retail's `li r0,0` + `mulli` index; a one-slot `for`
  *    loop recovers it but not the `add` base; `optimization_level 4` does not change it),
- *    `em_break_part_active_ck` (retail adds the 0x488 base before the loop; a sub-struct pointer local is worse),
- *    `em_mot_speed_set` (retail rounds `speed` with `frsp` before the multiply, as for an `f64` parameter; an
- *    `(f32)(f64)` cast is worse);
+ *    `em_break_part_active_ck` (retail adds the 0x488 base before the loop; a sub-struct pointer local is worse);
  *  - `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get`, `em_key_curve_eval`, `em_max_hp_set`,
  *    `em_stamina_add_capped`: one `fmuls` whose operands retail orders with the callee-saved (or
  *    long-lived) register second where ours puts it first; swapping the source operands, a named `f32` copy,
@@ -6135,14 +6132,14 @@ extern "C" f32 em_motion_blend_scale_get(_ENEMY_WORK* self)
 extern "C" void em_mat_blend_reset(_ENEMY_WORK* self);
 
 /* 0x8012F504 (0xB4): starts `motion` on the embedded MHchar unless bit 2 of +0x1C8 freezes the motion. */
-extern "C" void em_mot_set_blend(_ENEMY_WORK* self, u32 motion, u32 start, u32 frame, u32 loop)
+extern "C" void em_mot_set_blend(_ENEMY_WORK* self, u16 motion, u32 start, u32 frame, u32 loop)
 {
     s32 frames;
 
     if ((self->field_0x1C8 & 4) == 0) {
         self->field_0x7C4 = 1.0f;
-        frames = em_motion_frame_get(self, (u16)motion);
-        mhchar_motion_set_c1((struct MHchar*)self->char_0x024, 2, self->field_0x00B, (u16)motion, start, (f32)(s32)frame,
+        frames = em_motion_frame_get(self, motion);
+        mhchar_motion_set_c1((struct MHchar*)self->char_0x024, 2, self->field_0x00B, motion, start, (f32)(s32)frame,
                              frames, loop, em_motion_blend_scale_get(self));
         em_mat_blend_reset(self);
     }
@@ -6245,7 +6242,7 @@ extern "C" void em_motion_blend_step(_ENEMY_WORK* self, f32 target, f32 step)
 extern "C" void em_mot_speed_set(_ENEMY_WORK* self, f32 speed)
 {
     self->field_0x7C4 = speed;
-    mhchar_motion_speed_set((struct MHchar*)self->char_0x024, self->field_0x7BC * (f32)speed);
+    mhchar_motion_speed_set((struct MHchar*)self->char_0x024, self->field_0x7BC * self->field_0x7C4);
 }
 
 /* 0x8012F8E4 (0x8): returns the model's base scale. */
@@ -8928,7 +8925,7 @@ extern "C" s32 em_roll_to_get(_ENEMY_WORK* self, nw4r::math::VEC3* target)
 
 /* 0x80134964 (0x1A8): starts a turn towards the target position (`mode` 1: away from it, 2: to angle 0) plus
  * `offset`: picks the turn motion and takes the first step. */
-extern "C" void em_turn_seq_start(_ENEMY_WORK* self, EmTurnMotions* table, u32 mode, u8 flags, u32 offset)
+extern "C" void em_turn_seq_start(_ENEMY_WORK* self, EmTurnMotions* table, u32 mode, u8 flags, u16 offset)
 {
     s16 diff;
     s32 step;

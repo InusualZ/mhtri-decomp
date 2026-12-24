@@ -60,8 +60,8 @@
  *    Retail's case 0 else-branch also branches into case 2's body, sharing its `setErrorCode(4)` (ours repeats it).
  *  - `quest_info_detail_draw`: retail keeps `clrlwi` + `cmpwi` unfused and schedules `li r3,id` after them; peephole
  *    off keeps the pair but schedules the `li` first, peephole on (applied) fuses them to `clrlwi.`.
- *  - `lobby_net_leave_select` (case 3 swaps r30/r31 for `map`/`angle`), `em020_arm_mot1_side_wait80` (retail builds
- *    the motion in r4, ours through r0): register residuals no declaration order or type reached.
+ *  - `lobby_net_leave_select`: case 3 swaps r30/r31 for `map`/`angle`; declaration orders, `u32`/`s32` types, inline
+ *    helpers for the two entry placements and function-scope locals measured equal or worse.
  *  - Data: `.sdata2` is 16 B short at +0x454 (the lobby tail's own 0.0f/0.5f/int-to-float pool copies - the lobby
  *    tail is its own TU) and `.data` places `__vt__13Em020UserData` last where retail has it before the lobby tail's
  *    data at 0x805EE428 (the same seam); `.sbss` ends at 5 B where the target object carries a 3-byte tail.
@@ -75,8 +75,8 @@
  *   landing pad retail does not have).
  * RESIDUALS. lobby_net_leave_select: regsim EXACT needs `r46` (the u16 conversion of stage_entry_angle_get's u32
  *            result) folded into `angle`; a `u32 angle` with a `(u16)` at the call measures 5 B lower.
- * RESIDUALS. mwcc-debugger dump, `em020_arm_mot1_side_wait80`: regsim 2/2 callee-saved, 6/7 volatile, best plan cost
- *            0; first divergence insn 25: retail `addi r4, r4, 0x51` vs ours `addi r0, r4, 0x51`
+ * SHAPES. `em020_arm_mot1_side_wait80` passes `right == 0 ? (u16)0x50 : (u16)0x51` to `em_mot_set_blend`, whose motion
+ *   is a `u16` (`enemy/em_common.h`): retail builds it in r4 (`addi r4,r4,0x51; clrlwi r4,r4,16`).
  * RESIDUALS. mwcc-debugger dump, `lobby_net_leave_select`: regsim 4/4 callee-saved, 4/4 volatile, best plan cost 4;
  *            first divergence insn 38: retail `mr r30, r3` vs ours `mr r31, r3`
  */
@@ -1848,7 +1848,7 @@ void em020_arm_mot1_side_wait80(_ENEMY_WORK* self, u8 right)
     case 0:
         self->state += 1;
         em_move_mode_set(self, 2);
-        em_mot_set_blend(self, (u16)(right == 0 ? 0x50 : 0x51), 0x14, 0, 1);
+        em_mot_set_blend(self, right == 0 ? (u16)0x50 : (u16)0x51, 0x14, 0, 1);
         em_hit_window_set_default(self, 0, 0x11);
         break;
     case 1:

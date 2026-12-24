@@ -35,10 +35,10 @@
  *  - `sessionReflectCallback`: case 12 loads the error code through `data`'s parameter register r7 where retail
  *    uses its saved copy r28. The Wii/1.3 trace shows the load through r36 (data) before copy propagation
  *    in pass 12 replaces its base with r7. A typed error record, an inline predicate and a switch leave it unchanged;
- *  - `sendProfileHead`, `installCommunityCallback`, `startRosterFetch`: retail computes the first presence value
- *    into its own register before the constant stores and stores it after the first kind; every store order, a
- *    temporary, an inline pair setter and `scheduling off`/`optimization_level 2-3` on the function leave our value
- *    computed at its store (the kind-first order costs `startRosterFetch` a fifth saved register); its four
+ *  - `sendProfileHead`: register colouring only (retail r29 result / r30 work / r31 profile / r27 presence record,
+ *    ours r30/r31/r27/r28; a profile pointer local, work assigned late and declaration orders measure equal or worse);
+ *  - `startRosterFetch`: retail computes the first presence value into its own register before the constant store and
+ *    stores it after (the local-plus-pragma shape of the other two senders moves it by 0.07 only, not kept); its four
  *    callee-saved registers are permuted (retail r31 result / r28 work / r30 profile);
  *  - `getProfileMemberCounts`: the three out-parameters take r30/r28/r29 where retail takes r28/r29/r30;
  * SHAPES. `refreshRosterCache` decrements the server type as `- 1LL` (retail's `li r0,-1` + `addc`, no mask before the
@@ -62,8 +62,9 @@
  *   is a `bool`.
  * RESIDUALS. mwcc-debugger dump, `startRosterFetch`: regsim 0/5 callee-saved, 9/10 volatile, best plan cost 0;
  *            first divergence insn 7: retail `mr r31, r3` vs ours `mr r29, r3`
- * RESIDUALS. mwcc-debugger dump, `sendProfileHead`: regsim 6/6 callee-saved, 11/11 volatile (EXACT); first
- *            divergence insn 19: retail `slwi r4, r0, 24` vs ours `slwi r0, r0, 24`
+ * FLAGS. `sendProfileHead` and `installCommunityCallback` take a scoped `#pragma opt_dead_assignments off`: with the
+ *   first presence value in an `area` local, retail computes it before the constant stores (with the pass on MWCC
+ *   moves it down to its store; 93.52 -> 98.40 and 95.40 -> 100).
  * FLAGS. onCircleListReceived takes a scoped `#pragma opt_common_subs off` (same size, raises its row).
  */
 
@@ -1950,6 +1951,8 @@ void buildRosterSync(struct NetRosterSync* sync)
     sync->items_0x04[5].value_0x04 = in_town ? 1 : (away ? 2 : (in_party ? 3 : (hidden ? 4 : 0)));
 }
 
+#pragma push
+#pragma opt_dead_assignments off
 /*
  * Clears the community command results, hands the community layer its reflect callback, fills this player's
  * profile and presence record and hands the mediator the profile record.
@@ -1958,6 +1961,7 @@ void installCommunityCallback(void)
 {
     NetCtrlWk* work = net_ctrl_wk;
     s32 i;
+    u32 area;
 
     if (getNetworkCommunityPat(getPatsObject(), 0) != NULL) {
         for (i = 0; i < 18; i++) {
@@ -1969,9 +1973,10 @@ void installCommunityCallback(void)
         net_user_profile.settings_0xF4[1] = 0xFF;
         net_user_profile.settings_0xF4[2] = 0xFF;
         net_user_profile.settings_0xF4[3] = 0xFF;
+        area = net_user_profile.region_0x05 << 24;
         net_presence_record.count_0x00 = 4;
         net_presence_record.pairs_0x04[0].enabled_0x0 = 1;
-        net_presence_record.pairs_0x04[0].value_0x4 = net_user_profile.region_0x05 << 24;
+        net_presence_record.pairs_0x04[0].value_0x4 = area;
         net_presence_record.pairs_0x04[1].enabled_0x0 = 1;
         net_presence_record.pairs_0x04[1].value_0x4 =
             net_user_profile.rank_0xF2 | ((net_user_profile.id_0x00 << 16) | (net_user_profile.level_0xF3 << 8));
@@ -1982,6 +1987,7 @@ void installCommunityCallback(void)
         postMediatorRecord(getInstance(), net_user_profile.record_0x9C);
     }
 }
+#pragma pop
 
 /*
  * Sends the whole profile block to the community layer, then raises the layer's presence record.
@@ -1997,9 +2003,12 @@ void flushRosterSync(void)
  * Refreshes the profile's head (bytes 0..0x7C) from the save, rebuilds the first two presence pairs from it and
  * writes both out (community command 12); `result` takes the outcome.
  */
+#pragma push
+#pragma opt_dead_assignments off
 void sendProfileHead(s8* result)
 {
     NetCtrlWk* work = net_ctrl_wk;
+    u32 area;
 
     if (getNetworkCommunityPat(getPatsObject(), 0) == NULL) {
         return;
@@ -2007,10 +2016,11 @@ void sendProfileHead(s8* result)
     if (fillNetUserProfileHead(&net_user_profile) == 0) {
         return;
     }
-    net_presence_record.pairs_0x04[0].value_0x4 = net_user_profile.region_0x05 << 24;
-    net_presence_record.pairs_0x04[0].enabled_0x0 = 1;
-    net_presence_record.pairs_0x04[1].enabled_0x0 = 1;
+    area = net_user_profile.region_0x05 << 24;
     net_presence_record.count_0x00 = 4;
+    net_presence_record.pairs_0x04[0].enabled_0x0 = 1;
+    net_presence_record.pairs_0x04[0].value_0x4 = area;
+    net_presence_record.pairs_0x04[1].enabled_0x0 = 1;
     net_presence_record.pairs_0x04[1].value_0x4 =
         net_user_profile.rank_0xF2 | ((net_user_profile.id_0x00 << 16) | (net_user_profile.level_0xF3 << 8));
     work->profile_write_0xC148 = 2;
@@ -2024,6 +2034,7 @@ void sendProfileHead(s8* result)
         *work->result_0xC290 = 0;
     }
 }
+#pragma pop
 
 /*
  * Refreshes the profile bytes 0x7C..0x95 from the save and writes them out (community command 12).

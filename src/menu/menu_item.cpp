@@ -29,13 +29,12 @@
  *  - `menu_slot_panel_draw`, `menu_split_panel_draw`: retail loads `li r3,<801|4073>` after the count compare, ours
  *    before the count load; `if/else`, `?:` and `>=` spellings fold to a branch-free `subfc/adde` (-15 B), and
  *    `#pragma scheduling off` or `optimization_level 3` change nothing - it is the code generator's order;
- *  - `put_menu_cursor`: the colour byte and the blink scale are multiplied in the other operand order (`mullw r0,r4,r0`);
  *  - `menu_lobby_exit_draw`: `title` takes r31 where retail shares r28 with `selected` (declaration orders and
  *    `selected`/`title` types tried);
  *  - `menu_split_item_page_draw`: `get_menu_msg(16, confirm)` - retail copies `confirm` (`mr r4,r24`) before the
  *    `clrlwi`, ours masks it in place (-4 B); `(u16)`/`(s16)`/`(u32)` casts give ours;
  *  - `menu_main_draw`: the second sub-list loop's counter and hoisted colour constants take other registers
- *    (r23/r24/r27), and `selected`/`top` swap r3/r4; declaration orders (hill, 60 orders) and statement order tried;
+ *    (r23/r24/r27); declaration orders (hill, 196 orders), the counter's scope and type, and statement order tried;
  *  - data: the `__FILE__` string sits at +0x150 in retail's `.data` behind a 4-byte gap (0x805CDFC4), ours at
  *    +0x14C; the `.sdata`/`.sdata2` tails are one/four bytes short (alignment padding).
  * SHAPES. `MenuSlot` (`menu/menu_item.h`) is the one view of the menu slot at `.bss` 0x806AC8C8.
@@ -54,7 +53,8 @@
  *        r3,r30,24`).
  * SHAPES. `menu_split_item_page_draw` keeps `confirm` in an `s8` (takes -1, 0 or 1).
  * SHAPES. menu_main_draw declares its locals in the order regsim plan 1 gave (99.81 -> 99.87); the sub-list loops count
- *   with their own `k`, not the six-row loop's `i` (99.92).
+ *   with their own `k`, not the six-row loop's `i`; its `selected`/`top` flags are `bool` (retail's r3/r4).
+ * SHAPES. `put_menu_cursor` loads the colour byte into the `u16 v` first and then scales it in place (retail's `mullw r0,r0,r4`).
  */
 
 #include "types.h"
@@ -1547,8 +1547,8 @@ extern "C" void menu_main_draw(u32 idx)
     s32 i;
     s32 k;
     u16 frame;
-    u32 selected;
-    u32 top;
+    bool selected;
+    bool top;
     u16* table;
     u16 help;
     s8* text;
@@ -1957,7 +1957,8 @@ void put_menu_cursor(u16* rows, u16 frame, const _mh_ivec2_* pos)
         sprite_frame_apply(&spr, rows[0], frame, 0);
         u16 scale = (s32)(120.0f * cockpit_blink_get()) + 0x88;
 
-        u16 v = ((u8)spr.color * scale) >> 8;
+        u16 v = (u8)spr.color;
+        v = (v * scale) >> 8;
         spr.color &= 0xFFFFFF00;
         spr.color += v;
         draw_sprite(spr, pos);

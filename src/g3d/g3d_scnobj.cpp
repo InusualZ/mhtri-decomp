@@ -17,7 +17,8 @@
  *   type_obj_set_name_scngroup are GUESSES (the type-name store copies of `g3d/g3d_scninline.cpp` the ScnLeaf and
  *   ScnGroup type members call); G3dProcGatherScnObj, G3dProcCalcWorld, G3dProcCalcMat and G3dProcCalcView are
  *   GUESSES (the per-pass ScnGroup members DefG3dProcScnGroup dispatches to).
- *   IScnObjCallback::~IScnObjCallback (0x8008147C) is defined here, so the interface's vtable is emitted by this unit;
+ *   IScnObjCallback::~IScnObjCallback (0x8008147C) is the weak copy of the interface's in-class destructor that
+ *   ScnObj::~ScnObj's `delete mpFnCallback` emits after it (the vtable is `lobby/lb_npc.cpp`'s);
  *   aabb_copy is a GUESS (0x80081804: the
  *   AABB assignment retail calls out of line).
  * RESIDUALS. None in the object: extab/extabindex carry the records of the weak std::find/std::distance copies,
@@ -31,7 +32,8 @@
  *   `g3d/g3d_scninline.cpp`'s range.
  * SHAPES. The ScnObj constructor's MTX34/AABB member arrays construct themselves (MWCC's loops).
  *   `(int)mCallbackDeleteOption == 1` and `(u32)type < MTX_TYPE_MAX` reproduce retail's signed and unsigned
- *   compares.  The unit compiles with `#pragma peephole off`: retail keeps the destructors' `extsh`, the `clrlwi` +
+ *   compares.  The unit compiles with `#pragma peephole off`, set above the includes so the
+ *   header's weak inline copies compile under it (the callback destructor keeps its `extsh`, 0x44 bytes): retail keeps the destructors' `extsh`, the `clrlwi` +
  *   `cmpwi` pairs, `addi r0` for a vtable store and `mr r3,rN` + `lwz r12,0(r3)` for a virtual call's table load
  *   (the pass folds them into one instruction each).
  * SHAPES. The file compiles at `#pragma optimization_level 4`: at the lib's -O3, Remove(u32) recomputes `idx * 4`
@@ -39,6 +41,7 @@
  *   DRAW_OPA/DRAW_XLU cases `return` (retail's dead `b` after the CALC_VIEW case; a `break` there drops it).
  */
 
+#pragma peephole off
 #include "types.h"
 #include "g3d/g3d_scnobj.h"   /* this unit's own classes (rule 1) */
 #include "g3d/g3d_anmchr.h"   /* type_obj_set_name, owner g3d/g3d_anmchr.cpp (rule 2) */
@@ -52,7 +55,6 @@
 #include "mh3_pad.h"            /* VEC3(x, y, z) / VEC3::operator= (rule 2) */
 
 #pragma pool_data off
-#pragma peephole off
 #pragma optimization_level 4
 
 /* The frustum the gather pass culls against while it is set (`ScnRoot`'s camera); a NOTEST status clears it for the
@@ -160,11 +162,6 @@ nw4r::g3d::ScnObj::~ScnObj()
 }
 #pragma dont_inline reset
 
-
-/* 0x8008147C (0x44): the callback interface's deleting destructor (frees only for a positive flag). */
-nw4r::g3d::IScnObjCallback::~IScnObjCallback()
-{
-}
 
 #pragma dont_inline on
 /* 0x800814C0 (0xB4): sets the flag an option id names; false for an unknown id. */

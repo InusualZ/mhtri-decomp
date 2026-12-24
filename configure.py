@@ -712,9 +712,9 @@ config.libs = [
             Object(Matching, "enemy/em011_prog.cpp"),
             Object(NonMatching, "enemy/em015_prog.cpp"),
             Object(NonMatching, "enemy/em016_prog.cpp"),
-            Object(NonMatching, "enemy/em012_prog.cpp"),
+            Object(Matching, "enemy/em012_prog.cpp"),
             Object(NonMatching, "enemy/em018_prog.cpp"),
-            Object(NonMatching, "enemy/em005_act.cpp"),
+            Object(Matching, "enemy/em005_act.cpp"),
             Object(Matching, "enemy/em030_prog.cpp"),
             Object(NonMatching, "enemy/em034_prog.cpp"),
             Object(NonMatching, "enemy/em007_act.cpp"),
@@ -841,7 +841,7 @@ config.libs = [
             Object(Matching, "ef/em_hit_eft.cpp"),
             Object(NonMatching, "ef/fn_80105314.cpp"),
             Object(NonMatching, "ef/eft013_fx.cpp"),
-            Object(NonMatching, "ef/fn_8010BDE4.cpp"),
+            Object(Matching, "ef/fn_8010BDE4.cpp"),
             Object(Matching, "ef/eft016.cpp"),
             Object(NonMatching, "ef/eft018.cpp"),
             Object(Matching, "ef/eft019.cpp"),
@@ -921,7 +921,7 @@ config.libs = [
             Object(Matching, "MSL_C/alloc.cpp"),
             Object(Matching, "MSL_C/ansi_files.c"),
             Object(Matching, "MSL_C/ansi_fp.c"),
-            Object(NonMatching, "MSL_C/file_io.c"),
+            Object(Matching, "MSL_C/file_io.c"),
             Object(Matching, "MSL_C/errno.c"),
             Object(Matching, "MSL_C/locale.c", mw_version="GC/2.7", extra_cflags=["-str reuse,nopool,readonly"]),  # string layout: unit header
             Object(Matching, "MSL_C/mbstring.c"),
@@ -1003,7 +1003,7 @@ config.libs = [
         "cflags": cflags_rso,
         "host": False,
         "objects": [
-            Object(NonMatching, "RSO/runtime.c"),
+            Object(Matching, "RSO/runtime.c"),
         ],
     },
 {
@@ -1192,7 +1192,7 @@ config.libs = [
             Object(Matching, "Network/GameSpyInterfaceThread.cpp",
                    cflags=[f for f in cflags_network if f not in ("-O4,p", "-inline auto")] + ["-O3", "-inline noauto", "-pool off"]),
             # Flags: unit header of src/Network/NetworkPeerGameSpy.cpp (the interface unit's flags).
-            Object(NonMatching, "Network/NetworkPeerGameSpy.cpp",
+            Object(Matching, "Network/NetworkPeerGameSpy.cpp",
                    cflags=[f for f in cflags_network if f not in ("-O4,p", "-inline auto")] + ["-O3", "-inline noauto", "-pool off"]),
         ],
     },
@@ -1216,14 +1216,14 @@ config.libs = [
             Object(Matching, "DWCi/dwc_auth_interface.c", cflags=cflags_base),
             Object(Matching, "DWCi/dwc_nasfunc.c", cflags=cflags_base),
             Object(Matching, "DWCi/dwc_svl.c", cflags=cflags_base),  # src/DWCi/dwc_svl.c header
-            Object(NonMatching, "DWCi/darray.c", cflags=cflags_base),  # src/DWCi/darray.c header
+            Object(Matching, "DWCi/darray.c", cflags=cflags_base),  # src/DWCi/darray.c header
             Object(Matching, "DWCi/hashtable.c", cflags=cflags_base),  # src/DWCi/hashtable.c header
             Object(NonMatching, "DWCi/gsPlatform.c", cflags=cflags_base),  # src/DWCi/gsPlatform.c header
-            Object(NonMatching, "DWCi/gsAvailable.c", cflags=cflags_base),  # src/DWCi/gsAvailable.c header
+            Object(Matching, "DWCi/gsAvailable.c", cflags=cflags_base),  # src/DWCi/gsAvailable.c header
             Object(NonMatching, "DWCi/gt2Auth.c", cflags=cflags_base),  # src/DWCi/gt2Auth.c header
             Object(Matching, "DWCi/gt2Buffer.c", cflags=cflags_base),  # src/DWCi/gt2Buffer.c header
             Object(Matching, "DWCi/gt2Callback.c", cflags=cflags_base),  # src/DWCi/gt2Callback.c header
-            Object(NonMatching, "DWCi/gt2Connection.c", cflags=cflags_base),  # src/DWCi/gt2Connection.c header
+            Object(Matching, "DWCi/gt2Connection.c", cflags=cflags_base),  # src/DWCi/gt2Connection.c header
             Object(NonMatching, "DWCi/gt2Main.c", cflags=cflags_base),  # src/DWCi/gt2Main.c header
             Object(NonMatching, "DWCi/gt2Message.c", cflags=cflags_base),  # src/DWCi/gt2Message.c header
             Object(Matching, "DWCi/gt2Socket.c", cflags=cflags_base),
@@ -1257,7 +1257,7 @@ config.libs = [
             Object(NonMatching, "NHTTP/NHTTP_bgnend.c"),
             Object(Matching, "NHTTP/NHTTP_os_RVL.c"),
             Object(NonMatching, "NHTTP/NHTTP_request.c"),
-            Object(NonMatching, "NHTTP/NHTTP_util.c"),
+            Object(Matching, "NHTTP/NHTTP_util.c"),
             Object(Matching, "NHTTP/NHTTP_thread.c"),
             Object(Matching, "NHTTP/d_nhttp.c"),
             Object(Matching, "NHTTP/NHTTP_list.c"),
@@ -1298,7 +1298,7 @@ config.libs = [
             Object(Matching, "SO/soi.cpp"),
             Object(NonMatching, "SO/socket.cpp"),  # the SOCKET half of the SO band: src/SO/socket.cpp header
             # SSL/ssl and NCD/ncdsystem: same SDK build; GC/3.0a5.2 measured 5 / 5 better, 0 worse (docs/network.md).
-            Object(NonMatching, "SSL/ssl.cpp"),
+            Object(Matching, "SSL/ssl.cpp"),
             Object(Matching, "NCD/ncdsystem.c"),
             Object(Matching, "NET/netmisc.c"),  # the RevoEX NET helpers after NCD: src/NET/netmisc.c header
         ],
@@ -1354,7 +1354,7 @@ config.libs = [
             Object(Matching, "OS/OSStateFlags.c", cflags=cflags_base),
             Object(Matching, "OS/OSNet.c", cflags=cflags_base),
             Object(Matching, "OS/OSNandbootInfo.c", cflags=cflags_base),
-            Object(NonMatching, "OS/OSPlayTime.c", cflags=cflags_base),
+            Object(Matching, "OS/OSPlayTime.c", cflags=cflags_base),
             Object(NonMatching, "OS/OSLaunch.c", cflags=cflags_base),
             Object(Matching, "Runtime.PPCEABI.H/__init_user.c", cflags=cflags_base),
             Object(Matching, "PAD/PADClamp.c", cflags=cflags_base),
@@ -1363,8 +1363,8 @@ config.libs = [
             # AXFX reverb run (lib OS flags, function_align 16): ranges, names and seams in the unit headers under src/AX/AXFX*.
             Object(Matching, "AX/AXFXReverbHi.c"),
             Object(Matching, "AX/AXFXReverbStd.c"),
-            Object(NonMatching, "AX/AXFXReverbHiExp.c"),
-            Object(NonMatching, "AX/AXFXReverbStdExp.cpp"),
+            Object(Matching, "AX/AXFXReverbHiExp.c"),
+            Object(Matching, "AX/AXFXReverbStdExp.cpp"),
             Object(Matching, "AX/AXFXChorus.cpp"),
             Object(Matching, "AX/AXFXDelay.cpp"),
             Object(Matching, "AX/AXFXHooks.cpp"),
@@ -1412,7 +1412,7 @@ config.libs = [
             Object(Matching, "AX/AXAlloc.c", cflags=cflags_base),
             Object(Matching, "AX/AXAux.c", cflags=cflags_base),
             Object(Matching, "AX/AXCL.c", cflags=cflags_base),
-            Object(NonMatching, "AX/AXOut.c", cflags=cflags_base),
+            Object(Matching, "AX/AXOut.c", cflags=cflags_base),
             Object(Matching, "AX/AXSPB.c", cflags=cflags_base),
             Object(Matching, "AX/AXVPB.c", cflags=cflags_base),
             Object(Matching, "AX/AXProf.c", cflags=cflags_base),
@@ -1538,7 +1538,7 @@ config.libs = [
             Object(Matching, "IPC/memory.c", cflags=cflags_base),
             Object(Matching, "IPC/ipcProfile.c", cflags=cflags_base),
             # -fp_contract off: fused-op evidence on the FLAGS line of src/KPAD/kpad.c
-            Object(NonMatching, "KPAD/kpad.c", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
+            Object(Matching, "KPAD/kpad.c", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
             # The SC / SEQ / SI / SYN / THP band 0x804DB050..0x804E45B0 recut per library and source file (unit headers carry the
             # evidence); its function starts are 16-aligned, so cflags_base.  The 4-packed head 0x804DAE40..0x804DB050 is RSO/runtime.c.
             Object(NonMatching, "SC/SCSystemConfig.c", cflags=cflags_base),
@@ -1549,7 +1549,8 @@ config.libs = [
             Object(Matching, "SI/SISamplingRate.c", cflags=cflags_base),
             Object(Matching, "SYN/syn.c", cflags=cflags_base),
             Object(NonMatching, "SYN/synenv.c", cflags=cflags_base),
-            Object(NonMatching, "SYN/synvoice.c", cflags=cflags_base),
+            Object(Matching, "SYN/synvoice.c", cflags=cflags_base),
+            Object(NonMatching, "SYN/synpitch.c", cflags=cflags_base),
             Object(NonMatching, "THP/THPDec.c", cflags=cflags_base),
             # Flags: cflags_base (-O4,p, 16-byte function alignment): 298 of 301 starts in 0x804E45B0..0x80500770 are 16-aligned
             # (WENC is 4-aligned, stays on cflags_os); evidence in the unit headers of src/WPAD/wpad.cpp and .pi/notes/sdk-compiler-survey.md.
@@ -1558,13 +1559,14 @@ config.libs = [
             Object(Matching, "VI/vi.cpp", cflags=cflags_base),
             Object(NonMatching, "VI/i2c.cpp", cflags=cflags_base),
             Object(Matching, "VI/vi3in1.cpp", cflags=cflags_base),
-            Object(NonMatching, "WENC/wenc.cpp"),
+            # GC/3.0a5.2: WENCGetEncodeData matches only with this compiler; evidence on the FLAGS line of src/WENC/wenc.cpp
+            Object(Matching, "WENC/wenc.cpp", mw_version="GC/3.0a5.2"),
             Object(NonMatching, "WPAD/wpad.cpp", cflags=cflags_base),
             # -fp_contract off: fused-op evidence on the FLAGS line of src/WPAD/WPADHIDParser.cpp
             Object(NonMatching, "WPAD/WPADHIDParser.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
-            Object(NonMatching, "WPAD/WPADEncrypt.cpp", cflags=cflags_base),
+            Object(Matching, "WPAD/WPADEncrypt.cpp", cflags=cflags_base),
             # -fp_contract off: fused-op evidence on the FLAGS line of src/WPAD/WPADClamp.cpp
-            Object(NonMatching, "WPAD/WPADClamp.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
+            Object(Matching, "WPAD/WPADClamp.cpp", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
             Object(Matching, "WPAD/WPADMem.cpp", cflags=cflags_base),
             Object(Matching, "WPAD/debug_msg.cpp", cflags=cflags_base),
             Object(NonMatching, "WUD/wud.cpp", cflags=cflags_base),
@@ -1574,7 +1576,7 @@ config.libs = [
             # Only 0x80522334..0x80522E00 is packed at 4 bytes (cflags_os); every other function start is 16-aligned (cflags_base).
             Object(NonMatching, "VF/vf.cpp", cflags=cflags_base),
             # GC/3.0a3 for exi2_comm: evidence on the FLAGS line of src/TRK/exi2_comm.c
-            Object(NonMatching, "TRK/exi2_comm.c", mw_version="GC/3.0a3"),
+            Object(Matching, "TRK/exi2_comm.c", mw_version="GC/3.0a3"),
             Object(NonMatching, "PMIC/pmic.c", cflags=cflags_base),
             Object(Matching, "KPR/kpr.c", cflags=cflags_base),
             Object(NonMatching, "HID/hid.c", cflags=cflags_base),
@@ -1595,7 +1597,7 @@ config.libs = [
             Object(Matching, "nw4r/math_arithmetic.cpp"),
             Object(Matching, "nw4r/math_triangular.cpp"),
             Object(Matching, "nw4r/math_types.cpp"),
-            Object(NonMatching, "nw4r/math_geometry.cpp"),
+            Object(Matching, "nw4r/math_geometry.cpp"),
             Object(Matching, "nw4r/ut_list.cpp"),
             Object(Matching, "nw4r/ut_LinkList.cpp"),
             Object(Matching, "nw4r/ut_binaryFileFormat.cpp"),
@@ -1752,7 +1754,7 @@ config.libs = [
             Object(NonMatching, "homebutton/hbm_kb_child.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/hbm_anim_record.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/hbm_value.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
-            Object(NonMatching, "homebutton/hbm_hermite.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
+            Object(Matching, "homebutton/hbm_hermite.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/hkb_cellphone_keys.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(Matching, "homebutton/hkb_sign_keys.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(Matching, "homebutton/hkb_qwerty_keys.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),

@@ -17,18 +17,17 @@
  * SHAPES. Every request opens `/dev/net/ssl`, passes 32-byte aligned locals (`result`, the context id, the payload)
  *   through `IOS_Ioctlv` and closes the device again; the order of the two stores before the ioctl is load-bearing.
  *   `SSLRead`/`SSLWrite` split the transfer into an unaligned head (through a 32-byte bounce buffer), the 32-byte
- *   multiple and the tail, each through the `SSLiRecv`/`SSLiSend` inline; both walk the parameters `buf`/`length`
- *   themselves (no local copies) and declare `bounce, ret, fd, size, total, body, tail` in that order (the
- *   saved-register colouring: the aligned bulk and the tail count are locals of their own, not `size` again). The certificate buffers are four
+ *   multiple and the tail, each through the `SSLiRecv`/`SSLiSend` inline, which declare the vectors, then the id and
+ *   the result as eight-word (32-byte) arrays. The inlines and the `SSLRead` body follow
+ *   github.com/koopthekoopa/wii-ipl (CC0) 43469364f615 `libs/RevoEX/src/ssl/ssl_api.c` (`SSL_read`, `SSL_write`,
+ *   `SSLRead`).
+ * SHAPES. The certificate buffers are four
  *   file statics in one `.bss` run (retail addresses them from one base register, `addi rX,base,0` for the
  *   mutex), and the one-time buffer set-up is written out in both setters.
- * RESIDUALS. `SSLRead`/`SSLWrite`: the inlined chunk locals sit below their vectors (retail: above; no
- *   declaration or statement order inside the inline moves the vectors); only the frame offsets differ. `.data`/`.sdata` end 3 / 4 bytes short of the claims (the NCD
+ * RESIDUALS. `.data`/`.sdata` end 3 / 4 bytes short of the claims (the NCD
  *   object's 8-byte alignment pad).
  *   `SSLSetClientCert`/`SSLSetRootCA`: the base `lis`/`addi` of the statics relocates against our local section
- *   symbol where retail names `sslMutex`. Flip blocker (row 36): retail `.comment` marks `sslClientCert`, `sslClientKey`
- *   and `sslRootCA` force-active; ours does not, so a flipped object would let the linker deadstrip them.
- */
+ *   symbol where retail names `sslMutex`. */
 #include "SSL/ssl.h"
 #include "NAND/nand.h"
 #include "IPC/ipcclt.h"
@@ -146,117 +145,125 @@ s32 SSLDoHandshake(s32 ssl) {
 
 /* One `/dev/net/ssl` receive of `size` bytes into `data`; the byte count, or negative. */
 static inline s32 SSLiRecv(s32 fd, s32 ssl, u8* data, u32 size) {
-    s32 result __attribute__((aligned(32)));
-    s32 id __attribute__((aligned(32)));
     IPCIOVector vectors[3] __attribute__((aligned(32)));
+    s32 id[8] __attribute__((aligned(32)));
+    s32 result[8] __attribute__((aligned(32)));
 
-    id = ssl;
-    result = -1;
-    vectors[0].base = &result;
-    vectors[0].length = 32;
+    *id = ssl;
+    *result = -1;
+    vectors[0].base = result;
+    vectors[0].length = sizeof(result);
     vectors[1].base = data;
     vectors[1].length = size;
-    vectors[2].base = &id;
+    vectors[2].base = id;
     vectors[2].length = 32;
     IOS_Ioctlv(fd, 4, 2, 1, vectors);
-    return result;
+    return *result;
 }
 
 /* One `/dev/net/ssl` send of `size` bytes from `data`; the byte count, or negative. */
 static inline s32 SSLiSend(s32 fd, s32 ssl, u8* data, u32 size) {
-    s32 result __attribute__((aligned(32)));
-    s32 id __attribute__((aligned(32)));
     IPCIOVector vectors[3] __attribute__((aligned(32)));
+    s32 id[8] __attribute__((aligned(32)));
+    s32 result[8] __attribute__((aligned(32)));
 
-    id = ssl;
-    result = -1;
-    vectors[0].base = &result;
+    *id = ssl;
+    *result = -1;
+    vectors[0].base = result;
     vectors[0].length = 32;
-    vectors[1].base = &id;
+    vectors[1].base = id;
     vectors[1].length = 32;
     vectors[2].base = data;
     vectors[2].length = size;
     IOS_Ioctlv(fd, 5, 1, 2, vectors);
-    return result;
+    return *result;
 }
 
 /* 0x8051BAC8 (0x2D0): reads up to 32 KB into `buf`; the byte count, or negative. */
 /* untyped: byte range */
 s32 SSLRead(s32 ssl, void* buf, s32 length) {
-    u8 bounce[32] __attribute__((aligned(32)));
-    s32 ret;
-    s32 fd;
-    u32 size;
-    s32 total;
-    u32 body;
-    u32 tail;
+    s32 fd = IOS_Open("/dev/net/ssl", 0);
+    s32 ret = -1;
 
-    fd = IOS_Open("/dev/net/ssl", 0);
-    ret = -1;
     if (fd < 0) {
         return -1;
-    }
-    if ((u32)length > 0x8000) {
-        length = 0x8000;
-    }
-    size = ((u32)buf & 0x1F) ? 32 - ((u32)buf & 0x1F) : 0;
-    total = 0;
-    memset(bounce, 0, sizeof(bounce));
-    if (size != 0) {
-        if (size > (u32)length) {
-            size = (u32)length;
-        }
-        ret = SSLiRecv(fd, ssl, bounce, size);
-        if (ret > 0) {
-            total = ret;
-            memcpy(buf, bounce, ret);
-            if ((u32)ret < size) {
+    } else {
+        u32 bufSize = (u32)length > 0x8000 ? 0x8000 : (u32)length;
+        u8 tmp[32] __attribute__((aligned(32)));
+        u32 align = (u32)buf & 31;
+        u32 front_bytes = align != 0 ? (32 - align) : 0;
+        u32 rest = bufSize;
+        s32 total_read = 0;
+
+        memset(tmp, 0, sizeof(tmp));
+        if (front_bytes != 0) {
+            if (front_bytes > bufSize) {
+                front_bytes = bufSize;
+            }
+            ret = SSLiRecv(fd, ssl, tmp, front_bytes);
+            if (ret > 0) {
+                total_read += ret;
+                memcpy(buf, tmp, ret);
+                if (ret < front_bytes) {
+                    IOS_Close(fd);
+                    return total_read;
+                } else {
+                    buf = (u8*)buf + ret;
+                    rest -= ret;
+                }
+            } else {
                 IOS_Close(fd);
-                return total;
+                return ret;
             }
-            buf = (u8*)buf + ret;
-            length -= ret;
-        } else {
-            IOS_Close(fd);
-            return ret;
         }
-    }
-    if (length != 0 && (body = (u32)length & ~0x1F) != 0) {
-        ret = SSLiRecv(fd, ssl, (u8*)buf, body);
-        if (ret > 0) {
-            total += ret;
-            if ((u32)ret < body) {
-                IOS_Close(fd);
-                return total;
+
+        if (rest != 0) {
+            u32 body_bytes = (rest & ~31);
+            if (body_bytes != 0) {
+                ret = SSLiRecv(fd, ssl, (u8*)buf, body_bytes);
+                if (ret > 0) {
+                    total_read += ret;
+                    if (ret < body_bytes) {
+                        IOS_Close(fd);
+                        return total_read;
+                    } else {
+                        buf = (u8*)buf + ret;
+                        rest -= ret;
+                    }
+                } else {
+                    IOS_Close(fd);
+                    if (total_read > 0) {
+                        return total_read;
+                    } else {
+                        return ret;
+                    }
+                }
             }
-            buf = (u8*)buf + ret;
-            length -= ret;
-        } else {
-            IOS_Close(fd);
-            if (total > 0) {
-                return total;
-            }
-            return ret;
         }
-    }
-    if (length != 0 && (tail = (u32)length & 0x1F) != 0) {
-        memset(bounce, 0, sizeof(bounce));
-        ret = SSLiRecv(fd, ssl, bounce, tail);
-        if (ret > 0) {
-            memcpy(buf, bounce, ret);
-            total += ret;
-        } else {
-            IOS_Close(fd);
-            if (total > 0) {
-                return total;
+        if (rest != 0) {
+            u32 back_bytes = (rest & 31);
+            if (back_bytes != 0) {
+                memset(tmp, 0, sizeof(tmp));
+                ret = SSLiRecv(fd, ssl, tmp, back_bytes);
+                if (ret > 0) {
+                    total_read += ret;
+                    memcpy(buf, tmp, ret);
+                } else {
+                    IOS_Close(fd);
+                    if (total_read > 0) {
+                        return total_read;
+                    } else {
+                        return ret;
+                    }
+                }
             }
-            return ret;
         }
+
+        if (total_read > 0) {
+            ret = total_read;
+        }
+        IOS_Close(fd);
     }
-    if (total > 0) {
-        ret = total;
-    }
-    IOS_Close(fd);
     return ret;
 }
 

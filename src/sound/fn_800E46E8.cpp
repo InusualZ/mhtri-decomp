@@ -5,6 +5,8 @@
  * NAMES. GUESS (from each body and its callers): `stream_volume_slot_set`, `snd_stream_reloc_entry_get` (0x800E4FBC, the table lookup `fn_800E4FB4` tail-calls).
  * SHAPES. `fn_800E4FB4` is the 8 B tail-call wrapper `addi r3,r3,0x10; b` that falls into the next 56 B function
  *   (the retail row was one 0x40 B symbol and is split at 0x800E4FBC, as `snd_stream_reloc.cpp` does for `fn_800E7EA4`).
+ * SHAPES. `snd_reloc_state_rebase` fixes each entry through the inline `snd_reloc_entry_fix(state, i)`, which adds
+ *   `entry + entries`: that gives retail's registers for the entry and the array base.
  */
 
 /* Retired header of `sound/fn_800E46E8.cpp` (kept for its notes and residuals): */
@@ -409,19 +411,25 @@ extern "C" void fn_800E4C18(StreamRec* rec, RelocTable* table)
     snd_reloc_state_rebase(&rec->reloc[0], table);
 }
 
+/* Turns entry `i`, when not yet fixed an offset from the entry array, into an address. */
+static inline void snd_reloc_entry_fix(RelocState* state, u32 i)
+{
+    u32 entry = (u32)state->entries[i];
+
+    if ((entry & 0x80000000) == 0 && entry != 0) {
+        state->entries[i] = (void*)(entry + (u32)state->entries);
+    }
+}
+
 /* Installs a relocation table into the given state and resolves every entry that is not yet fixed. */
 extern "C" void snd_reloc_state_rebase(RelocState* state, RelocTable* table)
 {
-    u32 entry;
     u32 i;
 
     state->table = table;
     state->entries = (void**)((u8*)table + table->entries_offset);
     for (i = 0; i < state->table->count; i++) {
-        entry = (u32)state->entries[i];
-        if ((entry & 0x80000000) == 0 && entry != 0) {
-            state->entries[i] = (void*)((u32)state->entries + entry);
-        }
+        snd_reloc_entry_fix(state, i);
     }
 }
 

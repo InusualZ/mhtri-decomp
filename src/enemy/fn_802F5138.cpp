@@ -19,13 +19,9 @@
  *   the step suffixes (`swim_forward`, `circle`, `leap`, `charge`, ...), `em032_half_hp_ck`, `em032_area_attacker_ck`,
  *   the route-table and vector-pair names are GUESSes from the bodies.  `eft013_spark_set_em` (0x801078BC,
  *   `ef/eft013_fx.cpp`) is a registry name.
- * RESIDUALS. em032_act0_idle / em032_act0_idle_swim: the if / else-if spelling (`<= 2 || (u32)(m - 5) <= 1` first, then the 3..4
- *   test, with or without an empty branch) measures 81-82 %, 4 B short, against 97.4 for the kept form.
- * RESIDUALS. Every row is written. Six functions remain below 100%:
- *  - `em032_act0_idle`, `em032_act0_idle_swim`: retail tests both mode ranges before either motion block (a mixed
- *    unsigned/signed chain no if, else-if or switch spelling reproduces);
- *  - `em032_area_attacker_ck`, `em032_act5_leap`: register colouring only;
- *  - `em032_act10_se_play`, `em032_act11_se_play`: block layout of the 3..4 mode range.
+ * RESIDUALS. Every row is written. `em032_area_attacker_ck` (register colouring) and `em032_act5_leap` remain below 100%:
+ *   the leap's `dir.y = -dir.y` negates into f0 where retail negates in place in f1 (a local, a compound assignment in
+ *   the test, `0.0f - y` and a reversed compare measured no gain).
  *   Data: `.data` (the program table, the jump tables, the sound programs and the demo key tables), `.sdata`,
  *   `.bss` and the `.sdata2` pool are emitted in retail order; the pool stops 4 bytes short (the 8-byte alignment pad
  *   the split claims), `.rodata` differs only in two words dtk reads as `@etb_80008000` pointers (a filed
@@ -43,8 +39,9 @@
  *   shell in that order gives r27, r30 and r31 in the final scan.
  * RESIDUALS. em032_area_attacker_ck: regsim's EXACT plans give the masked `area` copy (r43/r44 `rlwinm`) its own
  *            local; `u8 want = area` leaves the mask a separate vreg (94.77), retail masks in place in r30.
- * RESIDUALS. mwcc-debugger dump, `em032_act11_se_play`: regsim 0/0 callee-saved, 16/16 volatile (EXACT); first
- *            divergence insn 39: retail `ble 0x397c` vs ours `ble 0x39b0`
+ * SHAPES. The 3..4 mode range of `em032_act10_se_play`, `em032_act11_se_play` and the two idle steps is an if/else whose
+ *   inner arms `break`, with the shared last call or motion after the block (retail's block order); a `switch` or an
+ *   if / else-if chain lays the blocks out differently.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: em032_frame_update: hoisted `em`,
  *   `max`, `i`, `pl`, `shell`.
  */
@@ -582,12 +579,14 @@ extern "C" void em032_act0_idle(_ENEMY_WORK* work) {
         work->state++;
         em_move_mode_set(work, 0);
         if (work->field_0x00A > 2 && (u32)(work->field_0x00A - 5) > 1) {
-            if ((s32)work->field_0x00A >= 3 && (s32)work->field_0x00A <= 4) {
-                em_mot_set_ck(work, 10, 10, 0);
+            if ((s32)work->field_0x00A < 3 || (s32)work->field_0x00A > 4) {
+                break;
             }
         } else {
             em_mot_set_ck(work, 1, 20, 0);
+            break;
         }
+        em_mot_set_ck(work, 10, 10, 0);
         break;
     case 1:
         if (em_mot_end_ck(work) == 1) {
@@ -606,12 +605,14 @@ extern "C" void em032_act0_idle_swim(_ENEMY_WORK* work) {
         work->state++;
         em_move_mode_set(work, 2);
         if (work->field_0x00A > 2 && (u32)(work->field_0x00A - 5) > 1) {
-            if ((s32)work->field_0x00A >= 3 && (s32)work->field_0x00A <= 4) {
-                em_mot_set_ck(work, 10, 10, 0);
+            if ((s32)work->field_0x00A < 3 || (s32)work->field_0x00A > 4) {
+                break;
             }
         } else {
             em_mot_set_ck(work, 1, 20, 0);
+            break;
         }
+        em_mot_set_ck(work, 10, 10, 0);
         break;
     case 1:
         if (em_mot_end_ck(work) == 1) {
@@ -2001,12 +2002,13 @@ extern "C" void em032_act10_se_play(_ENEMY_WORK* work) {
         if ((u32)(work->field_0x00A - 3) > 1) {
             if ((s32)work->field_0x00A == 1) {
                 em_se_tbl_play(work, em032_se_seq_10_0A_2, 2, 0xA);
-            } else {
-                em_se_tbl_play(work, em032_se_seq_10_0A, 2, 0xA);
+                break;
             }
         } else {
             em_se_tbl_play(work, em032_se_seq_10_0A_3, 2, 0xA);
+            break;
         }
+        em_se_tbl_play(work, em032_se_seq_10_0A, 2, 0xA);
         break;
     case 0x89:
         if ((s32)work->field_0x00A == 1) {
@@ -2086,12 +2088,13 @@ extern "C" void em032_act11_se_play(_ENEMY_WORK* work) {
         if ((u32)(work->field_0x00A - 3) > 1) {
             if ((s32)work->field_0x00A == 1) {
                 em_se_tbl_play_alt(work, em032_se_seq_11_33_2, 2, 0x33);
-            } else {
-                em_se_tbl_play_alt(work, em032_se_seq_11_33, 2, 0x33);
+                break;
             }
         } else {
             em_se_tbl_play_alt(work, em032_se_seq_11_33_3, 2, 0x33);
+            break;
         }
+        em_se_tbl_play_alt(work, em032_se_seq_11_33, 2, 0x33);
         break;
     case 0x38:
         em_se_tbl_play_alt(work, em032_se_seq_11_38, 2, 0x38);

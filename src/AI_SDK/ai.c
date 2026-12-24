@@ -12,6 +12,8 @@
  *    registers) and `__AI_SRC_INIT` (fn_8046D820: the sample-counter timing loop `AIInit` runs once) are GUESS, as are
  *    the `gAI*` variables (`gAIWindow*` hold the five calibration windows in ticks, named for their nanosecond values;
  *    map rows renamed from lbl_, the 4 B halves merged into 8 B rows) and the register block types.
+ *    `AIGetDMALength` (0x8046D560: the DMA control length read back) is the official name, from koopthekoopa/wii-ipl
+ *    (CC0, 43469364f615) libs/RVL_SDK/src/ai/ai.c.
  * EVIDENCE. its text is a 16-aligned run inside the 4-byte-packed TRK band (0x8046D420 starts after
  *    `GetUseSerialIO`); `.data` 0x8060F820 is the build string `<< RVL_SDK - AI ...` read through `.sdata`
  *    0x80793D00 by `AIInit`; `.sbss` 0x80794E88..0x80794EC8 are read only by `AIInit`, `__AIDHandler`,
@@ -107,7 +109,7 @@ u32 AIGetDMAStartAddr(void)
     return ((AI_DMA_REGS->start_high & 0x1FFF) << 16) | (AI_DMA_REGS->start_low & 0xFFE0);
 }
 
-u32 __ARGetInterruptStatus(void)
+u32 AIGetDMALength(void)
 {
     return (AI_DMA_REGS->control & 0x7FFF) << 5;
 }

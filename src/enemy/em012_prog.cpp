@@ -19,12 +19,10 @@
  *   GUESS (data): em012_turn_seq_0..2, em012_pick_tbl, em012_demo_keys, em012_se_seq_<sub-state>,
  *   em012_se_seq_alt_<sub-state>, em012_se_rec_<seq>[_a..], em012_se_pos_0, em012_vec_pair_0/1, the
  *   `Em012ProgTbl` slot names, `Em012VecPair`; `__sinit_\em012_prog_cpp` is the compiler's; `EmAreaEntry::kind_0x08`/`entry_0x09`.
- * RESIDUALS. 1 row short of the target, every data section byte-identical:
- *   `em012_tev_color_update` - the rim/body constants are staged in r0/r3 where retail loads them straight into
- *   r6/r9 and reuses them for the converted values (reusing rim/body for the outputs measures equal; regsim reaches
- *   4/6 volatile targets).
- *   flipcheck: the `em012_tev_color_update` registers.  `em_mot_window_base_get`
- *   (0x8012EC74, `enemy/em_common.cpp`) is declared here under STOPGAP `enemy-em012#1` until its owner's header carries it.
+ * STOPGAP. `em_mot_window_base_get` (0x8012EC74, `enemy/em_common.cpp`) is declared here under `enemy-em012#1` until its
+ *   owner's header carries it.
+ * SHAPES. `em012_tev_color_update` writes the scaled values back into `rim`/`body` under a scoped
+ *   `#pragma opt_lifetimes off`: the constants then sit in r6/r9 from the start, as retail has them.
  * SHAPES. A one-case test retail compares signed (`cmpwi`) is a `switch` (`em012_motion_events`,
  *   `em012_act2_27`).  A case-level `return` at the end of a state switch costs a `b`: the steps `break`.
  *   `em_mot_finished_ck`, `em_ground_ck`, `em_fall_start`, `VEC3::operator=` and `em_act_arm_unless_down` are called
@@ -2855,13 +2853,13 @@ void em012_motion_events(_ENEMY_WORK *self) {
     }
 }
 
+#pragma push
+#pragma opt_lifetimes off
 void em012_tev_color_update(_ENEMY_WORK *self) {
     if (self->team != 14) {
         u32 mat;
         u32 rim;
         u32 body;
-        s32 out_rim;
-        s32 out_body;
 
         if (em_parts_damage_level_get(self, 0) < 1) {
             mat = 2;
@@ -2872,11 +2870,12 @@ void em012_tev_color_update(_ENEMY_WORK *self) {
             rim = 140;
             body = 255;
         }
-        out_rim = (s32)((f32)rim * self->field_0x1D4);
-        out_body = (s32)((f32)body * self->field_0x1D4);
-        mhchar_mat_tev_set((MHchar *)self->char_0x024, mat, GX_GEQUAL, out_rim, GX_AOP_AND, GX_LEQUAL, out_body);
+        rim = (s32)((f32)rim * self->field_0x1D4);
+        body = (s32)((f32)body * self->field_0x1D4);
+        mhchar_mat_tev_set((MHchar *)self->char_0x024, mat, GX_GEQUAL, rim, GX_AOP_AND, GX_LEQUAL, body);
     }
 }
+#pragma pop
 
 u32 em012_state_ck(_ENEMY_WORK *self, u8 arg1) {
     switch (arg1) {

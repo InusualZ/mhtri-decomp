@@ -28,9 +28,11 @@
  *  - `movie_page04_draw`: retail reloads `row->page_kind` after each call in the value switch; MWCC keeps it in a
  *    saved register (`opt_propagation off`, a `static inline` value-draw helper and other spellings of the switch
  *    operand keep the register; `opt_common_subs off` reloads but loses retail's range compares).
- *  - `movie_page04_draw`, `movie_page04_split_draw`, `friend_card_equip_page_draw`,
- *    `friend_card_confirm_draw`: retail clears the loop counter between the table call and the copy of its result
- *    (`bl`, `li i,0`, `mr`); MWCC puts the `li` before the call or after the copy, whichever statement order is used.
+ *  - `movie_page04_draw`, `movie_page04_split_draw`, `movie_page17_draw`, `friend_card_confirm_draw`: retail clears
+ *    the loop counter between the table call and the copy of its result (`bl`, `li i,0`, `mr`); with a stepped pointer
+ *    MWCC puts the `li` before the call or after the copy, whichever statement order is used
+ *    (`friend_card_equip_page_draw` gets retail's order by indexing `anchors[i]`, idea 111; not yet tried on these).
+ *  - `movie_page17_draw`: register colouring of the page count.
  *  - `option_cursor_draw`: retail compares the value state before materialising 0xFFFF (`cmpwi` first); MWCC schedules
  *    the compare after it in every spelling tried (if/else, ternary, int locals).
  * FLAGS. `friend_pick_step` takes a scoped `#pragma opt_propagation off` (size unchanged, raises its row).
@@ -1128,8 +1130,7 @@ static void friend_card_equip_page_draw(FriendCardView* view, _EQUIP* equip, u8 
     frame = get_lsp_data(0x2983, &pos);
     draw_sprite_ary((const u16*)get_menu_lsp_tbl(0x141), &pos);
     anchors = (u16*)get_menu_lsp_tbl(0x142);
-    i = 0;
-    do {
+    for (i = 0; i < 7; i++) {
         piece = NULL;
         switch (i) {
         case 0:
@@ -1157,18 +1158,16 @@ static void friend_card_equip_page_draw(FriendCardView* view, _EQUIP* equip, u8 
         if (piece != NULL) {
             if (i == 0) {
                 if (piece->kind != 0) {
-                    Put_equip_dtl_syo_item1(piece, &equip[7], 0, 0, 0, frame->pos, *anchors);
+                    Put_equip_dtl_syo_item1(piece, &equip[7], 0, 0, 0, frame->pos, anchors[i]);
                 }
             } else if (piece->kind != 0) {
-                Put_equip_dtl_syo_item1(piece, NULL, 0, 0, 0, frame->pos, *anchors);
+                Put_equip_dtl_syo_item1(piece, NULL, 0, 0, 0, frame->pos, anchors[i]);
             }
             if (i - 1 <= 4U && EnableChangeColor(piece) == 0) {
                 dyeable = 0;
             }
         }
-        anchors++;
-        i++;
-    } while (i < 7);
+    }
     if (dyeable == 0 && dye != 0) {
         get_lsp_data(0x299A, &pos);
         draw_sprite_ary((const u16*)get_menu_lsp_tbl(0x83), &pos);

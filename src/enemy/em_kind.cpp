@@ -18,8 +18,6 @@
  *    branches to one shared `lha` (a goto shape, rule 8; the mismatched-id exit is a `break` out of the loop and
  *    does share it; an `if` chain in place of the switch, with or without the one-case `sub` switch, scores 88 and 84);
  *    this size difference shifts every later function, so it blocks a flip;
- *  - `fn_80140778`: retail adds the recursive offset to `pos` before it sign-extends it for `in` and keeps one more
- *    register free;
  *  - `fn_8013CAA0`: retail re-narrows the table byte it passes to `fn_8013AB74` (`clrlwi`);
  *  - `fn_8013C57C`, `fn_8013FD98`, `fn_80140354`, `fn_801406E0`,
  *    `fn_80140E48`, `fn_80140FB0`: register allocation only;
@@ -42,6 +40,7 @@
  *            fn_80140E48/fn_80140FB0: regsim differs on the mulli result (r38 r4 vs retail r5) while the flag mask
  *            sits in r6; `u32 ctx = flag` declared first measures 94.5 %.
  * SHAPES. fn_8013D054's `value` is a `u8` (row 100 %).
+ * SHAPES. `fn_80140778` adds the `u8` skip to `off` in a second statement and advances `in` before `pos`.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: fn_80140354: scope 2 order
  *   `found`, `hit_team`, `count`.
  */
@@ -2766,7 +2765,8 @@ s16 fn_80140778(u8* in, u8 code, u8 mode) {
         if (in[0] == want) {
             if (in[1] == 0) {
                 skip = ((s32 (*)(u8*))fn_80140768)(in) + 1;
-                off = fn_80140778(in + (u8)skip, code, 1) + (u8)skip;
+                off = fn_80140778(in + (u8)skip, code, 1);
+                off += (u8)skip;
                 pos += off;
                 in += off;
             } else {

@@ -63,14 +63,17 @@
  *    parameter node, no declaration order reaches it - regsim), `lb_box_menu_draw`,
  *    `lb_entry_pane_menu_step` (the sort loop), `lb_entry_pane_sort_apply`,
  *    `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
- *    (`lb_gun_set_detail_draw` also lacks two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards inside an if/else shell)
+ *    `lb_gun_set_detail_draw` (two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards: an empty
+ *    if/else and a default-only `switch` both compile to nothing),
+ *    `lb_box_top_draw` (parameter homes),
  *    `fn_801EE1E4`,
- *    `fn_801EDC4C`, `fn_801ED184`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;
+ *    `fn_801EDC4C`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;
  *  - `fn_801EDA34`: retail's
  *    `bge`/`b` pair around the minimum (regsim exact; ternary, `return value` pair and `>=` select spellings measure
- *    the same or worse); `fn_801EDA9C`: the box capacity's `clrlwi` scheduled late; `fn_801ED184` (the `db` temporary and `count` swap r30/r31; regsim's plan needs a named local for the unnamed
- *    `lobby_world_block` load and measures equal), `fn_801ED464` (the `id`/`limit` pair swaps r30/r31; regsim's EXACT plan needs the callee-result temporary `mr r41,r3` as a named local),
+ *    the same or worse); `fn_801EDA9C`: the box capacity's `clrlwi` scheduled late; `fn_801ED464` (the `id`/`limit` pair swaps r30/r31; regsim's EXACT plan needs the callee-result temporary `mr r41,r3` as a named local),
  *    `lb_count_box_draw` (one `mr` source).
+ * SHAPES. `fn_801ED184` passes `userdata_box_capacity(db)` straight as the call's last argument (a `count` local swaps
+ *   the two saved registers).
  *   Data: the `.sdata` tables the code reads are defined here in address order (0x80791C58-0x80791C68 in the panes band,
  *   0x80791C70-0x80791D40 in the page band); `.sdata2` is the compiler's pool (0.0f and the signed int-to-float
  *   constant, 16 bytes like the target; the map names them `lb_icon_frame_z` and `lbl_80799878`); the `.data` tables
@@ -916,14 +919,12 @@ extern "C" s16 fn_801ED160(LbDigitPane* self)
 extern "C" s32 fn_801ED184(s32 index)
 {
     LbItemDb* db;
-    s32 count;
 
     if (index >= userdata_item_slot_count(lobby_world_block)) {
         return 0;
     }
     db = lobby_world_block;
-    count = userdata_box_capacity(db);
-    return item_slots_room_get(userdata_equip_item_id_get(db, index), &db->slots_0x180[0], (u16)count);
+    return item_slots_room_get(userdata_equip_item_id_get(db, index), &db->slots_0x180[0], userdata_box_capacity(db));
 }
 
 /* Whether the slot holds an item at all (and which side it came from). */

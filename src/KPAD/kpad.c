@@ -33,9 +33,7 @@
  * RESIDUALS.
  *   - KPADSetBtnRepeat has no target bytes: mwld strips it (no caller). It is what puts 0.0f/0.5f at the head of
  *     `.sdata2` and `inside_kpads` at `.bss`+0 (MWCC orders both by first use). Our object carries it (+0x88
- *     `.text`) and its 200.0f literal (`.sdata2`+0x8); a trial link with this unit Matching differs from the retail
- *     DOL only inside the open rows' bytes, so mwld strips both.
- *   - calc_dpd_variable: the midpoint x product at +0x3CC uses `fmuls f7,f7,f8`; retail uses `fmuls f7,f8,f7`.
+ *     `.text`) and its 200.0f literal (`.sdata2`+0x8); mwld strips both (the linked DOL matches).
  *   - `mh3_pad.cpp` still declares KPADInit/KPADShutdown locally instead of including `kpad.h`.
  * SHAPES. `.sbss` statics are defined in reverse of their target order (MWCC emits `.sbss` reversed); loops over
  *   `kobj_*` are do-while with the end compare at the bottom; read_kpad_button stages the classic word in a local
@@ -46,8 +44,8 @@
  *   one `last` end pointer. select_2obj_first compares and keeps `-f1` for a negative product without negating `f1`
  *   in place (an in-place negate gives `max` and the hoisted 1.0f/0.0f other float registers). KPADiSamplingCallback leaves its device-mode block for an unknown device through a
  *   `continue` of a `do { } while (0)`, and declares `kp` ahead of `uwp` (the other order swaps r29/r30).
- *   calc_dpd_variable sums the object centers before halving and stages the rotated midpoint before the center
- *   offset. These steps reproduce the pointer block's schedule with one multiply operand order still open.
+ *   calc_dpd_variable writes each midpoint coordinate as `half * (centre0 + centre1)` (a separate sum and scale
+ *   swaps one `fmuls`' operands) and stages the rotated midpoint before the center offset.
  *   KPADiRead computes the channel work pointer through get_inside_kpad. MWCC colours the inlined expression
  *   into r26 and assigns samplingBufs, err and readEx to r29, r30 and r31. The unsigned copy index keeps the
  *   initial buffer end separate from the signed expression recomputed after OSRestoreInterrupts. The ring copy
@@ -814,10 +812,8 @@ static void calc_dpd_variable(KPADInsideStatus* kp, s8 valid)
         f32 rotated_x, rotated_y;
         f32 half = 0.5f;
 
-        midpoint_x = kp->kobj_regular[0].center.x + kp->kobj_regular[1].center.x;
-        midpoint_y = kp->kobj_regular[0].center.y + kp->kobj_regular[1].center.y;
-        midpoint_x *= half;
-        midpoint_y = half * midpoint_y;
+        midpoint_x = half * (kp->kobj_regular[0].center.x + kp->kobj_regular[1].center.x);
+        midpoint_y = half * (kp->kobj_regular[0].center.y + kp->kobj_regular[1].center.y);
         rotation_x = kp->sec_nrm.x * kp->sec_nrm11.x + kp->sec_nrm.y * kp->sec_nrm11.y;
         rotation_y = -kp->sec_nrm.y * kp->sec_nrm11.x + kp->sec_nrm.x * kp->sec_nrm11.y;
         rotated_x = rotation_x * midpoint_x - rotation_y * midpoint_y;

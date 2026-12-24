@@ -6,18 +6,16 @@
  * FLAGS. `cflags_os` (configure.py), the flags of the unit it was cut from; no data sections on either side.
  * NAMES. map names; the file name is a GUESS.
  * RESIDUALS. none.
- * SHAPES. the parameter types are forward struct tags: `RSO/runtime.h` is not included, because `RSOModule` is defined
- *    twice across the RSO headers; the prototypes agree with the declarations in `RSO/runtime.c`.
+ * SHAPES. the parameter types are a forward struct tag (`RSO/runtime.h` is not included); the prototypes agree with
+ *    the declarations in `RSO/runtime.c`.
  */
 
 #include "types.h"
 
-struct RSOHdr;
 struct RSOModule;
-struct RSORelTable;
 
 /* 0x804D9B3C (0x4): Notifies a debugger that a module was loaded; an empty hook in retail. */
-void RSONotifyModuleLoaded(struct RSOHdr* p) {}
+void RSONotifyModuleLoaded(struct RSOModule* p) {}
 
 /* 0x804D9B40 (0x4): Notifies a debugger that a module was unloaded; an empty hook in retail. */
 void RSONotifyModuleUnloaded(void) {}
@@ -26,4 +24,4 @@ void RSONotifyModuleUnloaded(void) {}
 void RSONotifyPreRSOLink(void) {}
 
 /* 0x804D9B48 (0x4): Notifies a debugger that a module was linked; an empty hook in retail. */
-void RSONotifyPostRSOLink(struct RSOModule* pObject, struct RSORelTable* pRel) {}
+void RSONotifyPostRSOLink(struct RSOModule* pObject, struct RSOModule* pRel) {}

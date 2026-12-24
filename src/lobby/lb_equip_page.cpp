@@ -7,10 +7,11 @@
  *   and the rig update 0x80224AC4-0x80229ECC (`pl_rig_*`, `LbEquipModelCallbackA`/`B`).
  * FLAGS. `cflags_lobby`; `#pragma peephole off` (retail keeps the narrowing `clrlwi`s); `#pragma fp_contract off`
  *   over the rig half (retail keeps every `fmuls`+`fadds` unfused);
- *   `#pragma optimization_level 4` around `pl_rig_face_parts_map`, `pl_rig_weapon_kind_set`/`_load`,
+ *   `#pragma optimization_level 4` around `pl_rig_hair_parts_map`/`pl_rig_face_parts_map`,
+ *   `pl_rig_weapon_kind_set`/`_load`,
  *   `pl_rig_attach_pose_set` and `pl_rig_pose_get` (idea 108: retail tests the weapon-type range cases 4-6 with
  *   `subi`/`cmplwi` and keeps `index * 0x110` across the calls; file-wide it costs `LbEquipModelCallbackB::ExecCallbackB`
- *   92.22 -> 87.95 and `pl_rig_hair_parts_map` 95.58 -> 95.29); `#pragma optimization_level 2` around
+ *   92.22 -> 87.95); `#pragma optimization_level 2` around
  *   `LbEquipModelCallbackA::ExecCallbackB` (a per-function sweep of -O2/-O4/`opt_common_subs off`/`scheduling off`
  *   over every open row kept only this one).
  * NAMES. `lb_equip_page` is a GUESS kept from the registration.  GUESS (from each body, its tables and its callers):
@@ -27,9 +28,14 @@
  * FLAGS. `pl_rig_model_setup` takes a scoped `#pragma opt_lifetimes off` (same size, raises its row).
  * SHAPES. The kind 0 and 3 motion gates select between two u8 constants after testing for zero.
  *   MWCC emits cntlzw, srwi and addi without narrowing the result again on return.
- * RESIDUALS. res_ofs_ptr_get: retail branches `beq` over `add; blr` (28 B) where ours hoists the `add` and returns with `bnelr` (24 B); `!=` form, ternary, a result local and `optimization_level 1/2` do not reach it.
- * RESIDUALS. pl_rig_slot_node_map: the `own`/`body` ResNode temporaries take the stack words 0x0C/0x08 where retail has 0x08/0x0C (a
- *   stack-slot order, not a colouring choice; the declaration orders measured the same).
+ * SHAPES. `res_ofs_ptr_get` holds the base in a `u8*` local and returns from both arms of `if (offset != 0)`: with a
+ *   `u32` base MWCC hoists the `add` over the test and returns with `bnelr`.
+ * SHAPES. `lb_ship_order_commit` builds the price in an `s32 cost` (`cost = price; cost *= voyages;`): the product then
+ *   stays in the argument register for the `neg`.
+ * SHAPES. `pl_rig_slot_node_map` takes the node's name from an inline helper holding the `own` ResNode, which puts it
+ *   in the stack word below `body`.
+ * SHAPES. `pl_rig_hair_parts_map` passes `strlen` straight to `memcmp` (a `len` local colours the loop's saved
+ *   registers differently).
  * RESIDUALS.
  *  - `pl_rig_kind2/4_pose` reach their shared pose blocks goto-free (idea 183's `do { switch } while (0)`, kind4's
  *    keyed-pose exit as an inline helper's `return`, idea 219). `pl_rig_kind8_pose` keeps the retail case order and
@@ -41,7 +47,7 @@
  *    and unconditionally on failure to the final update. Retail branches on failure and uses the unconditional
  *    branch for success. The six words differ at +0x480/+0x484, +0x4A4/+0x4A8 and +0x4C8/+0x4CC.
  *  - `lb_ship_holds_fill`: retail reloads the seed for the second roll test as well as recomputing `% 100` (the
- *    `(s32)` cast on the first test stops only the `% 100` reuse), and colours its counters one register apart;
+ *    `(s32)` cast on the first test stops only the `% 100` reuse);
  *    retail does not sign-extend `weight_table_index`'s result (an `s32` return in the declaration measures +4 B
  *    here, but the owner `lobby/lb_npc` defines it `s16`);
  *  - `LbEquipModelCallbackB::ExecCallbackB`: the sway search loop is bottom-tested in retail with its exhausted exit
@@ -56,26 +62,24 @@
  *    `pl_rig_scn_mdl`, and `pl_rig_model_setup` sets `i = 0` before taking the model's `ResMdl`; the rest is register
  *    colouring (`pl_rig_weapon_load` is 100 %: its file assign, material compare and node copy are `static inline`
  *    helpers, which is what puts their locals' stack slots below the function's own);
- *  - `res_ofs_ptr_get`: retail branches over the add (`beq`), ours returns early (`bnelr`; `!=`-first and ternary
- *    spellings reverse the blocks, -O1/-O2 and `opt_dead_code`/`opt_lifetimes`/`opt_propagation off` do not help);
- *  - `pl_rig_hair_parts_map`/`pl_rig_face_parts_map`: the part loops are `for` loops (a `do`/`while` keeps a
- *    `clrlwi` before the bottom test); the hair map's counters are coloured apart (-O4 and the face map's declaration
- *    order measure lower);
- *  - `pl_rig_model_move` (the colouring order is `flag`, `rig`, the zero, `v` where retail's is `v`, `flag`, `rig`;
- *    declaration orders and the `v` spellings do not move it) and the remaining rows: register colouring only.
+ *  - `pl_rig_model_move` (`v` takes r27 and the four loop counters r31 where retail has r31 and r25, and the two
+ *    pointer/counter set-ups of the first loops are exchanged; declaration orders, separate loop counters, a ternary
+ *    for `v` and dropping the element pointer of the second loop measured) and the remaining rows: register colouring
+ *    only.
  *   flipcheck: `.data`/`.sdata` claimed, not emitted (only the two class tables and the switch tables are); the
  *   `.data` run is not in one TU's emission order (the class tables at 0x805BAB58 sit between the rig's tables), so
  *   it is left declared.  The inline base destructor `__dt__Q34nw4r3g3d18ICalcWorldCallbackFv` is emitted here (the
  *   g3d header defines it inline; retail references it), one extab/extabindex entry more than retail.
  *   `pl_rig_hair_style_tbls`/`pl_rig_face_style_tbls` (.sdata 0x807922B0/0x807922B8) lie outside every registered
  *   range (`unsplit/pl_rig_style.h`).
- * RESIDUALS. lb_ship_order_commit: regsim EXACT for the saved set; the mullw result vreg (r37) is r0 in ours and r3
- *            in retail and is not a regsim target.
  * RESIDUALS. pl_rig_model_color_set: regsim's EXACT plan gives the `slot * 2` index temp (@5396) its own local, kept
  *            in saved r30 across the first setMatColor; the 2-D `color_mat_0x9CD[slot]` indexing has no source
- *            spelling that names it.
- * SHAPES. lb_ship_box_grid_draw picks the hold list into `list` and forms `cells = list + first` (retail adds into a fresh register).
- * RESIDUALS. lb_ship_box_grid_draw: the `ship * 2` index and `cells` take r30/r29 where retail has r29/r30 (declaration orders measured equal or lower).
+ *            spelling that names it (a model local, inline accessors/setters, a pair struct, an early return, a loop and
+ *            scoped optimizer pragmas measure equal or worse).
+ * SHAPES. The part loops of `pl_rig_hair_parts_map`/`pl_rig_face_parts_map` are `for` loops (a `do`/`while` keeps a
+ *   `clrlwi` before the bottom test).
+ * SHAPES. lb_ship_box_grid_draw picks the hold list into `list` and indexes `list[first + i]` in the loop (a walked
+ *   cell pointer swaps the two saved registers).
  * SHAPES. pl_rig_slot_bind passes `strlen(pl_rig_node_cl)` straight to `memcmp` (a `len` local colours r30/r31 the other way round).
  * RESIDUALS. pl_rig_slot_bind (second loop's `node` takes r31 where retail reuses r29), pl_rig_model_setup: regsim plans need an unnamed temporary declared as a local (the
  *            tool refuses: the temporary is not a local plus field offset); register colouring is the only difference.
@@ -83,10 +87,11 @@
  * SHAPES. `pl_rig_kind0_pose` uses an inline helper and a single-pass loop (idea 345) to share the charge scale
  *   across four frame-checked motions and four unconditional charge motions. Each frame-checked motion emits
  *   its own call. The helper restores the retail size (1452 B from 1400 B) and all 95 instruction relocations.
- * SHAPES. `pl_rig_model_move` declares `i` before `flag` (declaration-order hill climb).
- * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: pl_rig_hair_parts_map: hoisted
- *   `len` | pl_rig_slot_bind: hoisted `mdl` | lb_ship_holds_fill: hoisted `roll`, `cell`, `rolls`, `order`,
- *   `voyages`, `i`, `table`, `chance`, `got`, `missed`, `bonus`.
+ * SHAPES. `pl_rig_model_move` declares `i` before `flag` (declaration-order hill climb) and passes
+ *   `&rig->attachments_0x1230[i]` to the pose call (a local for it costs a saved register's order).
+ * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: pl_rig_slot_bind: hoisted `mdl` |
+ *   lb_ship_holds_fill: hoisted `roll`, `cell`, `rolls`, `order`,
+ *   `voyages`, `i`, `table`, `chance`, `bonus`, `got`, `missed`.
  */
 #include "types.h"
 #include "nw4r/math.h"
@@ -342,9 +347,9 @@ void lb_ship_holds_fill(LbShipWork* work, LbShipBlock* trade)
     s32 i;
     s16 table;
     u16 chance;
+    u16 bonus;
     u16 got;
     u16 missed;
-    u16 bonus;
 
     memset(work->holds_0x0E0, 0, sizeof(work->holds_0x0E0));
     for (ship = 0; ship < 3; ship++) {
@@ -506,9 +511,13 @@ void lb_box_screen_close(void)
 /* 0x8022081C (0x8C): Sends the edited order: pays for it, takes the two items and stores the order on its ship. */
 void lb_ship_order_commit(LbShipWork* work, LbShipBlock* trade)
 {
+    s32 cost;
+
     work->order_0x04C.voyages_seen_0x05 = work->order_0x04C.voyages_0x04;
     eft052_page_count_add(work->order_0x04C.item_0x00, 1);
-    userdata_zenny_add(-(work->price_0x046 * work->order_0x04C.voyages_0x04));
+    cost = work->price_0x046;
+    cost *= work->order_0x04C.voyages_0x04;
+    userdata_zenny_add(-cost);
     eft052_page_count_add(work->order_0x04C.bonus_0x02, 1);
     work->order_0x04C.seed_0x06 = ran_suu(1);
     lb_ship_order_copy(&trade->orders_0x04[work->ship_0x02E], &work->order_0x04C);
@@ -1437,7 +1446,6 @@ void lb_ship_box_grid_draw(Eft052ItemBox* box, u8 ship)
     _mh_ivec2_ cell_pos;
     _mh_ivec2_ base;
     _mh_ivec2_ picked;
-    Eft052BoxCell* cells;
     Eft052BoxCell* list;
     s32 i;
     s32 first;
@@ -1454,7 +1462,7 @@ void lb_ship_box_grid_draw(Eft052ItemBox* box, u8 ship)
     } else {
         list = box->cells_0x24;
     }
-    for (i = 0, cells = list + first; i < 30; i++) {
+    for (i = 0; i < 30; i++) {
         s32 index;
 
         lb_ship_cell_pos_get(i, &cell_pos);
@@ -1476,10 +1484,9 @@ void lb_ship_box_grid_draw(Eft052ItemBox* box, u8 ship)
             spr_anim_draw(&mark, box->frame_0x08, &pos);
             set_blendmode(4, 5, 1);
         }
-        if (cells->item_0x00 != 0) {
-            draw_itemicon_item_id(icon, cells->item_0x00, &pos);
+        if (list[first + i].item_0x00 != 0) {
+            draw_itemicon_item_id(icon, list[first + i].item_0x00, &pos);
         }
-        cells++;
     }
     if (box->picked_0x0C != 0 && found != 0) {
         set_blendmode(4, 1, 1);
@@ -2133,12 +2140,13 @@ const char* res_mat_name_get(const nw4r::g3d::ResMat* mat)
 /* 0x802235E0 (0x1C): The address `offset` bytes past the block `*base` points at, NULL for a zero offset. */
 const void* res_ofs_ptr_get(const u32* base, s32 offset)
 {
-    u32 addr = *base;
+    u8* addr = (u8*)*base;
 
-    if (offset == 0) {
+    if (offset != 0) {
+        return addr + offset;
+    } else {
         return 0;
     }
-    return (const u8*)addr + offset;
 }
 
 /* 0x802235FC (0x5C): Dyes model `slot` with palette entry `index`. */
@@ -2201,10 +2209,10 @@ void pl_rig_hair_color_set(PlSeRig* rig, _GXColor* color)
     }
 }
 
+#pragma optimization_level 4
 /* 0x80223878 (0xD0): Maps each node of the hair model to the hair part its name starts with. */
 void pl_rig_hair_parts_map(PlSeRig* rig)
 {
-    s32 len;
     MHchar* model;
     u32 count;
     u32 node;
@@ -2221,16 +2229,15 @@ void pl_rig_hair_parts_map(PlSeRig* rig)
     for (node = 0; node < count; node++) {
         for (part = 0; part < 9; part++) {
             nw4r::g3d::ResNode res = pl_rig_res_mdl(model)->GetResNode(node);
-            len = strlen(pl_rig_hair_part_names[part]);
 
-            if (memcmp(pl_rig_hair_part_names[part], em007_res_node_name(res), len) == 0) {
+            if (memcmp(pl_rig_hair_part_names[part], em007_res_node_name(res),
+                       strlen(pl_rig_hair_part_names[part])) == 0) {
                 rig->hair_part_0x9E3[node] = part;
             }
         }
     }
 }
 
-#pragma optimization_level 4
 /* 0x80223948 (0xD0): Maps each node of the face model to the face part its name starts with. */
 void pl_rig_face_parts_map(PlSeRig* rig)
 {
@@ -2603,12 +2610,20 @@ void pl_rig_callbacks_rebind(PlSeRig* rig)
     }
 }
 
+/* The name of node `node` of `model`. */
+static inline const char* pl_rig_node_name(MHchar* model, u32 node)
+{
+    nw4r::g3d::ResNode own = pl_rig_res_mdl(model)->GetResNode(node);
+
+    return em007_res_node_name(own);
+}
+
 /* 0x80224498 (0xB8): Maps node `node` of model `index` onto the body joint of the same name. */
 void pl_rig_slot_node_map(PlSeRig* rig, PlSeSlot* slot, u32 index, u32 node)
 {
     nw4r::g3d::ResNode res(0);
-    nw4r::g3d::ResNode own = pl_rig_res_mdl(&rig->models_0x004[index].model)->GetResNode(node);
-    nw4r::g3d::ResNode body = pl_rig_res_mdl(&rig->models_0x004[0].model)->GetResNode(em007_res_node_name(own));
+    nw4r::g3d::ResNode body = pl_rig_res_mdl(&rig->models_0x004[0].model)
+                                  ->GetResNode(pl_rig_node_name(&rig->models_0x004[index].model, node));
 
     res_node_assign((ResHandle*)&res, (ResHandle*)&body);
     if (res_node_is_valid((ResHandle*)&res) != 0) {
@@ -2883,7 +2898,6 @@ extern "C" void pl_rig_model_move(PlSeRig* rig)
 
     for (i = 0; i < 3; i++) {
         PlSeModel* m = &rig->sub_0x0A14[i];
-        PlSeAttach* a = &rig->attachments_0x1230[i];
         u8 kind;
 
         if (m->model.field_0x118 == 0) {
@@ -2905,7 +2919,7 @@ extern "C" void pl_rig_model_move(PlSeRig* rig)
         }
         pl_rig_model_place(rig, &m->model, rig->plw, pl_rig_attach_pose_set(rig, i, kind));
         m->model.move((u16)v);
-        pl_rig_attach_motion_pose(rig, a, kind);
+        pl_rig_attach_motion_pose(rig, &rig->attachments_0x1230[i], kind);
     }
 
     if (flag != 0) {

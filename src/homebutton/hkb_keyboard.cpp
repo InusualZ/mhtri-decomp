@@ -19,29 +19,29 @@
  *   method, field and table name (read off the bodies: pane names, notification ids 0x12/0x13/0x14/0x1F/0x29, the
  *   HID usage codes, the kana marks); the classes live in homebutton/hkb_keyboard.h, the band's shared classes
  *   (HbmPaneManager, HbmKey, HbmEventHandler, HkbInputWidget, HkbKbdState) in their owners' headers; the view
- *   classes HkbContextView, HkbTextSink, HbmKeyView, HbmSoundPlayer and HbmComponent name only the slots this
+ *   classes HkbTextSink, HbmKeyView, HbmSoundPlayer and HbmComponent name only the slots this
  *   file calls.  getMode and isHalfWidth of HkbKeyboardBase are inline; their kept copies sit in
  *   menu/menu_sysmsg.cpp's range (0x804534B0, 0x80452C08).
- * RESIDUALS. 0x8053658C/0x805365DC/0x80536DB8: weak out-of-line copies of inline virtual accessors that the vtables of
- *   homebutton/hbm_text_panel.cpp (0x8064EE00, 0x8064F044), hbm_kb_widget.cpp, hbm_kb_event.cpp, hbm_kb_list.cpp, hbm_value.cpp and
- *   hbm_kb_cursor.cpp point at; this object holds no relocation to them (callers.py --pointers), so the link order, not a use here,
- *   gives them this range; they need the owners' class models first.
- * RESIDUALS. 0x805365D4 is HbmKbWidgetPrimary::isPredicting (`lbz r3,0x17E8(r3)`), the weak copy of homebutton/hbm_kb_widget.h's
- *   inline accessor; the widget's tables are the only ones that point at it.
- * RESIDUALS. unwritten: 0x8053658C, 0x805365DC, 0x80536DB8 (80 bytes; the linker folds identical weak inline accessors, so each
- *            of these is shared by the vtables of several unrelated classes - 0x805365DC `lwz r3,0x20(r3)` by SysKbdView's and one hbm_value table, 0x80536DB8
- *            `lbz r3,4(r3)` by HbmKbList, HbmKbListBase and HbmKbToolbar, 0x8053658C by HbmKbTextWidget, HbmKbTextPanel and two
- *            more - so no single class owns the copy and the evidence does not say which TU's inline emitted it first): inline accessors of band classes
- *   (homebutton/hbm_text_panel.cpp's panel and three widget classes) emitted here first; their classes are not modelled.
- * RESIDUALS. HkbKeyboardBase::updateView (0x805366D0): the notification buffers sit at 0x9/0x8 (retail 0xc/0x8, event at 0x10 against
- *   our 0xc); no declaration order or scope moves them. The merged lamp call comes from `do { switch (..) {..default: continue;}
- *   sendEvent(); } while (0)`.
+ * SHAPES. A virtual call to an inline virtual emits its weak out-of-line copy right after the calling function, in
+ *   first-use order, though no relocation names it: onPaneEvent's calls through the keyboard object (menu/menu_sysmsg.h's
+ *   SysKbdView) give SysKbdView::getPredictWidget (0x805365DC) and HbmKbWidgetPrimary::isPredicting (0x805365D4), and
+ *   updateEnterKey's toolbar test gives HbmKbListBase::getLayoutMode (0x80536DB8); the link keeps these first copies,
+ *   which the band's later class tables point at.  The library's textinput::Manager (ACreTeam/cf-decomp @ ecef279ab1d5
+ *   tiManager.h) has the same getter slots.  Our object also emits the copies of the slots
+ *   retail's earlier menu/menu_sysmsg.cpp emitted first (getPanel, getModeView, isHalfWidth, close, getSoftKeyboard,
+ *   getCanceller); the link drops them.
+ * RESIDUALS. 0x8053658C (64 bytes, unwritten): the text panel's inline canConvert (slot 0x140; cf-decomp's
+ *   inputform::Base::canConvert, `getCurrentString(false) == mpUnfixString`) emitted after onPaneEvent.  The driver
+ *   hands the panel out as menu/menu_sysmsg.h's SysKbdPanelView, a view of homebutton/hbm_kb_text_widget.h's
+ *   HbmKbTextPanel (and hbm_text_panel.cpp's HbmTextPanel/HbmPanelView), so the inline needs those views merged first.
+ * SHAPES. The one-byte lamp and enter-key notification arguments are a `HkbFlagEvent` record (a struct local takes a
+ *   4-byte stack slot, where a bare `u8` packs after the event record).  updateView's merged lamp call comes from
+ *   `do { switch (..) {..default: continue;} sendEvent(); } while (0)`.
  * SHAPES. onPaneEvent toggles the shift mask in the flag word just like the caps lock update.
  *   Updating bShift through the bitfield extracts the bit before the xor and shifts it back on insertion.
- * RESIDUALS. findCommandByName: the loop index and the scaled offset swap r30/r31; createKeys: the loop's counter, key,
- *   def, group and animation registers are one lower than retail's (r18 j, r31 numAnims there; ours r23/r18) with the same
- *   instructions (97.3 %); HkbRecentKeys::push: retail strength-reduces the second half of the
- *   shift loop through r3+8; HkbKeyButton::HkbKeyButton: retail stores the vptr after the three argument fields.
+ * RESIDUALS. createKeys: the loop's counter, key,
+ *   def, group and animation registers are numbered differently from retail's with the same instructions; HkbRecentKeys::push: retail strength-reduces the second half of the
+ *   shift loop through r3+8.
  * RESIDUALS. String and key-state references name our pooled `...data.0` and the hkbGetKbdState statics where
  *   the target names lbl_8064A950 and the .sbss words 0x80794D60/0x80794D64 of homebutton/hkb_widget_tail.cpp.
  * RESIDUALS. .sdata/.bss/.sbss: ours end without the target's trailing alignment padding (0xA5/0x2C/5 against
@@ -52,15 +52,17 @@
  *   pane-switch helpers are file-scope statics so their names join the unit's string pool; single-case `switch`es
  *   and `||` early returns give retail's `beq; b` branch shapes; the shift/caps code toggles the case word through
  *   mask expressions and bit fields (HkbCaseBits) where retail does.
- * RESIDUALS. findCommandByName: regsim (Wii/1.3 stand-in) needs the `i * 0x18` temp (@7349) numbered below `i`
- *            (retail: i r31, offset r30); a `u32 offset` local and split declarations do not change it.
  * RESIDUALS. setShiftOff: retail's `clrrwi r4,r0,4` sits in r4 where ours reuses r0 (peephole temp; regsim EXACT for
  *            the saved set).
+ * SHAPES. findCommandByName's search is the inline `HkbKeyState::findCommand` (the loop index then takes r31).  The
+ *   button's kind, keyboard and sound listener are `HbmPaneEventHandler`'s members: its constructor stores them before
+ *   `HkbKeyButton`'s table pointer, as retail does.
  * SHAPES. DrawQuad(alpha) copies each `MultipleAlpha` result through a `ut::Color c` local (the stack slots then match) and walks
  *   the two colour arrays with `src`/`dst` pointers declared after `int i`, which gives retail's r23-r25.
- * SHAPES. createKeys reads `def->anims[j]->name`/`->kind` at each use (retail reloads the record) and holds `def->numAnims` in a `u32`
- *   local (retail's `lwz r31`, no `clrlwi`); 94.91 -> 97.32 %.
- * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: createKeys: hoisted `pKey`.
+ * SHAPES. createKeys reads `def->anims[j]->name`/`->kind` and `def->numAnims` at each use (retail reloads the record)
+ *   and declares `group` ahead of the loop, as ACreTeam/cf-decomp @ ecef279ab1d5 LayoutByNW4R::createAnmPane_
+ *   (src/lib/keyboard/tiPcKeyboard.cpp) declares its per-record locals.
+ * SHAPES. createKeys declares the key counter `i` in its `for` (the function-scope form scores lower).
  */
 #include "homebutton/hkb_keyboard.h"
 
@@ -80,6 +82,59 @@
 #include "RVLGX/GXAttr.h"
 #include "RVLGX/GXGeometry.h"
 #include "gx.h"
+#include "homebutton/hbm_kb_list.h"
+#include "homebutton/hbm_kb_widget.h"
+#include "menu/menu_sysmsg.h"
+
+/* Returns the column of the kana key table the kana sub-mode selects. */
+inline s32 HkbKeyState::getKanaColumn() {
+    s32 column = 0;
+    switch (mKanaFlags & 0xF) {
+    case 0:
+        column = 0;
+        break;
+    case 1:
+        column = 0;
+        break;
+    case 2:
+        column = 0;
+        break;
+    case 3:
+        column = 0;
+        break;
+    case 5:
+        column = 1;
+        break;
+    case 6:
+        if (mpOwner->mpContext->getSoftKeyboard()->getPanelKind() != 14) {
+            column = 3;
+        } else {
+            column = 5;
+        }
+        break;
+    case 8:
+        column = 0;
+        break;
+    case 9:
+        column = 0;
+        break;
+    case 13:
+        column = 2;
+        break;
+    case 10:
+        column = 0;
+        break;
+    case 14: {
+        u8 panelKind = mpOwner->mpContext->getSoftKeyboard()->getPanelKind();
+        column = 6;
+        if (panelKind != 14) {
+            column = 4;
+        }
+        break;
+    }
+    }
+    return column;
+}
 
 namespace {
 
@@ -1014,9 +1069,9 @@ void HkbKeyboardBase::onPaneEvent(u32 event, const char* paneName) {
                 inputChar(0x20, 0);
                 break;
             case 31:
-                if (mpContext->v_0x068()->v_0x0E0()->v_0x0E4()) {
+                if (mpContext->getPanel()->getModeView()->isHalfWidth()) {
                     sendEvent(7, NULL);
-                } else if (mpContext->v_0x068()->v_0x140()) {
+                } else if (mpContext->getPanel()->canConvert()) {
                     sendEvent(0x28, NULL);
                 } else {
                     sendEvent(0x2E, NULL);
@@ -1061,8 +1116,8 @@ void HkbKeyboardBase::onPaneEvent(u32 event, const char* paneName) {
             case 18:
                 mKeyState.setKanaMode(0);
                 HkbKeyboardBase::setMode(1);
-                if (mpContext->v_0x090()->v_0x034() == 0) {
-                    mpContext->v_0x090()->v_0x028();
+                if (!mpContext->getPredictWidget()->isPredicting()) {
+                    mpContext->getPredictWidget()->refreshPredictOn();
                 }
                 break;
             case 19:
@@ -1088,8 +1143,8 @@ void HkbKeyboardBase::onPaneEvent(u32 event, const char* paneName) {
                 case 14:
                     break;
                 default:
-                    if (mpContext->v_0x090()->v_0x034() == 0) {
-                        mpContext->v_0x090()->v_0x028();
+                    if (!mpContext->getPredictWidget()->isPredicting()) {
+                        mpContext->getPredictWidget()->refreshPredictOn();
                     }
                     break;
                 }
@@ -1148,8 +1203,8 @@ void HkbKeyboardBase::onCommand(u32 command, u32 arg) {
 /* 0x805366D0 (0x208): Announces the case mode and the case/kana lamp state, then refreshes the enter key. */
 void HkbKeyboardBase::updateView() {
     HkbModeEvent ev;
-    u8 bCaseLamp;
-    u8 bKanaLamp;
+    HkbFlagEvent bCaseLamp;
+    HkbFlagEvent bKanaLamp;
     ev.mode = mKeyState.getMode();
     sendEvent(0x12, &ev);
     sendEvent(0x27, NULL);
@@ -1157,10 +1212,10 @@ void HkbKeyboardBase::updateView() {
         do {
             switch (mKeyState.getMode()) {
             case 1:
-                bCaseLamp = 1;
+                bCaseLamp.bOn = 1;
                 break;
             case 2:
-                bCaseLamp = 0;
+                bCaseLamp.bOn = 0;
                 break;
             default:
                 continue;
@@ -1171,10 +1226,10 @@ void HkbKeyboardBase::updateView() {
         do {
             switch (mKeyState.getKanaFrame()) {
             case 6:
-                bKanaLamp = 1;
+                bKanaLamp.bOn = 1;
                 break;
             case 7:
-                bKanaLamp = 0;
+                bKanaLamp.bOn = 0;
                 break;
             default:
                 continue;
@@ -1193,14 +1248,19 @@ u16 HkbKeyboardBase::findCharByName(const char* paneName) {
     return mKeyState.findChar(paneName);
 }
 
-/* 0x805368E4 (0x90): Returns the command of the key pane `paneName`, or 33 when it is no command key. */
-u32 HkbKeyboardBase::findCommandByName(const char* paneName) {
+/* Returns the command of the key pane `paneName`, or 33 when it is no command key. */
+inline u32 HkbKeyState::findCommand(const char* paneName) {
     for (u16 i = 0; i < 27; i++) {
-        if (hbmNameMatches(mKeyState.mpLayout->commandKeys[i].paneName, paneName)) {
-            return mKeyState.mpLayout->commandKeys[i].command;
+        if (hbmNameMatches(mpLayout->commandKeys[i].paneName, paneName)) {
+            return mpLayout->commandKeys[i].command;
         }
     }
     return 33;
+}
+
+/* 0x805368E4 (0x90): Returns the command of the key pane `paneName`, or 33 when it is no command key. */
+u32 HkbKeyboardBase::findCommandByName(const char* paneName) {
+    return mKeyState.findCommand(paneName);
 }
 
 /* 0x80536974 (0x114): Sets the case lock (0 none, 1 shift, 2 caps, 3 both). */
@@ -1283,14 +1343,15 @@ void HkbKeyboardBase::setLayoutType(s32 type) {
 
 /* 0x80536CC8 (0xF0): Lights the enter key when the context accepts input and the keyboard is idle. */
 void HkbKeyboardBase::updateEnterKey() {
-    if (mpContext->v_0x098() == NULL || mpContext->v_0x098()->v_0x010() != 0) {
+    if (mpContext->getCanceller() == NULL || mpContext->getCanceller()->getLayoutMode() != 0) {
         switch (getLayoutType()) {
         case 0: {
-            u8 bEnable = 0;
+            HkbFlagEvent bEnable;
+            bEnable.bOn = 0;
             if (isHalfWidth() && (mKeyState.mFlags & 0xF) == 0) {
-                bEnable = 1;
+                bEnable.bOn = 1;
             } else {
-                bEnable = 0;
+                bEnable.bOn = 0;
             }
             sendEvent(0x14, &bEnable);
             break;
@@ -1480,8 +1541,8 @@ void HkbKeyboard::setHalfWidth(u32 bHalfWidth) {
 /* 0x80537B2C (0x320): Selects the layout table for the case mode and pushes the case and lamp state to the
  * keyboard. */
 void HkbKeyState::update() {
-    u8 bEnterKey;
-    u8 bLamp;
+    HkbFlagEvent bEnterKey;
+    HkbFlagEvent bLamp;
     if (mLayoutIndex != 0 || mpOwner->mbActive) {
         setMode(0);
     }
@@ -1493,18 +1554,18 @@ void HkbKeyState::update() {
     if (mbFullWidth == 0) {
         switch (mFlags & 0xF) {
         case 0:
-            bEnterKey = 1;
+            bEnterKey.bOn = 1;
             mpOwner->sendEvent(0x14, &bEnterKey);
             break;
         case 1:
-            bEnterKey = 0;
-            bLamp = 1;
+            bEnterKey.bOn = 0;
+            bLamp.bOn = 1;
             mpOwner->sendEvent(0x14, &bEnterKey);
             mpOwner->sendEvent(0x13, &bLamp);
             break;
         case 2:
-            bEnterKey = 0;
-            bLamp = 0;
+            bEnterKey.bOn = 0;
+            bLamp.bOn = 0;
             mpOwner->sendEvent(0x14, &bEnterKey);
             mpOwner->sendEvent(0x13, &bLamp);
             break;
@@ -1513,8 +1574,8 @@ void HkbKeyState::update() {
         switch (mFlags & 0xF) {
         case 0: {
             u32 kanaMode = mKanaFlags & 0xF;
-            bEnterKey = 0;
-            bLamp = 0;
+            bEnterKey.bOn = 0;
+            bLamp.bOn = 0;
             mpOwner->sendEvent(0x14, &bEnterKey);
             if (kanaMode & 4) {
                 mpOwner->sendEvent(0x30, &bLamp);
@@ -1529,8 +1590,8 @@ void HkbKeyState::update() {
             switch (kanaMode) {
             case 0:
             case 8:
-                bEnterKey = 0;
-                bLamp = 1;
+                bEnterKey.bOn = 0;
+                bLamp.bOn = 1;
                 mpOwner->sendEvent(0x14, &bEnterKey);
                 mpOwner->sendEvent(0x13, &bLamp);
                 break;
@@ -1538,8 +1599,8 @@ void HkbKeyState::update() {
             case 5:
             case 9:
             case 13:
-                bEnterKey = 0;
-                bLamp = 0;
+                bEnterKey.bOn = 0;
+                bLamp.bOn = 0;
                 mpOwner->sendEvent(0x14, &bEnterKey);
                 if (kanaMode & 4) {
                     mpOwner->sendEvent(0x2F, &bLamp);
@@ -1716,12 +1777,10 @@ void HkbKeyboard::create(MEMAllocator* pAllocator) {
 /* 0x805389F8 (0x300): Creates one key component per key definition, with its animations, and lists them in the
  * pane manager. */
 void HkbKeyboard::createKeys(MEMAllocator* pAllocator) {
-    u16 j;
-    u16 i;
-    HkbKey* pKey;
-    for (i = 0; i < 142; i++) {
+    const char* group;
+    for (u16 i = 0; i < 142; i++) {
         const HkbKeyDef* def = &hkbKeyDefs[i];
-        pKey = NULL;
+        HkbKey* pKey = NULL;
         switch (def->type) {
         case 0:
             pKey = new (MEMAllocFromAllocator(pAllocator, sizeof(HkbCharKey))) HkbCharKey(findTextBox(def->name));
@@ -1737,9 +1796,8 @@ void HkbKeyboard::createKeys(MEMAllocator* pAllocator) {
             break;
         }
         nw4r::ut::List_Append(&mComponents, pKey);
-        const char* group = def->group;
-        u32 numAnims = def->numAnims;
-        for (j = 0; j < numAnims; j++) {
+        group = def->group;
+        for (u16 j = 0; j < def->numAnims; j++) {
             const void* res = mpResAccessor->GetResource(0, def->anims[j]->name, NULL);
             nw4r::lyt::AnimTransform* anim = getLayout()->CreateAnimTransform(res, mpResAccessor);
             if (group == NULL) {
@@ -2235,7 +2293,7 @@ void HkbKeyboard::updateView() {
 void HkbKeyboard::close() {
     resetCursor();
     refreshKeys();
-    mpContext->v_0x068()->v_0x128();
+    mpContext->getPanel()->close();
 }
 
 /* 0x8053BA6C (0x10): Resets the cursor. */
@@ -3088,7 +3146,7 @@ void HkbSpaceKey::setAnim(s32 anim) {
 
 /* 0x8053E1B4 (0x34): Builds a shift or caps button for `pKeyboard`, its components still to be found. */
 HkbKeyButton::HkbKeyButton(u32 type, HkbKeyboard* pKeyboard, HbmSoundListener* pSound)
-    : mType(type), mpKeyboard(pKeyboard), mpSound(pSound) {
+    : HbmPaneEventHandler(type, pKeyboard, pSound) {
     mpKey = NULL;
     mpBase = NULL;
     mpAnim = NULL;

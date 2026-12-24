@@ -115,6 +115,9 @@
  * FLAGS. `hbmKbWidgetCreateParts` takes scoped `#pragma opt_loop_invariants off` and `#pragma opt_strength_reduction off`.
  * SHAPES. `hbmKbCandLayout` selects the last whole word with one conditional expression. Sharing
  *   the store at +0x1EC gives retail's 1684 bytes. The two directions have separate slot counters.
+ * SHAPES.    hbmKbCandDraw follows textinput::candidatebox::UITextArea::Draw of ACreTeam/cf-decomp ecef279ab1d5
+ *            (CC0), src/lib/keyboard/tiCandidateBox.cpp: brace-initialised corner vectors, a 0x18-byte viewport area
+ *            and `area.x` built in two statements.
  */
 
 #include "types.h"
@@ -792,16 +795,6 @@ extern "C" void* fn_8054F9F4(void* self, int flag) {
 }
 
 /* Releases the object's storage and returns the pointer. */
-extern "C" void* fn_8054FA34(void* self, int flag) {
-    if (self != 0) {
-        if (flag > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-/* Releases the object's storage and returns the pointer. */
 extern "C" void* fn_8054FA74(void* self, int flag) {
     if (self != 0) {
         if (flag > 0) {
@@ -831,15 +824,6 @@ extern "C" void* fn_8054FAF4(void* self, int flag) {
     return self;
 }
 
-/* Releases the object's storage and returns the pointer. */
-extern "C" void* fn_8054FB34(void* self, int flag) {
-    if (self != 0) {
-        if (flag > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
 
 
 /* Empty virtual slot. */
@@ -1420,8 +1404,8 @@ s32 HbmKbPredictWidget::getPressed() {
     return candidates.pressed;
 }
 
-/* Empty virtual slot. */
-extern "C" void fn_8055196C(void) {
+/* 0x8055196C (0x4): The prediction widget's panes report nothing to it. */
+void HbmKbPredictPaneHandler::onPaneEvent(HbmComponent* pComponent, u32 event, HbmPaneTrigger* pTrigger) {
 }
 
 /* Steps a five-state button through its states for the caller's event. */
@@ -1758,6 +1742,16 @@ extern "C" void hbmKbCandSetWords(HbmKbCandidateList* self) {
 
 #pragma push
 #pragma opt_lifetimes off
+/* The viewport rectangle the candidate list is scissored to (the retail frame reserves 0x18 bytes). */
+struct HbmKbScissorArea {
+    /* +0x00 */ f32 x;
+    /* +0x04 */ f32 y;
+    /* +0x08 */ f32 width;
+    /* +0x0C */ f32 height;
+    /* +0x10 */ f32 unused_0x10;
+    /* +0x14 */ f32 unused_0x14;
+}; /* size: 0x18 */
+
 /* Draws the candidate words clipped to the candidate area, keeping the selected and the pressed words in view while
  * the list scrolls. */
 extern "C" void hbmKbCandDraw(HbmKbCandidateList* self, const nw4r::lyt::DrawInfo* drawInfo) {
@@ -1768,9 +1762,7 @@ extern "C" void hbmKbCandDraw(HbmKbCandidateList* self, const nw4r::lyt::DrawInf
     u32 scissorWidth;
     u32 scissorHeight;
     f32 scale;
-    f32 center;
-    nw4r::math::_VEC2 pos;
-    nw4r::math::_VEC2 size;
+    HbmKbScissorArea area;
 
     if (!self->scroller.isMoving()) {
         for (i = 0; i < 20; i++) {
@@ -1780,23 +1772,19 @@ extern "C" void hbmKbCandDraw(HbmKbCandidateList* self, const nw4r::lyt::DrawInf
         }
     }
     const nw4r::ut::Rect rect = self->area->pane->GetPaneRect(*drawInfo);
-    Vec leftTop = {0.0f, 0.0f, 0.0f};
-    Vec rightBottom = {0.0f, 0.0f, 0.0f};
-    leftTop.x = rect.left;
-    leftTop.y = rect.top;
-    rightBottom.x = rect.right;
-    rightBottom.y = rect.bottom;
+    Vec leftTop = {rect.left, rect.top, 0.0f};
+    Vec rightBottom = {rect.right, rect.bottom, 0.0f};
     PSMTXMultVec(self->area->pane->mGlbMtx.m, &leftTop, &leftTop);
     PSMTXMultVec(self->area->pane->mGlbMtx.m, &rightBottom, &rightBottom);
     GXGetScissor(&scissorLeft, &scissorTop, &scissorWidth, &scissorHeight);
     scale = 640.0f / self->areaWidth;
-    size.x = scale * (rightBottom.x - leftTop.x);
-    center = leftTop.x + self->areaWidth * 0.5f;
-    pos.x = center + center * (scale - 1.0f);
-    GXSetScissor(pos.x, scissorTop, size.x, scissorHeight);
+    area.x = leftTop.x + self->areaWidth / 2.0f;
+    area.x += area.x * (640.0f / self->areaWidth - 1.0f);
+    area.width = scale * (rightBottom.x - leftTop.x);
+    GXSetScissor(area.x, scissorTop, area.width, scissorHeight);
     self->window->pane->Draw(*drawInfo);
     if (!self->scroller.isMoving()) {
-        GXSetScissor(scissorLeft, scissorTop, size.x + pos.x - scissorLeft, scissorHeight);
+        GXSetScissor(scissorLeft, scissorTop, area.width + area.x - scissorLeft, scissorHeight);
         for (i = 0; i < 20; i++) {
             if (i == selected || self->highlights[i]->getState() == 2) {
                 self->texts[i]->pane->SetVisible(true);
@@ -2146,13 +2134,11 @@ u16 HbmKbPredictWidget::getFirstWord() {
     return (u16)candidates.first;
 }
 
-/* Forwards the caller's pair to the widget's +0x18 slot. */
-extern "C" void fn_805544CC(HkbWidget* self, u32 id, void* arg) {
-    self->v_0x018(id, arg);
-}
-
-/* Empty virtual slot. */
-extern "C" void fn_805544DC(void) {
+/* 0x805544CC (0x10): Hands the pane event to the handler's input slot. */
+/* untyped: caller-owned payload - the argument record of the event */
+void HbmKbHandlerBase::onEvent(u32 eventId, u32 event, void* data)
+{
+    handleInput((HbmKbPartView*)eventId, event, (const HbmKbInputEvent*)data);
 }
 
 /* Empty virtual slot. */

@@ -11,11 +11,12 @@
  *   `wpadClampAxes` (the accelerometer axes against a full-scale limit), `WPADStickClampParam` and the four `.sdata2` tables
  *   `wpadFsStickClampPlay`/`wpadFsStickClamp`/`wpadClStickClampPlay`/`wpadClStickClamp` (0x8079D430..0x8079D450: the
  *   arguments `WPADClampStick` passes for the Nunchuk and Classic sticks, with and without the dead zone).
- * RESIDUALS. `wpadStickDeadzoneSquare` keeps the two magnitudes in r12/r31 where the
- *   target keeps them in r0/r9 (no declaration order moves it), and `wpadClampAxes` numbers the y/z quotients f5/f6 where the
- *   target reuses f4/f2.  `wpadClampAxes` takes its scale by value in the target (both callers copy the 6-byte gravity unit
- *   before the call): `wpadClampAccBox` makes that copy.  The map still names the `.sdata2` rows `lbl_8079D430..lbl_8079D470`.
- *   Flip blockers: .text (`wpadStickDeadzoneSquare`, `wpadClampAxes`).
+ * SHAPES. `wpadStickDeadzoneSquare` zeroes or shrinks each magnitude with an if/else and writes the products
+ *   `scale * outer`, `scale * vx` and `scale * vy` out at each use (`__ClampStickOctagon` of the same source).
+ * SHAPES. `wpadClampAxes` takes its scale by value in the target (both callers copy the 6-byte gravity unit before the
+ *   call): `wpadClampAccBox` makes that copy.  Its quotients, then its signs, are assigned one per statement and the
+ *   signs are multiplied in before the stores, after github.com/robojumper/sdk_2009-12-11 (no licence; owner approved 2026-12-23) 19e2ec48d61a
+ *   `source/wpad/WPADClamp.c` (`__ClampCube`).  The map still names the `.sdata2` rows `lbl_8079D430..lbl_8079D470`.
  */
 
 #include "types.h"
@@ -160,10 +161,7 @@ void wpadStickDeadzoneSquare(WPADStickAxis* x, WPADStickAxis* y, s32 outer, s32 
     s32 vy;
     s32 signX;
     s32 signY;
-    s32 scaledX;
-    s32 scaledY;
     s32 denominator;
-    s32 numerator;
 
     if (wide == 0) {
         vx = x->narrow;
@@ -184,8 +182,16 @@ void wpadStickDeadzoneSquare(WPADStickAxis* x, WPADStickAxis* y, s32 outer, s32 
         signY = -1;
         vy = -vy;
     }
-    vx = vx <= dead ? 0 : vx - dead;
-    vy = vy <= dead ? 0 : vy - dead;
+    if (vx <= dead) {
+        vx = 0;
+    } else {
+        vx -= dead;
+    }
+    if (vy <= dead) {
+        vy = 0;
+    } else {
+        vy -= dead;
+    }
     if (vx == 0 && vy == 0) {
         if (wide == 0) {
             x->narrow = 0;
@@ -196,30 +202,26 @@ void wpadStickDeadzoneSquare(WPADStickAxis* x, WPADStickAxis* y, s32 outer, s32 
         }
         return;
     }
-    scaledX = scale * vx;
-    scaledY = scale * vy;
-    if (scaledY <= scaledX) {
-        numerator = scale * outer;
-        denominator = scaledX + vy * (outer - scale);
-        if (numerator < denominator) {
+    if (scale * vy <= scale * vx) {
+        denominator = scale * vx + (outer - scale) * vy;
+        if ((scale * outer) < denominator) {
             if (wide == 0) {
-                vx = (s8)((vx * numerator) / denominator);
-                vy = (s8)((vy * numerator) / denominator);
+                vx = (s8)((vx * (scale * outer)) / denominator);
+                vy = (s8)((vy * (scale * outer)) / denominator);
             } else {
-                vx = (s16)((vx * numerator) / denominator);
-                vy = (s16)((vy * numerator) / denominator);
+                vx = (s16)((vx * (scale * outer)) / denominator);
+                vy = (s16)((vy * (scale * outer)) / denominator);
             }
         }
     } else {
-        numerator = scale * outer;
-        denominator = scaledY + vx * (outer - scale);
-        if (numerator < denominator) {
+        denominator = scale * vy + (outer - scale) * vx;
+        if ((scale * outer) < denominator) {
             if (wide == 0) {
-                vx = (s8)((vx * numerator) / denominator);
-                vy = (s8)((vy * numerator) / denominator);
+                vx = (s8)((vx * (scale * outer)) / denominator);
+                vy = (s8)((vy * (scale * outer)) / denominator);
             } else {
-                vx = (s16)((vx * numerator) / denominator);
-                vy = (s16)((vy * numerator) / denominator);
+                vx = (s16)((vx * (scale * outer)) / denominator);
+                vy = (s16)((vy * (scale * outer)) / denominator);
             }
         }
     }
@@ -278,13 +280,20 @@ void wpadStickDeadzoneCircle(WPADStickAxis* x, WPADStickAxis* y, s32 limit, s32 
 /* Clamps the three accelerometer axes to `limit` times their full-scale value, keeping each sign. */
 void wpadClampAxes(s16* x, s16* y, s16* z, WPADAxisScale* scale, f32 limit)
 {
-    s16 fullScaleX = scale->x;
-    f32 nx = (f32)*x / (f32)fullScaleX;
-    f32 signX = 1.0f;
-    f32 signY = signX;
-    f32 signZ = signX;
-    f32 ny = (f32)*y / (f32)scale->y;
-    f32 nz = (f32)*z / (f32)scale->z;
+    f32 nx;
+    f32 ny;
+    f32 nz;
+    f32 signX;
+    f32 signY;
+    f32 signZ;
+
+    nx = (f32)*x / (f32)scale->x;
+    ny = (f32)*y / (f32)scale->y;
+    nz = (f32)*z / (f32)scale->z;
+
+    signX = 1.0f;
+    signY = 1.0f;
+    signZ = 1.0f;
 
     if (nx < 0.0f) {
         signX = -1.0f;
@@ -307,7 +316,12 @@ void wpadClampAxes(s16* x, s16* y, s16* z, WPADAxisScale* scale, f32 limit)
     if (nz > limit) {
         nz = limit;
     }
-    *x = (s16)(nx * signX * (f32)fullScaleX);
-    *y = (s16)(ny * signY * (f32)scale->y);
-    *z = (s16)(nz * signZ * (f32)scale->z);
+
+    nx *= signX;
+    ny *= signY;
+    nz *= signZ;
+
+    *x = nx * scale->x;
+    *y = ny * scale->y;
+    *z = nz * scale->z;
 }

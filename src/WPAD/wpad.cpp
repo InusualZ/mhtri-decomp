@@ -50,15 +50,15 @@
  *   backend `chan * 4`, which takes r3; the original gives r3 to `format`); `wpadUpdateRadioSensitivity` (`average`
  *   takes r3, the original r5).
  *   `wpadSamplingFiber`: the loop's callee-saved registers and command stack slots are numbered differently.
- *   `wpadSampleChanged`: five callee-saved registers where the original uses four, and the original truncates `changed`
- *   after every debounce.  `changed = changed | wpadDebounceMove(...)` at all four sites reproduces the size and every
- *   instruction but colours `changed` r7 instead of r10 and scores lower; `=` at the first site and `|=` at the others
- *   scores best (8 bytes short); in the four-site form most of the macro's frontend temporaries colour differently
- *   (tools/mwcc-debugger/regsim.py search reaches 3 of 11 callee-saved targets with one edit).
+ *   `wpadSampleChanged`: the body is 8 bytes short and `changed` colours r9 instead of r10; `changed = changed | ...`
+ *   at every debounce site reproduces the size and every instruction but colours `changed` r0 and scores lower (the
+ *   `changed |=` / `changed =` mix in the source is the best of the measured forms).
  *   Flip blocker: .text (the partial rows).
  *   The data sections otherwise differ only in their aligned tails.
  * SHAPES. `wpadQueueWriteData` copies its `addr` parameter into the report itself, with no local copy of it (retail
  *   stores the address after the builder's other stores; `WPADControlDpd` 99.26 -> 99.90).
+ * SHAPES. `wpadSamplingFiber` sends its keep-alive through the inline `wpadSendKeepAlive` (name is a GUESS), which
+ *    moves the command's stack copy closer to retail's order.
  * SHAPES. A command is a local `WPADCommand` passed by value to an inline push (`wpadQueuePush`): the 0x30-byte stack copy
  *   and the `memset` + `memcpy` into the ring are the by-value parameter.  The frame says where the command was built: one
  *   built in the function's own body lies above its copy, one built inside an inline builder (`wpadQueueLed`,
@@ -75,9 +75,9 @@
  *   one-parameter prototype is cast to `WPADCallback`.  `u32 level = OSDisableInterrupts(); ... OSRestoreInterrupts(level);`
  *   brackets every field read; `-1 & ~((-a | a) >> 31)` is `a != 0 ? 0 : -1`.  `WPADDisconnect` re-reads the status
  *   through `wpadGetStatus`.  The sampling fiber's started/running dispatch is `if (status != 3) { if (status == 2) ... }
- *   else ...` (a switch compares 2 first and branches over a `b end`).  The movement test is the `WPAD_MOVED_BY` macro,
- *   not an inline: inline calls in an or-chain are expanded last-term first, while the macro's conditionals keep the
- *   original's order (second term, first, then the rest).  The report parser picks the back sample with
+ *   else ...` (a switch compares 2 first and branches over a `b end`).  The movement test is the inline `wpadMovedBy` returning
+ *   `(diff > limit) ? TRUE : FALSE` as an `s32` (robojumper/sdk_2009-12-11 19e2ec48d61a source/wpad/WPAD.c
+ *   `__wpadIsAnalogChanged`, no licence, owner-approved 2026-12-23).  The report parser picks the back sample with
  *   `wpadSpareSample` (WPAD/wpad.h, `(u8)(index == 0)`); this file's own `wpadBackSample` spells the index
  *   `(u8)(index == 0 ? 1 : 0)`, which keeps the byte mask the original has here.  Register numbers follow the
  *   declarations (playbook idea 244): a second critical section takes its own block-local level
@@ -714,8 +714,15 @@ void wpadUpdateRadioSensitivity(s32 chan)
     }
 }
 
-/* 1 when two readings differ by more than `limit`, else 0. */
-#define WPAD_MOVED_BY(a, b, limit) (((((a) - (b)) < 0 ? ((b) - (a)) : ((a) - (b))) > (limit)) ? 1 : 0)
+/* TRUE (1) when the two readings differ by more than `limit`. */
+/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WPAD.c __wpadIsAnalogChanged (no licence;
+ * owner-approved 2026-12-23). */
+static inline s32 wpadMovedBy(s32 a, s32 b, s32 limit)
+{
+    s32 diff = a - b < 0 ? b - a : a - b;
+
+    return (diff > limit) ? TRUE : FALSE;
+}
 
 /* Debounces one input group: TRUE once it moved on more consecutive samples than its hold count; a still sample
  * decays the count once per decay period. */
@@ -748,18 +755,18 @@ BOOL wpadSampleChanged(WPADCB* cb, WPADSample* sample, WPADSample* last)
         && (last->extensionError == 0 || last->extensionError == -7)) {
         changed |= sample->buttons != last->buttons;
         changed = changed | wpadDebounceMove(cb,
-                                    WPAD_MOVED_BY(sample->accX, last->accX, 12) | WPAD_MOVED_BY(sample->accY, last->accY, 12)
-                                        | WPAD_MOVED_BY(sample->accZ, last->accZ, 12),
+                                    wpadMovedBy(sample->accX, last->accX, 12) | wpadMovedBy(sample->accY, last->accY, 12)
+                                        | wpadMovedBy(sample->accZ, last->accZ, 12),
                                     0);
         changed |= wpadDebounceMove(cb,
-                                    WPAD_MOVED_BY(sample->dpd[0].x, last->dpd[0].x, 2)
-                                        | WPAD_MOVED_BY(sample->dpd[0].y, last->dpd[0].y, 2)
-                                        | WPAD_MOVED_BY(sample->dpd[1].x, last->dpd[1].x, 2)
-                                        | WPAD_MOVED_BY(sample->dpd[1].y, last->dpd[1].y, 2)
-                                        | WPAD_MOVED_BY(sample->dpd[2].x, last->dpd[2].x, 2)
-                                        | WPAD_MOVED_BY(sample->dpd[2].y, last->dpd[2].y, 2)
-                                        | WPAD_MOVED_BY(sample->dpd[3].x, last->dpd[3].x, 2)
-                                        | WPAD_MOVED_BY(sample->dpd[3].y, last->dpd[3].y, 2),
+                                    wpadMovedBy(sample->dpd[0].x, last->dpd[0].x, 2)
+                                        | wpadMovedBy(sample->dpd[0].y, last->dpd[0].y, 2)
+                                        | wpadMovedBy(sample->dpd[1].x, last->dpd[1].x, 2)
+                                        | wpadMovedBy(sample->dpd[1].y, last->dpd[1].y, 2)
+                                        | wpadMovedBy(sample->dpd[2].x, last->dpd[2].x, 2)
+                                        | wpadMovedBy(sample->dpd[2].y, last->dpd[2].y, 2)
+                                        | wpadMovedBy(sample->dpd[3].x, last->dpd[3].x, 2)
+                                        | wpadMovedBy(sample->dpd[3].y, last->dpd[3].y, 2),
                                     1);
     }
     if (sample->extensionError == 0 && last->extensionError == 0) {
@@ -767,13 +774,13 @@ BOOL wpadSampleChanged(WPADCB* cb, WPADSample* sample, WPADSample* last)
         case 3:
         case 4:
         case 5:
-            changed |= wpadDebounceMove(cb,
-                                        WPAD_MOVED_BY(sample->nunchuk.accX, last->nunchuk.accX, 12)
-                                            | WPAD_MOVED_BY(sample->nunchuk.accY, last->nunchuk.accY, 12)
-                                            | WPAD_MOVED_BY(sample->nunchuk.accZ, last->nunchuk.accZ, 12),
+            changed = changed | wpadDebounceMove(cb,
+                                        wpadMovedBy(sample->nunchuk.accX, last->nunchuk.accX, 12)
+                                            | wpadMovedBy(sample->nunchuk.accY, last->nunchuk.accY, 12)
+                                            | wpadMovedBy(sample->nunchuk.accZ, last->nunchuk.accZ, 12),
                                         2);
-            changed |= WPAD_MOVED_BY(sample->nunchuk.stickX, last->nunchuk.stickX, 1);
-            changed |= WPAD_MOVED_BY(sample->nunchuk.stickY, last->nunchuk.stickY, 1);
+            changed |= wpadMovedBy(sample->nunchuk.stickX, last->nunchuk.stickX, 1);
+            changed |= wpadMovedBy(sample->nunchuk.stickY, last->nunchuk.stickY, 1);
             break;
         case 6:
         case 7:
@@ -802,33 +809,33 @@ BOOL wpadSampleChanged(WPADCB* cb, WPADSample* sample, WPADSample* last)
                 break;
             }
             changed |= sample->classic.buttons != last->classic.buttons;
-            changed |= WPAD_MOVED_BY(sample->classic.leftX / stickDiv, last->classic.leftX / stickDiv, 1);
-            changed |= WPAD_MOVED_BY(sample->classic.leftY / stickDiv, last->classic.leftY / stickDiv, 1);
-            changed |= WPAD_MOVED_BY(sample->classic.rightX / rightDiv, last->classic.rightX / rightDiv, 1);
-            changed |= WPAD_MOVED_BY(sample->classic.rightY / rightDiv, last->classic.rightY / rightDiv, 1);
-            changed |= WPAD_MOVED_BY(sample->classic.leftTrigger / triggerDiv, last->classic.leftTrigger / triggerDiv, 1);
-            changed |= WPAD_MOVED_BY(sample->classic.rightTrigger / triggerDiv, last->classic.rightTrigger / triggerDiv, 1);
+            changed |= wpadMovedBy(sample->classic.leftX / stickDiv, last->classic.leftX / stickDiv, 1);
+            changed |= wpadMovedBy(sample->classic.leftY / stickDiv, last->classic.leftY / stickDiv, 1);
+            changed |= wpadMovedBy(sample->classic.rightX / rightDiv, last->classic.rightX / rightDiv, 1);
+            changed |= wpadMovedBy(sample->classic.rightY / rightDiv, last->classic.rightY / rightDiv, 1);
+            changed |= wpadMovedBy(sample->classic.leftTrigger / triggerDiv, last->classic.leftTrigger / triggerDiv, 1);
+            changed |= wpadMovedBy(sample->classic.rightTrigger / triggerDiv, last->classic.rightTrigger / triggerDiv, 1);
             break;
         }
         case 10:
             changed |= sample->simple.buttons != last->simple.buttons;
-            changed |= WPAD_MOVED_BY(sample->simple.stickX, last->simple.stickX, 1);
-            changed |= WPAD_MOVED_BY(sample->simple.stickY, last->simple.stickY, 1);
+            changed |= wpadMovedBy(sample->simple.stickX, last->simple.stickX, 1);
+            changed |= wpadMovedBy(sample->simple.stickY, last->simple.stickY, 1);
             break;
         case 12:
             changed |= wpadDebounceMove(cb,
-                                        WPAD_MOVED_BY(sample->balance.press[0], last->balance.press[0], 50)
-                                            | WPAD_MOVED_BY(sample->balance.press[1], last->balance.press[1], 50)
-                                            | WPAD_MOVED_BY(sample->balance.press[2], last->balance.press[2], 50)
-                                            | WPAD_MOVED_BY(sample->balance.press[3], last->balance.press[3], 50),
+                                        wpadMovedBy(sample->balance.press[0], last->balance.press[0], 50)
+                                            | wpadMovedBy(sample->balance.press[1], last->balance.press[1], 50)
+                                            | wpadMovedBy(sample->balance.press[2], last->balance.press[2], 50)
+                                            | wpadMovedBy(sample->balance.press[3], last->balance.press[3], 50),
                                         2);
             break;
         case 13:
         case 14:
             changed |= sample->board.refC != last->board.refC;
-            changed |= WPAD_MOVED_BY(sample->board.refB, last->board.refB, 32);
+            changed |= wpadMovedBy(sample->board.refB, last->board.refB, 32);
             for (i = 0; i < 5; i++) {
-                changed |= WPAD_MOVED_BY(sample->board.weight[i], sample->board.weightRef[i], 32);
+                changed |= wpadMovedBy(sample->board.weight[i], sample->board.weightRef[i], 32);
             }
             break;
         }
@@ -988,6 +995,18 @@ static inline BOOL wpadReconnectPending(void)
 
 /* The periodic sampling work: starts the stack, follows the system settings, sends one queued command per channel
  * and samples every connected remote. */
+static inline void wpadSendKeepAlive(s32 chan)
+{
+    WPADCommand cmd;
+
+    cmd.reportId = 0x10;
+    cmd.length = 1;
+    wpadCBTable[chan]->motorDirty = 0;
+    cmd.data[0] = 0;
+    cmd.callback = NULL;
+    wpadSendCommand(chan, cmd);
+}
+
 void wpadSamplingFiber(void)
 {
     s32 status;
@@ -1078,14 +1097,7 @@ void wpadSamplingFiber(void)
                 if ((sentAux | sent) == TRUE || wpadQueueCount(&wpadCBTable[chan]->cmdQueue) > 0) {
                     wpadCBTable[chan]->motorDirty = 0;
                 } else if (wpadChanStateB[chan] == 5) {
-                    WPADCommand cmd;
-
-                    cmd.reportId = 0x10;
-                    cmd.length = 1;
-                    wpadCBTable[chan]->motorDirty = 0;
-                    cmd.data[0] = 0;
-                    cmd.callback = NULL;
-                    wpadSendCommand(chan, cmd);
+                    wpadSendKeepAlive(chan);
                 }
                 wpadChanStateB[chan] = (wpadCBTable[chan]->motorDirty != 0) ? wpadChanStateB[chan] + 1 : 0;
                 wpadPollSample(chan);

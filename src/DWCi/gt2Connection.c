@@ -9,15 +9,12 @@
  * NAMES. GameSpy SDK names where the body is the SDK's (`gti2*`); GUESS `DWCi_requestFrame` (gti2ConnectionSendData),
  *   GUESS `DWCi_requestIsTimedOut` (gti2ConnectionThink), GUESS `DWCi_requestFree` (gti2ConnectionCleanup). The file
  *   name is the GameSpy SDK's `gt2Connection.c` (no `__FILE__` string).
- * RESIDUALS. `gti2StartConnectionAttempt` and `gti2AcceptConnection` copy the four callbacks with four loads then
- *   four stores where retail moves them as two load-pair / store-pair groups (the struct assignment, `memcpy` and an
- *   8-aligned callback record all leave it).
  * SHAPES. `gti2ConnectionClosed`'s body is a static inline its earlier callers expand (retail folds it into
  *   `gti2CheckTimeout` and `gti2CloseConnection`); the think step's keep-alive, resend and ack checks are 0/1 static
  *   inlines.
- * RESIDUALS. gti2AcceptConnection: retail copies the 16-byte callback struct as two load pairs stored in reverse
- *            (`lwz r3,0; lwz r0,4; stw r0,0x2c; stw r3,0x28`), ours loads four words and then stores four;
- *            `optimization_level 0` scores 91.02 but is 4 B longer, so it is not applied.
+ * SHAPES. The callbacks parameter is a non-const pointer (the GameSpy signature; CC0 reconstruction
+ *   yannicksuter/mscharged-decomp b843f01b0ba7, src/RVL_SDK/gamespy/gt2/gt2Connection.c): with `const` the
+ *   scheduler copies the struct as four loads then four stores, without it as retail's two load/store pairs.
  */
 #include "DWCi/gt2Connection.h"
 #include "DWCi/dwc_nasfunc.h"
@@ -57,7 +54,7 @@ s32 gti2NewIncomingConnection(DWCiConn* socket, DWCiReq** connection, u32 ip, u1
 }
 
 /* 0x8050D860 (0xD4): stores the initial message and callbacks and sends the client challenge. */
-s32 gti2StartConnectionAttempt(DWCiReq* connection, u8* message, s32 len, const GT2ConnectionCallbacks* callbacks) {
+s32 gti2StartConnectionAttempt(DWCiReq* connection, u8* message, s32 len, GT2ConnectionCallbacks* callbacks) {
     u8 challenge[0x20];
 
     DWCi_GetStringLength((void**)&message, (int*)&len);
@@ -80,7 +77,7 @@ s32 gti2StartConnectionAttempt(DWCiReq* connection, u8* message, s32 len, const 
 }
 
 /* 0x8050D940 (0xA4): accepts a connection waiting for the decision; 0 when it cannot be accepted. */
-s32 gti2AcceptConnection(DWCiReq* connection, const GT2ConnectionCallbacks* callbacks) {
+s32 gti2AcceptConnection(DWCiReq* connection, GT2ConnectionCallbacks* callbacks) {
     if (connection->freeAtAcceptReject) {
         connection->freeAtAcceptReject = 0;
         return 0;

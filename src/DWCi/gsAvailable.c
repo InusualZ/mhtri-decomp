@@ -11,11 +11,12 @@
  * NAMES. GUESS `DWCi_natProbeStart` (GSIStartAvailableCheck), GUESS `DWCi_natProbePoll` (GSIAvailableCheckThink),
  *   GUESS `DWCi_availableGameName`, `DWCi_availableHostName`, `DWCi_availableCheck`, `DWCi_natProbeStatus`. The file
  *   name is the GameSpy SDK's `gsAvailable.c` (no `__FILE__` string).
- * RESIDUALS. `DWCi_natProbePoll` stores each result from r0 and loads it into r3 again where retail stores r3 (the
- *   assign-and-return, macro and typed spellings of the result helper all do), and assembles the answer flags
- *   with one `rlwimi` fewer. `DWCi_natProbeStart` addresses the three `.bss` objects from the section symbol where
+ * RESIDUALS. `DWCi_natProbeStart` addresses the three `.bss` objects from the section symbol where
  *   the target's relocation names `DWCi_availableGameName` (same address).
- * SHAPES. The address resolution is a static inline (retail expands it in `DWCi_natProbeStart`); the host override
+ * SHAPES. `DWCi_natProbePoll` checks the answer in an inline that returns 1 or 0 and assembles the service flags byte by
+ *   byte into a signed word, and picks the result with one `if`/`else if`/`else` before a single return (CC0
+ *   reconstruction: yannicksuter/mscharged-decomp b843f01b0ba7, src/RVL_SDK/gamespy/common/gsAvailable.c `HandlePacket`).
+ *   The address resolution is a static inline (retail expands it in `DWCi_natProbeStart`); the host override
  *   test is read once into an `int` (retail sign-extends it once and re-tests the register). The two name
  *   buffers are zero-initialised definitions: uninitialised, MWCC orders the `.bss` by first use (game name, probe
  *   state, host override) where retail has game name, host override, probe state.
@@ -87,6 +88,30 @@ static inline s32 DWCi_natProbeResult(s32 result) {
     return result;
 }
 
+/* Checks a probe answer and reads its disabled-service bits; 0 when the answer is ours. */
+static inline s32 DWCi_natProbeHandlePacket(u8* packet, s32 length, SOSockAddrIn* from, u32* flags) {
+    s32 bitfield;
+
+    if (length < 7) {
+        return 1;
+    }
+    if (memcmp(&from->addr, &DWCi_availableCheck.address.addr, 4) != 0) {
+        return 1;
+    }
+    if (from->port != DWCi_availableCheck.address.port) {
+        return 1;
+    }
+    if (memcmp(packet, "\xFE\xFD\x09", 3) != 0) {
+        return 1;
+    }
+    bitfield = (s32)((packet[3] << 24) & 0xFF000000);
+    bitfield |= ((packet[4] << 16) & 0x00FF0000);
+    bitfield |= ((packet[5] << 8) & 0x0000FF00);
+    bitfield |= (packet[6] & 0x000000FF);
+    *flags = bitfield;
+    return 0;
+}
+
 /* 0x8050C770 (0x1D4): polls the probe: 0 while waiting, 1 available, 2 unavailable, 3 temporarily unavailable
  * (also answered 1 when the socket could not be opened or nothing came back after one resend). */
 s32 DWCi_natProbePoll(void) {
@@ -101,27 +126,18 @@ s32 DWCi_natProbePoll(void) {
         return DWCi_natProbeResult(1);
     }
     if (DWCi_socketHasData(DWCi_availableCheck.sock)) {
-        if (DWCi_socketRecvFrom(DWCi_availableCheck.sock, packet, 0x40, 0, &from, &fromLength) < 7) {
-            error = 1;
-        } else if (memcmp(&from.addr, &DWCi_availableCheck.address.addr, 4) != 0) {
-            error = 1;
-        } else if (from.port != DWCi_availableCheck.address.port) {
-            error = 1;
-        } else if (memcmp(packet, "\xFE\xFD\x09", 3) != 0) {
-            error = 1;
-        } else {
-            error = 0;
-            flags = ((packet[3] << 24) | (packet[4] << 16)) | ((packet[5] << 8) | packet[6]);
-        }
+        error = DWCi_natProbeHandlePacket(
+            packet, DWCi_socketRecvFrom(DWCi_availableCheck.sock, packet, 0x40, 0, &from, &fromLength), &from, &flags);
         if (!error) {
             DWCi_socketClose(DWCi_availableCheck.sock);
             if (flags & 1) {
-                return DWCi_natProbeResult(2);
+                DWCi_natProbeStatus = 2;
+            } else if (flags & 2) {
+                DWCi_natProbeStatus = 3;
+            } else {
+                DWCi_natProbeStatus = 1;
             }
-            if (flags & 2) {
-                return DWCi_natProbeResult(3);
-            }
-            return DWCi_natProbeResult(1);
+            return DWCi_natProbeStatus;
         }
     }
     if (current_time() > DWCi_availableCheck.sendTime + 2000) {

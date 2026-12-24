@@ -27,7 +27,8 @@
  *   snd_output_mode_set (snd_stream_reloc).
  * FLAGS. pl_weapon_se_bank_load takes a scoped `#pragma optimization_level 4`.
  * FLAGS. `snd_area_bank_load` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %).
- * FLAGS. `fn_800F0F9C` takes a scoped `#pragma opt_common_subs off` + `opt_loop_invariants off` (same size, raises its row).
+ * FLAGS. `fn_800F0F9C` takes a scoped `#pragma optimization_level 4` + `opt_loop_invariants off` (56.50 -> 59.25, size
+ *   equal; level 4 alone 58.64, with `opt_common_subs off` added 55.58).
  * RESIDUALS. snd_area_bank_load: dump 03 `lwzx r34,r38,r36` then `add r34,r34,r40` reuses r34 for the table entry and the pointer (coloured r5);
  *   retail loads into r3 and adds into r4 (colouring).
  * RESIDUALS. fn_800F0F9C (692 B): retail's shared load tail sits between the `kind == 1` and `kind == 2` bodies,
@@ -1426,10 +1427,10 @@ extern "C" void snd_em_se_slot_release(u8 id)
     }
 }
 
-#pragma push
-#pragma opt_common_subs off
-#pragma opt_loop_invariants off
 /* Loads an SE id into one of the six stream slots. */
+#pragma push
+#pragma optimization_level 4
+#pragma opt_loop_invariants off
 extern "C" void fn_800F0F9C(u8 id)
 {
     char name[0x88];

@@ -20,7 +20,7 @@ void em_mot_set(struct _ENEMY_WORK* self, s32 motion, s32 start, s32 frame);
 
 /* 0x8012F504 - the five-argument motion setter `em_mot_set` tail-calls; `em_mot_set` narrows its second argument to
  * u16 (`clrlwi r4,r4,16`) first, so the owner's first argument is u16. */
-void em_mot_set_blend(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c, u32 d);
+void em_mot_set_blend(struct _ENEMY_WORK* self, u16 a, u32 b, u32 c, u32 d);
 
 void em_mot_set_ck(struct _ENEMY_WORK *self, u32 a, u32 b, u32 c);
 

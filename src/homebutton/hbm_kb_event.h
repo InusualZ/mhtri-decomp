@@ -12,9 +12,6 @@
 extern "C" {
 #endif
 
-/* Hands (id, arg) to every child in the object's list at +0x04. */
-void hbmKbEventBroadcast(VuObject* self, u32 id, u32* arg);
-
 /* The animations' y ranges (start, end) of the sliding parts and of the keyboard panel, and their alpha range
  * (.sdata 0x807946D8, 0x807946E8, 0x807946E0); the states move the panel's end to y 145 or 151. */
 extern f32 hkbKbSlideY[2];
@@ -82,7 +79,7 @@ public:
     /* slot +0x01C */ virtual void v_0x01C(VuObject* owner);
 };
 
-/* An element of the owner's child list at +0x04: slot 0x1C receives the two words hbmKbEventBroadcast broadcasts.
+/* An element of the owner's child list at +0x04: slot 0x1C receives the two words HbmKbEventSource::broadcast broadcasts.
  * size: 0x04 (approximation: only the compiler-emitted vptr at +0x00 are touched) */
 class HkbVuChild {
 public:

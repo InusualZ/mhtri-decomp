@@ -25,29 +25,28 @@
  * SHAPES. hkbAnimCountContents counts in an `int`, hoists the content count and declares its locals in regsim's order; HkbAnimTransform::Bind(Pane*) counts
  *   the tree with a literal `true` (retail passes `li r5,1` and drops the inner tests) into a `u32`; the links are
  *   pointed through a two-store helper (retail computes the link address once for both stores).
- * SHAPES. The three `.sdata` bytes 0x80794750..0x80794752 are one 3-byte object (hkbKbdShiftDefaults): separate
- *   zero-initialised globals would land in `.sbss`.
+ * SHAPES. The three `.sdata` bytes 0x80794750..0x80794752 are three globals (hkbKbdShiftStart/OnDown/OnUp): retail
+ *   loads each at its own `@sda21` address.  A scoped `#pragma explicit_zero_data on` keeps the zero ones in `.sdata`.
  * SHAPES. hkbKbdInputUpdate uses a single for (;;) to funnel early exits to hkbKbdInputSyncShift. The repeated-key
  *   helper shares one send after the switch. Its space case continues to the condition of a single-pass loop,
  *   placing the space send after the shared function-key block. The queue's decimal-point case falls through to the
  *   refusing default. Kana punctuation goes through hkbKbdInputToKana, the character loop compares space as L' '
  *   (cmplwi), the special-key number is s32, and the caps-lock usage test is a one-case switch. Keeping the usage
  *   table local to the special-key branch preserves the order in .rodata.
- * RESIDUALS. hkbKbdInputSyncShift: retail loads hkbKbdShiftDefaults' second and third bytes as `sym+1@sda21` /
- *   `sym+2@sda21`; ours materialises the base (`li r3,sym@sda21`) and loads at +1/+2.
  * RESIDUALS. hkbGetKbdState's guard and object are retail's `.sbss` 0x80794D60/0x80794D64, inside
  *   menu/menu_plsearch.cpp's and menu/menu_sysmsg.cpp's claims (a seam request); ours are this object's own.
- * RESIDUALS. HkbLayout::CreateAnimTransform, HkbAnimTransform::Bind(Pane*): register
- *   allocation only (the file-version test's two registers, the counter and the content count).
+ * SHAPES. HkbLayout::CreateAnimTransform and HkbAnimTransform::Bind(Pane*) follow textinput::TiLayout and
+ *   AnimTransformPane of ACreTeam/cf-decomp ecef279ab1d5 (CC0), src/lib/keyboard/tiLayout.cpp: the version test is one
+ *   return expression, the link buffer size is a local and the link index an `int`.
  * RESIDUALS. hkbKbdInputUpdate (99.99369 %, 0xEDC B) swaps the two 8-byte repeated-key event slots. Retail puts
  *   the space event at r1+0x10 and the shared function-key event at r1+0x18. Six load/store address operands differ.
- * RESIDUALS. Unwritten: the input widget's constructor 0x8056D814 (0x24) stores the table 0x80658458, whose slots name
- *   other units' inline functions (0x8055CD20, 0x8054F53C, 0x80556DBC) - writing it needs the widget's class with an
- *   MWCC-emitted table (rule 10).
+ * RESIDUALS. The input widget's table 0x80658458 (0x28) is not emitted here: its slot functions are free functions
+ *   (and slots 0x08/0x0C sit in other units), so our object only references __vt__11HkbKbdInput.
+ * SHAPES. The input widget's constructor derives from HkbInputWidget (its inline constructor clears +0x0C before the
+ *   table store), takes the owner in the initialiser list and clears the two bytes in the body.
  * FLAGS. hkbKbdInputUpdate takes a scoped `#pragma pool_data off`: retail forms each `.rodata` object's address with
  *   its own `lis`/`addi` before its loop, ours otherwise hoists one section base for the whole function (96.07 ->
  *   97.80; `u16 c` read before `bAccept` in the queue loop then gives retail's registers, 97.98).
- * FLAGS. HkbLayout::CreateAnimTransform takes a scoped `#pragma opt_common_subs off` + `opt_propagation off` (same size, raises its row).
  */
 
 #include "types.h"
@@ -64,14 +63,9 @@ namespace {
 
 /* Returns whether a binary resource has the layout format's major version 0 and a minor version 8 to 10. */
 inline bool TestFileVersion(const nw4r::ut::BinaryFileHeader& fileHeader) {
-    u8 majorVer = (u8)((fileHeader.version >> 8) & 0xFF);
-    u8 minorVer = (u8)(fileHeader.version & 0xFF);
-    bool bValid = false;
-
-    if (majorVer == 0 && minorVer >= 8 && minorVer <= 10) {
-        bValid = true;
-    }
-    return bValid;
+    u8 major = (fileHeader.version >> 8) & 0xFF;
+    u8 minor = fileHeader.version;
+    return major == 0 && minor >= 8 && minor <= 10;
 }
 
 }  // namespace
@@ -254,32 +248,6 @@ public:
     /* +0x30 */ HbmSoundPlayer* mpSound;
 }; /* size: 0x34 */
 
-/* The USB keyboard's input widget (table .data 0x80658458, constructor 0x8056D814): its event sink at +0x0C, the
- * characters queued by its owner at +0x10, their count at +0x20, the first-activation flag at +0x21 and the owner
- * it reports to at +0x24.  Its slots are declared to dispatch through them; nothing here defines one, so no table
- * is emitted.
- * size: 0x28 */
-class HkbKbdInput {
-public:
-    /* slot +0x008 */ virtual ~HkbKbdInput();
-    /* slot +0x00C */ virtual void create(MEMAllocator* allocator);
-    /* slot +0x010 */ virtual void init();
-    /* slot +0x014 */ virtual void setEventSink(HkbEventSink* sink);
-    /* untyped: caller-owned payload - the argument record of event `id` */
-    /* slot +0x018 */ virtual void sendEvent(u32 id, void* data);
-    /* slot +0x01C */ virtual void onCommand(u32 command, u32 arg);
-    /* slot +0x020 */ virtual s32 update(HkbManager* manager);
-    /* slot +0x024 */ virtual void queueKey(HkbManager* manager, u8 usage, s8 bReset);
-
-    /* +0x04 */ u8 unused_0x04[8];
-    /* +0x0C */ HkbEventSink* mpEventSink;
-    /* +0x10 */ u16 queue[8];
-    /* +0x20 */ s8 queued;
-    /* +0x21 */ s8 activated;
-    /* +0x22 */ u8 unused_0x22[2];
-    /* +0x24 */ HkbKbdInputOwner* owner;
-}; /* size: 0x28 */
-
 /* The character record of event 0 (a typed character): the character, the case bits (1 shift, 2 caps lock) and
  * the typed flag.  size: 0x10 */
 struct HkbKbdCharEvent {
@@ -296,23 +264,25 @@ struct HkbKbdKeyEvent {
     /* +0x00 */ u32 key;
     /* +0x04 */ u32 modifiers;
 }; /* size: 0x8 */
+/* The shift states the keyboard state takes: when the widget starts and when shift is reported down and up. */
+#pragma push
+#pragma explicit_zero_data on
+u8 hkbKbdShiftStart = 0;
+u8 hkbKbdShiftOnDown = 1;
+u8 hkbKbdShiftOnUp = 0;
+#pragma pop
 
-
-/* The shift states the keyboard state takes: when the widget starts, when shift is reported down and up.
- * size: 0x3 */
-struct HkbKbdShiftDefaults {
-    /* +0x0 */ u8 onStart;
-    /* +0x1 */ u8 onDown;
-    /* +0x2 */ u8 onUp;
-}; /* size: 0x3 */
-
-HkbKbdShiftDefaults hkbKbdShiftDefaults = {0, 1, 0};
+/* 0x8056D814 (0x24): An idle widget with no queued characters, reporting to `owner`. */
+HkbKbdInput::HkbKbdInput(HkbKbdInputOwner* owner) : owner(owner) {
+    queued = 0;
+    activated = 0;
+}
 
 /* 0x8056D838 (0xA4): Takes the start shift state and sets the manager's modifiers, reporting the first
  * activation (0x100) once. */
 extern "C" void hkbKbdInputActivate(HkbKbdInput* self) {
     HkbKbdState& kbd = hkbGetKbdState();
-    kbd.mbLeftShift = hkbKbdShiftDefaults.onStart;
+    kbd.mbLeftShift = hkbKbdShiftStart;
     u32 state = hkbGetModifierState(&hkbManager);
     if (!self->activated) {
         state |= 0x100;
@@ -329,12 +299,12 @@ extern "C" void hkbKbdInputSyncShift(HkbKbdInput* self, HkbManager* manager) {
     if (self->owner->getInputMode()->isBusy() || self->owner->getInputMode()->takesKeys()) {
         bool shift = kbd.isShiftHeld();
         if (state & 2) {
-            kbd.mbLeftShift = hkbKbdShiftDefaults.onDown;
+            kbd.mbLeftShift = hkbKbdShiftOnDown;
             if (!shift) {
                 self->owner->getKeyboard()->setShiftOn(0);
             }
         } else {
-            kbd.mbLeftShift = hkbKbdShiftDefaults.onUp;
+            kbd.mbLeftShift = hkbKbdShiftOnUp;
             if (shift && !kbd.isShiftHeld()) {
                 self->owner->getKeyboard()->setShiftOff();
             }
@@ -791,40 +761,44 @@ void HkbAnimTransform::SetResource(const nw4r::lyt::res::AnimationBlock* pRes,
 /* 0x8056ECB0 (0x210): Allocates one link per content naming `pPane`'s panes and materials (below it when
  * `bRecursive`) and binds each of them. */
 void HkbAnimTransform::Bind(nw4r::lyt::Pane* pPane, bool bRecursive, bool bDisable) {
-    u32 animNum;
+    u32 count = 0;
     (void)bDisable;
     if (!bRecursive) {
-        animNum = hkbAnimCountContents(this, pPane->mName);
+        count = hkbAnimCountContents(this, pPane->mName);
     } else {
-        animNum = hkbAnimCountContentsTree(this, pPane, true);
+        count = hkbAnimCountContentsTree(this, pPane, true);
     }
 
-    mAnimLinkAry = static_cast<nw4r::lyt::AnimationLink*>(
-        nw4r::lyt::Layout::AllocMemory(sizeof(nw4r::lyt::AnimationLink) * animNum));
-    mAnimLinkNum = animNum;
-    memset(mAnimLinkAry, 0, sizeof(nw4r::lyt::AnimationLink) * animNum);
-    for (u16 i = 0; i < animNum; ++i) {
+    u32 linkSize = sizeof(nw4r::lyt::AnimationLink) * count;
+    void* linkBuffer = nw4r::lyt::Layout::AllocMemory(linkSize);
+
+    mAnimLinkAry = static_cast<nw4r::lyt::AnimationLink*>(linkBuffer);
+    mAnimLinkNum = count;
+
+    memset(mAnimLinkAry, 0, linkSize);
+    for (u16 i = 0; i < count; i++) {
         new (&mAnimLinkAry[i]) nw4r::lyt::AnimationLink();
     }
 
-    u32 linkIdx = 0;
     const u32* animContOffsets = nw4r::lyt::detail::ConvertOffsToPtr<u32>(mpRes, mpRes->animContOffsetsOffset);
-    for (u16 i = 0; i < mpRes->animContNum; ++i) {
-        const nw4r::lyt::res::AnimationContent& animCont =
-            *nw4r::lyt::detail::ConvertOffsToPtr<nw4r::lyt::res::AnimationContent>(mpRes, animContOffsets[i]);
-        if (animCont.type == 0) {
-            nw4r::lyt::Pane* pFindPane = pPane->FindPaneByName(animCont.name, bRecursive);
-            if (pFindPane) {
+
+    int linkIdx = 0;
+    for (u16 i = 0; i < mpRes->animContNum; i++) {
+        const nw4r::lyt::res::AnimationContent* animCont =
+            nw4r::lyt::detail::ConvertOffsToPtr<nw4r::lyt::res::AnimationContent>(mpRes, animContOffsets[i]);
+        if (animCont->type == 0) {
+            nw4r::lyt::Pane* pFindPane = pPane->FindPaneByName(animCont->name, bRecursive);
+            if (pFindPane != NULL) {
                 hkbAnimLinkSet(&mAnimLinkAry[linkIdx], this, i);
                 pFindPane->AddAnimationLink(&mAnimLinkAry[linkIdx]);
-                ++linkIdx;
+                linkIdx++;
             }
         } else {
-            nw4r::lyt::Material* pFindMat = pPane->FindMaterialByName(animCont.name, bRecursive);
-            if (pFindMat) {
+            nw4r::lyt::Material* pFindMat = pPane->FindMaterialByName(animCont->name, bRecursive);
+            if (pFindMat != NULL) {
                 hkbAnimLinkSet(&mAnimLinkAry[linkIdx], this, i);
                 pFindMat->AddAnimationLink(&mAnimLinkAry[linkIdx]);
-                ++linkIdx;
+                linkIdx++;
             }
         }
     }
@@ -871,9 +845,6 @@ extern "C" void hkbAnimBindNamedPane(HkbAnimTransform* anim, nw4r::lyt::Pane* pa
 
 /* 0x8056F02C (0x1A0): Creates one HkbAnimTransform per `pai1` block of an RLAN image of a known animation kind and
  * returns the last; NULL for an unknown file version. */
-#pragma push
-#pragma opt_common_subs off
-#pragma opt_propagation off
 /* untyped: byte range - the RLAN resource image */
 nw4r::lyt::AnimTransform* HkbLayout::CreateAnimTransform(const void* animResBuf, nw4r::lyt::ResourceAccessor* pResAcsr) {
     const nw4r::ut::BinaryFileHeader* pFileHead = static_cast<const nw4r::ut::BinaryFileHeader*>(animResBuf);
@@ -916,7 +887,6 @@ nw4r::lyt::AnimTransform* HkbLayout::CreateAnimTransform(const void* animResBuf,
     }
     return pAnimTrans;
 }
-#pragma pop
 
 
 /* 0x8056F224 (0x10): Starts with the caps lock off and no shift key held. */

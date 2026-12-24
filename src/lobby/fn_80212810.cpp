@@ -31,13 +31,18 @@
  *     99.02 -> 99.10); the gun arm still loads into r3 first (`row += idx` on a `LbSmithGunRow*` local, casts and a cast `+ idx`
  *     measure equal or lower, 97.7 at best after a declaration hill).
  *   - register colouring or scheduling only: `lb_list_draw_ex`, `lb_item_window_draw`, `lb_seisan_row_flags_get`, `lb_kakou_weapon_flags_get`,
- *     `lb_kakou_icon_build`, `lb_gun_recipe_material_flags_get`,
+ *     `lb_gun_recipe_material_flags_get`,
  *     `lb_kakou_source_draw`.
+ *   - `lb_kakou_icon_build` (98.92 %): retail walks the upgrade row with a fixed 0xC displacement (`lhz 0xc(r25)`, `r25 += 2`);
+ *     ours steps a `next` pointer from `addi 0xC` and zeroes `found` ahead of the path lookup (720 B against 716 B).  Indexing
+ *     `path->next_0x0C[i]` gives retail's size and walk but shifts the callee-saved colouring (94.61 %).
  *   - this unit's views of foreign records (`LbArmorView`, `LbArmorExView`, `LbBladeView`, `LbGunView` over the Pl rows,
  *     `LbSmithRow`/`LbSmithGunRow`/`LbSmithKakouRow` over `lobby/lb_screen_step.cpp`'s recipes, `LbShopGoodsRow` over
  *     `lobby/fn_801E0ADC.cpp`'s `LbIdRow6`, `LbUserNames` over the user data) name bytes their owners leave as padding or
  *     define in their `.cpp`; they fold into the owners' headers when those are touched.
  *   - `item_species_name_get` returns its name in r3 while its owner declares it `void`; called through a typed view.
+ * SHAPES. `lb_kakou_icon_build` reads the blade row's unlock byte through `lb_blade_unlocked_ck(user, row)` (the lookup's result
+ *   stays in r4 while r3 is set) and clears `out[i]`/`prices[i]` by index (retail's counter, record, price colouring).
  * SHAPES. `lb_kakou_source_draw` steps its row loop as `row++; i++; equips++` in the body (the `for` header's `i++` comes after `equips++`);
  *   the `ok`/`color` locals of the case blocks and the `msg` local take r24/r27 where retail has r26/r24 (function-scope `ok`/`color`, `color` reused for `ok` measured).
  * SHAPES. `lb_kakou_weapon_flags_get` steps its loops `deco++, entry++, i++` / `entry++, j++` (retail's update order), counts the
@@ -1298,6 +1303,11 @@ u16 lb_kakou_weapon_flags_get(u8 kind, u16 idx, _EQUIP* equip)
     return flags;
 }
 
+static inline u32 lb_blade_unlocked_ck(Q_UserData* user, const LbBladeView* blade)
+{
+    return lb_recipe_cond_ck(user, blade->unlock_0x14);
+}
+
 /* 0x802142D8 (0x2CC): builds the upgrade results of the box piece `equip` into `out` (four records) and their prices
  * into `prices`; returns the refusal state (1 no upgrade, 2 a gun part, 4 a gunner piece, 8 no path, 0x40 the cap). */
 u16 lb_kakou_icon_build(_EQUIP* equip, s32 wearer, _EQUIP* out, s32* prices)
@@ -1305,14 +1315,12 @@ u16 lb_kakou_icon_build(_EQUIP* equip, s32 wearer, _EQUIP* out, s32* prices)
     Q_UserData* user;
     u16 state;
     s32 i;
-    _EQUIP* rec;
-    s32* price;
 
     user = (Q_UserData*)lobby_world_block;
     state = 0;
-    for (i = 0, rec = out, price = prices; i < 4; i++, rec++, price++) {
-        memset(rec, 0, sizeof(_EQUIP));
-        *price = 0;
+    for (i = 0; i < 4; i++) {
+        memset(&out[i], 0, sizeof(_EQUIP));
+        prices[i] = 0;
     }
     switch ((u8)equip_kind_table_class(equip->kind)) {
     case 0:
@@ -1359,7 +1367,7 @@ u16 lb_kakou_icon_build(_EQUIP* equip, s32 wearer, _EQUIP* out, s32* prices)
             for (i = 0; i < 4; i++, next++) {
                 u16 id = *next;
                 if (id != 0 &&
-                    lb_recipe_cond_ck(user, ((LbBladeView*)equip_blade_rec_find(equip->kind, id))->unlock_0x14) == 1) {
+                    lb_blade_unlocked_ck(user, (LbBladeView*)equip_blade_rec_find(equip->kind, id)) == 1) {
                     found++;
                     out->kind = equip->kind;
                     out->item_id = id;

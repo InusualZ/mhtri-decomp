@@ -43,3 +43,6 @@ An early byte conversion loses the separate masks. In the final
 search, a forward counter tracks attempts while a byte index wraps
 through the seats. MWCC emits `mtctr` and `bdnz` for that search.
 The resulting 1,200 bytes and 31 relocations match retail.
+
+**Association of the bound.** `hbmPanelLayoutLines` (homebutton/hbm_text_panel, 99.939 -> 100): the exit written
+`(s32)(start + (visible + 1)) <= line` gives retail's register for the sum where `start + 1 + visible` does not.

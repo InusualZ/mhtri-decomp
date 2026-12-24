@@ -58,8 +58,7 @@ typedef struct NHTTPRequest {
     /* +0x02C */ NHTTPResponse* response;
     /* +0x030 */ NHTTPHeaderField* headerList;   /* NHTTP_AddHeaderField's field list */
     /* +0x034 */ NHTTPHeaderField* postDataList; /* NHTTP_AddPostDataAscii's field list */
-    /* +0x038 */ u16 boundaryDashes;         /* the "--" opening the multipart boundary */
-    /* +0x03A */ char code[0x12];            /* the 18-byte code NHTTP_AddPostDataAscii walks */
+    /* +0x038 */ char multipartBoundary[0x14]; /* "--" then the 18-byte code NHTTP_AddPostDataAscii walks */
     /* +0x04C */ char basicAuth[0x5C];       /* base64 credentials of the `Authorization: Basic` header */
     /* +0x0A8 */ s32 basicAuthLength;
     /* +0x0AC */ s32 sslHandle;              /* the `SSLNew` context once connected, 0 or -1 otherwise */
@@ -126,23 +125,6 @@ BOOL NHTTPi_sendQuitMessage(OSMessageQueue* queue);
 /* untyped: byte range */
 void* NHTTPi_alloc(u32 size, u32 align);
 void NHTTPi_free(void* block); /* untyped: byte range */
-
-#ifdef __cplusplus
-}
-#endif
-
-/* Declarations moved here from `unsplit/NHTTP.h` (docs/plan.md 6.5 rule 2: the owner declares). */
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-extern const char NHTTPi_startupMessages[];
-
-extern const char NHTTPi_connRestWarning[];
-
-extern const char NHTTPi_allocFailMessage[];
-
-extern const char NHTTPi_postDataRawMessage[];
 
 #ifdef __cplusplus
 }

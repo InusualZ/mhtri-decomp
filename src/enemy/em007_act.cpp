@@ -381,7 +381,7 @@ u32 em_act11_wait_ck(struct _ENEMY_WORK* self);
 u32 em_eft_active_ck(struct _ENEMY_WORK* self);
 u32 em_alt_mode_ck(struct _ENEMY_WORK* self);
 
-void em_mot_set_blend(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c, u32 d);
+void em_mot_set_blend(struct _ENEMY_WORK* self, u16 a, u32 b, u32 c, u32 d);
 void em_mot_set_ck(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
 u32 em_mot_end_ck(struct _ENEMY_WORK* self);
 void em_mot_speed_set(struct _ENEMY_WORK* self, f32 a);

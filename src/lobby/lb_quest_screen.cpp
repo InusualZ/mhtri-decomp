@@ -56,7 +56,8 @@
  *   `note_value_to_slot` (the same: table walk in r5/r6, value in r4), `note_trade_open` (the `li` pair of `sum`/`i`
  *   is scheduled after the `slot_count != 1` test), `note_trade_route_draw` (retail tests case 2 with `cmpwi`, ours
  *   `cmplwi` from the `(u32)` switch; a plain or `(s32)` switch loses more), `note_trade_slots_draw` (the row and
- *   blink induction pointers swap r28/r30), `note_trade_offer_draw` (one temp register);
+ *   blink induction pointers swap r28/r30), `note_trade_offers_roll` (retail sign-extends `i` before
+ *   `goods_count - i` and loads `slot_0x24` before the bonus-slot modulo);
  *   `quest_area_spawn_apply` (saved register assignments differ from the prologue onward. Regsim's best order
  *   reached 5/18 saved-register targets. Both free-slot scans in `need` reload the last word, while retail
  *   retains that word and reloads the kind at the store),
@@ -2864,7 +2865,7 @@ extern "C" void note_trade_offer_draw(LbNoteTradeWork* w, s32 active) {
     draw_font_idx(9961, (s8*)LbStr(0, ((u32)offer->kind_0x04 >> 1) + 481), 5, &base);
     get_lsp_data(9964, &base);
     PutPageArrow(note_offer_arrow_tbl, w->offer_cursor_0x3A, w->offer_count_0x38, w->moved_0x3C, &base,
-                 active ? 0 : 0x80);
+                 active ? (u8)0 : (u8)0x80);
     get_lsp_data(9971, &base);
     draw_sprite_ary(note_offer_goods_tbl, &base);
     draw_font_idx(9972, (s8*)LbStr(0, 1), 0, &base);

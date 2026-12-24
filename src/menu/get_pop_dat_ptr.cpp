@@ -28,13 +28,10 @@
  *   override puts the preset's `li` before the call where retail schedules it after.
  * RESIDUALS. Every function is written.  Partial rows:
  *  - `entry_list_update`: the second loop's pointer sits in r29 where retail keeps r28 (`goods` is reused);
- *  - `lb_pop_screen_draw`: retail range-checks steps 0/1 with `cmplwi` and compares 2/3/4 signed; the `(u32)` switch
- *    makes every compare unsigned (97.5), the plain switch and the if/else shapes measure 82-95;
  *  - `move_work_name_draw`: ours keeps an `extsh` before the `sth` of `pos.x += get_wide_offset(4)` (the file's
  *    peephole off; a scoped `peephole on` measures lower), +4 B;
  *  - `lb_room_wpad_step`: `r6`/`r7` swap in the VS slot merge loop (a value temporary and a pointer temporary measure
  *    lower);
- *  - `__sinit_\get_pop_dat_ptr_cpp`: our second load is scheduled before the `li`, retail's after it;
  *  - the rest (`lb_room_slot_release`, `lb_room_box_list_set`,
  *    `lb_pop_peer_*`): register numbering or one scheduling swap.
  *   Data: `.data`, `.sdata`, `.sdata2`, `.sbss`, `.bss` are byte-identical to the target (the definitions sit where
@@ -42,6 +39,8 @@
  *   draws; the tables `lb_room_lock_draw` and `lb_pop_peer_list_draw` read are defined after those draws, which keeps
  *   MWCC from pooling their addresses).  `lb_room_sub_row_sprites` and `lb_item_box_frame_sprites` are one entry
  *   shorter than their runs (the trailing zero is alignment padding in the target).
+ * SHAPES. `eft_em_model_pair_colors` and the two colours it copies are `GXColor`: the static initialiser then loads each
+ *   colour just before its store (two `u32` words load the second one before the array's address is formed).
  * SHAPES. `lb_room_rooms_draw` passes `(u8)sel != 0`; `lb_item_box_rows_draw` spells `(u8)(state + 0xFF) <= 1` for
  *   retail's `addi 0xFF`; `eft_em_model_pair_move` declares its colours after the model block load and sits under
  *   `#pragma fp_contract off` (retail keeps `fmuls`+`fadds`); declaration orders were picked with `permdecl`.
@@ -50,8 +49,8 @@
  * RESIDUALS. mwcc-debugger dump, `pop_dat_spare_load`: regsim 5/5 callee-saved, 2/3 volatile, best plan cost 1;
  *            first divergence insn 20: retail `lwz r28, 0x4(r31)` vs ours `lwz r29, 0x4(r31)`; size differs from
  *            retail
- * RESIDUALS. mwcc-debugger dump, `lb_pop_screen_draw`: regsim 3/3 callee-saved, 9/9 volatile (EXACT); first
- *            divergence insn 30: retail `cmpwi r0, 0x2` vs ours `cmplwi r0, 0x2`
+ * FLAGS. `lb_pop_screen_draw` takes a scoped `#pragma optimization_level 4` (idea 108: steps 0/1 are range-checked with
+ *   `cmplwi`, 2/3/4 compared signed).
  * SHAPES. `lb_name_entry_screen_step` lists the lock switch's `default` arm first (retail's fall-through arm after the two compares).
  * SHAPES. `lb_pop_room_enter` declares `place`, `kind`, `player`, `peer`, `i` (regsim plan order).
  * SHAPES. `lb_pop_room_enter` searches the peers with `do { if (match) break; i++; peer++; if (i >= 4) return; } while (1);`: the
@@ -353,8 +352,8 @@ const struct EmWeightEntry*** pop_item_tbl_9;
 }
 
 /* The two colours of the 0x38 model effect (`.sbss` 0x80794C88), filled by the static initialiser from the white
- * and red colour words of `src/mh3_pad.cpp`. */
-u32 eft_em_model_pair_colors[2] = {eft_color_white, eft_color_red};
+ * and red colours of `src/mh3_pad.cpp`. */
+GXColor eft_em_model_pair_colors[2] = {eft_color_white, eft_color_red};
 
 /* Hands out the ten pop-data pointers. */
 const struct EmWeightEntry**** get_pop_dat_ptr(void)
@@ -2799,6 +2798,7 @@ void lb_pop_peer_list_draw(LbPopWork* work, s32 unused, u8* sel_closed)
     }
 }
 
+#pragma optimization_level 4
 /* 0x803C2D30 (0x11C): draws the room-visit screen: the peer list and the step's help lines. */
 void lb_pop_screen_draw(void)
 {
@@ -2813,7 +2813,7 @@ void lb_pop_screen_draw(void)
     lb_pop_peer_list_draw(work, 1, &sel_closed);
     msg = 0xFFFF;
     line = 0xFFFF;
-    switch ((u32)work->step_0x00) {
+    switch (work->step_0x00) {
     case 0:
     case 1:
         msg = 0x1D4;
@@ -2839,6 +2839,7 @@ void lb_pop_screen_draw(void)
         }
     }
 }
+#pragma optimization_level reset
 
 /* 0x803C2E4C (0x1CC): draws screen 0x22: the titled page with its heading, its text and the page arrows. */
 void lb_screen34_draw(void)

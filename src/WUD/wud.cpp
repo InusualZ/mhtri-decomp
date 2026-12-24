@@ -64,7 +64,7 @@
  *   interrupt guard, and saved-register assignment also differ.
  *   `__wudClearControlBlock`: the target's node cursor starts at `wudCB` with the field offset in the displacement.
  *   `WUDiSearchCallback`, `RemovePatchCallback`, `WUDiPatchWriteCallback`, `__wudAppendRuntimePatch`,
- *   `WUDiInsertDeviceNode`, `WUDiDeleteAllLinkKeys`, `WUDiVendorEventCallback`,
+ *   `WUDiDeleteAllLinkKeys`, `WUDiVendorEventCallback`,
  *   `WUDiSyncRegisterDevice`: load scheduling and callee-saved register assignment (the
  *   declaration orders of the rows that have a declaration block are measured).
  *   `WUDiMove*` (the `device` parameter and the index swap r29/r31), `WUDiSyncCheck*`, `WUDiSyncDone`,
@@ -82,7 +82,8 @@
  *   `tBTA_DM_SEC` (BTE/bta_dm_int.h).  A case that only leaves the function is a `return` at the end of its switch, which keeps
  *   it in the compare tree (`WUDiClearFiber` case 7).  Declaration order is a colouring input: the list moves declare `u32 level;`
  *   first and assign it after the declarations, and `WUDiAddDevice` declares `device` before the interrupt level.  The patch
- *   address and length are accumulated a byte per statement (`__wudAppendRuntimePatch`); the link key busy test keeps a `busy`
+ *   address and length are accumulated in a four-pass byte loop (`__wudAppendRuntimePatch`, after
+ *   github.com/robojumper/sdk_2009-12-11 (no licence; owner approved 2026-12-23) 19e2ec48d61a `source/wpad/WUD.c`); the link key busy test keeps a `busy`
  *   local assigned on both arms (`wudIsLinkKeyBusy`).  Under `global_optimizer off` (`WUDiSyncFiber`): a block-scope local
  *   makes the function keep a frame pointer, so every local is at function scope; a value the target joins (`li; b join;
  *   stb`) is a named local assigned on both arms, never `?:` or two stores; the call-free cases use `state` and `duration`
@@ -92,13 +93,11 @@
  *   (a u8 return is zero-extended again at each compare).  `wudCalcCrc` declares its two sums and assigns the high one first.
  *   `WUDiSyncFiber` case 0x10 wraps its device-type switch in `do { } while (0)` (idea 183): the 0x11 paths `continue`
  *   past the shared `state = 0xF`, which the simple-mode store and the other types reach by `break`, as the target does.
- * RESIDUALS. mwcc-debugger dump, `__wudAppendRuntimePatch`: regsim 1/1 callee-saved, 22/24 volatile, best plan cost
- *            0; first divergence insn 23: retail `lbz r4, 0xe8(r31)` vs ours `lbz r5, 0xe8(r31)`
  * RESIDUALS. mwcc-debugger dump, `WUDiDeleteAllLinkKeys`: regsim 3/6 callee-saved, 10/10 volatile, best plan cost
  *            5 EXACT; first divergence insn 11: retail `li r29, 0x0` vs ours `li r31, 0x0`; the plan wants the
  *            strength-reduced offset (`li r62,0`) as a named local between `found` and `cb`; apply-local refuses it (not an
  *            addi of a local) and every declaration permutation measured no better
- * SHAPES. `WUDiInsertWbcNode` takes `&wbcNodes[i].next` into a `nextp` local in each unlink arm and reads and writes the
+ * SHAPES. `WUDiInsertWbcNode` and `WUDiInsertDeviceNode` take `&...Nodes[i].next` into a `nextp` local in each unlink arm and read and write the
  *   link through it (retail's `lwzu` and the shared `0(r5)` accesses).
  * SHAPES. The inline `wudGetDeviceByIndex` declares `device` before `cb`, which moves the registers of its callers (`WUDiSyncCheckSearch` among them) toward retail.
  * SHAPES. The four list-move bodies (`WUDiMoveDeviceToHead`/`ToTail`, `WUDiMoveWbcToHead`/`ToTail`) declare `node`
@@ -108,6 +107,10 @@
  *   last remote record before decrementing the registered count.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: WUDiInsertWbcNode: hoisted `node`,
  *   `other`, `head`, `cur` | : hoisted `history`.
+ * SHAPES.    `RemovePatchCallback` and `WUDiPatchWriteCallback` share the inline `wudWritePatch` (name is a GUESS; a
+ *            `u8` length from a `?:`, the address written by a four-pass shift loop).  It, `WUDiPatchWriteCallback`'s record
+ *            count (a `?:`) and the `wudClearDevInfos` inline follow
+ *            robojumper/sdk_2009-12-11 19e2ec48d61a source/wpad/WUD.c (no licence, owner-approved 2026-12-23).
  */
 
 #include "types.h"
@@ -1833,6 +1836,22 @@ void WUDiShutdownAlarmHandler(OSAlarm* alarm, OSContext* context)
 /* Resets the control block: the per-handle tables, both recently-used lists, the state machines and the device records. */
 #pragma push
 #pragma opt_strength_reduction off
+/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WUD.c __wudClearDevInfos (no licence;
+ * owner-approved 2026-12-23). */
+static inline void wudClearDevInfos()
+{
+    WUDCB* cb = &wudCB;
+    u32 level = OSDisableInterrupts();
+    memset(cb->devices, 0, sizeof(cb->devices));
+    memset(cb->wbcDevices, 0, sizeof(cb->wbcDevices));
+    cb->remoteCount = 0;
+    cb->wbcCount = 0;
+    cb->wbcLinkNumber = 0;
+    cb->linkNumber = 0;
+    cb->syncRetries = 0;
+    OSRestoreInterrupts(level);
+}
+
 void __wudClearControlBlock(void)
 {
     WUDCB* cb = &wudCB;
@@ -1882,16 +1901,7 @@ void __wudClearControlBlock(void)
     memset(cb->linkKeyAddr, 0, 6);
     cb->bufferHead = 0;
     cb->bufferTail = 10;
-    level = OSDisableInterrupts();
-    cb = &wudCB;
-    memset(cb->devices, 0, sizeof(cb->devices));
-    memset(cb->wbcDevices, 0, sizeof(cb->wbcDevices));
-    cb->remoteCount = 0;
-    cb->wbcCount = 0;
-    cb->wbcLinkNumber = 0;
-    cb->linkNumber = 0;
-    cb->syncRetries = 0;
-    OSRestoreInterrupts(level);
+    wudClearDevInfos();
 }
 #pragma pop
 
@@ -2292,15 +2302,30 @@ void WUDiPatchRecordCallback(s32 result)
     BTM_VendorSpecificCommand(0xFC4F, size + 1, batch, WUDiPatchRecordCallback);
 }
 
+/* Sends the next 0xFB bytes (at most) of the patch code to the controller's RAM. */
+/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WUD.c __wudWritePatch (no licence;
+ * owner-approved 2026-12-23). */
+static inline void wudWritePatch(void)
+{
+    u8 command[4 + 0xFB];
+    s32 i;
+    u8 length = (wudPatchLength - wudPatchSent < 0xFB) ? wudPatchLength - wudPatchSent : 0xFB;
+
+    for (i = 0; i < 4; i++) {
+        command[i] = (wudPatchAddress + wudPatchSent) >> (i * 8);
+    }
+    for (i = 0; i < length; i++) {
+        command[4 + i] = wudPatchImage[8 + wudPatchSent + i];
+    }
+    wudPatchSent += length;
+    WUDiDebugPrint("Download the patch codes [%d]\n", wudPatchSent);
+    BTM_VendorSpecificCommand(0xFC4C, length + 4, command, WUDiPatchWriteCallback);
+}
+
 /* Writes the next block of the patch code to the controller's RAM, then starts the record stream once the code is all sent. */
 void WUDiPatchWriteCallback(s32 result)
 {
     u8 batch[0x100];
-    u8 command[4 + 0xFB];
-    u8 chunk;
-    s32 length;
-    s32 i;
-    u32 address;
 
     if (result != 0) {
         if (wudPatchLength == wudPatchSent) {
@@ -2310,10 +2335,7 @@ void WUDiPatchWriteCallback(s32 result)
 
             wudPatchRecordIndex = 0;
             wudPatchRecordCount = wudPatchTable.count;
-            count = 0x13;
-            if (wudPatchRecordCount - wudPatchRecordIndex < 0x13) {
-                count = wudPatchRecordCount - wudPatchRecordIndex;
-            }
+            count = (wudPatchRecordCount - wudPatchRecordIndex < 0x13) ? wudPatchRecordCount - wudPatchRecordIndex : 0x13;
             records = count;
             batch[0] = count;
             size = records * 0xD;
@@ -2323,22 +2345,7 @@ void WUDiPatchWriteCallback(s32 result)
             BTM_VendorSpecificCommand(0xFC4F, size + 1, batch, WUDiPatchRecordCallback);
             return;
         }
-        length = 0xFB;
-        if (wudPatchLength - wudPatchSent < 0xFB) {
-            length = wudPatchLength - wudPatchSent;
-        }
-        chunk = length;
-        address = wudPatchAddress + wudPatchSent;
-        command[0] = address;
-        command[1] = address >> 8;
-        command[2] = address >> 16;
-        command[3] = address >> 24;
-        for (i = 0; i < chunk; i++) {
-            command[4 + i] = wudPatchImage[8 + wudPatchSent + i];
-        }
-        wudPatchSent += chunk;
-        WUDiDebugPrint("Download the patch codes [%d]\n", wudPatchSent);
-        BTM_VendorSpecificCommand(0xFC4C, chunk + 4, command, WUDiPatchWriteCallback);
+        wudWritePatch();
         return;
     }
     WUDiDebugPrint("Reset again!\n");
@@ -2346,27 +2353,15 @@ void WUDiPatchWriteCallback(s32 result)
 }
 
 /* Starts the patch code download after the controller acknowledged the patch removal. */
+/* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WUD.c __wudRemovePatchCallback (no
+ * licence; owner-approved 2026-12-23). */
 void RemovePatchCallback(s32 result)
 {
-    u8 command[4 + 0xFB];
-    const u8* image;
-    u8 chunk;
-    s32 i;
 
     WUDiDebugPrint("RemovePatch Callback\n");
     if (result != 0) {
-        chunk = (wudPatchLength < 0xFB) ? wudPatchLength : 0xFB;
-        command[0] = wudPatchAddress;
-        command[1] = wudPatchAddress >> 8;
-        command[2] = wudPatchAddress >> 16;
-        command[3] = wudPatchAddress >> 24;
-        image = wudPatchImage;
-        for (i = 0; i < chunk; i++) {
-            command[4 + i] = image[8 + i];
-        }
-        wudPatchSent = chunk;
-        WUDiDebugPrint("Download the patch codes [%d]\n", chunk);
-        BTM_VendorSpecificCommand(0xFC4C, chunk + 4, command, WUDiPatchWriteCallback);
+        wudPatchSent = 0;
+        wudWritePatch();
         return;
     }
     WUDiDebugPrint("Reset again!\n");
@@ -2385,12 +2380,19 @@ void SuperPeekPokeCallback(s32 result)
 void __wudAppendRuntimePatch(void)
 {
     WUDiDebugPrint("__wudAppendRuntimePatch()\n");
-    wudPatchAddress = ((wudPatchImage[3] << 8) + wudPatchImage[2]);
-    wudPatchAddress = (wudPatchAddress << 8) + wudPatchImage[1];
-    wudPatchAddress = wudPatchImage[0] + (wudPatchAddress << 8);
-    wudPatchLength = ((wudPatchImage[7] << 8) + wudPatchImage[6]);
-    wudPatchLength = (wudPatchLength << 8) + wudPatchImage[5];
-    wudPatchLength = (wudPatchLength << 8) + wudPatchImage[4];
+    wudPatchLength = 0;
+    wudPatchAddress = 0;
+    /* the little-endian address and length words that lead the patch image */
+    {
+        int i;
+
+        for (i = 0; i < 4; i++) {
+            wudPatchAddress <<= 8;
+            wudPatchAddress += wudPatchImage[3 - i];
+            wudPatchLength <<= 8;
+            wudPatchLength += wudPatchImage[7 - i];
+        }
+    }
     if (__OSInIPL != 0) {
         WUDiDebugPrint("SuperPeekPoke\n");
         BTM_VendorSpecificCommand(0xFC0A, 9, wudSetupCommand, SuperPeekPokeCallback);
@@ -2711,6 +2713,7 @@ void WUDiInsertDeviceNode(WUDDevice* device)
     s32 i;
     u32 level;
     WUDDevice* other;
+    WUDDeviceNode** nextp;
 
     level = OSDisableInterrupts();
     for (i = 0; i < 10; i++) {
@@ -2730,19 +2733,21 @@ void WUDiInsertDeviceNode(WUDDevice* device)
                         if (cur == head->next) {
                             break;
                         }
-                        cb->deviceHead = cb->deviceNodes[i].next;
+                        nextp = &cb->deviceNodes[i].next;
+                        cb->deviceHead = *nextp;
                     } else {
-                        cb->deviceNodes[i].prev->next = cb->deviceNodes[i].next;
+                        nextp = &cb->deviceNodes[i].next;
+                        cb->deviceNodes[i].prev->next = *nextp;
                     }
-                    cb->deviceNodes[i].next->prev = cb->deviceNodes[i].prev;
+                    (*nextp)->prev = cb->deviceNodes[i].prev;
                     if (cur != cb->deviceHead) {
                         cb->deviceNodes[i].prev = cur->prev;
-                        cb->deviceNodes[i].next = cur;
+                        *nextp = cur;
                         cur->prev->next = node;
                         cur->prev = node;
                     } else {
                         cb->deviceNodes[i].prev = cur;
-                        cb->deviceNodes[i].next = cur->next;
+                        *nextp = cur->next;
                         cur->next->prev = node;
                         cur->next = node;
                     }

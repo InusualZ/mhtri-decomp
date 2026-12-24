@@ -13,7 +13,7 @@
  *   GUESS (from what they hold, their bodies and their callers): `eft004_spawn_ids_map*`, `eft004_flag_emitter_name`,
  *   the callees `lb_event_state_ck`, `stg_area_flag_ck`, `ef_effect_emitter_*`, `ef_emitter_pm_*`, `ef_word_copy`
  *   and the `ef_res_*` accessors.
- * RESIDUALS. 5 partial rows (registers only; `mt.py regsim` reproduces every dump exactly):
+ * RESIDUALS. 4 partial rows (registers only; `mt.py regsim` reproduces every dump exactly):
  *  - `fn_800FF8D4`: the slot walk needs a named pointer to colour first (regsim's plan), but a named
  *    `EftSpawnWorkSlot* slot` starts at `work + 0xD8` (`addi r31,r29,0xd8`) where retail's induction temp starts at
  *    `work` (`mr r31,r29`) and folds 0xD8 into each displacement;
@@ -24,7 +24,6 @@
  *    `r5`/`r4` where ours take `r4`/`r5`. The event effect ID adds the loop index first at +0xDC4;
  *  - `fn_800FFF08`: the `self->work_0x38` load takes `r3` where retail schedules it first into `r5` (regsim: no
  *    declaration order reaches it);
- *  - `fn_80100330`: the pointer guard holds the value in `r4` where retail uses `r6` (regsim: no order reaches it).
  *   Ours emits the unit's fifteen switch tables locally (`@`-named `.data`)
  *   where retail relocates against the `.data` run's `jumptable_` entries, and the `fn_800FF8D4`/`fn_80100088`
  *   float constants as `@` pool entries where retail names `lbl_807966A8`-`lbl_807966B4`.
@@ -43,21 +42,18 @@
  *   goes through `src` first, and two spawn loops add `i + work->id_base`.
  *   `fn_800FF8D4` walks the slots through `slot` (declared first) and compares `(s32)get_now_mapno()`;
  *   `fn_80100088`'s counts are `u32` (the `u16` call results convert once, right after each call).
- *   `fn_80100330` spells the six-flag pointer guard out in place (its `Panic` takes no pointer argument).
+ *   `fn_80100330` is `EF_VALID_PTR_ASSERT(..., *p)`: each test re-reads `*p` and `Panic` takes it in `r6`.
  *   `fn_800FF8D4` narrows `lb_event_state_ck()` (the owner's `u32`) with `(u8)`: retail's `clrlwi` after the call.
  * FLAGS. scoped `#pragma global_optimizer off` around fn_800FFF08 (retail loads `work_0x38` before the `eft_control`
  *        base).
- * RESIDUALS. mwcc-debugger dump, `fn_80100330`: regsim 1/1 callee-saved, 19/22 volatile, best plan cost 1; first
- *            divergence insn 5: retail `li r4, 0x1` vs ours `li r5, 0x1`
- * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: fn_80100330: scope 0 order `ok2`,
- *   `ok1`, `ok3`, `ok4`, `ok5`, `ok6`, `top`.
- */
+*/
 
 #include "types.h"
 #include "ef/fn_800FE978.h"
 #include "ef/effect.h"
 #include "nw4r/math.h"
 #include "ef.h"
+#include "ef/ef_pointer_assert.h"
 #include "ef/eft004.h"
 #include "unsplit/ef.h"
 #include "ef/fn_800CDB2C.h"
@@ -2059,35 +2055,6 @@ extern "C" void* fn_8010030C(void* p)
 /* Asserts that the value is a valid console pointer and returns it. */
 extern "C" u32 fn_80100330(u32* p)
 {
-    BOOL ok2;
-    BOOL ok1;
-    BOOL ok3;
-    BOOL ok4;
-    BOOL ok5;
-    BOOL ok6;
-    u32 top;
-    ok1 = TRUE;
-    ok2 = TRUE;
-    ok3 = TRUE;
-    ok4 = TRUE;
-    ok5 = TRUE;
-    ok6 = TRUE;
-    top = *p & 0xFF000000u;
-
-    if (!(top == 0x80000000u) && !((*p & 0xFF800000u) == 0x81000000u))
-        ok6 = FALSE;
-    if (!ok6 && !((*p & 0xF8000000u) == 0x90000000u))
-        ok5 = FALSE;
-    if (!ok5 && !(top == 0xC0000000u))
-        ok4 = FALSE;
-    if (!ok4 && !((*p & 0xFF800000u) == 0xC1000000u))
-        ok3 = FALSE;
-    if (!ok3 && !((*p & 0xF8000000u) == 0xD0000000u))
-        ok2 = FALSE;
-    if (!ok2 && !((*p & 0xFFFFC000u) == 0xE0000000u))
-        ok1 = FALSE;
-    if (!ok1) {
-        nw4r::db::Panic(lbl_8059C510, 102, lbl_8059C4DC);
-    }
+    EF_VALID_PTR_ASSERT(lbl_8059C510, 102, lbl_8059C4DC, *p);
     return *p;
 }

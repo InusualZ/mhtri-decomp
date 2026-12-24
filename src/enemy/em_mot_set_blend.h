@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void em_mot_set_blend(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c, u32 d);
+void em_mot_set_blend(struct _ENEMY_WORK* self, u16 a, u32 b, u32 c, u32 d);
 #ifdef __cplusplus
 }
 #endif

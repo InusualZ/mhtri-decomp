@@ -27,7 +27,8 @@
  * SHAPES. ReserveGXMem groups the 4-byte control records before scaling their count. The separate SRT byte
  *   count and the map/stage subtotal reproduce retail's allocation-size calculation.
  * RESIDUALS. Init (0x805313A8): retail copies DefaultBlackColor as one aggregate (four lha, then four sth); src/gx.h
- *   declares GXColorS10::operator= out of line, so the copy here is field by field.
+ *   declares GXColorS10::operator= out of line, so the copy here is field by field.  Without that member declaration
+ *   (a POD colour) `mTevCols[0] = DefaultBlackColor;` matches the row; `g3d/g3d_resmat.cpp` defines the member.
  *   SetupGX (0x805323D4): widening the final stage count before the loop restores the stage,
  *   index and bound registers there. The explicit TEV loop still uses r31 for the matrix flags
  *   and r24 for the stage pointer (retail r26 and r25).

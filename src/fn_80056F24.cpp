@@ -29,9 +29,14 @@
  *   target's `glare_f64_u32_bias` (a relocation name difference only).
  * RESIDUALS. `screen_capture_draw`: the state pointer is r28 where retail has r30 (register numbering only).
  * SHAPES. glare_filter_capture loads its projection dimensions from the capture_size_get result at sp+0x18.
- * RESIDUALS. `glare_filter_capture`: the same lazy `extsh` of `width`/`height` inside the halving loop.
+ * RESIDUALS. `glare_filter_capture` (98.66%): retail extends `width`/`height` once into two more saved registers
+ *   at the first quad vertex that uses them and halves those copies; ours passes and halves the raw registers
+ *   (16 B short).
+ * SHAPES. `glare_filter_capture` narrows the dimmed `lum` in its own statement (retail subtracts in place) and
+ *   composes `argb` from the alpha downwards (retail's `or` order).
  * RESIDUALS. `filter_panel_draw`: retail's frame is 0x10 B larger and its two strips use disjoint saved
- *   registers; `fade_update`/`fade_set`: volatile register assignment only (declaration orders measured).
+ *   registers; `fade_update`/`fade_set`: volatile register assignment only (declaration orders measured; for
+ *   `fade_update` also the direct `fade_work.` form, per-slot inline helpers and scoped optimizer pragmas).
  * FLAGS. scoped `#pragma optimization_level 4` around fade_set (95.71 -> 100).
  * RESIDUALS. mwcc-debugger dump, `fade_update`: regsim 0/0 callee-saved, 28/37 volatile, best plan cost 0; first
  *            divergence insn 6: retail `addi r6, r3, fade_work@l` vs ours `addi r3, r3, fade_work@l`
@@ -483,7 +488,8 @@ extern "C" void glare_filter_capture(GlareFilter* glare) {
             GXPeekARGB(x, y, &argb);
             lum = (((argb & 0xFF0000) >> 16) * 77 + ((argb & 0xFF00) >> 8) * 150 + (argb & 0xFF) * 29) >> 8;
             if (lum < glare->dark_level) {
-                lum = (u8)(lum - (u32)((f32)lum * glare->dark_scale));
+                lum -= (u32)((f32)lum * glare->dark_scale);
+                lum = (u8)lum;
             }
             if (lum > glare->bright_level) {
                 lum += (u32)((f32)lum * glare->bright_scale);
@@ -492,7 +498,7 @@ extern "C" void glare_filter_capture(GlareFilter* glare) {
                 lum = 0xFF;
             }
             lum >>= glare->shift;
-            argb = lum | (lum << 8) | (lum << 16) | 0xFF000000;
+            argb = 0xFF000000 | (lum << 16) | (lum << 8) | lum;
             GXPokeARGB(x, y, argb);
         }
     }

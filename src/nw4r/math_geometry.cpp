@@ -6,10 +6,9 @@
  * FLAGS. the `nw4r` lib block: GC/3.0a5.2 with `cflags_nw4r` (`cflags_os` + `-fp_contract off`); evidence in docs/nw4r.md.
  * NAMES. File from NW4R's math_geometry.cpp (AABB, Frustum). GUESS from the nw4r source, read off the bodies:
  *   AABB::Set (fn_805016D0) and Frustum::IntersectAABB_Ex (fn_805018A8).
- * RESIDUALS. AABB::Set: the first row's maximum and swap temporary still colour apart from retail's (f2 for maxX,
- *   f1 for t); the body as products swapped before the add, `max < min` and swapping max first are worse.
- * SHAPES. AABB::Set declares its locals one per line in the order a 200-sample permutation search ranked best,
- *   with the swap temporary `t` at function scope; VEC3Dot declares byz before ax, which colours
+ * SHAPES. AABB::Set declares its locals by row pair and swaps through the `swapT` template, after
+ *   github.com/ACreTeam/cf-decomp (CC0) ecef279ab1d5 `src/lib/nw4r/math/math_geometry.cpp`;
+ *   VEC3Dot declares byz before ax, which colours
  *   Frustum::IntersectAABB_Ex's two dot products as retail.
  */
 
@@ -44,104 +43,114 @@ inline f32 PLANE::Test(const _VEC3& p) const {
     return d + VEC3Dot(&N, &p);
 }
 
+/* Exchanges two values. */
+template <class T> inline void swapT(T& a, T& b) {
+    T t = a;
+    a = b;
+    b = t;
+}
+
 /* 0x805016D0 (0x1D8): sets this box to the axis-aligned bounds of `box` transformed by `mtx`. */
 void AABB::Set(const AABB* box, const MTX34* mtx) {
-    f32 maxZ;
-    f32 minX;
-    f32 ya;
-    f32 minY;
-    f32 minZ;
-    f32 maxX;
-    f32 za;
-    f32 maxY;
-    f32 yb;
-    f32 t;
-    f32 zb;
+    f32 x0, y0, z0;
+    f32 x1, y1, z1;
+    f32 a0, a1;
+    f32 b0, b1;
 
-    minX = mtx->m[0][3] + mtx->m[0][0] * box->min.x;
-    maxX = mtx->m[0][3] + mtx->m[0][0] * box->max.x;
-    ya = mtx->m[0][1] * box->min.y;
-    yb = mtx->m[0][1] * box->max.y;
-    za = mtx->m[0][2] * box->min.z;
-    zb = mtx->m[0][2] * box->max.z;
-    if (minX > maxX) {
-        t = minX;
-        minX = maxX;
-        maxX = t;
-    }
-    if (ya < yb) {
-        minX += ya;
-        maxX += yb;
-    } else {
-        minX += yb;
-        maxX += ya;
-    }
-    if (za < zb) {
-        minX += za;
-        maxX += zb;
-    } else {
-        minX += zb;
-        maxX += za;
+    x0 = mtx->m[0][0] * box->min.x + mtx->m[0][3];
+    x1 = mtx->m[0][0] * box->max.x + mtx->m[0][3];
+
+    a0 = mtx->m[0][1] * box->min.y;
+    a1 = mtx->m[0][1] * box->max.y;
+
+    b0 = mtx->m[0][2] * box->min.z;
+    b1 = mtx->m[0][2] * box->max.z;
+
+    if (x0 > x1) {
+        swapT(x0, x1);
     }
 
-    ya = mtx->m[1][1] * box->min.y;
-    za = mtx->m[1][2] * box->min.z;
-    yb = mtx->m[1][1] * box->max.y;
-    zb = mtx->m[1][2] * box->max.z;
-    minY = mtx->m[1][3] + mtx->m[1][0] * box->min.x;
-    maxY = mtx->m[1][3] + mtx->m[1][0] * box->max.x;
-    if (minY > maxY) {
-        t = minY;
-        minY = maxY;
-        maxY = t;
-    }
-    if (ya < yb) {
-        minY += ya;
-        maxY += yb;
+    if (a0 < a1) {
+        x0 += a0;
+        x1 += a1;
     } else {
-        minY += yb;
-        maxY += ya;
-    }
-    if (za < zb) {
-        minY += za;
-        maxY += zb;
-    } else {
-        minY += zb;
-        maxY += za;
+        x0 += a1;
+        x1 += a0;
     }
 
-    ya = mtx->m[2][1] * box->min.y;
-    za = mtx->m[2][2] * box->min.z;
-    yb = mtx->m[2][1] * box->max.y;
-    zb = mtx->m[2][2] * box->max.z;
-    minZ = mtx->m[2][3] + mtx->m[2][0] * box->min.x;
-    maxZ = mtx->m[2][3] + mtx->m[2][0] * box->max.x;
-    if (minZ > maxZ) {
-        t = minZ;
-        minZ = maxZ;
-        maxZ = t;
-    }
-    if (ya < yb) {
-        minZ += ya;
-        maxZ += yb;
+    if (b0 < b1) {
+        x0 += b0;
+        x1 += b1;
     } else {
-        minZ += yb;
-        maxZ += ya;
-    }
-    if (za < zb) {
-        minZ += za;
-        maxZ += zb;
-    } else {
-        minZ += zb;
-        maxZ += za;
+        x0 += b1;
+        x1 += b0;
     }
 
-    min.x = minX;
-    min.y = minY;
-    min.z = minZ;
-    max.x = maxX;
-    max.y = maxY;
-    max.z = maxZ;
+    y0 = mtx->m[1][0] * box->min.x + mtx->m[1][3];
+    y1 = mtx->m[1][0] * box->max.x + mtx->m[1][3];
+
+    a0 = mtx->m[1][1] * box->min.y;
+    a1 = mtx->m[1][1] * box->max.y;
+
+    b0 = mtx->m[1][2] * box->min.z;
+    b1 = mtx->m[1][2] * box->max.z;
+
+    if (y0 > y1) {
+        swapT(y0, y1);
+    }
+
+    if (a0 < a1) {
+        y0 += a0;
+        y1 += a1;
+    } else {
+        y0 += a1;
+        y1 += a0;
+    }
+
+    if (b0 < b1) {
+        y0 += b0;
+        y1 += b1;
+    } else {
+        y0 += b1;
+        y1 += b0;
+    }
+
+    z0 = mtx->m[2][0] * box->min.x + mtx->m[2][3];
+    z1 = mtx->m[2][0] * box->max.x + mtx->m[2][3];
+
+    a0 = mtx->m[2][1] * box->min.y;
+    a1 = mtx->m[2][1] * box->max.y;
+
+    b0 = mtx->m[2][2] * box->min.z;
+    b1 = mtx->m[2][2] * box->max.z;
+
+    if (z0 > z1) {
+        swapT(z0, z1);
+    }
+
+    if (a0 < a1) {
+        z0 += a0;
+        z1 += a1;
+    } else {
+        z0 += a1;
+        z1 += a0;
+    }
+
+    if (b0 < b1) {
+        z0 += b0;
+        z1 += b1;
+    } else {
+        z0 += b1;
+        z1 += b0;
+    }
+
+    min.x = x0;
+    min.y = y0;
+    min.z = z0;
+
+    max.x = x1;
+    max.y = y1;
+    max.z = z1;
 }
 
 /* Whether two axis-aligned boxes overlap. */

@@ -392,9 +392,9 @@ s32 PMICInit(u8* work, s32 size)
             OSInitThreadQueue(&PMICSyncQueue);
             base = (u8*)(((u32)work + 0x1F) & ~0x1F);
             PMICControlBuffer = base;
+            PMICChunkBuffer = base + 0x20;
             PMICCaptureIso[0] = (USBIsoRequest*)(base + 0x420);
             capData0 = base + 0x440;
-            PMICChunkBuffer = base + 0x20;
             capSizes0 = capData0 + 0x100;
             ((USBIsoRequest*)(base + 0x420))->packetCount = 8;
             capIso1 = capSizes0 + 0x20;
@@ -1967,10 +1967,10 @@ s32 PMICGetParam(u32 index, u32* reply, PMICUserCallback callback, s32 arg)
  * gain; reports through `silent` whether most of the block was gated. */
 s32 PMICFilterSamples(s16* left, s16* right, s32 count, s32 reset, s32* silent)
 {
-    f32 inputL;
-    f32 inputR;
     f32 magL;
     f32 magR;
+    f32 inputL;
+    f32 inputR;
     f32 levelA;
     f32 levelB;
     f32 gainA;
