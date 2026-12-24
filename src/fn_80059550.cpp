@@ -17,19 +17,17 @@
  *   save_sys_file_read, save_data_file_index, save_msg_blink_count, save_msg_blink_spare, save_msg_tex_rect,
  *   save_msg_size, save_msg_button_pos, save_msg_text_pos, save_error_enter, return_to_data_manager.
  *   The file keeps the map's stem; a unit-rename to `strap_task.cpp` is requested.
- * FLAGS. `#pragma opt_common_subs off` scoped to strap_task (92.34 to 92.67, same size).
- * RESIDUALS. strap_task (0xD94 B against 0xD88 B; the `goto` spelling measures 100.00, rule 8 refuses the case labels
- *   inside a loop/`if (0)` that measured 95.99): retail's sub-state 1 failure arm holds the save-error entry
- *   (0x80059A2C) before sub-state 1's draw and jumps over the draw into sub-state 2; the failing steps of sub-states
- *   3-6 branch back to that entry (11 backward edges) and sub-state 2's button-0x10 exit jumps forward into
- *   sub-state 7.  With every case label directly in the switch, the entry is the `for` loop's step and sub-state 2
- *   is reached through the jump table again (the entry moves after sub-state 7, plus one branch back to the
- *   dispatch) and sub-state 2's button exit repeats return_to_data_manager.  Level 2 keeps `extsh`/`clrlwi` on
- *   constant arguments and on `u8` field compares and loads the 0.0 clamp late.  Measured goto-free alternatives:
- *   the same loop at -O3 87.76; the entry and sub-state 2 after the switch in an inline helper 85.85; sub-state 2
- *   repeated after the entry through an inline helper 90.07 (both need `always_inline` for their nested inlines).
- *   Sub-state 5 step 1's error arm is a separate `if` before the success arm (retail: after it, branching back
- *   into it on -15/-4; the duplicated-arm `switch` measures 17 B worse).
+ * FLAGS. `#pragma opt_common_subs off` scoped to strap_task (92.34 to 92.67, same size before the fade and
+ *   save-state changes). Scoped `#pragma peephole off` keeps retail's separate `extsh`/`cmpwi` after the fade timer
+ *   decrement and `rlwinm`/`cmpwi` on the save prompt's button bit. With the changes below, strap_task scores
+ *   93.85 against 92.67 before them, with both objects at 0xD88 bytes.
+ * RESIDUALS. strap_task: retail places the save-error entry at 0x80059A2C between the banner result and its draw.
+ *   Failures in sub-states 3-6 branch back to that entry, which jumps over the banner draw into sub-state 2.
+ *   The loop step takes failures to the entry after the switch and re-dispatches sub-state 2. The data-manager
+ *   exit is shared by fallthrough from sub-state 2, which places its body before sub-state 3. Retail places the
+ *   body after sub-state 6. The fade floor is loaded first in both objects, with a different compare and register
+ *   order. Sub-state 5 step 1 tests errors before the success arm. Retail lays out the error block afterward
+ *   and branches back to the success arm for -15/-4.
  *   save_msg_text_draw: retail loads the int-to-float constant before `scr.x` and keeps `scr.x` in f3 and 0.5 in f2
  *   (this source: f2/f3, the constant after); `/ 2.0f`, declaration order and an unnamed 0.5 all measure worse.
  *   fn_8005A63C keeps its stem: `ef/ef_util.cpp` (Matching) spells it.
@@ -171,6 +169,7 @@ static inline void return_to_data_manager(void) {
 #pragma optimization_level 2
 #pragma push
 #pragma opt_common_subs off
+#pragma peephole off
 void strap_task(TaskSlot* task) {
     u32 args[2];
     s32 result;
@@ -202,9 +201,9 @@ void strap_task(TaskSlot* task) {
         break;
     case 2: {
         f32 alpha = 0.0f;
-        alpha = 255.0f * (1.0f - (f32)task->wait_0x0C / 15.0f);
-        if (alpha < 0.0f) {
-            alpha = 0.0f;
+        const f32 fade = 255.0f * (1.0f - (f32)task->wait_0x0C / 15.0f);
+        if (fade > alpha) {
+            alpha = fade;
         }
         if (alpha > 255.0f) {
             alpha = 255.0f;
@@ -243,9 +242,9 @@ void strap_task(TaskSlot* task) {
     }
     case 4: {
         f32 alpha = 0.0f;
-        alpha = 255.0f * (1.0f - (f32)task->wait_0x0C / 15.0f);
-        if (alpha < 0.0f) {
-            alpha = 0.0f;
+        const f32 fade = 255.0f * (1.0f - (f32)task->wait_0x0C / 15.0f);
+        if (fade > alpha) {
+            alpha = fade;
         }
         if (alpha > 255.0f) {
             alpha = 255.0f;
@@ -323,11 +322,13 @@ void strap_task(TaskSlot* task) {
                     break;
                 }
                 args[1] = 0;
-                if (trig & 0x10) {
-                    return_to_data_manager();
-                    return;
+                if (!(trig & 0x10)) {
+                    break;
                 }
-                break;
+                /* Fall through to the data manager. */
+            case 7:
+                return_to_data_manager();
+                return;
             case 3:
                 switch (task->step_0x0A) {
                 case 0:
@@ -439,7 +440,8 @@ void strap_task(TaskSlot* task) {
                     args[0] = -200;
                     subTransSet((u32)save_msg_text_draw, 1, args);
                 } else {
-                    args[0] = ((u8)(task->step_0x0A + 0xFE) <= 7) ? 5 : 6;
+                    const u8 createStep = (u8)(task->step_0x0A + 0xFE);
+                    args[0] = 5 + (createStep > 7);
                     args[1] = 0;
                     if (save_sys_file_read == 0) {
                         save_msg_window_draw(args[0], 0);
@@ -609,13 +611,11 @@ void strap_task(TaskSlot* task) {
                 }
                 args[1] = 0;
                 break;
-            case 7:
-                return_to_data_manager();
-                return;
             }
             break;
         }
-        if ((task->sub_0x09 == 2 && save_error_code != 0) || task->sub_0x09 == 6) {
+        const u32 sub = task->sub_0x09;
+        if ((sub == 2 && save_error_code != 0) || sub == 6) {
             save_msg_window_draw(args[0], args[1]);
             subTransSet((u32)save_msg_text_draw, 2, args);
         }
