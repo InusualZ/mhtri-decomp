@@ -473,7 +473,6 @@ size_bytes,unit,function,match_percent,address
 2520,Network/NetworkWiiMediator,filterReflectText,96.9841,0x804155D4
 2520,g3d/g3d_calcview,g3d_calc_view_lc,98.9603,0x80071198
 2524,WPAD/wpad,wpadSamplingFiber,99.0824,0x804EC650
-2532,DWCi/dwc_nonport,DWCi_Np_CPUCopyFast,91.2717,0x80507C40
 2552,fn_80047398,face_draw,99.8511,0x80047D6C
 2572,ef/ef_animcurve,ef_anim_curve_rotate,99.8445,0x800A02F8
 2588,light/light,light_update,96.6198,0x802C10BC

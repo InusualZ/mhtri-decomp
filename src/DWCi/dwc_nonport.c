@@ -11,14 +11,13 @@
  * FLAGS. `cflags_base`, as its DWCi siblings (16-byte function alignment).
  * NAMES. `DWCi_Np_CPUCopyFast` is the map's; the file name is a GUESS from its `DWCi_Np_` (non-port) prefix (no
  *   `__FILE__` string); `DWCi_GetConsoleFriendCode` and the data names are GUESSes from the bodies.
- * SHAPES. `DWCi_Np_CPUCopyFast` is a goto-free dispatch on the copy width (rule 8): the retail jumps share the
- *   `memcpy` tail and the three copy loops (93.82 with gotos, 91.11 without). The `.sbss` objects are defined
- *   last first.
- * RESIDUALS. `DWCi_Np_CPUCopyFast`: the shared tails above (`.text` 68 B over); retail's forward jumps from the
- *   alignment code into the copy loops cross each other, which nested `if (0) { case ... }` blocks cannot express
- *   (playbook 241).
- *   `DWCi_GetConsoleFriendCode` names `DWCi_consoleFriendCode` where retail names `lbl_807957DC` (the low word).
- * FLAGS. `DWCi_Np_CPUCopyFast` takes a scoped `#pragma opt_common_subs off` (size unchanged, raises its row).
+ * SHAPES. `DWCi_Np_CPUCopyFast` is the SDK's goto dispatch on the copy width: the alignment code jumps forward
+ *   into the shared `memcpy` tail and the three copy loops, and those jumps cross (no goto-free shape reaches it:
+ *   93.82 with our earlier gotos, 91.11 without). Owner exemption 2026-12-24 (rule 8, `r08_goto.py` EXEMPT, ten
+ *   gotos); body after github.com/yannicksuter/mscharged-decomp @ b843f01 (CC0), 100 % with no pragma. The
+ *   `.sbss` objects are defined last first.
+ * RESIDUALS. `DWCi_GetConsoleFriendCode` names `DWCi_consoleFriendCode` where retail names `lbl_807957DC` (the low
+ *   word).
  */
 
 #include "types.h"
@@ -29,162 +28,304 @@
 #include "DWCi/dwc_report.h"             /* DWC_Printf */
 #include "DWCi/dwc_nonport.h"
 
-#pragma push
-#pragma opt_common_subs off
 /* 0x80507C40 (0x9E4): copies `len` bytes, by the widest unit both pointers can be aligned to (8, 4 or 2
  * bytes, after copying the bytes in front of the boundary), falling back to `memcpy` for odd distances. */
-void DWCi_Np_CPUCopyFast(u8* dst, const u8* src, u32 len) {
-    u32 diff;
-    s32 count;
-    s32 n;
-    s32 width;
-    if (len > 32) {
-        diff = (u32)dst ^ (u32)src;
-        if (diff & 1) {
-            width = 1;
-        } else {
-            diff &= 15;
-            if (diff & 2) {
-                n = 2 - ((u32)dst & 1);
-                if (n != 0) {
-                    *dst++ = *src++;
-                    len -= 1;
-                }
-                width = 2;
-            } else if (diff & 4) {
-                n = 4 - ((u32)dst & 3);
-                switch (n) {
-                case 3: *dst++ = *src++;
-                case 2: *dst++ = *src++;
-                case 1: *dst++ = *src++;
-                    len -= n;
-                }
-                width = 4;
-            } else {
-                n = 8 - ((u32)dst & 7);
-                switch (n) {
-                case 7: *dst++ = *src++;
-                case 6: *dst++ = *src++;
-                case 5: *dst++ = *src++;
-                case 4: *dst++ = *src++;
-                case 3: *dst++ = *src++;
-                case 2: *dst++ = *src++;
-                case 1: *dst++ = *src++;
-                    len -= n;
-                }
-                width = 8;
-            }
+/* Source: github.com/yannicksuter/mscharged-decomp @ b843f01 src/RVL_SDK/dwc/R4QK01/dwc_nonport.c (CC0);
+ * its gotos are the SDK's shape (owner exemption 2026-12-24). */
+void DWCi_Np_CPUCopyFast(u8* destination, const u8* source, u32 size)
+{
+    u8* dst8 = destination;
+    const u8* src8 = source;
+
+    if (size > 32)
+    {
+        int relativeAlignment = ((u32)destination ^ (u32)source) & 15;
+
+        if (relativeAlignment & 1)
+        {
+            goto copyBytes;
         }
-    } else if ((((u32)dst & 7) == 0) && (((u32)src & 7) == 0)) {
-        width = 8;
-    } else if ((((u32)dst & 3) == 0) && (((u32)src & 3) == 0)) {
-        width = 4;
-    } else if ((((u32)dst & 1) == 0) && (((u32)src & 1) == 0)) {
-        width = 2;
-    } else {
-        width = 1;
+        else if (relativeAlignment & 2)
+        {
+            // This SDK path consumes one byte for either nonzero prefix value.
+            int prefix = 2 - ((u32)destination & 1);
+
+            if (prefix != 0)
+            {
+                *destination = *src8++;
+                source = src8;
+                destination = destination + 1;
+                --size;
+            }
+            goto copyHalfwords;
+        }
+        else if (relativeAlignment & 4)
+        {
+            int prefix = 4 - ((u32)destination & 3);
+
+            switch (prefix)
+            {
+            case 3:
+                *dst8++ = *src8++;
+            case 2:
+                *dst8++ = *src8++;
+            case 1:
+                *dst8 = *src8++;
+                source = src8;
+                destination = dst8 + 1;
+                size -= prefix;
+            }
+            goto copyWords;
+        }
+        else
+        {
+            int prefix = 8 - ((u32)destination & 7);
+
+            switch (prefix)
+            {
+            case 7:
+                *dst8++ = *src8++;
+            case 6:
+                *dst8++ = *src8++;
+            case 5:
+                *dst8++ = *src8++;
+            case 4:
+                *dst8++ = *src8++;
+            case 3:
+                *dst8++ = *src8++;
+            case 2:
+                *dst8++ = *src8++;
+            case 1:
+                *dst8 = *src8++;
+                source = src8;
+                destination = dst8 + 1;
+                size -= prefix;
+            }
+            goto copyDoublewords;
+        }
     }
-    if (width == 1) {
-        memcpy(dst, src, len);
-    } else if (width == 2) {
-        count = (s32)(len >> 1);
-        if (count != 0) {
-            u16* d = (u16*)dst;
-            const u16* s = (const u16*)src;
-            s32 i;
-            i = count >> 4;
-            while (i-- > 0) {
-                *d++ = *s++; *d++ = *s++; *d++ = *s++; *d++ = *s++;
-                *d++ = *s++; *d++ = *s++; *d++ = *s++; *d++ = *s++;
-                *d++ = *s++; *d++ = *s++; *d++ = *s++; *d++ = *s++;
-                *d++ = *s++; *d++ = *s++; *d++ = *s++; *d++ = *s++;
-            }
-            switch (count & 15) {
-            case 15: *d++ = *s++;
-            case 14: *d++ = *s++;
-            case 13: *d++ = *s++;
-            case 12: *d++ = *s++;
-            case 11: *d++ = *s++;
-            case 10: *d++ = *s++;
-            case 9: *d++ = *s++;
-            case 8: *d++ = *s++;
-            case 7: *d++ = *s++;
-            case 6: *d++ = *s++;
-            case 5: *d++ = *s++;
-            case 4: *d++ = *s++;
-            case 3: *d++ = *s++;
-            case 2: *d++ = *s++;
-            case 1: *d++ = *s++;
-            }
-            dst = (u8*)d;
-            src = (const u8*)s;
+    else
+    {
+        if (((u32)destination & 7) == 0 && ((u32)source & 7) == 0)
+        {
+            goto copyDoublewords;
         }
-        if ((len & 1) == 1) {
-            *dst = *src;
+        if (((u32)destination & 3) == 0 && ((u32)source & 3) == 0)
+        {
+            goto copyWords;
         }
-    } else if (width == 4) {
-        count = (s32)(len >> 2);
-        if (count != 0) {
-            u32* d = (u32*)dst;
-            const u32* s = (const u32*)src;
-            s32 i;
-            i = count >> 3;
-            while (i-- > 0) {
-                *d++ = *s++; *d++ = *s++; *d++ = *s++; *d++ = *s++;
-                *d++ = *s++; *d++ = *s++; *d++ = *s++; *d++ = *s++;
+        if (((u32)destination & 1) == 0 && ((u32)source & 1) == 0)
+        {
+            goto copyHalfwords;
+        }
+    }
+
+copyBytes:
+    memcpy(destination, source, size);
+    return;
+
+copyHalfwords:
+    {
+        u16* dst = (u16*)destination;
+        const u16* src = (const u16*)source;
+        int count = size >> 1;
+
+        if (count != 0)
+        {
+            int blocks = count >> 4;
+
+            while (blocks > 0)
+            {
+                dst[0] = src[0];
+                dst[1] = src[1];
+                dst[2] = src[2];
+                dst[3] = src[3];
+                dst[4] = src[4];
+                dst[5] = src[5];
+                dst[6] = src[6];
+                dst[7] = src[7];
+                dst[8] = src[8];
+                dst[9] = src[9];
+                dst[10] = src[10];
+                dst[11] = src[11];
+                dst[12] = src[12];
+                dst[13] = src[13];
+                dst[14] = src[14];
+                dst[15] = src[15];
+                dst += 16;
+                src += 16;
+                --blocks;
             }
-            switch (count & 7) {
-            case 7: *d++ = *s++;
-            case 6: *d++ = *s++;
-            case 5: *d++ = *s++;
-            case 4: *d++ = *s++;
-            case 3: *d++ = *s++;
-            case 2: *d++ = *s++;
-            case 1: *d++ = *s++;
+
+            switch (count & 15)
+            {
+            case 15:
+                *dst++ = *src++;
+            case 14:
+                *dst++ = *src++;
+            case 13:
+                *dst++ = *src++;
+            case 12:
+                *dst++ = *src++;
+            case 11:
+                *dst++ = *src++;
+            case 10:
+                *dst++ = *src++;
+            case 9:
+                *dst++ = *src++;
+            case 8:
+                *dst++ = *src++;
+            case 7:
+                *dst++ = *src++;
+            case 6:
+                *dst++ = *src++;
+            case 5:
+                *dst++ = *src++;
+            case 4:
+                *dst++ = *src++;
+            case 3:
+                *dst++ = *src++;
+            case 2:
+                *dst++ = *src++;
+            case 1:
+                *dst++ = *src++;
             }
-            dst = (u8*)d;
-            src = (const u8*)s;
         }
-        switch (len & 3) {
-        case 3: *dst++ = *src++;
-        case 2: *dst++ = *src++;
-        case 1: *dst++ = *src++;
+
+        dst8 = (u8*)dst;
+        src8 = (const u8*)src;
+        switch ((int)(size & 1))
+        {
+        case 1:
+            *dst8++ = *src8++;
         }
-    } else {
-        count = (s32)(len >> 3);
-        if (count != 0) {
-            u64* d = (u64*)dst;
-            const u64* s = (const u64*)src;
-            s32 i;
-            i = count >> 3;
-            while (i-- > 0) {
-                *d++ = *s++; *d++ = *s++; *d++ = *s++; *d++ = *s++;
-                *d++ = *s++; *d++ = *s++; *d++ = *s++; *d++ = *s++;
+        return;
+    }
+
+copyWords:
+    {
+        u32* dst = (u32*)destination;
+        const u32* src = (const u32*)source;
+        int count = size >> 2;
+
+        if (count != 0)
+        {
+            int blocks = count >> 3;
+
+            while (blocks > 0)
+            {
+                dst[0] = src[0];
+                dst[1] = src[1];
+                dst[2] = src[2];
+                dst[3] = src[3];
+                dst[4] = src[4];
+                dst[5] = src[5];
+                dst[6] = src[6];
+                dst[7] = src[7];
+                dst += 8;
+                src += 8;
+                --blocks;
             }
-            switch (count & 7) {
-            case 7: *d++ = *s++;
-            case 6: *d++ = *s++;
-            case 5: *d++ = *s++;
-            case 4: *d++ = *s++;
-            case 3: *d++ = *s++;
-            case 2: *d++ = *s++;
-            case 1: *d++ = *s++;
+
+            switch (count & 7)
+            {
+            case 7:
+                *dst++ = *src++;
+            case 6:
+                *dst++ = *src++;
+            case 5:
+                *dst++ = *src++;
+            case 4:
+                *dst++ = *src++;
+            case 3:
+                *dst++ = *src++;
+            case 2:
+                *dst++ = *src++;
+            case 1:
+                *dst++ = *src++;
             }
-            dst = (u8*)d;
-            src = (const u8*)s;
         }
-        switch (len & 7) {
-        case 7: *dst++ = *src++;
-        case 6: *dst++ = *src++;
-        case 5: *dst++ = *src++;
-        case 4: *dst++ = *src++;
-        case 3: *dst++ = *src++;
-        case 2: *dst++ = *src++;
-        case 1: *dst++ = *src++;
+
+        dst8 = (u8*)dst;
+        src8 = (const u8*)src;
+        switch ((int)(size & 3))
+        {
+        case 3:
+            *dst8++ = *src8++;
+        case 2:
+            *dst8++ = *src8++;
+        case 1:
+            *dst8++ = *src8++;
         }
+        return;
+    }
+
+copyDoublewords:
+    {
+        u64* dst = (u64*)destination;
+        const u64* src = (const u64*)source;
+        int count = size >> 3;
+
+        if (count != 0)
+        {
+            int blocks = count >> 3;
+
+            while (blocks > 0)
+            {
+                dst[0] = src[0];
+                dst[1] = src[1];
+                dst[2] = src[2];
+                dst[3] = src[3];
+                dst[4] = src[4];
+                dst[5] = src[5];
+                dst[6] = src[6];
+                dst[7] = src[7];
+                dst += 8;
+                src += 8;
+                --blocks;
+            }
+
+            switch (count & 7)
+            {
+            case 7:
+                *dst++ = *src++;
+            case 6:
+                *dst++ = *src++;
+            case 5:
+                *dst++ = *src++;
+            case 4:
+                *dst++ = *src++;
+            case 3:
+                *dst++ = *src++;
+            case 2:
+                *dst++ = *src++;
+            case 1:
+                *dst++ = *src++;
+            }
+        }
+
+        dst8 = (u8*)dst;
+        src8 = (const u8*)src;
+        switch ((int)(size & 7))
+        {
+        case 7:
+            *dst8++ = *src8++;
+        case 6:
+            *dst8++ = *src8++;
+        case 5:
+            *dst8++ = *src8++;
+        case 4:
+            *dst8++ = *src8++;
+        case 3:
+            *dst8++ = *src8++;
+        case 2:
+            *dst8++ = *src8++;
+        case 1:
+            *dst8++ = *src8++;
+        }
+        return;
     }
 }
-#pragma pop
 
 /* 0x8062FFD0 (0x24) / 0x8062FFF4 (0x25): the two lines the friend-code reporter prints, the value
  * as `%016lld` (the 64-bit pair `DWCi_consoleFriendCode`/`0xDC` prints as two varargs registers). */

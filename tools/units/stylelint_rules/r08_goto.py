@@ -14,6 +14,7 @@ EXEMPT = {
     "src/ARC/arc.c": ("ARCConvertPathToEntrynum", 2),  # owner ruling 2026-10-14: the SDK's goto shape, one function
     "src/DVD/dvdfs.c": ("DVDConvertPathToEntrynum", 1),  # owner ruling 2026-10-14: the SDK's `goto next_hier`
     "src/DVD/dvddevice.c": ("__DVDCheckDevice", 2),  # owner ruling 2026-10-14: the SDK's shared `error` exit
+    "src/DWCi/dwc_nonport.c": ("DWCi_Np_CPUCopyFast", 10),  # owner ruling 2026-12-24: the SDK's crossing copy-width jumps
 }
 
 # Owner-granted library exemptions (AGENTS.md, Owner rulings): every `goto` in a file under these directories passes.
