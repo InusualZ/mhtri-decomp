@@ -73,6 +73,7 @@
  * SHAPES. `pushTransferRecord` addresses the second copy as `&queue[*queued + 2]` (the pointer-sum spellings colour
  *         the size, the count pointer and the queue the other way round).
  * SHAPES. filterReflectText declares its locals in the order regsim plan 1 gave (96.90 -> 96.98).
+ *   A dedicated offset in the flags & 3 branch improves the register assignment (96.98 -> 97.12%, 2520 B).
  */
 
 #include "types.h"
@@ -1426,29 +1427,30 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
                     }
                 }
             } else if (flags & 3) {
-                for (k = 0; k <= last; k++) {
+                s32 offset;
+                for (offset = 0; offset <= last; offset++) {
                     for (match = 0; match < length; match++) {
-                        if (normalized[k + match] != word[skip + match]) {
+                        if (normalized[offset + match] != word[skip + match]) {
                             break;
                         }
                     }
                     if (match >= length) {
-                        for (j = pos + k - 1; j >= 0; j--) {
+                        for (j = pos + offset - 1; j >= 0; j--) {
                             if (isNameSymbolChar(self, text[j])) {
                                 break;
                             }
                             masked[j] = '*';
                         }
                         for (n = 0; n < length; n++) {
-                            masked[k + n] = '*';
+                            masked[offset + n] = '*';
                         }
-                        for (; k + n < chunk; n++) {
-                            if (isNameSymbolChar(self, src[k + n])) {
+                        for (; offset + n < chunk; n++) {
+                            if (isNameSymbolChar(self, src[offset + n])) {
                                 break;
                             }
-                            masked[k + n] = '*';
+                            masked[offset + n] = '*';
                         }
-                        k += n;
+                        offset += n;
                         found = 1;
                     }
                 }
