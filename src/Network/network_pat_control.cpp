@@ -76,9 +76,9 @@
  *    (fallthrough) or the body copied after it (inline helper) measures lower. The function is 0x2C60 B against retail's 0x2C68 B.
  *    The remaining differences include those hoisted constants, the `++` steps of case 0x1F (retail stores 1, 2, 0x20 with `li`;
  *    the constant stores measure -141 B) and the callee-saved colouring that follows them.
- *  - `layerReflectCallback`: a joining peer's id address is shared between `formatNetId` and `importNetId`, and its
- *    name and slot offset are re-derived for `postChatLogLine`, where retail does the opposite (`opt_common_subs off`
- *    scores lower here).
+ *  - `layerReflectCallback` (99.43%, 0xE74 vs retail 0xE78): a joining peer's id address is shared between
+ *    `formatNetId` and `importNetId`; retail re-derives it for `importNetId` and shares the earlier address with
+ *    `postChatLogLine`. Callee-saved registers still differ (`opt_common_subs off` measures lower).
  *  - `layoutTextRuns`: retail keeps the `tag != 4/8/9` loop test on a constant 0 (tested once at entry, every path
  *    then branches to the body); `#pragma opt_propagation off` keeps the test and the size but scores lower (94.3),
  *    as does `optimization_level 2`; an inner `for (;;)` changes nothing.
@@ -134,7 +134,8 @@
  *  - MWCC shares an address between two uses only when both expressions have the same type: the chat text is read
  *    through the `chars_0x035` view for the log and `text_0x035` for the mediator, and `layerReflectCallback`'s peer
  *    id is spelled `(char*)&...id_0x00` where retail keeps a second copy; the invite resets walk a pointer and the
- *    invite list is indexed, as retail forms them;
+ *    invite list is indexed. The failed invite-list reset has a scoped index, which gives the unrolled pointer
+ *    and index retail's r4 and r5, respectively;
  *  - `drawTextRuns` halves the centred pen as `/ 2.0f` (MWCC's `fmuls` then keeps the difference first);
  *    `stepFileDownloads` adds `(group * 15 + 6)` to the fetch index as one term (retail loads the index first);
  *  - `can_enter_server` takes the hunter rank as `u16` (the caller narrows it at the call, after the type's copy);
@@ -968,9 +969,9 @@ s32 layerReflectCallback(u32 command, s32 result, s32 count, void* data)
             {
                 NetInviteRec* invite = work->invites_0xBF3C;
 
-                for (i = 0; i < 32; i++, invite++) {
+                for (s32 index = 0; index < 32; index++, invite++) {
                     invite->id_text_0x00[0] = 0;
-                    invite->index_0x0A = i + 1;
+                    invite->index_0x0A = index + 1;
                     invite->valid_0x0B = 0;
                 }
             }
