@@ -64,7 +64,7 @@
  * SHAPES. `lb_text_center_print` sums the centre as `(spr.width >> 1) + (ofs->x + spr.pos.x)` (width, offset, position: retail's
  *   load order; the other orderings of the three terms measured lower), 93.06 -> 100.
  * SHAPES. lb_seisan_row_flags_get: `cond` is a `u16` (it holds the u8 unlock byte of the blade or gun row, passed on to
- *   an `s16` parameter; row 99.02 %).
+ *   an `s16` parameter).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_kakou_source_draw: scope 3
  *   order `row`, `i`.
  */

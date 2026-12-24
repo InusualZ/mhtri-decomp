@@ -48,7 +48,7 @@
 #include "enemy/enemy_control.h" /* em_spawn_request (the owner's header, rule 2) */
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "ef.h"              /* VEC3::VEC3() */
-#include "ef/fn_80105314.h"  /* fn_801057A4 */
+#include "ef/fn_80105314.h"  /* eft_em_attach_set */
 #include "draw_shape.h"      /* draw_shape_arm */
 #include "enemy/fn_801251D0.h"
 #include "enemy/fn_8012BDF4.h"
@@ -392,7 +392,7 @@ Em008UserData::Em008UserData() {
 }
 
 /* 0x8015DAE4 - one action pair's (state, sub-state) transitions: in state 7, sub-state 7/0xD goes to 0x10
- * when `fn_8012EC3C` answers and 0xB to 0x11 while flag bit 0 is clear. */
+ * when `em_eft_active_ck` answers and 0xB to 0x11 while flag bit 0 is clear. */
 void em008_motion_next(_ENEMY_WORK* self, u8* state, u8* sub) {
     switch (*state) {
       case 7:

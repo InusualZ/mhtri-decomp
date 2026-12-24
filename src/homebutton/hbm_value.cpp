@@ -76,7 +76,7 @@
  *            HbmKbPredictWidget (the +0x1B88 mode byte stored before the final table pointer) are polymorphic bases whose
  *            own table stores the compiler drops (playbook 272/265); GUESS names HbmKbPredictField /
  *            HbmKbPredictPaneHandler, tables __vt__17HbmKbPredictField / __vt__23HbmKbPredictPaneHandler /
- *            __vt__18HbmKbWidgetPrimary (renamed from lbl_80651F50 / lbl_80650080 / lbl_806500A0).
+ *            __vt__18HbmKbWidgetPrimary (renamed from __vt__17HbmKbPredictField / __vt__23HbmKbPredictPaneHandler / lbl_806500A0).
  * SHAPES.    HbmKbPredictField's destructor (0x8055E8F0) is a real member: its base's destructor runs with flag 0
  *            (a qualified destructor call passes -1, which kept the old C body at 99.95 %) and the compiler emits the
  *            class table (0x80651F50) and the this-adjusting thunk (0x8055EAC8) here.  An intermediate class holding
@@ -95,7 +95,7 @@
  *            Refresh counts with a u32 indexed through (u16); PlaceCaret takes the cursor into locals y-first.
  * RESIDUALS. .data 0x80651568..0x80652340 spans at least 10 TUs (datagap.py emission-order seams), so the data cannot match
  *            until the range is re-cut.
- * RESIDUALS. mwcc-debugger dump, `fn_8055E194`: no regsim plan (dump unavailable for this row); first divergence
+ * RESIDUALS. mwcc-debugger dump, `hbmVuCreateTextWidget`: no regsim plan (dump unavailable for this row); first divergence
  * SHAPES.    setWideScreen takes the two aspect ratios through `nw4r::ut::Rect::GetWidth()` (the inline's argument order loads the
  *            4:3 rectangle's edges first; the spelled-out `right - left` loads the 16:9 ones first).
  */

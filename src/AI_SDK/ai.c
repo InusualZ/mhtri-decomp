@@ -8,8 +8,8 @@
  *    alignment), not the 4-byte packing `cflags_os` gives.
  * NAMES. directory `AI_SDK` because `src/ai/` already holds the game's monster AI and the paths collide on a case-
  *    insensitive checkout; file name `ai` is the library's. `AIRegisterDMACallback` is the dump's name (map row
- *    renamed from fn_8046D420); `AIGetDMAStartAddr` (fn_8046D540: the start address read back from the two DMA address
- *    registers) and `__AI_SRC_INIT` (fn_8046D820: the sample-counter timing loop `AIInit` runs once) are GUESS, as are
+ *    renamed from AIRegisterDMACallback); `AIGetDMAStartAddr` (fn_8046D540: the start address read back from the two DMA address
+ *    registers) and `__AI_SRC_INIT` (0x8046D820: the sample-counter timing loop `AIInit` runs once) are GUESS, as are
  *    the `gAI*` variables (`gAIWindow*` hold the five calibration windows in ticks, named for their nanosecond values;
  *    map rows renamed from lbl_, the 4 B halves merged into 8 B rows) and the register block types.
  *    `AIGetDMALength` (0x8046D560: the DMA control length read back) is the official name, from koopthekoopa/wii-ipl

@@ -52,7 +52,7 @@
 #include "types.h"
 #include "fn_8004CAD8.h"    /* the VEC3 helpers this range owns (rule 2) */
 #include "mh3_pad.h"        /* VEC3::VEC3() - owner src/mh3_pad.cpp (rule 2) */
-#include "g3d/g3d_anmchr.h" /* fn_800610AC - owner src/g3d/g3d_anmchr.cpp (rule 2) */
+#include "g3d/g3d_anmchr.h" /* math_reciprocal - owner src/g3d/g3d_anmchr.cpp (rule 2) */
 #include "nw4r/math_triangular.h" /* nw4r::math::sSinCosTbl - owner src/nw4r/math_triangular.cpp (rule 2) */
 #include "ef/ef_util.h" /* the unit's own header */
 #include "nw4r/db_assert.h" /* nw4r::db::Panic and NW4R_ASSERT (rule 2) */

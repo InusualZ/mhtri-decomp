@@ -23,7 +23,7 @@
  *   qnpc_talk_data, npc_talk_item_fmt, npc_talk_str_fmt.
  *   GUESS (screen 0x1B): lb_server_select_close/rooms_open/rooms_build/type_info_draw/types_draw/title_draw/
  *   help_draw/servers_draw/rooms_draw/draw.
- * RESIDUALS. 15 rows below 100 %, register/stack colouring or one scheduling pair each (hill-climbed declaration
+ * RESIDUALS. 15 rows that do not match, register/stack colouring or one scheduling pair each (hill-climbed declaration
  *   orders are applied): lb_screen26_trade_list_draw, lb_screen26_combo_list_draw, lb_screen26_trade_tabs_draw,
  *   lb_server_select_types_draw, lb_screen26_trade_commit, lb_server_select_rooms_build,
  *   lb_server_select_rooms_draw, lb_server_select_help_draw, lb_screen26_trade_build,
@@ -54,7 +54,7 @@
  * FLAGS. lb_screen26_trade_tabs_draw takes a scoped `#pragma opt_strength_reduction off` (same size, raises its row).
  * SHAPES. lb_screen26_trade_tabs_draw takes `base = work->page * 3` into a local before indexing `lb_s26_tab_order[base + i]` (the inline sum forms the table address first).
  * FLAGS. lb_server_select_types_draw and lb_server_select_servers_draw take a scoped `#pragma optimization_level 4` (same size, raises both rows).
- * FLAGS. npc_talk_start takes a scoped `#pragma optimization_level 4` (524 B, row at 100 %); lb_server_select_rooms_draw the same (same size, raises its row).
+ * FLAGS. npc_talk_start takes a scoped `#pragma optimization_level 4` (524 B, row matches); lb_server_select_rooms_draw the same (same size, raises its row).
  * FLAGS. lb_screen26_trade_build takes a scoped `#pragma opt_loop_invariants off` (same size, raises its row).
  * SHAPES. `lb_server_select_screen_step` declares `row` before `i` (regsim plan 1).
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): request_list_refresh_c1 (no direct call compiles against the owner header); request_command_0f_c1 (no direct call compiles against the owner header); pl_step_se_kind_get_c1 (direct call regresses 1 function(s), first lb_pl_se_frame_callback 100.00 -> 98.61); lb_item_cell_draw_layout1_c1 (direct call regresses 2 function(s), first lb_screen26_combo_list_draw 97.26 -> 96.12).

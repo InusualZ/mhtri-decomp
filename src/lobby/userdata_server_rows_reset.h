@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-/* 0x803C58D4 - resets the user data's server rows (fn_803C5C30) */
+/* 0x803C58D4 - resets the user data's server rows (lb_trade_state_get) */
 void userdata_server_rows_reset(void);
 
 #ifdef __cplusplus

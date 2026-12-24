@@ -214,7 +214,7 @@ struct EftSpawnSlot {
     /* +0x20 */ _CP_VECTOR rot_0x20;
 }; /* size: 0x2C */
 
-/* The spawn set the resource loader fills and `fn_800FF840` releases: a small header, a rotation
+/* The spawn set the resource loader fills and `__ct__11EftSpawnSetFv` releases: a small header, a rotation
  * vector at +0x84 and 30 slots at +0x90. */
 struct EftSpawnSet {
     EftSpawnSet(); /* 0x800FF840 (0x60) */

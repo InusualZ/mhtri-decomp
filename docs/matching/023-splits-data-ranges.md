@@ -37,7 +37,7 @@ instructions at all: 99.36 % -> 98.01 %.
    which unowned data a unit must claim; idea 78 says to claim the whole run.)
 
 **Result** (measured at the time). Claiming the compiler-generated jump table (`.data 0x80629C08..0x80629C40`) was
-worth +0.077 % on `RSOStaticLocateObject`; claiming the string pool at `0x80629B90` cost 1.35 % on `fn_804DABF0`
+worth +0.077 % on `RSOStaticLocateObject`; claiming the string pool at `0x80629B90` cost 1.35 % on `fn_804DABF0` (now `RSORelocateSmallDataSection`)
 and was reverted. Two more jump tables confirmed it: `.data 0x805C5FA0..0x805C5FC4` took `Pl/pl_master`'s
 `fn_8026CC7C` from 99.9946 to **100 %** and `.data 0x8060E8A0..0x8060E8E4` did the same for
 `Gecko_ExceptionPPC.cp`'s `ExPPC_NextAction` - both were short only by the *relocation's* symbol, the emitted

@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `em_act_update`, which `enemy/em_motion_update` owns (the name is a registry proposal of lane
+/* Leaf header (docs/plan.md 6.5 rule 2): `em_act_update`, which `enemy/em_motion_update` owns (the name is a registry proposal
  * enemy-control; the map row is renamed when it lands).  C linkage. */
 #ifndef MHTRI_ENEMY_EM_ACT_UPDATE_H
 #define MHTRI_ENEMY_EM_ACT_UPDATE_H

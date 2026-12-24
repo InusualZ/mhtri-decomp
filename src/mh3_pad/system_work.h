@@ -6,7 +6,7 @@
  * Union of the three private copies the type used to exist as:
  *   - `main.cpp`: the largest view, naming the bytes it polls at +0x01, +0x08 and +0x863..+0x931;
  *   - `fn_80040598.cpp`: the keyboard entry points at +0x8E8..+0x908;
- *   - `enemy/fn_8014A1BC.c`: the +0x0C word.
+ *   - `enemy/em001_prog.cpp`: the +0x0C word.
  * The copies disagree on the extent, not on any field's offset; the object is 0xA5C and `main.cpp` zeroes
  * all of it, so the trailing bytes are padding.
  */
@@ -19,7 +19,7 @@
 extern "C" {
 #endif
 
-/* One 0x38-byte texture slot of `system_w`'s table at +0xBC (fn_800D0568/FDB0 index it by `index * 0x38`): the live
+/* One 0x38-byte texture slot of `system_w`'s table at +0xBC (sys_tex_obj_get/FDB0 index it by `index * 0x38`): the live
  * flag, the GX texture object (`body`) and the image parameters it was built from. */
 typedef struct _tex_info {
     /* +0x00 */ u8 active;
@@ -108,7 +108,7 @@ typedef struct SystemWork {
     /* +0x094 */ u8 mem_allocator[0x10]; /* MEMFreeToAllocator's allocator record */
     /* +0x0A4 */ MoveWork* field_0xa4; /* the move-work record work_mem_alloc builds */
     /* +0x0A8 */ u8 pad_0xa8[0x14];
-    /* +0x0BC */ SysTask tasks[0x20];  /* fn_800D0568/FDB0's 0x38-stride table, ends at +0x7BC */
+    /* +0x0BC */ SysTask tasks[0x20];  /* sys_tex_obj_get/FDB0's 0x38-stride table, ends at +0x7BC */
     /* +0x7BC */ SysWord field_0x7bc;
     /* +0x7C0 */ u8 pad_0x7c0[0x8];
     /* +0x7C8 */ u8 field_0x7c8;    /* the four flags the reset paths clear with +0x7CC/+0x7CD */

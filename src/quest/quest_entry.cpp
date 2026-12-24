@@ -152,7 +152,7 @@
 #include "Pl/pl_item_add.h"                /* pl_item_add (rule 2) */
 #include "lobby/lb_sub13_send.h"           /* lb_sub13_send (rule 2) */
 #include "enemy/ENEMY_WORK.h"              /* EmGroundRec (rule 1) */
-#include "enemy/fn_801251D0.h"             /* fn_80125F54 (rule 2) */
+#include "enemy/fn_801251D0.h"             /* __ct__11EmGroundRecFv (rule 2) */
 #include "unsplit/stage.h"                /* StageMapView, the view of stage_w (rule 1) */
 #include "stage/stg_w.h"                   /* stage_w (rule 2) */
 #include "unsplit/lobby.h"                 /* stage_dcm_buffer_tbl (camera/camera_main.cpp's, declared in the band) */

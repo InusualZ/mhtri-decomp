@@ -6,7 +6,7 @@
  * (`get_camera_pos__Fv`, `set_quake_sub__FUcPQ34nw4r4math4VEC3`), so they are declared at global scope
  * with their real signatures - never as the mangled spelling (rule 9).
  *
- * The band's still-unnamed accessors (`fn_802B9740`, `camera_target_slot_clear`, ...) move here from
+ * The band's still-unnamed accessors (`camera_aim_zoom_get`, `camera_target_slot_clear`, ...) move here from
  * `unsplit/camera.h` as their consumers migrate; that header keeps only what no unit owns.
  */
 #ifndef MHTRI_CAMERA_CAMERA_H
@@ -50,7 +50,7 @@ void camera_quake_apply(struct CamWork* work, struct CamQuake* slot, u8 index);
  * 0x802BE638 - the rest of the `.text` range this unit owns (0x802B5C58-0x802BEAAC).  Their
  * consumers read them out of `unsplit/lobby.h` and `unsplit/unknown.h` while the
  * addresses were unclaimed; both of those headers include this one now (docs/plan.md 6.5 rule 2).
- * `camera_enemy_focus_pos_set`/`fn_802B8DF8` keep the call sites' spellings - neither body is written yet. */
+ * `camera_enemy_focus_pos_set`/`camera_follow_master_turn` keep the call sites' spellings - neither body is written yet. */
 
 /* 0x802BBA64 - stores the argument in the camera work's +0x47E byte (1 while the sub-scene is up). */
 void camera_talk_lock_set(u8 value);

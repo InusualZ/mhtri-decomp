@@ -25,7 +25,7 @@ struct Vec2f {
     /* +0x04 */ f32 y;
 }; /* size: 0x08 */
 
-/* The argument tuple fn_80563740 copies onto the stack and hands to the callee (slot 0x224). */
+/* The argument tuple dispatchPointer__16HkbKbStateClosedFlfflll copies onto the stack and hands to the callee (slot 0x224). */
 /* size: 0x18 */
 struct KbArgs {
     /* +0x00 */ s32 a;
@@ -280,7 +280,7 @@ struct KbObject {
     /* +0x000 */ KbVTable* vt;
     /* +0x004 */ Wrapped* sub_0x04;
     /* +0x008 */ u8      unused_0x008[8];
-    /* +0x010 */ u8      field_0x010[0xC];     /* a sub-object handed by address to fn_8055B174 */
+    /* +0x010 */ u8      field_0x010[0xC];     /* a sub-object handed by address to hbmTextWriterBeginDraw */
     /* +0x01C */ Wrapped* sub_0x1C;
     /* +0x020 */ Wrapped* sub_0x20;
     /* +0x024 */ Wrapped* sub_0x24;

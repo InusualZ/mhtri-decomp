@@ -21,7 +21,7 @@ extern "C" {
 PatInterface* getInstance_(void) __attribute__((nothrow));
 /* 0x803768F8 - the lobby's "can leave the map" predicate (`lobby_w` +0x163/+0x16F/+0x0B0). */
 u32 lobby_net_busy_ck(void);
-/* 0x80377664 - the network big-data request entry (the `fn_804273EC(1, 0, 0)` wrapper). */
+/* 0x80377664 - the network big-data request entry (the `sendUserProfilePart(1, 0, 0)` wrapper). */
 s32 lobby_net_profile_part1_send(void);
 /* 0x803754F4 - the "aim target found" predicate (`+0x836` bit 15). */
 u32 em020_aim_target_ck(struct _ENEMY_WORK* self);

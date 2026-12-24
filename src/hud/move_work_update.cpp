@@ -35,7 +35,7 @@
  *     `.bss` block with their own views (`menu/menu_item.cpp`'s option table, `menu/menu_message.cpp`'s item records,
  *     this range's keyed HUD table).
  *   * `HudMoveWork` / `HudKeyTableEntry` / `HudLobbyWork` are per-unit views: `lobby_w` already has four
- *     differently-named views in `include/` (each unit reads different offsets) and this range reads four
+ *     differently-named views in the headers (each unit reads different offsets) and this range reads four
  *     more, and `src/hud/fn_80324F7C.c` owns a `_mh_move_work_` that names only +0xB01 - the one shared
  *     home for the pair is a config_request, recorded rather than guessed.
  *

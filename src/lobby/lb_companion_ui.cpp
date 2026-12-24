@@ -804,12 +804,12 @@ void lb_sub11_send(s8 a, s8 b) {
     }
 }
 
-/* Act 17: hands the request's two bytes to `fn_802B09B8`. */
+/* Act 17: hands the request's two bytes to `stage_area_flag_set`. */
 void lb_act_pair_apply(u8 unused, LbActReq* req) {
     stage_area_flag_set(req->sel_0x04.bytes_0x00.a_0x00, req->sel_0x04.bytes_0x00.b_0x01);
 }
 
-/* Sends the sub-0x12 command with one byte, or hands it to `fn_802B45F4` when the link is down. */
+/* Sends the sub-0x12 command with one byte, or hands it to `stage_area_timer_arm` when the link is down. */
 void lb_sub12_send(u8 value) {
     LbCmdSub12 cmd;
 
@@ -822,7 +822,7 @@ void lb_sub12_send(u8 value) {
     broadcastSessionCommand(&cmd, 5);
 }
 
-/* Act 18: hands the request's byte to `fn_802B45F4`. */
+/* Act 18: hands the request's byte to `stage_area_timer_arm`. */
 void lb_act_index_apply(u8 unused, LbActReq* req) {
     stage_area_timer_arm(req->sel_0x04.bytes_0x00.a_0x00);
 }
@@ -1116,7 +1116,7 @@ void lb_sub1a_send(u8 index, s8 value) {
     }
 }
 
-/* Act 24: hands the pad index and the request's byte to the page handler `fn_802BC000`. */
+/* Act 24: hands the pad index and the request's byte to the page handler `camera_slot_bit_set`. */
 void lb_act_page_apply(u8 index, LbActReq* req) {
     camera_slot_bit_set((u8)index, req->sel_0x04.bytes_0x00.a_0x00);
 }

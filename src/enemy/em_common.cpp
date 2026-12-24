@@ -4,7 +4,7 @@
  *   wait set (0x8012E968-0x8012EC74), the per-motion frame-window and motion/effect helpers (`em_sleep_ck`,
  *   `em_frame_check`, `shuffle1`..`shuffle6`, the joint helpers, 0x8012EC74-0x80137604) and one enemy's per-motion
  *   action/rotation accessors (0x80137604-0x8013791C).
- * RANGE. .text 0x801251D0-0x8013791C (514 functions); .ctors 0x8056F318-0x8056F31C (`fn_801378A0`, the light-table
+ * RANGE. .text 0x801251D0-0x8013791C (514 functions); .ctors 0x8056F318-0x8056F31C (`__sinit_\em_common_cpp`, the light-table
  *   install), .rodata 0x8056F8D0-0x8056F8E0, .data 0x805A0FB0-0x805A1358 (the motion-set defaults and action tables
  *   from `lbl_805A0FB0`), .bss 0x806A4560-0x806A4590 (the light table), .sdata 0x807919D0-0x807919F0,
  *   .sdata2 0x80796C50-0x80796D40, extab, extabindex.
@@ -74,14 +74,14 @@
  *   em_area_roam_pick, em_area_stun_move_ck, em_area_break_ck, em_area_player_follow_ck, em_stamina_gate_get,
  *   em_pack_area_pick, em_area_decide, em_area_enter_init, em_ground_probe, em_area_exit_ck, em_target_select,
  *   em_hate_add, em_hate_update, em_spawn_rec_live_ck, em_spawn_rec_live_ck2, em_act_pick, em_wave_offset,
- *   em_wave_segment, em_land_data_init, em_pl_box_init, em_target_reach_ck, em_break_part_motion_clear,
+ *   em_wave_segment, __ct__8LandDataFv, __ct__5PlBoxFv, em_target_reach_ck, em_break_part_motion_clear,
  *   em_break_part_motion_step, em_break_parts_reset, em_break_part_active_ck, em_break_part_return_step,
  *   em_entry_proc_get, em_break_part_spin, em_kill_cut_target_get, em_area_buff_apply, em_act_advance,
  *   em_act_end, em_cell_span_update, em_break_part_launch, em_break_parts_update, em_ambient_color_update,
  *   em_mat_alpha_apply
  *   GUESS, other units' rows this unit named:
  *   emc_host_ck, mhchar_motion_set, mhchar_motion_layer_set, mhchar_mat_blend_set, mhchar_motion_speed_set,
- *   SEGMENT3::SEGMENT3(), pl_segment_box_init, eft_vec_ctor, pl_segment_sphere_hit, em_gauge_period_step, em_se_stop_all,
+ *   SEGMENT3::SEGMENT3(), __ct__12PlSegmentBoxFv, __ct__8PlSphereFv, pl_segment_sphere_hit, em_gauge_period_step, em_se_stop_all,
  *   eft013_em_place, eft013_spark_set, eft_stun_set, mhchar_motion_flag_ck, camera_em_shake_req,
  *   camera_enemy_focus_pos_set, em_part_limit_default, emc_delay_frames_get, em_kill_sub_kind_ck, emc_kill_report,
  *   hit_motion_set, pl_ground_probe, em_hate_bands_default, vec3_polar_offset, vec3_polar_offset2,
@@ -148,7 +148,7 @@
  *   its scale ahead of the kind (playbook 178: retail loads the scale before `li r6`); the resource model is reached as `res_mdl_0x138` (through the `MHchar` base MWCC keeps one `addi` in
  *   a saved register instead of retail's per-call `addi`); the stack order of the locals follows the declarations
  *   (the last declared lowest), so they are declared highest-first, and named locals of every scope precede the
- *   compiler's temporaries, so `em_target_pos_set` calls `addVec3`/`subVec3`/`vec3_scale` through by-value views
+ *   compiler's temporaries, so `em_target_pos_set` calls `__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3`/`__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3`/`vec3_scale` through by-value views
  *   (`<name>_byval`: retail passes the hidden result pointer in r3) and its results are temporaries in textual
  *   order (playbook 285); an early-return `||` chain's `return` body is its own block laid out after the last
  *   term, so `em_act_pick`'s chain is the inverse `&&` guard of the rest of the body (playbook 284) and
@@ -289,7 +289,7 @@
 #include "ef/ef_emitter.h" /* ef_truncate_float (rule 2) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
 #include "g3d/g3d_anmchr.h" /* res_node_ref (rule 2) */
-#include "g3d/g3d_draw.h" /* vec3_negate (rule 2) */
+#include "g3d/g3d_draw.h" /* __mi__Q34nw4r4math4VEC3CFv (rule 2) */
 #include "stage/shell_set_func_ptr.h" /* shell_set_func_ptr (rule 2) */
 #include "ef/fn_80105314.h" /* eft_spawn_type11 (rule 2) */
 #include "stage/get_now_mapno.h" /* get_now_mapno (rule 2) */
@@ -310,7 +310,7 @@
 #include "enemy/emc_delay_frames_get.h" /* the owner's symbols this unit calls (rule 2) */
 #include "camera/camera_main.h" /* camera_em_shake_req (rule 2) */
 #include "camera/camera.h" /* camera_enemy_focus_pos_set (rule 2) */
-#include "ef/effect.h" /* eft_vec_ctor (rule 2) */
+#include "ef/effect.h" /* __ct__8PlSphereFv (rule 2) */
 /* the camera requests through the byte mode and the position view this unit passes. */
 #include "ef/eft_stun_set.h" /* the owner's symbols this unit calls (rule 2) */
 #include "ef/eft013_em_place.h" /* eft013_em_place / eft013_spark_set (rule 2) */

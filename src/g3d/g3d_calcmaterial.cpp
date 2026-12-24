@@ -1,7 +1,7 @@
 /*
  * g3d/g3d_calcmaterial.cpp - nw4r g3d material-controller helpers: pointer wrappers over the global material table
- *   fn_8005A9BC returns (their inlined `g3d_resmat_ac.h` constructors assert 32-byte alignment in fn_8006F158/
- *   fn_8006F298 and 4-byte in fn_8006F374/fn_8006F41C/fn_8006F4BC), and g3d_calc_material_directly, which walks the material
+ *   ref__Q34nw4r3g3d6ResMatFv returns (their inlined `g3d_resmat_ac.h` constructors assert 32-byte alignment in __ct__Q34nw4r3g3d14ResMatTevColorFPv/
+ *   __ct__Q34nw4r3g3d20ResMatIndMtxAndScaleFPv and 4-byte in __ct__Q34nw4r3g3d9ResTexSrtFPv/__ct__Q34nw4r3g3d10ResTlutObjFPv/__ct__Q34nw4r3g3d9ResTexObjFPv), and g3d_calc_material_directly, which walks the material
  *   list and drives the per-material matrix updates.
  * RANGE. .text 0x8006EE78-0x8006F5A0 (31 functions); extab, extabindex, .data 0x8058D7E0-0x8058D938 (opens on
  *   "g3d_calcmaterial.cpp", g3d_calc_material_directly's assert).  The right seam: the two paired-single routines from
@@ -204,7 +204,7 @@ template <>
 inline nw4r::g3d::ResCommon<nw4r::g3d::ResMatTevColorData>::ResCommon(void* pData) /* untyped: opaque handle - the block address */
     : mpData(static_cast<nw4r::g3d::ResMatTevColorData*>(pData)) {}
 
-/* The global material table `fn_8005A9BC` returns; only its per-frame offset at +0x3C is read here,
+/* The global material table `ref__Q34nw4r3g3d6ResMatFv` returns; only its per-frame offset at +0x3C is read here,
  * so the size is the minimum that covers it. */
 typedef struct {
     /* +0x00 */ u8 pad_0x00[0x3C];

@@ -25,7 +25,7 @@
  *    declares `count`, `table`, `j`, `base`, `args`, `str`, `cursor`, `arg`.
  * RESIDUALS. `OSExecPackArgsWide`: `str` and the `arg` walker take r26/r25 where retail has r25/r26 (99.43, colouring
  *    only); declaration order, a per-branch or hoisted `str` and a `for` walker leave it or score lower.  The .sbss word
- *    0x80795334 is `OSExecDataOffset` here and `lbl_80795334` in the map (rename filed).  Flip: not READY (the rows above;
+ *    0x80795334 is `OSExecDataOffset`.  Flip: not READY (the rows above;
  *    .data/.sdata/.sbss contents equal, only tail padding differs).
  * SHAPES. `OSExecJump` flushes the instruction cache and branches with inline asm, under a scoped `#pragma scheduling off`
  *    (the target keeps the epilogue's `lwz r31` ahead of `lwz r0`); the empty `(void)0` bodies keep the target's branch

@@ -1,5 +1,5 @@
 /* g3d/g3d_camera.h - the declarations `g3d/g3d_camera.cpp` owns: camera_world_to_screen projects the world position `pVec`
- *   through the camera handle `pSelf` (what fn_80082BCC returns) into the screen-space `pOut`; `extern "C"` keeps the
+ *   through the camera handle `pSelf` (what scn_root_get_current_camera returns) into the screen-space `pOut`; `extern "C"` keeps the
  *   map's stem. */
 #ifndef MHTRI_G3D_G3D_CAMERA_H
 #define MHTRI_G3D_G3D_CAMERA_H

@@ -1,5 +1,5 @@
 /* Declarations `enemy/em016_prog.cpp` owns from its aim/action group (0x80191598..), which `enemy/em018_prog.cpp`'s
- * `fn_8019D8B8` and `fn_8019D9BC` call.
+ * `em018_action_mode_ck` and `em018_area_point_init` call.
  */
 #ifndef MHTRI_ENEMY_FN_80191598_H
 #define MHTRI_ENEMY_FN_80191598_H

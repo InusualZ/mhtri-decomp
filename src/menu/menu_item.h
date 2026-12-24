@@ -248,12 +248,12 @@ extern ItemSpeciesRecord lbl_805DBFB8[]; /* .data:0x805DBFB8 - 132 x 0x0C B */
 /* This unit's own entry points, in address order, and the callees its written bodies call.
  *
  * The callees split three ways by whose header can supply a declaration (rule 2):
- *   * `Pl/pl_act.cpp` (`fn_8027EB18`, `pl_alive_act_ck`), `pad_connect.cpp` (`screen_split_mode_ck`) and
+ *   * `Pl/pl_act.cpp` (`item_kind_name_get`, `pl_alive_act_ck`), `pad_connect.cpp` (`screen_split_mode_ck`) and
  *     `fn_80040598.cpp` (`kbd_close_call`) have no header that declares these, so the shapes here are this unit's
  *     call sites'; `mh3_pad.h` cannot be included here because it and `ef.h` (which `pl.h` pulls in) collide.
  *   * `GameMode_ck` keeps its owner's (`ef/fn_800CDB2C.h`) `u8` spelling: a `u32` view is `(10505) illegal
  *     overloading` beside the owner's header.
- *   * the rest (`fn_802FBA60`, `fn_8031A638`, `ainpc_entry_kill_kind`, `ainpc_page_state_init`,
+ *   * the rest (`lb_unlock_cond5_on_ck`, `menu_slot_items_return`, `ainpc_entry_kill_kind`, `ainpc_page_state_init`,
  *     `ainpc_page_hold_clear`, `game_ready_ck`) are declared in their call sites' shapes; the page callees the menu
  *     work dispatches to come from their leaf headers, included by `menu/menu_item.cpp`.
  *

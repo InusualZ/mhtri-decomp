@@ -118,7 +118,7 @@ questions the retail object cannot:
   `get_function_by_address` names a whole contiguous unit in a single call. In the `RSO/runtime` unit that
   yielded `RSONotifyPreRSOLink`/`RSONotifyPostRSOLink`/`RSONotifyModuleLoaded`/`RSONotifyModuleUnloaded`
   (the four 4-byte thunks), `LocateObject` (`fn_804D9B4C`), `RSOUnLink` (`fn_804DA6C8`), `FindExportIndex`
-  (`fn_804DA834`), `RSORelocate` (`fn_804DAA24`) and `RSORelocateSmallDataSection` (`fn_804DABF0`) - which
+  (`FindExportIndex`), `RSORelocate` (`fn_804DAA24`) and `RSORelocateSmallDataSection` (`fn_804DABF0`) - which
   also identified what the unit *is* (the RSO linker), so the source could be written with real parameter
   types from the start.
 * **Parameter and return types** (`get_function_signature`): e.g. `RSOLink(RSOModule*, RSOModule*, ...)`

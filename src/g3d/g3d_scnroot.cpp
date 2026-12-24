@@ -4,11 +4,11 @@
  * RANGE. .text 0x800827E4-0x80084630 (49 functions); extab 0x800088F4-0x80008AFC, extabindex 0x800212C4-0x800214BC,
  *   .rodata 0x8056F6D0-0x8056F6E0 (the "ScnRoot" name record), .data 0x8058F530-0x8058F750 (opens on
  *   "g3d_scnroot.cpp"), .sdata 0x80791228-0x80791238, .sdata2 0x80795E68-0x80795E70.  The right edge is where
- *   `g3d/g3d_state.cpp` opens: fn_80084630 is the first function citing "g3d_state.cpp"; the four functions
+ *   `g3d/g3d_state.cpp` opens: g3d_tex_proj_env is the first function citing "g3d_state.cpp"; the four functions
  *   0x8008452C-0x80084630 are the class's run-time type members (the vtable in this unit's `.data` names three of
  *   them).
  * NAMES. math_f32_to_u16 is a GUESS; os_f32_to_u16_store is a GUESS; os_f32_to_u16_cast is a GUESS;
- *   vec3_ctor_return is a GUESS; scn_root_calc_world is a GUESS; scn_root_calc_material is a GUESS;
+ *   __ct__Q34nw4r4math5PLANEFv is a GUESS; scn_root_calc_world is a GUESS; scn_root_calc_material is a GUESS;
  *   scn_root_apply_anm_scn is a GUESS (nw4r's CalcAnmScn: the three ref-number slots, then the light setting, the
  *   fogs and the cameras the scene animation drives).
  *   The ScnRoot members (Construct, G3dProc, SetGlbSettings, the destructor, GetTypeObj, GetTypeName, IsDerivedFrom,
@@ -42,8 +42,8 @@
  *   The camera records and the light setting are members with constructors (the compiler builds the camera array
  *   first, then the light setting, and records the light setting's destructor in the constructor's and the
  *   destructor's unwind actions); the constructor and destructor compile under `dont_inline`.  The math types'
- *   empty constructors, VEC2_ctor and G3dObj's operator delete are visible inline bodies so their calls get no
- *   unwind range (their weak copies other than VEC2_ctor are dropped by the link).  `#pragma peephole off` comes
+ *   empty constructors, __ct__Q34nw4r4math4VEC2Fv and G3dObj's operator delete are visible inline bodies so their calls get no
+ *   unwind range (their weak copies other than __ct__Q34nw4r4math4VEC2Fv are dropped by the link).  `#pragma peephole off` comes
  *   before the includes so the LightSetting destructor's kept copy keeps `extsh` + `cmpwi`.
  */
 
@@ -55,13 +55,13 @@
 #include "g3d/g3d_anmscn.h" /* placement delete */
 #include "g3d/light_obj_is_enable.h" /* fog_is_valid / fog_ptr / g3d_min_u32, owned by g3d/g3d_anmscn.cpp (rule 2) */
 #include "g3d/g3d_fog.h" /* fog_ctor / fog_init, nw4r::g3d::Fog (rule 2) */
-#include "g3d/g3d_light.h" /* light_setting_ctor (rule 2) */
+#include "g3d/g3d_light.h" /* __ct__Q34nw4r3g3d12LightSettingFPQ34nw4r3g3d8LightObjPQ34nw4r3g3d11AmbLightObjUlPQ34nw4r3g3d12LightSetDataUl (rule 2) */
 #include "g3d/g3d_scninline.h" /* the scene inline copies, placement new (rule 2) */
 #include "g3d/g3d_scnobj.h"  /* nw4r::g3d::ScnGroup, owned by g3d/g3d_scnobj.cpp (rule 2) */
 #include "g3d/g3d_scnroot.h" /* the full ScnRoot class (after g3d_scnobj.h) */
-#include "g3d/g3d_scnmdlsmpl.h" /* AABB_ctor (rule 2) */
+#include "g3d/g3d_scnmdlsmpl.h" /* __ct__Q34nw4r4math4AABBFv (rule 2) */
 #include "g3d/g3d_calcworld.h" /* camera_ctor (rule 2) */
-#include "g3d/g3d_camera.h"    /* camera_init, MTX44_ctor, the camera accessors (rule 2) */
+#include "g3d/g3d_camera.h"    /* camera_init, __ct__Q34nw4r4math5MTX44Fv, the camera accessors (rule 2) */
 #include "g3d/g3d_camera_types.h" /* nw4r::g3d::Camera, AnmScn::GetCamera's by-value handle (rule 1) */
 #include "g3d/g3d_state.h"     /* the light, camera and fog setters (rule 2) */
 #include "fn_8004CAD8/mtx.h"   /* MTX34::MTX34() (rule 2) */

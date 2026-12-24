@@ -4,7 +4,7 @@
  * RANGE. .text 0x8006946C-0x800697D4; extab 0x80007BB4-0x80007BEC, extabindex 0x8002004C-0x800200A0, .rodata
  *   0x8056F598-0x8056F5A8, .data 0x8058CC40-0x8058CD40, .sdata 0x80791188-0x80791190.  The TU is `g3d_anmshp.cpp`:
  *   its one-copy `__FILE__` string (0x8058CC40) is cited by anm_obj_shp_test_existence; the previous TU's (`g3d_anmscn.cpp`,
- *   0x8058C288) last by fn_80068FC4, the next TU's (`g3d_anmtexpat.cpp`, 0x8058CD40) first by
+ *   0x8058C288) last by UpdateCache__Q34nw4r3g3d9AnmScnResFv, the next TU's (`g3d_anmtexpat.cpp`, 0x8058CD40) first by
  *   AnmObjTexPat::TestExistence (0x800697D4).  The "AnmObjShp" record (0x8056F598) is read by
  *   AnmObjShp::GetTypeObjStatic, the last function of the range.
  * FLAGS. `cflags_g3d` (docs/g3d.md).
@@ -13,7 +13,7 @@
  *   (playbook 48).  The cross-unit declarations are `g3d/g3d_anmshp.h`.
  *   anm_obj_shp_test_existence is AnmObjShp::TestExistence (the "int(vtxId)" assert), kept as a C function because
  *   `g3d/g3d_calcvtx.cpp` calls it that way.  anm_shp_res_reader is a GUESS (the
- *   stripped reader below).  anm_typename_AnmObjShp follows the `anm_typename_*` records (map row lbl_8056F598).
+ *   stripped reader below).  anm_typename_AnmObjShp follows the `anm_typename_*` records (0x8056F598).
  * RESIDUALS. none (flipcheck READY; a trial flip links main.dol unchanged).  anm_shp_res_reader is extra in the
  *   object and the linker strips it.
  * SHAPES. `#pragma peephole off` (playbook idea 106) and `#pragma pool_data off`.  The data is the unit's own:

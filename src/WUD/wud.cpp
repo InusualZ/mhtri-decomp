@@ -83,7 +83,7 @@
  *   it in the compare tree (`WUDiClearFiber` case 7).  Declaration order is a colouring input: the list moves declare `u32 level;`
  *   first and assign it after the declarations, and `WUDiAddDevice` declares `device` before the interrupt level.  The patch
  *   address and length are accumulated in a four-pass byte loop (`__wudAppendRuntimePatch`, after
- *   github.com/robojumper/sdk_2009-12-11 (no licence; owner approved 2026-12-23) 19e2ec48d61a `source/wpad/WUD.c`); the link key busy test keeps a `busy`
+ *   github.com/robojumper/sdk_2009-12-11 (no licence; owner-approved) 19e2ec48d61a `source/wpad/WUD.c`); the link key busy test keeps a `busy`
  *   local assigned on both arms (`wudIsLinkKeyBusy`).  Under `global_optimizer off` (`WUDiSyncFiber`): a block-scope local
  *   makes the function keep a frame pointer, so every local is at function scope; a value the target joins (`li; b join;
  *   stb`) is a named local assigned on both arms, never `?:` or two stores; the call-free cases use `state` and `duration`
@@ -110,7 +110,7 @@
  * SHAPES.    `RemovePatchCallback` and `WUDiPatchWriteCallback` share the inline `wudWritePatch` (name is a GUESS; a
  *            `u8` length from a `?:`, the address written by a four-pass shift loop).  It, `WUDiPatchWriteCallback`'s record
  *            count (a `?:`) and the `wudClearDevInfos` inline follow
- *            robojumper/sdk_2009-12-11 19e2ec48d61a source/wpad/WUD.c (no licence, owner-approved 2026-12-23).
+ *            robojumper/sdk_2009-12-11 19e2ec48d61a source/wpad/WUD.c (no licence, owner-approved).
  */
 
 #include "types.h"
@@ -1837,7 +1837,7 @@ void WUDiShutdownAlarmHandler(OSAlarm* alarm, OSContext* context)
 #pragma push
 #pragma opt_strength_reduction off
 /* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WUD.c __wudClearDevInfos (no licence;
- * owner-approved 2026-12-23). */
+ * owner-approved). */
 static inline void wudClearDevInfos()
 {
     WUDCB* cb = &wudCB;
@@ -2304,7 +2304,7 @@ void WUDiPatchRecordCallback(s32 result)
 
 /* Sends the next 0xFB bytes (at most) of the patch code to the controller's RAM. */
 /* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WUD.c __wudWritePatch (no licence;
- * owner-approved 2026-12-23). */
+ * owner-approved). */
 static inline void wudWritePatch(void)
 {
     u8 command[4 + 0xFB];
@@ -2354,7 +2354,7 @@ void WUDiPatchWriteCallback(s32 result)
 
 /* Starts the patch code download after the controller acknowledged the patch removal. */
 /* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WUD.c __wudRemovePatchCallback (no
- * licence; owner-approved 2026-12-23). */
+ * licence; owner-approved). */
 void RemovePatchCallback(s32 result)
 {
 

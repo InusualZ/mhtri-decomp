@@ -2,7 +2,7 @@
  * `fn_80056F24.cpp` - the game-root screen fade / filter / glare band.
  *
  * RANGE. `.text` 0x80056F24..0x80059550 (59 symbols), `extab` 0x80007218..0x800072D0, `extabindex`
- *   0x8001F494..0x8001F5A8, `.ctors` 0x8056F2CC..0x8056F2D0 (the `game_draw_sinit` static-init word), `.data`
+ *   0x8001F494..0x8001F5A8, `.ctors` 0x8056F2CC..0x8056F2D0 (the `__sinit_\fn_80056F24_cpp` static-init word), `.data`
  *   0x8058B178..0x8058B220 (the fade step table), `.bss` 0x8066AC88..0x8066AE48 (the fade slots and the draw
  *   state block), `.sdata2` 0x80795C48..0x80795CA0.
  * RANGE. Several TUs, not one: the out-of-line GX inline family (`GXEnd`, `GXTexCoord2f32`, `GXColor4u8`,
@@ -19,8 +19,8 @@
  *   screen_capture_draw, screen_copy_tex_capture, screen_fade_draw, fade_work, fade_step_table and the
  *   `.sdata2` pool names (glare_/panel_/fade_/screen_ + value); filter_panel_init, filter_panel_reset,
  *   fade_work_clear, fade_color_get, screen_size_get, capture_size_get, game_draw_init,
- *   screen_fade_alpha_update, draw_sprite_tick, screen_fade_start, screen_fade_ease, game_draw_sinit,
- *   game_draw_state_ctor, draw_sprite_slot_ctor; the GX inline copies `<glare|panel|screen>_gx_<SDK inline>`.
+ *   screen_fade_alpha_update, draw_sprite_tick, screen_fade_start, screen_fade_ease, __sinit_\fn_80056F24_cpp,
+ *   __ct__13GameDrawStateFv, __ct__14DrawSpriteSlotFv; the GX inline copies `<glare|panel|screen>_gx_<SDK inline>`.
  * FLAGS. `cflags_main`; `#pragma peephole off` for the whole TU (the FIFO writers keep `clrlwi`/`extsh`).
  * FLAGS. filter_panel_draw takes a scoped `#pragma opt_lifetimes off`.
  * RESIDUALS. The `.sdata2` pool is read through `extern` declarations of the map's rows, so the object emits
@@ -55,7 +55,7 @@
 #include "Runtime.PPCEABI.H/memset.h"
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "main.h"    /* _MH_VEC2 / get_ScreenSize / fn_8004030C (rule 2) */
+#include "main.h"    /* _MH_VEC2 / get_ScreenSize / screen_size_float_get (rule 2) */
 #include "copyVec2.h"
 #include "MTX/mtx.h"
 #include "MTX/mtx44.h"
@@ -516,7 +516,7 @@ extern "C" void glare_filter_capture(GlareFilter* glare) {
  * Glare-filter setters.
  * ------------------------------------------------------------------------------------------------- */
 
-/* `light_mode_set`: the glare blend factors, the halving count and the luminance shift. */
+/* The glare blend factors, the halving count and the luminance shift. */
 extern "C" void light_mode_set(u8 arg0, u8 arg1, u8 arg2) {
     GameDrawState* s = &lbl_8066ACF8;
     if (arg0 == 0) {
@@ -538,7 +538,7 @@ extern "C" void light_mode_set(u8 arg0, u8 arg1, u8 arg2) {
     s->glare.shift = 2;
 }
 
-/* `light_mode_rgb_set`: the glare colour. */
+/* The glare colour. */
 extern "C" void light_mode_rgb_set(u8 r, u8 g, u8 b) {
     lbl_8066ACF8.glare.color_r = r;
     lbl_8066ACF8.glare.color_g = g;
@@ -754,7 +754,7 @@ extern "C" void filter_panel_lower_set(s32 start, s32 count, u32* colors, f32 sc
  * The fade slots.
  * ------------------------------------------------------------------------------------------------- */
 
-/* `fn_80058008`/`filter_panel_flag_clear`: the panel enable flag. */
+/* The panel enable flag: set and clear. */
 extern "C" void filter_panel_on(void) {
     lbl_8066ACF8.panel.enable = 1;
 }
@@ -799,7 +799,7 @@ void fade_set(s32 slot, s32 tableIndex) {
 }
 #pragma pop
 
-/* `fade_reset(slot)`: clear the six fields of one slot. */
+/* Clear the six fields of one slot. */
 void fade_reset(s32 slot) {
     fade_work.color[slot] = 0;
     fade_work.ticks[slot] = 0;
@@ -809,7 +809,7 @@ void fade_reset(s32 slot) {
     fade_work.step[slot] = 0;
 }
 
-/* `fade_done_ck`: idle test for a slot. */
+/* Idle test for a slot. */
 extern "C" u32 fade_done_ck(u8 slot) {
     return fade_work.state[slot] == 0;
 }
@@ -857,7 +857,7 @@ extern "C" void fade_update(void) {
     }
 }
 
-/* `fade_color_get`: the slot's packed ARGB colour. */
+/* The slot's packed ARGB colour. */
 extern "C" u32 fade_color_get(s32 slot) {
     return fade_work.color[slot];
 }
@@ -950,7 +950,7 @@ void fade_draw_lower(void) {
  * The filter/glare dispatch helpers.
  * ------------------------------------------------------------------------------------------------- */
 
-/* `filter_reset`: re-run the glare teardown and the panel reset. */
+/* Re-run the glare teardown and the panel reset. */
 void filter_reset(void) {
     draw_sprite_reset();
     glare_filter_off();
@@ -966,7 +966,7 @@ extern "C" void capture_size_get(_MH_VEC2* dst) {
     copyVec2(&dst->x, &lbl_8066ACF8.capture_size.x);
 }
 
-/* `game_draw_init`: initialise the whole draw/filter state block `lbl_8066ACF8` - the capture-buffer pair,
+/* Initialise the whole draw/filter state block `lbl_8066ACF8` - the capture-buffer pair,
  * the three layers and their callbacks. */
 extern "C" void game_draw_init(void) {
     GameDrawState* s = &lbl_8066ACF8;
@@ -997,7 +997,7 @@ extern "C" void game_draw_init(void) {
     s->field_0x148 = screen_f32_0_6;
 }
 
-/* `setFilterPrio`: store the priority (`screen_fade_draw` reads it back) and swap the glare and panel
+/* Store the priority (`screen_fade_draw` reads it back) and swap the glare and panel
  * layers in the draw order around it. */
 void setFilterPrio(u8 prio) {
     lbl_8066ACF8.filter_prio = prio;
@@ -1134,7 +1134,7 @@ extern "C" void screen_gx_set_tex_coord_gen(u32 a, u32 b, u32 c, u32 d) {
     GXSetTexCoordGen2(a, b, c, d, 0, 0x7D);
 }
 
-/* `system_copy_filter_request`/`system_copy_filter_arm`/`system_copy_filter_clear`: the copy-filter handshake with the system block. */
+/* The copy-filter handshake with the system block: request, arm and clear. */
 extern "C" void system_copy_filter_request(void) {
     if (system_w.field_0x868 != 1) {
         system_w.field_0x868 = 1;
@@ -1272,7 +1272,7 @@ extern "C" void screen_fade_draw(GameDrawState* s) {
  * The eased screen-fade alpha.
  * ------------------------------------------------------------------------------------------------- */
 
-/* `screen_fade_alpha_update`: advance the eased alpha for an active fade, or finish it when the value is spent. */
+/* Advance the eased alpha for an active fade, or finish it when the value is spent. */
 extern "C" void screen_fade_alpha_update(GameDrawState* s) {
     if (s->fade_phase >= 2) {
         if (s->fade_value <= screen_f32_zero) {
@@ -1283,12 +1283,12 @@ extern "C" void screen_fade_alpha_update(GameDrawState* s) {
     }
 }
 
-/* `math_sin_deg`: the sine ease, `SinFIdx(0.7111111f * x)` (the owner namespace, rule 9). */
+/* The sine ease, `SinFIdx(0.7111111f * x)` (the owner namespace, rule 9). */
 extern "C" f32 math_sin_deg(f32 x) {
     return nw4r::math::SinFIdx(screen_f32_deg_to_idx * x);
 }
 
-/* `draw_sprite_tick`: tick the sprite slot at +0x3C while its owner says it is not finished. */
+/* Tick the sprite slot at +0x3C while its owner says it is not finished. */
 extern "C" void draw_sprite_tick(GameDrawState* s) {
     DrawSpriteSlot* slot = &s->sprite_0x3C;
     if (draw_sprite_track(slot) != 1) {
@@ -1340,7 +1340,7 @@ void layout_overlay_draw(void) {
     GXSetNumIndStages(0);
 }
 
-/* `screen_fade_start`: start (arg 0..2) or restart the screen fade.  A fade that is already easing (phase 1
+/* Start (arg 0..2) or restart the screen fade.  A fade that is already easing (phase 1
  * or 2), or a finished phase-3 fade still above its floor, is left alone. */
 extern "C" void screen_fade_start(s32 arg0) {
     GameDrawState* s = &lbl_8066ACF8;
@@ -1372,7 +1372,7 @@ extern "C" void screen_fade_start(s32 arg0) {
     s->fade_color.r = 0xFF;
 }
 
-/* `screen_fade_ease`: ease the fade value down by the phase's step until it reaches the floor. */
+/* Ease the fade value down by the phase's step until it reaches the floor. */
 extern "C" void screen_fade_ease(void) {
     GameDrawState* s = &lbl_8066ACF8;
     switch (s->fade_phase) {

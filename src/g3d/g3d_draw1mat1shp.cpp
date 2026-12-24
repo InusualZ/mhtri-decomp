@@ -14,7 +14,7 @@
  *   around Draw1Mat1ShpDirectly (retail keeps `fmuls` + `fadds` for the fur colour blends).
  * NAMES. nw4r's where the map, the asserts or the SDK carry them (Draw1Mat1ShpDirectly, Draw1Mat1ShpSwap's
  *   vtx*Table fields, GDWrite_u8/u16/u32, GDSetCullMode).  GUESS: SetupMaterial (0x800761BC),
- *   g3d_ind_mtx_op_ctor (0x8007663C), g3d_gd_set_chan_mat_color (XF 0x100C plus the channel), GDWriteXFCmd,
+ *   __ct__11G3dIndMtxOpFv (0x8007663C), g3d_gd_set_chan_mat_color (XF 0x100C plus the channel), GDWriteXFCmd,
  *   ResVtxFurPos::GetNumLayer (0x800774A4), ResMatFurData's alphaPowExp/colorPowExp.
  * RESIDUALS. Draw1Mat1ShpDirectly: the parameters' registers (r22.. for retail's r26..) and the by-value
  *   temporaries' stack slots (8 bytes lower): retail's fur position handle is a temporary copied by the copy

@@ -17,7 +17,7 @@ divergence reading is the same pairing (`pair`).
 python tools/objdiff/fnasm.py -u Network/NetworkResolverWii __ct__18NetworkResolverWiiFv   # both sides
 python tools/objdiff/fnasm.py 0x803CB420                    # an address: the map names the symbol, splits.txt the unit
 python tools/objdiff/fnasm.py putOnSendPool --side target   # a name with no -u: the unit comes from its address
-python tools/objdiff/fnasm.py -u main/mh3_pad fn_800417F0 --raw   # the raw instruction bytes too
+python tools/objdiff/fnasm.py -u main/mh3_pad tsk_start --raw   # the raw instruction bytes too
 python tools/objdiff/fnasm.py --object a.o [--object b.o] f     # arbitrary objects (first = target, second = ours)
 python tools/objdiff/fnasm.py ... --json
 ```

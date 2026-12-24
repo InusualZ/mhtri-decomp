@@ -17,7 +17,7 @@
  *   comparison getters `*_compare` (bit 0 shown, bits 1/2 better/worse than the worn piece, bits 3/4 skill-raised or
  *   -lowered), `equip_variant_resolve*`, `skill_table_*`, `ammo_*`, `gun_*`, the data tables (`weapon_class_attack_mult`,
  *   `ammo_grid_*`, `gun_*_recoil_*`, `status_*_icon`, `sword_color_table`, `sharpness_colors`, `equip_panel_row_layout`)
- *   and the `StatusScreenWork` fields.  Callees named through the registry (lane menu-infomation) are declared in
+ *   and the `StatusScreenWork` fields.  Callees named through the registry are declared in
  *   their owners' headers (`Pl/fn_8027D684.h`, `Pl/fn_80273B14.h`, `Pl/pl_act_step_data.h`, `hud/layout.h`,
  *   `menu/menu_item.h`, `menu/menu_row.h`, `draw_shape.h`) or in the leaf headers `Pl/pl_status_sheet_get.h`,
  *   `hud/draw_font_align.h` and `userdata_hunter_rank_info_get.h`.  Ten `Pl/fn_80273B14.h` getters are called
@@ -306,7 +306,7 @@ void info_gun_parts_draw(u16 id, _EQUIP* frame, _EQUIP* barrel, _EQUIP* stock);
  * and `pl_item_add` in `Pl/pl_skill.h`; `menu_slot_entry_b_select` and `get_menu_lsp_tbl` in `menu/menu_item.h`;
  * `GameMode_ck` in `ef/fn_800CDB2C.h`; `put_lsp_anchor_offset` in the leaf header `hud/put_lsp_anchor_offset.h`;
  * `get_str_tbl` in `unsplit/menu.h`).
- * The two below cannot: `fn_8031AE38`/`menu_sel_cursor_init` are owned by `menu/fn_8031A6C0.cpp`, whose header
+ * The two below cannot: `menu_equip_entries_update`/`menu_sel_cursor_init` are owned by `menu/fn_8031A6C0.cpp`, whose header
  * declares neither and `unsplit/menu.h` may not.  Declared here as this unit's view. */
 void menu_equip_entries_update(MenuSlot* self);
 void menu_sel_cursor_init(void* cursor, s32 kind, MenuSlot* owner);

@@ -12,7 +12,7 @@
  *   GUESS: `CalcLife` (0x800A9FB0): nw4r's per-instance life helper, from what it returns.
  * RESIDUALS. none: both rows are byte-identical, `.data`/`.sdata2`/extab/extabindex match the claim (flipcheck READY,
  *   trial flip keeps `main.dol: OK`).
- * NAMES. GUESS: `ef_emitterform_life_max` (0x80796058, map `lbl_80796058`): `CalcLife`'s upper clamp, 65535.0f.
+ * NAMES. GUESS: `ef_emitterform_life_max` (0x80796058): `CalcLife`'s upper clamp, 65535.0f.
  * SHAPES. The five stages of `CalcVelocity` are in retail's evaluation order.  The second axis-angle matrix is a
  *   full `Mtx34` (retail's 0x120 frame), and the spread's `z` term and the axis-angle adds keep retail's operand order.
  * SHAPES. The first two weight tests read the field through a named local assigned inside the condition
@@ -27,7 +27,7 @@
 #include "types.h"
 #include "ef.h"
 #include "ef/ef_emform.h" /* nw4r::ef::EmitterForm, the owner of these two members */
-#include "g3d/g3d_calcview.h" /* fn_800710BC (rule 2) */
+#include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
 #include "fn_8004CAD8/mtx.h" /* the symbols deleted above (rule 2) */
 
 /* nw4r::math helpers of `ef/ef_util.cpp` and `fn_8004CAD8.cpp`; retail's relocations carry their plain

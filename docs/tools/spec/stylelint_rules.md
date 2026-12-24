@@ -81,7 +81,7 @@ None: modules. The CLI is `stylelint.py`'s (`cli.main`), spec `stylelint.md`.
   (`Judgement.re_owned`). A range the batch dropped (owned -> unsplit) or claimed (unsplit -> owned) changes what the
   finding asks for and stays an addition; a declaration the file did not carry before is still added. Replay
   (2026-10-06): the font recut 7e9ddd8c3 with its three consumers that declare re-owned symbols touched
-  (`g3d/fn_80063888.cpp`, `g3d/g3d_resanm.c`, `menu/menu_item_page.h`), `--diff 7e9ddd8c3~1`: +5 rule 2 before, 0 after
+  (`g3d/g3d_anmchr.cpp`, `g3d/g3d_resanm.c`, `menu/menu_item_page.h`), `--diff 7e9ddd8c3~1`: +5 rule 2 before, 0 after
   with 5 credited re-owns; the landed diff itself (those files untouched) reads 0 either way, 36 moves credited.
 * **Rule 13's mangling estimate is `lib.names`.** It was `import mangle`, which resolved only while `tools/units/` was on
   `sys.path` (a script in that directory); a caller from anywhere else (a `tools/tests/` module, `python -m`) silently got

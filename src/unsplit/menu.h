@@ -34,7 +34,7 @@ void setCockpitTransferMode(u8, s8);               /* 0x802E0468 */
  * registered `src/lobby/lb_quest_screen.cpp` over them (docs/plan.md 6.5 rule 2); this include
  * re-exports them for the units that already take this header. */
 #include "lobby/lb_quest_screen.h"
-/* `fn_803BECA0` (0x803BECA0) and `get_arena_cfg` (0x803BEBF0) are no longer declared here: the
+/* `get_cfg` (0x803BECA0) and `get_arena_cfg` (0x803BEBF0) are no longer declared here: the
  * range that defines them, `src/menu/get_pop_dat_ptr.cpp`, owns them and publishes both in
  * `menu/get_pop_dat_ptr.h`, which this header includes below (rule 2). */
 
@@ -82,7 +82,7 @@ void drawshape_exec(void);
  * which `menu/get_pop_dat_ptr.h` includes below, defines it. */
 
 /* `pop_dat_ptrs` (.bss 0x806D2AF8) and `demo_work` (.bss 0x806D2B20) are defined by `menu/get_pop_dat_ptr.cpp` and
- * `lobby/lb_server_sel_trans.cpp`, which own those addresses since the phase 4 recut. */
+ * `lobby/lb_server_sel_trans.cpp`, which own those addresses. */
 
 /* `get_option_cfg`, `get_arena_cfg`, `get_cfg` and `event_demo_ck` are this band's own - their
  * declarations come from the owner's header (rule 2). */

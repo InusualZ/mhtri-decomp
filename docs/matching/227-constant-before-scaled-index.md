@@ -27,6 +27,8 @@ evaluators: `ef_anim_curve_u8` 99.01 -> 99.17, `ef_anim_curve_f32` 99.20 -> 99.3
 99.54. A named temporary (`const u8* rnd = random + r * rstride; range = (T*)(rnd + 4);`) changes nothing (it is
 copy-propagated).
 
+**More cases.** `hbmPanelLayoutLines` 99.94 -> 100 %: `(s32)(start + (visible + 1)) <= line` gives retail's `add r6`, `start + 1 + visible` gives `add r5`. `pushTransferRecord` 98.71 -> 100 %: `memcpy(&queue[*queued + 2], ...)` for `*queued + queue + 2` undid a rotation of three saved registers.
+
 **Example.**
 
 ```

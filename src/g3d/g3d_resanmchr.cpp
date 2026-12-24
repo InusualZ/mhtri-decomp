@@ -24,8 +24,8 @@
 #include "types.h"
 #include "nw4r/g3d/res_common.h" /* IS_VALID_PTR (rule 1) */
 #include "g3d/g3d_calcview.h" /* mtx34_copy_ps (rule 2) */
-#include "g3d/g3d_scnroot.h" /* fn_80082F18 (rule 2) */
-#include "g3d/g3d_anmchr.h"      /* math_reciprocal, ResAnmChr, fn_800628C8 (rule 2) */
+#include "g3d/g3d_scnroot.h" /* math_f32_to_u16 (rule 2) */
+#include "g3d/g3d_anmchr.h"      /* math_reciprocal, ResAnmChr, res_anm_chr_ofs_to_dic (rule 2) */
 #include "g3d/g3d_rescommon.h"   /* nw4r::g3d::ResDic (rule 2) */
 #include "g3d/g3d_anmobj.h"      /* f32_select_nonneg (rule 2) */
 #include "fn_8004CAD8.h"         /* anim_tick_angle, mtx34_identity, sqrt_f32 (rule 2) */

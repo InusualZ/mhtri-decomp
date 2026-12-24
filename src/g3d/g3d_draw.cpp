@@ -16,14 +16,14 @@
  *   (0x8007868C), DrawByteCodeReplacement (0x80078A9C), DrawMdlZ (0x80078E7C), DrawMdlZReplacement (0x80079018),
  *   GatherMdlZ (0x800791D8), CompareMdlZXlu/CompareMdlZOpa (0x80079F14/0x80079F78), the light-object tests
  *   light_obj_is_specular_light/light_obj_is_point_light/light_obj_is_directional (0x80077D4C/0x80077D64/
- *   0x80077DD8), vec3_negate (0x80077DBC),
+ *   0x80077DD8), __mi__Q34nw4r4math4VEC3CFv (0x80077DBC),
  *   mtx34_set (0x80077DF0, MTX34's twelve-float constructor), g3d_draw_res_mdl_directly (0x800793A4, nw4r's
  *   DrawResMdlDirectly; its consumers call the C name) and DrawResMdlReplacement's field names.  fn_80078904
  *   (ResNode::IsVisible) keeps its stem because `g3d/g3d_scnmdl.cpp` calls it by that name (g3d-draw#14).  ResMdl's
  *   copy constructor (0x80077E34) and ResCommon<ResMdlData>'s (0x80077E64) are members, named by their manglings.
  * RESIDUALS. sort: the first/last/i registers differ (r27/r28/r29
  *   for retail's r28/r29/r26); sort and __sort recompute the /12 reciprocal once more than retail (one `subi`).  The handle assignments call this TU's own copies where retail calls other units' (res_node_assign,
- *   res_mat_misc_copy_ctor): relocation names only.  The ResCommon<T>::operator= instances come out at the end of
+ *   __ct__Q34nw4r3g3d10ResMatMiscFRCQ34nw4r3g3d10ResMatMisc): relocation names only.  The ResCommon<T>::operator= instances come out at the end of
  *   the object (retail: after each class's operator=).  Data: the literals are emitted but not yet in retail's
  *   order, and the inline copies' strings are merged; flipcheck is not ready.  STOPGAPs: g3d-draw#1, #3, #9.
  * SHAPES. The node lookup binds the model info result by const reference. Its temporary is at sp+0x1C,
@@ -55,7 +55,7 @@
 #include "g3d/g3d_gpu.h"           /* Mat33 (rule 1) */
 #include "g3d/g3d_pointer_assert.h"
 #include "g3d/g3d_light.h"         /* light_obj_get_light_pos / light_obj_get_light_dir (rule 2) */
-#include "g3d/g3d_draw1mat1shp.h"  /* Draw1Mat1ShpDirectly, Draw1Mat1ShpSwap, res_mat_misc_copy_ctor (rule 2) */
+#include "g3d/g3d_draw1mat1shp.h"  /* Draw1Mat1ShpDirectly, Draw1Mat1ShpSwap, __ct__Q34nw4r3g3d10ResMatMiscFRCQ34nw4r3g3d10ResMatMisc (rule 2) */
 #include "g3d/g3d_draw.h"
 #include "OS/PPCArch.h"            /* PPCSync (rule 2) */
 #include "nw4r/db_assert.h"        /* nw4r::db::Panic (rule 2) */

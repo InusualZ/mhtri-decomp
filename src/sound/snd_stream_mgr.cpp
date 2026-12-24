@@ -13,8 +13,7 @@
  * NAMES. GUESS (from the bodies, the AX/DVD/MIX calls and the callers), every name in the unit: the manager streams
  *   ADPCM/PCM files from the disc into a buffer split in thirds (`DVDReadAsyncPrio`, `stream_read_*_cb`), plays them
  *   through one or two AX voices, and runs the commands of three stream banks (`StreamRelocSet`: format, group,
- *   command and track tables plus a path list). The callees of other units carry registry names (lane
- *   sound-stream-mgr); the record type names (`StreamVoice`, `StreamCmd`, `StreamTrack`, ...) are GUESSes, and so are
+ *   command and track tables plus a path list). The callees of other units carry registry names; the record type names (`StreamVoice`, `StreamCmd`, `StreamTrack`, ...) are GUESSes, and so are
  *   the classes behind the manglings: `StreamBank` (the manager's three records: constructor, destructor),
  *   `StreamRelocSet` (its destructor-less base, copy constructor) and `StreamRelocState` (copy constructor). The
  *   evidence for the shape: retail's extab names the bank destructor for the manager's member array and for

@@ -44,11 +44,11 @@ neighbourhood), so re-measure the whole function, not just the two instructions.
 
 * `auto/80073398_fn_80073398` - #pragma fp_contract off (file-scoped) - fn_80075940: 87.42 -> 93.47; unit 72.0 -> 73.14
 * `auto/800898B0_fn_800898B0` - file scope - fn_80089B88 79.12 -> 100.0 (MWCC fused four fmuls+fadds pairs; retail has none)
-* `auto/800C9DD0_fn_800C9DD0` - fn_800C9DD0: 99.94403 % (unchanged - temporaries reproduce the same unfused pairs); the natural expressions become usable
+* `auto/800C9DD0_fn_800C9DD0` - fn_800C9DD0 (now `ef_cube_emit__FPQ34nw4r2ef15EmitterFormCubePQ34nw4r4math4VEC3PQ34nw4r4math4VEC3P6EfWorkP15ParticleManagerUsfPCQ34nw4r4math5MTX34`): 99.94403 % (unchanged - temporaries reproduce the same unfused pairs); the natural expressions become usable
 * `auto/800CB948_fn_800CB948` - 4 `fmadds`/`fmsubs` -> retail's separate `fmuls`+`fadds`/`fsubs`; no other function moves
-* `auto/800CC5B0_fn_800CC5B0` - fn_800CC5B0: 84.92 -> 85.92 %
+* `auto/800CC5B0_fn_800CC5B0` - fn_800CC5B0 (now `Emission__Q34nw4r2ef15EmitterFormDiscFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34`): 84.92 -> 85.92 %
 * `auto/800CCFB0_fn_800CCFB0` - with `on` MWCC contracts two a*b+c chains into fmadds; the target has only fmuls+fadds; `off` makes the whole 0x408-0x45C block instruction-identical
-* `auto/800CD584_fn_800CD584` - fn_800CD584: 0 % (fused fmsubs/fmadds/fnmsubs) -> 93.69 %
+* `auto/800CD584_fn_800CD584` - fn_800CD584 (now `Emission__Q34nw4r2ef16EmitterFormPointFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34`): 0 % (fused fmsubs/fmadds/fnmsubs) -> 93.69 %
 
 **Demonstration.** `040-fp-contract-off.cpp` (`ideas.py demo-check 40`, base flags): `2.0f * t - 1.0f` compiles to one
 `fmsubs` under the default and to `fmuls` + `fsubs` inside `#pragma fp_contract off ... on` (verified 2026-09-29).

@@ -1,6 +1,6 @@
 /*
  * ef/ef_effectsystem.cpp - the effect system (`EfSys`, nw4r's `EffectSystem`; the 0xC068-byte instance the game's
- *   effect manager holds, read by `fn_800D3C0C` at +0x29074): its constructor (which registers the library version
+ *   effect manager holds, read by `nw_res_ef_system_get` at +0x29074): its constructor (which registers the library version
  *   once), destructor and instance accessor, `Initialize` (the group table of 0x1C-byte
  *   `mActivityList` records out of the system's allocator), its array helpers, the immediate retire, `CreateEffect`,
  *   `RetireEffect`, the three per-group sweeps (0x200-entry stack buffers), the reference-transform setter and two
@@ -54,7 +54,7 @@
 #include "ef/ef_effectsystem.h" /* EfSys, the unit's own header */
 #include "MSL/new.h" /* the placement array forms */
 #include "nw4r/db_assert.h" /* nw4r::db::Panic / Warning and NW4R_ASSERT (rule 2) */
-#include "ef/ef_animcurve.h" /* ef_creation_queue_reset (rule 2) */
+#include "ef/ef_animcurve.h" /* __ct__13CreationQueueFv (rule 2) */
 #include "OS/OS.h" /* OSRegisterVersion (rule 2) */
 
 /* ===================================================================================================
@@ -97,14 +97,14 @@ typedef struct EfSysEmitterWork {
 } EfSysEmitterWork; /* size: 0x04 (lower bound) */
 
 
-/* The object ef_draw_info_projection / fn_800A60C0 are called with: ef/effect.cpp casts fn_800A60C0's result to a
+/* The object ef_draw_info_projection / ef_effect_root_mtx are called with: ef/effect.cpp casts 0x800A60C0's result to a
  * MTX34 (the effect's root matrix) and the two returned offsets are the only thing this range
  * establishes, so the +0x30 block is a named byte and the matrix is the mapped one. size: 0x88 */
 typedef struct EfSysAccessObj {
     /* +0x00 */ u8 pad_0x00[0x30];
     /* +0x30 */ u8 block_0x30; /* the sub-object ef_draw_info_projection returns (its type is not this range's) */
     /* +0x31 */ u8 pad_0x31[0x27];
-    /* +0x58 */ nw4r::math::MTX34 mtx_0x58; /* the matrix fn_800A60C0 returns */
+    /* +0x58 */ nw4r::math::MTX34 mtx_0x58; /* the matrix ef_effect_root_mtx returns */
 } EfSysAccessObj; /* size: 0x88 (lower bound: +0x58 is the highest field returned) */
 
 
@@ -425,7 +425,7 @@ extern "C" void fn_800A602C(EfSys* self, const nw4r::math::VEC3* pos, const nw4r
     self->mRangeB = b;
 }
 
-/* 0x800A60B8 - the +0x30 block accessor (ef_drawstrategyimpl.cpp's fn_800C7CE0 calls it). */
+/* 0x800A60B8 - the +0x30 block accessor (ef_drawstrategyimpl.cpp's SetupGPTexture__Q34nw4r2ef16DrawStrategyImplFP14EfDrawParticleRC20EfEmitterDrawSettingRCQ34nw4r2ef8DrawInfob calls it). */
 extern "C" void* ef_draw_info_projection(EfSysAccessObj* self) {
     return &self->block_0x30;
 }

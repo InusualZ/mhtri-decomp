@@ -40,7 +40,7 @@ u32 em_team_damage_over_ck(u8 team, u8 kind);
 void em_finish_flag_set(struct _ENEMY_WORK* enemy);
 /* r3 (`self`) and f1; its callers `fadds` the return into a value they build. */
 f32 em_float_depth_get(struct _ENEMY_WORK* self);
-/* r3 (`self`), f1; no return (`enemy/em016_prog.cpp`'s `fn_801850F8` passes the sum it just built). */
+/* r3 (`self`), f1; no return (`enemy/em016_prog.cpp`'s `em016_swim_rise` passes the sum it just built). */
 void em_surface_clamp(struct _ENEMY_WORK* self, f32 a);
 /* r3 (`self`); returns a word compared against 1 (`cmplwi`) - the teardown step of
  * `enemy/em016_prog.cpp` runs `em_attack_start` only when it answers 1. */

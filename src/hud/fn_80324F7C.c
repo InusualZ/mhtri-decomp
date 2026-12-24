@@ -47,7 +47,7 @@ typedef struct _mh_ivec2_ {
 
 /* One player's move-work record: `get_move_work_adrs(player)` indexes an array of these at stride 0xB20
  * (`move_work_update`: `mulli r0,r0,2848` / `addi r26,r26,2848`).  Only the flag byte this unit reads is
- * named; `fn_80321830` sets its bits 0/1 with `ori`.  size: 0xB20 */
+ * named; `quest_board_accept` sets its bits 0/1 with `ori`.  size: 0xB20 */
 typedef struct _mh_move_work_ {
     /* +0x000 */ u8 unused_0x000[0xB01];
     /* +0xB01 */ u8 flags;
@@ -62,7 +62,7 @@ void draw_sprite_ary__FPCUsPC10_mh_ivec2_(const u16* sprite_ids, const _mh_ivec2
 u8 get_option_cfg__FUc(u8 id);
 
 /* The move indicator's sprite-id runs, each ended by 0xFFFF; the 8-byte ones keep their zero padding.  The unit
- * claims them at phase 4 (`.data` 0x805DD9C8, `.sdata` 0x80792CC8..0x80792D08), so it defines them. */
+ * claims them (`.data` 0x805DD9C8, `.sdata` 0x80792CC8..0x80792D08), so it defines them. */
 u16 move_indicator_base_ids[12] = {0x20E3, 0x20E4, 0x20E5, 0x20E6, 0x20E7, 0x20E8, 0x20E9, 0x20EA, 0x20EB, 0xFFFF, 0, 0};
 u16 move_indicator_left_ids[4] = {0x20D4, 0xFFFF, 0, 0};
 u16 move_indicator_right_ids[4] = {0x20D6, 0x20D7, 0x20DE, 0xFFFF};

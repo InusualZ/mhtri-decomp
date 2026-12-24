@@ -34,7 +34,7 @@ typedef struct LbMenuOwnerWork {
     /* +0x0AC */ LbMenuPage* menu_0xAC; /* the lobby menu page object `lb_menu_page_step` drives */
 } LbMenuOwnerWork; /* size: 0xB0 (the extent this unit reads) */
 
-/* One 0x20-byte sub-work record of the page (`fn_801E66A8`/`fn_801E677C`/`fn_801E68B4` initialise the
+/* One 0x20-byte sub-work record of the page (`lb_eqshop_bg_draw`/`lb_eqshop_menu_draw`/`lb_eqshop_menu_draw_plain` initialise the
  * three at +0x0A0/+0x0C0/+0x0E0); only the first one's kind word is read here. size: 0x20 */
 typedef struct LbPageSubWork {
     /* +0x00 */ s16 kind_0x00;
@@ -95,7 +95,7 @@ typedef struct LbMenuPage {
     /* +0x324 */ u8 unused_0x324[0x4];
     /* +0x328 */ LbPageEntry entries_0x328[7];
     /* +0x398 */ u8 unused_0x398[0xC];
-    /* +0x3A4 */ u8 work_0x3A4[0x1E];  /* the sub-work `fn_801F0834`/`lb_digit_pane_value` run on */
+    /* +0x3A4 */ u8 work_0x3A4[0x1E];  /* the sub-work `lb_entry_pane_busy_ck`/`lb_digit_pane_value` run on */
     /* +0x3C2 */ s16 icon_index_0x3C2; /* the shared icon table's index (guess) */
     /* +0x3C4 */ u8 tail_0x3C4[];
 } LbMenuPage; /* size: 0x3C4+ */

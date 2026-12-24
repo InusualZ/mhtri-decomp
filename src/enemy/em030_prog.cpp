@@ -23,7 +23,7 @@
  *   or a preset-and-override takes r4/r5 for the select where retail takes r3/r4.
  * RESIDUALS. None in code; every data section is byte-identical.
  *   flipcheck: the callees `em001_act13_early_ck` and `em_team_area_alert_set_near` are the name
- *   registry's proposals (lane enemy-small3), not map names yet.
+ *   registry's proposals, not map names yet.
  * SHAPES. `em030_target_gone_ck` and `em030_torch_near_ck` take `&ainpc_w` into a local (`_AINPC_W* aw`) before reading the
  *   record: retail forms the `addi` right after the `lis`, which reading the global in place does not.
  * SHAPES. A group of consecutive cases retail range-tests (`subi` + `cmplwi`) is an `if ((u32)(x - lo) > n)`
@@ -42,7 +42,7 @@
 #include "enemy/em005_act.h"
 #include "enemy/em007_act.h"
 #include "enemy/fn_8012BDF4.h"
-#include "enemy/fn_801251D0.h" /* EmGroundRec + fn_80125F54 (rule 1/2: their owner) */
+#include "enemy/fn_801251D0.h" /* EmGroundRec + __ct__11EmGroundRecFv (rule 1/2: their owner) */
 #include "ai/ainpc.h"   /* `_AINPC_W` (rule 1) */
 #include "ai/ainpc_w.h" /* `ainpc_w`, owned by ai/ai_npc.cpp (rule 2) */
 #include "enemy/fn_8012EC74.h"
@@ -95,11 +95,11 @@ struct EmItemRow {
 };
 EmItemRow* GetItemData(u16 id);
 
-/* The 0x20-byte ground record `em_ground_rec_clear` prepares and `em_ground_rec_find` fills is `EmGroundRec`
+/* The 0x20-byte ground record `__ct__11EmGroundRecFv` prepares and `em_ground_rec_find` fills is `EmGroundRec`
  * (`enemy/ENEMY_WORK.h`); this unit passes its address and reads its `pos_0x08`. */
 
 
-/* `calcVecDistXZ` (the distance between two positions) and `subVec3` come from `fn_8004CAD8.h`. */
+/* `calcVecDistXZ` (the distance between two positions) and `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3` come from `fn_8004CAD8.h`. */
 
 /* A point and its per-frame step, built by MWCC's `__sinit` (0x801B42DC): each vector is constructed into
  * a temporary and copied (`EmSeShift`).  size: 0x18 */

@@ -5,11 +5,11 @@
  *   0x8001F71C-0x8001FBFC, .rodata 0x8056F500-0x8056F550 (the "AnmObjChr", "AnmObjChrNode", "AnmObjChrBlend" and "AnmObjChrRes" name records, read only here), .data 0x8058B410-0x8058C118, .bss 0x8066AE80-0x80682E80, .sdata 0x80791138-0x80791158,
  *   .sdata2 0x80795D48-0x80795D68.  The asserts from 0x8005CF10 on pass "g3d_anmchr.cpp" (.data 0x8058B410).
  * RANGE. Left edge 0x8005CED0: the font/debug-print console before it is `font/flfnt.cpp` (its header has the
- *   seam evidence).  fn_8005CED0-fn_8005CF04 return the 0x18000-byte `.bss` buffer 0x8066AE80-0x80682E80, read
+ *   seam evidence).  fn_8005CED0-g3d_billboard_work_mtx return the 0x18000-byte `.bss` buffer 0x8066AE80-0x80682E80, read
  *   only by g3d calc units; they are nw4r g3d work memory and may be a TU of their own (unproven).  Right edge
  *   0x80063E60: the five vtables (.data 0x8058BCA8-0x8058BE24, inside this claim) point at 13 functions of
  *   0x80063888-0x80063E60 (the weak type-info members MWCC emits at the end of the TU that defines the vtables),
- *   the other 8 of the run are called only from inside it or from other g3d units (fn_80063964, fn_80063AC4), and
+ *   the other 8 of the run are called only from inside it or from other g3d units (IsDerivedFrom__Q34nw4r3g3d6G3dObjCFQ44nw4r3g3d6G3dObj7TypeObj, GetTypeObjStatic__Q34nw4r3g3d9AnmObjChrFv), and
  *   0x80063E60 onward is called by g3d_calcmaterial, g3d_scnmdl and g3d_resfile; the extabindex records of the
  *   run end at 0x8001FBFC, the last record (0x80063E30) with its extab 0x80007764-0x8000776C.
  * NAMES. g3d_billboard_work_mtx is a GUESS (the evidence follows).
@@ -17,7 +17,7 @@
  *   res_dic_is_valid is a GUESS; res_dic_ptr is a GUESS; res_dic_get_class_name is a GUESS;
  *   res_dic_ofs_to_ptr is a GUESS; res_anm_chr_ofs_to_dic is a GUESS; quat_slerp is a GUESS;
  *   quat_from_mtx34 is a GUESS; quat_empty_ctor is a GUESS; mtx34_from_quat is a GUESS; math_fexp is a GUESS;
- *   math_flog_checked is a GUESS; chr_anm_result_init is a GUESS; MTX33_ctor is a GUESS; PSMTXQuat is a GUESS;
+ *   math_flog_checked is a GUESS; __ct__Q34nw4r3g3d12ChrAnmResultFv is a GUESS; __ct__Q34nw4r4math5MTX33Fv is a GUESS; PSMTXQuat is a GUESS;
  *   QUATMtx is a GUESS; QUATSlerp is a GUESS; "ResNode" is a GUESS;
  *   "ResDic" is a GUESS (the evidence follows).
  *   The quaternion/matrix helpers are nw4r's blend support: the SDK names follow the neighbours (0x804C6430 sits among
@@ -43,7 +43,7 @@
  *   helper) and `anm_typename_AnmObj`/`_AnmObjChrNode`/`_AnmObjChrBlend`/`_G3dObj` (the `.rodata` records by their strings).
  *   GUESS: `Alloc__Q34nw4r3g3d6G3dObjFP12MEMAllocatorUl` (0x800604D4, `b` to the next word: G3dObj's allocation entry the
  *   callers pass (heap, size) to) and `g3d_obj_alloc_tail` (0x800604D8, the 4-byte local that tail-calls
- *   MEMAllocFromAllocator); the map row was one 8-byte `fn_800604D4` before.  g3d_round_up (0x800604DC) is a GUESS
+ *   MEMAllocFromAllocator); the map row was one 8-byte `Alloc__Q34nw4r3g3d6G3dObjFP12MEMAllocatorUl` before.  g3d_round_up (0x800604DC) is a GUESS
  *   (the Construct functions' align-up of an offset: nw4r's `ut::RoundUp`); G3dObj's placement operator new
  *   (0x800604CC) is the member the Construct functions build their objects with.  g3d_obj_alloc_tail is a GUESS
  *   (the allocation forwarder above); math_reciprocal is a GUESS (0x800610AC: one Newton-Raphson step on `fres`,
@@ -55,9 +55,9 @@
  *   is a GUESS; "ref" is a GUESS (the strings ResAnmChr::ref passes to Panic).
  *   type_obj_set_name_anmchr is a GUESS (0x8005DCD0: the type-name store copy the AnmObjChr, AnmObjMatClr,
  *   AnmObjTexPat and ScnMdlSimple type members call).
- * RESIDUALS. none in this unit's rows (150 at 100 %; `.data`, `.rodata`, `.sdata`, `.bss`, extab and extabindex match).
+ * RESIDUALS. none in this unit's rows (all 150; `.data`, `.rodata`, `.sdata`, `.bss`, extab and extabindex match).
  *   GetAnmPlayPolicy (0x80061C70, the "g3d_anmobj.h" assert) reads its two-entry table
- *   anm_play_policy_table (.sdata 0x80790E70, map row lbl_80790E70, rename request g3d-anmtex#3), which sits inside
+ *   anm_play_policy_table (.sdata 0x80790E70), which sits inside
  *   `mh3_pad.cpp`'s `.sdata` claim (seam request g3d-anmtex#6); it is declared in `mh3_pad.h`.
  *   FrameCtrl::smBaseUpdateRate (.sdata 0x80791168) is `g3d/g3d_anmobj.cpp`'s claim, declared in the class only.
  *   G3dObj::operator delete, AnmObj, AnmObjChr, AnmObjChrBlend, AnmObjChrRes: the empty bodies are complete (retail's
@@ -125,7 +125,7 @@ char anmchr_resdic_class_name[7] = "ResDic";
 
 
 
-/* The `.sdata` strings fn_8005D27C / fn_800628AC hand back (`_SDA_BASE_`-relative), and the two
+/* The `.sdata` strings res_node_get_class_name / res_dic_get_class_name hand back (`_SDA_BASE_`-relative), and the two
  * absolute constants the blocked-return helpers hand back (`.bss` / `.data`). */
 /* The 0x18000-byte g3d work memory the accessors below hand pieces of out (`.bss`). */
 u8 g3d_work_memory[0x18000];
@@ -176,7 +176,7 @@ static void* g3d_obj_alloc_tail(MEMAllocator* pHeap, u32 size);
 
 
 /* The five list-insert steps (0x800638F8-0x80063DC4): resolve a type name, compare the caller's key
- * against it through fn_800639D0, and on a miss run the previous step's insertion with a copy of the
+ * against it through __eq__Q44nw4r3g3d6G3dObj7TypeObjCFRCQ44nw4r3g3d6G3dObj7TypeObj, and on a miss run the previous step's insertion with a copy of the
  * key word.  They chain in address order. */
 
 
@@ -765,7 +765,7 @@ __declspec(noinline) inline void nw4r::g3d::FrameCtrl::UpdateFrm()
 
 
 
-/* --- nw4r's ``fn_800626F4``-returns-this pair ------------------------------------------------------- */
+/* --- nw4r's ``ut_get_int_ptr``-returns-this pair ------------------------------------------------------- */
 
 extern "C" __declspec(noinline) inline u32 ut_get_int_ptr(u32 value)
 {

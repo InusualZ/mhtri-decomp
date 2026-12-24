@@ -25,7 +25,7 @@
 #include "enemy/note_work.h" /* NoteWork and the pane/slot/layout types (rule 1) */
 #include "lobby/lb_quest_screen.h" /* note_pane_get_motion (rule 2: the owner's header) */
 #include "ef/pRoot.h"
-#include "lobby/lb_server_sel_trans.h" /* fn_803C7EAC / fn_803C7F88 (owner's header, rule 2) */
+#include "lobby/lb_server_sel_trans.h" /* npc_talk_init / npc_talk_update (owner's header, rule 2) */
 #include "Runtime.PPCEABI.H/CPlusLibPPC.h" /* __construct_array (owner's header, rule 2) */
 #include "ef/mtx34_trans_add.h"
 #include "ef/mtx34_trans_get.h"

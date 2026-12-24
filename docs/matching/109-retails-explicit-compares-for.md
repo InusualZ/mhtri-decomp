@@ -24,7 +24,7 @@ function's epilogue, so they are two blocks and the compares stay.
 **How to work it.** Write the empty cases as `case 2: case 5: return;` and the default as `default: break;` (the
 reverse, both returning, and a no-default `break` were measured and fold), then re-measure.
 
-**Result.** `ef/eft013_fx` `fn_8010A7D4` (2026-10-07): 93.55 -> 100 %, 232 -> 248 bytes.
+**Result.** `ef/eft013_fx` `fn_8010A7D4` (now `eft013_em_set`) (2026-10-07): 93.55 -> 100 %, 232 -> 248 bytes.
 
 **Example.**
 

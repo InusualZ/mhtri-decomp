@@ -4,7 +4,7 @@
  *   (0x801394B8-0x8013AC08).
  * RANGE. .text 0x80138074-0x8013ACC4 (73 functions); .data 0x805A1358-0x805A1530, .sdata 0x807919F0-0x80791A20,
  *   .sdata2 0x80796D40-0x80796D90, extab, extabindex.
- * NAMES. MTX33_ctor is a GUESS (the 3x3 matrix constructor, the MTX34::MTX34() scheme).  user_data_type_names is a GUESS
+ * NAMES. __ct__Q34nw4r4math5MTX33Fv is a GUESS (the 3x3 matrix constructor, the MTX34::MTX34() scheme).  user_data_type_names is a GUESS
  *   (the TYPE strings ExecCallbackC compares).  Registry names (foreign rows): res_user_data_ctor (0x8008A220, the
  *   `g3d_resuser_ac.h` handle constructor) and res_node_user_data_get (0x80099378, `ResNode::GetResUserData`).
  *   The map stem; the `ResUserData`/`ResUserDataItem` panics name the NW4R accessor header `g3d_resuser_ac.h`,
@@ -74,7 +74,7 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "Pl/yure_joint_apply.h"
 #include "g3d/g3d_calcworld.h"
 #include "sys_mem.h"
-#include "ef/ef_torus.h" /* fn_800C9DCC (rule 2) */
+#include "ef/ef_torus.h" /* ef_fabsf (rule 2) */
 #include "unsplit/enemy.h"
 #include "enemy/enemy_work_release.h" /* enemy_work_release (rule 2: the owner's header) */
 #include "enemy/em_kind.h" /* fn_801408B4 (rule 2: the owner's header) */
@@ -90,7 +90,7 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "calcMtxAng3.h" /* calcMtxAng3 (rule 2: the owner's header) */
 #include "sound/mhchar.h" /* MHchar::move (rule 2) */
 #include "enemy/fn_8013ACC4.h" /* em_userdata_script_run (rule 2) */
-#include "g3d/g3d_calcview.h" /* fn_800710BC/fn_8006FDCC/mtx34_copy_ps (rule 2) */
+#include "g3d/g3d_calcview.h" /* mtx34_concat/res_node_mtx_id_get/mtx34_copy_ps (rule 2) */
 #include "g3d/g3d_scnmdlsmpl.h" /* ScnMdlSimple, FuncObjCalcWorld (rule 2) */
 #include "enemy/res_user_data_ac.h" /* ResUserDataAc, UserDataItem (rule 1) */
 #include "nw4r/db_assert.h" /* nw4r::db::Panic, owner nw4r/db_assert.cpp (rule 2) */

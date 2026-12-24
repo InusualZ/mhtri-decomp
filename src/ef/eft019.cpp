@@ -41,7 +41,7 @@
 #include "main.h"
 #include "Pl/Pl_master_ck.h"
 #include "unsplit/unknown.h"
-#include "g3d/g3d_scnroot.h" /* fn_80082BCC (rule 2) */
+#include "g3d/g3d_scnroot.h" /* scn_root_get_current_camera (rule 2) */
 #include "sound/fn_800D7F54.h"
 #include "ef/ef_particlemanager.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
@@ -75,9 +75,9 @@ _EFT* fn_80114A1C(nw4r::math::VEC3* pos, u8 area, u8 type);       /* the family 
 void fn_80114B20(_EFT* self, nw4r::math::MTX34* mtx);            /* place the record on its actor */
 
 /* Callees other units own, declared locally (a rule-2 residual): `vec3_normalize_into`/`vec3_scale_in_place` are
- * `fn_8004CAD8.cpp`'s, `fn_8005696C`/`fn_80056A20` `draw_shape_arm.cpp`'s, `eft_res_slot_get`/`eft_res_slot_release`
- * `ef/eft_res.cpp`'s, `fn_80306D6C` `ef/fn_8030681C.cpp`'s, `pl_frame_eft_color_get` `hud/pl_frame_sync.cpp`'s and
- * `fn_800E0A14` `sound/mhchar.cpp`'s. */
+ * `fn_8004CAD8.cpp`'s, `draw_sprite_set`/`draw_sprite_start` `draw_shape_arm.cpp`'s, `eft_res_slot_get`/`eft_res_slot_release`
+ * `ef/eft_res.cpp`'s, `eft042_set_placed` `ef/fn_8030681C.cpp`'s, `pl_frame_eft_color_get` `hud/pl_frame_sync.cpp`'s and
+ * `mhchar_joint_mtx_get` `sound/mhchar.cpp`'s. */
 void draw_sprite_set(s32 id, s32 kind, s32 mode, f32 x, f32 y, _GXColor color, s32 timer);
 void draw_sprite_start(f32 a, f32 b);
 _EFT* eft_res_slot_get(u32 pool);

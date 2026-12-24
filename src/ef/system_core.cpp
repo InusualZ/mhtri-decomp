@@ -90,36 +90,36 @@
 #include "MSL_C/string.h" /* strcpy */
 #include "MSL/strlen.h" /* strlen */
 #include "ef/sys_quest_move.h" /* SysQuestMove */
-#include "menu/movie.h" /* fn_8043F088 */
-#include "sound/fn_800E3CBC.h" /* prim_init_all, fn_800E3DE0 */
-#include "ef/eft_res.h" /* eft_res_release_all, fn_800F6520 */
+#include "menu/movie.h" /* movie_drive_wait */
+#include "sound/fn_800E3CBC.h" /* prim_init_all, sound_free_lists_reset */
+#include "ef/eft_res.h" /* eft_res_release_all, eft_res_pool_reset */
 #include "enemy/ENEMY_WORK.h" /* _ENEMY_WORK */
-#include "Pl/pl_coll.h" /* fn_8029708C */
-#include "font/flfnt.h" /* fn_8005B26C */
+#include "Pl/pl_coll.h" /* pl_coll_table_clear */
+#include "font/flfnt.h" /* font_buffer_size_get */
 #include "TPL/tpl.h" /* TPLBind, TPLGet */
 #include "fn_8004CAD8.h" /* wii_sysmsg_gen */
 #include "RVLGX/GXAttr.h" /* GXSetTexCoordGen2 */
-#include "sound/fn_800E46E8.h" /* fn_800E4E3C */
+#include "sound/fn_800E46E8.h" /* stream_volume_slot_set */
 #include "RVLGX/GXTexture.h" /* GXInitTexObj, GXInitTexObjLOD */
-#include "ef/effect.h" /* fn_800F9628 */
-#include "enemy/em_model.h" /* fn_803B9FC8 */
+#include "ef/effect.h" /* effect_layer_reset */
+#include "enemy/em_model.h" /* em_model_pool_reset */
 #include "Pl/player_control.h" /* player_control_release */
-#include "enemy/em_prog_support.h" /* fn_803854E4 */
+#include "enemy/em_prog_support.h" /* em_prog_support_reset */
 #include "camera/camera_work_init.h" /* camera_work_init */
-#include "light/light.h" /* light_init, fn_802BF5BC */
+#include "light/light.h" /* light_init, light_work_reset */
 #include "fn_80056F24.h" /* filter_reset, filter_flag_clear, fade_reset */
 #include "nw_resource.h" /* nwWorkInitialize */
-#include "userdata_item.h" /* fn_80048F98 */
-#include "pad_connect.h" /* fn_80047020 */
-#include "draw_shape.h" /* fn_80052760 */
-#include "sound/snd_bank_loader.h" /* fn_800F0554 */
-#include "mh3_pad.h" /* fn_80044A54, fn_80041680, fn_80041944 */
+#include "userdata_item.h" /* subTransReset */
+#include "pad_connect.h" /* pad_connect_reset */
+#include "draw_shape.h" /* draw_shape_reset */
+#include "sound/snd_bank_loader.h" /* snd_bank_loader_reset */
+#include "mh3_pad.h" /* pad_motor_stop_all, task_slot_table_clear, arena_task_start */
 #include "sound/fn_800D7F54.h" /* sound_frame_entry */
 #include "sound/fn_800F2A94.h" /* bgm_stop_all, snd_quest_result_bgm_set */
 #include "stage/stg_w.h" /* stage_area_slot_release */
 #include "ef/sys_tex_file_table.h" /* sys_tex_file_table */
 #include "enemy/em_pop.h" /* quest_move_sub_state_4_set */
-#include "menu/menu_item.h" /* fn_802A0188 */
+#include "menu/menu_item.h" /* menu_item_close */
 #include "stage/get_now_mapno.h" /* get_now_mapno */
 #include "lobby/lobby_w.h" /* lobby_w */
 #include "nw4r/math.h" /* nw4r::math::VEC3, rotVecZ */

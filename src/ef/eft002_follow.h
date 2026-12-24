@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-/* Declarations for the symbols `src/ef/fn_800FD718.c` owns (docs/plan.md 6.5, rule 2).  The unit is a
+/* Declarations for the symbols `src/ef/eft002_follow.cpp` owns (docs/plan.md 6.5, rule 2).  The unit is a
  * C translation unit, so the header is C-visible and the functions carry C linkage.  Kept minimal.
  */
 #ifdef __cplusplus

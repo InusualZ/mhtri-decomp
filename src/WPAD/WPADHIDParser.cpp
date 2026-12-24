@@ -30,7 +30,7 @@
  *   in the sum. This matches the rotation's floating-point register assignments and operand order.
  * SHAPES.    `wpadReportAck` and `wpadReportButtonsDpd10Ext9` (and `wpadReportStatus`, `wpadReportReadData`, which also gain) merge the two button bytes
  *   through `wpadMakeButtons`, the `MAKE_BUTTON` expression of robojumper/sdk_2009-12-11 19e2ec48d61a
- *   source/wpad/WPADHIDParser.c (no licence, owner-approved 2026-12-23).
+ *   source/wpad/WPADHIDParser.c (no licence, owner-approved).
  * RESIDUALS. `wpadDecodeDpd` numbers the array bases, loop indices
  *   and packed-coordinate temporaries differently (0x494 bytes on both sides).
  *   `wpadDecodeExtDualStick` loads the default layout's button high byte into r5 where the original uses
@@ -668,7 +668,7 @@ void wpadDpdCalibrationReadDone(s32 chan, s32 error, s32 which)
 
 /* The core buttons of an input report, from its two button bytes. */
 /* Source: github.com/robojumper/sdk_2009-12-11 @ 19e2ec48d61a source/wpad/WPADHIDParser.c MAKE_BUTTON (no licence;
- * owner-approved 2026-12-23). */
+ * owner-approved). */
 static inline u16 wpadMakeButtons(u8 high, u8 low)
 {
     return (u16)((u16)((u16)((u16)(low) & 0x00ff)) | (u16)((u16)((high) << 8) & 0xff00));

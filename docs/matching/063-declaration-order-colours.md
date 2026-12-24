@@ -40,8 +40,10 @@ nothing. If the residual is not a pure register swap, this is not it.
 
 * `NHTTPi_Startup` **0 -> 57.16 -> 93.85 %** with `const char* messages = NHTTPi_startupMessages;` declared
   **first** (unit 75.19 -> 89.36); `NWC24SuspendScheduler` / `NWC24ResumeScheduler` to **98.85 / 95.67 %**
-  with `NWC24RequestWork* work = &sNwc24Work;` first;
-* `Network/fn_8041A87C`'s `ConnectToAnybody` **99.40 -> 100** on `s32 phase; s32 state;` (retail `r31`/`r30`).
+  with `NWC24RequestWork* work = &sNwc24Work;` (now `sNwc24RequestMutex`) first;
+* `Network/fn_8041A87C` (now `Network/GameSpyInterfaceThread`)'s `ConnectToAnybody` **99.40 -> 100** on `s32 phase; s32 state;` (retail `r31`/`r30`).
+
+**More cases.** menu/menu_placeinfo `lb_community_list_draw` 99.15 -> 99.75 % and `lb_community_list_ex_draw` 99.14 -> 99.85 % with `regsim run --apply-order`, although the header said the hill climb was exhausted (an outer `timeout` that kills `regsim run --rows-file` can leave a trial order in the source). A block local hoisted to function scope: `OSLaunchTitleWithArgs` (r28/r29 fixed) and `refineAdpcmCodebook` 97.11 -> 97.27 % (`f64* row`).
 
 **Example.** The whole change is where the first line sits:
 

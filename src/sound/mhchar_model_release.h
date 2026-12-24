@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `mhchar_model_release`, which `sound/mhchar` owns (the name is a registry proposal of lane
+/* Leaf header (docs/plan.md 6.5 rule 2): `mhchar_model_release`, which `sound/mhchar` owns (the name is a registry proposal
  * enemy-control; the map row is renamed when it lands).  C linkage. */
 #ifndef MHTRI_SOUND_MHCHAR_MODEL_RELEASE_H
 #define MHTRI_SOUND_MHCHAR_MODEL_RELEASE_H

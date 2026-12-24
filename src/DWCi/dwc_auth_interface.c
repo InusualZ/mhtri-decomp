@@ -23,7 +23,7 @@
  *   (`DWCI_AUTH_STATE`), the service-locator result and the profile record as their own globals, so MWCC
  *   addresses them off the one `.bss` base the way retail does; its return-code test is `if/else` with the final
  *   status store after it, and `separators` holds the `strtok` set.
- * RESIDUALS. None in the code (14/14 rows at 100 %, `flipcheck` READY, a trial flip links the retail DOL).
+ * RESIDUALS. None in the code (all 14 rows match, `flipcheck` READY, a trial flip links the retail DOL).
  *   Relocation names that differ at equal addresses: ours names the section symbols `...data.0`/`...bss.0` and the
  *   `.sdata` pool `@NNN` where retail names `DWCi_authDataPath`, `DWCi_stateBlock`, `DWCi_npEmptyFriendCode`,
  *   `DWCi_npEmptyPlayerName`, `DWCi_authDataStateTable` and `DWCi_urlSchemeSeparator`. `.data` 6 B and `.sdata`

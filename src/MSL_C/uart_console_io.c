@@ -4,8 +4,8 @@
  *
  * RANGE. .text 0x80463CC0..0x80463D98 (2 functions in the map, 0xD8 B); .sbss 0x80794E10..0x80794E18.
  * FLAGS. the `Runtime.PPCEABI.H` lib's `cflags_ppceabi`.
- * NAMES. file name GUESS (MSL `uart_console_io`); `__write_console` (map row fn_80463CC0) is a GUESS, `__close_console`
- *    (fn_80463D90) is a GUESS, `uart_initialized` (lbl_80794E10) is a GUESS.
+ * NAMES. file name GUESS (MSL `uart_console_io`); `__write_console` (0x80463CC0) is a GUESS, `__close_console`
+ *    (__close_console) is a GUESS, `uart_initialized` (0x80794E10) is a GUESS.
  * EVIDENCE. `__files` stores both functions as the write and close callbacks of the three standard streams; the
  *    writer calls `InitializeUART`, `WriteUARTN` and `OSGetConsoleType`; its once-flag is `.sbss` 0x80794E10.
  * RESIDUALS. none known.

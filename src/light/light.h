@@ -1,7 +1,7 @@
 /* The declarations owned by `light/light.cpp` (docs/plan.md 6.5 rule 2).
  *
- * `fn_802BECD0` (0x802BECD0, the first function of the unit's range) is the light-work accessor: it
- * returns `lbl_806BB7E0` or `lbl_806BB7E0 + 0x4F8`, the two 0x4F8-byte light-work records the module
+ * `camera_work_get` (0x802BECD0, the first function of the unit's range) is the light-work accessor: it
+ * returns `camera_work` or `0x806BB7E0 + 0x4F8`, the two 0x4F8-byte light-work records the module
  * constructs.  `unsplit/camera.h` declared it `struct CamWork*` while the address had no
  * registered owner; the owner defines it over its own view of that record (`LightWork`, size 0x4F8),
  * and the two spellings in one translation unit are the `(10505) illegal overloading` this move

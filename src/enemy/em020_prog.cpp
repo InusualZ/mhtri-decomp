@@ -98,14 +98,14 @@
 #include "sound/mhchar.h"
 #include "nw4r/g3d/scnmdl.h"     /* ScnMdl::CopiedMatAccess */
 #include "g3d/g3d_resmat.h" /* ResTexSrt */
-#include "fn_8004CAD8.h"         /* MTX34::MTX34(), fn_8005024C (their owner's header) */
+#include "fn_8004CAD8.h"         /* MTX34::MTX34(), sin_idx_get (their owner's header) */
 #include "g3d/g3d_calcmaterial.h" /* res_tex_srt_copy_ctor (rule 2) */
-#include "unsplit/sound.h"       /* fn_800E2994 */
+#include "unsplit/sound.h"       /* copied_mat_access_valid_ck */
 #include "unsplit/unknown.h"     /* SystemWork / system_w */
 #include "enemy/em020_ai.h"      /* em020_aim_target_ck (this unit's) */
-#include "stage/stg_w.h"         /* fn_802B0A98, stage_map_kind_get (the owner is stage/stg_w.cpp) */
+#include "stage/stg_w.h"         /* stage_area_event_pair_raise, stage_map_kind_get (the owner is stage/stg_w.cpp) */
 #include "ai/fn_802D44F4.h"      /* ainpc_element_report_set (the owner is ai/ai_npc.cpp) */
-#include "Pl/fn_8027D684.h"      /* fn_8027DC64 (the owner is Pl/pl_act.cpp) */
+#include "Pl/fn_8027D684.h"      /* pl_work_flag0_clear_ck (the owner is Pl/pl_act.cpp) */
 
 #include "enemy/em020_ai.h"
 #include "enemy/fn_8011D448.h"

@@ -7,7 +7,7 @@
  * (`.sdata` 0x80794368..0x807943A0, `.sbss` 0x80795828..0x80795878, `.bss` 0x807614D8..0x80762A20) and the auth
  * interface's by `DWCi/dwc_auth_interface.c` (`.sdata` 0x80794200..0x80794330, `.sbss` 0x807957D0..0x807957F8).
  * `struct DWCiConn` / `struct DWCiReq` / `struct DWCiAddrKey` / `struct DWCiCType` are completed by
- * `src/DWCi/fn_805113B0.c`.
+ * `src/DWCi/gt2Socket.c`.
  */
 #ifndef MHTRI_UNSPLIT_DWCI_H
 #define MHTRI_UNSPLIT_DWCI_H

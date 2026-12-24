@@ -1,6 +1,6 @@
 /*
  * homebutton/hbm_widget.h - the types and views shared by the homebutton units that took over the functions of the
- * former registered unit `homebutton/fn_80555374.cpp` (0x80555374..0x8055C894).  Moved unchanged from that source; its declarations
+ * former registered unit `homebutton/hbm_kb_list.cpp` (0x80555374..0x8055C894).  Moved unchanged from that source; its declarations
  * of other symbols stayed inline in the units that use them.  The former unit's evidence and residual notes are in
  * docs/splits/phase4/homebutton-carried-notes.md.
  */
@@ -23,7 +23,7 @@ struct HbmAllocator {
     /* +0x00 */ void** vtable;
 };
 
-/* The widget's tail flag bytes (fn_80558CD8 reads +0xD0, fn_80558638 +0xD1).  size: 0x4 */
+/* The widget's tail flag bytes (isOpen__12HbmAnimPanelFv reads +0xD0, updateComponents__12HbmAnimPanelFv +0xD1).  size: 0x4 */
 struct HbmTailFlags {
     /* +0x00 */ u8 flag_D0;
     /* +0x01 */ u8 flag_D1;
@@ -96,7 +96,7 @@ struct HbmWidgetVtable {
  * that owns that base).  size: 0xD4 (approximate - the largest offset the band touches is +0xD0). */
 struct HbmWidget {
     /* +0x00 */ HbmWidgetVtable* vtable;
-    /* +0x04 */ void* items[1];         /* indexed as `items[i]` (fn_8055BE48) */
+    /* +0x04 */ void* items[1];         /* indexed as `items[i]` (getKey__13HbmPaneCursorFUl) */
     /* +0x08 */ u32 pad_0x08;
     /* +0x0C */ u32 pad_0x0C;
     /* +0x10 */ HbmWidget* child;       /* the widget's active child */
@@ -112,7 +112,7 @@ struct HbmWidget {
                 } mode;
     /* +0x30 */ void* resource;         /* released by the destructor */
     /* +0x34 */ u32 pad_0x34[6];
-    /* +0x4C */ HbmWidget* node_4C;     /* fn_80555AD8's static initialiser target */
+    /* +0x4C */ HbmWidget* node_4C;     /* __sinit_\hbm_kb_list_cpp's static initialiser target */
     /* +0x50 */ u32 arg_50;
     /* +0x54 */ u32 pad_0x54[0x0D];
     /* +0x88 */ void* list;             /* intrusive list head (fn_80501C60/fn_80501BF4) */
@@ -134,7 +134,7 @@ struct HbmWidget {
                 } tail;
 };
 
-/* The value / shown-value / dirty cluster fn_80559C50 and its siblings work on.
+/* The value / shown-value / dirty cluster hbmTextSetCursor and its siblings work on.
  * size: 0x28 (approximate) */
 struct HbmTextValue {
     /* +0x00 */ u8 pad_0x00[0x1C];
@@ -143,7 +143,7 @@ struct HbmTextValue {
     /* +0x24 */ u8 dirty;
 };
 
-/* The u16-counted array fn_805594C0 writes into.  size: 0x10 */
+/* The u16-counted array hbmTextSetCharAt writes into.  size: 0x10 */
 struct HbmU16Array {
     /* +0x00 */ u32 pad_0x00;
     /* +0x04 */ u16 capacity;
@@ -186,7 +186,7 @@ struct HbmTimer {
     /* +0x104 */ u8 active;
 };
 
-/* The animation-record cluster fn_80556FC4 initialises.  size: 0x1C (approximate) */
+/* The animation-record cluster resetPage__16HbmAnimPanelBaseFv initialises.  size: 0x1C (approximate) */
 struct HbmAnimRecord {
     /* +0x00 */ u8 pad_0x00[0x15];
     /* +0x15 */ u8 flag_15;

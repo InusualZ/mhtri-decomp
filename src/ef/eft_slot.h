@@ -1,7 +1,7 @@
 /* ef/eft_slot.h - the declarations of `ef/eft_slot.cpp`'s symbols its consumers call: `enemy_data_find`,
  * `enemy_data_grp` and `eft_slot_effect_key` for the enemy band (which reads the record as `_ENEMY_DATA`), with
  * `struct EftSlot` forward-declared (defined in `ef/EftSlot.h`).  `eft_net_send` (0x803386C4: r3 the slot record,
- * r4 the mode, r5 its value) comes from its owner's leaf header `hud/eft_net_send.h`.  `fn_80349914` is
+ * r4 the mode, r5 its value) comes from its owner's leaf header `hud/eft_net_send.h`.  `note_slot_pair_copy` is
  * `menu/menu_effect_slot.cpp`'s, declared here until that unit has a header. */
 #ifndef MHTRI_EF_EFT_SLOT_H
 #define MHTRI_EF_EFT_SLOT_H

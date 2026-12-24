@@ -9,7 +9,7 @@
  *   neighbouring classes nw4hbm::lyt::Pane / Window / TextBox, the HOME Button copy of the library; the band spells
  *   the namespace nw4r::lyt after homebutton/hkb_material.cpp). File name GUESS lyt_bounding.cpp's role.
  * NAMES. The map rows keep their generated names until the hkb-b#1 rename batch lands (the source spells the
- *   manglings); the batch also names the pane base's rows (fn_8052A13C, fn_8052A274 and the inherited slots).
+ *   manglings); the batch also names the pane base's rows (__ct__Q34nw4r3lyt4PaneFPCQ44nw4r3lyt3res4Pane, __dt__Q34nw4r3lyt4PaneFv and the inherited slots).
  * RESIDUALS. none.
  */
 #include "homebutton/hkb_bounding.h"

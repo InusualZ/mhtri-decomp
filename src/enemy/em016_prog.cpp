@@ -21,7 +21,7 @@
  * FLAGS. em016_action_select takes a scoped `#pragma optimization_level 4` (the 5/6/8 range test comes out as retail's `subi`+`cmplwi`).
  * RESIDUALS. 1 row short of 100:
  *  - `em016_swim_rest`: one scratch register coloured differently (the loop index's `clrlwi` temporary).
- *  `.ctors` is not emitted: `em016_static_init` is a plain function (a real `__sinit` needs the vector pair
+ *  `.ctors` is not emitted: `__sinit_\em016_prog_cpp` is a plain function (a real `__sinit` needs the vector pair
  *  constructors). flipcheck also names `fn_805012E8` (no map row in this tree).
  * SHAPES. A motion id (or `em_approach_step` mask) chosen by a one-value test is a ternary of u16 arms passed through
  *   a u16 view (`em_mot_set`, `em_mot_set_blend_u16`, `em_approach_step`): the sum is masked in place (the two
@@ -63,7 +63,7 @@
 #include "enemy/em_turn_in_window.h" /* em_turn_in_window (rule 2: the owner's header) */
 #include "enemy/em_flags836_ck.h" /* em_flags836_ck (rule 2: the owner's header) */
 #include "enemy/em_camera_req.h" /* em_camera_req (rule 2: the owner's header) */
-#include "enemy/em_shake_req_set.h" /* fn_80136D14 (rule 2: the owner's header) */
+#include "enemy/em_shake_req_set.h" /* em_shake_req_set (rule 2: the owner's header) */
 #include "enemy/em_area_stun_move_ck.h" /* em_area_stun_move_ck (rule 2: the owner's header) */
 #include "types.h"
 #include "nw4r/math.h"
@@ -72,16 +72,16 @@
 #include "enemy/ENEMY_WORK.h"
 #include "unsplit/enemy.h"
 #include "unsplit/unknown.h"   /* system_w */
-#include "enemy/fn_801251D0.h" /* fn_80126278/fn_80126324 + the 0x80129xxx helpers */
-#include "enemy/fn_8012EC74.h" /* fn_8013026C */
-#include "enemy/fn_8012BDF4.h" /* fn_8012E5A8 */
+#include "enemy/fn_801251D0.h" /* em_data_point_get/em_move_target_set + the 0x80129xxx helpers */
+#include "enemy/fn_8012EC74.h" /* em_float_depth_get */
+#include "enemy/fn_8012BDF4.h" /* em_act11_wait_ck */
 #include "ef.h"
 #include "enemy/fn_80138074.h" /* em_res_user_data_flag_set, ResUserDataAc */
 #include "MSL/new.h" /* the placement `operator new` */
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMdl (rule 2) */
 #include "enemy/fn_8011D448.h" /* em_parts_damage_level_get */
 #include "enemy/em_eft_fx.h"
-#include "fn_8004CAD8.h"       /* fn_8005024C/fn_80051378/rotVecY/calcDistanceSqXZ */
+#include "fn_8004CAD8.h"       /* sin_idx_get/__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3/rotVecY/calcDistanceSqXZ */
 #include "mh3_pad.h"           /* VEC3::VEC3()/VEC3::operator=/VEC3(x, y, z) */
 #include "sys_mem.h"           /* operator delete (the `__dl__FPv` global deleter) */
 #define stage_map_kind_get stage_map_kind_get_hidden_stg_w_h
@@ -96,7 +96,7 @@
 #include "ef/fn_80105314.h"
 #include "mh3_pad.h"
 #include "sys_mem.h"
-#include "enemy/fn_8012EC74.h" /* fn_8013026C/fn_8012FE3C/fn_801337FC/em_height_follow */
+#include "enemy/fn_8012EC74.h" /* em_float_depth_get/em_surface_clamp/em_hit_timer_ck/em_height_follow */
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "fn_8004CAD8/mtx.h" /* the owner header (rule 2) */
@@ -189,7 +189,7 @@ extern "C" {
 void em016_strafe_point_get(_ENEMY_WORK* self, u8 kind, VEC3* out);
 void em016_team16_motion_req(_ENEMY_WORK* self, u32 arg);
 
-/* `stage/stg_w.cpp`'s byte-table lookup (0xFF in `lbl_805CED40` returns the argument), declared with the
+/* `stage/stg_w.cpp`'s byte-table lookup (0xFF in `stg_map_kind_table` returns the argument), declared with the
  * `u32` return this block's call sites mask themselves (`clrlwi r0,r3,24`). */
 u32 stage_map_kind_get(u32 kind);
 

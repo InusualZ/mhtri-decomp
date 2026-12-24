@@ -20,7 +20,7 @@
  * FLAGS. `#pragma optimization_level 4` and `#pragma opt_lifetimes off` scoped to `cockpit_item_tag_update` (same size, raises its row).
  * FLAGS. `#pragma opt_loop_invariants off` and `#pragma opt_strength_reduction off` scoped to `cockpit_supply_box_draw` (same size, matches).
  * NAMES. GUESS (each read off its body and its callers): every `cockpit_*` and `quest_*` function of the unit,
- *   `pit_trap_construct`, the record types `CockpitItemTag`, `HuntLogEntry`, `CockpitSlotPair`, `CockpitWeaponIds`,
+ *   `__ct__7PitTrapFv`, the record types `CockpitItemTag`, `HuntLogEntry`, `CockpitSlotPair`, `CockpitWeaponIds`,
  *   `CockpitStaggerIds` and their fields, the `.data`/`.sdata` table names (`cockpit_act_mask_*`, `cockpit_split_*`,
  *   `cockpit_timer_ring_*`, ...), the inline helpers `item_count_label_id`, `quest_notice_flag_get` and
  *   `quest_mark_notice_flag_get`, the `QuestWork` supply/take fields, `SysQuestMove::area_0x0EB/pos_0x128/
@@ -28,7 +28,7 @@
  *   `daze_timer_0x468`, `quest_menu_open_0x5BD`, `take_menu_open_0x5BE`, `cockpit_menu_row_0x5BF`,
  *   `cockpit_menu_0x5C0`, and `_AINPC_W::digit_state_0x3C4`.  The registry names this unit proposed for
  *   foreign rows are GUESS too (the `pl_item_*`, `pl_*_ck`, `ai_npc_*_ck`, `draw_*`, `cockpit_*_ids` rows in
- *   config/RMHE08/name_registry.jsonl under lane hud-cockpit-quest).
+ *   config/RMHE08/name_registry.jsonl).
  * FLAGS. `quest_gauge_bar_draw` takes a scoped `#pragma optimization_level 4` (same size, matches).
  * RESIDUALS. register colouring or scheduling only (same instructions): `cockpit_ammo_gauge_draw`/
  *   `cockpit_split_ammo_gauge_draw` (`icons` is a backend temporary of the table address and colours before

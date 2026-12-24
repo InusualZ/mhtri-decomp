@@ -73,24 +73,24 @@
 #include "unsplit/ef.h"
 #include "fn_8004CAD8.h" /* the vector/geometry helpers the range calls */
 #include "Network/network_pat_control.h" /* isReadyCountOne */
-#include "camera/camera.h" /* get_camera_pos / get_camera_direction / fn_802BE088 */
+#include "camera/camera.h" /* get_camera_pos / get_camera_direction / camera_underwater_ck */
 #include "ef/fn_800CDB2C.h" /* my_player_no */
 #include "ef/EftSlot.h"
 #include "ef/eft_slot.h" /* the unit's own declarations (eft_net_send via hud/eft_net_send.h) */
 #include "enemy/ENEMY_WORK.h" /* the move-work records `eft_slot_spawn_targets`/`eft_slot_work_bind` walk */
-#include "enemy/fn_8012BDF4.h" /* em_work_die_ck, fn_8012D1A8 */
-#include "enemy/fn_801251D0.h" /* fn_80125FF0, fn_8012A9E8 */
-#include "enemy/enemy_control.h" /* fn_80143BF8 */
+#include "enemy/fn_8012BDF4.h" /* em_work_die_ck, em_pl_slot_leaving_ck */
+#include "enemy/fn_801251D0.h" /* fn_80125FF0, em_target_select */
+#include "enemy/enemy_control.h" /* emc_host_ck */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs / get_move_work_max */
 #include "enemy/fn_8012EC74.h" /* get_em_scale */
 #include "Pl/pl_hit_sphere.h" /* PlCapsule / PlCapsuleBox / pl_capsule_box_set */
-#include "Pl/fn_8028F66C.h" /* fn_802907BC */
-#include "ef/effect.h" /* fn_800FA378 */
-#include "enemy/em_common.h" /* fn_8013023C */
-#include "enemy/em003_prog.h" /* fn_8015D6A8 */
-#include "enemy/em_kind.h" /* fn_80140C00 */
+#include "Pl/fn_8028F66C.h" /* pl_capsule_point_ck */
+#include "ef/effect.h" /* __ct__12PlCapsuleBoxFv */
+#include "enemy/em_common.h" /* em_phase_get */
+#include "enemy/em003_prog.h" /* em003_skip_ck */
+#include "enemy/em_kind.h" /* enemy_data_by_team_get */
 #include "ai/ainpc.h" /* _AINPC_W */
 #include "ai/ainpc_w.h" /* ainpc_w */
 #include "stage/stg_w.h" /* stage_map_kind_get */

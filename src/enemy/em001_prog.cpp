@@ -3,10 +3,10 @@
  *   machines), their jump-table dispatchers, the per-motion event table, the shell spawn path, the part-colour and
  *   attack tests, and the static initializer that seeds the three vector records.
  * RANGE. .text 0x80147C94-0x80154E40 (124 functions); extab 0x8000D9DC-0x8000DCFC, extabindex
- *   0x800285B4-0x80028A64, .ctors 0x8056F320-0x8056F324 (`em001_vec_pairs_init`), .rodata 0x8056F8E0-0x8056FA38, .data
+ *   0x800285B4-0x80028A64, .ctors 0x8056F320-0x8056F324 (`__sinit_\em001_prog_cpp`), .rodata 0x8056F8E0-0x8056FA38, .data
  *   0x805A1C58-0x805A44A8, .bss 0x806A77D8-0x806A7820 (three 0x18-byte vector records), .sdata 0x80791A20-0x80791A38,
  *   .sdata2 0x80796E08-0x807970C0.  The left edge 0x80147C94 is where `enemy/enemy_control.cpp`'s `.text` and
- *   extabindex runs end; the right edge is the TU end (`em001_vec_pairs_init` is the `.ctors` entry and MWCC places a
+ *   extabindex runs end; the right edge is the TU end (`__sinit_\em001_prog_cpp` is the `.ctors` entry and MWCC places a
  *   TU's static initializer last).
  * FLAGS. `cflags_main`; `#pragma fp_contract off` (retail keeps `fmuls` + `fadds`), `#pragma peephole off` for every
  *   function but `em001_spawn_rec_fill` (retail keeps the unfused `clrlwi` + `cmpwi` pairs, playbook 39).
@@ -16,8 +16,8 @@
  *   +0x18, `em001_tev_color_update` +0x20, `em001_attack_kind_ck` +0x24, `em001_area_start_set` +0x30,
  *   `em001_case6_flag_clear` +0x34, `em001_action_select` +0x54, the em006/em016 slot scheme) and from the dispatch
  *   tree (`em001_act<action>_<state_sub>`, `em001_act<action>_dispatch`); the helper names (`em001_spawn_step`,
- *   `em001_dive_step`, `em001_effect_spawn`, `em001_aim_rot_pick`, `em001_team_se_select`, `em001_vec_pairs_init`, ...)
- *   and `em_spawn_rec_init` are GUESSes from their bodies; the dump answers `zz_` for all of them.
+ *   `em001_dive_step`, `em001_effect_spawn`, `em001_aim_rot_pick`, `em001_team_se_select`, `__sinit_\em001_prog_cpp`, ...)
+ *   and `__ct__10EmSpawnRecFv` are GUESSes from their bodies; the dump answers `zz_` for all of them.
  *   `ResUserDataAc::ResUserDataAc` (the base accessor's constructor, kept here as its first user) and
  *   `Em001UserData` (the accessor `em001_init` installs, table 0x805A4478) follow `enemy/res_user_data_ac.h`.
  *   `fn_801481FC` and `fn_80154CA4` keep their stems: other units' sources name them.  Callees
@@ -93,7 +93,7 @@
 #include "fn_8004CAD8.h"
 #include "draw_shape_arm.h"
 #include "stage/shell_set_func_ptr.h" /* `shell_set_func_ptr` and its slots (rule 2: the owner's header) */
-#include "enemy/fn_8012EC74.h" /* fn_80136D4C (its owner) */
+#include "enemy/fn_8012EC74.h" /* em_height_follow (its owner) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "unsplit/enemy_pool.h" /* this unit's own `.data` symbols, declared in the band header (rule 2 inverted) */
 #include "enemy/fn_80147CE0.h" /* EmSpawnRec (the owner's header) */

@@ -1,4 +1,4 @@
-/* ef/fn_800FD520.c - the state-0 handler of the eft002 effect machine: it creates the nw4r effect for the actor's
+/* ef/eft002_create.cpp - the state-0 handler of the eft002 effect machine: it creates the nw4r effect for the actor's
  *   weapon class and places it at the weapon joint (the joint's world matrix through `_PLW::physics_0x13C + 4`, a
  *   per-class muzzle offset, then `SetRootMtxTrans`), the shape of `Pl/pl_act.cpp`'s `pl_impact_pos_get`.
  * RANGE. .text 0x800FD520-0x800FD718 (1 function); extab 0x8000BDFC-0x8000BE04, extabindex 0x80025BE4-0x80025BF0,
@@ -6,8 +6,8 @@
  *   per-class offsets).
  * FLAGS. `cflags_main`; `#pragma peephole off` around the function: with the pass on, MWCC forwards
  *   `work->effect = res_eft_create(...)` into the test and drops retail's `lwz r0,4(work)` reload.
- * NAMES. The map has only the `fn_` stem.  GUESS: `eft002_effect_ids`/`eft002_param_ids` (map `lbl_807916E0`/
- *   `lbl_807916E4`, the `res_eft_create` arguments indexed by `type_0x02`).
+ * NAMES. The map has only the `fn_` stem.  GUESS: `eft002_effect_ids`/`eft002_param_ids` (`0x807916E0`/
+ *   `eft002_param_ids`, the `res_eft_create` arguments indexed by `type_0x02`).
  *   The file is C: its own symbol is plain, the mangled callees are declared by their map spelling.
  * RESIDUALS. none: the row and the claimed sections match (`.sdata` the two id tables, `.sdata2` the body's literals).
  * SHAPES. The pool-block store is its own statement (`if ((work->effect = ...) == 0)` does not reload even with the
@@ -56,7 +56,7 @@ struct _EfPlBody {
 
       /* a `blr` stub in the DOL: a no-op, but the call is in the bytes */
      /* likewise */
-/* fn_800FD718 / fn_800FD860 come from their owner's header (rule 2). */
+/* eft002_follow / eft002_release come from their owner's header (rule 2). */
 
 
 /* The unit's `.sdata`: the effect and parameter id per effect type (`self->type_0x02`); the twelve per-class

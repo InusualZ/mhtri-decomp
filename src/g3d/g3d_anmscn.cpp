@@ -13,7 +13,7 @@
  *   The AnmScn/AnmScnRes members are nw4r's (the vtables at 0x8058C808/0x8058C898 fix the slot order, the
  *   assert strings name Attach, Detach, GetParent, TestScnAnmFlag(FLAG_HAS_CACHE) and Construct's `pSize`/`pHeap`/
  *   `buf` checks).  GUESS: the count/limit slot names (GetNum*, Get*MaxRefNumber, from the ResAnmScn reader each
- *   forwards to), MakeSpecularLightObj (MakeDiffuseLightObj's specular twin), vec3_copy_construct,
+ *   forwards to), MakeSpecularLightObj (MakeDiffuseLightObj's specular twin), __ct__Q34nw4r4math4VEC3FRCQ34nw4r4math5_VEC3,
  *   obj_delete_flagged (the LightSet view's destructor), fog_set_color, res_anm_light_config_test_flag8,
  *   res_anm_light_get_id, res_anm_fog_get_id, res_anm_camera_get_id.  The weak accessor copies keep their map stems
  *   (C linkage); fn_80066C8C and fn_800680A8 keep C++ linkage (`fn_80066C8C__FPv`, `fn_800680A8__FPv`, playbook 50).
@@ -65,7 +65,7 @@
 #include "g3d/g3d_resmat.h"   /* nw4r::g3d::ResMat / ResMatChan (rule 2) */
 #include "g3d/g3d_pointer_assert.h" /* G3D_POINTER_ASSERT (rule 1) */
 #include "fn_80047398.h" /* color_rgba_copy (rule 2) */
-#include "fn_8004CAD8.h" /* subVec3 / vec3_scale / vec3_normalize_into (rule 2) */
+#include "fn_8004CAD8.h" /* __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3 / vec3_scale / vec3_normalize_into (rule 2) */
 #include "mh3_pad.h"        /* VEC3::VEC3() / VEC3::operator=, owned by mh3_pad.cpp (rule 2) */
 #include "MSL_C/alloc.h"    /* __fpclassifyf, owner MSL_C/alloc.cpp (rule 2) */
 

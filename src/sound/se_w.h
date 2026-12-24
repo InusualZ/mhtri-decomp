@@ -1,5 +1,5 @@
-/* The SE work object and its 32 slot records - the one definition of `_se_w` under `include/`
- * (docs/plan.md 6.5 rule 1).  Moved out of `sound/se.h` by `Pl/fn_80224AC4.cpp`, whose tail functions
+/* The SE work object and its 32 slot records - the one definition of `_se_w`
+ * (docs/plan.md 6.5 rule 1).  Moved out of `sound/se.h` by `lobby/lb_equip_page.cpp`, whose tail functions
  * are the only consumers that need the record itself: `sound/se.h` also defines its own `struct _PLW`
  * view, and a unit that has to name `_PLW` fields (this one does) cannot include both.  The layout and
  * the size are unchanged from `sound/se.h`; the four bytes at +0xA3D..+0xA40 were named here first.
@@ -49,10 +49,10 @@ struct _se_w {
     /* +0x010 */ u8 pad_0x010[0x2C];
     /* +0x03C */ SeSlot slots[32];
     /* +0x0A3C */ u8 field_0x0A3C;
-    /* +0x0A3D */ u8 field_0x0A3D;  /* the actor's first SE frame code (`Pl/fn_80229E10`) */
+    /* +0x0A3D */ u8 field_0x0A3D;  /* the actor's first SE frame code (`lobby/lb_equip_page`) */
     /* +0x0A3E */ u8 field_0x0A3E;  /* the second */
     /* +0x0A3F */ u8 field_0x0A3F;  /* the third */
-    /* +0x0A40 */ u8 field_0x0A40;  /* the fourth (`Pl/fn_80229EA8`) */
+    /* +0x0A40 */ u8 field_0x0A40;  /* the fourth (`lobby/lb_equip_page`) */
     /* +0x0A41 */ u8 pad_0x0A41[0x287FB];
     /* +0x29238 */ f32 ramp[16];
     /* +0x29278 */ f32 field_0x29278;

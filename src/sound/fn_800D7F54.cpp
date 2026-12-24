@@ -1,13 +1,13 @@
 /* sound/fn_800D7F54.cpp - the SE (`se_w`) request cluster, .text 0x800D7F54..0x800DD40C.
  *
- * Phase 4 fold: the old `sound/fn_800D7F54.cpp` (0x800D7F54..0x800DCFEC), `sound/fn_800DCFEC.cpp` (the map-dependent SE request, one function)
+ * The unit holds the SE requests (0x800D7F54..0x800DCFEC), the map-dependent SE request (one function)
  * and the head of the old `sound/fn_800DD1F0.cpp` (0x800DD1F0..0x800DD40C: `fn_800DD38C`, `st_ice_se_req`, `st_ice_break_se_req`,
  * `se_torch_slot_req`) are one TU in the reconciled candidate.  The folded functions sit at the end of the file under
  * `#pragma optimization_level reset`: the old units that held them were measured with the project's default level and `peephole off`
  * only (the `optimization_level 4` pragma below is the old `fn_800D7F54.cpp`'s, which the cflags of the three absorbed rows share).
  *
  * NAMES. GUESS (from each body and its callers): se_entry_request
- * FLAGS. `se_slot_kind_dispatch` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %).
+ * FLAGS. `se_slot_kind_dispatch` takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * RESIDUALS (call-shape casts). remaining cast fn_800E8444_c1 (retail calls it without its key argument; no direct call compiles).
  * SHAPES. The 8-byte SndVoiceMix at sp+0x10 moves the two IDs to sp+0x18 in the retail 0xF0 frame.
  *   Keeping the volume product separate puts scale in the second fmuls operand.
@@ -103,7 +103,7 @@
 #include "sound/chacha_dance_bank_find.h" /* chacha_dance_bank_find (rule 2: the owner's header) */
 #include "sound/fn_800E8498.h" /* fn_800E8498 (rule 2: the owner's header) */
 #include "enemy/em_area_ck__FP11_ENEMY_WORK.h" /* em_area_ck__FP11_ENEMY_WORK (rule 2: the owner's header) */
-#include "sound/snd_stream_bank_reset.h" /* fn_800E8294 (rule 2: the owner's header) */
+#include "sound/snd_stream_bank_reset.h" /* snd_stream_bank_reset (rule 2: the owner's header) */
 #include "sound/fn_800E81BC.h" /* fn_800E81BC (rule 2: the owner's header) */
 #include "sound/fn_800E8444.h" /* fn_800E8444 (rule 2: the owner's header) */
 #include "sound/fn_800E83CC.h" /* fn_800E83CC (rule 2: the owner's header) */
@@ -115,7 +115,7 @@
 #include "nw4r/math.h"
 #include "mh3_pad.h"
 #include "draw_shape/mtx34_copy.h" /* mtx34_copy, owned by draw_shape.cpp's range (rule 2) */
-#include "sound/se_req.h" /* fn_800DFDCC / fn_800E0428, owned by se_req.cpp's range (rule 2) */
+#include "sound/se_req.h" /* se_point_frame / se_point_zone_level_get, owned by se_req.cpp's range (rule 2) */
 #include "Pl/plw.h"
 #include "pl.h"
 #include "Pl/fn_802693C4.h"
@@ -420,7 +420,7 @@ extern "C" s32 se_bank_req(s32 bank, s32 id) {
     return (s32)fn_800E80DC(handle, id, 0);
 }
 
-/* The `sysSE_req` family: bank 0, gated on the `event_demo_running_ck` predicate and the id being playable. */
+/* The system SE request family: bank 0, gated on the `event_demo_running_ck` predicate and the id being playable. */
 void sysSE_req(s32 id) {
     if (event_demo_running_ck() == 0 && fn_800F04FC(0) != 0) {
         se_bank_req(0, id);
@@ -1259,7 +1259,7 @@ extern "C" SeSlot* se_slot_req_pos(s32 kind, s32 id, nw4r::math::VEC3* pos) {
 }
 
 /* ===================================================================================================
- * Residuals (everything here is measured with `.pi/scratch/measure_part.py`; 10 of the 16 symbols are
+ * Residuals (10 of the 16 symbols are
  * byte-exact, the rest differ only in which callee-saved register the allocator picked).
  *
  * se_frame_req      99.831  `param &= 0xFFFFFF` is folded into the else arm's store (`clrlwi r5,r29,8` +
@@ -3473,7 +3473,7 @@ extern "C" void fn_800D8AB0(SeSlot* slot) {
 }
 
 /* ------------------------------------------------------------------------------------------------
- * 0x800DCFEC - the map-dependent SE request (folded in from the old `sound/fn_800DCFEC.cpp` in phase 4).
+ * 0x800DCFEC - the map-dependent SE request.
  * That unit was measured with the project's default optimisation level and `peephole off`; this file's
  * `optimization_level 4` pragma is reset around it so the codegen stays the measured one.
  * ------------------------------------------------------------------------------------------------ */

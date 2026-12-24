@@ -55,7 +55,7 @@
 #pragma peephole off
 #pragma pool_data off
 
-/* The Pat holder `constructNetworkPat` (`Network/NetworkPat.cpp`) publishes; see BOUNDARY. */
+/* The Pat holder `__ct__10NetworkPatFv` (`Network/NetworkPat.cpp`) publishes; see BOUNDARY. */
 NetworkPat* sNetworkPatInstance;
 
 /* untyped: caller-owned payload - the thread argument */

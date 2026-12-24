@@ -142,7 +142,7 @@ through 0x8001E558), and the next four name `sys_mem.cpp`'s (0x80040478..0x80040
 0x80006770-0x80006810). The records also give the order inside the unit, which is what the unit header states.
 
 Its limit: it pins only functions that *have* an unwind record. A unit's plain-C neighbours are still cut with
-`tudiscover`'s closure plus the call graph - A's `fn_800403AC` in the same batch has no `extab`, and it was
+`tudiscover`'s closure plus the call graph - A's `copyVec2` in the same batch has no `extab`, and it was
 placed by `Screen_w` ownership and the closure edge.
 
 ## Matching settles the boundary
@@ -175,7 +175,7 @@ The first answer was **wrong**, and the scorecard did not notice - both facts sh
   (`tok.split("@")[0]` is empty), so both references were dropped. Resolved by address, that one label
   pins **8 of the 9 claimed functions** (`0x804D9EC4..0x804DAE40`) and leaves `LocateObject` as the single
   function nothing links - which is what the independent review of that unit had concluded too (its only
-  caller, `fn_804DAEB0`, lives in the *next* block). Tier 1 reports exactly that, as `DISAGREES: 9 seeds,
+  caller, `RSOLinkListFixed`, lives in the *next* block). Tier 1 reports exactly that, as `DISAGREES: 9 seeds,
   2 intervals (1 fn / 8 fn)`.
 * The lesson generalises: the same 8-function set was produced twice, once by a parse artifact and once by
   a real anchor. **An answer that does not name its evidence is worthless** - and no scorecard caught the

@@ -162,7 +162,7 @@ typedef struct LbMoveEntry {
     /* +0x65A */ u8 unused_0x65A[0x4C6];
 } LbMoveEntry; /* size: 0xB20 */
 
-/* The lobby command packets `fn_80334A34` builds (a 4-byte header it fills with the command class
+/* The lobby command packets `fill__12NetMsgHeaderFUcUcUc` builds (a 4-byte header it fills with the command class
  * and the sub-command, then the caller's payload) and `broadcastSessionCommand` sends.  Each sub-command has its
  * own payload shape, which is why there is one type per sub-command rather than one generic buffer -
  * the same bytes carry a byte at +0x06 for sub 0x0D and a halfword there for sub 0x0E.  The size is
@@ -355,7 +355,7 @@ typedef struct LbDataBlock {
     /* +0x0000 */ u8 unused_0x0000[0x180];
     /* +0x0180 */ IdValue box_0x180[0x3E8];  /* the item box (`userdata_box_capacity` slots; the count is a GUESS) */
     /* +0x1120 */ u8 unused_0x1120[0x2840];
-    /* +0x3960 */ u8 bits_0x3960[0x8];   /* the per-entry bit field `lb_page_entry_bit_set` sets */
+    /* +0x3960 */ u8 bits_0x3960[0x8];   /* the per-entry bit field `lb_combo_recipe_learn` sets */
     /* +0x3968 */ u8 unused_0x3968[0x49B];
     /* +0x3E03 */ u8 entry_0x3E03;    /* the selected entry, low 7 bits = index, 0x80 = "changed" */
     /* +0x3E04 */ u8 unused_0x3E04[0x100];

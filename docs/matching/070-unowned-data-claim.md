@@ -74,9 +74,9 @@ is address-keyed because the asm dump is stale - the size (the target object's s
 object emits) and the section boundary. The row's own outcome is measured the same way every data claim in
 the playbook is: `datagap.py --unit` must show no target-extra for the claimed range, the unit's `flipcheck`
 must report the data section byte-identical, and `ninja build/RMHE08/ok` must stay green with the DOL
-unchanged. Two landed claims of this class are the control: row 58's `ef/fn_80101DF4` private `.sdata2` run
+unchanged. Two landed claims of this class are the control: row 58's `ef/fn_80101DF4` (now `ef/em_effect_ctrl`) private `.sdata2` run
 `0x807966E8-0x807966F0` took that unit's data rows 20/20 -> **28/28** and flipped it to `Object(Matching)`
-with the sha1 unchanged, and row 53's `stage/fn_802B3270` claim (the table's own range only) made the unit's
+with the sha1 unchanged, and row 53's `stage/fn_802B3270` (now `stage/stg_w`) claim (the table's own range only) made the unit's
 `.data` pair at 100 %. The Network constants above are the register seed for the unclaimed case - the five
 declarations sit in the campaign's local scratch note `.pi/notes/rule12-instances.md` (gitignored, so it may be
 absent in a fresh clone), one per instance, with the run each one means.

@@ -3,8 +3,8 @@
  *
  * RANGE. .text 0x8045F4AC..0x8045F554 (1 functions in the map, 0xA8 B); .bss 0x806F5000..0x806F5020.
  * FLAGS. the `Runtime.PPCEABI.H` lib's `cflags_ppceabi`.
- * NAMES. file name GUESS (MSL `signal`); `raise` (map row fn_8045F4AC) is a GUESS (the dispatch of a seven-entry handler
- *    table that `abort` calls); `signal_handlers` (map row lbl_806F5000) is a GUESS.
+ * NAMES. file name GUESS (MSL `signal`); `raise` (0x8045F4AC) is a GUESS (the dispatch of a seven-entry handler
+ *    table that `abort` calls); `signal_handlers` (0x806F5000) is a GUESS.
  * EVIDENCE. `.bss` 0x806F5000 (0x20 B, 7 handler slots) is read only by it, and it calls `exit` for an unhandled
  *    signal; the abort unit calls it.
  * RESIDUALS. none known.

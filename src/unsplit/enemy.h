@@ -14,7 +14,7 @@
  * header (rule 2: a declaration belongs with its owner's TU). */
 #include "enemy/fn_8012E968.h"
 /* The same for the enemy range `enemy/fn_801502C8.cpp` owns (0x801502C8-0x801545B8):
- * `em001_act13_early_ck`/`fn_80154CA4`/`fn_801545B8` were declared in this band header, and this re-exports
+ * `em001_act13_early_ck`/`fn_80154CA4`/`em001_spawn_rec_fill` were declared in this band header, and this re-exports
  * the owner's header so the consumers that include this one keep them (rule 2). */
 #include "enemy/fn_801502C8.h"
 #include "enemy/em_common.h"
@@ -43,7 +43,7 @@ void em_mot_layer_blend_step(struct _ENEMY_WORK* self, u32 motion_lo, u32 motion
 /* 0x8012F810 - one `self` argument, no return (restores the motion state). */
 void em_mat_blend_reset(struct _ENEMY_WORK* self);
 /* 0x8012F860 - reads f1 and f2 (`fcmpo cr0,f1,f0` then `fadds f0,f0,f2`), so it takes two floats;
- * `enemy/fn_80156EA4` sets f1 (the computed ratio) and f2 (`lbl_80797150`) before the call. */
+ * `enemy/em003_prog` sets f1 (the computed ratio) and f2 (`lbl_80797150`) before the call. */
 void em_motion_blend_step(struct _ENEMY_WORK* self, f32 a, f32 b);
 /* 0x8012F8C8 - two arguments: r3 (`self`) and f1, which it stores at +0x7c4 and multiplies by the
  * float at +0x7bc before tail-calling 0x800E1640. */
@@ -61,7 +61,7 @@ u32 em_ground_ck(struct _ENEMY_WORK* self, f32 lift);
 u8 em_phase_get(struct _ENEMY_WORK* work);
 f32 em_dive_depth_get(struct _ENEMY_WORK* work);
 /* 0x801303EC - r3 (`self`) and f1 (stored at +0x1ac); 0x801303FC tail-calls it with `f0 + f1`.
- * `enemy/fn_8014A1BC.c` calls both with two arguments, so a real two-argument prototype is safe for
+ * `enemy/em001_prog.cpp` calls both with two arguments, so a real two-argument prototype is safe for
  * C too. */
 void em_height_set(struct _ENEMY_WORK* self, f32 a);
 /* 0x801303FC - r3 (`self`) plus the f1 `0x801303EC` consumes (its body does `lfs f0,0x1ac(r3);
@@ -70,7 +70,7 @@ void em_height_add(struct _ENEMY_WORK* self, f32 a);
 void em_fall_step(struct _ENEMY_WORK* work);
 void em_anger_add(struct _ENEMY_WORK* enemy, s16 value);
 /* 0x80130CDC - r3 (`self`) and r4, which it sign-extends (`extsh r4,r4`) before tail-calling
- * 0x80130B6C; `enemy/fn_8014A1BC.c` calls it with two arguments, so the prototype is safe for C. */
+ * 0x80130B6C; `enemy/em001_prog.cpp` calls it with two arguments, so the prototype is safe for C. */
 void em_stamina_add(struct _ENEMY_WORK* self, u32 a);
 u32 em_niku_search(void);
 struct _ENEMY_WORK* em_ally_find(struct _ENEMY_WORK* self, u8 kind, u8 distance_check);
@@ -94,7 +94,7 @@ void em_approach_3d_clear(struct _ENEMY_WORK* work);
 void em_hit_arm_set(struct _ENEMY_WORK *self);
 u32 em_turn_to_target_3d(struct _ENEMY_WORK* self, u32 pitch_step, u32 yaw_step);
 /* 0x80133F4C - r3 (`self`), f1, f2 and r4 (the callee's body does `fmr f30,f1` / `fmr f31,f2` /
- * `mr r31,r4`), so the real signature is four-argument; `enemy/fn_8014BDF8` (C) leaves r4 as the
+ * `mr r31,r4`), so the real signature is four-argument; `enemy/em001_prog` (C) leaves r4 as the
  * tail of its preceding call, so C keeps the old-style declaration (docs/plan.md 6.5 rule 6). */
 #ifdef __cplusplus
 void em_turn_in_window2(struct _ENEMY_WORK* self, f32 a, f32 b, s32 c);
@@ -117,12 +117,12 @@ u32 em_move_offset_step_update(struct _ENEMY_WORK* self, _CP_VECTOR* rot, f32 li
 f32 em_key_curve_eval(struct _ENEMY_WORK *self, void *tbl);
 f32 em_target_dist_ratio_get(struct _ENEMY_WORK *self, f32 a, f32 b, f32 c);
 u32 em_break_part_active_ck(struct _ENEMY_WORK* self, u8 any);
-/* Declarations for the action band 0x80178378.. (`enemy/fn_80178378.cpp`): the arming helpers its 64
+/* Declarations for the action band 0x80178378.. (`enemy/em015_prog.cpp`): the arming helpers its 64
  * action functions call and no registered unit owns.  Signatures are the call sites' - the argument
  * counts are what the callers set in r4..r6/f1..f3 and the functions are in this band. */
 void em015_part_flag_set(struct _ENEMY_WORK* self, u32 a);
 /* em_mot_frame_started_ck(self) is declared above with the rest of the 0x8012F band - the sibling landing
- * `enemy/fn_8015E854.cpp` had added it there first, so this branch's copy was dropped by hand
+ * `enemy/em008_prog.cpp` had added it there first, so this branch's copy was dropped by hand
  * instead of leaving two identical prototypes. */
 u32 em015_ally_front_ck(struct _ENEMY_WORK* self, u32 a);
 void stage_parts_break_all(void);
@@ -137,17 +137,17 @@ f32 get_em_scale__FP11_ENEMY_WORK(struct _ENEMY_WORK* work);
 void get_joint_wpos_em__FP11_ENEMY_WORKUlPQ34nw4r4math4VEC3(struct _ENEMY_WORK* work, u32 joint, Vec3* out);
 
 /* The enemy action band 0x80127F48.. and the handler band 0x80170A54..0x80170EF4, owned by the
- * not-yet-registered proposals `proposal/8016xxxx`/`proposal/8017xxxx`.  Added by the
- * `enemy/fn_80170FA8.cpp` registration: its dispatcher tail-calls the 0x80170xxx handlers and the
+ * not-yet-registered units of the 0x8016xxxx/0x8017xxxx band.  Added by the
+ * `enemy/em012_prog.cpp` registration: its dispatcher tail-calls the 0x80170xxx handlers and the
  * state machines call `em_action_finish`/`em_state_set`.  The band brackets as `enemy` on both sides
- * (fn_8014A1BC .. fn_80170FA8), so rule 2 sends the declarations here.  Signatures: `self` only for
+ * (0x8014A1BC .. em012_act1_12), so rule 2 sends the declarations here.  Signatures: `self` only for
  * the handlers that take one argument, and `fn_80170EF4` takes the action's extra selector in r4.
  *
  * `em_state_set`'s last two are u8 in the consumer's view, but the owner's body narrows them itself
  * (`clrlwi r4,r4,24`/`clrlwi r5,r5,24`), so the definition takes u32 and the declaration here is
  * widened to match the owner (enemy/fn_801251D0.cpp).  Three landed units used to declare them three
  * ways in their own files (`u8` in
- * fn_80149D6C, `u32` in fn_8014A1BC, `s32` in em015_act1_02) - the same rule-2 debt.  Every
+ * em001_act3_5, `u32` in em001_act3_6, `s32` in em015_act1_02) - the same rule-2 debt.  Every
  * call site passes a constant, so the spelling is codegen-neutral. */
 void fn_80170A54(struct _ENEMY_WORK* self);
 void fn_80170AD0(struct _ENEMY_WORK* self);
@@ -158,7 +158,7 @@ void fn_80170D74(struct _ENEMY_WORK* self);
 void fn_80170DF0(struct _ENEMY_WORK* self);
 void fn_80170E78(struct _ENEMY_WORK* self);
 void fn_80170EF4(struct _ENEMY_WORK* self, u32 a);
-/* Declarations moved here from `enemy/fn_80176C58.cpp` (docs/plan.md 6.5 rule 2). */
+/* Declarations moved here from `enemy/em015_prog.cpp` (docs/plan.md 6.5 rule 2). */
 void em_mot_set_blend_ck(struct _ENEMY_WORK* self, u32 motion, s32 start, s32 frame, s32 loop);
 /* `em001_act13_early_ck` (0x80154784) was declared here (from `enemy/fn_801B0010.cpp`'s call site) as
  * `u32 (struct _ENEMY_WORK*)` while the band had no registered unit.  `enemy/fn_801502C8.cpp` owns
@@ -168,10 +168,10 @@ void em_mot_set_blend_ck(struct _ENEMY_WORK* self, u32 motion, s32 start, s32 fr
 u32 em_eft_active_ck(struct _ENEMY_WORK* self);
 void em_bait_react(struct _ENEMY_WORK* self);
 void em_act_flag1_set(struct _ENEMY_WORK* self);
-/* Declarations moved here from `enemy/fn_801679B0.cpp` (docs/plan.md 6.5 rule 2): enemy-band
+/* Declarations moved here from `enemy/em010_prog.cpp` (docs/plan.md 6.5 rule 2): enemy-band
  * symbols no registered unit owns.  Guarded for C++ because the C consumers carry their own
- * ABI-equivalent spellings of `em_approach_start` (`f32,u16` in `enemy/fn_80149D6C.c`, `u32,f32` in
- * `enemy/fn_8014A1BC.c`), which MWCC's C front-end treats as a conflicting redeclaration. */
+ * ABI-equivalent spellings of `em_approach_start` (`f32,u16` in `enemy/em001_prog.cpp`, `u32,f32` in
+ * `enemy/em001_prog.cpp`), which MWCC's C front-end treats as a conflicting redeclaration. */
 #ifdef __cplusplus
 void fn_80167404(struct _ENEMY_WORK* self);
 void fn_80167968(struct _ENEMY_WORK* self);
@@ -181,16 +181,16 @@ void em_guard_clr(struct _ENEMY_WORK* self);
 void em_gauge_tick(struct _ENEMY_WORK* self, f32 a, u32 b, u32 c);
 void em_tint_hold_start(struct _ENEMY_WORK* self);
 void em_tint_hold_end(struct _ENEMY_WORK* self);
-/* `fn_80154CA4`/`fn_801545B8` (0x80154CA4/0x801545B8) were declared here (moved from
+/* `fn_80154CA4`/`em001_spawn_rec_fill` (0x80154CA4/0x801545B8) were declared here (moved from
  * `enemy/fn_80147CE0.cpp`'s call sites) while the band 0x801545B8..0x80154CA4 had no registered
  * unit.  `enemy/fn_801502C8.cpp` owns 0x801502C8-0x801545B8 now, so `enemy/fn_801502C8.h`
- * (included above) declares both: `fn_80154CA4` takes the record and `fn_801545B8` the 0x18-byte
+ * (included above) declares both: `fn_80154CA4` takes the record and `em001_spawn_rec_fill` the 0x18-byte
  * spawn record; the spellings here were the call sites' `void*`/`u32` view (rule 2). */
 /* `em_spawn_request` (0x80141B88) moved to its owner's header, `enemy/enemy_control.h`. */
 /* The unclaimed `.text` run 0x801926EC..0x801993E0 (a proposal of its own, registered by nobody
- * yet): its per-action entry points are what the dispatchers in `enemy/fn_801926EC.cpp` switch
+ * yet): its per-action entry points are what the dispatchers in `enemy/em018_prog.cpp` switch
  * over.  Added with that unit's registration (docs/plan.md 6.5 rule 2): the address band brackets as
- * `enemy` on both sides (`enemy/fn_80191598.cpp` below, `enemy/fn_801926EC.cpp` above), so the
+ * `enemy` on both sides (`enemy/em016_prog.cpp` below, `enemy/em018_prog.cpp` above), so the
  * declarations belong in this band header until the run's own unit claims them.  Every one of them
  * takes the `_ENEMY_WORK` record and returns nothing - they are called as `fn(self); break;` from a
  * `void` dispatcher and the target tail-calls the last ones. */
@@ -211,7 +211,7 @@ void em018_act8_dispatch(struct _ENEMY_WORK* self);
  * hole; both bracketing registered units are `enemy`).  Its body is a bare `blr`, so it returns its
  * own r3 argument, and every caller compares that return with 0 - `src/ef/eft001.cpp` declares it
  * `void`, which is wrong for those call sites (recorded in this unit's outbox).  The `u32` return
- * below is the form `enemy/fn_801B7020.cpp`'s `fn_801B73F0` needs. */
+ * below is the form `enemy/fn_801B7020.cpp`'s `em036_frame_update` needs. */
 u32 em034_eft_ck(struct _ENEMY_WORK* self);
 /* 0x80346268 - the two-argument request `enemy/em022_prog.cpp`'s entry action's case 11 makes when
  * the enemy data entry is latched.  `ef/eft_slot.cpp` registered the band that owns the address, so
@@ -350,7 +350,7 @@ extern const f32 lbl_8079AF60;   /* the low word of the 0.0 double at 0x8079AF60
  * `enemy/em_pl_frame.cpp`).  MWCC's pool emits one copy per object, and our own object emits one
  * 8-byte magic for two functions that use it (the linker merges nothing: that magic occurs >= 40x in
  * the DOL).  0x8079B13C is not a symbol: it is the 4-byte alignment hole before the 8-aligned double
- * at 0x8079B140, and a declaration of it was deleted here (finding, seam redraw 2026-09-26). */
+ * at 0x8079B140. */
 extern const f32 lbl_8079B108; /* 0.0 */
 extern const f32 lbl_8079B10C; /* -35.0 */
 extern const f32 lbl_8079B110; /* 10.0 */

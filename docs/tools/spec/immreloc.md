@@ -3,7 +3,7 @@
 ## Purpose
 
 Lists every `lis`/`addi` (or lone `@l`/`@h`) half in a unit's split target object that dtk relocated against a code
-label with an addend (`fn_8005FE68+0x1CC`) or an unwind-table label (`@eti_80030018+0xA`, `@etb_8000FFFC+0x5`), says
+label with an addend (`G3dProc__Q34nw4r3g3d13AnmObjChrNodeFUlUlPv+0x1CC`) or an unwind-table label (`@eti_80030018+0xA`, `@etb_8000FFFC+0x5`), says
 whether our compiled object builds the same value as a plain immediate, and prints the ready-to-paste
 `block_relocations` entries that keep the value a constant. It applies nothing.
 

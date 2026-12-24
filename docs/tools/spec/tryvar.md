@@ -60,7 +60,7 @@ VARIANTS = [(name, repls), ...]
   first target instruction objdiff's `diff` gives a `diff_kind` (`lib.report.diff_rows`, read as a position, never as a
   score); a later divergence ranks higher and a full match highest - then by the unit's matched bytes (`sum(pct x
   target size)`). Without `--symbol`, matched bytes alone. Equal rows are reported equal: on `main/mh3_pad`
-  `fn_800417F0` three index rewrites all read 94.79 % with the first divergence at row 6, the `extsh` retail emits.
+  `tsk_start` three index rewrites all read 94.79 % with the first divergence at row 6, the `extsh` retail emits.
 * `--apply <name>` writes that variant's rewrite into the unit's real source file (preserving its line endings), so a win becomes progress on the unit instead of staying an experiment. It refuses to write anything unless the rewrite applies cleanly and actually changes the file. Rebuild and re-measure afterwards - the recorded evidence must come from the real source, not from the probe.
 
 * **`--permdecl FN[,FN...]` (2026-10-07, the lanes' `permdecl.py`/`autoperm.py`).** For each function, `lib.declperm` finds the leading local declarations, initialised ones included (at most `--max-lines`, default 6; an

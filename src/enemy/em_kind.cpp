@@ -41,7 +41,7 @@
  * RESIDUALS. fn_801406E0: one temp (r44 r0 vs retail r3: `addi r3,r3,1` against `addi r0,r3,1`).
  *            fn_80140E48/fn_80140FB0: regsim differs on the mulli result (r38 r4 vs retail r5) while the flag mask
  *            sits in r6; `u32 ctx = flag` declared first measures 94.5 %.
- * SHAPES. fn_8013D054's `value` is a `u8` (row 100 %).
+ * SHAPES. fn_8013D054's `value` is a `u8` (row matches).
  * SHAPES. `fn_80140778` adds the `u8` skip to `off` in a second statement and advances `in` before `pos`.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: fn_80140354: scope 2 order
  *   `found`, `hit_team`, `count`.

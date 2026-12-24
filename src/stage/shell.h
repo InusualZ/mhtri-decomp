@@ -22,7 +22,7 @@ struct _ENEMY_WORK;
 namespace nw4r { namespace ef { struct Effect; } }
 
 /* The hit-registry record a shell embeds at `_SHELL_W` +0x5C (its second, smaller record sits at +0xB8).
- * `Pl/fn_80295EF4.h`'s `_HIT_W` is a lower bound of 0x60, but the second record starts 0x5C later, so the
+ * `Pl/pl_coll.h`'s `_HIT_W` is a lower bound of 0x60, but the second record starts 0x5C later, so the
  * first is exactly 0x5C. */
 #define SHELL_HIT_RECORD_SIZE 0x5C
 #define SHELL_HIT(shell) ((_HIT_W*)(shell)->hit_0x5C)
@@ -61,7 +61,7 @@ struct _SHELL_W {
     /* +0x000 */ u8 active_0x00;
     /* +0x001 */ u8 visible_0x01;          /* `shell_set_prim` only draws while it is set */
     /* +0x002 */ u8 pad_0x02;
-    /* +0x003 */ u8 type_0x03;             /* the shell type, 0..29 (`ef/fn_800FD718.c`'s switch operand) */
+    /* +0x003 */ u8 type_0x03;             /* the shell type, 0..29 (`ef/eft002_follow.cpp`'s switch operand) */
     /* +0x004 */ u8 state_0x04;            /* the four state bytes `pull_shell_work` clears */
     /* +0x005 */ u8 state_0x05;
     /* +0x006 */ u8 state_0x06;

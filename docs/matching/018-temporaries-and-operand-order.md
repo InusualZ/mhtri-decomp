@@ -55,9 +55,9 @@ while (count-- > 0) {
 and idea 35 (dead copies). Do not rename variables to steer the allocator in *finished* code without
 re-measuring the whole unit (a name change can move a neighbour, idea 24).
 
-**Evidence** (`RSO/runtime`, dated 2026-09-2x, the single biggest lever on that unit). `fn_804DA7E4` 61.45 ->
+**Evidence** (`RSO/runtime`, dated 2026-09-2x, the single biggest lever on that unit). `fn_804DA7E4` (now `RSOIsImportSymbolResolvedAll`) 61.45 ->
 **100 %** (signed `int count` for the `srwi.`+`ble` entry test plus a named `RSOImport* pEntry` so the pointer lands
-in r4 and the byte offset in r5 instead of r0/r6); `fn_804DA834` 81.56 -> **100 %** (a named `u32 no =
+in r4 and the byte offset in r5 instead of r0/r6); `fn_804DA834` (now `FindExportIndex`) 81.56 -> **100 %** (a named `u32 no =
 <entry>.name_offset` at all three `strcmp` sites, a named pointer *before* a named offset in the backward scan,
 and `hash == p->hash` rather than the reverse); `RSOLink` 98.20 -> **100 %** (function-scope declaration order:
 the loop pointer before the entry pointer). `RSOStaticLocateObject` needed the message as a local `char* msg =
@@ -67,3 +67,5 @@ the loop pointer before the entry pointer). `RSOStaticLocateObject` needed the m
 ...)`) fixed the array helpers' colouring (the unit went 8/15 -> 15/15 with ideas 119 and 123). `MSL_C/ansi_fp`
 (Wii/1.3): the order of two assignments in a loop tail (`feedback1 = feedback2; first_guess = next_guess;`) moved
 an `lfd` into retail's place, `__dec2num` 99.44 -> 100.
+
+**More cases.** `AXFXReverbHiExpCallback` 97.33 -> 97.74 % (compute the three crosstalk sums first, then the three results); `hid_device_manage_change` 98.61 -> 100 % (a separate `slot` pointer advanced with `slot++, i++`); `SOGetInterfaceOpt` 99.79 -> 100 % (store through `block->request[]` before taking the `request` pointer); `WUDiInsertDeviceNode` 98.01 -> 100 % (`nextp = &cb->deviceNodes[i].next` in each unlink arm).

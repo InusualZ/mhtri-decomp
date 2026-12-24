@@ -4,7 +4,7 @@
  *   0x806D2C60-0x806D3240, extab, extabindex.  One TU of the transport band: docs/network.md.
  * FLAGS. `-O3 -pool off` (configure.py; measured in docs/network.md); file-scope `#pragma peephole off`
  *   (playbook 39).
- * NAMES. The `NetworkPeerUdp` slot names are GUESSes (the dump names `setPeerAndSocket`/`sendPackets`/`receivePackets`;
+ * NAMES. The `NetworkPeerUdp` slot names are GUESSes (the dump names `setContext__14NetworkPeerUdpFPCv`/`send__14NetworkPeerUdpFPCUclPCUclSc`/`receivePackets`;
  *   marked in `Network/NetworkPeerUdp.h`).
  * RESIDUALS. none in the rows; the `NETWORK_ERROR_*` immediates (0x8003xxxx) are plain `lis`/`addi` pairs in ours where
  *   the target relocates them against `@eti_` extabindex rows: 18 B of `.text`.  The DOL hash holds with it linked.

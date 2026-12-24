@@ -22,7 +22,7 @@
  *   `em_part_sphere_get`, `place_list_highlight_draw`, `pl_root_lock_ck`, `item_bonus_class_get`, `chara_icon_tex_tbl`.
  * SHAPES. cockpit_msg_slot_update stores the returned signed message id directly and extends it
  *   on the call that sets the second line.
- * FLAGS. `ainpc_page_label_draw` takes a scoped `#pragma optimization_level 4` (same size, row at 100 %; it gives the single range test for steps 2..3).
+ * FLAGS. `ainpc_page_label_draw` takes a scoped `#pragma optimization_level 4` (same size, row matches; it gives the single range test for steps 2..3).
  * SHAPES. `cockpit_notice_show` keeps the `1 << kind` mask in a `u32` (the `u8` local narrows into a second register).
  * RESIDUALS. `cockpit_notice_update` 97.8: retail sets `ofs` after the loop's pointer induction (`li r8` after `mr r7`).
  *   `ainpc_page_select_button_ck` 96.6: the inversion needs `else if (down == 0)` to stay branched (a plain `else`

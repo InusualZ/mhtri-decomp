@@ -16,9 +16,9 @@
 
 #include "types.h"
 
-/* A node of the sound runtime's circular doubly-linked lists.  `fn_800E9AE4` strides a range of them by 76
- * and `fn_800E9C08`/`fn_800E60F8` return `this + 76`, so a node is 0x4C bytes.  `+0x00` is the vtable slot
- * the pool constructors install (fn_800E9CB0/fn_800E9C74); +0x04/+0x08 are the links. */
+/* A node of the sound runtime's circular doubly-linked lists.  `snd_cmd_link_push_nodes` strides a range of them by 76
+ * and `snd_cmd_pool_active`/`snd_cmd_list_end` return `this + 76`, so a node is 0x4C bytes.  `+0x00` is the vtable slot
+ * the pool constructors install (__ct__10SndCmdLinkFv/__ct__10SndCmdNodeFv); +0x04/+0x08 are the links. */
 typedef struct SndListNode {
     /* +0x00 */ const void* vtable;
     /* +0x04 */ struct SndListNode* next;
@@ -26,8 +26,8 @@ typedef struct SndListNode {
     /* +0x0C */ u8 pad_0x0C[0x40];
 } SndListNode; /* size: 0x4C */
 
-/* The 96-node pool `lbl_80698AF0` (`fn_800E9C1C` constructs it): a free list, an active list, the node
- * storage and the "initialised" flag right after it.  `fn_800E9960` tests the flag at +0x1D18. */
+/* The 96-node pool `lbl_80698AF0` (`__ct__10SndCmdPoolFv` constructs it): a free list, an active list, the node
+ * storage and the "initialised" flag right after it.  `snd_cmd_pool_alloc` tests the flag at +0x1D18. */
 typedef struct SndPool {
     /* +0x0000 */ SndListNode free_list;
     /* +0x004C */ SndListNode active_list;
@@ -94,7 +94,7 @@ typedef struct Sound2 {
     /* +0x00 */ const Sound2Vtbl* vtable;
 } Sound2; /* size: 0x4 */
 
-/* The AX voice block of a sound slot (`fn_800E5F38` returns it).  The first unit left the loop machine's
+/* The AX voice block of a sound slot (`snd_slot_state_get` returns it).  The first unit left the loop machine's
  * value and per-state steps as padding; they are named here. */
 typedef struct AxVoiceBlock {
     /* +0x00 */ u8 unused_00[2];
@@ -161,7 +161,7 @@ typedef struct RelocState {
     /* +0x04 */ void** entries;
 } RelocState; /* size: 0x8 */
 
-/* A block with a RelocState at +0x08 (`fn_800EC93C`). */
+/* A block with a RelocState at +0x08 (`stream_rec_group`). */
 typedef struct SndRelocHost {
     /* +0x00 */ u8 pad_0x00[8];
     /* +0x08 */ RelocState state;
@@ -173,14 +173,14 @@ typedef struct Pair32 {
     /* +0x04 */ u32 b;
 } Pair32; /* size: 0x8 */
 
-/* A word array with its count (`fn_800EBCF4`). */
+/* A word array with its count (`stream_rec_path`). */
 typedef struct SndU32Table {
     /* +0x00 */ u8 pad_0x00[0x20];
     /* +0x20 */ u32* items;
     /* +0x24 */ u32 count;
 } SndU32Table; /* size: 0x28 */
 
-/* A counted header and its item array; `fn_800EEC344`/`fn_800EBD18`/`fn_800EC380`/`fn_800E95C4` share the
+/* A counted header and its item array; `fn_800EEC344`/`stream_rec_cmd`/`stream_rec_track`/`snd_wave_bank_wave_get` share the
  * shape (the header's `count` at +0x04 bounds the index). */
 typedef struct SndCounted {
     /* +0x00 */ u32 field_0x00;
@@ -192,7 +192,7 @@ typedef struct SndLookup {
     /* +0x04 */ u32* items;
 } SndLookup; /* size: 0x8 */
 
-/* The lookup hosts: `fn_800EC344` uses +0x00, `fn_800EBD18` +0x10, `fn_800EC380`/`fn_800E95C4` +0x18. */
+/* The lookup hosts: `stream_rec_format` uses +0x00, `stream_rec_cmd` +0x10, `stream_rec_track`/`snd_wave_bank_wave_get` +0x18. */
 typedef struct SndLookupHost {
     /* +0x00 */ SndLookup at_0x00;
     /* +0x08 */ u8 pad_0x08[8];
@@ -201,7 +201,7 @@ typedef struct SndLookupHost {
     /* +0x20 */ u8 pad_0x20[0x24];
 } SndLookupHost; /* size: 0x44 */
 
-/* A bit-mask table of items (`fn_800EBA48` allocates one, `fn_800EBAA0` frees one). */
+/* A bit-mask table of items (`buffer_alloc__9StreamMgrFv` allocates one, `buffer_free__9StreamMgrFPUc` frees one). */
 typedef struct SndBitTable {
     /* +0x00 */ u8 pad_0x00[8];
     /* +0x08 */ u32 count;
@@ -210,13 +210,13 @@ typedef struct SndBitTable {
     /* +0x14 */ u32 items[1];
 } SndBitTable; /* size: 0x18 (variable) */
 
-/* The five-source copy `fn_800EE524` performs. */
+/* The five-source copy `snd_adpcm_copy` performs. */
 typedef struct SndCopy28 {
     /* +0x00 */ Pair32 p[4];
     /* +0x20 */ u16 h[4];
 } SndCopy28; /* size: 0x28 */
 
-/* The four-Pair32 record `fn_800EBD58` copies. */
+/* The four-Pair32 record `__ct__14StreamRelocSetFRC14StreamRelocSet` copies. */
 typedef struct SndBdRec {
     /* +0x00 */ Pair32 p_0x00;
     /* +0x08 */ Pair32 p_0x08;
@@ -226,7 +226,7 @@ typedef struct SndBdRec {
     /* +0x24 */ u32 field_0x24;
 } SndBdRec; /* size: 0x28 */
 
-/* The four-relocation-state record `fn_800ED72C` constructs. */
+/* The four-relocation-state record `__ct__10StreamBankFv` constructs. */
 typedef struct SndEdRec {
     /* +0x00 */ RelocState states[4];
     /* +0x20 */ u32 field_0x20;
@@ -239,7 +239,7 @@ typedef struct SndVoiceMgr {
     /* +0x0110 */ SndListNode voice_list;
 } SndVoiceMgr; /* size: 0x15C */
 
-/* The part fn_800EA7DC points at (`self + 0x1C`), with the fields `fn_800EAB18` writes. */
+/* The part stream_node_voice points at (`self + 0x1C`), with the fields `stream_cancel_cb` writes. */
 typedef struct SndAbVoice {
     /* +0x000 */ u8 pad_0x000[0xAB];
     /* +0x0AB */ u8 enabled_0xAB;
@@ -248,13 +248,13 @@ typedef struct SndAbVoice {
     /* +0x0D6 */ u8 field_0xD6;
 } SndAbVoice; /* size: 0xD7 */
 
-/* The host `fn_800EA7DC` reaches through `fn_800EAB18`'s second argument. */
+/* The host `stream_node_voice` reaches through `stream_cancel_cb`'s second argument. */
 typedef struct SndAbVoiceHost {
     /* +0x00 */ u8 pad_0x00[0x1C];
     /* +0x1C */ SndAbVoice voice;
 } SndAbVoiceHost; /* size: 0xF3 */
 
-/* The block whose +0x2C holds a voice-host pointer (`fn_800EAB18`). */
+/* The block whose +0x2C holds a voice-host pointer (`stream_cancel_cb`). */
 typedef struct SndAbHost {
     /* +0x00 */ u8 pad_0x00[0x2C];
     /* +0x2C */ SndAbVoiceHost* voice;
@@ -266,7 +266,7 @@ typedef struct SndModeWord {
     /* +0x04 */ u32 mode;
 } SndModeWord; /* size: 0x8 */
 
-/* The three half-words `fn_800EE508` copies. */
+/* The three half-words `snd_adpcm_loop_copy` copies. */
 typedef struct SndTri16 {
     /* +0x00 */ u16 a;
     /* +0x02 */ u16 b;
@@ -276,7 +276,7 @@ typedef struct SndTri16 {
 /* --- globals owned elsewhere in the sound band ------------------------------------------------ */
 
 extern u8 g_stream_mgr[0xD8];     /* the stream manager (fn_800E46E8.cpp's StreamWork) */
-extern u16 stream_rand_seed;          /* the 16-bit PRNG seed fn_800E9D00 advances */
+extern u16 stream_rand_seed;          /* the 16-bit PRNG seed stream_rand advances */
 extern u32 snd_exp_heap;          /* the expand heap snd_heap_free frees into */
 extern f32 lbl_807964E8;          /* snd_distance_atten's clamp */
 extern f32 lbl_807964EC;          /* 1.0f: the ratio denominator */

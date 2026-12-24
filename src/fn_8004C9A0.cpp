@@ -19,7 +19,7 @@
  *
  * Residual (measured 97.88 %, target 312 B vs ours 308 B, the one instruction):
  *   the pool index is `u32` with an explicit `(u16)` narrowing, which is what makes MWCC emit retail's
- *   `clrlwi r0,r4,16` (the same idiom `enemy/fn_801679B0.cpp` and `ef/fn_800FD864.cpp` record).  The
+ *   `clrlwi r0,r4,16` (the same idiom `enemy/em010_prog.cpp` and `ef/fn_800FD864.cpp` record).  The
  *   remaining difference is one prologue instruction: retail materialises the element address
  *   (`add r6,r3,r0; addi r7,r6,0xE00; lbz r0,0(r7)`) while this compiler fuses it into `lbzu r0,0xE00(r7)`.
  *   That is a compiler-build artefact, not a source difference: the target object's `.comment` version
@@ -34,7 +34,7 @@
 
 /* The game's user-data block, `get_userdata()` (0x8004D120, unregistered band) returns
  * `system_w.field_0x95C` as this.  Only the fields this unit touches are modelled.  The equipment pool
- * at +0xE00 holds `fn_8004AE08() * 100` records (4/6/8 item boxes x 100); `sound/fn_800D7F54.cpp`'s
+ * at +0xE00 holds `userdata_box_pages_get() * 100` records (4/6/8 item boxes x 100); `sound/fn_800D7F54.cpp`'s
  * `_UserData` view reaches +0x3E03, so the block continues past the pool.  The two views should be
  * merged into one header (rule 1 follow-up; see the outbox).
  * size: 0x3380 (at least; the sound view extends it to 0x3E04) */

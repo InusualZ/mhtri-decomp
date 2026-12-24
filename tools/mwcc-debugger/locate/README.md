@@ -137,7 +137,7 @@ lobby/lb_npc `lb_player_remote_follow` B43) retargets the branch without
 updating the edges, and the object agrees with the operand.
 
 The probe that pinned this down printed, for the first block of
-`fn_8004C9A0`:
+`equip_record_wear`:
 
 ```
  5 op=103 argc=5 | a0 k=0 c=4 f=0002 v=37 | a1 k=0 c=4 f=0001 v=33

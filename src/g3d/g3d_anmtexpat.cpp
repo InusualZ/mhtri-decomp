@@ -12,7 +12,7 @@
  *   GUESSES (nw4r's ApplyTexPatAnmResult, by the ScnMdl material pass that hands it the copied handles and the
  *   animation's result).  AnmObjTexPat::GetTypeObjStatic is nw4r's member; the stems are defined `extern "C"`
  *   (playbook 48).  The cross-unit declarations are `g3d/g3d_anmtexpat.h`.  anm_tex_pat_res_data is a GUESS (the
- *   stripped reader below); anm_typename_AnmObjTexPat follows the `anm_typename_*` records (map row lbl_8056F5A8).
+ *   stripped reader below); anm_typename_AnmObjTexPat follows the `anm_typename_*` records (0x8056F5A8).
  * RESIDUALS. None in the code (flipcheck READY).  apply_tex_pat_anm_result declares the palette loop's index `j`
  *   first in the function and the palette values before that loop: retail's r30 and r26-r28 (declared in the loop,
  *   the index takes r26 or r29).  `.data`, `.sdata` and `.rodata` are byte-identical to retail.

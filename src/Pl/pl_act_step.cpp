@@ -10,7 +10,7 @@
  * NAMES. The file name is a GUESS (the per-act step handlers).  GUESSes read from each body: `pl_act_step_<n>` is the
  *   handler the dispatcher table gives act `n` (`pl_act_step_84`, `_86`, `_89`, `_94`, `_121`, `_135`, `_151`, `_175`);
  *   `pl_act_step_attr_<n>` (`_112`, `_1007`, `_1056`, `_1018`) the three-step weapon-act handlers, after the attribute
- *   their arming step passes `Pl_chr_set_attr_default` (`fn_802564B0`'s `jumptable_805C4EB0` reaches the last three);
+ *   their arming step passes `Pl_chr_set_attr_default` (`pl_act_group5_dispatch`'s `jumptable_805C4EB0` reaches the last three);
  *   `pl_act_step_offhand_gesture` (the act entered from an off-hand gesture), `pl_act_step_pitfall_arm`/`_hold` (the
  *   pitfall act's arming and follow-up steps), `pl_act_armed_motion_count` (how many of the three armed motion words
  *   agree), `pl_act_guard_timer_reset` (zeroes two guard timers, re-arms the third at 30 frames),
@@ -140,7 +140,7 @@
  * SHAPES. fn_8024676C: `angle` is s32, assigned `(u16)stage_entry_angle_get(..)` (retail narrows the u32 entry angle once at the call result and passes it raw; a u16 local colours the registers differently).
  * SHAPES. pl_act_stun: `need` is an `s32` holding a u8 `pl_stun_shake_needs` entry (and its doubling, narrowed by the
  *   `(s8)` casts at the use; a `u8` local measures 99.14 % at 4 B over).  pl_act_step_pitfall_hold and fn_8025FF0C: `i` is
- *   an `s16` counter (bounds 3 and 10; an `s32` lowers the rows: 97.70 % and 99.05 %).
+ *   an `s16` counter (bounds 3 and 10; an `s32` lowers both rows).
  * NAMES. GUESS pl_act_turn_toward_target adjusts yaw and pitch toward the stored angles at +0xA8 and +0xAC.
  * SHAPES. The current and target pitch locals precede lean, keeping the two loads in r4 and r5 through the turn.
  * SHAPES. pl_scan_act_select places quest result 4 before 5 and 6 so that the action 2/6 pair precedes 3/7.

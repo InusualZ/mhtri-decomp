@@ -17,7 +17,7 @@
  * so `.text` is the only code section claimed (no extab/extabindex for the band).
  *
  * NAMING.  Every generated name this unit owns was renamed through
- * `python tools/symbols/symedit.py rename` (18 rows, `.pi/notes/net-nwc24.md`); no naming
+ * `python tools/symbols/symedit.py rename` (18 rows); no naming
  * escape is needed, because the unit now defines and references only real names.  The three data
  * labels inside the unit's own `.sbss`/`.sdata` claims were renamed the same way, each a GUESS (the
  * image carries no spelling for them): 0x807958A0 `0x807958A0` -> `sMsgLibOpenState` (the four
@@ -268,7 +268,7 @@ int NWC24iGetUserId(u32* userId) {
 }
 
 
-/* 0x8051D878 (0x3C): register the library's version string once. */
+/* 0x8051D878 (0x38): register the library's version string once. */
 void NWC24iRegisterVersion(void)
 {
     if (sVersionRegistered == 0) {
@@ -320,7 +320,7 @@ int NWC24BlockOpenMsgLib(int block)
     return error;
 }
 
-/* 0x8051D98C (0xF0): raise the suspension depth and ask the device to suspend the scheduler. */
+/* 0x8051D98C (0xD0): raise the suspension depth and ask the device to suspend the scheduler. */
 int NWC24SuspendScheduler(void)
 {
     s32 error;
@@ -336,7 +336,7 @@ int NWC24SuspendScheduler(void)
     return error;
 }
 
-/* 0x8051DA5C (0xE8): lower the suspension depth and resume the scheduler, unless there is nothing
+/* 0x8051DA5C (0xF0): lower the suspension depth and resume the scheduler, unless there is nothing
  * suspended and the resume limit has not been reached. */
 int NWC24ResumeScheduler(void)
 {

@@ -110,7 +110,7 @@ typedef struct EfTextureData {
     /* +0x20 */ void* tlut;
 } EfTextureData; /* size: 0x24 */
 
-/* The 8-byte pair `VEC2_ctor` constructs (`nw4r::math::VEC2`). */
+/* The 8-byte pair `__ct__Q34nw4r4math4VEC2Fv` constructs (`nw4r::math::VEC2`). */
 typedef EfParticleScale EfVec2;
 
 struct EfDrawParticleManager;

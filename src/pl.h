@@ -23,12 +23,12 @@ extern "C" {
  *
  * Naming debt: many `_PLW` fields are still spelled `unkNNN` from `Pl/pl_act.cpp` (the copy that names
  * the most of the record) and `field_0xNN` from the others.  They are collected here with their offsets
- * so wave 2 can name them from context as each unit is converted (rule 5).
+ * so they can be named from context as each unit is converted (rule 5).
  */
 
 /* The actor's joint/model block, the one definition (`sound/mhchar.h` includes this header).  Union of
  * `ef/eft002.cpp`, `ef/eft007.cpp`, `ef/em_effect_ctrl.cpp`, `ef/fn_80114E34.cpp`, `ef/fn_8011722C.c`,
- * `ef/fn_803066F0.c`, `enemy/fn_80138074.cpp`, `sound/fn_800D7F54.cpp` and the sound band's view
+ * `ef/eft041.cpp`, `enemy/fn_80138074.cpp`, `sound/fn_800D7F54.cpp` and the sound band's view
  * (`sound/mhchar.cpp`).  They agree on every shared field; the band views that overlap are unions
  * above (+0x10, +0x44, +0x54).  The sound band's `rot_0x54` was a `VEC3` of floats and is the
  * `_CP_VECTOR` triple here (no consumer of the sound view reads it).  The record ends at +0x140:

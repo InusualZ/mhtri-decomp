@@ -17,8 +17,6 @@ extern "C" {
 void __dl__FPv(void* p);
 
 
-/* Merged 2026-09-24: a second lane formalized into this shared header.  Declarations it
- * needed that the first did not; a symbol both named keeps the first (verified) signature. */
 #ifdef __cplusplus
 }
 #endif

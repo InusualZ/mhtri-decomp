@@ -72,7 +72,7 @@
  *            hkbPaneListGetBeginIter / hkbPaneIterNotEqual; ours inlines all three levels (inline_depth,
  *            inline_max_size and inline_max_total_size pragmas change nothing; spelling the levels out loses
  *            hkbGuiPaneManagerCreateLayoutScene's inlining).
- * RESIDUALS. The gui vtables __vt__19HkbGuiPaneComponent, lbl_806582FC, lbl_80658358 and __vt__15HkbGuiComponent
+ * RESIDUALS. The gui vtables __vt__19HkbGuiPaneComponent, __vt__11HbmPaneRoot, __vt__13HbmPaneLayout and __vt__15HkbGuiComponent
  *            are not emitted (their slots name other units' folded inline functions, so the classes keep their key
  *            functions undefined); our .data is the two strings and __vt__14HkbManagerNode.
  * RESIDUALS. HkbNode's table is not emitted here (an unrelocated `__vt__7HkbNode` symbol entry remains) and its

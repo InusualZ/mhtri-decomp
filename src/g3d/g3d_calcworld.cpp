@@ -14,7 +14,7 @@
  *   accessors), ICalcWorldCallback::ExecCallbackC/B/A (0x80073D30/0x80073DC0/0x80073F64, the empty default
  *   callbacks, in-class bodies of g3d/g3d_calcworld_callback.h) and NodeMtxRec's implicit assignment (0x80073FA0) are the compiler's names for the weak copies.
  * RESIDUALS. The map still spells 0x80073D30, 0x80073DC0, 0x80073F64, 0x80073FA0, 0x800740A8 and 0x8007410C by their
- *   stems; every row is 100 % once they carry the manglings above (other units' vtables reference the three
+ *   stems; every row matches once they carry the manglings above (other units' vtables reference the three
  *   callbacks, so the flip needs the renames first).
  *   NodeMtxRec is a view of nw4r::g3d::ChrAnmResult (g3d/g3d_anmchr.h) whose flat fields give retail's memberwise copy.
  *   g3d_calc_skinning: the paired-single accumulators are register variables used by inline `asm` blocks (retail's
@@ -43,7 +43,7 @@
 #include "g3d/g3d_resnode.h" /* nw4r::g3d::ResNode (rule 2) */
 #include "g3d/g3d_anmchr.h" /* res_node_ref_nonconst (rule 2) */
 #include "nw4r/fn_805012C4.h" /* nw4r::math::MTX34Scale (rule 2) */
-#include "g3d/g3d_calcview.h" /* fn_8006FDCC..mtx34_copy_ps (rule 2) */
+#include "g3d/g3d_calcview.h" /* res_node_mtx_id_get..mtx34_copy_ps (rule 2) */
 #include "g3d/g3d_scnmdlsmpl.h" /* nw4r::g3d::ICalcWorldCallback, FuncObjCalcWorld (rule 1) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 
@@ -109,7 +109,7 @@ struct WorldMtxManip {
 }  // namespace g3d
 }  // namespace nw4r
 
-/* One node's matrix record (`fn_80073FA0` copies the whole 0x4C): a small header and the 0x30-byte
+/* One node's matrix record (`__as__10NodeMtxRecFRC10NodeMtxRec` copies the whole 0x4C): a small header and the 0x30-byte
  * matrix at +0x1C.  Only the field boundaries the copy emits are named. */
 struct NodeMtxRec {
     /* +0x00 */ u32 mUnk00;

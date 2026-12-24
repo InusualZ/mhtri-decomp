@@ -7,7 +7,7 @@
  * FLAGS. `cflags_main`; `#pragma peephole off` around the function: with the pass on, MWCC forwards
  *   `work->chara[i] = eft_res_model_get()` into the loop test and drops retail's `lwz r0,4(r30)` reload.
  * NAMES. The map has only the `fn_` stem.  The file is C; the mangled nw4r callees are declared by their map spelling.
- *   GUESS: `eft_job_spawn_offsets` (map `lbl_805A0460`, the three offsets the random pick indexes).
+ *   GUESS: `eft_job_spawn_offsets` (`0x805A0460`, the three offsets the random pick indexes).
  * RESIDUALS. none: the row and the claimed sections match (`.data` the offsets, its last word the link's 8-byte
  *   fill before `ef/eft026_fx.cpp`'s `.data`; `.sdata2` the body's literals).
  * SHAPES. The model id is the ternary `get_now_mapno() == 12 ? 24 : 23`: `(get_now_mapno() == 12) + 23` narrows to

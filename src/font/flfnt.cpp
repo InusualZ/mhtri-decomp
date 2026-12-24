@@ -41,7 +41,7 @@
  *            divergence insn 30: retail `bne 0xe14` vs ours `bne 0xdfc`; size differs from retail (308 B vs 316 B)
  * SHAPES. font_print_typed inlines font_print_single. Early returns finish the copy and color paths,
  *   while both newline tests reach the same flush. A plain byte breaks out to the final copy.
- * FLAGS. flfntStackReset takes a scoped `#pragma optimization_level 4` (row 100 %).
+ * FLAGS. flfntStackReset takes a scoped `#pragma optimization_level 4` (row matches).
  */
 
 #pragma peephole off

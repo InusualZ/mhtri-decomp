@@ -41,7 +41,7 @@ extern "C" {
 /* 0x8004CAD8 - writes the `0xFFFF` "none" sentinel into one of six `s16` fields of `rec`
  * (rec+0x92, 0x94, 0x96, 0x98, 0x9A, 0x9C) selected by a 1-based `kind`, through a 16-way jump table
  * at 0x80581584, and returns 1 for kinds 1..6 / 0 for the rest.  The lobby menu panel is the only
- * caller (`fn_801F1874`/`fn_801F2040` in `lobby/fn_801EC9F8.cpp` and `lobby/fn_801F3294.cpp`:
+ * caller (`lb_equip_box_wear_step`/`lb_my_set_load_step` in `lobby/lb_pane_ui.cpp` and `lobby/fn_801F3294.cpp`:
  * `if (entry->field_0x10 == 0xFFFF) set_slot_none(rec, 3)`) over the global pointer at 0x806DBA60.
  *
  * GUESS (naming): the six fields and the kind code are read as item/equipment slots; the record's

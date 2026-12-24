@@ -9,7 +9,7 @@
  * object references it, and the linker trims an unreferenced tail. The target object's `.comment` marks every
  * entry `active_flags=0x08` (dtk's `dol split` writes `export_all: true`) while MWCC writes `0x00`, so without
  * the export our object is 0x4C shorter and every later section shifts by exactly that - the failure that kept
- * this unit from flipping. Measured three ways in `.pi/notes/` (FORCEACTIVE, and swapping `.comment` each way).
+ * this unit from flipping. (Measured with FORCEACTIVE and with `.comment` swapped each way.)
  * single experimental heap (the handle `lbl_80794788`, which `main.cpp` creates with
  * `MEMCreateExpHeapEx`, and the alloc/free wrappers that stay with `main.cpp` call into).
  *
@@ -23,7 +23,7 @@
  *
  * The retail source file's name is **not evidenced**: no `Panic(__FILE__, line)` string, no `.data`/`.rodata`
  * reference and no pool label exists anywhere in the range (the scout checked), and the map carries only
- * `__nw__FUl`/`__dl__FPv` plus two `fn_*` placeholders. `sys_mem.cpp` is therefore descriptive, not a
+ * `__nw__FUl`/`__nwa__FUl`/`__dl__FPv` plus one `fn_*` placeholder. `sys_mem.cpp` is therefore descriptive, not a
  * recovered name - if the module turns out to be the SDK's `new.cpp`/`delete.cpp` pair or a game memory file,
  * the unit is renamed (map + source in one edit, `symedit.py`).
  *
@@ -33,8 +33,7 @@
  *     produces the 48-byte frame-pointer prologue (`mr r31,r1`), the out-of-line handler
  *     (`addi r3,r31,8` + `bl __unexpected` + a self-branch) and the back-chain epilogue. The extab and
  *     extabindex records it emits are byte-identical (0xa0/0x30 B, both sections at 100 %).
- *   * `-Cpp_exceptions on`: `cflags_main` carries it, and flags-audit 2026-09-28 removed the now-redundant
- *     per-file pragma. Under `-Cpp_exceptions off` `throw()` is accepted but silently ignored - no handler,
+ *   * `-Cpp_exceptions on`: `cflags_main` carries it, and no per-file pragma is needed. Under `-Cpp_exceptions off` `throw()` is accepted but silently ignored - no handler,
  *     no extab, and a 4-byte tail-`b` body; the lib flag is what makes the records appear and touches nothing
  *     outside this file.
  *   * `#pragma peephole off` is required too, and for one instruction: with the peephole on, MWCC folds the
@@ -53,14 +52,8 @@
  * at 0x44), and `-O2` keeps the size but rewrites `__dl__FPv`'s test (`cmpwi`/`beq` at 0xa0). `-inline auto`,
  * `-use_lmw_stmw on` and `-opt nopeephole` reproduce the bytes exactly. The two pragmas above carry the only
  * two settings this unit needs on top of `cflags_main`.
- * Residual (batch 4, step 2): all four functions are instruction-identical and correctly sized (17/17 and
- * 19/19 instructions, 0x44/0x44/0x4C/0x4C B) at 99.71 % / 99.74 %, and extab/extabindex are 100 %. The single
- * unmatched row in each is the handler's `bl`: our object calls it by the name the compiler hardcodes for a
- * specification violation, `__unexpected`, while the map still calls the target `fn_8045835C`. The function at
- * 0x8045835C is MSL's `__unexpected` (its region's neighbours match pikmin2's `Gecko_ExceptionPPC.cp` sizes
- * exactly: 0x50C = `ExPPC_UnwindStack`, 0x104 = `ExPPC_LongJump`, 0x408 = `ExPPC_ThrowHandler`), so renaming
- * the map symbol to `__unexpected` - one `symedit.py rename`, no source edit needed, the name is compiler-
- * generated - closes all four to 100 %.
+ * All four functions match: the handler's `bl` calls `__unexpected` (0x8045835C), MSL's handler for a
+ * specification violation, under the name the compiler generates.
  */
 
 #pragma peephole off

@@ -1,6 +1,6 @@
 # Homebutton: notes carried from the former registered units
 
-Phase 4 window fg split the registered units `fn_805482CC` (kept whole in `hbm_text_panel.cpp`), `homebutton/fn_8054E894`, `homebutton/fn_80555374`,
+Phase 4 window fg split the registered units `fn_805482CC` (kept whole in `hbm_text_panel.cpp`), `homebutton/fn_8054E894` (now `homebutton/hbm_text_panel`), `homebutton/fn_80555374` (now `homebutton/hbm_kb_list`),
 `homebutton/keyboard_ui`, `homebutton/keyboard`, `homebutton/gui` and `tiHKBManager` over the units of `src/homebutton/`. Their file-header comments (evidence, seam
 reasoning, residuals, per-function notes) are kept verbatim below; the new unit headers point here. Addresses and function names are the old ones.
 

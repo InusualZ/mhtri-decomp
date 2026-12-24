@@ -29,7 +29,7 @@ left on to the end of the file it also stops the inlining of every other constru
 `__ct__...`.
 
 **Result.** `lobby/lb_menu_pos_tbl`: `__sinit_\lb_menu_pos_tbl_cpp` 92.50 -> 100 and `__ct__11LbLobbyWorkFv`
-0 -> 100, in retail order, with the `LbMenuPos` constructors (`setVec3`) still inlined.
+0 -> 100, in retail order, with the `LbMenuPos` constructors (`setVec3` (now `__ct__Q34nw4r4math4VEC3Ffff`)) still inlined.
 
 **Example.**
 

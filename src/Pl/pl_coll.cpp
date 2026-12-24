@@ -82,7 +82,7 @@
 #include "sqrtf_thunk.h"
 #include "ef/ef_vec3_dist_sq.h"
 #include "g3d/g3d_calcworld.h" /* `VEC3::operator+=` (rule 2) */
-#include "g3d/g3d_draw.h"      /* `vec3_negate` (rule 2) */
+#include "g3d/g3d_draw.h"      /* `__mi__Q34nw4r4math4VEC3CFv` (rule 2) */
 #include "calc_xz_angle.h"
 #include "enemy/fn_801251D0.h" /* `get_enemy_data` (rule 2) */
 #include "enemy/EnemyData.h"

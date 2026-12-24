@@ -43,7 +43,7 @@
  *  - `lb_community_select_step`: retail branches back to state 8 step 2's page-count and cursor-clamp code from
  *    seven later refresh paths. The single-pass loop sends those paths to one inline refresh after the switch.
  *    Its quotient rounds up using an arithmetic shift, including for negative s16 totals. Step 2 keeps retail's
- *    inline sequence. The suffix adds 0x30 bytes against retail (0x38 before), with an objdiff score of 98.51%
+ *    inline sequence. The suffix adds 0x30 bytes against retail (0x38 before)
  *    (98.27% before). There is no out-of-line refresh function.
  *  - `lb_city_select_screen_step`: state 5 step 3 repeats state 4 step 1's enter-city tail, which retail reaches by a
  *    backward jump from another case of the outer switch (rule 8; idea 252 cannot reach across the nesting; idea 213:
@@ -54,7 +54,7 @@
  *    preheader (dump 03, block B1), so the switch compares r3 and case 8 reads the hoisted r0; `#pragma
  *    optimization_level 4` over the function and `state` declared before `work` keep `work` in r31.  The case-in-loop spelling 99.08; case 5's
  *    body repeated in case 8 87.0; `case 5: case 8:` with a state test 70.2.
- *    Case 8's early search guard scores 97.8736% (was 97.8697%). The re-dispatch still adds a state assignment
+ *    Case 8's early search guard scores slightly higher. The re-dispatch still adds a state assignment
  *    and a branch. The function is 0x420 bytes against retail's 0x414.
  *  - The list draws (`lb_city_list_draw`, `lb_city_list_ex_draw`, `lb_city_member_list_draw`, `lb_community_*_draw`):
  *    retail updates the label x in place (`addi r22,r22,0xa`); MWCC's frontend propagates `x += 10` into the later

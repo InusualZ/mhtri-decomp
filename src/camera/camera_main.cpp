@@ -16,7 +16,7 @@
  *   CamQuake() slots; `__sinit` builds `camera_work` with `__construct_array`) and from the camera index each camera
  *   hands camera_view_apply (0..5).  GUESS (from each body and its callers): every `camera_*` function and table name of the
  *   unit, the field names of `CamWork` and its members, and the foreign callee names proposed in
- *   config/RMHE08/name_registry.jsonl (lane camera-main) with their leaf headers.
+ *   config/RMHE08/name_registry.jsonl with their leaf headers.
  * FLAGS. `camera_quake_apply` takes a scoped `#pragma optimization_level 4` (same size, matches).
  * SHAPES. camera_follow_collide shares the step by reference with the wall turn and masks yaw
  *   into its own word. The wall turn and push-out each use vector helpers, as does the distance

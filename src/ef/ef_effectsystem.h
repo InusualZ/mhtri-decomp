@@ -34,7 +34,7 @@ class EfSysEffect;
 class EfSysEmitter;
 struct ParticleManager;
 
-/* The allocator/pool object the system was handed (`fn_800D3D48` stores it into the system's +0x00): the
+/* The allocator/pool object the system was handed (`nw_res_ef_system_bind__FP5EfSysP18NwResMemoryManagerUl` stores it into the system's +0x00): the
  * effect pool at table slots +0x10/+0x14, the emitter pool at +0x24/+0x28, the particle-manager pool at +0x38
  * and the byte allocator at +0x60; the slots between are declared only
  * to place it.  Declared only, so no unit emits its table. */

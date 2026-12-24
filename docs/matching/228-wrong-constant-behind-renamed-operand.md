@@ -65,7 +65,7 @@ False-hit classes (no value is wrong):
 constfix-2 lane fixed `enemy/em022_prog` `em022_act6_wander` (3.0f), `ef/eft023_fx` `fn_80116B00` (signed bias,
 84.2 -> 100 %), `ef/effect` `fn_800F97F0` (`eft_name_tbl_ptr`, 87.0 -> 100 %), `enemy/em_model`
 `em_pop_obj_alpha_set` (seven-argument call, 98.8 -> 100 %) and `Pl/pl_act_step` `pl_act_weapon_swing` (body
-order, 99.9 -> 100 %); `RSO/runtime`, `fn_8004C9A0`, `homebutton/hkb_widget_tail` and `homebutton/hbm_kb_event`
+order, 99.9 -> 100 %); `RSO/runtime`, `fn_8004C9A0` (now `equip_record_wear`), `homebutton/hkb_widget_tail` and `homebutton/hbm_kb_event`
 were false hits.
 
 **Example.**

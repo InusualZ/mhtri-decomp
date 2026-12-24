@@ -28,7 +28,7 @@ builds `error`, copies it into the overload's parameter temporary and calls the 
 Other callers of the pointer form are untouched, so a class shared by several units does not change for them.
 The record type lives beside the class (here `NetworkPostedError`, 0x0C).
 
-**Result.** `Network/fn_8041A87C` (2026-09-30): the four `postError` sites lose their `u32 info[6]` emulation,
+**Result.** `Network/fn_8041A87C` (now `Network/GameSpyInterfaceThread`) (2026-09-30): the four `postError` sites lose their `u32 info[6]` emulation,
 `gt2ConnectAttemptCallback`/`gt2ConnectedCallback` stay 100 %, `applyEvent` 94.96 -> 100 together with the
 register fixes; `NetworkSessionManagerPat::move` (pointer caller) and `network_state` are unchanged.
 

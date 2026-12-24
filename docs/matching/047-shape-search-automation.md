@@ -53,11 +53,11 @@ its source-side twin is `tools/flags/shapesearch.py` (generators in `tools/flags
 
 **When NOT to apply.** The negative results are as useful as the wins:
 
-* `fn_8027BC48` (99.237) only reaches 99.395 by swapping `case 5`/`case 3`, because its residual is the order of
+* `fn_8027BC48` (now `Pl_motion_input_ck`) (99.237) only reaches 99.395 by swapping `case 5`/`case 3`, because its residual is the order of
   the two *shared* `return 0`/`return 1` blocks, which no source shape here reaches.
-* `fn_8027D050` (98.939) is an r8/r9 web-order coin-flip that neither declaration order nor a dead copy moves
+* `fn_8027D050` (now `pl_step_se_kind_get`) (98.939) is an r8/r9 web-order coin-flip that neither declaration order nor a dead copy moves
   (idea 22: stop when retail's colouring is your exact mirror).
-* `fn_8027AF88`/`fn_80276E08` show **no differing row** at `functionRelocDiffs=none` yet score 99.87/99.92: their
+* `fn_8027AF88`/`fn_80276E08` (now `pl_area_stamina_drain_step`) show **no differing row** at `functionRelocDiffs=none` yet score 99.87/99.92: their
   residual is relocation-only (a pool name), so the shape search is the wrong tool and the `.sdata2` claim
   (ideas 23/29) is the right one.
 

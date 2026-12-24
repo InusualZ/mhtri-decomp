@@ -79,7 +79,7 @@ proof of anything: `zz_` means "unnamed", not "absent".
   `RSONotifyPreRSOLink`) and Ghidra placeholders (`zz_04da7e4_`, `SPEC1_MakeStatus`). Treat a name as
   evidence only when it reads like an SDK identifier *and* its signature agrees with the code.
 * **A `splits.txt` claim derived from it can make things worse.** Claiming `.data:0x80629B90` for the
-  RSO unit *lowered* `fn_804DABF0` from 99.36 % to 98.01 %: defining the symbol makes dtk drop the
+  RSO unit *lowered* `RSORelocateSmallDataSection` from 99.36 % to 98.01 %: defining the symbol makes dtk drop the
   target's `R_PPC_NONE` pool relocations, so objdiff can no longer pair the pool-relative instructions.
   Claiming the compiler-generated jump table at `0x80629C08` was safe (+0.077 % on
   `RSOStaticLocateObject`). Always measure before and after.

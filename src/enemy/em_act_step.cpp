@@ -65,7 +65,7 @@
 #include "MSL/new.h"            /* the placement `operator new` */
 #include "g3d/g3d_resmat.h"     /* nw4r::g3d::ResMdl (rule 2) */
 #include "enemy/em_act_arm_unless_down.h"
-#include "enemy/fn_80147CE0.h"  /* EmSpawnRec, em_spawn_rec_init */
+#include "enemy/fn_80147CE0.h"  /* EmSpawnRec, __ct__10EmSpawnRecFv */
 #include "enemy/fn_8012EC74.h"  /* em_get_mot_no, em_after_frame_check */
 #include "enemy/fn_8012BDF4.h"  /* em_act_ck */
 #include "enemy/fn_8011D448.h"  /* em_gauge_period_step */

@@ -13,7 +13,7 @@
  *   debris models), `eft041_release`/`eft041_dispatch`, `lb_area_fx_set` and the `eft_tint_*` tables.
  * RESIDUALS.
  *   - the area effect's creator, release and dispatcher (0x80306524-0x803066F0) are the head of the eft041 TU
- *     (`ef/fn_803066F0.c`'s `eft041_model_create`, `ef/fn_8030681C.cpp`'s `eft041_move`..`eft041_kill`): the
+ *     (`ef/eft041.cpp`'s `eft041_model_create`, `ef/fn_8030681C.cpp`'s `eft041_move`..`eft041_kill`): the
  *     dispatcher and its four state bodies are one family in every other effect of the band; no pool word pins them
  *     (seam request seam-eft-em#1).
  * FLAGS. Scoped `opt_dead_assignments off` in `eft_em_tint_model_create` puts the case-0 counter,
@@ -193,7 +193,7 @@ void eft_em_tint_kill(_EFT* self);
 void eft041_release(_EFT* self);
 void eft041_dispatch(_EFT* self);
 
-/* `stage/fn_802B2AA0.h` declares it, but its `eft_vec_ctor` clashes with `ef.h`'s, so the declaration is the same
+/* `stage/fn_802B2AA0.h` declares it, but its `__ct__8PlSphereFv` clashes with `ef.h`'s, so the declaration is the same
  * spelling here. */
 u8* stage_area_word_get(u8 kind);
 

@@ -8,8 +8,8 @@
  *   `fn_80103B60` (retail keeps the unfused compare forms; playbook 39).
  * NAMES. `eft007_set` and `eft007_set_vec` are the runtime dump's own names; `eft007_part_set` and
  *   `eft007_part_spawn` are GUESSes from their bodies; the map has only `fn_` stems for the rest.
- *   GUESS: `eft007_effect_ids`/`eft007_param_ids`/`eft007_colours` (map `lbl_8059DAA0`/`lbl_8059DAC8`/
- *   `lbl_8059DAF0`: the `res_eft_create` arguments by type, the RGBA colours `colour_index_0x08` selects).
+ *   GUESS: `eft007_effect_ids`/`eft007_param_ids`/`eft007_colours` (`0x8059DAA0`/`0x8059DAC8`/
+ *   `eft007_colours`: the `res_eft_create` arguments by type, the RGBA colours `colour_index_0x08` selects).
  * RESIDUALS. none in bytes: every row, `.data` and `.sdata2` match.  Ours names the three switch tables `@NNN` where
  *   retail names the `jumptable_8059DB00`/`DB50`/`DBA0` entries.  The per-type tables it reads
  *   (`eft009_joint_ids`, `eft009_part_effect_counts`, `eft009_part_joint_offsets`) are `ef/eft009.cpp`'s.
@@ -230,7 +230,7 @@ struct _EFT_JOINT {
     /* +0x0C */ nw4r::math::MTX34 mtx;
     /* +0x3C */ nw4r::math::VEC3 offset;
 };
-/* size: 0x48 - lower bound (the block `fn_800F8B44` hands back is larger). */
+/* size: 0x48 - lower bound (the block `eft_res_blocks_get` hands back is larger). */
 
 /* The 0x48-byte emitter `eft_res_slot_get(0x48)` hands out. */
 struct _EFT_EMITTER {

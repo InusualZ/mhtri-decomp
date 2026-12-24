@@ -16,7 +16,7 @@ vector library, and the rest of the list is the same kind of hand-optimised rout
 already on the books: `g3d_calcvtx.cpp`'s `fn_8007270C` carries 28 psq ops, so part of its 66 % residual is
 unreachable rather than a source shape.
 
-**Example.** `g3d_cpu`'s `fn_8009A910`: all 90 instructions equal, only the 36 store mnemonics differ. All 33
+**Example.** `g3d_cpu`'s `fn_8009A910` (now `ZeroMemory32ByteBlocks__Q34nw4r3g3d6detailFPvUl`): all 90 instructions equal, only the 36 store mnemonics differ. All 33
 compilers under `build/compilers` were scanned with both fill shapes and `-O1..-O4,p`, `-func_align 4/8`,
 `-opt full/speed`, `-fp spfp/dpfp/efpu`, `-fp_contract off`, `-vector on` and peephole on/off - none emits
 `psq_st` for a body store. Record the residual as this class and move on: the unit stays `NonMatching` and its

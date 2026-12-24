@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-/* 0x802DFBE8 - resets the cockpit for the lobby (fn_802DFC1C) */
+/* 0x802DFBE8 - resets the cockpit for the lobby (cockpit_notice_show) */
 void cockpit_lobby_reset(void);
 
 #ifdef __cplusplus

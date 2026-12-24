@@ -7,7 +7,7 @@
  *   0x8002A390-0x8002A8A0, .ctors 0x8056F340-0x8056F344 (`__sinit_\em018_prog_cpp`), .rodata 0x80570050-0x80570150
  *   (the four turn descriptors), .data 0x805AD370-0x805AE750 (`em018_prog_tbl` first), .bss 0x806A7A70-0x806A7A88
  *   (`em018_seg_points`), .sdata 0x80791A78-0x80791A80, .sdata2 0x80798238-0x80798518.  Left edge: the function
- *   after `em016_static_init`, `enemy/em016_prog.cpp`'s static initializer; right edge: `__sinit_\em018_prog_cpp`
+ *   after `__sinit_\em016_prog_cpp`, `enemy/em016_prog.cpp`'s static initializer; right edge: `__sinit_\em018_prog_cpp`
  *   (the two vectors of `em018_seg_points`) is this TU's static initializer, and `em025_byte_stack_range_ck` is the
  *   first reader of the next 0.0 pool entry.
  * FLAGS. `cflags_main`; `#pragma peephole off` for the whole file (retail keeps the unfused `rlwinm`+`cmpwi`,
@@ -84,7 +84,7 @@
 #include "enemy/em016_prog_types.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/enemy_control.h"
-#include "enemy/fn_801251D0.h" /* fn_801280F4, fn_80128030 */
+#include "enemy/fn_801251D0.h" /* em_action_finish_stand, em_action_finish_swim */
 #include "enemy/fn_8012BDF4.h" /* em_busy_set */
 #include "enemy/fn_8012EC74.h" /* em_camera_req */
 #include "enemy/fn_80138074.h"  /* em_res_user_data_set, em_res_user_data_ck, ResUserDataAc */
@@ -101,7 +101,7 @@
 #include "mh3_pad/system_w.h"   /* system_w */
 #include "Pl/plw.h"             /* _PLW */
 #include "Pl/Pl_master_ck.h"     /* Pl_act_ck */
-#include "Pl/fn_80273B14.h"     /* fn_802754C0 */
+#include "Pl/fn_80273B14.h"     /* pl_act_hold_notify */
 #include "enemy/em_model.h"     /* em_roster_record_release / em_roster_slot_effect_set */
 #include "g3d/g3d_calcworld.h"  /* VEC3::operator+= */
 #include "sound/fn_800D7F54.h"   /* se_req_pos_ps */
@@ -122,7 +122,7 @@
 #include "enemy/fn_8011D448.h"   /* em_gauge_step, em_gauge_set */
 #include "enemy/em_eft_fx.h"      /* em_eft_fx_spawn, em_eft_fx_spawn_pair */
 #include "menu/hit_list_capsule_ck.h" /* hit_list_capsule_ck */
-#include "ef/effect.h"            /* eft_vec_ctor */
+#include "ef/effect.h"            /* __ct__8PlSphereFv */
 #include "ef/eft022_spawn.h"      /* eft022_spawn */
 #include "enemy/em_roll_cooldown_ck.h" /* em_roll_cooldown_ck */
 #include "g3d/anm_chr_result_scale_get.h" /* anm_chr_result_scale_get / _trans_get / _scale_set / _trans_set */
@@ -139,7 +139,7 @@
 /* the area pick with its probe as the u8 retail narrows at the call */
 /* Slot +0x2C of `shell_set_func_ptr` as this unit calls it: without the trailing table argument the header spells. */
 typedef void (*Em018ShellJobFn)(struct _ENEMY_WORK* self, u32 kind, u32 count, VEC3* pos, f32 scale, u16 id);
-/* The spin's capsule-hit record: `eft_vec_ctor` zeroes its point and `hit_list_capsule_ck` writes the hit point
+/* The spin's capsule-hit record: `__ct__8PlSphereFv` zeroes its point and `hit_list_capsule_ck` writes the hit point
  * into it; the frame reserves 0x10 bytes for it (the layout `ef/effect.cpp`'s `EftSphere` gives). size: 0x10 */
 /* the effect spawners with the float-first order the call sites evaluate (the owner header lists it last) */
 

@@ -9,7 +9,7 @@
  *   g3d_apply_vis_anm_result is a GUESS (0x8006ECB4: applies the visibility animation to the model's nodes, called
  *   by ScnMdlSimple's world pass).  anm_obj_vis_res_is_valid / anm_obj_vis_res_data are GUESSES (the
  *   dead-stripped ResAnmVis readers, below).
- *   anm_typename_AnmObjVis follows the `anm_typename_*` records (map row lbl_8056F628).
+ *   anm_typename_AnmObjVis follows the `anm_typename_*` records (0x8056F628).
  * RESIDUALS. none in code or data; the two extra dead-stripped functions make flipcheck read .text as
  *   different, while the linked DOL is byte-identical.
  * SHAPES. The data is the TU's own: the panic strings are literals (`.data`, in first-use order), the 4-byte

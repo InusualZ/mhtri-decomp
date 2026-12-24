@@ -3,7 +3,7 @@
  *   attack, sound and demo state machines over `state`/`state_sub`, their dispatchers, the per-frame watch for live
  *   attacks to dodge, the route tables and the static initializer.
  * RANGE. .text 0x802F5138-0x802F9994 (61 functions); .ctors 0x8056F390-0x8056F394 (the static initializer
- *   `em032_vec_pairs_init`), .rodata 0x80570700-0x805707C0 (three turn-sequence tables), .data 0x805D6D10-0x805D8210
+ *   `__sinit_\fn_802F5138_cpp`), .rodata 0x80570700-0x805707C0 (three turn-sequence tables), .data 0x805D6D10-0x805D8210
  *   (the program table, the jump tables, the sound programs and the demo key tables), .bss 0x806BE078-0x806BE0C0
  *   (three point/step vector pairs), .sdata 0x80792880-0x807928D0 (the route tables), .sdata2 0x8079AA88-0x8079ABC0,
  *   extab, extabindex.  `enemy/em_sub_state_prog.cpp` continues the band at 0x802F9994; the static initializer ends

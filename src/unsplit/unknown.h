@@ -36,7 +36,7 @@ namespace nw4r { namespace ef { struct Effect; } }
 extern "C" {
 #endif
 /* Declarations whose module band is ambiguous (the registered units bracketing the address name
- * different modules).  Added with `Pl/fn_80262940.cpp` (proposal 80262940).  `fn_80223E54` was
+ * different modules).  Added with `Pl/fn_80262940.cpp` (proposal 80262940).  `pl_rig_weapon_kind_set` was
  * originally here too; MAIN later registered the lobby range `lobby/fn_8021E1EC.cpp`
  * (0x8021E1EC-0x80224AC4) over it, so its declaration moved to that owner's header (rule 2). */
 s32 fn_8035B700(s32 a, s32 b, u16 c); /* 0x8035B700 - bracket: hud below, Network above */
@@ -58,7 +58,7 @@ void eft_em_spawn_param(struct _ENEMY_WORK* self, u32 a, u32 b, void* v, f32 s, 
 /* 0x802DE578 / 0x8042CB9C - helpers `Pl/fn_802489D4.cpp`
  * (0x802489D4-0x8024F200) calls whose address bands have no registered range at all, so no
  * `<module>.h` is sound for them (this file's own note, above).  Their map names are bare
- * `fn_XXXXXXXX`, so they keep C linkage like everything else in this block.  `fn_802B8DF8`
+ * `fn_XXXXXXXX`, so they keep C linkage like everything else in this block.  `camera_follow_master_turn`
  * (0x802B8DF8) left this group when `camera/fn_802B5C58.cpp` registered that range - its owner's
  * header carries it now (rule 2).  `ai_npc_item_give` (0x802D884C) is declared by its owner's leaf header,
  * `ai/ainpc_move.h`. */
@@ -71,7 +71,7 @@ u32 pl_mode8_free_ck(void);
 /* 0x8033A920 and 0x80463EE0 - called by `enemy/fn_802F5138.cpp`'s action band (an idle-mode
  * retire request and a release request).  Neither address has a registered unit in either
  * direction, and their nearest registered neighbours name different modules
- * (`hud/fn_80324F7C.c` below 0x8033A920, `enemy/fn_8035E034.cpp` above it;
+ * (`hud/fn_80324F7C.c` below 0x8033A920, `enemy/em033_prog.cpp` above it;
  * `Runtime.PPCEABI.H/Gecko_ExceptionPPC.cp` below 0x80463EE0, `AX/AXFXReverbHi.c` above it), so
  * the module is undecided and the declaration belongs in this band, not in a guessed one.  The
  * 0x802FA9A0 / 0x802FAB98 / 0x802FAFB4 / 0x802FAFC4 group left this block when main landed
@@ -81,19 +81,6 @@ u32 pl_mode8_free_ck(void);
  * signature its own call sites set (`f32 sinf(s16, f32)`), which is the one declared
  * here; the action band tail-calls it with its own parameters. */
 f32 sinf(s16 a, f32 b);
-/* The `.sdata2` / `.data` pool entries the 0x805482CC-0x8054E894 game-UI band loads.  The band's
- * target object carries no data section at all, so every constant it uses is another translation
- * unit's pool entry and is declared here `extern` and used as a load operand - never defined
- * (playbook 29/58; a definition would make the object emit its own copy and drift the DOL).  The
- * address band names no module (the nearest registered ranges are `DWCi/fn_805113B0.c` below and
- * `homebutton/fn_80555374.cpp` above), so this file is their home (rule 2's named gap).
- * Added with the `fn_805482CC.cpp` registration. */
-extern f32 lbl_8079D628; /* 640.0f - the row bound fn_80548394 writes into a text record */
-extern f64 lbl_8079D630; /* the u32->double magic 4503599627370496.0 */
-extern f32 lbl_8079D638; /* 1.0f */
-extern f32 lbl_8079D63C; /* 0.5f */
-extern f32 lbl_8079D698; /* 15.0f */
-
 /* `.sbss` 0x80794868 - the frame counter: `main.cpp`'s frame end increments it after the retrace wait, the lobby item
  * list and the stream player copy it as a tick stamp, and the network layer callback stamps peer joins with it.  No
  * registered range covers it (the bracketing `.sbss` claims are `main.cpp` below and `fn_80047398.cpp` above). */
@@ -108,10 +95,8 @@ void hbmNodeReset(void* record);
 void fn_80553670(void* record);
 void fn_80526D00(void* record);
 /* 0x8055A3E0 / 0x8055BEF0 / 0x8055C1D4 / 0x8055C2CC are inside the registered band
- * `homebutton/fn_80555374.cpp`, so `include/homebutton/fn_80555374.h` declares them (rule 2). */
+ * `homebutton/hbm_kb_list.cpp`, so `homebutton/hbm_kb_list.h` declares them (rule 2). */
 
-/* Merged 2026-09-24: a second lane formalized into this shared header.  Declarations it
- * needed that the first did not; a symbol both named keeps the first (verified) signature. */
 
 /* The three jump error messages (`.sbss` 0x80794B10, unclaimed): `enemy/em020_prog.cpp`'s lobby error window and
  * `menu/menu_placeinfo.cpp` read them.  size: 0xC */
@@ -127,7 +112,7 @@ extern struct JumpErrMsgTable* jump_err_msg_str;
 
 /* The target objects reference these by their C++ manglings (`get_now_areano__Fv`,
  * `get_stg_eft_col__FUcUc`, `cpSetRotMatrix__FP10_CP_VECTORPQ34nw4r4math5MTX34`, ...), so they are
- * declared with C++ linkage.  The one remaining C consumer (`sound/fn_800DCFEC.c`) keeps the plain C
+ * declared with C++ linkage.  The one remaining C consumer (`sound/fn_800D7F54.cpp`) keeps the plain C
  * declarations below until its own language is resolved (that unit is a follow-up). */
 #ifdef __cplusplus
 u8 get_now_areano();

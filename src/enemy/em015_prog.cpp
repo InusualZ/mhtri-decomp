@@ -80,21 +80,21 @@
 #include "enemy/fn_80138074.h"
 #include "enemy/fn_80147CE0.h"
 #include "draw_shape_arm.h" /* draw_shape_arm (its owner) */
-#include "enemy/fn_801251D0.h" /* em_se_tbl_play_alt/fn_80128030/fn_8012933C/fn_80129668/fn_80129724 */
+#include "enemy/fn_801251D0.h" /* em_se_tbl_play_alt/em_action_finish_swim/em_hit_window_set/em_hit_window_set_default/em_hit_window_clear */
 #include "enemy/fn_8012BDF4.h" /* em_busy_set/em_busy_ck */
 #include "enemy/fn_8012EC74.h"
-#include "enemy/enemy_control.h" /* em_demo_pos_set/fn_8014610C */
+#include "enemy/enemy_control.h" /* em_demo_pos_set/em_demo_rot_set */
 #include "gx.h"
 #include "sound/mhchar.h"       /* MHchar, with the pointer-taking setTevKColor overload */
 #include "unsplit/unknown.h"   /* system_w */
-#include "enemy/fn_801251D0.h" /* em_data_point_get/fn_80126324 + the 0x80129xxx helpers */
+#include "enemy/fn_801251D0.h" /* em_data_point_get/em_move_target_set + the 0x80129xxx helpers */
 #include "enemy/fn_8012EC74.h" /* em_float_depth_get */
 #include "enemy/fn_8012BDF4.h" /* em_act11_wait_ck */
 #include "enemy/fn_80138074.h" /* em_res_user_data_flag_set, ResUserDataAc */
 #include "MSL/new.h" /* the placement `operator new` */
 #include "enemy/fn_8011D448.h" /* em_parts_damage_level_get */
 #include "enemy/em_eft_fx.h"
-#include "fn_8004CAD8.h"       /* sin_idx_get/fn_80051378/rotVecY/calcDistanceSqXZ */
+#include "fn_8004CAD8.h"       /* sin_idx_get/__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3/rotVecY/calcDistanceSqXZ */
 #include "mh3_pad.h"           /* VEC3::VEC3()/VEC3::operator=/VEC3(x, y, z) */
 #include "sys_mem.h"           /* operator delete (the `__dl__FPv` global deleter) */
 #include "stage/stg_w.h"
@@ -4486,7 +4486,7 @@ extern "C" void em015_act13_demo_b(_ENEMY_WORK* self) {
     }
 }
 
-/* Arms 0x28/0 and the stage-side `fn_802B1FEC`, then the two pose pairs. */
+/* Arms 0x28/0 and the stage-side `stage_parts_break_all`, then the two pose pairs. */
 extern "C" void em015_act13_demo_c(_ENEMY_WORK* self) {
     switch (self->state) {
     case 0: {

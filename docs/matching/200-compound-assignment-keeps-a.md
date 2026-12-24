@@ -35,6 +35,8 @@ The same holds for an integer `mullw`: hud/cockpit_quest `quest_mark_draw` 99.80
 scaled *= alpha;`. In menu/menu_message `draw_sprite_blink` the update fixes the `mullw` but moves the 16-bit narrowing (94.88 against
 99.76 %), so it is not kept there.
 
+**More cases.** `lb_barter_price_scale` 98.57 -> 100 % (`f32 value = price; f32 scale = rate; scale *= 0.01f; value *= scale;`, the single expression kept both products in f0); `fn_8010BDE4` 99.58 -> 100 % (`x *= -1.0f` for `x = -1.0f * x`); lobby/lb_equip_page `lb_ship_order_commit` 99.71 -> 100 % (integer: `cost = price; cost *= n; pay(-cost);` keeps the negate in the argument register); `calc_dpd_variable` 99.97 -> 100 % (`m = half * (a + b);` in one statement, where `m = a + b; m *= half;` reverses the `fmuls`); menu/menu_item_effect `eft027_move` 99.89 -> 99.93 % (`r = a->x; if (d < r * a->x)` for a factor read twice); `put_menu_cursor` 99.79 -> 100 % and `draw_sprite_blink` 99.76 -> 100 % (`u16 v = (u8)color; v = (v * scale) >> 8;` puts the byte first in the `mullw`).
+
 **Example.**
 
 ```

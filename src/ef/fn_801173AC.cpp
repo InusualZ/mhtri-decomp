@@ -8,7 +8,7 @@
  * FLAGS. `cflags_main`; `#pragma peephole off` over every body (playbook 39); `#pragma fp_contract off` for
  *   `fn_801173AC` (retail keeps `fmuls` + `fadds`; playbook 40).
  * NAMES. The map has only `fn_` stems here, so the definitions are `extern "C"` in a C++ unit.  GUESS:
- *   `eft025_effect_ids` (map `lbl_80791938`, the `res_eft_create` id per type).
+ *   `eft025_effect_ids` (`0x80791938`, the `res_eft_create` id per type).
  * RESIDUALS. none in bytes: every row, `.sdata` and `.sdata2` match.
  * SHAPES. `fn_801173AC` accumulates the spins and angles with `+=` (an explicit `(s16)(a + b)` keeps an `extsh`/`clrlwi`
  *   before each `sth`).  The setter `eft025_pl_set` and the allocator `fn_80117760` take the kind as `u32` (retail

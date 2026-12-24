@@ -20,7 +20,7 @@ void wii_sysmsg_gen(long id, char* buf, long a);
 /* 0x8004D140 - the quest-result record accessor this range owns (`get_qResult_work__Fv`, a
  * 12-byte `lis`/`addi`/`blr` over the 0x438 B `qResult` buffer `src/fn_8004CAD8.cpp` defines).
  * Added with `menu/menu_result.cpp`, whose whole band reads the record (rule 2: the declaration
- * belongs with the owner, which had not declared it yet - `src/lobby/fn_801F9CD4.cpp` carried a
+ * belongs with the owner, which had not declared it yet - `src/lobby/lb_pane_ui.cpp` carried a
  * local copy of this spelling). */
 /* (C++ scope: the owner defines it without `extern "C"`, so the map row is the mangling and the
  * declaration reproduces it - `quest/quest_entry.cpp`'s relocations name `get_qResult_work__Fv`.  It is
@@ -45,9 +45,9 @@ s32 read_wpad_memory(_vs_user_data* dst, u8 mode);
 /* 0x80050A90 - `calcVecAng2`, the two-vector angle helper: it loads the two vectors' x/z floats and
  * tail-calls 0x80050A40, so the angle comes back in r3.  Added when `enemy/fn_80147CE0.cpp`
  * registered as a consumer (rule 2); the return is the 16-bit angle its three consumers mask
- * (`clrlwi r3,r3,16`) and sign-extend (`extsh`), spelled `s32` here as `enemy/fn_801550FC.cpp` does.
+ * (`clrlwi r3,r3,16`) and sign-extend (`extsh`), spelled `s32` here as `enemy/em003_prog.cpp` does.
  * C++ linkage (outside the `extern "C"` block below): the map name is the mangling, not a plain
- * name, and `enemy/fn_801550FC.cpp` declares it that way. */
+ * name, and `enemy/em003_prog.cpp` declares it that way. */
 #ifdef __cplusplus
 s32 calcVecAng2(VEC3* a, VEC3* b);
 /* 0x80050D18 / 0x80051064 - the two nw4r-math helpers this range owns.  C++ linkage (the map names are the
@@ -140,7 +140,7 @@ f32 sqrt_f32(f32 x);
 /* 0x8005024C - the `SinFIdx` wrapper `enemy/em015_prog.cpp`'s `em015_tev_color_update` alpha computation calls: it narrows
  * its argument to u16 (`clrlwi r3,r3,16`), scales the `anim_tick_angle` result and returns
  * `nw4r::math::SinFIdx`, so the signature is `(u16) -> f32` (settled from the callee's own body,
- * docs/plan.md 6.5 rule 6).  Added with proposal/80181C88. */
+ * docs/plan.md 6.5 rule 6). */
 f32 sin_idx_get(u16 idx);
 /* 0x80050CF4 - the SDK vector subtract (`ps_sub` on two paired loads): `dst = a - b`. */
 void PSVECSubtract(f32* dst, const f32* a, const f32* b);
@@ -169,21 +169,21 @@ u32* res_pltt_assign(u32* dst, const u32& src);
 #endif
 void draw_shape_tex_slot_set(const u32* tex, const u32* pltt, u16 index, s8 flag);
 void draw_shape_tex_slots_clear(u32 first, u32 last);
-/* 0x80050508 - the 4-byte `blr` twin of fn_8005050C.  Its body does not touch r3, and the retail
+/* 0x80050508 - the 4-byte `blr` twin of __ct__Q34nw4r4math5MTX34Fv.  Its body does not touch r3, and the retail
  * call sites use the pointer it hands back as the following call's first argument
  * (`GXLoadTexMtxImm(mtx34_get_ptr(&mtx), id, ...)` in `src/g3d/g3d_gpu.cpp`, `GXLoadPosMtxImm(
  * mtx34_get_ptr(&mtx), 0)` in `src/ef/ef_drawlinestrategy.cpp`), so the pointer-returning shape is the
  * one the target's call sites require (added when `src/g3d/g3d_gpu.cpp` registered as the consumer). */
 void* mtx34_get_ptr(void* pOut);
 /* 0x80050EF4 - the two-pointer distance helper: r3 and r4 are the two `VEC3*` (its body moves r3
- * into r5 and calls `subVec3(&out, r4, r3)`, then `vec3_len(&out)`), so it takes two
- * pointers and returns the float.  Moved here from `enemy/fn_801550FC.cpp` on landing (rule 2):
+ * into r5 and calls `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3(&out, r4, r3)`, then `vec3_len(&out)`), so it takes two
+ * pointers and returns the float.  Moved here from `enemy/em003_prog.cpp` on landing (rule 2):
  * this unit owns the address, and the three-argument form the consumer used was wrong
- * (`enemy/fn_8015941C` sets only r3/r4). */
+ * (`enemy/em003_prog` sets only r3/r4). */
 f32 vec3_distance(void* a, void* b);
 /* 0x80050CA0 / 0x80050F80 - the vector difference and the distance between two positions, both owned here.
- * Signatures are the CALLEES' OWN BODIES, not the callers' guesses: `subVec3(out, a, b)` is
- * `VEC3::VEC3()(out); PSVECSubtract(out, a, b)`, and `calcVecDistXZ(a, b)` calls `subVec3(&local, b, a)`
+ * Signatures are the CALLEES' OWN BODIES, not the callers' guesses: `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3(out, a, b)` is
+ * `VEC3::VEC3()(out); PSVECSubtract(out, a, b)`, and `calcVecDistXZ(a, b)` calls `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3(&local, b, a)`
  * then the length helper `vec3_len(&local)`, i.e. `|a - b|`.  Ten consumer files used to declare these
  * locally (four spellings, one of them a `MTX34*` misnomer); they now include this header, so the home is
  * here.  All parameters are pointers - a declaration cannot change a call site's codegen. */
@@ -192,7 +192,7 @@ f32 calcVecDistXZ(const void* a, const void* b);
 /* 0x80050EAC - the SQUARED distance between two positions (the callers compare it against a squared
  * radius constant, e.g. `enemy/fn_801B0010.cpp` against `lbl_80798B3C` = 2250000.0f = 1500^2). */
 f32 vec3_dist_sq(const void* a, const void* b);
-/* 0x80051378 - the three-pointer vector helper this range owns (unmangled `addVec3`, so C
+/* 0x80051378 - the three-pointer vector helper this range owns (unmangled `__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3`, so C
  * linkage).  Its body saves r3/r4/r5, zeroes the first through `VEC3::VEC3()`, then tail-forwards all
  * three to `vec3_add_ps`, i.e. `void (VEC3*, VEC3*, VEC3*)`; added with its first consumer
  * (rule 2) - the owner header did not declare it yet. */
@@ -206,7 +206,7 @@ f32 vec3_dist_sq(const void* a, const void* b);
  * pointers and cannot distinguish them. */
 void* vec3_normalize_into(void* dst, const void* src);
 /* 0x80052370 - the animation key-frame reader the C++ pair below sits beside (plain `fn_` map name,
- * so it stays at C linkage).  Added with `Pl/fn_80224AC4.cpp`. */
+ * so it stays at C linkage).  Added with `lobby/lb_equip_page.cpp`. */
 void anim_key_curve_eval(f32* keys, f32 frame, f32* out0, f32* out1);
 /* 0x800513CC / 0x80050028 / 0x80051EE0 / 0x800513F0 - the four vector helpers the `Pl` hit tests and
  * the `ef`/`enemy` effect code call (rule 2: this range owns the addresses).  `vec3_add_ps(out, a, b)`
@@ -214,7 +214,7 @@ void anim_key_curve_eval(f32* keys, f32 frame, f32* out0, f32* out1);
  * `vec3_scale(out, in, s)` the scale (`VEC3::VEC3()` then `vec3_scale_by`; in its leaf header), and `vec3_scale_in_place` the
  * in-place scale.  Added with `Pl/fn_8028F66C.cpp`, the first consumer to need them here.  The
  * parameter spellings are the ones the consumers that already include this header declare
- * (`ef/fn_801173AC.cpp`, `enemy/fn_801B7020.cpp`, `enemy/fn_8035E034.cpp`): `vec3_scale_in_place`'s return
+ * (`ef/fn_801173AC.cpp`, `enemy/fn_801B7020.cpp`, `enemy/em033_prog.cpp`): `vec3_scale_in_place`'s return
  * value is ignored at every call site in the tree, so it is declared `void` - a `VEC3*` return here
  * would be a second overload and `(10505) illegal overloading`. */
 void vec3_add_ps(VEC3* out, VEC3* a, VEC3* b);
@@ -321,7 +321,7 @@ extern "C" struct Vec* vec3_to_vec(nw4r::math::VEC3* pSelf);
 
 /* 0x80052300 / 0x80052408 - the animation key-frame readers (map manglings `getKeyData__FPff` /
  * `getKeyData3__FPffPfPfPf`), so C++ linkage at global scope, outside the `extern "C"` block.
- * Added with `Pl/fn_80224AC4.cpp`. */
+ * Added with `lobby/lb_equip_page.cpp`. */
 f32 getKeyData(f32* keys, f32 frame);
 void getKeyData3(f32* keys, f32 frame, f32* out0, f32* out1, f32* out2);
 #endif

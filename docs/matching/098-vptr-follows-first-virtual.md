@@ -25,7 +25,7 @@ the class used to carry is not reproduced by merely adding a virtual at the bott
 field, and drop the hand-written pointer field; keep the offset annotations on the remaining fields. Check the
 constructor against the target: the vtable store is now the compiler's, at the top of the body.
 
-**Result.** `Network/fn_8041A87C` (2026-09-30): after moving `virtual ~GameSpyInterfaceThread()` to the top of the
+**Result.** `Network/fn_8041A87C` (now `Network/GameSpyInterfaceThread`) (2026-09-30): after moving `virtual ~GameSpyInterfaceThread()` to the top of the
 class every row returned to its previous score, the unit emits `__vt__22GameSpyInterfaceThread` (12 B; retail's
 table is 16 B with alignment padding) and `__dt__22GameSpyInterfaceThreadFv`, and `vtableaudit --diff` drops one
 violation.

@@ -4,12 +4,12 @@
  * RANGE. .text 0x80084630-0x80088E24 (166 functions); extab, extabindex, .ctors 0x8056F2D4-0x8056F2D8, .rodata
  *   0x8056F6E0-0x8056F710, .data 0x8058F750-0x8058FCE8 (opens on "g3d_state.cpp"), .bss 0x80682E80-0x80688420,
  *   .sdata 0x80791238-0x80791258, .sbss 0x807948F0-0x80794910, .sdata2 0x80795E70-0x80795E98.  Left seam:
- *   `g3d/g3d_scnroot.cpp`'s `.text` ends at 0x80084630 (fn_80084630 is the first function citing "g3d_state.cpp") and
+ *   `g3d/g3d_scnroot.cpp`'s `.text` ends at 0x80084630 (g3d_tex_proj_env is the first function citing "g3d_state.cpp") and
  *   its `.data` fragment ends at 0x8058F74A; the right edge is `g3d/g3d_resvtx.cpp`, whose
  *   fragment opens at 0x8058FCE8.
  * NAMES. Map stems (`fn_`, no mangling to derive from) for the small accessors;
  *   mtx34_inverse is a GUESS (0x800883C4: the 3x4 matrix inverse its body computes).  The material-state cache functions are GUESSES from their
- *   bodies and nw4r's G3DState: g3d_ind_mtx_op_init is a GUESS, g3d_ind_mtx_op_load is a GUESS,
+ *   bodies and nw4r's G3DState: __ct__11G3dIndMtxOpFQ34nw4r3g3d20ResMatIndMtxAndScale is a GUESS, g3d_ind_mtx_op_load is a GUESS,
  *   g3d_ind_mtx_op_set is a GUESS (the three indirect matrices),
  *   g3d_tex_coord_scale_load is a GUESS, g3d_state_set_mat_misc is a GUESS, g3d_zcomp_cache_set is a GUESS,
  *   g3d_state_load_tex_obj is a GUESS, g3d_tex_obj_cache_load is a GUESS, g3d_tex_obj_equal is a GUESS,
@@ -68,7 +68,7 @@
  *   g3d_state_tex_proj_table, g3d_state_nrm_mtx_scratch(_init) and g3d_state_ind_mtx_callback_std are GUESSES;
  *   G3dFogData, G3dTevCache, G3dCurrentMtxReset, G3dTexMtxFlags and G3dTexMtxFuncTypes are
  *   GUESSES (the types of the fog data and the scalar file-scope objects).  The callees' names
- *   light_obj_*, light_setting_*, amb_light_obj_copy, fog_*, camera_get_*, vec3_negate, vec3_to_vec and
+ *   light_obj_*, light_setting_*, __as__Q34nw4r3g3d11AmbLightObjFRCQ34nw4r3g3d11AmbLightObj, fog_*, camera_get_*, __mi__Q34nw4r4math4VEC3CFv, vec3_to_vec and
  *   g3d_calc_tex_mtx are GUESSES (by their bodies and this unit's calls).
  *   ResGenMode's GXGet*, ResTev's ref/ptr/GetClassName, ResMatChan::ptr and ResTexSrt's
  *   ref/ptr/GetTexMtxMode/GetTexSrtFlag/IsIdentityTexMtx/IsExist, ResShp::IsVtxAttrEnabled
@@ -99,7 +99,7 @@
  * SHAPES. G3dLightTable's members are the LightSetting (built in the initialiser list over the table's own
  *   buffers) and a LightObj array, so the compiler emits the `__construct_array` call and the constructor's unwind
  *   actions; the camera table's matrices are nw4r::math::MTX34/nw4r::math::MTX44, whose inline constructors call
- *   MTX34::MTX34()/MTX44_ctor, so the compiler writes the member array loops (retail's register pairing).
+ *   MTX34::MTX34()/__ct__Q34nw4r4math5MTX44Fv, so the compiler writes the member array loops (retail's register pairing).
  *   MTX34::MTX34() is defined `inline` (empty) just ahead of G3dIndMtxCallbackStd's constructor, which compiles under
  *   `dont_inline`: the call stays, and its unwind range starts at the first mtx34_identity call as retail's.
  *   g3d_light_table_load_light_set predeclares its locals in the order that gives retail's colouring.
@@ -137,7 +137,7 @@
 #include "g3d/g3d_anmchr.h"    /* TypeObj::GetTypeName and operator==, owned by g3d/g3d_anmchr.cpp (rule 2) */
 #include "g3d/g3d_anmscn.h"   /* the cluster declarations, owned by g3d/g3d_anmscn.cpp (rule 2) */
 #include "fn_8004CAD8.h"       /* mtx34_identity/MTX34::MTX34(), owned by fn_8004CAD8.cpp (rule 2) */
-#include "g3d/g3d_camera.h"    /* fn_80075390..fn_80075620, owned by g3d/g3d_camera.cpp (rule 2) */
+#include "g3d/g3d_camera.h"    /* fn_80075390..0x80075620, owned by g3d/g3d_camera.cpp (rule 2) */
 #include "g3d/g3d_draw1mat1shp.h" /* GDWriteXFCmd / g3d_gd_set_chan_mat_color / FPow (rule 2) */
 #include "g3d/g3d_scninline.h" /* the scene inline copies, placement new (rule 2) */
 #include "g3d/g3d_scnobj.h"     /* nw4r::g3d::ScnGroup, owned by g3d/g3d_scnobj.cpp (rule 2) */
@@ -181,11 +181,11 @@ void Panic(const char* pFile, int line, const char* pFmt, ...);
 }  // namespace nw4r
 
 /* The SDK entry points the target reaches with their own `lis`/`addi`; mtx34_identity/MTX34::MTX34() and
- * fn_80075390..fn_80075620 come from their owners' headers above. */
+ * fn_80075390..0x80075620 come from their owners' headers above. */
 extern "C" void fn_80501658(void* p);
 
-#include "g3d/g3d_light.h"       /* light_obj_*, light_setting_*, amb_light_obj_copy (rule 2) */
-#include "g3d/g3d_draw.h"        /* light_obj_is_point_light, light_obj_is_specular_light, vec3_negate (rule 2) */
+#include "g3d/g3d_light.h"       /* light_obj_*, light_setting_*, __as__Q34nw4r3g3d11AmbLightObjFRCQ34nw4r3g3d11AmbLightObj (rule 2) */
+#include "g3d/g3d_draw.h"        /* light_obj_is_point_light, light_obj_is_specular_light, __mi__Q34nw4r4math4VEC3CFv (rule 2) */
 #include "g3d/g3d_dcc.h"         /* g3d_calc_tex_mtx (rule 2) */
 #include "g3d/light_obj_is_enable.h" /* light_obj_is_enable, light_setting_get_*, fog_is_valid (rule 2) */
 #include "g3d/g3d_camera_types.h" /* nw4r::g3d::Camera::GetCameraMtx (rule 2) */
@@ -345,14 +345,14 @@ struct G3dTevCache {
     /* +0x00 */ u32 tev;
 };
 
-/* The cached z-compare location (`lbl_80794908`).  size: 0x8 */
+/* The cached z-compare location (`g3d_state_zcomp_cache`).  size: 0x8 */
 struct G3dZCompCache {
     G3dZCompCache();
     /* +0x00 */ u32 flags;
     /* +0x04 */ u8 beforeTex;
 };
 
-/* The cached generation mode (`lbl_80682E80`): the four counts and the cull mode `ResGenMode` holds, and the
+/* The cached generation mode (`g3d_state_gen_mode_cache`): the four counts and the cull mode `ResGenMode` holds, and the
  * dirty/valid flags.  size: 0xC */
 struct G3dGenModeCache {
     G3dGenModeCache();
@@ -455,7 +455,7 @@ struct G3dCameraTable {
     /* +0x1434 */ nw4r::math::MTX34 envTexMtx[32];
 };
 
-/* The fog data a `G3dFog` handle points at: `GXSetFog`'s arguments and the range adjustment `fog_set_gp` hands to
+/* The fog data a `G3dFog` handle points at: `GXSetFog`'s arguments and the range adjustment `SetGP__Q34nw4r3g3d3FogCFv` hands to
  * `GXSetFogRangeAdj`.  size: 0x30 */
 struct G3dFogData {
     /* +0x00 */ u32 fogType;

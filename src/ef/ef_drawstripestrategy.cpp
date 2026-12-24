@@ -39,8 +39,8 @@
  *   GUESS: `ef_gx_write_vec3`, `ef_gx_write_f32x3` (the FIFO writers; the dump's `GXPosition3f32` at 0x800B52BC),
  *   GUESS: `ef_flag_bit0`, `ef_flag_bit3`, `ef_flag_bit4`, `ef_draw_setting_flags_hi2`,
  *   GUESS: `ef_draw_setting_flags_mid3`, `ef_draw_setting_draw_order`, `ef_stripe_param_copy`,
- *   GUESS: `ef_stripe_sample_ctor`; the constants `1.0f`, `0.0f`, `1.1920929e-07f` by value.
- * RESIDUALS. none: 61 rows at 100 %, `.data`, `.sdata2`, `extab` and `extabindex` match the target.  The object also
+ *   GUESS: `__ct__13EfStripeParamFv`; the constants `1.0f`, `0.0f`, `1.1920929e-07f` by value.
+ * RESIDUALS. none: all 61 rows, `.data`, `.sdata2`, `extab` and `extabindex` match the target.  The object also
  *   emits five weak nw4r::math copies (`VEC3`/`MTX34` constructors, `VEC3::operator=`, 0x64 bytes) and their unwind
  *   entry that an earlier link input defines; the link keeps the first definition.
  *   `DrawStripeStrategy` (constructor): the empty body is the whole source - the compiler
@@ -71,15 +71,15 @@
 #include "ef/ef_drawstripestrategy.h" /* the ahead-vector builders and EfAheadItem (this unit's own header) */
 #include "sys_mem.h"
 #include "unsplit/ef.h"
-#include "g3d/g3d_anmscn.h" /* vec3_copy_construct, owned by g3d/g3d_anmscn.cpp (rule 2) */
+#include "g3d/g3d_anmscn.h" /* __ct__Q34nw4r4math4VEC3FRCQ34nw4r4math5_VEC3, owned by g3d/g3d_anmscn.cpp (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "ef/ef_particle.h"   /* fn_800AB388 (rule 2) */
+#include "ef/ef_particle.h"   /* ef_resource_draw_setting (rule 2) */
 #include "RVLGX/GXTransform.h"
 #include "RVLGX/GXAttr.h"
 #include "RVLGX/GXGeometry.h"
-#include "g3d/g3d_calcview.h" /* fn_800710BC (rule 2) */
+#include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
 #include "nw4r/fn_805012C4.h" /* mtx34_rotate_vec3 (rule 2) */
-#include "fn_8004CAD8.h"      /* MTX34::MTX34(), fn_80050508, vec3_to_vec (rule 2) */
+#include "fn_8004CAD8.h"      /* MTX34::MTX34(), mtx34_get_ptr, vec3_to_vec (rule 2) */
 #include "draw_shape/mtx34_copy.h" /* the matrix copy (rule 2) */
 #include "g3d/g3d_draw.h" /* mtx34_set (rule 2) */
 #include "g3d/g3d_camera.h" /* sin_cos_deg (rule 2) */

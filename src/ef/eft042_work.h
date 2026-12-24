@@ -24,10 +24,10 @@ typedef struct Eft042Model {
  * four `_g3d_work` handles for effect 41 and the kind-0 bodies (which use the last two), a placement
  * offset plus an angle for effect 42's kind-1 body.  size: 0x20 */
 typedef struct Eft042Work {
-    u32         count;       /* +0x00  the model count `fn_800F8B44`'s record was taken for */
+    u32         count;       /* +0x00  the model count `eft_res_blocks_get`'s record was taken for */
     Eft042Model models[1];   /* +0x04 */
     union {
-        /* effect 41 (`ef/fn_803066F0.c`'s `EftWorkData::works`) and the kind-0 bodies, which use
+        /* effect 41 (`ef/eft041.cpp`'s `EftWorkData::works`) and the kind-0 bodies, which use
          * only the last two slots (`eft042_set`/`eft042_slot_get_typed` clear them, `eft042_release_kind0` releases
          * them, `eft042_model_create_kind0` fills them). */
         void* works[4];      /* +0x0C */

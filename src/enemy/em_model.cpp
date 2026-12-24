@@ -41,7 +41,7 @@
  *  - `em_roster_spare_draw` (99.50%): the kind scan's volatile registers: retail keeps the array's base in r3, the
  *    walked pointer in r6 and the index in r5; ours uses r6, r5 and r3.
  *  - `em_pop_work_alloc`: the 0x11200 and 0x80 constants and the table walk take swapped saved registers;
- *  - `em_pop_rec_step`: keeping step 2's spring exit at its retail position raises the match from 97.63% to 98.79%.
+ *  - `em_pop_rec_step`: keeping step 2's spring exit at its retail position raises the match.
  *    The spring exit stores through r3 (retail r31), and three later branches share a second copy of the exit
  *    at the end of the function (+12 B). Retail branches backward to the first copy.
  *  - `pl_area_ground_probe` is `void` in its owner `Pl/pl_coll.cpp`, but retail leaves `hit_ground_comon`'s s32 in r3

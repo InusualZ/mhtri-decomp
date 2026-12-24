@@ -26,7 +26,7 @@ recomputes, find the lvalue the source touches twice and bind it once: `u32* id 
 Keep the loop bound as the field read (`i < t->count`), not a local. Measure: the whole register set usually
 snaps into place at once.
 
-**Result.** `Network/fn_8041A87C` `unregisterReceiver` (2026-09-30): 91.375 -> 100.00 with the element pointer and
+**Result.** `Network/fn_8041A87C` (now `Network/GameSpyInterfaceThread`) `unregisterReceiver` (2026-09-30): 91.375 -> 100.00 with the element pointer and
 the loop reading the field directly. Every other spelling above scored 85.9-91.4.
 
 **Example.**

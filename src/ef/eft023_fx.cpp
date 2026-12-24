@@ -45,8 +45,8 @@
 #include "Pl/Pl_master_ck.h"
 #include "Pl/fn_802693C4.h"
 #include "ef/fn_8011722C.h"
-#include "g3d/g3d_scnmdlsmpl.h" /* fn_80080B10/fn_800810DC (rule 2) */
-#include "g3d/g3d_calcview.h" /* fn_8006FDCC (rule 2) */
+#include "g3d/g3d_scnmdlsmpl.h" /* EnableScnMdlCallbackTiming__Q34nw4r3g3d12ScnMdlSimpleFQ44nw4r3g3d6ScnObj6Timing/__dt__Q34nw4r3g3d18ICalcWorldCallbackFv (rule 2) */
+#include "g3d/g3d_calcview.h" /* res_node_mtx_id_get (rule 2) */
 #include "g3d/g3d_resnode.h" /* nw4r::g3d::ResNode (rule 2) */
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMdl (rule 2) */
 #include "unsplit/sound.h"

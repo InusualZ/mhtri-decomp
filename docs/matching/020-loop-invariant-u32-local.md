@@ -44,5 +44,5 @@ would need measuring: whether the difference needs a second use of the address, 
 **When NOT to apply.** When retail's loop body reads the field by displacement (`lwz rX,0x54(rM)`) - forcing an
 `addi` there would add an instruction.
 
-**Evidence** (`RSO/runtime`, dated 2026-09-2x). `fn_804DA6C8` 94.77 -> **100 %** by computing
+**Evidence** (`RSO/runtime`, dated 2026-09-2x). `fn_804DA6C8` (now `RSOUnLink`) 94.77 -> **100 %** by computing
 `(u32)pObject + 0x54`, parking it in a `u32 buf[1]` local and declaring `int i;` before `count`.

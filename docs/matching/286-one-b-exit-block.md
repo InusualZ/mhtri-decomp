@@ -11,7 +11,7 @@ related: [280, 255]
 
 # 286. One b-exit block per return statement: an early if-return is a direct branch, a trailing return after the guarded break keeps its block
 
-**Problem.** A switch case reads `bl copyVec3 ; b join ; b exit ; b exit` in retail and `bl copyVec3 ; b join ;
+**Problem.** A switch case reads `bl copyVec3 ; b join ; b exit ; b exit` (now `__as__Q34nw4r4math4VEC3FRCQ34nw4r4math4VEC3`) in retail and `bl copyVec3 ; b join ;
 b exit` in ours; a case with a single early return reads `... ; b join ; b exit` in retail and `... ; b join` in
 ours. The `b exit` blocks have no predecessor left in the final code, so no branch-shape change inside the
 conditions reaches them.

@@ -8,8 +8,8 @@
  * FLAGS. the `nw4r` lib block: GC/3.0a5.2 with `cflags_nw4r`; evidence in docs/nw4r.md.
  * NAMES. GUESS: the class is nw4r::ut::RomFont by its slot-for-slot match with nw4r's (constructor, destructor, Load,
  *   the Font getters, SetAlternateChar's prev/0xFFFF/restore shape), with Load building the font header itself and
- *   one virtual of its own after GetEncoding (ClearGlyphCache, fn_80506C74); FindCodeIndex is fn_80506D1C.  The
- *   statics are named for what Load stores in them.  The only caller is `menu/menu_sysmsg.cpp` (fn_804518E8).
+ *   one virtual of its own after GetEncoding (ClearGlyphCache, ClearGlyphCache__Q34nw4r2ut7RomFontFv); FindCodeIndex is FindCodeIndex__Q24nw4r2utFUs.  The
+ *   statics are named for what Load stores in them.  The only caller is `menu/menu_sysmsg.cpp` (kbd_layout_load__FUc).
  * RESIDUALS. RomFont's destructor has an empty body by design (nw4r's empty destructor; the delete is the compiler's).
  *   Load returns an uninitialised local, as retail does (its `return` reads whatever r4 holds after InitReaderFunc).
  *   Data: this object also emits a weak copy of Font's vtable, which the link folds (`.data` 0xCC against the 0x70

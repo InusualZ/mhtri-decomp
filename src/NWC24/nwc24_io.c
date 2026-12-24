@@ -111,7 +111,7 @@
  *
  * getUnScrambleId (semantics PROVEN): the function takes the 64-bit user id in
  *   r3:r4 (the CRC wrapper and its caller pass it straight through - both were declared `(void)` before, which
- *   is why a `bl` alone scored 100 %) and is, bit for bit: `v = ((id & 2^53-1) ^ 0x5E5E5E5E5E5E) & 2^53-1`; rotate
+ *   is why a `bl` alone scored as a full match) and is, bit for bit: `v = ((id & 2^53-1) ^ 0x5E5E5E5E5E5E) & 2^53-1`; rotate
  *   `v` one bit right inside 53 bits; move bytes 1,5,3,4,2,0 round the 6-cycle (byte0<-1, 1<-5, 5<-3, 3<-4,
  *   4<-2, 2<-0); substitute bytes 0..5 through the 16-entry nibble table (`hi<<4 | lo`, `.rodata` 0x80574E00);
  *   rotate 10 bits left inside 53 bits; xor 0xB3B3B3B3B3B3.  Derived by emulating the target's 161 instructions

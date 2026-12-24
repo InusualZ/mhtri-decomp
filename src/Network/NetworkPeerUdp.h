@@ -19,8 +19,8 @@ public:
     /* 0x803CA3BC (`Network/NetworkConnection.cpp`, where the connection base creates the Udp peer) */
     NetworkPeerUdp();
     /* +0x08 */ virtual ~NetworkPeerUdp();
-    /* +0x0C (docs/memory-dump.md names this one `setPeerAndSocket`) */ virtual void setContext(const void* context); /* untyped: caller-owned payload - each derived peer reads its own record layout through it */
-    /* +0x10 (`sendPackets`) */ virtual s32 send(const u8* data, s32 size, const u8* data2, s32 size2, s8 kind);
+    /* +0x0C (docs/memory-dump.md names this one `setContext__14NetworkPeerUdpFPCv`) */ virtual void setContext(const void* context); /* untyped: caller-owned payload - each derived peer reads its own record layout through it */
+    /* +0x10 (`send__14NetworkPeerUdpFPCUclPCUclSc`) */ virtual s32 send(const u8* data, s32 size, const u8* data2, s32 size2, s8 kind);
     /* +0x14 (`receivePackets`) */ virtual s32 receive(u8* out, s32* size, u8* out2, s32* size2, u8* kind);
     /* +0x18 */ virtual s32 put(const u8* packet, s32 length, u32 a, u32 b, u32 c);
     /* +0x1C */ virtual s32 move();
@@ -32,7 +32,7 @@ public:
     NetworkMultipleUdp* udp_14;         /* +0x14 - the socket */
 };   /* size: 0x18 (approximation - only the two fields the range touches are evidenced) */
 
-/* The pair `setPeerAndSocket` copies in. */
+/* The pair `setContext__14NetworkPeerUdpFPCv` copies in. */
 struct NetworkPeerUdpBinding {
     s32 peerIndex;                      /* +0x00 */
     NetworkMultipleUdp* udp;            /* +0x04 */

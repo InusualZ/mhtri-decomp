@@ -11,7 +11,7 @@ struct _PLW;
 extern "C" {
 #endif
 
-/* 0x8026FD0C - copies the player's position into the model and updates it (fn_800E09D0) */
+/* 0x8026FD0C - copies the player's position into the model and updates it (mhchar_ofs_set) */
 u32 pl_model_pos_sync(struct _PLW* self);
 
 #ifdef __cplusplus

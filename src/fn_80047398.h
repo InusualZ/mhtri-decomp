@@ -37,8 +37,8 @@ void color_rgba_copy(u8* dst, const u8* src);
  * `+0x258`/`+0x25C` byte pairs, copies six `_EQUIP` records and two `{u16 id, s16 level}` arrays
  * into the work, and stores the equip type it derives.  Its two consumers are the arena task band's
  * `aqua_eqdata_from_userdata`/`from_vsuser` (both publish the record they built) and
- * `Pl/fn_80288CEC.cpp`'s `fn_8028F1E8`.  Both call sites hand it byte views, so the parameters are
- * the byte pointers they pass.  Renamed from `fn_8004A240` with `quest/arenatask.cpp` (rule 7). */
+ * `Pl/fn_80288CEC.cpp`'s `arena_userdata_slot_apply`.  Both call sites hand it byte views, so the parameters are
+ * the byte pointers they pass.  Renamed from `arena_userdata_apply` with `quest/arenatask.cpp` (rule 7). */
 void arena_userdata_apply(u8* user_data, u8* work);
 
 /* Added with the `ef/eft052.cpp` registration (rule 2: this range owns every one of these

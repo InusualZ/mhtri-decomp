@@ -13,7 +13,7 @@
  *   `#pragma fp_contract off` for `fn_80101FA4` (retail keeps `fmuls` + `fsubs`; playbook 40).
  * NAMES. The unit name is a GUESS (the range holds the `em` controller); the map has no class names, so the
  *   definitions are `extern "C"` in a C++ unit.  GUESS: `eft004_model_set_start` (the state-0 handler, from its
- *   body); `em_key_alpha_table` (map `lbl_80791790`, the `eftGetKeyAlpha` table); every table that handler reads,
+ *   body); `em_key_alpha_table` (`0x80791790`, the `eftGetKeyAlpha` table); every table that handler reads,
  *   named for what it holds: `eft_model_records_typeN`, `eft_model_record_runs`, `eft_model_effect_ids`,
  *   `eft_area_spheres_NN`, `eft_map_area_spheres_N`, `eft_map_area_table`; `EftAreaSphere`, `EftModelSet::area_spheres`.
  * RESIDUALS. none in bytes: every row, `.data`, `.sdata` and `.sdata2` match (the `.sdata2` claim's last word is the
@@ -46,7 +46,7 @@
 #include "ef/eft004.h"
 #include "ef/eft009.h"
 #include "unsplit/ef.h"
-#include "g3d/g3d_scnroot.h" /* fn_80082BCC (rule 2) */
+#include "g3d/g3d_scnroot.h" /* scn_root_get_current_camera (rule 2) */
 #include "unsplit/sound.h"
 #include "unsplit/unknown.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
@@ -79,7 +79,7 @@ struct EftModelRecord {
     /* +0x10 */ u32 unused_0x10;
 }; /* size: 0x14 */
 
-/* The per-state model set `fn_800F8B44` allocates; `eft004_area_set` passes 0x60 as its size to
+/* The per-state model set `eft_res_blocks_get` allocates; `eft004_area_set` passes 0x60 as its size to
  * `eft_res_slot_get`.  `fn_80101D70` releases `chars[0..char_count-1]` and then `main_char`. */
 /* One entry of a per-area table, 0x10 B: a position and a radius (GUESS from the values); a zero entry
  * ends the table.  `EftModelSet::area_spheres` holds the current area's table. */

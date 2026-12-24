@@ -13,7 +13,7 @@
  *   `em_parts_*` (+0x838), `em_damage_*` (the frame's damage record +0x7CA..+0x80E; `em_damage_eval` is
  *   `fn_8013823C`'s per-frame call), `em_status_buildup_*` (+0x802[n-9]), `em_hit_dir_*` (+0x1C0 against +0x816),
  *   `em_event_settle_kindN` (the handler of reaction kind N at +0x82C; kinds 1/27 keep `em_event_settle`, `_kindN_ck`
- *   the hook slots 0xF/0x10/0x12/0x13 those kinds test), `em_kill_sub_kind_ck` (enemy/em_common.cpp's lane proposal),
+ *   the hook slots 0xF/0x10/0x12/0x13 those kinds test), `em_kill_sub_kind_ck` (a registry proposal for enemy/em_common.cpp),
  *   `em_seq_*` (the 8-byte {code, argument} action script).
  * FLAGS. `#pragma opt_common_subs off` scoped to em_seq_exec.
  * RESIDUALS. All 81 rows written; partial rows:

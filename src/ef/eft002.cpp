@@ -42,12 +42,12 @@
 #include "ef/eft002.h"
 #include "ef/ef_particle.h"
 #include "Pl/pl_hit.h" /* hit_flag_ck (rule 2: the owner's header) */
-#include "ef/eft001.h" /* eft_rot_vec_copy, fn_800FC0F0 */
+#include "ef/eft001.h" /* eft_rot_vec_copy, eft_model_effect_spawn */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers */
 #include "ef/eft002_create.h"
 #include "ef/eft002_follow.h"
-#include "g3d/g3d_scnroot.h" /* VEC2_ctor (rule 2) */
+#include "g3d/g3d_scnroot.h" /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
 #include "g3d/g3d_calcmaterial.h" /* res_tex_srt_copy_ctor (rule 2) */
 #include "g3d/g3d_state.h"
 #include "unsplit/sound.h"

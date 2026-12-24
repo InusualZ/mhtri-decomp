@@ -53,7 +53,7 @@
 #include "ef/fn_8011722C.h"
 #include "g3d/g3d_scnmdlsmpl.h" /* ScnMdlSimple, ICalcWorldCallback (rule 2) */
 #include "MSL/new.h" /* the placement `operator new` */
-#include "g3d/g3d_calcview.h" /* fn_8006FDCC (rule 2) */
+#include "g3d/g3d_calcview.h" /* res_node_mtx_id_get (rule 2) */
 #include "g3d/g3d_resnode.h" /* nw4r::g3d::ResNode (rule 2) */
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMdl (rule 2) */
 #include "unsplit/sound.h"

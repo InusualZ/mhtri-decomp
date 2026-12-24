@@ -31,7 +31,7 @@
  *   GUESS: `lb_kitchen_open`, `lb_kitchen_courses_roll`, `lb_kitchen_special_input`,
  *   GUESS: `lb_kitchen_bonus_roll`, `lb_kitchen_extra_roll`, `lb_kitchen_step`, `lb_kitchen_course_draw`,
  *   GUESS: `lb_kitchen_special_screen_draw`, `lb_trade_offer_state`, `lb_scene_eft_init`, `lb_scene_eft_move`
- * FLAGS. `lb_trade_list_draw` takes a scoped `#pragma opt_common_subs off` (same size, row at 100 %).
+ * FLAGS. `lb_trade_list_draw` takes a scoped `#pragma opt_common_subs off` (same size, row matches).
  * RESIDUALS. Every row is written.
  *  - `lb_kitchen_open`: retail steps the first row of each pair as `work + byte offset` (r25 += 0xC) beside the index
  *    (r26 += 2); ours steps a row pointer (4 B short, and the registers number differently).

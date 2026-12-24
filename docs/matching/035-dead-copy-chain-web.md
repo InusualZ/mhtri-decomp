@@ -14,7 +14,7 @@ related: [18, 22, 33, 63]
 
 **Problem.** The residual is two live ranges sharing one register pair - retail colours them one way, we colour
 them the mirror - and no source shape, type, cast, statement order or flag moves it. `Pl/pl_master`'s
-`fn_8026F908` sat at 98.85 % (9 bytes) with the same 39 instructions; only the register pair differed.
+`fn_8026F908` (now `pl_act_param_tier_ck`) sat at 98.85 % (9 bytes) with the same 39 instructions; only the register pair differed.
 
 **How it looks.** The instruction *mnemonics* are identical and so is the length; every difference is a register
 number (`r4`/`r6` swapped for the two values), typically a few adjacent instructions. That is the state idea 22

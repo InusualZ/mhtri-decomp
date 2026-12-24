@@ -22,7 +22,7 @@ reports it as "the link dead-strips the named table entry(ies) ... the word has 
 unreferenced datum. MWCC's own entry for a TU with a static initialiser is an *anonymous* `.ctors` word pointing at
 `__sinit_\<file>_cpp`, and mwld keeps those (and the runtime's `*_reference` names) by construction (idea 46 has the
 class order). The `__sinit` is emitted after the last user function of the TU - exactly where retail's static
-initialiser sits - and inlines the constructor of each file-scope object (a single `setVec3` becomes a tail call `b`).
+initialiser sits - and inlines the constructor of each file-scope object (a single `setVec3` (now `__ct__Q34nw4r4math4VEC3Ffff`) becomes a tail call `b`).
 
 **How to work it.** Delete the named word and the hand-written initialiser. Give the file-scope object's type a
 constructor that does what the initialiser did, keep the object's definition (`YureWorld yure_world;` stays in

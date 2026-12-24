@@ -51,7 +51,7 @@ TU); the strings are small enough for `.sdata` (SDA `li r3,@NN@sda21` - never `l
 `-str ...pool` (one `@stringBase0` object). A project audit (2026-09-29) measured the real object of every unit
 carrying the flag: it changed **Camellia** (`.text` 0x5F64 with the flag, 0x5F34 without; 7 functions 100 % ->
 98.9-99.4 % without it - the S-box tables) and `Network/network_socket_streams`
-(`NetworkMultipleUdp_receive` 94.06 % with, 89.53 % without - its log strings), and it was byte-identical on `RSO/runtime`
+(`NetworkMultipleUdp_receive` (now `receive__18NetworkMultipleUdpFlPUcl`) 94.06 % with, 89.53 % without - its log strings), and it was byte-identical on `RSO/runtime`
 and seven other `Network` objects, where the flag was removed. Do not add it "in case".
 
 **The reverse case (a unit that needs `pool`).** When the target's strings are packed contiguously behind one `@stringBase0` (offsets 0,

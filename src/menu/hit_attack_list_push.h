@@ -15,9 +15,9 @@
  * `pl_hit_box`, 10 of them) are declared by their owner's header `Pl/pl_coll.h` (rule 2); the layouts live
  * there. */
 
-/* The 0x14-byte position record `fn_80297BE4` copies, `fn_802977E4` initialises and the joint
- * followers write through `fn_8029971C`/`fn_80299780`.  `fn_802977E4` zeroes the eight header bytes
- * one at a time and then sets the vector, and `fn_80297BE4` copies exactly those fields, which is
+/* The 0x14-byte position record `pl_land_copy` copies, `pl_land_data_reset` initialises and the joint
+ * followers write through `pl_push_drift_set`/`npc_push_drift_set`.  `pl_land_data_reset` zeroes the eight header bytes
+ * one at a time and then sets the vector, and `pl_land_copy` copies exactly those fields, which is
  * what fixes the layout.
  * size: 0x14 */
 struct PlHitPoint {

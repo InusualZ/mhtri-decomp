@@ -1,5 +1,5 @@
 /* The light module's record types, shared by `light/light.cpp` and `camera/camera_main.cpp` (the head of the module
- * sits in the camera unit's range): the light-work record `LightWork` (0x4F8 B, two of them at `lbl_806BB7E0`) and the
+ * sits in the camera unit's range): the light-work record `LightWork` (0x4F8 B, two of them at `camera_work`) and the
  * sub-records its functions touch (docs/plan.md 6.5 rule 1: one definition, included).
  */
 #ifndef MHTRI_LIGHT_LIGHT_WORK_H
@@ -11,7 +11,7 @@
 
 /* One light channel: a world position, an enable flag, a control byte (its low five bits index the
  * intensity tables 0x805D1E7C/0x805D1E90, bit 0x80 selects the fade direction and 0x40 the half-way
- * intensity test - all read in fn_802BE7E8), a countdown timer and a table index. */
+ * intensity test - all read in camera_quake_apply), a countdown timer and a table index. */
 typedef struct LightChannel {
     /* +0x00 */ nw4r::math::VEC3 pos;
     /* +0x0C */ u8 enable;
@@ -33,7 +33,7 @@ typedef struct LightQuad {
     /* +0x00 */ nw4r::math::VEC3 v[4];
 } LightQuad; /* size: 0x30 */
 
-/* Three vectors with the middle extent untraced (fn_802BF004's record). */
+/* Three vectors with the middle extent untraced (__ct__12CamLobbyGoalFv's record). */
 typedef struct LightTriple {
     /* +0x00 */ nw4r::math::VEC3 a;
     /* +0x0C */ nw4r::math::VEC3 b;
@@ -41,14 +41,14 @@ typedef struct LightTriple {
     /* +0x3C */ nw4r::math::VEC3 c;
 } LightTriple; /* size: 0x48 */
 
-/* Four vectors, a gap and four more (fn_802BF044's record). */
+/* Four vectors, a gap and four more (__ct__7CamAreaFv's record). */
 typedef struct LightOctal {
     /* +0x00 */ nw4r::math::VEC3 v[4];
     /* +0x30 */ u8 unused_0x30[0x54];
     /* +0x84 */ nw4r::math::VEC3 w[4];
 } LightOctal; /* size: 0xB4 */
 
-/* Four vectors, that sub-record and a trailing vector (fn_802BF180's record). */
+/* Four vectors, that sub-record and a trailing vector (__ct__6CamAimFv's record). */
 typedef struct LightQuadMid {
     /* +0x00 */ nw4r::math::VEC3 v[4];
     /* +0x30 */ u8 unused_0x30[0x1C];
@@ -56,14 +56,14 @@ typedef struct LightQuadMid {
     /* +0x7C */ nw4r::math::VEC3 tail;
 } LightQuadMid; /* size: 0x88 */
 
-/* Four vectors and a LightTriple (fn_802BEFB4's record). */
+/* Four vectors and a LightTriple (__ct__8CamLobbyFv's record). */
 typedef struct LightQuadTriple {
     /* +0x00 */ nw4r::math::VEC3 v[4];
     /* +0x30 */ u8 unused_0x30[0x1C];
     /* +0x4C */ LightTriple inner;
 } LightQuadTriple; /* size: 0x94 */
 
-/* The scene root's own record (fn_802BF1D8's view): fifteen vector members. */
+/* The scene root's own record (__ct__9CamFollowFv's view): fifteen vector members. */
 typedef struct LightRoot {
     /* +0x000 */ nw4r::math::VEC3 v0;
     /* +0x00C */ nw4r::math::VEC3 v1;
@@ -86,7 +86,7 @@ typedef struct LightRoot {
     /* +0x144 */ u8 unused_0x144[0x04];
 } LightRoot; /* size: 0x148 (the parent record's next member starts at +0x148) */
 
-/* The parameter record (fn_802BF0AC's view): four vectors, then a four-element vector run whose two
+/* The parameter record (__ct__8CamEventFv's view): four vectors, then a four-element vector run whose two
  * halves the constructor walks separately. */
 typedef struct LightParams {
     /* +0x00 */ nw4r::math::VEC3 v0;
@@ -98,19 +98,19 @@ typedef struct LightParams {
     /* +0x7C */ u8 unused_0x07C[0x88];
 } LightParams; /* size: 0x104 (the parent record's next member starts at +0x104) */
 
-/* A record whose vector member sits at +0x04 (fn_802C26CC's view). */
+/* A record whose vector member sits at +0x04 (__ct__10LightPointFv's view). */
 typedef struct LightVecAt4 {
     /* +0x00 */ u32 unused_0x00;
     /* +0x04 */ nw4r::math::VEC3 vec;
 } LightVecAt4; /* size: 0x10 */
 
-/* fn_802C2664's record: it hands its +0x04 member to fn_802C26CC. */
+/* __ct__9LightSpotFv's record: it hands its +0x04 member to __ct__10LightPointFv. */
 typedef struct LightWrap {
     /* +0x00 */ u32 unused_0x00;
     /* +0x04 */ LightVecAt4 inner;
 } LightWrap; /* size: 0x14 */
 
-/* fn_802C2698's record: the block at +0x08 is handed to mhchar_construct by address. */
+/* __ct__10LightFlareFv's record: the block at +0x08 is handed to __ct__6MHcharFv by address. */
 typedef struct LightWrap2 {
     /* +0x00 */ u8 unused_0x00[0x08];
     /* +0x08 */ u32 block;

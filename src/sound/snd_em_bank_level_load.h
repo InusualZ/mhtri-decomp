@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `snd_em_bank_level_load`, which `sound/snd_bank_loader` owns (the name is a registry proposal of lane
+/* Leaf header (docs/plan.md 6.5 rule 2): `snd_em_bank_level_load`, which `sound/snd_bank_loader` owns (the name is a registry proposal
  * enemy-control; the map row is renamed when it lands).  C linkage. */
 #ifndef MHTRI_SOUND_SND_EM_BANK_LEVEL_LOAD_H
 #define MHTRI_SOUND_SND_EM_BANK_LEVEL_LOAD_H

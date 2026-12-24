@@ -124,7 +124,7 @@
  *
  * Residual (all measured with the committed `cflags_main`, i.e. `-O3 -inline noauto`; the five functions
  * whose `.text` sizes were wrong now match the target's size exactly):
- *   * the pool `lfd` ARG rows - `main` 99.91 %, `fn_8003FEBC` 99.82 %, `frame_copy_display` 99.95 %,
+ *   * the pool `lfd` ARG rows - `main`, `fn_8003FEBC`, `frame_copy_display`,
  *     `fn_8003FCCC` 99.94 %, `screen_size_float_get` 99.76 %: the int->float conversions `lfd` the target's
  *     `lbl_80795AC0`/`lbl_80795AD0` (the signed/unsigned 2^52 doubles) where our object loads its own
  *     synthesised pool entry (`@91`/`@302`). Our `.sdata2` is 0x10 B - those two f64s - against the target's

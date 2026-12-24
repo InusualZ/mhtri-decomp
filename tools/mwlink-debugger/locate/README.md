@@ -541,7 +541,7 @@ exposes.  All four are fixed and each is pinned by a selftest fixture.
 1. **The map's fifth column is an alignment, not a type.**  `trace` read it as a
    row kind and required `4` for a symbol, `1` for a fragment.  Every symbol in
    this link prints 4/8/16 - except a **1-byte label**, which prints `1` and was
-   therefore classified as a *fragment*, so `lbl_807947A5` and friends "resolved
+   therefore classified as a *fragment*, so `reset_request` and friends "resolved
    nowhere".  Measured distribution in the real map: fragments print 1 (4318
    rows) and symbols print 4 (66590), 1 (3450), 8 (513) or 16 (8); the `*fill*`
    rows print the alignment they filled to (one prints 16).  The row kind now

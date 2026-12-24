@@ -1,5 +1,5 @@
 /*
- * g3d/g3d_resanmlight.cpp - nw4r g3d light-animation channel evaluator (fn_8008F8E4), its `g3d_resanm_ac.h`
+ * g3d/g3d_resanmlight.cpp - nw4r g3d light-animation channel evaluator (res_anm_light_get_anm_result), its `g3d_resanm_ac.h`
  *   bool-channel accessors and the frame and offset helpers.
  * RANGE. .text 0x8008F8E4-0x8009001C (5 functions); extab, extabindex, .data 0x80590440-0x80590660.  The left seam
  *   is "g3d_resanmlight.cpp" (.data 0x80590440); the right one is `g3d/g3d_resanmscn.cpp`'s: fn_8009001C onward
@@ -9,9 +9,9 @@
  *   is fill before `g3d/g3d_resanmscn.cpp`'s 32-aligned name records (its `.data` split carries `align:32`; a trial
  *   flip leaves main.dol unchanged).  flipcheck still refuses it: it excuses link padding only up to a 16-byte
  *   successor alignment (`objcompare.LINKED_PAD_MAX_ALIGN`).
- * SHAPES. fn_8008F8E4 types the second-colour flag `bool` (retail colours it r27).
+ * SHAPES. res_anm_light_get_anm_result types the second-colour flag `bool` (retail colours it r27).
  *   fn_8008FE88/fn_8008FD04 are `inline` under `#pragma dont_inline on`, defined in that order: their asserts'
- *   strings are the inline tail (weak `@STRING@` copies, reversed), and their weak copies follow fn_8008F8E4.
+ *   strings are the inline tail (weak `@STRING@` copies, reversed), and their weak copies follow res_anm_light_get_anm_result.
  *   `base += offset` in fn_80090000 keeps the branch (a plain `if`/`return` if-converts to branchless code), and
  *   `#pragma peephole on` keeps its base word in r0.
  */
@@ -20,11 +20,11 @@
 #include "nw4r/g3d/res_common.h"        /* IS_VALID_PTR (rule 1) */
 #include "g3d/g3d_anmscn.h"            /* fn_8006584C/fn_80066E80, owner g3d/g3d_anmscn.cpp (rule 2) */
 #include "g3d/g3d_rescommon.h"          /* nw4r::g3d::ResDic / ResName (rule 2) */
-#include "g3d/g3d_anmchr.h"             /* fn_8006268C/fn_80062914/fn_80062750 (rule 2) */
+#include "g3d/g3d_anmchr.h"             /* __ct__Q34nw4r3g3d7ResNameFPv/__ct__Q34nw4r3g3d6ResDicFPv/__vc__Q34nw4r3g3d6ResDicCFi (rule 2) */
 #include "nw4r/ut_Color.h"             /* nw4r::ut::Color (weak copies kept in font/dbg_drawgraph.cpp) */
 #include "g3d/g3d_resanmamblight.h"     /* fn_8008A188/fn_8008A1A8, owner g3d/g3d_resanmamblight.c */
 #include "g3d/g3d_anmshp.h" /* ResDic::GetNumData's owner (rule 2) */
-#include "g3d/g3d_resanmtexsrt.h" /* fn_80092330 (rule 2) */
+#include "g3d/g3d_resanmtexsrt.h" /* __vc__Q34nw4r3g3d6ResDicCFQ34nw4r3g3d7ResName (rule 2) */
 #include "MSL_C/alloc.h" /* floorf (rule 2) */
 #include "g3d/g3d_resanmcamera.h" /* res_anm_data_get_result (rule 2) */
 

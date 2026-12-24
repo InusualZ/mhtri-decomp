@@ -15,7 +15,7 @@
  *    0x80756600 (0x1008 B, the IPL.SADR record) is read by `SCGetCountryCode` only; `.data` 0x80629E88 is the
  *    `<< RVL_SDK - SCCheckPCMessageRestriction >>` string; the core unit's last data reader is the flush at
  *    0x804DC6A0.
- * RESIDUALS. none: all 21 rows are 100 % and the object matches the target in .text, .data and .bss.
+ * RESIDUALS. none: all 21 rows match and the object matches the target in .text, .data and .bss.
  * SHAPES. each getter is `if (!find(&v, item)) v = default; else clamp`, the value kept in a stack slot.
  */
 

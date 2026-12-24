@@ -20,7 +20,7 @@
  *   and data name of the range that is not a mangled name, the class names (`StageWork`, `StageSlot`, `StageArea`,
  *   `StageAreaRow`, `StagePart`, `StageEftSeat`, whose constructor manglings name the map rows), and the record field
  *   names; the
- *   foreign callee names proposed in config/RMHE08/name_registry.jsonl by lane stage-stg-w (`eft_res_file_load`,
+ *   foreign callee names proposed in config/RMHE08/name_registry.jsonl (`eft_res_file_load`,
  *   `map_com_eft_file_tbl`, `map_com_efm_file_tbl`, ...) are GUESSes too.
  * FLAGS. `stage_area_models_seat` takes a scoped `#pragma opt_loop_invariants off` + `opt_strength_reduction off` (same size, raises its row).
  * FLAGS. `stage_map_obj_load` takes a scoped `#pragma opt_strength_reduction off`: retail rebuilds `ids + i` (`addi`+`add`) each pass of the
@@ -57,11 +57,11 @@
  *     The member classes with constructors (`StageSlot`, `StageArea`, `StageAreaRow`, `StagePart`, `StageEftSeat` and
  *     `StageWork` itself) keep them out of line with `__attribute__((never_inline))`, which emits them after `__sinit`
  *     in retail's order (playbook 193, 242); the leaf constructors (`StageChar`, `StageEftSphere`, `StageEftCapsule`)
- *     are inline wrappers of the out-of-line `mhchar_construct`/`eft_vec_ctor`/`CAPSULE::CAPSULE()` calls retail makes.
+ *     are inline wrappers of the out-of-line `__ct__6MHcharFv`/`__ct__8PlSphereFv`/`CAPSULE::CAPSULE()` calls retail makes.
  *   - The area accessors return VEC3 by value (`get_now_area_pos`, `get_worldworld_pos`, `get_worldlocal_pos`,
  *     `stage_cell_vec_get`): retail constructs or copies into the hidden return slot (r3).
  *   - __ct__9StageSlotFv / __ct__12StageEftSeatFv: `MHchar`'s and `CAPSULE`'s implicit constructors construct their
- *     VEC3 members before the explicit `mhchar_construct`/`CAPSULE::CAPSULE()` (requests vec3-world#3, #5).
+ *     VEC3 members before the explicit `__ct__6MHcharFv`/`CAPSULE::CAPSULE()` (requests vec3-world#3, #5).
  *   - A function that reads several `stage_w` fields takes a local `StageWork* w = SW` first; retail materialises
  *     the block once (`lis`/`addi` into a saved register) and a direct `SW->` spelling re-materialises it per use.
  *     stage_work_init additionally writes its first field through `SW->` (the `stb rN,stage_w@l(rM)` form).
@@ -118,7 +118,7 @@
 
 #include "g3d/g3d_calcview.h"
 
-#include "ef/effect.h"                /* eft_vec_ctor (rule 2) */
+#include "ef/effect.h"                /* __ct__8PlSphereFv (rule 2) */
 
 
 
@@ -240,7 +240,7 @@ typedef struct StageObject {
     /* +0x114 */ u8 body[];
 } StageObject; /* size: 0x114 (flexible body tail) */
 
-/* The header of the resource `fn_800700C0` resolves (`stage_res_body_get` reads its size at +0x48). */
+/* The header of the resource `ref__Q34nw4r3g3d6ResMdlCFv` resolves (`stage_res_body_get` reads its size at +0x48). */
 typedef struct ResolverView {
     /* +0x00 */ u8 pad_0x00[0x48];
     /* +0x48 */ s32 size;
@@ -1797,7 +1797,7 @@ extern "C" void* stage_char_res_body_get(u8 index)
     return stage_res_body_get(p->body);
 }
 
-/* Returns the record at `self` plus the resource size from fn_800700C0(). */
+/* Returns the record at `self` plus the resource size from ref__Q34nw4r3g3d6ResMdlCFv(). */
 extern "C" void* stage_res_body_get(void* self)
 {
     return stage_res_offset_get(self, ((const ResolverView*)&reinterpret_cast<const nw4r::g3d::ResMdl*>(self)->ref())->size);

@@ -18,8 +18,8 @@
  *   `lb_menu_actor_angle_get` and the data rows `lb_equip_bg_ids` ... `lb_talk_reward_equips`, `lb_talk_state`;
  *   `lb_title_range_find`/`lb_title_owned_ck` are menu_item_sub's names.
  * FLAGS. lb_award_check_all and lb_npc_talk_screen_open take a scoped `#pragma optimization_level 4`.
- * FLAGS. `lb_screen07_step` takes a scoped `#pragma opt_common_subs off` (same size, row at 100 %).
- * FLAGS. `lb_award_hunt_bits_count` takes a scoped `#pragma optimization_level 4` (same size; row at 100 %).
+ * FLAGS. `lb_screen07_step` takes a scoped `#pragma opt_common_subs off` (same size, row matches).
+ * FLAGS. `lb_award_hunt_bits_count` takes a scoped `#pragma optimization_level 4` (same size; row matches).
  * RESIDUALS.
  *  - `lb_scroll_side_stage` (98.3): kinds 1/2 copy only, 5/6/10 take the second-page test and every other kind copies
  *    (retail's three `memcpy(a, src)` tails); retail loads the kind after the page test (`lbz r3` after the three base
@@ -45,7 +45,7 @@
  *   the `u16` parameter.
  * SHAPES. `lb_menu_row_insert` reads `row->rank_0x0C` into `rank` inside the first test (`cur->rank_0x0C > (rank = row->rank_0x0C)`):
  *            retail loads the current row's rank before the new row's, which a statement before the test does not give (99.08 -> 100).
- * FLAGS. lb_equip_detail_blade_draw takes a scoped `#pragma optimization_level 4` (same size, row 100 %).
+ * FLAGS. lb_equip_detail_blade_draw takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * SHAPES. lb_award_check_all passes zero in r5 to lb_award_progress_ck. The callee ignores r5,
  *   so the unused parameter's word type is a guess. In case 19 the count precedes the bit index.
  */

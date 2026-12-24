@@ -121,14 +121,14 @@ typedef struct LbNpcMoveWorkEntry {
     /* +0x48 */ u8 pad_0x48[0xAD8];
 } LbNpcMoveWorkEntry;
 
-/* The per-item rate record `fn_801E6F10`/`fn_801E6F48` return: a pair of 16-bit rates. */
+/* The per-item rate record `lb_goods_pair_row_get`/`lb_goods_flag_row_get` return: a pair of 16-bit rates. */
 typedef struct LbItemData {
     /* +0x00 */ u8 unused_0x00[2];
     /* +0x02 */ u16 rate_0x02;
     /* +0x04 */ u16 rate_0x04;
 } LbItemData; /* size: 0x6 */
 
-/* The 8-byte string block `fn_801E88C4` copies (four u16 code units). */
+/* The 8-byte string block `lb_hunt_day_copy` copies (four u16 code units). */
 typedef struct LbStrBlock {
     /* +0x00 */ u16 code_0x00;
     /* +0x02 */ u16 code_0x02;
@@ -143,7 +143,7 @@ typedef struct LbPartSlot {
     /* +0x02 */ u8 unused_0x02[0xA];
 } LbPartSlot; /* size: 0xC */
 
-/* One 0x10-byte part record copied by `fn_801E9318` (`lbl_805B7F28 + i * 0x10`). */
+/* One 0x10-byte part record copied by `lb_part_rec_copy` (`lbl_805B7F28 + i * 0x10`). */
 typedef struct LbPartRec {
     /* +0x00 */ u8 kind_0x00;
     /* +0x01 */ u8 flag_0x01;
@@ -157,7 +157,7 @@ typedef struct LbPartRec {
     /* +0x0C */ s32 data_0x0C;
 } LbPartRec; /* size: 0x10 */
 
-/* A 0xC-byte byte/word copy block (`fn_801EAC30` copies one onto another). */
+/* A 0xC-byte byte/word copy block (`lb_param_copy` copies one onto another). */
 typedef struct LbParam {
     /* +0x00 */ u8 kind_0x00;
     /* +0x01 */ u8 type_0x01;
@@ -238,7 +238,7 @@ extern u8 lbl_805B83F4[28];
 extern u8 lbl_805B84B0[24];
 
 /* The `.data`/`.sdata` tables the character-edit (hair/inner colour) screen unit
- * (`src/lobby/fn_801F9CD4.cpp`) addresses; no registered unit owns them yet, so they are declared
+ * (`src/lobby/lb_pane_ui.cpp`) addresses; no registered unit owns them yet, so they are declared
  * here rather than in that unit's source (rule 2). */
 extern u8 pl_common_motion_res_ids[40];
 extern u32 ainpc_anim_res_ids[4];
@@ -432,7 +432,7 @@ s32 lb_item_box_count_draw(void*, s32, u8);
  * They stood here with `s16` returns and `void*`/`s32` tails while the owner defines `s32` - that
  * mismatch is the `(10505) illegal overloading` this move clears. */
 void ainpc_page_hold_set(void);
-/* `camera_talk_lock_set`/`fn_802BBAC0`/`fn_802BBAC4` (0x802BBA64-0x802BBAF4) were declared here as `s32 (s32)`;
+/* `camera_talk_lock_set`/`camera_lobby_goal_clear`/`camera_lobby_manual_set` (0x802BBA64-0x802BBAF4) were declared here as `s32 (s32)`;
  * `camera/fn_802B5C58.cpp` owns that range and `camera/camera.h` - included by this header -
  * declares them `void (u8)` (rule 2). */
 s32 menu_money_draw(s32);
@@ -469,7 +469,7 @@ extern f32 lbl_80799B20;
  * menu band had no registered unit; `menu/menu_message.cpp` owns the address now and the owner's header
  * `menu/menu_message.h`, included above, declares it with this same spelling (rule 2). */
 /* `ItemName` (0x8029F628) and `put_menu_cursor` (0x802A2564) were declared here while the band between
- * `Pl/fn_80295EF4.cpp` and `stage/stg_w.cpp` had no registered unit.  `menu/menu_item.cpp` now owns
+ * `Pl/pl_coll.cpp` and `stage/stg_w.cpp` had no registered unit.  `menu/menu_item.cpp` now owns
  * both addresses, so the declarations live in its header `menu/menu_item.h` (rule 2) - the
  * `ItemName` one had a different return type here, which is the `(10505) illegal overloading` class. */
 void* LbStr(u8, u16);

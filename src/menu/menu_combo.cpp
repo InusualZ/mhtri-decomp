@@ -21,7 +21,7 @@
  *   `pl_weapon_drawn_ck`.
  * SHAPES. `menu_sel_pair_draw` holds each cell's `!= 0xFFFF` flag in its own local and takes the focus test from the
  *   `menu_sel_cell_focused` inline, so both are evaluated before `&pos` and the item, as retail does.
- * RESIDUALS. Every row is written.  The rows short of 100 %, by cause:
+ * RESIDUALS. Every row is written.  The rows that do not match, by cause:
  *  - `menu_sel_pair_draw` (95.96): the first cell matches; in the second our frontend still evaluates `&pos`/`item`
  *    before the focus test (local, in-call and helper spellings of the flag measured equal or lower);
  *  - `menu_item_cell_draw`: retail loads the `count < 10` digit-layout id (`li 0x385`) after the compare; ours hoists it above

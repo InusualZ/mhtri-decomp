@@ -11,7 +11,7 @@
  *   own `lis`/`addi` (with the tables defined above their users, MWCC otherwise pools one `.data` base register).
  * NAMES. `eft053_get_shell_data` and `eft053_get_model_ang` are the runtime dump's own names; every other definition is
  *   a GUESS named `eft053_<what the body does>` in `ef/eft052.cpp`'s scheme (`eft053_set` seeds `_EFT::field_0x03 = 53`):
- *   `eft053_shell_pos_project` (projects the shell frame into a `VEC3`; `hud/cockpit_quest.cpp`'s `fn_802EF0A0` uses
+ *   `eft053_shell_pos_project` (projects the shell frame into a `VEC3`; `hud/cockpit_quest.cpp`'s `cockpit_shell_marker_draw` uses
  *   the result as a position), `eft053_model_list_get` (map and area to the `eft053_model_lists` model list and count),
  *   `eft053_work_act_ck` (`em_act_ck(work, 13, 0|2|3|4)`), `eft053_set` (the creation entry), `eft053_release`/
  *   `eft053_dispatch` (its `+0x40` and `+0x34` hooks), `eft053_init`/`eft053_run`/`eft053_state_advance`/
@@ -65,15 +65,15 @@
 #include "ef/eft_res.h"        /* eft_res_slot_get/eft_res_model_get/eft_res_models_release (the effect pool) */
 #include "ef/effect.h"         /* eft_state_flags_set (the effect's two state bytes) */
 #include "ef/eft019.h"         /* eft019_set_core (the family's shared placement entry) */
-#include "draw_shape.h"        /* fn_80056A84 (the shape request the state machine fires) */
+#include "draw_shape.h"        /* draw_shape_arm_pos (the shape request the state machine fires) */
 #include "sound/fn_800DD1F0.h"
 #include "sound/se_req.h" /* map_se_req (the map SE the same state fires) */
-#include "unsplit/Pl.h"        /* PlSlotGate lbl_806BB7A0 (the family's timing block) */
+#include "unsplit/Pl.h"        /* PlSlotGate stg_place_timers (the family's timing block) */
 #include "ef/fn_800CDB2C.h"    /* ran_suu (the family's frame randomiser) */
 #include "ef/eft001.h"         /* eft_rot_vec_copy (the rotation copy) */
 #include "g3d/g3d_calcworld.h"  /* VEC3::operator+= (the vector add) */
 #include "quest/quest_entry.h"   /* quest_grade_rank_get */
-#include "enemy/em025_prog.h"    /* fn_8019E70C */
+#include "enemy/em025_prog.h"    /* em025_shore_phase_get */
 #include "Pl/Pl_master_ck.h"     /* Pl_master_ck */
 #include "Pl/pl_act.h"           /* Pl_bari_ck */
 #include "sound/fn_800D7F54.h"   /* shell_se_req */

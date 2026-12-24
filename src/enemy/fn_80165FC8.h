@@ -1,6 +1,6 @@
 /* What `enemy/em008_prog.cpp`'s 0x80165FC8 state/action band needs from outside it: the `enemy_data_find` entry
  * (`enemy/em_kind.cpp`'s `_ENEMY_DATA` and `enemy/em012_prog.cpp`'s `ENEMY_ENTRY` are the same record), the
- * `ResUserDataAc` accessor (`g3d_resuser_ac.h`, vtable `lbl_805A6D28`) whose methods `fn_801661BC`/`fn_801661FC`/
+ * `ResUserDataAc` accessor (`g3d_resuser_ac.h`, vtable `__vt__13Em008UserData`) whose methods `fn_801661BC`/`fn_801661FC`/
  * `fn_801662D4` fall in the band, and the flat `fn_` callees (C linkage; the mangled ones at C++ scope).
  */
 #ifndef MHTRI_ENEMY_FN_80165FC8_H
@@ -21,7 +21,7 @@ extern "C" {
 #include "enemy/em_part_spot_nearest_get.h" /* em_part_spot_nearest_get: the owner's declaration */
 
 /* The user-data accessor record `enemy/fn_80138074.c` reconstructs: the vtable at +0 (emitted by the
- * other TU, `lbl_805A6D28`), the enemy work at +4, a flag word at +8.  size: 0x0C */
+ * other TU, `__vt__13Em008UserData`), the enemy work at +4, a flag word at +8.  size: 0x0C */
 typedef struct ResUserDataAc {
     /* +0x00 */ void* vtable;
     /* +0x04 */ struct _ENEMY_WORK* work;

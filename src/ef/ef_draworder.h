@@ -1,7 +1,7 @@
 /*
  * ef/ef_draworder.h - the draw-order list classes: the abstract `DrawOrderBase` (its table and its implicit
  *   constructor come out of `ef/ef_effectsystem.cpp`, which builds the instance) and `DrawOrder`, whose three
- *   virtuals are `ef/ef_draworder.cpp`'s (`fn_800A3B20`, `fn_800A3D7C`, `fn_800A39A4`; its table is emitted there).
+ *   virtuals are `ef/ef_draworder.cpp`'s (`Add__Q34nw4r2ef9DrawOrderFPQ34nw4r2ef6EffectP15ParticleManager`, `Remove__Q34nw4r2ef9DrawOrderFPQ34nw4r2ef6EffectP15ParticleManager`, `Draw__Q34nw4r2ef9DrawOrderFPQ34nw4r2ef6EffectPCQ34nw4r2ef8DrawInfo`; its table is emitted there).
  */
 #ifndef MHTRI_EF_EF_DRAWORDER_H
 #define MHTRI_EF_EF_DRAWORDER_H

@@ -24,7 +24,7 @@
  *   `lb_my_set_*`, `lb_gun_set_*`, `lb_color_*`, `lb_dye_*`, `lb_model_pane_*`, `lb_set_pane_draw`, `lb_count_box_draw`,
  *   `lb_cursor_box_step`, `lb_progress_rewards_check`, `lobby_scene_setup_step`, `lb_digit_pane_value`,
  *   `lb_list_pane_init`, `lb_list_pane_pos_set`, `lb_page_walk_head`, `lb_pane_draw`) and every named `.data`/`.sdata`
- *   table.  Foreign callees named through the registry (lane lobby-pane-ui) are GUESS names too.
+ *   table.  Foreign callees named through the registry are GUESS names too.
  * SHAPES. lb_pane_draw pairs the owner change byte with a u8 zero to retain clrlwi on the guide argument.
  * SHAPES. lb_box_top_draw indexes both row tables directly. An explicit submenu pointer swaps r29 and r30 with the index.
  * SHAPES. `draw_frame_rect_z` takes `z` before `alpha` and `color` (same registers, `f1`/`r7`/`r8`): the call then loads the float before
@@ -265,7 +265,7 @@ typedef struct LbDigitPane {
     /* +0x08 */ u16 flags_0x08;         /* bit 0x100 / 0x200 arm the two blink timers */
     /* +0x0A */ s16 digit_ones_0x0A;
     /* +0x0C */ s16 digit_tens_0x0C;
-    /* +0x0E */ s16 anim_0x0E;          /* the value `fn_801EC804` animates */
+    /* +0x0E */ s16 anim_0x0E;          /* the value `lb_anim_count_step` animates */
     /* +0x10 */ s16 timer_0x10;
     /* +0x12 */ s16 blink_a_0x12;       /* -1 when idle, ticks 0..6 */
     /* +0x14 */ s16 blink_b_0x14;
@@ -368,7 +368,7 @@ typedef struct LbMenuPanel {
     /* +0x0E */ s16 stage_0x0E;        /* the stage id the row selects */
 } LbMenuPanel; /* size: 0x10 (the extent this range reads) */
 
-/* One 0xC-byte equipment record (the `equip_record_copy`/`fn_8004BD58` copy unit and `Gunner_opt_ok_ck`'s
+/* One 0xC-byte equipment record (the `equip_record_copy`/`item_slots_store` copy unit and `Gunner_opt_ok_ck`'s
  * argument).  Only the kind byte is read here. */
 typedef struct LbEquipRec {
     /* +0x00 */ u8 kind_0x00;
@@ -3863,7 +3863,7 @@ typedef struct LbColorPane {
     /* +0x06 */ s16 row_0x06;
     /* +0x08 */ s16 widest_0x08;        /* `fn_801F353C`'s out_max over the row widths */
     /* +0x0A */ s16 rows_0x0A;          /* its out_count */
-    /* +0x0C */ s16 anim_0x0C;          /* the value `fn_801EC804` animates */
+    /* +0x0C */ s16 anim_0x0C;          /* the value `lb_anim_count_step` animates */
     /* +0x0E */ s16 cursor_x_0x0E;      /* the free colour cursor */
     /* +0x10 */ s16 cursor_y_0x10;
     /* +0x12 */ u8 unused_0x12[2];

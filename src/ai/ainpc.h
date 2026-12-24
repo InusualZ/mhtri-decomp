@@ -24,7 +24,7 @@ struct AINPCFormation {
     /* +0x00 */ u8 unused_0x00[0xC];
     /* +0x0C */ f32 budget_0x0C;
     /* +0x10 */ u8 unused_0x10;
-    /* +0x11 */ u8 roll_percent;        /* `fn_802D895C` clears +0x384 when a 0-99 roll is below it */
+    /* +0x11 */ u8 roll_percent;        /* `ai_npc_formation_roll` clears +0x384 when a 0-99 roll is below it */
     /* +0x12 */ u8 unused_0x12[0x14 - 0x12];
 };
 

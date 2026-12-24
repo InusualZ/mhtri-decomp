@@ -82,12 +82,12 @@ a declaration there of a symbol a registered unit owns is the finding, because t
 owner. Measured whole-tree on that branch: **7,482** rule-2 findings over **5,949** distinct symbols (4,287
 unsplit-address sites across 7 band names, plus 647 names the map does not contain, which stay gaps). That is
 ~60x the `extern`-only count above and the same semantics: the plain prototype is how the foreign declarations
-were actually written (e.g. `src/Network/fn_8041A87C.h`'s `u16 DWCi_htons(u16 port);`, owned by
-`src/DWCi/fn_805113B0.c`).
+were actually written (e.g. `src/Network/fn_8041A87C.h` (now `Network/NetworkReflectService.h`)'s `u16 DWCi_htons(u16 port);`, owned by
+`src/DWCi/fn_805113B0.c` (now `DWCi/gt2Socket.c`)).
 
 *Shared data with two relocation forms (2026-09-28, DWCi band; local notes `.pi/notes/dwci-band-9050.md`,
 `.pi/notes/loop-dwci-phase2.md`).* `natNegMessageMagic` (`.sdata` 0x80794380, six signature bytes) is referenced
-from two objects that disagree on the *form*: the negotiator's relocates it `SDA21`, `Network/fn_8041A87C.cpp`'s
+from two objects that disagree on the *form*: the negotiator's relocates it `SDA21`, `Network/fn_8041A87C.cpp` (now `Network/GameSpyInterfaceThread.cpp`)'s
 relocates it `ADDR16_HA`/`ADDR16_LO`. A declared size selects the SDA form and an unknown size the absolute one
 (idea 64), so one header declaration cannot serve both. First written as one spelling per band header; as of
 2026-09-29 the tree carries it once: `src/DWCi/DWCi_NatNeg.h` declares the **unsized** form
@@ -98,5 +98,5 @@ one; this is the declaration half.
 
 *A rename's third place (same session).* The DWCi band's renames left 44 stale names in
 `tools/units/attribution-queue.json` (retired 2026-10-03) plus one stale example in `tools/splits/tudiscover.py`; re-checked
-2026-09-29, `git grep fn_805087A0 -- tools` finds nothing (the cache has been regenerated). `rename` is not one of
+2026-09-29, `git grep fn_805087A0 -- tools` (now `DWCi_npStart`) finds nothing (the cache has been regenerated). `rename` is not one of
 `backlog.py`'s kinds, so a rename filed in an outbox is picked up by nothing.

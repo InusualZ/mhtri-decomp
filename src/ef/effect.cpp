@@ -17,7 +17,7 @@
  *   +0x1C, which `ef/ef_effect.h` lists as `Effect::Calc`, so `effect_calc` is the likelier name.
  *   GUESS: `change_color_scale_eff` (0x800F99D4), `eft_water_state_ck` (0x800F9D80: the water-flag legality test).
  *   GUESS (from each body and its callers): `effect_layer_reset`, `eft_rand_unit`, `eft_rand_signed_half`,
- *   `eft_shape_init`.
+ *   `__ct__12PlCapsuleBoxFv`.
  * FLAGS. fn_800F9E04 takes scoped `#pragma opt_propagation off` + `opt_loop_invariants off`.
  * SHAPES. fn_800F9E04: `color` and the second loop's index `j` (s32, a field index 0..0xFF) are function-scope locals declared first
  *   (regsim plan 1).
@@ -64,7 +64,7 @@
 
 struct EftHandle;
 
-/* One pooled effect instance (`fn_800A51D8` returns it).  It carries its virtual table at +0x1C and its root
+/* One pooled effect instance (`ef_effect_emitter_get` returns it).  It carries its virtual table at +0x1C and its root
  * position at +0x9C. */
 typedef struct EftHandle {
     /* +0x00 */ u8 pad_0x00[0x1C];
@@ -81,7 +81,7 @@ public:
     virtual void GarbageCollection(); /* slot +0x0C */
 }; /* size: 0x04 - lower bound, an approximation (declared only: the class table is emitted by its owner) */
 
-/* The effect-record the emitter loop walks (`fn_802B0420` returns the base of four 0x34-byte slots).
+/* The effect-record the emitter loop walks (`stage_effect_block_get` returns the base of four 0x34-byte slots).
  * `mode_0x00` is the shape id `fn_800FA208` switches on; +0x04 / +0x14 are the per-mode parameter
  * blocks the two copy helpers move. */
 typedef struct EftEmitterRecord {

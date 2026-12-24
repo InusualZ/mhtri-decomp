@@ -14,7 +14,7 @@ related: [23, 29, 53, 54, 58, 70]
 
 **Problem.** `NHTTP/d_nhttp`'s `.sbss` claim covered **4 B** (`0x80795880`, the list head) while the unit's own rows
 relocate three words of a **16-byte run** at `0x80795878-0x80795888`: two lazy-init flags (`li r0,1` / `stw`,
-inside `NHTTPi_RegisterCallbacks` and `fn_8051A8A4`) and the list head, with `NHTTPi_systemInfoP` as the fourth
+inside `NHTTPi_RegisterCallbacks` and `fn_8051A8A4` (now `NHTTPCreateRequest`)) and the list head, with `NHTTPi_systemInfoP` as the fourth
 word - and `powerpc-eabi-objdump -t` shows all four as **one object** in `auto_10_80795878_sbss.o`. So the 4 B claim
 left rows this unit owns still unowned, the blocked total was 796 B rather than the 524 B recorded, and the same
 pass separately recorded `.bss 0x80762C20` at its *used* extent (0x24) where the map, the split and the target

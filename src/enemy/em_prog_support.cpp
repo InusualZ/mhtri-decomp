@@ -4,7 +4,7 @@
  * RANGE. .text 0x80383148-0x80385EE0 (75 functions); .ctors 0x8056F3AC-0x8056F3B0 (`__sinit_\em_prog_support_cpp`),
  *   .data 0x805EF8C0-0x805EF990, .bss 0x806C2418-0x806C5528, .sdata 0x807933C0-0x807933D8, .sbss 0x80794C00-0x80794C08,
  *   .sdata2 0x8079BF60-0x8079BF90, extab, extabindex.
- * SEAM. The left edge closes `enemy/em019_ai.cpp`, whose static initializer `em019_se_shift_init` ends there.  The
+ * SEAM. The left edge closes `enemy/em019_ai.cpp`, whose static initializer `__sinit_\em019_ai_cpp` ends there.  The
  *   right edge is the static initializer and the record constructor emitted after it; `enemy/em_prog_tail.cpp`
  *   follows (the pool repeats 41c00000 at 0x8079BFAC there).
  * NAMES. `em_prog_support` and the function names below are GUESSES from the bodies and their callers:

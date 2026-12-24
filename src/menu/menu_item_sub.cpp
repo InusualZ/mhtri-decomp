@@ -12,7 +12,7 @@
  *   each body and its callers): `menu_item_sub_page14_cursor_set`, `menu_item_sub_page14_card_draw`,
  *   `menu_item_sub_page14_title_draw`, `menu_item_sub_page09_rows_build`, `menu_item_sub_comment_text`,
  *   `menu_item_sub_team_text`, and the registry names `lb_title_owned_ck`, `lb_title_range_find`, `net_entry_post`,
- *   `menu_entry_window_draw` (lane menu-item-sub).
+ *   `menu_entry_window_draw`.
  * SHAPES. menu_item_sub_page14_draw is a switch over `(s32)field_0x001` (cases 0/1 and 3 the card, 2 the title) under a scoped
  *   `#pragma optimization_level 4`: retail's `cmplwi 1` run test, signed `cmpwi 2/3` and card/title/card tail order (an `if (> 1)` around a switch or
  *   `else` forms stop at 98.75; the plain switch without the level is 78 %).

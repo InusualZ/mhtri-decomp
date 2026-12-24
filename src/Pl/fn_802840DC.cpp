@@ -33,7 +33,7 @@
  *   the callback declaration. The act-step snapshot preserves dispatch and the byte stride stays live in r24
  *   across the paired motion calls. A separate rapid-shot index puts the masked index in r4. Verified all 0x77C
  *   instruction bytes and 84 relocations, including the float pool values.
- * FLAGS. `pl_weapon2_alt_act_shell_fire` takes a scoped `#pragma opt_common_subs off` (same size, row 100 %).
+ * FLAGS. `pl_weapon2_alt_act_shell_fire` takes a scoped `#pragma opt_common_subs off` (same size, row matches).
  */
 
 #include "types.h"
@@ -2273,7 +2273,7 @@ void pl_weapon456_act_dispatch(_PLW* self)
 #pragma optimization_level reset
 
 /* Builds the actor's own attack entry from a signed attack value and the row's flag pair, the kind
- * selecting which pair (`fn_80284204`'s shape with the row's own flag set). */
+ * selecting which pair (`pl_weapon2_attack_set`'s shape with the row's own flag set). */
 void pl_act_attack_set(_PLW* self, s16 value, u8 kind)
 {
     u16 index;

@@ -17,7 +17,7 @@ class ResUserDataAc;
 extern "C" {
 #endif
 
-/* 0x8013A9F4 - r3 `self`; the joint-effect release `enemy/em025_prog.cpp`'s `fn_801A9540` calls before it walks
+/* 0x8013A9F4 - r3 `self`; the joint-effect release `enemy/em025_prog.cpp`'s `em025_leave` calls before it walks
  * the slots. */
 void fn_8013A9F4(struct _ENEMY_WORK* self);
 u32 fn_8013A884(struct _ENEMY_WORK* self, s32 value);

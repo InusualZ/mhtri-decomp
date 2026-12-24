@@ -5,8 +5,8 @@
  * RANGE. .text 0x804591A8..0x804592B8 (2 functions in the map, 0x110 B); .data 0x8060E958..0x8060EA98; .bss
  *    0x806F4D00..0x806F5000.
  * FLAGS. the `Runtime.PPCEABI.H` lib's `cflags_ppceabi`.
- * NAMES. file name GUESS (MSL `ansi_files`); `stdin_buffer` (map row lbl_806F4F00), `stdout_buffer` (lbl_806F4E00) and
- *    `stderr_buffer` (lbl_806F4D00) are a GUESS.
+ * NAMES. file name GUESS (MSL `ansi_files`); `stdin_buffer` (0x806F4F00), `stdout_buffer` (0x806F4E00) and
+ *    `stderr_buffer` (0x806F4D00) are a GUESS.
  * EVIDENCE. `.data` 0x8060E958 (`__files`, 0x140 B) is read by both functions; the three buffers `.bss`
  *    0x806F4D00..0x806F5000 are pointed to by the stream records (their `+0x1C` / `+0x24` words), and the
  *    records' callbacks are the console read/write/close functions of `MSL_C/uart_console_io.c` and

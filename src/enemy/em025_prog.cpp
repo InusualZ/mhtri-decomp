@@ -6,9 +6,9 @@
  * RANGE. .text 0x8019E670-0x801AA154 (93 functions); extab 0x8000F124-0x8000F374, extabindex 0x8002A8A0-0x8002AC18,
  *   .rodata 0x80570150-0x805701A0 (`em025_turn_seq`, then the head tracking's limit initializer), .data
  *   0x805AE750-0x805B06D0 (`em025_prog_tbl` first, the user-data class table last), .sdata 0x80791A80-0x80791A88,
- *   .sdata2 0x80798518-0x80798910.  Left edge: `em018_static_init` (`enemy/em018_prog.cpp`) ends there and the 0.0
+ *   .sdata2 0x80798518-0x80798910.  Left edge: `__sinit_\em018_prog_cpp` (`enemy/em018_prog.cpp`) ends there and the 0.0
  *   pool entry repeats from here.  Right edge: `Em025UserData::~Em025UserData`, a deleting destructor like `em018_prog.cpp`'s,
- *   closes the TU (the 0.0 entry repeats again at `lbl_8079893C`, first read by `fn_801AA154`).
+ *   closes the TU (the 0.0 entry repeats again at `lbl_8079893C`, first read by `em027_area_target_set`).
  * FLAGS. `cflags_main`; `#pragma peephole off` file-wide (retail keeps `clrlwi` + `cmpwi` pairs), `#pragma pool_data
  *   off`.
  * NAMES. The file name follows the runtime dump's `em025_prog_tbl`, which opens the TU's `.data`.
@@ -20,7 +20,7 @@
  *   other em025_* functions, `Em025Block` and its fields, `Em025HitRec` and its fields, the em025_*_tbl capsule
  *   tables, the em025_*_curve key curves, em025_sway_keys, em025_swim_speeds, em025_turn_seq, the em025_se_*
  *   records, em025_se_height, em025_se_next_act, `Em025UserData`.
- *   Foreign GUESS names proposed in the registry (lane enemy-em025) and declared in leaf headers:
+ *   Foreign GUESS names proposed in the registry and declared in leaf headers:
  *   em_busy_net_notify, world_mtx_attr_scale_set, camera_quake_pos_req, camera_mode_req, eft_em_model_pair_attach, bgm_event_flag_set, bgm_track15_req, anim_key_curve_eval.
  * RESIDUALS. `em025_head_track` - the block pointer's `addi` is emitted before the `&head`/`&target` addresses in the
  *   loop preheader (retail last), and the `i == 0` compare is scheduled after the subtraction (retail before it); both
@@ -821,7 +821,7 @@ void em025_event_notify(struct _ENEMY_WORK* self, u32 kind, u32 sub) {
 }
 
 /* 0x8019F07C - selects the record's two dispatch words (0x8C8/0x8CC) from the area/motion, then
- * asks `em025_shore_window_ck` which of the two pooled alpha values `fn_802B08DC` should blend. */
+ * asks `em025_shore_window_ck` which of the two pooled alpha values `stage_anim_rate_target_set` should blend. */
 void em025_frame_update(struct _ENEMY_WORK* self) {
     if (self->area_no == 1) {
         self->field_0x8C8 = fn_801260BC(self);

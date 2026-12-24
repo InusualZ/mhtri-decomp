@@ -92,7 +92,7 @@ struct EfParticleParams {
     /* +0x80 */ VEC3 field_0x80;
     /* +0x8C */ VEC3 field_0x8C;
     /* +0x98 */ VEC3 field_0x98;
-    /* +0xA4 */ f32 momentum;       /* the creation argument ef_particle_init stores */
+    /* +0xA4 */ f32 momentum;       /* the creation argument Initialize__Q34nw4r2ef8ParticleFUsPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3P13EfParticleMgrPCQ34nw4r4math5MTX34fP17EfParticleInheritP10EfParticle stores */
     /* +0xA8 */ struct EfParticleMgr* manager;
 }; /* size: 0xAC (bounded by the particle's field_0xCC) */
 
@@ -131,11 +131,11 @@ struct EfParticle {
     /* +0x1C */ EfParticleSlots* slots;
     /* +0x20 */ EfParticleParams params;
     /* +0xCC */ VEC3 field_0xCC;
-    /* +0xD8 */ u32 field_0xD8;     /* cleared by ef_particle_init */
+    /* +0xD8 */ u32 field_0xD8;     /* cleared by Initialize__Q34nw4r2ef8ParticleFUsPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3P13EfParticleMgrPCQ34nw4r4math5MTX34fP17EfParticleInheritP10EfParticle */
     /* +0xDC */ u16 field_0xDC;
     /* +0xDE */ u16 random_seed;    /* drawn from the emitter's random block at creation */
     /* +0xE0 */ u16 life;           /* the creation life, at least 1 */
-    /* +0xE2 */ u16 field_0xE2;     /* cleared by ef_particle_init */
+    /* +0xE2 */ u16 field_0xE2;     /* cleared by Initialize__Q34nw4r2ef8ParticleFUsPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3P13EfParticleMgrPCQ34nw4r4math5MTX34fP17EfParticleInheritP10EfParticle */
     /* +0xE4 */ u8 pad_0xE4;
     /* +0xE5 */ u8 random_byte;     /* drawn from the emitter's random block at creation */
 }; /* size: 0xE8 (lower bound: +0xE5 is the highest offset any function of this unit writes) */
@@ -188,9 +188,9 @@ typedef struct _EFT_WORK {
 } _EFT_WORK;
 
 /* The 0x48-byte effect instance.  Union of the copies in `ef/eft002.cpp`, `ef/eft009.cpp`,
- * `ef/fn_800FD520.c`, `ef/fn_800FD718.c`, `ef/fn_80114E34.cpp` and `ef/fn_80119C44.c`.
+ * `ef/eft002_create.cpp`, `ef/eft002_follow.cpp`, `ef/fn_80114E34.cpp` and `ef/fn_80119C44.c`.
  *
- * Disagreements found (all reported): `type_0x02` is `u8` in five sites but `s8` in `ef/fn_800FD718.c`;
+ * Disagreements found (all reported): `type_0x02` is `u8` in five sites but `s8` in `ef/eft002_follow.cpp`;
  * `source_0x30` is `void*` / `_ENEMY_WORK*`; `work_0x38` is `_EFT_WORK*` in five sites, `void*` in
  * `fn_80114E34.cpp`, `_EFT_HEAP_WORK*` in `fn_80119C44.c`, and stored BY VALUE as `_EFTWork` in
  * `ef/eft009.cpp` (the one that matters: a by-value store cannot be a pointer).  The pointer spelling
@@ -229,7 +229,7 @@ struct _EFT {
  * full record (size 0x10C) is owned by the shell pool unit; its definition is `stage/shell.h`'s. */
 typedef struct _SHELL_W _SHELL_W;
 
-/* The effect-model entry the ef units carry (`ef/fn_8010D1A8.c` and `ef/fn_803066F0.c`).  The two
+/* The effect-model entry the ef units carry (`ef/fn_8010D1A8.c` and `ef/eft041.cpp`).  The two
  * views are compatible: `model`/`created` sit inside the first view's +0x00..0x35 block, the +0x35
  * byte and the +0x10C/+0x118 fields inside the second's.  Union of both. size: 0x11C */
 struct EftModelSlot; /* ef/fn_8010D1A8.c; only pointed at here */
@@ -264,7 +264,7 @@ typedef struct _se_w _se_w;
  * `mh3_pad/vec3.h` spells them (the owner's header), with the record's real type `nw4r::math::VEC3`; two
  * spellings in one TU are MWCC `(10197) illegal function overloading`.  They stay here rather than in an
  * `#include "mh3_pad.h"`: that header carries other declarations its consumers spell differently, and this
- * header's declaration set is a codegen input (adding one declaration moved `ef/ef_disc.cpp`'s `fn_800CC5B0`). */
+ * header's declaration set is a codegen input (adding one declaration moved `ef/ef_disc.cpp`'s `Emission__Q34nw4r2ef15EmitterFormDiscFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34`). */
 extern void fn_8009C6F0(Vec* out, f32 angle);                       /* sin/cos of angle */
 extern void ef_vec_sin_cos(Vec* out, f32 angle);                    /* the same, under the owner's name */
 extern void ef_sin_cos(f32* out_a, f32* out_b, f32 angle);         /* sin/cos of angle */
@@ -308,10 +308,10 @@ namespace nw4r {
 namespace ef {
 class Effect;
 
-/* The effect system the manager keeps at `eft_control` +0x04 (`fn_800D3C0C` builds it); the per-frame handler
+/* The effect system the manager keeps at `eft_control` +0x04 (`nw_res_ef_system_get` builds it); the per-frame handler
  * and the resource manager both need it.  `RetireEffect` is a direct call returning `u32`, as its owner
  * `ef/ef_effectsystem.cpp` defines it; the consumers call it as a statement.  The two `virtual_0xN` model the
- * *memory manager* `fn_800A4420` returns (that object's table is [0x08, 0x0C]), which the eft004 per-frame handler
+ * *memory manager* `ef_system_memory_manager` returns (that object's table is [0x08, 0x0C]), which the eft004 per-frame handler
  * calls through, not this class' own layout: the system's first word is a data member, and its real layout is
  * `ef/ef_effectsystem.h`'s `EfSys` (size 0xC068) - two definitions to fold. */
 class EffectSystem {

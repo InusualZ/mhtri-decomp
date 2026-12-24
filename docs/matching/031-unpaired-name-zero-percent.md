@@ -43,7 +43,7 @@ problem - read the first divergence (idea 2). For a C++ unit whose map names are
 map name that is already a true C++ mangling see 50.
 
 **Result.** Measured in batch 6: three of `Gecko_ExceptionPPC.cp`'s five functions measured 0 % while being
-byte-perfect - the map called them `fn_80457504`/`fn_8045759C`/`fn_8045774C` and the object emitted
+byte-perfect - the map called them `fn_80457504` (now `ExPPC_FindExceptionFragment__FPcP12FragmentInfo`)/`fn_8045759C` (now `ExPPC_FindExceptionRecord__FPcP15MWExceptionInfo`)/`fn_8045774C` (now `ExPPC_NextAction__FP14ActionIterator`) and the object emitted
 `ExPPC_FindExceptionFragment__FPcP12FragmentInfo`, `ExPPC_FindExceptionRecord__FPcP15MWExceptionInfo` and
 `ExPPC_NextAction__FP14ActionIterator`. Three `symedit.py rename`s and **no source edit** took the unit from
 9.82 % / 1 of 5 functions to ~99.5 % / 4 of 5 (the fifth is a preheader scheduling tie-break).

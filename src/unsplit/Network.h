@@ -1,7 +1,7 @@
 /*
  * unsplit/Network.h - declarations for the Network band's callees that no registered unit owns.
  *
- * Filled in by the `8041A87C_fn_8041A87C` lane: the helpers the 0x8041A87C..0x8041DF10 range calls
+ * Holds the helpers the 0x8041A87C..0x8041DF10 range calls
  * (the debug manager, the DWC/GameSpy socket layer, the OS thread API and the neighbouring `fn_`
  * helpers) all live in address bands that are still unsplit, so per brief section 6.5 rule 2 this is
  * their legitimate home.  A symbol a registered unit owns is declared in that unit's header and
@@ -143,7 +143,7 @@ owner's header and is included here.  The singleton's callback/reference/error a
 
 /* ---- the layer request state machine's callees (0x803DECF0..0x803EF4C8, 0x8040144C..0x80401B68) ---- */
 
-/* The request record `NetworkRequest_getError` copies out: the three words `NetworkRequest_setError`
+/* The request record `getRecord__19NetworkLayerRequestFP19NetworkRequestError` copies out: the three words `NetworkRequest_setError`
  * stores under the request's mutex (+0x54/+0x58/+0x5C of `NetworkRequest`). */
 typedef struct NetworkRequestError {
     u32 code_00;
@@ -156,7 +156,7 @@ class NetworkSessionManagerPat;    /* Network/NetworkSessionManager.h */
 typedef struct NetworkRequest NetworkRequest;   /* Network/NetworkSessionManager.h */
 
 /* The request/layer state machine's owned callees live in their owners' headers (rule 2):
- * `NetworkRequest_getError` in `Network/NetworkSessionManagerPat.h`, `notifyLayerEvent` in
+ * `getRecord__19NetworkLayerRequestFP19NetworkRequestError` in `Network/NetworkSessionManagerPat.h`, `notifyLayerEvent` in
  * `Network/NetworkCommunityPat.h`, the layer requests and `isMessageRestricted` in
  * `Network/PatInterface.h`, the Pat setters and `getGameTime` in `Network/PatInterface.h`, and the
  * terms entry points in `Network/NetworkWiiMediator.h`. */

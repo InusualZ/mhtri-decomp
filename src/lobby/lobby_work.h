@@ -34,7 +34,7 @@ typedef struct LbLobbyWork {
     /* +0x001 */ u8 field_0x001;
     /* +0x002 */ union {
         u8 field_0x002;   /* the menu-layer state `src/lobby/lb_pane_ui.cpp` sets (0/2) and passes to
-                           * `fn_801FB2A8`/`fn_802AEEF8` */
+                           * `fn_801FB2A8`/`stage_area_enter` */
         u8 area_0x002;    /* the scene's area id, compared against `_PLW::area_0x16`
                            * (`src/lobby/lb_npc.cpp`) - the same byte, two consumers */
         s8 field_0x002_s; /* the signed reading the NPC band's act tests use */

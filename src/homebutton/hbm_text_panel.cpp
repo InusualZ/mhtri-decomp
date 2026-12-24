@@ -175,7 +175,7 @@ public:
  * built with C++ exceptions off; cflags_hkb already passes -Cpp_exceptions off, and the pragma states it. */
 #pragma exceptions off
 
-/* This unit's own later entry point, called by fn_805486B0 before its definition. */
+/* This unit's own later entry point, called by hbmPanelCommitInput before its definition. */
 extern "C" void hbmPanelUpdateButtonRepeat(HbmTextPanel* self, s32 b, s32 c);
 
 /* Dispatch views of the panel's polymorphic parts: the slots are the ones the `*Vtbl` views of fn_805482CC.h name,
@@ -3674,7 +3674,7 @@ void fn_805482CC(HbmTextPanel* self, Panel805482CC_Change* change)
 }
 
 /*
- * Initialise a text-position record: the three positions, the 640.0f row bound, the "active" byte and
+ * Initialise a text-position record: the three positions, a zeroed fourth float, the "active" byte and
  * the object/id it belongs to, then hand the record to its owning object's dispatch slot 0x08.
  */
 void fn_80548394(Panel805482CC_Set* set, Panel805482CC_Item* item, u32 id, f32 a, f32 b, f32 c)

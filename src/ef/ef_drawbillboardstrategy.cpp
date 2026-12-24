@@ -64,7 +64,7 @@
 #include "ef/ef_util.h"               /* ef_mtx34_column_length (rule 2) */
 #include "ef/ef_particle.h"           /* ef_particle_get_scale / ef_particle_get_scale_y (rule 2) */
 #include "ef/ef_particlemanager.h"    /* ef_pm_get_mtx (rule 2) */
-#include "g3d/g3d_scnroot.h"          /* VEC2_ctor (rule 2) */
+#include "g3d/g3d_scnroot.h"          /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
 #include "g3d/g3d_calcview.h"         /* mtx34_concat (rule 2) */
 #include "g3d/g3d_anmchr.h"           /* math_reciprocal (rule 2) */
 #include "nw4r/mtx34_mult_vec3.h"     /* mtx34_mult_vec3 (rule 2) */
@@ -732,7 +732,7 @@ void ef_billboard_vec2_set(f32* dst, f32 x, f32 y) {
 
 /* --------------------------------------------------------------------------------------------------
  * The indexed four-vertex stripe writers.  They expand a (matrix, two positions) pair into four
- * vertices through `subVec3`/`addVec3` and emit them to the pipe, tagging every other vertex
+ * vertices through `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3`/`__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3` and emit them to the pipe, tagging every other vertex
  * with its index when the draw record asks for it.
  * -------------------------------------------------------------------------------------------------- */
 

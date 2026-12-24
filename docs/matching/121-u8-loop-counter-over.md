@@ -26,7 +26,7 @@ an `inline` accessor called with `0`, folds too; indexing by a field that was ju
 as `for (u8 i = 0; i < N; i++)` over the array (N = the array's length in the type), the element-0-only stores
 inside, and try the counter types in order `u8`, `u32`, `s16` - one instruction pair decides it.
 
-**Result.** `homebutton/tiHKBManager`, `fn_8056C090` (the keyboard manager's constructor, one 0x6C-byte channel
+**Result.** `homebutton/tiHKBManager`, `fn_8056C090` (now `__ct__10HkbManagerFv`) (the keyboard manager's constructor, one 0x6C-byte channel
 at +0x14): literal index / `int` loop 87.17 % (112 of 120 B), `self->b00` index 70.57 %, `u8` loop counter
 100 %.
 

@@ -206,7 +206,7 @@
  *    the owner's three-parameter function, and a third argument would emit `li r5,X`;
  *  - an `s16`/`s8` parameter with a compound assignment stores the raw sum and sign-extends only at the compare
  *    (`pl_attack_up_set`, `pl_defense_up_set`, `fn_8027C89C`, `fn_8027A044`, `fn_80276CE8`, `pl_class7_meter_add`, `pl_area_stamina_drain_step`,
- *    `pl_sharpness_add`, `fn_8027D5A4`; playbook 38); `field = field + value` and a temporary extend at the store, and
+ *    `pl_sharpness_add`, `pl_act_add_charge`; playbook 38); `field = field + value` and a temporary extend at the store, and
  *    `field--` stores raw where `field = field - 1` extends (`fn_8027B0BC`);
  *  - a 32-bit accumulator that retail sign-extends only at each compare is an `s32` with `b = (s16)(b + N)` on the
  *    arms that convert and `a -= b` for the difference (`pl_shell_class_get`, `pl_gun_reload_tier_get`, `pl_carry_item_get`);
@@ -4475,7 +4475,7 @@ extern "C" u16 pl_item_slot_find(_PLW* plw, u16 slot) {
 #include "Pl/pl_act.h"
 #include "Pl/Pl_master_ck.h"
 #include "Pl/pl_skill.h"
-#include "Pl/fn_802693C4.h"   /* the part/motion section's `Pl_chr_set_attr_default`/`fn_8026A2DC`/
+#include "Pl/fn_802693C4.h"   /* the part/motion section's `Pl_chr_set_attr_default`/`pl_model_hide`/
                           * `pl_model_aux_flag_clear`/`Pl_chr_setX` (rule 2) */
 #include "ef/fn_800CDB2C.h"
 #include "unsplit/unknown.h"
@@ -4491,7 +4491,7 @@ extern "C" u16 pl_item_slot_find(_PLW* plw, u16 slot) {
 
 /* 0x8045F554 - the runtime string copy `pl_info_text_set` uses to arm a hunter name (owner: `MSL_C/alloc.cpp`, rule 2). */
 #include "MSL_C/alloc.h"
-#include "Pl/fn_8027D684.h" /* PlSkillRec, fn_8027ECAC (this unit's equipment-section header) */
+#include "Pl/fn_8027D684.h" /* PlSkillRec, equip_blade_rec_get (this unit's equipment-section header) */
 
 /* 0x80335CE8 - the act-message sender `pl_act_enter_raw`'s tail calls (owner `hud/net_char_sync.cpp`, leaf header
  * `hud/Pl_net_send.h`).  The owner takes a third `u16`; this band's call sites pass two arguments (`mr r3, r30;

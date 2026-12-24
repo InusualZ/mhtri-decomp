@@ -48,7 +48,7 @@ two TUs emit), never the reverse.
 **Result / Example.** `menu/menu_item.cpp` (2026-09-26): its own `.data` holds `lbl_805CDFC8` = `"menu_item.cpp"`;
 the dump's local symbol for that address is `_802a22a4s_menu_item.cpp_805cdfc8`, so the **file name** is naming
 evidence without reading a single assert - the prefix 0x802A22A4 is *not* the emitter (it lies inside
-`fn_802A1714` at +0xB90). Two lanes then derived the **same** file name independently from that one string, which
+`fn_802A1714` (now `menu_main_draw`) at +0xB90). Two lanes then derived the **same** file name independently from that one string, which
 is how a real defect was caught: the retired tiler's `--max-bytes` cap had split one translation unit into two
 registered proposals, and only the agreeing `__FILE__` evidence made it visible. The same pattern settled a
 boundary question the other way: `_8029e4e0switchdataD_805cdea8` (owner 0x8029E4E0, inside the *previous* run)
@@ -65,8 +65,8 @@ prints that entry). **Only the file name is reliable.** This also outranks a spa
 (0x80308FB4..0x8031A6C0) - three registered files had cut it in three, and the cuts were false.
 
 **Correction (2026-10-06): a `switchdataD` prefix need not be the owner either.** `_8034239cswitchdataD_805e918c`
-(`dumpmap.py lookup 0x805E918C`) has its prefix inside `ef/eft050.cpp`'s `fn_8034235C` (+0x40, not a function start),
-while the DOL's only referrer of `jumptable_805E918C` is `ef/eft_slot.cpp`'s `enemy_data_grp` (`lis`/`addi` at
+(`dumpmap.py lookup 0x805E918C`) has its prefix inside `ef/eft050.cpp`'s `fn_8034235C` (now `eft050_fish_kind_set`) (+0x40, not a function start),
+while the DOL's only referrer of `jumptable_805E918C` (now `@4168`) is `ef/eft_slot.cpp`'s `enemy_data_grp` (`lis`/`addi` at
 0x803439E4/0x803439E8, `callers.py 0x805E918C`), whose `switch` MWCC emits the table for. Settle a table's owner from
 its referrers; the prefix is a hint.
 

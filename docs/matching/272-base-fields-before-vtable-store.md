@@ -29,6 +29,8 @@ one class, 100 % with `HkbNode` (prev, next) as the base of `HkbManagerNode` (ma
 `__vt__14HkbManagerNode` is the target's 0x18-byte table. homebutton/hbm_value `hbmVuCreatePredictWidget` needed the split twice: a root holding the `+0x0C` word below the
 primary base (92 -> 95.3 %), then an intermediate class holding the `+0x1B88` flag below the final class (100 %).
 
+**More cases.** `HkbKeyButton::HkbKeyButton` 98.15 -> 100 %: the members stored before the table pointer are `HbmPaneEventHandler`'s and go to its constructor (size 0x8 -> 0x14), not to the derived initialiser list. `__ct__11HkbKbdInput` 0 -> 100 %: a "construct" function that stores `+0x0C` before the table pointer is `HkbKbdInput : HkbInputWidget`, built with `new` through a class `operator new`, with the map rows named `__ct__` and `__vt__`.
+
 **Example.**
 
 ```cpp

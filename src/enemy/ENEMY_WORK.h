@@ -87,7 +87,7 @@ struct EmAreaWork {
     /* +0x03C */ nw4r::math::VEC3 vec_0x3C; /* one position, two readers: the record position
                                       * `fn_801B45B0` measures the seat records against
                                       * (`enemy/em034_prog.cpp`) and the one
-                                      * `enemy/em030_prog.cpp`'s `fn_801B06D4` passes to
+                                      * `enemy/em030_prog.cpp`'s `em030_torch_near_ck` passes to
                                       * `vec3_dist_sq` as its `(void*, VEC3*)` second argument */
     /* +0x048 */ u8 unused_0x048[0x484 - 0x048];
     /* +0x484 */ EmHitSlot hit_slots_0x484[2];  /* the record's two attack hit records */
@@ -104,7 +104,7 @@ struct EmPartRec {
     /* +0x4 */ s16 value_0x04;
 };
 
-/* The 0x20-byte ground/seat record `em_ground_rec_clear` prepares and `em_ground_rec_find` fills: both take it as
+/* The 0x20-byte ground/seat record `__ct__11EmGroundRecFv` prepares and `em_ground_rec_find` fills: both take it as
  * a `void* out` (their declarations are in `enemy/fn_801251D0.h` and
  * `enemy/enemy_control.h`), so it is the CALLERS' record and the two units that own one
  * share this one definition (docs/plan.md 6.5 rule 1): `enemy/em034_prog.cpp` names the seat flags
@@ -233,9 +233,9 @@ struct EmBreakPart {
 
 struct EmPartState {
     /* +0x000 (+0x740) */ u8 field_0x740;  /* the part flag `em015_part_flag_set` writes from its argument
-                                          * and `em015_user_data_node_calc` sets */
+                                          * and `Attach__13Em015UserDataFv` sets */
     /* +0x001 (+0x741) */ u8 pad_0x741;
-    /* +0x002 (+0x742) */ s16 field_0x742; /* the six per-part counters `em015_user_data_node_calc` clears */
+    /* +0x002 (+0x742) */ s16 field_0x742; /* the six per-part counters `Attach__13Em015UserDataFv` clears */
     /* +0x004 (+0x744) */ s16 field_0x744;
     /* +0x006 (+0x746) */ s16 field_0x746;
     /* +0x008 (+0x748) */ s16 field_0x748;
@@ -261,7 +261,7 @@ struct EmColorBlock {
                                           * against 900 */
 };
 
-/* The 0x2C-byte block this band's `fn_801D71C4` (`enemy/em007_act.cpp`) clears at +0x328: two
+/* The 0x2C-byte block this band's `em007_init` (`enemy/em007_act.cpp`) clears at +0x328: two
  * vectors, the float after them and the two flags its spawn code sets.  The bytes are the ones
  * `enemy/em012_prog.cpp` names `field_0x328`/`field_0x32A` on the other side of the union - the
  * two bands read the same 44 bytes as different things (this band never touches the timers).
@@ -271,8 +271,8 @@ struct EmActionBlock {
         /* +0x000 (+0x328) */ nw4r::math::VEC3 vec_0x328;
         struct {
             /* +0x000 (+0x328) */ u8 unused_0x328[0x008];
-            /* +0x008 (+0x330) */ u8 field_0x330; /* the byte `fn_801D6D24`
-                                                   * arms and `fn_801D68A8`
+            /* +0x008 (+0x330) */ u8 field_0x330; /* the byte `em005_part_arm`
+                                                   * arms and `em005_state_query`
                                                    * reports (0/1/0xFF); it
                                                    * shares the vector's z */
         } armed_0x328;
@@ -333,7 +333,7 @@ struct _ENEMY_WORK {
     /* +0x006 */ u8 state_0x006;        /* em015_act2_hit_chain's weapon sub-state */
     /* +0x007 */ u8 state_0x007;        /* em015_act2_hit_chain's second sub-state */
     /* +0x008 */ u8 field_0x008;
-    /* +0x009 */ u8 field_0x009;        /* `fn_80170610` gates the position seat on it */
+    /* +0x009 */ u8 field_0x009;        /* `em012_init` gates the position seat on it */
     /* +0x00A */ u8 field_0x00A;        /* the area `em_area_vacant_wait_ck` matches the work records'
                                         * `area_no` (+0x1E1) and the area table's entries against */
     /* +0x00B */ u8 field_0x00B;        /* the byte `em_mot_set_blend` hands the effect queue as its flag */
@@ -410,8 +410,8 @@ struct _ENEMY_WORK {
     };
     /* +0x1AC */ f32 field_0x1AC;       /* the height `em_tall_ck` compares against 0.9 * the model scale */
     /* +0x1B0 */ nw4r::math::VEC3 aim;   /* one position, two readers: the second position
-                                         * `enemy/em030_prog.cpp`'s `fn_801B0810` copies the matching
-                                         * record's `pos` into, and the aim point `fn_801D75D0`
+                                         * `enemy/em030_prog.cpp`'s `em030_large_monster_find` copies the matching
+                                         * record's `pos` into, and the aim point `em007_frame_update`
                                          * copies the target record's position into (`enemy/em007_act.cpp`) */
     union {
         struct {
@@ -426,7 +426,7 @@ struct _ENEMY_WORK {
                                         * `fn_801B4D14` scales by 0.85/1.3/1.1 for the seat mode
                                         * at +0x0A */
     /* +0x1D0 */ f32 field_0x1D0;       /* the scale `em_size_scale_roll` returns */
-    /* +0x1D4 */ f32 field_0x1D4;        /* the alpha ratio `fn_801A9210` scales by 255 */
+    /* +0x1D4 */ f32 field_0x1D4;        /* the alpha ratio `em025_model_effect_update` scales by 255 */
     /* +0x1D8 */ f32 param_target_0x1D8;  /* the value `em_motion_param_step` steps +0x1D4 towards */
     /* +0x1DC */ s16 param_steps_0x1DC;  /* the frames left in that step */
     /* +0x1DE */ u8 field_0x1DE;        /* `em_act_update`'s request-to-redraw byte */
@@ -435,7 +435,7 @@ struct _ENEMY_WORK {
     /* +0x1E1 */ u8 area_no;
     /* +0x1E2 */ u8 field_0x1E2;
     /* +0x1E3 */ u8 field_0x1E3;
-    /* +0x1E4 */ u8 field_0x1E4;  /* `enemy/em025_prog.cpp`'s `fn_8019E908`: bit 0 is the * "armed" flag and the byte counts down while it is set * (`lbz`/`clrlwi ...,31` guard, then `addi -1`).  Both views agree on bit 0; bit 0 is the `fn_801A9384` kind-0 flag */
+    /* +0x1E4 */ u8 field_0x1E4;  /* `enemy/em025_prog.cpp`'s `em025_step_timer_update`: bit 0 is the * "armed" flag and the byte counts down while it is set * (`lbz`/`clrlwi ...,31` guard, then `addi -1`).  Both views agree on bit 0; bit 0 is the `em025_state_ck` kind-0 flag */
     /* +0x1E5 */ u8 action;             /* the action id `em_act_ck` matches */
     /* +0x1E6 */ u8 state_sub;          /* em015_act1_dispatch's dispatch index */
     /* +0x1E7 */ u8 field_0x1E7;        /* set to 1 once the action's entry block has run */
@@ -443,7 +443,7 @@ struct _ENEMY_WORK {
     /* +0x1E9 */ u8 field_0x1E9;
     /* +0x1EA */ u8 queued_act_0x1EA;  /* the action `em_act_queued_arm` re-arms */
     /* +0x1EB */ u8 queued_sub_0x1EB;  /* its sub step */
-    /* +0x1EC */ u16 bits_0x1EC;      /* the 5-bit value `enemy/em016_prog.cpp`'s `fn_8018493C`
+    /* +0x1EC */ u16 bits_0x1EC;      /* the 5-bit value `enemy/em016_prog.cpp`'s `em016_walk_approach_timed`
                                         * reads as `lhz` + `clrlwi ...,27` to derive its 0x96/0x5A timer */
     /* +0x1EE */ u8 field_0x1EE;
     /* +0x1EF */ u8 field_0x1EF;
@@ -459,12 +459,12 @@ struct _ENEMY_WORK {
     /* +0x1FB */ u8 field_0x1FB;        /* set by `em001_event_notify`'s case 9 */
     /* +0x1FC */ u8 field_0x1FC;        /* the action-record / "special part" request flag: both
                                         * `enemy/em001_prog.cpp`'s `em001_action_select` and
-                                        * `enemy/em007_act.cpp`'s `fn_801DF8EC` arm it with
+                                        * `enemy/em007_act.cpp`'s `em007_action_select` arm it with
                                         * +0x1FE/+0x1FF */
     /* +0x1FD */ u8 field_0x1FD;        /* nonzero, `fn_8013FC60`'s command is skipped */
     /* +0x1FE */ u8 field_0x1FE;        /* the mode/timer byte `em001_action_select` arms (0x0A/0x1E) and
-                                        * `fn_801DF8EC` writes (0x0A), beside +0x1FC/+0x1FF */
-    /* +0x1FF */ u8 field_0x1FF;        /* the id `em001_action_select`/`fn_801DF8EC` arm beside
+                                        * `em007_action_select` writes (0x0A), beside +0x1FC/+0x1FF */
+    /* +0x1FF */ u8 field_0x1FF;        /* the id `em001_action_select`/`em007_action_select` arm beside
                                         * +0x1FC/+0x1FE */
     /* +0x200 */ s16 field_0x200;
     /* +0x202 */ s16 field_0x202;
@@ -472,19 +472,19 @@ struct _ENEMY_WORK {
                                         * `em_paralysis_fx_update` hands the spark effect */
     /* +0x208 */ s32 ground_mode_0x208;  /* 1: `UpdateValue`/`em_ground_ck` lift the floor by the scaled height */
     /* +0x20C */ f32 field_0x20C;        /* one height, three readers: the effect spawn height
-                                         * `fn_801D4DD8`/`fn_801D428C` add to the work record's y,
-                                         * the height `fn_801A4504` compares its joint samples
+                                         * `em005_step_eft_set`/`em005_act13_demo` add to the work record's y,
+                                         * the height `em025_motion_events` compares its joint samples
                                          * against, and the height `enemy/em030_prog.cpp`'s
-                                         * `fn_801B1B30` copies onto `pos.y` */
+                                         * `em030_act2_5` copies onto `pos.y` */
     /* +0x210 */ f32 field_0x210;       /* the second effect spawn height `enemy/em007_act.cpp`'s
-                                        * `fn_801DB978` adds to the work record's y (the +0x20C
+                                        * `em007_effect_spawn` adds to the work record's y (the +0x20C
                                         * sibling is the other branch's) */
     /* +0x214 */ f32 field_0x214;      /* the effect spawn height `enemy/em009_act.cpp`'s
-                                        * `fn_8038874C`/`fn_8038A7B8` add to the joint position
+                                        * `em009_act2_13`/`em009_act7_5` add to the joint position
                                         * before `eft009_set_pos` */
     /* +0x218 */ u32 field_0x218;       /* nonzero, `em_motion_slot_angle_avg` has slots to average */
     /* +0x21C */ nw4r::math::VEC3 move_param_0x21C;  /* the move-mode parameter vector `em_move_mode_set` copies from the enemy data */
-    /* +0x228 */ u16 field_0x228;      /* `enemy/em018_prog.cpp`'s `fn_8019D8B8` case 4: the low
+    /* +0x228 */ u16 field_0x228;      /* `enemy/em018_prog.cpp`'s `em018_action_mode_ck` case 4: the low
                                         * two bits are the "blocked" gate (`lhz` + `clrlwi ...,30`). */
     /* +0x22A */ u8 water_area_0x22A;  /* bit 7: lava; bits 0-6: the water area `em_phase_get` returns */
     /* +0x22B */ u8 unused_0x22B[0x22F - 0x22B];
@@ -507,7 +507,7 @@ struct _ENEMY_WORK {
             /* +0x318 */ f32 field_0x318;  /* the effect radius `em001_spawn_step` writes from `em_key_curve_eval` */
         };
         /* the offset vector TWO units rotate and hand the position helpers: `enemy/em005_act.cpp`'s
-         * `fn_801CC5DC` and `enemy/em030_prog.cpp`'s `fn_801B1F94`, the em030
+         * `em005_act2_side_step` and `enemy/em030_prog.cpp`'s `em030_leap_start`, the em030
          * program's, which rotates it with `rotVecY`; `vec_0x310.y`/`.z` are the two floats above. */
         struct {
             /* +0x30C */ u8 unused_0x30Cb[0x310 - 0x30C];
@@ -518,25 +518,25 @@ struct _ENEMY_WORK {
         struct {
             /* +0x31C */ u8 unused_0x31C[0x320 - 0x31C];
             /* +0x320 */ f32 field_0x320;  /* the third effect scale `fn_80167770` seeds, and the one
-                                            * `enemy/em030_prog.cpp`'s `fn_801B1F94` arms beside
+                                            * `enemy/em030_prog.cpp`'s `em030_leap_start` arms beside
                                             * the +0x310 triple */
             /* +0x324 */ f32 field_0x324;  /* the effect scale `em001_spawn_step` clamps */
         };
-        /* the second offset vector `enemy/em007_act.cpp`'s `fn_801D83C0` rotates (`rotVecY` on
+        /* the second offset vector `enemy/em007_act.cpp`'s `em007_act2_10` rotates (`rotVecY` on
          * +0x31C; `.y`/`.z` are the two floats above, so the two views share the bytes). */
         /* +0x31C */ nw4r::math::VEC3 vec_0x31C;
     };
     /* +0x328 */ union {
-        /* the countdown/flag view `fn_80170600`/`fn_80170804` use. */
+        /* the countdown/flag view `em012_reset`/`em012_frame_update` use. */
         struct {
-            /* +0x328 */ s16 field_0x328;  /* the countdown `fn_80170804` ticks */
-            /* +0x32A */ u8 field_0x32A;   /* the flag `fn_80170600`/`fn_80170758` clear */
+            /* +0x328 */ s16 field_0x328;  /* the countdown `em012_frame_update` ticks */
+            /* +0x32A */ u8 field_0x32A;   /* the flag `em012_reset`/`em012_event_notify` clear */
             /* +0x32B */ u8 unused_0x32B[1];
             /* +0x32C */ u16 field_0x32c;
             /* +0x32E */ u8 unused_0x32E[1];
             /* +0x32F */ u8 field_0x32F;
             /* +0x330 */ u8 unused_0x330[8];
-            /* +0x338 */ u8 field_0x338[4]; /* `fn_801A4504`: per-slot data-table index, 0xFF = none */
+            /* +0x338 */ u8 field_0x338[4]; /* `em025_motion_events`: per-slot data-table index, 0xFF = none */
         };
         /* the `enemy/em015_prog.cpp` view of +0x328..+0x338: the s16 death timer at +0x332 */
         struct {
@@ -545,34 +545,34 @@ struct _ENEMY_WORK {
             /* +0x334 */ u8 unused_0x334z[0x338 - 0x334];
         };
         /* +0x328 */ f32 float_0x328;     /* the third component of `enemy/em001_prog.cpp`'s +0x320 vector */
-        /* +0x328 */ s32 handles_0x328[4]; /* `fn_801A4504`: per-slot joint-effect handles, -1 = empty */
+        /* +0x328 */ s32 handles_0x328[4]; /* `em025_motion_events`: per-slot joint-effect handles, -1 = empty */
         /* the rotation accumulator `enemy/em009_act.cpp`'s action band steps (the same 32-bit word
          * as `handles_0x328[0]`, read/written as one unsigned angle and compared against 0xC000). */
         struct {
             /* +0x328 */ u32 angle_0x328;
             /* +0x32C */ u8 unused_0x32Cb[0x338 - 0x32C];
         };
-        /* `enemy/em025_prog.cpp` walks the same bytes as a four-slot handle/state set: `fn_8019ECD4`
-         * arms every slot, `fn_8019EA04` releases the live ones through `fn_803B9994`. */
+        /* `enemy/em025_prog.cpp` walks the same bytes as a four-slot handle/state set: `em025_reset`
+         * arms every slot, `em025_slots_release` releases the live ones through `em_roster_record_release`. */
         struct {
             /* +0x328 */ u8 unused_0x328b[0x10];
             /* +0x338 */ u8 states_0x338[4]; /* 0xFF = free */
         };
-        /* the flat field view `fn_8019ECD4` seeds and `fn_801A9384` tests (the same bytes as the
+        /* the flat field view `em025_reset` seeds and `em025_state_ck` tests (the same bytes as the
          * three views above, reached field by field). */
         struct {
             /* +0x328 */ u8 unused_0x328c[0x14];
-            /* +0x33C */ s32 field_0x33C;     /* `fn_8019ECD4` clears the triple. */
+            /* +0x33C */ s32 field_0x33C;     /* `em025_reset` clears the triple. */
             /* +0x340 */ s32 field_0x340;
             /* +0x344 */ s32 field_0x344;
-            /* +0x348 */ f32 field_0x348;     /* `fn_8019ECD4` seeds it from the pool (lbl_80798528). */
+            /* +0x348 */ f32 field_0x348;     /* `em025_reset` seeds it from the pool (lbl_80798528). */
             /* +0x34C */ f32 field_0x34C;     /* ditto (lbl_8079852C). */
-            /* +0x350 */ u16 field_0x350;     /* `fn_8019ECD4` clears it. */
-            /* +0x352 */ u8 field_0x352;      /* `fn_8019ECD4` sets it to 1. */
-            /* +0x353 */ u8 field_0x353;      /* the kind-1 flag `fn_801A9384` tests; `fn_8019ECD4`
+            /* +0x350 */ u16 field_0x350;     /* `em025_reset` clears it. */
+            /* +0x352 */ u8 field_0x352;      /* `em025_reset` sets it to 1. */
+            /* +0x353 */ u8 field_0x353;      /* the kind-1 flag `em025_state_ck` tests; `em025_reset`
                                                * clears it */
         };
-        /* the signed-short TEV view `enemy/em016_prog.cpp`'s `fn_80191038` steps: the same
+        /* the signed-short TEV view `enemy/em016_prog.cpp`'s `em016_tev_color_update` steps: the same
          * +0x350/+0x352 bytes as the flat view above, read as `lha`/`sth` s16 colour words (the
          * +0x350 halfword is stepped by 2 and clamped, the +0x352 one set from it); a union member because the byte view
          * above already owns those bytes. */
@@ -601,7 +601,7 @@ struct _ENEMY_WORK {
             /* +0x328 */ u8 slots_0x328[0x10];
             /* +0x338 */ s16 field_0x338;
             /* +0x33A */ s16 field_0x33A;  /* the second timer `enemy/em009_act.cpp`'s
-                                           * `fn_8038729C` runs down */
+                                           * `em009_frame_update` runs down */
             /* +0x33C */ s16 field_0x33C;
         } init_0x328;
         /* the em003 program's own field view `enemy/em003_prog.cpp` reaches: the three TEV K-colours its colour
@@ -631,11 +631,11 @@ struct _ENEMY_WORK {
             /* +0x33E */ u8 unused_0x33E[2];
             /* +0x340 */ f32 dist_ratio;     /* the `em_target_dist_ratio_get` ratio action 7 scales by */
         } em003_0x328; /* size: 0x1C */
-        /* the action block `enemy/em007_act.cpp` clears (`fn_801D71C4`). */
+        /* the action block `enemy/em007_act.cpp` clears (`em007_init`). */
         struct EmActionBlock action_0x328;
         /* the signed-short countdown view the action band `enemy/em008_prog.cpp` uses: the same
          * 0x32A bytes as one halfword, where the first view above reads a `u8` flag there
-         * (`fn_8015DB68` stores 0x384 into it and `fn_8015DD6C` `lha`s it down while positive).
+         * (`em008_event_notify` stores 0x384 into it and `em008_frame_update` `lha`s it down while positive).
          * Two views of the same bytes, so a union member and not a re-typing. */
         struct {
             /* +0x328 */ u8 unused_0x328d[0x2];
@@ -643,7 +643,7 @@ struct _ENEMY_WORK {
             /* +0x32C */ u8 unused_0x32Cc[0x338 - 0x32C];
         };
         /* the float/word/short-timer view the action band of `enemy/em004_act.cpp` and `enemy/em005_act.cpp` writes and reads
-         * (`fn_801CAA8C` clears 0x328/0x32C, `em004_state_query` reads the three 0x330/0x332/0x334
+         * (`em005_work_clear` clears 0x328/0x32C, `em004_state_query` reads the three 0x330/0x332/0x334
          * halfwords; the 0x330 byte flag `armed_0x328.field_0x330` above is the same byte). */
         struct {
             /* +0x328 */ f32 field_0x328;
@@ -720,7 +720,7 @@ struct _ENEMY_WORK {
         struct {
             /* +0x328 */ u16 item_0x328;    /* the item `enemy/em030_prog.cpp`'s steal latched (0 = none) */
             /* +0x32A */ u8 unused_0x32Aem[0x32C - 0x32A];
-            /* +0x32C */ _PLW* plw_0x32C;  /* the player work `fn_801B0230` latched the +0x328 move
+            /* +0x32C */ _PLW* plw_0x32C;  /* the player work `em030_item_steal` latched the +0x328 move
                                             * on (NULL when nothing is latched) */
             /* +0x330 */ u8 field_0x330;   /* the value the em030 condition hook
                                             * (`em030_condition_ck`) reports for action 7 */
@@ -865,11 +865,11 @@ struct _ENEMY_WORK {
             /* +0x2 */ u8 field_0x356;    /* the action's "hold" flag `em001_event_notify` arms/clears */
             /* +0x3 */ u8 field_0x357;    /* the action's case-6 flag `em001_event_notify` sets */
         };
-        /* the 32-bit action bit set `enemy/em025_prog.cpp` clears (`fn_8019E948`), sets
-         * (`fn_8019E960`) and tests (`fn_8019E9AC`): `slot = id / 8` clamped to 3,
+        /* the 32-bit action bit set `enemy/em025_prog.cpp` clears (`em025_act_bits_clear`), sets
+         * (`em025_act_bit_set`) and tests (`em025_act_bit_ck`): `slot = id / 8` clamped to 3,
          * `mask_0x354[slot] |= 1 << (id % 8)`. */
         u8 mask_0x354[4];
-        /* the s16 TEV pair view `enemy/em016_prog.cpp`'s `fn_80191038` steps (`lha`/`sth` at
+        /* the s16 TEV pair view `enemy/em016_prog.cpp`'s `em016_tev_color_update` steps (`lha`/`sth` at
          * +0x354/+0x356, the same bytes as `field_0x354`/`field_0x356` above). */
         struct {
             /* +0x0 */ s16 tev_0x354;
@@ -879,16 +879,16 @@ struct _ENEMY_WORK {
     /* +0x358 */ union {
         struct {
             /* +0x358 */ u8 field_0x358;       /* the action's "run" flag `em001_event_notify` arms/clears */
-            /* +0x359 */ u8 field_0x359;       /* `enemy/em018_prog.cpp`'s `fn_801994F4` sets it with
+            /* +0x359 */ u8 field_0x359;       /* `enemy/em018_prog.cpp`'s `em018_entrance` sets it with
                                                 * +0x35B at the two state-0/1 action starts. */
             /* +0x35A */ u8 unused_0x35A;
             /* +0x35B */ u8 field_0x35B;       /* the same action-start pair as +0x359. */
-            /* +0x35C */ u8 field_0x35C;       /* the two action-completion flags `fn_8019E398`
-                                                * sets/clears (bit 0) and bit 1, and `fn_8019D8B8`
+            /* +0x35C */ u8 field_0x35C;       /* the two action-completion flags `em018_done_flags_update`
+                                                * sets/clears (bit 0) and bit 1, and `em018_action_mode_ck`
                                                 * cases 1/2 test. */
             /* +0x35D */ u8 unused_0x35D[0x360 - 0x35D];
         };
-        /* the signed-short TEV view `enemy/em016_prog.cpp`'s `fn_80191038`/`fn_801913FC` step
+        /* the signed-short TEV view `enemy/em016_prog.cpp`'s `em016_tev_color_update`/`em016_effect_window_ck` step
          * (`lha`/`sth` at +0x358/+0x35A/+0x35C, the same bytes as the byte view above; +0x35E
          * is the shadow flag the same unit arms). */
         struct {
@@ -900,26 +900,26 @@ struct _ENEMY_WORK {
         };
     };
     /* +0x360 */ s16 field_0x360;      /* fn_8013FD98's "already in this mode" countdown */
-    /* +0x362 */ s16 field_0x362;      /* `enemy/em018_prog.cpp`'s `fn_8019D8B8` case 7: `<= 0`
+    /* +0x362 */ s16 field_0x362;      /* `enemy/em018_prog.cpp`'s `em018_action_mode_ck` case 7: `<= 0`
                                         * answers 1 (`lha` + `cmpwi 0` + `bgt`). */
     /* +0x364 */ u8 unused_0x364[0x368 - 0x364];
     /* +0x368 */ f32 fall_height_0x368;  /* the fall height `em_fall_height_latch` copies from the enemy data */
     /* +0x36C */ nw4r::math::VEC3 vec_0x36C;  /* the target position `calcVecDistXZ` measures against
                                         * `pos` (`fn_8013F764`'s distance test) */
     /* +0x378 */ f32 value_0x378;       /* em015_act2_drift/em015_act2_drift_long clamp this against a pool float */
-    /* +0x37C */ u32 field_0x37C;       /* the rotation word `fn_801CEF44` latches from `field_0x1C0`
+    /* +0x37C */ u32 field_0x37C;       /* the rotation word `em005_act4_leap` latches from `field_0x1C0`
                                         * and hands `em_move_offset_rot_apply` (`enemy/em005_act.cpp`), and the
-                                        * angle `enemy/em030_prog.cpp`'s `fn_801B2298` computes with
+                                        * angle `enemy/em030_prog.cpp`'s `em030_act7_1` computes with
                                         * `calcVecAngXY` and steps through `em_angle_approach` */
-    /* +0x380 */ u8 field_0x380;        /* the "special part armed" selector `fn_801D6758` matches
+    /* +0x380 */ u8 field_0x380;        /* the "special part armed" selector `em005_holder_in_area_ck` matches
                                          * against 1 (`enemy/em005_act.cpp`), and the em030
                                          * homing/action state `enemy/em030_prog.cpp` keeps here */
     /* +0x381 */ u8 state_0x381;        /* the picker mode `enemy/em030_prog.cpp`'s em030 hands to
                                          * `em_move_work_pick`, and the record index
-                                         * `enemy/em005_act.cpp`'s `fn_801D6758` hands to the same
+                                         * `enemy/em005_act.cpp`'s `em005_holder_in_area_ck` hands to the same
                                          * function */
     /* +0x382 */ u8 field_0x382;        /* `fn_8013FD1C` writes it from the stream; 0xFF means
-                                         * "no special part", which `fn_801D6758` rejects */
+                                         * "no special part", which `em005_holder_in_area_ck` rejects */
     /* +0x383 */ u8 field_0x383;        /* set once `em_route_entry_get`'s record is latched */
     /* +0x384 */ f32 field_0x384;       /* the record's +0x04 float, copied in with it */
     /* +0x388 */ u16 field_0x388;
@@ -948,21 +948,21 @@ struct _ENEMY_WORK {
     /* +0x439 */ u8 field_0x439;
     /* +0x43A */ u8 field_0x43A;
     /* +0x43B */ u8 field_0x43B;        /* the per-motion kind gate `em_motion_blend_scale_get` tests against 2 */
-    /* +0x43C */ u8 field_0x43C;        /* the second half of the em030 state pair `fn_801B0A28`
+    /* +0x43C */ u8 field_0x43C;        /* the second half of the em030 state pair `em030_frame_update`
                                         * dispatches on (named by `enemy/em030_prog.cpp`) */
     /* +0x43D */ u8 field_0x43D;
     /* +0x43E */ u8 field_0x43E;
     /* +0x43F */ u8 field_0x43F;        /* `em_roar_latch_set` sets it, `fn_80137648` reads it back */
     /* +0x440 */ s16 field_0x440;    /* the action frame counter `enemy/em034_prog.cpp`'s
                                         * `em034_seat_update` tests against 0x1C2 and `enemy/em030_prog.cpp`'s
-                                        * em030 `fn_801B0A28` against 300/1800 */
+                                        * em030 `em030_frame_update` against 300/1800 */
     /* +0x442 */ s16 status_timer_0x442;  /* the frames the +0x43D status has run */
     /* +0x444 */ s16 sight_timer_0x444[4];  /* per player, the frames its sight mark (+0x38F) holds */
     /* +0x44C */ s16 value_0x44C;
     /* +0x44E */ s16 value_0x44E;
     /* +0x450 */ s16 field_0x450;       /* the first of the two `lha` gates `enemy/em007_act.cpp`'s
-                                        * `fn_801DF8EC` compares (+0x452 is its sibling) */
-    /* +0x452 */ s16 value_0x452;       /* the 0x384-frame gate `fn_801D6DA4` tests */
+                                        * `em007_action_select` compares (+0x452 is its sibling) */
+    /* +0x452 */ s16 value_0x452;       /* the 0x384-frame gate `em005_area_change_ck` tests */
     union {
         struct {
         /* +0x454 */ u8 unused_0x454[0x464 - 0x454];
@@ -973,7 +973,7 @@ struct _ENEMY_WORK {
         };
         /* +0x46A */ u8 freeze_0x46A;  /* set, `em_timers_update` runs only the motion and shake timers */
         /* +0x46B */ s8 event_slot_0x46B;  /* the enemy-control event target it was matched to, -1 = none */
-        /* +0x46C */ u8 field_0x46C;       /* the area/entry byte `fn_80170804` latches to 0xFF */
+        /* +0x46C */ u8 field_0x46C;       /* the area/entry byte `em012_frame_update` latches to 0xFF */
         /* +0x46D */ u8 state_0x46D;
         /* +0x46E */ u8 state_0x46E;
         /* +0x46F */ u8 state_0x46F;
@@ -985,18 +985,18 @@ struct _ENEMY_WORK {
     /* +0x47C */ u32 approach_yaw_0x47C;  /* the fixed approach yaw `em_approach_start` latches with flag 8 */
     /* +0x480 */ u16 approach_flags_0x480;  /* the `em_approach_start` flags `em_approach_step` steers by */
     /* +0x482 */ u8 field_0x482;       /* nonzero picks the second approach float in
-                                        * `enemy/em016_prog.cpp`'s `fn_80184CE0` */
+                                        * `enemy/em016_prog.cpp`'s `em016_swim_turn_seq` */
     /* +0x483 */ u8 turn_flags_0x483;  /* the `em_turn_seq_start` flags `em_turn_seq_step` and `em_turn_apply` read */
     /* +0x484 */ struct EmUserDataObj* user_data_0x484;  /* the user-data accessor `enemy_work_release` deletes */
     union {
         struct {
             /* +0x488 */ u8 unused_0x488[0x48E - 0x488];
-            /* +0x48E */ u8 field_0x48E;        /* the part-kind byte `enemy/em007_act.cpp`'s `fn_801DF2F8`
+            /* +0x48E */ u8 field_0x48E;        /* the part-kind byte `enemy/em007_act.cpp`'s `em007_tev_color_update`
                                                 * compares against 4 and 6 */
             /* +0x48F */ u8 field_0x48F;      /* the part-damage special-case byte `em015_tev_color_update` tests
                                                 * against 1 before painting the 0x1E4 colour white */
             /* +0x490 */ u8 unused_0x490[0x491 - 0x490];
-            /* +0x491 */ u8 field_0x491;      /* `enemy/em008_prog.cpp`'s `fn_8015DB68` sets it at action
+            /* +0x491 */ u8 field_0x491;      /* `enemy/em008_prog.cpp`'s `em008_event_notify` sets it at action
                                               * 0xA's sub-state 0xC8 */
             /* +0x492 */ u8 unused_0x492[0x590 - 0x492];
         }; /* size: 0x108 */
@@ -1010,7 +1010,7 @@ struct _ENEMY_WORK {
     /* +0x610 */ u32 field_0x610;      /* the Z rotation word the same function hands `rotMatrixZ` */
     /* +0x614 */ u8 unused_0x614[0x740 - 0x614];
     /* +0x740 */ struct EmPartState part_0x740; /* the per-part flags/counters `em015_part_flag_set`/
-                                        * `em015_user_data_node_calc` write */
+                                        * `Attach__13Em015UserDataFv` write */
     /* +0x74E */ u8 unused_0x74E[0x750 - 0x74E];
     /* +0x750 */ u32 field_0x750;  /* cleared by `em_record_0x750_clear` */
     /* +0x754 */ u32 field_0x754;  /* cleared by `em_record_0x750_clear` */
@@ -1018,16 +1018,16 @@ struct _ENEMY_WORK {
     /* +0x75C */ s32 field_0x75C;  /* set to -1 by `em_record_0x750_clear` */
     /* +0x760 */ u8 field_0x760;  /* cleared by `em_record_0x750_clear` */
     /* +0x761 */ u8 field_0x761;       /* one byte, three readers: `enemy/em025_prog.cpp`'s slot bit
-                                        * map (`fn_8019EA04` clears it, `fn_8019EA80` scans its low
+                                        * map (`em025_slots_release` clears it, `em025_free_area_pick` scans its low
                                         * 8 bits for free slot indices), `enemy/em005_act.cpp`'s
-                                        * `fn_801D4F78` (bit 0 the "aim target live" flag it mirrors
+                                        * `em005_motion_events` (bit 0 the "aim target live" flag it mirrors
                                         * from `em_alt_mode_ck`/the area test, bit 1 its one-shot latch),
                                         * and `enemy/em030_prog.cpp`'s em030 action bitmap (bit 0x01
-                                        * the running flag `fn_801B0A28` arms, 0x10/0x20/0x40/0x80 the
+                                        * the running flag `em030_frame_update` arms, 0x10/0x20/0x40/0x80 the
                                         * exclusive motion-state bits). */
-    /* +0x762 */ u8 field_0x762;       /* `enemy/em005_act.cpp`'s latch `fn_801D4F78` checks before
+    /* +0x762 */ u8 field_0x762;       /* `enemy/em005_act.cpp`'s latch `em005_motion_events` checks before
                                         * setting bit 1, and the em030 motion flag
-                                        * `enemy/em030_prog.cpp`'s `fn_801B055C` state ring reads */
+                                        * `enemy/em030_prog.cpp`'s `em030_flag_ring_update` state ring reads */
     /* +0x763 */ u8 unused_0x763[0x764 - 0x763];
     /* +0x764 */ s16 latch_timer_0x764;  /* the +0x762 latch's timer (`em_latch_0x762_roll`) */
     /* +0x766 */ u8 field_0x766;        /* cleared when the work is set up (`em_act_advance`) */
@@ -1035,7 +1035,7 @@ struct _ENEMY_WORK {
     /* +0x768 */ s16 field_0x768;       /* cleared when the work is set up (`em_act_advance`) */
     /* +0x76A */ u8 unused_0x76A[0x76C - 0x76A];
     /* +0x76C */ nw4r::math::VEC3 vec_0x76C; /* the position `calcVecAngX` is handed in
-                                         * `fn_801D4CE0` */
+                                         * `em005_body_spark` */
     /* +0x778 */ nw4r::math::VEC3 vec_0x778;  /* zeroed with `vec_0x76C` when the work is set up (`em_act_advance`) */
     /* +0x784 */ u8 field_0x784;
     /* +0x785 */ u8 approach_3d_0x785;  /* set while the approach runs in 3D (`em_hit_arm_set`) */
@@ -1088,11 +1088,11 @@ struct _ENEMY_WORK {
     /* +0x830 */ u8 reaction_level_0x830;  /* that hit's level byte */
     /* +0x831 */ u8 unused_0x831[0x833 - 0x831];
     /* +0x833 */ u8 field_0x833;       /* the "approach armed" byte TWO readers branch on:
-                                        * `enemy/em030_prog.cpp`'s em030 `fn_801B0A28` and
+                                        * `enemy/em030_prog.cpp`'s em030 `em030_frame_update` and
                                         * `enemy/em034_prog.cpp`'s `em034_seat_update` */
     /* +0x834 */ u8 field_0x834;      /* the "already seated" byte `fn_801671AC` tests against 1 */
     /* +0x835 */ u8 field_0x835;      /* the seat flag `fn_80166DF8` sets */
-    /* +0x836 */ u16 flags_0x836;       /* bit 0x8000 is the "aim target found" flag `fn_801D75D0`
+    /* +0x836 */ u16 flags_0x836;       /* bit 0x8000 is the "aim target found" flag `em007_frame_update`
                                          * mirrors `self->action_0x328.field_0x345` into */
     /* +0x838 */ EmPartRec parts_0x838[8];   /* the eight part records the net sync packs (0x838..0x868) */
     union {
@@ -1101,7 +1101,7 @@ struct _ENEMY_WORK {
         struct {
             /* +0x868 */ u8 unused_0x868[0x888 - 0x868];
             /* +0x888 */ s32 field_0x888;       /* the effect handle `enemy/em034_prog.cpp`'s `fn_801B4E3C`
-                                                * releases through `fn_803B9994` and clears to -1; `fn_801B6C38`
+                                                * releases through `em_roster_record_release` and clears to -1; `fn_801B6C38`
                                                 * tests it against -1 */
             /* +0x88C */ s32 drop_rec_0x88C[3];   /* the three drop records `em_drop_item_spawn` places (-1 free) */
             /* +0x898 */ s16 drop_timer_0x898[3]; /* each drop's life, copied from the record's +0x1B8 */
@@ -1110,7 +1110,7 @@ struct _ENEMY_WORK {
         };
     };
     /* +0x8A0 */ u16 stamina_max_0x8A0;  /* the stamina maximum `em_stamina_add` caps +0x8A2 at */
-    /* +0x8A2 */ u16 field_0x8A2;       /* the counter `fn_801CD400` gates its target search on
+    /* +0x8A2 */ u16 field_0x8A2;       /* the counter `em005_act3_fly_area` gates its target search on
                                         * (`lhz` + `cmplwi 0xFA`) */
     /* +0x8A4 */ s16 field_0x8A4;       /* the timer `em_motion_mode_set` arms from `fn_80126494` */
     /* +0x8A6 */ s16 field_0x8A6;       /* the timer `fn_801409C8` compares against the enemy data's */
@@ -1243,8 +1243,8 @@ struct _ENEMY_WORK {
     /* +0x9F4 */ u8 state_0x9F4;
     /* +0x9F5 */ u8 state_0x9F5;
     /* +0x9F6 */ u8 field_0x9F6;       /* one state byte, two readers: `enemy/em018_prog.cpp`'s
-                                        * `fn_8019DAC0` (area 3 arms the done state only when it
-                                        * reads 2) and `enemy/em005_act.cpp`'s `fn_801D6D24`
+                                        * `em018_area_mode_set` (area 3 arms the done state only when it
+                                        * reads 2) and `enemy/em005_act.cpp`'s `em005_part_arm`
                                         * (matches it against 7 before arming the +0x330 flag). */
     /* +0x9F7 */ u8 field_0x9F7;        /* matched against `area_no` by `fn_8013FF5C` */
     /* +0x9F8 */ u8 field_0x9F8;        /* the value `fn_8013FD28`'s command reports */
@@ -1262,16 +1262,16 @@ struct _ENEMY_WORK {
     /* +0x0A07 */ u8 field_0xA07;
     union {
         struct {
-            /* +0x0A08 */ u8 hit_0xA08[0xA0D - 0xA08];  /* the hit reference `enemy/em018_prog.cpp`'s `fn_80198150`
+            /* +0x0A08 */ u8 hit_0xA08[0xA0D - 0xA08];  /* the hit reference `enemy/em018_prog.cpp`'s `em018_spin`
                                                         * hands `hit_list_capsule_ck` with its capsule */
             /* +0x0A0D */ u8 field_0xA0D;       /* em015_act2_hit_chain's per-frame gate */
             /* +0x0A0E */ u8 unused_0xA0E[0xA14 - 0xA0E];
             /* +0x0A14 */ u16 shell_flags_0xA14; /* the flag word `enemy/em015_prog.cpp` hands the `ShellSetFuncs` +0x2C job */
-            /* +0xA16 */ u8 field_0xA16;      /* the byte `enemy/em030_prog.cpp`'s `fn_801B203C` tests against
+            /* +0xA16 */ u8 field_0xA16;      /* the byte `enemy/em030_prog.cpp`'s `em030_act7_0` tests against
                                                 * 0xFF/5 before it latches the counter-attack */
             /* +0xA17 */ u8 unused_0xA17[0xA34 - 0xA17];
-            /* +0xA34 */ _PLW* plw_0xA34;     /* the player work `fn_801B203C` hands `fn_801B0230` */
-            /* +0xA38 */ u8 field_0xA38;      /* the third gate `fn_801B203C` tests */
+            /* +0xA34 */ _PLW* plw_0xA34;     /* the player work `em030_act7_0` hands `em030_item_steal` */
+            /* +0xA38 */ u8 field_0xA38;      /* the third gate `em030_act7_0` tests */
             /* +0xA39 */ u8 unused_0xA39[0xA4C - 0xA39];
             /* +0xA4C */ u8 hit_angle_0xA4C;  /* the first hit record's direction byte (the high byte of a
                                                * 16-bit angle) `enemy/em003_prog.cpp`'s act-7 swipe steers */
@@ -1298,7 +1298,7 @@ struct _ENEMY_WORK {
     /* +0xAC4 */ u8 unused_0xAC4[0xAE8 - 0xAC4];
     /* +0xAE8 */ u8 hit_id_count_0xAE8;  /* the length of the hit id list at +0xAC0 (`hit_id_list_clear`) */
     /* +0x0AE9 */ u8 field_0xAE9;       /* the one-shot flag `enemy/em009_act.cpp`'s
-                                        * `fn_80389C50` tests (== 1) to choose its motion set */
+                                        * `em009_act7_36` tests (== 1) to choose its motion set */
     /* +0x0AEA */ u16 field_0xAEA;      /* the eighteen-bit flag word `enemy/em007_act.cpp`'s
                                         * effect calls hand the shell callback */
     /* +0xAEC */ u8 hit_flags_0xAEC[2];  /* per hit record, bit 0: the window was set with flag 2 (`em_hit_window_set`) */

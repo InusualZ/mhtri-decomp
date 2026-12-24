@@ -23,7 +23,7 @@
  *   `lb_item_box_*_sprites`, `move_work_name_sprites`, `lb_room_lock_row_modes`, the fields `LbRoomWork::source_0x03`,
  *   `gifts_0x108`, `zenny_0x148`, `PopEftModels::phase_0x24`, and the types `PopFile`, `PopFilePoint`, `LbPopWork`,
  *   `LbRoomWork`, `LbScreen30Work`, `LbScreen34Work`, `PopEftModels`.
- * FLAGS. `entry_list_update` takes a scoped `#pragma opt_lifetimes off` (row at 100 %, same size).
+ * FLAGS. `entry_list_update` takes a scoped `#pragma opt_lifetimes off` (row matches, same size).
  * SHAPES. `lb_screen24_step` picks the action table with `if (game_ready_ck() == 1) {ready} else {normal}`: a preset followed by an
  *   override puts the preset's `li` before the call where retail schedules it after.
  * RESIDUALS. Every function is written.  Partial rows:

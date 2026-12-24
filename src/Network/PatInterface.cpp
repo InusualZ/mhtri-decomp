@@ -103,7 +103,7 @@
  *    row is declared `extern`; `maskedUserName` (`.sdata`) still is.
  * RESIDUALS. mwcc-debugger dump, `sendReqLoginInfo`: regsim 3/3 callee-saved, 11/11 volatile (EXACT, colouring is
  *            not the cause); first divergence insn 20: retail `li r0, 0x9` vs ours `li r30, 0x3`
- * FLAGS. recvAnsAgreementPageInfo takes a scoped `#pragma opt_propagation off` (same size, row 100 %).
+ * FLAGS. recvAnsAgreementPageInfo takes a scoped `#pragma opt_propagation off` (same size, row matches).
  * FLAGS. pushStack takes a scoped `#pragma optimization_level 4` (same size, raises its row).
  */
 

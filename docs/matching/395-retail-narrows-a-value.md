@@ -21,6 +21,8 @@ by the next keeps both steps.
 
 **Result.** ai/ai_npc `ai_npc_m3_step5_arm`: 99.65 -> 100 %.
 
+**More cases.** `em016_strafe_point_get` 96.46 -> 100 % (`angle = (u16)(yaw + angle); rotVecY(&v, angle);`: add into the selected local before passing it).
+
 **Example.**
 
 ```cpp

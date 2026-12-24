@@ -5,10 +5,10 @@
  *   intro demo, the footstep effect dispatcher, the route-point pick and the static initializer, with the unit's
  *   turn/flight tables, key curves, route tables, sound tables and demo key tracks.
  * RANGE. .text 0x801C29F8-0x801CA8DC (107 functions); extab 0x8000FB84-0x8000FE4C, extabindex
- *   0x8002B830-0x8002BC5C, .ctors 0x8056F354-0x8056F358 (`em004_offset_init`), .rodata 0x80570320-0x80570410, .data
+ *   0x8002B830-0x8002BC5C, .ctors 0x8056F354-0x8056F358 (`__sinit_\em004_act_cpp`), .rodata 0x80570320-0x80570410, .data
  *   0x805B3B80-0x805B4F8C (`em004_prog_tbl` first), .bss 0x806A7B18-0x806A7B30, .sdata 0x80791AD8-0x80791B20,
  *   .sdata2 0x80798FE8-0x80799220.  Left edge: `enemy/em006_prog.cpp`'s static initializer ends there; right
- *   edge: `em004_offset_init` is this TU's static initializer and the 0.0 entry repeats at 0x80799220 from
+ *   edge: `__sinit_\em004_act_cpp` is this TU's static initializer and the 0.0 entry repeats at 0x80799220 from
  *   0x801CA8DC on.  The `.data` order is the source order: the tables before the first function, the sound tables
  *   before their players, the demo tracks before the demo, the jump tables after their functions' predecessors.
  * FLAGS. `cflags_main`; file-wide `#pragma peephole off` (retail keeps the unfused `clrlwi`/`rlwinm` + `cmpwi`
@@ -23,7 +23,7 @@
  * RESIDUALS. Partial rows:
  *  - `em004_route_points_get`: `e = &em004_route_tbl[i]` shares the loop test's `i * 8` like retail; the two frontend temporaries
  *    for the record key and the offset take r5/r4 where retail has r4/r5 (regsim: volatile 16/18; key/compare-order spellings measured);
- *   Data: `.ctors` is not emitted (`em004_offset_init` is a plain function: `VEC3(x, y, z)`/`VEC3::operator=` are C-linkage
+ *   Data: `.ctors` is not emitted (`__sinit_\em004_act_cpp` is a plain function: `VEC3(x, y, z)`/`VEC3::operator=` are C-linkage
  *   helpers, not a constructor pair), so the unit cannot flip.
  * SHAPES. The `ShellSetFuncs` +0x14/+0x3C/+0x54/+0x64 calls go through spellings without the trailing table
  *   argument (the shared slot types hoist the table load).  Float arguments are listed where retail loads them:

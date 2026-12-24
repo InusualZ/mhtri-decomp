@@ -1,4 +1,4 @@
-/* `eft041_model_create` (0x803066F0), defined by `ef/fn_803066F0.c` (leaf header, rule 2). */
+/* `eft041_model_create` (0x803066F0), defined by `ef/eft041.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_EF_EFT041_MODEL_CREATE_H
 #define MHTRI_EF_EFT041_MODEL_CREATE_H
 

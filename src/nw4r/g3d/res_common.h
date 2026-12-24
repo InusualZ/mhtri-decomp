@@ -15,7 +15,7 @@
 #include "types.h"
 
 /* A `ResCommon<T>`-style one-word handle. The map names the instantiations' out-of-line copies of the
- * accessor inlines separately (`fn_800733FC`/`fn_800736F0` and friends), so each keeps its `fn_` name
+ * accessor inlines separately (`ptr__Q34nw4r3g3d9ResVtxNrmFv`/`ptr__Q34nw4r3g3d9ResVtxPosFv` and friends), so each keeps its `fn_` name
  * rather than being written as a member. */
 struct ResHandle {
     /* +0x0 */ void* mpData;

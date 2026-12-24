@@ -12,7 +12,7 @@ related: [72, 51]
 
 # 65. A 32-bit member at an ODD offset needs `#pragma pack(1)`, and the whole unit must be re-measured
 
-**Problem.** `Network/fn_8041A87C`'s `profile_4485` is five `u32` starting at an **odd** offset
+**Problem.** `Network/fn_8041A87C` (now `Network/GameSpyInterfaceThread`)'s `profile_4485` is five `u32` starting at an **odd** offset
 (`stw r0, 0x4485(r31)`, then `0x4489`, ...). Declared without a pragma the member silently aligns to `0x4488`
 and every later field moves; declaring the region as bytes instead makes the same source emit `stb` where
 retail has `stw`.

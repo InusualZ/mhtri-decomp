@@ -45,12 +45,12 @@
 #include "ef/change_color_scale_eff.h" /* change_color_scale_eff (rule 2) */
 #include "ef/fn_800CDB2C.h" /* ran_suu (rule 2) */
 #include "Pl/Pl_master_ck.h" /* Pl_master_ck (rule 2) */
-#include "Pl/fn_80273B14.h" /* fn_802748C8 */
+#include "Pl/fn_80273B14.h" /* pl_stagger_level_get */
 #include "Pl/pl_act.h" /* the player act queries (rule 2) */
 #include "Pl/fn_802840DC.h"
 #include "sound/se_req.h" /* the player SE requests (rule 2) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
-#include "g3d/g3d_scnroot.h" /* VEC2_ctor (rule 2) */
+#include "g3d/g3d_scnroot.h" /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
 #include "rotLocalMatX.h" /* rotLocalMatX (rule 2) */
 #include "stage/get_now_mapno.h" /* get_now_mapno (rule 2) */
 #include "ef/eft029_fx.h"

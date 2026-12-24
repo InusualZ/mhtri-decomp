@@ -12,8 +12,8 @@
  *   `g3d/g3d_basic.cpp`'s fn_800D7ED0).
  *   GUESS: `mtx34_trans_apply` (the `PSMTXTransApply` wrapper at 0x8005AB08).
  *   GUESS: res_mat_set_flag_0x100 (the dead-stripped caller of fn_8005AA44), s_origin / s_origin_x100 (map rows
- *   lbl_8066AE48 / lbl_8066AE54), StaticVec3.  The static initialiser is MWCC's `__sinit_\fn_8005AA28_cpp`
- *   (map row fn_8005AB78).
+ *   s_origin / s_origin_x100), StaticVec3.  The static initialiser is MWCC's `__sinit_\fn_8005AA28_cpp`
+ *   (map row __sinit_\fn_8005AA28_cpp).
  * RESIDUALS. none in code or data once the map rows carry the names above; the extra dead-stripped function
  *   makes flipcheck read .text/extab as different, while the linked DOL is byte-identical.
  * SHAPES. The data is the TU's own: fn_8005AA44 is an `inline` (`_ac.h`) function referenced by the
@@ -114,7 +114,7 @@ void* res_handle_ptr(const ResMatHandle* pSelf) {
     return pSelf->mpRes;
 }
 
-/* A second `IsValid()` out-of-line copy, byte-identical to fn_8005AA30 (a different `_ac.h` inline). */
+/* A second `IsValid()` out-of-line copy, byte-identical to IsValid__Q34nw4r3g3d6ResMatCFv (a different `_ac.h` inline). */
 u32 res_node_is_valid(const ResMatHandle* pSelf) {
     return pSelf->mpRes != NULL;
 }

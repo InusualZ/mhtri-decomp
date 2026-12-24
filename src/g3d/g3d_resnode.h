@@ -15,7 +15,7 @@ struct AnmResult {
     /* +0x1C */ f32 mtx[12]; /* the rotation matrix; the translation column is mtx[3]/mtx[7]/mtx[11] */
 }; /* size: 0x4C */
 
-/* The node resource block `fn_8005D0C4`/`fn_8005D218` hand back.  Only the fields the reconstructed
+/* The node resource block `res_node_ptr`/`res_node_ref_nonconst` hand back.  Only the fields the reconstructed
  * bodies reach are named; the untouched runs keep their offsets as padding. */
 struct ResNodeData {
     /* +0x00 */ u8 pad_0x00[0x8];

@@ -2,7 +2,7 @@
 id: 60
 title: The declaration set is part of the codegen - fold a declaration only where one is deleted
 status: works
-problem: A unit sits at 100 %, you add one `#include` of a header that declares a callee the file already sees, and a function drops by a hair (`fn_800CC5B0` 96.79185 -> 96.78541) with a byte-identical `.text` length - not a size problem, not a flag problem.
+problem: A unit sits at 100 %, you add one `#include` of a header that declares a callee the file already sees, and a function drops by a hair (`fn_800CC5B0` (now `Emission__Q34nw4r2ef15EmitterFormDiscFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34`) 96.79185 -> 96.78541) with a byte-identical `.text` length - not a size problem, not a flag problem.
 tags: [source-shape, measurement]
 applies: []
 demo: 060-declaration-set-codegen.cpp
@@ -34,8 +34,8 @@ register allocation in a real unit, before and after.
 **How to work it.** A declaration consolidation is safe when it is **net-zero**: delete N local declarations and
 provide the same N through the owner's header, so the TU's declaration surface is unchanged. Never add an owner's
 header "for tidiness" to a TU that already reaches the declaration another way. When a band's header is too heavy
-to pull in at all - including `fn_8004CAD8.h` into 41 TUs failed with `(10505)`/`(10197)` on `fn_80052BC0`/
-`fn_80050850`/`fn_800504D4` - that is a signal to settle the owners' signatures first, not to force the include.
+to pull in at all - including `fn_8004CAD8.h` into 41 TUs failed with `(10505)`/`(10197)` on `fn_80052BC0` (now `res_tex_ctor`)/
+`fn_80050850` (now `vec3_normalize_into`)/`fn_800504D4` (now `mtx34_identity`) - that is a signal to settle the owners' signatures first, not to force the include.
 
 **How to check.** Diff `report.json` over the **whole tree**, not the unit you touched: a fold moves a row in a TU
 that has nothing to do with the symbol being renamed, and only a whole-tree diff shows it. One command:

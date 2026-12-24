@@ -4,7 +4,7 @@
  * RANGE. .text 0x8007BB94-0x8007F0E4 (66 functions); extab, extabindex, .rodata 0x8056F678-0x8056F688 (the "ScnMdl" name record), .data
  *   0x8058EDA0-0x8058F0A0 (opens on "g3d_scnmdl.cpp"), .sdata 0x80791208-0x80791210.  The text opens on ScnMdl's own
  *   members ahead of Construct: the material-buffer flag store, the ScnMdl::CopiedMatAccess getters and constructor,
- *   and the visibility helpers fn_8007C3CC..fn_8007C474 (MHchar::setVisibility's callees); none reads data, so the
+ *   and the visibility helpers 0x8007C3CC..scn_mdl_vis_access_ctor (MHchar::setVisibility's callees); none reads data, so the
  *   first "g3d_scnmdl.cpp" referrer is Construct.  The scene-object inline copies before 0x8007BB94 are
  *   `g3d/g3d_scninline.cpp`'s.  tudiscover proves one TU through 0x8007EF1C, and the 0x8007EF1C-0x8007F0E4 tail is
  *   here because its head GetTypeObj reads the "ScnMdl" name record (scn_typename_ScnMdl), which only the class's
@@ -69,7 +69,7 @@
 #include "g3d/g3d_resnode.h"     /* nw4r::g3d::ResNode (rule 1) */
 #include "g3d/g3d_scnobj.h"       /* nw4r::g3d::ScnObj / ScnLeaf / ScnGroup (rule 1) */
 #include "g3d/g3d_anmvis.h"      /* g3d_apply_vis_anm_result/fn_8006ED84 (rule 2: owner g3d/g3d_anmvis.cpp) */
-#include "g3d/g3d_calcview.h"     /* fn_8006FFBC/fn_8006FFC8 (rule 2: owner g3d/g3d_calcview.cpp) */
+#include "g3d/g3d_calcview.h"     /* res_mdl_info_get_class_name/res_mdl_info_is_valid (rule 2: owner g3d/g3d_calcview.cpp) */
 #include "g3d/g3d_calcworld.h"     /* res_mdl_get_info, res_mdl_info_num_view_mtx (rule 2) */
 #include "g3d/g3d_calcvtx.h"       /* fn_8007270C (rule 2: g3d_calcvtx.cpp) */
 #include "g3d/g3d_resvtx.h"
@@ -119,7 +119,7 @@ void Panic(const char* pFile, int line, const char* pFmt, ...);
 /* the object                                                                                        */
 /* ------------------------------------------------------------------------------------------------ */
 
-/* The resource block `fn_800730D8`/fn_800732F0/fn_800696E4 hand back: its leading word only.  The
+/* The resource block `ref__Q34nw4r3g3d9ResVtxClrCFv`/ref__Q34nw4r3g3d9ResVtxNrmCFv/ref__Q34nw4r3g3d9ResVtxPosCFv hand back: its leading word only.  The
  * layout belongs to g3d/g3d_calcvtx.cpp (rule 1), which defines the full block. */
 struct ResVtxBlockHead {
     /* +0x00 */ u32 mSize;

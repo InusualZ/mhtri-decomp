@@ -13,7 +13,7 @@ demo:
 
 **Problem.** Retail's static initialiser makes one `bl` to the object's constructor, and the functions after
 `__sinit` are that constructor and its member classes' constructors, each a `do { bl ...; p += sizeof; } while (p <
-end)` loop per member array, ending in calls to C-named leaf functions (`VEC3_ctor`, `mhchar_construct`). Ours
+end)` loop per member array, ending in calls to C-named leaf functions (`VEC3_ctor (now `__ct__Q34nw4r4math4VEC3Fv`)`, `mhchar_construct (now `__ct__6MHcharFv`)`). Ours
 inlines every constructor into `__sinit` (`-inline noauto` still inlines in-class bodies), and `#pragma dont_inline`
 at the end of the file keeps them all out of line, the leaf wrappers too, so the leaf calls become `__ct__` calls.
 

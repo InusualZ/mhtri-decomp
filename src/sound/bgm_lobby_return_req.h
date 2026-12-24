@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-/* 0x800F5AC8 - sets BGM request byte 73 at +0x1CC of the sound work and starts bank 2 (fn_800F3054(2)) */
+/* 0x800F5AC8 - sets BGM request byte 73 at +0x1CC of the sound work and starts bank 2 (bgm_ch_req(2)) */
 void bgm_lobby_return_req(void);
 
 #ifdef __cplusplus

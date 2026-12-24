@@ -193,7 +193,7 @@ typedef struct EmPopWork {
     /* +0x34A67 */ u8 pad_0x34A67;
 } EmPopWork; /* size: 0x34A68 */
 
-/* The one work pointer the whole module goes through.  The map's symbol (`lbl_80794C58`) spans
+/* The one work pointer the whole module goes through.  The map's symbol (`em_pop_w`) spans
  * 0x8 B and only its first word is ever read, so the second is carried as this unit's filler to
  * keep the object's `.sbss` contribution byte-exact. */
 typedef struct EmPopWorkSlot {

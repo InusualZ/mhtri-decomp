@@ -544,7 +544,7 @@ u16 AnimResource::CalcAnimationNum(Pane* pPane, bool bRecursive) const {
     return linkNum;
 }
 
-/* 0x80534790 (0x68): Returns the sum of CalcAnimationNum over a group's panes. */
+/* 0x80534790 (0x68): Sums the animation count over a group's panes. */
 u16 AnimResource::CalcAnimationNum(Group* pGroup, bool bRecursive) const {
     u16 linkNum = 0;
     ut::LinkList<PaneLink, 0>* pPaneList = pGroup->GetPaneList();

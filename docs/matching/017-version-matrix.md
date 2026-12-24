@@ -44,7 +44,7 @@ is non-negotiable #3 territory: it needs this kind of evidence, called out in `c
 **Result** (`RSO/runtime`, measured at the time). The matrix is flat within each family and separates the
 families on exactly one function:
 
-| compiler | `fn_804DA7E4` | `fn_804DA834` | `fn_804DAA24` |
+| compiler | `fn_804DA7E4` (now `RSOIsImportSymbolResolvedAll`) | `fn_804DA834` (now `FindExportIndex`) | `fn_804DAA24` (now `RSORelocate`) |
 | --- | --- | --- | --- |
 | GC 1.0 - 1.2.5n | 69.5 % | 82.2 % | 84.3 % |
 | GC 1.3 - 2.7 | 69.75 % | 90.8 % | 93.3 % |

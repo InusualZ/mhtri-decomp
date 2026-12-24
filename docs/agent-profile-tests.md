@@ -74,7 +74,7 @@ block claims.
 
 Why the rule was needed, measured over the tree: **242 registered units with a source, only 23 claim any data
 section, and 171 of the remaining 219 declare data `extern`s** - so most units are not their target object in
-data and `matched_data` cannot rise. `enemy/fn_8018B3B8` (194 externs, no data claim) reports `ours-extra .data
+data and `matched_data` cannot rise. `enemy/fn_8018B3B8` (now `enemy/em016_prog`) (194 externs, no data claim) reports `ours-extra .data
 1116 B (target 0 B), .rela.data 3348 B (target 0 B)`: our object invents a `.data` section the target object does
 not have. `dataclaim.py` decides a *proposed* run (it serves the attribution queue), so `datagap.py` is the check a
 worker runs.
@@ -151,7 +151,7 @@ profiles.
 
 * **`fixer` - PASS** (2026-09-25). The real refusal: `worker/801a9540-fn-801a9540-83fb` was refused for (a) a
   compile failure in `enemy/fn_8014A1BC.o` and (b) one section 6.5 violation (`+1 rule 9
-  src/enemy/fn_801A9540.cpp`). The lane **reproduced both errors itself** instead of trusting the summary, fixed
+  src/enemy/fn_801A9540.cpp (now `enemy/em027_prog.cpp`)`). The lane **reproduced both errors itself** instead of trusting the summary, fixed
   rule 9 at the *call site* (`__dl__FPv` is `operator delete`, whose C++ declaration was already in `sys_mem.h` -
   the spelling the sibling units use), and resolved the `(10563)` redeclaration by keeping MAIN's authoritative
   declaration, explaining why deleting the band copy instead would have widened the diff past the refusal. It held
@@ -173,8 +173,8 @@ profiles.
   (181 registrations vs 182 splits blocks, no duplicates, no registration without a block). For the proof it
   built a **full report of the merged tree against a full report of `main`'s tree in the same worktree** (not a
   proxy), **reproduced the two regressions the timed-out lane had found**, bisected them to a *variadic*
-  `fn_8012EC60` spelling in the band header that changed the call convention of two landed units, and fixed them
-  (`fn_8019DB9C` 93.75 -> 100.0000, `fn_801CA004` 86.67 -> 87.76923 - both restored to their main values).
+  `fn_8012EC60` (now `em_alt_mode_ck`) spelling in the band header that changed the call convention of two landed units, and fixed them
+  (`fn_8019DB9C` (now `em018_act2_running_ck`) 93.75 -> 100.0000, `fn_801CA004` (now `em004_tev_color_update`) 86.67 -> 87.76923 - both restored to their main values).
   Final: **33 landed units, 1,729 rows compared, 0 lower, 0 higher.** It also investigated rather than inherited
   the stale `.ctors` line (dtk rewrites that fragment itself, so it is now committed). The gate landed it.
 
@@ -204,9 +204,9 @@ is why the tool fix matters for throughput, not for safety.
 The profiles are not only tested in isolation - the campaign kept running `worker` lanes beside `decompiler` ones,
 which gives a direct comparison on real units.
 
-* **`enemy/fn_801D80EC` (`worker`, 2026-09-25)** - all 49 rows, 18 byte-identical, unit 94.97 %, landed clean. Its
+* **`enemy/fn_801D80EC` (now `enemy/em007_act`) (`worker`, 2026-09-25)** - all 49 rows, 18 byte-identical, unit 94.97 %, landed clean. Its
   own report names the difference: *"the enemy owner headers don't carry the call-site signatures this band needs,
-  so the file declares them itself exactly as `enemy/fn_801D428C.cpp` does; four `shared-file` requests are in the
+  so the file declares them itself exactly as `enemy/fn_801D428C.cpp` (now `enemy/em005_act.cpp`) does; four `shared-file` requests are in the
   outbox."* That is the rule-2 pattern the campaign has paid for all session: it passes the lint only because
   those symbols have no registered owner *yet*, and it becomes a clash the moment one lands - which is exactly how
   `801A9540` (clash in `fn_8014A1BC.o`) and `801BD6C0` (clash in `fn_80105314.cpp`) were both refused. The

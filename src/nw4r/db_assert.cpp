@@ -11,8 +11,8 @@
  *   Every data piece here is read only from this range.
  * FLAGS. the `nw4r` lib block: GC/3.0a5.2 with `cflags_nw4r` (`cflags_os` + `-fp_contract off`); evidence in docs/nw4r.md.
  * NAMES. `Panic` and `Warning` are the map's manglings; by the nw4r source the others are a GUESS:
- *   `Assertion_Printf_` (fn_80500868), `ShowStack_` (fn_80500900), `VPanic` (fn_805009AC), `WarningAlarmFunc_`
- *   (fn_80500CE0), and the statics `sWarningAlarm`, `sWarningTime`, `sAssertionConsole`, `sDispWarningAuto`,
+ *   `Assertion_Printf_` (Assertion_Printf___Q24nw4r2dbFPCce), `ShowStack_` (ShowStack___Q24nw4r2dbFUl), `VPanic` (VPanic__Q24nw4r2dbFPCciPCcP16__va_list_structb), `WarningAlarmFunc_`
+ *   (WarningAlarmFunc___Q24nw4r2dbFP7OSAlarmP9OSContext), and the statics `sWarningAlarm`, `sWarningTime`, `sAssertionConsole`, `sDispWarningAuto`,
  *   `sAlarmInitialized`.
  * RESIDUALS. The string pools are `@` symbols in ours where the map names them `lbl_8062F030`, `lbl_8062F090`,
  *   `lbl_8062F0A0` and `lbl_807941E4`.

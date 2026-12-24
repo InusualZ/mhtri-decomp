@@ -1,4 +1,4 @@
-/* ef/fn_80104BD0.c - the per-frame handler of the enemy hit-effect controller: it spawns the one or two `nw4r::ef`
+/* ef/em_hit_eft.cpp - the per-frame handler of the enemy hit-effect controller: it spawns the one or two `nw4r::ef`
  *   effects the type selects, drives their root matrices from the enemy joint (or the enemy's position), colours
  *   them from the stage effect-colour table and scales them per frame.
  * RANGE. .text 0x80104BD0-0x80105314 (1 function); extab 0x8000BFB4-0x8000BFBC, extabindex 0x80025E78-0x80025E84,
@@ -6,7 +6,7 @@
  * FLAGS. `cflags_main`; `#pragma peephole off` from the first statement on (retail keeps `rlwinm` + `cmpwi` unfused,
  *   playbook 39).
  * NAMES. The map has only the `fn_` stem.  The file is C; mangled callees are declared by their map spelling.
- *   GUESS: `em_hit_eft_effect_ids`/`em_hit_eft_param_ids` (map `lbl_8059E430`/`lbl_8059E55C`, the
+ *   GUESS: `em_hit_eft_effect_ids`/`em_hit_eft_param_ids` (`0x8059E430`/`0x8059E55C`, the
  *   `res_eft_create` arguments indexed by the type).
  * RESIDUALS. none: the row and the claimed sections match (`.data` the two tables, `.sdata2` the body's literals).
  * SHAPES. The two type switches enumerate every value of each non-default run (MWCC merges consecutive same-body

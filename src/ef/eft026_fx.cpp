@@ -7,8 +7,8 @@
  *   `subi`/`cmpwi` into `subic.` and compresses the frame; playbook 39).
  * NAMES. `eft026_set` is the runtime dump's own name; the map has only `fn_` stems for the rest, so plain definitions
  *   are `extern "C"`.
- *   GUESS: the data (map `lbl_805A0488`..`lbl_805A06B0`,
- *   `lbl_80791940`..`lbl_80791968`): `eft026_effect_ids`, `eft026_handler_kinds`, `eft026_durations`,
+ *   GUESS: the data (map `0x805A0488`..`eft026_model_counts`,
+ *   `0x80791940`..`eft026_alpha_keys_9`): `eft026_effect_ids`, `eft026_handler_kinds`, `eft026_durations`,
  *   `eft026_spin_rates`, `eft026_scale_keys_2`/`_9`/`_a`/`_b`, `eft026_alpha_keys_N`/`_kind2`,
  *   `eft026_alpha_key_tables`, `eft026_model_counts`; `EftUvModelHooks` (`update`, `set_scalar`).
  *   Also: `#pragma pool_data off` (each table its own `lis`/`addi`); `fn_80118B2C` and `fn_80118214` at
@@ -64,7 +64,7 @@
 struct _g3d_work;
 
 /* One 0xC-byte eft026 phase slot: its own little fade ramp.  The four colour bytes are read as a word
- * by `fn_800964E4` (the target's own `lwz r0, 0x16(r30)`), so the call sites pun them: they are plain
+ * by `GXSetTevKColor__Q34nw4r3g3d14ResMatTevColorF14_GXTevKColorID8_GXColor` (the target's own `lwz r0, 0x16(r30)`), so the call sites pun them: they are plain
  * `u8` fields, not a union, because a union would force the field to +0x04. size: 0x0C */
 typedef struct _EFT26_PHASE {
     /* +0x00 */ u8 state;      /* 0 = waiting on the timer, 1 = ramping, 2 = done */
@@ -182,7 +182,7 @@ void fn_80119818(MHchar* chr, u8 mode);
 void fn_801198F8(MHchar* chr, u8 index);
 /* 0x80041E40 is owned by `src/mh3_pad.cpp`; its header cannot be included here (`ef.h`
  * spells `VEC3::VEC3()`/`VEC3(x, y, z)` differently from `mh3_pad.h`, MWCC (10197)), so this
- * copy stays - normalised to the owner's body (`void*` return).  `vec3_normalize_into`/`addVec3` now
+ * copy stays - normalised to the owner's body (`void*` return).  `vec3_normalize_into`/`__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3` now
  * come from their owner's header, `fn_8004CAD8.h` (included above, rule 2). */
 void vec3_scale_in_place(nw4r::math::VEC3* v, f32 angle);
 void mtx34_copy(nw4r::math::MTX34* out, nw4r::math::MTX34* in);

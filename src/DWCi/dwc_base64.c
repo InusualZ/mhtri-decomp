@@ -9,8 +9,8 @@
  * FLAGS. the `DWCi` lib block with `cflags_base` (both functions start 16-byte aligned). The decoder is compiled
  *   under `#pragma opt_strength_reduction off`: retail indexes the source and the 4-byte block with `lbzx`/`stbx`
  *   off one counter (with the pass on, MWCC walks both with pointers, a `nop`-aligned loop and one more saved GPR).
- * NAMES. `DWCi_Base64Encode`/`DWCi_Base64Decode` are the map's. GUESS: `DWCi_base64Alphabet` (lbl_8062FCB8, the 65-byte
- *   string) and `DWCi_base64AlphabetPtr` (lbl_807941F0, the pointer the encoder indexes); the file name is the SDK's
+ * NAMES. `DWCi_Base64Encode`/`DWCi_Base64Decode` are the map's. GUESS: `DWCi_base64Alphabet` (0x8062FCB8, the 65-byte
+ *   string) and `DWCi_base64AlphabetPtr` (0x807941F0, the pointer the encoder indexes); the file name is the SDK's
  *   `dwc_base64.c` (no `__FILE__` string).
  * RESIDUALS. none recorded.
  * SHAPES. the decoder's character classes are one `switch` (retail's binary compare tree); the encoder re-reads the

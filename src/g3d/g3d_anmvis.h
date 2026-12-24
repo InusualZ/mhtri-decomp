@@ -1,4 +1,4 @@
-/* g3d/g3d_anmvis.h - the two node-visibility walkers `g3d/g3d_anmvis.cpp` owns (C linkage); fn_8006ECB4's
+/* g3d/g3d_anmvis.h - the two node-visibility walkers `g3d/g3d_anmvis.cpp` owns (C linkage); g3d_apply_vis_anm_result's
  *   animation object is passed through as `void*`. */
 #ifndef MHTRI_G3D_G3D_ANMVIS_H
 #define MHTRI_G3D_G3D_ANMVIS_H

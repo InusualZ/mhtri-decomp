@@ -20,7 +20,7 @@
  *   scene_hud_update, scene_area_change_step, scene_se_handles_release, scene_exit_point_ck, net_player_drop_step,
  *   net_error_dialog_draw; data quest_stage_table/_no_table/_variant_table, quest_stage_NN, quest_stage_release_*,
  *   pl_motion_res_names/_name_*, net_error_msg, net_error_code_fmt, scene_exit_point_a/b.
- *   Registry GUESS names for other units' rows are listed in their leaf headers (`names.py list --lane pl-motion`).
+ *   Registry GUESS names for other units' rows are listed in their leaf headers.
  * RESIDUALS. Every function is written.  Below 100 %:
  *  - quest_scene_boot and vs_scene_end: case 4's movie cut jumps into its close path; the versus end's case 2
  *    reuses case 99's leave block. The source repeats these tails (rule 8).
@@ -327,7 +327,7 @@ extern u32 pl_act_class7_handler_24_steps[];
 extern "C" {
 
 /* 0x80288CEC - the player's primary-act update: `act_no` selects the primary-act flag through a jump table,
- * `pl_hit_result_best_get` latches `+0x565` and `Pl_frame_check` arms `+0x566` and hands the player to `fn_802BE568` once. */
+ * `pl_hit_result_best_get` latches `+0x565` and `Pl_frame_check` arms `+0x566` and hands the player to `camera_pl_quake_req` once. */
 void pl_act_class7_frame_update(_PLW* self, u32 sub, f32 dt) {
     u32 primary = 0;
     s32 result;

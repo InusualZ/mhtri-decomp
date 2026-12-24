@@ -21,7 +21,7 @@ s32 pl_stagger_level_get(void* a);
  * `.text` 0x80262940-0x802693C4): they sit in the unclaimed runs 0x80258FCC-0x80262940 and
  * 0x80273B14-0x80276B58 / 0x8027D684-... , so this band header is their rule-2 home.  (`pl_act_guard_timer_reset`
  * moved to `Pl/pl_act_step.h` when that unit claimed 0x8024F200-0x80258FCC.  The
- * `fn_8025FA00`/`fn_80260A18`/`fn_80261770`/`fn_802621B0`/`fn_80262688` declarations that stood here
+ * `fn_8025FA00`/`fn_80260A18`/`pl_item_use_act_pick`/`pl_scan_row_input_ck`/`fn_80262688` declarations that stood here
  * are owned by `Pl/fn_8025F088.cpp` (proposal 8025F088, `.text` 0x8025F088-0x80262940) and live in
  * `Pl/fn_8025F088.h` - that unit's range, not `Pl/pl_act_step.h`, covers their addresses.) */
 /* `pl_armed_act_no_get`'s return is the owner's `u32` (`Pl/fn_80273B14.cpp`), not the pre-merge `u16`: the
@@ -80,7 +80,7 @@ extern u32 pl_flinch_steps_kind8_guard[]; /* 0x805E2048 - the sibling table for 
  * rule-2 home. */
 extern f32 lbl_805C4898[];
 
-/* Pl-band callees with no registered owner (`Pl/fn_80224AC4.cpp`, `.text` 0x80224AC4-0x80229ECC).
+/* Pl-band callees with no registered owner (`lobby/lb_equip_page.cpp`, `.text` 0x80224AC4-0x80229ECC).
  * The 0x8026A3xx trio (`Pl_frame_check_alt`/`pl_rig_get_motion_frame`/`fn_8026A3A0`) sits inside the range
  * `Pl/fn_802693C4.cpp` now owns (`.text` 0x802693C4-0x8026BA1C), so it is declared in
  * `Pl/fn_802693C4.h`; 0x8025EFF4 is owned by `Pl/fn_80258FCC.cpp` and is declared in
@@ -89,7 +89,7 @@ extern f32 lbl_805C4898[];
 s32 pl_equip_model_id_get(struct _PLW* self, void* equip);
 
 /* The range's private pooled constants (playbook 29: declared, never defined).  `.sdata2`
- * 0x80799CD8-0x80799Dxx is the run `Pl/fn_80224AC4.cpp` and the lobby unit next door share; `.sdata`
+ * 0x80799CD8-0x80799Dxx is the run `lobby/lb_equip_page.cpp` and the lobby unit next door share; `.sdata`
  * 0x807913C0-0x807913D8 is the per-`se_name_set` decoration table pair; `.sdata` 0x80792010 is the
  * per-bank SE gain table. */
 extern const f32 lbl_80799CD8;
@@ -222,7 +222,7 @@ extern u8 lbl_805C4F5C[];
 #ifdef __cplusplus
 }
 
-/* 0x8027E1C8 - the attack-flag predicate the shell band's `fn_80284204` gates a hit entry on.  The
+/* 0x8027E1C8 - the attack-flag predicate the shell band's `pl_weapon2_attack_set` gates a hit entry on.  The
  * symbol is owned by `Pl/fn_8027D684.cpp` (0x8027D684-0x80288CEC) since that unit landed, so the
  * signature here is the owner's own definition's (`s32 (_PLW*, u8)`) and not a second,
  * differently-typed spelling of it: two C-linkage declarations of one name with different types

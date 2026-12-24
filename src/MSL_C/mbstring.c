@@ -4,8 +4,8 @@
  *
  * RANGE. .text 0x8045B3A0..0x8045B598 (5 functions in the map, 0x1F8 B).
  * FLAGS. the `Runtime.PPCEABI.H` lib's `cflags_ppceabi`; `#pragma use_lmw_stmw on` (the loops save r26..r31 with stmw).
- * NAMES. file name GUESS (MSL `mbstring`); `mbtowc` (map row fn_8045B3A0) is a GUESS, `__mbtowc_noconv` (fn_8045B3B8) is a
- *    GUESS, `mbstowcs` (fn_8045B420) is a GUESS.
+ * NAMES. file name GUESS (MSL `mbstring`); `mbtowc` (0x8045B3A0) is a GUESS, `__mbtowc_noconv` (0x8045B3B8) is a
+ *    GUESS, `mbstowcs` (0x8045B420) is a GUESS.
  * EVIDENCE. `wcstombs` and `mbstowcs` read the locale record's +0x38 table; `mbtowc` jumps through its +0x20 slot.
  * RESIDUALS. none known.
  * SHAPES. the converters dispatch through the active locale's function table.

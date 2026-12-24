@@ -46,7 +46,7 @@ switch region and write the source so ours has the same number.
 change: the demo's `arms_negated`/`arms_plain` (one spelling negated, semantically the same function) compile to
 identical code. That "negated arms" step of the original idea was **not reproduced** on Wii/1.3, nor with the Pl
 unit's flags (`-O3 -inline noauto -opt nopeephole`). The unit the idea came from,
-`Pl/pl_act`'s `fn_8027C208`, no longer contains a negated arm (its cases read `if (...) return 1; break;`), so the
+`Pl/pl_act`'s `fn_8027C208` (now `pl_item_now_usable_ck`), no longer contains a negated arm (its cases read `if (...) return 1; break;`), so the
 original evidence for negation is not checkable in the tree; treat it as unproven and try it only after the
 default-spelling lever above.
 
@@ -68,7 +68,7 @@ return 0;
 ```
 
 **Result.** `Pl/pl_act`'s `fn_8027C208` 93.926 -> **99.967 %**, `.text` exact (measured then; the source has since
-been rewritten). The sibling shapes in the same round: cases in **body-address order** took `fn_8027A340` 94.234 ->
+been rewritten). The sibling shapes in the same round: cases in **body-address order** took `fn_8027A340` (now `pl_target_lock_ck`) 94.234 ->
 98.084 %, and `s32` locals for equality tests took `Pl_bari_ck` 84.415 -> 86.679 %. Unit 97.42033 -> **97.86864 %**,
 matched bytes unchanged, no flag change.
 

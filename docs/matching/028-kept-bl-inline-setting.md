@@ -58,6 +58,6 @@ a genuine function than an inlining setting.
 
 **Evidence** (`main` lib, batch 2, dated 2026-09-2x). `-O3` **plus `-inline noauto`** took `fn_8003F52C` and
 `fn_8003F564` from 74 % to 100 % (retail keeps their `bl fn_8003F554`), `change_widemode_req_default__Fv` from
-21.18 % to 100 %, and `main` itself from 71.12 % to 96.73 %. `-inline off` is worse: `fn_8003F940` is retail's
+21.18 % to 100 %, and `main` itself from 71.12 % to 96.73 %. `-inline off` is worse: `fn_8003F940` (now `render_mode_copy`) is retail's
 inlined aggregate `GXRenderModeObj` copy, and `off` turns it into a call to the implicit copy-assignment operator
 (99.02 %, 4 bytes short) where `noauto` still inlines it (100 %).

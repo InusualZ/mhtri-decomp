@@ -15,8 +15,8 @@
  *   `scale * outer`, `scale * vx` and `scale * vy` out at each use (`__ClampStickOctagon` of the same source).
  * SHAPES. `wpadClampAxes` takes its scale by value in the target (both callers copy the 6-byte gravity unit before the
  *   call): `wpadClampAccBox` makes that copy.  Its quotients, then its signs, are assigned one per statement and the
- *   signs are multiplied in before the stores, after github.com/robojumper/sdk_2009-12-11 (no licence; owner approved 2026-12-23) 19e2ec48d61a
- *   `source/wpad/WPADClamp.c` (`__ClampCube`).  The map still names the `.sdata2` rows `lbl_8079D430..lbl_8079D470`.
+ *   signs are multiplied in before the stores, after github.com/robojumper/sdk_2009-12-11 (no licence; owner-approved) 19e2ec48d61a
+ *   `source/wpad/WPADClamp.c` (`__ClampCube`).  The map still names the `.sdata2` rows `0x8079D430..lbl_8079D470`.
  */
 
 #include "types.h"

@@ -4,7 +4,7 @@
  *   .rodata 0x80573CD8-0x80574CE8 (sSinCosTbl), .data 0x8062F9C0-0x8062FAC8 (sArcTanTbl), .sdata2
  *   0x8079D4A0-0x8079D4C8 (the pooled constants).
  * FLAGS. the `nw4r` lib block: GC/3.0a5.2 with `cflags_nw4r` (`cflags_os` + `-fp_contract off`); evidence in docs/nw4r.md.
- * NAMES. `SinFIdx`/`CosFIdx` are the map's manglings; `Atan2FIdx` (fn_80500F60), `Atan2Idx` (fn_80501108) and
+ * NAMES. `SinFIdx`/`CosFIdx` are the map's manglings; `Atan2FIdx` (Atan2FIdx__Q24nw4r4mathFff), `Atan2Idx` (Atan2Idx__Q24nw4r4mathFff) and
  *   `AtanFIdx` are a GUESS from the nw4r source, read off the bodies (octant reduction over a 32-step arc-tangent
  *   table, the second one scaled by 256 into a u16); `math_sincos_idx` keeps the map's C name for nw4r's
  *   `SinCosFIdx`, which its callers in `hud/` and `g3d/` declare so.  The tables are nw4r's `sSinCosTbl`/`sArcTanTbl`.
