@@ -57,16 +57,14 @@
  *   GUESS: stepStagingDownloadForVersion, matchesFileVersion, quest_ex_condition_tbl.  `quest_flag_2000000_ck` and
  *   `quest_flag_800000_ck` are two-bit predicates (0x2000000 or 0x100; 0x800000 or exactly 0x40 of 0xC0).
  * RESIDUALS. Every row is written.
- *  - quest_main_step (2940 B against 2832): retail enters its fail tail from the first check's fall-through and
- *    backwards from the failed and goal -1 tests.  The first two share it through one `||` condition (one extra `b`,
- *    the tail after the second test); the goal -1 site keeps its own copy, because the first check's false exits
- *    would have to jump into the middle of a loop headed by the tail (a one-case switch materialises the `&&`
- *    chain's value).  Retail's clear tail is the head of a loop whose body is the rest of the hunt step (the window
- *    clear and the goal 1 case jump back to it), and arena id 2's item wait jumps back to the area hand-off the same
- *    way; case-label-free, both are `do { switch } while (0)` blocks with the shared call after the switch and
- *    `continue` skipping it, so the clear and the hand-off sit after the hunt body instead of before it (86.7 %,
- *    2940 B against 2832 B; a single call per site duplicates the inline clear, 86.3 % at 3148 B); id 4's test ends
- *    `bne`+`b` where retail has `beq`+`b`.
+ *  - quest_main_step (2896 B against 2832, 91.37% from 86.69% at 2940 B): the reward, quest failure and grade
+ *    failure paths share a loop tail. Retail falls through into the failure handler on reward depletion and branches
+ *    directly back from the other two checks. The loop rechecks the failure flag on those paths. The goal and
+ *    timeout-window clear paths share the handler before the hunt body, with an extra goal assignment and test on
+ *    the timeout path. The arena item switch emits the shared area hand-off after id 2's timer check, which in retail
+ *    branches back to the hand-off placed before it. The id 4 check also has the opposite condition and branch.
+ *    The loop hoists constants into saved registers, growing the frame from 0x140 to 0x160 and changing this
+ *    function's unwind descriptor by two bytes.
  *  - quest_part_reward_roll, quest_init:
  *    register colouring (callee-saved permutations) that declaration order, per-function
  *    `opt_*` pragmas and fresh loop variables do not reach.  quest_part_reward_roll's named locals now take
@@ -83,7 +81,7 @@
  *    a separate case-1 local is folded back the same way.
  *  - quest_arena_need_get: `flags` and the work base swap colours and the row add takes its operands reversed (no
  *    `flags` local, the run index, a row pointer, declaration orders, a work local and element helpers: equal or lower);
- *  - flipcheck: `.text` (the rows above), one `extabindex` size word; quest_main_step is not 100 %.
+ *  - flipcheck: `.text` (the rows above), plus quest_main_step's `extab` frame descriptor and `extabindex` size word.
  * SHAPES. In quest_start_load, retail keeps quest_work_ptr in r5 while deriving the row and work
  *   keys in r3/r4 and loading nora_set_proc through r6. GUESS: key_match receives the quest as
  *   its third argument, like element_ck. Two arguments leave the base in r4 and the table in r5.
@@ -3377,7 +3375,7 @@ void quest_start_enter(Q_ItemWork* item, Q_MoveWork* work) {
     snd_quest_start_bgm_set();
 }
 
-/* The quest's per-frame step on the local move work: the entry (step 0), the hunt (step 1: the clock, the
+/* 0x803B01C4 (0xB10): advances the quest each frame on the local move work: the entry (step 0), the hunt (step 1: the clock, the
  * goals the grade asks for, the time and reward checks, the supply drops, the area hand-offs, the extra
  * monsters and the element sync), the result wait (step 2) and the lobby's result hand-off (step 4). */
 void quest_main_step(void) {
@@ -3411,7 +3409,7 @@ void quest_main_step(void) {
             lb_event_request(0);
         }
         break;
-    case 1:
+    case 1: {
         if (quest_work_ptr->entry_send_0x6A3A[2] != 2) {
             break;
         }
@@ -3420,240 +3418,251 @@ void quest_main_step(void) {
             item->timer_0x6A50 = item->timer_0x6A48;
             break;
         }
-        if ((system_w.field_0x7d2 == 0 && system_w.field_0x7d1 == 0 && quest_work_ptr->record_0x03C != NULL &&
-             quest_work_ptr->field_0x2E8 <= 0 && (quest_work_ptr->field_0x2E8 = 0, 1)) ||
-            (quest_special_element_step((QuestWork*)item), quest_grade_goal_step((QuestWork*)item),
-             quest_failed_ck((QuestWork*)item) == 1)) {
-            quest_main_step_fail(item, work);
-            break;
+        bool failed = false;
+        if (system_w.field_0x7d2 == 0 && system_w.field_0x7d1 == 0 && quest_work_ptr->record_0x03C != NULL &&
+            quest_work_ptr->field_0x2E8 <= 0) {
+            quest_work_ptr->field_0x2E8 = 0;
+            failed = true;
         }
-        goal = 0;
-        if (isServerSelectState() == 0 && quest_flag_8_ck(NULL) == 1) {
-            if (work->field_0xFB == 6) {
-                quest_result_enter(item, work, 0);
-            } else if (work->field_0xFB == 4) {
-                work->field_0xFD = 4;
-                goal = 1;
-            }
-        } else if (quest_flag_80_ck(NULL) == 1 && item->entry_send_0x6A3A[4] == 4) {
-            goal = 1;
-            item->entry_send_0x6A3A[5] = 4;
-        } else if (quest_flag_80000_ck(NULL) == 1) {
-            if (quest_element_pick_ck((QuestWork*)item, 4, 1) == 1) {
-                item->entry_send_0x6A3A[5] = 4;
-                item->entry_send_0x6A3A[2] = 4;
-                goal = 1;
-            } else {
-                goal = 0;
-            }
-        } else {
-            switch (quest_work_ptr->grade_0x93) {
-            case 1:
-                if (quest_element_pick_ck((QuestWork*)item, 0, 1) == 1 || quest_element_pick_ck((QuestWork*)item, 1, 1) == 1 ||
-                    quest_element_pick_ck((QuestWork*)item, 2, 1) == 1) {
-                    goal = 1;
-                } else {
-                    goal = 0;
-                }
-                break;
-            case 2:
-                if (quest_element_pick_ck((QuestWork*)item, 0, 1) == 1) {
-                    goal = 1;
-                } else {
-                    goal = 0;
-                }
-                break;
-            case 3:
-                if (quest_element_pick_ck((QuestWork*)item, 0, 1) == 1 && quest_element_pick_ck((QuestWork*)item, 1, 1) == 1) {
-                    goal = 1;
-                } else {
-                    goal = 0;
-                }
-                break;
-            case 4:
-                goal = 0;
-                done = 0;
-                for (i = 0; i < 3; i++) {
-                    if (quest_element_live_ck((QuestWork*)item, i) == 0) {
-                        done++;
-                    } else if (quest_element_pick_ck((QuestWork*)item, i, 1) == 1) {
-                        done++;
-                    }
-                }
-                if (done == 3) {
-                    goal = 1;
-                } else {
-                    for (i = 0; i < 3; i++) {
-                        if (quest_element_failed_ck((QuestWork*)item, i) == 1) {
-                            goal = -1;
-                            break;
-                        }
-                    }
-                }
-                break;
-            case 5:
-                if (quest_flag_200000_ck(NULL) == 1) {
-                    if (quest_element_failed_ck((QuestWork*)item, 0) == 1) {
-                        goal = -1;
-                    } else if (quest_element_pick_ck((QuestWork*)item, 1, 1) == 1 &&
-                               quest_element_pick_ck((QuestWork*)item, 2, 1) == 1) {
-                        goal = 1;
-                        item->entry_send_0x6A3A[0] = 1;
-                        item->entry_send_0x6A3A[1] = 2;
-                    } else {
-                        goal = 0;
-                    }
-                } else if (quest_element_pick_ck((QuestWork*)item, 0, 1) == 1) {
-                    goal = 1;
-                } else if (quest_element_failed_ck((QuestWork*)item, 1) == 1) {
-                    goal = -1;
-                } else {
-                    goal = 0;
-                }
-                break;
-            case 6:
-                if (quest_element_pick_ck((QuestWork*)item, 0, 1) == 1 && quest_element_pick_ck((QuestWork*)item, 2, 1) == 1) {
-                    goal = 1;
-                } else if (quest_element_failed_ck((QuestWork*)item, 0) == 1 || quest_element_failed_ck((QuestWork*)item, 2) == 1) {
-                    goal = -1;
-                } else {
-                    goal = 0;
-                }
-                break;
-            }
-            if (goal == -1) {
+        /* Repeat only to enter the shared failure handler. */
+        for (;; failed = true) {
+            if (failed) {
                 quest_main_step_fail(item, work);
                 break;
             }
-            if (goal == 1) {
-                if (isServerSelectState() == 0) {
-                    work->field_0xFD = 4;
-                }
-                item->entry_send_0x6A3A[3] = 4;
-            }
-        }
-        /* goal 1 clears the quest; the time-out's window clear shares the clear after the switch */
-        do {
-        switch (goal) {
-        case 1:
-            break;
-        default:
-            quest_clock_step(1);
-            if (item->time_warned_0x6A39 == 0) {
-                mark = item->time_total_0x1C;
-                if (mark - 10 >= item->time_limit_0x24) {
-                    sprintf(text, quest_str_tbl_35_get(7), (s32)((f32)mark / (60.0f * Screen_w.frame_scale)));
-                    hud_msg_push(0, text);
-                    item->time_warned_0x6A39 = 1;
-                }
-            }
-            left = quest_time_elapsed_get();
-            if (left <= 0) {
-                if (quest_element_window_check((QuestWork*)item) == 1) {
-                    item->entry_send_0x6A3A[0] = 1;
-                    item->entry_send_0x6A3A[2] = 3;
-                    item->entry_send_0x6A3A[3] = 4;
-                    system_copy_filter_request();
-                    break;
-                }
-                quest_work_ptr->entry_send_0x6A3A[2] = 5;
-                if (isServerSelectState() == 0) {
-                    quest_result_enter(item, work, 1);
-                } else {
-                    lb_entry_start_default((struct LbCompanionWork*)item, 1, item->time_limit_0x24);
-                }
+            quest_special_element_step((QuestWork*)item);
+            quest_grade_goal_step((QuestWork*)item);
+            if (quest_failed_ck((QuestWork*)item) == 1) {
                 continue;
             }
-            if ((quest_flag_8_ck(NULL) != 1 || (work->field_0xFB != 6 && work->field_0xFB != 4)) && item->time_class_0x6A38 > 0) {
-                mark = quest_time_class_tbl[item->time_class_0x6A38];
-                if ((f32)left <= 60.0f * Screen_w.frame_scale * (f32)mark) {
-                    sprintf(text, quest_str_tbl_35_get(6), mark);
-                    hud_msg_push(0, text);
-                    item->time_class_0x6A38--;
+            goal = 0;
+            if (isServerSelectState() == 0 && quest_flag_8_ck(NULL) == 1) {
+                if (work->field_0xFB == 6) {
+                    quest_result_enter(item, work, 0);
+                } else if (work->field_0xFB == 4) {
+                    work->field_0xFD = 4;
+                    goal = 1;
                 }
-            }
-            quest_supply_drop_step();
-            switch ((s8)item->area_state_0x6A28) {
-            case 0:
-                if (item->count_0x6A2A == 2) {
+            } else if (quest_flag_80_ck(NULL) == 1 && item->entry_send_0x6A3A[4] == 4) {
+                goal = 1;
+                item->entry_send_0x6A3A[5] = 4;
+            } else if (quest_flag_80000_ck(NULL) == 1) {
+                if (quest_element_pick_ck((QuestWork*)item, 4, 1) == 1) {
+                    item->entry_send_0x6A3A[5] = 4;
+                    item->entry_send_0x6A3A[2] = 4;
+                    goal = 1;
+                } else {
+                    goal = 0;
+                }
+            } else {
+                switch (quest_work_ptr->grade_0x93) {
+                case 1:
+                    if (quest_element_pick_ck((QuestWork*)item, 0, 1) == 1 || quest_element_pick_ck((QuestWork*)item, 1, 1) == 1 ||
+                        quest_element_pick_ck((QuestWork*)item, 2, 1) == 1) {
+                        goal = 1;
+                    } else {
+                        goal = 0;
+                    }
+                    break;
+                case 2:
+                    if (quest_element_pick_ck((QuestWork*)item, 0, 1) == 1) {
+                        goal = 1;
+                    } else {
+                        goal = 0;
+                    }
+                    break;
+                case 3:
+                    if (quest_element_pick_ck((QuestWork*)item, 0, 1) == 1 && quest_element_pick_ck((QuestWork*)item, 1, 1) == 1) {
+                        goal = 1;
+                    } else {
+                        goal = 0;
+                    }
+                    break;
+                case 4:
+                    goal = 0;
+                    done = 0;
+                    for (i = 0; i < 3; i++) {
+                        if (quest_element_live_ck((QuestWork*)item, i) == 0) {
+                            done++;
+                        } else if (quest_element_pick_ck((QuestWork*)item, i, 1) == 1) {
+                            done++;
+                        }
+                    }
+                    if (done == 3) {
+                        goal = 1;
+                    } else {
+                        for (i = 0; i < 3; i++) {
+                            if (quest_element_failed_ck((QuestWork*)item, i) == 1) {
+                                goal = -1;
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                case 5:
+                    if (quest_flag_200000_ck(NULL) == 1) {
+                        if (quest_element_failed_ck((QuestWork*)item, 0) == 1) {
+                            goal = -1;
+                        } else if (quest_element_pick_ck((QuestWork*)item, 1, 1) == 1 &&
+                                   quest_element_pick_ck((QuestWork*)item, 2, 1) == 1) {
+                            goal = 1;
+                            item->entry_send_0x6A3A[0] = 1;
+                            item->entry_send_0x6A3A[1] = 2;
+                        } else {
+                            goal = 0;
+                        }
+                    } else if (quest_element_pick_ck((QuestWork*)item, 0, 1) == 1) {
+                        goal = 1;
+                    } else if (quest_element_failed_ck((QuestWork*)item, 1) == 1) {
+                        goal = -1;
+                    } else {
+                        goal = 0;
+                    }
+                    break;
+                case 6:
+                    if (quest_element_pick_ck((QuestWork*)item, 0, 1) == 1 && quest_element_pick_ck((QuestWork*)item, 2, 1) == 1) {
+                        goal = 1;
+                    } else if (quest_element_failed_ck((QuestWork*)item, 0) == 1 || quest_element_failed_ck((QuestWork*)item, 2) == 1) {
+                        goal = -1;
+                    } else {
+                        goal = 0;
+                    }
                     break;
                 }
-                do {
-                    switch (item->arena_items_0x6A2C[item->count_0x6A2A].id) {
-                    case 3:
-                        if ((quest_row394_get(1) & 2) && quest_element_pick_ck((QuestWork*)item, 1, 1) == 1) {
-                            break;
-                        }
+                if (goal == -1) {
+                    continue;
+                }
+                if (goal == 1) {
+                    if (isServerSelectState() == 0) {
+                        work->field_0xFD = 4;
+                    }
+                    item->entry_send_0x6A3A[3] = 4;
+                }
+            }
+            /* An expired window can clear the quest through the same handler as the goal. */
+            for (;;) {
+                if (goal == 1) {
+                    quest_main_step_clear(item, work);
+                    break;
+                }
+                quest_clock_step(1);
+                if (item->time_warned_0x6A39 == 0) {
+                    mark = item->time_total_0x1C;
+                    if (mark - 10 >= item->time_limit_0x24) {
+                        sprintf(text, quest_str_tbl_35_get(7), (s32)((f32)mark / (60.0f * Screen_w.frame_scale)));
+                        hud_msg_push(0, text);
+                        item->time_warned_0x6A39 = 1;
+                    }
+                }
+                left = quest_time_elapsed_get();
+                if (left <= 0) {
+                    if (quest_element_window_check((QuestWork*)item) == 1) {
+                        item->entry_send_0x6A3A[0] = 1;
+                        item->entry_send_0x6A3A[2] = 3;
+                        item->entry_send_0x6A3A[3] = 4;
+                        system_copy_filter_request();
+                        goal = 1;
                         continue;
-                    case 4:
-                        if ((quest_row394_get(2) & 2) && quest_element_pick_ck((QuestWork*)item, 2, 1) == 1) {
-                            break;
-                        }
-                        continue;
-                    case 1:
-                        if (item->arena_items_0x6A2C[item->count_0x6A2A].remaining == 0) {
-                            break;
-                        }
-                        continue;
-                    case 2:
-                        switch ((s8)item->flag_0x6A29) {
-                        case 0:
-                            players = (struct _PLW*)get_move_work_adrs(2);
-                            if (players == NULL) {
-                                continue;
+                    }
+                    quest_work_ptr->entry_send_0x6A3A[2] = 5;
+                    if (isServerSelectState() == 0) {
+                        quest_result_enter(item, work, 1);
+                    } else {
+                        lb_entry_start_default((struct LbCompanionWork*)item, 1, item->time_limit_0x24);
+                    }
+                    break;
+                }
+                if ((quest_flag_8_ck(NULL) != 1 || (work->field_0xFB != 6 && work->field_0xFB != 4)) && item->time_class_0x6A38 > 0) {
+                    mark = quest_time_class_tbl[item->time_class_0x6A38];
+                    if ((f32)left <= 60.0f * Screen_w.frame_scale * (f32)mark) {
+                        sprintf(text, quest_str_tbl_35_get(6), mark);
+                        hud_msg_push(0, text);
+                        item->time_class_0x6A38--;
+                    }
+                }
+                quest_supply_drop_step();
+                switch ((s8)item->area_state_0x6A28) {
+                case 0:
+                    if (item->count_0x6A2A == 2) {
+                        break;
+                    }
+                    do {
+                        switch (item->arena_items_0x6A2C[item->count_0x6A2A].id) {
+                        case 3:
+                            if ((quest_row394_get(1) & 2) && quest_element_pick_ck((QuestWork*)item, 1, 1) == 1) {
+                                break;
                             }
-                            {
-                                u16 timer = Pl_item_timer_get(&players[(s8)my_player_no()],
-                                                              item->arena_items_0x6A2C[item->count_0x6A2A].count);
-                                if (timer == 0 || item->arena_items_0x6A2C[item->count_0x6A2A].remaining < timer) {
+                            continue;
+                        case 4:
+                            if ((quest_row394_get(2) & 2) && quest_element_pick_ck((QuestWork*)item, 2, 1) == 1) {
+                                break;
+                            }
+                            continue;
+                        case 1:
+                            if (item->arena_items_0x6A2C[item->count_0x6A2A].remaining == 0) {
+                                break;
+                            }
+                            continue;
+                        case 2:
+                            switch ((s8)item->flag_0x6A29) {
+                            case 0:
+                                players = (struct _PLW*)get_move_work_adrs(2);
+                                if (players == NULL) {
                                     continue;
                                 }
+                                {
+                                    u16 timer = Pl_item_timer_get(&players[(s8)my_player_no()],
+                                                                  item->arena_items_0x6A2C[item->count_0x6A2A].count);
+                                    if (timer == 0 || item->arena_items_0x6A2C[item->count_0x6A2A].remaining < timer) {
+                                        continue;
+                                    }
+                                }
+                                lb_sub14_send(item->count_0x6A2A);
+                                item->flag_0x6A29 = 1;
+                            case 1:
+                                item->flag_0x6A29 = 0;
+                                break;
+                            default:
+                                continue;
                             }
-                            lb_sub14_send(item->count_0x6A2A);
-                            item->flag_0x6A29 = 1;
-                        case 1:
-                            item->flag_0x6A29 = 0;
                             break;
                         default:
                             continue;
                         }
-                        break;
-                    default:
-                        continue;
+                        quest_main_step_area_next(item);
+                    } while (0);
+                    break;
+                case 2:
+                    item->area_state_0x6A28++;
+                    break;
+                case 3:
+                    if (file_loading_ck(NULL, NULL) != 1) {
+                        quest_area_spawn_setup(work, item->area_0x69A8, item->area_count_0x69A5, item->count_0x6A2A);
+                        item->area_state_0x6A28 = 0;
+                        item->flag_0x6A29 = 0;
                     }
-                    quest_main_step_area_next(item);
-                } while (0);
-                break;
-            case 2:
-                item->area_state_0x6A28++;
-                break;
-            case 3:
-                if (file_loading_ck(NULL, NULL) != 1) {
-                    quest_area_spawn_setup(work, item->area_0x69A8, item->area_count_0x69A5, item->count_0x6A2A);
-                    item->area_state_0x6A28 = 0;
-                    item->flag_0x6A29 = 0;
+                    break;
                 }
-                break;
-            }
-            quest_finish_step();
-            if (quest_flag_4000000_ck(NULL) == 1) {
-                quest_successive_step(work);
-            } else if ((u8)quest_field32C_ck(NULL) == 1 || quest_flag_100_ck(NULL) == 1) {
-                quest_intruder_step();
-            }
-            item->frame_count_0x28++;
-            if ((item->frame_count_0x28 & 0x1F) == 0) {
-                for (i = 0; i < 3; i++) {
-                    if (quest_element_pick_ck((QuestWork*)item, i, 0) == 1 && quest_element_pick_ck((QuestWork*)item, i, 1) == 0) {
-                        lb_sub16_send(0x20, i);
+                quest_finish_step();
+                if (quest_flag_4000000_ck(NULL) == 1) {
+                    quest_successive_step(work);
+                } else if ((u8)quest_field32C_ck(NULL) == 1 || quest_flag_100_ck(NULL) == 1) {
+                    quest_intruder_step();
+                }
+                item->frame_count_0x28++;
+                if ((item->frame_count_0x28 & 0x1F) == 0) {
+                    for (i = 0; i < 3; i++) {
+                        if (quest_element_pick_ck((QuestWork*)item, i, 0) == 1 && quest_element_pick_ck((QuestWork*)item, i, 1) == 0) {
+                            lb_sub16_send(0x20, i);
+                        }
                     }
                 }
+                break;
             }
-            continue;
+            break;
         }
-        quest_main_step_clear(item, work);
-        } while (0);
         break;
+    }
     case 2:
         quest_clock_step(1);
         if ((s8)item->field_0x2D == 0) {
