@@ -49,11 +49,6 @@
  *   GUESS: `multi_box_grid_clear`, `multi_box_cursor_clamp`, `multi_box_grid_step`, `multi_box_phase_ck`,
  *   GUESS: `multi_box_phase_step`, `multi_box_result_step`, `multi_box_phase_input`; `multi_box_rem_exist_ck` and `multi_box_cursor_item_get` carry the dump's manglings
  * RESIDUALS. Every row written; the partial rows, each with what was measured:
- *  - `q_result_task`: the reward row takes r29 where retail has r31 (declaration hill, block-scoped spellings
- *    found nothing better); `my_faint_count_0x92` is an `s8` (Q_ItemWork), so the store into the `s8` `faint_count` carries
- *    no `extsb` (99.74 -> 99.88 %).  The `item_value_total` update holds the item's record in an `ItemDataRecord*` (a
- *    `price` local loads the price before the total, 99.88 -> 99.91 %).
- *    The `field_0x1E8` sum is built in a `base` local, then `faint_count * -20 + base` (retail's evaluation order).
  *  - `q_result_reward_page_draw`: nine words differ in the hunt page: the strength-reduced
  *    count and zenny array base and the reward value swap r26/r28. Regsim found no declaration
  *    order for the two compiler-generated lifetimes.
@@ -87,6 +82,8 @@
  * SHAPES. `q_result_reward_page_draw` scopes the totals and kept-item locals to their pages
  *   and indexes hunt sprites by the displayed row. These lifetimes reproduce the retail loop
  *   counters and sprite table walks.
+ * SHAPES. showQuestRewards keeps the result row across the three objective checks in r31. The
+ *   same local declared in q_result_task takes r29, even in a narrower block.
  * SHAPES. q_result_task declares its locals in the order regsim plan 1 gave (98.24 -> 98.50), with `event` ahead of
  *   the unlock loop's `events` mask (retail's r22/r24).
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): Pl_cat_skill_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_room_get_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); item_slots_count_sum_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration); get_wide_offset_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
@@ -724,6 +721,34 @@ void q_result_phase_init(QResultScreen* self, s32 phase)
     }
 }
 
+static inline void showQuestRewards(QResultScreen* self, Q_ItemWork* work, Q_MoveWork* move)
+{
+    Q_ResultRow* row = work->record_0x3C;
+
+    if (row->objective_0x34C[0] > 0) {
+        self->reward_shown[0] = 1;
+        if (quest_element_pick_ck((QuestWork*)work, (quest_flag_4000000_ck(NULL) == 1) ? 2 : 0, 1) == 1 ||
+            (move->sub_0xFA == 4 &&
+             ((work->record_0x3C->flags_0x310 & 0x800000) || quest_element_state_ck() == 1))) {
+            self->reward_cleared[0] = 1;
+        }
+    }
+    if (quest_flag_100_ck(NULL) == 0) {
+        if (row->objective_0x34C[1] > 0) {
+            self->reward_shown[1] = 1;
+            if (quest_element_pick_ck((QuestWork*)work, 1, 1) == 1) {
+                self->reward_cleared[1] = 1;
+            }
+        }
+        if (row->objective_0x34C[2] > 0) {
+            self->reward_shown[2] = 1;
+            if (quest_element_pick_ck((QuestWork*)work, (quest_flag_4000000_ck(NULL) == 1) ? 0 : 2, 1) == 1) {
+                self->reward_cleared[2] = 1;
+            }
+        }
+    }
+}
+
 /* 0x8039756C (0xB00): The result screen's frame task: sets the screen up from the quest's records on its first
  * frame (rewards, kept items, size rows, unlocks), then runs the phase it is in; 1 once the screen has closed. */
 BOOL q_result_task(Q_MoveWork* move)
@@ -732,7 +757,6 @@ BOOL q_result_task(Q_MoveWork* move)
     Q_ItemWork* work;
     Q_ResultWork* q;
     struct _PLW* plw;
-    Q_ResultRow* row;
     s32 i;
     SystemWork* sys;
     Q_UserData* user;
@@ -791,29 +815,7 @@ BOOL q_result_task(Q_MoveWork* move)
         if (q_result_phase_is_3(self) == 0) {
             self->skill_points = Pl_cat_skill_ck_c1(plw, 0x1B);
             self->skill_zenny = Pl_cat_skill_ck_c1(plw, 0x29);
-            row = work->record_0x3C;
-            if (row->objective_0x34C[0] > 0) {
-                self->reward_shown[0] = 1;
-                if (quest_element_pick_ck((QuestWork*)work, (quest_flag_4000000_ck(NULL) == 1) ? 2 : 0, 1) == 1 ||
-                    (move->sub_0xFA == 4 &&
-                     ((work->record_0x3C->flags_0x310 & 0x800000) || quest_element_state_ck() == 1))) {
-                    self->reward_cleared[0] = 1;
-                }
-            }
-            if (quest_flag_100_ck(NULL) == 0) {
-                if (row->objective_0x34C[1] > 0) {
-                    self->reward_shown[1] = 1;
-                    if (quest_element_pick_ck((QuestWork*)work, 1, 1) == 1) {
-                        self->reward_cleared[1] = 1;
-                    }
-                }
-                if (row->objective_0x34C[2] > 0) {
-                    self->reward_shown[2] = 1;
-                    if (quest_element_pick_ck((QuestWork*)work, (quest_flag_4000000_ck(NULL) == 1) ? 0 : 2, 1) == 1) {
-                        self->reward_cleared[2] = 1;
-                    }
-                }
-            }
+            showQuestRewards(self, work, move);
             self->hunt_zenny_total = 0;
             self->hunt_points_total = 0;
             if (q_result_phase_is_2(self) == 0) {
