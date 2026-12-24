@@ -12,9 +12,11 @@
  *   GUESS: `ef_cosf` (0x800CE5A4): the out-of-line `cosf` thunk (`b cosf`), the sphere's twin of `ef_fabsf`.
  *   GUESS: `ef_sphere_file_name`, `ef_sphere_err_em`, `ef_sphere_err_pm`, `ef_sphere_err_params` (their text).
  * RESIDUALS.
- *  - `Emission`: the register colouring differs from retail's - `flags` takes r24 where retail's takes r23, the
- *    ring counter r23 where retail's takes r25, and a few loop floats sit one or two FPRs off; the `.sdata2`
- *    literals are our pool's `@N`.
+ *  - `Emission`: 26 differing words at equal 2680-byte size, down from 34. Declaring theta before sweep keeps
+ *    the ring angle and sweep in f16 and f15 and initializing the loop index before rows restores the first
+ *    zero load. Retail keeps flags in r23 and the row counter in r25; this source keeps them in r24 and r23.
+ *    The y radius, random distance and two floating-point constants also differ in register allocation.
+ *    The `.sdata2` literals use generated local pool names.
  * SHAPES. The function is `nw4r::ef::EmitterFormSphere::Emission` (declared in `ef/ef_emform.h`; this unit defines the key
  *   function, so the class's table is emitted here, after the strings).  The particle manager's spawn is its
  *   virtual `CreateParticle`, taking the position and velocity by value (copied velocity first, momentum
@@ -85,6 +87,7 @@ void nw4r::ef::EmitterFormSphere::Emission(EfWork* em, ParticleManager* pm, int 
         s32 ring = 0;
         s32 per_ring = 1;
         s32 slot = 0;
+        f32 theta;
         f32 sweep = params->angle_end - params->angle_base;
         u32 closed = 0;
         s32 i;
@@ -93,9 +96,10 @@ void nw4r::ef::EmitterFormSphere::Emission(EfWork* em, ParticleManager* pm, int 
         if (t < 0.0001917476f || t > 6.2829938f) {
             closed = 1;
         }
+        i = 0;
         rows = 0;
-        for (i = 0; i < count * (count * 4) + 2; i++) {
-            f32 theta = 1.5707964f + 3.1415927f * ((f32)ring / (f32)(rings - 1));
+        for (; i < count * (count * 4) + 2; i++) {
+            theta = 1.5707964f + 3.1415927f * ((f32)ring / (f32)(rings - 1));
             f32 phi;
             f32 r;
 
