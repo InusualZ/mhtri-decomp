@@ -33,8 +33,6 @@
  *    `selected`/`title` types tried);
  *  - `menu_split_item_page_draw`: `get_menu_msg(16, confirm)` - retail copies `confirm` (`mr r4,r24`) before the
  *    `clrlwi`, ours masks it in place (-4 B); `(u16)`/`(s16)`/`(u32)` casts give ours;
- *  - `menu_main_draw`: the second sub-list loop's counter and hoisted colour constants take other registers
- *    (r23/r24/r27); declaration orders (hill, 196 orders), the counter's scope and type, and statement order tried;
  *  - data: the `__FILE__` string sits at +0x150 in retail's `.data` behind a 4-byte gap (0x805CDFC4), ours at
  *    +0x14C; the `.sdata`/`.sdata2` tails are one/four bytes short (alignment padding).
  * SHAPES. `MenuSlot` (`menu/menu_item.h`) is the one view of the menu slot at `.bss` 0x806AC8C8.
@@ -52,8 +50,8 @@
  * FLAGS. scoped `#pragma optimization_level 2` around menu_item_frame_update (retail masks the argument with `clrlwi
  *        r3,r30,24`).
  * SHAPES. `menu_split_item_page_draw` keeps `confirm` in an `s8` (takes -1, 0 or 1).
- * SHAPES. menu_main_draw declares its locals in the order regsim plan 1 gave (99.81 -> 99.87); the sub-list loops count
- *   with their own `k`, not the six-row loop's `i`; its `selected`/`top` flags are `bool` (retail's r3/r4).
+ * SHAPES. menu_main_draw gives the table-driven sub-list its own counter before offset. The second
+ *   loop uses r23 for this index and r24/r27 for the hoisted colours. Sharing k swaps all three.
  * SHAPES. `put_menu_cursor` loads the colour byte into the `u16 v` first and then scales it in place (retail's `mullw r0,r0,r4`).
  */
 
@@ -1543,6 +1541,7 @@ extern "C" void menu_main_draw(u32 idx)
     _SPR_DATA_ spr;
     MenuEntry* entry;
     u32 flags;
+    s32 subIndex;
     s16 offset;
     s32 i;
     s32 k;
@@ -1678,7 +1677,7 @@ extern "C" void menu_main_draw(u32 idx)
                     } else {
                         table = (u16*)get_menu_lsp_tbl(36);
                     }
-                    for (entry = slot->entries_c, k = 0; k < slot->entry_count_c; k++, entry++, table++) {
+                    for (entry = slot->entries_c, subIndex = 0; subIndex < slot->entry_count_c; subIndex++, entry++, table++) {
                         _SPR_DATA_* rec = get_lsp_data(*table, 0);
 
                         cell.x = pos.x + rec->pos.x;
