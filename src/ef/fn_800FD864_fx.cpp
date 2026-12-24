@@ -21,7 +21,7 @@
  *    volatile node no declaration order reaches);
  *  - `fn_800FE978`: retail holds the untruncated `get_now_mapno()` result (`mr r26,r3`) in a node regsim wants
  *    declared between `slot_num` and `i` (r26/r27 swap with the constant 3), and the name copy's `src`/`dst` take
- *    `r5`/`r4` where ours take `r4`/`r5`;
+ *    `r5`/`r4` where ours take `r4`/`r5`. The event effect ID adds the loop index first at +0xDC4;
  *  - `fn_800FFF08`: the `self->work_0x38` load takes `r3` where retail schedules it first into `r5` (regsim: no
  *    declaration order reaches it);
  *  - `fn_80100330`: the pointer guard holds the value in `r4` where retail uses `r6` (regsim: no order reaches it).
@@ -1673,7 +1673,7 @@ extern "C" void fn_800FE978(_EFT* self)
             work->count2 = count;
             i = 0;
             while (i < work->count2) {
-                work->effects2[i] = res_eft_create_ex((u16)(base + i), kind, 1, 200);
+                work->effects2[i] = res_eft_create_ex((u16)(i + base), kind, 1, 200);
                 if (work->effects2[i] == NULL) {
                     fn_800FFCA8(self);
                     return;
@@ -1712,7 +1712,7 @@ extern "C" void fn_800FE978(_EFT* self)
                     }
                     i = 0;
                     while (i < work->count) {
-                        work->effects[i] = res_eft_create_ex((u16)(work->id_base + i), work->kind, 1, 200);
+                        work->effects[i] = res_eft_create_ex((u16)(i + work->id_base), work->kind, 1, 200);
                         if (work->effects[i] == NULL) {
                             fn_800FFCA8(self);
                             return;
@@ -1726,7 +1726,7 @@ extern "C" void fn_800FE978(_EFT* self)
                     }
                     i = 0;
                     while (i < work->count2) {
-                        work->effects2[i] = res_eft_create_ex((u16)(base + i), kind, 1, 200);
+                        work->effects2[i] = res_eft_create_ex((u16)(i + base), kind, 1, 200);
                         if (work->effects2[i] == NULL) {
                             fn_800FFCA8(self);
                             return;
