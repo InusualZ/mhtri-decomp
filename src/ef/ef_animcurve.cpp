@@ -36,7 +36,10 @@
  *    r0 (`self->mKeyTypeBits = b | ...` writes r0 but adds a `clrlwi`; level 2-4 drop the first store);
  *  - `ef_anim_curve_u8`: `seed`/`mode` swap callee-saved registers (r22/r21) and the index load takes r3 where
  *    retail takes r4 (hoisting any other top-level declaration, or a u8/u16 `count`, scores lower);
- *  - `ef_anim_curve_f32`, `ef_anim_curve_rotate`: the hoisted `(f32)(hash >> 16)` conversion constant takes f31
+ *  - `ef_anim_curve_rotate`: subtracting keyLo before dividing in place puts t in f31 and the
+ *    conversion constant in f30. The subtraction also uses f31 instead of f2. The key index and
+ *    record pointer swap r3 and r4. Eight words differ.
+ *  - `ef_anim_curve_f32`: the hoisted `(f32)(hash >> 16)` conversion constant takes f31
  *    and `t` f30 (retail the other way round) and the index load takes r3 where retail takes r4.
  *    The FPR pair is the register allocator's order (mwcc-debugger, `regalloc-fpr-pass-1`): locals are
  *    numbered in reverse declaration order, the conversion constants are temporaries numbered above every local,
@@ -1322,7 +1325,8 @@ void ef_anim_curve_rotate(const u8* mCmdList, f32* target, u32 step, u16 seed, u
     }
 
     ef_anim_advance_dividers(header, (const EfAnimKeyRange*)key, idx, &divL, &divH);
-    f32 t = (tickF32 - (f32)keyLo) / (f32)(keyHi - keyLo);
+    f32 t = tickF32 - (f32)keyLo;
+    t /= (f32)(keyHi - keyLo);
     const EfAnimCurveKey* recA = (const EfAnimCurveKey*)(keys + idx * stride);
     const f32* srcA = recA->mData.mValue;
     const EfAnimCurveKey* recB = (const EfAnimCurveKey*)(keys + (idx + 1) * stride);
