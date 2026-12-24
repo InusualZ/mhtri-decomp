@@ -36,7 +36,6 @@ size_bytes,unit,function,match_percent,address
 152,Pl/pl_act,Pl_motion_input_ck,99.3947,0x8027BC48
 152,Pl/pl_act,pl_kind_item_equip_find,99.2105,0x8027DF38
 156,Network/NetworkWiiMediator,updateServerTime,98.4615,0x804144D8
-156,homebutton/hbm_kb_child,__sinit_\hbm_kb_child_cpp,89.7436,0x80556F08
 156,homebutton/hkb_keyboard,setShiftOff__11HkbKeyboardFv,99.7436,0x8053A888
 160,enemy/em_kind,fn_80140E48,99.375,0x80140E48
 160,enemy/em_kind,fn_80140FB0,99.375,0x80140FB0
@@ -50,7 +49,6 @@ size_bytes,unit,function,match_percent,address
 172,sound/fn_800D7F54,se_talk_point_set,89.186,0x800DBACC
 176,Pl/pl_act_step,fn_80260198,99.6591,0x80260198
 176,lobby/lb_equip_page,pl_rig_model_color_set,99.3182,0x80223658
-180,g3d/g3d_state,g3d_fog_table_load,99.9333,0x8008819C
 188,HID/hid,hid_set_suspend,94.8936,0x805273E0
 188,WPAD/wpad,wpadCountIdleReports,99.3617,0x804EC3F0
 196,enemy/em_common,em_max_hp_set,99.7959,0x80131FA0
@@ -95,7 +93,6 @@ size_bytes,unit,function,match_percent,address
 252,homebutton/tiHKBManager,hkbGuiPaneManagerWalkInChildren,83.7143,0x8056B320
 256,enemy/em034_prog,fn_801B63E8,98.4375,0x801B63E8
 256,enemy/enemy_control,emc_joint_cache_fill,92.0312,0x801447F0
-256,homebutton/hbm_kb_cursor,hbmKbCursorDrawFooter,99.6875,0x80568FF0
 256,lobby/lb_companion_ui,lb_s13_entry_list_draw,93.75,0x8033E21C
 256,stage/shell,pull_shell_work__FUl,97.3438,0x802AA764
 264,enemy/em_common,em_nearest_area_get,96.8939,0x801271BC
@@ -287,7 +284,6 @@ size_bytes,unit,function,match_percent,address
 668,enemy/em033_prog,em033_roster_pick,99.2814,0x8035E580
 668,lobby/lb_screen_step,lb_smith_kakou_draw,98.7425,0x803659E8
 672,lobby/lb_equip_page,pl_rig_slot_bind,99.8512,0x80224550
-676,homebutton/hbm_kb_list,create__9HbmKbListFP12MEMAllocator,99.2308,0x80554834
 676,light/light,light_point_nearest_get,99.1538,0x802BFC1C
 680,WUD/wud,WUDiVendorEventCallback,99.9118,0x804FF680
 680,homebutton/hbm_kb_widget,hbmKbCandScrollTo,99.7059,0x80553320
@@ -342,12 +338,10 @@ size_bytes,unit,function,match_percent,address
 788,ENC/enc,ENCiConvertUtf8ToUtf16,99.7411,0x804AEDF0
 788,lobby/lb_pane_ui,lb_gun_set_detail_draw,98.9848,0x801F90E0
 792,homebutton/hbm_text_panel,hbmPanelCursorDown,99.2929,0x8054ABDC
-796,DWCi/natneg,DWCi_NatNegStartSession,97.96482,0x805132C0
 796,Pl/pl_act,pl_area_buff_apply,97.4372,0x8027D0D4
 796,enemy/em007_act,em007_action_select,99.8995,0x801DF8EC
 800,enemy/em_model,em_pop_obj_tint_set,91.935,0x803BB1EC
 808,OS/OSFatal,DrawFatalText,97.7475,0x804CF350
-808,homebutton/hbm_kb_child,create__10HbmKbChildFP12MEMAllocator,99.5545,0x80555C34
 812,menu/menu_placeinfo,lb_community_list_ex_draw,99.8522,0x80439568
 820,g3d/g3d_draw,"__sort<PQ34nw4r3g3d4MdlZ,RPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b>__3stdFPQ34nw4r3g3d4MdlZPQ34nw4r3g3d4MdlZRPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b_v",99.439,0x80079B38
 820,g3d/g3d_draw,"sort<PQ34nw4r3g3d4MdlZ,PFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b>__3stdFPQ34nw4r3g3d4MdlZPQ34nw4r3g3d4MdlZPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b_v",97.7805,0x80079604
@@ -361,10 +355,8 @@ size_bytes,unit,function,match_percent,address
 840,sound/mhchar,mhchar_layer_weight_update,99.6667,0x800E1E50
 856,Pl/pl_act_step,pl_act_weapon_thrust,99.9533,0x80255694
 856,menu/menu_sysmsg,kbd_layout_load__FUc,98.1308,0x804518E8
-860,homebutton/hbm_anim_record,create__12HbmAnimPanelFP12MEMAllocator,99.5814,0x80557390
 860,menu/menu_item_sub,menu_item_sub_page15_draw,99.7674,0x8036B2C0
 860,menu/menu_plsearch,mailbox_draw,99.0233,0x8044DC78
-864,homebutton/hbm_kb_widget,hbmKbWidgetCreateParts,98.9352,0x80550128
 868,lobby/lb_equip_page,pl_rig_model_move,97.7189,0x80224AC4
 872,sound/fn_800D7F54,se_entry_request,99.9771,0x800D9804
 876,ef/eft013_fx,fn_8010B198,97.4795,0x8010B198
@@ -416,7 +408,6 @@ size_bytes,unit,function,match_percent,address
 1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6014,0x8050F3C0
 1144,menu/multi_result,lobby_flow_boot_step,88.493,0x803A168C
 1148,g3d/g3d_scnmdlsmpl,SetAnmObj__Q34nw4r3g3d12ScnMdlSimpleFPQ34nw4r3g3d6AnmObjQ44nw4r3g3d12ScnMdlSimple10AnmObjType,92.2753,0x80080064
-1160,homebutton/hkb_cellphone,create__18HkbCellphoneKeypadFP12MEMAllocator,99.8966,0x8053F7BC
 1192,Network/NetworkSessionStable,send__20NetworkSessionStableFScll,99.4799,0x803D2A9C
 1216,lobby/lb_quest_board,lb_quest_board_step_screen,96.2829,0x80394200
 1232,quest/arenatask,arena_result_next,98.9773,0x80446EE8

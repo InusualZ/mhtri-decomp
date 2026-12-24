@@ -73,15 +73,13 @@
  *   ResGenMode's GXGet*, ResTev's ref/ptr/GetClassName, ResMatChan::ptr and ResTexSrt's
  *   ref/ptr/GetTexMtxMode/GetTexSrtFlag/IsIdentityTexMtx/IsExist, ResShp::IsVtxAttrEnabled
  *   are nw4r's members.
- * RESIDUALS. g3d_fog_table_load: `fog` and `color` swap the stack words 0x0C/0x08 against retail (`fog` scoped in the else branch, `color`
- *   declared at function scope with a compound literal or field stores, measure 99.93 / 77.7 / 88.8).
+ * SHAPES. g3d_fog_table_load: the fog handle lives in the inline g3dFogSet, which puts it below the zero colour
+ *   on the stack as in retail.
  * RESIDUALS. Every function is written.  G3dFog and G3dFogData are this unit's views of the records g3d_fog.cpp
  *   defines; the owner's header declares the callees over them by forward declaration.
  *   g3d_light_table_set_setting: register order only (retail gives the camera pointer and the light count r31,
  *     the setting r30 and the table r29; ours the setting r31 and the table r30; every order of a predeclared
  *     block measured the same).
- *   g3d_fog_table_load: the fog handle and the zero colour take each other's stack slot (8/12); retail's handle is
- *     probably a Fog temporary built by the fog constructor (g3d_fog.cpp's fog_ctor under its C name).
  *   G3dRandomAccessTag: its inline constructor is empty on purpose (the tag temporary stays uninitialised, and
  *     retail copies an uninitialised byte).
  *   G3dIndMtxCallback, G3dIndMtxCallbackStd: the constructors' and destructors' empty bodies are complete (the
@@ -2126,9 +2124,13 @@ void g3d_state_load_fog(s32 idx) {
     g3d_fog_table_load(&g3d_state_fog_table, idx);
 }
 
+/* Loads the fog record into GX through a fog handle. */
+static inline void g3dFogSet(G3dFogData* p) {
+    G3dFog fog;
+    ((const nw4r::g3d::Fog*)fog_ctor((s32)&fog, p))->SetGP();
+}
 /* 0x8008819C (0xB4): sets fog `idx` in GX unless it is the one loaded; past the table, no fog. */
 void g3d_fog_table_load(G3dFogTable* pSelf, s32 idx) {
-    G3dFog fog;
     u32 flags = pSelf->flags;
     if ((flags & 1) && (flags & 2) && idx == pSelf->fogIdx) {
         return;
@@ -2137,7 +2139,7 @@ void g3d_fog_table_load(G3dFogTable* pSelf, s32 idx) {
         GXColor color = {0, 0, 0, 0};
         GXSetFog(0, 0.0f, 0.0f, 0.0f, 0.0f, color);
     } else {
-        ((const nw4r::g3d::Fog*)fog_ctor((s32)&fog, &pSelf->fog[idx]))->SetGP();
+        g3dFogSet(&pSelf->fog[idx]);
     }
     pSelf->flags |= 3;
     pSelf->fogIdx = idx;

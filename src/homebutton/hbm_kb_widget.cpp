@@ -92,11 +92,7 @@
  * RESIDUALS. __vt__15HbmKbTextBuffer (0x806515D0, homebutton/hbm_value.cpp's row) and __vt__17HbmKbScrollerView
  *            (0x8064F338, homebutton/hbm_text_panel.cpp's row) are other units' map rows still named `lbl_`.
  * SHAPES.    hbmKbWidgetCreateParts appends through the inline hbmKbAddComponent (the list address is recomputed per
- *            key and the kind-1 constant takes r14, as retail) and reads the animation count into a function-scope
- *            local declared before `group`.
- * RESIDUALS. hbmKbWidgetCreateParts: retail colours the animation count first (r31) and the class-table constants
- *            one register lower (r24..r30), ours the count at r23; HbmKey's (pane, listener) constructor in
- *            each part now stores its own mState (HbmKey is 0x2C bytes), which moved this row 98.71 -> 98.94 %.
+ *            key).
  * RESIDUALS. datagap reads emission-order seams in the claimed `.data` (0x8064FFC4 .. 0x806500A0); they are not TU
  *            edges: every class table there holds only this unit's functions and the shared bases' members, and this
  *            unit's constructors store 0x8064FFC4/0x8064FFF0/0x8065001C/0x80650038.
@@ -112,9 +108,12 @@
  * SHAPES.    The key table's group words are pointer variables, so the unit's static initialiser (0x80554600) patches
  *            them, as homebutton/hbm_anim_record.cpp's table does.
  * FLAGS. hbmKbCandDraw: scoped `#pragma opt_lifetimes off` (98.36 -> 98.48, size equal).
- * FLAGS. `hbmKbWidgetCreateParts` takes scoped `#pragma opt_loop_invariants off` and `#pragma opt_strength_reduction off`.
  * SHAPES. `hbmKbCandLayout` selects the last whole word with one conditional expression. Sharing
  *   the store at +0x1EC gives retail's 1684 bytes. The two directions have separate slot counters.
+ * SHAPES.    hbmKbWidgetCreateParts is cf-decomp's tiCandidateBox createAnmPane_ (ACreTeam/cf-decomp ecef279ab1d5,
+ *            src/lib/keyboard/tiCandidateBox.cpp): the key table is `extern const` with run-time initialised words, the
+ *            part type is read through a reference, and the base part's constructor sets type 1 (the candidate word),
+ *            which the three derived constructors overwrite; no pragma.
  * SHAPES.    hbmKbCandDraw follows textinput::candidatebox::UITextArea::Draw of ACreTeam/cf-decomp ecef279ab1d5
  *            (CC0), src/lib/keyboard/tiCandidateBox.cpp: brace-initialised corner vectors, a 0x18-byte viewport area
  *            and `area.x` built in two statements.
@@ -141,11 +140,7 @@
  * its inline destructor (0x80550494) are this unit's.  size: 0x34 */
 class HbmKbWidgetPart : public HbmKey {
 public:
-    HbmKbWidgetPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener), mState(0) { reset(); }
-    HbmKbWidgetPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener, u32 type) : HbmKey(pane, listener), mState(0) {
-        reset();
-        mType = type;
-    }
+    HbmKbWidgetPart(nw4r::lyt::Pane* pane, HbmKeyListener* listener) : HbmKey(pane, listener), mState(0) { reset(); mType = 1; }
 
     virtual void reset();
     virtual void setAnim(s32 anim);
@@ -686,7 +681,7 @@ const char* hbmKbWidgetScrollGroup = "P_prdc_scrl_Left";
 
 /* The prediction input, its scroll buttons, the twenty candidate texts, the on/off buttons and the window
  * (.data 0x8064F388). */
-HbmKbChildKeyDef hbmKbWidgetKeyDefs[26] = {
+extern const HbmKbChildKeyDef hbmKbWidgetKeyDefs[26] = {
     {1, "N_predictInput", 1, NULL, {&hbmKbWidgetAnimDefs[0]}},
     {0, "P_prdc_scrl_Left", 7, NULL, HBM_KB_WIDGET_SCROLL_ANIMS},
     {0, "P_prdc_scrl_Rght", 7, hbmKbWidgetScrollGroup, HBM_KB_WIDGET_SCROLL_ANIMS},
@@ -939,51 +934,43 @@ static inline void hbmKbAddComponent(HbmPaneManager* manager, HbmKey* part) {
     nw4r::ut::List_Append(&manager->mComponents, part);
 }
 
-#pragma push
-#pragma opt_loop_invariants off
-#pragma opt_strength_reduction off
+/* Source: ACreTeam/cf-decomp @ ecef279ab1d5 src/lib/keyboard/tiCandidateBox.cpp (createAnmPane_). */
 /* 0x80550128 (0x360): Creates one part per key of the prediction window and gives it its animations. */
 extern "C" void hbmKbWidgetCreateParts(HbmKbWidget* self, MEMAllocator* allocator) {
-    u32 numAnims;
-    const char* group;
-
     for (u16 i = 0; i < 26; i++) {
-        const HbmKbChildKeyDef* def = &hbmKbWidgetKeyDefs[i];
+        const HbmKbChildKeyDef& def = hbmKbWidgetKeyDefs[i];
         HbmKbWidgetPart* pPart = NULL;
-        switch (def->type) {
+        switch (def.type) {
         case 0:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmKbWidgetPartA)))
-                HbmKbWidgetPartA(hbmKbPaneManager(self)->findTextBox(def->name), NULL);
+                HbmKbWidgetPartA(hbmKbPaneManager(self)->findTextBox(def.name), NULL);
             break;
         case 1:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmKbWidgetPart)))
-                HbmKbWidgetPart(hbmKbPaneManager(self)->findTextBox(def->name), NULL, 1);
+                HbmKbWidgetPart(hbmKbPaneManager(self)->findTextBox(def.name), NULL);
             break;
         case 2:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmKbWidgetPartB)))
-                HbmKbWidgetPartB(hbmKbPaneManager(self)->findTextBox(def->name), &self->switchListener);
+                HbmKbWidgetPartB(hbmKbPaneManager(self)->findTextBox(def.name), &self->switchListener);
             break;
         case 3:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmKbWidgetPartC)))
-                HbmKbWidgetPartC(hbmKbPaneManager(self)->findTextBox(def->name), &self->windowListener);
+                HbmKbWidgetPartC(hbmKbPaneManager(self)->findTextBox(def.name), &self->windowListener);
             break;
         }
         hbmKbAddComponent(hbmKbPaneManager(self), pPart);
-        group = def->group;
-        numAnims = def->numAnims;
-        for (u16 j = 0; j < numAnims; j++) {
-            const void* res = hbmKbPaneManager(self)->mpResAccessor->GetResource(0, def->anims[j]->name, NULL);
+        for (u16 j = 0; j < def.numAnims; j++) {
+            const void* res = hbmKbPaneManager(self)->mpResAccessor->GetResource(0, def.anims[j]->name, NULL);
             nw4r::lyt::AnimTransform* anim =
                 hbmKbPaneManager(self)->getLayout()->CreateAnimTransform(res, hbmKbPaneManager(self)->mpResAccessor);
-            if (group == NULL) {
-                pPart->addAnim(allocator, def->anims[j]->kind, anim, 0, 1);
+            if (def.group == NULL) {
+                pPart->addAnim(allocator, def.anims[j]->kind, anim, 0, 1);
             } else {
-                pPart->addGroupAnim(allocator, def->anims[j]->kind, anim, group, 0, 1);
+                pPart->addGroupAnim(allocator, def.anims[j]->kind, anim, def.group, 0, 1);
             }
         }
     }
 }
-#pragma pop
 
 /* Clears the part's state. */
 void HbmKbWidgetPart::reset() {

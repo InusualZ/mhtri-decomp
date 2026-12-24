@@ -23,21 +23,18 @@
  * SHAPES.    HbmKbChildPartA::setAnim switches on `(u32)mState` (retail's `cmplwi` bound check before the jump table).
  * RESIDUALS. HbmKbChildPartC's listener is stored after the HbmKey constructor (retail stores it inside it): HbmKey has
  *            no (pane, listener) constructor and its +0x18 is typed HbmKeyAnim* in homebutton/hbm_value.h (request
- *            hb-kb-parts#2); create's registers shift by one with it.
- * RESIDUALS. The static initialiser restores r30/r31 after its last store where retail restores them between the stores.
+ *            hb-kb-parts#2).
  * SHAPES. `hbmKbChildFindCode` (inlined into onPaneEvent) walks the table through a local `table` pointer with `u16 i` declared
  *            before it: the name and the code then share retail's scaled offset (`lwz 4(base+off)` / `lwzx base,off`).
  * RESIDUALS. setLanguage: retail schedules the language register copy before the pool base; ours after.
  * SHAPES. `resetKeys` and `fadeOtherKeys` declare `key` and `i`, assign `i = 0` and then `key = ...[i]` as statements, and step with
  *            `i++; key = ...[i];` in a `while`: that gives retail's table base in r31 and byte offset in r30 (the `for`
  *            and initialised-declaration spellings swap them).
- * RESIDUALS. __sinit: the epilogue's `lwz r31` / `lwz r30` restores sit before the last stores in retail and after
- *            them in ours (scheduling).
- * FLAGS. HbmKbChild::create: scoped `opt_loop_invariants off` + `opt_strength_reduction off` (97.70 -> 98.56, size equal).
- * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: create: hoisted `j`, `pPart`,
- *   `numAnims`.
- * SHAPES. HbmKbChild::create declares `j`, `group`, `i`, `numAnims`, `pPart` in that order (a sweep of all 120 orders of
- *   the five locals; the part pointer and the animation count colour the loop like retail's r18-r23 except the last pair).
+ * SHAPES. HbmKbChild::create is cf-decomp's tiPredictLang body (ACreTeam/cf-decomp @ ecef279ab1d5,
+ *   src/lib/keyboard/tiPredictLang.cpp): the key table is `const` with run-time initialised words (it stays in .data),
+ *   so its count and group loads are hoisted out of the animation loop with no pragma and no local.
+ * SHAPES. The key and code tables are `extern const`: the static initialiser then stores them in retail's order with
+ *   the register restores between the stores.
  */
 
 #include "types.h"
@@ -143,7 +140,7 @@ const char* hbmKbChildKeyGroup = "P_PRDC_US_US";
      &hbmKbChildAnimDefs[6], &hbmKbChildAnimDefs[7], &hbmKbChildAnimDefs[8]}
 
 /* The key-top pane and the dictionary keys (.data 0x80650510). */
-HbmKbChildKeyDef hbmKbChildKeyDefs[10] = {
+extern const HbmKbChildKeyDef hbmKbChildKeyDefs[10] = {
     {2, "N_PRDCkeytop_all", 3, NULL, {&hbmKbChildAnimDefs[0], &hbmKbChildAnimDefs[4], &hbmKbChildAnimDefs[5]}},
     {1, "P_PRDC_EU_UK", 7, hbmKbChildKeyGroup, HBM_KB_CHILD_KEY_ANIMS},
     {1, "P_PRDC_EU_Ger", 7, hbmKbChildKeyGroup, HBM_KB_CHILD_KEY_ANIMS},
@@ -164,7 +161,7 @@ const char* hbmKbChildRegionKeys[3][8] = {
 };
 
 /* The language code each dictionary key selects (.data 0x80650870). */
-HbmKbChildKeyCode hbmKbChildKeyCodes[9] = {
+extern const HbmKbChildKeyCode hbmKbChildKeyCodes[9] = {
     {2, hbmKbChildRegionKeys[1][0]}, {3, hbmKbChildRegionKeys[1][1]}, {4, hbmKbChildRegionKeys[1][2]},
     {5, hbmKbChildRegionKeys[2][0]}, {6, hbmKbChildRegionKeys[2][1]}, {7, hbmKbChildRegionKeys[2][2]},
     {8, hbmKbChildRegionKeys[2][3]}, {9, hbmKbChildRegionKeys[2][4]}, {10, hbmKbChildRegionKeys[2][5]},
@@ -184,18 +181,10 @@ HbmKbChild::~HbmKbChild() {
 /* 0x80555BF4 (0x40): Destroys the pane handler. */
 HbmKbChildPaneHandler::~HbmKbChildPaneHandler() {}
 
-#pragma push
-#pragma opt_loop_invariants off
-#pragma opt_strength_reduction off
+/* Source: ACreTeam/cf-decomp @ ecef279ab1d5 src/lib/keyboard/tiPredictLang.cpp (LayoutByNW4R::create). */
 /* 0x80555C34 (0x328): Creates the pane handler and the pane manager, hides the root, and creates one part per key with
  * its animations. */
 void HbmKbChild::create(MEMAllocator* allocator) {
-    u16 j;
-    const char* group;
-    u16 i;
-    u32 numAnims;
-    HbmKbChildPart* pPart;
-
     HbmKbChildBase::create(allocator);
     HbmKbChildPaneHandler* pHandler =
         new (MEMAllocFromAllocator(allocator, sizeof(HbmKbChildPaneHandler))) HbmKbChildPaneHandler(this);
@@ -203,40 +192,36 @@ void HbmKbChild::create(MEMAllocator* allocator) {
     HbmPaneManager::create(allocator, pHandler);
     mpRoot->setVisible(0);
     mpRoot->setEnable(1);
-    for (i = 0; i < 10; i++) {
-        const HbmKbChildKeyDef* def = &hbmKbChildKeyDefs[i];
-        pPart = NULL;
-        switch (def->type) {
+    for (u16 i = 0; i < 10; i++) {
+        const HbmKbChildKeyDef& def = hbmKbChildKeyDefs[i];
+        HbmKbChildPart* pPart = NULL;
+        switch (def.type) {
         case 2:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmKbChildPartC)))
-                HbmKbChildPartC(findTextBox(def->name), this);
+                HbmKbChildPartC(findTextBox(def.name), this);
             break;
         case 0:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmKbChildPartB)))
-                HbmKbChildPartB(findTextBox(def->name));
+                HbmKbChildPartB(findTextBox(def.name));
             break;
         case 1:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmKbChildPartA)))
-                HbmKbChildPartA(findTextBox(def->name), this);
+                HbmKbChildPartA(findTextBox(def.name), this);
             break;
         }
         nw4r::ut::List_Append(&mComponents, pPart);
-        group = def->group;
-        j = 0;
-        numAnims = def->numAnims;
-        for (; j < numAnims; j++) {
-            const void* res = mpResAccessor->GetResource(0, def->anims[j]->name, NULL);
+        for (u16 j = 0; j < def.numAnims; j++) {
+            const void* res = mpResAccessor->GetResource(0, def.anims[j]->name, NULL);
             nw4r::lyt::AnimTransform* anim = getLayout()->CreateAnimTransform(res, mpResAccessor);
-            if (group == NULL) {
-                pPart->addAnim(allocator, def->anims[j]->kind, anim, 0, 1);
+            if (def.group == NULL) {
+                pPart->addAnim(allocator, def.anims[j]->kind, anim, 0, 1);
             } else {
-                pPart->addGroupAnim(allocator, def->anims[j]->kind, anim, group, 0, 1);
+                pPart->addGroupAnim(allocator, def.anims[j]->kind, anim, def.group, 0, 1);
             }
         }
     }
     init();
 }
-#pragma pop
 
 /* 0x80555FB4 (0xAC): Puts the key-top pane back, hides it and lays the panes out. */
 void HbmKbChild::init() {

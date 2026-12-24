@@ -51,10 +51,9 @@
  *   r28/r30) and the counter/base pairs of the inlined findKey loops; no declaration-order or helper-signature
  *   variant moved it (also measured: `backward` read at its two uses -24 B, declared after `findAction` -12 B, `bool`/`s32`
  *   -12/0, `name` ahead of the `locked` test -16 B, a const or absent `event` local 0).
- * SHAPES. Separate key and tag counters and button locals, with an indexed key group reload, match retail's
- *   allocation through the key loop and the tag counter updates.
- * RESIDUALS. HkbCellphoneKeypad::create (0x8053F7BC): six register operands differ because the tag group snapshot
- *   and tag animation offset exchange r17 and r18. The function matches retail's 0x488-byte size.
+ * SHAPES. HkbCellphoneKeypad::create is cf-decomp's tiCellPhone create (ACreTeam/cf-decomp @ ecef279ab1d5,
+ *   src/lib/keyboard/tiCellPhone.cpp): the window tables are `const` with run-time initialised words and are indexed
+ *   at each use, with no local group or window.
  * RESIDUALS. String literals and the section-relative bases are compiler-local (@NNN, ...data.0) where retail's
  *   relocations name dtk's lbl_ rows; the bytes are the same.
  */
@@ -87,7 +86,7 @@ static const char* sTagGroup = "W_ChngTag_00";
 static const char* sOthersGroup = "W_othersBT_EU";
 
 /* The key and mode-button windows the keypad builds key buttons for. */
-static HkbCellphoneWindow sKeyWindows[19] = {
+static const HkbCellphoneWindow sKeyWindows[19] = {
     {"W_CPkey_00", NULL},
     {"W_CPkey_01", sKeyGroup},
     {"W_CPkey_02", sKeyGroup},
@@ -110,7 +109,7 @@ static HkbCellphoneWindow sKeyWindows[19] = {
 };
 
 /* The mode-tag windows the keypad builds tag buttons for. */
-static HkbCellphoneWindow sTagWindows[4] = {
+static const HkbCellphoneWindow sTagWindows[4] = {
     {"W_ChngTag_00", NULL},
     {"W_ChngTag_01", sTagGroup},
     {"W_ChngTag_02", sTagGroup},
@@ -537,13 +536,10 @@ HkbCellphoneInput::~HkbCellphoneInput() {}
 /* 0x8053F77C (0x40): Destroys the pane listener. */
 HkbCellphonePaneListener::~HkbCellphonePaneListener() {}
 
+/* Source: ACreTeam/cf-decomp @ ecef279ab1d5 src/lib/keyboard/tiCellPhone.cpp (LayoutByNW4R::create). */
 /* 0x8053F7BC (0x488): Sets the keypad up: the input, the pane listener and the text field, then one key button
  * per key window and one tag button per mode tag, each with its animations. */
 void HkbCellphoneKeypad::create(MEMAllocator* alloc) {
-    u16 animIndex;
-    const char* group;
-    HkbCellphoneWindow* window;
-
     HkbCellphoneInput::create(alloc);
     mPaneListener = new (alloc) HkbCellphonePaneListener(this);
     HbmPaneManager::create(alloc, mPaneListener);
@@ -553,11 +549,10 @@ void HkbCellphoneKeypad::create(MEMAllocator* alloc) {
         HkbCellphoneKeyButton* keyButton =
             new (alloc) HkbCellphoneKeyButton(findTextBox(sKeyWindows[keyIndex].name));
         nw4r::ut::List_Append(&mComponents, keyButton);
-        group = sKeyWindows[keyIndex].group;
-        for (animIndex = 0; animIndex < 5; animIndex++) {
+        for (u16 animIndex = 0; animIndex < 5; animIndex++) {
             void* res = mpResAccessor->GetResource(0, sKeyAnims[animIndex].name, NULL);
             nw4r::lyt::AnimTransform* anim = getLayout()->CreateAnimTransform(res, mpResAccessor);
-            if (group != NULL) {
+            if (sKeyWindows[keyIndex].group != NULL) {
                 keyButton->addGroupAnim(alloc, sKeyAnims[animIndex].state, anim, sKeyWindows[keyIndex].group, 0, 1);
             } else {
                 keyButton->addAnim(alloc, sKeyAnims[animIndex].state, anim, 0, 1);
@@ -568,13 +563,11 @@ void HkbCellphoneKeypad::create(MEMAllocator* alloc) {
         HkbCellphoneTagButton* tagButton =
             new (alloc) HkbCellphoneTagButton(findTextBox(sTagWindows[tagIndex].name));
         nw4r::ut::List_Append(&mComponents, tagButton);
-        group = sTagWindows[tagIndex].group;
-        window = &sTagWindows[tagIndex];
-        for (animIndex = 0; animIndex < 6; animIndex++) {
+        for (u16 animIndex = 0; animIndex < 6; animIndex++) {
             void* res = mpResAccessor->GetResource(0, sTagAnims[animIndex].name, NULL);
             nw4r::lyt::AnimTransform* anim = getLayout()->CreateAnimTransform(res, mpResAccessor);
-            if (group != NULL) {
-                tagButton->addGroupAnim(alloc, sTagAnims[animIndex].state, anim, window->group, 0, 1);
+            if (sTagWindows[tagIndex].group != NULL) {
+                tagButton->addGroupAnim(alloc, sTagAnims[animIndex].state, anim, sTagWindows[tagIndex].group, 0, 1);
             } else {
                 tagButton->addAnim(alloc, sTagAnims[animIndex].state, anim, 0, 1);
             }
