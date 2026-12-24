@@ -36,3 +36,8 @@ expression (`lwz`, `add`) are reachable this way.
 /* before */  HkbChannel* ch = &self->channels[i];  if (map != ch->mapIndex) { ch->mapIndex = map; ... }  ch->sendLeds();
 /* after  */  if (map != self->channels[i].mapIndex) { self->channels[i].mapIndex = map; ... }  self->channels[i].sendLeds();
 ```
+
+In `menu_main_draw`, regsim's unnamed `li r45,0` was the second use of a shared
+loop counter. Giving the table-driven sub-list a separate counter after `flags`
+and before `offset` placed it in r23 and the two colours in r24 and r27.
+This resolved all seven differing words in the 3,296-byte function.

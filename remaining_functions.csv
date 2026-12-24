@@ -533,10 +533,9 @@ size_bytes,unit,function,match_percent,address
 2884,enemy/fn_8011D448,em_damage_eval,98.3967,0x8011F654
 3008,enemy/em020_prog,lobby_net_update,96.2061,0x80375D30
 3128,Pl/pl_act_step,pl_act_status_step,99.8504,0x80260B38
-3288,DSPADPCM/dspadpcm,computeAdpcmCoefs,99.0547,0x80472390
-3296,menu/menu_item,menu_main_draw,99.9515,0x802A1714
-3312,menu/menu_placeinfo,lb_community_select_step,98.2669,0x8043A720
-3464,fn_80059550,strap_task,92.6744,0x800595E4
+3288,DSPADPCM/dspadpcm,computeAdpcmCoefs,99.1363,0x80472390
+3312,menu/menu_placeinfo,lb_community_select_step,98.5084,0x8043A720
+3464,fn_80059550,strap_task,93.8522,0x800595E4
 3532,ef/ef_particlemanager,Calc__Q34nw4r2ef15ParticleManagerFv,99.9434,0x800AC2F8
 3552,menu/menu_sysmsg,kbd_step__FlUsUsUs,99.6903,0x804535A4
 3704,Network/network_pat_control,layerReflectCallback,99.433,0x804247D0
