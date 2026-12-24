@@ -120,7 +120,7 @@ struct _AINPC_W {
     /* +0x1C8 */ u32 field_0x1C8;
     /* +0x1CC */ u8 field_0x1CC;
     /* +0x1CD */ u8 field_0x1CD;       /* set by `fn_802D41C8`, cleared by `fn_802D41D4` */
-    /* +0x1CE */ s8 field_0x1CE;       /* the attack selector `fn_802D41E0` latches */
+    /* +0x1CE */ u8 field_0x1CE;       /* the attack selector `fn_802D41E0` latches */
     /* +0x1CF */ u8 field_0x1CF;       /* set by `fn_802D4200` */
     /* +0x1D0 */ u8 field_0x1D0;       /* the step counter `fn_802D4200` clears */
     /* +0x1D1 */ u8 field_0x1D1;       /* 1 = `fn_802D4218`, 2 = `fn_802D4224` was called */

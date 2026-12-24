@@ -14,7 +14,6 @@
  *   the `u16` parameter before `work->chara[0]` is loaded.
  *   `EftJob`/`EftCharaWork` are this unit's view of `job->work_0x38`; the kind-0 functions view the same block as 32
  *   `MHchar*` slots and two `s16` counters.
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): fn_80116FCC_c1 (no direct call compiles against the owner header); fn_80117074_c1 (no direct call compiles against the owner header).
  */
 
 #include "ef/fn_80116FCC.h" /* fn_80116FCC (rule 2: the owner's header) */
@@ -58,16 +57,13 @@ typedef struct EftJob {
     /* +0x10 */ u8 unused_0x10[0x38 - 0x10];
     /* +0x38 */ EftCharaWork* work_0x38;
     /* +0x3C */ u8 unused_0x3C[0x40 - 0x3C];
-    /* +0x40 */ void (*callback_0x40)(struct EftJob* self);
+    /* +0x40 */ void (*callback_0x40)(struct _EFT* self); /* the `_EFT` release slot (`ef.h`'s `release_0x40`) */
 } EftJob;
-#define fn_80116FCC_c1 ((void (*)(EftJob*))fn_80116FCC)
-#define fn_80117074_c1 ((void (*)(EftJob*))fn_80117074)
 
 /* The callees and the shared pool. */
 
 extern MHchar* eft_res_model_get(void);                 /* takes a free eft_control slot, returns its chara */
-/* fn_80116FCC / fn_80117074 come from their owner's leaf headers (`_EFT*` parameter); the consumer stores them in a typed
- * callback field (`void (*)(EftJob*)`), so it reaches them through the `_c1` cast macros above. */
+/* fn_80116FCC / fn_80117074 come from their owner's leaf headers (`_EFT*` parameter): the job record is that `_EFT`. */
 extern BOOL res_eft_model_create__FP6MHcharUsUl(MHchar* chara, u16 model, u32 light);
 extern u16 ran_suu__Fl(long index);               /* pseudo-random u16 out of system_w[index] */
 extern u8 get_now_mapno__Fv(void);
@@ -94,18 +90,18 @@ void fn_8011722C(EftJob* self)
     s16 i;
 
     work = self->work_0x38;
-    self->callback_0x40 = fn_80116FCC_c1;
+    self->callback_0x40 = fn_80116FCC;
     work->count = 1;
     for (i = 0; i < work->count; i++) {
         work->chara[i] = eft_res_model_get();
         if (work->chara[i] == 0) {
-            fn_80117074_c1(self);
+            fn_80117074((struct _EFT*)self);
             return;
         }
     }
     if (!res_eft_model_create__FP6MHcharUsUl(work->chara[0],
                                              get_now_mapno__Fv() == 12 ? 24 : 23, 0)) {
-        fn_80117074_c1(self);
+        fn_80117074((struct _EFT*)self);
         return;
     }
     work->chara[0]->ready = 0;

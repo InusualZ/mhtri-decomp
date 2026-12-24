@@ -10,6 +10,7 @@
  * NAMES. `eft004_set`, `eft004_set_pl` and `eft004_set_pl2` are the runtime dump's own names; `mtx34_trans_get` and
  *   `mtx34_trans_add` are GUESSes from their bodies; the map has only `fn_` stems for the rest.
  *   GUESS (from its body and the note pane's caller): eft004_scaled_spawn
+ *   GUESS (from its body: the owner's effect key, stamped with key byte 2): eft004_owner_key_spawn
  *   GUESS (from what they hold and who reads them): `eft004_effect_ids`, `eft004_param_ids`, `eft004_rgb_keys_39`,
  *   `eft004_alpha_keys_39`, `eft004_joint_offset_x/y/z`; the callees `get_stg_eft_col_pos`, `se_eft004_req`,
  *   `se_eft004_demo_req`.
@@ -235,7 +236,7 @@ extern "C" void eft004_key_spawn(u8 type, nw4r::math::VEC3* pos, f32 scale, u32 
 }
 
 /* Spawns an effect the player owns from a vector, then stamps its key byte. */
-extern "C" void fn_8010072C(_PLW* owner, u8 type, nw4r::math::VEC3* pos, u32 param, f32 scale)
+extern "C" void eft004_owner_key_spawn(_PLW* owner, u8 type, nw4r::math::VEC3* pos, f32 scale, u32 param)
 {
     s32 params[3];
     Eft004* effect;

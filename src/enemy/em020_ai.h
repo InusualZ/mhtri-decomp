@@ -21,8 +21,9 @@ extern "C" {
 PatInterface* getInstance_(void) __attribute__((nothrow));
 /* 0x803768F8 - the lobby's "can leave the map" predicate (`lobby_w` +0x163/+0x16F/+0x0B0). */
 u32 lobby_net_busy_ck(void);
-/* 0x80377664 - the network big-data request entry (the `sendUserProfilePart(1, 0, 0)` wrapper). */
-s32 lobby_net_profile_part1_send(void);
+/* 0x80377664 - the network big-data request entry (the `sendUserProfilePart(1, 0, 0)` wrapper); every caller hands it
+ * the lobby world block, which it does not read. */
+s32 lobby_net_profile_part1_send(void* block /* untyped: caller-owned payload, the lobby world block it ignores */);
 /* 0x803754F4 - the "aim target found" predicate (`+0x836` bit 15). */
 u32 em020_aim_target_ck(struct _ENEMY_WORK* self);
 /* The out record `em020_hit_info_get` fills (the first 8 bytes of a `Q_QuestStat`).  size: 0x08 */

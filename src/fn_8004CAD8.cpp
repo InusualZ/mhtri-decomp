@@ -2356,9 +2356,9 @@ extern "C" u16 vec3_angle_xy(const VEC3* v)
 extern "C" f32 sqrt_f32(f32 x);
 
 /* 0x80050B48 (0x78): the 16-bit pitch of the vector. */
-u16 calcVecAngX(VEC3* v)
+u32 calcVecAngX(VEC3* v)
 {
-    return (s32)(0.5f + atan2f(-v->y, sqrt_f32(v->x * v->x + v->z * v->z)) * 65536.0f / 6.2831855f);
+    return (u16)(s32)(0.5f + atan2f(-v->y, sqrt_f32(v->x * v->x + v->z * v->z)) * 65536.0f / 6.2831855f);
 }
 
 /* 0x80050BC0 (0x80): the square root, warning on a negative input and answering 0 for one. */
@@ -2371,7 +2371,7 @@ extern "C" f32 sqrt_f32(f32 x)
 }
 
 /* 0x80050C40 (0x60): the 16-bit pitch of the direction from `from` toward `to`. */
-extern "C" u16 calcVecAngX2(VEC3* from, VEC3* to)
+extern "C" s32 calcVecAngX2(VEC3* from, VEC3* to)
 {
     VEC3 dir;
     dir = *to - *from;

@@ -72,9 +72,7 @@
  *  - `pl_act_walk`, `pl_act_weapon_thrust`: `fmuls` takes the motion frame first; the division spelling (playbook
  *    151) would pool its own constant instead of the band's `pl_float_0_5`/`pl_float_0_03125`.
  *  - `pl_carry_item_get` returns a halfword in retail (`clrlwi r0,r3,16` before every `0xFFFF` test) where
- *    `Pl/pl_act.h` declares `u32`: the call sites cast `(u16)` (request pl-act-step-3#2); `pl_mode8_free_ck` is
- *    called through `pl_mode8_free_ck_actor` because `unsplit/unknown.h` declares it `(void)` (request
- *    pl-act-step-3#1).
+ *    `Pl/pl_act.h` declares `u32`: the call sites cast `(u16)` (request pl-act-step-3#2).
  *  - flipcheck: the registry names this source spells resolve when the registry is exported.
  *  - flipcheck: the object emits no `.bss` (0x30 claimed), `.ctors` (0x4) or `.sdata` (0x28), one `.sbss` word
  *    (`pl_eft_func`; 0x8 claimed, the second word has no reader), and its own switch tables in `.data`; the own
@@ -145,7 +143,7 @@
  * SHAPES. The current and target pitch locals precede lean, keeping the two loads in r4 and r5 through the turn.
  * SHAPES. pl_scan_act_select places quest result 4 before 5 and 6 so that the action 2/6 pair precedes 3/7.
  * SHAPES. pl_scan_act_select declares its locals in the order regsim plan 1 gave (98.53 -> 98.58).
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: pl_facing_turn_set (u32 value with a (u16) cast regresses pl_act_knockback_enter 100 -> 98.06, a u16 value regresses pl_facing_turn_set 100 -> 83.57); pl_mode8_free_ck (no direct call compiles against the owner declaration (pl_act)); se_entry_request (the owner takes an _ENEMY_WORK* and returns SeEntry*, the Pl units pass a _PLW* and read _se_w*); pl_sharpness_add (direct call regresses pl_sharpness_add 98.99 -> 93.99); pl_armed_act_no_get (direct call regresses pl_motion_request_latch 100.00 -> 78.04).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: pl_facing_turn_set (u32 value with a (u16) cast regresses pl_act_knockback_enter 100 -> 98.06, a u16 value regresses pl_facing_turn_set 100 -> 83.57; retail materialises 0x8000 and masks it at the call, which every constant spelling folds away); se_entry_request (the owner takes an _ENEMY_WORK* and returns SeEntry*, the Pl units pass a _PLW* and read _se_w*); pl_sharpness_add (direct call regresses pl_sharpness_add 98.99 -> 93.99); pl_armed_act_no_get (direct call regresses pl_motion_request_latch 100.00 -> 78.04).
  */
 
 #include "types.h"
@@ -154,6 +152,7 @@
 #include "sound/se.h"
 #include "sound/fn_800D7F54.h"
 #include "unsplit/Pl.h"
+#include "hud/pl_frame_sync.h"
 #include "unsplit/unknown.h"
 #include "Network/network_pat_control.h"   /* isServerSelectState (owner header, rule 2) */
 #include "ef/fn_800CDB2C.h"
@@ -273,9 +272,6 @@
 /* `pl_facing_turn_set` as `pl_act_knockback_enter` calls it: retail narrows the turn to a halfword at the call
  * (`clrlwi`) while the definition masks its own word again. */
 #define pl_facing_turn_set_h ((void (*)(_PLW*, u16))pl_facing_turn_set)
-/* `pl_mode8_free_ck` as its owner `hud/pl_frame_sync.cpp` defines it, taking the actor: `unsplit/unknown.h` still
- * declares it `(void)` (request pl-act-step-3#1). */
-#define pl_mode8_free_ck_actor ((u32 (*)(_PLW*))pl_mode8_free_ck)
 
 /* pl_se_entry_request: `se_entry_request` (`sound/fn_800D7F54.h`) as the player calls it - the owner declares the
  * enemy-work signature; the same direct call through a cast. */
@@ -1969,7 +1965,7 @@ extern "C" void pl_act_flinch(_PLW* self, s32 variant) {
                     Pl_act_set_step_table(self, (u32)pl_flinch_steps_kind2, 0);
                     break;
                 case 8:
-                    if (pl_mode8_free_ck_actor(self) == 0) {
+                    if (pl_mode8_free_ck(self) == 0) {
                         Pl_act_set_step_table(self, (u32)pl_flinch_steps_kind8, 0);
                     }
                     break;
@@ -3049,7 +3045,7 @@ extern "C" void fn_8024A248(_PLW* self, s32 arg1) {
             Pl_act_set_step_table(self, (u32)lbl_805CAD74, 0);
             return;
         case 8:
-            if (pl_mode8_free_ck_actor(self) == 0) {
+            if (pl_mode8_free_ck(self) == 0) {
                 Pl_act_set_step_table(self, (u32)pl_flinch_steps_kind8_guard, 0);
                 return;
             }
@@ -6925,7 +6921,7 @@ extern "C" void pl_act_guard(_PLW* self) {
         if (self->field_0x18 == 1) {
             switch (self->field_0x002) {
             case 8:
-                if (pl_mode8_free_ck_actor(self) == 1) {
+                if (pl_mode8_free_ck(self) == 1) {
                     Pl_chr_set_attr_default(self, 0x3EC, 4, 0);
                 } else {
                     Pl_chr_set_attr_default(self, 0x400, 4, 0);
@@ -7181,7 +7177,7 @@ extern "C" void pl_act_dash(_PLW* self, s32 variant) {
                 run.z = pl_frame_window_5;
                 break;
             case 8:
-                if (pl_mode8_free_ck_actor(self) == 1) {
+                if (pl_mode8_free_ck(self) == 1) {
                     run.z = pl_frame_window_3;
                 }
                 break;
@@ -8761,7 +8757,7 @@ extern "C" void pl_act_side_step(_PLW* self, s32 right) {
         self->act_step_0x05++;
         Pl_act_set_motion(self, 0, 0, 1);
         if (self->field_0x18 == 1) {
-            if (self->field_0x002 == 8 && pl_mode8_free_ck_actor(self) == 0) {
+            if (self->field_0x002 == 8 && pl_mode8_free_ck(self) == 0) {
                 Pl_chr_set_attr_default(self, 0x4B2, 0, 0);
             } else {
                 Pl_chr_set_attr_default(self, 0x4B1, 0, 0);

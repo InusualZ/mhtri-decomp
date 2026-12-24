@@ -2685,7 +2685,7 @@ void lb_box_menu_close(LbBoxWork* self)
     }
     if (lobby_w.param_0x12D != 0) {
         lobby_w.param_0x12D = 0;
-        ((s32 (*)(u8*))lobby_net_profile_part1_send)(lobby_world_block);
+        lobby_net_profile_part1_send(lobby_world_block);
     }
 }
 

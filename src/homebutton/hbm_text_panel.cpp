@@ -5257,7 +5257,7 @@ void hbmPanelUpdateButtonRepeat(HbmTextPanel* self, s32 pressed, s32 held)
 
 /* 0x8054DDD8 (0x284): Handles the pointer and the buttons for the widget's panes: the direction buttons page or move
  * through the candidates, a held trigger drags the selection, a press in the text box moves the cursor. */
-s32 hbmKbWidgetInput(HbmPanelView* self, u32 unused1, u32 unused2, u32 trigger, u32 held, f32 x, f32 y)
+s32 hbmKbWidgetInput(HbmPanelView* self, u32 unused1, u32 unused2, u32 trigger, u32 held, u32 repeat, f32 x, f32 y)
 {
     u32 pressed;
     s32 hit = ((HbmPaneManager*)&self->anim)->HbmPaneManager::updateComponents();
@@ -5966,8 +5966,8 @@ extern "C" void fn_8054F72C(HkbWidget* self) {
 }
 
 /* Adjustor thunk: base #7 -> hbmKbWidgetInput. */
-extern "C" s32 fn_8054F734(HkbWidget* self, u32 unused1, u32 unused2, u32 trigger, u32 held, f32 x, f32 y) {
-    return hbmKbWidgetInput((HbmPanelView*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_1A04)), unused1, unused2, trigger, held, x, y);
+extern "C" s32 fn_8054F734(HkbWidget* self, u32 unused1, u32 unused2, u32 trigger, u32 held, u32 repeat, f32 x, f32 y) {
+    return hbmKbWidgetInput((HbmPanelView*)((u8*)self - HKB_OFFSET_OF(HkbWidget, vtable_1A04)), unused1, unused2, trigger, held, repeat, x, y);
 }
 
 /* Adjustor thunk: base #7 -> fn_8054E05C. */

@@ -4310,7 +4310,7 @@ void lobby_net_place_recv(_PLW* plw, const LbNetPlacePacket* packet)
 }
 
 /* 0x80377664 (0x10): sends profile part 1 (the whole profile). */
-s32 lobby_net_profile_part1_send(void)
+s32 lobby_net_profile_part1_send(void* block /* untyped: caller-owned payload, the lobby world block it ignores */)
 {
     return sendUserProfilePart(1, NULL, 0);
 }

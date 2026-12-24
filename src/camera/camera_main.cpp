@@ -52,7 +52,6 @@
  *   camera_aim_update reads the scope pick through a signed-byte view of camera_aim_scope_get; camera_follow_snap
  *   copies the range's look-at offset through an inline helper whose local takes the last stack slot.
  * FLAGS. `camera_follow_shake_update` takes a scoped `#pragma optimization_level 4` (same size, matches).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): calcVecAngX_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #include "types.h"
@@ -673,12 +672,6 @@ void camera_quake_update(LightWork* self, u8 index);
 #include "enemy/em_area_ck.h"
 #include "hud/cockpit.h"
 
-/* Call view (the `_c1` convention): `calcVecAngX`, whose owner declares a `u16` return while the pitch is read as
- * the raw word (a direct call costs `clrlwi` in seven functions; `em001_prog.cpp`/`em016_prog.cpp` keep their own
- * `u16` declarations, so the owner header stays). */
-
-#define calcVecAngX_c1 ((u32 (*)(nw4r::math::VEC3*))calcVecAngX)
-
 /* The unit's own tables (`.data`, `.sdata`, `.bss`): declared until the source emits them (RESIDUALS). */
 extern CamRange camera_range_land[6];
 extern CamRange camera_range_dive[2];
@@ -1011,7 +1004,7 @@ extern "C" void camera_follow_update(CamWork* work)
                 }
             }
             if (player->kind_0x09 == 3) {
-                u32 pitch = calcVecAngX_c1(&diff);
+                u32 pitch = calcVecAngX(&diff);
 
                 work->follow.pitch = pitch;
                 work->follow.pitch_goal = pitch;
@@ -1517,7 +1510,7 @@ static inline void camera_follow_push_out(CamFollow* cam, _PLW* player, nw4r::ma
                 u32 pitch;
 
                 rel->y += cam->range_rec->target_offset.y;
-                pitch = calcVecAngX(rel);
+                pitch = (u16)calcVecAngX(rel);
                 cam->pitch_goal = pitch;
                 if ((s16)pitch > 0x3E94) {
                     cam->pitch_goal = 0x3E94;
@@ -4641,7 +4634,7 @@ extern "C" void camera_view_angles_update(CamWork* work)
     target = *(&get_camera_target_pos());
     work->view_yaw = calcVecAng2(&pos, &target);
     dir = *(&(target - pos));
-    work->view_pitch = calcVecAngX_c1(&dir);
+    work->view_pitch = calcVecAngX(&dir);
 }
 
 /* Whether the follow camera may take the player's input: no event, demo, area camera, kill cut, dodge or

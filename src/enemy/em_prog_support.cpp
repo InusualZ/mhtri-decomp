@@ -40,6 +40,9 @@
  *   `lines - 1` so the subtraction follows the store. The decrement uses `(s8)(u8)` in its test.
  * FLAGS. `note_page_draw` takes a scoped `#pragma optimization_level 4` and switches on the plain `u8` fields: only level
  *   4 lowers the 0..1 / 0..2 case ranges to `cmplwi` with the other cases `cmpwi` (idea 108).
+ * RESIDUALS (function-pointer-cast macros kept, each measured): net_post_entry_c1: the mangling (`UcPcUlUc`) fixes a u8
+ *   parameter but retail loads the argument lbz+extsb, a signed-byte view; every argument spelling drops the extsb
+ *   (net_entry_post -2.44).
  */
 
 #include "types.h"
@@ -1678,8 +1681,8 @@ extern "C" u32 note_pane_motion_frame_ck(NoteWork* self, u32 a, f32 frame, f32 r
     return mhchar_frame_check(&self->model, (u16)a, 0);
 }
 
-/* 0x80385C80 (0x10): the mode-1 twin of `note_pane_motion_frame_ck`. */
-extern "C" u32 note_pane_motion_frame_pass_ck(NoteWork* self, u32 a) {
+/* 0x80385C80 (0x10): the mode-1 twin of `note_pane_motion_frame_ck` (the frame pair passes through in f1/f2). */
+extern "C" u32 note_pane_motion_frame_pass_ck(NoteWork* self, u32 a, f32 frame, f32 range) {
     return mhchar_frame_check(&self->model, (u16)a, 1);
 }
 

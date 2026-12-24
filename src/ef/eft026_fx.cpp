@@ -27,7 +27,6 @@
  *   state 3; the camera position is a `const VEC3&` bound after `fn_80119818`, with `cam` declared after it; the
  *   `== 8` scale test is `(s32)` (retail `cmpwi`).
  *   `eft026_durations` is `s32[]`: the eft026 timer tests compile to retail's signed `cmpw` only with the signed view.
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): fn_80192410_c1 (no direct call compiles against the owner header).
  */
 
 #include "ef/eft_res_spawn_gate_ck.h" /* eft_res_spawn_gate_ck (rule 2: the owner's header) */
@@ -53,8 +52,6 @@
 #include "Runtime.PPCEABI.H/memset.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "ef/fn_801173AC_types.h"
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define fn_80192410_c1 ((u32 (*)(struct _ENEMY_WORK*))fn_80192410)
 
 /* ---------------------------------------------------------------------------------------------------
  * the per-family work views
@@ -872,7 +869,7 @@ extern "C" void fn_80118FF0(_EFT* self)
             return;
         }
     }
-    if (fn_80192410_c1((struct _ENEMY_WORK*)em) == 1 && self->field_0x06 == 0) {
+    if (fn_80192410((struct _ENEMY_WORK*)em) == 1 && self->field_0x06 == 0) {
         self->timer_0x0C = 0x1e;
         self->field_0x06 = 1;
     }

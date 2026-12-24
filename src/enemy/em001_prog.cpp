@@ -457,7 +457,6 @@ u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);
 void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* out);
-u16 calcVecAngX(nw4r::math::VEC3* v);
 s32 calcVecAng2(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
 f32 calcDistanceSqXZ(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
 void rotVecY(nw4r::math::VEC3* v, u32 angle);
@@ -4854,7 +4853,7 @@ void em001_alt_effect_update(struct _ENEMY_WORK* self) {
     u32 kind;
 
     if (em_alt_mode_ck(self) == 1) {
-        angle = calcVecAngX(&self->vec_0x76C);
+        angle = (u16)calcVecAngX(&self->vec_0x76C);
         if ((u16)(angle + 0x8000) > 0x671B) {
             motion = em_get_mot_no(self);
             if ((u32)(motion - 0x17) > 2U && (s32)motion != 0x33 && (s32)motion != 0x40 && (s32)motion != 0x72 &&
@@ -5840,7 +5839,7 @@ void Em001UserData::CalcAnmItemEx(nw4r::g3d::ChrAnmResult* pResult, nw4r::g3d::R
         case 33:
             cpSetRotMatrix((_CP_VECTOR*)&work->rot_0x328.field_0x330, &mtx);
             nw4r::math::MTX34ToMTX33(&rot, &mtx);
-            anm_chr_result_rot_mul(pResult, (MTX34*)&rot);
+            anm_chr_result_rot_mul(pResult, &rot);
             break;
         case 18:
             anm_chr_result_trans_set((ResAnmChrObj*)pResult, &work->rot_0x328.field_0x33C);

@@ -2117,7 +2117,7 @@ void em019_act7_magma_dig(_ENEMY_WORK* self, u8 kind)
                 em_hit_window_clear(self, 0);
         }
         if (em_frame_check(self, 3, 0.0f, 10.0f) == 1)
-            em_turn_to_target(self, EM019_DEG2ANG(18.0f * get_em_base_scale(self)));
+            em_turn_to_target(self, (s32)(0.5f + 65536.0f * (18.0f * get_em_base_scale(self)) / 360.0f));
         if (em_mot_end_ck(self) == 1)
             em_action_finish_stand(self);
         break;

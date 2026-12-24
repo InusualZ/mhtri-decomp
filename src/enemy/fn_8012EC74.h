@@ -81,9 +81,8 @@ u32 em_break_state_ck(struct _ENEMY_WORK* self);
  * 16-bit angle back. */
 u16 em_angle_approach(u16 a, u16 b, u16 c);
 
-/* 0x80130350 - r3 `self` and r4 (the `VEC3*` the caller builds); the body writes through r4 only, so no caller
- * reads a return value. */
-void em_move_vec_set(struct _ENEMY_WORK* self, void* vec);
+/* 0x80130350 - sets the move vector from `vec`, taken by value (r4 points at the caller's copy). */
+void em_move_vec_set(struct _ENEMY_WORK* self, Vec vec);
 /* 0x8013072C - r3 (`self`), r4 (narrowed with `clrlwi r4,r4,24`) and r5; the action-mode/latch setter
  * the enemy program functions call.  Names of the two scalars are this unit's call sites' (2/0 and
  * 0/0); the body compares r4 against `self->+0x43B`. */

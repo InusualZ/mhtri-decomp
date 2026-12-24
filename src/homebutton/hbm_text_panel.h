@@ -64,8 +64,8 @@ void hbmKbWidgetCalc(void* self);
 /* untyped: opaque band object, typed by the callers' views */
 void hbmKbWidgetUpdate(void* self);
 
-/* untyped: opaque band object, typed by the callers' views */
-void hbmKbWidgetInput(void* self);
+/* 0x8054DDD8 - the keyboard widget's input: the channel, three button masks, the repeat mask and the pointer. */
+s32 hbmKbWidgetInput(HbmPanelView* self, u32 unused1, u32 unused2, u32 trigger, u32 held, u32 repeat, f32 x, f32 y);
 
 /* untyped: opaque band object, typed by the callers' views */
 void fn_8054E05C(void* panel, struct HkbManager* manager);

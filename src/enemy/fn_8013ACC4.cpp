@@ -892,10 +892,13 @@ extern "C" void fn_8013BDC8(EmSaveRec* dst, EmSaveRec* src) {
 /* advance the cursor by the record's own length.                                                      */
 /* ----------------------------------------------------------------------------------------------- */
 
-extern "C" void fn_8013BDE4(u8** in, u32 id, s16* out) {
+extern "C" s16 fn_8013BDE4(u8** in, u32 id, s16* out) {
     s16 n = fn_80140778(*in, (u8)id, 0);
+    s16 len;
 
     *out += n;
     *in += n;
-    *out += (s16)((u8)fn_80140768(*in) + 1);
+    len = (s16)((u8)fn_80140768(*in) + 1);
+    *out += len;
+    return len;
 }

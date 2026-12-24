@@ -13,7 +13,7 @@
  *   `kakou_data` and `deco_sei_tbl_ptr` are the map's names (make, upgrade and decoration recipe tables), and
  *   `lb_screen15_step` was named by the hub pass.  GUESS (from each body and its callers): every `lb_smith_*` function,
  *   `lb_smith_menu_tmpls` and every `LbSmith*` type; the foreign callees this unit named are in the name registry.
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: lobby_net_profile_part1_send (no direct call compiles against the owner declaration (lb_npc)); lb_equip_cell_draw (no direct call compiles against the owner declaration (lb_pane_ui)); lb_equip_page_draw (direct call regresses lb_eqshop_goods_screen_draw 98.03 -> 97.71).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: lb_equip_page_draw (the header's u8 mode lifts lb_smith_deco/attach/detach/kakou_draw but costs lb_smith_make_draw 100 -> 98.97, a clrlwi of the branch-joined mode at both calls (a u8 or bool local, 99.46/98.97, and a ternary do not remove it); an s32/u32 parameter regresses lb_equip_page_draw 95.87 and lb_eqshop_goods_screen_draw, bool five lb_smith_* functions).
  * RESIDUALS. Register colouring or instruction scheduling only, unless noted:
  *  - `lb_smith_make_page_build`, `lb_smith_detach_list_build`: the loop's saved registers (the declaration orders are the best a hill climb found);
  *  - `lb_smith_deco_draw`, `lb_smith_attach_draw`, `lb_smith_detach_draw`, `lb_smith_kakou_draw`: retail computes the
@@ -42,7 +42,6 @@
  * SHAPES. `lb_smith_kakou_step` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. lb_smith_make_step declares its locals in the order regsim plan 1 gave (99.98 -> 100).
  * SHAPES. `lb_smith_kakou_open` picks its list slot with an if/else assignment of the `u8` (a `?:` narrows through r0).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lobby_net_profile_part1_send_c1 (no direct call compiles against the owner header); lb_equip_cell_draw_c1 (no direct call compiles against the owner header); lb_equip_page_draw_c1 (direct call regresses 1 function(s), first lb_smith_make_draw 100.00 -> 98.97); menu_text_block_center_x (direct call regresses 1 function(s), first lb_smith_attach_goods_draw 100.00 -> 99.25).
  */
 #include "types.h"
 
@@ -286,10 +285,7 @@ LbSmithRecipe* deco_sei_tbl_ptr;
 
 #pragma peephole off
 
-/* Call views (the `_c1` convention): retail passes the user data to the profile send, whose owner declares no
- * parameter. */
-#define lobby_net_profile_part1_send_c1 ((s32 (*)(u8*))lobby_net_profile_part1_send)
-#define lb_equip_cell_draw_c1 ((void (*)(u16, _EQUIP*, u8))lb_equip_cell_draw)
+/* `lb_equip_page_draw` with an `s32` mode, as `lb_smith_make_draw` passes its branch-joined mode (RESIDUALS). */
 #define lb_equip_page_draw_c1 ((void (*)(struct LbScrollWork*, s32))lb_equip_page_draw)
 
 extern "C" {
@@ -351,7 +347,7 @@ void lb_smith_close(void)
     userdata_pl_look_apply(self->plw_0x204, lobby_world_block);
     if (lobby_w.param_0x12D != 0) {
         lobby_w.param_0x12D = 0;
-        lobby_net_profile_part1_send_c1(lobby_world_block);
+        lobby_net_profile_part1_send(lobby_world_block);
     }
     lb_panel_close();
 }
@@ -2437,7 +2433,7 @@ void lb_smith_make_goods_draw(LbSmithWork* self, s32 active)
                 picked = 1;
                 lb_row_init(&row, self->goods_0x264[self->cursor_0x00C].kind_0x00,
                             self->goods_0x264[self->cursor_0x00C].item_0x04);
-                lb_equip_cell_draw_c1(0x18FE, &row, 1);
+                lb_equip_cell_draw(0x18FE, &row, 1);
             } else {
                 picked = 0;
             }
@@ -3028,7 +3024,7 @@ void lb_smith_kakou_rows_draw(LbSmithWork* self, s32 active)
     for (i = 0; i < 4; i++) {
         if (i == self->kakou_cursor_0x128) {
             picked = 1;
-            lb_equip_cell_draw_c1(0x19FC, &self->kakou_rows_0x20C[i], 1);
+            lb_equip_cell_draw(0x19FC, &self->kakou_rows_0x20C[i], 1);
         } else {
             picked = 0;
         }
@@ -3064,7 +3060,7 @@ void lb_smith_kakou_info_draw(LbSmithWork* self, bool active, u8 gun)
         draw_sprite_idx(0x1A14, &base);
     }
     equip_record_copy(&box, &SMITH_USER->box_0x0E00[self->pane_0x3A4.box_0x01E]);
-    lb_equip_cell_draw_c1(0x19FC, self->kakou_rows_0x20C, 1);
+    lb_equip_cell_draw(0x19FC, self->kakou_rows_0x20C, 1);
     color = GetMenuFontColor(self->kakou_flags_0x24C[0] == 0, 1, active, 0);
     get_lsp_data(0x1A13, &base);
     draw_sprite_ary(frame, &base);

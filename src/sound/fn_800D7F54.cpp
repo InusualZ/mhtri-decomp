@@ -8,7 +8,6 @@
  *
  * NAMES. GUESS (from each body and its callers): se_entry_request
  * FLAGS. `se_slot_kind_dispatch` takes a scoped `#pragma optimization_level 4` (same size, row matches).
- * RESIDUALS (call-shape casts). remaining cast fn_800E8444_c1 (retail calls it without its key argument; no direct call compiles).
  * SHAPES. The 8-byte SndVoiceMix at sp+0x10 moves the two IDs to sp+0x18 in the retail 0xF0 frame.
  *   Keeping the volume product separate puts scale in the second fmuls operand.
  * RESIDUALS. se_slot_kind_dispatch: dump 03 builds `cmpi 3; blt; cmpi 4; ble` for the 3..4 arms and no `subi; cmplwi` range test;
@@ -90,7 +89,6 @@
  * SHAPES. `se_slot_level_calc` keeps `i` in an `s32` and `mode` in a `u8` (mode takes 0..3).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: se_slot_level_calc: hoisted
  *   `volumes`, `index`, `volume`.
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): fn_800E8444_c1 (no direct call compiles against the owner header).
  * RESIDUALS. se_entry_request: for a null `enemy` retail's `kind == 8` test branches straight to case 8's body, ours
  *   falls into the switch (one `beq` target; the jump has no goto-free spelling here).  Registers colour as retail.
  */
@@ -121,8 +119,7 @@
 #include "Pl/fn_802693C4.h"
 #include "lobby/lobby_w.h"
 #include "lobby/lb_npc_func.h"
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define fn_800E8444_c1 ((s32 (*)(void))fn_800E8444)
+#include "hud/pl_frame_sync.h"
 /* One of the 32 sound-slot records the SE work object carries at +0x3C. `fn_800D8E58` walks them
  * looking for a clear `in_use` byte and `se_slot_req_pos` fills one in; the offsets below are read off that
  * pair and off `se_req_pos_ps`. Fields whose meaning is not established yet keep their offset as a name.
@@ -2028,7 +2025,6 @@ extern "C" void se_slot_kind_dispatch(SeSlot* slot);
 extern "C" s32 pl_root_lock_ck(void);
 extern "C" u8* fn_800D8DDC(u8* base);
 extern "C" s32 fn_800F1398(_ENEMY_WORK* enemy, s32 index);
-extern "C" u32 pl_mode8_free_ck(PlWorkView* plw);
 extern "C" u8* lbl_80597668[];
 extern "C" u8* lbl_805975D8[];
 extern "C" u8 lbl_8059768C[];
@@ -2383,7 +2379,7 @@ extern "C" void se_hit_bank_req(_ENEMY_WORK* enemy, PlWorkView* plw, SeReqParamV
         s32 kind = plw->field_0x002;
         if (kind == 8) {
             u8** pair = (u8**)lbl_80597668[kind];
-            if (pl_mode8_free_ck(plw) == 1) {
+            if (pl_mode8_free_ck((_PLW*)plw) == 1) {
                 table = (u8(*)[2])pair[0];
             } else {
                 table = (u8(*)[2])pair[1];
@@ -2421,7 +2417,7 @@ extern "C" void se_hit_bank_req(_ENEMY_WORK* enemy, PlWorkView* plw, SeReqParamV
         s32 kind = plw->field_0x002;
         if (kind == 8) {
             u8** pair = (u8**)lbl_805975D8[kind];
-            if (pl_mode8_free_ck(plw) == 1) {
+            if (pl_mode8_free_ck((_PLW*)plw) == 1) {
                 table = (u8(*)[2])pair[0];
             } else {
                 table = (u8(*)[2])pair[1];
@@ -3344,7 +3340,7 @@ extern "C" void fn_800D87B8(SeSlot* slot) {
             slot->state = 7;
         } else {
             if (slot->field_0x4A != 0) {
-                fn_800E83CC(slot->field_0x3C, (s16)(fn_800E8444_c1() + slot->field_0x4C));
+                fn_800E83CC(slot->field_0x3C, (s16)(fn_800E8444(slot->field_0x3C) + slot->field_0x4C));
             }
             fn_800E8354(slot->field_0x3C, (s16)(lbl_807963E4 * slot->field_0x1C));
             slot->state = 4;
@@ -3357,7 +3353,7 @@ extern "C" void fn_800D87B8(SeSlot* slot) {
             slot->field_0x40 = (s32)fn_800E8150(handle, slot->field_0x30, (u32)((nw4r::math::VEC3*)&slot->field_0x10), 1);
             if (slot->field_0x40 != 0) {
                 if (slot->field_0x4A != 0) {
-                    fn_800E83CC(slot->field_0x40, (s16)(fn_800E8444_c1() + slot->field_0x4C));
+                    fn_800E83CC(slot->field_0x40, (s16)(fn_800E8444(slot->field_0x40) + slot->field_0x4C));
                 }
                 fn_800E8354(slot->field_0x40, (s16)(lbl_807963E4 * slot->field_0x20));
                 if (slot->field_0x4F == 129) {
@@ -3422,7 +3418,7 @@ extern "C" void fn_800D8AB0(SeSlot* slot) {
             slot->state = 7;
         } else {
             if (slot->field_0x4A != 0) {
-                fn_800E83CC(slot->field_0x3C, (s16)(fn_800E8444_c1() + slot->field_0x4C));
+                fn_800E83CC(slot->field_0x3C, (s16)(fn_800E8444(slot->field_0x3C) + slot->field_0x4C));
             }
             fn_800E8354(slot->field_0x3C, (s16)(lbl_807963E4 * slot->field_0x1C));
             if (slot->field_0x4F == 129) {
@@ -3435,7 +3431,7 @@ extern "C" void fn_800D8AB0(SeSlot* slot) {
             slot->field_0x40 = (s32)fn_800E8150(handle, slot->field_0x30, (u32)((nw4r::math::VEC3*)&slot->field_0x10), 1);
             if (slot->field_0x40 != 0) {
                 if (slot->field_0x4A != 0) {
-                    fn_800E83CC(slot->field_0x40, (s16)(fn_800E8444_c1() + slot->field_0x4C));
+                    fn_800E83CC(slot->field_0x40, (s16)(fn_800E8444(slot->field_0x40) + slot->field_0x4C));
                 }
                 fn_800E8354(slot->field_0x40, (s16)(lbl_807963E4 * slot->field_0x20));
                 if (slot->field_0x4F == 129) {

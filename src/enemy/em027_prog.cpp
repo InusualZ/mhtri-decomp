@@ -33,6 +33,8 @@
  *   (in `em027_mini_step`) are called through `_c1` views whose argument order and widths give retail's code.
  *   The sound programs are defined after `em027_act11_se_play` (declared `extern` above) so the dispatchers load each table by name and the
  *   switch tables keep their places around them; the unreferenced records are `__declspec(export)`.
+ * RESIDUALS (function-pointer-cast macros kept, each measured): ran_suu_c1: the call sites read the full return
+ *   register where the owner declares u16; a value cast regresses em027_mini_step -2.91.
  */
 
 #include "types.h"

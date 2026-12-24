@@ -86,8 +86,8 @@
  *   where retail addresses `ainpc_w@l` and through a local pointer elsewhere.  Unifying the views removes the namespace.
  *  - A callee whose retail caller passes a wider or narrower type than its declaration is called through a `_c1`/`_u16`
  *    cast view (`quest_move_state_get`, `em_roster_area_use_take`,
- *    `AINPC_SELECTOR_SET`, `fn_802D89D4`); one whose retail caller loads the float argument earlier is called
- *    with the float moved forward (`eft004_key_spawn`, `AINPC_FX_SPAWN`, playbook 178), and the view header spells
+ *    `fn_802D41E0`, `fn_802D89D4`); one whose retail caller loads the float argument earlier is called
+ *    with the float moved forward (`eft004_key_spawn`, `eft004_owner_key_spawn`, playbook 178), and the view header spells
  *    `coll_wall_slide`, `vec3_move_damp`, `mhchar_motion_set` and `hit_data_apply` in their owners' parameter order.
  *  - Retail's signed `cmpwi` on a `u8` field or `u8` argument is a `switch` (the promoted operand,
  *    playbook 209), its case bodies in retail's layout order; a run of identical
@@ -108,7 +108,6 @@
  * SHAPES. fn_802D1AFC keeps `fn_802D89D4`'s result in a `u16 motion` local before the second `fn_802D40EC` call (retail moves it through r0).
  * SHAPES. fn_802D2F7C forms the motion row as `entry = (MotionEntry*)lbl_805D3AD8; entry += row;` (base first, then the scaled add).
  * SHAPES. ai_npc_item_stock_get declares `i` first after `self` (regsim's plan order; row matches).
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: fn_8010072C (no direct call compiles against the owner declaration (link)); fn_802D41E0 (direct call regresses fn_802D41E0 100.00 -> 86.88).
  */
 
 #pragma optimization_level 4
@@ -141,6 +140,7 @@ extern "C" void ai_npc_wait_arm_alt(LightArm* self);
 /* functions                                                                                         */
 /* ------------------------------------------------------------------------------------------------ */
 #include "mh3_pad.h" /* the owner header (rule 2) */
+#include "ef/eft004_fx.h"       /* eft004_owner_key_spawn */
 #include "pl.h"                /* `_PLW` - the record's +0x650/+0x652 the motion switch reads */
 #include "Pl/fn_8027D684.h"    /* `fn_8027D76C` (rule 2: the owner's header) */
 #include "Pl/fn_8028F66C.h"    /* `VEC3::operator=`, `__ct__8LandDataFv`, `pl_ground_check_all_layers` */
@@ -253,9 +253,6 @@ void fn_802D3210(struct _AINPC_W* self, u32* out);
 
 /* Callees whose owner is a registered unit but whose header does not declare them yet: each spelling
  * is that owner's own declaration. */
-void fn_8010072C(struct _PLW* owner, u8 type, nw4r::math::VEC3* pos, u32 param, f32 scale);
-/* `fn_8010072C` with its scale fourth: retail loads f1 before r6. */
-#define AINPC_FX_SPAWN ((void (*)(struct _PLW*, u8, nw4r::math::VEC3*, f32, u32))fn_8010072C)
 u32 fn_8027DCE0(struct _PLW* self, u8 arg1);
 s32 pl_ground_check_all_layers(struct _PLW* self, nw4r::math::VEC3* pos, LandData* land, f32* out, u32 kind);
 void fn_80114CC8(void* actor, u8 key);
@@ -2229,7 +2226,7 @@ extern "C" void ai_npc_step83_arm(struct _AINPC_W* self)
         rotVecY(&vec, self->field_0x194);
         vec += self->vec_0x178;
         vec.y = self->field_0x19C;
-        AINPC_FX_SPAWN((struct _PLW*)self, 42, &vec, lbl_8079A678, 0);
+        eft004_owner_key_spawn((struct _PLW*)self, 42, &vec, lbl_8079A678, 0);
         self->field_0x1AC = lbl_80792598[(s16)fn_802D66B8(self)];
         self->sub_step = 0;
         break;
@@ -2302,7 +2299,7 @@ extern "C" void ai_npc_step85_arm(struct _AINPC_W* self)
             rotVecY(&vec, self->field_0x194);
             vec += self->vec_0x178;
             if (fn_8027DCE0(self->plw_0x16C, 0) == 1) {
-                AINPC_FX_SPAWN((struct _PLW*)self, 42, &vec, lbl_8079A678, 0);
+                eft004_owner_key_spawn((struct _PLW*)self, 42, &vec, lbl_8079A678, 0);
             }
         }
         break;
@@ -2347,7 +2344,7 @@ extern "C" void ai_npc_step86_arm(struct _AINPC_W* self, u8 flag)
         fn_802D2B88(self, 2);
         rotVecY(&vec, self->field_0x194);
         vec += self->vec_0x178;
-        AINPC_FX_SPAWN((struct _PLW*)self, 42, &vec, lbl_8079A678, 0);
+        eft004_owner_key_spawn((struct _PLW*)self, 42, &vec, lbl_8079A678, 0);
         break;
     case 1: {
         s32 frames = self->field_0x1AC - 1;
@@ -9875,7 +9872,6 @@ s32 fn_802D32B4(struct _AINPC_W* self, u16* row)
 #pragma opt_common_subs reset
 
 /* `fn_802D41E0` with an unsigned selector: retail passes the row's byte unextended. */
-#define AINPC_SELECTOR_SET ((void (*)(struct _AINPC_W*, u8, s32))fn_802D41E0)
 
 /* 0x802D3398 - the same for the four-byte rows the dispatchers use. */
 #pragma opt_common_subs off
@@ -9899,7 +9895,7 @@ s32 fn_802D3398(struct _AINPC_W* self, u16* row)
     for (; *row != 0xFFFF; row += 2) {
         walked += *row;
         if (roll < walked) {
-            AINPC_SELECTOR_SET(self, row[1], 1);
+            fn_802D41E0(self, row[1], 1);
             return 1;
         }
     }
@@ -10436,7 +10432,7 @@ void fn_802D41D4(struct _AINPC_W* self)
 }
 
 /* 0x802D41E0 - latches the attack selector; `reset` clears the two follow-up bytes. */
-void fn_802D41E0(struct _AINPC_W* self, s8 selector, s32 reset)
+void fn_802D41E0(struct _AINPC_W* self, u8 selector, s32 reset)
 {
     self->field_0x1CE = selector;
     if ((u8)reset == 1) {

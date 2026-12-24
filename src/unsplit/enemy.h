@@ -131,7 +131,7 @@ s32 fn_80137C9C(struct _ENEMY_WORK* work, void* arg1);
 void fn_80137DD0(struct _ENEMY_WORK* work);
 s32 em_motion_slot_angle_avg(struct _ENEMY_WORK* work, s32 arg1);
 void em_turn_away_step(struct _ENEMY_WORK* work, s32 a, s32 b);
-void fn_8013BDE4(u8 **in, u32 id, s16 *out);
+s16 fn_8013BDE4(u8 **in, u32 id, s16 *out);
 f32 get_em_chg_scale__FP11_ENEMY_WORK(struct _ENEMY_WORK* work);
 f32 get_em_scale__FP11_ENEMY_WORK(struct _ENEMY_WORK* work);
 void get_joint_wpos_em__FP11_ENEMY_WORKUlPQ34nw4r4math4VEC3(struct _ENEMY_WORK* work, u32 joint, Vec3* out);

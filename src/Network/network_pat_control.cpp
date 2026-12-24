@@ -6185,10 +6185,10 @@ void NetCtrlWk::raiseSecondRequestFlag(void)
 /*
  * Queue command 3 (list refresh) and clear the caller's result byte.
  */
-void NetCtrlWk::requestListRefresh(s8* result)
+s32 NetCtrlWk::requestListRefresh(s8* result)
 {
     *result = 0;
-    queueNetCommand(3, result, 0, 0, NULL);
+    return queueNetCommand(3, result, 0, 0, NULL);
 }
 
 /*
@@ -6282,10 +6282,10 @@ void NetCtrlWk::requestCommand0E(s8* result, s32 value)
 /*
  * Queue command 0xF with one argument.
  */
-void NetCtrlWk::requestCommand0F(s8* result, s32 value)
+s32 NetCtrlWk::requestCommand0F(s8* result, s32 value)
 {
     *result = 0;
-    queueNetCommand(0xF, result, 0, 1, &value);
+    return queueNetCommand(0xF, result, 0, 1, &value);
 }
 
 /*

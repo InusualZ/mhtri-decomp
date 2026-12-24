@@ -12,7 +12,7 @@ extern "C" {
 
 /* 0x8013BDE4 - consume one `id` record at `*in`, add its value to `*out` and advance the cursor by the
  * record's own length. */
-void fn_8013BDE4(u8** in, u32 id, s16* out);
+s16 fn_8013BDE4(u8** in, u32 id, s16* out);
 
 /* 0x8013ACC4 - runs the enemy's user-data command program (caller: enemy/fn_80138074.cpp); `EmWork` is the owner's
  * view of the enemy work block. */

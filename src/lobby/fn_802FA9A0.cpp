@@ -511,7 +511,7 @@ void lb_progress_unlock(s32 id) {
         break;
     case 0xA2:
         userdata_online_first_set();
-        ((s32 (*)(LbBlockView*))lobby_net_profile_part1_send)(lobby_world_block);
+        lobby_net_profile_part1_send(lobby_world_block);
         break;
     case 0x3D:
         memset(lobby_world_block->kitchen_pairs_0x525C, 0, 0x14);

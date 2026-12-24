@@ -2036,7 +2036,7 @@ void lb_eqshop_close(void)
     userdata_pl_look_apply(self->plw_0x12C, lobby_world_block);
     if (lobby_w.param_0x12D != 0) {
         lobby_w.param_0x12D = 0;
-        ((s32 (*)(LbEftFlagBlock*))lobby_net_profile_part1_send)(lobby_world_block);
+        lobby_net_profile_part1_send(lobby_world_block);
     }
     lb_panel_close();
 }
@@ -3079,7 +3079,7 @@ void lb_eqshop_goods_draw(LbEquipShopWork* self)
         lb_row_init(&row, self->goods_0x134[i].kind_0x01, self->goods_0x134[i].id_0x02);
         if (i == self->cursor_0x0EC) {
             sel = 1;
-            ((void (*)(u16, _EQUIP*, u8))lb_equip_cell_draw)(0x18FE, &row, 5);
+            lb_equip_cell_draw(0x18FE, &row, 5);
         } else {
             sel = 0;
         }

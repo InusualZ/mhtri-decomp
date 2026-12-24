@@ -33,7 +33,6 @@
  * NAMES. GUESS em034_seat_update marks occupied seats before choosing the next seat in slot_0x328.
  * SHAPES. The seat count stays in a word and narrows at each test. Advancing each work pointer in
  *   the for increment keeps the counter first. The free-seat scan counts upward with mtctr and bdnz.
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: eft_rot_vec_copy (no direct call compiles against the owner declaration (eft002)).
  */
 
 #include "ef/eft_rot_vec_copy.h" /* eft_rot_vec_copy (rule 2: the owner's header) */
@@ -94,10 +93,6 @@
 #include "enemy/fn_801B4458.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define eft_rot_vec_copy_c1 ((void (*)(void*, void*))eft_rot_vec_copy)
-/* Callees the folded sources declared with different parameters: each call keeps its own view through a cast
- * (the same direct call). */
 
 /* The 8-byte `lbl_805B1B08` lookup entry: a key byte, a value byte and the list pointer (more records of this shape,
  * keyed by the kind); `enemy/em004_act.cpp`'s `EmLookupEntry` is the different 0x805B3CD8 table.
@@ -1617,7 +1612,7 @@ extern "C" void fn_801B6C84(_ENEMY_WORK* self, s8* out_state, s8* out_flag) {
         *out_flag = 0;
         if (em_ground_rec_find(self->field_0x01A, &rec) == 1) {
             self->pos = rec.pos_0x08;
-            eft_rot_vec_copy_c1(&self->rot_0x1BC, &rec.field_0x14);
+            eft_rot_vec_copy(&self->rot_0x1BC, &rec.rot_0x14);
         }
     } else {
         em_move_mode_set(self, 0);

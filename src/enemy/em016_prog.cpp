@@ -24,7 +24,7 @@
  *  `.ctors` is not emitted: `__sinit_\em016_prog_cpp` is a plain function (a real `__sinit` needs the vector pair
  *  constructors). flipcheck also names `fn_805012E8` (no map row in this tree).
  * SHAPES. A motion id (or `em_approach_step` mask) chosen by a one-value test is a ternary of u16 arms passed through
- *   a u16 view (`em_mot_set`, `em_mot_set_blend_u16`, `em_approach_step`): the sum is masked in place (the two
+ *   a u16 view (`em_mot_set`, `em_mot_set_blend`, `em_approach_step`): the sum is masked in place (the two
  *   volley steps) and a branch-joined choice keeps retail's `clrlwi` at the call (the spit, approach, turn and team
  *   motions).  `Em016UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table; it is
  *   allocated with `operator new` and built with placement `new` (a new-expression adds a `__dl__FPv`
@@ -39,7 +39,7 @@
  *   call, so the offset keeps r3 and `&v` is formed after it.
  * SHAPES. em016_frame_effect: `ang` is a `u16` (the `(u16)calcVecAngX` heading, only ever tested as `(u16)(ang + 0x8000)`;
  *   an `s16` measures 99.14 % at 4 B over).
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_reaction_req (no direct call compiles against the owner declaration (em027_prog)); em_turn_seq_start (no direct call compiles against the owner declaration (em008_prog)); em_turn_seq_step (no direct call compiles against the owner declaration (em027_prog)); em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21); em_mot_set_blend (direct call regresses em016_swim_short_turn 100.00 -> 98.36); eft026_pl_spawn (no direct call compiles against the owner declaration (eft026_fx)); stage_map_kind_get (direct call regresses em016_action_select 100.00 -> 97.80).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
  */
 
 #include "enemy/em_motion_param_set.h" /* em_motion_param_set (rule 2: the owner's header) */
@@ -84,9 +84,7 @@
 #include "fn_8004CAD8.h"       /* sin_idx_get/__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3/rotVecY/calcDistanceSqXZ */
 #include "mh3_pad.h"           /* VEC3::VEC3()/VEC3::operator=/VEC3(x, y, z) */
 #include "sys_mem.h"           /* operator delete (the `__dl__FPv` global deleter) */
-#define stage_map_kind_get stage_map_kind_get_hidden_stg_w_h
 #include "stage/stg_w.h"
-#undef stage_map_kind_get
 #include "enemy/fn_801251D0.h"
 #include "ef.h"
 #include "enemy/fn_80138074.h"
@@ -118,7 +116,6 @@
 #include "enemy/em_se_tbl_play_alt.h" /* em_se_tbl_play_alt */
 #include "lobby/fn_801E0ADC.h" /* eft_em_spawn_joint */
 #include "ef/get_move_work_adrs.h" /* get_move_work_max / get_move_work_adrs */
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 /* The SE programs the three sound dispatchers play (this unit's `.data`, not emitted yet). */
 extern EmSeEntry em016_se_seq_18[]; /* 0x805AAD90 */
 extern EmSeEntry em016_se_seq_17[]; /* 0x805AADB8 */
@@ -167,31 +164,15 @@ extern EmSeEntry em021_se_alt_seq_05[]; /* 0x805ABC38 */
 extern EmSeEntry em021_se_alt_seq_0B[]; /* 0x805ABCC0 */
 extern EmSeEntry em021_se_alt_seq_0E[]; /* 0x805ABD58 */
 
-/* signatures the new bodies' calls use, when they differ from the owner header's: the same direct call. */
-#define em_reaction_req_view1 ((void (*)(_ENEMY_WORK*, u32, u32))em_reaction_req)
 /* Slots +0x2C, +0x30 and +0x3C of `shell_set_func_ptr` as this unit calls them: without the trailing table argument
  * the header spells. */
 typedef void (*EmShellJobFn)(_ENEMY_WORK* self, u32 kind, u32 count, VEC3* pos, f32 scale, u16 id);
 typedef void (*EmShellLineJobFn)(_ENEMY_WORK* self, u32 kind, VEC3* from, VEC3* to, f32 scale, u16 id);
 typedef void (*EmShellShotFn)(_ENEMY_WORK* self, EmSpawnRec* req, u32 mode);
-/* the turn-sequence calls with the tables' `const` type (the owner header takes a plain pointer) */
-#define em_turn_seq_start_c ((void (*)(_ENEMY_WORK*, const u32*, s32, s32, s32))em_turn_seq_start)
-#define em_turn_seq_step_c ((u32 (*)(_ENEMY_WORK*, const u32*))em_turn_seq_step)
 #define em_mot_set_u16 ((void (*)(_ENEMY_WORK*, u16, s32, s32))em_mot_set)
-#define em_mot_set_blend_u16 ((void (*)(_ENEMY_WORK*, u16, u32, u32, u32))em_mot_set_blend)
-
-#define fn_80117E58_c1 ((void (*)(_ENEMY_WORK*, u32, nw4r::math::VEC3*, u32, f32))eft026_pl_spawn)
-#define stage_map_kind_get_view3 ((u8 (*)(u8))stage_map_kind_get)
-#define stage_map_kind_get_view1 ((u8 (*)(u8))stage_map_kind_get)
-#define em_mot_set_view1 ((void (*)(EmActWork*, s32, s32, s32))em_mot_set)
-
 extern "C" {
 void em016_strafe_point_get(_ENEMY_WORK* self, u8 kind, VEC3* out);
 void em016_team16_motion_req(_ENEMY_WORK* self, u32 arg);
-
-/* `stage/stg_w.cpp`'s byte-table lookup (0xFF in `stg_map_kind_table` returns the argument), declared with the
- * `u32` return this block's call sites mask themselves (`clrlwi r0,r3,24`). */
-u32 stage_map_kind_get(u32 kind);
 
 /* ------------------------------------------------------------------------------------------------
  * This unit's own functions: declared up front so the dispatchers can tail-call them.
@@ -230,7 +211,6 @@ public:
 };
 
 /* The mangled callees, outside `extern "C"` with the widths each mangling encodes (rule 9). */
-u16 calcVecAngX(nw4r::math::VEC3* v);
 void eft009_set_pos(u8 id, nw4r::math::VEC3* pos, _CP_VECTOR* rot, f32 scale, u32 arg);
 u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
@@ -563,7 +543,7 @@ extern "C" void em016_area_route_set(_ENEMY_WORK* self) {
     em_motion_param_set(self, 0.0f, 0);
     em_motion_param_set(self, 1.0f, 0x1E);
 
-    switch ((u8)stage_map_kind_get(self->field_0x1E0)) {
+    switch (stage_map_kind_get(self->field_0x1E0)) {
     case 1:
         switch (self->area_no) {
         case 5:
@@ -619,7 +599,7 @@ extern "C" void em016_area_route_set(_ENEMY_WORK* self) {
 
 /* Whether this map/area pair has a motion set at all. */
 extern "C" u32 em016_area_route_ck(_ENEMY_WORK* self) {
-    switch ((u8)stage_map_kind_get(self->field_0x1E0)) {
+    switch (stage_map_kind_get(self->field_0x1E0)) {
     case 1:
         if ((u32)(self->area_no - 5) <= 1U || (s32)self->area_no == 8) {
             return 1;
@@ -678,7 +658,7 @@ extern "C" void em016_init(_ENEMY_WORK* self, u8 mode) {
         }
         switch (mode) {
         case 0:
-            switch ((u8)stage_map_kind_get(self->field_0x1E0)) {
+            switch (stage_map_kind_get(self->field_0x1E0)) {
             case 1:
                 switch (self->area_no) {
                 case 7:
@@ -710,7 +690,7 @@ extern "C" void em016_init(_ENEMY_WORK* self, u8 mode) {
             }
             break;
         case 2:
-            switch ((u8)stage_map_kind_get(self->field_0x1E0)) {
+            switch (stage_map_kind_get(self->field_0x1E0)) {
             case 1:
                 switch (self->area_no) {
                 case 6:
@@ -792,7 +772,7 @@ extern "C" void em016_event_notify(_ENEMY_WORK* self, u8 kind, u8 value) {
             case 6:
                 if (em_busy_ck(self) == 1) {
                     s32 big = 0;
-                    if ((u8)stage_map_kind_get(self->field_0x1E0) == 3 && self->area_no == 3) {
+                    if (stage_map_kind_get(self->field_0x1E0) == 3 && self->area_no == 3) {
                         big = 1;
                     }
                     em_spawn_request(self->field_0x01A, 0x11, big, self->area_no, 0xFF, 2, 2, 9, 0xFF, 0, 0);
@@ -812,7 +792,7 @@ extern "C" void em016_event_notify(_ENEMY_WORK* self, u8 kind, u8 value) {
             case 0x23:
                 if (em_busy_ck(self) == 1) {
                     s32 big = 1;
-                    if ((u8)stage_map_kind_get(self->field_0x1E0) == 1 && self->area_no == 0xC) {
+                    if (stage_map_kind_get(self->field_0x1E0) == 1 && self->area_no == 0xC) {
                         big = 0;
                     }
                     em_spawn_request(self->field_0x01A, 0x11, big, self->area_no, 0xFF, 2, 2, 9, 0xFF, 0, 0);
@@ -1382,11 +1362,11 @@ extern "C" void em016_walk_turn_seq(_ENEMY_WORK* self, u32 arg) {
     case 0: {
         self->state++;
         em_move_mode_set(self, 0);
-        em_turn_seq_start_c(self, (u8)arg == 1 ? em016_turn_seq_b : em016_turn_seq_a, 0, 0, 0);
+        em_turn_seq_start(self, (void*)((u8)arg == 1 ? em016_turn_seq_b : em016_turn_seq_a), 0, 0, 0);
         break;
     }
     case 1:
-        if (em_turn_seq_step_c(self, (u8)arg == 1 ? em016_turn_seq_b : em016_turn_seq_a) == 1) {
+        if (em_turn_seq_step(self, (void*)((u8)arg == 1 ? em016_turn_seq_b : em016_turn_seq_a)) == 1) {
             em_action_finish(self);
         }
         break;
@@ -1662,11 +1642,11 @@ extern "C" void em016_swim_turn_seq_b(_ENEMY_WORK* self) {
     case 0: {
         self->state++;
         em_move_mode_set(self, 2);
-        em_turn_seq_start_c(self, em016_turn_seq_c, 0, 1, 0);
+        em_turn_seq_start(self, (void*)em016_turn_seq_c, 0, 1, 0);
         break;
     }
     case 1:
-        if (em_turn_seq_step_c(self, em016_turn_seq_c) == 1) {
+        if (em_turn_seq_step(self, (void*)em016_turn_seq_c) == 1) {
             em_action_finish_swim(self);
         } else if (self->field_0x482 != 0) {
             em_height_follow(self, 5.0f);
@@ -1683,11 +1663,11 @@ extern "C" void em016_swim_turn_seq(_ENEMY_WORK* self) {
     case 0: {
         self->state++;
         em_move_mode_set(self, 2);
-        em_turn_seq_start_c(self, em016_turn_seq_d, 0, 1, 0);
+        em_turn_seq_start(self, (void*)em016_turn_seq_d, 0, 1, 0);
         break;
     }
     case 1:
-        if (em_turn_seq_step_c(self, em016_turn_seq_d) == 1) {
+        if (em_turn_seq_step(self, (void*)em016_turn_seq_d) == 1) {
             em_action_finish_swim(self);
         } else if (self->field_0x482 != 0) {
             em_height_follow(self, 5.0f);
@@ -2043,7 +2023,7 @@ extern "C" void em016_swim_rest(_ENEMY_WORK* self) {
                 for (u8 i = 0; i < 4; i++) {
                     f32 cost = self->frames_0x454[i];
                     if (cost > 0.0f && cost <= 3000.0f) {
-                        em_reaction_req_view1(self, 0, 2);
+                        em_reaction_req(self, 0, 2, i);
                         em_state_set(self, 5, 0x11);
                         return;
                     }
@@ -2113,7 +2093,7 @@ extern "C" void em016_swim_short_turn(_ENEMY_WORK* self, u8 alt) {
     case 0: {
         self->state++;
         em_move_mode_set(self, 2);
-        em_mot_set_blend_u16(self, alt == 1 ? (u16)0x2C : (u16)0x29, 0x18, 0, 1);
+        em_mot_set_blend(self, alt == 1 ? (u16)0x2C : (u16)0x29, 0x18, 0, 1);
         break;
     }
     case 1:
@@ -2509,13 +2489,13 @@ extern "C" void em016_guard_turn(_ENEMY_WORK* self) {
     case 0:
         self->state++;
         em_move_mode_set(self, 4);
-        em_turn_seq_start_c(self, em016_turn_seq_b, 0, 0, 0);
+        em_turn_seq_start(self, (void*)em016_turn_seq_b, 0, 0, 0);
         em_height_set(self, em_height_base_get(self));
         em_guard_set(self);
         self->field_0x38C = 1;
         break;
     case 1:
-        if (em_turn_seq_step_c(self, em016_turn_seq_b) == 1) {
+        if (em_turn_seq_step(self, (void*)em016_turn_seq_b) == 1) {
             em016_opening_act_arm(self);
         }
         break;
@@ -4949,7 +4929,7 @@ extern "C" void em016_route_water_entry(_ENEMY_WORK* self) {
     case 1:
         if (em_approach_step(self, 0, 0x80) == 1) {
             self->state++;
-            switch ((u8)stage_map_kind_get(self->field_0x1E0)) {
+            switch (stage_map_kind_get(self->field_0x1E0)) {
             case 1:
                 switch (self->area_no) {
                 case 5:
@@ -4977,11 +4957,11 @@ extern "C" void em016_route_water_entry(_ENEMY_WORK* self) {
                 }
                 break;
             }
-            em_turn_seq_start_c(self, em016_turn_seq_b, 0, 0, 0);
+            em_turn_seq_start(self, (void*)em016_turn_seq_b, 0, 0, 0);
         }
         break;
     case 2:
-        if (em_turn_seq_step_c(self, em016_turn_seq_b) == 1) {
+        if (em_turn_seq_step(self, (void*)em016_turn_seq_b) == 1) {
             self->state++;
             em_mot_set_blend(self, 0x3E, 0xA, 0, 1);
         }
@@ -5050,7 +5030,7 @@ extern "C" void em016_route_walk_target(_ENEMY_WORK* self) {
     case 1:
         if (em_approach_step(self, 0, 0x80) == 1) {
             self->state++;
-            switch ((u8)stage_map_kind_get(self->field_0x1E0)) {
+            switch (stage_map_kind_get(self->field_0x1E0)) {
             case 3:
                 switch (self->area_no) {
                 case 0xA:
@@ -5059,11 +5039,11 @@ extern "C" void em016_route_walk_target(_ENEMY_WORK* self) {
                 }
                 break;
             }
-            em_turn_seq_start_c(self, em016_turn_seq_b, 0, 0, 0);
+            em_turn_seq_start(self, (void*)em016_turn_seq_b, 0, 0, 0);
         }
         break;
     case 2:
-        if (em_turn_seq_step_c(self, em016_turn_seq_b) == 1) {
+        if (em_turn_seq_step(self, (void*)em016_turn_seq_b) == 1) {
             self->state++;
             em_mot_set(self, 0x59, 4, 0);
             em_approach_start(self, 0.0f, 0);
@@ -6592,7 +6572,7 @@ void em016_motion_events(_ENEMY_WORK* self) {
                 }
                 if (em_after_frame_check(self, 0, 88.0f, 0.0f) == 1U) {
                     setVector3(&sp14, 0.0f, 0.0f, 570.0f * get_em_chg_scale(self));
-                    fn_80117E58_c1(self, 1, &sp14, 3, 0.7f * get_em_chg_scale(self));
+                    eft026_pl_spawn((struct _EFT26_EM*)self, 1, &sp14, 3, 0.7f * get_em_chg_scale(self));
                     setVector3(&sp14, 0.0f, 0.0f, 500.0f * get_em_chg_scale(self));
                     rotVecY(&sp14, self->field_0x1C0);
                     sp2C = sp20 = self->pos + sp14;
@@ -7497,7 +7477,7 @@ void em016_action_select(EmActWork* self, u8* out_class, u8* out_state) {
         em_move_mode_set((_ENEMY_WORK*)self, 0);
         *out_class = 12;
         *out_state = 2;
-        switch (stage_map_kind_get_view3(self->field_0x1E0)) {
+        switch (stage_map_kind_get(self->field_0x1E0)) {
         case 1:
             switch (self->act_id) {
             case 6:
@@ -7545,7 +7525,7 @@ void em016_action_select(EmActWork* self, u8* out_class, u8* out_state) {
         break;
     case 17:
         em016_area_route_set((_ENEMY_WORK*)self);
-        switch (stage_map_kind_get_view3(self->field_0x1E0)) {
+        switch (stage_map_kind_get(self->field_0x1E0)) {
         case 1:
             switch (self->act_id) {
             case 5:
@@ -7637,7 +7617,7 @@ void em016_action_select(EmActWork* self, u8* out_class, u8* out_state) {
 void em016_action_rearm(EmActWork* self) {
     u32 state = 0;
 
-    switch (stage_map_kind_get_view3(self->field_0x1E0)) {
+    switch (stage_map_kind_get(self->field_0x1E0)) {
     case 3:
         switch (self->act_id) {
         case 1:
@@ -7658,10 +7638,10 @@ void em016_action_rearm(EmActWork* self) {
     }
     if (state == 1) {
         em_move_mode_set((_ENEMY_WORK*)self, 0);
-        em_mot_set_view1(self, 1, 0, 0);
+        em_mot_set((_ENEMY_WORK*)self, 1, 0, 0);
     } else if (state == 2) {
         em_move_mode_set((_ENEMY_WORK*)self, 2);
-        em_mot_set_view1(self, 0x28, 0, 0);
+        em_mot_set((_ENEMY_WORK*)self, 0x28, 0, 0);
     }
 }
 
@@ -7696,7 +7676,7 @@ void em016_part_drop(EmActWork* self, u32 kind) {
 /* Reports whether the work may run its current action: the team/state gate, the entry probe and the
  * two restart checks. */
 s32 em016_action_allow_ck(EmActWork* self, u32 arg) {
-    u8 kind = stage_map_kind_get_view3(self->field_0x1E0);
+    u8 kind = stage_map_kind_get(self->field_0x1E0);
     s32 hit;
     u32 probe;
 

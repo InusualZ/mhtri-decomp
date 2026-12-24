@@ -38,11 +38,10 @@
  * SHAPES. A case-level `return` at the end of a state switch costs a `b`: the steps `break`.  Retail compares most
  *   bytes signed: `(s32)` casts, and the area gates read the area into an `s32` (`area < 1 || area > 4` is retail's
  *   `subi`/`cmplwi`).  A record id stored to `record_0x33B` is re-read from it for the next call (retail's `clrlwi`).
- *   `em_move_vec_set` takes its vector by value (`em_move_vec_set_c1`).  The sound programs are
+ *   `em_move_vec_set` takes its vector by value (a `Vec` copy).  The sound programs are
  *   defined after `em033_act11_se_play` (declared `extern` above) so the dispatchers load each table by name and the
  *   switch tables keep their places around them.
  * FLAGS. em033_event_notify: scoped `#pragma opt_propagation off` (98.38 -> 100, 836 -> 828 B).
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_move_vec_set (no direct call compiles against the owner declaration (em_eft_fx)).
  */
 
 #include "types.h"
@@ -88,10 +87,6 @@
 
 #pragma peephole off
 #pragma fp_contract off
-
-/* `em_move_vec_set` with its vector passed by value (the caller copies it word by word): a cast call is the same
- * direct call. */
-#define em_move_vec_set_c1 ((void (*)(struct _ENEMY_WORK*, Vec))em_move_vec_set)
 
 /* The +0x3C shell-table slot spelled without its trailing table argument: the call site passes none. */
 typedef void (*ShellRecJobFn)(struct _ENEMY_WORK* self, EmSpawnRec* rec, u32 mode);
@@ -617,7 +612,7 @@ void em033_act1_14(struct _ENEMY_WORK* self) {
         vec.y = -1.0f * (2.0f * self->state_0x006);
         vec.z = 0.0f;
         self->state_0x006++;
-        em_move_vec_set_c1(self, *(Vec*)&vec);
+        em_move_vec_set(self, *(Vec*)&vec);
         if (--self->timer_0x020 <= 0 || self->field_0x1D4 <= 0.0f) {
             em_attack_done_set(self);
         }
@@ -800,7 +795,7 @@ void em033_act2_3(struct _ENEMY_WORK* self) {
         self->pos.z += shift.z;
         vec3_scale_in_place(&shift, -1.0f);
         self->em033_0x328.vec_0x32C = shift;
-        em_move_vec_set_c1(self, *(Vec*)&shift);
+        em_move_vec_set(self, *(Vec*)&shift);
         em_mot_set_ck(self, 3, 2, 0);
         self->timer_0x020 = 11;
         break;
@@ -808,7 +803,7 @@ void em033_act2_3(struct _ENEMY_WORK* self) {
         if (self->timer_0x020 > 0) {
             vec3_sub_assign((Vec*)&self->em033_0x328.vec_0x32C,
                             (Vec*)&static_cast<const nw4r::math::VEC3&>(self->em033_0x328.vec_0x32C / self->timer_0x020));
-            em_move_vec_set_c1(self, *(Vec*)&self->em033_0x328.vec_0x32C);
+            em_move_vec_set(self, *(Vec*)&self->em033_0x328.vec_0x32C);
             self->timer_0x020--;
         }
         self->field_0x1BC = (u16)(self->field_0x1BC + 0xFC73);
@@ -1371,7 +1366,7 @@ void em033_act12_2(struct _ENEMY_WORK* self) {
             vec.x = 0.0f;
             vec.y = -1.0f * (2.0f * self->timer_0x020);
             vec.z = 0.0f;
-            em_move_vec_set_c1(self, *(Vec*)&vec);
+            em_move_vec_set(self, *(Vec*)&vec);
         }
         break;
     case 2:
@@ -1383,7 +1378,7 @@ void em033_act12_2(struct _ENEMY_WORK* self) {
         vec.x = 0.0f;
         vec.y = -1.0f * (2.0f * self->timer_0x020);
         vec.z = 0.0f;
-        em_move_vec_set_c1(self, *(Vec*)&vec);
+        em_move_vec_set(self, *(Vec*)&vec);
         break;
     case 3:
         if (--self->timer_0x020 < 0) {

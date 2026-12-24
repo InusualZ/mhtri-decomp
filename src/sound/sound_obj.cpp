@@ -32,7 +32,6 @@
  * RESIDUALS. snd_obj_play_chain: `line` is declared before `cfg` (regsim's plan, registers now retail's); retail masks
  *            `cfg->next_cue` with `clrlwi r4,r0,16` at the second cue lookup (a `(u16)` cast compiles identically, and a
  *            `u16` `idx` on `snd_line_cue_get` adds a mask at the first lookup and a word to the row).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): fn_800EDB24_c1 (no direct call compiles against the owner header); fn_800EDA88_c1 (no direct call compiles against the owner header); snd_envelope_update_c1 (no direct call compiles against the owner header).
  */
 
 #include "sound/sound_obj_types.h" /* SndBase, SndPlayerBase (rule 1) */
@@ -54,11 +53,6 @@
 #include "MTX/mtx.h"
 #include "types.h"
 #include "sound/fn_800E46E8_types.h"
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define fn_800EDB24_c1 ((void* (*)(void*))snd_voice_first)
-#define fn_800EDA88_c1 ((void* (*)(void*, void*))snd_voice_free)
-#define snd_envelope_update_c1 ((void (*)(Sound2*, SoundSlot*, AxVoiceBlock*))snd_envelope_update)
-
 /* One delay line of the sound object: nine relocation parts (articulations, regions, then seven tables). */
 class SndLine {
 public:
@@ -637,7 +631,7 @@ extern "C" void snd_cmd_list_run(Sound2* self)
 
     while (snd_cmd_list_end_ck((u8*)snd_cmd_list_get(), (u8*)iter) != 1) {
         SlotEntry* info = snd_cmd_entry_info((u8*)iter);
-        SoundSlot* voice = (SoundSlot*)fn_800EDB24_c1(snd_bank_table_get());
+        SoundSlot* voice = (SoundSlot*)snd_voice_first((SndVoiceMgr*)snd_bank_table_get());
 
         while (snd_voice_list_end_ck((u8*)snd_bank_table_get(), (u8*)voice) != 1) {
             if (voice->active == 1 && voice->owner == info->owner) {
@@ -718,12 +712,12 @@ extern "C" u32 snd_obj_release(Sound* snd, SoundSlot** link)
         if (ax->voice != 0) {
             AXFreeVoice(ax->voice);
         }
-        *link = (SoundSlot*)fn_800EDA88_c1(snd_bank_table_get(), *link);
+        *link = (SoundSlot*)snd_voice_free((SndNode2*)snd_bank_table_get(), (SndNode2*)*link);
         return 1;
     }
     if (snd_slot_flag_test(*link, 512) != 1 && snd_slot_flag_test(*link, 256) != 0 && ax->voice->pb.running == 0) {
         AXFreeVoice(ax->voice);
-        *link = (SoundSlot*)fn_800EDA88_c1(snd_bank_table_get(), *link);
+        *link = (SoundSlot*)snd_voice_free((SndNode2*)snd_bank_table_get(), (SndNode2*)*link);
         return 1;
     }
     return 0;
@@ -749,7 +743,7 @@ extern "C" void snd_obj_update(Sound2* self, SoundSlot* slot)
             ax->loop_len = (u32)-1;
         }
     }
-    snd_envelope_update_c1(self, slot, ax);
+    snd_envelope_update((StreamMgr*)self, (StreamNode*)slot, ax);
     snd_voice_3d_update((Sound*)self, ax);
 }
 
@@ -1202,7 +1196,7 @@ extern "C" u32 snd_voice_head_eq(u8* a, u8* b)
 /* Silences every voice whose key matches the one the config selects. */
 extern "C" void snd_obj_cue_release(void* unused, VoiceCfg* cfg, u32 arg)
 {
-    SoundSlot* voice = (SoundSlot*)fn_800EDB24_c1(snd_bank_table_get());
+    SoundSlot* voice = (SoundSlot*)snd_voice_first((SndVoiceMgr*)snd_bank_table_get());
     u32 flag = cfg->flags & 1;
     u32 key = flag == 0 ? arg : 255;
 
@@ -1219,7 +1213,7 @@ extern "C" void snd_obj_cue_release(void* unused, VoiceCfg* cfg, u32 arg)
 /* Dispatches every voice whose key matches the one the config selects. */
 extern "C" void snd_obj_cue_stop(Sound2* self, VoiceCfg* cfg, u32 arg)
 {
-    SoundSlot* voice = (SoundSlot*)fn_800EDB24_c1(snd_bank_table_get());
+    SoundSlot* voice = (SoundSlot*)snd_voice_first((SndVoiceMgr*)snd_bank_table_get());
     u32 flag = cfg->flags & 1;
     u32 key = flag == 0 ? arg : 255;
 
@@ -1340,7 +1334,7 @@ extern "C" void snd_obj_resume(void* unused, SoundSlot* slot)
 /* Counts the voices one owner holds. */
 extern "C" u32 snd_obj_owner_voice_count(void* unused, u32 key)
 {
-    SoundSlot* voice = (SoundSlot*)fn_800EDB24_c1(snd_bank_table_get());
+    SoundSlot* voice = (SoundSlot*)snd_voice_first((SndVoiceMgr*)snd_bank_table_get());
     u32 count = 0;
 
     while (snd_voice_list_end_ck((u8*)snd_bank_table_get(), (u8*)voice) != 1) {
@@ -1422,7 +1416,7 @@ extern "C" void snd_obj_pitch_set(void* unused, SoundSlot* slot, s16 pitch)
 extern "C" s16 snd_obj_owner_pitch_get(void* unused, u32 key)
 {
     s16 pitch = 0;
-    SoundSlot* voice = (SoundSlot*)fn_800EDB24_c1(snd_bank_table_get());
+    SoundSlot* voice = (SoundSlot*)snd_voice_first((SndVoiceMgr*)snd_bank_table_get());
 
     while (snd_voice_list_end_ck((u8*)snd_bank_table_get(), (u8*)voice) != 1) {
         if (voice->active == 1 && key == voice->owner) {
@@ -1437,7 +1431,7 @@ extern "C" s16 snd_obj_owner_pitch_get(void* unused, u32 key)
 /* Retunes every voice one owner holds. */
 extern "C" void snd_obj_owner_lpf_set(void* unused, u32 key, u16 pitch)
 {
-    SoundSlot* voice = (SoundSlot*)fn_800EDB24_c1(snd_bank_table_get());
+    SoundSlot* voice = (SoundSlot*)snd_voice_first((SndVoiceMgr*)snd_bank_table_get());
 
     while (snd_voice_list_end_ck((u8*)snd_bank_table_get(), (u8*)voice) != 1) {
         if (voice->active == 1 && key == voice->owner) {

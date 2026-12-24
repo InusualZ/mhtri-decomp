@@ -56,7 +56,7 @@ s32 calcVecAng2(VEC3* a, VEC3* b);
  * locally in their own sources. */
 void calcVecAngXY(nw4r::math::VEC3* v, u32* x, u32* y);
 /* 0x80050B48 - the vector's X (pitch) angle in the low 16 bits of the returned word (`calcVecAngX__FPQ34nw4r4math4VEC3`). */
-u16 calcVecAngX(nw4r::math::VEC3* v);
+u32 calcVecAngX(nw4r::math::VEC3* v);
 void rotVecY(nw4r::math::VEC3* v, u32 angle);
 /* 0x80050FB8 / 0x80051114 - the x- and z-axis rotations beside `rotVecY` (`rotVecX__FPQ34nw4r4math4VEC3Ul`,
  * `rotVecZ__FPQ34nw4r4math4VEC3Ul`); `enemy/em_common.cpp`'s approach step calls them. */
@@ -65,7 +65,7 @@ void rotVecZ(nw4r::math::VEC3* v, u32 angle);
 /* 0x80050AA4 / 0x80050B48 - the vector's yaw and pitch (`calcVecAng3__FPQ34nw4r4math4VEC3`,
  * `calcVecAngX__FPQ34nw4r4math4VEC3`): 16-bit angles, masked by their callers (`clrlwi r3,r3,16`). */
 s32 calcVecAng3(nw4r::math::VEC3* v);
-u16 calcVecAngX(nw4r::math::VEC3* v);
+u32 calcVecAngX(nw4r::math::VEC3* v);
 #endif
 
 /* C linkage: the target symbol is the unmangled `mtx34_const_ptr` (.text 0x80051570, a 4-byte `blr`).

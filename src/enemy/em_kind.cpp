@@ -12,7 +12,6 @@
  *   program and sends the enemy to its first/last/nearest entry), `em_prog_partner_cond_ck` (command 0x4B, the tracked
  *   partner's condition), `em_prog_sight_line_ck` (command 0x4C, `pl_coll_sweep_ck` between the enemy and its target),
  *   and the `Pl/pl_act.cpp` callees `pl_act6_52_54_61_62_ck`/`pl_act6_class_ck` (registry proposals).
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_any_player_seen_ck (no direct call compiles against the owner declaration (em001_prog)); fn_801409C8 (no direct call compiles against the owner declaration (em_kind)); fn_8013BDE4 (direct call regresses fn_8013BDE4 100.00 -> 99.35).
  * RESIDUALS. Every row is written.
  *  - `fn_8013BE60` (+12 B): the exits inside the `in[1]` switch (`return result`) each reload the result where retail
  *    branches to one shared `lha` (a goto shape, rule 8; the mismatched-id exit is a `break` out of the loop and
@@ -99,14 +98,6 @@
 #include "ai/ainpc.h" /* _AINPC_W (rule 1) */
 #include "ai/ainpc_w.h" /* ainpc_w, owned by ai/ai_npc.cpp (rule 2) */
 #include "ai/ai_npc_motion_step_ck.h" /* ai_npc_motion_step_ck (rule 2: the owner's leaf header) */
-/* the call sites use the argument-less view: a cast call is the same direct call. */
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define fn_80131BD4_c1 ((u32 (*)(void))em_any_player_seen_ck)
-/* Callees the folded sources declared with different parameters: each call keeps its own view through a cast
- * (the same direct call). */
-#define fn_801409C8_view1 ((void (*)(struct _ENEMY_WORK *, u8 *, u32, u32, s32))fn_801409C8)
-#define fn_8013BDE4_view1 ((s16 (*)(u8**, u8, s16*))fn_8013BDE4)
-
 /* --------------------------------------------------------------------------------------------- */
 /* The enemy work record.  Fields are listed at their real offsets; `pad_0xNNN` is only what the
  * handlers never touch.  size: at least 0xA04 (the largest field read is +0xA00). */
@@ -405,7 +396,7 @@ s16 fn_8013BE60(_ENEMY_WORK* self, u8* in, u8 id, u8 sub, s16 value) {
             break;
         }
         for (;;) {
-            s16 step = fn_8013BDE4_view1(&in, id, &result);
+            s16 step = fn_8013BDE4(&in, id, &result);
             if (in[0] == id) {
                 switch (in[1]) {
                 case 1: {
@@ -1492,9 +1483,9 @@ void fn_8013E05C(_ENEMY_WORK *self, u8 *in) {
     self->state_0x95F = in[0];
 }
 
-/* Forwards its arguments to the second parameter interpreter. */
+/* Hands the enemy on to the second parameter interpreter (it reads only `self`). */
 void fn_8013E068(_ENEMY_WORK *self, u8 *in, u32 id, u32 sub, s32 value) {
-    fn_801409C8_view1(self, in, id, sub, value);
+    fn_801409C8(self);
 }
 
 /* Starts, advances and retires a repeated parameter record; returns -1 while one is still active. */
@@ -1885,7 +1876,7 @@ s16 fn_8013ED68(_ENEMY_WORK *self, u8 *in) {
 
     switch (in[0]) {
     case 0:
-        if (fn_80131BD4_c1() == 0) {
+        if (em_any_player_seen_ck(self) == 0) {
             in += (u8)fn_801406E0(67, in[0]);
             fn_8013BDE4(&in, 67, &result);
         }
@@ -2152,7 +2143,7 @@ s16 em_prog_partner_cond_ck(_ENEMY_WORK* self, u8* in) {
         }
         if (hit == 0) {
             in += fn_801406E0(0x4B, in[0]);
-            fn_8013BDE4_view1(&in, 0x4B, &value);
+            fn_8013BDE4(&in, 0x4B, &value);
         }
         break;
     }
@@ -2202,7 +2193,7 @@ s16 em_prog_sight_line_ck(_ENEMY_WORK* self, u8* in) {
         to.y += height;
         if (pl_coll_sweep_ck(&from, &to, 20.0f, 1, 0xFFFF, self->area_no, em_hit_mask_get(self)) != 0) {
             in += fn_801406E0(0x4C, in[0]);
-            fn_8013BDE4_view1(&in, 0x4C, &value);
+            fn_8013BDE4(&in, 0x4C, &value);
         }
         break;
     }
@@ -2272,7 +2263,7 @@ s16 fn_8013F8D8(_ENEMY_WORK* self, u8* in) {                    /* 0x4E */
     case 0:
         if (self->prog_0xA00 == NULL) {
             in += fn_801406E0(0x4E, in[0]);
-            fn_8013BDE4_view1(&in, 0x4E, &value);
+            fn_8013BDE4(&in, 0x4E, &value);
         }
         break;
     case 2:
@@ -2314,7 +2305,7 @@ s16 fn_8013F9D8(_ENEMY_WORK* self, u8* in) {                    /* 0x50 */
             break;
         }
         in += fn_801406E0(0x50, in[0]);
-        fn_8013BDE4_view1(&in, 0x50, &value);
+        fn_8013BDE4(&in, 0x50, &value);
         break;
     case 2:
         in += fn_801406E0(0x50, in[0]);
@@ -2361,7 +2352,7 @@ s16 fn_8013FB9C(_ENEMY_WORK* self, u8* in) {                    /* 0x53 */
             break;
         }
         in += fn_801406E0(0x53, in[0]);
-        fn_8013BDE4_view1(&in, 0x53, &value);
+        fn_8013BDE4(&in, 0x53, &value);
         break;
     case 2:
         in += fn_801406E0(0x53, in[0]);
@@ -2385,7 +2376,7 @@ s16 fn_8013FC60(_ENEMY_WORK* self, u8* in) {                    /* 0x54 */
             break;
         }
         in += fn_801406E0(0x54, in[0]);
-        fn_8013BDE4_view1(&in, 0x54, &value);
+        fn_8013BDE4(&in, 0x54, &value);
         break;
     case 2:
         in += fn_801406E0(0x54, in[0]);
@@ -2447,7 +2438,7 @@ s16 fn_8013FD98(_ENEMY_WORK* self, u8* in) {                    /* 0x59 */
         }
         if (found == 0) {
             in += fn_801406E0(0x59, in[0]);
-            fn_8013BDE4_view1(&in, 0x59, &value);
+            fn_8013BDE4(&in, 0x59, &value);
         }
         break;
     }
@@ -2493,7 +2484,7 @@ s16 fn_8013FF5C(_ENEMY_WORK* self, u8* in) {                    /* 0x5E */
             break;
         }
         in += fn_801406E0(0x5E, in[0]);
-        fn_8013BDE4_view1(&in, 0x5E, &value);
+        fn_8013BDE4(&in, 0x5E, &value);
         break;
     case 2:
         in += fn_801406E0(0x5E, in[0]);
@@ -2530,7 +2521,7 @@ s16 fn_801400BC(_ENEMY_WORK* self, u8* in) {                    /* 0x61 */
             break;
         }
         in += fn_801406E0(0x61, in[0]);
-        fn_8013BDE4_view1(&in, 0x61, &value);
+        fn_8013BDE4(&in, 0x61, &value);
         break;
     case 2:
         in += fn_801406E0(0x61, in[0]);
@@ -2554,7 +2545,7 @@ s16 fn_80140178(_ENEMY_WORK* self, u8* in) {                    /* 0x62 */
             break;
         }
         in += fn_801406E0(0x62, in[0]);
-        fn_8013BDE4_view1(&in, 0x62, &value);
+        fn_8013BDE4(&in, 0x62, &value);
         break;
     case 2:
         in += fn_801406E0(0x62, in[0]);
@@ -2594,7 +2585,7 @@ s16 fn_80140298(_ENEMY_WORK* self, u8* in) {                    /* 0x66 */
             break;
         }
         in += fn_801406E0(0x66, in[0]);
-        fn_8013BDE4_view1(&in, 0x66, &value);
+        fn_8013BDE4(&in, 0x66, &value);
         break;
     case 2:
         in += fn_801406E0(0x66, in[0]);
@@ -2630,7 +2621,7 @@ s16 fn_80140354(_ENEMY_WORK* self, u8* in) {                    /* 0x67 */
         }
         if (found == 0) {
             in += fn_801406E0(0x67, in[0]);
-            fn_8013BDE4_view1(&in, 0x67, &value);
+            fn_8013BDE4(&in, 0x67, &value);
         }
         break;
     }
@@ -2656,7 +2647,7 @@ s16 fn_801404B8(_ENEMY_WORK* self, u8* in) {                    /* 0x68 */
             break;
         }
         in += fn_801406E0(0x68, in[0]);
-        fn_8013BDE4_view1(&in, 0x68, &value);
+        fn_8013BDE4(&in, 0x68, &value);
         break;
     case 2:
         in += fn_801406E0(0x68, in[0]);
@@ -2680,7 +2671,7 @@ s16 fn_80140580(_ENEMY_WORK* self, u8* in) {                    /* 0x69 */
             break;
         }
         in += fn_801406E0(0x69, in[0]);
-        fn_8013BDE4_view1(&in, 0x69, &value);
+        fn_8013BDE4(&in, 0x69, &value);
         break;
     case 2:
         in += fn_801406E0(0x69, in[0]);

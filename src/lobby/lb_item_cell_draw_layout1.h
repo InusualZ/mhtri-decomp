@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 /* 0x80216560 - draws an item cell with layout table 1. */
-s32 lb_item_cell_draw_layout1(u16 a, u16 b, s16* c, s32 d, s32 e, s32 f, s32 g);
+s32 lb_item_cell_draw_layout1(u16 a, s32 b, s16* c, s32 d, s32 e, s32 f, s32 g);
 
 #ifdef __cplusplus
 }

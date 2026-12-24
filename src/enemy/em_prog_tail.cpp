@@ -36,9 +36,6 @@
 #include "fn_8004CAD8/mtx.h" /* MTX34::MTX34() */
 #include "ef/eft004_set.h" /* eft004_set */
 
-/* the mode-1 frame check with the frame pair retail passes through in f1/f2 (the owner reads only the slot). */
-#define note_pane_motion_frame_pass_ck_c1 ((u32 (*)(NoteWork*, u32, f32, f32))note_pane_motion_frame_pass_ck)
-
 /* Retail compares each sub-state as `cmpwi` + `beq` into its case body and keeps each decremented timer as `subi` +
  * `cmpwi`; the peephole pass fuses the latter into `subic.`. */
 #pragma peephole off
@@ -284,31 +281,31 @@ extern "C" void note_pane_motion_effects(NoteWork* self) {
 
     switch (qn_get_motion_no((_QNPC_W*)self)) {
     case 2:
-        if (note_pane_motion_frame_pass_ck_c1(self, 0, 4.0f, 0.0f) || note_pane_motion_frame_pass_ck_c1(self, 0, 14.0f, 0.0f) ||
-            note_pane_motion_frame_pass_ck_c1(self, 0, 24.0f, 0.0f) || note_pane_motion_frame_pass_ck_c1(self, 0, 34.0f, 0.0f) ||
-            note_pane_motion_frame_pass_ck_c1(self, 0, 44.0f, 0.0f) || note_pane_motion_frame_pass_ck_c1(self, 0, 54.0f, 0.0f) ||
-            note_pane_motion_frame_pass_ck_c1(self, 0, 64.0f, 0.0f) || note_pane_motion_frame_pass_ck_c1(self, 0, 74.0f, 0.0f)) {
+        if (note_pane_motion_frame_pass_ck(self, 0, 4.0f, 0.0f) || note_pane_motion_frame_pass_ck(self, 0, 14.0f, 0.0f) ||
+            note_pane_motion_frame_pass_ck(self, 0, 24.0f, 0.0f) || note_pane_motion_frame_pass_ck(self, 0, 34.0f, 0.0f) ||
+            note_pane_motion_frame_pass_ck(self, 0, 44.0f, 0.0f) || note_pane_motion_frame_pass_ck(self, 0, 54.0f, 0.0f) ||
+            note_pane_motion_frame_pass_ck(self, 0, 64.0f, 0.0f) || note_pane_motion_frame_pass_ck(self, 0, 74.0f, 0.0f)) {
             setVector3(&ofs, 90.0f, 0.0f, 0.0f);
             note_pane_joint_effect_set(self, 4, 2, &ofs, 1.2f);
         }
-        if (note_pane_motion_frame_pass_ck_c1(self, 0, 6.0f, 0.0f) || note_pane_motion_frame_pass_ck_c1(self, 0, 16.0f, 0.0f) ||
-            note_pane_motion_frame_pass_ck_c1(self, 0, 26.0f, 0.0f) || note_pane_motion_frame_pass_ck_c1(self, 0, 36.0f, 0.0f) ||
-            note_pane_motion_frame_pass_ck_c1(self, 0, 46.0f, 0.0f) || note_pane_motion_frame_pass_ck_c1(self, 0, 56.0f, 0.0f) ||
-            note_pane_motion_frame_pass_ck_c1(self, 0, 66.0f, 0.0f)) {
+        if (note_pane_motion_frame_pass_ck(self, 0, 6.0f, 0.0f) || note_pane_motion_frame_pass_ck(self, 0, 16.0f, 0.0f) ||
+            note_pane_motion_frame_pass_ck(self, 0, 26.0f, 0.0f) || note_pane_motion_frame_pass_ck(self, 0, 36.0f, 0.0f) ||
+            note_pane_motion_frame_pass_ck(self, 0, 46.0f, 0.0f) || note_pane_motion_frame_pass_ck(self, 0, 56.0f, 0.0f) ||
+            note_pane_motion_frame_pass_ck(self, 0, 66.0f, 0.0f)) {
             setVector3(&ofs, -90.0f, 0.0f, 0.0f);
             note_pane_joint_effect_set(self, 4, 2, &ofs, 1.2f);
         }
         break;
     case 3:
-        if (note_pane_motion_frame_pass_ck_c1(self, 0, 16.0f, 0.0f)) {
+        if (note_pane_motion_frame_pass_ck(self, 0, 16.0f, 0.0f)) {
             setVector3(&ofs, 0.0f, 0.0f, 0.0f);
             note_pane_joint_effect_set(self, 18, 22, &ofs, 1.0f);
         }
-        if (note_pane_motion_frame_pass_ck_c1(self, 0, 46.0f, 0.0f)) {
+        if (note_pane_motion_frame_pass_ck(self, 0, 46.0f, 0.0f)) {
             setVector3(&ofs, 0.0f, 0.0f, 0.0f);
             note_pane_joint_effect_set(self, 8, 2, &ofs, 1.2f);
         }
-        if (note_pane_motion_frame_pass_ck_c1(self, 0, 60.0f, 0.0f)) {
+        if (note_pane_motion_frame_pass_ck(self, 0, 60.0f, 0.0f)) {
             setVector3(&ofs, 0.0f, 0.0f, 0.0f);
             note_pane_joint_effect_set(self, 6, 22, &ofs, 0.5f);
         }

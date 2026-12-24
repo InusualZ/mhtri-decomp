@@ -165,8 +165,7 @@
  *   job's +0x28 slot takes five arguments (the table pointer is only the base register); `em_target_pos_set` hands
  *   `VEC3::operator=` the address of `get_worldworld_pos`'s returned temporary (MWCC warns 10142; a named copy costs a
  *   struct copy and 0x10 bytes of frame).
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: mhchar_motion_set (direct call regresses fn_801FDFE4 100.00 -> 82.96); em_turn_step_get (direct call regresses em_turn_step_get 100.00 -> 98.50); get_move_work_adrs (no direct call compiles against the owner declaration (em_common)); fn_8012D188 (no direct call compiles against the owner declaration (fn_8011D448)); fn_8012BA00 (no direct call compiles against the owner declaration (em_common)).
- *   `mhchar_motion_set_c1` (`em_mot_set_blend` 100 -> 82.8, `lb_npc fn_801FDFE4` 100 -> 83.0: the owner header's u32/u32 pair);
+ *   `mhchar_motion_set` (`em_mot_set_blend` 100 -> 82.8, `lb_npc fn_801FDFE4` 100 -> 83.0: the owner header's u32/u32 pair);
  *   `em_turn_step_get_s16` (`em_turn_seq_start` 99.43, `em_turn_seq_step` 99.68); `fn_8012E21C_view*` (`em_sleep_ck` 98.42);
  *   `fn_8012DB3C_view*`/`fn_8012D8D0_view*` (`em_ailment8_window_ck` 97.5); `fn_8012D7FC_view*` (`fn_8012BA00` 99.76);
  *   `em_motion_cond_ck` (`em_joint_visibility_update` 94.22); `get_move_work_adrs_view3/1`, `fn_8012D188_view*`,
@@ -321,7 +320,6 @@
 #include "Pl/pl_segment_sphere_hit.h" /* the owner's symbols this unit calls (rule 2) */
 #include "sound/mhchar_motion_set.h" /* the owner's symbols this unit calls (rule 2) */
 /* the motion setters through the owner's own parameter order (the start frame ahead of the loop count). */
-#define mhchar_motion_set_c1 ((void (*)(struct MHchar*, u32, s32, u16, s32, f32, s32, u32, f32))mhchar_motion_set)
 #include "enemy/ENEMY_DATA.h" /* _ENEMY_DATA (rule 1) */
 #undef get_move_work_adrs
 #include "sound/fn_800DD1F0.h" /* mhchar_joint_mtx_get */
@@ -342,22 +340,7 @@
 #include "enemy/em_pop.h" /* quest_element_state_find (the owner's header, rule 2) */
 #include "ef/pRoot.h"
 #undef em_get_part_limit
-/* Callees the folded sources declared with different parameters: each call keeps its own view through a cast
- * (the same direct call). */
-/* The turn step takes its angle as the signed difference the callers hold (retail passes it unmasked). */
-#define em_turn_step_get_s16 ((s32 (*)(_ENEMY_WORK*, EmTurnMotions*, s16, u8))em_turn_step_get)
-/* The vector helpers return their result by value (retail passes the hidden result pointer in r3 and the
- * temporaries take their frame slots in textual order); the owners declare the out-pointer form. */
-#define get_move_work_adrs_view3 ((_ENEMY_WORK* (*)(u8))get_move_work_adrs)
-#define get_move_work_adrs_view1 ((_ENEMY_WORK* (*)(u8))get_move_work_adrs)
-#define fn_8012D188_view5 ((s32 (*)(struct _ENEMY_WORK*, struct _ENEMY_WORK*))fn_8012D188)
-#define fn_8012D188_view3 ((s32 (*)(struct _ENEMY_WORK*, struct _ENEMY_WORK*))fn_8012D188)
-#define fn_8012D188_view1 ((s32 (*)(struct _ENEMY_WORK*, struct _ENEMY_WORK*))fn_8012D188)
-#define fn_8012BA00_view1 ((s32 (*)(struct _ENEMY_WORK*, struct EnemyActionTable*, void*, s32, u16))fn_8012BA00)
 u32 em_sleep_ck(_ENEMY_WORK* enemy, u8 kind);
-
-/* Callees whose visible declaration has another signature than this unit's calls: the calls go through cast
- * views (the same direct call). */
 
 /* Callees outside this unit. */
 
@@ -2824,7 +2807,7 @@ extern "C" void em_target_pos_set(_ENEMY_WORK* self, nw4r::math::VEC3* pos)
             return;
         case 3:
             if (self->field_0x382 != 0xFF) {
-                work = &get_move_work_adrs_view3(3)[self->field_0x382];
+                work = &((_ENEMY_WORK*)get_move_work_adrs(3))[self->field_0x382];
                 if (work->active != 0 && self->area_no == work->area_no) {
                     self->vec_0x36C = work->pos;
                     break;
@@ -3724,7 +3707,7 @@ extern "C" void em_target_select(_ENEMY_WORK* self, u8* kind, u8* sel, u8* index
     if ((u8)(*kind + 253) <= 1) {
         if (torch == 0) {
             max = get_move_work_max(3);
-            work = get_move_work_adrs_view3(3);
+            work = (_ENEMY_WORK*)get_move_work_adrs(3);
             for (i = 0; i < max; i++, work++) {
                 if (self->group == i || work->active == 0 || self->area_no != work->area_no ||
                     self->team == work->team) {
@@ -4052,7 +4035,7 @@ extern "C" u32 em_mot_finished_ck(_ENEMY_WORK* self);
  * set by the rank of the other monsters in the area and the hit timer's hit bits; 1 when it is requested. */
 extern "C" u32 em_area_roam_pick(_ENEMY_WORK* self, u16 seed)
 {
-    _ENEMY_WORK* work = get_move_work_adrs_view3(3);
+    _ENEMY_WORK* work = (_ENEMY_WORK*)get_move_work_adrs(3);
     u16 max = get_move_work_max(3);
     u16 i;
     u16 chance;
@@ -4253,7 +4236,7 @@ extern "C" u32 em_pack_area_pick(_ENEMY_WORK* self, u8 team, u8 area, u16 rate, 
         if (mate_rate != 0 && team != 0) {
             blocked = 0;
             max = get_move_work_max(3);
-            work = get_move_work_adrs_view3(3);
+            work = (_ENEMY_WORK*)get_move_work_adrs(3);
             for (i = 0; i < max; i++, work++) {
                 if (self->group != i && work->active != 0 && work->team == team && (work->field_0x1C8 & 8)) {
                     if (work->action != 0xB && work->action != 0xC && self->area_no != work->area_no &&
@@ -4398,7 +4381,7 @@ s32 fn_8012BA00(_ENEMY_WORK* enemy, const MOTION_SET* motion, _ENEMY_WORK* other
         break;
 
     case 2:
-        flag = (fn_8012D188_view1(enemy, other) == 1);
+        flag = (fn_8012D188(enemy, (_PLW*)other) == 1);
         vec = other->pos_0x178;
         extra = motion->extra_frames;
         if (extra != 0) {
@@ -4497,7 +4480,7 @@ extern "C" void fn_8012BDF4(_ENEMY_WORK* enemy)
     work = get_move_work_adrs(2);
     for (i = 0; i < max; i++, work++) {
         if (work->slot_active != 0 && em_pl_slot_leaving_ck(work->chunk_ofs) == 0) {
-            value = fn_8012BA00_view1(enemy, table, work, 1, i);
+            value = fn_8012BA00(enemy, (const MOTION_SET*)table, (_ENEMY_WORK*)work, 1, i);
             if (value > 0) {
                 if (Pl_Skill_ck(work, 0xC) == 1) {
                     f32 scaled = (f32)value;
@@ -4524,7 +4507,7 @@ extern "C" void fn_8012BDF4(_ENEMY_WORK* enemy)
             } else {
                 table = &lbl_805A1034;
             }
-            value = fn_8012BA00_view1(enemy, table, npc, 2, 0);
+            value = fn_8012BA00(enemy, (const MOTION_SET*)table, (_ENEMY_WORK*)npc, 2, 0);
         } else {
             value = -5;
         }
@@ -4542,7 +4525,7 @@ extern "C" void fn_8012BDF4(_ENEMY_WORK* enemy)
             (u32)em_ally_kind_ck(enemy, target->team) == 1 || (u8)(target->action + 0xF5) <= 1) {
             enemy->values_0x3A4[j] = 0;
         } else {
-            em_hate_em_add(enemy, (u8)j, fn_8012BA00_view1(enemy, table, target, 3, j));
+            em_hate_em_add(enemy, (u8)j, fn_8012BA00(enemy, (const MOTION_SET*)table, target, 3, j));
         }
     }
 }
@@ -5184,7 +5167,7 @@ extern "C" s32 em_search_record_ck(u32 selector, _PLW* work, s8* out_flag)
 extern "C" void* em_kill_cut_target_get(u32 selector, _PLW* player, s8* out_flag)
 {
     _ENEMY_WORK* found = NULL;
-    _ENEMY_WORK* work = get_move_work_adrs_view3(3);
+    _ENEMY_WORK* work = (_ENEMY_WORK*)get_move_work_adrs(3);
     s32 max = get_move_work_max(3);
     s32 i;
     s32 marked;
@@ -5240,7 +5223,7 @@ extern "C" void em_area_buff_apply(_ENEMY_WORK* self, u8 area_no, u8 mode)
     _ENEMY_WORK* work;
     EnemyData* data;
 
-    work = get_move_work_adrs_view3(3);
+    work = (_ENEMY_WORK*)get_move_work_adrs(3);
     max = get_move_work_max(3);
     for (i = 0; i < max; i++, work++) {
         if (work->active == 0 || work->area_no != area_no || work->team == 40) {
@@ -5854,7 +5837,7 @@ extern "C" s32 em_area_vacant_wait_ck(_ENEMY_WORK* self, u8 mode)
     case 5:
         return fn_8012E8F4(lbl_80796CA0 * Screen_w.frame_scale * lbl_80796CB4);
     case 6:
-        work = (_ENEMY_WORK*)get_move_work_adrs_view1(3);
+        work = (_ENEMY_WORK*)get_move_work_adrs(3);
         max = get_move_work_max(3);
         for (idx = 0; idx < max; idx++) {
             if (work->active != 0 && work->area_no == self->field_0x00A &&
@@ -5930,7 +5913,7 @@ extern "C" u32 em_team_damage_under_ck(u8 team, u8 kind)
     f32 want;
 
     want = (f32)(100 - kind) / lbl_80796C5C;
-    work = get_move_work_adrs_view3(3);
+    work = (_ENEMY_WORK*)get_move_work_adrs(3);
     max = get_move_work_max(3);
     for (i = 0; i < max; i++, work++) {
         if (work->active != 0 && work->team == team) {
@@ -5952,7 +5935,7 @@ extern "C" u32 em_team_damage_over_ck(u8 team, u8 kind)
     f32 want;
 
     want = (f32)kind / lbl_80796C5C;
-    work = get_move_work_adrs_view3(3);
+    work = (_ENEMY_WORK*)get_move_work_adrs(3);
     max = get_move_work_max(3);
     for (i = 0; i < max; i++, work++) {
         if (work->active != 0 && work->team == team) {
@@ -6139,7 +6122,7 @@ extern "C" void em_mot_set_blend(_ENEMY_WORK* self, u16 motion, u32 start, u32 f
     if ((self->field_0x1C8 & 4) == 0) {
         self->field_0x7C4 = 1.0f;
         frames = em_motion_frame_get(self, motion);
-        mhchar_motion_set_c1((struct MHchar*)self->char_0x024, 2, self->field_0x00B, motion, start, (f32)(s32)frame,
+        mhchar_motion_set((struct MHchar*)self->char_0x024, 2, self->field_0x00B, motion, start, (f32)(s32)frame,
                              frames, loop, em_motion_blend_scale_get(self));
         em_mat_blend_reset(self);
     }
@@ -6669,9 +6652,9 @@ extern "C" f32 em_height_base_get(_ENEMY_WORK* self)
 }
 
 /* 0x80130350 (0x50): sets the move vector to `vec` scaled by the change scale. */
-extern "C" void em_move_vec_set(_ENEMY_WORK* self, nw4r::math::VEC3* vec)
+extern "C" void em_move_vec_set(_ENEMY_WORK* self, Vec vec)
 {
-    self->move_0x1A0 = *vec * (get_em_chg_scale(self));
+    self->move_0x1A0 = *(nw4r::math::VEC3*)&vec * (get_em_chg_scale(self));
 }
 
 /* 0x801303A0 (0x4C): sets the move vector's y to `y` scaled by the change scale. */
@@ -7105,7 +7088,7 @@ extern "C" _ENEMY_WORK* em_ally_find(_ENEMY_WORK* self, u32 team, u32 near)
     s32 i;
 
     max = get_move_work_max(3);
-    work = get_move_work_adrs_view3(3);
+    work = (_ENEMY_WORK*)get_move_work_adrs(3);
     for (i = 0; i < max; i++, work++) {
         if (self->group != i && work->active != 0 && work->team == (u8)team && (work->field_0x1C8 & 8) &&
             (em_act11_wait_ck(work) != 0 || (work->action != 0xB && work->action != 0xC)) &&
@@ -7350,7 +7333,7 @@ extern "C" u32 em_player_spotted_set(u8 player)
     u16 i;
     u8 bit;
     u32 result;
-    work = get_move_work_adrs_view3(3);
+    work = (_ENEMY_WORK*)get_move_work_adrs(3);
     plws = get_move_work_adrs(2);
     max = get_move_work_max(3);
     bit = 1 << player;
@@ -7390,7 +7373,7 @@ extern "C" u32 em_player_watched_ck(u8 player)
     if (plw->slot_active == 0 || em_pl_slot_leaving_ck(plw->chunk_ofs) != 0) {
         return 0;
     }
-    work = get_move_work_adrs_view3(3);
+    work = (_ENEMY_WORK*)get_move_work_adrs(3);
     for (i = 0; i < max; i++, work++) {
         if (work->active != 0 && (work->team != 0x19 || work->area_no != 1) && (work->field_0x1C8 & 1) &&
             work->field_0x43D == 1 && em_sight_player_ck2(work, player) == 1 && (u32)em_pl_target_ck(work, plw) == 1 &&
@@ -8622,7 +8605,7 @@ extern "C" u8 em_approach_3d_get(_ENEMY_WORK* self)
 extern "C" u16 em_angle_approach(u16 target, u16 cur, u16 step);
 
 /* 0x80133C50 (0x78): turns the yaw towards the target position by at most `step`; whether it faces it. */
-extern "C" u32 em_turn_to_target(_ENEMY_WORK* self, u32 step)
+extern "C" u32 em_turn_to_target(_ENEMY_WORK* self, u16 step)
 {
     u16 want;
 
@@ -8853,7 +8836,7 @@ extern "C" s32 em_turn_rate_get(_ENEMY_WORK* self, EmTurnMotions* table)
 
 /* 0x801345D4 (0x24C): the yaw step of this frame of a turn motion: 0 outside the motion's turn window, else the
  * per-frame rate, capped by the remaining angle prorated over the remaining frames (with flag 1). */
-extern "C" s32 em_turn_step_get(_ENEMY_WORK* self, EmTurnMotions* table, u16 angle, u8 flags)
+extern "C" s32 em_turn_step_get(_ENEMY_WORK* self, EmTurnMotions* table, s32 angle, u8 flags)
 {
     f32 end;
     s32 cap;
@@ -8880,9 +8863,9 @@ extern "C" s32 em_turn_step_get(_ENEMY_WORK* self, EmTurnMotions* table, u16 ang
     step = em_turn_rate_get(self, table);
     if (flags & 1) {
         if (flags & 2) {
-            left = angle;
+            left = (u16)angle;
         } else if (flags & 4) {
-            left = 0x10000 - angle;
+            left = 0x10000 - (u16)angle;
         } else {
             left = ef_fabsf((s16)angle);
         }
@@ -8953,7 +8936,7 @@ extern "C" void em_turn_seq_start(_ENEMY_WORK* self, EmTurnMotions* table, u32 m
         diff = self->field_0x37C - self->field_0x1C0;
     }
     em_turn_motion_set(self, table, diff);
-    step = em_turn_step_get_s16(self, table, diff, self->turn_flags_0x483);
+    step = em_turn_step_get(self, table, diff, self->turn_flags_0x483);
     if (0.0f == table->lo) {
         if (self->turn_flags_0x483 & 0x20) {
             em_turn_apply(self, &self->field_0x1C4, diff, step);
@@ -8983,7 +8966,7 @@ extern "C" u32 em_turn_seq_step(_ENEMY_WORK* self, EmTurnMotions* table)
     } else {
         diff = self->field_0x37C - self->field_0x1C0;
     }
-    step = em_turn_step_get_s16(self, table, diff, self->turn_flags_0x483);
+    step = em_turn_step_get(self, table, diff, self->turn_flags_0x483);
     if (self->field_0x482 != 0 || (0.0f == table->lo && 0.0f == table->hi) ||
         em_frame_check(self, 3, table->lo, table->hi) == 1) {
         if (self->turn_flags_0x483 & 0x20) {

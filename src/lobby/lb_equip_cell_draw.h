@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* Draws an equipment cell at layout sprite `lsp`: rare colour, icon, name and sell price. */
-void lb_equip_cell_draw(u16 lsp, struct _EQUIP* rec, u8 mode, s16 kind);
+void lb_equip_cell_draw(u16 lsp, struct _EQUIP* rec, u8 mode);
 
 #ifdef __cplusplus
 }

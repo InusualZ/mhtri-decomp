@@ -206,7 +206,6 @@ size_bytes,unit,function,match_percent,address
 464,Pl/pl_act,pl_hit_attack_build,99.1379,0x80277974
 464,lobby/fn_80212810,lb_list_dialog_draw,99.0948,0x80214B30
 464,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackBFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,93.9483,0x80229698
-468,enemy/em016_prog,em016_swim_rest,99.9145,0x80185938
 468,lobby/lb_quest_screen,note_trade_slots_draw,99.6581,0x803A6750
 472,Network/NetworkSessionStable,upPerformance__20NetworkSessionStableFSc,97.2881,0x803D44B8
 472,Pl/pl_act_step,fn_802607C4,99.322,0x802607C4

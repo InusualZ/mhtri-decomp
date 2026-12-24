@@ -18,14 +18,13 @@
  *   merged pool) differ until the seam is cut.
  * SHAPES. The out-pointer vector helpers are called through by-value spellings (`VEC3_SUB`, `VEC3_ADD`, `VEC3_SCALE`):
  *   retail builds each result in a compiler temporary.  `change_color_scale_eff` is called with its scale fifth
- *   (`EFT_COLOR_SCALE`; the owner's prologue saves f1 between r6 and r7).  The empty-result setters test the builder's
+ *   (`change_color_scale_eff`; the owner's prologue saves f1 between r6 and r7).  The empty-result setters test the builder's
  *   result with `return`; `eft029_start_effects` picks its parameter through a `switch`; the frame counters are
  *   pre-incremented into a local before the key reads; the charge-act test is `(u16)(act + (u16)-24) <= 6`; the
  *   eft030 alpha is a `u8` local and its fade `x / 8.0f`; the `default:` case of the variant switch comes first.
  * SHAPES. `eft029_move_charge2` declares `joint` first (regsim plan 1: callee-saved 4/4).  The failure exit (field test or no act
  *   in the set) is one block placed before the joint/effect code, as in retail: a `do { ... } while (0)` whose act cases `continue` past it
  *   and whose end is the `charge_end` + `return` (90.11 -> 97.65 %, -4 B).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): EFT_COLOR_SCALE (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #include "types.h"
@@ -172,10 +171,6 @@ u8 eft029_effect_counts[24] = {
 
 /* The by-value spellings of the out-pointer vector helpers (the result pointer is the hidden first argument either
  * way): retail builds each result in a compiler temporary, in call order. */
-
-/* `change_color_scale_eff` with its parameters in the owner's order: the scale is the fifth (its own prologue saves f1
- * between r6 and r7, and the payload stores it before the position). */
-#define EFT_COLOR_SCALE ((void (*)(nw4r::ef::Effect*, u8, _GXColor*, _GXColor*, f32, nw4r::math::VEC3*, u8))change_color_scale_eff)
 
 #pragma peephole off
 #pragma optimization_level 4
@@ -658,7 +653,7 @@ extern "C" void eft029_move_charge(_EFT* self)
             if (plw->charge_gauge_0x310 == self->timer_0x0C) {
                 eft029_set_kaihou(plw, 5);
             }
-            EFT_COLOR_SCALE(work->effects[0], 1, &work->color, &work->color, 5000.0f, &self->pos_0x18, 1);
+            change_color_scale_eff(work->effects[0], 1, &work->color, &work->color, 5000.0f, &self->pos_0x18, 1);
         } else {
             self->flag_0x01 = 0;
             self->state_0x05++;
@@ -1041,7 +1036,7 @@ extern "C" void eft029_move_charge2(_EFT* self)
                     work->scale[1] = 0.5f;
                     break;
                 }
-                EFT_COLOR_SCALE(work->effects[0], 1, &work->color, &work->color, 5000.0f, &self->pos_0x18, 1);
+                change_color_scale_eff(work->effects[0], 1, &work->color, &work->color, 5000.0f, &self->pos_0x18, 1);
                 continue;
             }
         }

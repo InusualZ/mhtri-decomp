@@ -27,7 +27,6 @@
  *   spelled `(u32)(mode - 3) > 3`; page 14's owned-title test is an inline helper (the `neg/or/srwi` retest).
  * SHAPES. menu_item_sub_page14_title_draw: `picked` is s16 (a u8 cursor index, 0..0xFF, used as an array index).
  *   Its title and note tables are read through the one `notes` pointer (`notes = get_str_tbl(0x56)` before the title draw): retail scales the index after the `li r3`.
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): lb_title_owned_ck_c1 (direct call and value-cast spelling both regress or do not compile against the owner declaration).
  */
 
 #include "types.h"
@@ -80,7 +79,6 @@
 #include "menu/menu_item_sub_page16_draw.h"
 
 /* The callees this unit reads with another return width than their owners declare (the same direct call). */
-#define lb_title_owned_ck_c1 ((u32 (*)(LbEquipWork*, s16))lb_title_owned_ck)
 
 /* The user-data block behind `lobby_world_block`. */
 #define USERDATA ((Q_UserData*)lobby_world_block)
@@ -101,7 +99,7 @@ static void menu_item_sub_page09_rows_build(MenuSlot* slot, s16 cursor);
 
 /* Whether the save owns title `title`. */
 inline bool menu_item_sub_title_owned(s8 title) {
-    return lb_title_owned_ck_c1((LbEquipWork*)lobby_world_block, title) != 0;
+    return lb_title_owned_ck((LbEquipWork*)lobby_world_block, title) != 0;
 }
 
 /* 0x8036A828 (0x68): opens page 16, the recent hunters list (eight rows a column). */
@@ -683,7 +681,7 @@ static void menu_item_sub_page14_title_draw(MenuSlot* slot) {
             }
             titles = get_str_tbl(0x56);
             spr_data_copy(&spr, get_lsp_data(0x2AF4, NULL));
-            if (lb_title_owned_ck_c1((LbEquipWork*)lobby_world_block, title) != 0) {
+            if (lb_title_owned_ck((LbEquipWork*)lobby_world_block, title) != 0) {
                 spr.color = GetMenuFontColor(1, marked, active, 0);
                 draw_font(spr, (s8*)titles[title], 1, &pos);
             } else {
@@ -697,7 +695,7 @@ static void menu_item_sub_page14_title_draw(MenuSlot* slot) {
     get_lsp_data(0x2AE1, &base);
     PutPageArrow((u16*)get_menu_lsp_tbl(1), slot->field_0x1A0, slot->field_0x1A1, slot->field_0x19E, &base, 1);
     picked = slot->sub_cursor_0x01D;
-    if (lb_title_owned_ck_c1((LbEquipWork*)lobby_world_block, picked) != 0) {
+    if (lb_title_owned_ck((LbEquipWork*)lobby_world_block, picked) != 0) {
         get_lsp_data(0x2B05, &base);
         draw_sprite_ary((const u16*)get_menu_lsp_tbl(0x160), &base);
         get_lsp_data(0x2B0F, &base);

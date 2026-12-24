@@ -34,10 +34,7 @@
  *   `.sdata` ends at +0x1C3 against +0x1C8 and `.sbss` is 4 bytes against 8: unreferenced tail words, contents unknown.
  *   flipcheck: the registry callee names (sound/AI/light/stage demo hooks, SE bank requests, font typewriter, combo
  *   yield and talk name tables, lb_list_dialog_draw, lb_item_cell_draw_layout11, userdata_rank_band_get) are not map
- *   names until the registry lands.  Cast views at the call sites: toggle_word_step, lb_item_cell_draw_layout1_c1,
- *   pl_step_se_kind_get_c1 (the owner returns a byte, `Pl/pl_act.h` spells u32),
- *   request_list_refresh_c1, request_command_0f_c1 (requests lobby-server-sel#1-4), demo_bgm_load as `s8`,
- *   and the eft052_page_put/take leaves spell the player-first argument list the retail callers pass.
+ *   names until the registry lands.  `demo_bgm_load` is called as `s8`, and the eft052_page_put/take leaves spell the player-first argument list the retail callers pass.
  * SHAPES. The tables are defined where the retail emission order puts them: MWCC emits a function's string literals
  *   and switch tables when it generates the function, after every global defined above it, so the counter's tables
  *   follow the SE callback (its jump table) and the trade tables follow the talk window (its 16-byte format buffer);
@@ -57,7 +54,6 @@
  * FLAGS. npc_talk_start takes a scoped `#pragma optimization_level 4` (524 B, row matches); lb_server_select_rooms_draw the same (same size, raises its row).
  * FLAGS. lb_screen26_trade_build takes a scoped `#pragma opt_loop_invariants off` (same size, raises its row).
  * SHAPES. `lb_server_select_screen_step` declares `row` before `i` (regsim plan 1).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): request_list_refresh_c1 (no direct call compiles against the owner header); request_command_0f_c1 (no direct call compiles against the owner header); pl_step_se_kind_get_c1 (direct call regresses 1 function(s), first lb_pl_se_frame_callback 100.00 -> 98.61); lb_item_cell_draw_layout1_c1 (direct call regresses 2 function(s), first lb_screen26_combo_list_draw 97.26 -> 96.12).
  */
 
 
@@ -316,22 +312,6 @@ typedef struct LbServerSelWork {
     /* +0x76C */ LbList menu;
     /* +0x78C */ struct _PLW* player;
 } LbServerSelWork; /* size: 0x790 */
-
-/* `Network/network_pat_control.cpp`'s request calls as these call sites see them: the retail calls test the
- * queued command's result (the owner's header spells them `void`). */
-#define request_list_refresh_c1 ((s32 (*)(s8*))NetCtrlWk::requestListRefresh)
-#define request_command_0f_c1 ((s32 (*)(s8*, s32))NetCtrlWk::requestCommand0F)
-
-/* `menu/menu_message.cpp`'s `toggle_word_step` as these call sites see it: the retail calls narrow the last
- * argument to a halfword (the owner's header spells it `s32`). */
-
-/* `Pl/pl_act.cpp`'s `pl_step_se_kind_get` as the call site sees it: the owner returns a byte (its header spells
- * the consumers' 32-bit view). */
-#define pl_step_se_kind_get_c1 ((u8 (*)(struct _PLW*))pl_step_se_kind_get)
-
-/* `lobby/fn_80212810.cpp`'s `lb_item_cell_draw_layout1` as these call sites see it: the retail calls pass the
- * count as a full word (the owner spells it `u16`). */
-#define lb_item_cell_draw_layout1_c1 ((s32 (*)(u16, s32, s16*, s32, s32, s32, s32))lb_item_cell_draw_layout1)
 
 DemoFadeKey demo_fade_keys[3] = {
     { 13, 0, 1050, 1080 },
@@ -1051,14 +1031,14 @@ void lb_pl_se_frame_callback(struct _PLW* plw, s32 event)
     struct _se_w* se_body;
     struct _se_w* se_voice;
     struct _se_w* se_bank;
-    u8 kind;
+    u32 kind;
 
     if (event_demo_ck() != 1 && plw->field_0x001 != 0 && (PlayMode_ck() != 3 || pl_now_area_ck(plw) != 0)) {
         se_body = plw->field_0xAF4;
         se_bank = plw->field_0xAF8;
         se_voice = plw->field_0xAFC;
-        kind = pl_step_se_kind_get_c1(plw);
-        if (kind == 0) {
+        kind = pl_step_se_kind_get(plw);
+        if ((u8)kind == 0) {
             kind = plw->field_0x5A7;
         }
         switch (Get_motion_no(plw)) {
@@ -1068,13 +1048,13 @@ void lb_pl_se_frame_callback(struct _PLW* plw, s32 event)
             break;
         case 0x260:
             se_req_frame_set(se_body, 0x44, 0x1C, 0xE, 0x3000003);
-            se_req_frame_set_bank(se_bank, 0x22, (kind << 24), 0x14, 2);
-            se_req_frame_set_bank(se_bank, 0x36, (kind << 24) | 1, 0x11, 2);
+            se_req_frame_set_bank(se_bank, 0x22, ((u8)kind << 24), 0x14, 2);
+            se_req_frame_set_bank(se_bank, 0x36, ((u8)kind << 24) | 1, 0x11, 2);
             se_req_frame_set_parts3(se_body, 0x22, 3);
             break;
         case 0x262:
-            se_req_frame_set_bank(se_bank, 0xE, (kind << 24) | 1, 0x11, 2);
-            se_req_frame_set_bank(se_bank, 0x40, (kind << 24), 0x14, 2);
+            se_req_frame_set_bank(se_bank, 0xE, ((u8)kind << 24) | 1, 0x11, 2);
+            se_req_frame_set_bank(se_bank, 0x40, ((u8)kind << 24), 0x14, 2);
             se_req_frame_set_parts3(se_body, 0x40, 3);
             break;
         case 0x263:
@@ -1109,15 +1089,15 @@ void lb_pl_se_frame_callback(struct _PLW* plw, s32 event)
             se_req_frame_set(se_body, 0x7E, 0xD, 0x14, 0x3000003);
             se_req_frame_set(se_body, 0x7E, 0x27, 0xB, 0x3000003);
             se_req_frame_set(se_body, 0xBE, 0x27, 0xB, 0x3000003);
-            se_req_frame_set_bank(se_bank, 0x44, ((kind << 24) | 1), 0x11, 2);
-            se_req_frame_set_bank(se_bank, 0x5E, ((kind << 24) | 1), 0x14, 2);
+            se_req_frame_set_bank(se_bank, 0x44, (((u8)kind << 24) | 1), 0x11, 2);
+            se_req_frame_set_bank(se_bank, 0x5E, (((u8)kind << 24) | 1), 0x14, 2);
             se_req_frame_set_parts3(se_body, 0x60, 3);
             se_req_frame_set_part4(se_body, 0x2A, 0xB, 3);
             se_req_frame_set_part4(se_body, 0x84, 0xB, 3);
             se_req_frame_set_part4(se_body, 0xC0, 0xB, 3);
             break;
         case 0x26E:
-            se_req_frame_set_bank(se_bank, 0x1A, (kind << 24) | 1, 0x14, 2);
+            se_req_frame_set_bank(se_bank, 0x1A, ((u8)kind << 24) | 1, 0x14, 2);
             se_req_frame_set_parts3(se_body, 0x1C, 3);
             se_req_frame_set(se_voice, 0x44, 9, 0xB, 3);
             se_req_frame_set(se_voice, 0x8C, 0xA, 0xC, 3);
@@ -1128,8 +1108,8 @@ void lb_pl_se_frame_callback(struct _PLW* plw, s32 event)
             se_req_frame_set(se_body, 0x2C, 0x10, 0xB, 0x3000003);
             se_req_frame_set(se_body, 0x3C, 0x10, 0xB, 0x3000003);
             se_req_frame_set(se_voice, 0x5A, 9, 0xB, 3);
-            se_req_frame_set_bank(se_bank, 0x1E, (kind << 24), 0x11, 2);
-            se_req_frame_set_bank(se_bank, 0x92, (kind << 24) | 1, 0x11, 2);
+            se_req_frame_set_bank(se_bank, 0x1E, ((u8)kind << 24), 0x11, 2);
+            se_req_frame_set_bank(se_bank, 0x92, ((u8)kind << 24) | 1, 0x11, 2);
             se_req_frame_set_parts3(se_body, 0x92, 3);
             se_req_frame_set_part4(se_body, 0x2C, 7, 3);
             se_req_frame_set_part4(se_body, 0x3C, 7, 3);
@@ -1137,8 +1117,8 @@ void lb_pl_se_frame_callback(struct _PLW* plw, s32 event)
             break;
         case 0x271:
             se_req_frame_set(se_voice, 0x74, 7, 0xB, 3);
-            se_req_frame_set_bank(se_bank, 0x56, (kind << 24), 0x11, 2);
-            se_req_frame_set_bank(se_bank, 0x62, (kind << 24) | 1, 0x11, 2);
+            se_req_frame_set_bank(se_bank, 0x56, ((u8)kind << 24), 0x11, 2);
+            se_req_frame_set_bank(se_bank, 0x62, ((u8)kind << 24) | 1, 0x11, 2);
             se_req_frame_set_parts3(se_body, 0x56, 3);
             se_req_frame_set_parts3(se_body, 0x62, 3);
             se_req_frame_set_part4(se_body, 0xE, 0xB, 3);
@@ -1152,8 +1132,8 @@ void lb_pl_se_frame_callback(struct _PLW* plw, s32 event)
             se_req_frame_set_part4(se_body, 0x24, 0xB, 3);
             se_req_frame_set_part4(se_body, 0xA0, 0xB, 3);
             se_req_frame_set_parts3(se_body, 0x26, 3);
-            se_req_frame_set_bank(se_bank, 0x24, (kind << 24), 0x14, 2);
-            se_req_frame_set_bank(se_bank, 0xA0, (kind << 24), 0x14, 2);
+            se_req_frame_set_bank(se_bank, 0x24, ((u8)kind << 24), 0x14, 2);
+            se_req_frame_set_bank(se_bank, 0xA0, ((u8)kind << 24), 0x14, 2);
             se_req_frame_set(se_body, 0x1C, 0x1C, 0xB, 0x3000003);
             se_req_frame_set(se_body, 0x50, 0x27, 0xB, 0x3000003);
             se_req_frame_set(se_body, 0x80, 0x27, 0xB, 0x3000003);
@@ -1165,9 +1145,9 @@ void lb_pl_se_frame_callback(struct _PLW* plw, s32 event)
             se_req_frame_set(se_body, 0x128, SE_Code_Make(7, 4, 8, 4), 0xC, 3);
             se_req_frame_set(se_body, 0x154, SE_Code_Make(7, 4, 8, 4), 0xC, 3);
             se_req_frame_set(se_body, 0x232, SE_Code_Make(3, 4, 1, 4), 0xC, 3);
-            se_req_frame_set_bank(se_bank, 0x14, (kind << 24), 0x14, 2);
+            se_req_frame_set_bank(se_bank, 0x14, ((u8)kind << 24), 0x14, 2);
             se_req_frame_set_parts3(se_body, 0x16, 3);
-            se_req_frame_set_bank(se_bank, 0xB0, (kind << 24) | 1, 0x14, 2);
+            se_req_frame_set_bank(se_bank, 0xB0, ((u8)kind << 24) | 1, 0x14, 2);
             se_req_frame_set_parts3(se_body, 0xB2, 3);
             se_req_frame_set(se_body, 0xBA, 0x10, 0x11, 0x3000003);
             se_req_frame_set(se_body, 0x14E, 0x10, 0x14, 0x3000003);
@@ -1198,7 +1178,7 @@ void lb_pl_se_frame_callback(struct _PLW* plw, s32 event)
             se_req_frame_set(se_body, 0x160, SE_Code_Make(3, 4, 1, 4), 0xC, 3);
             se_req_frame_set(se_body, 0x1DA, SE_Code_Make(7, 4, 8, 4), 0xC, 3);
             se_req_frame_set(se_body, 0xBA, 0x10, 0x14, 0x3000003);
-            se_req_frame_set_bank(se_bank, 0x144, (kind << 24), 0x11, 2);
+            se_req_frame_set_bank(se_bank, 0x144, ((u8)kind << 24), 0x11, 2);
             se_req_frame_set_parts3(se_body, 0x146, 3);
             se_req_frame_set_parts3(se_body, 0x246, 3);
             se_req_frame_set_part4(se_body, 0x26, 0xB, 3);
@@ -1214,7 +1194,7 @@ void lb_pl_se_frame_callback(struct _PLW* plw, s32 event)
             se_req_frame_set(se_body, 0x54, 0x1C, 0xB, 0x3000003);
             se_req_frame_set_part4(se_body, 0xC, 0xB, 3);
             se_req_frame_set_part4(se_body, 0x54, 0xB, 3);
-            se_req_frame_set_bank(se_bank, 0xB0, (kind << 24) | 2, 0x14, 2);
+            se_req_frame_set_bank(se_bank, 0xB0, ((u8)kind << 24) | 2, 0x14, 2);
             se_req_frame_set_parts3(se_body, 0xB2, 3);
             break;
         }
@@ -1904,7 +1884,7 @@ void lb_screen26_combo_list_draw(LbScreen26Work* work, u32 active)
         get_lsp_data(lb_s26_combo_row_lsp[i], &pos);
         pos.x += base.x;
         pos.y += base.y;
-        lb_item_cell_draw_layout1_c1(row->result, row->price, (s16*)&pos, grey, picked, active, 2);
+        lb_item_cell_draw_layout1(row->result, row->price, (s16*)&pos, grey, picked, active, 2);
     }
 }
 
@@ -2063,7 +2043,7 @@ void lb_screen26_trade_list_draw(LbScreen26Work* work, bool active, u8 locked)
         pos.x += base.x;
         pos.y += base.y;
         GetMenuFontColor(held, picked, active, false);
-        lb_item_cell_draw_layout1_c1(work->offer_items[j], work->offer_counts[j], (s16*)&pos, held, picked, active, 0);
+        lb_item_cell_draw_layout1(work->offer_items[j], work->offer_counts[j], (s16*)&pos, held, picked, active, 0);
     }
     if (work->sub_step != 0) {
         draw_sprite_anim_ary(lb_s26_grid_cursor_sprites, work->blink % 40, &base);
@@ -2795,7 +2775,7 @@ void lb_server_select_screen_step(void)
         case 1:
             switch (work->menu.cursor_0x00) {
             case 0:
-                if (request_list_refresh_c1(&work->list.result_0x002) == 0) {
+                if (NetCtrlWk::requestListRefresh(&work->list.result_0x002) == 0) {
                     sysSE_req(2);
                 } else {
                     work->list.mode_0x000 = 2;
@@ -2854,7 +2834,7 @@ void lb_server_select_screen_step(void)
             break;
         case 2:
             if (lb_cmd_pressed_ck(0x10) != 0) {
-                if (request_command_0f_c1(&work->list.result_0x002,
+                if (NetCtrlWk::requestCommand0F(&work->list.result_0x002,
                                           work->list.views2_0x60C[work->list.cursor2_0x604].id_0x08) == 0) {
                     work->list.step_0x001 = 0x62;
                     break;

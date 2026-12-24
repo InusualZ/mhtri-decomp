@@ -1010,7 +1010,7 @@ void pl_camera_heading_update(_PLW* self)
         dir.z = pl_act_float_10;
         rotVecY(&dir, yaw);
         rotVecX(&dir, self->field_0x0AC);
-        self->field_0x0AC = calcVecAngX(&dir);
+        self->field_0x0AC = (u16)calcVecAngX(&dir);
     }
 }
 
@@ -4478,6 +4478,7 @@ extern "C" u16 pl_item_slot_find(_PLW* plw, u16 slot) {
 #include "Pl/fn_802693C4.h"   /* the part/motion section's `Pl_chr_set_attr_default`/`pl_model_hide`/
                           * `pl_model_aux_flag_clear`/`Pl_chr_setX` (rule 2) */
 #include "ef/fn_800CDB2C.h"
+#include "hud/pl_frame_sync.h"
 #include "unsplit/unknown.h"
 #include "unsplit/Pl.h"
 #include "unsplit/ef.h"
@@ -5754,7 +5755,7 @@ extern "C" void fn_80275C34(struct _PLW* plw, u32 kind, u32 a, u32 b, u32 c, u32
         if (plw->field_0x585 != 0) {
             if (plw->field_0x018 == 1) {
                 if (plw->field_0x002 == 8) {
-                    if (pl_mode8_free_ck() == 1U) {
+                    if (pl_mode8_free_ck(plw) == 1U) {
                         fn_80275C18(plw, 0x3E9, a, b, (u16)d);
                     } else {
                         fn_80275C18(plw, 0x3FC, a, b, (u16)d);
@@ -5770,7 +5771,7 @@ extern "C" void fn_80275C34(struct _PLW* plw, u32 kind, u32 a, u32 b, u32 c, u32
         }
         if (plw->field_0x018 == 1) {
             if (plw->field_0x002 == 8) {
-                if (pl_mode8_free_ck() == 1U) {
+                if (pl_mode8_free_ck(plw) == 1U) {
                     fn_80275C18(plw, 0x3E9, a, b, (u16)d);
                 } else {
                     fn_80275C18(plw, 0x3FC, a, b, (u16)d);
@@ -5852,7 +5853,7 @@ extern "C" void fn_80275C34(struct _PLW* plw, u32 kind, u32 a, u32 b, u32 c, u32
                 fn_80275C18(plw, 0x64, a, b, (u16)d);
             }
         } else if (plw->field_0x002 == 8) {
-            if (pl_mode8_free_ck() == 1U) {
+            if (pl_mode8_free_ck(plw) == 1U) {
                 fn_80275C18(plw, 0x41A, a, b, (u16)d);
             } else {
                 fn_80275C18(plw, 0x438, a, b, (u16)d);
@@ -6185,7 +6186,6 @@ extern "C" u32 Pl_act_state_ck(_PLW*);
 extern "C" void pl_sub_gauge_add(_PLW*, s16);
 extern "C" void fn_80276CE8(_PLW*, s16);
 extern "C" u8 pl_act_kind_get(u8);
-extern "C" u32 pl_mode8_free_ck(void);
 extern "C" void eft_pl_weapon_follow_spawn(_PLW*);
 extern "C" u32 pl_item_page2_ck(_PLW*);
 extern "C" void mhchar_motion_speed_set(u8*, f32);
@@ -6438,13 +6438,13 @@ extern "C" void Pl_act_set_step_table(_PLW* self, u32 table, s32 arg2)
 extern "C" void fn_802771A0(_PLW* self, s32 arg1)
 {
     if (self->kind_0x09 != 3) {
-        if (self->field_0x002 == 8 && pl_mode8_free_ck() == 0) {
+        if (self->field_0x002 == 8 && pl_mode8_free_ck(self) == 0) {
             Pl_act_set_step_table(self, (u32)pl_steps_kind8_guard, (s16)arg1);
         } else {
             Pl_act_set_step_table(self, pl_steps_by_kind[self->field_0x002], (s16)arg1);
         }
     } else {
-        if (self->field_0x002 == 8 && pl_mode8_free_ck() == 0) {
+        if (self->field_0x002 == 8 && pl_mode8_free_ck(self) == 0) {
             Pl_act_set_step_table(self, (u32)pl_steps_kind8_slot3_guard, (s16)arg1);
         } else {
             Pl_act_set_step_table(self, pl_steps_slot3_by_kind[self->field_0x002], (s16)arg1);

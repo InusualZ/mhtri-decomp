@@ -416,7 +416,7 @@ s32 lb_points_draw(s32);
 #ifndef MHTRI_LOBBY_LB_LIST_INIT_H
 void lb_list_row_draw(s8*, s32, struct _mh_ivec2_*, u32, u8);
 #endif
-s32 lb_item_cell_draw_layout1(u16, u16, s16 *, s32, s32, s32, s32);
+s32 lb_item_cell_draw_layout1(u16, s32, s16 *, s32, s32, s32, s32);
 s32 lb_item_cell_draw_layout10(u16, s32, s16 *, s32, s32, s32, s32);
 #ifndef MHTRI_LOBBY_LB_LIST_INIT_H
 void lb_panel_close(void);

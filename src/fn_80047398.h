@@ -55,10 +55,10 @@ void* userdata_pouch_get(void* userdata, s32 kind);
 /* 0x8004AF78 - the item-slot run `userdata_gunner_ck` selects (`userdata_pouch_get`'s set 1 for a gunner set, else set 0).  GUESS name. */
 void* userdata_equip_item_slots_get(void* userdata);
 u32 item_count_find(u16 id, void* a, s32 b);
-u32 item_slots_count_sum(u16 id, void* a, u16 b);
+u32 item_slots_count_sum(u16 id, void* a, s32 b);
 void userdata_item_consume(void* userdata, u16 id, s16 delta);
 s32 userdata_item_total_count(void* userdata, u16 id);
-s32 item_slots_room_get(u16 id, void* a, u16 b);
+s32 item_slots_room_get(u16 id, void* a, s32 b);
 s16 userdata_item_give(void* userdata, u16 id, s16 count, s32 flag);
 u32 item_box_store(u16 id, u32 count, u16* slot);
 

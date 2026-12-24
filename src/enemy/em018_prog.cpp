@@ -28,7 +28,7 @@
  *   em018_spin, em018_breach, em018_entrance, ...).
  *   The callee names this unit asked for (`enemy-em018#N`) are GUESS except where the owner's comment names the
  *   behaviour.
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set_blend (direct call regresses em016_swim_short_turn 100.00 -> 98.36); em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
  * RESIDUALS. `em018_motion_events` (12344 B vs 12336 B, 99.93028%): retail dispatches motions 0x55 and 0x56
  *   to 0x8019B65C and 0x8019B73C respectively. The first prefix branches to the water tail and the second
  *   falls through to it. The combined case uses one table entry address and picks a prefix with
@@ -41,7 +41,7 @@
  *   `fn_80192410` (the aim-bit 0x08 probe) keeps its generated name: `ef/eft026_fx.cpp`, `enemy/em025_prog.cpp` and
  *   the leaf header `enemy/fn_80192410.h` spell it, so the rename is filed (`dat-em018#1`, `em018_aim_flag8_ck`).
  * SHAPES. A motion id or probe chosen by a one-value test is a ternary of u16/u8 arms passed through a view of the
- *   callee with that width (`em_mot_set`, `em_mot_set_blend_c1`, `em_pack_area_pick`): the sum is masked in
+ *   callee with that width (`em_mot_set`, `em_mot_set_blend`, `em_pack_area_pick`): the sum is masked in
  *   place (`em018_side_swipe`) and a branch-joined choice keeps retail's `clrlwi` at the call (`em018_mot9_height_step`,
  *   `em018_action_select`, whose `kind` is compared as `s32`).  `em018_glow_fade` tests the fade state 0, 1, 2 with
  *   the bodies laid out 1, 2, 0: the switch sits in a `do { } while (0)` whose tail is state 0's body, `case 0:`
@@ -134,15 +134,12 @@
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 /* The blend setter through a u16 motion (retail narrows the chosen motion with `clrlwi r4,r4,16` at the call): a
  * ternary of u16 arms passed to it is masked in place after the join. */
-#define em_mot_set_blend_c1 ((void (*)(struct _ENEMY_WORK*, u16, u32, u32, u32))em_mot_set_blend)
 #define em_mot_set_c1 ((void (*)(struct _ENEMY_WORK*, u16, s32, s32))em_mot_set)
 /* the area pick with its probe as the u8 retail narrows at the call */
 /* Slot +0x2C of `shell_set_func_ptr` as this unit calls it: without the trailing table argument the header spells. */
 typedef void (*Em018ShellJobFn)(struct _ENEMY_WORK* self, u32 kind, u32 count, VEC3* pos, f32 scale, u16 id);
 /* The spin's capsule-hit record: `__ct__8PlSphereFv` zeroes its point and `hit_list_capsule_ck` writes the hit point
  * into it; the frame reserves 0x10 bytes for it (the layout `ef/effect.cpp`'s `EftSphere` gives). size: 0x10 */
-/* the effect spawners with the float-first order the call sites evaluate (the owner header lists it last) */
-
 /* ------------------------------------------------------------------------------------------------ */
 /* the unit's pool, declared, not defined                                                            */
 /* ------------------------------------------------------------------------------------------------ */
@@ -169,7 +166,7 @@ void em018_aim_bits_clear(EmActWork* self, u8 mask);
 u32 em018_aim_part_level_ck(EmActWork* self);
 u32 em018_aim_glint_ck(EmActWork* self);
 u32 em018_aim_flag2_ck(EmActWork* self);
-u32 fn_80192410(EmActWork* self);
+u32 fn_80192410(struct _ENEMY_WORK* self);
 f32 em018_glow_get(EmActWork* self);
 s32 em018_team_aim_free_ck(EmActWork* self);
 void em018_aim_effect_fire(EmActWork* self);
@@ -433,8 +430,8 @@ u32 em018_aim_flag2_ck(EmActWork* self) {
 }
 
 /* Reports whether the aim record's bit 0x08 is set. */
-u32 fn_80192410(EmActWork* self) {
-    return em018_aim_bits_ck((struct _ENEMY_WORK*)self, 8) == 1;
+u32 fn_80192410(struct _ENEMY_WORK* self) {
+    return em018_aim_bits_ck(self, 8) == 1;
 }
 
 /* Reads the aim vector's z. */
@@ -2917,7 +2914,7 @@ void em018_side_swipe(struct _ENEMY_WORK* self) {
             self->state_0x006 = 1;
         }
         self->state_0x007 = (s32)turn >> 8;
-        em_mot_set_blend_c1(self, self->state_0x006 == 1 ? (u16)0x53 : (u16)0x52, 0xA, 0, 1);
+        em_mot_set_blend(self, self->state_0x006 == 1 ? (u16)0x53 : (u16)0x52, 0xA, 0, 1);
         em_hit_window_set_default(self, 0, 0x13);
         break;
     }

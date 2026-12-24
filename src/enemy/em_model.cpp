@@ -1953,7 +1953,7 @@ void EmModelCallback::ExecCallbackA(nw4r::g3d::ChrAnmResult* result, nw4r::g3d::
     if (obj->callback_mode_0x1C4 == 0) {
         cpSetRotMatrix(&obj->spin_0x19C[obj->spin_index_0x1B7], &rot);
         nw4r::math::MTX34ToMTX33(&rot33, &rot);
-        anm_chr_result_rot_mul(result, (MTX34*)&rot33);
+        anm_chr_result_rot_mul(result, &rot33);
         if (obj->spin_index_0x1B7 == 0) {
             obj->spin_index_0x1B7++;
             func->SetCallbackNodeID(obj->field_0x005 + 2);
@@ -1968,7 +1968,7 @@ void EmModelCallback::ExecCallbackA(nw4r::g3d::ChrAnmResult* result, nw4r::g3d::
         mtx34_concat_assign(&rot, &view);
         rotLocalMatZ(obj->spin_0x19C[0].z, &rot);
         nw4r::math::MTX34ToMTX33(&rot33, &rot);
-        anm_chr_result_rot_mul(result, (MTX34*)&rot33);
+        anm_chr_result_rot_mul(result, &rot33);
     }
     keys = em_pop_node_key_tbl[node - 1];
     if (node == 4) {

@@ -38,7 +38,7 @@
  *   for `em026_vec_pair` (a struct with an inline constructor).  Float arguments retail evaluates before the integers
  *   go through float-first views (`em_mot_speed_set_ff`, `em_gauge_period_step_v`); `em_seat_aim_ck` returns `s8`
  *   (its callers `extsb` at each compare); the death action's cases keep retail's 0/2/3/1/6 order.
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21); em_turn_to_target (direct call regresses em015_turn_slam 100.00 -> 97.02).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
  */
 
 #include "types.h"
@@ -102,7 +102,6 @@ void em_attack_done_set(struct _ENEMY_WORK* self);
 void em_ground_snap(struct _ENEMY_WORK* self);
 void eft_rot_vec_copy(_CP_VECTOR* dst, const _CP_VECTOR* src);
 s32 quest_sub_state_end_ck(s32 flag);
-void em_move_vec_set(struct _ENEMY_WORK* self, void* vec);
 void em_attack_start(struct _ENEMY_WORK* self);
 
 
@@ -122,7 +121,6 @@ u32 em_die_ck(struct _ENEMY_WORK* self);
 #define em_mot_set_c1 ((void (*)(struct _ENEMY_WORK*, u16, s32, s32))em_mot_set)
 /* `em_gauge_period_step` and `em_turn_to_target` with their arguments in the order and widths retail evaluates them
  * (the float before the integers; a `u16` turn rate). */
-#define em_turn_to_target_c1 ((u32 (*)(struct _ENEMY_WORK*, u16))em_turn_to_target)
 
 /* The +0x3C `ShellSetFuncs` slot spelled without its trailing table argument (the table load is then emitted
  * last, in r6, as retail has it). */
@@ -228,8 +226,7 @@ extern "C" void em_eff_offset_set(_ENEMY_WORK* self)
     offset.y = 0.0f;
     offset.z = -35.0f;
     rotVecY(&offset, self->field_0x1C0);
-    nw4r::math::_VEC3 out = offset;
-    em_move_vec_set(self, &out);
+    em_move_vec_set(self, *(Vec*)&offset);
 }
 
 /* Clears the effect offset block and the state word next to it. */
@@ -1271,7 +1268,7 @@ extern "C" void em026_act7_lunge(_ENEMY_WORK* self)
             self->offset_0x30C.vec_0x310.z = 60.0f;
             rotVecY(&self->offset_0x30C.vec_0x310, self->field_0x1C0);
             em_move_offset_apply(self);
-            em_turn_to_target_c1(self, 0x8000);
+            em_turn_to_target(self, 0x8000);
             em_move_vec2_clr(self);
             self->offset_0x30C.vec_0x310.y = 0.0f;
             self->offset_0x30C.vec_0x310.z = 40.0f;

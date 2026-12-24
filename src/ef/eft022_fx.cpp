@@ -18,7 +18,7 @@
  *   `.data`/`.sdata` are still declared, not emitted.
  *   Relocation names that differ from retail: pool constants, save helpers, `fn_8050131C`/`MTX34Zero`.
  * SHAPES. `fn_801156A0` reads the tint through a `const _GXColor*` local (`color = *tint`), which puts the type byte in r3 and the row pointer in r4 as retail does.
- * SHAPES. `fn_801156A0` reads the matrix translation `z` (the extra float `mtx34_trans_get_c1` passes in f1) after the x and y adds, as retail loads it.
+ * SHAPES. `fn_801156A0` adds the matrix translation `z` in place (`m[2][3] += v.z`) after the x and y adds, as retail loads it.
  * SHAPES. The model object is built with placement `new` over `operator new` (no landing pad, as retail), and its
  *   later stores go through `work->objects[i]` (retail reloads it).  Functions are defined in retail's address order.  u8 area stores take `get_now_areano()` uncast (a `(u8)`
  *   cast keeps a `clrlwi` under peephole off); type tests that retail compares signed are `(s32)` casts.
@@ -31,7 +31,6 @@
  *   three `VEC3` locals are the ones retail constructs (the middle one holds the blended position) and the matrix temporaries are
  *   declared `out`, `ma`, `mb`, `mc`; the scaled column is `m[i][2]`.
  * FLAGS. `fn_801156A0` takes a scoped `#pragma optimization_level 4` (932 B, the target size).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): mtx34_trans_get_c1 (no direct call compiles against the owner header).
  */
 
 #include "ef/eft_res_model_get.h" /* eft_res_model_get (rule 2: the owner's header) */
@@ -63,9 +62,6 @@
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "fn_8004CAD8/mtx.h" /* the matrix helpers */
 #include "ef/fn_80114E34_types.h"
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define mtx34_trans_get_c1 ((void (*)(nw4r::math::MTX34*, nw4r::math::VEC3*, f32))mtx34_trans_get)
 
 /* The engine's own 3-float vector.  It is NOT `nw4r::math::VEC3`: `vec_to_mh_vec3` exists to convert
  * between the two (`nw4r::math::VEC3* dst, Vec* src`), so they are distinct types that happen to share
@@ -287,7 +283,6 @@ extern "C" void fn_801156A0(_EFT* self)
     s32 i;
     s32 j;
     _PLW* plw;
-    f32 z;
 
     work = (_EFT_WORK_B*)self->work_0x38;
     self->state_0x05++;
@@ -344,9 +339,8 @@ extern "C" void fn_801156A0(_EFT* self)
         mulVecMat(&v, &work->mtx[i][0]);
         work->mtx[i][0].m[0][3] += v.x;
         work->mtx[i][0].m[1][3] += v.y;
-        z = work->mtx[i][0].m[2][3];
-        work->mtx[i][0].m[2][3] = z + v.z;
-        mtx34_trans_get_c1(&work->mtx[i][0], &self->pos_0x18, z);
+        work->mtx[i][0].m[2][3] += v.z;
+        mtx34_trans_get(&work->mtx[i][0], &self->pos_0x18);
         work->models[i]->pos_0x04 = self->pos_0x18;
         work->models[i]->field_0x28 = self->field_0x24;
         work->models[i]->field_0x2C = self->field_0x28;

@@ -286,8 +286,7 @@ void em036_forward_move_set(EmProgWork* self) {
     rot.y = 0.0f;
     rot.z = 45.0f;
     rotVecY(&rot, self->field_0x1C0);
-    nw4r::math::_VEC3 arg = rot;
-    em_move_vec_set((struct _ENEMY_WORK*)self, &arg);
+    em_move_vec_set((struct _ENEMY_WORK*)self, *(Vec*)&rot);
 }
 
 /* 0x801B7118 (0xDC): picks the random-motion kind for ground record `id`: 0 = no record, 1/2 = the kind the

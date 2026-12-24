@@ -87,7 +87,7 @@
  *    resolvers fill) and `EquipListWork` are this unit's own; `PlSkillRec`/`PlWeaponRec`/`PlSlotRec`/`PlRgba`/
  *    `PlStatusSheet` live in `Pl/fn_8027D684.h`.
  * SHAPES. `skill_table_body_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: pl_weapon_stat_get (no direct call compiles against the owner declaration (pl_act)); pl_weapon_affinity_get (no direct call compiles against the owner declaration (pl_act)); pl_gun_clip_get (no direct call compiles against the owner declaration (pl_act)); equip_gun_clip_get (direct call regresses pl_gun_clip_get 99.86 -> 99.44).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: pl_weapon_affinity_get, pl_gun_clip_get (s16/u8 return views of s32 definitions that write an s8 flag: with the flag an s8 local the direct calls regress weapon_affinity_compare -4.68, gun_affinity_compare -4.84 and gun_clip_compare -1.81, passing the u8 flag as (s8*)&err -3.10/-3.19/-1.42); equip_gun_clip_get (a u8 view of an s32 definition: the direct call or a value cast regresses gun_clip_compare -4.55, the u8 definition pl_gun_clip_get 99.86 -> 99.44).
  */
 
 #include "types.h"
@@ -127,7 +127,6 @@
 /* Call views of `Pl/pl_act.cpp` getters whose owner declarations (`Pl/fn_80273B14.h`) carry a wider return or an
  * untyped record: this screen's call sites read the narrow result (`s16`/`u8`) and the typed rows retail's code
  * shows, and pass `u8` error flags. */
-#define pl_weapon_stat_get_c1 ((s16 (*)(struct _PLW*, s32, u8, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_weapon_stat_get)
 #define pl_weapon_affinity_get_c1 ((s16 (*)(struct _PLW*, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_weapon_affinity_get)
 #define pl_gun_clip_get_c1 ((u8 (*)(struct _PLW*, u8, struct _EQUIP*, struct _EQUIP*, struct _EQUIP*, u8*))pl_gun_clip_get)
 #define equip_gun_clip_get_c1 ((u8 (*)(struct _EQUIP*, u8))equip_gun_clip_get)
@@ -5704,10 +5703,10 @@ u8 weapon_attack_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u16* out_value
     case 1:
     case 2:
         if (flags & 8) {
-            worn_value = weapon_attack_display(worn->kind, pl_weapon_stat_get_c1(plw, 6, 0, worn, NULL, NULL, &err));
+            worn_value = weapon_attack_display(worn->kind, pl_weapon_stat_get(plw, 6, 0, worn, NULL, NULL, (s8*)&err));
         }
         err = 0;
-        value = weapon_attack_display(shown->kind, pl_weapon_stat_get_c1(plw, 6, 0, shown, NULL, NULL, &err));
+        value = weapon_attack_display(shown->kind, pl_weapon_stat_get(plw, 6, 0, shown, NULL, NULL, (s8*)&err));
         if (err) {
             nw4r::db::Panic("menu_infomation.cpp", 8289, "NW4R:Failed assertion 0");
         }
@@ -5715,7 +5714,7 @@ u8 weapon_attack_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u16* out_value
         break;
     case 5:
     case 6:
-        value = weapon_attack_display(shown->kind, pl_weapon_stat_get_c1(plw, 6, 0, shown, NULL, NULL, &err));
+        value = weapon_attack_display(shown->kind, pl_weapon_stat_get(plw, 6, 0, shown, NULL, NULL, (s8*)&err));
         if (err) {
             nw4r::db::Panic("menu_infomation.cpp", 8302, "NW4R:Failed assertion 0");
         }
@@ -6013,9 +6012,9 @@ u8 gun_attack_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u16* out_value) {
     case 2:
         if ((u8)(frame->kind + 0xF5) <= 1) {
             worn_value = weapon_attack_display(worn_frame->kind,
-                                     pl_weapon_stat_get_c1(plw, 6, 0, worn_frame, NULL, NULL, &err));
+                                     pl_weapon_stat_get(plw, 6, 0, worn_frame, NULL, NULL, (s8*)&err));
             err = 0;
-            value = weapon_attack_display(frame->kind, pl_weapon_stat_get_c1(plw, 6, 0, frame, NULL, NULL, &err));
+            value = weapon_attack_display(frame->kind, pl_weapon_stat_get(plw, 6, 0, frame, NULL, NULL, (s8*)&err));
             if (err) {
                 nw4r::db::Panic("menu_infomation.cpp", 8755, "NW4R:Failed assertion 0");
             }
@@ -6028,13 +6027,13 @@ u8 gun_attack_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u16* out_value) {
     case 4:
         if (frame->kind == 0xB && barrel->kind == 0xC) {
             if (worn_frame->kind == 0xB) {
-                raw = pl_weapon_stat_get_c1(plw, 6, 0, worn_frame, worn_barrel, NULL, &err);
+                raw = pl_weapon_stat_get(plw, 6, 0, worn_frame, worn_barrel, NULL, (s8*)&err);
             } else {
-                raw = pl_weapon_stat_get_c1(plw, 6, 0, worn_frame, NULL, NULL, &err);
+                raw = pl_weapon_stat_get(plw, 6, 0, worn_frame, NULL, NULL, (s8*)&err);
             }
             worn_value = weapon_attack_display(worn_frame->kind, raw);
             err = 0;
-            value = weapon_attack_display(frame->kind, pl_weapon_stat_get_c1(plw, 6, 0, frame, barrel, NULL, &err));
+            value = weapon_attack_display(frame->kind, pl_weapon_stat_get(plw, 6, 0, frame, barrel, NULL, (s8*)&err));
             if (err) {
                 nw4r::db::Panic("menu_infomation.cpp", 8780, "NW4R:Failed assertion 0");
             }
@@ -6045,10 +6044,10 @@ u8 gun_attack_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u16* out_value) {
     case 6:
         switch ((u32)frame->kind) {
         case 11:
-            value = pl_weapon_stat_get_c1(plw, 6, 0, frame, NULL, NULL, &err);
+            value = pl_weapon_stat_get(plw, 6, 0, frame, NULL, NULL, (s8*)&err);
         case 12:
             if (frame->kind == 0xC) {
-                value = pl_weapon_stat_get_c1(plw, 6, 0, NULL, frame, NULL, &err);
+                value = pl_weapon_stat_get(plw, 6, 0, NULL, frame, NULL, (s8*)&err);
             }
             value = weapon_attack_display(frame->kind, value);
             if (err) {
@@ -6064,7 +6063,7 @@ u8 gun_attack_compare(_PLW* plw, _EQUIP_INDEX* view, u8 flags, u16* out_value) {
     case 7:
     case 8:
         if (frame->kind == 0xB && barrel->kind == 0xC && stock->kind == 0xD) {
-            value = weapon_attack_display(frame->kind, pl_weapon_stat_get_c1(plw, 6, 0, frame, barrel, NULL, &err));
+            value = weapon_attack_display(frame->kind, pl_weapon_stat_get(plw, 6, 0, frame, barrel, NULL, (s8*)&err));
             if (err) {
                 nw4r::db::Panic("menu_infomation.cpp", 8814, "NW4R:Failed assertion 0");
             }
