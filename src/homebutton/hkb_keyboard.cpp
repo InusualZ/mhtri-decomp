@@ -36,8 +36,8 @@
  * RESIDUALS. HkbKeyboardBase::updateView (0x805366D0): the notification buffers sit at 0x9/0x8 (retail 0xc/0x8, event at 0x10 against
  *   our 0xc); no declaration order or scope moves them. The merged lamp call comes from `do { switch (..) {..default: continue;}
  *   sendEvent(); } while (0)`.
- * RESIDUALS. onPaneEvent: the one-shot shift toggle `bShift ^= 1` extracts and reinserts the bit where retail does `xori` +
- *   an unshifted `rlwimi` on the flag word; only a hand-written mask update reproduces it, which is not kept.
+ * SHAPES. onPaneEvent toggles the shift mask in the flag word just like the caps lock update.
+ *   Updating bShift through the bitfield extracts the bit before the xor and shifts it back on insertion.
  * RESIDUALS. findCommandByName: the loop index and the scaled offset swap r30/r31; createKeys: the loop's counter, key,
  *   def, group and animation registers are one lower than retail's (r18 j, r31 numAnims there; ours r23/r18) with the same
  *   instructions (97.3 %); HkbRecentKeys::push: retail strength-reduces the second half of the
@@ -2046,7 +2046,7 @@ void HkbKeyboard::onPaneEvent(u32 event, const char* paneName) {
                 mCapsButton.mpAnim->setAnim(5);
             }
             if (!kbd.isShiftHeld()) {
-                mKeyState.mBits.bShift ^= 1;
+                mKeyState.mFlags = (mKeyState.mFlags & ~0x80) | ((mKeyState.mFlags ^ 0x80) & 0x80);
                 mKeyState.update();
             }
             mShiftButton.setLit(mKeyState.mBits.bShift);

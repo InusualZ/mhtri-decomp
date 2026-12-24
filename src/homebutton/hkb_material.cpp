@@ -28,7 +28,9 @@
  *   count and the map/stage subtotal reproduce retail's allocation-size calculation.
  * RESIDUALS. Init (0x805313A8): retail copies DefaultBlackColor as one aggregate (four lha, then four sth); src/gx.h
  *   declares GXColorS10::operator= out of line, so the copy here is field by field.
- *   SetupGX (0x805323D4): two saved registers swap in the TEV-stage loop (r26 / r31).
+ *   SetupGX (0x805323D4): widening the final stage count before the loop restores the stage,
+ *   index and bound registers there. The explicit TEV loop still uses r31 for the matrix flags
+ *   and r24 for the stage pointer (retail r26 and r25).
  *   Flip blockers: .text differs from +0x304. Retail emits the AnimationLinkList constructor before the
  *   Material constructor and the copy operators before the templates. Some calls still resolve to different
  *   addresses in the unit layout.
@@ -895,14 +897,15 @@ bool Material::SetupGX(bool bModVtxCol, u8 alpha) {
             }
         }
 
-        for (u8 i = 0; i < tevStageID; i++) {
+        const u32 numStages = tevStageID;
+        for (u8 i = 0; i < numStages; i++) {
             const u32 stage = i;
             GXSetTevColorOp(stage, 0, 0, 0, true, 0);
             GXSetTevAlphaOp(stage, 0, 0, 0, true, 0);
             GXSetTevDirect(stage);
             GXSetTevSwapMode(stage, 0, 0);
         }
-        GXSetNumTevStages(tevStageID);
+        GXSetNumTevStages(numStages);
     }
 
     if (bSetIndMtx) {
