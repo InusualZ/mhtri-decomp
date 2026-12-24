@@ -22,11 +22,11 @@
  *    align `cursor` in place, step it down to the argv table and once more to argc (CC0 reconstruction: ACreTeam/cf-decomp
  *    ecef279ab1d5, lib/RVL_SDK/src/os/OSLaunch.c `PackArgs`). `OSExecPackArgs` declares `count` first (page r30, argv r29,
  *    count r31; idea 297: a local cast from the parameter is its own node and colours above it); `OSExecPackArgsWide`
- *    declares `count`, `table`, `j`, `base`, `args`, `str`, `cursor`, `arg`.
- * RESIDUALS. `OSExecPackArgsWide`: `str` and the `arg` walker take r26/r25 where retail has r25/r26 (99.43, colouring
- *    only); declaration order, a per-branch or hoisted `str` and a `for` walker leave it or score lower.  The .sbss word
- *    0x80795334 is `OSExecDataOffset`.  Flip: not READY (the rows above;
- *    .data/.sdata/.sbss contents equal, only tail padding differs).
+ *    declares `count`, `table`, `j`, `base`, `args`, `cursor` and takes `argv[argc]` into a per-branch `val` (the shape
+ *    of github.com/revvmp/pokemon-rumble-decomp @ cef1bf3 src/RVL_SDK/os/OSExec.c `PackInstallerArgs`, MIT).
+ * RESIDUALS. The .sbss word
+ *    0x80795334 is `OSExecDataOffset`.  Flip: not READY
+ *    (.bss is 0x24 against 0x2C claimed and `OSExecDiskID` sits at +0x4 against +0xC).
  * SHAPES. `OSExecJump` flushes the instruction cache and branches with inline asm, under a scoped `#pragma scheduling off`
  *    (the target keeps the epilogue's `lwz r31` ahead of `lwz r0`); the empty `(void)0` bodies keep the target's branch
  *    shape; the eight disc-read command blocks are locals of `__OSBootDolSimple` declared in the reverse of their address
@@ -171,9 +171,7 @@ BOOL OSExecPackArgsWide(OSExecArgPage* page, s32 argc, char** argv)
     u32 j;
     u8* base = (u8*)page;
     OSExecArgPage* args = (OSExecArgPage*)base;
-    char* str;
     u8* cursor;
-    char** arg;
 
     memset(base, 0, sizeof(OSExecArgPage));
     if (argc == 0) {
@@ -181,18 +179,17 @@ BOOL OSExecPackArgsWide(OSExecArgPage* page, s32 argc, char** argv)
     } else {
         count = argc;
         cursor = base + sizeof(OSExecArgPage);
-        arg = argv + argc;
-        while (arg--, --argc >= 0) {
+        while (--argc >= 0) {
             if (argc < 2 || argc % 2 != 0) {
-                str = *arg;
-                cursor -= strlen(str) + 1;
-                strcpy((char*)cursor, str);
-                *arg = (char*)(cursor - base);
+                char* val = argv[argc];
+                cursor -= strlen(argv[argc]) + 1;
+                strcpy((char*)cursor, val);
+                argv[argc] = (char*)(cursor - base);
             } else {
-                str = *arg;
-                cursor -= wcslen((const u16*)str) * 4 + 1;
-                OSExecWideToHex((char*)cursor, str);
-                *arg = (char*)(cursor - base);
+                const u16* val = (const u16*)argv[argc];
+                cursor -= wcslen(val) * 4 + 1;
+                OSExecWideToHex((char*)cursor, (const char*)val);
+                argv[argc] = (char*)(cursor - base);
             }
         }
         cursor = base + (((u32)(cursor - base)) & ~3);

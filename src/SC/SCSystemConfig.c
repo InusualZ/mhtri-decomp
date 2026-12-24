@@ -11,7 +11,7 @@
  * NAMES. `SCInit`, `SCCheckStatus`, `SCReloadConfFileAsync`, `SCFlushAsync`, `SCFind*Item`, `SCReplaceByteArrayItem`
  *    and the *CallbackFromReload names are the map's; the file name `SCSystemConfig.c` is a GUESS.  The helpers
  *    `SCReloadNextFile`, `SCReloadNextFileCallback`, `SCParseConfBuffer`, `SCParseItem`, `SCDeleteItem`, `SCAddItem`,
- *    `SCFlushWakeup`, `SCFlushStep`, `SCReplaceU8Item`, the inline `ReadBigEndian16` and the statics `ItemNames`,
+ *    `SCFlushWakeup`, `SCFlushStep`, `SCReplaceU8Item`, the inline `ReadBigEndian` and the statics `ItemNames`,
  *    `ItemNumMax`, `ConfDirty`, `FlushBuf`, `SysDirName` are GUESSes from what each does;
  *    `NANDPrivateGetTypeAsync` (0x804C93A0) and `NANDPrivateCreateDirAsync` (0x804C7A90) are GUESS names for the
  *    two NAND leaves the flush machine calls.
@@ -23,20 +23,16 @@
  *    only; `.sbss` 0x80795448..0x80795460 is the job state.  The image is `SCv0`, a u16 item count, a u16 offset
  *    table, the items (type|name-length byte, name, value) and `SCed`; the item-id table is built downwards from
  *    the `SCed` marker.
- * RESIDUALS. 18 of 21 rows match the target.  `SCParseConfBuffer` 0x804DB6C0 and `SCFlushStep` 0x804DC6A0 differ
- *    in the shared exits and register numbering.  `SCParseConfBuffer`'s item loop breaks out on any failed
- *    check (one folded `if`) and the failure joins the shared exit, 592 B against 584 B: the target branches to the
- *    exit from inside the loop, ours re-tests `i < count` after it.  `SCAddItem` keeps a scheduling and colouring residual around its `memmove` (the
- *    target colours `first` r0 and `*last` r5) and the closing counter updates (same size); the declaration order
- *    (250 sampled orders of the 11 locals), the memmove operand spellings, `ItemNumTotal++` placements, the type-byte
- *    store spellings and scoped optimization_level/scheduling/peephole/strength-reduction pragmas do not move it.
+ * RESIDUALS. 19 of 21 rows match the target.  `SCParseConfBuffer` 0x804DB6C0 (592 B against 584 B): the target
+ *    branches from inside the item loop to the shared failure exit; a `break` in the `do { } while (0)` only leaves the
+ *    loop, so ours re-tests `i < count` after it (the reference's `goto error`; helper, `return 2` and `return FALSE`
+ *    spellings score lower).
  *    `SCFlushStep`'s step 0 failure jumps into step 1's delete block and step 1's success jumps to step 5's open
  *    block; only a `goto` or a case label inside an `if` writes that, so our copies are repeated (+100 B).
- *    flipcheck: `.text` (`SCParseConfBuffer` +8 B and `SCFlushStep` +100 B;
- *    `SCAddItem` same size), the `@NN` relocation names of `SCv0`/`SCed`, and the
- *    tail padding of `.rodata`/`.sdata`/`.sbss`.
- * SHAPES. `SCAddItem` reads the moved length as `offsets[ItemNumTotal] - first` and takes `last` as `&offsets[ItemNumTotal]`
- *    (retail loads the count once and computes `last` after the load).
+ *    flipcheck: `.text` (`SCParseConfBuffer` +8 B and `SCFlushStep` +100 B), the `@NN` relocation names of
+ *    `SCv0`/`SCed`, and the tail padding of `.rodata`/`.sdata`/`.sbss`.
+ * SHAPES. `SCParseConfBuffer`, `ReadBigEndian` and `SCAddItem` follow github.com/revvmp/pokemon-rumble-decomp
+ *    @ cef1bf3 src/RVL_SDK/sc/scsystem.c (`ParseConfBuf`, `ParseGetBEValue`, `CreateItemByID`; MIT).
  * SHAPES. `NULL` is redefined as `((void*)0)` for the pointer compares that the target emits as `li`+`cmplw`; the
  *    item lookup and the add/replace paths run inside `do { ... } while (0)` so every failure shares one exit; the
  *    buffers are `__attribute__((aligned(32)))`; the flush state machine is one `switch` whose cases fall through
@@ -48,8 +44,6 @@
  *    register); `SCFlushAsync` stores the job fields and starts the type probe through `ctrl` but leaves the
  *    error path on `Control.` (routing all of it through `ctrl` scores lower); it passes the busy status itself to a
  *    caller's callback.
- *    `SCParseConfBuffer` runs its straight-line checks inside `do { ... } while (0)` (one failure exit) and reads
- *    the item count through `ReadBigEndian16`, whose flag the target tests after inlining.
  */
 
 #include "types.h"
@@ -381,13 +375,20 @@ static void SCReloadNextFileCallback(s32 result, NANDCommandBlock* block)
     SCReloadNextFile();
 }
 
-/* Reads the big-endian 16-bit word at `p` when it lies before `end`. */
-static inline BOOL ReadBigEndian16(const u8* p, const u8* end, u32* value)
+/* Reads the `size`-byte big-endian value at `p` when it lies before `end`. */
+static inline BOOL ReadBigEndian(const u8* p, const u8* end, u32* value, u32 size)
 {
-    if (p + 2 > end) {
+    u32 result = 0;
+
+    if (p + size > end) {
         return FALSE;
     }
-    *value = (p[0] << 8) | p[1];
+    while (size) {
+        result = (result << 8) | *p;
+        p++;
+        size--;
+    }
+    *value = result;
     return TRUE;
 }
 
@@ -395,87 +396,105 @@ static inline BOOL ReadBigEndian16(const u8* p, const u8* end, u32* value)
  * returns 0 on success and 2 when the image is malformed. */
 static u32 SCParseConfBuffer(u8* buf, u32 size)
 {
+    u8* bufEnd;
     u32 count;
-    u16* offsets;
-    u8* end;
-    const SCItemName* entry = ItemNames;
     u32 i;
-    u16* cursor;
-    u32 offset;
-    const char* name;
-    u32 pad;
-    u32 nameLength;
-    u16* idTable;
-    const SCItemName* entryEnd;
-    u16* tail;
-    u8* tableStart;
     SCItem item;
+    u32 offset;
+    u16* offsets;
+    u16* idTable;
+    u32 restSize;
+    const SCItemName* entry = ItemNames;
+    const SCItemName* entryEnd;
+    const char* name;
+    u8* bufTop;
 
     do {
-        if (size - 12 > 0x3FF4) {
+        if ((size < 12) || (size > SC_CONF_SIZE)) {
             break;
         }
+
+        bufTop = buf;
+        bufEnd = buf + size - 4;
         ItemNumMax = SC_ITEM_MAX;
-        end = buf + size - 4;
-        if (memcmp(buf, "SCv0", 4) != 0) {
+
+        if (memcmp(buf, "SCv0", 4) || memcmp(bufEnd, "SCed", 4)) {
             break;
         }
-        if (memcmp(end, "SCed", 4) != 0) {
-            break;
-        }
+
+        buf += 4;
+
         if (size < SC_CONF_SIZE) {
-            pad = SC_CONF_SIZE - size;
-            memset(end, 0, pad);
-            end += pad;
-            memcpy(end, "SCed", 4);
+            u32 expandSize = SC_CONF_SIZE - size;
+            memset(bufEnd, 0, expandSize);
+            bufEnd += expandSize;
+            memcpy(bufEnd, "SCed", 4);
         }
-        if (!ReadBigEndian16(buf + 4, end, &count)) {
+
+        if (ReadBigEndian(buf, bufEnd, &count, 2) == FALSE) {
             break;
         }
-        offsets = CONF_HEADER(buf)->offsets;
-        offset = (u8*)(offsets + count + 1) - buf;
-        cursor = offsets;
+
+        buf += 2;
+        offsets = (u16*)buf;
+        offset = ((u8*)(offsets + count + 1) - bufTop);
+
         for (i = 0; i < count; i++) {
-            if (offset > size || (u8*)cursor - buf > size || *cursor != offset || !SCParseItem(buf + offset, &item)) {
+            if (offset > size || ((u8*)&offsets[i] - bufTop) > size) {
                 break;
             }
-            cursor++;
+
+            if (offset != offsets[i] || SCParseItem(bufTop + offset, &item) == FALSE) {
+                break;
+            }
+
             offset += item.totalLength;
         }
         if (i < count) {
             break;
         }
+
         if (offset > size) {
             break;
         }
+
         if (offset != offsets[i]) {
             break;
         }
-        tableStart = end - 72;
-        if (buf + offset > tableStart) {
+
+        idTable = &((u16*)bufEnd)[-36];
+
+        if ((u8*)(bufTop + offset) > (u8*)idTable) {
             break;
         }
-        offset = tableStart - (buf + offset);
-        memset(tableStart, 0, end - tableStart);
-        tail = (u16*)end;
-        idTable = tail - 1;
+
+        restSize = (u32)((u8*)idTable - (u8*)(bufTop + offset));
+        memset(idTable, 0, (u32)(bufEnd - (u8*)idTable));
+        idTable = &((u16*)bufEnd)[-1];
         entryEnd = entry + ItemNumMax;
-        for (; entry < entryEnd && (name = entry->name) != NULL; entry++) {
-            nameLength = strlen(name);
-            cursor = offsets;
+
+        while (entry < entryEnd && (name = entry->name) != NULL) {
+            u32 nameLen;
+            u8* p;
+
+            nameLen = strlen(name);
+
             for (i = 0; i < count; i++) {
-                const u8* header = buf + *cursor;
-                if (nameLength == (header[0] & 0x1F) + 1u && memcmp(name, header + 1, nameLength) == 0) {
-                    idTable[-entry->id] = (u8*)(offsets + i) - buf;
+                p = bufTop + offsets[i];
+
+                if (nameLen == (u32)(((*p) & 0x1F) + 1) && memcmp(name, p + 1, nameLen) == 0) {
+                    idTable[-entry->id] = (u16)((u8*)(&offsets[i]) - bufTop);
                     break;
                 }
-                cursor++;
             }
+
+            entry++;
         }
-        ItemIDOffsetTblOffset = (u8*)idTable - buf;
+
+        ItemIDOffsetTblOffset = (u32)((u8*)idTable - bufTop);
         ItemNumTotal = count;
-        ItemRestSize = offset;
-        return 0;
+        ItemRestSize = restSize;
+            return 0;
     } while (0);
     return 2;
 }
@@ -602,100 +621,115 @@ static void SCDeleteItem(u32 id)
 
 /* Appends the item `id` with the given type and value; returns whether it fitted. */
 /* untyped: the byte range of an item */
-static BOOL SCAddItem(u32 id, s32 type, const void* value, u32 size)
-{
+static BOOL SCAddItem(u32 id, s32 type, const void* value, u32 size) {
     u8* conf = ConfBuf;
-    u32 nameLength;
-    u32 total = 1;
+    u8* p;
+    u32 nameLen;
+    u32 packedSize = 1;
+    const SCItemName* tblp = ItemNames;
     const char* name;
-    u16* last;
-    u8* dst;
-    const SCItemName* entry = ItemNames;
-    u16* offsets;
-    u16* p;
-    u32 count;
-    u32 first;
+    u32 topOfFreeSpace;
+    u16* refp;
+    u16* itemOfsTop;
+    u16* itemOfsEndp;
+    u16* itemOfsp;
 
     do {
-        if (id >= ItemNumMax || value == NULL || ItemNumTotal >= 0xFFFF || ItemIDOffsetTblOffset == 0) {
-            break;
-        }
-        switch (type) {
-        case SC_TYPE_U8:
-        case SC_TYPE_BOOL:
-            size = 1;
-            break;
-        case SC_TYPE_U16:
-            size = 2;
-            break;
-        case SC_TYPE_U32:
-            size = 4;
-            break;
-        case SC_TYPE_U64:
-            size = 8;
-            break;
-        case SC_TYPE_ARRAY:
-            if (size == 0 || size > 0x10000) {
+        if (id < ItemNumMax && value != NULL && ItemNumTotal < 0xFFFF && ItemIDOffsetTblOffset != 0) {
+            switch (type) {
+            case SC_TYPE_BOOL:
+            case SC_TYPE_U8:
+                size = 1;
+                break;
+
+            case SC_TYPE_U16:
+                size = 2;
+                break;
+
+            case SC_TYPE_U32:
+                size = 4;
+                break;
+
+            case SC_TYPE_U64:
+                size = 8;
+                break;
+
+            case SC_TYPE_ARRAY:
+                if (size == 0 || size > 65536) {
+                    continue;
+                }
+                if (size > 256) {
+                    packedSize += 2;
+                    type = SC_TYPE_BIGARRAY;
+                } else {
+                    packedSize += 1;
+                }
+                break;
+
+            default:
                 continue;
             }
-            if (size > 256) {
-                type = SC_TYPE_BIGARRAY;
-                total = 3;
-            } else {
-                total = 2;
+
+            packedSize += size;
+
+            while ((name = tblp->name) != NULL) {
+                if (tblp->id == (s32)id) {
+                    break;
+                }
+
+                tblp++;
             }
-            break;
-        default:
-            continue;
-        }
-        total += size;
-        while ((name = entry->name) != NULL) {
-            if (entry->id == (s32)id) {
+
+            if (name == NULL) {
                 break;
             }
-            entry++;
+
+            nameLen = strlen(name);
+            if (nameLen > 32) {
+                break;
+            }
+
+            packedSize += nameLen;
+            if (ItemRestSize < (2 + packedSize)) {
+                break;
+            }
+
+            itemOfsTop = CONF_HEADER(conf)->offsets;
+            itemOfsEndp = itemOfsTop + ItemNumTotal;
+            topOfFreeSpace = *itemOfsEndp;
+            memmove(conf + (itemOfsTop[0] + 2), conf + itemOfsTop[0], topOfFreeSpace - itemOfsTop[0]);
+
+            itemOfsp = itemOfsTop;
+            do {
+                *itemOfsp += 2;
+                itemOfsp++;
+            } while (itemOfsp <= itemOfsEndp);
+
+            topOfFreeSpace = *itemOfsEndp;
+            p = (u8*)(conf + topOfFreeSpace);
+
+            *p = (type | (nameLen - 1));
+            memcpy(p + 1, name, nameLen);
+            p += 1 + nameLen;
+            if ((u32)type == SC_TYPE_ARRAY) {
+                *p++ = (u8)(size - 1);
+            } else if ((u32)type == SC_TYPE_BIGARRAY) {
+                *p++ = (u8)((size - 1) >> 8);
+                *p++ = (u8)(size - 1);
+            }
+            memcpy(p, value, size);
+            p += size;
+
+            refp = (u16*)(conf + ItemIDOffsetTblOffset);
+            refp[-id] = (u16)((u8*)itemOfsEndp - conf);
+            itemOfsEndp[1] = (u16)(itemOfsEndp[0] + packedSize);
+            ItemRestSize -= 2 + packedSize;
+            ItemNumTotal++;
+            CONF_HEADER(conf)->itemCount = (u16)ItemNumTotal;
+            ConfDirty = TRUE;
+
+            return TRUE;
         }
-        if (name == NULL) {
-            break;
-        }
-        nameLength = strlen(name);
-        if (nameLength > 32) {
-            break;
-        }
-        total += nameLength;
-        if (ItemRestSize < total + 2) {
-            break;
-        }
-        offsets = CONF_HEADER(conf)->offsets;
-        first = *offsets;
-        last = &offsets[ItemNumTotal];
-        memmove(conf + (first + 2), conf + first, offsets[ItemNumTotal] - first);
-        p = offsets;
-        do {
-            *p += 2;
-            p++;
-        } while (p <= last);
-        dst = conf + *last;
-        *dst = type | (nameLength - 1);
-        memcpy(dst + 1, name, nameLength);
-        dst += nameLength + 1;
-        if ((u32)type == SC_TYPE_ARRAY) {
-            *dst = size - 1;
-            dst += 1;
-        } else if ((u32)type == SC_TYPE_BIGARRAY) {
-            dst[0] = (size - 1) >> 8;
-            dst[1] = size - 1;
-            dst += 2;
-        }
-        memcpy(dst, value, size);
-        count = ItemNumTotal + 1;
-        ((u16*)(conf + ItemIDOffsetTblOffset))[-id] = (u8*)last - conf;
-        ItemRestSize -= total + 2;
-        last[1] = *last + total;
-        ItemNumTotal = count;
-        CONF_HEADER(conf)->itemCount = count;
-        ConfDirty = TRUE;
-        return TRUE;
     } while (0);
     return FALSE;
 }

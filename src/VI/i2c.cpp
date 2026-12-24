@@ -7,11 +7,10 @@
  *   which output level a logical 1 is driven with and starts at 1, the latter is set by the first send); both are
  *   two-word arrays because the target objects are 8 bytes (the second word is never read).  `i2cSdaActiveHigh` is
  *   volatile: `sendSlaveAddr` reloads it after the acknowledge check.
- * SHAPES. Dedicated cursor and byte-count locals put the data pointer and count in retail's r26/r27.
- * RESIDUALS. `__VISendI2CData` (0x804E95A0): 78 instruction words differ in register operands, down from 83 at the
- *   same 0x534 size. The first difference is the saved address at +0x18 (r24 vs retail r29), followed by
- *   the GPIO base, bit counter and inlined wait temporaries. Function relocations agree with retail.
- *   The compiled .text ends 12 bytes before the end of the split because of trailing padding.
+ * SHAPES. The line helpers return TRUE, mask their argument with `value &= 1` and spell the merge `(u32)(reg | ...)`; the clock wait returns TRUE to a tested
+ *   caller: this inline structure gives retail's colouring (github.com/revvmp/pokemon-rumble-decomp @ cef1bf3
+ *   src/RVL_SDK/vi/i2c.c, MIT; the same shape in zeldaret/tp libs/revolution/src/vi/i2c.c).
+ * RESIDUALS. none; the compiled .text ends 12 bytes before the end of the split because of trailing padding.
  */
 #include "types.h"
 #include "OS/OSDisableInterrupts.h"
@@ -37,116 +36,210 @@ void WaitMicroTime(s32 us)
     }
 }
 
-#define I2C_OUT_SET(bit) (I2C_GPIO_OUT = (I2C_GPIO_OUT & ~(bit)) | (bit))
-#define I2C_OUT_CLR(bit) (I2C_GPIO_OUT = I2C_GPIO_OUT & ~(bit))
+static inline void i2cResetPolarity(void)
+{
+    i2cSdaActiveHigh[0] = 1;
+}
 
-/* Drives the data line to logic 1 (0 when the polarity flag is clear). */
-#define I2C_SDA_HIGH()                 \
-    if (i2cSdaActiveHigh[0] == 0) {       \
-        I2C_OUT_CLR(I2C_SDA);          \
-    } else {                           \
-        I2C_OUT_SET(I2C_SDA);          \
+static inline BOOL i2cSetScl(u32 value)
+{
+    u32 reg;
+
+    value &= 1;
+    reg = I2C_GPIO_OUT;
+    reg &= ~(1 << 14);
+    reg = (u32)(reg | (value << 14));
+    I2C_GPIO_OUT = reg;
+    return TRUE;
+}
+
+static inline BOOL i2cSetSda(u32 value)
+{
+    u32 reg;
+
+    value &= 1;
+    reg = I2C_GPIO_OUT;
+    reg &= ~(1 << 15);
+    reg = (u32)(reg | (value << 15));
+    I2C_GPIO_OUT = reg;
+    return TRUE;
+}
+
+static inline u32 i2cGetSda(void)
+{
+    u32 reg = I2C_GPIO_IN;
+
+    return (reg >> 15) & 1;
+}
+
+static inline void i2cOpen(u32 dir)
+{
+    u32 reg = I2C_GPIO_DIR;
+
+    reg &= ~I2C_SDA;
+    reg |= I2C_SCL | (dir << 15);
+    I2C_GPIO_DIR = reg;
+}
+
+static inline BOOL i2cWaitClockHigh(void)
+{
+    WaitMicroTime(2);
+    return TRUE;
+}
+
+/* Drives the data line to logical 1 or 0 under the polarity flag. */
+static inline void i2cSendOne(void)
+{
+    if (i2cSdaActiveHigh[0] == 0) {
+        i2cSetSda(0);
+    } else {
+        i2cSetSda(1);
     }
+}
 
-#define I2C_SDA_LOW()                  \
-    if (i2cSdaActiveHigh[0] == 0) {       \
-        I2C_OUT_SET(I2C_SDA);          \
-    } else {                           \
-        I2C_OUT_CLR(I2C_SDA);          \
+static inline void i2cSendZero(void)
+{
+    if (i2cSdaActiveHigh[0] == 0) {
+        i2cSetSda(1);
+    } else {
+        i2cSetSda(0);
     }
+}
 
-BOOL sendSlaveAddr(u8 addr)
+BOOL sendSlaveAddr(u8 slaveAddr)
 {
     s32 i;
 
-    I2C_SDA_LOW();
+    i2cSendZero();
     WaitMicroTime(2);
-    I2C_OUT_CLR(I2C_SCL);
+    i2cSetScl(0);
+
     for (i = 0; i < 8; i++) {
-        if (addr & 0x80) {
-            I2C_SDA_HIGH();
+        if (slaveAddr & 0x80) {
+            i2cSendOne();
         } else {
-            I2C_SDA_LOW();
+            i2cSendZero();
         }
         WaitMicroTime(2);
-        I2C_OUT_SET(I2C_SCL);
-        WaitMicroTime(2);
-        I2C_OUT_CLR(I2C_SCL);
-        addr <<= 1;
+        i2cSetScl(1);
+        if (!i2cWaitClockHigh()) {
+            return FALSE;
+        }
+        i2cSetScl(0);
+        slaveAddr <<= 1;
     }
-    I2C_GPIO_DIR = (I2C_GPIO_DIR & ~I2C_SDA) | I2C_SCL;
+
+    i2cOpen(0);
     WaitMicroTime(2);
-    I2C_OUT_SET(I2C_SCL);
-    WaitMicroTime(2);
-    if (i2cSdaActiveHigh[0] == 1 && ((I2C_GPIO_IN >> 15) & 1)) {
+    i2cSetScl(1);
+    if (!i2cWaitClockHigh()) {
         return FALSE;
-    } else {
-        I2C_SDA_LOW();
-        I2C_GPIO_DIR = (I2C_GPIO_DIR & ~I2C_SDA) | (I2C_SCL | I2C_SDA);
-        I2C_OUT_CLR(I2C_SCL);
-        return TRUE;
     }
+    if (i2cSdaActiveHigh[0] == 1 && i2cGetSda() != 0) {
+        return FALSE;
+    }
+
+    i2cSendZero();
+    i2cOpen(1);
+    i2cSetScl(0);
+    return TRUE;
 }
 
 BOOL __VISendI2CData(u8 slaveAddr, const u8* data, s32 size)
 {
-    BOOL level;
-    s32 remaining = size;
-    const u8* cursor = data;
     s32 i;
+    u8 value;
+    BOOL level;
 
     if (i2cStarted[0] == 0) {
-        i2cSdaActiveHigh[0] = 1;
+        i2cResetPolarity();
         i2cStarted[0] = 1;
     }
+
     level = OSDisableInterrupts();
-    I2C_GPIO_DIR = (I2C_GPIO_DIR & ~I2C_SDA) | (I2C_SCL | I2C_SDA);
-    I2C_GPIO_OUT = (I2C_GPIO_OUT & ~I2C_SCL) | I2C_SCL;
+
+    i2cOpen(1);
+    i2cSetScl(1);
     if (i2cSdaActiveHigh[0] == 0) {
-        I2C_OUT_CLR(I2C_SDA);
+        i2cSetSda(0);
     } else {
-        I2C_OUT_SET(I2C_SDA);
+        i2cSetSda(1);
     }
     WaitMicroTime(2);
     WaitMicroTime(2);
+
     if (!sendSlaveAddr(slaveAddr)) {
         OSRestoreInterrupts(level);
         return FALSE;
     }
-    I2C_GPIO_DIR = (I2C_GPIO_DIR & ~I2C_SDA) | (I2C_SCL | I2C_SDA);
-    while (remaining != 0) {
-        slaveAddr = *cursor++;
+
+    i2cOpen(1);
+
+    while (size != 0) {
+        value = *data++;
         for (i = 0; i < 8; i++) {
-            if (slaveAddr & 0x80) {
-                I2C_SDA_HIGH();
+            if (value & 0x80) {
+                if (i2cSdaActiveHigh[0] == 0) {
+                    i2cSetSda(0);
+                } else {
+                    i2cSetSda(1);
+                }
             } else {
-                I2C_SDA_LOW();
+                if (i2cSdaActiveHigh[0] == 0) {
+                    i2cSetSda(1);
+                } else {
+                    i2cSetSda(0);
+                }
             }
             WaitMicroTime(2);
-            I2C_OUT_SET(I2C_SCL);
-            WaitMicroTime(2);
-            I2C_OUT_CLR(I2C_SCL);
-            slaveAddr <<= 1;
+            i2cSetScl(1);
+            if (!i2cWaitClockHigh()) {
+                OSRestoreInterrupts(level);
+                return FALSE;
+            }
+            i2cSetScl(0);
+            value <<= 1;
         }
-        I2C_GPIO_DIR = (I2C_GPIO_DIR & ~I2C_SDA) | I2C_SCL;
+
+        i2cOpen(0);
         WaitMicroTime(2);
-        I2C_OUT_SET(I2C_SCL);
-        WaitMicroTime(2);
-        if (i2cSdaActiveHigh[0] == 1 && ((I2C_GPIO_IN >> 15) & 1)) {
+        i2cSetScl(1);
+        if (!i2cWaitClockHigh()) {
             OSRestoreInterrupts(level);
             return FALSE;
         }
-        I2C_SDA_LOW();
-        I2C_GPIO_DIR = (I2C_GPIO_DIR & ~I2C_SDA) | (I2C_SCL | I2C_SDA);
-        I2C_OUT_CLR(I2C_SCL);
-        remaining--;
+        if (i2cSdaActiveHigh[0] == 1) {
+            if (i2cGetSda() != 0) {
+                OSRestoreInterrupts(level);
+                return FALSE;
+            }
+        }
+
+        if (i2cSdaActiveHigh[0] == 0) {
+            i2cSetSda(1);
+        } else {
+            i2cSetSda(0);
+        }
+        i2cOpen(1);
+        i2cSetScl(0);
+        size--;
     }
-    I2C_GPIO_DIR = (I2C_GPIO_DIR & ~I2C_SDA) | (I2C_SCL | I2C_SDA);
-    I2C_SDA_LOW();
+
+    i2cOpen(1);
+    if (i2cSdaActiveHigh[0] == 0) {
+        i2cSetSda(1);
+    } else {
+        i2cSetSda(0);
+    }
     WaitMicroTime(2);
-    I2C_OUT_SET(I2C_SCL);
+    i2cSetScl(1);
     WaitMicroTime(2);
-    I2C_SDA_HIGH();
+    if (i2cSdaActiveHigh[0] == 0) {
+        i2cSetSda(0);
+    } else {
+        i2cSetSda(1);
+    }
+
     OSRestoreInterrupts(level);
     return TRUE;
 }

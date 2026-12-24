@@ -26,20 +26,12 @@
  *   0x8075EA00.. are not understood yet.
  * SHAPES. wpadExtCalibrationReadDone reads the first byte by index and adds the valid byte offset to
  *   the saved reply address for the remaining bytes. This gives add r3,r0,r5 in both device paths.
- *   wpadDecodeDpd declares the X rotation's sine product before dy and keeps the Y rotation's cosine product
- *   in the sum. This matches the rotation's floating-point register assignments and operand order.
- * SHAPES.    `wpadReportAck` and `wpadReportButtonsDpd10Ext9` (and `wpadReportStatus`, `wpadReportReadData`, which also gain) merge the two button bytes
- *   through `wpadMakeButtons`, the `MAKE_BUTTON` expression of robojumper/sdk_2009-12-11 19e2ec48d61a
- *   source/wpad/WPADHIDParser.c (no licence, owner-approved).
- * RESIDUALS. `wpadDecodeDpd` numbers the array bases, loop indices
- *   and packed-coordinate temporaries differently (0x494 bytes on both sides).
- *   `wpadDecodeExtDualStick` loads the default layout's button high byte into r5 where the original uses
- *   r7 (no spelling of the button word moves it).  `wpadReportReadData` and
- *   `wpadReportStatus` differ in register numbering (no declaration order moves it); `wpadReportStatus` also
- *   keeps an extsh on the extension bit (the original's rlwinm+srawi pair without it is what `#pragma peephole off`
- *   emits for a plain `(b & 2) >> 1`, but the pragma costs the rest of the function 8 points). 
- *   Flip blockers: .text (the partial rows) and .sdata2 (`wpadDecodeDpd` converts the unsigned pointer size, which needs
- *   the 4330000000000000 constant).
+ * SHAPES. `wpadReportAck`, `wpadReportButtonsDpd10Ext9` and others merge the two button bytes through
+ *   `wpadMakeButtons`, the `MAKE_BUTTON` expression of robojumper/sdk_2009-12-11 19e2ec48d61a
+ *   source/wpad/WPADHIDParser.c (no licence, owner-approved 2026-12-23).
+ * SHAPES. `wpadReportStatus`, `wpadReportReadData` (with their `wpadRetrieveButtons` inline), `wpadDecodeDpd` and
+ *   `wpadDecodeExtDualStick` follow `__a1_20_status_report`, `__a1_21_user_data`, `__parse_dpd_data` and
+ *   `__parse_cl_data` of github.com/revvmp/pokemon-rumble-decomp @ cef1bf3 src/RVL_SDK/wpad/WPADHIDParser.c (MIT).
  * SHAPES. `wpadAccCalibrationReadDone` (exact): the calibration reads index `data[offset + N]` (a `raw = &data[offset]` local
  *   keeps the offset in a volatile register and reorders the ten-bit loads, 93.9 -> 99.6 without it), `sum` is declared
  *   before `offset` (retail's `li sum` precedes the `mulli`), and the pivot loop adds both centres before it
@@ -58,15 +50,12 @@
  *   stores through such a copy too.  The handshake retry count is a post-increment in the compare.
  *   `wpadDispatchReport` takes its sample slot through the `wpadCurrentSample` inline and declares `level` between `cb`
  *   and `result`; the calibration sums are initialised `sumX = sumY = 0.0f`.
- * RESIDUALS. `wpadReportButtonsAccel`: retail zero-extends the channel into the table index
- *            (`clrlslwi r,r3,24,2`) where ours scales the raw register (`slwi r,r3,2`); a `(u8)` cast, a `& 0xFF`, a `u32`
- *            or `u8` local and a table pointer measure equal or lower.
- * FLAGS. wpadReportReadData: scoped `#pragma opt_dead_assignments off` (98.74 -> 98.81, size equal).
+ * SHAPES. `wpadReportButtonsAccel` masks the button word inside its u16 casts and passes `&sample` to the decoder, so
+ *   the channel is zero-extended once and the control block loads before the mask (the shape of __a1_31_data_type in
+ *   github.com/revvmp/pokemon-rumble-decomp @ cef1bf3 src/RVL_SDK/wpad/WPADHIDParser.c, MIT).
  * FLAGS. `wpadReportButtons` takes a scoped `#pragma scheduling 603`: retail zero-extends the channel (`clrlslwi`) and
  *   loads the control block before the button mask (the default model masks first; `optimization_level 1` drops the
  *   extension).
- * FLAGS. `wpadReportButtonsAccel` takes a scoped `#pragma optimization_level 1`: retail loads the control block before
- *   the button mask (`scheduling 603` measures lower here, 89.97 against 99.08).
  * FLAGS. `wpadReportButtonsAccelExt16` takes a scoped `#pragma opt_dead_assignments off`.
  */
 
@@ -674,213 +663,26 @@ static inline u16 wpadMakeButtons(u8 high, u8 low)
     return (u16)((u16)((u16)((u16)(low) & 0x00ff)) | (u16)((u16)((high) << 8) & 0xff00));
 }
 
-/* Handles the input report of the dispatch table that carries nothing the driver reads. */
-void wpadReportIgnored(u8 chan, u8* report, WPADSample* sample)
+/* The button word of a report without the accelerometer's low bits. */
+static inline u16 wpadReportButtonWord(u8 high, u8 low)
 {
+    return (u16)((u16)((u16)((u16)(low) & 0x00FF) | (u16)((u16)((high) << 8) & 0xFF00)) & 0x9F1F);
 }
 
-/* Handles the status report: the battery, LED and extension flags, and starts the extension handshake. */
-void wpadReportStatus(u8 chan, u8* report, WPADSample* sample)
+/* Restarts `sample` from the channel's spare sample, keeping its two top extension bits, and writes the report's
+ * button word; a sample of another device type is marked stale. */
+static inline void wpadRetrieveButtons(WPADCB* cb, u8 chan, u8* report, WPADSample* sample)
 {
-    WPADCB* cb = wpadCBTable[chan];
-    u32 level;
-    s32 wasAttached;
-    WPADCallback callback;
+    u16 extButtons;
 
-    wasAttached = cb->flags.extensionAttached;
-    WPADiDebugPrint("Received report 20\n");
-    level = OSDisableInterrupts();
-    if (cb->ready == 0) {
-        OSRestoreInterrupts(level);
-        return;
-    }
-    cb->flags.extensionAttached = (s16)(report[3] & 2) >> 1;
-    cb->flags.batteryLow = report[3] & 1;
-    cb->flags.ledMask = (report[3] >> 4) & 0xF;
-    cb->flags.protect = 0;
-    cb->flags.statusFlags = report[5] & 0xF0;
-    cb->flags.buttonByteTopBit = (report[1] >> 7) & 1;
-    cb->flags.dpdEnabled = (report[3] >> 3) & 1;
-    cb->flags.speakerEnabled = (report[3] >> 2) & 1;
-    if (cb->deviceType == 3) {
-        cb->flags.batteryLevel = cb->extBatteryLevel;
-    } else {
-        u8 level7 = report[6];
-        if (level7 >= 0x55) {
-            cb->flags.batteryLevel = 4;
-        } else if (level7 >= 0x44) {
-            cb->flags.batteryLevel = 3;
-        } else if (level7 >= 0x33) {
-            cb->flags.batteryLevel = 2;
-        } else if (level7 >= 3) {
-            cb->flags.batteryLevel = 1;
-        } else {
-            cb->flags.batteryLevel = 0;
-        }
-    }
-    if (cb->flags.extensionAttached != 0) {
-        if (wasAttached == 0) {
-            WPADiDebugPrint("initialize attachment\n");
-            wpadExtInitRetries[chan] = 0;
-            callback = cb->extensionCallback;
-            wpadStartExtInit(chan);
-            cb->deviceType = 0xFF;
-            cb->extensionSubType = 0;
-            if (callback != NULL) {
-                callback(chan, 0xFF);
-            }
-        }
-    } else {
-        cb->deviceType = 0;
-        cb->extensionSubType = 0;
-        WPADiClearQueue(&cb->auxQueue);
-        WPADiSendSetReportType(&cb->auxQueue, cb->dataFormat, cb->reportOnChange, NULL);
-        if (wasAttached != 0) {
-            cb->extStatus = 1;
-            cb->extStatusTimer = 0x12C;
-            callback = cb->extensionCallback;
-            if (callback != NULL) {
-                callback(chan, 0);
-            }
-        }
-    }
-    if (cb->infoOut != NULL) {
-        memcpy(cb->infoOut, &cb->flags, sizeof(WPADFlags));
-        cb->infoOut = NULL;
-    }
     memcpy(sample, wpadSpareSample(wpadCBTable[chan]), sizeof(WPADSample));
-    sample->buttons = ((wpadMakeButtons(report[2], report[1]) & 0x9F1F) & ~0x6000) | (sample->buttons & 0x6000);
+    extButtons = (u16)(sample->buttons & 0x6000);
+    sample->buttons = wpadReportButtonWord(report[2], report[1]);
+    sample->buttons |= extButtons;
     if (sample->deviceType != cb->deviceType) {
         sample->deviceType = cb->deviceType;
         sample->extensionError = -4;
     }
-    callback = cb->cmdCallback;
-    if (callback != NULL && cb->statusRequested != 0) {
-        callback(chan, 0);
-        cb->cmdCallback = NULL;
-    }
-    cb->statusRequested = 0;
-    OSRestoreInterrupts(level);
-}
-
-#pragma push
-#pragma opt_dead_assignments off
-/* Handles the memory-read reply: copies the payload and runs the read's follow-up when the last block arrives. */
-void wpadReportReadData(u8 chan, u8* report, WPADSample* sample)
-{
-    s16 delta;
-    u32 base;
-    s32 result;
-    u32 level;
-    u32 high;
-    WPADCB* cb = wpadCBTable[chan];
-    u16 low;
-    WPADCallback callback;
-    u16 offset;
-    u8 size;
-
-    level = OSDisableInterrupts();
-    if ((report[3] & 0xF) != 0) {
-        WPADiDebugPrint("read error happens!\n");
-        cb->replyC = -1;
-        callback = cb->cmdCallback;
-        if (callback != NULL) {
-            if (cb->extensionCallback == NULL || cb->extensionCallback != callback) {
-                callback(chan, -3);
-            }
-            cb->cmdCallback = NULL;
-        }
-        cb->status = 0;
-    }
-    base = cb->replyB;
-    size = ((s32)report[3] >> 4) + 1;
-    low = base;
-    offset = (report[5] & ~0xFF00) | ((report[4] << 8) & 0xFF00);
-    high = base >> 16;
-    delta = offset - low;
-    if (offset >= low && offset <= low + cb->replyD) {
-        memcpy((u8*)cb->replyA + delta, report + 6, size);
-        if (low + cb->replyD == offset + size) {
-            WPADiDebugPrint("base addr: %08x\n", cb->replyB);
-            WPADiDebugPrint("length   : %d\n", (u32)cb->replyD);
-            result = (s32)cb->replyC < 0 ? -3 : 0;
-            WPADiDebugPrint("i2c = %04x\n", base >> 16);
-            WPADiDebugPrint("enc = %d\n", (u32)cb->extInitState);
-            if (high == 0x4A4) {
-                WPADiDebugPrint("Access to extension register.\n");
-                if (cb->extInitState >= 2 && cb->extInitState <= 3) {
-                    WPADiDebugPrint("Decode!!!!\n");
-                    WPADiDebugPrint("    len = %d, addr = %04x\n", (u32)size, (s32)low);
-                    wpadDecryptExtension(chan, (u8*)cb->replyA, size, low);
-                }
-            }
-            if ((cb->replyB == 0 && cb->calibrationPhase == 0) || (cb->replyB == 0x176C && (s32)cb->calibrationPhase == 1)) {
-                wpadAccCalibrationReadDone(chan, result);
-            }
-            if (cb->replyB + 0xFB5C0000 == 0x20) {
-                wpadExtCalibrationReadDone(chan, result);
-            }
-            if (cb->replyB + 0xFB5C0000 == 0xFA) {
-                wpadExtIdReadDone(chan, result);
-            }
-            if (cb->replyB == 0x2A) {
-                wpadDpdCalibrationReadDone(chan, result, 0);
-            }
-            if (cb->replyB == 0x62) {
-                wpadDpdCalibrationReadDone(chan, result, 1);
-            }
-            callback = cb->cmdCallback;
-            if (callback != NULL) {
-                callback(chan, result);
-                cb->cmdCallback = NULL;
-            }
-            cb->status = 0;
-        }
-    } else {
-        WPADiDebugPrint("received data is out of range!\n");
-    }
-    memcpy(sample, wpadSpareSample(wpadCBTable[chan]), sizeof(WPADSample));
-    sample->buttons = ((wpadMakeButtons(report[2], report[1]) & 0x9F1F) & ~0x6000) | (sample->buttons & 0x6000);
-    if (sample->deviceType != cb->deviceType) {
-        sample->deviceType = cb->deviceType;
-        sample->extensionError = -4;
-    }
-    OSRestoreInterrupts(level);
-}
-#pragma pop
-
-/* Handles the acknowledge report: completes the pending command when the acknowledged id is the one in flight. */
-void wpadReportAck(u8 chan, u8* report, WPADSample* sample)
-{
-    WPADCB* cb = wpadCBTable[chan];
-    u32 level = OSDisableInterrupts();
-    u8 ackedId;
-    u8 error;
-    s32 result;
-    WPADCallback callback;
-
-    WPADiDebugPrint("Received ack!\n");
-    memcpy(sample, wpadSpareSample(wpadCBTable[chan]), sizeof(WPADSample));
-    sample->buttons = ((wpadMakeButtons(report[2], report[1]) & 0x9F1F) & ~0x6000) | (sample->buttons & 0x6000);
-    if (sample->deviceType != cb->deviceType) {
-        sample->deviceType = cb->deviceType;
-        sample->extensionError = -4;
-    }
-    ackedId = report[3];
-    error = report[4];
-    result = (error == 0) ? 0 : -3;
-    WPADiDebugPrint("ack --> report ID = %02x, error code = %d\n", ackedId, error);
-    if (cb->lastReportId == ackedId) {
-        callback = cb->cmdCallback;
-        if (callback != NULL) {
-            callback(chan, result);
-            cb->cmdCallback = NULL;
-        }
-        cb->status = 0;
-    } else {
-        WPADiDebugPrint("invalid ack!\n");
-    }
-    OSRestoreInterrupts(level);
 }
 
 /* Returns the sample slot the control block is filling. */
@@ -922,77 +724,267 @@ s32 wpadDispatchReport(u8 chan, u8* report)
     return result;
 }
 
+/* Handles the status report: the battery, LED and extension flags, and starts the extension handshake. */
+void wpadReportStatus(u8 chan, u8* report, WPADSample* sample)
+{
+    WPADCB* cb = wpadCBTable[chan];
+    BOOL level;
+    BOOL wasAttached = cb->flags.extensionAttached;
+    WPADCallback callback;
+
+    WPADiDebugPrint("Received report 20\n");
+    level = OSDisableInterrupts();
+
+    if (!cb->ready) {
+        OSRestoreInterrupts(level);
+        return;
+    }
+
+    cb->flags.extensionAttached = (report[3] & 0x02) >> 1;
+    cb->flags.batteryLow = report[3] & 0x01;
+    cb->flags.ledMask = (u8)((report[3] & 0xF0) >> 4);
+    cb->flags.protect = (u8)((report[5] & 0x0F) >> 4);
+    cb->flags.statusFlags = (u8)((report[5] & 0xF0) >> 0);
+    cb->flags.buttonByteTopBit = (u8)((report[1] & 0x80) >> 7);
+    cb->flags.dpdEnabled = (report[3] & 0x08) >> 3;
+    cb->flags.speakerEnabled = (report[3] & 0x04) >> 2;
+
+    if (cb->deviceType == 3) {
+        cb->flags.batteryLevel = cb->extBatteryLevel;
+    } else if (report[6] >= 0x55) {
+        cb->flags.batteryLevel = 4;
+    } else if (report[6] >= 0x44) {
+        cb->flags.batteryLevel = 3;
+    } else if (report[6] >= 0x33) {
+        cb->flags.batteryLevel = 2;
+    } else if (report[6] >= 0x03) {
+        cb->flags.batteryLevel = 1;
+    } else {
+        cb->flags.batteryLevel = 0;
+    }
+
+    if (cb->flags.extensionAttached) {
+        if (!wasAttached) {
+            WPADiDebugPrint("initialize attachment\n");
+            wpadExtInitRetries[chan] = 0;
+            callback = cb->extensionCallback;
+            wpadStartExtInit(chan);
+            cb->deviceType = 0xFF;
+            cb->extensionSubType = 0;
+            if (callback) {
+                callback(chan, 0xFF);
+            }
+        }
+    } else {
+        cb->deviceType = 0;
+        cb->extensionSubType = 0;
+        WPADiClearQueue(&cb->auxQueue);
+        WPADiSendSetReportType(&cb->auxQueue, cb->dataFormat, cb->reportOnChange, NULL);
+        if (wasAttached) {
+            cb->extStatus = 1;
+            cb->extStatusTimer = 0x12C;
+            if (cb->extensionCallback) {
+                cb->extensionCallback(chan, 0);
+            }
+        }
+    }
+
+    if (cb->infoOut) {
+        memcpy(cb->infoOut, &cb->flags, sizeof(WPADFlags));
+        cb->infoOut = NULL;
+    }
+
+    wpadRetrieveButtons(cb, chan, report, sample);
+
+    if (cb->cmdCallback && cb->statusRequested) {
+        cb->cmdCallback(chan, 0);
+        cb->cmdCallback = NULL;
+    }
+
+    cb->statusRequested = FALSE;
+    OSRestoreInterrupts(level);
+}
+
+/* Handles the memory-read reply: copies the payload and runs the read's follow-up when the last block arrives. */
+void wpadReportReadData(u8 chan, u8* report, WPADSample* sample)
+{
+    WPADCB* cb = wpadCBTable[chan];
+    BOOL level = OSDisableInterrupts();
+    u16 addr;
+    u16 readAddrLow;
+    u16 readAddrHigh;
+    s16 offset;
+    u8 size;
+    s32 result;
+
+    if (report[3] & 0x0F) {
+        WPADiDebugPrint("read error happens!\n");
+        cb->replyC = -1;
+        if (cb->cmdCallback) {
+            if (!cb->extensionCallback || cb->extensionCallback != cb->cmdCallback) {
+                cb->cmdCallback(chan, -3);
+            }
+            cb->cmdCallback = NULL;
+        }
+        cb->status = 0;
+    }
+
+    size = (u8)((report[3] >> 4) + 1);
+    addr = (u16)((u16)((u16)report[4] << 8) & 0xFF00) | (u16)((u16)report[5] & 0x00FF);
+    readAddrLow = (u16)(cb->replyB & 0xFFFF);
+    readAddrHigh = (u16)((cb->replyB & 0xFFFF0000) >> 16);
+    offset = (s16)(addr - readAddrLow);
+
+    if (addr >= readAddrLow && addr <= readAddrLow + cb->replyD) {
+        memcpy((u8*)cb->replyA + offset, &report[6], size);
+
+        if (readAddrLow + cb->replyD == addr + size) {
+            WPADiDebugPrint("base addr: %08x\n", cb->replyB);
+            WPADiDebugPrint("length   : %d\n", cb->replyD);
+            result = (s32)cb->replyC < 0 ? -3 : 0;
+            WPADiDebugPrint("i2c = %04x\n", readAddrHigh);
+            WPADiDebugPrint("enc = %d\n", cb->extInitState);
+
+            if (readAddrHigh == 0x4A4) {
+                WPADiDebugPrint("Access to extension register.\n");
+                if (cb->extInitState == 2 || cb->extInitState == 3) {
+                    WPADiDebugPrint("Decode!!!!\n");
+                    WPADiDebugPrint("    len = %d, addr = %04x\n", size, readAddrLow);
+                    wpadDecryptExtension(chan, (u8*)cb->replyA, size, readAddrLow);
+                }
+            }
+            if ((cb->replyB == 0 && cb->calibrationPhase == 0) || (cb->replyB == 0x176C && (s32)cb->calibrationPhase == 1)) {
+                wpadAccCalibrationReadDone(chan, result);
+            }
+            if (cb->replyB == 0x04A40020) {
+                wpadExtCalibrationReadDone(chan, result);
+            }
+            if (cb->replyB == 0x04A400FA) {
+                wpadExtIdReadDone(chan, result);
+            }
+            if (cb->replyB == 0x2A) {
+                wpadDpdCalibrationReadDone(chan, result, 0);
+            }
+            if (cb->replyB == 0x62) {
+                wpadDpdCalibrationReadDone(chan, result, 1);
+            }
+            if (cb->cmdCallback) {
+                cb->cmdCallback(chan, result);
+                cb->cmdCallback = NULL;
+            }
+            cb->status = 0;
+        }
+    } else {
+        WPADiDebugPrint("received data is out of range!\n");
+    }
+    wpadRetrieveButtons(cb, chan, report, sample);
+    OSRestoreInterrupts(level);
+}
+
+/* Handles the acknowledge report: completes the pending command when the acknowledged id is the one in flight. */
+void wpadReportAck(u8 chan, u8* report, WPADSample* sample)
+{
+    WPADCB* cb = wpadCBTable[chan];
+    u32 level = OSDisableInterrupts();
+    u8 ackedId;
+    u8 error;
+    s32 result;
+    WPADCallback callback;
+
+    WPADiDebugPrint("Received ack!\n");
+    memcpy(sample, wpadSpareSample(wpadCBTable[chan]), sizeof(WPADSample));
+    sample->buttons = ((wpadMakeButtons(report[2], report[1]) & 0x9F1F) & ~0x6000) | (sample->buttons & 0x6000);
+    if (sample->deviceType != cb->deviceType) {
+        sample->deviceType = cb->deviceType;
+        sample->extensionError = -4;
+    }
+    ackedId = report[3];
+    error = report[4];
+    result = (error == 0) ? 0 : -3;
+    WPADiDebugPrint("ack --> report ID = %02x, error code = %d\n", ackedId, error);
+    if (cb->lastReportId == ackedId) {
+        callback = cb->cmdCallback;
+        if (callback != NULL) {
+            callback(chan, result);
+            cb->cmdCallback = NULL;
+        }
+        cb->status = 0;
+    } else {
+        WPADiDebugPrint("invalid ack!\n");
+    }
+    OSRestoreInterrupts(level);
+}
+
 /* Decodes the pointer objects of a basic (format 1) or extended (format 3) report and rotates them by the channel's roll. */
 void wpadDecodeDpd(s32 chan, WPADSample** sample, u32 format, u8* data, s32 length)
 {
+    WPADCB* cb = wpadCBTable[chan];
     u8 i;
-    u8 slot;
+    u8 a;
+    u8 b;
+    u8 c;
+    f32 fx;
+    f32 fy;
+    WPADDpdObject* object;
 
-    if (wpadCBTable[chan]->dpdBlocked != 0) {
+    if (cb->dpdBlocked != 0) {
         (*sample)->extensionError = -4;
         return;
     }
+
     if (format == 3) {
-        for (slot = 0; slot < 4; slot++) {
-            s32 offset = slot * 3;
-            if (offset + 2 < length) {
-                u8* object = data + offset;
-                u8 x = object[0];
-                u8 high = object[2];
-                u8 y = object[1];
-                (*sample)->dpd[slot].x = (s16)(x & 0xFF) | ((high << 4) & 0x300);
-                (*sample)->dpd[slot].y = 0x2FF - (s16)((s16)(y & 0xFF) | ((high << 2) & 0x300));
-                (*sample)->dpd[slot].size = high & 0xF;
-                (*sample)->dpd[slot].size = (u8)(3.141592f * ((f32)(*sample)->dpd[slot].size * (f32)(*sample)->dpd[slot].size));
-                if ((*sample)->dpd[slot].size == 0 || (*sample)->dpd[slot].x == 0x3FF || (*sample)->dpd[slot].y == 0x2FF) {
-                    (*sample)->dpd[slot].x = 0;
-                    (*sample)->dpd[slot].y = 0x2FF;
-                    (*sample)->dpd[slot].size = 0;
+        for (i = 0; i < 4; i++) {
+            if (i * 3 + 2 < length) {
+                a = ((u8*)(data + i * 3))[0];
+                b = ((u8*)(data + i * 3))[1];
+                c = ((u8*)(data + i * 3))[2];
+                (*sample)->dpd[i].x = (s16)((s16)(a & 0xFF) | (u16)(((u16)c & 0x30) << 4));
+                (*sample)->dpd[i].y = (s16)(0x2FF - (s16)((s16)(b & 0xFF) | (u16)(((u16)c & 0xC0) << 2)));
+                (*sample)->dpd[i].size = (u16)(c & 0x0F);
+                (*sample)->dpd[i].size = (u8)((f32)(*sample)->dpd[i].size * (f32)(*sample)->dpd[i].size * 3.141592f);
+                if ((*sample)->dpd[i].size == 0 || (*sample)->dpd[i].x == 0x3FF || (*sample)->dpd[i].y == 0x2FF) {
+                    (*sample)->dpd[i].x = 0;
+                    (*sample)->dpd[i].y = 0x2FF;
+                    (*sample)->dpd[i].size = 0;
                 }
-                (*sample)->dpd[slot].slot = slot;
+                (*sample)->dpd[i].slot = i;
             } else {
-                (*sample)->dpd[slot].x = 0;
-                (*sample)->dpd[slot].y = 0x2FF;
-                (*sample)->dpd[slot].size = 0;
-                (*sample)->dpd[slot].slot = slot;
+                (*sample)->dpd[i].x = 0;
+                (*sample)->dpd[i].y = 0x2FF;
+                (*sample)->dpd[i].size = 0;
+                (*sample)->dpd[i].slot = i;
             }
         }
     } else if (format == 1) {
-        for (slot = 0; slot < 4; slot++) {
-            s32 pair = slot >> 1;
-            u8* object = data + slot * 3 - pair;
-            u8 x = object[0];
-            u8 y = object[1];
-            u8 high = data[pair * 5 + 2];
-            if (slot % 2 == 0) {
-                (*sample)->dpd[slot].x = (s16)(x & 0xFF) | ((high << 4) & 0x300);
-                (*sample)->dpd[slot].y = 0x2FF - (s16)((s16)(y & 0xFF) | ((high << 2) & 0x300));
+        for (i = 0; i < 4; i++) {
+            a = ((u8*)((u32)data + i * 3 - i / 2))[0];
+            b = ((u8*)((u32)data + i * 3 - i / 2))[1];
+            c = ((u8*)((u32)data + 5 * (i / 2)))[2];
+            if (i % 2 == 0) {
+                (*sample)->dpd[i].x = (s16)((s16)(a & 0xFF) | (u16)((u16)((u16)c & 0x30) << 4));
+                (*sample)->dpd[i].y = (s16)(0x2FF - (s16)((s16)(b & 0xFF) | (u16)((u16)((u16)c & 0xC0) << 2)));
             } else {
-                (*sample)->dpd[slot].x = (s16)(x & 0xFF) | ((high << 8) & 0x300);
-                (*sample)->dpd[slot].y = 0x2FF - (s16)((s16)(y & 0xFF) | ((high << 6) & 0x300));
+                (*sample)->dpd[i].x = (s16)((s16)(a & 0xFF) | (u16)((u16)((u16)c & 0x03) << 8));
+                (*sample)->dpd[i].y = (s16)(0x2FF - (s16)((s16)(b & 0xFF) | (u16)((u16)((u16)c & 0x0C) << 6)));
             }
-            if ((*sample)->dpd[slot].x == 0x3FF || (*sample)->dpd[slot].y == 0x2FF) {
-                (*sample)->dpd[slot].x = 0;
-                (*sample)->dpd[slot].y = 0x2FF;
-                (*sample)->dpd[slot].size = 0;
+            if ((*sample)->dpd[i].x == 0x3FF || (*sample)->dpd[i].y == 0x2FF) {
+                (*sample)->dpd[i].x = 0;
+                (*sample)->dpd[i].y = 0x2FF;
+                (*sample)->dpd[i].size = 0;
             } else {
-                (*sample)->dpd[slot].size = 0xC;
+                (*sample)->dpd[i].size = 12;
             }
-            (*sample)->dpd[slot].slot = slot;
+            (*sample)->dpd[i].slot = i;
         }
     }
+
     for (i = 0; i < 4; i++) {
         if ((*sample)->dpd[i].x != 0 || (*sample)->dpd[i].y != 0x2FF) {
-            f32 dx;
-            f32 xSin;
-            f32 dy;
-            WPADDpdObject* object = &(*sample)->dpd[i];
-            dx = ((f32)(*sample)->dpd[i].x + wpadDpdCenterX[chan]) - wpadDpdPivotX[chan];
-            dy = ((f32)object->y + wpadDpdCenterY[chan]) - wpadDpdPivotY[chan];
-            xSin = dy * (f32)sin(-1.0f * wpadDpdRoll[chan]);
-            object->x = wpadDpdPivotX[chan] + ((dx * (f32)cos(-1.0f * wpadDpdRoll[chan])) - xSin);
-            (*sample)->dpd[i].y = wpadDpdPivotY[chan] + ((dx * (f32)sin(-1.0f * wpadDpdRoll[chan])) +
-                                                        dy * (f32)cos(-1.0f * wpadDpdRoll[chan]));
+            fx = (f32)(*sample)->dpd[i].x + wpadDpdCenterX[chan] - wpadDpdPivotX[chan];
+            fy = (f32)(*sample)->dpd[i].y + wpadDpdCenterY[chan] - wpadDpdPivotY[chan];
+            object = &(*sample)->dpd[i];
+            object->x = (s16)(wpadDpdPivotX[chan] + (fx * (f32)cos(wpadDpdRoll[chan] * -1.0f) - fy * (f32)sin(wpadDpdRoll[chan] * -1.0f)));
+            (*sample)->dpd[i].y = wpadDpdPivotY[chan] + (fx * (f32)sin(wpadDpdRoll[chan] * -1.0f) + fy * (f32)cos(wpadDpdRoll[chan] * -1.0f));
         }
     }
 }
@@ -1036,7 +1028,7 @@ void wpadDecodeExtDualStick(s32 chan, WPADSample** sample, u8 variant, u8* data,
         (*sample)->classic.rightY = (s16)((s16)(data[3] << 2) & ~3) | (s16)((s32)data[4] >> 6);
         (*sample)->classic.leftTrigger = data[5];
         (*sample)->classic.rightTrigger = (length < 9) ? 0 : data[6];
-        (*sample)->classic.buttons = (length < 9) ? 0 : (((data[8] & ~0xFF00) | ((data[7] << 8) & 0xFF00)) ^ 0xFFFF);
+        (*sample)->classic.buttons = (u16)(length < 9 ? 0 : (u16)((u16)(((u16)((u16)data[7] << 8) & 0xFF00) | (u8)data[8]) ^ 0xFFFF));
         break;
     case 3:
         (*sample)->classic.leftX = (s16)(data[0] & 0xFF) * 4;
@@ -1045,7 +1037,7 @@ void wpadDecodeExtDualStick(s32 chan, WPADSample** sample, u8 variant, u8* data,
         (*sample)->classic.rightY = (s16)(data[3] & 0xFF) * 4;
         (*sample)->classic.leftTrigger = data[4];
         (*sample)->classic.rightTrigger = data[5];
-        (*sample)->classic.buttons = (length < 8) ? 0 : (((data[7] & ~0xFF00) | ((data[6] << 8) & 0xFF00)) ^ 0xFFFF);
+        (*sample)->classic.buttons = (u16)(length < 8 ? 0 : (u16)((u16)(((u16)((u16)data[6] << 8) & 0xFF00) | (u8)data[7]) ^ 0xFFFF));
         break;
     default:
         (*sample)->classic.leftX = (data[0] * 0x10) & 0x3F0;
@@ -1054,7 +1046,7 @@ void wpadDecodeExtDualStick(s32 chan, WPADSample** sample, u8 variant, u8* data,
         (*sample)->classic.rightY = (data[2] << 5) & 0x3E0;
         (*sample)->classic.leftTrigger = (u8)(((((s16)((s32)data[2] >> 2) & 0x18) | (((s32)data[3] >> 5) & ~0x18)) * 8) & 0xF8);
         (*sample)->classic.rightTrigger = (u8)((data[3] * 8) & 0xF8);
-        (*sample)->classic.buttons = ((data[5] & ~0xFF00) | ((data[4] << 8) & 0xFF00)) ^ 0xFFFF;
+        (*sample)->classic.buttons = (u16)((u16)(((u16)((u16)data[4] << 8) & 0xFF00) | (u8)data[5]) ^ 0xFFFF);
         break;
     }
     if (cb->deviceType == 2) {
@@ -1182,6 +1174,41 @@ void wpadDecodeExtBoard(s32 chan, WPADSample** sample, u8 format, u8* data, u32 
     (*sample)->board.refD = data[18] & 7;
     (*sample)->board.refE = data[19];
     (*sample)->board.refF = data[20];
+}
+
+#pragma push
+#pragma scheduling 603
+/* Decodes the report-0x30 payload: the button word only. */
+void wpadReportButtons(u8 chan, u8* report, WPADSample* sample)
+{
+    WPADCB* cb = wpadCBTable[chan];
+
+    sample->buttons = ((report[1] & ~0xFF00) | ((report[2] << 8) & 0xFF00)) & 0x9F1F;
+    sample->deviceType = cb->deviceType;
+    if (cb->dataFormat == 0) {
+        sample->extensionError = 0;
+    } else {
+        sample->extensionError = -4;
+    }
+    cb->flags.buttonByteTopBit = (report[1] >> 7) & 1;
+}
+
+#pragma pop
+
+/* Decodes the report-0x31 payload: the button word and the remote's accelerometer, relative to its zero point. */
+void wpadReportButtonsAccel(u8 chan, u8* report, WPADSample* sample)
+{
+    WPADCB* cb = wpadCBTable[chan];
+
+    sample->buttons = wpadReportButtonWord(report[2], report[1]);
+    sample->deviceType = cb->deviceType;
+    if (cb->dataFormat <= 1) {
+        sample->extensionError = 0;
+    } else {
+        sample->extensionError = -4;
+    }
+    cb->flags.buttonByteTopBit = (report[1] >> 7) & 1;
+    wpadDecodeAccelAt(chan, report, &sample);
 }
 
 /* Decodes the button word of the 0x32 report, 8 extension bytes follow. */
@@ -1452,39 +1479,7 @@ void wpadReportInterleavedB(u8 chan, u8* report, WPADSample* sample)
     OSRestoreInterrupts(level);
 }
 
-#pragma push
-#pragma scheduling 603
-/* Decodes the report-0x30 payload: the button word only. */
-void wpadReportButtons(u8 chan, u8* report, WPADSample* sample)
+/* Handles the input report of the dispatch table that carries nothing the driver reads. */
+void wpadReportIgnored(u8 chan, u8* report, WPADSample* sample)
 {
-    WPADCB* cb = wpadCBTable[chan];
-
-    sample->buttons = ((report[1] & ~0xFF00) | ((report[2] << 8) & 0xFF00)) & 0x9F1F;
-    sample->deviceType = cb->deviceType;
-    if (cb->dataFormat == 0) {
-        sample->extensionError = 0;
-    } else {
-        sample->extensionError = -4;
-    }
-    cb->flags.buttonByteTopBit = (report[1] >> 7) & 1;
 }
-
-#pragma pop
-
-#pragma optimization_level 1
-/* Decodes the report-0x31 payload: the button word and the remote's accelerometer, relative to its zero point. */
-void wpadReportButtonsAccel(u8 chan, u8* report, WPADSample* sample)
-{
-    WPADCB* cb = wpadCBTable[chan];
-
-    sample->buttons = ((report[1] & ~0xFF00) | ((report[2] << 8) & 0xFF00)) & 0x9F1F;
-    sample->deviceType = cb->deviceType;
-    if (cb->dataFormat <= 1) {
-        sample->extensionError = 0;
-    } else {
-        sample->extensionError = -4;
-    }
-    cb->flags.buttonByteTopBit = (report[1] >> 7) & 1;
-    wpadDecodeAccel(chan, report, sample);
-}
-#pragma optimization_level reset

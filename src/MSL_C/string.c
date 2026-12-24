@@ -11,13 +11,15 @@
  *    is reset to).
  * EVIDENCE. `strtok`'s two `.sdata` statics (0x80793CE8 / 0x80793CEC) point at the pooled empty string `.sdata2`
  *    0x8079CA00; no function of the run calls outside it.
- * RESIDUALS. `strtok`: retail forms the incremented pointer, loads the 0, stores the cursor and then the byte; ours stores
- *    the cursor before loading the 0 (3 instructions).
+ * RESIDUALS. flip: the two function-local statics carry compiler-suffixed names, so `.sdata` pairs by neither
+ *    `strtok_empty_string` nor `strtok_cursor`.
  * SHAPES. `strcpy` and `strcmp` are MSL's own word-at-a-time bodies, `register` locals and `goto bytecopy`/`goto adjust`
  *    included, after koopthekoopa/wii-ipl (CC0, 43469364f615), libs/MSL/src/MSL_Common/string.c.
  *    `strstr` is byte-identical: the needle guard is one `needle == 0 || (first = *needle) == 0` return (retail's
  *    `beqlr` + `bne`/`blr` pair) and regsim search's exact plan declares the inner block's `a`, `b`, `p`, `q` in that order.
- * SHAPES. `strtok` reads the cursor through a `start` local and stores `++t` / `*(t - 1) = 0` at the end.
+ * SHAPES. `strtok` keeps its two pointers as function-local statics (the last-byte store then precedes the cursor
+ *    store, as retail has it; the statics are those of github.com/Cenzo239/radiant-dawn-decomp @ e1413d0
+ *    lib/wiiplay/src/MSL/string.c, CC0).
  */
 #pragma ipa file
 #include "types.h"
@@ -273,11 +275,11 @@ char* strrchr(const char* s, int ch)
     return (char*)p;
 }
 
-static char* strtok_empty_string = "";
-static char* strtok_cursor = "";
 
 char* strtok(char* str, const char* set)
 {
+    static char* strtok_empty_string = "";
+    static char* strtok_cursor = "";
     u8 table[32] = {0};
     const u8* d;
     const u8* start;

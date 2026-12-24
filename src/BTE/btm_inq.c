@@ -16,8 +16,9 @@
  *   the compiler inlines into their callers.
  * RESIDUALS. BTM_StartInquiry: retail materialises the CLR_FILT state constant 1 with the copy's zero ahead of the
  *   parameter copy (the case order, an if chain and the store order measured the same or worse).
- *   btm_process_inq_results: register assignment of the result fields (the declaration order is the best of a search;
- *   btm_cb's inquiry variables read directly measured the same).
+ * SHAPES. btm_process_inq_results reads the event through the STREAM_TO_* macros (block-scoped loop locals) and
+ *   declares its locals in the order of github.com/yannicksuter/mscharged-decomp @ b843f01 src/RVL_SDK/bte/btm_inq.c
+ *   (CC0).
  * SHAPES. plain C; the HCI command buffer is taken success-first (`if ((p_buf = GKI_getpoolbuf(..)) != NULL) {..}
  *   else return BTM_NO_RESOURCES;`), as every scan setting's branch layout shows. btm_clr_inq_db reads btm_cb's
  *   inquiry variables directly (no p_inq local), which gives retail's counter/pointer order and the separate
@@ -835,58 +836,51 @@ void btm_event_filter_complete(u8* p) {
 /* 0x80485D90 (0x278): Handles an inquiry result event: records each new responder in the database and tells the
  * inquiry's result callback and the database change callback. */
 void btm_process_inq_results(u8* p, u8 inq_res_mode) {
-    u8 bda[6];
-    u8 page_scan_rep_mode = 0;
-    u8* pbda;
     u8 num_resp;
-    int ijk;
-    u8 dc[3];
-    u8 rssi = 0;
     u8 xx;
+    u8 bda[6];
     tINQ_DB_ENT* p_i;
     tBTM_INQ_INFO* p_cur;
-    tBTM_INQUIRY_VAR_ST* p_inq = &btm_cb.btm_inq_vars;
     u8 is_new = TRUE;
+    tBTM_INQUIRY_VAR_ST* p_inq = &btm_cb.btm_inq_vars;
     tBTM_INQ_RESULTS_CB* p_inq_results_cb = p_inq->p_inq_results_cb;
-    u8 page_scan_mode = 0;
+    u8 page_scan_rep_mode = 0;
     u8 page_scan_per_mode = 0;
+    u8 page_scan_mode = 0;
+    u8 rssi = 0;
+    u8 dc[3];
     u16 clock_offset;
 
     if (!p_inq->inq_active) {
         return;
     }
 
-    num_resp = *p++;
+    STREAM_TO_UINT8(num_resp, p);
 
     for (xx = 0; xx < num_resp; xx++) {
-        pbda = bda + 6 - 1;
-        for (ijk = 0; ijk < 6; ijk++) {
-            *pbda-- = *p++;
-        }
-        page_scan_rep_mode = *p++;
-        page_scan_per_mode = *p++;
+        STREAM_TO_BDADDR(bda, p);
+        STREAM_TO_UINT8(page_scan_rep_mode, p);
+        STREAM_TO_UINT8(page_scan_per_mode, p);
 
         if (inq_res_mode == BTM_INQ_RESULT_STANDARD) {
-            page_scan_mode = *p++;
+            STREAM_TO_UINT8(page_scan_mode, p);
         }
 
-        pbda = dc + 3 - 1;
-        for (ijk = 0; ijk < 3; ijk++) {
-            *pbda-- = *p++;
-        }
-        clock_offset = p[0] + (p[1] << 8);
-        p += 2;
+        STREAM_TO_DEVCLASS(dc, p);
+        STREAM_TO_UINT16(clock_offset, p);
 
         if (inq_res_mode != BTM_INQ_RESULT_STANDARD) {
-            rssi = *p++;
+            STREAM_TO_UINT8(rssi, p);
         }
 
         if (btm_inq_find_bdaddr(bda)) {
             continue;
         }
 
-        if (p_inq->p_inq_filter_cb != NULL && !(*p_inq->p_inq_filter_cb)(bda, dc)) {
-            continue;
+        if (p_inq->p_inq_filter_cb != NULL) {
+            if (!(*p_inq->p_inq_filter_cb)(bda, dc)) {
+                continue;
+            }
         }
 
         p_i = btm_inq_db_find(bda);

@@ -113,6 +113,13 @@ typedef struct tBTM_CB {
 #define STREAM_TO_BDADDR(a, p) {int ijk; u8* pbda = (u8*)(a) + BD_ADDR_LEN - 1; \
     for (ijk = 0; ijk < BD_ADDR_LEN; ijk++) *pbda-- = *(p)++;}
 #endif
+#ifndef DEV_CLASS_LEN
+#define DEV_CLASS_LEN 3
+#endif
+#ifndef STREAM_TO_DEVCLASS
+#define STREAM_TO_DEVCLASS(a, p) {int ijk; u8* _pa = (u8*)(a) + DEV_CLASS_LEN - 1; \
+    for (ijk = 0; ijk < DEV_CLASS_LEN; ijk++) *_pa-- = *(p)++;}
+#endif
 
 /* The trace levels a statement needs. */
 #ifndef BT_TRACE_LEVEL_ERROR
