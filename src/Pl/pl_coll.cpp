@@ -26,10 +26,8 @@
  *  - `GetGroundHit2`, `hit_ground_comon`: the five-hit cap leaves both loops with one branch in retail (`goto`-shaped);
  *    the conformant double `break` costs three instructions in each (100 % with a `goto`, refused by rule 8). An
  *    inline helper whose `return` leaves both loops measures worse (`blt`+`b` for retail's `bge`, and the count's copy).
- *  - `pl_wall_resolve` (0x802929DC): retail keeps a `k++` counter nothing reads in both shared-corner loops and
- *    materialises the corner index (`li r0,k`) after the compares; ours has neither (16 B short).  The face and edge
- *    loops colour `i`, `face_at` and `edge_at` differently (20 declarations hill-climbed, 260 orders, no gain); an
- *    inline helper for the shared-corner loop measures 17 B worse, and the pragma variants tried gain nothing.
+ *  - `pl_wall_resolve` (0x802929DC) has retail's 0xB28-byte size. The face and edge loops still assign several
+ *    counters and table pointers to different registers, and the drop loop reverses the comparison operands.
  *  - `pl_coll_shape_hits`: retail keeps `count * 0x18` across the floor-kind `if` and recomputes it for `count++`;
  *    ours does the opposite (`opt_common_subs off` -63 B, `count++` split out -16 B).
  *    `swapped` is declared before `i` (a declaration hill, 99.10 -> 99.28); the angle and the four table bases still colour
@@ -54,9 +52,10 @@
  * SHAPES. `pl_tri2d_cross` keeps its two products in a local array (retail stores and reloads them around the
  *   one-ulp test); the grid cell index is `index = (x * dim_y + y) * dim_z` then `cells[index + z]` (the last `add`
  *   keeps the product first); the shape-hit yaw is the call's raw result narrowed in a second statement.
- * SHAPES. `pl_wall_resolve`: the shared corner is `corner = &first[k]` (retail forms the address from the triangle's
- *   first vertex), the inner `m` is `s8`, `kind_at` is set in the face and drop loops' `for` headers, and `face_count`
- *   and `edge_count` are zeroed in the face loop's.
+ * SHAPES. `pl_wall_resolve` uses signed byte indices for both shared-corner scans. MWCC retains two more
+ *   instructions per scan (counter initialization and increment). A named cap-to-length ratio reproduces the
+ *   two scale-call schedules. The edge cursors advance before the corresponding counters, improving their
+ *   instruction order. Together these changes raise objdiff from 98.14 to 98.97 and recover 16 bytes.
  */
 
 /* ==== 0x8029135C-0x80295EF4: the collision queries ==== */
@@ -845,7 +844,8 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
                     len = vec3_len(&push.x);
                     cap = 1.8f * work->length;
                     if (len > cap) {
-                        vec3_scale_in_place(&push, cap / len);
+                        f32 scale = cap / len;
+                        vec3_scale_in_place(&push, scale);
                     }
                 }
                 *pos += push;
@@ -862,7 +862,7 @@ drop_count = 0;
                 }
             }
             for (i = 0, face_at = faces; i < face_count; i++, face_at++) {
-                for (j = 0, edge_at = edges; j < edge_count; j++, edge_at++) {
+                for (j = 0, edge_at = edges; j < edge_count; edge_at++, j++) {
                     found = 0;
                     for (k = 0; k < drop_count; k++) {
                         if (*edge_at == dropped[k]) {
@@ -890,8 +890,9 @@ drop_count = 0;
                         continue;
                     }
                     mask = 0;
-                    for (k = 0, first = &a->vtx0; k < 3; k++) {
-                        corner = &first[k];
+                    first = &a->vtx0;
+                    corner = first;
+                    for (s8 vertex = 0; vertex < 3; vertex++, corner++) {
                         for (m = 0, other = &b->vtx0; m < 3; m++, other++) {
                             if (corner->x == other->x && corner->y == other->y && corner->z == other->z) {
                                 mask += (u8)(1 << m);
@@ -920,7 +921,7 @@ drop_count = 0;
                 }
             }
             if (edge_count >= 2) {
-                for (i = 0, edge_at = edges, kind_at = &drop_kind[drop_count]; i < edge_count - 1; i++, edge_at++) {
+                for (i = 0, edge_at = edges, kind_at = &drop_kind[drop_count]; i < edge_count - 1; edge_at++, i++) {
                     found = 0;
                     for (k = 0; k < drop_count; k++) {
                         if (*edge_at == dropped[k]) {
@@ -955,11 +956,11 @@ drop_count = 0;
                 }
             }
             if (drop_count > 0 && edge_count > drop_count) {
-                for (i = 0, drop_at = drop_kind, face_at = dropped, kind_at = &drop_kind[drop_count]; drop_count > i; i++, drop_at++, face_at++) {
+                for (i = 0, drop_at = drop_kind, face_at = dropped, kind_at = &drop_kind[drop_count]; i < drop_count; i++, drop_at++, face_at++) {
                     if (*drop_at != 1) {
                         continue;
                     }
-                    for (j = 0, edge_at = edges; j < edge_count; j++, edge_at++) {
+                    for (j = 0, edge_at = edges; j < edge_count; edge_at++, j++) {
                         if (*edge_at == *face_at) {
                             continue;
                         }
@@ -973,16 +974,17 @@ drop_count = 0;
                             continue;
                         }
                         mask = 0;
-                    for (k = 0, first = &a->vtx0; k < 3; k++) {
-                        corner = &first[k];
-                        for (m = 0, other = &b->vtx0; m < 3; m++, other++) {
-                            if (corner->x == other->x && corner->y == other->y && corner->z == other->z) {
-                                mask += (u8)(1 << m);
-                                break;
+                        first = &a->vtx0;
+                        corner = first;
+                        for (s8 vertex = 0; vertex < 3; vertex++, corner++) {
+                            for (m = 0, other = &b->vtx0; m < 3; m++, other++) {
+                                if (corner->x == other->x && corner->y == other->y && corner->z == other->z) {
+                                    mask += (u8)(1 << m);
+                                    break;
+                                }
                             }
                         }
-                    }
-                    switch (pl_coll_shared_vtx_table[mask]) {
+                        switch (pl_coll_shared_vtx_table[mask]) {
                         case 0:
                             corner = &b->vtx0;
                             break;
@@ -1014,7 +1016,7 @@ drop_count = 0;
                     pl_coll_slot_free[pl_coll_free_count++] = slot;
                 }
             }
-            for (i = 0, edge_at = edges; i < edge_count; i++, edge_at++) {
+            for (i = 0, edge_at = edges; i < edge_count; edge_at++, i++) {
                 slot = *edge_at;
                 found = 0;
                 for (k = 0; k < drop_count; k++) {
@@ -1059,7 +1061,8 @@ drop_count = 0;
                 len = vec3_len(&push.x);
                 cap = 1.8f * work->length;
                 if (len > cap) {
-                    vec3_scale_in_place(&push, cap / len);
+                    f32 scale = cap / len;
+                    vec3_scale_in_place(&push, scale);
                 }
             }
             *pos += push;
