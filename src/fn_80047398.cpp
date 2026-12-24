@@ -19,8 +19,8 @@
  *   each body and its callers): every `face_*` row, `face_buf_size_get`, `face_no_tbl`/`face_no_m`/`face_no_f`,
  *   `faceGX*` (the SDK's `GXPosition2s16`/`GXColor4u8`/`GXTexCoord2f32`/`GXEnd`/`GXSetTexCoordGen` emitted out of
  *   line, named in the `dbgGX*`/`fntGX*` scheme), `m_face_file_tbl`/`f_face_file_tbl`/`skin_file_tbl` (draw_shape's).
- * RESIDUALS. Register allocation only: `face_draw` (retail keeps 1.0 in f28 and 0.25 in f29, ours swapped; the makeup
- *   block re-derives `work + i` through r4 where retail reads r27); `face_tex_bind` (the second loop's
+ * SHAPES. Declaring du before span gives face_draw the hoisted 1.0 in f28 and 0.25 in f29.
+ * RESIDUALS. Register allocation only: `face_tex_bind` (the second loop's
  *   texobj pointer takes r26 where retail reuses r28).
  * FLAGS. `face_draw` and `face_buf_reset` take a scoped `#pragma optimization_level 4` (same size).
  */
@@ -438,10 +438,10 @@ void face_draw(void)
     GXColor color;
     u8 alpha;
     f32 base;
-    f32 span;
+    f32 du;
     f32 s;
     f32 t;
-    f32 du;
+    f32 span;
     f32 dv;
 
     if (face_work.bound == 1) {
