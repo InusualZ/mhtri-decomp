@@ -67,3 +67,8 @@ Keep the calculation in the caller and pass its result directly to
 `ainpc_page_label_copy`, an inline helper taking a const reference.
 The first cursor and result occupy offsets 0x38 and 0x3C, the next
 pair 0x30 and 0x34. All 1,056 bytes and 22 relocations match.
+
+The same change of scope can help a pointer held across calls. In `q_result_task`,
+the result row stayed in r29 even in a block around the reward checks. Moving
+those checks into `showQuestRewards` gives the inlined row r31 for the load
+and all three objective tests, matching the last four words of the 2,816-byte task.

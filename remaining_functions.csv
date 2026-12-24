@@ -526,12 +526,11 @@ size_bytes,unit,function,match_percent,address
 2680,ef/ef_sphere,Emission__Q34nw4r2ef17EmitterFormSphereFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34,99.7239,0x800CDB2C
 2688,enemy/fn_8011D448,em_seq_exec,99.4926,0x801236D0
 2696,g3d/g3d_calcview,g3d_calc_view_lc_dma,99.0282,0x80071C48
-2788,WUD/wud,WUDiSyncFiber,99.6485,0x804FA750
-2816,menu/menu_result,q_result_task,99.9716,0x8039756C
-2832,quest/quest_entry,quest_main_step,86.6935,0x803B01C4
-2856,Pl/pl_coll,pl_wall_resolve,98.1443,0x802929DC
-2884,enemy/fn_8011D448,em_damage_eval,98.3967,0x8011F654
-3008,enemy/em020_prog,lobby_net_update,96.2061,0x80375D30
+2788,WUD/wud,WUDiSyncFiber,99.6772,0x804FA750
+2832,quest/quest_entry,quest_main_step,91.3701,0x803B01C4
+2856,Pl/pl_coll,pl_wall_resolve,98.9706,0x802929DC
+2884,enemy/fn_8011D448,em_damage_eval,98.5007,0x8011F654
+3008,enemy/em020_prog,lobby_net_update,97.0559,0x80375D30
 3128,Pl/pl_act_step,pl_act_status_step,99.8504,0x80260B38
 3288,DSPADPCM/dspadpcm,computeAdpcmCoefs,99.1363,0x80472390
 3312,menu/menu_placeinfo,lb_community_select_step,98.5084,0x8043A720
