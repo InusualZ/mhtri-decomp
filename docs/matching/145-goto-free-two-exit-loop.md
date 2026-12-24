@@ -36,7 +36,8 @@ colouring. When none of the three reaches the goto score, record both measuremen
 moved into the loop. Ruled out: invented helpers for `__timesdec` 98.67 -> 97.69 and `__str2dec` 89.15 -> 76.78.
 The remaining walls, each measured both ways: `__str2dec`/`__timesdec`/`__minus_dec` 100 with goto (the unit 10/10)
 vs 89.15/98.67/99.26 without; `MSL_C/printf` `round_decimal` 99.73 vs 95.61, `__pformatter` 97.32 vs 96.63;
-`USB/usb` `usbIsoPacketTotal` 89.57 (a flag and an inline BOOL helper both keep a test). The `do { } while (0)`
+`USB/usb` `usbIsoPacketTotal` 89.57 (a flag and an inline BOOL helper both keep a test; 100 with the SDK's
+`goto` once library code was allowed it, idea 441). The `do { } while (0)`
 form is the shared exit of `USB/usb` and of `NHTTP/d_nhttp`'s `NHTTPi_createRequestObject` (GC/3.0a5.2; unit
 headers).
 

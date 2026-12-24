@@ -1541,7 +1541,7 @@ config.libs = [
             Object(Matching, "KPAD/kpad.c", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
             # The SC / SEQ / SI / SYN / THP band 0x804DB050..0x804E45B0 recut per library and source file (unit headers carry the
             # evidence); its function starts are 16-aligned, so cflags_base.  The 4-packed head 0x804DAE40..0x804DB050 is RSO/runtime.c.
-            Object(NonMatching, "SC/SCSystemConfig.c", cflags=cflags_base),
+            Object(Matching, "SC/SCSystemConfig.c", cflags=cflags_base),
             Object(Matching, "SC/SCApi.c", cflags=cflags_base),
             Object(Matching, "SC/SCProductInfo.c", cflags=cflags_base),
             Object(NonMatching, "SEQ/seq.c", cflags=cflags_base),
@@ -1555,7 +1555,7 @@ config.libs = [
             # Flags: cflags_base (-O4,p, 16-byte function alignment): 298 of 301 starts in 0x804E45B0..0x80500770 are 16-aligned
             # (WENC is 4-aligned, stays on cflags_os); evidence in the unit headers of src/WPAD/wpad.cpp and .pi/notes/sdk-compiler-survey.md.
             Object(Matching, "TPL/tpl.cpp", cflags=cflags_base),
-            Object(NonMatching, "USB/usb.cpp", cflags=cflags_base),
+            Object(Matching, "USB/usb.cpp", cflags=cflags_base),
             Object(Matching, "VI/vi.cpp", cflags=cflags_base),
             Object(Matching, "VI/i2c.cpp", cflags=cflags_base),
             Object(Matching, "VI/vi3in1.cpp", cflags=cflags_base),

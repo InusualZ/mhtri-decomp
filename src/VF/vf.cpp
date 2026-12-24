@@ -21,10 +21,11 @@
  *    (0x80778272, 0x8078B614) are by-products of the same misreading, not object boundaries; the target objects of
  *    `Pl/pl_act_step.cpp` (.text) and `mh3_pad.cpp` (.data) still carry relocations into `VFsys` at those two
  *    offsets, which look like false relocations dtk read from packed tables in those units and are left as they are.
- * RESIDUALS. `VFcodeSjisToUtf16` (0x80521730, 0x1C0 B): retail's lead-byte switch tree compares unsigned
+ * RESIDUALS. `VFcodeSjisToUtf16` (0x80521730, 0x1C0 B, 95.71 %): retail's lead-byte switch tree compares unsigned
  *    (`cmplwi`) where every `switch` MWCC emits here compares signed (`cmpwi`, measured on u8, u16, u32, `0xA0U` case
- *    labels), and retail merges the switch's bad-lead group with the later bad-input block (our object is 20 B longer).
- *    flipcheck blockers: .text size +32 and the row above.
+ *    labels and case ranges).  flipcheck blocker: that row.
+ * SHAPES. the bad-lead case group of `VFcodeSjisToUtf16` jumps into the later bad-input `if` body with `goto badLead`
+ *    (rule 8 exemption, owner 2026-12-24; a repeated body costs +20 B).
  * SHAPES. unrolled word loops come from `while (n > 3) { *q++ = w; n -= 4; }` (VFipf_memset) and from the pointer
  *    walk `for (...; i++, entry++)` (dHash_InitHashTable); `dCommon_initDriveInfo` needs the 40-word clear written out
  *    (`VF_CLEAR8`) or MWCC unrolls the outer loop away; unmerged `x >= a && x <= b` tests need the literal on the left
@@ -305,10 +306,10 @@ u32 VFcodeSjisToUtf16(const u8* src, u16* dst)
     case 0xFD: case 0xFE: case 0xFF:
         break;
     case 0x80: case 0x85: case 0x86: case 0xA0: case 0xEB: case 0xEC:
-        *dst = '_';
-        return VFcodePackResult(1, 2);
+        goto badLead;
     }
     if ((u8)(lead + 17) <= 10 || lead == 0xFF) {
+    badLead:
         *dst = '_';
         return VFcodePackResult(1, 2);
     }
