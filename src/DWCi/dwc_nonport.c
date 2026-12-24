@@ -14,11 +14,15 @@
  * SHAPES. `DWCi_Np_CPUCopyFast` is a goto-free dispatch on the copy width (rule 8): the retail jumps share the
  *   `memcpy` tail and the three copy loops (93.82 with gotos, 91.11 without). The `.sbss` objects are defined
  *   last first.
- * RESIDUALS. `DWCi_Np_CPUCopyFast`: the shared tails above (`.text` 68 B over); retail's forward jumps from the
- *   alignment code into the copy loops cross each other, which nested `if (0) { case ... }` blocks cannot express
- *   (playbook 241).
+ * RESIDUALS. `DWCi_Np_CPUCopyFast` is 60 B over the retail function size (0x9E4). Crossing forward branches
+ *   from the alignment checks into the copy loops require the width dispatch here. Registers for the byte
+ *   cursors and the alignment switch schedule also differ.
  *   `DWCi_GetConsoleFriendCode` names `DWCi_consoleFriendCode` where retail names `lbl_807957DC` (the low word).
  * FLAGS. `DWCi_Np_CPUCopyFast` takes a scoped `#pragma opt_common_subs off` (size unchanged, raises its row).
+ * SHAPES. Default to byte copy, test the low alignment bits directly, and advance the prefix cursors in
+ *   separate statements. Signed remainder counts keep retail's cmpwi for the byte-copy tails. Set up the
+ *   64-bit cursors before the count guard and convert them back afterward. These changes raise the score
+ *   from 91.27 to 94.69, with the body shrinking from 2600 to 2592 B.
  */
 
 #include "types.h"
@@ -37,18 +41,17 @@ void DWCi_Np_CPUCopyFast(u8* dst, const u8* src, u32 len) {
     u32 diff;
     s32 count;
     s32 n;
-    s32 width;
+    s32 width = 1;
     if (len > 32) {
         diff = (u32)dst ^ (u32)src;
-        if (diff & 1) {
-            width = 1;
-        } else {
-            diff &= 15;
+        if (!(diff & 1)) {
             if (diff & 2) {
                 n = 2 - ((u32)dst & 1);
                 if (n != 0) {
-                    *dst++ = *src++;
-                    len -= 1;
+                    *dst = *src;
+                    ++src;
+                    ++dst;
+                    len--;
                 }
                 width = 2;
             } else if (diff & 4) {
@@ -81,8 +84,6 @@ void DWCi_Np_CPUCopyFast(u8* dst, const u8* src, u32 len) {
         width = 4;
     } else if ((((u32)dst & 1) == 0) && (((u32)src & 1) == 0)) {
         width = 2;
-    } else {
-        width = 1;
     }
     if (width == 1) {
         memcpy(dst, src, len);
@@ -119,7 +120,7 @@ void DWCi_Np_CPUCopyFast(u8* dst, const u8* src, u32 len) {
             dst = (u8*)d;
             src = (const u8*)s;
         }
-        if ((len & 1) == 1) {
+        if ((s32)(len & 1) == 1) {
             *dst = *src;
         }
     } else if (width == 4) {
@@ -145,16 +146,16 @@ void DWCi_Np_CPUCopyFast(u8* dst, const u8* src, u32 len) {
             dst = (u8*)d;
             src = (const u8*)s;
         }
-        switch (len & 3) {
+        switch ((s32)(len & 3)) {
         case 3: *dst++ = *src++;
         case 2: *dst++ = *src++;
         case 1: *dst++ = *src++;
         }
     } else {
+        u64* d = (u64*)dst;
+        const u64* s = (const u64*)src;
         count = (s32)(len >> 3);
         if (count != 0) {
-            u64* d = (u64*)dst;
-            const u64* s = (const u64*)src;
             s32 i;
             i = count >> 3;
             while (i-- > 0) {
@@ -170,10 +171,10 @@ void DWCi_Np_CPUCopyFast(u8* dst, const u8* src, u32 len) {
             case 2: *d++ = *s++;
             case 1: *d++ = *s++;
             }
-            dst = (u8*)d;
-            src = (const u8*)s;
         }
-        switch (len & 7) {
+        dst = (u8*)d;
+        src = (const u8*)s;
+        switch ((s32)(len & 7)) {
         case 7: *dst++ = *src++;
         case 6: *dst++ = *src++;
         case 5: *dst++ = *src++;
