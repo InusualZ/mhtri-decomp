@@ -40,13 +40,11 @@
  * RESIDUALS.
  *  - `lb_community_list_draw` (99.75), `lb_community_list_ex_draw` (99.85): register colouring (retail keeps the
  *    unnarrowed `x + 0x5A` temp and `name_x` in their own registers); the declarations are in regsim's plan order.
- *  - `lb_community_select_step`: retail keeps its page-count tail (pages = total / 8, cursor clamp) in state 8 step 2
- *    and reaches it by backward jumps from step 3 and from six places in states 4 and 3.  No loop can hold step 3
- *    without a case label inside it (rule 8), so step 2 keeps the tail inline and the seven jump sites call the static
- *    helper `lb_community_page_count_set` (an extra function in our object, `mr r3,r30 ; bl` before each `b`; the
- *    first backend dump already holds the calls, so the shape is the source's).  A scratch `goto` spelling 99.24;
- *    step 3 as the back edge of a `for (;;)` headed by the tail with `case 3:` inside the loop 98.51; the tail
- *    repeated in step 3 96.46; step 2 calling the helper too 96.31.
+ *  - `lb_community_select_step`: retail branches back to state 8 step 2's page-count and cursor-clamp code from
+ *    seven later refresh paths. The single-pass loop sends those paths to one inline refresh after the switch.
+ *    Its quotient rounds up using an arithmetic shift, including for negative s16 totals. Step 2 keeps retail's
+ *    inline sequence. The suffix adds 0x30 bytes against retail (0x38 before), with an objdiff score of 98.51%
+ *    (98.27% before). There is no out-of-line refresh function.
  *  - `lb_city_select_screen_step`: state 5 step 3 repeats state 4 step 1's enter-city tail, which retail reaches by a
  *    backward jump from another case of the outer switch (rule 8; idea 252 cannot reach across the nesting; idea 213:
  *    MWCC has no pass that merges the identical copy).  The tail after the switch (idea 183) scores 96.30.
@@ -1814,12 +1812,8 @@ s32 lb_city_filters_collect(u8 kind) {
     return work->filter_count_0x12D8;
 }
 
-/* Recomputes the community page count after a page load and keeps the cursor inside the page. */
-static void lb_community_page_count_set(LbCitySelectWork* work) {
-    work->pages_0x010 = work->total_0x012 / 8;
-    if (work->total_0x012 - work->pages_0x010 * 8 > 0) {
-        work->pages_0x010++;
-    }
+static inline void lb_community_page_count_set(LbCitySelectWork* work) {
+    work->pages_0x010 = ((s32)work->total_0x012 + 7) >> 3;
     if (work->cursor_0x00A >= work->count_0x00C) {
         work->cursor_0x00A = 0;
     }
@@ -1836,386 +1830,389 @@ void lb_community_select_step(LbCitySelectWork* work) {
     s32 cards;
 
     work->arrow_moved_0x008 = 0;
-    switch (work->state_0x000) {
-    case 1:
-        switch (lobby_w.state_0x000) {
-        case 33:
-            work->state_0x000 = 8;
-            work->step_0x001 = 0;
-            break;
-        case 37:
-            work->state_0x000 = 8;
-            work->step_0x001 = 2;
-            break;
-        }
-        work->cursor_0x00A = 0;
-        work->community_0x005 = 1;
-        break;
-    case 8:
-        switch (work->step_0x001) {
-        case 0:
-            lb_city_filters_collect(0);
-            if (work->server_type_0x003 == 3) {
-                work->first_count_0x12E8 = NetCtrlWk::collectFirstFilters(
-                    work->first_filters_0x12DC, ((PlaceUserData*)get_userdata())->hunter_rank_0x3DE4, 8);
-                work->first_cursor_0x12E4 = 0;
-                work->tab_values_0x12FC[0] = work->first_filters_0x12DC[0];
-            }
-            lb_city_tabs_init(work);
-            sysSE_req(5);
-            work->step_0x001++;
-            break;
+    // Refresh paths continue to the loop condition. Other paths leave through the break.
+    do {
+        switch (work->state_0x000) {
         case 1:
-            if (lb_cmd_pressed_ck(0x10) != 0) {
-                if (work->tab_cursor_0x130C == work->tab_count_0x130E - 1) {
-                    sysSE_req(0);
-                    if (work->server_type_0x003 == 3) {
-                        ids.slots_0x00[0] = -1;
-                        ids.slots_0x00[1] = work->tab_values_0x12FC[0];
-                        ids.slots_0x00[2] = work->tab_values_0x12FC[1];
-                        ids.slots_0x00[3] = work->tab_values_0x12FC[2];
-                    } else {
-                        ids.slots_0x00[0] = -1;
-                        ids.slots_0x00[1] = -1;
-                        ids.slots_0x00[2] = -1;
-                        ids.slots_0x00[3] = work->tab_values_0x12FC[0];
-                    }
-                    if (NetCtrlWk::submitSlotRequest(&ids, &work->result_0x004) != 0) {
-                        work->step_0x001 = 2;
-                    }
-                } else {
-                    if ((u32)(work->tab_kinds_0x12EC[work->tab_cursor_0x130C] - 1) <= 1) {
-                        work->state_0x000 = 6;
-                        work->list_cursor_0x131C = 0;
-                        lb_city_filter_list_build(work, work->tab_kinds_0x12EC[work->tab_cursor_0x130C], 0);
-                        sysSE_req(5);
-                    }
-                }
-            } else if (lb_cmd_pressed_ck(0x20) != 0) {
-                lb_city_select_close();
-                sysSE_req(1);
-                return;
-            } else if (lb_cmd_repeat_ck(3) != 0) {
-                work->tab_cursor_0x130C = menu_cursor_step(work->tab_cursor_0x130C, work->tab_count_0x130E,
-                                                           lb_cmd_repeat_get(), 1, 2);
-            } else if (lb_cmd_repeat_ck(0xC) != 0 && work->tab_kinds_0x12EC[work->tab_cursor_0x130C] == 0) {
-                work->first_cursor_0x12E4 = menu_cursor_step_fixed_tail(work->first_cursor_0x12E4,
-                                                                        work->first_count_0x12E8, lb_cmd_repeat_get(),
-                                                                        4, 8, &work->arrow_moved_0x008);
-                work->tab_values_0x12FC[work->tab_cursor_0x130C] = work->first_filters_0x12DC[work->first_cursor_0x12E4];
+            switch (lobby_w.state_0x000) {
+            case 33:
+                work->state_0x000 = 8;
+                work->step_0x001 = 0;
+                break;
+            case 37:
+                work->state_0x000 = 8;
+                work->step_0x001 = 2;
+                break;
             }
+            work->cursor_0x00A = 0;
+            work->community_0x005 = 1;
             break;
-        case 2:
-            if (work->result_0x004 != 0) {
-                if (work->result_0x004 < 0) {
-                    lb_city_select_close();
-                    sysSE_req(1);
-                    return;
-                }
-                memset(work->communities_0x1A4, 0, sizeof(work->communities_0x1A4));
-                work->count_0x00C = NetCtrlWk::copyCommunityViews(work->communities_0x1A4, work->page_0x00E * 8, 8,
-                                                                  &work->total_0x012);
-                if (work->total_0x012 <= 0) {
-                    work->state_0x000 = 13;
-                    work->msg_timer_0x136E = 30;
-                    sysSE_req(5);
-                } else {
-                    work->step_0x001 = 3;
-                    work->sub_0x002 = 0;
-                    work->page_0x00E = 0;
-                    work->cursor_0x00A = 0;
-                    sysSE_stop(0x20);
-                    work->pages_0x010 = work->total_0x012 / 8;
-                    if (work->total_0x012 - work->pages_0x010 * 8 > 0) {
-                        work->pages_0x010++;
-                    }
-                    if (work->cursor_0x00A >= work->count_0x00C) {
-                        work->cursor_0x00A = 0;
-                    }
-                }
-            }
-            break;
-        case 3:
-            switch (work->sub_0x002) {
+        case 8:
+            switch (work->step_0x001) {
             case 0:
+                lb_city_filters_collect(0);
+                if (work->server_type_0x003 == 3) {
+                    work->first_count_0x12E8 = NetCtrlWk::collectFirstFilters(
+                        work->first_filters_0x12DC, ((PlaceUserData*)get_userdata())->hunter_rank_0x3DE4, 8);
+                    work->first_cursor_0x12E4 = 0;
+                    work->tab_values_0x12FC[0] = work->first_filters_0x12DC[0];
+                }
+                lb_city_tabs_init(work);
+                sysSE_req(5);
+                work->step_0x001++;
+                break;
+            case 1:
                 if (lb_cmd_pressed_ck(0x10) != 0) {
-                    view = &work->communities_0x1A4[work->cursor_0x00A];
-                    if (view->valid_0x00 != 0) {
-                        if ((u32)view->slots_0x64[1] != 0xFFFFFFFF &&
-                            NetCtrlWk::passesFirstFilter(work->communities_0x1A4[work->cursor_0x00A].slots_0x64[1],
-                                                         get_hunter_rank_max(lobby_world_block)) == 0) {
-                            sysSE_req(2);
-                            work->sub_0x002 = 1;
-                            work->msg_timer_0x136E = 15;
+                    if (work->tab_cursor_0x130C == work->tab_count_0x130E - 1) {
+                        sysSE_req(0);
+                        if (work->server_type_0x003 == 3) {
+                            ids.slots_0x00[0] = -1;
+                            ids.slots_0x00[1] = work->tab_values_0x12FC[0];
+                            ids.slots_0x00[2] = work->tab_values_0x12FC[1];
+                            ids.slots_0x00[3] = work->tab_values_0x12FC[2];
                         } else {
+                            ids.slots_0x00[0] = -1;
+                            ids.slots_0x00[1] = -1;
+                            ids.slots_0x00[2] = -1;
+                            ids.slots_0x00[3] = work->tab_values_0x12FC[0];
+                        }
+                        if (NetCtrlWk::submitSlotRequest(&ids, &work->result_0x004) != 0) {
+                            work->step_0x001 = 2;
+                        }
+                    } else {
+                        if ((u32)(work->tab_kinds_0x12EC[work->tab_cursor_0x130C] - 1) <= 1) {
+                            work->state_0x000 = 6;
+                            work->list_cursor_0x131C = 0;
+                            lb_city_filter_list_build(work, work->tab_kinds_0x12EC[work->tab_cursor_0x130C], 0);
                             sysSE_req(5);
-                            work->member_count_0x546 = 0;
-                            menu_scroll_init(&work->scroll_0x1140, 0, 0, 6);
-                            work->state_0x000 = 3;
-                            work->step_0x001 = 0;
-                            work->member_page_0x548 = 0;
-                            work->member_row_0x54A = 0;
                         }
                     }
                 } else if (lb_cmd_pressed_ck(0x20) != 0) {
+                    lb_city_select_close();
                     sysSE_req(1);
-                    if (lobby_w.state_0x000 == 37) {
-                        lb_talk_page_open(1);
-                        work->state_0x000 = 12;
-                    } else {
+                    return;
+                } else if (lb_cmd_repeat_ck(3) != 0) {
+                    work->tab_cursor_0x130C = menu_cursor_step(work->tab_cursor_0x130C, work->tab_count_0x130E,
+                                                               lb_cmd_repeat_get(), 1, 2);
+                } else if (lb_cmd_repeat_ck(0xC) != 0 && work->tab_kinds_0x12EC[work->tab_cursor_0x130C] == 0) {
+                    work->first_cursor_0x12E4 = menu_cursor_step_fixed_tail(work->first_cursor_0x12E4,
+                                                                            work->first_count_0x12E8, lb_cmd_repeat_get(),
+                                                                            4, 8, &work->arrow_moved_0x008);
+                    work->tab_values_0x12FC[work->tab_cursor_0x130C] = work->first_filters_0x12DC[work->first_cursor_0x12E4];
+                }
+                break;
+            case 2:
+                if (work->result_0x004 != 0) {
+                    if (work->result_0x004 < 0) {
                         lb_city_select_close();
+                        sysSE_req(1);
                         return;
                     }
-                } else if (lb_cmd_repeat_ck(3) != 0) {
-                    work->cursor_0x00A = menu_cursor_step(work->cursor_0x00A, work->count_0x00C, lb_cmd_repeat_get(), 1,
-                                                          2);
-                } else if (lb_cmd_repeat_ck(0xC) != 0) {
-                    work->page_0x00E = menu_cursor_wrap(work->page_0x00E, work->pages_0x010, lb_cmd_repeat_get(), 4, 8,
-                                                        6, &work->arrow_moved_0x008);
+                    memset(work->communities_0x1A4, 0, sizeof(work->communities_0x1A4));
                     work->count_0x00C = NetCtrlWk::copyCommunityViews(work->communities_0x1A4, work->page_0x00E * 8, 8,
                                                                       &work->total_0x012);
-                    lb_community_page_count_set(work);
-                }
-                break;
-            case 1:
-                if (work->msg_timer_0x136E > 0) {
-                    work->msg_timer_0x136E--;
-                } else if (lb_cmd_pressed_ck(0x10) != 0) {
-                    sysSE_req(0);
-                    work->sub_0x002 = 0;
-                }
-                break;
-            }
-            break;
-        }
-        break;
-    case 4:
-        switch (work->step_0x001) {
-        case 0:
-            switch (lb_yes_no_step(&work->yes_no_0x1340)) {
-            case 1:
-                view = &work->communities_0x1A4[work->cursor_0x00A];
-                if ((u32)view->value_0x54 >= (u32)view->value_0x5C) {
-                    NetCtrlWk::setSubError(8);
-                    work->state_0x000 = 8;
-                    work->step_0x001 = 3;
-                    work->sub_0x002 = 0;
-                } else if (((s32 (*)(s8*, s32))NetCtrlWk::requestCommand17)(&work->result_0x004, view->index_0x60) == 0) {
-                    work->state_0x000 = 8;
-                    work->step_0x001 = 3;
-                    work->sub_0x002 = 0;
-                } else {
-                    work->step_0x001 = 1;
-                    work->sub_0x002 = 0;
-                }
-                break;
-            case 2:
-                work->state_0x000 = 3;
-                work->step_0x001 = 0;
-                break;
-            }
-            break;
-        case 1:
-            switch (work->sub_0x002) {
-            case 0:
-                if (work->result_0x004 != 0) {
-                    if (lobby_net_leave_select(work->result_0x004) == 0) {
-                        if (lobby_net_jump_msg_get(work->result_0x004) != 0) {
-                            work->sub_0x002 = 1;
-                            work->msg_timer_0x136E = 15;
-                        } else {
-                            work->state_0x000 = 8;
-                            work->step_0x001 = 3;
-                            work->sub_0x002 = 0;
-                            lb_community_page_count_set(work);
-                        }
+                    if (work->total_0x012 <= 0) {
+                        work->state_0x000 = 13;
+                        work->msg_timer_0x136E = 30;
+                        sysSE_req(5);
                     } else {
-                        lb_city_select_close();
+                        work->step_0x001 = 3;
+                        work->sub_0x002 = 0;
+                        work->page_0x00E = 0;
+                        work->cursor_0x00A = 0;
+                        sysSE_stop(0x20);
+                        work->pages_0x010 = work->total_0x012 / 8;
+                        if (work->total_0x012 - work->pages_0x010 * 8 > 0) {
+                            work->pages_0x010++;
+                        }
+                        if (work->cursor_0x00A >= work->count_0x00C) {
+                            work->cursor_0x00A = 0;
+                        }
                     }
                 }
                 break;
-            case 1:
-                if (work->msg_timer_0x136E > 0) {
-                    work->msg_timer_0x136E--;
-                } else if (lb_cmd_pressed_ck(0x10) != 0) {
-                    sysSE_req(0);
-                    work->state_0x000 = 8;
-                    work->step_0x001 = 3;
-                    work->sub_0x002 = 0;
-                    lb_community_page_count_set(work);
-                }
-                break;
-            }
-            break;
-        case 99:
-            lb_city_select_close();
-            break;
-        }
-        break;
-    case 6:
-        if (lb_cmd_pressed_ck(0x10) != 0) {
-            work->state_0x000 = 8;
-            work->tab_values_0x12FC[work->tab_cursor_0x130C] = work->list_0x1320[work->list_cursor_0x131C];
-            sysSE_req(0);
-        } else if (lb_cmd_pressed_ck(0x20) != 0) {
-            work->state_0x000 = 8;
-            sysSE_req(1);
-        } else if (lb_cmd_repeat_ck(3) != 0) {
-            work->list_cursor_0x131C = menu_cursor_step(work->list_cursor_0x131C, work->list_count_0x131E,
-                                                        lb_cmd_repeat_get(), 1, 2);
-        } else if (lb_cmd_repeat_ck(0xC) != 0) {
-            work->list_page_0x1318 = menu_cursor_wrap(work->list_page_0x1318, work->list_pages_0x131A,
-                                                      lb_cmd_repeat_get(), 4, 8, 6, &work->arrow_moved_0x008);
-            lb_city_filter_list_build(work, work->tab_kinds_0x12EC[work->tab_cursor_0x130C], work->list_page_0x1318);
-        }
-        break;
-    case 3:
-        switch (work->step_0x001) {
-        case 0:
-            work->member_cards_0x1294 = work->communities_0x1A4[work->cursor_0x00A].value_0x54;
-            work->cities_0x024[work->cursor_0x00A].population_0x00 = work->member_cards_0x1294;
-            cards = readCommunityMemberCards((NetCommunitySelection*)&work->communities_0x1A4[work->cursor_0x00A],
-                                             work->members_0x560, 0, 10);
-            if (work->member_cards_0x1294 == 0 || cards == 0) {
-                work->state_0x000 = 8;
-                work->step_0x001 = 3;
-                lb_community_page_count_set(work);
-                break;
-            }
-            lb_city_member_page_set(work, work->member_page_0x548);
-            menu_scroll_init(&work->scroll_0x1140, 0,
-                             work->member_total_0x544 + menu_page_count(work->member_total_0x544, 5), 6);
-            lb_city_member_scroll_sync(&work->scroll_0x1140, &work->member_page_0x548, &work->member_row_0x54A);
-            work->scroll_0x1140.row = work->scroll_0x1140.row_limit - 1;
-            work->step_0x001 = 1;
-            break;
-        case 1:
-            if (lb_cmd_pressed_ck(0x10) != 0) {
-                if (work->scroll_0x1140.row + 1 == work->scroll_0x1140.row_limit) {
-                    work->state_0x000 = 4;
-                    work->step_0x001 = 0;
-                    work->yes_no_0x1340 = 0;
-                    sysSE_req(0);
-                } else {
-                    work->step_0x001 = 2;
-                    requestPeerProfileById(
-                        work->members_0x560[(s8)(work->scroll_0x1140.row + work->scroll_0x1140.col * 5)].id_0x003,
-                        &work->result_0x004, 0, 0);
-                    sysSE_req(5);
-                }
-            } else if (lb_cmd_pressed_ck(0x20) != 0) {
-                work->state_0x000 = 8;
-                work->step_0x001 = 3;
-                sysSE_req(1);
-                lb_community_page_count_set(work);
-            } else {
-                scroll = &work->scroll_0x1140;
-                last_row = 0;
-                if (scroll->row_limit == scroll->row + 1) {
-                    last_row = 1;
-                }
-                menu_scroll_step(scroll, lb_cmd_repeat_get(), 6);
-                if (scroll->move_flags & 0xC) {
-                    lb_city_member_page_set(work, scroll->col);
-                    work->member_page_0x548 = scroll->col;
-                    if (last_row == 1) {
-                        scroll->row = scroll->row_limit - 1;
-                        work->member_row_0x54A = scroll->row;
-                    } else if (scroll->row == scroll->row_limit - 1 && scroll->row != 0) {
-                        scroll->row--;
-                        work->member_row_0x54A = scroll->row;
+            case 3:
+                switch (work->sub_0x002) {
+                case 0:
+                    if (lb_cmd_pressed_ck(0x10) != 0) {
+                        view = &work->communities_0x1A4[work->cursor_0x00A];
+                        if (view->valid_0x00 != 0) {
+                            if ((u32)view->slots_0x64[1] != 0xFFFFFFFF &&
+                                NetCtrlWk::passesFirstFilter(work->communities_0x1A4[work->cursor_0x00A].slots_0x64[1],
+                                                             get_hunter_rank_max(lobby_world_block)) == 0) {
+                                sysSE_req(2);
+                                work->sub_0x002 = 1;
+                                work->msg_timer_0x136E = 15;
+                            } else {
+                                sysSE_req(5);
+                                work->member_count_0x546 = 0;
+                                menu_scroll_init(&work->scroll_0x1140, 0, 0, 6);
+                                work->state_0x000 = 3;
+                                work->step_0x001 = 0;
+                                work->member_page_0x548 = 0;
+                                work->member_row_0x54A = 0;
+                            }
+                        }
+                    } else if (lb_cmd_pressed_ck(0x20) != 0) {
+                        sysSE_req(1);
+                        if (lobby_w.state_0x000 == 37) {
+                            lb_talk_page_open(1);
+                            work->state_0x000 = 12;
+                        } else {
+                            lb_city_select_close();
+                            return;
+                        }
+                    } else if (lb_cmd_repeat_ck(3) != 0) {
+                        work->cursor_0x00A = menu_cursor_step(work->cursor_0x00A, work->count_0x00C, lb_cmd_repeat_get(), 1,
+                                                              2);
+                    } else if (lb_cmd_repeat_ck(0xC) != 0) {
+                        work->page_0x00E = menu_cursor_wrap(work->page_0x00E, work->pages_0x010, lb_cmd_repeat_get(), 4, 8,
+                                                            6, &work->arrow_moved_0x008);
+                        work->count_0x00C = NetCtrlWk::copyCommunityViews(work->communities_0x1A4, work->page_0x00E * 8, 8,
+                                                                          &work->total_0x012);
+                        continue;
                     }
-                } else if (scroll->move_flags & 3) {
-                    work->member_row_0x54A = scroll->row;
+                    break;
+                case 1:
+                    if (work->msg_timer_0x136E > 0) {
+                        work->msg_timer_0x136E--;
+                    } else if (lb_cmd_pressed_ck(0x10) != 0) {
+                        sysSE_req(0);
+                        work->sub_0x002 = 0;
+                    }
+                    break;
                 }
-            }
-            break;
-        case 2:
-            if (work->result_0x004 != 0) {
-                if (work->result_0x004 < 0) {
-                    menu_scroll_init(&work->scroll_0x1140, 0,
-                                     work->member_total_0x544 + menu_page_count(work->member_total_0x544, 5), 6);
-                    lb_city_member_scroll_sync(&work->scroll_0x1140, &work->member_page_0x548, &work->member_row_0x54A);
-                    work->step_0x001 = 1;
-                } else {
-                    lb_city_member_card_open(work);
-                    work->step_0x001 = 3;
-                }
-            }
-            break;
-        case 3:
-            switch (menu_friend_list_step((FriendCardView*)work->card_view_0x114C)) {
-            case 0:
-                break;
-            case 2:
-                peer_id = ((NetPeerCard*)lobby_state_block.block_0x11D4)->id_0x014;
-                if (NetCtrlWk::requestCommand18((const s32*)&peer_id, &work->result_0x004) == 0) {
-                    work->step_0x001 = 1;
-                } else {
-                    work->step_0x001 = 4;
-                    work->sub_0x002 = 0;
-                }
-                break;
-            default:
-                work->step_0x001 = 1;
                 break;
             }
             break;
         case 4:
-            switch (work->sub_0x002) {
+            switch (work->step_0x001) {
             case 0:
-                if (work->result_0x004 != 0) {
-                    if (lobby_net_leave_select(work->result_0x004) == 0) {
-                        if (lobby_net_jump_msg_get(work->result_0x004) != 0) {
-                            work->sub_0x002 = 1;
-                            work->msg_timer_0x136E = 15;
-                        } else {
-                            work->state_0x000 = 8;
-                            work->step_0x001 = 3;
-                            work->sub_0x002 = 0;
-                            lb_community_page_count_set(work);
-                        }
+                switch (lb_yes_no_step(&work->yes_no_0x1340)) {
+                case 1:
+                    view = &work->communities_0x1A4[work->cursor_0x00A];
+                    if ((u32)view->value_0x54 >= (u32)view->value_0x5C) {
+                        NetCtrlWk::setSubError(8);
+                        work->state_0x000 = 8;
+                        work->step_0x001 = 3;
+                        work->sub_0x002 = 0;
+                    } else if (((s32 (*)(s8*, s32))NetCtrlWk::requestCommand17)(&work->result_0x004, view->index_0x60) == 0) {
+                        work->state_0x000 = 8;
+                        work->step_0x001 = 3;
+                        work->sub_0x002 = 0;
                     } else {
-                        lb_city_select_close();
+                        work->step_0x001 = 1;
+                        work->sub_0x002 = 0;
                     }
+                    break;
+                case 2:
+                    work->state_0x000 = 3;
+                    work->step_0x001 = 0;
+                    break;
                 }
                 break;
             case 1:
-                if (work->msg_timer_0x136E > 0) {
-                    work->msg_timer_0x136E--;
-                } else if (lb_cmd_pressed_ck(0x10) != 0) {
-                    sysSE_req(0);
+                switch (work->sub_0x002) {
+                case 0:
+                    if (work->result_0x004 != 0) {
+                        if (lobby_net_leave_select(work->result_0x004) == 0) {
+                            if (lobby_net_jump_msg_get(work->result_0x004) != 0) {
+                                work->sub_0x002 = 1;
+                                work->msg_timer_0x136E = 15;
+                            } else {
+                                work->state_0x000 = 8;
+                                work->step_0x001 = 3;
+                                work->sub_0x002 = 0;
+                                continue;
+                            }
+                        } else {
+                            lb_city_select_close();
+                        }
+                    }
+                    break;
+                case 1:
+                    if (work->msg_timer_0x136E > 0) {
+                        work->msg_timer_0x136E--;
+                    } else if (lb_cmd_pressed_ck(0x10) != 0) {
+                        sysSE_req(0);
+                        work->state_0x000 = 8;
+                        work->step_0x001 = 3;
+                        work->sub_0x002 = 0;
+                        continue;
+                    }
+                    break;
+                }
+                break;
+            case 99:
+                lb_city_select_close();
+                break;
+            }
+            break;
+        case 6:
+            if (lb_cmd_pressed_ck(0x10) != 0) {
+                work->state_0x000 = 8;
+                work->tab_values_0x12FC[work->tab_cursor_0x130C] = work->list_0x1320[work->list_cursor_0x131C];
+                sysSE_req(0);
+            } else if (lb_cmd_pressed_ck(0x20) != 0) {
+                work->state_0x000 = 8;
+                sysSE_req(1);
+            } else if (lb_cmd_repeat_ck(3) != 0) {
+                work->list_cursor_0x131C = menu_cursor_step(work->list_cursor_0x131C, work->list_count_0x131E,
+                                                            lb_cmd_repeat_get(), 1, 2);
+            } else if (lb_cmd_repeat_ck(0xC) != 0) {
+                work->list_page_0x1318 = menu_cursor_wrap(work->list_page_0x1318, work->list_pages_0x131A,
+                                                          lb_cmd_repeat_get(), 4, 8, 6, &work->arrow_moved_0x008);
+                lb_city_filter_list_build(work, work->tab_kinds_0x12EC[work->tab_cursor_0x130C], work->list_page_0x1318);
+            }
+            break;
+        case 3:
+            switch (work->step_0x001) {
+            case 0:
+                work->member_cards_0x1294 = work->communities_0x1A4[work->cursor_0x00A].value_0x54;
+                work->cities_0x024[work->cursor_0x00A].population_0x00 = work->member_cards_0x1294;
+                cards = readCommunityMemberCards((NetCommunitySelection*)&work->communities_0x1A4[work->cursor_0x00A],
+                                                 work->members_0x560, 0, 10);
+                if (work->member_cards_0x1294 == 0 || cards == 0) {
                     work->state_0x000 = 8;
                     work->step_0x001 = 3;
-                    work->sub_0x002 = 0;
-                    lb_community_page_count_set(work);
+                    continue;
+                }
+                lb_city_member_page_set(work, work->member_page_0x548);
+                menu_scroll_init(&work->scroll_0x1140, 0,
+                                 work->member_total_0x544 + menu_page_count(work->member_total_0x544, 5), 6);
+                lb_city_member_scroll_sync(&work->scroll_0x1140, &work->member_page_0x548, &work->member_row_0x54A);
+                work->scroll_0x1140.row = work->scroll_0x1140.row_limit - 1;
+                work->step_0x001 = 1;
+                break;
+            case 1:
+                if (lb_cmd_pressed_ck(0x10) != 0) {
+                    if (work->scroll_0x1140.row + 1 == work->scroll_0x1140.row_limit) {
+                        work->state_0x000 = 4;
+                        work->step_0x001 = 0;
+                        work->yes_no_0x1340 = 0;
+                        sysSE_req(0);
+                    } else {
+                        work->step_0x001 = 2;
+                        requestPeerProfileById(
+                            work->members_0x560[(s8)(work->scroll_0x1140.row + work->scroll_0x1140.col * 5)].id_0x003,
+                            &work->result_0x004, 0, 0);
+                        sysSE_req(5);
+                    }
+                } else if (lb_cmd_pressed_ck(0x20) != 0) {
+                    work->state_0x000 = 8;
+                    work->step_0x001 = 3;
+                    sysSE_req(1);
+                    continue;
+                } else {
+                    scroll = &work->scroll_0x1140;
+                    last_row = 0;
+                    if (scroll->row_limit == scroll->row + 1) {
+                        last_row = 1;
+                    }
+                    menu_scroll_step(scroll, lb_cmd_repeat_get(), 6);
+                    if (scroll->move_flags & 0xC) {
+                        lb_city_member_page_set(work, scroll->col);
+                        work->member_page_0x548 = scroll->col;
+                        if (last_row == 1) {
+                            scroll->row = scroll->row_limit - 1;
+                            work->member_row_0x54A = scroll->row;
+                        } else if (scroll->row == scroll->row_limit - 1 && scroll->row != 0) {
+                            scroll->row--;
+                            work->member_row_0x54A = scroll->row;
+                        }
+                    } else if (scroll->move_flags & 3) {
+                        work->member_row_0x54A = scroll->row;
+                    }
+                }
+                break;
+            case 2:
+                if (work->result_0x004 != 0) {
+                    if (work->result_0x004 < 0) {
+                        menu_scroll_init(&work->scroll_0x1140, 0,
+                                         work->member_total_0x544 + menu_page_count(work->member_total_0x544, 5), 6);
+                        lb_city_member_scroll_sync(&work->scroll_0x1140, &work->member_page_0x548, &work->member_row_0x54A);
+                        work->step_0x001 = 1;
+                    } else {
+                        lb_city_member_card_open(work);
+                        work->step_0x001 = 3;
+                    }
+                }
+                break;
+            case 3:
+                switch (menu_friend_list_step((FriendCardView*)work->card_view_0x114C)) {
+                case 0:
+                    break;
+                case 2:
+                    peer_id = ((NetPeerCard*)lobby_state_block.block_0x11D4)->id_0x014;
+                    if (NetCtrlWk::requestCommand18((const s32*)&peer_id, &work->result_0x004) == 0) {
+                        work->step_0x001 = 1;
+                    } else {
+                        work->step_0x001 = 4;
+                        work->sub_0x002 = 0;
+                    }
+                    break;
+                default:
+                    work->step_0x001 = 1;
+                    break;
+                }
+                break;
+            case 4:
+                switch (work->sub_0x002) {
+                case 0:
+                    if (work->result_0x004 != 0) {
+                        if (lobby_net_leave_select(work->result_0x004) == 0) {
+                            if (lobby_net_jump_msg_get(work->result_0x004) != 0) {
+                                work->sub_0x002 = 1;
+                                work->msg_timer_0x136E = 15;
+                            } else {
+                                work->state_0x000 = 8;
+                                work->step_0x001 = 3;
+                                work->sub_0x002 = 0;
+                                continue;
+                            }
+                        } else {
+                            lb_city_select_close();
+                        }
+                    }
+                    break;
+                case 1:
+                    if (work->msg_timer_0x136E > 0) {
+                        work->msg_timer_0x136E--;
+                    } else if (lb_cmd_pressed_ck(0x10) != 0) {
+                        sysSE_req(0);
+                        work->state_0x000 = 8;
+                        work->step_0x001 = 3;
+                        work->sub_0x002 = 0;
+                        continue;
+                    }
+                    break;
                 }
                 break;
             }
             break;
-        }
-        break;
-    case 12:
-        if ((u32)(lb_talk_page_mode_reset() - 1) <= 1) {
-            lb_city_select_close();
-        }
-        break;
-    case 13:
-        if (work->msg_timer_0x136E > 0) {
-            work->msg_timer_0x136E--;
-        } else if (lb_cmd_pressed_ck(0x10) != 0) {
-            if (lobby_w.state_0x000 == 37) {
-                work->state_0x000 = 12;
-                lb_talk_page_open(1);
-            } else {
-                work->state_0x000 = 8;
-                work->step_0x001 = 1;
-                work->cursor_0x00A = 0;
+        case 12:
+            if ((u32)(lb_talk_page_mode_reset() - 1) <= 1) {
+                lb_city_select_close();
             }
-            sysSE_req(0);
+            break;
+        case 13:
+            if (work->msg_timer_0x136E > 0) {
+                work->msg_timer_0x136E--;
+            } else if (lb_cmd_pressed_ck(0x10) != 0) {
+                if (lobby_w.state_0x000 == 37) {
+                    work->state_0x000 = 12;
+                    lb_talk_page_open(1);
+                } else {
+                    work->state_0x000 = 8;
+                    work->step_0x001 = 1;
+                    work->cursor_0x00A = 0;
+                }
+                sysSE_req(0);
+            }
+            break;
         }
         break;
-    }
+    } while ((lb_community_page_count_set(work), false));
     subTransSet((u32)lb_city_select_draw, 0, NULL);
 }
 
