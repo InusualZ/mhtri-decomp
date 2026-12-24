@@ -219,7 +219,7 @@ size_bytes,unit,function,match_percent,address
 528,g3d/g3d_calcview,mtx34_calc_billboard_y,99.8485,0x8006FBBC
 528,lobby/lb_server_sel_trans,lb_screen26_trade_build,99.3182,0x803C5C64
 528,menu/menu_message,menu_list_fill,94.7348,0x802A674C
-532,SYN/synpitch,SYNVoiceSetupAdpcm,92.3083,0x804E09F0
+532,SYN/synpitch,SYNVoiceSetupAdpcm,98.609,0x804E09F0
 536,enemy/em_kind,fn_8013C57C,99.7388,0x8013C57C
 536,homebutton/hbm_kb_cursor,hbmKbCursorHandleTouchMessage,99.903,0x80566A7C
 536,mh3_pad,kpad_pointer_read,98.8433,0x80044D78
@@ -268,7 +268,7 @@ size_bytes,unit,function,match_percent,address
 636,homebutton/hbm_kb_widget,init__18HbmKbPredictWidgetFv,99.8239,0x805504EC
 636,sound/mhchar,mhchar_frame_check,99.6226,0x800E16DC
 640,OS/OS,OSExceptionInit,99.125,0x804CAF20
-644,NWC24/nwc24_io,getUnScrambleId,51.7764,0x8051E100
+644,NWC24/nwc24_io,getUnScrambleId,56.1988,0x8051E100
 644,hud/pl_frame_sync,pl_act_handler_11,96.2112,0x803329DC
 644,hud/pl_frame_sync,pl_act_handler_21,96.2112,0x803336DC
 648,ef/eft050,eft050_fish_appear,98.3642,0x803405C8
@@ -299,7 +299,6 @@ size_bytes,unit,function,match_percent,address
 692,stage/stg_w,stage_area_models_seat,96.9942,0x802AEC44
 700,stage/stg_w,stage_part_break,94.8,0x802B1558
 704,main,main,99.9432,0x8003F218
-708,SYN/synenv,SYNSetupModulationEnvelope,98.1582,0x804DFF10
 708,homebutton/hbm_text_panel,hbmPanelTruncateText,99.7458,0x80548FE4
 712,THP/THPDec,THPVideoDecode,89.4438,0x804E1120
 716,lobby/fn_80212810,lb_kakou_icon_build,98.9218,0x802142D8
@@ -324,7 +323,7 @@ size_bytes,unit,function,match_percent,address
 760,sound/fn_800D7F54,fn_800D87B8,95.9737,0x800D87B8
 768,Pl/pl_motion,quest_scene_boot,95.7292,0x8028C168
 768,homebutton/hkb_keyboard,createKeys__11HkbKeyboardFP12MEMAllocator,97.5521,0x805389F8
-772,ENC/enc,ENCiConvertUtf16ToUtf8,99.2953,0x804AEAE0
+772,ENC/enc,ENCiConvertUtf16ToUtf8,99.4041,0x804AEAE0
 776,DWCi/gt2Message,gti2HandleClientResponse,99.768,0x8050E720
 776,Pl/pl_motion,vs_scene_end,93.1701,0x8028EC28
 776,lobby/fn_80212810,lb_kakou_source_draw,99.665,0x80216D50

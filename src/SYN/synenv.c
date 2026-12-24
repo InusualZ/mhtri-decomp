@@ -15,9 +15,8 @@
  *    `.sdata2` 0x8079D360..0x8079D380 are the constants of the two functions. The cut after 0x804DFF10 is
  *    placed at the first function that reads a table only the next unit's data order can own (0x804E01E0 reads
  *    0x8062A5A0, which follows 0x8062A2A0 in `.data`; the pool window is 0x804E01E0..0x804E0470).
- * RESIDUALS. `SYNSetupModulationEnvelope` 0x804DFF10: `voice`/`peak` take r30/r31
- *    (target r31/r30) and the attack-rate quotient is coloured r0 (target r3); the local declaration order, a `region`
- *    local, a chained `modPeak = peak = ...` and `peak` in the decay quotient leave it.
+ * SHAPES. `SYNSetupModulationEnvelope` reads the peak through the static inline `SYNSetModPeak`, which stores it and
+ *    returns it: that gives retail's r31 for `voice` and r30 for `peak`.
  * SHAPES. `SYNSetupVolumeEnvelope` stores `volAttackBase = 0` before `volAttackRate = 0x640000 / time` (the zero
  *    then takes retail's register and the quotient reuses `time`'s).
  * SHAPES. the timecent-to-time conversion is a static inline helper expanded in place (two pow call sites per
@@ -110,14 +109,22 @@ void SYNSetupVolumeEnvelope(SYNVoice* voice)
     voice->volReleaseRate = voice->region->volRelease;
 }
 
+/* Stores the region's peak modulation on the voice and returns it. */
+static inline s32 SYNSetModPeak(SYNVoice* voice)
+{
+    s32 peak = voice->region->modPeak;
+
+    voice->modPeak = peak;
+    return peak;
+}
+
 void SYNSetupModulationEnvelope(SYNVoice* voice)
 {
     s32 time;
     s32 peak;
 
     voice->modLevel = 0;
-    peak = voice->region->modPeak;
-    voice->modPeak = peak;
+    peak = SYNSetModPeak(voice);
     if (peak != 0) {
         if (voice->region->modAttack == SYN_ENV_UNSET) {
             voice->modPhase = 1;

@@ -19,8 +19,12 @@
  *    set-up functions repeat the zero stores in both branches, compute the end address before the first block store (a
  *    store between the two `voice->sample` loads forces a reload), write the `sync` word through an `axVoice` local and
  *    copy the ADPCM loop context field by field (a struct copy is a word and a halfword).
- * RESIDUALS. `SYNVoiceSetupAdpcm` 0x804E09F0: the loop-start/length loads and the ADPCM address sums take other
- *    registers; macro, inline-helper and declaration-order spellings leave it.
+ * RESIDUALS. `SYNVoiceSetupAdpcm` 0x804E09F0: in the one-shot branch retail keeps `adpcm` in r3 (ours r10) and the
+ *    divide temporaries shift with it.
+ * SHAPES. `SYNVoiceSetupAdpcm` takes the sample base through `SYNSampleBase`, assigns `adpcm` before it and adds
+ *    `SYNAdpcmNibble(count)` (the helper's `2 + frames * 16 + rest` form is after
+ *    github.com/Etrainquandt17/Whippy @ 2abb43f36085 src/homebuttonLib/sound/synsample.cpp,
+ *    `__HBMSYNGetNibbleAddress`). It is compiled outside `dont_inline`, which the other sample set-up rows need.
  */
 
 #include "types.h"
@@ -94,8 +98,20 @@ static f32 SYNSemitoneDownTable[128] = {
 /* Stores a pair of halfwords as one word, the way the DSP block is written. */
 #define SYNStoreWord(firstHalf, value) (*(u32*)(firstHalf) = (value))
 
-/* The ADPCM nibble address of a sample offset: 14 samples per 16-nibble frame behind a two-nibble header. */
-#define SYNAdpcmAddress(base, offset) ((base) + 2 + (offset) / 14 * 16 + (offset) % 14)
+/* The ADPCM nibble address of a sample count: 14 samples per 16-nibble frame behind a two-nibble header. */
+static inline u32 SYNAdpcmNibble(u32 count)
+{
+    u32 frames = count / 14;
+    u32 rest = count % 14;
+
+    return 2 + frames * 16 + rest;
+}
+
+/* The first byte of the voice's sample in the synth's ADPCM bank, as a nibble address. */
+static inline u32 SYNSampleBase(SYNVoice* voice)
+{
+    return voice->synth->sampleBaseAdpcm + voice->sample->dataOffset;
+}
 
 /* 0x804E0750 (0x134): the playback ratio of a voice from its pitch in cents. */
 f32 SYNVoicePitchRatio(SYNVoice* voice)
@@ -158,6 +174,7 @@ void SYNVoiceUpdatePitch(SYNVoice* voice)
     voice->axVoice->sync |= 0x20000;
 }
 
+#pragma dont_inline reset
 void SYNVoiceSetupAdpcm(SYNVoice* voice)
 {
     SYNLayer* layer = voice->layer;
@@ -171,10 +188,10 @@ void SYNVoiceSetupAdpcm(SYNVoice* voice)
 
     if (layer->loopStart + layer->loopLength != 0) {
         voice->looped = 1;
-        base = voice->synth->sampleBaseAdpcm + voice->sample->dataOffset;
         adpcm = voice->adpcm;
-        loopAddress = SYNAdpcmAddress(base, layer->loopStart);
-        endAddress = SYNAdpcmAddress(base, layer->loopStart + layer->loopLength - 1);
+        base = SYNSampleBase(voice);
+        loopAddress = base + SYNAdpcmNibble(layer->loopStart);
+        endAddress = base + SYNAdpcmNibble(layer->loopStart + layer->loopLength - 1);
         SYNStoreWord(&pb->addrFormat.first, 0x10000);
         SYNStoreWord(&pb->addrLoop.hi, loopAddress);
         SYNStoreWord(&pb->addrEnd.hi, endAddress);
@@ -188,9 +205,9 @@ void SYNVoiceSetupAdpcm(SYNVoice* voice)
         axVoice->sync = (axVoice->sync & 0xFFFF87FF) | 0x40000 | 0x8400;
     } else {
         voice->looped = 0;
-        base = voice->synth->sampleBaseAdpcm + voice->sample->dataOffset;
         adpcm = voice->adpcm;
-        endAddress = SYNAdpcmAddress(base, voice->sample->length - 1);
+        base = SYNSampleBase(voice);
+        endAddress = base + SYNAdpcmNibble(voice->sample->length - 1);
         SYNStoreWord(&pb->addrFormat.first, 0);
         SYNStoreWord(&pb->addrLoop.hi, base);
         SYNStoreWord(&pb->addrEnd.hi, endAddress);
@@ -202,6 +219,7 @@ void SYNVoiceSetupAdpcm(SYNVoice* voice)
     }
 }
 
+#pragma dont_inline on
 void SYNVoiceSetupPcm16(SYNVoice* voice)
 {
     SYNLayer* layer = voice->layer;

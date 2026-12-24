@@ -51,3 +51,10 @@ mask it in a second statement, rotate the offset there and return the yaw.
 A helper that only computes the angle leaves the sum in r3. Including
 `rotVecY` keeps the whole `addis`, `subi`, `clrlwi` sequence in r30
 and matches all 10,096 bytes and 559 relocations with Wii/1.3.
+
+### A helper that stores a field and returns it
+
+`SYNSetupModulationEnvelope` in `src/SYN/synenv.c` kept `peak` in r31 and the `voice` parameter in r30; retail has
+them the other way round, and no declaration order moves a parameter above a local. Reading, storing and returning
+the value in a `static inline` (`peak = SYNSetModPeak(voice);`) makes it a temporary and matched the function
+(98.16 -> 100 %).

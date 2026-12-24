@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (417)
+## Ideas that work (418)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -426,6 +426,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 437 | [Comparing integer bounds as const void* keeps two range compares apart without a pragma](437-comparing-integer-bounds-as.md) | works | source-shape | Two compares in the target merge into one `subis`/`subi` range check in ours |
 | 438 | [A const parameter or method moves its first load above the register save](438-const-parameter-or-method.md) | works | source-shape | Retail loads a member or parameter field before the prologue saves registers (or before a copy); ours loads it after, at the same size. |
 | 439 | [A const table with run-time initialised words hoists its loop-invariant loads](439-const-table-with-run.md) | works | source-shape, allocator, data | A loop over a table keeps retail's hoisted count/group loads only with pragmas and locals, and the registers still rotate |
+| 440 | [A base-plus-nibble-address sum is a static inline with named quotient and remainder, added to the base at the call](440-base-plus-nibble-address.md) | works | source-shape, allocator | A function that adds `base + 2 + n / 14 * 16 + n % 14` has retail's size but its registers and the order of the two `mulli` differ throughout. |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

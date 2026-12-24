@@ -22,8 +22,8 @@
  * SHAPES. the converters call the line-break helper 0x804AE980 out of line, which a one-TU `-inline auto` compile
  *   inlines; `#pragma dont_inline on` around its definition keeps the call. A seam between a conversion-utility TU and
  *   the converters (encutility/encunicode in the SDK's later layout) would explain the same call and is unpinned: no
- *   pool, string or unwind record separates the two. Assigning dstUnits before srcUnits in the unit-count branches
- *   reproduces retail's instruction order; `ENCiCheckUtf8Sequence` reads each trailing byte into a local and shifts
+ *   pool, string or unwind record separates the two. The UTF-16 converter assigns srcUnits before dstUnits in its
+ *   unit-count branches and the UTF-8 one the other way round, each retail's instruction order; `ENCiCheckUtf8Sequence` reads each trailing byte into a local and shifts
  *   the code point in place (`cp <<= 6`), which keeps retail's r4/r5 and its `cmplwi`.
  *   The UTF-16 surrogate join masks the low surrogate with retail's 0x3EF (`andi. r0,r0,1007`), not 0x3FF.
  */
@@ -219,14 +219,14 @@ s32 ENCiConvertUtf16ToUtf8(u8* dst, s32* dstLength, const u16* src, s32* srcLeng
         }
 
         if (c < 0x800) {
+            srcUnits = 1;
             dstUnits = 2;
-            srcUnits = 1;
         } else if ((c & 0xF800) != 0xD800) {
-            dstUnits = 3;
             srcUnits = 1;
+            dstUnits = 3;
         } else {
-            dstUnits = 4;
             srcUnits = 2;
+            dstUnits = 4;
         }
 
         if (srcLimit - srcCount < srcUnits && srcLimited) {
