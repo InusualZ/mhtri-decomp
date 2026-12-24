@@ -30,17 +30,14 @@
  *   g3d_calc_view_lc is a GUESS and g3d_calc_view_lc_dma is a GUESS (the three view-matrix calculators
  *   ScnMdlSimple's view pass picks between), g3d_lc_queue_wait is a GUESS, g3d_dc_invalidate_range is a GUESS and
  *   g3d_lc_base is a GUESS (the tail calls of LCQueueWait / DCInvalidateRange and the locked cache's address).
- * RESIDUALS. g3d_calc_view_lc and g3d_calc_view_lc_dma: retail hoists a third assert string (the billboard-index
- *   message, r14) and recomputes `base + i` after the billboard call, where ours keeps `base + i` live (r25) and
- *   loads that string in place, which renumbers r25-r30 (tried: `i + base` at either use, a separate index variable
- *   after the call - no better).
- *   The two asm routines mtx34_axis_in_parent/mtx34_up_axis_in_parent open the range: their only callers are this
+ * RESIDUALS. The two asm routines mtx34_axis_in_parent/mtx34_up_axis_in_parent open the range: their only callers are this
  *   unit's billboard builders and their constant calcview_det_epsilon_f32 (0x80795DB0) follows this unit's
  *   `.sdata2` pair, before g3d_calcvtx.cpp's.
  *   mtx34_calc_billboard_y and mtx34_calc_billboard_y_persp: the parent node index takes r5 where retail keeps it in
  *   r0 (tried: s32, its declaration at every position of the function head, folding it into the call - worse or
  *   equal).  fn_8006F908 declares the second square first (retail's f1/f2 colouring).
- *   flipcheck: `.text` (g3d_calc_view_lc/_dma above) only; `.rodata`, `.data`, `.sdata` and `.sdata2` byte-identical.
+ *   The raw .text is 0x3184 against retail's 0x316C. .rodata and .data agree byte for byte; the .sdata and
+ *   .sdata2 payloads agree, with one and four bytes of retail trailing zero padding respectively.
  *   res_mdl_info_data is nw4r's ResMdlInfo::ref: it passes its `__FUNCTION__` as a local "ref" array until the map
  *   names the row by the member (the C name's `__FUNCTION__` would spell the C name).
  * SHAPES. Function order: the definitions follow retail's addresses; the `_ac.h` accessors and the helpers retail
@@ -55,6 +52,10 @@
  * SHAPES. `g3d_calc_view_lc_dma` stores each batch to `&pViewPosMtxArray[base]` (normal and texture matrices too), not
  *   through walked pointers: the compiler's induction slots then come out in retail's order (98.43 -> 99.03).  The same
  *   spelling in `g3d_calc_view_lc` gains nothing.
+ * SHAPES. Both locked-cache calculators pass a signed batch offset (0..39) in the billboard dispatch index.
+ *   This separates that addition from the later unsigned `base + i`, so MWCC repeats the add after the call
+ *   and hoists the billboard-index assertion string into r14. Retail code and relocations now match for
+ *   `g3d_calc_view_lc` (0x9D8 bytes, 92 relocations) and `g3d_calc_view_lc_dma` (0xA88 bytes, 99 relocations).
  */
 #include "types.h"
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMdl (rule 2) */
@@ -988,8 +989,9 @@ void g3d_calc_view_lc(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33* pV
                                         "NW4R:Failed assertion bbidx < ResNodeData::NUM_BILLBOARD");
                     }
                     mdl.mpData = ((const ResHandle*)pMdl)->mpData;
+                    const s32 batchOffset = i;
                     g3d_billboard_func_tbl[bbIdx](pPos, pWorldMtxArray, test_flag_bit29(attr), pCamera,
-                                                  (const nw4r::g3d::ResMdl*)&mdl, base + i);
+                                                  (const nw4r::g3d::ResMdl*)&mdl, base + batchOffset);
                     info = res_mdl_info_handle((void*)pMdl);
                     int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(info, base + i);
                     if (nodeId < 0) {
@@ -1164,8 +1166,9 @@ void g3d_calc_view_lc_dma(nw4r::math::MTX34* pViewPosMtxArray, nw4r::math::MTX33
                                         "NW4R:Failed assertion bbidx < ResNodeData::NUM_BILLBOARD");
                     }
                     mdl.mpData = ((const ResHandle*)pMdl)->mpData;
+                    const s32 batchOffset = i;
                     g3d_billboard_func_tbl[bbIdx](pPos, pWorldMtxArray, test_flag_bit29(attr), pCamera,
-                                                  (const nw4r::g3d::ResMdl*)&mdl, base + i);
+                                                  (const nw4r::g3d::ResMdl*)&mdl, base + batchOffset);
                     info = res_mdl_info_handle((void*)pMdl);
                     int nodeId = res_mdl_info_get_node_of_pos_nrm_mtx(info, base + i);
                     if (nodeId < 0) {
