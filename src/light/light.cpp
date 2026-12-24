@@ -36,16 +36,11 @@
  *            is what colours the loop counter and the model pointer like retail.
  * SHAPES. light_init's `num` is the callee's `u32` (retail keeps it unextended and compares `cmplw`); `w` is declared first,
  *   which gives retail's r28 (the other orders measured 98.8 / 97.9).
- * SHAPES. light_update: `k` is an `s16` loop counter 0..3 (96.03 against 95.86 as `u8`, size 2592 B against 2588 B target, same as `u8`).
- *   `s32 k` (96.92, 2576 B) and `s32 k` with `base = i * 4 + 5` in the player loop body (96.97, 2580 B) score higher but leave
- *   the retail size, which drops `extabindex` from 100 %.
- * SHAPES. light_update declares its locals in the order regsim plan 1 gave (96.03 -> 96.28).
- * SHAPES. light_update's player light loop indexes `objs[base + j]` on every access (idea 111; an `obj` local scores
- *   96.37 against 96.62, same size).  Indexing the companion loop too scores 96.96 but is 8 B long.
- * SHAPES. light_update's player loop ends with `&objs[3] + base` (retail's size, 2588 B; `&objs[base + 3]` costs 4 B).
- * RESIDUALS. light_update: retail recomputes `(base + 3) * 0x44` after the player's light loop where ours strength-reduces
- *            it into a second induction pointer (`add`/`addi 0x110`); `opt_strength_reduction off` removes that but also
- *            the retail pointer strides of the `src`/`light_color` walks (2600 B), so it is not used.
+ * SHAPES. light_update uses an s32 counter in the companion and enemy loops and indexes the companion's light
+ *   objects, source table and colour array. The player and enemy point-light destinations are indexed by the
+ *   full light-object index. Together the changes preserve retail's 2588 B and improve the measured score
+ *   from 96.62% to 97.83%. The remaining differences include strength-reduced offsets, register colouring,
+ *   colour argument temporary stack slots, and calls to `color_rgba_copy` where retail uses GXColor assignment.
  */
 
 #include "types.h"
@@ -1253,7 +1248,7 @@ extern "C" void light_update(LightPointWork* w)
     s32* src;
     u32* word;
     s32 obj_no;
-    s16 k;
+    s32 k;
     u8 c;
     f32 depth;
 
@@ -1364,16 +1359,13 @@ extern "C" void light_update(LightPointWork* w)
                 pl->light_color[j] = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
                 objs[base + j].InitLightColor(faded);
             }
-            light_obj_point_apply(w, &objs[3] + base, &pl->pos);
+            light_obj_point_apply(w, &objs[(u32)(base + 3)], &pl->pos);
         }
         npc = (LightNpcView*)ainpc_work_get();
         if (npc->active != 0) {
-            src = light_player_src_index;
-            obj_no = 0;
-            word = npc->light_color;
-            for (k = 0; k < 4; k++, src++, obj_no++, word++) {
-                obj = &objs[17] + obj_no;
-                *obj = objs[*src];
+            for (k = 0; k < 4; k++) {
+                obj = &objs[k + 17];
+                *obj = objs[light_player_src_index[k]];
                 if (water == 1) {
                     if (under0 == 0) {
                         u32 cell = stage_cell_get(npc->cell, k);
@@ -1393,9 +1385,9 @@ extern "C" void light_update(LightPointWork* w)
                 } else {
                     obj->GetLightColor(&color);
                 }
-                u32 at = light_color_fade(&color, *word);
+                u32 at = light_color_fade(&color, npc->light_color[k]);
                 color_rgba_copy((u8*)&faded, (u8*)&at);
-                *word = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
+                npc->light_color[k] = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
                 obj->InitLightColor(faded);
             }
             light_obj_point_apply(w, &objs[20], &npc->pos);
@@ -1481,7 +1473,7 @@ extern "C" void light_update(LightPointWork* w)
                     }
                 }
             }
-            light_obj_point_apply(w, &objs[36] + obj_no, &em->pos);
+            light_obj_point_apply(w, &objs[36 + obj_no], &em->pos);
         }
     }
     light_point_clear(w);
