@@ -28,3 +28,9 @@ not recorded.
 ```c
 pane->flags = (u8)((pane->flags & 0xFE) | (visible ? 1 : 0));   /* rlwinm 24,30 ; ori ; stb */
 ```
+
+For a toggle, check the rotation on `rlwimi`. In `HkbKeyboard::onPaneEvent`
+the retail sequence uses `xori 0x80`, clears bit 24, then inserts that bit with
+rotation zero. The bitfield spelling `bShift ^= 1` extracts the bit and rotates it
+back by seven. The same word update used for caps lock, with the shift mask
+`(flags & ~0x80) | ((flags ^ 0x80) & 0x80)`, matches all 3,704 bytes (99.7505% to 100%).

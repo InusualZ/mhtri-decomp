@@ -675,12 +675,11 @@ size_bytes,unit,function,match_percent,address
 3312,menu/menu_placeinfo,lb_community_select_step,98.2669,0x8043A720
 3464,fn_80059550,strap_task,92.6744,0x800595E4
 3532,ef/ef_particlemanager,Calc__Q34nw4r2ef15ParticleManagerFv,99.9434,0x800AC2F8
-3552,menu/menu_sysmsg,kbd_step__FlUsUsUs,99.1610,0x804535A4
-3704,Network/network_pat_control,layerReflectCallback,99.2279,0x804247D0
-3704,homebutton/hkb_keyboard,onPaneEvent__11HkbKeyboardFUlPCc,99.7505,0x8053A924
+3552,menu/menu_sysmsg,kbd_step__FlUsUsUs,99.6903,0x804535A4
+3704,Network/network_pat_control,layerReflectCallback,99.433,0x804247D0
 3704,menu/menu_placeinfo,lb_city_select_screen_step,98.2559,0x8043744C
-3744,homebutton/hkb_material,SetupGX__Q34nw4r3lyt8MaterialFbUc,99.7169,0x805323D4
-3784,ef/fn_800FD864_fx,fn_800FE978,99.7992,0x800FE978
+3744,homebutton/hkb_material,SetupGX__Q34nw4r3lyt8MaterialFbUc,99.7863,0x805323D4
+3784,ef/fn_800FD864_fx,fn_800FE978,99.8203,0x800FE978
 3804,homebutton/hkb_widget_tail,hkbKbdInputUpdate,99.9937,0x8056DA60
 3960,menu/charmake,charmake_move__Fv,99.3737,0x804449CC
 3988,Pl/pl_hit,hit_damage_em,99.9338,0x8029B918
