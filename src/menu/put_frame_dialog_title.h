@@ -12,7 +12,7 @@ extern "C" {
 #endif
 
 /* 0x802A7CC8: a titled dialog frame at x,y (shifted by the wide-screen offset `wide` picks); returns the content x. */
-s32 put_frame_dialog_title(s16 x, s16 y, s16 width, s16 height, u32 color, u32 frame_color, u32 title_color, s8* title,
+s16 put_frame_dialog_title(s16 x, s16 y, s16 width, s16 height, u32 color, u32 frame_color, u32 title_color, s8* title,
                            u32 wide);
 /* 0x802A8218: the screen's header band with `text`. */
 s16 put_frame_header(s16 x, s16 y, u32 color, s8* text, u32 wide);

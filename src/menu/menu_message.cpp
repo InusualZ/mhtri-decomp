@@ -32,6 +32,9 @@
  *    `menu/menu_select_window_draw.h` still carries `menu/menu_combo.cpp`'s call-site view and is not included here.
  *   `menu/menu_item.cpp` and `menu/menu_combo.cpp` still declare `menu_slot_*`, `menu_item_slot_accepts`, `menu_list_*`,
  *   `menu_cursor_column_step`, `menu_choice_window_draw` and `menu_item_pages_resort` themselves.
+ * SHAPES. `put_frame_dialog_title` returns `s16` (its body is byte-identical with either return type): the callers
+ *   read the result raw and extend each sum at its use, which an `s32` return cannot give (lobby/fn_80212810's
+ *   `lb_list_dialog_draw` and lobby/lb_server_sel_trans's list draws reach 100 with it; playbook 470).
  * SHAPES. A branch pair `beq then; b end` is an if/else whose other arm is a re-read of what the test just loaded: `menu_scroll_init` takes
  *   `limit = scroll->field_0x007` in the last-page arm, the two window draws test `field_0x0C != 0` and take it in the then-arm.
  * SHAPES. `++x`/`x--` instead of `x = x + 1` keeps a narrow local in place (`menu_cursor_move`,
@@ -816,7 +819,7 @@ extern "C" void draw_dialog_piece(_SPR_DATA_* spr, s16 x, s16 y, s16 width, s16 
 
 /* Draws a titled dialog frame `width` x `height` at (`x` widened by `wide`, `y`): the backdrop in `frame_color`, the
  * border in `color`, the title plate, and `title` in `title_color`; returns the widened x. */
-extern "C" s32 put_frame_dialog_title(s16 x, s16 y, s16 width, s16 height, u32 color, u32 frame_color,
+extern "C" s16 put_frame_dialog_title(s16 x, s16 y, s16 width, s16 height, u32 color, u32 frame_color,
                                       u32 title_color, s8* title, u32 wide)
 {
     s16 left;

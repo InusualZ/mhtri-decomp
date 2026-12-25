@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (447)
+## Ideas that work (448)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -456,6 +456,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 467 | [A flag plus a constant whose sum colours ahead of a CSE temporary is a ternary between the two constants](467-flag-plus-a-constant.md) | works | source-shape, allocator | `kind = (f() == 1) + 4` emits retail's `subi; cntlzw; srwi; addi 4`, but the saved registers of the sum, a pointer and a CSE'd index product are permuted (r27..r29) |
 | 468 | [A path that reads a scratch register for a local no case sets: the original left the local uninitialised there](468-uninit-local-default-path.md) | works | source-shape, allocator | A local that the cases set lives in a volatile register in retail (`li r3,5`), and one path (a switch default) reaches its use with that register still holding an unrelated value; ours keeps the local in a saved... |
 | 469 | [An extsh of an s16 parameter right before an addi: the constant added is unsigned](469-unsigned-addend-extsh.md) | works | source-shape | Retail sign-extends an s16 parameter again (`extsh r3,r19; addi r0,r3,0x20`) before adding a constant, where ours adds straight from the parameter's register; every other sum of that parameter matches. |
+| 470 | [An s16 call result read raw: seed each derived s16 with v = x; v += c](470-s16-call-result-read.md) | works | source-shape, allocator | Retail adds a constant to an `s16`-returning call's result with no `extsh` (`bl f; mr r19,r3; ... addi r22,r19,0x14`) and extends the sum only at each use, where ours extends the result first (`extsh r3,r3`) or extends... |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

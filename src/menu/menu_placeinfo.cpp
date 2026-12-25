@@ -70,7 +70,15 @@
  *    0x806045F8 points at) are not emitted: `lobby/lb_companion_ui.h` declares two of them under their map names.
  *    `.sdata2`: retail keeps a second 0.0f (0x8079C8CC) for `placeinfo_model_create`; ours shares the first.
  *  - `lb_area_view_pos_tbl` (0x805BA540) and `jump_err_msg_str` (0x80794B10) are unclaimed shared data (band headers).
- * SHAPES. The select screens' coordinates are `s32` locals read through `(s16)` views where retail extends before the
+ * SHAPES. The seven `put_frame_dialog_title` callers (`lb_city_list_draw`, `_ex_draw`, `lb_city_member_list_draw`,
+ *   `lb_community_list_draw`, `_ex_draw`, `draw_search_city_dialog`, `lb_city_filter_list_draw`) keep the `s16` result
+ *   in an `s16 x` and derive each column x from it in place (`name_x = x; name_x += 0x14;`, `text_x = name_x;
+ *   text_x += 10;`, all `s16`): retail adds to the raw result and extends at each use.  An `s32` local extends the
+ *   `s16` result first (`extsh r3,r3`), and `s16 v = x + 0x14` extends at the assignment.  `lb_community_list_draw`
+ *   adds `0x5AU`/`0x1C0U` to `name_x`, which keeps retail's shared `extsh` before the two sums (playbook 469).
+ *   Measured 2026-12-25 with the `s16` return: draw_search_city_dialog 99.53 -> 100, lb_city_filter_list_draw
+ *   99.34 -> 100, the five list draws back to their `s32`-return scores (playbook 470).
+ * SHAPES. The select screens' other coordinates are `s32` locals read through `(s16)` views where retail extends before the
  *   arithmetic, `s16` locals where retail stores them extended; the colour flags are `bool`.  Loop-invariant x values
  *   (separator bar, count column) are written at their uses inside the loop, where MWCC hoists them as retail does;
  *   `placeinfo_model_create` frees its works in a one-iteration loop (retail's hoisted zero in r26).  The NetCtrlWk calls whose
@@ -1014,8 +1022,8 @@ void lb_city_help_draw(u16 id) {
 #pragma optimization_level 4
 /* 0x80438740 (0x308): the city list dialog: name, event and population of each city of the page. */
 void lb_city_list_draw(LbCitySelectWork* work, bool active) {
-    s32 x;
-    s32 name_x;
+    s16 x;
+    s16 name_x;
     s16 count_x;
     NetCityView* city;
     s32 text_y;
@@ -1023,7 +1031,7 @@ void lb_city_list_draw(LbCitySelectWork* work, bool active) {
     s32 color;
     u32 flags;
     s16 i;
-    s32 text_x;
+    s16 text_x;
     s16 event_x;
     s16 free_x;
     s32 y;
@@ -1033,23 +1041,25 @@ void lb_city_list_draw(LbCitySelectWork* work, bool active) {
     flfntStackReset();
     x = put_frame_dialog_title(0x10, 0x48, 0x260, 0x10A, 0, 0, 0, (s8*)LbStr(0, 0x264), 3);
     lb_page_arrow_put((s16)(x + 0x1EC), 0x3E, work->page_0x00E, work->pages_0x010, work->arrow_moved_0x008, active);
-    name_x = x + 0x14;
-    event_x = (s16)name_x + 0x5A;
+    name_x = x;
+    name_x += 0x14;
+    event_x = name_x + 0x5A;
     count_x = name_x + 0x1C0;
     free_x = name_x + 0x1FC;
     put_frame_label(name_x, 0x5C, 0x56, 0, 0, (s8*)LbStr(0, 0x270));
     put_frame_label(event_x, 0x5C, 0x162, 0, 0, (s8*)LbStr(0, 0x271));
     put_frame_label(count_x, 0x5C, 0x7A, 0, 0, (s8*)LbStr(0, 0x272));
-    text_x = name_x + 10;
+    text_x = name_x;
+    text_x += 10;
     event_x += 8;
     y = 0x74;
     font_set_size(18, 18);
     for (i = 0, city = work->cities_0x024; i < work->count_0x00C; i++) {
-        put_frame_separator((s16)text_x - 10, y, 0x238, 0x1A, 0);
+        put_frame_separator(text_x - 10, y, 0x238, 0x1A, 0);
         if (i == work->cursor_0x00A) {
             cursor = 1;
             flags = 6;
-            put_frame_cursor_bar((s16)text_x - 10, y, 0x238, 0x1A, 0, 0);
+            put_frame_cursor_bar(text_x - 10, y, 0x238, 0x1A, 0, 0);
         } else {
             cursor = 0;
             flags = 2;
@@ -1086,15 +1096,15 @@ void lb_city_list_draw(LbCitySelectWork* work, bool active) {
 
 /* 0x80438A48 (0x374): the city list dialog of server type 3: name, first and second filter, event and population. */
 void lb_city_list_ex_draw(LbCitySelectWork* work, bool active) {
-    s32 x;
+    s16 x;
     s16 count_x;
-    s32 name_x;
+    s16 name_x;
     s32 y;
     s32 text_y;
     s32 color;
     u32 flags;
     s16 i;
-    s32 text_x;
+    s16 text_x;
     s16 first_x;
     bool cursor;
     s16 second_x;
@@ -1106,7 +1116,8 @@ void lb_city_list_ex_draw(LbCitySelectWork* work, bool active) {
     flfntStackReset();
     x = put_frame_dialog_title(8, 0x48, 0x270, 0x10A, 0, 0, 0, (s8*)LbStr(0, 0x264), 3);
     lb_page_arrow_put((s16)(x + 0x1EC), 0x3E, work->page_0x00E, work->pages_0x010, work->arrow_moved_0x008, active);
-    name_x = x + 0x14;
+    name_x = x;
+    name_x += 0x14;
     first_x = name_x + 0x54;
     second_x = first_x + 0x36;
     event_x = second_x + 0x9E;
@@ -1116,16 +1127,17 @@ void lb_city_list_ex_draw(LbCitySelectWork* work, bool active) {
     put_frame_label(second_x, 0x5C, 0x9C, 0, 0, (s8*)LbStr(0, 0x278));
     put_frame_label(event_x, 0x5C, 0xA6, 0, 0, (s8*)LbStr(0, 0x271));
     put_frame_label(count_x, 0x5C, 0x78, 0, 0, (s8*)LbStr(0, 0x272));
-    text_x = name_x + 10;
+    text_x = name_x;
+    text_x += 10;
     first_x += 8;
     y = 0x74;
     font_set_size(18, 18);
     for (i = 0, city = work->cities_0x024; i < work->count_0x00C; i++) {
-        put_frame_separator((s16)text_x - 10, y, 0x248, 0x1A, 0);
+        put_frame_separator(text_x - 10, y, 0x248, 0x1A, 0);
         if (i == work->cursor_0x00A) {
             cursor = 1;
             flags = 6;
-            put_frame_cursor_bar((s16)text_x - 10, y, 0x248, 0x1A, 0, 0);
+            put_frame_cursor_bar(text_x - 10, y, 0x248, 0x1A, 0, 0);
         } else {
             cursor = 0;
             flags = 2;
@@ -1163,13 +1175,13 @@ void lb_city_list_ex_draw(LbCitySelectWork* work, bool active) {
 /* 0x80438DBC (0x39C): the member list dialog of the selected city: status icon, name, area and state of the five
  * members of the page, and the cursor prompt. */
 void lb_city_member_list_draw(LbCitySelectWork* work, bool active) {
-    s32 x;
-    s32 icon_x;
+    s16 x;
+    s16 icon_x;
     bool cursor;
     s16 y;
     s32 color;
     s32 i;
-    s32 text_x;
+    s16 text_x;
     s16 name_x;
     s16 area_x;
     s16 state_x;
@@ -1184,7 +1196,8 @@ void lb_city_member_list_draw(LbCitySelectWork* work, bool active) {
     x = put_frame_dialog_title(0x104, 0x40, 0x168, 0xE6, 0, 0, 0, (s8*)LbStr(0, 0x269), 4);
     lb_page_arrow_put((s16)(x + 0xE6), 0x36, work->scroll_0x1140.col, work->scroll_0x1140.col_count,
                       work->scroll_0x1140.move_flags, active);
-    icon_x = x + 0x14;
+    icon_x = x;
+    icon_x += 0x14;
     name_x = icon_x + 0x3C;
     area_x = name_x + 0x6E;
     state_x = area_x + 0x3C;
@@ -1192,7 +1205,8 @@ void lb_city_member_list_draw(LbCitySelectWork* work, bool active) {
     put_frame_label(name_x, 0x54, 0x6C, 0, 0, (s8*)LbStr(0, 0x274));
     put_frame_label(area_x, 0x54, 0x3A, 0, 0, (s8*)LbStr(0, 0x275));
     put_frame_label(state_x, 0x54, 0x58, 0, 0, (s8*)LbStr(0, 0x276));
-    text_x = icon_x + 10;
+    text_x = icon_x;
+    text_x += 10;
     name_x += 8;
     area_x += 4;
     state_x += 8;
@@ -1201,10 +1215,10 @@ void lb_city_member_list_draw(LbCitySelectWork* work, bool active) {
     font_set_size(18, 18);
     for (i = 0, card = &work->members_0x560[first]; i < 5; i++, card++) {
         if ((s16)i < work->member_count_0x546) {
-            put_frame_separator((s16)text_x - 10, y, 0x140, 0x1A, 0);
+            put_frame_separator(text_x - 10, y, 0x140, 0x1A, 0);
             cursor = work->scroll_0x1140.row == (s16)i;
             spr_data_copy(&spr, get_lsp_data(0x18B6, NULL));
-            pos.x = (s16)text_x - 10;
+            pos.x = text_x - 10;
             pos.y = y;
             {
                 s32 icon_color = GetMenuIconColor(1, cursor, active, 0);
@@ -1224,7 +1238,7 @@ void lb_city_member_list_draw(LbCitySelectWork* work, bool active) {
             font_set_size(18, 18);
             lb_font_print(state_x, text_y, (s8*)LbStr(0, work->member_busy_0x54C[(s16)i] + 0x27D), color, 2);
             if (cursor == 1) {
-                put_frame_cursor_bar((s16)text_x - 10, y, 0x140, 0x1A, 0, 0);
+                put_frame_cursor_bar(text_x - 10, y, 0x140, 0x1A, 0, 0);
             }
         }
         y += 0x1A;
@@ -1265,11 +1279,11 @@ void lb_community_info_draw(LbCitySelectWork* work) {
 
 /* 0x80439290 (0x2D8): the community list dialog: comment, event and population of each community of the page. */
 void lb_community_list_draw(LbCitySelectWork* work, bool active) {
-    s32 x;
-    s32 name_x;
+    s16 x;
+    s16 name_x;
     u32 flags;
     s16 i;
-    s32 text_x;
+    s16 text_x;
     s16 event_x;
     s16 count_x;
     s16 free_x;
@@ -1284,25 +1298,27 @@ void lb_community_list_draw(LbCitySelectWork* work, bool active) {
     flfntStackReset();
     x = put_frame_dialog_title(0x10, 0x48, 0x260, 0x10A, 0, 0, 0, (s8*)LbStr(0, 0x264), 3);
     lb_page_arrow_put((s16)(x + 0x1EC), 0x3E, work->page_0x00E, work->pages_0x010, work->arrow_moved_0x008, active);
-    name_x = x + 0x14;
-    event_x = (s16)name_x + 0x5A;
-    count_x = (s16)name_x + 0x1C0;
+    name_x = x;
+    name_x += 0x14;
+    event_x = name_x + 0x5AU;
+    count_x = name_x + 0x1C0U;
     free_x = name_x + 0x1FC;
     put_frame_label(name_x, 0x5C, 0x56, 0, 0, (s8*)LbStr(0, 0x270));
     put_frame_label(event_x, 0x5C, 0x162, 0, 0, (s8*)LbStr(0, 0x271));
     put_frame_label(count_x, 0x5C, 0x7A, 0, 0, (s8*)LbStr(0, 0x272));
-    text_x = name_x + 10;
+    text_x = name_x;
+    text_x += 10;
     event_x += 8;
     count_x += 8;
     y = 0x74;
     font_set_size(18, 18);
     for (i = 0; i < work->count_0x00C; i++) {
         view = &work->communities_0x1A4[i];
-        put_frame_separator((s16)text_x - 10, y, 0x238, 0x1A, 0);
+        put_frame_separator(text_x - 10, y, 0x238, 0x1A, 0);
         if (i == work->cursor_0x00A) {
             cursor = 1;
             flags = 6;
-            put_frame_cursor_bar((s16)text_x - 10, y, 0x238, 0x1A, 0, 0);
+            put_frame_cursor_bar(text_x - 10, y, 0x238, 0x1A, 0, 0);
         } else {
             cursor = 0;
             flags = 2;
@@ -1335,14 +1351,14 @@ void lb_community_list_draw(LbCitySelectWork* work, bool active) {
 /* 0x80439568 (0x32C): the community list dialog of server type 3: comment, first and second filter, event and
  * population. */
 void lb_community_list_ex_draw(LbCitySelectWork* work, bool active) {
-    s32 x;
+    s16 x;
     u32 flags;
     s16 i;
-    s32 text_x;
+    s16 text_x;
     s16 first_x;
     s16 second_x;
     s16 event_x;
-    s32 name_x;
+    s16 name_x;
     s16 count_x;
     s32 text_y;
     s32 y;
@@ -1355,7 +1371,8 @@ void lb_community_list_ex_draw(LbCitySelectWork* work, bool active) {
     flfntStackReset();
     x = put_frame_dialog_title(8, 0x48, 0x270, 0x10A, 0, 0, 0, (s8*)LbStr(0, 0x264), 3);
     lb_page_arrow_put((s16)(x + 0x1EC), 0x3E, work->page_0x00E, work->pages_0x010, work->arrow_moved_0x008, active);
-    name_x = x + 0x14;
+    name_x = x;
+    name_x += 0x14;
     first_x = name_x + 0x54;
     second_x = first_x + 0x36;
     event_x = second_x + 0x9E;
@@ -1365,18 +1382,19 @@ void lb_community_list_ex_draw(LbCitySelectWork* work, bool active) {
     put_frame_label(second_x, 0x5C, 0x9C, 0, 0, (s8*)LbStr(0, 0x278));
     put_frame_label(event_x, 0x5C, 0xA6, 0, 0, (s8*)LbStr(0, 0x271));
     put_frame_label(count_x, 0x5C, 0x78, 0, 0, (s8*)LbStr(0, 0x272));
-    text_x = name_x + 10;
+    text_x = name_x;
+    text_x += 10;
     first_x += 8;
     count_x += 0x16;
     y = 0x74;
     font_set_size(18, 18);
     for (i = 0; i < work->count_0x00C; i++) {
         view = &work->communities_0x1A4[i];
-        put_frame_separator((s16)text_x - 10, y, 0x248, 0x1A, 0);
+        put_frame_separator(text_x - 10, y, 0x248, 0x1A, 0);
         if (i == work->cursor_0x00A) {
             cursor = 1;
             flags = 6;
-            put_frame_cursor_bar((s16)text_x - 10, y, 0x248, 0x1A, 0, 0);
+            put_frame_cursor_bar(text_x - 10, y, 0x248, 0x1A, 0, 0);
         } else {
             cursor = 0;
             flags = 2;
@@ -1407,9 +1425,9 @@ void lb_community_list_ex_draw(LbCitySelectWork* work, bool active) {
 void draw_search_city_dialog(LbCitySelectWork* work, bool active) {
     char title[0x30];
     _mh_ivec2_ pos;
-    s32 x;
+    s16 x;
     s16 i;
-    s32 label_x;
+    s16 label_x;
     s16 center_x;
     s32 flags;
     s16 y;
@@ -1432,7 +1450,8 @@ void draw_search_city_dialog(LbCitySelectWork* work, bool active) {
     x = put_frame_dialog_title(0x140, 0x40, 0x12C, height, 0, 0, 0, (s8*)title, 4);
     center_x = x + 0x96;
     prompt_y = height + 0xA;
-    label_x = x + 0x14;
+    label_x = x;
+    label_x += 0x14;
     y = 0x54;
     for (i = 0; i < work->tab_count_0x130E - 1; i++) {
         width = 0x104;
@@ -1519,12 +1538,12 @@ void draw_search_city_dialog(LbCitySelectWork* work, bool active) {
 
 /* 0x80439BF0 (0x1A8): the value list dialog of the selected tab (events or second filters). */
 void lb_city_filter_list_draw(LbCitySelectWork* work, bool active) {
-    s32 x;
+    s16 x;
     u32 flags;
     bool cursor;
     u8 kind = work->tab_kinds_0x12EC[work->tab_cursor_0x130C];
     s16 i;
-    s32 text_x;
+    s16 text_x;
     s16 y;
     s32 color;
     s8* text;
@@ -1538,15 +1557,16 @@ void lb_city_filter_list_draw(LbCitySelectWork* work, bool active) {
     x = put_frame_dialog_title(0x14, 0x68, 0x12C, 0x114, 0x505070FF, 0, 0, (s8*)LbStr(0, title), 4);
     lb_page_arrow_put((s16)(x + 0xAA), 0x5E, work->list_page_0x1318, work->list_pages_0x131A,
                       work->arrow_moved_0x008, active);
-    text_x = x + 0x1E;
+    text_x = x;
+    text_x += 0x1E;
     y = 0x80;
     font_set_size(18, 18);
     for (i = 0; i < work->list_count_0x131E; i++) {
-        put_frame_separator((s16)text_x - 10, y, 0x104, 0x1A, 0);
+        put_frame_separator(text_x - 10, y, 0x104, 0x1A, 0);
         if (i == work->list_cursor_0x131C) {
             cursor = 1;
             flags = 6;
-            put_frame_cursor_bar((s16)text_x - 10, y, 0x104, 0x1A, 0, 0);
+            put_frame_cursor_bar(text_x - 10, y, 0x104, 0x1A, 0, 0);
         } else {
             cursor = 0;
             flags = 2;

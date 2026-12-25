@@ -148,7 +148,6 @@ size_bytes,unit,function,match_percent,address
 456,font/flfnt,flfntColorPuts,99.2982,0x8005C618
 456,homebutton/hbm_anim_record,onPaneEvent__16HbmAnimPanelBaseFUlPCc,99.7807,0x80557004
 456,lobby/fn_80212810,lb_item_window_draw,99.8246,0x802174E0
-464,lobby/fn_80212810,lb_list_dialog_draw,99.0948,0x80214B30
 464,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackBFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,93.9483,0x80229698
 468,lobby/lb_quest_screen,note_trade_slots_draw,99.6581,0x803A6750
 472,Network/NetworkSessionStable,upPerformance__20NetworkSessionStableFSc,97.2881,0x803D44B8
@@ -157,7 +156,6 @@ size_bytes,unit,function,match_percent,address
 476,homebutton/hbm_value,hbmTextPutChar,98.4874,0x80559638
 476,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackAFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,97.6471,0x80229A20
 476,menu/menu_item,menu_split_panel_draw,98.3193,0x802A294C
-480,lobby/lb_server_sel_trans,lb_server_select_types_draw,99.3333,0x803C8F94
 484,g3d/g3d_state,g3d_light_table_set_setting,99.3802,0x800854B8
 484,menu/menu_sysmsg,kbd_key_input__Fv,96.3223,0x80455F6C
 488,enemy/em_prog_support,lb_spot_save_step,81.7623,0x80383370
@@ -174,7 +172,6 @@ size_bytes,unit,function,match_percent,address
 508,Pl/pl_act,pl_shell_ids_set,98.3071,0x8027AC2C
 508,enemy/em015_prog,em015_rest,98.7402,0x801795FC
 512,lobby/fn_80212810,lb_seisan_row_flags_get,99.1016,0x80213870
-512,lobby/lb_server_sel_trans,lb_server_select_servers_draw,99.375,0x803C92A4
 512,face_tex,face_tex_bind,99.8047,0x800478F0
 516,WUD/wud,WUDiUpdateWiiFitSaveData,94.7287,0x804FB360
 516,enemy/em003_prog,em003_call_group_pick,98.9922,0x8015D288
@@ -188,7 +185,6 @@ size_bytes,unit,function,match_percent,address
 536,homebutton/hbm_kb_cursor,hbmKbCursorHandleTouchMessage,99.903,0x80566A7C
 536,mh3_pad,kpad_pointer_read,98.8433,0x80044D78
 540,ef/system_core,loading_disp_reset,99.9852,0x800D0764
-540,lobby/lb_server_sel_trans,lb_server_select_rooms_draw,99.4074,0x803C94A4
 544,enemy/em_common,em_hate_update,98.8824,0x8012B64C
 552,Network/network_socket_streams,receive__18NetworkMultipleUdpFlPUcl,97.7899,0x803CE984
 552,draw_shape,drawshape_gx_begin_setup,99.8188,0x80054580
