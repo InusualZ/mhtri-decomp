@@ -1,4 +1,4 @@
-/* g3d/res_mat_chan_copy_ctor.h - the leaf header of `fn_80059550.cpp`'s ResMatChan handle copy constructor (C linkage). */
+/* g3d/res_mat_chan_copy_ctor.h - the leaf header of `strap_task.cpp`'s ResMatChan handle copy constructor (C linkage). */
 #ifndef MHTRI_G3D_RES_MAT_CHAN_COPY_CTOR_H
 #define MHTRI_G3D_RES_MAT_CHAN_COPY_CTOR_H
 

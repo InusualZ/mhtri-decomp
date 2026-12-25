@@ -7126,7 +7126,7 @@
   "leak": 0,
   "section": ".data",
   "start": 2153296416,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -7136,7 +7136,7 @@
   "leak": 0,
   "section": ".data",
   "start": 2153296528,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -7146,7 +7146,7 @@
   "leak": 0,
   "section": ".data",
   "start": 2153296648,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -7156,7 +7156,7 @@
   "leak": 0,
   "section": ".data",
   "start": 2153296704,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -42156,7 +42156,7 @@
   "leak": 0,
   "section": ".data",
   "start": 2153820584,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -42176,7 +42176,7 @@
   "leak": 0,
   "section": ".data",
   "start": 2153820672,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -42196,7 +42196,7 @@
   "leak": 0,
   "section": ".data",
   "start": 2153820912,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -53256,7 +53256,7 @@
   "leak": 0,
   "section": ".sdata",
   "start": 2155417872,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -53266,7 +53266,7 @@
   "leak": 0,
   "section": ".sdata",
   "start": 2155417880,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -53276,7 +53276,7 @@
   "leak": 0,
   "section": ".sdata",
   "start": 2155417888,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -59946,7 +59946,7 @@
   "leak": 0,
   "section": ".sbss",
   "start": 2155432136,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -59956,7 +59956,7 @@
   "leak": 0,
   "section": ".sbss",
   "start": 2155432144,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -61896,7 +61896,7 @@
   "leak": 0,
   "section": ".sdata2",
   "start": 2155437216,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -61906,7 +61906,7 @@
   "leak": 0,
   "section": ".sdata2",
   "start": 2155437248,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {
@@ -61916,7 +61916,7 @@
   "leak": 0,
   "section": ".sdata2",
   "start": 2155437280,
-  "unit": "fn_80059550",
+  "unit": "strap_task",
   "verdict": "proposed"
  },
  {

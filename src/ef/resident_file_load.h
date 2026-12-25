@@ -1,5 +1,5 @@
 /* ef/resident_file_load.h - leaf header (docs/plan.md 6.5 rule 2): `ef/system_core.cpp`'s resident-file load and work
- * stack reset, for `fn_80059550.cpp`.  C linkage (the map rows are plain names). */
+ * stack reset, for `strap_task.cpp`.  C linkage (the map rows are plain names). */
 #ifndef MHTRI_EF_RESIDENT_FILE_LOAD_H
 #define MHTRI_EF_RESIDENT_FILE_LOAD_H
 

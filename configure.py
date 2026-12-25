@@ -1692,10 +1692,10 @@ config.libs = [
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80059550` - the game-root
             # system-message / save-create callback unit (0x80059550..0x8005AA28, 12 functions).  Game-root
             # band: its link neighbours are the `main` lib's root files and it is driven by the game-root
-            # task registrar `fn_80046D34`, so it takes their lib and flags (cflags_main).  The name stays
-            # the map's `fn_80059550` stem - no `__FILE__` string and no runtime-dump name exists for the
-            # range (class 3 in the brief; see the file header).
-            Object(NonMatching, "fn_80059550.cpp"),
+            # task registrar `fn_80046D34`, so it takes their lib and flags (cflags_main).  No `__FILE__`
+            # string or runtime-dump name exists for the range; the file is named after its task body
+            # `strap_task` (a GUESS, owner-approved 2026-12-25; see the file header).
+            Object(NonMatching, "strap_task.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `800D45AC` - the
             # resource/"work" manager (RESmemAlloc/RESmemFree/pull_res_mem/push_res_mem, ckResourceName,
             # nwAddResource/nwDelResource, nwWorkInitialize/nwMoveStart/nwMoveEnd).  Same lib and flags as

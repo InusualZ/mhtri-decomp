@@ -86,7 +86,7 @@ Inputs -> outputs: obj/ + src/ objects -> tables, exit.
   Census at `14ddf33b` (667 units): offset pairing 122 mismatches in 22 units (32612 renamed pairs, 32490 equal);
   aligned 59 in 17 units (33954 pairs, 33906 equal; 46 wrong, 2 different, 6 missing, 5 extra; 142 reordered). Of
   the 122, 76 aligned away, each with the same values in the same order on both sides (`lobby/lb_equip_page` 17,
-  `enemy/em018_prog` 23, `ef/eft018` 11, `ef/eft053` 7, `fn_80059550` 6, `enemy/fn_802F5138` 3,
+  `enemy/em018_prog` 23, `ef/eft018` 11, `ef/eft053` 7, `strap_task` 6, `enemy/fn_802F5138` 3,
   `Pl/pl_act_step` 2 of 10, `enemy/fn_80138074` 2, `MSL/e_pow`, `SC/SCSystemConfig`, `enemy/em_common`,
   `face_tex`, `lobby/lb_pane_ui` 1 each), and 46 stayed, the four `[bytes equal]` rows among them
   (`pl_act_weapon_swing` and `eft033_move_joint` are rotations in unshifted code). The 13 new rows are shifted or

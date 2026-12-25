@@ -1,5 +1,5 @@
 /*
- * fn_80059550.cpp - the boot strap screen (the health-and-safety notice) and the boot save-data check task.
+ * strap_task.cpp - the boot strap screen (the health-and-safety notice) and the boot save-data check task.
  * RANGE. .text 0x80059550-0x8005AA28 (12 functions: strap_screen_draw, strap_task, save_msg_window_draw, fn_8005A63C,
  *   save_msg_text_draw, then the nw4r `ResMat`/`ResMatChan` accessor copies), extab 0x800072D0-0x80007310,
  *   extabindex 0x8001F5A8-0x8001F608, .data 0x8058B220-0x8058B350 (strap_task's three jump tables, four s16 layout
@@ -16,7 +16,7 @@
  *   res_common_copy, res_mat_chan_copy_ctor, strap_fade_color, save_msg_font_size, save_error_code,
  *   save_sys_file_read, save_data_file_index, save_msg_blink_count, save_msg_blink_spare, save_msg_tex_rect,
  *   save_msg_size, save_msg_button_pos, save_msg_text_pos, save_error_enter, return_to_data_manager.
- *   The file keeps the map's stem; a unit-rename to `strap_task.cpp` is requested.
+ *   The file is named after strap_task (GUESS; owner-approved rename 2026-12-25).
  * FLAGS. `#pragma opt_common_subs off` scoped to strap_task (92.34 to 92.67, same size before the fade and
  *   save-state changes). Scoped `#pragma peephole off` keeps retail's separate `extsh`/`cmpwi` after the fade timer
  *   decrement and `rlwinm`/`cmpwi` on the save prompt's button bit. With the changes below, strap_task scores

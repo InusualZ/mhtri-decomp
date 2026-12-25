@@ -80,7 +80,7 @@
 #include "g3d/g3d_resshp.h"      /* res_tev_dc_store, res_tev_copy_to (rule 2) */
 #include "g3d/g3d_calcmaterial.h" /* res_*_end_edit (rule 2) */
 #include "g3d/g3d_anmtexsrt.h"   /* nw4r::g3d::AnmObjTexSrt (rule 1) */
-#include "g3d/res_mat_chan_copy_ctor.h" /* res_mat_chan_copy_ctor (rule 2: owner fn_80059550.cpp) */
+#include "g3d/res_mat_chan_copy_ctor.h" /* res_mat_chan_copy_ctor (rule 2: owner strap_task.cpp) */
 #include "unsplit/g3d.h"
 
 #pragma pool_data off

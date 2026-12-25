@@ -126,7 +126,7 @@ screen_filter.cpp:
 	.bss        start:0x8066AC88 end:0x8066AE48
 	.sdata2     start:0x80795C48 end:0x80795CA0
 
-fn_80059550.cpp:
+strap_task.cpp:
 	extab       start:0x800072D0 end:0x80007310
 	extabindex  start:0x8001F5A8 end:0x8001F608
 	.text       start:0x80059550 end:0x8005AA28 align:16

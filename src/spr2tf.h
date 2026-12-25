@@ -1,6 +1,6 @@
 /*
  * The 2D sprite record `drawSpr2TF` (userdata_item.cpp) queues: shared by its owner and its callers
- * (`fn_80059550.cpp` builds them), so it lives in one header (docs/plan.md 6.5 rule 1).
+ * (`strap_task.cpp` builds them), so it lives in one header (docs/plan.md 6.5 rule 1).
  */
 #ifndef MHTRI_SPR2TF_H
 #define MHTRI_SPR2TF_H

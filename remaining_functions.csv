@@ -265,7 +265,7 @@ size_bytes,unit,function,match_percent,address
 656,lobby/lb_server_sel_trans,lb_screen26_step,99.6342,0x803C59A0
 656,sound/fn_800D7F54,se_hit_bank_req,99.6342,0x800DC0A8
 660,homebutton/hbm_text_panel,hbmPanelUpdate,97.3939,0x80546310
-664,fn_80059550,save_msg_text_draw,97.4398,0x8005A648
+664,strap_task,save_msg_text_draw,97.4398,0x8005A648
 668,Pl/pl_act,fn_8027B0BC,96.4072,0x8027B0BC
 668,Pl/player_control,pl_part_load_request,99.1916,0x80268E70
 668,enemy/em033_prog,em033_roster_pick,99.2814,0x8035E580
@@ -465,7 +465,7 @@ size_bytes,unit,function,match_percent,address
 3128,Pl/pl_act_step,pl_act_status_step,99.8504,0x80260B38
 3288,DSPADPCM/dspadpcm,computeAdpcmCoefs,99.1363,0x80472390
 3312,menu/menu_placeinfo,lb_community_select_step,98.5084,0x8043A720
-3464,fn_80059550,strap_task,93.8522,0x800595E4
+3464,strap_task,strap_task,93.8522,0x800595E4
 3532,ef/ef_particlemanager,Calc__Q34nw4r2ef15ParticleManagerFv,99.9434,0x800AC2F8
 3552,menu/menu_sysmsg,kbd_step__FlUsUsUs,99.6903,0x804535A4
 3704,Network/network_pat_control,layerReflectCallback,99.433,0x804247D0

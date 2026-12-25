@@ -1,5 +1,5 @@
 /* ef/load_queue_reset.h - leaf header (docs/plan.md 6.5 rule 2): `ef/system_core.cpp`'s loader and random-ring entry
- * points, for `fn_80059550.cpp`.  C linkage (the map rows are plain names).  `load_queue_reset`, `load_queue_task`,
+ * points, for `strap_task.cpp`.  C linkage (the map rows are plain names).  `load_queue_reset`, `load_queue_task`,
  * `rand_ring_seed` and `stream_bounds_arm` are GUESS names (the registry carries them). */
 #ifndef MHTRI_EF_LOAD_QUEUE_RESET_H
 #define MHTRI_EF_LOAD_QUEUE_RESET_H
