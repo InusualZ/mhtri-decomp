@@ -23,6 +23,8 @@
  *   search's trip count out of the layer loop (`li r30,2`, `_savegpr_27`), as retail.
  * SHAPES. `mhchar_layer_weight_update` keeps the first layer-3 animation in a local and clears `fade_weight` after the
  *   call; the live layers' share is a second variable, `rest`.
+ * SHAPES. `mhchar_frame_check` steps its copy of the blend timer (`timer = 0` or `timer -= rate`) inside the forward
+ *   branch: the copy is dead and both stores fold away, leaving retail's two back-to-back `b`s (playbook 463).
  * SHAPES. `mhchar_motion_layer_set` declares `anm` before `looped` (the animation takes retail's r29, the `motion`/`looped`
  *   pair r28; a declaration inside the branch swaps them).
  * SHAPES. .data is retail's: the jump table, the two callback tables (the base `ICalcWorldCallback` table 0x80597CC0 is
@@ -39,8 +41,6 @@
  *   - `mhchar_mat_hide_set` (99.85): retail keeps the `ResMatMisc` copy's source temporary below the copy on the stack
  *     (0x8 against 0xC); ours has the opposite order.  `mhchar_mdl_prepare` and this function call the compiler's
  *     out-of-line `ResMatMisc`/`ResTexSrt` copy constructors under `#pragma dont_inline on`.
- *   - `mhchar_frame_check`: the hold path leaves a `do { } while (0)` block with `break` into the shared case switch
- *     (99.62); the one residual is the dead `fading = 1` inside `timer - rate <= 0` (retail's arm is a bare `b`).
  *   - `mhchar_layer_weight_update` (99.67): in the inlined detach search retail keeps the walking pointer in r4 and the
  *     counter in r5, ours the mirror (the helper's parameter order, counter type and loop forms: equal or lower).
  *   - The `res_file_*`/`nw_*`/`res_anm_chr_ctor`/`frame_ctrl_set_play_policy` callees are registry names; until
@@ -710,7 +710,9 @@ extern "C" u32 mhchar_frame_check(MHchar* chr, u16 mode, u16 reverse, f32 a, f32
         if (timer > 0.0f) {
             fading = 1;
             if (timer - rate <= 0.0f) {
-                fading = 1;
+                timer = 0.0f;
+            } else {
+                timer -= rate;
             }
         }
     } else if (timer > 0.0f) {

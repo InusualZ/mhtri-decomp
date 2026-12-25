@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (440)
+## Ideas that work (442)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -449,6 +449,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 460 | [A float field updated through locals swaps registers and stores: write the update in place on the field](460-float-field-updated-through.md) | works | source-shape, allocator | Retail's float sum and the two field stores use other registers and the opposite store order from ours, where the source runs the update through named locals |
 | 461 | [A strength-reduced pointer steps just before the induction variable that indexes it: index by the counter retail steps after the pointer](461-strength-reduced-pointer-steps.md) | works | source-shape | Two counters stepped in a for header: retail steps the strength-reduced store pointer, then counter B, then counter A; ours puts the pointer beside the other counter |
 | 462 | [A flag assigned in both arms of an if colours as one web: declare it in each arm](462-flag-assigned-in-both.md) | works | source-shape, allocator | A bool set in both arms of an if swaps callee-saved registers with a neighbouring local, and regsim's only exact plan names a constant temp as a separate local |
+| 463 | [Two back-to-back b after a forward test are an if/else whose arms only store a dead local](463-two-back-to-back.md) | works | source-shape | Retail ends a nested test with `bne <join>; b <join>; b <join>` where ours stores a constant (`li r6,1; b <join>`): same size, one REPLACE row. |
+| 464 | [Two constructed locals with one address used throughout: retail reads the first and leaves the second unread](464-two-constructed-locals-with.md) | works | source-shape, allocator | Both objects' constructors match (`addi r3,r1,0x14` then `addi r3,r1,0x10`), but a later use passes `0x10(r1)` where retail passes `0x14(r1)` again. |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

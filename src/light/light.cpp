@@ -20,7 +20,8 @@
  *   `__ct__6MHcharFv` (retail calls only that, which is MHchar's own constructor; request vec3-world#3).
  * SHAPES. light_point_nearest_get indexes `dist[i]`, `index[i]` and `behind[i]` (explicit `dp++`/`ip++`/`bp++` walkers took the
  *   saved registers retail gives the strength-reduced ones, 98.3 -> 99.15); its remaining difference is the loop counter's
- *   register (retail r21, the lowest; ours r31).
+ *   register (retail r21, the lowest; ours r31).  Stepping `p` in the header (`i++, p++`) gives retail's increment order
+ *   (the counter before `p`) but every saved register then sits one below retail's (98.93; no declaration order helps).
  *   light_update, light_set_default_select: retail's `(u8)i` index and the loaded slot byte take r4 where
  *   ours take r0 (regsim's plan leaves r39/r41/r42 on r0; named locals for them measure equal). light_init: the light-setting and object registers swap r26/r27 (`setting` declared
  *   first, between and after `objs` measured equal or r29). light_flare_update: the camera temporary's stack slot.

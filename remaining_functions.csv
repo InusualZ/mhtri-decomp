@@ -234,7 +234,6 @@ size_bytes,unit,function,match_percent,address
 628,homebutton/hbm_text_panel,hbmPanelRelayout,99.5541,0x8054CB48
 632,ef/fn_800FD864_fx,fn_80100088,99.9367,0x80100088
 636,homebutton/hbm_kb_widget,init__18HbmKbPredictWidgetFv,99.8239,0x805504EC
-636,sound/mhchar,mhchar_frame_check,99.6226,0x800E16DC
 640,OS/OS,OSExceptionInit,99.125,0x804CAF20
 644,NWC24/nwc24_io,getUnScrambleId,56.1988,0x8051E100
 644,hud/pl_frame_sync,pl_act_handler_11,96.2112,0x803329DC
@@ -281,7 +280,6 @@ size_bytes,unit,function,match_percent,address
 736,light/light,light_set_default_select,99.61957,0x802C0224
 740,Network/network_pat_control,importLayerPeers,98.2973,0x80427C00
 740,lobby/lb_companion_ui,lb_dance_list_step,99.7297,0x8033D1F8
-744,ef/eft022_fx,ExecCallbackC__16EftModelCallbackFPQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,99.9892,0x80116080
 744,lobby/lb_pane_ui,lobby_enter_seq_step,92.2849,0x801FB524
 752,lobby/fn_80219260,lb_talk_reward_give,99.9468,0x8021CE70
 760,homebutton/hbm_text_panel,hbmPanelCursorUp,99.2632,0x8054A8E4

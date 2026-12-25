@@ -55,7 +55,10 @@
  *  - `memory_layout_init`: the layout's size array is kept `volatile` to keep retail's stack stores; retail keeps the
  *    zero in r31 and `system_w` in r30, ours the other way round (declaration orders and a named zero do not move it);
  *  - `loading_disp_reset`: two loads keep `0x18`/`0x14(r30)` where retail has `0x14`/`0x10` from the array's own address
- *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset;
+ *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset.  The
+ *    zero word at 0x8058AF74 fits alignment padding before an 8-aligned `ResFileEntry[4]` at 0x8058AF78 (playbook 146),
+ *    whose own symbol would be retail's base; that needs the run's strings in a unit whose `.data` starts 8-aligned
+ *    (a separate 4-aligned data unit at 0x8058AF44 cannot hold an 8-aligned array), so it waits on the owner of the run;
  *  - `move_work_kind_alloc`: register colouring only (case 6's `count * 0x41` keeps the shifted value in r0 where
  *    retail uses r30; operand forms, inline size helpers and scoped optimizer pragmas measured equal or worse).
  *   SHAPES. `resident_file_load` assigns the address in one chain (`u32 file = system_w.field_0x880 = ...`).
