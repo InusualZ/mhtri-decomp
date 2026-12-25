@@ -27,8 +27,9 @@
  * RESIDUALS. `cockpit_notice_update` 97.8: retail sets `ofs` after the loop's pointer induction (`li r8` after `mr r7`).
  *   `ainpc_page_select_button_ck` 96.6: the inversion needs `else if (down == 0)` to stay branched (a plain `else`
  *   becomes `subfic/or/srwi`); ours keeps the redundant compare.
- *   `ainpc_page_cursor_in_box_ck` 99.7: retail loads the box offset before the cursor and the box position; no operand
- *   order of the sums moves the loads.
+ *   `ainpc_page_cursor_in_box_ck` 99.8: the box's `y` and the width temporary take r7/r8 the other way round (the
+ *   declaration hill-climb does not move them); the sums are written cursor, position, offset so the loads order as
+ *   retail's.
  *   `cockpit_msg_slot_choice_a/b_build` 99.4/99.2: the hoisted 0/1 constants take r31/r30 the other way round
  *   (no statement order moves them).
  * SHAPES. ainpc_page_target_pick passes the label result directly to an inline copy helper. Each
@@ -1719,9 +1720,9 @@ u32 ainpc_page_cursor_in_box_ck(_mh_ivec2_* cursor)
     base.x += (s16)(frame.pos.x + (s32)(frame.ofs_x * scale.x));
     base.y += (s16)(frame.pos.y + (s32)(frame.ofs_y * scale.y));
     box = get_lsp_data(1118, 0);
-    y = box->pos.y + (box->ofs_y + cursor->y);
+    y = cursor->y + box->pos.y + box->ofs_y;
     w = box->width + (s32)(frame.width * scale.x);
-    if (w < (u16)(box->width + ((s16)(box->pos.x + (box->ofs_x + cursor->x)) - base.x))) {
+    if (w < (u16)(box->width + ((s16)(cursor->x + box->pos.x + box->ofs_x) - base.x))) {
         return 0;
     }
     h = box->height + (s32)(frame.height * scale.y);

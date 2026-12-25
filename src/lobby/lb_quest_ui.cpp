@@ -34,7 +34,8 @@
  * FLAGS. `lb_trade_list_draw` takes a scoped `#pragma opt_common_subs off` (same size, row matches).
  * RESIDUALS. Every row is written.
  *  - `lb_kitchen_open`: retail steps the first row of each pair as `work + byte offset` (r25 += 0xC) beside the index
- *    (r26 += 2); ours steps a row pointer (4 B short, and the registers number differently).
+ *    (r26 += 2); ours steps a row pointer (same size; the registers number differently).  `base` is an `s8` set
+ *    before the seed load (playbook 447).
  *    `row` is an `s32` and the second row's index a separate `s32 next = row + 1` (a `u16` row or an inline `row + 1`
  *    folds the second row onto the first row's pointer or masks the index);
  *  - `lb_kitchen_courses_roll`: register order in the loop (retail gives the loop index r31);
@@ -276,7 +277,7 @@ void lb_kitchen_open(_PLW* npc, s32 arg) {
     u16 seed;
     s32 group;
     s32 row;
-    s32 base;
+    s8 base;
     u16 pick;
     s32 next;
 
@@ -330,8 +331,8 @@ void lb_kitchen_open(_PLW* npc, s32 arg) {
         }
     }
     row = 0;
-    seed = lobby_w.field_0x036[online];
     base = 0;
+    seed = lobby_w.field_0x036[online];
     for (group = 0; group < 6; group++) {
         seed = rand_lcg_step(seed);
         pick = seed % 3;

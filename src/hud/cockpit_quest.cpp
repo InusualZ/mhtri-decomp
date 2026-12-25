@@ -4483,7 +4483,7 @@ void cockpit_item_list_entry_draw(_PLW* plw, u16 id, s16 x, s16 y, u8 slot) {
     const _SPR_DATA_* rec;
     const _SPR_DATA_* line;
     u16 item;
-    u32 selected;
+    bool selected;
     s16 name_x;
     s16 name_y;
     s16 idx;

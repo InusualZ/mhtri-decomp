@@ -37,10 +37,11 @@
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
  *  - `lb_trade_page_draw`, `lb_farm_seed_list_draw`,
  *    `lb_talk_screen_open`,
- *    `lb_farm_edit_draw`, `lb_goods_single_cell_draw`,
+ *    `lb_goods_single_cell_draw`,
  *    `lb_part_slot_open_ck`, `lb_farm_plot_days_get`: register colouring;
  *  - flipcheck: `.data` (2344 B) and `.sdata` (232 B) are claimed but not emitted (the tables are declared, not
  *    defined), including `lb_kujira_gift_items`, which `lobby/fn_802FA9A0` references.
+ * SHAPES. `lb_farm_edit_draw` types its `open` flag `bool`.
  * SHAPES. lb_farm_plot_info_draw passes the bonus string directly to sprintf. MWCC saves it in r30
  *   across the format string lookup.
  * SHAPES. `lb_goods_slots_draw` indexes the id table (`lbl_80791B80[i]`, no walker) so the loop pointers are inductions in retail's order; it reads the page arrow's mode into its own `page` local just before the call (retail computes `page - 1` after
@@ -2418,7 +2419,7 @@ void lb_farm_edit_draw(LbFarmWork* self)
     _mh_ivec2_ anchor;
     _mh_ivec2_ pos;
     LbFarmPlot* edit;
-    u32 open;
+    bool open;
     u32 font;
     u8 prompt;
     s8 days;

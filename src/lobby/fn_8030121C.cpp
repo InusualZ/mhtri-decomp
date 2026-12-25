@@ -19,9 +19,9 @@
  *     0x8079ADB8) reads as its own TU (effect type 0x27; the neighbouring types 0x28, 0x29 and 0x2A are each their own
  *     TU by duplicated pool words), but no pool word, string or record pins the 0x80304508 edge.
  *   - `lb_kujira_menu_draw`: register colouring that no declaration order reaches.
- *   - `lb_barter_gauge_draw`: the two share computations take one stack temporary in retail, two in ours (frame 0x60
- *     against 0x70).
  *   - foreign generated names this file cannot respell: none.
+ * SHAPES. `lb_barter_gauge_draw` converts each share to the gauge width through one inline helper, so the conversions
+ *   share their stack slots (playbook 446).
  * SHAPES. Tables before their users, all at the top (retail's `.data` holds every table ahead of the jump tables).  A
  *   one-value signed test is a one-case `switch` (`eft_em_create`'s id 44).  The camera height is read straight off
  *   `get_camera_pos()` (a named copy costs a frame slot).  `GetMenuFontColor`'s selection flags are `bool` locals.  The item cell drawers are called
@@ -611,6 +611,11 @@ void lb_barter_cart_cell_draw(LbBarterCartRow* row, u8 index, u8 side, u16 part,
     draw_font_anim_idx(0x234B, on, (s8*)buf, 1, &pos);
 }
 
+static inline s16 lb_barter_gauge_width_get(u16 points, s16 width)
+{
+    return 0.001f * (f32)(points * width);
+}
+
 /* 0x80301F54 (0x19C): draws the points gauge of a cart (the trader pays at most 1000) with the selected row's share
  * in red. */
 void lb_barter_gauge_draw(LbBarterWork* work, LbBarterCartRow* cart, LbBarterCartRow* sel, u16 part, _mh_ivec2_* pos) {
@@ -624,7 +629,7 @@ void lb_barter_gauge_draw(LbBarterWork* work, LbBarterCartRow* cart, LbBarterCar
     draw_sprite_anim_ary(lb_barter_gauge_frame_ids, part, pos);
     spr_data_copy(&spr, get_lsp_data(0x2361, NULL));
     width = spr.width;
-    w = 0.001f * (f32)(total * width);
+    w = lb_barter_gauge_width_get(total, width);
     if (spr.width >= w) {
         spr.width = w;
     }
@@ -632,9 +637,9 @@ void lb_barter_gauge_draw(LbBarterWork* work, LbBarterCartRow* cart, LbBarterCar
     if (sel != NULL) {
         price = sel->price_0x04;
         if (total > 1000) {
-            w = 0.001f * (f32)((u16)(1000 - (u16)(total - price)) * width);
+            w = lb_barter_gauge_width_get(1000 - (u16)(total - price), width);
         } else {
-            w = 0.001f * (f32)(price * width);
+            w = lb_barter_gauge_width_get(price, width);
         }
         if (width >= w) {
             spr.pos.x += (s16)(spr.width - w);

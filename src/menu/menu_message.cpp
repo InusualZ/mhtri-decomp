@@ -234,17 +234,17 @@ extern "C" u8 menu_list_fill(MenuListWork* self, s32 index)
         id = 0;
         pick = index;
         for (block = 0; block < 2; block++) {
-            if (rec[0] != 0 && id != pick) {
+            if (rec[0] != 0 && pick != id) {
                 self->list_count_0x1BB++;
                 *dst++ = id;
             }
             id = (s8)(id + 1);
-            if (rec[0x130] != 0 && id != pick) {
+            if (rec[0x130] != 0 && pick != id) {
                 self->list_count_0x1BB++;
                 *dst++ = id;
             }
             id = (s8)(id + 1);
-            if (rec[0x260] != 0 && id != pick) {
+            if (rec[0x260] != 0 && pick != id) {
                 self->list_count_0x1BB++;
                 *dst++ = id;
             }

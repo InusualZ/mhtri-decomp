@@ -21,14 +21,12 @@
  *   eft038_torch_pos, lb_unlock_cond_tbl0/1, em023_turn_seq_a/b, em023_se_seq_*, em023_se_alt_seq_*, em023_route_*,
  *   em023_demo5_keys_a..f, em023_se_ofs_a/b, lb_barter_* tables, lb_kujira_stay_ranges.
  * FLAGS. em023_stage_actor_busy_ck takes a scoped `#pragma optimization_level 4`.
- * RESIDUALS. lb_barter_stock_add: retail advances one `page` pointer (`addi r3,r3,0x454`) across the four tail tests; ours folds the
- *   offsets into `work` (a `page++` pointer measures the same, a counted loop is unrolled by two: 94.9 %, 208 B; with `page++` in the loop header 96.0 %: the first compare is
- *   folded and the pointer is advanced after it).
- * RESIDUALS. Every row is written; 3 rows are short of 100:
+ * SHAPES. `lb_barter_stock_add` updates the five page rows in one counted loop that advances the `page` pointer (playbook 441).
+ * RESIDUALS. Every row is written; 2 rows are short of 100:
  *   - lb_barter_step: one compare short: retail tests case 2 of the tab switch with a signed `cmpwi 2` after the unsigned
  *     `0..1` range test (ours `cmplwi`, the switch is on `(u32)tab`; a plain, `(u16)`, enum or conditional selector
  *     measures lower, and only an `if`/`goto` pair gives retail's compares);
- *   - lb_kujira_day_step, lb_barter_stock_add: register colouring or operand order only;
+ *   - lb_kujira_day_step: register colouring or operand order only;
  *   MWCC emits the `__sinit` at the end of `.text` where retail has it at 0x802FF180 (the end of the em023 TU).
  *   flipcheck: `.rodata`/`.data`/`.sdata`/`.sdata2` claimed, not emitted (reached through `extern` declarations: one
  *   source cannot lay the TUs' pools out in retail order); `.text` order differs at the `__sinit`.
@@ -2946,21 +2944,10 @@ void lb_barter_stock_add(LbBarterWork* work, u16 item, s32 delta) {
             if (work->tab_0x030 != 0) {
                 return;
             }
-            if (work->page_0x448[0].item_0x00 == stock->item_0x00) {
-                work->page_0x448[0].count_0x04 = stock->count_0x04;
-            }
-            page = &work->page_0x448[1];
-            if (page[0].item_0x00 == stock->item_0x00) {
-                page[0].count_0x04 = stock->count_0x04;
-            }
-            if (page[1].item_0x00 == stock->item_0x00) {
-                page[1].count_0x04 = stock->count_0x04;
-            }
-            if (page[2].item_0x00 == stock->item_0x00) {
-                page[2].count_0x04 = stock->count_0x04;
-            }
-            if (page[3].item_0x00 == stock->item_0x00) {
-                page[3].count_0x04 = stock->count_0x04;
+            for (j = 0, page = work->page_0x448; j < 5; j++, page++) {
+                if (page->item_0x00 == stock->item_0x00) {
+                    page->count_0x04 = stock->count_0x04;
+                }
             }
             return;
         }

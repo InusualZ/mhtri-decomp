@@ -34,6 +34,7 @@
  *            first divergence insn 34: retail `lbz r4, 0x0(r29)` vs ours `lbz r3, 0x0(r29)`
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: place_list_overlap_find: hoisted
  *   `rec_x2`, `rec_y2`.
+ * SHAPES. `place_list_overlap_find` holds `left`/`top`/`right` in `s32` locals (97.5 -> 98.06, playbook 447).
  */
 
 #include "types.h"
@@ -339,9 +340,9 @@ extern "C" void place_list_deactivate_all(void) {
 
 /* Returns the index of the first active record whose rectangle overlaps the given box. */
 extern "C" s32 place_list_overlap_find(s16 x, s16 y, s16 width, s16 height) {
-    s16 left;
-    s16 top;
-    s16 right;
+    s32 left;
+    s32 top;
+    s32 right;
     MenuPlaceRec* rec;
     s16 rec_x2;
     s16 rec_y2;

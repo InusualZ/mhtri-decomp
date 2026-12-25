@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (422)
+## Ideas that work (425)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -427,10 +427,13 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 438 | [A const parameter or method moves its first load above the register save](438-const-parameter-or-method.md) | works | source-shape | Retail loads a member or parameter field before the prologue saves registers (or before a copy); ours loads it after, at the same size. |
 | 439 | [A const table with run-time initialised words hoists its loop-invariant loads](439-const-table-with-run.md) | works | source-shape, allocator, data | A loop over a table keeps retail's hoisted count/group loads only with pragmas and locals, and the registers still rotate |
 | 440 | [A base-plus-nibble-address sum is a static inline with named quotient and remainder, added to the base at the call](440-base-plus-nibble-address.md) | works | source-shape, allocator | A function that adds `base + 2 + n / 14 * 16 + n % 14` has retail's size but its registers and the order of the two `mulli` differ throughout. |
+| 441 | [Retail's addi onto the second element of a fixed array is one counted loop over all elements](441-retails-addi-onto-the.md) | works | source-shape | Retail reads element 0 of a fixed array through the object pointer, then materializes `addi` onto element 1 and reads the rest from that pointer; writing the elements out by hand keeps every displacement on the object... |
 | 442 | [A const table with runtime initialisers is scheduled differently from a non-const one in __sinit](442-const-table-with-runtime.md) | works | source-shape, data | In __sinit one pointer load of a runtime-initialised table is scheduled a few instructions early |
 | 443 | [A recursive walk's innermost inline level falls out of line only with the library's full iterator nesting](443-recursive-walks-innermost-inline.md) | works | source-shape, pragma | A recursive walk is inlined one call deeper than retail; retail's innermost loop calls GetBeginIter and operator!= |
 | 444 | [A row whose only differences are branch targets and registers can hide a misplaced block: compare the targets](444-row-whose-only-differences.md) | works | source-shape, measurement | A high row shows ARG-only differences, among them branches whose targets are different instructions. |
 | 445 | [Sweep every scoped pragma over each partial row, peephole in both directions and optimize_for_size included](445-sweep-every-scoped-pragma.md) | works | pragma, tooling | A partial row whose residual is recorded as colouring or scheduling, never measured under every scoped pragma. |
+| 446 | [A second int-to-float conversion that reuses the first one's stack slots is one inline helper holding the conversion](446-second-int-to-float.md) | works | source-shape, allocator | Retail has a smaller frame than ours and two `0.001f * (f32)(int)` conversions share one pair of stack slots, while ours allocates a second pair for the later one |
+| 447 | [A register-only or one-instruction residual closes when a local takes another integer type](447-register-only-or-one.md) | works | source-shape, allocator | A row differs only in registers or in one missing or extra move while every statement order has been tried; the local that holds a flag, counter or edge has another integer type in retail |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

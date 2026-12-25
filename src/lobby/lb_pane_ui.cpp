@@ -32,7 +32,7 @@
  * SHAPES. `lb_equip_set_pane_init` rewrites its `a`/`b`/`c` parameters in place (no `id_*` copies): retail keeps them in
  *   the saved registers the parameters were copied to.
  * SHAPES. `lb_equip_set_pane_step` reads `ids_0x04[0]` at each use (a `u16 id` local keeps the id in r4; retail leaves it in r0).
- * SHAPES. `lb_my_set_detail_draw` holds the page row count in an `s32` and narrows it `(u8)` at the compare and the arrow call (retail copies the raw
+ * SHAPES. `lb_my_set_detail_draw` holds the page row count in an `s8` (playbook 447) and narrows it `(u8)` at the compare and the arrow call (retail copies the raw
  *   result); its saved registers stay shifted against retail's (declaration orders measured).
  * SHAPES. `lb_dye_inner_draw` declares `slotRows` after the loop counter (the regsim plan order).
  * SHAPES. `lb_count_box_draw` picks the pulse frame with an `if`/`else` into a `u16` local (a `?:` reads the narrowed copy in r0).
@@ -7003,7 +7003,7 @@ void lb_my_set_detail_draw(u16 lsp, ::LbMySetPane* pane, u16 weapon, u16 armor_d
     u16 present;
     ::_PLW* plw;
     bool arrows;
-    s32 rows;
+    s8 rows;
     u8 page;
 
     plw = (::_PLW*)pane->page_0x14;

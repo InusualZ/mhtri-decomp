@@ -11,6 +11,8 @@
  *   (`.data` 0x805DCED4-0x805DCED8 and `.sdata` 0x80792C3A-0x80792C40 are padding).
  * FLAGS. `cflags_menu` (configure.py: `-opt nopeephole`); `#pragma optimization_level 4` around
  *   `menu_equip_entries_update` and `menu_page02_draw` (playbook 108: retail's subi+cmplwi switch range tests).
+ *   `#pragma opt_propagation off` around `menu_sel_pair_draw` (playbook 426: with propagation on the second cell's
+ *   `&pos`/`item` are evaluated before the focus test; 95.96 -> 100).
  * NAMES. The file name `menu_combo` is a GUESS from the bodies (the combination screens, `lb_combo_*` callees) in the
  *   sibling scheme `menu_<subject>`; module `menu` from the callees (`get_menu_lsp_tbl`, `GetMenuFontColor`,
  *   `ItemName`, `draw_font`) and the bracketing menu units; no `__FILE__` string covers the range and the dump answers
@@ -22,8 +24,6 @@
  * SHAPES. `menu_sel_pair_draw` holds each cell's `!= 0xFFFF` flag in its own local and takes the focus test from the
  *   `menu_sel_cell_focused` inline, so both are evaluated before `&pos` and the item, as retail does.
  * RESIDUALS. Every row is written.  The rows that do not match, by cause:
- *  - `menu_sel_pair_draw` (95.96): the first cell matches; in the second our frontend still evaluates `&pos`/`item`
- *    before the focus test (local, in-call and helper spellings of the flag measured equal or lower);
  *  - `menu_item_cell_draw`: retail loads the `count < 10` digit-layout id (`li 0x385`) after the compare; ours hoists it above
  *    the `extsh` (a `_SPR_DATA_* sp = &spr` local fixes the `&spr` order; `if`/`else`, an in-call ternary and
  *    per-branch calls measured lower, a ternary turns branchless);
@@ -1225,6 +1225,8 @@ static inline bool menu_sel_cell_focused(const MenuSelCursor* cur, u8 side, u8 c
 }
 
 /* 0x8031CC40 (0x1C8): draws the two item cells of the pair, `side` (0 or 1) focused. */
+#pragma push
+#pragma opt_propagation off
 extern "C" void menu_sel_pair_draw(MenuSel* self, u8 side) {
     MenuSelCursor* cur = &self->cursor_0x1EC;
     u8 blend = cur->blend_0x20;
@@ -1257,6 +1259,7 @@ extern "C" void menu_sel_pair_draw(MenuSel* self, u8 side) {
     menu_item_cell_draw(&pos, cur->item_b_0x06, count, marked_b, menu_sel_cell_focused(cur, side, 1), blend == 0);
     draw_sprite_anim_idx(0x374, blend, &base);
 }
+#pragma pop
 
 extern "C" {
 /* The "new recipe" mark the result state blinks. */
