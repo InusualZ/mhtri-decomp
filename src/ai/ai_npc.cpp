@@ -3191,8 +3191,8 @@ void ai_npc_m2_step11_arm(_AINPC_W* self, u32 arg)
             arg = 90;
             break;
         case 1:
-            arg = 30;
             armed = 1;
+            arg = 30;
             break;
         case 2:
             arg = 90;

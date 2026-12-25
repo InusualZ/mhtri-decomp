@@ -43,8 +43,9 @@
  *     load) and the map-7/18 area test is `(u8)(areano + 0xFF) <= 2`; retail still recomputes the slot pointer before the
  *     frame loop and loads both handle words through r0. Retail keeps six zero registers (r19..r31) live across the loop and `i * 4` as an
  *     offset (ours strength-reduces it to a pointer); `opt_common_subs off` separates the zeros but costs more.
- *   - stage_part_break: retail loads the koware degrees before the argument registers and indexes the koware table
- *     with two `slwi 2`; a `f32*` table view gives the shifts but not the schedule.
+ *   - stage_part_break: the two koware points' degrees go through one `f32` local, which gives retail's load before the
+ *     argument registers; still 4 B short (retail indexes the koware table with two `slwi 2`) and the saved registers
+ *     are numbered differently (regsim: no declaration order gains).
  *   - stage_demo_markers_place: retail computes the marker point (offsets, count, mod) before `&pos`; every argument
  *     spelling and an inline helper give `&pos` first.
  *   - stage_area_load: retail narrows `areano` after the stage_map_group_get call and reuses it as the r7 argument;
@@ -2338,11 +2339,13 @@ extern "C" void stage_part_break(StageWork* w, u8 index)
         kpos.x = p[0].pos.x;
         kpos.y = p[0].pos.y;
         kpos.z = p[0].pos.z;
-        eft028_set_koware(1, &kpos, w->areano, p[0].degrees);
+        f32 degrees = p[0].degrees;
+        eft028_set_koware(1, &kpos, w->areano, degrees);
         kpos.x = p[1].pos.x;
         kpos.y = p[1].pos.y;
         kpos.z = p[1].pos.z;
-        eft028_set_koware(1, &kpos, w->areano, p[1].degrees);
+        degrees = p[1].degrees;
+        eft028_set_koware(1, &kpos, w->areano, degrees);
     }
     ppos = w->parts[index].joint_base[0];
     se_area_part_play(index, &ppos);

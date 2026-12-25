@@ -103,6 +103,7 @@
  *   keeping both GXColor assignments as calls. Unrestricted inlining shortens the function by 24 bytes.
  * RESIDUALS. Every row is written.
  *  - `em_act_advance`: the recover-band pointer and the stat level take each other's register (r3/r4);
+ *  - `em_max_hp_set`: one `fmuls` operand order (no swap or compound spelling gains);
  *  - the definitions in 0x80128308..0x80128BF8 are not in address order (`em_delay_act_fire`, `fn_80128590`,
  *    `fn_801285A0`, `em_state_set`..`fn_80128AEC`, `em_combat_reset`), so `extabindex` pairs with the wrong functions
  *    from 0x80026F34 on;
@@ -122,7 +123,7 @@
  *    narrows it first (`clrlwi`) where retail compares r31 (`(u32)`/`(s32)` casts and a `u32` parameter with
  *    `peephole on` measure equal or lower); `em_approach_start` takes `u16 flags` in every declaration and stores it raw;
  *  - `em_hate_update`: retail loads the four default bands through one base in index
- *    order (a `const` pointer or the statement order is worse);
+ *    order (a `const` pointer or the statement order is worse; `bonus` is set before `lost`);
  *  - `em_nearest_area_get`: retail loads `set->count` first, into a temporary, and sign-extends it later; `em_team_area_alert_set`:
  *    a load or `li` hoisted to a different point (`em_team_area_alert_set`: retail forms both
  *    `clrlwi` copies after the loop-entry test; the `(u8)` casts at the comparisons, the narrow locals, `u8`
@@ -3884,8 +3885,8 @@ extern "C" void em_hate_update(_ENEMY_WORK* self)
     out = -2;
     g3 = em_hate_bands_default.band[3];
     f32 d;
-    lost = -5;
     bonus = 100;
+    lost = -5;
     g2 = em_hate_bands_default.band[2];
 
     if (self->field_0x95C == 3) {

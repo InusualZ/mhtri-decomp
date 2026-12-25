@@ -13,7 +13,7 @@
  *   snd_em_bank_level_load, eft_res_release, pl_ride_down_set, pl_coll_tri_hit_ck, anim_key_curve_eval, em_file_name_tbl).
  * RESIDUALS. Every function is written; 5 of 154 rows do not match, register allocation or scheduling except:
  *   emc_joint_cache_fill (the "found" exit of the joint search goes straight to the next set: a jump out of the inner
- *   loop no goto-free shape reaches - the inline-helper form measured 90.0; the `i < n` scan with `if (i == n)` reads the count once, 92.0, but keeps retail's missing post-loop compare out of reach), em_sub_buffer_claim (the
+ *   loop no goto-free shape reaches - the inline-helper form measured 90.0, the insert under an `i >= n` test inside the scan 73.8; the `i < n` scan with `if (i == n)` reads the count once, 92.0, but keeps retail's missing post-loop compare out of reach), em_sub_buffer_claim (the
  *   retry `c = 2` jumps into the else branch's `li r30,2`: a cross-jump into another branch, idea 213),
  *   em_stat_level_pick (retail reloads `weight` in both roll loops (the `s16` arena counter gives the dead increment);
  *   `opt_common_subs off` gives the reloads but loses the hoisted `variant * 4`: 89.7 against 91.4; the plan-1

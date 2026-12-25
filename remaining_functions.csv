@@ -18,7 +18,6 @@ size_bytes,unit,function,match_percent,address
 108,menu/menu_message,GetMenuFontColor__Fbbbb,96.1111,0x802AA3EC
 108,nw_resource,nw_res_list_load,99.6296,0x800D5CAC
 112,homebutton/hkb_material,Init__Q34nw4r3lyt8MaterialFv,67.4286,0x805313A8
-116,Pl/player_control,pl_net_slot_ready_ck,98.7931,0x80268308
 116,enemy/em_common,em_part_slot_get,98.7931,0x80126690
 116,enemy/em_prog_support,note_slot_find,98.2759,0x803850A4
 120,ef/eft018,eft_light_dispatch,96.0,0x8010D8B0
@@ -134,7 +133,6 @@ size_bytes,unit,function,match_percent,address
 348,lobby/fn_80219260,lb_award_rows_apply,99.4253,0x8021B690
 352,Network/NetworkWiiMediator,popTransferRecord__18NetworkWiiMediatorFScPUcll,97.1932,0x80416F20
 356,Network/NetworkSessionStable,downPerformance__20NetworkSessionStableFSc,97.5281,0x803D4354
-356,Pl/pl_act,pl_weapon0_hit_feedback,98.8764,0x80280248
 356,homebutton/hkb_keyboard,updateComponents__11HkbKeyboardFv,99.8876,0x8053C868
 360,WUD/wud,WUDiSyncDone,99.5556,0x804FA5E0
 360,homebutton/hbm_text_panel,hbmPanelLayoutText,99.8333,0x80545C44
@@ -171,7 +169,7 @@ size_bytes,unit,function,match_percent,address
 456,font/flfnt,flfntColorPuts,99.2982,0x8005C618
 456,homebutton/hbm_anim_record,onPaneEvent__16HbmAnimPanelBaseFUlPCc,99.7807,0x80557004
 456,lobby/fn_80212810,lb_item_window_draw,99.8246,0x802174E0
-464,Pl/pl_act,pl_hit_attack_build,99.1379,0x80277974
+464,Pl/pl_act,pl_hit_attack_build,99.25,0x80277974
 464,lobby/fn_80212810,lb_list_dialog_draw,99.0948,0x80214B30
 464,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackBFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,93.9483,0x80229698
 468,lobby/lb_quest_screen,note_trade_slots_draw,99.6581,0x803A6750
@@ -215,7 +213,7 @@ size_bytes,unit,function,match_percent,address
 536,mh3_pad,kpad_pointer_read,98.8433,0x80044D78
 540,ef/system_core,loading_disp_reset,99.9852,0x800D0764
 540,lobby/lb_server_sel_trans,lb_server_select_rooms_draw,99.4074,0x803C94A4
-544,enemy/em_common,em_hate_update,98.8382,0x8012B64C
+544,enemy/em_common,em_hate_update,98.8824,0x8012B64C
 552,Network/network_socket_streams,receive__18NetworkMultipleUdpFlPUcl,97.7899,0x803CE984
 552,draw_shape,drawshape_gx_begin_setup,99.8188,0x80054580
 556,lobby/fn_801E0ADC,lb_eqshop_goods_draw,99.9784,0x801E6198
@@ -225,7 +223,7 @@ size_bytes,unit,function,match_percent,address
 568,enemy/em_model,em_pop_obj_callback_bind,90.6338,0x803BCD38
 572,hud/cockpit_quest,cockpit_split_ammo_gauge_draw,99.6154,0x802F1CF8
 576,Pl/pl_act_step,pl_act_net_hook_b,97.8819,0x8024CE54
-576,ai/ai_npc,ai_npc_m2_step11_arm,99.6875,0x802C7884
+576,ai/ai_npc,ai_npc_m2_step11_arm,99.7431,0x802C7884
 584,Pl/pl_hit,hit_life_update,99.2329,0x80299EF8
 584,SC/SCSystemConfig,SCParseConfBuffer,98.3904,0x804DB6C0
 584,lobby/fn_801E7530,lb_daily_menu_roll,97.8767,0x801E9640
@@ -234,7 +232,7 @@ size_bytes,unit,function,match_percent,address
 592,homebutton/hbm_text_panel,hbmPanelSetWordWrap,99.527,0x8054F18C
 592,menu/menu_combo,menu_equip_panel_draw,97.2230,0x8031B080
 592,userdata_util,lobby_friend_list_sort,99.0203,0x8004ED4C
-596,enemy/em_act_step,em_act_face_away,97.6711,0x8032C9D8
+596,enemy/em_act_step,em_act_face_away,98.1745,0x8032C9D8
 600,menu/menu_item,menu_slot_panel_draw,98.6667,0x802A26F4
 600,stage/stg_w,stage_area_load,96.9867,0x802AE5C0
 604,ai/ai_npc,ai_npc_m2_step0_arm,99.6026,0x802C6BE0
@@ -263,7 +261,6 @@ size_bytes,unit,function,match_percent,address
 644,hud/pl_frame_sync,pl_act_handler_21,96.2112,0x803336DC
 648,ef/eft050,eft050_fish_appear,98.3642,0x803405C8
 648,enemy/em_common,em_patrol_step,99.6296,0x801277F4
-652,Pl/pl_act_step,fn_8025FF0C,99.6012,0x8025FF0C
 652,lobby/lb_equip_page,pl_rig_model_setup,99.816,0x80223318
 656,lobby/lb_server_sel_trans,lb_screen26_step,99.6342,0x803C59A0
 656,sound/fn_800D7F54,se_hit_bank_req,99.6342,0x800DC0A8
@@ -287,7 +284,7 @@ size_bytes,unit,function,match_percent,address
 692,Pl/pl_coll,pl_coll_shape_hits,99.2775,0x80295290
 692,sound/snd_bank_loader,fn_800F0F9C,59.2486,0x800F0F9C
 692,stage/stg_w,stage_area_models_seat,96.9942,0x802AEC44
-700,stage/stg_w,stage_part_break,94.8,0x802B1558
+700,stage/stg_w,stage_part_break,97.0286,0x802B1558
 704,main,main,99.9432,0x8003F218
 708,homebutton/hbm_text_panel,hbmPanelTruncateText,99.7458,0x80548FE4
 712,THP/THPDec,THPVideoDecode,89.4438,0x804E1120
@@ -329,7 +326,7 @@ size_bytes,unit,function,match_percent,address
 792,homebutton/hbm_text_panel,hbmPanelCursorDown,99.2929,0x8054ABDC
 796,Pl/pl_act,pl_area_buff_apply,97.4372,0x8027D0D4
 796,enemy/em007_act,em007_action_select,99.8995,0x801DF8EC
-800,enemy/em_model,em_pop_obj_tint_set,91.935,0x803BB1EC
+800,enemy/em_model,em_pop_obj_tint_set,93.435,0x803BB1EC
 808,OS/OSFatal,DrawFatalText,97.7475,0x804CF350
 812,menu/menu_placeinfo,lb_community_list_ex_draw,99.8522,0x80439568
 820,g3d/g3d_draw,"__sort<PQ34nw4r3g3d4MdlZ,RPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b>__3stdFPQ34nw4r3g3d4MdlZPQ34nw4r3g3d4MdlZRPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b_v",99.439,0x80079B38

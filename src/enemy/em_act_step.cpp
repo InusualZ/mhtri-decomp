@@ -21,10 +21,9 @@
  *   that plays them (`em026_se_tbl_<sub>`, `em026_se_alt_tbl_<sub>`), their records `<table>_rec<entry>`.  The
  *   player helpers `pl_cling_req_set`/`pl_shake_off_ck`/`pl_guard_latch_ck` are registry names.
  * RESIDUALS. All 70 rows written; 2 short of 100.
- *  - `em_act_face_away`: self/player/grip pointer take r30/r31/r29 where retail has r29/r30/r31, and the three VEC3
- *    temporaries sit one slot apart (a declaration-order search over 400 orders and a grip-pointer-free spelling
- *    measured no better; the store of the joint word goes through the same `grip` pointer as the offset, as retail's
- *    `stw r0,0xc(r31)` does: 97.66 -> 97.67 %);
+ *  - `em_act_face_away`: one `+0x3B0` load and one call's two argument moves are scheduled in the other order, and two
+ *    VEC3 temporaries sit one slot apart; `grip` is declared between the counters and the angles (regsim's order), and
+ *    the store of the joint word goes through the same `grip` pointer as the offset, as retail's `stw r0,0xc(r31)` does;
  *  - `em026_area_keep_set`'s source record is this unit's `Em026KeepSrc`, the same three words as
  *    `enemy/em040_ai.cpp`'s local `EmAreaKeepSrc` (one shared type once that unit's copy moves to a header).
  *  - flip: the three `Pl/pl_act.cpp` callees are registry names (`pl_cling_req_set`, `pl_shake_off_ck`,
@@ -242,12 +241,12 @@ extern "C" void em_eff_offset_clr(_ENEMY_WORK* self)
  * turns the record's y angle to the reverse bearing and stores the sub-step. */
 extern "C" u32 em_act_face_away(_ENEMY_WORK* self, _PLW* pl)
 {
-    EmGripBlock* grip = &self->grip_0x328;
-    u32 ang_a;
-    u32 ang_b;
     u32 bits;
     s32 i;
     s32 count;
+    EmGripBlock* grip = &self->grip_0x328;
+    u32 ang_a;
+    u32 ang_b;
 
     if (pl == NULL) {
         return 0;

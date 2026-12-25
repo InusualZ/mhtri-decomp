@@ -73,6 +73,7 @@
  * RESIDUALS. mwcc-debugger dump, `em_pop_work_alloc`: regsim 6/8 callee-saved, 3/3 volatile, best plan cost 4; first
  *            divergence insn 15: retail `lis r31, 0x1` vs ours `lis r30, 0x1`
  * SHAPES. em_pop_obj_tint_set: `r`/`g`/`b` are s16, the width of the (s16) casts that fill them; the 0xFF clamps compare the s16 values.
+ *   The channels are stored back into the `u8` colour through `(s32)` casts (`(u8)` casts measure lower).
  */
 
 
@@ -1361,9 +1362,9 @@ void em_pop_obj_tint_set(EmPopRec* rec) {
             }
             b = c;
         }
-        amb[0] = (u8)r;
-        amb[1] = (u8)g;
-        amb[2] = (u8)b;
+        amb[0] = (s32)r;
+        amb[1] = (s32)g;
+        amb[2] = (s32)b;
         rec->model_0x038.setMatColor(i, GX_COLOR0, *(GXColor*)amb, 0);
     }
 }

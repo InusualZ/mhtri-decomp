@@ -63,8 +63,8 @@
  *  - `pl_guard_ck`: the allocator gives the scan-row pointer and the weapon kind other registers;
  *  - `pl_act_step_pitfall_arm`: one extra `clrlwi r0,r0,24` on the case-0 store, the `u8` local's own conversion; the
  *    local is what gives retail's three-instruction range test (`addi r0,r3,-1; cmplwi r0,1; ble`);
- *  - `fn_8025FF0C`, `fn_80260198`: the `pl_move_work` scan keeps a dead loop counter and adds the row base before
- *    the entry offset (row-pointer and pointer-plus-index spellings measured equal);
+ *  - `fn_80260198`: the `pl_move_work` scan keeps a dead loop counter and adds the row base before the entry offset
+ *    (row-pointer and pointer-plus-index spellings measured equal);
  *  - `fn_8025A7FC`: one `clrlwi r3,r3,24` on the incremented `+0x3A6` before the compare that ours folds;
  *  - `fn_802607C4`: `diff` lives in r4 and the bearing in r3 in retail, where ours uses r0 and r4 (the bearing and
  *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched);
@@ -139,6 +139,8 @@
  * SHAPES. pl_act_stun: `need` is an `s32` holding a u8 `pl_stun_shake_needs` entry (and its doubling, narrowed by the
  *   `(s8)` casts at the use; a `u8` local measures 99.14 % at 4 B over).  pl_act_step_pitfall_hold and fn_8025FF0C: `i` is
  *   an `s16` counter (bounds 3 and 10; an `s32` lowers both rows).
+ * FLAGS. `fn_8025FF0C` takes a scoped `#pragma opt_dead_code off`: without it the two `pl_move_work` reads add the
+ *   entry offset in the other order and colour the counter r6 for retail's r7 (652 B either way, 99.60 -> 100 %).
  * NAMES. GUESS pl_act_turn_toward_target adjusts yaw and pitch toward the stored angles at +0xA8 and +0xAC.
  * SHAPES. The current and target pitch locals precede lean, keeping the two loads in r4 and r5 through the turn.
  * SHAPES. pl_scan_act_select places quest result 4 before 5 and 6 so that the action 2/6 pair precedes 3/7.
@@ -13379,6 +13381,8 @@ void fn_8025FA00(_PLW* self) {
 
 /* 0x8025FF0C - computes the action flag word for the current state, hands it to the action layer and returns 0. */
 #pragma optimization_level 4
+#pragma push
+#pragma opt_dead_code off
 s32 fn_8025FF0C(_PLW* self, u8 mode) {
     u16 flags = 0x102;
 
@@ -13470,6 +13474,7 @@ s32 fn_8025FF0C(_PLW* self, u8 mode) {
     }
     return 0;
 }
+#pragma pop
 #pragma optimization_level reset
 
 /* 0x80260198 - looks for an armed entry in the actor's own chunk of the move-work table and adopts

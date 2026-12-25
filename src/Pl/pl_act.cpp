@@ -126,8 +126,15 @@
  *  - `pl_kind_item_equip_find`: one or two register or block choices around the id scans
  *    (`pl_act_held_class_get` reads 100 % with `(s32)self->act_no == 0xC`; `pl_item_pouch_ok_ck` with `fn_80274DCC`
  *    returning `u32`);
- *  - `pl_weapon0_hit_feedback`: the self/quake callee-saved registers are swapped (r31/r30), every spelling tried;
  *  - the other partial rows have no recorded cause.
+ *  - `pl_act_enter_raw`, `pl_status_sheet_get`, `pl_area_stamina_drain_step`, `Pl_cat_skill_ck`: one register or one
+ *    address form each (`Pl_cat_skill_ck`: retail strength-reduces the pair base by 4 and keeps 0x612 as the
+ *    displacement; index and two-dimensional views measure equal or lower).
+ *  - `fn_80278144`, `pl_area_spot_valid_ck`: retail's `(u8)m - 6 <= 1` test branches into the `case 10` block; our
+ *    separate `if` repeats the `return 0` (+8 B), and `case 6/7/10` in one group dispatches as compares and measures
+ *    lower.
+ *  - `fn_8026A00C`, `Get_equip_rare`, `pl_shell_ids_set`: register choice only (one extra `extsh` position in the last);
+ *    no statement, declaration or operand order gains.
  *  - `fn_8026CC7C` is byte-identical; its switch table relocation goes through MWCC's local `@NNNN` where the target
  *    names `jumptable_805C5FA0` (same address).  The extab record names agree (`@etb_800126CC` is in both objects).
  *  - the action and equipment sections are not in `.text` order (`Pl_attack_set_sub` and `pl_hit_attack_build`.. sit after
@@ -9241,9 +9248,9 @@ extern "C" void pl_hit_attack_build(_PLW* self, _HIT_W* hit, u8* base, u16 idx, 
         f32 x = t + (f - g);
         *(f32*)((u8*)hit + 0x38) = x;
         if (x < lbl_8079A084) {
-            f32 y = u + x;
-            *(f32*)((u8*)hit + 0x3C) = y;
+            f32 y = x + u;
             *(f32*)((u8*)hit + 0x38) = lbl_8079A084;
+            *(f32*)((u8*)hit + 0x3C) = y;
             if (y <= lbl_8079A084) {
                 *(u8*)((u8*)hit + 0x05) = 0;
                 return;
@@ -11635,7 +11642,7 @@ void pl_weapon0_hit_feedback(_PLW* self, f32 frame)
         case 4:
             self->field_0x565 = 1;
             camera_pl_quake_req(self, quake | 1);
-            Pl_zanzo_set(self, self->field_0x3A2 + self->field_0x3A3 + 15, 0);
+            Pl_zanzo_set(self, 15 + self->field_0x3A2 + self->field_0x3A3, 0);
             break;
         case 0:
         case 1:

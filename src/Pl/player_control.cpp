@@ -22,7 +22,7 @@
  * FLAGS. `pl_parts_load_step` and `pl_part_load_request` take a scoped `#pragma optimization_level 4` (same size, raise their rows).
  * RESIDUALS. `pl_part_load_request`: retail keeps `part * 4` and the record-plus-index
  *   pointers in saved registers for the whole body, ours recomputes them after calls (no source order found that keeps
- *   them). `player_move_start_ck`, `pl_net_slot_ready_ck`, `pl_parts_load_step`,
+ *   them). `player_move_start_ck`, `pl_parts_load_step`,
  *   `player_move_start`, `init_player_work`: register numbering only (declaration-order searches exhausted).
  *   `pl_part_model_bind`: the inline weapon file kind takes r21 instead of retail's r19 (eight instructions);
  *   `mat = mdl.GetResMat(i)` calls `ResCommon<ResMatData>::operator=` where retail calls
@@ -32,6 +32,7 @@
  *   (0x807920D4/E8/F0: `pl_lance_names[1]`, `pl_long_sword_names`, `pl_switch_axe_names`), which our object carries.
  * RESIDUALS. player_move_start: regsim EXACT; retail's address `add r4,r4,r0` stays in r4 where ours uses r3
  *            (volatile temp, not a regsim target).
+ * SHAPES. `pl_net_slot_ready_ck` assigns its `u8` slot index through an `(s32)` cast of `chunk_ofs` (retail's registers).
  * SHAPES. `pl_players_ready_ck` walks the server-select branch with its own `i2`/`ready2`/`plw2` declared after the
  *   first branch's locals, declared in the order `ready2`, `i2`, `plw2`, `expected` (the regsim plan).
  * SHAPES. `pl_part_model_bind` keeps the part index copy `p` in a `u8` (the `u8 part` parameter, 0..0xFF).
@@ -702,7 +703,7 @@ u32 pl_net_slot_ready_ck(_PLW* self) {
     if (pl_global == NULL) {
         return 0;
     }
-    index = self->chunk_ofs;
+    index = (s32)self->chunk_ofs;
     if (pl_global->load_state[index] != 2) {
         return 0;
     }
