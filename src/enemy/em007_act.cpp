@@ -32,12 +32,11 @@
  *   and their em007_se_rec/pos records; the types Em007ProgTbl, Em007UserData, Em007EftWork, Em007ModelCopy,
  *   EmUserDataItemView.
  * FLAGS. em007_act7_8 takes a scoped `#pragma opt_common_subs off`.
- * RESIDUALS. Partial rows (register colouring, scheduling or stack slots only): `em007_act7_8` (the angle's
+ * RESIDUALS. `em007_model_eft_create` matches once `em007_model_res_ids` is declared non-const (it lives in .data;
+ *   the const view narrowed the res id with an extra `clrlwi`). Partial rows (register colouring, scheduling or
+ *   stack slots only): `em007_act7_8` (the angle's
  *   u16 result is coloured r3, retail keeps it in r27 with the s32 term; the shell call loads its table before the
- *   arguments, retail after), `em007_model_eft_create` (one extra `clrlwi`: the res-id argument is narrowed to u16 by the frontend (PCode
- *   dump `backend-02-after-initpcode`: `rlwinm r4,r43,0,16,31` after the `lhzx`), no cast or local removes it; the
- *   made-flag is `bool`, so its store is raw like retail's; its extab record is 0x18, retail 0x8 - the
- *   new-expression's landing pad), `em007_action_select` (retail keeps the first switch's answer in r28, ours r30).
+ *   arguments, retail after), `em007_action_select` (retail keeps the first switch's answer in r28, ours r30).
  *   Data: `Em007UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table
  *   (0x805B75B8); it is built with placement `new` over `operator new` (a new-expression adds a landing pad).
  *   `.sdata2` stops at 0x28C: the trailing alignment word is the link's.

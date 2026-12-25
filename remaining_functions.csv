@@ -352,7 +352,6 @@ size_bytes,unit,function,match_percent,address
 960,ef/ef_particlemanager,Draw__Q34nw4r2ef15ParticleManagerFRCQ34nw4r2ef8DrawInfo,99.7292,0x800ADED8
 964,THP/THPDec,THPParseHuffmanTable,97.7178,0x804E19F0
 964,ef/fn_800FD864_fx,fn_800FF8D4,98.7925,0x800FF8D4
-964,enemy/em007_act,em007_model_eft_create,99.5643,0x801E0574
 968,lobby/lb_companion_ui,lb_combo_rate_get,99.9587,0x8033AED0
 972,enemy/em007_act,em007_act7_8,99.855965,0x801D9918
 972,menu/menu_friendlist,movie_page04_draw,98.2716,0x80441D80

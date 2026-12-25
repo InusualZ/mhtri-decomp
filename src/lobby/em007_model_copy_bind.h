@@ -15,7 +15,7 @@ void em007_model_copy_bind(Em007ModelCopy* copy);
 #endif
 
 /* 0x805B7608 (0x10): the model resource id of each Cha-Cha mask kind (seven ids and a zero pad). */
-extern const u16 em007_model_res_ids[8];
+extern u16 em007_model_res_ids[8]; /* in .data, not .rodata: not const */
 /* 0x80799788 (.sdata2): the uniform scale each pooled mask model starts at (0.75f). */
 extern const f32 em007_model_eft_scale;
 
