@@ -33,10 +33,7 @@
  *   group, `_a<A>`/`_k<K>` an area or key, `_programs` its program table; `eft_slot_roam_tables_g<G>_m<M>_r<R>_k<K>`
  *   likewise (`_m` mode, `_r` row).  `enemy_data_find`/`enemy_data_grp` are named for the enemy band's callers.
  *   `__sinit_\eft_slot_cpp` and `__ct__7EftSlotFv` are the compiler's.
- * RESIDUALS. eft_slot_counters_step: ours extends the third counter (`extsh` before the `sth`, 72 B against 68 B); `+= 1` re-reads the halfword unsigned (68 B at 84.7 %), an `s32` timer and a `timer += 1` copy keep the `extsh`.
  * RESIDUALS. Partial rows (register assignment unless noted):
- *  - `eft_slot_counters_step`: ours sign-extends the incremented resend timer (`extsh`) before its `sth`; an `s16`/`s32`
- *    local, `+= 1`, `++timer`, a cast and the direct `field = field + 1` all keep it or lose the compare (regsim: exact);
  *  - `eft_slot_arena_state_change`: retail stores the u32 `index` raw to +0x36 and narrows for the call, ours narrows
  *    once for both;
  *  - `eft_slot_linked_step`: retail narrows `state` (`clrlwi`) at the state compares and the request call, ours
@@ -62,6 +59,9 @@
  * SHAPES. eft_slot_linked_step switches on the stored state, keeping the proposed state separate.
  *   The resulting clrlwi feeds both the compare and the request in r4.
  * SHAPES. `eft_slot_unbound_step` and `eft_slot_linked_step` declare their locals in the order the declaration hill-climb measured best.
+ * SHAPES. `eft_slot_counters_step` takes a scoped `#pragma peephole on` (retail drops the `extsh` before the third
+ *   counter's `sth`; 94.12 -> 100).  The same pragma on `eft_slot_arena_state_change` scores higher (99.05) but
+ *   loses a `clrlwi` retail keeps (440 B against 444), so it is not applied.
  */
 
 #include "enemy/em_area_entry_tbl.h" /* em_area_entry_tbl (rule 2: the owner's header) */
@@ -1395,6 +1395,8 @@ extern "C" void eft_slot_kind_set(EftSlot* slot, u8 key, u8 force) {
     }
 }
 
+#pragma push
+#pragma peephole on
 /* Steps the slot's three per-frame counters, each saturating at its own ceiling. */
 extern "C" void eft_slot_counters_step(EftSlot* slot) {
     s16 timer;
@@ -1410,6 +1412,7 @@ extern "C" void eft_slot_counters_step(EftSlot* slot) {
         slot->field_0x1E = timer + 1;
     }
 }
+#pragma pop
 
 /* Numbers the `n` enemies of `works` for the slot (their +0x46E rank): the definition's own team ranks 0; in the
  * hunting state of keys 2 and 8 the rest rank by distance to the tracked target (a part frame, the AI companion or

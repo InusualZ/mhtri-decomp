@@ -1705,7 +1705,7 @@ config.libs = [
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `8004C9A0` - the user-data
             # equipment-slot selector (0x8004C9A0..0x8004CAD8), the inverse of the adjacent
             # `fn_8004CAD8` clear routine; same game-root band, lib and flags as the files above.
-            Object(NonMatching, "fn_8004C9A0.cpp"),
+            Object(Matching, "fn_8004C9A0.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80054C64` - the 2D
             # shape/texture draw layer.  Evidence class 1: every `nw4r::db::Panic` assert reachable from
             # the range passes the bare source name "draw_shape.cpp" (.data 0x8058178C), referenced

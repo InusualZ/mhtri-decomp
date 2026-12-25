@@ -35,8 +35,6 @@
  *  - `sessionReflectCallback`: case 12 loads the error code through `data`'s parameter register r7 where retail
  *    uses its saved copy r28. The Wii/1.3 trace shows the load through r36 (data) before copy propagation
  *    in pass 12 replaces its base with r7. A typed error record, an inline predicate and a switch leave it unchanged;
- *  - `sendProfileHead`: register colouring only (retail r29 result / r30 work / r31 profile / r27 presence record,
- *    ours r30/r31/r27/r28; a profile pointer local, work assigned late and declaration orders measure equal or worse);
  *  - `startRosterFetch`: retail computes the first presence value into its own register before the constant store and
  *    stores it after (the local-plus-pragma shape of the other two senders moves it by 0.07 only, not kept); its four
  *    callee-saved registers are permuted (retail r31 result / r28 work / r30 profile);
@@ -64,7 +62,8 @@
  *            first divergence insn 7: retail `mr r31, r3` vs ours `mr r29, r3`
  * FLAGS. `sendProfileHead` and `installCommunityCallback` take a scoped `#pragma opt_dead_assignments off`: with the
  *   first presence value in an `area` local, retail computes it before the constant stores (with the pass on MWCC
- *   moves it down to its store; 93.52 -> 98.40 and 95.40 -> 100).
+ *   moves it down to its store; 93.52 -> 98.40 and 95.40 -> 100).  `sendProfileHead` adds `opt_propagation off`
+ *   (retail's saved-register order; 98.40 -> 100).
  * FLAGS. onCircleListReceived takes a scoped `#pragma opt_common_subs off` (same size, raises its row).
  */
 
@@ -2005,6 +2004,7 @@ void flushRosterSync(void)
  */
 #pragma push
 #pragma opt_dead_assignments off
+#pragma opt_propagation off
 void sendProfileHead(s8* result)
 {
     NetCtrlWk* work = net_ctrl_wk;

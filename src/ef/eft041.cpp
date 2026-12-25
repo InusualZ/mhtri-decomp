@@ -14,10 +14,13 @@
  *   are GUESSes in the same scheme (state 0 `model_create`, 1 `move`, 2 `end`, 3 `kill`).
  * RESIDUALS. `eft041_move` (0x8030681C) is partial: retail keeps the constant 200 in a register for the `++timer > 200`
  *   compare (`cmpw r0,r23`, hoisted out of the loop) where ours compares the immediate, and the callee-saved registers
- *   are numbered differently (a local `limit` and the reversed compare measure the same).
+ *   are numbered differently (a local `limit`, an inline helper and the reversed compare do not reach it; `opt_propagation
+ *   off` hoists the constant ahead of `self` and scores lower).
  * SHAPES. `created` in the model record is `void* volatile` for `eft041_model_create`: retail stores the call result
  *   and re-reads it (`stw r3,8(r28); lwz r0,8(r28)`), which no flag set reproduces.  The declarations run
  *   `data; i; name;` (with `name` first the `name`/`i` registers swap).
+ * SHAPES. `eft041_move`'s sound switch and `eft004_set` call belong to the `case 1` body (retail's `case 0` and default
+ *   branch straight to the loop step).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: eft041_move: scope 0 order
  *   `mapno`, `i`, `pos_num`, `work`, `pos_tbl`.
  */
@@ -202,22 +205,22 @@ extern "C" void eft041_move(_EFT* self)
                 ((EftUvModelObject*)work->models[i].v_0x04.created)->update();
                 eft_res_models_spawn(self, (void**)&work->models[i], 2, 1, NULL);
             }
+
+            switch (200 - self->timer_0x0C) {
+            case 15:
+            case 20:
+            case 25:
+            case 30:
+            case 35:
+                se_bank46_id13_req(&work->models[i].model->pos_0x04);
+                break;
+            }
+
+            pos = work->models[i].model->pos_0x04;
+            pos.y -= 20.0f;
+            eft004_set(0, &pos, 4.0f, 0, self->area_0x44);
             break;
         }
-
-        switch (200 - self->timer_0x0C) {
-        case 15:
-        case 20:
-        case 25:
-        case 30:
-        case 35:
-            se_bank46_id13_req(&work->models[i].model->pos_0x04);
-            break;
-        }
-
-        pos = work->models[i].model->pos_0x04;
-        pos.y -= 20.0f;
-        eft004_set(0, &pos, 4.0f, 0, self->area_0x44);
     }
 }
 

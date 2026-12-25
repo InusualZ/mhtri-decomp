@@ -17,14 +17,9 @@
  *     and `nw_resource.cpp`.  Its physical neighbours `set_slot_none` (0x8004CAD8) and `get_userdata`
  *     (0x8004D120) are plainly one subsystem (the user-data pool) and belong in the same module.
  *
- * Residual (measured 97.88 %, target 312 B vs ours 308 B, the one instruction):
- *   the pool index is `u32` with an explicit `(u16)` narrowing, which is what makes MWCC emit retail's
- *   `clrlwi r0,r4,16` (the same idiom `enemy/em010_prog.cpp` and `ef/fn_800FD864.cpp` record).  The
- *   remaining difference is one prologue instruction: retail materialises the element address
- *   (`add r6,r3,r0; addi r7,r6,0xE00; lbz r0,0(r7)`) while this compiler fuses it into `lbzu r0,0xE00(r7)`.
- *   That is a compiler-build artefact, not a source difference: the target object's `.comment` version
- *   byte is 0x0E and the configured Wii/1.3 `mwcceppc` writes 0x0F (the same 0x0E/0x0F gap
- *   `src/fn_80040598.cpp` records).  Every other instruction is byte-identical.
+ * FLAGS. `#pragma peephole off` (retail keeps the element address `addi r7,r6,0xE00; lbz r0,0(r7)` unfused, where the
+ *   pass makes it `lbzu`; playbook 39).  The pool index is a `u16` parameter: the narrowing (`clrlwi r0,r4,16`) goes to
+ *   the pool lookup only and the stores keep the raw register.
  *
  * Naming note: the symbol map has only fn_XXXXXXXX for this range (checked with
  * `tools/symbols/dumpmap.py lookup 0x8004C9A0` -> zz_004c9a0_, and the range's .data run is only the
@@ -52,9 +47,10 @@ int Gunner_opt_ok_ck(_EQUIP* equip);
 /* Selects `index` into the slot the record's kind belongs to.  Returns 0 when the kind selects
  * nothing (0 or > 15), 1 otherwise; `*out` reports the transition the caller reacts to (1 = a kind-0xB
  * record left the gunner slot, 2 = a kind-0xB record entered it). */
-extern "C" int equip_record_wear(UserData* self, u32 index, u8* out) {
+#pragma peephole off
+extern "C" int equip_record_wear(UserData* self, u16 index, u8* out) {
     *out = 0;
-    _EQUIP* equip = &self->equip[(u16)index];
+    _EQUIP* equip = &self->equip[index];
 
     switch (equip->kind) {
     case 0:

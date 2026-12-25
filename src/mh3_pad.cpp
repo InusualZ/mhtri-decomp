@@ -50,8 +50,7 @@
  *   saved registers and re-extends them at every use; ours spills the one-element `s32` arrays to the stack (`s16` arrays and `s32`/`s16` scalars measure worse).
  *   `pad_gc_stick_read`: the stick arrays are `u8` read through `(s8)` casts (retail stores the getters' results
  *   without `extsb`); its first `pad_atan2_s8` argument is extended through r0 where retail extends in r3.  `pad_motor_start`: retail stores `time` without the `clrlwi`; `SystemWork.field_0x33` is `u8` in the
- *   shared `system_work.h` (`s8` would match, 95 includers), so the store goes through an `s8` view.  `pointer_smooth`:
- *   `vec3_distance` (owner `fn_8004CAD8.h`) is declared `f32` where retail rounds its result with `frsp`.
+ *   shared `system_work.h` (`s8` would match, 95 includers), so the store goes through an `s8` view.
  *   `kpad_obj_copy`: retail
  *   copies `center` as two words (`lwz`/`stw`); a `Vec2` assignment gives `lfs`/`stfs` under either peephole
  *   setting.
@@ -73,6 +72,8 @@
  *            divergence insn 26: retail `<DIFF_INSERT>` vs ours `lwz r3, lbl_807947C0@sda21`
  * FLAGS. kpad_read_acc takes a scoped `#pragma opt_propagation off` (same size, row matches).
  * FLAGS. `pad_wpad_init` takes a scoped `#pragma opt_lifetimes off`.
+ * SHAPES. `pointer_smooth` stores the distance and compares `(f32)pointer_dist` (retail keeps an `frsp` of the
+ *   result), and divides the offsets by 4.0f (the multiply by 0.25f takes the other operand order).
  * SHAPES. pad_wait_table_set bumps the source pointer in the `for` increment (`*table++` in the body schedules the bump early).
  * SHAPES. pad_menu_merge widens the map fields to s32 locals and declares out before bit. This keeps
  *   kind and out in r7/r9 for the button pass and r6/r8 for the direction pass.
@@ -3025,7 +3026,8 @@ extern "C" void pointer_smooth(void)
     {
         center = VEC3(pointer_center[0], pointer_center[1], 0.0f);
     }
-    if ((pointer_dist = vec3_distance(&sample, &center)) < pointer_dist_limit) {
+    pointer_dist = vec3_distance(&sample, &center);
+    if ((f32)pointer_dist < pointer_dist_limit) {
         pointer_offset[0] = 0.0f;
         pointer_offset[1] = 0.0f;
     } else {
@@ -3034,8 +3036,8 @@ extern "C" void pointer_smooth(void)
 
         dx = pointer_hist_x[0] - pointer_center[0];
         dy = pointer_hist_y[0] - pointer_center[1];
-        pointer_offset[0] = dx * 0.25f;
-        pointer_offset[1] = dy * 0.25f;
+        pointer_offset[0] = dx / 4.0f;
+        pointer_offset[1] = dy / 4.0f;
     }
     pointer_center[0] += pointer_offset[0];
     pointer_center[1] += pointer_offset[1];

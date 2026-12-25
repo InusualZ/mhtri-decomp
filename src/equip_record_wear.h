@@ -10,7 +10,7 @@ extern "C" {
 
 /* Wears box record `id` in the slot its kind selects; returns 1 when worn. */
 /* untyped: the save block, seen by each caller through its own record view */
-u32 equip_record_wear(void* userdata, u32 id, s8* class_change);
+u32 equip_record_wear(void* userdata, u16 id, s8* class_change);
 
 #ifdef __cplusplus
 }

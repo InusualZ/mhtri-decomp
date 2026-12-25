@@ -4,7 +4,6 @@ size_bytes,unit,function,match_percent,address
 56,g3d/g3d_anmscn,light_setting_get_light_set,91.7857,0x8006522C
 64,homebutton/hkb_keyboard,fn_8053658C,0,0x8053658C
 64,menu/menu_plsearch,initPatTerms,93.4375,0x80450F8C
-68,ef/eft_slot,eft_slot_counters_step,94.1176,0x80344E58
 92,Pl/pl_act,fn_8026A00C,98.0435,0x8026A00C
 96,Pl/pl_act,Pl_cat_skill_ck__FP4_PLWUs,99.875,0x80272AB0
 96,ef/ef_animcurve,ef_anim_latch_tex_type,99.5833,0x800A14A4
@@ -32,7 +31,6 @@ size_bytes,unit,function,match_percent,address
 136,enemy/em_kind,fn_801406E0,99.7059,0x801406E0
 148,fn_8004CAD8,userdata_size_records_update,98.1081,0x8004E4D4
 148,lobby/lb_companion_ui,lb_act_best_keep,99.7297,0x803399B4
-148,main,fn_8003F58C,94.0541,0x8003F58C
 152,Pl/pl_act,Pl_motion_input_ck,99.3947,0x8027BC48
 152,Pl/pl_act,pl_kind_item_equip_find,99.2105,0x8027DF38
 156,Network/NetworkWiiMediator,updateServerTime,98.4615,0x804144D8
@@ -63,7 +61,6 @@ size_bytes,unit,function,match_percent,address
 216,Network/PatInterface,sendNtcCircleUserValue,96.1111,0x80402FD0
 216,lobby/lb_pane_ui,fn_801ED464,99.4444,0x801ED464
 216,menu/menu_row,place_list_overlap_find,97.5,0x8034CA7C
-220,draw_shape,drawshape_set_scale__FPC8_MH_VEC2PC8_MH_VEC2,99.0,0x80053D9C
 224,ef/eft023_fx,fn_80116EEC,99.6071,0x80116EEC
 224,font/flfnt,utf82unicode2__FPUc,86.4286,0x8005BE40
 224,hud/pl_frame_sync,pl_act_attr_stage_set,96.0714,0x803313D0
@@ -107,14 +104,12 @@ size_bytes,unit,function,match_percent,address
 288,lobby/lb_quest_ui,lb_kitchen_courses_roll,99.8611,0x8038F9A4
 292,quest/quest_item_slot,quest_item_pair_copy_row,99.4521,0x803AA774
 296,Network/NetworkSessionManagerPat,updatePlayerRecord__24NetworkSessionManagerPatFScPCUcPCcUl,99.9189,0x803DE238
-300,Network/net_session_close,sendProfileHead,98.4,0x80435740
 300,ai/ai_npc,fn_802D6A00,98.5333,0x802D6A00
 308,Pl/pl_act_step,pl_gather_item_take,97.1688,0x8024BCB0
 308,ef/eft_res,eft_res_blocks_get,87.8571,0x800F8B44
 308,font/flfnt,flfntDrawText,97.3377,0x8005BFDC
 308,lobby/lb_companion_ui,lb_s13_skill_list_draw,92.2078,0x8033F13C
 308,stage/shell,shell_block_alloc,87.8571,0x802AAB04
-312,fn_8004C9A0,equip_record_wear,97.8846,0x8004C9A0
 312,menu/get_pop_dat_ptr,move_work_name_draw,98.718,0x803C3098
 316,Network/NetworkWiiMediator,parseReflectPacket,94.8734,0x804152CC
 316,enemy/em019_ai,em019_spawn_point_pick,98.2911,0x8038277C
@@ -197,7 +192,6 @@ size_bytes,unit,function,match_percent,address
 496,lobby/fn_80212810,lb_count_window_draw,99.8387,0x80214D00
 496,lobby/fn_80219260,lb_scroll_side_stage,98.2661,0x80219340
 496,lobby/lb_npc,lb_npc_act_set,95.4839,0x8020A3E4
-496,mh3_pad,pointer_smooth,99.0323,0x80043CB8
 500,homebutton/hbm_anim_record,updateLabels__12HbmAnimPanelFUsUs,99.6,0x805581C0
 500,menu/menu_plsearch,lb_plsearch_open,99.16,0x8044F530
 504,hud/cockpit,ainpc_page_cursor_in_box_ck,99.6905,0x802DC568
@@ -253,7 +247,7 @@ size_bytes,unit,function,match_percent,address
 612,quest/quest_entry,quest_init__FUc,99.6405,0x803AD47C
 616,Pl/pl_act_step,pl_guard_ck,99.2532,0x80264C3C
 616,ai/ai_npc,ai_npc_step4_arm,98.8961,0x802C3178
-616,ef/eft041,eft041_move,98.474,0x8030681C
+616,ef/eft041,eft041_move,98.5714,0x8030681C
 616,menu/menu_friendlist,movie_page04_split_draw,98.7013,0x80442774
 624,homebutton/hbm_text_panel,hbmPanelReset,99.5513,0x8054690C
 624,lobby/lb_quest_ui,lb_kitchen_open,97.4872,0x8038F4D8

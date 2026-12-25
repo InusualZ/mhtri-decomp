@@ -50,8 +50,8 @@
  *        drawshape_set_offset_f32, drawshape_set_tex_scale and drawshape_set_tex_offset_f32 (99.25 -> 100; retail's saved-register order: the work base takes the
  *        offset pointer's r30 once that dies).
  * SHAPES. `drawshape_set_scale` declares `m` before `trans` (the stack slots then match retail's 0x38/0x8).
- * RESIDUALS. `drawshape_set_scale`: retail keeps the work base in r30 and the position matrix pointer in r31, ours the
- *            reverse; moving the position-matrix pointer into a local before the flag test measures 67.6.
+ * FLAGS. `drawshape_set_scale` takes a scoped `#pragma optimize_for_size on` (retail's work base r30 / matrix
+ *   pointer r31; 99.00 -> 100), and `drawshape_set_scale_ivec2` a scoped `#pragma dont_inline on` (retail calls it).
  * RESIDUALS. drawshape_set_rot_scale: the `drawshape_work` base and the frontend temporary after it swap r30/r31
  *   (mwcc-debugger GPR pass 1; regsim's best plan needs the address temporary named and still differs in one node).
  */
@@ -780,6 +780,8 @@ extern "C" void drawshape_set_texture_array_f32(u16 id, const f32* uvs) {
     drawshape_work.uvs = uvs;
 }
 
+#pragma push
+#pragma optimize_for_size on
 /* 0x80053D9C (0xDC): scales the shape by `scale` about `pos`. */
 void drawshape_set_scale(const _MH_VEC2* pos, const _MH_VEC2* scale) {
     Mtx m;
@@ -792,6 +794,7 @@ void drawshape_set_scale(const _MH_VEC2* pos, const _MH_VEC2* scale) {
     PSMTXConcat(m, trans, m);
     drawshape_pos_mtx_apply(m);
 }
+#pragma pop
 
 /* 0x80053E78 (0x148): rotates by `angle` and scales by `scale` about `pos`. */
 extern "C" void drawshape_set_rot_scale(const f32* pos, const f32* scale, u16 angle) {
@@ -818,6 +821,8 @@ extern "C" void drawshape_set_tex_scale_uniform(const f32* pos, f32 scale, u16 a
     drawshape_set_rot_scale(pos, s, angle);
 }
 
+#pragma push
+#pragma dont_inline on
 /* 0x80053FF4 (0x64): scales about an s16 position. */
 extern "C" void drawshape_set_scale_ivec2(const s16* pos, const f32* scale) {
     _MH_VEC2 p;
@@ -826,6 +831,7 @@ extern "C" void drawshape_set_scale_ivec2(const s16* pos, const f32* scale) {
     p.y = pos[1];
     drawshape_set_scale(&p, (const _MH_VEC2*)scale);
 }
+#pragma pop
 
 /* 0x80054058 (0x78): rotates and scales uniformly about an s16 position. */
 extern "C" void drawshape_set_rot_scale_ivec2(const s16* pos, f32 scale, u16 angle) {

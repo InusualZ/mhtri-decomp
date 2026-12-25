@@ -135,10 +135,8 @@
  *   * `main` 99.91 % - 704 B, one `lis` left: retail `lis r3, system_w@ha; addi r31, r3, system_w@l`, ours
  *     `lis r31, system_w@ha; addi r31, r31, system_w@l` - the same scratch-vs-coalesced tie-break as
  *     `fn_8003FC64`.
- *   * `fn_8003F58C` 94.05 % - 148 B both. One argument-setup order swap (`mr r5,r3` before `mr r6,r4`) and one
- *     coalesced `lis r9` where retail uses a scratch `r4`; the PCode after peephole-forward already has our
- *     order (mwcc-debugger dump 16), so the spelling of the call does not reach it (locals for the time, period and alarm
- *     measured equal).
+ *   * `fn_8003F58C` 100 %: a scoped `#pragma peephole off` (retail loads the alarm start `r5` before `r6` and builds the
+ *     handler address in `r4`) with an `s32` parameter (a `u8` one then adds a `clrlwi` retail does not have).
  *   * `fn_8003F730` 100 % (was 99.66 %): retail's `arg != 0` arm jumps past the `OSReport` and the
  *     `Rmode = _f_bss` store of the `else` arm (the `b` lands on the `lbl_80794781` load), so `OSReport` and that
  *     store sit inside the `else`; the old source reported the mode on both paths. The PAL case reads the three
@@ -327,7 +325,7 @@ extern "C" void OSRestart(u32 resetCode);
 /* memset comes from Runtime.PPCEABI.H/memset.h (rule 2). */
 
 extern "C" void fn_8003F4D8(void);
-extern "C" void fn_8003F58C(u8 arg);
+extern "C" void fn_8003F58C(s32 arg);
 extern "C" void fn_8003F620(void);
 extern "C" void* fn_8003F728(void* startAddress, u32 size);
 extern "C" void fn_8003F730(s32 arg);
@@ -539,9 +537,11 @@ typedef void (*OSAlarmHandler)(OSAlarm* alarm, OSContext* context);
 extern "C" void OSSetPeriodicAlarm(OSAlarm* alarm, s64 start, s64 period, OSAlarmHandler handler);
 extern "C" void* MEMCreateExpHeapEx(void* startAddress, u32 size, u16 option);
 
+#pragma push
+#pragma peephole off
 /* Arms or disarms the periodic alarm that keeps the VI-clock request counter running, and swaps the
  * audio DMA callback that services it. */
-extern "C" void fn_8003F58C(u8 arg)
+extern "C" void fn_8003F58C(s32 arg)
 {
     VISetPostRetraceCallback(NULL);
     OSCancelAlarm(&vi_clock_alarm);
@@ -553,6 +553,7 @@ extern "C" void fn_8003F58C(u8 arg)
         OSSetPeriodicAlarm(&vi_clock_alarm, OSGetTime(), 0xF7314, (OSAlarmHandler)fn_8003F52C);
     }
 }
+#pragma pop
 
 /* Records the two memory arenas, carves the main exp heap out of MEM1 and the two MEM2 sub-heaps, and
  * installs the allocator that serves it. */
