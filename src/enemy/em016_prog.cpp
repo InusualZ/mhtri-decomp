@@ -81,7 +81,7 @@
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMdl (rule 2) */
 #include "enemy/fn_8011D448.h" /* em_parts_damage_level_get */
 #include "enemy/em_eft_fx.h"
-#include "fn_8004CAD8.h"       /* sin_idx_get/__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3/rotVecY/calcDistanceSqXZ */
+#include "userdata_util.h"       /* sin_idx_get/__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3/rotVecY/calcDistanceSqXZ */
 #include "mh3_pad.h"           /* VEC3::VEC3()/VEC3::operator=/VEC3(x, y, z) */
 #include "sys_mem.h"           /* operator delete (the `__dl__FPv` global deleter) */
 #include "stage/stg_w.h"
@@ -90,14 +90,14 @@
 #include "enemy/fn_80138074.h"
 #include "enemy/fn_8012BDF4.h"
 #include "enemy/fn_80147CE0.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "ef/fn_80105314.h"
 #include "mh3_pad.h"
 #include "sys_mem.h"
 #include "enemy/fn_8012EC74.h" /* em_float_depth_get/em_surface_clamp/em_hit_timer_ck/em_height_follow */
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the owner header (rule 2) */
+#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "stage/shell_set_func_ptr.h" /* `shell_set_func_ptr` and its slots (rule 2: the owner's header) */
 #include "enemy/em016_prog_types.h"
 #include "enemy/em_reaction_req.h" /* em_reaction_req */

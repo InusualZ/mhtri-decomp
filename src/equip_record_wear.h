@@ -1,4 +1,4 @@
-/* `equip_record_wear`, defined by `src/fn_8004C9A0.cpp` (leaf header, rule 2). */
+/* `equip_record_wear`, the consumers' declaration for `src/equip_record_wear.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_EQUIP_RECORD_WEAR_H
 #define MHTRI_EQUIP_RECORD_WEAR_H
 

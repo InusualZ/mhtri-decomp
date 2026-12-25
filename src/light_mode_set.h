@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `light_mode_set`, `light_mode_rgb_set`, which `fn_80056F24` owns; declared for `stage/stg_w.cpp`.  C linkage. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `light_mode_set`, `light_mode_rgb_set`, which `screen_filter` owns; declared for `stage/stg_w.cpp`.  C linkage. */
 #ifndef MHTRI_LIGHT_MODE_SET_H
 #define MHTRI_LIGHT_MODE_SET_H
 

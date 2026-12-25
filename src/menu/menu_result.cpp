@@ -104,10 +104,10 @@
 #include "menu/menu_item.h"
 #include "menu/menu_message.h"
 #include "menu/get_pop_dat_ptr.h"
-#include "fn_8004CAD8.h"
-#include "fn_80047398.h"
-#include "fn_80047398/lobby_world_block.h"
-#include "fn_80056F24.h"
+#include "userdata_util.h"
+#include "face_tex.h"
+#include "face_tex/lobby_world_block.h"
+#include "screen_filter.h"
 #include "sound/fn_800D7F54.h"
 #include "ef/get_move_work_adrs.h"
 #include "ef/fn_800CDB2C.h"
@@ -140,7 +140,7 @@
 
 /* Call views (the `_c1` convention): callees whose header declaration differs from the type retail's calls use.
  * `userdata_flag_ck`, `item_slots_room_get`, `item_slots_count_sum` and `item_box_store` take their owners'
- * definitions (`fn_8004CAD8.cpp`, `userdata_item.cpp`); `Pl_cat_skill_ck` is read as returning a byte (stored
+ * definitions (`userdata_util.cpp`, `userdata_item.cpp`); `Pl_cat_skill_ck` is read as returning a byte (stored
  * without a `clrlwi`) and `get_wide_offset` as returning a halfword (added without an `extsh`). */
 #define Pl_cat_skill_ck_c1 ((u8 (*)(struct _PLW*, u16))Pl_cat_skill_ck)
 #define get_wide_offset_c1 ((s16 (*)(u8))get_wide_offset)

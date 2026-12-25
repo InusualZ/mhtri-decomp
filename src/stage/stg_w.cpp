@@ -262,7 +262,7 @@ typedef struct ResolverView {
 
 #include "Pl/Pl_master_ck.h"
 
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 
 #include "menu/menu_item.h"
 
@@ -322,7 +322,7 @@ void stage_part_update(StageWork* w, StagePart* part, u8* joints, u8* vis_ids, u
 
 #include "sqrtf_thunk.h"
 
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 
 #include "ef/eft_res.h"
 

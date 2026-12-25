@@ -33,7 +33,7 @@
 #include "nw4r/math.h" /* nw4r::math::VEC3 - the vector record these bodies work on (rule 11) */
 #include "ef/ef_torus.h" /* ef_fabsf (rule 2) */
 #include "ef/ef_emitter.h" /* ef_random_float (rule 2) */
-#include "fn_8004CAD8.h"       /* sqrt_f32 - that unit owns the address and publishes it (rule 2) */
+#include "userdata_util.h"       /* sqrt_f32 - that unit owns the address and publishes it (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "ef/ef_emform.h" /* nw4r::ef::EmitterFormCylinder, EfWork, ParticleManager (rule 1) */
 

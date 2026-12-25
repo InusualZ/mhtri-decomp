@@ -47,7 +47,7 @@
 #include "g3d/g3d_anmchr.h"   /* type_obj_set_name, owner g3d/g3d_anmchr.cpp (rule 2) */
 #include "g3d/g3d_scninline.h" /* the scene inline copies, placement new (rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_copy_ps, owner g3d/g3d_calcview.cpp (rule 2) */
-#include "fn_8004CAD8.h"        /* mtx34_identity, owner fn_8004CAD8.cpp (rule 2) */
+#include "userdata_util.h"        /* mtx34_identity, owner userdata_util.cpp (rule 2) */
 #include "unsplit/g3d.h"      /* the name records and the culling frustum no unit owns (rule 2) */
 #include "nw4r/db_assert.h"   /* nw4r::db::Panic (rule 2) */
 #include "MSL/algorithm.h"    /* std::find / std::distance */

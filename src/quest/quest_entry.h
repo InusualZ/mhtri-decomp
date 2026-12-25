@@ -19,7 +19,7 @@
 #include "quest/quest_item_slot.h"  /* the band's head: consumers of the whole band include this one header */
 #include "quest/quest_result_enter.h"  /* quest_result_enter, quest_start_enter, quest_reward_faint_penalty (leaf header) */
 #include "menu/menu_item.h"     /* GetItemData - owned by menu/menu_item.cpp (rule 2) */
-#include "fn_80047398.h"        /* item_pair_copy - owned by fn_80047398.cpp (rule 2) */
+#include "face_tex.h"        /* item_pair_copy - owned by face_tex.cpp (rule 2) */
 #include "menu/menu_sysmsg.h"    /* quest_grade_none_text_table - owned by menu/menu_sysmsg.cpp (rule 2) */
 #include "menu/quest_str_tbl_35_get.h"  /* quest_str_tbl_35_get (leaf header) */
 #include "lobby/lb_quest_screen.h"      /* move_work_item_work_get - owned by lobby/lb_quest_screen.cpp (rule 2) */

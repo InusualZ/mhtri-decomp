@@ -27,7 +27,7 @@ away from retail's: `eft_slot_arena_state_change` (98.15 -> 99.05) and `sendNtcC
 **Result.** `ef/eft_slot` `eft_slot_counters_step` 94.12 -> 100 (`peephole on`); `main` `fn_8003F58C`
 94.05 -> 100 (`peephole off`, `s32` parameter); `Network/net_session_close` `sendProfileHead` 98.40 -> 100
 (`opt_propagation off`); `draw_shape` `drawshape_set_scale` 99.00 -> 100 (`optimize_for_size on`);
-`fn_8004C9A0` `equip_record_wear` 97.88 -> 100 (`peephole off`, `u16` parameter).
+`equip_record_wear` 97.88 -> 100 (`peephole off`, `u16` parameter).
 
 **Example.**
 

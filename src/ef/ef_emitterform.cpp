@@ -28,9 +28,9 @@
 #include "ef.h"
 #include "ef/ef_emform.h" /* nw4r::ef::EmitterForm, the owner of these two members */
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the symbols deleted above (rule 2) */
+#include "userdata_util/mtx.h" /* the symbols deleted above (rule 2) */
 
-/* nw4r::math helpers of `ef/ef_util.cpp` and `fn_8004CAD8.cpp`; retail's relocations carry their plain
+/* nw4r::math helpers of `ef/ef_util.cpp` and `userdata_util.cpp`; retail's relocations carry their plain
  * map names, so they have C linkage. */
 extern "C" {
 void ef_mtx34_rotate_xyz(void* mtx, f32 x, f32 y, f32 z);               /* Euler rotation */

@@ -56,7 +56,7 @@
 #include "enemy/em020_ai.h"
 #include "enemy/fn_8012EC74.h"
 #include "enemy/ENEMY_WORK.h"
-#include "fn_8004CAD8/get_qResult_work.h"
+#include "userdata_util/get_qResult_work.h"
 #include "menu/menu_item.h"
 #include "Pl/fn_80273B14.h"
 #include "Network/network_pat_control.h"
@@ -102,7 +102,7 @@
 #include "enemy/em_prog_work_init.h"         /* em_prog_slots_init, em_prog_work_init (rule 2) */
 #include "enemy/em_quest_element_set.h"    /* em_quest_element_set (rule 2) */
 #include "draw_shape.h"                    /* draw_shape_stage_load (rule 2) */
-#include "fn_80056F24.h"                   /* GlareFilter_on, filter_panel_on (rule 2) */
+#include "screen_filter.h"                   /* GlareFilter_on, filter_panel_on (rule 2) */
 #include "Pl/pl_act_step.h"                /* pl_area_entry_set (rule 2) */
 #include "Pl/quest_spawn_rec_find.h"       /* quest_spawn_rec_find (rule 2) */
 #include "camera/camera_work_init.h"       /* camera_work_init, camera_area_reset (rule 2) */

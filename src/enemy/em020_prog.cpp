@@ -98,7 +98,7 @@
 #include "sound/mhchar.h"
 #include "nw4r/g3d/scnmdl.h"     /* ScnMdl::CopiedMatAccess */
 #include "g3d/g3d_resmat.h" /* ResTexSrt */
-#include "fn_8004CAD8.h"         /* MTX34::MTX34(), sin_idx_get (their owner's header) */
+#include "userdata_util.h"         /* MTX34::MTX34(), sin_idx_get (their owner's header) */
 #include "g3d/g3d_calcmaterial.h" /* res_tex_srt_copy_ctor (rule 2) */
 #include "unsplit/sound.h"       /* copied_mat_access_valid_ck */
 #include "unsplit/unknown.h"     /* SystemWork / system_w */
@@ -132,7 +132,7 @@
 #include "Pl/plw.h"
 #include "lobby/lobby_w.h"
 #include "lobby/lb_npc.h"
-#include "fn_80047398.h"
+#include "face_tex.h"
 #include "ef/fn_800CDB2C.h"
 #include "userdata_item.h"
 #include "Network/net_session_close.h"
@@ -141,7 +141,7 @@
 #include "ef/get_move_work_adrs.h"
 #include "mh3_pad/lb_param_w.h"
 #include "Pl/fn_802693C4.h"
-#include "fn_80047398/lobby_world_block.h"
+#include "face_tex/lobby_world_block.h"
 #include "main.h"
 #include "font/flfnt.h"
 #include "menu/menu_message.h"
@@ -153,7 +153,7 @@
 #include "menu/menu_item.h"
 #include "ef/work_mem_free.h"
 #include "ef/system_core.h"
-#include "fn_80056F24.h"
+#include "screen_filter.h"
 #include "hud/get_lsp_data.h"
 #include "hud/draw_sprite_ary.h"
 #include "hud/draw_font_idx.h"

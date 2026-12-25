@@ -47,7 +47,7 @@
 #include "enemy/em_area_player_follow_ck.h"
 #include "enemy/em_mot_layer_weight_set.h"
 #include "enemy/em_in_water_ck.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "unsplit/enemy.h"
 #include "unsplit/ef.h"
 #include "ef/eft007.h"

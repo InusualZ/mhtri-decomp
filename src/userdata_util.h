@@ -1,15 +1,15 @@
 /*
- * Declarations for the symbols `src/fn_8004CAD8.cpp` owns (docs/plan.md 6.5, rule 2).  The parameters
+ * Declarations for the symbols `src/userdata_util.cpp` owns (docs/plan.md 6.5, rule 2).  The parameters
  * are the owner's `long`, which is the mangling's (`wii_sysmsg_gen__FlPcl`) - `int` would ask for a
  * different symbol.
  */
-#ifndef MHTRI_FN_8004CAD8_H
-#define MHTRI_FN_8004CAD8_H
+#ifndef MHTRI_USERDATA_UTIL_H
+#define MHTRI_USERDATA_UTIL_H
 
 #include "types.h"
 #include "nw4r/math.h"
-#include "fn_8004CAD8/mtx.h" /* MTX34::MTX34() / set_slot_none - the two this unit's consumers share */
-#include "fn_8004CAD8/get_qResult_work.h" /* get_qResult_work (leaf header) */
+#include "userdata_util/mtx.h" /* MTX34::MTX34() / set_slot_none - the two this unit's consumers share */
+#include "userdata_util/get_qResult_work.h" /* get_qResult_work (leaf header) */
 #include "vec3_scale.h" /* vec3_scale (leaf header) */
 #include "draw_rect.h" /* _DRAW_RECT_2D_TEX, DrawRect */
 #include "vs_user_data.h" /* _vs_user_data */
@@ -18,13 +18,13 @@
 void wii_sysmsg_gen(long id, char* buf, long a);
 
 /* 0x8004D140 - the quest-result record accessor this range owns (`get_qResult_work__Fv`, a
- * 12-byte `lis`/`addi`/`blr` over the 0x438 B `qResult` buffer `src/fn_8004CAD8.cpp` defines).
+ * 12-byte `lis`/`addi`/`blr` over the 0x438 B `qResult` buffer `src/userdata_util.cpp` defines).
  * Added with `menu/menu_result.cpp`, whose whole band reads the record (rule 2: the declaration
  * belongs with the owner, which had not declared it yet - `src/lobby/lb_pane_ui.cpp` carried a
  * local copy of this spelling). */
 /* (C++ scope: the owner defines it without `extern "C"`, so the map row is the mangling and the
  * declaration reproduces it - `quest/quest_entry.cpp`'s relocations name `get_qResult_work__Fv`.  It is
- * declared in the leaf header `fn_8004CAD8/get_qResult_work.h`, included below the guard.) */
+ * declared in the leaf header `userdata_util/get_qResult_work.h`, included below the guard.) */
 
 /* `_vs_user_data` lives in `vs_user_data.h`, included above. */
 
@@ -151,7 +151,7 @@ void mtx34_identity(void* pOut);
  * direction vector. */
 void mtx34_concat_assign(MTX34* dst, const MTX34* src);
 s32 vec3_angle_xy(const f32* v);
-/* `MTX34::MTX34()` (0x8005050C) and `set_slot_none` (0x8004CAD8) live in `fn_8004CAD8/mtx.h`, included
+/* `MTX34::MTX34()` (0x8005050C) and `set_slot_none` (0x8004CAD8) live in `userdata_util/mtx.h`, included
  * below - this header's other declarations still disagree with several consumers, so a band that
  * only needs those two takes the light one. */
 /* 0x80052BC0/0x800534B0 - the `ResTex`/`ResPltt` value-type constructors the
@@ -296,7 +296,7 @@ void rotMatrixZ(u32 angle, MTX34* m);
 void rotMatrixY(u32 angle, MTX34* m);
 
 /* 0x80050990 - build an MTX34 from the Z-X-Y Euler triple `_CP_VECTOR`.  The address sits between the
- * registered `fn_8004C9A0.cpp` and `draw_shape.cpp` units, so no unit owns it yet; the callers are
+ * registered `equip_record_wear.cpp` and `draw_shape.cpp` units, so no unit owns it yet; the callers are
  * `ef/eft053.cpp` and `Pl/pl_act.cpp` (which declared its own copy before this header carried it). */
 struct _CP_VECTOR;
 void cpSetRotMatrixZXY(_CP_VECTOR* rot, MTX34* mtx);
@@ -306,7 +306,7 @@ void cpSetRotMatrix(_CP_VECTOR* rot, MTX34* mtx);
  * `ef/eft050.cpp`. */
 extern "C" void cpSetRotMatrixYXZ(_CP_VECTOR* ang, MTX34* mtx);
 
-/* 0x80050F80 - the squared distance between two 3-float vectors (`fn_8004CAD8.cpp`'s range).  The
+/* 0x80050F80 - the squared distance between two 3-float vectors (`userdata_util.cpp`'s range).  The
  * same signature `ai/fn_802D0F34.h` carries, so a TU including both sees one declaration.  Added
  * with `ef/eft053.cpp`. */
 f32 calcVecDistXZ(const void* a, const void* b);
@@ -363,4 +363,4 @@ void lobby_friend_row_copy(struct LobbyTimerRow* dst, const struct LobbyTimerRow
 #endif
 
 
-#endif /* MHTRI_FN_8004CAD8_H */
+#endif /* MHTRI_USERDATA_UTIL_H */

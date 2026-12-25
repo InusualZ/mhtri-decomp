@@ -12,7 +12,7 @@
 #include "unsplit/sound.h"
 #include "unsplit/unknown.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
+#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/pRoot.h"
 
 /* The engine's own 3-float vector.  It is NOT `nw4r::math::VEC3`: `vec_to_mh_vec3` exists to convert

@@ -119,8 +119,8 @@
 #include "pl.h"                 /* the `_PLW` move-work record the arena task drives */
 #include "quest/arenatask.h"    /* the owner's own header: this band's data + records (rule 2) */
 #include "ef/fn_800CDB2C.h"     /* `my_player_no` + the move-work accessors (the owner's header) */
-#include "fn_80047398.h"        /* `arena_userdata_apply`, `subTransSetPrio` (the owner's header, rule 2) */
-#include "fn_8004CAD8.h"        /* `get_vsUser_work` and the `ResTex`/`ResPltt` handle helpers (the owner's header, rule 2) */
+#include "face_tex.h"        /* `arena_userdata_apply`, `subTransSetPrio` (the owner's header, rule 2) */
+#include "userdata_util.h"        /* `get_vsUser_work` and the `ResTex`/`ResPltt` handle helpers (the owner's header, rule 2) */
 #include "Pl/fn_802693C4.h"     /* `Get_motion_no` / `Pl_chr_setX` (the owner's header, rule 2) */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
 #include "Runtime.PPCEABI.H/memcpy.h" /* `memcpy` (the owner's header, rule 2) */
@@ -146,7 +146,7 @@
 #include "sound/fn_800E3CBC.h"  /* `prim_init_all` (the owner's header, rule 2) */
 #include "sound/fn_800F2A94.h"  /* `bgm_stop_all` (the owner's header, rule 2) */
 #include "sound/fn_800D7F54.h"  /* `sysSE_req`, `sound_frame_entry` (the owner's header, rule 2) */
-#include "fn_80056F24.h"        /* `fade_set` (the owner's header, rule 2) */
+#include "screen_filter.h"        /* `fade_set` (the owner's header, rule 2) */
 #include "Pl/fn_80262940.h"     /* `set_max_player` (the owner's header, rule 2) */
 #include "ai/fn_802D44F4.h"     /* `ai_npc_reaction_forward` (the owner's header, rule 2) */
 #include "unsplit/Network.h"    /* the session close entry points (unowned: band header) */

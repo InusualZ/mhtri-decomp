@@ -56,8 +56,8 @@
 #include "enemy/enemy_control.h"
 #include "enemy/fn_80138074.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* MTX34::MTX34() (rule 2) */
-#include "fn_8004CAD8.h"
+#include "userdata_util/mtx.h" /* MTX34::MTX34() (rule 2) */
+#include "userdata_util.h"
 #include "enemy/em_common.h"
 #include "enemy/fn_801251D0.h"
 #include "enemy/fn_8012BDF4.h"

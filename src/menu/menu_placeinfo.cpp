@@ -111,7 +111,7 @@
 #include "g3d/res_mdl_copy_ctor.h"
 #include "nw_resource.h"
 #include "draw_shape.h"   /* res_file_assign, nw4r::g3d::ResFile */
-#include "fn_8004CAD8.h"   /* vec_to_mh_vec3 */
+#include "userdata_util.h"   /* vec_to_mh_vec3 */
 #include "unsplit/lobby_area_view.h"
 #include "MSL_C/printf.h"
 #include "nw4r/db_assert.h"
@@ -121,7 +121,7 @@
 #include "sound/se.h"
 #include "sound/get_em_se_bank.h"
 #include "sound/fn_800D7F54.h"   /* sysSE_req */
-#include "fn_80047398/lobby_world_block.h"
+#include "face_tex/lobby_world_block.h"
 #include "menu/menu_item.h"   /* MenuSlot, ItemName, get_menu_lsp_tbl, game_ready_ck */
 #include "menu/placeinfo_page12_open.h"
 #include "menu/placeinfo_page12_step.h"
@@ -163,7 +163,7 @@
 #include "menu/multi_result.h"   /* lobby_area_change_net_req */
 #include "userdata_hunter_rank_info_get.h"
 #include "get_userdata.h"
-#include "fn_80047398.h"   /* subTransSet */
+#include "face_tex.h"   /* subTransSet */
 #include "font/flfnt.h"
 #include "mh3_pad/disp_beta.h"
 #include "menu/get_pop_dat_ptr.h"   /* get_option_cfg */

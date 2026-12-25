@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `fn_8004CAD8`'s `calc_xz_angle`, which `Pl/pl_coll.cpp` calls.
+/* Leaf header (docs/plan.md 6.5 rule 2): `userdata_util`'s `calc_xz_angle`, which `Pl/pl_coll.cpp` calls.
  * C linkage (the map row is a plain name).  GUESS name: `calcVecAng2` tail-calls it with two vectors' x/z. */
 #ifndef MHTRI_CALC_XZ_ANGLE_H
 #define MHTRI_CALC_XZ_ANGLE_H

@@ -84,7 +84,7 @@
 #include "Runtime.PPCEABI.H/memset.h" /* memset is owned by Runtime.PPCEABI.H/memset.c (rule 2) */
 #include "unsplit/unknown.h" /* SystemWork / system_w (undecided module, rule 2's unsplit gap) */
 #include "ai/ainpc_w.h" /* `ainpc_w`, owned by ai/fn_802D44F4.cpp (rule 2): fn_800CEF60 clears it */
-#include "fn_80047398.h" /* color_rgba_copy, owned by userdata_item.cpp's range (rule 2) */
+#include "face_tex.h" /* color_rgba_copy, owned by userdata_item.cpp's range (rule 2) */
 #include "DVD/dvdfs.h" /* DVDFileInfo, DVDOpen, DVDClose, DVDReadAsyncPrio */
 #include "OS/OSCache.h" /* DCFlushRange */
 #include "MSL_C/string.h" /* strcpy */
@@ -97,7 +97,7 @@
 #include "Pl/pl_coll.h" /* pl_coll_table_clear */
 #include "font/flfnt.h" /* font_buffer_size_get */
 #include "TPL/tpl.h" /* TPLBind, TPLGet */
-#include "fn_8004CAD8.h" /* wii_sysmsg_gen */
+#include "userdata_util.h" /* wii_sysmsg_gen */
 #include "RVLGX/GXAttr.h" /* GXSetTexCoordGen2 */
 #include "sound/fn_800E46E8.h" /* stream_volume_slot_set */
 #include "RVLGX/GXTexture.h" /* GXInitTexObj, GXInitTexObjLOD */
@@ -107,7 +107,7 @@
 #include "enemy/em_prog_support.h" /* em_prog_support_reset */
 #include "camera/camera_work_init.h" /* camera_work_init */
 #include "light/light.h" /* light_init, light_work_reset */
-#include "fn_80056F24.h" /* filter_reset, filter_flag_clear, fade_reset */
+#include "screen_filter.h" /* filter_reset, filter_flag_clear, fade_reset */
 #include "nw_resource.h" /* nwWorkInitialize */
 #include "userdata_item.h" /* subTransReset */
 #include "pad_connect.h" /* pad_connect_reset */

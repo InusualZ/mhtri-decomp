@@ -42,7 +42,7 @@ def path_detail(component: str, is_dir: bool) -> str:
 
 def path_findings(src: Source) -> list[dict]:
     """One rule-7 finding per generated component of the path the file really has (`src.origin`): each directory
-    (`include/fn_8004CAD8/`) and the file's stem (`fn_805113B0.cpp` -> `fn_805113B0`), judged by
+    (`include/fn_80001000/`) and the file's stem (`fn_805113B0.cpp` -> `fn_805113B0`), judged by
     `lib.names.generated_name_kind` exactly as an identifier is.
 
     The finding is filed under `src.rel` (the path the working tree spells) with the component as its token, so its

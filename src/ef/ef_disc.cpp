@@ -30,7 +30,7 @@
 
 
 #include "ef/ef_emform.h" /* nw4r::ef::EmitterFormDisc, EfWork, ParticleManager (rule 1) */
-#include "fn_8004CAD8.h"      /* sqrt_f32 - that unit owns the address and publishes it (rule 2) */
+#include "userdata_util.h"      /* sqrt_f32 - that unit owns the address and publishes it (rule 2) */
 #pragma peephole off
 #pragma fp_contract off
 

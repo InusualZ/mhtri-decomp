@@ -363,8 +363,8 @@ def test_new_unit_name_problems(c):
             ["Net/fn_80009999: generated name `fn_80009999`"])
     c.check("an address-named stem is refused", new_unit_name_problems(base, base | {"menu/Panel805482CC"})[0],
             ["menu/Panel805482CC: generated name `Panel805482CC`"])
-    c.check("a generated directory is refused", new_unit_name_problems(base, base | {"fn_8004CAD8/vec"})[0],
-            ["fn_8004CAD8/vec: generated name `fn_8004CAD8`"])
+    c.check("a generated directory is refused", new_unit_name_problems(base, base | {"fn_80001000/vec"})[0],
+            ["fn_80001000/vec: generated name `fn_80001000`"])
     c.check("a GUESS name is allowed (the check is the pattern only)",
             new_unit_name_problems(base, base | {"enemy/em_guess_spawner"}), ([], []))
     c.check("a rename to a named stem is credited",

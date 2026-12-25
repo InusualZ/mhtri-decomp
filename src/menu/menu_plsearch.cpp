@@ -170,7 +170,7 @@
 #include "light/light_point_all_clear.h"
 #include "sound/snd_banks_loaded_ck.h"
 #include "lobby/demo_sound_update.h"
-#include "fn_80056F24.h"
+#include "screen_filter.h"
 #include "menu/movie.h"
 #include "mh3_pad/control.h"
 #include "pad_hold_ck.h"

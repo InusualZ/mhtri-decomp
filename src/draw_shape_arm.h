@@ -43,7 +43,7 @@ typedef struct DrawSpriteSlot {
     /* +0x34 */ s32 count;          /* frames drawn since `draw_sprite_start` */
 } DrawSpriteSlot; /* size: 0x38 */
 
-/* A view of `src/fn_80056F24.cpp`'s glare filter record (`GlareFilter`, private to that unit), as `glare_filter_init`
+/* A view of `src/screen_filter.cpp`'s glare filter record (`GlareFilter`, private to that unit), as `glare_filter_init`
  * fills it. size: 0x3C */
 typedef struct GlareFilterView {
     /* +0x00 */ u8 enable;
@@ -65,7 +65,7 @@ typedef struct GlareFilterView {
     /* +0x38 */ u8* capture_buf;    /* the draw state's per-frame EFB copy */
 } GlareFilterView; /* size: 0x3C */
 
-/* `lbl_8066ACF8` (0x8066ACF8, .bss, owned by `src/fn_80056F24.cpp` as `GameDrawState`): the draw state block as this unit
+/* `lbl_8066ACF8` (0x8066ACF8, .bss, owned by `src/screen_filter.cpp` as `GameDrawState`): the draw state block as this unit
  * reads it - the screen sprite at +0x3C, the glare filter at +0x74 and the EFB copy pointer at +0x134. size: 0x14C */
 typedef struct DrawShapeState {
     /* +0x000 */ u8 pad_0x00[0x3C];

@@ -71,7 +71,7 @@
 #include "Network/network_pat_control.h"
 #include "Network/NetworkSessionManager.h"   /* NetworkSessionManagerPat - the class the session calls dispatch through */
 #include "lobby/lobby_w.h"                    /* lobby_w - owner lobby/lb_menu_pos_tbl.cpp */
-#include "fn_80047398/lobby_world_block.h"    /* lobby_world_block - owner fn_80047398.cpp */
+#include "face_tex/lobby_world_block.h"    /* lobby_world_block - owner face_tex.cpp */
 #include "sound/fn_800E46E8.h"                /* getInstance - owner sound/fn_800E46E8.cpp */
 
 #include "Network/NetworkWiiMediator.h"         /* postMediatorRecord - owner Network/NetworkWiiMediator.cpp */
@@ -91,7 +91,7 @@
 #include "lobby/lb_npc.h"   /* lb_party_state_reset */
 #include "lobby/lb_act_dispatch.h"   /* lb_act_dispatch, lb_act_dispatch_ex - owner lobby/lb_companion_ui.cpp (its leaf header) */
 #include "Network/PatInterface.h"   /* owner Network/PatInterface.cpp (the state machine and the packet layer) */
-#include "fn_8004CAD8.h"   /* exportItemBoxPage, exportEquipRecord */
+#include "userdata_util.h"   /* exportItemBoxPage, exportEquipRecord */
 #include "hud/cockpit.h"   /* cockpitShowNewMail */
 #include "menu/menu_plsearch.h"   /* getLobbyMailBox */
 #include "enemy/lobby_state_block.h"   /* lobby_state_block - owner enemy/em020_prog.cpp (its leaf header) */

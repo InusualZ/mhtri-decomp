@@ -90,8 +90,8 @@
 #include "lobby/lb_title_rank_rows.h"
 #include "lobby/lb_title_hunt_rows.h"
 #include "lobby/lb_menu_scratch.h"     /* `lb_menu_scratch`, owned by lobby/lb_menu_scratch.cpp (rule 2) */
-#include "fn_80047398/lobby_world_block.h"
-#include "fn_8004CAD8.h"               /* userdata_box_item_ck, monster_size_crown_get, userdata_progress_flag_ck */
+#include "face_tex/lobby_world_block.h"
+#include "userdata_util.h"               /* userdata_box_item_ck, monster_size_crown_get, userdata_progress_flag_ck */
 #include "userdata_flag_ck.h"
 #include "userdata_equip_flag_ck.h"
 #include "equip_record_copy.h"
@@ -146,7 +146,7 @@
 #include "hud/draw_spin_icon.h"
 #include "font/font_print_typed.h"
 #include "font/font_str_char_count.h"
-#include "fn_80047398.h"                   /* subTransSet */
+#include "face_tex.h"                   /* subTransSet */
 #include "userdata_item.h"                 /* userdata_equip_box_* */
 #include "lobby/lb_server_sel_trans.h"     /* event_demo_ck */
 #include "Pl/Pl_master_ck.h"               /* Pl_act_ck */

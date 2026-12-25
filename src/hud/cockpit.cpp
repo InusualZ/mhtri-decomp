@@ -75,7 +75,7 @@
 #include "ef/math_sin_rad.h"
 #include "atlas_digit_uv_get.h"
 #include "ef/fn_800CDB2C.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "menu/menu_item.h"
 #include "sound/set_zmode__FbUcb.h"
 #include "sound/fn_800D7F54.h"
@@ -85,8 +85,8 @@
 #include "ef/eft052.h"
 #include "ef/sys_quest_move.h"
 #include "ef/get_move_work_adrs.h"
-#include "fn_80047398.h"
-#include "fn_80056F24.h"
+#include "face_tex.h"
+#include "screen_filter.h"
 #include "pad_hold_ck.h"
 #include "pointer_reset.h"
 #include "kpad_pointer_read.h"
@@ -159,7 +159,7 @@
 #include "Pl/pl_item_page2_ck.h"
 #include "Pl/item_bonus_class_get.h"
 #include "sound/se_item_get_play.h"
-#include "fn_80047398.h"
+#include "face_tex.h"
 
 #pragma peephole off
 #pragma pool_data off

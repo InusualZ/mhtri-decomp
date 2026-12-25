@@ -53,7 +53,7 @@
 
 #include "ef/eft007.h"
 #include "ef/fn_800CDB2C.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "stage/shell_set_func_ptr.h"
 
 #include "enemy/ENEMY_MINI_WORK.h"
@@ -72,7 +72,7 @@
 #include "unsplit/enemy.h"
 
 /* The C++-mangled callees, declared at C++ scope for the map's manglings; `rotVecY` (0x80051064) is
- * `fn_8004CAD8.cpp`'s. */
+ * `userdata_util.cpp`'s. */
 void rotVecY(nw4r::math::VEC3* v, u32 angle);
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -161,7 +161,7 @@ extern Em036VecPair em036_vec_pair;
  * `VEC3::VEC3()`/`VEC3(x, y, z)`). */
 extern "C" {
 void vec3_sub_assign(nw4r::math::VEC3* dst, const nw4r::math::VEC3* src);
-/* 0x80051EE0 (`fn_8004CAD8.cpp`): r3 `out`, r4 `in`, f1 the scale it keeps in f31 while `VEC3::VEC3()` zeroes `out`;
+/* 0x80051EE0 (`userdata_util.cpp`): r3 `out`, r4 `in`, f1 the scale it keeps in f31 while `VEC3::VEC3()` zeroes `out`;
  * the tree spells it with three and four arguments, so it is declared here. */
 }
 

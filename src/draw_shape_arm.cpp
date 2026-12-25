@@ -6,13 +6,13 @@
  *   `extabindex` 0x8001F440..0x8001F494, `.sdata` 0x80791100..0x80791110 (the two phase tables), `.sbss`
  *   0x807948C0..0x807948C8 (the TEV scale word), `.sdata2` 0x80795C18..0x80795C48 (the float pool).
  * NAMES. Class 3: `draw_shape_arm` and `draw_shape_state_clear` are the map's; the rest follow the sibling band's scheme
- *   (`fn_80056F24.cpp`'s `draw_sprite_tick`, `<glare|panel|screen>_gx_<SDK inline>`).  GUESS: draw_sprite_init,
+ *   (`screen_filter.cpp`'s `draw_sprite_tick`, `<glare|panel|screen>_gx_<SDK inline>`).  GUESS: draw_sprite_init,
  *   draw_sprite_draw, draw_sprite_blend_draw, draw_sprite_set, draw_sprite_reset, draw_sprite_start, draw_sprite_stop,
  *   draw_shape_arm_pos, draw_sprite_track, glare_filter_init, glare_filter_off, draw_sprite_phase_step,
  *   draw_sprite_phase_time, draw_sprite_tev_scale, the `sprite_gx_*` FIFO writers, `DrawSpriteSlot` and its fields; the callee
  *   `screen_size_float_get` (`main.cpp`'s 0x8004030C, proposed in the name registry).
  * FLAGS. `cflags_main`; `#pragma peephole off` for the whole TU (the FIFO writers keep `extsh`/`clrlwi`, as in
- *   `fn_80056F24.cpp`).
+ *   `screen_filter.cpp`).
  * RESIDUALS. `draw_sprite_track`: retail places the shared "end the zoom" block right after the first check and branches
  *   back to it from the area test and phase 2 (a `goto` shape: 99.31 %); rule 8 leaves the `do { } while (0)` +
  *   `continue` form (93.04 %), whose exit block lands after the switch.  The other 0.7 %: retail loads `size.x` before
@@ -21,7 +21,7 @@
  *   struct for the pair gives the padding but costs `glare_filter_init` its `lfs sym+4` (97.24 %), so the literals stay.
  *   The pool rows are compiler `@NN` names in our object (relocation names only).
  * RESIDUALS. `.sbss`: `draw_sprite_tev_scale` is one word (retail claim 8 B; only +0 is read).
- * RESIDUALS. `lbl_8066ACF8` is read through `DrawShapeState`, a view of `fn_80056F24.cpp`'s private `GameDrawState`
+ * RESIDUALS. `lbl_8066ACF8` is read through `DrawShapeState`, a view of `screen_filter.cpp`'s private `GameDrawState`
  *   (and `GlareFilterView` of its `GlareFilter`); one shared header needs that unit's types moved out of its `.cpp`.
  * SHAPES. `draw_sprite_draw`: the texcoord locals declared v1, u0, u1, v0 (register order), the mode test a `switch`
  *   (`cmpwi`), `t = level; t *= k` (operand order); `Mtx44` before `Mtx` (frame order).  `draw_sprite_track` is
@@ -60,7 +60,7 @@
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/em_common.h"         /* get_joint_wpos_em (rule 2) */
 #include "draw_shape_arm.h"
-#include "fn_80056F24/lbl_8066ACF8.h" /* lbl_8066ACF8, owned by fn_80056F24.cpp (rule 2) */
+#include "screen_filter/lbl_8066ACF8.h" /* lbl_8066ACF8, owned by screen_filter.cpp (rule 2) */
 
 #pragma peephole off
 

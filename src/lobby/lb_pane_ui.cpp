@@ -152,8 +152,8 @@
 #include "sound/fn_800D7F54.h" /* sysSE_req (rule 2) */
 
 #include "Runtime.PPCEABI.H/memset.h"
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
-#include "fn_80047398/userdata_gunner_ck.h" /* userdata_gunner_ck (rule 2) */
+#include "userdata_util/mtx.h" /* the matrix helpers */
+#include "face_tex/userdata_gunner_ck.h" /* userdata_gunner_ck (rule 2) */
 #include "lobby/lobby_w.h" /* `lobby_w`, owned by lobby/lb_menu_pos_tbl.cpp (rule 2) */
 #include "menu/fn_8031A6C0.h" /* MenuSelCursor */
 #include "menu/menu_sel_cursor_first_set.h"
@@ -7744,7 +7744,7 @@ void lb_color_pane_draw(LbColorPane* self)
 #include "unsplit/lobby.h"
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "Network/network_pat_control.h" /* the owner's header (rule 2) */
-#include "fn_8004CAD8/get_qResult_work.h" /* get_qResult_work (rule 2) */
+#include "userdata_util/get_qResult_work.h" /* get_qResult_work (rule 2) */
 #include "quest/quest_result_work.h"        /* Q_ResultWork (rule 1) */
 #include "quest/quest_file_table.h"         /* stage_dcm_file_table (rule 2) */
 #include "ef/PlayMode_set.h"

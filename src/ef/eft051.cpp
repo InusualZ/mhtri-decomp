@@ -23,9 +23,9 @@
 #include "ef/fn_800CDB2C.h" /* push_g3d_wk */
 #include "Runtime.PPCEABI.H/memset.h" /* memset - owner Runtime.PPCEABI.H/memset.c */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
+#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "nw4r/math_types.h" /* mtx34_rotate_vec3 (rule 2) */
-#include "fn_8004CAD8.h" /* the vector helpers (rule 2) */
+#include "userdata_util.h" /* the vector helpers (rule 2) */
 #include "Pl/pl_hit_sphere.h" /* hit_point_sphr (rule 2) */
 #include "Pl/fn_80273B14.h" /* pl_act_hold_notify */
 #include "ef/eft_rot_vec_copy.h" /* eft_rot_vec_copy (rule 2) */

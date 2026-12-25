@@ -1,4 +1,4 @@
-/* `my_set_equip_id_swap`, defined by `src/fn_8004CAD8.cpp` (leaf header, rule 2). */
+/* `my_set_equip_id_swap`, defined by `src/userdata_util.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_MY_SET_EQUIP_ID_SWAP_H
 #define MHTRI_MY_SET_EQUIP_ID_SWAP_H
 

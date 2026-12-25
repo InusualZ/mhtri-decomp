@@ -15,8 +15,8 @@
  *   the two face-file buffers in a 2-trip loop (written out, the constants fold and the function grows 20 bytes);
  *   `face_draw`'s quad UVs come from float locals (`base`/`span`), not literals, so the `fadds` survive, and the makeup quad's
  *   extents are `du`/`dv` locals (puts 0.125 in retail's f27).
- * NAMES. No `__FILE__` string and no runtime-dump name reach the range, so the file keeps the map's stem.  GUESS (from
- *   each body and its callers): every `face_*` row, `face_buf_size_get`, `face_no_tbl`/`face_no_m`/`face_no_f`,
+ * NAMES. No `__FILE__` string and no runtime-dump name reach the range, GUESS (from
+ *   each body and its callers): the file name `face_tex`, every `face_*` row, `face_buf_size_get`, `face_no_tbl`/`face_no_m`/`face_no_f`,
  *   `faceGX*` (the SDK's `GXPosition2s16`/`GXColor4u8`/`GXTexCoord2f32`/`GXEnd`/`GXSetTexCoordGen` emitted out of
  *   line, named in the `dbgGX*`/`fntGX*` scheme), `m_face_file_tbl`/`f_face_file_tbl`/`skin_file_tbl` (draw_shape's).
  * RESIDUALS. Register allocation only: `face_draw` (retail keeps 1.0 in f28 and 0.25 in f29, ours swapped; the makeup
@@ -60,7 +60,7 @@
 #pragma peephole off
 
 /* This unit's own symbols, declared once in its headers (rule 2). */
-#include "fn_80047398.h"
+#include "face_tex.h"
 #include "scene_current_camera_get.h"
 #include "scene_current_camera_set.h"
 #include "face_tex_image_get.h"

@@ -96,7 +96,7 @@
 #include "lobby/lb_quest_screen.h"
 #include "enemy/fn_8012EC74.h"
 #include "mh3_pad.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "enemy/ENEMY_WORK.h"
 #include "copyVec2.h"
 #include "hud/pl_gauge_level_get.h"
@@ -123,7 +123,7 @@
 #include "unsplit/Pl.h"
 #include "enemy/em_pop.h"
 #include "Pl/pl_motion.h" /* quest_move_sub_flag_get (the owner header, rule 2) */
-#include "fn_80047398.h"
+#include "face_tex.h"
 
 extern "C" {
 

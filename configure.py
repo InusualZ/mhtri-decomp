@@ -1678,18 +1678,17 @@ config.libs = [
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80047398` - the character
             # face/skin TPL render unit (117 functions / 0x5610 B, 0x80047398..0x8004C9A0).  Game-root
             # band: the link neighbour `mh3_pad.cpp` ends at 0x80047398 and this unit's link neighbours
-            # are the `main` lib's root files, so it takes their lib and flags.  The name stays the map's
-            # `fn_80047398` stem - no `__FILE__` string and no runtime-dump name exists for the range
-            # (class 3/4 in the brief; see the file header).
-            Object(NonMatching, "fn_80047398.cpp"),
+            # are the `main` lib's root files, so it takes their lib and flags.  The `face_tex` name is a GUESS -
+            # no `__FILE__` string and no runtime-dump name exists for the range (see the file header).
+            Object(NonMatching, "face_tex.cpp"),
             Object(NonMatching, "userdata_item.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `8004CAD8` - the game-root
             # draw/gallery band (drawshape_exec, write/read_wpad_memory, gallery_open, set_mydata2vs, the
             # nw4r-math wrappers).  Same lib and flags as the game-root system files beside it
-            # (cflags_main); the name stays the map's `fn_8004CAD8` stem - no `__FILE__` string exists for
-            # the range (the `draw_shape.cpp` string at 0x8058178C belongs to the next unit) and the
-            # runtime dump carries only `zz_` placeholders (class 3/4 in the brief; see the file header).
-            Object(NonMatching, "fn_8004CAD8.cpp"),
+            # (cflags_main); the `userdata_util` name comes from the code - no `__FILE__`
+            # string exists for the range (the `draw_shape.cpp` string at 0x8058178C belongs to the next unit)
+            # and the runtime dump carries only `zz_` placeholders (see the file header).
+            Object(NonMatching, "userdata_util.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80059550` - the game-root
             # system-message / save-create callback unit (0x80059550..0x8005AA28, 12 functions).  Game-root
             # band: its link neighbours are the `main` lib's root files and it is driven by the game-root
@@ -1704,8 +1703,8 @@ config.libs = [
             Object(NonMatching, "nw_resource.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `8004C9A0` - the user-data
             # equipment-slot selector (0x8004C9A0..0x8004CAD8), the inverse of the adjacent
-            # `fn_8004CAD8` clear routine; same game-root band, lib and flags as the files above.
-            Object(Matching, "fn_8004C9A0.cpp"),
+            # `userdata_util` clear routine; same game-root band, lib and flags as the files above.
+            Object(Matching, "equip_record_wear.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80054C64` - the 2D
             # shape/texture draw layer.  Evidence class 1: every `nw4r::db::Panic` assert reachable from
             # the range passes the bare source name "draw_shape.cpp" (.data 0x8058178C), referenced
@@ -1718,11 +1717,10 @@ config.libs = [
             # fade / filter / glare band (fade_set/fade_reset/get_fade_stat, GlareFilter_on,
             # filter_reset, setFilterPrio, the FIFO writers and the GX setup bodies), 59 symbols /
             # 0x262C bytes.  Same lib and flags as the game-root system files beside it (cflags_main);
-            # the name stays the map's `fn_80056F24` stem - the range carries no `__FILE__` string (its
+            # the `screen_filter` name is a GUESS - the range carries no `__FILE__` string (its
             # data refs are only the `.sdata2` float pool, the fade table and the two `.bss` blocks) and
-            # the runtime dump answers only `FUN_`/`zz_` placeholders (class 3/4 in the brief; see the
-            # file header).
-            Object(NonMatching, "fn_80056F24.cpp"),
+            # the runtime dump answers only `FUN_`/`zz_` placeholders (see the file header).
+            Object(NonMatching, "screen_filter.cpp"),
             # Flags: unit header of src/Network/network_pat_control.cpp; measurements in docs/network.md.
             Object(NonMatching, "Network/network_pat_control.cpp"),
             # Flags: unit header of src/Network/net_session_close.cpp; measurements in docs/network.md.

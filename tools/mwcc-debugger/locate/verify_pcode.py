@@ -387,7 +387,7 @@ def final_pass_name(row):
     `codegen_end_addr` (mwcc_debugger.py quits there), so the last dump is the
     greatest breakpoint RVA inside the codegen driver's own range.  For Wii/1.3
     that is 0x6ce60 `after-code-labels` - which is also what a real -O3 run of
-    `src/fn_8004C9A0.cpp` writes last (35 dumps, `backend-34-after-code-labels.txt`).
+    `src/equip_record_wear.cpp` writes last (35 dumps, `backend-34-after-code-labels.txt`).
     """
     lo = row.get("codegen_start_addr", 0)
     hi = row.get("codegen_end_addr", 0)

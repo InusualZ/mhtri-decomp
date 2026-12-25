@@ -79,7 +79,7 @@
 #include "RVLGX/GXGeometry.h"
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
 #include "nw4r/fn_805012C4.h" /* mtx34_rotate_vec3 (rule 2) */
-#include "fn_8004CAD8.h"      /* MTX34::MTX34(), mtx34_get_ptr, vec3_to_vec (rule 2) */
+#include "userdata_util.h"      /* MTX34::MTX34(), mtx34_get_ptr, vec3_to_vec (rule 2) */
 #include "draw_shape/mtx34_copy.h" /* the matrix copy (rule 2) */
 #include "g3d/g3d_draw.h" /* mtx34_set (rule 2) */
 #include "g3d/g3d_camera.h" /* sin_cos_deg (rule 2) */

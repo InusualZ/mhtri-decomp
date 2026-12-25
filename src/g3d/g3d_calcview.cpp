@@ -65,7 +65,7 @@
 #include "g3d/g3d_pointer_assert.h" /* G3D_POINTER_ASSERT (rule 1) */
 #include "mh3_pad.h"          /* VEC3(x, y, z) (rule 2) */
 #include "nw4r/fn_805012C4.h"  /* nw4r::math::MTX34Zero (rule 2) */
-#include "fn_8004CAD8.h"       /* mtx34_get_ptr, mtx34_const_ptr (rule 2) */
+#include "userdata_util.h"       /* mtx34_get_ptr, mtx34_const_ptr (rule 2) */
 #include "MTX/PSMTXCopy.h"      /* PSMTXCopy, PSMTXConcat, PSMTXConcatArray, owner MTX/mtx.c (rule 2) */
 #include "OS/DCInvalidateRange.h" /* DCInvalidateRange, DCFlushRangeNoSync, owner NAND/nand.c (rule 2) */
 #include "OS/LCEnable.h"     /* LCQueueLength, LCQueueWait, owner NAND/nand.c (rule 2) */

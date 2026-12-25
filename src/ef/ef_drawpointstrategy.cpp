@@ -38,7 +38,7 @@
 #include "ef/ef_pointer_assert.h" /* EF_VALID_PTR_ASSERT */
 #include "ef/ef_drawpointstrategy.h"
 #include "ef/ef_drawstripestrategy.h" /* ef_draw_info_view_mtx (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers (rule 2) */
+#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 
 /* `nw4r::db::Panic`, declared in its namespace so the front-end emits the map's mangling
  * (`Panic__Q24nw4r2dbFPCciPCce`). */

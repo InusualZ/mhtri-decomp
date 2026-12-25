@@ -67,14 +67,14 @@
 #include "Pl/pl_hit_sphere.h"
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the owner header (rule 2) */
+#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "stage/shell_set_func_ptr.h" /* `shell_set_func_ptr` and its slots (rule 2: the owner's header) */
 #include "ef/eft009.h" /* eft009_set_pos, eft009_spawn_at_joint (rule 2: the owner's header) */
 #include "sound/mhchar.h"
 #include "stage/stg_w.h"
 #include "enemy/fn_8012EC74.h"
 #include "enemy/fn_8012BDF4.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "g3d/anm_chr_result_scale_get.h"
 #include "g3d/g3d_resmat.h"
 #include "g3d/g3d_calcview.h"
@@ -317,7 +317,7 @@ void em007_act1_dispatch(struct _ENEMY_WORK* self);
 void em007_aim_point_get(struct _ENEMY_WORK* self, nw4r::math::VEC3* out, u16* angleOut, f32 scale);
 u32 em007_ally_wait_near_ck(struct _ENEMY_WORK* self, u8 a);                     
 
-/* Helpers of other units: `fn_8004CAD8.cpp`'s vector math, `g3d/g3d_calcworld.cpp`, `ef/eft007.cpp`,
+/* Helpers of other units: `userdata_util.cpp`'s vector math, `g3d/g3d_calcworld.cpp`, `ef/eft007.cpp`,
  * `enemy/em001_prog.cpp`, `stage/stg_w.cpp`, `camera/camera_main.cpp`, `lobby/fn_8030121C.cpp` and
  * `enemy/em_model.cpp`. */
 f32 vec3_distance(void* a, void* b);

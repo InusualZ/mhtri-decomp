@@ -49,7 +49,7 @@
 #include "enemy/enemy_control.h"
 #include "enemy/fn_80137604.h"
 #include "ef/fn_800CDB2C.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "pl.h"
 #include "Pl/pl_act.h"
 #include "Pl/Pl_master_ck.h"
@@ -99,7 +99,7 @@ EmItemRow* GetItemData(u16 id);
  * (`enemy/ENEMY_WORK.h`); this unit passes its address and reads its `pos_0x08`. */
 
 
-/* `calcVecDistXZ` (the distance between two positions) and `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3` come from `fn_8004CAD8.h`. */
+/* `calcVecDistXZ` (the distance between two positions) and `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3` come from `userdata_util.h`. */
 
 /* A point and its per-frame step, built by MWCC's `__sinit` (0x801B42DC): each vector is constructed into
  * a temporary and copied (`EmSeShift`).  size: 0x18 */

@@ -32,7 +32,7 @@
 #include "ef.h"
 #include "ef/get_move_work_adrs.h"
 #include "enemy/joint_mtx_store.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "g3d/g3d_state.h"
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
 #include "unsplit/unknown.h"

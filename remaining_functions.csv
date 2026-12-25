@@ -29,8 +29,8 @@ size_bytes,unit,function,match_percent,address
 132,quest/quest_item_slot,quest_item_slot_find,99.0909,0x803AA94C
 132,sound/mhchar,mhchar_mat_hide_set,99.8485,0x800E3164
 136,enemy/em_kind,fn_801406E0,99.7059,0x801406E0
-148,fn_8004CAD8,userdata_size_records_update,98.1081,0x8004E4D4
 148,lobby/lb_companion_ui,lb_act_best_keep,99.7297,0x803399B4
+148,userdata_util,userdata_size_records_update,98.1081,0x8004E4D4
 152,Pl/pl_act,Pl_motion_input_ck,99.3947,0x8027BC48
 152,Pl/pl_act,pl_kind_item_equip_find,99.2105,0x8027DF38
 156,Network/NetworkWiiMediator,updateServerTime,98.4615,0x804144D8
@@ -40,7 +40,7 @@ size_bytes,unit,function,match_percent,address
 164,ai/ai_npc,fn_802D66B8,99.7561,0x802D66B8
 164,lobby/lb_quest_screen,note_trade_route_draw,98.5366,0x803A7208
 164,userdata_item,userdata_equip_box_add,99.7561,0x8004C5BC
-168,fn_8004CAD8,hunter_rank_points_get,89.7619,0x8004DDD4
+168,userdata_util,hunter_rank_points_get,89.7619,0x8004DDD4
 172,MSL_C/mem,__copy_longs_rev_unaligned,99.7674,0x8045B92C
 172,enemy/fn_802F5138,em032_area_attacker_ck,94.7674,0x802F548C
 172,font/flfnt,font_str_char_count,98.8372,0x8005C9B8
@@ -75,8 +75,8 @@ size_bytes,unit,function,match_percent,address
 232,hud/cockpit_quest,quest_targets_update_a,96.5517,0x802E8BA4
 232,menu/menu_row,note_slot_cursor_step,99.8276,0x8034C1D0
 232,mh3_pad,stage_map_set,96.2069,0x80040DE8
-236,fn_8004CAD8,exportItemBoxPage,96.3898,0x8004FC80
 236,sound/fn_800D7F54,se_frame_req,99.8305,0x800D9CC8
+236,userdata_util,exportItemBoxPage,96.3898,0x8004FC80
 240,hud/cockpit_quest,quest_targets_update_b,96.6667,0x802E8C8C
 240,quest/quest_entry,quest_arena_need_get,99.0,0x803B6800
 244,enemy/em020_prog,lobby_net_leave_select,99.6721,0x80375C3C
@@ -99,8 +99,8 @@ size_bytes,unit,function,match_percent,address
 280,homebutton/tiHKBManager,hkbSetModifierState,98.7857,0x8056C4D0
 280,lobby/lb_pane_ui,fn_801EDB34,99.5714,0x801EDB34
 284,Pl/pl_act_step,pl_act_step_pitfall_arm,98.5915,0x8024F8A8
-284,fn_8004CAD8,exportEquipRecord,98.0282,0x8004FD6C
-284,fn_80056F24,fade_update,96.4789,0x80058140
+284,userdata_util,exportEquipRecord,98.0282,0x8004FD6C
+284,screen_filter,fade_update,96.4789,0x80058140
 288,lobby/lb_quest_ui,lb_kitchen_courses_roll,99.8611,0x8038F9A4
 292,quest/quest_item_slot,quest_item_pair_copy_row,99.4521,0x803AA774
 296,Network/NetworkSessionManagerPat,updatePlayerRecord__24NetworkSessionManagerPatFScPCUcPCcUl,99.9189,0x803DE238
@@ -197,9 +197,9 @@ size_bytes,unit,function,match_percent,address
 504,menu/menu_infomation,weapon_affinity_compare,99.7222,0x80316780
 508,Pl/pl_act,pl_shell_ids_set,98.3071,0x8027AC2C
 508,enemy/em015_prog,em015_rest,98.7402,0x801795FC
-512,fn_80047398,face_tex_bind,99.8047,0x800478F0
 512,lobby/fn_80212810,lb_seisan_row_flags_get,99.1016,0x80213870
 512,lobby/lb_server_sel_trans,lb_server_select_servers_draw,99.375,0x803C92A4
+512,face_tex,face_tex_bind,99.8047,0x800478F0
 516,WUD/wud,WUDiUpdateWiiFitSaveData,94.7287,0x804FB360
 516,enemy/em003_prog,em003_call_group_pick,98.9922,0x8015D288
 520,WUD/wud,WUDiSearchCallback,92.0615,0x804FF470
@@ -218,8 +218,8 @@ size_bytes,unit,function,match_percent,address
 544,enemy/em_common,em_hate_update,98.8382,0x8012B64C
 552,Network/network_socket_streams,receive__18NetworkMultipleUdpFlPUcl,97.7899,0x803CE984
 552,draw_shape,drawshape_gx_begin_setup,99.8188,0x80054580
-556,fn_8004CAD8,read_wpad_memory__FP13_vs_user_dataUc,94.2806,0x8004FA54
 556,lobby/fn_801E0ADC,lb_eqshop_goods_draw,99.9784,0x801E6198
+556,userdata_util,read_wpad_memory__FP13_vs_user_dataUc,94.2806,0x8004FA54
 560,lobby/lb_screen_step,lb_smith_detach_draw,98.5,0x803653A0
 568,ef/system_core,memory_layout_init,98.3099,0x800CF3E4
 568,enemy/em_model,em_pop_obj_callback_bind,90.6338,0x803BCD38
@@ -231,9 +231,9 @@ size_bytes,unit,function,match_percent,address
 584,lobby/fn_801E7530,lb_daily_menu_roll,97.8767,0x801E9640
 588,DWCi/natneg,DWCi_natNegOnConnect,99.8639,0x80513C30
 588,lobby/fn_801E7530,lb_goods_slots_draw,99.8639,0x801E80FC
-592,fn_8004CAD8,lobby_friend_list_sort,99.0203,0x8004ED4C
 592,homebutton/hbm_text_panel,hbmPanelSetWordWrap,99.527,0x8054F18C
 592,menu/menu_combo,menu_equip_panel_draw,97.2230,0x8031B080
+592,userdata_util,lobby_friend_list_sort,99.0203,0x8004ED4C
 596,enemy/em_act_step,em_act_face_away,97.6711,0x8032C9D8
 600,menu/menu_item,menu_slot_panel_draw,98.6667,0x802A26F4
 600,stage/stg_w,stage_area_load,96.9867,0x802AE5C0
@@ -391,7 +391,7 @@ size_bytes,unit,function,match_percent,address
 1044,menu/menu_placeinfo,lb_city_select_draw,97.8736,0x80439EF8
 1056,enemy/em_model,em_pop_rec_step,98.7879,0x803BB920
 1072,Pl/pl_hit,hit_registry_update,99.7948,0x8029A358
-1076,fn_8004CAD8,write_wpad_memory__FUcUc,86.3234,0x8004F620
+1076,userdata_util,write_wpad_memory__FUcUc,86.3234,0x8004F620
 1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6014,0x8050F3C0
 1144,menu/multi_result,lobby_flow_boot_step,88.493,0x803A168C
 1148,g3d/g3d_scnmdlsmpl,SetAnmObj__Q34nw4r3g3d12ScnMdlSimpleFPQ34nw4r3g3d6AnmObjQ44nw4r3g3d12ScnMdlSimple10AnmObjType,92.2753,0x80080064
@@ -404,7 +404,7 @@ size_bytes,unit,function,match_percent,address
 1296,quest/quest_entry,quest_monsters_spawn,98.7654,0x803AE424
 1300,DWCi/natneg,DWCi_natNegTickSocket,99.9569,0x80513690
 1304,homebutton/hbm_kb_event,enter__16HkbKbStateClosedFv,97.2577,0x805638D4
-1312,fn_80056F24,glare_filter_capture,98.6585,0x800572F0
+1312,screen_filter,glare_filter_capture,98.6585,0x800572F0
 1328,WUD/wud,WUDiLoadWiiFitSaveData,98.9096,0x804FC290
 1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,99.8795,0x8054D0AC
 1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.5804,0x80471E50
@@ -451,7 +451,8 @@ size_bytes,unit,function,match_percent,address
 2520,Network/NetworkWiiMediator,filterReflectText,96.9841,0x804155D4
 2520,g3d/g3d_calcview,g3d_calc_view_lc,98.9603,0x80071198
 2524,WPAD/wpad,wpadSamplingFiber,99.0824,0x804EC650
-2552,fn_80047398,face_draw,99.8511,0x80047D6C
+2532,DWCi/dwc_nonport,DWCi_Np_CPUCopyFast,91.2717,0x80507C40
+2552,face_tex,face_draw,99.8511,0x80047D6C
 2572,ef/ef_animcurve,ef_anim_curve_rotate,99.8445,0x800A02F8
 2588,light/light,light_update,96.6198,0x802C10BC
 2624,Pl/pl_act_step,pl_item_use_act_pick,99.7256,0x80261770

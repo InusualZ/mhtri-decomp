@@ -11,7 +11,7 @@
  */
 
 #include "types.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "gx/fn_8009AA78.h"
 #include "g3d/g3d_state.h"
 

@@ -54,7 +54,7 @@
 #include "enemy/fn_8012EC74.h" /* get_em_scale / em_get_mot_no (rule 2) */
 #include "camera/camera.h" /* get_camera_pos (rule 2) */
 #include "lobby/lb_server_sel_trans.h" /* event_demo_ck (rule 2) */
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "g3d/g3d_calcworld.h"
 #include "unsplit/unknown.h"
 #include "unsplit/enemy.h"

@@ -35,7 +35,7 @@
 #pragma fp_contract off
 #pragma pool_data off
 #include "types.h"
-#include "fn_8004CAD8/mtx.h" /* the owner header (rule 2) */
+#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 
 #include "nw4r/math.h"
@@ -54,7 +54,7 @@
 #include "sound/fn_800DD1F0.h"
 #include "menu/menu_message.h"
 #include "pl.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "Pl/fn_8028F66C.h"
 #include "g3d/g3d_calcworld.h"
 #include "enemy/fn_8012BDF4.h"

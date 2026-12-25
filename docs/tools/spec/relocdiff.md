@@ -88,7 +88,7 @@ Inputs -> outputs: obj/ + src/ objects -> tables, exit.
   the 122, 76 aligned away, each with the same values in the same order on both sides (`lobby/lb_equip_page` 17,
   `enemy/em018_prog` 23, `ef/eft018` 11, `ef/eft053` 7, `fn_80059550` 6, `enemy/fn_802F5138` 3,
   `Pl/pl_act_step` 2 of 10, `enemy/fn_80138074` 2, `MSL/e_pow`, `SC/SCSystemConfig`, `enemy/em_common`,
-  `fn_80047398`, `lobby/lb_pane_ui` 1 each), and 46 stayed, the four `[bytes equal]` rows among them
+  `face_tex`, `lobby/lb_pane_ui` 1 each), and 46 stayed, the four `[bytes equal]` rows among them
   (`pl_act_weapon_swing` and `eft033_move_joint` are rotations in unshifted code). The 13 new rows are shifted or
   one-sided values offset pairing cannot pair (`em022_act6_wander` loads the same 32.0-for-3.0 as `em022_act6_rush`;
   `eft_em_tint_model_create` and `eft023_fx` the signed for the unsigned int-to-float magic; `RSO/runtime` never loads

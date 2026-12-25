@@ -60,13 +60,13 @@
 #include "gx.h"
 #include "RVLGX/GXAttr.h"
 #include "quest/quest_types.h"             /* Q_UserData, the save block */
-#include "get_userdata.h"                  /* get_userdata (fn_8004CAD8.cpp) */
-#include "fn_8004CAD8.h"                   /* the save-block helpers fn_8004CAD8.cpp owns */
-#include "my_set_clear.h"                  /* my_set_clear (fn_8004CAD8.cpp) */
-#include "gun_set_clear.h"                 /* gun_set_clear (fn_8004CAD8.cpp) */
-#include "equip_record_wear.h"             /* equip_record_wear (fn_8004CAD8.cpp) */
-#include "userdata_item_seen_set.h"        /* userdata_item_seen_set (fn_8004CAD8.cpp) */
-#include "gallery_open.h"                  /* gallery_open (fn_8004CAD8.cpp) */
+#include "get_userdata.h"                  /* get_userdata (userdata_util.cpp) */
+#include "userdata_util.h"                   /* the save-block helpers userdata_util.cpp owns */
+#include "my_set_clear.h"                  /* my_set_clear (userdata_util.cpp) */
+#include "gun_set_clear.h"                 /* gun_set_clear (userdata_util.cpp) */
+#include "equip_record_wear.h"             /* equip_record_wear (userdata_util.cpp) */
+#include "userdata_item_seen_set.h"        /* userdata_item_seen_set (userdata_util.cpp) */
+#include "gallery_open.h"                  /* gallery_open (userdata_util.cpp) */
 #include "mh3_pad/system_w.h"              /* system_w (mh3_pad.cpp) */
 #include "Pl/plw.h"                        /* _PLW, _EQUIP */
 #include "Pl/Get_equip_rare.h"             /* Get_pl_type (Pl/pl_act.cpp) */
@@ -109,14 +109,14 @@
 #include "camera/camera_lobby_viewport_fit.h"
 #include "camera/camera_lobby_viewport_copy.h"
 #include "nw_res_view_mtx_apply.h"         /* nw_res_view_mtx_apply (nw_resource.cpp) */
-#include "face_buf_tbl.h"                  /* face_buf_tbl (fn_80047398.cpp) */
+#include "face_buf_tbl.h"                  /* face_buf_tbl (face_tex.cpp) */
 #include "face_spr.h"                       /* FaceSpr, FaceSprBuf */
-#include "face_draw.h"                     /* face_draw (fn_80047398.cpp) */
-#include "frame_draw_end_hook.h"           /* frame_draw_end_hook (fn_80047398.cpp) */
-#include "fade_draw_upper.h"               /* fade_draw_upper (fn_80056F24.cpp) */
-#include "fade_draw_lower.h"               /* fade_draw_lower (fn_80056F24.cpp) */
-#include "screen_tex_draw.h"               /* screen_tex_draw (fn_80056F24.cpp) */
-#include "layout_overlay_draw.h"           /* layout_overlay_draw (fn_80056F24.cpp) */
+#include "face_draw.h"                     /* face_draw (face_tex.cpp) */
+#include "frame_draw_end_hook.h"           /* frame_draw_end_hook (face_tex.cpp) */
+#include "fade_draw_upper.h"               /* fade_draw_upper (screen_filter.cpp) */
+#include "fade_draw_lower.h"               /* fade_draw_lower (screen_filter.cpp) */
+#include "screen_tex_draw.h"               /* screen_tex_draw (screen_filter.cpp) */
+#include "layout_overlay_draw.h"           /* layout_overlay_draw (screen_filter.cpp) */
 #include "spr2tf.h"                        /* fltSpr2TF */
 
 /* --- the unit's own types ------------------------------------------------------------------------------- */

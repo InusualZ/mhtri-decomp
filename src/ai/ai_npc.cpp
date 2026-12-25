@@ -118,8 +118,8 @@
 /* Owner headers (rule 2): every symbol a registered unit defines is declared in that unit's header,
  * never here.  `unsplit/unknown.h` carries the module-ambiguous ones. */
 #include "ef/fn_800CDB2C.h"
-#include "fn_80047398.h"
-#include "fn_8004CAD8.h"
+#include "face_tex.h"
+#include "userdata_util.h"
 #include "g3d/g3d_anmscn.h"
 #include "lobby/lb_npc.h"
 #include "mh3_pad.h"
@@ -144,7 +144,7 @@ extern "C" void ai_npc_wait_arm_alt(LightArm* self);
 #include "pl.h"                /* `_PLW` - the record's +0x650/+0x652 the motion switch reads */
 #include "Pl/fn_8027D684.h"    /* `fn_8027D76C` (rule 2: the owner's header) */
 #include "Pl/fn_8028F66C.h"    /* `VEC3::operator=`, `__ct__8LandDataFv`, `pl_ground_check_all_layers` */
-#include "fn_8004CAD8.h"       /* `rotVecY`, `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3`, `__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3` */
+#include "userdata_util.h"       /* `rotVecY`, `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3`, `__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3` */
 #include "sound/fn_800D7F54.h" /* `fn_800DCC24` */
 #include "ai/ainpc.h"
 #include "stage/shell_set_func_ptr.h" /* `shell_set_func_ptr` and its `set_target`/`request` slots (rule 2) */
@@ -386,7 +386,7 @@ u16 ai_get_motion_no(struct _AINPC_W* self);
 #include "Pl/pl_area_buff_apply.h"
 #include "enemy/em_model.h"                /* em_roster_area_use_take, em_weight_table_pick (rule 2) */
 #include "stage/stage_climate_kind_get.h"
-#include "fn_8004CAD8/mtx.h"                /* MTX34::MTX34() (rule 2) */
+#include "userdata_util/mtx.h"                /* MTX34::MTX34() (rule 2) */
 #include "ef/eft013_npc_motion_spawn.h"
 #include "ef/eft_npc_aura_create.h"
 #include "sound/se_npc_faint_play.h"

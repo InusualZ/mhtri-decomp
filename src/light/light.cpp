@@ -92,7 +92,7 @@
 #include "nw_resource.h"
 #include "screen_split_ck.h"
 #include "color_rgba_copy.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "mh3_pad.h"
 #include "Runtime.PPCEABI.H/memset.h"
 

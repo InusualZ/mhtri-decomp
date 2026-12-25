@@ -53,7 +53,7 @@
 #include "sys_mem.h"
 #include "unsplit/ef.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8.h" /* vec3_length_sq, abs_f32 (rule 2) */
+#include "userdata_util.h" /* vec3_length_sq, abs_f32 (rule 2) */
 #include "nw4r/mtx34_mult_vec3.h" /* mtx34_mult_vec3 (rule 2) */
 #include "g3d/mtx34_inverse.h" /* mtx34_inverse (rule 2) */
 #include "ef/ef_creationqueue.h" /* the creation-queue Add paths (rule 2) */

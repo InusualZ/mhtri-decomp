@@ -1,4 +1,4 @@
-/* draw_rect_set.h - leaf header (docs/plan.md 6.5 rule 2): `fn_8004CAD8.cpp`'s rectangle setter, for `menu/movie.cpp`.  GUESS name (the registry carries it); `DrawRect` is in `fn_8004CAD8.h`. */
+/* draw_rect_set.h - leaf header (docs/plan.md 6.5 rule 2): `userdata_util.cpp`'s rectangle setter, for `menu/movie.cpp`.  GUESS name (the registry carries it); `DrawRect` is in `userdata_util.h`. */
 #ifndef MHTRI_DRAW_RECT_SET_H
 #define MHTRI_DRAW_RECT_SET_H
 

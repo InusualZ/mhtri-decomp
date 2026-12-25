@@ -45,7 +45,7 @@
 #include "ef/effect.h"
 #include "ef/eft001.h"
 #include "ef/eft004.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "g3d/g3d_calcworld.h"
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMatTevColor (rule 2) */
 #include "nw4r/g3d/scnmdl.h"
@@ -180,7 +180,7 @@ void fn_801198F8(MHchar* chr, u8 index);
 /* 0x80041E40 is owned by `src/mh3_pad.cpp`; its header cannot be included here (`ef.h`
  * spells `VEC3::VEC3()`/`VEC3(x, y, z)` differently from `mh3_pad.h`, MWCC (10197)), so this
  * copy stays - normalised to the owner's body (`void*` return).  `vec3_normalize_into`/`__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3` now
- * come from their owner's header, `fn_8004CAD8.h` (included above, rule 2). */
+ * come from their owner's header, `userdata_util.h` (included above, rule 2). */
 void vec3_scale_in_place(nw4r::math::VEC3* v, f32 angle);
 void mtx34_copy(nw4r::math::MTX34* out, nw4r::math::MTX34* in);
 /* eft_res_model_get comes from the owner's header `ef/eft_res.h` (rule 2): this unit's local

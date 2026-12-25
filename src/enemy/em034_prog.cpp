@@ -79,8 +79,8 @@
 #define ran_suu ran_suu_hidden_fn_800CDB2C_h
 #include "ef/fn_800CDB2C.h"
 #undef ran_suu
-#define calcVecDistXZ calcVecDistXZ_hidden_fn_8004CAD8_h
-#include "fn_8004CAD8.h"
+#define calcVecDistXZ calcVecDistXZ_hidden_userdata_util_h
+#include "userdata_util.h"
 #undef calcVecDistXZ
 #include "pl.h"
 #include "Pl/pl_act.h"

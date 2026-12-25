@@ -83,9 +83,9 @@ struct VEC3 : public _VEC3 {
         return *this;
     }
     VEC3& operator+=(const VEC3& rhs);    /* 0x80073F68, g3d/g3d_calcworld.cpp */
-    VEC3 operator+(const VEC3& rhs) const;  /* 0x80051378, fn_8004CAD8.cpp */
-    VEC3 operator-(const VEC3& rhs) const;  /* 0x80050CA0, fn_8004CAD8.cpp */
-    VEC3 operator*(f32 f) const;            /* 0x80051EE0, fn_8004CAD8.cpp */
+    VEC3 operator+(const VEC3& rhs) const;  /* 0x80051378, userdata_util.cpp */
+    VEC3 operator-(const VEC3& rhs) const;  /* 0x80050CA0, userdata_util.cpp */
+    VEC3 operator*(f32 f) const;            /* 0x80051EE0, userdata_util.cpp */
     VEC3 operator/(f32 f) const;            /* 0x800AD9C0, ef/ef_particlemanager.cpp */
     VEC3 operator-() const;                 /* 0x80077DBC, g3d/g3d_draw.cpp */
 };
@@ -113,7 +113,7 @@ struct MTX34 : public _MTX34 {
 struct MTX33 {
     /* +0x00 */ f32 m[3][3];
 
-    MTX33(); /* 0x800516F0, fn_8004CAD8.cpp */
+    MTX33(); /* 0x800516F0, userdata_util.cpp */
 };
 
 /* A 4x4 row-major float matrix. size: 0x40 */

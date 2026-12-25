@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `fn_8004CAD8.cpp`'s `userdata_arena_row_get`, the one declaration `menu/menu_sysmsg.cpp` needs.
+/* Leaf header (docs/plan.md 6.5 rule 2): `userdata_util.cpp`'s `userdata_arena_row_get`, the one declaration `menu/menu_sysmsg.cpp` needs.
  * GUESS name, from the body (listed on the NAMES line of menu/menu_sysmsg.cpp). */
 #ifndef MHTRI_USERDATA_ARENA_ROW_GET_H
 #define MHTRI_USERDATA_ARENA_ROW_GET_H

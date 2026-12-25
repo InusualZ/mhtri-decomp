@@ -59,7 +59,7 @@
 #include "unsplit/sound.h" /* prim_rec_capacity (rule 2: the band) */
 #include "sound/fn_800E46E8.h"
 #include "mh3_pad.h"
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
+#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/nw_res_manager.h"
 #include "ef/system_lobby_flag_get.h"
 #include "g3d/g3d_state.h" /* g3d_state_invalidate (rule 2) */

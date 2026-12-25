@@ -71,7 +71,7 @@
 #include "ef/eft_res.h"
 #include "unsplit/unknown.h"
 #include "unsplit/ef.h"
-#include "fn_8004CAD8.h" /* the vector/geometry helpers the range calls */
+#include "userdata_util.h" /* the vector/geometry helpers the range calls */
 #include "Network/network_pat_control.h" /* isReadyCountOne */
 #include "camera/camera.h" /* get_camera_pos / get_camera_direction / camera_underwater_ck */
 #include "ef/fn_800CDB2C.h" /* my_player_no */

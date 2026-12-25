@@ -19,7 +19,7 @@
 #include "unsplit/ef.h"
 #include "sound/fn_800D7F54.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
+#include "userdata_util/mtx.h" /* the matrix helpers */
 
 namespace nw4r {
 

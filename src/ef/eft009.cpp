@@ -31,7 +31,7 @@
 #include "ef/fn_80105314.h"
 #include "unsplit/ef.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
+#include "userdata_util/mtx.h" /* the matrix helpers */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 
 /* ---------------------------------------------------------------------------------------------------

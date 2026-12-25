@@ -269,7 +269,7 @@ extern void fn_8009C6F0(Vec* out, f32 angle);                       /* sin/cos o
 extern void ef_vec_sin_cos(Vec* out, f32 angle);                    /* the same, under the owner's name */
 extern void ef_sin_cos(f32* out_a, f32* out_b, f32 angle);         /* sin/cos of angle */
 extern f32 ef_random_float(u32* progress);                              /* pseudo-random 0..1 */
-/* 0x80050BC0 is `src/fn_8004CAD8.cpp`'s, declared in `fn_8004CAD8.h`: it takes one float (its body reads only f1
+/* 0x80050BC0 is `src/userdata_util.cpp`'s, declared in `userdata_util.h`: it takes one float (its body reads only f1
  * and returns `x * FrSqrt(x)`); the second float the callers materialise is the hoisted `1.0f - t` their `else`
  * branch reuses (`ef_disc.cpp` 0x800CCA7C `fsubs f2, f30, f1`, 0x800CCA98 `fsubs f0, f30, f1`). */
 extern f32 ef_fabsf(f32 a);                                         /* fabsf */

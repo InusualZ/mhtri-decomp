@@ -46,7 +46,7 @@
 #include "menu/menu_item_page.h"
 #include "menu/menu_note.h"
 #include "menu/menu_item.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "ef/eft_slot.h"
 #include "ef/fn_800CDB2C.h"
 #include "sound/fn_800D7F54.h"

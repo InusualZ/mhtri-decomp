@@ -49,7 +49,7 @@
 #include "Pl/Pl_master_ck.h"
 #include "Pl/fn_802693C4.h"
 #include "Pl/pl_motion.h"
-#include "fn_8004CAD8.h" /* rotVecY (rule 2) */
+#include "userdata_util.h" /* rotVecY (rule 2) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
 #include "ef/eft004.h" /* eft004_set_pl2 (rule 2) */
 #include "Pl/fn_80288CEC.h" /* `PlBox` and `_PL_ROOT`, shared with `Pl/pl_hit_sphere.cpp` and `Pl/pl_coll.cpp` (rule 1) */
@@ -58,7 +58,7 @@
 #include "ef/eft029_fx.h" /* eft029_set_scale (rule 2) */
 #include "ef/fn_800CDB2C.h"
 #include "enemy/em_pop.h" /* quest_flag_8_ck, quest_flag_80_ck (the owner's header, rule 2) */
-#include "fn_80047398.h" /* `arena_userdata_apply` (rule 2) */
+#include "face_tex.h" /* `arena_userdata_apply` (rule 2) */
 #include "quest/arenatask.h" /* `arena_user_data_buf` (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "Network/network_pat_control.h" /* the owner's header (rule 2) */
@@ -95,7 +95,7 @@
 #include "menu/movie.h"
 #include "menu/get_pop_dat_ptr.h"
 #include "mh3_pad/Psw.h"
-#include "fn_80047398.h"
+#include "face_tex.h"
 #include "ai/ainpc_init.h"
 #include "enemy/fn_8013F764.h"
 #include "draw_shape_state_clear.h"
@@ -169,7 +169,7 @@
 #include "stage_map_set.h"
 #include "lobby/lb_quest_screen.h"
 #include "Pl/pl_act_step.h"
-#include "fn_80056F24.h"
+#include "screen_filter.h"
 #include "lobby/lb_sub0a_send.h"
 #include "main.h" /* get_ScreenSize (rule 2) */
 #include "font/flfnt.h"

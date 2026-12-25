@@ -46,7 +46,7 @@
 #include "ef/fn_800CDB2C.h"
 #include "MSL_C/string.h"
 #include "Runtime.PPCEABI.H/memset.h"
-#include "fn_80047398/lobby_world_block.h"
+#include "face_tex/lobby_world_block.h"
 #include "quest/quest_types.h"
 #include "quest/quest_entry.h"
 #include "quest/quest_item_slot.h"

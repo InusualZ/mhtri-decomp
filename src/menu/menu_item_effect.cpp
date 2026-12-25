@@ -21,7 +21,7 @@
 
 #include "types.h"
 #include "nw4r/math.h"
-#include "fn_8004CAD8/mtx.h"
+#include "userdata_util/mtx.h"
 #include "mh3_pad.h"
 #include "ef.h"
 #include "pl.h"
@@ -32,7 +32,7 @@
 #include "enemy/fn_8012EC74.h"        /* get_em_chg_scale, get_joint_wmat_em */
 #include "enemy/fn_801251D0.h"        /* get_enemy_data */
 #include "enemy/em_flag_0x8AD_ck.h"
-#include "fn_8004CAD8.h"              /* setVector3, rotVecY, calcVecAng2, __pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3, vec3_dist_sq, getKeyData, ... */
+#include "userdata_util.h"              /* setVector3, rotVecY, calcVecAng2, __pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3, vec3_dist_sq, getKeyData, ... */
 #include "ef/eft_res.h"
 #include "ef/effect.h"                /* eft_state_flags_set */
 #include "ef/fn_800CDB2C.h"           /* ran_suu */

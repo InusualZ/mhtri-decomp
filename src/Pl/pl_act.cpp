@@ -298,7 +298,7 @@
 #include "camera/camera_main.h"   /* get_camera_rot_x / get_camera_rot_y / camera_tilt_state_get (rule 2) */
 #include "menu/get_pop_dat_ptr.h" /* option_cfg_eq_ck (rule 2) */
 #include "ef/get_move_work_adrs.h"
-#include "fn_8004CAD8.h"          /* calcVecAngX / rotVecX / rotVecY / MTX34::MTX34() (rule 2) */
+#include "userdata_util.h"          /* calcVecAngX / rotVecX / rotVecY / MTX34::MTX34() (rule 2) */
 #include "mh3_pad.h"              /* the owner header (rule 2) */
 #include "ef/fn_800CDB2C.h"       /* my_player_no (rule 2) */
 #include "Pl/equip_variant_get.h"
@@ -6172,7 +6172,7 @@ extern "C" void pl_guard_break_apply(struct _PLW* plw)
 #include "ef/fn_800CDB2C.h"   /* my_player_no (rule 2: the owner is `ef/system_core.cpp`) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "Pl/pl_coll.h" /* the owner of the `.bss` move-work table `pl_move_work` (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
+#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "quest/quest_item_slot.h" /* quest_item_work_notify (rule 2: its owner) */
 #include "ef/fn_80114E34.h" /* ef_inst_spawn (rule 2: its owner) */
 

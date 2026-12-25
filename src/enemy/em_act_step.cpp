@@ -45,7 +45,7 @@
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "nw4r/math.h"
 #include "ef.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/ENEMY_MINI_WORK.h"
 #include "enemy/em_act_step.h"

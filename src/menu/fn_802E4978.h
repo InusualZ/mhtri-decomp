@@ -217,14 +217,14 @@ u32 pad_hold_ck(void*);                /* 0x80046F0C mh3_pad.cpp */
 s32 ainpc_work_get(void);                  /* 0x802D27E0 ai/ai_npc.cpp */
 s32 sprite_anim_last_frame(u16);                   /* 0x802E0B54 hud/layout.cpp */
 u32 color_lerp(u32, u32, u8, f32, f32);/* 0x802E270C hud/layout.cpp */
-/* 0x80050BC0 - `fn_8004CAD8.h` settles ONE float argument (from the callee's own body), and
+/* 0x80050BC0 - `userdata_util.h` settles ONE float argument (from the callee's own body), and
  * that is the honest declaration; it cannot be used here yet: this unit's call site reproduces the
  * target's register allocation only with the 3-argument view, measured on `cockpit_pointer_target_set` at 95.675674
  * against 95.47298 for the one-argument form (`sqrt_f32((f32)(sq + dy * dy))`, and the same with
  * `(f32)(dx * dx + dy * dy)`).  Both measurements are in the outbox. */
 f32 sqrt_f32(s32, s32, f32);
-void drawshape_set_corner_colors(u32, s32, s32, u32);   /* 0x80053960 fn_8004CAD8.cpp */
-void drawshape_set_offset_ivec2(s16*);                  /* 0x80054178 fn_8004CAD8.cpp */
+void drawshape_set_corner_colors(u32, s32, s32, u32);   /* 0x80053960 userdata_util.cpp */
+void drawshape_set_offset_ivec2(s16*);                  /* 0x80054178 userdata_util.cpp */
 void quest_gauge_update(void*, u8);            /* 0x802E796C hud/cockpit_quest.cpp */
 void quest_gauge_draw(void);                 /* 0x802E7FA0 hud/cockpit_quest.cpp */
 void quest_targets_update_b(void*);                /* 0x802E8C8C hud/cockpit_quest.cpp */

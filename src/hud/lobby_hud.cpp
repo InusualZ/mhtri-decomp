@@ -25,7 +25,7 @@
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "ai/fn_802D44F4.h" /* ai_slots_clear (rule 2: its owner) */
 #include "lobby/lb_npc.h" /* lb_party_state_reset (rule 2: its owner) */
-#include "fn_8004CAD8.h" /* calcVecAngXY / MTX34::MTX34() / vec3_scale_in_place / userdata_flag_ck (rule 2: its owner) */
+#include "userdata_util.h" /* calcVecAngXY / MTX34::MTX34() / vec3_scale_in_place / userdata_flag_ck (rule 2: its owner) */
 #include "Network/network_pat_control.h" /* net_ctrl_wk */
 #include "Network/net_session_close.h" /* requestSessionJoin / getSessionJoinResult / the profile checks */
 #include "camera/camera.h" /* camera_talk_lock_set */

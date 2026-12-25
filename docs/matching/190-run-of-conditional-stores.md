@@ -20,7 +20,7 @@ per-store `lis`/`addi` constants, an extra saved register and a function 20 byte
 **How to work it.** Write the run as a 2- or 3-trip loop over the slot index (`for (i = 0; i < 2; i++) { if
 (w.tex[i] == NULL) w.tex[i] = addr; addr += 0x80C0; }`), leaving the stores that differ (an unconditional one) outside.
 
-**Result.** `fn_80047398` / `face_work_init` (0x170): 90.92 % (388 B) -> 100 % (368 B).
+**Result.** `face_tex` / `face_work_init` (0x170): 90.92 % (388 B) -> 100 % (368 B).
 
 **Example.**
 

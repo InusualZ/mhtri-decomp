@@ -1,4 +1,4 @@
-/* rotMatrixXYZ.h - leaf header: `rotMatrixXYZ` (0x80050620), owned by `fn_8004CAD8.cpp` (the nw4r math band at the
+/* rotMatrixXYZ.h - leaf header: `rotMatrixXYZ` (0x80050620), owned by `userdata_util.cpp` (the nw4r math band at the
  * root of src/). C linkage: the map carries the plain name. */
 #ifndef MHTRI_ROTMATRIXXYZ_H
 #define MHTRI_ROTMATRIXXYZ_H

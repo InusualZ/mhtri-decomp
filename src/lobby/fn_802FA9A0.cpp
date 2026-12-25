@@ -55,7 +55,7 @@
  */
 #include "types.h"
 #include "lobby/fn_802FA9A0.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "ef/fn_800CDB2C.h"
 #include "ef/eft_res.h"
 #include "enemy/fn_8012EC74.h"

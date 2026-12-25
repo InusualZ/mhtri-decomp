@@ -1,4 +1,4 @@
-/* `userdata_equip_mask_get`, defined by `fn_8004CAD8.cpp` (leaf header, rule 2). */
+/* `userdata_equip_mask_get`, defined by `userdata_util.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_USERDATA_EQUIP_MASK_GET_H
 #define MHTRI_USERDATA_EQUIP_MASK_GET_H
 

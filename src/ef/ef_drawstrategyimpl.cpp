@@ -46,7 +46,7 @@
  *    The four scale/offset reads take their measured best order (99.50 -> 99.53); a function-level `min_lod` does not move the
  *    constant (-41.7 B).
  *  - `SetupGPColor` (100 %) and the two `GXColor` copies of the TEV colour caches call the unmapped
- *    `color_rgba_copy` (fn_80047398.h); retail calls `__as__8_GXColorFRC8_GXColor` (0x8004C4F0) there as in
+ *    `color_rgba_copy` (face_tex.h); retail calls `__as__8_GXColorFRC8_GXColor` (0x8004C4F0) there as in
  *    `ef_draw_info_get_fog`, but the call needs function-wide `dont_inline on`, which un-inlines `IsValidPointer`/
  *    `MulColorComponent` (measured 71.98 %; the plain assignment inlines the copy, 94.14 %).
  *   flipcheck: `.ctors` and `.data` claimed, not emitted (the strings are declared by their map names).
@@ -95,8 +95,8 @@
 #include "g3d/g3d_calcview.h"            /* mtx34_concat (rule 2) */
 #include "g3d/g3d_state.h"               /* mtx34_inverse (rule 2) */
 #include "nw4r/fn_805012C4.h"            /* mtx34_rotate_vec3 (rule 2) */
-#include "fn_8004CAD8.h"                 /* MTX34::MTX34(), mtx34_identity, mtx34_get_ptr (rule 2) */
-#include "fn_80047398.h"                 /* color_rgba_copy (rule 2) */
+#include "userdata_util.h"                 /* MTX34::MTX34(), mtx34_identity, mtx34_get_ptr (rule 2) */
+#include "face_tex.h"                 /* color_rgba_copy (rule 2) */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
 #include "ef/ef_particle_get_color.h"   /* the particle colour getters (rule 2) */
 #include "ef/ef_pm_modulate_color.h"    /* the manager colour helpers (rule 2) */

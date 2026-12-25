@@ -1,11 +1,11 @@
 /*
  * Leaf header (docs/plan.md 6.5 rule 2): `userdata_gunner_ck` (0x8004AEC0), defined by
- * `src/fn_80047398.cpp`'s range.  `fn_80047398.h` includes this one, so there is one declaration; it is
+ * `src/face_tex.cpp`'s range.  `face_tex.h` includes this one, so there is one declaration; it is
  * separate so a lobby unit can call it without the rest of that header, whose `item_pair_copy` and
  * `fn_8004A*` views clash with the lobby band's.
  */
-#ifndef MHTRI_FN_80047398_USERDATA_GUNNER_CK_H
-#define MHTRI_FN_80047398_USERDATA_GUNNER_CK_H
+#ifndef MHTRI_FACE_TEX_USERDATA_GUNNER_CK_H
+#define MHTRI_FACE_TEX_USERDATA_GUNNER_CK_H
 
 #include "types.h"
 
@@ -23,4 +23,4 @@ u32 userdata_gunner_ck(void* userdata);
 }
 #endif
 
-#endif /* MHTRI_FN_80047398_USERDATA_GUNNER_CK_H */
+#endif /* MHTRI_FACE_TEX_USERDATA_GUNNER_CK_H */

@@ -1,4 +1,4 @@
-/* `uv_pair_copy`, defined by `src/fn_8004CAD8.cpp` (leaf header, rule 2). */
+/* `uv_pair_copy`, defined by `src/userdata_util.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_UV_PAIR_COPY_H
 #define MHTRI_UV_PAIR_COPY_H
 

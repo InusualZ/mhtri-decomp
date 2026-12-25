@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `hermite_interp`, which `fn_8004CAD8.cpp` owns.  C linkage. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `hermite_interp`, which `userdata_util.cpp` owns.  C linkage. */
 #ifndef MHTRI_HERMITE_INTERP_H
 #define MHTRI_HERMITE_INTERP_H
 

@@ -217,7 +217,7 @@ u16 cockpit_flash_anim_ids[] = { 0x0BCF, 0x0BD0, 0x0BD1, 0x0BD3, 0x0BD4, 0xFFFF 
 #include "menu/note_slot_cursor_step.h" /* note_slot_cursor_step, note_slot_draw_row (rule 2) */
 #include "menu/item_page_draw_option_frame.h" /* item_page_draw_option_frame (rule 2) */
 #include "ai/fn_802D44F4.h"           /* ainpc_entry_update_all, ainpc_entry_draw_all (rule 2) */
-#include "fn_80047398.h"              /* subTransSetPrio (rule 2) */
+#include "face_tex.h"              /* subTransSetPrio (rule 2) */
 #include "hud/draw_spin_icon.h"       /* draw_spin_icon (rule 2) */
 #include "userdata_progress_flag_ck.h" /* userdata_progress_flag_ck (rule 2) */
 #include "menu/menu_item.h"           /* GetItemData, ItemDataRecord (rule 2) */

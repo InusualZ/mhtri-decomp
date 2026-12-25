@@ -64,7 +64,7 @@
 #include "g3d/g3d_cpu.h"
 #include "g3d/g3d_calcview.h"
 #include "g3d/g3d_draw1mat1shp.h" /* GDWriteXFCmd / g3d_gd_set_chan_mat_color / FPow (rule 2) */
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "RVLGX/GXPixel.h"
 #include "RVLGX/GXTev.h"
 #include "RVLGX/GXTexture.h"

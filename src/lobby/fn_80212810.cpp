@@ -101,7 +101,7 @@
 #include "lobby/LbPutAnaPageArrow.h"
 #include "lobby/lb_frame_draw_at.h"
 #include "lobby/lb_font_print.h"
-#include "fn_80047398/lobby_world_block.h"
+#include "face_tex/lobby_world_block.h"
 #include "quest/quest_types.h"
 #include "menu/menu_item.h"
 #include "menu/menu_row.h"
@@ -140,7 +140,7 @@
 #include "userdata_item/item_slots_room_get.h"
 #include "userdata_equip_flag_ck.h"
 #include "userdata_progress_flag_ck.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "ef/eft052_page_put.h"
 
 /* This unit's views of the Pl equipment rows, for the bytes `Pl/fn_8027D684.h` leaves as padding.

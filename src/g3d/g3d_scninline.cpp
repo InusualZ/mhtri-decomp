@@ -35,7 +35,7 @@
 #include "sys_mem.h" /* operator delete (rule 9: call through the owner) */
 #include "nw4r/g3d/scnmdl.h" /* nw4r::g3d::ScnMdl::CopiedMatAccess - the owner of the two mangled members (rule 1/9) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers (rule 2) */
+#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "g3d/g3d_xsi.h" /* g3d_calc_tex_mtx_xsi (rule 2) */
 #include "g3d/g3d_obj.h" /* nw4r::g3d::G3dObj (rule 2) */
 #include "MEM/MEMAllocFromAllocator.h" /* MEMFreeToAllocator (rule 2) */

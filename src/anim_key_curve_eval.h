@@ -1,4 +1,4 @@
-/* anim_key_curve_eval.h - leaf header (docs/plan.md 6.5 rule 2): the declaration of `anim_key_curve_eval` (0x80052370), which `fn_8004CAD8.cpp` owns;
+/* anim_key_curve_eval.h - leaf header (docs/plan.md 6.5 rule 2): the declaration of `anim_key_curve_eval` (0x80052370), which `userdata_util.cpp` owns;
  * it the animation key-frame reader. */
 #ifndef MHTRI_ANIM_KEY_CURVE_EVAL_H
 #define MHTRI_ANIM_KEY_CURVE_EVAL_H

@@ -35,7 +35,7 @@
 #include "g3d/g3d_resmat.h"
 #include "g3d/g3d_rescommon.h"
 #include "g3d/g3d_resshp.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "g3d/g3d_resanmamblight.h"
 #include "g3d/g3d_resanmscn.h"
 #include "g3d/g3d_anmshp.h"

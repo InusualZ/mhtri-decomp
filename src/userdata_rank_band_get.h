@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): a symbol `fn_8004CAD8.cpp` defines, for a consumer that cannot include
+/* Leaf header (docs/plan.md 6.5 rule 2): a symbol `userdata_util.cpp` defines, for a consumer that cannot include
  * the owner's full header.  C linkage (the map row is a plain name). */
 #ifndef MHTRI_USERDATA_RANK_BAND_GET_H
 #define MHTRI_USERDATA_RANK_BAND_GET_H

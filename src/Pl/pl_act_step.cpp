@@ -178,7 +178,7 @@
 #include "Pl/pl_act_step.h"   /* 0x80257E70 - the owner of the three-timer reset this unit calls */
 #include "Pl/fn_8028F66C.h" /* `LandData`, the ground probe record (its owner header) */
 #include "Pl/fn_802693C4.h"   /* 0x802693C4-0x8026BA1C - the owner of the Pl_chr_set_attr_default/33C/644/3A8 group */
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "Pl/fn_802693C4.h"   /* `Get_motion_no` (rule 2) */
 #include "Pl/pl_frame_data.h" /* this unit's .sdata2 pool, 0x80799E00-0x80799F98 */

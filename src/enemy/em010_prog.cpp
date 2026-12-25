@@ -46,7 +46,7 @@
 #include "enemy/fn_80138074.h"
 #include "enemy/fn_80147CE0.h"
 #include "enemy/fn_8011D448.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "unsplit/enemy.h"
 #include "unsplit/ef.h"
 #include "ef/eft007.h"

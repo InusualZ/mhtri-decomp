@@ -9,7 +9,7 @@
  * `cockpit_work`/`cockpit_state`, this header the ones this band reads; every member keeps its offset, so neither
  * view moves.  Two headers for one record is the rule 1 debt the fold (`merge` item) closes.
  *
- * Callees are declared by their owners (`pl.h`, `Pl/*.h`, `stage/stg_w.h`, `fn_8004CAD8.h`, `hud/layout.h`, ...);
+ * Callees are declared by their owners (`pl.h`, `Pl/*.h`, `stage/stg_w.h`, `userdata_util.h`, `hud/layout.h`, ...);
  * the few still declared below have no header that can be included beside this one.
  */
 #ifndef MHTRI_HUD_COCKPIT_QUEST_H

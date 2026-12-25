@@ -32,8 +32,8 @@
 #include "ef/eft001.h"
 #include "ef/eft002.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
-#include "fn_8004CAD8.h" /* the vector helpers, getKeyData, mtx34_identity (rule 2) */
+#include "userdata_util/mtx.h" /* the matrix helpers */
+#include "userdata_util.h" /* the vector helpers, getKeyData, mtx34_identity (rule 2) */
 #include "vec3_scale.h"
 #include "rotLocalMatX.h"
 #include "ef/ef_postfield.h" /* vec3_sub_assign (rule 2) */

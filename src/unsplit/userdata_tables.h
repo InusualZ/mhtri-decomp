@@ -1,8 +1,8 @@
 /*
- * The save-block tables `fn_8004CAD8.cpp` reads that no registered unit owns (docs/plan.md 6.5 rule 2): the run
- * `.data` 0x80581180..0x805813E8 sits between `fn_80047398.cpp`'s `.data` (..0x80581180) and `userdata_item.cpp`'s
- * (0x805813E8..), and `fn_8004CAD8.cpp` is its only referrer - but its own `.data` starts at 0x80581584, after
- * `userdata_item.cpp`'s and `fn_8004C9A0.cpp`'s runs, so it cannot claim the run without owning theirs too.
+ * The save-block tables `userdata_util.cpp` reads that no registered unit owns (docs/plan.md 6.5 rule 2): the run
+ * `.data` 0x80581180..0x805813E8 sits between `face_tex.cpp`'s `.data` (..0x80581180) and `userdata_item.cpp`'s
+ * (0x805813E8..), and `userdata_util.cpp` is its only referrer - but its own `.data` starts at 0x80581584, after
+ * `userdata_item.cpp`'s and `equip_record_wear.cpp`'s runs, so it cannot claim the run without owning theirs too.
  */
 #ifndef MHTRI_UNSPLIT_USERDATA_TABLES_H
 #define MHTRI_UNSPLIT_USERDATA_TABLES_H

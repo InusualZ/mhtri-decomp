@@ -65,7 +65,7 @@
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "nw4r/math.h"
 #include "pl.h"              /* the Pl module header */
-#include "fn_8004CAD8.h"     /* the vector helpers this unit calls (rule 2) */
+#include "userdata_util.h"     /* the vector helpers this unit calls (rule 2) */
 #include "ef/fn_800AEE48.h"  /* `vec3_sub_assign` (rule 2) */
 #include "Pl/fn_80288CEC.h"
 #include "Pl/fn_8028F66C.h"  /* `LandData` and the record initialisers this unit calls (rule 2) */

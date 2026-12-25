@@ -1,6 +1,6 @@
 /*
  * The quest result work (docs/plan.md 6.5 rule 1): the 0x438-byte `qResult` buffer `get_qResult_work` hands out
- * (`.bss` 0x8066A1E8, owned by `src/fn_8004CAD8.cpp`).  Three units used to carry their own prefix of it -
+ * (`.bss` 0x8066A1E8, owned by `src/userdata_util.cpp`).  Three units used to carry their own prefix of it -
  * `quest/quest_entry.cpp` (`Q_ResultWork`), `menu/menu_result.cpp` (`QResultWork`) and
  * `lobby/lb_pane_ui.cpp` (`LbChgQResult`); this is the one merged view, every named field at its offset.
  */

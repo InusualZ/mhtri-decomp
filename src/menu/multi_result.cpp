@@ -65,7 +65,7 @@
 #include "Network/network_pat_control.h"
 #include "fn_80040598.h"
 #include "draw_shape.h"
-#include "fn_80056F24.h"
+#include "screen_filter.h"
 #include "ef/system_core.h"
 #include "sound/snd_bank_loader.h"
 #include "sound/fn_800EF7D8.h"
@@ -95,7 +95,7 @@
 #include "hud/cockpit.h"
 #include "hud/draw_font_idx.h"
 #include "sound/set_zmode__FbUcb.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "Pl/fn_802693C4.h"
 
 /* Sets the flow object's sub-state to 1 (called from the game-mode dispatcher's state machine). */

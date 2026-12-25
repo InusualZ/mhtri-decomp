@@ -1,15 +1,15 @@
 /*
- * Declarations for the symbols `src/fn_80047398.cpp` owns (docs/plan.md 6.5, rule 2).  `drawSpr2TF`
+ * Declarations for the symbols `src/face_tex.cpp` owns (docs/plan.md 6.5, rule 2).  `drawSpr2TF`
  * and `subTransSet` are C++ manglings (`drawSpr2TF__FUcP9fltSpr2TFUc`, `subTransSet__FUllPUl`), so
  * they are declared at global scope with the owner's parameter types - never inside `extern "C"`,
  * which would ask the linker for an unmangled name.
  */
-#ifndef MHTRI_FN_80047398_H
-#define MHTRI_FN_80047398_H
+#ifndef MHTRI_FACE_TEX_H
+#define MHTRI_FACE_TEX_H
 
 #include "types.h"
 #include "id_value.h"
-#include "fn_80047398/userdata_gunner_ck.h"   /* userdata_gunner_ck (leaf header) */
+#include "face_tex/userdata_gunner_ck.h"   /* userdata_gunner_ck (leaf header) */
 
 #include "spr2tf.h" /* fltSpr2TF, the record drawSpr2TF queues (rule 1) */
 
@@ -48,7 +48,7 @@ void arena_userdata_apply(u8* user_data, u8* work);
  * initialiser hands it the row state it was given (rule 2: this TU owns the address).  It returns `dst`. */
 IdValue* item_pair_copy(void* dst, const void* src);
 u16 userdata_box_capacity(void* userdata);
-/* 0x8004AEC0 - `userdata_gunner_ck`: declared in the leaf header `fn_80047398/userdata_gunner_ck.h`. */
+/* 0x8004AEC0 - `userdata_gunner_ck`: declared in the leaf header `face_tex/userdata_gunner_ck.h`. */
 s32 userdata_pouch_size(s32 kind);
 u32 userdata_item_slot_count(void* userdata);
 void* userdata_pouch_get(void* userdata, s32 kind);
@@ -103,5 +103,5 @@ void face_buf_init(void);
 }
 #endif
 
-#endif /* MHTRI_FN_80047398_H */
+#endif /* MHTRI_FACE_TEX_H */
 

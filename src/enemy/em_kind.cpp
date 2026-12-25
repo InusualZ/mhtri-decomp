@@ -70,7 +70,7 @@
 #include "types.h"
 #include "enemy/ENEMY_WORK.h"
 #include "nw4r/math.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "draw_shape.h" /* res_file_assign, nw4r::g3d::ResFile (rule 2: the owner's header) */
 #include "stage/stg_w.h"
 #include "enemy/fn_80138074.h"

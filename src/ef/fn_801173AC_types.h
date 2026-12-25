@@ -16,7 +16,7 @@
 #include "ef/effect.h"
 #include "ef/eft001.h"
 #include "ef/eft004.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "g3d/g3d_calcworld.h"
 #include "nw4r/g3d/scnmdl.h"
 #include "Runtime.PPCEABI.H/memset.h"

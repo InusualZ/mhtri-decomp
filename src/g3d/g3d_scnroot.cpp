@@ -64,7 +64,7 @@
 #include "g3d/g3d_camera.h"    /* camera_init, __ct__Q34nw4r4math5MTX44Fv, the camera accessors (rule 2) */
 #include "g3d/g3d_camera_types.h" /* nw4r::g3d::Camera, AnmScn::GetCamera's by-value handle (rule 1) */
 #include "g3d/g3d_state.h"     /* the light, camera and fog setters (rule 2) */
-#include "fn_8004CAD8/mtx.h"   /* MTX34::MTX34() (rule 2) */
+#include "userdata_util/mtx.h"   /* MTX34::MTX34() (rule 2) */
 #include "mh3_pad.h"           /* VEC3::VEC3(), word_copy_return_dst (rule 2) */
 #include "g3d/g3d_obj.h"       /* nw4r::g3d::AnmScn (rule 1) */
 #include "nw4r/g3d/res_common.h" /* ResHandle (rule 1) */

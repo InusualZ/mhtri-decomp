@@ -33,7 +33,7 @@
 #include "ef/get_move_work_adrs.h"
 #include "ef/eft001.h" /* eft_rot_vec_copy (the owner's header, rule 2) */
 #include "enemy/fn_80382310.h" /* note_pane_anim_pair_ck / qn_get_motion_no (the owner's header, rule 2) */
-#include "fn_8004CAD8/mtx.h" /* MTX34::MTX34() */
+#include "userdata_util/mtx.h" /* MTX34::MTX34() */
 #include "ef/eft004_set.h" /* eft004_set */
 
 /* Retail compares each sub-state as `cmpwi` + `beq` into its case body and keeps each decremented timer as `subi` +

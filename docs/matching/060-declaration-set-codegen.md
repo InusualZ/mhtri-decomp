@@ -34,7 +34,7 @@ register allocation in a real unit, before and after.
 **How to work it.** A declaration consolidation is safe when it is **net-zero**: delete N local declarations and
 provide the same N through the owner's header, so the TU's declaration surface is unchanged. Never add an owner's
 header "for tidiness" to a TU that already reaches the declaration another way. When a band's header is too heavy
-to pull in at all - including `fn_8004CAD8.h` into 41 TUs failed with `(10505)`/`(10197)` on `fn_80052BC0` (now `res_tex_ctor`)/
+to pull in at all - including `userdata_util.h` into 41 TUs failed with `(10505)`/`(10197)` on `fn_80052BC0` (now `res_tex_ctor`)/
 `fn_80050850` (now `vec3_normalize_into`)/`fn_800504D4` (now `mtx34_identity`) - that is a signal to settle the owners' signatures first, not to force the include.
 
 **How to check.** Diff `report.json` over the **whole tree**, not the unit you touched: a fold moves a row in a TU

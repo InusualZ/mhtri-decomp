@@ -7,7 +7,7 @@
 #include "types.h"
 /* `menu_cursor_step`'s owner header (`menu/menu_message.cpp`), re-exported. */
 #include "menu/menu_message.h"
-#include "fn_80047398/userdata_gunner_ck.h"   /* userdata_gunner_ck (rule 2) */
+#include "face_tex/userdata_gunner_ck.h"   /* userdata_gunner_ck (rule 2) */
 
 /* `_mh_ivec2_` (the map's mangling `P10_mh_ivec2_`) and `_SPR_DATA_` are global-scope types: the manglings of the callees below name
  * them.  A TU that includes this header inside a namespace (`LOBBY_VIEW_IN_NAMESPACE`) already has `_mh_ivec2_` from

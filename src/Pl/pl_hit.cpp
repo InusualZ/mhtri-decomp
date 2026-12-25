@@ -88,7 +88,7 @@
 #include "ai/ai_get_motion_no.h"
 #include "ai/ai_npc_time_scale_get.h"
 #include "stage/shell.h"       /* `_SHELL_W`, a hit owner of kind 2 */
-#include "fn_8004CAD8.h"       /* `calcVecAng2`, `calcVecAngX2` (rule 2) */
+#include "userdata_util.h"       /* `calcVecAng2`, `calcVecAngX2` (rule 2) */
 #include "mh3_pad.h"            /* the owner header (rule 2) */
 #include "g3d/g3d_calcworld.h"  /* `VEC3::operator+=` (rule 2) */
 #include "ef/fn_800AEE48.h"     /* `vec3_sub_assign` (rule 2) */
@@ -128,7 +128,7 @@
 #include "ef/eft013_shell_spawn.h"
 #include "ef/eft013_set_from_sel.h"
 #include "Pl/pl_coll.h"           /* `HitSphere` (rule 2) */
-#include "fn_8004CAD8/mtx.h"        /* `MTX34::MTX34()` (rule 2) */
+#include "userdata_util/mtx.h"        /* `MTX34::MTX34()` (rule 2) */
 #include "sound/mhchar_joint_mtx_get.h"
 #include "enemy/em_flags836_ck.h"
 #include "enemy/em_timer_0x94A_ck.h"

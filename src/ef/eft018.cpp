@@ -56,8 +56,8 @@
 #include "ef.h"
 #include "pl.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* MTX34::MTX34() */
-#include "fn_8004CAD8.h" /* mtx34_identity, mtx34_concat_assign, cpSetRotMatrix, rotVecY, rotMatrixY (rule 2) */
+#include "userdata_util/mtx.h" /* MTX34::MTX34() */
+#include "userdata_util.h" /* mtx34_identity, mtx34_concat_assign, cpSetRotMatrix, rotVecY, rotMatrixY (rule 2) */
 #include "scaleMat34W.h"
 #include "rotMatrixXYZ.h"
 #include "ef/pRoot.h"

@@ -1,6 +1,6 @@
 /*
- * The 0x100 B VS user block `src/fn_8004CAD8.cpp` owns (the two slots at 0x8066A620/0x8066A720 that `get_vsUser_work`
- * indexes), split out of `fn_8004CAD8.h` so the owner's source can include it without that header's consumer-side
+ * The 0x100 B VS user block `src/userdata_util.cpp` owns (the two slots at 0x8066A620/0x8066A720 that `get_vsUser_work`
+ * indexes), split out of `userdata_util.h` so the owner's source can include it without that header's consumer-side
  * declarations.  The block's own name is the mangling's (`ck_mydata_vs__FP13_vs_user_dataP13_vs_user_data`).
  */
 #ifndef MHTRI_VS_USER_DATA_H

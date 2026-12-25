@@ -90,7 +90,7 @@
 #include "unsplit/unknown.h"
 #include "enemy/fn_80147CE0.h"
 #include "sys_mem.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "draw_shape_arm.h"
 #include "stage/shell_set_func_ptr.h" /* `shell_set_func_ptr` and its slots (rule 2: the owner's header) */
 #include "enemy/fn_8012EC74.h" /* em_height_follow (its owner) */
@@ -100,7 +100,7 @@
 #include "enemy/fn_801502C8.h" /* this unit's own declarations (rule 2) */
 #include "enemy/fn_8011D448.h" /* em_gauge_period_step (its owner) */
 #include "unsplit/unknown.h" /* SystemWork / system_w */
-#include "fn_8004CAD8/mtx.h" /* the owner header (rule 2) */
+#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 /* the call sites use the argument-less view: a cast call is the same direct call. */
 /* `anm_chr_result_rot_mul` with the 3x3 rotation retail passes. */
 /* `anm_chr_result_trans_set` on the item hook's result. */

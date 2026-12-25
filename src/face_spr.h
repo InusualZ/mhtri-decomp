@@ -1,4 +1,4 @@
-/* face_spr.h - the face-sprite records: `fn_80047398.cpp` carves and clears the two `FaceSprBuf`s (`face_buf_tbl`),
+/* face_spr.h - the face-sprite records: `face_tex.cpp` carves and clears the two `FaceSprBuf`s (`face_buf_tbl`),
  * `userdata_item.cpp`'s sprite queue fills and draws them (rule 1: the type both units use, defined once). */
 #ifndef MHTRI_FACE_SPR_H
 #define MHTRI_FACE_SPR_H

@@ -94,7 +94,7 @@
 #include "lobby/lobby_w.h"
 #include "mh3_pad/system_w.h"
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "camera/camera_angle_x_get.h"
 #include "Network/network_pat_control.h"
 

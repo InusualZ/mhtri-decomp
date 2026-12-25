@@ -50,14 +50,14 @@
  * SHAPES. eft053_slot_gimmick_step declares its locals in the order regsim plan 1 gave (99.23 -> 99.32).
  */
 #include "types.h"
-#include "fn_8004CAD8/mtx.h" /* the owner header (rule 2) */
+#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "nw4r/math.h"
 #include "ef.h"
 #include "pl.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/fn_8012BDF4.h" /* em_act_ck, em_work_die_ck */
-#include "fn_8004CAD8.h"       /* setVector3, mulVecMatAddTrans, rotVecY, VEC3::VEC3(), MTX34::MTX34() */
+#include "userdata_util.h"       /* setVector3, mulVecMatAddTrans, rotVecY, VEC3::VEC3(), MTX34::MTX34() */
 #include "ef/eft053.h"         /* this unit's header (the helpers whose owner header cannot carry them) */
 #include "unsplit/unknown.h"
 #include "enemy/em_pop.h"   /* the band's unnamed callees */

@@ -64,7 +64,7 @@
 #include "menu/menu_message.h"
 #include "menu/menu_item.h"
 #include "font/flfnt.h"
-#include "fn_80047398.h"
+#include "face_tex.h"
 #include "hud/layout.h"
 #include "menu/get_pop_dat_ptr.h"
 #include "menu/put_frame_dialog_title.h"

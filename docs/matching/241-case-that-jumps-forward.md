@@ -55,7 +55,7 @@ Limits, measured:
   to the 2-byte loop while the align-4 code jumps past that loop to the 4-byte one): `if (0)` blocks only nest, so
   overlapping intervals stay walls.
 * **Backward jumps** stay idea 213's walls: `menu/menu_placeinfo` `lb_community_select_step` (all seven page-count
-  jumps come from later cases), `lb_city_select_screen_step`, `fn_8004CAD8` `write_wpad_memory` (step 4 into step 3),
+  jumps come from later cases), `lb_city_select_screen_step`, `userdata_util` `write_wpad_memory` (step 4 into step 3),
   `Network/network_pat_control` `updateMessagePool`, the after-switch tails `pl_act_net_hook_main` keeps inside the
   switch, and the refresh hold tail of `lobby_net_update` (case 2 inside an `if (0)` measured -28 B there).
 * **A jump to after the switch from a loop** (`lobby/lb_npc` `lb_arm_wrestle_step`, idea 217) can use

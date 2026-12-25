@@ -1,4 +1,4 @@
-/* `userdata_progress_flag_ck`, defined by `src/fn_8004CAD8.cpp` (leaf header, rule 2). */
+/* `userdata_progress_flag_ck`, defined by `src/userdata_util.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_USERDATA_PROGRESS_FLAG_CK_H
 #define MHTRI_USERDATA_PROGRESS_FLAG_CK_H
 

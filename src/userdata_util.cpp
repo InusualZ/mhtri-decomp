@@ -3,7 +3,7 @@
  * RANGE. extab 0x80006CF8..0x80007000, extabindex 0x8001ECE4..0x8001F170, .text 0x8004CAD8..0x8005270C,
  *   .rodata 0x8056F4A0..0x8056F4C0, .data 0x80581584..0x80581770, .bss 0x80669F68..0x8066A920,
  *   .sdata 0x80790EF0..0x80790EF8, .sbss 0x80794884..0x807948A0, .sdata2 0x80795BC0..0x80795BF8.
- *   One TU: its .sdata2 pool holds no duplicate value (fn_80047398.cpp and userdata_item.cpp each pool their own
+ *   One TU: its .sdata2 pool holds no duplicate value (face_tex.cpp and userdata_item.cpp each pool their own
  *   0x4330000000000000/1.0f), and every section tiles with its neighbours.
  * FLAGS. `#pragma peephole off` (retail re-extends narrow parameters with clrlwi/extsh and keeps not+and; 30 -> 53 of
  *   86 rows identical when measured), `#pragma fp_contract off` (retail keeps fmuls+fadds) and `#pragma
@@ -12,7 +12,7 @@
  *   helpers retail emits out of line (MTX34/VEC3 conversions, VEC3Sub/Add/Scale/Dot/LenSq, FSqrt, MTX34RotXYZRad)
  *   are written as the functions they compile to; the fast casts come from OS/OSFastCast.h under `dont_inline`.
  * NAMES. Class 4: no `__FILE__` string (only nw4r's "arithmetic.h") and the dump has `zz_` placeholders.  Module
- *   GUESS: the save-block (user data) helper and game math library; proposed home `src/userdata/userdata_util.cpp`.
+ *   GUESS: the save-block (user data) helper and game math library; the file name `userdata_util` comes from the code.
  *   GUESS (from each body and its callers): every renamed own row of this range (userdata_*, my_set/gun_set_*,
  *   hunter_rank_*, gallery_*, vs_user_*, wpad_*, mtx34_*, vec3_*, ivec2_*, hermite_interp, calcAngXZ, calcMtxAngX,
  *   rotMatrixXYZ, cpSetRotMatrixYXZ, math_sqrtf, monster_size_table_get (foreign), the three unowned tables.
@@ -60,7 +60,7 @@
 #include "quest/quest_types.h"        /* Q_UserData (the save block), Q_MoveWork */
 #include "quest/quest_result_work.h"  /* Q_ResultWork, Q_QuestStat, Q_SizeRecord */
 #include "mh3_pad/system_w.h"         /* system_w (mh3_pad.cpp) */
-#include "fn_80047398/lobby_world_block.h" /* lobby_world_block, the cached save-block pointer */
+#include "face_tex/lobby_world_block.h" /* lobby_world_block, the cached save-block pointer */
 #include "ef/fn_800CDB2C.h"           /* my_player_no (ef/system_core.cpp) */
 #include "ef/get_move_work_adrs.h"    /* get_move_work_adrs (ef/system_core.cpp) */
 #include "Pl/equip_slot_rec_get.h"    /* equip_slot_rec_get (Pl/pl_act.cpp) */

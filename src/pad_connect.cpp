@@ -53,8 +53,8 @@
 #include "ef/system_clear_color_set.h"
 #include "ef/display_state_hook_call.h"
 #include "ef/fn_800CDB2C.h"          /* my_player_no (rule 2) */
-#include "fn_80047398.h"             /* face_buf_init, face_select_on, face_tex_reload (rule 2) */
-#include "fn_80056F24.h"             /* fade_*, game_draw_*, screen_copy_tex_capture (rule 2) */
+#include "face_tex.h"             /* face_buf_init, face_select_on, face_tex_reload (rule 2) */
+#include "screen_filter.h"             /* fade_*, game_draw_*, screen_copy_tex_capture (rule 2) */
 #include "userdata_item.h"           /* frame_draw, userdata_init, bg_tex_disp_func (rule 2) */
 #include "face_work_init.h"          /* face_* (rule 2) */
 #include "face_tex_request.h"        /* face_tex_request (rule 2) */

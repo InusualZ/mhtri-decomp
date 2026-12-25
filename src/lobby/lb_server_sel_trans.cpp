@@ -64,7 +64,7 @@
 
 #include "nw4r/math.h"       /* nw4r::math::VEC3 */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
-#include "fn_8004CAD8.h"     /* userdata_progress_flag_ck/_set, unlock_bit_raise (owner src/fn_8004CAD8.cpp) */
+#include "userdata_util.h"     /* userdata_progress_flag_ck/_set, unlock_bit_raise (owner src/userdata_util.cpp) */
 #include "hud/layout.h"     /* _mh_ivec2_, which the band header's prototypes name */
 #include "Runtime.PPCEABI.H/memset.h" /* memset (owner: the Runtime.PPCEABI.H lib) */
 #include "unsplit/menu.h"    /* option_w, this band's own tables, its unowned callees */
@@ -99,7 +99,7 @@
 #include "sound/demo_stream_play.h"
 #include "sound/demo_stream_stop_ck.h"
 #include "sound/demo_stream_stop.h"
-#include "fn_80056F24.h"             /* fade_set */
+#include "screen_filter.h"             /* fade_set */
 #include "Pl/pl_act.h"               /* Pl_motion_input_ck */
 #include "Pl/root_wait_frames_set.h"
 #include "ai/ainpc_demo_start.h"
@@ -120,7 +120,7 @@
 #include "lobby/se_req_frame_set_parts3.h"
 #include "lobby/se_req_frame_set_part4.h"
 #include "lobby/lb_pl_se_frame_callback.h"
-#include "fn_80047398/lobby_world_block.h"
+#include "face_tex/lobby_world_block.h"
 #include "id_value.h"                /* IdValue */
 #include "lobby/lb_list.h"           /* LbList */
 #include "lobby/lb_list_init.h"      /* lb_list_init, lb_choice_step, lb_panel_close */
@@ -142,7 +142,7 @@
 #include "menu/menu_message.h"       /* menu_cursor_*, menu_page_count, toggle_word_step */
 #include "menu/lb_combo_yield_tbl.h"
 #include "userdata_item.h"           /* item_slots_free_count, userdata_item_count_total, subTransSet */
-#include "fn_80047398.h"             /* userdata_box_capacity, userdata_equip_item_slots_get */
+#include "face_tex.h"             /* userdata_box_capacity, userdata_equip_item_slots_get */
 #include "userdata_rank_band_get.h"
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "Pl/pl_item_page2_ck.h"

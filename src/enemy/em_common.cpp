@@ -240,7 +240,7 @@
 #define vec3_dist_sq vec3_dist_sq_hidden_vec_h
 #define vec3_distance vec3_distance_hidden_vec_h
 #define calcVecDistXZ calcVecDistXZ_hidden_vec_h
-#include "fn_8004CAD8.h" /* calcDistanceSqXZ (rule 2) */
+#include "userdata_util.h" /* calcDistanceSqXZ (rule 2) */
 #undef calcVecDistXZ
 #undef vec3_distance
 #undef vec3_dist_sq
@@ -249,7 +249,7 @@
 #include "Pl/fn_8028F66C.h" /* LandData / PlBox (rule 1) */
 #undef Pl_area_flag_get
 #include "Pl/pl_hit_sphere.h" /* PlSegment / PlSegmentBox / pl_segment_box_set (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* MTX34::MTX34() (rule 2) */
+#include "userdata_util/mtx.h" /* MTX34::MTX34() (rule 2) */
 #include "enemy/enemy_control.h" /* emc_work / SenkoRec (rule 2) */
 #include "enemy/ENEMY_MINI_WORK.h" /* _ENEMY_MINI_WORK (rule 1) */
 #include "quest/quest_types.h" /* QuestSpawnRec (rule 1) */

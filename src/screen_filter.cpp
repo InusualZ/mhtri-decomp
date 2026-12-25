@@ -1,8 +1,8 @@
 /*
- * `fn_80056F24.cpp` - the game-root screen fade / filter / glare band.
+ * `screen_filter.cpp` - the game-root screen fade / filter / glare band.
  *
  * RANGE. `.text` 0x80056F24..0x80059550 (59 symbols), `extab` 0x80007218..0x800072D0, `extabindex`
- *   0x8001F494..0x8001F5A8, `.ctors` 0x8056F2CC..0x8056F2D0 (the `__sinit_\fn_80056F24_cpp` static-init word), `.data`
+ *   0x8001F494..0x8001F5A8, `.ctors` 0x8056F2CC..0x8056F2D0 (the `__sinit_\screen_filter_cpp` static-init word), `.data`
  *   0x8058B178..0x8058B220 (the fade step table), `.bss` 0x8066AC88..0x8066AE48 (the fade slots and the draw
  *   state block), `.sdata2` 0x80795C48..0x80795CA0.
  * RANGE. Several TUs, not one: the out-of-line GX inline family (`GXEnd`, `GXTexCoord2f32`, `GXColor4u8`,
@@ -13,13 +13,13 @@
  *   is ruled.
  * NAMES. Class 1 (`__FILE__`) and class 2 (runtime dump: `FUN_`/`zz_` placeholders) fail; the map's own
  *   `GlareFilter_on`, `fade_set`, `fade_reset`, `get_fade_stat`, `filter_reset`, `setFilterPrio` are real.
- * NAMES. GUESS (from each body and its callers): filter_panel_on, filter_flag_clear, filter_panel_flag_clear,
+ * NAMES. GUESS (from each body and its callers): the file name `screen_filter`, filter_panel_on, filter_flag_clear, filter_panel_flag_clear,
  *   glare_filter_draw, glare_filter_capture, filter_panel_draw, filter_panel_upper_set,
  *   filter_panel_lower_set, fade_update, fade_draw_screen, game_draw_calc, screen_capture_copy,
  *   screen_capture_draw, screen_copy_tex_capture, screen_fade_draw, fade_work, fade_step_table and the
  *   `.sdata2` pool names (glare_/panel_/fade_/screen_ + value); filter_panel_init, filter_panel_reset,
  *   fade_work_clear, fade_color_get, screen_size_get, capture_size_get, game_draw_init,
- *   screen_fade_alpha_update, draw_sprite_tick, screen_fade_start, screen_fade_ease, __sinit_\fn_80056F24_cpp,
+ *   screen_fade_alpha_update, draw_sprite_tick, screen_fade_start, screen_fade_ease, __sinit_\screen_filter_cpp,
  *   __ct__13GameDrawStateFv, __ct__14DrawSpriteSlotFv; the GX inline copies `<glare|panel|screen>_gx_<SDK inline>`.
  * FLAGS. `cflags_main`; `#pragma peephole off` for the whole TU (the FIFO writers keep `clrlwi`/`extsh`).
  * FLAGS. filter_panel_draw takes a scoped `#pragma opt_lifetimes off`.

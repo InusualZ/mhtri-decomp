@@ -57,7 +57,7 @@
 #include "anim_key_curve_eval.h"
 #include "enemy/fn_8019ED34.h"
 #include "lobby/lb_quest_screen.h" /* quest_rand_next (the owner's header, rule 2) */
-#include "fn_8004CAD8.h" /* MTX34::MTX34(), mulVecMatAddTrans */
+#include "userdata_util.h" /* MTX34::MTX34(), mulVecMatAddTrans */
 #include "unsplit/enemy.h"
 #include "gx.h"
 #include "sound/mhchar.h"

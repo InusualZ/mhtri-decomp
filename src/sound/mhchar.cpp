@@ -76,7 +76,7 @@
 #include "g3d/CleanUpTracks.h"
 #include "draw_shape.h"            /* res_file_assign */
 #include "draw_shape/mtx34_copy.h"
-#include "fn_8004CAD8.h"           /* cpSetRotMatrixZXY, __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3, MTX34::MTX34() */
+#include "userdata_util.h"           /* cpSetRotMatrixZXY, __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3, MTX34::MTX34() */
 #include "vec3_scale.h"
 #include "g3d/g3d_calcworld.h"     /* VEC3::operator+= */
 #include "MSL_C/string.h"     /* strstr */

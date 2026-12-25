@@ -84,7 +84,7 @@
 #include "lobby/lb_quest_screen.h" /* quest_id_get (rule 2) */
 #include "quest/quest_entry.h"    /* quest_phase_get (rule 2) */
 #include "quest/quest_item_slot.h" /* quest_select_ready_ck (rule 2) */
-#include "fn_8004CAD8.h"          /* mtx34_get_ptr / MTX34::MTX34() / sin_idx_get / anim_tick_cos (rule 2) */
+#include "userdata_util.h"          /* mtx34_get_ptr / MTX34::MTX34() / sin_idx_get / anim_tick_cos (rule 2) */
 #include "main.h"                 /* _MH_VEC2 (rule 1) */
 #include "draw_shape.h"
 

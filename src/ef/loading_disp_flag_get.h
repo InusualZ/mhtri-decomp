@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `ef/system_core.cpp`'s `loading_disp_flag_get`, which `fn_80056F24.cpp` calls. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `ef/system_core.cpp`'s `loading_disp_flag_get`, which `screen_filter.cpp` calls. */
 #ifndef MHTRI_EF_LOADING_DISP_FLAG_GET_H
 #define MHTRI_EF_LOADING_DISP_FLAG_GET_H
 

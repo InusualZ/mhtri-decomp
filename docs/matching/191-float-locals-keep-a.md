@@ -20,7 +20,7 @@ The optimizer does not propagate float constants through a local, so a local's s
 **How to work it.** Assign the UV origin and span to `f32` locals in the loop body and pass the locals to the helper.
 Literal arguments that retail never adds to (`0.25f`, `0.125f`) can stay literals: they are hoisted the same way.
 
-**Result.** `fn_80047398` / `face_draw` (0x9F8): 91.93 % -> 97.88 % with the locals (and a `FaceWork* work` base),
+**Result.** `face_tex` / `face_draw` (0x9F8): 91.93 % -> 97.88 % with the locals (and a `FaceWork* work` base),
 99.45 % after the remaining shape fixes.
 
 **Example.**

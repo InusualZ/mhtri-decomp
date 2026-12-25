@@ -1,4 +1,4 @@
-/* `setScaleMat34W` (0x80050718), defined by `fn_8004CAD8.cpp` (leaf header, rule 2).  C++ linkage: the map spells
+/* `setScaleMat34W` (0x80050718), defined by `userdata_util.cpp` (leaf header, rule 2).  C++ linkage: the map spells
  * it `setScaleMat34W__FPQ34nw4r4math5MTX34PQ34nw4r4math4VEC3`. */
 #ifndef MHTRI_SETSCALEMAT34W_H
 #define MHTRI_SETSCALEMAT34W_H

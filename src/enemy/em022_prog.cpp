@@ -48,7 +48,7 @@
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMdl (rule 2) */
 #include "enemy/fn_80147CE0.h"
 #include "enemy/enemy_control.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "ef.h"
 #include "g3d/g3d_resanmchr.h"
 #include "sound/fn_800D7F54.h"

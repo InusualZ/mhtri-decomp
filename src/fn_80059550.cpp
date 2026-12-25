@@ -51,8 +51,8 @@
 #include "nw4r/math.h"
 #include "ef.h"               /* Vec / nw4r::db::Panic */
 #include "main.h"             /* get_ScreenSize / ck_WideMode / _MH_VEC2 (rule 2) */
-#include "fn_80047398.h"      /* drawSpr2TF / subTransSet / fltSpr2TF (rule 2) */
-#include "fn_8004CAD8.h"      /* wii_sysmsg_gen (rule 2) */
+#include "face_tex.h"      /* drawSpr2TF / subTransSet / fltSpr2TF (rule 2) */
+#include "userdata_util.h"      /* wii_sysmsg_gen (rule 2) */
 #include "g3d/g3d_resmat.h"   /* nw4r::g3d::ResMat (rule 2) */
 #include "ef/fn_800CDB2C.h"   /* sys_tex_obj_get (rule 2) */
 #include "ef/load_queue_reset.h" /* load_queue_reset / load_queue_task / rand_ring_seed / stream_bounds_arm (rule 2) */

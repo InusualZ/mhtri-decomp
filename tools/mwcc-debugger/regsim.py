@@ -683,7 +683,7 @@ def main(argv=None) -> int:
                            help="with --apply-local/--apply-order: print the edit, write nothing")
             p.add_argument("--plans-json", metavar="FILE", help="also write the plans (declarations with line and scope) as JSON")
     run = sub.add_parser("run", help="dump one function of a unit, verify the replay and search, in one command")
-    run.add_argument("unit", nargs="?", help="the unit (`fn_8004CAD8`, `homebutton/tiHKBManager`, a path)")
+    run.add_argument("unit", nargs="?", help="the unit (`userdata_util`, `homebutton/tiHKBManager`, a path)")
     run.add_argument("function", nargs="?",
                      help="a plain name, a mangled name, Class::method or an address (0x8004DA5C)")
     run_options(run)

@@ -134,7 +134,7 @@
 #include "g3d/g3d_resmat.h"   /* nw4r::g3d::ResGenMode (rule 2) */
 #include "g3d/g3d_anmchr.h"    /* TypeObj::GetTypeName and operator==, owned by g3d/g3d_anmchr.cpp (rule 2) */
 #include "g3d/g3d_anmscn.h"   /* the cluster declarations, owned by g3d/g3d_anmscn.cpp (rule 2) */
-#include "fn_8004CAD8.h"       /* mtx34_identity/MTX34::MTX34(), owned by fn_8004CAD8.cpp (rule 2) */
+#include "userdata_util.h"       /* mtx34_identity/MTX34::MTX34(), owned by userdata_util.cpp (rule 2) */
 #include "g3d/g3d_camera.h"    /* fn_80075390..0x80075620, owned by g3d/g3d_camera.cpp (rule 2) */
 #include "g3d/g3d_draw1mat1shp.h" /* GDWriteXFCmd / g3d_gd_set_chan_mat_color / FPow (rule 2) */
 #include "g3d/g3d_scninline.h" /* the scene inline copies, placement new (rule 2) */

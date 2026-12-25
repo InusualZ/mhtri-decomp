@@ -306,9 +306,9 @@ def selftest() -> int:
     check("rule7 files: a generated unit stem is one finding on line 1", r7_paths("src/DWCi/fn_805113B0.cpp"),
           [("fn_805113B0", 1, "file")])
     check("rule7 files: a generated directory is one finding per file in it",
-          r7_paths("include/fn_8004CAD8/psvec.h"), [("fn_8004CAD8", 1, "directory")])
+          r7_paths("include/fn_80001000/psvec.h"), [("fn_80001000", 1, "directory")])
     check("rule7 files: a generated directory and stem are two findings",
-          r7_paths("include/fn_8004CAD8/fn_8004CAD8.h"), [("fn_8004CAD8", 1, "directory"), ("fn_8004CAD8", 1, "file")])
+          r7_paths("include/fn_80001000/fn_80001000.h"), [("fn_80001000", 1, "directory"), ("fn_80001000", 1, "file")])
     check("rule7 files: an address-named stem counts", r7_paths("src/menu/Panel805482CC.cpp"),
           [("Panel805482CC", 1, "file")])
     check("rule7 files: a lbl_ header stem counts", r7_paths("include/lobby/lbl_806BE340.h"),
@@ -345,7 +345,7 @@ def selftest() -> int:
         fput("config/RMHE08/symbols.txt", "owned_fn = .text:0x80002000; // type:function size:0x10\n")
         fput("config/RMHE08/splits.txt", "m/other.c:\n\t.text       start:0x80002000 end:0x80002010\n")
         fput("src/m/fn_80041234.cpp", body)
-        fput("include/fn_8004CAD8/psvec.h", body)
+        fput("include/fn_80001000/psvec.h", body)
         fgit("add", "-A")
         fgit("commit", "-q", "-m", "base")
         fgit("checkout", "-q", "-b", "named")
@@ -358,8 +358,8 @@ def selftest() -> int:
         check("rule7 files: a git mv to another generated stem adds that name",
               fref("regen"), (1, [(7, "src/m/fn_80049999.cpp", "fn_80049999")]))
         fgit("checkout", "-q", "-b", "moved", "main")
-        os.makedirs(os.path.join(tmp, "src", "fn_8004CAD8"), exist_ok=True)
-        fgit("mv", "include/fn_8004CAD8/psvec.h", "src/fn_8004CAD8/psvec.h")
+        os.makedirs(os.path.join(tmp, "src", "fn_80001000"), exist_ok=True)
+        fgit("mv", "include/fn_80001000/psvec.h", "src/fn_80001000/psvec.h")
         fgit("commit", "-q", "-m", "move a header, keep its generated directory")
         check("rule7 files: a move that keeps the generated directory keeps the identity (no addition)",
               fref("moved"), (0, []))

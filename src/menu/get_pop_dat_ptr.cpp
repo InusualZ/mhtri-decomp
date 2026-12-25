@@ -61,7 +61,7 @@
 #include "types.h"
 #include "nw4r/math.h"       /* nw4r::math::VEC3 */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
-#include "fn_8004CAD8.h"     /* get_vsUser_work / _vs_user_data (owner src/fn_8004CAD8.cpp) */
+#include "userdata_util.h"     /* get_vsUser_work / _vs_user_data (owner src/userdata_util.cpp) */
 #include "hud/layout.h"     /* _mh_ivec2_, which the band header's prototypes name */
 #include "Runtime.PPCEABI.H/memset.h" /* memset (owner: the Runtime.PPCEABI.H lib) */
 #include "Runtime.PPCEABI.H/memcpy.h" /* memcpy (owner: the Runtime.PPCEABI.H lib) */
@@ -96,7 +96,7 @@
 #include "camera/camera_main.h" /* camera_lobby_disarm */
 #include "hud/cockpit.h"     /* ainpc_page_hold_set */
 #include "fn_80040598.h"     /* kbd_open / kbd_move / set_kbd_param */
-#include "fn_80047398.h"     /* subTransSet */
+#include "face_tex.h"     /* subTransSet */
 #include "menu/menu_item.h"  /* menu_work */
 #include "menu/menu_message.h" /* menu_cursor_step */
 #include "menu/place_info_set.h"
@@ -155,7 +155,7 @@
 #include "enemy/fn_8012EC74.h" /* get_joint_wmat_em */
 #include "enemy/em025_prog.h" /* em025_shore_target_ck */
 #include "ef/math_sin_rad.h"
-#include "fn_8004CAD8/mtx.h"  /* MTX34::MTX34() */
+#include "userdata_util/mtx.h"  /* MTX34::MTX34() */
 #include "font/flfnt.h"     /* font_set_size / font_print_ex / font_flush */
 #include "Network/network_pat_control.h" /* NetCtrlWk::getBigDataText */
 

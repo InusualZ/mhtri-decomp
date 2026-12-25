@@ -1,4 +1,4 @@
-/* userdata_arena_rows_export.h - leaf header (docs/plan.md 6.5 rule 2) for `fn_8004CAD8.cpp`'s arena-row copies.
+/* userdata_arena_rows_export.h - leaf header (docs/plan.md 6.5 rule 2) for `userdata_util.cpp`'s arena-row copies.
  *   C linkage (the map rows are plain names). */
 #ifndef MHTRI_USERDATA_ARENA_ROWS_EXPORT_H
 #define MHTRI_USERDATA_ARENA_ROWS_EXPORT_H

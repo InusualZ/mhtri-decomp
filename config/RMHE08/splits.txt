@@ -54,7 +54,7 @@ pad_connect.cpp:
 	.sdata      start:0x80790EE0 end:0x80790EE8
 	.sdata2     start:0x80795B58 end:0x80795B70
 
-fn_80047398.cpp:
+face_tex.cpp:
 	extab       start:0x80006A90 end:0x80006AF0
 	extabindex  start:0x8001E948 end:0x8001E9D8
 	.text       start:0x80047398 end:0x80048964
@@ -73,13 +73,13 @@ userdata_item.cpp:
 	.sbss       start:0x80794878 end:0x80794884
 	.sdata2     start:0x80795BA8 end:0x80795BC0
 
-fn_8004C9A0.cpp:
+equip_record_wear.cpp:
 	extab       start:0x80006CF0 end:0x80006CF8
 	extabindex  start:0x8001ECD8 end:0x8001ECE4
 	.text       start:0x8004C9A0 end:0x8004CAD8 align:16
 	.data       start:0x80581544 end:0x80581584
 
-fn_8004CAD8.cpp:
+userdata_util.cpp:
 	extab       start:0x80006CF8 end:0x80007000
 	extabindex  start:0x8001ECE4 end:0x8001F170
 	.text       start:0x8004CAD8 end:0x8005270C
@@ -117,7 +117,7 @@ draw_shape_arm.cpp:
 	.sbss       start:0x807948C0 end:0x807948C8
 	.sdata2     start:0x80795C18 end:0x80795C48
 
-fn_80056F24.cpp:
+screen_filter.cpp:
 	extab       start:0x80007218 end:0x800072D0
 	extabindex  start:0x8001F494 end:0x8001F5A8
 	.text       start:0x80056F24 end:0x80059550

@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `fn_8004CAD8`'s `sqrtf_thunk`, which `Pl/pl_coll.cpp` calls.
+/* Leaf header (docs/plan.md 6.5 rule 2): `userdata_util`'s `sqrtf_thunk`, which `Pl/pl_coll.cpp` calls.
  * C linkage (the map row is a plain name).  GUESS name: the body is a tail branch to `sqrtf`. */
 #ifndef MHTRI_SQRTF_THUNK_H
 #define MHTRI_SQRTF_THUNK_H

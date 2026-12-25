@@ -13,7 +13,7 @@
 #include "types.h"
 #include "nw4r/math.h"      /* nw4r::math::MTX34 */
 #include "gx/fn_8009AA78.h" /* fn_8009AB1C / fn_8009AC44 - owner gx/fn_8009AA78.c (rule 2) */
-#include "fn_8004CAD8.h"    /* MTX34::MTX34() / mtx34_get_ptr - owner src/fn_8004CAD8.cpp (rule 2) */
+#include "userdata_util.h"    /* MTX34::MTX34() / mtx34_get_ptr - owner src/userdata_util.cpp (rule 2) */
 #include "g3d/g3d_gpu.h"
 
 /* `Panic(const char* pFile, int line, const char* pFmt, ...)`; the map's name is the C++ mangling

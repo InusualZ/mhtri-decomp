@@ -141,7 +141,7 @@
 #include "OS/OSAlarm.h"
 #include "OS/OSMessage.h"
 #include "face_buf_reset.h"
-#include "fn_8004CAD8.h"         /* vec3_distance */
+#include "userdata_util.h"         /* vec3_distance */
 #include "mh3_pad/control.h"   /* get_ControlType */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
 #include "mh3_pad/rc_record.h"
