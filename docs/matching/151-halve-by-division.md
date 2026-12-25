@@ -25,6 +25,11 @@ the before/after row numbers were not recorded. Wii/1.3: `g3d/g3d_light` `LightO
 (`GXInitLightAttn(..., shininess / 2.0f, 0.0f, 1.0f - shininess / 2.0f)`) is 100 with the division and 99.58 with
 `shininess * 0.5f` (measured 2026-10-21 with `recompile.py --measure`, same 96 bytes, the `fmuls` operands swapped).
 
+**More cases.** Wii/1.3 `Pl/pl_act_step` (2026-12-25): `pl_act_walk` (`frame / 2.0f`) and `pl_act_weapon_thrust`
+(`frame / 32.0f`) 99.96/99.95 -> 100 %. The unit declares its pool words `extern` (`pl_float_0_5`,
+`pl_float_0_03125`), so `* pl_float_0_5` put the constant first. The literal emits its own `.sdata2` word, which
+objdiff pairs with the pool row.
+
 **Example.**
 
 ```c

@@ -41,7 +41,9 @@
  *  - hit_registry_update: the loop index and the high half of ainpc_w swap r26 and r28 (a second loop counter,
  *    a block-scoped NPC pointer and a `(u16)count` compare were measured, none closes it);
  *  - `hit_life_update`: retail reads the second motion pair through a `+4` base register (an unrolled four-entry loop
- *    over a `u16[4]` view, inline or not, measures worse);
+ *    over a `u16[4]` view, inline or not, measures worse); a two-pair loop (`for (i = 0; i < 2; i++, m += 2)`
+ *    testing `m[0]`/`m[1]`) unrolls to retail's `addi r4,r31,4` base but keeps the counter for the `i == 2` exit
+ *    test (+16 B, 96.6 %);
  *  - `hit_damage_em`: register permutation across its 14 callee-saved locals, and the two `u8` rate conversions take
  *    each other's stack slot;
  *  - data: `.data`/`.bss` byte-identical; `.sdata`/`.sdata2` differ only by the target's tail padding.

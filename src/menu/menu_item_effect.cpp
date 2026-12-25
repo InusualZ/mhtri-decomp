@@ -14,9 +14,11 @@
  *   by cmpwi 2. Level 3 adds an eight-byte lower-bound test with the same selector.
  * SHAPES. The joint count and selected joint are separate bytes. This lets the visibility loop use r21
  *   while the selected joint stays in r15. The declarations follow the MWCC register allocation probe.
- * RESIDUALS. `eft027_move`: the 90000.0f threshold and the spot radius use f28 and f26 where retail uses f26 and f28
- *   (declaration order and a separate spot-radius local do not move them).
- * SHAPES. `eft027_move` squares the enemy radius in the compare itself (retail's `fmuls` operand order).
+ * RESIDUALS. `eft027_move`: the hoisted int-to-float double and the 90000.0f threshold take f26 and f27 where retail
+ *   has f27 and f26 (both load in retail's order; declaration order and a separate spot-radius local do not move them).
+ * SHAPES. `eft027_move` squares the enemy radius in the compare with two `get_enemy_data` reads and no local: the
+ *   second read is the first `fmuls` operand (`fmuls f28,f0,f28`); `radius * get(..)` and `get(..) * radius` both
+ *   put the local first (99.93 -> 99.95 %).
  */
 
 #include "types.h"
@@ -401,8 +403,7 @@ extern "C" void eft027_move(_EFT* self)
                 near = 1;
             for (k = 0; k < enemy_max; k++, enemy++) {
                 if (enemy->active != 0 && em_area_ck(enemy) && (enemy->field_0x1C8 & 1)) {
-                    radius = get_enemy_data(enemy)->size_0x54->radius_0x24;
-                    if (vec3_dist_sq(&enemy->pos, &part->model->pos_0x04) < radius * get_enemy_data(enemy)->size_0x54->radius_0x24)
+                    if (vec3_dist_sq(&enemy->pos, &part->model->pos_0x04) < get_enemy_data(enemy)->size_0x54->radius_0x24 * get_enemy_data(enemy)->size_0x54->radius_0x24)
                         near = 1;
                 }
             }

@@ -69,8 +69,6 @@
  *  - `fn_802607C4`: `diff` lives in r4 and the bearing in r3 in retail, where ours uses r0 and r4 (the bearing and
  *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched);
  *  - `pl_act_weapon_follow_up`: retail scales `variant` before the row (`slwi r4,r30,1` first, `lhax r5,row,idx`);
- *  - `pl_act_walk`, `pl_act_weapon_thrust`: `fmuls` takes the motion frame first; the division spelling (playbook
- *    151) would pool its own constant instead of the band's `pl_float_0_5`/`pl_float_0_03125`.
  *  - `pl_carry_item_get` returns a halfword in retail (`clrlwi r0,r3,16` before every `0xFFFF` test) where
  *    `Pl/pl_act.h` declares `u32`: the call sites cast `(u16)` (request pl-act-step-3#2).
  *  - flipcheck: the registry names this source spells resolve when the registry is exported.
@@ -126,6 +124,9 @@
  *  - the ground probe's out word is an `f32` (`pl_ground_probe_ahead` writes only `out->x`) and the land record is
  *    `LandData`: both set the frame retail allocates (`pl_act_stroke_forward`, `fn_8025E448`,
  *    `pl_ground_height_probe`, `fn_8025F478`);
+ *  - `pl_act_walk` and `pl_act_weapon_thrust` divide the motion frame by the literals `2.0f`/`32.0f` (playbook 151):
+ *    MWCC multiplies by the reciprocal with the frame first (`fmuls f1,f1,f0`), where `* pl_float_0_5` and
+ *    `* pl_float_0_03125` put the constant first (99.96/99.95 -> 100 each; the literal pools beside the band's word);
  *  - `!(vel < 0)` keeps retail's `bge` where `vel >= 0` emits `cror` (`pl_act_jump`, `pl_act_carry_jump`,
  *    `pl_act_wind_launched`).
  * RESIDUALS. mwcc-debugger dump, `pl_gather_item_take`: regsim 2/2 callee-saved, 6/6 volatile (EXACT); first
@@ -7244,7 +7245,7 @@ extern "C" void pl_act_walk(_PLW* self, s32 unused) {
             self->field_0x006 = 0;
         } else {
             if (Get_motion_no(self) == 0x73) {
-                Pl_chr_set_attr(self, 0x77, 4, (s32)(pl_rig_get_motion_frame(self) * pl_float_0_5), 1);
+                Pl_chr_set_attr(self, 0x77, 4, (s32)(pl_rig_get_motion_frame(self) / 2.0f), 1);
             } else {
                 Pl_chr_setX(self, 0x77, 4, 0);
             }
@@ -8341,7 +8342,7 @@ extern "C" void pl_act_weapon_thrust(_PLW* self) {
             lunge.y = pl_float_zero;
             if ((u32)(self->field_0x002 - 3) <= 3) {
                 lunge.z = pl_float_neg15 *
-                          cosf((pl_float_6_28319 * (pl_frame_window_90 * (pl_rig_get_motion_frame(self) * pl_float_0_03125))) /
+                          cosf((pl_float_6_28319 * (pl_frame_window_90 * (pl_rig_get_motion_frame(self) / 32.0f))) /
                                pl_frame_window_360);
             }
             rotVecY(&lunge, self->rot_0x54.y);

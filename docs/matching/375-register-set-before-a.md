@@ -22,6 +22,11 @@ parameters, and idea 215 the opposite one.
 
 **Result.** Pl/pl_act `fn_8027AF88` 99.87 -> 100 %: `cockpit_pointer_target_set(u16 id, s8 cell)` was declared with one parameter.
 
+**More cases.** Pl/pl_act `pl_act_enter_raw` 99.92 -> 100 % (2026-12-25). Retail masks the `u16 mask` parameter
+into r5 (`clrlwi r5,r31,16`) for the closing bit tests and sets no r5 before the three `Pl_net_send` calls. The mask
+is the owner's third `u16` argument (`Pl_net_send(plw, 6, mask)`), which removed a two-parameter function-pointer
+view.
+
 **Example.**
 
 ```cpp

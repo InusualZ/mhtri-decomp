@@ -48,7 +48,7 @@
  *  - `plsearch_page19_step`: register colouring only (`lobby` takes r27 where retail has r30).
  *  - `initPatTerms` (`bne`+`blr` vs `beqlr`), `resetPatTermsState` (the 0 is materialised after the state test),
  *    `lb_plsearch_open` (a `clrlwi` on
- *    the server type index: retail stores the call's `u8` result raw, `NetCtrlWk::getSelectedServerTypeIndex` is declared `s32` in `Network/network_pat_control.h`; a local for the call result and `peephole on` around the function measure no better), `mailbox_draw`/`mailbox_reply_draw`/`plsearch_search_draw` (register colouring).
+ *    the server type index: retail stores the call's `u8` result raw, `NetCtrlWk::getSelectedServerTypeIndex` is declared `s32` in `Network/network_pat_control.h`; a local for the call result and `peephole on` around the function measure no better; a `u8` declaration there measures 100 %), `mailbox_draw`/`plsearch_search_draw` (register colouring), `mailbox_reply_draw` (the strength-reduced `rows[i]` offset and `hot` swap r30/r31; reading the table through the dead `ofs` byte offset declared after `hot` closes it, a spelling the source does not keep).
  *  - Data: `.data`, `.sdata`, `.bss` and the vtable are emitted, in this file's order rather than the four TUs';
  *    nine callees are registry names not yet in the map (`sys_tex_image_get`, `userdata_save_export`/`_import`,
  *    `friend_pick_*`, `friend_card_view`, `hud_mail_notice_clear`, `card_equip_ids_build`).

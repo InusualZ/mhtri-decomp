@@ -32,7 +32,7 @@
  *    peephole off; a scoped `peephole on` measures lower), +4 B;
  *  - `lb_room_wpad_step`: `r6`/`r7` swap in the VS slot merge loop (a value temporary and a pointer temporary measure
  *    lower);
- *  - the rest (`lb_room_slot_release`, `lb_room_box_list_set`,
+ *  - the rest (`lb_room_slot_release`,
  *    `lb_pop_peer_*`): register numbering or one scheduling swap.
  *   Data: `.data`, `.sdata`, `.sdata2`, `.sbss`, `.bss` are byte-identical to the target (the definitions sit where
  *   the retail emission order puts them: the `.data` tables after the pop file loads, the small tables beside their
@@ -56,6 +56,9 @@
  * SHAPES. `lb_pop_room_enter` searches the peers with `do { if (match) break; i++; peer++; if (i >= 4) return; } while (1);`: the
  *   bound test sits at the loop's bottom and leaves by `return`, so retail's `b end` replaces the `i >= 4` retest after the loop.
  * FLAGS. lb_room_box_list_set takes a scoped `#pragma opt_common_subs off`; its `rows++` sits in the for header (raises its row).
+ * SHAPES. lb_room_box_list_set fills `items_0xAC[rows]` and steps `rows++, i++`: the strength-reduced item pointer steps
+ *   just before the induction variable that indexes it, so retail's pointer-rows-i order needs the row index first
+ *   (`items_0xAC[i]` with either header order puts the pointer beside `i`; 99.78 -> 100 %).
  */
 
 #include "types.h"
@@ -1678,12 +1681,12 @@ void lb_room_box_list_set(LbRoomWork* work, u8 quiet)
     memset(work->items_0xAC, 0, sizeof(work->items_0xAC));
     rows = 0;
     used = 0;
-    for (i = 0; i < count; i++, rows++) {
+    for (i = 0; i < count; rows++, i++) {
         if (lobby_w.place_ids_0x134[base + i] != 0xFF) {
-            work->items_0xAC[i] = note_slot_to_value(lobby_w.place_ids_0x134[base + i]);
+            work->items_0xAC[rows] = note_slot_to_value(lobby_w.place_ids_0x134[base + i]);
             used++;
         } else {
-            work->items_0xAC[i] = 0;
+            work->items_0xAC[rows] = 0;
         }
     }
     if (used == 0) {

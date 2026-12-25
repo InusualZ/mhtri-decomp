@@ -16,9 +16,10 @@
  * SHAPES. menu_item_sub_page14_draw is a switch over `(s32)field_0x001` (cases 0/1 and 3 the card, 2 the title) under a scoped
  *   `#pragma optimization_level 4`: retail's `cmplwi 1` run test, signed `cmpwi 2/3` and card/title/card tail order (an `if (> 1)` around a switch or
  *   `else` forms stop at 98.75; the plain switch without the level is 78 %).
- * RESIDUALS. `menu_item_sub_page14_title_draw`: `i`, `marked` and
- *   `picked` take other registers (declaration orders searched).  `menu_item_sub_page15_draw`: `marked`/`current`
- *   swap registers.  The four
+ * SHAPES. menu_item_sub_page15_draw declares `marked` in each arm of the first-row test: the two block locals are
+ *   separate webs, and retail colours the first arm's `marked` below `current` (one function-scope `marked` swapped
+ *   r24/r25 with `current`; 99.77 -> 100 %).
+ * RESIDUALS. The four
  *   foreign callees are spelled by their registry names until the map carries them.  `.bss`: the buffers are 0xAA and
  *   0x3E bytes (the `memset` lengths); the map's 0xAC/0x44 include alignment padding.
  * SHAPES. menu_item_sub_page09_step reads entry_count_a as a signed byte like menu_effect_slot.
@@ -370,7 +371,6 @@ void menu_item_sub_page15_draw(MenuSlot* slot) {
     bool pointer_off;
     s32 i;
     s32 j;
-    bool marked;
     bool current;
 
     pointer_off = chk_pointer() == 0;
@@ -384,6 +384,8 @@ void menu_item_sub_page15_draw(MenuSlot* slot) {
         put_lsp_anchor_offset(ids[j], &pos, base);
         current = i == USERDATA->net_level_0x3F0C;
         if (i == 0) {
+            bool marked;
+
             draw_sprite_ary((const u16*)get_menu_lsp_tbl(8), &pos);
             if (i == slot->page_index && pointer_off == 1) {
                 draw_sprite_ary((const u16*)get_menu_lsp_tbl(9), &pos);
@@ -395,6 +397,8 @@ void menu_item_sub_page15_draw(MenuSlot* slot) {
             spr.color = GetMenuFontColor(1, marked, pointer_off, current);
             draw_font(spr, (s8*)get_menu_msg(0x30, i), 0, &pos);
         } else {
+            bool marked;
+
             draw_sprite_ary((const u16*)get_menu_lsp_tbl(6), &pos);
             if (i == slot->page_index && pointer_off == 1) {
                 draw_sprite_ary((const u16*)get_menu_lsp_tbl(7), &pos);

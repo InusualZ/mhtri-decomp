@@ -18,6 +18,10 @@ demo:
 
 **Result.** enemy/em001_prog `em001_act7_25` 99.95 -> 100 %.
 
+**More cases.** `menu/menu_item_effect` `eft027_move` 99.93 -> 99.95 % (2026-12-25): an enemy radius squared as
+`get(e)->r * get(e)->r`, two reads and no local, gives retail's `fmuls f28,f0,f28`. Both `radius * get(e)->r` and
+`get(e)->r * radius` keep the local first.
+
 **Example.**
 
 ```cpp

@@ -617,7 +617,7 @@ config.libs = [
         "progress_category": "game",
         "objects": [
             Object(NonMatching, "menu/menu_item.cpp"),
-            Object(NonMatching, "menu/menu_item_sub.cpp"),
+            Object(Matching, "menu/menu_item_sub.cpp"),
             Object(NonMatching, "menu/menu_message.cpp"),
             Object(NonMatching, "menu/menu_infomation.cpp"),
             Object(NonMatching, "menu/menu_combo.cpp"),

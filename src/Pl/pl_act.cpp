@@ -107,16 +107,14 @@
  *    `lbl_8079A0A0`, `lbl_8079A0B8`) - one relocation name each until `.sdata2` is emitted;
  *  - `fn_80278144`/`pl_area_spot_valid_ck`: the early `(u32)((u8)m - 6) <= 1` exit inlines `li r3,0; b epilogue` (+8 B each)
  *    where retail shares one block through a label (rule 8; docs/pl.md);
- *  - `Pl_motion_input_ck`: the case-3/5 failures return inline where retail branches to a shared `return 0`;
- *  - `pl_act_enter_raw`: the mask copy for the closing net-send tests sits in r3 where retail has r5 (`(s32)` and a nested
- *    test measured);
  *  - `pl_parts_set`: retail keeps the global in r6 and builds the record base in r7 (the sibling `fn_802693C4`'s spelling,
  *    a block-local reload and the declaration orders measured);
  *  - `pl_kind_item_equip_find`: one or two register or block choices around the id scans
  *    (`pl_act_held_class_get` reads 100 % with `(s32)self->act_no == 0xC`; `pl_item_pouch_ok_ck` with `fn_80274DCC`
  *    returning `u32`);
  *  - the other partial rows have no recorded cause.
- *  - `pl_act_enter_raw`, `pl_status_sheet_get`: one register or one address form each.
+ *  - `pl_status_sheet_get`: retail compares an `extsh r0` copy of each `fn_80273ED8` result and stores the raw r3;
+ *    ours extends in place (`extsh r3,r3`).  An `s32` local compared as `(s16)v` and an `s16` prototype emit the same;
  *  - `fn_80278144`, `pl_area_spot_valid_ck`: retail's `(u8)m - 6 <= 1` test branches into the `case 10` block; our
  *    separate `if` repeats the `return 0` (+8 B), and `case 6/7/10` in one group dispatches as compares and measures
  *    lower.
@@ -152,8 +150,9 @@
  *   `slots > used ? slots - used : 0` spelling gives `and` with the `subfc` operands swapped.
  * SHAPES. `fn_80274174` takes `base` as `s32` and tests `(s16)base`: retail copies the raw argument register into `value`.
  * SHAPES. `Get_Shell_bure_type` indexes the table as `(u8)r29 + t31[0] * 3`.
- * SHAPES. `pl_hit_attack_build` stores `t` to +0x38 before converting `u` and declares `u, t` ahead of `f` (the conversion bias takes
- *   f1 where retail has f2; every declaration position and a chained store measured the same).
+ * SHAPES. `pl_hit_attack_build` updates the record's +0x38/+0x3C words in place: `+0x38 += f - g`, then on underflow
+ *   `+0x3C += +0x38` before `+0x38 = 0` (retail stores +0x3C first and adds `u + x`); `t`/`u`/`x`/`y` locals put the
+ *   conversion bias in f1 for retail's f2 and swap both stores (99.25 -> 100 %).
  * SHAPES. `pl_weapon_class_refresh` adds the +0x12 bonuses through a `PlWeaponRec* rec` local (`+= call()->bonus` loads the bonus before the running value).
  * SHAPES. `pl_weapon_parts_refresh` advances the table and work pointers with `+= player` for retail's in-place adds.
  *   A separate stock-state local reuses the barrel-state register r24.
@@ -201,8 +200,8 @@
  *  - `pl_weapon_stat_get` and `pl_gun_clip_get` write their case bodies in the order their jump tables point at, not case order;
  *  - `pl_gun_clip_get`'s single-value cases (3, 6, 9, 12) `break` only inside the `if`, so a failed test falls into the next
  *    case's test (retail's `bne` targets the next case, not the exit);
- *  - `Pl_net_send` is called through its two-parameter view `PlNetSend2`: retail's call sites pass two arguments to
- *    the owner's three-parameter function, and a third argument would emit `li r5,X`;
+ *  - `pl_act_enter_raw` passes its `mask` as `Pl_net_send`'s third argument: the masked copy the closing tests use is
+ *    already in r5 at each call, so retail sets no `r5` there (a two-argument call put the copy in r3; 99.92 -> 100 %);
  *  - an `s16`/`s8` parameter with a compound assignment stores the raw sum and sign-extends only at the compare
  *    (`pl_attack_up_set`, `pl_defense_up_set`, `fn_8027C89C`, `fn_8027A044`, `fn_80276CE8`, `pl_class7_meter_add`, `pl_area_stamina_drain_step`,
  *    `pl_sharpness_add`, `pl_act_add_charge`; playbook 38); `field = field + value` and a temporary extend at the store, and
@@ -245,9 +244,10 @@
  * SHAPES. `pl_parts_set` takes the table row and the work record as a base pointer and then `+= player`
  *            (`obj = g->table; obj += player;`), not as `&base[player]`: that keeps retail's separate table register and
  *            schedules the final `li r4,0` after the record address.
- * RESIDUALS. Pl_motion_input_ck: retail's `return 1` block is shared by the range test and `case 4` (`ble` to the
- *            tail) and `return 0` falls out last; the natural switch measures 94.47 and a 4/6/7/8 case group 93.68,
- *            so the loop form stays at 99.24.
+ * FLAGS. Pl_motion_input_ck takes a scoped `#pragma optimization_level 4` (playbook 108): its `case 4: case 6: case 7:
+ *            case 8:` group shares retail's `return 1` block and lowers 6..8 to `subi`+`cmplwi` ahead of the 3/5/4
+ *            compares, where the library level tests it `cmpwi`/`blt`/`cmpwi`/`ble` (93.68; a `do { } while (0)` form
+ *            99.39 -> 100 %).
  * RESIDUALS. pl_kind_item_equip_find: regsim aims `slot` at r5 and the @14193 temp at r6, ours the reverse; no
  *            declaration order reaches both.
  * SHAPES. Pl_chr_set_attr: `mhchar_motion_set` takes (chr, kind, index, motion, blend, f32 start, loop, flags, rate),
@@ -4481,10 +4481,6 @@ extern "C" u16 pl_item_slot_find(_PLW* plw, u16 slot) {
 #include "MSL_C/alloc.h"
 #include "Pl/fn_8027D684.h" /* PlSkillRec, equip_blade_rec_get (this unit's equipment-section header) */
 
-/* 0x80335CE8 - the act-message sender `pl_act_enter_raw`'s tail calls (owner `hud/net_char_sync.cpp`, leaf header
- * `hud/Pl_net_send.h`).  The owner takes a third `u16`; this band's call sites pass two arguments (`mr r3, r30;
- * li r4, X; bl`), so they call it through this two-parameter view. */
-typedef void (*PlNetSend2)(struct _PLW* plw, s32 kind);
 
 /* The `equip_weapon_rec_get`/`equip_slot_rec_get` records (`PlWeaponRec`, `PlSlotRec`) and the `equip_blade_rec_get` row (`PlSkillRec`) are
  * shared with `menu/menu_infomation.cpp` and live in `Pl/fn_8027D684.h`. */
@@ -5656,11 +5652,11 @@ extern "C" void pl_act_enter_raw(struct _PLW* plw, u8 kind, u16 no, u16 mask)
     plw->field_0x566 = 0;
     if (Pl_master_ck(plw) == 1U && (mask & 2) == 0) {
         if ((mask & 0x10) != 0) {
-            ((PlNetSend2)Pl_net_send)(plw, 6);
+            Pl_net_send(plw, 6, mask);
         } else if ((mask & 0x40) != 0) {
-            ((PlNetSend2)Pl_net_send)(plw, 9);
+            Pl_net_send(plw, 9, mask);
         } else {
-            ((PlNetSend2)Pl_net_send)(plw, 1);
+            Pl_net_send(plw, 1, mask);
         }
         plw->field_0x012 = 0xF;
     }
@@ -7109,6 +7105,8 @@ extern "C" s32 pl_camera_reset_ck(_PLW* self, s32 arg1)
 }
 
 /* 0x8027BC48: whether the current motion still takes directional input. */
+#pragma push
+#pragma optimization_level 4
 extern "C" s32 Pl_motion_input_ck(s32 arg1)
 {
     u8* p = (u8*)get_move_work_adrs(0);
@@ -7116,31 +7114,26 @@ extern "C" s32 Pl_motion_input_ck(s32 arg1)
         return 1;
     }
     s32 x = p[0xFA];
-    /* `break` = "this motion still takes directional input"; the loop is the shared `return 1` the
-     * retail source reached through a label (the other half, the shared `return 0`, is inlined). */
-    do {
-        if ((u32)(x - 6) <= 2) {
-            break;
+    switch (x) {
+    case 3:
+        if (arg1 == 0) {
+            return 1;
         }
-        switch (x) {
-        case 5:
-            if (arg1 == 2) {
-                return 0;
-            }
-            break;
-        case 3:
-            if (arg1 != 0) {
-                return 0;
-            }
-            break;
-        case 4:
-            break;
-        default:
-            return 0;
+        break;
+    case 5:
+        if (arg1 != 2) {
+            return 1;
         }
-    } while (0);
-    return 1;
+        break;
+    case 4:
+    case 6:
+    case 7:
+    case 8:
+        return 1;
+    }
+    return 0;
 }
+#pragma pop
 
 /* 0x8027CFC0: ticks down the actor's stun timer and clears the stun condition at zero. */
 #pragma peephole on
@@ -9197,24 +9190,19 @@ extern "C" void pl_hit_attack_build(_PLW* self, _HIT_W* hit, u8* base, u16 idx, 
     *(s16*)((u8*)hit + 0x1A) = 0;
     *(s16*)((u8*)hit + 0x1C) = 0;
     *(s16*)((u8*)hit + 0x1E) = 0;
-    f32 u, t;
     f32 f = *(f32*)(p + 0x48) - lbl_8079A0C0;
     if (f < lbl_8079A084 || (*(u32*)(p + 0x50) & 1) != 0) {
         f = lbl_8079A084;
     }
     f32 g = *(f32*)(p + 0x78);
-    t = (f32)*(s16*)(d + 0);
-    *(f32*)((u8*)hit + 0x38) = t;
-    u = (f32)*(s16*)(d + 2);
-    *(f32*)((u8*)hit + 0x3C) = u;
+    *(f32*)((u8*)hit + 0x38) = *(s16*)(d + 0);
+    *(f32*)((u8*)hit + 0x3C) = *(s16*)(d + 2);
     if (*(s16*)(d + 0) != 0) {
-        f32 x = t + (f - g);
-        *(f32*)((u8*)hit + 0x38) = x;
-        if (x < lbl_8079A084) {
-            f32 y = x + u;
+        *(f32*)((u8*)hit + 0x38) += f - g;
+        if (*(f32*)((u8*)hit + 0x38) < lbl_8079A084) {
+            *(f32*)((u8*)hit + 0x3C) += *(f32*)((u8*)hit + 0x38);
             *(f32*)((u8*)hit + 0x38) = lbl_8079A084;
-            *(f32*)((u8*)hit + 0x3C) = y;
-            if (y <= lbl_8079A084) {
+            if (*(f32*)((u8*)hit + 0x3C) <= lbl_8079A084) {
                 *(u8*)((u8*)hit + 0x05) = 0;
                 return;
             }

@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (436)
+## Ideas that work (440)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -445,6 +445,10 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 456 | [fmuls const,call-result with the operands swapped: call inside the expression instead of through a local](456-fmuls-const-call-result.md) | works | source-shape | Retail has fmuls f0,f31 and ours fmuls f31,f0 where one factor is a call result kept in a local |
 | 457 | [A leftover li of the loop bound after a run of per-index statements: write the plain loop](457-leftover-li-of-the.md) | works | source-shape | Retail has a run of identical per-index statements and a `li rN,<count>` nothing reads (or a paired `lbz`/`cmp` walk); source written as the unrolled statements, a pointer walk or a second counter does not reproduce it. |
 | 458 | [An li followed by extsh on a constant argument: the value passed through an inline helper's s16 parameter](458-li-followed-by-extsh.md) | works | source-shape | Retail emits `li r6,0x200; extsh r6,r6` for a constant argument of an `int` parameter; ours has the `li` alone and is 8 B short per call. |
+| 459 | [A narrow call result stored raw into a parameter and extended at each use: the parameter is s8, not an s32 with casts](459-narrow-call-result-stored.md) | works | source-shape | Retail stores a narrow call result raw (`mr r28,r3`) into a parameter that each later use extends; ours adds `extsb r28,r3` at the call |
+| 460 | [A float field updated through locals swaps registers and stores: write the update in place on the field](460-float-field-updated-through.md) | works | source-shape, allocator | Retail's float sum and the two field stores use other registers and the opposite store order from ours, where the source runs the update through named locals |
+| 461 | [A strength-reduced pointer steps just before the induction variable that indexes it: index by the counter retail steps after the pointer](461-strength-reduced-pointer-steps.md) | works | source-shape | Two counters stepped in a for header: retail steps the strength-reduced store pointer, then counter B, then counter A; ours puts the pointer beside the other counter |
+| 462 | [A flag assigned in both arms of an if colours as one web: declare it in each arm](462-flag-assigned-in-both.md) | works | source-shape, allocator | A bool set in both arms of an if swaps callee-saved registers with a neighbouring local, and regsim's only exact plan names a constant temp as a separate local |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

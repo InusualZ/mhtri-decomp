@@ -20,9 +20,11 @@
  * FLAGS. `#pragma optimization_level 4` scoped to `player_move_start_ck` (same size, raises its row).
  * FLAGS. `pl_players_ready_ck` takes a scoped `#pragma opt_propagation off` (same size; raises the row, which its hoisted locals in the regsim plan order take to 100).
  * FLAGS. `pl_parts_load_step` and `pl_part_load_request` take a scoped `#pragma optimization_level 4` (same size, raise their rows).
- * RESIDUALS. `pl_part_load_request`: retail keeps `part * 4` and the record-plus-index
- *   pointers in saved registers for the whole body, ours recomputes them after calls (no source order found that keeps
- *   them). `player_move_start_ck`, `pl_parts_load_step`,
+ * RESIDUALS. `pl_part_load_request`: retail reads `part_mem[owner][part]` as `row + 0x1C` indexed by the kept
+ *   `part * 4` (`addi`+`lwzx`), ours folds the 0x1C into the load (`add`+`lwz`; the flat `res_0x1C[owner * 11 + part]`,
+ *   `*(row + part)`, a `u32` owner and the declaration order measure no better).  Its buffer address is a `u32`
+ *   `dst` (the type `load_file_req` takes), which adds the scaled weapon offset after the call result
+ *   (`add r28,r0,r3`; a `u8*` sum puts the pointer first: 99.19 -> 99.25 %).  `player_move_start_ck`, `pl_parts_load_step`,
  *   `player_move_start`, `init_player_work`: register numbering only (declaration-order searches exhausted).
  *   `pl_part_model_bind`: the inline weapon file kind takes r21 instead of retail's r19 (eight instructions);
  *   `mat = mdl.GetResMat(i)` calls `ResCommon<ResMatData>::operator=` where retail calls
@@ -1076,7 +1078,7 @@ void pl_part_load_request(_PLW* plw, _PLOBJ* obj, u8 part) {
     char name[0x100];
     s32 owner;
     s32 mem;
-    u8* dst;
+    u32 dst;
     s32 size;
 
     if (global == NULL) {
@@ -1124,19 +1126,19 @@ void pl_part_load_request(_PLW* plw, _PLOBJ* obj, u8 part) {
     ctx.owner = owner;
     if (part < 7) {
         strcpy(name, pl_armor_file_name_make(plw->se_name_set, part, obj->req_id[part]));
-        dst = (u8*)getResMemAdrs(mem);
+        dst = (u32)getResMemAdrs(mem);
         size = pl_armor_part_blocks[part] * 0x2800;
-        memset(dst, 0, size);
+        memset((void*)dst, 0, size);
     } else {
         u32 id = obj->req_id[part];
         s32 kind = pl_weapon_file_kind(id, part);
 
         strcpy(name, pl_weapon_file_name_make(part, id));
-        dst = (u8*)getResMemAdrs(mem) + pl_weapon_part_offsets[kind] * 0x5000;
+        dst = (u32)getResMemAdrs(mem) + pl_weapon_part_offsets[kind] * 0x5000;
         size = pl_weapon_part_blocks[kind] * 0x5000;
-        memset(dst, 0, size);
+        memset((void*)dst, 0, size);
     }
-    load_file_req(name, (u32)dst, size, (u32)pl_part_load_callback, 4, (u32*)&ctx);
+    load_file_req(name, dst, size, (u32)pl_part_load_callback, 4, (u32*)&ctx);
     obj->state[part] = 4;
 }
 #pragma pop
