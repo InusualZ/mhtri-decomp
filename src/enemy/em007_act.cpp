@@ -1600,7 +1600,8 @@ extern "C" void em007_act7_8(struct _ENEMY_WORK* self, u8 arg1, u32 arg2) {
             temp_r29 = findInterSection(&sp14, &sp2C, &sp20, 1, 0xFFFF, self->area_no, mask | 0xC0, 0);
             temp_r27 = -(s32)(48.0f * ((65.0f + (self->vec_0x36C.y - sp2C.y)) / 10.0f));
             temp_f1 = calcVecDistXZ(&self->vec_0x36C, &sp2C) - 2100.0f;
-            var_r27 = (u16)(temp_r27 - (s32)(96.0f * (temp_f1 / 50.0f)));
+            temp_r27 -= (s32)(96.0f * (temp_f1 / 50.0f));
+            var_r27 = temp_r27;
             if ((s32)var_r27 < 0x8000) {
                 if ((s32)var_r27 > 0x1000) {
                     var_r27 = 0x1000;

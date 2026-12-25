@@ -103,7 +103,6 @@
  *   keeping both GXColor assignments as calls. Unrestricted inlining shortens the function by 24 bytes.
  * RESIDUALS. Every row is written.
  *  - `em_act_advance`: the recover-band pointer and the stat level take each other's register (r3/r4);
- *  - `em_max_hp_set`: one `fmuls` operand order (no swap or compound spelling gains);
  *  - the definitions in 0x80128308..0x80128BF8 are not in address order (`em_delay_act_fire`, `fn_80128590`,
  *    `fn_801285A0`, `em_state_set`..`fn_80128AEC`, `em_combat_reset`), so `extabindex` pairs with the wrong functions
  *    from 0x80026F34 on;
@@ -113,7 +112,7 @@
  *    reach retail: `em_delay_act_set` (retail's `li r0,0` + `mulli` index; a one-slot `for`
  *    loop recovers it but not the `add` base; `optimization_level 4` does not change it),
  *    `em_break_part_active_ck` (retail adds the 0x488 base before the loop; a sub-struct pointer local is worse);
- *  - `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get`, `em_key_curve_eval`, `em_max_hp_set`,
+ *  - `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get`, `em_key_curve_eval`,
  *    `em_stamina_add_capped`: one `fmuls` whose operands retail orders with the callee-saved (or
  *    long-lived) register second where ours puts it first; swapping the source operands, a named `f32` copy,
  *    `opt_common_subs off`, `optimization_level 4` and `scheduling off` all leave the object unchanged;
@@ -7566,6 +7565,12 @@ extern "C" void em_status_bit_tick(_ENEMY_WORK* self)
     }
 }
 
+/* `hp` scaled by `rate` (a helper, so the multiply takes the converted value as its first operand). */
+static inline f32 em_hp_scaled(f32 hp, f32 rate)
+{
+    return hp * rate;
+}
+
 /* 0x80131FA0 (0xC4): sets the maximum health to `hp` times the rank's scale (0.55 of it under the two quest
  * flags). */
 extern "C" void em_max_hp_set(_ENEMY_WORK* self, s32 hp)
@@ -7574,7 +7579,7 @@ extern "C" void em_max_hp_set(_ENEMY_WORK* self, s32 hp)
 
     self->field_0x7A4 = (s32)(hp * scale);
     if (quest_flag_100000_ck(NULL) == 1 || quest_flag_10_ck(NULL) == 1) {
-        self->field_0x7A4 = (s32)((s32)self->field_0x7A4 * 0.55f);
+        self->field_0x7A4 = (s32)em_hp_scaled((s32)self->field_0x7A4, 0.55f);
     }
 }
 

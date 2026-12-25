@@ -20,14 +20,12 @@
  *   player's joint matrix) and are shaken off a player; the sound programs are named after the first `state_sub`
  *   that plays them (`em026_se_tbl_<sub>`, `em026_se_alt_tbl_<sub>`), their records `<table>_rec<entry>`.  The
  *   player helpers `pl_cling_req_set`/`pl_shake_off_ck`/`pl_guard_latch_ck` are registry names.
- * RESIDUALS. All 70 rows written; 2 short of 100.
- *  - `em_act_face_away`: one `+0x3B0` load and one call's two argument moves are scheduled in the other order, and two
- *    VEC3 temporaries sit one slot apart; `grip` is declared between the counters and the angles (regsim's order), and
- *    the store of the joint word goes through the same `grip` pointer as the offset, as retail's `stw r0,0xc(r31)` does;
+ * RESIDUALS. None in `.text`: all 70 rows match.
  *  - `em026_area_keep_set`'s source record is this unit's `Em026KeepSrc`, the same three words as
  *    `enemy/em040_ai.cpp`'s local `EmAreaKeepSrc` (one shared type once that unit's copy moves to a header).
- *  - flip: the three `Pl/pl_act.cpp` callees are registry names (`pl_cling_req_set`, `pl_shake_off_ck`,
- *    `pl_guard_latch_ck`) that are not map rows yet.
+ * SHAPES. `em_act_face_away` assigns the local offset from a `VEC3` temporary (the constructor's result is the source
+ *   of the copy) and assigns the two difference vectors straight to `dir`; both passes use the second angle of
+ *   `calcVecAngXY`, the yaw.
  * SHAPES. `em026_act3_lurk` declares `found` before `torch` (the two zero initialisers take retail's register order).
  * SHAPES. A motion id chosen by a one-value test is a ternary of u16 arms passed through the u16 view `em_mot_set`
  *   (the sum is masked in place, `em_act_arm_mot203_204`).  `#pragma peephole off`, `#pragma fp_contract off` and
@@ -241,12 +239,11 @@ extern "C" void em_eff_offset_clr(_ENEMY_WORK* self)
  * turns the record's y angle to the reverse bearing and stores the sub-step. */
 extern "C" u32 em_act_face_away(_ENEMY_WORK* self, _PLW* pl)
 {
-    u32 bits;
     s32 i;
     s32 count;
     EmGripBlock* grip = &self->grip_0x328;
-    u32 ang_a;
-    u32 ang_b;
+    u32 pitch;
+    u32 yaw;
 
     if (pl == NULL) {
         return 0;
@@ -264,10 +261,9 @@ extern "C" u32 em_act_face_away(_ENEMY_WORK* self, _PLW* pl)
         return 0;
     }
 
-    bits = pl->field_0x3B0;
     count = 0;
     for (i = 0; i < 32; i++) {
-        if ((bits & (1u << i)) != 0) {
+        if ((pl->field_0x3B0 & (1u << i)) != 0) {
             count++;
         }
     }
@@ -276,21 +272,14 @@ extern "C" u32 em_act_face_away(_ENEMY_WORK* self, _PLW* pl)
     }
 
     nw4r::math::VEC3 dir;
-    nw4r::math::VEC3 seed(0.0f, 0.0f, 10.0f);
-    grip->offset = seed;
+    grip->offset = nw4r::math::VEC3(0.0f, 0.0f, 10.0f);
 
-    {
-        nw4r::math::VEC3 target = self->pos - pl->vec_0x03C;
-        dir = target;
-        calcVecAngXY(&dir, &ang_a, &ang_b);
-        rotVecY(&grip->offset, (u16)(ang_a - pl->field_0x058));
-    }
-    {
-        nw4r::math::VEC3 target = pl->vec_0x03C - self->pos;
-        dir = target;
-        calcVecAngXY(&dir, &ang_a, &ang_b);
-    }
-    self->field_0x1C0 = ang_a - pl->field_0x058;
+    dir = self->pos - pl->vec_0x03C;
+    calcVecAngXY(&dir, &pitch, &yaw);
+    rotVecY(&grip->offset, (u16)(yaw - pl->field_0x058));
+    dir = pl->vec_0x03C - self->pos;
+    calcVecAngXY(&dir, &pitch, &yaw);
+    self->field_0x1C0 = yaw - pl->field_0x058;
     grip->joint_0x0C = 3;
     pl_cling_req_set(pl, self->group);
     return 1;

@@ -735,7 +735,7 @@ config.libs = [
             Object(Matching, "enemy/em_prog_tail.cpp"),
             Object(NonMatching, "enemy/fn_802F5138.cpp"),
             Object(Matching, "enemy/em_sub_state_prog.cpp"),
-            Object(NonMatching, "enemy/em_act_step.cpp"),
+            Object(Matching, "enemy/em_act_step.cpp"),
             Object(Matching, "enemy/em_act_step_tail.cpp"),
         ],
     },

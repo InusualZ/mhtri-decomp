@@ -24,7 +24,7 @@
  *   whose call sites disagree with the owner's header are called through `<name>_viewN`/`<name>_cN` cast macros (the
  *   same direct call); the shell slots go through `Em001Shell*Fn` (the table base is only the dispatch register).
  *   The `.bss` record names (`vec_pair_801502C8_*`) are GUESSes.
- * RESIDUALS. Every row is written; 5 rows short of 100:
+ * RESIDUALS. Every row is written; 4 rows short of 100:
  *  - `em001_spawn_step`: retail lowers the two `switch ((u8)arg2)` windows as `subi`/`cmplwi` ranges off the shared
  *    `arg2 - 1` (r30) and colours arg1..arg3 r30/r28/r29; ours tests each window with `cmpwi`/`blt` pairs (16 B
  *    larger) and colours them r28/r29/r30;
@@ -32,8 +32,7 @@
  *    the second scaled value is a local; all 120 orders of the five locals measured);
  *  - `em001_tev_color_update`: the 0xFF/0xDC colour constants take r3 where retail uses r9 (regsim: no declaration
  *    order moves a volatile; the green constant is the 7th argument's register r9 in retail, and the shared-variable, `(s32)`/`(u32)`
- *    cast and inline-argument spellings measured the same);
- *  - `em001_act7_25`: one `fmuls` operand order.
+ *    cast and inline-argument spellings measured the same).
  *   flipcheck: the functions are not in address order (extabindex pairs them by position), `.data`/`.rodata`/`.sdata`
  *   /`.sdata2` are not emitted in retail order (the pool and tables are `extern` `lbl_` symbols), and
  *   `em001_prog_tbl` (referenced from `enemy/enemy_control.cpp`) is not defined here.
@@ -417,7 +416,7 @@ extern f32 vec3_distance(void *a, void *b);
 
 /* `enemy/enemy_control.cpp`'s demo helpers and `stage/stg_w.cpp`'s `stage_map_kind_get`. */
 s16 em_demo_frame_get(void);
-u32 em_demo_time_ck(s32 label);
+u32 em_demo_time_ck(s16 label);
 void em_demo_pos_set(struct _ENEMY_WORK* self, f32 a, f32 b, f32 c);
 void em_demo_rot_set(struct _ENEMY_WORK* self, f32 a, f32 b, f32 c);
 void em_demo_reset(struct _ENEMY_WORK* self, s32 a);
@@ -4255,7 +4254,6 @@ void em001_act7_24(_ENEMY_WORK *self, u8 arg1, u8 arg2) {
 void em001_act7_25(_ENEMY_WORK *self) {
     f32 temp_f1;
     f32 temp_f1_2;
-    f32 temp_f31;
     f32 temp_f31_2;
     f32 temp_f31_3;
     s32 temp_r30;
@@ -4284,8 +4282,7 @@ void em001_act7_25(_ENEMY_WORK *self) {
         if (em_frame_check(self, 3, lbl_80796ED8, lbl_80796F88) == 1U) {
             if ((s32) self->timer_0x020 > 0) {
                 self->offset_0x30C.vec_0x310.x = (f32) lbl_80796E1C;
-                temp_f31 = get_em_chg_scale(self);
-                temp_f1 = ((self->vec_0x36C.y - self->pos.y) + ((em_fall_height_get(self) - lbl_80796F88) * temp_f31)) / (f32) self->timer_0x020;
+                temp_f1 = ((self->vec_0x36C.y - self->pos.y) + ((em_fall_height_get(self) - lbl_80796F88) * get_em_chg_scale(self))) / (f32) self->timer_0x020;
                 self->offset_0x30C.vec_0x310.y = temp_f1;
                 if (temp_f1 > lbl_80796E1C) {
                     self->offset_0x30C.vec_0x310.y = (f32) lbl_80796E1C;

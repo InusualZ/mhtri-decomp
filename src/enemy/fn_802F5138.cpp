@@ -19,9 +19,7 @@
  *   the step suffixes (`swim_forward`, `circle`, `leap`, `charge`, ...), `em032_half_hp_ck`, `em032_area_attacker_ck`,
  *   the route-table and vector-pair names are GUESSes from the bodies.  `eft013_spark_set_em` (0x801078BC,
  *   `ef/eft013_fx.cpp`) is a registry name.
- * RESIDUALS. Every row is written. `em032_area_attacker_ck` (register colouring) and `em032_act5_leap` remain below 100%:
- *   the leap's `dir.y = -dir.y` negates into f0 where retail negates in place in f1 (a local, a compound assignment in
- *   the test, `0.0f - y` and a reversed compare measured no gain).
+ * RESIDUALS. Every row is written. `em032_area_attacker_ck` (register colouring) remains below 100%.
  *   Data: `.data` (the program table, the jump tables, the sound programs and the demo key tables), `.sdata`,
  *   `.bss` and the `.sdata2` pool are emitted in retail order; the pool stops 4 bytes short (the 8-byte alignment pad
  *   the split claims), `.rodata` differs only in two words dtk reads as `@etb_80008000` pointers (a filed
@@ -1368,9 +1366,7 @@ extern "C" void em032_act5_leap(_ENEMY_WORK* work, u8 mode) {
                 setVector3(&dir, 0.0f, 0.0f, 1.0f);
             }
             rotVecX(&dir, (u16)(s32)(0.5f + (65536.0f * tilt) / 360.0f));
-            if (dir.y > 0.0f) {
-                dir.y = -dir.y;
-            }
+            dir.y = dir.y > 0.0f ? -dir.y : dir.y;
             dir = work->vec_0x36C + (dir * dist);
             work->action_0x328.vec_0x328.y = (dir.y - work->pos.y) / frames;
         } else if (work->pos.y <= work->vec_0x36C.y) {

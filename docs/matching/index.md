@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (430)
+## Ideas that work (434)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -439,6 +439,10 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 450 | [A u8 index assigned from a u8 field takes the other registers: assign through an (s32) cast](450-u8-index-assigned-from.md) | works | source-shape, allocator | A u8 local index loaded from a u8 field and used to address a table takes swapped scratch registers |
 | 451 | [A default result retail loads before the range test: assign it to a result local ahead of the test and break out of the loop](451-default-result-retail-loads.md) | works | source-shape, allocator | Retail loads the default return constant (`lis`/`li`) before a range test; ours loads it at the function's end |
 | 452 | [Loop counter and element pointer swap registers: index the array and let the compiler strength-reduce it](452-loop-counter-and-element.md) | works | source-shape, allocator | A loop's counter and element pointer take each other's saved registers when the source walks the pointer by hand |
+| 453 | [A constructor result copied into a field is a temporary assigned directly: field = VEC3(x, y, z)](453-constructor-result-copied-into.md) | works | source-shape | Retail passes a constructor's result straight on (mr r4,r3 before the copy assignment) where ours rebuilds the address of a named local (addi r4,r1,N) |
+| 454 | [A converted value times a constant with the operands swapped is a small static inline scale(value, rate)](454-converted-value-times-a.md) | works | source-shape | Retail has fmuls f0,f1,f0 (converted value first, constant second) and ours swaps them whatever the source operand order is |
+| 455 | [A float negated in place (fneg f1,f1) is the ternary form v = v > 0 ? -v : v](455-float-negated-in-place.md) | works | source-shape | Retail negates a loaded float into its own register (fneg f1,f1; stfs f1) where `if (v > 0) v = -v;` negates into another one |
+| 456 | [fmuls const,call-result with the operands swapped: call inside the expression instead of through a local](456-fmuls-const-call-result.md) | works | source-shape | Retail has fmuls f0,f31 and ours fmuls f31,f0 where one factor is a call result kept in a local |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

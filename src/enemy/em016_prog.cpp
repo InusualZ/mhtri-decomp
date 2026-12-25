@@ -268,7 +268,7 @@ void em016_route_water_entry(_ENEMY_WORK* self);
 void em016_route_walk_mot59(_ENEMY_WORK* self);
 void em016_route_walk_target(_ENEMY_WORK* self);
 s16 em_demo_frame_get(void);
-u32 em_demo_time_ck(u32 a);
+u32 em_demo_time_ck(s16 a);
 void em_demo_pos_set(_ENEMY_WORK* self, f32 a, f32 b, f32 c);
 void em_demo_rot_set(_ENEMY_WORK* self, f32 a, f32 b, f32 c);
 void em_demo_enable(_ENEMY_WORK* self);

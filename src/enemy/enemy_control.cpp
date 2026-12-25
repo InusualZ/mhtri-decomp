@@ -2803,8 +2803,8 @@ s16 em_demo_frame_get(void) {
 }
 
 /* 1 once the demo frame has passed half of `frames`. */
-u32 em_demo_time_ck(u32 frames) {
-    return (s16)frames / 2 <= em_demo_frame_get();
+u32 em_demo_time_ck(s16 frames) {
+    return frames / 2 <= em_demo_frame_get();
 }
 
 /* Places live enemy `self` at (`x`, `y`, `z`) and makes it its previous position too. */

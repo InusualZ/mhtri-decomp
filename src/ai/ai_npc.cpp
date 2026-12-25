@@ -55,18 +55,16 @@
  *   `i + tbl`, a byte-pointer subscript and sum, a reference, an index local and 4-byte-array views all measure equal).
  * SHAPES.    ai_taru_move_ck returns `(s8)(u8)field_0x450` (lbz r0; extsb r3,r0: playbook 102); fn_802D77DC widens the byte to an
  *   `s32` local (signed compares) and nests the `!= 1` arm so the 0x32 return sits last (`li; bnelr` default).
- * RESIDUALS. 7 rows partial (objdiff); the measured ones:
+ * RESIDUALS. 6 rows partial (objdiff); the measured ones:
  *  - `ai_npc_m2_step11_arm`: retail colours `arg` (r30) before `armed` (r29); `armed` is the only local and outnumbers
  *    the parameter (regsim: no declaration order reaches it, a `limit` copy coalesces into `arg`);
  *  - `fn_802D6A00`: retail colours `i`, `best`, `self` as the stalled nodes and the `w` base last; ours stalls the
  *    base first (regsim plan 2/7); the closing mask is ORed into `field_0x3F4` in place (`|=`), which drops the trailing `clrlwi`
  *    (97.2 -> 98.53, size 300 B = retail);
  *  - `ai_npc_step4_arm`: the closing row read is `lhax` where retail adds the offset and loads `lha 0` (needs the
- *    function's `opt_propagation off`);
+ *    function's `opt_propagation off`; `tbl + arg * 4`, `*row`, a block local and an inline row accessor measure equal);
  *  - `ai_npc_m2_step0_arm`: the state-0 `switch` compares `cmplwi 1; cmpwi 2` in retail; `flag & 0xFF` gives both
  *    unsigned, `(u8)flag` changes the lowering;
- *  - `ai_npc_demo_frame_ck`: retail converts in r3 (`lwz r3; extsh r3,r3`), ours through r0: a probe shows that
- *    `em_demo_time_ck` takes an `s16` (100 %), where enemy/enemy_control.h declares `u32`;
  *  - `fn_802D66B8`, `fn_802D6690`: `add` operand order of the tuning row address (`offset, base`);
  *  - `_AINPC_W()` (map row `__ct__Q216view_fn_802D0F348_AINPC_WFv`, the namespaced view's mangling): `MHchar`'s
  *    implicit constructor and the VEC3 at +0x32C are constructed and `__ct__6MHcharFv`/`__ct__8LandDataFv` run in the
@@ -5119,7 +5117,7 @@ void ai_npc_motion6_dispatch(_AINPC_W* self)
 /* 0x802CB548 (0x64): whether the event demo is at `frame` (the demo clock runs two frames ahead). */
 u32 ai_npc_demo_frame_ck(s16 frame)
 {
-    return em_demo_time_ck((s16)(2.0f + frame)) == 1;
+    return em_demo_time_ck(2.0f + frame) == 1;
 }
 
 /* 0x802CB5AC (0x21C): motion 7 step 0 - the opening demo: hidden until frame 500, placed at the demo's marks at
