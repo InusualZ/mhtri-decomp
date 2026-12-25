@@ -52,7 +52,6 @@ size_bytes,unit,function,match_percent,address
 196,menu/get_pop_dat_ptr,lb_room_slot_release,95.4082,0x803C00F0
 200,enemy/em_common,em_team_area_alert_set,91.9,0x8012C300
 200,lobby/fn_801E7530,lb_talk_screen_open,98.8,0x801EC680
-204,USB/usb,usbIsoPacketTotal__FP13USBIsoRequestPUs,89.5686,0x804E5F30
 212,Network/PatInterface,sendNtcLayerUserTransfer,96.2264,0x80403230
 212,Pl/pl_act,Get_equip_rare__FP6_EQUIP,99.6226,0x8027FD7C
 212,g3d/g3d_state,g3d_tlut_obj_cache_load,98.0189,0x80086044
@@ -225,7 +224,6 @@ size_bytes,unit,function,match_percent,address
 576,Pl/pl_act_step,pl_act_net_hook_b,97.8819,0x8024CE54
 576,ai/ai_npc,ai_npc_m2_step11_arm,99.7431,0x802C7884
 584,Pl/pl_hit,hit_life_update,99.2329,0x80299EF8
-584,SC/SCSystemConfig,SCParseConfBuffer,98.3904,0x804DB6C0
 584,lobby/fn_801E7530,lb_daily_menu_roll,97.8767,0x801E9640
 588,DWCi/natneg,DWCi_natNegOnConnect,99.8639,0x80513C30
 588,lobby/fn_801E7530,lb_goods_slots_draw,99.8639,0x801E80FC
@@ -331,7 +329,6 @@ size_bytes,unit,function,match_percent,address
 812,menu/menu_placeinfo,lb_community_list_ex_draw,99.8522,0x80439568
 820,g3d/g3d_draw,"__sort<PQ34nw4r3g3d4MdlZ,RPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b>__3stdFPQ34nw4r3g3d4MdlZPQ34nw4r3g3d4MdlZRPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b_v",99.439,0x80079B38
 820,g3d/g3d_draw,"sort<PQ34nw4r3g3d4MdlZ,PFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b>__3stdFPQ34nw4r3g3d4MdlZPQ34nw4r3g3d4MdlZPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b_v",97.7805,0x80079604
-824,SC/SCSystemConfig,SCFlushStep,88.0291,0x804DC6A0
 828,lobby/lb_quest_board,draw_quest_board,99.0338,0x80394DA4
 828,userdata_item,face_spr_draw,95.5652,0x80048964
 832,Network/NetworkSessionManagerPat,networkSessionReflect0,98.6779,0x803DD750
@@ -448,7 +445,6 @@ size_bytes,unit,function,match_percent,address
 2520,Network/NetworkWiiMediator,filterReflectText,96.9841,0x804155D4
 2520,g3d/g3d_calcview,g3d_calc_view_lc,98.9603,0x80071198
 2524,WPAD/wpad,wpadSamplingFiber,99.0824,0x804EC650
-2532,DWCi/dwc_nonport,DWCi_Np_CPUCopyFast,91.2717,0x80507C40
 2552,face_tex,face_draw,99.8511,0x80047D6C
 2572,ef/ef_animcurve,ef_anim_curve_rotate,99.8445,0x800A02F8
 2588,light/light,light_update,96.6198,0x802C10BC

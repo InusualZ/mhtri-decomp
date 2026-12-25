@@ -23,14 +23,12 @@
  *    only; `.sbss` 0x80795448..0x80795460 is the job state.  The image is `SCv0`, a u16 item count, a u16 offset
  *    table, the items (type|name-length byte, name, value) and `SCed`; the item-id table is built downwards from
  *    the `SCed` marker.
- * RESIDUALS. 19 of 21 rows match the target.  `SCParseConfBuffer` 0x804DB6C0 (592 B against 584 B): the target
- *    branches from inside the item loop to the shared failure exit; a `break` in the `do { } while (0)` only leaves the
- *    loop, so ours re-tests `i < count` after it (the reference's `goto error`; helper, `return 2` and `return FALSE`
- *    spellings score lower).
- *    `SCFlushStep`'s step 0 failure jumps into step 1's delete block and step 1's success jumps to step 5's open
- *    block; only a `goto` or a case label inside an `if` writes that, so our copies are repeated (+100 B).
- *    flipcheck: `.text` (`SCParseConfBuffer` +8 B and `SCFlushStep` +100 B), the `@NN` relocation names of
- *    `SCv0`/`SCed`, and the tail padding of `.rodata`/`.sdata`/`.sbss`.
+ * RESIDUALS. All 21 rows match the target.
+ *    The unit links Matching; the `.rodata`/`.sdata`/`.sbss`/`.text` tails are alignment fill.
+ * SHAPES. `SCParseConfBuffer`'s item loop leaves for the shared failure return with `goto error`, and `SCFlushStep`'s
+ *    step 0 failure jumps into step 1's delete block and step 1's success into step 5's open block (rule 8 exemptions,
+ *    owner 2026-12-24; a `break` or a repeated block costs +8 B and +100 B).  `SCFlushStep`'s jumps follow
+ *    github.com/ACreTeam/cf-decomp @ ecef279ab1d5 lib/RVL_SDK/src/sc/scsystem.c `MyNandCallback` (CC0).
  * SHAPES. `SCParseConfBuffer`, `ReadBigEndian` and `SCAddItem` follow github.com/revvmp/pokemon-rumble-decomp
  *    @ cef1bf3 src/RVL_SDK/sc/scsystem.c (`ParseConfBuf`, `ParseGetBEValue`, `CreateItemByID`; MIT).
  * SHAPES. `NULL` is redefined as `((void*)0)` for the pointer compares that the target emits as `li`+`cmplw`; the
@@ -441,19 +439,15 @@ static u32 SCParseConfBuffer(u8* buf, u32 size)
 
         for (i = 0; i < count; i++) {
             if (offset > size || ((u8*)&offsets[i] - bufTop) > size) {
-                break;
+                goto error;
             }
 
             if (offset != offsets[i] || SCParseItem(bufTop + offset, &item) == FALSE) {
-                break;
+                goto error;
             }
 
             offset += item.totalLength;
         }
-        if (i < count) {
-            break;
-        }
-
         if (offset > size) {
             break;
         }
@@ -496,6 +490,7 @@ static u32 SCParseConfBuffer(u8* buf, u32 size)
         ItemRestSize = restSize;
             return 0;
     } while (0);
+error:
     return 2;
 }
 
@@ -942,19 +937,12 @@ static void SCFlushStep(s32 result, NANDCommandBlock* block)
             }
             break;
         }
-        ctrl->step = 2;
-        if (NANDPrivateDeleteAsync(ConfFileName, SCFlushStep, (NANDCommandBlock*)ctrl->commandBlock) == 0) {
-            return;
-        }
-        break;
+        goto deleteFile;
     case 1:
         if (result == 0 && ctrl->scratch.status.permission == 0x3F) {
-            ctrl->step = 6;
-            if (NANDPrivateOpenAsync(ConfFileName, &ctrl->fileInfo, 2, SCFlushStep, (NANDCommandBlock*)ctrl->commandBlock) == 0) {
-                return;
-            }
-            break;
+            goto openFile;
         }
+    deleteFile:
         ctrl->step = 2;
         if (NANDPrivateDeleteAsync(ConfFileName, SCFlushStep, (NANDCommandBlock*)ctrl->commandBlock) == 0) {
             return;
@@ -982,6 +970,7 @@ static void SCFlushStep(s32 result, NANDCommandBlock* block)
         }
         break;
     case 5:
+    openFile:
         ctrl->step = 6;
         if (NANDPrivateOpenAsync(ConfFileName, &ctrl->fileInfo, 2, SCFlushStep, (NANDCommandBlock*)ctrl->commandBlock) == 0) {
             return;
