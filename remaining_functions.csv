@@ -49,7 +49,6 @@ size_bytes,unit,function,match_percent,address
 200,enemy/em_common,em_team_area_alert_set,91.9,0x8012C300
 200,lobby/fn_801E7530,lb_talk_screen_open,98.8,0x801EC680
 212,Network/PatInterface,sendNtcLayerUserTransfer,96.2264,0x80403230
-212,Pl/pl_act,Get_equip_rare__FP6_EQUIP,99.6226,0x8027FD7C
 212,g3d/g3d_state,g3d_tlut_obj_cache_load,98.0189,0x80086044
 212,lobby/lb_equip_page,pl_rig_sub_color_apply,99.8113,0x8022375C
 216,Network/PatInterface,sendNtcCircleUserValue,96.1111,0x80402FD0
@@ -251,7 +250,6 @@ size_bytes,unit,function,match_percent,address
 656,sound/fn_800D7F54,se_hit_bank_req,99.6342,0x800DC0A8
 660,homebutton/hbm_text_panel,hbmPanelUpdate,97.3939,0x80546310
 664,strap_task,save_msg_text_draw,97.4398,0x8005A648
-668,Pl/pl_act,fn_8027B0BC,96.4072,0x8027B0BC
 668,Pl/player_control,pl_part_load_request,99.1916,0x80268E70
 668,enemy/em033_prog,em033_roster_pick,99.2814,0x8035E580
 668,lobby/lb_screen_step,lb_smith_kakou_draw,98.7425,0x803659E8

@@ -1024,7 +1024,8 @@ config.libs = [
             Object(NonMatching, "Pl/pl_coll.cpp"),
             Object(Matching, "Pl/pl_body_push.cpp"),
             Object(NonMatching, "Pl/pl_hit.cpp"),
-            Object(NonMatching, "Pl/pl_act.cpp"),
+            # Wii/1.3, not the Pl lib's 1.0: closes Get_equip_rare and fn_8027B0BC, every other row identical (unit header).
+            Object(NonMatching, "Pl/pl_act.cpp", mw_version="Wii/1.3"),
             Object(Matching, "Pl/pl_act_step_data.cpp"),
             Object(NonMatching, "Pl/fn_802840DC.cpp"),
             Object(NonMatching, "Pl/pl_motion.cpp"),

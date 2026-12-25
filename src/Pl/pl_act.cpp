@@ -82,9 +82,9 @@
  *    `.data` 0x27C, `.sdata2` 0x10, extab 0x930 and extabindex 0xD5C against the claims 0x1AD18, 0x2178, 0x1D8, 0x928 and
  *    0xD50; every compared section differs in bytes, and five symbols other units reference are not defined here
  *    (`pl_steps_kind0`, `pl_steps_kind0_slot3`, `pl_steps_guard_kind0`, `pl_steps_guard_walk_kind0`, `set_demo_equip_data_func`).
- *  - compiler: the unit is built by the `Pl` library's Wii/1.0, but Wii/1.3 compiles this source to retail's bytes in
- *    two rows 1.0 cannot reach (`Get_equip_rare`,
- *    `fn_8027B0BC`'s `stb`s into `q + 0x5E1` with no `clrlwi`) and loses none;
+ *  - compiler: the unit builds with `mw_version="Wii/1.3"` (owner-approved 2026-12-25) instead of the `Pl` library's
+ *    Wii/1.0: 1.3 compiles this source to retail's bytes in two rows 1.0 cannot reach (`Get_equip_rare` 99.62 -> 100,
+ *    `fn_8027B0BC`'s `stb`s into `q + 0x5E1` with no `clrlwi`, 96.41 -> 100) and loses none;
  *    every other row is byte-identical between the two.  `fn_80271AD8`/`fn_802724E8`/`equip_skill_points_get` are written in the forms both versions
  *    match (`lvl = lvl + x`, `*count = *count + 1`, `v = v + r[N]`);
  *  - `fn_8026A068`: retail scales the quotient (`slwi r0`) before the kind load, ours keeps it in r4 and scales after
@@ -108,7 +108,6 @@
  *  - `fn_80278144`/`pl_area_spot_valid_ck`: the early `(u32)((u8)m - 6) <= 1` exit inlines `li r3,0; b epilogue` (+8 B each)
  *    where retail shares one block through a label (rule 8; docs/pl.md);
  *  - `Pl_motion_input_ck`: the case-3/5 failures return inline where retail branches to a shared `return 0`;
- *  - `fn_8027B0BC`: six `clrlwi r0,r0,24` before the `stb`s into `q + 0x5E1` under Wii/1.0 (100 under Wii/1.3);
  *  - `pl_act_enter_raw`: the mask copy for the closing net-send tests sits in r3 where retail has r5 (`(s32)` and a nested
  *    test measured);
  *  - `pl_parts_set`: retail keeps the global in r6 and builds the record base in r7 (the sibling `fn_802693C4`'s spelling,
@@ -121,7 +120,7 @@
  *  - `fn_80278144`, `pl_area_spot_valid_ck`: retail's `(u8)m - 6 <= 1` test branches into the `case 10` block; our
  *    separate `if` repeats the `return 0` (+8 B), and `case 6/7/10` in one group dispatches as compares and measures
  *    lower.
- *  - `fn_8026A00C`, `Get_equip_rare`, `pl_shell_ids_set`: register choice only (one extra `extsh` position in the last);
+ *  - `fn_8026A00C`, `pl_shell_ids_set`: register choice only (one extra `extsh` position in the last);
  *    no statement, declaration or operand order gains.
  *  - `fn_8026CC7C` is byte-identical; its switch table relocation goes through MWCC's local `@NNNN` where the target
  *    names `jumptable_805C5FA0` (same address).  The extab record names agree (`@etb_800126CC` is in both objects).
