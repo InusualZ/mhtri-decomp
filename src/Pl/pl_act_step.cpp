@@ -61,10 +61,10 @@
  *    jumping to the bonus check); results 0-3 under one label dispatch as `cmplwi 3; ble`.  Separate `case 3:` with a
  *    result test 89.6 %, the bonus check after the switch 72.6 %;
  *  - `pl_guard_ck`: the allocator gives the scan-row pointer and the weapon kind other registers;
- *  - `pl_act_step_pitfall_arm`: one extra `clrlwi r0,r0,24` on the case-0 store, the `u8` local's own conversion; the
- *    local is what gives retail's three-instruction range test (`addi r0,r3,-1; cmplwi r0,1; ble`);
- *  - `fn_80260198`: the `pl_move_work` scan keeps a dead loop counter and adds the row base before the entry offset
- *    (row-pointer and pointer-plus-index spellings measured equal);
+ *  - `fn_80260198`: the `pl_move_work` scan keeps a dead loop counter and swaps the operands of the row-base `add`
+ *    (the entry is formed as `entry = pl_move_work[..]; entry += i;`);
+ *  - `pl_gather_item_take`: retail dispatches `result` 3 apart from 0-2 and lets both arms reach the bonus block, a
+ *    case label inside a block in source; ours tests `result != 3` inside one `case 0..3` arm;
  *  - `fn_8025A7FC`: one `clrlwi r3,r3,24` on the incremented `+0x3A6` before the compare that ours folds;
  *  - `fn_802607C4`: `diff` lives in r4 and the bearing in r3 in retail, where ours uses r0 and r4 (the bearing and
  *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched);
@@ -128,17 +128,14 @@
  *    `pl_ground_height_probe`, `fn_8025F478`);
  *  - `!(vel < 0)` keeps retail's `bge` where `vel >= 0` emits `cror` (`pl_act_jump`, `pl_act_carry_jump`,
  *    `pl_act_wind_launched`).
- * RESIDUALS. fn_80260198: regsim finds no plan for the saved set (r44 r0 vs retail r30); the `add r0,r31,r0` operand
- *            pair is swapped.
- * RESIDUALS. mwcc-debugger dump, `pl_act_step_pitfall_arm`: regsim 1/1 callee-saved, 3/3 volatile (EXACT); first
- *            divergence insn 17: retail `<DIFF_INSERT>` vs ours `clrlwi r0, r0, 24`; size differs from retail (284 B vs 288
- *            B)
  * RESIDUALS. mwcc-debugger dump, `pl_gather_item_take`: regsim 2/2 callee-saved, 6/6 volatile (EXACT); first
  *            divergence insn 24: retail `cmplwi r0, 0x2` vs ours `cmplwi r0, 0x3`
  * SHAPES. fn_8024676C: `angle` is s32, assigned `(u16)stage_entry_angle_get(..)` (retail narrows the u32 entry angle once at the call result and passes it raw; a u16 local colours the registers differently).
  * SHAPES. pl_act_stun: `need` is an `s32` holding a u8 `pl_stun_shake_needs` entry (and its doubling, narrowed by the
  *   `(s8)` casts at the use; a `u8` local measures 99.14 % at 4 B over).  pl_act_step_pitfall_hold and fn_8025FF0C: `i` is
  *   an `s16` counter (bounds 3 and 10; an `s32` lowers both rows).
+ * FLAGS. `pl_act_step_pitfall_arm` is scoped to `#pragma peephole on`: it drops the `clrlwi r0,r0,24` before the
+ *   case-0 store (288 B -> 284 B, 98.59 -> 100).
  * FLAGS. `fn_8025FF0C` takes a scoped `#pragma opt_dead_code off`: without it the two `pl_move_work` reads add the
  *   entry offset in the other order and colour the counter r6 for retail's r7 (652 B either way, 99.60 -> 100 %).
  * NAMES. GUESS pl_act_turn_toward_target adjusts yaw and pitch toward the stored angles at +0xA8 and +0xAC.
@@ -5397,6 +5394,8 @@ extern "C" void pl_act_launched(_PLW* self) {
 
 /* Advances the pitfall act: arms the three motion words from the work record's frame data, then waits for the
  * step's frame window (or the master action's end) before handing the act to `fn_802F39DC`. */
+#pragma push
+#pragma peephole on
 extern "C" void pl_act_step_pitfall_arm(_PLW* self)
 {
     u8 step;
@@ -5433,6 +5432,7 @@ extern "C" void pl_act_step_pitfall_arm(_PLW* self)
         break;
     }
 }
+#pragma pop
 
 /* Advances the same pitfall act's follow-up: it hands the act back to the action the three armed
  * motion words select, and stops for the frame window that the work record's own data names. */
@@ -13484,7 +13484,8 @@ s32 fn_80260198(_PLW* self) {
 
     if ((self->field_0x364 & 0xE0000007) != 0) {
         for (i = 0; i < 10; i++) {
-            PlMoveEntry* entry = &pl_move_work[self->chunk_ofs][i];
+            PlMoveEntry* entry = pl_move_work[self->chunk_ofs];
+            entry += i;
             u16 kind = entry->kind;
             u32 value;
 

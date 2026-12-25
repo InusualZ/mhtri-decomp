@@ -60,8 +60,7 @@
  *    retail updates the label x in place (`addi r22,r22,0xa`); MWCC's frontend propagates `x += 10` into the later
  *    uses (the first backend dump already has `x + 10` at each use), so the source keeps the text x in its own local,
  *    which puts the add in place but gives it its own register (the residual colouring).
- *  - `lb_city_member_list_draw`: retail computes `work + (s16)i` (`extsh ; add r17`) after the icon colour call; ours
- *    before it (regsim: best declaration order 12 of 19 saved registers).
+ *  - `lb_city_member_list_draw`: register colouring only.
  *  - `lb_city_timer_draw`: retail extends both `font_locate` coordinates after the second `fctiwz`; ours extends the
  *    first at once (`(s32)` casts: worse).
  *  - `placeinfo_world_draw`: giving the port its own data pointer and initializing plots after it
@@ -80,7 +79,8 @@
  *   288 and 292 (`#line`).
  * FLAGS. lb_city_list_draw: scoped `#pragma optimization_level 4` (99.23 -> 99.28, size equal).
  * SHAPES. draw_search_city_dialog: the default help id is an `if`/`else` assignment (`help = 0x1FA` before the test schedules the `li` early); `help` stays s32 (message ids 0x1EE.. do not fit u8; a u8 spelling measured +0.41 but truncates).
- * SHAPES. `lb_city_member_list_draw` takes the hill-climbed declaration order.
+ * SHAPES. `lb_city_member_list_draw` takes the hill-climbed declaration order, tests `scroll.row == (s16)i` in that operand
+ *   order and holds the icon colour in a block `s32 icon_color` local ahead of the sprite call.
  * FLAGS. place_model_load and place_model_release take a scoped `#pragma optimization_level 4` (release 92.80 -> 97.20:
  *   retail keeps `index * 0x174` across the calls; -O3 recomputes it, +28 B).
  * SHAPES. `place_model_load` and `place_model_release` hold no slot pointer: every access is `work->models[index].x`
@@ -1202,12 +1202,14 @@ void lb_city_member_list_draw(LbCitySelectWork* work, bool active) {
     for (i = 0, card = &work->members_0x560[first]; i < 5; i++, card++) {
         if ((s16)i < work->member_count_0x546) {
             put_frame_separator((s16)text_x - 10, y, 0x140, 0x1A, 0);
-            cursor = (s16)i == work->scroll_0x1140.row;
+            cursor = work->scroll_0x1140.row == (s16)i;
             spr_data_copy(&spr, get_lsp_data(0x18B6, NULL));
             pos.x = (s16)text_x - 10;
             pos.y = y;
-            draw_sprite_uv_color_idx(0x18B6, work->member_status_0x551[(s16)i], GetMenuIconColor(1, cursor, active, 0),
-                                     &pos);
+            {
+                s32 icon_color = GetMenuIconColor(1, cursor, active, 0);
+                draw_sprite_uv_color_idx(0x18B6, work->member_status_0x551[(s16)i], icon_color, &pos);
+            }
             color = GetMenuFontColor(1, cursor, active, 0);
             if (get_option_cfg(12) == 0) {
                 name = (s8*)card->name_0x00D;

@@ -27,7 +27,8 @@
  *   `fn_80273ED8` and `pl_weapon_guard_ck`/`fn_80274AEC` in the act-entry section; the weapon bands stay at level 3.
  *   `pl_weapon_parts_refresh` and `Pl_bari_ck` (its act range tests are `subi`/`cmplwi`, playbook 108) are scoped to
  *   level 4 and `pl_stun_tick` to `#pragma peephole on` (each measured function by function against levels 3/4,
- *   `peephole on/off`, `scheduling off` and `opt_common_subs off`).
+ *   `peephole on/off`, `scheduling off` and `opt_common_subs off`).  `fn_80278D1C` and `pl_target_lock_ck` are scoped to
+ *   level 4 too: their `switch` range labels become retail's `subi`/`cmplwi` chains (99.47 -> 100, 98.08 -> 100).
  * NAMES. GUESSes read from each body: `Pl_chr_set_attr_default` 0x8026A224 (`Pl_chr_set_attr` with its last argument
  *   0), `Pl_motion_end_ck` 0x8026A33C (the model layer's "motion finished" predicate), `Pl_act_set_motion` 0x80275B04
  *   (arms the act's three status bits from a packed mask), `Pl_act_set_motion_slot` 0x802761B8 (the same hand-off with
@@ -92,19 +93,13 @@
  *  - `equip_gun_clip_get`: retail numbers `kind` (r4) below `clip` (r5) at the entry (regsim's EXACT plan, the declaration
  *    order rec/kind/clip, measures 95.7 against the 99.1 of the kept order; `kind` is an `s32` for the retail `cmpwi`, the
  *    mask shift an unsigned one);
- *  - 24 functions partial (`sweepcomments.py --unit Pl/pl_act` lists them), including:
+ *  - 14 functions partial (`sweepcomments.py --unit Pl/pl_act` lists them), including:
  *  - `equip_color_rgba_get`/`armor_color_rgba_get` read 100 % with the table indexed flat (`((u8*)table)[index * 3 + k]`),
  *    which forms the row address offset-first as retail does;
- *  - `pl_area_stamina_drain_step`: retail's `self->unk37C -= v` subtracts the unextended `v` (r31) after the `extsh r0` compare;
- *    `-= (s16)v` reuses the extended copy (r3), and `-= v` moves the `extsh` ahead of the `sth`;
- *  - `fn_80278D1C`: retail branches every id range test forward to its block (8, then 2, then 4) with a fall-through
- *    `b`; the nested if, the else-if chain and a `switch` all lay the blocks out differently;
  *  - `pl_status_sheet_get`: the implicit int->float conversion constant rows (compiler-synthesised, playbook 29);
  *  - `equip_skill_points_get`/`equip_skill_tree_has_ck`: MWCC's `switch` decision tree against retail's three linear `subi`/`cmplwi` range
  *    tests, and in `equip_skill_tree_has_ck` the `deco_count` bound retail re-masks from r0; the label-chain shape that rule 8
  *    removed reproduced more rows (docs/pl.md);
- *  - `Pl_cat_skill_ck`: MWCC reassociates `(plw + 4) + 0x612` into `plw + 0x616` for every walk tried (Wii/1.3 dump:
- *    regsim exact on `i`, `p`; the fold happens in the frontend before the PCode);
  *  - `pl_parts_refresh`: the three call-spanning values are coloured base/`pend`/mask in r24/r25/r26 by retail, mask/base/
  *    `pend` by ours;
  *  - the int-to-float conversion constant: `pl_gun_deviation_get`, `Pl_get_gunner_vec`, `pl_eye_mtx_get`
@@ -116,20 +111,13 @@
  *  - `fn_8027B0BC`: six `clrlwi r0,r0,24` before the `stb`s into `q + 0x5E1` under Wii/1.0 (100 under Wii/1.3);
  *  - `pl_act_enter_raw`: the mask copy for the closing net-send tests sits in r3 where retail has r5 (`(s32)` and a nested
  *    test measured);
- *  - `Get_pl_type`: retail materialises the light/medium threshold (`li r0,30; xoris; subi`) where ours folds it into
- *    `subfic` (`<`, `<=`, `>=`, `30 >`, a `+ 5` sum and an `s16` local measured);
  *  - `pl_parts_set`: retail keeps the global in r6 and builds the record base in r7 (the sibling `fn_802693C4`'s spelling,
  *    a block-local reload and the declaration orders measured);
- *  - `pl_area_buff_apply`: retail gives the jump table r23 and the loop bound
- *    r30, ours the mirror (playbook 22);
- *  - `pl_target_lock_ck`: an extra `li r31,0`/`b` pair where retail shares case 2's block with the guard's edge;
  *  - `pl_kind_item_equip_find`: one or two register or block choices around the id scans
  *    (`pl_act_held_class_get` reads 100 % with `(s32)self->act_no == 0xC`; `pl_item_pouch_ok_ck` with `fn_80274DCC`
  *    returning `u32`);
  *  - the other partial rows have no recorded cause.
- *  - `pl_act_enter_raw`, `pl_status_sheet_get`, `pl_area_stamina_drain_step`, `Pl_cat_skill_ck`: one register or one
- *    address form each (`Pl_cat_skill_ck`: retail strength-reduces the pair base by 4 and keeps 0x612 as the
- *    displacement; index and two-dimensional views measure equal or lower).
+ *  - `pl_act_enter_raw`, `pl_status_sheet_get`: one register or one address form each.
  *  - `fn_80278144`, `pl_area_spot_valid_ck`: retail's `(u8)m - 6 <= 1` test branches into the `case 10` block; our
  *    separate `if` repeats the `return 0` (+8 B), and `case 6/7/10` in one group dispatches as compares and measures
  *    lower.
@@ -151,8 +139,13 @@
  * SHAPES. `pl_act_enter_raw` forms the random byte pair in a `u16 hi` and ORs `lo` in with `hi |= lo` (the one-expression `(ran & 0xFF00) | lo` adds a `clrlwi` and swaps the `or` operands).
  * SHAPES. `fn_8027FB84` reads the first two caps as `(u8)row->stage_end[2]`: the explicit casts keep the `clrlwi` of the final `cap != 0` test (and its in-place `cap = cap - 1`).
  * SHAPES. `pl_attack_range_tier_get` returns `u8` (retail's callers treat it as a byte: `pl_act_step.cpp` stored it raw) and `pl_sharpness_add` holds the tier in a `u8 m`, so the `stb` into +0x56B stores r29 raw; the last tier is an `if`/`return 6`, not a ternary (the ternary gains a `clrlwi` under the `u8` return).
- * SHAPES. `pl_area_buff_apply` steps the record pointer in the `for` header after `i++` (retail's update order); the hoisted constants and the loop
- *   state keep the mirrored colouring recorded in the residuals.
+ * SHAPES. `pl_area_buff_apply` steps the record pointer in the `for` header after `i++` (retail's update order), keeps the
+ *   loop bound in a `u16 max`, and clears the five status timers with a `for (i = 0; i < 5; i++)` loop (MWCC unrolls
+ *   it and leaves retail's `li rN,5`).
+ * SHAPES. `Pl_cat_skill_ck` loops over the four `deco_skill_id` entries by index (MWCC pairs them up).
+ * SHAPES. `pl_area_stamina_drain_step` keeps the step in an `s16 v` advanced with `v++`.
+ * SHAPES. `pl_attack_range_tier_get` reads the sharpness row through an `s16* t` advanced by `self->field_0x56A * 7`.
+ * SHAPES. `Get_pl_type` tests the light threshold as `(s16)weight >= 30` (retail's `li r0,30; xoris; subi; addc; subfe`).
  * SHAPES. `pl_net_slot_bind` ORs the seven valid bits as `(u16)` constants (`set_valid |= (u16)1`): the plain `int` constants keep a `clrlwi`
  *   after every second `ori` under Wii/1.0, the `u16` operands truncate once after the fourth as retail does.
  * SHAPES. `pl_stg_weapon_near_find` gives the second loop its own counter `j` (declared ahead of `i`) and steps the row pointer before it.
@@ -196,7 +189,7 @@
  *    lays the bodies out in retail's B, C, A order;
  *  - the record walks index the typed arrays (`rec->skill_id[i]`); `pl_item_slot_find`/`pl_item_room_get` scan `plw->slot_id`
  *    with a flat `for (i = 0; i < 24; i++)` (unrolled eight-wide under `mtctr 3`), and `pl_item_room_get`'s spare-slot scan
- *    is a `u16*` walk (`p[i * 2]`); `Pl_cat_skill_ck` is a two-iteration loop over a `u16*` walk (`p += 2`);
+ *    is a `u16*` walk (`p[i * 2]`); `Pl_cat_skill_ck` indexes `deco_skill_id[i]`;
  *  - the valid-bit updates in `pl_parts_color_set`/`fn_8027373C`/`pl_equip_model_set` are compound (`plw->set_valid &= (u16)~mask`);
  *    the plain assignment adds a `clrlwi` before the `sth`;
  *  - narrow returns decide where MWCC re-converts: `item_take` and `pl_item_add` return `s16`, `fn_802736A0`'s
@@ -231,7 +224,7 @@
  *    sp+0x24 in the 0x40-byte frame, matching the three em_roster_area_hit_find calls.
  *    It ends in `return 0` with an explicit `default: return 1`, and every refused path is
  *    `if (!c) return 1; break;` (the `if (c) return 0; return 1;` form if-converts; playbook 34);
- *  - `pl_target_lock_ck` writes its cases in body address order (0, 4, 2) with the range guard negated and its arms swapped;
+ *  - `pl_target_lock_ck` is a `switch` over `field_0x00A` whose last group lists `case 2: case 5:..case 11:`;
  *  - a `cmpwi`/`bge` tree over one value is a `switch` listing every label of each run (`fn_80279C20`'s act gate,
  *    playbook 254); an early exit as `bne`/`b` is the last operand of an `||` guard (playbook 255); the two `_HIT_W`
  *    attack entries are walked by a two-iteration loop, which keeps the unfolded start-value test (playbook 256);
@@ -241,10 +234,10 @@
  *  - `fn_8027AF34` keeps the pre-decrement value in an `s16` local and an unreachable `if (v < 0) return;` after the
  *    store, which reproduces retail's `blelr ... sth ... bltlr`;
  *  - `pl_pos_blend_start` writes `(f32)(s16)arg1` inline at each division (retail recomputes the conversion);
- *  - `pl_attack_range_tier_get` writes `* 14` as `(x * 7) << 1` (strength reduction kept); `pl_item_slot_next_get` casts its `u16` index to
+ *  - `pl_item_slot_next_get` casts its `u16` index to
  *    `s16` each iteration; `pl_impact_pos_get`'s local declaration order fixes its stack slots; `pl_ground_probe_ahead` spells its
  *    constant `-0x1006`; `pl_gun_ammo_entry_get`/`Get_Shell_rate_adj` read `((u8*)&self->equipC)[0]` before forming the pointer;
- *  - `pl_area_buff_apply`'s 15-case `switch` is a jump table and one arm assigns the loop counter (`i = 5`);
+ *  - `pl_area_buff_apply`'s 15-case `switch` is a jump table;
  *  - `Get_Shell_rate_adj` converts both shell values through one `s16 raw` local (one conversion slot, as retail);
  *    `pl_step_se_kind_get` declares its loop index before `v` (the r8/r9 order); `pl_item_icon_kind_get` is `while (row[0] != 0)` with
  *    `id == row[0]` (the rotated loop); `equip_gun_bonus_ck` opens with the `return 0` guard for non-gun kinds.
@@ -260,10 +253,6 @@
  *            declaration order reaches both.
  * SHAPES. Pl_chr_set_attr: `mhchar_motion_set` takes (chr, kind, index, motion, blend, f32 start, loop, flags, rate),
  *         so the start frame's conversion is emitted before the flags copy.
- * RESIDUALS. mwcc-debugger dump, `Get_pl_type`: regsim 2/2 callee-saved, 8/8 volatile (EXACT, colouring is not the
- *            cause); first divergence insn 39: retail `extsh r4, r31` vs ours `extsh r0, r31`
- * RESIDUALS. mwcc-debugger dump, `pl_attack_range_tier_get`: regsim 1/1 callee-saved, 17/19 volatile, best plan cost
- *            0; first divergence insn 14: retail `lwzx r5, r3, r0` vs ours `lwzx r4, r3, r0`
  * SHAPES. `fn_802699C8` forms the record as `obj = g->table; obj += player;` (retail adds in place; `&g->table[player]` keeps
  *            the table load in a separate register).
  * RESIDUALS. mwcc-debugger dump, `fn_802699C8`: regsim 0/0 callee-saved, 22/26 volatile, best plan cost 1; first
@@ -280,9 +269,6 @@
  *            switch.
  * SHAPES. `equip_defense_get` keeps the piece's level count in an `s32` and tests `i < count + 1`: retail loads the byte
  *         early and adds the 1 as the loop bound.
- * SHAPES. `Get_pl_type` writes the bowgun class as an `if`/`else if`/`else` chain (the `?:` form made the class byte through an
- *   extra `clrlwi`); retail still keeps `weight` in r4 and tests `weight - 30` with `addc`/`subfe` where ours uses `subfic`
- *   (a `s16` local, `>= 30`, `< 30` and an early `return` measure equal or lower).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: pl_kind_item_equip_find: hoisted
  *   `slot` | equip_gun_clip_get: scope 0 order `rec`, `kind`, `clip` | pl_weapon_parts_refresh: scope 0 order `rig`,
  *   `barrel`, `stock`, `changed`, `variant`, `obj`, `forced`, `cur`, `id`, `type`.
@@ -3752,16 +3738,11 @@ extern "C" void equip_columns_skills_get(_EQUIP* equips, u16* table, s8* a, u8* 
 /* Whether `skill` is one of the four decoration-slot skill ids. */
 u32 Pl_cat_skill_ck(_PLW* plw, u16 skill) {
     int i;
-    u16* p = plw->deco_skill_id;
 
-    for (i = 0; i < 2; i++) {
-        if (skill == p[0]) {
+    for (i = 0; i < 4; i++) {
+        if (skill == plw->deco_skill_id[i]) {
             return 1;
         }
-        if (skill == p[1]) {
-            return 1;
-        }
-        p += 2;
     }
     return 0;
 }
@@ -6362,7 +6343,7 @@ extern "C" void pl_area_stamina_drain_step(_PLW* self)
 {
     if (Pl_master_ck(self) != 0) {
         s16 cls = pl_act_kind_get(self->area_0x16);
-        s32 v = 0;
+        s16 v = 0;
         if (cls == 2 || cls == 4) {
             if (self->unk466 == 0 && (cls != 2 || (Pl_Skill_ck(self, 0x80) != 1 && Pl_Skill_ck(self, 0x81) != 1))
                 && (cls != 4 || Pl_Skill_ck(self, 0x81) != 1)) {
@@ -6390,24 +6371,24 @@ extern "C" void pl_area_stamina_drain_step(_PLW* self)
         if (Pl_Skill_ck(self, 0x45) == 0) {
             if (self->kind_0x09 == 3) {
                 if ((self->unk020 & 1) == 0 && (Pl_Skill_ck(self, 0x44) != 1 || (self->unk020 & 3) != 0)) {
-                    v += 1;
+                    v++;
                     if (Pl_Skill_ck(self, 0x47) == 1) {
-                        v += 1;
+                        v++;
                     } else if (Pl_Skill_ck(self, 0x46) == 1 && (self->unk020 & 3) == 0) {
-                        v += 1;
+                        v++;
                     }
                 }
             } else if (Pl_Skill_ck(self, 0x44) != 1 || (self->unk020 & 1) != 0) {
-                v += 1;
+                v++;
                 if (Pl_Skill_ck(self, 0x47) == 1) {
-                    v += 1;
+                    v++;
                 } else if (Pl_Skill_ck(self, 0x46) == 1 && (self->unk020 & 1) == 0) {
                     v = (s16)(v + 1);
                 }
             }
         }
-        if ((s16)v > 0) {
-            self->unk37C -= (s16)v;
+        if (v > 0) {
+            self->unk37C -= v;
             if ((s16)self->unk37C <= 0) {
                 if (Pl_act_state_ck(self) == 1) {
                     self->unk37C = 1;
@@ -7483,25 +7464,24 @@ extern "C" u8 pl_attack_range_tier_get(_PLW* self)
     if (pl_item_page2_ck(self) == 1) {
         return 0;
     }
-    s16* t = (s16*)(pl_sharpness_tbl[self->field_0x002]
-                    + ((*((u8*)self + 0x56A) * 7) << 1));
-    s16 v = *((s16*)self + 0x2B6);
-    if (v <= t[0]) {
+    s16* t = (s16*)pl_sharpness_tbl[self->field_0x002];
+    t += (self->field_0x56A * 7);
+    if (self->field_0x56C <= t[0]) {
         return 0;
     }
-    if (v <= t[1]) {
+    if (self->field_0x56C <= t[1]) {
         return 1;
     }
-    if (v <= t[2]) {
+    if (self->field_0x56C <= t[2]) {
         return 2;
     }
-    if (v <= t[3]) {
+    if (self->field_0x56C <= t[3]) {
         return 3;
     }
-    if (v <= t[4]) {
+    if (self->field_0x56C <= t[4]) {
         return 4;
     }
-    if (v <= t[5]) {
+    if (self->field_0x56C <= t[5]) {
         return 5;
     }
     return 6;
@@ -7659,6 +7639,8 @@ extern "C" void fn_8027AF88(_PLW* self)
 
 /* 0x80278D1C: rebuilds the actor's two condition word sets from its stored state, its current action id
  * and the two related-player flags the small helpers report. */
+#pragma push
+#pragma optimization_level 4
 extern "C" void fn_80278D1C(_PLW* self)
 {
     s32 bits = 0;
@@ -7676,18 +7658,22 @@ extern "C" void fn_80278D1C(_PLW* self)
             bits |= 0x40;
         }
         if (self->field_0x00A == 6) {
-            s32 id = self->act_no;
-            if ((u32)(id - 0x1F) > 3) {
-                if ((u32)(id - 0x1C) > 2) {
-                    if (id != 0x1B && id != 0x23) {
-                    } else {
-                        bits |= 8;
-                    }
-                } else {
-                    bits |= 2;
-                }
-            } else {
+            switch (self->act_no) {
+            case 0x1C:
+            case 0x1D:
+            case 0x1E:
+                bits |= 2;
+                break;
+            case 0x1B:
+            case 0x23:
+                bits |= 8;
+                break;
+            case 0x1F:
+            case 0x20:
+            case 0x21:
+            case 0x22:
                 bits |= 4;
+                break;
             }
         }
         if (*(s16*)((u8*)self + 1124) > 0) {
@@ -7754,6 +7740,7 @@ extern "C" void fn_80278D1C(_PLW* self)
         }
     }
 }
+#pragma pop
 
 extern "C" s32 pl_id_bit_ck(_PLW*, s32);
 } /* namespace s_80276B58 */
@@ -8355,16 +8342,8 @@ struct _MOVE_WORK {
     u8 unk40E[0x412 - 0x40E];
     s16 unk412;
     u8 unk414[0x42E - 0x414];
-    s16 unk42E;
-    s16 unk430;
-    s16 unk432;
-    s16 unk434;
-    s16 unk436;
-    s16 unk438;
-    s16 unk43A;
-    s16 unk43C;
-    s16 unk43E;
-    s16 unk440;
+    /* +0x42E */ s16 status_timer_0x42E[5];
+    /* +0x438 */ s16 resist_timer_0x438[5];
     u8 unk442[0x44A - 0x442];
     s16 unk44A;
     u8 unk44C[0x44E - 0x44C];
@@ -8386,9 +8365,9 @@ extern "C" void pl_area_buff_apply(u8 arg0, u8 arg1)
 {
     s32 i;
     u8* r29;
-    s32 max;
+    u16 max;
     r29 = (u8*)get_move_work_adrs(2);
-    max = (u16)get_move_work_max(2);
+    max = get_move_work_max(2);
     for (i = 0; i < max; i++, r29 += 0xB20) {
         _MOVE_WORK* p = (_MOVE_WORK*)r29;
         if (p->unk000 != 0 && p->unk016 == arg0) {
@@ -8466,27 +8445,12 @@ extern "C" void pl_area_buff_apply(u8 arg0, u8 arg1)
                 ef_inst_spawn((_PLW*)p, 9);
                 break;
             case 14:
-                p->unk42E = 0;
-                if (p->unk438 < 0x1518) {
-                    p->unk438 = 0x1518;
+                for (i = 0; i < 5; i++) {
+                    p->status_timer_0x42E[i] = 0;
+                    if (p->resist_timer_0x438[i] < 0x1518) {
+                        p->resist_timer_0x438[i] = 0x1518;
+                    }
                 }
-                p->unk430 = 0;
-                if (p->unk43A < 0x1518) {
-                    p->unk43A = 0x1518;
-                }
-                p->unk432 = 0;
-                if (p->unk43C < 0x1518) {
-                    p->unk43C = 0x1518;
-                }
-                p->unk434 = 0;
-                if (p->unk43E < 0x1518) {
-                    p->unk43E = 0x1518;
-                }
-                p->unk436 = 0;
-                if (p->unk440 < 0x1518) {
-                    p->unk440 = 0x1518;
-                }
-                i = 5;
                 p->unk404 = 0;
                 p->unk408 = 0;
                 p->unk406 = 0;
@@ -9537,6 +9501,8 @@ extern "C" void pl_aim_motion_set(_PLW* self, u16 arg1, u16 arg2)
 
 /* 0x8027A340: whether the actor may act at all this frame - master/bari state, the stun flag and the
  * per-action-class exceptions. */
+#pragma push
+#pragma optimization_level 4
 extern "C" u32 pl_target_lock_ck(_PLW* self)
 {
     s32 ok = 1;
@@ -9559,48 +9525,56 @@ extern "C" u32 pl_target_lock_ck(_PLW* self)
             ok = 0;
         }
     }
-    u8 a = *(u8*)((u8*)self + 0x00A);
-    if ((u32)(a - 5) > 6U) {
-        switch (a) {
-        case 0: {
-            s32 id = self->act_no;
-            switch (id) {
-            case 1:
-            case 2:
-            case 5:
-            case 6:
-            case 7:
-            case 20:
-            case 21:
-            case 28:
-            case 73:
-            case 91:
-            case 122:
-            case 158:
-            case 159:
-            case 160:
-            case 161:
-                ok = 0;
-                break;
-            }
-            break;
-        }
-        case 4: {
-            s32 id = self->act_no;
-            if ((u32)(id - 2) <= 1U || (u32)(id - 0x10) <= 1U) {
-                ok = 0;
-            }
-            break;
-        }
+    switch (self->field_0x00A) {
+    case 0: {
+        s32 id = self->act_no;
+        switch (id) {
+        case 1:
         case 2:
+        case 5:
+        case 6:
+        case 7:
+        case 20:
+        case 21:
+        case 28:
+        case 73:
+        case 91:
+        case 122:
+        case 158:
+        case 159:
+        case 160:
+        case 161:
             ok = 0;
             break;
         }
-    } else {
+        break;
+    }
+    case 4: {
+        s32 id = self->act_no;
+        switch (id) {
+        case 2:
+        case 3:
+        case 16:
+        case 17:
+            ok = 0;
+            break;
+        }
+        break;
+    }
+    case 2:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
         ok = 0;
+        break;
     }
     return ok;
 }
+#pragma pop
 
 /* 0x8027AC2C: sets the two stored shell ids (or their per-weapon-class defaults) and scales them by
  * the actor's ammo skill. */
@@ -11070,7 +11044,7 @@ u8 Get_pl_type(_EQUIP* equipA, _EQUIP* equipB)
         }
         if ((s16)weight >= 71) {
             type = 4;
-        } else if ((s16)weight <= 29) {
+        } else if ((s16)weight >= 30) {
             type = 5;
         } else {
             type = 6;

@@ -656,6 +656,13 @@ SysKbdListener::~SysKbdListener() {}
 /* ---------------------------------------------------------------------------------------------------------------- */
 /* Creating and destroying the keyboard. */
 
+/* Builds `font` in `buffer` from the glyphs of `table`, with a sheet of `width` by `height`. */
+/* untyped: byte range - the font's sheet buffer */
+static inline void kbd_rom_font_load(nw4r::ut::RomFont* font, const u16* table, void* buffer, s16 width, s16 height)
+{
+    font->Load(table, buffer, width, height);
+}
+
 /* 0x804518E8 (0x358): Loads the keyboard layout archive into the keyboard heap's top half (`slot` 0) or the lower
  * one, and attaches it and the system font to the layout resource accessor. */
 void kbd_layout_load(u8 slot)
@@ -667,7 +674,7 @@ void kbd_layout_load(u8 slot)
         kbd_resources = new ((void*)0x906F6820) nw4r::lyt::MultiArcResourceAccessor;
         kbd_resources->Attach(link);
         kbd_font = new ((void*)0x906F68C0) nw4r::ut::RomFont;
-        kbd_font->Load(sys_font_code_table, (void*)system_w.tex_0x96c[1].field_0x24, 512, 512);
+        kbd_rom_font_load(kbd_font, sys_font_code_table, (void*)system_w.tex_0x96c[1].field_0x24, 512, 512);
         nw4r::lyt::FontRefLink* font = new ((void*)0x906F6940) nw4r::lyt::FontRefLink;
         font->Set("WiiBitmapFontType1.brfnt", kbd_font);
         kbd_resources->RegistFont(font);
@@ -678,7 +685,7 @@ void kbd_layout_load(u8 slot)
         kbd_resources = new ((void*)0x903F6820) nw4r::lyt::MultiArcResourceAccessor;
         kbd_resources->Attach(link);
         kbd_font = new ((void*)0x903F68C0) nw4r::ut::RomFont;
-        kbd_font->Load(sys_font_code_table, (void*)system_w.tex_0x96c[1].field_0x24, 512, 512);
+        kbd_rom_font_load(kbd_font, sys_font_code_table, (void*)system_w.tex_0x96c[1].field_0x24, 512, 512);
         nw4r::lyt::FontRefLink* font = new ((void*)0x903F6940) nw4r::lyt::FontRefLink;
         font->Set("WiiBitmapFontType1.brfnt", kbd_font);
         kbd_resources->RegistFont(font);

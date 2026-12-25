@@ -26,12 +26,12 @@
  *    reuses case 99's leave block. The source repeats these tails (rule 8).
  *  - quest_scene_end: case 2 branches backward to the actor update in case 1 after the fade check.
  *    Repeating the update measures 99.23% (1632 B vs 1620 B); a shared update after the switch measures 98.70%.
- *  - field_scene_main: the post-exit block sits after the switch in retail; the source keeps it in case 0 (ours is 408 B
- *    against 404 B; the `exit_point` if/else form places retail's `li`).
  *  - data: the class-7 step/row tables, the stage tables and the `.sdata` stage records are `extern` map symbols the
  *    object does not emit (dtk's split of the TU's `.data` carries relocations into another unit inside some tables),
  *    so `.data`/`.sdata` are not matched; `.sbss` lacks `quest_stage_release_none` (only the `.sdata` records use it).
  *    The two jump tables are compiler-local (`@NNNN`) against the map's `jumptable_805CBFC0`/`jumptable_805CC278`.
+ * SHAPES. `quest_scene_boot` and `field_scene_main` write `default: return;` as the first arm of the state switch: written
+ *   last it costs a `b` to the epilogue (95.73 -> 96.82, 98.86 -> 100).
  * SHAPES. net_error_dialog_draw centres the dialog with `span = screen.x - width; centre = span; centre *= 0.5f;` (an inline `0.5f * (..)`, `(..) * 0.5f` or one local puts the constant first or the product in f1).
  * SHAPES. Callees whose owner header types a parameter or return differently from the retail call are called through a
  *   `_c1` cast view.  The exit points are a `VEC3(x, y, z)`-constructed `nw4r::math::VEC3`, so MWCC's `__sinit` builds them
@@ -1822,6 +1822,8 @@ void quest_game_task(TaskSlot* task) {
  * plays the opening movie for the first quests, then checks the link and moves on to the load mode. */
 void quest_scene_boot(_PL_ROOT* root) {
     switch (root->seq_0x01) {
+    default:
+        return;
     case 0:
         if (isServerSelectState() == 0) {
             break;
@@ -1890,8 +1892,6 @@ void quest_scene_boot(_PL_ROOT* root) {
         break;
     case 5:
         break;
-    default:
-        return;
     }
     if (getLinkStatus() == 1) {
         root->end_kind_0xFA = 8;
@@ -2884,6 +2884,8 @@ void field_scene_main(_PL_ROOT* root) {
         em_set_frame_step((Q_MoveWork*)root);
     }
     switch (root->seq_0x01) {
+    default:
+        return;
     case 0:
         if (root->timer_0x04 > 0) {
             root->timer_0x04--;
@@ -2912,8 +2914,6 @@ void field_scene_main(_PL_ROOT* root) {
             fade_set(0, 2);
         }
         scene_area_change_step(1);
-        return;
-    default:
         return;
     }
     bgm_stop_all();

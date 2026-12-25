@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (434)
+## Ideas that work (436)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -443,6 +443,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 454 | [A converted value times a constant with the operands swapped is a small static inline scale(value, rate)](454-converted-value-times-a.md) | works | source-shape | Retail has fmuls f0,f1,f0 (converted value first, constant second) and ours swaps them whatever the source operand order is |
 | 455 | [A float negated in place (fneg f1,f1) is the ternary form v = v > 0 ? -v : v](455-float-negated-in-place.md) | works | source-shape | Retail negates a loaded float into its own register (fneg f1,f1; stfs f1) where `if (v > 0) v = -v;` negates into another one |
 | 456 | [fmuls const,call-result with the operands swapped: call inside the expression instead of through a local](456-fmuls-const-call-result.md) | works | source-shape | Retail has fmuls f0,f31 and ours fmuls f31,f0 where one factor is a call result kept in a local |
+| 457 | [A leftover li of the loop bound after a run of per-index statements: write the plain loop](457-leftover-li-of-the.md) | works | source-shape | Retail has a run of identical per-index statements and a `li rN,<count>` nothing reads (or a paired `lbz`/`cmp` walk); source written as the unrolled statements, a pointer walk or a second counter does not reproduce it. |
+| 458 | [An li followed by extsh on a constant argument: the value passed through an inline helper's s16 parameter](458-li-followed-by-extsh.md) | works | source-shape | Retail emits `li r6,0x200; extsh r6,r6` for a constant argument of an `int` parameter; ours has the `li` alone and is 8 B short per call. |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 
