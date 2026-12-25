@@ -24,18 +24,20 @@
  *   whose call sites disagree with the owner's header are called through `<name>_viewN`/`<name>_cN` cast macros (the
  *   same direct call); the shell slots go through `Em001Shell*Fn` (the table base is only the dispatch register).
  *   The `.bss` record names (`vec_pair_801502C8_*`) are GUESSes.
- * RESIDUALS. Every row is written; 4 rows short of 100:
+ * RESIDUALS. Every row is written; 3 rows short of 100:
  *  - `em001_spawn_step`: retail lowers the two `switch ((u8)arg2)` windows as `subi`/`cmplwi` ranges off the shared
  *    `arg2 - 1` (r30) and colours arg1..arg3 r30/r28/r29; ours tests each window with `cmpwi`/`blt` pairs (16 B
  *    larger) and colours them r28/r29/r30;
- *  - `em001_target_range_ck`: float colouring only (f30/f31 swap of `dist`/`limit`; the `other * limit` operand order matches since
- *    the second scaled value is a local; all 120 orders of the five locals measured);
  *  - `em001_tev_color_update`: the 0xFF/0xDC colour constants take r3 where retail uses r9 (regsim: no declaration
  *    order moves a volatile; the green constant is the 7th argument's register r9 in retail, and the shared-variable, `(s32)`/`(u32)`
- *    cast and inline-argument spellings measured the same).
+ *    cast and inline-argument spellings measured the same; reusing `red`/`green` for the scaled values changes the
+ *    int-to-float conversion).
  *   flipcheck: the functions are not in address order (extabindex pairs them by position), `.data`/`.rodata`/`.sdata`
  *   /`.sdata2` are not emitted in retail order (the pool and tables are `extern` `lbl_` symbols), and
  *   `em001_prog_tbl` (referenced from `enemy/enemy_control.cpp`) is not defined here.
+ * SHAPES. `em001_target_range_ck` squares the scaled reach as one expression,
+ *   `dist < (k * get_em_chg_scale(self)) * (k * get_em_chg_scale(self))` (both calls, no local): a `limit` local
+ *   colours f31 ahead of `dist` (playbook 466).
  * SHAPES. Increments as `x++` and decrements as `--x` (retail stores before it re-masks); a byte argument is a `u8`
  *   parameter compared through `(s32)` where retail keeps `cmpwi`; a choice between two constants that feeds a call
  *   is a ternary (`em001_act4_C`, `em001_aim_rot_pick`); `default:` first where retail lays the default block out
@@ -5871,7 +5873,6 @@ s32 em001_target_range_ck(struct _ENEMY_WORK* self, u8 arg1) {
     nw4r::math::VEC3 a;
     nw4r::math::VEC3 b;
     struct _ENEMY_WORK* target;
-    f32 limit;
     f32 dist;
 
     target = em_ally_find(self, 0x1B, 0);
@@ -5883,9 +5884,7 @@ s32 em001_target_range_ck(struct _ENEMY_WORK* self, u8 arg1) {
         rotVecY(&b, self->field_0x1C0);
         a = self->pos + b;
         dist = calcDistanceSqXZ(&a, &target->pos);
-        limit = lbl_8079709C * get_em_chg_scale(self);
-        f32 other = lbl_8079709C * get_em_chg_scale(self);
-        if (dist < other * limit) {
+        if (dist < (lbl_8079709C * get_em_chg_scale(self)) * (lbl_8079709C * get_em_chg_scale(self))) {
             return 1;
         }
     }

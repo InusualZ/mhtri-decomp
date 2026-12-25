@@ -23,19 +23,17 @@
  *   GUESS: em_set_reward_item_add, em_set_kill_record, em_set_work_state_get, em_set_userdata_flag_ck
  *   GUESS: quest_pouch_items_settle, em_set_result_store, em_set_result_restore, em_set_enemy_detach
  * RESIDUALS. Every row is written.
- *  - em_set_work_init: 21 instruction words differ in the lobby rotation copy, starting at 0x2A4. Retail keeps the
- *    lobby pointer in r5 instead of r7 and uses r0 for the delay byte in the last three rows.
  *  - em_set_field_setup and quest/quest_entry.cpp's quest_enter_load: retail keeps `stage * 8` in a saved
  *    register across `stage_dcm_path_get` (register colouring; decl permutes and local types tried);
  *  - data: `.bss`/`.ctors`/`.sdata`/`.sdata2` byte-identical; `.data` 1329 of 1336 B (trailing alignment).
  * SHAPES. The entry's and the work's constructors are inline and defined last under `dont_inline`, so they follow
- *   `__sinit` as in retail and the entry's ground record is cleared in its body; the rotation fill walks a byte
- *   offset beside the count; the point rows copy field by field through pointers; em_set_result_store takes the
+ *   `__sinit` as in retail and the entry's ground record is cleared in its body; the rotation fill is a four-row loop
+ *   (MWCC unrolls it) that reads `lb_param_w` directly and walks a byte offset beside the count (a `param` pointer
+ *   local takes r7 where retail re-forms the base in r5); the point rows copy field by field through pointers; em_set_result_store takes the
  *   player work before `my_player_no`.
  * SHAPES. `em_set_move_start` stores the area count as `(u8)stage_map_area_count_get(..)` (retail's `clrlwi` before the word store).
  * SHAPES. The area clear writes eight slots per iteration and MWCC unrolls it twice, matching the retail offset
- *   in r5 and the -1 in r4. Naming the work pointer before the rotation kind stores matches their load and store
- *   registers. `em_set_work_init` retains its measured declaration order.
+ *   in r5 and the -1 in r4. `em_set_work_init` retains its measured declaration order.
  * SHAPES. In `em_set_kill_record`, the combined reward guard emits the retail `bne; b` exit. MWCC unrolls the
  *   four-rate loop and copies the first rate into the running total. Declaring `pick`, `sum`, then `roll` matches
  *   the retail register order r3, r4, r5.
@@ -202,7 +200,6 @@ void em_set_entry_rec_apply(EmSetEntry* entry, EmSetSaveRec* rec) {
 /* Builds the free-hunt work: clears it, copies the save block in, seeds the entries from the default table,
  * allocates the 32 set-file buffers, applies the saved live monsters, and takes the lobby's rotation, point rows
  * and options. */
-#pragma opt_propagation off
 void em_set_work_init(void) {
     Q_MoveWork* work;
     EmSetDefault* def;
@@ -211,7 +208,6 @@ void em_set_work_init(void) {
     s32 i;
     s32 count;
     s32 ofs;
-    LbParamWork* param;
 
     work = (Q_MoveWork*)get_move_work_adrs(0);
     if (work != NULL) {
@@ -265,39 +261,18 @@ void em_set_work_init(void) {
             em_set_work_ptr.work->area_sets_0x001C[area + 7] = -1;
         }
         em_set_work_ptr.work->season_0x000B = em_set_work_ptr.work->userdata_0x04E4.em_set_0x3F98.season_0xD2;
-        param = &lb_param_w;
-        work->state_0x22D4 = param->entry_0x08;
-        work->bgm_0x22D5 = param->sub_0x29;
-        work->bgm_0x22D6 = param->sub_0x2A;
+        work->state_0x22D4 = lb_param_w.entry_0x08;
+        work->bgm_0x22D5 = lb_param_w.sub_0x29;
+        work->bgm_0x22D6 = lb_param_w.sub_0x2A;
         count = 0;
         ofs = 0;
-        if (param->rotation_0x1E[0][0] != 0) {
-            EmSetWork* set = em_set_work_ptr.work;
-            set->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[0][0];
-            em_set_work_ptr.work->rotation_bytes_0x65C4[ofs + 1] = param->rotation_0x1E[0][1];
-            ofs += 2;
-            count++;
-        }
-        if (param->rotation_0x1E[1][0] != 0) {
-            EmSetWork* set = em_set_work_ptr.work;
-            set->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[1][0];
-            em_set_work_ptr.work->rotation_bytes_0x65C4[ofs + 1] = param->rotation_0x1E[1][1];
-            ofs += 2;
-            count++;
-        }
-        if (param->rotation_0x1E[2][0] != 0) {
-            EmSetWork* set = em_set_work_ptr.work;
-            set->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[2][0];
-            em_set_work_ptr.work->rotation_bytes_0x65C4[ofs + 1] = param->rotation_0x1E[2][1];
-            ofs += 2;
-            count++;
-        }
-        if (param->rotation_0x1E[3][0] != 0) {
-            EmSetWork* set = em_set_work_ptr.work;
-            set->rotation_bytes_0x65C4[ofs] = param->rotation_0x1E[3][0];
-            em_set_work_ptr.work->rotation_bytes_0x65C4[ofs + 1] = param->rotation_0x1E[3][1];
-            ofs += 2;
-            count++;
+        for (i = 0; i < 4; i++) {
+            if (lb_param_w.rotation_0x1E[i][0] != 0) {
+                em_set_work_ptr.work->rotation_bytes_0x65C4[ofs] = lb_param_w.rotation_0x1E[i][0];
+                em_set_work_ptr.work->rotation_bytes_0x65C4[ofs + 1] = lb_param_w.rotation_0x1E[i][1];
+                ofs += 2;
+                count++;
+            }
         }
         for (i = count; i < 4; i++) {
             em_set_work_ptr.work->rotation_0x65C4[i][0] = 0;
@@ -312,7 +287,6 @@ void em_set_work_init(void) {
         em_set_work_ptr.work->userdata_flag_0x6644 = em_set_work_ptr.work->userdata_0x04E4.em_set_0x3F98.flag_0xD4;
     }
 }
-#pragma opt_propagation reset
 
 /* Loads the monster of every live entry and counts them. */
 void em_set_live_count(void) {

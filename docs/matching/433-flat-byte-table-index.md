@@ -16,7 +16,7 @@ demo:
 
 **How to work it.** Declare a flat byte table and index `row * 2 + column`.
 
-**Result.** mh3_pad `lang_index_set` 99 -> 100 % with `strap_tpl_load` still 100 % (row structs, `u8[8][2]` and an inline getter stayed at 99 %).
+**Result.** mh3_pad `lang_index_set` 99 -> 100 % with `strap_tpl_load` still 100 % (row structs, `u8[8][2]` and an inline getter stayed at 99 %).  It holds for 4-byte rows too: ai/ai_npc `fn_802D66B8` 99.76 -> 100 % and `fn_802D6690` 99.0 -> 100 % (`u8 tbl[6 * 4]` indexed `i * 4 + column`; the 4-byte struct, `&tbl[i]`, `tbl + i` and a row pointer stayed at 99 %, and `fn_802D6690` no longer needs its scoped `opt_propagation off`).
 
 **Example.**
 

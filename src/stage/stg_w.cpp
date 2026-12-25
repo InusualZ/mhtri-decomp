@@ -50,8 +50,7 @@
  *     spelling and an inline helper give `&pos` first.
  *   - stage_area_load: retail narrows `areano` after the stage_map_group_get call and reuses it as the r7 argument;
  *     its id buffer size (0x28) is read from the frame.
- *   - stage_part_bodies_set (r27..r29
- *     permuted), stage_area_model_load_req, stage_part_joints_hide, stage_parts_check, stage_area_timer_arm:
+ *   - stage_area_model_load_req, stage_part_joints_hide, stage_parts_check, stage_area_timer_arm:
  *     register allocation and scheduling.
  * SHAPES.
  *   - `stage_w` is a `StageWork` object and the three entry points `VEC3` objects, so `__sinit` constructs them.
@@ -84,6 +83,8 @@
  *     retail loads the table pointer after the arguments.
  *   - stg_ground_impact_set's joint order is two 2-iteration loops (the hoisted `li r0,0`/`li r0,2`) and its joint
  *     byte is a `u8` local cast to `s8` at each use; stage_blend_table_get returns from each case, default first.
+ *   - stage_part_bodies_set's body kind is `cond ? 5 : 4` (the same `cntlzw`/`addi 4` as `(cond) + 4`, but a
+ *     named node that colours after the body offset, playbook 467).
  *   - stage_parts_check and stage_part_bodies_set index `w->bodies[b]` with a `u8 b` read before the calls (retail
  *     keeps `b * 64`, not a body pointer); StageChar's animation count is a `u32` (`lwz` + `cmplw`).
  *   - A float argument retail loads before the integer ones is either a local read first (stage_light_blend_set's
@@ -2132,8 +2133,9 @@ extern "C" void stage_parts_seat(StageWork* w)
 extern "C" void stage_part_bodies_set(StageWork* w, u8 areano)
 {
     StagePartDef** defs = stage_part_defs_get(w, areano);
-    s32 kind = (stage_map_kind_loadable_ck(w) == 1) + 4;
+    s32 kind = stage_map_kind_loadable_ck(w) == 1 ? 5 : 4;
     u8 j;
+
 
     for (j = 0; j < 4; j++) {
         StagePartDef* def = defs[j];

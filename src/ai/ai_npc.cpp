@@ -51,13 +51,14 @@
  *   AINPCSetup, AINPCStatus, EmWeakPoint, AINPCTimeChance, AINPCSpawnPos, ResultRankPoints; the view's fields
  *   `drift_vel`/`drift_active`, `phase`, `timer_0x1AC`, `hold_kind_0x492`/`hold_time_0x4C0` (`_PLW`).
  * FLAGS. `fn_802D3F1C` takes a scoped `#pragma opt_lifetimes off` (same size, row matches).
- * RESIDUALS. fn_802D6690: frontend `add r33,r37,r35` puts the table base first, retail the scaled index (`&tbl[i]`, `tbl + i`,
- *   `i + tbl`, a byte-pointer subscript and sum, a reference, an index local and 4-byte-array views all measure equal).
+ * SHAPES. fn_802D6690/fn_802D66B8 index the tuning table at 0x805D5360 as a flat byte table (`tbl[i * 4 + column]`,
+ *   playbook 433): a 4-byte row struct sums the base first, retail the scaled index.
  * SHAPES.    ai_taru_move_ck returns `(s8)(u8)field_0x450` (lbz r0; extsb r3,r0: playbook 102); fn_802D77DC widens the byte to an
  *   `s32` local (signed compares) and nests the `!= 1` arm so the 0x32 return sits last (`li; bnelr` default).
- * RESIDUALS. 6 rows partial (objdiff); the measured ones:
+ * RESIDUALS. 4 rows partial (objdiff); the measured ones:
  *  - `ai_npc_m2_step11_arm`: retail colours `arg` (r30) before `armed` (r29); `armed` is the only local and outnumbers
- *    the parameter (regsim: no declaration order reaches it, a `limit` copy coalesces into `arg`);
+ *    the parameter (regsim: no declaration order reaches it, a `limit` copy coalesces into `arg`; `bool`/`u32` `armed`, the
+ *    case-1 statement order and the switch without the `state` local measure the same);
  *  - `fn_802D6A00`: retail colours `i`, `best`, `self` as the stalled nodes and the `w` base last; ours stalls the
  *    base first (regsim plan 2/7); the closing mask is ORed into `field_0x3F4` in place (`|=`), which drops the trailing `clrlwi`
  *    (97.2 -> 98.53, size 300 B = retail);
@@ -65,7 +66,6 @@
  *    function's `opt_propagation off`; `tbl + arg * 4`, `*row`, a block local and an inline row accessor measure equal);
  *  - `ai_npc_m2_step0_arm`: the state-0 `switch` compares `cmplwi 1; cmpwi 2` in retail; `flag & 0xFF` gives both
  *    unsigned, `(u8)flag` changes the lowering;
- *  - `fn_802D66B8`, `fn_802D6690`: `add` operand order of the tuning row address (`offset, base`);
  *  - `_AINPC_W()` (map row `__ct__Q216view_fn_802D0F348_AINPC_WFv`, the namespaced view's mangling): `MHchar`'s
  *    implicit constructor and the VEC3 at +0x32C are constructed and `__ct__6MHcharFv`/`__ct__8LandDataFv` run in the
  *    body after the vectors, where retail constructs the model first and the land record (+0x324) in member order
@@ -97,8 +97,6 @@
  *    flag parameters of the older bodies are `u32` tested `(flag & 0xFF)`.
  *  - The four motion tables (`lbl_805D4784`..`lbl_805D48D8`) and the step tables are `s16`/`u16` word arrays indexed
  *    `arg * N`: a row struct folds the index into one `mulli`.
- * RESIDUALS. fn_802D66B8: operand order of one `add` (`add r3,r0,r3` against ours `add r3,r3,r0`); regsim EXACT, the
- *            r35 temp (r0/r3) is not a target.
  * SHAPES. fn_802D3398 takes a scoped `#pragma opt_common_subs off` (the second loop re-reads `*row` in its body as retail does)
  *   and keeps the first loop's value in a `weight` local (`while ((weight = *walk) != 0xFFFF)`), so that loop does not re-read too.
  * RESIDUALS. mwcc-debugger dump, `fn_802D6A00`: regsim 1/7 callee-saved, 36/36 volatile, best plan cost 4; first
@@ -11107,26 +11105,22 @@ void fn_802D65CC(struct _AINPC_W* self)
 }
 
 /* 0x802D6690 - the hold countdown's frame budget, from the per-record tuning table's +0x3 byte. */
-#pragma opt_propagation off
 void fn_802D6690(struct _AINPC_W* self)
 {
-    struct AINPCTuning* row = &lbl_805D5360[self->field_0x33A];
-
-    self->field_0x424 = row->field_0x3 * 0x708;
+    self->field_0x424 = lbl_805D5360[self->field_0x33A * 4 + 3] * 0x708;
 }
-#pragma opt_propagation reset
 
 /* 0x802D66B8 - the weighted three-way choice: 1 while the roll is under the first threshold, 2 at
  * or past the sum of both, 0 in between. */
 s32 fn_802D66B8(struct _AINPC_W* self)
 {
     s16 roll = (s16)((u16)ran_suu(1) % 100);
-    s16 first = (s16)lbl_805D5360[self->field_0x33A].field_0x0;
+    s16 first = (s16)lbl_805D5360[self->field_0x33A * 4];
 
     if (roll < first) {
         return 1;
     }
-    return (roll < first + lbl_805D5360[self->field_0x33A].field_0x1) ? 0 : 2;
+    return (roll < first + lbl_805D5360[self->field_0x33A * 4 + 1]) ? 0 : 2;
 }
 
 /* 0x802D675C - holds the sub-state while the frame budget is running, then re-arms both timers from

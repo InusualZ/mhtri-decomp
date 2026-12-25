@@ -28,6 +28,8 @@ two-by-four copy became one loop over `col`, then `s16 col;` above `MenuListEntr
 `multi_box_rem_exist_ck` 96.27 -> 100 (the dead `li r3,0`/`addi r3,r3,7` counter retail keeps appeared once the
 eight hand-written tests became `for (i = 0; i < 16; i++, items++)` with `s32 i;` declared first),
 `multi_box_grid_clear` 97.40 -> 99.78, `q_result_equip_sel_count` 90.99 -> 100 (declaration order alone).
+The increment order also holds for a loop MWCC does not unroll: enemy/em033_prog `em033_roster_pick` (Wii/1.3, -O3)
+writes `for (i = 0, p = buf; i < n; p++, i++)`, so the two `addi`s come in retail's order (99.28 -> 99.40 %).
 
 **Example.**
 

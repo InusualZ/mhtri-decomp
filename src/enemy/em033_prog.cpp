@@ -27,9 +27,11 @@
  * RESIDUALS.
  *   5 rows short: `em033_event_notify` - retail tests hold kinds 1..3 as one range (`subi`/`cmplwi 2`), ours
  *   compares 1 and 3 (a switch with and without `default`, and three `if` shapes measured lower);
- *   `em033_roster_pick` - the loop's pointer, record and count registers colour
- *   differently; `em033_color_update` - the step and the target
- *   byte trade r4/r5 (two product orders measured the same); `em033_act2_3` - the two by-value move-vector
+ *   `em033_roster_pick` - retail re-narrows `area` (`clrlwi r4,r4,24`) before
+ *   `em_roster_kind_aim_pos_get` (4 B short; `int`, a `(u8)` cast and passing `self->area_no` measure the same), and
+ *   the loop advances `p` before `i` (`p++, i++`, playbook 224); `em033_color_update` - the step and the target
+ *   byte trade r4/r5 (regsim: the byte is a CSE temporary, no declaration order moves it; a named `from` local
+ *   measures the same); its colour steps divide by `4.0f` (playbook 151: `* 0.25f` swaps the `fmuls` operands); `em033_act2_3` - the two by-value move-vector
  *   copies take each other's stack slot.
  *   `.sdata2`: the last pool word (0.8f, `em035_init`'s) follows a zero alignment word in retail: the em035 functions'
  *   pool starts em035's own object, which is the seam above.
@@ -1471,11 +1473,11 @@ void em033_color_update(struct _ENEMY_WORK* self) {
         self->em033_0x328.scale_0x348.y = scale;
         self->em033_0x328.scale_0x348.x = scale;
         self->em033_0x328.color_0x340[0] = self->em033_0x328.color_target_0x344[0] +
-            step * ((colour.r - self->em033_0x328.color_target_0x344[0]) * 0.25f);
+            step * ((colour.r - self->em033_0x328.color_target_0x344[0]) / 4.0f);
         self->em033_0x328.color_0x340[1] = self->em033_0x328.color_target_0x344[1] +
-            step * ((colour.g - self->em033_0x328.color_target_0x344[1]) * 0.25f);
+            step * ((colour.g - self->em033_0x328.color_target_0x344[1]) / 4.0f);
         self->em033_0x328.color_0x340[2] = self->em033_0x328.color_target_0x344[2] +
-            step * ((colour.b - self->em033_0x328.color_target_0x344[2]) * 0.25f);
+            step * ((colour.b - self->em033_0x328.color_target_0x344[2]) / 4.0f);
         if (step < 4) {
             self->em033_0x328.timer_0x328 = step + 1;
         }
@@ -1668,7 +1670,7 @@ u8 em033_roster_pick(_ENEMY_WORK* self, u8 a) {
     if (n > 0x10) {
         return 0xFF;
     }
-    for (i = 0, p = buf; i < n; i++, p++) {
+    for (i = 0, p = buf; i < n; p++, i++) {
         type = em_roster_kind_field5_get(*p, self->area_no);
         if ((s32)a == 0) {
             switch (type) {

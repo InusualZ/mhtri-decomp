@@ -29,7 +29,10 @@ Measure the size too: the direct form can be longer.
 97.45 -> 100 and `BTM_ClearInqDb` 99.81 -> 100 (both inline it). `VI/vi3in1` (Wii/1.3): naming
 `viEncoderTables` directly instead of through a `tables` local takes `__VISendEncoderRegs` +2.45 points, though
 0x28 B longer (the rest of the residual is elsewhere). `AX/AXOut` writes the profile fields and `__AXDspTask` by
-name for the same reason (the target re-forms the address).
+name for the same reason (the target re-forms the address). enemy/em_pop `em_set_work_init` (Wii/1.3) 99.66 -> 100 %
+with `lb_param_w.field` in place of a `param = &lb_param_w` local (the local held the base in r7, retail in r5), the
+four written-out rotation rows folded into the `for (i = 0; i < 4; i++)` loop MWCC unrolls to the same code, and its
+scoped `opt_propagation off` no longer needed.
 
 **Example.**
 

@@ -29,9 +29,10 @@
  *    paired except the block's position and three branch targets - retail places it inside case 2's `case 1:` body
  *    and branches to it from case 1 and case 4 (a jump into another case, idea 213);
  *  - `chat_log_lines_draw` (`shown` is an `s16` holding a u8 line count, which raises the row; size off target by 4 B: 436 B against 432 B, a `u8` is 432 B), `note_slot_find` (`want` takes r3 where retail has r0 and the three
- *    state/kind byte temporaries r0 where retail has r3; regsim's decl-order plans do not reach them), `chat_log_page_draw`: register colouring only
- *    (declaration orders searched with `permdecl`/`hill`).
+ *    state/kind byte temporaries r0 where retail has r3; regsim's decl-order plans do not reach them).
  *  - `.sbss`/`.bss` end 4 bytes short of the claim (alignment padding).
+ * SHAPES. `chat_log_page_draw`'s "any line" flag is a `bool` (`bool any = log->count_0x05 != 0`): a `u32` flag
+ *   coalesces with its `srwi` temporary, which then colours ahead of `pad_ok` (playbook 465).
  * SHAPES. `lb_screen16_step` writes the choice mask as `if (selection == 0) off_mask |= 2; else off_mask = 0;`: the else arm makes the
  *   update a select (`cntlzw`/`neg`/`and`) where the lone `if` kept a branch.
  * SHAPES. `note_work_frame` stores the ground height to +0x1A4 and then copies that field to +0x174 (a chained
@@ -1191,7 +1192,7 @@ extern "C" void chat_log_page_draw(MenuSlot* slot, ChatLog* log) {
     _mh_ivec2_ pos;
     _mh_ivec2_ extent;
     u32 pad_ok = slot->field_0x00F == 2;
-    u32 any = log->count_0x05 != 0;
+    bool any = log->count_0x05 != 0;
     _SPR_DATA_ bar;
     s16 next;
 

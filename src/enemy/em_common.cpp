@@ -128,7 +128,8 @@
  *    `clrlwi` copies after the loop-entry test; the `(u8)` casts at the comparisons, the narrow locals, `u8`
  *    parameters in the declarations, and the conversions inside the loop body measure 81-91);
  *  - `em_area_vacant_wait_ck`: `entry` has exactly K = 29 neighbours in the colouring graph, so it stalls and is
- *    coloured before the loop's temporaries (r3 where retail has r5); `em_patrol_step`,
+ *    coloured before the loop's temporaries (r3 where retail has r5; an inner four-record loop, the pointer set
+ *    before the `for` and a body-end `entry += 4` measure the same or lower); `em_patrol_step`,
  *    `em_part_slot_get`: register allocation `regsim search` finds no order for (`em_patrol_step`: `best` stalls).
  *   flipcheck: `.bss`/`.ctors`/`.data`/`.rodata`/`.sdata` claimed, not emitted; `.sdata2`/`.text`/extab/extabindex
  *   differ from the target (the rows above, and `.sdata2` pooled per literal rather than at the map's addresses).

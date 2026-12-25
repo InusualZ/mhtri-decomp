@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (442)
+## Ideas that work (445)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -451,6 +451,9 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 462 | [A flag assigned in both arms of an if colours as one web: declare it in each arm](462-flag-assigned-in-both.md) | works | source-shape, allocator | A bool set in both arms of an if swaps callee-saved registers with a neighbouring local, and regsim's only exact plan names a constant temp as a separate local |
 | 463 | [Two back-to-back b after a forward test are an if/else whose arms only store a dead local](463-two-back-to-back.md) | works | source-shape | Retail ends a nested test with `bne <join>; b <join>; b <join>` where ours stores a constant (`li r6,1; b <join>`): same size, one REPLACE row. |
 | 464 | [Two constructed locals with one address used throughout: retail reads the first and leaves the second unread](464-two-constructed-locals-with.md) | works | source-shape, allocator | Both objects' constructors match (`addi r3,r1,0x14` then `addi r3,r1,0x10`), but a later use passes `0x10(r1)` where retail passes `0x14(r1)` again. |
+| 465 | [A 0/1 flag whose srwi temporary colours ahead of the other locals is a bool local](465-0-1-flag-whose.md) | works | source-shape, allocator | Two 0/1 flags computed up front (`x == 2`, `y != 0`) swap their saved registers; regsim's only exact plan declares the flag's `srwi` temporary as a local of its own |
+| 466 | [A squared value computed twice from a call is one expression, not a local per factor](466-squared-value-computed-twice.md) | works | source-shape, allocator | A distance compared against a scaled reach squared (the scale call made twice) swaps two saved FPRs (f30/f31) with the reach local; every declaration order measures the same |
+| 467 | [A flag plus a constant whose sum colours ahead of a CSE temporary is a ternary between the two constants](467-flag-plus-a-constant.md) | works | source-shape, allocator | `kind = (f() == 1) + 4` emits retail's `subi; cntlzw; srwi; addi 4`, but the saved registers of the sum, a pointer and a CSE'd index product are permuted (r27..r29) |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

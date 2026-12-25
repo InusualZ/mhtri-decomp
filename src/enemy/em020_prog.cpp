@@ -59,9 +59,11 @@
  *    worse).  The sub-error and refresh tails are shared through `do { switch } while (0)` + `continue` (idea 183).
  *    Retail's case 0 else-branch also branches into case 2's body, sharing its `setErrorCode(4)` (ours repeats it).
  *  - `quest_info_detail_draw`: retail keeps `clrlwi` + `cmpwi` unfused and schedules `li r3,id` after them; peephole
- *    off keeps the pair but schedules the `li` first, peephole on (applied) fuses them to `clrlwi.`.
+ *    off keeps the pair but schedules the `li` first, peephole on (applied) fuses them to `clrlwi.`; ternary, if/else,
+ *    call-in-test and `u8`/`s32`/`bool` `sel` spellings under either setting measure the same or lower.
  *  - `lobby_net_leave_select`: case 3 swaps r30/r31 for `map`/`angle`; declaration orders, `u32`/`s32` types, inline
- *    helpers for the two entry placements and function-scope locals measured equal or worse.
+ *    helpers for the two entry placements and function-scope locals measured equal or worse (regsim's only exact
+ *    plan folds case 3's `map` temporary into case 2's `angle` local, which no source spelling writes).
  *  - Data: `.sdata2` is 16 B short at +0x454 (the lobby tail's own 0.0f/0.5f/int-to-float pool copies - the lobby
  *    tail is its own TU) and `.data` places `__vt__13Em020UserData` last where retail has it before the lobby tail's
  *    data at 0x805EE428 (the same seam); `.sbss` ends at 5 B where the target object carries a 3-byte tail.

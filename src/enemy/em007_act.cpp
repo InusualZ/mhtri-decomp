@@ -35,8 +35,11 @@
  * RESIDUALS. `em007_model_eft_create` matches once `em007_model_res_ids` is declared non-const (it lives in .data;
  *   the const view narrowed the res id with an extra `clrlwi`). Partial rows (register colouring, scheduling or
  *   stack slots only): `em007_act7_8` (the angle's
- *   u16 result is coloured r3, retail keeps it in r27 with the s32 term; the shell call loads its table before the
- *   arguments, retail after), `em007_action_select` (retail keeps the first switch's answer in r28, ours r30).
+ *   u16 result is coloured r3, retail keeps it in r27 with the s32 term
+ *   (regsim: no declaration order colours it callee-saved; one `u16` for both terms adds a `clrlwi`); the shell call loads its table before the
+ *   arguments, retail after), `em007_action_select` (retail keeps the target-phase answer in r28, ours r30;
+ *   regsim EXACT, its plan needs the `& 0x7f` temporary as a named local of its own: block locals, an inline
+ *   phase getter, the `_PLW` field view and reusing `id`/`mode` measure the same).
  *   Data: `Em007UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table
  *   (0x805B75B8); it is built with placement `new` over `operator new` (a new-expression adds a landing pad).
  *   `.sdata2` stops at 0x28C: the trailing alignment word is the link's.
