@@ -24,8 +24,7 @@
  *   error cases hoists the loads and measures worse).
  *   getDirVec, VEC3::operator=: retail copies VEC3 as words and returns it by NRVO - its VEC3 derives from a base struct
  *   with a constructor; the shared nw4r::math::VEC3 here is a plain struct of floats (a 399-includer header).
- *   hunter_rank_points_get hoists
- *   the 10000000 return above the loop; lobby_friend_list_sort,
+ *   lobby_friend_list_sort,
  *   userdata_size_records_update, monster_size_crown_get,
  *   my_set_gun_id_swap, userdata_item_row_push, exportEquipRecord: register order.
  *   lobby_friend_list_sort names the appended row with its own block local (reusing the first loop's `row`: 98.92).
@@ -36,15 +35,14 @@
  *   here but lies before userdata_item.cpp's .data, so it stays unclaimed (src/unsplit/userdata_tables.h).
  * RESIDUALS. userdata_size_records_update: regsim aims the @2421/@2419 address temps at r4 and the loop temps at r6,
  *            ours the reverse (every declaration order measured).
- * RESIDUALS. hunter_rank_points_get: regsim EXACT; retail loads the 10000000 constant (`lis r3,153`) before the `rank
- *            <= 50` test and keeps the step table in r7, ours loads it at the end; a `limit` local (89.76) and a
- *            loop-exit return (75.12) do not move it.
  * RESIDUALS. mwcc-debugger dump, `exportItemBoxPage`: regsim 2/2 callee-saved, 14/16 volatile, best plan cost 5;
  *            first divergence insn 8: retail `lwz r6, lobby_world_block@sda21` vs ours `lwz r5,
  *            lobby_world_block@sda21`; size differs from retail
  * RESIDUALS. mwcc-debugger dump, `exportEquipRecord`: regsim 2/5 callee-saved, 12/12 volatile, best plan cost 4
  *            EXACT; first divergence insn 6: retail `lwz r29, lobby_world_block@sda21` vs ours `lwz r31,
  *            lobby_world_block@sda21`
+ * SHAPES. hunter_rank_points_get seeds `result = 10000000` between the table setup and the `rank <= 50` test, and the
+ *   loop assigns it and `break`s (idea 451).
  * SHAPES. write_wpad_memory walks both title pointers after each successful comparison with a signed index.
  * SHAPES. `set_mydata2vs` seeds a `u32` with the tick, then ORs the tag and count into it (retail ORs the tick first).
  */
@@ -845,6 +843,7 @@ extern "C" u32 hunter_rank_points_get(u16 rank)
     u16 base_rank;
     u32 points;
     const HunterRankStep* step;
+    u32 result;
 
     if (rank == 0) {
         return 0;
@@ -854,17 +853,19 @@ extern "C" u32 hunter_rank_points_get(u16 rank)
     }
     points = hunter_rank_points_table[49];
     step = hunter_rank_step_table.steps;
+    result = 10000000;
     if (rank <= 50) {
         return hunter_rank_points_table[rank - 1];
     }
     for (base_rank = 50; step->rank_limit != 0xFFFF; step++) {
         if (rank <= step->rank_limit) {
-            return points + step->points_per_rank * (rank - base_rank);
+            result = points + step->points_per_rank * (rank - base_rank);
+            break;
         }
         points += step->points_per_rank * 50;
         base_rank += 50;
     }
-    return 10000000;
+    return result;
 }
 
 /* 0x8004DE7C (0x94): the hunter rank the save block's points reach. */

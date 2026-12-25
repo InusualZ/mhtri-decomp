@@ -21,20 +21,15 @@
  * RESIDUALS. `.sbss` holds 8 bytes per object in retail (font_typed_count at +0x8), ours packs them.
  * SHAPES. flfntUtf8Decode tests the final continuation byte with `if (bad) return -1;` and returns the assembled value through
  *   the local `c` (a direct `return expr` becomes `li; bgtlr`, 4 B short).
- * RESIDUALS. utf82unicode2: retail keeps the final continuation-byte test as a branch
- *   (`subi`/`cmplwi 0x3F`/`ble`) with its own `li r3,0 ; b` arm; every spelling tried either splits the range test or
- *   becomes a select.  `utf82unicode2` writes both final tests as `s32 r = 0; if (range) r = N; return r;`, which
- *   keeps the branch (the `return N`/`return 0` pair and the ternary become a select) but merges the zero arm
- *   (216 B against 224 B), and `c` takes r4 where retail keeps it in r3.
- *   flfntStrCells/flKnjMsgNumPtr: `state`/`len`
+ * FLAGS. utf82unicode2 takes a scoped `#pragma opt_rebuildconditionals off` (idea 253; 86.43 -> 100 %).
+ * SHAPES. utf82unicode2 ends both continuation branches with `if (bad) return 0; return N;`.
+ * RESIDUALS. flfntStrCells/flKnjMsgNumPtr: `state`/`len`
  *   take r31/r30 swapped.  flfntDrawText: the second ASCII test re-reads wide_mode (retail jumps straight to
  *   the glyph path).  flfntColorPuts: the colour is summed as `mark[3] - '0' + (mark[2] - '0') * 10` into an `s32` and masked in its own statement (`(u8)` inside the sum drops retail's two `extsb`); the rest is colouring (`color` takes r28 where retail keeps it in r26).
  *   font_str_char_count: the byte and
  *   `two` swap r4/r5.
  * RESIDUALS. font_str_char_count: regsim aims `two` (r35) at r4 and the @1828 temp at r5, ours the reverse;
  *            declaration permutations do not reach it.
- * RESIDUALS. mwcc-debugger dump, `utf82unicode2`: regsim 0/0 callee-saved, 7/7 volatile (EXACT, colouring is not the
- *            cause); first divergence insn 19: retail `subi r0, r3, 0x80` vs ours `subi r3, r3, 0x80`
  * RESIDUALS. mwcc-debugger dump, `flfntUtf8Decode`: regsim 0/0 callee-saved, 7/9 volatile, best plan cost 0; first
  *            divergence insn 20: retail `ble 0xb2c` vs ours `<DIFF_DELETE>`; size differs from retail
  * RESIDUALS. mwcc-debugger dump, `flfntDrawText`: regsim 3/4 callee-saved, 6/6 volatile, best plan cost 0; first
@@ -645,6 +640,8 @@ extern "C" s32 flfntUtf8Decode(u8** cursor)
     return -1;
 }
 
+#pragma push
+#pragma opt_rebuildconditionals off
 /* 0x8005BE40 (0xE0): the byte length of the UTF-8 character at `str`, 0 when it is malformed. */
 s32 utf82unicode2(u8* str)
 {
@@ -661,11 +658,10 @@ s32 utf82unicode2(u8* str)
         if (c == 0) {
             return 0;
         }
-        s32 r = 0;
-        if ((u32)(c - 0x80) <= 0x3F) {
-            r = 2;
+        if (c < 0x80 || c > 0xBF) {
+            return 0;
         }
-        return r;
+        return 2;
     }
     if (c >= 0xE0 && c <= 0xEF) {
         c = buf[1];
@@ -679,14 +675,14 @@ s32 utf82unicode2(u8* str)
         if (c == 0) {
             return 0;
         }
-        s32 r = 0;
-        if ((u32)(c - 0x80) <= 0x3F) {
-            r = 3;
+        if (c < 0x80 || c > 0xBF) {
+            return 0;
         }
-        return r;
+        return 3;
     }
     return 0;
 }
+#pragma pop
 
 /* 0x8005BF20 (0x40): the glyph index of character `code` ('?' for a code the font lacks). */
 extern "C" s32 flfntCodeIndex(u32 code)

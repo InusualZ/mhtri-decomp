@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (428)
+## Ideas that work (430)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -437,6 +437,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 448 | [A field passed to a call is loaded before the other arguments: copy it into a named local first](448-field-passed-to-a.md) | works | source-shape, allocator | Retail loads a float field before it sets up the integer arguments of a call, ours loads it last, and the callee's parameter order is already right |
 | 449 | [A dead pl_move_work scan colours its counter and row sum differently: opt_dead_code off](449-dead-pl-move-work.md) | works | pragma, source-shape | A counted scan over a move-work row differs only in the order of one address add and in which register holds the dead counter |
 | 450 | [A u8 index assigned from a u8 field takes the other registers: assign through an (s32) cast](450-u8-index-assigned-from.md) | works | source-shape, allocator | A u8 local index loaded from a u8 field and used to address a table takes swapped scratch registers |
+| 451 | [A default result retail loads before the range test: assign it to a result local ahead of the test and break out of the loop](451-default-result-retail-loads.md) | works | source-shape, allocator | Retail loads the default return constant (`lis`/`li`) before a range test; ours loads it at the function's end |
+| 452 | [Loop counter and element pointer swap registers: index the array and let the compiler strength-reduce it](452-loop-counter-and-element.md) | works | source-shape, allocator | A loop's counter and element pointer take each other's saved registers when the source walks the pointer by hand |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

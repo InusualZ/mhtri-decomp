@@ -39,7 +39,6 @@ size_bytes,unit,function,match_percent,address
 164,ai/ai_npc,fn_802D66B8,99.7561,0x802D66B8
 164,lobby/lb_quest_screen,note_trade_route_draw,98.5366,0x803A7208
 164,userdata_item,userdata_equip_box_add,99.7561,0x8004C5BC
-168,userdata_util,hunter_rank_points_get,89.7619,0x8004DDD4
 172,MSL_C/mem,__copy_longs_rev_unaligned,99.7674,0x8045B92C
 172,enemy/fn_802F5138,em032_area_attacker_ck,94.7674,0x802F548C
 172,font/flfnt,font_str_char_count,98.8372,0x8005C9B8
@@ -60,7 +59,6 @@ size_bytes,unit,function,match_percent,address
 216,lobby/lb_pane_ui,fn_801ED464,99.4444,0x801ED464
 216,menu/menu_row,place_list_overlap_find,98.0556,0x8034CA7C
 224,ef/eft023_fx,fn_80116EEC,99.6071,0x80116EEC
-224,font/flfnt,utf82unicode2__FPUc,86.4286,0x8005BE40
 224,hud/pl_frame_sync,pl_act_attr_stage_set,96.0714,0x803313D0
 224,lobby/lb_screen_step,lb_smith_deco_draw,96.25,0x80364BD8
 228,Network/PatInterface,sendReqLoginInfo,99.3684,0x80400014
@@ -116,7 +114,6 @@ size_bytes,unit,function,match_percent,address
 320,Pl/pl_act,pl_area_spot_valid_ck,97.375,0x80278310
 324,ef/eft013_fx,fn_80107640,99.0123,0x80107640
 324,enemy/em_kind,fn_8013CAA0,98.7037,0x8013CAA0
-324,userdata_item,item_box_take,98.9506,0x8004B8BC
 328,draw_shape,drawshape_set_rot_scale,99.3293,0x80053E78
 328,ef/system_core,move_work_kind_alloc,99.8781,0x800CF948
 328,hud/cockpit_quest,quest_bar_b_next_id,99.2683,0x802E7548

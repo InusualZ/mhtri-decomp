@@ -27,8 +27,9 @@
  * SHAPES. `userdata_equip_box_set` holds the box capacity in a `u16` local before the bounds test (the `index`/capacity `clrlwi` pair takes retail's registers).
  * SHAPES. `item_box_take` holds the box capacity (a `u16` return) in an `s32`; `userdata_equip_box_rec_get` holds it in a `u16` local
  *   before the test (retail masks the index before the capacity).
- * RESIDUALS. register allocation or scheduling only (no source shape found): item_box_take,
- *   userdata_equip_box_add.
+ * SHAPES. `item_box_take`'s removal loop indexes `user->box_0x180[i]` (the compiler strength-reduces it after the
+ *   counter); a hand-walked `slot--` swaps the counter's and the pointer's registers (idea 452).
+ * RESIDUALS. register allocation or scheduling only (no source shape found): userdata_equip_box_add.
  *   `userdata_pl_look_set`'s second slot loop steps `i++, slots++` in the `for` header (retail increments the index first).
  *   face_spr_draw / face_spr_add: retail leaves each search loop straight into the draw/queue code (a goto-shaped
  *   exit rule 8 forbids); the loop-then-test form keeps the counter live (+32 B / +12 B). In face_spr_add a static
@@ -1668,8 +1669,8 @@ extern "C" s16 item_box_take(u16 id, s16 delta)
             user->box_0x180[n].value = 0;
         }
     }
-    slot = &user->box_0x180[cap - 1];
-    for (i = cap - 1; i >= 0; i--, slot--) {
+    for (i = cap - 1; i >= 0; i--) {
+        slot = &user->box_0x180[i];
         if (slot->id == id) {
             if (slot->value >= rest) {
                 slot->value -= rest;
