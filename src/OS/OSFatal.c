@@ -13,20 +13,18 @@
  *    `FatalScreenFiber` is a GUESS (the screen task `OSFatal` switches to), `s_fatalContext`, `s_fatalParam` and `s_fatalFormat`
  *    are GUESS names; `VIInit` (0x804E7480), `VIConfigure` (0x804E7F60), `VIConfigurePan` (0x804E8630) and `GXAbortFrame`
  *    (0x804B5FA0) are GUESS names taken from their bodies and from the arguments this unit passes.
- * RESIDUALS. `DrawFatalText` (99.38 %): register numbering only in the pixel loop (the row counter, column counter and
- *    row index take each other's volatile registers).  The .bss run is 0xC short of the claim (link padding) and the format
+ * RESIDUALS. `DrawFatalText`: the target's line break and line-full paths jump straight back to the line test (a jump into
+ *    the loop head, the shape of a `goto`), while the conformant `for(;;)` + `while` + after-loop `*str == 0` re-test costs
+ *    8 bytes (0x334 vs 0x328), and the pixel
+ *    loop's counters take other volatile registers. The .bss run is 0xC short of the claim (link padding) and the format
  *    string is an anonymous .sdata word here, not `s_fatalFormat`.
  * NAMES (source). `DrawFatalText`'s parameter types and pixel loop follow `ScreenReport` in
  *    github.com/doldecomp/forecast (CC0) @ 92a5782ad2ff `src/revolution/OS/OSFatal.c`.
- * SHAPES. `DrawFatalText`'s line break and line-full paths are `goto new_line` (rule 8 exemption, owner 2026-12-24),
- *    the shape of `ScreenReport` in github.com/zeldaret/tp @ 36575911 (CC0)
- *    libs/revolution/src/os/OSFatal.c; the pixel loop
- *    keeps the row's glyph index in an `s32 base` (a row pointer scores lower).
  * SHAPES. the RGB to YCbCr conversion (ITU-R BT.601 coefficients) is an inline helper expanded for the background and
  *    the text colour, and its results are passed straight to the frame fill and the text drawer (named `GXColor` locals
  *    swap the two argument-copy stack slots); the frame fill is the inline helper `FillFrame` (written in place, its
  *    pointer and counters take other volatile registers); the glyph buffer is zeroed through a local row index and
- *    read through a row index (both measurably better than inline index expressions); `dst` is declared before `cx`.
+ *    read through a row pointer (both measurably better than inline index expressions); `dst` is declared before `cx`.
  */
 
 #pragma fp_contract off
@@ -96,11 +94,13 @@ static void DrawFatalText(u8* fb, u16 width, u16 height, GXColor color, s32 x, s
     s32 glyphWidth;
     s32 limit = height - 24;
 
-    u8* dst;
-    s32 cx;
+    for (;;) {
+        u8* dst;
+        s32 cx;
 
-new_line:
-    if (limit >= y) {
+        if (limit < y) {
+            return;
+        }
         cx = x;
         dst = fb + (x + y * width) * 2;
         while (*str != 0) {
@@ -110,11 +110,11 @@ new_line:
             if (*str == '\n') {
                 y += leading;
                 str++;
-                goto new_line;
+                break;
             }
             if (width - 48 < cx) {
                 y += leading;
-                goto new_line;
+                break;
             }
             for (row = 0; row < 24; row++) {
                 s32 base = (row & 7) + (row >> 3) * 24;
@@ -125,10 +125,10 @@ new_line:
             }
             str = OSGetFontTexel(str, (u8*)glyph, 0, 6, &glyphWidth);
             for (row = 0; row < 24; row++) {
-                s32 base = (row & 7) + (row >> 3) * 24;
+                u32* line = &glyph[(row & 7) + (row >> 3) * 24];
 
                 for (col = 0; col < 24; col++) {
-                    u8 texel = (glyph[base + (col >> 3) * 8] >> ((7 - (col & 7)) * 4)) & 0xF;
+                    u8 texel = (line[(col >> 3) * 8] >> ((7 - (col & 7)) * 4)) & 0xF;
 
                     if (texel != 0) {
                         u32 at = col + width * row;
@@ -148,6 +148,9 @@ new_line:
             }
             cx += glyphWidth;
             dst += glyphWidth * 2;
+        }
+        if (*str == 0) {
+            return;
         }
     }
 }

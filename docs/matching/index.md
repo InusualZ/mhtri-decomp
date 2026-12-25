@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (423)
+## Ideas that work (422)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -427,7 +427,6 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 438 | [A const parameter or method moves its first load above the register save](438-const-parameter-or-method.md) | works | source-shape | Retail loads a member or parameter field before the prologue saves registers (or before a copy); ours loads it after, at the same size. |
 | 439 | [A const table with run-time initialised words hoists its loop-invariant loads](439-const-table-with-run.md) | works | source-shape, allocator, data | A loop over a table keeps retail's hoisted count/group loads only with pragmas and locals, and the registers still rotate |
 | 440 | [A base-plus-nibble-address sum is a static inline with named quotient and remainder, added to the base at the call](440-base-plus-nibble-address.md) | works | source-shape, allocator | A function that adds `base + 2 + n / 14 * 16 + n % 14` has retail's size but its registers and the order of the two `mulli` differ throughout. |
-| 441 | [SDK goto shapes: a shared failure exit or a jump into another block that break and return cannot write](441-sdk-goto-shapes-a.md) | works | source-shape | An SDK function is a few bytes long or re-tests a condition after a loop, or repeats a block retail shares: retail jumps to a block that no break, return or fallthrough reaches. |
 | 442 | [A const table with runtime initialisers is scheduled differently from a non-const one in __sinit](442-const-table-with-runtime.md) | works | source-shape, data | In __sinit one pointer load of a runtime-initialised table is scheduled a few instructions early |
 | 443 | [A recursive walk's innermost inline level falls out of line only with the library's full iterator nesting](443-recursive-walks-innermost-inline.md) | works | source-shape, pragma | A recursive walk is inlined one call deeper than retail; retail's innermost loop calls GetBeginIter and operator!= |
 | 444 | [A row whose only differences are branch targets and registers can hide a misplaced block: compare the targets](444-row-whose-only-differences.md) | works | source-shape, measurement | A high row shows ARG-only differences, among them branches whose targets are different instructions. |

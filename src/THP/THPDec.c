@@ -16,17 +16,17 @@
  *    paired-single routines; the decoder uses the locked cache (`LCStoreData`, `LCQueueWait`, `PPCMfhid2`).
  *    `.bss` 0x8075AFC0 .. 0x8075B110 and `.sbss` 0x807954A0..0x807955C8 are read here only.
  * FLAGS. THPParseHuffmanTable takes a scoped `#pragma opt_unroll_loops off`.
- * RESIDUALS. `THPVideoDecode` 0x804E1120 (96.97 %): the marker switch's compare tree is `cmpwi` where the target has
- *    `cmplwi` (already `cmpi` in the first PCode dump; Wii/1.3 and every GC/Wii MWCC build lower a switch of 8 or more
- *    case labels to a signed tree whatever the selector type, while 7 or fewer keep `cmplwi`; a `u8`, `u32` or cast
- *    selector, `U` labels, case ranges and the switch/control-flow pragmas change nothing), and the parse-status
- *    branches are inverted against retail's by register use (`r3` for `r0`).
+ * RESIDUALS. `THPVideoDecode` 0x804E1120: the marker switch's compare tree is `cmpwi` where the target has `cmplwi`
+ *    (already `cmpi` in the first PCode dump; Wii/1.3 and every GC/Wii MWCC build lower a switch of 8 or more case
+ *    labels to a signed tree whatever the selector type, while 7 or fewer keep `cmplwi`; a `u8`, `u32` or cast
+ *    selector, `U` labels and the switch/control-flow pragmas change nothing); the target's error exits are shared
+ *    tails after `return 0` in the order 25, 27, 26, 11, 3, the parse status, 28, 29 (a `goto`-label layout), while
+ *    the goto-free form emits 11, 3 and the status tail inside the loop (one extra `b` before the loop test, 716 B of
+ *    712) and the outer tails in nesting order 29, 28, 26, 27, 25 (early `if`-returns score 77.28);
  *    `THPParseHuffmanTable` 0x804E19F0: register numbering only (declaration orders were hill-climbed).
  *    flipcheck: .text bytes differ (the two rows above).
- * SHAPES. `THPVideoDecode` returns the SDK's `s32` and keeps the parse status in a `u8`; its error exits are tails after
- *    `return 0` reached by `goto` (rule 8 exemption, owner 2026-12-24) in retail's order 25, 27, 26, 11, 3, the parse
- *    status, 28, 29: every case `continue`s on
- *    success and leaves with `goto parseError` on a parse error;
+ * SHAPES. `THPVideoDecode` returns the SDK's `s32` and keeps the parse status (a u8 return) in a `u16`: every case `continue`s on
+ *    success and `break`s on a parse error to one `return result` after the switch (retail's shared `clrlwi r3,r3,24`);
  *    `done = 0` follows the cursor store so the 0 for `rowY` stays its own `li` (which aligns the 0xFF-skip loop as
  *    retail's `nop` does); the marker switch lists its case bodies in the target's block order (0xC4, 0xC0, 0xDD,
  *    0xDB, 0xDA, APPn/COM, 0xD8); `THPDecodeFrame` declares `savedGqr6` before `savedGqr5` and builds the GQR values in the physical r3, which
@@ -109,126 +109,110 @@ void THPDecodeBlockV(THPDecoder* state, s16* block);
 
 s32 THPVideoDecode(u8* data, u8* planeY, u8* planeU, u8* planeV, u8* work)
 {
-    u8 result;
+    u16 result;
     u32 marker;
     s32 done;
     s16* base;
 
-    if (data == NULL) {
-        goto noData;
-    }
-    if (planeY == NULL || planeU == NULL || planeV == NULL) {
-        goto noPlane;
-    }
-    if (work == NULL) {
-        goto noWork;
-    }
-    if ((PPCMfhid2() & 0x10000000) == 0) {
-        goto noLockedCache;
-    }
-    if (THPInitialized == 0) {
-        goto notInitialized;
-    }
-    THPState = (THPDecoder*)(((u32)work + 31) & ~31);
-    THPWorkEnd = (u8*)THPState + sizeof(THPDecoder);
-    DCZeroRange((u8*)THPState, sizeof(THPDecoder));
-    THPState->bitPosition = 0x21;
-    THPState->rowY = 0;
-    THPState->cursor = data;
-    done = 0;
-    do {
-        if (*THPState->cursor++ == 0xFF) {
-            while (*THPState->cursor == 0xFF) {
-                THPState->cursor++;
+    if (data != NULL) {
+        if (planeY != NULL && planeU != NULL && planeV != NULL) {
+            if (work != NULL) {
+                if ((PPCMfhid2() & 0x10000000) != 0) {
+                    if (THPInitialized != 0) {
+                        THPState = (THPDecoder*)(((u32)work + 31) & ~31);
+                        THPWorkEnd = (u8*)THPState + sizeof(THPDecoder);
+                        DCZeroRange((u8*)THPState, sizeof(THPDecoder));
+                        THPState->bitPosition = 0x21;
+                        THPState->rowY = 0;
+                        THPState->cursor = data;
+                        done = 0;
+                        do {
+                            if (*THPState->cursor++ == 0xFF) {
+                                while (*THPState->cursor == 0xFF) {
+                                    THPState->cursor++;
+                                }
+                                marker = *THPState->cursor++;
+                                switch (marker) {
+                                case 0xC4:
+                                    result = THPParseHuffmanTable();
+                                    if (result == 0) {
+                                        continue;
+                                    }
+                                    break;
+                                case 0xC0:
+                                    result = THPParseFrameHeader();
+                                    if (result == 0) {
+                                        continue;
+                                    }
+                                    break;
+                                case 0xDD:
+                                    THPState->restartEnabled = 1;
+                                    THPState->cursor += 2;
+                                    THPState->restartInterval = THP_READ_U16(THPState->cursor);
+                                    THPState->cursor += 2;
+                                    THPState->restartCounter = THPState->restartInterval;
+                                    continue;
+                                case 0xDB:
+                                    result = THPParseQuantTable();
+                                    if (result == 0) {
+                                        continue;
+                                    }
+                                    break;
+                                case 0xDA:
+                                    result = THPParseScanHeader();
+                                    if (result == 0) {
+                                        done = 1;
+                                        continue;
+                                    }
+                                    break;
+                                case 0xE0:
+                                case 0xE1:
+                                case 0xE2:
+                                case 0xE3:
+                                case 0xE4:
+                                case 0xE5:
+                                case 0xE6:
+                                case 0xE7:
+                                case 0xE8:
+                                case 0xE9:
+                                case 0xEA:
+                                case 0xEB:
+                                case 0xEC:
+                                case 0xED:
+                                case 0xEE:
+                                case 0xEF:
+                                case 0xFE:
+                                    THPState->cursor += THP_READ_U16(THPState->cursor);
+                                    continue;
+                                case 0xD8:
+                                    continue;
+                                default:
+                                    return 0xB;
+                                }
+                            } else {
+                                return 3;
+                            }
+                            return result;
+                        } while (done == 0);
+                        base = (s16*)(((u32)THPWorkEnd + 31) & ~31);
+                        THPBlocks[0] = base;
+                        THPBlocks[1] = base + 64;
+                        THPBlocks[2] = base + 128;
+                        THPBlocks[3] = base + 192;
+                        THPBlocks[4] = base + 256;
+                        THPBlocks[5] = base + 320;
+                        THPDecodeFrame(planeY, planeU, planeV);
+                        return 0;
+                    }
+                    return 0x1D;
+                }
+                return 0x1C;
             }
-            marker = *THPState->cursor++;
-            switch (marker) {
-            case 0xC4:
-                result = THPParseHuffmanTable();
-                if (result != 0) {
-                    goto parseError;
-                }
-                continue;
-            case 0xC0:
-                result = THPParseFrameHeader();
-                if (result != 0) {
-                    goto parseError;
-                }
-                continue;
-            case 0xDD:
-                THPState->restartEnabled = 1;
-                THPState->cursor += 2;
-                THPState->restartInterval = THP_READ_U16(THPState->cursor);
-                THPState->cursor += 2;
-                THPState->restartCounter = THPState->restartInterval;
-                continue;
-            case 0xDB:
-                result = THPParseQuantTable();
-                if (result != 0) {
-                    goto parseError;
-                }
-                continue;
-            case 0xDA:
-                result = THPParseScanHeader();
-                if (result != 0) {
-                    goto parseError;
-                }
-                done = 1;
-                continue;
-            case 0xE0:
-            case 0xE1:
-            case 0xE2:
-            case 0xE3:
-            case 0xE4:
-            case 0xE5:
-            case 0xE6:
-            case 0xE7:
-            case 0xE8:
-            case 0xE9:
-            case 0xEA:
-            case 0xEB:
-            case 0xEC:
-            case 0xED:
-            case 0xEE:
-            case 0xEF:
-            case 0xFE:
-                THPState->cursor += THP_READ_U16(THPState->cursor);
-                continue;
-            case 0xD8:
-                continue;
-            default:
-                goto badMarker;
-            }
-        } else {
-            goto badStream;
+            return 0x1A;
         }
-    } while (done == 0);
-    base = (s16*)(((u32)THPWorkEnd + 31) & ~31);
-    THPBlocks[0] = base;
-    THPBlocks[1] = base + 64;
-    THPBlocks[2] = base + 128;
-    THPBlocks[3] = base + 192;
-    THPBlocks[4] = base + 256;
-    THPBlocks[5] = base + 320;
-    THPDecodeFrame(planeY, planeU, planeV);
-    return 0;
-
-noData:
+        return 0x1B;
+    }
     return 0x19;
-noPlane:
-    return 0x1B;
-noWork:
-    return 0x1A;
-badMarker:
-    return 0xB;
-badStream:
-    return 3;
-parseError:
-    return result;
-noLockedCache:
-    return 0x1C;
-notInitialized:
-    return 0x1D;
 }
 
 u8 THPParseFrameHeader(void)

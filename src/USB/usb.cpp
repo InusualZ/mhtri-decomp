@@ -19,14 +19,15 @@
  *   the short/long bulk logs, the GetStr/GetDescr family, the insertion-notify-with-id texts); the stripped functions
  *   are written in their string positions so the object's .data is the target's byte for byte.  Their bodies are
  *   GUESSES beyond the strings and their order (no code of theirs is in the DOL).
- * RESIDUALS. All 22 linked rows have a body and match.
- *   The unit links Matching: the stripped functions the object carries are dead-stripped, and the section tails are
+ * RESIDUALS. All 22 linked rows have a body.
+ *   `usbIsoPacketTotal` (0x804E5F30): retail keeps the result in r31 across the oversize log and branches to one
+ *   epilogue (a `return result` inside the loop is constant-folded; a `for (;;)` with two breaks rotates the loop; a
+ *   `BOOL ok` flag or an inline summing helper keeps a test of the flag), which needs `goto` (rule 8).  The target's
+ *   `nop` before the loop body is MWCC's 16-byte loop alignment and follows once the r31 save is reproduced.
+ *   flipcheck blockers: the rows above, and .text carries the stripped functions (+0xFB8 B); .data/.sbss/.sdata end in
  *   alignment fill.
- * SHAPES. `usbIsoPacketTotal` leaves its packet loop for the shared epilogue with one `goto` (rule 8 exemption, owner
- *   2026-12-24): retail keeps the result in r31 across the oversize log, and no `return`, two-`break` loop or flag
- *   spelling reproduces that; the goto shape is that of github.com/revvmp/pokemon-rumble-decomp @ cef1bf3 (MIT)
- *   src/RVL_SDK/usb/usb.c `__checkIsoArgs`.  A single exit through `do { ... break; ... } while (0)` reproduces the
- *   target's one shared epilogue in `IUSB_IsoMsgAsync` (a `return` in the middle or a flag measured worse); the bulk helpers take `s32` parameters so callers do not re-extend them,
+ * SHAPES. A single exit through `do { ... break; ... } while (0)` reproduces the target's one shared epilogue (a `return`
+ *   in the middle or a flag measured worse); the bulk helpers take `s32` parameters so callers do not re-extend them,
  *   while the control-transfer set takes the SDK's `u8`/`u16` setup fields (no `clrlwi` before `sthbrx`); the transfer
  *   helpers name themselves through `__FUNCTION__`, which MWCC pools at the function's start.
  *   Every request and buffer is freed through the inline `usbFree` (its parameter colours the clean-list block of
@@ -741,16 +742,15 @@ static s32 usbIsoPacketTotal(USBIsoRequest* iso, u16* total)
         u32 i;
         *total = 0;
         for (i = 0; i < iso->packetCount; i++) {
-            if (iso->packetSizes[i] > 0xC00) {
+            u16 size = iso->packetSizes[i];
+            if (size > 0xC00) {
                 IUSB_LogError("packet %u too big: %u\n", i, iso->packetSizes[i]);
-                goto out;
+                return result;
             }
-            *total += iso->packetSizes[i];
+            *total += size;
         }
         result = 0;
     }
-
-out:
     return result;
 }
 #pragma dont_inline reset

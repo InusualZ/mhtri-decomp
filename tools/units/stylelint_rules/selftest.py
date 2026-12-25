@@ -214,15 +214,6 @@ def selftest() -> int:
     dv = "BOOL __DVDCheckDevice(void) {\n    goto error;\n    goto error;\nerror:\n    return 0;\n}\n"
     check("rule8 exempt: __DVDCheckDevice's two gotos pass", lines_of(dv, 8, "src/DVD/dvddevice.c"), [])
     check("rule8 exempt: the DVD exemptions do not cross files", lines_of(dv, 8, "src/DVD/dvdfs.c"), [2, 3])
-    sc = ("static u32 SCParseConfBuffer(u8* b) {\n    goto error;\nerror:\n    return 2;\n}\n"
-          "static void SCFlushStep(s32 r) {\n    goto open;\nopen:\n    return;\n}\n")
-    called = "void f(void) {\n    if (SCParseConfBuffer(a, b) == 0) {\n    }\n}\n"
-    check("rule8 exempt: an earlier call of the function does not take its span",
-          lines_of(called + sc, 8, "src/SC/SCSystemConfig.c"), [])
-    check("rule8 exempt: two named functions of one file both pass", lines_of(sc, 8, "src/SC/SCSystemConfig.c"), [])
-    check("rule8 exempt: each function keeps its own count",
-          lines_of(sc.replace("    goto open;", "    goto open;\n    goto open;\n    goto open;"), 8,
-                   "src/SC/SCSystemConfig.c"), [9])
     msl = "int f(void) {\n    goto a;\na:\n    goto b;\nb:\n    return 0;\n}\n"
     check("rule8 exempt: MSL_C gotos pass in any function", lines_of(msl, 8, "src/MSL_C/printf.c"), [])
     check("rule8 exempt: the MSL_C exemption does not reach other libraries", lines_of(msl, 8, "src/MSL/e_pow.cpp"), [2, 4])
