@@ -141,9 +141,7 @@ size_bytes,unit,function,match_percent,address
 428,light/light,light_init__Fv,99.5794,0x802BF284
 432,enemy/em_prog_support,chat_log_lines_draw,98.6574,0x803840F4
 432,homebutton/hbm_text_panel,hbmPanelPrepareGlyph,99.6296,0x80547114
-440,lobby/fn_802FA9A0,lb_kujira_day_step,99.9091,0x802FF2C0
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
-444,lobby/lb_quest_ui,lb_kitchen_skill_text,99.8649,0x80391780
 448,VF/vf,VFcodeSjisToUtf16,90.3571,0x80521730
 452,menu/menu_plsearch,mailbox_reply_draw,99.646,0x8044E108
 456,Network/NetworkSessionStable,moveOutOfBand__20NetworkSessionStableFSc,99.6053,0x803D4690
@@ -194,7 +192,6 @@ size_bytes,unit,function,match_percent,address
 544,enemy/em_common,em_hate_update,98.8824,0x8012B64C
 552,Network/network_socket_streams,receive__18NetworkMultipleUdpFlPUcl,97.7899,0x803CE984
 552,draw_shape,drawshape_gx_begin_setup,99.8188,0x80054580
-556,lobby/fn_801E0ADC,lb_eqshop_goods_draw,99.9784,0x801E6198
 556,userdata_util,read_wpad_memory__FP13_vs_user_dataUc,94.2806,0x8004FA54
 560,lobby/lb_screen_step,lb_smith_detach_draw,98.5,0x803653A0
 568,ef/system_core,memory_layout_init,98.3099,0x800CF3E4
@@ -276,7 +273,6 @@ size_bytes,unit,function,match_percent,address
 740,Network/network_pat_control,importLayerPeers,98.2973,0x80427C00
 740,lobby/lb_companion_ui,lb_dance_list_step,99.7297,0x8033D1F8
 744,lobby/lb_pane_ui,lobby_enter_seq_step,92.2849,0x801FB524
-752,lobby/fn_80219260,lb_talk_reward_give,99.9468,0x8021CE70
 760,homebutton/hbm_text_panel,hbmPanelCursorUp,99.2632,0x8054A8E4
 760,sound/fn_800D7F54,fn_800D87B8,95.9737,0x800D87B8
 768,Pl/pl_motion,quest_scene_boot,96.8229,0x8028C168
@@ -322,7 +318,6 @@ size_bytes,unit,function,match_percent,address
 912,DWCi/natneg,DWCi_natNegPollReplies,97.5175,0x805125F0
 912,hud/cockpit_quest,quest_gauge_update,99.1228,0x802E796C
 916,WUD/wud,__wudClearControlBlock,97.6201,0x804FCA30
-916,hud/layout,draw_title_window,99.5415,0x802E3718
 916,lobby/lb_equip_page,lb_ship_holds_fill,98.4498,0x8022015C
 920,Network/network_pat_control,updatePeerCardBlock,97.9087,0x80427868
 920,Pl/pl_coll,GetGroundHit2__FPQ34nw4r4math4VEC3UlUcPUc,98.6739,0x80291664

@@ -29,8 +29,6 @@
  *   of `Em007EftWork` (enemy/em007_act.cpp, request lobby-801e0adc#4).
  *   - lb_goods_hold_give: retail multiplies `mullw r3,r3,r0` (price first) where ours emits `r0,r3`; swapping the
  *     operands does not move it (regsim: colouring exact).
- *   - `lb_eqshop_goods_draw` indexes `lb_eqshop_goods_row_lsp[i]` (a stepped pointer reorders the loop increments); its two
- *     part records sit 4 B lower than retail's (a 4 B gap before them; nested declarations and reorders measure worse).
  *   - register colouring only: lb_title_frame_draw and
  *     lb_eqshop_goods_screen_draw (the stats page's mode argument).
  *   - lb_eqshop_weapon_step matches: the goods row is a `const LbShopGoods*` local formed after the `u8 mask` call, so
@@ -51,6 +49,9 @@
  * SHAPES. `eft033_move_gun` declares `work`, `slot`, `c0`..`c3`, then `plw` (regsim plan 1).
  * SHAPES. `eft033_move_joint` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. em007_model_eft_update takes the declaration order the hill-climb measured best (99.52 -> 100).
+ * SHAPES. lb_eqshop_goods_draw indexes `lb_eqshop_goods_row_lsp[i]` (a stepped pointer reorders the loop increments) and
+ *   keeps its two part records as one `_EQUIP parts[2]` array: the frame aligns the array to 8, the 4 B gap retail leaves
+ *   above `row` (two separate records sit 4 B lower; 99.98 -> 100).
  */
 
 #include "types.h"
@@ -3051,8 +3052,7 @@ void lb_screen03_step(void)
  * weapon icon) and the button guide. */
 void lb_eqshop_goods_draw(LbEquipShopWork* self)
 {
-    _EQUIP part_b;
-    _EQUIP part_a;
+    _EQUIP parts[2];
     _EQUIP row;
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
@@ -3092,9 +3092,9 @@ void lb_eqshop_goods_draw(LbEquipShopWork* self)
         }
         lb_equip_cell_draw_layout5(&row, self->goods_0x134[i].price_0x04, &pos, open, sel, active, flags, 0);
         if (row.kind == 0xB) {
-            lb_row_init(&part_a, 0xC, self->goods_0x134[i].id_0x02);
-            lb_row_init(&part_b, 0xD, self->goods_0x134[i].id_0x02);
-            type = Get_pl_type(&row, &part_a);
+            lb_row_init(&parts[0], 0xC, self->goods_0x134[i].id_0x02);
+            lb_row_init(&parts[1], 0xD, self->goods_0x134[i].id_0x02);
+            type = Get_pl_type(&row, parts);
             draw_weaponicon_idx(0x157, type, get_rare_color(Get_equip_rare(&row)), &pos);
         }
     }

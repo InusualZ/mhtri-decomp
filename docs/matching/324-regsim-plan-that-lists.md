@@ -29,7 +29,9 @@ plus turning `T v = e;` inside the block into `v = e;`.
 **Result.** `WUDiSyncCheckInquiry` 99.46 -> 100 (level/node/wbc/device hoisted before `next`),
 `WUDiInsertDeviceNodeTail` 98.53 -> 100 (`other` hoisted after `level`, `node` declared after `bdAddr`),
 `village_tex_load` 99.65 -> 100 (`entry`/`slot` hoisted between `buf` and `i`), `em_get_unique_work` 98.60 -> 100,
-`NHTTPi_Startup` 95.8 -> 97.9, `snd_player_banks_load` 97.08 -> 98.11, `lb_kakou_weapon_flags_get` 97.29 -> 97.81.
+`NHTTPi_Startup` 95.8 -> 97.9, `snd_player_banks_load` 97.08 -> 98.11, `lb_kakou_weapon_flags_get` 97.29 -> 97.81,
+`lb_talk_reward_give` 99.95 -> 100 (three same-named block `name`s merged into one function-scope `name`, declared
+first; the subscript `&rewards[index]` had to land first to make the plan reachable).
 
 **Example.**
 

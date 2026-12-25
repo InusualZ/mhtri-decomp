@@ -550,7 +550,7 @@ config.libs = [
             # the `ai` module below is a link-order neighbour, not this file's system.  cflags_main: the
             # range keeps `bl`s to its own tiny helpers (`fn_802E0DA8` -> `fn_802E0CE4`) and carries the
             # 74 extab records `-Cpp_exceptions on` emits.
-            Object(NonMatching, "hud/layout.cpp"),
+            Object(Matching, "hud/layout.cpp"),
             # Registered (`.text` 0x802E7408..0x802EBED8, 64
             # functions / 19152 B; extab 0x800150C4..0x8001529C and extabindex 0x8003378C..0x80033A50,
             # 59 records each - both runs start exactly where `hud/layout.cpp`'s band's runs end).

@@ -31,6 +31,11 @@
  *   lb_screen26_step, lb_screen26_combo_items_draw.
  *   lb_screen26_step: the one-case compare is `cmplwi 2` where retail has `cmpwi 2`.
  *   The server-select list draws keep `x` sign-extended at its assignment where retail extends it at each use.
+ *   With `put_frame_dialog_title` declared to return `s16` (menu/put_frame_dialog_title.h and menu/menu_message.cpp),
+ *   `top` an `s16` and `x = top; x += 20;` (`x = put_frame_dialog_title(...); x += 20;` in the types draw), all
+ *   three reach 100 (types 99.33, servers 99.38, rooms 99.41), and lobby/fn_80212810's lb_list_dialog_draw does too
+ *   with the return type alone. menu/menu_placeinfo.cpp loses 7 rows under the `s16` return (-0.3 each), so that
+ *   owner's list draws need the same shapes first.
  *   `.sdata` ends at +0x1C3 against +0x1C8 and `.sbss` is 4 bytes against 8: unreferenced tail words, contents unknown.
  *   flipcheck: the registry callee names (sound/AI/light/stage demo hooks, SE bank requests, font typewriter, combo
  *   yield and talk name tables, lb_list_dialog_draw, lb_item_cell_draw_layout11, userdata_rank_band_get) are not map

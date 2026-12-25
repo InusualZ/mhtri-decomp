@@ -22,11 +22,10 @@
  *   em023_demo5_keys_a..f, em023_se_ofs_a/b, lb_barter_* tables, lb_kujira_stay_ranges.
  * FLAGS. em023_stage_actor_busy_ck takes a scoped `#pragma optimization_level 4`.
  * SHAPES. `lb_barter_stock_add` updates the five page rows in one counted loop that advances the `page` pointer (playbook 441).
- * RESIDUALS. Every row is written; 2 rows are short of 100:
+ * RESIDUALS. Every row is written; 1 row is short of 100:
  *   - lb_barter_step: one compare short: retail tests case 2 of the tab switch with a signed `cmpwi 2` after the unsigned
  *     `0..1` range test (ours `cmplwi`, the switch is on `(u32)tab`; a plain, `(u16)`, enum or conditional selector
  *     measures lower, and only an `if`/`goto` pair gives retail's compares);
- *   - lb_kujira_day_step: register colouring or operand order only;
  *   MWCC emits the `__sinit` at the end of `.text` where retail has it at 0x802FF180 (the end of the em023 TU).
  *   flipcheck: `.rodata`/`.data`/`.sdata`/`.sdata2` claimed, not emitted (reached through `extern` declarations: one
  *   source cannot lay the TUs' pools out in retail order); `.text` order differs at the `__sinit`.
@@ -49,6 +48,9 @@
  *            `src`), the plan's extra named local.
  * FLAGS. lb_barter_entry_flags takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * SHAPES. lb_kujira_day_step: `i` is an `s16` (counts 0..2 against a bit mask; an `s32` measures 98.04 %).
+ * SHAPES. lb_kujira_day_step reads `lb_kujira_stay_ranges` as a flat byte table, `[n * 2]` and `[n * 2 + 1]`: retail's
+ *   second address is `add r3,index,base` (playbook 433); a 2-byte {min, max} struct array sums `base,index`
+ *   (99.91 -> 100).
  * FLAGS. eft036_move uses optimization_level 4 on the promoted byte switch to emit cmplwi 1 and
  *   cmpwi 2. At level 3 the signed switch adds eight bytes, and casting to u32 gives cmplwi 2.
  * SHAPES. eft036_move declares i before player.
@@ -2687,8 +2689,8 @@ void lb_kujira_day_step(void) {
                 if (n != 0) {
                     n--;
                 }
-                lo = lb_kujira_stay_ranges[n].min_0x00;
-                hi = lb_kujira_stay_ranges[n].max_0x01;
+                lo = lb_kujira_stay_ranges[n * 2];
+                hi = lb_kujira_stay_ranges[n * 2 + 1];
                 work->count_0x02 = lo + ran_suu(1) % (hi - lo);
                 switch (work->item_0x06) {
                 case 0xFB:

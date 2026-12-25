@@ -43,8 +43,6 @@
  *    the map (`lbl_8079C2AC`) where ours is anonymous;
  *  - `lb_trade_step`: retail truncates `toggle_word_step`'s last argument (`clrlwi r7`), a `u16` parameter that
  *    `menu/menu_message.h` declares `s32` (request quest-q3#19);
- *  - `lb_kitchen_skill_text`: retail keeps the comparison limit in r3; ours (`limit = size`, the better of the two
- *    spellings) keeps it in r31;
  *  - `lb_kitchen_skill_text`, `lb_kitchen_pick_draw`, `lb_trade_cost_draw`: their format strings are literals, so
  *    their relocations name our anonymous string symbols where retail's name the map's labels
  *    (`lb_kitchen_skill_none_fmt`, `lb_kitchen_skill_value_fmt`, `lb_kitchen_text_fmt`, `lb_kitchen_cost_fmt`,
@@ -54,6 +52,9 @@
  *   flipcheck: `.data`/`.sdata` are emitted byte-identical (tables defined before their first users, strings as
  *   literals); the NPC talk program 0x8038EC44-0x8038F2BC is `lobby/lb_note_talk.cpp` (retail pools 1.0f once per
  *   unit: 0x8079C2A4 for the talk program, 0x8079C2AC for the scene effect); `.text`/extab/extabindex short of the claim.
+ * SHAPES. `lb_kitchen_skill_text` leaves `limit` unset on the switch's default path (kinds above 10, which no case
+ *   names): retail's default edge compares against whatever r3 holds there (`abs`'s raw result), and the cases that
+ *   set `limit = 5` keep it in r3 (an initialised `limit = size` lives in r31; 99.86 -> 100).
  * SHAPES. A string id chosen by a sign test is a ternary of u16 arms passed to `lb_kitchen_skill_text`'s u16
  *   parameter (the sum is masked in place, `lb_kitchen_pick_draw`).  The list draws index their layout tables (`lb_kitchen_row_lsp[i]`) instead of stepping a pointer, which
  *   orders retail's induction registers; locals that retail colours low (`active`, `str`, `filling`) are declared
@@ -1356,7 +1357,7 @@ void lb_kitchen_slot_pulse_draw(_mh_ivec2_* pos) {
  * strong/medium/weak word its value's size picks. */
 void lb_kitchen_skill_text(char* out, u8 kind, u16 str, s16 value) {
     s16 size = abs(value);
-    s32 limit = size;
+    s32 limit;
 
     switch (kind) {
     case 0:

@@ -22,7 +22,8 @@
  *   - `lb_list_dialog_draw` (99.09 %, 468 B against 464): retail adds 20 to the call result without extending it
  *     (`addi r25,r3,0x14`; the result already is an extended `s16`), ours extends first (`extsh r25,r3`).  Declaring
  *     `put_frame_dialog_title` to return `s16` closes it (100 %, 464 B) but regresses `draw_search_city_dialog`
- *     (menu/menu_placeinfo.cpp, 100 -> 99.53) and the lb_server_sel_trans list draws, so the prototype stays `s32`.
+ *     (menu/menu_placeinfo.cpp, 100 -> 99.53) and six more of its list draws (-0.3 each, measured 2026-12-25), so the
+ *     prototype stays `s32` (the lb_server_sel_trans list draws reach 100 with it, see that unit's header).
  *     `i = 0` before the shadow/text sums gives retail's `li r28,0` placement.
  *   - `lb_count_window_draw`: `mullw` operand order; both source orders give ours.
  *   - `lb_seisan_row_flags_get`: retail joins the blade and gun unlock bytes in r0 and narrows once (`clrlwi` before the
