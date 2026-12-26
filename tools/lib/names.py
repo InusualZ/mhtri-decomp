@@ -47,7 +47,7 @@ def generated_name_kind(name: str) -> str | None:
 def generated_path_components(path: str) -> list[tuple[str, bool]]:
     """`[(component, is_dir)]` for every component of `path` that `generated_name_kind` flags: each directory and
     the file's stem (the name without its last extension). One reading for stylelint's rule-7 file-name findings
-    and the gate's new-unit row (`src/fn_8004CAD8/psvec.h` -> `[("fn_8004CAD8", True)]`)."""
+    and the gate's new-unit row (`src/fn_80001000/psvec.h` -> `[("fn_80001000", True)]`)."""
     parts = [p for p in (path or "").replace("\\", "/").split("/") if p]
     out = []
     for i, part in enumerate(parts):

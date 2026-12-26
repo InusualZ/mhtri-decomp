@@ -1,4 +1,4 @@
-/* `gun_set_store`, defined by `src/fn_8004CAD8.cpp` (leaf header, rule 2). */
+/* `gun_set_store`, defined by `src/userdata_util.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_GUN_SET_STORE_H
 #define MHTRI_GUN_SET_STORE_H
 

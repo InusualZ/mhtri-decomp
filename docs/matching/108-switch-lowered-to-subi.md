@@ -33,6 +33,10 @@ the same switch source before and after the pragma (99.4 % with the later tweaks
 
 **More cases.** `lb_pop_screen_draw` 97.46 -> 100 %, `note_page_draw` 95.00 -> 100 % (plain switch on the byte), `lb_eqshop_draw` 99.87 -> 100 % (a flat switch with `case 4: case 5:`; the if/else around the switch was the wrong structure), `pl_rig_hair_parts_map` 99.33 -> 100 % (`strlen` straight into `memcmp`, then the scope).
 
+**More cases (2026-12-25).** `Pl/pl_act` `Pl_motion_input_ck` 99.39 -> 100 %: `case 3`/`case 5` return 1 on their
+argument test, `case 4: case 6: case 7: case 8:` returns 1 and the function returns 0 after the switch. The 6..8 run
+lowers to `subi`+`cmplwi` only under the pragma (93.68 at the library level). That replaced a `do { } while (0)` form.
+
 **Example.**
 
 ```

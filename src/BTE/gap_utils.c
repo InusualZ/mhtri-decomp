@@ -7,7 +7,7 @@
  *   function after gap_congestion_ind, the last gap_conn.c .data reader - the cut is pinned exactly at 0x8048CE30. It
  *   ends with gap_convert_btm_status; hcicmds.c's btsnd_hcic_inquiry follows. Every .data object (strings and six
  *   switch tables) is read only by this range's functions.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
  *   target under it; under the lib default (Wii/1.3 `cflags_os`) three of its six rows do not match.
  * NAMES. the map's; btm_cback is the map's name for the GAP BTM callback. gap_btm_cback0/gap_btm_cback1 (gap_btm_cback0,
  *   gap_btm_cback1: the thunks GAP_Init installs, calling btm_cback with block 0 and 1) and gap_find_addr_name_cb

@@ -43,14 +43,14 @@
  *     load) and the map-7/18 area test is `(u8)(areano + 0xFF) <= 2`; retail still recomputes the slot pointer before the
  *     frame loop and loads both handle words through r0. Retail keeps six zero registers (r19..r31) live across the loop and `i * 4` as an
  *     offset (ours strength-reduces it to a pointer); `opt_common_subs off` separates the zeros but costs more.
- *   - stage_part_break: retail loads the koware degrees before the argument registers and indexes the koware table
- *     with two `slwi 2`; a `f32*` table view gives the shifts but not the schedule.
+ *   - stage_part_break: the two koware points' degrees go through one `f32` local, which gives retail's load before the
+ *     argument registers; still 4 B short (retail indexes the koware table with two `slwi 2`) and the saved registers
+ *     are numbered differently (regsim: no declaration order gains).
  *   - stage_demo_markers_place: retail computes the marker point (offsets, count, mod) before `&pos`; every argument
  *     spelling and an inline helper give `&pos` first.
  *   - stage_area_load: retail narrows `areano` after the stage_map_group_get call and reuses it as the r7 argument;
  *     its id buffer size (0x28) is read from the frame.
- *   - stage_part_bodies_set (r27..r29
- *     permuted), stage_area_model_load_req, stage_part_joints_hide, stage_parts_check, stage_area_timer_arm:
+ *   - stage_area_model_load_req, stage_part_joints_hide, stage_parts_check, stage_area_timer_arm:
  *     register allocation and scheduling.
  * SHAPES.
  *   - `stage_w` is a `StageWork` object and the three entry points `VEC3` objects, so `__sinit` constructs them.
@@ -83,6 +83,8 @@
  *     retail loads the table pointer after the arguments.
  *   - stg_ground_impact_set's joint order is two 2-iteration loops (the hoisted `li r0,0`/`li r0,2`) and its joint
  *     byte is a `u8` local cast to `s8` at each use; stage_blend_table_get returns from each case, default first.
+ *   - stage_part_bodies_set's body kind is `cond ? 5 : 4` (the same `cntlzw`/`addi 4` as `(cond) + 4`, but a
+ *     named node that colours after the body offset, playbook 467).
  *   - stage_parts_check and stage_part_bodies_set index `w->bodies[b]` with a `u8 b` read before the calls (retail
  *     keeps `b * 64`, not a body pointer); StageChar's animation count is a `u32` (`lwz` + `cmplw`).
  *   - A float argument retail loads before the integer ones is either a local read first (stage_light_blend_set's
@@ -262,7 +264,7 @@ typedef struct ResolverView {
 
 #include "Pl/Pl_master_ck.h"
 
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 
 #include "menu/menu_item.h"
 
@@ -322,7 +324,7 @@ void stage_part_update(StageWork* w, StagePart* part, u8* joints, u8* vis_ids, u
 
 #include "sqrtf_thunk.h"
 
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 
 #include "ef/eft_res.h"
 
@@ -2131,8 +2133,9 @@ extern "C" void stage_parts_seat(StageWork* w)
 extern "C" void stage_part_bodies_set(StageWork* w, u8 areano)
 {
     StagePartDef** defs = stage_part_defs_get(w, areano);
-    s32 kind = (stage_map_kind_loadable_ck(w) == 1) + 4;
+    s32 kind = stage_map_kind_loadable_ck(w) == 1 ? 5 : 4;
     u8 j;
+
 
     for (j = 0; j < 4; j++) {
         StagePartDef* def = defs[j];
@@ -2338,11 +2341,13 @@ extern "C" void stage_part_break(StageWork* w, u8 index)
         kpos.x = p[0].pos.x;
         kpos.y = p[0].pos.y;
         kpos.z = p[0].pos.z;
-        eft028_set_koware(1, &kpos, w->areano, p[0].degrees);
+        f32 degrees = p[0].degrees;
+        eft028_set_koware(1, &kpos, w->areano, degrees);
         kpos.x = p[1].pos.x;
         kpos.y = p[1].pos.y;
         kpos.z = p[1].pos.z;
-        eft028_set_koware(1, &kpos, w->areano, p[1].degrees);
+        degrees = p[1].degrees;
+        eft028_set_koware(1, &kpos, w->areano, degrees);
     }
     ppos = w->parts[index].joint_base[0];
     se_area_part_play(index, &ppos);

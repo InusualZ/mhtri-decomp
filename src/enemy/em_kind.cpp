@@ -37,7 +37,8 @@
  *   `fn_80140B10` so its `b` lands on the next word; `fn_80140B20` is `__declspec(export)` (force-active in retail);
  *   the 16 callees the folded sources declared differently are called through cast macros (`<name>_cN`,
  *   `<name>_viewN`) and the disagreeing header declarations are renamed away around their `#include`.
- * RESIDUALS. fn_801406E0: one temp (r44 r0 vs retail r3: `addi r3,r3,1` against `addi r0,r3,1`).
+ * RESIDUALS. fn_801406E0: one temp (r44 r0 vs retail r3: `addi r3,r3,1` against `addi r0,r3,1`; `++len`, `len += 1`,
+ *            wider `len` types and scoped optimiser pragmas measure the same or lower).
  *            fn_80140E48/fn_80140FB0: regsim differs on the mulli result (r38 r4 vs retail r5) while the flag mask
  *            sits in r6; `u32 ctx = flag` declared first measures 94.5 %.
  * SHAPES. fn_8013D054's `value` is a `u8` (row matches).
@@ -70,7 +71,7 @@
 #include "types.h"
 #include "enemy/ENEMY_WORK.h"
 #include "nw4r/math.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "draw_shape.h" /* res_file_assign, nw4r::g3d::ResFile (rule 2: the owner's header) */
 #include "stage/stg_w.h"
 #include "enemy/fn_80138074.h"

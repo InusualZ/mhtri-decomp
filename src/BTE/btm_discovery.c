@@ -4,7 +4,7 @@
  * RANGE. .text 0x80484828-0x8048495C (3 functions, 0x134 B); no data. Weak: the three btm_discovery_* functions read
  *   no data, and the .data pad seam 0x806141E0 allows any cut in [0x8048453C, 0x8048495C], so they may be the tail of
  *   BTE/btm_link_key.c or the head of BTE/btm_inq.c; only the name family separates them.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as the matched BTE units (see BTE/l2c_utils.c); btm_discovery_db_init inlines
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as the matched BTE units (see BTE/l2c_utils.c); btm_discovery_db_init inlines
  *   into btm_discovery_db_reset (`-ipa file`).
  * NAMES. the map's. The file name is a GUESS from the btm_discovery_* family; tBTM_DISC_VAR is a GUESS name.
  * RESIDUALS. none; a trial flip links byte-identically (DOL hash unchanged).

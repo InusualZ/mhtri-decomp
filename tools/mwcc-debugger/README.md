@@ -94,8 +94,8 @@ no `python tools/elf/objalign.py`, no `transform_dep.py`.  Get it with
 `mwcceppc.exe` and everything after the last compile flag:
 
 ```bash
-ninja -t commands | grep 'fn_8004C9A0.cpp'
-# cmd /c build\tools\sjiswrap.exe build\compilers\Wii\1.3\mwcceppc.exe -nodefaults ... -O3 ... -c src\fn_8004C9A0.cpp -o build\RMHE08\src && <post-processing>
+ninja -t commands | grep 'equip_record_wear.cpp'
+# cmd /c build\tools\sjiswrap.exe build\compilers\Wii\1.3\mwcceppc.exe -nodefaults ... -O3 ... -c src\equip_record_wear.cpp -o build\RMHE08\src && <post-processing>
 #                              ^--------------------------------------------- from here ---------------------------------------------^
 ```
 
@@ -106,7 +106,7 @@ From the repository root, in git-bash (one line; `\` continues it):
 ```bash
 python tools/mwcc-debugger/mwcc_debugger.py \
   --gdb "$(command -v gdb.exe)" \
-  -a 'build/compilers/Wii/1.3/mwcceppc.exe -nodefaults -proc gekko -align powerpc -enum int -fp hardware -Cpp_exceptions off -inline auto -pragma "cats off" -pragma "warn_notinlined off" -maxerrors 1 -nosyspath -RTTI off -fp_contract on -str reuse -multibyte -i src -i build/RMHE08/include -DBUILD_VERSION=0 -DVERSION_RMHE08 -DNDEBUG=1 -O3 -inline noauto -Cpp_exceptions on -lang=c++ -sym on -c src\fn_8004C9A0.cpp -o build/mwcc-debug' \
+  -a 'build/compilers/Wii/1.3/mwcceppc.exe -nodefaults -proc gekko -align powerpc -enum int -fp hardware -Cpp_exceptions off -inline auto -pragma "cats off" -pragma "warn_notinlined off" -maxerrors 1 -nosyspath -RTTI off -fp_contract on -str reuse -multibyte -i src -i build/RMHE08/include -DBUILD_VERSION=0 -DVERSION_RMHE08 -DNDEBUG=1 -O3 -inline noauto -Cpp_exceptions on -lang=c++ -sym on -c src\equip_record_wear.cpp -o build/mwcc-debug' \
   equip_record_wear build/mwcc-debug/dumps
 ```
 
@@ -245,7 +245,7 @@ several of them ship their own symbol table.
 
 ## Verification
 
-The port was checked end-to-end on `src/fn_8004C9A0.cpp`
+The port was checked end-to-end on `src/equip_record_wear.cpp`
 (`equip_record_wear`), whose header documents a known residual.
 
 * `backend-34-after-code-labels.txt` (the last PCode dump) reproduces the
@@ -294,7 +294,7 @@ object, and nothing else does:
 ```
 python tools/mwcc-debugger/locate/verify_pcode.py \
     build/mwcc-debug/dumps/backend-34-after-code-labels.txt \
-    build/RMHE08/src/fn_8004C9A0.o
+    build/RMHE08/src/equip_record_wear.o
 # MATCH: every mnemonic, register and compared immediate agrees
 ```
 

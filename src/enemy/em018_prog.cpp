@@ -80,7 +80,7 @@
 #include "Pl/pl_hit_sphere.h" /* PlSphere (rule 1) */
 #include "nw4r/math.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the owner header (rule 2) */
+#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "enemy/em016_prog_types.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/enemy_control.h"
@@ -90,7 +90,7 @@
 #include "enemy/fn_80138074.h"  /* em_res_user_data_set, em_res_user_data_ck, ResUserDataAc */
 #include "MSL/new.h" /* the placement `operator new` */
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMdl (rule 2) */
-#include "fn_8004CAD8.h"       /* calcDistanceSqXZ */
+#include "userdata_util.h"       /* calcDistanceSqXZ */
 #include "unsplit/enemy.h"     /* the plain enemy-band callees (rule 2 band header) */
 #include "ef/eft009.h"          /* eft009_set_pos / eft009_spawn_at_joint / eft009_spawn_at_pos */
 #include "ef/fn_80105314.h"     /* eft_spawn_type10 / eft_spawn_type11 / eft013_spawn_id / eft013_spawn */

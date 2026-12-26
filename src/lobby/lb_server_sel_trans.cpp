@@ -23,14 +23,12 @@
  *   qnpc_talk_data, npc_talk_item_fmt, npc_talk_str_fmt.
  *   GUESS (screen 0x1B): lb_server_select_close/rooms_open/rooms_build/type_info_draw/types_draw/title_draw/
  *   help_draw/servers_draw/rooms_draw/draw.
- * RESIDUALS. 15 rows that do not match, register/stack colouring or one scheduling pair each (hill-climbed declaration
- *   orders are applied): lb_screen26_trade_list_draw, lb_screen26_combo_list_draw, lb_screen26_trade_tabs_draw,
- *   lb_server_select_types_draw, lb_screen26_trade_commit, lb_server_select_rooms_build,
- *   lb_server_select_rooms_draw, lb_server_select_help_draw, lb_screen26_trade_build,
- *   lb_server_select_servers_draw, lb_server_select_screen_step, lb_screen26_box_draw,
- *   lb_screen26_step, lb_screen26_combo_items_draw.
- *   lb_screen26_step: the one-case compare is `cmplwi 2` where retail has `cmpwi 2`.
- *   The server-select list draws keep `x` sign-extended at its assignment where retail extends it at each use.
+ * RESIDUALS. 2 rows that do not match (hill-climbed declaration orders are applied): lb_screen26_trade_build
+ *   (register/stack colouring) and lb_screen26_step, whose one-case compare is `cmplwi 2` where retail has `cmpwi 2`.
+ * SHAPES. The server-select list draws hold `put_frame_dialog_title`'s `s16` result in an `s16` (`top`, or `x` in the
+ *   types draw) and add the column offset in place (`x = top; x += 20;`, `x = put_frame_dialog_title(...); x += 20;`):
+ *   retail adds to the raw result and extends `x` at each use, where `x = top + 20` extends at the assignment
+ *   (playbook 470; types 99.33 -> 100, servers 99.38 -> 100, rooms 99.41 -> 100, measured 2026-12-25).
  *   `.sdata` ends at +0x1C3 against +0x1C8 and `.sbss` is 4 bytes against 8: unreferenced tail words, contents unknown.
  *   flipcheck: the registry callee names (sound/AI/light/stage demo hooks, SE bank requests, font typewriter, combo
  *   yield and talk name tables, lb_list_dialog_draw, lb_item_cell_draw_layout11, userdata_rank_band_get) are not map
@@ -64,7 +62,7 @@
 
 #include "nw4r/math.h"       /* nw4r::math::VEC3 */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
-#include "fn_8004CAD8.h"     /* userdata_progress_flag_ck/_set, unlock_bit_raise (owner src/fn_8004CAD8.cpp) */
+#include "userdata_util.h"     /* userdata_progress_flag_ck/_set, unlock_bit_raise (owner src/userdata_util.cpp) */
 #include "hud/layout.h"     /* _mh_ivec2_, which the band header's prototypes name */
 #include "Runtime.PPCEABI.H/memset.h" /* memset (owner: the Runtime.PPCEABI.H lib) */
 #include "unsplit/menu.h"    /* option_w, this band's own tables, its unowned callees */
@@ -99,7 +97,7 @@
 #include "sound/demo_stream_play.h"
 #include "sound/demo_stream_stop_ck.h"
 #include "sound/demo_stream_stop.h"
-#include "fn_80056F24.h"             /* fade_set */
+#include "screen_filter.h"             /* fade_set */
 #include "Pl/pl_act.h"               /* Pl_motion_input_ck */
 #include "Pl/root_wait_frames_set.h"
 #include "ai/ainpc_demo_start.h"
@@ -120,7 +118,7 @@
 #include "lobby/se_req_frame_set_parts3.h"
 #include "lobby/se_req_frame_set_part4.h"
 #include "lobby/lb_pl_se_frame_callback.h"
-#include "fn_80047398/lobby_world_block.h"
+#include "face_tex/lobby_world_block.h"
 #include "id_value.h"                /* IdValue */
 #include "lobby/lb_list.h"           /* LbList */
 #include "lobby/lb_list_init.h"      /* lb_list_init, lb_choice_step, lb_panel_close */
@@ -142,7 +140,7 @@
 #include "menu/menu_message.h"       /* menu_cursor_*, menu_page_count, toggle_word_step */
 #include "menu/lb_combo_yield_tbl.h"
 #include "userdata_item.h"           /* item_slots_free_count, userdata_item_count_total, subTransSet */
-#include "fn_80047398.h"             /* userdata_box_capacity, userdata_equip_item_slots_get */
+#include "face_tex.h"             /* userdata_box_capacity, userdata_equip_item_slots_get */
 #include "userdata_rank_band_get.h"
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "Pl/pl_item_page2_ck.h"
@@ -2936,7 +2934,8 @@ void lb_server_select_types_draw(LbServerSelWork* work, bool active)
     s16 x2;
     s16 y;
 
-    x = put_frame_dialog_title(0x168, 0x40, 0x104, 0xAA, 0, 0, 0, (s8*)LbStr(0, 0x262), 4) + 20;
+    x = put_frame_dialog_title(0x168, 0x40, 0x104, 0xAA, 0, 0, 0, (s8*)LbStr(0, 0x262), 4);
+    x += 20;
     x2 = x + 110;
     put_frame_label(x, 0x54, 0x64, 0, 0, (s8*)LbStr(0, 0x26B));
     put_frame_label(x2, 0x54, 0x6E, 0, 0, (s8*)LbStr(0, 0x26C));
@@ -3001,7 +3000,7 @@ void lb_server_select_help_draw(LbServerSelWork* work)
 /* 0x803C92A4 (0x200): draws the server list of the picked type with each server's population. */
 void lb_server_select_servers_draw(LbServerSelWork* work, bool active)
 {
-    s32 top;
+    s16 top;
     char text[0x20];
     bool picked;
     s32 color;
@@ -3014,7 +3013,8 @@ void lb_server_select_servers_draw(LbServerSelWork* work, bool active)
     top = put_frame_dialog_title(0x12C, 0x40, 0x140, 0x10A, 0, 0, 0,
                                  (s8*)work->list.rows_0x00C[work->list.cursor_0x00A].name_0x02, 4);
     lb_page_arrow_put(top + 200, 0x36, work->list.page_0x4A0, work->list.pages_0x4A2, work->list.field_0x006, active);
-    x = top + 20;
+    x = top;
+    x += 20;
     x2 = x + 180;
     put_frame_label(x, 0x54, 0x78, 0, 0, (s8*)LbStr(0, 0x26D));
     put_frame_label(x2, 0x54, 0x64, 0, 0, (s8*)LbStr(0, 0x26E));
@@ -3046,7 +3046,7 @@ void lb_server_select_servers_draw(LbServerSelWork* work, bool active)
 /* 0x803C94A4 (0x21C): draws the room list of the picked server with each room's population. */
 void lb_server_select_rooms_draw(LbServerSelWork* work, bool active)
 {
-    s32 top;
+    s16 top;
     char text[0x20];
     bool picked;
     s32 color;
@@ -3060,7 +3060,8 @@ void lb_server_select_rooms_draw(LbServerSelWork* work, bool active)
     name = *name != '\0' ? name : NetCtrlWk::getSelectedServerName();
     top = put_frame_dialog_title(0x12C, 0x40, 0x140, 0x10A, 0, 0, 0, (s8*)name, 4);
     lb_page_arrow_put(top + 200, 0x36, work->list.page2_0x608, work->list.pages2_0x60A, work->list.field_0x006, active);
-    x = top + 20;
+    x = top;
+    x += 20;
     x2 = x + 180;
     put_frame_label(x, 0x54, 0x78, 0, 0, (s8*)LbStr(0, 0x26F));
     put_frame_label(x2, 0x54, 0x64, 0, 0, (s8*)LbStr(0, 0x26E));

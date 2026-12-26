@@ -7,16 +7,12 @@
  *   cut in [0x80496084, 0x804961DC], and the BTE source keeps l2c_pin_code_request in l2c_link.c and l2c_init in
  *   l2c_main.c. The 4-byte pad inside the .data at 0x80616AF0 is not a seam: the string at 0x80616AA8 is read by both
  *   l2c_link_hci_conn_req and l2c_link_check_send_pkts, one pooled literal.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, per object in configure.py; the evidence is on BTE/l2c_utils.c's FLAGS
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, per object in configure.py; the evidence is on BTE/l2c_utils.c's FLAGS
  *   line. The function starts of this band are packed to 4 bytes.
  * NAMES. the BTE source's.
- * RESIDUALS. l2c_link_sec_comp: the target keeps -(status == 0) in r31 and adds 8 inside the loop; this source
- *   folds the whole event out of the loop (an event local of any width, an inline ternary, a while loop, scoped
- *   opt_loop_invariants/opt_strength_reduction/opt_propagation off measured the same; two calls or a switch are
- *   worse).
- *   flipcheck also
- *   refuses on LogMsg_6, btm_acl_created, btm_cb, btsnd_hcic_accept_conn and btu_cb: the map rows the source names are
- *   still generated (requests bte-l2cap#2/#3/#5/#6/#7/#8/#13/#23/#26), so a flip links against undefined symbols.
+* RESIDUALS. None: under GC/3.0a3 (owner-approved 2026-12-24) the whole object is the target's. Under the earlier
+ *   GC/3.0a5.2 pin: l2c_link_sec_comp: the target keeps -(status == 0) in r31 and adds 8 inside the loop; this source
+ *   folds the whole event out of the loop.
  * SHAPES. plain C; l2c_link_sec_comp is the security manager's callback (its middle parameter is the reference the
  *   caller registered, unused here).
  * FLAGS. l2c_link_adjust_allocation takes a scoped `#pragma opt_lifetimes off` (same size, row matches).

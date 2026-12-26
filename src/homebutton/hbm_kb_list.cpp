@@ -27,9 +27,9 @@
  * RESIDUALS. HbmKbListBase::getLayoutMode (0x80536DB8) and HbmKbList::getKeyChangeMode (0x80541B28) are inline members
  *            whose kept copies sit in homebutton/hkb_keyboard.cpp's and homebutton/hkb_cellphone.cpp's ranges; this
  *            object emits its own weak copies (and HbmEventHandler's/HbmPaneHandler's inline destructors) besides.
- * RESIDUALS. HbmKbList::create: `this` and the allocator take r18/r19 where retail has r19/r20 (retail keeps the
- *            animation count in r18); the declaration orders tried move the count above them.
- * RESIDUALS. create: colouring only (regsim: no plan reproduces every callee-saved target; `this` takes r18 where retail has r19).
+ * SHAPES.    HbmKbList::create is cf-decomp's tiToolBar body (ACreTeam/cf-decomp @ ecef279ab1d5,
+ *            src/lib/keyboard/tiToolBar.cpp): the key table is `extern const` with run-time initialised words (it stays
+ *            in .data), so its count and group loads are hoisted out of the animation loop with no local.
  */
 
 #include "types.h"
@@ -93,7 +93,7 @@ const char* hbmKbListConfirmGroup = "P_BT_cancel";
 const char* hbmKbListCellphoneGroup = "P_kyChng_QWERTY";
 
 /* The toolbar's buttons (.data 0x806501A0). */
-HkbKeyDef hbmKbListKeyDefs[4] = {
+extern const HkbKeyDef hbmKbListKeyDefs[4] = {
     {0, "P_BT_cancel", 5, NULL,
      {&hbmKbListAnimDefs[0], &hbmKbListAnimDefs[1], &hbmKbListAnimDefs[2], &hbmKbListAnimDefs[3],
       &hbmKbListAnimDefs[4]}},
@@ -126,11 +126,10 @@ HbmKbList::~HbmKbList() {
 /* 0x805547F4 (0x40): Destroys the pane handler. */
 HbmKbListPaneHandler::~HbmKbListPaneHandler() {}
 
+/* Source: ACreTeam/cf-decomp @ ecef279ab1d5 src/lib/keyboard/tiToolBar.cpp (LayoutByNW4R::create). */
 /* 0x80554834 (0x2A4): Creates the pane handler and the pane manager, hides the root, and creates one part per toolbar
  * button with its animations. */
 void HbmKbList::create(MEMAllocator* allocator) {
-    const char* group;
-
     HbmKbListBase::create(allocator);
     HbmKbListPaneHandler* pHandler =
         new (MEMAllocFromAllocator(allocator, sizeof(HbmKbListPaneHandler))) HbmKbListPaneHandler(this);
@@ -139,29 +138,26 @@ void HbmKbList::create(MEMAllocator* allocator) {
     mpRoot->setVisible(0);
     mpRoot->setEnable(1);
     for (u16 i = 0; i < 4; i++) {
-        const HkbKeyDef* def = &hbmKbListKeyDefs[i];
+        const HkbKeyDef& def = hbmKbListKeyDefs[i];
         HbmKbListPart* pPart = NULL;
-        switch (def->type) {
+        switch (def.type) {
         case 0:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmKbListPartB)))
-                HbmKbListPartB(findTextBox(def->name));
+                HbmKbListPartB(findTextBox(def.name));
             break;
         case 1:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmKbListPartA)))
-                HbmKbListPartA(findTextBox(def->name));
+                HbmKbListPartA(findTextBox(def.name));
             break;
         }
         nw4r::ut::List_Append(&mComponents, pPart);
-        group = def->group;
-        u16 j = 0;
-        u32 numAnims = def->numAnims;
-        for (; j < numAnims; j++) {
-            const void* res = mpResAccessor->GetResource(0, def->anims[j]->name, NULL);
+        for (u16 j = 0; j < def.numAnims; j++) {
+            const void* res = mpResAccessor->GetResource(0, def.anims[j]->name, NULL);
             nw4r::lyt::AnimTransform* anim = getLayout()->CreateAnimTransform(res, mpResAccessor);
-            if (group == NULL) {
-                pPart->addAnim(allocator, def->anims[j]->kind, anim, 0, 1);
+            if (def.group == NULL) {
+                pPart->addAnim(allocator, def.anims[j]->kind, anim, 0, 1);
             } else {
-                pPart->addGroupAnim(allocator, def->anims[j]->kind, anim, group, 0, 1);
+                pPart->addGroupAnim(allocator, def.anims[j]->kind, anim, def.group, 0, 1);
             }
         }
     }

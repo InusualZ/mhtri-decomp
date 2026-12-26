@@ -64,13 +64,13 @@
 #include "ef/effect.h"
 #include "menu/menu_item.h"
 #include "menu/menu_item_page.h"
-#include "fn_80047398.h"
+#include "face_tex.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "unsplit/unknown.h"
 #include "enemy/fn_8011D448.h"
 #include "enemy/fn_801251D0.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "pl.h"                         /* MHchar */
 #include "ef/eft052_box.h"               /* the item box records */
 #include "ef/eft052_page_put.h"          /* eft052_page_put */

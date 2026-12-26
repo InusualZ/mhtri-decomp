@@ -32,7 +32,7 @@
 #include "mh3_pad.h"
 #include "nw4r/math.h"
 #include "pl.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "ef/effect.h"            /* `CAPSULE::CAPSULE()` (rule 2) */
 #include "g3d/g3d_calcworld.h"    /* `VEC3::operator+=` (rule 2) */
 #include "Pl/fn_8025F088.h"       /* `get_move_work_adrs` / `get_move_work_max` (rule 2) */

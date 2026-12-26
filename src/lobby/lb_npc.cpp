@@ -460,7 +460,7 @@ void fn_801FC8C8(void)
  */
 #include "enemy/em_set_work.h"
 #include "get_FqResult_work.h"
-#include "fn_8004CAD8/get_qResult_work.h"
+#include "userdata_util/get_qResult_work.h"
 #include "quest/quest_result_work.h"
 #include "mh3_pad/lb_param_w.h"
 namespace s_801FBF78 {
@@ -822,7 +822,7 @@ u16 lb_npc_Get_motion_no(_LB_NPC* self)
  */
 #include "ef/eft004_set.h"
 #include "ef/eft004_scaled_spawn.h"
-#include "fn_8004CAD8/mtx.h"
+#include "userdata_util/mtx.h"
 void cpSetRotMatrix(_CP_VECTOR* rot, nw4r::math::MTX34* out);
 void mulVecMatAddTrans(VEC3* v, nw4r::math::MTX34* m);
 void* get_move_work_adrs(u8 idx);
@@ -2793,7 +2793,7 @@ void fn_802027CC(_LB_NPC* self, u32 mode)
  * The NPC slot setup and per-frame slot update (0x801FCBC8, 0x801FD338..0x801FDD9C).
  */
 #include "camera/camera.h"
-#include "fn_8004CAD8/get_qResult_work.h"
+#include "userdata_util/get_qResult_work.h"
 #include "quest/quest_result_work.h"
 #include "mh3_pad/lb_param_w.h"
 u32 event_demo_ck(void);
@@ -5494,7 +5494,7 @@ void lb_npc_turn_leg(_LB_NPC* self);
 void lb_npc_warp_leg(_LB_NPC* self);
 } /* extern "C" */
 } /* namespace s_802029B4 */
-#include "fn_8004CAD8/mtx.h"
+#include "userdata_util/mtx.h"
 namespace s_802029B4 {
 extern "C" {
 

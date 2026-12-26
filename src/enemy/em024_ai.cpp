@@ -44,7 +44,7 @@
 #include "enemy/fn_80138074.h"
 #include "ef/eft052.h"
 #include "mh3_pad.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "enemy/fn_80147CE0.h"
 #include "MSL/new.h" /* the placement `operator new` */
 #include "ef/eft004.h"

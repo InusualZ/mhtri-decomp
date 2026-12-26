@@ -7,7 +7,7 @@
  *   .data starts after a 4-byte pad beyond 4-byte alignment (0x8061472C -> 0x80614730), allowing a cut in
  *   [0x80487DC4, 0x80487F1C]; the BTE source's btm_sco.c ends with btm_is_sco_active_by_bdaddr and btm_sec.c opens
  *   with BTM_SecRegister. Every .data/.rodata object is read only by this range's functions.
- * FLAGS. GC/3.0a5.2 + `cflags_nw4r`, as the btm band (BTE/btm_pm.c's FLAGS line).
+ * FLAGS. GC/3.0a3 + `cflags_nw4r`, as the btm band (BTE/btm_pm.c's FLAGS line).
  * NAMES. the map's. GUESS (dead-stripped in retail, so no row): btm_accept_sco_link, BTM_CreateSco, BTM_SetEScoMode
  *   and BTM_ReadEScoLinkParms - their bodies are reconstructed from the trace strings the .data keeps (the
  *   "TCS accept SCO", "BTM_CreateSco", "BTM_SetEScoMode" and "BTM_ReadEScoLinkParms" messages) and the BTE source;

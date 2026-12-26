@@ -34,7 +34,7 @@
 #include "OS/PPCArch.h"            /* PPCSync (rule 2) */
 #include "RVLGX/GXTev.h"           /* GXSetTevKColor (rule 2) */
 #include "RVLGX/GXBump.h"          /* GXSetIndTexMtx (rule 2) */
-#include "fn_8004CAD8/mtx.h"       /* MTX34::MTX34() (rule 2) */
+#include "userdata_util/mtx.h"       /* MTX34::MTX34() (rule 2) */
 #include "nw4r/db_assert.h"        /* nw4r::db::Panic (rule 2) */
 #include "g3d/g3d_calcview.h"      /* g3d_lc_queue_wait (rule 2) */
 #include "g3d/g3d_resvtx.h"

@@ -24,13 +24,7 @@
  *   `menu_pad_map_set`, `menu_yes_no_draw`, `draw_sprite_blink` (alpha scaled by `cockpit_blink_get`),
  *   `menu_item_pages_resort` (re-sorts the pages and re-points the pick and the selected slot), `MenuRowLayout`.
  * RESIDUALS. GetMenuFontColor: the same conditional-return merge (retail `bne` over a separate `blr`, ours `bnelr`, 108 B against 104 B); the pragma sweep does not move it. The inner test is written `if (b != 1) return 0xC3C3C3FF; return 0xF0F0F0FF;` (the F0 arm first, `beqlr`; +0.15 points against the else form's C3-first `bnelr`; `?:`, switch, color local and braces-less else measure equal or lower; an inline helper for the inner choice, switch, `do`/`break` and every scoped pragma too).
- * RESIDUALS. 2 rows that do not match, register allocation or branch layout only:
- *  - `menu_list_fill`: retail keeps the call result unextended (`mr r28,r3`; the owner header's `s8 my_player_no` adds an `extsb`, and `s32` there is
- *    90.0 -> 90.9 here but regresses 14 camera/lobby callers, so the header stays; index as s32/s16/u16/s8 all measured the same; u8/u32
- *    move it to `clrlwi`/`extsb`); `self` and the record pointer in r29/r30 swapped (no declaration order moves it); retail's
- *    `id` stays unextended in r5 with a separate `extsb r0,r5` temp, ours keeps the extended copy (`id = (s8)(id + 1)` and the
- *    second loop's own `s8 i` counter with `rec` in the for-increment gave 90.0 -> 94.73 and the size, 528 B; an `s32 id` with
- *    `(s8)id` compares 96.4 but is 4 B long, plain `id++` 84.9);
+ * RESIDUALS. 1 row that does not match, branch layout only:
  *  - `GetMenuFontColor`: retail keeps the inner `if (b == 1)` as `bne` + `blr`, MWCC folds it into a conditional return;
  *  - `.data` is 0x190 against 0x18C and `.sdata` 7 against 16 B: one object cannot reproduce the two TUs above (the
  *    second `"%s"` copy and the 4-mod-8 start of the first `.data` object).
@@ -38,6 +32,9 @@
  *    `menu/menu_select_window_draw.h` still carries `menu/menu_combo.cpp`'s call-site view and is not included here.
  *   `menu/menu_item.cpp` and `menu/menu_combo.cpp` still declare `menu_slot_*`, `menu_item_slot_accepts`, `menu_list_*`,
  *   `menu_cursor_column_step`, `menu_choice_window_draw` and `menu_item_pages_resort` themselves.
+ * SHAPES. `put_frame_dialog_title` returns `s16` (its body is byte-identical with either return type): the callers
+ *   read the result raw and extend each sum at its use, which an `s32` return cannot give (lobby/fn_80212810's
+ *   `lb_list_dialog_draw` and lobby/lb_server_sel_trans's list draws reach 100 with it; playbook 470).
  * SHAPES. A branch pair `beq then; b end` is an if/else whose other arm is a re-read of what the test just loaded: `menu_scroll_init` takes
  *   `limit = scroll->field_0x007` in the last-page arm, the two window draws test `field_0x0C != 0` and take it in the then-arm.
  * SHAPES. `++x`/`x--` instead of `x = x + 1` keeps a narrow local in place (`menu_cursor_move`,
@@ -45,6 +42,10 @@
  *  - A local declared first and assigned later, in the target's register order, picks its callee-saved register
  *    (`item_pairs_compact_sort`, `menu_item_pick_seek`, `menu_text_block_center_x`, `menu_frame_row_draw`,
  *    `put_frame_dialog_title`'s and `put_frame_header`'s `left`).
+ *  - `menu_list_fill` walks its records with a `rec` pointer stepped in the `for` header beside an `s8 i` counter.
+ *    Its index parameter is an `s8` (the caller's `menu_item.cpp` prototype says so): the `my_player_no()` result is
+ *    stored raw (`mr r28,r3`) and each use extends it, where an `s32` parameter with `(s8)` casts adds an `extsb`
+ *    at the call (99.09 -> 100 %).
  *  - `menu_frame_entries_build_row` is a four-iteration `for`, not four blocks; `menu_slot_find`'s pooled `u16` result
  *    needs a `u16` variable, not a cast.
  *  - The draw helpers' default colours are `if (c == 0) c = ...;` on the parameter; a value `x = a ? b : c` is a
@@ -64,7 +65,7 @@
 #include "menu/menu_message.h"
 #include "menu/menu_item.h"
 #include "font/flfnt.h"
-#include "fn_80047398.h"
+#include "face_tex.h"
 #include "hud/layout.h"
 #include "menu/get_pop_dat_ptr.h"
 #include "menu/put_frame_dialog_title.h"
@@ -217,64 +218,35 @@ extern "C" u8 menu_list_count_update(MenuListWork* self)
 
 /* Fills the list at +0x1BE from the active kind's table (kind 2 the item table's two blocks of five, kind 1 the move
  * table), skipping the selected index (negative = the current selection), and stores the count. */
-extern "C" u8 menu_list_fill(MenuListWork* self, s32 index)
+extern "C" u8 menu_list_fill(MenuListWork* self, s8 index)
 {
     s8* dst = self->list_0x1BE;
 
     self->list_count_0x1BB = 0;
     if (self->kind_0x00F == 2) {
-        u8* rec = (u8*)&lobby_hunter_cards[0];
-        s8 pick;
-        s8 id;
-        s32 block;
+        MenuSourceRecord* rec = ((MenuSourceRecord*)lobby_hunter_cards);
+        s8 i;
 
-        if ((s8)index < 0) {
+        if (index < 0) {
             index = my_player_no();
         }
-        id = 0;
-        pick = index;
-        for (block = 0; block < 2; block++) {
-            if (rec[0] != 0 && id != pick) {
+        for (i = 0; i < 10; i++, rec++) {
+            if (rec->valid_0x000 != 0 && i != index) {
                 self->list_count_0x1BB++;
-                *dst++ = id;
+                *dst++ = i;
             }
-            id = (s8)(id + 1);
-            if (rec[0x130] != 0 && id != pick) {
-                self->list_count_0x1BB++;
-                *dst++ = id;
-            }
-            id = (s8)(id + 1);
-            if (rec[0x260] != 0 && id != pick) {
-                self->list_count_0x1BB++;
-                *dst++ = id;
-            }
-            id = (s8)(id + 1);
-            if (rec[0x390] != 0 && id != pick) {
-                self->list_count_0x1BB++;
-                *dst++ = id;
-            }
-            id = (s8)(id + 1);
-            if (rec[0x4C0] != 0 && id != pick) {
-                self->list_count_0x1BB++;
-                *dst++ = id;
-            }
-            id = (s8)(id + 1);
-            rec += 0x5F0;
         }
     } else if (self->kind_0x00F == 1) {
         u8* rec = get_move_work_adrs(2);
         s8 count;
-        s8 pick;
         s8 i;
 
-        if ((s8)index < 0) {
+        if (index < 0) {
             index = my_player_no();
         }
         count = get_move_work_max(2);
-        i = 0;
-        pick = index;
-        for (; i < count; i++, rec += 0xB20) {
-            if (rec[0] != 0 && rec[8] != pick) {
+        for (i = 0; i < count; i++, rec += 0xB20) {
+            if (rec[0] != 0 && rec[8] != index) {
                 self->list_count_0x1BB++;
                 *dst++ = rec[8];
             }
@@ -847,7 +819,7 @@ extern "C" void draw_dialog_piece(_SPR_DATA_* spr, s16 x, s16 y, s16 width, s16 
 
 /* Draws a titled dialog frame `width` x `height` at (`x` widened by `wide`, `y`): the backdrop in `frame_color`, the
  * border in `color`, the title plate, and `title` in `title_color`; returns the widened x. */
-extern "C" s32 put_frame_dialog_title(s16 x, s16 y, s16 width, s16 height, u32 color, u32 frame_color,
+extern "C" s16 put_frame_dialog_title(s16 x, s16 y, s16 width, s16 height, u32 color, u32 frame_color,
                                       u32 title_color, s8* title, u32 wide)
 {
     s16 left;

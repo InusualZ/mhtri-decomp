@@ -35,8 +35,6 @@
  *  - `sessionReflectCallback`: case 12 loads the error code through `data`'s parameter register r7 where retail
  *    uses its saved copy r28. The Wii/1.3 trace shows the load through r36 (data) before copy propagation
  *    in pass 12 replaces its base with r7. A typed error record, an inline predicate and a switch leave it unchanged;
- *  - `sendProfileHead`: register colouring only (retail r29 result / r30 work / r31 profile / r27 presence record,
- *    ours r30/r31/r27/r28; a profile pointer local, work assigned late and declaration orders measure equal or worse);
  *  - `startRosterFetch`: retail computes the first presence value into its own register before the constant store and
  *    stores it after (the local-plus-pragma shape of the other two senders moves it by 0.07 only, not kept); its four
  *    callee-saved registers are permuted (retail r31 result / r28 work / r30 profile);
@@ -64,7 +62,8 @@
  *            first divergence insn 7: retail `mr r31, r3` vs ours `mr r29, r3`
  * FLAGS. `sendProfileHead` and `installCommunityCallback` take a scoped `#pragma opt_dead_assignments off`: with the
  *   first presence value in an `area` local, retail computes it before the constant stores (with the pass on MWCC
- *   moves it down to its store; 93.52 -> 98.40 and 95.40 -> 100).
+ *   moves it down to its store; 93.52 -> 98.40 and 95.40 -> 100).  `sendProfileHead` adds `opt_propagation off`
+ *   (retail's saved-register order; 98.40 -> 100).
  * FLAGS. onCircleListReceived takes a scoped `#pragma opt_common_subs off` (same size, raises its row).
  */
 
@@ -72,7 +71,7 @@
 #include "Network/network_pat_control.h"
 #include "Network/NetworkSessionManager.h"   /* NetworkSessionManagerPat - the class the session calls dispatch through */
 #include "lobby/lobby_w.h"                    /* lobby_w - owner lobby/lb_menu_pos_tbl.cpp */
-#include "fn_80047398/lobby_world_block.h"    /* lobby_world_block - owner fn_80047398.cpp */
+#include "face_tex/lobby_world_block.h"    /* lobby_world_block - owner face_tex.cpp */
 #include "sound/fn_800E46E8.h"                /* getInstance - owner sound/fn_800E46E8.cpp */
 
 #include "Network/NetworkWiiMediator.h"         /* postMediatorRecord - owner Network/NetworkWiiMediator.cpp */
@@ -92,7 +91,7 @@
 #include "lobby/lb_npc.h"   /* lb_party_state_reset */
 #include "lobby/lb_act_dispatch.h"   /* lb_act_dispatch, lb_act_dispatch_ex - owner lobby/lb_companion_ui.cpp (its leaf header) */
 #include "Network/PatInterface.h"   /* owner Network/PatInterface.cpp (the state machine and the packet layer) */
-#include "fn_8004CAD8.h"   /* exportItemBoxPage, exportEquipRecord */
+#include "userdata_util.h"   /* exportItemBoxPage, exportEquipRecord */
 #include "hud/cockpit.h"   /* cockpitShowNewMail */
 #include "menu/menu_plsearch.h"   /* getLobbyMailBox */
 #include "enemy/lobby_state_block.h"   /* lobby_state_block - owner enemy/em020_prog.cpp (its leaf header) */
@@ -2005,6 +2004,7 @@ void flushRosterSync(void)
  */
 #pragma push
 #pragma opt_dead_assignments off
+#pragma opt_propagation off
 void sendProfileHead(s8* result)
 {
     NetCtrlWk* work = net_ctrl_wk;

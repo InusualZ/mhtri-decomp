@@ -8,7 +8,7 @@
  *   The .data is this file's strings and the six jump tables of bta_hh_handsk_act, bta_hh_ctrl_dat_act and
  *   bta_hh_cback (each function's tables follow its strings); the .sdata is the "" service name bta_hh_api_enable and
  *   bta_hh_sdp_cmpl pass to HID_HostSetSecurityLevel.
- * FLAGS. the target is GC/3.0a5.2 + cflags_nw4r code, as BTE/bta_hh_main.c: `-ipa file` inlines bta_hh_disc_cmpl
+ * FLAGS. the target is GC/3.0a3 + cflags_nw4r code, as BTE/bta_hh_main.c: `-ipa file` inlines bta_hh_disc_cmpl
  *   into bta_hh_api_disable and bta_hh_close_act, and the static name and status helpers into their callers.
  * NAMES. the BTE source's. GUESS: bta_hh_get_dscp_act (0x8047F6C4) and bta_hh_maint_dev_act (0x8047F6E0), the action
  *   table's slots 9 and 10 in the BTE action order.

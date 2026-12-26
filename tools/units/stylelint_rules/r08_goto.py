@@ -8,27 +8,30 @@ from tools.units.stylelint_rules.common import Source, _finding
 
 RULE8_RE = re.compile(r"\bgoto\b")
 
-# Owner-granted exemptions (AGENTS.md, Owner rulings): file -> (function, the most `goto`s allowed inside its body).
-# A `goto` outside the named function, or past the count, still fires.
+# Owner-granted exemptions (AGENTS.md, Owner rulings): file -> one (function, the most `goto`s allowed inside its body)
+# per exempt function. A `goto` outside a named function, or past its count, still fires.
 EXEMPT = {
-    "src/ARC/arc.c": ("ARCConvertPathToEntrynum", 2),  # owner ruling 2026-10-14: the SDK's goto shape, one function
-    "src/DVD/dvdfs.c": ("DVDConvertPathToEntrynum", 1),  # owner ruling 2026-10-14: the SDK's `goto next_hier`
-    "src/DVD/dvddevice.c": ("__DVDCheckDevice", 2),  # owner ruling 2026-10-14: the SDK's shared `error` exit
+    "src/ARC/arc.c": (("ARCConvertPathToEntrynum", 2),),  # owner ruling 2026-10-14: the SDK's goto shape, one function
+    "src/DVD/dvdfs.c": (("DVDConvertPathToEntrynum", 1),),  # owner ruling 2026-10-14: the SDK's `goto next_hier`
+    "src/DVD/dvddevice.c": (("__DVDCheckDevice", 2),),  # owner ruling 2026-10-14: the SDK's shared `error` exit
+    "src/DWCi/dwc_nonport.c": (("DWCi_Np_CPUCopyFast", 10),),  # owner ruling 2026-12-24/25: the SDK's crossing copy-width jumps
+    "src/SC/SCSystemConfig.c": (
+        ("SCParseConfBuffer", 2),  # owner ruling 2026-12-24/25: SDK goto shape (restored at 100 %)
+        ("SCFlushStep", 2),  # owner ruling 2026-12-24/25: SDK goto shape (restored at 100 %)
+    ),
+    "src/USB/usb.cpp": (("usbIsoPacketTotal", 1),),  # owner ruling 2026-12-24/25: SDK goto shape (restored at 100 %)
 }
 
 # Owner-granted library exemptions (AGENTS.md, Owner rulings): every `goto` in a file under these directories passes.
 # Owner ruling 2026-10-15: MSL_C keeps MSL's own gotos (its source uses them; the goto-free shapes cost rows).
 EXEMPT_DIRS = ("src/MSL_C/",)
 
-FUNC_HEAD_RE = r"\b{name}\s*\([^;{{}}]*\)\s*\{{"
+# A definition only: a call inside an `if (...) {` closes more parentheses, so the list may not nest any.
+FUNC_HEAD_RE = r"\b{name}\s*\([^();{{}}=]*\)\s*\{{"
 
 
-def _exempt_span(src: Source) -> "tuple[int, int, int] | None":
-    """(body start, body end, allowed count) of the file's exempt function, or None."""
-    entry = EXEMPT.get(src.rel.replace("\\", "/"))
-    if entry is None:
-        return None
-    name, allowed = entry
+def _body_span(src: Source, name: str) -> "tuple[int, int] | None":
+    """(body start, body end) of the definition of `name`, or None."""
     m = re.search(FUNC_HEAD_RE.format(name=re.escape(name)), src.code)
     if m is None:
         return None
@@ -39,19 +42,30 @@ def _exempt_span(src: Source) -> "tuple[int, int, int] | None":
         elif src.code[i] == "}":
             depth -= 1
             if depth == 0:
-                return pos, i, allowed
+                return pos, i
     return None
+
+
+def _exempt_spans(src: Source) -> list[list[int]]:
+    """[body start, body end, gotos still allowed] of each of the file's exempt functions."""
+    spans = []
+    for name, allowed in EXEMPT.get(src.rel.replace("\\", "/"), ()):
+        span = _body_span(src, name)
+        if span is not None:
+            spans.append([span[0], span[1], allowed])
+    return spans
 
 
 def findings(src: Source) -> list[dict]:
     """Every `goto` keyword in code (a comment or a literal naming it is not one), less an owner exemption."""
     if src.rel.replace("\\", "/").startswith(EXEMPT_DIRS):
         return []
-    span = _exempt_span(src)
-    out, used = [], 0
+    spans = _exempt_spans(src)
+    out = []
     for m in RULE8_RE.finditer(src.code):
-        if span and span[0] < m.start() < span[1] and used < span[2]:
-            used += 1
+        span = next((s for s in spans if s[0] < m.start() < s[1] and s[2] > 0), None)
+        if span is not None:
+            span[2] -= 1
             continue
         out.append(_finding(src, 8, src.line_of(m.start()), "goto statement"))
     return out

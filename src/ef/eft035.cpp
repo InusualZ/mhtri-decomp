@@ -20,7 +20,7 @@
  */
 
 #include "types.h"
-#include "fn_8004CAD8/mtx.h" /* the owner header (rule 2) */
+#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "nw4r/math.h"
 #include "gx.h"
@@ -31,7 +31,7 @@
 #include "ef/fn_800CDB2C.h"
 #include "enemy/ENEMY_WORK.h"
 #include "pl.h"
-#include "fn_8004CAD8.h"               /* MTX34::MTX34() */
+#include "userdata_util.h"               /* MTX34::MTX34() */
 #include "Pl/fn_8028F66C.h"            /* VEC3::operator= */
 #include "g3d/g3d_calcworld.h"         /* VEC3::operator+= */
 #include "sound/fn_800D7F54.h"         /* em015_denki_eft_se_req, se_req_pos_ps */

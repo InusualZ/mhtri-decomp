@@ -73,8 +73,8 @@
 #include "enemy/fn_80147CE0.h"
 #include "MSL/new.h" /* the placement `operator new` */
 #include "enemy/EnemyData.h"
-#include "fn_8004CAD8.h"
-#include "fn_8004CAD8/mtx.h" /* the owner header (rule 2) */
+#include "userdata_util.h"
+#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "ef/eft_slot.h"
 #include "stage/stg_w.h"

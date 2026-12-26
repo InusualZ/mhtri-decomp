@@ -18,7 +18,7 @@
 #include "ef/eft_state_flags_set.h" /* eft_state_flags_set (rule 2: the owner's header) */
 #include "ef/eft_rot_vec_copy.h" /* eft_rot_vec_copy (rule 2: the owner's header) */
 #include "types.h"
-#include "fn_8004CAD8.h" /* calcVecAngXY / MTX34::MTX34() / vec3_scale_in_place / userdata_flag_ck (rule 2: its owner) */
+#include "userdata_util.h" /* calcVecAngXY / MTX34::MTX34() / vec3_scale_in_place / userdata_flag_ck (rule 2: its owner) */
 #include "ef/eft_res.h" /* eft_res_slot_get / eft_res_models_spawn / res_eft_model_create */
 #include "sound/mhchar_draw_mode_set.h"
 #include "sound/pl_se_pos_req.h"

@@ -7,7 +7,7 @@
  *   at 0x8048CE30, pinned by the .data. The .data starts with no pad beyond 4-byte alignment where the readers change;
  *   the .sdata (an 8-byte string read by gap_connect_ind) starts after a 4-byte pad beyond 4-byte alignment (0x80793D9C
  *   -> 0x80793DA0).
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
  *   target under it; under the lib default (Wii/1.3 `cflags_os`) five of its eight rows do not match.
  * NAMES. the map's. gap_data_ind (gap_data_ind) is the data-indication slot of the L2CAP callback set gap_conn_init
  *   fills, the BTE source's name.

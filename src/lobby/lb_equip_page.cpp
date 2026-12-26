@@ -104,7 +104,7 @@
 
 #include "quest/quest_types.h"               /* Q_UserData, LbShipBlock (rule 1) */
 #include "lobby/lobby_w.h"                   /* lobby_w */
-#include "fn_80047398/lobby_world_block.h"   /* lobby_world_block */
+#include "face_tex/lobby_world_block.h"   /* lobby_world_block */
 #include "hud/layout.h"                      /* the sprite/font putters and _SPR_DATA_ */
 #include "hud/cockpit.h"                     /* chk_pointer, ainpc_page_hold_set, menu_money_draw */
 #include "hud/put_button_guide.h"
@@ -1610,7 +1610,7 @@ void lb_box_screen_draw(void)
 #include "pl.h"
 #include "Pl/Pl_master_ck.h"
 #include "ef/fn_800CDB2C.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "enemy/fn_80138074.h"
 #include "sound/fn_800DD1F0.h"
 #include "sound/sound_job.h" /* split_screen_size_class (rule 2) */

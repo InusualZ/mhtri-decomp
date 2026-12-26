@@ -8,7 +8,7 @@
 #include "nw4r/math.h"
 
 #include "lobby/lobby_w.h" /* `LbLobbyWork`/`lobby_w`, owned by `lobby/lb_menu_pos_tbl.cpp` (rule 1/2) */
-#include "fn_80047398/lobby_world_block.h" /* `lobby_world_block`, owned by fn_80047398.cpp (rule 2) */
+#include "face_tex/lobby_world_block.h" /* `lobby_world_block`, owned by face_tex.cpp (rule 2) */
 
 /* The block `lobby_world_block` (a 4-byte pointer in `.sbss`) points at.  This range reads the one byte the
  * item-list page mirrors. */

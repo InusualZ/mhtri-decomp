@@ -15,7 +15,7 @@
 
 #include "types.h"
 #include "nw4r/db_assert.h"        /* nw4r::db::Panic (rule 2) */
-#include "fn_8004CAD8.h"           /* mtx34_identity (rule 2) */
+#include "userdata_util.h"           /* mtx34_identity (rule 2) */
 #include "g3d/g3d_xsi.h"           /* g3d_calc_tex_mtx_xsi (rule 2) */
 #include "g3d/g3d_pointer_assert.h"
 #include "g3d/g3d_dcc.h"

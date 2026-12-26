@@ -28,7 +28,7 @@
 #include "Pl/fn_80262940.h"
 #include "sound/fn_800D7F54.h"
 #include "lobby/lb_server_sel_trans.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 
 extern "C" {
 

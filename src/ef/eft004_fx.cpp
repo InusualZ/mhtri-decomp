@@ -41,7 +41,7 @@
 #include "pl.h" /* MHchar, _PLW */
 #include "ef/GameMode_ck.h"
 #include "unsplit/unknown.h" /* get_stg_eft_col */
-#include "fn_8004CAD8.h" /* cpSetRotMatrix, rotVecY, vec3_scale_in_place (rule 2) */
+#include "userdata_util.h" /* cpSetRotMatrix, rotVecY, vec3_scale_in_place (rule 2) */
 #include "unsplit/sound.h" /* mhchar_joint_mtx_get */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
 #include "ef/eft001.h" /* mtx34_set_trans */

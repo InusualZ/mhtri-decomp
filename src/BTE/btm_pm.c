@@ -9,7 +9,7 @@
  *   btm_pm_proc_mode_change (the last function) reads 0x806143F0 and btm_sco_init reads the next .rodata object
  *   0x80573850, so 0x804870E4 is the only cut that keeps both sections in order. The .rodata table is read only by
  *   btm_pm_compare_modes and the .sdata2 words only by BTM_SetPowerMode.
- * FLAGS. GC/3.0a5.2 + `cflags_nw4r`. Measured on scratch compiles: under GC/3.0a5.2 +
+ * FLAGS. GC/3.0a3 + `cflags_nw4r`. Measured on scratch compiles: under GC/3.0a3 +
  *   `cflags_nw4r` (as BTE/l2c_*.c, BTE/sdp_*.c) every row compiles to the target; Wii/1.3 `cflags_os` shortens
  *   BTM_SetPowerMode, btm_pm_compare_modes, btm_pm_get_set_mode and btm_pm_snd_md_req.
  * NAMES. the map's; the static tables btm_pm_md_comp_matrix, btm_pm_mode_off and btm_pm_mode_msk are the BTE

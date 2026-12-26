@@ -24,19 +24,20 @@
  *   whose call sites disagree with the owner's header are called through `<name>_viewN`/`<name>_cN` cast macros (the
  *   same direct call); the shell slots go through `Em001Shell*Fn` (the table base is only the dispatch register).
  *   The `.bss` record names (`vec_pair_801502C8_*`) are GUESSes.
- * RESIDUALS. Every row is written; 5 rows short of 100:
+ * RESIDUALS. Every row is written; 3 rows short of 100:
  *  - `em001_spawn_step`: retail lowers the two `switch ((u8)arg2)` windows as `subi`/`cmplwi` ranges off the shared
  *    `arg2 - 1` (r30) and colours arg1..arg3 r30/r28/r29; ours tests each window with `cmpwi`/`blt` pairs (16 B
  *    larger) and colours them r28/r29/r30;
- *  - `em001_target_range_ck`: float colouring only (f30/f31 swap of `dist`/`limit`; the `other * limit` operand order matches since
- *    the second scaled value is a local; all 120 orders of the five locals measured);
  *  - `em001_tev_color_update`: the 0xFF/0xDC colour constants take r3 where retail uses r9 (regsim: no declaration
  *    order moves a volatile; the green constant is the 7th argument's register r9 in retail, and the shared-variable, `(s32)`/`(u32)`
- *    cast and inline-argument spellings measured the same);
- *  - `em001_act7_25`: one `fmuls` operand order.
+ *    cast and inline-argument spellings measured the same; reusing `red`/`green` for the scaled values changes the
+ *    int-to-float conversion).
  *   flipcheck: the functions are not in address order (extabindex pairs them by position), `.data`/`.rodata`/`.sdata`
  *   /`.sdata2` are not emitted in retail order (the pool and tables are `extern` `lbl_` symbols), and
  *   `em001_prog_tbl` (referenced from `enemy/enemy_control.cpp`) is not defined here.
+ * SHAPES. `em001_target_range_ck` squares the scaled reach as one expression,
+ *   `dist < (k * get_em_chg_scale(self)) * (k * get_em_chg_scale(self))` (both calls, no local): a `limit` local
+ *   colours f31 ahead of `dist` (playbook 466).
  * SHAPES. Increments as `x++` and decrements as `--x` (retail stores before it re-masks); a byte argument is a `u8`
  *   parameter compared through `(s32)` where retail keeps `cmpwi`; a choice between two constants that feeds a call
  *   is a ternary (`em001_act4_C`, `em001_aim_rot_pick`); `default:` first where retail lays the default block out
@@ -90,7 +91,7 @@
 #include "unsplit/unknown.h"
 #include "enemy/fn_80147CE0.h"
 #include "sys_mem.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "draw_shape_arm.h"
 #include "stage/shell_set_func_ptr.h" /* `shell_set_func_ptr` and its slots (rule 2: the owner's header) */
 #include "enemy/fn_8012EC74.h" /* em_height_follow (its owner) */
@@ -100,7 +101,7 @@
 #include "enemy/fn_801502C8.h" /* this unit's own declarations (rule 2) */
 #include "enemy/fn_8011D448.h" /* em_gauge_period_step (its owner) */
 #include "unsplit/unknown.h" /* SystemWork / system_w */
-#include "fn_8004CAD8/mtx.h" /* the owner header (rule 2) */
+#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 /* the call sites use the argument-less view: a cast call is the same direct call. */
 /* `anm_chr_result_rot_mul` with the 3x3 rotation retail passes. */
 /* `anm_chr_result_trans_set` on the item hook's result. */
@@ -417,7 +418,7 @@ extern f32 vec3_distance(void *a, void *b);
 
 /* `enemy/enemy_control.cpp`'s demo helpers and `stage/stg_w.cpp`'s `stage_map_kind_get`. */
 s16 em_demo_frame_get(void);
-u32 em_demo_time_ck(s32 label);
+u32 em_demo_time_ck(s16 label);
 void em_demo_pos_set(struct _ENEMY_WORK* self, f32 a, f32 b, f32 c);
 void em_demo_rot_set(struct _ENEMY_WORK* self, f32 a, f32 b, f32 c);
 void em_demo_reset(struct _ENEMY_WORK* self, s32 a);
@@ -4255,7 +4256,6 @@ void em001_act7_24(_ENEMY_WORK *self, u8 arg1, u8 arg2) {
 void em001_act7_25(_ENEMY_WORK *self) {
     f32 temp_f1;
     f32 temp_f1_2;
-    f32 temp_f31;
     f32 temp_f31_2;
     f32 temp_f31_3;
     s32 temp_r30;
@@ -4284,8 +4284,7 @@ void em001_act7_25(_ENEMY_WORK *self) {
         if (em_frame_check(self, 3, lbl_80796ED8, lbl_80796F88) == 1U) {
             if ((s32) self->timer_0x020 > 0) {
                 self->offset_0x30C.vec_0x310.x = (f32) lbl_80796E1C;
-                temp_f31 = get_em_chg_scale(self);
-                temp_f1 = ((self->vec_0x36C.y - self->pos.y) + ((em_fall_height_get(self) - lbl_80796F88) * temp_f31)) / (f32) self->timer_0x020;
+                temp_f1 = ((self->vec_0x36C.y - self->pos.y) + ((em_fall_height_get(self) - lbl_80796F88) * get_em_chg_scale(self))) / (f32) self->timer_0x020;
                 self->offset_0x30C.vec_0x310.y = temp_f1;
                 if (temp_f1 > lbl_80796E1C) {
                     self->offset_0x30C.vec_0x310.y = (f32) lbl_80796E1C;
@@ -5874,7 +5873,6 @@ s32 em001_target_range_ck(struct _ENEMY_WORK* self, u8 arg1) {
     nw4r::math::VEC3 a;
     nw4r::math::VEC3 b;
     struct _ENEMY_WORK* target;
-    f32 limit;
     f32 dist;
 
     target = em_ally_find(self, 0x1B, 0);
@@ -5886,9 +5884,7 @@ s32 em001_target_range_ck(struct _ENEMY_WORK* self, u8 arg1) {
         rotVecY(&b, self->field_0x1C0);
         a = self->pos + b;
         dist = calcDistanceSqXZ(&a, &target->pos);
-        limit = lbl_8079709C * get_em_chg_scale(self);
-        f32 other = lbl_8079709C * get_em_chg_scale(self);
-        if (dist < other * limit) {
+        if (dist < (lbl_8079709C * get_em_chg_scale(self)) * (lbl_8079709C * get_em_chg_scale(self))) {
             return 1;
         }
     }

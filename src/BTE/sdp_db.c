@@ -5,7 +5,7 @@
  * RANGE. .text 0x804A02B4-0x804A0F80 (10 functions, 0xCCC B); .data 0x80617E50-0x80617EE8. The .text holds the BTE
  *   sdp_db.c functions sdp_db_service_search..SDP_DeleteAttribute; sdp_discovery.c's sdpu_build_uuid_seq follows. The
  *   .data is the three trace format strings of SDP_AddAttribute, SDP_AddUuidSequence and SDP_DeleteAttribute.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`), per object in configure.py;
+ * FLAGS. GC/3.0a3 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`), per object in configure.py;
  *   the evidence is in BTE/sdp_utils.c's header. The function starts of this band are packed to 4 bytes.
  * NAMES. the map's, which are the BTE source's.
  * RESIDUALS. string relocations name the compiler's local pool where the map has lbl_ labels.

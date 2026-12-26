@@ -8,7 +8,7 @@
  *   HID_HostSetSecurityLevel, pinned by the .data (hidh_conn.c's first reader is hidh_conn_reg at 0x80490E54). The .bss
  *   is the HID host control block (0x408 B, read by both hidh units and bta_hh); its owner is a GUESS from the BTE
  *   source (hidh_api.c defines it) - either hidh unit gives the same .bss order.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
  *   target under it; under the lib default (Wii/1.3 `cflags_os`) six of its eleven rows do not match.
  * NAMES. the map's. GUESS hh_cb (hh_cb, the BTE source's name for the HID host control block).
  * RESIDUALS. string relocations name the compiler's local pool where the map has lbl_806155E0.

@@ -1,5 +1,5 @@
-/* rotMatrixX.h - leaf header (docs/plan.md 6.5 rule 2) for `rotMatrixX` and `rotMatrixY`, which `fn_8004CAD8.cpp`
- * owns, with the owner's signatures (`fn_8004CAD8.h` declares the same; this header is for consumers whose own
+/* rotMatrixX.h - leaf header (docs/plan.md 6.5 rule 2) for `rotMatrixX` and `rotMatrixY`, which `userdata_util.cpp`
+ * owns, with the owner's signatures (`userdata_util.h` declares the same; this header is for consumers whose own
  * declarations clash with that header's).  C++ linkage at global scope: the map rows are the manglings
  * `rotMatrixX__FUlPQ34nw4r4math5MTX34` / `rotMatrixY__FUlPQ34nw4r4math5MTX34`. */
 #ifndef MHTRI_ROTMATRIXX_H

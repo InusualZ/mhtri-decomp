@@ -1,4 +1,4 @@
-/* scaleMat34W.h - leaf header: `scaleMat34W` (0x80050674), owned by `fn_8004CAD8.cpp` (the nw4r math band at the
+/* scaleMat34W.h - leaf header: `scaleMat34W` (0x80050674), owned by `userdata_util.cpp` (the nw4r math band at the
  * root of src/). C++ linkage: the map carries `scaleMat34W__FPQ34nw4r4math5MTX34PQ34nw4r4math4VEC3`. */
 #ifndef MHTRI_SCALEMAT34W_H
 #define MHTRI_SCALEMAT34W_H

@@ -42,11 +42,11 @@
 #include "unsplit/unknown.h"
 #include "unsplit/ef.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
+#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/fn_80105314_types.h"
 #include "camera/camera.h" /* get_camera_pos (rule 2) */
 #include "enemy/fn_8012BDF4.h" /* em_work_die_ck (rule 2) */
-#include "fn_8004CAD8.h" /* __pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3, VEC3::operator+=, vec_to_mh_vec3, vec3_scale_in_place (rule 2) */
+#include "userdata_util.h" /* __pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3, VEC3::operator+=, vec_to_mh_vec3, vec3_scale_in_place (rule 2) */
 #include "ef/mtx34_trans_get.h"
 #include "ef/mtx34_trans_add.h"
 #include "ef/eft001.h" /* mtx34_set_trans */

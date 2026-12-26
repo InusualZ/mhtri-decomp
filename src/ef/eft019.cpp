@@ -45,13 +45,13 @@
 #include "sound/fn_800D7F54.h"
 #include "ef/ef_particlemanager.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
+#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/pRoot.h"
 #include "ef/eft002.h" /* eft_effect_foreach_pm_scale (rule 2) */
 #include "ef/eft_stage_spawn_flag.h" /* eft_stage_spawn_flag (rule 2) */
 #include "rotLocalMatX.h" /* rotLocalMatY (rule 2) */
 #include "ef/eft_res_models_spawn.h" /* eft_res_models_spawn (rule 2) */
-#include "fn_8004CAD8.h" /* mtx34_identity (rule 2) */
+#include "userdata_util.h" /* mtx34_identity (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the unit's own prototypes (plain C linkage: the map's stems must stay unmangled)
@@ -75,7 +75,7 @@ _EFT* fn_80114A1C(nw4r::math::VEC3* pos, u8 area, u8 type);       /* the family 
 void fn_80114B20(_EFT* self, nw4r::math::MTX34* mtx);            /* place the record on its actor */
 
 /* Callees other units own, declared locally (a rule-2 residual): `vec3_normalize_into`/`vec3_scale_in_place` are
- * `fn_8004CAD8.cpp`'s, `draw_sprite_set`/`draw_sprite_start` `draw_shape_arm.cpp`'s, `eft_res_slot_get`/`eft_res_slot_release`
+ * `userdata_util.cpp`'s, `draw_sprite_set`/`draw_sprite_start` `draw_shape_arm.cpp`'s, `eft_res_slot_get`/`eft_res_slot_release`
  * `ef/eft_res.cpp`'s, `eft042_set_placed` `ef/fn_8030681C.cpp`'s, `pl_frame_eft_color_get` `hud/pl_frame_sync.cpp`'s and
  * `mhchar_joint_mtx_get` `sound/mhchar.cpp`'s. */
 void draw_sprite_set(s32 id, s32 kind, s32 mode, f32 x, f32 y, _GXColor color, s32 timer);

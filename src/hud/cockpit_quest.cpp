@@ -96,7 +96,7 @@
 #include "lobby/lb_quest_screen.h"
 #include "enemy/fn_8012EC74.h"
 #include "mh3_pad.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "enemy/ENEMY_WORK.h"
 #include "copyVec2.h"
 #include "hud/pl_gauge_level_get.h"
@@ -123,7 +123,7 @@
 #include "unsplit/Pl.h"
 #include "enemy/em_pop.h"
 #include "Pl/pl_motion.h" /* quest_move_sub_flag_get (the owner header, rule 2) */
-#include "fn_80047398.h"
+#include "face_tex.h"
 
 extern "C" {
 
@@ -4483,7 +4483,7 @@ void cockpit_item_list_entry_draw(_PLW* plw, u16 id, s16 x, s16 y, u8 slot) {
     const _SPR_DATA_* rec;
     const _SPR_DATA_* line;
     u16 item;
-    u32 selected;
+    bool selected;
     s16 name_x;
     s16 name_y;
     s16 idx;

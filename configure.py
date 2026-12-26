@@ -550,7 +550,7 @@ config.libs = [
             # the `ai` module below is a link-order neighbour, not this file's system.  cflags_main: the
             # range keeps `bl`s to its own tiny helpers (`fn_802E0DA8` -> `fn_802E0CE4`) and carries the
             # 74 extab records `-Cpp_exceptions on` emits.
-            Object(NonMatching, "hud/layout.cpp"),
+            Object(Matching, "hud/layout.cpp"),
             # Registered (`.text` 0x802E7408..0x802EBED8, 64
             # functions / 19152 B; extab 0x800150C4..0x8001529C and extabindex 0x8003378C..0x80033A50,
             # 59 records each - both runs start exactly where `hud/layout.cpp`'s band's runs end).
@@ -617,7 +617,7 @@ config.libs = [
         "progress_category": "game",
         "objects": [
             Object(NonMatching, "menu/menu_item.cpp"),
-            Object(NonMatching, "menu/menu_item_sub.cpp"),
+            Object(Matching, "menu/menu_item_sub.cpp"),
             Object(NonMatching, "menu/menu_message.cpp"),
             Object(NonMatching, "menu/menu_infomation.cpp"),
             Object(NonMatching, "menu/menu_combo.cpp"),
@@ -735,7 +735,7 @@ config.libs = [
             Object(Matching, "enemy/em_prog_tail.cpp"),
             Object(NonMatching, "enemy/fn_802F5138.cpp"),
             Object(Matching, "enemy/em_sub_state_prog.cpp"),
-            Object(NonMatching, "enemy/em_act_step.cpp"),
+            Object(Matching, "enemy/em_act_step.cpp"),
             Object(Matching, "enemy/em_act_step_tail.cpp"),
         ],
     },
@@ -1024,7 +1024,8 @@ config.libs = [
             Object(NonMatching, "Pl/pl_coll.cpp"),
             Object(Matching, "Pl/pl_body_push.cpp"),
             Object(NonMatching, "Pl/pl_hit.cpp"),
-            Object(NonMatching, "Pl/pl_act.cpp"),
+            # Wii/1.3, not the Pl lib's 1.0: closes Get_equip_rare and fn_8027B0BC, every other row identical (unit header).
+            Object(NonMatching, "Pl/pl_act.cpp", mw_version="Wii/1.3"),
             Object(Matching, "Pl/pl_act_step_data.cpp"),
             Object(NonMatching, "Pl/fn_802840DC.cpp"),
             Object(NonMatching, "Pl/pl_motion.cpp"),
@@ -1212,7 +1213,7 @@ config.libs = [
             Object(Matching, "DWCi/dwc_error.cpp", cflags=cflags_base),
             Object(Matching, "DWCi/dwc_init.cpp", cflags=cflags_base),
             Object(Matching, "DWCi/dwc_report.cpp", cflags=cflags_base),
-            Object(NonMatching, "DWCi/dwc_nonport.c", cflags=cflags_base),  # src/DWCi/dwc_nonport.c header
+            Object(Matching, "DWCi/dwc_nonport.c", cflags=cflags_base),  # src/DWCi/dwc_nonport.c header
             Object(Matching, "DWCi/dwc_auth_interface.c", cflags=cflags_base),
             Object(Matching, "DWCi/dwc_nasfunc.c", cflags=cflags_base),
             Object(Matching, "DWCi/dwc_svl.c", cflags=cflags_base),  # src/DWCi/dwc_svl.c header
@@ -1220,11 +1221,11 @@ config.libs = [
             Object(Matching, "DWCi/hashtable.c", cflags=cflags_base),  # src/DWCi/hashtable.c header
             Object(NonMatching, "DWCi/gsPlatform.c", cflags=cflags_base),  # src/DWCi/gsPlatform.c header
             Object(Matching, "DWCi/gsAvailable.c", cflags=cflags_base),  # src/DWCi/gsAvailable.c header
-            Object(NonMatching, "DWCi/gt2Auth.c", cflags=cflags_base),  # src/DWCi/gt2Auth.c header
+            Object(Matching, "DWCi/gt2Auth.c", cflags=cflags_base),  # src/DWCi/gt2Auth.c header
             Object(Matching, "DWCi/gt2Buffer.c", cflags=cflags_base),  # src/DWCi/gt2Buffer.c header
             Object(Matching, "DWCi/gt2Callback.c", cflags=cflags_base),  # src/DWCi/gt2Callback.c header
             Object(Matching, "DWCi/gt2Connection.c", cflags=cflags_base),  # src/DWCi/gt2Connection.c header
-            Object(NonMatching, "DWCi/gt2Main.c", cflags=cflags_base),  # src/DWCi/gt2Main.c header
+            Object(Matching, "DWCi/gt2Main.c", cflags=cflags_base),  # src/DWCi/gt2Main.c header
             Object(NonMatching, "DWCi/gt2Message.c", cflags=cflags_base),  # src/DWCi/gt2Message.c header
             Object(Matching, "DWCi/gt2Socket.c", cflags=cflags_base),
             Object(Matching, "DWCi/gt2Utility.c", cflags=cflags_base),
@@ -1350,7 +1351,7 @@ config.libs = [
             Object(Matching, "OS/OSUtf.c", cflags=cflags_base),
             Object(Matching, "OS/OSIpc.c", cflags=cflags_base),
             Object(Matching, "OS/OSStateTM.c", cflags=cflags_base),
-            Object(NonMatching, "OS/OSPlayRecord.c", cflags=cflags_base, mw_version="GC/3.0a5.2"),
+            Object(Matching, "OS/OSPlayRecord.c", cflags=cflags_base),
             Object(Matching, "OS/OSStateFlags.c", cflags=cflags_base),
             Object(Matching, "OS/OSNet.c", cflags=cflags_base),
             Object(Matching, "OS/OSNandbootInfo.c", cflags=cflags_base),
@@ -1403,7 +1404,7 @@ config.libs = [
             Object(Matching, "TRK/msgbuf.c"),
             Object(Matching, "TRK/msghndlr.c", extra_cflags=["-str reuse,pool"]),  # pooled strings: unit header
             Object(Matching, "TRK/mslsupp.c"),
-            Object(NonMatching, "TRK/targimpl.c"),
+            Object(NonMatching, "TRK/targimpl.c", mw_version="Wii/1.0a"),
             Object(Matching, "AI_SDK/ai.c", cflags=cflags_base),  # 16-aligned band, default alignment: unit header
             # The ARC archive and AX audio band 0x8046D9F0..0x80474CB0 recut per library and source file; each unit's header carries
             # its evidence.  Every function start of this band is 16-aligned: cflags_base (-O4,p default alignment), not cflags_os.
@@ -1423,7 +1424,7 @@ config.libs = [
             Object(Matching, "BTE/gki_time.c", cflags=cflags_base),
             Object(Matching, "BTE/gki_ppc.c", cflags=cflags_base),
             Object(Matching, "BTE/hcisu_h2.c", cflags=cflags_base),
-            Object(NonMatching, "BTE/uusb_ppc.c", cflags=cflags_base),
+            Object(Matching, "BTE/uusb_ppc.c", cflags=cflags_base),
             Object(Matching, "BTE/bta_dm_cfg.c"),
             Object(Matching, "BTE/bta_hh_cfg.c"),
             Object(Matching, "BTE/bta_sys_cfg.c"),
@@ -1433,72 +1434,72 @@ config.libs = [
             Object(Matching, "BTE/btu_task1.c", cflags=cflags_base),
             # The BTE bta band 0x8047ABC4..0x80480A90 recut per BTE source file; each unit's header carries its evidence.
             # GC/3.0a5.2 + cflags_nw4r: per-object scores on the FLAGS line of src/BTE/btu_hcif.c
-            Object(Matching, "BTE/bd.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/bta_sys_conn.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/bta_sys_main.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/ptim.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/utl.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bd.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bta_sys_conn.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bta_sys_main.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/ptim.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/utl.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
             # GC/3.0a5.2 + cflags_nw4r for the bta_dm_* rows: evidence on the FLAGS line of src/BTE/bta_dm_act.c
-            Object(Matching, "BTE/bta_dm_act.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/bta_dm_api.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/bta_dm_main.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(NonMatching, "BTE/bta_dm_pm.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bta_dm_act.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bta_dm_api.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bta_dm_main.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bta_dm_pm.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
             # GC/3.0a5.2 + cflags_nw4r for the bta_hh_* rows: evidence on the FLAGS line of src/BTE/bta_hh_main.c
-            Object(Matching, "BTE/bta_hh_act.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/bta_hh_api.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/bta_hh_main.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/bta_hh_utils.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bta_hh_act.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bta_hh_api.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bta_hh_main.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/bta_hh_utils.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
             # The BTE btm band 0x80480A90..0x8048AEE0 recut per BTE source file; each unit's header carries its evidence.
             # GC/3.0a5.2 + cflags_nw4r for btm_acl/dev/devctl/discovery: evidence on the FLAGS line of src/BTE/btm_dev.c
-            Object(Matching, "BTE/btm_acl.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/btm_dev.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/btm_devctl.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/btm_discovery.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/btm_acl.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/btm_dev.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/btm_devctl.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/btm_discovery.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
             # GC/3.0a5.2 + cflags_nw4r for btm_inq/main/pm/sco/sec: evidence on the FLAGS line of src/BTE/btm_pm.c
-            Object(NonMatching, "BTE/btm_inq.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/btm_main.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/btm_pm.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/btm_sco.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/btm_sec.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/btm_inq.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/btm_main.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/btm_pm.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/btm_sco.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/btm_sec.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
             # The BTE btu/gap/hci/hid/l2c band 0x8048AEE0..0x80498FBC recut per BTE source file; each unit's header carries its evidence.
             # GC/3.0a5.2 + cflags_nw4r: per-object scores on the FLAGS line of src/BTE/btu_hcif.c
-            Object(Matching, "BTE/btu_hcif.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/btu_init.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/wbt_ext.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/btu_hcif.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/btu_init.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/wbt_ext.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
             # GC/3.0a5.2 + cflags_nw4r for the gap_*/hidd_*/hidh_* rows: evidence on the FLAGS line of src/BTE/hidd_pm.c
-            Object(Matching, "BTE/gap_api.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/gap_conn.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/gap_utils.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/hcicmds.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/hidd_api.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/hidd_conn.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/hidd_pm.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/hidh_api.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/hidh_conn.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/gap_api.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/gap_conn.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/gap_utils.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/hcicmds.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/hidd_api.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/hidd_conn.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/hidd_pm.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/hidh_api.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/hidh_conn.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
             # GC/3.0a5.2 + cflags_nw4r: l2c_csm jump tables and per-unit scores, evidence on the FLAGS line of src/BTE/l2c_utils.c
-            Object(Matching, "BTE/l2c_api.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/l2c_csm.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(NonMatching, "BTE/l2c_link.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(NonMatching, "BTE/l2c_main.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/l2c_utils.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/l2c_api.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/l2c_csm.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/l2c_link.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/l2c_main.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/l2c_utils.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
             # The BTE RFCOMM/SDP tail 0x80498FBC..0x804A4AC0 recut per BTE source file; each unit's header carries its evidence.
             # GC/3.0a5.2 + cflags_nw4r: equal .text sizes and -ipa file inlining, evidence on the FLAGS line of src/BTE/port_api.c
-            Object(Matching, "BTE/port_api.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/port_rfc.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/port_utils.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/rfc_l2cap_if.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/rfc_mx_fsm.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/rfc_port_fsm.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/rfc_port_if.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(NonMatching, "BTE/rfc_ts_frames.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/rfc_utils.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/port_api.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/port_rfc.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/port_utils.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/rfc_l2cap_if.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/rfc_mx_fsm.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/rfc_port_fsm.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/rfc_port_if.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/rfc_ts_frames.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/rfc_utils.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
             # GC/3.0a5.2 + cflags_nw4r: jump tables, -ipa file inlining and sizes measured per object in src/BTE/sdp_utils.c FLAGS
-            Object(Matching, "BTE/sdp_api.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/sdp_db.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/sdp_discovery.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/sdp_api.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/sdp_db.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/sdp_discovery.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
             Object(Matching, "BTE/sdp_main.c", mw_version="GC/3.0a5", cflags=cflags_nw4r),
-            Object(Matching, "BTE/sdp_server.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
-            Object(Matching, "BTE/sdp_utils.c", mw_version="GC/3.0a5.2", cflags=cflags_nw4r),
+            Object(Matching, "BTE/sdp_server.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
+            Object(Matching, "BTE/sdp_utils.c", mw_version="GC/3.0a3", cflags=cflags_nw4r),
             # The BTE tail 0x804A4AC0..0x804C1760 recut per SDK library; each unit's header carries its evidence.
             # Every function start of this band is 16-aligned: cflags_base (-O4,p default alignment), not cflags_os.
             Object(Matching, "DB/db.c", cflags=cflags_base),
@@ -1527,35 +1528,35 @@ config.libs = [
             # -fp_contract off: fmuls+fadds evidence on the FLAGS line of src/RVLGX/GXLight.c
             Object(Matching, "RVLGX/GXLight.c", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
             Object(Matching, "RVLGX/GXTexture.c", cflags=cflags_base),
-            Object(NonMatching, "RVLGX/GXBump.c", cflags=cflags_base),
+            Object(Matching, "RVLGX/GXBump.c", cflags=cflags_base, mw_version="Wii/1.0"),
             Object(Matching, "RVLGX/GXTev.c", cflags=cflags_base),
             Object(Matching, "RVLGX/GXPixel.c", cflags=cflags_base),
             # -fp_contract off: fmuls+fadds evidence on the FLAGS line of src/RVLGX/GXTransform.c
             Object(Matching, "RVLGX/GXTransform.c", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
             Object(Matching, "RVLGX/GXPerf.c", cflags=cflags_base),
             Object(Matching, "IPC/ipcMain.c", cflags=cflags_base),
-            Object(NonMatching, "IPC/ipcclt.c", cflags=cflags_base),
+            Object(Matching, "IPC/ipcclt.c", cflags=cflags_base),
             Object(Matching, "IPC/memory.c", cflags=cflags_base),
             Object(Matching, "IPC/ipcProfile.c", cflags=cflags_base),
             # -fp_contract off: fused-op evidence on the FLAGS line of src/KPAD/kpad.c
             Object(Matching, "KPAD/kpad.c", cflags=cflags_base, extra_cflags=["-fp_contract off"]),
             # The SC / SEQ / SI / SYN / THP band 0x804DB050..0x804E45B0 recut per library and source file (unit headers carry the
             # evidence); its function starts are 16-aligned, so cflags_base.  The 4-packed head 0x804DAE40..0x804DB050 is RSO/runtime.c.
-            Object(NonMatching, "SC/SCSystemConfig.c", cflags=cflags_base),
+            Object(Matching, "SC/SCSystemConfig.c", cflags=cflags_base),
             Object(Matching, "SC/SCApi.c", cflags=cflags_base),
             Object(Matching, "SC/SCProductInfo.c", cflags=cflags_base),
             Object(NonMatching, "SEQ/seq.c", cflags=cflags_base),
             Object(Matching, "SI/SIBios.c", cflags=cflags_base),
             Object(Matching, "SI/SISamplingRate.c", cflags=cflags_base),
             Object(Matching, "SYN/syn.c", cflags=cflags_base),
-            Object(NonMatching, "SYN/synenv.c", cflags=cflags_base),
+            Object(Matching, "SYN/synenv.c", cflags=cflags_base),
             Object(Matching, "SYN/synvoice.c", cflags=cflags_base),
             Object(NonMatching, "SYN/synpitch.c", cflags=cflags_base),
             Object(NonMatching, "THP/THPDec.c", cflags=cflags_base),
             # Flags: cflags_base (-O4,p, 16-byte function alignment): 298 of 301 starts in 0x804E45B0..0x80500770 are 16-aligned
             # (WENC is 4-aligned, stays on cflags_os); evidence in the unit headers of src/WPAD/wpad.cpp and .pi/notes/sdk-compiler-survey.md.
             Object(Matching, "TPL/tpl.cpp", cflags=cflags_base),
-            Object(NonMatching, "USB/usb.cpp", cflags=cflags_base),
+            Object(Matching, "USB/usb.cpp", cflags=cflags_base),
             Object(Matching, "VI/vi.cpp", cflags=cflags_base),
             Object(Matching, "VI/i2c.cpp", cflags=cflags_base),
             Object(Matching, "VI/vi3in1.cpp", cflags=cflags_base),
@@ -1678,25 +1679,24 @@ config.libs = [
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80047398` - the character
             # face/skin TPL render unit (117 functions / 0x5610 B, 0x80047398..0x8004C9A0).  Game-root
             # band: the link neighbour `mh3_pad.cpp` ends at 0x80047398 and this unit's link neighbours
-            # are the `main` lib's root files, so it takes their lib and flags.  The name stays the map's
-            # `fn_80047398` stem - no `__FILE__` string and no runtime-dump name exists for the range
-            # (class 3/4 in the brief; see the file header).
-            Object(NonMatching, "fn_80047398.cpp"),
+            # are the `main` lib's root files, so it takes their lib and flags.  The `face_tex` name is a GUESS -
+            # no `__FILE__` string and no runtime-dump name exists for the range (see the file header).
+            Object(NonMatching, "face_tex.cpp"),
             Object(NonMatching, "userdata_item.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `8004CAD8` - the game-root
             # draw/gallery band (drawshape_exec, write/read_wpad_memory, gallery_open, set_mydata2vs, the
             # nw4r-math wrappers).  Same lib and flags as the game-root system files beside it
-            # (cflags_main); the name stays the map's `fn_8004CAD8` stem - no `__FILE__` string exists for
-            # the range (the `draw_shape.cpp` string at 0x8058178C belongs to the next unit) and the
-            # runtime dump carries only `zz_` placeholders (class 3/4 in the brief; see the file header).
-            Object(NonMatching, "fn_8004CAD8.cpp"),
+            # (cflags_main); the `userdata_util` name comes from the code - no `__FILE__`
+            # string exists for the range (the `draw_shape.cpp` string at 0x8058178C belongs to the next unit)
+            # and the runtime dump carries only `zz_` placeholders (see the file header).
+            Object(NonMatching, "userdata_util.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80059550` - the game-root
             # system-message / save-create callback unit (0x80059550..0x8005AA28, 12 functions).  Game-root
             # band: its link neighbours are the `main` lib's root files and it is driven by the game-root
-            # task registrar `fn_80046D34`, so it takes their lib and flags (cflags_main).  The name stays
-            # the map's `fn_80059550` stem - no `__FILE__` string and no runtime-dump name exists for the
-            # range (class 3 in the brief; see the file header).
-            Object(NonMatching, "fn_80059550.cpp"),
+            # task registrar `fn_80046D34`, so it takes their lib and flags (cflags_main).  No `__FILE__`
+            # string or runtime-dump name exists for the range; the file is named after its task body
+            # `strap_task` (a GUESS, owner-approved 2026-12-25; see the file header).
+            Object(NonMatching, "strap_task.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `800D45AC` - the
             # resource/"work" manager (RESmemAlloc/RESmemFree/pull_res_mem/push_res_mem, ckResourceName,
             # nwAddResource/nwDelResource, nwWorkInitialize/nwMoveStart/nwMoveEnd).  Same lib and flags as
@@ -1704,8 +1704,8 @@ config.libs = [
             Object(NonMatching, "nw_resource.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `8004C9A0` - the user-data
             # equipment-slot selector (0x8004C9A0..0x8004CAD8), the inverse of the adjacent
-            # `fn_8004CAD8` clear routine; same game-root band, lib and flags as the files above.
-            Object(NonMatching, "fn_8004C9A0.cpp"),
+            # `userdata_util` clear routine; same game-root band, lib and flags as the files above.
+            Object(Matching, "equip_record_wear.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal `80054C64` - the 2D
             # shape/texture draw layer.  Evidence class 1: every `nw4r::db::Panic` assert reachable from
             # the range passes the bare source name "draw_shape.cpp" (.data 0x8058178C), referenced
@@ -1718,11 +1718,10 @@ config.libs = [
             # fade / filter / glare band (fade_set/fade_reset/get_fade_stat, GlareFilter_on,
             # filter_reset, setFilterPrio, the FIFO writers and the GX setup bodies), 59 symbols /
             # 0x262C bytes.  Same lib and flags as the game-root system files beside it (cflags_main);
-            # the name stays the map's `fn_80056F24` stem - the range carries no `__FILE__` string (its
+            # the `screen_filter` name is a GUESS - the range carries no `__FILE__` string (its
             # data refs are only the `.sdata2` float pool, the fade table and the two `.bss` blocks) and
-            # the runtime dump answers only `FUN_`/`zz_` placeholders (class 3/4 in the brief; see the
-            # file header).
-            Object(NonMatching, "fn_80056F24.cpp"),
+            # the runtime dump answers only `FUN_`/`zz_` placeholders (see the file header).
+            Object(NonMatching, "screen_filter.cpp"),
             # Flags: unit header of src/Network/network_pat_control.cpp; measurements in docs/network.md.
             Object(NonMatching, "Network/network_pat_control.cpp"),
             # Flags: unit header of src/Network/net_session_close.cpp; measurements in docs/network.md.
@@ -1755,7 +1754,7 @@ config.libs = [
             Object(NonMatching, "homebutton/hbm_anim_record.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/hbm_value.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(Matching, "homebutton/hbm_hermite.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
-            Object(NonMatching, "homebutton/hkb_cellphone_keys.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
+            Object(Matching, "homebutton/hkb_cellphone_keys.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(Matching, "homebutton/hkb_sign_keys.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(Matching, "homebutton/hkb_qwerty_keys.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/hbm_kb_event.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),

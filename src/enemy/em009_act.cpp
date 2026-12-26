@@ -39,7 +39,7 @@
 
 #include "types.h"
 #include "nw4r/math.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/fn_801251D0.h"
 #include "enemy/fn_8012BDF4.h"

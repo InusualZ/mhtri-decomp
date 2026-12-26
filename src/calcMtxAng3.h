@@ -1,4 +1,4 @@
-/* calcMtxAng3.h - the declarations of `calcMtxAng3`, `vec3_polar_offset`, `vec3_polar_offset2`, `vec3_segment_offset`, `vec3_segment_offset2`, which `fn_8004CAD8.cpp` owns (docs/plan.md 6.5 rule 2), with the
+/* calcMtxAng3.h - the declarations of `calcMtxAng3`, `vec3_polar_offset`, `vec3_polar_offset2`, `vec3_segment_offset`, `vec3_segment_offset2`, which `userdata_util.cpp` owns (docs/plan.md 6.5 rule 2), with the
  * owner's signatures. */
 #ifndef MHTRI_CALCMTXANG3_H
 #define MHTRI_CALCMTXANG3_H

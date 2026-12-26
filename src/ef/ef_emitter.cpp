@@ -62,7 +62,7 @@
 #include "nw4r/math.h"
 #include "ef/ef_particlemanager.h" /* fn_800AB9F4 / ef_pm_get_mtx are that unit's (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers (rule 2) */
+#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "ef/ef_util.h" /* ef_mtx34_column_length, owned by ef_util.cpp's range (rule 2) */
 #include "draw_shape/mtx34_copy.h" /* mtx34_copy, owned by draw_shape.cpp's range (rule 2) */
 #include "ef/ef_random.h" /* nw4r::ef::Random, seeded through its Srand (rule 1) */

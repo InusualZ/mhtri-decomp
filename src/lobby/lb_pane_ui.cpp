@@ -32,7 +32,7 @@
  * SHAPES. `lb_equip_set_pane_init` rewrites its `a`/`b`/`c` parameters in place (no `id_*` copies): retail keeps them in
  *   the saved registers the parameters were copied to.
  * SHAPES. `lb_equip_set_pane_step` reads `ids_0x04[0]` at each use (a `u16 id` local keeps the id in r4; retail leaves it in r0).
- * SHAPES. `lb_my_set_detail_draw` holds the page row count in an `s32` and narrows it `(u8)` at the compare and the arrow call (retail copies the raw
+ * SHAPES. `lb_my_set_detail_draw` holds the page row count in an `s8` (playbook 447) and narrows it `(u8)` at the compare and the arrow call (retail copies the raw
  *   result); its saved registers stay shifted against retail's (declaration orders measured).
  * SHAPES. `lb_dye_inner_draw` declares `slotRows` after the loop counter (the regsim plan order).
  * SHAPES. `lb_count_box_draw` picks the pulse frame with an `if`/`else` into a `u16` local (a `?:` reads the narrowed copy in r0).
@@ -152,8 +152,8 @@
 #include "sound/fn_800D7F54.h" /* sysSE_req (rule 2) */
 
 #include "Runtime.PPCEABI.H/memset.h"
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
-#include "fn_80047398/userdata_gunner_ck.h" /* userdata_gunner_ck (rule 2) */
+#include "userdata_util/mtx.h" /* the matrix helpers */
+#include "face_tex/userdata_gunner_ck.h" /* userdata_gunner_ck (rule 2) */
 #include "lobby/lobby_w.h" /* `lobby_w`, owned by lobby/lb_menu_pos_tbl.cpp (rule 2) */
 #include "menu/fn_8031A6C0.h" /* MenuSelCursor */
 #include "menu/menu_sel_cursor_first_set.h"
@@ -7005,7 +7005,7 @@ void lb_my_set_detail_draw(u16 lsp, ::LbMySetPane* pane, u16 weapon, u16 armor_d
     u16 present;
     ::_PLW* plw;
     bool arrows;
-    s32 rows;
+    s8 rows;
     u8 page;
 
     plw = (::_PLW*)pane->page_0x14;
@@ -7746,7 +7746,7 @@ void lb_color_pane_draw(LbColorPane* self)
 #include "unsplit/lobby.h"
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "Network/network_pat_control.h" /* the owner's header (rule 2) */
-#include "fn_8004CAD8/get_qResult_work.h" /* get_qResult_work (rule 2) */
+#include "userdata_util/get_qResult_work.h" /* get_qResult_work (rule 2) */
 #include "quest/quest_result_work.h"        /* Q_ResultWork (rule 1) */
 #include "quest/quest_file_table.h"         /* stage_dcm_file_table (rule 2) */
 #include "ef/PlayMode_set.h"

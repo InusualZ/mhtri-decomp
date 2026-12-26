@@ -29,8 +29,6 @@
  *   of `Em007EftWork` (enemy/em007_act.cpp, request lobby-801e0adc#4).
  *   - lb_goods_hold_give: retail multiplies `mullw r3,r3,r0` (price first) where ours emits `r0,r3`; swapping the
  *     operands does not move it (regsim: colouring exact).
- *   - `lb_eqshop_goods_draw` indexes `lb_eqshop_goods_row_lsp[i]` (a stepped pointer reorders the loop increments); its two
- *     part records sit 4 B lower than retail's (a 4 B gap before them; nested declarations and reorders measure worse).
  *   - register colouring only: lb_title_frame_draw and
  *     lb_eqshop_goods_screen_draw (the stats page's mode argument).
  *   - lb_eqshop_weapon_step matches: the goods row is a `const LbShopGoods*` local formed after the `u8 mask` call, so
@@ -51,6 +49,9 @@
  * SHAPES. `eft033_move_gun` declares `work`, `slot`, `c0`..`c3`, then `plw` (regsim plan 1).
  * SHAPES. `eft033_move_joint` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. em007_model_eft_update takes the declaration order the hill-climb measured best (99.52 -> 100).
+ * SHAPES. lb_eqshop_goods_draw indexes `lb_eqshop_goods_row_lsp[i]` (a stepped pointer reorders the loop increments) and
+ *   keeps its two part records as one `_EQUIP parts[2]` array: the frame aligns the array to 8, the 4 B gap retail leaves
+ *   above `row` (two separate records sit 4 B lower; 99.98 -> 100).
  */
 
 #include "types.h"
@@ -73,7 +74,7 @@
 #include "g3d/g3d_calcworld.h"
 #include "camera/camera.h"
 #include "rotLocalMatX.h"
-#include "fn_8004CAD8/mtx.h"
+#include "userdata_util/mtx.h"
 #include "g3d/g3d_scnroot.h"
 #include "sound/fn_800DD1F0.h"
 #include "unsplit/unknown.h"
@@ -90,7 +91,7 @@
 #include "userdata_item.h"
 #include "enemy/em020_ai.h"
 #include "hud/cockpit.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "Pl/pl_net_slot_bind.h"
 #include "Pl/equip_color_set.h"
 #include "color_rgba_copy.h"
@@ -160,7 +161,7 @@ void lb_panel_close(void);
 #include "menu/get_pop_dat_ptr.h"
 #include "sound/fn_800E3CBC.h"
 #include "sound/set_zmode.h"
-#include "fn_80047398.h"
+#include "face_tex.h"
 #include "lobby/LbStr.h"
 #include "lobby/lb_sort_menu_frame.h"
 #include "lobby/lb_title_frame_draw.h"
@@ -3051,8 +3052,7 @@ void lb_screen03_step(void)
  * weapon icon) and the button guide. */
 void lb_eqshop_goods_draw(LbEquipShopWork* self)
 {
-    _EQUIP part_b;
-    _EQUIP part_a;
+    _EQUIP parts[2];
     _EQUIP row;
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
@@ -3092,9 +3092,9 @@ void lb_eqshop_goods_draw(LbEquipShopWork* self)
         }
         lb_equip_cell_draw_layout5(&row, self->goods_0x134[i].price_0x04, &pos, open, sel, active, flags, 0);
         if (row.kind == 0xB) {
-            lb_row_init(&part_a, 0xC, self->goods_0x134[i].id_0x02);
-            lb_row_init(&part_b, 0xD, self->goods_0x134[i].id_0x02);
-            type = Get_pl_type(&row, &part_a);
+            lb_row_init(&parts[0], 0xC, self->goods_0x134[i].id_0x02);
+            lb_row_init(&parts[1], 0xD, self->goods_0x134[i].id_0x02);
+            type = Get_pl_type(&row, parts);
             draw_weaponicon_idx(0x157, type, get_rare_color(Get_equip_rare(&row)), &pos);
         }
     }

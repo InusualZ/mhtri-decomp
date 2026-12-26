@@ -162,7 +162,7 @@ no mangled form, any mangling's class, no qualified form, case-insensitive).
 ## Measured (rule 7 file names, 2026-10-05)
 
 Rule 7 44 433 -> 44 710 (+277), total 54 932 -> 55 209: 270 generated stems (70 sources, 200 headers) and 7 directory
-findings - three generated directories (`include/fn_80047398`, `include/fn_8004CAD8`, `include/fn_80056F24`) holding 7
+findings - three generated directories under `include/` holding 7
 files. The design estimate was 273 with one finding per directory; one per file in it is what keeps the identity through
 a move. No stem is address-named today.
 

@@ -61,7 +61,7 @@
 #include "lobby/fn_801E7530.h" /* lb_part_slot_open_ck */
 #include "lobby/fn_802FA9A0.h" /* kujira_event_over_ck */
 #include "lobby/lb_menu_pos_tbl.h" /* getItemListSelection */
-#include "fn_8004CAD8.h" /* vec3_distance */
+#include "userdata_util.h" /* vec3_distance */
 #include "Runtime.PPCEABI.H/memset.h"
 #include "unsplit/se_pool.h"
 

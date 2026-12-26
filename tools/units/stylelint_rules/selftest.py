@@ -214,6 +214,15 @@ def selftest() -> int:
     dv = "BOOL __DVDCheckDevice(void) {\n    goto error;\n    goto error;\nerror:\n    return 0;\n}\n"
     check("rule8 exempt: __DVDCheckDevice's two gotos pass", lines_of(dv, 8, "src/DVD/dvddevice.c"), [])
     check("rule8 exempt: the DVD exemptions do not cross files", lines_of(dv, 8, "src/DVD/dvdfs.c"), [2, 3])
+    sc = ("static u32 SCParseConfBuffer(u8* b) {\n    goto error;\nerror:\n    return 2;\n}\n"
+          "static void SCFlushStep(s32 r) {\n    goto open;\nopen:\n    return;\n}\n")
+    called = "void f(void) {\n    if (SCParseConfBuffer(a, b) == 0) {\n    }\n}\n"
+    check("rule8 exempt: an earlier call of the function does not take its span",
+          lines_of(called + sc, 8, "src/SC/SCSystemConfig.c"), [])
+    check("rule8 exempt: two named functions of one file both pass", lines_of(sc, 8, "src/SC/SCSystemConfig.c"), [])
+    check("rule8 exempt: each function keeps its own count",
+          lines_of(sc.replace("    goto open;", "    goto open;\n    goto open;\n    goto open;"), 8,
+                   "src/SC/SCSystemConfig.c"), [9])
     msl = "int f(void) {\n    goto a;\na:\n    goto b;\nb:\n    return 0;\n}\n"
     check("rule8 exempt: MSL_C gotos pass in any function", lines_of(msl, 8, "src/MSL_C/printf.c"), [])
     check("rule8 exempt: the MSL_C exemption does not reach other libraries", lines_of(msl, 8, "src/MSL/e_pow.cpp"), [2, 4])
@@ -306,9 +315,9 @@ def selftest() -> int:
     check("rule7 files: a generated unit stem is one finding on line 1", r7_paths("src/DWCi/fn_805113B0.cpp"),
           [("fn_805113B0", 1, "file")])
     check("rule7 files: a generated directory is one finding per file in it",
-          r7_paths("include/fn_8004CAD8/psvec.h"), [("fn_8004CAD8", 1, "directory")])
+          r7_paths("include/fn_80001000/psvec.h"), [("fn_80001000", 1, "directory")])
     check("rule7 files: a generated directory and stem are two findings",
-          r7_paths("include/fn_8004CAD8/fn_8004CAD8.h"), [("fn_8004CAD8", 1, "directory"), ("fn_8004CAD8", 1, "file")])
+          r7_paths("include/fn_80001000/fn_80001000.h"), [("fn_80001000", 1, "directory"), ("fn_80001000", 1, "file")])
     check("rule7 files: an address-named stem counts", r7_paths("src/menu/Panel805482CC.cpp"),
           [("Panel805482CC", 1, "file")])
     check("rule7 files: a lbl_ header stem counts", r7_paths("include/lobby/lbl_806BE340.h"),
@@ -345,7 +354,7 @@ def selftest() -> int:
         fput("config/RMHE08/symbols.txt", "owned_fn = .text:0x80002000; // type:function size:0x10\n")
         fput("config/RMHE08/splits.txt", "m/other.c:\n\t.text       start:0x80002000 end:0x80002010\n")
         fput("src/m/fn_80041234.cpp", body)
-        fput("include/fn_8004CAD8/psvec.h", body)
+        fput("include/fn_80001000/psvec.h", body)
         fgit("add", "-A")
         fgit("commit", "-q", "-m", "base")
         fgit("checkout", "-q", "-b", "named")
@@ -358,8 +367,8 @@ def selftest() -> int:
         check("rule7 files: a git mv to another generated stem adds that name",
               fref("regen"), (1, [(7, "src/m/fn_80049999.cpp", "fn_80049999")]))
         fgit("checkout", "-q", "-b", "moved", "main")
-        os.makedirs(os.path.join(tmp, "src", "fn_8004CAD8"), exist_ok=True)
-        fgit("mv", "include/fn_8004CAD8/psvec.h", "src/fn_8004CAD8/psvec.h")
+        os.makedirs(os.path.join(tmp, "src", "fn_80001000"), exist_ok=True)
+        fgit("mv", "include/fn_80001000/psvec.h", "src/fn_80001000/psvec.h")
         fgit("commit", "-q", "-m", "move a header, keep its generated directory")
         check("rule7 files: a move that keeps the generated directory keeps the identity (no addition)",
               fref("moved"), (0, []))

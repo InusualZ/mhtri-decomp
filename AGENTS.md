@@ -60,7 +60,7 @@ Standing decisions. Do not relax.
 
 **Source shape**
 - No `goto` walls. Retail's shared tails come from the source (Wii/1.3 has no tail-merge pass): write forward jumps with `do { } while (0)` plus `break`/`continue`, inline helpers or re-dispatch; a jump the goto-free shapes cannot reach stays at its best score, recorded on RESIDUALS.
-- The only function-level `goto` exemptions are `ARCConvertPathToEntrynum` (`src/ARC/arc.c`, two), `DVDConvertPathToEntrynum` (`src/DVD/dvdfs.c`, one) and `__DVDCheckDevice` (`src/DVD/dvddevice.c`, two), the SDK's own shapes (`stylelint_rules/r08_goto.py` `EXEMPT`).
+- The only function-level `goto` exemptions are `ARCConvertPathToEntrynum` (`src/ARC/arc.c`, two), `DVDConvertPathToEntrynum` (`src/DVD/dvdfs.c`, one), `__DVDCheckDevice` (`src/DVD/dvddevice.c`, two), `DWCi_Np_CPUCopyFast` (`src/DWCi/dwc_nonport.c`, ten), `SCParseConfBuffer` and `SCFlushStep` (`src/SC/SCSystemConfig.c`, two each) and `usbIsoPacketTotal` (`src/USB/usb.cpp`, one), the SDK's own shapes (`stylelint_rules/r08_goto.py` `EXEMPT`).
 - `src/MSL_C/` keeps Metrowerks' own `goto` form where MSL's source uses it, `__sformatter`'s `goto signed_int`/`unsigned_int` included (`EXEMPT_DIRS`); `src/MSL/` does not.
 - No case label inside another block (`if (0) { case N: }`, another case's body, a loop or an `if`). Write the case goto-free and record the residual.
 - Rule 6 allows exactly Broadcom's `BT_HDR` payload idiom `(u8*)(p_buf + 1) + p_buf->offset` under `src/BTE/` (`r06_pointer_arith.py` `BT_HDR_RE`).

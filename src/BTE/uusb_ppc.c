@@ -19,9 +19,10 @@
  *   0x80793D28 uusb_open_pending, 0x80793D2C uusb_fd, 0x80795008 uusb_dev_open, 0x80795009 uusb_initialised,
  *   0x8079500C uusb_bus_index, 0x80795010 uusb_use_bus_index, 0x80795014 uusb_use_custom_ids, 0x80795018 /
  *   0x8079501C uusb_custom_vid / uusb_custom_pid (the .sbss switches nothing in the DOL sets).
- * RESIDUALS. UUSB_Open: the vendor id lands in r0 and the bus
- *   index in r3 where ours swaps them (r4 / r0). The control block is 0x4C bytes (UUSB_Open clears that much) while the map's object is 0x60, the gap being the
- *   32-byte alignment of the receive stacks.
+ * RESIDUALS. none in .text. The control block is 0x4C bytes (UUSB_Open clears that much) while the map's object is
+ *   0x60, the gap being the 32-byte alignment of the receive stacks.
+ * SHAPES. `UUSB_Open` opens the device through the static inline uusb_open_device, after
+ *   github.com/revvmp/pokemon-rumble-decomp @ cef1bf3 src/RVL_SDK/bte/uusb_ppc.c `uusb_get_devId` (MIT).
  * SHAPES. `uusb_evt_read_cback` starts `len` and `p_new` at zero and rounds `len + sizeof(BT_HDR)` in one
  *   expression (github.com/revvmp/pokemon-rumble-decomp @ cef1bf3 src/RVL_SDK/bte/uusb_ppc.c
  *   `uusb_ReadIntrDataCB`, MIT).
@@ -304,12 +305,28 @@ void uusb_acl_write_cback(s32 result, void* arg) { /* untyped: caller-owned payl
     }
 }
 
+/* Opens the Bluetooth device on the selected bus and keeps its descriptor. */
+static inline s32 uusb_open_device(u32 vendor_id, u32 product_id) {
+    s32 fd;
+
+    if (uusb_use_bus_index == TRUE) {
+        if (uusb_bus_index == 0) {
+            fd = IUSB_OpenDeviceIds("oh0", (u16)vendor_id, (u16)product_id, &uusb_cb.fd);
+        } else if (uusb_bus_index == 1) {
+            fd = IUSB_OpenDeviceIds("oh1", (u16)vendor_id, (u16)product_id, &uusb_cb.fd);
+        }
+    } else {
+        fd = IUSB_OpenDeviceIds("oh1", (u16)vendor_id, (u16)product_id, &uusb_cb.fd);
+    }
+
+    if (fd >= 0) {
+        uusb_fd = fd;
+    }
+    return fd;
+}
+
 /* 0x80479CB0 (0x208): Opens the IOS USB library and the Bluetooth device and creates the receive pools. */
 void UUSB_Open(const tUUSB_CFG* p_cfg) {
-    s32 fd;
-    u32 vendor_id;
-    u32 product_id;
-
     memset(&uusb_cb, 0, sizeof(uusb_cb));
 
     GKI_disable();
@@ -342,22 +359,7 @@ void UUSB_Open(const tUUSB_CFG* p_cfg) {
     uusb_cb.evt_in_ep = 0;
     uusb_cb.sco_ep = 0;
 
-    product_id = uusb_cb.product_id;
-    vendor_id = uusb_cb.vendor_id;
-    if (uusb_use_bus_index == TRUE) {
-        if (uusb_bus_index == 0) {
-            fd = IUSB_OpenDeviceIds("oh0", (u16)vendor_id, (u16)product_id, &uusb_cb.fd);
-        } else if (uusb_bus_index == 1) {
-            fd = IUSB_OpenDeviceIds("oh1", (u16)vendor_id, (u16)product_id, &uusb_cb.fd);
-        }
-    } else {
-        fd = IUSB_OpenDeviceIds("oh1", (u16)vendor_id, (u16)product_id, &uusb_cb.fd);
-    }
-
-    if (fd >= 0) {
-        uusb_fd = fd;
-    }
-    if (fd < 0) {
+    if (uusb_open_device(uusb_cb.vendor_id, uusb_cb.product_id) < 0) {
         return;
     }
 

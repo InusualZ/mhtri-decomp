@@ -82,7 +82,7 @@ s16 cockpit_ticket_acquire(struct _PLW* self, void* work);   /* the ticket, or -
 f32 sinf(s16 a, f32 b);
 /* `.sbss` 0x80794868 - the frame counter: `main.cpp`'s frame end increments it after the retrace wait, the lobby item
  * list and the stream player copy it as a tick stamp, and the network layer callback stamps peer joins with it.  No
- * registered range covers it (the bracketing `.sbss` claims are `main.cpp` below and `fn_80047398.cpp` above). */
+ * registered range covers it (the bracketing `.sbss` claims are `main.cpp` below and `face_tex.cpp` above). */
 extern u32 frame_counter;
 
 /* The helpers the 0x805482CC-0x8054E894 band tail-calls into its unregistered neighbours (the bands

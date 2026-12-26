@@ -1,4 +1,4 @@
-/* vs_user_work_clear.h - leaf header (docs/plan.md 6.5 rule 2) for `src/fn_8004CAD8.cpp`'s `vs_user_work_clear`
+/* vs_user_work_clear.h - leaf header (docs/plan.md 6.5 rule 2) for `src/userdata_util.cpp`'s `vs_user_work_clear`
  *   (0x8004D1F0), which the owner defines at C linkage and its own header does not declare. */
 #ifndef MHTRI_VS_USER_WORK_CLEAR_H
 #define MHTRI_VS_USER_WORK_CLEAR_H

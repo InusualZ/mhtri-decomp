@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `stage/stg_w.cpp`'s `stage_light_update`, which `fn_80056F24.cpp` calls.  C linkage. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `stage/stg_w.cpp`'s `stage_light_update`, which `screen_filter.cpp` calls.  C linkage. */
 #ifndef MHTRI_STAGE_STAGE_LIGHT_UPDATE_H
 #define MHTRI_STAGE_STAGE_LIGHT_UPDATE_H
 

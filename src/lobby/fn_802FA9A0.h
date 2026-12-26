@@ -111,12 +111,6 @@ typedef struct LbBarterWork {
     /* +0x864 */ u8 unused_0x864[0x2000 - 0x864];
 } LbBarterWork;
 
-/* One absence range of the whale-event work, in days.  size: 0x2 */
-typedef struct LbKujiraRange {
-    /* +0x00 */ u8 min_0x00;
-    /* +0x01 */ u8 max_0x01;
-} LbKujiraRange;
-
 /* The lobby work block (`lobby_w`, .bss 0x806AAB44, 0x17C B in the map) as THIS range sees it: only the fields
  * below are touched - the rest of the block is filler because the range never reaches into it (rule 5's padding
  * exception).  The offsets come from the range's own code.  size: 0x17C */
@@ -202,7 +196,7 @@ extern u16* lb_unlock_cond_tbl1[12];
 extern u8 lb_barter_rate_pct[];
 extern u8 lb_barter_mood_weights[];
 extern u8* lb_barter_rate_weight_tbls[];
-extern LbKujiraRange lb_kujira_stay_ranges[];
+extern u8 lb_kujira_stay_ranges[]; /* pairs of {min, max} absence days, indexed `n * 2 + k` */
 extern LbBarterGoods lb_barter_goods_b[];
 extern LbBarterGoods lb_barter_goods_a[];
 extern LbBarterSrc* lb_barter_src_a[3];

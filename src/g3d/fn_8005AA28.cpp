@@ -60,8 +60,8 @@ struct ResMatData {
 
 /* The neighbours this unit calls (plain map stems), each owner named beside it. */
 extern "C" {
-void* mtx34_get_ptr(void* pMtx);                     /* owner: src/fn_8004CAD8.cpp        */
-void* mtx34_const_ptr(void* pMtx);                     /* owner: src/fn_8004CAD8.cpp        */
+void* mtx34_get_ptr(void* pMtx);                     /* owner: src/userdata_util.cpp        */
+void* mtx34_const_ptr(void* pMtx);                     /* owner: src/userdata_util.cpp        */
 /* `PSMTXTransApply(const Mtx src, Mtx dst, f32 x, f32 y, f32 z)` - the SDK math helper (the declaration
  * g3d_basic.cpp carries for its PSMTXScaleApply twin). */
 void PSMTXTransApply(Mtx34* pDst, const Mtx34* pSrc, f32 x, f32 y, f32 z);

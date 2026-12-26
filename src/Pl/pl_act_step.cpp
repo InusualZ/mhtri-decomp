@@ -61,16 +61,14 @@
  *    jumping to the bonus check); results 0-3 under one label dispatch as `cmplwi 3; ble`.  Separate `case 3:` with a
  *    result test 89.6 %, the bonus check after the switch 72.6 %;
  *  - `pl_guard_ck`: the allocator gives the scan-row pointer and the weapon kind other registers;
- *  - `pl_act_step_pitfall_arm`: one extra `clrlwi r0,r0,24` on the case-0 store, the `u8` local's own conversion; the
- *    local is what gives retail's three-instruction range test (`addi r0,r3,-1; cmplwi r0,1; ble`);
- *  - `fn_8025FF0C`, `fn_80260198`: the `pl_move_work` scan keeps a dead loop counter and adds the row base before
- *    the entry offset (row-pointer and pointer-plus-index spellings measured equal);
+ *  - `fn_80260198`: the `pl_move_work` scan keeps a dead loop counter and swaps the operands of the row-base `add`
+ *    (the entry is formed as `entry = pl_move_work[..]; entry += i;`);
+ *  - `pl_gather_item_take`: retail dispatches `result` 3 apart from 0-2 and lets both arms reach the bonus block, a
+ *    case label inside a block in source; ours tests `result != 3` inside one `case 0..3` arm;
  *  - `fn_8025A7FC`: one `clrlwi r3,r3,24` on the incremented `+0x3A6` before the compare that ours folds;
  *  - `fn_802607C4`: `diff` lives in r4 and the bearing in r3 in retail, where ours uses r0 and r4 (the bearing and
  *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched);
  *  - `pl_act_weapon_follow_up`: retail scales `variant` before the row (`slwi r4,r30,1` first, `lhax r5,row,idx`);
- *  - `pl_act_walk`, `pl_act_weapon_thrust`: `fmuls` takes the motion frame first; the division spelling (playbook
- *    151) would pool its own constant instead of the band's `pl_float_0_5`/`pl_float_0_03125`.
  *  - `pl_carry_item_get` returns a halfword in retail (`clrlwi r0,r3,16` before every `0xFFFF` test) where
  *    `Pl/pl_act.h` declares `u32`: the call sites cast `(u16)` (request pl-act-step-3#2).
  *  - flipcheck: the registry names this source spells resolve when the registry is exported.
@@ -126,19 +124,21 @@
  *  - the ground probe's out word is an `f32` (`pl_ground_probe_ahead` writes only `out->x`) and the land record is
  *    `LandData`: both set the frame retail allocates (`pl_act_stroke_forward`, `fn_8025E448`,
  *    `pl_ground_height_probe`, `fn_8025F478`);
+ *  - `pl_act_walk` and `pl_act_weapon_thrust` divide the motion frame by the literals `2.0f`/`32.0f` (playbook 151):
+ *    MWCC multiplies by the reciprocal with the frame first (`fmuls f1,f1,f0`), where `* pl_float_0_5` and
+ *    `* pl_float_0_03125` put the constant first (99.96/99.95 -> 100 each; the literal pools beside the band's word);
  *  - `!(vel < 0)` keeps retail's `bge` where `vel >= 0` emits `cror` (`pl_act_jump`, `pl_act_carry_jump`,
  *    `pl_act_wind_launched`).
- * RESIDUALS. fn_80260198: regsim finds no plan for the saved set (r44 r0 vs retail r30); the `add r0,r31,r0` operand
- *            pair is swapped.
- * RESIDUALS. mwcc-debugger dump, `pl_act_step_pitfall_arm`: regsim 1/1 callee-saved, 3/3 volatile (EXACT); first
- *            divergence insn 17: retail `<DIFF_INSERT>` vs ours `clrlwi r0, r0, 24`; size differs from retail (284 B vs 288
- *            B)
  * RESIDUALS. mwcc-debugger dump, `pl_gather_item_take`: regsim 2/2 callee-saved, 6/6 volatile (EXACT); first
  *            divergence insn 24: retail `cmplwi r0, 0x2` vs ours `cmplwi r0, 0x3`
  * SHAPES. fn_8024676C: `angle` is s32, assigned `(u16)stage_entry_angle_get(..)` (retail narrows the u32 entry angle once at the call result and passes it raw; a u16 local colours the registers differently).
  * SHAPES. pl_act_stun: `need` is an `s32` holding a u8 `pl_stun_shake_needs` entry (and its doubling, narrowed by the
  *   `(s8)` casts at the use; a `u8` local measures 99.14 % at 4 B over).  pl_act_step_pitfall_hold and fn_8025FF0C: `i` is
  *   an `s16` counter (bounds 3 and 10; an `s32` lowers both rows).
+ * FLAGS. `pl_act_step_pitfall_arm` is scoped to `#pragma peephole on`: it drops the `clrlwi r0,r0,24` before the
+ *   case-0 store (288 B -> 284 B, 98.59 -> 100).
+ * FLAGS. `fn_8025FF0C` takes a scoped `#pragma opt_dead_code off`: without it the two `pl_move_work` reads add the
+ *   entry offset in the other order and colour the counter r6 for retail's r7 (652 B either way, 99.60 -> 100 %).
  * NAMES. GUESS pl_act_turn_toward_target adjusts yaw and pitch toward the stored angles at +0xA8 and +0xAC.
  * SHAPES. The current and target pitch locals precede lean, keeping the two loads in r4 and r5 through the turn.
  * SHAPES. pl_scan_act_select places quest result 4 before 5 and 6 so that the action 2/6 pair precedes 3/7.
@@ -178,7 +178,7 @@
 #include "Pl/pl_act_step.h"   /* 0x80257E70 - the owner of the three-timer reset this unit calls */
 #include "Pl/fn_8028F66C.h" /* `LandData`, the ground probe record (its owner header) */
 #include "Pl/fn_802693C4.h"   /* 0x802693C4-0x8026BA1C - the owner of the Pl_chr_set_attr_default/33C/644/3A8 group */
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "Pl/fn_802693C4.h"   /* `Get_motion_no` (rule 2) */
 #include "Pl/pl_frame_data.h" /* this unit's .sdata2 pool, 0x80799E00-0x80799F98 */
@@ -5395,6 +5395,8 @@ extern "C" void pl_act_launched(_PLW* self) {
 
 /* Advances the pitfall act: arms the three motion words from the work record's frame data, then waits for the
  * step's frame window (or the master action's end) before handing the act to `fn_802F39DC`. */
+#pragma push
+#pragma peephole on
 extern "C" void pl_act_step_pitfall_arm(_PLW* self)
 {
     u8 step;
@@ -5431,6 +5433,7 @@ extern "C" void pl_act_step_pitfall_arm(_PLW* self)
         break;
     }
 }
+#pragma pop
 
 /* Advances the same pitfall act's follow-up: it hands the act back to the action the three armed
  * motion words select, and stops for the frame window that the work record's own data names. */
@@ -7242,7 +7245,7 @@ extern "C" void pl_act_walk(_PLW* self, s32 unused) {
             self->field_0x006 = 0;
         } else {
             if (Get_motion_no(self) == 0x73) {
-                Pl_chr_set_attr(self, 0x77, 4, (s32)(pl_rig_get_motion_frame(self) * pl_float_0_5), 1);
+                Pl_chr_set_attr(self, 0x77, 4, (s32)(pl_rig_get_motion_frame(self) / 2.0f), 1);
             } else {
                 Pl_chr_setX(self, 0x77, 4, 0);
             }
@@ -8339,7 +8342,7 @@ extern "C" void pl_act_weapon_thrust(_PLW* self) {
             lunge.y = pl_float_zero;
             if ((u32)(self->field_0x002 - 3) <= 3) {
                 lunge.z = pl_float_neg15 *
-                          cosf((pl_float_6_28319 * (pl_frame_window_90 * (pl_rig_get_motion_frame(self) * pl_float_0_03125))) /
+                          cosf((pl_float_6_28319 * (pl_frame_window_90 * (pl_rig_get_motion_frame(self) / 32.0f))) /
                                pl_frame_window_360);
             }
             rotVecY(&lunge, self->rot_0x54.y);
@@ -13379,6 +13382,8 @@ void fn_8025FA00(_PLW* self) {
 
 /* 0x8025FF0C - computes the action flag word for the current state, hands it to the action layer and returns 0. */
 #pragma optimization_level 4
+#pragma push
+#pragma opt_dead_code off
 s32 fn_8025FF0C(_PLW* self, u8 mode) {
     u16 flags = 0x102;
 
@@ -13470,6 +13475,7 @@ s32 fn_8025FF0C(_PLW* self, u8 mode) {
     }
     return 0;
 }
+#pragma pop
 #pragma optimization_level reset
 
 /* 0x80260198 - looks for an armed entry in the actor's own chunk of the move-work table and adopts
@@ -13479,7 +13485,8 @@ s32 fn_80260198(_PLW* self) {
 
     if ((self->field_0x364 & 0xE0000007) != 0) {
         for (i = 0; i < 10; i++) {
-            PlMoveEntry* entry = &pl_move_work[self->chunk_ofs][i];
+            PlMoveEntry* entry = pl_move_work[self->chunk_ofs];
+            entry += i;
             u16 kind = entry->kind;
             u32 value;
 

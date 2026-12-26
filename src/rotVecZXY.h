@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `rotVecZXY`, which `fn_8004CAD8.cpp` owns (C++ linkage: the map row is
+/* Leaf header (docs/plan.md 6.5 rule 2): `rotVecZXY`, which `userdata_util.cpp` owns (C++ linkage: the map row is
  * `rotVecZXY__FPQ34nw4r4math4VEC3P10_CP_VECTOR`). */
 #ifndef MHTRI_ROTVECZXY_H
 #define MHTRI_ROTVECZXY_H

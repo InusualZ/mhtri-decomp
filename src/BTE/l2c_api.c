@@ -8,7 +8,7 @@
  *   bta_dm_enable); l2c_csm.c opens with l2c_csm_execute at 0x80493A60. Medium confidence on the empty function's side:
  *   the .data allows any cut in [0x80493940, 0x80493A60], and only the BTE source order (l2c_csm.c's first function is
  *   l2c_csm_execute) puts it here.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, per object in configure.py; the evidence is on BTE/l2c_utils.c's FLAGS
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, per object in configure.py; the evidence is on BTE/l2c_utils.c's FLAGS
  *   line. The function starts of this band are packed to 4 bytes.
  * NAMES. the BTE source's. GUESS: 0x80493A5C L2CA_RegisterCompression (empty; bta_dm_enable passes it
  *   bta_dm_l2cap_server_compress_cback and 0, and this unit's .data keeps the L2CA_SetCompression format).

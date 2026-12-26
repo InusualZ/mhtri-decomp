@@ -5,7 +5,7 @@
  * Each name here is a `.text` row in `config/RMHE08/symbols.txt` with no owning registered unit: the
  * cockpit/HUD band around `menu/fn_802E4978.cpp` (0x802E4978-0x802E7408) and its neighbours.  A symbol
  * a registered unit owns is *not* declared here - the owner's header carries it and the consumer
- * includes that header: `menu/fn_802E4978.cpp` includes `fn_8004CAD8.h`, `ef/fn_800CDB2C.h`,
+ * includes that header: `menu/fn_802E4978.cpp` includes `userdata_util.h`, `ef/fn_800CDB2C.h`,
  * `Runtime.PPCEABI.H/memset.h`, `Pl/pl_act.h`, `menu/menu_item.h`, `ai/fn_802D44F4.h` and
  * `enemy/fn_80382310.h` for its callees, and the six owner headers that cannot be included from that
  * unit (with the clash that blocks each) are named in `menu/fn_802E4978.h`, which declares
@@ -19,7 +19,7 @@
 #define MHTRI_UNSPLIT_MENU_H
 
 #include "types.h"
-#include "fn_80047398.h"   /* `subTransSetPrio`, owned by fn_80047398.cpp (rule 2; it used to be declared here with a wrong mangling) */
+#include "face_tex.h"   /* `subTransSetPrio`, owned by face_tex.cpp (rule 2; it used to be declared here with a wrong mangling) */
 
 #ifdef __cplusplus
 extern "C" {

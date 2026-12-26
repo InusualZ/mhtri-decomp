@@ -6,7 +6,7 @@
  *   btsnd_hcic_inquiry..btsnd_hcic_vendor_spec_cmd (called by BTM_VendorSpecificCommand); gap_convert_btm_status
  *   precedes it and hidd_api.c's HID_DevInit follows. No .data; the .rodata is the channel map initialiser of
  *   btsnd_hcic_set_afh_channels, right after the last BTE/gki_time.c .rodata object.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, the compiler of every measured BTE unit (BTE/l2c_utils.c FLAGS line).
  * NAMES. the map's, and the BTE source's for the 25 unnamed rows, each from the HCI opcode it stores (OGF/OCF):
  *   inq_cancel 0x0402, link_key_neg_reply 0x040C, auth_request 0x0411, rmt_name_req_cancel 0x041A,
  *   rmt_features_req 0x041B, rmt_ver_req 0x041D, read_rmt_clk_offset 0x041F, reject_esco_conn 0x042A,

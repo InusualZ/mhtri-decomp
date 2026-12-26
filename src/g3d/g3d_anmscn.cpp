@@ -64,8 +64,8 @@
 #include "g3d/g3d_anmchr.h"   /* type_obj_set_name, fn_8005DC60, GetAnmPlayPolicy, owned by g3d/g3d_anmchr.cpp (rule 2) */
 #include "g3d/g3d_resmat.h"   /* nw4r::g3d::ResMat / ResMatChan (rule 2) */
 #include "g3d/g3d_pointer_assert.h" /* G3D_POINTER_ASSERT (rule 1) */
-#include "fn_80047398.h" /* color_rgba_copy (rule 2) */
-#include "fn_8004CAD8.h" /* __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3 / vec3_scale / vec3_normalize_into (rule 2) */
+#include "face_tex.h" /* color_rgba_copy (rule 2) */
+#include "userdata_util.h" /* __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3 / vec3_scale / vec3_normalize_into (rule 2) */
 #include "mh3_pad.h"        /* VEC3::VEC3() / VEC3::operator=, owned by mh3_pad.cpp (rule 2) */
 #include "MSL_C/alloc.h"    /* __fpclassifyf, owner MSL_C/alloc.cpp (rule 2) */
 

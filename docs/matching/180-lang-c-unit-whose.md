@@ -19,7 +19,7 @@ identifiers in local `extern`s - each new one is an added rule 2 and rule 9 find
 line on (checked: a function after the pragma mangles to `f__Fv`, an `#ifdef __cplusplus` block is taken).
 
 **How to work it.** Put `#pragma cplusplus on` before the first `#include`, include the owners' C++ headers (`pl.h`
-for `MHchar` members, `nw4r/math.h`, `fn_8004CAD8.h`, ...) and call members as members; wrap the unit's own
+for `MHchar` members, `nw4r/math.h`, `userdata_util.h`, ...) and call members as members; wrap the unit's own
 definitions in `extern "C" { ... }` so their map names stay plain. Fix the C-only spellings the switch exposes
 (`void*` to `T*` conversions need a cast). Re-measure every existing row: none should move. A later registration move
 to `.cpp` (`land.py --unit-rename`) makes the pragma unnecessary.

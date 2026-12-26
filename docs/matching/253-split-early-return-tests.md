@@ -28,6 +28,8 @@ other rows (`drawTextRuns` -58 B in the same unit), so scope it.
 **Result.** `Network/network_pat_control` (Wii/1.3, -O4 by pragma, nopeephole): `getUtf8CharLength` 89.79 ->
 100 % (+19.2 B); the split form without the pragma read 79.74.
 
+Also `font/flfnt` `utf82unicode2` 86.43 -> 100 % (both continuation branches written as `if (bad) return 0; return N;`).
+
 **Example.**
 
 ```c

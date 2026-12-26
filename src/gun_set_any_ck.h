@@ -1,4 +1,4 @@
-/* `gun_set_any_ck`, defined by `src/fn_8004CAD8.cpp` (leaf header, rule 2). */
+/* `gun_set_any_ck`, defined by `src/userdata_util.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_GUN_SET_ANY_CK_H
 #define MHTRI_GUN_SET_ANY_CK_H
 

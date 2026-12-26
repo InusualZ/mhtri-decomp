@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `vec3_segment_box_ck`, which `fn_8004CAD8` owns; declared for `stage/stg_w.cpp`.  C linkage. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `vec3_segment_box_ck`, which `userdata_util` owns; declared for `stage/stg_w.cpp`.  C linkage. */
 #ifndef MHTRI_VEC3_SEGMENT_BOX_CK_H
 #define MHTRI_VEC3_SEGMENT_BOX_CK_H
 

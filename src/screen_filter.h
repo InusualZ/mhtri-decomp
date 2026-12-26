@@ -1,9 +1,9 @@
-/* The declarations `src/fn_80056F24.cpp` owns (docs/plan.md 6.5 rule 2).  The unit was written before
+/* The declarations `src/screen_filter.cpp` owns (docs/plan.md 6.5 rule 2).  The unit was written before
  * any other TU called its bodies, so it had no header; this one carries the two the multiplayer-result
  * band drives (`menu/multi_result.cpp`).  Add the rest here as their consumers appear.
  */
-#ifndef MHTRI_FN_80056F24_H
-#define MHTRI_FN_80056F24_H
+#ifndef MHTRI_SCREEN_FILTER_H
+#define MHTRI_SCREEN_FILTER_H
 
 #include "types.h"
 
@@ -29,7 +29,7 @@ void system_copy_filter_clear(void);
  * `quest/arenatask.cpp` (rule 2: this range owns the address). */
 void fade_set(s32 slot, s32 table_index);
 /* 0x800584B0 - resets the screen copy filter (`filter_reset__Fv`; the owner defines it at C++ scope,
- * src/fn_80056F24.cpp:436).  Added with `quest/arenatask.cpp`. */
+ * src/screen_filter.cpp:436).  Added with `quest/arenatask.cpp`. */
 void filter_reset(void);
 #endif
 
@@ -77,4 +77,4 @@ void screen_copy_tex_capture(void);
 }
 #endif
 
-#endif /* MHTRI_FN_80056F24_H */
+#endif /* MHTRI_SCREEN_FILTER_H */

@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `fn_80056F24.cpp`'s math_sin_deg */
+/* Leaf header (docs/plan.md 6.5 rule 2): `screen_filter.cpp`'s math_sin_deg */
 #ifndef MHTRI_MATH_SIN_DEG_H
 #define MHTRI_MATH_SIN_DEG_H
 

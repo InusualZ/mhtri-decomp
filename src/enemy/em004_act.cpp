@@ -43,7 +43,7 @@
 #include "gx.h"
 #include "sound/mhchar.h"
 #include "sys_mem.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "mh3_pad.h"
 #include "g3d/g3d_calcworld.h"
 #include "draw_shape.h"

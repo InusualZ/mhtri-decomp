@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `fn_80059550.cpp`'s `strap_task`. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `strap_task.cpp`'s `strap_task`. */
 #ifndef MHTRI_STRAP_TASK_H
 #define MHTRI_STRAP_TASK_H
 

@@ -32,12 +32,14 @@
  *   and their em007_se_rec/pos records; the types Em007ProgTbl, Em007UserData, Em007EftWork, Em007ModelCopy,
  *   EmUserDataItemView.
  * FLAGS. em007_act7_8 takes a scoped `#pragma opt_common_subs off`.
- * RESIDUALS. Partial rows (register colouring, scheduling or stack slots only): `em007_act7_8` (the angle's
- *   u16 result is coloured r3, retail keeps it in r27 with the s32 term; the shell call loads its table before the
- *   arguments, retail after), `em007_model_eft_create` (one extra `clrlwi`: the res-id argument is narrowed to u16 by the frontend (PCode
- *   dump `backend-02-after-initpcode`: `rlwinm r4,r43,0,16,31` after the `lhzx`), no cast or local removes it; the
- *   made-flag is `bool`, so its store is raw like retail's; its extab record is 0x18, retail 0x8 - the
- *   new-expression's landing pad), `em007_action_select` (retail keeps the first switch's answer in r28, ours r30).
+ * RESIDUALS. `em007_model_eft_create` matches once `em007_model_res_ids` is declared non-const (it lives in .data;
+ *   the const view narrowed the res id with an extra `clrlwi`). Partial rows (register colouring, scheduling or
+ *   stack slots only): `em007_act7_8` (the angle's
+ *   u16 result is coloured r3, retail keeps it in r27 with the s32 term
+ *   (regsim: no declaration order colours it callee-saved; one `u16` for both terms adds a `clrlwi`); the shell call loads its table before the
+ *   arguments, retail after), `em007_action_select` (retail keeps the target-phase answer in r28, ours r30;
+ *   regsim EXACT, its plan needs the `& 0x7f` temporary as a named local of its own: block locals, an inline
+ *   phase getter, the `_PLW` field view and reusing `id`/`mode` measure the same).
  *   Data: `Em007UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table
  *   (0x805B75B8); it is built with placement `new` over `operator new` (a new-expression adds a landing pad).
  *   `.sdata2` stops at 0x28C: the trailing alignment word is the link's.
@@ -67,14 +69,14 @@
 #include "Pl/pl_hit_sphere.h"
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the owner header (rule 2) */
+#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "stage/shell_set_func_ptr.h" /* `shell_set_func_ptr` and its slots (rule 2: the owner's header) */
 #include "ef/eft009.h" /* eft009_set_pos, eft009_spawn_at_joint (rule 2: the owner's header) */
 #include "sound/mhchar.h"
 #include "stage/stg_w.h"
 #include "enemy/fn_8012EC74.h"
 #include "enemy/fn_8012BDF4.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "g3d/anm_chr_result_scale_get.h"
 #include "g3d/g3d_resmat.h"
 #include "g3d/g3d_calcview.h"
@@ -317,7 +319,7 @@ void em007_act1_dispatch(struct _ENEMY_WORK* self);
 void em007_aim_point_get(struct _ENEMY_WORK* self, nw4r::math::VEC3* out, u16* angleOut, f32 scale);
 u32 em007_ally_wait_near_ck(struct _ENEMY_WORK* self, u8 a);                     
 
-/* Helpers of other units: `fn_8004CAD8.cpp`'s vector math, `g3d/g3d_calcworld.cpp`, `ef/eft007.cpp`,
+/* Helpers of other units: `userdata_util.cpp`'s vector math, `g3d/g3d_calcworld.cpp`, `ef/eft007.cpp`,
  * `enemy/em001_prog.cpp`, `stage/stg_w.cpp`, `camera/camera_main.cpp`, `lobby/fn_8030121C.cpp` and
  * `enemy/em_model.cpp`. */
 f32 vec3_distance(void* a, void* b);
@@ -1600,7 +1602,8 @@ extern "C" void em007_act7_8(struct _ENEMY_WORK* self, u8 arg1, u32 arg2) {
             temp_r29 = findInterSection(&sp14, &sp2C, &sp20, 1, 0xFFFF, self->area_no, mask | 0xC0, 0);
             temp_r27 = -(s32)(48.0f * ((65.0f + (self->vec_0x36C.y - sp2C.y)) / 10.0f));
             temp_f1 = calcVecDistXZ(&self->vec_0x36C, &sp2C) - 2100.0f;
-            var_r27 = (u16)(temp_r27 - (s32)(96.0f * (temp_f1 / 50.0f)));
+            temp_r27 -= (s32)(96.0f * (temp_f1 / 50.0f));
+            var_r27 = temp_r27;
             if ((s32)var_r27 < 0x8000) {
                 if ((s32)var_r27 > 0x1000) {
                     var_r27 = 0x1000;

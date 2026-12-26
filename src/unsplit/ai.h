@@ -89,15 +89,9 @@ extern s16 lbl_805D5354[6];        /* the release countdown, x 0x1E frames */
 extern s16 lbl_805D5378[12];       /* the +0x422/+0x424 timer pair, x 0x1E frames */
 extern s16 lbl_805D5390[12];       /* the second +0x422/+0x424 timer pair */
 
-/* The per-record tuning table at 0x805D5360: 6 records of 4 bytes (size 0x18); +0x0 and +0x1 are the
- * two thresholds `fn_802D66B8` rolls against and +0x3 the frame count `fn_802D6690` scales.
- * size: 0x4 */
-struct AINPCTuning {
-    /* +0x0 */ u8 field_0x0;
-    /* +0x1 */ u8 field_0x1;
-    /* +0x2 */ u8 unused_0x2;
-    /* +0x3 */ u8 field_0x3;        /* the per-record frame count (x 0x708) */
-};
-extern struct AINPCTuning lbl_805D5360[6];
+/* The per-record tuning table at 0x805D5360: a flat byte table of 6 records of 4 bytes (size 0x18),
+ * indexed `record * 4 + column`; column 0 and 1 are the two thresholds `fn_802D66B8` rolls against and
+ * column 3 the frame count `fn_802D6690` scales (a 4-byte row struct adds base and offset the other way). */
+extern u8 lbl_805D5360[6 * 4];
 
 #endif /* MHTRI_UNSPLIT_AI_H */

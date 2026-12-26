@@ -54,7 +54,7 @@
 #include "pl.h"
 #include "enemy/ENEMY_WORK.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
+#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/pRoot.h"
 #include "sound/sound_job_request.h" /* sound_job_request (rule 2: the owner's leaf header) */
 #include "ef/eft_res.h" /* eft_res_slot_get, eft_res_slot_release, eft_res_model_get, eft_res_models_release,

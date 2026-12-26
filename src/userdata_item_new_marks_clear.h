@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `fn_8004CAD8.cpp`'s `userdata_item_new_marks_clear`, the one declaration `lobby/lb_npc.cpp` needs.
+/* Leaf header (docs/plan.md 6.5 rule 2): `userdata_util.cpp`'s `userdata_item_new_marks_clear`, the one declaration `lobby/lb_npc.cpp` needs.
  * C linkage (the map row is a plain name).  GUESS name. */
 #ifndef MHTRI_USERDATA_ITEM_NEW_MARKS_CLEAR_H
 #define MHTRI_USERDATA_ITEM_NEW_MARKS_CLEAR_H

@@ -34,7 +34,8 @@
  * FLAGS. `lb_trade_list_draw` takes a scoped `#pragma opt_common_subs off` (same size, row matches).
  * RESIDUALS. Every row is written.
  *  - `lb_kitchen_open`: retail steps the first row of each pair as `work + byte offset` (r25 += 0xC) beside the index
- *    (r26 += 2); ours steps a row pointer (4 B short, and the registers number differently).
+ *    (r26 += 2); ours steps a row pointer (same size; the registers number differently).  `base` is an `s8` set
+ *    before the seed load (playbook 447).
  *    `row` is an `s32` and the second row's index a separate `s32 next = row + 1` (a `u16` row or an inline `row + 1`
  *    folds the second row onto the first row's pointer or masks the index);
  *  - `lb_kitchen_courses_roll`: register order in the loop (retail gives the loop index r31);
@@ -42,8 +43,6 @@
  *    the map (`lbl_8079C2AC`) where ours is anonymous;
  *  - `lb_trade_step`: retail truncates `toggle_word_step`'s last argument (`clrlwi r7`), a `u16` parameter that
  *    `menu/menu_message.h` declares `s32` (request quest-q3#19);
- *  - `lb_kitchen_skill_text`: retail keeps the comparison limit in r3; ours (`limit = size`, the better of the two
- *    spellings) keeps it in r31;
  *  - `lb_kitchen_skill_text`, `lb_kitchen_pick_draw`, `lb_trade_cost_draw`: their format strings are literals, so
  *    their relocations name our anonymous string symbols where retail's name the map's labels
  *    (`lb_kitchen_skill_none_fmt`, `lb_kitchen_skill_value_fmt`, `lb_kitchen_text_fmt`, `lb_kitchen_cost_fmt`,
@@ -53,6 +52,9 @@
  *   flipcheck: `.data`/`.sdata` are emitted byte-identical (tables defined before their first users, strings as
  *   literals); the NPC talk program 0x8038EC44-0x8038F2BC is `lobby/lb_note_talk.cpp` (retail pools 1.0f once per
  *   unit: 0x8079C2A4 for the talk program, 0x8079C2AC for the scene effect); `.text`/extab/extabindex short of the claim.
+ * SHAPES. `lb_kitchen_skill_text` leaves `limit` unset on the switch's default path (kinds above 10, which no case
+ *   names): retail's default edge compares against whatever r3 holds there (`abs`'s raw result), and the cases that
+ *   set `limit = 5` keep it in r3 (an initialised `limit = size` lives in r31; 99.86 -> 100).
  * SHAPES. A string id chosen by a sign test is a ternary of u16 arms passed to `lb_kitchen_skill_text`'s u16
  *   parameter (the sum is masked in place, `lb_kitchen_pick_draw`).  The list draws index their layout tables (`lb_kitchen_row_lsp[i]`) instead of stepping a pointer, which
  *   orders retail's induction registers; locals that retail colours low (`active`, `str`, `filling`) are declared
@@ -98,8 +100,8 @@
 #include "lobby/lb_server_sel_trans.h"
 #include "lobby/fn_801E7530.h"
 #include "lobby/lb_unlock_cond_ck.h"
-#include "fn_80047398/lobby_world_block.h"
-#include "fn_80047398.h"
+#include "face_tex/lobby_world_block.h"
+#include "face_tex.h"
 #include "mh3_pad/lb_param_w.h"
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
 #include "quest/quest_types.h"
@@ -118,7 +120,7 @@
 #include "Pl/pl_coll.h"
 #include "Pl/fn_802693C4.h"
 #include "Pl/pl_act_step_data.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "get_FqResult_work.h"
 #include "userdata_item.h"
 #include "main.h"
@@ -276,7 +278,7 @@ void lb_kitchen_open(_PLW* npc, s32 arg) {
     u16 seed;
     s32 group;
     s32 row;
-    s32 base;
+    s8 base;
     u16 pick;
     s32 next;
 
@@ -330,8 +332,8 @@ void lb_kitchen_open(_PLW* npc, s32 arg) {
         }
     }
     row = 0;
-    seed = lobby_w.field_0x036[online];
     base = 0;
+    seed = lobby_w.field_0x036[online];
     for (group = 0; group < 6; group++) {
         seed = rand_lcg_step(seed);
         pick = seed % 3;
@@ -1355,7 +1357,7 @@ void lb_kitchen_slot_pulse_draw(_mh_ivec2_* pos) {
  * strong/medium/weak word its value's size picks. */
 void lb_kitchen_skill_text(char* out, u8 kind, u16 str, s16 value) {
     s16 size = abs(value);
-    s32 limit = size;
+    s32 limit;
 
     switch (kind) {
     case 0:

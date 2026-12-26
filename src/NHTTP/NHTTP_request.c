@@ -27,13 +27,12 @@
  *   - `NHTTPi_createRequestObject`: 97.45%, 0x61C B versus retail 0x628. A malformed escape sets a negative
  *     scan state so the shared URL error path can break to cleanup. Retail calls `NHTTPi_SetError`
  *     inside the scan and branches directly to cleanup. Register colouring differs from the prologue.
- *   - `NHTTPi_findHeaderField` (prologue copy order), `NHTTPi_SocSend` (the `sslHandle` load scheduled above the
- *     `r31` save): register colouring or scheduling.
+ *   - `NHTTPi_SocSend` (the `sslHandle` load scheduled above the `r31` save): scheduling.
  * RESIDUALS. NHTTPi_SocSend: regsim EXACT; retail loads `lwz r0,172(r3)` before saving r31 (`stw r31,12(r1)`), ours
  *            after it (prologue scheduling of the sslHandle load); a hoisted `ssl` local scores the same.
- * RESIDUALS. mwcc-debugger dump, `NHTTPi_findHeaderField`: regsim 6/6 callee-saved, 5/5 volatile (EXACT) (the
- *            Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 6: retail
- *            `mr r29, r5` vs ours `mr r28, r4`
+ * SHAPES. `NHTTPi_findHeaderField` takes the receive buffer as `const` (NHTTPi_getHeaderValue in
+ *   github.com/NathanReed2/battalion-wars-2 (MIT) @ 46358692a36d src/revolution/nhttp/NHTTP_response.c, and the
+ *   same `const` on the three receive-buffer helpers): the capacity load then lands before the name copy.
  * SHAPES. `NHTTPi_SocSend` takes the request as `const` (the signature of the CC0 reconstruction ACreTeam/cf-decomp
  *   ecef279ab1d5, lib/RevoEX/src/nhttp/NHTTP_socket_RVL.c): the handle load then lands before the register save.
  */
@@ -457,7 +456,7 @@ void NHTTP_DestroyResponse(NHTTPMutexInfo* mutex, NHTTPResponse* response) {
 
 /* Find header field `name` in the response head: answers the length of its value (-1 when there is
  * no such field, 0 for an empty one) and puts the value's start offset in `*offset`. */
-s32 NHTTPi_findHeaderField(NHTTPRecvBuf* ring, const char* name, s32* offset) {
+s32 NHTTPi_findHeaderField(const NHTTPRecvBuf* ring, const char* name, s32* offset) {
     s32 colon;
     s32 flag = 0;
     s32 valueStart;

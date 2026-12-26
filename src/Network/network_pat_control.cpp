@@ -185,7 +185,7 @@
 #include "ENC/enc.h"
 #include "enemy/em020_ai.h"
 #include "enemy/em_pop.h"                          /* matchesFileVersion, owner enemy/em_pop.cpp (rule 2) */
-#include "fn_80047398.h"                          /* decodePlayerCard, owner fn_80047398.cpp (rule 2) */
+#include "face_tex.h"                          /* decodePlayerCard, owner face_tex.cpp (rule 2) */
 #include "Network/NetworkCommunityPat.h"
 #include "Network/NetworkUniqueId.h"
 #include "Network/NetworkWiiMediator.h"
@@ -201,7 +201,7 @@
 #include "lobby/lb_entry_flags_clear.h"          /* lb_entry_flags_clear, owner lobby/lb_companion_ui.cpp (rule 2) */
 #include "lobby/lb_quest_board_reset.h"          /* lb_quest_board_reset, owner lobby/lb_quest_board.cpp (rule 2) */
 #include "unsplit/unknown.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "quest/quest_entry.h"                     /* get_userdata (declared there for its consumers) */
 #include "ef/fn_800CDB2C.h"
 #include "Network/NetworkPeerBase.h"

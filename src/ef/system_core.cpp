@@ -55,7 +55,10 @@
  *  - `memory_layout_init`: the layout's size array is kept `volatile` to keep retail's stack stores; retail keeps the
  *    zero in r31 and `system_w` in r30, ours the other way round (declaration orders and a named zero do not move it);
  *  - `loading_disp_reset`: two loads keep `0x18`/`0x14(r30)` where retail has `0x14`/`0x10` from the array's own address
- *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset;
+ *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset.  The
+ *    zero word at 0x8058AF74 fits alignment padding before an 8-aligned `ResFileEntry[4]` at 0x8058AF78 (playbook 146),
+ *    whose own symbol would be retail's base; that needs the run's strings in a unit whose `.data` starts 8-aligned
+ *    (a separate 4-aligned data unit at 0x8058AF44 cannot hold an 8-aligned array), so it waits on the owner of the run;
  *  - `move_work_kind_alloc`: register colouring only (case 6's `count * 0x41` keeps the shifted value in r0 where
  *    retail uses r30; operand forms, inline size helpers and scoped optimizer pragmas measured equal or worse).
  *   SHAPES. `resident_file_load` assigns the address in one chain (`u32 file = system_w.field_0x880 = ...`).
@@ -84,7 +87,7 @@
 #include "Runtime.PPCEABI.H/memset.h" /* memset is owned by Runtime.PPCEABI.H/memset.c (rule 2) */
 #include "unsplit/unknown.h" /* SystemWork / system_w (undecided module, rule 2's unsplit gap) */
 #include "ai/ainpc_w.h" /* `ainpc_w`, owned by ai/fn_802D44F4.cpp (rule 2): fn_800CEF60 clears it */
-#include "fn_80047398.h" /* color_rgba_copy, owned by userdata_item.cpp's range (rule 2) */
+#include "face_tex.h" /* color_rgba_copy, owned by userdata_item.cpp's range (rule 2) */
 #include "DVD/dvdfs.h" /* DVDFileInfo, DVDOpen, DVDClose, DVDReadAsyncPrio */
 #include "OS/OSCache.h" /* DCFlushRange */
 #include "MSL_C/string.h" /* strcpy */
@@ -97,7 +100,7 @@
 #include "Pl/pl_coll.h" /* pl_coll_table_clear */
 #include "font/flfnt.h" /* font_buffer_size_get */
 #include "TPL/tpl.h" /* TPLBind, TPLGet */
-#include "fn_8004CAD8.h" /* wii_sysmsg_gen */
+#include "userdata_util.h" /* wii_sysmsg_gen */
 #include "RVLGX/GXAttr.h" /* GXSetTexCoordGen2 */
 #include "sound/fn_800E46E8.h" /* stream_volume_slot_set */
 #include "RVLGX/GXTexture.h" /* GXInitTexObj, GXInitTexObjLOD */
@@ -107,7 +110,7 @@
 #include "enemy/em_prog_support.h" /* em_prog_support_reset */
 #include "camera/camera_work_init.h" /* camera_work_init */
 #include "light/light.h" /* light_init, light_work_reset */
-#include "fn_80056F24.h" /* filter_reset, filter_flag_clear, fade_reset */
+#include "screen_filter.h" /* filter_reset, filter_flag_clear, fade_reset */
 #include "nw_resource.h" /* nwWorkInitialize */
 #include "userdata_item.h" /* subTransReset */
 #include "pad_connect.h" /* pad_connect_reset */

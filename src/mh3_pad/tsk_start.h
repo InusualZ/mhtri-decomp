@@ -1,5 +1,5 @@
 /* mh3_pad/tsk_start.h - leaf header (docs/plan.md 6.5 rule 2): `src/mh3_pad.cpp`'s task-slot starters and the strap
- * texture load, for `fn_80059550.cpp`.  C linkage (the map rows are plain names). */
+ * texture load, for `strap_task.cpp`.  C linkage (the map rows are plain names). */
 #ifndef MHTRI_MH3_PAD_TSK_START_H
 #define MHTRI_MH3_PAD_TSK_START_H
 

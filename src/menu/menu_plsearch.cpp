@@ -50,7 +50,7 @@
  *    The saved sub-step and the zero for clearing the pending record still colour differently.
  *  - `initPatTerms` (`bne`+`blr` vs `beqlr`), `resetPatTermsState` (the 0 is materialised after the state test),
  *    `lb_plsearch_open` (a `clrlwi` on
- *    the server type index: retail stores the call's `u8` result raw, `NetCtrlWk::getSelectedServerTypeIndex` is declared `s32` in `Network/network_pat_control.h`; a local for the call result and `peephole on` around the function measure no better), `mailbox_draw`/`mailbox_reply_draw`/`plsearch_search_draw` (register colouring).
+ *    the server type index: retail stores the call's `u8` result raw, `NetCtrlWk::getSelectedServerTypeIndex` is declared `s32` in `Network/network_pat_control.h`; a local for the call result and `peephole on` around the function measure no better; a `u8` declaration there measures 100 %), `mailbox_draw`/`plsearch_search_draw` (register colouring), `mailbox_reply_draw` (the strength-reduced `rows[i]` offset and `hot` swap r30/r31; reading the table through the dead `ofs` byte offset declared after `hot` closes it, a spelling the source does not keep).
  *  - Data: `.data`, `.sdata`, `.bss` and the vtable are emitted, in this file's order rather than the four TUs';
  *    nine callees are registry names not yet in the map (`sys_tex_image_get`, `userdata_save_export`/`_import`,
  *    `friend_pick_*`, `friend_card_view`, `hud_mail_notice_clear`, `card_equip_ids_build`).
@@ -173,7 +173,7 @@
 #include "light/light_point_all_clear.h"
 #include "sound/snd_banks_loaded_ck.h"
 #include "lobby/demo_sound_update.h"
-#include "fn_80056F24.h"
+#include "screen_filter.h"
 #include "menu/movie.h"
 #include "mh3_pad/control.h"
 #include "pad_hold_ck.h"

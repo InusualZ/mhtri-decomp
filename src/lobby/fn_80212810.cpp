@@ -19,11 +19,6 @@
  *     a struct wrapper, an unsized array, `__attribute__((aligned(4)))` and a function-local static all align it to 8.
  *   - `lb_seisan_materials_get` takes the bonus row as a pointer into `gun_level_bonus_tbl` (`tbl + row * 7`), which puts
  *     retail's `bonus * 2` and table address before the clearing of `out`; the table index form puts them in the loop preheader.
- *   - `lb_list_dialog_draw` (99.09 %, 468 B against 464): retail adds 20 to the call result without extending it
- *     (`addi r25,r3,0x14`; the result already is an extended `s16`), ours extends first (`extsh r25,r3`).  Declaring
- *     `put_frame_dialog_title` to return `s16` closes it (100 %, 464 B) but regresses `draw_search_city_dialog`
- *     (menu/menu_placeinfo.cpp, 100 -> 99.53) and the lb_server_sel_trans list draws, so the prototype stays `s32`.
- *     `i = 0` before the shadow/text sums gives retail's `li r28,0` placement.
  *   - `lb_count_window_draw`: `mullw` operand order; both source orders give ours.
  *   - `lb_seisan_row_flags_get`: retail joins the blade and gun unlock bytes in r0 and narrows once (`clrlwi` before the
  *     `extsh` argument), ours loads each arm into r4 (a ternary, a u32 local and `(u8)` casts give ours); the record pointer
@@ -43,6 +38,10 @@
  *   - `item_species_name_get` returns its name in r3 while its owner declares it `void`; called through a typed view.
  * SHAPES. `lb_kakou_icon_build` reads the blade row's unlock byte through `lb_blade_unlocked_ck(user, row)` (the lookup's result
  *   stays in r4 while r3 is set) and clears `out[i]`/`prices[i]` by index (retail's counter, record, price colouring).
+ * SHAPES. `lb_list_dialog_draw` adds 20 in place to its `s16` parameter `x` after `x = put_frame_dialog_title(...)`:
+ *   with the callee's `s16` return retail's raw `addi r25,r3,0x14` follows (an `s32` return extends first,
+ *   `extsh r25,r3`; 99.09 -> 100, measured 2026-12-25, playbook 470).  `i = 0` before the shadow/text sums gives
+ *   retail's `li r28,0` placement.
  * SHAPES. `lb_kakou_source_draw` steps its row loop as `row++; i++; equips++` in the body (the `for` header's `i++` comes after `equips++`);
  *   the `ok`/`color` locals of the case blocks and the `msg` local take r24/r27 where retail has r26/r24 (function-scope `ok`/`color`, `color` reused for `ok` measured).
  * SHAPES. `lb_kakou_weapon_flags_get` steps its loops `deco++, entry++, i++` / `entry++, j++` (retail's update order), counts the
@@ -101,7 +100,7 @@
 #include "lobby/LbPutAnaPageArrow.h"
 #include "lobby/lb_frame_draw_at.h"
 #include "lobby/lb_font_print.h"
-#include "fn_80047398/lobby_world_block.h"
+#include "face_tex/lobby_world_block.h"
 #include "quest/quest_types.h"
 #include "menu/menu_item.h"
 #include "menu/menu_row.h"
@@ -140,7 +139,7 @@
 #include "userdata_item/item_slots_room_get.h"
 #include "userdata_equip_flag_ck.h"
 #include "userdata_progress_flag_ck.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "ef/eft052_page_put.h"
 
 /* This unit's views of the Pl equipment rows, for the bytes `Pl/fn_8027D684.h` leaves as padding.

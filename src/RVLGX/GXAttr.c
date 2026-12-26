@@ -18,7 +18,7 @@
  *   attribute function; naming order decides). The pool census reports the GX units as one fold candidate through a
  *   single `.sdata2` word, `__GXData` (0x8079D0F0), an SDK global defined in `RVLGX/GXInit.c` and not a pooled
  *   literal. Debt outside this unit (rule 2): local declarations of this unit's functions in `font/flfnt.cpp`
- *   (`GXSetTexCoordGen2`), `main.cpp` (`GXInvalidateVtxCache`), the `ef/ef_draw*strategy` units, `fn_80056F24.cpp`
+ *   (`GXSetTexCoordGen2`), `main.cpp` (`GXInvalidateVtxCache`), the `ef/ef_draw*strategy` units, `screen_filter.cpp`
  *   and `sound/fn_800E3CBC.cpp`.
  * SHAPES. the VLim tables are file-scope `static u8` arrays: as function-local statics MWCC emits them as weak
  *   `@LOCAL@__GXCalculateVLim__Fv@tbl1` objects instead of the target's local `tbl1`..`tbl3`. Register inserts use

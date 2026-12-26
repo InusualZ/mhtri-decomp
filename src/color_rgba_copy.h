@@ -1,4 +1,4 @@
-/* `color_rgba_copy`, defined by `src/fn_80047398.cpp` (leaf header, rule 2). */
+/* `color_rgba_copy`, defined by `src/face_tex.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_COLOR_RGBA_COPY_H
 #define MHTRI_COLOR_RGBA_COPY_H
 

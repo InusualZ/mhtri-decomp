@@ -58,7 +58,7 @@
 #include "nw4r/math.h"
 #include "ef/ef_effect.h" /* nw4r::ef::Effect and ReferencedObject, the unit's own header */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers (rule 2) */
+#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "ef/ef_effectsystem.h" /* EfSys and its memory manager (rule 1) */
 #include "nw4r/ut_list.h" /* nw4r::ut::List_* (rule 2) */
 

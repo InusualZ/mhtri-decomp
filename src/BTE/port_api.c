@@ -6,7 +6,7 @@
  *   function of the BTE port_api.c and the only one retail keeps (the PORT_* API is dead-stripped); port_rfc.c's
  *   PORT_StartCnf follows. The .bss is the RFCOMM control block (0x418 B, read by every RFCOMM unit); its owner is a
  *   GUESS - any RFCOMM unit before sdp_main gives the same .bss order.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`) is the compiler of all nine
+ * FLAGS. GC/3.0a3 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`) is the compiler of all nine
  *   RFCOMM units, as of the six SDP units (BTE/sdp_utils.c): under it every .text size equals the target's, while the
  *   registered Wii/1.3 `cflags_os` differs in register allocation, loop shapes and switch lowering (rfc_ts_frames .text
  *   0x1678 B for 0x1648 B); -ipa file is what inlines the later-defined rfc_timer_start/stop into

@@ -12,7 +12,7 @@
  *   after btm_report_device_status, before the btm_discovery_db_* family. The .sdata word 0x80793D88 is the default
  *   class literal btm_dev_init copies; "TRUE"/"FALSE" (0x80793D8C, 0x80793D94) are read only by
  *   BTM_ReadStoredLinkKey and BTM_DeleteStoredLinkKey.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as the matched BTE units (see BTE/l2c_utils.c); the static reset-sequence
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as the matched BTE units (see BTE/l2c_utils.c); the static reset-sequence
  *   steps and BTM_SetDeviceClass/BTM_SetLocalDeviceName inline into their callers (`-ipa file`).
  * NAMES. the map's, which are the BTE source's; 0x80483FB4 BTM_ReadDeviceClass is a GUESS (returns the address of the
  *   btm_cb device class, at its BTE source position). BTM_WriteVoiceSettings and BTM_EnableTestMode are GUESS bodies

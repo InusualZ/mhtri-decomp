@@ -40,6 +40,8 @@ public:
     public: /* size: 0x4 */
         Iterator(LinkListNode* node) : mPointer(node) {}
 
+        friend bool operator==(Iterator a, Iterator b) { return a.mPointer == b.mPointer; }
+
         /* +0x0 */ LinkListNode* mPointer;
     };
 

@@ -42,10 +42,6 @@
  *   `server` before the inlined send, which fixes the fd/addr colours there)
  *   DWCi_natNegSendInit         99.50   registers only: `entry`/`i` of the local-address walk and the fd/addr pair of
  *                                       three sends (85 declaration orders and spellings of the walk measured)
- *   DWCi_NatNegStartSession     97.96   the string-pool base is colour r31 in ours, r25 in the target (declared first/late,
- *                                       no local, `#pragma peephole off`: worse); retail also forms the first fallback as
- *                                       `addi r7,r25,0` before the name test where ours copies `mr r7,r31` at the call.
- *                                       The `ok` flag is written as `a == 0 || b == 0 || c == 0 ? 0 : 1` (retail's layout)
  *   DWCi_natNegPollReplies      97.52   see below
  *   DWCi_natNegTickSocket       99.96   see below
  *
@@ -87,19 +83,22 @@
  *   - The fd/address register swap in the inlined send (SetSocket, OnConnect, SendInit): the first-loaded
  *     argument is the lower register in the target and the higher one here; swapping the helper's
  *     parameter order moved it the wrong way (OnConnectPing 100 -> 97.1).
- *   - StartSession: the pool pointer is a local hoisted to the entry in both, but coloured after the
- *     six parameters in the target and before them here; declaration order does not move it (600 of the
- *     5040 orders sampled).
+ *
+ * SHAPES. DWCi_NatNegStartSession resolves each server through the inline DWCi_natNegResolveServer /
+ *   DWCi_natNegNameToIp pair (GameSpy's ResolveServer/NameToIp as in github.com/NathanReed2/battalion-wars-2 (MIT) @
+ *   46358692a36d src/revolution/gamespy/natneg.c) with the default host names as literals: they are the
+ *   first 0x54 bytes of the unit's string pool at .data 0x806308E8, and the pool base is then the compiler's own
+ *   (100 %; through an extern array the base coloured r31 where retail has r25).
  *
  * DATA.  Claimed by the data pass and still only declared: `.sdata` 0x80794368..0x807943A0,
  * `.sbss` 0x80795828..0x80795878, `.bss` 0x807625F0..0x80762C20 (`datagap.py --mode both`: target-extra
  * .bss 1584 B, .sbss 80 B, .sdata 56 B; ours 0).  Two ranges the bodies now
  * need are filed in the outbox: `.bss` 0x80762A20 (0x200 B, the socket receive buffer, sole referencer
  * `DWCi_natNegTickSocket`) and `.data` 0x806308E8 (0x120 B, the negotiator's string pool, sole referencer
- * `DWCi_NatNegStartSession`, dead-stripped emitters); `DWCi_natProbeStatus` (0x80795818) is written by
+ * `DWCi_NatNegStartSession`, dead-stripped emitters; this object emits the three host names only); `DWCi_natProbeStatus` (0x80795818) is written by
  * `DWCi/gsAvailable.c`'s `DWCi_natProbePoll`.
- * RESIDUALS (mwcc-debugger GPR pass 1). DWCi_natNegOnConnect and DWCi_natNegSendInit: pairs of frontend temporaries
- *   swap saved registers (no declaration reaches them).  DWCi_natNegTickSocket: the two inlined `finished` choices of
+ * RESIDUALS (mwcc-debugger GPR pass 1). DWCi_natNegOnConnect: a pair of frontend temporaries
+ *   swaps saved registers (no declaration reaches it).  DWCi_natNegTickSocket: the two inlined `finished` choices of
  *   DWCi_natNegSendPing branch as `bne; li 0; b; li 1` where ours is `beq; li 1; b; li 0`; `case 2` first adds a `b`,
  *   and a `?:` or `if`/`else` is lowered branchless.
  */
@@ -592,7 +591,9 @@ static inline u16 DWCi_natNegLocalPort(s32 sock) {
     return local.port;
 }
 
-/* This console's address for the peers: the first private one, else the last that is not the loopback. */
+/* This console's address for the peers: the first private one, else the last that is not the loopback
+ * (the form of GameSpy's GetLocalIP in github.com/NathanReed2/battalion-wars-2 (MIT) @ 46358692a36d
+ * src/revolution/gamespy/natneg.c). */
 static inline u32 DWCi_natNegLocalAddress(void) {
     DWCiHostEntry* host;
     DWCiHostAddr* entry;
@@ -604,15 +605,16 @@ static inline u32 DWCi_natNegLocalAddress(void) {
         return 0;
     }
     for (i = 0;; i++) {
-        entry = host->hosts[i];
-        if (entry == 0) {
+        if (host->hosts[i] == 0) {
             break;
         }
-        if (entry->addr != SOHtoNl(0x7F000001)) {
-            ip = entry->addr;
-            if (DWCi_hostAddressIsPrivate(entry) != 0) {
-                return ip;
-            }
+        entry = host->hosts[i];
+        if (entry->addr == SOHtoNl(0x7F000001)) {
+            continue;
+        }
+        ip = entry->addr;
+        if (DWCi_hostAddressIsPrivate(entry) != 0) {
+            return ip;
         }
     }
     return ip;
@@ -707,6 +709,35 @@ u32 DWCi_natNegTickIdleSockets(s32 sock) {
 }
 #pragma dont_inline off
 
+/* Sources of the two helpers: github.com/NathanReed2/battalion-wars-2 (MIT) @ 46358692a36d
+ * src/revolution/gamespy/natneg.c (ResolveServer, NameToIp). */
+static inline u32 DWCi_natNegNameToIp(char* name) {
+    u32 addr;
+    DWCiHostEntry* host;
+
+    addr = DWCi_socketResolveAddress(name);
+    if (addr == (u32)-1) {
+        host = DWCi_socketLookupHost(name);
+        if (host == 0) {
+            return 0;
+        }
+        addr = (*host->hosts)->addr;
+    }
+    return addr;
+}
+
+static inline u32 DWCi_natNegResolveServer(char* overrideName, char* defaultName, char* buf) {
+    char* name;
+
+    if (overrideName == 0) {
+        snprintf(buf, 64, DWCi_natNegHostFormat, DWCi_availableGameName, defaultName);
+        name = buf;
+    } else {
+        name = overrideName;
+    }
+    return DWCi_natNegNameToIp(name);
+}
+
 /* 0x805132C0 (0x31C): begin a negotiation - resolve the three servers (a configured name, or the
  * game name joined to the built-in host, and a resolver fallback), then append and open a socket
  * record and send its INIT probes.  See the header for the return codes. */
@@ -718,70 +749,20 @@ s32 DWCi_NatNegStartSession(s32 gameFd, s32 cookie, s32 clientIndex, DWCiCallbac
     char hostBuf0[64];
     DWCiNatNegSocket rec;
     DWCiNatNegSocket* node;
-    char* name;
-    char* fallback;
-    DWCiHostEntry* host;
-    u32 addr;
     s32 ok;
     s32 i;
-    char (*hostNames)[28] = DWCi_natNegStringPool;
 
     if (DWCi_natProbeStatus != 1) {
         return 2;
     }
     if (DWCi_natNegServerAddr0 == 0) {
-        name = DWCi_natNegServerName0;
-        fallback = hostNames[0];
-        if (name == 0) {
-            snprintf(hostBuf0, 64, DWCi_natNegHostFormat, DWCi_availableGameName, fallback);
-            name = hostBuf0;
-        }
-        addr = DWCi_socketResolveAddress(name);
-        if (addr == (u32)-1) {
-            host = DWCi_socketLookupHost(name);
-            if (host == 0) {
-                addr = 0;
-            } else {
-                addr = (*host->hosts)->addr;
-            }
-        }
-        DWCi_natNegServerAddr0 = addr;
+        DWCi_natNegServerAddr0 = DWCi_natNegResolveServer(DWCi_natNegServerName0, "natneg1.gs.nintendowifi.net", hostBuf0);
     }
     if (DWCi_natNegServerAddr1 == 0) {
-        name = DWCi_natNegServerName1;
-        fallback = hostNames[1];
-        if (name == 0) {
-            snprintf(hostBuf1, 64, DWCi_natNegHostFormat, DWCi_availableGameName, fallback);
-            name = hostBuf1;
-        }
-        addr = DWCi_socketResolveAddress(name);
-        if (addr == (u32)-1) {
-            host = DWCi_socketLookupHost(name);
-            if (host == 0) {
-                addr = 0;
-            } else {
-                addr = (*host->hosts)->addr;
-            }
-        }
-        DWCi_natNegServerAddr1 = addr;
+        DWCi_natNegServerAddr1 = DWCi_natNegResolveServer(DWCi_natNegServerName1, "natneg2.gs.nintendowifi.net", hostBuf1);
     }
     if (DWCi_natNegServerAddr2 == 0) {
-        name = DWCi_natNegServerName2;
-        fallback = hostNames[2];
-        if (name == 0) {
-            snprintf(hostBuf2, 64, DWCi_natNegHostFormat, DWCi_availableGameName, fallback);
-            name = hostBuf2;
-        }
-        addr = DWCi_socketResolveAddress(name);
-        if (addr == (u32)-1) {
-            host = DWCi_socketLookupHost(name);
-            if (host == 0) {
-                addr = 0;
-            } else {
-                addr = (*host->hosts)->addr;
-            }
-        }
-        DWCi_natNegServerAddr2 = addr;
+        DWCi_natNegServerAddr2 = DWCi_natNegResolveServer(DWCi_natNegServerName2, "natneg3.gs.nintendowifi.net", hostBuf2);
     }
     if (DWCi_natNegServerAddr0 == 0 || DWCi_natNegServerAddr1 == 0 || DWCi_natNegServerAddr2 == 0) {
         ok = 0;

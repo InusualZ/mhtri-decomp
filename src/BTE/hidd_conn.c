@@ -5,7 +5,7 @@
  *   .text start (HID_DevInit reads no data); the end is hidd_pm.c's hidd_pm_set_now. The .data (trace strings read only
  *   by these two functions) starts with no pad beyond 4-byte alignment where the readers change and ends at the 4-byte
  *   pad before 0x806155E0. Both starts are 16-aligned with no padding before either (0x8048FBD0 + 0xC0 = 0x8048FC90).
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as BTE/sdp_utils.c: every row of the eight gap/hid units compiles to the
  *   target under it; under the lib default (Wii/1.3 `cflags_os`) both rows match as well.
  * NAMES. the map's.
  * RESIDUALS. string relocations name the compiler's local pool where the map has lbl_ labels.

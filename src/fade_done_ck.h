@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `fn_80056F24.cpp`'s `fade_done_ck`, which `Pl/pl_motion.cpp` calls. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `screen_filter.cpp`'s `fade_done_ck`, which `Pl/pl_motion.cpp` calls. */
 #ifndef MHTRI_FADE_DONE_CK_H
 #define MHTRI_FADE_DONE_CK_H
 

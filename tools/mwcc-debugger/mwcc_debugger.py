@@ -2034,7 +2034,7 @@ def split_command_line(text: str) -> list:
     """Split a compiler command line, Windows-style.
 
     PORT: POSIX `shlex.split` eats the backslashes of Windows paths, turning
-    `src\\fn_8004C9A0.cpp` into `srcfn_8004C9A0.cpp`.  We split on whitespace,
+    `src\\equip_record_wear.cpp` into `srcequip_record_wear.cpp`.  We split on whitespace,
     keep quoted runs together and leave every backslash alone.
     """
     out = []

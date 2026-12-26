@@ -1,4 +1,4 @@
-/* face_work_init.h - leaf header (docs/plan.md 6.5 rule 2): `fn_80047398.cpp`'s face work, for `menu/movie.cpp`.  GUESS names (the registry carries them). */
+/* face_work_init.h - leaf header (docs/plan.md 6.5 rule 2): `face_tex.cpp`'s face work, for `menu/movie.cpp`.  GUESS names (the registry carries them). */
 #ifndef MHTRI_FACE_WORK_INIT_H
 #define MHTRI_FACE_WORK_INIT_H
 

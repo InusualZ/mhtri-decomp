@@ -52,7 +52,7 @@
 #include "nw4r/db_assert.h"   /* nw4r::db::Warning (rule 2) */
 #include "MSL_C/alloc.h"      /* __fpclassifyf, owner MSL_C/alloc.cpp (rule 2) */
 #include "g3d/g3d_pointer_assert.h" /* G3D_POINTER_ASSERT (rule 1) */
-#include "fn_8004CAD8.h"     /* MTX34::MTX34(), abs_f32 (rule 2) */
+#include "userdata_util.h"     /* MTX34::MTX34(), abs_f32 (rule 2) */
 #include "g3d/g3d_dcc.h"
 #include "MSL/mathf.h"
 

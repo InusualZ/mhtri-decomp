@@ -60,7 +60,7 @@
 #include "ef/ef_pm_modulate_color.h" /* ef_pm_modulate_color (rule 2) */
 #include "ef/ef_emitter_tex_flags.h" /* ef_emitter_get_mtx (rule 2) */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
-#include "fn_8004CAD8/mtx.h" /* MTX34::MTX34() (rule 2) */
+#include "userdata_util/mtx.h" /* MTX34::MTX34() (rule 2) */
 #include "g3d/mtx34_inverse.h" /* mtx34_inverse (rule 2) */
 #include "nw4r/mtx34_mult_vec3.h" /* mtx34_mult_vec3 (rule 2) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */

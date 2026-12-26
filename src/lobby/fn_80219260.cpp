@@ -25,7 +25,6 @@
  *    (retail's three `memcpy(a, src)` tails); retail loads the kind after the page test (`lbz r3` after the three base
  *    pointers) where ours hoists the load into r4 (a late `kind = ...` turns the range tests into signed compares).
  *  - `lb_award_rows_apply` (98.3): register order only.
- *  - `lb_talk_reward_give`: the reward table word loads into the saved register (`lwz r31,0x10(r3); add r31,r31,r0`) where retail adds into it from r3.
  *  - `lb_screen07_step` (98.8): the base and byte registers swap (r4/r3).
  *  - `.data`: our first table after `lb_equip_detail_draw`'s jump table is 8-aligned (+4 B); every later table
  *    follows it.  `.sdata` 45 B against 48 B (section tail).
@@ -33,7 +32,9 @@
  *  - 15 registry names (`weapon_kind_slot_index`, `system_weapon_class_set`, `ai_npc_level_get`, `lb_screen05_open`,
  *    `lb_screen13_open`, `lb_menu_marker_update`, `lb_menu_marker_draw`, the `lb_award_*`/`lb_title_*_rows` tables,
  *    `lb_gun_set_frame_ids`) resolve once the registry lands.
- * SHAPES. `lb_talk_reward_give` steps `reward = rewards_0x10; reward += index` (`state` and `reward` then take retail's r30/r31).
+ * SHAPES. `lb_talk_reward_give` takes `reward = &rewards_0x10[index]` (the table word stays in r3, retail's
+ *   `add r31,r3,r0`) and declares one function-scope `name` for the three message ids, first: the hoisted local
+ *   moves `state` to r30 and `reward` to r31 (regsim plan 1; 99.95 -> 100).
  * SHAPES. `lb_award_rows_apply` sums the capture count before the kill count (retail's load order); its `need` and the
  *   row address still take r5/r4 where retail has r4/r3.
  * SHAPES. `lb_menu_angle_rank_get` truncates the mirrored rank to an `s16` local before the `6.0f - t - 1.0f` (the conversion slots then share).
@@ -90,8 +91,8 @@
 #include "lobby/lb_title_rank_rows.h"
 #include "lobby/lb_title_hunt_rows.h"
 #include "lobby/lb_menu_scratch.h"     /* `lb_menu_scratch`, owned by lobby/lb_menu_scratch.cpp (rule 2) */
-#include "fn_80047398/lobby_world_block.h"
-#include "fn_8004CAD8.h"               /* userdata_box_item_ck, monster_size_crown_get, userdata_progress_flag_ck */
+#include "face_tex/lobby_world_block.h"
+#include "userdata_util.h"               /* userdata_box_item_ck, monster_size_crown_get, userdata_progress_flag_ck */
 #include "userdata_flag_ck.h"
 #include "userdata_equip_flag_ck.h"
 #include "equip_record_copy.h"
@@ -146,7 +147,7 @@
 #include "hud/draw_spin_icon.h"
 #include "font/font_print_typed.h"
 #include "font/font_str_char_count.h"
-#include "fn_80047398.h"                   /* subTransSet */
+#include "face_tex.h"                   /* subTransSet */
 #include "userdata_item.h"                 /* userdata_equip_box_* */
 #include "lobby/lb_server_sel_trans.h"     /* event_demo_ck */
 #include "Pl/Pl_master_ck.h"               /* Pl_act_ck */
@@ -2229,14 +2230,14 @@ void lb_screen07_step(void) {
 /* Gives the talk's reward (points, an item into or out of the pouch, or an equipment piece) and unlocks the
  * entry's progress flag; returns 0 when the reward could not be given. */
 s32 lb_talk_reward_give(LbTalkState* state) {
+    u32 name;
     LbTalkReward* reward;
     char buf[0x80];
     s32 result;
 
     result = 0;
     if (state->entry_0x24.value_0x04 != 0) {
-        reward = state->talk_0x30->rewards_0x10;
-        reward += state->entry_0x24.value_0x04;
+        reward = &state->talk_0x30->rewards_0x10[state->entry_0x24.value_0x04];
         switch (reward->kind_0x00) {
         case 1:
             score_add_clamped(reward->id_0x02, &((LbSaveView*)lobby_world_block)->points_0x18);
@@ -2246,15 +2247,13 @@ s32 lb_talk_reward_give(LbTalkState* state) {
             break;
         case 2:
             if (reward->count_0x04 <= eft052_page_count_ck(reward->id_0x02, 0)) {
-                u32 name = ItemName(reward->id_0x02);
-
+                name = ItemName(reward->id_0x02);
                 sprintf(buf, (const char*)LbStr(0, 513), name);
                 hud_msg_push(0, buf);
                 eft052_page_take(state->player_0x00, reward->id_0x02, reward->count_0x04, 0);
                 result = 2;
             } else if (reward->count_0x04 <= eft052_page_count_ck(reward->id_0x02, 1)) {
-                u32 name = ItemName(reward->id_0x02);
-
+                name = ItemName(reward->id_0x02);
                 sprintf(buf, (const char*)LbStr(0, 515), name);
                 hud_msg_push(0, buf);
                 eft052_page_put(state->player_0x00, reward->id_0x02, reward->count_0x04, 0);
@@ -2266,7 +2265,6 @@ s32 lb_talk_reward_give(LbTalkState* state) {
             break;
         case 3:
             if (userdata_equip_box_free_count() != 0) {
-                u32 name;
                 u16 box;
 
                 if (reward->id_0x02 == 6) {

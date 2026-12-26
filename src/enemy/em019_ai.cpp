@@ -49,7 +49,7 @@
 #include "enemy/fn_8012BDF4.h"
 #include "enemy/fn_8012EC74.h"
 #include "ef/fn_80105314.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "stage/fn_802B2AA0.h"
 #include "unsplit/enemy.h"
 #include "unsplit/unknown.h"
@@ -79,7 +79,7 @@
 #include "stage/shell_set_func_ptr.h"
 #include "mh3_pad/system_w.h"
 #include "g3d/g3d_calcworld.h"
-#include "fn_80047398.h"
+#include "face_tex.h"
 #include "stage/stg_w.h"
 #include "enemy/em_model.h" /* em_drop_item_spawn */
 #include "enemy/em_tint_hold_start.h"

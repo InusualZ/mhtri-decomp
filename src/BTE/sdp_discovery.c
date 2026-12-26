@@ -5,7 +5,7 @@
  * RANGE. .text 0x804A0F80-0x804A21F8 (10 functions, 0x1278 B); .data 0x80617EE8-0x80618048. The .text holds the BTE
  *   sdp_discovery.c functions sdpu_build_uuid_seq..add_attr; sdp_main.c's sdp_init follows. The .data is the trace
  *   format strings and add_attr's jump table; no pad beyond 4-byte alignment.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`), per object in configure.py;
+ * FLAGS. GC/3.0a3 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`), per object in configure.py;
  *   the evidence is in BTE/sdp_utils.c's header. The function starts of this band are packed to 4 bytes.
  * NAMES. the map's, which are the BTE source's; sdp_disc_connected (0x804A119C) is a GUESS from the BTE source's
  *   name and place (sdp_main.c's configuration callbacks call it once both sides are configured).

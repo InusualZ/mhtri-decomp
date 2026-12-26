@@ -84,7 +84,7 @@ typedef struct LbMenuWork {
 } LbMenuWork; /* size: 0x104 */
 
 #include "lobby/lobby_w.h" /* `LbLobbyWork`/`lobby_w`, owned by lobby/fn_8021E1EC.cpp (rule 1/2) */
-#include "fn_80047398/lobby_world_block.h" /* `lobby_world_block`, owned by fn_80047398.cpp (rule 2) */
+#include "face_tex/lobby_world_block.h" /* `lobby_world_block`, owned by face_tex.cpp (rule 2) */
 
 /* The lobby's NPC move table block (`lb_npc_move_data`, .bss): +0x0C is the `LbNpcMotionEntry` array
  * `_LB_NPC::field_0x204` is pointed at.  Only the pointer is read here. size: 0x10 */

@@ -57,7 +57,7 @@
 #include "gx.h"
 #include "sys_mem.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers (rule 2) */
+#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "ef/fn_800AEE48.h" /* ef_vec3_normalize / ef_pm_next_alive / ef_pm_prev_alive, owned by ef_drawstripestrategy.cpp's range (rule 2) */
 #include "ef/ef_drawstripestrategy.h" /* the walker family ef_ahead_manager_axis_y..ef_ahead_move_dir (rule 2) */
 #include "ef/ef_drawbillboardstrategy.h"
@@ -68,7 +68,7 @@
 #include "g3d/g3d_calcview.h"         /* mtx34_concat (rule 2) */
 #include "g3d/g3d_anmchr.h"           /* math_reciprocal (rule 2) */
 #include "nw4r/mtx34_mult_vec3.h"     /* mtx34_mult_vec3 (rule 2) */
-#include "fn_8004CAD8.h"              /* sqrt_f32 / PSVECSubtract (rule 2) */
+#include "userdata_util.h"              /* sqrt_f32 / PSVECSubtract (rule 2) */
 #include "RVLGX/GXAttr.h"
 #include "RVLGX/GXGeometry.h"
 #include "ef/ef_get_life_status.h"     /* ef_get_life_status (rule 2) */

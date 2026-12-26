@@ -6,8 +6,8 @@
  *   0x80793DA8-0x80793DB8. Strong: the .data starts after a 4-byte pad beyond 4-byte alignment (0x80617014 ->
  *   0x80617018) and the l2cu_* family starts at 0x804970F8; it ends with l2cu_lcb_disconnecting, before port_api.c's
  *   RFCOMM_Init. The .data and .sdata (the TRUE/FALSE strings) are read only by this range's functions.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, per object in configure.py (as BTE/sdp_*.c). Evidence, measured on scratch
- *   compiles of the five l2c sources: under GC/3.0a5.2 every row compiles to the target up to relocation names
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, per object in configure.py (as BTE/sdp_*.c). Evidence, measured on scratch
+ *   compiles of the five l2c sources: under GC/3.0a3 every row compiles to the target up to relocation names
  *   except the residuals in l2c_link.c and l2c_main.c; Wii/1.3 `cflags_os` emits none of l2c_csm.c's ten switch
  *   jump tables (its .data short of the target's) and reschedules l2cu_build_header, the CCB list code and the
  *   loop counters. The function starts of this band are packed to 4 bytes.

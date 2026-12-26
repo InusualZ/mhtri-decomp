@@ -256,7 +256,7 @@ struct Q_ItemWork {
 
 /* The game's save/user block, seen only as the four count blocks this unit reads.  It is the arena
  * buffer `get_userdata` hands out (`*(void**)(&system_w + 0x95C)`, set by `ef/system_core.cpp`'s
- * `memory_layout_init`), and 0x6000 is the whole extent `fn_80047398.cpp`'s `userdata_init`/`userdata_clear`
+ * `memory_layout_init`), and 0x6000 is the whole extent `face_tex.cpp`'s `userdata_init`/`userdata_clear`
  * clear with `memset(get_userdata(), 0, 0x6000)`.  Nothing reads at or past it: of the 344 functions
  * that reach the block the furthest is `menu/get_pop_dat_ptr.cpp`'s `lb_room_wpad_step`, at `+0x5364` for
  * sixteen 2-byte entries, so the run past the count sets stays unnamed filler. */

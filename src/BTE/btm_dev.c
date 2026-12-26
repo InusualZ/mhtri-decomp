@@ -5,9 +5,9 @@
  * RANGE. .text 0x804827D4-0x80482EA0 (7 functions, 0x6CC B); no data. Medium: the seven functions are exactly the BTE
  *   source's btm_dev.c (BTM_SecAddDevice..btm_find_oldest_dev), between btm_acl.c's btm_chg_all_acl_pkt_types and
  *   btm_devctl.c's btm_dev_init; no data on either side pins the cuts.
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r`, as the matched BTE units (see BTE/l2c_utils.c); btm_find_dev inlines into
+ * FLAGS. GC/3.0a3 with `cflags_nw4r`, as the matched BTE units (see BTE/l2c_utils.c); btm_find_dev inlines into
  *   its three callers here (`-ipa file`). Measured on this unit: Wii/1.3 + `cflags_os` matches 3 of 7 functions,
- *   GC/3.0a5.2 + `cflags_nw4r` all 7.
+ *   GC/3.0a3 + `cflags_nw4r` all 7.
  * NAMES. the map's, which are the BTE source's.
  * RESIDUALS. none; a trial flip links byte-identically (DOL hash unchanged).
  * SHAPES. plain C; the records are btm_cb.sec_dev_rec (BTE/btm_main.h), the record type is BTE/btm_dev.h's.

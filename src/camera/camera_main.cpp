@@ -608,7 +608,7 @@ void camera_quake_update(LightWork* self, u8 index);
 /* Owner headers (rule 2): every symbol a registered unit defines is declared in that unit's header,
  * never here.  `unsplit/unknown.h` carries the module-ambiguous ones. */
 #include "ef/fn_800CDB2C.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "g3d/g3d_anmscn.h"
 #include "lobby/lb_npc.h"
 #include "stage/stg_w.h"
@@ -633,7 +633,7 @@ void camera_quake_update(LightWork* self, u8 index);
 #include "main.h"
 #include "Network/network_pat_control.h"
 #include "lobby/lb_server_sel_trans.h"
-#include "fn_80056F24.h"
+#include "screen_filter.h"
 
 #include "mh3_pad/Psw.h"
 #include "ef/get_move_work_adrs.h"

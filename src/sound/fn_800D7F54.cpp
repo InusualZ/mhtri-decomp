@@ -107,7 +107,7 @@
 #include "sound/fn_800E83CC.h" /* fn_800E83CC (rule 2: the owner's header) */
 #include "sound/fn_800E8080.h" /* fn_800E8080 (rule 2: the owner's header) */
 #include "sound/fn_800E8150.h" /* fn_800E8150 (rule 2: the owner's header) */
-#include "fn_8004CAD8/item_se_ck.h" /* item_se_ck (rule 2: the owner's leaf header) */
+#include "userdata_util/item_se_ck.h" /* item_se_ck (rule 2: the owner's leaf header) */
 #include "types.h"
 #include "sound/snd_bank_loader.h"
 #include "nw4r/math.h"

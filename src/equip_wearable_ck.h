@@ -1,4 +1,4 @@
-/* `equip_wearable_ck`, defined by `src/fn_8004CAD8.cpp` (leaf header, rule 2). */
+/* `equip_wearable_ck`, defined by `src/userdata_util.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_EQUIP_WEARABLE_CK_H
 #define MHTRI_EQUIP_WEARABLE_CK_H
 

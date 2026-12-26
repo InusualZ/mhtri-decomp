@@ -39,7 +39,7 @@
 
 #include "types.h"
 #include "mh3_pad.h"               /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h"       /* MTX34::MTX34() (rule 2) */
+#include "userdata_util/mtx.h"       /* MTX34::MTX34() (rule 2) */
 #include "g3d/g3d_obj.h"
 #include "g3d/g3d_anmchr.h"        /* res_node_ref / res_node_ref_nonconst / res_node_copy_ctor / res_node_assign (rule 2) */
 #include "g3d/fn_8005AA28.h"       /* res_node_is_valid (rule 2) */

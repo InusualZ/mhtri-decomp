@@ -20,8 +20,7 @@
  * NAMES.     GUESS function names (map rows renamed): hkbGuiDrawLine, hkbGuiManagerUpdate, hkbGuiUpdateStageFromArgs,
  *            hkbGuiPaneManagerCreateLayoutScene/WalkInChildren/AddPane, hkbGuiSetBoundingTriggerTargets,
  *            hkbGuiPaneComponentContains/Draw (the HBM gui manager's drawLine_, Manager::update, the PaneManager scene
- *            walk and the PaneComponent members, by their bodies); hkbPaneListGetBeginIter / hkbPaneIterNotEqual (the
- *            out-of-line copies of nw4r::ut::LinkList<Pane,4>::GetBeginIter and Iterator operator!=);
+ *            walk and the PaneComponent members, by their bodies);
  *            hkbLedRequestDone, hkbExtraLedRequestDone, hkbNotifyConnect/Disconnect/Key (the KBD callbacks),
  *            hkbHidDone, hkbManagerStartDriver/Init/Shutdown/SetMap/Update, hkbChannelKeyEvent/Update/UpdateModifiers,
  *            hkbKeyIterSeek/Valid/GetUsage/GetCode/GetChar/GetCharForUsage, hkbKeyIterBeginWord0/1/3,
@@ -63,15 +62,13 @@
  *            hkbGuiSetBoundingTriggerTargets holds the pane (`n->mKey`) in a function-scope local declared first.
  * RESIDUALS. hkbSetModifierState: the LED word of the inlined sendLeds takes r4 and the zero r3 (retail r3 and r4).
  * SHAPES. `hkbGuiDrawLine` takes the colour as a non-const `GXColor&`: the second FIFO colour word is then reloaded after the first u32 store, as retail does (a const reference reuses one load).
- * SHAPES. hkbGuiPaneComponentContains declares the point and the local point `aligned(8)` (retail's slots are 8-aligned: the matrix and the
- *            local point then sit at retail's offsets).
- * RESIDUALS. hkbGuiPaneComponentContains: the point and the rectangle swap stack slots (retail declares the rectangle before the point,
- *            but the rectangle's in-place initialiser must follow the point's use; a default-constructed rectangle assigned later,
- *            an inner block for the point and a placement construction measured worse or equal).
- * RESIDUALS. hkbGuiPaneManagerWalkInChildren: retail stops inlining the iterator at the third level and calls
- *            hkbPaneListGetBeginIter / hkbPaneIterNotEqual; ours inlines all three levels (inline_depth,
- *            inline_max_size and inline_max_total_size pragmas change nothing; spelling the levels out loses
- *            hkbGuiPaneManagerCreateLayoutScene's inlining).
+ * SHAPES. hkbGuiPaneComponentContains builds the point as a temporary passed by reference to the multiply and declares
+ *            the local point `aligned(8)` after the inverse (the shape of textinput::gui::PaneComponent::contain in
+ *            github.com/ACreTeam/cf-decomp (CC0) @ ecef279ab1d5 src/lib/keyboard/tiGUIManager.cpp).
+ * SHAPES.    The walk inlines three recursion levels; the third calls the weak copies of
+ *            LinkList<Pane,4>::GetBeginIter and the iterator operator!=. Both fall out of line only with the
+ *            nw4r nesting: GetBeginIter goes through detail::LinkListImpl::GetBeginIter and operator== through the
+ *            detail iterator's operator==.
  * RESIDUALS. The gui vtables __vt__19HkbGuiPaneComponent, __vt__11HbmPaneRoot, __vt__13HbmPaneLayout and __vt__15HkbGuiComponent
  *            are not emitted (their slots name other units' folded inline functions, so the classes keep their key
  *            functions undefined); our .data is the two strings and __vt__14HkbManagerNode.
@@ -82,9 +79,6 @@
  * RESIDUALS. mwcc-debugger dump, `hkbGuiPaneManagerWalkInChildren`: regsim 1/9 callee-saved, 0/0 volatile, best plan
  *            cost 4; first divergence insn 0: retail `stwu r1, -0x40(r1)` vs ours `stwu r1, -0x30(r1)`; size differs
  *            from retail
- * RESIDUALS. mwcc-debugger dump, `hkbGuiPaneComponentContains`: regsim 2/2 callee-saved, 2/2 volatile (EXACT) (the
- *            Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 28:
- *            retail `addi r4, r1, 0x38` vs ours `addi r4, r1, 0x30`
  */
 
 #include "types.h"
@@ -845,16 +839,6 @@ extern "C" void hkbGuiPaneManagerWalkInChildren(PaneManager* self, HkbPaneList& 
 
 #pragma pop
 
-/* 0x8056B41C (0x8): Returns the first pane of a child list (the out-of-line LinkList<Pane,4>::GetBeginIter). */
-extern "C" HkbPaneList::Iterator hkbPaneListGetBeginIter(HkbPaneList* list) {
-    return list->GetBeginIter();
-}
-
-/* 0x8056B424 (0x1C): Returns whether two pane iterators differ (the out-of-line Iterator operator!=). */
-extern "C" bool hkbPaneIterNotEqual(HkbPaneList::Iterator it1, HkbPaneList::Iterator it2) {
-    return it1 != it2;
-}
-
 /* 0x8056B440 (0x288): Adds a component for `pane`, numbered by the running pane count, to the pane list and the
  * manager; a picture or window pane's component takes the trigger. */
 extern "C" void hkbGuiPaneManagerAddPane(PaneManager* self, nw4r::lyt::Pane* pane) {
@@ -931,6 +915,20 @@ extern "C" void hkbGuiSetBoundingTriggerTargets(PaneManager* self, u32 bTarget) 
 }
 #pragma pop
 
+/* A point built in place, for passing to the matrix multiply as a temporary.  size: 0x0C */
+struct HkbPoint3 : public Vec {
+    HkbPoint3(f32 fx, f32 fy, f32 fz) {
+        x = fx;
+        y = fy;
+        z = fz;
+    }
+};
+
+/* `PSMTXMultVec` taking the source point by reference. */
+static inline void hkbMultVec(const Mtx m, const Vec& src, Vec* dst) {
+    PSMTXMultVec(m, &src, dst);
+}
+
 /* 0x8056B8AC (0x128): Returns whether the point (x, y) lies on the component's pane. */
 extern "C" u32 hkbGuiPaneComponentContains(Component* self, f32 x, f32 y) {
     HkbGuiManagerView* manager = (HkbGuiManagerView*)self->field_0x94;
@@ -942,13 +940,9 @@ extern "C" u32 hkbGuiPaneComponentContains(Component* self, f32 x, f32 y) {
         return 0;
     }
     Mtx inv;
-    Vec local __attribute__((aligned(8)));
     PSMTXInverse(((nw4r::lyt::Pane*)self->field_0x9C)->mGlbMtx.m, inv);
-    Vec pos __attribute__((aligned(8)));
-    pos.x = x;
-    pos.y = y;
-    pos.z = 0.0f;
-    PSMTXMultVec(inv, &pos, &local);
+    Vec local __attribute__((aligned(8)));
+    hkbMultVec(inv, HkbPoint3(x, y, 0.0f), &local);
     nw4r::ut::Rect rect = ((nw4r::lyt::Pane*)self->field_0x9C)->GetPaneRect(*drawInfo);
     if (rect.left <= local.x && local.x <= rect.right && rect.bottom <= local.y && local.y <= rect.top) {
         return 1;

@@ -1688,8 +1688,8 @@ void hbmKbCursorDrawBody(HbmCursorInput* self)
 /* 0x80568FF0 (0x100): places the memo's footer below the last row and draws it (slot 0x2C4). */
 void hbmKbCursorDrawFooter(HbmCursorInput* self)
 {
-    f32 height = self->manager()->findTextBox(hbmKbCursorPaneNames[1])->mSize.height;
-    f32 y = (f32)(self->rows - 1) * (-1.0f * height);
+    const nw4r::lyt::Size& size = self->manager()->findTextBox(hbmKbCursorPaneNames[1])->mSize;
+    f32 y = (f32)(self->rows - 1) * (-1.0f * size.height);
     nw4r::lyt::Pane* footer = self->manager()->findTextBox(hbmKbCursorPaneNames[3]);
 
     hbmKbCursorPlacePane(footer, HbmCursorPoint(0.0f, y));

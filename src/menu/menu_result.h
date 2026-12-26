@@ -16,7 +16,7 @@
 #include "id_value.h"                  /* IdValue: the (item id, count) pairs of the result's item grids */
 #include "quest/quest_result_work.h"   /* Q_ResultWork: the one view of the 0x438-byte quest result record (rule 1) */
 #include "Pl/plw.h"                    /* _EQUIP: the 12-byte equipment record */
-#include "fn_8004CAD8.h"               /* _vs_user_data: the 0x100-byte VS user block */
+#include "userdata_util.h"               /* _vs_user_data: the 0x100-byte VS user block */
 
 struct Q_MoveWork;
 struct _EFT;

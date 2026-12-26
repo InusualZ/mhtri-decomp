@@ -30,7 +30,8 @@
  * SHAPES. window_frame_tex_draw's `verts` holds 40 entries although its quads use 16: retail's conversion slots start
  *   96 bytes above a 16-entry array (frame 0x100, not 0xA0).
  * SHAPES. window_frame_tex_draw picks the corner uvs with a `switch (style)` (retail's `cmpwi`, an `if` gives `cmplwi`).
- * RESIDUALS. draw_title_window: retail sign-extends `x` again before `x + 32`.
+ * SHAPES. draw_title_window adds an unsigned `32U` to `x`: the usual conversion to `unsigned int` sign-extends `x`
+ *   again before the `addi` (retail's `extsh r3,r19`; casts of `x` or of the sum leave it out; 99.54 -> 100).
  * SHAPES. `draw_prompt_frame` reads the body strip's `v` into a local `s16 v` (retail adds `v + height` with `v` first).
  * SHAPES. `draw_sprite` declares `posf` before `scale` and passes `drawshape_set_rot_scale` the position first (the owner's
  *   parameter order); the arguments were swapped before.
@@ -1429,7 +1430,7 @@ void draw_title_window(s16 x, s16 y, u16 width, u16 height, u8 kind, u8 shade, u
     }
     window_body_draw(x, y, width, height, shade, fill, 1);
 
-    s16 x32 = x + 32;
+    s16 x32 = x + 32U;
     s16 y32 = y + 32;
     s16 right32;
     s16 bottom32;

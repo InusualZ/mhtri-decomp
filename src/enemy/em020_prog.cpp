@@ -56,9 +56,11 @@
  *    step 0 falls through to step 2's shared error path. The input-hold tail is after the switch, and retail keeps
  *    it inside step 0. The sub-error and refresh paths share tails through single-pass loops (idea 183).
  *  - `quest_info_detail_draw`: retail keeps `clrlwi` + `cmpwi` unfused and schedules `li r3,id` after them; peephole
- *    off keeps the pair but schedules the `li` first, peephole on (applied) fuses them to `clrlwi.`.
+ *    off keeps the pair but schedules the `li` first, peephole on (applied) fuses them to `clrlwi.`; ternary, if/else,
+ *    call-in-test and `u8`/`s32`/`bool` `sel` spellings under either setting measure the same or lower.
  *  - `lobby_net_leave_select`: case 3 swaps r30/r31 for `map`/`angle`; declaration orders, `u32`/`s32` types, inline
- *    helpers for the two entry placements and function-scope locals measured equal or worse.
+ *    helpers for the two entry placements and function-scope locals measured equal or worse (regsim's only exact
+ *    plan folds case 3's `map` temporary into case 2's `angle` local, which no source spelling writes).
  *  - Data: `.sdata2` is 16 B short at +0x454 (the lobby tail's own 0.0f/0.5f/int-to-float pool copies - the lobby
  *    tail is its own TU) and `.data` places `__vt__13Em020UserData` last where retail has it before the lobby tail's
  *    data at 0x805EE428 (the same seam); `.sbss` ends at 5 B where the target object carries a 3-byte tail.
@@ -95,7 +97,7 @@
 #include "sound/mhchar.h"
 #include "nw4r/g3d/scnmdl.h"     /* ScnMdl::CopiedMatAccess */
 #include "g3d/g3d_resmat.h" /* ResTexSrt */
-#include "fn_8004CAD8.h"         /* MTX34::MTX34(), sin_idx_get (their owner's header) */
+#include "userdata_util.h"         /* MTX34::MTX34(), sin_idx_get (their owner's header) */
 #include "g3d/g3d_calcmaterial.h" /* res_tex_srt_copy_ctor (rule 2) */
 #include "unsplit/sound.h"       /* copied_mat_access_valid_ck */
 #include "unsplit/unknown.h"     /* SystemWork / system_w */
@@ -129,7 +131,7 @@
 #include "Pl/plw.h"
 #include "lobby/lobby_w.h"
 #include "lobby/lb_npc.h"
-#include "fn_80047398.h"
+#include "face_tex.h"
 #include "ef/fn_800CDB2C.h"
 #include "userdata_item.h"
 #include "Network/net_session_close.h"
@@ -138,7 +140,7 @@
 #include "ef/get_move_work_adrs.h"
 #include "mh3_pad/lb_param_w.h"
 #include "Pl/fn_802693C4.h"
-#include "fn_80047398/lobby_world_block.h"
+#include "face_tex/lobby_world_block.h"
 #include "main.h"
 #include "font/flfnt.h"
 #include "menu/menu_message.h"
@@ -150,7 +152,7 @@
 #include "menu/menu_item.h"
 #include "ef/work_mem_free.h"
 #include "ef/system_core.h"
-#include "fn_80056F24.h"
+#include "screen_filter.h"
 #include "hud/get_lsp_data.h"
 #include "hud/draw_sprite_ary.h"
 #include "hud/draw_font_idx.h"

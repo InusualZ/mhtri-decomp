@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `fn_8004CAD8.cpp`'s vec3_random_offset */
+/* Leaf header (docs/plan.md 6.5 rule 2): `userdata_util.cpp`'s vec3_random_offset */
 #ifndef MHTRI_VEC3_RANDOM_OFFSET_H
 #define MHTRI_VEC3_RANDOM_OFFSET_H
 

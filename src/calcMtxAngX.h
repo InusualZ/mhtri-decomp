@@ -1,4 +1,4 @@
-/* calcMtxAngX.h - leaf header (docs/plan.md 6.5 rule 2) for `calcMtxAngX`, which `fn_8004CAD8.cpp` owns, with the
+/* calcMtxAngX.h - leaf header (docs/plan.md 6.5 rule 2) for `calcMtxAngX`, which `userdata_util.cpp` owns, with the
  * owner's signature. */
 #ifndef MHTRI_CALCMTXANGX_H
 #define MHTRI_CALCMTXANGX_H

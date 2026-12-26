@@ -44,7 +44,7 @@
 #include "Pl/pl_hit.h" /* hit_flag_ck (rule 2: the owner's header) */
 #include "ef/eft001.h" /* eft_rot_vec_copy, eft_model_effect_spawn */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
+#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/eft002_create.h"
 #include "ef/eft002_follow.h"
 #include "g3d/g3d_scnroot.h" /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
@@ -52,7 +52,7 @@
 #include "g3d/g3d_state.h"
 #include "unsplit/sound.h"
 #include "menu/get_pop_dat_ptr.h" /* get_option_21 (rule 2) */
-#include "fn_8004CAD8.h" /* cpSetRotMatrix (rule 2) */
+#include "userdata_util.h" /* cpSetRotMatrix (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 /* fn_800F9DF4_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */

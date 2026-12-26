@@ -85,7 +85,7 @@
 #include "ef/ef_particlemanager.h"
 #include "ef/ef_emitter.h" /* ef_store_word (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8.h" /* the vector and matrix helpers (rule 2) */
+#include "userdata_util.h" /* the vector and matrix helpers (rule 2) */
 #include "ef/ef_vec3_normalize_to.h" /* ef_vec3_normalize_to (rule 2) */
 #include "ef/ef_emitter_tex_flags.h" /* ef_emitter_get_mtx (rule 2) */
 #include "ef/ef_util.h" /* ef_vec3_from_rotation (rule 2) */

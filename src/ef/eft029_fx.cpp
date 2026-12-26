@@ -33,8 +33,8 @@
 #include "pl.h"
 #include "gx.h"
 #include "unsplit/unknown.h"
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
-#include "fn_8004CAD8.h"
+#include "userdata_util/mtx.h" /* the matrix helpers */
+#include "userdata_util.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "ef/effect.h" /* effect_move / change_paramscale_eff (rule 2) */
 #include "ef/eft_res.h" /* eft_res_slot_get / eft_res_models_spawn / eft_res_model_get (rule 2) */

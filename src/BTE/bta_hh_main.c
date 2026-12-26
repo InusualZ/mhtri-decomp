@@ -7,7 +7,7 @@
  *   .rodata state tables and, with bta_hh_hdl_event and bta_hh_evt_code, of the .data from 0x806135C0. Medium end:
  *   bta_hh_find_cb opens the utility run and its .data 0x806138A0. The .bss control block 0x80739468 (0x230 B) is
  *   bta_hh_cb, read by every bta_hh file but the API.
- * FLAGS. the target is GC/3.0a5.2 + cflags_nw4r code (`-ipa file` inlines the static bta_hh_state_code twice into
+ * FLAGS. the target is GC/3.0a3 + cflags_nw4r code (`-ipa file` inlines the static bta_hh_state_code twice into
  *   bta_hh_sm_execute, as the target shows); the `OS` lib default (Wii/1.3 + cflags_os) scores lower on
  *   every bta_hh unit.
  * NAMES. the BTE source's. GUESS: bta_hh_action, bta_hh_st_idle, bta_hh_st_w4_conn, bta_hh_st_connected, bta_hh_st_tbl

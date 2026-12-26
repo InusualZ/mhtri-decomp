@@ -20,7 +20,7 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "ef.h" /* the canonical nw4r::ef::Effect declaration (RetireEmitterAll, rule 1) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers (rule 2) */
+#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "nw4r/fn_805012C4.h" /* nw4r::ut::List_* (rule 2) */
 #include "ef/ef_draworder.h" /* nw4r::ef::DrawOrder, the unit's own header */
 #include "ef/ef_particlemanager.h" /* ParticleManager (rule 1) */

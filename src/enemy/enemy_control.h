@@ -248,7 +248,7 @@ void em_demo_rot_set(struct _ENEMY_WORK* self, f32 x, f32 y, f32 z);
  * found. */
 u32 em_ground_rec_find(u32 id, void* out);
 /* 0x80146008 - 1 once the demo frame has passed half of `frames`. */
-u32 em_demo_time_ck(u32 frames);
+u32 em_demo_time_ck(s16 frames);
 void em_demo_enable(struct _ENEMY_WORK* self);
 /* 0x80145FE4 - the demo work's current frame. */
 s16 em_demo_frame_get(void);

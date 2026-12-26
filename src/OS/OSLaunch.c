@@ -12,11 +12,13 @@
  *    `OSLaunchTitleDirect`, `OSLaunchTitleWithArgs` (its log text says "OSLaunchTitle()"), `OSLaunchShopChannelHelp`,
  *    `OSLaunchSystemMode`, `NANDGetUsage` (calls `ISFS_GetUsage`); `ESTmdView` is a local record.  The foreign DVD function
  *    `DVDResetDriveSync` is a GUESS (a blocking drive-command wrapper that waits on a flag a callback sets).
- * RESIDUALS. `OSLaunchTitleWithArgs`: the unrolled argv copy loop schedules its index and pointer increments in
- *    another order.  Flip blockers: .data holds 0x118 bytes of strings (0x118..0x31C: the
+ * RESIDUALS. Flip blockers: .data holds 0x118 bytes of strings (0x118..0x31C: the
  *    `__OSLaunchTitlevForSystem`, `OSLaunchManualViewer` and `OSLaunchPDChannel` texts) that no function of the unit or the
  *    DOL references (code the linker dropped), .sdata/.sbss are emitted but unclaimed bytes differ, and .text claims 0x180
  *    more than the object.
+ * SHAPES. `OSLaunchTitleWithArgs` takes `char* const argv[]` (const pointers change the scheduling of the unrolled
+ *    copy loop) with a signed loop index, after revvmp/pokemon-rumble-decomp @ cef1bf3 src/RVL_SDK/os/OSLaunch.c
+ *    `LaunchCommon` (MIT).
  * SHAPES. the argument packer walks `argv` from the end with `while (arg--, --argc >= 0)`, copies the count inside the
  *    `argc != 0` branch, and after the strings aligns `cursor` in place, steps it down to the argv table and once more to
  *    argc (CC0 reconstruction: ACreTeam/cf-decomp ecef279ab1d5, lib/RVL_SDK/src/os/OSLaunch.c `PackArgs`); the buffers the
@@ -348,7 +350,7 @@ void OSLaunchTitleDirect(u64 titleId)
 }
 
 /* 0x804D7A80 (0x44C): checks the title (and optionally its maker and region), stores the boot info and state flags for it and launches it; returns only on failure. */
-void OSLaunchTitleWithArgs(u64 titleId, u32 launchCode, char** argv, BOOL checkTitle)
+void OSLaunchTitleWithArgs(u64 titleId, u32 launchCode, char* const argv[], BOOL checkTitle)
 {
     u32 region;
     ESTmdView* tmdView = NULL;
@@ -361,7 +363,7 @@ void OSLaunchTitleWithArgs(u64 titleId, u32 launchCode, char** argv, BOOL checkT
     u64 bootTitleId __attribute__((aligned(32)));
     BOOL ok;
     s32 argc;
-    u32 i;
+    s32 i;
     s32 result;
 
     if (ESP_InitLib() != 0) {

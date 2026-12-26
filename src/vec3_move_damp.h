@@ -1,4 +1,4 @@
-/* vec3_move_damp.h - leaf header (docs/plan.md 6.5 rule 2) for `vec3_move_damp`, which `fn_8004CAD8.cpp` owns, with the
+/* vec3_move_damp.h - leaf header (docs/plan.md 6.5 rule 2) for `vec3_move_damp`, which `userdata_util.cpp` owns, with the
  * owner's signature. */
 #ifndef MHTRI_VEC3_MOVE_DAMP_H
 #define MHTRI_VEC3_MOVE_DAMP_H

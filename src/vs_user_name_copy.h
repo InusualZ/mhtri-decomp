@@ -1,5 +1,5 @@
 /*
- * `vs_user_name_copy` (0x8004F2FC), defined by `src/fn_8004CAD8.cpp` (leaf header, rule 2): copies the versus user
+ * `vs_user_name_copy` (0x8004F2FC), defined by `src/userdata_util.cpp` (leaf header, rule 2): copies the versus user
  * `index`'s name into a player work.
  */
 #ifndef MHTRI_VS_USER_NAME_COPY_H

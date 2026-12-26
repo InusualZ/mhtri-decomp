@@ -10,7 +10,7 @@
 /* `pl_model_state_set` (0x80267270, `Pl/pl_act_step.cpp`) comes from here, `void` like its definition. */
 #include "Pl/fn_80262940.h"
 #include "hud/Pl_net_send.h" /* the owner's leaf header (rule 2) */
-#include "fn_8004CAD8/item_se_ck.h" /* the owner's leaf header (rule 2) */
+#include "userdata_util/item_se_ck.h" /* the owner's leaf header (rule 2) */
 
 struct _PLW;
 

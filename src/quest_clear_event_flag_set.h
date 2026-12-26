@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `fn_8004CAD8.cpp`'s `quest_clear_event_flag_set`, which `Pl/pl_motion.cpp` calls. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `userdata_util.cpp`'s `quest_clear_event_flag_set`, which `Pl/pl_motion.cpp` calls. */
 #ifndef MHTRI_QUEST_CLEAR_EVENT_FLAG_SET_H
 #define MHTRI_QUEST_CLEAR_EVENT_FLAG_SET_H
 

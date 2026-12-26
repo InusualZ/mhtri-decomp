@@ -1,6 +1,6 @@
 /*
- * The two 2D rectangle records `src/fn_8004CAD8.cpp` fills (`draw_rect_set`, `draw_rect_2d_tex_init`), split out of
- * `fn_8004CAD8.h` so the owner's source can include them without that header's consumer-side declarations.
+ * The two 2D rectangle records `src/userdata_util.cpp` fills (`draw_rect_set`, `draw_rect_2d_tex_init`), split out of
+ * `userdata_util.h` so the owner's source can include them without that header's consumer-side declarations.
  */
 #ifndef MHTRI_DRAW_RECT_H
 #define MHTRI_DRAW_RECT_H

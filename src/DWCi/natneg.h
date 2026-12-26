@@ -101,9 +101,6 @@ extern u8 DWCi_natNegRecvBuffer[0x200];
  * (`callers.py`), claimed in `splits.txt`. */
 extern u8 DWCi_natNegSocketRecvBuffer[0x200];
 
-/* 0x806308E8 (.data, 0x120 B) - the negotiator's string pool: the three server hosts
- * ("natneg1/2/3.gs.nintendowifi.net", 0x1C bytes apart) then its log lines; claimed in `splits.txt`. */
-extern char DWCi_natNegStringPool[][28];
 extern u8 DWCi_natNegSession[];
 
 /* 0x80795828 the ring index, 0x80795848 the negotiator's list of per-server socket records (the

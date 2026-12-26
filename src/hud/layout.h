@@ -14,7 +14,7 @@
  * Rule-2 debt, recorded rather than guessed: the callees below whose map names carry an argument
  * list are declared at global C++ scope with the signature the target's call site shows (rule 9),
  * and the ones with a `fn_`/`lbl_` stem keep C linkage; the owner headers that exist today are
- * `fn_8004CAD8.h` (some of the `fn_8005xxxx` helpers), `font/flfnt.h` (the
+ * `userdata_util.h` (some of the `fn_8005xxxx` helpers), `font/flfnt.h` (the
  * font helpers) and `menu/menu_item.h` (the item table), and each owner's header should
  * carry its own declaration - these are this unit's own view until that pass happens.
  */
@@ -69,7 +69,7 @@ typedef struct _SPR_KEY_COLOR_ {
 extern "C" {
 #endif
 
-/* The `fn_8005xxxx` helpers of the draw-shape band (`src/fn_8004CAD8.cpp` and `src/draw_shape.cpp`
+/* The `fn_8005xxxx` helpers of the draw-shape band (`src/userdata_util.cpp` and `src/draw_shape.cpp`
  * own these addresses; rule 2 debt above).  `tex_uv_copy`/`uv_pair_copy` are the two-halfword copy,
  * the rest are the pipeline steps the `draw_*` family drives. */
 void tex_uv_copy(_mh_tex_uv_* dst, const _mh_tex_uv_* src);  /* 0x800526E4 */

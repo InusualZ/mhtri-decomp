@@ -19,7 +19,7 @@
 
 #include "types.h"
 #include "nw4r/math.h"
-#include "fn_8004CAD8/mtx.h"
+#include "userdata_util/mtx.h"
 #include "mh3_pad.h"
 #include "ef.h"
 #include "pl.h"
@@ -30,7 +30,7 @@
 #include "enemy/fn_8012EC74.h"        /* get_em_chg_scale, get_joint_wmat_em */
 #include "enemy/fn_801251D0.h"        /* get_enemy_data */
 #include "enemy/em_flag_0x8AD_ck.h"
-#include "fn_8004CAD8.h"              /* getKeyData, vec3_scale_in_place, ... */
+#include "userdata_util.h"              /* getKeyData, vec3_scale_in_place, ... */
 #include "ef/eft_res.h"
 #include "ef/effect.h"                /* eft_state_flags_set */
 #include "menu/eft_em_model_fx_spawn.h"

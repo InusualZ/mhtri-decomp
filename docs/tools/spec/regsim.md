@@ -105,7 +105,7 @@ a plan with an edit; `test_apply_order` (`search --apply-order`'s spellings, the
 `tools/tests/units/test_applyorder.py`); the run writes nothing into the repository. Measured by hand: a `--tryvar` run on
 `ef/ef_drawsmoothstripestrategy` scored the rewrite (one row 100 -> 99.89), reverted it and restored the file.
 
-Real rows (2026-11-17): `run fn_8004CAD8 my_set_equip_id_swap --apply-local` writes `u16* part`, the order set/part/i/j
+Real rows (2026-11-17): `run userdata_util my_set_equip_id_swap --apply-local` writes `u16* part`, the order set/part/i/j
 and `for (j = 0, part = set->parts_0x02; j < 2; part++, j++)` (the fix batch 5 wrote by hand), unit 98.7907 -> 98.8102;
 `userdata_hunter_rank_info_get` hoists `hunter_rank_points_get(999)` into a local before its `if`, 98.8102 -> 98.8449;
 `run homebutton/tiHKBManager hkbManagerSetMap` (GC/3.0a5.2): stand-in IDENTICAL, the plan folds r43 into a dead local

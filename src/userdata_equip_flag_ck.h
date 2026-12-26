@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): the per-equipment flag bits `fn_8004CAD8.cpp` defines (user data +0x4B50,
+/* Leaf header (docs/plan.md 6.5 rule 2): the per-equipment flag bits `userdata_util.cpp` defines (user data +0x4B50,
  * one byte per kind and item) and `lobby/lb_screen_step.cpp` calls.  C linkage (the map rows are plain names). */
 #ifndef MHTRI_USERDATA_EQUIP_FLAG_CK_H
 #define MHTRI_USERDATA_EQUIP_FLAG_CK_H

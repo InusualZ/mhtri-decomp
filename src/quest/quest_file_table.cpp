@@ -3,7 +3,7 @@
  * RANGE. no .text; .data 0x8058AF98-0x8058B178 (the three quest list names, `quest_file_table`,
  *   `stage_dcm_file_table`), .sdata 0x807910F8-0x80791100 (the "" name both tables point at).
  * RANGE. Left edge 0x8058AF98: the 0x8058AF44-0x8058AF98 run (the `00/` tpl names and their table) is
- *   read only by `ef/system_core.cpp` and stays outside this unit.  Right edge: `fn_80056F24.cpp`'s
+ *   read only by `ef/system_core.cpp` and stays outside this unit.  Right edge: `screen_filter.cpp`'s
  *   `.data` starts at 0x8058B178.  The `.sdata` word sits between `draw_shape.cpp` and
  *   `draw_shape_arm.cpp`, and its only references are the 50 pointer words of these two tables.  A claim
  *   of this range inside `quest/quest_entry.cpp` makes `dtk dol split` refuse a cyclic link order, so it

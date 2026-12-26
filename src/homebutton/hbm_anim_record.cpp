@@ -33,10 +33,9 @@
  *            handles them): the switch then has retail's compare tree with its extra `blt` (98.77 -> 99.75, 404 -> 408 B).
  * RESIDUALS. HbmAnimPanelBase's table is not this unit's: its key function is slot 0x40, kept at 0x80454970 by another
  *            unit, so the member is declared and never defined here.
- * FLAGS. HbmAnimPanel::create: scoped `opt_loop_invariants off` + `opt_strength_reduction off` (97.98 -> 98.74, size equal).
- * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: create: hoisted `j`, `pPart`,
- *   `numAnims`.
- * SHAPES. HbmAnimPanel::create declares `numAnims` ahead of `pPart` (all 120 orders measured; the remaining rows are register colouring).
+ * SHAPES. HbmAnimPanel::create is cf-decomp's tiSignWindow create (ACreTeam/cf-decomp @ ecef279ab1d5,
+ *   src/lib/keyboard/tiSignWindow.cpp): the key table is `extern const` with run-time initialised words and is read
+ *   through a reference, so its count and group loads are hoisted out of the animation loop with no pragma or local.
  */
 
 #include "types.h"
@@ -181,7 +180,7 @@ const char* hbmAnimPanelCloseGroup = "P_SGNkey_close";
 #define HBM_ANIM_PANEL_SIGN_KEY(name) {2, name, 7, hbmAnimPanelKeyGroup, HBM_ANIM_PANEL_KEY_ANIMS}
 
 /* The key-top pane, the keys' frame, the sign keys and the buttons (.data 0x80650C90). */
-HbmKbChildKeyDef hbmAnimPanelKeyDefs[25] = {
+extern const HbmKbChildKeyDef hbmAnimPanelKeyDefs[25] = {
     {0, "N_SGNkeytop_all", 3, NULL, {&hbmAnimPanelAnimDefs[0], &hbmAnimPanelAnimDefs[1], &hbmAnimPanelAnimDefs[2]}},
     {1, "N_SGNkeyall", 3, NULL, {&hbmAnimPanelAnimDefs[0], &hbmAnimPanelAnimDefs[7], &hbmAnimPanelAnimDefs[8]}},
     HBM_ANIM_PANEL_SIGN_KEY("P_SGNkey_12"),
@@ -341,18 +340,10 @@ extern "C" void* fn_80557310(void* self, int flag) {
 /* 0x80557350 (0x40): Destroys the pane handler. */
 HbmAnimPanelPaneHandler::~HbmAnimPanelPaneHandler() {}
 
-#pragma push
-#pragma opt_loop_invariants off
-#pragma opt_strength_reduction off
+/* Source: ACreTeam/cf-decomp @ ecef279ab1d5 src/lib/keyboard/tiSignWindow.cpp (LayoutByNW4R::create). */
 /* 0x80557390 (0x35C): Creates the pane handler and the pane manager, hides the root, and creates one part per key with
  * its animations. */
 void HbmAnimPanel::create(MEMAllocator* allocator) {
-    const char* group;
-    u16 j;
-    u16 i;
-    u32 numAnims;
-    HbmAnimPart* pPart;
-
     HbmAnimPanelBase::create(allocator);
     HbmAnimPanelPaneHandler* pHandler =
         new (MEMAllocFromAllocator(allocator, sizeof(HbmAnimPanelPaneHandler))) HbmAnimPanelPaneHandler(this);
@@ -360,40 +351,36 @@ void HbmAnimPanel::create(MEMAllocator* allocator) {
     HbmPaneManager::create(allocator, pHandler);
     mpRoot->setVisible(0);
     mpRoot->setEnable(1);
-    for (i = 0; i < 25; i++) {
-        const HbmKbChildKeyDef* def = &hbmAnimPanelKeyDefs[i];
-        pPart = NULL;
-        switch (def->type) {
+    for (u16 i = 0; i < 25; i++) {
+        const HbmKbChildKeyDef& def = hbmAnimPanelKeyDefs[i];
+        HbmAnimPart* pPart = NULL;
+        switch (def.type) {
         case 2:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmAnimPartA)))
-                HbmAnimPartA(findTextBox(def->name), this);
+                HbmAnimPartA(findTextBox(def.name), this);
             break;
         case 1:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmAnimPartC)))
-                HbmAnimPartC(findTextBox(def->name), this);
+                HbmAnimPartC(findTextBox(def.name), this);
             break;
         case 0:
             pPart = new (MEMAllocFromAllocator(allocator, sizeof(HbmAnimPartB)))
-                HbmAnimPartB(findTextBox(def->name), this);
+                HbmAnimPartB(findTextBox(def.name), this);
             break;
         }
         nw4r::ut::List_Append(&mComponents, pPart);
-        group = def->group;
-        j = 0;
-        numAnims = def->numAnims;
-        for (; j < numAnims; j++) {
-            const void* res = mpResAccessor->GetResource(0, def->anims[j]->name, NULL);
+        for (u16 j = 0; j < def.numAnims; j++) {
+            const void* res = mpResAccessor->GetResource(0, def.anims[j]->name, NULL);
             nw4r::lyt::AnimTransform* anim = getLayout()->CreateAnimTransform(res, mpResAccessor);
-            if (group != NULL) {
-                pPart->addGroupAnim(allocator, def->anims[j]->kind, anim, group, 0, 1);
+            if (def.group != NULL) {
+                pPart->addGroupAnim(allocator, def.anims[j]->kind, anim, def.group, 0, 1);
             } else {
-                pPart->addAnim(allocator, def->anims[j]->kind, anim, 0, 1);
+                pPart->addAnim(allocator, def.anims[j]->kind, anim, 0, 1);
             }
         }
     }
     init();
 }
-#pragma pop
 
 /* 0x80557744 (0x1CC): Resets the page, the key-top pane and the page buttons, restores the default sign texts, labels
  * the keys and lays the panes out. */

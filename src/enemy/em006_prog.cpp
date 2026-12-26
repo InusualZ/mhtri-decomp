@@ -34,7 +34,7 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h"
+#include "userdata_util/mtx.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/enemy_control.h"
 #include "enemy/fn_801251D0.h"
@@ -44,7 +44,7 @@
 #include "enemy/fn_80147CE0.h"
 #include "MSL/new.h" /* the placement `operator new` */
 #include "enemy/fn_8011D448.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "unsplit/enemy.h"
 #include "ef/eft009.h"
 #include "ef/fn_80105314.h"

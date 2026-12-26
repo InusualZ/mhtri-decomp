@@ -70,7 +70,7 @@ s32 account_file_create_init(void);
 s32 account_file_create(void);
 s32 account_file_read_init(void);
 s32 account_file_read(void);
-/* The save steps `strap_task` (`fn_80059550.cpp`) runs at boot: each `_init` arms a step and the step function returns
+/* The save steps `strap_task` (`strap_task.cpp`) runs at boot: each `_init` arms a step and the step function returns
  * 1 when it finished, -1/-2 on an error whose code `save_error_get` reports. */
 s32 save_space_check_init(void);
 s32 save_space_check_step(void);

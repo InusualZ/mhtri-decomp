@@ -26,12 +26,12 @@
  *    reuses case 99's leave block. The source repeats these tails (rule 8).
  *  - quest_scene_end: case 2 branches backward to the actor update in case 1 after the fade check.
  *    Repeating the update measures 99.23% (1632 B vs 1620 B); a shared update after the switch measures 98.70%.
- *  - field_scene_main: the post-exit block sits after the switch in retail; the source keeps it in case 0 (ours is 408 B
- *    against 404 B; the `exit_point` if/else form places retail's `li`).
  *  - data: the class-7 step/row tables, the stage tables and the `.sdata` stage records are `extern` map symbols the
  *    object does not emit (dtk's split of the TU's `.data` carries relocations into another unit inside some tables),
  *    so `.data`/`.sdata` are not matched; `.sbss` lacks `quest_stage_release_none` (only the `.sdata` records use it).
  *    The two jump tables are compiler-local (`@NNNN`) against the map's `jumptable_805CBFC0`/`jumptable_805CC278`.
+ * SHAPES. `quest_scene_boot` and `field_scene_main` write `default: return;` as the first arm of the state switch: written
+ *   last it costs a `b` to the epilogue (95.73 -> 96.82, 98.86 -> 100).
  * SHAPES. net_error_dialog_draw centres the dialog with `span = screen.x - width; centre = span; centre *= 0.5f;` (an inline `0.5f * (..)`, `(..) * 0.5f` or one local puts the constant first or the product in f1).
  * SHAPES. Callees whose owner header types a parameter or return differently from the retail call are called through a
  *   `_c1` cast view.  The exit points are a `VEC3(x, y, z)`-constructed `nw4r::math::VEC3`, so MWCC's `__sinit` builds them
@@ -49,7 +49,7 @@
 #include "Pl/Pl_master_ck.h"
 #include "Pl/fn_802693C4.h"
 #include "Pl/pl_motion.h"
-#include "fn_8004CAD8.h" /* rotVecY (rule 2) */
+#include "userdata_util.h" /* rotVecY (rule 2) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
 #include "ef/eft004.h" /* eft004_set_pl2 (rule 2) */
 #include "Pl/fn_80288CEC.h" /* `PlBox` and `_PL_ROOT`, shared with `Pl/pl_hit_sphere.cpp` and `Pl/pl_coll.cpp` (rule 1) */
@@ -58,7 +58,7 @@
 #include "ef/eft029_fx.h" /* eft029_set_scale (rule 2) */
 #include "ef/fn_800CDB2C.h"
 #include "enemy/em_pop.h" /* quest_flag_8_ck, quest_flag_80_ck (the owner's header, rule 2) */
-#include "fn_80047398.h" /* `arena_userdata_apply` (rule 2) */
+#include "face_tex.h" /* `arena_userdata_apply` (rule 2) */
 #include "quest/arenatask.h" /* `arena_user_data_buf` (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "Network/network_pat_control.h" /* the owner's header (rule 2) */
@@ -95,7 +95,7 @@
 #include "menu/movie.h"
 #include "menu/get_pop_dat_ptr.h"
 #include "mh3_pad/Psw.h"
-#include "fn_80047398.h"
+#include "face_tex.h"
 #include "ai/ainpc_init.h"
 #include "enemy/fn_8013F764.h"
 #include "draw_shape_state_clear.h"
@@ -169,7 +169,7 @@
 #include "stage_map_set.h"
 #include "lobby/lb_quest_screen.h"
 #include "Pl/pl_act_step.h"
-#include "fn_80056F24.h"
+#include "screen_filter.h"
 #include "lobby/lb_sub0a_send.h"
 #include "main.h" /* get_ScreenSize (rule 2) */
 #include "font/flfnt.h"
@@ -1822,6 +1822,8 @@ void quest_game_task(TaskSlot* task) {
  * plays the opening movie for the first quests, then checks the link and moves on to the load mode. */
 void quest_scene_boot(_PL_ROOT* root) {
     switch (root->seq_0x01) {
+    default:
+        return;
     case 0:
         if (isServerSelectState() == 0) {
             break;
@@ -1890,8 +1892,6 @@ void quest_scene_boot(_PL_ROOT* root) {
         break;
     case 5:
         break;
-    default:
-        return;
     }
     if (getLinkStatus() == 1) {
         root->end_kind_0xFA = 8;
@@ -2884,6 +2884,8 @@ void field_scene_main(_PL_ROOT* root) {
         em_set_frame_step((Q_MoveWork*)root);
     }
     switch (root->seq_0x01) {
+    default:
+        return;
     case 0:
         if (root->timer_0x04 > 0) {
             root->timer_0x04--;
@@ -2912,8 +2914,6 @@ void field_scene_main(_PL_ROOT* root) {
             fade_set(0, 2);
         }
         scene_area_change_step(1);
-        return;
-    default:
         return;
     }
     bgm_stop_all();

@@ -49,7 +49,7 @@
 #include "g3d/g3d_anmscn.h" /* the g3d_anmscn.cpp declarations (rule 2) */
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMatTevColor (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* the matrix helpers */
+#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/effect_types.h"
 #include "ef/eft_res.h" /* eft_pro_slot_assign (rule 2) */
 #include "ef/ef_effect.h" /* ef_system_memory_manager (rule 2) */

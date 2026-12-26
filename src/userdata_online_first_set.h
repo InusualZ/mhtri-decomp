@@ -1,4 +1,4 @@
-/* userdata_online_first_set.h - leaf header (docs/plan.md 6.5 rule 2): `fn_8004CAD8.cpp`'s
+/* userdata_online_first_set.h - leaf header (docs/plan.md 6.5 rule 2): `userdata_util.cpp`'s
  *   `userdata_online_first_set` (0x8004DDA4), for `lobby/fn_802FA9A0.cpp`.  C linkage.  GUESS name (registry). */
 #ifndef MHTRI_USERDATA_ONLINE_FIRST_SET_H
 #define MHTRI_USERDATA_ONLINE_FIRST_SET_H

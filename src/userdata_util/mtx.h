@@ -1,6 +1,6 @@
 /*
- * The two `src/fn_8004CAD8.cpp` symbols that other bands reach without needing that unit's whole
- * header: 0x8005050C (`MTX34::MTX34()`) and 0x8004CAD8 (`set_slot_none`).  `fn_8004CAD8.h`
+ * The two `src/userdata_util.cpp` symbols that other bands reach without needing that unit's whole
+ * header: 0x8005050C (`MTX34::MTX34()`) and 0x8004CAD8 (`set_slot_none`).  `userdata_util.h`
  * includes this file; it is split out because its own declaration set (`res_tex_ctor`,
  * `vec3_normalize_into`, `mtx34_identity`, ...) still disagrees with several consumers' local copies, so
  * pulling the whole header into the `ef`/`g3d`/`Pl` bands fails to compile (measured: 30 TUs,
@@ -8,8 +8,8 @@
  *
  * docs/plan.md 6.5 rule 2: the declaration lives in the owner's header, once.
  */
-#ifndef MHTRI_FN_8004CAD8_MTX_H
-#define MHTRI_FN_8004CAD8_MTX_H
+#ifndef MHTRI_USERDATA_UTIL_MTX_H
+#define MHTRI_USERDATA_UTIL_MTX_H
 
 #include "types.h"
 
@@ -54,4 +54,4 @@ s32 set_slot_none(void *rec, u32 kind);
 
 #undef MHTRI_MTX34
 
-#endif /* MHTRI_FN_8004CAD8_MTX_H */
+#endif /* MHTRI_USERDATA_UTIL_MTX_H */

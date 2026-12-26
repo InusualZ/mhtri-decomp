@@ -6,7 +6,7 @@
  *   run; every function builds a GKI message and posts it through bta_sys_sendmsg. BTA_DmSendHciReset (event 0x10C)
  *   is the last poster before bta_dm_sm_execute. The .sdata2 holds the two tBTA_SYS_REG records only
  *   BTA_EnableBluetooth reads (bta_dm_sm_execute / bta_dm_search_sm_execute with no disable function).
- * FLAGS. GC/3.0a5.2 + `cflags_nw4r`; BTE/bta_dm_act.c's header has the compiler evidence.
+ * FLAGS. GC/3.0a3 + `cflags_nw4r`; BTE/bta_dm_act.c's header has the compiler evidence.
  * NAMES. Broadcom's bta_dm_api.c names. GUESS BTA_DisableBluetooth (0x8047D718) is marked in BTE/gki_time.c's header,
  *   where it was named. GUESS bta_dm_reg / bta_dm_search_reg for the .sdata2 records (.sdata2 0x8079D0A0 /
  *   0x8079D0A8).

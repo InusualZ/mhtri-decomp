@@ -116,19 +116,13 @@
  *   4<-2, 2<-0); substitute bytes 0..5 through the 16-entry nibble table (`hi<<4 | lo`, `.rodata` 0x80574E00);
  *   rotate 10 bits left inside 53 bits; xor 0xB3B3B3B3B3B3.  Derived by emulating the target's 161 instructions
  *   over random inputs and matching a model (0 mismatches over 2000 inputs; the source transcribed likewise).
- *   Load-bearing shapes: the cycle is moves through ONE temporary and its START is load-bearing (start at byte
- *   2 is best, the other five starts and a copy-based ascending permutation measure lower); per-byte replace is
- *   `(v & ~(0xFFULL << s)) | (u8)sub << s` with the nibbles indexed from a `u32` byte (`(u32)(v >> s) & 0xFF`),
- *   which is what makes MWCC insert with `rlwimi` and index with `rlwinm` as retail does; a `u8` sub value
- *   widened through `u64` costs a `srawi`.  The one-bit rotate is `(v | (v & 1) << 53) >> 1` (retail ORs
- *   `rlwinm r0,lo,21,10,10` into the high word before the `srwi`), and the closing rotate masks its low part
- *   (`(v >> 43) & 0x3FF`, retail's `rlwinm r3,hi,21,22,31`) with the xor applied unmasked.
- *
+ *   Shapes (measured): the byte accessors are static inlines over a `u64` after
+ *   github.com/ACreTeam/cf-decomp @ ecef279ab1d5 `lib/RevoEX/src/nwc24/NWC24UserId.c` (CC0: `getbyte`/`setbyte`,
+ *   here `NWC24GetByte`/`NWC24SetByte`), the byte get truncates instead of masking, the cycle is six moves from a
+ *   copy, the substitution is a `u32` loop through a `u8` local, and the function is under `optimization_level 3`
+ *   (54.7 at -O4 against 56.2, both 644 B).
  * RESIDUALS.
- *   - `getUnScrambleId`: 0x290 B against 0x284 (ours also saves r28); the byte-cycle mask chains are
- *     scheduled differently, and the closing rotate keeps an `and` with the 53-bit mask (`and r3,r5,r7`,
- *     `and r6,r3,r8`) where retail folds it into `rlwinm r5,hi,10,11,21`; six final-mask spellings, six
- *     cycle starts and a copy-based permutation were measured.
+ *   - `getUnScrambleId`: retail's size (0x284); the registers and the order of the mask-and-insert chains differ.
  *   - the relocations name the `.bss` anchor where the map names `sNwc24RtcWork` (0xE0 B over the
  *     reserve, the mutex and the buffers); the addresses are identical (map request filed).
  */
@@ -245,40 +239,51 @@ static const u8 sNwc24UserIdSbox[16] = {
 
 #define NWC24_ID_MASK 0x1FFFFFFFFFFFFFULL
 
-#define NWC24_BYTE(v, n) ((u32)((v) >> (8 * (n))) & 0xFF)
-#define NWC24_PUT_BYTE(v, n, b) ((v) = ((v) & ~(0xFFULL << (8 * (n)))) | ((u64)(u8)(b) << (8 * (n))))
+/* Byte `index` of `value`. */
+static inline u8 NWC24GetByte(u64 value, u8 index)
+{
+    return value >> (index * 8);
+}
 
-/* Replaces byte `n` of `v` with its substitution: each nibble goes through the table. */
-#define NWC24_SUB_BYTE(v, n)                                                              \
-    do {                                                                                  \
-        u32 in_ = NWC24_BYTE(v, n);                                                       \
-        NWC24_PUT_BYTE(v, n, (sNwc24UserIdSbox[in_ >> 4] << 4) | sNwc24UserIdSbox[in_ & 0xF]); \
-    } while (0)
+/* `value` with byte `index` replaced by `set`. */
+static inline u64 NWC24SetByte(u64 value, u32 index, u8 set)
+{
+    return (value & ~(0xFFULL << ((u64)8 * index))) | ((u64)set << ((u64)8 * index));
+}
 
+#pragma push
+#pragma optimization_level 3
 /* 0x8051E100 (0x284): undo the friend-code scramble of a 53-bit user id - mask, xor, rotate one bit
  * right, move six bytes round a cycle, substitute them, then rotate ten bits back and xor again. */
 u64 getUnScrambleId(u64 id)
 {
-    u64 v = ((id & NWC24_ID_MASK) ^ 0x5E5E5E5E5E5EULL) & NWC24_ID_MASK;
-    u32 first;
+    u64 v = id;
+    u64 source;
+    u32 i;
 
-    v = (v | ((v & 1) << 53)) >> 1;
-    first = NWC24_BYTE(v, 2);
-    NWC24_PUT_BYTE(v, 2, NWC24_BYTE(v, 0));
-    NWC24_PUT_BYTE(v, 0, NWC24_BYTE(v, 1));
-    NWC24_PUT_BYTE(v, 1, NWC24_BYTE(v, 5));
-    NWC24_PUT_BYTE(v, 5, NWC24_BYTE(v, 3));
-    NWC24_PUT_BYTE(v, 3, NWC24_BYTE(v, 4));
-    NWC24_PUT_BYTE(v, 4, first);
-    NWC24_SUB_BYTE(v, 0);
-    NWC24_SUB_BYTE(v, 1);
-    NWC24_SUB_BYTE(v, 2);
-    NWC24_SUB_BYTE(v, 3);
-    NWC24_SUB_BYTE(v, 4);
-    NWC24_SUB_BYTE(v, 5);
-    v = ((v << 10) | ((v >> 43) & 0x3FF)) & NWC24_ID_MASK;
-    return v ^ 0xB3B3B3B3B3B3ULL;
+    v &= NWC24_ID_MASK;
+    v ^= 0x5E5E5E5E5E5EULL;
+    v &= NWC24_ID_MASK;
+    v = ((v & 1) << 52) | (v >> 1);
+    source = v;
+    v = NWC24SetByte(v, 0, NWC24GetByte(source, 1));
+    v = NWC24SetByte(v, 1, NWC24GetByte(source, 5));
+    v = NWC24SetByte(v, 2, NWC24GetByte(source, 0));
+    v = NWC24SetByte(v, 3, NWC24GetByte(source, 4));
+    v = NWC24SetByte(v, 4, NWC24GetByte(source, 2));
+    v = NWC24SetByte(v, 5, NWC24GetByte(source, 3));
+
+    for (i = 0; i < 6; ++i) {
+        u8 b = NWC24GetByte(v, i);
+
+        v = NWC24SetByte(v, i, (sNwc24UserIdSbox[b >> 4] << 4) | sNwc24UserIdSbox[b & 0xF]);
+    }
+
+    v = ((v >> 43) & 0x3FF) | ((v & 0x7FFFFFFFFFFULL) << 10);
+    v ^= 0xB3B3B3B3B3B3ULL;
+    return v;
 }
+#pragma pop
 
 /* Initialises the RTC request mutex and buffers once. */
 static inline void NWC24iInitRtcWork(void)

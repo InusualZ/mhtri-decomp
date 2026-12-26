@@ -98,7 +98,7 @@
 #include "g3d/g3d_pointer_assert.h" /* G3D_POINTER_ASSERT (rule 1) */
 #include "g3d/fn_8005AA28.h" /* res_node_is_valid (rule 2) */
 #include "nw4r/g3d/res_common.h" /* ResHandle (rule 1) */
-#include "fn_8004CAD8.h"   /* mtx34_const_ptr's owner header (docs/plan.md 6.5, rule 2) */
+#include "userdata_util.h"   /* mtx34_const_ptr's owner header (docs/plan.md 6.5, rule 2) */
 #include "MTX/PSMTXQuat.h"      /* PSMTXQuat, owner MTX/mtx.c (leaf header, rule 2) */
 #include "MTX/QUATMtx.h"      /* QUATMtx, QUATSlerp, owner NAND/nand.c (leaf header, rule 2) */
 #include "nw4r/fn_805012C4.h"   /* nw4r::math::MTX33Identity, MTX34Zero (rule 2) */

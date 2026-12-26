@@ -24,7 +24,7 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "mh3_pad.h"
-#include "fn_8004CAD8.h"
+#include "userdata_util.h"
 #include "pl.h"
 #include "ef.h"
 #include "ef/effect.h"

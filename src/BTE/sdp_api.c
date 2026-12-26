@@ -5,7 +5,7 @@
  * RANGE. .text 0x8049F44C-0x804A02B4 (9 functions, 0xE68 B); .data 0x80617E00-0x80617E50. The .text holds the BTE
  *   sdp_api.c functions SDP_InitDiscoveryDb..SDP_SetTraceLevel; sdp_db.c's sdp_db_service_search follows. The .data
  *   (SDP_InitDiscoveryDb's error format) starts after a 4-byte pad beyond 4-byte alignment (0x80617DFC -> 0x80617E00).
- * FLAGS. GC/3.0a5.2 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`), per object in configure.py;
+ * FLAGS. GC/3.0a3 with `cflags_nw4r` (`cflags_os` + `-fp_contract off` + `-ipa file`), per object in configure.py;
  *   the evidence is in BTE/sdp_utils.c's header. The function starts of this band are packed to 4 bytes.
  * NAMES. the map's, which are the BTE source's.
  * RESIDUALS. string relocations name the compiler's local pool where the map has lbl_80617E00.

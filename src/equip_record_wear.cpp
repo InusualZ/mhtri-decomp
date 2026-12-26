@@ -7,28 +7,13 @@
  * to 0xFFFF); `userdata_equip_box_add_new` allocates the pool record whose index this function stores, and
  * `Gunner_opt_ok_ck` (Pl band, 0x8027F0C4) gates the kind-0xB (bowgun) case.
  *
- * Naming / module - which evidence class decided it
- *   Class 1 fails: the range's `.data` run is the switch jump table `jumptable_80581544` only (no bare
- *     source-file name; the function calls no OSPanic/Panic, so no assert string exists).
- *   Class 2 fails: `tools/symbols/dumpmap.py lookup 0x8004C9A0` answers `zz_004c9a0_` (a placeholder).
- *   Class 3/4 decide it: nothing supports a descriptive name, so the map's `equip_record_wear` stem is kept,
- *     and the unit is registered in the game-root `main` lib at `src/` - the link band whose
- *     neighbours are `main.cpp`, `sys_mem.cpp`, `fn_80040598.cpp`, `mh3_pad.cpp`, `fn_80047398.cpp`
- *     and `nw_resource.cpp`.  Its physical neighbours `set_slot_none` (0x8004CAD8) and `get_userdata`
- *     (0x8004D120) are plainly one subsystem (the user-data pool) and belong in the same module.
+ * NAMES. The file name `equip_record_wear` comes from the code (the one function it holds).  No `__FILE__` string (the
+ *   range's `.data` run is the switch jump table `jumptable_80581544` only; the function calls no OSPanic/Panic) and
+ *   the runtime dump answers `zz_004c9a0_` (a placeholder).  Registered in the game-root `main` lib at `src/`.
  *
- * Residual (measured 97.88 %, target 312 B vs ours 308 B, the one instruction):
- *   the pool index is `u32` with an explicit `(u16)` narrowing, which is what makes MWCC emit retail's
- *   `clrlwi r0,r4,16` (the same idiom `enemy/em010_prog.cpp` and `ef/fn_800FD864.cpp` record).  The
- *   remaining difference is one prologue instruction: retail materialises the element address
- *   (`add r6,r3,r0; addi r7,r6,0xE00; lbz r0,0(r7)`) while this compiler fuses it into `lbzu r0,0xE00(r7)`.
- *   That is a compiler-build artefact, not a source difference: the target object's `.comment` version
- *   byte is 0x0E and the configured Wii/1.3 `mwcceppc` writes 0x0F (the same 0x0E/0x0F gap
- *   `src/fn_80040598.cpp` records).  Every other instruction is byte-identical.
- *
- * Naming note: the symbol map has only fn_XXXXXXXX for this range (checked with
- * `tools/symbols/dumpmap.py lookup 0x8004C9A0` -> zz_004c9a0_, and the range's .data run is only the
- * switch jump table, so there is no `__FILE__` string to name the original TU either).
+ * FLAGS. `#pragma peephole off` (retail keeps the element address `addi r7,r6,0xE00; lbz r0,0(r7)` unfused, where the
+ *   pass makes it `lbzu`; playbook 39).  The pool index is a `u16` parameter: the narrowing (`clrlwi r0,r4,16`) goes to
+ *   the pool lookup only and the stores keep the raw register.
  */
 #include "pl.h"
 
@@ -52,9 +37,10 @@ int Gunner_opt_ok_ck(_EQUIP* equip);
 /* Selects `index` into the slot the record's kind belongs to.  Returns 0 when the kind selects
  * nothing (0 or > 15), 1 otherwise; `*out` reports the transition the caller reacts to (1 = a kind-0xB
  * record left the gunner slot, 2 = a kind-0xB record entered it). */
-extern "C" int equip_record_wear(UserData* self, u32 index, u8* out) {
+#pragma peephole off
+extern "C" int equip_record_wear(UserData* self, u16 index, u8* out) {
     *out = 0;
-    _EQUIP* equip = &self->equip[(u16)index];
+    _EQUIP* equip = &self->equip[index];
 
     switch (equip->kind) {
     case 0:

@@ -28,7 +28,7 @@
 #include "g3d/g3d_anmchr.h"      /* math_reciprocal, ResAnmChr, res_anm_chr_ofs_to_dic (rule 2) */
 #include "g3d/g3d_rescommon.h"   /* nw4r::g3d::ResDic (rule 2) */
 #include "g3d/g3d_anmobj.h"      /* f32_select_nonneg (rule 2) */
-#include "fn_8004CAD8.h"         /* anim_tick_angle, mtx34_identity, sqrt_f32 (rule 2) */
+#include "userdata_util.h"         /* anim_tick_angle, mtx34_identity, sqrt_f32 (rule 2) */
 #include "mh3_pad.h"             /* VEC3::operator=, VEC3(x, y, z), VEC3::VEC3() (rule 2) */
 #include "MSL_C/alloc.h"         /* __fpclassifyf, owner MSL_C/alloc.cpp (rule 2) */
 #include "nw4r/math_types.h"      /* MTX34RotXYZFIdx, MTX34Scale, MTX33Identity, ... (rule 2) */

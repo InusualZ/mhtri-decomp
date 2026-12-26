@@ -112,7 +112,7 @@
  *    reach retail: `em_delay_act_set` (retail's `li r0,0` + `mulli` index; a one-slot `for`
  *    loop recovers it but not the `add` base; `optimization_level 4` does not change it),
  *    `em_break_part_active_ck` (retail adds the 0x488 base before the loop; a sub-struct pointer local is worse);
- *  - `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get`, `em_key_curve_eval`, `em_max_hp_set`,
+ *  - `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get`, `em_key_curve_eval`,
  *    `em_stamina_add_capped`: one `fmuls` whose operands retail orders with the callee-saved (or
  *    long-lived) register second where ours puts it first; swapping the source operands, a named `f32` copy,
  *    `opt_common_subs off`, `optimization_level 4` and `scheduling off` all leave the object unchanged;
@@ -122,13 +122,14 @@
  *    narrows it first (`clrlwi`) where retail compares r31 (`(u32)`/`(s32)` casts and a `u32` parameter with
  *    `peephole on` measure equal or lower); `em_approach_start` takes `u16 flags` in every declaration and stores it raw;
  *  - `em_hate_update`: retail loads the four default bands through one base in index
- *    order (a `const` pointer or the statement order is worse);
+ *    order (a `const` pointer or the statement order is worse; `bonus` is set before `lost`);
  *  - `em_nearest_area_get`: retail loads `set->count` first, into a temporary, and sign-extends it later; `em_team_area_alert_set`:
  *    a load or `li` hoisted to a different point (`em_team_area_alert_set`: retail forms both
  *    `clrlwi` copies after the loop-entry test; the `(u8)` casts at the comparisons, the narrow locals, `u8`
  *    parameters in the declarations, and the conversions inside the loop body measure 81-91);
  *  - `em_area_vacant_wait_ck`: `entry` has exactly K = 29 neighbours in the colouring graph, so it stalls and is
- *    coloured before the loop's temporaries (r3 where retail has r5); `em_patrol_step`,
+ *    coloured before the loop's temporaries (r3 where retail has r5; an inner four-record loop, the pointer set
+ *    before the `for` and a body-end `entry += 4` measure the same or lower); `em_patrol_step`,
  *    `em_part_slot_get`: register allocation `regsim search` finds no order for (`em_patrol_step`: `best` stalls).
  *   flipcheck: `.bss`/`.ctors`/`.data`/`.rodata`/`.sdata` claimed, not emitted; `.sdata2`/`.text`/extab/extabindex
  *   differ from the target (the rows above, and `.sdata2` pooled per literal rather than at the map's addresses).
@@ -240,7 +241,7 @@
 #define vec3_dist_sq vec3_dist_sq_hidden_vec_h
 #define vec3_distance vec3_distance_hidden_vec_h
 #define calcVecDistXZ calcVecDistXZ_hidden_vec_h
-#include "fn_8004CAD8.h" /* calcDistanceSqXZ (rule 2) */
+#include "userdata_util.h" /* calcDistanceSqXZ (rule 2) */
 #undef calcVecDistXZ
 #undef vec3_distance
 #undef vec3_dist_sq
@@ -249,7 +250,7 @@
 #include "Pl/fn_8028F66C.h" /* LandData / PlBox (rule 1) */
 #undef Pl_area_flag_get
 #include "Pl/pl_hit_sphere.h" /* PlSegment / PlSegmentBox / pl_segment_box_set (rule 2) */
-#include "fn_8004CAD8/mtx.h" /* MTX34::MTX34() (rule 2) */
+#include "userdata_util/mtx.h" /* MTX34::MTX34() (rule 2) */
 #include "enemy/enemy_control.h" /* emc_work / SenkoRec (rule 2) */
 #include "enemy/ENEMY_MINI_WORK.h" /* _ENEMY_MINI_WORK (rule 1) */
 #include "quest/quest_types.h" /* QuestSpawnRec (rule 1) */
@@ -3884,8 +3885,8 @@ extern "C" void em_hate_update(_ENEMY_WORK* self)
     out = -2;
     g3 = em_hate_bands_default.band[3];
     f32 d;
-    lost = -5;
     bonus = 100;
+    lost = -5;
     g2 = em_hate_bands_default.band[2];
 
     if (self->field_0x95C == 3) {
@@ -7565,6 +7566,12 @@ extern "C" void em_status_bit_tick(_ENEMY_WORK* self)
     }
 }
 
+/* `hp` scaled by `rate` (a helper, so the multiply takes the converted value as its first operand). */
+static inline f32 em_hp_scaled(f32 hp, f32 rate)
+{
+    return hp * rate;
+}
+
 /* 0x80131FA0 (0xC4): sets the maximum health to `hp` times the rank's scale (0.55 of it under the two quest
  * flags). */
 extern "C" void em_max_hp_set(_ENEMY_WORK* self, s32 hp)
@@ -7573,7 +7580,7 @@ extern "C" void em_max_hp_set(_ENEMY_WORK* self, s32 hp)
 
     self->field_0x7A4 = (s32)(hp * scale);
     if (quest_flag_100000_ck(NULL) == 1 || quest_flag_10_ck(NULL) == 1) {
-        self->field_0x7A4 = (s32)((s32)self->field_0x7A4 * 0.55f);
+        self->field_0x7A4 = (s32)em_hp_scaled((s32)self->field_0x7A4, 0.55f);
     }
 }
 
