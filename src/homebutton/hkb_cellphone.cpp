@@ -47,10 +47,9 @@
  *   drawComponents, calcComponents, init; the override declaration order does not move them.
  * RESIDUALS. .data 0x8064E748..0x8064E760 and .sdata2 0x8079D625..0x8079D628 are zero alignment fill the claim
  *   covers and this object does not emit (24 B and 3 B).
- * RESIDUALS. HkbCellphoneInput::onPaneEvent (0x8053E968): the register allocator swaps name/backward (r27/r28 vs ours
- *   r28/r30) and the counter/base pairs of the inlined findKey loops; no declaration-order or helper-signature
- *   variant moved it (also measured: `backward` read at its two uses -24 B, declared after `findAction` -12 B, `bool`/`s32`
- *   -12/0, `name` ahead of the `locked` test -16 B, a const or absent `event` local 0).
+ * RESIDUALS. HkbCellphoneInput::onPaneEvent (0x8053E968): declaring the numeric key table first
+ *   restores the name and backward registers. Separate mode table pointers keep the numeric loop's
+ *   table intact. Seven words still differ in the inlined findKey loops.
  * SHAPES. Separate key and tag counters and button locals, with an indexed key group reload, match retail's
  *   allocation through the key loop and the tag counter updates.
  * RESIDUALS. HkbCellphoneKeypad::create (0x8053F7BC): six register operands differ because the tag group snapshot
@@ -235,6 +234,7 @@ void HkbCellphoneInput::drawComponents() {}
 /* 0x8053E968 (0x808): Handles a pane press: runs an action button, cycles the pressed key's characters (or types
  * the numeric key's digit) and commits the pending character when its key is released. */
 void HkbCellphoneInput::onPaneEvent(u32 kind, const char* arg) {
+    const HkbCellphoneKey* keys;
     HkbPaneEvent* event = (HkbPaneEvent*)arg;
     if (locked) {
         return;
@@ -283,7 +283,8 @@ void HkbCellphoneInput::onPaneEvent(u32 kind, const char* arg) {
                 } else if (modes->modes[keyMode]->case_mode == 1 && !caps) {
                     keyMode = 1;
                 }
-                pending_key = findKey(name, modes->modes[keyMode]->keys);
+                const HkbCellphoneKey* modeKeys = modes->modes[keyMode]->keys;
+                pending_key = findKey(name, modeKeys);
                 if (backward) {
                     char_index = 15;
                     while (pending_key->chars[char_index] == 0) {
@@ -334,7 +335,7 @@ void HkbCellphoneInput::onPaneEvent(u32 kind, const char* arg) {
                 }
             }
         } else {
-            const HkbCellphoneKey* keys = hkb_cellphone_mode_numeric.keys;
+            keys = hkb_cellphone_mode_numeric.keys;
             u16 i;
             for (i = 0; i < 12; i++) {
                 if (hbmNameMatches(keys[i].name, name)) {
@@ -356,7 +357,8 @@ void HkbCellphoneInput::onPaneEvent(u32 kind, const char* arg) {
                         char_index = 0;
                         pending_key = NULL;
                     } else {
-                        ch.key = findKey(name, modes->modes[mode]->keys);
+                        const HkbCellphoneKey* currentKeys = modes->modes[mode]->keys;
+                        ch.key = findKey(name, currentKeys);
                         if (modes->modes[mode]->case_mode == 1 && !caps_pending) {
                             ch.mode = 1;
                             ch.key = findKey(name, modes->modes[1]->keys);

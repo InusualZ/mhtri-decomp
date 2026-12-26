@@ -44,11 +44,10 @@
  *            (tiInputForm.h, src/lib/keyboard/tiInputForm.cpp): its init, unlink and linkAfter
  *            shapes are the ones HbmTextCellList and hbmTextCellListInit use.
  * RESIDUALS. hbmPanelUpdate: retail stores slot 0x10's raw f64 to scrollY and its frsp copy to the writer, and loads
- *            the caret phase before the 0x1A00 word; hbmPanelDrawComposition (99.86), hbmPanelPrepareGlyph, hbmPanelFindLink: float
- *            and saved-register colouring (DrawComposition: the width test's `pen`/`advance` take f2/f3 where retail
- *            has f3/f2, the space-glyph block's two widths take f28/f29 for f31/f30, and its `fmuls`/`fadds`
- *            operand order follows the register numbers, not the source; the quad corners' declaration and statement
- *            orders were permuted: the two later quads take the best orders).
+ *            the caret phase before the 0x1A00 word; hbmPanelPrepareGlyph and hbmPanelFindLink retain register differences.
+ *            hbmPanelDrawComposition has one reversed fmuls operand pair in the space padding calculation.
+ *            Declaring the widths beside the quad coordinates restores f31/f30. Assigning the font height
+ *            before adding y restores all three bottom-edge adds.
  * FLAGS. hbmIsTypable's 24-byte Latin-1 initializer belongs in .data at +0xA0, after s_scrollKeyDefs
  *        and before the first jump table. Scoped const_type moves it from .rodata +0x258 and restores
  *        the pane name offsets in hbmKbWidgetUpdate and hbmTextPaneListenerOnEvent.
@@ -3335,14 +3334,14 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
                 }
                 {
                     HbmCharBox box;
-                    f32 pen;
                     f32 advance;
+                    f32 pen;
 
                     box.code = *text;
                     self->writer.v_0x068(&box);
                     pen = self->writer.mCursorPos.x;
                     advance = box.bounds.right - box.bounds.left;
-                    if (advance + pen >= self->textRect.GetWidth()) {
+                    if (pen + advance >= self->textRect.GetWidth()) {
                         self->v_0x160();
                     }
                 }
@@ -3355,8 +3354,10 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
     }
     if (self->inputKind == 0 && c != 0) {
         HbmCharBox box;
+        f32 markWidth;
         f32 x;
         f32 y;
+        f32 spaceWidth;
         f32 left;
         f32 top;
         f32 right;
@@ -3369,7 +3370,8 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
         y = self->writer.mCursorPos.y;
         top = box.bounds.top + y;
         right = box.bounds.right + x;
-        bottom = y + self->writer.GetFontHeight();
+        bottom = self->writer.GetFontHeight();
+        bottom += y;
         s_highlightDeadKey.a = self->textAlpha;
         hbmGuiDrawQuad(s_highlightDeadKey, left, top, right, bottom, 0.0f, 1.0f);
         self->writer.SetupGX();
@@ -3379,8 +3381,6 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
         case 32: {
             HbmCharBox space;
             HbmCharBox mark;
-            f32 markWidth;
-            f32 spaceWidth;
             f32 pad;
 
             space.code = c;
@@ -3432,7 +3432,8 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
             y = self->writer.mCursorPos.y;
             top = box.bounds.top + y;
             right = box.bounds.right + x;
-            bottom = y + self->writer.GetFontHeight();
+            bottom = self->writer.GetFontHeight();
+            bottom += y;
             }
             {
                 GXColor fill = {0xFF, 0xFA, 0x64, 0xFF};
@@ -3471,7 +3472,8 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
         y = self->writer.mCursorPos.y;
         top = box.bounds.top + y;
         right = box.bounds.right + x;
-        bottom = y + self->writer.GetFontHeight();
+        bottom = self->writer.GetFontHeight();
+        bottom += y;
         s_highlightLookahead.a = self->textAlpha;
         hbmGuiDrawQuad(s_highlightLookahead, left, top, right, bottom, 0.0f, 1.0f);
         self->writer.SetupGX();
