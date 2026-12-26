@@ -75,3 +75,9 @@ count. Share one `u32 count` declared before the output resets and keep
 each load in its original branch. Widening the two locals separately or
 sharing a 16-bit local leaves the register swap. Combining both changes
 puts flags in r3 and the count in r4, matching all 572 instructions.
+
+For the three bottom edges in `hbmPanelDrawComposition`, assigning the
+font height to `bottom` and then writing `bottom += y` restores the operand
+order of all three adds. Swapping the operands of the single expression
+produced the same instructions. The multiply for space padding still has
+its inputs reversed.
