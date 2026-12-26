@@ -5877,8 +5877,8 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
                 spr.color_0x1C = color_mult(base_color, 0x888888FF);
             }
             get_lsp_data(*cols, &cell);
-            pos.x = cell.x + (row_pos.x + base->x);
-            pos.y = cell.y + (row_pos.y + base->y);
+            pos.x = (base->x + cell.x) + row_pos.x;
+            pos.y = (base->y + cell.y) + row_pos.y;
             draw_sprite(spr, &pos);
             fn_801F60D4(&pos, slot->id, mark, selected, dim);
             cols++;
