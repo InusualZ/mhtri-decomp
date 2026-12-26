@@ -23,9 +23,9 @@
  *   `hud/draw_font_align.h` and `userdata_hunter_rank_info_get.h`.  Ten `Pl/fn_80273B14.h` getters are called
  *   through `_c1` views: their owner declarations return `s32`/`void*` where this screen reads `s16`/`u8` and typed rows.
  * RESIDUALS. Every row has a body; 146 of 149 are byte-identical.  The 3 open rows, largest first:
- *  - `skill_table_body_draw`: register colouring of `tree`/`torso` and a loop web (regsim's best plan 27 of 30, with
- *    a walking-pointer local that measures worse; the piece loop's counter is block-local, 98.89 -> 98.92, the other
- *    loops' block-local counters measure 0 to -26 B and a 200-evaluation declaration hill-climb finds nothing).
+ *  - `skill_table_body_draw`: initialising the remaining-row counter before computing the page start and declaring
+ *    torso before start restores their registers. The first active-tree loop's counter and pointer are exchanged, and
+ *    tree address creation is scheduled two instructions early (2176 B, 99.56%).
  *  - `weapon_affinity_compare`: the masked class (r3 in retail) and the `worn->kind` load (r4) take each other's
  *    volatile register; the load is a higher backend temporary than the mask in every spelling tried.
  *  - Data: `.data`, `.sdata` and `.sdata2` are byte-identical to retail's up to the target's tail padding (0x244 of
@@ -86,7 +86,8 @@
  *    `ef/fn_8030681C.cpp`); its +0x190 `equip` is the `_PLW` (`Pl/plw.h`).  `_EQUIP_INDEX` (the shown/worn view the
  *    resolvers fill) and `EquipListWork` are this unit's own; `PlSkillRec`/`PlWeaponRec`/`PlSlotRec`/`PlRgba`/
  *    `PlStatusSheet` live in `Pl/fn_8027D684.h`.
- * SHAPES. `skill_table_body_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
+ * SHAPES. `skill_table_body_draw` gives the remaining-row counter its own function-scope declaration and initialises
+ *   it before computing the page start.
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: pl_weapon_affinity_get, pl_gun_clip_get (s16/u8 return views of s32 definitions that write an s8 flag: with the flag an s8 local the direct calls regress weapon_affinity_compare -4.68, gun_affinity_compare -4.84 and gun_clip_compare -1.81, passing the u8 flag as (s8*)&err -3.10/-3.19/-1.42); equip_gun_clip_get (a u8 view of an s32 definition: the direct call or a value cast regresses gun_clip_compare -4.55, the u8 definition pl_gun_clip_get 99.86 -> 99.44).
  */
 
@@ -1042,9 +1043,10 @@ void skill_table_body_draw(_PLW* plw, _EQUIP* columns, u8* trees, s8* points, u8
     _mh_ivec2_ mark;
     s32 drawn;
     s32 i;
+    s32 torso;
     s32 start;
     s32 total;
-    s32 torso;
+    s32 drawnRows;
     s32 shown;
     u16* rows;
     u8* tree;
@@ -1076,18 +1078,19 @@ void skill_table_body_draw(_PLW* plw, _EQUIP* columns, u8* trees, s8* points, u8
             }
         }
     }
+    drawnRows = drawn;
     start = page * 10 - shown;
     if (start < 0) {
         start = 0;
     }
     tree = trees + start;
-    for (s32 i = drawn; i < 10; i++) {
+    for (; drawnRows < 10; drawnRows++) {
         rows = (u16*)get_menu_lsp_tbl(0x197);
         if (*tree == 0) {
-            put_lsp_anchor_offset(rows[i], &header, pos);
+            put_lsp_anchor_offset(rows[drawnRows], &header, pos);
             draw_sprite_ary((u16*)get_menu_lsp_tbl(0x7D), &header);
         } else {
-            skill_table_row_draw(plw, columns, rows[i], *tree, 0, pos);
+            skill_table_row_draw(plw, columns, rows[drawnRows], *tree, 0, pos);
         }
         tree++;
     }

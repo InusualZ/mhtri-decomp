@@ -45,7 +45,9 @@
  *   0x80794DCC and is called from it; 0x804513F4/0x804513F8 are entries of its table 0x8060E700); `.sbss` 0x80794D60
  *   is `homebutton/hkb_widget_tail.c`'s (its only readers).
  *  - Unwritten: 0x804513B0-0x804513FC (`menu/menu_sysmsg.cpp`'s, above).
- *  - `plsearch_page19_step`: register colouring only (`lobby` takes r27 where retail has r30).
+ *  - `plsearch_page19_step`: 98.95327%, 2160 B against retail 2140 B. Step 40 retains two guarded fallthroughs;
+ *    the five extra words are the comparisons/branches against the saved sub-step and a zero materialization.
+ *    The saved sub-step and the zero for clearing the pending record still colour differently.
  *  - `initPatTerms` (`bne`+`blr` vs `beqlr`), `resetPatTermsState` (the 0 is materialised after the state test),
  *    `lb_plsearch_open` (a `clrlwi` on
  *    the server type index: retail stores the call's `u8` result raw, `NetCtrlWk::getSelectedServerTypeIndex` is declared `s32` in `Network/network_pat_control.h`; a local for the call result and `peephole on` around the function measure no better), `mailbox_draw`/`mailbox_reply_draw`/`plsearch_search_draw` (register colouring).
@@ -58,16 +60,17 @@
  *   bytes++`); the file steps reach `save_ctl` through a `ctl` pointer but read `step` directly.  The draws pass the
  *   anchor `pos` by value to `put_lsp_anchor_offset` and index a `rows` table local; their colour flags are `bool`.
  *   `plsearch_page19_step`'s step 40 keeps retail's layout (sub-step 0, then 1, then the shared resend, 2, then the
- *   shared request) and reaches the shared parts by falling through: sub-step 0 sets `resume` and falls into
- *   sub-step 1, whose and sub-step 2's own leading tests are skipped when `resume` is set (98.1 % at 2172 B against
- *   2140 B: `resume` takes r31 and moves `ret` and the pointers one register; writing the tails out per sub-step
- *   92.9 % at 2268 B, one `do { switch } while (0)` holding both tails after the switch 90.9 %);
+ *   shared request) and reaches the shared parts by falling through. Saving the entry sub-step at the switch
+ *   replaces the function-wide resume flag, and declaring `lobby` before `ret` and `scroll` restores their
+ *   retail registers. A signed-byte reference for the cursor count also restores `lbz r4; extsb r4,r4`.
+ *   The combined changes improve 98.23177% at 2172 B to 98.95327% at 2160 B; writing the
+ *   tails out per sub-step gives 92.9% at 2268 B, and placing both tails after a do/switch gives 90.9%.
  *   `save_nand_read_step` breaks out of its result switch into the one failure report after it.
  * SHAPES. `pollAccountLoad` takes no argument: its body never reads r3, `lobby_flow_leave_step` calls it with r3 unset, and
  *   `updateNetworkPatControl`'s `lha r3` before the call is its own `timer_0x128++` statement.
  * SHAPES. `plsearch_page19_step` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: plsearch_page19_step: scope 0
- *   order `scroll`, `ret`, `lobby`, `view`, `friends`, `card`, `resume`, `input`.
+ *   order `lobby`, `ret`, `scroll`, `view`, `friends`, `card`, `input`.
  */
 
 #include "types.h"
@@ -2872,21 +2875,19 @@ void plsearch_page19_open(MenuSlot* slot) {
 
 /* 0x8044BF38 (0x85C): steps the player search page; 2 when it closes, 3 on a request failure, 4 when it ends. */
 s32 plsearch_page19_step(MenuSlot* slot) {
-    MenuScroll* scroll;
-    s32 ret;
     LobbyTimerBlock* lobby;
+    s32 ret;
+    MenuScroll* scroll;
     FriendCardView* view;
     NetFriendListView* friends;
     NetPeerCard* card;
-    s32 resume;
     u16 input;
     ret = 0;
     scroll = &slot->scroll;
-    lobby = &lobby_state_block;
     view = &friend_card_view;
+    lobby = &lobby_state_block;
     friends = (NetFriendListView*)lobby->block_0x0488;
     const s32* args;
-    resume = 0;
     input = slot->buttons_trig | (slot->field_0x008 & 0xF);
 
     slot->move_result_0x238 = 0;
@@ -2912,7 +2913,7 @@ s32 plsearch_page19_step(MenuSlot* slot) {
             sysSE_req(1);
             ret = 2;
         } else {
-            slot->page_index = menu_cursor_step(slot->page_index, (s8)slot->field_0x01D, input, 1, 2);
+            slot->page_index = menu_cursor_step(slot->page_index, (s8&)slot->field_0x01D, input, 1, 2);
         }
         break;
     case 9:
@@ -3107,18 +3108,18 @@ s32 plsearch_page19_step(MenuSlot* slot) {
             break;
         }
         break;
-    case 40:
+    case 40: {
         lobby_hidden_flag = 1;
-        switch (slot->field_0x002) {
+        u8 substep = slot->field_0x002;
+        switch (substep) {
         case 0:
             slot->field_0x002 = 1;
             if (menu_work.slot[0].field_0x31F != get_option_cfg(27)) {
                 requestFriendSync(&slot->net_result_0x320);
                 break;
             }
-            resume = 1;
         case 1:
-            if (!resume) {
+            if (substep == 1) {
                 if (slot->net_result_0x320 == 0) {
                     break;
                 }
@@ -3126,14 +3127,13 @@ s32 plsearch_page19_step(MenuSlot* slot) {
                     set_option_cfg(27, menu_work.slot[0].field_0x31F);
                 }
             }
-            resume = 1;
             slot->field_0x002 = 2;
             if (menu_work.slot[0].field_0x31E != 0) {
                 resendProfileRecord(&slot->net_result_0x320);
                 break;
             }
         case 2:
-            if (!resume) {
+            if (substep == 2) {
                 if (slot->net_result_0x320 == 0) {
                     break;
                 }
@@ -3171,6 +3171,7 @@ s32 plsearch_page19_step(MenuSlot* slot) {
             break;
         }
         break;
+    }
     default:
 #line 575
         nw4r::db::Panic("menu_plsearch.cpp", __LINE__, "NW4R:Failed assertion 0");
