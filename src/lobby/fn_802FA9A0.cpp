@@ -24,10 +24,9 @@
  * RESIDUALS. lb_barter_stock_add: retail advances one `page` pointer (`addi r3,r3,0x454`) across the four tail tests; ours folds the
  *   offsets into `work` (a `page++` pointer measures the same, a counted loop is unrolled by two: 94.9 %, 208 B; with `page++` in the loop header 96.0 %: the first compare is
  *   folded and the pointer is advanced after it).
- * RESIDUALS. Every row is written; 3 rows are short of 100:
- *   - lb_barter_step: one compare short: retail tests case 2 of the tab switch with a signed `cmpwi 2` after the unsigned
- *     `0..1` range test (ours `cmplwi`, the switch is on `(u32)tab`; a plain, `(u16)`, enum or conditional selector
- *     measures lower, and only an `if`/`goto` pair gives retail's compares);
+ * SHAPES. lb_barter_step tests the unsigned tab range 0..1 separately from the signed test for tab 2.
+ *   The positive equality arm leads to the settlement check; the other arms break from the outer step switch.
+ * RESIDUALS. Every row is written; 2 rows are short of 100:
  *   - lb_kujira_day_step, lb_barter_stock_add: register colouring or operand order only;
  *   MWCC emits the `__sinit` at the end of `.text` where retail has it at 0x802FF180 (the end of the em023 TU).
  *   flipcheck: `.rodata`/`.data`/`.sdata`/`.sdata2` claimed, not emitted (reached through `extern` declarations: one
@@ -3224,9 +3223,14 @@ s32 lb_barter_step(LbBarterWork* work, u8* mask) {
     switch (work->step_0x001) {
     case 0:
         if (lb_cmd_pressed_ck(0x10) != 0) {
-            switch ((u32)work->tab_0x030) {
-            case 0:
-            case 1:
+            const s16 tab = work->tab_0x030;
+            if ((u32)tab > 1) {
+                if (tab == 2) {
+                    /* Continue to the settlement check. */
+                } else {
+                    break;
+                }
+            } else {
                 lb_barter_page_fill(work, 0);
                 work->step_0x001 = 1;
                 work->cart_row_0x038 = 0;
@@ -3239,15 +3243,13 @@ s32 lb_barter_step(LbBarterWork* work, u8* mask) {
                 }
                 sysSE_req(5);
                 break;
-            case 2:
-                if (lb_barter_settle_ok_ck(work) != 0) {
-                    work->step_0x001 = 3;
-                    work->dialog_0x050 = 0;
-                    sysSE_req(0);
-                } else {
-                    sysSE_req(2);
-                }
-                break;
+            }
+            if (lb_barter_settle_ok_ck(work) != 0) {
+                work->step_0x001 = 3;
+                work->dialog_0x050 = 0;
+                sysSE_req(0);
+            } else {
+                sysSE_req(2);
             }
         } else if (lb_cmd_pressed_ck(0x20) != 0) {
             if (lb_barter_cart_total(work, work->pay_0x7D4) == 0 && lb_barter_cart_total(work, work->get_0x784) == 0) {
