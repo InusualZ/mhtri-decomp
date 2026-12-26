@@ -43,8 +43,9 @@
  *  - `SetupGPTexture` (0x800C7CE0): the texture pointer (read through the inline `ef_particle_texture`) lives in r28
  *    where retail has r30, after the file and texture-assert string bases (r28/r29 in retail), and the hoisted LOD
  *    0.0f in f22 where retail has f26; the LOD's `max_lod`/`min_lod` locals give retail's constant load order.
- *    The four scale/offset reads take their measured best order (99.50 -> 99.53); a function-level `min_lod` does not move the
- *    constant (-41.7 B).
+ *    Declaring `offset_t` first and reading `scale_s` before the other scale/offset values improves the code score
+ *    from 99.5269% to 99.6411% at the retail size (2452 B). The remaining float temporaries are differently coloured.
+ *    A function-level `min_lod` does not move the constant (-41.7 B).
  *  - `SetupGPColor` (100 %) and the two `GXColor` copies of the TEV colour caches call the unmapped
  *    `color_rgba_copy` (fn_80047398.h); retail calls `__as__8_GXColorFRC8_GXColor` (0x8004C4F0) there as in
  *    `ef_draw_info_get_fog`, but the call needs function-wide `dont_inline on`, which un-inlines `IsValidPointer`/
@@ -1157,10 +1158,10 @@ bool DrawStrategyImpl::SetupGPTexture(EfDrawParticle* pp, const EfEmitterDrawSet
             if (tex != NULL) {
                 s32 wrap_s = ef_particle_wrap_s(pp, layer);
                 s32 wrap_t = ef_particle_wrap_t(pp, layer);
+                f32 offset_t;
                 f32 scale_s;
                 f32 scale_t;
                 f32 offset_s;
-                f32 offset_t;
 
                 if (force || tex != mPrevTexture[layer].texture || wrap_s != mPrevTexture[layer].wrap_s || wrap_t != mPrevTexture[layer].wrap_t) {
                     GXTexObj tex_obj;
@@ -1205,10 +1206,10 @@ bool DrawStrategyImpl::SetupGPTexture(EfDrawParticle* pp, const EfEmitterDrawSet
                     GXLoadTexObj(&tex_obj, mTexmapMap[layer]);
                 }
 
+                scale_s = ef_particle_tex_scale_s(pp, layer);
                 scale_t = ef_particle_tex_scale_t(pp, layer);
                 offset_s = ef_particle_tex_offset_s(pp, layer);
                 offset_t = ef_particle_tex_offset_t(pp, layer);
-                scale_s = ef_particle_tex_scale_s(pp, layer);
                 if (force || scale_s != mPrevTexture[layer].scale_s || scale_t != mPrevTexture[layer].scale_t || offset_s != mPrevTexture[layer].offset_s ||
                     offset_t != mPrevTexture[layer].offset_t || pp->tex_scale[layer].x != mPrevTexture[layer].scale.x ||
                     pp->tex_scale[layer].y != mPrevTexture[layer].scale.y || pp->tex_rotate[layer] != mPrevTexture[layer].rotate ||

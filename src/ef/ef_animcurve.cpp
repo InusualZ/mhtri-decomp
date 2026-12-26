@@ -39,12 +39,9 @@
  *  - `ef_anim_curve_rotate`: subtracting keyLo before dividing in place puts t in f31 and the
  *    conversion constant in f30. The subtraction also uses f31 instead of f2. The key index and
  *    record pointer swap r3 and r4. Eight words differ.
- *  - `ef_anim_curve_f32`: the hoisted `(f32)(hash >> 16)` conversion constant takes f31
- *    and `t` f30 (retail the other way round) and the index load takes r3 where retail takes r4.
- *    The FPR pair is the register allocator's order (mwcc-debugger, `regalloc-fpr-pass-1`): locals are
- *    numbered in reverse declaration order, the conversion constants are temporaries numbered above every local,
- *    and colouring runs from the highest number, so every constant takes f31 before the named `t` (inlining `t`
- *    duplicates its division, +0x98 B);
+ *  - ef_anim_curve_f32: splitting the subtraction and division restores t in f31 and the
+ *    conversion constant in f30 as in ef_anim_curve_rotate. The subtraction still writes f31
+ *    instead of f2, and the key index and record pointer differ. 35 words differ.
  *  - `ef_anim_resolve_key_index`: volatile colours only: `flags` takes r4 and the tick count r3 where retail has
  *    r3/r4 (widening `flags`/`bit5`/`count`, dropping `flags` or `bit5` for re-reads, inlining a `count`, `span`,
  *    `pos` or `div` and hoisting the declarations do not move it); the same r3/r4 swap sits in the curve evaluators'
@@ -1082,7 +1079,8 @@ void ef_anim_curve_f32(const u8* mCmdList, f32* target, u32 step, u16 seed, u32 
     }
 
     ef_anim_advance_dividers(header, (const EfAnimKeyRange*)key, idx, &divL, &divH);
-    f32 t = (tickF32 - (f32)keyLo) / (f32)(keyHi - keyLo);
+    f32 t = tickF32 - (f32)keyLo;
+    t /= (f32)(keyHi - keyLo);
     const EfAnimCurveKey* recA = (const EfAnimCurveKey*)(keys + idx * stride);
     const f32* srcA = recA->mData.mValue;
     const EfAnimCurveKey* recB = (const EfAnimCurveKey*)(keys + (idx + 1) * stride);
