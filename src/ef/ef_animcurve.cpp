@@ -31,7 +31,7 @@
  *   and the pattern ramp.
  *   GUESS: `ef_anim_rand_next` (0x8009EEDC): the random generator's LCG step.
  *   GUESS: `ef_anim_name_hash` (0x8009EEF4): hashes the seed, the curve's id, the key and the division.
- * RESIDUALS. 5 partial rows, every one written:
+ * RESIDUALS. 4 partial rows, every one written:
  *  - `ef_anim_latch_tex_type`: one register: the final `or` writes r6 (the local's register) where retail writes
  *    r0 (`self->mKeyTypeBits = b | ...` writes r0 but adds a `clrlwi`; level 2-4 drop the first store);
  *  - `ef_anim_curve_u8`: `seed`/`mode` swap callee-saved registers (r22/r21) and the index load takes r3 where
@@ -42,14 +42,11 @@
  *  - ef_anim_curve_f32: splitting the subtraction and division restores t in f31 and the
  *    conversion constant in f30 as in ef_anim_curve_rotate. The subtraction still writes f31
  *    instead of f2, and the key index and record pointer differ. 35 words differ.
- *  - `ef_anim_resolve_key_index`: volatile colours only: `flags` takes r4 and the tick count r3 where retail has
- *    r3/r4 (widening `flags`/`bit5`/`count`, dropping `flags` or `bit5` for re-reads, inlining a `count`, `span`,
- *    `pos` or `div` and hoisting the declarations do not move it); the same r3/r4 swap sits in the curve evaluators'
- *    `idx` re-read after `ef_anim_advance_dividers` (a `cur` copy, `stride * idx`, `recA + stride`, `type` before
- *    `recB`, `s32 idx` and `idx` declared last all measure 0 to -20 B);
  *   flipcheck: `.data` and `.sdata2` are byte-identical; `.text` differs only in the rows above, and the
  *   `.sdata2` layout reads as different because the map names the pool words (`ef_anim_f32_*`) where our
  *   literals are anonymous `@` constants of the same bytes at the same offsets.
+ * SHAPES. ef_anim_resolve_key_index shares one u32 count between the two timing branches.
+ *   Declaring it before the output resets gives flags r3 and the tick count r4.
  * SHAPES. `ef_anim_curve_rotate` reads each random record's sign byte through a `const u8* sign` local (the inline
  *   `*((const u8*)range + pairBytes)` swaps the `lbzx` operands).
  * SHAPES. `ef_anim_name_hash` sums `d*K + c*K + (a*K + b*K) + 0x4BF53` in that grouping (retail's add order).
@@ -487,6 +484,7 @@ void ef_anim_resolve_key_index(u32 mode, const EfAnimHeader* header, u32 step, u
     NW4R_POINTER_ASSERT(resDiv, 0x12D, "NW4R:Pointer Error\nresDiv(=%p) is not valid pointer.", "ef_animcurve.cpp");
     NW4R_POINTER_ASSERT(final, 0x12E, "NW4R:Pointer Error\nfinal(=%p) is not valid pointer.", "ef_animcurve.cpp");
 
+    u32 count;
     *resDiv = 0;
     *final = 0;
 
@@ -504,7 +502,7 @@ void ef_anim_resolve_key_index(u32 mode, const EfAnimHeader* header, u32 step, u
             *tick = (u16)(header->mTickCount * step / mode);
         }
     } else if ((flags & 0x80) == 0) {
-        u16 count = header->mTickCount;
+        count = header->mTickCount;
         if (count <= 1 || (flags & 0x40) == 0) {
             u32 div = step / count;
             if (bit5 == 0 && div >= header->mDivCount) {
@@ -541,7 +539,7 @@ void ef_anim_resolve_key_index(u32 mode, const EfAnimHeader* header, u32 step, u
         }
         *resDiv = (u8)(header->mDivCount - 1);
     } else {
-        u16 count = header->mTickCount;
+        count = header->mTickCount;
         if (count <= 1 || (flags & 0x40) == 0) {
             f32 rate = (f32)header->mDivCount * ((f32)count / (f32)mode);
             u32 div = (u32)((f32)step * rate / (f32)count);
