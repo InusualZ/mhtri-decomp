@@ -26,3 +26,10 @@ the loop by itself. A literal in the condition is hoisted with the others, in or
 limit = 0.0f; for (; strip[0] > limit; strip += 3) { ... }   /* limit f30, conversion constant f31 */
 for (; strip[0] > 0.0f; strip += 3) { ... }                  /* exchanged */
 ```
+
+**Interpolating between keys.** In ef_anim_curve_rotate and ef_anim_curve_f32
+in src/ef/ef_animcurve.cpp, initialize t with the subtraction, then divide it
+in place. MWCC assigns t to f31 and the conversion constant to f30. In the
+single expression the registers are reversed. For ef_anim_curve_f32 the
+split reduces differing words from 47 to 35 at the same size. Check the
+subtraction separately. It still writes f31 where retail writes f2.

@@ -50,3 +50,10 @@ void ai_npc_weak_point_pos_get(_AINPC_W* self, EmWeakPoint* point, _ENEMY_WORK* 
 }
 #pragma opt_common_subs reset
 ```
+
+In `eft053_slot_gimmick_step`, disabling common subexpressions places the
+shell function pointer load after the area byte load, but adds 24 bytes.
+Bind a reference to the indexed slot kind inside the area branch and another
+after it for the switch. Each reference preserves the address while allowing
+the value to change across calls. This restores the retail size of 2,368
+bytes and matches all 72 relocations.
