@@ -69,3 +69,9 @@ the loop pointer before the entry pointer). `RSOStaticLocateObject` needed the m
 an `lfd` into retail's place, `__dec2num` 99.44 -> 100.
 
 **More cases.** `AXFXReverbHiExpCallback` 97.33 -> 97.74 % (compute the three crosstalk sums first, then the three results); `hid_device_manage_change` 98.61 -> 100 % (a separate `slot` pointer advanced with `slot++, i++`); `SOGetInterfaceOpt` 99.79 -> 100 % (store through `block->request[]` before taking the `request` pointer); `WUDiInsertDeviceNode` 98.01 -> 100 % (`nextp = &cb->deviceNodes[i].next` in each unlink arm).
+
+In `ef_anim_resolve_key_index`, two branches each read a 16-bit tick
+count. Share one `u32 count` declared before the output resets and keep
+each load in its original branch. Widening the two locals separately or
+sharing a 16-bit local leaves the register swap. Combining both changes
+puts flags in r3 and the count in r4, matching all 572 instructions.
