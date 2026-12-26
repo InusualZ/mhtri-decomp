@@ -863,7 +863,7 @@ config.libs = [
             Object(NonMatching, "ef/eft041.cpp"),
             Object(NonMatching, "ef/fn_8030681C.cpp"),
             Object(NonMatching, "ef/eft_slot.cpp"),
-            Object(NonMatching, "ef/eft053.cpp"),
+            Object(Matching, "ef/eft053.cpp"),
         ],
     },
 

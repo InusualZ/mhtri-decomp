@@ -23,11 +23,10 @@
  *   Data GUESSes from their readers: `eft053_models_map<M>_area<A>` (the model list `eft053_model_list_get` picks for
  *   map M, area A), `eft053_model_lists`, `eft053_lever_offset` (the lever head offset), `eft053_place_table` (the rank
  *   gimmicks' stations).
- * RESIDUALS. Every row is written. 17 of 18 match.
- *  - `eft053_slot_gimmick_step`: retail loads `shell_set_func_ptr` (`lwz r6`) after the area byte of the
- *    `method_0x7C` call, ours before the `addi` pair (one `lwz`, 4 B moved); a pointer local, an area local first and an
- *    inline helper taking the table last leave it (`work` is declared right after `p`, before `mtx`: retail loads it
- *    before the matrix constructor call);
+ * RESIDUALS. Every row is written; all 18 function bodies match.
+ *   `eft053_slot_gimmick_step` scopes `opt_common_subs off` to place the `shell_set_func_ptr` load after the area byte.
+ *   Two slot-kind references preserve the shared address around the initial area test and across the switch;
+ *   disabling common-subexpression elimination alone adds 24 B and changes register allocation.
  *   Data: `.data` is emitted and matches (the 7 model lists, their pointer table, the two `Vec` tables, the six jump
  *   tables in retail order; the claim's last 4 bytes are dtk's trailing gap); `.rodata` is the shot angle initialiser
  *   (12 of 16 B, retail pads the section); `.sdata2` is emitted from the literals and is byte-identical to the
@@ -1699,6 +1698,7 @@ extern "C" s32 eft053_slot_steer_step(_EFT* self, s32 index, s32 table_off)
 /* Runs a rank-gimmick slot against the area's em025: its program walks the `Vec` table by the monster's shore phase,
  * fires a shot at the monster's joint when a player in the area holds the right act, and on the quest rank drops the
  * gimmick to the ground. */
+#pragma opt_common_subs off
 extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
 {
     s32 p;
@@ -1730,31 +1730,33 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
         return;
     }
     if (self->area_0x44 == 1) {
-        if (work->field_0x68[work->field_0x35[index]] != 13 && eft053_work_act_ck(enemy) != 0) {
-            work->field_0x68[work->field_0x35[index]] = 13;
+        u8& slotKind = work->field_0x35[index];
+        if (work->field_0x68[slotKind] != 13 && eft053_work_act_ck(enemy) != 0) {
+            work->field_0x68[slotKind] = 13;
             work->states[index] = 0;
-            vec_to_mh_vec3(&work->models[index]->pos_0x04, &eft053_place_table[work->field_0x35[index] + 10]);
+            vec_to_mh_vec3(&work->models[index]->pos_0x04, &eft053_place_table[slotKind + 10]);
         }
     }
-    switch (work->field_0x68[work->field_0x35[index]]) {
+    u8& slotKind = work->field_0x35[index];
+    switch (work->field_0x68[slotKind]) {
     case 0:
         if (eft053_slot_move_step(self, index, 0, 1) != 0) {
             phase = em025_shore_phase_get(enemy);
             if (phase != 0 && phase != 0xFF) {
-                work->field_0x68[work->field_0x35[index]] += 1;
+                work->field_0x68[slotKind] += 1;
                 work->states[index] = 0;
             }
         }
         break;
     case 1:
         if (eft053_slot_steer_step(self, index, 2) != 0) {
-            work->field_0x68[work->field_0x35[index]] += 1;
+            work->field_0x68[slotKind] += 1;
             work->states[index] = 0;
         }
         break;
     case 2:
         if (eft053_slot_steer_step(self, index, 4) != 0) {
-            work->field_0x68[work->field_0x35[index]] += 1;
+            work->field_0x68[slotKind] += 1;
             work->states[index] = 0;
         }
         break;
@@ -1762,14 +1764,14 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
         if (eft053_slot_move_step(self, index, 4, 1) != 0) {
             phase = em025_shore_phase_get(enemy);
             if (phase != 1 && phase != 3 && phase != 0xFF) {
-                work->field_0x68[work->field_0x35[index]] += 1;
+                work->field_0x68[slotKind] += 1;
                 work->states[index] = 0;
             }
         }
         break;
     case 4:
         if (eft053_slot_steer_step(self, index, 6) != 0) {
-            work->field_0x68[work->field_0x35[index]] += 1;
+            work->field_0x68[slotKind] += 1;
             work->states[index] = 0;
         }
         break;
@@ -1777,26 +1779,26 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
         if (eft053_slot_move_step(self, index, 6, 1) != 0) {
             phase = em025_shore_phase_get(enemy);
             if (phase != 4 && phase != 0xFF) {
-                work->field_0x68[work->field_0x35[index]] += 1;
+                work->field_0x68[slotKind] += 1;
                 work->states[index] = 0;
             }
         }
         break;
     case 6:
         if (eft053_slot_steer_step(self, index, 4) != 0) {
-            work->field_0x68[work->field_0x35[index]] += 1;
+            work->field_0x68[slotKind] += 1;
             work->states[index] = 0;
         }
         break;
     case 7:
         if (eft053_slot_steer_step(self, index, 2) != 0) {
-            work->field_0x68[work->field_0x35[index]] += 1;
+            work->field_0x68[slotKind] += 1;
             work->states[index] = 0;
         }
         break;
     case 8:
         if (eft053_slot_steer_step(self, index, 8) != 0) {
-            work->field_0x68[work->field_0x35[index]] += 1;
+            work->field_0x68[slotKind] += 1;
             work->states[index] = 0;
         }
         break;
@@ -1818,7 +1820,7 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
             (*model)->field_0x28 = 10923;
         }
         if ((*model)->pos_0x04.y < -1500.0f) {
-            work->field_0x68[work->field_0x35[index]] += 1;
+            work->field_0x68[slotKind] += 1;
             (*model)->field_0x34 = 0;
         }
         break;
@@ -1828,9 +1830,9 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
     case 13:
         eft053_slot_move_step(self, index, 10, 0);
         if (self->area_0x44 == 1 && eft053_work_act_ck(enemy) == 0) {
-            work->field_0x68[work->field_0x35[index]] = 0;
+            work->field_0x68[slotKind] = 0;
             work->states[index] = 0;
-            vec_to_mh_vec3(&work->models[index]->pos_0x04, &eft053_place_table[work->field_0x35[index]]);
+            vec_to_mh_vec3(&work->models[index]->pos_0x04, &eft053_place_table[slotKind]);
         }
         break;
     }
@@ -1844,18 +1846,18 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
         max = get_move_work_max(2);
         for (p = 0; p < (u16)max; p++, plw++) {
             if (plw->slot_active == 0 || plw->field_0x001 == 0 || plw->area_0x16 != self->area_0x44) {
-                work->field_0x72[work->field_0x35[index]][p] = 0;
+                work->field_0x72[slotKind][p] = 0;
                 continue;
             }
             if (pl_act_held_class_get(plw) == 0) {
-                work->field_0x72[work->field_0x35[index]][p] = 0;
+                work->field_0x72[slotKind][p] = 0;
                 continue;
             }
-            if (work->field_0x72[work->field_0x35[index]][p] != 0) {
+            if (work->field_0x72[slotKind][p] != 0) {
                 continue;
             }
             if (ran_suu(1) % 5 != 0) {
-                work->field_0x72[work->field_0x35[index]][p] = 1;
+                work->field_0x72[slotKind][p] = 1;
                 continue;
             }
             target = (_ENEMY_WORK*)get_move_work_adrs(3);
@@ -1872,18 +1874,18 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
                     dir = joint - shot;
                     calcVecAngXY(&dir, &ang[0], &ang[1]);
                     shell_set_func_ptr->method_0x7C(&shot, ang, self->area_0x44, shell_set_func_ptr);
-                    work->field_0x72[work->field_0x35[index]][e] = 2;
+                    work->field_0x72[slotKind][e] = 2;
                     break;
                 }
             }
             break;
         }
     }
-    if (work->field_0x68[work->field_0x35[index]] != 10 && (*model)->field_0x34 == 1) {
-        switch (work->field_0x35[index]) {
+    if (work->field_0x68[slotKind] != 10 && (*model)->field_0x34 == 1) {
+        switch (slotKind) {
         case 0:
             if (quest_grade_rank_get(75) != 0) {
-                work->field_0x68[work->field_0x35[index]] = 10;
+                work->field_0x68[slotKind] = 10;
                 ground = *(&(*model)->pos_0x04);
                 ground.y = GetGroundHit(&ground, 0x1000, self->area_0x44);
                 eft019_set(&ground, self->area_0x44, 2);
@@ -1891,7 +1893,7 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
             break;
         case 1:
             if (quest_grade_rank_get(50) != 0) {
-                work->field_0x68[work->field_0x35[index]] = 10;
+                work->field_0x68[slotKind] = 10;
                 ground = *(&(*model)->pos_0x04);
                 ground.y = GetGroundHit(&ground, 0x1000, self->area_0x44);
                 eft019_set(&ground, self->area_0x44, 2);
@@ -1900,6 +1902,7 @@ extern "C" void eft053_slot_gimmick_step(_EFT* self, s32 index)
         }
     }
 }
+#pragma opt_common_subs reset
 
 /* Steps every slot by its list kind and sub-kind (the motion, shell, rotation and rank programs), then moves and
  * spawns its model when it is shown. */
