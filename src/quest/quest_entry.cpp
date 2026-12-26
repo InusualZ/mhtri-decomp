@@ -67,9 +67,10 @@
  *    function's unwind descriptor by two bytes.
  *  - quest_part_reward_roll, quest_init:
  *    register colouring (callee-saved permutations) that declaration order, per-function
- *    `opt_*` pragmas and fresh loop variables do not reach.  quest_part_reward_roll's named locals now take
- *    retail's registers; `out` still colours after the `+3` induction variable and `table`'s copy (both backend
- *    temporaries), and the second loop's induction variables differ.
+ *    `opt_*` pragmas and declaration order do not reach.  quest_part_reward_roll gives its remaining-key
+ *    reward loop separate entry, roll, lot table, total and slot locals.  Each packing loop declares its own
+ *    source, base, pair, row, count and index; the packing loops now reproduce retail's registers exactly.
+ *    Residuals are the first two reward loops' output and induction-register colours (36 instruction words).
  *  - quest_enter_load: 1240 B on both sides. Seven instructions differ in the initial stage archive load.
  *    At +0x2E4, the stage file table base uses r30 instead of retail's r31. The buffer index uses r31
  *    instead of r30. Alternate index types, scoped locals and an inline archive helper leave the swap.
@@ -1469,11 +1470,16 @@ void quest_pair_roll_last(_PLW* owner, u8 state) {
  * (picks and flagged picks from the count's reward group; four rolls per key at most, key 20's four monsters
  * once per saved stat); the rolls are then packed into the first two picked-pair tables. */
 void quest_part_reward_roll(QuestWork* work) {
+    u8* entryRemaining;
+    s32 rollsRemaining;
+    Q_LotEntry* tableRemaining;
+    u16 totalRemaining;
+    s32 slotRemaining;
+
     u8 chance[0xC];
     s32 i;
     Q_ItemPair* out;
     u8* entry;
-    s32 base;
     s32 slot;
     s32 tier;
     s32 n;
@@ -1489,8 +1495,6 @@ void quest_part_reward_roll(QuestWork* work) {
     s32 j;
     s32 count;
     s32 k;
-    Q_ItemPair* src;
-    Q_ItemPair* pair;
 
     progress = quest_slot_progress_get(NULL);
     if (progress == 2) {
@@ -1610,21 +1614,21 @@ void quest_part_reward_roll(QuestWork* work) {
         }
     }
     for (k = 0, out = quest_item_pair_tbl_d; k < 41; k++) {
-        entry = em_bui_tbl[k];
-        if (entry == NULL) {
+        entryRemaining = em_bui_tbl[k];
+        if (entryRemaining == NULL) {
             continue;
         }
-        rolls = 0;
-        for (; entry[0] != 0; entry += 2) {
-            if (rolls >= 4) {
+        rollsRemaining = 0;
+        for (; entryRemaining[0] != 0; entryRemaining += 2) {
+            if (rollsRemaining >= 4) {
                 break;
             }
             tier = 0;
             n = 0;
             count = 0;
-            if (work->part_counts_0x6803[k][entry[0]] != 0) {
-                tier = entry[1];
-                count = work->part_counts_0x6803[k][entry[0]];
+            if (work->part_counts_0x6803[k][entryRemaining[0]] != 0) {
+                tier = entryRemaining[1];
+                count = work->part_counts_0x6803[k][entryRemaining[0]];
                 if (count > 5) {
                     count = 5;
                 }
@@ -1641,56 +1645,74 @@ void quest_part_reward_roll(QuestWork* work) {
                 if (j < 12) {
                     chance[0] = 0;
                 }
-                work->part_counts_0x6803[k][entry[0]] = 0;
+                work->part_counts_0x6803[k][entryRemaining[0]] = 0;
             }
             if (tier <= 0 || count <= 0) {
                 continue;
             }
             if (progress == 0) {
-                table = em_bui_rem_l[tier - 1];
+                tableRemaining = em_bui_rem_l[tier - 1];
             } else {
-                table = em_bui_rem_h[tier - 1];
+                tableRemaining = em_bui_rem_h[tier - 1];
             }
-            total = 0;
-            for (lot = table; lot->id != 0; lot++) {
-                total += lot->weight;
+            totalRemaining = 0;
+            for (lot = tableRemaining; lot->id != 0; lot++) {
+                totalRemaining += lot->weight;
             }
-            if (total == 0) {
+            if (totalRemaining == 0) {
                 continue;
             }
             if (progress == 0) {
-                table = em_bui_rem_l[tier - 1];
+                tableRemaining = em_bui_rem_l[tier - 1];
             } else {
-                table = em_bui_rem_h[tier - 1];
+                tableRemaining = em_bui_rem_h[tier - 1];
             }
-            slot = rolls * 3;
+            slotRemaining = rollsRemaining * 3;
             if (picks > 0) {
-                n = quest_lot_pick(chance, table, &out[slot], picks, total);
+                n = quest_lot_pick(chance, tableRemaining, &out[slotRemaining], picks, totalRemaining);
             }
             if (flagged > 0) {
-                quest_lot_pick_last(&chance[n], table, &out[n + slot], flagged, total);
+                quest_lot_pick_last(&chance[n], tableRemaining, &out[n + slotRemaining], flagged, totalRemaining);
             }
-            rolls++;
+            rollsRemaining++;
         }
-        if (rolls > 0) {
+        if (rollsRemaining > 0) {
             out += 0x10;
         }
     }
-    for (i = 0, src = quest_item_pair_tbl_c, base = 0x10; i < 2; src += 0x10, base += 0x10, i++) {
-        n = 0;
-        for (j = 0, pair = src; j < 12; pair++, j++) {
-            if (pair->id != 0) {
-                item_pair_copy(&quest_item_pair_tbl_a[n + base], pair);
-                n++;
+    {
+        Q_ItemPair* packSrc;
+        s32 packBase;
+        Q_ItemPair* packPair;
+        s32 packRow;
+        s32 packed;
+        s32 packIndex;
+        for (packRow = 0, packSrc = quest_item_pair_tbl_c, packBase = 0x10; packRow < 2;
+             packSrc += 0x10, packBase += 0x10, packRow++) {
+            packed = 0;
+            for (packIndex = 0, packPair = packSrc; packIndex < 12; packPair++, packIndex++) {
+                if (packPair->id != 0) {
+                    item_pair_copy(&quest_item_pair_tbl_a[packed + packBase], packPair);
+                    packed++;
+                }
             }
         }
     }
-    for (i = 0, src = quest_item_pair_tbl_d, base = 0x10; i < 2; src += 0x10, base += 12, i++) {
-        n = 0;
-        for (j = 0, pair = src; j < 12; pair++, j++) {
-            if (pair->id != 0) {
-                item_pair_copy(&quest_item_pair_tbl_b[n + base], pair);
-                n++;
+    {
+        Q_ItemPair* packSrc;
+        s32 packBase;
+        Q_ItemPair* packPair;
+        s32 packRow;
+        s32 packed;
+        s32 packIndex;
+        for (packRow = 0, packSrc = quest_item_pair_tbl_d, packBase = 0x10; packRow < 2;
+             packSrc += 0x10, packBase += 12, packRow++) {
+            packed = 0;
+            for (packIndex = 0, packPair = packSrc; packIndex < 12; packPair++, packIndex++) {
+                if (packPair->id != 0) {
+                    item_pair_copy(&quest_item_pair_tbl_b[packed + packBase], packPair);
+                    packed++;
+                }
             }
         }
     }
