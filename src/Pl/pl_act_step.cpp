@@ -50,9 +50,10 @@
  *    reloads (`lhz r0,0(r5)`, 4 B short); keys 248 and 247 are dispatched apart in retail, 248 storing its 0.0 probe
  *    and jumping over 247's 1.0 into a shared tail (a `goto` shape), where ours tests the key again;
  *  - `pl_act_fishing`: `count` and `bite` take each other's registers (declaration order searched);
- *  - `pl_act_net_hook_main` (5736 B vs 5600): retail lays the use motion after item 0x2C's effect and the drink
- *    motion after item 0x1A's stamina, then branches to them from other items. The source keeps both exits after
- *    the switch. Item 0xD6's bonus and item 0x91's three shared effects re-enter the dispatch loop with a new
+ *  - `pl_act_net_hook_main` (5836 B vs 5600): retail lays the use motion after item 0x2C's effect and the drink
+ *    motion after item 0x1A's stamina, then branches to them from other items. Inlining both exits at these
+ *    points and sharing the stamina tail for 0xA7, 0xA6 and 0x1A improves 93.0143% to 94.5636%
+ *    but adds 100 bytes because other items still use the exits after the switch. Item 0xD6's bonus and item 0x91's three shared effects re-enter the dispatch loop with a new
  *    selector, where retail branches directly to the effect blocks. Items 0x168/0xD/0x2C and 0x14B/0x14C still
  *    repeat their spawn tails. Grouping them under shared guarded cases measured a lower function score.
  *  - `pl_act_net_hook_b`: case 0x17F sits between case 2 and the 0x246/0x34 arm as in retail; case 2's fall-through
@@ -108,7 +109,7 @@
  *    (retail keeps one copy and jumps; `pl_gather_item_take` 97.2 %, `pl_act_fishing` 99.4 %,
  *    `pl_act_net_hook_b` 97.9 %, `pl_scan_act_select` 99.1 %, `pl_item_use_act_pick` 99.7 %: the duplicated or
  *    re-ordered code shifts the later branches);
- *  - `pl_act_net_hook_main` ends each use-motion item by breaking out of the switch. The drink-motion selector
+ *  - `pl_act_net_hook_main` uses pl_item_use_motion at 0x2C and after the switch. The drink-motion selector
  *    exits the enclosing loop, and other selectors dispatch an existing effect again. Retail item 0x91 rolls
  *    15-19 branch to the start of item 0x179, including its stamina-cap effect.
  *    The bonus-item result uses one switch whose cases 0-2 lower to the unsigned `cmplwi r0,2; ble` range test.
@@ -4489,6 +4490,15 @@ static inline void pl_item_drink_motion(_PLW* self) {
     }
 }
 
+static inline void pl_item_use_motion(_PLW* self) {
+    if (self->kind_0x09 == 3) {
+        Pl_chr_set_attr_default(self, 0x162, 4, 0);
+    } else {
+        Pl_chr_set_attr_default(self, 0x133, 4, 0);
+    }
+    fn_8024CA50(self, 0);
+}
+
 /* Applies the item the actor just used (`_PLW`+0x306): spends it, then runs the item's effect - healing, buffs,
  * the party-wide variants a cat skill shares with the partner or the local player, the bombs and traps - and
  * arms the matching use motion. */
@@ -4561,7 +4571,8 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
         pl_health_recover(self, 0x1E, 0);
         fn_8024D3C8(self);
         ef_inst_spawn(self, 0);
-        break;
+        pl_item_use_motion(self);
+        return;
     case 0xE:
         pl_health_recover(self, 0x32, 0);
         fn_8024D3C8(self);
@@ -4878,28 +4889,26 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
         effect = DrinkMotion;
         continue;
     case 0xA7:
-        self->field_0x466 = fn_8024CD8C(self, 0x4650);
-        ef_inst_spawn(self, 7);
-        if (Pl_master_ck(self) == 1) {
-            pl_model_state_set(self, 1, 0x22, 0);
-        }
-        pl_stamina_add(self, 0x12C);
-        effect = DrinkMotion;
-        continue;
     case 0xA6:
-        self->field_0x464 = fn_8024CD8C(self, 0x4650);
-        ef_inst_spawn(self, 6);
-        if (Pl_master_ck(self) == 1) {
-            pl_model_state_set(self, 1, 0x21, 0);
+    case 0x1A:
+        if (effect == 0xA7) {
+            self->field_0x466 = fn_8024CD8C(self, 0x4650);
+            ef_inst_spawn(self, 7);
+            if (Pl_master_ck(self) == 1) {
+                pl_model_state_set(self, 1, 0x22, 0);
+            }
+        } else if (effect == 0xA6) {
+            self->field_0x464 = fn_8024CD8C(self, 0x4650);
+            ef_inst_spawn(self, 6);
+            if (Pl_master_ck(self) == 1) {
+                pl_model_state_set(self, 1, 0x21, 0);
+            }
+        } else {
+            ef_inst_spawn(self, 5);
         }
         pl_stamina_add(self, 0x12C);
-        effect = DrinkMotion;
-        continue;
-    case 0x1A:
-        ef_inst_spawn(self, 5);
-        pl_stamina_add(self, 0x12C);
-        effect = DrinkMotion;
-        continue;
+        pl_item_drink_motion(self);
+        return;
     case 0x1C:
         if ((self->field_0x0B6 & 1) != 0) {
             pl_stamina_add(self, 0x96);
@@ -5033,12 +5042,7 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
     default:
         return;
     }
-    if (self->kind_0x09 == 3) {
-        Pl_chr_set_attr_default(self, 0x162, 4, 0);
-    } else {
-        Pl_chr_set_attr_default(self, 0x133, 4, 0);
-    }
-    fn_8024CA50(self, 0);
+    pl_item_use_motion(self);
     return;
     } while (effect != DrinkMotion);
     pl_item_drink_motion(self);
