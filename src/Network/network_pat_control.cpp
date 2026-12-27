@@ -55,13 +55,14 @@
  *   destructor bodies are complete (MWCC emits the member work).
  *  - `updateMessagePool`: retail's control flow is irreducible (a layer entry's steps 3 and 4 jump back into step 1's
  *    `checkLayerEntry` dispatch, step 6 into step 2's success block; the two loops cross), so step 1's dispatch is a
- *    second copy of the `stepLayerEntryCheck` inline (42 instructions), and step 2's two failure paths that retail
- *    joins at the shared `freePoolEntry` free the record themselves (2 instructions each); step 6's re-entry is a
+ *    second copy of the `stepLayerEntryCheck` inline (42 instructions); step 2's two failure paths now join at
+ *    one `freePoolEntry` call, as in retail (8 B removed). Step 6's re-entry is a
  *    re-dispatch (`state = 7; continue;`: `li`, and `cmplwi 7`/`beq`/`b` in the dispatch where retail has `cmplwi 2`/
  *    `bne`), and the loop it forms is reducible, so the backend `loop-code-motion` pass (dump 09) hoists
  *    `addis r15,r18,1` to its preheader and shifts the pool loop's constant colours (retail's back edges make the region
  *    irreducible, so retail has no preheader there; no `#pragma opt_*` gates that pass, dump 09 hoists with `opt_loop_invariants off`);
- *    `opt_propagation off` and `opt_lifetimes off` over the function score +0.2; sharing one check copy with step 1 through a second re-dispatch
+ *    `opt_propagation off` still improves the function; restoring the default lifetimes pass after sharing the
+ *    failure tail improves 94.3292% to 94.4637% at the same 0x1648 size. Sharing one check copy with step 1 through a second re-dispatch
  *    state measures lower (the dispatch grows and the check moves past commands 0x17/0x18); the rest is colouring:
  *    retail colours `i`/`work`/`entry`/`command` into r31..r28 before the ten loop-hoisted constants, ours colours
  *    the constants first (the mwcc-debugger dump: the eighteen callee-saved candidates form a clique at degree 29 = K,
@@ -1191,7 +1192,6 @@ static inline void sendFirstChatEntry(NetCtrlWk* work, s32& command)
 }
 #pragma push
 #pragma opt_propagation off
-#pragma opt_lifetimes off
 
 /* 0x80425790 (0x1580): the per-frame message pump: posts the member join/leave notices, sends the first queued chat
  * entry, hands the arena blocks to the lobby, then steps every queued command - it sends the layer request, waits for
@@ -1554,8 +1554,6 @@ void updateMessagePool(void)
                         if (change == 1) {
                             work->sub_error_0xC259 = -1;
                             *entry->result_0x04 = -1;
-                            freePoolEntry(entry);
-                            break;
                         } else if ((u32)(change - 2) <= 1) {
                             sendCheckRequest(3);
                             work->sub_error_0xC259 = -1;
@@ -1569,9 +1567,9 @@ void updateMessagePool(void)
                         } else {
                             work->error_0x058 = work->layer_results_0x6244[command];
                             setErrorCode(5);
-                            freePoolEntry(entry);
-                            break;
                         }
+                        freePoolEntry(entry);
+                        break;
                     }
                     /* fallthrough */
                 case 7:

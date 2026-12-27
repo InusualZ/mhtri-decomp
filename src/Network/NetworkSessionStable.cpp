@@ -23,7 +23,8 @@
  *  - `init`: `set` returns `s32` where retail's slot returns an `s8` (`mr` against `extsb`, request net-stream#1:
  *    the `s8` return also needs `NetworkSessionManagerPat::connectPeer`'s local `slot` declared `s8`);
  *  - `move`: the saved-register numbering differs (retail's slot cursor r24 and first-pass stride cursor r23);
- *    retail copies the stride cursor before the buffer spill. The congestion-overhead add has reversed operands.
+ *    retail copies the stride cursor before the buffer spill. Naming the frame overhead restores the add order.
+ *    Declaring hostsOver before hostsWarn improves saved-register allocation at the retail size of 4968 B.
  *  - `execControlOne`, `getBandwidth`, `setRate`: the `.sdata2` double pairs by address, not by name;
  *  - `send`: the loop's queue, slot and congestion values use different saved registers, and the
  *    frame-size check reverses the operands of its add; the body measures 1192 B, equal to retail;
@@ -376,7 +377,8 @@ static inline void measureSlotCongestion(NetworkSessionStable* self, NetworkSess
     networkStreamQueue_fillPacket(&slot->queues_54.send_00[0], &packet);
     length = (u16)networkPacket_getLength(&packet);
     overhead = (u16)networkPacket_getMessageOverhead();
-    if (length < overhead + (u16)networkPacket_getFrameOverhead()) {
+    s32 frameOverhead = (u16)networkPacket_getFrameOverhead();
+    if (length < frameOverhead + overhead) {
         slot->congestionCount_110 = 0;
         slot->congestion_10C = networkSessionCongestionKeep * slot->congestion_10C + networkRateMin * (f32)length;
     } else if ((f32)length <= slot->congestion_10C) {
@@ -410,9 +412,9 @@ void NetworkSessionStable::move()
     s32 sendResult;
     s8 usable;
     s32 connectedCount;
+    s32 hostsOver;
     s32 hostsWarn;
     s32 subhostsOver;
-    s32 hostsOver;
     s32 subhostsWarn;
     s32 packetLength;
     s32 peers;
