@@ -25,7 +25,8 @@
  *   `extsh` on the two 512 arguments (an `s16` local, a cast, a `static const s16` and `peephole off` do not keep
  *   it).  `kbd_command_step`: the after-loop `.x` of the gesture cursor search
  *   recomputes `cur_y * 4` (one `slwi`, retail keeps it in r0; `row[kbd_list_y]`, `pos->x` and the two-index
- *   forms measure worse), the rest is register numbering (two declaration hills, no better order).
+ *   forms measure worse), the rest is register numbering. Declaring the six gesture cursor locals before chat
+ *   improves 99.6740% to 99.6841% with four bytes still to remove.
  *   .sbss: retail keeps
  *   the 8-byte `kbd_setting` 4-aligned (ours is 8-aligned, +4 B).  The inline band copies follow their first callers.
  * FLAGS. onKey also uses opt_propagation off to keep the mode local in r3 and the modifiers in r0.
@@ -1710,6 +1711,12 @@ void kbd_command_step(void)
 {
     KbdPoint point = {0.0f, 0.0f, 0.0f};
     s32 button = 0x10;
+    s32 start_x;
+    s32 cur_y;
+    const KbdKeyPos* row;
+    const KbdKeyPos* pos;
+    s32 start_y;
+    s32 cur_x;
     s32 chat;
     s32 command;
     u8 mode;
@@ -1916,12 +1923,6 @@ void kbd_command_step(void)
                     break;
                 }
             } else if (kbd_cursor_mode == 2 && req->gesture_open == 0) {
-                s32 start_x;
-                s32 cur_y;
-                const KbdKeyPos* row;
-                const KbdKeyPos* pos;
-                s32 start_y;
-                s32 cur_x;
                 start_x = kbd_list_x;
                 cur_x = start_x;
                 kbd_prev_x = start_x;
