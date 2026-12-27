@@ -19,16 +19,15 @@
  *    `work` (`mr r31,r29`) and folds 0xD8 into each displacement;
  *  - `fn_80100088`: the last `name[5]` compare's sign-extend lands in `r3` where retail keeps `r4` (regsim: the one
  *    volatile node no declaration order reaches);
- *  - `fn_800FE978`: retail holds the untruncated `get_now_mapno()` result (`mr r26,r3`) in a node regsim wants
- *    declared between `slot_num` and `i` (r26/r27 swap with the constant 3), and the name copy's `src`/`dst` take
- *    `r5`/`r4` where ours take `r4`/`r5`. The event effect ID adds the loop index first at +0xDC4;
+ *  - fn_800FE978 (99.91015%, 0xEC8) swaps r26 and r27 in 17 instructions. Retail holds the map number
+ *    in r26 at +0x48 and uses r27 for the demo flag at +0x5EC and the effect ID bases.
  *  - `fn_800FFF08`: the `self->work_0x38` load takes `r3` where retail schedules it first into `r5` (regsim: no
  *    declaration order reaches it);
  *   Ours emits the unit's fifteen switch tables locally (`@`-named `.data`)
  *   where retail relocates against the `.data` run's `jumptable_` entries, and the `fn_800FF8D4`/`fn_80100088`
  *   float constants as `@` pool entries where retail names `lbl_807966A8`-`lbl_807966B4`.
  *   flipcheck: `.sdata` claimed, not emitted; `.sdata2` (0x10 of 0x28) and `.data` (0x310 of 0xB80) short of the
- *   claim and differing; `.text` differs in 473 of 11236 bytes.
+ *   claim and differing.
  * SHAPES. `fn_800FD864`'s `areano` is `u32` (the small area switches then compare `cmplwi`), assigned through a `(u8)`
  *   cast (retail's `clrlwi r3,24`); each case assigns its three parameters in retail's order (`a`, `b`, `c`; `b`, `a`,
  *   `c` for maps 21/22) and the tail stores them as `+0x00 = b`, `+0x0D0 = a`, `+0x0D4 = c`.
@@ -38,8 +37,8 @@
  *   map/type/area/upgrade selections are `switch`es (retail's compare trees; the upgrade switches carry an empty
  *   `case 0`), the copy loop counts with `i`, the map-21/22 section is a `do { } while (0)` whose `default` leaves
  *   with `continue`, and `res_eft_create_ex`'s last parameter is `u16` (the owner truncates it with `clrlwi 16`);
- *   its scalars are declared at function scope in regsim's order (`mapno` ... `work`), the second `memcpy`'s source
- *   goes through `src` first, and two spawn loops add `i + work->id_base`.
+ *   declaring and advancing dst before src and giving the second memcpy a separate slotData pointer puts
+ *   the name copy in retail's r4/r5. Two spawn loops add i + work->id_base.
  *   `fn_800FF8D4` walks the slots through `slot` (declared first) and compares `(s32)get_now_mapno()`;
  *   `fn_80100088`'s counts are `u32` (the `u16` call results convert once, right after each call).
  *   `fn_80100330` is `EF_VALID_PTR_ASSERT(..., *p)`: each test re-reads `*p` and `Panic` takes it in `r6`.
@@ -1436,11 +1435,11 @@ extern "C" void fn_800FE978(_EFT* self)
     EftFileHeader header;
     EftFileLoad file;
     EftSpawnSet set __attribute__((aligned(32)));
+    char* dst;
     char* src;
     u8 mapno;
     u8 slot_num;
     s32 i;
-    char* dst;
     u16 base;
     u16 kind;
     s32 count;
@@ -1473,8 +1472,8 @@ extern "C" void fn_800FE978(_EFT* self)
         while ((s8)*src != 0) {
             *dst = *src;
             i++;
-            src++;
             dst++;
+            src++;
         }
         file.name[i] = 0;
         file.size = 0x1000;
@@ -1490,8 +1489,8 @@ extern "C" void fn_800FE978(_EFT* self)
             mem = work_mem_alloc(file.size);
             load_file(file.name, (u32)mem, (s32)file.size);
             memcpy(&header, mem, 0x98);
-            src = (char*)mem + header.slot_offset;
-            memcpy(set.slots_0x90, src, header.slot_count * 0x2C);
+            char* slotData = (char*)mem + header.slot_offset;
+            memcpy(set.slots_0x90, slotData, header.slot_count * 0x2C);
             set.field_0x00 = 1;
             set.field_0x02 = slot_num = header.slot_count;
             set.field_0x01 = header.field_0x00;
