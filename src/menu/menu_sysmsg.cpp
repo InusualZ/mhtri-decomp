@@ -39,10 +39,10 @@
  *   searches step the globals in place.
  * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): ck_WideMode_c1 in
  *   `kbd_screen_mode_update` (the direct call and `(u32)` regress it to 91.8).  `kbd_step` compares with `(u32)ck_WideMode()`
- *   (retail's `cmplw`), lacks one `extsb` on `kbd_target_slot` before `postEntryWithText` (no cast or local reaches it) and
- *   numbers the two cursor searches' coordinate registers differently. Retaining the first cursor's key X coordinate
- *   in a local also puts the hoisted offset and position pointer in retail's registers. The body is 3548 B against
- *   the retail 3552 B with the missing sign extension.
+ *   (retail's `cmplw`), lacks one `extsb` on `kbd_target_slot` before `postEntryWithText` and numbers the two cursor
+ *   searches' coordinate registers differently. Retaining the first cursor's key X coordinate in a local and placing
+ *   the current indices in an aggregate reduces the register residual. Moving the initial row, position pointer and
+ *   key X local before `modifiers` gives retail's r16 for the modifiers (99.690315 -> 99.72973 %, 3548 B vs 3552 B).
  */
 
 #include "types.h"
@@ -1315,6 +1315,12 @@ void kbd_text_fix_numerals(u16* text)
     }
 }
 
+/* The current column and row during the cursor search. size: 0x8 */
+struct KbdCellIndex {
+    /* +0x0 */ s32 x;
+    /* +0x4 */ s32 y;
+};
+
 /* 0x804535A4 (0xDE0): Steps the keyboard one frame: the USB keyboard, the pad cursor over the keys or the gesture
  * list, the pointer, then the end of the input (posting the text to the chat or the caller's buffer); returns 1
  * when the input ended, -1 when it ended empty, 0 while it goes on. */
@@ -1329,6 +1335,10 @@ int kbd_step(s32 channel, u16 trigger, u16 held, u16 release)
     u16* text = kbd_text;
     HkbManager* manager;
     u16 buttons[3];
+    s32 start_y;
+    const KbdKeyPos* pos;
+    s32 key_x;
+    u32 modifiers;
 
     kbd_request->modifiers = 0;
     kbd_request->key_held = 0;
@@ -1344,7 +1354,7 @@ int kbd_step(s32 channel, u16 trigger, u16 held, u16 release)
     if (kbd_closing == 0 && kbd_submit == 0) {
         hkbManagerUpdate(manager);
         HkbKeyIter iter = hkbKeyIterBeginWord1(manager);
-        u32 modifiers = kbd_modifier_bits();
+        modifiers = kbd_modifier_bits();
         kbd_object->getPanel()->setModifiers(modifiers);
     }
     kbd_object->calc();
@@ -1370,21 +1380,17 @@ int kbd_step(s32 channel, u16 trigger, u16 held, u16 release)
                     sysSE_req(0x3F);
                     kbd_object->getSoftKeyboard()->getKanaMode();
                 }
-                s32 cur_x;
-                s32 cur_y;
+                KbdCellIndex current;
                 s32 start_x;
-                s32 start_y;
-                const KbdKeyPos* pos;
-                s32 key_x;
                 start_x = kbd_cursor_x;
-                cur_x = start_x;
+                current.x = start_x;
                 kbd_prev_x = start_x;
                 start_y = kbd_cursor_y;
-                cur_y = start_y;
+                current.y = start_y;
                 kbd_prev_y = start_y;
                 do {
                     if (move_bits & 4) {
-                        if (cur_x <= 0) {
+                        if (current.x <= 0) {
                             kbd_cursor_x = 16;
                         } else {
                             kbd_cursor_x--;
@@ -1395,7 +1401,7 @@ int kbd_step(s32 channel, u16 trigger, u16 held, u16 release)
                             kbd_cursor_x = 0;
                         }
                     } else if (move_bits & 1) {
-                        if (cur_y <= 0) {
+                        if (current.y <= 0) {
                             kbd_cursor_y = 5;
                         } else {
                             kbd_cursor_y--;
@@ -1406,8 +1412,8 @@ int kbd_step(s32 channel, u16 trigger, u16 held, u16 release)
                             kbd_cursor_y = 0;
                         }
                     }
-                    cur_x = kbd_cursor_x;
-                    cur_y = kbd_cursor_y;
+                    current.x = kbd_cursor_x;
+                    current.y = kbd_cursor_y;
                     pos = &kbd_key_pos[kbd_cursor_x][kbd_cursor_y];
                     key_x = pos->x;
                 } while (((key_x == 0 && pos->y == 0) ||
