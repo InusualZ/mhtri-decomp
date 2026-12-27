@@ -77,9 +77,6 @@
  *    (fallthrough) or the body copied after it (inline helper) measures lower. The function is 0x2C60 B against retail's 0x2C68 B.
  *    The remaining differences include those hoisted constants, the `++` steps of case 0x1F (retail stores 1, 2, 0x20 with `li`;
  *    the constant stores measure -141 B) and the callee-saved colouring that follows them.
- *  - `layerReflectCallback` (99.43%, 0xE74 vs retail 0xE78): a joining peer's id address is shared between
- *    `formatNetId` and `importNetId`; retail re-derives it for `importNetId` and shares the earlier address with
- *    `postChatLogLine`. Callee-saved registers still differ (`opt_common_subs off` measures lower).
  *  - `layoutTextRuns`: retail keeps the `tag != 4/8/9` loop test on a constant 0 (tested once at entry, every path
  *    then branches to the body); `#pragma opt_propagation off` keeps the test and the size but scores lower (94.3),
  *    as does `optimization_level 2`; an inner `for (;;)` changes nothing.
@@ -133,8 +130,10 @@
  *    share), its `dialog->timer_0x128` increments are plain `++` (a copy-and-add keeps an `extsh`), case 0xB computes
  *    the page start once for the count loop and `listServers`, and case 0xA1 dispatches its one step through a `switch`;
  *  - MWCC shares an address between two uses only when both expressions have the same type: the chat text is read
- *    through the `chars_0x035` view for the log and `text_0x035` for the mediator, and `layerReflectCallback`'s peer
- *    id is spelled `(char*)&...id_0x00` where retail keeps a second copy; the invite resets walk a pointer and the
+ *    through the `chars_0x035` view for the log and `text_0x035` for the mediator,. In layerReflectCallback, formatNetId and the log share the
+ *    writable id buffer. Reacquiring the const peer for importNetId restores the addi at +0x2C8. Declaring
+ *    joined, peerName and id in that order puts the name in r30 and the peer in r31 as in retail.
+ *    The invite resets walk a pointer and the
  *    invite list is indexed. The failed invite-list reset has a scoped index, which gives the unrolled pointer
  *    and index retail's r4 and r5, respectively;
  *  - `drawTextRuns` halves the centred pen as `/ 2.0f` (MWCC's `fmuls` then keeps the difference first);
@@ -541,8 +540,11 @@ NetSlot* findSlotByOwner(void* owner)
 /* untyped: caller-owned payload - each layer command delivers its own record */
 s32 layerReflectCallback(u32 command, s32 result, s32 count, void* data)
 {
-    NetCtrlWk* work = net_ctrl_wk;
     s32 i;
+    const NetPeerRec* joined;
+    char* peerName;
+    char* id;
+    NetCtrlWk* work = net_ctrl_wk;
 
     if (result < 0 && data != NULL) {
         work->net_error_0x134 = *(NetErrorTriple*)data;
@@ -637,9 +639,12 @@ s32 layerReflectCallback(u32 command, s32 result, s32 count, void* data)
                 NetPeerEvent* event;
                 char line[0x80];
 
-                formatNetId((char*)&work->peers_0x7488[slot].id_0x00, (const NetworkUniqueId*)data);
-                strcpy(work->peers_0x7488[slot].name_0x0A.text_0x00, ((NetLayerPeerJoin*)data)->name_0x20);
-                importNetId(&work->peer_addresses_0x7908[slot], &work->peers_0x7488[slot].id_0x00);
+                id = work->peers_0x7488[slot].id_0x00.text_0x00;
+                formatNetId(id, (const NetworkUniqueId*)data);
+                peerName = work->peers_0x7488[slot].name_0x0A.text_0x00;
+                strcpy(peerName, ((NetLayerPeerJoin*)data)->name_0x20);
+                joined = &work->peers_0x7488[slot];
+                importNetId(&work->peer_addresses_0x7908[slot], &joined->id_0x00);
                 memcpy(&work->peers_0x7488[slot].blob_0x20, ((NetLayerPeerJoin*)data)->profile_0x3C, 0x100);
                 applyNetUserProfile((const u8*)&work->peers_0x7488[slot].blob_0x20);
                 postMediatorRecord(getInstance(), work->peers_0x7488[slot].blob_0x20.record_0x9C);
@@ -653,14 +658,13 @@ s32 layerReflectCallback(u32 command, s32 result, s32 count, void* data)
                     event->total_0x3 = work->peer_total_0x7994;
                 }
                 if (net_peer_join_stamp != frame_counter && (GameMode_ck() != 1 || get_option_cfg(26) != 1) &&
-                    strcmp((char*)&work->peers_0x7488[slot].id_0x00, work->name_0x7368) != 0) {
+                    strcmp(joined->id_0x00.text_0x00, work->name_0x7368) != 0) {
                     if (get_option_cfg(12) == 0) {
-                        sprintf(line, MH3GetErrorString2(37), (char*)&work->peers_0x7488[slot].name_0x0A);
+                        sprintf(line, MH3GetErrorString2(37), peerName);
                     } else {
-                        sprintf(line, MH3GetErrorString2(37), work->peers_0x7488[slot].id_0x00.text_0x00);
+                        sprintf(line, MH3GetErrorString2(37), id);
                     }
-                    postChatLogLine(1, 0, 0xFFFFF0, line, work->peers_0x7488[slot].id_0x00.text_0x00,
-                                (char*)&work->peers_0x7488[slot].name_0x0A);
+                    postChatLogLine(1, 0, 0xFFFFF0, line, id, peerName);
                 }
             }
         }
