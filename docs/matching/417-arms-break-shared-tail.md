@@ -23,3 +23,10 @@ demo:
 ```
 if (!in_range) { if (flag) { x(); break; } } else { y(); break; } z(); break;
 ```
+
+In updateMessagePool, step 2 has two failure paths that free the same pool
+entry. Keep the breaks in the two arms that advance to steps 5 and 6.
+Let the failures reach one freePoolEntry call and one break. This removes
+eight bytes. Retest any scoped optimizer settings after merging the paths.
+Restoring the default lifetimes pass raised the score from 94.3292% to
+94.4637% at 5,704 bytes. The step 1 dispatch still has a duplicate check.

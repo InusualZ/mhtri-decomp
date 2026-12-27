@@ -423,12 +423,12 @@ size_bytes,unit,function,match_percent,address
 4224,WPAD/wpad,WPADControlDpd,99.9119,0x804F14A0
 4352,Network/net_session_close,sessionReflectCallback,99.9954,0x80432154
 4616,Network/NetworkSessionManagerPat,networkSessionReflect1,99.9003,0x803DC548
-4968,Network/NetworkSessionStable,move__20NetworkSessionStableFv,99.3599,0x803CFEEC
+4968,Network/NetworkSessionStable,move__20NetworkSessionStableFv,99.4122,0x803CFEEC
 5008,lobby/lb_pane_ui,lb_pane_draw,98.8155,0x801F6DBC
-5504,Network/network_pat_control,updateMessagePool,94.1831,0x80425790
-5600,Pl/pl_act_step,pl_act_net_hook_main,93.0143,0x8024D61C
+5504,Network/network_pat_control,updateMessagePool,94.4637,0x80425790
+5600,Pl/pl_act_step,pl_act_net_hook_main,94.5636,0x8024D61C
 5628,WPAD/wpad,WPADControlSpeaker,99.8898,0x804EF900
-5708,sound/se_req,shell_se_req__FP5_se_wPQ34nw4r4math4VEC3UcUl,97.9664,0x800DE2FC
+5708,sound/se_req,shell_se_req__FP5_se_wPQ34nw4r4math4VEC3UcUl,98.1871,0x800DE2FC
 5960,ef/ef_cube,Emission__Q34nw4r2ef15EmitterFormCubeFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34,99.8658,0x800CA200
 6452,Pl/pl_act_step,pl_scan_act_select,99.1004,0x80262940
 8732,homebutton/hbm_text_panel,hbmPanelHandleMessage,99.8942,0x8054358C
