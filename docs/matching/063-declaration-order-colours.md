@@ -74,3 +74,18 @@ before `hasLayer` (`g3d/g3d_resmat` 95.34 -> 99.66 with these and other levers).
 `MSL_C/wprintf` `__wpformatter` closed only through a scored search over declaration orders (scratch hill climb,
 about 1.3 s per candidate through ninja): random orders reached 99.64, a swap/move neighbourhood 99.82 and an
 exhaustive search over 5-subsets 100 (idea 47).
+
+### Separate writable buffers from the peer used for lookup
+
+In `layerReflectCallback` case 6, keep the writable ID for formatting and logging.
+After copying the name, take a const pointer to the peer for ID import and
+comparison. This restores the second address calculation at +0x2C8. Naming
+the destination of `strcpy` and declaring `joined`, `peerName`, then `id` after
+the loop index gives the name r30 and the peer r31. Leaving the name as an
+indexed expression swaps those registers in seven instructions. The named
+version matches 3,704 bytes, 92 relocations and 41 jump targets.
+
+For the effect file loader at 0x800FE978, first separate the slot copy source
+from the file name pointer. Declaring and advancing the destination before the
+source then fixes the copy loop. The remaining 17 differences all swap r26 and
+r27 between the map number and the demo flag or effect ID.

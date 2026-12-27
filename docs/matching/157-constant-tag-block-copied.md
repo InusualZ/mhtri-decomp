@@ -41,3 +41,13 @@ s32 sendReqOpcode1B(NetworkInstance* self, u32 a, u32 b)
     writeUInt8Array2(self, 8, header);
 }
 ```
+
+### Mixed constant and runtime words in keyboard events
+
+In `hkbKbdInputUpdate`, two independent inline locals reversed six stack operands.
+An array of two `HkbKbdKeyEvent` records puts space at r1+0x10 and the function key
+at r1+0x18. Filling the space record from `const u32 space[2] = {8, mods}` keeps the
+load at +0x418 from the eight-byte initializer in .sdata2. MWCC takes the second
+word directly from r27. A mutable global produced identical instruction bytes
+but bound that load to .sdata. Check the relocation and pool bytes before
+accepting the match. The local form matches all 3,804 bytes and 42 relocations.
