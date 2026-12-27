@@ -19,19 +19,21 @@
  *   The file is named after strap_task (GUESS; owner-approved rename 2026-12-25).
  * FLAGS. `#pragma opt_common_subs off` scoped to strap_task (92.34 to 92.67, same size before the fade and
  *   save-state changes). Scoped `#pragma peephole off` keeps retail's separate `extsh`/`cmpwi` after the fade timer
- *   decrement and `rlwinm`/`cmpwi` on the save prompt's button bit. With the changes below, strap_task scores
- *   93.85 against 92.67 before them, with both objects at 0xD88 bytes.
- * RESIDUALS. strap_task: retail places the save-error entry at 0x80059A2C between the banner result and its draw.
- *   Failures in sub-states 3-6 branch back to that entry, which jumps over the banner draw into sub-state 2.
- *   The loop step takes failures to the entry after the switch and re-dispatches sub-state 2. The data-manager
- *   exit is shared by fallthrough from sub-state 2, which places its body before sub-state 3. Retail places the
- *   body after sub-state 6. The fade floor is loaded first in both objects, with a different compare and register
- *   order. Sub-state 5 step 1 tests errors before the success arm. Retail lays out the error block afterward
- *   and branches back to the success arm for -15/-4.
+ *   decrement and `rlwinm`/`cmpwi` on the save prompt's button bit.
+ * RESIDUALS. strap_task: 95.8141% in the project report (95.7968% with default objdiff relocation scoring).
+ *   The candidate grows from retail's 0xD88 to 0xE00 bytes, up from 93.8522% at retail size.
+ *   The local signed dispatch routes failed save steps through EnterSaveError, and the banner result through
+ *   DrawBannerMessage. The two negative states keep their paths in retail's order without changing the saved
+ *   sub-state, but the extra dispatches add instructions. The data-manager exit now follows sub-state 6, with
+ *   re-dispatch from sub-state 2. Sub-state 5 step 1 dispatches its result through a loop so the two recoverable
+ *   errors can share and re-enter the success arm; the fatal error exits using a local flag. Retail branches
+ *   directly into each shared block. The classic-controller button test retains the explicit u16 narrowing;
+ *   the fade calculates alpha with a zero floor local. Remaining differences include redundant argument masks
+ *   under peephole off, the signed dispatch table, the shared entry branches and the affected register colours.
  *   save_msg_text_draw: retail loads the int-to-float constant before `scr.x` and keeps `scr.x` in f3 and 0.5 in f2
  *   (this source: f2/f3, the constant after); `/ 2.0f`, declaration order and an unnamed 0.5 all measure worse.
  *   fn_8005A63C keeps its stem: `ef/ef_util.cpp` (Matching) spells it.
- *   Data: `.sdata2`/`.sbss` are byte-identical; `.data` is 0x11A against 0x130 and `.sdata` 0x10 against 0x14 because
+ *   Data: `.sdata2`/`.sbss` are byte-identical; `.data` is 0x122 against 0x130 and `.sdata` 0x10 against 0x14 because
  *   retail emits the accessors' strings as the weak inline tail (ref's then the constructor's, "g3d_resmat_ac.h"
  *   twice, "ref" 8-aligned) while this source defines the accessors out of line, so `-str reuse` merges the file
  *   name (playbook 163/174: `inline` accessors under `dont_inline` plus the dead-stripped referencer).  That model's
@@ -200,10 +202,10 @@ void strap_task(TaskSlot* task) {
         task->clear_0x10 = 0;
         break;
     case 2: {
-        f32 alpha = 0.0f;
-        const f32 fade = 255.0f * (1.0f - (f32)task->wait_0x0C / 15.0f);
-        if (fade > alpha) {
-            alpha = fade;
+        f32 zero = 0.0f;
+        f32 alpha = 255.0f * (1.0f - (f32)task->wait_0x0C / 15.0f);
+        if (alpha < zero) {
+            alpha = zero;
         }
         if (alpha > 255.0f) {
             alpha = 255.0f;
@@ -218,12 +220,14 @@ void strap_task(TaskSlot* task) {
     case 3: {
         subTransSet((u32)strap_screen_draw, 1, args);
         if (task->wait_0x0C > 30) {
-            u32 trig = Psw[0].field_0xce & 0x3FF0;
+            u32 trig;
+            PlayerPad* pad = &Psw[0];
+            trig = pad->field_0xce & 0x3FF0;
             u32 cl_trig = 0;
             if ((u8)get_ControlType(0) == 2) {
-                cl_trig = Psw[0].field_0xda & 0xFFFC;
+                cl_trig = pad->field_0xda & 0xFFFC;
             }
-            if (trig != 0 || cl_trig != 0) {
+            if (trig != 0 || (u16)cl_trig != 0) {
                 task->step_0x08++;
                 task->wait_0x0C = 0;
                 break;
@@ -241,10 +245,10 @@ void strap_task(TaskSlot* task) {
         break;
     }
     case 4: {
-        f32 alpha = 0.0f;
-        const f32 fade = 255.0f * (1.0f - (f32)task->wait_0x0C / 15.0f);
-        if (fade > alpha) {
-            alpha = fade;
+        f32 zero = 0.0f;
+        f32 alpha = 255.0f * (1.0f - (f32)task->wait_0x0C / 15.0f);
+        if (alpha < zero) {
+            alpha = zero;
         }
         if (alpha > 255.0f) {
             alpha = 255.0f;
@@ -263,10 +267,12 @@ void strap_task(TaskSlot* task) {
     case 5: {
         u32 trig = Psw[0].button_0x2C0.pressed_0x04;
         save_msg_blink_count = (save_msg_blink_count + 410) & 0x7FFF;
-        /* A failing save step `continue`s: the loop step is the error entry, and the re-dispatch runs
-         * sub-state 2; a `break` leaves the loop for the message draw after it. */
-        for (;; save_error_enter(task)) {
-            switch (task->sub_0x09) {
+        /* The negative states are local re-dispatch entries. Save failures enter the error prompt, and
+         * the banner check can draw its message without running another saved sub-state. */
+        enum SaveDispatch { EnterSaveError = -1, DrawBannerMessage = -3 };
+        s32 subState = task->sub_0x09;
+        for (;;) {
+            switch (subState) {
             case 0:
                 system_w.field_0x865 = 1;
                 save_error_code = 0;
@@ -295,8 +301,16 @@ void strap_task(TaskSlot* task) {
                         task->step_0x0A = 0;
                         break;
                     }
+                    subState = EnterSaveError;
                     continue;
                 }
+                subState = DrawBannerMessage;
+                continue;
+            case EnterSaveError:
+                save_error_enter(task);
+                subState = 2;
+                continue;
+            case DrawBannerMessage:
                 save_msg_window_draw(0, 0);
                 args[0] = -200;
                 subTransSet((u32)save_msg_text_draw, 1, args);
@@ -325,10 +339,8 @@ void strap_task(TaskSlot* task) {
                 if (!(trig & 0x10)) {
                     break;
                 }
-                /* Fall through to the data manager. */
-            case 7:
-                return_to_data_manager();
-                return;
+                subState = 7;
+                continue;
             case 3:
                 switch (task->step_0x0A) {
                 case 0:
@@ -344,6 +356,7 @@ void strap_task(TaskSlot* task) {
                     case -2:
                     case -1:
                         system_w.field_0x865 = 0;
+                        subState = EnterSaveError;
                         continue;
                     }
                     break;
@@ -363,6 +376,7 @@ void strap_task(TaskSlot* task) {
                     case -2:
                     case -1:
                         system_w.field_0x865 = 0;
+                        subState = EnterSaveError;
                         continue;
                     }
                     break;
@@ -384,6 +398,7 @@ void strap_task(TaskSlot* task) {
                     case -2:
                     case -1:
                         system_w.field_0x865 = 0;
+                        subState = EnterSaveError;
                         continue;
                     }
                     break;
@@ -402,6 +417,7 @@ void strap_task(TaskSlot* task) {
                     case -2:
                     case -1:
                         system_w.field_0x865 = 0;
+                        subState = EnterSaveError;
                         continue;
                     }
                     break;
@@ -423,6 +439,7 @@ void strap_task(TaskSlot* task) {
                     case -2:
                     case -1:
                         system_w.field_0x865 = 0;
+                        subState = EnterSaveError;
                         continue;
                     }
                     break;
@@ -475,6 +492,7 @@ void strap_task(TaskSlot* task) {
                         }
                         system_w.field_0x865 = 0;
                         task->page_0x0E = 1;
+                        subState = EnterSaveError;
                         continue;
                     }
                     break;
@@ -490,6 +508,7 @@ void strap_task(TaskSlot* task) {
                     case -2:
                     case -1:
                         system_w.field_0x865 = 0;
+                        subState = EnterSaveError;
                         continue;
                     }
                     break;
@@ -513,6 +532,7 @@ void strap_task(TaskSlot* task) {
                             break;
                         }
                         task->page_0x0E = 1;
+                        subState = EnterSaveError;
                         continue;
                     }
                     break;
@@ -528,6 +548,7 @@ void strap_task(TaskSlot* task) {
                     case -2:
                     case -1:
                         system_w.field_0x865 = 0;
+                        subState = EnterSaveError;
                         continue;
                     }
                     break;
@@ -546,29 +567,40 @@ void strap_task(TaskSlot* task) {
                     system_w.field_0x865 = 1;
                     task->step_0x0A++;
                     break;
-                case 1:
+                case 1: {
                     result = createDataFile(1);
-                    if (result == -2 || result == -1) {
-                        result = save_error_get();
-                        if (result != -15 && result != -4) {
+                    bool failed = false;
+                    for (;; result = 1) {
+                        switch (result) {
+                        case 1:
+                            if (task->sub_step_0x0B < 5) {
+                                createDataFile_init(++task->sub_step_0x0B, -2, 0);
+                            } else {
+                                system_w.field_0x865 = 0;
+                                task->step_0x08++;
+                                task->sub_0x09 = 0;
+                                task->step_0x0A = 0;
+                                task->sub_step_0x0B = 0;
+                            }
+                            break;
+                        case -2:
+                        case -1:
+                            result = save_error_get();
+                            if (result == -15 || result == -4) {
+                                continue;
+                            }
                             task->page_0x0E = 1;
-                            continue;
+                            failed = true;
+                            break;
                         }
-                    } else if (result != 1) {
                         break;
                     }
-                    {
-                        if (task->sub_step_0x0B < 5) {
-                            createDataFile_init(++task->sub_step_0x0B, -2, 0);
-                        } else {
-                            system_w.field_0x865 = 0;
-                            task->step_0x08++;
-                            task->sub_0x09 = 0;
-                            task->step_0x0A = 0;
-                            task->sub_step_0x0B = 0;
-                        }
+                    if (failed) {
+                        subState = EnterSaveError;
+                        continue;
                     }
                     break;
+                }
                 }
                 save_msg_window_draw(0, 0);
                 args[0] = -200;
@@ -592,6 +624,7 @@ void strap_task(TaskSlot* task) {
                         break;
                     case -2:
                     case -1:
+                        subState = EnterSaveError;
                         continue;
                     }
                     break;
@@ -611,6 +644,9 @@ void strap_task(TaskSlot* task) {
                 }
                 args[1] = 0;
                 break;
+            case 7:
+                return_to_data_manager();
+                return;
             }
             break;
         }
