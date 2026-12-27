@@ -25,8 +25,7 @@ named local apart and assigning it (`Vec2f v; v = obj->get();`) measures worse. 
 - it keeps only the sites that improve.
 
 **Result.** homebutton/hbm_text_panel: +27 B hbmPanelHitTest, +32 B hbmPanelLayoutText, +9 B
-hbmPanelFindLineOverflow, then +83 B over four more sites (hbmPanelHandleMessage's frame went 0x250 -> 0x270, equal
-to retail); unit 97.9985 -> 98.8827 % with the other lane changes. Sites whose result is read once directly
+hbmPanelFindLineOverflow, then +83 B over four more sites. Sites whose result is read once directly
 (`self->v_0x18C().x`) and the position read of hbmPanelLayoutText measure worse and stay as they are.
 
 **Example.**
@@ -35,3 +34,17 @@ to retail); unit 97.9985 -> 98.8827 % with the other lane changes. Sites whose r
 Vec2f scaleTemp = self->v_0x18C();
 Vec2f scale = scaleTemp;          /* retail: stw r3,0x30; stw r4,0x34; stw r4,0x24; stw r3,0x20 */
 ```
+
+In hbmPanelHandleMessage, naming both copies interleaves their stack slots.
+An explicit reference conversion in messages 14 through 16 separates the
+two groups of slots. Each origin uses the same form.
+
+~~~cpp
+Vec2f origin = static_cast<const Vec2f&>(self->v_0x188());
+~~~
+
+The three origins now use 0x88, 0x80 and 0x78, and the other copies use
+0x70, 0x68 and 0x60. That fixes 18 instructions without changing code size.
+The 0x280 frame still exceeds retail's 0x270. Check other callers before
+reordering locals inside the shared cursor walk. The order that improves
+this handler lowers the scores of hbmPanelSetItemCaret and hbmPanelTruncateText.

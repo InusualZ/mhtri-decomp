@@ -51,3 +51,11 @@ void AXSetVoiceLpf(AXVPB* vpb, AXPBLpf* lpf);        /* not: const AXPBLpf* lpf 
 void __VISetGammaCoef(VIGammaEntry* entry);          /* not: const VIGammaEntry* */
 void pl_capsule_box_set(PlCapsule* capsule, PlCapsuleBox* box);   /* not: const PlCapsule*: the dead store stays */
 ```
+
+In NetworkLayerPat::reflect, case 0x8020 reads a city reply and passes
+its tags through a mutable pointer. Use a const PatLayerData view for
+the city ID and closed flag, with the enclosing row providing the ID
+check and hidden flag. Holding the rest of the source fixed, a const row
+produces 8,964 bytes. A mutable row with the same read-only layer view
+restores the three loads, the retail size of 8,976 bytes and all 164
+relocations. The reply data itself is never written by those reads.
