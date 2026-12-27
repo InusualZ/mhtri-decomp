@@ -22,8 +22,9 @@
  *    The weighted distance still schedules and colours its floating-point intermediates differently, and
  *    the step-up uses a biased
  *    pointer for the unrolled updates where retail copies the base of the non-leading coefficients.
- *    computeAdpcmCoefs has retail's size (0xCD8). The source and work pointers, sample counter and scratch
- *    registers still differ, and the export loop colours the two row pointers in the opposite order.
+ *    computeAdpcmCoefs has retail's size (0xCD8). The input cursor and remaining sample count now use retail's
+ *    r27/r28. The frame cursor and work base still occupy r29/r26 against retail's r22/r29, shifting the
+ *    four scratch registers one lower, and the export loop colours its two row pointers in the opposite order.
  * SHAPES. the 3x3 matrices are flat `f64` arrays used 1-based (row and column 0 unused) with stride 3, walked by
  *    explicit running indices (`row`, `k`, `idx`) where retail's code keeps integer index registers; the order-2
  *    step-down in adpcmReflection2 is the generic loop `for (i = 1; i > 0; i--)`, which keeps retail's counted
@@ -50,7 +51,8 @@
  *    with the row pointer `split` (retail's `addi r7,r7,0x18`; 99.05 with it).
  * SHAPES. computeAdpcmCoefs keeps a local remaining sample count, accumulates the split offset into a named
  *    coefficient value and advances the export row before its counter. The named value recovers retail's operand
- *    order for three `fadd` instructions. These changes raise objdiff from 99.05 to 99.14 at 0xCD8 bytes.
+ *    order for three `fadd` instructions. A separate input cursor and an initialized frame pointer improve
+ *    the saved-register allocation (99.13625% to 99.21533%, same 0xCD8 size).
  */
 
 #pragma function_align 16
@@ -422,7 +424,6 @@ s32 computeAdpcmCoefs(const s16* src, s32 samples, DspAdpcmInfo* info, f64* work
     f64 book[24];
     s16* coefs = info->coef[0];
     s32 frames;
-    f64* frame;
     s32 i;
     s16 j;
     s32 n;
@@ -430,12 +431,13 @@ s32 computeAdpcmCoefs(const s16* src, s32 samples, DspAdpcmInfo* info, f64* work
     f64* split;
     f64 mtx[3][3];
     f64 step[3];
+    f64* frame = work;
     s32 remaining = samples;
+    const s16* input = src;
 
     for (i = 0; i < 28; i++) {
         buf[i] = 0;
     }
-    frame = work;
     frames = 0;
     while (remaining > 0) {
         for (i = 0; i < 14; i++) {
@@ -444,7 +446,7 @@ s32 computeAdpcmCoefs(const s16* src, s32 samples, DspAdpcmInfo* info, f64* work
         n = remaining < 14 ? remaining : 14;
         remaining -= n;
         for (i = 0; i < n; i++) {
-            buf[14 + i] = *src++;
+            buf[14 + i] = *input++;
         }
         for (; i < 14; i++) {
             buf[14 + i] = 0;
