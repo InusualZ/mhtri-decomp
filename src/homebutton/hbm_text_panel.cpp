@@ -25,9 +25,11 @@
  *            Rect is zeroed is declared after the code retail runs first (playbook 199); slot 0x23C takes one
  *            argument and the scroll view's slot 0x10 returns f64; the caret phase goes through hbmSinDeg.
  * SHAPES.    fn_8054F178 reads its flag and word through `const` pointers so the loads pass the stores (playbook 132).
- * RESIDUALS. hbmPanelHandleMessage (0x8054358C): retail's frame is 0x270 against 0x280. The coordinate temporaries
- *            occupy different stack slots. The cell-list code still has
- *            register differences, and the jump tables and keyboard state refer to the unit data residuals below.
+ * RESIDUALS. hbmPanelHandleMessage (0x8054358C): the frame is 0x280 against retail's 0x270.
+ *            multiLine uses r26 instead of r23. Three inlined cursor walks still differ in register
+ *            allocation. The jump tables and keyboard state refer to the unit data residuals below.
+ * SHAPES.    Copying each origin through a const reference reproduces the three pairs of stack slots
+ *            for messages 14 through 16, eliminating 18 instruction differences at the same size.
  * RESIDUALS. hbmPanelGetTextOrigin (0x8054826C): retail loads the rect before
  *            the 0.0f; hbmPanelLayoutText (0x80545C44), hbmKbWidgetCalc: frame size; register allocation otherwise.
  * SHAPES.    Slot 0x18C's/0x188's Vec2f result is named through a temporary (`Vec2f scaleTemp = ...; Vec2f scale =
@@ -2187,8 +2189,7 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
     case 14:
         if (targetIsText && target->v_0x0CC()) {
             HbmPointMessage* point = (HbmPointMessage*)arg;
-            Vec2f originTemp = self->v_0x188();
-            Vec2f origin = originTemp;
+            Vec2f origin = static_cast<const Vec2f&>(self->v_0x188());
 
             hbmPanelSetItemCaret(self, target, self->v_0x184(point->x - origin.x, point->y - origin.y));
             self->v_0x17C(5);
@@ -2203,8 +2204,7 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
     case 15:
         if (target->v_0x084()) {
             HbmPointMessage* point = (HbmPointMessage*)arg;
-            Vec2f originTemp = self->v_0x188();
-            Vec2f origin = originTemp;
+            Vec2f origin = static_cast<const Vec2f&>(self->v_0x188());
 
             hbmPanelSetItemCaret(self, target, self->v_0x184(point->x - origin.x, point->y - origin.y));
             self->v_0x018(13, NULL);
@@ -2213,8 +2213,7 @@ void hbmPanelHandleMessage(HbmPanelView* self, u32 id, u32* arg)
     case 16:
         if (target->v_0x084()) {
             HbmPointMessage* point = (HbmPointMessage*)arg;
-            Vec2f originTemp = self->v_0x188();
-            Vec2f origin = originTemp;
+            Vec2f origin = static_cast<const Vec2f&>(self->v_0x188());
             u32 position;
 
             target->v_0x08C(&selectionStart, &selectionEnd);
