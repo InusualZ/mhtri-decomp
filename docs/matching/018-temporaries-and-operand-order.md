@@ -81,3 +81,10 @@ font height to `bottom` and then writing `bottom += y` restores the operand
 order of all three adds. Swapping the operands of the single expression
 produced the same instructions. The multiply for space padding still has
 its inputs reversed.
+
+In sessionReflectCallback the last difference was the base register in
+a single load. Assign a typed error pointer when copying the error payload
+for failed commands 12, 28 and 35. Reuse that pointer in case 12 under
+the same failure and non-null tests. Defining it on the guarded path keeps
+the saved register r28 instead of the incoming r7. Verify that every path
+to the later read passes through the assignment. All 4,352 bytes match.
