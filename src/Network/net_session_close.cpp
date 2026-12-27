@@ -32,13 +32,13 @@
  *   `Network/NetworkCommunityPat.cpp` copies); `.data` 0x118 against 0x120 (retail leaves a zero word after each of
  *   the two jump tables).
  *   Partial rows:
- *  - `sessionReflectCallback`: case 12 loads the error code through `data`'s parameter register r7 where retail
- *    uses its saved copy r28. The Wii/1.3 trace shows the load through r36 (data) before copy propagation
- *    in pass 12 replaces its base with r7. A typed error record, an inline predicate and a switch leave it unchanged;
  *  - `startRosterFetch`: retail computes the first presence value into its own register before the constant store and
  *    stores it after (the local-plus-pragma shape of the other two senders moves it by 0.07 only, not kept); its four
  *    callee-saved registers are permuted (retail r31 result / r28 work / r30 profile);
  *  - `getProfileMemberCounts`: the three out-parameters take r30/r28/r29 where retail takes r28/r29/r30;
+ * SHAPES. `sessionReflectCallback` assigns the typed error pointer in the failed-command branch. Case 12's
+ *   matching result and payload tests guarantee this assignment has run. The conditional definition keeps the
+ *   load through the saved payload register r28, closing the final instruction difference (4352 B, 100%).
  * SHAPES. `refreshRosterCache` decrements the server type as `- 1LL` (retail's `li r0,-1` + `addc`, no mask before the
  *   byte store); `copyPeerProfileCard` tests the card's own settings byte after storing it.
  *  - Each session-request completion uses a block-local `req` pointer (an inline helper, or the field spelled
@@ -189,6 +189,7 @@ s32 sessionReflectCallback(s32 command, s8 member, s32 result, s32 count, void* 
     NetMemberSlot* slot_member;
     NetCtrlEntry* entry;
     NetSessionRequest* req;
+    const NetErrorTriple* error;
     s32 i;
 
     if (work->profile_index_0x170 >= 0) {
@@ -198,7 +199,8 @@ s32 sessionReflectCallback(s32 command, s8 member, s32 result, s32 count, void* 
         profile = NULL;
     }
     if (result < 0 && data != NULL && (command == 28 || command == 35 || command == 12)) {
-        work->session_error_0x140 = *(NetErrorTriple*)data;
+        error = (const NetErrorTriple*)data;
+        work->session_error_0x140 = *error;
     }
     if (result < 0) {
         slot = &work->results_0x078[command];
@@ -331,7 +333,7 @@ s32 sessionReflectCallback(s32 command, s8 member, s32 result, s32 count, void* 
             work->server_slot_state_0x040[member] = 0;
         } else {
             if (result < 0 && data != NULL) {
-                if (*(u32*)data == 0x80050036) {
+                if (error->code_0x0 == 0x80050036) {
                     work->sub_error_0xC259 = 0x12;
                 } else {
                     work->sub_error_0xC259 = 0x13;
