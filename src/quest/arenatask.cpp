@@ -70,7 +70,7 @@
  *   - `arena_game_task`: the player count is an `s32` narrowed by `(s16)` at each use (retail keeps the raw
  *     value in a register and re-extends it per loop; an `s16` local scores 95.50 -> 96.90 % lower), the
  *     early exits are `break` (a `return 0` adds a branch), `buttons` is a `u32` (a `u16` narrows on the
- *     assignment), the stage index is computed in two statements (`cols * row`, then `+= col`), the copy
+ *     assignment), the stage index uses a named row offset (`row * cols`, then `+ col`), the copy
  *     loop of phase 0's case 1 takes a per-iteration `slot_i = &work->slot_0x14[i]` (indexing folds the
  *     +0x14 into the displacements), the equip picker loop of state 0's phase 2 counts with its own
  *     `player` (with `i` the counter is a frontend temporary that colours first and `work` loses r31),
@@ -85,7 +85,7 @@
  * an extab record (all but the two leaf setters); C++ because `dl_acdata_to_ar_eqdata` is a mangled name.
  *
  * RESIDUALS:
- *   - `arena_game_task` (4000 B, 99.80 %, up from 99.165 %): the player-count ternary and
+ *   - `arena_game_task` (4000 B, 99.803 %, up from 99.80 %): the player-count ternary and
  *     declaration order put the count in r23 and recover retail's network picker allocation.
  *     Keeping the mode read on the second arm of the button test allows its reuse in the
  *     following branch. The first register difference is the equipment slot base at +0x184
@@ -1365,9 +1365,8 @@ extern "C" s32 arena_game_task(ArenaWork* work) {
             switch (work->step_0x02) {
             case 0:
                 if ((pads[0]->pressed_0x04 & 0x10) != 0) {
-                    s32 stage = work->slot_0x14[0].stage_cols_0x06 * work->slot_0x14[0].stage_row_0x05;
-
-                    stage += work->slot_0x14[0].stage_col_0x04;
+                    s32 rowOffset = work->slot_0x14[0].stage_row_0x05 * work->slot_0x14[0].stage_cols_0x06;
+                    s32 stage = rowOffset + work->slot_0x14[0].stage_col_0x04;
 
                     if ((work->ready_mask_0x08 & (1 << stage)) != 0) {
                         work->step_0x02++;
