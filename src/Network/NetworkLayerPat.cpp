@@ -54,16 +54,15 @@
  *  - `move`: the last negotiation block's `peer` pointer is r26 where retail has r27 (regalloc dump: `peer` is the
  *    named-local web r33, its only callee-saved neighbour `this`/r25; declaring it at the block head, before or between
  *    `a`/`b`, a block-local `b`, a block-local second-loop `a` and a local-free spelling all leave it r26);
- *  - `reflect`: the city-list rows reload `layerId`/`value_076` after each store in retail (12 B); ours has the loads in
- *    the IR and the backend CSE pass (`after-common-subexpression-elimination`, the first) drops them (a non-const row,
- *    `u8` closed/hidden flags, a shared `layer` local, a `PatLayerData` reference or pointer local in the loop and
- *    `opt_pointer_analysis`/`opt_load_deletion` off change nothing; indexing `row[i]` measures lower). The
- *    callee-saved colouring is one apart (`data` r25/retail r26, `count` r26/r27): `regsim search`
- *    reached 19/23 webs by naming the community loop's copied counter and reordering ~50 case locals. A
- *    case-local member index gives the community reply its retail index and row registers (r20/r21). A second search
- *    reaches 19/23 by naming the session array base and reordering locals. Retail addresses the entries at +4 and the sessions
- *    at +0x15E4 relative to the member table. Naming the table restores the entry and valid-byte offsets. The
- *    session base still differs. Embedding NetFriendRoster here also changes the matching NetCommunityRec destructor.
+ *  - `reflect`: the original allocation put `data` and `count` one register below retail. Case-local loop indices
+ *    in the city, user-field, user-search and mediation replies restore r26/r27. Localizing the room destination
+ *    and moving the child-info tag pointer after the scalar locals reduce the remaining register differences.
+ *    The city-list reply has a mutable row for the tag list and a const view of its layer record, restoring the
+ *    three retail reload instructions (12 B) previously eliminated by backend CSE. The function now has the
+ *    retail size (0x2310), with allocation and operand differences in child info, community, user fields and
+ *    binary reply. Retail addresses member sessions at +0x15E4 from the member table. Naming the table fixes
+ *    the entry and valid-byte offsets, but the session base still differs. Embedding NetFriendRoster also
+ *    changes the matching NetCommunityRec destructor.
  * SHAPES. The definitions follow the retail `.text` order.  Retail emits the request records' members right after
  *   their first caller: `NetworkLayerRequest`'s and most of `NetworkLayerPatRequest`'s are plain definitions at those
  *   places; `reset`/`clear` are inline and defined before the record's destructor (MWCC then knows the destructor's
@@ -5195,7 +5194,6 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
     case 0x801B: {
         const PatLayerInfo* info = (const PatLayerInfo*)data;
         const PatLayerData* layer = &info->layer_004;
-        PatTagList* tags = (PatTagList*)&info->tags_244;
         NetLayerChildStateEvent state;
         NetLayerChildNameEvent named;
         NetLayerBinaryEvent binary;
@@ -5203,6 +5201,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
         u32 index;
         s32 depth;
         const u16* path;
+        PatTagList* tags = (PatTagList*)&info->tags_244;
 
         if (memcmp(info->layer_004.path_004, &this->address_474, sizeof(this->address_474)) == 0) {
             size = layer->value_23E < 0x100 ? layer->value_23E : 0x100;
@@ -5314,7 +5313,8 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
         this->requestFlags_310[SLOT_CHILD_LIST] |= FLAG_LIST_HEAD_REPLY;
         return;
     case 0x8020: {
-        const PatLayerInfo* row = (const PatLayerInfo*)data;
+        s32 i;
+        PatLayerInfo* row = (PatLayerInfo*)data;
         PatTagList* tags;
 
         if (count <= 0) {
@@ -5331,6 +5331,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
             count = n;
         }
         for (i = 0; i < count; row++, i++) {
+            const PatLayerData* layer = &row->layer_004;
             tags = (PatTagList*)&row->tags_244;
             if (row->layer_004.layerId_054 < 0) {
                 NetworkPostedError error;
@@ -5343,8 +5344,8 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
             }
             city = &this->cities_540.entries_0x004[this->cities_540.count_0x000++];
             if (city->id_0x00 < 0) {
-                city->id_0x00 = row->layer_004.layerId_054;
-                city->closed_0x78 = row->layer_004.value_076 == 2;
+                city->id_0x00 = layer->layerId_054;
+                city->closed_0x78 = layer->value_076 == 2;
                 city->hidden_0x79 = row->layer_004.value_076 == 1;
             }
             if (city->name_0x04[0] == 0) {
@@ -5403,7 +5404,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
                 getInstance_()->postError(error);
                 break;
             }
-            room = &this->rooms_18A4.entries_0x004[this->rooms_18A4.count_0x000];
+            NetRoomRec* room = &this->rooms_18A4.entries_0x004[this->rooms_18A4.count_0x000];
             room->id_0x40 = row->layer_004.layerId_054;
             memcpy(room->name_0x44, row->layer_004.name_014, sizeof(room->name_0x44) - 1);
             room->name_0x44[sizeof(room->name_0x44) - 1] = 0;
@@ -5594,7 +5595,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
                 if (msg->count_A > 65) {
                     msg->count_A = 65;
                 }
-                for (i = 1; i < msg->count_A; i++) {
+                for (s32 i = 1; i < msg->count_A; i++) {
                     in = &msg->fields_C[i];
                     index = in->index_0;
                     if (index >= 64) {
@@ -5824,6 +5825,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
         this->requestFlags_310[SLOT_USER_SEARCH] |= FLAG_USER_HEAD_REPLY;
         return;
     case 0x8031: {
+        s32 i;
         const NetLayerSearchRow* row = (const NetLayerSearchRow*)data;
 
         if (count <= 0) {
@@ -5904,6 +5906,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
         break;
     }
     case 0x803D: {
+        s32 mediationIndex;
         const NetLayerMediationMsg* row = (const NetLayerMediationMsg*)data;
 
         if (count < 0) {
@@ -5919,7 +5922,7 @@ void NetworkLayerPat::reflect(s32 code, s32 requestId, s32 flag, s32 count, cons
             count = 32;
         }
         this->mediationList_6E128.count_000 = 0;
-        for (i = 0; i < count; row++, i++) {
+        for (mediationIndex = 0; mediationIndex < count; row++, mediationIndex++) {
             this->mediationList_6E128.entries_004[this->mediationList_6E128.count_000].id_00.importFrom(3, row->userId_0, 8);
             this->mediationList_6E128.entries_004[this->mediationList_6E128.count_000].lock_20 = row->lock_8;
             this->mediationList_6E128.entries_004[this->mediationList_6E128.count_000].key_21 = row->key_9;
