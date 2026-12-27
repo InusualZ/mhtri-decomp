@@ -89,3 +89,16 @@ For the effect file loader at 0x800FE978, first separate the slot copy source
 from the file name pointer. Declaring and advancing the destination before the
 source then fixes the copy loop. The remaining 17 differences all swap r26 and
 r27 between the map number and the demo flag or effect ID.
+
+### Verify the call target after changing a keyboard argument
+
+In `kbd_step`, declaring the starting row, position pointer and key column
+before the modifier word restores r16 for that word. Grouping the current
+column and row in a coordinate pair improves the cursor allocation. The
+3,548-byte result still lacks the sign extension of the whisper slot.
+
+A signed-slot wrapper appeared to restore the missing instruction and all
+3,552 bytes of length. The unit disables inlining, so the relocation at
++0xB4C called the wrapper instead of `NetCtrlWk::postEntryWithText`.
+Reject that variant even though the project score rises to 99.84798%.
+Check the call symbol explicitly when using `functionRelocDiffs=none`.

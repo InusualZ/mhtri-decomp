@@ -405,12 +405,12 @@ size_bytes,unit,function,match_percent,address
 2856,Pl/pl_coll,pl_wall_resolve,98.9706,0x802929DC
 2884,enemy/fn_8011D448,em_damage_eval,98.5007,0x8011F654
 3008,enemy/em020_prog,lobby_net_update,97.0559,0x80375D30
-3128,Pl/pl_act_step,pl_act_status_step,99.8504,0x80260B38
-3288,DSPADPCM/dspadpcm,computeAdpcmCoefs,99.1363,0x80472390
+3128,Pl/pl_act_step,pl_act_status_step,99.8568,0x80260B38
+3288,DSPADPCM/dspadpcm,computeAdpcmCoefs,99.2153,0x80472390
 3312,menu/menu_placeinfo,lb_community_select_step,98.5084,0x8043A720
-3464,strap_task,strap_task,93.8522,0x800595E4
-3532,ef/ef_particlemanager,Calc__Q34nw4r2ef15ParticleManagerFv,99.9434,0x800AC2F8
-3552,menu/menu_sysmsg,kbd_step__FlUsUsUs,99.6903,0x804535A4
+3464,strap_task,strap_task,95.8141,0x800595E4
+3532,ef/ef_particlemanager,Calc__Q34nw4r2ef15ParticleManagerFv,99.9774,0x800AC2F8
+3552,menu/menu_sysmsg,kbd_step__FlUsUsUs,99.7297,0x804535A4
 3704,menu/menu_placeinfo,lb_city_select_screen_step,98.2559,0x8043744C
 3744,homebutton/hkb_material,SetupGX__Q34nw4r3lyt8MaterialFbUc,99.7863,0x805323D4
 3784,ef/fn_800FD864_fx,fn_800FE978,99.9102,0x800FE978

@@ -82,3 +82,20 @@ the object's own MWCC `.line` section (`u32 size`, then 10-byte `{u32 addr, u32 
 `addr2line` cannot read it) that maps a diff row to a source line; the recorded `v40`-`v44` probes rewrote the
 *first* `tl`/`tr` group while the reorder was in the *fifth*, and rewriting the right group with the rotated
 value in its own variable (`dw = CAMELLIA_RL1(dw);`) took the window from 14 rows to 9.
+
+### Test intermediate pointers with dead assignment elimination disabled
+
+In `ParticleManager::Calc`, the post-field name table follows the track header,
+keys, random values and random table. Accumulating the address in `names`
+keeps r17 through three additions. A single expression moves the 0x20
+header adjustment to the end. Instead, name the random values and random
+table pointers separately and scope `opt_dead_assignments off` to this
+function. The header adjustment stays at +0x9CC and the difference falls
+from six instructions to three. The last two additions and the intervening
+load still swap r0 and r4. All 149 relocation sites remain in place.
+
+In `pl_act_status_step`, comparing health to the cap with `opt_common_subs off`
+matches the compare, branch and subtraction. The loads remain reversed.
+Enabling peephole optimization removes the extra mask before the nibble
+store but folds the separate extension and comparison pairs elsewhere,
+lowering the score to 96.20%.
