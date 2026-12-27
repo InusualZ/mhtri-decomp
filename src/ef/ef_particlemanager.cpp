@@ -34,11 +34,11 @@
  *   GUESS: `ef_pm_retire_particle` (0x800AB880, nw4r's `RetireParticle`): retires a created particle.
  *   GUESS: `ef_pm_particle_mtx` (0x800AE698): the static matrix the colour fade takes a particle's position with.
  *   GUESS: `ef_pm_f32_epsilon`, `ef_pm_f32_256` (the colour fade's constants, named from their value).
+ * FLAGS. Calc uses scoped opt_dead_assignments off with separate random and table pointers. This keeps the
+ *   0x20 header addition between the key and random lengths and restores retail's r4/r0 at +0x9C8..+0x9D0.
+ *   Reusing names for the intermediate sums instead keeps r17 throughout and differs in six instructions.
  * RESIDUALS.
- *  - `Calc`: the post field's `names` sum keeps its `+ sizeof` in the middle as `+=` steps (the frontend folds the
- *    constant of one expression to the chain's end before the first PCode: a typed `+ 1`, an integer round trip,
- *    named copies and a redefinition all refold), so the three partial sums are one in-place web (r17) where
- *    retail's are expression temporaries (r4/r0) with `names` defined by the last add: six register operands.
+ *  - Calc (99.97735%): the last two adds and the randomTableBytes load at +0x9D4..+0x9DC swap r0/r4.
  *  - `Draw`: retail keeps `this`/`info`/the descriptor in r29/r30/r31 where ours has r30/r31/r29. The dump: the
  *    descriptor (r48, numbered between the first two assert blocks where it is declared) is scanned after the
  *    second block's seven locals at degree 28 = K-1, so it simplifies and is coloured after the two stalled
@@ -925,6 +925,8 @@ EfPmParticle* nw4r::ef::ParticleManager::CreateParticle(u16 life, const nw4r::ma
 /* 0x800AC2F8 (0xDCC): table slot 6, one frame of every particle not yet calculated: the effect's pre-calc hook,
  * the space matrices, then per particle its curve tracks (values, patterns, children, fields, post fields), the
  * velocity and position step, the post field and the wrap region; the post-calc hook last. */
+#pragma push
+#pragma opt_dead_assignments off
 void nw4r::ef::ParticleManager::Calc() {
     EfPmManager* self = (EfPmManager*)this;
     EfPmParticle* first = (EfPmParticle*)nw4r::ut::List_GetNext((nw4r::ut::List*)&self->list,
@@ -1143,9 +1145,9 @@ void nw4r::ef::ParticleManager::Calc() {
                     }
                     case 2:
                         if (track->dataBytes != 0) {
-                            names = (u8*)track + track->keyBytes + sizeof(EfPmTrack);
-                            names += track->randomBytes;
-                            names += track->randomTableBytes;
+                            u8* random = (u8*)track + track->keyBytes + sizeof(EfPmTrack);
+                            u8* table = random + track->randomBytes;
+                            names = table + track->randomTableBytes;
                             pf = (EfPmPostField*)(names + track->nameTableBytes);
                             memcpy(&pfTransform, pf, sizeof(EfPmVecBlock));
                             if (track->nameTableBytes > 4) {
@@ -1243,6 +1245,7 @@ void nw4r::ef::ParticleManager::Calc() {
         ((EfPmEmitterView*)self->managerEM)->effect->postCalc(self, &self->list, first);
     }
 }
+#pragma pop
 
 
 
