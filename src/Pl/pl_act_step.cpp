@@ -40,8 +40,9 @@
  * RESIDUALS. Every function is written.  `GetItemData` keeps the local `u8*` view: `menu/menu_item.h` and
  *   `ai/ai_npc.h` both define `_HIT_W`.  18 functions partial; the lowest is `pl_act_net_hook_main`.
  *   Recorded causes:
- *  - `pl_act_status_step`: one extra `clrlwi` before the `+0x5C4` nibble store, and the cap/health compare takes
- *    r0/r3 the other way round (`health < cap` measured lower);
+ *  - pl_act_status_step (99.85678%): one extra clrlwi before the +0x5C4 nibble store and the two health
+ *    loads at retail +0xBAC and +0xBB0 in reverse order. With the health-first comparison, scoped
+ *    opt_common_subs off restores cmpw r3,r0, bge and subf r0,r3,r0. Peephole on drops needed comparisons.
  *  - `pl_scan_act_select`: row 3/24's `flags == 24` test branches into row 16's body (`beq`) where ours repeats the
  *    two reload tests (+32 B, 99.10043 %; rows 37..15 before rows 3/24 and 16 with a fall-through 97.8 %, so 3/24 keeps
  *    retail's first place); an inline helper or a `do { } while (0)` would need the tests behind the switch, which
@@ -13820,6 +13821,8 @@ s32 fn_80260A58(_PLW* self) {
 
 /* 0x80260B38 (0xC38): the actor's per-frame status step - runs down every act, item and status timer, and for the
  * master the stamina, condition, buff and regeneration timers with their expiry messages. */
+#pragma push
+#pragma opt_common_subs off
 void pl_act_status_step(_PLW* self) {
     s32 period;
     s32 step;
@@ -14133,7 +14136,7 @@ void pl_act_status_step(_PLW* self) {
             if (self->field_0x45E != 0) {
                 step = 2;
             }
-            if ((s32)self->frame_0x020 % period == 0 && self->field_0x376 > self->health) {
+            if ((s32)self->frame_0x020 % period == 0 && self->health < self->field_0x376) {
                 diff = self->field_0x376 - self->health;
                 if (diff >= step) {
                     pl_act_add_hold_gauge(self, step);
@@ -14153,6 +14156,7 @@ void pl_act_status_step(_PLW* self) {
         }
     }
 }
+#pragma pop
 
 /* 0x80261770 (0xA40): picks the act the item in pouch slot `slot` enters - its kind, act number and argument, and the
  * aim word or gathering point some items hand back; returns whether the item can be used here. */
