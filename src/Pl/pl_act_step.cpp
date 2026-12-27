@@ -43,10 +43,10 @@
  *  - `pl_act_status_step`: one extra `clrlwi` before the `+0x5C4` nibble store, and the cap/health compare takes
  *    r0/r3 the other way round (`health < cap` measured lower);
  *  - `pl_scan_act_select`: row 3/24's `flags == 24` test branches into row 16's body (`beq`) where ours repeats the
- *    two reload tests (+32 B, 98.5 %; rows 37..15 before rows 3/24 and 16 with a fall-through 97.8 %, so 3/24 keeps
+ *    two reload tests (+32 B, 99.10043 %; rows 37..15 before rows 3/24 and 16 with a fall-through 97.8 %, so 3/24 keeps
  *    retail's first place); an inline helper or a `do { } while (0)` would need the tests behind the switch, which
- *    the other rows leave by `break`; the 3/24 test leaves with `bne` (an empty then-arm `if (== 24) {} else break;` measured +0.6 B, not used); the allocator colours the
- *    loop's saved registers differently (declaration order searched), which also lets ours reuse a row word retail
+ *    the other rows leave by `break`; the 3/24 test leaves with `bne` (an empty then-arm `if (== 24) {} else break;` measured +0.6 B, not used);
+ *    direct indexed fired-byte accesses reproduce the retail saved-register assignment. Ours reuses a row word retail
  *    reloads (`lhz r0,0(r5)`, 4 B short); keys 248 and 247 are dispatched apart in retail, 248 storing its 0.0 probe
  *    and jumping over 247's 1.0 into a shared tail (a `goto` shape), where ours tests the key again;
  *  - `pl_act_fishing`: `count` and `bite` take each other's registers (declaration order searched);
@@ -106,7 +106,7 @@
  *    falls in, so the 2/3 prefix tests `item != 0x1A`: 12 B over) or reordered so the first case falls into the second (rows 37..15
  *    before rows 3/24 and row 16 in `pl_scan_act_select`).  Each is measured below the `if (0)` form it replaces
  *    (retail keeps one copy and jumps; `pl_gather_item_take` 97.2 %, `pl_act_fishing` 99.4 %,
- *    `pl_act_net_hook_b` 97.9 %, `pl_scan_act_select` 98.5 %, `pl_item_use_act_pick` 99.7 %: the duplicated or
+ *    `pl_act_net_hook_b` 97.9 %, `pl_scan_act_select` 99.1 %, `pl_item_use_act_pick` 99.7 %: the duplicated or
  *    re-ordered code shifts the later branches);
  *  - `pl_act_net_hook_main` ends each use-motion item by breaking out of the switch. The drink-motion selector
  *    exits the enclosing loop, and other selectors dispatch an existing effect again. Retail item 0x91 rolls
@@ -143,6 +143,8 @@
  * SHAPES. The current and target pitch locals precede lean, keeping the two loads in r4 and r5 through the turn.
  * SHAPES. pl_scan_act_select places quest result 4 before 5 and 6 so that the action 2/6 pair precedes 3/7.
  * SHAPES. pl_scan_act_select declares its locals in the order regsim plan 1 gave (98.53 -> 98.58).
+ *   Direct `self->field_0x322[i]` accesses, including the check, assign the indexed actor base to r22 and shift
+ *   the slot, quest pointer and loop constants to their retail registers (98.58586 -> 99.10043 %, size unchanged).
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: pl_facing_turn_set (u32 value with a (u16) cast regresses pl_act_knockback_enter 100 -> 98.06, a u16 value regresses pl_facing_turn_set 100 -> 83.57; retail materialises 0x8000 and masks it at the call, which every constant spelling folds away); se_entry_request (the owner takes an _ENEMY_WORK* and returns SeEntry*, the Pl units pass a _PLW* and read _se_w*); pl_sharpness_add (direct call regresses pl_sharpness_add 98.99 -> 93.99); pl_armed_act_no_get (direct call regresses pl_motion_request_latch 100.00 -> 78.04).
  */
 
@@ -14760,7 +14762,6 @@ s32 pl_scan_act_select(_PLW* self) {
     PlScanEntry* row;
     u16* remap;
     s32 shell;
-    u8* fired;
     s32 at_end;
     u16 slot_item;
     s32 no_act;
@@ -14847,39 +14848,38 @@ s32 pl_scan_act_select(_PLW* self) {
                 self->field_0x322[i] = 1;
             }
         }
-        fired = &self->field_0x322[i];
-        if (*fired == 0) {
+        if (self->field_0x322[i] == 0) {
             continue;
         }
         if (row->flags_0x06 & 0x8000) {
             if ((row->flags_0x0E & 0x8000) &&
                 ((u32)fn_80264EA4(self) == 1 || (u32)fn_80264EC0(self) == 1 || (u32)fn_80264ED4(self) == 1)) {
-                *fired = 0;
+                self->field_0x322[i] = 0;
                 continue;
             }
             if ((row->flags_0x06 & 0x8000) && (row->flags_0x0E & 0x4000) && (s8)self->field_0x314 > 0) {
-                *fired = 0;
+                self->field_0x322[i] = 0;
                 continue;
             }
             switch (row->flags_0x0E & 0xFFF) {
             default:
-                *fired = 0;
+                self->field_0x322[i] = 0;
                 continue;
             case 1:
                 if (pl_stagger_budget_ck(self, 150) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 22:
                 if (Pl_suimen_ck(self) == 1) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 23:
                 if (pl_stagger_budget_ck(self, 150) == 0 || Pl_suimen_ck(self) == 1) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
@@ -14958,7 +14958,7 @@ s32 pl_scan_act_select(_PLW* self) {
                     }
                 }
                 if (pl_alt_form_free_ck(self) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
@@ -15026,20 +15026,20 @@ s32 pl_scan_act_select(_PLW* self) {
             case 3:
             case 24:
                 if (pl_status_bit_ck((_ENEMY_WORK*)self, 0x180) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 if (row->flags_0x0E != 24) {
                     break;
                 }
                 if (pl_item_page2_ck(self) != 0 && pl_reload_needed_ck(self) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 37:
                 if (pl_status_bit_ck((_ENEMY_WORK*)self, 0x180) != 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
@@ -15048,7 +15048,7 @@ s32 pl_scan_act_select(_PLW* self) {
                     continue;
                 }
                 if (pl_stagger_budget_ck(self, 150) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 if (Pl_act_ck(self, row->id_0x00, row->key_0x02) == 1) {
@@ -15085,34 +15085,34 @@ s32 pl_scan_act_select(_PLW* self) {
                     continue;
                 }
                 if (pl_stagger_budget_ck(self, 150) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 if (self->field_0x00A == 1) {
                     if ((u32)(self->act_no - 16) <= 1) {
                         break;
                     }
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
-                *fired = 0;
+                self->field_0x322[i] = 0;
                 continue;
             case 14:
             case 26:
                 if (self->field_0x269 == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 15:
                 if (self->field_0x269 != 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 16:
                 if (pl_item_page2_ck(self) != 0 && pl_reload_needed_ck(self) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
@@ -15124,46 +15124,46 @@ s32 pl_scan_act_select(_PLW* self) {
                     no_act = 1;
                 }
                 if (pl_alt_form_free_ck(self) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 18:
                 if (fn_80264EA4(self) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 42:
                 if (fn_80264EC0(self) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 43:
                 if (fn_80264ED4(self) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 25:
                 if ((u16)pl_carry_item_get(self) != 0xFFFF) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 29:
-                *fired = 0;
+                self->field_0x322[i] = 0;
                 continue;
             case 30:
                 if (Pl_item_timer_get(self, 43) <= 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 if (em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, &self->vec_0x03C, &hit_kind, &pos, &rot,
                                             (s32*)&self->field_0x474) != 0xFFFF) {
                     if (hit_kind != 17) {
-                        *fired = 0;
+                        self->field_0x322[i] = 0;
                         continue;
                     }
                     self->field_0x47A = em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, &self->vec_0x03C,
@@ -15171,114 +15171,114 @@ s32 pl_scan_act_select(_PLW* self) {
                     self->field_0x478 = hit_kind;
                     break;
                 }
-                *fired = 0;
+                self->field_0x322[i] = 0;
                 continue;
             case 32:
                 if (pl_daze_level_ck(self, 15) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 33:
                 if (pl_daze_level_ck(self, 20) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 34:
                 if (pl_daze_level_ck(self, 25) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 35:
                 if (pl_daze_level_ck(self, 10) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 36:
                 if (pl_camera_close_ck(self) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 38:
                 if (pl_item_menu_open_ck(self) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 39:
                 if (self->field_0x654 == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 40:
                 if (fn_80262688(self) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 return 1;
             case 55:
                 if (ai_npc_hand_reach_ck() == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 44:
                 if (pl_health_out_ck(self) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 45:
                 if ((u32)pl_health_out_ck(self) == 1) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 46:
                 self->field_0x5C9 = 1;
                 if (self->field_0x5C8 == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 47:
                 if (Pl_motion_input_ck(1) == 0 || self->field_0x077 != 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 48:
                 if (pl_camera_close_ck(self) == 1) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 49:
                 if (pl_note_near_ck(self, 0) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 50:
                 if (pl_note_near_ck(self, 1) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 51:
                 if (pl_item_menu_open_ck(self) == 0 || Pl_item_timer_get(self, 43) > 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 52:
                 if ((u16)pl_carry_item_get(self) != 381 || pl_stg_weapon_near_find(self, &pos, &near_id, &near_word) != 3) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 point = near_word;
@@ -15299,23 +15299,23 @@ s32 pl_scan_act_select(_PLW* self) {
                         break;
                     }
                 }
-                *fired = 0;
+                self->field_0x322[i] = 0;
                 continue;
             case 53:
                 if (pl_gauge_level_get(self) <= 1) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 54:
                 if (quest_move_sub_flag_get() == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
             case 57:
                 if (self->field_0x565 != 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 switch (pl_hit_result_best_get(self)) {
@@ -15324,7 +15324,7 @@ s32 pl_scan_act_select(_PLW* self) {
                 case 5:
                     break;
                 default:
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
@@ -15332,7 +15332,7 @@ s32 pl_scan_act_select(_PLW* self) {
                 break;
             }
         }
-        if (*fired == 0) {
+        if (self->field_0x322[i] == 0) {
             continue;
         }
         if (row->id_0x00 & 0x80) {
@@ -15341,7 +15341,7 @@ s32 pl_scan_act_select(_PLW* self) {
                 arg = row->arg_0x04;
                 point = 0xFFFF;
                 if (pl_item_use_act_pick(self, &kind, &act, &arg, &aim, self->field_0x304, &point) == 0) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 slot_item = self->slot_id[self->field_0x304].item_id;
@@ -15356,7 +15356,7 @@ s32 pl_scan_act_select(_PLW* self) {
                 case 1:
                 case 3:
                 case 5:
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 case 2:
                     if ((u32)pl_work_flag0_clear_ck() == 1) {
@@ -15366,7 +15366,7 @@ s32 pl_scan_act_select(_PLW* self) {
                         aim = (u16)calcVecAng2(&self->vec_0x03C, &pos);
                         break;
                     }
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 case 4:
                     if ((u32)pl_work_flag8_clear_ck() == 1) {
@@ -15376,10 +15376,10 @@ s32 pl_scan_act_select(_PLW* self) {
                         aim = (u16)calcVecAng2(&self->vec_0x03C, &pos);
                         break;
                     }
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 default:
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 break;
@@ -15411,7 +15411,7 @@ s32 pl_scan_act_select(_PLW* self) {
                         arg = row->arg_0x04;
                         break;
                     }
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 case 2:
                     kind = 0;
@@ -15430,7 +15430,7 @@ s32 pl_scan_act_select(_PLW* self) {
                     break;
                 case 8:
                     if (pl_item_menu_open_ck(self) == 1) {
-                        *fired = 0;
+                        self->field_0x322[i] = 0;
                         continue;
                     }
                     kind = 0;
@@ -15439,7 +15439,7 @@ s32 pl_scan_act_select(_PLW* self) {
                     break;
                 case 6:
                     if (PlayMode_ck() == 2 || pl_item_menu_open_ck(self) == 1) {
-                        *fired = 0;
+                        self->field_0x322[i] = 0;
                         continue;
                     }
                     kind = 0;
@@ -15448,7 +15448,7 @@ s32 pl_scan_act_select(_PLW* self) {
                     break;
                 case 10:
                     if (pl_item_menu_open_ck(self) == 1 || Pl_motion_input_ck(0) == 1) {
-                        *fired = 0;
+                        self->field_0x322[i] = 0;
                         continue;
                     }
                     kind = 0;
@@ -15456,13 +15456,13 @@ s32 pl_scan_act_select(_PLW* self) {
                     arg = row->arg_0x04;
                     break;
                 default:
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 self->field_0x309 |= 0x20;
                 break;
                 }
-                *fired = 0;
+                self->field_0x322[i] = 0;
                 continue;
             case 253:
                 if (em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, &self->vec_0x03C, &hit_kind, &pos, &rot,
@@ -15492,17 +15492,17 @@ s32 pl_scan_act_select(_PLW* self) {
                 if (slot != 0xFFFF && !(slot & 0x80)) {
                     arg = row->arg_0x04;
                     if (pl_item_use_act_pick(self, &kind, &act, &arg, &aim, slot, &point) == 0) {
-                        *fired = 0;
+                        self->field_0x322[i] = 0;
                         continue;
                     }
                     slot_item = self->slot_id[slot].item_id;
                     self->field_0x309 |= 0x20;
                     break;
                 }
-                *fired = 0;
+                self->field_0x322[i] = 0;
                 continue;
                 }
-                *fired = 0;
+                self->field_0x322[i] = 0;
                 continue;
             case 0:
             case 1:
@@ -15517,7 +15517,7 @@ s32 pl_scan_act_select(_PLW* self) {
                 remap = pl_scan_kind_remap[row->key_0x02];
                 remap += self->field_0x002 * 3;
                 if (remap[0] == 0 && (remap[1] == 0 || remap[1] == 22)) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                     continue;
                 }
                 kind = remap[0];
@@ -15591,7 +15591,7 @@ s32 pl_scan_act_select(_PLW* self) {
                     }
                     arg = row->arg_0x04;
                 } else {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                 }
                 break;
             case 248:
@@ -15603,7 +15603,7 @@ s32 pl_scan_act_select(_PLW* self) {
                     probe = pl_float_zero;
                 }
                 if (quest == NULL) {
-                    *fired = 0;
+                    self->field_0x322[i] = 0;
                 } else {
                     kind = 9;
                     arg = row->arg_0x04;
@@ -15631,7 +15631,7 @@ s32 pl_scan_act_select(_PLW* self) {
                                 act = 8;
                             }
                         } else {
-                            *fired = 0;
+                            self->field_0x322[i] = 0;
                         }
                         break;
                     case 8:
@@ -15645,7 +15645,7 @@ s32 pl_scan_act_select(_PLW* self) {
                 }
                 break;
             default:
-                *fired = 0;
+                self->field_0x322[i] = 0;
                 continue;
             }
         } else {
@@ -15655,13 +15655,13 @@ s32 pl_scan_act_select(_PLW* self) {
         }
         if (stop < pl_frame_window_1) {
             if (at_end != 0) {
-                if (*fired == 0 || Pl_motion_end_ck(self) == 0) {
+                if (self->field_0x322[i] == 0 || Pl_motion_end_ck(self) == 0) {
                     continue;
                 }
-            } else if (*fired == 0 || Pl_frame_check(self, 6, start, stop) == 0) {
+            } else if (self->field_0x322[i] == 0 || Pl_frame_check(self, 6, start, stop) == 0) {
                 continue;
             }
-        } else if (*fired == 0 || Pl_frame_check(self, 7, start, stop) == 0) {
+        } else if (self->field_0x322[i] == 0 || Pl_frame_check(self, 7, start, stop) == 0) {
             continue;
         }
         if (no_act == 0) {
