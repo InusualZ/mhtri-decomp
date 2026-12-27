@@ -38,8 +38,9 @@
  * SHAPES. HkbLayout::CreateAnimTransform and HkbAnimTransform::Bind(Pane*) follow textinput::TiLayout and
  *   AnimTransformPane of ACreTeam/cf-decomp ecef279ab1d5 (CC0), src/lib/keyboard/tiLayout.cpp: the version test is one
  *   return expression, the link buffer size is a local and the link index an `int`.
- * RESIDUALS. hkbKbdInputUpdate (99.99369 %, 0xEDC B) swaps the two 8-byte repeated-key event slots. Retail puts
- *   the space event at r1+0x10 and the shared function-key event at r1+0x18. Six load/store address operands differ.
+ * SHAPES. hkbKbdInputUpdate uses two adjacent event records for repeated keys. Space takes r1+0x10 and the
+ *   function keys take r1+0x18. The local two-word space initializer retains the key load from .sdata2 at +0x418
+ *   while the modifier comes from r27. Separate inline locals reverse the two addresses in six operands.
  * RESIDUALS. The input widget's table 0x80658458 (0x28) is not emitted here: its slot functions are free functions
  *   (and slots 0x08/0x0C sit in other units), so our object only references __vt__11HkbKbdInput.
  * SHAPES. The input widget's constructor derives from HkbInputWidget (its inline constructor clears +0x0C before the
@@ -356,14 +357,17 @@ static inline void hkbKbdInputSendKey(HkbKbdInput* self, u32 key, u32 mods) {
 #pragma push
 #pragma pool_data off
 
-static inline void hkbKbdInputSendSpace(HkbKbdInput* self, u32 mods) {
+static inline void hkbKbdInputSendSpace(HkbKbdInput* self, u32 mods, HkbKbdKeyEvent& event) {
     if (self->owner->getInputMode()->isBusy() || !self->owner->getConfig()->isNumeric()) {
-        HkbKbdKeyEvent event = {8, mods};
+        const u32 space[2] = {8, mods};
+        event.key = space[0];
+        event.modifiers = space[1];
         self->sendEvent(38, &event);
     }
 }
 
 static inline void hkbKbdInputSendRepeated(HkbKbdInput* self, u16 code, u32 mods) {
+    HkbKbdKeyEvent events[2];
     do {
         u32 key;
         switch (code) {
@@ -401,9 +405,11 @@ static inline void hkbKbdInputSendRepeated(HkbKbdInput* self, u16 code, u32 mods
         default:
             return;
         }
-        hkbKbdInputSendKey(self, key, mods);
+        events[1].key = key;
+        events[1].modifiers = mods;
+        self->sendEvent(38, &events[1]);
         return;
-    } while (hkbKbdInputSendSpace(self, mods), false);
+    } while (hkbKbdInputSendSpace(self, mods, events[0]), false);
 }
 
 /* 0x8056DA60 (0xEDC): Turns this frame's USB keyboard keys into the widget's events - the pressed control keys, the
