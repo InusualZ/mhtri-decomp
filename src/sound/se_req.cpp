@@ -20,8 +20,10 @@
  *   `SePoolView`/`SePointRec`/`SePointTable`/`SePointZone` field names.
  * RESIDUALS. `shell_se_req`: retail joins the tails of cases 1->0, 34->35, 36->37 (the earlier case branches into the
  *   later one's held-slot code with the SE id in r31) and 19->18 (into the timer store). Cases 0/1, 34/35 and
- *   36/37 select the SE id from `kind`. Case 19 repeats the slot allocation and hold start calls. Objdiff scores
- *   the function at 97.9664% (5760 B against 5708 B), up from 97.7092%, with the other 34 function scores unchanged.
+ *   36/37 share the held-slot calls and select the SE id and increment the key in separate conditional arms. This
+ *   keeps the separate key additions in retail's shape. Case 19 repeats the slot allocation and hold start calls;
+ *   merging the timer paths scores lower. Objdiff scores the function at 98.1871% (5784 B against 5708 B), up
+ *   from 97.9664% (5760 B), with the other 34 function scores unchanged.
  *   `se_pool` (0x80794978, `.sbss`) has no registered owner (`src/unsplit/se_pool.h`).
  *   flipcheck: the seven registry names are undefined until they land; `pl_se_req_flag` is force-active in retail.
  * SHAPES. The listener update uses an else return to retain the second branch at +0xE8.
@@ -626,10 +628,14 @@ void shell_se_req(_se_w* work, nw4r::math::VEC3* pos, u8 kind, u32 key)
         switch (kind) {
         case 0:
         case 1:
-            key += kind;
-            if (kind != 0 && fn_800D8D8C(pos) == 1) {
-                id = 237;
+            if (kind == 1) {
+                key += kind;
+                id = 37;
+                if (fn_800D8D8C(pos) == 1) {
+                    id = 237;
+                }
             } else {
+                key += kind;
                 id = 37;
             }
             SE_SLOT_HOLD_REQ(work, id, 15, 0)
@@ -877,14 +883,24 @@ void shell_se_req(_se_w* work, nw4r::math::VEC3* pos, u8 kind, u32 key)
             break;
         case 34:
         case 35:
-            key += kind;
-            id = kind == 35 ? 39 : 38;
+            if (kind == 34) {
+                key += kind;
+                id = 38;
+            } else {
+                key += kind;
+                id = 39;
+            }
             SE_SLOT_HOLD_REQ(work, id, 15, 0)
             break;
         case 36:
         case 37:
-            key += kind;
-            id = kind == 37 ? 52 : 50;
+            if (kind == 36) {
+                key += kind;
+                id = 50;
+            } else {
+                key += kind;
+                id = 52;
+            }
             SE_SLOT_HOLD_REQ(work, id, 10, 0)
             break;
         case 38:
