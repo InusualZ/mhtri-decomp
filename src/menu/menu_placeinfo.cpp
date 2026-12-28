@@ -64,7 +64,8 @@
  *  - `lb_city_timer_draw`: retail extends both `font_locate` coordinates after the second `fctiwz`; ours extends the
  *    first at once (`(s32)` casts: worse).
  *  - `placeinfo_world_draw`: giving the port its own data pointer and initializing plots after it
- *    restores the farm counter and plot count. Three words use r23 for the ship data instead of r25.
+ *    restores the farm counter and plot count. Three words use r23 for the ship data instead of r25 (regsim: no
+ *    declaration order reaches r25; a block-local `ud`, `ud` set before the frame and `ud->ships + i` measure equal or lower).
  *  - Data: `.data` 0x80603EA0-0x80604638 (the six combo tables `lobby/lb_companion_ui.cpp` reads: 0x80603EA0,
  *    0x806042B8, 0x806043E8, 0x806045F8, 0x8060461C, 0x80604628) and `.sdata` 0x80793A28-0x80793A67 (the small tables
  *    0x806045F8 points at) are not emitted: `lobby/lb_companion_ui.h` declares two of them under their map names.

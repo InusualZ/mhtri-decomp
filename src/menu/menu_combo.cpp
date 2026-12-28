@@ -31,7 +31,8 @@
  *    after the compare (`menu_equip_panel_draw`, `menu_page02_draw`); our extsb dies in constant propagation (dump
  *    05) because every def is a constant, and `s32`/`char` prompts and ternaries (branchless) measured worse;
  *    `menu_equip_panel_draw` keeps its prompt as `u8 prompt = 0xFF` read through `(s8)` casts: the `extsb` survives and the
- *    size matches (592 B, 96.18 -> 97.22 %); what is left is retail's `li r26,-1` against our `li r26,0xff` and the `li` of
+ *    size matches (592 B, 96.18 -> 97.22 %; `s8`/`char` drop both `extsb`, `s16`/`s32` with the casts drop them too, `u16`
+ *    adds a `lis`); what is left is retail's `li r26,-1` against our `li r26,0xff` and the `li` of
  *    cases 2 and 5 scheduled before the compare;
  *    `menu_page02_draw` keeps its prompt as an `s32` read through `(s8)` casts and lets case 10 fall into the
  *    default `return` (retail's one shared epilogue branch); its remaining gap is the `li` of case 5's prompt

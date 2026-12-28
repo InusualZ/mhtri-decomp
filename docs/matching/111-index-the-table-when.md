@@ -53,6 +53,8 @@ Records too: `userdata_worn_refresh` (userdata_util, 98.90 -> 100 %), `lb_player
 `pig_name_set` (menu/menu_placeinfo, 99.15 -> 100 %) index their records. `lb_screen26_combo_list_draw` takes `row = &work->rows[i]`
 in the loop body, after the first use of `i` (-> 100 %). `place_list_overlap_find` and `lb_city_member_list_draw` walk the pointer
 in retail and measure worse with an index.
+`menu/menu_friendlist` (`tryvar`): `friend_card_confirm_draw` 98.69 -> 100 (`anchors[i]` in a `do`/`while`),
+`movie_page04_split_draw` 98.70 -> 100 and `movie_page04_draw` 98.27 -> 99.09 (`values[i]`, the `row` walker kept).
 
 **More cases.** `friend_card_equip_page_draw` 98.65 -> 100 % (`anchors[i]` for `*anchors++`), `emc_event_hold_release` 99.46 -> 100 % (no `hold` local, `rec[n].x` on every access), `eft_slot_work_update` 99.78 -> 100 % (`work[next].` on every access), `lb_ship_box_grid_draw` 99.8 -> 100 % (`list[first + i]` for a walked cell pointer).
 

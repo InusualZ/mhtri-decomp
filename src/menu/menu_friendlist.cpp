@@ -28,15 +28,14 @@
  *  - `movie_page04_draw`: retail reloads `row->page_kind` after each call in the value switch; MWCC keeps it in a
  *    saved register (`opt_propagation off`, a `static inline` value-draw helper and other spellings of the switch
  *    operand keep the register; `opt_common_subs off` reloads but loses retail's range compares).
- *  - `movie_page04_draw`, `movie_page04_split_draw`, `movie_page17_draw`, `friend_card_confirm_draw`: retail clears
- *    the loop counter between the table call and the copy of its result (`bl`, `li i,0`, `mr`); with a stepped pointer
- *    MWCC puts the `li` before the call or after the copy, whichever statement order is used
- *    (`friend_card_equip_page_draw` gets retail's order by indexing `anchors[i]`, idea 111; not yet tried on these).
  *  - `movie_page17_draw`: register colouring of the page count.
  *  - `option_cursor_draw`: retail compares the value state before materialising 0xFFFF (`cmpwi` first); MWCC schedules
  *    the compare after it in every spelling tried (if/else, ternary, int locals).
  * FLAGS. `friend_pick_step` takes a scoped `#pragma opt_propagation off` (size unchanged, raises its row).
  * FLAGS. page17_rows_build takes a scoped `#pragma opt_loop_invariants off` (same size, row matches).
+ * SHAPES. `movie_page04_draw`, `movie_page04_split_draw` and `friend_card_confirm_draw` index their anchor table
+ *   (`values[i]`, `anchors[i]`) where a stepped pointer put the table copy before the counter's `li` (playbook 111):
+ *   98.27 -> 99.09, 98.70 -> 100 and 98.69 -> 100.
  * SHAPES. `movie_page17_draw` initializes the row counter before assigning the value table to its loop pointer.
  *   The local declaration order keeps retail's saved registers. Promoting the signed row kind and caching the
  *   help index elide two redundant instructions, restoring the retail size of 0x434.
@@ -1300,7 +1299,7 @@ static void friend_card_confirm_draw(FriendCardView* view, u8 choices, u16 kind)
         anchors = (u16*)get_menu_lsp_tbl(0x143);
         i = 0;
         do {
-            rect = get_lsp_data(*anchors, NULL);
+            rect = get_lsp_data(anchors[i], NULL);
             at.x = pos.x + rect->pos.x;
             at.y = pos.y + rect->pos.y;
             draw_sprite_ary((const u16*)get_menu_lsp_tbl(0xE6), &at);
@@ -1308,7 +1307,6 @@ static void friend_card_confirm_draw(FriendCardView* view, u8 choices, u16 kind)
             if (i == view->confirm_cursor && chk_pointer() == 0) {
                 put_menu_cursor((u16*)get_menu_lsp_tbl(0xE7), 0, &at);
             }
-            anchors++;
             i++;
         } while (i < 2);
         break;
@@ -1618,7 +1616,7 @@ void movie_page04_draw(MenuSlot* slot) {
     row = slot->entries_b;
     names = (u16*)get_menu_lsp_tbl(0xDA);
     values = (u16*)get_menu_lsp_tbl(0xDB);
-    for (i = 0; i < slot->scroll.row_limit; values++, i++, row++) {
+    for (i = 0; i < slot->scroll.row_limit; i++, row++) {
         if (names[row->page_kind] == 0xFFFF) {
             continue;
         }
@@ -1626,7 +1624,7 @@ void movie_page04_draw(MenuSlot* slot) {
         spr.color = row->field_0x0C;
         text = (s8*)get_menu_msg(0x1E, row->page_kind);
         draw_font(spr, text, 4, &pos);
-        get_lsp_data(*values, &at);
+        get_lsp_data(values[i], &at);
         at.x += pos.x;
         at.y += pos.y;
         draw_sprite_ary((const u16*)get_menu_lsp_tbl(0xDC), &at);
@@ -1888,11 +1886,11 @@ void movie_page04_split_draw(MenuSlot* slot) {
     row = slot->entries_b;
     names = (u16*)get_menu_lsp_tbl(0x18E);
     values = (u16*)get_menu_lsp_tbl(0x18F);
-    for (i = 0; i < slot->scroll.row_limit; values++, i++, row++) {
+    for (i = 0; i < slot->scroll.row_limit; i++, row++) {
         spr_data_copy(&spr, get_lsp_data(names[row->page_kind], NULL));
         spr.color = row->field_0x0C;
         draw_font(spr, (s8*)get_menu_msg(0x1F, row->page_kind), 4, &pos);
-        anchor = get_lsp_data(*values, NULL);
+        anchor = get_lsp_data(values[i], NULL);
         at.x = pos.x + anchor->pos.x;
         at.y = pos.y + anchor->pos.y;
         draw_sprite_ary((const u16*)get_menu_lsp_tbl(0xDC), &at);

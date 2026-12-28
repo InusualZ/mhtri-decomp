@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (450)
+## Ideas that work (451)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -459,6 +459,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 470 | [An s16 call result read raw: seed each derived s16 with v = x; v += c](470-s16-call-result-read.md) | works | source-shape, allocator | Retail adds a constant to an `s16`-returning call's result with no `extsh` (`bl f; mr r19,r3; ... addi r22,r19,0x14`) and extends the sum only at each use, where ours extends the result first (`extsh r3,r3`) or extends... |
 | 471 | [Two slwi 2 after the table base: a flat f32 run stepped p = table; p += i * 4](471-two-slwi-2-after.md) | works | source-shape, data | Retail scales a row index with two `slwi 2` after materialising the table base; ours uses one `slwi 4` and is 4 B short |
 | 472 | [A record address built in place in a saved register: test the element through the array, bind the pointer in the hit branch](472-record-address-built-in.md) | works | source-shape, allocator | Retail forms an element address in place (`add r31,rB,r0; addi r31,r31,K`), ours through a volatile temporary (`add r3,rB,r0; addi r31,r3,K`). |
+| 473 | [A constant stored at a cached index loads before the index: write the subscript at each store](473-constant-stored-at-a.md) | works | source-shape, allocator | Two stores of one constant at a byte index read from a table; retail materialises the constant (`li r5,0xff`) before it reloads the index (`lha`/`add`/`lbz r4`), ours loads the index first and the `li` after it, so the... |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

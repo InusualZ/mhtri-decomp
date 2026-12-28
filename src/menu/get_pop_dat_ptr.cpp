@@ -32,13 +32,14 @@
  *    peephole off; a scoped `peephole on` measures lower), +4 B;
  *  - `lb_room_wpad_step`: `r6`/`r7` swap in the VS slot merge loop (a value temporary and a pointer temporary measure
  *    lower);
- *  - the rest (`lb_room_slot_release`,
- *    `lb_pop_peer_*`): register numbering or one scheduling swap.
+ *  - the rest (`lb_pop_peer_*`): register numbering or one scheduling swap.
  *   Data: `.data`, `.sdata`, `.sdata2`, `.sbss`, `.bss` are byte-identical to the target (the definitions sit where
  *   the retail emission order puts them: the `.data` tables after the pop file loads, the small tables beside their
  *   draws; the tables `lb_room_lock_draw` and `lb_pop_peer_list_draw` read are defined after those draws, which keeps
  *   MWCC from pooling their addresses).  `lb_room_sub_row_sprites` and `lb_item_box_frame_sprites` are one entry
  *   shorter than their runs (the trailing zero is alignment padding in the target).
+ * SHAPES. `lb_room_slot_release` repeats the `slots_0x93[slot_sel_0xAA]` subscript in its two 0xFF stores (a cached
+ *   `slot` local loads the index before the `li`: 95.41 -> 100, playbook 473).
  * SHAPES. `eft_em_model_pair_colors` and the two colours it copies are `GXColor`: the static initialiser then loads each
  *   colour just before its store (two `u32` words load the second one before the array's address is formed).
  * SHAPES. `lb_room_rooms_draw` passes `(u8)sel != 0`; `lb_item_box_rows_draw` spells `(u8)(state + 0xFF) <= 1` for
@@ -1577,16 +1578,14 @@ void lb_room_slot_release(LbRoomWork* work)
 {
     u8 base;
     u8 count;
-    u8 slot;
 
     if (work->slots_0x93[work->slot_sel_0xAA] == 0xFF) {
         return;
     }
     base = lobby_w.place_ids_0x134[work->slots_0x93[work->slot_sel_0xAA]];
     eft052_page_put(work->player_0x100, note_slot_to_value(base), 1, 1);
-    slot = work->slots_0x93[work->slot_sel_0xAA];
-    lobby_w.place_ids_0x134[slot] = 0xFF;
-    lobby_world_block->place_0x483C[slot] = 0xFF;
+    lobby_w.place_ids_0x134[work->slots_0x93[work->slot_sel_0xAA]] = 0xFF;
+    lobby_world_block->place_0x483C[work->slots_0x93[work->slot_sel_0xAA]] = 0xFF;
     get_option_pair(lobby_w.area_0x002, &base, &count);
     place_model_release(work->slots_0x93[work->slot_sel_0xAA] - base);
 }

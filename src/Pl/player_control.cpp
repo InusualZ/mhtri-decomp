@@ -26,7 +26,9 @@
  *   `dst` (the type `load_file_req` takes), which adds the scaled weapon offset after the call result
  *   (`add r28,r0,r3`; a `u8*` sum puts the pointer first: 99.19 -> 99.25 %).  `player_move_start_ck`, `pl_parts_load_step`,
  *   `player_move_start`, `init_player_work`: register numbering only (declaration-order searches exhausted).
- *   `pl_part_model_bind`: the inline weapon file kind takes r21 instead of retail's r19 (eight instructions);
+ *   `pl_part_model_bind`: the inline weapon file kind takes r21 instead of retail's r19 (eight instructions;
+ *   regsim's only exact plan numbers the inline's `kind` as a named local between `src` and `i`: a block-local
+ *   `weapon_kind` before or after `offset` and the inline's declaration orders measure equal or lower);
  *   `mat = mdl.GetResMat(i)` calls `ResCommon<ResMatData>::operator=` where retail calls
  *   `ResMat::operator=` (`g3d/g3d_resmat.h` declares none for `ResMat`).
  *   `Pl/player_control.h` declares `player_work_array_get(void)` because `ef/system_core.cpp` redeclares it so;

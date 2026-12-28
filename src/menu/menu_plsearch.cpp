@@ -35,7 +35,8 @@
  *   page-table entries `menu/menu_item.cpp` calls through their leaf headers).
  * RESIDUALS. initPatTerms: retail tests the buffer with `bne; blr` (64 B) where ours folds it into `beqlr` (60 B); the early-return and `&&` spellings are equal.
  * RESIDUALS. resetPatTermsState: dump 03/16 place `li r33,0` first in the block before `lbz`/`cmpli`; retail has `li r0,0` after the compare
- *   (scheduler order inside the block); ternary and if/else spellings lower the row.  initPatTerms: retail's `bne; blr` against our
+ *   (scheduler order inside the block); ternary and if/else spellings lower the row; scoped `optimization_level 1`/`2` and
+ *   `scheduling off` over either function measure equal or lower.  initPatTerms: retail's `bne; blr` against our
  *   `beqlr` (dump 03 has the same `bf`/`bt` block pair; the cause is not isolated); nested `if` spellings are measured equal.
  * RESIDUALS. The range is at least four TUs (`.data` evidence), so the unit cannot flip until it is re-cut: the save
  *   code (0x80448404-0x8044BDE8, strings 0x806073F0-0x80607678), `menu_plsearch.cpp` (0x8044BDE8-0x8044E2CC, its
@@ -50,7 +51,7 @@
  *    The saved sub-step and the zero for clearing the pending record still colour differently.
  *  - `initPatTerms` (`bne`+`blr` vs `beqlr`), `resetPatTermsState` (the 0 is materialised after the state test),
  *    `lb_plsearch_open` (a `clrlwi` on
- *    the server type index: retail stores the call's `u8` result raw, `NetCtrlWk::getSelectedServerTypeIndex` is declared `s32` in `Network/network_pat_control.h`; a local for the call result and `peephole on` around the function measure no better; a `u8` declaration there measures 100 %), `mailbox_draw`/`plsearch_search_draw` (register colouring), `mailbox_reply_draw` (the strength-reduced `rows[i]` offset and `hot` swap r30/r31; reading the table through the dead `ofs` byte offset declared after `hot` closes it, a spelling the source does not keep).
+ *    the server type index: retail stores the call's `u8` result raw, `NetCtrlWk::getSelectedServerTypeIndex` is declared `s32` in `Network/network_pat_control.h`; a local for the call result and `peephole on` around the function measure no better; a `u8` declaration there measures 100 %), `mailbox_draw`/`plsearch_search_draw` (register colouring; `mailbox_draw`'s mark `li 0x29D0` sits after the flag compare in retail: if/else (-5.2 B), a ternary argument (-5.2 B) and a call per arm (-8.4 B) measure lower), `mailbox_reply_draw` (the strength-reduced `rows[i]` offset and `hot` swap r30/r31; reading the table through the dead `ofs` byte offset declared after `hot` closes it, a spelling the source does not keep).
  *  - Data: `.data`, `.sdata`, `.bss` and the vtable are emitted, in this file's order rather than the four TUs';
  *    nine callees are registry names not yet in the map (`sys_tex_image_get`, `userdata_save_export`/`_import`,
  *    `friend_pick_*`, `friend_card_view`, `hud_mail_notice_clear`, `card_equip_ids_build`).

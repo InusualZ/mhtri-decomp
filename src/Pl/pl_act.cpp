@@ -89,7 +89,8 @@
  *    match (`lvl = lvl + x`, `*count = *count + 1`, `v = v + r[N]`);
  *  - `fn_8026A068`: retail scales the quotient (`slwi r0`) before the kind load, ours keeps it in r4 and scales after
  *    (two-parameter and whole-row inlines, a `u16`/`u32` quotient and a rows local measured: equal or worse);
- *  - `fn_8026A00C`: the id and the row swap registers (r5/r6, r6/r4); inline getters, row and group locals: equal;
+ *  - `fn_8026A00C`: the id and the row swap registers (r5/r6, r6/r4); inline getters, row and group locals and the
+ *    `pl_motion_row_index` inline: equal; `(u32)id` lower;
  *  - `equip_gun_clip_get`: retail numbers `kind` (r4) below `clip` (r5) at the entry (regsim's EXACT plan, the declaration
  *    order rec/kind/clip, measures 95.7 against the 99.1 of the kept order; `kind` is an `s32` for the retail `cmpwi`, the
  *    mask shift an unsigned one);
