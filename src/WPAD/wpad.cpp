@@ -55,9 +55,9 @@
  *   from 99.19018% to 99.34073% at 0x9DC. The inline motor keep-alive helper (GUESS name `wpadSendMotorKeepAlive`)
  *   removes one more register mismatch, reaching 99.34232%. The 118 relocation targets agree as a multiset;
  *   the loop preheader loads the channel table and state A at different instruction offsets.
- *   `wpadSampleChanged`: the body is 8 bytes short and `changed` colours r9 instead of r10; `changed = changed | ...`
- *   at every debounce site reproduces the size and every instruction but colours `changed` r0 and scores lower (the
- *   `changed |=` / `changed =` mix in the source is the best of the measured forms).
+ *   `wpadSampleChanged`: explicit assignment at every debounce site and scoped `opt_lifetimes off` restore
+ *   the retail size (2296 B); register allocation still differs. This raises objdiff from 97.62195%
+ *   to 97.97038% with every other function's score and size unchanged (152 siblings).
  *   Flip blocker: .text (the partial rows).
  *   The data sections otherwise differ only in their aligned tails.
  * SHAPES. `wpadQueueWriteData` copies its `addr` parameter into the report itself, with no local copy of it (retail
@@ -95,7 +95,7 @@
  *   `s8` by reference.  The push's first `extsb.` takes r31 (was r28), and the drain loop's interrupt levels take r27.
  * RESIDUALS. mwcc-debugger dump, `wpadUpdateRadioSensitivity`: regsim 0/0 callee-saved, 27/28 volatile, best plan
  *            cost 0; first divergence insn 23: retail `clrlwi r5, r3, 16` vs ours `clrlwi r3, r3, 16`
- * FLAGS. `wpadSampleChanged` takes a scoped `#pragma opt_dead_assignments off` (size unchanged, raises its row).
+ * FLAGS. `wpadSampleChanged` uses scoped `opt_dead_assignments off` and `opt_lifetimes off`.
  * FLAGS. `wpadFilterButtons` takes a scoped `#pragma opt_common_subs off` (size unchanged; the back-sample pointer then takes r6 as retail).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: wpadSamplingFiber: hoisted
  *   `level`, `sensitivity`, `setting`, `volume`, `cb`, `sentAux`, `sent`, `mainCb`.
@@ -752,6 +752,7 @@ static inline BOOL wpadDebounceMove(WPADCB* cb, s32 moved, s32 group)
 
 #pragma push
 #pragma opt_dead_assignments off
+#pragma opt_lifetimes off
 /* Compares a new sample with the last one: buttons, the accelerometer, the pointer and the extension's inputs. */
 BOOL wpadSampleChanged(WPADCB* cb, WPADSample* sample, WPADSample* last)
 {
@@ -765,7 +766,7 @@ BOOL wpadSampleChanged(WPADCB* cb, WPADSample* sample, WPADSample* last)
                                     wpadMovedBy(sample->accX, last->accX, 12) | wpadMovedBy(sample->accY, last->accY, 12)
                                         | wpadMovedBy(sample->accZ, last->accZ, 12),
                                     0);
-        changed |= wpadDebounceMove(cb,
+        changed = changed | wpadDebounceMove(cb,
                                     wpadMovedBy(sample->dpd[0].x, last->dpd[0].x, 2)
                                         | wpadMovedBy(sample->dpd[0].y, last->dpd[0].y, 2)
                                         | wpadMovedBy(sample->dpd[1].x, last->dpd[1].x, 2)
@@ -830,7 +831,7 @@ BOOL wpadSampleChanged(WPADCB* cb, WPADSample* sample, WPADSample* last)
             changed |= wpadMovedBy(sample->simple.stickY, last->simple.stickY, 1);
             break;
         case 12:
-            changed |= wpadDebounceMove(cb,
+            changed = changed | wpadDebounceMove(cb,
                                         wpadMovedBy(sample->balance.press[0], last->balance.press[0], 50)
                                             | wpadMovedBy(sample->balance.press[1], last->balance.press[1], 50)
                                             | wpadMovedBy(sample->balance.press[2], last->balance.press[2], 50)
