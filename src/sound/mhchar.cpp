@@ -34,6 +34,8 @@
  * SHAPES. The motion-bank files are `nw4r::g3d::ResFile` arrays: `ResFile`'s only constructor defaults its argument
  *   (`ResFile(void* = NULL)`), so MWCC builds them through its generated `__defctor__Q34nw4r3g3d7ResFileFv`
  *   (0x800E3AE8, `li r4,0; b __ct__Q34nw4r3g3d7ResFileFPv`; playbook 408).
+ * SHAPES. `mhchar_model_create` declares the material loop's counter `mat` before the motion block (regsim's plan:
+ *   it numbers above the motion loop's `i` and takes r27, as retail).
  * RESIDUALS.
  *   - `MHcharModel` repeats pl.h's `MHchar` prefix: pl.h's record stops at +0x140 and its embedders pad the
  *     rest, so the full layout cannot move into pl.h without re-cutting every embedder.  Modelling `MHchar` as
@@ -1043,6 +1045,7 @@ extern "C" void mhchar_model_create(MHchar* chr, nw4r::g3d::ResFile* file, u32 f
     if (flags & 0x200) {
         option |= 0x10;
     }
+    u32 mat;
     self->scn_work = nw_scn_mdl_create(self->mdl, option, 1);
     self->scn_mdl = self->scn_work->scn_mdl;
     if (opa) {
@@ -1087,8 +1090,8 @@ extern "C" void mhchar_model_create(MHchar* chr, nw4r::g3d::ResFile* file, u32 f
     } while (0);
     if (lit && light) {
         u32 num = self->mdl.GetResMatNumEntries();
-        for (u32 i = 0; i < num; i++) {
-            mhchar_mat_hide_set(chr, i, light);
+        for (mat = 0; mat < num; mat++) {
+            mhchar_mat_hide_set(chr, mat, light);
         }
     }
     for (int i = 0; i < 6; i++) {

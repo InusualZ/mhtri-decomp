@@ -34,8 +34,9 @@
  * SHAPES. `hud_msg_step` reads `hud_msg_work` in case 2 (a block-local, so retail's late `lwz` stays after the timer test), steps the speed with `*= -1.0f`
  *   and narrows the new y into an `s16` local `yi` before the stop test (retail loads the stop row after the `fctiwz` result).
  * SHAPES. `eft052_item_half_get` shifts the loaded field in a separate `value >>= 1` statement (row matches).
- * RESIDUALS. Every row is written. Partial rows include:
- *  - `eft052_place`: the register colouring only (regsim EXACT: retail's `table` is r26 and the loop counter r27, ours r27/r29);
+ * SHAPES. `eft052_place` declares the second loop's counter `j`, then the first loop's `i`, ahead of `work` and `table`
+ *   (regsim's plan: `table` r26 and the counters r27, as retail).
+ * RESIDUALS. Every row is written.
  *  - `hud_msg_update`: retail steps its first queue walk by 8 bytes (`queue += 2`, kept as written).
  *   flipcheck: `.bss`/`.data`/`.sbss`/`.sdata`/`.sdata2` claimed, not emitted.
  * SHAPES. The pooled `0.0f` is loaded through its label `lbl_8079B640` (a literal emits a 4-byte `.sdata2` of ours).
@@ -205,6 +206,8 @@ extern "C" void eft052_dispatch(_EFT* self)
 /* 0x803589A8 (0x198): Picks the per-area table, creates both parts' models and advances to the alive state. */
 extern "C" void eft052_place(_EFT* self)
 {
+    s32 j;
+    s32 i;
     EftPartWork* work = (EftPartWork*)self->work_0x38;
     u8* table;
 
@@ -228,7 +231,7 @@ extern "C" void eft052_place(_EFT* self)
         eft052_pool_release(self);
         return;
     }
-    for (s32 i = 0; i < work->count_0x00; i++) {
+    for (i = 0; i < work->count_0x00; i++) {
         if (res_eft_model_create_light(work->slots_0x04[i].model_0x00, 76, 8, 2) == NULL) {
             eft052_pool_release(self);
             return;
@@ -239,13 +242,13 @@ extern "C" void eft052_place(_EFT* self)
     self->timer_0x0C = 0;
     self->field_0x10 = 0;
     work->path_count_0x48 = table[self->area_0x44];
-    for (s32 i = 0; i < work->count_0x00; i++) {
-        setVector3(&work->slots_0x04[i].model_0x00->scale_0x1C, lbl_8079B640, lbl_8079B640, lbl_8079B640);
-        work->slots_0x04[i].model_0x00->field_0x28 = 0;
-        work->slots_0x04[i].model_0x00->field_0x2C = 0;
-        work->slots_0x04[i].model_0x00->field_0x28 = 0;
-        work->slots_0x04[i].model_0x00->ready = 0;
-        work->slots_0x04[i].phase_0x04 = 0;
+    for (j = 0; j < work->count_0x00; j++) {
+        setVector3(&work->slots_0x04[j].model_0x00->scale_0x1C, lbl_8079B640, lbl_8079B640, lbl_8079B640);
+        work->slots_0x04[j].model_0x00->field_0x28 = 0;
+        work->slots_0x04[j].model_0x00->field_0x2C = 0;
+        work->slots_0x04[j].model_0x00->field_0x28 = 0;
+        work->slots_0x04[j].model_0x00->ready = 0;
+        work->slots_0x04[j].phase_0x04 = 0;
     }
     work->timer_0x3C = 0;
     work->path_0x3D = -1;

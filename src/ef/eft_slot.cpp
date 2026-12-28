@@ -33,13 +33,14 @@
  *   group, `_a<A>`/`_k<K>` an area or key, `_programs` its program table; `eft_slot_roam_tables_g<G>_m<M>_r<R>_k<K>`
  *   likewise (`_m` mode, `_r` row).  `enemy_data_find`/`enemy_data_grp` are named for the enemy band's callers.
  *   `__sinit_\eft_slot_cpp` and `__ct__7EftSlotFv` are the compiler's.
+ * SHAPES. `eft_slot_linked_state_change`'s first state-2 scan has its own counter `n`, declared first (regsim's
+ *   plan: the scan counter numbered above `index` takes r28 and `index` r29, as retail).
  * RESIDUALS. Partial rows (register assignment unless noted):
  *  - `eft_slot_arena_state_change`: retail stores the u32 `index` raw to +0x36 and narrows for the call, ours narrows
  *    once for both;
  *  - `eft_slot_linked_step`: retail narrows `state` (`clrlwi`) at the state compares and the request call, ours
  *    keeps it narrow;
- *  - `eft_slot_linked_state_change`, `eft_slot_track_step`,
- *    `eft_slot_track_recount`: register assignment only.
+ *  - `eft_slot_track_step`, `eft_slot_track_recount`: register assignment only.
  *   Data: `.data`/`.sdata`/`.sdata2` byte-identical (the object's `.sdata` reads 0x1FE against the claim's 0x200).
  *   flipcheck also names `.text` 0x52F4 against the claim's 0x52F0 and two `extabindex`
  *   records in swapped order (0x80344658 `eft_slot_enemy_rank` / 0x80344DA4).
@@ -2949,6 +2950,7 @@ extern "C" void eft_slot_linked_step(EftSlot* slot)
  * to the nearest free one (or, after state 0, to the next free one round the ring). */
 extern "C" void eft_slot_linked_state_change(EftSlot* slot, u8 previous, _ENEMY_WORK* work)
 {
+    u8 n;
     u8 index;
     u8 free;
     VEC3 center;
@@ -2997,12 +2999,12 @@ extern "C" void eft_slot_linked_state_change(EftSlot* slot, u8 previous, _ENEMY_
             if (work != NULL) {
                 best_free = 0;
                 index = 0xFF;
-                for (i = 0; i < count; i++) {
+                for (n = 0; n < count; n++) {
                     take = 0;
-                    free = eft_slot_enemy_near_ck(slot, i, 600.0f) == 1;
-                    eft_shape_block_center(eft_def_model_block(slot, i), &center);
+                    free = eft_slot_enemy_near_ck(slot, n, 600.0f) == 1;
+                    eft_shape_block_center(eft_def_model_block(slot, n), &center);
                     dist = vec3_distance(&work->pos, &center);
-                    if (i == 0) {
+                    if (n == 0) {
                         take = 1;
                     } else if (free == best_free) {
                         if (best > dist) {
@@ -3013,7 +3015,7 @@ extern "C" void eft_slot_linked_state_change(EftSlot* slot, u8 previous, _ENEMY_
                     }
                     if (take == 1) {
                         best = dist;
-                        index = i;
+                        index = n;
                         best_pos = center;
                         best_free = free;
                     }

@@ -26,6 +26,11 @@ to land on retail's numbers. Also try naming a slot pointer that one loop derive
 `setNetworkConnectionEvent` 99.65 -> 99.97 (relay loop on `j`, the delivery loop's slot as a block-local `frame`,
 then one declaration move found by `hill`).
 Also `lb_screen26_trade_list_draw` (lobby/lb_server_sel_trans): the second counter, declared first, 99.71 -> 100 %.
+Block-scoped `for (u32 i ...)` counters are separate webs too, numbered in declaration order; `regsim run` names the
+order. A later loop's counter declared before the earlier one's closed `ef/eft052` `eft052_place` (99.71 -> 100,
+`s32 j; s32 i;` ahead of `work`) and `sound/mhchar` `mhchar_model_create` (99.89 -> 100, the material loop's `mat`
+declared before the motion block). In `ef/eft_slot` `eft_slot_linked_state_change` (99.42 -> 100), one scan in a
+function-wide `i` got its own counter `n`, declared first.
 
 **Example.**
 
