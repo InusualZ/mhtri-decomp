@@ -40,6 +40,9 @@ Placing `default:` before the last case (instead of after it) is the step that g
 
 **Result.** `menu/menu_item` `menu_work_update` (3360 B): 99.398 -> 99.732 (the `||` form, idea 160, and a u16
 field) -> 99.881 (`default:` before `case 2:`) -> 100.0 (case 1 falls through into `default: return;`).
+`VF/vf` `VFcodeSjisToUtf16` (448 B): 90.36 -> 95.71 %, 468 -> 448 B. The double-byte lead cases test the lead
+after the switch in ours; retail's bad-lead case label and the failed test share one `'_'` block, so the test moves into
+the case (`if (!(bad)) break;`) and falls through into the bad-lead case's `*dst = '_'; return ...;`.
 
 **Example.**
 

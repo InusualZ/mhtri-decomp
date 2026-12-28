@@ -23,8 +23,11 @@
  *    offsets, which look like false relocations dtk read from packed tables in those units and are left as they are.
  * RESIDUALS. `VFcodeSjisToUtf16` (0x80521730, 0x1C0 B): retail's lead-byte switch tree compares unsigned
  *    (`cmplwi`) where every `switch` MWCC emits here compares signed (`cmpwi`, measured on u8, u16, u32, `0xA0U` case
- *    labels), and retail merges the switch's bad-lead group with the later bad-input block (our object is 20 B longer).
- *    flipcheck blockers: .text size +32 and the row above.
+ *    labels, `unsigned int`/`unsigned long`/`+ 0U` selectors and a `u32` lead; playbook 207's cast does not carry to
+ *    this Wii/1.3 unit).  flipcheck blocker: the row above.
+ * SHAPES. `VFcodeSjisToUtf16`'s double-byte lead cases `break` out of the switch only when the lead passes the
+ *    `(u8)(lead + 17) <= 10 || lead == 0xFF` test and otherwise fall through into the bad-lead case, which is how
+ *    retail shares one bad-input block between the switch and that test (90.36 -> 95.71 %, 468 -> 448 B).
  * SHAPES. unrolled word loops come from `while (n > 3) { *q++ = w; n -= 4; }` (VFipf_memset) and from the pointer
  *    walk `for (...; i++, entry++)` (dHash_InitHashTable); `dCommon_initDriveInfo` needs the 40-word clear written out
  *    (`VF_CLEAR8`) or MWCC unrolls the outer loop away; unmerged `x >= a && x <= b` tests need the literal on the left
@@ -303,12 +306,10 @@ u32 VFcodeSjisToUtf16(const u8* src, u16* dst)
     case 0xED: case 0xEE: case 0xEF: case 0xF0: case 0xF1: case 0xF2: case 0xF3: case 0xF4:
     case 0xF5: case 0xF6: case 0xF7: case 0xF8: case 0xF9: case 0xFA: case 0xFB: case 0xFC:
     case 0xFD: case 0xFE: case 0xFF:
-        break;
+        if (!((u8)(lead + 17) <= 10 || lead == 0xFF)) {
+            break;
+        }
     case 0x80: case 0x85: case 0x86: case 0xA0: case 0xEB: case 0xEC:
-        *dst = '_';
-        return VFcodePackResult(1, 2);
-    }
-    if ((u8)(lead + 17) <= 10 || lead == 0xFF) {
         *dst = '_';
         return VFcodePackResult(1, 2);
     }

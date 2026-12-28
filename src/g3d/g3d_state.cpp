@@ -89,8 +89,6 @@
  *     reference, a const pointer, the places of `pMtx`/`idx`, and scoped pragmas are equal or worse.
  *   The map splits 0x800884AC, 0x80088560 and 0x80088700 out of their callers' rows: each is a static function its
  *     caller tail-branches into, and dtk's analysis had merged it into the caller.
- *   g3d_tex_obj_cache_load, g3d_tlut_obj_cache_load: retail recomputes the copied entry's address (`slwi`/`mulli`)
- *     where ours reuses the compare's offset register (tlut's `pTlut`, `i` and `bit` are function-scope locals in regsim's plan order, which fixes its registers).
  *   The object also carries the weak copies of LightObj's constructor/destructor, LightSetting's
  *     destructor and G3dLightTable's implicit destructor (no static-destructor registration, as retail); the link
  *     keeps g3d_light.cpp's and g3d_scnroot.cpp's copies.
@@ -116,15 +114,16 @@
  *   vtables; the texture-projection helpers are `static inline` so their strings stay in the TU's own pool.  The
  *   `_ac.h` ref accessors pass `__FUNCTION__` (an `.sdata` object created ahead of the TU's own data).
  *   The calc_tex_mtx arguments are evaluated right to left, so GetTexSrtFlag's first use precedes GetTexMtxMode's.
- *   g3d_tex_obj_cache_load / g3d_tlut_obj_cache_load index the compared and the copied entry by the `_GXTexMapID`
- *   / `_GXTlut` cast of the loop counter and pass the resource's object first.
+ *   g3d_tex_obj_cache_load / g3d_tlut_obj_cache_load name the loop counter's `_GXTexMapID` / `_GXTlut` cast in an
+ *   `id` local (nw4r's TexState::LoadResTexObj in doldecomp/ogws e56d61f9d2ba src/nw4r/g3d/g3d_state.cpp, CC0) and
+ *   index, shift and load through it: retail then recomputes the copied entry's address (`slwi`/`mulli`) instead of
+ *   reusing the compare's offset (98.28 -> 100, 98.02 -> 100).  The tlut loader declares `pTlut`, `id`, `i`, `bit`
+ *   at function scope in that order (regsim's plan).
  *   The file-scope objects are defined at the end, in retail's `.bss`/`.sbss`/`.sdata` order (the normal-matrix
  *   scratch and its guard between the view matrix arrays and the projection table), with inline constructors and
  *   a closing `#pragma dont_inline on`: MWCC's static initialiser then calls each constructor out of line and emits
  *   the weak copies after it in reverse order, as retail.  G3dIndMtxCallbackStd's destructor body is visible and
  *   empty, so its object gets no `__register_global_object` (retail has none).
- * RESIDUALS. mwcc-debugger dump, `g3d_tex_obj_cache_load`: regsim 6/6 callee-saved, 5/6 volatile, best plan cost 0;
- *            first divergence insn 33: retail `slwi r0, r27, 5` vs ours `<DIFF_DELETE>`; size differs from retail
  * FLAGS. G3dIndMtxCallbackStd::SetNrmMapMtx takes a scoped `#pragma optimization_level 4` (raises its row).
  */
 
@@ -1456,19 +1455,21 @@ void g3d_state_load_tex_obj(nw4r::g3d::ResTexObj texObj) {
 #pragma pop
 
 /* 0x80085E48 (0xF4): loads every texture object of the material that differs from the cached one and records its
- * size for the coordinate scales. */
+ * size for the coordinate scales.
+ * Oracle: doldecomp/ogws e56d61f9d2ba src/nw4r/g3d/g3d_state.cpp (CC0), TexState::LoadResTexObj. */
 void g3d_tex_obj_cache_load(G3dTexObjCache* pSelf, const nw4r::g3d::ResTexObj texObj) {
     u32 i;
     for (i = 0; i < 8; i++) {
         if (texObj.IsValidTexObj((_GXTexMapID)i)) {
-            const GXTexObj* pObj = texObj.GetTexObj((_GXTexMapID)i);
-            u8 bit = 1 << i;
-            if ((pSelf->mMask & bit) == 0 || !g3d_tex_obj_equal(pObj, &pSelf->texObj[(_GXTexMapID)i])) {
+            _GXTexMapID id = (_GXTexMapID)i;
+            const GXTexObj* pObj = texObj.GetTexObj(id);
+            u8 bit = 1 << id;
+            if ((pSelf->mMask & bit) == 0 || !g3d_tex_obj_equal(pObj, &pSelf->texObj[id])) {
                 pSelf->mMask |= bit;
-                gx_tex_obj_copy(&pSelf->texObj[(_GXTexMapID)i], pObj);
-                GXLoadTexObj(pObj, i);
+                gx_tex_obj_copy(&pSelf->texObj[id], pObj);
+                GXLoadTexObj(pObj, id);
                 u16 height = GXGetTexObjHeight(pObj);
-                fn_80085F3C(&g3d_state_tex_coord_scale_cache, i, GXGetTexObjWidth(pObj), height);
+                fn_80085F3C(&g3d_state_tex_coord_scale_cache, id, GXGetTexObjWidth(pObj), height);
             }
         }
     }
@@ -1503,23 +1504,26 @@ void g3d_state_load_tlut_obj(nw4r::g3d::ResTlutObj tlutObj) {
 }
 #pragma pop
 
-/* Loads each valid TLUT that is not already cached, and invalidates the texture cached for that slot. */
+/* Loads each valid TLUT that is not already cached, and invalidates the texture cached for that slot.
+ * Oracle: doldecomp/ogws e56d61f9d2ba src/nw4r/g3d/g3d_state.cpp (CC0), the same `id` local. */
 void g3d_tlut_obj_cache_load(G3dTlutObjCache* pSelf, nw4r::g3d::ResTlutObj tlutObj) {
     const GXTlutObj* pTlut;
+    _GXTlut id;
     u32 i;
     u16 bit;
 
     i = 0;
     do {
         if (tlutObj.IsValidTlut((_GXTlut)i)) {
-            pTlut = static_cast<const nw4r::g3d::ResTlutObj&>(tlutObj).GetTlut((_GXTlut)i);
-            bit = 1 << i;
+            id = (_GXTlut)i;
+            pTlut = static_cast<const nw4r::g3d::ResTlutObj&>(tlutObj).GetTlut(id);
+            bit = 1 << id;
             if ((pSelf->validMask & bit) == 0 || !fn_80086154((const StateWord3*)pTlut,
-                                                             (const StateWord3*)&pSelf->tlut[(_GXTlut)i])) {
+                                                             (const StateWord3*)&pSelf->tlut[id])) {
                 pSelf->validMask |= bit;
-                fn_80086138((StateWord3*)&pSelf->tlut[(_GXTlut)i], (const StateWord3*)pTlut);
-                GXLoadTlut(pTlut, i);
-                fn_80086118(&g3d_state_tex_obj_cache, i);
+                fn_80086138((StateWord3*)&pSelf->tlut[id], (const StateWord3*)pTlut);
+                GXLoadTlut(pTlut, id);
+                fn_80086118(&g3d_state_tex_obj_cache, id);
             }
         }
         i++;

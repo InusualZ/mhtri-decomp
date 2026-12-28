@@ -21,7 +21,10 @@
  *   g3d_apply_vis_anm_result, g3d_draw_res_mdl_directly, type_obj_set_name_anmchr).
  * RESIDUALS. SetAnmObj: retail branches from the explicit casts and the NOT_SPECIFIED cast chain directly into
  *   the attach blocks. The do-while shares the failed-cast return, and sequential attach guards leave a second
- *   dispatch and keep the selector live across the casts. The compiler saves r28 at instruction 6.
+ *   dispatch and keep the selector live across the casts. The compiler saves r28 at instruction 6.  The goto form of
+ *   doldecomp/ogws e56d61f9d2ba src/nw4r/g3d/g3d_scnmdlsmpl.cpp (CC0; typed casts jump to five attach blocks, a
+ *   `_bad_cast:` label before `default:`) measures 100 % (an SDK goto: the owner's
+ *   decision).
  *   EnableScnMdlCallbackTiming (0x80080B10) and ICalcWorldCallback's destructor (0x800810DC) are defined under
  *   their manglings.
  *   flipcheck: `.text` is 0x50 bytes longer (SetAnmObj) and in definition order; `.rodata`, `.data` and `.sdata`

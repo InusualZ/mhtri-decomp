@@ -44,7 +44,6 @@ size_bytes,unit,function,match_percent,address
 200,enemy/em_common,em_team_area_alert_set,91.9,0x8012C300
 200,lobby/fn_801E7530,lb_talk_screen_open,98.8,0x801EC680
 212,Network/PatInterface,sendNtcLayerUserTransfer,96.2264,0x80403230
-212,g3d/g3d_state,g3d_tlut_obj_cache_load,98.0189,0x80086044
 212,lobby/lb_equip_page,pl_rig_sub_color_apply,99.8113,0x8022375C
 216,Network/PatInterface,sendNtcCircleUserValue,96.1111,0x80402FD0
 216,lobby/lb_pane_ui,fn_801ED464,99.4444,0x801ED464
@@ -65,7 +64,6 @@ size_bytes,unit,function,match_percent,address
 240,hud/cockpit_quest,quest_targets_update_b,96.6667,0x802E8C8C
 240,quest/quest_entry,quest_arena_need_get,99.0,0x803B6800
 244,enemy/em020_prog,lobby_net_leave_select,99.6721,0x80375C3C
-244,g3d/g3d_state,g3d_tex_obj_cache_load,98.2787,0x80085E48
 244,lobby/lb_quest_screen,note_value_to_slot,98.5246,0x803A4F7C
 244,sound/fn_800D7F54,fn_800D9DB4,99.8361,0x800D9DB4
 248,quest/quest_item_slot,quest_item_pair_copy_block,98.7097,0x803AA67C
@@ -138,7 +136,7 @@ size_bytes,unit,function,match_percent,address
 432,enemy/em_prog_support,chat_log_lines_draw,98.6574,0x803840F4
 432,homebutton/hbm_text_panel,hbmPanelPrepareGlyph,99.6296,0x80547114
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
-448,VF/vf,VFcodeSjisToUtf16,90.3571,0x80521730
+448,VF/vf,VFcodeSjisToUtf16,95.7143,0x80521730
 452,menu/menu_plsearch,mailbox_reply_draw,99.646,0x8044E108
 456,Network/NetworkSessionStable,moveOutOfBand__20NetworkSessionStableFSc,99.6053,0x803D4690
 456,font/flfnt,flfntColorPuts,99.2982,0x8005C618
@@ -216,7 +214,7 @@ size_bytes,unit,function,match_percent,address
 632,ef/fn_800FD864_fx,fn_80100088,99.9367,0x80100088
 636,homebutton/hbm_kb_widget,init__18HbmKbPredictWidgetFv,99.8239,0x805504EC
 640,OS/OS,OSExceptionInit,99.125,0x804CAF20
-644,NWC24/nwc24_io,getUnScrambleId,56.1988,0x8051E100
+644,NWC24/nwc24_io,getUnScrambleId,79.5217,0x8051E100
 644,hud/pl_frame_sync,pl_act_handler_11,96.2112,0x803329DC
 644,hud/pl_frame_sync,pl_act_handler_21,96.2112,0x803336DC
 648,ef/eft050,eft050_fish_appear,98.3642,0x803405C8
@@ -245,7 +243,7 @@ size_bytes,unit,function,match_percent,address
 700,stage/stg_w,stage_part_break,98.77143,0x802B1558
 704,main,main,99.9432,0x8003F218
 708,homebutton/hbm_text_panel,hbmPanelTruncateText,99.7458,0x80548FE4
-712,THP/THPDec,THPVideoDecode,89.4438,0x804E1120
+712,THP/THPDec,THPVideoDecode,92.4494,0x804E1120
 720,enemy/em024_ai,em024_act7_sub2,99.2222,0x80351C78
 720,g3d/g3d_scnroot,Construct__Q34nw4r3g3d7ScnRootFP12MEMAllocatorPUlUlUlUlUl,98.0,0x800827E4
 724,enemy/em_common,em_area_vacant_wait_ck,99.0332,0x8012E968

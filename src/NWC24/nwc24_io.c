@@ -119,10 +119,15 @@
  *   Shapes (measured): the byte accessors are static inlines over a `u64` after
  *   github.com/ACreTeam/cf-decomp @ ecef279ab1d5 `lib/RevoEX/src/nwc24/NWC24UserId.c` (CC0: `getbyte`/`setbyte`,
  *   here `NWC24GetByte`/`NWC24SetByte`), the byte get truncates instead of masking, the cycle is six moves from a
- *   copy, the substitution is a `u32` loop through a `u8` local, and the function is under `optimization_level 3`
- *   (54.7 at -O4 against 56.2, both 644 B).
+ *   copy, and the function is under `optimization_level 3`.  cf-decomp's `getUnScrambleId` body raised the row from
+ *   56.20 to 79.52 (644 B both): the one-bit rotate as `v |= (((v & 0xFF) << 5) & 0x20) << 48; v >>= 1;`, a `u8`
+ *   counter, the substitution reading `getbyte` twice inline with `& 0xF`, and the final rotate's `<< 10` half
+ *   first; the six moves' order (0, 3, 2, 1, 4, 5) is tryvar's best permutation (+8.5 B over 0..5).  cf-decomp's
+ *   `ExcTable` loop for the moves measured 27.9 (not unrolled at -O3), -O2/-O1 72.8/70.6 % unit, `v` as the
+ *   parameter -17 B.
  * RESIDUALS.
- *   - `getUnScrambleId`: retail's size (0x284); the registers and the order of the mask-and-insert chains differ.
+ *   - `getUnScrambleId` (79.52): retail's size (0x284); the registers and the order of the byte-move
+ *     mask-and-insert chains differ.
  *   - the relocations name the `.bss` anchor where the map names `sNwc24RtcWork` (0xE0 B over the
  *     reserve, the mutex and the buffers); the addresses are identical (map request filed).
  */
@@ -254,32 +259,32 @@ static inline u64 NWC24SetByte(u64 value, u32 index, u8 set)
 #pragma push
 #pragma optimization_level 3
 /* 0x8051E100 (0x284): undo the friend-code scramble of a 53-bit user id - mask, xor, rotate one bit
- * right, move six bytes round a cycle, substitute them, then rotate ten bits back and xor again. */
+ * right, move six bytes round a cycle, substitute them, then rotate ten bits back and xor again.
+ * Oracle: github.com/ACreTeam/cf-decomp @ ecef279ab1d5 lib/RevoEX/src/nwc24/NWC24UserId.c (CC0). */
 u64 getUnScrambleId(u64 id)
 {
     u64 v = id;
     u64 source;
-    u32 i;
+    u8 i;
 
     v &= NWC24_ID_MASK;
     v ^= 0x5E5E5E5E5E5EULL;
     v &= NWC24_ID_MASK;
-    v = ((v & 1) << 52) | (v >> 1);
+    v |= (((v & 0xFF) << 5) & 0x20) << 48;
+    v >>= 1;
     source = v;
     v = NWC24SetByte(v, 0, NWC24GetByte(source, 1));
-    v = NWC24SetByte(v, 1, NWC24GetByte(source, 5));
-    v = NWC24SetByte(v, 2, NWC24GetByte(source, 0));
     v = NWC24SetByte(v, 3, NWC24GetByte(source, 4));
+    v = NWC24SetByte(v, 2, NWC24GetByte(source, 0));
+    v = NWC24SetByte(v, 1, NWC24GetByte(source, 5));
     v = NWC24SetByte(v, 4, NWC24GetByte(source, 2));
     v = NWC24SetByte(v, 5, NWC24GetByte(source, 3));
 
     for (i = 0; i < 6; ++i) {
-        u8 b = NWC24GetByte(v, i);
-
-        v = NWC24SetByte(v, i, (sNwc24UserIdSbox[b >> 4] << 4) | sNwc24UserIdSbox[b & 0xF]);
+        v = NWC24SetByte(v, i, (sNwc24UserIdSbox[(NWC24GetByte(v, i) >> 4) & 0xF] << 4) | sNwc24UserIdSbox[NWC24GetByte(v, i) & 0xF]);
     }
 
-    v = ((v >> 43) & 0x3FF) | ((v & 0x7FFFFFFFFFFULL) << 10);
+    v = ((v & 0x7FFFFFFFFFFULL) << 10) | ((v >> 43) & 0x3FF);
     v ^= 0xB3B3B3B3B3B3ULL;
     return v;
 }
