@@ -16,20 +16,21 @@
  *   vtx*Table fields, GDWrite_u8/u16/u32, GDSetCullMode).  GUESS: SetupMaterial (0x800761BC),
  *   __ct__11G3dIndMtxOpFv (0x8007663C), g3d_gd_set_chan_mat_color (XF 0x100C plus the channel), GDWriteXFCmd,
  *   ResVtxFurPos::GetNumLayer (0x800774A4), ResMatFurData's alphaPowExp/colorPowExp.
- * RESIDUALS. Draw1Mat1ShpDirectly: the parameters' registers (r22.. for retail's r26..) and the by-value
- *   temporaries' stack slots (8 bytes lower): retail's fur position handle is a temporary copied by the copy
- *   constructor (0x38), ours a named word from res_shp_get_vtx_fur_pos (a `const u32&` does not move it).
- *   The copy constructors of the swap's handles are this TU's own (retail calls other units' kept copies): relocation names only.  The indirect-matrix
- *   callback and its operation are `g3d/g3d_state.cpp`'s types, declared here until that unit's header carries
- *   them (g3d-draw#3); STOPGAPs g3d-draw#4..#6.  Data: literals emitted, order and the inline copies' separate
+ * RESIDUALS. Draw1Mat1ShpDirectly matches all 0x9A4 bytes and its 84 relocations. Other rows and data layout
+ *   remain partial: STOPGAPs g3d-draw#4..#6.  Data: literals emitted, order and the inline copies' separate
  *   strings not yet retail's; flipcheck is not ready.
  * SHAPES. SetupMaterial copies the loaded ambient colour member by member into a colour declared before it and
  *   passes the channel's light flag as `(ctrl & 8) ? true : false` (evaluated first, as retail).
  *   Draw1Mat1ShpDirectly nests the draw under `shp.IsValid() && shp.IsVisible()`, declares the fur pass's arrays and
- *   colours before its handles (MWCC orders a frame by size, then declaration) and names the indirect stage id once.
+ *   colours before its handles, and names the indirect stage id once. Packing the four blended fur channels in
+ *   one GXColor produces retail's parameter and loop registers (99.46 -> 99.88 %). POD position/fur-position
+ *   resource returns materialize temporary handles in retail's stack slots. Direct calls to the owner copy
+ *   constructors preserve retail's relocations. Declaring the two drawing assertion strings first in .data gives
+ *   their retail offsets and completes the function match.
  */
 
 #include "types.h"
+#include "nw4r/g3d/res_common.h"
 #include "gx.h"
 #include "OS/PPCArch.h"            /* PPCSync (rule 2) */
 #include "RVLGX/GXTev.h"           /* GXSetTevKColor (rule 2) */
@@ -40,10 +41,16 @@
 #include "g3d/g3d_resvtx.h"
 #include "g3d/g3d_resmat.h"
 #include "g3d/g3d_resshp.h"
+#include "g3d/g3d_calcmaterial.h"
+#include "g3d/res_mat_chan_copy_ctor.h"
 #include "g3d/g3d_state.h"         /* the material loaders (rule 2) */
 #include "g3d/g3d_ind_mtx_callback.h" /* G3dIndMtxOp, G3dIndMtxCallback (rule 1) */
 #include "gx/fn_8009AA78.h"       /* GDSetCullMode (rule 2) */
 #include "g3d/g3d_draw1mat1shp.h"
+
+static char sDrawFile[] = "g3d_draw1mat1shp.cpp";
+static char sDrawPosAssert[] = "NW4R:Failed assertion shp.GetResVtxPos().GetID() == "
+                               "ResVtxPos(pSwap->vtxPosTable[shp.ref().idVtxPosition]).GetID()";
 
 #pragma peephole off
 #pragma dont_inline on
@@ -323,21 +330,23 @@ void nw4r::g3d::Draw1Mat1ShpDirectly(ResMat mat, ResShp shp, const math::MTX34* 
             if (!noSwap && pSwap->tevColor.IsValid()) {
                 useMat = false;
             }
-            ResMatTevColor tevColor(useMat ? mat.GetResMatTevColor() : pSwap->tevColor);
-            tevColor.GXGetTevKColor(GX_KCOLOR0, &kcolor0);
-            tevColor.GXGetTevKColor(GX_KCOLOR1, &kcolor1);
-            tevColor.GXGetTevKColor(GX_KCOLOR2, &kcolor2);
+            ResHandle tevColorHandle;
+            res_mat_tev_color_copy_ctor(&tevColorHandle, (const ResHandle*)&static_cast<const ResMatTevColor&>(useMat ? mat.GetResMatTevColor() : pSwap->tevColor));
+            reinterpret_cast<ResMatTevColor&>(tevColorHandle).GXGetTevKColor(GX_KCOLOR0, &kcolor0);
+            reinterpret_cast<ResMatTevColor&>(tevColorHandle).GXGetTevKColor(GX_KCOLOR1, &kcolor1);
+            reinterpret_cast<ResMatTevColor&>(tevColorHandle).GXGetTevKColor(GX_KCOLOR2, &kcolor2);
             u8 kcolor2G = kcolor2.g;
 
             useMat = false;
             if (noSwap || !pSwap->chan.IsValid()) {
                 useMat = true;
             }
-            ResMatChan chan(useMat ? mat.GetResMatChan() : pSwap->chan);
-            chan.GXGetChanMatColor(0, &matColor[0]);
-            chan.GXGetChanMatColor(1, &matColor[1]);
+            ResHandle chanHandle;
+            res_mat_chan_copy_ctor(&chanHandle, (ResHandle*)&static_cast<const ResMatChan&>(useMat ? mat.GetResMatChan() : pSwap->chan));
+            reinterpret_cast<ResMatChan&>(chanHandle).GXGetChanMatColor(0, &matColor[0]);
+            reinterpret_cast<ResMatChan&>(chanHandle).GXGetChanMatColor(1, &matColor[1]);
             for (u8 i = 0; i < 4; i++) {
-                chan.GXGetChanCtrl(chanID[i], NULL, NULL, &matSrc[i], NULL, NULL, &attnFn[i]);
+                reinterpret_cast<ResMatChan&>(chanHandle).GXGetChanCtrl(chanID[i], NULL, NULL, &matSrc[i], NULL, NULL, &attnFn[i]);
             }
 
             useMat = false;
@@ -349,7 +358,8 @@ void nw4r::g3d::Draw1Mat1ShpDirectly(ResMat mat, ResShp shp, const math::MTX34* 
             if (noSwap || !pSwap->indMtxAndScale.IsValid()) {
                 useMat = true;
             }
-            ResMatIndMtxAndScale ind(useMat ? mat.GetResMatIndMtxAndScale() : pSwap->indMtxAndScale);
+            ResHandle indHandle;
+            res_mat_ind_mtx_copy_ctor(&indHandle, (const ResHandle*)&static_cast<const ResMatIndMtxAndScale&>(useMat ? mat.GetResMatIndMtxAndScale() : pSwap->indMtxAndScale));
 
             for (u32 i = 0; i < 3; i++) {
                 ResMatMiscData::IndirectMethod method;
@@ -358,7 +368,7 @@ void nw4r::g3d::Draw1Mat1ShpDirectly(ResMat mat, ResShp shp, const math::MTX34* 
                 misc.GetIndirectMethod(id, &method, &normalMapRef);
                 if (method == ResMatMiscData::FUR) {
                     furInd[i] = 1;
-                    ind.GXGetIndTexMtx(id, &indMtx[i], &indScaleExp[i]);
+                    reinterpret_cast<ResMatIndMtxAndScale&>(indHandle).GXGetIndTexMtx(id, &indMtx[i], &indScaleExp[i]);
                 } else {
                     furInd[i] = 0;
                 }
@@ -370,8 +380,7 @@ void nw4r::g3d::Draw1Mat1ShpDirectly(ResMat mat, ResShp shp, const math::MTX34* 
                 g3d_state_invalidate(0x10);
             }
 
-            u32 furPosData = res_shp_get_vtx_fur_pos((ResHandle*)&shp);
-            ResVtxFurPos furPos(*(const ResVtxFurPos*)&furPosData);
+            ResVtxFurPos furPos(reinterpret_cast<const ResVtxFurPos&>(static_cast<const ResHandle&>(res_shp_get_vtx_fur_pos((ResHandle*)&shp))));
             u32 numLayer = furPos.GetNumLayer();
             for (u16 layer = 0; layer < numLayer; layer++) {
                 f32 ratio = fur.GetLayerRatio(layer);
@@ -396,10 +405,11 @@ void nw4r::g3d::Draw1Mat1ShpDirectly(ResMat mat, ResShp shp, const math::MTX34* 
                     }
                 }
 
-                u8 furR = kcolor0.r * invRatio + kcolor1.r * ratio;
-                u8 furG = kcolor0.g * invRatio + kcolor1.g * ratio;
-                u8 furB = kcolor0.b * invRatio + kcolor1.b * ratio;
-                u8 furA = kcolor0.a * (1.0f - alphaRatio) + kcolor1.a * alphaRatio;
+                GXColor furColor;
+                furColor.r = kcolor0.r * invRatio + kcolor1.r * ratio;
+                furColor.g = kcolor0.g * invRatio + kcolor1.g * ratio;
+                furColor.b = kcolor0.b * invRatio + kcolor1.b * ratio;
+                furColor.a = kcolor0.a * (1.0f - alphaRatio) + kcolor1.a * alphaRatio;
                 for (u8 i = 0; i < 2; i++) {
                     u8 c = i * 2;
                     if (matSrc[c] == 0 || matSrc[c + 1] == 0) {
@@ -409,11 +419,11 @@ void nw4r::g3d::Draw1Mat1ShpDirectly(ResMat mat, ResShp shp, const math::MTX34* 
                             color.g = colorRatio * matColor[i].g;
                             color.b = colorRatio * matColor[i].b;
                         } else {
-                            color.r = furR;
-                            color.g = furG;
-                            color.b = furB;
+                            color.r = furColor.r;
+                            color.g = furColor.g;
+                            color.b = furColor.b;
                         }
-                        color.a = attnFn[c + 1] == 0 ? matColor[i].a : furA;
+                        color.a = attnFn[c + 1] == 0 ? matColor[i].a : furColor.a;
                         g3d_gd_set_chan_mat_color(chanID[c], color);
                     }
                 }
@@ -426,12 +436,9 @@ void nw4r::g3d::Draw1Mat1ShpDirectly(ResMat mat, ResShp shp, const math::MTX34* 
                 g3d_state_load_shp_pre_prim(shp);
                 if (pSwap != NULL) {
                     if (pSwap->vtxPosTable != NULL) {
-                        u32 shpPos = res_shp_get_vtx_pos((ResHandle*)&shp);
-                        if (((ResVtxPos*)&shpPos)->GetID() !=
+                        if (reinterpret_cast<const ResVtxPos&>(static_cast<const ResHandle&>(res_shp_get_vtx_pos((ResHandle*)&shp))).GetID() !=
                             ResVtxPos(pSwap->vtxPosTable[shp.ref().idVtxPosition]).GetID()) {
-                            nw4r::db::Panic("g3d_draw1mat1shp.cpp", 0x19D,
-                                            "NW4R:Failed assertion shp.GetResVtxPos().GetID() == "
-                                            "ResVtxPos(pSwap->vtxPosTable[shp.ref().idVtxPosition]).GetID()");
+                            nw4r::db::Panic(sDrawFile, 0x19D, sDrawPosAssert);
                         }
                         ResVtxPos(pSwap->vtxPosTable[shp.ref().idVtxPosition]).SetArray();
                     }

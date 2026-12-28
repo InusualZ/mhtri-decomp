@@ -428,7 +428,7 @@ ScnMdl* ScnMdl::Construct(MEMAllocator* pHeap, u32* pSize, ResMdl mdl, u32 buffe
             for (j = 0; j < numShp; j++) {
                 ResHandle shp;
                 res_shp_copy_ctor(&shp, (ResHandle*)&mdl.GetResShp(j));
-                if (pos.ptr() == reinterpret_cast<nw4r::g3d::ResVtxPos*>(&HandleTemp(res_shp_get_vtx_pos(&shp)).mHandle)->ptr()) {
+                if (pos.ptr() == reinterpret_cast<nw4r::g3d::ResVtxPos*>(&HandleTemp((u32)res_shp_get_vtx_pos(&shp).mpData).mHandle)->ptr()) {
                     break;
                 }
             }
@@ -572,7 +572,7 @@ ScnMdl* ScnMdl::Construct(MEMAllocator* pHeap, u32* pSize, ResMdl mdl, u32 buffe
                 for (j = 0; j < numShp; j++) {
                     ResHandle shp;
                     res_shp_copy_ctor(&shp, (ResHandle*)&mdl.GetResShp(j));
-                    if (pos.ptr() == reinterpret_cast<nw4r::g3d::ResVtxPos*>(&HandleTemp(res_shp_get_vtx_pos(&shp)).mHandle)->ptr()) {
+                    if (pos.ptr() == reinterpret_cast<nw4r::g3d::ResVtxPos*>(&HandleTemp((u32)res_shp_get_vtx_pos(&shp).mpData).mHandle)->ptr()) {
                         break;
                     }
                 }

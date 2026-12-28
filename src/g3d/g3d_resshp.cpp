@@ -18,7 +18,9 @@
  * RESIDUALS. The four one-call stubs (res_shp_pre_prim_class_name/_ptr/_ref, res_tag_dl_ref) are 16 B of
  *   `.text` the linker dead-strips.  The `.sdata` fragment is 0xC B of statics where the claim is 0x10 B:
  *   the last word is the linker's 8-byte alignment pad before `g3d/g3d_restev.cpp`'s fragment.
- * SHAPES. File-scope `#pragma peephole off`: the `rlwinm` flag extracts keep retail's `cmpwi`, and fn_800997E0/
+ * SHAPES. The position and fur-position resource lookups return the one-word POD `ResHandle` in r3;
+ *   the caller materializes it as a temporary before the resource copy constructor.
+ *   File-scope `#pragma peephole off`: the `rlwinm` flag extracts keep retail's `cmpwi`, and fn_800997E0/
  *   fn_800998CC materialise their range check (`li r3, 0` / `li r3, 1` + `cmpwi`).
  *   `#pragma pool_data off`; the TU's own strings are literals.  The `_ac.h` accessor instances are
  *   `__declspec(noinline) inline` weak copies: MWCC emits a copy after the first function that references it
@@ -294,11 +296,11 @@ void* memset(void* pDst, int value, u32 size);    /* the runtime's own symbol   
 extern "C" {
 void fn_800997E0(ResHandle* pSelf, s32 attr, u32 pData, u32 size);
 void fn_800998CC(ResHandle* pSelf, u32 attr);
-u32 res_shp_get_vtx_pos(ResHandle* pSelf);
+ResHandle res_shp_get_vtx_pos(ResHandle* pSelf);
 u32 res_shp_get_vtx_nrm(ResHandle* pSelf);
 u32 res_shp_get_vtx_clr(ResHandle* pSelf, u32 idx);
 u32 fn_80099B10(ResHandle* pSelf, u32 idx);
-u32 res_shp_get_vtx_fur_pos(ResHandle* pSelf);
+ResHandle res_shp_get_vtx_fur_pos(ResHandle* pSelf);
 u32 fn_80099DD4(ResHandle* pSelf);
 u32 fn_80099DF8(ResHandle* pSelf);
 ResHandle* fn_80099E2C(ResHandle* pSelf, const ResHandle* pRhs);
@@ -356,13 +358,15 @@ extern "C" void fn_800998CC(ResHandle* pSelf, u32 attr) {
 
 /* 0x80099974 - the shape's vertex-position resource: resolve the owning model's position array at the
  * shape's own `idVtxPosition` (the assert the target bakes into `ref().idVtxPosition >= 0`). */
-extern "C" u32 res_shp_get_vtx_pos(ResHandle* pSelf) {
+extern "C" ResHandle res_shp_get_vtx_pos(ResHandle* pSelf) {
     if (reinterpret_cast<const nw4r::g3d::ResShp*>(pSelf)->ref().idVtxPosition < 0) {
         nw4r::db::Panic("g3d_resshp.cpp", 0x31E, "NW4R:Failed assertion ref().idVtxPosition >= 0");
     }
 
     u32 mdl = fn_80099400(pSelf);
-    return (u32)reinterpret_cast<nw4r::g3d::ResMdl*>(&mdl)->GetResVtxPos((int)reinterpret_cast<const nw4r::g3d::ResShp*>(pSelf)->ref().idVtxPosition).mpData;
+    ResHandle result;
+    result.mpData = reinterpret_cast<nw4r::g3d::ResMdl*>(&mdl)->GetResVtxPos((int)reinterpret_cast<const nw4r::g3d::ResShp*>(pSelf)->ref().idVtxPosition).mpData;
+    return result;
 }
 
 /* 0x800999E8 - the vertex-normal resource, or a null handle when the shape has none (`idVtxNrm == -1`). */
@@ -413,15 +417,19 @@ extern "C" u32 fn_80099B10(ResHandle* pSelf, u32 idx) {
 }
 
 /* 0x80099BB0 - the shape's texture, or a null handle when it has none (`idTex == -1`). */
-extern "C" u32 res_shp_get_vtx_fur_pos(ResHandle* pSelf) {
+extern "C" ResHandle res_shp_get_vtx_fur_pos(ResHandle* pSelf) {
     const ResShpData* pData = &reinterpret_cast<const nw4r::g3d::ResShp*>(pSelf)->ref();
 
     if (pData->idTex != -1) {
         u32 mdl = fn_80099400(pSelf);
-        return (u32)reinterpret_cast<nw4r::g3d::ResMdl*>(&mdl)->GetResVtxFurPos((int)pData->idTex).mpData;
+        ResHandle result;
+        result.mpData = reinterpret_cast<nw4r::g3d::ResMdl*>(&mdl)->GetResVtxFurPos((int)pData->idTex).mpData;
+        return result;
     }
 
-    return (u32)nw4r::g3d::ResVtxFurPos((void*)NULL).mpData;
+    ResHandle result;
+    result.mpData = nw4r::g3d::ResVtxFurPos((void*)NULL).mpData;
+    return result;
 }
 
 /* 0x80099C20 - rebuilds the pre-prim attribute records, one per vertex resource the shape has, then invalidates
@@ -430,7 +438,7 @@ void nw4r::g3d::ResShp::Init() {
     const void* pBaseVtx;
     u8 stride;
 
-    reinterpret_cast<nw4r::g3d::ResVtxPos*>(ResHandleTemp().set(res_shp_get_vtx_pos(reinterpret_cast<ResHandle*>(this))))
+    reinterpret_cast<nw4r::g3d::ResVtxPos*>(ResHandleTemp().set((u32)res_shp_get_vtx_pos(reinterpret_cast<ResHandle*>(this)).mpData))
         ->GetArray(&pBaseVtx, &stride);
     fn_800997E0(reinterpret_cast<ResHandle*>(this), 9, (u32)pBaseVtx, stride);
 

@@ -6,6 +6,7 @@
 
 #include "types.h"
 #include "g3d/g3d_rescommon.h"
+#include "nw4r/g3d/res_common.h"
 
 namespace nw4r {
 namespace g3d {
@@ -129,9 +130,9 @@ public:
 
 extern "C" {
 /* The shape's vertex resources (a null handle when the shape has none); each takes the resource's one-word
- * handle. */
-u32 res_shp_get_vtx_pos(struct ResHandle* pSelf);
-u32 res_shp_get_vtx_fur_pos(struct ResHandle* pSelf); /* 0x80099BB0 */
+ * handle. The position and fur-position lookups return the one-word handle as a POD in r3. */
+ResHandle res_shp_get_vtx_pos(struct ResHandle* pSelf);
+ResHandle res_shp_get_vtx_fur_pos(struct ResHandle* pSelf); /* 0x80099BB0 */
 u32 res_shp_get_vtx_nrm(struct ResHandle* pSelf);
 u32 res_shp_get_vtx_clr(struct ResHandle* pSelf, u32 idx);
 }
