@@ -37,8 +37,9 @@
  *  - `ef_anim_curve_u8`: `seed`/`mode` swap callee-saved registers (r22/r21) and the index load takes r3 where
  *    retail takes r4 (hoisting any other top-level declaration, or a u8/u16 `count`, scores lower);
  *  - `ef_anim_curve_rotate`: subtracting keyLo before dividing in place puts t in f31 and the
- *    conversion constant in f30. The subtraction also uses f31 instead of f2. The key index and
- *    record pointer swap r3 and r4. Eight words differ.
+ *    conversion constant in f30. The key span holds both records and their index,
+ *    restoring the r4 index and r3 address. The subtraction writes f31 instead of f2 at +0x470 and
+ *    the division reads it at +0x490. Two words differ.
  *  - ef_anim_curve_f32: splitting the subtraction and division restores t in f31 and the
  *    conversion constant in f30 as in ef_anim_curve_rotate. The subtraction still writes f31
  *    instead of f2, and the key index and record pointer differ. 35 words differ.
@@ -1247,6 +1248,12 @@ void ef_anim_curve_rotate(const u8* mCmdList, f32* target, u32 step, u16 seed, u
     f32 tickF32;
     u32 divL;
     u32 divH;
+    struct KeySpan {
+        /* +0x0 */ const EfAnimCurveKey* lower;
+        /* +0x4 */ const EfAnimCurveKey* upper;
+        /* +0x8 */ u32 index;
+    }; /* size: 0xC */
+    KeySpan span;
     u32 idx;
     u16 tick;
     u16 keyLo;
@@ -1323,11 +1330,12 @@ void ef_anim_curve_rotate(const u8* mCmdList, f32* target, u32 step, u16 seed, u
     ef_anim_advance_dividers(header, (const EfAnimKeyRange*)key, idx, &divL, &divH);
     f32 t = tickF32 - (f32)keyLo;
     t /= (f32)(keyHi - keyLo);
-    const EfAnimCurveKey* recA = (const EfAnimCurveKey*)(keys + idx * stride);
-    const f32* srcA = recA->mData.mValue;
-    const EfAnimCurveKey* recB = (const EfAnimCurveKey*)(keys + (idx + 1) * stride);
-    const f32* srcB = recB->mData.mValue;
-    const u8* type = recA->mType;
+    span.index = idx;
+    span.lower = (const EfAnimCurveKey*)(keys + span.index * stride);
+    const f32* srcA = span.lower->mData.mValue;
+    span.upper = (const EfAnimCurveKey*)(keys + (span.index + 1) * stride);
+    const f32* srcB = span.upper->mData.mValue;
+    const u8* type = span.lower->mType;
     BOOL randA = EF_ANIM_KEY_OF(srcA)->mFlags != 0;
     BOOL randB = EF_ANIM_KEY_OF(srcB)->mFlags != 0;
 

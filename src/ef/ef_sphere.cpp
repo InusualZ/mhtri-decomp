@@ -12,9 +12,8 @@
  *   GUESS: `ef_cosf` (0x800CE5A4): the out-of-line `cosf` thunk (`b cosf`), the sphere's twin of `ef_fabsf`.
  *   GUESS: `ef_sphere_file_name`, `ef_sphere_err_em`, `ef_sphere_err_pm`, `ef_sphere_err_params` (their text).
  * RESIDUALS.
- *  - `Emission`: 26 differing words at equal 2680-byte size, down from 34. Declaring theta before sweep keeps
- *    the ring angle and sweep in f16 and f15 and initializing the loop index before rows restores the first
- *    zero load. Retail keeps flags in r23 and the row counter in r25; this source keeps them in r24 and r23.
+ *  - `Emission`: 14 differing words at equal 2680-byte size, down from 26. Naming the curve mask and
+ *    particle limit after the row counter restores the integer allocation in the ring loop.
  *    The y radius, random distance and two floating-point constants also differ in register allocation.
  *    The `.sdata2` literals use generated local pool names.
  * SHAPES. The function is `nw4r::ef::EmitterFormSphere::Emission` (declared in `ef/ef_emform.h`; this unit defines the key
@@ -83,6 +82,8 @@ void nw4r::ef::EmitterFormSphere::Emission(EfWork* em, ParticleManager* pm, int 
 
     if (flags & 0x00020000) {
         s32 rows;
+        u32 curved;
+        s32 total;
         s32 rings = count * 2 + 1;
         s32 ring = 0;
         s32 per_ring = 1;
@@ -98,7 +99,9 @@ void nw4r::ef::EmitterFormSphere::Emission(EfWork* em, ParticleManager* pm, int 
         }
         i = 0;
         rows = 0;
-        for (; i < count * (count * 4) + 2; i++) {
+        curved = flags & 0x01000000;
+        total = count * (count * 4) + 2;
+        for (; i < total; i++) {
             theta = 1.5707964f + 3.1415927f * ((f32)ring / (f32)(rings - 1));
             f32 phi;
             f32 r;
@@ -122,7 +125,7 @@ void nw4r::ef::EmitterFormSphere::Emission(EfWork* em, ParticleManager* pm, int 
                 }
             }
             r = ef_random_float(&em->progress);
-            if (flags & 0x01000000) {
+            if (curved) {
                 r = 1.0f - r * (r * r);
             }
             dist = hollow + r * (1.0f - hollow);
