@@ -26,12 +26,13 @@
  * FLAGS. `entry_list_update` takes a scoped `#pragma opt_lifetimes off` (row matches, same size).
  * SHAPES. `lb_screen24_step` picks the action table with `if (game_ready_ck() == 1) {ready} else {normal}`: a preset followed by an
  *   override puts the preset's `li` before the call where retail schedules it after.
+ * SHAPES. lb_room_wpad_step obtains the user block separately inside each nonzero VS slot guard.
+ *   Reusing that base for the comparison and update keeps the slot value in r6 and its destination
+ *   address in r7 through both unrolled iterations, matching all 2348 bytes.
  * RESIDUALS. Every function is written.  Partial rows:
  *  - `entry_list_update`: the second loop's pointer sits in r29 where retail keeps r28 (`goods` is reused);
  *  - `move_work_name_draw`: ours keeps an `extsh` before the `sth` of `pos.x += get_wide_offset(4)` (the file's
  *    peephole off; a scoped `peephole on` measures lower), +4 B;
- *  - `lb_room_wpad_step`: `r6`/`r7` swap in the VS slot merge loop (a value temporary and a pointer temporary measure
- *    lower);
  *  - the rest (`lb_pop_peer_*`): register numbering or one scheduling swap.
  *   Data: `.data`, `.sdata`, `.sdata2`, `.sbss`, `.bss` are byte-identical to the target (the definitions sit where
  *   the retail emission order puts them: the `.data` tables after the pop file loads, the small tables beside their
@@ -2194,13 +2195,17 @@ s32 lb_room_wpad_step(LbRoomWork* work)
                     vs->item_pairs_0x2C[i].value = 0;
                 }
                 for (i = 0; i < 10; i++) {
-                    if (vs->slot_a_0x6C[i] != 0 &&
-                        (user_block()->vs_slot_a_0x52E4[i] == 0 || user_block()->vs_slot_a_0x52E4[i] > vs->slot_a_0x6C[i])) {
-                        user_block()->vs_slot_a_0x52E4[i] = vs->slot_a_0x6C[i];
+                    if (vs->slot_a_0x6C[i] != 0) {
+                        Q_UserData* user = user_block();
+                        if (user->vs_slot_a_0x52E4[i] == 0 || user->vs_slot_a_0x52E4[i] > vs->slot_a_0x6C[i]) {
+                            user->vs_slot_a_0x52E4[i] = vs->slot_a_0x6C[i];
+                        }
                     }
-                    if (vs->slot_b_0x94[i] != 0 &&
-                        (user_block()->vs_slot_b_0x530C[i] == 0 || user_block()->vs_slot_b_0x530C[i] > vs->slot_b_0x94[i])) {
-                        user_block()->vs_slot_b_0x530C[i] = vs->slot_b_0x94[i];
+                    if (vs->slot_b_0x94[i] != 0) {
+                        Q_UserData* user = user_block();
+                        if (user->vs_slot_b_0x530C[i] == 0 || user->vs_slot_b_0x530C[i] > vs->slot_b_0x94[i]) {
+                            user->vs_slot_b_0x530C[i] = vs->slot_b_0x94[i];
+                        }
                     }
                 }
                 work->zenny_0x148 = vs->point_0x18;
