@@ -134,7 +134,7 @@
  * SHAPES. `lb_entry_pane_scroll_refresh` compares the two range offsets as u32 and promotes kind to s32 for the
  *   equality with 10. This removes both extra masks and keeps the signed compare (1564 B to retail's 1556 B).
  * SHAPES. `lb_my_set_list_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
- * SHAPES. lb_box_grid_draw: `index` and `marked` are `s16` (retail re-extends `index` at every compare with `picked` and copies it raw into `marked`: 95.65 -> 97.39 against `s32`; `count` stays `s32`, `s16` measures 2.2 B worse; `reason` as `s32` or `c` as `s16`/`u8` measure 0 to -2.2 B).  The outer while and inner do-while restore the two induction pointers and 2356-byte size. Declaration order restores reason to r14; stack slots, register colouring and increment scheduling remain.
+ * SHAPES. lb_box_grid_draw: `index` and `marked` are `s16` (retail re-extends `index` at every compare with `picked` and copies it raw into `marked`: 95.65 -> 97.39 against `s32`; `count` stays `s32`, `s16` measures 2.2 B worse; `reason` as `s32` or `c` as `s16`/`u8` measure 0 to -2.2 B).  The outer while and inner do-while restore the two induction pointers and 2356-byte size. Declaration order restores reason to r14 and the page group to stack offsets 0x48/0x49/0x4A. Reusing slot for the picked item and advancing the column counter before the item index matches retail more closely (99.8166 to 99.9202%, 2356 B, 61 equal text relocations). Six words remain in the listed pointer and byte-offset register allocation and the induction increments.
  * SHAPES. lb_entry_pane_menu_step declares its locals in the order regsim plan 1 gave (98.90 -> 99.03).
  * SHAPES. The second item-selection step keeps the selected pouch and equipment slots in typed locals.
  *   Retail scales the pouch index before the slot-count call and forms the equipment slot before the copy's
@@ -5675,19 +5675,17 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
 {
     _SPR_DATA_ spr;
     s32 count;
+    const u16* cols;
+    ::IdValue* listed;
+    s32 c;
+    s16 index;
     _mh_ivec2_ cell;
     _mh_ivec2_ row_pos;
     _mh_ivec2_ pos;
     s16 right;
     s16 left;
-    ::IdValue* pick_slot;
     _SPR_DATA_* uv;
-    u8 pages;
     _mh_ivec2_ col;
-    ::IdValue* listed;
-    const u16* cols;
-    s32 c;
-    s16 index;
     s16 mark;
     s16 marked;
     s16 picked;
@@ -5700,8 +5698,9 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
     s16 reason;
     const u16* rows;
     s16 row;
-    u8 page;
     s16 pulse;
+    u8 page;
+    u8 pages;
     s16 help;
     u16 flags;
     u8 confirm;
@@ -5882,20 +5881,20 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
             draw_sprite(spr, &pos);
             fn_801F60D4(&pos, slot->id, mark, selected, dim);
             cols++;
-            listed++;
-            index++;
             c++;
+            index++;
+            listed++;
         } while (c < 10);
         rows++;
         row++;
     }
     if (confirm == 0 && (u32)(kind - 1) <= 4) {
-        pick_slot = &((::LbItemDb*)lobby_world_block)->slots_0x180[marked];
+        slot = &((::LbItemDb*)lobby_world_block)->slots_0x180[marked];
         if (kind != 2 && kind != 5) {
-            menu_item_row_draw_by_lsp(0x1B30, (u16*)pick_slot);
+            menu_item_row_draw_by_lsp(0x1B30, (u16*)slot);
         }
         get_lsp_data(0x1AE0, &pos);
-        lb_item_info_draw(pick_slot->id, pick_slot->value, 99, kind == 4, &pos);
+        lb_item_info_draw(slot->id, slot->value, 99, kind == 4, &pos);
     }
     draw_sprite_ary(lb_box_grid_overlay, base);
     draw_sprite_anim_ary(lb_box_grid_arrow_l, 0, base);
