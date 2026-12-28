@@ -50,7 +50,11 @@
  *    direct indexed fired-byte accesses reproduce the retail saved-register assignment. Ours reuses a row word retail
  *    reloads (`lhz r0,0(r5)`, 4 B short); keys 248 and 247 are dispatched apart in retail, 248 storing its 0.0 probe
  *    and jumping over 247's 1.0 into a shared tail (a `goto` shape), where ours tests the key again;
- *  - `pl_act_fishing`: `count` and `bite` take each other's registers (declaration order searched);
+ *  - `pl_act_fishing`: incrementing the timer independently and testing the field directly, with a block-local
+ *    const bite threshold, restores retail's count and bite colours. The grade 1 shared-tail guard still costs 12 B
+ *    (retail branches into the grade 2/3 body). This raises objdiff from 99.36852% to 99.45502% with
+ *    all 285 sibling function scores and sizes unchanged. All 73 relocation targets and offsets agree with the
+ *    prior object, including the renumbered floating-point constant (identical bytes).
  *  - `pl_act_net_hook_main` (5836 B vs 5600): retail lays the use motion after item 0x2C's effect and the drink
  *    motion after item 0x1A's stamina, then branches to them from other items. Inlining both exits at these
  *    points and sharing the stamina tail for 0xA7, 0xA6 and 0x1A improves 93.0143% to 94.5636%
@@ -3262,8 +3266,6 @@ extern "C" s32 fn_8024AA04(u16 motion) {
 #pragma optimization_level 4
 extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
     u8* row;
-    s16 count;
-    s16 bite;
     s16 hold;
     s16 window;
     s16 limit;
@@ -3359,19 +3361,19 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
             break;
         }
         row = pl_act_name_row_get(self, variant, fn_8024AA04(self->field_0x306));
-        count = ++self->field_0x5B8;
-        bite = ((s16*)row)[1];
+        ++self->field_0x5B8;
+        const s16 bite = ((s16*)row)[1];
         hold = ((s16*)row)[3];
         window = ((s16*)row)[4];
-        if (count >= bite + ((s16*)row)[2]) {
+        if (self->field_0x5B8 >= bite + ((s16*)row)[2]) {
             self->field_0x5BA = 4;
-        } else if (count >= bite) {
-            if (hold > 0 && count >= bite + hold && count < window + (bite + hold)) {
+        } else if (self->field_0x5B8 >= bite) {
+            if (hold > 0 && self->field_0x5B8 >= bite + hold && self->field_0x5B8 < window + (bite + hold)) {
                 self->field_0x5BA = 3;
             } else {
                 self->field_0x5BA = 2;
             }
-        } else if (count >= ((s16*)row)[0]) {
+        } else if (self->field_0x5B8 >= ((s16*)row)[0]) {
             self->field_0x5BA = 1;
         } else {
             self->field_0x5BA = 0;
