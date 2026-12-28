@@ -41,11 +41,11 @@
  *   GUESS: `ef_particle_tex_scale_t`, `ef_particle_tex_scale_s`, `ef_particle_wrap_t`, `ef_particle_wrap_s`.
  * RESIDUALS. 1 partial row:
  *  - `SetupGPTexture` (0x800C7CE0): the texture pointer (read through the inline `ef_particle_texture`) lives in r28
- *    where retail has r30, after the file and texture-assert string bases (r28/r29 in retail), and the hoisted LOD
- *    0.0f in f22 where retail has f26; the LOD's `max_lod`/`min_lod` locals give retail's constant load order.
- *    Declaring `offset_t` first and reading `scale_s` before the other scale/offset values improves the code score
- *    from 99.5269% to 99.6411% at the retail size (2452 B). The remaining float temporaries are differently coloured.
- *    A function-level `min_lod` does not move the constant (-41.7 B).
+ *    where retail has r30, after the file and texture-assert string bases (r28/r29 in retail). The rebased MWCC
+ *    register allocator replay covers 14 of 17 saved-register targets and finds no exact declaration plan.
+ *    Declaring `min_lod` beside the scale/offset locals and separating the four matrix scale-factor declarations
+ *    from their assignments restore every floating-point register. This improves 99.6411% to 99.79608% at retail's
+ *    2452 B size. The remaining 25 instruction words are the texture and string-base GPR allocation.
  *  - `SetupGPColor` (100 %) and the two `GXColor` copies of the TEV colour caches call the unmapped
  *    `color_rgba_copy` (face_tex.h); retail calls `__as__8_GXColorFRC8_GXColor` (0x8004C4F0) there as in
  *    `ef_draw_info_get_fog`, but the call needs function-wide `dont_inline on`, which un-inlines `IsValidPointer`/
@@ -1158,10 +1158,11 @@ bool DrawStrategyImpl::SetupGPTexture(EfDrawParticle* pp, const EfEmitterDrawSet
             if (tex != NULL) {
                 s32 wrap_s = ef_particle_wrap_s(pp, layer);
                 s32 wrap_t = ef_particle_wrap_t(pp, layer);
-                f32 offset_t;
+                f32 min_lod;
                 f32 scale_s;
                 f32 scale_t;
                 f32 offset_s;
+                f32 offset_t;
 
                 if (force || tex != mPrevTexture[layer].texture || wrap_s != mPrevTexture[layer].wrap_s || wrap_t != mPrevTexture[layer].wrap_t) {
                     GXTexObj tex_obj;
@@ -1200,7 +1201,7 @@ bool DrawStrategyImpl::SetupGPTexture(EfDrawParticle* pp, const EfEmitterDrawSet
                         break;
                     }
                     f32 max_lod = -1.0f + tex->mipmap_count;
-                    f32 min_lod = 0.0f;
+                    min_lod = 0.0f;
                     GXInitTexObjLOD(&tex_obj, tex->min_filter, tex->mag_filter, min_lod,
                                     max_lod, tex->lod_bias, 0, 0, 0);
                     GXLoadTexObj(&tex_obj, mTexmapMap[layer]);
@@ -1249,10 +1250,14 @@ bool DrawStrategyImpl::SetupGPTexture(EfDrawParticle* pp, const EfEmitterDrawSet
                     if (1.0f != scale_s || 1.0f != scale_t ||
                         1.0f != pp->tex_scale[layer].x || 1.0f != pp->tex_scale[layer].y ||
                         0.0f != offset_s || 0.0f != offset_t) {
-                        f32 sx = pp->tex_scale[layer].x;
-                        f32 ss = scale_s * sx;
-                        f32 sy = pp->tex_scale[layer].y;
-                        f32 st = scale_t * sy;
+                        f32 sy;
+                        f32 sx;
+                        f32 ss;
+                        f32 st;
+                        sx = pp->tex_scale[layer].x;
+                        ss = scale_s * sx;
+                        sy = pp->tex_scale[layer].y;
+                        st = scale_t * sy;
 
                         mtx.m[0][0] *= ss;
                         mtx.m[0][1] *= ss;

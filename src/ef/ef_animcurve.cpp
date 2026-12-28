@@ -34,15 +34,19 @@
  * RESIDUALS. 4 partial rows, every one written:
  *  - `ef_anim_latch_tex_type`: one register: the final `or` writes r6 (the local's register) where retail writes
  *    r0 (`self->mKeyTypeBits = b | ...` writes r0 but adds a `clrlwi`; level 2-4 drop the first store);
- *  - `ef_anim_curve_u8`: `seed`/`mode` swap callee-saved registers (r22/r21) and the index load takes r3 where
- *    retail takes r4 (hoisting any other top-level declaration, or a u8/u16 `count`, scores lower);
+ *  - ef_anim_curve_u8: declaring the final channel bit before the first hash restores the mode
+ *    and exact-key source registers. The step and seed registers still swap, and the two random
+ *    hashes and final channel bit differ. 34 words differ at 2468 bytes.
  *  - `ef_anim_curve_rotate`: subtracting keyLo before dividing in place puts t in f31 and the
  *    conversion constant in f30. The key span holds both records and their index,
  *    restoring the r4 index and r3 address. The subtraction writes f31 instead of f2 at +0x470 and
  *    the division reads it at +0x490. Two words differ.
  *  - ef_anim_curve_f32: splitting the subtraction and division restores t in f31 and the
  *    conversion constant in f30 as in ef_anim_curve_rotate. The subtraction still writes f31
- *    instead of f2, and the key index and record pointer differ. 35 words differ.
+ *    instead of f2 at +0x470, read by the division at +0x490. These are the only two differing words.
+ *    EfAnimKeySpan restores the r4 index and r3 record in both interpolators. Keeping the exact
+ *    random index narrow and widening the interpolated indices to u32 restores the saved registers
+ *    when the upper random index is declared before rstride.
  *   flipcheck: `.data` and `.sdata2` are byte-identical; `.text` differs only in the rows above, and the
  *   `.sdata2` layout reads as different because the map names the pool words (`ef_anim_f32_*`) where our
  *   literals are anonymous `@` constants of the same bytes at the same offsets.
@@ -227,6 +231,13 @@ struct EfAnimCurveKey {
     } mData;
 }; /* size: 0x10 (a variable-length record: 0xC + 4 * channels, or 0xC + channels rounded to 2 for a u8
     * curve) */
+
+/* Adjacent records for an interpolated tick. */
+struct EfAnimKeySpan {
+    /* +0x0 */ const EfAnimCurveKey* lower;
+    /* +0x4 */ const EfAnimCurveKey* upper;
+    /* +0x8 */ u32 index;
+}; /* size: 0xC */
 
 /* A random byte: `mBase + mRange * (s16)(hash >> 16) / 32768`, clamped to [0, 255] (the u8 curves' random
  * records hold one pair per channel). */
@@ -594,6 +605,7 @@ void ef_anim_curve_u8(const u8* mCmdList, u8* target, u32 step, u16 seed, u32 mo
     f32 tickF32;
     u32 divL;
     u32 divH;
+    EfAnimKeySpan span;
     u32 idx;
     u16 tick;
     u16 keyLo;
@@ -628,7 +640,7 @@ void ef_anim_curve_u8(const u8* mCmdList, u8* target, u32 step, u16 seed, u32 mo
             return;
         }
 
-        u16 r = *(const u16*)src;
+        u32 r = EF_ANIM_KEY_OF(src)->mData.mRandomIndex;
         u32 hash = ef_anim_name_hash(seed, header->mNameId, r, divL);
         const EfAnimRandomByte* range;
         if ((EF_ANIM_KEY_OF(src)->mFlags & 2) == 0) {
@@ -662,11 +674,12 @@ void ef_anim_curve_u8(const u8* mCmdList, u8* target, u32 step, u16 seed, u32 mo
 
     ef_anim_advance_dividers(header, (const EfAnimKeyRange*)key, idx, &divL, &divH);
     u32 t = (u32)(65536.0f * (tickF32 - (f32)keyLo)) / (keyHi - keyLo);
-    const EfAnimCurveKey* recA = (const EfAnimCurveKey*)(keys + idx * stride);
-    const u8* srcA = recA->mData.mByte;
-    const EfAnimCurveKey* recB = (const EfAnimCurveKey*)(keys + (idx + 1) * stride);
-    const u8* srcB = recB->mData.mByte;
-    const u8* type = recA->mType;
+    span.index = idx;
+    span.lower = (const EfAnimCurveKey*)(keys + span.index * stride);
+    const u8* srcA = span.lower->mData.mByte;
+    span.upper = (const EfAnimCurveKey*)(keys + (span.index + 1) * stride);
+    const u8* srcB = span.upper->mData.mByte;
+    const u8* type = span.lower->mType;
     BOOL randA = EF_ANIM_KEY_OF(srcA)->mFlags != 0;
     BOOL randB = EF_ANIM_KEY_OF(srcB)->mFlags != 0;
 
@@ -684,7 +697,7 @@ void ef_anim_curve_u8(const u8* mCmdList, u8* target, u32 step, u16 seed, u32 mo
     }
 
     if (randA && !randB) {
-        u16 rA = *(const u16*)srcA;
+        u16 rA = EF_ANIM_KEY_OF(srcA)->mData.mRandomIndex;
         u32 hashA = ef_anim_name_hash(seed, header->mNameId, rA, divL);
         const EfAnimRandomByte* rangeA;
         if ((EF_ANIM_KEY_OF(srcA)->mFlags & 2) == 0) {
@@ -719,7 +732,7 @@ void ef_anim_curve_u8(const u8* mCmdList, u8* target, u32 step, u16 seed, u32 mo
     }
 
     if (!randA && randB) {
-        u16 rB = *(const u16*)srcB;
+        u16 rB = EF_ANIM_KEY_OF(srcB)->mData.mRandomIndex;
         u32 hashB = ef_anim_name_hash(seed, header->mNameId, rB, divH);
         const EfAnimRandomByte* rangeB;
         if ((EF_ANIM_KEY_OF(srcB)->mFlags & 2) == 0) {
@@ -753,7 +766,8 @@ void ef_anim_curve_u8(const u8* mCmdList, u8* target, u32 step, u16 seed, u32 mo
         return;
     }
 
-    u16 rA = *(const u16*)srcA;
+    u16 rA = EF_ANIM_KEY_OF(srcA)->mData.mRandomIndex;
+    u16 bit;
     u32 hashA = ef_anim_name_hash(seed, header->mNameId, rA, divL);
     const EfAnimRandomByte* rangeA;
     if ((EF_ANIM_KEY_OF(srcA)->mFlags & 2) == 0) {
@@ -763,7 +777,7 @@ void ef_anim_curve_u8(const u8* mCmdList, u8* target, u32 step, u16 seed, u32 mo
                                           rstride * ((hashA >> 16) % *(const u16*)randomTable));
         hashA = ef_anim_rand_next(hashA);
     }
-    u32 rB = *(const u16*)srcB;
+    u32 rB = EF_ANIM_KEY_OF(srcB)->mData.mRandomIndex;
     u32 hashB = ef_anim_name_hash(seed, header->mNameId, rB, divH);
     const EfAnimRandomByte* rangeB;
     if ((EF_ANIM_KEY_OF(srcB)->mFlags & 2) == 0) {
@@ -773,7 +787,7 @@ void ef_anim_curve_u8(const u8* mCmdList, u8* target, u32 step, u16 seed, u32 mo
                                           rstride * ((hashB >> 16) % *(const u16*)randomTable));
         hashB = ef_anim_rand_next(hashB);
     }
-    for (u16 bit = 1; bit <= end; bit = (u16)(bit << 1)) {
+    for (bit = 1; bit <= end; bit = (u16)(bit << 1)) {
         if ((mask & bit) != 0) {
             u8 baseA = rangeA->mBase;
             u8 scaleA = rangeA->mRange;
@@ -1007,6 +1021,7 @@ void ef_anim_curve_f32(const u8* mCmdList, f32* target, u32 step, u16 seed, u32 
         return;
     }
 
+    u32 rB;
     u32 rstride;
     u32 mask = mCmdList[3];
     const EfAnimHeader* header;
@@ -1017,6 +1032,7 @@ void ef_anim_curve_f32(const u8* mCmdList, f32* target, u32 step, u16 seed, u32 
     f32 tickF32;
     u32 divL;
     u32 divH;
+    EfAnimKeySpan span;
     u32 idx;
     u16 tick;
     u16 keyLo;
@@ -1051,7 +1067,7 @@ void ef_anim_curve_f32(const u8* mCmdList, f32* target, u32 step, u16 seed, u32 
             return;
         }
 
-        u32 r = *(const u16*)src;
+        u16 r = EF_ANIM_KEY_OF(src)->mData.mRandomIndex;
         u32 hash = ef_anim_name_hash(seed, header->mNameId, r, divL);
         const EfAnimRandomRange* range;
         if ((EF_ANIM_KEY_OF(src)->mFlags & 2) == 0) {
@@ -1080,11 +1096,12 @@ void ef_anim_curve_f32(const u8* mCmdList, f32* target, u32 step, u16 seed, u32 
     ef_anim_advance_dividers(header, (const EfAnimKeyRange*)key, idx, &divL, &divH);
     f32 t = tickF32 - (f32)keyLo;
     t /= (f32)(keyHi - keyLo);
-    const EfAnimCurveKey* recA = (const EfAnimCurveKey*)(keys + idx * stride);
-    const f32* srcA = recA->mData.mValue;
-    const EfAnimCurveKey* recB = (const EfAnimCurveKey*)(keys + (idx + 1) * stride);
-    const f32* srcB = recB->mData.mValue;
-    const u8* type = recA->mType;
+    span.index = idx;
+    span.lower = (const EfAnimCurveKey*)(keys + span.index * stride);
+    const f32* srcA = span.lower->mData.mValue;
+    span.upper = (const EfAnimCurveKey*)(keys + (span.index + 1) * stride);
+    const f32* srcB = span.upper->mData.mValue;
+    const u8* type = span.lower->mType;
     BOOL randA = EF_ANIM_KEY_OF(srcA)->mFlags != 0;
     BOOL randB = EF_ANIM_KEY_OF(srcB)->mFlags != 0;
 
@@ -1102,7 +1119,7 @@ void ef_anim_curve_f32(const u8* mCmdList, f32* target, u32 step, u16 seed, u32 
     }
 
     if (randA && !randB) {
-        u16 r = *(const u16*)srcA;
+        u32 r = EF_ANIM_KEY_OF(srcA)->mData.mRandomIndex;
         u32 hash = ef_anim_name_hash(seed, header->mNameId, r, divL);
         const EfAnimRandomRange* range;
         if ((EF_ANIM_KEY_OF(srcA)->mFlags & 2) == 0) {
@@ -1132,7 +1149,7 @@ void ef_anim_curve_f32(const u8* mCmdList, f32* target, u32 step, u16 seed, u32 
     }
 
     if (!randA && randB) {
-        u16 r = *(const u16*)srcB;
+        u32 r = EF_ANIM_KEY_OF(srcB)->mData.mRandomIndex;
         u32 hash = ef_anim_name_hash(seed, header->mNameId, r, divH);
         const EfAnimRandomRange* range;
         if ((EF_ANIM_KEY_OF(srcB)->mFlags & 2) == 0) {
@@ -1161,7 +1178,7 @@ void ef_anim_curve_f32(const u8* mCmdList, f32* target, u32 step, u16 seed, u32 
         return;
     }
 
-    u16 rA = *(const u16*)srcA;
+    u32 rA = EF_ANIM_KEY_OF(srcA)->mData.mRandomIndex;
     u32 hashA = ef_anim_name_hash(seed, header->mNameId, rA, divL);
     const EfAnimRandomRange* rangeA;
     if ((EF_ANIM_KEY_OF(srcA)->mFlags & 2) == 0) {
@@ -1171,7 +1188,7 @@ void ef_anim_curve_f32(const u8* mCmdList, f32* target, u32 step, u16 seed, u32 
                                             rstride * ((hashA >> 16) % *(const u16*)randomTable));
         hashA = ef_anim_rand_next(hashA);
     }
-    u16 rB = *(const u16*)srcB;
+    rB = EF_ANIM_KEY_OF(srcB)->mData.mRandomIndex;
     u32 hashB = ef_anim_name_hash(seed, header->mNameId, rB, divH);
     const EfAnimRandomRange* rangeB;
     if ((EF_ANIM_KEY_OF(srcB)->mFlags & 2) == 0) {
@@ -1248,12 +1265,7 @@ void ef_anim_curve_rotate(const u8* mCmdList, f32* target, u32 step, u16 seed, u
     f32 tickF32;
     u32 divL;
     u32 divH;
-    struct KeySpan {
-        /* +0x0 */ const EfAnimCurveKey* lower;
-        /* +0x4 */ const EfAnimCurveKey* upper;
-        /* +0x8 */ u32 index;
-    }; /* size: 0xC */
-    KeySpan span;
+    EfAnimKeySpan span;
     u32 idx;
     u16 tick;
     u16 keyLo;
