@@ -54,3 +54,19 @@ void GXLoadTexMtxImm(const f32 mtx[][4], u32 id, s32 type)
 compares (`>= 0x10000000 && < 0x1C000000`) are merged into one `subis`/`subi` range test; the scoped
 `global_optimizer off` keeps retail's two compares (unit header SHAPES line; the row's before/after was not
 recorded). Idea 148 is a `todo` to try the same pragma on a switch lowered to a compare chain.
+
+### Pairing state machine with the global optimizer disabled
+
+In `WUDiSyncFiber`, 44 instructions differed even though the switch layout and
+function size already matched. The first mismatch at +0x37C was the device
+address in r25 instead of r29. Reordering that pointer alone gave no gain.
+
+The free-device search in case 0x13 affects register assignments in earlier
+cases. Keep its pool pointer, interrupt state, index and result at function
+scope in that order. The device in cases 0x10 and 0x11 then uses r29.
+Pass the same output local to the guarded count reads for registration,
+search cancellation and retry. This keeps the count in r25 across
+`OSRestoreInterrupts`. Preserve short-circuit evaluation so the second
+read still takes its own interrupt guard only when the first count is four.
+The retry state takes a separate local in r26. All 2,788 bytes and 111
+relocations match with the unit's existing optimization settings.
