@@ -103,12 +103,12 @@
  *    shared tail is duplicated (`pl_act_fishing` grade 1 into the 2/3 grade's tail, `pl_act_net_hook_main` items
  *    0x168/0xD/0x2C and 0x14B/0x14C, `pl_act_net_hook_b` arm
  *    0x17F, now a fall-through guard), merged under one label with a field test (`pl_gather_item_take` results 0-3,
- *    `pl_item_use_act_pick` items 380/384/583, `pl_scan_act_select` keys 247/248), kept in retail's order with a guard on
+ *    `pl_scan_act_select` keys 247/248), kept in retail's order with a guard on
  *    a local that is live anyway (`pl_act_fishing`: `item` is 0 on the direct entry to the 2/3 grade, 0x1A when grade 1
  *    falls in, so the 2/3 prefix tests `item != 0x1A`: 12 B over) or reordered so the first case falls into the second (rows 37..15
  *    before rows 3/24 and row 16 in `pl_scan_act_select`).  Each is measured below the `if (0)` form it replaces
  *    (retail keeps one copy and jumps; `pl_gather_item_take` 97.2 %, `pl_act_fishing` 99.4 %,
- *    `pl_act_net_hook_b` 97.9 %, `pl_scan_act_select` 99.1 %, `pl_item_use_act_pick` 99.7 %: the duplicated or
+ *    `pl_act_net_hook_b` 97.9 %, `pl_scan_act_select` 99.1 %: the duplicated or
  *    re-ordered code shifts the later branches);
  *  - `pl_act_net_hook_main` uses pl_item_use_motion at 0x2C and after the switch. The drink-motion selector
  *    exits the enclosing loop, and other selectors dispatch an existing effect again. Retail item 0x91 rolls
@@ -137,6 +137,10 @@
  * SHAPES. pl_act_stun: `need` is an `s32` holding a u8 `pl_stun_shake_needs` entry (and its doubling, narrowed by the
  *   `(s8)` casts at the use; a `u8` local measures 99.14 % at 4 B over).  pl_act_step_pitfall_hold and fn_8025FF0C: `i` is
  *   an `s16` counter (bounds 3 and 10; an `s32` lowers both rows).
+ * FLAGS. pl_item_use_act_pick uses scoped always_inline on for pickItemAct. Without it MWCC emits a separate
+ *   call. Keeping pos in the caller preserves its constructor before the slot checks. The helper returns from
+ *   ordinary cases and breaks out of the switch for items 380/384 and 583, loading 1 or 5 into r24 before one
+ *   shared weapon search. The default continues past that search to the invalid-item stores.
  * FLAGS. `pl_act_step_pitfall_arm` is scoped to `#pragma peephole on`: it drops the `clrlwi r0,r0,24` before the
  *   case-0 store (288 B -> 284 B, 98.59 -> 100).
  * FLAGS. `fn_8025FF0C` takes a scoped `#pragma opt_dead_code off`: without it the two `pl_move_work` reads add the
@@ -14158,339 +14162,340 @@ void pl_act_status_step(_PLW* self) {
 }
 #pragma pop
 
-/* 0x80261770 (0xA40): picks the act the item in pouch slot `slot` enters - its kind, act number and argument, and the
- * aim word or gathering point some items hand back; returns whether the item can be used here. */
-s32 pl_item_use_act_pick(_PLW* self, u8* kind, u16* act, u16* arg, s32* word, u16 slot, u16* point) {
-    VEC3 pos;
+/* Select the action for a usable item. Weapon searches share the code after the switch. */
+#pragma push
+#pragma always_inline on
+static inline void pickItemAct(_PLW* self, u8* kind, u16* act, u16* arg, s32* word, u16 slot,
+                               u16* point, VEC3& pos) {
     _CP_VECTOR rot;
-    s32 near_id;
     s32 near_word;
+    s32 near_id;
     s16 hit_kind;
     s32 want;
 
-    *kind = 0xFF;
-    *act = 0xFF;
-    self->field_0x309 |= 1;
-    if (slot & 0x80) {
-        return 0;
-    }
-    if (pl_item_now_usable_ck(self, self->slot_id[slot].item_id) == 0) {
-        *kind = 0xFF;
-        *act = 0xFF;
-        return 0;
-    }
-    switch (self->slot_id[slot].item_id) {
-    case 361:
-        *kind = 0;
-        *act = 135;
-        break;
-    case 362:
-    case 363:
-    case 364:
-    case 365:
-        *kind = 0;
-        *act = 137;
-        break;
-    case 347:
-        if (self->field_0x00A == 7) {
-            *kind = 7;
-            *act = 5;
-            *arg = 0;
-            break;
-        }
-    case 5:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 33:
-    case 50:
-    case 96:
-    case 97:
-        *kind = 0;
-        if (self->kind_0x09 != 3) {
-            *act = 17;
-        } else {
-            *act = 108;
-            *arg = 140;
-        }
-        break;
-    case 366:
-        *kind = 0;
-        if (self->kind_0x09 != 3) {
-            *act = 19;
-        } else {
-            *act = 110;
-            *arg = 12;
-        }
-        break;
-    case 345:
-    case 346:
-        *kind = 0;
-        if (self->kind_0x09 != 3) {
-            *act = 18;
-        } else {
-            *act = 109;
-            *arg = 140;
-        }
-        break;
-    case 1:
-    case 264:
-    case 567:
-    case 600:
-    case 601:
-        if ((u32)pl_item_use_free_ck(self) == 1) {
-            *arg = 12;
-            switch (self->kind_0x09) {
-            case 0:
-                *kind = 0;
-                *act = 40;
-                break;
-            case 1:
-                *kind = 0;
-                *act = 155;
-                break;
-            case 3:
-                *kind = 0;
-                *act = 152;
-                if ((u32)(self->slot_id[slot].item_id - 600) <= 1) {
-                    *arg |= 0x80;
+    do {
+        switch (self->slot_id[slot].item_id) {
+        case 361:
+            *kind = 0;
+            *act = 135;
+            return;
+        case 362:
+        case 363:
+        case 364:
+        case 365:
+            *kind = 0;
+            *act = 137;
+            return;
+        case 347:
+            if (self->field_0x00A == 7) {
+                *kind = 7;
+                *act = 5;
+                *arg = 0;
+                return;
+            }
+        case 5:
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+        case 12:
+        case 33:
+        case 50:
+        case 96:
+        case 97:
+            *kind = 0;
+            if (self->kind_0x09 != 3) {
+                *act = 17;
+            } else {
+                *act = 108;
+                *arg = 140;
+            }
+            return;
+        case 366:
+            *kind = 0;
+            if (self->kind_0x09 != 3) {
+                *act = 19;
+            } else {
+                *act = 110;
+                *arg = 12;
+            }
+            return;
+        case 345:
+        case 346:
+            *kind = 0;
+            if (self->kind_0x09 != 3) {
+                *act = 18;
+            } else {
+                *act = 109;
+                *arg = 140;
+            }
+            return;
+        case 1:
+        case 264:
+        case 567:
+        case 600:
+        case 601:
+            if ((u32)pl_item_use_free_ck(self) == 1) {
+                *arg = 12;
+                switch (self->kind_0x09) {
+                case 0:
+                    *kind = 0;
+                    *act = 40;
+                    break;
+                case 1:
+                    *kind = 0;
+                    *act = 155;
+                    break;
+                case 3:
+                    *kind = 0;
+                    *act = 152;
+                    if ((u32)(self->slot_id[slot].item_id - 600) <= 1) {
+                        *arg |= 0x80;
+                    }
+                    break;
                 }
-                break;
             }
-        }
-        break;
-    case 29:
-    case 30:
-    case 31:
-    case 32:
-        if ((u32)pl_stance_low_ck(self) == 1) {
-            switch (self->kind_0x09) {
-            case 0:
-                *kind = 0;
-                *act = 40;
-                break;
-            case 1:
-                *kind = 0;
-                *act = 155;
-                break;
+            return;
+        case 29:
+        case 30:
+        case 31:
+        case 32:
+            if ((u32)pl_stance_low_ck(self) == 1) {
+                switch (self->kind_0x09) {
+                case 0:
+                    *kind = 0;
+                    *act = 40;
+                    break;
+                case 1:
+                    *kind = 0;
+                    *act = 155;
+                    break;
+                }
             }
-        }
-        break;
-    case 383:
-        if (self->field_0x585 != 0) {
-            *kind = 0;
-            *act = 59;
-        }
-        break;
-    case 2:
-    case 52:
-    case 582:
-        if ((u32)pl_motion_interruptible_ck(self) == 1) {
-            *kind = 0;
-            if (self->kind_0x09 != 3) {
+            return;
+        case 383:
+            if (self->field_0x585 != 0) {
+                *kind = 0;
                 *act = 59;
-            } else {
-                *act = 79;
             }
-        }
-        break;
-    case 43:
-        if (self->kind_0x09 != 3) {
-            *kind = 10;
-            *act = 1;
-        }
-        break;
-    case 48:
-    case 98:
-    case 207:
-        if (pl_item_page2_ck(self) == 0) {
-            *kind = 0;
-            if (self->kind_0x09 != 3) {
-                *act = 61;
-            } else {
-                *act = 72;
+            return;
+        case 2:
+        case 52:
+        case 582:
+            if ((u32)pl_motion_interruptible_ck(self) == 1) {
+                *kind = 0;
+                if (self->kind_0x09 != 3) {
+                    *act = 59;
+                } else {
+                    *act = 79;
+                }
             }
-        }
-        break;
-    case 3:
-        if ((u32)pl_spot_use_a_ck(self) == 1 && self->kind_0x09 != 3) {
-            *kind = 0;
-            *act = 47;
-        }
-        break;
-    case 4:
-    case 49:
-        if ((u32)pl_spot_use_b_ck(self) == 1) {
+            return;
+        case 43:
             if (self->kind_0x09 != 3) {
+                *kind = 10;
+                *act = 1;
+            }
+            return;
+        case 48:
+        case 98:
+        case 207:
+            if (pl_item_page2_ck(self) == 0) {
+                *kind = 0;
+                if (self->kind_0x09 != 3) {
+                    *act = 61;
+                } else {
+                    *act = 72;
+                }
+            }
+            return;
+        case 3:
+            if ((u32)pl_spot_use_a_ck(self) == 1 && self->kind_0x09 != 3) {
                 *kind = 0;
                 *act = 47;
-            } else {
-                *kind = 0;
-                *act = 125;
             }
-        }
-        break;
-    case 6:
-    case 13:
-    case 14:
-    case 15:
-    case 16:
-    case 17:
-    case 18:
-    case 19:
-    case 20:
-    case 21:
-    case 22:
-    case 23:
-    case 24:
-    case 25:
-    case 44:
-    case 45:
-    case 46:
-    case 51:
-    case 116:
-    case 123:
-    case 124:
-    case 134:
-    case 135:
-    case 138:
-    case 145:
-    case 273:
-    case 331:
-    case 332:
-    case 334:
-    case 344:
-    case 360:
-    case 368:
-    case 374:
-    case 377:
-    case 378:
-    case 391:
-    case 392:
-    case 393:
-    case 394:
-    case 398:
-    case 399:
-        *kind = 0;
-        if (self->kind_0x09 != 3) {
-            *act = 53;
-        } else {
-            *act = 55;
-        }
-        break;
-    case 375:
-        *kind = 0;
-        if (self->kind_0x09 != 3) {
-            *act = 57;
-        } else {
-            *act = 58;
-        }
-        break;
-    case 26:
-    case 27:
-    case 28:
-    case 166:
-    case 167:
-    case 208:
-    case 214:
-        *kind = 0;
-        if (self->kind_0x09 != 3) {
-            *act = 54;
-        } else {
-            *act = 56;
-        }
-        break;
-    case 40:
-    case 47:
-    case 265:
-        if (Pl_item_timer_get(self, 29) > 0 && self->kind_0x09 != 3) {
+            return;
+        case 4:
+        case 49:
+            if ((u32)pl_spot_use_b_ck(self) == 1) {
+                if (self->kind_0x09 != 3) {
+                    *kind = 0;
+                    *act = 47;
+                } else {
+                    *kind = 0;
+                    *act = 125;
+                }
+            }
+            return;
+        case 6:
+        case 13:
+        case 14:
+        case 15:
+        case 16:
+        case 17:
+        case 18:
+        case 19:
+        case 20:
+        case 21:
+        case 22:
+        case 23:
+        case 24:
+        case 25:
+        case 44:
+        case 45:
+        case 46:
+        case 51:
+        case 116:
+        case 123:
+        case 124:
+        case 134:
+        case 135:
+        case 138:
+        case 145:
+        case 273:
+        case 331:
+        case 332:
+        case 334:
+        case 344:
+        case 360:
+        case 368:
+        case 374:
+        case 377:
+        case 378:
+        case 391:
+        case 392:
+        case 393:
+        case 394:
+        case 398:
+        case 399:
             *kind = 0;
-            *act = 34;
-        }
-        break;
-    case 438:
-        if (Pl_item_timer_get(self, 29) > 0 && (u32)ai_npc_player_near_ck(4, pl_float_1000) == 1 &&
-            self->kind_0x09 != 3) {
-            *kind = 0;
-            *act = 176;
-        }
-        break;
-    case 34:
-    case 35:
-    case 36:
-        if (em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, &self->vec_0x03C, &hit_kind, &pos, &rot,
-                                    (s32*)&self->field_0x474) != 0xFFFF &&
-            hit_kind == 3) {
-            *word = (u16)calcVecAng2(&self->vec_0x03C, &pos);
-            *kind = 0;
-            self->field_0x478 = hit_kind;
             if (self->kind_0x09 != 3) {
-                *act = 49;
+                *act = 53;
             } else {
-                *act = 99;
+                *act = 55;
             }
-        }
-        break;
-    case 37:
-    case 38:
-    case 39:
-        if (self->kind_0x09 != 3 &&
-            em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, &self->vec_0x03C, &hit_kind, &pos, &rot,
-                                    (s32*)&self->field_0x474) != 0xFFFF &&
-            hit_kind == 4) {
+            return;
+        case 375:
             *kind = 0;
-            *act = 50;
-            self->field_0x478 = hit_kind;
-        }
-        break;
-    case 202:
-    case 203:
-    case 204:
-    case 205:
-    case 206:
-    case 351:
-    case 353:
-    case 355:
-    case 389:
-    case 390:
-        if (self->kind_0x09 != 3 &&
-            em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, &self->vec_0x03C, &hit_kind, &pos, &rot,
-                                    (s32*)&self->field_0x474) != 0xFFFF &&
-            hit_kind == 5) {
+            if (self->kind_0x09 != 3) {
+                *act = 57;
+            } else {
+                *act = 58;
+            }
+            return;
+        case 26:
+        case 27:
+        case 28:
+        case 166:
+        case 167:
+        case 208:
+        case 214:
             *kind = 0;
-            *act = 63;
-            *word = rot.y;
-            self->field_0x478 = hit_kind;
-        }
-        break;
-    case 95:
-        if ((u32)pl_act_true_ck(self) == 1) {
-            *kind = 0;
+            if (self->kind_0x09 != 3) {
+                *act = 54;
+            } else {
+                *act = 56;
+            }
+            return;
+        case 40:
+        case 47:
+        case 265:
+            if (Pl_item_timer_get(self, 29) > 0 && self->kind_0x09 != 3) {
+                *kind = 0;
+                *act = 34;
+            }
+            return;
+        case 438:
+            if (Pl_item_timer_get(self, 29) > 0 && (u32)ai_npc_player_near_ck(4, pl_float_1000) == 1 &&
+                self->kind_0x09 != 3) {
+                *kind = 0;
+                *act = 176;
+            }
+            return;
+        case 34:
+        case 35:
+        case 36:
+            if (em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, &self->vec_0x03C, &hit_kind, &pos, &rot,
+                                        (s32*)&self->field_0x474) != 0xFFFF &&
+                hit_kind == 3) {
+                *word = (u16)calcVecAng2(&self->vec_0x03C, &pos);
+                *kind = 0;
+                self->field_0x478 = hit_kind;
+                if (self->kind_0x09 != 3) {
+                    *act = 49;
+                } else {
+                    *act = 99;
+                }
+            }
+            return;
+        case 37:
+        case 38:
+        case 39:
+            if (self->kind_0x09 != 3 &&
+                em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, &self->vec_0x03C, &hit_kind, &pos, &rot,
+                                        (s32*)&self->field_0x474) != 0xFFFF &&
+                hit_kind == 4) {
+                *kind = 0;
+                *act = 50;
+                self->field_0x478 = hit_kind;
+            }
+            return;
+        case 202:
+        case 203:
+        case 204:
+        case 205:
+        case 206:
+        case 351:
+        case 353:
+        case 355:
+        case 389:
+        case 390:
+            if (self->kind_0x09 != 3 &&
+                em_roster_area_hit_find(self->chunk_ofs, self->area_0x16, &self->vec_0x03C, &hit_kind, &pos, &rot,
+                                        (s32*)&self->field_0x474) != 0xFFFF &&
+                hit_kind == 5) {
+                *kind = 0;
+                *act = 63;
+                *word = rot.y;
+                self->field_0x478 = hit_kind;
+            }
+            return;
+        case 95:
+            if ((u32)pl_act_true_ck(self) == 1) {
+                *kind = 0;
+                if (self->kind_0x09 == 3) {
+                    *act = 71;
+                } else if (self->kind_0x09 == 1) {
+                    *act = 69;
+                } else {
+                    *act = 68;
+                }
+            }
+            return;
+        case 194:
+        case 388:
             if (self->kind_0x09 == 3) {
-                *act = 71;
-            } else if (self->kind_0x09 == 1) {
-                *act = 69;
-            } else {
-                *act = 68;
+                *kind = 0;
+                *act = 93;
+                *arg = 140;
             }
+            return;
+        case 380:
+        case 384:
+            want = 1;
+            break;
+        case 583:
+            want = 5;
+            break;
+        case 352:
+        case 367:
+        case 376:
+        case 379:
+        default:
+            continue;
         }
-        break;
-    case 194:
-    case 388:
-        if (self->kind_0x09 == 3) {
-            *kind = 0;
-            *act = 93;
-            *arg = 140;
-        }
-        break;
-    case 380:
-    case 384:
-    case 583:
-        /* the 380/384 pickers share item 583's search with their own kind */
-        want = self->slot_id[slot].item_id == 583 ? 5 : 1;
+
         if (want == pl_stg_weapon_near_find(self, &pos, &near_id, &near_word)) {
             *word = near_id;
             static_cast<_VEC3&>(self->target_pos_0x090) = pos;
@@ -14507,18 +14512,32 @@ s32 pl_item_use_act_pick(_PLW* self, u8* kind, u16* act, u16* arg, s32* word, u1
                 *point = near_word;
             }
         }
-        break;
-    case 352:
-    case 367:
-    case 376:
-    case 379:
-    default:
+        return;
+    } while (0);
+    *kind = 0xFF;
+    *act = 0xFF;
+}
+
+/* 0x80261770 (0xA40): picks the act the item in pouch slot `slot` enters - its kind, act number and argument, and the
+ * aim word or gathering point some items hand back; returns whether the item can be used here. */
+s32 pl_item_use_act_pick(_PLW* self, u8* kind, u16* act, u16* arg, s32* word, u16 slot, u16* point) {
+    VEC3 pos;
+
+    *kind = 0xFF;
+    *act = 0xFF;
+    self->field_0x309 |= 1;
+    if (slot & 0x80) {
+        return 0;
+    }
+    if (pl_item_now_usable_ck(self, self->slot_id[slot].item_id) == 0) {
         *kind = 0xFF;
         *act = 0xFF;
-        break;
+        return 0;
     }
+    pickItemAct(self, kind, act, arg, word, slot, point, pos);
     return *kind != 0xFF;
 }
+#pragma pop
 
 /* 0x802621B0 (0x4D8): tests the input condition a step-table row names (its `+0x06` low bits) against the actor's
  * request words, part flags, attack levels and stick windows. */
