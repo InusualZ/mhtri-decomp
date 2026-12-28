@@ -57,14 +57,14 @@
  *   GUESS: stepStagingDownloadForVersion, matchesFileVersion, quest_ex_condition_tbl.  `quest_flag_2000000_ck` and
  *   `quest_flag_800000_ck` are two-bit predicates (0x2000000 or 0x100; 0x800000 or exactly 0x40 of 0xC0).
  * RESIDUALS. Every row is written.
- *  - quest_main_step (2896 B against 2832, 91.37% from 86.69% at 2940 B): the reward, quest failure and grade
- *    failure paths share a loop tail. Retail falls through into the failure handler on reward depletion and branches
- *    directly back from the other two checks. The loop rechecks the failure flag on those paths. The goal and
- *    timeout-window clear paths share the handler before the hunt body, with an extra goal assignment and test on
- *    the timeout path. The arena item switch emits the shared area hand-off after id 2's timer check, which in retail
- *    branches back to the hand-off placed before it. The id 4 check also has the opposite condition and branch.
- *    The loop hoists constants into saved registers, growing the frame from 0x140 to 0x160 and changing this
- *    function's unwind descriptor by two bytes.
+ *  - quest_main_step (2896 B against 2832, 91.44774% from 91.34887% in default objdiff): declaration
+ *    order better preserves retail's saved-register allocation and the arena timer check keeps the signed
+ *    area index in a local across the send. The reward, quest failure and grade failure paths share a loop
+ *    tail. Retail falls through into the failure handler on reward depletion and branches directly back
+ *    from the other two checks. The goal and timeout-window clear paths share the clear handler via another
+ *    loop. Both loops hoist constants into saved registers and grow the frame from 0x140 to 0x160.
+ *    The arena switch emits the shared hand-off after id 2's timer check; retail branches to it before that
+ *    check. No additional functions or call relocations are introduced by these changes.
  *  - quest_part_reward_roll, quest_init:
  *    register colouring (callee-saved permutations) that declaration order, per-function
  *    `opt_*` pragmas and declaration order do not reach.  quest_part_reward_roll gives its remaining-key
@@ -3406,9 +3406,9 @@ void quest_main_step(void) {
     Q_MoveWork* work;
     s32 goal;
     s32 left;
+    s32 done;
     s32 i;
     s32 mark;
-    s32 done;
     struct _PLW* players;
 
     work = (Q_MoveWork*)get_move_work_adrs(0);
@@ -3635,11 +3635,15 @@ void quest_main_step(void) {
                                 {
                                     u16 timer = Pl_item_timer_get(&players[(s8)my_player_no()],
                                                                   item->arena_items_0x6A2C[item->count_0x6A2A].count);
-                                    if (timer == 0 || item->arena_items_0x6A2C[item->count_0x6A2A].remaining < timer) {
+                                    if (timer == 0) {
                                         continue;
                                     }
+                                    s32 areaIndex = item->count_0x6A2A;
+                                    if (item->arena_items_0x6A2C[areaIndex].remaining < timer) {
+                                        continue;
+                                    }
+                                    lb_sub14_send(areaIndex);
                                 }
-                                lb_sub14_send(item->count_0x6A2A);
                                 item->flag_0x6A29 = 1;
                             case 1:
                                 item->flag_0x6A29 = 0;
