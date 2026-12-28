@@ -44,8 +44,9 @@
  *     frame loop and loads both handle words through r0. Retail keeps six zero registers (r19..r31) live across the loop and `i * 4` as an
  *     offset (ours strength-reduces it to a pointer); `opt_common_subs off` separates the zeros but costs more.
  *   - stage_part_break: the two koware points' degrees go through one `f32` local, which gives retail's load before the
- *     argument registers; still 4 B short (retail indexes the koware table with two `slwi 2`) and the saved registers
- *     are numbered differently (regsim: no declaration order gains).
+ *     argument registers; the koware table is a flat `f32` run stepped `p = table; p += index * 4` (retail's base
+ *     first, then two `slwi 2`, playbook 471: 97.03 -> 98.77, size = retail); the saved registers are numbered differently (w, index,
+ *     quake and p one register apart; regsim: no plan, `p` at function scope in any position measures the same).
  *   - stage_demo_markers_place: retail computes the marker point (offsets, count, mod) before `&pos`; every argument
  *     spelling and an inline helper give `&pos` first.
  *   - stage_area_load: retail narrows `areano` after the stage_map_group_get call and reuses it as the r7 argument;
@@ -628,7 +629,7 @@ typedef struct StageScatterDef {
 
 extern "C" StageScatterDef* stg_scatter_defs[];
 
-extern "C" StagePoint stg_koware_points[];
+extern "C" f32 stg_koware_points[];
 
 extern "C" u8 stg_scatter_jitter_xz;
 
@@ -2269,12 +2270,12 @@ extern "C" void stage_part_update(StageWork* w, StagePart* part, u8* joints, u8*
     }
 }
 
-/* The two break points `stage_part_break` seats the koware effect on. */
+/* The two break points `stage_part_break` seats the koware effect on: four floats each (x, y, z, degrees). */
 extern "C" {
 
-StagePoint stg_koware_points[2] = {
-    {{16400.0f, -22900.0f, 4400.0f}, 180.0f},
-    {{15000.0f, -23400.0f, 4800.0f}, 380.0f},
+f32 stg_koware_points[8] = {
+    16400.0f, -22900.0f, 4400.0f, 180.0f,
+    15000.0f, -23400.0f, 4800.0f, 380.0f,
 };
 
 }
@@ -2337,16 +2338,17 @@ extern "C" void stage_part_break(StageWork* w, u8 index)
         break;
     }
     if ((w->mapno == 7 || w->mapno == 18) && w->areano == 2 && index == 0) {
-        StagePoint* p = &stg_koware_points[index];
-        kpos.x = p[0].pos.x;
-        kpos.y = p[0].pos.y;
-        kpos.z = p[0].pos.z;
-        f32 degrees = p[0].degrees;
+        f32* p = stg_koware_points;
+        p += index * 4;
+        kpos.x = p[0];
+        kpos.y = p[1];
+        kpos.z = p[2];
+        f32 degrees = p[3];
         eft028_set_koware(1, &kpos, w->areano, degrees);
-        kpos.x = p[1].pos.x;
-        kpos.y = p[1].pos.y;
-        kpos.z = p[1].pos.z;
-        degrees = p[1].degrees;
+        kpos.x = p[4];
+        kpos.y = p[5];
+        kpos.z = p[6];
+        degrees = p[7];
         eft028_set_koware(1, &kpos, w->areano, degrees);
     }
     ppos = w->parts[index].joint_base[0];

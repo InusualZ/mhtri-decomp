@@ -250,7 +250,7 @@ size_bytes,unit,function,match_percent,address
 692,Pl/pl_coll,pl_coll_shape_hits,99.2775,0x80295290
 692,sound/snd_bank_loader,fn_800F0F9C,59.2486,0x800F0F9C
 692,stage/stg_w,stage_area_models_seat,96.9942,0x802AEC44
-700,stage/stg_w,stage_part_break,97.0286,0x802B1558
+700,stage/stg_w,stage_part_break,98.77143,0x802B1558
 704,main,main,99.9432,0x8003F218
 708,homebutton/hbm_text_panel,hbmPanelTruncateText,99.7458,0x80548FE4
 712,THP/THPDec,THPVideoDecode,89.4438,0x804E1120
