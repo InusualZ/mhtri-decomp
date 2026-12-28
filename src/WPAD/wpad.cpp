@@ -49,10 +49,12 @@
  *   `wpadCountIdleReports` (`format` is a local or frontend temporary numbered below the
  *   backend `chan * 4`, which takes r3; the original gives r3 to `format`); `wpadUpdateRadioSensitivity` (`average`
  *   takes r3, the original r5).
- *   `wpadSamplingFiber`: 99.19% from 99.08% with equal 0x9DC size; 166 differing instruction words from 189.
- *   The loop's callee-saved registers and remaining command stack slots are numbered differently. Compiler trace
- *   reproduces the allocator; the best plan covers 35/44 callee-saved targets and its suggested status local
- *   leaves the score unchanged.
+ *   `wpadSamplingFiber`: the loop's command copies still occupy different stack slots and some callee-saved
+ *   colours differ. The rebased compiler trace reproduces the baseline allocator; its best plan covers 36/44
+ *   callee-saved targets. Stepping both channel-state cursors and naming the main send status improve the row
+ *   from 99.19018% to 99.34073% at 0x9DC. The inline motor keep-alive helper (GUESS name `wpadSendMotorKeepAlive`)
+ *   removes one more register mismatch, reaching 99.34232%. The 118 relocation targets agree as a multiset;
+ *   the loop preheader loads the channel table and state A at different instruction offsets.
  *   `wpadSampleChanged`: the body is 8 bytes short and `changed` colours r9 instead of r10; `changed = changed | ...`
  *   at every debounce site reproduces the size and every instruction but colours `changed` r0 and scores lower (the
  *   `changed |=` / `changed =` mix in the source is the best of the measured forms).
@@ -61,7 +63,7 @@
  * SHAPES. `wpadQueueWriteData` copies its `addr` parameter into the report itself, with no local copy of it (retail
  *   stores the address after the builder's other stores; `WPADControlDpd` 99.26 -> 99.90).
  * SHAPES. `wpadSamplingFiber` peeks and sends the auxiliary command through inline `wpadSendAuxQueued` (name is a GUESS)
- *   and builds the keep-alive at its use site. This puts the primary queue's peek and intermediate copy at
+ *   and builds the keep-alive through an inline helper using the caller's command. This puts the primary queue's peek and intermediate copy at
  *   retail's sp+0x78 and sp+0xA8. The unsigned channel-byte local before sign extension restores the WiFi argument's
  *   `lbz r0` and `extsb r3,r0`.
  * SHAPES. A command is a local `WPADCommand` passed by value to an inline push (`wpadQueuePush`): the 0x30-byte stack copy
@@ -940,11 +942,10 @@ static inline BOOL wpadQueuePop(WPADCmdQueue* queue)
     return TRUE;
 }
 
-/* Sends `cmd` when the channel is idle and drops the link of a remote that stays busy; returns the channel status. */
-static inline s32 wpadSendWhenIdle(s32 chan, WPADCommand cmd)
+/* Sends `cmd` when the channel is idle, records the channel status and drops a remote that stays busy. */
+static inline void wpadSendWhenIdle(s32 chan, WPADCommand cmd, s32& status)
 {
     WPADCB* cb = wpadCBTable[chan];
-    s32 status;
     u32 level = OSDisableInterrupts();
 
     if (cb->statusRequested != 0) {
@@ -962,16 +963,16 @@ static inline s32 wpadSendWhenIdle(s32 chan, WPADCommand cmd)
             wpadDropLink(chan);
         }
     }
-    return status;
 }
 
 /* Sends the oldest command of `queue` and drops it once sent; TRUE when a command went out. */
-static inline BOOL wpadSendQueued(s32 chan, WPADCmdQueue* queue)
+static inline BOOL wpadSendQueued(s32 chan, WPADCmdQueue* queue, s32& status)
 {
     WPADCommand cmd;
 
     if (wpadQueuePeek(queue, &cmd)) {
-        if (wpadSendWhenIdle(chan, cmd) == 0) {
+        wpadSendWhenIdle(chan, cmd, status);
+        if (status == 0) {
             wpadQueuePop(queue);
             return TRUE;
         }
@@ -999,16 +1000,30 @@ static inline BOOL wpadReconnectPending(void)
 }
 
 /* Sends the next eligible auxiliary command and records whether it was sent. */
-static inline void wpadSendAuxQueued(s32 chan, WPADCB* cb, BOOL& sentAux)
+static inline void wpadSendAuxQueued(s32 chan, WPADCB* cb, BOOL& sentAux, u8& state)
 {
     WPADCommand cmd;
+    s32 status;
+
     if (wpadQueuePeek(&cb->auxQueue, &cmd) && (cmd.reportId == 0x12 || cb->flags.extensionAttached != 0)) {
-        if (wpadSendWhenIdle(chan, cmd) == 0) {
+        wpadSendWhenIdle(chan, cmd, status);
+        if (status == 0) {
             wpadQueuePop(&cb->auxQueue);
             sentAux = TRUE;
-            wpadChanStateA[chan] = 0;
+            state = 0;
         }
     }
+}
+
+/* Initializes and sends a motor keep-alive command. */
+static inline void wpadSendMotorKeepAlive(s32 chan, WPADCommand& cmd)
+{
+    cmd.reportId = 0x10;
+    cmd.length = 1;
+    wpadCBTable[chan]->motorDirty = 0;
+    cmd.data[0] = 0;
+    cmd.callback = NULL;
+    wpadSendCommand(chan, cmd);
 }
 
 /* 0x804EC650 (0x9DC): starts the stack, follows the system settings, sends queued commands and samples every
@@ -1021,6 +1036,7 @@ void wpadSamplingFiber(void)
     u8 setting;
     u8 volume;
     WPADCB* cb;
+    s32 mainStatus;
     BOOL sentAux;
     BOOL sent;
     s32 chan;
@@ -1075,36 +1091,33 @@ void wpadSamplingFiber(void)
                 wpadWifiCheckEnabled = 0;
             }
         }
-        for (chan = 0; chan < 4; chan++) {
+        u8* stateB;
+        u8* stateA;
+        for (stateA = wpadChanStateA, chan = 0, stateB = wpadChanStateB; chan < 4; chan++, stateA++, stateB++) {
             cb = wpadCBTable[chan];
 
             if (cb->used != 0) {
                 sentAux = FALSE;
 
-                if (wpadChanStateA[chan] == 5) {
-                    wpadSendAuxQueued(chan, cb, sentAux);
+                if (*stateA == 5) {
+                    wpadSendAuxQueued(chan, cb, sentAux, *stateA);
                 }
-                wpadChanStateA[chan] = (wpadChanStateA[chan] == 5) ? wpadChanStateA[chan] : wpadChanStateA[chan] + 1;
+                *stateA = (*stateA == 5) ? *stateA : *stateA + 1;
                 {
                     mainCb = wpadCBTable[chan];
                     if (sentAux) {
                         sent = TRUE;
                     } else {
-                        sent = wpadSendQueued(chan, &mainCb->cmdQueue);
+                        sent = wpadSendQueued(chan, &mainCb->cmdQueue, mainStatus);
                     }
                 }
                 if ((sentAux | sent) == TRUE || wpadQueueCount(&wpadCBTable[chan]->cmdQueue) > 0) {
                     wpadCBTable[chan]->motorDirty = 0;
-                } else if (wpadChanStateB[chan] == 5) {
+                } else if (*stateB == 5) {
                     WPADCommand cmd;
-                    cmd.reportId = 0x10;
-                    cmd.length = 1;
-                    wpadCBTable[chan]->motorDirty = 0;
-                    cmd.data[0] = 0;
-                    cmd.callback = NULL;
-                    wpadSendCommand(chan, cmd);
+                    wpadSendMotorKeepAlive(chan, cmd);
                 }
-                wpadChanStateB[chan] = (wpadCBTable[chan]->motorDirty != 0) ? wpadChanStateB[chan] + 1 : 0;
+                *stateB = (wpadCBTable[chan]->motorDirty != 0) ? *stateB + 1 : 0;
                 wpadPollSample(chan);
                 wpadUpdateRadioSensitivity(chan);
             }
