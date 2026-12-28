@@ -39,9 +39,11 @@
  *   marks force-active are not marked in ours (row 36: unreferenced, the linker would deadstrip them) -
  *   `disableMediatorLinkError`, `getMediatorField24`, `updateServerTime`, `queryOpeningFlag250`, `queryOpeningFlag290`,
  *   `getAccountQuery1..5`, `isShiftJisLeadByte`, `ECStart` and others; `.rodata` 0x22 against 0x28.  Partial rows:
- *  - `filterReflectText`: same size and instruction stream; the callee-saved registers are coloured differently
- *    (retail keeps `self`/`text` in r15/r16 and `found` in r25), and retail re-adds `k + n` for the two boundary
- *    loops' tests where MWCC strength-reduces it into its own register (declaration orders tried);
+ *  - `filterReflectText`: same 2520-byte extent; the remaining differences are register allocation and
+ *    a few commuted additions. Signed continuation counts and explicit character/mask pointers restore retail's
+ *    `add` of the scan offset and count at both forward-boundary tests, removing the unwanted induction registers.
+ *    The branch-local counters and register-order probe also restore `self`/`text` to r15/r16. Retail keeps `found`
+ *    in r25 and uses different colours for the outer chunk and position; the pass-2 regsim search still falls short.
  *  - `parseReflectPacket`: retail stores the copied bytes (`out[0] = in[0]`, `out[0] = c`) without the `extsb` ours
  *    keeps under `peephole off`, and re-reads `in[1]` after the `out[0]` store (`peephole on`, `u8*`/`const u8*`
  *    parameters and a `char` `c` tried: each trades one `extsb` for another or a `clrlwi`);
@@ -72,8 +74,12 @@
  *            zeros (`0ull`, `(s64)0`, `(u32)0`) and scoped optimizer pragmas (98.46) do not produce it.
  * SHAPES. `pushTransferRecord` addresses the second copy as `&queue[*queued + 2]` (the pointer-sum spellings colour
  *         the size, the count pointer and the queue the other way round).
- * SHAPES. filterReflectText declares its locals in the order regsim plan 1 gave (96.90 -> 96.98).
- *   A dedicated offset in the flags & 3 branch improves the register assignment (96.98 -> 97.12%, 2520 B).
+ * SHAPES. filterReflectText's local declarations follow the pass-2 register allocation probe: the flags & 3
+ *   and flags & 8 branches use separate offsets, the second search pass has its own word pointer and index,
+ *   and the two tail scans declare the character/mask pointers before
+ *   their signed continuation count, and the final memmove forms the destination and source from their index sums.
+ *   These changes raise objdiff from 97.11905% to 99.49206% at 2520 B, with all other function scores,
+ *   sizes and all 18 call relocations unchanged.
  */
 
 #include "types.h"
@@ -1291,11 +1297,13 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
     const char* word;
     u32 last;
     u32 maxLength;
+    const char* filterWord;
+    s32 wordIndex;
     s32 k;
     u32 textLength;
     s32 j;
-    s32 end;
     s32 removed;
+    s32 end;
     s32 count;
     s32 base;
     s32 run;
@@ -1303,6 +1311,7 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
     s32 dst;
     s32 consumed;
     u32 match;
+    s32 rightOffset;
 
     found = 0;
     switch (table) {
@@ -1372,11 +1381,11 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
         src = &text[pos];
         memcpy(masked, src, chunk);
 
-        for (index = 0; index < wordCount; index++) {
-            word = words[index];
+        for (wordIndex = 0; wordIndex < wordCount; wordIndex++) {
+            filterWord = words[wordIndex];
             skip = 0;
             flags = 0;
-            length = buildReflectPacket(self, word, &skip, &flags);
+            length = buildReflectPacket(self, filterWord, &skip, &flags);
             if (length == 0 || chunk < length) {
                 continue;
             }
@@ -1384,7 +1393,7 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
             if (flags & 4) {
                 for (k = 0; k <= last;) {
                     for (match = 0; match < length; match++) {
-                        if (normalized[k + match] != word[skip + match]) {
+                        if (normalized[k + match] != filterWord[skip + match]) {
                             break;
                         }
                     }
@@ -1392,12 +1401,21 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
                         for (n = 0; n < length; n++) {
                             masked[k + n] = '*';
                         }
-                        for (; k + n < chunk; n++) {
-                            if (isNameSymbolChar(self, src[k + n])) {
+                        char* scan;
+                        char* out;
+                        s32 tailCount = n;
+                        scan = src + k + tailCount;
+                        out = masked + k + tailCount;
+                        while (k + tailCount < chunk) {
+                            if (isNameSymbolChar(self, *scan)) {
                                 break;
                             }
-                            masked[k + n] = '*';
+                            *out = '*';
+                            scan++;
+                            out++;
+                            tailCount++;
                         }
+                        n = tailCount;
                         k = k + n + 1;
                         found = 1;
                     } else if (k < chunk) {
@@ -1405,24 +1423,24 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
                     }
                 }
             } else if (flags & 8) {
-                for (k = 0; k <= last; k++) {
+                for (rightOffset = 0; rightOffset <= last; rightOffset++) {
                     for (match = 0; match < length; match++) {
-                        if (normalized[k + match] != word[skip + match]) {
+                        if (normalized[rightOffset + match] != filterWord[skip + match]) {
                             break;
                         }
                     }
                     if (match >= length &&
-                        (pos + k + length >= chunk || isNameSymbolChar(self, text[pos + k + length]))) {
-                        for (j = pos + k - 1; j >= 0; j--) {
+                        (pos + rightOffset + length >= chunk || isNameSymbolChar(self, text[pos + rightOffset + length]))) {
+                        for (j = pos + rightOffset - 1; j >= 0; j--) {
                             if (isNameSymbolChar(self, text[j])) {
                                 break;
                             }
                             masked[j] = '*';
                         }
                         for (n = 0; n < length; n++) {
-                            masked[k + n] = '*';
+                            masked[rightOffset + n] = '*';
                         }
-                        k += n;
+                        rightOffset += n;
                         found = 1;
                     }
                 }
@@ -1430,7 +1448,7 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
                 s32 offset;
                 for (offset = 0; offset <= last; offset++) {
                     for (match = 0; match < length; match++) {
-                        if (normalized[offset + match] != word[skip + match]) {
+                        if (normalized[offset + match] != filterWord[skip + match]) {
                             break;
                         }
                     }
@@ -1444,12 +1462,21 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
                         for (n = 0; n < length; n++) {
                             masked[offset + n] = '*';
                         }
-                        for (; offset + n < chunk; n++) {
-                            if (isNameSymbolChar(self, src[offset + n])) {
+                        char* scan;
+                        char* out;
+                        s32 tailCount = n;
+                        scan = src + offset + tailCount;
+                        out = masked + offset + tailCount;
+                        while (offset + tailCount < chunk) {
+                            if (isNameSymbolChar(self, *scan)) {
                                 break;
                             }
-                            masked[offset + n] = '*';
+                            *out = '*';
+                            scan++;
+                            out++;
+                            tailCount++;
                         }
+                        n = tailCount;
                         offset += n;
                         found = 1;
                     }
@@ -1457,12 +1484,13 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
             } else {
                 for (k = 0; k <= last;) {
                     for (match = 0; match < length; match++) {
-                        if (normalized[k + match] != word[skip + match]) {
+                        if (normalized[k + match] != filterWord[skip + match]) {
                             break;
                         }
                     }
-                    if (match >= length && (pos + k <= 0 || isNameSymbolChar(self, text[pos + k - 1])) &&
-                        (pos + k + length >= chunk || isNameSymbolChar(self, text[pos + k + length]))) {
+                    s32 absolute;
+                    if (match >= length && ((absolute = pos + k) <= 0 || isNameSymbolChar(self, text[absolute - 1])) &&
+                        (absolute + length >= chunk || isNameSymbolChar(self, text[absolute + length]))) {
                         for (n = 0; n < length; n++) {
                             masked[k + n] = '*';
                         }
@@ -1492,7 +1520,7 @@ s32 filterReflectText(NetworkWiiMediator* self, char* text, s32 table)
                 if (extra != 0) {
                     base = pos + k;
                     dst = base - removed;
-                    memmove(&text[dst] + count, &text[run + dst], textLength - (run + base));
+                    memmove(text + count + dst, text + (dst + run), textLength - (run + base));
                     removed += extra;
                     text[textLength - removed] = 0;
                 }
