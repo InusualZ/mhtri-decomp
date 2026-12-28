@@ -17,16 +17,20 @@
  *   `em_seq_*` (the 8-byte {code, argument} action script).
  * FLAGS. `#pragma opt_common_subs off` scoped to em_seq_exec.
  * RESIDUALS. All 81 rows written; partial rows:
- *  - `em_damage_eval`: register colouring only.  The mwcc-debugger dump plus the colouring model reproduce retail's
- *    registers when `damage` and the `em_part_limit_get` result (`rec`) are numbered as late webs (above the `@`
- *    index temporaries) and `second` above `first`; no declaration order, block-local, initialiser or type reaches it.
+ *  - `em_damage_eval`: register colouring remains. A freshly rebased MWCC debugger dump verifies its allocator
+ *    replay; the best no-edit model plan matches 9 of 15 target saved-register webs. Its local declaration order,
+ *    narrow part-limit HP remainder and modular action range check improve objdiff 98.500694% to 98.58530%
+ *    at retail's 0xB44 bytes. The saved colours for `self`, `first`, `i`, the inlined damage and limit-record
+ *    address still differ; the model finds no exact declaration order.
  *  - `em_seq_exec`: the jitter-mode test ends `beq body; b skip` (ours `bne skip`; a `switch` spelling of the test
  *    merges the 0-7 cases), the second half of the mode dispatch compares signed (`cmpwi 4`/`cmpwi 7`; an
  *    `if ((u32)mode <= 3) else if` chain measures lower) and the three int-to-float slots alternate 0x8/0x10 from the
- *    other end.
+ *    other end. The missing branch leaves 0xA7C against 0xA80 bytes (99.64881%).
  *  - data: `.data` lacks the 4-byte pad at 0x805A0FAC.
  * SHAPES. `em_parts_refresh` reads the group as `(u8)rec->group`: the explicit cast keeps retail's `clrlwi` of the group before the group loop (a plain u8/u32/s32 read or a cast at the helper call elides it).
- * SHAPES. `em_seq_exec` case 31 holds `move->mode[0]` in a `u8` local for the mode and the sign test (retail loads it once),
+ * SHAPES. em_seq_exec case 0xFE shares one return of 2 after the explicit state and fallback switch.
+ *   This restores the branch after em_state_set that otherwise loads 2 and exits directly.
+ *   `em_seq_exec` case 31 holds `move->mode[0]` in a `u8` local for the mode and the sign test (retail loads it once),
  *   keeps `mode` `s32` and dispatches on `(u32)mode` (retail's first test is `cmplwi`).
  * SHAPES. `#pragma peephole off` (retail keeps the unfused `clrlwi`+`slwi`/`stb` pairs), `optimization_level 4` (the
  *   move-kind switches lower to `subi`+`cmplwi` range tests, as in `ef/eft029_fx.cpp`), `fp_contract off` (no fused
@@ -829,19 +833,19 @@ static inline void applyPartDamage(_ENEMY_WORK* self, u8 i, s32& total, s16& mos
  * kind (+0x82C) and starts it. */
 extern "C" s32 em_damage_eval(_ENEMY_WORK* self)
 {
-    s32 limit_hit = 0;
-    u32 seated = 0;
+    u8 i;
+    s16 most;
     s32 total;
     s32 struck;
-    s16 most;
-    u8 i;
-    s32 left;
-    EmPartLimitRec* rec;
+    s32 limit_hit = 0;
+    u32 seated = 0;
+    s16 left;
     s16 second;
-    s16 worn;
     s8 slot;
     s16 first;
     u8 ailment;
+    EmPartLimitRec* rec;
+    s16 worn;
 
     if (self->hit_flag_0x918 == 1) {
         struck = 1;
@@ -913,7 +917,7 @@ extern "C" s32 em_damage_eval(_ENEMY_WORK* self)
                     }
                     if (worn > 0) {
                         left = self->parts_0x838[i].limit_0x04 - worn;
-                        if ((s16)left <= 0) {
+                        if (left <= 0) {
                             if (em_act_trap_ck(self) == 0 && em_act_sleep_ck(self) == 0 &&
                                 em_event_settle_kind14_ck(self) == 1 && em_flag_0x8AE_ck(self) == 0 &&
                                 (self->state_0x1E2 == 0 || self->state_0x1E2 == 2) && self->limit_part_0x832 == 0xFF) {
@@ -1081,7 +1085,7 @@ extern "C" s32 em_damage_eval(_ENEMY_WORK* self)
                     self->react_kind_0x82C = 3;
                     break;
                 }
-                if ((u8)(self->action_0x1E5 - 8) <= 1 && self->timer_0x81C > 0 && (self->mask_0x80E & 2)) {
+                if ((u8)(self->action_0x1E5 + 0xF8) <= 1 && self->timer_0x81C > 0 && (self->mask_0x80E & 2)) {
                     self->react_kind_0x82C = 22;
                     break;
                 }
@@ -3136,78 +3140,78 @@ extern "C" u8 em_seq_exec(_ENEMY_WORK* self, EmSeqCmd* seq, u8 reverse)
             state = cmd->state;
             if (state != NULL) {
                 em_state_set(self, state->state, state->sub);
-                return 2;
-            }
-            switch (self->state_sub) {
-            case 0xB6:
-            case 0xBA:
-            case 0xBB:
-            case 0xBC:
-                em_state_set(self, 10, 0xB7);
-                break;
-            case 0xB7:
-                em_state_set(self, 10, 0xB8);
-                break;
-            case 0xBF:
-                em_state_set(self, 10, 0xC1);
-                break;
-            case 0xC0:
-                em_state_set(self, 10, 0xC2);
-                break;
-            case 0x7B:
-            case 0x81:
-            case 0x94:
-            case 0xF8:
-                em_state_set(self, 10, 0x9F);
-                break;
-            case 0x8A:
-                em_state_set(self, 10, 0xA1);
-                break;
-            case 0x7C:
-            case 0x82:
-            case 0x95:
-                em_state_set(self, 10, 0x8D);
-                break;
-            case 0x9B:
-                em_state_set(self, 10, 0xA6);
-                break;
-            case 0x7D:
-            case 0x7E:
-            case 0x7F:
-            case 0x83:
-            case 0x96:
-                em_state_set(self, 10, 0x8E);
-                break;
-            case 0x8B:
-                em_state_set(self, 10, 0x8F);
-                break;
-            case 0x9C:
-                em_state_set(self, 10, 0x91);
-                break;
-            case 0x8C:
-                em_state_set(self, 10, 0x90);
-                break;
-            case 0x9D:
-                em_state_set(self, 10, 0x92);
-                break;
-            case 0xE4:
-                em_state_set(self, 10, 0xE5);
-                break;
-            case 0xE7:
-            case 0xE8:
-            case 0xE9:
-                em_state_set(self, 10, 0xE4);
-                break;
-            case 0xEA:
-                em_state_set(self, 10, 0xEB);
-                break;
-            case 0xED:
-            case 0xEE:
-            case 0xEF:
-                em_state_set(self, 10, 0xEA);
-                break;
-            default:
-                return 1;
+            } else {
+                switch (self->state_sub) {
+                case 0xB6:
+                case 0xBA:
+                case 0xBB:
+                case 0xBC:
+                    em_state_set(self, 10, 0xB7);
+                    break;
+                case 0xB7:
+                    em_state_set(self, 10, 0xB8);
+                    break;
+                case 0xBF:
+                    em_state_set(self, 10, 0xC1);
+                    break;
+                case 0xC0:
+                    em_state_set(self, 10, 0xC2);
+                    break;
+                case 0x7B:
+                case 0x81:
+                case 0x94:
+                case 0xF8:
+                    em_state_set(self, 10, 0x9F);
+                    break;
+                case 0x8A:
+                    em_state_set(self, 10, 0xA1);
+                    break;
+                case 0x7C:
+                case 0x82:
+                case 0x95:
+                    em_state_set(self, 10, 0x8D);
+                    break;
+                case 0x9B:
+                    em_state_set(self, 10, 0xA6);
+                    break;
+                case 0x7D:
+                case 0x7E:
+                case 0x7F:
+                case 0x83:
+                case 0x96:
+                    em_state_set(self, 10, 0x8E);
+                    break;
+                case 0x8B:
+                    em_state_set(self, 10, 0x8F);
+                    break;
+                case 0x9C:
+                    em_state_set(self, 10, 0x91);
+                    break;
+                case 0x8C:
+                    em_state_set(self, 10, 0x90);
+                    break;
+                case 0x9D:
+                    em_state_set(self, 10, 0x92);
+                    break;
+                case 0xE4:
+                    em_state_set(self, 10, 0xE5);
+                    break;
+                case 0xE7:
+                case 0xE8:
+                case 0xE9:
+                    em_state_set(self, 10, 0xE4);
+                    break;
+                case 0xEA:
+                    em_state_set(self, 10, 0xEB);
+                    break;
+                case 0xED:
+                case 0xEE:
+                case 0xEF:
+                    em_state_set(self, 10, 0xEA);
+                    break;
+                default:
+                    return 1;
+                }
             }
             return 2;
         case 0xFD:
