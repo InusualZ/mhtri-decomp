@@ -50,7 +50,8 @@
  * SHAPES. `quest_info_sheet_draw` tests modes 4, 5 and 6 in order. Nested exclusions put the default,
  *    mode 6 and mode 5 draws in retail order while preserving those three comparisons.
  * RESIDUALS.
- *  - `lobby_net_update`: 3020 B vs 3008 B, 97.06% (3044 B and 96.21% before). The original roster step distinguishes
+ *  - `lobby_net_update`: 3020 B vs 3008 B, 97.0758%. Declaring the card, self record, player and slot in that
+ *    order in lb_self_card_set improves the two inlined copies. The original roster step distinguishes
  *    direct entry to case 1 from case 0's fallthrough. The signed mode snapshot keeps the roster fetch before
  *    its error path. Retail jumps directly from case 0 into the fetch, so its dispatch still differs. The refresh
  *    step 0 falls through to step 2's shared error path. The input-hold tail is after the switch, and retail keeps
@@ -3535,12 +3536,17 @@ u32 lobby_net_leave_select(s8 choice)
 /* Loads this player's own hunter card and the block's own id and name from the network's self record. */
 inline void lb_self_card_set(LobbyTimerBlock* block)
 {
-    s32 slot = my_player_no();
-    _PLW* plw = &((_PLW*)get_move_work_adrs(2))[slot];
-    const NetPeerRec* self = (const NetPeerRec*)getSelfName();
+    LbQuestPage* card;
+    const NetPeerRec* self;
+    _PLW* plw;
+    s32 slot;
+
+    slot = my_player_no();
+    plw = &((_PLW*)get_move_work_adrs(2))[slot];
+    self = (const NetPeerRec*)getSelfName();
 
     if (self != NULL) {
-        LbQuestPage* card = &lobby_hunter_cards[slot];
+        card = &lobby_hunter_cards[slot];
 
         card->active_0x000 = 1;
         card->slot_0x001 = slot;
