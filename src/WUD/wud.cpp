@@ -57,9 +57,6 @@
  *   The branch sense and literal order differ, as do the checksum cursor and sum registers.
  *   GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches
  *   (`WUDiShutdownFiber`, `WUDiPatchCallback`) are Wii dispatch chains, so the unit stays on Wii/1.3.
- *   `WUDiSyncFiber`: register colouring only - the target keeps `device` of cases 0x10/0x11 in r29 (ours r25) and the
- *   inlined new-record search's counter and cursor swap. A separate registrationState in case 0x13
- *   recovers four register operands without changing the 2788-byte size.
  *   `WUDiLoadDeviceInfo`: the target branches directly from search exhaustion to the next remote slot, while the
  *   reconstructed loop checks `j >= 10` after the search (idea 217). Loop padding, scheduling of the history lookup's
  *   interrupt guard, and saved-register assignment also differ.
@@ -92,6 +89,9 @@
  *   length joins through its own `u32 searchLength` (retail's `li r0` pair); the interrupt-guarded counts are read
  *   through u32-returning inlines
  *   (a u8 return is zero-extended again at each compare).  `wudCalcCrc` declares its two sums and assigns the high one first.
+ *   WUDiSyncFiber keeps the free-device scan locals at function scope. Declaring the pool, interrupt state,
+ *   index and result before the link count and path puts the pool in r29 and the index in r26. Reading each
+ *   count into the same local keeps r25 across OSRestoreInterrupts. State 0x18 uses its own retry step in r26.
  *   `WUDiSyncFiber` case 0x10 wraps its device-type switch in `do { } while (0)` (idea 183): the 0x11 paths `continue`
  *   past the shared `state = 0xF`, which the simple-mode store and the other types reach by `break`, as the target does.
  * RESIDUALS. mwcc-debugger dump, `WUDiDeleteAllLinkKeys`: regsim 3/6 callee-saved, 10/10 volatile, best plan cost
@@ -876,24 +876,38 @@ static inline u32 wudGetWbcLinkNumber(void)
     return count;
 }
 
+#pragma push
+#pragma global_optimizer off
+static inline void wudReadLinkCount(const u8& field, u32& count)
+{
+    u32 level = OSDisableInterrupts();
+    count = field;
+    OSRestoreInterrupts(level);
+}
+
 /* Steps the pairing state machine: searches for a device, checks what it found against the stored records, opens its
  * link, registers it and its link key, stores the table in the console settings and the Wii Fit save file, and ends the
  * search. */
-#pragma push
-#pragma global_optimizer off
 void WUDiSyncFiber(void)
 {
     u32 registrationState;
     WUDDevice* device;
     BtaDmInq inquiry;
-    const char* path;
     u32 next;
+    WUDCB* pool;
+    u32 irq;
+    s32 index;
+    WUDDevice* found;
+    u32 linkCount;
+    const char* path;
     WUDCB* cb = &wudCB;
+    u32 retryStep;
     u32 state;
     u8 duration;
     u32 searchLength;
     WUDDevice* stored;
     u32 level;
+    u32 keyRemovalStep;
     u16 time;
 
     switch (cb->syncState) {
@@ -1043,10 +1057,27 @@ void WUDiSyncFiber(void)
         cb->syncState = state;
         break;
     case 0x13:
-        if (wudGetWbcCount() == 6) {
+        wudReadLinkCount(cb->wbcCount, linkCount);
+        if (linkCount == 6) {
             WUDiRemoveDevice(cb->wbcTail->device->bdAddr);
         }
-        device = wudGetNewDevice();
+        pool = &wudCB;
+        irq = OSDisableInterrupts();
+
+        if ((u8)pool->simple == 0) {
+            found = NULL;
+            for (index = 0; index < 10; index++) {
+                if (pool->devices[index].linkState == 0) {
+                    WUDiDebugPrint("new entry index is %d\n", index);
+                    found = &pool->devices[index];
+                    break;
+                }
+            }
+        } else {
+            found = pool->wbcTail->device;
+        }
+        OSRestoreInterrupts(irq);
+        device = found;
         if (device == NULL) {
             registrationState = 0xFF;
         } else if (device->linkState != 0) {
@@ -1107,12 +1138,12 @@ void WUDiSyncFiber(void)
         SCFlushAsync(SyncFlushCallback);
         break;
     case 0xA:
-        next = 0xA;
+        keyRemovalStep = 0xA;
         if (!wudIsLinkKeyBusy()) {
-            next = 0x14;
+            keyRemovalStep = 0x14;
             WUDiRemoveDevice(wudCB.linkKeyAddr);
         }
-        cb->syncState = next;
+        cb->syncState = keyRemovalStep;
         break;
     case 0x17:
         cb->syncRetries++;
@@ -1137,24 +1168,29 @@ void WUDiSyncFiber(void)
         cb->syncState = WUDiSyncDone();
         break;
     case 3:
-        if (wudGetLinkNumber() == 4 && wudGetWbcLinkNumber() == 4) {
+        wudReadLinkCount(cb->linkNumber, linkCount);
+        if (linkCount == 4 && (wudReadLinkCount(cb->wbcLinkNumber, linkCount), linkCount == 4)) {
             WUDiDebugPrint("Cancel searching because 4 connections exist.\n");
             BTA_DmSearchCancel();
-            next = 0x1A;
+            state = 0x1A;
         } else {
-            next = 3;
+            state = 3;
         }
-        cb->syncState = next;
+        cb->syncState = state;
         break;
     case 0x18:
-        next = 0x18;
-        if (wudGetLinkNumber() == 4 && wudGetWbcLinkNumber() == 4) {
-            next = 0xE;
+        retryStep = 0x18;
+        wudReadLinkCount(cb->linkNumber, linkCount);
+        if (linkCount == 4) {
+            wudReadLinkCount(cb->wbcLinkNumber, linkCount);
+            if (linkCount == 4) {
+                retryStep = 0xE;
+            }
         }
         if (--wudCB.searchTimeMax < 0) {
-            next = 1;
+            retryStep = 1;
         }
-        cb->syncState = next;
+        cb->syncState = retryStep;
         break;
     case 0x64:
         path = "/title/00010004/52464e4a/data/RPHealth.dat";
