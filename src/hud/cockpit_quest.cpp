@@ -34,11 +34,11 @@
  *   `cockpit_split_ammo_gauge_draw` (`icons` is a backend temporary of the table address and colours before
  *   `step`),
  *   `quest_gauge_bar_draw` (the `origin.x`/`origin.y` volatile temporaries r7/r6 swapped).
- *   `cockpit_name_tags_draw`: the first `Pl_area_flag_get` result lives in r26 in retail, r25 in ours.
  *   `cockpit_hunt_log_draw`, `cockpit_item_list_entry_draw`, `quest_gauge_update`,
  *   `quest_targets_update_a`/`_b`: retail emits the default `li` of a two-constant choice between the compare and
  *   the branch (the lowering of a `?:`), ours before the compare; a `?:` of two constants one apart (or 0 and 4) is
- *   lowered branchless by initpcode (`subfc`/`subfe`), there is no such sequence anywhere in the target, and
+ *   lowered branchless by initpcode (`subfc`/`subfe`; for `quest_mark_notice_flag_get` an if/else, a `switch` and
+ *   early returns give `neg`/`or`/`srawi` or `cntlzw`), there is no such sequence anywhere in the target, and
  *   `#pragma scheduling on` / `peephole on` around the function move other instructions.
  *   `quest_bar_b_next_id`: keeps a `clrlwi r3,r31,16` on the return where retail returns the masked `and` result
  *   with `mr r3,r31`; retail's caller (`quest_gauge_blend_update`) still treats r3 as a `u16`. An `s32`/`u32` return
@@ -981,6 +981,7 @@ void cockpit_name_tags_draw(CockpitWork* work, u8 player) {
     f32 bottom;
     s16 x;
     u32 area;
+    u32 plw_area;
     s16 y;
     char* name;
 
@@ -994,7 +995,8 @@ void cockpit_name_tags_draw(CockpitWork* work, u8 player) {
     for (i = 0; i < max; i++, plw++) {
         if (plw->slot_active != 0 && plw->chunk_ofs != player && plw->field_0x001 != 0) {
             area = Pl_area_flag_get(work->plw->chunk_ofs);
-            if (Pl_area_flag_get(plw->chunk_ofs) == area) {
+            plw_area = Pl_area_flag_get(plw->chunk_ofs);
+            if (plw_area == area) {
                 chara_icon_pos_get(plw, 0, &work->name_pos_0x054[plw->chunk_ofs]);
                 camera_world_to_screen(&camera, &screen, &work->name_pos_0x054[plw->chunk_ofs]);
                 if (screen.z < 0.0f || screen.z > 1.0f) {

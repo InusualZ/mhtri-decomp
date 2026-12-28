@@ -33,7 +33,6 @@ size_bytes,unit,function,match_percent,address
 160,enemy/em_kind,fn_80140E48,99.375,0x80140E48
 160,enemy/em_kind,fn_80140FB0,99.375,0x80140FB0
 164,lobby/lb_quest_screen,note_trade_route_draw,98.5366,0x803A7208
-164,userdata_item,userdata_equip_box_add,99.7561,0x8004C5BC
 172,MSL_C/mem,__copy_longs_rev_unaligned,99.7674,0x8045B92C
 172,enemy/fn_802F5138,em032_area_attacker_ck,94.7674,0x802F548C
 172,font/flfnt,font_str_char_count,98.8372,0x8005C9B8
@@ -246,7 +245,6 @@ size_bytes,unit,function,match_percent,address
 684,lobby/lb_screen_step,lb_smith_attach_draw,98.7719,0x80364EE8
 684,mh3_pad,pad_gc_stick_read,99.9415,0x80042BA8
 688,hud/cockpit_quest,cockpit_item_list_entry_draw,98.75,0x802EE3AC
-688,hud/cockpit_quest,cockpit_name_tags_draw,99.9419,0x802E5764
 692,Pl/pl_coll,pl_coll_shape_hits,99.2775,0x80295290
 692,sound/snd_bank_loader,fn_800F0F9C,59.2486,0x800F0F9C
 692,stage/stg_w,stage_area_models_seat,96.9942,0x802AEC44

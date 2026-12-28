@@ -24,7 +24,8 @@
  *   on the call that sets the second line.
  * FLAGS. `ainpc_page_label_draw` takes a scoped `#pragma optimization_level 4` (same size, row matches; it gives the single range test for steps 2..3).
  * SHAPES. `cockpit_notice_show` keeps the `1 << kind` mask in a `u32` (the `u8` local narrows into a second register).
- * RESIDUALS. `cockpit_notice_update` 97.8: retail sets `ofs` after the loop's pointer induction (`li r8` after `mr r7`).
+ * RESIDUALS. `cockpit_notice_update` 97.8: retail sets `ofs` after the loop's pointer induction (`li r8` after `mr r7`);
+ *   `ofs = 0` before the `if`, before the `for`, first in the `for` header or at its declaration all measure lower or equal.
  *   `ainpc_page_select_button_ck` 96.6: the inversion needs `else if (down == 0)` to stay branched (a plain `else`
  *   becomes `subfic/or/srwi`); ours keeps the redundant compare.
  *   `ainpc_page_cursor_in_box_ck` 99.8: the box's `y` and the width temporary take r7/r8 the other way round (the

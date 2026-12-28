@@ -62,6 +62,8 @@
  *   - `arena_eqdata_from_userdata`: `chunk_ofs % 4`, the else branch re-assigns `buf`, `work` is a local
  *     for `&arena_work`; both packed words are byte-wise on the `vsuser` side.
  *   - `arena_result_next`: index the first slot loop and advance the slot pointer in the ready-mask loop.
+ *     Retail's remainder of the unrolled ready-mask loop re-forms `&work->slot_0x14[i]` from `work`; indexing that loop
+ *     (`slots[i]` 98.93 at retail's size, `work->slot_0x14[i]` 97.11, -4 B) measures below the pointer walk.
  *     A separate counter in the network loop gives it retail's r24.
  *   - `arena_task`: `task->wait_0x0C--` (not `wait - 1`), `(other == 0) & 0xFF` for the second slot index.
  *   - `arena_resource_load`: `#pragma pool_data off` around it (retail materialises each data address with its

@@ -29,8 +29,9 @@
  *   before the test (retail masks the index before the capacity).
  * SHAPES. `item_box_take`'s removal loop indexes `user->box_0x180[i]` (the compiler strength-reduces it after the
  *   counter); a hand-walked `slot--` swaps the counter's and the pointer's registers (idea 452).
- * RESIDUALS. register allocation or scheduling only (no source shape found): userdata_equip_box_add.
- *   `userdata_pl_look_set`'s second slot loop steps `i++, slots++` in the `for` header (retail increments the index first).
+ * SHAPES. userdata_equip_box_add tests `user->equip_box_0x0E00[i].kind` and takes the record's address inside the
+ *   hit branch (binding `rec` before the test leaves the `user + i * 12` temporary in r3, idea 472).
+ * RESIDUALS. `userdata_pl_look_set`'s second slot loop steps `i++, slots++` in the `for` header (retail increments the index first).
  *   face_spr_draw / face_spr_add: retail leaves each search loop straight into the draw/queue code (a goto-shaped
  *   exit rule 8 forbids); the loop-then-test form keeps the counter live (+32 B / +12 B). In face_spr_add a static
  *   inline run search returning from both loops scores lower (86.10, +40 B).
@@ -46,8 +47,6 @@
  * SHAPES. `item_room_get` and `item_room_or_full_get` search the table in a `static inline` helper that returns the found
  *   room from inside the loop (retail's found path joins the `mr r3,r31` tail past the cap load); the second keeps the
  *   record id in a `u16` local so the empty counter takes r5.
- * RESIDUALS. userdata_equip_box_add: regsim's EXACT plan folds the `user + i * 12` intermediate (r40) into `rec`;
- *            retail adds in place (`add r31,r28,r0; addi r31,r31,3584`); a block-local `rec` scores 98.66.
  * SHAPES. `userdata_item_consume` negates the amount into the parameter (`delta = -delta`) before the call that negates it back, which
  *   orders the `neg`/`extsh` pair ahead of the id's `clrlwi`.
  */
@@ -2047,8 +2046,8 @@ extern "C" u16 userdata_equip_box_add(Q_UserData* user, const _EQUIP* equip)
     u16 i;
 
     for (i = 0; i < cap; i++) {
-        rec = &user->equip_box_0x0E00[i];
-        if (rec->kind == 0) {
+        if (user->equip_box_0x0E00[i].kind == 0) {
+            rec = &user->equip_box_0x0E00[i];
             equip_record_copy(rec, equip);
             equip_record_register(rec);
             return i;

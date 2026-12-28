@@ -31,7 +31,8 @@
  *   the fade calculates alpha with a zero floor local. Remaining differences include redundant argument masks
  *   under peephole off, the signed dispatch table, the shared entry branches and the affected register colours.
  *   save_msg_text_draw: retail loads the int-to-float constant before `scr.x` and keeps `scr.x` in f3 and 0.5 in f2
- *   (this source: f2/f3, the constant after); `/ 2.0f`, declaration order and an unnamed 0.5 all measure worse.
+ *   (this source: f2/f3, the constant after); `/ 2.0f`, declaration order and an unnamed 0.5 all measure worse,
+ *   as do a `(f32)save_msg_size[1]` or `scr.y` local first and `half * (...)`.
  *   fn_8005A63C keeps its stem: `ef/ef_util.cpp` (Matching) spells it.
  *   Data: `.sdata2`/`.sbss` are byte-identical; `.data` is 0x122 against 0x130 and `.sdata` 0x10 against 0x14 because
  *   retail emits the accessors' strings as the weak inline tail (ref's then the constructor's, "g3d_resmat_ac.h"

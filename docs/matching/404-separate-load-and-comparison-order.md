@@ -31,3 +31,11 @@ that calls `stage_map_kind_get` left both instructions unchanged. Save
 the result as a byte first, then compare `kind != mapno`. The two
 subtractions now match at offsets 0x4C and 0x50, completing the
 1,116-byte function with all 87 relocations intact.
+
+## Comparing two call results
+
+In `cockpit_name_tags_draw` (`hud/cockpit_quest`), retail compares the
+second `Pl_area_flag_get` result (r0) against the first (r26) with
+`cmplw r0, r26`. Writing the call inline, on either side of `==`, emits
+`cmplw r26, r0`. Store the second result in a `u32` local too and test
+`plw_area == area`: the function matches all 688 bytes (99.94 -> 100).

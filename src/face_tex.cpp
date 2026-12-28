@@ -21,7 +21,8 @@
  *   line, named in the `dbgGX*`/`fntGX*` scheme), `m_face_file_tbl`/`f_face_file_tbl`/`skin_file_tbl` (draw_shape's).
  * SHAPES. Declaring du before span gives face_draw the hoisted 1.0 in f28 and 0.25 in f29.
  * RESIDUALS. Register allocation only: `face_tex_bind` (the second loop's
- *   texobj pointer takes r26 where retail reuses r28).
+ *   texobj pointer takes r26 where retail reuses r28; indexing `texobj[i + 8]`, `obj++` in the `for` header, the
+ *   pointer set before the `for` and the first loop's address written inline all measure lower).
  * FLAGS. `face_draw` and `face_buf_reset` take a scoped `#pragma optimization_level 4` (same size).
  */
 

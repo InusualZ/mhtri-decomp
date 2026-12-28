@@ -43,7 +43,7 @@
  *   statics and the step tables are defined after `Pl_act_frame_dispatch` (the `.data` emission order).
  * RESIDUALS. pl_act_attr_stage_set: regsim EXACT at rewrite cost 0, so the row is the call-argument narrowing
  *            (`clrlwi r4,r31,16` before Pl_chr_set_attr_default), not colouring; `motion` as s32/u32/s16 measures
- *            equal or lower. em_net_parts_unpack: retail indexes `in->value[part]` through the masked r4, ours
+ *            equal or lower, and a `static inline` wrapper taking an `s32` motion keeps no `clrlwi`. em_net_parts_unpack: retail indexes `in->value[part]` through the masked r4, ours
  *            through r0 (backend temporary; an `idx` or value local compiles identically).
  * RESIDUALS. mwcc-debugger dump, `pl_act_attr_stage_set`: regsim 7/7 callee-saved, 6/6 volatile (EXACT, colouring is
  *            not the cause); first divergence insn 34: retail `clrlwi r4, r31, 16` vs ours `<DIFF_DELETE>`
