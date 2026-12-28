@@ -51,9 +51,6 @@
  *   pair by address only (the compiler names them `@NNNN`, the map `jumptable_`/`lbl_`).  The range's V->S seam at
  *   0x805FC324 is the two `getArgument` strings, not a TU boundary.
  * RESIDUALS. Partial rows:
- *  - `move`: the last negotiation block's `peer` pointer is r26 where retail has r27 (regalloc dump: `peer` is the
- *    named-local web r33, its only callee-saved neighbour `this`/r25; declaring it at the block head, before or between
- *    `a`/`b`, a block-local `b`, a block-local second-loop `a` and a local-free spelling all leave it r26);
  *  - `reflect`: the original allocation put `data` and `count` one register below retail. Case-local loop indices
  *    in the city, user-field, user-search and mediation replies restore r26/r27. Localizing the room destination
  *    and moving the child-info tag pointer after the scalar locals reduce the remaining register differences.
@@ -63,6 +60,8 @@
  *    binary reply. Retail addresses member sessions at +0x15E4 from the member table. Naming the table fixes
  *    the entry and valid-byte offsets, but the session base still differs. Embedding NetFriendRoster also
  *    changes the matching NetCommunityRec destructor.
+ * SHAPES. `move` names a const view of the peer array in the first host-negotiation loop. Indexing that view
+ *   for the remote ID and negotiation address gives retail's r27 pointer, closing the last four words at 2384 B.
  * SHAPES. The definitions follow the retail `.text` order.  Retail emits the request records' members right after
  *   their first caller: `NetworkLayerRequest`'s and most of `NetworkLayerPatRequest`'s are plain definitions at those
  *   places; `reset`/`clear` are inline and defined before the record's destructor (MWCC then knows the destructor's
@@ -793,14 +792,14 @@ void NetworkLayerPat::move()
                 this->friendPeers_C1B0[a].peerId_00 != 0 &&
                 (this->pairState_C7F0[this->transferSlot_C07C][a] == 0 ||
                  this->pairState_C7F0[this->transferSlot_C07C][a] == 4)) {
-                GameSpyPeerId* peer = &this->friendPeers_C1B0[a];
+                const GameSpyPeerId* peers = this->friendPeers_C1B0;
 
-                sendPairState(this->friendPeers_C1B0[this->transferSlot_C07C].peerId_00, peer->peerId_00, 2);
+                sendPairState(this->friendPeers_C1B0[this->transferSlot_C07C].peerId_00, peers[a].peerId_00, 2);
                 this->negotiateFrom_438 = this->friendPeers_C1B0[this->transferSlot_C07C].peerId_00;
-                this->negotiateTo_43C = peer->peerId_00;
+                this->negotiateTo_43C = peers[a].peerId_00;
                 this->negotiated_440 = 0;
                 GameSpyInterfaceThread::getInstance()->startNegotiation(&this->friendPeers_C1B0[this->transferSlot_C07C],
-                                                                       peer);
+                                                                       &peers[a]);
                 break;
             }
         }
