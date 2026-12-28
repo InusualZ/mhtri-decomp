@@ -26,8 +26,8 @@
  *  - `GetGroundHit2`, `hit_ground_comon`: the five-hit cap leaves both loops with one branch in retail (`goto`-shaped);
  *    the conformant double `break` costs three instructions in each (100 % with a `goto`, refused by rule 8). An
  *    inline helper whose `return` leaves both loops measures worse (`blt`+`b` for retail's `bge`, and the count's copy).
- *  - `pl_wall_resolve` (0x802929DC) has retail's 0xB28-byte size. The face and edge loops still assign several
- *    counters and table pointers to different registers, and the drop loop reverses the comparison operands.
+ *  - `pl_wall_resolve` (0x802929DC, 99.71989 %) has retail's 0xB28-byte size. Thirty-one instruction words
+ *    differ in register operands in the face scan, the duplicate-edge and drop loops.
  *  - `pl_coll_shape_hits`: retail keeps `count * 0x18` across the floor-kind `if` and recomputes it for `count++`;
  *    ours does the opposite (`opt_common_subs off` -63 B, `count++` split out -16 B).
  *    `swapped` is declared before `i` (a declaration hill, 99.10 -> 99.28); the angle and the four table bases still colour
@@ -56,6 +56,10 @@
  *   instructions per scan (counter initialization and increment). A named cap-to-length ratio reproduces the
  *   two scale-call schedules. The edge cursors advance before the corresponding counters, improving their
  *   instruction order. Together these changes raise objdiff from 98.14 to 98.97 and recover 16 bytes.
+ *   Block-scoping both vertex counters and masks, and using a separate edge polygon pointer in the corner scans,
+ *   reproduce retail's mask/counter and polygon register pairs. Grouping the duplicate-edge scan index and next
+ *   drop-kind pointer in a local aggregate, indexing its inner scan and the final face/edge scans directly, and
+ *   ordering the final drop comparison's operands bring the row to 99.71989 %, at the same 0xB28-byte size.
  */
 
 /* ==== 0x8029135C-0x80295EF4: the collision queries ==== */
@@ -833,7 +837,6 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
     s32 k;
     s8 m;
     s32 found;
-    u8 mask;
     nw4r::math::VEC3* other;
     nw4r::math::VEC3* first;
 
@@ -853,7 +856,7 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
             }
         } else {
             PlPushBound bound;
-drop_count = 0;
+            drop_count = 0;
             for (i = 0, face_count = 0, edge_count = 0; i < pl_coll_hit_count; i++) {
                 if (pl_coll_slot_used[i] == 0) {
                     faces[face_count++] = i;
@@ -880,20 +883,23 @@ drop_count = 0;
                         dropped[drop_count++] = *edge_at;
                         continue;
                     }
+                    PlCollPoly* edge_box;
                     VEC3 face_rel;
                     a = &pl_hit_box[*face_at];
                     if (a->normal.y == 1.0f || a->normal.y == -1.0f) {
                         continue;
                     }
-                    b = &pl_hit_box[*edge_at];
-                    if (b->normal.y == 1.0f || b->normal.y == -1.0f) {
+                    edge_box = &pl_hit_box[*edge_at];
+                    if (edge_box->normal.y == 1.0f || edge_box->normal.y == -1.0f) {
                         continue;
                     }
+                    s8 vertex;
+                    u8 mask;
                     mask = 0;
                     first = &a->vtx0;
                     corner = first;
-                    for (s8 vertex = 0; vertex < 3; vertex++, corner++) {
-                        for (m = 0, other = &b->vtx0; m < 3; m++, other++) {
+                    for (vertex = 0; vertex < 3; vertex++, corner++) {
+                        for (m = 0, other = &edge_box->vtx0; m < 3; m++, other++) {
                             if (corner->x == other->x && corner->y == other->y && corner->z == other->z) {
                                 mask += (u8)(1 << m);
                                 break;
@@ -902,13 +908,13 @@ drop_count = 0;
                     }
                     switch (pl_coll_shared_vtx_table[mask]) {
                     case 0:
-                        corner = &b->vtx0;
+                        corner = &edge_box->vtx0;
                         break;
                     case 1:
-                        corner = &b->vtx1;
+                        corner = &edge_box->vtx1;
                         break;
                     case 2:
-                        corner = &b->vtx2;
+                        corner = &edge_box->vtx2;
                         break;
                     default:
                         continue;
@@ -921,7 +927,14 @@ drop_count = 0;
                 }
             }
             if (edge_count >= 2) {
-                for (i = 0, edge_at = edges, kind_at = &drop_kind[drop_count]; i < edge_count - 1; edge_at++, i++) {
+                /* size: 0x8 */
+                struct EdgeDropCursor {
+                    /* +0x0 */ s32 index;
+                    /* +0x4 */ s8* next_kind;
+                };
+                EdgeDropCursor cursor;
+                for (cursor.index = 0, edge_at = edges, cursor.next_kind = &drop_kind[drop_count];
+                     cursor.index < edge_count - 1; edge_at++, cursor.index++) {
                     found = 0;
                     for (k = 0; k < drop_count; k++) {
                         if (*edge_at == dropped[k]) {
@@ -932,13 +945,13 @@ drop_count = 0;
                     if (found == 1) {
                         continue;
                     }
-                    for (j = 1, drop_at = &edges[1]; j < edge_count; j++, drop_at++) {
-                        if (*edge_at == *drop_at) {
+                    for (j = 1; j < edge_count; j++) {
+                        if (*edge_at == edges[j]) {
                             continue;
                         }
                         found = 0;
                         for (k = 0; k < drop_count; k++) {
-                            if (*drop_at == dropped[k]) {
+                            if (edges[j] == dropped[k]) {
                                 found = 1;
                                 break;
                             }
@@ -946,11 +959,11 @@ drop_count = 0;
                         if (found == 1) {
                             continue;
                         }
-                        if (pl_coll_closest_1[*edge_at].x == pl_coll_closest_1[*drop_at].x &&
-                            pl_coll_closest_1[*edge_at].y == pl_coll_closest_1[*drop_at].y &&
-                            pl_coll_closest_1[*edge_at].z == pl_coll_closest_1[*drop_at].z) {
-                            *kind_at++ = 3;
-                            dropped[drop_count++] = *drop_at;
+                        if (pl_coll_closest_1[*edge_at].x == pl_coll_closest_1[edges[j]].x &&
+                            pl_coll_closest_1[*edge_at].y == pl_coll_closest_1[edges[j]].y &&
+                            pl_coll_closest_1[*edge_at].z == pl_coll_closest_1[edges[j]].z) {
+                            *cursor.next_kind++ = 3;
+                            dropped[drop_count++] = edges[j];
                         }
                     }
                 }
@@ -964,20 +977,23 @@ drop_count = 0;
                         if (*edge_at == *face_at) {
                             continue;
                         }
+                        PlCollPoly* edge_box;
                         VEC3 corner_rel;
                         a = &pl_hit_box[*face_at];
                         if (a->normal.y == 1.0f || a->normal.y == -1.0f) {
                             continue;
                         }
-                        b = &pl_hit_box[*edge_at];
-                        if (b->normal.y == 1.0f || b->normal.y == -1.0f) {
+                        edge_box = &pl_hit_box[*edge_at];
+                        if (edge_box->normal.y == 1.0f || edge_box->normal.y == -1.0f) {
                             continue;
                         }
+                        s8 vertex;
+                        u8 mask;
                         mask = 0;
                         first = &a->vtx0;
                         corner = first;
-                        for (s8 vertex = 0; vertex < 3; vertex++, corner++) {
-                            for (m = 0, other = &b->vtx0; m < 3; m++, other++) {
+                        for (vertex = 0; vertex < 3; vertex++, corner++) {
+                            for (m = 0, other = &edge_box->vtx0; m < 3; m++, other++) {
                                 if (corner->x == other->x && corner->y == other->y && corner->z == other->z) {
                                     mask += (u8)(1 << m);
                                     break;
@@ -986,13 +1002,13 @@ drop_count = 0;
                         }
                         switch (pl_coll_shared_vtx_table[mask]) {
                         case 0:
-                            corner = &b->vtx0;
+                            corner = &edge_box->vtx0;
                             break;
                         case 1:
-                            corner = &b->vtx1;
+                            corner = &edge_box->vtx1;
                             break;
                         case 2:
-                            corner = &b->vtx2;
+                            corner = &edge_box->vtx2;
                             break;
                         default:
                             continue;
@@ -1009,18 +1025,18 @@ drop_count = 0;
             setVector3(&bound.neg, 0.0f, 0.0f, 0.0f);
             setVector3(&bound.pos_rest, 0.0f, 0.0f, 0.0f);
             setVector3(&bound.neg_rest, 0.0f, 0.0f, 0.0f);
-            for (i = 0, face_at = faces; i < face_count; i++, face_at++) {
-                slot = *face_at;
+            for (i = 0; i < face_count; i++) {
+                slot = faces[i];
                 if (pl_wall_slot_push(work, &push, slot, flag) != 0) {
                     pl_push_bound_add(&push, &bound, work->radius);
                     pl_coll_slot_free[pl_coll_free_count++] = slot;
                 }
             }
-            for (i = 0, edge_at = edges; i < edge_count; edge_at++, i++) {
-                slot = *edge_at;
+            for (i = 0; i < edge_count; i++) {
+                slot = edges[i];
                 found = 0;
                 for (k = 0; k < drop_count; k++) {
-                    if (slot == dropped[k]) {
+                    if (dropped[k] == slot) {
                         found = 1;
                         break;
                     }
