@@ -68,9 +68,9 @@
  *  - quest_part_reward_roll, quest_init:
  *    register colouring (callee-saved permutations) that declaration order, per-function
  *    `opt_*` pragmas and declaration order do not reach.  quest_part_reward_roll gives its remaining-key
- *    reward loop separate entry, roll, lot table, total and slot locals.  Each packing loop declares its own
+ *    reward loop separate entry, roll, lot table, total and slot locals, with its key index between the roll and table declarations.  Each packing loop declares its own
  *    source, base, pair, row, count and index; the packing loops now reproduce retail's registers exactly.
- *    Residuals are the first two reward loops' output and induction-register colours (36 instruction words).
+ *    Residuals are the first two reward loops' output and induction-register colours (31 instruction words, 99.07421% at 2156 B).
  *  - quest_enter_load: 1240 B on both sides. Seven instructions differ in the initial stage archive load.
  *    At +0x2E4, the stage file table base uses r30 instead of retail's r31. The buffer index uses r31
  *    instead of r30. Alternate index types, scoped locals and an inline archive helper leave the swap.
@@ -1472,10 +1472,10 @@ void quest_pair_roll_last(_PLW* owner, u8 state) {
 void quest_part_reward_roll(QuestWork* work) {
     u8* entryRemaining;
     s32 rollsRemaining;
+    s32 k;
     Q_LotEntry* tableRemaining;
     u16 totalRemaining;
     s32 slotRemaining;
-
     u8 chance[0xC];
     s32 i;
     Q_ItemPair* out;
@@ -1494,7 +1494,6 @@ void quest_part_reward_roll(QuestWork* work) {
     Q_LotEntry* lot;
     s32 j;
     s32 count;
-    s32 k;
 
     progress = quest_slot_progress_get(NULL);
     if (progress == 2) {
