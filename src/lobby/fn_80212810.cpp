@@ -28,14 +28,14 @@
  *   - register colouring or scheduling only: `lb_list_draw_ex`, `lb_item_window_draw`, `lb_seisan_row_flags_get`, `lb_kakou_weapon_flags_get`,
  *     `lb_gun_recipe_material_flags_get`,
  *     `lb_kakou_source_draw`.
- *   - `lb_kakou_icon_build` (98.92 %): retail walks the upgrade row with a fixed 0xC displacement (`lhz 0xc(r25)`, `r25 += 2`);
- *     ours steps a `next` pointer from `addi 0xC` and zeroes `found` ahead of the path lookup (720 B against 716 B).  Indexing
- *     `path->next_0x0C[i]` gives retail's size and walk but shifts the callee-saved colouring (94.61 %).
  *   - this unit's views of foreign records (`LbArmorView`, `LbArmorExView`, `LbBladeView`, `LbGunView` over the Pl rows,
  *     `LbSmithRow`/`LbSmithGunRow`/`LbSmithKakouRow` over `lobby/lb_screen_step.cpp`'s recipes, `LbShopGoodsRow` over
  *     `lobby/fn_801E0ADC.cpp`'s `LbIdRow6`, `LbUserNames` over the user data) name bytes their owners leave as padding or
  *     define in their `.cpp`; they fold into the owners' headers when those are touched.
  *   - `item_species_name_get` returns its name in r3 while its owner declares it `void`; called through a typed view.
+ * SHAPES. `lb_kakou_icon_build`'s upgrade path is `kakou_data[kind]` then `path += item` (retail's `lwzx r25; add r25`),
+ *   `found` is declared ahead of `path` and zeroed after it, and the walk indexes `path->next_0x0C[i]` (retail's `lhz 0xc(r25)`
+ *   with `r25 += 2`): 98.92 -> 100, 716 B.
  * SHAPES. `lb_kakou_icon_build` reads the blade row's unlock byte through `lb_blade_unlocked_ck(user, row)` (the lookup's result
  *   stays in r4 while r3 is set) and clears `out[i]`/`prices[i]` by index (retail's counter, record, price colouring).
  * SHAPES. `lb_list_dialog_draw` adds 20 in place to its `s16` parameter `x` after `x = put_frame_dialog_title(...)`:
@@ -1360,11 +1360,12 @@ u16 lb_kakou_icon_build(_EQUIP* equip, s32 wearer, _EQUIP* out, s32* prices)
             }
             break;
             default: {
-            LbSmithKakouRow* path = &((LbSmithKakouRow*)kakou_data[equip->kind])[equip->item_id];
-            u16 found = 0;
-            u16* next = path->next_0x0C;
-            for (i = 0; i < 4; i++, next++) {
-                u16 id = *next;
+            u16 found;
+            LbSmithKakouRow* path = (LbSmithKakouRow*)kakou_data[equip->kind];
+            path += equip->item_id;
+            found = 0;
+            for (i = 0; i < 4; i++) {
+                u16 id = path->next_0x0C[i];
                 if (id != 0 &&
                     lb_blade_unlocked_ck(user, (LbBladeView*)equip_blade_rec_find(equip->kind, id)) == 1) {
                     found++;

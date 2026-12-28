@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (451)
+## Ideas that work (453)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -460,6 +460,8 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 471 | [Two slwi 2 after the table base: a flat f32 run stepped p = table; p += i * 4](471-two-slwi-2-after.md) | works | source-shape, data | Retail scales a row index with two `slwi 2` after materialising the table base; ours uses one `slwi 4` and is 4 B short |
 | 472 | [A record address built in place in a saved register: test the element through the array, bind the pointer in the hit branch](472-record-address-built-in.md) | works | source-shape, allocator | Retail forms an element address in place (`add r31,rB,r0; addi r31,r31,K`), ours through a volatile temporary (`add r3,rB,r0; addi r31,r3,K`). |
 | 473 | [A constant stored at a cached index loads before the index: write the subscript at each store](473-constant-stored-at-a.md) | works | source-shape, allocator | Two stores of one constant at a byte index read from a table; retail materialises the constant (`li r5,0xff`) before it reloads the index (`lha`/`add`/`lbz r4`), ours loads the index first and the `li` after it, so the... |
+| 474 | [A table row selector computed before the loop's initialisations is a named local both table reads share](474-table-row-selector-computed.md) | works | source-shape | Retail's `li` pair initialising a loop's counters sits between a row test (`subfic/subi/or/srwi`) and its `mulli`, and the row offset register is reused by a second read of the same table; ours puts the `li` pair before... |
+| 475 | [A default-with-override u16 local whose test reads the halfword raw is an if/else on the field, not an assign-then-test](475-default-with-override-u16.md) | works | source-shape, pragma | Retail compares a loaded halfword raw (`lhz r0; cmplwi r0,0xffff`) and re-extends only at the call (`clrlwi r4,r0,16`); ours inserts `clrlwi` before the compare, and a scoped optimization level only hides part of it |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

@@ -11,9 +11,11 @@
  *   `pl_rig_weapon_kind_set`/`_load`,
  *   `pl_rig_attach_pose_set` and `pl_rig_pose_get` (idea 108: retail tests the weapon-type range cases 4-6 with
  *   `subi`/`cmplwi` and keeps `index * 0x110` across the calls; file-wide it costs `LbEquipModelCallbackB::ExecCallbackB`
- *   92.22 -> 87.95); `#pragma optimization_level 2` around
- *   `LbEquipModelCallbackA::ExecCallbackB` (a per-function sweep of -O2/-O4/`opt_common_subs off`/`scheduling off`
- *   over every open row kept only this one).
+ *   92.22 -> 87.95).
+ * SHAPES. `LbEquipModelCallbackA::ExecCallbackB` picks each branch's joint with if/else on the rule's field
+ *   (`if (rule->joint_0x02 == 0xFFFF ...) joint = ...; else joint = rule->joint_0x02;`): the compare reads the loaded
+ *   halfword raw and only the call re-extends the `u16` (97.65 -> 100 at -O3; the former `joint = field; if (joint ==
+ *   0xFFFF)` form masked the compare and needed a scoped `optimization_level 2`).
  * NAMES. `lb_equip_page` is a GUESS kept from the registration.  GUESS (from each body, its tables and its callers):
  *   every `lb_ship_*` and `pl_rig_*` name (the screen sends three ships out on voyages that bring goods back; the
  *   `pl_rig_kindN_*` rows are named by the attachment kind `pl_rig_attach_kind_tbl` gives, the `pl_rig_kN_*` key tables
@@ -53,10 +55,6 @@
  *  - `LbEquipModelCallbackB::ExecCallbackB`: the sway search loop is bottom-tested in retail with its exhausted exit
  *    branching past the found block (idea 217; the top-tested `return` measures best, a post-loop `i < end` test
  *    loses 3 B); no `switch` to host an `if (0)` label;
- *  - `LbEquipModelCallbackA::ExecCallbackB` is compiled at `optimization_level 2` (+6 B over -O3; -O4 and
- *    `opt_common_subs off` measure lower); its locals are declared at function scope in regsim's plan order (node,
- *    rule, rules, adj, joint); retail compares `joint` raw after the `lhz` in the second branch where ours inserts a
- *    `clrlwi` (a `(u32)` cast on the compare measures equal);
  *  - `pl_rig_model_setup`/`pl_rig_weapon_load`: retail folds the model's member offsets into one displacement
  *    (`rig + slot * 0x164 + 0x118`), so those reads are written in place rather than through `pl_rig_res_mdl`/
  *    `pl_rig_scn_mdl`, and `pl_rig_model_setup` sets `i = 0` before taking the model's `ResMdl`; the rest is register
@@ -5434,7 +5432,6 @@ void LbEquipModelCallbackA::ExecCallbackA(nw4r::g3d::ChrAnmResult* pResult, nw4r
 
 /* After a node's matrix: rebuilds a joint-ruled node's matrix from its adjustment and its body joint (the lobby uses
  * the body root and unit scale) and moves the walk to the next ruled node. */
-#pragma optimization_level 2
 void LbEquipModelCallbackA::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3d::ResMdl mdl,
                                           nw4r::g3d::FuncObjCalcWorld* pFuncObj)
 {
@@ -5459,9 +5456,10 @@ void LbEquipModelCallbackA::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r
             trans.y = adj->trans_0x0C.y;
             trans.z = adj->trans_0x0C.z;
             mtx34_trans_apply((Mtx34*)&mtx, (Vec3*)&trans, &mtx);
-            joint = rule->joint_0x02;
-            if (joint == 0xFFFF) {
+            if (rule->joint_0x02 == 0xFFFF) {
                 joint = joint_0x0C;
+            } else {
+                joint = rule->joint_0x02;
             }
             mhchar_joint_mtx_get(&models_0x04->model, joint, (Mtx34*)&joint_mtx);
             mtx34_concat((Mtx34*)&mtx, (Mtx34*)&joint_mtx, (Mtx34*)&mtx);
@@ -5473,9 +5471,10 @@ void LbEquipModelCallbackA::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r
             trans.y = adj->trans_0x0C.y;
             trans.z = adj->trans_0x0C.z;
             mtx34_trans_apply((Mtx34*)&mtx, (Vec3*)&trans, &mtx);
-            joint = rule->joint_0x02;
-            if (joint == 0xFFFF || kind_0x10 == 7) {
+            if (rule->joint_0x02 == 0xFFFF || kind_0x10 == 7) {
                 joint = 0;
+            } else {
+                joint = rule->joint_0x02;
             }
             mhchar_joint_mtx_get(&models_0x04->model, joint, (Mtx34*)&joint_mtx);
             mtx34_concat((Mtx34*)&mtx, (Mtx34*)&joint_mtx, (Mtx34*)&mtx);
@@ -5485,7 +5484,6 @@ void LbEquipModelCallbackA::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r
     }
     pl_rig_node_next_set(node, rules, pFuncObj);
 }
-#pragma optimization_level reset
 
 /* ------------------------------------------------------------------------------------------------ */
 /* 0x80229CB4 */

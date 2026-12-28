@@ -53,8 +53,7 @@
  *   (lha, extsh, subf, extsh). Keeping the dice sum local to the offer loop selects r9 for it and r7 for k.
  * RESIDUALS. Every row is written (95).  Partial:
  *   `note_slot_to_value` (volatile register choice: retail keeps the index in r10 and the hoisted `slot` in r5),
- *   `note_value_to_slot` (the same: table walk in r5/r6, value in r4), `note_trade_open` (the `li` pair of `sum`/`i`
- *   is scheduled after the `slot_count != 1` test), `note_trade_route_draw` (retail tests case 2 with `cmpwi`, ours
+ *   `note_value_to_slot` (the same: table walk in r5/r6, value in r4), `note_trade_route_draw` (retail tests case 2 with `cmpwi`, ours
  *   `cmplwi` from the `(u32)` switch; a plain or `(s32)` switch loses more), `note_trade_slots_draw` (the row and
  *   blink induction pointers swap r28/r30), `note_trade_offers_roll` (retail sign-extends `i` before
  *   `goods_count - i` and loads `slot_0x24` before the bonus-slot modulo);
@@ -93,8 +92,9 @@
  * RESIDUALS. mwcc-debugger dump, `note_value_to_slot`: regsim 0/0 callee-saved, 8/11 volatile, best plan cost 0;
  *            first divergence insn 3: retail `addi r5, r4, note_slot_table@l` vs ours `addi r6, r4,
  *            note_slot_table@l`
- * SHAPES. note_trade_open's `roll` is a `u32` (`seed % 100`, 0..99, so any width holds it; it raises the row, size off
- *   target by 4 B: 416 B against 420 B, a `u16` is 420 B).
+ * SHAPES. note_trade_open's `roll` is a `u16` (retail's `clrlwi r6,r0,16` after `% 100`) and the bonus table row
+ *   (`slot_count != 1`) is an `s32 row` local set before `sum = 0`, so the `li` pair of `sum`/`i` follows the test and
+ *   the row offset is formed once for both table reads (96.52 -> 100, 420 B).
  * SHAPES. quest_area_spawn_apply: the u16 slot counter gives the 1476-byte retail size, and signed bound checks
  *   give the retail cmpwi instructions. Comparing need first fixes the duplicate-kind compare order. A cursor
  *   puts the release loop's index increment before its pointer increment as in retail.
@@ -2195,10 +2195,11 @@ extern u16 note_trade_menu_row_tbl[3];
 extern "C" void note_trade_open(struct _PLW* player, struct _LB_NPC* npc) {
     LbNoteTradeWork* w = lobby_w.note_trade_0x0AC;
     u16 seed;
-    u32 roll;
+    u16 roll;
     u16 sum;
     s32 i;
     u8* p;
+    s32 row;
 
     memset(w, 0, 0x2000);
     w->player_0xD4 = player;
@@ -2218,11 +2219,12 @@ extern "C" void note_trade_open(struct _PLW* player, struct _LB_NPC* npc) {
     }
     seed = rand_lcg_step(w->timer_0xD0->seed_0x04);
     roll = seed % 100;
+    row = w->slot_count_0x36 != 1;
     sum = 0;
-    for (i = 0, p = note_bonus_kind_tbl[w->slot_count_0x36 != 1][0]; i < 5; p += 2, i++) {
+    for (i = 0, p = note_bonus_kind_tbl[row][0]; i < 5; p += 2, i++) {
         sum += *p;
         if (roll < sum) {
-            w->bonus_kind_0x02 = note_bonus_kind_tbl[w->slot_count_0x36 != 1][i][1];
+            w->bonus_kind_0x02 = note_bonus_kind_tbl[row][i][1];
             break;
         }
     }

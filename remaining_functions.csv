@@ -134,7 +134,6 @@ size_bytes,unit,function,match_percent,address
 416,g3d/g3d_state,SetNrmMapMtx__20G3dIndMtxCallbackStdF14_GXIndTexMtxIDPCQ34nw4r4math4VEC3PCQ34nw4r4math5MTX34Q44nw4r3g3d14ResMatMiscData14IndirectMethod,98.6442,0x80088858
 416,stage/stg_w,stage_demo_markers_place,97.8365,0x802B4ABC
 420,lobby/fn_80212810,lb_kakou_weapon_flags_get,99.8095,0x80214134
-420,lobby/lb_quest_screen,note_trade_open,96.5238,0x803A5100
 428,light/light,light_init__Fv,99.5794,0x802BF284
 432,enemy/em_prog_support,chat_log_lines_draw,98.6574,0x803840F4
 432,homebutton/hbm_text_panel,hbmPanelPrepareGlyph,99.6296,0x80547114
@@ -151,7 +150,6 @@ size_bytes,unit,function,match_percent,address
 472,Pl/pl_act_step,fn_802607C4,99.322,0x802607C4
 472,homebutton/hbm_text_panel,hbmKbWidgetCalc,99.8729,0x8054D818
 476,homebutton/hbm_value,hbmTextPutChar,98.4874,0x80559638
-476,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackAFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,97.6471,0x80229A20
 476,menu/menu_item,menu_split_panel_draw,98.3193,0x802A294C
 484,g3d/g3d_state,g3d_light_table_set_setting,99.3802,0x800854B8
 484,menu/menu_sysmsg,kbd_key_input__Fv,96.3223,0x80455F6C
@@ -248,7 +246,6 @@ size_bytes,unit,function,match_percent,address
 704,main,main,99.9432,0x8003F218
 708,homebutton/hbm_text_panel,hbmPanelTruncateText,99.7458,0x80548FE4
 712,THP/THPDec,THPVideoDecode,89.4438,0x804E1120
-716,lobby/fn_80212810,lb_kakou_icon_build,98.9218,0x802142D8
 720,enemy/em024_ai,em024_act7_sub2,99.2222,0x80351C78
 720,g3d/g3d_scnroot,Construct__Q34nw4r3g3d7ScnRootFP12MEMAllocatorPUlUlUlUlUl,98.0,0x800827E4
 724,enemy/em_common,em_area_vacant_wait_ck,99.0332,0x8012E968
