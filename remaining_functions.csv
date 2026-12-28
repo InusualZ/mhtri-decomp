@@ -243,7 +243,6 @@ size_bytes,unit,function,match_percent,address
 700,stage/stg_w,stage_part_break,98.77143,0x802B1558
 704,main,main,99.9432,0x8003F218
 708,homebutton/hbm_text_panel,hbmPanelTruncateText,99.7458,0x80548FE4
-712,THP/THPDec,THPVideoDecode,92.4494,0x804E1120
 720,enemy/em024_ai,em024_act7_sub2,99.2222,0x80351C78
 720,g3d/g3d_scnroot,Construct__Q34nw4r3g3d7ScnRootFP12MEMAllocatorPUlUlUlUlUl,98.0,0x800827E4
 724,enemy/em_common,em_area_vacant_wait_ck,99.0332,0x8012E968
@@ -330,7 +329,6 @@ size_bytes,unit,function,match_percent,address
 1076,userdata_util,write_wpad_memory__FUcUc,86.3234,0x8004F620
 1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6014,0x8050F3C0
 1144,menu/multi_result,lobby_flow_boot_step,88.493,0x803A168C
-1148,g3d/g3d_scnmdlsmpl,SetAnmObj__Q34nw4r3g3d12ScnMdlSimpleFPQ34nw4r3g3d6AnmObjQ44nw4r3g3d12ScnMdlSimple10AnmObjType,92.2753,0x80080064
 1192,Network/NetworkSessionStable,send__20NetworkSessionStableFScll,99.4799,0x803D2A9C
 1216,lobby/lb_quest_board,lb_quest_board_step_screen,96.2829,0x80394200
 1232,quest/arenatask,arena_result_next,98.9773,0x80446EE8

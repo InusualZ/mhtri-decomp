@@ -20,6 +20,8 @@ EXEMPT = {
         ("SCFlushStep", 2),  # owner ruling 2026-12-24/25: SDK goto shape (restored at 100 %)
     ),
     "src/USB/usb.cpp": (("usbIsoPacketTotal", 1),),  # owner ruling 2026-12-24/25: SDK goto shape (restored at 100 %)
+    "src/THP/THPDec.c": (("THPVideoDecode", 21),),  # owner ruling 2026-12-28: the SDK's shared error exits (100 %)
+    "src/g3d/g3d_scnmdlsmpl.cpp": (("SetAnmObj", 15),),  # owner ruling 2026-12-28: nw4r's cast jumps and `_bad_cast` (100 %)
 }
 
 # Owner-granted library exemptions (AGENTS.md, Owner rulings): every `goto` in a file under these directories passes.
