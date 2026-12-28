@@ -102,3 +102,27 @@ A signed-slot wrapper appeared to restore the missing instruction and all
 +0xB4C called the wrapper instead of `NetCtrlWk::postEntryWithText`.
 Reject that variant even though the project score rises to 99.84798%.
 Check the call symbol explicitly when using `functionRelocDiffs=none`.
+
+## An index loaded with lhz can still need a u32 local
+
+In `ef_anim_curve_f32`, the exact-key and interpolated paths both read
+`mRandomIndex` as a halfword. The exact path keeps the index in a
+`u16`. Widening the interpolated indices to `u32` and declaring the
+upper index before the random stride restores the saved registers.
+The loads remain `lhz`. Test these paths separately even when the
+field and arithmetic are identical.
+
+Grouping the lower record, upper record and index in `EfAnimKeySpan`
+also restores the index in r4 and the lower address in r3 in the byte,
+float and rotation curves. In the float curve the span removes six of
+35 differing words. The index changes remove another 27. Only the
+`fsubs` destination and corresponding `fdivs` operand still differ.
+
+## Name the array when the element pointer takes the wrong register
+
+In `NetworkLayerPat::move`, a pointer to `friendPeers_C1B0[a]` stayed
+in r26 across the negotiation calls regardless of declaration order.
+Naming the array base as `const GameSpyPeerId* peers`, reading
+`peers[a].peerId_00` twice and passing `&peers[a]` lets MWCC keep the
+computed address in r27. This fixes the last four instructions of
+the 2,384-byte function without changing any of its 65 relocations.

@@ -372,11 +372,9 @@ size_bytes,unit,function,match_percent,address
 2312,Pl/pl_act_step,pl_act_fishing,99.3858,0x8024AA54
 2348,menu/get_pop_dat_ptr,lb_room_wpad_step,99.7615,0x803C0F3C
 2356,lobby/lb_pane_ui,lb_box_grid_draw,99.8166,0x801F6168
-2384,Network/NetworkLayerPat,move__15NetworkLayerPatFv,99.9664,0x803E1B2C
-2408,ef/ef_animcurve,ef_anim_curve_f32,99.6761,0x8009F85C
-2452,ef/ef_drawstrategyimpl,SetupGPTexture__Q34nw4r2ef16DrawStrategyImplFP14EfDrawParticleRC20EfEmitterDrawSettingRCQ34nw4r2ef8DrawInfob,99.6411,0x800C7CE0
-2468,ef/ef_animcurve,ef_anim_curve_u8,99.5543,0x8009DEB0
-2468,g3d/g3d_draw1mat1shp,Draw1Mat1ShpDirectly__Q24nw4r3g3dFQ34nw4r3g3d6ResMatQ34nw4r3g3d6ResShpPCQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34UlPQ34nw4r3g3d16Draw1Mat1ShpSwapP17G3dIndMtxCallback,99.4619,0x800769F4
+2408,ef/ef_animcurve,ef_anim_curve_f32,99.9834,0x8009F85C
+2452,ef/ef_drawstrategyimpl,SetupGPTexture__Q34nw4r2ef16DrawStrategyImplFP14EfDrawParticleRC20EfEmitterDrawSettingRCQ34nw4r2ef8DrawInfob,99.7961,0x800C7CE0
+2468,ef/ef_animcurve,ef_anim_curve_u8,99.7245,0x8009DEB0
 2516,homebutton/hbm_kb_cursor,hbmKbCursorUpdate,99.1479,0x8056802C
 2520,Network/NetworkWiiMediator,filterReflectText,99.4921,0x804155D4
 2524,WPAD/wpad,wpadSamplingFiber,99.3423,0x804EC650
