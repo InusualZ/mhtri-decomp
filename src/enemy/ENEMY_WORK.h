@@ -1012,9 +1012,7 @@ struct _ENEMY_WORK {
     /* +0x740 */ struct EmPartState part_0x740; /* the per-part flags/counters `em015_part_flag_set`/
                                         * `Attach__13Em015UserDataFv` write */
     /* +0x74E */ u8 unused_0x74E[0x750 - 0x74E];
-    /* +0x750 */ u32 field_0x750;  /* cleared by `em_record_0x750_clear` */
-    /* +0x754 */ u32 field_0x754;  /* cleared by `em_record_0x750_clear` */
-    /* +0x758 */ u32 field_0x758;  /* cleared by `em_record_0x750_clear` */
+    /* +0x750 */ u32 light_color[3];  /* faded light colors, cleared by `em_record_0x750_clear` */
     /* +0x75C */ s32 field_0x75C;  /* set to -1 by `em_record_0x750_clear` */
     /* +0x760 */ u8 field_0x760;  /* cleared by `em_record_0x750_clear` */
     /* +0x761 */ u8 field_0x761;       /* one byte, three readers: `enemy/em025_prog.cpp`'s slot bit

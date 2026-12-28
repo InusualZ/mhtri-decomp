@@ -10002,9 +10002,9 @@ extern "C" u32 em_ground_snap(_ENEMY_WORK* self)
 /* 0x80136E18 (0x20): clears the +0x750 record. */
 extern "C" void em_record_0x750_clear(_ENEMY_WORK* self)
 {
-    self->field_0x750 = 0;
-    self->field_0x754 = 0;
-    self->field_0x758 = 0;
+    self->light_color[0] = 0;
+    self->light_color[1] = 0;
+    self->light_color[2] = 0;
     self->field_0x75C = -1;
     self->field_0x760 = 0;
 }

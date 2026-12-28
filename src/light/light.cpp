@@ -39,9 +39,13 @@
  *   which gives retail's r28 (the other orders measured 98.8 / 97.9).
  * SHAPES. light_update uses an s32 counter in the companion and enemy loops and indexes the companion's light
  *   objects, source table and colour array. The player and enemy point-light destinations are indexed by the
- *   full light-object index. Together the changes preserve retail's 2588 B and improve the measured score
- *   from 96.62% to 97.83%. The remaining differences include strength-reduced offsets, register colouring,
- *   colour argument temporary stack slots, and calls to `color_rgba_copy` where retail uses GXColor assignment.
+ *   full light-object index. The remaining differences include strength-reduced offsets, register colouring and
+ *   colour argument temporary stack slots. The scoped `dont_inline on` and a four-byte color/word union
+ *   retain the retail `_GXColor::operator=` calls in this routine. The implicit weak copy is 36 B and matches
+ *   the bytes of the retail copy at 0x8004C4F0 in userdata_item. Regsim's local order, separate player index
+ *   and loop increment/initialization order improve the fresh file-mode result from 97.42194 to 98.591965 %
+ *   at the retail 2588-byte size. The three enemy light-color words at +0x750 are indexed as an array,
+ *   retaining the retail load/store displacements and avoiding the cross-field pointer walk.
  */
 
 #include "types.h"
@@ -1220,38 +1224,45 @@ struct LightNpcView {
     /* +0x498 */ u8 unused_0x498[0x10];
 };
 
+/* size: 0x4 */
+union LightColorWord {
+    /* +0x0 */ GXColor color;
+    /* +0x0 */ u32 word;
+};
+
 /* 0x802C10BC (0xA1C): drives the point lights, spot channels and flares, then the players', the companion's and
  * the enemies' light objects from the stage cells, fading each towards its new colour. */
+#pragma dont_inline on
 extern "C" void light_update(LightPointWork* w)
 {
     GXColor color;
     GXColor faded;
     g3d::LightSet set0;
     g3d::LightSet set1;
+    f32 depth;
+    s32 player_index;
     g3d::LightObj* objs;
     u32 under0;
     u32 under1;
     u32 water;
     u16 max;
     s32 base;
-    g3d::LightObj* obj;
-    s32 j;
-    LightPlayerView* pl;
     LightPoint* p;
     s32 i;
     u8 me;
     g3d::LightSetting* setting;
+    s32 k;
     g3d::LightSet* pset1;
+    s32 j;
+    s32* src;
+    LightPlayerView* pl;
     _ENEMY_WORK* em;
     g3d::LightSet* pset0;
+    g3d::LightObj* obj;
     u32 under;
     LightNpcView* npc;
-    s32* src;
-    u32* word;
     s32 obj_no;
-    s32 k;
     u8 c;
-    f32 depth;
 
     get_move_work_adrs(0);
     setting = root_light_setting_get((LightSceneRoot*)pRoot);
@@ -1305,7 +1316,7 @@ extern "C" void light_update(LightPointWork* w)
                 my_player_no_set(me);
             }
         }
-        for (i = 0, base = 5; i < max; i++, base += 4, pl++) {
+        for (player_index = 0, base = 5; player_index < max; base += 4, player_index++, pl++) {
             if (pl->active == 0 || pl->area != get_now_areano()) {
                 continue;
             }
@@ -1314,9 +1325,9 @@ extern "C" void light_update(LightPointWork* w)
                 if (water == 1) {
                     if (screen_split_ck() == 1) {
                         if (j != 0) {
-                            if (i == 0 && under0 == 1) {
+                            if (player_index == 0 && under0 == 1) {
                                 under = 1;
-                            } else if (i == 1 && under1 == 1) {
+                            } else if (player_index == 1 && under1 == 1) {
                                 under = 1;
                             } else {
                                 under = 0;
@@ -1328,8 +1339,9 @@ extern "C" void light_update(LightPointWork* w)
                         under = 1;
                     }
                     if (under == 1) {
-                        u32 cell = stage_cell_get(pl->cell + 3, j);
-                        color_rgba_copy((u8*)&color, (u8*)&cell);
+                        LightColorWord cell;
+                        cell.word = stage_cell_get(pl->cell + 3, j);
+                        color = cell.color;
                         lpos = stage_cell_vec_get(3, j);
                         depth = pl->water_y - pl->pos.y;
                         if (depth < 300.0f) {
@@ -1342,21 +1354,24 @@ extern "C" void light_update(LightPointWork* w)
                             color.b = light_clamp(color.b + 32, 0, 255);
                         }
                     } else {
-                        u32 cell = stage_cell_get(pl->cell, j);
-                        color_rgba_copy((u8*)&color, (u8*)&cell);
+                        LightColorWord cell;
+                        cell.word = stage_cell_get(pl->cell, j);
+                        color = cell.color;
                         lpos = stage_cell_vec_get(0, j);
                     }
                     if (j != 0) {
                         light_obj_dir_set(&objs[base + j], &lpos);
                     }
                 } else if (pl->cell != 0) {
-                    u32 cell = stage_cell_get(pl->cell, j);
-                    color_rgba_copy((u8*)&color, (u8*)&cell);
+                    LightColorWord cell;
+                    cell.word = stage_cell_get(pl->cell, j);
+                    color = cell.color;
                 } else {
                     objs[base + j].GetLightColor(&color);
                 }
-                u32 at = light_color_fade(&color, pl->light_color[j]);
-                color_rgba_copy((u8*)&faded, (u8*)&at);
+                LightColorWord at;
+                at.word = light_color_fade(&color, pl->light_color[j]);
+                faded = at.color;
                 pl->light_color[j] = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
                 objs[base + j].InitLightColor(faded);
             }
@@ -1369,25 +1384,29 @@ extern "C" void light_update(LightPointWork* w)
                 *obj = objs[light_player_src_index[k]];
                 if (water == 1) {
                     if (under0 == 0) {
-                        u32 cell = stage_cell_get(npc->cell, k);
-                        color_rgba_copy((u8*)&color, (u8*)&cell);
+                        LightColorWord cell;
+                        cell.word = stage_cell_get(npc->cell, k);
+                        color = cell.color;
                         lpos = stage_cell_vec_get(0, k);
                     } else {
-                        u32 cell = stage_cell_get(npc->cell + 3, k);
-                        color_rgba_copy((u8*)&color, (u8*)&cell);
+                        LightColorWord cell;
+                        cell.word = stage_cell_get(npc->cell + 3, k);
+                        color = cell.color;
                         lpos = stage_cell_vec_get(3, k);
                     }
                     if (k != 0) {
                         light_obj_dir_set(obj, &lpos);
                     }
                 } else if (npc->cell != 0) {
-                    u32 cell = stage_cell_get(npc->cell, k);
-                    color_rgba_copy((u8*)&color, (u8*)&cell);
+                    LightColorWord cell;
+                    cell.word = stage_cell_get(npc->cell, k);
+                    color = cell.color;
                 } else {
                     obj->GetLightColor(&color);
                 }
-                u32 at = light_color_fade(&color, npc->light_color[k]);
-                color_rgba_copy((u8*)&faded, (u8*)&at);
+                LightColorWord at;
+                at.word = light_color_fade(&color, npc->light_color[k]);
+                faded = at.color;
                 npc->light_color[k] = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
                 obj->InitLightColor(faded);
             }
@@ -1398,7 +1417,11 @@ extern "C" void light_update(LightPointWork* w)
         light_obj_pos_set(&objs[33], &lpos);
         em = (_ENEMY_WORK*)get_move_work_adrs(3);
         max = get_move_work_max(3);
-        for (i = 0, obj_no = 0, pset0 = &set0, pset1 = &set1; i < max; i++, obj_no++, em++) {
+        i = 0;
+        obj_no = 0;
+        pset0 = &set0;
+        pset1 = &set1;
+        for (; i < max; obj_no++, i++, em++) {
             if (em->active == 0) {
                 continue;
             }
@@ -1423,36 +1446,38 @@ extern "C" void light_update(LightPointWork* w)
                         pset0->SelectAmbLightObj(0);
                     }
                 }
-                src = light_enemy_src_index;
-                word = &em->field_0x750;
-                for (k = 0; k < 3; k++, src++, word++) {
+                for (k = 0, src = light_enemy_src_index; k < 3; src++, k++) {
                     obj = &objs[base + k];
                     *obj = objs[*src];
                     c = (em->field_0x760 == 1) ? em->cell_0x22F : 0;
                     if (water == 1) {
                         if (under0 == 1 || under1 == 1) {
-                            u32 cell = stage_cell_get(c + 3, k);
-                            color_rgba_copy((u8*)&color, (u8*)&cell);
+                            LightColorWord cell;
+                            cell.word = stage_cell_get(c + 3, k);
+                            color = cell.color;
                             lpos = stage_cell_vec_get(3, k);
                         } else {
-                            u32 cell = stage_cell_get(c, k);
-                            color_rgba_copy((u8*)&color, (u8*)&cell);
+                            LightColorWord cell;
+                            cell.word = stage_cell_get(c, k);
+                            color = cell.color;
                             lpos = stage_cell_vec_get(0, k);
                         }
                         if (k != 0) {
                             light_obj_dir_set(obj, &lpos);
                         }
                     } else if (c != 0) {
-                        u32 cell = stage_cell_get(c, k);
-                        color_rgba_copy((u8*)&color, (u8*)&cell);
+                        LightColorWord cell;
+                        cell.word = stage_cell_get(c, k);
+                        color = cell.color;
                     } else {
                         obj->GetLightColor(&color);
                     }
-                    u32 at = light_color_fade(&color, *word);
-                    color_rgba_copy((u8*)&faded, (u8*)&at);
-                    *word = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
+                    LightColorWord at;
+                    at.word = light_color_fade(&color, em->light_color[k]);
+                    faded = at.color;
+                    em->light_color[k] = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
                     if (light_demo_color_override(em, k, &color) == 1) {
-                        color_rgba_copy((u8*)&faded, (u8*)&color);
+                        faded = color;
                     }
                     obj->InitLightColor(faded);
                 }
@@ -1479,6 +1504,7 @@ extern "C" void light_update(LightPointWork* w)
     }
     light_point_clear(w);
 }
+#pragma dont_inline reset
 
 /* ------------------------------------------------------------------------------------------------ */
 /* light objects and the lobby                                                                       */
