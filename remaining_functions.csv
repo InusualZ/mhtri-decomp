@@ -393,12 +393,11 @@ size_bytes,unit,function,match_percent,address
 2468,ef/ef_animcurve,ef_anim_curve_u8,99.5543,0x8009DEB0
 2468,g3d/g3d_draw1mat1shp,Draw1Mat1ShpDirectly__Q24nw4r3g3dFQ34nw4r3g3d6ResMatQ34nw4r3g3d6ResShpPCQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34UlPQ34nw4r3g3d16Draw1Mat1ShpSwapP17G3dIndMtxCallback,99.4619,0x800769F4
 2516,homebutton/hbm_kb_cursor,hbmKbCursorUpdate,99.1479,0x8056802C
-2520,Network/NetworkWiiMediator,filterReflectText,97.1191,0x804155D4
-2524,WPAD/wpad,wpadSamplingFiber,99.1902,0x804EC650
-2572,ef/ef_animcurve,ef_anim_curve_rotate,99.9378,0x800A02F8
-2588,light/light,light_update,97.8269,0x802C10BC
-2624,Pl/pl_act_step,pl_item_use_act_pick,99.7256,0x80261770
-2680,ef/ef_sphere,Emission__Q34nw4r2ef17EmitterFormSphereFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34,99.7836,0x800CDB2C
+2520,Network/NetworkWiiMediator,filterReflectText,99.4921,0x804155D4
+2524,WPAD/wpad,wpadSamplingFiber,99.3423,0x804EC650
+2572,ef/ef_animcurve,ef_anim_curve_rotate,99.9844,0x800A02F8
+2588,light/light,light_update,98.7434,0x802C10BC
+2680,ef/ef_sphere,Emission__Q34nw4r2ef17EmitterFormSphereFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34,99.8881,0x800CDB2C
 2688,enemy/fn_8011D448,em_seq_exec,99.6488,0x801236D0
 2832,quest/quest_entry,quest_main_step,91.4689,0x803B01C4
 2856,Pl/pl_coll,pl_wall_resolve,99.7199,0x802929DC

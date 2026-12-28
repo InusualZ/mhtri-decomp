@@ -76,3 +76,21 @@ on both sides. The functions started at different offsets, so the
 two displacements differed by 0x300. The missing cat skill must exit
 the step before the second skill check. Both changes together match
 all 1,040 bytes and 46 relocations.
+
+## Three exits from an item switch
+
+In `pl_item_use_act_pick`, items 380 and 384 load 1 into r24 and item
+583 loads 5. Both paths reach one call to `pl_stg_weapon_near_find`.
+Combining the cases and testing the item again introduced an extra compare.
+
+Give the switch its own inline helper inside the caller's final validity
+check. In the helper, wrap the switch and the common search in a
+`do { ... } while (0)`. Ordinary cases return to the caller, the weapon
+cases assign the requested type and break to the search, and the default
+continues to the invalid-item stores after the loop. Return after the
+search so a failed lookup skips those stores too.
+
+Keep the position vector in the caller and pass it by reference. Declaring
+the output word before the ID in the helper preserves the two address-taken
+stack slots. Scoped `always_inline on` keeps all 2,624 bytes and 21
+relocations in the matching caller.
