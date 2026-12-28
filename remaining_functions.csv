@@ -366,12 +366,10 @@ size_bytes,unit,function,match_percent,address
 2024,homebutton/hbm_text_panel,hbmPanelDrawComposition,99.9802,0x8054734C
 2056,homebutton/hkb_cellphone,onPaneEvent__17HkbCellphoneInputFUlPCc,99.9125,0x8053E968
 2140,menu/menu_plsearch,plsearch_page19_step,98.9533,0x8044BF38
-2156,quest/quest_entry,quest_part_reward_roll,99.0186,0x803ABE44
-2176,menu/menu_infomation,skill_table_body_draw,99.5588,0x8030A9B4
-2296,WPAD/wpad,wpadSampleChanged,97.6219,0x804EBAF0
-2312,Pl/pl_act_step,pl_act_fishing,99.3858,0x8024AA54
-2348,menu/get_pop_dat_ptr,lb_room_wpad_step,99.7615,0x803C0F3C
-2356,lobby/lb_pane_ui,lb_box_grid_draw,99.8166,0x801F6168
+2156,quest/quest_entry,quest_part_reward_roll,99.0742,0x803ABE44
+2296,WPAD/wpad,wpadSampleChanged,97.9704,0x804EBAF0
+2312,Pl/pl_act_step,pl_act_fishing,99.4723,0x8024AA54
+2356,lobby/lb_pane_ui,lb_box_grid_draw,99.9202,0x801F6168
 2408,ef/ef_animcurve,ef_anim_curve_f32,99.9834,0x8009F85C
 2452,ef/ef_drawstrategyimpl,SetupGPTexture__Q34nw4r2ef16DrawStrategyImplFP14EfDrawParticleRC20EfEmitterDrawSettingRCQ34nw4r2ef8DrawInfob,99.7961,0x800C7CE0
 2468,ef/ef_animcurve,ef_anim_curve_u8,99.7245,0x8009DEB0

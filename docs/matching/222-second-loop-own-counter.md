@@ -45,3 +45,17 @@ also shared its point total with the first loop. Declaring a separate
 total and counter after the frame pointer puts the frame in r30, the
 total in r29 and the counter in r28. All 1,200 bytes and 23 relocations
 match.
+
+## Check increment order in each loop
+
+In `skill_table_body_draw`, the first loop walks eight active skills.
+Declare the row pointer and active-tree pointer before the counters.
+Fetch the table first, then initialize the counter, row pointer and
+active-tree pointer in that order. Advance the row pointer at the end
+of the body, before the counter and active-tree increments in the
+`for` clause. The counter now uses r26 and the active-tree pointer r20.
+
+The following loop instead indexes `trees[start]` and increments
+`start` before `drawnRows`. This lets MWCC compute the tree address
+after the row offset and restores the order of the three increments.
+Together the loops match 2,176 bytes and 74 relocations.

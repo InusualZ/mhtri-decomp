@@ -70,3 +70,16 @@ return khi - ((hfsq - (R + dk * 1.90821492927058770002e-10)) - f);
   (the loop's -1 shares r31 with it).
 * Read one value before declaring the next: `BTE/btm_devctl` `btm_read_local_features_complete` reads `p_cb`
   before it declares `p_devcb` (the earlier-born `p_devcb` would take r29 instead of retail's r31; GC/3.0a5.2).
+
+## Keep a destination base inside its guard
+
+In `lb_room_wpad_step`, both VS slot updates read the source into
+r7 and form the indexed destination in r6. Retail uses the reverse.
+The compiler trace identifies four generated temporaries in the
+unrolled loop. Reordering named locals leaves them unchanged.
+
+Test the source slot for zero first. Inside each nonzero branch,
+obtain the user block once and use it for the destination comparison
+and store. Keeping that base local to each branch restores r6 for
+the value and r7 for the address in both copies of the loop body.
+All 2,348 bytes and 77 relocations match.
