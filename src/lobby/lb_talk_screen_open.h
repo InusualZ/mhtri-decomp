@@ -12,7 +12,7 @@ extern "C" {
 #endif
 
 /* 0x801EC680 - clears the lobby screen work and opens talk screen `kind` for player `self` (memset lobby_w, sysSE_req) */
-void lb_talk_screen_open(struct _PLW* self, u32 kind);
+void lb_talk_screen_open(struct _PLW* self, u8 kind);
 
 #ifdef __cplusplus
 }

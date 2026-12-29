@@ -77,14 +77,13 @@
  *   Every constructor, destructor and the CALC_MAT override row is at 100.  The base vtable 0x805B8D80
  *   (`__vt__Q34nw4r3g3d15IScnObjCallback`) is the weak table of an interface with no key function (its virtuals are
  *   in-class bodies, g3d/g3d_scnobj.h), emitted here because this unit builds the base.
- *   4 rows below 100 (`python tools/objdiff/unitscore.py lobby/lb_npc --measure --threshold 100`); the recorded causes:
- *  - `lb_player_remote_follow`: the family-0 `return` group leaves a dead `b` to the epilogue after the compare tree
- *    and a `b` over it (playbook 218; the goto spelling of the function has the same two branches);
- *  - `lb_npc_act_set`: the re-rolled high byte `(r & 0xFF00) | low` keeps a `clrlwi r0,r0,16` before the `sth` retail
- *    does not have, and the saved registers of `self` and `low` differ (r31/r30 for r29/r31); `u16`/`u32`/`s32` `low`,
- *    a `(u16)` mask, either operand order and a masked inline read do not remove it;
- *  - `fn_802050AC`: retail schedules `lwz r4,44(r31)` between the `(s16)(u16)` mask and the signed `/ 5`;
- *  - `fn_801FCB68`: the table and quotient registers (r5/r4) are swapped;
+ *   3 rows below 100 (`python tools/objdiff/unitscore.py lobby/lb_npc --measure --threshold 100`); the recorded causes:
+ *  - `lb_npc_act_set`: the `(u16)flags` temporary of the session tests is r3 where retail has r4 (regsim: a backend
+ *    temporary, `r68`; a `u16 flags` parameter and unmasked tests measure the same or lower);
+ *  - `fn_802050AC`: retail schedules `lwz r4,44(r31)` between the `(s16)(u16)` mask and the signed `/ 5` (`+=` with the
+ *    quotient inline, `x = x + turn`, `x = turn + x` and a scoped -O3 measure the same);
+ *  - `fn_801FCB68`: the table and quotient registers (r5/r4) are swapped (regsim: backend temporaries; an `s16**`
+ *    table, row/column/table locals, a `(*)[100]` view, a `u16` parameter and a `?:` measure the same or lower);
  *   flipcheck: `.bss`/`.ctors`/`.sbss`/`.sdata` claimed, not emitted; `.data` and `.sdata2` short of the claim (the
  *   tables and the float pool are written as literals and externs); `.text`/extab/extabindex short of the claim;
  *   90 functions are defined out of address order (the `.text` and `extabindex` order differ from the target's);
@@ -109,12 +108,17 @@
  *   leading local declarations is chosen per function for retail's saved-register colouring, and the player
  *   rows take the rig's first model (`&rig->models_0x004[0].model`) into a local up front.  A shared block that some
  *   switch cases skip is a `do { } while (0)` whose skipping paths `continue` (playbook 183: `lb_player_control`'s
- *   reenter call, `lb_player_remote_follow`'s walk block); `lb_arm_wrestle_step` reads `lobby_w` through a pointer
+ *   reenter call, `lb_player_remote_follow`'s walk block); `lb_player_remote_follow` runs its body in a `static inline`
+ *   helper whose family-0 `return` jumps to the end of the inlined body, so no dead `b` block stays after the compare
+ *   tree (playbook 218, 98.82 -> 100); `lb_arm_wrestle_step` reads `lobby_w` through a pointer
  *   local (retail keeps its address in r31, playbook 214) and narrows its `u16` loop bound in the condition
  *   (playbook 216); `checkOwnInvite` and `lb_cmd_pressed_ck` results compare as `(u32)` where retail has `cmplwi`.
  * RESIDUALS. lb_npc_ground_drop: retail adds `fadds f0,f0,f1` (y in f0) against ours `f1,f0`, and points the 48.0f at
  *            `lbl_807998D8` where ours pools its own `@4432` (regsim EXACT).
  * SHAPES. `lb_act_carry_put` holds `Pl_frame_check`'s first float argument in a `f32 frame` local: retail loads it before `li r4,0`.
+ * SHAPES. `lb_npc_act_set` re-rolls the high byte in place on the `u16 r` (`r &= 0xFF00; r |= low;`): the u16
+ *   compound assignments need no `clrlwi` before the `sth`, which the one-expression `(r & 0xFF00) | low` keeps, and
+ *   the saved registers follow retail's (96.37 -> 99.88).
  * SHAPES. `lb_npc_walk_blend_set` takes its frame count as `s16` (`lb_npc.h`): the `sth` then stores the raw register.
  * RESIDUALS. mwcc-debugger dump, `lb_npc_map_setup`: regsim 6/6 callee-saved, 12/13 volatile, best plan cost 0;
  *            first divergence insn 43: retail `lbz r3, 0x0(r30)` vs ours `lbz r0, 0x0(r30)`
@@ -7785,7 +7789,9 @@ void lb_npc_act_set(_PLW* self, u8 act, u16 sub, u32 flags)
         u8 low = self->field_0x0B6;
 
         u16 r = ran_suu(1);
-        self->field_0x0B6 = (r & 0xFF00) | low;
+        r &= 0xFF00;
+        r |= low;
+        self->field_0x0B6 = r;
     } else {
         self->field_0x0B6 = ran_suu(1);
     }
@@ -10280,9 +10286,10 @@ void lb_player_control(_PLW* self)
     lobby_net_position_send(self, 0);
 }
 
-/* 0x8020F544 - walks a remote player's act along his move target: start, keep or stop the walk/run by the
- * distance left. */
-void lb_player_remote_follow(_PLW* self)
+#pragma push
+#pragma dont_inline off
+/* The remote player's walk step; its family-0 `return` leaves the inlined body. */
+static inline void lb_player_remote_walk(_PLW* self)
 {
     VEC3 d;
     f32 dist;
@@ -10363,7 +10370,16 @@ void lb_player_remote_follow(_PLW* self)
 
         pl_model_set_state(self, 2);
     }
+
 }
+
+/* 0x8020F544 - walks a remote player's act along his move target: start, keep or stop the walk/run by the
+ * distance left. */
+void lb_player_remote_follow(_PLW* self)
+{
+    lb_player_remote_walk(self);
+}
+#pragma pop
 
 
 void lb_player_carry_control(_PLW* self);

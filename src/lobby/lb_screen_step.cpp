@@ -21,7 +21,8 @@
  *    page-draw mode before the scroll address (`addi r3,0x154` after the branch); ours has it at initpcode, before the
  *    branch, because the frontend folds the mode statement back into the call argument (a separate `mode`, a scroll
  *    variable, an inline helper, a `u8`/`bool` view, `?:`, `&&` and flag-first spellings of the mode, a masked mode and
- *    a per-function `optimization_level 4` leave it there; a direct call through an `s32` prototype is the same bytes);
+ *    a per-function `optimization_level 4` leave it there; a direct call through an `s32` prototype is the same bytes; a one-case
+ *    `switch` on `held_0x005` in either case order, a block-local `mode` and `mode = 0; if (!held)` measure lower or the same);
  *   Data: `.sbss` is 4 bytes short of the claimed 8 (only `deco_sei_tbl_ptr` is referenced; 0x80794BEC is not), and
  *   `.sdata` ends 4 zero bytes short of the target's 104 (alignment fill).
  *   flipcheck: 39 foreign callees carry registry names the map does not have yet.

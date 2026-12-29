@@ -29,7 +29,6 @@ size_bytes,unit,function,match_percent,address
 156,homebutton/hkb_keyboard,setShiftOff__11HkbKeyboardFv,99.7436,0x8053A888
 160,enemy/em_kind,fn_80140E48,99.375,0x80140E48
 160,enemy/em_kind,fn_80140FB0,99.375,0x80140FB0
-164,lobby/lb_quest_screen,note_trade_route_draw,98.5366,0x803A7208
 172,MSL_C/mem,__copy_longs_rev_unaligned,99.7674,0x8045B92C
 172,enemy/fn_802F5138,em032_area_attacker_ck,94.7674,0x802F548C
 172,font/flfnt,font_str_char_count,98.8372,0x8005C9B8
@@ -38,7 +37,6 @@ size_bytes,unit,function,match_percent,address
 188,HID/hid,hid_set_suspend,94.8936,0x805273E0
 188,WPAD/wpad,wpadCountIdleReports,99.3617,0x804EC3F0
 200,enemy/em_common,em_team_area_alert_set,91.9,0x8012C300
-200,lobby/fn_801E7530,lb_talk_screen_open,98.8,0x801EC680
 212,Network/PatInterface,sendNtcLayerUserTransfer,96.2264,0x80403230
 212,lobby/lb_equip_page,pl_rig_sub_color_apply,99.8113,0x8022375C
 216,Network/PatInterface,sendNtcCircleUserValue,96.1111,0x80402FD0
@@ -139,8 +137,7 @@ size_bytes,unit,function,match_percent,address
 488,lobby/lb_npc,fn_802050AC,98.2377,0x802050AC
 492,lobby/lb_pane_ui,lb_dye_inner_draw,99.2276,0x801FA0DC
 496,lobby/fn_80212810,lb_count_window_draw,99.8387,0x80214D00
-496,lobby/fn_80219260,lb_scroll_side_stage,98.2661,0x80219340
-496,lobby/lb_npc,lb_npc_act_set,96.371,0x8020A3E4
+496,lobby/lb_npc,lb_npc_act_set,99.879036,0x8020A3E4
 500,homebutton/hbm_anim_record,updateLabels__12HbmAnimPanelFUsUs,99.6,0x805581C0
 500,menu/menu_plsearch,lb_plsearch_open,99.16,0x8044F530
 504,hud/cockpit,ainpc_page_cursor_in_box_ck,99.8016,0x802DC568
@@ -211,7 +208,6 @@ size_bytes,unit,function,match_percent,address
 676,light/light,light_point_nearest_get,99.21302,0x802BFC1C
 680,WUD/wud,WUDiVendorEventCallback,99.9118,0x804FF680
 680,homebutton/hbm_kb_widget,hbmKbCandScrollTo,99.7059,0x80553320
-680,lobby/lb_npc,lb_player_remote_follow,98.8235,0x8020F544
 684,Network/network_pat_control,initNetworkPatControl,99.9415,0x804292F8
 684,homebutton/hbm_kb_widget,hbmKbCandScrollBy,99.4444,0x80553074
 684,lobby/lb_screen_step,lb_smith_attach_draw,98.7719,0x80364EE8
@@ -249,7 +245,6 @@ size_bytes,unit,function,match_percent,address
 784,g3d/g3d_scnroot,"scnroot_sort<PPQ34nw4r3g3d6ScnObj,PFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b>__FPPQ34nw4r3g3d6ScnObjPPQ34nw4r3g3d6ScnObjPFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b_v",97.449,0x80083758
 784,g3d/g3d_scnroot,"scnroot_sort<PPQ34nw4r3g3d6ScnObj,RPFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b>__FPPQ34nw4r3g3d6ScnObjPPQ34nw4r3g3d6ScnObjRPFPQ34nw4r3g3d6ScnObjPQ34nw4r3g3d6ScnObj_b_v",97.449,0x80083C68
 788,ENC/enc,ENCiConvertUtf8ToUtf16,99.7411,0x804AEDF0
-788,lobby/lb_pane_ui,lb_gun_set_detail_draw,98.9848,0x801F90E0
 792,homebutton/hbm_text_panel,hbmPanelCursorDown,99.2929,0x8054ABDC
 796,enemy/em007_act,em007_action_select,99.8995,0x801DF8EC
 800,enemy/em_model,em_pop_obj_tint_set,93.435,0x803BB1EC

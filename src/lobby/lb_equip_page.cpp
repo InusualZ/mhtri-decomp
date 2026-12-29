@@ -51,7 +51,10 @@
  *  - `lb_ship_holds_fill`: retail reloads the seed for the second roll test as well as recomputing `% 100` (the
  *    `(s32)` cast on the first test stops only the `% 100` reuse);
  *    retail does not sign-extend `weight_table_index`'s result (an `s32` return in the declaration measures +4 B
- *    here, but the owner `lobby/lb_npc` defines it `s16`);
+ *    here, but the owner `lobby/lb_npc` defines it `s16`; an `s32` definition with an `s32 i` tested `(s16)i < count`
+ *    keeps `weight_table_index` byte-identical and lifts this row to 98.89 but leaves it 912 B until the seed reload
+ *    is found: a `static inline` percentage helper, the second test through `trade->orders_0x04[ship]` and an uncast
+ *    first test all measure lower);
  *  - `LbEquipModelCallbackB::ExecCallbackB`: the sway search loop is bottom-tested in retail with its exhausted exit
  *    branching past the found block (idea 217; the top-tested `return` measures best, a post-loop `i < end` test
  *    loses 3 B); no `switch` to host an `if (0)` label;

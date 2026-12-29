@@ -81,8 +81,9 @@
  * RESIDUALS. quest_arena_need_add: regsim differs on one temp (r40 r0 vs retail r4); retail adds the row address as
  *            `value + (work + id * 8)` (`add r5,r4,r0`), ours `(work + id * 8) + value`; the `value[row]` spelling
  *            gives the same bytes.
- * RESIDUALS. note_trade_route_draw: retail's switch tests `cmplwi r0,1; ble` and then a signed `cmpwi r0,2`; the
- *            (u32) selector keeps the size (98.54), an (s32) selector and an if-chain score 93.66 and 87.56.
+ * FLAGS. scoped `#pragma optimization_level 4` around note_trade_route_draw, which switches on the plain `u8` field:
+ *        retail's `cmplwi r0,1; ble` range test then signed `cmpwi r0,2` (98.54 -> 100; a `(u32)` selector at -O4
+ *        measures the same 98.54, the plain field at -O3 lower).
  * FLAGS. scoped `#pragma optimization_level 4` around note_slot_to_value (retail's counter-loop shape; -O3 scores
  *        90.97).
  * SHAPES. note_value_to_slot returns `u8` and counts in a `u8 index` (a `u32` result makes its caller `lb_room_place_put` mask the byte
@@ -3001,11 +3002,13 @@ extern "C" void note_itembox_draw(void) {
 }
 
 /* 0x803A7208 (0xA4): draws the route view (or, when the box is up, the money and the box). */
+#pragma push
+#pragma optimization_level 4
 extern "C" void note_trade_route_draw(LbNoteTradeWork* w) {
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
 
-    switch ((u32)w->sub_0x01) {
+    switch (w->sub_0x01) {
     case 0:
     case 1:
         get_lsp_data(9929, &base);
@@ -3021,6 +3024,7 @@ extern "C" void note_trade_route_draw(LbNoteTradeWork* w) {
         break;
     }
 }
+#pragma pop
 
 /* 0x803A72AC (0x150): draws route page `offer_cursor`'s six rewards (the ones won shown, the rest hidden) and the
  * cursor's item row. */
