@@ -32,6 +32,12 @@ by-value argument stays inline (`lwz`/`stw`); a POD struct assignment becomes an
 `g3d/g3d_light` 23.27 -> 99.91 (the copies become calls, in retail's order). `g3d/g3d_calcmaterial` `.data` 0x158
 byte-identical once its five asserting constructors were defined TexObj, TlutObj, TexSrt, TevColor, IndMtxAndScale.
 `ef/ef_util` 99.96 -> 100 with BA78 defined before B840. Light and calcmaterial are now `Matching`.
+`g3d/g3d_scnmdlsmpl` (2026-12-29): a member retail emits as a copy (`ScnObj::SetBoundingVolume(const AABB*)`) written
+as an out-of-line definition lands after the inline copies; as an in-class inline it is the last-used, so first
+emitted, copy (retail's SetBoundingVolume, AABB). The same holds for template instances: nw4r's `DynamicCast` written
+`inline`, its caller under `dont_inline on`, emits the five instances in reverse first use (TexSrt first), while a
+non-inline template emits them in first-use order. A function defined `inline` *after* its only caller stays at its
+definition point but its assert strings join the inline tail (`FuncObjCalcWorld`'s constructor).
 
 **Example.**
 

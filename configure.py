@@ -931,7 +931,7 @@ config.libs = [
             Object(Matching, "MSL_C/rand.c"),
             Object(Matching, "MSL_C/scanf.c"),
             Object(Matching, "MSL_C/signal.c"),
-            Object(NonMatching, "MSL_C/string.c"),
+            Object(Matching, "MSL_C/string.c"),
             Object(Matching, "MSL_C/float.c"),
             Object(Matching, "MSL_C/strtold.c"),
             Object(Matching, "MSL_C/strtoul.c"),
@@ -1334,7 +1334,7 @@ config.libs = [
             Object(Matching, "OS/OSCache.c", cflags=cflags_base),
             Object(Matching, "OS/OSContext.c", cflags=cflags_base),
             Object(Matching, "OS/OSError.c", cflags=cflags_base),
-            Object(NonMatching, "OS/OSExec.c", cflags=cflags_base),
+            Object(Matching, "OS/OSExec.c", cflags=cflags_base),
             Object(NonMatching, "OS/OSFatal.c", cflags=cflags_base),
             Object(Matching, "OS/OSFont.c", cflags=cflags_base),
             Object(Matching, "OS/OSInterrupt.c", cflags=cflags_base),
@@ -1356,7 +1356,7 @@ config.libs = [
             Object(Matching, "OS/OSNet.c", cflags=cflags_base),
             Object(Matching, "OS/OSNandbootInfo.c", cflags=cflags_base),
             Object(Matching, "OS/OSPlayTime.c", cflags=cflags_base),
-            Object(NonMatching, "OS/OSLaunch.c", cflags=cflags_base),
+            Object(Matching, "OS/OSLaunch.c", cflags=cflags_base),
             Object(Matching, "Runtime.PPCEABI.H/__init_user.c", cflags=cflags_base),
             Object(Matching, "PAD/PADClamp.c", cflags=cflags_base),
             Object(Matching, "PAD/pad.c", cflags=cflags_base),
@@ -1394,7 +1394,7 @@ config.libs = [
             Object(Matching, "TRK/main_TRK.c"),
             Object(Matching, "TRK/mem_TRK.c"),
             Object(Matching, "TRK/dispatch.c"),
-            Object(NonMatching, "TRK/dolphin_trk.c", extra_cflags=["-str reuse,pool"]),  # pooled strings: unit header
+            Object(Matching, "TRK/dolphin_trk.c", extra_cflags=["-str reuse,pool"]),  # pooled strings: unit header
             Object(Matching, "TRK/nubevent.c"),
             Object(Matching, "TRK/nubinit.c"),
             Object(Matching, "TRK/serpoll.c"),
@@ -1404,7 +1404,8 @@ config.libs = [
             Object(Matching, "TRK/msgbuf.c"),
             Object(Matching, "TRK/msghndlr.c", extra_cflags=["-str reuse,pool"]),  # pooled strings: unit header
             Object(Matching, "TRK/mslsupp.c"),
-            Object(NonMatching, "TRK/targimpl.c", mw_version="Wii/1.0a"),
+            Object(Matching, "TRK/targimpl.c", mw_version="Wii/1.0a"),
+            Object(Matching, "TRK/target_options.c", mw_version="Wii/1.0a"),
             Object(Matching, "AI_SDK/ai.c", cflags=cflags_base),  # 16-aligned band, default alignment: unit header
             # The ARC archive and AX audio band 0x8046D9F0..0x80474CB0 recut per library and source file; each unit's header carries
             # its evidence.  Every function start of this band is 16-aligned: cflags_base (-O4,p default alignment), not cflags_os.
@@ -1545,7 +1546,7 @@ config.libs = [
             Object(Matching, "SC/SCSystemConfig.c", cflags=cflags_base),
             Object(Matching, "SC/SCApi.c", cflags=cflags_base),
             Object(Matching, "SC/SCProductInfo.c", cflags=cflags_base),
-            Object(NonMatching, "SEQ/seq.c", cflags=cflags_base),
+            Object(Matching, "SEQ/seq.c", cflags=cflags_base),
             Object(Matching, "SI/SIBios.c", cflags=cflags_base),
             Object(Matching, "SI/SISamplingRate.c", cflags=cflags_base),
             Object(Matching, "SYN/syn.c", cflags=cflags_base),
@@ -1760,7 +1761,7 @@ config.libs = [
             Object(NonMatching, "homebutton/hbm_kb_event.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/hbm_kb_cursor.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(Matching, "homebutton/gui.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
-            Object(NonMatching, "homebutton/hbm_gui_draw.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
+            Object(Matching, "homebutton/hbm_gui_draw.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/tiHKBManager.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/hkb_widget_tail.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
         ],

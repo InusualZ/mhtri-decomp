@@ -30,6 +30,9 @@
  * SHAPES.    HbmKbList::create is cf-decomp's tiToolBar body (ACreTeam/cf-decomp @ ecef279ab1d5,
  *            src/lib/keyboard/tiToolBar.cpp): the key table is `extern const` with run-time initialised words (it stays
  *            in .data), so its count and group loads are hoisted out of the animation loop with no local.
+ * RESIDUALS. flip (flipcheck 2026-12-29): `.text` emits `HbmKbList`'s constructor, `getLayoutMode` and
+ *   `getKeyChangeMode` out of line and in another order (4258 of 5208 bytes), `.rodata` 0x1DC against 0x1E0, and an
+ *   unclaimed 4 B `.sdata2`.
  */
 
 #include "types.h"

@@ -259,7 +259,7 @@ public:
 
 /* The checked cast of the run-time type: `pObj` as a `TTo`, or NULL when it is not one. */
 template <typename TTo, typename TFrom>
-TTo* DynamicCast(TFrom* pObj)
+inline TTo* DynamicCast(TFrom* pObj)
 {
     bool derived = false;
     if (pObj != NULL) {

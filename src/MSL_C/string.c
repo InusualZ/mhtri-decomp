@@ -11,8 +11,8 @@
  *    is reset to).
  * EVIDENCE. `strtok`'s two `.sdata` statics (0x80793CE8 / 0x80793CEC) point at the pooled empty string `.sdata2`
  *    0x8079CA00; no function of the run calls outside it.
- * RESIDUALS. flip: the two function-local statics carry compiler-suffixed names, so `.sdata` pairs by neither
- *    `strtok_empty_string` nor `strtok_cursor`.
+ * NAMES. the map rows of the two statics carry the compiler's function-local names
+ *    (`@LOCAL@strtok__FPcPCc@strtok_empty_string`, `@LOCAL@strtok__FPcPCc@strtok_cursor@0`), so `.sdata` pairs by name.
  * SHAPES. `strcpy` and `strcmp` are MSL's own word-at-a-time bodies, `register` locals and `goto bytecopy`/`goto adjust`
  *    included, after koopthekoopa/wii-ipl (CC0, 43469364f615), libs/MSL/src/MSL_Common/string.c.
  *    `strstr` is byte-identical: the needle guard is one `needle == 0 || (first = *needle) == 0` return (retail's

@@ -16,6 +16,18 @@ extern "C" {
  * `OSLaunchPDChannel` log text beside it); it does not return. */
 void OSLaunchShopChannelHelp(void);
 
+/* Launches a title for the system menu with an argument vector (not linked: the game never calls it). */
+void __OSLaunchTitlevForSystem(u64 titleId, u32 launchCode, char* const argv[]);
+
+/* Launches a title for the system menu with a NULL-terminated argument list (not linked). */
+void __OSLaunchTitlelForSystem(u64 titleId, u32 launchCode, const char* arg0, ...);
+
+/* Launches the region's manual viewer (not linked). */
+void OSLaunchManualViewer(const char* arg);
+
+/* Launches the PD channel title (not linked). */
+void OSLaunchPDChannel(u64 titleId, u32 launchCode);
+
 /* 0x804D7750 - relaunches the running title with the given reset code. */
 void __OSRelaunchTitle(u32 resetCode);
 

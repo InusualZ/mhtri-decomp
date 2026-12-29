@@ -24,8 +24,16 @@
  *   2026-12-28, `r08_goto.py` EXEMPT).
  * RESIDUALS. EnableScnMdlCallbackTiming (0x80080B10) and ICalcWorldCallback's destructor (0x800810DC) are defined under
  *   their manglings.
- *   flipcheck: `.text` is 0x50 bytes longer (SetAnmObj) and in definition order; `.rodata`, `.data` and `.sdata`
- *   are emitted at the target's sizes (the `.data` range shows an emission-order seam in 0x8058F388-0x8058F488).
+ *   flipcheck: extab of the destructor (`@etb_80008760`, 2 bytes): retail's cleanup range opens after the
+ *   `!GetParent()` assert (code offset 0x58), ours after the `GetParent` call (0x34); the code is identical, so retail's
+ *   front end saw `GetParent` as non-throwing (an inline body), which this tree's out-of-line `G3dObj::GetParent`
+ *   cannot say without changing its other callers.
+ * SHAPES. `FuncObjCalcWorld`'s constructor is defined `inline` after its caller: MWCC still emits it there, but as an
+ *   inline copy whose two assert strings join the inline tail behind the vtable, as retail lays `.data` out (idea 80).
+ *   `ScnObj::SetBoundingVolume(const AABB*)` is the in-class inline of `g3d/g3d_scnobj.h`: the constructor's deferred
+ *   inline copies then come out SetBoundingVolume, AABB (VEC3 and ResMdl copies the link drops as duplicates).
+ *   SetAnmObj compiles under `dont_inline on` with nw4r's `inline` `DynamicCast` template (`g3d/g3d_obj.h`): its five
+ *   instances are then emitted in retail's reverse order (TexSrt first).
  * FLAGS. The constructor compiles under a scoped `#pragma push` / `dont_inline on` / `pop`: its mResMdl copy is then
  *   retail's call to the out-of-line ResMdl copy constructor (0x80077E34, emitted by `g3d/g3d_draw.cpp`); 98.79 % without.
  * SHAPES. The unit compiles with `#pragma peephole off` (retail keeps every `clrlwi` + `cmpwi` pair), set above the
@@ -223,7 +231,7 @@ u32* ScnMdlSimple::GetWldMtxAttribArray()
 
 /* 0x8007F6D4 (0x80): records the callback, its timing mask and node, asserting both fit their fields. */
 #pragma peephole off
-nw4r::g3d::FuncObjCalcWorld::FuncObjCalcWorld(ICalcWorldCallback* pCallback, u32 timing, u32 nodeID)
+inline nw4r::g3d::FuncObjCalcWorld::FuncObjCalcWorld(ICalcWorldCallback* pCallback, u32 timing, u32 nodeID)
     : mpCallback(pCallback), mTiming(timing), mNodeID(nodeID)
 {
     bool valid = false;
@@ -454,6 +462,8 @@ bool ScnMdlSimple::GetScnObjOption(u32 option, u32* pValue) const
 
 /* 0x80080064 (0x47C): attaches a bound animation to the slot its type (given or found) names; false for a NULL or
  * already attached object, a type mismatch or an unbound animation. */
+#pragma push
+#pragma dont_inline on
 bool ScnMdlSimple::SetAnmObj(AnmObj* pObj, AnmObjType type)
 {
     if (pObj == NULL || pObj->GetParent() != NULL) {
@@ -582,6 +592,7 @@ _type_srt:
     pSrt->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
     return true;
 }
+#pragma pop
 
 /* 0x8008074C (0x178): detaches `pObj` from whichever slot holds it; false when no slot does. */
 bool ScnMdlSimple::RemoveAnmObj(AnmObj* pObj)
@@ -825,12 +836,6 @@ ScnMdlSimple::ScnMdlSimple(MEMAllocator* pHeap, ResMdl mdl, math::MTX34* pWorldM
     }
 }
 #pragma pop
-
-/* 0x80080F38 (0xC): sets the local bounding box. */
-bool nw4r::g3d::ScnObj::SetBoundingVolume(const math::AABB* pAABB)
-{
-    return SetBoundingVolume(BOUNDINGVOLUME_AABB_LOCAL, pAABB);
-}
 
 /* 0x80080F7C (0x160): asserts the model is detached, deletes an owned world callback and detaches every animation. */
 #pragma peephole off

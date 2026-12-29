@@ -28,6 +28,8 @@ disappears, and the rows that address the objects from the section base usually 
 the two names; with `= {0}` on the two names the `.bss` is byte-identical and `DWCi_natProbeStart` 90.40 -> 90.51.
 `DWCi/gsPlatform`: the zero-initialised memory hooks come first in `.bss` and the tentative last-error word last in
 `.sbss`, behind the function statics (resolver cache, local host record), byte-identical with retail.
+`TRK/targimpl` and `TRK/dolphin_trk` (2026-12-29): `= {0}` on the six `.bss` objects and the two `.sbss` objects laid them
+out in retail's definition order, each 8-aligned as retail has them; both units flipped (DOL OK).
 
 **Example.**
 

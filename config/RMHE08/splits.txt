@@ -2823,11 +2823,15 @@ TRK/mslsupp.c:
 	.text       start:0x8046BA60 end:0x8046BBEC align:16
 
 TRK/targimpl.c:
-	.text       start:0x8046BBEC end:0x8046D420
+	.text       start:0x8046BBEC end:0x8046D410
 	.rodata     start:0x805734A8 end:0x80573530
 	.data       start:0x8060F810 end:0x8060F820
 	.bss        start:0x806F6F38 end:0x806F74E0
-	.sbss       start:0x80794E78 end:0x80794E88
+	.sbss       start:0x80794E78 end:0x80794E80
+
+TRK/target_options.c:
+	.text       start:0x8046D410 end:0x8046D420
+	.sbss       start:0x80794E80 end:0x80794E88
 
 AI_SDK/ai.c:
 	.text       start:0x8046D420 end:0x8046D9F0 align:16
@@ -3518,7 +3522,7 @@ OS/OSError.c:
 OS/OSExec.c:
 	.text       start:0x804CDD70 end:0x804CF350 align:16
 	.data       start:0x8061C850 end:0x8061C8C0
-	.bss        start:0x8074D334 end:0x8074D360 align:32
+	.bss        start:0x8074D340 end:0x8074D360 align:32
 	.sdata      start:0x80793F98 end:0x80793FA8
 	.sbss       start:0x80795330 end:0x80795348
 

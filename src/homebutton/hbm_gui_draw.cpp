@@ -13,8 +13,8 @@
  *            centre is `left + (right - left) / 2.0f` (retail's fmuls operand order).
  * SHAPES.    hbmGuiDrawLine: the colour is a non-const `GXColor&` (a const reference lets MWCC load the word once per branch;
  *            retail reloads it before each FIFO write, which the volatile FIFO store forces for a mutable object).
- * RESIDUALS. .sdata2: retail orders the pool 0.0, 0.5, 6.0, bias; ours 0.5, 0.0, 6.0, bias (first use in
- *            hbmGuiDrawQuad is the 0.5).
+ * SHAPES.    hbmGuiDrawQuad: `cx` carries a dead `0.0f` initialiser, which pools 0.0 ahead of the halving 0.5 as retail
+ *            orders the pool (0.0, 0.5, 6.0, bias; idea 211).
  */
 
 #include "types.h"
@@ -96,7 +96,7 @@ void hbmGuiDrawQuad(const GXColor& color, f32 left, f32 top, f32 right, f32 bott
     HbmGuiVertex v2;
     HbmGuiVertex v1;
     HbmGuiVertex v0;
-    f32 cx;
+    f32 cx = 0.0f;
     f32 cy;
 
     hbmGuiSetupColorQuad();

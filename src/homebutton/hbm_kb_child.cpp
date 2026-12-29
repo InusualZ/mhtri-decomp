@@ -35,6 +35,9 @@
  *   so its count and group loads are hoisted out of the animation loop with no pragma and no local.
  * SHAPES. The key and code tables are `extern const`: the static initialiser then stores them in retail's order with
  *   the register restores between the stores.
+ * RESIDUALS. flip (flipcheck 2026-12-29): `.text` places the weak `HkbInputWidget::onCommand` after the part
+ *   destructors (retail: before `calcComponents`) and the `@28@` thunks as calcComponents, init, destructor (retail:
+ *   destructor, calcComponents, init); `.data` 0x624 against 0x640.
  */
 
 #include "types.h"
