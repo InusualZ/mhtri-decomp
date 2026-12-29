@@ -76,8 +76,8 @@
  *    instead of r30. Alternate index types, scoped locals and an inline archive helper leave the swap.
  *  - quest_monsters_spawn: 1296 B on both sides. Walking the first list directly fixes the saved registers in
  *    the release loop, and naming its destination element restores the address calculation order. The first
- *    spawn loop still permutes saved registers, and all four spawn calls extend the order byte in r0 before
- *    masking it into r5. Retail extends it in r5.
+ *    spawn loop still permutes saved registers (98.81 %). `Q_ItemWork::result_kind_0x308` is an `s8` field: the
+ *    spawn calls then extend the order byte in r5 as retail does (a `u8` field read through `(s8)` extends in r0).
  *  - quest_supply_drop_step: `kind` and case 1's `id` are backend temporaries (copy-propagated) whose colours swap;
  *    a separate case-1 local is folded back the same way.
  *  - quest_arena_need_get: `flags` and the work base swap colours and the row add takes its operands reversed (no
@@ -2576,7 +2576,7 @@ void quest_monsters_spawn(Q_ItemWork* item) {
             continue;
         }
         for (i = 0; i < list->count_0x04; i++) {
-            if ((s8)item->result_kind_0x308 >= 2) {
+            if (item->result_kind_0x308 >= 2) {
                 continue;
             }
             if (quest_work_ptr != NULL && quest_work_ptr->monsters_0x675C != NULL) {
@@ -2591,9 +2591,9 @@ void quest_monsters_spawn(Q_ItemWork* item) {
             } else {
                 k = list->element_index_0x28;
             }
-            item->slot_key_0x46C[k] = (s8)item->result_kind_0x308;
+            item->slot_key_0x46C[k] = item->result_kind_0x308;
             order = &work->spawn_order_0x225C[k];
-            *order = (s8)item->result_kind_0x308;
+            *order = item->result_kind_0x308;
             em_ground_rec_set(&rec, &list->element_0x08);
             spawn = &work->spawn_0x2274[k];
             spawn->order_0x0 = *order;
@@ -2602,19 +2602,19 @@ void quest_monsters_spawn(Q_ItemWork* item) {
             spawn->monster_0x6 = list->monster_0x00;
             spawn->boss_0xC = NULL;
             if (list->element_0x08.byte_0x02 == 3) {
-                boss = em_large_spawn(list->monster_0x00, &rec, (s8)item->result_kind_0x308);
+                boss = em_large_spawn(list->monster_0x00, &rec, item->result_kind_0x308);
                 if (boss == NULL) {
                     continue;
                 }
                 enemy = boss->enemy_0x30;
                 spawn->boss_0xC = boss;
             } else {
-                enemy = em_small_spawn(list->monster_0x00, &rec, (s8)item->result_kind_0x308);
+                enemy = em_small_spawn(list->monster_0x00, &rec, item->result_kind_0x308);
                 if (enemy == NULL) {
                     continue;
                 }
             }
-            item->slot_key_0x46C[(s8)item->result_kind_0x308] = (s8)item->result_kind_0x308;
+            item->slot_key_0x46C[item->result_kind_0x308] = item->result_kind_0x308;
             if (list->element_index_0x28 >= 3) {
                 continue;
             }
@@ -2633,7 +2633,7 @@ void quest_monsters_spawn(Q_ItemWork* item) {
     if (quest_work_ptr == NULL || (list = quest_work_ptr->monsters_0x675C) == NULL) {
         return;
     }
-    if (quest_work_ptr->release_0x6760.id_0x00 != 0 && (s8)item->result_kind_0x308 < 2) {
+    if (quest_work_ptr->release_0x6760.id_0x00 != 0 && item->result_kind_0x308 < 2) {
         for (k = 0; k < 6; k++) {
             if (quest_work_ptr->key_rows_0x0319[k].id_0x00 == 0) {
                 break;
@@ -2647,18 +2647,18 @@ void quest_monsters_spawn(Q_ItemWork* item) {
                 for (i = 0; i < slot->count_0x04; i++) {
                     em_ground_rec_set(&rec, &slot->element_0x08);
                     if (slot->element_0x08.byte_0x02 == 3) {
-                        boss = em_large_spawn(slot->monster_0x00, &rec, (s8)item->result_kind_0x308);
+                        boss = em_large_spawn(slot->monster_0x00, &rec, item->result_kind_0x308);
                         if (boss == NULL) {
                             continue;
                         }
                         enemy = boss->enemy_0x30;
                     } else {
-                        enemy = em_small_spawn(slot->monster_0x00, &rec, (s8)item->result_kind_0x308);
+                        enemy = em_small_spawn(slot->monster_0x00, &rec, item->result_kind_0x308);
                         if (enemy == NULL) {
                             continue;
                         }
                     }
-                    item->slot_key_0x46C[(s8)item->result_kind_0x308] = (s8)item->result_kind_0x308;
+                    item->slot_key_0x46C[item->result_kind_0x308] = item->result_kind_0x308;
                     Q_Element* element = &item->elements_0x94[k];
                     element->flags = slot->flags_0x2C | 8;
                     element->id = slot->monster_0x00;

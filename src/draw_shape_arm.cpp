@@ -15,7 +15,8 @@
  *   `screen_filter.cpp`).
  * RESIDUALS. `draw_sprite_track`: retail places the shared "end the zoom" block right after the first check and branches
  *   back to it from the area test and phase 2 (a `goto` shape: 99.31 %); rule 8 leaves the `do { } while (0)` +
- *   `continue` form (93.04 %), whose exit block lands after the switch.  The other 0.7 %: retail loads `size.x` before
+ *   `continue` form (93.04 %), whose exit block lands after the switch; repeating the end block at each exit is
+ *   20.4 B lower.  The other 0.7 %: retail loads `size.x` before
  *   the 0.5f constant (operand orders and temporaries measured the same).
  * RESIDUALS. `.sdata2`: retail pads 0.5f to 8 bytes before 0.05f/0.01f (target 0x30, ours 0x2C); a const array or
  *   struct for the pair gives the padding but costs `glare_filter_init` its `lfs sym+4` (97.24 %), so the literals stay.

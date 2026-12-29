@@ -50,3 +50,11 @@ intermediate result that type preserves the original four `mr`
 instructions. With a signed ID parameter on the second-line setter,
 all 1,148 caller bytes and 33 relocations match, and the owner's
 instruction bytes stay unchanged.
+
+The same pair shows up at call arguments. In `quest_monsters_spawn`
+(`quest/quest_entry.cpp`) the spawn order byte reaches a `u16`
+parameter as `lbz r5; extsb r5,r5; clrlwi r5,r5,16` in retail; a `u8`
+field read through `(s8)` builds it in r0 and moves it into r5 at the
+`clrlwi`. Declaring `Q_ItemWork::result_kind_0x308` as `s8` and
+dropping the fifteen casts gives retail's four argument sequences
+(98.77 -> 98.81 %, same size, no other row moves).

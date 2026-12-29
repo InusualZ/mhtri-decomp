@@ -34,7 +34,10 @@
  *   .data 0x80581180..0x805813E8 (event_flag_id_table, hunter_rank_points_table, gallery_unlock_table) is read only
  *   here but lies before userdata_item.cpp's .data, so it stays unclaimed (src/unsplit/userdata_tables.h).
  * RESIDUALS. userdata_size_records_update: regsim aims the @2421/@2419 address temps at r4 and the loop temps at r6,
- *            ours the reverse (every declaration order measured).
+ *            ours the reverse (every declaration order measured; no `rec` local and `sizes[i]` indexing are lower).
+ *            exportItemBoxPage: retail multiplies `page * 50` and then the stride (two `mulli`); indexing
+ *            `page * 50 + i` inside the loop is 43 B lower. `userdata_block()` at each use in either export reloads the
+ *            block after every call.
  * RESIDUALS. mwcc-debugger dump, `exportItemBoxPage`: regsim 2/2 callee-saved, 14/16 volatile, best plan cost 5;
  *            first divergence insn 8: retail `lwz r6, lobby_world_block@sda21` vs ours `lwz r5,
  *            lobby_world_block@sda21`; size differs from retail

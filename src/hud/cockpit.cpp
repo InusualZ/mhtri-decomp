@@ -58,6 +58,8 @@
  *            inversion (-20 B); only an `else if` keeps retail's second branch, and `else if (down < 1)` carries a
  *            single `bge` where `down == 0` carried a `cmpwi`/`bne` pair (`<= 1` measures the same; `!= 2`, an `s32`
  *            cast and `u8 down` are lower or equal, `>= 0` folds away).  Retail has no test there at all.
+ *            A `switch` on `down` (-8.4 B with `case 0`, -24 B with `default`) and a scoped `optimization_level`
+ *            1, 2 or 4 with a plain `else` all collapse or lower it.
  * RESIDUALS. mwcc-debugger dump, `ainpc_page_select_button_ck`: regsim 4/4 callee-saved, 13/13 volatile (EXACT,
  *            colouring is not the cause); first divergence insn 48: retail `<DIFF_INSERT>` vs ours `cmpwi r31, 0x0`;
  *            size differs from retail

@@ -100,6 +100,10 @@
  *     step 0. Retail branches directly to that entry, bypassing the remaining guard compares.
  *     `countOccupiedServerSlots` returns 0 through 4. Keeping the count in a u8 removes the
  *     recast for `player_count_set`; the comparison still uses the unsigned instruction form.
+ *     Retail extends the count in place (`extsb r3`, `cmpwi`, `bgt`) and passes it unmasked: an `s8 count`
+ *     tested `<= 0` with `player_count_set(s8)` in `ef/fn_800CDB2C.h` (and its `ef/system_core.cpp` owner) gives
+ *     98.07 -> 98.25 %; `Pl/pl_motion.cpp` already casts the callee to `(s8)`.  With the owner's `u8` the s8 form
+ *     adds a `clrlwi` (-2 B), so the change waits for the owner header.
  *   - `arena_result_next` (1220 of 1232 B, 98.98 %, up from 97.85 % with the same object comparison):
  *     `optimization_level 4` hoists the item loop's CTR count and saves r23 as in retail. The slot setup
  *     and unrolled ready-mask loop now match. At the ready-mask tail, retail derives a fresh slot

@@ -175,7 +175,7 @@ struct Q_ItemWork {
             /* +0x02F8 */ s32 points_0x2F8;  /* the main quest's hunter points */
             /* +0x02FC */ u8 pad_0x02FC[0x4];
             /* +0x0300 */ s32 sub_points_0x300[2];  /* the two sub-quests' hunter points */
-            /* +0x0308 */ u8 result_kind_0x308;
+            /* +0x0308 */ s8 result_kind_0x308;
             /* +0x0309 */ u8 pad_0x0309[0x3];
             /* +0x030C */ u8 field_0x30C;
             /* +0x030D */ u8 pad_0x030D[0x14];

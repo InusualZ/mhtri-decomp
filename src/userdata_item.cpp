@@ -33,7 +33,8 @@
  *   hit branch (binding `rec` before the test leaves the `user + i * 12` temporary in r3, idea 472).
  * RESIDUALS. `userdata_pl_look_set`'s second slot loop steps `i++, slots++` in the `for` header (retail increments the index first).
  *   face_spr_draw / face_spr_add: retail leaves each search loop straight into the draw/queue code (a goto-shaped
- *   exit rule 8 forbids); the loop-then-test form keeps the counter live (+32 B / +12 B). In face_spr_add a static
+ *   exit rule 8 forbids); the loop-then-test form keeps the counter live (+32 B / +12 B).  In face_spr_draw an inline any-run
+ *   predicate scores 46.6 B lower and the draw code inside the search loop 80.6 B lower (the loop is then not unrolled). In face_spr_add a static
  *   inline run search returning from both loops scores lower (86.10, +40 B).
  *   Flip blockers: the 11 registry callees resolve only once their names land in the map; retail force-actives
  *   userdata_item_room_get, userdata_equip_box_free_index and userdata_equip_box_rec_get (.comment), ours does not.

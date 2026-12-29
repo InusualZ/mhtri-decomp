@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (466)
+## Ideas that work (467)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -475,6 +475,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 487 | [A global's address built as lis rScratch; addi rDest,rScratch where ours coalesces both into rDest means the peephole was off](487-globals-address-built-as.md) | works | pragma, allocator | Two ARG rows on one address pair - retail `lis r3,g@ha; addi r31,r3,g@l`, ours `lis r31,g@ha; addi r31,r31,g@l` - and regsim shows one node where retail has two; no declaration order or pointer local moves it. |
 | 488 | [A parameter reassigned as a loop's second induction value colours below the counter: walk it with its own local declared first](488-parameter-reassigned-as-a.md) | works | source-shape, allocator | A loop that steps a counter and a second value together has the two in r30/r31 where retail has them in r31/r30, the second value being a parameter the loop reassigns (`for (i = 0, index = f(index); ...; i++,... |
 | 489 | [A case whose failure path jumps into the next case's body: do { } while (0) that returns on success and breaks into the following label](489-case-whose-failure-path.md) | works | source-shape | Retail's case N branches straight to the first instruction of case N+1's body on a failure test (`beq <next case>`), while its normal path ends in `b <epilogue>`; a re-dispatch (`state = 6; continue;` in a `for (;;)`)... |
+| 490 | [An element address passed to two calls in a loop is a block-local pointer: the CSE temporary colours after the named locals](490-element-address-passed-to.md) | works | source-shape, allocator | A loop passes `&buf[i].field` to two calls and the saved registers of the named locals around it are permuted (the element address, the index and a work pointer each one register off retail). |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
