@@ -16,8 +16,11 @@
  * temporary copy-constructed into each member) and its `.ctors` word.
  *
  * RESIDUAL.
- *   * `quest_item_pair_copy_block`/`_row`: callee-saved colouring (target `rec`=r29, `flagged`=r30, `kind`=r31; ours
- *     `kind`=r29, `rec`=r30, `flagged`=r31), plus `quest_item_slot_find`'s mask/load scheduling.
+ *   * `quest_item_slot_find`'s mask/load scheduling (below).
+ *   * `quest_item_pair_copy_block`/`_row` are 100 % with the loop counter declared first at function scope (`s32 i;`
+ *     ahead of the other locals; a `for (s32 i ...)` counter is numbered last and took the top saved register), and
+ *     `_row` copies through its own `out` pointer (`out = dst + ...`, declared after `i`, like `_cell`) instead of
+ *     stepping `dst` (98.71 -> 100, 99.45 -> 100).
  *   * `quest_item_slot_add` is 100 % since `quest_item_slot_find` returns `s32` (raw r3 is `result`, retail extends only for the test:
  *     `(s16)result == 0`); with an `s16` return the result itself was extended (`extsh r3,r3`, 99.91).
  *
@@ -27,18 +30,12 @@
  * RESIDUALS. quest_item_slot_find: regsim has no retail target; in dump 14 the id mask (r36) is coloured after the
  *            five loads, retail colours it first (mask in r0, loads in r4). `id == slots[n].id` is the 99.09
  *            spelling; `peephole on` drops the mask (128 B, 94.70).
- * RESIDUALS. mwcc-debugger dump, `quest_item_pair_copy_block`: regsim 5/5 callee-saved, 11/11 volatile, best plan
- *            cost 7; first divergence insn 8: retail `mr r31, r5` vs ours `mr r29, r5`
- * RESIDUALS. mwcc-debugger dump, `quest_item_pair_copy_row`: regsim 4/5 callee-saved, 19/19 volatile, best plan
- *            cost 0; first divergence insn 55: retail `add r31, r30, r0` vs ours `add r30, r30, r0`; post-increment arguments
- *            (`item_pair_copy(dst++, rec++)`) reproduce the call setup; the loop counter and `dst` take r31/r30 where retail
- *            has r30/r31 (a function-scope counter and `rec` moves measured)
  * SHAPES. `quest_item_pair_copy_block` passes post-incremented pointers (`item_pair_copy(dst++, rec++)`) and picks the
  *   count with `n = flagged == 0 ? 0x18 : 0x10` (the `if` spelling puts `li r31,0x10` before the `cmpwi`).
- * SHAPES. `quest_item_pair_copy_row` passes post-incremented pointers (`item_pair_copy(dst++, rec++)`).
+ * SHAPES. `quest_item_pair_copy_row` passes post-incremented pointers (`item_pair_copy(out++, rec++)`).
  * SHAPES. quest_item_slot_add: `i` is an `s16` (counts 0..4 over the five slots; an `s32` is 420 B against the target's 432 B).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: quest_item_pair_copy_block:
- *   hoisted `n`, `flagged`, `rec`.
+ *   hoisted `i`, `n`, `flagged`, `rec`.
  */
 
 #include "quest/quest_item_slot.h"
@@ -155,6 +152,7 @@ s32 quest_record_b_count_get_wide(s32 kind) {
 /* Zeroes the first slot, then copies the item record's leading slice into it: 0x10 slots while the
  * caller's `kind` is 2 or the slot's own progress flag is set, 0x18 otherwise. */
 void quest_item_pair_copy_block(Q_ItemPair* dst, u16 id, u8 kind) {
+    s32 i;
     s32 n;
     s32 flagged;
     Q_ItemPair* rec;
@@ -176,7 +174,7 @@ void quest_item_pair_copy_block(Q_ItemPair* dst, u16 id, u8 kind) {
         }
         if (rec != 0) {
             n = flagged == 0 ? 0x18 : 0x10;
-            for (s32 i = 0; i < n; i++) {
+            for (i = 0; i < n; i++) {
                 item_pair_copy(dst++, rec++);
             }
         }
@@ -185,6 +183,10 @@ void quest_item_pair_copy_block(Q_ItemPair* dst, u16 id, u8 kind) {
 
 /* Copies one 8-slot row of an item record into the caller's buffer, when the row's `kind` admits it. */
 void quest_item_pair_copy_row(Q_ItemPair* dst, u16 id, s8 row, u8 kind) {
+    s32 i;
+    Q_ItemPair* out;
+    Q_ItemPair* rec;
+
     if (row < 1) {
         return;
     }
@@ -201,7 +203,6 @@ void quest_item_pair_copy_row(Q_ItemPair* dst, u16 id, s8 row, u8 kind) {
     if (kind != 2 && id >= 0x64) {
         return;
     }
-    Q_ItemPair* rec;
     if (id >= 0x64) {
         rec = q_item_pair_tbl_high[id - 0x64];
     } else {
@@ -211,9 +212,9 @@ void quest_item_pair_copy_row(Q_ItemPair* dst, u16 id, s8 row, u8 kind) {
         return;
     }
     rec += (row - 1) * 8 + 0x10;
-    dst += (row - 1) * 8 + 0x10;
-    for (s32 i = 0; i < 8; i++) {
-        item_pair_copy(dst++, rec++);
+    out = dst + ((row - 1) * 8 + 0x10);
+    for (i = 0; i < 8; i++) {
+        item_pair_copy(out++, rec++);
     }
 }
 

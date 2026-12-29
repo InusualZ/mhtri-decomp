@@ -32,6 +32,9 @@ plus turning `T v = e;` inside the block into `v = e;`.
 `NHTTPi_Startup` 95.8 -> 97.9, `snd_player_banks_load` 97.08 -> 98.11, `lb_kakou_weapon_flags_get` 97.29 -> 97.81,
 `lb_talk_reward_give` 99.95 -> 100 (three same-named block `name`s merged into one function-scope `name`, declared
 first; the subscript `&rewards[index]` had to land first to make the plan reachable).
+`quest/quest_item_slot` (Wii/1.3): a `for (s32 i ...)` counter hoisted to the first function-scope declaration gives
+`quest_item_pair_copy_block` 98.71 -> 100; `quest_item_pair_copy_row` also copies through its own `out = dst + ...`
+pointer declared after `i` (99.45 -> 100).
 
 **Example.**
 

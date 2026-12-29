@@ -68,9 +68,11 @@
  *   * `#pragma peephole off` is scoped, and scoped per statement range. The peephole is what removes
  *     several retail shapes: the dead sign-extend of `change_widemode_req`'s byte parameter, that function's
  *     `srwi`+`clrlwi` fusion into one `rlwinm`, `clrlwi r0,r0,31; cmpwi r0,0` -> the record form `clrlwi.` in
- *     `fn_8003FE30`, the `clrlwi r0,r3,24` retail keeps in front of `stb` in `fn_8003F730`, and `main`'s
- *     redundant `clrlwi`s in front of the two `sth r0,0x3e(r4)` (with the whole-unit `-opt nopeephole` those
- *     two appear and `main` drops to 94.49 %). It also fuses the *second* `lis r0,0x4330` of the two
+ *     `fn_8003FE30`, the `clrlwi r0,r3,24` retail keeps in front of `stb` in `fn_8003F730`, and the redundant
+ *     `clrlwi r0,r0,16` an explicit `(s32)` float conversion leaves in front of a halfword store (`main` runs
+ *     with the peephole off and writes those two conversions implicitly). In `main` it is the state at the
+ *     function's closing brace that decides the loop's `&system_w` pair: an off/reset pair inside the body
+ *     leaves it coalesced. It also fuses the *second* `lis r0,0x4330` of the two
  *     int->float conversion temps in `fn_8003FEBC`/`frame_copy_display` away, so those two run with it off - each is
  *     then the target's own 220 B/428 B (98.00 -> 99.82 %, 99.02 -> 99.95 %).
  *   * a pragma region is **not local**: moving that `reset` down from before `fn_8003FEBC` to before
@@ -132,9 +134,11 @@
  *     `lbl_80795AD0`), so the section and the five relocations cannot pair yet. The labels are declared,
  *     never defined; defining the twelve constants in retail order is the next step here, but it is a data
  *     claim and has not been measured (playbook 23).
- *   * `main` 99.91 % - 704 B, one `lis` left: retail `lis r3, system_w@ha; addi r31, r3, system_w@l`, ours
- *     `lis r31, system_w@ha; addi r31, r31, system_w@l` - the same scratch-vs-coalesced tie-break as
- *     `fn_8003FC64`.
+ *   * `main` 100 % (was 99.94 %): a scoped `#pragma peephole off` over the function. With the peephole on, the
+ *     loop's `&system_w` comes out as `lis r31; addi r31,r31` where retail forms the high half in scratch r3
+ *     (`lis r3; addi r31,r3`). With it off, the two visible-width stores are written as the implicit
+ *     conversion `sw->visible_width = fb;` (an explicit `(s32)fb` leaves a `clrlwi r0,r0,16` in front of each
+ *     `sth` once the peephole no longer removes it).
  *   * `fn_8003F58C` 100 %: a scoped `#pragma peephole off` (retail loads the alarm start `r5` before `r6` and builds the
  *     handler address in `r4`) with an `s32` parameter (a `u8` one then adds a `clrlwi` retail does not have).
  *   * `fn_8003F730` 100 % (was 99.66 %): retail's `arg != 0` arm jumps past the `OSReport` and the
@@ -144,12 +148,9 @@
  *     `fn_8003F9E4` keeps the direct spelling (the `Rmode` one measures 97.86 there). The `VIGetScanMode` and
  *     `WPADGetStatus` calls carry their real names (the map names 0x804E8D40 and 0x804ED620; the headers cannot be
  *     included here, they redefine `GXRenderModeObj`/`OSAlarm`).
- *   * `fn_8003FC64` 99.58 % - one `lis r4` vs `lis r3` scratch-register choice on the warning-counter base -
- *     the same tie-break the pragma-region move flipped in `screen_aspect_get`/`fn_80040360`, but an off/reset
- *     pair placed at this function does not reach it (97.50 % with the pragma over its own body).
- * RESIDUALS (GPR colouring, mwcc-debugger pass 1; the named locals already colour as retail). `fn_8003FC64`: the
- *   `warning_counts` address pair takes r4 where retail has r3; `main`: the `system_w` high half takes r31 where
- *   retail has r3.  Both are compiler temporaries with no source declaration.
+ *   * `fn_8003FC64` 100 % (was 99.58 %): the same scoped `#pragma peephole off` gives retail's scratch `lis r3` for
+ *     the `warning_counts` base, and the first parameter is `s32` (a `u8` adds a `clrlwi r4,r0,24` before the
+ *     variadic `OSReport` that retail does not have; the same finding as `fn_8003F58C`).
  */
 
 #include "types.h"
@@ -361,6 +362,8 @@ extern "C" void fn_8003F20C(void)
     shutdown_request = 1;
 }
 
+#pragma push
+#pragma peephole off
 int main(void)
 {
     fn_8003F4D8();
@@ -383,7 +386,7 @@ int main(void)
         sw->width_f = fb;
         sw->height_f = lbl_80795AA4;
         sw->aspect = lbl_80795AA8;
-        sw->visible_width = (s32)fb;
+        sw->visible_width = fb;
         sw->visible_height = Rmode->efbHeight;
         sw->wide_mode = 1;
     } else {
@@ -392,7 +395,7 @@ int main(void)
         sw->height_f = lbl_80795AA4;
         sw->aspect = lbl_80795AB0;
         sw->wide_mode = 0;
-        sw->visible_width = (s32)fb;
+        sw->visible_width = fb;
         sw->visible_height = Rmode->efbHeight;
     }
     sw->frame_divisor = lbl_8079479C;
@@ -464,6 +467,7 @@ int main(void)
         }
     }
 }
+#pragma pop
 
 /* ---- 0x8003F4D8-0x8003F564: GQR/VI counters and the periodic wide-mode request ---- */
 
@@ -709,7 +713,7 @@ extern "C" void fn_8003F9E4(u32 arg)
         sw->width_f = fb;
         sw->height_f = lbl_80795AA4;
         sw->aspect = lbl_80795AA8;
-        sw->visible_width = (s32)fb;
+        sw->visible_width = fb;
         sw->visible_height = Rmode->efbHeight;
         sw->wide_mode = 1;
     } else {
@@ -718,7 +722,7 @@ extern "C" void fn_8003F9E4(u32 arg)
         sw->height_f = lbl_80795AA4;
         sw->aspect = lbl_80795AB0;
         sw->wide_mode = 0;
-        sw->visible_width = (s32)fb;
+        sw->visible_width = fb;
         sw->visible_height = Rmode->efbHeight;
     }
     sw->margin_x = lbl_80795AB8;
@@ -791,11 +795,14 @@ u8 get_tv_mode(void)
 }
 
 /* Logs a warning and counts it per warning id. */
-extern "C" void fn_8003FC64(u8 arg, u32 id, u32 value)
+#pragma push
+#pragma peephole off
+extern "C" void fn_8003FC64(s32 arg, u32 id, u32 value)
 {
     OSReport(lbl_8057C860, arg, id, value);
     warning_counts[id]++;
 }
+#pragma pop
 
 /* Enables GX colour output. */
 void hbm_InitGX(void)

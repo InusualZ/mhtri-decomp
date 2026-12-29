@@ -18,15 +18,21 @@
  * FLAGS. light_em_slot_find_free takes a scoped `#pragma optimization_level 4`.
  * RESIDUALS. LightFlare(): `MHchar`'s implicit constructor constructs its +0x04 VEC3 before the explicit
  *   `__ct__6MHcharFv` (retail calls only that, which is MHchar's own constructor; request vec3-world#3).
- * SHAPES. light_point_nearest_get indexes `dist[i]`, `index[i]` and `behind[i]` (explicit `dp++`/`ip++`/`bp++` walkers took the
- *   saved registers retail gives the strength-reduced ones, 98.3 -> 99.15); its remaining difference is the loop counter's
- *   register (retail r21, the lowest; ours r31).  Stepping `p` in the header (`i++, p++`) gives retail's increment order
+ * SHAPES. light_point_nearest_get indexes `dist[slot]`, `index[slot]` and `behind[slot]` (explicit `dp++`/`ip++`/`bp++` walkers took the
+ *   saved registers retail gives the strength-reduced ones, 98.3 -> 99.15) and scans with its own `slot` counter, declared
+ *   last (99.15 -> 99.21); its remaining difference is that counter's register (retail r21, the lowest; ours r31: the
+ *   counter is a frontend temporary coloured first whatever its declaration; reusing `k` gives the same, `while`/`do` loops, `j`
+ *   and a counter declared first measure equal or lower).  Stepping `p` in the header (`i++, p++`) gives retail's increment order
  *   (the counter before `p`) but every saved register then sits one below retail's (98.93; no declaration order helps).
- *   light_update, light_set_default_select: retail's `(u8)i` index and the loaded slot byte take r4 where
- *   ours take r0 (regsim's plan leaves r39/r41/r42 on r0; named locals for them measure equal). light_init: the light-setting and object registers swap r26/r27 (`setting` declared
- *   first, between and after `objs` measured equal or r29). light_flare_update: the camera temporary's stack slot.
- * SHAPES. `light_set_default_select` steps the ambient-slot loop as `i++, index++` in the `for` header (retail bumps the two
- *   together); `index` and `i` still take r30/r31 where retail has r31/r30.
+ *   light_update: retail's `(u8)i` index and the loaded slot byte take r4 where
+ *   ours take r0 (regsim's plan leaves r39/r41/r42 on r0; named locals for them measure equal).
+ *   light_flare_update: the camera temporary's stack slot.
+ * SHAPES. `light_set_default_select` walks the light objects of cases 3-6 with its own `slot` local, declared before `i`,
+ *   and steps it first (`slot++, i++`): reusing the `index` parameter left the parameter's node below `i`, so the
+ *   two took r30/r31 where retail has r31/r30 (99.62 -> 100).
+ * SHAPES. `light_init` clears the light objects through an `obj` walker declared first, with `i` declared second, and
+ *   steps it first (`obj++, i++`): the indexed `objs[i]` made the walker a compiler temporary coloured below `w`, and
+ *   `setting`/`objs` swapped r26/r27 (99.58 -> 100).
  * SHAPES. `light_em_slot_alloc` sets `i = 0` ahead of `base = slot * 3` (retail schedules the counter first).
  *   `light_set_get`/`light_setting_get_light_set` keep the out-pointer form (a by-value LightSet measured
  *   worse); a pointer to the light set held across the loop (`pset`) is retail's register shape; the returned
@@ -297,11 +303,12 @@ extern "C" void light_id_reset(void)
  * directional light. */
 void light_init(void)
 {
+    g3d::LightObj* obj;
     LightPointWork* w;
+    u32 i;
     g3d::LightObj* objs;
     g3d::LightSetting* setting;
     u32 num;
-    u32 i;
 
     w = &light_point_work;
     ut::Color color;
@@ -314,8 +321,8 @@ void light_init(void)
     w->state_sub = 0;
     w->state = 0;
     num = light_setting_get_num_light_obj(setting);
-    for (i = 0; i < num; i++) {
-        objs[i].Clear();
+    for (i = 0, obj = objs; i < num; obj++, i++) {
+        obj->Clear();
     }
     set_amblight(0, amb);
     for (i = 0; i < 32; i++) {
@@ -642,6 +649,7 @@ extern "C" LightPoint* light_point_nearest_get(LightPointWork* w, math::VEC3* po
     s32 i;
     s32 k;
     f32 dist[10];
+    s32 slot;
 
     if (rank + 1 > w->point_num) {
         return NULL;
@@ -652,17 +660,17 @@ extern "C" LightPoint* light_point_nearest_get(LightPointWork* w, math::VEC3* po
         behind[i] = 0;
     }
     p = w->point;
-    for (i = 0; i < 10; i++) {
+    for (slot = 0; slot < 10; slot++) {
         if (p->active != 0) {
             f32 d = vec3_dist_sq(pos, &p->pos);
-            dist[i] = d;
-            index[i] = i;
+            dist[slot] = d;
+            index[slot] = slot;
             if (mode == 1) {
                 s32 rot = get_camera_rot_y();
                 u16 ang = rot - (u16)calcVecAng2(pos, &p->pos);
                 if (ang > light_flare_angle && ang < (u16)-light_flare_angle &&
                     d > light_flare_dist * light_flare_dist) {
-                    behind[i] = 1;
+                    behind[slot] = 1;
                 }
             }
         }
@@ -788,6 +796,7 @@ extern "C" void light_set_get(g3d::LightSet* out, s32 index)
 extern "C" void light_set_default_select(s32 index)
 {
     g3d::LightSet set;
+    s32 slot;
     s32 i;
 
     light_setting_get_light_set(&set, root_light_setting_get((LightSceneRoot*)pRoot), index);
@@ -841,8 +850,8 @@ extern "C" void light_set_default_select(s32 index)
             set.SelectLightObj(2, 2);
             break;
         }
-        for (i = 0, index = (index - 3) * 4 + 5; i < 4; i++, index++) {
-            set.SelectLightObj(i, index);
+        for (i = 0, slot = (index - 3) * 4 + 5; i < 4; slot++, i++) {
+            set.SelectLightObj(i, slot);
         }
         break;
     case 7:
