@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* Draws the equipment page of the scroll list (`mode` 1 with the cursor). */
-void lb_equip_page_draw(struct LbScrollWork* scroll, u8 mode);
+void lb_equip_page_draw(struct LbScrollWork* scroll, bool active);
 
 #ifdef __cplusplus
 }
