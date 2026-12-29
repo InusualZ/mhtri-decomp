@@ -793,7 +793,7 @@ struct _ENEMY_WORK {
             /* +0x33B */ u8 kcolor_b_0x33B;
             /* +0x33C */ u8 unused_0x33Ckc[0x354 - 0x33C];
         } em020_kcolor_0x328;
-        /* the em023 program's state bytes (`lobby/fn_802FA9A0.cpp`): the rise flag event 5 latches, the route leg
+        /* the em023 program's state bytes (`enemy/em023_prog.cpp`): the rise flag event 5 latches, the route leg
          * the action-12 walk is on, the enemy-data slot state, the sync and arrival flags, the two look headings
          * and the action-11 timer.  size: 0x0C */
         struct {

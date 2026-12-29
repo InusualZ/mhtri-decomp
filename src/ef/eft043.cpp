@@ -1,6 +1,6 @@
 /*
  * ef/eft043.cpp - the eft043 `_EFT` effect family (`_EFT::field_0x03 = 0x2B`): the player's hand glow on joint 7,
- *   spawned by the crouch acts of `Pl/fn_802840DC.cpp`; the pool (+0x38 `Eft043Work`) holds up to two effects, a
+ *   spawned by the crouch acts of `Pl/pl_act_class456.cpp`; the pool (+0x38 `Eft043Work`) holds up to two effects, a
  *   colour and a scale, and `__sinit` builds the two joint offsets.
  * RANGE. .text 0x8031D294-0x8031DAA8 (8 functions); extab 0x80016004-0x80016034, extabindex 0x80034E6C-0x80034EB4,
  *   .ctors 0x8056F398-0x8056F39C, .data 0x805DCED8-0x805DCF38, .bss 0x806BE108-0x806BE120,

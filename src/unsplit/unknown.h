@@ -74,7 +74,7 @@ s16 cockpit_ticket_acquire(struct _PLW* self, void* work);   /* the ticket, or -
  * `Runtime.PPCEABI.H/Gecko_ExceptionPPC.cp` below 0x80463EE0, `AX/AXFXReverbHi.c` above it), so
  * the module is undecided and the declaration belongs in this band, not in a guessed one.  The
  * 0x802FA9A0 / 0x802FAB98 / 0x802FAFB4 / 0x802FAFC4 group left this block when main landed
- * `lobby/fn_802FA9A0.cpp` (0x802FA9A0..0x8030121C, which owns all four) - they are declared in
+ * `lobby/fn_802FA9A0.cpp` (now 0x802FA9A0..0x802FBA94, which owns all four) - they are declared in
  * `lobby/fn_802FA9A0.h` now (rule 2). */
 /* 0x80463EE0 - a float-returning two-argument function: `ef/fn_80114E34.cpp` carries the
  * signature its own call sites set (`f32 sinf(s16, f32)`), which is the one declared

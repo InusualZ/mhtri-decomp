@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `Pl/pl_act.cpp`'s `pl_motion_stick_move`, which `Pl/fn_802840DC.cpp` calls. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `Pl/pl_act.cpp`'s `pl_motion_stick_move`, which `Pl/pl_act_class456.cpp` calls. */
 #ifndef MHTRI_PL_PL_MOTION_STICK_MOVE_H
 #define MHTRI_PL_PL_MOTION_STICK_MOVE_H
 

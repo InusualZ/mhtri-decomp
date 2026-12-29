@@ -1,11 +1,14 @@
 /*
  * Pl/pl_motion.cpp - the player actor's motion layer and the scene driver: the act-style `_PLW` class-7 state
- *   handlers and their dispatcher (0x80288CEC-0x8028B524), the three game-mode tasks with their per-mode scene steps
+ *   handlers, the class-7 attack set and row apply (0x80288B98) and their dispatcher (0x80288CEC-0x8028B524), the three game-mode tasks with their per-mode scene steps
  *   (quest, field and versus; 0x8028B524-0x8028EF30) and the root-work accessors (0x8028EF30 on).
- * RANGE. .text 0x80288CEC-0x8028F44C (74 functions); .ctors 0x8056F36C, .data 0x805CBFC0-0x805CDC44, .bss
- *   0x806AB830-0x806AB848, .sdata 0x807921B0-0x80792270, .sbss 0x80794B38-0x80794B58, .sdata2 0x8079A270-0x8079A310,
+ * RANGE. .text 0x80288B98-0x8028F44C (76 functions); .ctors 0x8056F36C, .data 0x805CBBE0-0x805CDC44, .bss
+ *   0x806AB830-0x806AB848, .sdata 0x807921A8-0x80792270, .sbss 0x80794B38-0x80794B58, .sdata2 0x8079A270-0x8079A310,
  *   extab, extabindex.  Left seam: the unit's `.sdata2` run starts with `pl_act_class7_frame_update`'s first constant
- *   (0.0f) where the preceding unit's run ends.  `Pl/pl_hit_sphere.cpp` follows it.
+ *   (0.0f) where the preceding unit's run ends.  `Pl/pl_hit_sphere.cpp` follows it.  The head
+ *   `pl_act_attack_set`/`pl_act_motion_row_apply` pair came from the former `Pl/fn_802840DC.cpp` band: its unwind
+ *   entries (extabindex 0x8003066C) and `.data` (the class-7 hit ids and table at 0x805CBBE0, `.sdata` 0x807921A8)
+ *   continue into this unit's runs with no break, and `Pl/pl_act_class456.cpp` ends with its dispatcher.
  * NAMES. The file name is a GUESS from the motion entry points (`pl_motion_set` loads the motion banks); `pl_motion_set`
  *   and `get_gm_daynight` are the map's names.  The root work `get_move_work_adrs(0)` hands back is `_PL_ROOT`
  *   (`Pl/fn_80288CEC.h`), the record `enemy/em_common.cpp` defines again as `_PLAYER_ROOT` and the quest units declare
@@ -54,7 +57,6 @@
 #include "ef/eft004.h" /* eft004_set_pl2 (rule 2) */
 #include "Pl/fn_80288CEC.h" /* `PlBox` and `_PL_ROOT`, shared with `Pl/pl_hit_sphere.cpp` and `Pl/pl_coll.cpp` (rule 1) */
 #include "Pl/fn_80262940.h" /* player_init_data_load (the owner's header, rule 2) */
-#include "Pl/fn_802840DC.h" /* PlMotionRow, pl_act_attack_set, pl_act_motion_row_apply (rule 2) */
 #include "ef/eft029_fx.h" /* eft029_set_scale (rule 2) */
 #include "ef/fn_800CDB2C.h"
 #include "enemy/em_pop.h" /* quest_flag_8_ck, quest_flag_80_ck (the owner's header, rule 2) */
@@ -218,6 +220,9 @@ void (*staff_pc)(void);
 u32 (*staff_pc2)(void);
 char* net_error_msg;
 
+/* The class-7 attack entry's id list (the first `.sdata` row; the `.data` blocks it names stay `extern`). */
+u32* pl_class7_hit_ids[2] = {pl_class7_hit_params, NULL};
+
 /* The enemy kinds stage 0's quest scene releases: `{flag, kind}` pairs ended by a 0 flag. */
 u8 quest_stage_release_00[8] = {1, 1, 1, 2, 0, 0, 0, 0};
 /* The stages, in their `.sdata` order (`quest_stage_table` indexes them). */
@@ -318,6 +323,64 @@ extern u32 pl_act_class7_handler_24_steps[];
 /* Every bare `fn_XXXXXXXX` is the map's own (unmangled) name, so the definitions carry C linkage;
  * `get_gm_daynight` is mangled in the map and stays at C++ scope below. */
 extern "C" {
+
+/* Builds the actor's own attack entry from a signed attack value and the row's flag pair, the kind
+ * selecting which pair (`pl_weapon2_attack_set`'s shape with the row's own flag set). */
+void pl_act_attack_set(_PLW* self, s16 value, u8 kind)
+{
+    u16 index;
+    u16 flags;
+
+    if (value < 0) {
+        index = (u16)-value;
+        flags = 16;
+    } else {
+        index = (u16)value;
+        flags = 0;
+    }
+    switch (kind) {
+    case 0:
+        pl_hit_attack_build(self, &self->hit_0x484, pl_class7_hit_table, index, (s32*)pl_class7_hit_ids, (u16)(flags | 7));
+        break;
+    case 1:
+        pl_hit_attack_build(self, &self->hit_0x484, pl_class7_hit_table, index, (s32*)pl_class7_hit_ids, (u16)(flags | 4));
+        break;
+    case 2:
+        pl_hit_attack_build(self, &self->hit_0x484, pl_class7_hit_table, index, (s32*)pl_class7_hit_ids, (u16)(flags | 263));
+        break;
+    }
+}
+
+
+/* Applies one motion row: its plain motion, or (`mode` 1, or a row without one) its step motion with `step_table`
+ * and its attack entry; `mode` 0 on the step half also advances the act step byte. */
+void pl_act_motion_row_apply(_PLW* self, u8 mode, const PlMotionRow* row, u32 step_table)
+{
+    u32 motion;
+    s32 a;
+    s32 b;
+    s32 attack;
+
+    if (mode == 1 || row->motion == 0xFFFF) {
+        motion = row->step_motion;
+        a = row->step_motion_a;
+        b = row->step_motion_b;
+        attack = row->attack;
+        Pl_act_set_step_table(self, step_table, 0);
+        if (mode == 0) {
+            self->act_step_0x05++;
+        }
+    } else {
+        motion = row->motion;
+        a = row->motion_a;
+        b = row->motion_b;
+        attack = 0;
+    }
+    Pl_chr_set_attr_default(self, motion, a, b);
+    if (attack != 0) {
+        pl_act_attack_set(self, attack, 0);
+    }
+}
 
 /* 0x80288CEC - the player's primary-act update: `act_no` selects the primary-act flag through a jump table,
  * `pl_hit_result_best_get` latches `+0x565` and `Pl_frame_check` arms `+0x566` and hands the player to `camera_pl_quake_req` once. */

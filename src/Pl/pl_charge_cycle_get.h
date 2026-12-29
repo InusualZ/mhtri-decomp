@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `Pl/fn_802840DC.cpp`'s `pl_charge_cycle_get`.  C linkage (the map row is a plain
+/* Leaf header (docs/plan.md 6.5 rule 2): `Pl/pl_act_class2.cpp`'s `pl_charge_cycle_get`.  C linkage (the map row is a plain
  * name). */
 #ifndef MHTRI_PL_PL_CHARGE_CYCLE_GET_H
 #define MHTRI_PL_PL_CHARGE_CYCLE_GET_H

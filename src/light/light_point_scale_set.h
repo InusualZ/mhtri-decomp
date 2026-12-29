@@ -1,5 +1,5 @@
 /* light/light_point_scale_set.h - leaf header (docs/plan.md 6.5 rule 2): `light/light.cpp`'s `light_point_scale_set`
- *   (0x802BFAE8), for `lobby/fn_802FA9A0.cpp`.  C linkage.  GUESS name (registry). */
+ *   (0x802BFAE8), for `ef/eft038.cpp`.  C linkage.  GUESS name (registry). */
 #ifndef MHTRI_LIGHT_LIGHT_POINT_SCALE_SET_H
 #define MHTRI_LIGHT_LIGHT_POINT_SCALE_SET_H
 

@@ -1663,7 +1663,7 @@ void lb_box_screen_draw(void)
 #include "ef/system_lobby_flag_get.h"
 #include "Pl/equip_variant_get.h"
 #include "Pl/pl_charge_cycle_get.h"
-#include "Pl/fn_802840DC.h"                   /* pl_charge_stage2_get */
+#include "Pl/pl_act_class2.h"                  /* pl_charge_stage2_get */
 #include "Pl/pl_yure.h"                      /* YureRec, YurePlayerWork, yure_angles_calc */
 #include "enemy/joint_mtx_store.h"
 #include "g3d/g3d_calcview.h"                /* mtx34_concat */

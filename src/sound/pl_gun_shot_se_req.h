@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `sound/se_req.cpp`'s `pl_gun_shot_se_req`, which `Pl/fn_802840DC.cpp` calls. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `sound/se_req.cpp`'s `pl_gun_shot_se_req`, which `Pl/pl_act_class456.cpp` calls. */
 #ifndef MHTRI_SOUND_PL_GUN_SHOT_SE_REQ_H
 #define MHTRI_SOUND_PL_GUN_SHOT_SE_REQ_H
 

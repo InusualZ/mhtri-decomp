@@ -273,7 +273,6 @@ extern const u16 lb_color_pane_free_frame[12];
 extern const u16 lb_color_pane_grid_mark[6];
 extern const u16 lb_color_pane_frame[20];
 extern const char lbl_805B8CE0[16];
-extern u8 stage_dcm_buffer_tbl[200];
 extern const u16 lb_dye_part_equip_index[4];
 extern const u16 lb_color_pane_head_hair[4];
 extern const u16 lb_color_pane_head_inner[4];

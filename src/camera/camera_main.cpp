@@ -2,7 +2,7 @@
  * camera/camera_main.cpp - the game camera: the per-player camera work (`CamWork`, two of them at `camera_work`),
  * its six cameras (follow, aim, shoulder, event, area, lobby), the quake slots and the g3d camera accessors.
  *
- * RANGE.  `.text` 0x802B5640..0x802BF278 (157 functions, every one written); extab 0x80013E04..0x8001420C,
+ * RANGE.  `.text` 0x802B5640..0x802BF278 (157 functions, every one written; the unit is Matching); extab 0x80013E04..0x8001420C,
  *   extabindex 0x80031B84..0x80032190, `.ctors` 0x8056F380..0x8056F384, `.data` 0x805CFBE8..0x805D39A0, `.bss`
  *   0x806BB7E0..0x806BC300, `.sdata` 0x807924B0..0x807924E8, `.sdata2` 0x8079A4D8..0x8079A600 (the block in
  *   config/RMHE08/splits.txt).  The `.sdata2` pool is emitted from the literals and is byte-identical.
@@ -28,15 +28,23 @@
  *   - `light/light.cpp` views the same 0x4F8 bytes as `LightWork` (light/light_work.h) and declares the accessor
  *     `camera_work_get` with that return type, so this unit returns `camera_work` through that view;
  *     camera_quake_update keeps the `LightWork` member types.
- *   - The unit's `.data` and `.sdata` are not emitted (the tables are declared `extern` under their map names: the
- *     camera ranges, shake, aim-eye, kill-cut key, area, lobby, script and demo-camera tables); `.bss` emits only
- *     `camera_work`.
- *   - Flip blocker (flipcheck 2026-12-29): `.data` 0xB0 of 0x3DB8 (our two jump tables land at the section head,
- *     where retail's `jumptable_805D1DCC` sits after the lobby tables at +0x21E4), `.sdata` none of 0x38, `.bss`
- *     0x9F0 of 0xB20 (`stage_dcm_buffer_tbl`, which five other units reference, is not defined).  Some 60 of the
- *     tables are still unnamed (0x805D1EC8..0x805D3928); the unit stays NonMatching until they are written.
- *   - Register allocation: camera_quake_apply keeps
- *     the row where retail keeps the row's byte offset (row types and an inline index tried).
+ *   - `.bss` ends 4 bytes short of the claim (0xB1C of 0xB20): the tail is the alignment fill before light's
+ *     `.bss`, which flipcheck accepts.
+ * DATA.  Every table is defined from the claimed range's bytes and relocations, in retail order, after the
+ *   functions that use them: a table defined above its user makes MWCC address it from a hoisted section base
+ *   (`...data.0`), which cost camera_follow_update, camera_follow_kill_cut, camera_lobby_update and
+ *   camera_quake_apply 3 to 8 points; retail addresses each one through its own symbol.  Placement: the follow,
+ *   aim, kill-cut and lobby tables (and the kill-cut shots in `.sdata`) after camera_lobby_goal_set, so the switch
+ *   table of camera_event_script_step follows them at +0x21E4; the quake tables and the demo-camera file name before
+ *   stage_dcm_path_get; the event scripts, kill-cut modes, demo-camera table, area records and sets and the lobby
+ *   views at the foot, after `camera_work`, `stage_dcm_buffer_tbl` and the empty area record in `.bss`.  The area
+ *   records are 8-aligned by the compiler (a lone 0x64-byte record is followed by 4 bytes of fill), so the runs
+ *   0x805D2F50 (three records) and 0x805D3760 (two) are each one array, the sets pointing at its later elements.
+ *   `CamAreaQuad` holds `Vec` corners so the records initialise statically.  The event scripts are word streams
+ *   (`u32`, CamScriptOp's encoding); a mode without one holds 0xFFFFFFFF (`CAMERA_EVENT_SCRIPT_NONE`).
+ *   GUESS names: `camera_event_script_modeNN` (the event mode indexing `camera_event_scripts`),
+ *   `camera_area_set_mNN`/`camera_area_recs_mNN[_aK]` (the first map index of `camera_area_sets` that selects the
+ *   set, and the area), `camera_area_set_none`, `camera_area_rec_none`, `camera_lobby_view_N`.
  * SHAPES. CamScriptOp has a signed argument byte. The channel latch loads and extends it in r4,
  *   while the mode setters copy the byte unchanged.
  * SHAPES.  camera_shoulder_update's segment end points are one `VEC3 seg[2]` (an array local takes the slots above `eye`
@@ -312,7 +320,7 @@ struct CamArea : CamView {
 /* The floor quad of an area-camera record: four corners (in order around the quad) and the height of the
  * volume over the first one. */
 struct CamAreaQuad {
-    /* +0x00 */ nw4r::math::VEC3 corner[4];
+    /* +0x00 */ Vec corner[4];
     /* +0x30 */ f32 height;
 }; /* size: 0x34 */
 
@@ -676,47 +684,47 @@ void camera_quake_update(LightWork* self, u8 index);
 #include "enemy/em_area_ck.h"
 #include "hud/cockpit.h"
 
-/* The unit's own tables (`.data`, `.sdata`, `.bss`): declared until the source emits them (RESIDUALS). */
+/* The unit's tables, defined after the functions that use them (retail addresses them as undefined symbols, never
+ * from a section base): the follow, aim, kill-cut and lobby tables after camera_lobby_goal_set, so the switch table
+ * of camera_event_script_step follows them as in retail; the quake tables and the file name before
+ * stage_dcm_path_get; the rest at the foot of the file. */
 extern CamRange camera_range_land[6];
 extern CamRange camera_range_dive[2];
 extern CamRange camera_range_water[6];
 extern CamRange camera_range_close[1];
-extern CamShake camera_shake_table[];
+extern CamShake camera_shake_table[10];
+extern CamAimEye camera_aim_eye_table[3];
 extern CamCutShot camera_cut_shot_swing;
 extern CamCutShot camera_cut_shot7_0;
 extern CamCutShot camera_cut_shot7_1;
 extern CamCutShot camera_cut_shot4_0;
 extern CamCutShot camera_cut_shot4_1;
 extern Vec camera_cut_swing_keys[2];
-extern Vec camera_cut_offset_init;
-extern f32 camera_cut7_pos_keys0[];
-extern f32 camera_cut7_target_keys0[];
-extern f32 camera_cut7_pos_keys1[];
-extern f32 camera_cut7_target_keys1[];
-extern f32 camera_cut4_pos_keys0[];
-extern f32 camera_cut4_target_keys0[];
-extern f32 camera_cut4_pos_keys1[];
-extern f32 camera_cut4_target_keys1[];
-extern CamAimEye camera_aim_eye_table[3];
+extern Vec camera_cut_offset_init[2];
+extern f32 camera_cut7_pos_keys0[236];
+extern f32 camera_cut7_target_keys0[236];
+extern f32 camera_cut7_pos_keys1[64];
+extern f32 camera_cut7_target_keys1[64];
+extern f32 camera_cut4_pos_keys0[420];
+extern f32 camera_cut4_target_keys0[420];
+extern f32 camera_cut4_pos_keys1[268];
+extern f32 camera_cut4_target_keys1[268];
 extern Vec camera_shoulder_eye;
 extern Vec camera_shoulder_look;
-extern CamAreaSet* camera_area_sets[];
 extern CamLobbyRange camera_lobby_range_default;
 extern CamLobbyRange camera_lobby_range_kind2;
 extern CamLobbyRange camera_lobby_range_kind1;
-extern f32 camera_lobby_room_distance[];
-extern Vec* camera_lobby_views[];
-extern CamScriptOp* camera_event_scripts[];
-extern u8 camera_kill_cut_mode[];
-extern CamDcmKey* stage_dcm_buffer_tbl[50];
-extern CamDcmEntry camera_dcm_table[];
-extern const s16 camera_quake_frames[];
-extern const s16 camera_quake_amplitude[];
-extern f32 camera_quake_range[];
+extern f32 camera_lobby_room_distance[9];
+extern s16 camera_quake_frames[10];
+extern s16 camera_quake_amplitude[12];
+extern f32 camera_quake_range[4];
+extern u32* camera_event_scripts[67];
+extern u8 camera_kill_cut_mode[44];
+extern CamDcmEntry camera_dcm_table[51];
+extern CamAreaSet* camera_area_sets[24];
+extern Vec* camera_lobby_views[6];
 
-/* The pooled string and the entry points whose address owns no registered unit, so no header exists
- * for them. */
-extern "C" const char stage_dcm_path_format[];
+/* The entry point whose address owns no registered unit, so no header exists for it. */
 extern "C" int sprintf(char* buffer, const char* format, ...);
 
 /* The rest of this unit's own functions, declared before their definitions. */
@@ -2232,7 +2240,7 @@ extern "C" void camera_follow_kill_cut(CamFollow* cam, _PLW* player)
         cam->cut_state = 0;
         cam->cut_yaw = 0x4000;
         cam->cut_pitch = 0xF000;
-        vec_to_mh_vec3(&cam->cut_offset, &camera_cut_offset_init);
+        vec_to_mh_vec3(&cam->cut_offset, &camera_cut_offset_init[0]);
         cam->fovy = 55.0f;
         cam->cut_step = 0;
         cam->cut_next = 0;
@@ -3382,6 +3390,595 @@ extern "C" void camera_lobby_goal_set(_LB_NPC* npc, nw4r::math::VEC3* look, nw4r
     goal->npc = npc;
 }
 
+/* The follow, aim, kill-cut and lobby tables (`.data` 0x805CFBE8.., the kill-cut shots in `.sdata`). */
+CamRange camera_range_land[6] = {
+    {{0.0f, 280.0f, 140.0f}, {0.0f, 184.0f, 0.0f}, 80.0f},
+    {{0.0f, 270.0f, 450.0f}, {0.0f, 170.0f, 0.0f}, 80.0f},
+    {{0.0f, 140.0f, 450.0f}, {0.0f, 170.0f, 0.0f}, 80.0f},
+    {{0.0f, 60.0f, 410.0f}, {0.0f, 210.0f, 0.0f}, 40.0f},
+    {{0.0f, 50.0f, 270.0f}, {0.0f, 210.0f, 0.0f}, 40.0f},
+    {{0.0f, 100.0f, 190.0f}, {0.0f, 70.0f, 0.0f}, 80.0f},
+};
+
+CamRange camera_range_dive[2] = {{{0.0f, 230.0f, 100.0f}, {0.0f, 0.0f, 0.0f}, 80.0f}, {{0.0f, 0.0f, 400.0f}, {0.0f, -100.0f, 0.0f}, 80.0f}};
+
+CamRange camera_range_water[6] = {
+    {{0.0f, 400.0f, 380.0f}, {0.0f, 85.0f, 0.0f}, 80.0f},
+    {{0.0f, 270.0f, 420.0f}, {0.0f, 70.0f, 0.0f}, 80.0f},
+    {{0.0f, 140.0f, 460.0f}, {0.0f, 70.0f, 0.0f}, 80.0f},
+    {{0.0f, 60.0f, 410.0f}, {0.0f, 110.0f, 0.0f}, 60.0f},
+    {{0.0f, 20.0f, 400.0f}, {0.0f, 140.0f, 0.0f}, 50.0f},
+    {{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, 80.0f},
+};
+
+CamRange camera_range_close[1] = {{{0.0f, 52.0f, 164.0f}, {0.0f, 70.0f, 50.0f}, 80.0f}};
+
+CamShake camera_shake_table[10] = {
+    {30, 50, {0}, 1.0f, 0.9f},
+    {60, 40, {0}, 1.0f, 0.9f},
+    {20, 30, {0}, 1.0f, 0.9f},
+    {60, 40, {0}, 0.0f, 2.0f},
+    {30, 50, {0}, -1.0f, -1.0f},
+    {20, 30, {0}, -1.0f, -1.0f},
+    {30, 20, {0}, 0.0f, 3.5f},
+    {25, 20, {0}, 0.0f, 4.0f},
+    {25, 50, {0}, 1.0f, 0.9f},
+    {20, 30, {0}, 1.0f, 1.0f},
+};
+
+CamAimEye camera_aim_eye_table[3] = {
+    {0.0f, 0.0f, 0.0f, {0.0f, 0.0f, 1000.0f}},
+    {0.0f, 100.0f, 0.0f, {0.0f, 0.0f, 1000.0f}},
+    {0.0f, 0.0f, -50.0f, {0.0f, 0.0f, 1000.0f}},
+};
+
+CamCutShot camera_cut_shot_swing = {28, 40, 55, {0}};
+
+CamCutShot camera_cut_shot7_0 = {40, 970, 35, {0}};
+
+CamCutShot camera_cut_shot7_1 = {0, 80, 35, {0}};
+
+CamCutShot camera_cut_shot4_0 = {0, 608, 50, {0}};
+
+CamCutShot camera_cut_shot4_1 = {0, 260, 50, {0}};
+
+Vec camera_cut_swing_keys[2] = {{0.0f, 0.0f, 620.0f}, {0.0f, 230.0f, 200.0f}};
+
+Vec camera_cut_offset_init[2] = {{0.0f, 0.0f, 800.0f}, {0.0f, 230.0f, 200.0f}};
+
+f32 camera_cut7_pos_keys0[236] = {
+    0.0f, -736.03f, 900.74f, -73.27f,
+    6.0f, -736.38f, 894.44f, -67.53f,
+    12.0f, -737.15f, 877.15f, -51.75f,
+    18.0f, -738.12f, 851.0f, -27.77f,
+    24.0f, -739.07f, 817.69f, 2.87f,
+    30.0f, -739.79f, 778.68f, 38.91f,
+    36.0f, -740.12f, 735.27f, 79.2f,
+    42.0f, -739.97f, 688.54f, 122.8f,
+    48.0f, -739.19f, 639.47f, 168.85f,
+    54.0f, -737.65f, 588.95f, 216.57f,
+    60.0f, -735.2f, 537.78f, 265.27f,
+    66.0f, -731.67f, 486.74f, 314.28f,
+    72.0f, -726.81f, 436.5f, 362.99f,
+    78.0f, -720.35f, 387.72f, 410.87f,
+    84.0f, -711.89f, 341.05f, 457.34f,
+    90.0f, -700.84f, 297.13f, 501.84f,
+    96.0f, -686.42f, 256.6f, 543.85f,
+    102.0f, -667.23f, 220.06f, 582.84f,
+    108.0f, -640.55f, 188.07f, 618.29f,
+    114.0f, -600.85f, 161.63f, 649.64f,
+    120.0f, -558.51f, 142.88f, 676.73f,
+    126.0f, -519.47f, 128.86f, 700.46f,
+    132.0f, -483.01f, 117.71f, 721.53f,
+    138.0f, -448.61f, 108.47f, 740.45f,
+    144.0f, -415.89f, 100.58f, 757.62f,
+    150.0f, -384.62f, 93.78f, 773.26f,
+    156.0f, -354.59f, 87.82f, 787.63f,
+    162.0f, -325.65f, 82.56f, 800.86f,
+    168.0f, -297.71f, 77.91f, 813.08f,
+    174.0f, -270.67f, 73.8f, 824.39f,
+    180.0f, -244.44f, 70.12f, 834.9f,
+    186.0f, -218.91f, 66.81f, 844.69f,
+    192.0f, -194.04f, 63.82f, 853.83f,
+    210.0f, -123.12f, 56.57f, 877.77f,
+    228.0f, -57.11f, 51.42f, 897.4f,
+    246.0f, 4.76f, 47.74f, 913.51f,
+    264.0f, 62.97f, 45.13f, 926.74f,
+    282.0f, 117.67f, 43.34f, 937.48f,
+    300.0f, 169.01f, 42.1f, 946.11f,
+    318.0f, 217.11f, 41.14f, 952.94f,
+    336.0f, 261.86f, 41.64f, 958.19f,
+    354.0f, 303.07f, 47.83f, 962.06f,
+    372.0f, 340.51f, 57.85f, 964.76f,
+    396.0f, 383.71f, 75.17f, 966.83f,
+    420.0f, 417.28f, 96.04f, 967.48f,
+    456.0f, 451.39f, 132.39f, 965.17f,
+    480.0f, 468.93f, 159.41f, 960.83f,
+    510.0f, 484.75f, 193.35f, 952.65f,
+    546.0f, 496.61f, 233.25f, 939.41f,
+    582.0f, 502.68f, 271.85f, 923.19f,
+    624.0f, 504.36f, 314.72f, 901.6f,
+    666.0f, 501.89f, 354.62f, 878.34f,
+    708.0f, 496.57f, 390.91f, 854.7f,
+    744.0f, 490.75f, 418.51f, 835.26f,
+    786.0f, 483.85f, 445.09f, 815.57f,
+    858.0f, 473.36f, 476.83f, 790.47f,
+    942.0f, 466.15f, 493.5f, 776.09f,
+    970.0f, 465.6f, 494.56f, 775.1f,
+    -1.0f, 465.6f, 494.56f, 775.1f
+};
+
+f32 camera_cut7_target_keys0[236] = {
+    0.0f, -3.96f, 251.32f, 258.48f,
+    6.0f, -4.22f, 250.68f, 258.12f,
+    12.0f, -4.87f, 249.05f, 257.21f,
+    18.0f, -5.88f, 246.59f, 255.81f,
+    24.0f, -7.21f, 243.45f, 253.99f,
+    30.0f, -8.82f, 239.78f, 251.8f,
+    36.0f, -10.67f, 235.74f, 249.31f,
+    42.0f, -12.73f, 231.41f, 246.58f,
+    48.0f, -14.95f, 226.89f, 243.69f,
+    54.0f, -17.3f, 222.25f, 240.68f,
+    60.0f, -19.73f, 217.6f, 237.63f,
+    66.0f, -22.24f, 212.97f, 234.59f,
+    72.0f, -24.8f, 208.43f, 231.64f,
+    78.0f, -27.41f, 204.06f, 228.89f,
+    84.0f, -30.04f, 199.97f, 226.48f,
+    90.0f, -32.68f, 196.25f, 224.28f,
+    96.0f, -35.33f, 192.94f, 222.14f,
+    102.0f, -37.95f, 190.0f, 220.03f,
+    108.0f, -40.51f, 187.37f, 217.94f,
+    114.0f, -42.97f, 185.0f, 215.86f,
+    120.0f, -45.3f, 182.83f, 213.79f,
+    126.0f, -47.47f, 180.82f, 211.74f,
+    132.0f, -49.54f, 178.96f, 209.7f,
+    138.0f, -51.51f, 177.23f, 207.66f,
+    144.0f, -53.4f, 175.63f, 205.63f,
+    150.0f, -55.21f, 174.15f, 203.61f,
+    156.0f, -56.95f, 172.77f, 201.6f,
+    162.0f, -58.63f, 171.49f, 199.59f,
+    168.0f, -60.27f, 170.3f, 197.59f,
+    174.0f, -61.85f, 169.18f, 195.59f,
+    180.0f, -63.41f, 168.13f, 193.59f,
+    186.0f, -64.94f, 167.14f, 191.6f,
+    192.0f, -66.43f, 166.2f, 189.61f,
+    210.0f, -70.69f, 163.73f, 183.64f,
+    228.0f, -74.66f, 161.71f, 177.65f,
+    246.0f, -78.35f, 160.04f, 171.63f,
+    264.0f, -81.79f, 158.71f, 165.48f,
+    282.0f, -84.96f, 157.62f, 159.35f,
+    300.0f, -87.86f, 156.66f, 153.46f,
+    318.0f, -90.46f, 155.76f, 148.0f,
+    336.0f, -92.74f, 154.88f, 143.03f,
+    354.0f, -94.7f, 154.04f, 138.5f,
+    372.0f, -96.3f, 153.22f, 134.41f,
+    396.0f, -97.75f, 152.18f, 129.57f,
+    420.0f, -98.35f, 151.18f, 125.41f,
+    456.0f, -98.3f, 149.83f, 120.38f,
+    480.0f, -98.13f, 148.82f, 117.79f,
+    510.0f, -97.63f, 147.0f, 115.4f,
+    546.0f, -96.62f, 143.88f, 113.7f,
+    582.0f, -95.23f, 139.95f, 113.1f,
+    624.0f, -93.27f, 134.61f, 113.56f,
+    666.0f, -91.06f, 128.8f, 114.96f,
+    708.0f, -88.75f, 122.84f, 117.03f,
+    744.0f, -86.82f, 117.92f, 119.07f,
+    786.0f, -84.84f, 112.91f, 121.36f,
+    858.0f, -82.28f, 106.51f, 124.67f,
+    942.0f, -80.79f, 102.82f, 126.83f,
+    970.0f, -80.68f, 102.56f, 126.99f,
+    -1.0f, -80.68f, 102.56f, 126.99f
+};
+
+f32 camera_cut7_pos_keys1[64] = {
+    0.0f, 494.45f, 43.34f, 918.46f,
+    6.0f, 488.07f, 43.34f, 893.01f,
+    12.0f, 462.9f, 43.34f, 841.56f,
+    18.0f, 417.14f, 43.34f, 772.73f,
+    24.0f, 348.95f, 43.34f, 687.72f,
+    30.0f, 255.61f, 43.34f, 585.87f,
+    36.0f, 187.94f, 43.34f, 516.25f,
+    42.0f, 180.84f, 43.34f, 508.78f,
+    48.0f, 180.47f, 43.34f, 513.0f,
+    54.0f, 180.68f, 43.33f, 526.93f,
+    60.0f, 181.33f, 43.25f, 571.3f,
+    66.0f, 201.47f, 40.81f, 637.52f,
+    72.0f, 240.94f, 36.36f, 725.3f,
+    78.0f, 290.44f, 31.53f, 812.64f,
+    80.0f, 306.4f, 30.67f, 845.94f,
+    -1.0f, 306.4f, 30.67f, 845.94f
+};
+
+f32 camera_cut7_target_keys1[64] = {
+    0.0f, -47.3f, 104.61f, 213.67f,
+    6.0f, -47.3f, 104.46f, 213.89f,
+    12.0f, -47.3f, 99.09f, 214.45f,
+    18.0f, -47.3f, 90.58f, 215.21f,
+    24.0f, -47.3f, 81.31f, 216.02f,
+    30.0f, -47.3f, 73.21f, 216.73f,
+    36.0f, -47.3f, 68.04f, 215.42f,
+    42.0f, -47.29f, 66.45f, 215.04f,
+    48.0f, -47.29f, 66.32f, 219.58f,
+    54.0f, -47.29f, 66.28f, 233.22f,
+    60.0f, -47.28f, 66.23f, 276.84f,
+    66.0f, -47.28f, 66.19f, 321.55f,
+    72.0f, -47.28f, 66.17f, 365.07f,
+    78.0f, -47.28f, 66.17f, 387.26f,
+    80.0f, -47.28f, 66.17f, 390.06f,
+    -1.0f, -47.28f, 66.17f, 390.06f
+};
+
+f32 camera_cut4_pos_keys0[420] = {
+    0.0f, 0.0f, -1296.4f, 522.2f,
+    6.0f, 0.0f, -1296.4f, 522.2f,
+    12.0f, 0.0f, -1296.4f, 522.2f,
+    18.0f, 0.0f, -1296.4f, 522.2f,
+    24.0f, 11.32f, -1285.67f, 517.7f,
+    30.0f, 49.96f, -1249.03f, 502.32f,
+    36.0f, 100.95f, -1200.69f, 482.03f,
+    42.0f, 159.56f, -1145.12f, 458.71f,
+    48.0f, 202.92f, -1104.65f, 441.99f,
+    54.0f, 204.57f, -1104.77f, 442.75f,
+    60.0f, 205.97f, -1104.88f, 443.39f,
+    66.0f, 207.13f, -1104.97f, 443.9f,
+    72.0f, 208.05f, -1105.04f, 444.29f,
+    78.0f, 208.69f, -1105.09f, 444.55f,
+    84.0f, 209.02f, -1105.11f, 444.66f,
+    90.0f, 208.98f, -1105.11f, 444.6f,
+    96.0f, 208.48f, -1105.07f, 444.34f,
+    102.0f, 207.39f, -1104.98f, 443.82f,
+    108.0f, 205.48f, -1104.84f, 442.98f,
+    114.0f, 202.3f, -1104.6f, 441.7f,
+    115.0f, 202.3f, -1104.6f, 441.7f,
+    116.0f, 719.93f, -730.48f, -1008.84f,
+    122.0f, 731.88f, -737.06f, -987.42f,
+    128.0f, 748.53f, -744.37f, -948.82f,
+    134.0f, 765.98f, -751.91f, -906.98f,
+    140.0f, 783.67f, -759.57f, -863.96f,
+    146.0f, 801.39f, -767.3f, -820.54f,
+    152.0f, 819.03f, -775.08f, -777.12f,
+    158.0f, 836.53f, -782.89f, -733.93f,
+    164.0f, 853.84f, -790.73f, -691.11f,
+    170.0f, 870.94f, -798.59f, -648.79f,
+    176.0f, 887.81f, -806.46f, -607.04f,
+    182.0f, 904.42f, -814.33f, -565.92f,
+    188.0f, 920.77f, -822.21f, -525.49f,
+    194.0f, 936.84f, -830.1f, -485.78f,
+    200.0f, 952.62f, -837.98f, -446.84f,
+    206.0f, 967.95f, -845.87f, -408.64f,
+    212.0f, 981.88f, -853.75f, -370.87f,
+    218.0f, 994.15f, -861.63f, -333.54f,
+    224.0f, 1004.66f, -869.5f, -296.76f,
+    230.0f, 1013.36f, -877.37f, -260.59f,
+    236.0f, 1020.24f, -885.23f, -225.1f,
+    242.0f, 1025.29f, -893.08f, -190.35f,
+    248.0f, 1028.57f, -900.92f, -156.36f,
+    254.0f, 1030.17f, -908.76f, -123.15f,
+    260.0f, 1030.16f, -916.59f, -90.73f,
+    266.0f, 1028.68f, -924.4f, -59.08f,
+    272.0f, 1025.84f, -932.21f, -28.18f,
+    278.0f, 1021.77f, -940.0f, 2.01f,
+    284.0f, 1016.58f, -947.78f, 31.51f,
+    290.0f, 1010.39f, -955.55f, 60.38f,
+    296.0f, 1003.32f, -963.31f, 88.65f,
+    302.0f, 995.45f, -971.05f, 116.35f,
+    308.0f, 986.89f, -978.78f, 143.54f,
+    314.0f, 977.71f, -986.49f, 170.25f,
+    320.0f, 967.98f, -994.19f, 196.52f,
+    326.0f, 957.78f, -1001.87f, 222.37f,
+    332.0f, 947.17f, -1009.53f, 247.84f,
+    338.0f, 936.18f, -1017.18f, 272.96f,
+    344.0f, 924.87f, -1024.81f, 297.76f,
+    350.0f, 913.28f, -1032.43f, 322.26f,
+    356.0f, 901.44f, -1040.02f, 346.48f,
+    362.0f, 889.39f, -1047.59f, 370.44f,
+    368.0f, 877.15f, -1055.15f, 394.16f,
+    374.0f, 864.74f, -1062.68f, 417.66f,
+    380.0f, 852.18f, -1070.19f, 440.95f,
+    386.0f, 838.89f, -1077.68f, 463.38f,
+    392.0f, 824.51f, -1085.14f, 484.7f,
+    398.0f, 809.01f, -1092.59f, 505.03f,
+    404.0f, 792.33f, -1100.0f, 524.46f,
+    410.0f, 774.44f, -1107.39f, 543.12f,
+    416.0f, 755.3f, -1114.76f, 561.09f,
+    422.0f, 734.85f, -1122.1f, 578.48f,
+    428.0f, 713.07f, -1129.41f, 595.38f,
+    434.0f, 689.91f, -1136.68f, 611.88f,
+    440.0f, 665.31f, -1143.93f, 628.09f,
+    446.0f, 639.25f, -1151.15f, 644.08f,
+    452.0f, 611.66f, -1158.33f, 659.94f,
+    458.0f, 582.52f, -1165.48f, 675.77f,
+    464.0f, 551.77f, -1172.59f, 691.64f,
+    470.0f, 519.35f, -1179.67f, 707.65f,
+    476.0f, 485.24f, -1186.7f, 723.86f,
+    482.0f, 449.36f, -1193.7f, 740.37f,
+    488.0f, 411.68f, -1200.65f, 757.26f,
+    494.0f, 373.21f, -1207.55f, 773.63f,
+    500.0f, 337.23f, -1214.41f, 786.58f,
+    506.0f, 303.53f, -1221.22f, 796.33f,
+    512.0f, 271.56f, -1227.97f, 803.32f,
+    518.0f, 240.77f, -1234.67f, 807.95f,
+    524.0f, 210.57f, -1241.31f, 810.58f,
+    530.0f, 180.3f, -1247.89f, 811.56f,
+    536.0f, 149.31f, -1254.41f, 811.17f,
+    542.0f, 116.87f, -1260.85f, 809.72f,
+    548.0f, 82.25f, -1267.22f, 807.44f,
+    554.0f, 44.67f, -1273.5f, 804.56f,
+    560.0f, 3.31f, -1279.71f, 801.3f,
+    566.0f, -42.69f, -1285.81f, 797.84f,
+    572.0f, -93.06f, -1291.82f, 794.11f,
+    578.0f, -135.14f, -1297.72f, 786.61f,
+    584.0f, -168.41f, -1303.5f, 773.89f,
+    590.0f, -196.99f, -1309.15f, 757.95f,
+    596.0f, -225.31f, -1314.65f, 741.14f,
+    602.0f, -258.61f, -1320.0f, 724.6f,
+    608.0f, -304.01f, -1325.16f, 708.66f,
+    -1.0f, -304.01f, -1325.16f, 708.66f
+};
+
+f32 camera_cut4_target_keys0[420] = {
+    0.0f, 0.0f, -821.8f, 0.0f,
+    6.0f, 0.0f, -821.8f, 0.0f,
+    12.0f, 0.0f, -821.8f, 0.0f,
+    18.0f, 0.0f, -821.8f, 0.0f,
+    24.0f, 0.0f, -856.61f, 0.0f,
+    30.0f, 0.0f, -975.49f, 0.0f,
+    36.0f, 0.0f, -1132.35f, 0.0f,
+    42.0f, 0.0f, -1312.64f, 0.0f,
+    48.0f, 0.0f, -1444.3f, 0.0f,
+    54.0f, 0.0f, -1444.84f, 0.0f,
+    60.0f, 0.0f, -1445.29f, 0.0f,
+    66.0f, 0.0f, -1445.65f, 0.0f,
+    72.0f, 0.0f, -1445.93f, 0.0f,
+    78.0f, 0.0f, -1446.12f, 0.0f,
+    84.0f, 0.0f, -1446.2f, 0.0f,
+    90.0f, 0.0f, -1446.17f, 0.0f,
+    96.0f, 0.0f, -1445.98f, 0.0f,
+    102.0f, 0.0f, -1445.62f, 0.0f,
+    108.0f, 0.0f, -1445.03f, 0.0f,
+    114.0f, 0.0f, -1444.1f, 0.0f,
+    115.0f, 0.0f, -1444.1f, 0.0f,
+    116.0f, 0.0f, -1148.13f, 0.0f,
+    122.0f, 0.0f, -1149.69f, 0.0f,
+    128.0f, 0.0f, -1151.24f, 0.0f,
+    134.0f, 0.0f, -1152.79f, 0.0f,
+    140.0f, 0.0f, -1154.34f, 0.0f,
+    146.0f, 0.0f, -1155.9f, 0.0f,
+    152.0f, 0.0f, -1157.45f, 0.0f,
+    158.0f, 0.0f, -1159.0f, 0.0f,
+    164.0f, 0.0f, -1160.55f, 0.0f,
+    170.0f, 0.0f, -1162.1f, 0.0f,
+    176.0f, 0.0f, -1163.66f, 0.0f,
+    182.0f, 0.0f, -1165.21f, 0.0f,
+    188.0f, 0.0f, -1166.76f, 0.0f,
+    194.0f, 0.0f, -1168.31f, 0.0f,
+    200.0f, 0.0f, -1169.87f, 0.0f,
+    206.0f, 0.0f, -1171.42f, 0.0f,
+    212.0f, 0.0f, -1172.97f, 0.0f,
+    218.0f, 0.0f, -1174.52f, 0.0f,
+    224.0f, 0.0f, -1176.07f, 0.0f,
+    230.0f, 0.0f, -1177.63f, 0.0f,
+    236.0f, 0.0f, -1179.18f, 0.0f,
+    242.0f, 0.0f, -1180.73f, 0.0f,
+    248.0f, 0.0f, -1182.28f, 0.0f,
+    254.0f, 0.0f, -1183.84f, 0.0f,
+    260.0f, 0.0f, -1185.39f, 0.0f,
+    266.0f, 0.0f, -1186.94f, 0.0f,
+    272.0f, 0.0f, -1188.49f, 0.0f,
+    278.0f, 0.0f, -1190.04f, 0.0f,
+    284.0f, 0.0f, -1191.6f, 0.0f,
+    290.0f, 0.0f, -1193.15f, 0.0f,
+    296.0f, 0.0f, -1194.7f, 0.0f,
+    302.0f, 0.0f, -1196.25f, 0.0f,
+    308.0f, 0.0f, -1197.81f, 0.0f,
+    314.0f, 0.0f, -1199.36f, 0.0f,
+    320.0f, 0.0f, -1200.91f, 0.0f,
+    326.0f, 0.0f, -1202.46f, 0.0f,
+    332.0f, 0.0f, -1204.02f, 0.0f,
+    338.0f, 0.0f, -1205.57f, 0.0f,
+    344.0f, 0.0f, -1207.12f, 0.0f,
+    350.0f, 0.0f, -1208.67f, 0.0f,
+    356.0f, 0.0f, -1210.22f, 0.0f,
+    362.0f, 0.0f, -1211.78f, 0.0f,
+    368.0f, 0.0f, -1213.33f, 0.0f,
+    374.0f, 0.0f, -1214.88f, 0.0f,
+    380.0f, 0.0f, -1216.43f, 0.0f,
+    386.0f, 0.0f, -1217.99f, 0.0f,
+    392.0f, 0.0f, -1219.54f, 0.0f,
+    398.0f, 0.0f, -1221.09f, 0.0f,
+    404.0f, 0.0f, -1222.64f, 0.0f,
+    410.0f, 0.0f, -1224.19f, 0.0f,
+    416.0f, 0.0f, -1225.75f, 0.0f,
+    422.0f, 0.0f, -1227.3f, 0.0f,
+    428.0f, 0.0f, -1228.85f, 0.0f,
+    434.0f, 0.0f, -1230.4f, 0.0f,
+    440.0f, 0.0f, -1231.96f, 0.0f,
+    446.0f, 0.0f, -1233.51f, 0.0f,
+    452.0f, 0.0f, -1235.06f, 0.0f,
+    458.0f, 0.0f, -1236.61f, 0.0f,
+    464.0f, 0.0f, -1238.16f, 0.0f,
+    470.0f, 0.0f, -1239.72f, 0.0f,
+    476.0f, 0.0f, -1241.27f, 0.0f,
+    482.0f, 0.0f, -1242.82f, 0.0f,
+    488.0f, 0.0f, -1244.37f, 0.0f,
+    494.0f, 0.0f, -1245.93f, 0.0f,
+    500.0f, 0.0f, -1247.48f, 0.0f,
+    506.0f, 0.0f, -1249.03f, 0.0f,
+    512.0f, 0.0f, -1250.58f, 0.0f,
+    518.0f, 0.0f, -1252.13f, 0.0f,
+    524.0f, 0.0f, -1253.69f, 0.0f,
+    530.0f, 0.0f, -1255.24f, 0.0f,
+    536.0f, 0.0f, -1256.79f, 0.0f,
+    542.0f, 0.0f, -1258.34f, 0.0f,
+    548.0f, 0.0f, -1259.9f, 0.0f,
+    554.0f, 0.0f, -1261.45f, 0.0f,
+    560.0f, 0.0f, -1263.0f, 0.0f,
+    566.0f, 0.0f, -1264.55f, 0.0f,
+    572.0f, 0.0f, -1266.1f, 0.0f,
+    578.0f, 0.0f, -1267.66f, 0.0f,
+    584.0f, 0.0f, -1269.21f, 0.0f,
+    590.0f, 0.0f, -1270.76f, 0.0f,
+    596.0f, 0.0f, -1272.31f, 0.0f,
+    602.0f, 0.0f, -1273.87f, 0.0f,
+    608.0f, 0.0f, -1275.42f, 0.0f,
+    -1.0f, 0.0f, -1275.42f, 0.0f
+};
+
+f32 camera_cut4_pos_keys1[268] = {
+    0.0f, 202.3f, -1104.6f, 441.7f,
+    4.0f, 191.62f, -1122.58f, 419.26f,
+    8.0f, 181.32f, -1139.94f, 397.39f,
+    12.0f, 171.55f, -1156.42f, 376.29f,
+    16.0f, 162.89f, -1171.06f, 356.84f,
+    20.0f, 160.21f, -1175.68f, 347.24f,
+    24.0f, 160.23f, -1175.56f, 343.73f,
+    28.0f, 160.26f, -1175.42f, 340.77f,
+    32.0f, 160.28f, -1175.27f, 338.2f,
+    36.0f, 160.31f, -1175.13f, 335.98f,
+    40.0f, 160.33f, -1175.01f, 334.11f,
+    44.0f, 160.34f, -1174.91f, 332.62f,
+    48.0f, 160.36f, -1174.83f, 331.54f,
+    52.0f, 160.36f, -1174.78f, 330.94f,
+    56.0f, 160.37f, -1174.77f, 330.91f,
+    60.0f, 160.36f, -1174.8f, 331.57f,
+    64.0f, 160.35f, -1174.89f, 333.13f,
+    68.0f, 160.32f, -1175.04f, 335.97f,
+    72.0f, 160.28f, -1175.28f, 340.79f,
+    76.0f, 160.22f, -1175.65f, 349.57f,
+    80.0f, 177.09f, -1149.71f, 469.69f,
+    84.0f, 198.07f, -1113.46f, 705.81f,
+    88.0f, 200.85f, -1138.49f, 875.93f,
+    92.0f, 201.85f, -1108.34f, 902.05f,
+    96.0f, 203.33f, -1125.97f, 917.09f,
+    100.0f, 205.05f, -1117.16f, 927.31f,
+    104.0f, 206.86f, -1129.61f, 934.56f,
+    108.0f, 208.66f, -1109.67f, 939.67f,
+    112.0f, 210.4f, -1151.57f, 943.1f,
+    116.0f, 212.02f, -1155.58f, 945.11f,
+    120.0f, 213.47f, -1165.01f, 945.88f,
+    124.0f, 214.73f, -1162.92f, 945.49f,
+    128.0f, 215.73f, -1157.15f, 943.98f,
+    132.0f, 216.46f, -1184.47f, 941.36f,
+    136.0f, 216.86f, -1198.4f, 937.57f,
+    140.0f, 216.9f, -1182.99f, 932.51f,
+    144.0f, 216.5f, -1209.29f, 926.81f,
+    148.0f, 215.63f, -1202.69f, 921.17f,
+    152.0f, 214.22f, -1214.24f, 915.55f,
+    156.0f, 212.2f, -1209.23f, 909.93f,
+    160.0f, 209.49f, -1233.17f, 904.24f,
+    164.0f, 205.98f, -1221.52f, 898.44f,
+    168.0f, 201.53f, -1263.06f, 892.46f,
+    172.0f, 195.95f, -1225.5f, 886.22f,
+    176.0f, 188.96f, -1269.89f, 879.61f,
+    180.0f, 180.16f, -1256.53f, 872.5f,
+    184.0f, 168.88f, -1298.08f, 864.66f,
+    188.0f, 153.91f, -1276.76f, 855.73f,
+    192.0f, 132.49f, -1292.22f, 845.02f,
+    196.0f, 92.13f, -1307.22f, 830.83f,
+    200.0f, 34.94f, -1327.9f, 813.04f,
+    204.0f, -27.51f, -1347.96f, 792.43f,
+    208.0f, -88.19f, -1361.12f, 769.46f,
+    212.0f, -139.62f, -1362.99f, 745.11f,
+    216.0f, -172.35f, -1361.21f, 723.38f,
+    220.0f, -196.68f, -1357.71f, 704.72f,
+    224.0f, -216.34f, -1352.82f, 688.89f,
+    228.0f, -232.82f, -1346.84f, 675.67f,
+    232.0f, -246.9f, -1340.1f, 664.82f,
+    236.0f, -259.03f, -1332.91f, 656.1f,
+    240.0f, -269.48f, -1325.59f, 649.3f,
+    244.0f, -278.42f, -1318.44f, 644.17f,
+    248.0f, -285.94f, -1311.8f, 640.48f,
+    252.0f, -292.07f, -1305.96f, 637.99f,
+    256.0f, -296.78f, -1301.25f, 636.49f,
+    260.0f, -299.99f, -1297.98f, 635.74f,
+    -1.0f, -299.99f, -1297.98f, 635.74f
+};
+
+f32 camera_cut4_target_keys1[268] = {
+    0.0f, 0.0f, -1444.1f, 0.0f,
+    4.0f, 0.0f, -1441.59f, 0.0f,
+    8.0f, 0.01f, -1438.3f, 0.01f,
+    12.0f, 0.03f, -1435.08f, 0.02f,
+    16.0f, 0.05f, -1431.89f, 0.04f,
+    20.0f, 0.08f, -1428.74f, 0.06f,
+    24.0f, 0.11f, -1425.6f, 0.08f,
+    28.0f, 0.14f, -1422.47f, 0.1f,
+    32.0f, 0.17f, -1419.34f, 0.13f,
+    36.0f, 0.21f, -1416.19f, 0.15f,
+    40.0f, 0.25f, -1413.01f, 0.18f,
+    44.0f, 0.28f, -1409.79f, 0.2f,
+    48.0f, 0.31f, -1406.52f, 0.23f,
+    52.0f, 0.35f, -1403.17f, 0.25f,
+    56.0f, 0.38f, -1399.74f, 0.27f,
+    60.0f, 0.4f, -1396.19f, 0.29f,
+    64.0f, 0.42f, -1392.5f, 0.31f,
+    68.0f, 0.44f, -1388.64f, 0.32f,
+    72.0f, 0.45f, -1384.54f, 0.33f,
+    76.0f, 0.45f, -1380.15f, 0.33f,
+    80.0f, 0.42f, -1393.86f, 0.24f,
+    84.0f, 0.34f, -1430.96f, 0.07f,
+    88.0f, 0.21f, -1477.61f, -0.08f,
+    92.0f, 0.07f, -1441.19f, -0.09f,
+    96.0f, -0.07f, -1470.61f, 0.11f,
+    100.0f, -0.23f, -1428.07f, 0.29f,
+    104.0f, -0.4f, -1454.6f, 0.4f,
+    108.0f, -0.58f, -1423.68f, 0.46f,
+    112.0f, -0.77f, -1469.2f, 0.48f,
+    116.0f, -0.97f, -1446.5f, 0.47f,
+    120.0f, -1.18f, -1468.46f, 0.44f,
+    124.0f, -1.38f, -1446.71f, 0.4f,
+    128.0f, -1.59f, -1450.36f, 0.35f,
+    132.0f, -1.8f, -1439.28f, 0.31f,
+    136.0f, -2.01f, -1483.19f, 0.28f,
+    140.0f, -2.21f, -1440.52f, 0.26f,
+    144.0f, -2.41f, -1462.82f, 0.28f,
+    148.0f, -2.6f, -1437.47f, 0.33f,
+    152.0f, -2.78f, -1464.84f, 0.43f,
+    156.0f, -2.95f, -1437.71f, 0.59f,
+    160.0f, -3.11f, -1455.02f, 0.81f,
+    164.0f, -3.26f, -1438.28f, 1.12f,
+    168.0f, -3.38f, -1464.2f, 1.53f,
+    172.0f, -3.49f, -1428.13f, 2.06f,
+    176.0f, -3.58f, -1447.3f, 2.73f,
+    180.0f, -3.65f, -1432.12f, 3.57f,
+    184.0f, -3.7f, -1452.91f, 4.61f,
+    188.0f, -3.72f, -1428.85f, 5.91f,
+    192.0f, -3.71f, -1418.46f, 7.53f,
+    196.0f, -3.65f, -1390.83f, 9.93f,
+    200.0f, -3.52f, -1328.0f, 13.5f,
+    204.0f, -3.33f, -1238.4f, 18.19f,
+    208.0f, -3.09f, -1132.35f, 23.93f,
+    212.0f, -2.8f, -1020.7f, 30.63f,
+    216.0f, -2.48f, -915.83f, 38.18f,
+    220.0f, -2.13f, -819.26f, 46.42f,
+    224.0f, -1.77f, -729.87f, 55.18f,
+    228.0f, -1.39f, -647.09f, 64.26f,
+    232.0f, -1.02f, -570.65f, 73.44f,
+    236.0f, -0.65f, -500.52f, 82.46f,
+    240.0f, -0.31f, -436.81f, 91.07f,
+    244.0f, 0.01f, -379.8f, 99.03f,
+    248.0f, 0.3f, -329.92f, 106.06f,
+    252.0f, 0.54f, -287.76f, 111.95f,
+    256.0f, 0.73f, -254.14f, 116.49f,
+    260.0f, 0.86f, -230.12f, 119.49f,
+    -1.0f, 0.86f, -230.12f, 119.49f
+};
+
+Vec camera_shoulder_eye = {0.0f, 0.0f, 320.0f};
+
+Vec camera_shoulder_look = {0.0f, 0.0f, -1000.0f};
+
+CamLobbyRange camera_lobby_range_default = {15.0f, 200.0f, 120.0f, 440.0f};
+
+CamLobbyRange camera_lobby_range_kind2 = {-150.0f, 80.0f, 250.0f, 750.0f};
+
+CamLobbyRange camera_lobby_range_kind1 = {15.0f, 190.0f, 120.0f, 440.0f};
+
+f32 camera_lobby_room_distance[9] = {
+    490.0f, 352.0f, 480.0f, 747.0f, 412.0f, 412.0f, 412.0f, 642.0f,
+    600.0f
+};
+
 /* Sends the lobby camera to `npc` with no look point. */
 extern "C" void camera_lobby_npc_set(_LB_NPC* npc)
 {
@@ -3871,7 +4468,7 @@ extern "C" s32 camera_event_script_run(CamWork* work, CamEvent* cam)
     switch (cam->sub_step) {
     case 0:
         cam->sub_step++;
-        cam->mark = cam->script = camera_event_scripts[cam->mode];
+        cam->mark = cam->script = (CamScriptOp*)camera_event_scripts[cam->mode];
         cam->pos = *(&get_camera_pos());
         cam->target = *(&get_camera_target_pos());
         cam->roll = camera_roll_get();
@@ -4896,6 +5493,15 @@ extern "C" u8 camera_water_clamp(CamView* cam, nw4r::math::VEC3* target)
     return 0;
 }
 
+/* The quake tables: the duration and amplitude by kind, the reach by level; then the demo-camera file name. */
+s16 camera_quake_frames[10] = {10, 20, 30, 40, 50, 30, 50, 10, 10, 30};
+
+s16 camera_quake_amplitude[12] = {16, 12, 10, 10, 10, 32, 26, 10, 5, 22, 0, 0};
+
+f32 camera_quake_range[4] = {2000.0f, 3000.0f, 4000.0f, 5000.0f};
+
+char stage_dcm_path_format[15] = "07/dcm%03d.bin";
+
 /* Formats the per-map demo-camera file name into the caller's buffer. */
 extern "C" int stage_dcm_path_get(char* buffer, u8 mapno)
 {
@@ -4974,3 +5580,646 @@ extern "C" void camera_kill_cut_start_split(u8 id, struct _ENEMY_WORK* arg)
 /* The two camera works; the TU's `__sinit` (0x802BEEE0) constructs them with `__construct_array`, and the
  * record constructors follow it (0x802BEF00..0x802BF278). */
 CamWork camera_work[2];
+
+/* The demo-camera key buffers, one pointer per `camera_dcm_table` slot (null while not loaded; 50 slots). */
+CamDcmKey* stage_dcm_buffer_tbl[50];
+
+/* The empty area record the sets of maps without area cameras point at. */
+CamAreaRec camera_area_rec_none;
+
+/* The event-camera scripts by event mode: streams of 32-bit words, each opcode word giving the word count to the
+ * next (CamScriptOp); a mode without a script plays its demo-camera keys instead. */
+#define CAMERA_EVENT_SCRIPT_NONE ((u32*)0xFFFFFFFF)
+
+u32 camera_event_script_mode00[2] = {0x00000127, 0x00000000};
+
+u32 camera_event_script_mode01[76] = {
+    0x00000129, 0x00010100, 0x00030101, 0x00030103, 0x00000402, 0xFFF38000,
+    0x00032000, 0x0012C000, 0x00000404, 0x00000000, 0x0012C000, 0x00000000,
+    0x0000010C, 0x238E010E, 0x00010402, 0xFFDA8000, 0x00032000, 0x001F4000,
+    0x000E0122, 0x000A0124, 0x00010125, 0x00010402, 0xFFDA8000, 0x00032000,
+    0x0012C000, 0x00010404, 0x00000000, 0x0012C000, 0x00000000, 0x00140124,
+    0x00010125, 0x00000402, 0x0012C000, 0x001F4000, 0xFFDA8000, 0x00000404,
+    0x00000000, 0x00064000, 0x00000000, 0x00010402, 0x001F4000, 0x001F4000,
+    0xFFDA8000, 0x00020122, 0x001E0124, 0x00010125, 0x00000402, 0x00000000,
+    0x00032000, 0x002BC000, 0x00000404, 0x00000000, 0x000C8000, 0x00000000,
+    0x00010402, 0x001F4000, 0x002BC000, 0x001F4000, 0x00010404, 0x00000000,
+    0x000C8000, 0x000C8000, 0x005A0124, 0x00010125, 0x00010402, 0x00190000,
+    0x00320000, 0x0012C000, 0x00010404, 0x00000000, 0x000C8000, 0x000C8000,
+    0x00960124, 0x00010125, 0x00000127, 0x00000000
+};
+
+u32 camera_event_script_mode02[36] = {
+    0x00000129, 0x00010100, 0x00000101, 0x00000103, 0x0000010C, 0x2147010E,
+    0x000C0122, 0x00500124, 0x00000402, 0x0012C000, 0x000B4000, 0x00064000,
+    0x00000404, 0x00000000, 0x00078000, 0x00000000, 0x00010402, 0x00064000,
+    0x000FA000, 0xFFF9C000, 0x00010404, 0x00000000, 0x00014000, 0x00000000,
+    0x00010125, 0x00E60124, 0x00010402, 0xFFFCE000, 0x001F4000, 0xFFFB0000,
+    0x00010404, 0x00000000, 0x0000A000, 0x00000000, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode03[94] = {
+    0x00000129, 0x00010100, 0x00000101, 0x00000103, 0x0000010C, 0x2AAA010E,
+    0x000C0122, 0x002D0124, 0x00000402, 0x00000000, 0x0001E000, 0xFFF6A000,
+    0x00000404, 0x00000000, 0x00032000, 0x00000000, 0x00010402, 0x00000000,
+    0x0012C000, 0xFFE70000, 0x00010404, 0x00000000, 0x00064000, 0x00000000,
+    0x00010125, 0x002D0124, 0x00000402, 0x000C8000, 0x00014000, 0x000C8000,
+    0x00000404, 0xFFED4000, 0x00032000, 0x00000000, 0x00010402, 0x000C8000,
+    0x00028000, 0xFFF38000, 0x00010404, 0xFFED4000, 0x0001E000, 0x00064000,
+    0x00010125, 0x001E0124, 0x00000402, 0x00064000, 0x00028000, 0x00190000,
+    0x00000404, 0x00000000, 0x00064000, 0xFFF38000, 0x00010402, 0xFFF9C000,
+    0x0002D000, 0x000C8000, 0x00010404, 0x00000000, 0x00064000, 0xFFF38000,
+    0x00010125, 0x1C71010E, 0x1C71010F, 0x000A0124, 0x00000402, 0x00000000,
+    0x00064000, 0x0000A000, 0x00000404, 0x00000000, 0x00032000, 0x00000000,
+    0x00010402, 0x00000000, 0x00190000, 0x0000A000, 0x00010404, 0x00000000,
+    0x00064000, 0x00000000, 0x00010125, 0x1555010D, 0x00320124, 0x00010402,
+    0x00000000, 0x001C2000, 0x0000A000, 0x00010404, 0x00000000, 0x00064000,
+    0x00000000, 0x00010125, 0x00000127, 0x00000000
+};
+
+u32 camera_event_script_mode04[98] = {
+    0x00000129, 0x00010100, 0x00030101, 0x00030103, 0x0000010C, 0x238E010E,
+    0x000C0122, 0x00230124, 0x00000402, 0xFFE70000, 0x000C8000, 0x00190000,
+    0x00000404, 0x00000000, 0x00032000, 0x00000000, 0x00010122, 0x00020122,
+    0x00010125, 0x001E0124, 0x00000402, 0x00032000, 0x00096000, 0xFFE0C000,
+    0x00000404, 0x00000000, 0x0000A000, 0x00000000, 0x00030122, 0x00010125,
+    0x001E0124, 0x00000402, 0x001F4000, 0x00032000, 0x00000000, 0x00000404,
+    0x00000000, 0x0001E000, 0x00000000, 0x00030122, 0x00010125, 0x001E0124,
+    0x00000402, 0x00064000, 0x00096000, 0x001F4000, 0x00000404, 0x00000000,
+    0x00014000, 0x00000000, 0x00030122, 0x00010125, 0x003C0124, 0x00000402,
+    0x00000000, 0x00190000, 0x0001E000, 0x00000404, 0x00000000, 0x00014000,
+    0x00032000, 0x00010402, 0x00000000, 0x00190000, 0xFFFEC000, 0x00010404,
+    0x00000000, 0x00014000, 0x00000000, 0x00010125, 0x1555010D, 0x000A0124,
+    0x00000402, 0x00000000, 0x00190000, 0xFFFEC000, 0x00000404, 0x00000000,
+    0x00014000, 0x00000000, 0x00010402, 0x00000000, 0x0028A000, 0xFFFEC000,
+    0x00020122, 0x00010125, 0x2000010D, 0x00140124, 0x00010402, 0x00000000,
+    0x002BC000, 0xFFFEC000, 0x00010404, 0x00000000, 0x00014000, 0x00000000,
+    0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode05[98] = {
+    0x00000129, 0x00010100, 0x00030101, 0x00030103, 0x0000010C, 0x238E010E,
+    0x000C0122, 0x001E0124, 0x00000402, 0xFFF38000, 0x000C8000, 0x000C8000,
+    0x00000404, 0x00000000, 0x00032000, 0x00000000, 0x00010122, 0x00020122,
+    0x00010125, 0x001E0124, 0x00000402, 0x00032000, 0x00096000, 0xFFED4000,
+    0x00000404, 0x00000000, 0x0000A000, 0x00000000, 0x00030122, 0x00010125,
+    0x001E0124, 0x00000402, 0x0012C000, 0x00032000, 0x00000000, 0x00000404,
+    0x00000000, 0x0001E000, 0x00000000, 0x00030122, 0x00010125, 0x001E0124,
+    0x00000402, 0x00064000, 0x00096000, 0x0012C000, 0x00000404, 0x00000000,
+    0x00014000, 0x00000000, 0x00030122, 0x00010125, 0x003C0124, 0x00000402,
+    0x00000000, 0x000C8000, 0x0001E000, 0x00000404, 0x00000000, 0x00014000,
+    0x00032000, 0x00010402, 0x00000000, 0x000C8000, 0xFFFEC000, 0x00010404,
+    0x00000000, 0x00014000, 0x00000000, 0x00010125, 0x1555010D, 0x000A0124,
+    0x00000402, 0x00000000, 0x000C8000, 0xFFFEC000, 0x00000404, 0x00000000,
+    0x00014000, 0x00000000, 0x00010402, 0x00000000, 0x001C2000, 0xFFFEC000,
+    0x00020122, 0x00010125, 0x2000010D, 0x00140124, 0x00010402, 0x00000000,
+    0x001F4000, 0xFFFEC000, 0x00010404, 0x00000000, 0x00014000, 0x00000000,
+    0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode06[51] = {
+    0x00000129, 0x00010100, 0x00030101, 0x00030103, 0x0000010C, 0x238E010E,
+    0x000C0122, 0x000A0124, 0x00000402, 0xFFF9C000, 0x0000A000, 0xFFF9C000,
+    0x00000404, 0x00000000, 0x0000A000, 0x00000000, 0x00010402, 0xFFED4000,
+    0x00032000, 0xFFF38000, 0x00020122, 0x00010125, 0x00140124, 0x00010402,
+    0xFFEA2000, 0x0003C000, 0xFFF24000, 0x00010404, 0x00000000, 0x0000A000,
+    0x00000000, 0x00010125, 0x005A0124, 0x00000402, 0x00064000, 0x00064000,
+    0x000C8000, 0x00000404, 0xFFFCE000, 0x00014000, 0x00000000, 0x00010402,
+    0xFFF9C000, 0x0015E000, 0x000FA000, 0x00010404, 0x00032000, 0x00014000,
+    0x00000000, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode07[17] = {
+    0x00010100, 0x00040101, 0x00040103, 0x00000402, 0xFF92A000, 0x00515000,
+    0x001DE000, 0x00000404, 0xFF9F7000, 0x004F5000, 0x00045000, 0x0000010C,
+    0x238E010E, 0x000F0122, 0x01900124, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode08[17] = {
+    0x00010100, 0x00040101, 0x00040103, 0x00000402, 0x0139A000, 0x00786000,
+    0xFF20D000, 0x00000404, 0x014BC000, 0x00722000, 0xFF361000, 0x0000010C,
+    0x238E010E, 0x000F0122, 0x01900124, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode09[17] = {
+    0x00010100, 0x00040101, 0x00040103, 0x00000402, 0xFE3ED000, 0xFA068000,
+    0xFF40B000, 0x00000404, 0xFE5CB000, 0xF9E8A000, 0xFF7B1000, 0x0000010C,
+    0x238E010E, 0x000F0122, 0x01900124, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode10[17] = {
+    0x00010100, 0x00040101, 0x00040103, 0x00000402, 0x0055A000, 0x00530000,
+    0xFF725000, 0x00000404, 0x0044D000, 0x00470000, 0xFF5FC000, 0x0000010C,
+    0x238E010E, 0x000F0122, 0x01900124, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode11[17] = {
+    0x00010100, 0x00040101, 0x00040103, 0x00000402, 0xFF94B000, 0xFFFA4000,
+    0xFFB12000, 0x00000404, 0xFFACF000, 0xFFEC5000, 0xFFA44000, 0x0000010C,
+    0x238E010E, 0x000F0122, 0x01900124, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode12[106] = {
+    0x00000129, 0x00010100, 0x00000101, 0x00000103, 0x0000010C, 0x31C7010E,
+    0x0000010D, 0x31C7010F, 0x000A0124, 0x00000402, 0x00000000, 0x0003C000,
+    0x000C8000, 0x00000404, 0x00000000, 0x000B4000, 0x00000000, 0x00010402,
+    0xFFC18000, 0x0003C000, 0x00708000, 0x00020122, 0x00010125, 0x003C0124,
+    0x00010402, 0xFF830000, 0x001F4000, 0x003E8000, 0x00010404, 0x00000000,
+    0x0003C000, 0x00000000, 0x00010125, 0x00030101, 0x00030103, 0x003C0124,
+    0x00000402, 0x004B0000, 0x00038000, 0x00032000, 0x00000404, 0x00000000,
+    0x00000000, 0x00000000, 0x00010402, 0x004B0000, 0x00038000, 0x001F4000,
+    0x00010404, 0x00000000, 0x00000000, 0x00000000, 0x00010125, 0x00000101,
+    0x00000103, 0x003C0124, 0x00000402, 0x00064000, 0x000B4000, 0x0012C000,
+    0x00000404, 0x00000000, 0x0000A000, 0x00000000, 0x00010402, 0xFFF9C000,
+    0x000B4000, 0x0012C000, 0x00020122, 0x00010125, 0x001E0124, 0x00000402,
+    0x00064000, 0x00082000, 0xFFE0C000, 0x00000404, 0x00000000, 0x00096000,
+    0x00000000, 0x00010402, 0x00064000, 0x00082000, 0x00000000, 0x00020122,
+    0x00010125, 0x00030101, 0x00030103, 0x005A0124, 0x00000402, 0x001F4000,
+    0x001F4000, 0x00190000, 0x00000404, 0x00000000, 0x000FA000, 0x00000000,
+    0x00010402, 0x001F4000, 0x001F4000, 0x0012C000, 0x00010404, 0x00000000,
+    0x000FA000, 0x00000000, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode13[17] = {
+    0x00010100, 0x00040101, 0x00040103, 0x00000402, 0xFFE0C000, 0x001E3000,
+    0xFFF63000, 0x00000404, 0xFFE0C000, 0x0011A000, 0xFFCCF000, 0x0000010C,
+    0x238E010E, 0x000F0122, 0x012C0124, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode14[17] = {
+    0x00010100, 0x00040101, 0x00040103, 0x00000402, 0xFFDF7000, 0x0021B000,
+    0x0006E000, 0x00000404, 0xFFE0C000, 0x00121000, 0xFFDED000, 0x0000010C,
+    0x238E010E, 0x000F0122, 0x012C0124, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode15[17] = {
+    0x00010100, 0x00040101, 0x00040103, 0x00000402, 0x00293000, 0x001D8000,
+    0x00035000, 0x00000404, 0x00293000, 0x000F5000, 0xFFDAB000, 0x0000010C,
+    0x238E010E, 0x000F0122, 0x012C0124, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode16[17] = {
+    0x00010100, 0x00040101, 0x00040103, 0x00000402, 0xFFF72000, 0x00307000,
+    0xFFA86000, 0x00000404, 0xFFF72000, 0x0023D000, 0xFF7F2000, 0x0000010C,
+    0x238E010E, 0x000F0122, 0x012C0124, 0x00010125, 0x00000127
+};
+
+u32 camera_event_script_mode17[17] = {
+    0x00010100, 0x00040101, 0x00040103, 0x00000402, 0xFFFDA000, 0x001D1000,
+    0x00115000, 0x00000404, 0xFFFDA000, 0x00107000, 0xFFE82000, 0x0000010C,
+    0x238E010E, 0x000F0122, 0x07080124, 0x00010125, 0x00000127
+};
+
+u32* camera_event_scripts[67] = {
+    camera_event_script_mode00,
+    camera_event_script_mode01,
+    camera_event_script_mode02,
+    camera_event_script_mode03,
+    camera_event_script_mode04,
+    camera_event_script_mode05,
+    camera_event_script_mode06,
+    camera_event_script_mode07,
+    camera_event_script_mode08,
+    camera_event_script_mode09,
+    camera_event_script_mode10,
+    camera_event_script_mode11,
+    camera_event_script_mode12,
+    camera_event_script_mode13,
+    camera_event_script_mode14,
+    camera_event_script_mode15,
+    camera_event_script_mode16,
+    camera_event_script_mode17,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+    CAMERA_EVENT_SCRIPT_NONE,
+};
+
+u8 camera_kill_cut_mode[44] = {
+    255, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5,
+    5, 4, 5, 4, 1, 1, 5, 1, 1, 63, 1,
+    5, 5, 1, 59, 6, 5, 5, 5, 6, 6, 5,
+    6, 5, 6, 6, 6, 6, 6, 255, 0, 0, 0
+};
+
+CamDcmEntry camera_dcm_table[51] = {
+    {0x0, 0x0},
+    {0x12, 0x0},
+    {0x13, 0x0},
+    {0x14, 0x0},
+    {0x15, 0x0},
+    {0x16, 0x0},
+    {0x17, 0x0},
+    {0x18, 0x0},
+    {0x19, 0x0},
+    {0x1A, 0x0},
+    {0x1B, 0x0},
+    {0x1C, 0x0},
+    {0x1D, 0x0},
+    {0x1E, 0x0},
+    {0x1F, 0x0},
+    {0x20, 0x0},
+    {0x21, 0x0},
+    {0x22, 0x0},
+    {0x23, 0x0},
+    {0x24, 0x0},
+    {0x25, 0x0},
+    {0x26, 0x0},
+    {0x27, 0x0},
+    {0x28, 0x0},
+    {0x29, 0x0},
+    {0x2A, 0x0},
+    {0x2B, 0x0},
+    {0x2C, 0x0},
+    {0x2D, 0x0},
+    {0x2E, 0x0},
+    {0x2F, 0x0},
+    {0x30, 0x0},
+    {0x31, 0x0},
+    {0x32, 0x0},
+    {0x33, 0x0},
+    {0x34, 0x0},
+    {0x35, 0x0},
+    {0x36, 0x0},
+    {0x37, 0x0},
+    {0x38, 0x0},
+    {0x39, 0x0},
+    {0x3A, 0x0},
+    {0x3B, 0x1},
+    {0x3C, 0x0},
+    {0x3D, 0x0},
+    {0x3E, 0x0},
+    {0x3F, 0x1},
+    {0x40, 0x0},
+    {0x41, 0xB},
+    {0x42, 0x3},
+    {0xFFFF, 0x0},
+};
+
+CamAreaSet camera_area_set_none[1] = {{-1, 0, {0}, &camera_area_rec_none}};
+
+CamAreaRec camera_area_recs_m21_a0[2] = {{0, 0, {0}, {{
+    {-1000.0f, -5.0f, 250.0f},
+    {-1000.0f, -5.0f, 2000.0f},
+    {1000.0f, -5.0f, 2000.0f},
+    {1000.0f, -5.0f, 250.0f},
+}, 500.0f}, {1300.0f, 530.0f, 20.0f, 0.0f}, 1, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f}, {1, 0, {0}, {{
+    {-4000.0f, -5.0f, -2000.0f},
+    {-4000.0f, -5.0f, 250.0f},
+    {4000.0f, -5.0f, 250.0f},
+    {4000.0f, -5.0f, -2000.0f},
+}, 500.0f}, {850.0f, 170.0f, 340.0f, 0.0f}, 1, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaRec camera_area_recs_m21_a1[6] = {
+    {0, 0, {0}, {{
+    {-300.0f, 0.0f, 400.0f},
+    {-300.0f, 0.0f, 2000.0f},
+    {600.0f, 0.0f, 2000.0f},
+    {600.0f, 0.0f, 400.0f},
+}, 500.0f}, {690.0f, 170.0f, 352.0f, 0.0f}, 60, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f},
+    {1, 0, {0}, {{
+    {100.0f, 0.0f, -1100.0f},
+    {100.0f, 0.0f, 400.0f},
+    {2000.0f, 0.0f, 400.0f},
+    {2000.0f, 0.0f, -1100.0f},
+}, 500.0f}, {690.0f, 170.0f, 343.0f, 0.0f}, 60, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f},
+    {2, 0, {0}, {{
+    {-1000.0f, 0.0f, -4000.0f},
+    {-1000.0f, 0.0f, 400.0f},
+    {100.0f, 0.0f, 400.0f},
+    {100.0f, 0.0f, -4000.0f},
+}, 500.0f}, {690.0f, 170.0f, 343.0f, 5.0f}, 60, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f},
+    {3, 0, {0}, {{
+    {2000.0f, 0.0f, -4000.0f},
+    {2000.0f, 0.0f, 400.0f},
+    {4000.0f, 0.0f, 400.0f},
+    {4000.0f, 0.0f, -4000.0f},
+}, 700.0f}, {690.0f, 170.0f, 343.0f, 355.0f}, 60, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f},
+    {4, 0, {0}, {{
+    {1000.0f, 0.0f, -3000.0f},
+    {1000.0f, 0.0f, -1100.0f},
+    {1900.0f, 0.0f, -1100.0f},
+    {1900.0f, 0.0f, -3000.0f},
+}, 700.0f}, {690.0f, 170.0f, 350.0f, 0.0f}, 40, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f},
+    {5, 0, {0}, {{
+    {100.0f, 500.0f, -3000.0f},
+    {100.0f, 500.0f, -1100.0f},
+    {2200.0f, 500.0f, -1100.0f},
+    {2200.0f, 500.0f, -3000.0f},
+}, 500.0f}, {690.0f, 170.0f, 343.0f, 0.0f}, 60, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f},
+};
+
+CamAreaRec camera_area_recs_m21_a2[3] = {
+    {0, 0, {0}, {{
+    {-8000.0f, -1000.0f, -8000.0f},
+    {-8000.0f, -1000.0f, 8000.0f},
+    {8000.0f, -1000.0f, 8000.0f},
+    {8000.0f, -1000.0f, -8000.0f},
+}, 4000.0f}, {690.0f, 170.0f, 343.0f, 0.0f}, 60, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f},
+    {0, 3, {0}, {{
+    {-1000.0f, -100.0f, -1000.0f},
+    {-1000.0f, -100.0f, 1000.0f},
+    {1000.0f, -100.0f, 1000.0f},
+    {1000.0f, -100.0f, -1000.0f},
+}, 1000.0f}, {600.0f, 120.0f, 340.0f, 350.0f}, 1, {0}, {-200.0f, 0.0f, 500.0f}, 500.0f, 1000.0f, 400.0f},
+    {0, 3, {0}, {{
+    {-1000.0f, -100.0f, -1000.0f},
+    {-1000.0f, -100.0f, 1000.0f},
+    {1000.0f, -100.0f, 1000.0f},
+    {1000.0f, -100.0f, -1000.0f},
+}, 1000.0f}, {530.0f, 120.0f, 338.0f, 16.0f}, 1, {0}, {0.0f, 0.0f, 0.0f}, 700.0f, 1000.0f, 800.0f},
+};
+
+CamAreaSet camera_area_set_m21[9] = {
+    {0, 2, {0}, camera_area_recs_m21_a0},
+    {1, 6, {0}, camera_area_recs_m21_a1},
+    {2, 1, {0}, camera_area_recs_m21_a2},
+    {3, 1, {0}, camera_area_recs_m21_a2},
+    {4, 1, {0}, camera_area_recs_m21_a2},
+    {5, 1, {0}, &camera_area_recs_m21_a2[1]},
+    {6, 1, {0}, &camera_area_recs_m21_a2[2]},
+    {7, 1, {0}, camera_area_recs_m21_a2},
+    {8, 1, {0}, camera_area_recs_m21_a2},
+};
+
+CamAreaRec camera_area_recs_m22_a0[1] = {{0, 0, {0}, {{
+    {-6000.0f, -100.0f, -4000.0f},
+    {-6000.0f, -100.0f, 4000.0f},
+    {6000.0f, -100.0f, 4000.0f},
+    {6000.0f, -100.0f, -4000.0f},
+}, 800.0f}, {690.0f, 170.0f, 343.0f, 0.0f}, 60, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaRec camera_area_recs_m22_a2[2] = {{0, 0, {0}, {{
+    {1250.0f, -100.0f, 0.0f},
+    {1250.0f, -100.0f, 1100.0f},
+    {2000.0f, -100.0f, 1100.0f},
+    {2000.0f, -100.0f, 0.0f},
+}, 800.0f}, {670.0f, 170.0f, 357.0f, 13.0f}, 1, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f}, {1, 0, {0}, {{
+    {-6000.0f, -100.0f, -4000.0f},
+    {-6000.0f, -100.0f, 4000.0f},
+    {6000.0f, -100.0f, 4000.0f},
+    {6000.0f, -100.0f, -4000.0f},
+}, 800.0f}, {690.0f, 170.0f, 343.0f, 0.0f}, 1, {0}, {0.0f, 0.0f, 0.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaSet camera_area_set_m22[3] = {
+    {0, 1, {0}, camera_area_recs_m22_a0},
+    {1, 1, {0}, camera_area_recs_m22_a0},
+    {2, 2, {0}, camera_area_recs_m22_a2},
+};
+
+CamAreaRec camera_area_recs_m01[1] = {{0, 1, {0}, {{
+    {-217.0f, 0.0f, -354.0f},
+    {-326.0f, 0.0f, 261.0f},
+    {252.0f, 0.0f, 734.0f},
+    {602.0f, 0.0f, -617.0f},
+}, 500.0f}, {0.0f, 170.0f, 0.0f, 0.0f}, 50, {0}, {-514.0f, 520.0f, 5.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaSet camera_area_set_m01[13] = {
+    {0, 1, {0}, camera_area_recs_m01},
+    {1, 0, {0}, &camera_area_rec_none},
+    {2, 0, {0}, &camera_area_rec_none},
+    {3, 0, {0}, &camera_area_rec_none},
+    {4, 0, {0}, &camera_area_rec_none},
+    {5, 0, {0}, &camera_area_rec_none},
+    {6, 0, {0}, &camera_area_rec_none},
+    {7, 0, {0}, &camera_area_rec_none},
+    {8, 0, {0}, &camera_area_rec_none},
+    {9, 0, {0}, &camera_area_rec_none},
+    {10, 0, {0}, &camera_area_rec_none},
+    {11, 0, {0}, &camera_area_rec_none},
+    {12, 0, {0}, &camera_area_rec_none},
+};
+
+CamAreaRec camera_area_recs_m02[1] = {{0, 1, {0}, {{
+    {-163.0f, -200.0f, 17.0f},
+    {-163.0f, -200.0f, 819.0f},
+    {680.0f, -200.0f, 819.0f},
+    {680.0f, -200.0f, 17.0f},
+}, 500.0f}, {0.0f, 160.0f, 0.0f, 0.0f}, 50, {0}, {423.0f, 221.0f, -217.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaSet camera_area_set_m02[12] = {
+    {0, 1, {0}, camera_area_recs_m02},
+    {1, 0, {0}, &camera_area_rec_none},
+    {2, 0, {0}, &camera_area_rec_none},
+    {3, 0, {0}, &camera_area_rec_none},
+    {4, 0, {0}, &camera_area_rec_none},
+    {5, 0, {0}, &camera_area_rec_none},
+    {6, 0, {0}, &camera_area_rec_none},
+    {7, 0, {0}, &camera_area_rec_none},
+    {8, 0, {0}, &camera_area_rec_none},
+    {9, 0, {0}, &camera_area_rec_none},
+    {10, 0, {0}, &camera_area_rec_none},
+    {11, 0, {0}, &camera_area_rec_none},
+};
+
+CamAreaRec camera_area_recs_m03[1] = {{0, 1, {0}, {{
+    {-2560.0f, 0.0f, -1491.0f},
+    {-2738.0f, 0.0f, -810.0f},
+    {-1973.0f, 0.0f, -708.0f},
+    {-1973.0f, 0.0f, -1491.0f},
+}, 500.0f}, {0.0f, 160.0f, 0.0f, 0.0f}, 50, {0}, {-2485.0f, 345.0f, -585.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaSet camera_area_set_m03[11] = {
+    {0, 1, {0}, camera_area_recs_m03},
+    {1, 0, {0}, &camera_area_rec_none},
+    {2, 0, {0}, &camera_area_rec_none},
+    {3, 0, {0}, &camera_area_rec_none},
+    {4, 0, {0}, &camera_area_rec_none},
+    {5, 0, {0}, &camera_area_rec_none},
+    {6, 0, {0}, &camera_area_rec_none},
+    {7, 0, {0}, &camera_area_rec_none},
+    {8, 0, {0}, &camera_area_rec_none},
+    {9, 0, {0}, &camera_area_rec_none},
+    {10, 0, {0}, &camera_area_rec_none},
+};
+
+CamAreaRec camera_area_recs_m04[1] = {{0, 1, {0}, {{
+    {-831.0f, 0.0f, -909.0f},
+    {-831.0f, 0.0f, -423.0f},
+    {60.0f, 0.0f, -567.0f},
+    {60.0f, 0.0f, -9091.0f},
+}, 500.0f}, {0.0f, 160.0f, 0.0f, 0.0f}, 50, {0}, {-295.0f, 354.0f, -180.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaSet camera_area_set_m04[10] = {
+    {0, 1, {0}, camera_area_recs_m04},
+    {1, 0, {0}, &camera_area_rec_none},
+    {2, 0, {0}, &camera_area_rec_none},
+    {3, 0, {0}, &camera_area_rec_none},
+    {4, 0, {0}, &camera_area_rec_none},
+    {5, 0, {0}, &camera_area_rec_none},
+    {6, 0, {0}, &camera_area_rec_none},
+    {7, 0, {0}, &camera_area_rec_none},
+    {8, 0, {0}, &camera_area_rec_none},
+    {9, 0, {0}, &camera_area_rec_none},
+};
+
+CamAreaRec camera_area_recs_m05[1] = {{0, 1, {0}, {{
+    {-2087.0f, -100.0f, 280.0f},
+    {-1765.0f, -100.0f, 1183.0f},
+    {-1052.0f, -100.0f, 716.0f},
+    {-1464.0f, -100.0f, 209.0f},
+}, 500.0f}, {0.0f, 160.0f, 0.0f, 0.0f}, 50, {0}, {-956.0f, 288.0f, 300.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaSet camera_area_set_m05[11] = {
+    {0, 1, {0}, camera_area_recs_m05},
+    {1, 0, {0}, &camera_area_rec_none},
+    {2, 0, {0}, &camera_area_rec_none},
+    {3, 0, {0}, &camera_area_rec_none},
+    {4, 0, {0}, &camera_area_rec_none},
+    {5, 0, {0}, &camera_area_rec_none},
+    {6, 0, {0}, &camera_area_rec_none},
+    {7, 0, {0}, &camera_area_rec_none},
+    {8, 0, {0}, &camera_area_rec_none},
+    {9, 0, {0}, &camera_area_rec_none},
+    {10, 0, {0}, &camera_area_rec_none},
+};
+
+CamAreaRec camera_area_recs_m06[1] = {{0, 3, {0}, {{
+    {-1000.0f, -100.0f, -1000.0f},
+    {-1000.0f, -100.0f, 1000.0f},
+    {1000.0f, -100.0f, 1000.0f},
+    {1000.0f, -100.0f, -1000.0f},
+}, 1000.0f}, {550.0f, 150.0f, 350.0f, 180.0f}, 1, {0}, {-200.0f, 0.0f, -270.0f}, 410.0f, 350.0f, 540.0f}};
+
+CamAreaSet camera_area_set_m06[3] = {
+    {0, 1, {0}, camera_area_recs_m06},
+    {1, 0, {0}, &camera_area_rec_none},
+    {2, 0, {0}, &camera_area_rec_none},
+};
+
+CamAreaRec camera_area_recs_m07[1] = {{0, 1, {0}, {{
+    {-2689.0f, 500.0f, -642.0f},
+    {-2563.0f, 500.0f, 383.0f},
+    {-1458.0f, 500.0f, 259.0f},
+    {-1488.0f, 500.0f, -694.0f},
+}, 500.0f}, {0.0f, 160.0f, 0.0f, 0.0f}, 50, {0}, {-1144.0f, 1071.0f, -257.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaSet camera_area_set_m07[4] = {
+    {0, 1, {0}, camera_area_recs_m07},
+    {1, 0, {0}, &camera_area_rec_none},
+    {2, 0, {0}, &camera_area_rec_none},
+    {3, 0, {0}, &camera_area_rec_none},
+};
+
+CamAreaRec camera_area_recs_m08[1] = {{0, 1, {0}, {{
+    {-165.0f, -100.0f, -2311.0f},
+    {-60.0f, -100.0f, -1735.0f},
+    {589.0f, -100.0f, -1818.0f},
+    {577.0f, -100.0f, -2328.0f},
+}, 500.0f}, {0.0f, 160.0f, 0.0f, 0.0f}, 50, {0}, {286.0f, 307.0f, -1509.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaSet camera_area_set_m08[2] = {{0, 1, {0}, camera_area_recs_m08}, {1, 0, {0}, &camera_area_rec_none}};
+
+CamAreaRec camera_area_recs_m09[2] = {{0, 1, {0}, {{
+    {9675.0f, -100.0f, -16811.0f},
+    {9760.0f, -100.0f, -16192.0f},
+    {10519.0f, -100.0f, -16279.0f},
+    {10514.0f, -100.0f, -16879.0f},
+}, 500.0f}, {0.0f, 160.0f, 0.0f, 0.0f}, 50, {0}, {10169.0f, 307.0f, -15951.0f}, 0.0f, 0.0f, 0.0f}, {0, 1, {0}, {{
+    {3977.0f, -100.0f, -16518.0f},
+    {4044.0f, -100.0f, -15839.0f},
+    {4763.0f, -100.0f, -15925.0f},
+    {4797.0f, -100.0f, -16586.0f},
+}, 500.0f}, {0.0f, 160.0f, 0.0f, 0.0f}, 50, {0}, {4451.0f, 307.0f, -15589.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaSet camera_area_set_m09[2] = {{0, 1, {0}, camera_area_recs_m09}, {1, 1, {0}, &camera_area_recs_m09[1]}};
+
+CamAreaRec camera_area_recs_m10[1] = {{0, 1, {0}, {{
+    {-1135.0f, -100.0f, -517.0f},
+    {-1143.0f, -100.0f, -202.0f},
+    {-524.0f, -100.0f, 250.0f},
+    {-475.0f, -100.0f, -469.0f},
+}, 500.0f}, {0.0f, 160.0f, 0.0f, 0.0f}, 50, {0}, {-252.0f, 361.0f, 3.0f}, 0.0f, 0.0f, 0.0f}};
+
+CamAreaSet camera_area_set_m10[2] = {{0, 1, {0}, camera_area_recs_m10}, {1, 0, {0}, &camera_area_rec_none}};
+
+CamAreaSet* camera_area_sets[24] = {
+    camera_area_set_none,
+    camera_area_set_m01,
+    camera_area_set_m02,
+    camera_area_set_m03,
+    camera_area_set_m04,
+    camera_area_set_m05,
+    camera_area_set_m06,
+    camera_area_set_m07,
+    camera_area_set_m08,
+    camera_area_set_m09,
+    camera_area_set_m10,
+    camera_area_set_m08,
+    camera_area_set_m01,
+    camera_area_set_m02,
+    camera_area_set_m03,
+    camera_area_set_m04,
+    camera_area_set_m05,
+    camera_area_set_m06,
+    camera_area_set_m07,
+    camera_area_set_m08,
+    camera_area_set_m08,
+    camera_area_set_m21,
+    camera_area_set_m22,
+    NULL,
+};
+
+Vec camera_lobby_view_0[2] = {{-45.0f, 349.0f, 697.0f}, {-45.0f, 230.0f, 72.0f}};
+
+Vec camera_lobby_view_1[2] = {{67.0f, 308.0f, 729.0f}, {165.0f, 103.0f, 172.0f}};
+
+Vec camera_lobby_view_2[2] = {{516.0f, 268.0f, 587.0f}, {354.0f, 184.0f, 21.0f}};
+
+Vec camera_lobby_view_3[2] = {{-83.0f, 383.0f, 776.0f}, {-83.0f, 181.0f, 116.0f}};
+
+Vec camera_lobby_view_4[2] = {{1333.0f, 403.0f, -122.0f}, {1333.0f, 343.0f, -318.0f}};
+
+Vec* camera_lobby_views[6] = {
+    camera_lobby_view_0,
+    camera_lobby_view_1,
+    camera_lobby_view_2,
+    camera_lobby_view_3,
+    camera_lobby_view_4,
+    NULL,
+};

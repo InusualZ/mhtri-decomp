@@ -167,6 +167,7 @@
 #include "userdata_item/equip_worn_color_set.h"
 #include "color_rgba_copy.h"
 #include "camera/camera_lobby_menu_enter.h"
+#include "camera/camera_main.h"
 #include "lobby/lb_box_menu_close.h"
 #include "my_set_any_ck.h"
 #include "gun_set_any_ck.h"

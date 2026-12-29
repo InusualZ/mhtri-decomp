@@ -38,7 +38,7 @@
  *    `lb_goods_single_cell_draw`,
  *    `lb_part_slot_open_ck`, `lb_farm_plot_days_get`: register colouring;
  *  - flipcheck: `.data` (2344 B) and `.sdata` (232 B) are claimed but not emitted (the tables are declared, not
- *    defined), including `lb_kujira_gift_items`, which `lobby/fn_802FA9A0` references.
+ *    defined), including `lb_kujira_gift_items`, which `lobby/lb_barter` references.
  * SHAPES. `lb_farm_edit_draw` types its `open` flag `bool`.
  * SHAPES. lb_farm_plot_info_draw passes the bonus string directly to sprintf. MWCC saves it in r30
  *   across the format string lookup.

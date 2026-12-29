@@ -61,7 +61,7 @@
 #include "stage/get_now_mapno.h"
 #include "quest/quest_item_slot.h" /* quest_id_head_ck */
 #include "lobby/fn_801E7530.h" /* lb_part_slot_open_ck */
-#include "lobby/fn_802FA9A0.h" /* kujira_event_over_ck */
+#include "lobby/lb_barter.h" /* kujira_event_over_ck */
 #include "lobby/lb_menu_pos_tbl.h" /* getItemListSelection */
 #include "userdata_util.h" /* vec3_distance */
 #include "Runtime.PPCEABI.H/memset.h"

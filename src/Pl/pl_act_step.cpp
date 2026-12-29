@@ -234,7 +234,8 @@
 #include "Pl/pl_act_class3.h"
 #include "Pl/fn_80288CEC.h"
 #include "hud/pl_flinch_steps_kind8.h"
-#include "Pl/fn_802840DC.h"
+#include "Pl/pl_act_class2.h"
+#include "Pl/pl_act_class456.h"
 #include "lobby/lobby_hunter_cards.h"
 #include "Pl/pl_se_kind_dispatch.h"
 #include "ef/eft021_pl_create.h"
@@ -2902,7 +2903,7 @@ extern "C" void pl_act_evade(_PLW* self, s32 variant, s32 level, u8 alt) {
                 break;
             case 2:
                 if (variant == 0 || variant == 1 || (u32)(variant - 6) <= 1) {
-                    Pl_act_set_step_table(self, (u32)lbl_805CAD74, 0);
+                    Pl_act_set_step_table(self, (u32)pl_evade_steps_kind2, 0);
                 }
                 break;
             case 3:
@@ -3059,7 +3060,7 @@ extern "C" void fn_8024A248(_PLW* self, s32 arg1) {
             Pl_act_set_step_table(self, (u32)pl_evade_steps_kind1, 0);
             return;
         case 2:
-            Pl_act_set_step_table(self, (u32)lbl_805CAD74, 0);
+            Pl_act_set_step_table(self, (u32)pl_evade_steps_kind2, 0);
             return;
         case 8:
             if (pl_mode8_free_ck(self) == 0) {

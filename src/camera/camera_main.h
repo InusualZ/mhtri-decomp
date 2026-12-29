@@ -7,9 +7,14 @@
 #include "types.h"
 #include "nw4r/math.h"
 
+struct CamDcmKey;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* 0x806BC1D0 - the demo-camera key buffers, one pointer per demo id (null while not loaded). */
+extern struct CamDcmKey* stage_dcm_buffer_tbl[50];
 
 /* 0x802BE038 */
 u32 get_camera_rot_y(void);

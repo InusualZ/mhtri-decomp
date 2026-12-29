@@ -154,7 +154,8 @@
 #include "enemy/fn_801251D0.h"             /* __ct__11EmGroundRecFv (rule 2) */
 #include "unsplit/stage.h"                /* StageMapView, the view of stage_w (rule 1) */
 #include "stage/stg_w.h"                   /* stage_w (rule 2) */
-#include "unsplit/lobby.h"                 /* stage_dcm_buffer_tbl (camera/camera_main.cpp's, declared in the band) */
+#include "unsplit/lobby.h"
+#include "camera/camera_main.h"           /* stage_dcm_buffer_tbl (rule 2) */
 #include "lobby/lb_entry_start_default.h"  /* lb_entry_start_default (rule 2) */
 #include "lobby/lb_entry_start_send.h"     /* lb_entry_start_send (rule 2) */
 #include "lobby/lb_sub14_send.h"           /* lb_sub14_send (rule 2) */
@@ -1132,7 +1133,7 @@ u16 multi_arena_clr_time[20] = {
     10800, 4500, 18000, 7200, 32400, 10800, 21600, 9000, 21600, 10800, 27000, 10800, 32400, 16200, 36000, 17100, 36000, 18000, 54000, 27000,
 };
 
-/* The dcm archive buffers by stage (`stage_dcm_buffer_tbl`, camera/camera_main.cpp's 50 pointer slots, declared as bytes in the band). */
+/* The dcm archive buffers by stage (`stage_dcm_buffer_tbl`, camera/camera_main.cpp's 50 key pointers). */
 static inline u8** quest_dcm_buffers(void) {
     return (u8**)stage_dcm_buffer_tbl;
 }

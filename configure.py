@@ -513,7 +513,7 @@ config.libs = [
             # own named exports are get_camera_pos / get_camera_direction / get_current_view_mtx /
             # set_quake_sub, and the seam at 0x802B5C58 is a .sdata2 pool jump.
             # Phase 4: fold of the head of stage/fn_802B2AA0.cpp, camera/fn_802B5C58.cpp and the head of light/light.cpp; the lib's cflags_main.
-            Object(NonMatching, "camera/camera_main.cpp"),
+            Object(Matching, "camera/camera_main.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal
             # `802BEAAC_fn_802BEAAC.cpp` (`.text` 0x802BEAAC..0x802C474C, 103 functions / 23712 B) -
             # the map's light work block.  Module `light` and file `light.cpp` from the range's own
@@ -1027,7 +1027,8 @@ config.libs = [
             # Wii/1.3, not the Pl lib's 1.0: closes Get_equip_rare and fn_8027B0BC, every other row identical (unit header).
             Object(NonMatching, "Pl/pl_act.cpp", mw_version="Wii/1.3"),
             Object(Matching, "Pl/pl_act_step_data.cpp"),
-            Object(NonMatching, "Pl/fn_802840DC.cpp"),
+            Object(Matching, "Pl/pl_act_class2.cpp"),
+            Object(Matching, "Pl/pl_act_class456.cpp"),
             Object(NonMatching, "Pl/pl_motion.cpp"),
             Object(Matching, "Pl/pl_hit_sphere.cpp"),
             Object(Matching, "Pl/pl_act_class3.cpp"),
@@ -1631,6 +1632,9 @@ config.libs = [
             Object(Matching, "lobby/lb_menu_pos_tbl.cpp"),
             Object(NonMatching, "lobby/lb_equip_page.cpp"),
             Object(NonMatching, "lobby/fn_802FA9A0.cpp"),
+            Object(Matching, "ef/eft038.cpp"),
+            Object(NonMatching, "enemy/em023_prog.cpp"),
+            Object(NonMatching, "lobby/lb_barter.cpp"),
             Object(NonMatching, "lobby/fn_8030121C.cpp"),
             Object(Matching, "ef/eft_em_tint.cpp"),
             Object(NonMatching, "lobby/lb_companion_ui.cpp"),

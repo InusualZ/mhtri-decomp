@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `Pl/pl_act_step.cpp`'s `pl_act_guard_gauge_adjust`, which `Pl/fn_802840DC.cpp` calls. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `Pl/pl_act_step.cpp`'s `pl_act_guard_gauge_adjust`, which `Pl/pl_act_class2.cpp` calls. */
 #ifndef MHTRI_PL_PL_ACT_GUARD_GAUGE_ADJUST_H
 #define MHTRI_PL_PL_ACT_GUARD_GAUGE_ADJUST_H
 

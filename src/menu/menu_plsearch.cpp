@@ -168,7 +168,7 @@
 #include "stage_map_set.h"
 #include "quest/quest_file_table.h"
 #include "camera/stage_dcm_path_get.h"
-#include "camera/stage_dcm_buffer_tbl.h"
+#include "camera/camera_main.h"
 #include "ef/system_core.h"
 #include "lobby/lb_server_sel_trans.h"
 #include "light/light_point_all_clear.h"

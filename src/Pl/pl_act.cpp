@@ -13,7 +13,7 @@
  *   extab cannot place the 0x802693C4 seam.
  *   The right part is several TUs (seam re-draw candidate): `.sdata2` holds 0.0f twice back to back (0x8079A11C, read
  *   by the equipment section; 0x8079A120, read only by 0x80280050-0x80282BDC) and 52.0f at 0x8079A19C/0x8079A1B0, the
- *   second copy read from 0x80282CCC and from `Pl/fn_802840DC.cpp`'s 0x802850E0-0x8028663C - so the weapon-0 band
+ *   second copy read from 0x80282CCC and from `Pl/pl_act_class2.cpp`'s 0x802850E0-0x8028663C - so the weapon-0 band
  *   0x80280050-0x80282BDC is its own TU and the weapon-1 band starts at 0x80282BDC and ends with its dispatcher at 0x80284204 (its `.data`
  *   0x805C80A8-0x805C9568 is claimed here: the compiler-emitted jump table and the step tables defined at the section's end).
  * FLAGS. `cflags_pl` (docs/pl.md).  The skill section is under `#pragma optimization_level 4` (docs/pl.md: level 3

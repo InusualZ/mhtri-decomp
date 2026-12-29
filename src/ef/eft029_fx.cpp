@@ -46,7 +46,7 @@
 #include "Pl/Pl_master_ck.h" /* Pl_master_ck (rule 2) */
 #include "Pl/fn_80273B14.h" /* pl_stagger_level_get */
 #include "Pl/pl_act.h" /* the player act queries (rule 2) */
-#include "Pl/fn_802840DC.h"
+#include "Pl/pl_act_class2.h"
 #include "sound/se_req.h" /* the player SE requests (rule 2) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
 #include "g3d/g3d_scnroot.h" /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
