@@ -52,6 +52,7 @@
  * FLAGS. npc_talk_start takes a scoped `#pragma optimization_level 4` (524 B, row matches); lb_server_select_rooms_draw the same (same size, raises its row).
  * FLAGS. lb_screen26_trade_build takes a scoped `#pragma opt_loop_invariants off` (same size, raises its row).
  * SHAPES. `lb_server_select_screen_step` declares `row` before `i` (regsim plan 1).
+ * RESIDUALS. lb_screen26_step: `(s32)`/`(s16)`/plain selectors with a `default`, and the labels swapped, all cost 8 B.
  */
 
 

@@ -19,13 +19,14 @@
  *     a struct wrapper, an unsized array, `__attribute__((aligned(4)))` and a function-local static all align it to 8.
  *   - `lb_seisan_materials_get` takes the bonus row as a pointer into `gun_level_bonus_tbl` (`tbl + row * 7`), which puts
  *     retail's `bonus * 2` and table address before the clearing of `out`; the table index form puts them in the loop preheader.
- *   - `lb_count_window_draw`: `mullw` operand order; both source orders give ours.
+ *   - `lb_count_window_draw`: `mullw` operand order; both source orders, a `u32` price, `(s32)` casts and an inline
+ *     `count * price` helper give ours.
  *   - `lb_seisan_row_flags_get`: retail joins the blade and gun unlock bytes in r0 and narrows once (`clrlwi` before the
  *     `extsh` argument), ours loads each arm into r4 (a ternary, a u32 local and `(u8)` casts give ours); the record pointer
  *     takes r28 where retail has r29.  The non-gun arm steps `row += idx` from the table word (retail's `lwzx r29; add r29`,
  *     99.02 -> 99.10); the gun arm still loads into r3 first (`row += idx` on a `LbSmithGunRow*` local, casts and a cast `+ idx`
  *     measure equal or lower, 97.7 at best after a declaration hill).
- *   - register colouring or scheduling only: `lb_list_draw_ex`, `lb_item_window_draw`, `lb_seisan_row_flags_get`, `lb_kakou_weapon_flags_get`,
+ *   - register colouring or scheduling only: `lb_list_draw_ex`, `lb_item_window_draw`, `lb_seisan_row_flags_get`,
  *     `lb_gun_recipe_material_flags_get`,
  *     `lb_kakou_source_draw`.
  *   - this unit's views of foreign records (`LbArmorView`, `LbArmorExView`, `LbBladeView`, `LbGunView` over the Pl rows,
@@ -62,8 +63,11 @@
  *   and +0xE4C). The comparison path relies on a valid base when it reads the right count.
  * SHAPES. `lb_text_center_print` sums the centre as `(spr.width >> 1) + (ofs->x + spr.pos.x)` (width, offset, position: retail's
  *   load order; the other orderings of the three terms measured lower), 93.06 -> 100.
+ * SHAPES. `lb_kakou_weapon_flags_get` gives the room loop its own counter `k` (playbook 222) and declares `flags`,
+ *   `count`, `deco`, `room`, `kinds`, `entry`, `k`, `i`, `id`, `j` (regsim plan order), 99.81 -> 100.
  * SHAPES. lb_seisan_row_flags_get: `cond` is a `u16` (it holds the u8 unlock byte of the blade or gun row, passed on to
- *   an `s16` parameter).
+ *   an `s16` parameter); a `u8` `cond` drops the `extsh` too (retail keeps `clrlwi` and `extsh`), `s32`/`u32`/`s16` locals
+ *   with `(u8)`/`(s16)` casts give ours.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_kakou_source_draw: scope 3
  *   order `row`, `i`.
  */
@@ -1247,10 +1251,11 @@ u16 lb_kakou_weapon_flags_get(u8 kind, u16 idx, _EQUIP* equip)
     u16 decos[3];
     u16 flags;
     s32 count;
+    u16* deco;
     s32 room;
     s32 kinds;
-    u16* deco;
     LbItemCount* entry;
+    s32 k;
     s32 i;
     u16 id;
     s32 j;
@@ -1287,7 +1292,7 @@ u16 lb_kakou_weapon_flags_get(u8 kind, u16 idx, _EQUIP* equip)
         }
         if (room < kinds) {
             full = room * 99;
-            for (j = 0, entry = species; j < kinds; entry++, j++) {
+            for (k = 0, entry = species; k < kinds; entry++, k++) {
                 if (item_slots_room_get(entry->item_0x00, ((Q_UserData*)lobby_world_block)->box_0x180,
                                         (u32)userdata_box_capacity(lobby_world_block)) - full < entry->count_0x02) {
                     room--;

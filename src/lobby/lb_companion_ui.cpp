@@ -77,6 +77,9 @@
  * SHAPES. `lb_act_award_handover` bumps the `u8` step with `++` (`step = step + 1` keeps a `clrlwi` before the `stb`).
  * SHAPES. `LbCmdSub19` carries the companion parameter bytes at +0x14..+0x1A in retail's order (the request side
  *            already reads them so); `started_0x6A40` is a byte; `lb_act_slot_write` tests the request's +0x9 sender marker.
+ * RESIDUALS. lb_combo_rate_get: regsim names the call result as its own local before `moves`; `_PLW*`-typed moves,
+ *   a pointer sum, an assignment in the test and other declaration positions give ours. lb_act_best_keep: dropping
+ *   or widening the `(s8)` argument cast keeps the reload in r0.
  */
 
 #include "types.h"

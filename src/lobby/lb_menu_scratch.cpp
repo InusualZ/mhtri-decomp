@@ -24,6 +24,8 @@
  *   draw reads the block through one local pointer (retail materialises it once), and the selection search is an
  *   inline helper whose `return` gives retail's per-hit store.
  * FLAGS. `lb_menu_marker_update` takes a scoped `#pragma opt_loop_invariants off` (same size, raises its row).
+ * RESIDUALS. lb_menu_marker_update: the row search's key passed as two words or by value costs 16-41 B; swapping the
+ *   compare operands gives ours.
  */
 #include "types.h"
 #include "nw4r/math.h"

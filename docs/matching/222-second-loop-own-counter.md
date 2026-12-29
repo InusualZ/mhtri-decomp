@@ -32,6 +32,14 @@ order. A later loop's counter declared before the earlier one's closed `ef/eft05
 declared before the motion block). In `ef/eft_slot` `eft_slot_linked_state_change` (99.42 -> 100), one scan in a
 function-wide `i` got its own counter `n`, declared first.
 
+**Spotting it from regsim.** `regsim run` prints `note: rNN is rA xN, rB xM in retail: not used as a target` when
+one of our nodes maps to two retail registers, and a plan's `declare r@NNNN as a local` whose first sight is the
+counter's `li rNN,<start>` is the shared counter's second web. Both point at a loop that wants its own counter.
+`lobby/lb_equip_page` `pl_rig_model_setup` (the note: `i` is retail's r25 and r28; a `u8 j` for the hair loop
+declared after `mdl`) and `pl_rig_slot_bind` (`li r38,1`; a `u32 i` between `mdl` and `node`) 99.82/99.85 -> 100;
+`lobby/fn_80212810` `lb_kakou_weapon_flags_get` (`li r46,0`; the room loop on `k`, then regsim's order moving `deco`
+ahead of `room`) 99.81 -> 100.
+
 **Example.**
 
 ```

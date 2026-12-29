@@ -71,6 +71,8 @@
  *            the first halfword load in the unrolled bonus copy.
  * SHAPES. `lb_kitchen_courses_roll` runs its second loop on its own counter `round`, declared between `count` and
  *            `list`.
+ * RESIDUALS. lb_kitchen_courses_roll: regsim names the `course * 37` bound; a named `limit` (s16/s32/u32, before or
+ *   in the loop) costs 5-34 B.
  */
 
 #pragma pool_data off

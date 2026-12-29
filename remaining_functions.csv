@@ -118,7 +118,6 @@ size_bytes,unit,function,match_percent,address
 412,enemy/enemy_control,em_sub_buffer_release,98.835,0x801472D8
 416,g3d/g3d_state,SetNrmMapMtx__20G3dIndMtxCallbackStdF14_GXIndTexMtxIDPCQ34nw4r4math4VEC3PCQ34nw4r4math5MTX34Q44nw4r3g3d14ResMatMiscData14IndirectMethod,98.6442,0x80088858
 416,stage/stg_w,stage_demo_markers_place,97.8365,0x802B4ABC
-420,lobby/fn_80212810,lb_kakou_weapon_flags_get,99.8095,0x80214134
 432,enemy/em_prog_support,chat_log_lines_draw,98.6574,0x803840F4
 432,homebutton/hbm_text_panel,hbmPanelPrepareGlyph,99.6296,0x80547114
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
@@ -203,7 +202,6 @@ size_bytes,unit,function,match_percent,address
 644,hud/pl_frame_sync,pl_act_handler_21,96.2112,0x803336DC
 648,ef/eft050,eft050_fish_appear,98.3642,0x803405C8
 648,enemy/em_common,em_patrol_step,99.6296,0x801277F4
-652,lobby/lb_equip_page,pl_rig_model_setup,99.816,0x80223318
 656,lobby/lb_server_sel_trans,lb_screen26_step,99.6342,0x803C59A0
 656,sound/fn_800D7F54,se_hit_bank_req,99.6342,0x800DC0A8
 660,homebutton/hbm_text_panel,hbmPanelUpdate,97.3939,0x80546310
@@ -211,7 +209,6 @@ size_bytes,unit,function,match_percent,address
 668,Pl/player_control,pl_part_load_request,99.2515,0x80268E70
 668,enemy/em033_prog,em033_roster_pick,99.4012,0x8035E580
 668,lobby/lb_screen_step,lb_smith_kakou_draw,98.7425,0x803659E8
-672,lobby/lb_equip_page,pl_rig_slot_bind,99.8512,0x80224550
 676,light/light,light_point_nearest_get,99.21302,0x802BFC1C
 680,WUD/wud,WUDiVendorEventCallback,99.9118,0x804FF680
 680,homebutton/hbm_kb_widget,hbmKbCandScrollTo,99.7059,0x80553320

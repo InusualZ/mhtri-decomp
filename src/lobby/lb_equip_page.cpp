@@ -79,8 +79,13 @@
  * SHAPES. lb_ship_box_grid_draw picks the hold list into `list` and indexes `list[first + i]` in the loop (a walked
  *   cell pointer swaps the two saved registers).
  * SHAPES. pl_rig_slot_bind passes `strlen(pl_rig_node_cl)` straight to `memcmp` (a `len` local colours r30/r31 the other way round).
- * RESIDUALS. pl_rig_slot_bind (second loop's `node` takes r31 where retail reuses r29), pl_rig_model_setup: regsim plans need an unnamed temporary declared as a local (the
- *            tool refuses: the temporary is not a local plus field offset); register colouring is the only difference.
+ * SHAPES. `pl_rig_slot_bind` walks its plain node loop with its own `u32 i` declared between `mdl` and `node`, and
+ *   `pl_rig_model_setup` walks its hair-material loop with its own `u8 j` declared after `mdl` (`model`, `light`, `mdl`,
+ *   `j`, `i`, `n`): retail gives each second loop a counter of its own (playbook 222; regsim's split-node note and plan).
+ * RESIDUALS. pl_rig_kind0_pose: the three frame-check exits' branch sense (if/else, `||` break, nested ifs and
+ *   else-break spellings all compile to ours). pl_rig_sub_color_apply: `bool`/`u8`/`s32`/`u32` result locals, an
+ *   assignment in the test and casts keep the narrowing in r0. pl_rig_model_color_set: retail colours the model
+ *   pointer before the `slot * 2` row offset (regsim needs the shift named); a model or row pointer local costs 16 B.
  * FLAGS. `pl_rig_model_move` takes a scoped `#pragma opt_lifetimes off`.
  * SHAPES. `pl_rig_kind0_pose` uses an inline helper and a single-pass loop (idea 345) to share the charge scale
  *   across four frame-checked motions and four unconditional charge motions. Each frame-checked motion emits
@@ -2051,9 +2056,10 @@ void pl_rig_model_setup(PlSeRig* rig, nw4r::g3d::ResFile* file, u32 slot, u32 fl
 {
     MHchar* model;
     s32 light;
+    nw4r::g3d::ResMdl* mdl;
+    u8 j;
     u8 i;
     u8 n;
-    nw4r::g3d::ResMdl* mdl;
 
     if ((u8)PlayMode_ck() != 4) {
         switch ((u8)GameMode_ck()) {
@@ -2103,11 +2109,11 @@ void pl_rig_model_setup(PlSeRig* rig, nw4r::g3d::ResFile* file, u32 slot, u32 fl
     pl_equip_color_apply(rig->plw, slot);
     if (slot == 5) {
         rig->hair_mat_0x9E2 = 0xFF;
-        for (i = 0; i < mhchar_mat_num_get(model); i++) {
-            nw4r::g3d::ResMat mat = mdl->GetResMat(i);
+        for (j = 0; j < mhchar_mat_num_get(model); j++) {
+            nw4r::g3d::ResMat mat = mdl->GetResMat(j);
 
             if (memcmp(res_mat_name_get(&mat), pl_rig_mat_hair, 4) == 0) {
-                rig->hair_mat_0x9E2 = i;
+                rig->hair_mat_0x9E2 = j;
             }
         }
         mhchar_mdl_prepare(mdl);
@@ -2637,6 +2643,7 @@ void pl_rig_slot_bind(PlSeRig* rig, PlSeSlot* slot, u32 index)
     nw4r::g3d::ResNode res(0);
     u32 count;
     nw4r::g3d::ResMdl* mdl;
+    u32 i;
     u32 node;
 
     slot->body_0x08 = &rig->models_0x004[0].model;
@@ -2731,8 +2738,8 @@ void pl_rig_slot_bind(PlSeRig* rig, PlSeSlot* slot, u32 index)
             }
             return;
         }
-        for (node = 1; node < count; node++) {
-            pl_rig_slot_node_map(rig, slot, index, node);
+        for (i = 1; i < count; i++) {
+            pl_rig_slot_node_map(rig, slot, index, i);
         }
     }
 }

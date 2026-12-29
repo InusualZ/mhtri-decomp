@@ -65,6 +65,9 @@
  *   the open/closed sprite id `u16` (playbook 301) and writes `variant * 3` at each use of the variant row.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_farm_seed_list_draw: scope 0
  *   order `cell`, `id`, `i`, `ok`, `enabled`, `seed`, `sel`.
+ * RESIDUALS. lb_goods_slots_draw: `i + bound`, `s32`/`u16` counters keep the induction increments in ours' order.
+ *   lb_farm_plot_days_get: retail copies the raw byte, not the `extsb`; a `u8` field costs four rows, and the
+ *   pragma sweep (common subs, propagation, lifetimes, -O1..3, peephole) does not move it.
  */
 #include "types.h"
 

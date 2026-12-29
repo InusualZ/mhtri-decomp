@@ -35,6 +35,8 @@
  * SHAPES. eft_em_model_create declares its locals in the order regsim plan 1 gave (99.94 -> 100).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_kujira_menu_draw: scope 0 order
  *   `sel`, `i`, `count`, `flags`.
+ * RESIDUALS. lb_kujira_menu_draw: regsim folds the `== 4` flag into `sel`; reusing `sel` adds a bool temporary,
+ *   `sel` typed other than `bool` costs 21-30 B, and `on` at function scope (any type, any position) gives ours.
  */
 #include "types.h"
 #include "ef.h"
