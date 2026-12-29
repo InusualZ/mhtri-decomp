@@ -174,7 +174,7 @@ extern "C" u8  quest_pair_table_get(u8 a, u8 b);
 extern "C" u32 demo_play_ck(void);
 u8  get_now_mapno(void);
 void get_gm_daynight(void);
-u32 get_move_work_adrs(u8 kind);
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u16 get_move_work_max(u8 kind);
 
 extern "C" int sprintf(char* dst, const char* fmt, ...);

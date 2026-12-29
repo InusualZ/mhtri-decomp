@@ -64,6 +64,7 @@
 #include "ef/eft009.h"
 #include "ef/fn_8010D1A8.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ai/ainpc_w.h"
 #include "ai/ainpc.h"
 #include "ai/ai_torch_ck.h"

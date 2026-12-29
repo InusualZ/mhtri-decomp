@@ -72,6 +72,7 @@
 #include "ef/work_mem_free.h"
 #include "ef/system_core.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "g3d/g3d_resmat.h"
 #include "RVLGX/GXTexture.h"
 #include "g3d/res_mdl_copy_ctor.h"

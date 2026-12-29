@@ -358,6 +358,7 @@ void fn_802D84D0(struct _AINPC_W* self, s16 value);
 /* The C++-linkage callees the view below calls: declared at global scope so the calls resolve to the map's
  * manglings (a declaration inside the view namespace would mangle the namespace in). */
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ef/pRoot.h"
 struct _HIT_W;
 void hit_flag_set(struct _HIT_W* hit, u32 flags);

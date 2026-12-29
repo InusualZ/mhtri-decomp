@@ -72,6 +72,7 @@
 #include "ef/cp_vector.h"
 #include "enemy/em_common.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "g3d/g3d_calcworld.h"
 
 #pragma peephole off

@@ -238,6 +238,6 @@ u8 get_arena_cfg(u8 a, u8 b);                   /* 0x803BEBF0 -> get_arena_cfg__
 void set_blendmode(u8 a, u8 b, u8 c);           /* 0x800E4574 -> set_blendmode__FUcUcUc */
 u8 get_now_mapno(void);                         /* 0x802AFC74 -> get_now_mapno__Fv */
 u16 get_move_work_max(u8 index);                /* 0x800CFAD0 -> get_move_work_max__FUc */
-u8* get_move_work_adrs(u8 index);               /* 0x800CFA90 -> get_move_work_adrs__FUc */
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 
 #endif /* MHTRI_HUD_COCKPIT_QUEST_H */

@@ -317,7 +317,7 @@ char*** eft_map_common_mdl_name_ptr;
  * `push_g3d_wk__FP9_g3d_work`), so they are declared at C++ scope, outside the extern "C" block
  * above (relocaudit). */
 struct _g3d_work;
-void* get_move_work_adrs(u8 index);
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u16 get_move_work_max(u8 index);
 u8 get_now_areano(void);
 void load_file_req(char*, u32, s32, u32, s32, u32*);

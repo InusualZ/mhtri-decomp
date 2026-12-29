@@ -85,6 +85,7 @@
 #include "enemy/em_se_record.h"
 #include "stage/shell_set_func_ptr.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "draw_shape.h"
 #include "enemy/em_common.h"
 #include "Pl/fn_80262940.h"

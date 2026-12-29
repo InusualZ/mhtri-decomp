@@ -562,8 +562,8 @@ int memcmp(const void* a, const void* b, u32 n);
 #include "lobby/lb_entry_flags_clear.h"
 
 #ifdef __cplusplus
-/* The C++-linkage AI/move-work accessor whose map name is `get_move_work_adrs__FUc` (rule 9). */
-LbMoveWork* get_move_work_adrs(u8 kind);
+/* The C++-linkage move-work accessor whose map name is `get_move_work_adrs__FUc` (rule 9), from its owner's header. */
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 #endif
 
 #ifdef __cplusplus

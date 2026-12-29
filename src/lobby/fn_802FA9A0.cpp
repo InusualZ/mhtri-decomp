@@ -87,6 +87,7 @@
 #include "Pl/pl_hit_sphere.h"
 #include "sound/mhchar_mat_alpha_set.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ef/effect.h"
 #include "ef/ef_effect.h"
 #include "ef/push_eft_effect_heap_num.h"

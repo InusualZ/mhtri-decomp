@@ -115,7 +115,8 @@
 #include "enemy/em_se_tbl_play.h" /* em_se_tbl_play */
 #include "enemy/em_se_tbl_play_alt.h" /* em_se_tbl_play_alt */
 #include "lobby/fn_801E0ADC.h" /* eft_em_spawn_joint */
-#include "ef/get_move_work_adrs.h" /* get_move_work_max / get_move_work_adrs */
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs */
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 /* The SE programs the three sound dispatchers play (this unit's `.data`, not emitted yet). */
 extern EmSeEntry em016_se_seq_18[]; /* 0x805AAD90 */
 extern EmSeEntry em016_se_seq_17[]; /* 0x805AADB8 */

@@ -56,6 +56,7 @@
 #include "ef/fn_8010D1A8.h"
 #include "ef/eft_slot.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ef.h"
 #include "stage/shell_set_func_ptr.h"
 #include "stage/stg_w.h"

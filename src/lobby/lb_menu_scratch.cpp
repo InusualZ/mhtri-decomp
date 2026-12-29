@@ -48,6 +48,7 @@
 #include "lobby/LbStr.h" /* owned by lobby/lb_npc.cpp (rule 2) */
 #include "lobby/lb_speaker_name_get.h" /* owned by lobby/fn_80212810.cpp (rule 2) */
 #include "ef/get_move_work_adrs.h" /* owned by ef/system_core.cpp (rule 2) */
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "stage/stage_zone_hit_ck.h" /* owned by stage/stg_w.cpp (rule 2) */
 #include "sqrtf_thunk.h"
 #include "sound/fn_800D7F54.h" /* `sysSE_stop` (rule 2) */

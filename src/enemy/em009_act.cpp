@@ -50,6 +50,7 @@
 #include "ef/fn_8010D1A8.h"
 #include "ef/cp_vector.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "enemy/em009_act.h"
 #include "lobby/fn_8030121C.h" /* eft_em_spawn, C linkage (rule 2: the owner's header) */
 #include "mh3_pad.h"

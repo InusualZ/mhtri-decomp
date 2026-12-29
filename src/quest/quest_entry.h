@@ -322,16 +322,9 @@ char* quest_monster_text_get(QuestRecord* rec, u8 which);
  * `get_userdata` that no link input defines and `undefrefs.py` answers NOT READY. */
 struct Q_UserData* get_userdata(void);
 
-/* The move-work accessor this unit reaches every per-slot record through.  Its owner is
- * `ef/system_core.cpp`; that unit's own header cannot carry it (three other headers spell the same
- * mangling with a different return type, so a declaration there breaks ten units on
- * `illegal overloading`), so this is the one place the declaration is reachable from here.  Added
- * with the body pass, which nets the file's rule-2 set out by moving `move_work_state_ck` to its
- * owner's header.  At C++ scope, not inside the `extern "C"` block: the map's row is the mangling
- * `get_move_work_adrs__FUc`, and the four 100 %-scoring getters' `bl` carries the C++ spelling (the
- * C scope spelling is what makes `flipcheck.py` answer `undefined: 'get_move_work_adrs'`). */
-/* untyped: opaque work-area handle passed through - the record's type depends on the slot index */
-void* get_move_work_adrs(u8 index);
+/* The move-work accessor this unit reaches every per-slot record through (`ef/system_core.cpp`), from its owner's
+ * header, at C++ scope: the map's row is the mangling `get_move_work_adrs__FUc`. */
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 
 /* 0x803AD47C - clears the quest work block and returns it; `kind` selects the block's mode.  Added with
  * `quest/arenatask.cpp`, which reads the record the block points at (`record_0x03C`).  The block type is

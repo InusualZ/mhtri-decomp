@@ -22,7 +22,7 @@ void fn_801173AC(void* self);
 #ifdef __cplusplus
 extern "C++" { /* the map spells both `__FUc`: C++ free functions, not C names */
 #endif
-void* get_move_work_adrs(u8 kind);
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u32 get_move_work_max(u8 kind);
 #ifdef __cplusplus
 }

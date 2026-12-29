@@ -118,6 +118,7 @@
 #include "hud/draw_window_box.h"
 #include "hud/draw_layout_window.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "menu/ck_cfg.h"
 #include "menu/option_cfg_max.h"
 #include "hud/draw_sprite_blink_idx.h"

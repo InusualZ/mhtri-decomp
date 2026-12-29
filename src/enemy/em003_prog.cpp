@@ -108,6 +108,7 @@
 #include "gx.h"
 #include "sound/mhchar.h" /* MHchar, with the pointer-taking K-colour accessors */
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "enemy/fn_8011D448.h" /* em_parts_damage_level_get */
 #include "enemy/em_team_member_claim.h"
 #include "enemy/em_area_buff_apply.h"

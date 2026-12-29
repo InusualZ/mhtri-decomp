@@ -46,6 +46,7 @@
 #include "unsplit/enemy.h"
 #include "ef/eft019.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ef/mtx34_trans_get.h"
 #include "ef/cp_vector.h"
 #include "userdata_util.h"

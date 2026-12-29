@@ -109,7 +109,7 @@ void em_attack_start(struct _ENEMY_WORK* self);
 /* The enemy work API this band calls, at C++ scope so the front-end reproduces the map's mangled name
  * (rule 9); each spelling is the callee's own body. */
 u32 get_move_work_max(u8 kind);
-void* get_move_work_adrs(u8 kind);
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u32 em_die_ck(struct _ENEMY_WORK* self);
 
 /* `em_fall_start` through the signature its body has: it reads a float in f1 (the shared declaration takes none). */

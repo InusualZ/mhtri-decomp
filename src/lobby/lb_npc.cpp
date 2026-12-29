@@ -71,22 +71,20 @@
  *   Foreign names proposed through the registry (GUESS; the evidence is in `config/RMHE08/name_registry.jsonl`):
  *   the leaf headers this file includes after `Network/network_pat_control.h` and before the class group, and
  *   `npc_model_res_ids`.
- * RESIDUALS. fn_801FC810: the `extsh` before the halfword store stays with `(s16)` removed; declaring `ran_suu` as `u16` in this file moves lb_npc_act_set up and fn_80203664/fn_80203A24 down (net worse).
  * RESIDUALS. `_LB_NPC`, `LbNpcChar` and `LbNpcMatCallback` are classes (lobby/lb_npc.h): the `lb_npc` array is a static
  *   object, so the compiler emits `__sinit`, the array destructor and the whole constructor/destructor chain; the
  *   body's constructor (`MHchar::MHchar`) builds its vectors, resource file handle and `ResMdl` as members (pl.h).
  *   Every constructor, destructor and the CALC_MAT override row is at 100.  The base vtable 0x805B8D80
  *   (`__vt__Q34nw4r3g3d15IScnObjCallback`) is the weak table of an interface with no key function (its virtuals are
  *   in-class bodies, g3d/g3d_scnobj.h), emitted here because this unit builds the base.
- *   10 rows below 100 (`python tools/objdiff/unitscore.py lobby/lb_npc --measure --threshold 100`); the recorded causes:
+ *   4 rows below 100 (`python tools/objdiff/unitscore.py lobby/lb_npc --measure --threshold 100`); the recorded causes:
  *  - `lb_player_remote_follow`: the family-0 `return` group leaves a dead `b` to the epilogue after the compare tree
  *    and a `b` over it (playbook 218; the goto spelling of the function has the same two branches);
- *  - `lb_npc_act_set`, `fn_801FC810`: retail stores a `ran_suu` result into a halfword with no `clrlwi`/`extsh`;
- *    that needs a `u16` return on the declaration, which costs `fn_80203664` and `fn_80203A24` their match;
+ *  - `lb_npc_act_set`: the re-rolled high byte `(r & 0xFF00) | low` keeps a `clrlwi r0,r0,16` before the `sth` retail
+ *    does not have, and the saved registers of `self` and `low` differ (r31/r30 for r29/r31); `u16`/`u32`/`s32` `low`,
+ *    a `(u16)` mask, either operand order and a masked inline read do not remove it;
  *  - `fn_802050AC`: retail schedules `lwz r4,44(r31)` between the `(s16)(u16)` mask and the signed `/ 5`;
  *  - `fn_801FCB68`: the table and quotient registers (r5/r4) are swapped;
- *  - `lb_npc_ground_drop`: the second `+= 48.0f` adds with the operands' registers swapped;
- *  - `lb_npc_map_setup`: retail loads the record's first byte into r3 for the loop test;
  *   flipcheck: `.bss`/`.ctors`/`.sbss`/`.sdata` claimed, not emitted; `.data` and `.sdata2` short of the claim (the
  *   tables and the float pool are written as literals and externs); `.text`/extab/extabindex short of the claim;
  *   90 functions are defined out of address order (the `.text` and `extabindex` order differ from the target's);
@@ -103,7 +101,7 @@
  *   `__declspec(noinline)` on the helpers retail keeps out of line (`fn_801FDE3C`, `fn_801FE11C`, `fn_801FE130`,
  *   `lb_res_rec_copy`, and the eight rows `fn_80203114` dispatches to).  `fn_801FCB68` computes the value before the range
  *   test (`< 0x3E8`).  `fn_801FDE74` writes `if (a <= 0) {clear} else {tick}`.  `fn_801FE1AC`/`lb_npc_motion_play`/
- *   `fn_801FE1DC` take a full-width id narrowed with `(u16)` at the use.  Every `ran_suu` use narrows with `(u16)`.
+ *   `fn_801FE1DC` take a full-width id narrowed with `(u16)` at the use.  `ran_suu` returns the owner's `u16` (`ef/fn_800CDB2C.h`); the act timers write `(ran_suu(1) + 100) & 0xFF`, which keeps retail's `clrlwi 16` before the add (a `(u8)` cast drops it), and `fn_801FC810` stores into the `u16` view `seed_0x036`.
  *   Negative angles are `(u16)-8192` and the like.  A two-arm chain on one value is a `switch`.  The act handlers step
  *   their state with `self->act_step_0x05++` in the switch arm (retail's `addi` from the switch value), and a byte
  *   parameter is `u32` narrowed with `(u8)`/`(u16)` at the use where retail keeps the `clrlwi`; `s32 id = (u16)x`
@@ -151,6 +149,7 @@ typedef struct LbPigRegion {
 
 #include "lobby/lobby_w.h"
 #include "mh3_pad.h" /* the owner header (rule 2) */
+#include "ef/fn_800CDB2C.h"   /* ran_suu */
 #include "Network/network_pat_control.h" /* isNetCityMode (rule 2: its owner's header) */
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "g3d/g3d_scnmdl.h"   /* g3d_root_model_bind, pRoot */
@@ -159,7 +158,8 @@ typedef struct LbPigRegion {
 #include "lobby/lobby_hunter_cards.h"
 #include "ef/fn_80114E34.h"   /* ef_inst_spawn */
 #include "sound/fn_800D7F54.h"   /* sysSE_stop, sysSE_bank32_req */
-#include "ef/get_move_work_adrs.h"   /* get_move_work_max */
+#include "ef/get_move_work_adrs.h"   /* get_move_work_adrs */
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "lobby/lb_spot_tbl.h"
 #include "lobby/lb_page_arrow_ids.h"
 /* The foreign callees the registry names (one leaf header each, beside its owner unit). */
@@ -308,7 +308,6 @@ s32 abs(s32 a);
 void wii_sysmsg_gen(s32 id, char* buf, s32 flag);
 void put_message_sys(s8* buf, u32 a, u32 b, u32 c);
 void put_message_sys_ok_button(void);
-s32 ran_suu(s32 n);
 s32 calcVecAng2(VEC3* a, VEC3* b);
 u16 lb_npc_Get_motion_no(_LB_NPC* self);
 namespace s_801FBF78 {
@@ -428,7 +427,7 @@ void fn_801FC810(void)
     s32 i = 0;
 
     do {
-        lobby_w.field_0x036[i] = (s16)ran_suu(1);
+        lobby_w.seed_0x036[i] = ran_suu(1);
         i++;
     } while (i < 13);
     lobby_w.field_0x003 = 0xFF;
@@ -437,7 +436,7 @@ void fn_801FC810(void)
 /* 0x801FC874 - pick one of the three lobby variants at random. */
 void fn_801FC874(void)
 {
-    s32 value = (u16)ran_suu(1);
+    s32 value = ran_suu(1);
 
     lobby_w.field_0x080 = (u8)(value % 3);
 }
@@ -770,7 +769,7 @@ void lb_npc_motion_restart(_LB_NPC* self, u16 motion_id)
     self->field_0x008 = 0;
     self->field_0x1D0 = self->field_0x1CC;
     self->field_0x1CC = motion_id;
-    self->field_0x1D8 = (s16)ran_suu(1);
+    self->field_0x1D8 = ran_suu(1);
     self->field_0x1DC = lbl_80799884;
     fn_801FE1F8(self, self->field_0x1DC);
     fn_801FE11C(self);
@@ -825,7 +824,6 @@ u16 lb_npc_Get_motion_no(_LB_NPC* self)
 #include "userdata_util/mtx.h"
 void cpSetRotMatrix(_CP_VECTOR* rot, nw4r::math::MTX34* out);
 void mulVecMatAddTrans(VEC3* v, nw4r::math::MTX34* m);
-void* get_move_work_adrs(u8 idx);
 namespace s_801FBF78 {
 
 extern "C" {
@@ -1686,7 +1684,7 @@ void lb_npc_idle_model14(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 7;
+        self->field_0x00C = ran_suu(1) & 7;
         fn_801FDFE4(self, 1040, 12, 0);
         break;
     case 1:
@@ -1700,7 +1698,7 @@ void lb_npc_idle_model14(_LB_NPC* self)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 7;
+            self->field_0x00C = ran_suu(1) & 7;
             fn_801FDFE4(self, 1040, 4, 0);
         }
         break;
@@ -1713,19 +1711,19 @@ void lb_npc_idle_model11(_LB_NPC* self, u32 mode)
 {
     switch (self->field_0x006) {
     case 0:
-        if ((u8)mode == 1 && ((u16)ran_suu(1) & 1) != 0) {
+        if ((u8)mode == 1 && (ran_suu(1) & 1) != 0) {
             self->field_0x006 = 3;
         } else {
             self->field_0x006++;
         }
-        self->field_0x00C = (u16)ran_suu(1) % 3;
+        self->field_0x00C = ran_suu(1) % 3;
         fn_801FE0AC(self, 1015, 4, 0);
         break;
     case 1:
         if (fn_801FE1EC(self) == 1) {
             if (--self->field_0x00C <= 0) {
                 self->field_0x006++;
-                if (((u16)ran_suu(1) & 1) != 0) {
+                if ((ran_suu(1) & 1) != 0) {
                     fn_801FDFE4(self, 1016, 4, 0);
                 } else {
                     fn_801FDFE4(self, 1017, 4, 0);
@@ -1743,12 +1741,12 @@ void lb_npc_idle_model11(_LB_NPC* self, u32 mode)
         if (fn_801FE1EC(self) == 1) {
             if (--self->field_0x00C <= 0) {
                 fn_801FDFE4(self, 1026, 4, 0);
-                if (((u16)ran_suu(1) & 1) != 0) {
+                if ((ran_suu(1) & 1) != 0) {
                     self->field_0x006++;
-                    self->field_0x00C = (u16)ran_suu(1) % 3;
+                    self->field_0x00C = ran_suu(1) % 3;
                 } else {
                     self->field_0x006 = 5;
-                    self->field_0x00C = (u16)ran_suu(1) % 2 + 3;
+                    self->field_0x00C = ran_suu(1) % 2 + 3;
                 }
             }
         }
@@ -1757,7 +1755,7 @@ void lb_npc_idle_model11(_LB_NPC* self, u32 mode)
         if (fn_801FE1EC(self) == 1) {
             if (--self->field_0x00C <= 0) {
                 self->field_0x006++;
-                self->field_0x00C = (u16)ran_suu(1) % 2 + 2;
+                self->field_0x00C = ran_suu(1) % 2 + 2;
                 fn_801FDFE4(self, 1027, 10, 0);
             }
         }
@@ -1774,7 +1772,7 @@ void lb_npc_idle_model11(_LB_NPC* self, u32 mode)
         if (fn_801FE1EC(self) == 1) {
             if (--self->field_0x00C <= 0) {
                 self->field_0x006 = 0;
-                self->field_0x00C = (u16)ran_suu(1) % 3;
+                self->field_0x00C = ran_suu(1) % 3;
                 fn_801FDFE4(self, 1015, 4, 0);
             }
         }
@@ -1802,7 +1800,7 @@ void lb_npc_idle_model1(_LB_NPC* self, u32 mode)
             break;
         case 1:
             self->field_0x006++;
-            self->field_0x00C = (u16)ran_suu(1) & 5;
+            self->field_0x00C = ran_suu(1) & 5;
             fn_801FE0AC(self, 1008, 4, 0);
             break;
         case 2:
@@ -1833,7 +1831,7 @@ void lb_npc_idle_model7(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 7;
+        self->field_0x00C = ran_suu(1) & 7;
         fn_801FE0AC(self, 1030, 20, 0);
         break;
     case 1:
@@ -1847,7 +1845,7 @@ void lb_npc_idle_model7(_LB_NPC* self)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 7;
+            self->field_0x00C = ran_suu(1) & 7;
             fn_801FDFE4(self, 1030, 8, 0);
         }
         break;
@@ -1864,7 +1862,7 @@ void lb_npc_idle_model2(_LB_NPC* self, u8 mode)
         case 0:
         case 1:
             self->field_0x006++;
-            self->field_0x00C = (u16)ran_suu(1) & 7;
+            self->field_0x00C = ran_suu(1) & 7;
             fn_801FE0AC(self, 1048, 4, 0);
             break;
         case 2:
@@ -1879,7 +1877,7 @@ void lb_npc_idle_model2(_LB_NPC* self, u8 mode)
                 case 0:
                     self->field_0x006++;
                     fn_801FDFE4(self, 1059, 6, 0);
-                    self->field_0x00C = (u16)ran_suu(1) & 7;
+                    self->field_0x00C = ran_suu(1) & 7;
                     break;
                 case 1:
                     self->field_0x006 = 3;
@@ -1900,7 +1898,7 @@ void lb_npc_idle_model2(_LB_NPC* self, u8 mode)
     case 3:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 7;
+            self->field_0x00C = ran_suu(1) & 7;
             fn_801FDFE4(self, 1048, 4, 0);
         }
         break;
@@ -1913,7 +1911,7 @@ void lb_npc_idle_model3(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 3;
+        self->field_0x00C = ran_suu(1) & 3;
         fn_801FE0AC(self, 1060, 12, 0);
         fn_801FE200(self, 25, 0);
         fn_801FE200(self, 24, 0);
@@ -1929,7 +1927,7 @@ void lb_npc_idle_model3(_LB_NPC* self)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 3;
+            self->field_0x00C = ran_suu(1) & 3;
             fn_801FE0AC(self, 1060, 12, 0);
         }
         break;
@@ -1942,7 +1940,7 @@ void lb_npc_idle_model13(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 7;
+        self->field_0x00C = ran_suu(1) & 7;
         fn_801FE0AC(self, 1075, 10, 0);
         break;
     case 1:
@@ -1956,7 +1954,7 @@ void lb_npc_idle_model13(_LB_NPC* self)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 7;
+            self->field_0x00C = ran_suu(1) & 7;
             fn_801FDFE4(self, 1075, 10, 0);
         }
         break;
@@ -1969,7 +1967,7 @@ void lb_npc_idle_model4(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 7;
+        self->field_0x00C = ran_suu(1) & 7;
         fn_801FE0AC(self, 1070, 4, 0);
         break;
     case 1:
@@ -1990,7 +1988,7 @@ void lb_npc_idle_model4_variant(_LB_NPC* self, u32 mode)
         switch ((u8)mode) {
         case 0:
             self->field_0x006++;
-            self->field_0x00C = (u16)ran_suu(1) & 7;
+            self->field_0x00C = ran_suu(1) & 7;
             fn_801FE0AC(self, 1070, 4, 0);
             break;
         case 1:
@@ -2009,7 +2007,7 @@ void lb_npc_idle_model4_variant(_LB_NPC* self, u32 mode)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 7;
+            self->field_0x00C = ran_suu(1) & 7;
             fn_801FDFE4(self, 1070, 4, 0);
         }
         break;
@@ -2023,7 +2021,7 @@ void lb_npc_idle_model5(_LB_NPC* self, u32 mode)
     case 0:
         if ((u8)mode == 0) {
             self->field_0x006++;
-            self->field_0x00C = (u16)ran_suu(1) & 6;
+            self->field_0x00C = ran_suu(1) & 6;
         } else {
             self->field_0x006 = 3;
         }
@@ -2040,7 +2038,7 @@ void lb_npc_idle_model5(_LB_NPC* self, u32 mode)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 6;
+            self->field_0x00C = ran_suu(1) & 6;
             fn_801FE0AC(self, 1156, 4, 0);
         }
         break;
@@ -2062,7 +2060,7 @@ void lb_npc_idle_model16(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 7;
+        self->field_0x00C = ran_suu(1) & 7;
         fn_801FE0AC(self, 1137, 4, 0);
         break;
     case 1:
@@ -2076,7 +2074,7 @@ void lb_npc_idle_model16(_LB_NPC* self)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 7;
+            self->field_0x00C = ran_suu(1) & 7;
             fn_801FDFE4(self, 1137, 4, 0);
         }
         break;
@@ -2124,7 +2122,7 @@ void lb_npc_idle_model6(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 7;
+        self->field_0x00C = ran_suu(1) & 7;
         fn_801FE0AC(self, 1110, 4, 0);
         break;
     case 1:
@@ -2138,7 +2136,7 @@ void lb_npc_idle_model6(_LB_NPC* self)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 7;
+            self->field_0x00C = ran_suu(1) & 7;
             fn_801FDFE4(self, 1110, 4, 0);
         }
         break;
@@ -2151,7 +2149,7 @@ void lb_npc_idle_model20(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 10;
+        self->field_0x00C = ran_suu(1) & 10;
         fn_801FE0AC(self, 1115, 16, 0);
         break;
     case 1:
@@ -2165,7 +2163,7 @@ void lb_npc_idle_model20(_LB_NPC* self)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 10;
+            self->field_0x00C = ran_suu(1) & 10;
             fn_801FDFE4(self, 1115, 16, 0);
         }
         break;
@@ -2317,7 +2315,7 @@ void lb_npc_walk_leg(_LB_NPC* self)
         break;
     case 34:
         if (fn_801FE1EC(self) == 1) {
-            if (((u16)ran_suu(1) & 1) != 0) {
+            if ((ran_suu(1) & 1) != 0) {
                 lb_npc_motion_restart(self, 36);
             } else {
                 lb_npc_motion_restart(self, 35);
@@ -3606,11 +3604,9 @@ void lb_quest_board_effect_spawn(_LB_NPC* self, s32 a, s32 b, VEC3* v, f32 f);
 
 
 u16 lb_npc_Get_motion_no(_LB_NPC* self);
-s32 ran_suu(s32 n);
 s32 calcVecAng2(VEC3* a, VEC3* b);
 f32 calcDistanceSqXZ(VEC3* a, VEC3* b);
 u32 LbCheckKujiraEvent(void);
-void* get_move_work_adrs(u8 idx);
 namespace s_802029B4 {
 
 extern "C" s32 my_player_no(void);
@@ -3863,7 +3859,7 @@ void fn_80203114(_LB_NPC* self)
     } else if (lb_npc_id_ck(self, 7) == 1) {
         if (lb_world_mode_get() == 9) {
             fn_802027CC(self, 1);
-        } else if (((u16)ran_suu(1) & 1) != 0) {
+        } else if ((ran_suu(1) & 1) != 0) {
             fn_802027CC(self, 0);
         } else {
             fn_802027CC(self, 1);
@@ -3941,7 +3937,7 @@ void fn_80203664(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u8)((u16)ran_suu(1) + 100);
+        self->field_0x00C = (ran_suu(1) + 100) & 0xFF;
         fn_801FDFE4(self, 1040, 16, 0);
         break;
     case 1:
@@ -3949,7 +3945,7 @@ void fn_80203664(_LB_NPC* self)
         if (self->field_0x00C > 0) {
             break;
         }
-        if (((u16)ran_suu(1) & 1) == 0) {
+        if ((ran_suu(1) & 1) == 0) {
             self->field_0x006++;
             self->field_0x00C = 1;
             fn_801FDFE4(self, 1041, 6, 0);
@@ -3970,14 +3966,14 @@ void fn_80203664(_LB_NPC* self)
     case 3:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u8)((u16)ran_suu(1) + 100);
+            self->field_0x00C = (ran_suu(1) + 100) & 0xFF;
             fn_801FDFE4(self, 1040, 16, 0);
         }
         break;
     case 4:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u8)((u16)ran_suu(1) + 100);
+            self->field_0x00C = (ran_suu(1) + 100) & 0xFF;
             fn_801FDFE4(self, 1040, 8, 0);
         }
         break;
@@ -4068,7 +4064,7 @@ void fn_80203A24(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u8)((u16)ran_suu(1) + 100);
+        self->field_0x00C = (ran_suu(1) + 100) & 0xFF;
         fn_801FDFE4(self, 1040, 4, 0);
         break;
     case 1:
@@ -4076,7 +4072,7 @@ void fn_80203A24(_LB_NPC* self)
         if (self->field_0x00C > 0) {
             break;
         }
-        if (((u16)ran_suu(1) & 1) == 0) {
+        if ((ran_suu(1) & 1) == 0) {
             self->field_0x006++;
             self->field_0x00C = 1;
             fn_801FDFE4(self, 1041, 6, 0);
@@ -4104,7 +4100,7 @@ void fn_80203A24(_LB_NPC* self)
     case 4:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u8)((u16)ran_suu(1) + 100);
+            self->field_0x00C = (ran_suu(1) + 100) & 0xFF;
             fn_801FDFE4(self, 1040, 8, 0);
         }
         break;
@@ -4118,7 +4114,7 @@ void fn_80203BE4(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 7;
+        self->field_0x00C = ran_suu(1) & 7;
         fn_801FE0AC(self, 1142, 4, 0);
         break;
     case 1:
@@ -4126,7 +4122,7 @@ void fn_80203BE4(_LB_NPC* self)
             self->field_0x00C--;
             if (self->field_0x00C <= 0) {
                 self->field_0x006++;
-                if (((u16)ran_suu(1) & 1) != 0) {
+                if ((ran_suu(1) & 1) != 0) {
                     fn_801FDFE4(self, 1143, 2, 0);
                 } else {
                     fn_801FDFE4(self, 1149, 4, 0);
@@ -4137,7 +4133,7 @@ void fn_80203BE4(_LB_NPC* self)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 7;
+            self->field_0x00C = ran_suu(1) & 7;
             fn_801FDFE4(self, 1142, 4, 0);
         }
         break;
@@ -4156,7 +4152,7 @@ void fn_80203D10(_LB_NPC* self)
         break;
     case 1:
         if (fn_801FE1EC(self) == 1) {
-            if (((u16)ran_suu(1) & 1) != 0) {
+            if ((ran_suu(1) & 1) != 0) {
                 fn_801FDFE4(self, 1064, 24, 0);
                 self->field_0x006 = 2;
             } else {
@@ -4245,7 +4241,7 @@ void fn_80204070(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 3;
+        self->field_0x00C = ran_suu(1) & 3;
         fn_801FDFE4(self, 1035, 4, 0);
         break;
     case 1:
@@ -4434,7 +4430,7 @@ void fn_802047C8(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 8;
+        self->field_0x00C = ran_suu(1) & 8;
         fn_801FE0AC(self, 1174, 8, 0);
         break;
     case 1:
@@ -4455,7 +4451,7 @@ void fn_802047C8(_LB_NPC* self)
                 fn_801FDFE4(self, 1101, 4, 0);
             }
         } else if (lb_npc_motion_play(self, 0, lbl_807999C4, lbl_807999A0) != 0) {
-            if ((u16)ran_suu(1) % 100 < 50) {
+            if (ran_suu(1) % 100 < 50) {
                 self->field_0x204 = lb_npc_move_data.table_0x10;
                 self->field_0x208 = 0;
                 lb_npc_motion_restart(self, self->field_0x204[0].motion_0x0C);
@@ -4549,7 +4545,7 @@ void fn_80204B88(_LB_NPC* self)
         if (fn_801FE1EC(self) == 1) {
             self->field_0x00C--;
             if (self->field_0x00C <= 0) {
-                self->field_0x00C = (u16)ran_suu(1) % 2;
+                self->field_0x00C = ran_suu(1) % 2;
                 self->field_0x006++;
                 fn_801FE0AC(self, 1176, 16, 0);
             }
@@ -4559,7 +4555,7 @@ void fn_80204B88(_LB_NPC* self)
         if (fn_801FE1EC(self) == 1) {
             self->field_0x00C--;
             if (self->field_0x00C <= 0) {
-                self->field_0x00C = (u16)ran_suu(1) % 2 + 2;
+                self->field_0x00C = ran_suu(1) % 2 + 2;
                 self->field_0x006 = 1;
                 fn_801FE0AC(self, 1191, 24, 0);
             }
@@ -4921,7 +4917,7 @@ void fn_802059D8(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 8;
+        self->field_0x00C = ran_suu(1) & 8;
         fn_801FE0AC(self, 1177, 4, 0);
         break;
     case 1:
@@ -4936,7 +4932,7 @@ void fn_802059D8(_LB_NPC* self)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 1;
-            self->field_0x00C = (u16)ran_suu(1) & 8;
+            self->field_0x00C = ran_suu(1) & 8;
             fn_801FDFE4(self, 1177, 4, 92);
         }
         break;
@@ -4950,7 +4946,7 @@ void fn_80205AD4(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 3;
+        self->field_0x00C = ran_suu(1) & 3;
         fn_801FE0AC(self, 1123, 4, 0);
         break;
     case 1:
@@ -4965,7 +4961,7 @@ void fn_80205AD4(_LB_NPC* self)
     case 2:
         if (fn_801FE1EC(self) == 1) {
             self->field_0x006 = 0;
-            self->field_0x00C = (u16)ran_suu(1) & 3;
+            self->field_0x00C = ran_suu(1) & 3;
             fn_801FDFE4(self, 1123, 4, 130);
         }
         break;
@@ -4981,7 +4977,7 @@ void fn_80205BD0(_LB_NPC* self)
     switch (self->field_0x006) {
     case 0:
         self->field_0x006++;
-        self->field_0x00C = (u16)ran_suu(1) & 3;
+        self->field_0x00C = ran_suu(1) & 3;
         fn_801FDFE4(self, 1197, 20, 0);
         break;
     case 1:
@@ -4989,7 +4985,7 @@ void fn_80205BD0(_LB_NPC* self)
             self->field_0x00C--;
             if (self->field_0x00C <= 0) {
                 self->field_0x006++;
-                self->field_0x00C = (u16)ran_suu(1) & 3;
+                self->field_0x00C = ran_suu(1) & 3;
                 fn_801FDFE4(self, 1194, 4, 0);
             }
         }
@@ -5025,14 +5021,14 @@ void fn_80205D54(_LB_NPC* self)
     case 0:
         self->field_0x006++;
         fn_801FDFE4(self, 1115, 4, 0);
-        self->field_0x00C = (u16)ran_suu(1) % 15;
+        self->field_0x00C = ran_suu(1) % 15;
         break;
     case 1:
         self->field_0x00C--;
         if (self->field_0x00C <= 0) {
             self->field_0x006++;
             fn_801FDFE4(self, 1193, 8, 0);
-            self->field_0x00C = (u16)ran_suu(1) % 2;
+            self->field_0x00C = ran_suu(1) % 2;
         }
         break;
     case 2:
@@ -5043,8 +5039,8 @@ void fn_80205D54(_LB_NPC* self)
             }
         } else if (fn_801FE1EC(self) == 1) {
             self->field_0x006++;
-            self->field_0x00C = (u16)ran_suu(1) & 0x9D;
-            if (((u16)ran_suu(1) & 1) != 0) {
+            self->field_0x00C = ran_suu(1) & 0x9D;
+            if ((ran_suu(1) & 1) != 0) {
                 fn_801FDFE4(self, 1121, 16, 0);
             } else {
                 fn_801FDFE4(self, 1129, 8, 0);
@@ -6072,7 +6068,6 @@ void lb_npc_motion_dispatch(_LB_NPC* self)
 } /* namespace s_802029B4 */
 
 /* The NPC/character act layer (0x802076D4-0x8020C588). */
-#define EF_FN_800CDB2C_NO_RAN_SUU 1
 #include "types.h"
 #include "nw4r/math.h"
 
@@ -6099,7 +6094,6 @@ extern "C" int memcmp(const void* a, const void* b, u32 n);
  * The callees this batch needs.  A `fn_XXXXXXXX` stem is the map's own placeholder (not a mangling), so
  * those are `extern "C"`; a name the map spells with an argument list is the real C++ declaration.
  */
-void* get_move_work_adrs(u8 kind);
 f32 calcDistanceSqXZ(VEC3* a, VEC3* b);
 #pragma peephole off
 namespace s_802076D4 {
@@ -7748,7 +7742,7 @@ void lb_act_doze(_PLW* self)
         }
         break;
     case 2:
-        if (Get_motion_no(self) == 327 && ((u16)ran_suu(1) & 0x3F) == 0) {
+        if (Get_motion_no(self) == 327 && (ran_suu(1) & 0x3F) == 0) {
             Pl_chr_setX(self, 328, 0, 0);
         } else if (Get_motion_no(self) == 328 && Pl_motion_end_ck(self) != 0) {
             Pl_chr_setX(self, 327, 0, 0);
@@ -7790,7 +7784,8 @@ void lb_npc_act_set(_PLW* self, u8 act, u16 sub, u32 flags)
     if (((u16)flags & 0x20) != 0) {
         u8 low = self->field_0x0B6;
 
-        self->field_0x0B6 = (ran_suu(1) & 0xFF00) | low;
+        u16 r = ran_suu(1);
+        self->field_0x0B6 = (r & 0xFF00) | low;
     } else {
         self->field_0x0B6 = ran_suu(1);
     }
@@ -7957,7 +7952,6 @@ void fn_8020B264(_PLW* self)
  */
 } /* extern "C" */
 } /* namespace s_802076D4 */
-s32 ran_suu(s32 n);
 namespace s_802076D4 {
 extern "C" {
 void eft051_spawn(_PLW* self, u8 kind);
@@ -8013,7 +8007,7 @@ void lb_act_seat_turn(_PLW* self) {
             Pl_chr_setX(self, 0xD2, 0, 0x92);
             self->field_0x0A8 += 0x4000;
             self->rot_0x54.y += 0x4000;
-            self->field_0x28 = ((u16)ran_suu(1) & 0x1F) + 0x3C;
+            self->field_0x28 = (ran_suu(1) & 0x1F) + 0x3C;
             return;
         }
         break;
@@ -8576,7 +8570,6 @@ s32 get_fade_stat(s32 slot);
 /* ---------------------------------------------------------------------------------------------------
  * The 0x8020C588..0x8020EBF4 player act handlers and their family dispatchers.
  */
-s32 ran_suu(s32 n);
 void fade_set(s32 slot, s32 table_index);
 u32 event_demo_ck(void);
 #include "lobby/lb_npc_func.h"

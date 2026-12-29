@@ -64,6 +64,7 @@
 #include "enemy/ENEMY_DATA.h"
 #include "ef/eft_slot.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "userdata_util.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= */
 #include "enemy/em_motion_param_set.h"

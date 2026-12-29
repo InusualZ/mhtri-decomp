@@ -74,6 +74,7 @@
 #include "ef/GameMode_ck.h"
 #include "ef/fn_800CDB2C.h"          /* PlayMode_ck */
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ef/eft028_set_koware.h"
 #include "stage/get_now_mapno.h"
 #include "stage/stg_w.h"             /* stage_map_kind_get, get_now_areano */

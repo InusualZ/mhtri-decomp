@@ -67,7 +67,8 @@
 #include "mh3_pad/system_w.h" /* system_w (rule 2) */
 #include "mh3_pad/lb_param_w.h" /* lb_param_w (rule 2) */
 #include "ef/system_core.h" /* work_mem_alloc, system_stream_count_step (rule 2) */
-#include "ef/get_move_work_adrs.h" /* get_move_work_adrs, get_move_work_max (rule 2) */
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ef/system_work_mem_reset.h"
 #include "sound/snd_bank_loader.h"
 #include "sound/fn_800D7F54.h" /* se_entry_request, se_work_init (rule 2) */

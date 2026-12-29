@@ -162,6 +162,7 @@
 
 #include "types.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "pl.h"
 #include "sound/se.h"
 #include "sound/fn_800D7F54.h"

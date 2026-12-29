@@ -81,6 +81,7 @@
 #include "enemy/fn_801251D0.h"
 #include "enemy/fn_8012BDF4.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "enemy/fn_80138074.h"
 #include "ef.h"
 #include "ef/fn_80105314.h"

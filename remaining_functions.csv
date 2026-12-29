@@ -8,7 +8,6 @@ size_bytes,unit,function,match_percent,address
 96,homebutton/hbm_text_panel,hbmPanelGetTextOrigin,86.6667,0x8054826C
 96,lobby/lb_npc,fn_801FCB68,98.5417,0x801FCB68
 96,main,fn_8003FC64,99.5833,0x8003FC64
-100,lobby/lb_npc,fn_801FC810,95.8,0x801FC810
 104,lobby/fn_801E7530,lb_farm_plot_days_get,99.8077,0x801EB7A4
 104,lobby/lb_pane_ui,fn_801EDA34,95.7692,0x801EDA34
 108,Pl/pl_act,fn_8026A068,91.6667,0x8026A068
@@ -146,7 +145,7 @@ size_bytes,unit,function,match_percent,address
 492,lobby/lb_pane_ui,lb_dye_inner_draw,99.2276,0x801FA0DC
 496,lobby/fn_80212810,lb_count_window_draw,99.8387,0x80214D00
 496,lobby/fn_80219260,lb_scroll_side_stage,98.2661,0x80219340
-496,lobby/lb_npc,lb_npc_act_set,95.4839,0x8020A3E4
+496,lobby/lb_npc,lb_npc_act_set,96.371,0x8020A3E4
 500,homebutton/hbm_anim_record,updateLabels__12HbmAnimPanelFUsUs,99.6,0x805581C0
 500,menu/menu_plsearch,lb_plsearch_open,99.16,0x8044F530
 504,hud/cockpit,ainpc_page_cursor_in_box_ck,99.8016,0x802DC568

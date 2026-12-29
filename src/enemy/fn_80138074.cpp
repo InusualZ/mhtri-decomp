@@ -89,6 +89,7 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "calcMtxAngX.h" /* calcMtxAngX (rule 2: the owner's leaf header) */
 #include "calcMtxAng3.h" /* calcMtxAng3 (rule 2: the owner's header) */
 #include "sound/mhchar.h" /* MHchar::move (rule 2) */
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 #include "enemy/fn_8013ACC4.h" /* em_userdata_script_run (rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_concat/res_node_mtx_id_get/mtx34_copy_ps (rule 2) */
 #include "g3d/g3d_scnmdlsmpl.h" /* ScnMdlSimple, FuncObjCalcWorld (rule 2) */
@@ -233,7 +234,6 @@ extern void copyMat33__FPQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(Mtx34* dst, const
 extern void setVector3__FPQ34nw4r4math4VEC3fff(Vec3* v, f32 x, f32 y, f32 z);
 extern s32 calcVecAng2__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(const Vec3* a, const Vec3* b);
 extern void rotVecY__FPQ34nw4r4math4VEC3Ul(Vec3* v, u32 angle);
-extern void* get_move_work_adrs__FUc(u8 area);
 extern u16 get_move_work_max__FUc(u8 area);
 extern u8 get_now_areano__Fv(void);
 extern s32 event_demo_ck__Fv(void);
@@ -943,7 +943,7 @@ void em_pl_distance_update(EnemyWork* self) {
     s32 max;
     u32 all_blocked;
 
-    move = (MoveWork*)get_move_work_adrs__FUc(2);
+    move = (MoveWork*)get_move_work_adrs(2);
     max = get_move_work_max__FUc(2);
     all_blocked = 1;
 

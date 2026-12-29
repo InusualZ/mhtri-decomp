@@ -269,7 +269,7 @@ void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* ou
                                                 /* get_joint_wpos_em__FP11_ENEMY_WORKUlPQ34nw4r4math4VEC3 */
 void get_joint_wmat_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::MTX34* out);
                                                 /* get_joint_wmat_em__FP11_ENEMY_WORKUlPQ34nw4r4math5MTX34 */
-void* get_move_work_adrs(u8 index);             /* get_move_work_adrs__FUc */
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u16 get_move_work_max(u8 index);                /* get_move_work_max__FUc */
 
 #ifdef __cplusplus
@@ -351,7 +351,6 @@ u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);             /* get_em_chg_scale__FP11_ENEMY_WORK */
 void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* out);
                                                             /* get_joint_wpos_em__FP11_ENEMY_WORKUlPQ34nw4r4math4VEC3 */
-void* get_move_work_adrs(u8 index);                         /* get_move_work_adrs__FUc */
 u16 get_move_work_max(u8 index);                            /* get_move_work_max__FUc */
 
 /* The runtime's allocator pair (`__nw__FUl`/`__dl__FPv`), declared as the C++ functions (rule 9). */

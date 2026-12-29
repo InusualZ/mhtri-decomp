@@ -236,8 +236,8 @@ extern u8 system_w[];
 struct EnemyData;
 struct EnemyData* get_enemy_data(_ENEMY_WORK* work);
 
-/* `get_move_work_adrs__FUc` / `get_move_work_max__FUc` (`ef/system_core.cpp`). */
-void* get_move_work_adrs(u8 area);
+/* `get_move_work_adrs__FUc` (its owner's header) / `get_move_work_max__FUc` (`ef/system_core.cpp`). */
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u16 get_move_work_max(u8 area);
 
 /* `load_file_req__FPcUllUllPUl` (`ef/system_core.cpp`): (name, destination, size, callback, flag, context). */

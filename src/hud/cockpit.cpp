@@ -86,6 +86,7 @@
 #include "ef/eft052.h"
 #include "ef/sys_quest_move.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "face_tex.h"
 #include "screen_filter.h"
 #include "pad_hold_ck.h"

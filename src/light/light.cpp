@@ -73,6 +73,7 @@
 #include "ef/fn_800CDB2C.h"
 #include "ef/get_eft_res_name.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ef/system_lobby_flag_get.h"
 #include "ef/pRoot.h"
 #include "enemy/ENEMY_WORK.h"

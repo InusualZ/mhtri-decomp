@@ -50,10 +50,7 @@ void game_reset_to_title(void);
 #ifdef __cplusplus
 /* 0x800CEEBC - the random ring, a C++ free function (`ran_suu__Fl`, rule 9): r3 is the ring index, and it
  * returns the narrowed u16 it has just stored (`clrlwi r3,r0,16`), as the owner defines it. */
-#ifndef EF_FN_800CDB2C_NO_RAN_SUU
-/* A TU that holds a section with its own width of `ran_suu`'s result (`lobby/lb_npc.cpp`) defines the macro and declares it itself. */
 u16 ran_suu(s32 index);
-#endif
 
 /* 0x800CEC64 - reads the file `path` into `dest` (`size` bytes) through the loader; non-zero when the read
  * succeeded (`load_file__FPcUll`, a C++ free function). */

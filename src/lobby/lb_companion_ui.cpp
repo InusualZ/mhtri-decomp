@@ -460,7 +460,7 @@ void lb_act_announce(u8 unused, LbActReq* req) {
     switch (req->act_0x03) {
     case 6:
         if (isReadyCountOne() != 0) {
-            work = get_move_work_adrs(0);
+            work = (LbMoveWork*)get_move_work_adrs(0);
             if (work != NULL) {
                 companion = work->companion_0xDC;
                 if (companion != NULL && (s8)companion->step_0x2C != 4) {
@@ -570,7 +570,7 @@ void lb_act_award_handover(u8 unused, LbActReq* req) {
     LbCompanionWork* companion;
 
     if (isServerSelectState() != 0) {
-        work = get_move_work_adrs(0);
+        work = (LbMoveWork*)get_move_work_adrs(0);
         if (work != NULL) {
             companion = work->companion_0xDC;
             if (companion != NULL) {
@@ -599,7 +599,7 @@ void lb_entry_handover_send(u8 kind, u8 index, u8 value) {
     LbMoveWork* work;
     LbCompanionWork* companion;
 
-    work = get_move_work_adrs(0);
+    work = (LbMoveWork*)get_move_work_adrs(0);
     if (work != NULL) {
         companion = work->companion_0xDC;
         if (companion != NULL && isServerSelectState() != 0) {
@@ -632,7 +632,7 @@ void lb_act_handover(u8 unused, LbActReq* req) {
     LbCompanionWork* companion;
     u32 bit;
 
-    work = get_move_work_adrs(0);
+    work = (LbMoveWork*)get_move_work_adrs(0);
     if (work != NULL) {
         companion = work->companion_0xDC;
         if (companion != NULL) {
@@ -865,7 +865,7 @@ void lb_act_limit_set(u8 unused, LbActReq* req) {
     LbMoveWork* work;
     LbCompanionWork* companion;
 
-    work = get_move_work_adrs(0);
+    work = (LbMoveWork*)get_move_work_adrs(0);
     if (work != NULL) {
         companion = work->companion_0xDC;
         if (companion != NULL && (s32)req->sel_0x04.bytes_0x00.a_0x00 >= (s8)companion->limit_0x6A2A) {
@@ -887,7 +887,7 @@ void lb_companion_tick(u8 unused, LbActReq* req) {
     LbMoveWork* work;
     LbCompanionWork* companion;
 
-    work = get_move_work_adrs(0);
+    work = (LbMoveWork*)get_move_work_adrs(0);
     if (work != NULL) {
         companion = work->companion_0xDC;
         if (companion != NULL) {
@@ -924,7 +924,7 @@ void lb_act_slot_write(u8 unused, LbActReq* req) {
     LbCmdSub16 cmd;
     u8 index;
 
-    work = get_move_work_adrs(0);
+    work = (LbMoveWork*)get_move_work_adrs(0);
     if (work != NULL) {
         companion = work->companion_0xDC;
         if (companion != NULL) {
@@ -969,7 +969,7 @@ void lb_act_best_keep(u8 unused, LbActReq* req) {
     LbCompanionWork* companion;
     u8 value;
 
-    work = get_move_work_adrs(0);
+    work = (LbMoveWork*)get_move_work_adrs(0);
     if (work != NULL) {
         companion = work->companion_0xDC;
         if (companion != NULL) {
@@ -1000,7 +1000,7 @@ void lb_companion_mode_set(u8 unused, LbActReq* req) {
     LbMoveWork* work;
     LbCompanionWork* companion;
 
-    work = get_move_work_adrs(0);
+    work = (LbMoveWork*)get_move_work_adrs(0);
     if (work != NULL) {
         companion = work->companion_0xDC;
         if (companion != NULL) {
@@ -1058,7 +1058,7 @@ void lb_act_entry_start(u8 unused, LbCmdSub19* req) {
     LbCompanionWork* companion;
     LbCmdSub19 cmd;
 
-    work = get_move_work_adrs(0);
+    work = (LbMoveWork*)get_move_work_adrs(0);
     if (work != NULL) {
         companion = work->companion_0xDC;
         if (companion != NULL) {
@@ -1127,7 +1127,7 @@ void lb_area_change_send(u8 index) {
     LbMoveWork* work;
 
     if (isServerSelectState() == 0) {
-        work = get_move_work_adrs(0);
+        work = (LbMoveWork*)get_move_work_adrs(0);
         if (work != NULL) {
             work->flag_0x22E3 = 1;
         }
@@ -1141,7 +1141,7 @@ void lb_area_change_send(u8 index) {
 void lb_area_change_flag(u8 unused, LbActReq* req) {
     LbMoveWork* work;
 
-    work = get_move_work_adrs(0);
+    work = (LbMoveWork*)get_move_work_adrs(0);
     if (work != NULL) {
         work->flag_0x22E3 = 1;
     }

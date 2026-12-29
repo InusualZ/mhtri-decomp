@@ -36,7 +36,8 @@
 #include "camera/camera_main.h" /* the camera target accessors (rule 2) */
 #include "ef/effect.h" /* effect_retire / effect_move / change_paramscale_eff (rule 2) */
 #include "ef/eft_res.h" /* eft_res_models_spawn / eft_res_slot_release (rule 2) */
-#include "ef/get_move_work_adrs.h" /* get_move_work_adrs / get_move_work_max (rule 2) */
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ef/fn_800CDB2C.h" /* my_player_no (rule 2) */
 #include "Pl/Pl_master_ck.h" /* Pl_master_ck (rule 2) */
 #include "Pl/fn_8028F66C.h"

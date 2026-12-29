@@ -129,7 +129,7 @@ extern nw4r::math::VEC3 vec_pair_80165FC8_1[2];
 #ifdef __cplusplus
 /* The genuinely mangled callees, at C++ scope so the front-end emits the map's spelling
  * (rule 9: the call site never writes the mangling). */
-void* get_move_work_adrs(u8 kind);
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u32 get_move_work_max(u8 kind);
 s32 ran_suu(s32 n);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);

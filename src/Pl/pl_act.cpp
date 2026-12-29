@@ -292,6 +292,7 @@
 #include "camera/camera_main.h"   /* get_camera_rot_x / get_camera_rot_y / camera_tilt_state_get (rule 2) */
 #include "menu/get_pop_dat_ptr.h" /* option_cfg_eq_ck (rule 2) */
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "userdata_util.h"          /* calcVecAngX / rotVecX / rotVecY / MTX34::MTX34() (rule 2) */
 #include "mh3_pad.h"              /* the owner header (rule 2) */
 #include "ef/fn_800CDB2C.h"       /* my_player_no (rule 2) */

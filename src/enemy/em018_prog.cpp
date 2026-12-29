@@ -154,7 +154,7 @@ typedef void (*Em018ShellJobFn)(struct _ENEMY_WORK* self, u32 kind, u32 count, V
  * (rule 9).  Their parameter widths are the ones the map's manglings encode. */
 u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
 u16 get_move_work_max(u8 kind);
-void* get_move_work_adrs(u8 kind);
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 f32 get_em_scale(struct _ENEMY_WORK* work);
 void get_joint_wmat_em(struct _ENEMY_WORK* work, u32 joint, MTX34* mtx);
 void senko_set(VEC3* pos, f32 value, u8 a, s16 b);

@@ -53,6 +53,7 @@
 #include "ef.h"
 #include "ef/cp_vector.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "lobby/fn_8030121C.h"
 #include "stage/shell_set_func_ptr.h"
 #include "mh3_pad/system_w.h"

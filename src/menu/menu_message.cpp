@@ -106,7 +106,7 @@ extern "C" u32 quest_move_state_valid_ck(void);
 
 void sysSE_req(long id);
 u8** get_str_tbl(long index);
-u8* get_move_work_adrs(u8 kind);
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 s32 get_move_work_max(u8 kind);
 extern "C" void menu_frame_page_draw(u32* dst, MenuListEntry* entries, s8 a, s8 b, u16 c, u32 d, u8 e);
 
@@ -237,7 +237,7 @@ extern "C" u8 menu_list_fill(MenuListWork* self, s8 index)
             }
         }
     } else if (self->kind_0x00F == 1) {
-        u8* rec = get_move_work_adrs(2);
+        u8* rec = (u8*)get_move_work_adrs(2);
         s8 count;
         s8 i;
 

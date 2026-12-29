@@ -84,6 +84,7 @@
 #include "stage/get_now_mapno.h"
 #include "hud/quest_notice_spawn.h"
 #include "ef/get_move_work_adrs.h"
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "hud/net_char_sync.h"
 #include "lobby/lb_quest_screen.h"
 #include "lobby/lb_server_sel_trans.h"

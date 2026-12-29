@@ -124,6 +124,7 @@
 #include "lobby/lobby_w.h"
 #include "lobby/lb_npc_func.h"
 #include "hud/pl_frame_sync.h"
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 /* One of the 32 sound-slot records the SE work object carries at +0x3C. `fn_800D8E58` walks them
  * looking for a clear `in_use` byte and `se_slot_req_pos` fills one in; the offsets below are read off that
  * pair and off `se_req_pos_ps`. Fields whose meaning is not established yet keep their offset as a name.
@@ -195,7 +196,6 @@ extern "C" SeSlot* fn_800D8E58(_se_w* work, s32 id);
 extern "C" u32 fn_800D8D8C(nw4r::math::VEC3* pos);
 extern "C" s32 se_bank_req(s32 bank, s32 id);
 extern "C" s32 se_slot_req(s32 value);
-extern "C" SeWork* get_move_work_adrs__FUc(u8 kind);
 
 /* The non-positional entry point; `sysSE_req__Fl` is the map's mangled spelling of it. */
 void sysSE_req(s32 id);
@@ -1230,7 +1230,7 @@ extern "C" SeSlot* se_slot_req_pos(s32 kind, s32 id, nw4r::math::VEC3* pos) {
         id &= 0x7FFFFFFF;
         loud = 1;
     }
-    w = get_move_work_adrs__FUc(0);
+    w = (SeWork*)get_move_work_adrs(0);
     if (w == NULL) {
         return NULL;
     }
@@ -1729,7 +1729,7 @@ extern "C" u32 fn_800DAE48(void) {
     if (se_disabled_ck() == 1) {
         return 0;
     }
-    SeWork* work = get_move_work_adrs__FUc(0);
+    SeWork* work = (SeWork*)get_move_work_adrs(0);
     if (work == NULL) {
         return 0;
     }
@@ -2060,7 +2060,7 @@ extern "C" void se_frame_step(void) {
     }
     self->field_0x2927D = 0;
 
-    SeMoveWork* work = (SeMoveWork*)get_move_work_adrs__FUc(2);
+    SeMoveWork* work = (SeMoveWork*)get_move_work_adrs(2);
     if (work != NULL) {
         work += (s8)my_player_no();
         if (GameMode_ck() == 1) {
@@ -3008,7 +3008,7 @@ extern "C" void se_slot_kind_dispatch(SeSlot* slot) {
 /* Non-zero while sound effects must stay silent: no work object, the work object's disable byte set, a
  * `GameMode_ck` state of 3, the system's demo flag, or a fade state of 2. */
 extern "C" u32 se_disabled_ck(void) {
-    SeWork* work = get_move_work_adrs__FUc(0);
+    SeWork* work = (SeWork*)get_move_work_adrs(0);
     if (work != NULL) {
         if (work->field_0x112 != 0) {
             return 1;
@@ -3152,7 +3152,7 @@ extern "C" u8 fn_800F2680(s32 id, s32 kind);
 
 /* Looks the per-frame bank up, opens a handle and scales its rate by the `lbl_807963E4` factor. */
 extern "C" void se_item_get_play(void) {
-    SeWork* work = get_move_work_adrs__FUc(0);
+    SeWork* work = (SeWork*)get_move_work_adrs(0);
     if (work == NULL) {
         return;
     }
@@ -3171,7 +3171,7 @@ extern "C" void se_item_get_play(void) {
 
 /* The same, but the voice is opened with the alternate argument. */
 extern "C" void snd_item_fail_play(void) {
-    SeWork* work = get_move_work_adrs__FUc(0);
+    SeWork* work = (SeWork*)get_move_work_adrs(0);
     if (work == NULL) {
         return;
     }
@@ -3227,7 +3227,7 @@ extern "C" void se_work_init(void) {
 /* Switches on the caller's sound code: a few codes are silent, two bump the global SE level, and the
  * rest open a per-frame voice whose rate is scaled like `se_item_get_play`'s. */
 extern "C" void se_item_pickup_play(u16 code) {
-    SeWork* work = get_move_work_adrs__FUc(0);
+    SeWork* work = (SeWork*)get_move_work_adrs(0);
     if (work == NULL) {
         return;
     }

@@ -84,7 +84,8 @@
 #include "enemy/enemy_control.h" /* emc_host_ck */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= */
-#include "ef/get_move_work_adrs.h" /* get_move_work_adrs / get_move_work_max */
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs */
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "enemy/fn_8012EC74.h" /* get_em_scale */
 #include "Pl/pl_hit_sphere.h" /* PlCapsule / PlCapsuleBox / pl_capsule_box_set */
 #include "Pl/fn_8028F66C.h" /* pl_capsule_point_ck */

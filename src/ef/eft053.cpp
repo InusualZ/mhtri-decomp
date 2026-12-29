@@ -78,7 +78,8 @@
 #include "sound/fn_800D7F54.h"   /* shell_se_req */
 #include "stage/stg_w.h"         /* get_now_areano */
 #include "Runtime.PPCEABI.H/memset.h" /* memset */
-#include "ef/get_move_work_adrs.h" /* get_move_work_adrs / get_move_work_max */
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs */
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "stage/get_now_mapno.h" /* get_now_mapno */
 #include "Pl/pl_coll.h"           /* GetGroundHit */
 #include "ef/eft028_set_scaled.h" /* eft028_set_scaled */

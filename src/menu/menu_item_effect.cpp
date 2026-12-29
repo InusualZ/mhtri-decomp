@@ -39,7 +39,8 @@
 #include "ef/effect.h"                /* eft_state_flags_set */
 #include "ef/fn_800CDB2C.h"           /* ran_suu */
 #include "g3d/g3d_calcworld.h"        /* VEC3::operator+= */
-#include "ef/get_move_work_adrs.h"    /* get_move_work_adrs / get_move_work_max */
+#include "ef/get_move_work_adrs.h"    /* get_move_work_adrs */
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "stage/get_now_mapno.h"
 #include "stage/stg_w.h"              /* get_now_areano */
 #include "menu/menu_area_fx_set.h"

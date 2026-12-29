@@ -116,7 +116,7 @@ extern void* lbl_805D4150[16];             /* the dispatcher table `fn_802D0DCC`
 
 /* ---- C++-linkage callees (their map names are manglings; rule 9) ---- */
 u16 ran_suu(s32 index);
-u8* get_move_work_adrs(u8 index);
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u32 ai_skill_ck(struct _AINPC_W* self, u8 skill);
 void hit_flag_set(struct _HIT_W* hit, u32 flags);
 u8 get_now_areano(void);

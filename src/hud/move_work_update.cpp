@@ -101,7 +101,7 @@ typedef struct HudLobbyWork {
 } HudLobbyWork; /* size: 0x17C */
 
 extern HudKeyTableEntry lobby_hunter_cards[]; /* .bss 0x806BE340, 0xBE0 B = 10 entries */
-extern HudMoveWork* get_move_work_adrs(u8 kind);
+#include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 extern u16 get_move_work_max(u8 kind);
 extern HudLobbyWork lobby_w;            /* .bss 0x806AAB44 */
 extern _LB_NPC lb_npc[0x12];            /* .bss 0x806A7BA0, 0x2B50 B = 0x12 x 0x268 */
@@ -152,13 +152,13 @@ extern "C" void move_work_update(void)
         return;
     }
 
-    base = get_move_work_adrs(2);
+    base = (HudMoveWork*)get_move_work_adrs(2);
     work = (HudMoveWork*)((u8*)base + (s8)my_player_no() * 0xB20);
 
     set_zmode(false, 0, false);
     set_blendmode(4, 5, 1);
 
-    p = get_move_work_adrs(2);
+    p = (HudMoveWork*)get_move_work_adrs(2);
     for (i = 0; i < max; i++, p++) {
         u8 found;
 
