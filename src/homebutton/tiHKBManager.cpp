@@ -60,7 +60,8 @@
  * FLAGS. hkbGuiSetBoundingTriggerTargets takes a scoped `#pragma opt_loop_invariants off`.
  * SHAPES. hkbManagerSetMap indexes `self->channels[i]` at each use (a `ch` local takes r29 where retail has r27);
  *            hkbGuiSetBoundingTriggerTargets holds the pane (`n->mKey`) in a function-scope local declared first.
- * RESIDUALS. hkbSetModifierState: the LED word of the inlined sendLeds takes r4 and the zero r3 (retail r3 and r4).
+ * SHAPES. hkbSetModifierState re-sends the LEDs through the inline HkbManager::sendLockState (the attached test inside
+ *            the helper, as cf-decomp's SendLockState): the LED word then takes r3 and the zero r4, as retail.
  * SHAPES. `hkbGuiDrawLine` takes the colour as a non-const `GXColor&`: the second FIFO colour word is then reloaded after the first u32 store, as retail does (a const reference reuses one load).
  * SHAPES. hkbGuiPaneComponentContains builds the point as a temporary passed by reference to the multiply and declares
  *            the local point `aligned(8)` after the inverse (the shape of textinput::gui::PaneComponent::contain in
@@ -255,6 +256,14 @@ struct HkbManager {
         v &= ~b;
         v |= channels[0].overrideValue & b;
         return v;
+    }
+
+    /* Re-sends a channel's lock bits when its keyboard is attached (HKBManager::SendLockState in
+     * github.com/ACreTeam/cf-decomp/blob/ecef279ab1d5/include/lib/textinput/tiHKBManager.h, CC0). */
+    inline void sendLockState(u8 i) {
+        if (active[i]) {
+            channels[i].sendLeds();
+        }
     }
 
     /* Returns the character allow-list (NULL when every character is allowed). */
@@ -1318,8 +1327,8 @@ void hkbSetModifierState(HkbManager* self, u32 value, u32 mask)
         bool lockChanged = (self->channels[i].modifiers & 0x700) == (self->lockModifiers & 0x700) ? false : true;
         self->channels[i].modifiers &= ~0x700;
         self->channels[i].modifiers |= self->lockModifiers;
-        if (lockChanged && self->active[i]) {
-            self->channels[i].sendLeds();
+        if (lockChanged) {
+            self->sendLockState(i);
         }
     }
 }

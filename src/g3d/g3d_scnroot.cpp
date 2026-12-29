@@ -29,11 +29,14 @@
  *   comparators ZSort and Sort pass: draw priority first, then view depth or the object's sort value).
  *   scnroot_num_fog and scnroot_num_camera are GUESSES (the `.sdata` words 32 the std::min calls take by address).
  * RESIDUALS. Construct: register colouring only - retail gives the size offsets r16..r21 and the parameters r22..r27, ours
- *   the reverse (tried: pRoot and listSize declared later/earlier).
- *   scnroot_sort (both instances): i/j/pivot rotate r26..r28 against retail's (tried: declaration orders, the
- *   second-pass `j` reloaded, a separate pivot local; `offsetB` as a local fixes the 3/4 offset's scheduling).
- *   flipcheck: `.text`/extab only (the rows above; the scnroot_sort/iter_swap pair is emitted in the other
+ *   the reverse (tried: pRoot and listSize declared later/earlier; ogws' size locals ahead of the offsets -7.6 B;
+ *   regsim's best plan, 15/22 saved registers, needs the assert macro's temporaries reordered and one more temporary as
+ *   a local).
+ *   flipcheck: `.text`/extab only (the row above; the scnroot_sort/iter_swap pair is emitted in the other
  *   order); `.rodata`, `.data`, `.sdata` and `.sdata2` byte-identical.
+ * SHAPES. scnroot_sort is ogws' std::sort: the two pivot cursors `m`/`i1` are reused as the partition cursors and
+ *   `j` is the pivot (the separate `pA`/`pB`/`pivot`/`i`/`j` locals rotated r26..r28); the 3/4 offset is its own
+ *   `offsetB` local (without it the shape scores 95.56).
  * SHAPES. File-scope `#pragma peephole off`, `#pragma pool_data off` (retail keeps every `clrlwi` + `cmpwi`) and
  *   `#pragma fp_contract off` (SetGlbSettings keeps `fmuls` + `fadds`).  The Fog/Camera inline copies are `inline`
  *   definitions ahead of SetGlbSettings under `#pragma dont_inline on`: the weak copies follow their referencer in
@@ -543,7 +546,8 @@ void scnroot_median3(Iterator pA, Iterator pB, Iterator pC, Compare comp)
 }
 
 /* Quicksort over [first, last): selection sort up to 20 elements, a pseudo-random median-of-three pivot, the
- * smaller side sorted by recursion. */
+ * smaller side sorted by recursion.  Source: std::sort in (CC0)
+ * github.com/doldecomp/ogws/blob/e56d61f9d2ba/include/MSL/algorithm. */
 template <class Iterator, class Compare>
 void scnroot_sort(Iterator first, Iterator last, Compare comp)
 {
@@ -557,75 +561,79 @@ void scnroot_sort(Iterator first, Iterator last, Compare comp)
             scnroot_insertion_sort<Iterator, nw4r::g3d::ScnObjLessThanFunc&>(first, last, comp);
             return;
         }
-        Iterator pA = first + (len / 4 + pivotState % 5);
+        Iterator m = first + (len / 4 + pivotState % 5);
         if (++pivotState >= 5) {
             pivotState = -4;
         }
         long offsetB = (len * 3) / 4;
-        Iterator pB = first + (offsetB + pivotState % 5);
+        Iterator i1 = first + (offsetB + pivotState % 5);
         if (++pivotState >= 5) {
             pivotState = -4;
         }
-        Iterator pivot = last - 1;
-        scnroot_median3<Iterator, nw4r::g3d::ScnObjLessThanFunc&>(pA, pB, pivot, comp);
-        Iterator j = pivot;
-        Iterator i = first;
-        while (comp(*i, *pivot)) {
-            ++i;
+        Iterator j = last - 1;
+        scnroot_median3<Iterator, nw4r::g3d::ScnObjLessThanFunc&>(m, i1, j, comp);
+        m = first;
+        i1 = j;
+        while (comp(*m, *j)) {
+            m++;
         }
-        while (i != --j && !comp(*j, *pivot)) {
-        }
-        if (i < j) {
-            scnroot_iter_swap(i, j);
-            ++i;
+        do {
+            i1--;
+            if (m == i1) {
+                break;
+            }
+        } while (!comp(*i1, *j));
+        if (m < i1) {
+            scnroot_iter_swap(m, i1);
+            m++;
             for (;;) {
-                while (comp(*i, *pivot)) {
-                    ++i;
+                while (comp(*m, *j)) {
+                    m++;
                 }
-                while (!comp(*--j, *pivot)) {
+                while (!comp(*--i1, *j)) {
                 }
-                if (i >= j) {
+                if (m < i1) {
+                    scnroot_iter_swap(m, i1);
+                    m++;
+                } else {
                     break;
                 }
-                scnroot_iter_swap(i, j);
-                ++i;
             }
         }
-        if (i == first) {
-            scnroot_iter_swap(i, pivot);
-            ++i;
-            j = last - 1;
-            if (!comp(*first, *j)) {
-                while (i != last && !comp(*first, *i)) {
-                    ++i;
+        if (m == first) {
+            scnroot_iter_swap(m, j);
+            m++;
+            i1 = last;
+            if (!comp(*first, *--i1)) {
+                while (m != last && !comp(*first, *m)) {
+                    m++;
                 }
-                if (i < j) {
-                    scnroot_iter_swap(i, j);
+                if (m < i1) {
+                    scnroot_iter_swap(m, i1);
                 }
             }
-            if (i < j) {
+            if (m < i1) {
                 for (;;) {
-                    while (!comp(*first, *i)) {
-                        ++i;
+                    while (!comp(*first, *m)) {
+                        m++;
                     }
-                    while (comp(*first, *--j)) {
+                    while (comp(*first, *--i1)) {
                     }
-                    if (i >= j) {
+                    if (m < i1) {
+                        scnroot_iter_swap(m, i1);
+                        m++;
+                    } else {
                         break;
                     }
-                    scnroot_iter_swap(i, j);
-                    ++i;
                 }
             }
-            first = i;
-            continue;
-        }
-        if (i - first < last - i) {
-            scnroot_sort<Iterator, nw4r::g3d::ScnObjLessThanFunc&>(first, i, comp);
-            first = i;
+            first = m;
+        } else if (m - first < last - m) {
+            scnroot_sort<Iterator, nw4r::g3d::ScnObjLessThanFunc&>(first, m, comp);
+            first = m;
         } else {
-            scnroot_sort<Iterator, nw4r::g3d::ScnObjLessThanFunc&>(i, last, comp);
-            last = i;
+            scnroot_sort<Iterator, nw4r::g3d::ScnObjLessThanFunc&>(m, last, comp);
+            last = m;
         }
     }
 }

@@ -39,8 +39,8 @@
  *   `do { switch (..) {..default: continue;} sendEvent(); } while (0)`.
  * SHAPES. onPaneEvent toggles the shift mask in the flag word just like the caps lock update.
  *   Updating bShift through the bitfield extracts the bit before the xor and shifts it back on insertion.
- * RESIDUALS. createKeys: the loop's counter, key,
- *   def, group and animation registers are numbered differently from retail's with the same instructions; HkbRecentKeys::push: retail strength-reduces the second half of the
+ * RESIDUALS. createKeys: `group` and the five key tables' bases are numbered differently from retail's with the same
+ *   instructions (regsim: 6/12 callee-saved at best, the plan wants a table base `lis` as a declared local); HkbRecentKeys::push: retail strength-reduces the second half of the
  *   shift loop through r3+8.
  * RESIDUALS. String and key-state references name our pooled `...data.0` and the hkbGetKbdState statics where
  *   the target names hkbLanguageNames and the .sbss words 0x80794D60/0x80794D64 of homebutton/hkb_widget_tail.cpp.
@@ -59,8 +59,9 @@
  *   `HkbKeyButton`'s table pointer, as retail does.
  * SHAPES. DrawQuad(alpha) copies each `MultipleAlpha` result through a `ut::Color c` local (the stack slots then match) and walks
  *   the two colour arrays with `src`/`dst` pointers declared after `int i`, which gives retail's r23-r25.
- * SHAPES. createKeys reads `def->anims[j]->name`/`->kind` and `def->numAnims` at each use (retail reloads the record)
- *   and declares `group` ahead of the loop, as ACreTeam/cf-decomp @ ecef279ab1d5 LayoutByNW4R::createAnmPane_
+ * SHAPES. createKeys reads `def->anims[j]->name`/`->kind` at each use (retail reloads the record), takes the
+ *   animation count into a function-scope `numAnims` declared first (retail loads it once before the inner loop, and
+ *   the FuncKey kind 2 is then an `li r0` at its store) and declares `group` ahead of the loop, as ACreTeam/cf-decomp @ ecef279ab1d5 LayoutByNW4R::createAnmPane_
  *   (src/lib/keyboard/tiPcKeyboard.cpp) declares its per-record locals.
  * SHAPES. createKeys declares the key counter `i` in its `for` (the function-scope form scores lower).
  */
@@ -1777,6 +1778,7 @@ void HkbKeyboard::create(MEMAllocator* pAllocator) {
 /* 0x805389F8 (0x300): Creates one key component per key definition, with its animations, and lists them in the
  * pane manager. */
 void HkbKeyboard::createKeys(MEMAllocator* pAllocator) {
+    u32 numAnims;
     const char* group;
     for (u16 i = 0; i < 142; i++) {
         const HkbKeyDef* def = &hkbKeyDefs[i];
@@ -1797,7 +1799,8 @@ void HkbKeyboard::createKeys(MEMAllocator* pAllocator) {
         }
         nw4r::ut::List_Append(&mComponents, pKey);
         group = def->group;
-        for (u16 j = 0; j < def->numAnims; j++) {
+        numAnims = def->numAnims;
+        for (u16 j = 0; j < numAnims; j++) {
             const void* res = mpResAccessor->GetResource(0, def->anims[j]->name, NULL);
             nw4r::lyt::AnimTransform* anim = getLayout()->CreateAnimTransform(res, mpResAccessor);
             if (group == NULL) {

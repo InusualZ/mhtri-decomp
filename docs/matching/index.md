@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (468)
+## Ideas that work (471)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -477,6 +477,9 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 488 | [A parameter reassigned as a loop's second induction value colours below the counter: walk it with its own local declared first](488-parameter-reassigned-as-a.md) | works | source-shape, allocator | A loop that steps a counter and a second value together has the two in r30/r31 where retail has them in r31/r30, the second value being a parameter the loop reassigns (`for (i = 0, index = f(index); ...; i++,... |
 | 489 | [A case whose failure path jumps into the next case's body: do { } while (0) that returns on success and breaks into the following label](489-case-whose-failure-path.md) | works | source-shape | Retail's case N branches straight to the first instruction of case N+1's body on a failure test (`beq <next case>`), while its normal path ends in `b <epilogue>`; a re-dispatch (`state = 6; continue;` in a `for (;;)`)... |
 | 490 | [An element address passed to two calls in a loop is a block-local pointer: the CSE temporary colours after the named locals](490-element-address-passed-to.md) | works | source-shape, allocator | A loop passes `&buf[i].field` to two calls and the saved registers of the named locals around it are permuted (the element address, the index and a work pointer each one register off retail). |
+| 491 | [An inlined call behind an && guard swaps two volatile registers: move the guard into a wrapper inline](491-inlined-call-behind-an.md) | works | source-shape, allocator | A caller's `if (a && b) obj.inlineFn();` matches except two volatile temporaries inside the inlined body swap registers (r3/r4). |
+| 492 | [Retail loads an inner loop's count once before the loop: hold the record field in a function-scope local declared first](492-retail-loads-an-inner.md) | works | source-shape, allocator | Retail loads `rec->count` once before an inner loop that makes calls (a callee-saved register in the compare), ours reloads it at every test; a constant elsewhere in the function is also hoisted differently. |
+| 493 | [Saved registers rotate among a function's cursors: reuse one local for two roles, as the original reuses its pivot cursors for the partition](493-saved-registers-rotate-among.md) | works | source-shape, allocator | Three or more pointer cursors of the same type rotate through the same saved registers (r26..r28 for retail's r28/r29/r26) and declaration orders do not fix it. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 

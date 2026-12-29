@@ -23,7 +23,9 @@
  *   the map row at 0x800651BC: the copy the link keeps for every TU that converts a Color).
  *   light_setting_get_light_set: retail's ternary join branch (result in r5, an `add`/`b`/`li`/`b` chain whose last `b`
  *   targets the next instruction); a ternary, an if/else store pair, a two-return inline pointer helper and a
- *   by-value two-return `LightSet` helper measured -16 B, -15 B, +0 B and -51 B.
+ *   by-value two-return `LightSet` helper measured -16 B, -15 B, +0 B and -51 B.  ogws (CC0,
+ *   github.com/doldecomp/ogws/blob/e56d61f9d2ba/include/nw4r/g3d/g3d_light.h) has it as the by-value member
+ *   `LightSetting::GetLightSet`; that signature changes the callers in light/light.cpp and is not tried here.
  *   Data: the `.data` strings are not in `.text` order in retail (Construct's follow G3dProc's, GetLightSet's follow
  *   GetFog's); the `_ac.h` inline tail (0x8058C928-0x8058CC40, its "ref" copies in `.sdata`) is still extern; the
  *   weak `ut::Color` constructor/destructor copies MWCC emits here are retail's dead copies (linker-folded).
