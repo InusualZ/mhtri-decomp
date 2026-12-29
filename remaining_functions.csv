@@ -197,7 +197,6 @@ size_bytes,unit,function,match_percent,address
 592,userdata_util,lobby_friend_list_sort,99.0203,0x8004ED4C
 600,menu/menu_item,menu_slot_panel_draw,98.6667,0x802A26F4
 600,stage/stg_w,stage_area_load,96.9867,0x802AE5C0
-604,ai/ai_npc,ai_npc_m2_step0_arm,99.6026,0x802C6BE0
 604,mh3_pad,pad_fs_stick_read,95.0530,0x8004325C
 604,stage/stg_w,stage_map_obj_load,98.4570,0x802B2318
 608,homebutton/hbm_text_panel,hbmPanelClearText,99.5395,0x80546660
@@ -245,7 +244,6 @@ size_bytes,unit,function,match_percent,address
 708,homebutton/hbm_text_panel,hbmPanelTruncateText,99.7458,0x80548FE4
 720,enemy/em024_ai,em024_act7_sub2,99.2222,0x80351C78
 720,g3d/g3d_scnroot,Construct__Q34nw4r3g3d7ScnRootFP12MEMAllocatorPUlUlUlUlUl,98.0,0x800827E4
-724,enemy/em_common,em_area_vacant_wait_ck,99.0332,0x8012E968
 728,lobby/lb_pane_ui,lobby_scene_setup_step,92.1154,0x801FB80C
 728,menu/menu_placeinfo,lb_community_list_draw,99.7528,0x80439290
 732,ef/eft_res,eft_res_archive_load_callback,99.7814,0x800F8358

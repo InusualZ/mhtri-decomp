@@ -58,7 +58,8 @@
  *    it inside step 0. The sub-error and refresh paths share tails through single-pass loops (idea 183).
  *  - `quest_info_detail_draw`: retail keeps `clrlwi` + `cmpwi` unfused and schedules `li r3,id` after them; peephole
  *    off keeps the pair but schedules the `li` first, peephole on (applied) fuses them to `clrlwi.`; ternary, if/else,
- *    call-in-test and `u8`/`s32`/`bool` `sel` spellings under either setting measure the same or lower.
+ *    call-in-test and `u8`/`s32`/`bool` `sel` spellings under either setting measure the same or lower; `scheduling off`
+ *    with peephole off keeps the `li` first, so the order comes from code generation, not the scheduler.
  *  - `lobby_net_leave_select`: case 3 swaps r30/r31 for `map`/`angle`; declaration orders, `u32`/`s32` types, inline
  *    helpers for the two entry placements and function-scope locals measured equal or worse (regsim's only exact
  *    plan folds case 3's `map` temporary into case 2's `angle` local, which no source spelling writes).

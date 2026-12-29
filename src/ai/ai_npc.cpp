@@ -51,21 +51,23 @@
  *   AINPCSetup, AINPCStatus, EmWeakPoint, AINPCTimeChance, AINPCSpawnPos, ResultRankPoints; the view's fields
  *   `drift_vel`/`drift_active`, `phase`, `timer_0x1AC`, `hold_kind_0x492`/`hold_time_0x4C0` (`_PLW`).
  * FLAGS. `fn_802D3F1C` takes a scoped `#pragma opt_lifetimes off` (same size, row matches).
+ * SHAPES. `ai_npc_m2_step0_arm` takes its flag as a `u8` parameter: the switch on the promoted byte lowers the 0..1
+ *   range unsigned (`cmplwi 1; ble`) and the case-2 test signed (`cmpwi 2`), as retail does; a `u32` flag masked or cast
+ *   to `u8` gives both unsigned or a signed two-sided range.
  * SHAPES. fn_802D6690/fn_802D66B8 index the tuning table at 0x805D5360 as a flat byte table (`tbl[i * 4 + column]`,
  *   playbook 433): a 4-byte row struct sums the base first, retail the scaled index.
  * SHAPES.    ai_taru_move_ck returns `(s8)(u8)field_0x450` (lbz r0; extsb r3,r0: playbook 102); fn_802D77DC widens the byte to an
  *   `s32` local (signed compares) and nests the `!= 1` arm so the 0x32 return sits last (`li; bnelr` default).
- * RESIDUALS. 4 rows partial (objdiff); the measured ones:
+ * RESIDUALS. 3 rows partial (objdiff); the measured ones:
  *  - `ai_npc_m2_step11_arm`: retail colours `arg` (r30) before `armed` (r29); `armed` is the only local and outnumbers
  *    the parameter (regsim: no declaration order reaches it, a `limit` copy coalesces into `arg`; `bool`/`u32` `armed`, the
- *    case-1 statement order and the switch without the `state` local measure the same);
+ *    case-1 statement order and the switch without the `state` local measure the same; a `u8`, `u16` or `s32` `arg`
+ *    measures equal or lower);
  *  - `fn_802D6A00`: retail colours `i`, `best`, `self` as the stalled nodes and the `w` base last; ours stalls the
  *    base first (regsim plan 2/7); the closing mask is ORed into `field_0x3F4` in place (`|=`), which drops the trailing `clrlwi`
  *    (97.2 -> 98.53, size 300 B = retail);
  *  - `ai_npc_step4_arm`: the closing row read is `lhax` where retail adds the offset and loads `lha 0` (needs the
  *    function's `opt_propagation off`; `tbl + arg * 4`, `*row`, a block local and an inline row accessor measure equal);
- *  - `ai_npc_m2_step0_arm`: the state-0 `switch` compares `cmplwi 1; cmpwi 2` in retail; `flag & 0xFF` gives both
- *    unsigned, `(u8)flag` changes the lowering;
  *  - `_AINPC_W()` (map row `__ct__Q216view_fn_802D0F348_AINPC_WFv`, the namespaced view's mangling): `MHchar`'s
  *    implicit constructor and the VEC3 at +0x32C are constructed and `__ct__6MHcharFv`/`__ct__8LandDataFv` run in the
  *    body after the vectors, where retail constructs the model first and the land record (+0x324) in member order
@@ -448,7 +450,7 @@ void ai_npc_step86_arm(struct _AINPC_W* self, u8 flag);
 void ai_npc_step88_arm(struct _AINPC_W* self, u8 flag);
 void ai_npc_step90_arm(struct _AINPC_W* self);
 void ai_npc_step93_arm(struct _AINPC_W* self);
-void ai_npc_m2_step0_arm(struct _AINPC_W* self, u32 flag);
+void ai_npc_m2_step0_arm(struct _AINPC_W* self, u8 flag);
 void ai_npc_m2_step2_arm(struct _AINPC_W* self, u32 flag);
 void ai_npc_m2_step5_arm(struct _AINPC_W* self, u32 flag);
 void ai_npc_m2_step7_arm(struct _AINPC_W* self, u32 flag);
@@ -2804,7 +2806,7 @@ void ai_npc_step_dispatch(_AINPC_W* self)
 /* The two-state approach dispatcher: it picks the near/far ring the flag names, arms a 450-frame
  * approach, and gives up when the target leaves the ring or the timer runs out. */
 #pragma opt_common_subs off
-extern "C" void ai_npc_m2_step0_arm(struct _AINPC_W* self, u32 flag)
+extern "C" void ai_npc_m2_step0_arm(struct _AINPC_W* self, u8 flag)
 {
     nw4r::math::VEC3 start;
     u32 ang_a;
@@ -2820,7 +2822,7 @@ extern "C" void ai_npc_m2_step0_arm(struct _AINPC_W* self, u32 flag)
     case 0:
         self->state += 1;
         self->field_0x1AC = 450;
-        switch (flag & 0xFF) {
+        switch (flag) {
         case 0:
         case 1:
             ai_npc_motion_change(self, 8, 4, 0);
@@ -2836,7 +2838,7 @@ extern "C" void ai_npc_m2_step0_arm(struct _AINPC_W* self, u32 flag)
         s32 limit;
         f32 distance;
 
-        switch ((u8)flag) {
+        switch (flag) {
         case 0:
             near_limit = lbl_8079A6CC;
             far_limit = lbl_8079A6D0;
@@ -2851,7 +2853,7 @@ extern "C" void ai_npc_m2_step0_arm(struct _AINPC_W* self, u32 flag)
             armed = 1;
             break;
         }
-        limit = (flag & 0xFF) == 2 ? 10 : 90;
+        limit = flag == 2 ? 10 : 90;
         distance = calcDistanceSqXZ(&self->vec_0x178, &self->vec_0x1B0);
         if (fn_802D3B34(self, (s32)limit, armed) == 1) {
             fn_802D2ABC(self, 1, 9, 0);

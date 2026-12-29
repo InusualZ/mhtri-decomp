@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (455)
+## Ideas that work (456)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -464,6 +464,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 475 | [A default-with-override u16 local whose test reads the halfword raw is an if/else on the field, not an assign-then-test](475-default-with-override-u16.md) | works | source-shape, pragma | Retail compares a loaded halfword raw (`lhz r0; cmplwi r0,0xffff`) and re-extends only at the call (`clrlwi r4,r0,16`); ours inserts `clrlwi` before the compare, and a scoped optimization level only hides part of it |
 | 476 | [An unsigned compare tree with 8 or more values is an if/else chain on a u8, not a switch](476-unsigned-compare-tree-with.md) | works | source-shape | Retail's binary compare tree on one byte uses `cmplwi` throughout, ours (a `switch` of 8 or more case labels) uses `cmpwi` whatever the selector type. |
 | 477 | [Retail recomputes an indexed address the compare already formed: name the counter's enum cast in a local](477-retail-recomputes-an-indexed.md) | works | source-shape, allocator | Retail emits a second `slwi`/`mulli` of the loop counter for an array entry the loop already addressed; ours reuses the first offset register and is one instruction short. |
+| 478 | [A four-copy loop body with one stride add and a bdnz is a plain constant-count loop MWCC unrolled](478-four-copy-loop-body.md) | works | source-shape, allocator | Retail repeats one record test four times at +0, +N, +2N, +3N, then one `addi rP,rP,4N` and a `bdnz` (CTR = count / 4); a hand-unrolled four-record body matches every instruction but colours the pointer differently. |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

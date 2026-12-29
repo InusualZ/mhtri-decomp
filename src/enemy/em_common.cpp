@@ -127,10 +127,9 @@
  *    a load or `li` hoisted to a different point (`em_team_area_alert_set`: retail forms both
  *    `clrlwi` copies after the loop-entry test; the `(u8)` casts at the comparisons, the narrow locals, `u8`
  *    parameters in the declarations, and the conversions inside the loop body measure 81-91);
- *  - `em_area_vacant_wait_ck`: `entry` has exactly K = 29 neighbours in the colouring graph, so it stalls and is
- *    coloured before the loop's temporaries (r3 where retail has r5; an inner four-record loop, the pointer set
- *    before the `for` and a body-end `entry += 4` measure the same or lower); `em_patrol_step`,
- *    `em_part_slot_get`: register allocation `regsim search` finds no order for (`em_patrol_step`: `best` stalls).
+ *  - `em_patrol_step`,
+ *    `em_part_slot_get`: register allocation `regsim search` finds no order for (`em_patrol_step`: `best` stalls;
+ *    reusing `pick` for the previous point measures lower).
  *   flipcheck: `.bss`/`.ctors`/`.data`/`.rodata`/`.sdata` claimed, not emitted; `.sdata2`/`.text`/extab/extabindex
  *   differ from the target (the rows above, and `.sdata2` pooled per literal rather than at the map's addresses).
  * SHAPES. `#pragma optimization_level 4` around `em_reaction_req`, `em_act_sleep_side_get` and
@@ -142,7 +141,9 @@
  *   parameter widths come from the codegen (retail masks them; a C++ declaration loses the `clrlwi`);
  *   `fn_80128590`/`fn_801285A0` take `u8`/`u16` so their stores stay unmasked; `fn_8012BA00`'s branch order, `u32`
  *   parameters, empty `else if (enemy->field_0x1E2 == 2)` arm and local order are load-bearing (docs/enemy.md);
- *   `em_area_vacant_wait_ck` reuses its `mode` argument as the table index; the callees the folded sources declared differently
+ *   `em_area_vacant_wait_ck` walks the 128 table records in one plain `for` (`entry++`): MWCC unrolls it four
+ *   times (one `addi 0x110` stride, a 32-count `bdnz` and a leftover `+3` counter), and the pointer, now the
+ *   unroller's temporary, takes retail's r5 (a hand-unrolled four-record body stalls `entry` into r3); the callees the folded sources declared differently
  *   keep the cast macros and renamed header declarations listed on the RESIDUALS line below; `em_part_hit_set`'s `switch` puts `default: return;` first (a trailing default costs two
  *   branches), and its material ids compare unsigned against 0xFFFFFFFF (retail's `addis` + `cmplwi 0xFFFF`).
  *   `em_cell_span_update` sits in its own `fp_contract off` pair (retail keeps `fmuls` + `fsubs`); `eft_stun_set` takes
@@ -5847,23 +5848,11 @@ extern "C" s32 em_area_vacant_wait_ck(_ENEMY_WORK* self, u8 mode)
             }
             work++;
         }
-        /* The table walk: 0x60 / 3 = the 32 groups the table holds, four records per group.  `mode`
-         * is the target's own counter (see the file header, residual). */
-        for (entry = &em_area_entry_tbl[0][0], mode = 0; mode < 0x60; mode += 3, entry += 4) {
-            if (entry[0].active != 0 && entry[0].area_no == self->field_0x00A &&
-                entry[0].group == self->group && entry[0].field_0x0C == 1) {
-                return 0;
-            }
-            if (entry[1].active != 0 && entry[1].area_no == self->field_0x00A &&
-                entry[1].group == self->group && entry[1].field_0x0C == 1) {
-                return 0;
-            }
-            if (entry[2].active != 0 && entry[2].area_no == self->field_0x00A &&
-                entry[2].group == self->group && entry[2].field_0x0C == 1) {
-                return 0;
-            }
-            if (entry[3].active != 0 && entry[3].area_no == self->field_0x00A &&
-                entry[3].group == self->group && entry[3].field_0x0C == 1) {
+        /* The table walk over all 128 records (32 groups of four). */
+        entry = &em_area_entry_tbl[0][0];
+        for (idx = 0; idx < 128; idx++, entry++) {
+            if (entry->active != 0 && entry->area_no == self->field_0x00A &&
+                entry->group == self->group && entry->field_0x0C == 1) {
                 return 0;
             }
         }

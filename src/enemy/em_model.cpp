@@ -39,7 +39,8 @@
  *    helpers under `dont_inline off`, `auto_inline off` or `inline_depth(1)`, clamp macros, unblocked statements and
  *    scoped optimizer pragmas;
  *  - `em_roster_spare_draw` (99.50%): the kind scan's volatile registers: retail keeps the array's base in r3, the
- *    walked pointer in r6 and the index in r5; ours uses r6, r5 and r3.
+ *    walked pointer in r6 and the index in r5; ours uses r6, r5 and r3 (an indexed `kinds[i]` scan, in the helper or
+ *    written in the caller, measures lower).
  *  - `em_pop_work_alloc`: the 0x11200 and 0x80 constants and the table walk take swapped saved registers;
  *  - `em_pop_rec_step`: keeping step 2's spring exit at its retail position raises the match.
  *    The spring exit stores through r3 (retail r31), and three later branches share a second copy of the exit

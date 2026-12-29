@@ -24,7 +24,8 @@
  *   em_busy_net_notify, world_mtx_attr_scale_set, camera_quake_pos_req, camera_mode_req, eft_em_model_pair_attach, bgm_event_flag_set, bgm_track15_req, anim_key_curve_eval.
  * RESIDUALS. `em025_head_track` - the block pointer's `addi` is emitted before the `&head`/`&target` addresses in the
  *   loop preheader (retail last), and the `i == 0` compare is scheduled after the subtraction (retail before it); both
- *   are scheduling-order differences (the pre-schedule PCode, dump 18, holds the same blocks); declaring `rel` before
+ *   are scheduling-order differences (the pre-schedule PCode, dump 18, holds the same blocks; the `turn` choice as
+ *   `if`/`else` either way round or as a ternary measures the same or lower); declaring `rel` before
  *   `turn` fixed the rel/turn register pair (r3/r4).
  *   flipcheck: the 8 foreign names above are registry proposals, not map names yet.
  * SHAPES. `Em025UserData` derives from `ResUserDataAc` (`enemy/res_user_data_ac.h`), so MWCC emits its table; it is

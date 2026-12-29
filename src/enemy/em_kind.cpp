@@ -19,7 +19,8 @@
  *    this size difference shifts every later function, so it blocks a flip;
  *  - `fn_8013CAA0`: retail re-narrows the table byte it passes to `fn_8013AB74` (`clrlwi`);
  *  - `fn_8013C57C`, `fn_8013FD98`, `fn_80140354`, `fn_801406E0`,
- *    `fn_80140E48`, `fn_80140FB0`: register allocation only;
+ *    `fn_80140E48`, `fn_80140FB0`: register allocation only (`fn_8013C57C`: the `state_0x381`/`field_0x380` loads trade
+ *    r0/r5; an `(s32)` switch and a nested `if` for the 0xFF tests measure the same);
  *   flipcheck: `.text` +4 B (`fn_8013BE60`), and `pl_act6_52_54_61_62_ck`/`pl_act6_class_ck` stay undefined until the
  *   registry names land in the map.
  *   `em_snd_proc_tbl` (.bss 0x806A7734) is not this unit's: it sits after `enemy/enemy_control.cpp`'s `.bss` and
@@ -38,9 +39,11 @@
  *   the 16 callees the folded sources declared differently are called through cast macros (`<name>_cN`,
  *   `<name>_viewN`) and the disagreeing header declarations are renamed away around their `#include`.
  * RESIDUALS. fn_801406E0: one temp (r44 r0 vs retail r3: `addi r3,r3,1` against `addi r0,r3,1`; `++len`, `len += 1`,
- *            wider `len` types and scoped optimiser pragmas measure the same or lower).
+ *            wider `len` types and scoped optimiser pragmas measure the same or lower; so do `u8` parameters, the
+ *            table byte read in place of `len`, one shared `return len` and `(len + 1u)`/`(u8)`/`% 16` spellings).
  *            fn_80140E48/fn_80140FB0: regsim differs on the mulli result (r38 r4 vs retail r5) while the flag mask
- *            sits in r6; `u32 ctx = flag` declared first measures 94.5 %.
+ *            sits in r6; `u32 ctx = flag` declared first measures 94.5 %; `&((EmcWork*)emc_work)[flag]`, a `u32 flag` narrowed
+ *            at both uses and `ctx` stored after the flag update measure the same or lower.
  * SHAPES. fn_8013D054's `value` is a `u8` (row matches).
  * SHAPES. `fn_80140778` adds the `u8` skip to `off` in a second statement and advances `in` before `pos`.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: fn_80140354: scope 2 order

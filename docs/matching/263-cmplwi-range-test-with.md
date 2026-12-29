@@ -25,7 +25,9 @@ that `clrlwi` because the ABI already hands a `u16` argument zero-extended.
 same type and prove the callers' objects unchanged (a constant argument needs no extension either way).
 
 **Result.** `sound/snd_stream_reloc`: `snd_output_mode_set` 95.86 -> 100 %; `snd_bank_loader.o` (the caller,
-through the leaf header) sha1-identical before and after the header change.
+through the leaf header) sha1-identical before and after the header change.  `ai/ai_npc`: `ai_npc_m2_step0_arm` 99.60 -> 100 % with a
+`u8 flag` parameter (it was `u32` with `switch (flag & 0xFF)`, both tests unsigned); the flag lives in a saved register, so
+the `clrlwi r0,r31,24` before the dispatch is retail's too, and the callers pass constants.
 
 **Example.**
 

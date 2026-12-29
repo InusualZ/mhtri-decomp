@@ -28,7 +28,8 @@
  *   5 rows short: `em033_event_notify` - retail tests hold kinds 1..3 as one range (`subi`/`cmplwi 2`), ours
  *   compares 1 and 3 (a switch with and without `default`, and three `if` shapes measured lower);
  *   `em033_roster_pick` - retail re-narrows `area` (`clrlwi r4,r4,24`) before
- *   `em_roster_kind_aim_pos_get` (4 B short; `int`, a `(u8)` cast and passing `self->area_no` measure the same), and
+ *   `em_roster_kind_aim_pos_get` (4 B short; `int`, a `(u8)` cast and passing `self->area_no` measure the same,
+ *   `u16`/`s16`/`u32` lower, a scoped `opt_propagation`/`opt_common_subs`/`opt_lifetimes`/`opt_dead_assignments` off the same), and
  *   the loop advances `p` before `i` (`p++, i++`, playbook 224); `em033_color_update` - the step and the target
  *   byte trade r4/r5 (regsim: the byte is a CSE temporary, no declaration order moves it; a named `from` local
  *   measures the same); its colour steps divide by `4.0f` (playbook 151: `* 0.25f` swaps the `fmuls` operands); `em033_act2_3` - the two by-value move-vector

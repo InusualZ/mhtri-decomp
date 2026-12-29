@@ -24,7 +24,8 @@
  *   of the claim's alignment pad): `em027_init` - retail keeps an unreachable `b` to the switch end after each
  *   variant switch's dispatch (the empty `case 0:` block), ours drops both (8 B); an empty statement, a block, a
  *   `*= 1.0f`, an `if (0)`, a dead local store (`variant = 0`),
- *   `do {} while (0)`, `for (;;) break;` and a nested `switch (0)` in that case measured the same (+0 B). The
+ *   `do {} while (0)`, `for (;;) break;`, a nested `switch (0)` and an empty inline helper call in that case measured the
+ *   same (+0 B); a store in it (`field_0x00A = 0`, the scale onto itself) is lower. The
  *   mwcc-debugger dumps (dump 03 on) hold 78 blocks with no case-0 block at any pass, so the frontend never builds it.
  *   flipcheck: the callee `em_area_engaged_ck` (registry proposal for 0x801B0010, `enemy/em030_prog.cpp`) is not
  *   a map name yet, so a flip links `undefined` until that rename lands.

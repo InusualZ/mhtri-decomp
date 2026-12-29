@@ -22,7 +22,8 @@
  *   argument register (playbook 301, em004_act3_dive_turn2).
  * RESIDUALS. Partial rows:
  *  - `em004_route_points_get`: `e = &em004_route_tbl[i]` shares the loop test's `i * 8` like retail; the two frontend temporaries
- *    for the record key and the offset take r5/r4 where retail has r4/r5 (regsim: volatile 16/18; key/compare-order spellings measured);
+ *    for the record key and the offset take r5/r4 where retail has r4/r5 (regsim: volatile 16/18; key/compare-order spellings measured,
+ *    `e` taken before the key test and the subs read through the table measure lower);
  *   Data: `.ctors` is not emitted (`__sinit_\em004_act_cpp` is a plain function: `VEC3(x, y, z)`/`VEC3::operator=` are C-linkage
  *   helpers, not a constructor pair), so the unit cannot flip.
  * SHAPES. The `ShellSetFuncs` +0x14/+0x3C/+0x54/+0x64 calls go through spellings without the trailing table
