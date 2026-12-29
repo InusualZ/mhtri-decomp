@@ -51,7 +51,8 @@
  *            src/lib/keyboard/tiInputForm.cpp.
  * RESIDUALS. hbmPanelUpdate: retail stores slot 0x10's raw f64 to scrollY and its frsp copy to the writer, and loads
  *            the caret phase before the 0x1A00 word; hbmPanelPrepareGlyph retains register differences.
- *            hbmPanelDrawComposition has one reversed fmuls operand pair in the space padding calculation.
+ * SHAPES. hbmPanelDrawComposition names the scale and half-gap separately before multiplying them.
+ *            This restores fmuls f28,f1,f2 at +0x3E8 and completes the 2024-byte match.
  *            Declaring the widths beside the quad coordinates restores f31/f30. Assigning the font height
  *            before adding y restores all three bottom-edge adds.
  * FLAGS. hbmIsTypable's 24-byte Latin-1 initializer belongs in .data at +0xA0, after s_scrollKeyDefs
@@ -3391,7 +3392,9 @@ s32 hbmPanelDrawComposition(HbmPanelView* self, HbmCaretSpot* caret)
             self->writer.v_0x068(&mark);
             markWidth = mark.bounds.right - mark.bounds.left;
             spaceWidth = space.bounds.right - space.bounds.left;
-            pad = self->v_0x18C().x * ((spaceWidth - markWidth) / 2.0f);
+            f32 scale = self->v_0x18C().x;
+            f32 gap = (spaceWidth - markWidth) / 2.0f;
+            pad = scale * gap;
             self->writer.mCursorPos.x += pad;
             self->writer.Print(0xE057);
             self->writer.mCursorPos.x += pad;
