@@ -20,6 +20,8 @@
  *    0x28, `.sdata2` 0x80 of 0x98); the run spans the four TU pieces above, so it is claimed after the seam.
  *  - flipcheck: the 10 registry callees have no map row yet; `pl_flinch_steps_kind2`, `pl_scan_rows_guard_a/b`,
  *    `lbl_805CAD74`, `pl_steps_kind2`, `pl_steps_kind2_slot3` are referenced by `Pl/pl_act_step.cpp` and not emitted here.
+ *  - Flip blocker (flipcheck 2026-12-29): the four TU pieces share one claim, so the `.data`/`.sdata`/`.sdata2` pools
+ *    cannot be laid out in retail order from one source until the seams are cut; 43 `.text` relocations follow.
  *  - `pl_gun_reload_tier_get` is declared returning `u8` (its leaf header): the callers store the result with a raw
  *    `stb r3` and extend it before a compare, while `Pl/pl_act.cpp` defines it returning `s32`.
  * SHAPES. The `.sdata` id lists are sized extern arrays (an unsized one gives `lis`/`addi`, the target `@sda21`).

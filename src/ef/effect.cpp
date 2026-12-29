@@ -35,6 +35,11 @@
  *   constructor (`EftNameArrayElem`, whose capsule is `nw4r::math::CAPSULE`).
  * RESIDUALS. effect_layer_reset: one temp (r40 r4 vs retail r12): retail loads the table pointer into r12 and calls
  *            through it, ours reuses r4 for the first load.
+ * SHAPES. Link order (the unit links byte-identical, Matching): `change_color_scale_eff` copies the two colours with
+ *   the implicit `_GXColor::operator=` under a scoped `dont_inline on` (retail's `__as__8_GXColorFRC8_GXColor` call);
+ *   `EftParticleArgs::EftParticleArgs` is defined out of line after `fn_800F9A70` (retail's address order); the
+ *   record copies `fn_800FA318`/`fn_800FA354` are `inline` and defined before `fn_800FA208`, so they are deferred
+ *   with its constructors and land, in reverse first-use order, right after it (playbook 163).
  */
 
 #include "ef/eft_name_tbl_ptr.h" /* eft_name_tbl_ptr (rule 2: the owner's header) */
@@ -120,11 +125,10 @@ typedef struct EftNameEntry {
 
 /* The per-manager payload `change_color_scale_eff` builds and `fn_800F9A70` reads back. */
 typedef struct EftParticleArgs {
-    /* 0x800F9A8C (0x34): constructs the position vector. */
-    EftParticleArgs() __attribute__((never_inline)) {}
+    EftParticleArgs();
     /* +0x00 */ u8 mode_0x00;
-    /* +0x01 */ u8 color_0x01[4];
-    /* +0x05 */ u8 color2_0x05[4];
+    /* +0x01 */ _GXColor color_0x01;
+    /* +0x05 */ _GXColor color2_0x05;
     /* +0x09 */ u8 pad_0x09[0x03];
     /* +0x0C */ f32 scale_0x0C;
     /* +0x10 */ nw4r::math::VEC3 pos_0x10;
@@ -185,13 +189,12 @@ extern "C" void eft_state_flags_set(EftFrameState* self, u8 a, u8 b);
 
 /* the unit's own helpers, used before their definitions below */
 extern "C" u32 fn_800FA208(nw4r::math::VEC3* pos, EftEmitterRecord* rec);
-extern "C" void fn_800FA318(EftBox* dst, const EftBox* src);
-extern "C" void fn_800FA354(EftSphere* dst, const EftSphere* src);
+extern "C" inline void fn_800FA318(EftBox* dst, const EftBox* src) __attribute__((never_inline));
+extern "C" inline void fn_800FA354(EftSphere* dst, const EftSphere* src) __attribute__((never_inline));
 extern "C" void fn_800F9E04(EftSpawnOwner* owner, void* target, u8 mode, EftColorParams* params, u8 flag);
 
 extern "C" {
 /* the engine vector/matrix helpers */
-void color_rgba_copy(void* dst, void* src);
 void mtx34_copy(nw4r::math::MTX34* dst, const nw4r::math::MTX34* src);
 void camera_proj_params_get(f32* out_a, f32* out_b);
 void* ef_emitter_tex_flags(void* self);
@@ -199,7 +202,7 @@ void ef_word_copy(void* dst, const void* src);
 void ef_pm_handle(void* dst, void* src);
 void ef_resource_find_emitter_handle(void* out, void* a, void* b, void* c);
 void fn_800A602C(void* self, const nw4r::math::VEC3* pos, const nw4r::math::MTX34* mtx, f32 a, f32 b);
-void fn_800AC100(void* mgr, u8 mode, u8* a, u8* b, f32 scale, const nw4r::math::VEC3* pos);
+void fn_800AC100(void* mgr, u8 mode, _GXColor* a, _GXColor* b, f32 scale, const nw4r::math::VEC3* pos);
 
 /* the effect pool / emitter walk */
 void fn_800A5F4C(void* effect, u32 idx);
@@ -398,22 +401,28 @@ void change_color_eff(nw4r::ef::Effect* effect, nw4r::math::VEC3* pos, _GXColor 
     change_color_scale_eff(effect, 1, &color, &c, 5000.0f, pos, true);
 }
 
+#pragma push
+#pragma dont_inline on
 /* 0x800F99D4 - hand a colour/scale request to every particle manager of the effect. */
 extern "C" void change_color_scale_eff(nw4r::ef::Effect* effect, u8 mode, _GXColor* color, _GXColor* color2,
                                        f32 scale, nw4r::math::VEC3* pos, bool flag) {
     EftParticleArgs args;
     args.mode_0x00 = mode;
-    color_rgba_copy(args.color_0x01, color);
-    color_rgba_copy(args.color2_0x05, color2);
+    args.color_0x01 = *color;
+    args.color2_0x05 = *color2;
     args.scale_0x0C = scale;
     args.pos_0x10 = *pos;
     effect->ForeachParticleManager((void (*)(void*, u32))fn_800F9A70, (u32)&args, flag);
 }
+#pragma pop
 
 /* 0x800F9A70 - the per-manager callback `change_color_scale_eff` installs. */
 extern "C" void fn_800F9A70(void* mgr, EftParticleArgs* data) {
-    fn_800AC100(mgr, data->mode_0x00, data->color_0x01, data->color2_0x05, data->scale_0x0C, &data->pos_0x10);
+    fn_800AC100(mgr, data->mode_0x00, &data->color_0x01, &data->color2_0x05, data->scale_0x0C, &data->pos_0x10);
 }
+
+/* 0x800F9A8C (0x34) - constructs the position vector. */
+EftParticleArgs::EftParticleArgs() {}
 
 /* 0x800F9AC0 - scale the effect's first emitter uniformly. */
 void change_paramscale_eff(nw4r::ef::Effect* effect, f32 scale) {
@@ -594,6 +603,16 @@ extern "C" void fn_800F9E04(EftSpawnOwner* owner, void* target, u8 mode, EftColo
 }
 #pragma pop
 
+/* 0x800FA318 - copy a 0x1C-byte box record. */
+extern "C" void fn_800FA318(EftBox* dst, const EftBox* src) {
+    *dst = *src;
+}
+
+/* 0x800FA354 - copy a 0x10-byte sphere record. */
+extern "C" void fn_800FA354(EftSphere* dst, const EftSphere* src) {
+    *dst = *src;
+}
+
 /* 0x800FA208 - test one effect emitter record against a world position. */
 extern "C" u32 fn_800FA208(nw4r::math::VEC3* pos, EftEmitterRecord* rec) {
     PlSphere sphere;
@@ -634,16 +653,6 @@ extern "C" u32 fn_800FA208(nw4r::math::VEC3* pos, EftEmitterRecord* rec) {
     return result;
 }
 #pragma pop
-
-/* 0x800FA318 - copy a 0x1C-byte box record. */
-extern "C" void fn_800FA318(EftBox* dst, const EftBox* src) {
-    *dst = *src;
-}
-
-/* 0x800FA354 - copy a 0x10-byte sphere record. */
-extern "C" void fn_800FA354(EftSphere* dst, const EftSphere* src) {
-    *dst = *src;
-}
 
 /* 0x800FA450 - run the area effect set against the world. */
 extern "C" void fn_800FA450(void* effect) {

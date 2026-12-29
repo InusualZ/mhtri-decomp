@@ -17,7 +17,7 @@ main.cpp:
 	extab       start:0x800066E0 end:0x80006770
 	extabindex  start:0x8001E480 end:0x8001E558
 	.text       start:0x8003F200 end:0x80040478 align:16
-	.data       start:0x8057C82C end:0x8057C880
+	.data       start:0x8057C820 end:0x8057C880
 	.bss        start:0x80658540 end:0x806585B8
 	.sdata      start:0x80790E20 end:0x80790E28
 	.sbss       start:0x80794760 end:0x807947B4

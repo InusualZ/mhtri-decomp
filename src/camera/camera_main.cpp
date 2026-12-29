@@ -31,6 +31,10 @@
  *   - The unit's `.data` and `.sdata` are not emitted (the tables are declared `extern` under their map names: the
  *     camera ranges, shake, aim-eye, kill-cut key, area, lobby, script and demo-camera tables); `.bss` emits only
  *     `camera_work`.
+ *   - Flip blocker (flipcheck 2026-12-29): `.data` 0xB0 of 0x3DB8 (our two jump tables land at the section head,
+ *     where retail's `jumptable_805D1DCC` sits after the lobby tables at +0x21E4), `.sdata` none of 0x38, `.bss`
+ *     0x9F0 of 0xB20 (`stage_dcm_buffer_tbl`, which five other units reference, is not defined).  Some 60 of the
+ *     tables are still unnamed (0x805D1EC8..0x805D3928); the unit stays NonMatching until they are written.
  *   - Register allocation: camera_quake_apply keeps
  *     the row where retail keeps the row's byte offset (row types and an inline index tried).
  * SHAPES. CamScriptOp has a signed argument byte. The channel latch loads and extends it in r4,

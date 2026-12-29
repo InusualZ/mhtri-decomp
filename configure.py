@@ -701,8 +701,8 @@ config.libs = [
             Object(NonMatching, "enemy/fn_8011D448.cpp"),
             Object(NonMatching, "enemy/em_common.cpp"),
             Object(Matching, "enemy/em_motion_update.cpp"),
-            Object(NonMatching, "enemy/fn_80138074.cpp"),
-            Object(NonMatching, "enemy/fn_8013ACC4.cpp"),
+            Object(Matching, "enemy/fn_80138074.cpp"),
+            Object(Matching, "enemy/fn_8013ACC4.cpp"),
             Object(NonMatching, "enemy/em_kind.cpp"),
             Object(NonMatching, "enemy/enemy_control.cpp"),
             Object(NonMatching, "enemy/em001_prog.cpp"),
@@ -711,7 +711,7 @@ config.libs = [
             Object(Matching, "enemy/em010_prog.cpp"),
             Object(Matching, "enemy/em011_prog.cpp"),
             Object(NonMatching, "enemy/em015_prog.cpp"),
-            Object(NonMatching, "enemy/em016_prog.cpp"),
+            Object(Matching, "enemy/em016_prog.cpp"),
             Object(Matching, "enemy/em012_prog.cpp"),
             Object(NonMatching, "enemy/em018_prog.cpp"),
             Object(Matching, "enemy/em005_act.cpp"),
@@ -757,7 +757,7 @@ config.libs = [
             # proposed).  Module from the placed link-neighbour sound/fn_800E46E8.cpp; the dump's
             # prim_init_all/set_blendmode/set_zmode name the functions, not the TU (see the file header).
             Object(NonMatching, "sound/fn_800E3CBC.cpp"),
-            Object(NonMatching, "sound/fn_800E46E8.cpp"),
+            Object(Matching, "sound/fn_800E46E8.cpp"),
             Object(NonMatching, "sound/sound_obj.cpp"),
             Object(Matching, "sound/snd_stream_reloc.cpp"),
             Object(Matching, "sound/snd_level_tbl.cpp"),
@@ -783,7 +783,7 @@ config.libs = [
         "cflags": cflags_main,
         "progress_category": "game",
         "objects": [
-            Object(NonMatching, "ef/eft052.cpp"),
+            Object(Matching, "ef/eft052.cpp"),
             Object(Matching, "ef/ef_util.cpp"),
             Object(NonMatching, "ef/ef_animcurve.cpp"),
             Object(Matching, "ef/ef_creationqueue.cpp"),
@@ -828,7 +828,7 @@ config.libs = [
             Object(Matching, "ef/sys_tex_file_table.cpp"),
             Object(Matching, "ef/eft001.cpp"),
             Object(NonMatching, "ef/eft_res.cpp"),
-            Object(NonMatching, "ef/effect.cpp"),
+            Object(Matching, "ef/effect.cpp"),
             Object(Matching, "ef/eft_model_slot.cpp"),
             Object(Matching, "ef/eft002.cpp"),
             Object(Matching, "ef/eft002_create.cpp"),
@@ -846,7 +846,7 @@ config.libs = [
             Object(NonMatching, "ef/eft018.cpp"),
             Object(Matching, "ef/eft019.cpp"),
             Object(Matching, "ef/fn_80114E34.cpp"),
-            Object(NonMatching, "ef/eft022_fx.cpp"),
+            Object(Matching, "ef/eft022_fx.cpp"),
             Object(NonMatching, "ef/eft023_fx.cpp"),
             Object(Matching, "ef/fn_8011722C.c"),
             Object(Matching, "ef/fn_801173AC.cpp"),
@@ -1664,7 +1664,7 @@ config.libs = [
         "progress_category": "game",
         "host": False,
         "objects": [
-            Object(NonMatching, "main.cpp"),
+            Object(Matching, "main.cpp"),
             # The C++ allocation group right after main.cpp (operator new/delete over main.cpp's heap). Same
             # lib because it is the same module and the same measured flags; its retail file name is not
             # evidenced - the unit is defined by its extab group (see the file header comment).

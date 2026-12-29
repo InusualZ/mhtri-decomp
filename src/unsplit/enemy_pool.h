@@ -11,20 +11,6 @@
 extern "C" {
 #endif
 extern u8 lbl_805A1078[];
-extern const char lbl_805A1398[];
-extern const char lbl_805A13A4[];
-extern const char lbl_805A13C0[];
-extern const char lbl_805A13D4[];
-extern const char lbl_805A13FC[];
-extern const char lbl_805A1410[];
-extern const char lbl_805A1420[];
-extern const char lbl_805A143C[];
-extern const char lbl_805A1450[];
-extern const char lbl_805A146C[];
-extern const char lbl_805A1480[];
-extern const char lbl_805A14C4[];
-extern const char lbl_805A14D8[];
-extern const char lbl_805A151C[];
 extern u8 lbl_805A1530[];
 extern u8 em_kind_index_tbl[];
 extern s8 em_res_class_tbl[];

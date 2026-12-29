@@ -11,9 +11,9 @@
  *   are `extern "C"`.
  *   GUESS: `EftModelCallback` and its `Attach` hook (the model object, an ICalcWorldCallback whose table is
  *   0x805A0360; the +0x18 slot runs right after the object is installed on the model).
- * RESIDUALS.
- *   `.data`/`.sdata` are still declared, not emitted.
- *   Relocation names that differ from retail: pool constants, save helpers, `fn_8050131C`/`MTX34Zero`.
+ *   GUESS: the `.data`/`.sdata` table names (`eft021_offset_tbl` .. `eft021_null_node_name`), from their users.
+ * RESIDUALS. None: the unit links byte-identical (Matching).  The tables are defined at the end of the file (a
+ *   table defined before its user is addressed through one `...data.0` base, -4 B in `ExecCallbackC`).
  * SHAPES. `fn_801156A0` reads the tint through a `const _GXColor*` local (`color = *tint`), which puts the type byte in r3 and the row pointer in r4 as retail does.
  * SHAPES. `fn_801156A0` adds the matrix translation `z` in place (`m[2][3] += v.z`) after the x and y adds, as retail loads it.
  * SHAPES. The model object is built with placement `new` over `operator new` (no landing pad, as retail), and its
@@ -38,6 +38,7 @@
 #include "ef/eft_res_spawn_gate_ck.h" /* eft_res_spawn_gate_ck (rule 2: the owner's header) */
 #include "ef/eft_res_models_spawn.h" /* eft_res_models_spawn (rule 2: the owner's header) */
 #include "ef/mtx34_trans_get.h" /* mtx34_trans_get (rule 2: the owner's header) */
+#include "nw4r/math_types.h" /* nw4r::math::MTX34Zero (rule 2) */
 #include "types.h"
 #include "nw4r/math.h"
 #include "gx.h"
@@ -146,7 +147,6 @@ extern "C" void screen_fade_ease(void);
 extern "C" void res_node_assign(void* ctx, void* val);
 extern "C" s32 res_node_get_id(void* ctx);
 extern "C" u32 res_node_is_valid(void* ctx);
-extern "C" void fn_8050131C(void* a);
 extern "C" void mtx34_blend(void* out, void* a, void* b, f32 wa, f32 wb, u8 keep_unit);
 
 extern "C" u32 get_joint_num__6MHcharFv(void* chr);
@@ -156,14 +156,17 @@ extern "C" void setMatColor__6MHcharFUl12_GXChannelID8_GXColorb(void* chr, u32 i
                                                                 _GXColor color, u32 keep);
 extern "C" void move2__6MHcharFPQ34nw4r4math5MTX34Us(void* chr, nw4r::math::MTX34* m, u16 a);
 
-extern "C" nw4r::math::VEC3 lbl_805A0208[];
-extern "C" f32 lbl_805A0244[];
-extern "C" _GXColor lbl_805A0258[];
-extern "C" _GXColor lbl_805A026C[];
-extern "C" nw4r::math::VEC3* lbl_805A0300[];
-extern "C" nw4r::math::VEC3* lbl_805A0330[];
-
-extern "C" char lbl_80791930[8];
+/* The unit's `.data` and `.sdata` tables, defined at the end of the file: retail addresses each one with its own
+ * `lis`/`addi` pair, which MWCC does only for an object not yet defined at the use. */
+extern nw4r::math::_VEC3 eft021_offset_tbl[5];
+extern f32 eft021_scale_z_tbl[5];
+extern _GXColor eft021_tint_tbl[5];
+extern _GXColor eft021_fade_color_tbl[3];
+extern nw4r::math::_VEC2 eft021_blend_weight_tbl[8];
+extern nw4r::math::_VEC3 eft021_pos_weight_tbl[6];
+extern nw4r::math::_VEC3* eft021_pos_weight_ptr_tbl[12];
+extern nw4r::math::_VEC2* eft021_blend_weight_ptr_tbl[12];
+extern char eft021_null_node_name[8];
 
 
 #pragma peephole off
@@ -232,7 +235,7 @@ extern "C" void fn_80115554(_EFT* self)
     eft_res_models_release((void**)work->models, work->count);
     for (i = 0; i < work->count; i++) {
         for (j = 0; j < 6; j++) {
-            fn_8050131C(&work->mtx[i][j]);
+            nw4r::math::MTX34Zero(&work->mtx[i][j]);
         }
         object = (EftModelCallback*)work->objects[i];
         delete object;
@@ -330,7 +333,7 @@ extern "C" void fn_801156A0(_EFT* self)
         ((EftModelCallback*)work->objects[i])->Attach();
         work->models[i]->field_0x40 = 0;
         work->joint_num = get_joint_num__6MHcharFv(work->models[i]);
-        vec_to_mh_vec3(&v, (Vec*)&lbl_805A0208[self->type_0x02]);
+        vec_to_mh_vec3(&v, (Vec*)&eft021_offset_tbl[self->type_0x02]);
         if (i == 1) {
             v.x *= -1.0f;
         }
@@ -343,7 +346,7 @@ extern "C" void fn_801156A0(_EFT* self)
         work->models[i]->field_0x28 = self->field_0x24;
         work->models[i]->field_0x2C = self->field_0x28;
         work->models[i]->field_0x30 = self->field_0x2C;
-        const _GXColor* tint = &lbl_805A0258[self->type_0x02];
+        const _GXColor* tint = &eft021_tint_tbl[self->type_0x02];
         color = *tint;
         switch (self->type_0x02) {
         case 0:
@@ -427,7 +430,7 @@ extern "C" void fn_80115A80(_EFT* self)
                 }
                 color.a = (u8)(255.0f * f1);
             } else {
-                color = lbl_805A026C[(s8)(r - 1)];
+                color = eft021_fade_color_tbl[(s8)(r - 1)];
             }
             setMatColor__6MHcharFUl12_GXChannelID8_GXColorb(work->models[i], 1, GX_COLOR0A0, color, 0);
         }
@@ -467,7 +470,7 @@ extern "C" void fn_80115A80(_EFT* self)
         self->field_0x24 = (s32)plw->param_0x54;
         self->field_0x28 = (s32)plw->field_0x058;
         self->field_0x2C = (s32)plw->rot_z_0x5C;
-        vec_to_mh_vec3(&v, (Vec*)&lbl_805A0208[self->type_0x02]);
+        vec_to_mh_vec3(&v, (Vec*)&eft021_offset_tbl[self->type_0x02]);
         if (i == 1) {
             v.x *= -1.0f;
         }
@@ -513,7 +516,7 @@ void EftModelCallback::Attach()
     for (i = 0; i < work->count; i++) {
         s32 handle = work->models[i]->field_0x118;
         ((nw4r::g3d::ScnMdlSimple*)handle)->EnableScnMdlCallbackTiming((nw4r::g3d::ScnObj::Timing)4);
-        id = (s32)reinterpret_cast<const nw4r::g3d::ResMdl*>(&work->models[i]->field_0x114)->GetResNode((const char*)lbl_80791930).mpData;
+        id = (s32)reinterpret_cast<const nw4r::g3d::ResMdl*>(&work->models[i]->field_0x114)->GetResNode((const char*)eft021_null_node_name).mpData;
         res_node_assign(&h, &id);
         if (res_node_is_valid(&h) == 1U) {
             ((nw4r::g3d::ScnMdlSimple*)handle)->SetCalcWorldNodeID(res_node_get_id(&h));
@@ -535,7 +538,7 @@ void EftModelCallback::ExecCallbackC(nw4r::math::MTX34* mtx_arr, nw4r::g3d::ResM
     u32 k;
     nw4r::math::MTX34* src;
     nw4r::math::MTX34* dst;
-    nw4r::math::VEC3* b;
+    nw4r::math::_VEC3* b;
 
     effect = obj->owner_0x04;
     work = (_EFT_WORK_B*)effect->work_0x38;
@@ -563,12 +566,12 @@ void EftModelCallback::ExecCallbackC(nw4r::math::MTX34* mtx_arr, nw4r::g3d::ResM
             id1 = (s32)mdl.GetResNode((u32)k).mpData;
             res_node_assign(&h0, &id1);
             dst = &mtx_arr[res_node_mtx_id_get(&h0)];
-            nw4r::math::VEC3* a = lbl_805A0330[inner];
-            b = lbl_805A0300[inner];
+            nw4r::math::_VEC2* a = eft021_blend_weight_ptr_tbl[inner];
+            b = eft021_pos_weight_ptr_tbl[inner];
             mtx34_blend(&out, &ma, &mb, a->x, a->y, 1);
-            out.m[0][2] *= lbl_805A0244[effect->type_0x02];
-            out.m[1][2] *= lbl_805A0244[effect->type_0x02];
-            out.m[2][2] *= lbl_805A0244[effect->type_0x02];
+            out.m[0][2] *= eft021_scale_z_tbl[effect->type_0x02];
+            out.m[1][2] *= eft021_scale_z_tbl[effect->type_0x02];
+            out.m[2][2] *= eft021_scale_z_tbl[effect->type_0x02];
             pos.x = b->z * ((mb.m[0][3] + mc.m[0][3]) / 2.0f) +
                  (b->x * ((ma.m[0][3] + mb.m[0][3]) / 2.0f) + mb.m[0][3] * b->y);
             pos.y = b->z * ((mb.m[1][3] + mc.m[1][3]) / 2.0f) +
@@ -744,3 +747,45 @@ extern "C" void fn_8011676C(_EFT* self)
 {
     eft_res_slot_release(self);
 }
+
+/* The unit's `.data` (0x805A0208-0x805A0360, before the callback table) and `.sdata`, in retail's order. */
+
+/* Per-type model offset, added through the placement matrix (`fn_80115460`, `fn_80115A80`). */
+nw4r::math::_VEC3 eft021_offset_tbl[5] = {
+    {0.0f, 0.0f, 90.0f}, {0.0f, 0.0f, 14.0f}, {-35.0f, 30.0f, 115.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f},
+};
+/* Per-type scale of the matrices' third column (`ExecCallbackC`). */
+f32 eft021_scale_z_tbl[5] = {1.0f, 1.0f, 1.0f, 2.7f, 2.7f};
+/* Per-type material tint (`fn_80115460`). */
+_GXColor eft021_tint_tbl[5] = {
+    {0x1F, 0x00, 0x00, 0xFF}, {0xFF, 0xFF, 0xFF, 0xCF}, {0xFF, 0xFF, 0xFF, 0xFF}, {0xFF, 0xFF, 0xFF, 0xFF},
+    {0xFF, 0x33, 0x33, 0xFF},
+};
+/* The three fade colours `fn_801156A0` steps through. */
+_GXColor eft021_fade_color_tbl[3] = {{0xBA, 0x5C, 0x64, 0xFF}, {0xFF, 0x67, 0x14, 0xFF}, {0xFF, 0x00, 0x00, 0xFF}};
+/* The joint-blend weight pairs `ExecCallbackC` hands to `mtx34_blend`. */
+nw4r::math::_VEC2 eft021_blend_weight_tbl[8] = {
+    {1.0f, 0.0f},         {0.83334f, 0.16666f},     {0.66666996f, 0.33333f}, {0.5f, 0.5f},
+    {0.33332998f, 0.66667f}, {0.16667002f, 0.83333f}, {1.0f, 0.0f},          {0.5f, 0.5f},
+};
+/* The position weights `ExecCallbackC` mixes the three joint translations with. */
+nw4r::math::_VEC3 eft021_pos_weight_tbl[6] = {
+    {1.0f, 0.0f, 0.0f},
+    {0.69445556f, 0.27776888f, 0.027775554f},
+    {0.44444883f, 0.4444422f, 0.11110889f},
+    {0.25f, 0.5f, 0.25f},
+    {0.11110887f, 0.4444422f, 0.44444892f},
+    {0.027778897f, 0.27778226f, 0.6944389f},
+};
+/* Per-step views of the two tables (twelve slots, eight used). */
+nw4r::math::_VEC3* eft021_pos_weight_ptr_tbl[12] = {
+    &eft021_pos_weight_tbl[0], &eft021_pos_weight_tbl[1], &eft021_pos_weight_tbl[2], &eft021_pos_weight_tbl[3],
+    &eft021_pos_weight_tbl[4], &eft021_pos_weight_tbl[5], &eft021_pos_weight_tbl[0], &eft021_pos_weight_tbl[1],
+};
+nw4r::math::_VEC2* eft021_blend_weight_ptr_tbl[12] = {
+    &eft021_blend_weight_tbl[0], &eft021_blend_weight_tbl[1], &eft021_blend_weight_tbl[2], &eft021_blend_weight_tbl[3],
+    &eft021_blend_weight_tbl[4], &eft021_blend_weight_tbl[5], &eft021_blend_weight_tbl[6], &eft021_blend_weight_tbl[7],
+};
+
+/* The node `fn_80115A80` looks up on each model (`.sdata`). */
+char eft021_null_node_name[8] = "Null1_1";

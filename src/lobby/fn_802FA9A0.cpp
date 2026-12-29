@@ -28,6 +28,8 @@
  *   MWCC emits the `__sinit` at the end of `.text` where retail has it at 0x802FF180 (the end of the em023 TU).
  *   flipcheck: `.rodata`/`.data`/`.sdata`/`.sdata2` claimed, not emitted (reached through `extern` declarations: one
  *   source cannot lay the TUs' pools out in retail order); `.text` order differs at the `__sinit`.
+ *   Flip blocker (flipcheck 2026-12-29): also `em023_prog_tbl` (referenced by `enemy_control.o`) is not defined and
+ *   57 em023 functions are force-active in retail's `.comment`; the em023 TU needs its own unit first.
  * SHAPES. `lb_barter_price_scale` multiplies two `f32` locals in place (one expression keeps both products in f0).
  * SHAPES. `lb_barter_page_fill_kind` steps `ref`, `out`, `i` in that order in the `for` header (retail's increment order).
  * SHAPES. `lb_barter_settle_ok_ck` returns `bool`, `ready_0x058` is a `bool` and `lb_barter_step` keeps the old value in a
