@@ -571,6 +571,24 @@ def selftest() -> int:
                                        b"// comment\n\nbar = .text:0x80004010;\n")), {"foo", "bar"})
         expect("linker_assigned reads the script's assignments", fc.linker_assigned(lcf), {"_stack_addr"})
         expect("map_symbols without a file", fc.map_symbols(os.path.join(tmp, "nope.txt")), set())
+        # 20. The linker's section-start symbols (`_f_text`, `_f_data`) resolve to the DOL's slots, in the
+        #     `Sections:` order of splits.txt; a count mismatch resolves nothing.
+        splits = write(tmp, "splits_sections.txt", b"Sections:\n\t.init       type:code align:4\n"
+                       b"\t.text       type:code align:32\n\t.data       type:data align:32\n"
+                       b"\t.bss        type:bss align:32\n\n.text: start:0x80004000\n")
+        kinds = fc.splits_section_kinds(splits)
+        expect("splits_section_kinds reads the header", kinds,
+               [(".init", "code"), (".text", "code"), (".data", "data"), (".bss", "bss")])
+        from tools.lib.binary.dol import Segment  # noqa: PLC0415
+
+        class _Dol:
+            segments = (Segment("text0", "text", 0, 0x80004000, 0x100, 0x100),
+                        Segment("text1", "text", 1, 0x80005000, 0x100, 0x200),
+                        Segment("data0", "data", 0, 0x80006000, 0x100, 0x300))
+            bss_address = 0x80007000
+        expect("linker_section_symbols maps the slots", fc.linker_section_symbols(kinds, _Dol()),
+               {"_f_init": 0x80004000, "_f_text": 0x80005000, "_f_data": 0x80006000, "_f_bss": 0x80007000})
+        expect("linker_section_symbols on a count mismatch", fc.linker_section_symbols(kinds[1:], _Dol()), {})
 
     if FAILURES:
         print("\n%d check(s) FAILED" % len(FAILURES))

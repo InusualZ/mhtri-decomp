@@ -293,6 +293,10 @@ Inputs -> outputs: src/obj objects, splits, map, link inputs -> reasons, exit.
   once the census (`relocdiff --values`, 59 mismatches in 17 units at `14ddf33b`) is worked down.
 * Exit status is non-zero when any unit is not flip-ready.
 
+* A relocation to a linker-defined section start (`_f_text`, `_f_data` and the other `_f_<section>` symbols) resolves
+  to the retail DOL's section start: `map_addresses` merges those starts from the DOL, so the place check does not
+  count them as moved (main: a trial link with the unit flipped gave main.dol OK; selftest case 20).
+
 ## Lib dependencies
 
 objcompare (sizes, bytes, layout classes, `reloc_facts`, `link_index`, `undefined`), project; tool APIs: `claims.norm_unit`, `dataseams`, `poolseams`. No binutils: sizes and bytes are read from the objects (`objdump -h`/`objcopy` before WP3a).

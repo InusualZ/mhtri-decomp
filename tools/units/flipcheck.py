@@ -298,12 +298,54 @@ def positioned_symbol_problems(claim: dict, ours: dict, src_path: str, obj_path:
 _MAP_ADDRESSES: dict = {}
 
 
+def splits_section_kinds(path: str | None = None) -> list[tuple[str, str]]:
+    """`[(section, type)]` of the `Sections:` header of `splits.txt`, in its (the DOL's) order."""
+    path = SPLITS if path is None else path
+    out: list[tuple[str, str]] = []
+    if not os.path.exists(path):
+        return out
+    started = False
+    for line in open(path, encoding="utf-8"):
+        if line.startswith("Sections:"):
+            started = True
+            continue
+        if started:
+            if not line.startswith("\t"):
+                break
+            fields = line.split()
+            kind = next((f[5:] for f in fields[1:] if f.startswith("type:")), None)
+            if fields and kind:
+                out.append((fields[0], kind))
+    return out
+
+
+def linker_section_symbols(kinds: list[tuple[str, str]], dol) -> dict[str, int]:
+    """`{_f_<section>: start}`: the section-start symbols the linker defines (MWLD's `_f_text`, `_f_data`, ...; dtk
+    leaves a relocation to a section's first byte named that way). The code sections take the DOL's text slots and
+    the data/rodata sections its data slots, in the header's order; the first bss section starts at the DOL's bss
+    address (the later ones are not in the header and resolve nothing). Empty when the counts disagree."""
+    if dol is None:
+        return {}
+    texts = [s.address for s in dol.segments if s.kind == "text"]
+    datas = [s.address for s in dol.segments if s.kind == "data"]
+    code = [n for n, k in kinds if k == "code"]
+    data = [n for n, k in kinds if k in ("data", "rodata")]
+    if len(code) != len(texts) or len(data) != len(datas):
+        return {}
+    out = {"_f_" + n.lstrip("."): a for n, a in list(zip(code, texts)) + list(zip(data, datas))}
+    bss = [n for n, k in kinds if k == "bss"]
+    if bss:
+        out["_f_" + bss[0].lstrip(".")] = dol.bss_address
+    return out
+
+
 def map_addresses() -> dict[str, int]:
     """`{name: address}` for every name `symbols.txt` defines exactly once (a duplicated name resolves nothing),
-    read once per `SYMBOLS` path."""
+    plus the linker's section-start symbols (`linker_section_symbols`), read once per `SYMBOLS` path."""
     if SYMBOLS not in _MAP_ADDRESSES:
-        _MAP_ADDRESSES[SYMBOLS] = (_project.SymbolMap(SYMBOLS).unique_addresses() if os.path.exists(SYMBOLS)
-                                   else {})
+        rows = (_project.SymbolMap(SYMBOLS).unique_addresses() if os.path.exists(SYMBOLS) else {})
+        starts = linker_section_symbols(splits_section_kinds(), retail_dol())
+        _MAP_ADDRESSES[SYMBOLS] = {**starts, **rows}
     return _MAP_ADDRESSES[SYMBOLS]
 
 
