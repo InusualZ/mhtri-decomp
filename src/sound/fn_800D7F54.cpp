@@ -48,9 +48,9 @@
  *     (no `(s32)` step: that form builds `extsh r4,r0` where retail has `lwz r4; extsh r4,r4`).
  *   - `se_slot_kind_dispatch` (81.9 %): the switch's 3/4 range test is two compares where retail uses
  *     `addi r,r,-3; cmplwi r,1`.
- *   - `fn_800D87B8`: retail reaches the stop body by a direct jump from case 4; the source re-dispatches instead (`state = 6;
- *     continue;` in a `for (;;)` around an `s32 state` switch), which costs a `b`/`li`/`b` triple and keeps `slot` in r31 from
- *     the entry where retail keeps it in r3 through the case-3 returns (12 B over). `fn_800D8AB0` and `fn_800D87B8` also keep
+ *   - `fn_800D87B8`: case 4 is a `do { } while (0)` that `return`s after the second voice and `break`s into the stop body
+ *     (case 6 follows it), retail's direct jump (95.97 -> 97.79, 772 -> 760 B, `slot` in r3 through case 3 as retail).
+ *     `fn_800D8AB0` and `fn_800D87B8` also keep
  *     `add r0,r0,r3; extsh r4,r0` where retail has `add r0,r3,r0` with the `extsh` after the voice reload (operand order,
  *     a `pitch` local in s16/s32 and operand swaps measure equal or lower).
  *   - The int->float magic in `se_item_get_play`/`snd_item_fail_play`/`se_fishing_cast` is the compiler's own `.sdata2`
@@ -3318,9 +3318,7 @@ extern "C" f32 lbl_807963E0;
 
 /* Advances one slot by its state: 3 opens the two voices, 4 keeps them running, 6 stops them. */
 extern "C" void fn_800D87B8(SeSlot* slot) {
-    s32 state = slot->state;
-    for (;;) {
-    switch (state) {
+    switch (slot->state) {
     case 3: {
         if ((s32)slot->param > 0) {
             slot->param = (u32)((s32)slot->param - 1);
@@ -3372,20 +3370,21 @@ extern "C" void fn_800D87B8(SeSlot* slot) {
         slot->field_0x4F = 0;
         break;
     }
-    case 4: {
-        if (snd_stream_reloc_busy_ck(slot->field_0x3C) == 0) {
-            slot->in_use = 0;
-        } else if (slot->field_0x4F != 193 && snd_chunk_handle_get(slot->owner) != -1) {
-            fn_800E8354(slot->field_0x3C, (s16)(lbl_807963E4 * slot->field_0x1C));
-        } else {
-            state = 6;
-            continue;
-        }
-        if (slot->field_0x24 != 0 && snd_stream_reloc_busy_ck(slot->field_0x40) != 0) {
-            fn_800E8354(slot->field_0x40, (s16)(lbl_807963E4 * slot->field_0x20));
-        }
-        break;
-    }
+    case 4:
+        do {
+            if (snd_stream_reloc_busy_ck(slot->field_0x3C) == 0) {
+                slot->in_use = 0;
+            } else {
+                if (slot->field_0x4F == 193 || snd_chunk_handle_get(slot->owner) == -1) {
+                    break;
+                }
+                fn_800E8354(slot->field_0x3C, (s16)(lbl_807963E4 * slot->field_0x1C));
+            }
+            if (slot->field_0x24 != 0 && snd_stream_reloc_busy_ck(slot->field_0x40) != 0) {
+                fn_800E8354(slot->field_0x40, (s16)(lbl_807963E4 * slot->field_0x20));
+            }
+            return;
+        } while (0);
     case 6:
         snd_stream_reloc_stop(slot->field_0x3C);
         if (slot->field_0x24 != 0) {
@@ -3395,8 +3394,6 @@ extern "C" void fn_800D87B8(SeSlot* slot) {
         break;
     default:
         break;
-    }
-    break;
     }
 }
 

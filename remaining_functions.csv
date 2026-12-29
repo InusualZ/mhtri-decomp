@@ -188,7 +188,7 @@ size_bytes,unit,function,match_percent,address
 612,quest/quest_entry,quest_init__FUc,99.6405,0x803AD47C
 616,Pl/pl_act_step,pl_guard_ck,99.2532,0x80264C3C
 616,ai/ai_npc,ai_npc_step4_arm,98.8961,0x802C3178
-616,ef/eft041,eft041_move,98.5714,0x8030681C
+616,ef/eft041,eft041_move,98.7338,0x8030681C
 624,homebutton/hbm_text_panel,hbmPanelReset,99.5513,0x8054690C
 624,lobby/lb_quest_ui,lb_kitchen_open,98.5449,0x8038F4D8
 624,menu/menu_combo,menu_page02_draw,98.6218,0x8031BD7C
@@ -236,7 +236,7 @@ size_bytes,unit,function,match_percent,address
 740,lobby/lb_companion_ui,lb_dance_list_step,99.7297,0x8033D1F8
 744,lobby/lb_pane_ui,lobby_enter_seq_step,92.2849,0x801FB524
 760,homebutton/hbm_text_panel,hbmPanelCursorUp,99.2632,0x8054A8E4
-760,sound/fn_800D7F54,fn_800D87B8,95.9737,0x800D87B8
+760,sound/fn_800D7F54,fn_800D87B8,97.7895,0x800D87B8
 768,Pl/pl_motion,quest_scene_boot,96.8229,0x8028C168
 768,homebutton/hkb_keyboard,createKeys__11HkbKeyboardFP12MEMAllocator,97.5521,0x805389F8
 772,ENC/enc,ENCiConvertUtf16ToUtf8,99.4041,0x804AEAE0

@@ -39,6 +39,7 @@ the do-while wraps a whole `if`/`else if` chain - the success paths `continue` p
 `else` arms fall through to the one reenter call; a 3-state flag measured 92.15); `lb_player_remote_follow`
 82.26 -> 98.82 % (a nested case - family 1's act 3 - `break`s into the walk block written once after both
 switches, the other cases `continue`; idea 218 is the rest).
+Inside a loop the `continue` is the loop's own: `ef/eft041` `eft041_move` 98.57 -> 98.73 % (retail's compare chain sends counts 15/20/25/30 to the position tail, 35 through the sound call first and the default to the loop step: `case 15..30: break; case 35: se(); break; default: continue;` with the tail after the switch; read each `beq` target before trusting the case grouping).
 
 **Example.**
 
