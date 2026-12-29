@@ -58,9 +58,8 @@
  *  - `sendReqUserObject`: the error path is retail's through a by-value `postError_288(self, info)`; the vcall stages
  *    its vptr through a scratch register;
  *  - `handleNetworkState1`: `mode`'s `li r4,2` is scheduled before the `cmpwi` of `flag` (retail after; an if/else
- *    if-converts, an earlier `mode = 2` costs a callee-saved register);
- *  - `sendReqLoginInfo`: the tag-9 `li` and the count `li` swap in each branch, and the `putItemAny` argument setup
- *    computes `&loginFields_82AC` last (statement orders, `const` and cast spellings tried);
+ *    if-converts, an earlier `mode = 2` costs a callee-saved register; ternaries, `if (flag)`, `flag == 0` arms and
+ *    one call per arm measure equal or lower);
  *  - the tag lists (`sendServerTimeout` {1,2,3} at 0x8079C7D8, `sendReqOpcode1B`'s 8-byte block at 0x8079C7E0, the
  *    runs from 0x8079C7E8) are single pool objects, one map row each (size = the array).
  *  - `handleNetworkState2Binary`'s `extabindex` row carries its size, so it differs while the function's size does.
@@ -101,8 +100,8 @@
  *    through `st->` at each use (a cached `rows` pointer costs a callee-saved register);
  *  - every `.sdata2` constant is emitted by its reader (the pool's float literals and the tag lists), so no `.sdata2`
  *    row is declared `extern`; `maskedUserName` (`.sdata`) still is.
- * RESIDUALS. mwcc-debugger dump, `sendReqLoginInfo`: regsim 3/3 callee-saved, 11/11 volatile (EXACT, colouring is
- *            not the cause); first divergence insn 20: retail `li r0, 0x9` vs ours `li r30, 0x3`
+ * SHAPES. `sendReqLoginInfo` appends each tag with `block[count++]`: the count's constant `li` then follows the last
+ *   tag's, as retail (playbook 483).
  * FLAGS. recvAnsAgreementPageInfo takes a scoped `#pragma opt_propagation off` (same size, row matches).
  * FLAGS. pushStack takes a scoped `#pragma optimization_level 4` (same size, raises its row).
  */
@@ -2007,18 +2006,15 @@ s32 sendReqLoginInfo(NetworkInstance* self)
 
     ret = flushBuffer(((NetworkStateMachine*)self), 23, 0);
     if (((NetworkStateMachine*)self)->loginInfoSent_82B4 == 0) {
-        block[0] = 7;
-        block[1] = 8;
-        count = 3;
-        block[2] = 9;
+        block[count++] = 7;
+        block[count++] = 8;
+        block[count++] = 9;
     } else if ((u8)(((NetworkStateMachine*)self)->loginInfoSent_82B4 + 255) <= 1) {
-        block[0] = 6;
-        count = 2;
-        block[1] = 9;
+        block[count++] = 6;
+        block[count++] = 9;
     } else if (((NetworkStateMachine*)self)->loginInfoSent_82B4 == 3) {
-        block[0] = 10;
-        count = 2;
-        block[1] = 9;
+        block[count++] = 10;
+        block[count++] = 9;
     }
     putItemAny(((NetworkStateMachine*)self), (u8*)((NetworkStateMachine*)self)->loginFields_82AC, count, block);
     encryptBuffer(((NetworkStateMachine*)self));

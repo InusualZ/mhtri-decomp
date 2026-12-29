@@ -33,7 +33,8 @@
  *   GUESS: `ef_anim_name_hash` (0x8009EEF4): hashes the seed, the curve's id, the key and the division.
  * RESIDUALS. 4 partial rows, every one written:
  *  - `ef_anim_latch_tex_type`: one register: the final `or` writes r6 (the local's register) where retail writes
- *    r0 (`self->mKeyTypeBits = b | ...` writes r0 but adds a `clrlwi`; level 2-4 drop the first store);
+ *    r0 (`self->mKeyTypeBits = b | ...` writes r0 but adds a `clrlwi`, also as `(u8)(...)`, `& 0xFF` or with a `u8`
+ *    local for the shifted type; `&=` then `|=` on the field costs 8 B; level 2-4 drop the first store);
  *  - ef_anim_curve_u8: declaring the final channel bit before the first hash restores the mode
  *    and exact-key source registers. The step and seed registers still swap, and the two random
  *    hashes and final channel bit differ. 34 words differ at 2468 bytes.

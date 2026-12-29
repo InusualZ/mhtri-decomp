@@ -14,7 +14,8 @@
  *   bodies at 0x80117018/0x80117050).
  * FLAGS. fn_80116EEC takes a scoped `#pragma opt_strength_reduction off`.
  * RESIDUALS.
- *  - `fn_80116EEC`: retail unrolls the slot scan with the table base in r3; ours keeps a separate base;
+ *  - `fn_80116EEC`: retail unrolls the slot scan with the table base in r3; ours keeps a separate base (`i++` in the
+ *    inner `for` header and `p += 8` in the outer: no change; `*p++` and one 32-step loop measure lower);
  *   `.data` is declared, not emitted.  Relocation names that differ from retail: pool constants.
  * SHAPES. Functions are defined in retail's address order.  `fn_80116FDC` tail-calls two static functions for states 0
  *   and 1 (retail's `b` into the folded bodies after the exit `blr`).  `fn_801168D8` writes area 1/2 for map 6 as

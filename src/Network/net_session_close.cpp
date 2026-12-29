@@ -35,7 +35,8 @@
  *  - `startRosterFetch`: retail computes the first presence value into its own register before the constant store and
  *    stores it after (the local-plus-pragma shape of the other two senders moves it by 0.07 only, not kept); its four
  *    callee-saved registers are permuted (retail r31 result / r28 work / r30 profile);
- *  - `getProfileMemberCounts`: the three out-parameters take r30/r28/r29 where retail takes r28/r29/r30;
+ *  - `getProfileMemberCounts`: the three out-parameters take r30/r28/r29 where retail takes r28/r29/r30 (regsim:
+ *    `members` simplifies in the second scan; every order of the three locals and a `u8` count measure equal or lower);
  * SHAPES. `sessionReflectCallback` assigns the typed error pointer in the failed-command branch. Case 12's
  *   matching result and payload tests guarantee this assignment has run. The conditional definition keeps the
  *   load through the saved payload register r28, closing the final instruction difference (4352 B, 100%).

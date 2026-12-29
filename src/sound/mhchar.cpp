@@ -41,7 +41,8 @@
  *     rest, so the full layout cannot move into pl.h without re-cutting every embedder.  Modelling `MHchar` as
  *     a class with a `ResMdl` member (lb_npc's `__ct__6MHcharFv`, request lobby-npc#4) waits on that move.
  *   - `mhchar_mat_hide_set` (99.85): retail keeps the `ResMatMisc` copy's source temporary below the copy on the stack
- *     (0x8 against 0xC); ours has the opposite order.  `mhchar_mdl_prepare` and this function call the compiler's
+ *     (0x8 against 0xC); ours has the opposite order (a `const u32&` temporary and `handle` declared at the top
+ *     change nothing).  `mhchar_mdl_prepare` and this function call the compiler's
  *     out-of-line `ResMatMisc`/`ResTexSrt` copy constructors under `#pragma dont_inline on`.
  *   - `mhchar_layer_weight_update` (99.67): in the inlined detach search retail keeps the walking pointer in r4 and the
  *     counter in r5, ours the mirror (the helper's parameter order, counter type and loop forms: equal or lower).

@@ -86,7 +86,8 @@
  *    (`updatePeerCardBlock` keeps one more peer-address induction copy than retail, and `const char*` casts on the
  *    `sprintf` names change nothing);
  *  - `initNetworkPatControl`: one value in r0 where retail
- *    uses r3;
+ *    uses r3 (an inline accessor, `0 < field`, a shared `count` local for the load and the query result: no change;
+ *    reading through `net_ctrl_wk` costs 10 B);
  *  - `getSelectedServerTypeName` (closed): the flags and type words are one 64-bit type number,
  *    `NetSrvRec::type_wide_0x38`, so the zero test is the `or` of both words, loaded high word first.
  *  - flip blockers: `.data` is 0x5E0 against the 0x620 claim (tables the open rows own; retail's `.data` also carries `language_group_table` and `pat_server_host`); retail keeps

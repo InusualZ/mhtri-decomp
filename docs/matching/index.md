@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (459)
+## Ideas that work (464)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -468,6 +468,11 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 479 | [A load and its in-place increment share one register: load into a local and pre-increment it in the test](479-load-and-its-in.md) | works | source-shape, allocator | Retail loads a byte and adds one in place (`lbz r4,0(r29) ; addi r4,r4,1`) before the test and the store; ours loads into r3 and sums into r4 (`lbz r3 ; addi r4,r3,1`). |
 | 480 | [A named copy of a field coloured after a temporary: read the field at each use so CSE makes it the temporary](480-named-copy-of-a.md) | works | source-shape, allocator | Two volatile values in a loop body swap registers (retail `lhz r5,0x304(r3) ; add r6,...` and `mr r3,r5`, ours r6/r5); the value is a field held in a named local that is used as an index and as the return value. |
 | 481 | [A flag cleared then set under an if colours as two definitions: assign the condition to the flag in one statement](481-flag-cleared-then-set.md) | works | source-shape, allocator | A loop's `bool` flag and a strength-reduced offset swap two callee-saved registers (retail `li r30,0` for the offset and r31 for the flag, ours the reverse); the flag is written `hot = 0; if (a && b) hot = 1;`. |
+| 482 | [An exhausted else-if chain whose false edge reaches the outer chain's next test: do { } while (0) with a break per arm](482-exhausted-else-if-chain.md) | works | source-shape | The last test of an inner if/else-if chain branches to the enclosing chain's next test (retail `bge` into a re-test of an outer value) where ours branches to the end of the whole statement |
+| 483 | [A count set beside constant array stores is an append counter: block[count++] = tag puts the count's li after the last tag's](483-count-set-beside-constant.md) | works | source-shape | In each branch that fills a small byte array with constants and sets its element count, retail's `li` of the last tag comes before the count's `li` and every statement order of `count = N` swaps them the other way or... |
+| 484 | [A switch that reloads the byte it just stored, with r0 hook stores: peephole off and u8 parameters, not a cast u32](484-switch-that-reloads-the.md) | works | source-shape, pragma | Retail's switch reads back a byte field it stored from a parameter (`lbz r3,2(r3)`) and stores function addresses through r0, where ours narrows the parameter again (`clrlwi r3,r29,24`) and stores through the `lis`... |
+| 485 | [A parameter masked in place in its own saved register: param &= mask under a scoped opt_propagation off](485-parameter-masked-in-place.md) | works | pragma, allocator, source-shape | Retail masks a saved parameter into its own register (`clrlwi r29,r29,8`) early and narrows it again at a later byte store; ours colours a separate masked local into a volatile register (`clrlwi r5,r29,8`), and the... |
+| 486 | [A wide-string copy's scaled count colours with a dead pointer: keep the byte length in a variable and store the terminator at that byte offset](486-wide-string-copys-scaled.md) | works | source-shape, allocator | After a bounded UTF-16 copy (`memcpy(dst, src, count * 2); dst[count] = 0;`) the scaled count `slwi rN,r0,1` takes another register than retail's (r29 against r28), while every instruction matches |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

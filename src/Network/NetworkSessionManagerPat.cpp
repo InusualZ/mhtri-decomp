@@ -31,7 +31,8 @@
  *    the pre-regalloc pass removes the store's `clrlwi` and the post-prologue pass folds `addi r3,r31,0x540` +
  *    `lwz r12,0(r3)` into `lwz r12,0x540(r31)`; retail has neither.  `u8`/`bool` state and pragma sweeps measure lower;
  *    peephole off for the function leaves only the store's `clrlwi` (98.58, 300 B), and a `peephole off` placed inside
- *    the body acts as the function-end state (identical object);
+ *    the body acts as the function-end state (identical object); under peephole off `state & 0xFF` and
+ *    `(state << 24) >> 24` keep the `clrlwi` too;
  *  - extab: 2 bytes differ (the open rows' saved-register records);
  *  - `.sdata2`: the pool entries pair by address, not by name (anonymous `@NNN` against the map's `lbl_8079C758`;
  *    naming one would claim a symbol the original did not have, playbook 58);

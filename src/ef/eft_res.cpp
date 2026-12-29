@@ -40,7 +40,8 @@
  *  - `eft_common_load`: both loops walk an explicit `u8* p` over `ids` (97.07 -> 97.29); retail still orders the saved
  *    registers file r28, i r29, p r30, j r31 where ours puts `file` highest;
  *  - `eft_res_archive_load_callback` (99.40): saved-register numbering only: retail keeps `proids` r21, `table` r26, `i` r23;
- *    ours `i` r21, `proids` r26, `table` r23 (a one-move hill climb over the twelve declarations finds nothing better);
+ *    ours `i` r21, `proids` r26, `table` r23 (a one-move hill climb over the twelve declarations finds nothing better;
+ *    `&((EftProTable*)table)->slots_0x04[index]` hoists the +4 base out of the loop, -32 B);
  *  - `eft_res_slot_get`: the search loop's natural exit runs the caller's NULL test (`li r31,0`; `cmpwi`) where
  *    retail returns at once (a jump past the tail); the inline `eft_res_slot_find` scores best of the goto-free
  *    forms (a `found` flag, a `break` plus an index test, the tail moved into the loop, an open-coded `while` 78.51

@@ -76,21 +76,25 @@
  *            call (dump: r33 self r31 vs r3, r36 r5 vs r3).
  * SHAPES. fn_800DBFAC declares `work` and `s` before `lw` and assigns them in statements: `lw` then takes r30 and
  *            `work` r31 as retail has them (the initialised declarations coalesce `lw` and `work` into r31).
- * RESIDUALS. se_frame_req, fn_800D9DB4: retail keeps `param & 0xFFFFFF` in the parameter's own register (`clrlwi r29,r29,8`;
- *            ours colours the masked copy r5); the in-place `param &= 0xFFFFFF` form defers the mask to its use and
- *            measures lower, as does `param = lo` after the split.
+ * FLAGS. se_frame_req and fn_800D9DB4 share a scoped `#pragma opt_propagation off`: both mask the parameter in place
+ *            (`param &= 0xFFFFFF`, retail's `clrlwi r29,r29,8`), and with propagation on the mask moves to the
+ *            store's use (two `clrlwi` there, one fewer before; a separate `lo` local colours r5). Both rows 99.83 -> 100,
+ *            size equal (playbook 485).
  * SHAPES. fn_800D9DB4 takes `(work, id, id2, param, id3)`: the packed kind/owner word is the fourth argument and the
  *            third is the id stored at +0x30 (its callers pass -1 there, as `se_frame_req` stores).
  * SHAPES. `fn_800DBE94` declares `work` and `s` ahead of `lw` (regsim plan order); `se_item_pickup_play` keeps
  *            `fn_800F2680`'s result in a `u8` local and stacks every silent code (381, 382, 139, 395) on one `return`
  *            ahead of the 110/111 arm (retail has no separate block for the 381/382 run; a separate 381/382 group costs a dead `b`).
  * RESIDUALS. se_hit_bank_req: colouring only (regsim plan 1 folds `louder`'s temporary into the local, which no spelling
- *            tried reaches: `louder = f(pos) == 1`, a two-step form and a split `bank` declaration measure equal or worse).
+ *            tried reaches: `louder = f(pos) == 1`, a two-step form and a split `bank` declaration measure equal or worse;
+ *            row-pointer and flat-index spellings of `table[bank][louder]` and a second `table` local change nothing).
  * SHAPES. `se_slot_level_calc` keeps `i` in an `s32` and `mode` in a `u8` (mode takes 0..3).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: se_slot_level_calc: hoisted
  *   `volumes`, `index`, `volume`.
  * RESIDUALS. se_entry_request: for a null `enemy` retail's `kind == 8` test branches straight to case 8's body, ours
  *   falls into the switch (one `beq` target; the jump has no goto-free spelling here).  Registers colour as retail.
+ *   MWCC does not thread the known `kind`: a nested `if`, a one-case `switch (kind)` and `kind = 8;` on the null path
+ *   (+`li`, 99.33) all keep the branch to the dispatch.
  */
 #pragma optimization_level 4
 #pragma peephole off
@@ -734,6 +738,8 @@ extern "C" void fn_800D9B6C(_se_w* work, SeSlot* slot) {
 /* ---------------------------------------------------------------------------------------------------
  * 0x800D9CC8  starts a "frame" sound from an id plus a packed (kind-high-byte, sub-kind) parameter.
  */
+#pragma push
+#pragma opt_propagation off
 extern "C" void se_frame_req(_se_w* work, s32 id, u32 param, s32 value) {
     SeWorkObj* w = (SeWorkObj*)work;
     if (work == NULL) {
@@ -747,13 +753,13 @@ extern "C" void se_frame_req(_se_w* work, s32 id, u32 param, s32 value) {
         return;
     }
     u32 hi = (param & 0xFF000000) >> 24;
-    u32 lo = param & 0xFFFFFF;
+    param &= 0xFFFFFF;
     if (w->field_0x002 != 0) {
         s->state = 3;
         s->kind = 2;
     } else {
         s->state = 3;
-        s->kind = lo;
+        s->kind = param;
     }
     if (hi == 0) {
         s->owner = w->field_0x00C;
@@ -785,13 +791,13 @@ extern "C" void fn_800D9DB4(_se_w* work, s32 id, s32 id2, u32 param, s32 id3) {
     }
     s->field_0x24 = 1;
     u32 hi = (param & 0xFF000000) >> 24;
-    u32 lo = param & 0xFFFFFF;
+    param &= 0xFFFFFF;
     if (w->field_0x002 != 0) {
         s->state = 3;
         s->kind = 2;
     } else {
         s->state = 3;
-        s->kind = lo;
+        s->kind = param;
     }
     if (hi == 0) {
         s->owner = w->field_0x00C;
@@ -805,6 +811,7 @@ extern "C" void fn_800D9DB4(_se_w* work, s32 id, s32 id2, u32 param, s32 id3) {
     fn_800D9B6C(work, s);
     fn_800D8EA8(work, s);
 }
+#pragma pop
 
 /* ---------------------------------------------------------------------------------------------------
  * 0x800D9EA8  the positional request that goes through the bank/kind machinery: resolve the bank from

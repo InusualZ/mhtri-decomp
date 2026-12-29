@@ -2,8 +2,9 @@
  *   per-frame handlers.
  * RANGE. .text 0x80107250-0x8010BDE4 (58 functions); extab 0x8000C074-0x8000C1F4, extabindex 0x80025F98-0x800261D8,
  *   .data 0x8059EB50-0x8059F518, .sdata 0x807917A0-0x80791820, .sdata2 0x807967A8-0x807967E8.
- * FLAGS. `cflags_main`; `#pragma peephole off` for the whole file except `fn_80107640` (retail keeps the `u8`
- *   argument `clrlwi`s and the loop `cmpwi`s; peephole on costs the setters, and peephole off costs `fn_80107640`);
+ * FLAGS. `cflags_main`; `#pragma peephole off` for the whole file (retail keeps the `u8` argument `clrlwi`s and the
+ *   loop `cmpwi`s; peephole on costs the setters).  `fn_80107640` takes `u8` type and area parameters, so its stores
+ *   need no `clrlwi` and its switch reloads the stored type byte, as retail (playbook 484);
  *   `#pragma optimization_level 4` for `fn_80107640`, `eft013_setup_effect`, `eft013_setup_uv_model`, `fn_80108A74`
  *   and `fn_801093F4` (retail lowers their type switches to `subi` + `cmplwi` range tests, which only that level emits).
  * NAMES. `eft013_set`, `eft013_set_dmeft_pl`, `eft014_set_daihouden` and `eft015_set` are the runtime dump's own
@@ -34,8 +35,6 @@
  *    dispatcher and its file-local state-0 body (`eft013_state0_setup`, `eft014_state0_setup`, GUESS names; split
  *    filed): case 0 tail-calls a static defined right after the dispatcher;
  *  - function order: our definitions do not follow retail's address order (`eft013_set` is retail's first);
- *  - `fn_80107640`: retail reloads the stored type byte for its switch where ours narrows the argument with `clrlwi`,
- *    and keeps the hook addresses in r0 where ours uses the `lis` register.
  *  flipcheck: `.data`/`.sdata` claimed, not emitted (the tables above are declared `extern`, only the jump tables of
  *    the written switches are emitted); `.text`, extab and extabindex short of the claim; `.sdata2` 0x18 of the
  *    claimed 0x40 (the constants are declared, the claim is the pool); the jump tables carry the compiler's `@NNNN`
@@ -410,7 +409,7 @@ struct _PLW;
 
 /* mtx34_trans_get comes from its owner's header (rule 2). */
 /* fn_800DC60C / fn_800DB964 come from their owner's header (rule 2). */
-extern "C" _EFT013* fn_80107640(void* self, u32 a, f32 scale, u32 areano);
+extern "C" _EFT013* fn_80107640(void* self, u8 a, f32 scale, u8 areano);
 extern "C" void* fn_80107A18(void* self, u8 a, u32 b, f32 scale, u8 c);
 extern "C" void eft013_set_from_sel(_EFT013_SEL* self, nw4r::math::VEC3* pos, u8 type);
 
@@ -890,18 +889,17 @@ extern "C" void fn_80107314(_EFT013_PL* self, u32 a, u32 b, f32 scale) {
     ((_EFT013_WORK_F*)e->work_0x38)->field_0x44 = 0;
 }
 
-#pragma peephole on
 #pragma optimization_level 4
 
 /* 0x80107640 - the eft013 allocator: pool a 72-slot object, seed the work block's count/scale from the
  * type and install the fn_80107CA0/fn_80107DDC pair; the type also selects the eft_state_flags_set flags. */
-extern "C" _EFT013* fn_80107640(void* self, u32 a, f32 scale, u32 areano) {
+extern "C" _EFT013* fn_80107640(void* self, u8 a, f32 scale, u8 areano) {
     _EFT013* e = (_EFT013*)eft_res_slot_get(72);
     if (e == NULL) {
         return NULL;
     }
     _EFT013_WORK_F* work = (_EFT013_WORK_F*)e->work_0x38;
-    if ((u32)((u8)a - 26) <= 1) {
+    if ((u32)(a - 26) <= 1) {
         work->count = 0;
     } else {
         work->count = 1;
@@ -909,9 +907,9 @@ extern "C" _EFT013* fn_80107640(void* self, u32 a, f32 scale, u32 areano) {
     work->scale_0x28 = scale;
     work->scale_0x2C = scale;
     e->source_0x30 = (_ENEMY_WORK*)self;
-    e->area_0x44 = (u8)areano;
+    e->area_0x44 = areano;
     e->field_0x03 = 13;
-    e->type_0x02 = (u8)a;
+    e->type_0x02 = a;
     e->timer_0x0C = 0;
     e->field_0x10 = 0;
     switch (e->type_0x02) {
@@ -936,7 +934,6 @@ extern "C" _EFT013* fn_80107640(void* self, u32 a, f32 scale, u32 areano) {
 }
 
 #pragma optimization_level reset
-#pragma peephole off
 
 /* 0x80107914 - the per-variant setter: read the source record the selector names, then spawn the type
  * through fn_80107A18 and seed the work block's state/payload. */

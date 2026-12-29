@@ -19,11 +19,13 @@
  *   snd_stream_bgm_flag_get, snd_bgm_loading_get, snd_bgm_fade_level_get, stream_cmd_play_locked, lb_special_bgm_ck,
  *   lb_item_list_done_ck, lb_item_list_done_clear, se_volume_curve_tbl.
  * RESIDUALS. snd_quest_frame_end: case 1's `req == 0` compare
- *   in cr1 (retail computes it once, ours twice) and one extra saved GPR. bgm_em_slot_select,
- *   demo_stream_stop_ck, bgm_quest_clear_frame: register colouring and one `clrlwi` before a store.
+ *   in cr1 (retail computes it once, ours twice) and one extra saved GPR. demo_stream_stop_ck,
+ *   bgm_quest_clear_frame: register colouring and one `clrlwi` before a store.
  *   .bss/.sdata end 4 bytes short of the claims (0x244/0x44 emitted,
  *   0x248/0x48 claimed: the alignment pad before the next unit). Not flippable yet: the registry names above
  *   must land in the map first.
+ * SHAPES. bgm_em_slot_select's delay arbitration is a `do { } while (0)` whose arms break: when no delay arm fires the
+ *   state tests run (retail's `bge` into the `em_state[0]` re-test, playbook 482).
  * SHAPES. The work is one static record reached through the `.sdata` pointer `bgm_ctrl` (re-read after every store
  *   in bgm_ctrl_init). Channel 0 is the field/area track, channels 1 and 2 carry the large-monster tracks (monster
  *   slots 0/1) or the lobby tracks. Retail's u8 range tests are `(u8)(x + 0xFB) <= 2`-style (addi of the
@@ -964,19 +966,27 @@ void bgm_em_slot_select(BgmCtrl* work) {
                     work->em_yield[1] = 1;
                 }
             } else if (work->em_req_track[0] != 0x32 && work->em_req_track[1] != 0x32) {
-                if (work->em_state[0] == 1 && work->em_state[1] == 1) {
-                    if (work->em_delay[0] == work->em_delay[1]) {
-                        work->em_yield[1] = 1;
-                    } else if (work->em_delay[0] > work->em_delay[1]) {
-                        work->em_yield[0] = 1;
-                    } else if (work->em_delay[0] < work->em_delay[1]) {
-                        work->em_yield[1] = 1;
+                do {
+                    if (work->em_state[0] == 1 && work->em_state[1] == 1) {
+                        if (work->em_delay[0] == work->em_delay[1]) {
+                            work->em_yield[1] = 1;
+                            break;
+                        }
+                        if (work->em_delay[0] > work->em_delay[1]) {
+                            work->em_yield[0] = 1;
+                            break;
+                        }
+                        if (work->em_delay[0] < work->em_delay[1]) {
+                            work->em_yield[1] = 1;
+                            break;
+                        }
                     }
-                } else if (work->em_state[0] == 1) {
-                    work->em_yield[1] = 1;
-                } else {
-                    work->em_yield[0] = 1;
-                }
+                    if (work->em_state[0] == 1) {
+                        work->em_yield[1] = 1;
+                    } else {
+                        work->em_yield[0] = 1;
+                    }
+                } while (0);
             } else if (work->em_req_track[0] == 0x32) {
                 work->em_yield[0] = 1;
             } else {

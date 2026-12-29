@@ -11,7 +11,8 @@
  *   and the callees `ef_effect_root_mtx`, `em_eft_active_ck`, `em018_glow_get`; the declaration of `setScaleMat34W`
  *   is a STOPGAP (ef-game3#78).
  * RESIDUALS. 1 partial row: `fn_801063A8` assigns its callee-saved registers in another order (the
- *   structure and every operand but the register numbers match; no declaration order reproduces retail's).
+ *   structure and every operand but the register numbers match; no declaration order reproduces retail's;
+ *   regsim colours `enemy` r26 before `i` r25, and `i` declared first measures 6.4 B lower).
  *   `.data` emitted (the late tables defined before `fn_8010695C`, after the first jump tables, as retail places them);
  *   `.sdata2` short: retail keeps nine words (0.0 four times, 0.5 and 1.0 twice) where our literals pool four.
  *   flipcheck: NOT READY on `.sdata2` alone (0x10 of 0x24, the pool above).
