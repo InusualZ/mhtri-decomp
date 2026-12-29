@@ -49,3 +49,12 @@ colours the caller: `MSL_C/printf` `double2hex` 99.92 -> 100 (Wii/1.3) with MSL'
 `static inline f64 fabs(f64 x) { return __fabs(x); }` instead of calling `__fabs` directly (the f0/f1 pair
 recoloured). Read retail's register order first, then decide macro or inline; an inline helper *invented* in place
 of a `goto` recolours the same way and does not work (idea 145).
+
+## Pass the owner of a key table
+
+In `HkbCellphoneInput::onPaneEvent`, passing the key table to
+`findKey` left seven register differences across three inlined
+searches. Pass the mode instead. In `findModeKey`, load
+`const HkbCellphoneKey* keys = mode->keys;` before declaring the
+`u16` index. The caller still selects the mode and the helper owns
+the table lookup. This matches all 2,056 bytes and 14 relocations.

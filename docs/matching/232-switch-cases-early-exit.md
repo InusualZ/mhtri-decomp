@@ -62,3 +62,37 @@ case 2:
     break;
 }
 ```
+
+## Five equality tests with shared request stages
+
+In `friend_pick_step` and `plsearch_page19_step`, the first three
+request stages share two tails. Stage 0 can skip the wait for option
+sync. Both 0 and 1 can skip the wait for a profile resend. The retail
+dispatch jumps directly to the appropriate entry for each stage.
+
+Save the byte as a `const u32`. Test the three values separately in
+one condition, then distinguish them inside that branch. Test 3 and 4
+in the following `else if` branches.
+
+```cpp
+if ((s32)step == 0 || (s32)step == 1 || (s32)step == 2) {
+    if ((s32)step != 2) {
+        if ((s32)step == 0) {
+            // Start option sync and break if waiting.
+        } else {
+            // Check its result.
+        }
+        // Start the resend and break if waiting.
+    } else {
+        // Check the resend result.
+    }
+    // Send the request.
+}
+```
+
+MWCC resolves the repeated tests when it builds the branches. A grouped
+switch had produced a range check. Testing the byte directly left four
+`cmplwi` instructions in the friend picker. Casting the saved word at
+each comparison restores `cmpwi`. A single signed local did not.
+This matches the 1,740-byte friend picker and removes five excess words
+from the 2,140-byte player search function.

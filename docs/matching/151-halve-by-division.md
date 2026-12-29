@@ -37,3 +37,21 @@ objdiff pairs with the pool row.
 ```c
 bottom = top + height / 2.0f;    /* fmuls f1,f1,f0(0.5) - not height * 0.5f */
 ```
+
+## Check the product that uses the half-width
+
+In `hbmPanelDrawComposition`, the divide already produced the right
+multiply by 0.5. The next multiply at +0x3E8 had its operands reversed.
+The scale comes from a virtual call that returns a vector. Give both
+inputs names, keeping the call first.
+
+```cpp
+f32 scale = self->v_0x18C().x;
+f32 gap = (spaceWidth - markWidth) / 2.0f;
+pad = scale * gap;
+```
+
+This gives `fmuls f28,f1,f2` and matches all 2,024 bytes. Of the 68
+relocations, six byte loads reference a colour plus a nonzero addend
+where retail names the individual channel. Compare the section offset
+plus the addend and the byte loaded there.

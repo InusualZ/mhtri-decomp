@@ -338,11 +338,7 @@ size_bytes,unit,function,match_percent,address
 1712,menu/menu_item_effect,eft027_move,99.9533,0x8031DEB8
 1720,lobby/lb_menu_scratch,lb_menu_marker_update,99.5767,0x8021E538
 1736,Network/PatInterface,handleNetworkState1,99.5392,0x803FE95C
-1740,menu/menu_friendlist,friend_pick_step,99.4069,0x8043F398
 1820,lobby/lb_pane_ui,fn_801EE1E4,99.7253,0x801EE1E4
-2024,homebutton/hbm_text_panel,hbmPanelDrawComposition,99.9802,0x8054734C
-2056,homebutton/hkb_cellphone,onPaneEvent__17HkbCellphoneInputFUlPCc,99.9125,0x8053E968
-2140,menu/menu_plsearch,plsearch_page19_step,98.9533,0x8044BF38
 2156,quest/quest_entry,quest_part_reward_roll,99.0742,0x803ABE44
 2296,WPAD/wpad,wpadSampleChanged,97.9704,0x804EBAF0
 2312,Pl/pl_act_step,pl_act_fishing,99.4723,0x8024AA54
