@@ -156,6 +156,7 @@
 #include "MSL_C/string.h"
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "Runtime.PPCEABI.H/memset.h"
+#include "lobby/lb_equip_page_draw.h" /* lb_equip_page_draw (rule 2: its own header) */
 
 /* Call view (the `_c1` convention): retail passes the unlock stage of an unlock row as a halfword. */
 

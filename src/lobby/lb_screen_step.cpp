@@ -13,7 +13,8 @@
  *   `kakou_data` and `deco_sei_tbl_ptr` are the map's names (make, upgrade and decoration recipe tables), and
  *   `lb_screen15_step` was named by the hub pass.  GUESS (from each body and its callers): every `lb_smith_*` function,
  *   `lb_smith_menu_tmpls` and every `LbSmith*` type; the foreign callees this unit named are in the name registry.
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: lb_equip_page_draw (the header's u8 mode lifts lb_smith_deco/attach/detach/kakou_draw but costs lb_smith_make_draw 100 -> 98.97, a clrlwi of the branch-joined mode at both calls (a u8 or bool local, 99.46/98.97, and a ternary do not remove it); an s32/u32 parameter regresses lb_equip_page_draw 95.87 and lb_eqshop_goods_screen_draw, bool five lb_smith_* functions).
+ * SHAPES. `lb_equip_page_draw` is called through its owner's `bool` declaration; the page-draw mode is a `bool` local
+ *   (`? false :` where it is inline), so no conversion is emitted.
  * RESIDUALS. Register colouring or instruction scheduling only, unless noted:
  *  - `lb_smith_make_page_build`, `lb_smith_detach_list_build`: the loop's saved registers (the declaration orders are the best a hill climb found);
  *  - `lb_smith_deco_draw`, `lb_smith_attach_draw`, `lb_smith_detach_draw`, `lb_smith_kakou_draw`: retail computes the
@@ -30,8 +31,7 @@
  *   argument that holds an inlined call is computed ahead of `&self->scroll_0x154`.
  * SHAPES. An early return on two calls' results is one `||` condition in retail's order (`chk_pointer() == 1 ||
  *   lobby_net_busy_ck() == 1`: the last operand's `bne body; b end` pair, playbook 255).  A string id chosen by a one-value test is a ternary of u16 arms passed to `LbStr`'s u16 parameter (the sum
- *   is masked in place, `lb_smith_sort_labels_draw`).  A callee whose retail argument is wider or narrower than its owner's declaration is called through a `_c1`
- *   view (`lb_cmd_pressed_ck(...) == 1` is an unsigned compare in retail); a `bool` parameter passes a flag on to
+ *   is masked in place, `lb_smith_sort_labels_draw`).  `lb_cmd_pressed_ck(...) == 1` is an unsigned compare in retail; a `bool` parameter passes a flag on to
  *   `GetMenu*Color` unnormalised.  A page-build loop keeps its `last` bound and an `s32` count; refusal bits start at 0
  *   and are ORed in.  The goods-window loops index the rows and the layout table by the loop counter.  A centred text
  *   sums `base + spr.pos + (size >> 1)` and subtracts the line offset in a second statement.  Retail's `addi 0xFE`
@@ -284,9 +284,6 @@ LbSmithRecipe* deco_sei_tbl_ptr;
 #define SMITH_USER ((LbSmithUser*)lobby_world_block)
 
 #pragma peephole off
-
-/* `lb_equip_page_draw` with an `s32` mode, as `lb_smith_make_draw` passes its branch-joined mode (RESIDUALS). */
-#define lb_equip_page_draw_c1 ((void (*)(struct LbScrollWork*, s32))lb_equip_page_draw)
 
 extern "C" {
 
@@ -2464,7 +2461,7 @@ void lb_smith_make_goods_draw(LbSmithWork* self, s32 active)
  * button prompts. */
 void lb_smith_make_draw(LbSmithWork* self)
 {
-    s32 mode;
+    bool mode;
     u8 kind;
     u8 tab;
     _mh_ivec2_ pos;
@@ -2482,10 +2479,10 @@ void lb_smith_make_draw(LbSmithWork* self)
         }
         if (self->count_0x018 == 0 && (kind = self->scroll_0x154.kind_0x00) == 3) {
             self->scroll_0x154.kind_0x00 = 9;
-            lb_equip_page_draw_c1(&self->scroll_0x154, mode);
+            lb_equip_page_draw(&self->scroll_0x154, mode);
             self->scroll_0x154.kind_0x00 = kind;
         } else {
-            lb_equip_page_draw_c1(&self->scroll_0x154, mode);
+            lb_equip_page_draw(&self->scroll_0x154, mode);
         }
     }
     switch (self->step_0x001) {
@@ -2702,8 +2699,8 @@ void lb_smith_deco_info_draw(_PLW* plw, u16 item)
 void lb_smith_deco_draw(LbSmithWork* self)
 {
     if (self->count_0x018 != 0) {
-        lb_equip_page_draw_c1(&self->scroll_0x154,
-                              self->held_0x005 != 0 ? 0 : self->step_0x001 == 0);
+        lb_equip_page_draw(&self->scroll_0x154,
+                           self->held_0x005 != 0 ? false : self->step_0x001 == 0);
     }
     switch (self->step_0x001) {
     case 0:
@@ -2786,7 +2783,7 @@ void lb_smith_attach_goods_draw(LbSmithWork* self, s32 active)
 void lb_smith_attach_draw(LbSmithWork* self)
 {
     LbSmithDeco* deco;
-    s32 mode;
+    bool mode;
     u8 tab;
     s32 lsp;
     u8 frame;
@@ -2805,7 +2802,7 @@ void lb_smith_attach_draw(LbSmithWork* self)
         } else {
             mode = self->step_0x001 - 1 == 0;
         }
-        lb_equip_page_draw_c1(&self->scroll_0x154, mode);
+        lb_equip_page_draw(&self->scroll_0x154, mode);
     }
     switch (self->step_0x001) {
     case 0:
@@ -2938,7 +2935,7 @@ void lb_smith_detach_goods_draw(LbSmithWork* self, bool active)
 void lb_smith_detach_draw(LbSmithWork* self)
 {
     LbSmithDeco* deco;
-    s32 mode;
+    bool mode;
     u8 tab;
     s32 lsp;
     _mh_ivec2_ pos;
@@ -2957,7 +2954,7 @@ void lb_smith_detach_draw(LbSmithWork* self)
         } else {
             mode = self->step_0x001 - 1 == 0;
         }
-        lb_equip_page_draw_c1(&self->scroll_0x154, mode);
+        lb_equip_page_draw(&self->scroll_0x154, mode);
     }
     switch (self->step_0x001) {
     case 0:
@@ -3101,7 +3098,7 @@ void lb_smith_kakou_info_draw(LbSmithWork* self, bool active, u8 gun)
  * the set pane. */
 void lb_smith_kakou_draw(LbSmithWork* self)
 {
-    s32 mode;
+    bool mode;
     u8 tab;
     s32 lsp;
     _mh_ivec2_ pos;
@@ -3113,7 +3110,7 @@ void lb_smith_kakou_draw(LbSmithWork* self)
         } else {
             mode = self->step_0x001 - 1 == 0;
         }
-        lb_equip_page_draw_c1(&self->scroll_0x154, mode);
+        lb_equip_page_draw(&self->scroll_0x154, mode);
     }
     switch (self->step_0x001) {
     case 0:

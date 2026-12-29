@@ -1,7 +1,7 @@
 ---
 id: 486
 title: A wide-string copy's scaled count colours with a dead pointer: keep the byte length in a variable and store the terminator at that byte offset
-status: works
+status: ruled-out
 problem: After a bounded UTF-16 copy (`memcpy(dst, src, count * 2); dst[count] = 0;`) the scaled count `slwi rN,r0,1` takes another register than retail's (r29 against r28), while every instruction matches
 tags: [source-shape, allocator]
 applies: [Wii/1.3]
@@ -25,7 +25,7 @@ writes the terminator at that byte offset, the value is on that variable's node.
 the function's existing byte-length variable. An element index `[count]` keeps the old register, and
 `[length / 2]` adds a shift.
 
-**Result.** `Network/NetworkWiiMediator` `setGameInfo2d1c` 99.85 -> 100 (404 B, size equal), no row lower.
+**Result.** `Network/NetworkWiiMediator` `setGameInfo2d1c` reached 100 (404 B, size equal) with the byte-offset store, but the owner rejected that source (2026-12-29): a raw byte offset into a `u16` array is not an acceptable spelling. The row is back at 99.85 with `dst[count] = 0`. No natural form tried reaches 100; the attempts are listed on the unit's RESIDUALS line.
 
 **Example.**
 

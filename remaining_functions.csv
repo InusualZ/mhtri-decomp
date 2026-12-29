@@ -107,13 +107,14 @@ size_bytes,unit,function,match_percent,address
 360,homebutton/hbm_text_panel,hbmPanelLayoutText,99.8333,0x80545C44
 372,Pl/pl_act,fn_80278144,97.7419,0x80278144
 376,enemy/enemy_control,em_sub_buffer_claim,97.8191,0x80147160
-376,lobby/fn_801E0ADC,lb_eqshop_goods_screen_draw,98.0319,0x801E64E8
+376,lobby/fn_801E0ADC,lb_eqshop_goods_screen_draw,97.7128,0x801E64E8
 380,menu/menu_combo,menu_item_cell_draw,97.8947,0x8031CAC4
 384,homebutton/hbm_kb_widget,updateScrollButtons__18HbmKbPredictWidgetFv,99.958336,0x80551134
 388,hud/cockpit,cockpit_notice_update,97.7526,0x802DFD38
 392,ef/fn_80105314,fn_801063A8,99.3878,0x801063A8
 396,NHTTP/NHTTP_bgnend,NHTTP_AddPostDataAscii,99.5455,0x80514ACC
 400,draw_shape,drawshape_tex_obj_get,98.8,0x80054C74
+404,Network/NetworkWiiMediator,setGameInfo2d1c,99.8515,0x80416620
 408,homebutton/hbm_anim_record,onPaneEvent__12HbmAnimPanelFUlPCc,99.754906,0x80557910
 412,enemy/enemy_control,em_sub_buffer_release,98.835,0x801472D8
 416,g3d/g3d_state,SetNrmMapMtx__20G3dIndMtxCallbackStdF14_GXIndTexMtxIDPCQ34nw4r4math4VEC3PCQ34nw4r4math5MTX34Q44nw4r3g3d14ResMatMiscData14IndirectMethod,98.6442,0x80088858

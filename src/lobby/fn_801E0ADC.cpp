@@ -30,7 +30,9 @@
  *   - lb_goods_hold_give: retail multiplies `mullw r3,r3,r0` (price first) where ours emits `r0,r3`; swapping the
  *     operands does not move it (regsim: colouring exact).
  *   - register colouring only: lb_title_frame_draw and
- *     lb_eqshop_goods_screen_draw (the stats page's mode argument).
+ *     lb_eqshop_goods_screen_draw (the stats page's mode argument): through the owner's `bool` `lb_equip_page_draw`
+ *     the call is one instruction off retail, the `addi r3,r31,0x3A8` scheduled ahead of the mode branch, 97.71 % (the
+ *     old `u8` view scored 98.03 with an extra `clrlwi`; the -0.32 is owner-accepted 2026-12-28).
  *   - lb_eqshop_weapon_step matches: the goods row is a `const LbShopGoods*` local formed after the `u8 mask` call, so
  *     the mask keeps r5 and the row temporary r0/r4 (the same cursor index as an inline argument, a u32/s32 mask or a
  *     repeated `goods_0x134[...]` expression each measured worse).
@@ -3137,7 +3139,7 @@ void lb_eqshop_sort_draw(LbShopSortWork* self, u8 kind)
 void lb_eqshop_goods_screen_draw(LbEquipShopWork* self)
 {
     _mh_ivec2_ pos;
-    s32 mode;
+    bool mode;
     u8 kind;
 
     font_set_size(0x12, 0x12);
