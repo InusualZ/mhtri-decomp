@@ -46,9 +46,6 @@
  *   0x80794DCC and is called from it; 0x804513F4/0x804513F8 are entries of its table 0x8060E700); `.sbss` 0x80794D60
  *   is `homebutton/hkb_widget_tail.c`'s (its only readers).
  *  - Unwritten: 0x804513B0-0x804513FC (`menu/menu_sysmsg.cpp`'s, above).
- *  - `plsearch_page19_step`: 98.95327%, 2160 B against retail 2140 B. Step 40 retains two guarded fallthroughs;
- *    the five extra words are the comparisons/branches against the saved sub-step and a zero materialization.
- *    The saved sub-step and the zero for clearing the pending record still colour differently.
  *  - `initPatTerms` (`bne`+`blr` vs `beqlr`), `resetPatTermsState` (the 0 is materialised after the state test),
  *    `lb_plsearch_open` (a `clrlwi` on
  *    the server type index: retail stores the call's `u8` result raw, `NetCtrlWk::getSelectedServerTypeIndex` is declared `s32` in `Network/network_pat_control.h`; a local for the call result and `peephole on` around the function measure no better; a `u8` declaration there measures 100 %), `mailbox_draw`/`plsearch_search_draw` (register colouring; `mailbox_draw`'s mark `li 0x29D0` sits after the flag compare in retail: if/else (-5.2 B), a ternary argument (-5.2 B) and a call per arm (-8.4 B) measure lower).
@@ -62,16 +59,14 @@
  *   the file checksums walk a `bytes` pointer (`bytes = ctl->buffer; sum = 0; bytes += 8;` then `sum += *bytes;
  *   bytes++`); the file steps reach `save_ctl` through a `ctl` pointer but read `step` directly.  The draws pass the
  *   anchor `pos` by value to `put_lsp_anchor_offset` and index a `rows` table local; their colour flags are `bool`.
- *   `plsearch_page19_step`'s step 40 keeps retail's layout (sub-step 0, then 1, then the shared resend, 2, then the
- *   shared request) and reaches the shared parts by falling through. Saving the entry sub-step at the switch
- *   replaces the function-wide resume flag, and declaring `lobby` before `ret` and `scroll` restores their
- *   retail registers. A signed-byte reference for the cursor count also restores `lbz r4; extsb r4,r4`.
- *   The combined changes improve 98.23177% at 2172 B to 98.95327% at 2160 B; writing the
- *   tails out per sub-step gives 92.9% at 2268 B, and placing both tails after a do/switch gives 90.9%.
+ *   Step 40 of plsearch_page19_step shares the resend and request tails with the same equality chain
+ *   as friend_pick_step. Comparing the saved u32 step as s32 at each use lets MWCC branch directly to
+ *   the three entry points, removing five words of fallthrough guards and matching 2140 B. Declaring
+ *   lobby before ret and scroll restores their registers. A signed-byte cursor count reference gives
+ *   the lbz and extsb pair in r4.
  *   `save_nand_read_step` breaks out of its result switch into the one failure report after it.
  * SHAPES. `pollAccountLoad` takes no argument: its body never reads r3, `lobby_flow_leave_step` calls it with r3 unset, and
  *   `updateNetworkPatControl`'s `lha r3` before the call is its own `timer_0x128++` statement.
- * SHAPES. `plsearch_page19_step` declares their locals in the order the declaration hill-climb measured best.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: plsearch_page19_step: scope 0
  *   order `lobby`, `ret`, `scroll`, `view`, `friends`, `card`, `input`.
  */
@@ -3113,30 +3108,30 @@ s32 plsearch_page19_step(MenuSlot* slot) {
         break;
     case 40: {
         lobby_hidden_flag = 1;
-        u8 substep = slot->field_0x002;
-        switch (substep) {
-        case 0:
-            slot->field_0x002 = 1;
-            if (menu_work.slot[0].field_0x31F != get_option_cfg(27)) {
-                requestFriendSync(&slot->net_result_0x320);
-                break;
-            }
-        case 1:
-            if (substep == 1) {
-                if (slot->net_result_0x320 == 0) {
+        const u32 requestStep = slot->field_0x002;
+        if ((s32)requestStep == 0 || (s32)requestStep == 1 || (s32)requestStep == 2) {
+            /* sync the option, resend the profile, then send the request; each step runs on into the next */
+            if ((s32)requestStep != 2) {
+                if ((s32)requestStep == 0) {
+                    slot->field_0x002 = 1;
+                    if (menu_work.slot[0].field_0x31F != get_option_cfg(27)) {
+                        requestFriendSync(&slot->net_result_0x320);
+                        break;
+                    }
+                } else {
+                    if (slot->net_result_0x320 == 0) {
+                        break;
+                    }
+                    if (slot->net_result_0x320 != 1) {
+                        set_option_cfg(27, menu_work.slot[0].field_0x31F);
+                    }
+                }
+                slot->field_0x002 = 2;
+                if (menu_work.slot[0].field_0x31E != 0) {
+                    resendProfileRecord(&slot->net_result_0x320);
                     break;
                 }
-                if (slot->net_result_0x320 != 1) {
-                    set_option_cfg(27, menu_work.slot[0].field_0x31F);
-                }
-            }
-            slot->field_0x002 = 2;
-            if (menu_work.slot[0].field_0x31E != 0) {
-                resendProfileRecord(&slot->net_result_0x320);
-                break;
-            }
-        case 2:
-            if (substep == 2) {
+            } else {
                 if (slot->net_result_0x320 == 0) {
                     break;
                 }
@@ -3149,7 +3144,7 @@ s32 plsearch_page19_step(MenuSlot* slot) {
                 slot->field_0x002 = 3;
             }
             break;
-        case 3:
+        } else if ((s32)requestStep == 3) {
             if (slot->net_result_0x320 != 0) {
                 if ((slot->net_result_0x320 < 0 || lobby_net_leave_select(slot->net_result_0x320) == 0) &&
                     lobby_net_jump_msg_get(slot->net_result_0x320) != NULL) {
@@ -3162,7 +3157,7 @@ s32 plsearch_page19_step(MenuSlot* slot) {
                 }
             }
             break;
-        case 4:
+        } else if ((s32)requestStep == 4) {
             if (slot->wait_0x32E > 0) {
                 slot->wait_0x32E--;
             } else if (input & 0x10) {

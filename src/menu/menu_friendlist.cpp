@@ -19,19 +19,12 @@
  *   and every foreign name this file spells from the name registry.
  * FLAGS. movie_page17_draw takes a scoped `#pragma opt_common_subs off`.
  * RESIDUALS.
- *  - `friend_pick_step`: in the friend-request step retail's sub-step 0 jumps forward into sub-step 1's tail and
- *    sub-steps 0/1 into sub-step 2's tail, with five equality compares (0..4) dispatching.  Without a case label
- *    inside another block (rule 8) sub-steps 0..2 share one `case 0: case 1: case 2:` body that tests the sub-step;
- *    MWCC lowers the shared case to `cmplwi 2 ; ble` (already in the first backend dump, dump 03), so the dispatch is
- *    one instruction shorter and re-tests the value; the bodies keep retail's layout.  The `if (0) { case N: }`
- *    spelling 99.66; sub-steps 0/1 merged with sub-step 2's tail repeated 95.81; every tail repeated 92.28.
  *  - `movie_page04_draw`: retail reloads `row->page_kind` after each call in the value switch; MWCC keeps it in a
  *    saved register (`opt_propagation off`, a `static inline` value-draw helper and other spellings of the switch
  *    operand keep the register; `opt_common_subs off` reloads but loses retail's range compares).
  *  - `movie_page17_draw`: register colouring of the page count.
  *  - `option_cursor_draw`: retail compares the value state before materialising 0xFFFF (`cmpwi` first); MWCC schedules
  *    the compare after it in every spelling tried (if/else, ternary, int locals).
- * FLAGS. `friend_pick_step` takes a scoped `#pragma opt_propagation off` (size unchanged, raises its row).
  * FLAGS. page17_rows_build takes a scoped `#pragma opt_loop_invariants off` (same size, row matches).
  * SHAPES. `movie_page04_draw`, `movie_page04_split_draw` and `friend_card_confirm_draw` index their anchor table
  *   (`values[i]`, `anchors[i]`) where a stepped pointer put the table copy before the counter's `li` (playbook 111):
@@ -42,7 +35,10 @@
  * SHAPES. `movie_page04_draw` takes the help table list from `get_menu_msg_tbl` before it reads the scroll index
  *   (retail reads the index after the call) and tests rows 2 and 3 with `index == 2 || index == 3`.
  * SHAPES. `friend_pick_step` uses separate list locals for the profile reply and page selection, and inlines
- *   the pad read with a helper-local pad pointer. This gives retail's GPR allocation outside the request dispatch.
+ *   the pad read with a helper-local pad pointer. The request dispatch compares the first three steps for
+ *   equality so MWCC keeps their distinct entry points into the shared tails. Load the byte into a u32
+ *   and cast at each comparison to get cmpwi for steps 1 to 4. This matches all 1740 bytes and 62
+ *   relocations with the default propagation setting.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: movie_page04_draw: scope 0 order
  *   `names`, `values`, `color`, `text`, `row`, `i`, `sprites`, `msgs`, `index`.
  */
@@ -235,8 +231,6 @@ static inline void friend_pick_input_update(FriendPickWork* work) {
     }
 }
 
-#pragma push
-#pragma opt_propagation off
 /* 0x8043F398 (0x6CC): fetches the page's cards one by one, lets the player pick a friend, shows its card and sends
  * a friend request; 1 picked (mode 1), 2 back, 3 nothing to fetch or the request failed, 4 closed. */
 s32 friend_pick_step(FriendPickWork* work) {
@@ -393,15 +387,13 @@ s32 friend_pick_step(FriendPickWork* work) {
             break;
         }
         break;
-    case 6:
+    case 6: {
         lobby_hidden_flag = 1;
-        switch (work->request_step_0x002) {
-        case 0:
-        case 1:
-        case 2:
+        const u32 requestStep = work->request_step_0x002;
+        if ((s32)requestStep == 0 || (s32)requestStep == 1 || (s32)requestStep == 2) {
             /* sync the option, resend the profile, then send the request; each step runs on into the next */
-            if (work->request_step_0x002 != 2) {
-                if (work->request_step_0x002 == 0) {
+            if ((s32)requestStep != 2) {
+                if ((s32)requestStep == 0) {
                     work->request_step_0x002 = 1;
                     if (menu_work.slot[0].field_0x31F != get_option_cfg(27)) {
                         requestFriendSync(&work->result_0x10AE);
@@ -433,7 +425,7 @@ s32 friend_pick_step(FriendPickWork* work) {
                 work->request_step_0x002 = 3;
             }
             break;
-        case 3:
+        } else if ((s32)requestStep == 3) {
             if (work->result_0x10AE == 0) {
                 break;
             }
@@ -446,7 +438,7 @@ s32 friend_pick_step(FriendPickWork* work) {
                 ret = 4;
             }
             break;
-        case 4:
+        } else if ((s32)requestStep == 4) {
             if (work->timer_0x10B0 > 0) {
                 work->timer_0x10B0--;
             } else if (work->input_0x004 & 0x10) {
@@ -458,6 +450,7 @@ s32 friend_pick_step(FriendPickWork* work) {
             break;
         }
         break;
+    }
     default:
         nw4r::db::Panic("menu_friendlist.cpp", 516, "NW4R:Failed assertion 0");
         menu_slot0_lock_set(0);
@@ -467,7 +460,6 @@ s32 friend_pick_step(FriendPickWork* work) {
     }
     return ret;
 }
-#pragma pop
 
 /* 0x8043FA64 (0xC): draws menu page 18's picker. */
 void movie_page18_draw(MenuSlot* slot) {
