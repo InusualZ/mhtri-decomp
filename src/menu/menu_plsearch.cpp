@@ -38,6 +38,9 @@
  *   (scheduler order inside the block); ternary and if/else spellings lower the row; scoped `optimization_level 1`/`2` and
  *   `scheduling off` over either function measure equal or lower.  initPatTerms: retail's `bne; blr` against our
  *   `beqlr` (dump 03 has the same `bf`/`bt` block pair; the cause is not isolated); nested `if` spellings are measured equal.
+ *   Both rows read the same under Wii/1.0, 1.1, 1.5, 0x4201_127 and GC/3.0a5.2 and lower with `-O4,p -opt peephole`
+ *   (the Network flags); scoped `peephole on`/`optimization_level 3` and an early `return` are equal, the if/else
+ *   and per-arm store spellings of the reset are lower.
  * RESIDUALS. The range is at least four TUs (`.data` evidence), so the unit cannot flip until it is re-cut: the save
  *   code (0x80448404-0x8044BDE8, strings 0x806073F0-0x80607678), `menu_plsearch.cpp` (0x8044BDE8-0x8044E2CC, its
  *   `__FILE__` at 0x80607678), `menu_message.cpp` (0x8044E2CC-0x804504A0, its `__FILE__` at 0x80607870) and the P-Mic

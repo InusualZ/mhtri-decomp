@@ -20,7 +20,8 @@
  *   `place_list_highlight_draw`, `menu_row_monster_index_get`.
  * RESIDUALS. One row short, register allocation with the instruction stream otherwise equal:
  *  - `place_list_overlap_find`: retail keeps `menu_work` in r9 and the record pointer in r7 (ours r8/r7), so the
- *    half-extent temporaries and the loop counter take other registers; no declaration order reaches it (a hill over the
+ *    half-extent temporaries and the loop counter take other registers; no declaration order reaches it (regsim's plan leaves seven
+ *    temporaries differing; halving `width`/`height` in place is lower; a hill over the
  *    declarations lowers it).  The bound is read into a `count` local before the loop: that places `li i,0` after the count
  *    load as retail does (94.2 -> 97.5 %);
  *   `menu_row_monster_index_get` calls `monster_icon_cell_get` through an `s8 (*)(u8)` view: the owner returns `u8`,

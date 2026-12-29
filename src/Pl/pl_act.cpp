@@ -88,6 +88,8 @@
  *    every other row is byte-identical between the two.  `fn_80271AD8`/`fn_802724E8`/`equip_skill_points_get` are written in the forms both versions
  *    match (`lvl = lvl + x`, `*count = *count + 1`, `v = v + r[N]`);
  *  - `fn_8026A068`: retail scales the quotient (`slwi r0`) before the kind load, ours keeps it in r4 and scales after
+ *    (reversed and pointer-sum subscripts, a kind local, an `(s32)` kind and a split declaration compile the same;
+ *    the quotient inline dropped or made `u32` is lower)
  *    (two-parameter and whole-row inlines, a `u16`/`u32` quotient and a rows local measured: equal or worse);
  *  - `fn_8026A00C`: the id and the row swap registers (r5/r6, r6/r4); inline getters, row and group locals and the
  *    `pl_motion_row_index` inline: equal; `(u32)id` lower;
@@ -116,9 +118,12 @@
  *    an `s32` local stored through a `u16*` gives retail's `extsh r0` copy but adds a `clrlwi` before each `sth`
  *    (99.12; the same with `#pragma peephole on` over the function 96.38);
  *  - `fn_80278144`, `pl_area_spot_valid_ck`: retail's `(u8)m - 6 <= 1` test branches into the `case 10` block; our
- *    separate `if` repeats the `return 0` (+8 B), and `case 6/7/10` in one group dispatches as compares and measures
+ *    separate `if` repeats the `return 0` (+8 B), and `case 6/7/10` in one group (first, last, or 6/7 alone; a `u8`
+ *    or `u32` subject) dispatches as `cmpwi 6; blt; cmpwi 7; ble` compares and measures
  *    lower.
- *  - `fn_8026A00C`, `pl_shell_ids_set`: register choice only (one extra `extsh` position in the last);
+ *  - `fn_8026A00C`, `pl_shell_ids_set`: register choice only (one extra `extsh` position in the last); regsim's plans
+ *    (EXACT dumps) leave one/three temporaries differing; `pl_shell_ids_set` without the count test or with an `s32`
+ *    counter is lower;
  *    no statement, declaration or operand order gains.
  *  - `fn_8026CC7C` is byte-identical; its switch table relocation goes through MWCC's local `@NNNN` where the target
  *    names `jumptable_805C5FA0` (same address).  The extab record names agree (`@etb_800126CC` is in both objects).
@@ -256,6 +261,8 @@
  *         so the start frame's conversion is emitted before the flags copy.
  * SHAPES. `fn_802699C8` forms the record as `obj = g->table; obj += player;` (retail adds in place; `&g->table[player]` keeps
  *            the table load in a separate register).
+ * RESIDUALS. `fn_802699C8`: one `for (i < 11)` loop (-116 B) and `== 4 || == 5` tests (-29 B) are lower; regsim's
+ *            plan leaves the first loop's two walkers and the state byte differing (r8/r9/r7 for retail's r7/r8/r9).
  * RESIDUALS. mwcc-debugger dump, `fn_802699C8`: regsim 0/0 callee-saved, 22/26 volatile, best plan cost 1; first
  *            divergence insn 3: retail `lwz r12, 0x10(r10)` vs ours `lwz r4, 0x10(r10)`
  * SHAPES. `pl_pos_blend_start` takes its frame count as `s16` (`pl_act.h`): the store to +0xB4 is then the raw register where

@@ -29,6 +29,8 @@
  *  - `menu_slot_panel_draw`, `menu_split_panel_draw`: retail loads `li r3,<801|4073>` after the count compare, ours
  *    before the count load; `if/else`, `?:` and `>=` spellings fold to a branch-free `subfc/adde` (-15 B), and
  *    `#pragma scheduling off` or `optimization_level 3` change nothing - it is the code generator's order;
+ *    an `if`/`else` under `opt_generateconditionalassignments off` plus `opt_rebuildconditionals off` keeps the branch
+ *    but lays the arms out swapped with a `b` (604 B, refused), either pragma alone is lower;
  *  - `menu_lobby_exit_draw`: `title` takes r31 where retail shares r28 with `selected` (declaration orders and
  *    `selected`/`title` types tried);
  *  - `menu_split_item_page_draw`: `get_menu_msg(16, confirm)` - retail copies `confirm` (`mr r4,r24`) before the

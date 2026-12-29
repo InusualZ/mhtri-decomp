@@ -74,6 +74,8 @@
  *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched; `bearing
  *    += 0x10000` as its own statement, with or without the facing local, and an in-place `diff` compile the same);
  *  - `pl_act_weapon_follow_up`: retail scales `variant` before the row (`slwi r4,r30,1` first, `lhax r5,row,idx`);
+ *    `(u32)`/`(s32)` kind casts and `*(row + variant)` compile the same, a flat `[kind * 4 + variant]` view is lower;
+ *    regsim's plan (EXACT dump) leaves the two temporaries differing: a scheduling order, not a declaration one;
  *  - `pl_carry_item_get` returns a halfword in retail (`clrlwi r0,r3,16` before every `0xFFFF` test) where
  *    `Pl/pl_act.h` declares `u32`: the call sites cast `(u16)` (request pl-act-step-3#2).
  *  - flipcheck: the registry names this source spells resolve when the registry is exported.

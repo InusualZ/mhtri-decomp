@@ -36,7 +36,8 @@
  *    cases 2 and 5 scheduled before the compare;
  *    `menu_page02_draw` keeps its prompt as an `s32` read through `(s8)` casts and lets case 10 fall into the
  *    default `return` (retail's one shared epilogue branch); its remaining gap is the `li` of case 5's prompt
- *    scheduled before the compare and the extra `extsb` at the `get_menu_msg` argument;
+ *    scheduled before the compare and the extra `extsb` at the `get_menu_msg` argument; case 5 as an if/else is
+ *    lower in `menu_page02_draw` and grows `menu_equip_panel_draw` to 596 B (refused);
  *   flipcheck: the four rows above; foreign names `se_combo_mix_req`,
  *   `se_combo_result_req`, `menu_combo_list_step` wait for the registry batch.
  */
