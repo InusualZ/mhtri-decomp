@@ -18,20 +18,19 @@
  *   bodies, in the band's scheme (`get_note_item_slot`, `item_page_option_row_index`).
  *   GUESS (from each body and its callers): `place_rec_alloc_spr`, `place_rec_alloc_idx`, `menu_row_rec_init`,
  *   `place_list_highlight_draw`, `menu_row_monster_index_get`.
- * RESIDUALS. Two rows short, all register allocation with the instruction stream otherwise equal:
+ * RESIDUALS. One row short, register allocation with the instruction stream otherwise equal:
  *  - `place_list_overlap_find`: retail keeps `menu_work` in r9 and the record pointer in r7 (ours r8/r7), so the
  *    half-extent temporaries and the loop counter take other registers; no declaration order reaches it (a hill over the
  *    declarations lowers it).  The bound is read into a `count` local before the loop: that places `li i,0` after the count
  *    load as retail does (94.2 -> 97.5 %);
- *  - `note_slot_cursor_step`: the cursor reload before `+ 1` lands in r3 where retail reuses r4 (`++`, `+= 1`, `= + 1` and a
- *    `next` local of each width measured equal or lower);
  *   `menu_row_monster_index_get` calls `monster_icon_cell_get` through an `s8 (*)(u8)` view: the owner returns `u8`,
  *   and only an `s8` callee lets the 8-byte body tail-call without an `extsb`.
  * SHAPES. `note_slot_cursor_bounds` returns the slot pair packed into the high half of its result.  `menu_row_find` and
  *   the place-list loops walk a pointer (`rows++`/`rec++`), not an index; `menu_row_empty_count` returns `u16` (both
  *   callers narrow its result with `clrlwi 16`).
- * RESIDUALS. mwcc-debugger dump, `note_slot_cursor_step`: regsim 3/3 callee-saved, 8/9 volatile, best plan cost 0;
- *            first divergence insn 34: retail `lbz r4, 0x0(r29)` vs ours `lbz r3, 0x0(r29)`
+ * SHAPES. `note_slot_cursor_step` loads the cursor into a `u8 next` and tests `(s8)++next` before storing it: one
+ *   variable holds the load and the sum, so the load takes retail's r4 (99.83 -> 100; `(s8)(*cursor + 1)` with
+ *   `*cursor += 1` reloads into r3, an `s8`/`s32` `next` measures 96.38/98.02).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: place_list_overlap_find: hoisted
  *   `rec_x2`, `rec_y2`.
  * SHAPES. `place_list_overlap_find` holds `left`/`top`/`right` in `s32` locals (97.5 -> 98.06, playbook 447).
@@ -87,8 +86,9 @@ extern "C" s32 note_slot_cursor_step(u8 note_entry, u8* cursor, u16 flags, u16* 
     slot.raw = (u16)(note_slot_cursor_bounds(slot_tbl, slot_idx) >> 16);
     if ((sel & 0x10) != 0) {
         sysSE_req(6);
-        if ((s8)(*cursor + 1) < slot.count) {
-            *cursor += 1;
+        u8 next = *cursor;
+        if ((s8)++next < slot.count) {
+            *cursor = next;
         } else {
             ainpc_entry_kill_kind(1);
             return 0;

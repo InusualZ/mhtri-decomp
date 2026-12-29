@@ -101,8 +101,6 @@
  *  - `equip_skill_points_get`/`equip_skill_tree_has_ck`: MWCC's `switch` decision tree against retail's three linear `subi`/`cmplwi` range
  *    tests, and in `equip_skill_tree_has_ck` the `deco_count` bound retail re-masks from r0; the label-chain shape that rule 8
  *    removed reproduced more rows (docs/pl.md);
- *  - `pl_parts_refresh`: the three call-spanning values are coloured base/`pend`/mask in r24/r25/r26 by retail, mask/base/
- *    `pend` by ours;
  *  - the int-to-float conversion constant: `pl_gun_deviation_get`, `Pl_get_gunner_vec`, `pl_eye_mtx_get`
  *    and `pl_shell_ids_set` load MWCC's synthesised `@NNNN` where the target names the pool row (`lbl_8079A008`,
  *    `lbl_8079A0A0`, `lbl_8079A0B8`) - one relocation name each until `.sdata2` is emitted;
@@ -110,12 +108,13 @@
  *    where retail shares one block through a label (rule 8; docs/pl.md);
  *  - `pl_parts_set`: retail keeps the global in r6 and builds the record base in r7 (the sibling `fn_802693C4`'s spelling,
  *    a block-local reload and the declaration orders measured);
- *  - `pl_kind_item_equip_find`: one or two register or block choices around the id scans
- *    (`pl_act_held_class_get` reads 100 % with `(s32)self->act_no == 0xC`; `pl_item_pouch_ok_ck` with `fn_80274DCC`
- *    returning `u32`);
+ *  - `pl_act_held_class_get` reads 100 % with `(s32)self->act_no == 0xC`; `pl_item_pouch_ok_ck` with `fn_80274DCC`
+ *    returning `u32`;
  *  - the other partial rows have no recorded cause.
  *  - `pl_status_sheet_get`: retail compares an `extsh r0` copy of each `fn_80273ED8` result and stores the raw r3;
  *    ours extends in place (`extsh r3,r3`).  An `s32` local compared as `(s16)v` and an `s16` prototype emit the same;
+ *    an `s32` local stored through a `u16*` gives retail's `extsh r0` copy but adds a `clrlwi` before each `sth`
+ *    (99.12; the same with `#pragma peephole on` over the function 96.38);
  *  - `fn_80278144`, `pl_area_spot_valid_ck`: retail's `(u8)m - 6 <= 1` test branches into the `case 10` block; our
  *    separate `if` repeats the `return 0` (+8 B), and `case 6/7/10` in one group dispatches as compares and measures
  *    lower.
@@ -249,8 +248,10 @@
  *            case 8:` group shares retail's `return 1` block and lowers 6..8 to `subi`+`cmplwi` ahead of the 3/5/4
  *            compares, where the library level tests it `cmpwi`/`blt`/`cmpwi`/`ble` (93.68; a `do { } while (0)` form
  *            99.39 -> 100 %).
- * RESIDUALS. pl_kind_item_equip_find: regsim aims `slot` at r5 and the @14193 temp at r6, ours the reverse; no
- *            declaration order reaches both.
+ * SHAPES. `pl_parts_refresh` writes `1 << i` at each use with no `mask` local: CSE makes the mask a temporary coloured
+ *            after the slot base and `&set_pending[i]`, retail's r24/r25/r26 (99.21 -> 100; playbook 480).
+ * SHAPES. `pl_kind_item_equip_find` reads `self->field_0x304` at each use (index, return) with no `slot` local: CSE
+ *            shares the one load and the slot temp takes retail's r5 (99.21 -> 100; a named `slot` takes r6).
  * SHAPES. Pl_chr_set_attr: `mhchar_motion_set` takes (chr, kind, index, motion, blend, f32 start, loop, flags, rate),
  *         so the start frame's conversion is emitted before the flags copy.
  * SHAPES. `fn_802699C8` forms the record as `obj = g->table; obj += player;` (retail adds in place; `&g->table[player]` keeps
@@ -269,9 +270,9 @@
  *            switch.
  * SHAPES. `equip_defense_get` keeps the piece's level count in an `s32` and tests `i < count + 1`: retail loads the byte
  *         early and adds the 1 as the loop bound.
- * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: pl_kind_item_equip_find: hoisted
- *   `slot` | equip_gun_clip_get: scope 0 order `rec`, `kind`, `clip` | pl_weapon_parts_refresh: scope 0 order `rig`,
- *   `barrel`, `stock`, `changed`, `variant`, `obj`, `forced`, `cur`, `id`, `type`.
+ * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: equip_gun_clip_get: scope 0 order
+ *   `rec`, `kind`, `clip` | pl_weapon_parts_refresh: scope 0 order `rig`, `barrel`, `stock`, `changed`, `variant`,
+ *   `obj`, `forced`, `cur`, `id`, `type`.
  */
 
 /* ==== 0x802693C4-0x8026BA1C: the part/motion cluster ==== */
@@ -4004,7 +4005,6 @@ extern "C" s32 pl_item_room_get(_PLW* plw, u16 item, s16 value) {
 extern "C" void pl_parts_refresh(_PLW* plw) {
     u8 i;
     u8 id;
-    u32 mask;
     u32 val;
     u32 ok;
 
@@ -4014,8 +4014,7 @@ extern "C" void pl_parts_refresh(_PLW* plw) {
     ok = pl_obj_ready_ck(pl_global->table + plw->chunk_ofs);
     for (i = 0; i < 7; i++) {
         id = fn_802738B8(i);
-        mask = 1 << i;
-        if (plw->set_valid & mask) {
+        if (plw->set_valid & (1 << i)) {
             if (ok == 1) {
                 if (*(u32*)((u8*)plw->physics_0x13C + i * 0x164 + 0x11C) == 0) {
                     val = fn_802693C4(plw->chunk_ofs, i, plw->set_pending[i]);
@@ -4023,7 +4022,7 @@ extern "C" void pl_parts_refresh(_PLW* plw) {
                     val = pl_parts_set(plw->chunk_ofs, i, plw->set_pending[i]);
                 }
                 if (val == 1) {
-                    plw->set_valid &= (u16)~mask;
+                    plw->set_valid &= (u16)~(1 << i);
                     plw->set_applied[i] = plw->set_pending[i];
                     if (id != 0xFF) {
                         fn_8027373C(plw, id);
@@ -4031,7 +4030,7 @@ extern "C" void pl_parts_refresh(_PLW* plw) {
                 }
             }
         } else {
-            plw->set_valid &= (u16)~mask;
+            plw->set_valid &= (u16)~(1 << i);
             if (id != 0xFF) {
                 fn_8027373C(plw, id);
                 pl_equip_color_apply(plw, id);
@@ -10218,7 +10217,6 @@ extern "C" u16 pl_kind_item_slot_find(_PLW* self, s32 arg1) {
 
 /* Scans the same id table for the equipped slot that carries the id. */
 extern "C" u16 pl_kind_item_equip_find(_PLW* self, s32 arg1) {
-    u16 slot;
     u16* table;
     switch (arg1) {
     case 0:
@@ -10234,9 +10232,8 @@ extern "C" u16 pl_kind_item_equip_find(_PLW* self, s32 arg1) {
         return 0xFFFF;
     }
     while (*table != 0xFFFF) {
-        slot = self->field_0x304;
-        if (*table == self->slot_id[slot].item_id && self->slot_id[slot].value > 0) {
-            return slot;
+        if (*table == self->slot_id[self->field_0x304].item_id && self->slot_id[self->field_0x304].value > 0) {
+            return self->field_0x304;
         }
         table++;
     }

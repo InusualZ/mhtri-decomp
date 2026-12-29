@@ -24,7 +24,9 @@ address a fresh temporary.
 whole-file rewrite.
 
 **Result.** `Network/net_session_close` (`#pragma optimization_level 4`): `sessionReflectCallback` 97.97 -> 98.59 %
-(three sites, +27 B), its entry `profile` +0.4 B, and `getProfileQuestRecord` 98.64 -> 100 %.
+(three sites, +27 B), its entry `profile` +0.4 B, and `getProfileQuestRecord` 98.64 -> 100 %. `Pl/pl_act_step` `fn_80260198`
+(a two-dimensional table row, `row = pl_move_work[chunk]; row[i].kind`): 99.77 -> 100 %. Stepping the pointer instead
+(`entry = row; entry += i`) coalesces the base and the entry into one register.
 
 **Example.**
 

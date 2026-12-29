@@ -51,10 +51,12 @@
  *    The saved sub-step and the zero for clearing the pending record still colour differently.
  *  - `initPatTerms` (`bne`+`blr` vs `beqlr`), `resetPatTermsState` (the 0 is materialised after the state test),
  *    `lb_plsearch_open` (a `clrlwi` on
- *    the server type index: retail stores the call's `u8` result raw, `NetCtrlWk::getSelectedServerTypeIndex` is declared `s32` in `Network/network_pat_control.h`; a local for the call result and `peephole on` around the function measure no better; a `u8` declaration there measures 100 %), `mailbox_draw`/`plsearch_search_draw` (register colouring; `mailbox_draw`'s mark `li 0x29D0` sits after the flag compare in retail: if/else (-5.2 B), a ternary argument (-5.2 B) and a call per arm (-8.4 B) measure lower), `mailbox_reply_draw` (the strength-reduced `rows[i]` offset and `hot` swap r30/r31; reading the table through the dead `ofs` byte offset declared after `hot` closes it, a spelling the source does not keep).
+ *    the server type index: retail stores the call's `u8` result raw, `NetCtrlWk::getSelectedServerTypeIndex` is declared `s32` in `Network/network_pat_control.h`; a local for the call result and `peephole on` around the function measure no better; a `u8` declaration there measures 100 %), `mailbox_draw`/`plsearch_search_draw` (register colouring; `mailbox_draw`'s mark `li 0x29D0` sits after the flag compare in retail: if/else (-5.2 B), a ternary argument (-5.2 B) and a call per arm (-8.4 B) measure lower).
  *  - Data: `.data`, `.sdata`, `.bss` and the vtable are emitted, in this file's order rather than the four TUs';
  *    nine callees are registry names not yet in the map (`sys_tex_image_get`, `userdata_save_export`/`_import`,
  *    `friend_pick_*`, `friend_card_view`, `hud_mail_notice_clear`, `card_equip_ids_build`).
+ * SHAPES. `mailbox_reply_draw` assigns the comparison to `hot` (`hot = page_index == i && chk_pointer() == 0;`): the
+ *   `hot = 0; if (..) hot = 1;` spelling swaps `hot` and the `rows[i]` offset in r30/r31 (99.65 -> 100).
  * SHAPES. `plsearch_page22_draw` writes the upper bounds constant first (`sub > 10 && 20 > sub`): MWCC folds the `sub < 20` spelling
  *   into `addi`+`clrlwi`+`cmplwi`, retail keeps two compares. The NAND wrappers dispatch the call's result with `case 0` first and the busy cases falling into `default`;
  *   the file checksums walk a `bytes` pointer (`bytes = ctl->buffer; sum = 0; bytes += 8;` then `sum += *bytes;
@@ -3906,21 +3908,17 @@ void mailbox_reply_draw(MenuSlot* slot) {
     bool lit;
     u16* rows;
     s32 i;
-    s32 ofs;
     bool usable;
     u16 help;
 
     lit = (u32)chk_pointer() != 1;
     get_lsp_data(0x2A1D, &pos);
     draw_sprite_anim_ary((const u16*)get_menu_lsp_tbl(0x120), 3, &pos);
-    for (i = 0, ofs = 0; i < 3; ofs += 2, i++) {
+    for (i = 0; i < 3; i++) {
         rows = (u16*)get_menu_lsp_tbl(0x121);
         put_lsp_anchor_offset(rows[i], &at, pos);
         draw_sprite_ary((const u16*)get_menu_lsp_tbl(0x122), &at);
-        hot = 0;
-        if (slot->page_index == i && chk_pointer() == 0) {
-            hot = 1;
-        }
+        hot = slot->page_index == i && chk_pointer() == 0;
         usable = 1;
         if (i == 1 && mailbox_cursor_valid(&slot->scroll) == 0) {
             usable = 0;

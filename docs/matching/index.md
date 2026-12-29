@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (456)
+## Ideas that work (459)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -465,6 +465,9 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 476 | [An unsigned compare tree with 8 or more values is an if/else chain on a u8, not a switch](476-unsigned-compare-tree-with.md) | works | source-shape | Retail's binary compare tree on one byte uses `cmplwi` throughout, ours (a `switch` of 8 or more case labels) uses `cmpwi` whatever the selector type. |
 | 477 | [Retail recomputes an indexed address the compare already formed: name the counter's enum cast in a local](477-retail-recomputes-an-indexed.md) | works | source-shape, allocator | Retail emits a second `slwi`/`mulli` of the loop counter for an array entry the loop already addressed; ours reuses the first offset register and is one instruction short. |
 | 478 | [A four-copy loop body with one stride add and a bdnz is a plain constant-count loop MWCC unrolled](478-four-copy-loop-body.md) | works | source-shape, allocator | Retail repeats one record test four times at +0, +N, +2N, +3N, then one `addi rP,rP,4N` and a `bdnz` (CTR = count / 4); a hand-unrolled four-record body matches every instruction but colours the pointer differently. |
+| 479 | [A load and its in-place increment share one register: load into a local and pre-increment it in the test](479-load-and-its-in.md) | works | source-shape, allocator | Retail loads a byte and adds one in place (`lbz r4,0(r29) ; addi r4,r4,1`) before the test and the store; ours loads into r3 and sums into r4 (`lbz r3 ; addi r4,r3,1`). |
+| 480 | [A named copy of a field coloured after a temporary: read the field at each use so CSE makes it the temporary](480-named-copy-of-a.md) | works | source-shape, allocator | Two volatile values in a loop body swap registers (retail `lhz r5,0x304(r3) ; add r6,...` and `mr r3,r5`, ours r6/r5); the value is a field held in a named local that is used as an index and as the return value. |
+| 481 | [A flag cleared then set under an if colours as two definitions: assign the condition to the flag in one statement](481-flag-cleared-then-set.md) | works | source-shape, allocator | A loop's `bool` flag and a strength-reduced offset swap two callee-saved registers (retail `li r30,0` for the offset and r31 for the flag, ours the reverse); the flag is written `hot = 0; if (a && b) hot = 1;`. |
 
 ## Ruled out - tried and it did not work, do not re-run (13)
 

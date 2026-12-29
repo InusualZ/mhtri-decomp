@@ -67,13 +67,12 @@
  *    jumping to the bonus check); results 0-3 under one label dispatch as `cmplwi 3; ble`.  Separate `case 3:` with a
  *    result test 89.6 %, the bonus check after the switch 72.6 %;
  *  - `pl_guard_ck`: the allocator gives the scan-row pointer and the weapon kind other registers;
- *  - `fn_80260198`: the `pl_move_work` scan keeps a dead loop counter and swaps the operands of the row-base `add`
- *    (the entry is formed as `entry = pl_move_work[..]; entry += i;`);
  *  - `pl_gather_item_take`: retail dispatches `result` 3 apart from 0-2 and lets both arms reach the bonus block, a
  *    case label inside a block in source; ours tests `result != 3` inside one `case 0..3` arm;
  *  - `fn_8025A7FC`: one `clrlwi r3,r3,24` on the incremented `+0x3A6` before the compare that ours folds;
  *  - `fn_802607C4`: `diff` lives in r4 and the bearing in r3 in retail, where ours uses r0 and r4 (the bearing and
- *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched);
+ *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched; `bearing
+ *    += 0x10000` as its own statement, with or without the facing local, and an in-place `diff` compile the same);
  *  - `pl_act_weapon_follow_up`: retail scales `variant` before the row (`slwi r4,r30,1` first, `lhax r5,row,idx`);
  *  - `pl_carry_item_get` returns a halfword in retail (`clrlwi r0,r3,16` before every `0xFFFF` test) where
  *    `Pl/pl_act.h` declares `u32`: the call sites cast `(u16)` (request pl-act-step-3#2).
@@ -81,6 +80,9 @@
  *  - flipcheck: the object emits no `.bss` (0x30 claimed), `.ctors` (0x4) or `.sdata` (0x28), one `.sbss` word
  *    (`pl_eft_func`; 0x8 claimed, the second word has no reader), and its own switch tables in `.data`; the own
  *    `.data`/`.sdata2` tables are still declared `extern`.
+ * SHAPES. `fn_80260198` keeps the chunk's row in a `row` local and indexes it (`row[i].kind`, `row[i].pos`): the row
+ *   base and the entry are two values, so the base sum lands in r0 (99.77 -> 100; `entry = row; entry += i` coalesces
+ *   them into r3, and `&pl_move_work[chunk][i]` or `row + i` reassociate the sum: 99.66).
  * SHAPES. The per-part argument is `s32`: retail compares it with `cmpwi r4,0` and never masks it, which a `u8`
  *   declaration does (`clrlwi`); `pl_act_charge_repeat_step`'s range test is still `(u32)part <= 2` (`cmplwi r30,2`).
  *  - `pl_act_evade`: the two frame-progress updates use `*=` (playbook 200), keeping the frame delta first in
@@ -13498,15 +13500,14 @@ s32 fn_80260198(_PLW* self) {
 
     if ((self->field_0x364 & 0xE0000007) != 0) {
         for (i = 0; i < 10; i++) {
-            PlMoveEntry* entry = pl_move_work[self->chunk_ofs];
-            entry += i;
-            u16 kind = entry->kind;
+            PlMoveEntry* row = pl_move_work[self->chunk_ofs];
+            u16 kind = row[i].kind;
             u32 value;
 
             if (kind == 0) {
                 break;
             }
-            value = calc_xz_angle(entry->pos.x, entry->pos.z, pl_float_zero, pl_float_zero);
+            value = calc_xz_angle(row[i].pos.x, row[i].pos.z, pl_float_zero, pl_float_zero);
             if ((kind & 2) != 0) {
                 self->field_0x058 = value;
                 self->field_0x0A8 = value;

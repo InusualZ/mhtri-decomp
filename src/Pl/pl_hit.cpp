@@ -39,11 +39,13 @@
  *   0x8029B0FC and 0x8029B100 and the subtract at 0x8029B104 uses r3 as its minuend and destination.
  * RESIDUALS. Every row is written; the partial rows:
  *  - hit_registry_update: the loop index and the high half of ainpc_w swap r26 and r28 (a second loop counter,
- *    a block-scoped NPC pointer and a `(u16)count` compare were measured, none closes it);
+ *    a block-scoped NPC pointer and a `(u16)count` compare were measured, none closes it; `ainpc_w.active` read
+ *    directly is equal, and no `npc` pointer at all 98.36);
  *  - `hit_life_update`: retail reads the second motion pair through a `+4` base register (an unrolled four-entry loop
  *    over a `u16[4]` view, inline or not, measures worse); a two-pair loop (`for (i = 0; i < 2; i++, m += 2)`
  *    testing `m[0]`/`m[1]`) unrolls to retail's `addi r4,r31,4` base but keeps the counter for the `i == 2` exit
- *    test (+16 B, 96.6 %);
+ *    test (+16 B, 96.6 %); an inline `BOOL` pair search over a `{u16, u16}[2]` view materialises the result
+ *    (95.18) and a `break` scan over it with an `i >= 2` test keeps the counter and folds the base (96.59);
  *  - `hit_damage_em`: register permutation across its 14 callee-saved locals, and the two `u8` rate conversions take
  *    each other's stack slot;
  *  - data: `.data`/`.bss` byte-identical; `.sdata`/`.sdata2` differ only by the target's tail padding.

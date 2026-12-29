@@ -27,7 +27,6 @@ size_bytes,unit,function,match_percent,address
 136,enemy/em_kind,fn_801406E0,99.7059,0x801406E0
 148,lobby/lb_companion_ui,lb_act_best_keep,99.7297,0x803399B4
 148,userdata_util,userdata_size_records_update,98.1081,0x8004E4D4
-152,Pl/pl_act,pl_kind_item_equip_find,99.2105,0x8027DF38
 156,Network/NetworkWiiMediator,updateServerTime,98.4615,0x804144D8
 156,homebutton/hkb_keyboard,setShiftOff__11HkbKeyboardFv,99.7436,0x8053A888
 160,enemy/em_kind,fn_80140E48,99.375,0x80140E48
@@ -37,7 +36,6 @@ size_bytes,unit,function,match_percent,address
 172,enemy/fn_802F5138,em032_area_attacker_ck,94.7674,0x802F548C
 172,font/flfnt,font_str_char_count,98.8372,0x8005C9B8
 172,sound/fn_800D7F54,se_talk_point_set,89.186,0x800DBACC
-176,Pl/pl_act_step,fn_80260198,99.7727,0x80260198
 176,lobby/lb_equip_page,pl_rig_model_color_set,99.3182,0x80223658
 188,HID/hid,hid_set_suspend,94.8936,0x805273E0
 188,WPAD/wpad,wpadCountIdleReports,99.3617,0x804EC3F0
@@ -57,7 +55,6 @@ size_bytes,unit,function,match_percent,address
 232,enemy/em004_act,em004_route_points_get,99.4828,0x801CA170
 232,hud/cockpit,ainpc_page_select_button_ck,98.2759,0x802DCA14
 232,hud/cockpit_quest,quest_targets_update_a,96.5517,0x802E8BA4
-232,menu/menu_row,note_slot_cursor_step,99.8276,0x8034C1D0
 232,mh3_pad,stage_map_set,96.2069,0x80040DE8
 236,sound/fn_800D7F54,se_frame_req,99.8305,0x800D9CC8
 236,userdata_util,exportItemBoxPage,96.3898,0x8004FC80
@@ -126,7 +123,6 @@ size_bytes,unit,function,match_percent,address
 396,NHTTP/NHTTP_bgnend,NHTTP_AddPostDataAscii,99.5455,0x80514ACC
 400,draw_shape,drawshape_tex_obj_get,98.8,0x80054C74
 404,Network/NetworkWiiMediator,setGameInfo2d1c,99.8515,0x80416620
-404,Pl/pl_act,pl_parts_refresh,99.2079,0x8027350C
 408,homebutton/hbm_anim_record,onPaneEvent__12HbmAnimPanelFUlPCc,99.754906,0x80557910
 412,enemy/enemy_control,em_sub_buffer_release,98.835,0x801472D8
 416,g3d/g3d_state,SetNrmMapMtx__20G3dIndMtxCallbackStdF14_GXIndTexMtxIDPCQ34nw4r4math4VEC3PCQ34nw4r4math5MTX34Q44nw4r3g3d14ResMatMiscData14IndirectMethod,98.6442,0x80088858
@@ -137,7 +133,6 @@ size_bytes,unit,function,match_percent,address
 432,homebutton/hbm_text_panel,hbmPanelPrepareGlyph,99.6296,0x80547114
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
 448,VF/vf,VFcodeSjisToUtf16,95.7143,0x80521730
-452,menu/menu_plsearch,mailbox_reply_draw,99.646,0x8044E108
 456,Network/NetworkSessionStable,moveOutOfBand__20NetworkSessionStableFSc,99.6053,0x803D4690
 456,font/flfnt,flfntColorPuts,99.2982,0x8005C618
 456,homebutton/hbm_anim_record,onPaneEvent__16HbmAnimPanelBaseFUlPCc,99.7807,0x80557004

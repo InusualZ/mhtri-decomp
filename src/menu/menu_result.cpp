@@ -51,7 +51,7 @@
  * RESIDUALS. Every row written; the partial rows, each with what was measured:
  *  - `q_result_reward_page_draw`: nine words differ in the hunt page: the strength-reduced
  *    count and zenny array base and the reward value swap r26/r28. Regsim found no declaration
- *    order for the two compiler-generated lifetimes.
+ *    order for the two compiler-generated lifetimes. A hunt-page `row_value` local in place of `value` measures 99.46.
  *  - `q_result_phase_next`: retail leaves the loop by `bne exit; b top`, ours by `beq top`; `for (;;)`, `while`,
  *    `do-while`, `continue`, a return inside the loop and idea 277's `if (c) break; else continue;` all compile the same
  *    (the exit block is the fall-through, so the pass folds `bne exit; b top` into `beq top`).
