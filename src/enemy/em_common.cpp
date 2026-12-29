@@ -97,6 +97,10 @@
  * SHAPES. `em_stamina_add_capped` halves a hit with `delta *= 0.5f` (the `delta * 0.5f` form puts the constant first in the `fmuls`).
  * SHAPES. `em_area_next_get` reads the neighbour row inside the null test of its address (retail loads it after the test).
  * SHAPES. `em_hit_mask_get` reads `big` from the field before `flags` (`flags & 1` after the load swaps r4/r5) and sets `mask` in an if/else.
+ * SHAPES. `em_nearest_area_get` reads the count into an `s8 count` before the parts pointer, as
+ *   `em_special_part_get` does (retail's early `lbz` and the later `extsb`).
+ * SHAPES. `em_hate_update` sets the four default gains in index order through `def`, assigned inside the first
+ *   read (`g0 = *(def = em_hate_bands_default.band)`, playbook 418: retail's `addi` base and `lwz 0(r4)`).
  * SHAPES. `em_fx_scale_get`, `em_hit_fx_scale_get`, `em_paralysis_fx_scale_get` and `em_key_curve_eval` read the multiplied field into a
  *   local and write `field * scale` (fmuls field,scale); the direct `scale * field` keeps fmuls scale,field.
  * FLAGS. Scoped inline_depth(1) in em_ambient_color_update inlines the unpack and blend helpers while
@@ -120,16 +124,16 @@
  *    `fmuls` operands as retail does (the `(s32)((f32)value * k)` form puts the constant first);
  *  - `em_level_raise`: the `u8 kind` parameter stores raw (`stb r31`) as retail does, but the later `kind == 1` test
  *    narrows it first (`clrlwi`) where retail compares r31 (`(u32)`/`(s32)` casts and a `u32` parameter with
- *    `peephole on` measure equal or lower); `em_approach_start` takes `u16 flags` in every declaration and stores it raw;
- *  - `em_hate_update`: retail loads the four default bands through one base in index
- *    order (a `const` pointer or the statement order is worse; `bonus` is set before `lost`);
- *  - `em_nearest_area_get`: retail loads `set->count` first, into a temporary, and sign-extends it later; `em_team_area_alert_set`:
- *    a load or `li` hoisted to a different point (`em_team_area_alert_set`: retail forms both
- *    `clrlwi` copies after the loop-entry test; the `(u8)` casts at the comparisons, the narrow locals, `u8`
- *    parameters in the declarations, and the conversions inside the loop body measure 81-91);
+ *    `peephole on` measure equal or lower; a `u32` parameter under a scoped `peephole on` leaves only the `& 8` test
+ *    fused, `rlwinm.`, and the `level_kind_0x918` re-read is lower); `em_approach_start` takes `u16 flags` in every declaration and stores it raw;
+ *  - `em_team_area_alert_set`: retail forms both `clrlwi` copies after the loop-entry test (ours before it); the
+ *    `(u8)` casts at the comparisons, the narrow locals (in the loop body too), `u8` parameters in the declarations,
+ *    an `if`+`do`/`while`, a `u32` count, an indexed `work[i]` walk and the conversions inside the loop body
+ *    measure 81-91;
  *  - `em_patrol_step`,
  *    `em_part_slot_get`: register allocation `regsim search` finds no order for (`em_patrol_step`: `best` stalls;
- *    reusing `pick` for the previous point measures lower).
+ *    reusing `pick` for the previous point measures lower; `em_part_slot_get`: regsim's one plan leaves both slot bytes in r0
+ *    where retail has r3, and the swapped operands, an early `return -1`, an `else if` and a two-slot loop measure equal or lower).
  *   flipcheck: `.bss`/`.ctors`/`.data`/`.rodata`/`.sdata` claimed, not emitted; `.sdata2`/`.text`/extab/extabindex
  *   differ from the target (the rows above, and `.sdata2` pooled per literal rather than at the map's addresses).
  * SHAPES. `#pragma optimization_level 4` around `em_reaction_req`, `em_act_sleep_side_get` and
@@ -1875,7 +1879,7 @@ extern "C" u8 em_nearest_area_get(EnemyData* data, nw4r::math::VEC3* pos, u8 are
 {
     f32 best = 0.0f;
     EmSpecialPartSet* set;
-    s32 count;
+    s8 count;
     u32 area_key;
     EmPartSpots* part;
     u8 code = 0xFF;
@@ -1885,8 +1889,9 @@ extern "C" u8 em_nearest_area_get(EnemyData* data, nw4r::math::VEC3* pos, u8 are
 
     set = em_special_part_set_get(data, area);
     if (set != NULL) {
+        count = set->count;
         part = (EmPartSpots*)set->parts;
-        for (i = 0, area_key = (area & 0xF) << 8, count = set->count; i < count; i++, part++) {
+        for (i = 0, area_key = (area & 0xF) << 8; i < count; i++, part++) {
             if (part->code != 0xFE && part->code != 0xFC) {
                 em_route_point_get(data, area_key | (u8)part->spots->key, &spot);
                 dist = calcDistanceSqXZ(pos, &spot);
@@ -3879,14 +3884,15 @@ extern "C" void em_hate_update(_ENEMY_WORK* self)
     s32 bonus;
     u16 i;
     u16 max;
-    g1 = em_hate_bands_default.band[1];
-    g0 = em_hate_bands_default.band[0];
-    out = -2;
-    g3 = em_hate_bands_default.band[3];
+    const s32* def;
     f32 d;
-    bonus = 100;
+    g0 = *(def = em_hate_bands_default.band);
+    g1 = def[1];
+    g2 = def[2];
+    g3 = def[3];
+    out = -2;
     lost = -5;
-    g2 = em_hate_bands_default.band[2];
+    bonus = 100;
 
     if (self->field_0x95C == 3) {
         return;

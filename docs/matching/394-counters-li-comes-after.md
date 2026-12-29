@@ -17,7 +17,7 @@ is set in an earlier statement.
 
 **How to work it.** Read the bound into a local before the `for`. Do this only when the loop does not read the bound again in retail.
 
-**Result.** menu/menu_row `place_list_overlap_find`: 94.17 -> 97.50 %.
+**Result.** menu/menu_row `place_list_overlap_find`: 94.17 -> 97.50 %. enemy/em_common `em_nearest_area_get` (`s8 count = set->count;` before the parts pointer, the shape of its sibling `em_special_part_get`; retail loads the byte early and sign-extends it just before the loop, which an `s32` local in the `for` header does not give): 96.89 -> 100 %.
 
 **Example.**
 

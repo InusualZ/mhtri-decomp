@@ -16,7 +16,7 @@ demo:
 
 **How to work it.** Write `x = *(p = table);`.
 
-**Result.** quest/arenatask `arena_light_init` 99.88 -> 100 %.
+**Result.** quest/arenatask `arena_light_init` 99.88 -> 100 %. enemy/em_common `em_hate_update` (four default gains, `g0 = *(def = em_hate_bands_default.band); g1 = def[1]; ...` in index order): 98.88 -> 100 %.
 
 **Example.**
 
