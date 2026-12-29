@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (466)
+## Ideas that work (465)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -472,11 +472,10 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 483 | [A count set beside constant array stores is an append counter: block[count++] = tag puts the count's li after the last tag's](483-count-set-beside-constant.md) | works | source-shape | In each branch that fills a small byte array with constants and sets its element count, retail's `li` of the last tag comes before the count's `li` and every statement order of `count = N` swaps them the other way or... |
 | 484 | [A switch that reloads the byte it just stored, with r0 hook stores: peephole off and u8 parameters, not a cast u32](484-switch-that-reloads-the.md) | works | source-shape, pragma | Retail's switch reads back a byte field it stored from a parameter (`lbz r3,2(r3)`) and stores function addresses through r0, where ours narrows the parameter again (`clrlwi r3,r29,24`) and stores through the `lis`... |
 | 485 | [A parameter masked in place in its own saved register: param &= mask under a scoped opt_propagation off](485-parameter-masked-in-place.md) | works | pragma, allocator, source-shape | Retail masks a saved parameter into its own register (`clrlwi r29,r29,8`) early and narrows it again at a later byte store; ours colours a separate masked local into a volatile register (`clrlwi r5,r29,8`), and the... |
-| 486 | [A wide-string copy's scaled count colours with a dead pointer: keep the byte length in a variable and store the terminator at that byte offset](486-wide-string-copys-scaled.md) | works | source-shape, allocator | After a bounded UTF-16 copy (`memcpy(dst, src, count * 2); dst[count] = 0;`) the scaled count `slwi rN,r0,1` takes another register than retail's (r29 against r28), while every instruction matches |
 | 487 | [A global's address built as lis rScratch; addi rDest,rScratch where ours coalesces both into rDest means the peephole was off](487-globals-address-built-as.md) | works | pragma, allocator | Two ARG rows on one address pair - retail `lis r3,g@ha; addi r31,r3,g@l`, ours `lis r31,g@ha; addi r31,r31,g@l` - and regsim shows one node where retail has two; no declaration order or pointer local moves it. |
 | 488 | [A parameter reassigned as a loop's second induction value colours below the counter: walk it with its own local declared first](488-parameter-reassigned-as-a.md) | works | source-shape, allocator | A loop that steps a counter and a second value together has the two in r30/r31 where retail has them in r31/r30, the second value being a parameter the loop reassigns (`for (i = 0, index = f(index); ...; i++,... |
 
-## Ruled out - tried and it did not work, do not re-run (13)
+## Ruled out - tried and it did not work, do not re-run (14)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -493,6 +492,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 91 | [Pragma combination search](091-pragma-combination-search.md) | ruled-out | pragma, flags | With the level-4 pragma the frame is correct and only a short window differs; a per-function pragma (or a combination) that suppresses the level-4 reassociation while keeping the frame would finish the job. |
 | 213 | [A branch into the middle of another case is not an optimisation: MWCC Wii/1.3 has no tail-merge or cross-jump pass](213-branch-into-the-middle.md) | ruled-out | source-shape, tooling | Retail's switch branches into the middle of a sibling case's code (forwards or backwards) and holds one copy of a shared tail; every goto-free spelling either repeats the tail or moves it, and no flag, pragma or pass... |
 | 241 | [A case that jumps forward into the middle of the next case: put the next case's label inside an if (0) block](241-case-that-jumps-forward.md) | ruled-out | source-shape | Retail's switch case ends with a `b` into the middle of the following case (past that case's own test), so the shared tail exists once; the goto-free source repeats the tail in each case and the function grows by its... |
+| 486 | [A wide-string copy's scaled count colours with a dead pointer: keep the byte length in a variable and store the terminator at that byte offset](486-wide-string-copys-scaled.md) | ruled-out | source-shape, allocator | After a bounded UTF-16 copy (`memcpy(dst, src, count * 2); dst[count] = 0;`) the scaled count `slwi rN,r0,1` takes another register than retail's (r29 against r28), while every instruction matches |
 
 ## Not tried yet (7)
 

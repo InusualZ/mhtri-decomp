@@ -49,11 +49,14 @@
  *    parameters and a `char` `c` tried: each trades one `extsb` for another or a `clrlwi`);
  *  - `updateServerTime`: the 64-bit tail `return 0` emits `li r3,0` where retail emits `li r4,0` + `mr r3,r4`;
  *  - `popTransferRecord`: retail computes `&length` before the queue address for the first `memcpy`;
+ *  - `setGameInfo2d1c` (99.85): the title's scaled count `count * 2` takes r29 where retail reuses `text`'s r28
+ *    (regsim's EXACT plan numbers that temporary above `text`, which no source local reaches).  Only a terminator
+ *    stored at the byte offset `length` reached 100, and raw byte offsets are not accepted (playbook 486).  These
+ *    measured equal or lower: `[length / sizeof(u16)]`, `*(title_buf + count)`, a `u16* dst` local, `length` declared
+ *    first or a `size` local for the byte count, `count` at function scope or as `length`, every order of the three
+ *    declarations, and `static inline` length or copy helpers.
  *  - `.data`: MWCC names the jump tables anonymously while the map calls them `jumptable_806024B8` (177 entries),
  *    `jumptable_8060277C` (10), `jumptable_806027A4` (32), so objdiff reports their relocations unpaired.
- * SHAPES. `setGameInfo2d1c` copies the title as a byte length kept in `length` and stores the terminator at that
- *   byte offset; the byte count then takes r28 as in retail (an element index `[count]` keeps it in r29, and
- *   `[length / 2]` adds a shift) (playbook 486).
  * SHAPES. `postMediatorRecord` ORs both filter results into a `bool found = false` with `|=`: the first `|=` is retail's
  *   `ori r3,r3,0` before the test.
  * SHAPES. `NetworkMediator` (table 0x80602978: destructor 0x804136D0, a pure `update`) and `NetworkWiiMediator :
@@ -1791,9 +1794,8 @@ void setGameInfo2d1c(NetworkWiiMediator* self, u32* info)
             count++;
         }
         count = (count < 26) ? count : 25;
-        length = count * 2;
-        memcpy(self->game_info_title, title, length);
-        *(u16*)((u8*)self->game_info_title + length) = 0;
+        memcpy(self->game_info_title, title, count * 2);
+        self->game_info_title[count] = 0;
     }
     self->game_info[7] = (u32)self->game_info_title;
     self->game_info[8] = info[8];
