@@ -778,7 +778,6 @@ extern "C" void vec3_normalize_into(nw4r::math::VEC3* v, const nw4r::math::VEC3*
 extern "C" void vec3_scale_in_place(nw4r::math::VEC3* v, f32 angle);
 extern "C" void camera_world_to_screen(s32* model, nw4r::math::VEC3* out, const nw4r::math::VEC3* pos);
 extern "C" u8 pl_segment_sphere_hit(const EmEffectQuad* quad, const nw4r::math::VEC3* pos, s32 a, s32 b);
-extern "C" u32 stage_oneshot_clear_ck(void);
 /* get_now_areano / get_now_mapno / eftGetKeyAlpha / vec_to_mh_vec3 come from `unsplit/unknown.h` as
  * their real declarations (rule 9).  get_camera_pos / get_camera_direction return by value (the owner's
  * header), and each result is a temporary the caller assigns from.
@@ -833,7 +832,7 @@ extern "C" void fn_80101FA4(EmEffectWork* work) {
     if (vec3_length_sq(&unit->world_pos) < 0.0001f) {
         return;
     }
-    if (stage_oneshot_clear_ck() == 1) {
+    if ((u32)stage_oneshot_clear_ck() == 1) {
         return;
     }
     if (stage_water_enabled_ck() != 0) {

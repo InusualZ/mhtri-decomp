@@ -8,6 +8,7 @@
 
 #include "types.h"
 #include "nw4r/math.h"
+#include "stage/stg_w.h" /* stg_area_flag_index_ck (rule 2) */
 
 struct _ENEMY_WORK;
 
@@ -98,7 +99,6 @@ void mtx34_copy(void* dst, const void* src);
 int res_node_mtx_id_get(const void* p);
 void res_node_assign(void* obj, const void* sub);
 void mtx34_concat_assign(nw4r::math::MTX34* dst, const nw4r::math::MTX34* src);
-u32 stg_area_flag_index_ck(u32 kind);
 /* `enemy_data_find`/`enemy_data_grp` (0x803438E4 / 0x803439D4): declared in their owner's header,
  * `ef/eft_slot.h`, since `ef/eft_slot.cpp` registered the band that defines them (rule 2). */
 void rotMatrixX(u32 angle, nw4r::math::MTX34* m);

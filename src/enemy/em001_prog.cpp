@@ -216,7 +216,6 @@ extern f32 lbl_80796EEC;
 extern f32 lbl_80796EF0;
 extern f32 lbl_80796EF4;
 
-extern f32 stg_area_ceiling_get(u8 id);
 
 extern f32 lbl_80796E1C;
 extern f32 lbl_80796E58;

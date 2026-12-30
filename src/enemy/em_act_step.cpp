@@ -87,6 +87,7 @@
 #include "ai/ai_torch_ck.h"
 #include "vec3_random_offset.h"
 #include "lobby/lb_quest_screen.h" /* quest_sub_state_end_ck (rule 2) */
+#include "ef/eft002.h" /* eft_rot_vec_copy (rule 2) */
 
 #ifdef __cplusplus
 
@@ -97,7 +98,6 @@ extern "C" {
 void em_action_finish_fall(struct _ENEMY_WORK* self);
 void em_attack_done_set(struct _ENEMY_WORK* self);
 void em_ground_snap(struct _ENEMY_WORK* self);
-void eft_rot_vec_copy(_CP_VECTOR* dst, const _CP_VECTOR* src);
 void em_attack_start(struct _ENEMY_WORK* self);
 
 

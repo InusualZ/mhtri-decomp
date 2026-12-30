@@ -726,7 +726,7 @@ extern "C" s32 dvd_read_wait(DVDFileInfo* info, void* buffer, s32 length, s32 of
 }
 
 /* 0x800CEE2C (0x48): Opens `path` into `info` once the drive is idle. */
-extern "C" BOOL dvd_open_wait(char* path, DVDFileInfo* info) {
+extern "C" BOOL dvd_open_wait(const char* path, DVDFileInfo* info) {
     movie_drive_wait(NULL);
     return DVDOpen(path, info);
 }

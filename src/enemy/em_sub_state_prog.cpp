@@ -35,7 +35,6 @@
 #include "lobby/lb_menu_pos_tbl.h"
 #include "stage/stg_w.h"
 #include "stage/get_now_mapno.h"
-#include "stage/stage_area_word_get.h"
 #include "stage/stage_char_res_body_get.h"
 #include "camera/camera.h"
 #include "camera/camera_angle_x_get.h"

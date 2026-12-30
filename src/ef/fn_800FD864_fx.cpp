@@ -56,6 +56,7 @@
 #include "ef/eft004.h"
 #include "unsplit/ef.h"
 #include "ef/fn_800CDB2C.h"
+#include "ef/system_core.h" /* dvd_open_wait (rule 2) */
 #include "ef/eft001.h"
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
@@ -1482,7 +1483,7 @@ extern "C" void fn_800FE978(_EFT* self)
     }
 
     if (file.size != 0) {
-        if (dvd_open_wait(file.name, &info) != 0) {
+        if (dvd_open_wait(file.name, (DVDFileInfo*)&info) != 0) {
             file.size = info.length;
             DVDClose((DVDFileInfo*)&info);
             file.size = (file.size + 0x1F) & ~0x1FU;

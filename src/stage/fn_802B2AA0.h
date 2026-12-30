@@ -17,6 +17,7 @@
 #include "unsplit/Pl.h"
 #include "unsplit/unknown.h"
 #include "Pl/Pl_master_ck.h"
+#include "lobby/lb_menu_pos_tbl.h" /* lb_item_list_step_get, lb_item_list_depth_get, getItemListSelection (rule 2) */
 #include "userdata_util.h"
 #include "ef/fn_800CDB2C.h"
 #include "stage/shell_set_func_ptr.h" /* `ShellSetFuncs` and the pointer this unit defines */
@@ -199,18 +200,12 @@ extern "C" void scene_current_camera_set(u8 value);
 extern "C" void filter_panel_upper_set(s32 a, s32 count, u32* colours, f32 param);
 extern "C" void filter_panel_lower_set(s32 a, s32 count, u32* colours, f32 param);
 extern "C" s32 fn_8007A1B8(const void* a, s32 b, void* c, void* d, s32 e, s32 f, void* g);
-extern "C" void my_player_no_set(s8 value);  /* s8 is the owner's spelling (the argument
- * narrows with `extsb` in retail); `ef/fn_800CDB2C.h` declares it the same way. */
 extern "C" void fn_800DD38C(void);
 extern "C" u32 mhchar_frame_check(void* chr, u16 a, u16 b, f32 c, f32 d);
-extern "C" f32 lb_item_list_step_get(void);  /* f32, the owner's return type (`lobby/lb_menu_pos_tbl.cpp`): retail converts it with `__cvt_fp2unsigned` */
-extern "C" f32 lb_item_list_depth_get(u32 index);
-extern "C" s32 getItemListSelection(void);
 extern "C" u32 Pl_motion_input_ck(void* work);
 extern "C" s32 stage_water_surface_get(void* a, u8 area, s32 handle, void* out, s32 limit);
 extern "C" void stage_fog_copy(void* out, const void* in);
 extern "C" s32 stage_water_enabled_ck(void);
-extern "C" u8* stage_area_word_get(u8 kind);
 extern "C" void stage_area_colour_update(void);
 extern "C" u8 lb_unlock_cond5_get(void);
 extern "C" u8 lb_world_upgrade_get(s32 index);

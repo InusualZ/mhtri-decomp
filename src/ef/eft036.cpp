@@ -86,7 +86,6 @@
 #include "userdata_item.h"
 #include "ef/res_eft_UV_model_create_name.h"
 #include "lobby/lb_menu_pos_tbl.h"
-#include "stage/stage_area_word_get.h"
 #include "stage/stage_char_res_body_get.h"
 #include "sound/mhchar_mat_num_get.h"
 #include "MSL_C/strcat.h"

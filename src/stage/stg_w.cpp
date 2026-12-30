@@ -203,7 +203,7 @@ typedef struct StageGroup {
     /* +0x0C */ struct StageZone** zones; /* the warp zone list of each area */
     /* +0x10 */ char** area_files; /* each area's record file */
     /* +0x14 */ StagePartDef** part_defs; /* four per area */
-    /* +0x18 */ u32* field_0x18;
+    /* +0x18 */ u8** joint_lists; /* per area: a 0xFF-ended joint byte list, or 0 */
     /* +0x1C */ StageStart* start;
 } StageGroup; /* size: 0x20 */
 
@@ -1778,14 +1778,15 @@ extern "C" f32 stg_area_ceiling_get(u8 id)
     return e->field_0x34;
 }
 
-/* Returns the current map's +0x18 word array entry for `id`, or 0. */
-extern "C" u32 stage_area_word_get(u8 id)
+/* Returns the current map's joint byte list for area `id`, or 0. */
+/* free: C linkage evidenced - the map row is the unmangled `stage_area_word_get` */
+extern "C" u8* stage_area_word_get(u8 id)
 {
     StageWork* w = SW;
-    u32* arr;
+    u8** arr;
     if ((u8)id == 0xFF)
         return 0;
-    arr = ((StageGroup*)stage_map_group_get(w->mapno))->field_0x18;
+    arr = ((StageGroup*)stage_map_group_get(w->mapno))->joint_lists;
     if (arr == 0)
         return 0;
     return arr[(u8)id];
@@ -4649,7 +4650,7 @@ extern "C" void stage_colour_cycle_update(void)
     s16 low;
 
     count = lb_item_list_step_get();
-    peak = lb_item_list_depth_get(count);
+    peak = lb_item_list_depth_get();
     table = stage_blend_table_get();
     step = 30.0f / (f32)count;
     low = 7;

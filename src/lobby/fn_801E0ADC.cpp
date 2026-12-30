@@ -126,18 +126,18 @@
 #include "sound/chacha_mask_se16_req.h"
 #include "sound/chacha_mask_se17_req.h"
 #include "lobby/lb_scroll_kind_set.h"
+#include "ef/system_core.h" /* system_lobby_flag_set (rule 2) */
+#include "Pl/equip_armor_ex_rec_find.h" /* equip_armor_ex_rec_find (rule 2) */
 
 /* Foreign callees whose owners' headers do not declare them, as plain prototypes (rule 2 debt). */
 extern "C" {
 void userdata_zenny_add(s32 size);
 void userdata_pl_look_apply(void* a, void* b);
-u32 system_lobby_flag_set(s32 a);
 s32 lb_row_init(void*, u8, u16);
 void lb_scroll_tables_set(void*, s32, s32, void*, void*);
 void lb_equip_compare_set(void*, void*);
 s32 lb_unlock_cond_ck(u16);
 s32 pl_model_refresh_req(void*);
-s32 equip_armor_ex_rec_find(u8, u16);
 void lb_equip_records_copy(void*, u32, void*, void*, void*);
 void lb_panel_close(void);
 }

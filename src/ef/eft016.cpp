@@ -59,6 +59,7 @@
 #include "sound/sound_job_request.h" /* sound_job_request (rule 2: the owner's leaf header) */
 #include "ef/eft_res.h" /* eft_res_slot_get, eft_res_slot_release, eft_res_model_get, eft_res_models_release,
                          * eft_res_models_spawn, res_eft_model_create (rule 2) */
+#include "Pl/fn_802693C4.h" /* pl_joint_mtx_get (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 
 /* ---------------------------------------------------------------------------------------------------
@@ -159,7 +160,6 @@ s32 res_node_mtx_id_get(void* handle);
 void fn_800DAA4C(nw4r::math::VEC3* pos);
 s32 mhchar_wld_mtx_array_get(MHchar* model);
 void mhchar_draw_mode_set(MHchar* model, s32 value);
-void pl_joint_mtx_get(_PLW* plw, s32 id, nw4r::math::MTX34* mtx);
 u32 ai_npc_motion_step_ck(_ENEMY_WORK* enemy, u8 a, u16 b);
 void ai_npc_joint_mtx_get(_ENEMY_WORK* enemy, u32 id, nw4r::math::MTX34* mtx);
 }

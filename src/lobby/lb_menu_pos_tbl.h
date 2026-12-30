@@ -31,6 +31,9 @@ extern "C" {
  * `lobby_w` +0x162 (GUESS name, from the body). */
 s32 getItemListSelection(void);
 
+/* 0x8021F228 - the item list's scroll depth, 0..1. */
+f32 lb_item_list_depth_get(void);
+
 /* 0x8021F020 - hands the item list the clock: the stamp, the row count (and its per-tick step) and the
  * scroll depth (GUESS name: the network control's schedule sync is the caller). */
 void syncItemListClock(u32 stamp, u32 count, f32 depth);

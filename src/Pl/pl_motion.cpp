@@ -262,7 +262,6 @@ extern "C" {
 
 
 void draw_shape_stage_load(u8 idx);
-void eft_common_load(void);
 
 u32 pl_hit_result_best_get(void* self);
 void camera_pl_quake_req(void* self, u32 sub);

@@ -71,6 +71,8 @@
 #include "draw_shape/mtx34_copy.h" /* mtx34_copy (rule 2) */
 #include "ef/eft001.h" /* mtx34_set_trans (rule 2) */
 #include "menu/menu_message.h" /* get_item_name_str, get_player_name_str, get_digit_str (rule 2) */
+#include "ai/ai_npc_behaviour_get.h" /* ai_npc_behaviour_get (rule 2) */
+#include "ai/ai_npc_pair_values_get.h" /* ai_npc_pair_values_get (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the records this unit reads
@@ -227,8 +229,6 @@ extern "C" {
 
 void draw_font_idx_num(u16 id, s32 value, u32 mode, const _mh_ivec2_* pos);
 u32 calc_xz_angle(f32 a, f32 b, f32 c, f32 d);
-const u8* ai_npc_behaviour_get(u8 index);
-void ai_npc_pair_values_get(u8 a, u8 b, u16* out);
 const u8* lb_entry_id_get(u8 index);
 void lb_item_box_count_draw(void* work, u16 id, u32 arg);
 void eft052_box_list_draw(u16 id, const void* tbl, const void* pos, u16 id2, u32 arg);

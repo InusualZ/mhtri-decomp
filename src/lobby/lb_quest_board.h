@@ -40,6 +40,7 @@ typedef struct LbQuestBoardEft {
 } LbQuestBoardEft; /* size: 0x20 */
 
 #include "lobby/lb_quest_board_data.h" /* LbQuestBoardData */
+#include "ef/eft_res.h" /* eft_res_slot_release, eft_res_models_release (rule 2) */
 
 /* One board entry as `getProfileQuestRecord` hands it out: the tail of a lobby profile record (`NetProfileRec` from
  * +0x190) - the quest id, the players the quest wants, the comment and the label block.  size: 0x124 */
@@ -116,8 +117,6 @@ extern LbQuestBoardLobby lobby_w;   /* .bss 0x806AAB44 */
 /* Other units' callees. */
 void userdata_hunter_rank_info_get(void* work, u32* out_a, u32* out_b);
 void sysSE_stop(u32 id);
-void eft_res_slot_release(void* work);
-void eft_res_models_release(void* list, s32 count);
 void quest_board_flags_send(u8 a, u8 b);
 }
 

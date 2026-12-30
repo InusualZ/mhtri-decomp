@@ -195,7 +195,6 @@ void eft041_dispatch(_EFT* self);
 
 /* `stage/fn_802B2AA0.h` declares it, but its `__ct__8PlSphereFv` clashes with `ef.h`'s, so the declaration is the same
  * spelling here. */
-u8* stage_area_word_get(u8 kind);
 
 /* 0x80305924 (0xC): spawns the debris effect `id` at joint `joint` of `self`, tinted `color`, for 10 frames. */
 void eft_em_spawn_tinted(struct _ENEMY_WORK* self, u32 id, u32 joint, nw4r::math::VEC3* pos, f32 scale, u32 color) {

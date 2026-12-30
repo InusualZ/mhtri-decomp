@@ -71,6 +71,7 @@
 #include "font/flKnjMsgNum.h"
 #include "quest/quest_entry.h" /* quest_record_find / quest_result_field_text_get */
 #include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
+#include "ef/fn_800CDB2C.h" /* game_ready_ck (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 #define rand_lcg_step_c1 ((s32 (*)(u16))rand_lcg_step)
 
@@ -84,7 +85,6 @@
 extern "C" {
 
 void  sysSE_stop(s32 value);
-u32   game_ready_ck(void);
 
 /* This unit's own forward declarations (defined below). */
 void  quest_list_draw(MenuQuestWork* self, u8 mode);

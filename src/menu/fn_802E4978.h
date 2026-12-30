@@ -191,6 +191,8 @@ typedef struct CockpitState {
 /* The player move work `get_move_work_adrs` hands back. */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "lobby/lb_quest_work_active_ck.h" /* lb_quest_work_active_ck (rule 2) */
+#include "ai/ainpc_work_get.h" /* ainpc_work_get (rule 2) */
 
 /* Outbound callees a registered unit owns whose header cannot be included from here (rule 2's blocked
  * case - the owner's header is unusable in this translation unit, and the declaration cannot sit in
@@ -214,7 +216,6 @@ extern "C" {
 #endif
 
 u32 pad_hold_ck(void*);                /* 0x80046F0C mh3_pad.cpp */
-s32 ainpc_work_get(void);                  /* 0x802D27E0 ai/ai_npc.cpp */
 s32 sprite_anim_last_frame(u16);                   /* 0x802E0B54 hud/layout.cpp */
 u32 color_lerp(u32, u32, u8, f32, f32);/* 0x802E270C hud/layout.cpp */
 /* 0x80050BC0 - `userdata_util.h` settles ONE float argument (from the callee's own body), and
@@ -248,7 +249,6 @@ void cockpit_prompt_draw(void);                 /* 0x802EF730 hud/cockpit_quest.
 /* 0x8033A850 `lobby/lb_companion_ui.cpp` (the companion/status UI band).  The owner's header cannot be included
  * here: it redefines `_mh_ivec2_` against `unsplit/lobby.h`, which this unit needs (measured - `(10296) class
  * '_mh_ivec2_' redefined`).  The zero-argument signature is this unit's call site. */
-s32 lb_quest_work_active_ck(void);
 
 #ifdef __cplusplus
 }

@@ -10,6 +10,11 @@
 #include "menu/menu_item.h"
 #include "lobby/lb_combo_rate_get.h"
 #include "menu/menu_message.h"
+#include "lobby/lb_page_row_pair_get.h" /* lb_page_row_pair_get (rule 2) */
+#include "lobby/lb_combo_rate_sprintf.h" /* lb_combo_rate_sprintf (rule 2) */
+#include "ef/system_core.h" /* monster_size_value_get (rule 2) */
+#include "ef/fn_800CDB2C.h" /* GameMode_ck (rule 2) */
+#include "Pl/pl_act.h" /* pl_item_page2_ck, Pl_item_timer_get (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -93,7 +98,6 @@ u32 draw_monstericon_anim_idx(u16 id, u16 part, u8 tex_idx, const _mh_ivec2_* po
 void draw_font_anim_idx(u32 id, u32 part, s8* text, u8 flag, const _mh_ivec2_* pos);
 u32 color_lerp(u32 value, u32 mask);
 void menu_select_window_draw(u8 sel, u8 count, s8** texts, const _mh_ivec2_* pos, s16* flags); /* menu/menu_message.cpp */
-u8 GameMode_ck(void);
 u16 userdata_box_capacity(void* userdata);
 s32 userdata_pouch_size(s32 kind);
 void* userdata_pouch_get(void* userdata, s32 kind);
@@ -102,16 +106,11 @@ u32 userdata_item_count_total(u16 id, void* userdata);
 u8 monster_size_crown_get(u8 a, u16 b);
 MenuRowData* userdata_item_rows_get(void);
 char* flfntStrChr(char* text, s32 c);   /* owner: `g3d/g3d_anmchr.cpp` */
-void monster_size_value_get(u8 a, u16 b, f32* out);
-u32 pl_item_page2_ck(s32 worker);
-s32 Pl_item_timer_get(s32 worker, u16 id);
 void cockpit_blink_get(void);
 u32 hud_notice_exists_ck(s32 a, u8 b);
 void ainpc_entry_kill_kind(s32 flag);
 s32 hud_notice_spawn(s32 a, u8 b, s16 c, s16 d, s32 e, s32 f, s32 g);
 s8* str_tbl_34_get(u8 idx);
-u16* lb_page_row_pair_get(u16 a, u16* b, u16* c, u16 d);
-u32 lb_combo_rate_sprintf(void* a, void* b);
 
 /* The lobby item database `item_page_item_price` reads the price block out of: a 4-byte pointer at
  * `.sbss:0x80794880`, loaded through sda21.  Only the two offsets this unit names are fields.

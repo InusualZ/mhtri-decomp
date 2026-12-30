@@ -342,7 +342,7 @@ extern "C" void item_page_draw_blank_rows(MenuEntry* entries, u8 sel, u8 count, 
  * modes, else the item's shop value plus its two modifiers. */
 extern "C" u32 item_page_item_price(MenuSlot* slot, u16 id)
 {
-    s32 worker = (s32)slot->worker;
+    _PLW* worker = slot->worker;
     s32 base;
 
     if (GameMode_ck() == 2) {
@@ -630,7 +630,7 @@ extern "C" void item_page_draw_detail2(MenuSlot* slot)
                 draw_font_anim_idx(0x4CA, id, (s8*)ItemName(item_b), 0, &pos);
                 sprintf(text, "%d%", (s8)lb_combo_rate_get((LbComboRecipe*)item, 3));
                 draw_font_anim_idx(0x4D4, id, text, 1, &pos);
-                lb_combo_rate_sprintf(text, item);
+                lb_combo_rate_sprintf((char*)text, (LbComboRecipe*)item);
                 draw_font_anim_idx(0x4D5, id, text, 1, &pos);
                 sprite_frame_apply((_SPR_DATA_*)&spr, 0x4D7, id, NULL);
                 font_set_size(spr.width, spr.height);

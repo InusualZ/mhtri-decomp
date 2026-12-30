@@ -7768,6 +7768,7 @@ void lb_color_pane_draw(LbColorPane* self)
 #include "draw_shape.h" /* res_file_assign, nw4r::g3d::ResFile (rule 2) */
 #include "ef/eft_res.h" /* eft_res_pool_reset, eft_control_init, eft_common_load (rule 2) */
 #include "stage/stg_w.h" /* stage_work_init, stage_area_load, stage_area_enter, stage_area_slot_get, stage_map_obj_load (rule 2) */
+#include "ef/eft052.h" /* hud_msg_init (rule 2) */
 
 #pragma peephole off
 
@@ -7853,13 +7854,11 @@ void fn_801FCA80(u32 index);
 void fn_801FCADC(u8* self, u32 index);
 void lb_menu_scratch_reset(void);
 void menu_item_work_init(void);
-void stage_area_slots_reset(void);
 void camera_work_init(void);
 void camera_area_default_set(void);
 void stage_dcm_path_get(char* buf, u8 index);
 void sprite_frame_apply(void* dst, u16 id, u8 flag, const _mh_ivec2_* src);
 void lobby_hud_reset(void);
-void hud_msg_init(void);
 void lobby_res_slots_init(void);
 void demo_work_start(void);
 void demo_work_update(void);

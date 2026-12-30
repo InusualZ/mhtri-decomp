@@ -21,6 +21,7 @@
  * view with its own name.  `LbIconRec`/`LbWorldBlock`/`lobby_world_block`/`equip_record_copy` come from the
  * owner's header (rule 2). */
 #include "lobby/lb_pane_ui.h"
+#include "Pl/pl_act.h" /* equip_kind_table_class (rule 2) */
 
 /* Retail keeps the unfused `rlwinm`/`clrlwi` + `cmpwi` pairs the peephole pass folds into record forms. */
 #pragma peephole off
@@ -115,7 +116,6 @@ s32 lb_panel_yes_no_draw(s32 page, s32 data);             /* its value */
 s32 lb_equip_state_get(LbIconRec* icon);                /* non-zero while the record is already held */
 s32 lb_row_init(LbIconRec* icon, u8 kind, u16 value); /* fills a record from a kind and a value */
 s32 lb_equip_bg_draw(void);                           /* 0x8021A5FC - the banner/message step */
-s32 equip_kind_table_class(u8 kind);                        /* the equipment kind's row-table class (Pl) */
 s32 equip_deco_count(LbIconRec* icon);                /* the record's stack count (Pl) */
 s32 equip_deco_slots_free(LbIconRec* icon);                /* the record's "held" test (Pl) */
 s32 menu_money_draw(s32 id);                         /* 0x802DF6E4 - the HUD/2D element release */

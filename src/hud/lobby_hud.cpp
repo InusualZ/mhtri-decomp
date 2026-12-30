@@ -35,7 +35,7 @@
 #include "hud/cockpit_notice_update.h" /* cockpit_notice_init / cockpit_notice_update */
 #include "hud/move_work_update.h"
 #include "hud/cockpit_state.h"
-#include "lobby/lb_item_list_depth_get.h"
+#include "lobby/lb_menu_pos_tbl.h" /* lb_item_list_depth_get (rule 2) */
 #include "lobby/lb_npc_talk_mark_ck.h"
 #include "enemy/lsp_slide_depth_scale.h"
 #include "lobby/lobby_hunter_cards.h"

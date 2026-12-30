@@ -6167,6 +6167,7 @@ extern "C" void pl_guard_break_apply(struct _PLW* plw)
 #include "quest/quest_item_slot.h" /* quest_item_work_notify (rule 2: its owner) */
 #include "ef/fn_80114E34.h" /* ef_inst_spawn (rule 2: its owner) */
 #include "userdata_item.h" /* item_pair_copy (rule 2) */
+#include "ai/ai_npc_player_near_ck.h" /* ai_npc_player_near_ck (rule 2) */
 
 /* The actors this unit calls into; the mangling of the source names reproduces the map's spellings. */
 u32 Pl_Skill_ck(_PLW*, u16);
@@ -8960,7 +8961,6 @@ extern "C" void hit_flag_set__FP6_HIT_WUl(void*, u32);
 extern "C" void hit_flags_clear(void*);
 extern "C" u32 fn_80274DCC(_PLW*, u8);
 extern "C" s32 fn_8027DC90(void);
-extern "C" u32 ai_npc_player_near_ck(s32, f32);
 extern "C" void mtx34_rot_xyz_deg(void*, f32, f32, f32);
 extern "C" u8 pl_slot_motion_allow_get(_PLW*, u8);
 extern "C" void pl_joint_mtx_get(_PLW*, s32, void*);

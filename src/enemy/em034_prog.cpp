@@ -121,11 +121,8 @@ u32 em_ground_rec_find(u32 id, void* out);
 
 /* the base vector/effect helpers (owned elsewhere; declared, never defined - playbook 29). */
 f32 calcVecDistXZ(void* a, void* b);
-u32 move_work_state_ck(void);
 void mhchar_mat_tev_set(void* self, s32 a, s32 b, u8 c, s32 d, s32 e, u8 f);
 s32 pl_capsule_point_ck(void* a, void* b);
-void eft009_spawn_at_pos(struct _ENEMY_WORK* self, u32 id, u32 type, s32 joint, f32 scale,
-                 nw4r::math::VEC3* pos);
 s32 em_roster_record_slot_id_get(s32 handle);
 void em_roster_record_release(s32 handle);
 }

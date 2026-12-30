@@ -70,6 +70,7 @@
 #include "camera/camera_main.h" /* camera_mode1_ck (rule 2) */
 #include "RVLGX/GXAttr.h" /* GXInvalidateVtxCache (rule 2) */
 #include "RVLGX/GXPixel.h" /* GXSetZMode (rule 2) */
+#include "ef/fn_800CDB2C.h" /* my_player_no (rule 2) */
 
 #pragma peephole off
 #pragma fp_contract off
@@ -152,9 +153,7 @@ void* word_read(void* a);
 /* free: retail C linkage, the map carries the unmangled name */
 void fn_80074AA8(void* a, u32 b, f32* out, u32 d);
 /* free: retail C linkage, the map carries the unmangled name */
-u32 stage_water_b_enabled_ck(void);
 u32 camera_work_ck(void);
-s32 my_player_no(void);
 void* ef_effect_root_mtx(void* p);
 f32 vec3_dot(const VEC3* a, const VEC3* b);
 void scn_mdl_draw(void* p, s32 n);

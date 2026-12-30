@@ -65,6 +65,7 @@
 #include "Runtime.PPCEABI.H/CPlusLibPPC.h" /* __construct_array (rule 2) */
 #include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
 #include "Runtime.PPCEABI.H/memcpy.h" /* memcpy (rule 2) */
+#include "stage/stg_w.h" /* stage_effect_block_get, stage_water_area_ck, stage_water_enabled_ck (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the range's records
@@ -231,9 +232,6 @@ void* scn_mdl_mat_access_get_chan(void* access, u32 idx);
 /* the emitter data helpers */
 s32 eft_pro_slot_list_set_area(u32 a, u32 b, void* table, void* names);
 
-void* stage_effect_block_get(void);
-u32 stage_water_area_ck(void);
-u32 stage_water_enabled_ck(void);
 u32 pl_capsule_point_ck(void* a, void* b);
 f32 vec3_length_sq(void* v);
 
@@ -506,7 +504,7 @@ extern "C" s32 eft_water_state_ck(EftFrameState* self) {
                 return 1;
             }
         } else if ((flags & 0x2) != 0) {
-            if (stage_water_enabled_ck() == 1) {
+            if ((u32)stage_water_enabled_ck() == 1) {
                 return 1;
             }
         }

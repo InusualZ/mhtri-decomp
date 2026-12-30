@@ -119,6 +119,7 @@
 #include "ef/eft018.h" /* eft_spawn_pos_in_area (rule 2) */
 #include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
 #include "g3d/g3d_resanmchr.h" /* anm_chr_result_rot_mul (rule 2) */
+#include "ef/eft009.h" /* eft009_spawn_at_joint, eft009_spawn_at_pos (rule 2) */
 /* The SE programs the three sound dispatchers play (this unit's `.data`, not emitted yet). */
 extern EmSeEntry em016_se_seq_18[]; /* 0x805AAD90 */
 extern EmSeEntry em016_se_seq_17[]; /* 0x805AADB8 */
@@ -275,8 +276,6 @@ u32 em_demo_time_ck(s16 a);
 void em_demo_pos_set(_ENEMY_WORK* self, f32 a, f32 b, f32 c);
 void em_demo_rot_set(_ENEMY_WORK* self, f32 a, f32 b, f32 c);
 void em_demo_enable(_ENEMY_WORK* self);
-void eft009_spawn_at_joint(_ENEMY_WORK* self, u32 a, u32 b, u32 c, f32 d);
-void eft009_spawn_at_pos(_ENEMY_WORK* self, u32 a, u32 b, u32 c, f32 d, nw4r::math::VEC3* p);
 
 }
 

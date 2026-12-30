@@ -193,6 +193,7 @@
 #include "hud/quest_slot_arm_all_a.h"
 #include "lobby/lb_entry_selected_send.h"
 #include "MSL_C/string.h" /* strcpy (rule 2) */
+#include "ai/ai_npc.h" /* ai_npc_item_stock_get (rule 2) */
 
 #pragma optimization_level 4
 /* ---- the item menu: the item-record helpers, the option and action lists and their draw walk (0x8029F61C-0x802A6624) ---- */
@@ -268,7 +269,6 @@ void menu_select_window_draw(u8 value, u16 kind, s8* text, const _mh_ivec2_* pos
 void menu_choice_window_draw(void* panel, s32 index, const _mh_ivec2_* pos);
 void draw_font_align(_SPR_DATA_* spr, s8* text, u32 length, const _mh_ivec2_* pos);
 void put_page_count(u16* rows, s16 a, s16 b, u16 c, const _mh_ivec2_* pos);
-s16 ai_npc_item_stock_get(u16 item_id);
 s32 menu_item_worker_ck(_PLW* plw);
 u32 menu_item_move_target_set(MenuSlot* self, s16 index);
 s32 menu_item_use_step(MenuSlot* self);

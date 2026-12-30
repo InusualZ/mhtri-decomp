@@ -5,6 +5,7 @@
 
 #include "types.h"
 #include "lobby/lb_npc.h"   /* LbNpcUserData */
+#include "ef/fn_800CDB2C.h" /* game_ready_ck (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,7 +15,6 @@ extern "C" {
  * toggles the block's byte 0x3E00. */
 extern LbNpcUserData* lobby_world_block;
 
-u32 game_ready_ck(void);
 void lb_hunt_day_advance(void);
 void lb_farm_day_pass(void);
 void lb_kujira_day_step(void);

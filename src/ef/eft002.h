@@ -18,6 +18,8 @@ void fn_800FCED4(struct _EFT* self);
 void fn_800FD29C(struct _EFT* self);
 void fn_800FD2AC(struct _EFT* self);
 u32 fn_800FD2B0(struct _PLW* self);
+/* 0x800FC0D4 - copies the rotation vector `src` into `dst`. */
+void eft_rot_vec_copy(struct _CP_VECTOR* dst, struct _CP_VECTOR* src);
 
 #ifdef __cplusplus
 }

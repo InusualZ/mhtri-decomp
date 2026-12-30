@@ -3613,7 +3613,6 @@ f32 calcDistanceSqXZ(VEC3* a, VEC3* b);
 u32 LbCheckKujiraEvent(void);
 namespace s_802029B4 {
 
-extern "C" s32 my_player_no(void);
 } /* namespace s_802029B4 */
 
 u8 get_now_mapno(void);

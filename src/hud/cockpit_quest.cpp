@@ -120,7 +120,7 @@
 #include "hud/cockpit.h"
 #include "sound/fn_800D7F54.h"
 #include "menu/cockpit_hud_hidden_ck.h"
-#include "hud/cockpit_icon_data.h"
+#include "lobby/lb_companion_ui.h" /* the cockpit icon tables (rule 2) */
 #include "menu/menu_message.h"
 #include "sound/set_zmode__FbUcb.h"
 #include "Runtime.PPCEABI.H/memset.h"

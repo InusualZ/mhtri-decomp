@@ -330,9 +330,7 @@
 /* the motion setters through the owner's own parameter order (the start frame ahead of the loop count). */
 #include "enemy/ENEMY_DATA.h" /* _ENEMY_DATA (rule 1) */
 #include "sound/fn_800DD1F0.h" /* mhchar_joint_mtx_get */
-#define stage_map_kind_get stage_map_kind_get_hidden_stg_w_h
-#include "stage/stg_w.h" /* stage_map_area_count_get (rule 2) */
-#undef stage_map_kind_get
+#include "stage/stg_w.h" /* stage_map_area_count_get, stage_map_kind_get (rule 2) */
 #include "Pl/pl_act.h"
 #include "Pl/pl_skill.h"
 #define fn_8012BA00 fn_8012BA00_hidden_fn_8012BA00_h
@@ -567,7 +565,6 @@ extern "C" u8 em_mini_kill_kind_get(_ENEMY_WORK* enemy);
 extern "C" void em_attack_finished_clear(_ENEMY_WORK* record);
 extern "C" s32 fn_8012E8F4(f32 seconds);
 
-extern "C" u8 stage_map_kind_get(u32 map_no);
 extern "C" u8 Pl_area_flag_get(u32 value);
 extern "C" void em_hate_misc_add(_ENEMY_WORK* enemy, s32 value);
 extern "C" void fn_8012CE8C(_ENEMY_WORK* enemy, u16 flag);
@@ -580,6 +577,7 @@ u8 get_now_areano(void);
 EnemyData* get_enemy_data(_ENEMY_WORK* enemy);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "lobby/lb_companion_ui.h" /* lb_sub0e_send (rule 2) */
 
 extern "C" EnemyActionTable lbl_805A0FF8;
 extern "C" EnemyActionTable lbl_805A1034;
@@ -598,16 +596,7 @@ extern "C" u32 fn_8012C6F4(_ENEMY_WORK* enemy, u32 mask, s32 arg2);
 extern "C" u32 em_act_ck__FP11_ENEMY_WORKUcUc(_ENEMY_WORK* enemy, u32 state, u32 sub);
 extern "C" u32 fn_8012C870(_ENEMY_WORK* enemy, u32 mask);
 
-/* `Screen_w` (0x8065903C, `mh3_pad.cpp`'s `.bss`): only the frame scale at +0x14 that `main.cpp` writes
- * (`sw->f20 = 60.0f / vcount`); `main.cpp`'s `ScreenWork` documents the rest.
- * size: 0x54 */
-typedef struct ScreenFrameScale {
-    /* +0x00 */ u8 pad_0x00[0x14];
-    /* +0x14 */ f32 frame_scale;
-    /* +0x18 */ u8 pad_0x18[0x54 - 0x18];
-} ScreenFrameScale; /* size: 0x54 */
-
-extern "C" ScreenFrameScale Screen_w;
+#include "mh3_pad/Screen_w.h" /* Screen_w, the frame scale at +0x14 (rule 1, rule 2) */
 
 /* The `.sdata2` pool literals this range reads, in address order (values from `main.elf`). */
 extern "C" f32 lbl_80796C9C;   /* 3.0f - mode 0 */
@@ -677,7 +666,6 @@ EmActTimers* fn_80126494(_ENEMY_WORK* self);
 u32 em_busy_ck(_ENEMY_WORK* self);
 
 /* the 0x803xxxxx helpers the band shares */
-void lb_sub0e_send(u8 a, u16 b, u8 c, u16 d);
 }
 
 #pragma peephole off

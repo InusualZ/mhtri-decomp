@@ -19,6 +19,10 @@ extern "C" {
 u32 pl_item_menu_open_ck(struct _PLW* plw);
 void pl_pos_blend_start(struct _PLW* self, s16 frames); /* 0x8027AE28 - starts the blend of the actor's position to `target_pos_0x090` over `frames` */
 u32 Pl_motion_input_ck(s32 arg);
+/* 0x8026FE44 - whether the actor's item menu shows its second page. */
+u32 pl_item_page2_ck(struct _PLW* self);
+/* 0x8027EFB4 - the row-table class of equipment kind `kind`. */
+s32 equip_kind_table_class(u8 kind);
 
 /* The skill-slot and equipment helpers the lobby page, menu and cockpit units drive (0x802738B8-0x8027EB18). */
 u8 fn_802738B8(u8 idx);

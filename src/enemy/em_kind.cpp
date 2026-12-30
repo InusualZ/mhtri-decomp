@@ -207,8 +207,6 @@ u32 PlayMode_ck(void);
 extern "C" {
 /* `eft_slot_effect_key` (0x8034539C): its owner's header, `ef/eft_slot.h` (rule 2). */
 extern void fn_8013C57C(_ENEMY_WORK *self, u8 *in, u8 flag);
-extern "C" Vec3 get_worldlocal_pos(Vec3* pos, u8 area);
-extern f32 stg_area_ceiling_get(u32 idx);
 }
 
 
@@ -325,7 +323,6 @@ void fn_8013C244(_ENEMY_WORK* self, u8* in, u32 id);
 
 /* the enemy band's other units */
 void fn_8013AA00(_ENEMY_WORK* self);
-u32 stg_area_flag_index_ck(u8 id);
 char* em_res_buffer_alloc(u8 id);
 void em_res_peer_count_dec(s32 id);
 u32 em_res_buffer_claim(u8 id);

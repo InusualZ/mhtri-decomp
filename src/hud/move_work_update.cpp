@@ -106,6 +106,7 @@ typedef struct HudLobbyWork {
 extern HudKeyTableEntry lobby_hunter_cards[]; /* .bss 0x806BE340, 0xBE0 B = 10 entries */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "lobby/hud_key_lookup.h" /* hud_key_lookup (rule 2) */
 extern HudLobbyWork lobby_w;            /* .bss 0x806AAB44 */
 extern _LB_NPC lb_npc[0x12];            /* .bss 0x806A7BA0, 0x2B50 B = 0x12 x 0x268 */
 extern u8 get_option_cfg(u8 index);     /* 0x803BEC70 -> get_option_cfg__FUc */
@@ -117,8 +118,6 @@ extern void set_blendmode(u8 a, u8 b, u8 c);              /* 0x800E4574 -> set_b
 extern "C" {
 bool camera_work_ck(void);                        /* 0x802BE3EC - `camera work +0x284 == 1` */
 #include "ef/fn_800CDB2C.h" /* my_player_no (0x800CF384, `system_w +0x27`) */
-u32 game_ready_ck(void);                          /* 0x800D0708 - `system_w +0x7D3 == 1`, the field's only writer clears it */
-u8 hud_key_lookup(const void* key);                /* 0x8033A0BC - memcmps 6 bytes over the 10x0x130 table, 0xFF = absent */
 s16 draw_lsp_element(void* work, u8 index, u8 kind, u16 id); /* 0x802E00A4 - draws the element's sprites/text, returns its -0x12 y offset */
 void move_work_draw(void* work, const void* pos, u32 draw); /* 0x80324304 - projects the position and draws the move-work element */
 u32 em_tut_cam_ck(void);                        /* 0x803253BC - owned by enemy/em_action; 0 only in map 0x16/area 2 with the camera >= 1300.0f away */

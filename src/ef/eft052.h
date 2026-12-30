@@ -27,6 +27,9 @@ s32 eft052_hold_step(void);
 /* 0x80359B00 - draws the item-hold strip and its help lines for `mode` (GUESS name). */
 void eft052_hold_draw(s32 mode);
 
+/* 0x8035A9E4 - resets the HUD message block. */
+void hud_msg_init(void);
+
 /* The hold block's cursor row table value and its +0x0A word, through optional out pointers. */
 void eft052_hold_row_get(u16* out_row, s32* out_value);
 

@@ -121,7 +121,6 @@ void em_status_bits_set(struct _ENEMY_WORK* self, u32 mask);
 void em_status_bits_clr(struct _ENEMY_WORK* self, u32 mask);
 
 /* `stage/stg_w.cpp`'s blend helper: r3 is the `_ENEMY_WORK` (set by the caller), f1 the scalar. */
-void stage_anim_rate_target_set(f32 a);
 
 void em025_act0_dispatch(struct _ENEMY_WORK* self);
 void em025_act2_0(struct _ENEMY_WORK* self);
