@@ -622,7 +622,7 @@ config.libs = [
             Object(NonMatching, "menu/menu_infomation.cpp"),
             Object(NonMatching, "menu/menu_combo.cpp"),
             Object(Matching, "ef/eft043.cpp"),
-            Object(NonMatching, "menu/menu_item_effect.cpp"),
+            Object(Matching, "menu/menu_item_effect.cpp"),
             Object(Matching, "ef/eft044.cpp"),
             Object(Matching, "menu/menu_effect_slot.cpp"),
             Object(Matching, "ef/eft045.cpp"),

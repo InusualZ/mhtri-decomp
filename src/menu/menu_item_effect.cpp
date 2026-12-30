@@ -14,8 +14,8 @@
  *   by cmpwi 2. Level 3 adds an eight-byte lower-bound test with the same selector.
  * SHAPES. The joint count and selected joint are separate bytes. This lets the visibility loop use r21
  *   while the selected joint stays in r15. The declarations follow the MWCC register allocation probe.
- * RESIDUALS. `eft027_move`: the hoisted int-to-float double and the 90000.0f threshold take f26 and f27 where retail
- *   has f27 and f26 (both load in retail's order; declaration order and a separate spot-radius local do not move them).
+ * SHAPES. `eft027_move` names the squared player distance limit before the radius locals and assigns it in phase 1.
+ *   This preserves the hoisted signed-int-to-float bias in f27 and the 90000.0f limit in f26 (1712 B, 100%).
  * SHAPES. `eft027_move` squares the enemy radius in the compare with two `get_enemy_data` reads and no local: the
  *   second read is the first `fmuls` operand (`fmuls f28,f0,f28`); `radius * get(..)` and `get(..) * radius` both
  *   put the local first (99.93 -> 99.95 %).
@@ -319,6 +319,7 @@ extern "C" void eft027_move(_EFT* self)
     u8 joint;
     u8 joint_count;
     s32 k;
+    f32 player_distance_sq_limit;
     f32 radius;
     f32 min_radius;
 
@@ -400,7 +401,8 @@ extern "C" void eft027_move(_EFT* self)
             part->model->field_0x2C = (u16)(part->model->field_0x2C + part->turn_speed);
             rotVecY(&offset, part->model->field_0x2C);
             part->model->pos_0x04 = part->centre + offset;
-            if (vec3_dist_sq(&player->vec_0x03C, &part->model->pos_0x04) < 90000.0f)
+            player_distance_sq_limit = 90000.0f;
+            if (vec3_dist_sq(&player->vec_0x03C, &part->model->pos_0x04) < player_distance_sq_limit)
                 near = 1;
             for (k = 0; k < enemy_max; k++, enemy++) {
                 if (enemy->active != 0 && em_area_ck(enemy) && (enemy->field_0x1C8 & 1)) {
