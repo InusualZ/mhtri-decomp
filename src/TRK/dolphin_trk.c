@@ -18,8 +18,9 @@
  *    `InitMetroTRKCommTable` and `TRK_board_display`), `.sbss` 0x80794E48 / 0x80794E50 and `.bss` 0x806F5540
  *    (`gDBCommTable`, read by the whole run); `.sdata2` 0x8079CF40 is read only by the program-end trap, closing
  *    the pool.
- * RESIDUALS. `InitMetroTRK`: the trailing `blr` the asm functions end with is a 4 B gap row in the target, inside the row
- *    here (bytes and section size match).
+ * SHAPES. `InitMetroTRK` ends with the same unreachable `blr` after `b TRK_main` as `InitMetroTRK_BBA` (the map row
+ *    covers it: 0x98 B); `gTRKLockedCache` and `TRK_Use_BBA` carry zero initialisers, which lays `.sbss` out in their
+ *    definition order (idea 158).
  * SHAPES. `TRKTranslateAddress` compares the MEM2 bounds as `const void*` (integer compares merge into one
  *    `subis`/`subi` range check the target does not have), after revvmp/pokemon-rumble-decomp @ cef1bf3
  *    src/MetroTRK/debugger/embedded/MetroTRK/Os/dolphin/dolphin_trk.c `TRKTargetTranslate` (MIT).
@@ -82,8 +83,8 @@ u32 gTRKInterruptVectorOffsets[16] = {
 };
 
 DBCommTable gDBCommTable;
-TRKLockedCache gTRKLockedCache;
-u8 TRK_Use_BBA;
+TRKLockedCache gTRKLockedCache = {0};
+u8 TRK_Use_BBA = 0;
 const TRKProgramEndTrap gTRKProgramEndTrap = { 0x00454E44, 0 };
 
 asm void InitMetroTRK(void)
@@ -127,6 +128,7 @@ asm void InitMetroTRK(void)
     blr
 fail:
     b TRK_main
+    blr
 }
 
 asm void InitMetroTRK_BBA(void)

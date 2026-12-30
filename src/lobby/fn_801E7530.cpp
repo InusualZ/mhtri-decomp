@@ -16,7 +16,7 @@
  *   `lb_game_ready_param_set`, `lb_anim_count_step`, `lb_cam_manual_begin`, `lb_box_cam_input_step`,
  *   `lb_box_model_turn`, `lb_box_model_turn_step`.
  * FLAGS. `#pragma peephole off` file-wide (retail keeps `clrlwi`/`rlwinm` + `cmpwi` pairs and narrows u8/u16 parameters at
- *   entry), back on for `lb_talk_screen_open`; `#pragma optimization_level 4` file-wide (range-first switch lowering,
+ *   entry); `#pragma optimization_level 4` file-wide (range-first switch lowering,
  *   `lb_rand_pick_take`'s guarded unroll, `lb_farm_panel_draw`), back at 3 for `lb_farm_grow_marks_update` and
  *   `lb_farm_box_page_draw` (both lose a few bytes at 4); `#pragma opt_unroll_loops off` around `lb_daily_menu_roll`
  *   (retail keeps its 17-row clear as a `mtctr` loop).
@@ -25,9 +25,8 @@
  * SHAPES. `lb_part_recs_reset` steps `src`, `i`, `dst` in that order at the end of a `while` body (retail's increment order).
  * SHAPES. `lb_farm_plot_tabs_draw` declares `plot` before `frame` (the regsim plan order), takes `base = self->plot_0x08 * 3` into a
  *            local before indexing `lb_farm_tab_order[base + i]`, and runs under `#pragma opt_strength_reduction off` with an `s32 i`.
- * RESIDUALS. lb_talk_screen_open: retail reloads the `kind` byte (`lbz r0,2(r31)`) for the page-count test where ours reuses the
- *   masked parameter (`clrlwi r0,r30,24`); reading it through `lobby_w.menu_0xAC` again measures 91.7 (+12 B) and an
- *   inline `kind == 1` predicate measures equal.
+ * SHAPES. lb_talk_screen_open takes `kind` as `u8` under the file's peephole off: the page-count test then reloads the
+ *   stored byte (`lbz r0,2(r31)`) as retail does (playbook 484; 98.8 -> 100, the C-linkage row has no mangling).
  * SHAPES. lb_count_add_cap99 widens `a` into the sum local and adds `b` in place (`add r3,r3,r0`; playbook 333 split).
  * RESIDUALS. Every row is written.
  *  - `lb_daily_menu_roll`: retail clears the point rows with three zero registers copied from the row offset and adds
@@ -36,11 +35,10 @@
  *  - `lb_deli_screen_draw`: retail loads the hold count after the panel/string arguments of `lb_help_num_put`;
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
  *  - `lb_trade_page_draw`, `lb_farm_seed_list_draw`,
- *    `lb_talk_screen_open`,
  *    `lb_goods_single_cell_draw`,
  *    `lb_part_slot_open_ck`, `lb_farm_plot_days_get`: register colouring;
  *  - flipcheck: `.data` (2344 B) and `.sdata` (232 B) are claimed but not emitted (the tables are declared, not
- *    defined), including `lb_kujira_gift_items`, which `lobby/fn_802FA9A0` references.
+ *    defined), including `lb_kujira_gift_items`, which `lobby/lb_barter` references.
  * SHAPES. `lb_farm_edit_draw` types its `open` flag `bool`.
  * SHAPES. lb_farm_plot_info_draw passes the bonus string directly to sprintf. MWCC saves it in r30
  *   across the format string lookup.
@@ -2650,9 +2648,8 @@ void lb_farm_screen_draw(void)
     lb_farm_panel_draw(self);
 }
 
-#pragma peephole on
 /* 0x801EC680 (0xC8): opens the box screen (lobby screen 6) for `model`; `kind` 1 is the small box. */
-void lb_talk_screen_open(LbTalkModel* model, u32 kind)
+void lb_talk_screen_open(LbTalkModel* model, u8 kind)
 {
     LbBoxWork* self;
 
@@ -2677,7 +2674,6 @@ void lb_talk_screen_open(LbTalkModel* model, u32 kind)
     lobby_w.active_0x008 = 1;
     sysSE_req(7);
 }
-#pragma peephole off
 
 /* 0x801EC748 (0x64): closes the box screen and sends the profile when it changed. */
 void lb_box_menu_close(LbBoxWork* self)

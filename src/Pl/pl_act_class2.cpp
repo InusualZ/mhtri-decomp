@@ -1,45 +1,46 @@
 /*
- * Pl/fn_802840DC.cpp - the player's weapon act handlers for weapon classes 2 and 4-6, their dispatchers
- *   and the class-7 attack-set/motion-row pair.
- * RANGE. .text 0x80284204-0x80288CEC (53 functions); .data 0x805C9568-0x805CBFC0, .sdata 0x80792188-0x807921B0,
- *   .sdata2 0x8079A1D8-0x8079A270, extab, extabindex.  The range is four TU pieces (seam request pl-802840dc#1):
- *   0x80284204-0x80287244 is the weapon-2 TU, 0x80287244-0x80288B98 the
- *   weapon-4/5/6 TU and 0x80288B98-0x80288CEC opens the class-7 TU (`Pl/pl_motion.cpp`).
- * FLAGS. The unit's `cflags`; the weapon-4/5/6 piece is under `#pragma optimization_level 4` (its switches test case
- *   ranges with `subi`+`cmplwi`, playbook 108; the weapon-2 rows use -O3).
- * NAMES. No `__FILE__` string covers the range; the file keeps the map's stem (unit-rename request pl-802840dc#2).
- *   GUESS (from each body, its dispatcher case and its callers): every `pl_weapon2_*`, `pl_weapon456_*`,
- *   `pl_act4_phase_ck` (registry), `pl_scan_rows_id252_ck`, `pl_gun_guard_row_latch`, `pl_act_attack_set`, `pl_act_motion_row_apply`,
- *   `pl_charge_stage2_get`, the data rows `pl_weapon2_*`/`pl_weapon456_*`/`pl_class7_hit_*` and the types
- *   `ShellAtkRow`, `PlGunFireMotion`, `GunAmmoEntry`, `PlPhysicsMuzzle`; registry names (GUESS) for the foreign
- *   callees `pl_stick_dir_ck`, `pl_camera_lock_clear`, `pl_aim_motion_set`, `pl_gun_reload_tier_get`,
- *   `pl_gun_ammo_entry_get`, `pl_act_state_enter_aim`, `pl_motion_stick_move`, `pl_gun_shot_se_req`,
- *   `pl_gun_empty_se_req`, `eft042_set`.
+ * Pl/pl_act_class2.cpp - the player act-state handlers of `_PLW::field_0x002` class 2 (the weapon-2 attack set, its
+ *   row/charge/lunge/rapid acts and their alternate-form twins) and their dispatcher `pl_weapon2_act_dispatch`.
+ * RANGE. .text 0x80284204-0x80287244 (35 functions); .data 0x805C9568-0x805CB060, .sdata 0x80792188-0x80792190,
+ *   .sdata2 0x8079A1D8-0x8079A228, extab 0x80012E7C-0x80012F8C, extabindex 0x80030438-0x800305D0.  The unit is
+ *   Matching.
+ *   Left seam 0x80284204: `Pl/pl_act.cpp` ends with `pl_weapon1_act_dispatch`, as every class TU ends with its
+ *   dispatcher (`Pl/pl_act_class3.cpp`).  Right seam 0x80287244, after `pl_weapon2_act_dispatch`: the class-2 `.data`
+ *   run (its hit table, rows, the dispatcher's jump table at +0x77C, its step tables and the kind-2 step tables
+ *   `Pl/pl_act_step.cpp` reads) ends at 0x805CB060 where the weapon-4/5/6 hit ids begin, the `.sdata2` pool breaks
+ *   at 0x8079A228 (0.0f and 6.2831855f are pooled again after it), and the unwind run breaks after the dispatcher.
+ * FLAGS. The library's `cflags_pl` (-O3).
+ * NAMES. No `__FILE__` string covers the range; the file is named from what the code does after
+ *   `Pl/pl_act_class3.cpp` (the class number is `_PLW::field_0x002`, the dispatcher's selector in
+ *   `Pl/pl_act_step.cpp`).  GUESS (from each body, its dispatcher case and its callers): every `pl_weapon2_*`,
+ *   `pl_charge_stage2_get`, the data rows `pl_weapon2_*` and the type `ShellAtkRow`; the registry name (GUESS) for the
+ *   foreign callee `pl_stick_dir_ck`.  GUESS (data):
+ *   `pl_weapon2_hit_params_a/b` (0x805C9568/0x805C95B8, the blocks `pl_weapon2_hit_ids` names) and
+ *   `pl_evade_steps_kind2` (0x805CAD74, the kind-2 table `Pl/pl_act_step.cpp`'s evade acts hand
+ *   `Pl_act_set_step_table`, after `pl_evade_steps_kind1`).
+ * DATA. Every `.data`/`.sdata` table is defined here in retail order (both sections byte-identical, relocations
+ *   included): the hit blocks, table and `.sdata` id list at the top, the charge act lists before
+ *   `pl_weapon2_hit_react` (its jump table follows them), the rows and rapid step tables before the dispatcher (its
+ *   jump table follows them), the step tables and the kind-2 tables `Pl/pl_act_step.cpp` reads at the foot.  The
+ *   byte-coded step records are written as words; `config.yml` blocks dtk's false pointer relocations over
+ *   0x805C9DC8-0x805CB060.  `pl_weapon2_steps_row_b` is written as 55 halfwords (playbook 146): retail's object
+ *   starts 4-aligned after `pl_weapon2_steps_row_a` ends at 0x805C9E4C, and a 0x70-byte object would be 8-aligned.
  * RESIDUALS. Every row is written.
- *  - Data: the tables are declared, not emitted (`.data` 0x37C of 0x2A58 - our jump tables only, `.sdata` none of
- *    0x28, `.sdata2` 0x80 of 0x98); the run spans the four TU pieces above, so it is claimed after the seam.
- *  - flipcheck: the 10 registry callees have no map row yet; `pl_flinch_steps_kind2`, `pl_scan_rows_guard_a/b`,
- *    `lbl_805CAD74`, `pl_steps_kind2`, `pl_steps_kind2_slot3` are referenced by `Pl/pl_act_step.cpp` and not emitted here.
- *  - `pl_gun_reload_tier_get` is declared returning `u8` (its leaf header): the callers store the result with a raw
- *    `stb r3` and extend it before a compare, while `Pl/pl_act.cpp` defines it returning `s32`.
- * SHAPES. The `.sdata` id lists are sized extern arrays (an unsized one gives `lis`/`addi`, the target `@sda21`).
+ * SHAPES. The `.sdata` id list is a sized extern array (an unsized one gives `lis`/`addi`, the target `@sda21`).
  *   A shared tail reached by `b` from switch cases is `do { switch ... continue / break ...; tail } while (0)`
  *   (playbook 183: `pl_weapon2_hit_react`, `pl_weapon2_alt_act_charge`).  Narrow sums: `field_0x0B6 += (u16)3`
  *   keeps the raw `sth`.  Retail compares a `u16` result signed (`(s32)Get_motion_no(...)`, an `s32` local) and a
- *   `s32` flag result unsigned (`pl_part_flag2_ck(...) == 1`).
- * FLAGS. `pl_weapon2_act_shell_fire` takes a scoped `#pragma opt_common_subs off` (same size, row 100).
- * FLAGS. `pl_weapon456_act_fire` uses scoped `opt_propagation off` and `opt_common_subs off`. The latter leaves
- *   the shell table load after the float argument (playbooks 178 and 208), with the float before the table in
- *   the callback declaration. The act-step snapshot preserves dispatch and the byte stride stays live in r24
- *   across the paired motion calls. A separate rapid-shot index puts the masked index in r4. Verified all 0x77C
- *   instruction bytes and 84 relocations, including the float pool values.
- * FLAGS. `pl_weapon2_alt_act_shell_fire` takes a scoped `#pragma opt_common_subs off` (same size, row matches).
+ *   `s32` flag result unsigned (`pl_part_flag2_ck(...) == 1`).  `pl_hit_attack_build` takes the hit table as bytes
+ *   and the id list as `s32*`: the word tables are cast at the one call.
+ * FLAGS. `pl_weapon2_act_shell_fire` and `pl_weapon2_alt_act_shell_fire` take a scoped `#pragma opt_common_subs off`
+ *   (same size, rows match).
  */
+
 
 #include "types.h"
 #include "pl.h"
 #include "Pl/fn_802693C4.h"
-#include "Pl/fn_802840DC.h"
+#include "Pl/pl_act_class2.h"
 #include "Pl/pl_act.h"
 #include "Pl/Pl_master_ck.h"
 #include "Pl/pl_skill.h"
@@ -76,6 +77,64 @@
 
 extern "C" {
 
+/* The hit parameters, the hit table and the `.sdata` list naming the two parameter blocks. */
+u32 pl_weapon2_hit_params_a[20] = {
+    0x00070007, 0x00010000, 0x00000000, 0x42480000, 0x00000000,
+    0x00000000, 0x42B40000, 0x00000000, 0x00000000, 0x43200000,
+    0xFFFF0000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
+
+u32 pl_weapon2_hit_params_b[20] = {
+    0x03E80000, 0x00000000, 0x00000000, 0x43480000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0xFFFF0000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
+
+u32 pl_weapon2_hit_table[228] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000016, 0x0008000F, 0x0100200A, 0x00010000, 0x00000100, 0x00020403,
+    0x00000000, 0x00340008, 0x00340100, 0x00280001, 0x00000000, 0x01000F00,
+    0x08030000, 0x00000030, 0x000A0014, 0x01000028, 0x00010000, 0x00000100,
+    0x0F040403, 0x00000000, 0x00220008, 0x00410300, 0x00280001, 0x00000000,
+    0x01001B00, 0x00030000, 0x00000010, 0x0006000F, 0x03000028, 0x00010000,
+    0x00000100, 0xEC040403, 0x00000000, 0x0014000A, 0x00160100, 0x000A0001,
+    0x00000000, 0x01000F02, 0x04030000, 0x00000000, 0x000A0023, 0x03000028,
+    0x00010000, 0x00000100, 0x00040403, 0x00000000, 0x00140008, 0x00140100,
+    0x000A0001, 0x00000000, 0x0100F100, 0x02030000, 0x00000000, 0x000A004C,
+    0x02000032, 0x00010000, 0x00010100, 0x00000603, 0x00000000, 0x00060008,
+    0x00140100, 0x000A0001, 0x00000000, 0x0100FE00, 0x00010000, 0x00000000,
+    0x000C000A, 0x0100000A, 0x00010000, 0x00000100, 0xFE000001, 0x00000000,
+    0x00000010, 0x000A0100, 0x000A0001, 0x00000000, 0x0100FE00, 0x00010000,
+    0x0000000C, 0x00080028, 0x02000032, 0x00010000, 0x00000100, 0x1B000401,
+    0x00000000, 0x00140008, 0x00240300, 0x000A0001, 0x00000000, 0x01001B02,
+    0x04030000, 0x0000001E, 0x000A003C, 0x0100000A, 0x00010000, 0x00000100,
+    0x1B020403, 0x00000000, 0x00100006, 0x000F0300, 0x00280001, 0x00000000,
+    0x01000004, 0x04030000, 0x0000001A, 0x0006000F, 0x0100200A, 0x00010000,
+    0x00000100, 0x00020403, 0x00000000, 0x002E0008, 0x00340100, 0x00280001,
+    0x00000000, 0x01000F00, 0x08030000, 0x0000002E, 0x00080014, 0x01000028,
+    0x00010000, 0x00000100, 0x0F000803, 0x00000000, 0x0010000A, 0x000F0300,
+    0x00280001, 0x00000000, 0x01000F04, 0x04030000, 0x0000001E, 0x00080041,
+    0x01000028, 0x00010000, 0x00000100, 0x1B000003, 0x00000000, 0x0014000A,
+    0x00160100, 0x000A0001, 0x00000000, 0x01000F02, 0x04030000, 0x00000014,
+    0x00080024, 0x0100000A, 0x00010000, 0x00000100, 0x1B020403, 0x00000000,
+    0x00100008, 0x00140100, 0x000A0001, 0x00000000, 0x0100F100, 0x02030000,
+    0x00000010, 0x000C000F, 0x03000028, 0x00010000, 0x00000100, 0x00040403,
+    0x00000000, 0x00340008, 0x00140100, 0x00280001, 0x00000000, 0x01000F00,
+    0x08030000, 0x00000022, 0x0008005A, 0x03000028, 0x00010000, 0x00000100,
+    0x30000003, 0x00000000, 0x001E000C, 0x003C0300, 0x00280001, 0x00000000,
+    0x01001B04, 0x04030000, 0x00000010, 0x000C000F, 0x03000028, 0x00010000,
+    0x00000100, 0xEC040403, 0x00000000, 0x001E0008, 0x005A0100, 0x00280001,
+    0x00000000, 0x01003000, 0x00030000, 0x00000000, 0x000C000A, 0x0100000A,
+    0x00010000, 0x00000100, 0xFE000001, 0x00000000, 0x00000010, 0x000A0100,
+    0x000A0001, 0x00000000, 0x0100FE00, 0x00010000, 0x0000000C, 0x00080028,
+    0x02000032, 0x00010000, 0x00000100, 0x1B000401, 0x00000000, 0x00060008,
+    0x00140100, 0x000A0001, 0x00000000, 0x0100FE00, 0x00010000, 0x00000000
+};
+
+u32* pl_weapon2_hit_ids[2] = {pl_weapon2_hit_params_a, pl_weapon2_hit_params_b};
+
 /* Builds the actor's weapon-2 attack entry from a signed attack value: the magnitude is the attack index, the sign,
  * the attack-flag predicate and the caller's flag pick the entry's flag bits; then runs the shared set-up. */
 void pl_weapon2_attack_set(_PLW* self, s16 value, u8 flag)
@@ -91,10 +150,10 @@ void pl_weapon2_attack_set(_PLW* self, s16 value, u8 flag)
         flags = (Pl_atk_act_flag_ck(self, 1) == 1) ? 16 : 0;
     }
     if (flag != 0) {
-        pl_hit_attack_build(self, &self->hit_0x484, pl_weapon2_hit_table, magnitude, pl_weapon2_hit_ids,
+        pl_hit_attack_build(self, &self->hit_0x484, (u8*)pl_weapon2_hit_table, magnitude, (s32*)pl_weapon2_hit_ids,
                     (u16)(flags | 4));
     } else {
-        pl_hit_attack_build(self, &self->hit_0x484, pl_weapon2_hit_table, magnitude, pl_weapon2_hit_ids,
+        pl_hit_attack_build(self, &self->hit_0x484, (u8*)pl_weapon2_hit_table, magnitude, (s32*)pl_weapon2_hit_ids,
                     (u16)(flags | 7));
     }
 }
@@ -197,6 +256,11 @@ void pl_weapon2_charge_release(_PLW* self, s32 base, s32 mode)
         }
     }
 }
+
+/* The charge-release act lists by stage. */
+u16 pl_weapon2_charge_acts_a[6] = {12, 14, 11, 13, 16, 18};
+
+u16 pl_weapon2_charge_acts_b[6] = {31, 32, 33, 34, 35, 36};
 
 /* Latches the first landed hit of a weapon-2 swing (+0x565) and shakes the camera (harder for the heavy acts); a
  * bounced hit knocks the actor back.  With no hit by frame `frame`, the act's miss is latched once (+0x566). */
@@ -1226,6 +1290,68 @@ void pl_weapon2_alt_act_row_e(_PLW* self, s32 kind)
     }
 }
 
+/* The row tables and rapid-fire step tables, defined after their acts and before the dispatcher (its jump table
+ * follows them in `.data`). */
+ShellAtkRow pl_weapon2_rows_a[4] = {
+    {0xFFFF, 0, 0, 0x0, 60, 0x44D, 4, 0, 1},
+    {0x475, 4, 0, 0x0, 60, 0x44D, 0, 14, 1},
+    {0x476, 4, 0, 0x0, 60, 0x44D, 0, 18, 1},
+    {0x477, 4, 10, 0x0, 60, 0x44D, 0, 18, 1},
+};
+
+ShellAtkRow pl_weapon2_rows_b[3] = {
+    {0xFFFF, 0, 0, 0x0, 27, 0x44E, 4, 0, 2},
+    {0x455, 8, 4, 0x0, 0, 0x44E, 0, 16, 26},
+    {0xFFFF, 0, 0, 0x0, 27, 0x44E, 6, 18, 2},
+};
+
+ShellAtkRow pl_weapon2_rows_c[2] = {{0x459, 0, 0, 0x0, 28, 0x457, 0, 32, 4}, {0xFFFF, 0, 0, 0x0, 28, 0x457, 0, 0, 27}};
+
+u32 pl_weapon2_steps_rapid[11] = {
+    0x04000014, 0x10000019, 0x00020000, 0x00000000, 0x002C002C, 0x03E7FF00,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
+
+u32 pl_weapon2_steps_rapid_loop[12] = {
+    0x04000013, 0x10000019, 0x00020000, 0x00000000, 0x002C002C, 0x03E7FF00,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
+
+ShellAtkRow pl_weapon2_alt_rows_a[4] = {
+    {0xFFFF, 0, 0, 0x0, 60, 0x47F, 2, 0, 17},
+    {0x496, 4, 0, 0x0, 60, 0x47F, 0, 14, 17},
+    {0x497, 4, 0, 0x0, 60, 0x47F, 0, 18, 17},
+    {0x498, 4, 0, 0x0, 60, 0x47F, 0, 14, 17},
+};
+
+ShellAtkRow pl_weapon2_alt_rows_b[3] = {
+    {0xFFFF, 0, 0, 0x0, 27, 0x480, 2, 0, 18},
+    {0x494, 4, 0, 0x0, 27, 0x480, 0, 38, 18},
+    {0xFFFF, 0, 0, 0x0, 27, 0x480, 10, 20, 18},
+};
+
+ShellAtkRow pl_weapon2_alt_rows_c[2] = {{0x492, 4, 0, 0x0, 28, 0x481, 0, 24, 21}, {0xFFFF, 0, 0, 0x0, 28, 0x481, 4, 0, 30}};
+
+ShellAtkRow pl_weapon2_alt_rows_lunge[3] = {
+    {0xFFFF, 0, 0, 0x0, 60, 0x485, 2, 0, 22},
+    {0xFFFF, 0, 0, 0x0, 60, 0x485, 2, 0, 22},
+    {0x49B, 4, 0, 0x0, 60, 0x485, 0, 16, 22},
+};
+
+u32 pl_weapon2_alt_steps_rapid[11] = {
+    0x04000033, 0x10800019, 0x00020000, 0x00000000, 0x002C002C, 0x03E7FF00,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
+
+u32 pl_weapon2_alt_steps_rapid_loop[11] = {
+    0x04000034, 0x10800019, 0x00020000, 0x00000000, 0x002C002C, 0x03E7FF00,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
+
+ShellAtkRow pl_weapon2_alt_rows_d[2] = {{0xFFFF, 0, 0, 0x0, 60, 0x488, 4, 0, 25}, {0xFFFF, 0, 0, 0x0, 60, 0x488, 4, 0, 25}};
+
+ShellAtkRow pl_weapon2_alt_rows_e[1] = {{0xFFFF, 0, 0, 0x0, 60, 0x48C, 4, 0, 28}};
+
 /* The weapon-2 act dispatcher: the actor's act number picks its handler (an unknown act returns to the idle slot);
  * afterwards a charged shell motion plays the charge-level shell sounds. */
 void pl_weapon2_act_dispatch(_PLW* self)
@@ -1425,909 +1551,327 @@ void pl_weapon2_act_dispatch(_PLW* self)
     }
 }
 
-/* One gun-ammo record `pl_gun_ammo_entry_get` hands back (fields read by the fire act only). size: 0x4 (approximation:
- * the fire act reads +0x01-+0x03) */
-typedef struct GunAmmoEntry {
-    /* +0x00 */ u8 ammo_0x00;    /* the ammo kind the record is looked up by */
-    /* +0x01 */ u8 shots_0x01;   /* shots per trigger: the rapid-fire count is this minus one */
-    /* +0x02 */ u8 power_0x02;   /* the shell's scale in percent */
-    /* +0x03 */ u8 reload_0x03;  /* 1-4: picks the chained shot's frame and motion row */
-} GunAmmoEntry;
+/* The step tables `Pl_act_set_step_table` is handed (byte-coded records, written as words), with the kind-2 tables
+ * `Pl/pl_act_step.cpp` reads. */
+u32 pl_weapon2_steps_row_a[33] = {
+    0x04000009, 0x00000016, 0x001C0000, 0x00000000, 0x00360000, 0x00000400,
+    0x00021000, 0x00190002, 0x00000000, 0x0000002C, 0x004A0000, 0x0000000F,
+    0x00008016, 0x003E0000, 0x00000001, 0x00320000, 0x00000000, 0x00100000,
+    0x8016003F, 0x00000000, 0x00010032, 0x00000000, 0x00000008, 0x00008016,
+    0x00190000, 0x00000001, 0x00320000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000,
+};
 
-/* The actor's physics block as the fire act reads it: the muzzle position the empty-magazine sound plays at.
- * size: 0xA24 (approximation: only +0xA18 is read) */
-typedef struct PlPhysicsMuzzle {
-    /* +0x000 */ u8 pad_0x000[0xA18];
-    /* +0xA18 */ nw4r::math::VEC3 muzzle_pos_0xA18;
-} PlPhysicsMuzzle;
+/* Written as halfwords, its trailing zero halfword dropped: retail's object starts 4-aligned after a predecessor that
+ * ends off an 8-byte boundary, and MWCC 8-aligns every initialised object whose size is a multiple of 8, so the
+ * object is not the full 0x70-byte run the map row covers (playbook 146; the alignment fill supplies the tail). */
+u16 pl_weapon2_steps_row_b[55] = {
+    0x0400, 0x0003, 0x0000, 0x0019, 0x0002, 0x0000, 0x0000, 0x0000, 0x003C, 0x0058, 0x0000, 0x0000,
+    0x000F, 0x0000, 0x8016, 0x003E, 0x0000, 0x0000, 0x0001, 0x0050, 0x0000, 0x0000, 0x0000, 0x0010,
+    0x0000, 0x8016, 0x003F, 0x0000, 0x0000, 0x0001, 0x0050, 0x0000, 0x0000, 0x0000, 0x0008, 0x0000,
+    0x8016, 0x0019, 0x0000, 0x0000, 0x0001, 0x0050, 0x0000, 0x0000, 0xFF00, 0x0000, 0x0000, 0x0000,
+    0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+};
 
-#pragma optimization_level 4
+u32 pl_weapon2_steps_row_b1[33] = {
+    0x04000026, 0x00000016, 0x001C0000, 0x00000000, 0x003C0058, 0x00000400,
+    0x00040000, 0x00190002, 0x00000000, 0x0000003C, 0x00580000, 0x0000000F,
+    0x00008016, 0x003E0000, 0x00000001, 0x00500000, 0x00000000, 0x00100000,
+    0x8016003F, 0x00000000, 0x00010050, 0x00000000, 0x00000008, 0x00008016,
+    0x00190000, 0x00000001, 0x00500000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000,
+};
 
-/* 1 when the actor is in act group 4 at one of the acts of `phase` (0: acts 19/21/42/44/46/48, 1: acts 20/22/43/45/47/49);
- * always 0 while the item page owns the screen. */
-u32 pl_act4_phase_ck(_PLW* self, s32 phase)
-{
-    if (pl_item_page2_ck(self) == 0) {
-        return 0;
-    }
-    if (self->field_0x00A == 4) {
-        switch (self->act_no) {
-        case 19:
-        case 21:
-        case 42:
-        case 44:
-        case 46:
-        case 48:
-            if (phase == 0) {
-                return 1;
-            }
-            break;
-        case 20:
-        case 22:
-        case 43:
-        case 45:
-        case 47:
-        case 49:
-            if (phase == 1) {
-                return 1;
-            }
-            break;
-        }
-    }
-    return 0;
-}
+u32 pl_weapon2_steps_lead[11] = {
+    0x04000004, 0x10000019, 0x00020000, 0x00000000, 0x003A0000, 0x0000FF00,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
-/* Latches +0x276 while a magazine is loaded and the actor's scan rows hold the id-252 guard row. */
-void pl_gun_guard_row_latch(_PLW* self)
-{
-    if (self->field_0x269 != 0 && pl_scan_rows_id252_ck(self) == 1) {
-        self->field_0x276 = 1;
-    }
-}
+u32 pl_weapon2_steps_lead_swing[33] = {
+    0x04000026, 0x00000016, 0x001C0000, 0x00000000, 0x00000058, 0x00000400,
+    0x00041000, 0x00190002, 0x00000000, 0x00000000, 0x00580000, 0x0000000F,
+    0x00008016, 0x003E0000, 0x00000001, 0x00500000, 0x00000000, 0x00100000,
+    0x8016003F, 0x00000000, 0x00010050, 0x00000000, 0x00000008, 0x00008016,
+    0x00190000, 0x00000001, 0x00500000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000
+};
 
-/* One 22-byte row of the actor's scan table (`_PLW`+0x318, the table `pl_act_step.cpp` walks): the mode
- * byte ends the scan at 0xFF. size: 0x16 */
-typedef struct ShellScanRow {
-    /* +0x00 */ u8 mode;         /* 0xFF terminates the scan; the low 7 bits are the row's kind */
-    /* +0x01 */ u8 pad_0x01[0x1];
-    /* +0x02 */ u16 id;           /* 252 marks the row the scan looks for */
-    /* +0x04 */ u8 pad_0x04[0x12];
-} ShellScanRow;
+u32 pl_weapon2_steps_row_c[28] = {
+    0x04000027, 0x00000016, 0x001C0000, 0x00000000, 0x0046005A, 0x00000000,
+    0x000F0000, 0x8016003E, 0x00000000, 0x00010066, 0x00000000, 0x00000010,
+    0x00008016, 0x003F0000, 0x00000001, 0x00660000, 0x00000000, 0x00080000,
+    0x80160019, 0x00000000, 0x00010066, 0x00000000, 0xFF000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
-/* Scans the actor's 22-byte row table for a kind-4 row carrying id 252, stopping at the 0xFF mode
- * byte; the table is only walked while the actor's scan byte is not held off. */
-u32 pl_scan_rows_id252_ck(_PLW* self)
-{
-    ShellScanRow* row = (ShellScanRow*)self->field_0x318;
+u32 pl_weapon2_steps_row_c1[22] = {
+    0x0000000F, 0x00008016, 0x003E0000, 0x00000001, 0x00660000, 0x00000000,
+    0x00100000, 0x8016003F, 0x00000000, 0x00010066, 0x00000000, 0x00000008,
+    0x00008016, 0x00190000, 0x00000001, 0x00660000, 0x0000FF00, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
-    if (row == 0 || self->field_0x313 > 0) {
-        return 0;
-    }
-    while (row->mode != 0xFF) {
-        if ((row->mode & ~0x80) == 4 && (s32)row->id == 252) {
-            return 1;
-        }
-        row++;
-    }
-    return 0;
-}
+u32 pl_weapon2_steps_back_swing[33] = {
+    0x0400002D, 0x00000019, 0x00030000, 0x00000000, 0x00280038, 0x00000400,
+    0x00351000, 0x00190002, 0x00000000, 0x00000028, 0x00380000, 0x0000000F,
+    0x00008016, 0x003E0000, 0x00000001, 0x00280000, 0x00000000, 0x00100000,
+    0x8016003F, 0x00000000, 0x00010028, 0x00000000, 0x00000008, 0x00008016,
+    0x00190000, 0x00000001, 0x00280000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000
+};
 
-/* Builds the actor's weapon-4/5/6 attack entry from an attack value, the caller's kind picking the flag bits. */
-void pl_weapon456_attack_set(_PLW* self, s16 value, u8 kind)
-{
-    if (kind != 0) {
-        pl_hit_attack_build(self, &self->hit_0x484, pl_weapon456_hit_table, (u16)value, pl_weapon456_hit_ids, 4);
-    } else {
-        pl_hit_attack_build(self, &self->hit_0x484, pl_weapon456_hit_table, (u16)value, pl_weapon456_hit_ids, 7);
-    }
-}
+u32 pl_weapon2_steps_swing_g[33] = {
+    0x0400002D, 0x00000019, 0x00030000, 0x00000000, 0x00280038, 0x00000400,
+    0x00351000, 0x00190002, 0x00000000, 0x00000028, 0x00380000, 0x0000000F,
+    0x00008016, 0x003E0000, 0x00000001, 0x00280000, 0x00000000, 0x00100000,
+    0x8016003F, 0x00000000, 0x00010028, 0x00000000, 0x00000008, 0x00008016,
+    0x00190000, 0x00000001, 0x00280000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000
+};
 
-/* The gunner's melee bash: motion 0x459 with attack 1 and the weapon class's step table; back to the idle slot when
- * the motion ends. */
-void pl_weapon456_act_melee(_PLW* self)
-{
-    switch (self->act_step_0x05) {
-    case 0:
-        self->act_step_0x05++;
-        pl_camera_lock_clear(self);
-        Pl_act_set_motion(self, 0, 1, 0);
-        switch (self->field_0x002) {
-        case 4:
-            Pl_act_set_step_table(self, (u32)pl_weapon456_steps_melee_4, 0);
-            break;
-        case 5:
-            Pl_act_set_step_table(self, (u32)pl_weapon456_steps_melee_5, 0);
-            break;
-        case 6:
-            Pl_act_set_step_table(self, (u32)pl_weapon456_steps_melee_6, 0);
-            break;
-        }
-        Pl_chr_set_attr_default(self, 0x459, 4, 0);
-        pl_weapon456_attack_set(self, 1, 1);
-        break;
-    case 1:
-        if (Pl_motion_end_ck(self) == 1) {
-            Pl_act_set_motion_slot(self, 0, 0, 0);
-        }
-        break;
-    }
-}
+u32 pl_weapon2_steps_charge[22] = {
+    0x0000001E, 0x00008000, 0x00030000, 0x00000024, 0x00000000, 0x00000000,
+    0x00080000, 0x80160019, 0x00000000, 0x00010000, 0x00000000, 0x04000011,
+    0x01008008, 0x00000000, 0x00000002, 0x00000000, 0x0000FF00, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
-/* The gunner's reload: motion 0x450 with the aim pair 0x45A/0x45B, the magazine refilled up to the loaded count
- * and the motion speed set by the reload tier; back to the aim state when it ends. */
-void pl_weapon456_act_reload(_PLW* self)
-{
-    if (self->camera_lock_0x5E5 != 0) {
-        self->camera_lock_0x5E5 = 5;
-    }
-    switch (self->act_step_0x05) {
-    case 0:
-        self->act_step_0x05++;
-        Pl_act_set_motion(self, 0, 0, 0);
-        Pl_chr_set_attr_default(self, 0x450, 0, 0);
-        pl_aim_motion_set(self, 0x45A, 0x45B);
-        self->field_0x269 = self->ammo_capacity_0x26A;
-        if (self->magazine_0x270 < self->ammo_capacity_0x26A) {
-            self->field_0x269 = self->magazine_0x270;
-        }
-        switch (pl_gun_reload_tier_get(self, self->held_item_kind_0x26C)) {
-        case 0:
-            self->field_0x354 = 1.25f;
-            break;
-        default:
-            self->field_0x354 = 1.0f;
-            break;
-        case 2:
-            self->field_0x354 = 0.75f;
-            break;
-        }
-        break;
-    case 1:
-        if (Pl_motion_end_ck(self) == 1) {
-            pl_act_state_enter_aim(self, 0, 0, 0, 0x406, 0x407);
-        }
-        break;
-    }
-}
+u32 pl_weapon2_steps_lunge[33] = {
+    0x0400002C, 0x00000019, 0x00030000, 0x00000000, 0x00260038, 0x00000400,
+    0x00150000, 0x00190002, 0x00000000, 0x00000026, 0x00380000, 0x0000000F,
+    0x00008016, 0x003E0000, 0x00000001, 0x002A0000, 0x00000000, 0x00100000,
+    0x8016003F, 0x00000000, 0x0001002A, 0x00000000, 0x00000008, 0x00008016,
+    0x00190000, 0x00000001, 0x002A0000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000
+};
 
-/* The gunner's load-and-reload: a load motion picked by the weapon class and form, then the reload of
- * `pl_weapon456_act_reload` at the stored tier; back to the idle slot when it ends. */
-void pl_weapon456_act_load_reload(_PLW* self, s32 kind)
-{
-    if (self->camera_lock_0x5E5 != 0) {
-        self->camera_lock_0x5E5 = 5;
-    }
-    switch (self->act_step_0x05) {
-    case 0:
-        self->act_step_0x05++;
-        Pl_act_set_motion(self, 0, 0, 0);
-        self->field_0x18 = 1;
-        pl_act_clear_flag5bb(self);
-        if (kind == 0) {
-            if (pl_weapon_alt_form_ck(self) == 0) {
-                Pl_chr_set_attr_default(self, 0x46A, 4, 0);
-            } else {
-                Pl_chr_set_attr_default(self, 0x46B, 4, 0);
-            }
-        } else if (self->field_0x002 == 6) {
-            if (pl_weapon_alt_form_ck(self) == 0) {
-                Pl_chr_set_attr_default(self, 0x46A, 4, 0);
-            } else {
-                Pl_chr_set_attr_default(self, 0x46C, 4, 0);
-            }
-        } else if (pl_weapon_alt_form_ck(self) == 0) {
-            Pl_chr_set_attr_default(self, 0x46A, 4, 0);
-        } else {
-            Pl_chr_set_attr_default(self, 0x46B, 4, 0);
-        }
-        self->field_0x006 = 1;
-        self->field_0x269 = self->ammo_capacity_0x26A;
-        if (self->magazine_0x270 < self->ammo_capacity_0x26A) {
-            self->field_0x269 = self->magazine_0x270;
-        }
-        self->field_0x006 = pl_gun_reload_tier_get(self, self->held_item_kind_0x26C);
-        break;
-    case 1:
-        if (Pl_motion_end_ck(self) == 1) {
-            self->act_step_0x05++;
-            Pl_chr_set_attr_default(self, 0x450, 0, 30);
-            pl_aim_motion_set(self, 0x45A, 0x45B);
-            switch (self->field_0x006) {
-            case 0:
-                self->field_0x354 = 1.25f;
-                break;
-            default:
-                self->field_0x354 = 1.0f;
-                break;
-            case 2:
-                self->field_0x354 = 0.75f;
-                break;
-            }
-        }
-        break;
-    case 2:
-        if (Pl_motion_end_ck(self) == 1) {
-            Pl_act_set_motion_slot(self, 0, 0, 0);
-        }
-        break;
-    }
-}
+u32 pl_weapon2_steps_lunge_timed[33] = {
+    0x0400002C, 0x00000019, 0x00030000, 0x00000000, 0x00260038, 0x00000400,
+    0x00150000, 0x00190002, 0x00000000, 0x00000026, 0x00380000, 0x0000000F,
+    0x00008016, 0x003E0000, 0x00000001, 0x002A0000, 0x00000000, 0x00100000,
+    0x8016003F, 0x00000000, 0x0001002A, 0x00000000, 0x00000008, 0x00008016,
+    0x00190000, 0x00000001, 0x002A0000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000
+};
 
-/* The gunner's ready motion (0x458) with the aim pair 0x45C/0x45D; back to the aim state when it ends. */
-void pl_weapon456_act_ready(_PLW* self)
-{
-    switch (self->act_step_0x05) {
-    case 0:
-        self->act_step_0x05++;
-        Pl_act_set_motion(self, 0, 0, 0);
-        Pl_chr_set_attr_default(self, 0x458, 0, 0);
-        pl_aim_motion_set(self, 0x45C, 0x45D);
-        break;
-    case 1:
-        if (Pl_motion_end_ck(self) == 1) {
-            pl_act_state_enter_aim(self, 0, 0, 0, 0x406, 0x407);
-        }
-        break;
-    }
-}
+u32 pl_weapon2_steps_lunge_long[34] = {
+    0x0400002E, 0x10000019, 0x00030000, 0x00000000, 0x0036004A, 0x00000400,
+    0x002E1000, 0x00190002, 0x00000000, 0x00000036, 0x004A0000, 0x0000000F,
+    0x00008016, 0x003E0000, 0x00000001, 0x00360000, 0x00000000, 0x00100000,
+    0x8016003F, 0x00000000, 0x00010036, 0x00000000, 0x00000008, 0x00008016,
+    0x00190000, 0x00000001, 0x00360000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
-/* Plays the shot sound of the actor's current fire motion (shot 0/1/2 by motion, both forms) at the gunner
- * position, in the actor's own area only. */
-void pl_weapon456_shot_se(_PLW* self, s32 alt)
-{
-    u32 shot = 0xFF;
+u32 pl_weapon2_steps_shell_fire[22] = {
+    0x0000000F, 0x00008016, 0x003E0000, 0x00000001, 0x00620000, 0x00000000,
+    0x00100000, 0x8016003F, 0x00000000, 0x00010062, 0x00000000, 0x00000008,
+    0x00008016, 0x00190000, 0x00000001, 0x00620000, 0x0000FF00, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
-    nw4r::math::VEC3 pos;
-    if (pl_now_area_ck(self) != 0) {
-        switch (Get_motion_no(self)) {
-        case 0x451:
-        case 0x482:
-            shot = 0;
-            break;
-        case 0x44D:
-        case 0x47E:
-            shot = 1;
-            break;
-        case 0x454:
-        case 0x485:
-            shot = 2;
-            break;
-        }
-        if (shot != 0xFF) {
-            Pl_get_gunner_pos(self, &pos, 1);
-            pl_gun_shot_se_req(self, &pos, alt, shot);
-        }
-    }
-}
+u32 pl_weapon2_steps_swing_f[22] = {
+    0x0000000F, 0x00008016, 0x003E0000, 0x00000001, 0x005A0000, 0x00000000,
+    0x00100000, 0x8016003F, 0x00000000, 0x0001005A, 0x00000000, 0x00000008,
+    0x00008016, 0x00190000, 0x00000001, 0x005A0000, 0x0000FF00, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
-#pragma push
-#pragma opt_propagation off
-#pragma opt_common_subs off
-/* The gunner's fire act: the `index` fire motion of the form's table (or the charge motion for `mode` 1), the shot
- * at frame 4 with its sound, shell, ammo use and empty-magazine sound; rapid shots (+0x007) chain the next motion,
- * and the alternate form's indices 2/5 recoil the actor along its aim. */
-void pl_weapon456_act_fire(_PLW* self, s32 index, s32 mode, s32 alt, u8 special)
-{
-    PlGunFireMotion* rows;
-    u32 steps;
-    s32 next;
-    f32 frame;
-    f32 scale;
-    GunAmmoEntry* entry;
+u32 pl_weapon2_steps_step_motion[12] = {
+    0x0400000F, 0x40000019, 0x00060000, 0x00000000, 0x00200000, 0x001EFF00,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
-    steps = 0;
-    if (self->camera_lock_0x5E5 != 0) {
-        self->camera_lock_0x5E5 = 5;
-    }
-    rows = (alt == 0) ? pl_weapon456_fire_motions : pl_weapon456_alt_fire_motions;
-    // Keep the table row's byte offset across the paired motion calls.
-    u8* motion_bytes = reinterpret_cast<u8*>(rows);
-    u8 act_step = self->act_step_0x05;
-    switch (act_step) {
-    case 0:
-        self->act_step_0x05++;
-        self->field_0x006 = 0;
-        if (special == 0) {
-            self->field_0x007 = 0;
-        } else {
-            entry = (GunAmmoEntry*)pl_gun_ammo_entry_get(self, self->held_item_kind_0x26C);
-            if (entry == 0) {
-                self->field_0x007 = 0;
-            } else {
-                self->field_0x007 = entry->shots_0x01 - 1;
-                if (Pl_Skill_ck(self, 0xCB) == 1) {
-                    self->field_0x007++;
-                }
-            }
-        }
-        self->field_0x058 = self->field_0x0A8;
-        self->param_0x54 = self->field_0x0AC;
-        if (alt == 0) {
-            Pl_act_set_motion(self, 0, 1, 0);
-        } else {
-            Pl_act_set_motion(self, 3, 1, 0);
-        }
-        if (mode == 1) {
-            if (alt == 0) {
-                Pl_chr_set_attr_default(self, 0x46E, 2, 0);
-            } else {
-                Pl_chr_set_attr_default(self, 0x4A0, 2, 0);
-            }
-        } else {
-            s32 row_offset = static_cast<s32>(sizeof(*rows)) * index;
-            Pl_chr_set_attr_default(self, reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->motion, 0, 0);
-            pl_aim_motion_set(self,
-                              reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->up_motion,
-                              reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->down_motion);
-            self->act_step_0x05 = 2;
-        }
-        if (alt == 0) {
-            switch (self->field_0x002) {
-            case 5:
-                steps = pl_weapon456_fire_steps_5[index];
-                break;
-            case 6:
-                steps = pl_weapon456_fire_steps_6[index];
-                break;
-            }
-        } else if (self->field_0x002 != 4) {
-            steps = pl_weapon456_alt_fire_steps[index];
-        }
-        if (steps != 0 && special == 0) {
-            Pl_act_set_step_table(self, steps, 0);
-        }
-        break;
-    case 1:
-        if (Pl_motion_end_ck(self) == 1) {
-            self->act_step_0x05++;
-            s32 row_offset;
-            if (mode == 1) {
-                row_offset = static_cast<s32>(sizeof(*rows)) * index;
-                Pl_chr_set_attr_default(self, reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->motion, 0, 2);
-            } else {
-                row_offset = static_cast<s32>(sizeof(*rows)) * index;
-                Pl_chr_set_attr_default(self, reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->motion, 0, 0);
-            }
-            pl_aim_motion_set(self,
-                              reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->up_motion,
-                              reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->down_motion);
-        }
-        break;
-    case 2:
-    case 3:
-        if (Pl_frame_check(self, 0, 4.0f, 0.0f) == 1 && self->act_step_0x05 == 2) {
-            self->act_step_0x05++;
-            pl_act_hold_notify(self, 0);
-            camera_pl_quake2_req(self, 1);
-            if (special == 0) {
-                pl_weapon456_shot_se(self, alt);
-                shell_set_func_ptr->method_0x44(self, self->held_item_kind_0x26C, 1.0f, shell_set_func_ptr);
-            } else {
-                entry = (GunAmmoEntry*)pl_gun_ammo_entry_get(self, self->held_item_kind_0x26C);
-                if (entry == 0) {
-                    pl_weapon456_shot_se(self, alt);
-                    shell_set_func_ptr->method_0x44(self, self->held_item_kind_0x26C, 1.0f, shell_set_func_ptr);
-                } else {
-                    scale = entry->power_0x02;
-                    scale *= 0.01f;
-                    pl_weapon456_shot_se(self, alt);
-                    shell_set_func_ptr->method_0x44(self, self->held_item_kind_0x26C, scale, shell_set_func_ptr);
-                }
-            }
-            if (self->field_0x006 == 0) {
-                self->field_0x006++;
-                self->field_0x269--;
-                if (Pl_motion_input_ck(1) == 0 && pl_item_slot_item_get(self, self->item_slot_sel) != 0x35) {
-                    pl_item_add(self, pl_item_slot_item_get(self, self->item_slot_sel), -1);
-                }
-                if (self->magazine_0x270 == 0) {
-                    self->field_0x269 = 0;
-                }
-                self->magazine_shown_0x272 = self->magazine_0x270;
-                self->capacity_shown_0x275 = self->ammo_capacity_0x26A;
-                self->field_0x274 = self->field_0x269;
-            }
-            if (self->field_0x007 == 0 && self->field_0x269 == 0 && Pl_master_ck(self) == 1 &&
-                pl_now_area_ck(self) == 1) {
-                pl_gun_empty_se_req(self, &((PlPhysicsMuzzle*)self->physics_0x13C)->muzzle_pos_0xA18);
-            }
-        }
-        if (self->field_0x5E6 == 0 && Pl_frame_check(self, 0, 28.0f, 0.0f) == 1) {
-            eft042_set((MHchar*)self, 2);
-        }
-        if (Pl_motion_end_ck(self) == 1) {
-            if (alt == 0) {
-                pl_act_state_enter_aim(self, 0, 0, 0, 0x406, 0x407);
-            } else {
-                pl_act_state_enter_aim(self, 3, 6, 0, 0x438, 0x439);
-            }
-            break;
-        }
-        if (alt == 1 && (index == 2 || index == 5)) {
-            pl_model_set_state(self, 1);
-            if (Pl_frame_check(self, 3, 8.0f, 110.0f) == 1) {
-                nw4r::math::VEC3 step;
-                nw4r::math::VEC3 pos;
-                _CP_VECTOR aim;
+u32 pl_weapon2_alt_steps_row_a[44] = {
+    0x04000029, 0x00000016, 0x001C0000, 0x00000000, 0x00320050, 0x00000400,
+    0x00181080, 0x00190002, 0x00000000, 0x00000032, 0x00500000, 0x00000064,
+    0x00808016, 0x00400000, 0x00000017, 0x00320000, 0x00000000, 0x00650080,
+    0x80160041, 0x00000000, 0x00010032, 0x00000000, 0x00000019, 0x00808016,
+    0x00440000, 0x00000001, 0x00320000, 0x00000000, 0x001A0080, 0x80160045,
+    0x00000000, 0x00010032, 0x00000000, 0x0000001B, 0x00808016, 0x00190000,
+    0x00000001, 0x00320000, 0x0000FF00, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000
+};
 
-                Pl_get_gunner_pos(self, &pos, 0);
-                Pl_get_gunner_vec(self, &aim);
-                step.x = 0.0f;
-                step.y = 0.0f;
-                step.z = -10.0f * cosf(6.2831855f * (90.0f * ((pl_rig_get_motion_frame(self) - 8.0f) / 102.0f)) /
-                                       360.0f);
-                rotVecX(&step, aim.x);
-                rotVecY(&step, aim.y);
-                self->motion_pos_0x3C += step.x;
-                self->motion_pos_0x40 += step.y;
-                self->motion_pos_0x44 += step.z;
-            }
-        }
-        if (self->field_0x007 != 0) {
-            entry = (GunAmmoEntry*)pl_gun_ammo_entry_get(self, self->held_item_kind_0x26C);
-            if (entry == 0) {
-                frame = 26.0f;
-                next = 2;
-            } else {
-                switch (entry->reload_0x03) {
-                case 1:
-                    frame = 26.0f;
-                    next = 0;
-                    break;
-                case 2:
-                    frame = 26.0f;
-                    next = 1;
-                    break;
-                case 3:
-                    frame = 34.0f;
-                    next = 1;
-                    break;
-                case 4:
-                    frame = 26.0f;
-                    next = 2;
-                    break;
-                }
-            }
-            if (Pl_frame_check(self, 1, frame, 0.0f) == 1) {
-                self->act_step_0x05 = 2;
-                self->field_0x007--;
-                s32 shot_index = (self->field_0x007 != 0) ? 0 : next;
-                if (self->field_0x0B6 & 0x8000) {
-                    self->field_0x0B6 = (self->field_0x0B6 << 1) | 1;
-                } else {
-                    self->field_0x0B6 = self->field_0x0B6 << 1;
-                }
-                s32 row_offset = static_cast<s32>(sizeof(*rows)) * shot_index;
-                Pl_chr_set_attr_default(self, reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->motion, 0, 0);
-                pl_aim_motion_set(self,
-                                  reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->up_motion,
-                                  reinterpret_cast<PlGunFireMotion*>(motion_bytes + row_offset)->down_motion);
-            }
-        }
-        break;
-    }
-}
-#pragma pop
+u32 pl_weapon2_alt_steps_row_b[40] = {
+    0x04000019, 0x00800019, 0x00020000, 0x00000000, 0x003C0058, 0x00000000,
+    0x00640080, 0x80160040, 0x00000000, 0x00170050, 0x00000000, 0x00000065,
+    0x00808016, 0x00410000, 0x00000001, 0x00500000, 0x00000000, 0x00190080,
+    0x80160044, 0x00000000, 0x00010050, 0x00000000, 0x0000001A, 0x00808016,
+    0x00450000, 0x00000001, 0x00500000, 0x00000000, 0x001B0080, 0x80160019,
+    0x00000000, 0x00010050, 0x00000000, 0xFF000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
-/* The alternate-form reload: motion 0x481 with the aim pair 0x48B/0x48C, the magazine refilled and the motion speed
- * set by the reload tier; back to the alternate aim state when it ends. */
-void pl_weapon456_alt_act_reload(_PLW* self)
-{
-    if (self->camera_lock_0x5E5 != 0) {
-        self->camera_lock_0x5E5 = 5;
-    }
-    switch (self->act_step_0x05) {
-    case 0:
-        self->act_step_0x05++;
-        self->field_0x006 = 1;
-        Pl_act_set_motion(self, 3, 0, 0);
-        Pl_chr_set_attr_default(self, 0x481, 0, 0);
-        pl_aim_motion_set(self, 0x48B, 0x48C);
-        self->field_0x269 = self->ammo_capacity_0x26A;
-        if (self->magazine_0x270 < self->ammo_capacity_0x26A) {
-            self->field_0x269 = self->magazine_0x270;
-        }
-        switch (pl_gun_reload_tier_get(self, self->held_item_kind_0x26C)) {
-        case 0:
-            self->field_0x354 = 1.25f;
-            break;
-        default:
-            self->field_0x354 = 1.0f;
-            break;
-        case 2:
-            self->field_0x354 = 0.75f;
-            break;
-        }
-        break;
-    case 1:
-        if (Pl_motion_end_ck(self) == 1) {
-            pl_act_state_enter_aim(self, 3, 0, 0, 0x438, 0x439);
-        }
-        break;
-    }
-}
+u32 pl_weapon2_alt_steps_row_b1[44] = {
+    0x0400002A, 0x00800016, 0x001C0000, 0x00000000, 0x003C0058, 0x00000400,
+    0x001A0080, 0x00190002, 0x00000000, 0x0000003C, 0x00580000, 0x00000064,
+    0x00808016, 0x00400000, 0x00000017, 0x00500000, 0x00000000, 0x00650080,
+    0x80160041, 0x00000000, 0x00010050, 0x00000000, 0x00000019, 0x00808016,
+    0x00440000, 0x00000001, 0x00500000, 0x00000000, 0x001A0080, 0x80160045,
+    0x00000000, 0x00010050, 0x00000000, 0x0000001B, 0x00808016, 0x00190000,
+    0x00000001, 0x00500000, 0x0000FF00, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000
+};
 
-/* The alternate-form ready motion (0x489) with the aim pair 0x48D/0x48E. */
-void pl_weapon456_alt_act_ready(_PLW* self)
-{
-    switch (self->act_step_0x05) {
-    case 0:
-        self->act_step_0x05++;
-        Pl_act_set_motion(self, 3, 0, 0);
-        Pl_chr_set_attr_default(self, 0x489, 0, 0);
-        pl_aim_motion_set(self, 0x48D, 0x48E);
-        break;
-    case 1:
-        if (Pl_motion_end_ck(self) == 1) {
-            pl_act_state_enter_aim(self, 3, 0, 0, 0x438, 0x439);
-        }
-        break;
-    }
-}
+u32 pl_weapon2_alt_steps_lead_swing[44] = {
+    0x0400002A, 0x00800016, 0x001C0000, 0x00000000, 0x003C0058, 0x00000400,
+    0x001A1080, 0x00190002, 0x00000000, 0x0000003C, 0x00580000, 0x00000064,
+    0x00808016, 0x00400000, 0x00000017, 0x00500000, 0x00000000, 0x00650080,
+    0x80160041, 0x00000000, 0x00010050, 0x00000000, 0x00000019, 0x00808016,
+    0x00440000, 0x00000001, 0x00500000, 0x00000000, 0x001A0080, 0x80160045,
+    0x00000000, 0x00010050, 0x00000000, 0x0000001B, 0x00808016, 0x00190000,
+    0x00000001, 0x00500000, 0x0000FF00, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000
+};
 
-/* The alternate-form load-and-reload (`pl_weapon456_act_load_reload` with motions 0x49C-0x49E and 0x481). */
-void pl_weapon456_alt_act_load_reload(_PLW* self, s32 kind)
-{
-    if (self->camera_lock_0x5E5 != 0) {
-        self->camera_lock_0x5E5 = 5;
-    }
-    switch (self->act_step_0x05) {
-    case 0:
-        self->act_step_0x05++;
-        Pl_act_set_motion(self, 3, 0, 0);
-        self->field_0x18 = 1;
-        if (self->field_0x002 == 6) {
-            if (kind == 0) {
-                if (pl_weapon_alt_form_ck(self) == 1) {
-                    Pl_chr_set_attr_default(self, 0x49D, 4, 0);
-                } else {
-                    Pl_chr_set_attr_default(self, 0x49C, 4, 0);
-                }
-            } else if (pl_weapon_alt_form_ck(self) == 1) {
-                Pl_chr_set_attr_default(self, 0x49E, 4, 0);
-            } else {
-                Pl_chr_set_attr_default(self, 0x49C, 4, 0);
-            }
-        } else if (pl_weapon_alt_form_ck(self) == 1) {
-            Pl_chr_set_attr_default(self, 0x49D, 4, 0);
-        } else {
-            Pl_chr_set_attr_default(self, 0x49C, 4, 0);
-        }
-        self->field_0x006 = 1;
-        self->field_0x269 = self->ammo_capacity_0x26A;
-        if (self->magazine_0x270 < self->ammo_capacity_0x26A) {
-            self->field_0x269 = self->magazine_0x270;
-        }
-        self->field_0x006 = pl_gun_reload_tier_get(self, self->held_item_kind_0x26C);
-        break;
-    case 1:
-        if (Pl_motion_end_ck(self) == 1) {
-            self->act_step_0x05++;
-            Pl_chr_set_attr_default(self, 0x481, 0, 30);
-            pl_aim_motion_set(self, 0x48B, 0x48C);
-            switch (self->field_0x006) {
-            case 0:
-                self->field_0x354 = 1.25f;
-                break;
-            default:
-                self->field_0x354 = 1.0f;
-                break;
-            case 2:
-                self->field_0x354 = 0.75f;
-                break;
-            }
-        }
-        break;
-    case 2:
-        if (Pl_motion_end_ck(self) == 1) {
-            Pl_act_set_motion_slot(self, 3, 0, 0);
-        }
-        break;
-    }
-}
+u32 pl_weapon2_alt_steps_row_c[39] = {
+    0x0400002B, 0x00800016, 0x001C0000, 0x00000000, 0x0046005A, 0x00000000,
+    0x00640080, 0x80160040, 0x00000000, 0x00170066, 0x00000000, 0x00000065,
+    0x00808016, 0x00410000, 0x00000001, 0x00660000, 0x00000000, 0x00190080,
+    0x80160044, 0x00000000, 0x00010066, 0x00000000, 0x0000001A, 0x00808016,
+    0x00450000, 0x00000001, 0x00660000, 0x00000000, 0x001B0080, 0x80160019,
+    0x00000000, 0x00010066, 0x00000000, 0xFF000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000
+};
 
-/* The alternate-form melee bash: motion 0x48A with attack 1 and the weapon class's step table. */
-void pl_weapon456_alt_act_melee(_PLW* self)
-{
-    switch (self->act_step_0x05) {
-    case 0:
-        self->act_step_0x05++;
-        pl_camera_lock_clear(self);
-        Pl_act_set_motion(self, 3, 1, 0);
-        Pl_chr_set_attr_default(self, 0x48A, 4, 0);
-        switch (self->field_0x002) {
-        case 4:
-            Pl_act_set_step_table(self, (u32)pl_weapon456_alt_steps_melee_4, 0);
-            break;
-        case 5:
-        case 6:
-            Pl_act_set_step_table(self, (u32)pl_weapon456_alt_steps_melee_56, 0);
-            break;
-        }
-        pl_weapon456_attack_set(self, 1, 1);
-        break;
-    case 1:
-        if (Pl_motion_end_ck(self) == 1) {
-            Pl_act_set_motion_slot(self, 3, 0, 0);
-        }
-        break;
-    }
-}
+u32 pl_weapon2_alt_steps_row_c1[33] = {
+    0x00000064, 0x00808016, 0x00400000, 0x00000017, 0x00660000, 0x00000000,
+    0x00650080, 0x80160041, 0x00000000, 0x00010066, 0x00000000, 0x00000019,
+    0x00808016, 0x00440000, 0x00000001, 0x00660000, 0x00000000, 0x001A0080,
+    0x80160045, 0x00000000, 0x00010066, 0x00000000, 0x0000001B, 0x00808016,
+    0x00190000, 0x00000001, 0x00660000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000
+};
 
-/* The crouch fire: motion 0x3E9 (form 0) or 0x41A (alternate form) with effect 43 on for five frames, held for the
- * ammo's frame count while the stick steers; then the `index` follow-up act of the form's list. */
-void pl_weapon456_act_crouch_fire(_PLW* self, s32 index, s32 alt)
-{
-    s32 ammo;
+u32 pl_weapon2_alt_steps_step_motion[12] = {
+    0x04000032, 0x40800019, 0x00060000, 0x00000000, 0x00200000, 0x001EFF00,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
-    switch (self->act_step_0x05) {
-    case 0:
-        self->act_step_0x05++;
-        self->field_0x36A = 6;
-        if (alt == 0) {
-            Pl_act_set_motion(self, 0, 1, 0);
-            Pl_chr_set_attr_default(self, 0x3E9, 4, 0);
-            pl_aim_motion_set(self, 0x406, 0x407);
-        } else {
-            Pl_act_set_motion(self, 3, 1, 0);
-            Pl_chr_set_attr_default(self, 0x41A, 4, 0);
-            pl_aim_motion_set(self, 0x438, 0x439);
-        }
-        eft043_set(self, 1);
-        switch (self->held_item_kind_0x26C) {
-        default:
-            ammo = 0;
-            break;
-        case 40:
-            ammo = 1;
-            break;
-        case 41:
-            ammo = 2;
-            break;
-        }
-        self->field_0x28 = pl_weapon456_crouch_frames[ammo];
-        self->field_0x006 = 5;
-        self->field_0x058 = self->field_0x0A8;
-        self->param_0x54 = self->field_0x0AC;
-        break;
-    case 1:
-        if (self->field_0x006 != 0) {
-            if (--self->field_0x006 == 0) {
-                eft043_set(self, 0);
-            }
-        }
-        if (Pl_master_ck(self) != 0) {
-            if (--self->field_0x28 <= 0) {
-                if (alt == 0) {
-                    pl_act_enter_raw(self, 4, pl_weapon456_crouch_acts[index], 5);
-                } else {
-                    pl_act_enter_raw(self, 4, pl_weapon456_alt_crouch_acts[index], 0x85);
-                }
-            } else if (alt == 0) {
-                pl_motion_stick_move(self, 0x3E9, 0);
-            } else {
-                pl_motion_stick_move(self, 0x41A, 0);
-            }
-        }
-        break;
-    }
-}
+u32 pl_weapon2_alt_steps_back_swing[44] = {
+    0x04000030, 0x00800019, 0x00030000, 0x00000000, 0x00320046, 0x00000400,
+    0x00361080, 0x00190002, 0x00000000, 0x00000032, 0x00460000, 0x00000064,
+    0x00808016, 0x00400000, 0x00000017, 0x00320000, 0x00000000, 0x00650080,
+    0x80160041, 0x00000000, 0x00010032, 0x00000000, 0x00000019, 0x00808016,
+    0x00440000, 0x00000001, 0x00320000, 0x00000000, 0x001A0080, 0x80160045,
+    0x00000000, 0x00010032, 0x00000000, 0x0000001B, 0x00808016, 0x00190000,
+    0x00000001, 0x00320000, 0x0000FF00, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000
+};
 
-/* The weapon-4/5/6 act dispatcher: the actor's act number picks its handler and its arguments. */
-void pl_weapon456_act_dispatch(_PLW* self)
-{
-    switch (self->act_no) {
-    case 0:
-        pl_weapon456_act_melee(self);
-        break;
-    case 1:
-        pl_weapon456_act_reload(self);
-        break;
-    case 2:
-        pl_weapon456_act_load_reload(self, 0);
-        break;
-    case 3:
-        pl_weapon456_act_load_reload(self, 1);
-        break;
-    case 4:
-        pl_weapon456_act_ready(self);
-        break;
-    case 5:
-        pl_weapon456_act_fire(self, 0, 0, 0, 0);
-        break;
-    case 6:
-        pl_weapon456_act_fire(self, 1, 0, 0, 0);
-        break;
-    case 7:
-        pl_weapon456_act_fire(self, 2, 0, 0, 0);
-        break;
-    case 8:
-        pl_weapon456_act_fire(self, 0, 1, 0, 0);
-        break;
-    case 9:
-        pl_weapon456_act_fire(self, 1, 1, 0, 0);
-        break;
-    case 10:
-        pl_weapon456_act_fire(self, 2, 1, 0, 0);
-        break;
-    case 11:
-        pl_weapon456_act_fire(self, 0, 0, 1, 0);
-        break;
-    case 12:
-        pl_weapon456_act_fire(self, 1, 0, 1, 0);
-        break;
-    case 13:
-        pl_weapon456_act_fire(self, 2, 0, 1, 0);
-        break;
-    case 14:
-        pl_weapon456_alt_act_reload(self);
-        break;
-    case 15:
-        pl_weapon456_alt_act_ready(self);
-        break;
-    case 16:
-        pl_weapon456_alt_act_load_reload(self, 0);
-        break;
-    case 17:
-        pl_weapon456_alt_act_load_reload(self, 1);
-        break;
-    case 18:
-        pl_weapon456_alt_act_melee(self);
-        break;
-    case 19:
-        pl_weapon456_act_crouch_fire(self, 0, 0);
-        break;
-    case 20:
-        pl_weapon456_act_fire(self, 3, 0, 0, 0);
-        break;
-    case 21:
-        pl_weapon456_act_crouch_fire(self, 0, 1);
-        break;
-    case 22:
-        pl_weapon456_act_fire(self, 3, 0, 1, 0);
-        break;
-    case 23:
-        pl_weapon456_act_fire(self, 0, 1, 1, 0);
-        break;
-    case 24:
-        pl_weapon456_act_fire(self, 1, 1, 1, 0);
-        break;
-    case 25:
-        pl_weapon456_act_fire(self, 2, 1, 1, 0);
-        break;
-    case 26:
-        pl_weapon456_act_fire(self, 0, 0, 0, 1);
-        break;
-    case 27:
-        pl_weapon456_act_fire(self, 0, 0, 0, 2);
-        break;
-    case 28:
-        pl_weapon456_act_fire(self, 0, 0, 0, 3);
-        break;
-    case 29:
-        pl_weapon456_act_fire(self, 0, 0, 0, 4);
-        break;
-    case 30:
-        pl_weapon456_act_fire(self, 0, 1, 0, 1);
-        break;
-    case 31:
-        pl_weapon456_act_fire(self, 0, 1, 0, 2);
-        break;
-    case 32:
-        pl_weapon456_act_fire(self, 0, 1, 0, 3);
-        break;
-    case 33:
-        pl_weapon456_act_fire(self, 0, 1, 0, 4);
-        break;
-    case 34:
-        pl_weapon456_act_fire(self, 0, 0, 1, 1);
-        break;
-    case 35:
-        pl_weapon456_act_fire(self, 0, 0, 1, 2);
-        break;
-    case 36:
-        pl_weapon456_act_fire(self, 0, 0, 1, 3);
-        break;
-    case 37:
-        pl_weapon456_act_fire(self, 0, 0, 1, 4);
-        break;
-    case 38:
-        pl_weapon456_act_fire(self, 0, 1, 1, 1);
-        break;
-    case 39:
-        pl_weapon456_act_fire(self, 0, 1, 1, 2);
-        break;
-    case 40:
-        pl_weapon456_act_fire(self, 0, 1, 1, 3);
-        break;
-    case 41:
-        pl_weapon456_act_fire(self, 0, 1, 1, 4);
-        break;
-    case 42:
-        pl_weapon456_act_crouch_fire(self, 1, 0);
-        break;
-    case 43:
-        pl_weapon456_act_fire(self, 4, 0, 0, 0);
-        break;
-    case 44:
-        pl_weapon456_act_crouch_fire(self, 1, 1);
-        break;
-    case 45:
-        pl_weapon456_act_fire(self, 4, 0, 1, 0);
-        break;
-    case 46:
-        pl_weapon456_act_crouch_fire(self, 2, 0);
-        break;
-    case 48:
-        pl_weapon456_act_crouch_fire(self, 2, 1);
-        break;
-    case 47:
-        pl_weapon456_act_fire(self, 5, 0, 0, 0);
-        break;
-    case 49:
-        pl_weapon456_act_fire(self, 5, 0, 1, 0);
-        break;
-    }
-}
+u32 pl_weapon2_alt_steps_row_d[44] = {
+    0x04000030, 0x00800019, 0x00030000, 0x00000000, 0x00320046, 0x00000400,
+    0x00361080, 0x00190002, 0x00000000, 0x00000032, 0x00460000, 0x00000064,
+    0x00808016, 0x00400000, 0x00000017, 0x00320000, 0x00000000, 0x00650080,
+    0x80160041, 0x00000000, 0x00010032, 0x00000000, 0x00000019, 0x00808016,
+    0x00440000, 0x00000001, 0x00320000, 0x00000000, 0x001A0080, 0x80160045,
+    0x00000000, 0x00010032, 0x00000000, 0x0000001B, 0x00808016, 0x00190000,
+    0x00000001, 0x00320000, 0x0000FF00, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000
+};
 
-#pragma optimization_level reset
+u32 pl_weapon2_alt_steps_charge[18] = {
+    0x0000001B, 0x00808016, 0x00190000, 0x00000001, 0x00000000, 0x00000400,
+    0x001E0180, 0x80080000, 0x00000000, 0x00020000, 0x00000000, 0xFF000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
-/* Builds the actor's own attack entry from a signed attack value and the row's flag pair, the kind
- * selecting which pair (`pl_weapon2_attack_set`'s shape with the row's own flag set). */
-void pl_act_attack_set(_PLW* self, s16 value, u8 kind)
-{
-    u16 index;
-    u16 flags;
+u32 pl_weapon2_alt_steps_lunge[44] = {
+    0x0400002F, 0x00800019, 0x00030000, 0x00000000, 0x00260038, 0x00000400,
+    0x00250080, 0x00190002, 0x00000000, 0x00000026, 0x00380000, 0x00000064,
+    0x00808016, 0x00400000, 0x00000017, 0x002A0000, 0x00000000, 0x00650080,
+    0x80160041, 0x00000000, 0x0001002A, 0x00000000, 0x00000019, 0x00808016,
+    0x00440000, 0x00000001, 0x002A0000, 0x00000000, 0x001A0080, 0x80160045,
+    0x00000000, 0x0001002A, 0x00000000, 0x0000001B, 0x00808016, 0x00190000,
+    0x00000001, 0x002A0000, 0x0000FF00, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000
+};
 
-    if (value < 0) {
-        index = (u16)-value;
-        flags = 16;
-    } else {
-        index = (u16)value;
-        flags = 0;
-    }
-    switch (kind) {
-    case 0:
-        pl_hit_attack_build(self, &self->hit_0x484, pl_class7_hit_table, index, pl_class7_hit_ids, (u16)(flags | 7));
-        break;
-    case 1:
-        pl_hit_attack_build(self, &self->hit_0x484, pl_class7_hit_table, index, pl_class7_hit_ids, (u16)(flags | 4));
-        break;
-    case 2:
-        pl_hit_attack_build(self, &self->hit_0x484, pl_class7_hit_table, index, pl_class7_hit_ids, (u16)(flags | 263));
-        break;
-    }
-}
+u32 pl_weapon2_alt_steps_lunge_timed[44] = {
+    0x0400002F, 0x00800019, 0x00030000, 0x00000000, 0x00260038, 0x00000400,
+    0x00250080, 0x00190002, 0x00000000, 0x00000026, 0x00380000, 0x00000064,
+    0x00808016, 0x00400000, 0x00000017, 0x002A0000, 0x00000000, 0x00650080,
+    0x80160041, 0x00000000, 0x0001002A, 0x00000000, 0x00000019, 0x00808016,
+    0x00440000, 0x00000001, 0x002A0000, 0x00000000, 0x001A0080, 0x80160045,
+    0x00000000, 0x0001002A, 0x00000000, 0x0000001B, 0x00808016, 0x00190000,
+    0x00000001, 0x002A0000, 0x0000FF00, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000
+};
 
+u32 pl_weapon2_alt_steps_lunge_b[44] = {
+    0x04000031, 0x10800019, 0x00030000, 0x00000000, 0x003C0050, 0x00000400,
+    0x00311080, 0x00190002, 0x00000000, 0x0000003C, 0x00500000, 0x00000064,
+    0x00808016, 0x00400000, 0x00000017, 0x00400000, 0x00000000, 0x00650080,
+    0x80160041, 0x00000000, 0x00010040, 0x00000000, 0x00000019, 0x00808016,
+    0x00440000, 0x00000001, 0x00400000, 0x00000000, 0x001A0080, 0x80160045,
+    0x00000000, 0x00010040, 0x00000000, 0x0000001B, 0x00808016, 0x00190000,
+    0x00000001, 0x00400000, 0x0000FF00, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000
+};
 
-/* Applies one motion row: its plain motion, or (`mode` 1, or a row without one) its step motion with `step_table`
- * and its attack entry; `mode` 0 on the step half also advances the act step byte. */
-void pl_act_motion_row_apply(_PLW* self, u8 mode, const PlMotionRow* row, u32 step_table)
-{
-    u32 motion;
-    s32 a;
-    s32 b;
-    s32 attack;
+u32 pl_weapon2_alt_steps_shell_fire[33] = {
+    0x00000064, 0x00808016, 0x00400000, 0x00000017, 0x00620000, 0x00000000,
+    0x00650080, 0x80160041, 0x00000000, 0x00010062, 0x00000000, 0x00000019,
+    0x00808016, 0x00440000, 0x00000001, 0x00620000, 0x00000000, 0x001A0080,
+    0x80160045, 0x00000000, 0x00010062, 0x00000000, 0x0000001B, 0x00808016,
+    0x00190000, 0x00000001, 0x00620000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000
+};
 
-    if (mode == 1 || row->motion == 0xFFFF) {
-        motion = row->step_motion;
-        a = row->step_motion_a;
-        b = row->step_motion_b;
-        attack = row->attack;
-        Pl_act_set_step_table(self, step_table, 0);
-        if (mode == 0) {
-            self->act_step_0x05++;
-        }
-    } else {
-        motion = row->motion;
-        a = row->motion_a;
-        b = row->motion_b;
-        attack = 0;
-    }
-    Pl_chr_set_attr_default(self, motion, a, b);
-    if (attack != 0) {
-        pl_act_attack_set(self, attack, 0);
-    }
-}
+u32 pl_weapon2_alt_steps_row_e[33] = {
+    0x00000064, 0x00808016, 0x00400000, 0x00000017, 0x00320000, 0x00000000,
+    0x00650080, 0x80160041, 0x00000000, 0x00010032, 0x00000000, 0x00000019,
+    0x00808016, 0x00440000, 0x00000001, 0x00320000, 0x00000000, 0x001A0080,
+    0x80160045, 0x00000000, 0x00010032, 0x00000000, 0x0000001B, 0x00808016,
+    0x00190000, 0x00000001, 0x00320000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000
+};
+
+u32 pl_flinch_steps_kind2[11] = {
+    0x04000007, 0x00000016, 0x001C0000, 0x00000000, 0x00280000, 0x0000FF00,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
+
+u32 pl_evade_steps_kind2[11] = {
+    0x0400001D, 0x00800016, 0x001C0000, 0x00000000, 0x00440000, 0x0000FF00,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
+
+u32 pl_steps_kind2[99] = {
+    0x890000F8, 0x00008000, 0x00000000, 0x0000002F, 0x00000000, 0x00000600,
+    0x001B0000, 0x80000000, 0x00000000, 0x00120000, 0x00000000, 0x0600002B,
+    0x00008000, 0x00000000, 0x0000002A, 0x00000000, 0x00000600, 0x003F0000,
+    0x80000000, 0x00000000, 0x002B0000, 0x00000000, 0x00000014, 0x00108000,
+    0x00000000, 0x00000027, 0x00000000, 0x00000000, 0x001E0000, 0x80000003,
+    0x00000000, 0x00240000, 0x00000000, 0x000000A6, 0x00008016, 0x00340000,
+    0x00000031, 0x00000000, 0x00000000, 0x00B10000, 0x80160034, 0x00000000,
+    0x00320000, 0x00000000, 0x00000004, 0x00000017, 0x000E0000, 0x00000000,
+    0x00000000, 0x00000000, 0x00030000, 0x0016000D, 0x00000000, 0x00000000,
+    0x00000000, 0x84000002, 0x00008016, 0x001C0000, 0x00000000, 0x00000000,
+    0x00000400, 0x00010000, 0x00190000, 0x00000000, 0x00000000, 0x00000000,
+    0x04000000, 0x00000019, 0x00010000, 0x00000000, 0x00000000, 0x00000000,
+    0x00080000, 0x80160004, 0x00000000, 0x00010000, 0x00000000, 0x8B0000FA,
+    0x00008000, 0x00000000, 0x0000002E, 0x00000000, 0x00000100, 0x000A0000,
+    0xC0090000, 0x00000000, 0x40240000, 0x00000000, 0x01000000, 0x0000C009,
+    0x00000000, 0x00004002, 0x00000000, 0x0000FF00, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000
+};
+
+u32 pl_steps_kind2_slot3[77] = {
+    0x890000F7, 0x00008000, 0x00000000, 0x0000002F, 0x00000000, 0x00000600,
+    0x00230000, 0x80000000, 0x00000000, 0x00120000, 0x00000000, 0x0000009E,
+    0x00108000, 0x00000000, 0x00000027, 0x00000000, 0x00000000, 0x00530000,
+    0x0017000E, 0x00000000, 0x00000000, 0x00000000, 0x0000002E, 0x00000016,
+    0x000D0000, 0x00000000, 0x00000000, 0x00008400, 0x00040000, 0x8016001C,
+    0x00000000, 0x00000000, 0x00000000, 0x04000017, 0x00800019, 0x00000000,
+    0x00000000, 0x00000000, 0x00000400, 0x00160080, 0x00190001, 0x00000000,
+    0x00000000, 0x00000000, 0x00000017, 0x0000801C, 0x00200000, 0x00000016,
+    0x00000000, 0x00000000, 0x00180000, 0x001C0021, 0x00000000, 0x00000000,
+    0x00000000, 0x0000001B, 0x00808016, 0x00190000, 0x00000001, 0x00000000,
+    0x00008B00, 0x00F90000, 0x80000000, 0x00000000, 0x002E0000, 0x00000000,
+    0x01000006, 0x0080C009, 0x00000000, 0x0000401C, 0x00000000, 0x0000FF00,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+};
 
 } /* extern "C" */

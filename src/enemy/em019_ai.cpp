@@ -23,7 +23,8 @@
  * RESIDUALS. Partial rows:
  *  - `em019_spawn_point_pick`: retail narrows `first` before the loop (`clrlwi r30,r30,24`) and colours i/first r28/r30, ours r30/r28
  *    (every declaration order measured; a `first = (u8)first` self-assignment reproduces the narrowing at 99.43 but is no
- *    spelling a developer writes, a `u8` copy local and a `u32` copy measure 0 and -12 B);
+ *    spelling a developer writes, a `u8` copy local and a `u32` copy measure 0 and -12 B; `first++, i++` in the `for` and `first++` in the call
+ *    argument measure lower);
  *   Data: `.ctors` is not
  *   emitted (`__sinit_\em019_ai_cpp` is a plain function: `VEC3(x, y, z)`/`VEC3::operator=` are C-linkage helpers, not a
  *   constructor pair); the map splits `em019_se_shift` at 0x806C2400 and `em019_se_ofs_mot28` at 0x805EE810 (one

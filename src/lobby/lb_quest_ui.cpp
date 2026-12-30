@@ -35,7 +35,8 @@
  * RESIDUALS. Every row is written.
  *  - `lb_kitchen_open`: retail steps the first row of each pair as `work + byte offset` (r25 += 0xC) beside the index
  *    (r26 += 2); ours steps a row pointer (same size; the registers number differently).  `base` is an `s8` set
- *    before the seed load (playbook 447).
+ *    before the seed load (playbook 447; an `s32 base` drops the `extsb` and the `work + offset` add together, 620 B;
+ *    `u16`/`u32` bases, `s16`/`u8`/`u32` rows, an `s16 next`, a `u8 group` and -O3 measure lower).
  *    `row` is an `s32` and the second row's index a separate `s32 next = row + 1` (a `u16` row or an inline `row + 1`
  *    folds the second row onto the first row's pointer or masks the index);
  *  - `lb_kitchen_courses_roll`: register order in the loop (retail gives the loop index r31);

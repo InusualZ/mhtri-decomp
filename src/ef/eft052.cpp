@@ -38,9 +38,13 @@
  *   (regsim's plan: `table` r26 and the counters r27, as retail).
  * RESIDUALS. Every row is written.
  *  - `hud_msg_update`: retail steps its first queue walk by 8 bytes (`queue += 2`, kept as written).
- *   flipcheck: `.bss`/`.data`/`.sbss`/`.sdata`/`.sdata2` claimed, not emitted.
- * SHAPES. The pooled `0.0f` is loaded through its label `lbl_8079B640` (a literal emits a 4-byte `.sdata2` of ours).
- *   `get_lsp_data`'s record is read through `EftLspRect` (`hud/layout_types.h` cannot meet `menu/menu_item_page.h`).
+ * DATA (Matching: the unit links byte-identical).  `.data` (the path tables, the shop goods tables the lobby reads
+ *   through `ef/lb_eqshop_set_parts.h`, the hold strip's sprites), `.bss` (`eft052_item_box`, `cockpit_hold_block`)
+ *   and `.sbss` (`hud_msg_work`) are defined at the foot of the file, after every use, in address order.  GUESS: the
+ *   table names `eft052_area2_paths`, `eft052_area3_paths`, `eft052_path_counts`, `lb_eqshop_armor_goods_N` and
+ *   `lb_eqshop_weapon_goods_N`.  The part report (`eft052_part_damage_ck` .. `eft052_part_gauge_add`) is defined
+ *   first, at its retail address.  `eft052_place`'s scale is the literal 1.0f (the head of `.sdata2`).
+ * SHAPES. `get_lsp_data`'s record is read through `EftLspRect` (`hud/layout_types.h` cannot meet `menu/menu_item_page.h`).
  *   `x / 2.0f` keeps retail's `fmuls x, 0.5` operand order where `x * 0.5f` swaps it.
  * SHAPES. `eft052_page_counts_get` sums as `d + (b + c)` (retail's add order) and holds `userdata_box_capacity`'s `u16`
  *            result in a `u32` local before the call that takes it as `u16` (the nested call otherwise copies it through r0 before the narrowing).
@@ -97,6 +101,7 @@
 #include "MSL_C/strcat.h"                /* strcat */
 #include "lobby/spr_data_copy.h"         /* spr_data_copy */
 #include "ef/cockpit_hold_entry.h"     /* CockpitHoldEntry, CockpitHoldBlock */
+#include "ef/lb_eqshop_set_parts.h"    /* the shop goods tables, defined here (rule 2) */
 
 /* The by-value spellings of the out-pointer vector helpers (the result pointer is the hidden first argument either
  * way): retail builds each result in a compiler temporary, in call order. */
@@ -140,17 +145,81 @@ extern "C" void eft052_place(_EFT* self);
 extern "C" void eft052_state_step(_EFT* self);
 extern "C" void eft052_pool_release(_EFT* self);
 
-/* The pooled literal `eft052_place` passes to `setVector3` as 0.0f, in the unit's own `.sdata2` claim
- * (0x8079B640-0x8079B668); declared, never defined (playbook 29). */
-extern f32 lbl_8079B640;
-
-/* The per-area tables the placement pass chooses between, in the unit's claimed `.data` run; declared, not
- * defined (our object emits no `.data`). */
-extern Vec lbl_805ED0C0[];
-extern Vec lbl_805ED120[];
-extern u8 lbl_805ED168[];
+/* The per-area tables the placement pass chooses between (`.data`, defined at the foot of the file). */
+extern Vec eft052_area2_paths[8];
+extern Vec eft052_area3_paths[6];
+extern u8 eft052_path_counts[16];
 
 #pragma peephole off
+
+/* 0x80358624 (0x198): Reports one damage flag per queried part index. */
+extern "C" u8 eft052_part_damage_ck(_ENEMY_WORK* self, u32 part)
+{
+    VEC3 v;
+    f32 near_dist;
+    f32 far_dist;
+
+
+    switch ((u8)part) {
+    case 0:
+        return self->field_0x1E4;
+    case 1:
+        if (self->field_0x1E4 == 1 && self->part_values_0x32C.part_value_0x32E <= 0)
+            return 1;
+        break;
+    case 2:
+        if (self->field_0x1E4 == 2 && self->part_values_0x32C.part_value_0x32C <= 0)
+            return 1;
+        break;
+    case 3:
+        if (self->field_0x1E4 == 0 && em_parts_damage_level_get(self, 0) < 4 &&
+            self->part_values_0x32C.part_value_0x330 <= 0)
+            return 1;
+        break;
+    case 4:
+        if (self->part_values_0x32C.part_value_0x332 <= 0)
+            return 1;
+        break;
+    case 5:
+        em_data_point_get(self, (u16)((self->area_no & 0xF) * 256), &v);
+        near_dist = calcDistanceSqXZ(&self->pos, &v);
+        em_data_point_get(self, (u16)(((self->area_no & 0xF) * 256) | 1), &v);
+        far_dist = calcDistanceSqXZ(&self->pos, &v);
+        if (near_dist > far_dist)
+            return 1;
+        break;
+    case 6:
+        if (self->field_0x32A != 0)
+            return 1;
+        break;
+    default:
+        break;
+    }
+    return 0;
+}
+
+/* 0x803587BC (0x34): Tells whether the part's damage level is even. */
+extern "C" s32 eft052_part_level_even_ck(_ENEMY_WORK* self, u32 part)
+{
+    u8 level = em_parts_damage_level_get(self, (u8)part);
+
+    return !(level & 1);
+}
+
+/* 0x803587F0 (0x44): Adds a delta to the part gauge while the monster is in state 2, clamped to 0..500. */
+extern "C" void eft052_part_gauge_add(_ENEMY_WORK* self, s16 delta)
+{
+    if (self->field_0x1E4 != 2)
+        return;
+
+    self->part_values_0x32C.part_value_0x32C += delta;
+    if (self->part_values_0x32C.part_value_0x32C > 500) {
+        self->part_values_0x32C.part_value_0x32C = 500;
+        return;
+    }
+    if (self->part_values_0x32C.part_value_0x32C < 0)
+        self->part_values_0x32C.part_value_0x32C = 0;
+}
 
 /* 0x80358834 (0xD4): Pools the family's record, installs its two hooks and seeds both part slots. */
 extern "C" void eft052_set()
@@ -216,13 +285,13 @@ extern "C" void eft052_place(_EFT* self)
     work->field_0x44 = 0;
     switch (get_now_mapno()) {
     case 3:
-        table = lbl_805ED168;
+        table = eft052_path_counts;
         switch (self->area_0x44) {
         case 2:
-            work->paths_0x40 = lbl_805ED0C0;
+            work->paths_0x40 = eft052_area2_paths;
             break;
         case 3:
-            work->paths_0x40 = lbl_805ED120;
+            work->paths_0x40 = eft052_area3_paths;
             break;
         }
         break;
@@ -243,7 +312,7 @@ extern "C" void eft052_place(_EFT* self)
     self->field_0x10 = 0;
     work->path_count_0x48 = table[self->area_0x44];
     for (j = 0; j < work->count_0x00; j++) {
-        setVector3(&work->slots_0x04[j].model_0x00->scale_0x1C, lbl_8079B640, lbl_8079B640, lbl_8079B640);
+        setVector3(&work->slots_0x04[j].model_0x00->scale_0x1C, 1.0f, 1.0f, 1.0f);
         work->slots_0x04[j].model_0x00->field_0x28 = 0;
         work->slots_0x04[j].model_0x00->field_0x2C = 0;
         work->slots_0x04[j].model_0x00->field_0x28 = 0;
@@ -342,75 +411,6 @@ extern "C" void eft052_path_flight_step(_EFT* self)
     }
 }
 
-/* 0x80358624 (0x198): Reports one damage flag per queried part index. */
-extern "C" u8 eft052_part_damage_ck(_ENEMY_WORK* self, u32 part)
-{
-    VEC3 v;
-    f32 near_dist;
-    f32 far_dist;
-
-
-    switch ((u8)part) {
-    case 0:
-        return self->field_0x1E4;
-    case 1:
-        if (self->field_0x1E4 == 1 && self->part_values_0x32C.part_value_0x32E <= 0)
-            return 1;
-        break;
-    case 2:
-        if (self->field_0x1E4 == 2 && self->part_values_0x32C.part_value_0x32C <= 0)
-            return 1;
-        break;
-    case 3:
-        if (self->field_0x1E4 == 0 && em_parts_damage_level_get(self, 0) < 4 &&
-            self->part_values_0x32C.part_value_0x330 <= 0)
-            return 1;
-        break;
-    case 4:
-        if (self->part_values_0x32C.part_value_0x332 <= 0)
-            return 1;
-        break;
-    case 5:
-        em_data_point_get(self, (u16)((self->area_no & 0xF) * 256), &v);
-        near_dist = calcDistanceSqXZ(&self->pos, &v);
-        em_data_point_get(self, (u16)(((self->area_no & 0xF) * 256) | 1), &v);
-        far_dist = calcDistanceSqXZ(&self->pos, &v);
-        if (near_dist > far_dist)
-            return 1;
-        break;
-    case 6:
-        if (self->field_0x32A != 0)
-            return 1;
-        break;
-    default:
-        break;
-    }
-    return 0;
-}
-
-/* 0x803587BC (0x34): Tells whether the part's damage level is even. */
-extern "C" s32 eft052_part_level_even_ck(_ENEMY_WORK* self, u32 part)
-{
-    u8 level = em_parts_damage_level_get(self, (u8)part);
-
-    return !(level & 1);
-}
-
-/* 0x803587F0 (0x44): Adds a delta to the part gauge while the monster is in state 2, clamped to 0..500. */
-extern "C" void eft052_part_gauge_add(_ENEMY_WORK* self, s16 delta)
-{
-    if (self->field_0x1E4 != 2)
-        return;
-
-    self->part_values_0x32C.part_value_0x32C += delta;
-    if (self->part_values_0x32C.part_value_0x32C > 500) {
-        self->part_values_0x32C.part_value_0x32C = 500;
-        return;
-    }
-    if (self->part_values_0x32C.part_value_0x32C < 0)
-        self->part_values_0x32C.part_value_0x32C = 0;
-}
-
 /* 0x80358FB8 (0x10): Advances the record's state. */
 extern "C" void eft052_state_step(_EFT* self)
 {
@@ -441,7 +441,7 @@ extern "C" s32 eft052_item_half_get(u16 id)
     return value;
 }
 
-/* The cockpit hold block (`.bss` 0x806BF368), in this unit's own `.bss` claim; declared, never defined. */
+/* The cockpit hold block (`.bss` 0x806BF368, defined at the foot of the file). */
 extern CockpitHoldBlock cockpit_hold_block;
 
 /* This unit's own out-of-order definitions. */
@@ -514,11 +514,11 @@ struct EftLspRect {
     /* +0x0C */ u8 unused_0x0C[0x18];
 };
 
-/* The HUD message work pointer, in the unit's `.sbss` claim; declared, not defined. */
+/* The HUD message work pointer (`.sbss`, defined at the foot of the file). */
 extern HudMsgWork* hud_msg_work;
 
-/* The hold strip's frame sprites, its row layouts and its page-arrow sprites, in the unit's `.data` claim; declared,
- * not defined. */
+/* The hold strip's frame sprites, its row layouts and its page-arrow sprites (`.data`, defined at the foot of the
+ * file). */
 extern u16 eft052_hold_frame_sprites[16];
 extern u16 eft052_hold_row_sprites[8];
 extern u16 eft052_hold_arrow_sprites[8];
@@ -1652,3 +1652,80 @@ extern "C" void eft_area_se_req(_EFT* self)
         break;
     }
 }
+
+/* ---- The unit's data, defined after every use (retail addresses each table by name), in address order ---- */
+
+/* `.data` 0x805ED0C0: the flight path points of map 3's areas 2 and 3, and the path count per area. */
+Vec eft052_area2_paths[8] = {
+    {-2770.0f, 430.0f, -2840.0f}, {-1580.0f, 1100.0f, 4030.0f}, {-60.0f, 450.0f, -2030.0f},
+    {-1960.0f, 280.0f, 3830.0f},  {2070.0f, 600.0f, -1160.0f},  {2830.0f, 40.0f, 2760.0f},
+    {-7050.0f, 530.0f, -1000.0f}, {-1210.0f, 390.0f, -2050.0f},
+};
+Vec eft052_area3_paths[6] = {
+    {-8000.0f, 2200.0f, 1000.0f}, {-1600.0f, 2400.0f, 6000.0f}, {-5500.0f, 1200.0f, 3200.0f},
+    {-7700.0f, 1200.0f, 1200.0f}, {-1400.0f, 1050.0f, 3050.0f}, {-4800.0f, 400.0f, 2500.0f},
+};
+u8 eft052_path_counts[16] = {0, 0, 4, 3};
+
+/* `.data` 0x805ED178: the equipment shop's armour goods (rows of an id and two payload ids, ended by 0/0xFF/0xFF). */
+u16 lb_eqshop_armor_goods_0[16] = {
+    0x0001, 0x0000, 0x001C, 0x002A, 0x0000, 0x001C, 0x000C, 0x0010, 0x001F, 0x002D, 0x0014, 0x0021, 0x0000, 0x00FF, 0x00FF,
+};
+u16 lb_eqshop_armor_goods_1[16] = {
+    0x0001, 0x0000, 0x001C, 0x001E, 0x0000, 0x001C, 0x000C, 0x0010, 0x001F, 0x0020, 0x0014, 0x0021, 0x0000, 0x00FF, 0x00FF,
+};
+u16 lb_eqshop_armor_goods_2[16] = {
+    0x0001, 0x0000, 0x001C, 0x0026, 0x0000, 0x001C, 0x0029, 0x0010, 0x001F, 0x0005, 0x0014, 0x0021, 0x0000, 0x00FF, 0x00FF,
+};
+u16 lb_eqshop_armor_goods_3[16] = {
+    0x0001, 0x0000, 0x001C, 0x0028, 0x0000, 0x001C, 0x0004, 0x0010, 0x001F, 0x002B, 0x0014, 0x0021, 0x0000, 0x00FF, 0x00FF,
+};
+u16 lb_eqshop_armor_goods_4[12] = {
+    0x0001, 0x0000, 0x001C, 0x0002, 0x0000, 0x001C, 0x0003, 0x0000, 0x001C, 0x0000, 0x00FF, 0x00FF,
+};
+u16 lb_eqshop_set_parts[12] = {
+    0x0001, 0x0001, 0x0001, 0x0002, 0x0002, 0x0002, 0x0003, 0x0003, 0x0003,
+};
+/* The weapon goods, one table per shop category. */
+u16 lb_eqshop_weapon_goods_0[22] = {
+    0x0001, 0x0000, 0x001C, 0x0003, 0x0000, 0x001C, 0x0004, 0x0006, 0x001F, 0x0005, 0x0006, 0x001F,
+    0x0008, 0x0014, 0x0021, 0x0009, 0x0014, 0x0021, 0x0000, 0x00FF, 0x00FF,
+};
+u16 lb_eqshop_weapon_goods_1[22] = {
+    0x0001, 0x0000, 0x001C, 0x0002, 0x0000, 0x001C, 0x0004, 0x0006, 0x001F, 0x0005, 0x0006, 0x001F,
+    0x0008, 0x0014, 0x0021, 0x0009, 0x0014, 0x0021, 0x0000, 0x00FF, 0x00FF,
+};
+u16 lb_eqshop_weapon_goods_2[22] = {
+    0x0001, 0x0000, 0x001C, 0x0002, 0x0000, 0x001C, 0x0003, 0x0006, 0x001F, 0x0004, 0x0006, 0x001F,
+    0x0007, 0x0014, 0x0021, 0x0008, 0x0014, 0x0021, 0x0000, 0x00FF, 0x00FF,
+};
+u16 lb_eqshop_weapon_goods_3[22] = {
+    0x0001, 0x0000, 0x001C, 0x0003, 0x0000, 0x001C, 0x0005, 0x0006, 0x001F, 0x0006, 0x0006, 0x001F,
+    0x0009, 0x0014, 0x0021, 0x000A, 0x0014, 0x0021, 0x0000, 0x00FF, 0x00FF,
+};
+u16 lb_eqshop_weapon_goods_4[22] = {
+    0x0001, 0x0000, 0x001C, 0x0003, 0x0000, 0x001C, 0x0005, 0x0006, 0x001F, 0x0006, 0x0006, 0x001F,
+    0x0009, 0x0014, 0x0021, 0x000A, 0x0014, 0x0021, 0x0000, 0x00FF, 0x00FF,
+};
+u16* lb_eqshop_weapon_tables[5] = {
+    lb_eqshop_weapon_goods_0, lb_eqshop_weapon_goods_1, lb_eqshop_weapon_goods_2, lb_eqshop_weapon_goods_3,
+    lb_eqshop_weapon_goods_4,
+};
+u16* lb_eqshop_armor_tables[6] = {
+    lb_eqshop_armor_goods_0, lb_eqshop_armor_goods_1, lb_eqshop_armor_goods_2, lb_eqshop_armor_goods_3,
+    lb_eqshop_armor_goods_4, NULL,
+};
+
+/* `.data` 0x805ED330: the hold strip's sprites. */
+u16 eft052_hold_frame_sprites[16] = {
+    0x13DC, 0x13D5, 0x13D6, 0x13D7, 0x13D8, 0x13D9, 0x13DA, 0x13DB, 0x13DD, 0x13DE, 0x13DF, 0x13E9, 0x13EA, 0x13EB, 0xFFFF,
+};
+u16 eft052_hold_row_sprites[8] = {0x13EE, 0x13EF, 0x13F0, 0x13F1, 0x13F2, 0x13F3, 0x13F4, 0x13F5};
+u16 eft052_hold_arrow_sprites[8] = {0x13E0, 0x13E1, 0x13E2, 0x13EC, 0x13ED};
+
+/* `.bss` 0x806BF310: the item hand-over box and the cockpit hold block. */
+Eft052ItemBox eft052_item_box;
+CockpitHoldBlock cockpit_hold_block;
+
+/* `.sbss` 0x80794BE0. */
+HudMsgWork* hud_msg_work;

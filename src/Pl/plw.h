@@ -509,7 +509,7 @@ struct _PLW {
                                                        * (`fn_80275C34`); `pl_weapon0_act_charge` clears
                                                        * the same halfword on entry */
                 /* +0x310 */ s16 charge_gauge_0x310;  /* the accumulating charge gauge
-                                                       * `Pl/fn_802840DC.cpp` advances a frame at a
+                                                       * `Pl/pl_act_class2.cpp` advances a frame at a
                                                        * time and saturates at 999 (`pl_weapon2_charge_gauge_step`);
                                                        * `pl_charge_stage2_get` divides it by the charge rate
                                                        * to get the level, so the byte below stays

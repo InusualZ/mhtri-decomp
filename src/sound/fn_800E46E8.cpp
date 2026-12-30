@@ -52,9 +52,12 @@
  *     `&block->state[i]`, `block->state + i`, a `for(;;) { ...; break; }`, a `while` nor a `do/while(0)`
  *     reproduces it, and marking `snd_reloc_state_entry` `inline` (so the wrappers inline it) does not either - it
  *     only loses `fn_800E4FB4`'s 87 %.  The logic itself is byte-identical.
- *   * `fn_800E46E8`'s jump table is `jumptable_80597D88`, which lives in the unit's **unclaimed** `.data`
- *     range (0x80597D88), so our object emits its own local `@NN` table; the score is unaffected
- *     (reloc-only) and the claim belongs to the measured data pass.
+ *
+ * DATA (Matching: the unit links byte-identical).  `.data` is `fn_800E46E8`'s jump table; `.sbss` the volume block and
+ * `.bss` `snd_reverb_mgr`, defined at the foot of the file; `.sdata2` the 1.0f literal.  `ReverbMgr`'s constructor
+ * (0x800E53A4) is an inline member, so MWCC keeps it out of line right after the `__sinit` (0x800E5398) that builds
+ * `snd_reverb_mgr` (`.ctors`), and `fn_800E5420` (inline, its callee) after it.  `camera_projection_load`'s matrix is
+ * an `nw4r::math::MTX44`, whose out-of-line constructor is retail's call; the unit's helpers take it as `Mtx44`.
  *
  * Inventory, addresses and sizes: `python tools/units/ledger.py unit sound/fn_800E46E8.cpp`.
  * The name is provisional (`auto/` plus the first symbol's address) because nothing in the object names
@@ -65,6 +68,7 @@
 #include "sound/snd_voice_pool.h" /* snd_voice_pool (rule 2: the owner's header) */
 #include "sound/snd_stream_reloc.h" /* snd_stream_reloc (rule 2: the owner's header) */
 #include "types.h"
+#include "nw4r/math.h" /* nw4r::math::MTX44 */
 #include "sound/fn_800E46E8_types.h"
 
 /* A 4x4 matrix, 0x40 B, the form the GX projection path exchanges.  Only copied here, so it is an
@@ -98,20 +102,16 @@ typedef struct ReverbStdData {
     /* +0x0160 */ u8 state_0160[0x288];
 } ReverbStdData; /* size: 0x3E8 */
 
-/* The unit's `.sbss` volume block.  Declared with its map names - the target object relocates against
- * exactly these. */
-extern u8 lbl_807949B0[8];          /* per-slot "this stream is bgm" flags */
-extern StreamVol lbl_807949B8;      /* bgm smoothed volume */
-extern StreamVol lbl_807949C0;      /* bgm set-point (set_str_bgm_main_vol) */
-extern StreamVol lbl_807949C8;      /* se smoothed volume */
-extern StreamVol lbl_807949D0;      /* se set-point (set_str_se_main_vol) */
+/* The unit's `.sbss` volume block (0x807949B0..0x807949D8, defined at the foot of the file).  Names are GUESSes. */
+extern u8 stream_bgm_flags[8];      /* per-slot "this stream is bgm" flags */
+extern StreamVol bgm_main_vol;      /* bgm smoothed volume */
+extern StreamVol bgm_main_vol_req;  /* bgm set-point (set_str_bgm_main_vol) */
+extern StreamVol se_main_vol;       /* se smoothed volume */
+extern StreamVol se_main_vol_req;   /* se set-point (set_str_se_main_vol) */
 
-extern f32 lbl_80796478;            /* 1.0f: the initial volume */
-
-extern ReverbMgr snd_reverb_mgr;      /* the global reverb manager (fn_800E5398) */
+#include "sound/snd_reverb_mgr.h" /* snd_reverb_mgr, defined at the foot of this file (rule 2) */
 
 extern "C" {
-void fn_80075390(Mtx44* mtx);
 void camera_proj_mtx_get(Mtx44* mtx);
 void* fn_80075E98(Mtx44* mtx);
 void GXSetProjection(void* mtx, u32 type);
@@ -152,8 +152,7 @@ void fn_800E522C(ReverbFx* fx);
 void fn_800E523C(ReverbFx* fx);
 void fn_800E52A0(ReverbFx* fx);
 void fn_800E5304(ReverbFx* fx);
-ReverbMgr* fn_800E53A4(ReverbMgr* mgr);
-void fn_800E5420(ReverbFx* fx, ReverbSetFn handler);
+inline void fn_800E5420(ReverbFx* fx, ReverbSetFn handler) __attribute__((never_inline));
 
 void AXFXReverbStdInit(void);
 void AXFXReverbStdSettings(ReverbHiData* data);
@@ -168,8 +167,8 @@ void AXFXReverbHiInit(ReverbStdData* data);
 void AXFXReverbHiShutdown(ReverbStdData* data);
 void AXFXReverbHiCallback(void);
 void AXRegisterAuxACallback(void);
-void fn_8046F210(void);
-void fn_8046F280(void);
+void AXRegisterAuxBCallback(void);
+void AXRegisterAuxCCallback(void);
 void* memset(void* dst, int val, u32 n);
 
 StreamWork* stream_mgr_get(void);
@@ -205,13 +204,12 @@ extern "C" s32 fn_800E46E8(u32 kind)
 /* Builds a projection matrix from the current screen setup and hands it to GX. */
 extern "C" void camera_projection_load(void)
 {
-    Mtx44 mtx;
+    nw4r::math::MTX44 mtx; /* constructed out of line (`__ct__Q34nw4r4math5MTX44Fv`) */
     Mtx44 src;
 
-    fn_80075390(&mtx);
     camera_proj_mtx_get(&src);
-    fn_800E479C(&mtx, &src);
-    GXSetProjection(fn_80075E98(&mtx), 0);
+    fn_800E479C((Mtx44*)&mtx, &src);
+    GXSetProjection(fn_80075E98((Mtx44*)&mtx), 0);
 }
 
 /* Assigns one matrix over another and returns the destination. */
@@ -230,43 +228,43 @@ extern "C" void fn_800E47CC(Mtx44* dst, const Mtx44* src)
 /* Resets every volume to 1.0 and clears the per-slot flags. */
 extern "C" void fn_800E4850(void)
 {
-    lbl_807949B0[0] = 0;
-    lbl_807949B0[1] = 0;
-    lbl_807949B0[2] = 0;
-    lbl_807949B0[3] = 0;
-    lbl_807949B8.prev = lbl_80796478;
-    lbl_807949B8.cur = lbl_80796478;
-    lbl_807949C0.cur = lbl_80796478;
-    lbl_807949C8.prev = lbl_80796478;
-    lbl_807949C8.cur = lbl_80796478;
-    lbl_807949D0.cur = lbl_80796478;
+    stream_bgm_flags[0] = 0;
+    stream_bgm_flags[1] = 0;
+    stream_bgm_flags[2] = 0;
+    stream_bgm_flags[3] = 0;
+    bgm_main_vol.prev = 1.0f;
+    bgm_main_vol.cur = 1.0f;
+    bgm_main_vol_req.cur = 1.0f;
+    se_main_vol.prev = 1.0f;
+    se_main_vol.cur = 1.0f;
+    se_main_vol_req.cur = 1.0f;
 }
 
 /* Sets one slot's "this stream is bgm" flag. */
 void set_stream_main_vol_flag(u8 slot, u8 is_bgm)
 {
-    lbl_807949B0[slot] = is_bgm;
+    stream_bgm_flags[slot] = is_bgm;
 }
 
 /* Sets the bgm set-point volume. */
 void set_str_bgm_main_vol(f32 vol)
 {
-    lbl_807949C0.cur = vol;
+    bgm_main_vol_req.cur = vol;
 }
 
 /* Sets the se set-point volume. */
 void set_str_se_main_vol(f32 vol)
 {
-    lbl_807949D0.cur = vol;
+    se_main_vol_req.cur = vol;
 }
 
 /* Snapshots both set-points into the smoothed volumes (the previous value keeps the interpolation start). */
 extern "C" void fn_800E48B0(void)
 {
-    lbl_807949B8.prev = lbl_807949B8.cur;
-    lbl_807949B8.cur = lbl_807949C0.cur;
-    lbl_807949C8.prev = lbl_807949C8.cur;
-    lbl_807949C8.cur = lbl_807949D0.cur;
+    bgm_main_vol.prev = bgm_main_vol.cur;
+    bgm_main_vol.cur = bgm_main_vol_req.cur;
+    se_main_vol.prev = se_main_vol.cur;
+    se_main_vol.cur = se_main_vol_req.cur;
 }
 
 /* The stream subsystem is always ready. */
@@ -278,27 +276,27 @@ extern "C" s32 stream_bus_dirty_ck(void)
 /* Picks the smoothed volume of the bus one slot is assigned to. */
 extern "C" f32 stream_bus_volume_get(u8 slot)
 {
-    if (lbl_807949B0[slot] == 0) {
-        return lbl_807949B8.cur;
+    if (stream_bgm_flags[slot] == 0) {
+        return bgm_main_vol.cur;
     }
-    return lbl_807949C8.cur;
+    return se_main_vol.cur;
 }
 
 /* Sets the set-point of the bus selected by `is_bgm`. */
 extern "C" void fn_800E4908(u8 is_bgm, f32 vol)
 {
     if (is_bgm == 0) {
-        lbl_807949C0.cur = vol;
+        bgm_main_vol_req.cur = vol;
     }
     if (is_bgm != 0) {
-        lbl_807949D0.cur = vol;
+        se_main_vol_req.cur = vol;
     }
 }
 
 /* The current bgm volume. */
 extern "C" f32 snd_bgm_fade_level_get(void)
 {
-    return lbl_807949B8.cur;
+    return bgm_main_vol.cur;
 }
 
 /* Snapshots the volumes, then selects whichever of the three sound banks is flagged as pending. */
@@ -747,28 +745,32 @@ extern "C" void snd_handle_store(u32* out)
     *out = snd_handle_get();
 }
 
-/* Constructs the global reverb manager. */
-extern "C" ReverbMgr* fn_800E5398(void)
-{
-    return fn_800E53A4(&snd_reverb_mgr);
-}
-
-/* Wires up the three reverb units and their effect pointers. */
-extern "C" ReverbMgr* fn_800E53A4(ReverbMgr* mgr)
-{
-    fn_800E5420(&mgr->fx[0], (ReverbSetFn)(void*)AXRegisterAuxACallback);
-    fn_800E5420(&mgr->fx[1], (ReverbSetFn)(void*)fn_8046F210);
-    fn_800E5420(&mgr->fx[2], (ReverbSetFn)(void*)fn_8046F280);
-    mgr->flags = 0;
-    mgr->effects[0] = &mgr->fx[0];
-    mgr->effects[1] = &mgr->fx[1];
-    mgr->effects[2] = &mgr->fx[2];
-    return mgr;
-}
-
 /* Sets one unit's callback and marks it constructed. */
 extern "C" void fn_800E5420(ReverbFx* fx, ReverbSetFn handler)
 {
     fx->set_handler = handler;
     fx->state = 3;
 }
+
+/* Wires up the three reverb units and their effect pointers.  Inline: MWCC keeps it out of line after the
+ * `__sinit` that constructs `snd_reverb_mgr`, `fn_800E5420` after it (playbook 163). */
+inline ReverbMgr::ReverbMgr()
+{
+    fn_800E5420(&fx[0], (ReverbSetFn)(void*)AXRegisterAuxACallback);
+    fn_800E5420(&fx[1], (ReverbSetFn)(void*)AXRegisterAuxBCallback);
+    fn_800E5420(&fx[2], (ReverbSetFn)(void*)AXRegisterAuxCCallback);
+    flags = 0;
+    effects[0] = &fx[0];
+    effects[1] = &fx[1];
+    effects[2] = &fx[2];
+}
+
+/* The unit's `.sbss` volume block (0x807949B0..0x807949D8). */
+u8 stream_bgm_flags[8];
+StreamVol bgm_main_vol;
+StreamVol bgm_main_vol_req;
+StreamVol se_main_vol;
+StreamVol se_main_vol_req;
+
+/* The global reverb manager (`.bss` 0x80696D90, 0xBF0 B), built by the unit's `__sinit` (0x800E5398). */
+ReverbMgr snd_reverb_mgr;

@@ -1,5 +1,5 @@
 /* ef/eft_slot_shape_hit_ck.h - leaf header (docs/plan.md 6.5 rule 2): `ef/eft_slot.cpp`'s `eft_slot_shape_hit_ck`,
- *   for `lobby/fn_802FA9A0.cpp`.  C linkage; the signature is the owner's definition. */
+ *   for `enemy/em023_prog.cpp`.  C linkage; the signature is the owner's definition. */
 #ifndef MHTRI_EF_EFT_SLOT_SHAPE_HIT_CK_H
 #define MHTRI_EF_EFT_SLOT_SHAPE_HIT_CK_H
 

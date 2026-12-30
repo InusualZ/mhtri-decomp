@@ -1,5 +1,5 @@
 /* ef/res_eft_create_ex.h - leaf header (docs/plan.md 6.5 rule 2): `ef/eft_res.cpp`'s `res_eft_create_ex`
- *   (0x800F91C4), for `lobby/fn_802FA9A0.cpp`.  C linkage.  GUESS name (registry). */
+ *   (0x800F91C4), for `ef/eft038.cpp`.  C linkage.  GUESS name (registry). */
 #ifndef MHTRI_EF_RES_EFT_CREATE_EX_H
 #define MHTRI_EF_RES_EFT_CREATE_EX_H
 

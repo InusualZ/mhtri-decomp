@@ -45,9 +45,13 @@
  *   Register allocation or scheduling only: `stage_map_set` (the flush size's constant is formed before `lbl_807947C0` loads; size/base/end locals, casts and an
  *   inline helper measured equal or worse), `pad_wpad_init`,
  *   `kpad_pointer_read` (colouring).  `kpad_pointer_read`: all six
- *   declaration orders measure equal; naming `&kpad_work` as `kp` at function scope measures worse.
+ *   declaration orders measure equal; naming `&kpad_work` as `kp` at function scope measures worse.  Each sample loop names
+ *   its element in a block-local `sample` (98.84 -> 99.18 %, idea 490); `kp` and the reciprocal constant stay one
+ *   register off (r29/r30 against retail's r30/r31).
  *   `pad_fs_stick_read`: retail keeps the two stick values in
- *   saved registers and re-extends them at every use; ours spills the one-element `s32` arrays to the stack (`s16` arrays and `s32`/`s16` scalars measure worse).
+ *   saved registers and re-extends them at every use; ours spills the one-element `s32` arrays to the stack (`s16` arrays and `s32`/`s16` scalars measure worse:
+ *   `s16 x[1]` gives retail's frame-free re-extension at each read but keeps the two dead stack stores, scalars hoist
+ *   `x * x + y * y` out of the one-pass loop and drop the re-extensions).
  *   `pad_gc_stick_read`: the stick arrays are `u8` read through `(s8)` casts (retail stores the getters' results
  *   without `extsb`); its first `pad_atan2_s8` argument is extended through r0 where retail extends in r3.  `pad_motor_start`: retail stores `time` without the `clrlwi`; `SystemWork.field_0x33` is `u8` in the
  *   shared `system_work.h` (`s8` would match, 95 includers), so the store goes through an `s8` view.
@@ -2070,15 +2074,17 @@ extern "C" void kpad_pointer_read(void)
             switch (fmt) {
             case 8:
                 while (idx != wpad_latest_index) {
-                    kpad_read_acc(&wpad_sampling_buf_fmt8[0][idx].core);
-                    kpad_read_dpd(&wpad_sampling_buf_fmt8[0][idx].core);
+                    WPADStatus* sample = &wpad_sampling_buf_fmt8[0][idx].core;
+                    kpad_read_acc(sample);
+                    kpad_read_dpd(sample);
                     idx = (idx + 101) % 100;
                 }
                 break;
             case 5:
                 while (idx != wpad_latest_index) {
-                    kpad_read_acc(&wpad_sampling_buf_fmt5[0][idx].core);
-                    kpad_read_dpd(&wpad_sampling_buf_fmt5[0][idx].core);
+                    WPADStatus* sample = &wpad_sampling_buf_fmt5[0][idx].core;
+                    kpad_read_acc(sample);
+                    kpad_read_dpd(sample);
                     idx = (idx + 101) % 100;
                 }
                 break;

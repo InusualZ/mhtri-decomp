@@ -1,5 +1,5 @@
 /* sound/se_torch_slot_req.h - leaf header (docs/plan.md 6.5 rule 2): `sound/fn_800D7F54.cpp`'s `se_torch_slot_req`
- *   (0x800DD3B8), for `lobby/fn_802FA9A0.cpp`.  C linkage.  GUESS name (registry). */
+ *   (0x800DD3B8), for `ef/eft038.cpp`.  C linkage.  GUESS name (registry). */
 #ifndef MHTRI_SOUND_SE_TORCH_SLOT_REQ_H
 #define MHTRI_SOUND_SE_TORCH_SLOT_REQ_H
 

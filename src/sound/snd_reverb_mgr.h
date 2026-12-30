@@ -7,7 +7,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern struct ReverbMgr snd_reverb_mgr; /* the global reverb manager (fn_800E5398) */
+extern struct ReverbMgr snd_reverb_mgr; /* the global reverb manager (built by the unit's `__sinit`, 0x800E5398) */
 #ifdef __cplusplus
 }
 #endif

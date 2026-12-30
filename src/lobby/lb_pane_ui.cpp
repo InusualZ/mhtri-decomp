@@ -34,11 +34,13 @@
  * SHAPES. `lb_equip_set_pane_step` reads `ids_0x04[0]` at each use (a `u16 id` local keeps the id in r4; retail leaves it in r0).
  * SHAPES. `lb_my_set_detail_draw` holds the page row count in an `s8` (playbook 447) and narrows it `(u8)` at the compare and the arrow call (retail copies the raw
  *   result); its saved registers stay shifted against retail's (declaration orders measured).
+ * SHAPES. `lb_gun_set_detail_draw` guards only the bowgun pointer and the `Gunner_opt_ok_ck` call and returns from the
+ *   `else` (playbook 131: the else's dead `b` follows the call); the rest of the body runs after the `if`.
  * SHAPES. `lb_dye_inner_draw` declares `slotRows` after the loop counter (the regsim plan order).
  * SHAPES. `lb_count_box_draw` picks the pulse frame with an `if`/`else` into a `u16` local (a `?:` reads the narrowed copy in r0).
  * SHAPES. `lb_model_pane_draw` counts with a `u32 i` and narrows it `(u8)i` at the compare and the table uses: retail adds
  *   the text id to the unmasked counter (`addi r28,r31,0x23F`).
- * RESIDUALS. fn_801EDA34: retail emits `bge; b` around the `mr` (104 B) where ours emits `blt` over it (100 B); ternary and early-return spellings reach 104 B at 91.9 % (the join moves through r0), the pragma sweep does not move it.
+ * RESIDUALS. fn_801EDA34: retail emits `bge; b` around the `mr` (104 B) where ours emits `blt` over it (100 B); ternary, early-return and inline `min` helper spellings (an `if`/`return` pair inside a `static inline`, under `dont_inline off`) reach 104 B at 91.9 % (the join moves through r0); a dead `else` store, an empty then-arm and a `do { } while (0)` break compile to the 100-byte form; the pragma sweep does not move it.
  * RESIDUALS. All 129 rows are written. Remaining differences include:
  *  - `lobby_enter_seq_step`/`lobby_scene_setup_step`: retail keeps one "system file done" block (`field_0x865 = 0;
  *    state = 3`) inside case 2, entered from case 0, from case 1's system-file start and backwards from `case 0x64`,
@@ -62,9 +64,7 @@
  *    `lb_dye_pane_step` (`self`/`pad`/`widths` in r28/r29/r27 for retail's r29/r27/r28: `self` is a stalled
  *    parameter node, no declaration order reaches it - regsim), `lb_box_menu_draw`,
  *    `lb_entry_pane_menu_step` (the sort loop), `lb_entry_pane_sort_apply`,
- *    `lb_my_set_detail_draw`/`lb_gun_set_detail_draw` (the page row count re-masked at the use),
- *    `lb_gun_set_detail_draw` (two `b` after the `Gunner_opt_ok_ck` call, whose result retail discards: an empty
- *    if/else and a default-only `switch` both compile to nothing),
+ *    `lb_my_set_detail_draw` (the page row count re-masked at the use),
  *    `lb_box_top_draw` (parameter homes),
  *    `fn_801EE1E4`,
  *    `fn_801EDC4C`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;
@@ -167,6 +167,7 @@
 #include "userdata_item/equip_worn_color_set.h"
 #include "color_rgba_copy.h"
 #include "camera/camera_lobby_menu_enter.h"
+#include "camera/camera_main.h"
 #include "lobby/lb_box_menu_close.h"
 #include "my_set_any_ck.h"
 #include "gun_set_any_ck.h"
@@ -7287,55 +7288,57 @@ void lb_gun_set_detail_draw(const _mh_ivec2_* base, ::LbMySetPane* pane, u16 wea
     if (page_mode != 0 && weapon != 0xFFFF) {
         gun = &table[weapon];
         Gunner_opt_ok_ck(gun);
-        if (opt_a != 0xFFFF) {
-            equip_record_copy((LbIconRec*)&opts[0], (LbIconRec*)&table[opt_a]);
-        } else {
-            memset(&opts[0], 0, sizeof(::_EQUIP));
-            opts[0].kind = 0xC;
-            opts[0].item_id = gun->item_id;
+    } else {
+        return;
+    }
+    if (opt_a != 0xFFFF) {
+        equip_record_copy((LbIconRec*)&opts[0], (LbIconRec*)&table[opt_a]);
+    } else {
+        memset(&opts[0], 0, sizeof(::_EQUIP));
+        opts[0].kind = 0xC;
+        opts[0].item_id = gun->item_id;
+    }
+    if (opt_b != 0xFFFF) {
+        equip_record_copy((LbIconRec*)&opts[1], (LbIconRec*)&table[opt_b]);
+    } else {
+        memset(&opts[1], 0, sizeof(::_EQUIP));
+        opts[1].kind = 0xD;
+        opts[1].item_id = gun->item_id;
+    }
+    get_lsp_data(0x1B8E, &frame);
+    draw_sprite_ary(get_menu_lsp_tbl(0x88), &frame);
+    if (page_mode != 3) {
+        if (page_mode == 2) {
+            arrows = 0;
         }
-        if (opt_b != 0xFFFF) {
-            equip_record_copy((LbIconRec*)&opts[1], (LbIconRec*)&table[opt_b]);
-        } else {
-            memset(&opts[1], 0, sizeof(::_EQUIP));
-            opts[1].kind = 0xD;
-            opts[1].item_id = gun->item_id;
-        }
-        get_lsp_data(0x1B8E, &frame);
-        draw_sprite_ary(get_menu_lsp_tbl(0x88), &frame);
-        if (page_mode != 3) {
-            if (page_mode == 2) {
-                arrows = 0;
-            }
-            lb_ana_page_arrow_put(0x1B7D, 0, pane->row_0x07, (u8)lb_my_set_pane_rows_get(pane), pane->row_moved_0x0A,
-                                  &frame, arrows);
-            page = pane->row_0x07;
-        } else {
-            page = 0;
-        }
-        get_lsp_data(0x1B8C, &pos);
-        pos.x += frame.x;
-        pos.y += frame.y;
-        lb_equip_cell_draw_layout3(gun, 0, &pos, 1, 0, 1, 8, 0);
-        type = Get_pl_type(gun, &opts[0]);
-        draw_weaponicon_idx(0x13D, type, get_rare_color(Get_equip_rare(gun)), &pos);
-        switch (page) {
-        case 0:
-            put_equip_row_variant(plw, gun, &opts[0], &opts[1], 0x19B1, 7);
-            get_lsp_data(0x1C3D, &pos);
-            draw_sprite_ary(get_menu_lsp_tbl(0x89), &pos);
-            put_lsp_sprite_offset(0x19B2);
-            break;
-        case 1:
-            put_equip_panel_row(plw, gun, &opts[0], &opts[1], 0x19B1, 7);
-            break;
-        case 2:
-            put_equip_row_variant_ex(plw, gun, &opts[0], &opts[1], 0x19B1, 7);
-            get_lsp_data(0x1C3D, &pos);
-            draw_sprite_ary(get_menu_lsp_tbl(0x89), &pos);
-            put_equip_row_variant2(plw, gun, &opts[0], &opts[1], 0x19B2, 7);
-            break;
-        }
+        lb_ana_page_arrow_put(0x1B7D, 0, pane->row_0x07, (u8)lb_my_set_pane_rows_get(pane), pane->row_moved_0x0A,
+                              &frame, arrows);
+        page = pane->row_0x07;
+    } else {
+        page = 0;
+    }
+    get_lsp_data(0x1B8C, &pos);
+    pos.x += frame.x;
+    pos.y += frame.y;
+    lb_equip_cell_draw_layout3(gun, 0, &pos, 1, 0, 1, 8, 0);
+    type = Get_pl_type(gun, &opts[0]);
+    draw_weaponicon_idx(0x13D, type, get_rare_color(Get_equip_rare(gun)), &pos);
+    switch (page) {
+    case 0:
+        put_equip_row_variant(plw, gun, &opts[0], &opts[1], 0x19B1, 7);
+        get_lsp_data(0x1C3D, &pos);
+        draw_sprite_ary(get_menu_lsp_tbl(0x89), &pos);
+        put_lsp_sprite_offset(0x19B2);
+        break;
+    case 1:
+        put_equip_panel_row(plw, gun, &opts[0], &opts[1], 0x19B1, 7);
+        break;
+    case 2:
+        put_equip_row_variant_ex(plw, gun, &opts[0], &opts[1], 0x19B1, 7);
+        get_lsp_data(0x1C3D, &pos);
+        draw_sprite_ary(get_menu_lsp_tbl(0x89), &pos);
+        put_equip_row_variant2(plw, gun, &opts[0], &opts[1], 0x19B2, 7);
+        break;
     }
 }
 

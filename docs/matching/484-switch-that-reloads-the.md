@@ -26,6 +26,7 @@ declare those parameters `u8` (an `extern "C"` signature has no mangling to cont
 Callers that already pass `(u8)x` keep their code. Measure every caller.
 
 **Result.** `ef/eft013_fx` `fn_80107640` 99.01 -> 100 (324 B, size equal), no row of the unit lower.
+`lobby/fn_801E7530` `lb_talk_screen_open` 98.8 -> 100 (200 B): a `u8 kind` under peephole off reloads the stored byte for its test.
 
 **Example.**
 

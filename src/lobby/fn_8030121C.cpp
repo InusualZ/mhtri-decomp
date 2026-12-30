@@ -9,7 +9,7 @@
  *   `subi`+`cmplwi`, playbook 108: `lb_screen11_draw`, `lb_barter_help_draw`, `eft_em_move`) and `fp_contract off`.
  * NAMES. No `__FILE__` string and no runtime-dump name covers the range.  GUESS (from each body, its callers and the
  *   effect type it seeds): every `lb_barter_*`/`lb_kujira_*`/`lb_box_*`/`lb_screen11_draw` function (the trader of
- *   `lobby/fn_802FA9A0.cpp`'s `lb_barter_*` family), `eft_em_*`, and the tables `lb_*_ids`, `lb_barter_count_fmt`,
+ *   `lobby/lb_barter.cpp`'s `lb_barter_*` family), `eft_em_*`, and the tables `lb_*_ids`, `lb_barter_count_fmt`,
  *   `eft_em_res_*`, `eft_em_key_rgb_*`.  Registry names: `se_req_pos_impact`.
  * SHAPES. lb_kujira_menu_step tests a local copy of the ship flags against the selected bit
  *   (r4 and r3), then updates the byte in place on the set path.
@@ -48,7 +48,7 @@
 #include "stage/stg_w.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "MSL_C/printf.h"
-#include "lobby/fn_802FA9A0.h"
+#include "lobby/lb_barter.h"
 #include "lobby/fn_8030121C.h"
 #include "lobby/LbStr.h"
 #include "lobby/lb_list_init.h"

@@ -74,6 +74,8 @@
  *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched; `bearing
  *    += 0x10000` as its own statement, with or without the facing local, and an in-place `diff` compile the same);
  *  - `pl_act_weapon_follow_up`: retail scales `variant` before the row (`slwi r4,r30,1` first, `lhax r5,row,idx`);
+ *    `(u32)`/`(s32)` kind casts and `*(row + variant)` compile the same, a flat `[kind * 4 + variant]` view is lower;
+ *    regsim's plan (EXACT dump) leaves the two temporaries differing: a scheduling order, not a declaration one;
  *  - `pl_carry_item_get` returns a halfword in retail (`clrlwi r0,r3,16` before every `0xFFFF` test) where
  *    `Pl/pl_act.h` declares `u32`: the call sites cast `(u16)` (request pl-act-step-3#2).
  *  - flipcheck: the registry names this source spells resolve when the registry is exported.
@@ -232,7 +234,8 @@
 #include "Pl/pl_act_class3.h"
 #include "Pl/fn_80288CEC.h"
 #include "hud/pl_flinch_steps_kind8.h"
-#include "Pl/fn_802840DC.h"
+#include "Pl/pl_act_class2.h"
+#include "Pl/pl_act_class456.h"
 #include "lobby/lobby_hunter_cards.h"
 #include "Pl/pl_se_kind_dispatch.h"
 #include "ef/eft021_pl_create.h"
@@ -2900,7 +2903,7 @@ extern "C" void pl_act_evade(_PLW* self, s32 variant, s32 level, u8 alt) {
                 break;
             case 2:
                 if (variant == 0 || variant == 1 || (u32)(variant - 6) <= 1) {
-                    Pl_act_set_step_table(self, (u32)lbl_805CAD74, 0);
+                    Pl_act_set_step_table(self, (u32)pl_evade_steps_kind2, 0);
                 }
                 break;
             case 3:
@@ -3057,7 +3060,7 @@ extern "C" void fn_8024A248(_PLW* self, s32 arg1) {
             Pl_act_set_step_table(self, (u32)pl_evade_steps_kind1, 0);
             return;
         case 2:
-            Pl_act_set_step_table(self, (u32)lbl_805CAD74, 0);
+            Pl_act_set_step_table(self, (u32)pl_evade_steps_kind2, 0);
             return;
         case 8:
             if (pl_mode8_free_ck(self) == 0) {

@@ -34,7 +34,8 @@
  *   inliner off), which this source does not reproduce for them.
  *   Register-only residuals: the seven matrix setters (98.7-99.2 %: r30/r31 swap between the work-block base and the
  *   saved matrix pointer of the apply tail), `drawshape_tex_obj_get` (98.8 %: the work base and slot offset take r28/r29
- *   where retail has them in r30/r31), `drawshape_tev_stages_set` (99.4 %: the stage pointer and the counter swap
+ *   where retail has them in r30/r31; a `DrawShapeWork* work` local, regsim's plan, is 38 B lower in every declaration
+ *   position), `drawshape_tev_stages_set` (99.4 %: the stage pointer and the counter swap
  *   r29/r30), `drawshape_gx_begin_setup`
  *   (99.8 %: r30/r31 swap between the work base and the copied matrix pointer).
  * SHAPES. The handle constructor at 0x80054FE8 is `nw4r::g3d::ResFile::ResFile(void*)`.  The loaders declare the file,

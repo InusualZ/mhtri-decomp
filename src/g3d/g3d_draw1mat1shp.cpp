@@ -27,6 +27,8 @@
  *   resource returns materialize temporary handles in retail's stack slots. Direct calls to the owner copy
  *   constructors preserve retail's relocations. Declaring the two drawing assertion strings first in .data gives
  *   their retail offsets and completes the function match.
+ * RESIDUALS. flip (flipcheck 2026-12-29): `.data` 0x14A against 0x278 claimed and `.sdata` 0xB against 0x18 (the weak
+ *   inline-tail strings), `.text` 2916 of 5620 bytes laid out in another order, extab/extabindex 6 and 8 bytes.
  */
 
 #include "types.h"

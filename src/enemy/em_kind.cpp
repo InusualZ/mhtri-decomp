@@ -17,7 +17,6 @@
  *    branches to one shared `lha` (a goto shape, rule 8; the mismatched-id exit is a `break` out of the loop and
  *    does share it; an `if` chain in place of the switch, with or without the one-case `sub` switch, scores 88 and 84);
  *    this size difference shifts every later function, so it blocks a flip;
- *  - `fn_8013CAA0`: retail re-narrows the table byte it passes to `fn_8013AB74` (`clrlwi`);
  *  - `fn_8013C57C`, `fn_8013FD98`, `fn_80140354`, `fn_801406E0`,
  *    `fn_80140E48`, `fn_80140FB0`: register allocation only (`fn_8013C57C`: the `state_0x381`/`field_0x380` loads trade
  *    r0/r5; an `(s32)` switch and a nested `if` for the 0xFF tests measure the same);
@@ -25,6 +24,9 @@
  *   registry names land in the map.
  *   `em_snd_proc_tbl` (.bss 0x806A7734) is not this unit's: it sits after `enemy/enemy_control.cpp`'s `.bss` and
  *   `em_common.cpp`'s `em_hook_get` reads it too.
+ * SHAPES. fn_8013CAA0 picks the sub-command into a `u8 sub` with an `if`/`else` and passes it to `fn_8013AB74`, whose
+ *   third parameter is `u8` (as its definition in `enemy/fn_80138074.cpp`): retail's `clrlwi` at the join before the
+ *   call (98.70 -> 99.94; a ternary argument or a `u32` local lets the 0 share the record clears' register).
  * SHAPES. fn_80140CA0 passes the `ResFile` and the file's first model word as temporaries (`res_mdl_copy_ctor` takes
  *   the source by reference): a named model word would sit above the file temporary (playbook 389).
  * SHAPES. em_prog_partner_cond_ck keeps the case 8 partner pointer at function scope. The two
@@ -832,7 +834,13 @@ void fn_8013CAA0(_ENEMY_WORK *self, u8 *in) {
     self->ptr_0x9A0 = (u32)in;
     if (fn_8013A884(self, self->field_0x95C) == 1) {
         em_reaction_req(self, 8, self->state_0x998, 255);
-        if (fn_8013AB74(self, 2, self->recs_0x9A4 != 0 ? ((_ENEMY_TABLE *)self->recs_0x9A4)->entries[self->field_0x382].value_0x08 : 0) == 1) {
+        u8 sub;
+        if (self->recs_0x9A4 != 0) {
+            sub = ((_ENEMY_TABLE *)self->recs_0x9A4)->entries[self->field_0x382].value_0x08;
+        } else {
+            sub = 0;
+        }
+        if (fn_8013AB74(self, 2, sub) == 1) {
             em_target_pos_set(self, 0);
             if (self->recs_0x9A4 != 0 &&
                 (u32)((*(u8 *)self->recs_0x9A4) - 252) > 3) {

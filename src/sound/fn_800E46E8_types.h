@@ -72,6 +72,10 @@ typedef struct ReverbFx {
 
 /* The manager: a mode word and three reverb units, plus the effect pointers that index them. */
 typedef struct ReverbMgr {
+    /* 0x800E53A4 (0x7C): wires up the three units (inline in `sound/fn_800E46E8.cpp`, kept out of line after its
+     * `__sinit`). */
+    ReverbMgr() __attribute__((never_inline));
+
     /* +0x0000 */ u32 mode;      /* snd_reverb_unit_set picks the effect class from it */
     /* +0x0004 */ ReverbFx fx[3];
     /* +0x0BE0 */ ReverbFx* effects[3];

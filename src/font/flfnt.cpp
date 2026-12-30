@@ -25,7 +25,8 @@
  * SHAPES. utf82unicode2 ends both continuation branches with `if (bad) return 0; return N;`.
  * RESIDUALS. flfntStrCells/flKnjMsgNumPtr: `state`/`len`
  *   take r31/r30 swapped.  flfntDrawText: the second ASCII test re-reads wide_mode (retail jumps straight to
- *   the glyph path).  flfntColorPuts: the colour is summed as `mark[3] - '0' + (mark[2] - '0') * 10` into an `s32` and masked in its own statement (`(u8)` inside the sum drops retail's two `extsb`); the rest is colouring (`color` takes r28 where retail keeps it in r26).
+ *   the glyph path; one `wide_mode == 0 && c <= 127` test around
+ *   the two ASCII arms is 9.6 B lower and `c < 128` 0.2 B lower).  flfntColorPuts: the colour is summed as `mark[3] - '0' + (mark[2] - '0') * 10` into an `s32` and masked in its own statement (`(u8)` inside the sum drops retail's two `extsb`); the rest is colouring (`color` takes r28 where retail keeps it in r26).
  *   font_str_char_count: the byte and
  *   `two` swap r4/r5.
  * RESIDUALS. font_str_char_count: regsim aims `two` (r35) at r4 and the @1828 temp at r5, ours the reverse;

@@ -32,7 +32,8 @@
  * RESIDUALS. Every function is written.  Partial rows:
  *  - `entry_list_update`: the second loop's pointer sits in r29 where retail keeps r28 (`goods` is reused);
  *  - `move_work_name_draw`: ours keeps an `extsh` before the `sth` of `pos.x += get_wide_offset(4)` (the file's
- *    peephole off; a scoped `peephole on` measures lower), +4 B;
+ *    peephole off; a scoped `peephole on` measures lower; `+=`, swapped operands and `(s16)` casts on the call or the
+ *    sum compile the same, `(u16)pos.x` is lower; `lb_screen34_draw`'s same store keeps its `extsh` in retail), +4 B;
  *  - the rest (`lb_pop_peer_*`): register numbering or one scheduling swap.
  *   Data: `.data`, `.sdata`, `.sdata2`, `.sbss`, `.bss` are byte-identical to the target (the definitions sit where
  *   the retail emission order puts them: the `.data` tables after the pop file loads, the small tables beside their

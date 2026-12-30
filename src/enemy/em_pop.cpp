@@ -75,7 +75,8 @@
 #include "enemy/em_set_work.h"             /* the free-hunt work types */
 #include "lobby/lb_quest_board_data.h"     /* LbQuestBoardData */
 #include "unsplit/OS.h"                    /* OS_BUS_CLOCK */
-#include "unsplit/lobby.h"                 /* stage_dcm_buffer_tbl (camera/camera_main.cpp's, declared in the band) */
+#include "unsplit/lobby.h"
+#include "camera/camera_main.h"           /* stage_dcm_buffer_tbl (rule 2) */
 #include "quest/quest_file_table.h"        /* stage_dcm_file_table (rule 2) */
 #include "ef/system_core.h"                /* work_mem_alloc, load_file_req (rule 2) */
 #include "NAND/nand.h"                     /* OSGetTime (rule 2) */

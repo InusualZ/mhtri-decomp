@@ -1,4 +1,4 @@
-/* Pl/pl_act4_phase_ck.h - leaf header: `pl_act4_phase_ck` (0x80287244), owned by `Pl/fn_802840DC.cpp`. */
+/* Pl/pl_act4_phase_ck.h - leaf header: `pl_act4_phase_ck` (0x80287244), owned by `Pl/pl_act_class456.cpp`. */
 #ifndef MHTRI_PL_PL_ACT4_PHASE_CK_H
 #define MHTRI_PL_PL_ACT4_PHASE_CK_H
 

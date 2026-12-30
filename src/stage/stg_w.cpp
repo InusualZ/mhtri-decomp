@@ -276,7 +276,7 @@ typedef struct ResolverView {
 #include "mh3_pad/system_w.h"
 
 #include "ef/fn_800CDB2C.h"
-#include "lobby/eft038_set.h"
+#include "ef/eft038.h"
 
 #pragma fp_contract off
 #pragma peephole off

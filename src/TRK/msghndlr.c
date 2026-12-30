@@ -30,6 +30,7 @@
 #include "TRK/nubevent.h"
 #include "TRK/targcont.h"
 #include "TRK/targimpl.h"
+#include "TRK/target_options.h"
 #include "TRK/TRK_WriteUARTN.h"
 #include "TRK/dolphin_trk.h"
 #include "OS/OSError.h"

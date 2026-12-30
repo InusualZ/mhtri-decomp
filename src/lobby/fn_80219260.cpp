@@ -19,11 +19,11 @@
  *   `lb_title_range_find`/`lb_title_owned_ck` are menu_item_sub's names.
  * FLAGS. lb_award_check_all and lb_npc_talk_screen_open take a scoped `#pragma optimization_level 4`.
  * FLAGS. `lb_screen07_step` takes a scoped `#pragma opt_common_subs off` (same size, row matches).
+ * FLAGS. `lb_scroll_side_stage` takes a scoped `#pragma optimization_level 4` and switches on `self->kind_0x00`
+ *   directly: the kind loads after the page test and the 1/2 and 5/6 runs lower to `subi` + `cmplwi` (98.27 -> 100;
+ *   the plain field at -O3 measures lower, a `u8 kind` local hoists the load).
  * FLAGS. `lb_award_hunt_bits_count` takes a scoped `#pragma optimization_level 4` (same size; row matches).
  * RESIDUALS.
- *  - `lb_scroll_side_stage` (98.3): kinds 1/2 copy only, 5/6/10 take the second-page test and every other kind copies
- *    (retail's three `memcpy(a, src)` tails); retail loads the kind after the page test (`lbz r3` after the three base
- *    pointers) where ours hoists the load into r4 (a late `kind = ...` turns the range tests into signed compares).
  *  - `lb_award_rows_apply` (98.3): register order only.
  *  - `lb_screen07_step` (98.8): the base and byte registers swap (r4/r3).
  *  - `.data`: our first table after `lb_equip_detail_draw`'s jump table is 8-aligned (+4 B); every later table
@@ -399,9 +399,10 @@ _EQUIP* lb_scroll_equip_rec_get(LbScrollWork* self, u8 kind) {
 
 /* Stages `src` on side `page` of the scroll list: its triple of records is filled from the source record, from
  * the player's own set, or from a pair of empty gunner parts. */
+#pragma push
+#pragma optimization_level 4
 void lb_scroll_side_stage(LbScrollWork* self, _EQUIP* src, u8 page) {
     _PLW* plw = self->owner_0x34;
-    u8 kind = self->kind_0x00;
     _EQUIP* a;
     _EQUIP* b;
     _EQUIP* c;
@@ -416,7 +417,7 @@ void lb_scroll_side_stage(LbScrollWork* self, _EQUIP* src, u8 page) {
         c = &self->cmp_0x38[2];
     }
 
-    switch (kind) {
+    switch (self->kind_0x00) {
     case 1:
     case 2:
         memcpy(a, src, 12);
@@ -463,6 +464,7 @@ void lb_scroll_side_stage(LbScrollWork* self, _EQUIP* src, u8 page) {
         break;
     }
 }
+#pragma pop
 
 /* Stages the player's record for `src`'s kind on the compared side and rebuilds the list, resetting the cursor
  * when it ran past the count. */

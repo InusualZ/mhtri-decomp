@@ -48,6 +48,9 @@
  * FLAGS. hkbKbdInputUpdate takes a scoped `#pragma pool_data off`: retail forms each `.rodata` object's address with
  *   its own `lis`/`addi` before its loop, ours otherwise hoists one section base for the whole function (96.07 ->
  *   97.80; `u16 c` read before `bAccept` in the queue loop then gives retail's registers, 97.98).
+ * RESIDUALS. flip (flipcheck 2026-12-29): the `.data` claim 0x80658458..0x806584E4 spans two TUs (seam at
+ *   0x806584C0), seven input functions are force-active in retail but unreferenced here, the link strips eight data
+ *   symbols with `HkbInputWidget`'s destructor, and `.sbss` (5 B) is emitted but unclaimed.
  */
 
 #include "types.h"

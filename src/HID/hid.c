@@ -17,7 +17,8 @@
  *    by 0x80528510 (reached from the first thunk); `.sbss` 0x80795A00 (8 B) is read by 29 of the range's
  *    functions; the keyboard unit's state starts at 0x80795A08, first read by 0x80528890.
  * RESIDUALS. all 44 rows have a body; `hid_set_suspend` (0x805273E0): retail schedules the `li r4,1` ioctl number
- *    before the callback's `addi r9` in both calls (argument types, casts and `sizeof` were measured).
+ *    before the callback's `addi r9` in both calls (argument types, casts and `sizeof` were measured; a static inline
+ *    sender for the flag store and the ioctl is called out of line under the band's `dont_inline`, -79 B).
  *    flipcheck blockers: the row above and trailing .data/.sbss/.sdata padding the object does not emit.
  * SHAPES. `hid_device_manage_change`'s stale-marking loop walks a separate `slot` pointer, advanced before the
  *    counter (`slot++, i++`), which gives retail's counter/pointer registers.

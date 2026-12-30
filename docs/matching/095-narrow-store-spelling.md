@@ -34,6 +34,10 @@ six `x += 1` spellings (the last, `callbackStep = step + 1` from a `u8` local, o
 `startMatch` 93.63 -> 100 with the four id bytes as masks. The same two functions had been bracketed
 `#pragma peephole on` before; the brackets are gone.
 
+**More cases (2026-12-29).** `lobby/lb_npc` `lb_npc_act_set` 96.37 -> 99.88 %: a high byte re-rolled over a kept low
+byte, `field = (r & 0xFF00) | low` from a `u16 r`, keeps a `clrlwi r0,r0,16` before the `sth`; `r &= 0xFF00;
+r |= low; field = r;` stores the `or` raw, and the saved registers of `self`/`low`/`flags` fall into retail's order.
+
 **Example.**
 
 ```

@@ -53,6 +53,8 @@
  *   `bl memcpy` calls behind unconditional branches; ours drops the NULL ones and keeps an `addic.` test of the local.
  *   `if (linkKey)` in the helper folds that test but lays the function out 24 B short (83.33); parameter copies,
  *   casts, reference parameters and pragmas on the helper or the caller give no dead call.
+ *   `WUDiSearchCallback`: the debug-print argument loads and the inquiry count's load/store are scheduled differently;
+ *   the count before `services` measured -0.6 B, a typed record local and `++count` change nothing.
  *   WUDiLoadWiiFitSaveData uses an inline switch to keep the two NAND result paths separate.
  *   The branch sense and literal order differ, as do the checksum cursor and sum registers.
  *   GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches

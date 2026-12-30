@@ -17,7 +17,7 @@ main.cpp:
 	extab       start:0x800066E0 end:0x80006770
 	extabindex  start:0x8001E480 end:0x8001E558
 	.text       start:0x8003F200 end:0x80040478 align:16
-	.data       start:0x8057C82C end:0x8057C880
+	.data       start:0x8057C820 end:0x8057C880
 	.bss        start:0x80658540 end:0x806585B8
 	.sdata      start:0x80790E20 end:0x80790E28
 	.sbss       start:0x80794760 end:0x807947B4
@@ -1507,22 +1507,30 @@ Pl/pl_act.cpp:
 	.sbss       start:0x80794B30 end:0x80794B38
 	.sdata2     start:0x8079A000 end:0x8079A1D8
 
-Pl/fn_802840DC.cpp:
-	extab       start:0x80012E7C end:0x80012FFC
-	extabindex  start:0x80030438 end:0x80030678
-	.text       start:0x80284204 end:0x80288CEC
-	.data       start:0x805C9568 end:0x805CBFC0
-	.sdata      start:0x80792188 end:0x807921B0
-	.sdata2     start:0x8079A1D8 end:0x8079A270
+Pl/pl_act_class2.cpp:
+	extab       start:0x80012E7C end:0x80012F8C
+	extabindex  start:0x80030438 end:0x800305D0
+	.text       start:0x80284204 end:0x80287244
+	.data       start:0x805C9568 end:0x805CB060
+	.sdata      start:0x80792188 end:0x80792190
+	.sdata2     start:0x8079A1D8 end:0x8079A228
+
+Pl/pl_act_class456.cpp:
+	extab       start:0x80012F8C end:0x80012FF4
+	extabindex  start:0x800305D0 end:0x8003066C
+	.text       start:0x80287244 end:0x80288B98
+	.data       start:0x805CB060 end:0x805CBBE0
+	.sdata      start:0x80792190 end:0x807921A8
+	.sdata2     start:0x8079A228 end:0x8079A270
 
 Pl/pl_motion.cpp:
-	extab       start:0x80012FFC end:0x80013224
-	extabindex  start:0x80030678 end:0x800309B4
-	.text       start:0x80288CEC end:0x8028F44C
+	extab       start:0x80012FF4 end:0x80013224
+	extabindex  start:0x8003066C end:0x800309B4
+	.text       start:0x80288B98 end:0x8028F44C
 	.ctors      start:0x8056F36C end:0x8056F370
-	.data       start:0x805CBFC0 end:0x805CDC44
+	.data       start:0x805CBBE0 end:0x805CDC44
 	.bss        start:0x806AB830 end:0x806AB848
-	.sdata      start:0x807921B0 end:0x80792270
+	.sdata      start:0x807921A8 end:0x80792270
 	.sbss       start:0x80794B38 end:0x80794B58
 	.sdata2     start:0x8079A270 end:0x8079A310
 
@@ -1701,15 +1709,38 @@ enemy/em_sub_state_prog.cpp:
 	.sdata2     start:0x8079ABC0 end:0x8079AC20
 
 lobby/fn_802FA9A0.cpp:
-	extab       start:0x800156B4 end:0x80015964
-	extabindex  start:0x80034074 end:0x8003447C
-	.text       start:0x802FA9A0 end:0x8030121C align:16
+	extab       start:0x800156B4 end:0x8001572C
+	extabindex  start:0x80034074 end:0x80034128
+	.text       start:0x802FA9A0 end:0x802FBA94 align:16
+	.data       start:0x805D8B00 end:0x805D8FF8
+	.sdata      start:0x80792948 end:0x80792A18
+	.sdata2     start:0x8079AC20 end:0x8079AC40
+
+ef/eft038.cpp:
+	extab       start:0x8001572C end:0x80015754
+	extabindex  start:0x80034128 end:0x80034164
+	.text       start:0x802FBA94 end:0x802FBE44
+	.data       start:0x805D8FF8 end:0x805D9040
+	.sdata2     start:0x8079AC40 end:0x8079AC48
+
+enemy/em023_prog.cpp:
+	extab       start:0x80015754 end:0x800158B4
+	extabindex  start:0x80034164 end:0x80034374
+	.text       start:0x802FBE44 end:0x802FF234
 	.ctors      start:0x8056F394 end:0x8056F398
 	.rodata     start:0x805707C0 end:0x80570840
-	.data       start:0x805D8B00 end:0x805DAFE8
+	.data       start:0x805D9040 end:0x805DABA8
 	.bss        start:0x806BE0D8 end:0x806BE108
-	.sdata      start:0x80792948 end:0x80792A58
-	.sdata2     start:0x8079AC20 end:0x8079AD98
+	.sdata      start:0x80792A18 end:0x80792A38
+	.sdata2     start:0x8079AC48 end:0x8079AD88
+
+lobby/lb_barter.cpp:
+	extab       start:0x800158B4 end:0x80015964
+	extabindex  start:0x80034374 end:0x8003447C
+	.text       start:0x802FF234 end:0x8030121C
+	.data       start:0x805DABA8 end:0x805DAFE8
+	.sdata      start:0x80792A38 end:0x80792A58
+	.sdata2     start:0x8079AD88 end:0x8079AD98
 
 lobby/fn_8030121C.cpp:
 	extab       start:0x80015964 end:0x80015A7C
@@ -2823,11 +2854,15 @@ TRK/mslsupp.c:
 	.text       start:0x8046BA60 end:0x8046BBEC align:16
 
 TRK/targimpl.c:
-	.text       start:0x8046BBEC end:0x8046D420
+	.text       start:0x8046BBEC end:0x8046D410
 	.rodata     start:0x805734A8 end:0x80573530
 	.data       start:0x8060F810 end:0x8060F820
 	.bss        start:0x806F6F38 end:0x806F74E0
-	.sbss       start:0x80794E78 end:0x80794E88
+	.sbss       start:0x80794E78 end:0x80794E80
+
+TRK/target_options.c:
+	.text       start:0x8046D410 end:0x8046D420
+	.sbss       start:0x80794E80 end:0x80794E88
 
 AI_SDK/ai.c:
 	.text       start:0x8046D420 end:0x8046D9F0 align:16
@@ -3518,7 +3553,7 @@ OS/OSError.c:
 OS/OSExec.c:
 	.text       start:0x804CDD70 end:0x804CF350 align:16
 	.data       start:0x8061C850 end:0x8061C8C0
-	.bss        start:0x8074D334 end:0x8074D360 align:32
+	.bss        start:0x8074D340 end:0x8074D360 align:32
 	.sdata      start:0x80793F98 end:0x80793FA8
 	.sbss       start:0x80795330 end:0x80795348
 

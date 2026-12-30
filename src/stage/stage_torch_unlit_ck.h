@@ -1,5 +1,5 @@
 /* stage/stage_torch_unlit_ck.h - leaf header (docs/plan.md 6.5 rule 2): `stage/stg_w.cpp`'s `stage_torch_unlit_ck`
- *   (0x802B46DC), for `lobby/fn_802FA9A0.cpp`.  C linkage.  GUESS name (registry). */
+ *   (0x802B46DC), for `ef/eft038.cpp`.  C linkage.  GUESS name (registry). */
 #ifndef MHTRI_STAGE_STAGE_TORCH_UNLIT_CK_H
 #define MHTRI_STAGE_STAGE_TORCH_UNLIT_CK_H
 

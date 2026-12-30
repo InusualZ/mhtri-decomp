@@ -31,7 +31,8 @@
  * SHAPES. glare_filter_capture loads its projection dimensions from the capture_size_get result at sp+0x18.
  * RESIDUALS. `glare_filter_capture` (98.66%): retail extends `width`/`height` once into two more saved registers
  *   at the first quad vertex that uses them and halves those copies; ours passes and halves the raw registers
- *   (16 B short).
+ *   (16 B short).  `s32` `w`/`h` halved as `(s16)((s16)w / 2)` emit retail's `extsh` at each use but do not keep it
+ *   across the calls (-0.6 B, 8 B short); an inline vertex helper taking `s16` coordinates is 73 B lower.
  * SHAPES. `glare_filter_capture` narrows the dimmed `lum` in its own statement (retail subtracts in place) and
  *   composes `argb` from the alpha downwards (retail's `or` order).
  * RESIDUALS. `filter_panel_draw`: retail's frame is 0x10 B larger and its two strips use disjoint saved

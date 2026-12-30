@@ -57,7 +57,7 @@ So a parameter declared **narrower** than the value adds a mask (widen the proto
 **Result.** Measured across one `ai` band without any flag change: `fn_802D2ABC` 56.7 -> 90, `fn_802D287C` (now `ai_npc_motion_play`)
 85.9 -> 93.8, `fn_802D2264` 77.9 -> 81.7, and ten thin wrappers went to **100 %**. The mirror case is the same
 lever: `fn_802D3984` (76.14 %) had our mask *too* wide, i.e. a parameter declared wider than retail's. The presence
-*or absence* of the mask is a statement about declared types rather than about the caller's own statements.
+*or absence* of the mask is a statement about declared types rather than about the caller's own statements. enemy/em_kind `fn_8013CAA0`: `fn_8013AB74`'s shared header declared its third parameter `u32` where its definition takes `u8`; with `u8` in the header and the argument picked into a `u8` local by `if`/`else`, the `clrlwi` at the join returns (98.70 -> 99.94; a ternary argument or a `u32` local let the 0 share the earlier stores' register).
 
 **When NOT to apply.** A mask on a *return value* is idea 66 (the callee's return type). A store through a narrow
 field is idea 38. Do not assume the direction: read which side has the `clrlwi`/`extsh`, and if it is an `s16`-typed

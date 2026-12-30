@@ -19,10 +19,8 @@
  *   programs are named `<species>_se_seq_<sub>`/`_se_alt_seq_<sub>` after the first `state_sub` that plays them,
  *   their records `<table>_rec<N>`; `em017_0x328`'s alert pair and `EmActWork` are this unit's views.
  * FLAGS. em016_action_select takes a scoped `#pragma optimization_level 4` (the 5/6/8 range test comes out as retail's `subi`+`cmplwi`).
- * RESIDUALS. 1 row short of 100:
- *  - `em016_swim_rest`: one scratch register coloured differently (the loop index's `clrlwi` temporary).
- *  `.ctors` is not emitted: `__sinit_\em016_prog_cpp` is a plain function (a real `__sinit` needs the vector pair
- *  constructors). flipcheck also names `fn_805012E8` (no map row in this tree).
+ * RESIDUALS. None: every function is at 100 % and the unit links byte-identical (Matching); the matrix
+ *  conversion calls `nw4r::math::MTX34ToMTX33` through `nw4r/math_types.h`.
  * SHAPES. A motion id (or `em_approach_step` mask) chosen by a one-value test is a ternary of u16 arms passed through
  *   a u16 view (`em_mot_set`, `em_mot_set_blend`, `em_approach_step`): the sum is masked in place (the two
  *   volley steps) and a branch-joined choice keeps retail's `clrlwi` at the call (the spit, approach, turn and team
@@ -67,6 +65,7 @@
 #include "enemy/em_area_stun_move_ck.h" /* em_area_stun_move_ck (rule 2: the owner's header) */
 #include "types.h"
 #include "nw4r/math.h"
+#include "nw4r/math_types.h" /* nw4r::math::MTX34ToMTX33 (rule 2) */
 #include "gx.h"
 #include "sound/mhchar.h"       /* MHchar, with the pointer-taking setTevKColor overload */
 #include "enemy/ENEMY_WORK.h"
@@ -314,7 +313,6 @@ void anm_chr_result_scale_set(void* holder, void* vec);
 void anm_chr_result_rot_mul(void* holder, void* mtx);
 void mtx34_set_trans(MTX34* mtx, VEC3* vec);
 void eft_rot_vec_copy(void* dst, void* src);
-void fn_805012E8(nw4r::math::MTX33* dst, const MTX34* src);
 
 
 /* This block's own entry points. */
@@ -7764,19 +7762,19 @@ void Em016UserData::CalcAnmItemEx(nw4r::g3d::ChrAnmResult* holder, nw4r::g3d::Re
             rot.y = 0;
             rot.z = 0;
             cpSetRotMatrix((struct _CP_VECTOR*)&rot, &mtx);
-            fn_805012E8(&dst, &mtx);
+            nw4r::math::MTX34ToMTX33(&dst, &mtx);
             anm_chr_result_rot_mul(holder, &dst);
             break;
         case 25:
             eft_rot_vec_copy(&rot, &work->aim_0x328.rot_0x04);
             cpSetRotMatrix((struct _CP_VECTOR*)&rot, &mtx);
-            fn_805012E8(&dst, &mtx);
+            nw4r::math::MTX34ToMTX33(&dst, &mtx);
             anm_chr_result_rot_mul(holder, &dst);
             break;
         case 26:
             eft_rot_vec_copy(&rot, &work->aim_0x328.rot_0x10);
             cpSetRotMatrix((struct _CP_VECTOR*)&rot, &mtx);
-            fn_805012E8(&dst, &mtx);
+            nw4r::math::MTX34ToMTX33(&dst, &mtx);
             anm_chr_result_rot_mul(holder, &dst);
             break;
         }

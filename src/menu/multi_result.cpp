@@ -27,7 +27,8 @@
  *    leave block; the source still emits a copy for each path. The leave-kind selection uses one store, where
  *    retail uses a store per arm (an if/else with a store per arm measures 5.2 B lower).
  *  - `name_menu_page_build`: retail stores the raw `page` (`sth r4`) where ours extends it first; an `s16` parameter
- *    (with the header) and `first = page; first *= 5;` measure lower.
+ *    (with the header) and `first = page; first *= 5;` measure lower; an `s16` parameter drops retail's entry `extsh`
+ *    even with `(s16)page` (260 B), a `u16` one is lower.
  *  - `pig_dress_list_build`, `name_menu_page_build`, `pig_dress_list_draw`, `name_menu_open`,
  *    `name_menu_step`, `pig_menu_step` (`toggle_word_step`'s last argument: retail masks it to 16 bits, the shared
  *    declaration takes an `s32`): register choice and operand order.

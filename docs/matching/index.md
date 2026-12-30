@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (465)
+## Ideas that work (471)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -206,6 +206,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 215 | [A dead value in r3 at a call to a void(void) callee: declare the callee with the owner's empty parameter list](215-dead-value-in-r3.md) | works | source-shape | Retail calls a function with some value already in r3 and no extension, while ours passes it as an argument (an extra `extsb`/`clrlwi`, the call moved before a store) because a consumer's declaration invented a... |
 | 216 | [A u16 loop bound narrowed after the counter's li: keep the call's raw result and narrow it in the loop condition](216-u16-loop-bound-narrowed.md) | works | source-shape, allocator | Retail sets the loop counter (`li r27,0`) before narrowing the bound (`clrlwi r29,r3,16`), and ours narrows first, so the two instructions swap and the counter, pointer and bound registers rotate. |
 | 217 | [Return from a void inline helper to reach the code after a switch](217-branch-from-a-loop.md) | works | source-shape, pragma | The successful path of a search inside a case must skip the rest of the case and reach the post-switch test. |
+| 218 | [A return inside a switch case leaves a dead b-to-epilogue block between the compare tree and the next case body](218-return-inside-a-switch.md) | works | source-shape | Ours ends a switch's compare tree with `b <next body>` followed by an unreachable `b <epilogue>`; retail falls from the tree straight into the next body, and the goto spelling of the function has the same two extra... |
 | 219 | [Forward jumps into joins at two nesting depths: an inline helper's return for the far one, a do-while(0) break for the near one](219-forward-jumps-two-depths.md) | works | source-shape | Retail jumps forward from one arm past a whole later pass into a shared block, and from another arm past that block too (or from a loop's limit exit past the code after the loop); a flag keeps its test (MWCC does not... |
 | 220 | [An unreachable b after a nested switch is the inner switch's default: return](220-unreachable-b-after-a.md) | works | source-shape | Retail has a second `b <end>` right after the last case of each inner switch (dead code), ours goes straight to the next outer case's dispatch. |
 | 221 | [An element tested before a call and stored after it: read the tests through an inline element accessor](221-inline-accessor-blocks-cse-across-call.md) | works | source-shape, allocator | Ours keeps an array element's address in a saved register across a call (an extra saved register, a bigger frame) where retail keeps only the scaled index and rebuilds the base after the call. |
@@ -474,6 +475,11 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 485 | [A parameter masked in place in its own saved register: param &= mask under a scoped opt_propagation off](485-parameter-masked-in-place.md) | works | pragma, allocator, source-shape | Retail masks a saved parameter into its own register (`clrlwi r29,r29,8`) early and narrows it again at a later byte store; ours colours a separate masked local into a volatile register (`clrlwi r5,r29,8`), and the... |
 | 487 | [A global's address built as lis rScratch; addi rDest,rScratch where ours coalesces both into rDest means the peephole was off](487-globals-address-built-as.md) | works | pragma, allocator | Two ARG rows on one address pair - retail `lis r3,g@ha; addi r31,r3,g@l`, ours `lis r31,g@ha; addi r31,r31,g@l` - and regsim shows one node where retail has two; no declaration order or pointer local moves it. |
 | 488 | [A parameter reassigned as a loop's second induction value colours below the counter: walk it with its own local declared first](488-parameter-reassigned-as-a.md) | works | source-shape, allocator | A loop that steps a counter and a second value together has the two in r30/r31 where retail has them in r31/r30, the second value being a parameter the loop reassigns (`for (i = 0, index = f(index); ...; i++,... |
+| 489 | [A case whose failure path jumps into the next case's body: do { } while (0) that returns on success and breaks into the following label](489-case-whose-failure-path.md) | works | source-shape | Retail's case N branches straight to the first instruction of case N+1's body on a failure test (`beq <next case>`), while its normal path ends in `b <epilogue>`; a re-dispatch (`state = 6; continue;` in a `for (;;)`)... |
+| 490 | [An element address passed to two calls in a loop is a block-local pointer: the CSE temporary colours after the named locals](490-element-address-passed-to.md) | works | source-shape, allocator | A loop passes `&buf[i].field` to two calls and the saved registers of the named locals around it are permuted (the element address, the index and a work pointer each one register off retail). |
+| 491 | [An inlined call behind an && guard swaps two volatile registers: move the guard into a wrapper inline](491-inlined-call-behind-an.md) | works | source-shape, allocator | A caller's `if (a && b) obj.inlineFn();` matches except two volatile temporaries inside the inlined body swap registers (r3/r4). |
+| 492 | [Retail loads an inner loop's count once before the loop: hold the record field in a function-scope local declared first](492-retail-loads-an-inner.md) | works | source-shape, allocator | Retail loads `rec->count` once before an inner loop that makes calls (a callee-saved register in the compare), ours reloads it at every test; a constant elsewhere in the function is also hoisted differently. |
+| 493 | [Saved registers rotate among a function's cursors: reuse one local for two roles, as the original reuses its pivot cursors for the partition](493-saved-registers-rotate-among.md) | works | source-shape, allocator | Three or more pointer cursors of the same type rotate through the same saved registers (r26..r28 for retail's r28/r29/r26) and declaration orders do not fix it. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
@@ -494,7 +500,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 241 | [A case that jumps forward into the middle of the next case: put the next case's label inside an if (0) block](241-case-that-jumps-forward.md) | ruled-out | source-shape | Retail's switch case ends with a `b` into the middle of the following case (past that case's own test), so the shared tail exists once; the goto-free source repeats the tail in each case and the function grows by its... |
 | 486 | [A wide-string copy's scaled count colours with a dead pointer: keep the byte length in a variable and store the terminator at that byte offset](486-wide-string-copys-scaled.md) | ruled-out | source-shape, allocator | After a bounded UTF-16 copy (`memcpy(dst, src, count * 2); dst[count] = 0;`) the scaled count `slwi rN,r0,1` takes another register than retail's (r29 against r28), while every instruction matches |
 
-## Not tried yet (7)
+## Not tried yet (6)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -504,7 +510,6 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 152 | [Same-size stack locals are placed in reverse declaration order, smaller ones first](152-same-size-locals-reverse.md) | todo | allocator | Two stack locals' offsets are swapped against retail (`0x8(r1)` vs `0x10(r1)`), with the instructions otherwise identical. |
 | 153 | [A flag-byte store as rlwinm + ori is a mask-and-or; a 1-bit bitfield gives rlwimi](153-flag-byte-mask-or.md) | todo | source-shape | Retail updates a visibility bit with `rlwinm rX,rX,0,24,30` (+ `ori`) before the `stb`, where a 1-bit bitfield gives ours an `rlwimi`. |
 | 154 | [A zero test wrapped around an error switch folds into the switch's compare tree](154-zero-test-around-switch.md) | todo | source-shape | Retail's error-code switch has no separate `cmpwi r,0 ; beq` ahead of it - the zero test is one node of the compare tree - where ours tests zero first and then runs the tree. |
-| 218 | [A return inside a switch case leaves a dead b-to-epilogue block between the compare tree and the next case body](218-return-inside-a-switch.md) | todo | source-shape | Ours ends a switch's compare tree with `b <next body>` followed by an unreachable `b <epilogue>`; retail falls from the tree straight into the next body, and the goto spelling of the function has the same two extra... |
 
 ## Superseded (2)
 

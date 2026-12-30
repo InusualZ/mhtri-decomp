@@ -26,17 +26,15 @@
  * ones: `fn_8003F620` = create_memory_heaps, `fn_8003F728` = mem_create_exp_heap, `fn_8003F730` = render
  * init, `render_mode_copy` = GXRenderModeObj copy, `fn_8003F9E4` = TV-mode re-init, `fn_8003FCCC` = GX/VI setup,
  *
- * Identified but **not claimed** yet: the unit's remaining data fragments (`.sbss`, `.sdata`, `.data`,
- * `.bss`). A split has to be section-aligned
- * (`.sbss`/`.data` are 16/32) and the retail fragment ends are not visible from the symbol map, so they are
- * claimed later, with a measurement (playbook 23) - the run-time globals `set_widemode_flag` (.sbss
- * 0x80794790), `set_widemode_param` (.sdata 0x80790E21), `system_w` (0x806585E0) and `Screen_w`
- * (0x8065903C), the `.data` pool at 0x8057C820, `.sdata2` 0x80795AA0-0x80795AD8, and the unwind pair
- * `@etb_800066E0` / `@eti_8001E480`. The `.text` and `.sdata2` ranges are claimed in `splits.txt` now, so
- * this file only *declares* the pool labels; the constants MWCC synthesises for the int->float conversions
- * still live in our object's own pool under `@NN` names, so each `lfd` that retail points at
- * `lbl_80795AC0`/`lbl_80795AD0` is one ARG row (playbook 23; four sites: `main`, `fn_8003FEBC`,
- * `frame_copy_display`, `screen_size_float_get`).
+ * DATA (Matching). The unit owns `.data` 0x8057C820-0x8057C880 (the `"main.cpp"` `OSPanic` file name and the
+ * three report strings, string literals under a file-scope `#pragma pool_data off`: retail addresses each one by
+ * name, the pooled base costs `fn_8003F730` one hoisted `lis`/`addi`), `.sdata` (`vi_black_pending`,
+ * `set_widemode_param`, `now_brightness`), `.sbss` (the 27 globals at the foot of the file, in address order) and
+ * `.sdata2` (the ten float literals in first-use order, then MWCC's two int->float constants where the converting
+ * functions are compiled).  `.data` starts at 0x8057C820, the section's first byte, which the old claim left out.
+ * The `.bss` head 0x80658500-0x80658540 (the adjusted `GXRenderModeObj` `fn_8003F730` builds) is still addressed
+ * through the linker's `_f_bss` and is not claimed.  The nine functions and the one array retail keeps
+ * force-active with no caller are `__declspec(export)`.
  *
  * Flags - measured this batch against `build/RMHE08/obj/main.o`, all of it per-library for `main` (never
  * `cflags_base`):
@@ -80,7 +78,7 @@
  *     scratch `lis r3` (99.52/99.47 -> 100 %) without touching any other function. Adding anything earlier
  *     in this file can move a later function's register tie-break, so re-measure the whole unit.
  *   * the reset can also sit *inside* a function: `fn_8003F9E4`'s head needs the truncation kept (peephole
- *     off) but its `Screen_w` tail and the trailing `stb r31, lbl_80794791` need it removed (peephole on).
+ *     off) but its `Screen_w` tail and the trailing `stb r31, wide_mode` need it removed (peephole on).
  *     `#pragma peephole off` is the only spelling this compiler honours (`opt_peephole`/`peep` parse but do
  *     nothing).
  *   * the unit's extab/extabindex are emitted by the lib's -Cpp_exceptions on: the target carries extab 0x90 +
@@ -89,10 +87,10 @@
  *   * `main`'s loop shape - four per-frame calls, three `system_w` byte polls, the two latch polls, the three
  *     function-pointer calls through `system_w`, and the two trailing `if`s - is what puts every `continue`
  *     on the loop head and keeps `&system_w` and the constant `1` in r31/r30.
- *   * `lbl_8079479C` is a **signed** 32-bit global: retail converts it with the `xoris`/`0x4330000080000000`
+ *   * `system_vcnt` is a **signed** 32-bit global: retail converts it with the `xoris`/`0x4330000080000000`
  *     (signed) idiom, not the `0x4330000000000000` (unsigned) one - MWCC emits them the opposite way round
  *     from the obvious guess, so `u32` there costs 2 instructions and `lfd`s the wrong constant. The same
- *     holds for `lbl_807947A0` and for `GetSystemVcnt`'s return: the two frame-wait loops compare with `cmpw`
+ *     holds for `retrace_count` and for `GetSystemVcnt`'s return: the two frame-wait loops compare with `cmpw`
  *     (signed), and declaring them `u32` costs `cmplw` + a REPLACE row (`frame_swap_wait` 92.97 -> 100.00 %).
  *   * the TV-standard chains in `fn_8003F730`/`fn_8003F9E4` are `switch`es, not `if`/`else if` chains: MWCC
  *     lays a switch out as all the tests first (`beq` off to each case block) and the blocks after them,
@@ -112,7 +110,7 @@
  *     `fn_8003FCCC`: 0x30 frame with r31 saved. Taking `&clearColor` explicitly instead makes the local
  *     memory-resident and stores it at the definition (0x20 frame, 8 B short). The SDK's own `__GXInitGX`
  *     (0x804B3C38) shows the same shape.
- *   * `fn_8003F620`'s second framebuffer is written as `lbl_80794770[1] = (u32)lbl_80794770[0] + 0xA5000;`
+ *   * `fn_8003F620`'s second framebuffer is written as `frame_buffers[1] = (u32)frame_buffers[0] + 0xA5000;`
  *     - reading the base back through the global keeps it in a register and gives retail's
  *     `addis`+`addi` delta pair; folding the two literals costs 4 ARG rows (98.92 -> 100.00 %).
  *   * `OSSetPeriodicAlarm(alarm, s64 start, s64 period, handler)` passes each 64-bit value in an odd/even pair
@@ -126,14 +124,6 @@
  *
  * Residual (all measured with the committed `cflags_main`, i.e. `-O3 -inline noauto`; the five functions
  * whose `.text` sizes were wrong now match the target's size exactly):
- *   * the pool `lfd` ARG rows - `main`, `fn_8003FEBC`, `frame_copy_display`,
- *     `fn_8003FCCC` 99.94 %, `screen_size_float_get` 99.76 %: the int->float conversions `lfd` the target's
- *     `lbl_80795AC0`/`lbl_80795AD0` (the signed/unsigned 2^52 doubles) where our object loads its own
- *     synthesised pool entry (`@91`/`@302`). Our `.sdata2` is 0x10 B - those two f64s - against the target's
- *     0x38 B (the 8 f32 constants at 0x80795AA0-0x80795ABC, `lbl_80795AC0`, 0.0f/1.0f at AC8/ACC,
- *     `lbl_80795AD0`), so the section and the five relocations cannot pair yet. The labels are declared,
- *     never defined; defining the twelve constants in retail order is the next step here, but it is a data
- *     claim and has not been measured (playbook 23).
  *   * `main` 100 % (was 99.94 %): a scoped `#pragma peephole off` over the function. With the peephole on, the
  *     loop's `&system_w` comes out as `lis r31; addi r31,r31` where retail forms the high half in scratch r3
  *     (`lis r3; addi r31,r3`). With it off, the two visible-width stores are written as the implicit
@@ -142,7 +132,7 @@
  *   * `fn_8003F58C` 100 %: a scoped `#pragma peephole off` (retail loads the alarm start `r5` before `r6` and builds the
  *     handler address in `r4`) with an `s32` parameter (a `u8` one then adds a `clrlwi` retail does not have).
  *   * `fn_8003F730` 100 % (was 99.66 %): retail's `arg != 0` arm jumps past the `OSReport` and the
- *     `Rmode = _f_bss` store of the `else` arm (the `b` lands on the `lbl_80794781` load), so `OSReport` and that
+ *     `Rmode = _f_bss` store of the `else` arm (the `b` lands on the `sc_aspect_ratio` load), so `OSReport` and that
  *     store sit inside the `else`; the old source reported the mode on both paths. The PAL case reads the three
  *     mode fields back through `Rmode` (retail reloads the global after the store; 97.50 -> 99.66 % earlier).
  *     `fn_8003F9E4` keeps the direct spelling (the `Rmode` one measures 97.86 there). The `VIGetScanMode` and
@@ -164,30 +154,12 @@
 #include "Runtime.PPCEABI.H/memset.h" /* owned by Runtime.PPCEABI.H/memset.c (rule 2) */
 #include "sound/fn_800D7F54.h"   /* owned by sound/fn_800D7F54.cpp (rule 2) */
 #include "menu/movie.h"           /* system_shutdown_prepare (rule 2) */
+#include "Rmode.h"                /* Rmode, defined here (rule 2) */
+#include "dvd_drive_status.h"     /* dvd_drive_status, reset_request, shutdown_request, defined here (rule 2) */
+#include "OS/OSStateTM.h"         /* OSSetResetCallback, OSSetPowerCallback (rule 2) */
 
-/* The retail `.sbss`/`.bss`/`.sdata2` labels this unit references; they live in the unclaimed scaffolding
- * until the data ranges are split, so these are declarations only and objdiff pairs the relocations by the
- * map's own names. */
-extern u8 lbl_80794780;
-extern u8 lbl_80794781;
-extern u8 lbl_80794782;
-extern u8 lbl_80794784;
-extern s32 lbl_8079479C;
-extern u8 reset_request;
-extern u8 shutdown_request;
+#pragma pool_data off /* each string is reached by name, never through a shared .data anchor (playbook 194) */
 
-extern const f32 lbl_80795AA0;
-extern const f32 lbl_80795AA4;
-extern const f32 lbl_80795AA8;
-extern const f32 lbl_80795AAC;
-extern const f32 lbl_80795AB0;
-extern const f32 lbl_80795AB4;
-extern const f32 lbl_80795AB8;
-extern const f32 lbl_80795ABC;
-extern const f64 lbl_80795AC0;
-extern const f32 lbl_80795AC8;
-extern const f32 lbl_80795ACC;
-extern const f64 lbl_80795AD0;
 
 /* The active render mode (`GXRenderModeObj`), the SDK's own layout: the 4-byte TV mode, the 7 16-bit
  * geometry fields, then the interlace/field/AA bytes, the 12x2 sample pattern and the 7-byte V filter.
@@ -209,8 +181,6 @@ typedef struct GXRenderModeObj {
     u8 vfilter[7];
 } GXRenderModeObj;
 
-extern GXRenderModeObj* Rmode;
-extern u32 restart;
 
 /* The SDK alarm record (Dolphin `OSAlarm`, 0x30 B). */
 typedef struct OSAlarm {
@@ -235,32 +205,40 @@ extern u32 warning_counts[8];
 /* The game/system state block `system_w` (0xA5C B) comes from `unsplit/unknown.h`: its module
  * is undecided (no `.bss` range is registered), so the type and the declaration live there (rule 1/2). */
 
-extern char _f_text[];
 extern char _f_bss[];
-extern char _f_data[];
 
-/* The unit's own small-data, .bss and .rodata scaffolding, plus the two GX render-mode tables the TV-mode
- * switch picks from. All of it is claimed by this unit's split (see the file header). */
-extern u32 lbl_80794760;
-extern u32 lbl_80794764;
-extern void* lbl_80794770[2];
-extern void* lbl_80794778;
-extern u32 lbl_8079477C;
-extern u8 lbl_80794783;
-extern u8 lbl_80794785;
-extern void* lbl_80794788;
-extern u32 lbl_8079478C;
-extern u8 lbl_80794791;
-extern u16 lbl_80794792;
-extern u16 lbl_80794794;
-extern u8 lbl_807947A4;
-extern void* lbl_807947AC;
-extern u32 lbl_807947B0;
+/* The unit's own `.sbss`/`.sdata` globals, defined at the foot of the file in address order (`Rmode`,
+ * `dvd_drive_status`, `reset_request` and `shutdown_request` are declared by `Rmode.h`/`dvd_drive_status.h`). */
+extern u32 gx_fifo_base;
+extern u32 gx_fifo;
+extern void* frame_buffers[2];
+extern void* frame_buffer_next;
+extern u32 frame_buffer_index;
+extern u8 sc_progressive_mode;
+extern u8 sc_aspect_ratio;
+extern u8 sc_language;
+extern u8 vi_tv_format;
+extern u8 tv_mode;
+extern u8 vi_dtv_status;
+extern void* main_exp_heap;
+extern u32 main_exp_heap_size;
+extern u8 set_widemode_flag;
+extern u8 wide_mode;
+extern u16 vi_x_origin;
+extern u16 vi_y_origin;
+extern s32 system_vcnt;
+extern s32 retrace_count;
+extern u8 vi_trap_filter;
+extern u32 restart;
+extern void* main_exp_heap_base;
+extern u32 mem1_game_arena_size;
+extern u8 vi_black_pending;
+extern char set_widemode_param;
+extern f32 now_brightness;
+
+/* The other units' heaps `fn_8003F620` creates. */
 extern void* wpad_mem2_heap;
 extern void* snd_exp_heap;
-extern u8 lbl_80790E20;
-extern char lbl_8057C82C[];
-extern char lbl_8057C850[];
 extern GXRenderModeObj GXNtsc480IntDf;
 extern GXRenderModeObj GXNtsc480ProgSoft;
 extern GXRenderModeObj GXPal528IntDf;
@@ -342,8 +320,6 @@ extern "C" void lang_index_set(void);
 extern "C" void pad_motor_stop_all(void);
 extern "C" void game_system_init(void);
 extern "C" void game_frame_run(void);
-extern "C" void OSSetResetCallback(void* arg);
-extern "C" void OSSetPowerCallback(void* arg);
 
 /* C++ symbols: declared by their real (unmangled) source names so the compiler emits the map's mangled
  * forms, exactly as the retail callers do. */
@@ -351,7 +327,7 @@ extern void SetSystemVcnt(long vcnt);
 extern void bgm_stop_all(void);
 
 /* Raises the video-mode-change latch the game loop polls. */
-extern "C" void fn_8003F200(void)
+extern "C" __declspec(export) void fn_8003F200(void)
 {
     reset_request = 1;
 }
@@ -374,40 +350,40 @@ int main(void)
     fn_8003F620();
     fn_8003FCCC();
     fn_8003FE30();
-    fn_8003F58C(lbl_80794784);
+    fn_8003F58C(tv_mode);
     SetSystemVcnt(2);
     fn_8003FE24();
 
     ScreenWork* sw = &Screen_w;
     sw->width = 640;
     sw->height = 448;
-    if (lbl_80794781 == 1) {
-        f32 fb = lbl_80795AA0;
+    if (sc_aspect_ratio == 1) {
+        f32 fb = 854.0f;
         sw->width_f = fb;
-        sw->height_f = lbl_80795AA4;
-        sw->aspect = lbl_80795AA8;
+        sw->height_f = 480.0f;
+        sw->aspect = 1.7777778f;
         sw->visible_width = fb;
         sw->visible_height = Rmode->efbHeight;
         sw->wide_mode = 1;
     } else {
-        f32 fb = lbl_80795AAC;
+        f32 fb = 640.0f;
         sw->width_f = fb;
-        sw->height_f = lbl_80795AA4;
-        sw->aspect = lbl_80795AB0;
+        sw->height_f = 480.0f;
+        sw->aspect = 1.3333334f;
         sw->wide_mode = 0;
         sw->visible_width = fb;
         sw->visible_height = Rmode->efbHeight;
     }
-    sw->frame_divisor = lbl_8079479C;
-    sw->frame_scale = lbl_80795AB4 / (f32)lbl_8079479C;
-    sw->flag_0x18 = lbl_80794780;
-    sw->margin_x = lbl_80795AB8;
-    sw->margin_y = lbl_80795ABC;
+    sw->frame_divisor = system_vcnt;
+    sw->frame_scale = 60.0f / (f32)system_vcnt;
+    sw->flag_0x18 = sc_progressive_mode;
+    sw->margin_x = 16.0f;
+    sw->margin_y = 20.0f;
     sw->inner_width = sw->width_f - sw->margin_x;
     sw->inner_height = sw->height_f - sw->margin_y;
 
-    OSSetResetCallback(_f_text);
-    OSSetPowerCallback((void*)fn_8003F20C);
+    OSSetResetCallback(fn_8003F200);
+    OSSetPowerCallback(fn_8003F20C);
     reset_request = 0;
     shutdown_request = 0;
     NANDInit();
@@ -415,8 +391,8 @@ int main(void)
     system_w.unk2147 = 0xFF;
     system_w.unk2148 = 0xFF;
     system_w.unk8 = 1;
-    if ((u32)(lbl_80794782 - 1) <= 5) {
-        system_w.language_0x01 = lbl_80794782;
+    if ((u32)(sc_language - 1) <= 5) {
+        system_w.language_0x01 = sc_language;
     } else {
         system_w.language_0x01 = 1;
     }
@@ -471,8 +447,6 @@ int main(void)
 
 /* ---- 0x8003F4D8-0x8003F564: GQR/VI counters and the periodic wide-mode request ---- */
 
-extern u32 dvd_drive_status;
-extern s32 lbl_807947A0;
 
 extern "C" u32 DVDGetDriveStatus(void);
 
@@ -498,13 +472,13 @@ asm void fn_8003F4D8(void)
 /* Stores the system VI clock counter, clamped to at least 1. */
 void SetSystemVcnt(long vcnt)
 {
-    lbl_8079479C = (vcnt > 0) ? vcnt : 1;
+    system_vcnt = (vcnt > 0) ? vcnt : 1;
 }
 
 /* Reads the system VI clock counter back. */
 extern "C" s32 GetSystemVcnt(void)
 {
-    return lbl_8079479C;
+    return system_vcnt;
 }
 
 extern "C" void fn_8003F554(void);
@@ -519,7 +493,7 @@ extern "C" void fn_8003F52C(void)
 /* Bumps the periodic request counter. */
 extern "C" void fn_8003F554(void)
 {
-    lbl_807947A0++;
+    retrace_count++;
 }
 
 /* Latches the VI-clock alarm handle for the second periodic slot. */
@@ -569,16 +543,16 @@ extern "C" void fn_8003F620(void)
     mem1_arena_bounds[0] = 0x80810000;
     mem1_arena_bounds[1] = (u32)mem1Lo;
     mem1_arena_bounds[2] = (u32)mem1Hi;
-    lbl_80794760 = 0x80E2C600;
-    lbl_80794770[0] = (void*)0x80EAC600;
-    lbl_80794770[1] = (void*)((u32)lbl_80794770[0] + 0xA5000);
-    lbl_8079478C = 0x1DF800;
-    lbl_807947AC = (void*)0x80C4CE00;
+    gx_fifo_base = 0x80E2C600;
+    frame_buffers[0] = (void*)0x80EAC600;
+    frame_buffers[1] = (void*)((u32)frame_buffers[0] + 0xA5000);
+    main_exp_heap_size = 0x1DF800;
+    main_exp_heap_base = (void*)0x80C4CE00;
 
     void* heap = MEMCreateExpHeapEx((void*)0x80C4CE00, 0x1DF800, 4);
-    lbl_80794788 = heap;
+    main_exp_heap = heap;
     MEMInitAllocatorForExpHeap(&main_heap_allocator, heap, 8);
-    lbl_807947B0 = 0x43CE00;
+    mem1_game_arena_size = 0x43CE00;
     OSSetMEM1ArenaLo((void*)0x81700000);
     OSGetMEM1ArenaLo();
 
@@ -602,40 +576,40 @@ extern "C" void* fn_8003F728(void* startAddress, u32 size)
  * unit's own render-mode object and publishes it. */
 extern "C" void fn_8003F730(s32 arg)
 {
-    lbl_80794780 = SCGetProgressiveMode();
-    lbl_80794781 = SCGetAspectRatio();
-    lbl_80794782 = SCGetLanguage();
-    lbl_80794785 = VIGetDTVStatus();
+    sc_progressive_mode = SCGetProgressiveMode();
+    sc_aspect_ratio = SCGetAspectRatio();
+    sc_language = SCGetLanguage();
+    vi_dtv_status = VIGetDTVStatus();
     VIGetScanMode();
-    lbl_80794783 = VIGetTvFormat();
-    lbl_80794784 = 0;
+    vi_tv_format = VIGetTvFormat();
+    tv_mode = 0;
 
     if (arg != 0) {
         render_mode_copy((GXRenderModeObj*)_f_bss, (GXRenderModeObj*)arg);
         Rmode = (GXRenderModeObj*)_f_bss;
     } else {
-        if (lbl_80794780 == 1 && lbl_80794785 == 1) {
-            lbl_80794784 = 0;
+        if (sc_progressive_mode == 1 && vi_dtv_status == 1) {
+            tv_mode = 0;
             Rmode = &GXNtsc480ProgSoft;
             GXAdjustForOverscan(&GXNtsc480ProgSoft, _f_bss, 0, 16);
-            if (lbl_80794783 != 0) {
+            if (vi_tv_format != 0) {
                 *(u32*)_f_bss = 22;
             }
         } else {
-            switch (lbl_80794783) {
+            switch (vi_tv_format) {
             case 0:
-                lbl_80794784 = 0;
+                tv_mode = 0;
                 Rmode = &GXNtsc480IntDf;
                 GXAdjustForOverscan(&GXNtsc480IntDf, _f_bss, 0, 16);
                 break;
             case 5:
-                lbl_80794784 = 0;
+                tv_mode = 0;
                 Rmode = &GXNtsc480IntDf;
                 GXAdjustForOverscan(&GXNtsc480IntDf, _f_bss, 0, 16);
                 *(u32*)_f_bss = 20;
                 break;
             case 1:
-                lbl_80794784 = 1;
+                tv_mode = 1;
                 Rmode = &GXPal528IntDf;
                 GXAdjustForOverscan(&GXPal528IntDf, _f_bss, 0, 40);
                 ((GXRenderModeObj*)_f_bss)->xfbHeight = Rmode->xfbHeight;
@@ -643,16 +617,16 @@ extern "C" void fn_8003F730(s32 arg)
                 ((GXRenderModeObj*)_f_bss)->viHeight = Rmode->viHeight;
                 break;
             default:
-                OSPanic(_f_data, 749, lbl_8057C82C);
+                OSPanic("main.cpp", 749, "RenderInit: invalid TV format\n");
             }
         }
-        OSReport(lbl_8057C850, *(u32*)_f_bss);
+        OSReport("RenderInit: %x\n", *(u32*)_f_bss);
         Rmode = (GXRenderModeObj*)_f_bss;
     }
 
-    lbl_80794791 = (lbl_80794781 == 1);
-    lbl_80794792 = Rmode->viXOrigin;
-    lbl_80794794 = Rmode->viYOrigin;
+    wide_mode = (sc_aspect_ratio == 1);
+    vi_x_origin = Rmode->viXOrigin;
+    vi_y_origin = Rmode->viYOrigin;
 }
 
 #pragma peephole reset
@@ -671,16 +645,16 @@ extern "C" void fn_8003F9E4(u32 arg)
 {
     GXRenderModeObj mode;
 
-    if ((u8)arg == lbl_80794791) {
+    if ((u8)arg == wide_mode) {
         return;
     }
-    if (lbl_80794780 == 1) {
+    if (sc_progressive_mode == 1) {
         GXAdjustForOverscan(&GXNtsc480ProgSoft, &mode, 0, 16);
-        if (lbl_80794783 != 0) {
+        if (vi_tv_format != 0) {
             *(u32*)&mode = 22;
         }
     } else {
-        switch (lbl_80794783) {
+        switch (vi_tv_format) {
         case 0:
             GXAdjustForOverscan(&GXNtsc480IntDf, &mode, 0, 16);
             break;
@@ -709,37 +683,33 @@ extern "C" void fn_8003F9E4(u32 arg)
     sw->width = 640;
     sw->height = 448;
     if ((u8)arg == 1) {
-        f32 fb = lbl_80795AA0;
+        f32 fb = 854.0f;
         sw->width_f = fb;
-        sw->height_f = lbl_80795AA4;
-        sw->aspect = lbl_80795AA8;
+        sw->height_f = 480.0f;
+        sw->aspect = 1.7777778f;
         sw->visible_width = fb;
         sw->visible_height = Rmode->efbHeight;
         sw->wide_mode = 1;
     } else {
-        f32 fb = lbl_80795AAC;
+        f32 fb = 640.0f;
         sw->width_f = fb;
-        sw->height_f = lbl_80795AA4;
-        sw->aspect = lbl_80795AB0;
+        sw->height_f = 480.0f;
+        sw->aspect = 1.3333334f;
         sw->wide_mode = 0;
         sw->visible_width = fb;
         sw->visible_height = Rmode->efbHeight;
     }
-    sw->margin_x = lbl_80795AB8;
-    sw->margin_y = lbl_80795ABC;
+    sw->margin_x = 16.0f;
+    sw->margin_y = 20.0f;
     sw->inner_width = sw->width_f - sw->margin_x;
     sw->inner_height = sw->height_f - sw->margin_y;
-    lbl_80794791 = arg;
+    wide_mode = arg;
 }
 
 #pragma peephole reset
 
 /* ---- 0x8003FBE8-0x8003FCC8: wide mode / brightness / TV-mode accessors ---- */
 
-extern u8 set_widemode_flag;
-extern char set_widemode_param;
-extern f32 lbl_80790E24;
-extern char lbl_8057C860[];
 
 extern "C" void OSReport(const char* fmt, ...);
 extern "C" void GXSetColorUpdate(int enable);
@@ -764,7 +734,7 @@ u8 check_change_widemode_flag(void)
 /* Requests the default (ntsc/pal) video mode for the console's TV standard. */
 u8 change_widemode_req_default(void)
 {
-    u8 mode = (lbl_80794781 == 1);
+    u8 mode = (sc_aspect_ratio == 1);
     change_widemode_req(mode);
     return mode;
 }
@@ -772,34 +742,34 @@ u8 change_widemode_req_default(void)
 #pragma peephole reset
 
 /* Reads the screen brightness the game is currently using. */
-extern "C" f32 fn_8003FC48(void)
+extern "C" __declspec(export) f32 fn_8003FC48(void)
 {
-    return lbl_80790E24;
+    return now_brightness;
 }
 
 /* Sets the screen brightness. */
 void set_now_brightness(float brightness)
 {
-    lbl_80790E24 = brightness;
+    now_brightness = brightness;
 }
 
 /* Empty; the retail object defines the symbol as a bare return. */
-extern "C" void fn_8003FC58(void)
+extern "C" __declspec(export) void fn_8003FC58(void)
 {
 }
 
 /* Reads the TV standard detected at boot. */
 u8 get_tv_mode(void)
 {
-    return lbl_80794784;
+    return tv_mode;
 }
 
 /* Logs a warning and counts it per warning id. */
 #pragma push
 #pragma peephole off
-extern "C" void fn_8003FC64(s32 arg, u32 id, u32 value)
+extern "C" __declspec(export) void fn_8003FC64(s32 arg, u32 id, u32 value)
 {
-    OSReport(lbl_8057C860, arg, id, value);
+    OSReport("Level %d, Warning %d: %s\n", arg, id, value);
     warning_counts[id]++;
 }
 #pragma pop
@@ -818,10 +788,10 @@ extern "C" void fn_8003FCCC(void)
 {
     GXColor clearColor = { 0, 0, 0, 0 };
 
-    lbl_80794764 = GXInit((void*)lbl_80794760, 0x80000);
+    gx_fifo = GXInit((void*)gx_fifo_base, 0x80000);
 
-    GXSetViewport(lbl_80795AC8, lbl_80795AC8, (f32)Rmode->fbWidth, (f32)Rmode->efbHeight,
-                lbl_80795AC8, lbl_80795ACC);
+    GXSetViewport(0.0f, 0.0f, (f32)Rmode->fbWidth, (f32)Rmode->efbHeight,
+                0.0f, 1.0f);
     GXSetScissor(0, 0, Rmode->fbWidth, Rmode->efbHeight);
 
     GXSetCopyClear(clearColor, 0xFFFFFF);
@@ -836,9 +806,9 @@ extern "C" void fn_8003FCCC(void)
     } else {
         GXSetPixelFmt(0, 0);
     }
-    GXCopyDisp(lbl_80794770[0], 1);
-    GXCopyDisp(lbl_80794770[0], 0);
-    GXCopyDisp(lbl_80794770[1], 0);
+    GXCopyDisp(frame_buffers[0], 1);
+    GXCopyDisp(frame_buffers[0], 0);
+    GXCopyDisp(frame_buffers[1], 0);
     GXDrawDone();
 }
 
@@ -862,9 +832,9 @@ extern "C" void fn_8003FE30(void)
     GXGetYScaleFactor(Rmode->efbHeight, Rmode->xfbHeight);
     GXSetDispCopyYScale();
     VIConfigure(Rmode);
-    VISetNextFrameBuffer(lbl_80794770[lbl_8079477C]);
-    lbl_8079477C ^= 1;
-    lbl_80794778 = lbl_80794770[lbl_8079477C];
+    VISetNextFrameBuffer(frame_buffers[frame_buffer_index]);
+    frame_buffer_index ^= 1;
+    frame_buffer_next = frame_buffers[frame_buffer_index];
     VIFlush();
     VIWaitForRetrace();
     if ((Rmode->viTVMode & 1) != 0) {
@@ -881,11 +851,11 @@ extern "C" void fn_8003FEBC(void)
 
     if (mode->field_rendering != 0) {
         VIGetNextField();
-        GXSetViewportJitter(lbl_80795AC8, lbl_80795AC8, (f32)mode->fbWidth, (f32)mode->efbHeight,
-                    lbl_80795AC8, lbl_80795ACC);
+        GXSetViewportJitter(0.0f, 0.0f, (f32)mode->fbWidth, (f32)mode->efbHeight,
+                    0.0f, 1.0f);
     } else {
-        GXSetViewport(lbl_80795AC8, lbl_80795AC8, (f32)mode->fbWidth, (f32)mode->efbHeight,
-                    lbl_80795AC8, lbl_80795ACC);
+        GXSetViewport(0.0f, 0.0f, (f32)mode->fbWidth, (f32)mode->efbHeight,
+                    0.0f, 1.0f);
     }
     GXInvalidateVtxCache();
     GXInvalidateTexAll();
@@ -900,14 +870,14 @@ extern "C" void frame_copy_display(void)
     GXSetAlphaUpdate(1);
     GXSetColorUpdate(1);
 
-    f32 scale = (system_w.screen_tex_mode_0x86F == 2) ? lbl_80795ACC : lbl_80790E24;
+    f32 scale = (system_w.screen_tex_mode_0x86F == 2) ? 1.0f : now_brightness;
     u8 filter[7];
     for (int i = 0; i < 7; i++) {
         filter[i] = (u8)(scale * (f32)Rmode->vfilter[i]);
     }
     GXSetCopyFilter(Rmode->aa, Rmode->sample_pattern[0], 1, filter);
 
-    GXCopyDisp(lbl_80794778, 1);
+    GXCopyDisp(frame_buffer_next, 1);
     GXSetCopyFilter(Rmode->aa, Rmode->sample_pattern[0], 1, Rmode->vfilter);
     GXDrawDone();
 }
@@ -918,14 +888,14 @@ extern "C" void frame_copy_display(void)
  * waits out the second half of the frame before flipping the framebuffer. */
 extern "C" void frame_swap_wait(void)
 {
-    while (lbl_807947A0 < GetSystemVcnt() - 1) {
+    while (retrace_count < GetSystemVcnt() - 1) {
         u32 ticks = (OS_BUS_CLOCK >> 2) / 1000;
         OSSleepTicks(0, ticks);
     }
-    VISetNextFrameBuffer(lbl_80794778);
-    if (lbl_80790E20 != 0) {
+    VISetNextFrameBuffer(frame_buffer_next);
+    if (vi_black_pending != 0) {
         VISetBlack(0);
-        lbl_80790E20 = 0;
+        vi_black_pending = 0;
     }
     if (set_widemode_flag != 0) {
         fn_8003F9E4((u8)set_widemode_param);
@@ -933,22 +903,22 @@ extern "C" void frame_swap_wait(void)
         set_widemode_param = -1;
     }
     VIFlush();
-    VISetTrapFilter(lbl_807947A4);
-    lbl_8079477C ^= 1;
-    lbl_80794778 = lbl_80794770[lbl_8079477C];
+    VISetTrapFilter(vi_trap_filter);
+    frame_buffer_index ^= 1;
+    frame_buffer_next = frame_buffers[frame_buffer_index];
     PPCSync();
-    while (lbl_807947A0 < GetSystemVcnt()) {
+    while (retrace_count < GetSystemVcnt()) {
         u32 ticks = (OS_BUS_CLOCK >> 2) / 1000;
         OSSleepTicks(0, ticks);
     }
     frame_counter++;
-    lbl_807947A0 = 0;
+    retrace_count = 0;
 }
 
 /* The framebuffer the next frame will draw into. */
 extern "C" void* vi_next_frame_buffer(void)
 {
-    return lbl_80794778;
+    return frame_buffer_next;
 }
 
 /* The active framebuffer width. */
@@ -1000,7 +970,7 @@ extern "C" void MEMFreeToExpHeap(void* heap, void* block);
 extern "C" void copyVec2(_MH_VEC2* dst, const _MH_VEC2* src);
 
 /* Copies the two screen-size rectangles out of the calibration block. */
-extern "C" void fn_80040360(_MH_VEC2* dst)
+extern "C" __declspec(export) void fn_80040360(_MH_VEC2* dst)
 {
     copyVec2(&dst[0], (const _MH_VEC2*)&Screen_w.margin_x);
     copyVec2(&dst[1], (const _MH_VEC2*)&Screen_w.inner_width);
@@ -1020,7 +990,7 @@ int ck_WideMode(void)
 }
 
 /* Reports whether the calibration block's wide-mode flag is set. */
-extern "C" u32 fn_800403DC(void)
+extern "C" __declspec(export) u32 fn_800403DC(void)
 {
     return Screen_w.flag_0x18 != 0;
 }
@@ -1032,13 +1002,13 @@ extern "C" u32 screen_split_ck(void)
 }
 
 /* Returns 0; the retail object defines the symbol as a constant load. */
-extern "C" u32 fn_80040414(void)
+extern "C" __declspec(export) u32 fn_80040414(void)
 {
     return 0;
 }
 
 /* Empty; the retail object defines the symbol as a bare return. */
-extern "C" void fn_8004041C(void)
+extern "C" __declspec(export) void fn_8004041C(void)
 {
 }
 
@@ -1047,7 +1017,7 @@ extern "C" void* fn_80040420(u32 size)
 {
     void* block = NULL;
     if (size != 0) {
-        block = MEMAllocFromExpHeapEx(lbl_80794788, size, 8);
+        block = MEMAllocFromExpHeapEx(main_exp_heap, size, 8);
     }
     return block;
 }
@@ -1056,7 +1026,7 @@ extern "C" void* fn_80040420(u32 size)
 extern "C" void fn_80040460(void* block)
 {
     if (block != NULL) {
-        MEMFreeToExpHeap(lbl_80794788, block);
+        MEMFreeToExpHeap(main_exp_heap, block);
     }
 }
 
@@ -1067,4 +1037,39 @@ MEMAllocator main_heap_allocator;   /* +0x80658540: allocator over the main MEM1
 OSAlarm vi_clock_alarm;             /* +0x80658550: periodic alarm of `fn_8003F58C` */
 u32 mem1_arena_bounds[3];           /* +0x80658580: {0x80810000, MEM1 arena lo, MEM1 arena hi} */
 u32 mem2_arena_bounds[3];           /* +0x8065858C: {unwritten, MEM2 arena lo, MEM2 arena hi} */
-u32 warning_counts[8];              /* +0x80658598: per-warning-id counters of `fn_8003FC64` */
+__declspec(export) u32 warning_counts[8]; /* +0x80658598: per-warning-id counters of `fn_8003FC64` */
+
+/* This unit's `.sbss` (0x80794760..0x807947B4) and `.sdata` (0x80790E20..0x80790E28), in address order.  Names
+ * other than `Rmode`, `dvd_drive_status`, `reset_request`, `shutdown_request`, `restart`, `set_widemode_flag` and
+ * `set_widemode_param` are GUESSes from their users. */
+u32 gx_fifo_base;               /* 0x80794760: the GX FIFO buffer `fn_8003F620` places */
+u32 gx_fifo;                    /* 0x80794764: what `GXInit` returns */
+GXRenderModeObj* Rmode;         /* 0x80794768: the active render mode */
+void* frame_buffers[2];         /* 0x80794770: the two external framebuffers */
+void* frame_buffer_next;        /* 0x80794778: the framebuffer the next frame copies to */
+u32 frame_buffer_index;         /* 0x8079477C: which of `frame_buffers` is on screen */
+u8 sc_progressive_mode;         /* 0x80794780: `SCGetProgressiveMode` */
+u8 sc_aspect_ratio;             /* 0x80794781: `SCGetAspectRatio` (1: 16:9) */
+u8 sc_language;                 /* 0x80794782: `SCGetLanguage` */
+u8 vi_tv_format;                /* 0x80794783: `VIGetTvFormat` */
+u8 tv_mode;                     /* 0x80794784: the TV standard `get_tv_mode` reports (1: PAL) */
+u8 vi_dtv_status;               /* 0x80794785: `VIGetDTVStatus` */
+void* main_exp_heap;            /* 0x80794788: the main MEM1 exp heap */
+u32 main_exp_heap_size;         /* 0x8079478C */
+u8 set_widemode_flag;           /* 0x80794790: a video-mode change is queued */
+u8 wide_mode;                   /* 0x80794791: the current mode is 16:9 */
+u16 vi_x_origin;                /* 0x80794792 */
+u16 vi_y_origin;                /* 0x80794794 */
+s32 dvd_drive_status;           /* 0x80794798: `DVDGetDriveStatus`, sampled by the VI alarm */
+s32 system_vcnt;                /* 0x8079479C: retraces per game frame (`SetSystemVcnt`) */
+s32 retrace_count;              /* 0x807947A0: retraces since the last frame swap */
+u8 vi_trap_filter;              /* 0x807947A4: `VISetTrapFilter`'s argument */
+u8 reset_request;               /* 0x807947A5: the reset button was pressed */
+u8 shutdown_request;            /* 0x807947A6: the power button was pressed */
+u32 restart;                    /* 0x807947A8: the `OSRestart` code */
+void* main_exp_heap_base;       /* 0x807947AC */
+u32 mem1_game_arena_size;       /* 0x807947B0 */
+
+u8 vi_black_pending = 1;        /* 0x80790E20: the first frame swap un-blanks the video */
+char set_widemode_param = -1;   /* 0x80790E21: the queued video mode (-1: none) */
+f32 now_brightness = 1.0f;      /* 0x80790E24: the copy-filter brightness scale */

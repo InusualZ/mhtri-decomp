@@ -30,6 +30,9 @@
  *   `addi r0` vtable-store and `mr r3` + `lwz r12,0(r3)` virtual-call forms; playbook idea 106).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: fn_8007270C: scope 24 order
  *   `numKeyShape`, `out`, `count`, `end`, `pKeyEnd`; scope 38 order `numKeyShape`, `out`, `count`, `end`, `pKeyEnd`.
+ * RESIDUALS. flip (flipcheck 2026-12-29): `.text` is a permutation (retail emits the driver first, then the accessor
+ *   copies as weak inline instances), `.data` 0x2D6 against 0x410 and `.sdata` 0x4 against 0x18 (their inline-tail
+ *   strings), extab/extabindex follow the order.
  */
 
 #include "types.h"

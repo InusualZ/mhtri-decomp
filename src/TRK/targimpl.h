@@ -159,12 +159,6 @@ u32 TRKTargetGetPC(void);
 /* 0x8046CF54 (0x18): stops the target; returns 0 or an error code. */
 s32 TRKTargetStop(void);
 
-/* 0x8046D410 (0x8): selects whether console I/O goes over the serial link. */
-void SetUseSerialIO(u8 useSerial);
-
-/* 0x8046D418 (0x8): returns whether console I/O goes over the serial link. */
-u8 GetUseSerialIO(void);
-
 /* 0x8046CF34 (0x10): returns whether the target is stopped. */
 s32 TRKTargetStopped(void);
 

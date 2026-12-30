@@ -7,7 +7,7 @@
  * FLAGS. the `OS` lib's group with `cflags_base` (configure.py `cflags=`): every function start of the band is
  *    16-aligned (`-O4,p` default alignment), not the 4-byte packing `cflags_os` gives.
  * NAMES. the library name `SEQ`, the file name `seq.c` and every symbol are GUESSES read off the bodies (`SEQHandleEvent`,
- *    `SEQInit`, `SEQQuit`, `SEQRunAudioFrame`, `SEQSetState`, `SYNMIDIInput`, `MidiMessageLengthTable`, the type and
+ *    `SEQInit`, `SEQInitTracks`, `SEQQuit`, `SEQRunAudioFrame`, `SEQSetState`, `SYNMIDIInput`, `MidiMessageLengthTable`, the type and
  *    field names); none of the five rows was named in the map or the dump.
  * EVIDENCE. `.data` 0x80629F18 (0x80 B) is a MIDI message length table indexed by status byte - 0x80, read by the event
  *    decode at 0x804DD350 (which writes events through 0x804DF1B0 of the synthesizer unit); `.sbss`
@@ -15,9 +15,10 @@
  *    0x804DD460; `.sdata2` 0x8079D330..0x8079D350 are the tempo/tick constants of the per-frame runner; the
  *    callers are `sound/snd_stream_reloc.cpp` (init at 0x804DD430, per frame at 0x804DD460).
  * FLAGS. SEQRunAudioFrame takes a scoped `#pragma opt_propagation off`.
- * RESIDUALS. `SEQRunAudioFrame` 0x804DD460: .sdata2 uses the same values at different offsets (target 65536,
- *    96, signed conversion bias, 1000000, 32000, unsigned conversion bias; ours 1000000, 65536, 96, 32000,
- *    unsigned conversion bias, signed conversion bias), which blocks the flip.
+ * SHAPES. retail's `.sdata2` reads 65536, 96, signed conversion bias, 1000000, 32000, unsigned conversion bias: the
+ *    first three come from a track initialiser compiled ahead of `SEQInit` that the game never calls (idea 147).
+ *    `SEQInitTracks` (a GUESS name) is that function, after github.com/Cenzo239/radiant-dawn-decomp @ e1413d0
+ *    lib/xd/libs/dolphin/src/seq/seq.c (CC0) `__SEQInitTracks`; the link strips it and its own 16000.0f.
  * SHAPES. `SEQReadVariableLength` is the pointer-walking `for` that ends past the quantity, and `SEQSetState`
  *   indexes `&sequence->tracks[i]` inside the loop (github.com/Cenzo239/radiant-dawn-decomp @ e1413d0
  *   lib/xd/libs/dolphin/src/seq/seq.c, CC0).
@@ -140,6 +141,39 @@ void SEQHandleEvent(SYNSynth* synth, SEQTrack* track)
     SYNMIDIInput(synth, message);
 }
 #pragma dont_inline reset
+
+/* Points each track at its `MTrk` chunk after the header and sets its default tick rate (unreferenced in the game;
+ * the link strips it). */
+static void SEQInitTracks(SEQSequence* sequence, u8* read, s32 tracks)
+{
+    s32 i = 0;
+    u8* p = read;
+
+    while (tracks != 0) {
+        for (;;) {
+            u32 chunk = *(u32*)p;
+            u32 length;
+            p += 4;
+            length = *(u32*)p;
+            p += 4;
+            if (chunk == 'MTrk') {
+                SEQTrack* track = &sequence->tracks[i];
+                track->sequence = sequence;
+                track->start = p;
+                track->end = p + length;
+                track->cursor = p;
+                track->initialPulsesPerFrame =
+                    (u32)(65536.0f * (96.0f / (16000.0f / (f32)sequence->division)));
+                track->active = 0;
+                p += length;
+                break;
+            }
+            p += length;
+        }
+        tracks--;
+        i++;
+    }
+}
 
 void SEQInit(void)
 {

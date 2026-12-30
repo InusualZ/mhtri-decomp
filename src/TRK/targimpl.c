@@ -3,11 +3,12 @@
  *    interrupt handlers, step control, the PPC special-register access, the input-pending setter and the
  *    address/thread stubs.
  *
- * RANGE. .text 0x8046BBEC..0x8046D420 (36 functions in the map, 0x1834 B); .rodata 0x805734A8..0x80573530; .data
- *    0x8060F810..0x8060F820; .bss 0x806F6F38..0x806F74E0; .sbss 0x80794E78..0x80794E88.
- * FLAGS. the `OS` lib's `cflags_os` on `mw_version="Wii/1.0a"` (see RESIDUALS). `#pragma use_lmw_stmw on` (the register-heavy bodies save r24..r31 with stmw).
+ * RANGE. .text 0x8046BBEC..0x8046D410 (34 functions in the map, 0x1824 B); .rodata 0x805734A8..0x80573530; .data
+ *    0x8060F810..0x8060F820; .bss 0x806F6F38..0x806F74E0; .sbss 0x80794E78..0x80794E80.  The serial-I/O option pair
+ *    and its flag behind it are `TRK/target_options.c`.
+ * FLAGS. the `OS` lib's `cflags_os` on `mw_version="Wii/1.0a"` (owner-approved 2026-12-24). `#pragma use_lmw_stmw on` (the register-heavy bodies save r24..r31 with stmw).
  * NAMES. The file name targimpl is a GUESS (MetroTRK `targimpl`). gTRKSpecialRegBuffer (0x806F6FF8) is a GUESS,
- *    gTRKStepState (0x806F6F48) is a GUESS, gTRKUseSerialIO (0x80794E80) is a GUESS, gTRKMemoryRange (0x805734A8) is a
+ *    gTRKStepState (0x806F6F48) is a GUESS, gTRKMemoryRange (0x805734A8) is a
  *    GUESS. TRKLowMemory and TRK_LOMEM (the OS globals at 0x800000D4..0x800000E4) are a GUESS. TRKMemoryRange, TRKStopInfo,
  *    TRKExceptionInfo, TRKExceptionStatus and their fields are a GUESS. TRKTargetCheckMemoryRange (0x8046BBFC) is a GUESS,
  *    TRKTargetCopyBytes (0x8046BCF4) is a GUESS, TRKTargetAccessSPR (0x8046CF6C) is a GUESS, TRKTargetAccessPairedSingle
@@ -18,16 +19,11 @@
  *    are read by functions on both sides of every internal candidate boundary, so the run is one TU unless a
  *    boundary moves the globals.
  * FLAGS. `TRKTargetAccessExtended1` takes a scoped `#pragma opt_common_subs off` (row matches, same size).
- * RESIDUALS. TRKTargetAccessFPRegister: the target stores the first template word right after its `lwzu` (first template
- *    copy scheduling; declaration order of the locals has no effect). TRKTargetAccessExtended1:
- *    the second flag test recomputes `slwi` of the count, ours reuses the stored byte count (`+=`, statement order, signed
- *    count and index spellings measured). `.rodata`: the target pools the second template of
- *    TRKTargetAccessFPRegister with the first one of TRKTargetAccessSPR, ours emits four copies. `.bss` order: the target
- *    lays gTRKRestoreFlags, gTRKStepState, gTRKSaveState, gTRKSpecialRegBuffer, gTRKState, gTRKCPUState in that address
- *    order; MWCC emits them in first-use order (gTRKCPUState first), so the object does not match and the unit cannot flip.
- *    `.sbss`: the target puts gTRKUseSerialIO at +8 behind TRK_saved_exceptionID (+0), ours packs it at +0x1.
- *    The unit builds with `mw_version="Wii/1.0a"` (owner-approved 2026-12-24): all 36 functions are 100 %; the data
- *    layout above still blocks the flip.
+ * SHAPES. the .bss objects carry zero initialisers, so MWCC lays them out in definition order (retail's restore flags,
+ *    step state, save state, special-register buffer, state, CPU state) rather than first-use order (idea 158).
+ * SHAPES. TRKTargetAccessFPRegister reaches the FPECR (SPR 1022) through an inlined `TRKTargetAccessSPR`, which now
+ *    returns its access result: the inline copy reuses that function's template, so `.rodata` holds three templates as
+ *    retail does (MetroTRK's own shape, e.g. SMGCommunity/Petari src/MetroTRK/.../ppc/Generic/targimpl.c).
  * SHAPES. a template array initialised from `.rodata` is a stack copy; TRKTargetSingleStep and StepOutOfRange inline the same
  *    static helper as TRKTargetCheckStep (the unreachable b/bne pair of the target comes from its constant-folded kind test);
  *    the special-register accessors build a ten-word instruction template on the stack, patch in the register
@@ -102,19 +98,18 @@ typedef struct TRKExceptionInfo {
     /* +0x14 */ u8 pad_0x14[0x2C];
 } TRKExceptionInfo; /* size: 0x40 */
 
-TRKRestoreFlags gTRKRestoreFlags;
-TRKStepState gTRKStepState;
-TRKSaveState gTRKSaveState;
-u32 gTRKSpecialRegBuffer[4];
-TRKState gTRKState;
-TRKCPUState gTRKCPUState;
+TRKRestoreFlags gTRKRestoreFlags = {0};
+TRKStepState gTRKStepState = {0};
+TRKSaveState gTRKSaveState = {0};
+u32 gTRKSpecialRegBuffer[4] = {0};
+TRKState gTRKState = {0};
+TRKCPUState gTRKCPUState = {0};
 static TRKExceptionStatus gTRKExceptionStatus = {0, 0, 0, 0, 1, 0, 0};
-static u16 TRK_saved_exceptionID;
-u8 gTRKUseSerialIO;
+static u16 TRK_saved_exceptionID = 0;
 
 extern TRKMemoryRange gTRKMemoryRange[1];
 
-static void TRKTargetAccessSPR(u32* data, u32 spr, s32 is_read);
+static s32 TRKTargetAccessSPR(u32* data, u32 spr, s32 is_read);
 static s32 TRKTargetAccessPairedSingle(u64* data, u32 reg, s32 is_read);
 static s32 TRKTargetAccessFPRegister(u64* data, u32 reg, s32 is_read);
 
@@ -871,7 +866,7 @@ s32 TRKTargetStop(void)
 }
 
 /* Reads (`is_read`) or writes the special-purpose register `spr` through `data`. */
-static void TRKTargetAccessSPR(u32* data, u32 spr, s32 is_read)
+static s32 TRKTargetAccessSPR(u32* data, u32 spr, s32 is_read)
 {
     u32 instructions[10] = {
         0x60000000, 0x60000000, 0x60000000, 0x60000000, 0x60000000,
@@ -885,7 +880,7 @@ static void TRKTargetAccessSPR(u32* data, u32 spr, s32 is_read)
         instructions[0] = 0x80830000;
         instructions[1] = (0x7C800000 | ((spr << 6) & 0x3F800)) | (((spr << 16) & 0x1F0000) | 0x3A6);
     }
-    TRKPPCAccessSpecialReg(data, instructions, is_read);
+    return TRKPPCAccessSpecialReg(data, instructions, is_read);
 }
 
 /* Reads (`is_read`) or writes the paired-single register `reg` through `data`. */
@@ -956,20 +951,7 @@ static s32 TRKTargetAccessFPRegister(u64* data, u32 reg, s32 is_read)
         if (is_read == 0) {
             words[0] = words[1];
         }
-        {
-            u32 instructions2[10] = {
-                0x60000000, 0x60000000, 0x60000000, 0x60000000, 0x60000000,
-                0x60000000, 0x60000000, 0x60000000, 0x60000000, 0x60000000,
-            };
-            if (is_read != 0) {
-                instructions2[0] = 0x7C9EFAA6;
-                instructions2[1] = 0x90830000;
-            } else {
-                instructions2[0] = 0x80830000;
-                instructions2[1] = 0x7C9EFBA6;
-            }
-            err = TRKPPCAccessSpecialReg(words, instructions2, is_read);
-        }
+        err = TRKTargetAccessSPR(words, 1022, is_read);
         if (is_read != 0) {
             *data = words[0];
             *data &= 0xFFFFFFFFULL;
@@ -1018,14 +1000,4 @@ void GetThreadInfo(u32* count, u32* currentIndex)
         }
     }
     *count = index;
-}
-
-void SetUseSerialIO(u8 useSerial)
-{
-    gTRKUseSerialIO = useSerial;
-}
-
-u8 GetUseSerialIO(void)
-{
-    return gTRKUseSerialIO;
 }

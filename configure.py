@@ -513,7 +513,7 @@ config.libs = [
             # own named exports are get_camera_pos / get_camera_direction / get_current_view_mtx /
             # set_quake_sub, and the seam at 0x802B5C58 is a .sdata2 pool jump.
             # Phase 4: fold of the head of stage/fn_802B2AA0.cpp, camera/fn_802B5C58.cpp and the head of light/light.cpp; the lib's cflags_main.
-            Object(NonMatching, "camera/camera_main.cpp"),
+            Object(Matching, "camera/camera_main.cpp"),
             # Registered once, at its final home (docs/plan.md, Recorded matching decisions): proposal
             # `802BEAAC_fn_802BEAAC.cpp` (`.text` 0x802BEAAC..0x802C474C, 103 functions / 23712 B) -
             # the map's light work block.  Module `light` and file `light.cpp` from the range's own
@@ -701,8 +701,8 @@ config.libs = [
             Object(NonMatching, "enemy/fn_8011D448.cpp"),
             Object(NonMatching, "enemy/em_common.cpp"),
             Object(Matching, "enemy/em_motion_update.cpp"),
-            Object(NonMatching, "enemy/fn_80138074.cpp"),
-            Object(NonMatching, "enemy/fn_8013ACC4.cpp"),
+            Object(Matching, "enemy/fn_80138074.cpp"),
+            Object(Matching, "enemy/fn_8013ACC4.cpp"),
             Object(NonMatching, "enemy/em_kind.cpp"),
             Object(NonMatching, "enemy/enemy_control.cpp"),
             Object(NonMatching, "enemy/em001_prog.cpp"),
@@ -711,7 +711,7 @@ config.libs = [
             Object(Matching, "enemy/em010_prog.cpp"),
             Object(Matching, "enemy/em011_prog.cpp"),
             Object(NonMatching, "enemy/em015_prog.cpp"),
-            Object(NonMatching, "enemy/em016_prog.cpp"),
+            Object(Matching, "enemy/em016_prog.cpp"),
             Object(Matching, "enemy/em012_prog.cpp"),
             Object(NonMatching, "enemy/em018_prog.cpp"),
             Object(Matching, "enemy/em005_act.cpp"),
@@ -757,7 +757,7 @@ config.libs = [
             # proposed).  Module from the placed link-neighbour sound/fn_800E46E8.cpp; the dump's
             # prim_init_all/set_blendmode/set_zmode name the functions, not the TU (see the file header).
             Object(NonMatching, "sound/fn_800E3CBC.cpp"),
-            Object(NonMatching, "sound/fn_800E46E8.cpp"),
+            Object(Matching, "sound/fn_800E46E8.cpp"),
             Object(NonMatching, "sound/sound_obj.cpp"),
             Object(Matching, "sound/snd_stream_reloc.cpp"),
             Object(Matching, "sound/snd_level_tbl.cpp"),
@@ -783,7 +783,7 @@ config.libs = [
         "cflags": cflags_main,
         "progress_category": "game",
         "objects": [
-            Object(NonMatching, "ef/eft052.cpp"),
+            Object(Matching, "ef/eft052.cpp"),
             Object(Matching, "ef/ef_util.cpp"),
             Object(NonMatching, "ef/ef_animcurve.cpp"),
             Object(Matching, "ef/ef_creationqueue.cpp"),
@@ -828,7 +828,7 @@ config.libs = [
             Object(Matching, "ef/sys_tex_file_table.cpp"),
             Object(Matching, "ef/eft001.cpp"),
             Object(NonMatching, "ef/eft_res.cpp"),
-            Object(NonMatching, "ef/effect.cpp"),
+            Object(Matching, "ef/effect.cpp"),
             Object(Matching, "ef/eft_model_slot.cpp"),
             Object(Matching, "ef/eft002.cpp"),
             Object(Matching, "ef/eft002_create.cpp"),
@@ -846,7 +846,7 @@ config.libs = [
             Object(NonMatching, "ef/eft018.cpp"),
             Object(Matching, "ef/eft019.cpp"),
             Object(Matching, "ef/fn_80114E34.cpp"),
-            Object(NonMatching, "ef/eft022_fx.cpp"),
+            Object(Matching, "ef/eft022_fx.cpp"),
             Object(NonMatching, "ef/eft023_fx.cpp"),
             Object(Matching, "ef/fn_8011722C.c"),
             Object(Matching, "ef/fn_801173AC.cpp"),
@@ -931,7 +931,7 @@ config.libs = [
             Object(Matching, "MSL_C/rand.c"),
             Object(Matching, "MSL_C/scanf.c"),
             Object(Matching, "MSL_C/signal.c"),
-            Object(NonMatching, "MSL_C/string.c"),
+            Object(Matching, "MSL_C/string.c"),
             Object(Matching, "MSL_C/float.c"),
             Object(Matching, "MSL_C/strtold.c"),
             Object(Matching, "MSL_C/strtoul.c"),
@@ -1027,7 +1027,8 @@ config.libs = [
             # Wii/1.3, not the Pl lib's 1.0: closes Get_equip_rare and fn_8027B0BC, every other row identical (unit header).
             Object(NonMatching, "Pl/pl_act.cpp", mw_version="Wii/1.3"),
             Object(Matching, "Pl/pl_act_step_data.cpp"),
-            Object(NonMatching, "Pl/fn_802840DC.cpp"),
+            Object(Matching, "Pl/pl_act_class2.cpp"),
+            Object(Matching, "Pl/pl_act_class456.cpp"),
             Object(NonMatching, "Pl/pl_motion.cpp"),
             Object(Matching, "Pl/pl_hit_sphere.cpp"),
             Object(Matching, "Pl/pl_act_class3.cpp"),
@@ -1334,7 +1335,7 @@ config.libs = [
             Object(Matching, "OS/OSCache.c", cflags=cflags_base),
             Object(Matching, "OS/OSContext.c", cflags=cflags_base),
             Object(Matching, "OS/OSError.c", cflags=cflags_base),
-            Object(NonMatching, "OS/OSExec.c", cflags=cflags_base),
+            Object(Matching, "OS/OSExec.c", cflags=cflags_base),
             Object(NonMatching, "OS/OSFatal.c", cflags=cflags_base),
             Object(Matching, "OS/OSFont.c", cflags=cflags_base),
             Object(Matching, "OS/OSInterrupt.c", cflags=cflags_base),
@@ -1356,7 +1357,7 @@ config.libs = [
             Object(Matching, "OS/OSNet.c", cflags=cflags_base),
             Object(Matching, "OS/OSNandbootInfo.c", cflags=cflags_base),
             Object(Matching, "OS/OSPlayTime.c", cflags=cflags_base),
-            Object(NonMatching, "OS/OSLaunch.c", cflags=cflags_base),
+            Object(Matching, "OS/OSLaunch.c", cflags=cflags_base),
             Object(Matching, "Runtime.PPCEABI.H/__init_user.c", cflags=cflags_base),
             Object(Matching, "PAD/PADClamp.c", cflags=cflags_base),
             Object(Matching, "PAD/pad.c", cflags=cflags_base),
@@ -1394,7 +1395,7 @@ config.libs = [
             Object(Matching, "TRK/main_TRK.c"),
             Object(Matching, "TRK/mem_TRK.c"),
             Object(Matching, "TRK/dispatch.c"),
-            Object(NonMatching, "TRK/dolphin_trk.c", extra_cflags=["-str reuse,pool"]),  # pooled strings: unit header
+            Object(Matching, "TRK/dolphin_trk.c", extra_cflags=["-str reuse,pool"]),  # pooled strings: unit header
             Object(Matching, "TRK/nubevent.c"),
             Object(Matching, "TRK/nubinit.c"),
             Object(Matching, "TRK/serpoll.c"),
@@ -1404,7 +1405,8 @@ config.libs = [
             Object(Matching, "TRK/msgbuf.c"),
             Object(Matching, "TRK/msghndlr.c", extra_cflags=["-str reuse,pool"]),  # pooled strings: unit header
             Object(Matching, "TRK/mslsupp.c"),
-            Object(NonMatching, "TRK/targimpl.c", mw_version="Wii/1.0a"),
+            Object(Matching, "TRK/targimpl.c", mw_version="Wii/1.0a"),
+            Object(Matching, "TRK/target_options.c", mw_version="Wii/1.0a"),
             Object(Matching, "AI_SDK/ai.c", cflags=cflags_base),  # 16-aligned band, default alignment: unit header
             # The ARC archive and AX audio band 0x8046D9F0..0x80474CB0 recut per library and source file; each unit's header carries
             # its evidence.  Every function start of this band is 16-aligned: cflags_base (-O4,p default alignment), not cflags_os.
@@ -1545,7 +1547,7 @@ config.libs = [
             Object(Matching, "SC/SCSystemConfig.c", cflags=cflags_base),
             Object(Matching, "SC/SCApi.c", cflags=cflags_base),
             Object(Matching, "SC/SCProductInfo.c", cflags=cflags_base),
-            Object(NonMatching, "SEQ/seq.c", cflags=cflags_base),
+            Object(Matching, "SEQ/seq.c", cflags=cflags_base),
             Object(Matching, "SI/SIBios.c", cflags=cflags_base),
             Object(Matching, "SI/SISamplingRate.c", cflags=cflags_base),
             Object(Matching, "SYN/syn.c", cflags=cflags_base),
@@ -1630,6 +1632,9 @@ config.libs = [
             Object(Matching, "lobby/lb_menu_pos_tbl.cpp"),
             Object(NonMatching, "lobby/lb_equip_page.cpp"),
             Object(NonMatching, "lobby/fn_802FA9A0.cpp"),
+            Object(Matching, "ef/eft038.cpp"),
+            Object(NonMatching, "enemy/em023_prog.cpp"),
+            Object(NonMatching, "lobby/lb_barter.cpp"),
             Object(NonMatching, "lobby/fn_8030121C.cpp"),
             Object(Matching, "ef/eft_em_tint.cpp"),
             Object(NonMatching, "lobby/lb_companion_ui.cpp"),
@@ -1663,7 +1668,7 @@ config.libs = [
         "progress_category": "game",
         "host": False,
         "objects": [
-            Object(NonMatching, "main.cpp"),
+            Object(Matching, "main.cpp"),
             # The C++ allocation group right after main.cpp (operator new/delete over main.cpp's heap). Same
             # lib because it is the same module and the same measured flags; its retail file name is not
             # evidenced - the unit is defined by its extab group (see the file header comment).
@@ -1760,7 +1765,7 @@ config.libs = [
             Object(NonMatching, "homebutton/hbm_kb_event.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/hbm_kb_cursor.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(Matching, "homebutton/gui.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
-            Object(NonMatching, "homebutton/hbm_gui_draw.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
+            Object(Matching, "homebutton/hbm_gui_draw.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/tiHKBManager.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
             Object(NonMatching, "homebutton/hkb_widget_tail.cpp", mw_version="GC/3.0a5.2", cflags=cflags_hkb),
         ],

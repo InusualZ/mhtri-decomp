@@ -31,7 +31,8 @@
  * SHAPES.    Copying each origin through a const reference reproduces the three pairs of stack slots
  *            for messages 14 through 16, eliminating 18 instruction differences at the same size.
  * RESIDUALS. hbmPanelGetTextOrigin (0x8054826C): retail loads the rect before
- *            the 0.0f; hbmPanelLayoutText (0x80545C44), hbmKbWidgetCalc: frame size; register allocation otherwise.
+ *            the 0.0f (direct field stores -8.2 B, an initialiser list -26 B, z first -0.5 B, left first -0.4 B);
+ *            hbmPanelLayoutText (0x80545C44), hbmKbWidgetCalc: frame size; register allocation otherwise.
  * SHAPES.    Slot 0x18C's/0x188's Vec2f result is named through a temporary (`Vec2f scaleTemp = ...; Vec2f scale =
  *            scaleTemp;`): retail stores the returned r3/r4 into both and reads the temporary.
  * SHAPES. Binding the scale result to a const reference before copying it restores the scale and pen slots.

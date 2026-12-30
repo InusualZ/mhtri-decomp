@@ -35,7 +35,10 @@
  *  - `em_pop_obj_tint_set`: retail re-sign-extends the channels at every use and keeps `0 < r` as `li 0; cmpw`, the
  *    shape of inline helpers' argument copies (a max helper and a scale/clamp helper); `dont_inline` (needed for the
  *    out-of-line ResMat/ResMatChan copies) keeps any helper out of line, so the copies are written as blocks over s32
- *    channels; its two colour words sit at 0x18/0x14 (ours 0x20/0x1C).  Also measured, all lower: inline peak/scale
+ *    channels; its two colour words sit at 0x18/0x14 (ours 0x20/0x1C): retail's are call temporaries, which
+ *    `color_rgba_copy` (`src/face_tex.cpp`'s GXColor `operator=`) taking its source as `const u32&` would give
+ *    (93.435 -> 93.475 measured; an owner-header change outside enemy, not applied); `#pragma always_inline on`
+ *    around inline helpers does not override `dont_inline` (the helpers stay calls).  Also measured, all lower: inline peak/scale
  *    helpers under `dont_inline off`, `auto_inline off` or `inline_depth(1)`, clamp macros, unblocked statements and
  *    scoped optimizer pragmas;
  *  - `em_roster_spare_draw` (99.50%): the kind scan's volatile registers: retail keeps the array's base in r3, the

@@ -16,6 +16,7 @@
 #include "TRK/TRKAccessFile.h"
 #include "TRK/msghndlr.h"
 #include "TRK/targimpl.h"
+#include "TRK/target_options.h"
 
 #define TRK_FILE_ACCESS_WRITE 0xD0
 #define TRK_FILE_ACCESS_READ 0xD1

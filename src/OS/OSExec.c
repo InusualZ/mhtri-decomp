@@ -24,9 +24,8 @@
  *    count r31; idea 297: a local cast from the parameter is its own node and colours above it); `OSExecPackArgsWide`
  *    declares `count`, `table`, `j`, `base`, `args`, `cursor` and takes `argv[argc]` into a per-branch `val` (the shape
  *    of github.com/revvmp/pokemon-rumble-decomp @ cef1bf3 src/RVL_SDK/os/OSExec.c `PackInstallerArgs`, MIT).
- * RESIDUALS. The .sbss word
- *    0x80795334 is `OSExecDataOffset`.  Flip: not READY
- *    (.bss is 0x24 against 0x2C claimed and `OSExecDiskID` sits at +0x4 against +0xC).
+ * EVIDENCE. The .sbss word 0x80795334 is `OSExecDataOffset`; `OSExecDiskID` is 32-aligned (the DI reads it by DMA), so
+ *    the unit's .bss starts at 0x8074D340 and the 12 B after `OSError`'s table are alignment fill.
  * SHAPES. `OSExecJump` flushes the instruction cache and branches with inline asm, under a scoped `#pragma scheduling off`
  *    (the target keeps the epilogue's `lwz r31` ahead of `lwz r0`); the empty `(void)0` bodies keep the target's branch
  *    shape; the eight disc-read command blocks are locals of `__OSBootDolSimple` declared in the reverse of their address
@@ -83,7 +82,7 @@ typedef struct OSExecArgPage {
 /* Defined by this unit (0x804CEA10); boots the DOL image at `dolOffset`. */
 void __OSBootDolSimple(u32 dolOffset, u32 resetCode, u8* saveStart, u8* saveEnd, u32 flags, s32 argc, const char** argv);
 
-DVDDiskID OSExecDiskID;
+DVDDiskID OSExecDiskID __attribute__((aligned(32)));
 volatile u32 OSExecReady;
 BOOL __OSInReboot;
 volatile u32 OSExecState;

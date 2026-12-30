@@ -27,9 +27,11 @@
  *   CalcWorldEnd (+0x2C, run at the end of ExecCallbackC).
  * FLAGS. Scoped `opt_common_subs off` keeps the separate TYPE loop loads into r0 and r4. Sharing the
  *   linked item's node index between the sentinel check and GetResNode avoids an extra load (1708 bytes).
- * RESIDUALS.
- *  - The accessor strings at 0x805A1398..0x805A1530 are still referenced through externs, leaving .data short.
- *   The unlinked object also contains weak functions outside the retail range (.text 0x2CC8 vs 0x2C50).
+ * RESIDUALS. None: the unit links byte-identical (Matching).
+ * DATA. The `g3d_resuser_ac.h` accessors are `inline` with `never_inline` (weak copies, playbook 298), so their
+ *   panic strings are emitted in `.data` after `user_data_type_names`, in the reverse of their declaration order;
+ *   they are defined after `ExecCallbackC` in retail order.  The weak nw4r copies (`__ct__Q34nw4r4math4VEC3Fv` and
+ *   friends, .text 0x2CC8 vs 0x2C50) are dropped by the link in favour of an earlier definer.
  * SHAPES. `#pragma peephole off` is scoped to the bodies whose retail keeps the unfused `clrlwi`/`rlwinm` + `cmpwi`,
  *   `clrlwi` + `slwi`, narrowing masks and the `li r0,N; psq_lx` FPR epilogue (ExecCallbackB/C and em_post_update
  *   among them).  Early exits: `if (item == NULL) return;` ahead of the item loops (ExecCallbackA/B,
@@ -100,7 +102,6 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "userdata_util/mtx.h" /* the matrix helpers */
 #include "stage/stg_w.h" /* get_worldworld_pos (rule 2) */
-#include "unsplit/enemy_pool.h" /* the enemy band's .data pool labels, declared in the band header */
 
 /* The unit's own symbols and its callees' map spellings are plain C names. */
 extern "C" {
@@ -166,30 +167,32 @@ void joint_mtx_store(MtxHolder* dst, void* src);
 void joint_mtx_load(MtxHolder* holder, void* mtx);
 void joint_mtx_set(MtxHolder* holder, void* src);
 void joint_local_mtx_get(Mtx34* out, void* arg1, Mtx34* arg2);
-ResUserDataItemData* res_user_data_item_s32_get(ResUserData* self);
-void* res_user_data_item_ofs_to_ptr(ResUserData* self, s32 arg1);
-ResUserDataItemData* res_user_data_item_ref(ResUserData* self);
-ResUserDataItemData* res_user_data_item_ptr(ResUserData* self);
-const char* res_user_data_item_class_name(void);
-s32 res_user_data_item_value_type_get(ResUserData* self);
-ResUserDataItemData* res_user_data_item_ref_const(ResUserData* self);
-ResUserDataItemData* res_user_data_item_ptr_const(ResUserData* self);
-ResUserDataItemData* res_user_data_item_string_get(ResUserData* self);
-void* res_user_data_item_ofs_to_ptr_const(ResUserData* self, s32 arg1);
-s32 res_user_data_item_valid_ck(ResUserData* self);
-ResUserData* res_user_data_item_assign(ResUserData* dst, ResUserData* src);
-void res_user_data_item_tail_assign(ResUserData* dst, ResUserData* src);
-void res_user_data_item_ptr_assign(ResUserData* dst, ResUserData* src);
-ResUserDataItemData* res_user_data_item_find(ResUserData* self, const char* key);
-ResUserDataItemData* res_user_data_ref(ResUserData* self);
-ResUserDataItemData* res_user_data_ptr(ResUserData* self);
-const char* res_user_data_class_name(void);
-u32 res_user_data_entry_num_get(ResUserData* self);
-s32 res_user_data_valid_ck(ResUserData* self);
-ResUserData* res_user_data_assign(ResUserData* self, ResUserData* src);
-void res_user_data_ptr_assign(ResUserData* dst, ResUserData* src);
-ResUserData* res_user_data_item_ctor(ResUserData* self, ResUserDataItemData* data);
-void res_user_data_item_ptr_set(ResUserData* self, ResUserDataItemData* data);
+/* The `g3d_resuser_ac.h` accessors that assert: inline (kept out of line), so their strings go to the `.data` tail
+ * after the class table, in the reverse of this declaration order (playbook 298). */
+inline ResUserDataItemData* res_user_data_item_string_get(ResUserData* self) __attribute__((never_inline));
+inline ResUserDataItemData* res_user_data_item_s32_get(ResUserData* self) __attribute__((never_inline));
+inline ResUserDataItemData* res_user_data_item_ref_const(ResUserData* self) __attribute__((never_inline));
+inline ResUserDataItemData* res_user_data_item_ref(ResUserData* self) __attribute__((never_inline));
+inline const char* res_user_data_item_class_name(void) __attribute__((never_inline));
+inline ResUserData* res_user_data_item_ctor(ResUserData* self, ResUserDataItemData* data) __attribute__((never_inline));
+inline ResUserDataItemData* res_user_data_ref(ResUserData* self) __attribute__((never_inline));
+inline const char* res_user_data_class_name(void) __attribute__((never_inline));
+inline void* res_user_data_item_ofs_to_ptr(ResUserData* self, s32 arg1) __attribute__((never_inline));
+inline ResUserDataItemData* res_user_data_item_ptr(ResUserData* self) __attribute__((never_inline));
+inline s32 res_user_data_item_value_type_get(ResUserData* self) __attribute__((never_inline));
+inline ResUserDataItemData* res_user_data_item_ptr_const(ResUserData* self) __attribute__((never_inline));
+inline void* res_user_data_item_ofs_to_ptr_const(ResUserData* self, s32 arg1) __attribute__((never_inline));
+inline s32 res_user_data_item_valid_ck(ResUserData* self) __attribute__((never_inline));
+inline ResUserData* res_user_data_item_assign(ResUserData* dst, ResUserData* src) __attribute__((never_inline));
+inline void res_user_data_item_tail_assign(ResUserData* dst, ResUserData* src) __attribute__((never_inline));
+inline void res_user_data_item_ptr_assign(ResUserData* dst, ResUserData* src) __attribute__((never_inline));
+inline ResUserDataItemData* res_user_data_item_find(ResUserData* self, const char* key) __attribute__((never_inline));
+inline ResUserDataItemData* res_user_data_ptr(ResUserData* self) __attribute__((never_inline));
+inline u32 res_user_data_entry_num_get(ResUserData* self) __attribute__((never_inline));
+inline s32 res_user_data_valid_ck(ResUserData* self) __attribute__((never_inline));
+inline ResUserData* res_user_data_assign(ResUserData* self, ResUserData* src) __attribute__((never_inline));
+inline void res_user_data_ptr_assign(ResUserData* dst, ResUserData* src) __attribute__((never_inline));
+inline void res_user_data_item_ptr_set(ResUserData* self, ResUserDataItemData* data) __attribute__((never_inline));
 void em_res_user_data_flag_set(ResUserDataAc* self, u32 arg1);
 UserDataItem* em_user_data_items_get(EnemyWork* work);
 s32 em_user_data_timing_flags_get(EnemyWork* work);
@@ -1341,6 +1344,171 @@ static char userDataRefName[] = "ref";
 /* The node user data's TYPE values: a twist about X, a twist about Y, a blend of two joints. */
 const char* user_data_type_names[] = {"T-X", "T-Y", "DBL", NULL};
 
+extern "C" {
+
+/* --------------------------------------------------------------------------------------------- */
+/* 0x8013A218..0x8013AC08 - the ResUserData value accessors                                       */
+/* --------------------------------------------------------------------------------------------- */
+
+/* Reads the item's string value. */
+ResUserDataItemData* res_user_data_item_string_get(ResUserData* self) {
+    if (res_user_data_item_value_type_get(self) != 2) {
+        nw4r::db::Panic("g3d_resuser_ac.h", 68, "NW4R:Failed assertion GetValueType() == ResUserDataItemData::STRING");
+    }
+    return (ResUserDataItemData*)res_user_data_item_ofs_to_ptr_const(self, (s32)res_user_data_item_ref_const(self)->field_0x04);
+}
+
+/* Reads the item's S32 value. */
+ResUserDataItemData* res_user_data_item_s32_get(ResUserData* self) {
+    if (res_user_data_item_value_type_get(self) != 0) {
+        nw4r::db::Panic("g3d_resuser_ac.h", 54, "NW4R:Failed assertion GetValueType() == ResUserDataItemData::S32");
+    }
+    return (ResUserDataItemData*)res_user_data_item_ofs_to_ptr(self, (s32)res_user_data_item_ref(self)->field_0x04);
+}
+
+/* Returns the item's value header, asserting the item is valid. */
+ResUserDataItemData* res_user_data_item_ref_const(ResUserData* self) {
+    if (res_user_data_item_valid_ck(self) == 0) {
+        nw4r::db::Panic("g3d_resuser_ac.h", 38, "%s::%s: Object not valid.", res_user_data_item_class_name(), itemConstRefName);
+    }
+    return res_user_data_item_ptr_const(self);
+}
+
+/* Returns the item's value header, asserting the item is valid. */
+ResUserDataItemData* res_user_data_item_ref(ResUserData* self) {
+    if (res_user_data_item_valid_ck(self) == 0) {
+        nw4r::db::Panic("g3d_resuser_ac.h", 38, "%s::%s: Object not valid.", res_user_data_item_class_name(), itemRefName);
+    }
+    return res_user_data_item_ptr(self);
+}
+
+/* The class name the "Object not valid." panic reports for an item. */
+const char* res_user_data_item_class_name(void) {
+    return "ResUserDataItem";
+}
+
+#pragma peephole off
+/* Stores the value header, asserting it is 4-byte aligned. */
+ResUserData* res_user_data_item_ctor(ResUserData* self, ResUserDataItemData* data) {
+    res_user_data_item_ptr_set(self, data);
+    if (((u32)data & 3) != 0) {
+        nw4r::db::Panic("g3d_resuser_ac.h", 38, "NW4R:Failed assertion !((u32)p & 0x3)");
+    }
+    return self;
+}
+
+#pragma peephole on
+/* Stores the value header pointer. */
+void res_user_data_item_ptr_set(ResUserData* self, ResUserDataItemData* data) {
+    self->data = data;
+}
+
+/* Returns the item's value header, asserting the item is valid. */
+ResUserDataItemData* res_user_data_ref(ResUserData* self) {
+    if (res_user_data_valid_ck(self) == 0) {
+        nw4r::db::Panic("g3d_resuser_ac.h", 87, "%s::%s: Object not valid.", res_user_data_class_name(), userDataRefName);
+    }
+    return res_user_data_ptr(self);
+}
+
+/* The class name the "Object not valid." panic reports for the collection. */
+const char* res_user_data_class_name(void) {
+    return "ResUserData";
+}
+
+/* Returns the blob-relative pointer for a value offset, or NULL when the offset is zero. */
+void* res_user_data_item_ofs_to_ptr(ResUserData* self, s32 arg1) {
+    ResUserDataItemData* data = self->data;
+    if (arg1 != 0) {
+        return (u8*)data + arg1;
+    }
+    return NULL;
+}
+
+/* Returns the item's value header. */
+ResUserDataItemData* res_user_data_item_ptr(ResUserData* self) {
+    return self->data;
+}
+
+/* Returns the item's value type. */
+s32 res_user_data_item_value_type_get(ResUserData* self) {
+    return (s32)res_user_data_item_ref_const(self)->field_0x0C;
+}
+
+/* Returns the item's value header. */
+ResUserDataItemData* res_user_data_item_ptr_const(ResUserData* self) {
+    return self->data;
+}
+
+/* Returns the blob-relative pointer for a value offset, or NULL when the offset is zero. */
+void* res_user_data_item_ofs_to_ptr_const(ResUserData* self, s32 arg1) {
+    ResUserDataItemData* data = self->data;
+    if (arg1 != 0) {
+        return (u8*)data + arg1;
+    }
+    return NULL;
+}
+
+/* Reports whether the item holds a value. */
+s32 res_user_data_item_valid_ck(ResUserData* self) {
+    return self->data != NULL;
+}
+
+/* Copy-assigns one item wrapper onto another; the empty trailing member's copy is handed the words after the
+ * two handles. */
+ResUserData* res_user_data_item_assign(ResUserData* dst, ResUserData* src) {
+    res_user_data_item_ptr_assign(dst, src);
+    res_user_data_item_tail_assign(dst + 1, src + 1);
+    return dst;
+}
+
+/* Trivial member copy the retail object keeps as an empty body. */
+void res_user_data_item_tail_assign(ResUserData* dst, ResUserData* src) {
+    (void)dst;
+    (void)src;
+}
+
+/* Copies the item's value header pointer. */
+void res_user_data_item_ptr_assign(ResUserData* dst, ResUserData* src) {
+    dst->data = src->data;
+}
+
+/* Looks a key up in the item's name table and returns the matching value header. */
+ResUserDataItemData* res_user_data_item_find(ResUserData* self, const char* key) {
+    ResUserDataItemData* data = res_user_data_ref(self);
+    ResUserData found;
+
+    return res_user_data_item_ctor(&found, (ResUserDataItemData*)nw4r::g3d::ResDic(&data->field_0x04)[key])->data;
+}
+
+/* Returns the item's value header. */
+ResUserDataItemData* res_user_data_ptr(ResUserData* self) {
+    return self->data;
+}
+
+/* Reports whether the item's name table holds any entries. */
+u32 res_user_data_entry_num_get(ResUserData* self) {
+    return nw4r::g3d::ResDic(&res_user_data_ref(self)->field_0x04).GetNumData();
+}
+
+/* Reports whether the item holds a value. */
+s32 res_user_data_valid_ck(ResUserData* self) {
+    return self->data != NULL;
+}
+
+/* Copy-constructs one item wrapper from another. */
+ResUserData* res_user_data_assign(ResUserData* self, ResUserData* src) {
+    res_user_data_ptr_assign(self, src);
+    return self;
+}
+
+/* Copies the item's value header pointer. */
+void res_user_data_ptr_assign(ResUserData* dst, ResUserData* src) {
+    dst->data = src->data;
+}
+
+} /* extern "C" */
+
 #pragma peephole off
 /* Rebuilds the matrix of every node whose user data names a twist or a blend of two joints, then copies the
  * matrices the work's linked user-data items name. */
@@ -1523,170 +1691,6 @@ void ResUserDataAc::ExecCallbackC(nw4r::math::MTX34* pMtxArray, nw4r::g3d::ResMd
 #pragma pop
 #pragma peephole on
 
-extern "C" {
-
-/* --------------------------------------------------------------------------------------------- */
-/* 0x8013A218..0x8013AC08 - the ResUserData value accessors                                       */
-/* --------------------------------------------------------------------------------------------- */
-
-/* Reads the item's S32 value. */
-ResUserDataItemData* res_user_data_item_s32_get(ResUserData* self) {
-    if (res_user_data_item_value_type_get(self) != 0) {
-        nw4r::db::Panic(lbl_805A14C4, 54, lbl_805A1480);
-    }
-    return (ResUserDataItemData*)res_user_data_item_ofs_to_ptr(self, (s32)res_user_data_item_ref(self)->field_0x04);
-}
-
-/* Returns the blob-relative pointer for a value offset, or NULL when the offset is zero. */
-void* res_user_data_item_ofs_to_ptr(ResUserData* self, s32 arg1) {
-    ResUserDataItemData* data = self->data;
-    if (arg1 != 0) {
-        return (u8*)data + arg1;
-    }
-    return NULL;
-}
-
-/* Returns the item's value header, asserting the item is valid. */
-ResUserDataItemData* res_user_data_item_ref(ResUserData* self) {
-    if (res_user_data_item_valid_ck(self) == 0) {
-        nw4r::db::Panic(lbl_805A143C, 38, lbl_805A1420, res_user_data_item_class_name(), itemRefName);
-    }
-    return res_user_data_item_ptr(self);
-}
-
-/* Returns the item's value header. */
-ResUserDataItemData* res_user_data_item_ptr(ResUserData* self) {
-    return self->data;
-}
-
-/* The class name the "Object not valid." panic reports for an item. */
-const char* res_user_data_item_class_name(void) {
-    return lbl_805A1410;
-}
-
-/* Returns the item's value type. */
-s32 res_user_data_item_value_type_get(ResUserData* self) {
-    return (s32)res_user_data_item_ref_const(self)->field_0x0C;
-}
-
-/* Returns the item's value header, asserting the item is valid. */
-ResUserDataItemData* res_user_data_item_ref_const(ResUserData* self) {
-    if (res_user_data_item_valid_ck(self) == 0) {
-        nw4r::db::Panic(lbl_805A146C, 38, lbl_805A1450, res_user_data_item_class_name(), itemConstRefName);
-    }
-    return res_user_data_item_ptr_const(self);
-}
-
-/* Returns the item's value header. */
-ResUserDataItemData* res_user_data_item_ptr_const(ResUserData* self) {
-    return self->data;
-}
-
-/* Reads the item's string value. */
-ResUserDataItemData* res_user_data_item_string_get(ResUserData* self) {
-    if (res_user_data_item_value_type_get(self) != 2) {
-        nw4r::db::Panic(lbl_805A151C, 68, lbl_805A14D8);
-    }
-    return (ResUserDataItemData*)res_user_data_item_ofs_to_ptr_const(self, (s32)res_user_data_item_ref_const(self)->field_0x04);
-}
-
-/* Returns the blob-relative pointer for a value offset, or NULL when the offset is zero. */
-void* res_user_data_item_ofs_to_ptr_const(ResUserData* self, s32 arg1) {
-    ResUserDataItemData* data = self->data;
-    if (arg1 != 0) {
-        return (u8*)data + arg1;
-    }
-    return NULL;
-}
-
-/* Reports whether the item holds a value. */
-s32 res_user_data_item_valid_ck(ResUserData* self) {
-    return self->data != NULL;
-}
-
-/* Copy-assigns one item wrapper onto another; the empty trailing member's copy is handed the words after the
- * two handles. */
-ResUserData* res_user_data_item_assign(ResUserData* dst, ResUserData* src) {
-    res_user_data_item_ptr_assign(dst, src);
-    res_user_data_item_tail_assign(dst + 1, src + 1);
-    return dst;
-}
-
-/* Trivial member copy the retail object keeps as an empty body. */
-void res_user_data_item_tail_assign(ResUserData* dst, ResUserData* src) {
-    (void)dst;
-    (void)src;
-}
-
-/* Copies the item's value header pointer. */
-void res_user_data_item_ptr_assign(ResUserData* dst, ResUserData* src) {
-    dst->data = src->data;
-}
-
-/* Looks a key up in the item's name table and returns the matching value header. */
-ResUserDataItemData* res_user_data_item_find(ResUserData* self, const char* key) {
-    ResUserDataItemData* data = res_user_data_ref(self);
-    ResUserData found;
-
-    return res_user_data_item_ctor(&found, (ResUserDataItemData*)nw4r::g3d::ResDic(&data->field_0x04)[key])->data;
-}
-
-/* Returns the item's value header, asserting the item is valid. */
-ResUserDataItemData* res_user_data_ref(ResUserData* self) {
-    if (res_user_data_valid_ck(self) == 0) {
-        nw4r::db::Panic(lbl_805A13C0, 87, lbl_805A13A4, res_user_data_class_name(), userDataRefName);
-    }
-    return res_user_data_ptr(self);
-}
-
-/* Returns the item's value header. */
-ResUserDataItemData* res_user_data_ptr(ResUserData* self) {
-    return self->data;
-}
-
-/* The class name the "Object not valid." panic reports for the collection. */
-const char* res_user_data_class_name(void) {
-    return lbl_805A1398;
-}
-
-/* Reports whether the item's name table holds any entries. */
-u32 res_user_data_entry_num_get(ResUserData* self) {
-    return nw4r::g3d::ResDic(&res_user_data_ref(self)->field_0x04).GetNumData();
-}
-
-/* Reports whether the item holds a value. */
-s32 res_user_data_valid_ck(ResUserData* self) {
-    return self->data != NULL;
-}
-
-/* Copy-constructs one item wrapper from another. */
-ResUserData* res_user_data_assign(ResUserData* self, ResUserData* src) {
-    res_user_data_ptr_assign(self, src);
-    return self;
-}
-
-/* Copies the item's value header pointer. */
-void res_user_data_ptr_assign(ResUserData* dst, ResUserData* src) {
-    dst->data = src->data;
-}
-
-#pragma peephole off
-/* Stores the value header, asserting it is 4-byte aligned. */
-ResUserData* res_user_data_item_ctor(ResUserData* self, ResUserDataItemData* data) {
-    res_user_data_item_ptr_set(self, data);
-    if (((u32)data & 3) != 0) {
-        nw4r::db::Panic(lbl_805A13FC, 38, lbl_805A13D4);
-    }
-    return self;
-}
-
-#pragma peephole on
-/* Stores the value header pointer. */
-void res_user_data_item_ptr_set(ResUserData* self, ResUserDataItemData* data) {
-    self->data = data;
-}
-
-} /* extern "C" */
 
 /* Placeholder the retail object keeps as an empty body. */
 void ResUserDataAc::CalcWorldEnd(nw4r::math::MTX34* pMtxArray, nw4r::g3d::ResMdl mdl, nw4r::g3d::FuncObjCalcWorld* pFuncObj) {

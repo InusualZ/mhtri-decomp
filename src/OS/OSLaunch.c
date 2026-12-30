@@ -12,10 +12,11 @@
  *    `OSLaunchTitleDirect`, `OSLaunchTitleWithArgs` (its log text says "OSLaunchTitle()"), `OSLaunchShopChannelHelp`,
  *    `OSLaunchSystemMode`, `NANDGetUsage` (calls `ISFS_GetUsage`); `ESTmdView` is a local record.  The foreign DVD function
  *    `DVDResetDriveSync` is a GUESS (a blocking drive-command wrapper that waits on a flag a callback sets).
- * RESIDUALS. Flip blockers: .data holds 0x118 bytes of strings (0x118..0x31C: the
- *    `__OSLaunchTitlevForSystem`, `OSLaunchManualViewer` and `OSLaunchPDChannel` texts) that no function of the unit or the
- *    DOL references (code the linker dropped), .sdata/.sbss are emitted but unclaimed bytes differ, and .text claims 0x180
- *    more than the object.
+ * SHAPES. .data 0x118..0x31C holds the messages of four functions the game never calls, which the link strips:
+ *    `__OSLaunchTitlevForSystem`, `__OSLaunchTitlelForSystem` and `OSLaunchManualViewer` ahead of the Shop Channel help,
+ *    `OSLaunchPDChannel` after it (idea 147).  Their names come from their own messages and, with their order and bodies,
+ *    from revvmp/pokemon-rumble-decomp @ cef1bf3 src/RVL_SDK/os/OSLaunch.c (MIT); the bodies are a GUESS (only their
+ *    strings reach the DOL), written without the SDK's `OSPanic` calls, whose "" message the pool does not carry.
  * SHAPES. `OSLaunchTitleWithArgs` takes `char* const argv[]` (const pointers change the scheduling of the unrolled
  *    copy loop) with a signed loop index, after revvmp/pokemon-rumble-decomp @ cef1bf3 src/RVL_SDK/os/OSLaunch.c
  *    `LaunchCommon` (MIT).
@@ -46,6 +47,7 @@
 #include "OS/OSArena.h"
 #include "OS/OSError.h"
 #include "OS/OSExec.h"
+#include "OS/OSLaunch.h"
 #include "OS/OSNandbootInfo.h"
 #include "OS/OSPlayTime.h"
 #include "OS/OSReset.h"
@@ -54,6 +56,7 @@
 #include "SC/SCProductInfo.h"
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "Runtime.PPCEABI.H/memset.h"
+#include "Runtime.PPCEABI.H/__va_arg.h"
 
 /* 0x80795408 - non-zero when the launcher runs for the system; only its first word is read. */
 static u32 OSLaunchSystemMode[2];
@@ -467,6 +470,82 @@ void OSLaunchTitleWithArgs(u64 titleId, u32 launchCode, char* const argv[], BOOL
     __OSLaunchMenu();
 }
 
+/* Launches a title for the system with an argument vector; only the system menu may call it.  The game never calls it
+ * and the link strips it; its message stays in the string pool. */
+void __OSLaunchTitlevForSystem(u64 titleId, u32 launchCode, char* const argv[])
+{
+    __OSUnRegisterStateEvent();
+    OSSetArenaLo((void*)0x81280000);
+    OSSetArenaHi((void*)0x812F0000);
+    if (__OSInIPL && !__OSInNandBoot) {
+        OSLaunchTitleWithArgs(titleId, launchCode, argv, FALSE);
+    } else {
+        OSReport("__OSLaunchTitlevForSystem(): only system can call this function\n");
+        __OSReturnToMenuForError();
+    }
+}
+
+/* Launches a title for the system with a NULL-terminated argument list; only the system menu may call it.  The game
+ * never calls it and the link strips it. */
+void __OSLaunchTitlelForSystem(u64 titleId, u32 launchCode, const char* arg0, ...)
+{
+    va_list list;
+    char** argv;
+    const char* arg;
+    s32 i;
+
+    __OSUnRegisterStateEvent();
+    OSSetArenaLo((void*)0x81280000);
+    OSSetArenaHi((void*)0x812F0000);
+    argv = (char**)OSAllocFromMEM1ArenaLo(sizeof(char*), 4);
+    va_start(list, arg0);
+    i = 0;
+    for (arg = arg0; arg != NULL; arg = *(const char**)__va_arg(list, 1)) {
+        argv[i++] = (char*)arg;
+    }
+    argv[i] = NULL;
+    va_end(list);
+    if (__OSInIPL && !__OSInNandBoot) {
+        OSLaunchTitleWithArgs(titleId, launchCode, argv, FALSE);
+    } else {
+        OSReport("__OSLaunchTitlelForSystem(): only system can call this function\n");
+        __OSReturnToMenuForError();
+    }
+}
+
+/* Launches the region's manual viewer with an optional argument; a disc application may not call it.  The game never
+ * calls it and the link strips it. */
+void OSLaunchManualViewer(const char* arg)
+{
+    char** argv = NULL;
+    u64 titleId;
+
+    if (OSGetAppType() == 0x80) {
+        OSReport("OSLaunchManualViewer(): You can't call this API from DVD application.  \n");
+        return;
+    }
+    __OSUnRegisterStateEvent();
+    OSSetArenaLo((void*)0x81280000);
+    OSSetArenaHi((void*)0x812F0000);
+    if (arg != NULL) {
+        argv = (char**)OSAllocFromMEM1ArenaLo(8, 4);
+        argv[0] = (char*)arg;
+        argv[1] = NULL;
+    }
+    switch (SCGetProductGameRegion()) {
+    case 4:
+        titleId = 0x000100024841424BULL;
+        break;
+    case 5:
+        titleId = 0x0001000248414243ULL;
+        break;
+    default:
+        titleId = 0x0001000248414241ULL;
+        break;
+    }
+    OSLaunchTitleWithArgs(titleId, 2, argv, FALSE);
+}
+
 /* 0x804D7ED0 (0x118): launches the Shop Channel help page of the console's region and returns only on failure. */
 void OSLaunchShopChannelHelp(void)
 {
@@ -501,4 +580,30 @@ void OSLaunchShopChannelHelp(void)
         break;
     }
     OSLaunchTitleWithArgs(helpTitleId, 3, argv, FALSE);
+}
+
+/* Launches the PD channel title with a launch code; a disc application may not call it.  The game never calls it and the
+ * link strips it; its messages stay in the string pool. */
+void OSLaunchPDChannel(u64 titleId, u32 launchCode)
+{
+    if (OSGetAppType() == 0x80) {
+        OSReport("OSLaunchPDChannel(): You can't call this API from DVD application.\n");
+        return;
+    }
+    switch (SCGetProductArea()) {
+    case 0:
+        OSReport("OSLaunchPDChannel(): product area is 'JPN'\n");
+        break;
+    case 1:
+        OSReport("OSLaunchPDChannel(): product area is 'USA'\n");
+        break;
+    case 2:
+        OSReport("OSLaunchPDChannel(): product area is 'EUR'\n");
+        break;
+    }
+    OSReport("OSLaunchPDChannel(): Launch PDChannel, TitleID=0x%08x LaunchCode=0x%08x.\n", (u32)titleId, launchCode);
+    __OSUnRegisterStateEvent();
+    OSSetArenaLo((void*)0x81280000);
+    OSSetArenaHi((void*)0x812F0000);
+    OSLaunchTitleWithArgs(titleId, launchCode, NULL, FALSE);
 }

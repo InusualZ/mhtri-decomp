@@ -10,7 +10,7 @@
  * entry `active_flags=0x08` (dtk's `dol split` writes `export_all: true`) while MWCC writes `0x00`, so without
  * the export our object is 0x4C shorter and every later section shifts by exactly that - the failure that kept
  * this unit from flipping. (Measured with FORCEACTIVE and with `.comment` swapped each way.)
- * single experimental heap (the handle `lbl_80794788`, which `main.cpp` creates with
+ * single experimental heap (the handle `main_exp_heap`, which `main.cpp` creates with
  * `MEMCreateExpHeapEx`, and the alloc/free wrappers that stay with `main.cpp` call into).
  *
  * Attribution (batch 4, step 1): the unit is defined by its exception-table group rather than by a file name -

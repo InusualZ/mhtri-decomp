@@ -70,7 +70,6 @@ u32 fn_80276800(struct _PLW* self, s32 v);
 extern u16 lbl_805C4A54[]; /* 0x805C4A54 - 3 rows of {u16 motion, u16 param} `fn_8024A8EC` reads */
 extern u16 lbl_805C4A60[]; /* 0x805C4A60 - the sibling motion row table `fn_8024B35C` indexes */
 extern u16 lbl_805C4A6C[]; /* 0x805C4A6C - the sibling motion row table `fn_8024B46C` indexes */
-extern u32 lbl_805CAD74[]; /* 0x805CAD74 - the sibling table for the other actor kind */
 extern u32 pl_flinch_steps_kind8_guard[]; /* 0x805E2048 - the sibling table for the third actor kind */
 /* The `.sdata2` frame windows and float constants this band's frame checks gate on are owned by the
  * data-only unit `Pl/pl_frame_data.cpp` (`.sdata2` 0x80799E00-0x80799F98): a consumer includes

@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `camera/camera_main.cpp`'s `camera_pl_quake2_req`, which `Pl/fn_802840DC.cpp` calls. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `camera/camera_main.cpp`'s `camera_pl_quake2_req`, which `Pl/pl_act_class456.cpp` calls. */
 #ifndef MHTRI_CAMERA_CAMERA_PL_QUAKE2_REQ_H
 #define MHTRI_CAMERA_CAMERA_PL_QUAKE2_REQ_H
 

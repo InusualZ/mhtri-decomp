@@ -186,7 +186,11 @@ public:
     void CheckCallback_DRAW_OPA(Timing timing, u32 param, void* pInfo);
     /* untyped: caller-owned payload - the pass's info block */
     void CheckCallback_DRAW_XLU(Timing timing, u32 param, void* pInfo);
-    bool SetBoundingVolume(const math::AABB* pAABB);
+    /* 0x80080F38 (0xC): sets the local bounding box (the weak copy `g3d/g3d_scnmdlsmpl.cpp` emits). */
+    bool SetBoundingVolume(const math::AABB* pAABB)
+    {
+        return SetBoundingVolume(BOUNDINGVOLUME_AABB_LOCAL, pAABB);
+    }
     int GetPriorityDrawOpa() const;
     int GetPriorityDrawXlu() const;
     static const TypeObj GetTypeObjStatic();

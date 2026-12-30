@@ -88,7 +88,7 @@
 #include "camera/camera.h"           /* camera_work_ck */
 #include "camera/camera_lobby_mode_offset_req.h"
 #include "camera/camera_event_length_get.h"
-#include "camera/stage_dcm_buffer_tbl.h"
+#include "camera/camera_main.h"
 #include "sound/demo_bgm_load.h"
 #include "sound/demo_bgm_ready_ck.h"
 #include "sound/stage_bgm_reload.h"

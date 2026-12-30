@@ -39,7 +39,9 @@
  *   the branch (the lowering of a `?:`), ours before the compare; a `?:` of two constants one apart (or 0 and 4) is
  *   lowered branchless by initpcode (`subfc`/`subfe`; for `quest_mark_notice_flag_get` an if/else, a `switch` and
  *   early returns give `neg`/`or`/`srawi` or `cntlzw`), there is no such sequence anywhere in the target, and
- *   `#pragma scheduling on` / `peephole on` around the function move other instructions.
+ *   `#pragma scheduling on` / `peephole on` around the function move other instructions.  For
+ *   `cockpit_item_list_entry_draw` the label choice written in place (default then `if`) is 2.2 B lower and an if/else
+ *   12.4 B lower than the `item_count_label_id` helper.
  *   `quest_bar_b_next_id`: keeps a `clrlwi r3,r31,16` on the return where retail returns the masked `and` result
  *   with `mr r3,r31`; retail's caller (`quest_gauge_blend_update`) still treats r3 as a `u16`. An `s32`/`u32` return
  *   makes the row 100 but `quest_gauge_blend_update` gains a `clrlwi` (99.13); a `u16 id` parameter adds a `clrlwi`

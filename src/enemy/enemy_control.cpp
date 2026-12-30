@@ -134,7 +134,7 @@
 #include "enemy/em019_prog_tbl.h"
 #include "enemy/em020_prog_tbl.h"
 #include "enemy/em022_prog_tbl.h"
-#include "lobby/em023_prog_tbl.h"
+#include "enemy/em023_prog_tbl.h"
 #include "enemy/em024_prog_tbl.h"
 #include "enemy/em025_prog_tbl.h"
 #include "enemy/em026_prog_tbl.h"

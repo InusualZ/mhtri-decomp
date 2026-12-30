@@ -20,7 +20,10 @@
  *   and re-reads it (`stw r3,8(r28); lwz r0,8(r28)`), which no flag set reproduces.  The declarations run
  *   `data; i; name;` (with `name` first the `name`/`i` registers swap).
  * SHAPES. `eft041_move`'s sound switch and `eft004_set` call belong to the `case 1` body (retail's `case 0` and default
- *   branch straight to the loop step).
+ *   branch straight to the loop step).  Inside it, retail's compare chain sends 15/20/25/30 straight to the position
+ *   tail, 35 through the sound call first and every other count to the loop step: `case 15..30: break; case 35:
+ *   se; break; default: continue;` with the tail after the switch (98.57 -> 98.73; the earlier form played the sound
+ *   on all five counts and set the position on every frame).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: eft041_move: scope 0 order
  *   `mapno`, `i`, `pos_num`, `work`, `pos_tbl`.
  */
@@ -211,11 +214,13 @@ extern "C" void eft041_move(_EFT* self)
             case 20:
             case 25:
             case 30:
+                break;
             case 35:
                 se_bank46_id13_req(&work->models[i].model->pos_0x04);
                 break;
+            default:
+                continue;
             }
-
             pos = work->models[i].model->pos_0x04;
             pos.y -= 20.0f;
             eft004_set(0, &pos, 4.0f, 0, self->area_0x44);
