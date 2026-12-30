@@ -59,9 +59,9 @@
  *   The branch sense and literal order differ, as do the checksum cursor and sum registers.
  *   GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches
  *   (`WUDiShutdownFiber`, `WUDiPatchCallback`) are Wii dispatch chains, so the unit stays on Wii/1.3.
- *   `WUDiLoadDeviceInfo`: the target branches directly from search exhaustion to the next remote slot, while the
- *   reconstructed loop checks `j >= 10` after the search (idea 217). Loop padding, scheduling of the history lookup's
- *   interrupt guard, and saved-register assignment also differ.
+ *   `WUDiLoadDeviceInfo`: the inline remote loader returns on exhaustion, removing the second
+ *   index test. The first search branch and saved registers still differ (1584 of 1592 B,
+ *   96.30 %). The history lookup's interrupt guard also differs in scheduling.
  *   `__wudClearControlBlock`: the target's node cursor starts at `wudCB` with the field offset in the displacement.
  *   `WUDiSearchCallback`, `RemovePatchCallback`, `WUDiPatchWriteCallback`, `__wudAppendRuntimePatch`,
  *   `WUDiDeleteAllLinkKeys`, `WUDiVendorEventCallback`,
@@ -1533,6 +1533,46 @@ static inline void wudPrintDevice(WUDDevice* device)
     WUDiDebugPrint("name : %s\n", device->name);
 }
 
+/* Loads a paired remote, replacing an empty record with the next paired one. */
+static inline void wudLoadPairedRemote(WUDScDeviceArray* array, s32 i, u8* zero, u8& registered, s32& remaining)
+{
+    s32 j;
+    WUDDevice* device;
+    if (memcmp(array->devices[i].name, "Nintendo RVL-CNT", 0x10) != 0) {
+        memset(&array->devices[i], 0, sizeof(WUDScDevice));
+    }
+    if (memcmp(array->devices[i].bdAddr, zero, 6) == 0) {
+        if (i >= 9) {
+            return;
+        }
+        j = i + 1;
+        do {
+            if (memcmp(array->devices[j].name, "Nintendo RVL-CNT", 0x10) == 0) {
+                memcpy(&array->devices[i], &array->devices[j], sizeof(WUDScDevice));
+                memset(&array->devices[j], 0, sizeof(WUDScDevice));
+                break;
+            }
+            if (++j >= 10) {
+                return;
+            }
+        } while (true);
+    }
+    device = wudGetNewDevice();
+    if (device != NULL) {
+        memcpy(device->bdAddr, array->devices[i].bdAddr, 6);
+        memcpy(device->name, array->devices[i].name, 0x40);
+        device->linkState = 1;
+        device->type = 0;
+        device->linkKeyState = 2;
+        device->subClass = 2;
+        device->attrMask = 0x8074;
+        device->appId = 3;
+        wudPrintDevice(device);
+        registered++;
+        remaining--;
+    }
+}
+
 /* Rebuilds the device table from the console settings: the paired remotes (moving later entries into empty slots), the
  * balance board of the history and the balance board array; then writes the arrays back and flushes them. Returns 5. */
 #pragma push
@@ -1540,7 +1580,6 @@ static inline void wudPrintDevice(WUDDevice* device)
 u8 WUDiLoadDeviceInfo(void)
 {
     WUDCB* cb;
-    s32 j;
     WUDScDeviceArray* array;
     u8 zero[6];
     s32 i;
@@ -1562,38 +1601,7 @@ u8 WUDiLoadDeviceInfo(void)
         if (remaining == 0) {
             break;
         }
-        if (memcmp(array->devices[i].name, "Nintendo RVL-CNT", 0x10) != 0) {
-            memset(&array->devices[i], 0, sizeof(WUDScDevice));
-        }
-        if (memcmp(array->devices[i].bdAddr, zero, 6) == 0) {
-            if (i >= 9) {
-                continue;
-            }
-            for (j = i + 1; j < 10; j++) {
-                if (memcmp(array->devices[j].name, "Nintendo RVL-CNT", 0x10) == 0) {
-                    memcpy(&array->devices[i], &array->devices[j], sizeof(WUDScDevice));
-                    memset(&array->devices[j], 0, sizeof(WUDScDevice));
-                    break;
-                }
-            }
-            if (j >= 10) {
-                continue;
-            }
-        }
-        device = wudGetNewDevice();
-        if (device != NULL) {
-            memcpy(device->bdAddr, array->devices[i].bdAddr, 6);
-            memcpy(device->name, array->devices[i].name, 0x40);
-            device->linkState = 1;
-            device->type = 0;
-            device->linkKeyState = 2;
-            device->subClass = 2;
-            device->attrMask = 0x8074;
-            device->appId = 3;
-            wudPrintDevice(device);
-            registered++;
-            remaining--;
-        }
+        wudLoadPairedRemote(array, i, zero, registered, remaining);
     }
     if (wudLinkedWbc != 0 && memcmp(wudBtDeviceInfo.devices[14].name, "Nintendo RVL-WBC", 0x10) == 0) {
         device = wudGetNewDevice();
