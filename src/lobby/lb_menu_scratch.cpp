@@ -16,8 +16,10 @@
  *   `lb_marker_frame_ids`/`lb_marker_more_ids` (the sprite rows the draw passes).
  * SHAPES. The two candidate loops use separate counters at function scope. The NPC index and player
  *   count share r27, with the player cursor in r28 and its index in r29.
- * RESIDUALS. `lb_menu_marker_update` has 30 register differences in the selection search. Retail uses
- *   r6 for the index, r3 for the row and r4/r5 for the key. The inline loop uses r5, r6 and r4/r3.
+ * RESIDUALS. `lb_menu_marker_update`: the inline row search caches the key words and walks a row pointer.
+ *   Initializing the index and key words in the loop initializer improves objdiff from 99.57674% to 99.64651%
+ *   at the retail extent of 1720 B; the selection search's setup and register colours still differ.
+ *   All 13 sibling function scores and sizes remain unchanged.
  *   `fn_80208AC0` (`lobby/lb_npc.cpp`) keeps its map name.
  * SHAPES. The `.bss` object is defined at the foot of the file, after every use, so each access keeps its own
  *   `lis`/`addi`; the `.data` is defined after the functions so the switch table leads it, as in retail.  The
@@ -243,12 +245,14 @@ s32 lb_zone_list_kind_ck(s32 kind)
 }
 
 /* Selects the row of `scratch` whose table and model pointers equal `key`'s, or -1 when none does. */
-static inline void lb_menu_row_find(LbMenuScratch* scratch, LbMenuRow* key)
+static inline void lb_menu_row_find(LbMenuScratch* scratch, const LbMenuRow* key)
 {
     s32 i;
-
-    for (i = 0; i < 20; i++) {
-        if (key->table_0x00 == scratch->rows_0x00C[i].table_0x00 && key->model_0x04 == scratch->rows_0x00C[i].model_0x04) {
+    u32 model;
+    u32 table;
+    const LbMenuRow* rows = scratch->rows_0x00C;
+    for (i = 0, table = key->table_0x00, model = key->model_0x04; i < 20; i++, rows++) {
+        if (table == rows->table_0x00 && model == rows->model_0x04) {
             scratch->index_0x14C = i;
             return;
         }
