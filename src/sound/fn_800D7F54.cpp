@@ -125,6 +125,10 @@
 #include "lobby/lb_npc_func.h"
 #include "hud/pl_frame_sync.h"
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
+#include "Pl/pl_act.h" /* pl_impact_pos_get (rule 2) */
+#include "userdata_util.h" /* vec3_distance (rule 2) */
+#include "lobby/lb_server_sel_trans.h" /* event_demo_ck (rule 2) */
+#include "screen_filter.h" /* get_fade_stat (rule 2) */
 /* One of the 32 sound-slot records the SE work object carries at +0x3C. `fn_800D8E58` walks them
  * looking for a clear `in_use` byte and `se_slot_req_pos` fills one in; the offsets below are read off that
  * pair and off `se_req_pos_ps`. Fields whose meaning is not established yet keep their offset as a name.
@@ -2567,7 +2571,6 @@ struct Case10View {
 
 /* --- external symbols ----------------------------------------------------------------------------- */
 
-extern "C" void pl_impact_pos_get(_PLW* plw, nw4r::math::VEC3* pos);
 extern "C" void note_pane_joint_wpos_get(_PLW* plw, u32 joint, nw4r::math::VEC3* pos);
 
 /* The sound-system work object `se_pool` points at, as `se_slot_level_calc` reads it (b.cpp calls the same
@@ -2607,9 +2610,7 @@ extern "C" u32 fn_800F26B8(s32 handle, u32 id, s32 which);
 extern "C" u32 camera_underwater_ck(void);
 extern "C" void fn_800F2714(s32 handle, u32 id, s32 which, u32 value);
 extern "C" u8 fn_800F2680(s32 id, s32 kind);
-extern "C" f32 vec3_distance(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
 u8 PlayMode_ck(void);
-extern "C" u32 event_demo_ck__Fv(void);
 extern "C" f32 lbl_807963D8;
 extern "C" f32 lbl_807963E0;
 extern "C" f32 lbl_807963E8;
@@ -2922,7 +2923,7 @@ extern "C" void se_slot_level_calc(_se_w* work, SeSlot* slot) {
             }
         } else if (work == NULL) {
             dist = vec3_distance(&((SeSysWorkVol*)se_pool)->field_0x00004, &s->pos);
-        } else if (GameMode_ck() == 2 && event_demo_ck__Fv() == 0) {
+        } else if (GameMode_ck() == 2 && event_demo_ck() == 0) {
             if (w->field_0x008 == 12 || w->field_0x008 == 8) {
                 dist = vec3_distance(&sys->field_0x0001C, &s->pos);
             } else {
@@ -2976,8 +2977,6 @@ extern "C" u8 system_w[];
 extern "C" void fn_800D87B8(SeSlot* slot);
 extern "C" void fn_800D8AB0(SeSlot* slot);
 extern "C" u8 GameMode_ck(void);
-extern "C" u32 event_demo_ck__Fv(void);
-extern "C" s32 get_fade_stat__Fl(s32 which);
 
 /* A one-line trampoline into the fade/sound-system helper. */
 extern "C" void sound_frame_entry(void) {
@@ -3020,10 +3019,10 @@ extern "C" u32 se_disabled_ck(void) {
     if (system_w[0x30] != 0) {
         return 1;
     }
-    if (event_demo_ck__Fv() == 1) {
+    if (event_demo_ck() == 1) {
         return 0;
     }
-    return get_fade_stat__Fl(0) == 2;
+    return get_fade_stat(0) == 2;
 }
 
 /* --- the per-frame slot walkers ------------------------------------------------------------------- */
@@ -3132,12 +3131,11 @@ extern "C" void fn_800D8678(_se_w* work) {
 
 /* --- the sound-code generator --------------------------------------------------------------------- */
 
-extern "C" s32 ran_suu__Fl(s32 param);
 
 /* Picks one of the three codes from a 3-bit random draw: the caller's first code below `b`, the second
  * inside the `b + d` window, and 0xFFFF past it. */
 s32 SE_Code_Make(s32 low_code, s16 low, s32 mid_code, s16 span) {
-    s16 draw = ran_suu__Fl(0) & 7;
+    s16 draw = ran_suu(0) & 7;
     if (draw < low) {
         return low_code;
     }

@@ -75,6 +75,7 @@
 #include "ef/ef_effect_emitter_get.h" /* ef_effect_emitter_count, ef_effect_emitter_get (rule 2: a leaf header) */
 #include "ef/ef_emitter_pm_get.h" /* ef_emitter_pm_count, ef_emitter_pm_get, ef_word_copy (rule 2: a leaf header) */
 #include "ef/ef_res_emitterparam_vec.h" /* the ef_res_* accessors (rule 2: a leaf header) */
+#include "quest/quest_item_slot.h" /* quest_id_head_ck (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the family work block `eft_res_slot_get(0x8F4)` attaches to the slot at `_EFT::work_0x38`
@@ -108,7 +109,6 @@ struct _EFT_MAP_WORK {
  * documented rule-2 gap the shared band header leaves. */
 extern "C" void* eft_res_slot_get(u32 work_size);
 extern "C" void eft_res_slot_release(void* self);
-extern "C" u8 quest_id_head_ck(void);
 
 /* The mangled callees, called through their real signatures (rule 9). */
 u8 get_now_mapno();

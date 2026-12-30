@@ -70,6 +70,7 @@
 #include "lobby/lb_eqshop_menu_frame.h"
 #include "font/flKnjMsgNum.h"
 #include "quest/quest_entry.h" /* quest_record_find / quest_result_field_text_get */
+#include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 #define rand_lcg_step_c1 ((s32 (*)(u16))rand_lcg_step)
 
@@ -82,7 +83,6 @@
 /* Callees other units own; their owners' headers do not declare them yet. */
 extern "C" {
 
-void* memset(void* dst, int value, u32 size);
 void  sysSE_stop(s32 value);
 u32   game_ready_ck(void);
 

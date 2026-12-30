@@ -37,6 +37,7 @@
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/pRoot.h"
+#include "userdata_util.h" /* vec3_scale_in_place (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 
 /* ---------------------------------------------------------------------------------------------------
@@ -84,7 +85,6 @@ void rotVecY(nw4r::math::VEC3* v, u32 angle);
 
 /* The unmangled `fn_XXXXXXXX` callees: inside a linkage block they need no per-declaration spelling. */
 extern "C" {
-void vec3_scale_in_place(nw4r::math::VEC3* v, f32 s);
 void eft_res_slot_release(void* self);
 u32 eft_res_models_spawn(void* self, void* list, s32 a, s32 b, void* c);
 u32 eft_water_state_ck(void* self);

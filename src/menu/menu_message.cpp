@@ -85,8 +85,9 @@
 #include "MSL_C/printf.h"
 #include "hud/draw_sprite_blink_idx.h"
 #include "hud/put_button_guide_b.h"
+#include "MSL_C/string.h" /* strcpy (rule 2) */
+#include "quest/quest_item_slot.h" /* quest_move_state_valid_ck (rule 2) */
 
-extern "C" char* strcpy(char* dst, const char* src);
 
 /* Retail addresses each `.data` table with its own `lis`/`addi` pair (`menu_yes_no_draw` reads three). */
 #pragma pool_data off
@@ -97,7 +98,6 @@ extern "C" char* strcpy(char* dst, const char* src);
  * a mangled map name (`get_move_work_adrs__FUc`) is declared as the function it spells.
  * --------------------------------------------------------------------------------------------------- */
 
-extern "C" u32 quest_move_state_valid_ck(void);
 
 /* The HUD's 2D element library (`hud/layout.h`, its owner's header) supplies the `_mh_ivec2_` /
  * `_SPR_DATA_` records and every `draw_*`/`put_*` entry this range calls, so none of them is
@@ -107,7 +107,7 @@ extern "C" u32 quest_move_state_valid_ck(void);
 void sysSE_req(long id);
 u8** get_str_tbl(long index);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-s32 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 extern "C" void menu_frame_page_draw(u32* dst, MenuListEntry* entries, s8 a, s8 b, u16 c, u32 d, u8 e);
 
 /* The source table the list is built from: `lobby/lb_companion_ui.cpp`'s `.bss`, declared here. */

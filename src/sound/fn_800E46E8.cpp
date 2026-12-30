@@ -110,6 +110,7 @@ extern StreamVol se_main_vol;       /* se smoothed volume */
 extern StreamVol se_main_vol_req;   /* se set-point (set_str_se_main_vol) */
 
 #include "sound/snd_reverb_mgr.h" /* snd_reverb_mgr, defined at the foot of this file (rule 2) */
+#include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
 
 extern "C" {
 void camera_proj_mtx_get(Mtx44* mtx);
@@ -169,7 +170,6 @@ void AXFXReverbHiCallback(void);
 void AXRegisterAuxACallback(void);
 void AXRegisterAuxBCallback(void);
 void AXRegisterAuxCCallback(void);
-void* memset(void* dst, int val, u32 n);
 
 StreamWork* stream_mgr_get(void);
 /* untyped: the stream manager and the sound objects both keep their flag word at +4: a caller-owned payload */

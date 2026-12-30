@@ -157,6 +157,16 @@
 #include "Rmode.h"                /* Rmode, defined here (rule 2) */
 #include "dvd_drive_status.h"     /* dvd_drive_status, reset_request, shutdown_request, defined here (rule 2) */
 #include "OS/OSStateTM.h"         /* OSSetResetCallback, OSSetPowerCallback (rule 2) */
+#include "OS/OSArena.h" /* OSGetMEM1ArenaLo, OSGetMEM1ArenaHi, OSGetMEM2ArenaLo, OSGetMEM2ArenaHi, OSSetMEM1ArenaLo (rule 2) */
+#include "SC/SCApi.h" /* SCGetProgressiveMode, SCGetAspectRatio, SCGetLanguage (rule 2) */
+#include "OS/OSError.h" /* OSPanic, OSReport (rule 2) */
+#include "RVLGX/GXAttr.h" /* GXInvalidateVtxCache (rule 2) */
+#include "RVLGX/GXTexture.h" /* GXInvalidateTexAll (rule 2) */
+#include "RVLGX/GXTev.h" /* GXSetAlphaCompare (rule 2) */
+#include "VI/vi3in1.h" /* VISetTrapFilter (rule 2) */
+#include "OS/PPCArch.h" /* PPCSync (rule 2) */
+#include "DVD/dvd.h" /* DVDGetDriveStatus (rule 2) */
+#include "OS/OSTime.h" /* OSGetTime (rule 2) */
 
 #pragma pool_data off /* each string is reached by name, never through a shared .data anchor (playbook 194) */
 
@@ -244,22 +254,12 @@ extern GXRenderModeObj GXNtsc480ProgSoft;
 extern GXRenderModeObj GXPal528IntDf;
 
 /* --- the SDK and runtime entry points this unit's init/video helpers call --- */
-extern "C" void* OSGetMEM1ArenaLo(void);
-extern "C" void* OSGetMEM1ArenaHi(void);
-extern "C" void* OSGetMEM2ArenaLo(void);
-extern "C" void* OSGetMEM2ArenaHi(void);
-extern "C" void OSSetMEM1ArenaLo(void* lo);
 extern "C" void MEMInitAllocatorForExpHeap(void* allocator, void* heap, int align);
-extern "C" u8 SCGetProgressiveMode(void);
-extern "C" u8 SCGetAspectRatio(void);
-extern "C" u8 SCGetLanguage(void);
 extern "C" u32 VIGetDTVStatus(void);
 extern "C" u32 VIGetScanMode(void);
 extern "C" u32 VIGetTvFormat(void);
 extern "C" void VIInit(void);
 extern "C" s32 WPADGetStatus(void); /* owned by WPAD/wpad.cpp; its header redefines OSAlarm here */
-extern "C" void OSPanic(const char* file, int line, const char* msg, ...);
-extern "C" void OSReport(const char* fmt, ...);
 extern "C" void GXAdjustForOverscan(void* src, void* dst, u16 offset, u16 size);
 extern "C" void render_mode_copy(GXRenderModeObj* dst, GXRenderModeObj* src);
 extern "C" u32 GXInit(void* base, u32 size);
@@ -281,16 +281,11 @@ extern "C" void GXSetDrawDoneCallback(void*);
 extern "C" void VIConfigure(void*);
 extern "C" void VISetNextFrameBuffer(void*);
 extern "C" void VIGetNextField(void);
-extern "C" void GXInvalidateVtxCache(void);
-extern "C" void GXInvalidateTexAll(void);
-extern "C" void GXSetAlphaCompare(u32, u32, u32, u32, u32);
 extern "C" void GXSetZMode(u32, u32, u32);
 extern "C" void GXSetAlphaUpdate(u32);
 extern "C" void VISetBlack(u32);
 extern "C" void VIFlush(void);
 extern "C" void VIWaitForRetrace(void);
-extern "C" void VISetTrapFilter(u8);
-extern "C" void PPCSync(void);
 extern "C" void OSSleepTicks(u32, u32);
 #include "ef/fn_800CDB2C.h" /* my_player_no (the owner, `ef/system_core.cpp`) */
 
@@ -300,7 +295,6 @@ extern "C" void OSSleepTicks(u32, u32);
 extern "C" void OSInit(void);
 extern "C" void DVDInit(void);
 extern "C" void NANDInit(void);
-extern "C" void OSRestart(u32 resetCode);
 /* memset comes from Runtime.PPCEABI.H/memset.h (rule 2). */
 
 extern "C" void fn_8003F4D8(void);
@@ -448,7 +442,6 @@ int main(void)
 /* ---- 0x8003F4D8-0x8003F564: GQR/VI counters and the periodic wide-mode request ---- */
 
 
-extern "C" u32 DVDGetDriveStatus(void);
 
 /* Sets GQR2-GQR5 to the (4,4)...(7,7) quantisation pairs. */
 asm void fn_8003F4D8(void)
@@ -509,7 +502,6 @@ extern "C" void fn_8003F564(void)
 typedef void (*VIRetraceCallback)(u32 retraceCount);
 extern "C" VIRetraceCallback VISetPostRetraceCallback(VIRetraceCallback callback);
 extern "C" void OSCancelAlarm(OSAlarm* alarm);
-extern "C" s64 OSGetTime(void);
 struct OSContext;
 typedef void (*OSAlarmHandler)(OSAlarm* alarm, OSContext* context);
 extern "C" void OSSetPeriodicAlarm(OSAlarm* alarm, s64 start, s64 period, OSAlarmHandler handler);
@@ -711,7 +703,6 @@ extern "C" void fn_8003F9E4(u32 arg)
 /* ---- 0x8003FBE8-0x8003FCC8: wide mode / brightness / TV-mode accessors ---- */
 
 
-extern "C" void OSReport(const char* fmt, ...);
 extern "C" void GXSetColorUpdate(int enable);
 
 /* Scoped peephole-off for this and the next function - evidence in the file header. */

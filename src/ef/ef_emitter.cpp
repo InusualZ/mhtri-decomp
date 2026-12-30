@@ -72,6 +72,7 @@
 #include "nw4r/ut_list.h" /* nw4r::ut::List_GetNext / List_GetNth (rule 2) */
 #include "ef/ef_effectsystem.h" /* EfSysMemoryManager, the pool the particle managers come from (rule 1) */
 #include "ef/ef_effect.h" /* nw4r::ef::ReferencedObject and the activity-list helpers (rule 1, rule 2) */
+#include "g3d/g3d_state.h" /* mtx34_inverse (rule 2) */
 
 extern "C" {
 
@@ -112,7 +113,6 @@ void vec3_scale_by(void* dst, void* src, f32 scale);
 void mtx34_mult_vec3(void* dst, void* mtx, void* vec);
 void mtx34_copy_ps(void* dst, void* src);
 void mtx34_concat(void* dst, void* a, void* b);
-void mtx34_inverse(void* mtx, void* in);
 void ef_mtx34_rotate_xyz(void* mtx, f32 x, f32 y, f32 z);
 void fn_8009CBA0(void* dst, void* mtx, void* vec);
 f32 ceilf(f32 x);

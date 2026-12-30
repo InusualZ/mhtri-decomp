@@ -88,6 +88,8 @@
 #include "sound/fn_800D7F54.h"
 #include "sound/fn_800E46E8.h"
 #include "unsplit/sound.h"
+#include "stage/stg_w.h" /* stage_map_kind_get (rule 2) */
+#include "MSL_C/printf.h" /* sprintf (rule 2) */
 
 /* ------------------------------------------------------------------------------------------------
  * The work record
@@ -169,7 +171,6 @@ void load_file_req(char* path, u32 dma, s32 size, u32 cb, s32 words, u32* args);
 u8  Get_pl_type(_EQUIP* a, _EQUIP* b);
 void cnvt_eur_fname(char* dst, char* src);
 extern "C" u8 quest_em_level_get(void);
-extern "C" u8  stage_map_kind_get(u8 a);
 extern "C" u8  quest_pair_table_get(u8 a, u8 b);
 extern "C" u32 demo_play_ck(void);
 u8  get_now_mapno(void);
@@ -177,7 +178,6 @@ void get_gm_daynight(void);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u16 get_move_work_max(u8 kind);
 
-extern "C" int sprintf(char* dst, const char* fmt, ...);
 extern "C" char* strcat(char* dst, const char* src);
 
 /* ------------------------------------------------------------------------------------------------

@@ -46,6 +46,7 @@
 #include "ef/ef_drawstripestrategy.h" /* ef_draw_info_view_mtx (rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
 #include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
+#include "RVLGX/GXGeometry.h" /* GXEnableTexOffsets, GXSetLineWidth (rule 2) */
 
 /* `nw4r::db::Panic`, declared in its namespace so the front-end emits the map's mangling
  * (`Panic__Q24nw4r2dbFPCciPCce`). */
@@ -70,12 +71,10 @@ static f32 ef_line_max_width = 42.5f;
 
 /* The SDK GX entry points this unit calls; the target object's relocations carry the plain C names. */
 extern void GXBegin(u32 primitive, u32 vtxfmt, u16 nverts);
-extern void GXEnableTexOffsets(u8 coord, u8 lineOffset, u8 pointOffset);
 extern void GXClearVtxDesc(void);
 extern void GXSetVtxDesc(u32 attr, u32 type);
 extern void GXSetVtxAttrFmt(u32 vtxfmt, u32 attr, u32 cnt, u32 type, u8 frac);
 extern void GXSetCurrentMtx(u32 id);
-extern void GXSetLineWidth(u8 width, u32 texOffsets);
 extern void GXLoadPosMtxImm(void* mtx, u32 id);
 
 /* The nw4r math/effect helpers retail references by their plain `fn_` names; the ef callees come from

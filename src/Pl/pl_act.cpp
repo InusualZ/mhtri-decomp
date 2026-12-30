@@ -6166,6 +6166,7 @@ extern "C" void pl_guard_break_apply(struct _PLW* plw)
 #include "userdata_util/mtx.h" /* the matrix helpers */
 #include "quest/quest_item_slot.h" /* quest_item_work_notify (rule 2: its owner) */
 #include "ef/fn_80114E34.h" /* ef_inst_spawn (rule 2: its owner) */
+#include "userdata_item.h" /* item_pair_copy (rule 2) */
 
 /* The actors this unit calls into; the mangling of the source names reproduces the map's spellings. */
 u32 Pl_Skill_ck(_PLW*, u16);
@@ -6176,11 +6177,9 @@ namespace s_80276B58 {
 extern "C" u32 Pl_act_state_ck(_PLW*);
 extern "C" void pl_sub_gauge_add(_PLW*, s16);
 extern "C" void fn_80276CE8(_PLW*, s16);
-extern "C" u8 pl_act_kind_get(u8);
 extern "C" void eft_pl_weapon_follow_spawn(_PLW*);
 extern "C" u32 pl_item_page2_ck(_PLW*);
 extern "C" void mhchar_motion_speed_set(u8*, f32);
-extern "C" u32 stage_pos_z_low_ck(void*);
 extern "C" void pl_cond_flags_clear(_PLW*, s32);
 extern "C" void pl_act_enter(_PLW*, s32, u16, u16);
 
@@ -6206,7 +6205,6 @@ namespace s_80276B58 {
 
 
 extern "C" void eft_rot_vec_copy(_CP_VECTOR*, void*);
-extern "C" f32 vec3_distance(void*, void*);
 extern "C" u32 stage_map_kind_get(u8);
 extern "C" u32 fn_802753E4(_PLW*, u16);
 extern "C" void fn_80278D1C(_PLW*);
@@ -8720,7 +8718,6 @@ extern "C" void pl_aim_motion_set(_PLW*, u16, u16);
 extern "C" u32 pl_target_lock_ck(_PLW*);
 extern "C" u32 pl_act4_phase_ck(_PLW*, s32);
 extern "C" void camera_aim_zoom_get(_PLW*, u8*, u8*, f32*);
-extern "C" u8 get_cfg(u8, s32);
 extern "C" { extern u8 lbl_805C6118[]; }
 extern "C" { extern const f32 lbl_8079A080; }
 extern "C" { extern const f32 lbl_8079A0F0; }
@@ -8961,14 +8958,10 @@ extern "C" void pl_motion_stick_move(_PLW* self, u16 motion, u8 mode)
 /* The callees of the bodies below, under the map's spellings. */
 extern "C" void hit_flag_set__FP6_HIT_WUl(void*, u32);
 extern "C" void hit_flags_clear(void*);
-extern "C" u16 ran_suu__Fl(s32);
-extern "C" void item_pair_copy(void*, void*);
 extern "C" u32 fn_80274DCC(_PLW*, u8);
 extern "C" s32 fn_8027DC90(void);
 extern "C" u32 ai_npc_player_near_ck(s32, f32);
-extern "C" void mtx34_identity(void*);
 extern "C" void mtx34_rot_xyz_deg(void*, f32, f32, f32);
-extern "C" void mtx34_concat_assign(void*, void*);
 extern "C" u8 pl_slot_motion_allow_get(_PLW*, u8);
 extern "C" void pl_joint_mtx_get(_PLW*, s32, void*);
 extern "C" void pl_chr_set_motion_default(_PLW*, s32, u16, s32, s32);
@@ -9228,7 +9221,7 @@ extern "C" void pl_sharpness_add(_PLW* self, s16 arg1, u8 arg2)
     if (Pl_master_ck(self) != 0 && pl_item_page2_ck(self) != 1U) {
         if (v < 0 && arg2 == 0) {
             if (Pl_Skill_ck(self, 0x15) == 1U) {
-                if (v == -1 && (ran_suu__Fl(1) & 1) != 0) {
+                if (v == -1 && (ran_suu(1) & 1) != 0) {
                     return;
                 }
                 v = (s16)((((s32)((u32)v >> 31)) + v) >> 1);

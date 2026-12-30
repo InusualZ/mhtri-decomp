@@ -100,6 +100,7 @@
 #include "camera/camera_demo_event_set.h"
 #include "enemy/joint_mtx_store.h"
 #include "calcMtxAng3.h"
+#include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
 
 /* The user-data accessor `em025_init` installs: the base accessor with its own destructor, attach hook and matrix
  * item hook (its table is `.data` 0x805B06A0).  size: 0xC (`operator new(0xC)`) */
@@ -179,7 +180,6 @@ void em025_effect_spawn(struct _ENEMY_WORK* self, u32 family, u32 type, u32 join
 
 /* `lobby/fn_8030121C.cpp`'s `eft_em_spawn`, in the `void*` spelling these call sites use (its callers
  * disagree on the parameter types). */
-extern "C" void eft_em_spawn(struct _ENEMY_WORK* self, u32 a, u32 b, void* v, f32 s);
 
 /* One record of the effect table at `get_enemy_data(self)+0x2C`: a joint id and the joint-local offset.
  * size: 0x10 */

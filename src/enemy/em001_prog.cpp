@@ -103,6 +103,10 @@
 #include "enemy/fn_8011D448.h" /* em_gauge_period_step (its owner) */
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "userdata_util/mtx.h" /* the owner header (rule 2) */
+#include "camera/camera_main.h" /* camera_target_slot_clear (rule 2) */
+#include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
+#include "stage/stg_w.h" /* stage_map_kind_get (rule 2) */
+#include "ef/eft018.h" /* eft_spawn_pos_in_area (rule 2) */
 /* the call sites use the argument-less view: a cast call is the same direct call. */
 /* `anm_chr_result_rot_mul` with the 3x3 rotation retail passes. */
 /* `anm_chr_result_trans_set` on the item hook's result. */
@@ -126,7 +130,6 @@ public:
 
 /* Callees whose owners' headers do not declare them: `camera/camera_main.cpp`'s `camera_target_slot_clear` and
  * `enemy/em_model.cpp`'s `em_drop_item_spawn`. */
-extern "C" void camera_target_slot_clear(u32 a);
 extern "C" void em_drop_item_spawn(_ENEMY_WORK* self, void* pos, s32 value);
 
 /* The unit's `.sdata2` pool, declared, not defined: the source does not emit it yet (values from the DOL). */
@@ -246,7 +249,6 @@ extern f32 lbl_80796F2C;
 void setVector3(nw4r::math::VEC3*, f32, f32, f32);
 
 extern "C" {
-extern void eft_em_spawn(_ENEMY_WORK *self, u32 a, u32 b, VEC3 *v, f32 s);
 extern f32 lbl_80796E0C;
 extern f32 lbl_80796E34;
 extern f32 lbl_80796E60;
@@ -413,7 +415,6 @@ extern f32 lbl_80796F54;
 extern f32 lbl_80796F58;
 extern f32 lbl_80796F64;
 extern f32 lbl_80796F68;
-extern f32 vec3_distance(void *a, void *b);
 
 /* Callees declared with the signatures their call sites use. */
 
@@ -426,7 +427,6 @@ void em_demo_reset(struct _ENEMY_WORK* self, s32 a);
 void em_demo_enable(struct _ENEMY_WORK* self);
 void em_demo_key3_apply(struct _ENEMY_WORK* self, s16 a, void* b, void* c);
 void em_demo_key_apply(struct _ENEMY_WORK* self, s16 a, void* b, void* c, s32 d, s32 e);
-u8 stage_map_kind_get(u8 a);
 
 /* This unit's own dispatch targets, declared before use. */
 void em001_act0_dispatch(struct _ENEMY_WORK* self);
@@ -448,7 +448,6 @@ void em001_act13_4(struct _ENEMY_WORK* self);
 void em001_act13_5(struct _ENEMY_WORK* self);
 
 /* The effect helper the range drives. */
-void eft_spawn_pos_in_area(void* pos, u8 a, u8 b, s32 c, f32 d);
 
 }
 

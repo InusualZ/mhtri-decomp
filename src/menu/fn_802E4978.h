@@ -190,7 +190,7 @@ typedef struct CockpitState {
 
 /* The player move work `get_move_work_adrs` hands back. */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u32 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 
 /* Outbound callees a registered unit owns whose header cannot be included from here (rule 2's blocked
  * case - the owner's header is unusable in this translation unit, and the declaration cannot sit in

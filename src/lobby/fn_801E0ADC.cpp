@@ -136,7 +136,6 @@ void lb_equip_compare_set(void*, void*);
 s32 lb_unlock_cond_ck(u16);
 s32 pl_model_refresh_req(void*);
 s32 equip_armor_ex_rec_find(u8, u16);
-void eft_res_slot_release(void* obj);
 void lb_equip_records_copy(void*, u32, void*, void*, void*);
 void lb_panel_close(void);
 }

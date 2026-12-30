@@ -116,6 +116,9 @@
 #include "lobby/fn_801E0ADC.h" /* eft_em_spawn_joint */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "ef/eft018.h" /* eft_spawn_pos_in_area (rule 2) */
+#include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
+#include "g3d/g3d_resanmchr.h" /* anm_chr_result_rot_mul (rule 2) */
 /* The SE programs the three sound dispatchers play (this unit's `.data`, not emitted yet). */
 extern EmSeEntry em016_se_seq_18[]; /* 0x805AAD90 */
 extern EmSeEntry em016_se_seq_17[]; /* 0x805AADB8 */
@@ -274,10 +277,6 @@ void em_demo_rot_set(_ENEMY_WORK* self, f32 a, f32 b, f32 c);
 void em_demo_enable(_ENEMY_WORK* self);
 void eft009_spawn_at_joint(_ENEMY_WORK* self, u32 a, u32 b, u32 c, f32 d);
 void eft009_spawn_at_pos(_ENEMY_WORK* self, u32 a, u32 b, u32 c, f32 d, nw4r::math::VEC3* p);
-void eft_spawn_type10(_ENEMY_WORK* self, u32 a, u32 b, nw4r::math::VEC3* p, f32 d);
-void eft_spawn_pos_in_area(nw4r::math::VEC3* p, u8 a, u32 b, u32 c, f32 d);
-void eft_em_spawn(_ENEMY_WORK* self, u32 a, u32 b, nw4r::math::VEC3* p, f32 c);
-f32 sin_idx_get(u16 a);
 
 }
 
@@ -310,7 +309,6 @@ void em_drop_item_spawn(EmActWork* self, VEC3* pos, s32 value);
 void joint_mtx_store(EmMtxHolder* holder, void* src);
 void joint_mtx_load(EmMtxHolder* holder, void* mtx);
 void anm_chr_result_scale_set(void* holder, void* vec);
-void anm_chr_result_rot_mul(void* holder, void* mtx);
 void mtx34_set_trans(MTX34* mtx, VEC3* vec);
 void eft_rot_vec_copy(void* dst, void* src);
 

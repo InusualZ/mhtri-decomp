@@ -52,6 +52,8 @@
 #include "Runtime.PPCEABI.H/memset.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "ef/fn_801173AC_types.h"
+#include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
+#include "g3d/g3d_scnmdl.h" /* scn_mdl_mat_access_get_tev_color (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the per-family work views
@@ -181,13 +183,10 @@ void fn_801198F8(MHchar* chr, u8 index);
  * spells `VEC3::VEC3()`/`VEC3(x, y, z)` differently from `mh3_pad.h`, MWCC (10197)), so this
  * copy stays - normalised to the owner's body (`void*` return).  `vec3_normalize_into`/`__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3` now
  * come from their owner's header, `userdata_util.h` (included above, rule 2). */
-void vec3_scale_in_place(nw4r::math::VEC3* v, f32 angle);
 void mtx34_copy(nw4r::math::MTX34* out, nw4r::math::MTX34* in);
 /* eft_res_model_get comes from the owner's header `ef/eft_res.h` (rule 2): this unit's local
  * `void*` copy collided with the owner's `u8*` definition once the header declared it. */
 
-void eft_em_spawn(struct _ENEMY_WORK* em, s32 a, s32 b, nw4r::math::VEC3* v, f32 c);
-u32 scn_mdl_mat_access_get_tev_color(nw4r::g3d::ScnMdl::CopiedMatAccess* access, u32 arg);
 void res_mat_tev_color_copy_ctor(_EFT26_MATOBJ* out, void* in);
 void res_mat_tev_color_end_edit(_EFT26_MATOBJ* obj);
 void em_eft_fx_spawn_free(s32 kind, nw4r::math::VEC3* pos, _CP_VECTOR* rot, f32 scale, u8 area, u8 team);

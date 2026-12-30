@@ -62,6 +62,9 @@
 #include "g3d/g3d_calcmaterial.h" /* res_mat_tev_color_copy_ctor (rule 2) */
 #include "g3d/res_mat_chan_copy_ctor.h" /* res_mat_chan_copy_ctor (rule 2) */
 #include "Pl/pl_hit_sphere.h" /* PlSphere, PlCapsule, PlCapsuleBox, pl_capsule_box_set (rule 2) */
+#include "Runtime.PPCEABI.H/CPlusLibPPC.h" /* __construct_array (rule 2) */
+#include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
+#include "Runtime.PPCEABI.H/memcpy.h" /* memcpy (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the range's records
@@ -235,13 +238,10 @@ u32 pl_capsule_point_ck(void* a, void* b);
 f32 vec3_length_sq(void* v);
 
 /* the file/alloc helpers */
-void __construct_array(void* base, void* ctor, u32 a, u32 elemsize, u32 count);
 
 /* the compiler-generated array constructors the unit hands to `__construct_array` */
 
 /* the shared SDK entry points */
-void* memset(void* dst, int v, u32 n);
-void* memcpy(void* dst, const void* src, u32 n);
 
 /* the unit's own symbols */
 void fn_800F9A70(void* mgr, EftParticleArgs* data);

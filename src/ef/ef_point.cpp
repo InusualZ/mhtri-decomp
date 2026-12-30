@@ -28,6 +28,7 @@
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "ef/ef_emitter.h" /* ef_random_float (rule 2) */
 #include "ef/ef_emform.h" /* nw4r::ef::EmitterFormPoint, EfWork, ParticleManager (rule 1) */
+#include "userdata_util.h" /* sqrt_f32 (rule 2) */
 
 /* --------------------------------------------------------------------------------------------- */
 /* Types                                                                                          */
@@ -55,7 +56,6 @@ char ef_point_err_params[] = "NW4R:Pointer Error\nparams(=%p) is not valid point
 
 /* ef/nw4r math helpers; retail's relocations carry their plain map names, so they have C linkage. */
 extern "C" {
-extern f32 sqrt_f32(f32 x);
 extern void ef_vec3_normalize_to(nw4r::math::VEC3 *a, nw4r::math::VEC3 *b);
 }
 

@@ -44,6 +44,7 @@ typedef struct _mh_ivec2_ {
 } _mh_ivec2_; /* size: 0x4 */
 
 #include "hud/get_lsp_data__FUsP10_mh_ivec2_.h" /* owned by hud/cockpit.cpp (rule 2) */
+#include "userdata_util.h" /* uv_pair_copy (rule 2) */
 
 /* One player's move-work record: `get_move_work_adrs(player)` indexes an array of these at stride 0xB20
  * (`move_work_update`: `mulli r0,r0,2848` / `addi r26,r26,2848`).  Only the flag byte this unit reads is
@@ -56,7 +57,6 @@ typedef struct _mh_move_work_ {
 
 /* These callees are still unsplit, so their declarations live here (the owning TUs have no source yet);
  * the spellings are the map's mangled names, which is what the target object relocates against. */
-void uv_pair_copy(_mh_ivec2_* dst, const _mh_ivec2_* src);
 u32 stage_work_idle_ck(void);
 void draw_sprite_ary__FPCUsPC10_mh_ivec2_(const u16* sprite_ids, const _mh_ivec2_* pos);
 u8 get_option_cfg__FUc(u8 id);

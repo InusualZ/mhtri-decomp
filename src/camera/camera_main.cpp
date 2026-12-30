@@ -683,6 +683,7 @@ void camera_quake_update(LightWork* self, u8 index);
 #include "quest/quest_move_sub_state_ck.h"
 #include "enemy/em_area_ck.h"
 #include "hud/cockpit.h"
+#include "MSL_C/printf.h" /* sprintf (rule 2) */
 
 /* The unit's tables, defined after the functions that use them (retail addresses them as undefined symbols, never
  * from a section base): the follow, aim, kill-cut and lobby tables after camera_lobby_goal_set, so the switch table
@@ -725,7 +726,6 @@ extern CamAreaSet* camera_area_sets[24];
 extern Vec* camera_lobby_views[6];
 
 /* The entry point whose address owns no registered unit, so no header exists for it. */
-extern "C" int sprintf(char* buffer, const char* format, ...);
 
 /* The rest of this unit's own functions, declared before their definitions. */
 extern "C" LightWork* camera_work_get(void);

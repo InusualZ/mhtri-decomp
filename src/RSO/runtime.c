@@ -21,6 +21,10 @@
  */
 
 #include "RSO/runtime.h"
+#include "MSL_C/string.h" /* strcmp (rule 2) */
+#include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
+#include "OS/OSCache.h" /* DCFlushRange, ICInvalidateRange (rule 2) */
+#include "OS/OSError.h" /* OSReport (rule 2) */
 
 #pragma pool_strings off
 #pragma readonly_strings off
@@ -57,11 +61,6 @@ typedef struct RSOImportTable {
     u32 relOffset; /* +0x08 */
 } RSOImportTable;
 
-extern int strcmp(const char*, const char*);
-extern void* memset(void*, int, u32);
-extern void DCFlushRange(void* addr, u32 nBytes);
-extern void ICInvalidateRange(void* addr, u32 nBytes);
-extern void OSReport(const char* fmt, ...);
 
 /* The four 4-byte hooks immediately before the unit (RSO/rso_notify.c). */
 extern void RSONotifyModuleLoaded(RSOModule* module);

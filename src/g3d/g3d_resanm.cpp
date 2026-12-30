@@ -39,12 +39,12 @@
 #include "g3d/g3d_scnroot.h" /* math_f32_to_u16 (rule 2) */
 #include "nw4r/db_assert.h" /* nw4r::db::Panic (rule 2) */
 #include "nw4r/ut_Color.h" /* nw4r::ut::Color (rule 1) */
+#include "userdata_util.h" /* anim_tick_angle (rule 2) */
 
 #pragma pool_data off
 
 /* The math/resource helpers this unit calls. */
 extern "C" {
-extern f32 anim_tick_angle(u16 value);
 extern f32 math_reciprocal(f32 value);
 extern f32 modff(f32 *out, f32 frame);
 }

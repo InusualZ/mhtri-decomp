@@ -58,6 +58,7 @@
 #include "nw4r/db_assert.h" /* nw4r::db::Panic and NW4R_ASSERT (rule 2) */
 #include "nw4r/math_types.h" /* nw4r::math::MTX34Scale (rule 2) */
 #include "nw4r/ut_list.h" /* nw4r::ut::List_GetNext (rule 2) */
+#include "MSL/mathf.h" /* atan2f (rule 2) */
 
 namespace nw4r {
 namespace math {
@@ -71,7 +72,6 @@ f32 FrSqrt(f32 x);
 /* Helpers declared locally: three math callees. */
 extern "C" {
 f32 asinf(f32 x);
-f32 atan2f(f32 y, f32 x);
 f32 fn_8005A63C(f32 x);
 
 /* This unit's own bodies, in address order: a forward declaration for the ones a later body calls

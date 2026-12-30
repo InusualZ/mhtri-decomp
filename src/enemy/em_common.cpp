@@ -343,6 +343,7 @@
 #include "enemy/fn_8011D448.h" /* em_parts_damage_level_get (the owner's header, rule 2) */
 #include "enemy/em_pop.h" /* quest_element_state_find (the owner's header, rule 2) */
 #include "ef/pRoot.h"
+#include "quest/quest_entry.h" /* quest_entry_active_ck (rule 2) */
 #undef em_get_part_limit
 u32 em_sleep_ck(_ENEMY_WORK* enemy, u8 kind);
 
@@ -526,8 +527,6 @@ extern "C" void* quest_spawn_rec_find(u16 id);
 
 extern "C" f32 vec3_distance(void* ref, nw4r::math::VEC3* pos);
 extern "C" f32 calcVecDistXZ(void* ref, nw4r::math::VEC3* pos);
-extern "C" s32 quest_time_limit_get(void);
-extern "C" s32 quest_time_elapsed_get(void);
 
 extern "C" s32 fn_8012D3E0(_ENEMY_WORK* enemy, u8 kind);
 extern "C" u32 em_team_mate_state_ck(_ENEMY_WORK* enemy, u32 kind, u32 slot);
@@ -566,7 +565,6 @@ extern "C" void em_attack_finished_clear(_ENEMY_WORK* record);
 extern "C" s32 fn_8012E8F4(f32 seconds);
 
 extern "C" u8 stage_map_kind_get(u32 map_no);
-extern "C" u32 stage_pos_z_low_ck(void* pos);
 extern "C" u8 Pl_area_flag_get(u32 value);
 extern "C" void em_hate_misc_add(_ENEMY_WORK* enemy, s32 value);
 extern "C" void fn_8012CE8C(_ENEMY_WORK* enemy, u16 flag);
@@ -649,7 +647,6 @@ u32 em_magma_check(_ENEMY_WORK* self);
 /* Other units' C-linkage callees. */
 extern "C" s32 em_status_bits_ck(_ENEMY_WORK* self, u32 mask);
 
-extern "C" u32 quest_entry_active_ck(void);
 
 /* Pooled data owned by other units: declared, never defined (playbook 29), so the load operands pair with the
  * target's pool relocations. */

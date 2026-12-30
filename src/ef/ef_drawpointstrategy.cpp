@@ -39,6 +39,8 @@
 #include "ef/ef_drawpointstrategy.h"
 #include "ef/ef_drawstripestrategy.h" /* ef_draw_info_view_mtx (rule 2) */
 #include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
+#include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
+#include "userdata_util.h" /* mtx34_get_ptr (rule 2) */
 
 /* `nw4r::db::Panic`, declared in its namespace so the front-end emits the map's mangling
  * (`Panic__Q24nw4r2dbFPCciPCce`). */
@@ -64,8 +66,6 @@ f32 ef_particle_get_scale(void* particle);
 f32 ef_float_epsilon(void);
 f32* ef_min_float(f32* limit, f32* value);
 void ef_pm_get_mtx(EfDrawArgs* args, Mtx34* mtx);
-void mtx34_concat(Mtx34* out, Mtx34* a, Mtx34* b);
-Mtx34* mtx34_get_ptr(Mtx34* mtx);
 
 /* SDK GX entry points, declared locally. */
 extern void GXBegin(u8 prim, u8 vtxfmt, u16 nverts);

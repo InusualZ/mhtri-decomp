@@ -60,13 +60,13 @@
 #include "OS/PPCArch.h"            /* PPCSync (rule 2) */
 #include "nw4r/db_assert.h"        /* nw4r::db::Panic (rule 2) */
 #include "MSL/algorithm.h"         /* std::sort */
+#include "userdata_util.h" /* vec3_normalize_into (rule 2) */
 
 #pragma peephole off
 #pragma pool_data off
 #pragma dont_inline on
 
 extern "C" {
-u32 vec3_normalize_into(nw4r::math::VEC3* pOut, const nw4r::math::VEC3* pIn);
 u32 fn_8006E2A8(s32, s32);
 nw4r::g3d::ResMdl fn_80094094(const nw4r::g3d::ResMat* pMat);
 }

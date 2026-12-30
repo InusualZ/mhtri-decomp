@@ -44,9 +44,9 @@
 #include "Pl/pl_hit_sphere.h" /* PlCapsuleBox (rule 1) */
 #include "lobby/lb_server_sel_trans.h" /* event_demo_ck (rule 2: the owner's header) */
 #include "sound/fn_800D7F54.h" /* fn_800DD1F0 (rule 2: the owner's header) */
+#include "lobby/lb_menu_pos_tbl.h" /* getItemListSelection (rule 2) */
 
 extern "C" {
-u32 getItemListSelection();
 void eft028_free(_EFT* self);
 void eft028_move(_EFT* self);
 }

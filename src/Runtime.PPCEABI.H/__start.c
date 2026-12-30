@@ -52,6 +52,9 @@
 #pragma section code_type ".init"
 
 #include "types.h"
+#include "OS/OSReset.h" /* OSResetSystem (rule 2) */
+#include "OS/OS.h" /* OSInit (rule 2) */
+#include "TRK/dolphin_trk.h" /* InitMetroTRK, InitMetroTRK_BBA (rule 2) */
 
 /* Low-memory OS addresses (plain constants in the retail object: `lis`+`addi`, no relocation). */
 #define EXCEPTIONMASK_ADDR      0x80000044
@@ -78,12 +81,8 @@ typedef struct {
     u32 size;
 } __bss_init_info;
 
-extern void OSResetSystem(int reset, u32 resetCode, int force);
 extern void __init_hardware(void);
 extern void DBInit(void);
-extern void OSInit(void);
-extern void InitMetroTRK(void);
-extern void InitMetroTRK_BBA(void);
 extern void __init_user(void);
 extern int main(int argc, char** argv);
 extern void exit(int status);

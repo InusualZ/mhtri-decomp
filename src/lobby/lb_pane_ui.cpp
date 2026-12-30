@@ -7762,6 +7762,8 @@ void lb_color_pane_draw(LbColorPane* self)
 #include "menu/quest_group_clear_count.h"
 #include "menu/menu_plsearch.h" /* the save-file steps and chg_nand_err2msgcode (rule 2) */
 #include "draw_shape.h" /* res_file_assign, nw4r::g3d::ResFile (rule 2) */
+#include "ef/eft_res.h" /* eft_res_pool_reset, eft_control_init, eft_common_load (rule 2) */
+#include "stage/stg_w.h" /* stage_work_init, stage_area_load, stage_area_enter, stage_area_slot_get, stage_map_obj_load (rule 2) */
 
 #pragma peephole off
 
@@ -7826,9 +7828,6 @@ s32 score_add_clamped(s32 delta, s32* value);
 void stage_map_set(u8 mode);
 void nw_res_list_load(void* rec);
 void mhchar_res_bank_set(u32 kind, u8 arg, void* str);
-void eft_res_pool_reset(void);
-void eft_control_init(void);
-void eft_common_load(void);
 void lb_part_recs_reset(void);
 void fn_801F3588(const void* table);
 s32 fn_801F3EDC(LbChgColorWork* self);
@@ -7850,12 +7849,7 @@ void fn_801FCA80(u32 index);
 void fn_801FCADC(u8* self, u32 index);
 void lb_menu_scratch_reset(void);
 void menu_item_work_init(void);
-void stage_work_init(void);
-s32 stage_area_load(u32 a, u8 b, u8 c);
-s32 stage_area_enter(u8 a, u8 b);
 void stage_area_slots_reset(void);
-s32 stage_area_slot_get(u8 a, u8 b);
-void stage_map_obj_load(u8 mode);
 void camera_work_init(void);
 void camera_area_default_set(void);
 void stage_dcm_path_get(char* buf, u8 index);

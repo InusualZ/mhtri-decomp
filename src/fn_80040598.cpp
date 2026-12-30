@@ -72,6 +72,7 @@
 #include "unsplit/unknown.h" /* `system_w`/`SystemWork` (undecided module, rule 1/2) */
 #include "DVD/dvdfs.h"      /* DVDFileInfo, DVDClose (rule 2) */
 #include "RSO/runtime.h"    /* RSOModule, RSOLinkList, RSOListInit (rule 2) */
+#include "OS/OSCache.h" /* DCFlushRange (rule 2) */
 
 #define ALIGN32(x) (((u32)(x) + 31) & ~31)
 
@@ -79,7 +80,6 @@
  * `dvd_read_wait` clamps the read to its byte count at +0x34. */
 extern "C" int dvd_open_wait(const char* path, DVDFileInfo* fileInfo);
 extern "C" int dvd_read_wait(DVDFileInfo* fileInfo, void* dest, u32 size, int prio);
-extern "C" void DCFlushRange(void* addr, u32 size);
 
 /* The pool tops this unit maintains, and the sub-overlay index block the caller at 0x800408A8 clears. */
 extern u32 lbl_807947B4;

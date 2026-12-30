@@ -32,6 +32,8 @@
 #include "g3d/g3d_resmat.h"        /* nw4r::g3d::TexSrt (rule 1) */
 #include "MSL_C/alloc.h"           /* __fpclassifyf, owner MSL_C/alloc.cpp (rule 2) */
 #include "g3d/g3d_resanmscn.h"     /* fn_8009125C/fn_800912D4 (rule 2, owner header) */
+#include "MSL/strlen.h" /* strlen (rule 2) */
+#include "MSL_C/string.h" /* strcmp (rule 2) */
 
 /* The target's assert guards keep the split `clrlwi` + `cmpwi` pair (no record-form `clrlwi.`). */
 #pragma peephole off
@@ -74,8 +76,6 @@ u32 fn_80092020(void* self, void* name);
 u32 fn_8009213C(void* self, const char* name, u32 len);
 u32* fn_80092234(u32* self, u32 ofs);
 u32 fn_800922D0(u32* self, u32 ofs);
-u32 strlen(const char* p);
-int strcmp(const char* a, const char* b);
 }
 
 #pragma pool_data off

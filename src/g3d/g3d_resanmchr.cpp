@@ -161,8 +161,6 @@ f32 res_anm_chr_load_qr7(const f32* p);
 f32 fn_8008BF08(u32* iter, const f32* self);
 f32 fn_8008DF64(f32 a, f32 b);
 f32 fn_8008F6C4(u32 self, s32 index);
-f32 anim_tick_angle(u16 count);
-f32 sqrt_f32(f32 value);
 s16 fn_8008B700(f32 value);
 u8 fn_8008BE88(f32 value);
 u8 fn_8008BE7C(u32* p);

@@ -34,6 +34,7 @@
 #include "enemy/enemy_control.h" /* emc_kill_report (rule 2: the owner's header) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "ef/pRoot.h"
+#include "g3d/g3d_scnmdl.h" /* g3d_root_model_bind (rule 2) */
 
 /* The mangled callees, declared at C++ scope with the signature each mangling encodes. */
 
@@ -65,7 +66,6 @@ void fn_80139024(_ENEMY_WORK* self);
 void fn_8013A978(_ENEMY_WORK* self);
 
 /* `g3d/g3d_scnmdl.cpp`: finds a scene model by id. */
-void g3d_root_model_bind(s32 root, u32 id);
 
 /* `sound/mhchar.cpp`: refreshes the model base at `_ENEMY_WORK::char_0x024`. */
 void mhchar_model_mtx_update(struct MHchar* model);

@@ -42,6 +42,7 @@
 #include "OS/DCInvalidateRange.h" /* DCInvalidateRange, DCFlushRange (rule 2: the owner's header) */
 #include "Network/NetworkWiiMediator.h" /* NetworkWiiMediator::writeVoice (rule 2: the owner's header) */
 #include "sound/fn_800E46E8_types.h"
+#include "AX/AXCL.h" /* AXSetMasterVolume, AXSetCompressor, AXSetMode (rule 2) */
 
 #pragma peephole off
 
@@ -147,7 +148,6 @@ void snd_master_volume_set(u32 id);
 void pushReverbSamples(s16* src, s32 count);
 
 
-void AXSetMasterVolume(u16 id);
 
 void snd_ai_dma_callback(void);
 s32 snd_voice_upsample_mix(s16* dst, s32 dst_size, const s16* src, s32 src_size);
@@ -157,8 +157,6 @@ void snd_output_mode_set(u16 mode);
 
 
 void AXRegisterCallback(void* cb);
-void AXSetCompressor(u32 v);
-void AXSetMode(u32 v);
 
 
 }

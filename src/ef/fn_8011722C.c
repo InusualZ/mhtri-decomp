@@ -21,6 +21,7 @@
 #include "types.h"
 #include "ef.h"
 #include "pl.h"
+#include "userdata_util.h" /* vec_to_mh_vec3 (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the job record and its kind-1 work block
@@ -68,7 +69,6 @@ extern BOOL res_eft_model_create__FP6MHcharUsUl(MHchar* chara, u16 model, u32 li
 extern u16 ran_suu__Fl(long index);               /* pseudo-random u16 out of system_w[index] */
 extern u8 get_now_mapno__Fv(void);
 extern void setVector3__FPQ34nw4r4math4VEC3fff(Vec* out, f32 x, f32 y, f32 z);
-extern void vec_to_mh_vec3__FPQ34nw4r4math4VEC3P3Vec(Vec* out, Vec* in);
 
 /* The unit's `.data`: the three spawn offsets, indexed by the random pick. */
 Vec eft_job_spawn_offsets[3] = {

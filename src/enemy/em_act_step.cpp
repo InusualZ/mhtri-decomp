@@ -86,6 +86,7 @@
 #include "ai/ainpc.h"
 #include "ai/ai_torch_ck.h"
 #include "vec3_random_offset.h"
+#include "lobby/lb_quest_screen.h" /* quest_sub_state_end_ck (rule 2) */
 
 #ifdef __cplusplus
 
@@ -94,11 +95,9 @@ extern "C" {
 
 /* The out-of-range callees whose owner's header does not declare them; each spelling is the callee's own body. */
 void em_action_finish_fall(struct _ENEMY_WORK* self);
-f32 calcVecDistXZ(const void* a, const void* b);
 void em_attack_done_set(struct _ENEMY_WORK* self);
 void em_ground_snap(struct _ENEMY_WORK* self);
 void eft_rot_vec_copy(_CP_VECTOR* dst, const _CP_VECTOR* src);
-s32 quest_sub_state_end_ck(s32 flag);
 void em_attack_start(struct _ENEMY_WORK* self);
 
 
@@ -108,7 +107,7 @@ void em_attack_start(struct _ENEMY_WORK* self);
 
 /* The enemy work API this band calls, at C++ scope so the front-end reproduces the map's mangled name
  * (rule 9); each spelling is the callee's own body. */
-u32 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u32 em_die_ck(struct _ENEMY_WORK* self);
 

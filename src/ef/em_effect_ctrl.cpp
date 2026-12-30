@@ -56,6 +56,8 @@
 #include "ef/ef_emitter.h" /* ef_store_word (rule 2) */
 #include "pl.h"
 #include "stage/stg_w.h" /* get_now_area_pos (rule 2) */
+#include "camera/camera_main.h" /* camera_mode1_ck (rule 2) */
+#include "menu/get_pop_dat_ptr.h" /* get_option_21 (rule 2) */
 
 
 #pragma peephole off
@@ -776,10 +778,7 @@ extern "C" void vec3_normalize_into(nw4r::math::VEC3* v, const nw4r::math::VEC3*
 extern "C" void vec3_scale_in_place(nw4r::math::VEC3* v, f32 angle);
 extern "C" void camera_world_to_screen(s32* model, nw4r::math::VEC3* out, const nw4r::math::VEC3* pos);
 extern "C" u8 pl_segment_sphere_hit(const EmEffectQuad* quad, const nw4r::math::VEC3* pos, s32 a, s32 b);
-extern "C" s32 stage_water_enabled_ck(void);
 extern "C" u32 stage_oneshot_clear_ck(void);
-extern "C" u32 camera_mode1_ck(void);
-extern "C" u8 get_option_21(void);
 /* get_now_areano / get_now_mapno / eftGetKeyAlpha / vec_to_mh_vec3 come from `unsplit/unknown.h` as
  * their real declarations (rule 9).  get_camera_pos / get_camera_direction return by value (the owner's
  * header), and each result is a temporary the caller assigns from.

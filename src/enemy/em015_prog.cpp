@@ -118,6 +118,8 @@
 #include "Pl/pl_coll.h"         /* GetGroundHit2 */
 #include "camera/camera_main.h" /* camera_em_shake_req */
 #include "ef/eft026_pl_spawn.h" /* eft026_pl_spawn */
+#include "lobby/lb_quest_screen.h" /* quest_id_get (rule 2) */
+#include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
 /* The +0x2C, +0x30, +0x3C and +0x50 slots spelled without their trailing table argument: this unit's call sites pass
  * none, and the compiler then loads the table last, into the register the argument would take. */
 typedef void (*ShellJobInjectFn)(struct _ENEMY_WORK* self, s32 a, s32 b, nw4r::math::VEC3* pos, f32 scale,
@@ -154,9 +156,7 @@ public:
 /* --------------------------------------------------------------------------------------------- */
 
 /* The C++ free functions are declared by their real signatures, so the front-end emits the map's manglings. */
-extern "C" u8 stage_map_kind_get(u8 id);
 extern "C" void em015_aim_set(_ENEMY_WORK* self);
-extern "C" u32 quest_id_get(void);
 extern "C" void em015_part_flag_set(_ENEMY_WORK* self, u32 a);
 
 /* The two mangled free functions, declared by their real signatures (rule 9: never the mangled
@@ -168,7 +168,6 @@ u32 em_frame_check(_ENEMY_WORK* self, u16 a, f32 b, f32 c);
 extern "C" {
 /* Callees whose owners' headers do not declare these spellings: `lobby/fn_8030121C.cpp`'s `eft_em_spawn`
  * and `draw_shape_arm.cpp`'s `draw_shape_arm`. */
-void eft_em_spawn(_ENEMY_WORK* self, u32 a, u32 b, VEC3* v, f32 s);
 
 }
 

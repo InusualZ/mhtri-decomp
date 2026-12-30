@@ -82,11 +82,13 @@
 #include "lobby/lb_npc.h"
 #include "menu/menu_item.h"   /* `put_menu_cursor` (owner: `menu/menu_item.cpp`, rule 2) */
 #include "userdata_item.h"    /* `item_take`, `userdata_item_count_total` */
+#include "MSL_C/printf.h" /* sprintf (rule 2) */
+#include "ef/system_core.h" /* rand_lcg_step (rule 2) */
+#include "sound/fn_800D7F54.h" /* sysSE_stop (rule 2) */
 
 /* `sprintf` is a libc intrinsic; `-nosyspath` means it has to be declared here (the owner unit has no
  * publishable header). */
 extern "C" {
-int sprintf(char* dst, const char* fmt, ...);
 }
 
 /* Foreign functions whose owners' headers do not declare them, as plain prototypes (rule 2 debt). */
@@ -97,8 +99,6 @@ void* get_FqResult_work(void);
 s32 userdata_progress_flag_ck(s32 a);
 s32 userdata_zenny_add(s32 a);
 void uv_pair_copy(_mh_ivec2_* dst, const _mh_ivec2_* src);
-u16 rand_lcg_step(u16 id);
-s32 sysSE_stop(s32 id);
 }
 
 /* This unit's own functions that earlier bodies call; C linkage, like their definitions. */

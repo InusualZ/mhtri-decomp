@@ -77,7 +77,7 @@ u32 pl_mode8_alive_ck(void* p);
 }
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u8* GetItemData(u16 item_id); /* -> GetItemData__FUs */
-u32 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 u32 Pl_suimen_ck(struct _PLW* self); /* -> Pl_suimen_ck__FP4_PLW */
 extern "C" {
 #endif

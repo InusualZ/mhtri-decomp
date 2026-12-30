@@ -93,6 +93,9 @@
 #include "enemy/fn_801B4458.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
+#include "stage/stg_w.h" /* stage_map_kind_get (rule 2) */
+#include "ef/eft018.h" /* eft_spawn_pos_in_area (rule 2) */
+#include "ef/eft009.h" /* eft009_spawn_at_joint (rule 2) */
 
 /* The 8-byte `lbl_805B1B08` lookup entry: a key byte, a value byte and the list pointer (more records of this shape,
  * keyed by the kind); `enemy/em004_act.cpp`'s `EmLookupEntry` is the different 0x805B3CD8 table.
@@ -110,18 +113,14 @@ extern "C" {
 
 /* enemy/em_common.cpp (0x801251D0..0x8012BA00) - the program/entry helpers. */
 u32 em_ground_rec_find(u32 id, void* out);
-u8 stage_map_kind_get(u8 map);
 
 /* enemy/em_common.cpp (the 0x8013xxxx motion setters). */
 
 /* the base vector/effect helpers (owned elsewhere; declared, never defined - playbook 29). */
-f32 vec3_distance(void* a, void* b);
 f32 calcVecDistXZ(void* a, void* b);
 u32 move_work_state_ck(void);
 void mhchar_mat_tev_set(void* self, s32 a, s32 b, u8 c, s32 d, s32 e, u8 f);
 s32 pl_capsule_point_ck(void* a, void* b);
-void eft_spawn_pos_in_area(void* pos, u8 area, u8 kind, s32 mode, f32 scale);
-void eft009_spawn_at_joint(struct _ENEMY_WORK* self, u32 id, u32 type, s32 joint, f32 scale);
 void eft009_spawn_at_pos(struct _ENEMY_WORK* self, u32 id, u32 type, s32 joint, f32 scale,
                  nw4r::math::VEC3* pos);
 s32 em_roster_record_slot_id_get(s32 handle);

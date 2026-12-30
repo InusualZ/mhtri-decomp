@@ -6,8 +6,11 @@
 
 #ifdef __cplusplus
 /* How many records the per-kind move-work array holds; the map spells it `get_move_work_max__FUc`, so it is a C++
- * free function (rule 9).  The owner returns a `u16`; this `u32` view is the one its includers measured (a `u16`
- * declaration costs their callers' matches, while other units keep their own `u16` spelling). */
+ * free function (rule 9).  The owner returns a `u16` (`lhzx`, identical under either width); this `u32` view is the
+ * one its includers' callers need (no `clrlwi` after the call).  One width for every unit is not reachable:
+ * declaring `u16` here costs 68 functions in 31 units, declaring `u32` for the `u16` callers costs 55 functions in
+ * 13 units, and a `(u16)` cast at those call sites still leaves 45 of them (the cast places the `clrlwi` early and
+ * colours differently). */
 u32 get_move_work_max(u8 index);
 #endif
 

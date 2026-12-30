@@ -270,6 +270,11 @@ void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* ou
 void get_joint_wmat_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::MTX34* out);
                                                 /* get_joint_wmat_em__FP11_ENEMY_WORKUlPQ34nw4r4math5MTX34 */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
+#include "ef/eft007.h" /* eft007_part_spawn (rule 2) */
+#include "camera/camera_main.h" /* camera_flag_0x145_set, camera_target_slot_clear (rule 2) */
+#include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
+#include "ef/fn_80105314.h" /* eft_spawn_type10, eft013_spawn_id, eft_spawn_type11 (rule 2) */
+#include "ef/eft018.h" /* eft_spawn_pos_in_area (rule 2) */
 u16 get_move_work_max(u8 index);                /* get_move_work_max__FUc */
 
 #ifdef __cplusplus
@@ -324,11 +329,6 @@ u32 em007_ally_wait_near_ck(struct _ENEMY_WORK* self, u8 a);
 /* Helpers of other units: `userdata_util.cpp`'s vector math, `g3d/g3d_calcworld.cpp`, `ef/eft007.cpp`,
  * `enemy/em001_prog.cpp`, `stage/stg_w.cpp`, `camera/camera_main.cpp`, `lobby/fn_8030121C.cpp` and
  * `enemy/em_model.cpp`. */
-f32 vec3_distance(void* a, void* b);
-void eft007_part_spawn(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
-void camera_flag_0x145_set(void);
-void camera_target_slot_clear(u32 a);
-void eft_em_spawn(struct _ENEMY_WORK* self, u32 a, u32 b, void* pos, f32 c);
 void em_drop_item_spawn(struct _ENEMY_WORK* self, void* pos, u32 a);
 
 #ifdef __cplusplus
@@ -407,10 +407,6 @@ s32 em_res_user_data_ck(struct _ENEMY_WORK* self);
 /* ef module */
 void eft009_spawn_at_pos(struct _ENEMY_WORK* self, u32 id, u32 type, s32 joint, f32 scale,
                  nw4r::math::VEC3* pos);
-void eft_spawn_type10(struct _ENEMY_WORK* self, u32 a, u32 b, nw4r::math::VEC3* pos, f32 c);
-void eft013_spawn_id(struct _ENEMY_WORK* self, u32 a, u32 b, nw4r::math::VEC3* pos, f32 c, s32 d);
-void eft_spawn_type11(struct _ENEMY_WORK* self, void* pos, u8 a, f32 b);
-void eft_spawn_pos_in_area(void* pos, u8 a, u8 b, s32 c, f32 d);
 
 
 /* ----------------------------------------------------------------------------------------------------
@@ -2617,12 +2613,8 @@ void em007_model_eft_next(_EFT* self);
 void em007_model_eft_retire(_EFT* self);
 
 /* The effect clusters. */
-void eft_spawn_type10(struct _ENEMY_WORK* self, u32 a, u32 b, nw4r::math::VEC3* pos, f32 c);
-void eft_spawn_type11(struct _ENEMY_WORK* self, void* pos, u8 a, f32 b);
-void eft_spawn_pos_in_area(void* pos, u8 a, u8 b, s32 c, f32 d);
 
 /* Runtime helpers. */
-f32 vec3_distance(void* a, void* b);
 void res_node_assign(void* out, void* src);
 void* em007_res_name_at(void** base, u32 offset);
 void em007_model_copy_bind_nodes(struct Em007EftWork* work, u8 index);

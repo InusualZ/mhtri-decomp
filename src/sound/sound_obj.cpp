@@ -53,6 +53,8 @@
 #include "MTX/mtx.h"
 #include "types.h"
 #include "sound/fn_800E46E8_types.h"
+#include "sys_mem.h" /* __dl__FPv (rule 2) */
+#include "Runtime.PPCEABI.H/CPlusLibPPC.h" /* __construct_array (rule 2) */
 /* One delay line of the sound object: nine relocation parts (articulations, regions, then seven tables). */
 class SndLine {
 public:
@@ -301,7 +303,6 @@ void snd_voice_setup(AxVoiceBlock* ax, SndArtic* artic, SndRegion* region, SndSa
 s16 snd_voice_volume_calc(AxVoiceBlock* ax);
 
 void __destroy_arr(void* array, void* dtor, int size, int count);
-void __dl__FPv(void* p);
 
 void snd_obj_voice_dropped(void* unused, SoundOwner* owner);
 void snd_slot_flag_set(SoundSlot* slot, u32 mask);
@@ -356,7 +357,6 @@ void snd_obj_owner_lpf_set(void* unused, u32 key, u16 pitch);
 
 void snd_voice_pitch_set(AxVoice* voice, u32 a, s16 b);
 
-void __construct_array(void* array, void* ctor, void* dtor, int size, int count);
 
 void* snd_line_cue_get(void* p, u32 idx);
 VoiceCfg* snd_reloc_cue_get(RelocState* state, u32 idx);

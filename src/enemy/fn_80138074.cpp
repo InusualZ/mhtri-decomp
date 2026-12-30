@@ -102,6 +102,10 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "userdata_util/mtx.h" /* the matrix helpers */
 #include "stage/stg_w.h" /* get_worldworld_pos (rule 2) */
+#include "ef/fn_800CDB2C.h" /* ran_suu (rule 2) */
+#include "lobby/lb_server_sel_trans.h" /* event_demo_ck (rule 2) */
+/* `ef/system_core.cpp` defines it `u16`; its divergent `u32` view is `ef/get_move_work_max.h`. */
+u16 get_move_work_max(u8 index);
 
 /* The unit's own symbols and its callees' map spellings are plain C names. */
 extern "C" {
@@ -230,17 +234,8 @@ extern s32 res_node_get_parent(void* arg0);
 extern void anm_chr_result_rot_mul(void* arg0, const nw4r::math::MTX33* mtx);
 extern void anm_chr_result_trans_set(void* arg0, const Vec3* v);
 extern f32 getKeyData__FPff(s32 key, f32 t);
-extern void cpSetRotMatrix__FP10_CP_VECTORPQ34nw4r4math5MTX34(CPVector* angles, Mtx34* mtx);
-extern void rotMatrixX__FUlPQ34nw4r4math5MTX34(u16 angle, Mtx34* mtx);
-extern void rotMatrixY__FUlPQ34nw4r4math5MTX34(u16 angle, Mtx34* mtx);
-extern void copyMat33__FPQ34nw4r4math5MTX34PQ34nw4r4math5MTX34(Mtx34* dst, const Mtx34* src);
-extern void setVector3__FPQ34nw4r4math4VEC3fff(Vec3* v, f32 x, f32 y, f32 z);
 extern s32 calcVecAng2__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(const Vec3* a, const Vec3* b);
-extern void rotVecY__FPQ34nw4r4math4VEC3Ul(Vec3* v, u32 angle);
-extern u16 get_move_work_max__FUc(u8 area);
-extern u8 get_now_areano__Fv(void);
-extern s32 event_demo_ck__Fv(void);
-extern s32 ran_suu__Fl(s32 n);
+extern void cpSetRotMatrix__FP10_CP_VECTORPQ34nw4r4math5MTX34(CPVector* angles, Mtx34* mtx);
 
 extern void em_damage_reenter_ck(EnemyWork* work);
 extern u32 em_damage_eval(EnemyWork* work);
@@ -529,8 +524,8 @@ void fn_80138074(EnemyWork* self, u8 arg1) {
     }
     if (self->field_0x1E2 == 1 && self->field_0x1E3 == 1) {
         saved = self->field_0x188;
-        setVector3__FPQ34nw4r4math4VEC3fff(&offset, 0.0f, 0.0f, 50.0f);
-        rotVecY__FPQ34nw4r4math4VEC3Ul(&offset, self->field_0x1C0);
+        setVector3(&offset, 0.0f, 0.0f, 50.0f);
+        rotVecY(&offset, self->field_0x1C0);
         self->field_0x188 += offset;
         em_coll_shape_set(self, arg1, em_hit_mask_get(self));
         if (self->field_0x218 == 0) {
@@ -583,7 +578,7 @@ void fn_8013823C(EnemyWork* self) {
 
     flag = 0;
     for (i = 0; i < 3; i++) {
-        if (event_demo_ck__Fv() == 0 && self->field_0x46A == 0) {
+        if (event_demo_ck() == 0 && self->field_0x46A == 0) {
             if (self->field_0x898[i] > 0) {
                 self->field_0x898[i]--;
             }
@@ -620,15 +615,15 @@ void fn_8013823C(EnemyWork* self) {
             }
         } else if (self->field_0x1FA == 1 && self->field_0x1FB == 1) {
             if (stage_map_kind_get(self->field_0x1E0) == 5 && self->field_0x1E1 == 3) {
-                setVector3__FPQ34nw4r4math4VEC3fff(&v8C, 7000.0f, 0.0f, 5000.0f);
+                setVector3(&v8C, 7000.0f, 0.0f, 5000.0f);
             } else {
-                setVector3__FPQ34nw4r4math4VEC3fff(&v8C, 0.0f, 0.0f, 0.0f);
+                setVector3(&v8C, 0.0f, 0.0f, 0.0f);
             }
             vC8 = get_worldworld_pos(&v8C, self->field_0x1E1);
             if (stage_map_kind_get(self->field_0x1E0) == 5 && self->field_0x9F7 == 3) {
-                setVector3__FPQ34nw4r4math4VEC3fff(&v8C, 7000.0f, 0.0f, 5000.0f);
+                setVector3(&v8C, 7000.0f, 0.0f, 5000.0f);
             } else {
-                setVector3__FPQ34nw4r4math4VEC3fff(&v8C, 0.0f, 0.0f, 0.0f);
+                setVector3(&v8C, 0.0f, 0.0f, 0.0f);
             }
             vBC = get_worldworld_pos(&v8C, self->field_0x9F7);
             vD4 = get_worldworld_pos(&self->field_0x188, self->field_0x1E1);
@@ -642,7 +637,7 @@ void fn_8013823C(EnemyWork* self) {
             }
         }
     }
-    if (self->field_0x1E1 != get_now_areano__Fv()) {
+    if (self->field_0x1E1 != get_now_areano()) {
         if ((self->flags_0x1C8 & 8) == 0) {
             self->field_0x017 = 5;
             return;
@@ -656,7 +651,7 @@ void fn_8013823C(EnemyWork* self) {
         }
     }
     em_delay_act_tick(self);
-    setVector3__FPQ34nw4r4math4VEC3fff(&self->field_0x1A0, 0.0f, 0.0f, 0.0f);
+    setVector3(&self->field_0x1A0, 0.0f, 0.0f, 0.0f);
     self->field_0x1DF = 0;
     self->field_0x79A = 0;
     self->field_0x784 = 0;
@@ -674,7 +669,7 @@ void fn_8013823C(EnemyWork* self) {
     self->field_0x740 = 0;
     self->field_0x43F = 0;
     em_timers_update(self);
-    if (event_demo_ck__Fv() == 0 && self->field_0x46A == 0) {
+    if (event_demo_ck() == 0 && self->field_0x46A == 0) {
         em_pl_distance_update(self);
         em_motion_param_step(self);
         em_sight_update(self);
@@ -684,7 +679,7 @@ void fn_8013823C(EnemyWork* self) {
         em_act_pick(self);
     }
     em_shell_rate_init(self);
-    if (event_demo_ck__Fv() == 0 && self->field_0x46A == 0) {
+    if (event_demo_ck() == 0 && self->field_0x46A == 0) {
         em_damage_reenter_ck(self);
         flag = em_damage_eval(self);
     }
@@ -947,7 +942,7 @@ void em_pl_distance_update(EnemyWork* self) {
     u32 all_blocked;
 
     move = (MoveWork*)get_move_work_adrs(2);
-    max = get_move_work_max__FUc(2);
+    max = get_move_work_max(2);
     all_blocked = 1;
 
     for (i = 0; i < max; i++, move++) {
@@ -1923,7 +1918,7 @@ s32 fn_8013AB74(EnemyWork* work, u8 arg1, u8 arg2) {
 #pragma peephole on
 /* Draws one random number for the work's user-data roll. */
 void em_userdata_roll(void) {
-    ran_suu__Fl(1);
+    ran_suu(1);
 }
 
 #pragma peephole off
