@@ -34,8 +34,13 @@ functions).
 `color_rgba_copy` stand-in left 12 game units (light, lobby, menu, enemy, ef, quest, screen and sprite code) as
 plain `dst = src;` assignments, each caller under a scoped `dont_inline on`; every function kept its score and
 `main.dol` stays OK. Where the copied value arrives as a word, the caller reads it through `GXColorWord` (`gx.h`).
-The limit: nw4r::ef `SetupGPColor` calls the copy but inlines `IsValidPointer`/`MulColorComponent`, and no
-`dont_inline` or inline-tuning pragma separates the two (94.14 %, its unit header lists the trials).
+nw4r::ef `SetupGPColor` (`ef/ef_drawstrategyimpl.cpp`) looked like a limit: it calls the copy, yet the
+`IsValidPointer`/`MulColorComponent` helpers appeared inlined, and no inline-tuning pragma separated the two (94.14 %).
+The helpers were never functions. Retail's guard is the six-flag macro `EF_VALID_PTR_ASSERT`, with six `li 1`, and
+the rounded products `(a * b + 0x80) >> 8` are written out, as in the Pokemon Rumble decomp's `_SetupTevReg`. With
+those expansions, function-wide `dont_inline on` reaches 100 % at 2280 B (97.08 % before the RGB product order
+was fixed: g and b go into locals before r). When a function calls an implicit copy but seems to inline other
+helpers, check first that those helpers are not macros or written-out expressions.
 
 **Example.**
 
