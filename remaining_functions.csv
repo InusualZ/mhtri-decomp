@@ -317,11 +317,10 @@ size_bytes,unit,function,match_percent,address
 1416,Pl/player_control,pl_part_model_bind,99.887,0x802688B0
 1452,lobby/lb_equip_page,pl_rig_kind0_pose,99.876,0x80227354
 1476,lobby/lb_quest_screen,quest_area_spawn_apply,97.8049,0x803A8128
-1484,quest/arenatask,arena_task,98.0701,0x804463C4
 1572,menu/menu_placeinfo,placeinfo_world_draw,99.9618,0x8043BA38
-1576,NHTTP/NHTTP_request,NHTTPi_createRequestObject,97.4467,0x80515774
-1584,lobby/lb_equip_page,pl_rig_kind8_pose,94.3308,0x802283C8
-1592,WUD/wud,WUDiLoadDeviceInfo,95.9925,0x804FBBB0
+1576,NHTTP/NHTTP_request,NHTTPi_createRequestObject,98.1701,0x80515774
+1584,lobby/lb_equip_page,pl_rig_kind8_pose,97.4242,0x802283C8
+1592,WUD/wud,WUDiLoadDeviceInfo,96.3015,0x804FBBB0
 1592,menu/menu_result,q_result_reward_page_draw,99.8744,0x8039B9C0
 1620,Pl/pl_motion,quest_scene_end,99.2346,0x8028D778
 1680,lobby/lb_pane_ui,lb_dye_pane_draw,99.0476,0x801FA2C8

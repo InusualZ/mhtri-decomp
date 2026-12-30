@@ -96,3 +96,21 @@ switch had produced a range check. Testing the byte directly left four
 each comparison restores `cmpwi`. A single signed local did not.
 This matches the 1,740-byte friend picker and removes five excess words
 from the 2,140-byte player search function.
+
+## Two paths into the same entry point
+
+In `arena_task`, step 0 can re-enter Versus directly. Step 1 enters
+Versus only after a successful game result. Use the signed comparisons
+above to group steps 0 and 1, then give each exit its own destination.
+
+- Inside step 0, break out of a one-shot setup loop for online re-entry.
+  Normal setup returns. The break lands at the shared Versus call.
+- Inside step 1, break out of the enclosing one-shot loop for any result
+  other than 1. This skips the call and reaches the result checks.
+
+This removes the extra guards. Check the argument to `player_count_set`
+separately. Retail passes the sign-extended count in r3 after `cmpwi`.
+An unsigned parameter adds a mask in the caller. Changing just the
+parameter moves that mask into the setter. The signed byte field and
+parameter together preserve the setter and match all 1,484 bytes of
+`arena_task`, including its 101 relocations.
