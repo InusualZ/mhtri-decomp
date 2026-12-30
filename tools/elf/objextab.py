@@ -11,7 +11,7 @@ import re
 
 from tools.elf.objalign import parse_splits, unit_key  # one splits grammar and one object -> unit rule
 from tools.lib.binary.elf import Elf, ElfEditor, ElfError
-from tools.lib.binary.extab import unwind_entries, weak_text_functions
+from tools.lib.binary.extab import text_functions, unwind_entries
 
 DEFAULT_SPLITS = os.path.join("config", "RMHE08", "splits.txt")
 
@@ -63,32 +63,34 @@ def target_object(path: str) -> str:
 
 
 def dropped_entries(elf: Elf, target: str, verbose: bool = False) -> dict[str, dict[int, int]]:
-    """`{section: {offset: size}}` of the unwind entries the link drops with a weak `.text` copy.
+    """`{section: {offset: size}}` of the unwind entries the link drops with a `.text` function retail lacks.
 
     MWCC emits an inline function out of line (weak) in every TU that uses it, each copy with its own `extab` and
     `extabindex` entry; mwld keeps the first definition and drops a later copy *with* its unwind entries, as
-    retail's link did. A weak function the target object `target` does not define is such a copy: its entries have
-    no map address - they stay ordinal and local, because a global name on them makes mwld die with internal error
-    `ELF_linker.c` line 7133 - and every later entry of the section lands that much earlier. Empty when the object
-    has no weak function or `target` cannot be read."""
-    weak = weak_text_functions(elf)
-    if not weak or not target or not os.path.isfile(target):
+    retail's link did. A function the target object `target` does not define is either such a copy or an
+    unreferenced function the link strips (retail's stripped code, written so an out-of-line copy or a pool entry
+    lands where retail's did); mwld drops both with their entries. Their entries have no map address - they stay
+    ordinal and local, because a global name on them makes mwld die with internal error `ELF_linker.c` line 7133 -
+    and every later entry of the section lands that much earlier. Empty when the object defines no such function or
+    `target` cannot be read."""
+    functions = text_functions(elf)
+    if not functions or not target or not os.path.isfile(target):
         return {}
     try:
         kept = Elf.read(target).require_be32().defined
     except ElfError:
         return {}
-    gone = weak - kept
+    gone = functions - kept
     if verbose:
         for name in sorted(gone):
-            print(f"  {name}: weak copy the target does not define, its unwind entries stay local")
+            print(f"  {name}: a function the target does not define, its unwind entries stay local")
     return unwind_entries(elf, gone) if gone else {}
 
 
 def plan(entries: list[dict], starts: dict[str, int], verbose: bool,
          dropped: dict[str, dict[int, int]] | None = None) -> list[tuple[dict, str]]:
-    """(entry, map name) for every entry whose section has a claimed start in `starts`; the entries of a dropped weak
-    copy (`dropped_entries`) are left alone and every later one is named where it lands."""
+    """(entry, map name) for every entry whose section has a claimed start in `starts`; the entries of a dropped
+    function (`dropped_entries`) are left alone and every later one is named where it lands."""
     changes = []
     taken: set[str] = set()
     dropped = dropped or {}
@@ -133,7 +135,7 @@ def read_object(path: str) -> Elf:
 def rename_object(path: str, starts: dict[str, int], verbose: bool, dry_run: bool,
                   target: str | None = None) -> int:
     """Rename the object's ordinal extab/extabindex symbols to the map's names; return the count. `target` is the
-    target object (default: `target_object(path)`), read for the weak copies the link drops."""
+    target object (default: `target_object(path)`), read for the functions the link drops."""
     elf = read_object(path)
     entries = ordinal_entries(elf)
     if not entries:

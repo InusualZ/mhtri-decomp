@@ -16,6 +16,12 @@ def weak_text_functions(elf: Elf) -> set[str]:
             and s.section == ".text"}
 
 
+def text_functions(elf: Elf) -> set[str]:
+    """Names of the functions of size > 0 the object defines in `.text`, whatever their binding."""
+    return {s.name for s in elf.symbols
+            if s.name and s.defined and s.type == STT_FUNC and s.size > 0 and s.section == ".text"}
+
+
 def unwind_entries(elf: Elf, functions: set[str]) -> dict[str, dict[int, int]]:
     """`{"extab": {offset: size}, "extabindex": {offset: size}}`: the unwind records of the `.text` functions named in
     `functions` - the records mwld drops together with a function it drops (a later weak copy).
