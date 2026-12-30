@@ -33,7 +33,7 @@
  *     compiler's `__sinit` word (the two vector arrays are defined with `VEC3(x, y, z)` initialisers).
  *   - the orphan census lists `stage_w` (0x806B87C0, shared by four units, so not claimable here) and
  *     `multi_arena_clr_time` (shared with `quest/quest_entry`); `dataclaim.py --fixpoint` has nothing to claim.
- *   - The object emits 10940 B of text: `arena_task` is 24 B over, `arena_result_next` is 12 B under, and
+ *   - The object emits 10916 B of text: `arena_result_next` is 12 B under, and
  *     four emitted inline helpers add 136 B. Extab and extabindex are 152 B and 228 B, against 136 B and 204 B in retail.
  *
  * FLAGS. `#pragma opt_lifetimes off` scoped to `arena_result_next` (same size, raises its row).
@@ -66,6 +66,10 @@
  *     (`slots[i]` 98.93 at retail's size, `work->slot_0x14[i]` 97.11, -4 B) measures below the pointer walk.
  *     A separate counter in the network loop gives it retail's r24.
  *   - `arena_task`: `task->wait_0x0C--` (not `wait - 1`), `(other == 0) & 0xFF` for the second slot index.
+ *     Signed step tests and two one-shot loops share the Vs entry. Online re-entry breaks
+ *     out of setup, while a game result other than 1 breaks past the Vs entry. Retail
+ *     sign-extends the occupied slot count (0..4) in r3 and passes it to player_count_set
+ *     without masking. An s8 local and parameter recover extsb, cmpwi and bgt.
  *   - `arena_resource_load`: `#pragma pool_data off` around it (retail materialises each data address with its
  *     own `lis`/`addi`; pooled, MWCC shares one `...data.0` base, 91.30 -> 96.31 %), `name` declared first and
  *     `for (i = 0, name = ...)` (99.37 -> 100 %).
@@ -93,17 +97,6 @@
  *     following branch. The first register difference is the equipment slot base at +0x184
  *     (r22 here, r20 in retail). The equipment picker loop and stage index also differ in
  *     register allocation.
- *   - `arena_task` (1508 of 1484 B, 98.07 %, up from 1528 B and 96.63 %): the one-shot loop
- *     lets step 0's online re-entry fall through to step 1 without testing a separate sentinel.
- *     Seeding the result with the task step eliminates the initial `li` and restores the task
- *     pointer to r31. Step 1 returns on a zero game result so the shared Vs entry still handles
- *     step 0. Retail branches directly to that entry, bypassing the remaining guard compares.
- *     `countOccupiedServerSlots` returns 0 through 4. Keeping the count in a u8 removes the
- *     recast for `player_count_set`; the comparison still uses the unsigned instruction form.
- *     Retail extends the count in place (`extsb r3`, `cmpwi`, `bgt`) and passes it unmasked: an `s8 count`
- *     tested `<= 0` with `player_count_set(s8)` in `ef/fn_800CDB2C.h` (and its `ef/system_core.cpp` owner) gives
- *     98.07 -> 98.25 %; `Pl/pl_motion.cpp` already casts the callee to `(s8)`.  With the owner's `u8` the s8 form
- *     adds a `clrlwi` (-2 B), so the change waits for the owner header.
  *   - `arena_result_next` (1220 of 1232 B, 98.98 %, up from 97.85 % with the same object comparison):
  *     `optimization_level 4` hoists the item loop's CTR count and saves r23 as in retail. The slot setup
  *     and unrolled ready-mask loop now match. At the ready-mask tail, retail derives a fresh slot
@@ -772,104 +765,101 @@ static inline void arena_vs_mode_enter(ArenaWork* work) {
  * its result (a Vs start, a leave to the lobby, a network drop), steps 2-5 unwind to the title. */
 extern "C" void arena_task(TaskSlot* task) {
     ArenaWork* work = &arena_work;
-    s32 result = task->step_0x08;
+    const u32 step = task->step_0x08;
+    s32 result;
 
-    switch (task->step_0x08) {
-    case 0:
+    if ((s32)step == 0 || (s32)step == 1) {
         do {
-            if (file_loading_ck(NULL, NULL) == 1) {
-                return;
-            }
-            if (system_w.net_session_0x90f == 0) {
-                system_w.vs_mode_0x8b0 = 1;
-                if (system_w.online_0x8ae == 1 && work->sub_mode_0x4E == 3) {
-                    arena_cfg_apply(0);
+            if ((s32)step == 0) {
+                do {
+                    if (file_loading_ck(NULL, NULL) == 1) {
+                        return;
+                    }
+                    if (system_w.net_session_0x90f == 0) {
+                        system_w.vs_mode_0x8b0 = 1;
+                        if (system_w.online_0x8ae == 1 && work->sub_mode_0x4E == 3) {
+                            arena_cfg_apply(0);
+                            break;
+                        }
+                    } else {
+                        s8 server = (s8)NetCtrlWk::getSelectedServer();
+                        s8 count;
+
+                        if (server < 0) {
+                            my_player_no_set(0);
+                        } else {
+                            my_player_no_set(server);
+                        }
+                        count = countOccupiedServerSlots();
+                        if (count <= 0) {
+                            player_count_set(1);
+                        } else {
+                            player_count_set(count);
+                        }
+                        net_session_close_start();
+                    }
+                    arena_result_next(work);
+                    arena_resource_load();
+                    if (system_w.online_0x8ae == 1) {
+                        title_bgm_load();
+                    }
+                    task->step_0x08++;
+                    task->flag_0x14 = 0;
+                    fade_set(0, 6);
+                    if (work->mode_0x04 != 2) {
+                        arena_quest_info_build(work->mode_0x04);
+                    }
+                    GameMode_set(3);
+                    create_move_work(5);
+                    if (work->mode_0x04 == 1) {
+                        set_move_work_max(2, 8);
+                        set_max_player(8);
+                    } else {
+                        set_move_work_max(2, 4);
+                        set_max_player(4);
+                    }
+                    set_com_motion_type(3);
+                    title_se_load();
+                    return;
+                } while (0);
+            } else {
+                nwMoveStart();
+                prim_init_all();
+                ai_npc_reaction_forward();
+                result = arena_game_task(work);
+                if (arena_draw_func[0] != 0) {
+                    subTransSetPrio(3, arena_draw_func[0], 0, 0);
+                }
+                if (arena_draw_func[1] != 0) {
+                    subTransSetPrio(6, arena_draw_func[1], 0, 0);
+                }
+                nwMoveEnd();
+                if (result != 1) {
                     break;
                 }
-            } else {
-                s8 server = (s8)NetCtrlWk::getSelectedServer();
-                u8 count;
+                system_w.field_0x7ce = 0;
+                system_w.field_0x866 = 0;
+                all_reset();
+                setSoftresetFlag(1);
+                clear_FqResult_work();
+                clear_qResult_work();
+                if (work->mode_0x04 == 2) {
+                    s32 other = (s8)my_player_no() != 0;
+                    _arena_eq_data eq;
 
-                if (server < 0) {
-                    my_player_no_set(0);
-                } else {
-                    my_player_no_set(server);
+                    dl_acdata_to_ar_eqdata(&eq, work->slot_0x14[other != 0].player_0x00);
+                    memcpy(arena_user_data_buf + 0x14, &eq, 0xEC);
+                    dl_acdata_to_ar_eqdata(&eq, work->slot_0x14[(other == 0) & 0xFF].player_0x00);
+                    memcpy(arena_user_data_buf + 0x114, &eq, 0xEC);
+                    PlayMode_set(6);
+                    GameMode_set(1);
+                    GameModeExec();
+                    return;
                 }
-                count = countOccupiedServerSlots();
-                if (count == 0) {
-                    player_count_set(1);
-                } else {
-                    player_count_set(count);
-                }
-                net_session_close_start();
             }
-            arena_result_next(work);
-            arena_resource_load();
-            if (system_w.online_0x8ae == 1) {
-                title_bgm_load();
-            }
-            task->step_0x08++;
-            task->flag_0x14 = 0;
-            fade_set(0, 6);
-            if (work->mode_0x04 != 2) {
-                arena_quest_info_build(work->mode_0x04);
-            }
-            GameMode_set(3);
-            create_move_work(5);
-            if (work->mode_0x04 == 1) {
-                set_move_work_max(2, 8);
-                set_max_player(8);
-            } else {
-                set_move_work_max(2, 4);
-                set_max_player(4);
-            }
-            set_com_motion_type(3);
-            title_se_load();
+            arena_vs_mode_enter(work);
             return;
         } while (0);
-        /* Fall through to enter Versus. */
-    case 1:
-        if (result != 0) {
-            nwMoveStart();
-            prim_init_all();
-            ai_npc_reaction_forward();
-            result = arena_game_task(work);
-            if (arena_draw_func[0] != 0) {
-                subTransSetPrio(3, arena_draw_func[0], 0, 0);
-            }
-            if (arena_draw_func[1] != 0) {
-                subTransSetPrio(6, arena_draw_func[1], 0, 0);
-            }
-            nwMoveEnd();
-            if (result == 0) {
-                return;
-            }
-        }
-        if (result == 1) {
-            system_w.field_0x7ce = 0;
-            system_w.field_0x866 = 0;
-            all_reset();
-            setSoftresetFlag(1);
-            clear_FqResult_work();
-            clear_qResult_work();
-            if (work->mode_0x04 == 2) {
-                s32 other = (s8)my_player_no() != 0;
-                _arena_eq_data eq;
-
-                dl_acdata_to_ar_eqdata(&eq, work->slot_0x14[other != 0].player_0x00);
-                memcpy(arena_user_data_buf + 0x14, &eq, 0xEC);
-                dl_acdata_to_ar_eqdata(&eq, work->slot_0x14[(other == 0) & 0xFF].player_0x00);
-                memcpy(arena_user_data_buf + 0x114, &eq, 0xEC);
-                PlayMode_set(6);
-                GameMode_set(1);
-                GameModeExec();
-                return;
-            }
-        }
-        if (result == 1 || result == 0) {
-            arena_vs_mode_enter(work);
-            break;
-        }
         if (result == -1) {
             task->step_0x08 = 3;
             bgm_stop_all();
@@ -877,20 +867,18 @@ extern "C" void arena_task(TaskSlot* task) {
             task->step_0x08 = 2;
         }
         return;
-    case 2:
+    } else if ((s32)step == 2) {
         prim_init_all();
         system_w.field_0x7ce = 1;
         system_w.online_0x8ae = 0;
         game_reset_to_title();
-        break;
-    case 3:
+    } else if ((s32)step == 3) {
         if (net_session_close_state_get() != 0) {
             loading_disp_set(0, 0);
             task->step_0x08++;
             task->wait_0x0C = 60;
         }
-        break;
-    case 4:
+    } else if ((s32)step == 4) {
         if (system_w.net_result_wait_0x8c1 != 1 || NetCtrlWk::getLobbyReadyByte() == 2) {
             if (arena_draw_func[3] != 0) {
                 if (get_network_sub_error_msg() == 0) {
@@ -910,8 +898,7 @@ extern "C" void arena_task(TaskSlot* task) {
                 task->step_0x08++;
             }
         }
-        break;
-    case 5:
+    } else if ((s32)step == 5) {
         prim_init_all();
         if (arena_draw_func[3] != 0 && get_network_sub_error_msg() != 0) {
             subTransSetPrio(9, arena_draw_func[3], 0, 0);
@@ -936,7 +923,6 @@ extern "C" void arena_task(TaskSlot* task) {
         GameMode_set(2);
         PlayMode_set(4);
         GameModeExec();
-        break;
     }
 }
 

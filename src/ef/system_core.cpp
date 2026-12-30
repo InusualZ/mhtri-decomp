@@ -11,6 +11,8 @@
  *   unfused compares: 20 rows rose with it, none fell) and `#pragma optimization_level 4` (the sprite step's switch lowering
  *   and timer-clear unroll; two more rows rose, none fell); a closing `#pragma dont_inline on` makes the static initialiser
  *   call the display's constructor out of line, as retail does.
+ * SHAPES. player_count_set stores one byte. Its callers in arena_task and pl_motion sign-extend
+ *   the count before the call. The s8 parameter keeps the store unchanged and avoids a caller mask.
  * NAMES. The unit name is a GUESS (no `__FILE__` string names the range; it is the game-system core).  The runtime
  *   dump names the loader, mode, work-heap, texture and string-table accessors (`file_loading_ck`, `load_file_req`,
  *   `load_file`, `ran_suu`, `system_w_clr`, `all_reset`, `PlayMode_ck`, `GameMode_set`, `PlayMode_set`,
@@ -988,7 +990,7 @@ extern "C" u8 player_count_get(void) {
     return system_w.field_0x28;
 }
 
-extern "C" void player_count_set(u8 value) {
+extern "C" void player_count_set(s8 value) {
     system_w.field_0x28 = value;
 }
 

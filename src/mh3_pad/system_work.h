@@ -71,7 +71,7 @@ typedef struct SystemWork {
     /* +0x025 */ u8 play_mode;        /* PlayMode_set/PlayMode_ck (values < 7) */
     /* +0x026 */ u8 field_0x26;
     /* +0x027 */ u8 field_0x27;
-    /* +0x028 */ u8 field_0x28;
+    /* +0x028 */ s8 field_0x28;
     /* +0x029 */ u8 field_0x29;
     /* +0x02A */ u8 field_0x2a;     /* non-zero is the system-wide "hold the player" gate `fn_8027E1E4` tests */
     /* +0x02B */ u8 strap_active_0x2b;   /* GUESS name: 1 while `strap_task` shows the strap screen and checks the save */

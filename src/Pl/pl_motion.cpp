@@ -42,7 +42,6 @@
  * FLAGS. Scoped optimization_level 4 in quest_scene_load and scene_area_change_step combines cases 0 and 1
  *   into cmplwi 1 while keeping cmpwi 2 for the final case on the promoted byte selector.
  * FLAGS. net_error_dialog_draw takes a scoped `#pragma opt_propagation off` (same size, raises its row; `width` is `s16`).
- * RESIDUALS (function-pointer-cast macros left, cleanup measured against the whole report): player_count_set_c1 (direct call regresses 3 function(s), first quest_scene_work_init 100.00 -> 99.83).
  */
 
 #include "types.h"
@@ -206,8 +205,6 @@ struct QuestStage {
     /* +0x4 */ u8* release_kinds;
 };
 
-/* `player_count_set` takes a `u8` in its owner's header; retail passes the move-work count as a signed byte. */
-#define player_count_set_c1 ((void (*)(s8))player_count_set)
 /* This unit's own small data: the network error message the dialog prints and its format, and the staff-roll
  * program hooks the final quest's end mode runs (the overlay fills them). */
 extern "C" {
@@ -1658,7 +1655,7 @@ void quest_scene_work_init(TaskSlot* task, u8 kind) {
     root->map_no_0x124 = root->area_no_0xE9;
     if (system_w.field_0x7d3 == 0) {
         my_player_no_set(0);
-        player_count_set_c1(get_move_work_max(2));
+        player_count_set(get_move_work_max(2));
     }
     if (PlayMode_ck() == 3 || PlayMode_ck() == 6 || PlayMode_ck() == 2) {
         root->mode_work_0xDC = (u8*)quest_init(0);
@@ -1729,7 +1726,7 @@ void vs_scene_work_init(TaskSlot* task) {
     em_pop_work_alloc();
     hud_msg_init();
     my_player_no_set(0);
-    player_count_set_c1(get_move_work_max(2));
+    player_count_set(get_move_work_max(2));
     if (PlayMode_ck() == 3 || PlayMode_ck() == 6 || PlayMode_ck() == 2) {
         root->mode_work_0xDC = (u8*)quest_init(1);
     }
@@ -1902,9 +1899,9 @@ void quest_scene_boot(_PL_ROOT* root) {
             }
             count = countOccupiedServerSlots();
             if (count <= 0) {
-                player_count_set_c1(1);
+                player_count_set(1);
             } else {
-                player_count_set_c1(count);
+                player_count_set(count);
             }
             net_session_close_start();
         }

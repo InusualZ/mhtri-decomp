@@ -40,7 +40,7 @@ s8 player_count_get(void);
 /* 0x800CF3D4 - stores the session's player count (`system_w`'s +0x28, which `player_count_get` reads back);
  * 0x800CF0F0 - the return-to-title reset: stops the sound, clears the system work and every task and re-enters
  * the title (`quest/arenatask.cpp` calls both). */
-void player_count_set(u8 count);
+void player_count_set(s8 count);
 void game_reset_to_title(void);
 
 #ifdef __cplusplus
