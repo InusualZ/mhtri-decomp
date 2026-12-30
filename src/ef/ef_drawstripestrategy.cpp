@@ -89,6 +89,7 @@
 #include "ef/ef_vec3_normalize_to.h" /* ef_vec3_normalize_to (rule 2) */
 #include "ef/ef_get_life_status.h"   /* ef_get_life_status (rule 2) */
 #include "g3d/mtx34_inverse.h"       /* mtx34_inverse (rule 2) */
+#include "MTX/mtxvec.h" /* PSMTXMultVec (rule 2) */
 
 
 
@@ -105,7 +106,6 @@ extern "C" {
 
 /* Helpers owned by other units. */
 extern void* vec3_to_const_vec(void* arg);
-extern void  PSMTXMultVec(const f32* mtx, const void* src, void* dst);
 extern void  ef_particle_get_move_dir(void* arg, Vec* v);
 
 
@@ -191,7 +191,7 @@ __declspec(noinline) inline void ef_stripe_noop(void) {}
 
 /* Transforms a vector by the matrix the helper pair builds, and returns `dst`. */
 __declspec(noinline) inline VEC3* ef_vec3_transform(VEC3* dst, const MTX34* m, const VEC3* v) {
-    PSMTXMultVec((const f32*)mtx34_const_ptr((u32)m), vec3_to_const_vec((void*)v), vec3_to_vec(dst));
+    PSMTXMultVec((const f32(*)[4])mtx34_const_ptr((u32)m), (const Vec*)vec3_to_const_vec((void*)v), (Vec*)vec3_to_vec(dst));
     return dst;
 }
 

@@ -36,7 +36,7 @@
 #include "AX/AXFXReverbHiExp.h"
 #include "AX/AXFXHooks.h"
 #include "NAND/nand.h"
-#include "TRK/TRK_flush_cache.h"
+#include "MSL/w_math.h"
 
 /* Per-mode delay-line lengths (taps 0..2 of the early network). */
 static u32 sHiExpModeLength[8][3] = {

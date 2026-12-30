@@ -21,7 +21,7 @@ extern "C" {
 
 extern u32 viEncoderDirtyFlags;
 
-void __VISetEncoderMode(u8 dtvStatus);
+void __VISetEncoderMode(u32 dtvStatus);
 void __VISetFilter4EURGB60(u8 filter);
 void __VISetCGMS(void);
 void __VISetWSS(void);

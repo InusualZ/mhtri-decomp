@@ -657,7 +657,7 @@ void camera_quake_update(LightWork* self, u8 index);
 #include "scene_current_camera_get.h"
 #include "scene_current_camera_set.h"
 #include "vec3_lerp.h"
-#include "g3d/camera_get_position.h"
+#include "g3d/g3d_camera.h"
 #include "g3d/camera_posture_get.h"
 #include "g3d/camera_set_viewport.h"
 #include "ef/system_lobby_room_get.h"

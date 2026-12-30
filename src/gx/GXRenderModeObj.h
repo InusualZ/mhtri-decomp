@@ -4,7 +4,8 @@
 
 #include "types.h"
 
-/* size: 0x3C */
+/* size: 0x3C (the alignment padding at +0x12 and +0x39 stays implicit: named pad members would add
+ * two copies to a C++ memberwise copy of the record, which main.cpp's `render_mode_copy` measures) */
 typedef struct GXRenderModeObj {
     /* +0x00 */ u32 viTVmode;
     /* +0x04 */ u16 fbWidth;
@@ -14,13 +15,11 @@ typedef struct GXRenderModeObj {
     /* +0x0C */ u16 viYOrigin;
     /* +0x0E */ u16 viWidth;
     /* +0x10 */ u16 viHeight;
-    /* +0x12 */ u16 pad_0x12;
     /* +0x14 */ u32 xfbMode;
     /* +0x18 */ u8 field_rendering;
     /* +0x19 */ u8 aa;
     /* +0x1A */ u8 sample_pattern[12][2];
     /* +0x32 */ u8 vfilter[7];
-    /* +0x39 */ u8 pad_0x39[3];
 } GXRenderModeObj;
 
 #endif /* MHTRI_GX_GXRENDERMODEOBJ_H */

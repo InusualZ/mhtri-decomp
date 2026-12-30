@@ -15,6 +15,8 @@
 #define MHTRI_SOUND_WORK_H
 
 #include "types.h"
+#include "MEM/mem_allocator.h" /* MEMAllocFromAllocator (rule 2) */
+#include "MEM/mem_expheap.h" /* MEMGetAllocatableSizeForExpHeapEx / MEMFreeToExpHeap (rule 2) */
 
 /* A node of the sound runtime's circular doubly-linked lists.  `snd_cmd_link_push_nodes` strides a range of them by 76
  * and `snd_cmd_pool_active`/`snd_cmd_list_end` return `this + 76`, so a node is 0x4C bytes.  `+0x00` is the vtable slot
@@ -277,13 +279,13 @@ typedef struct SndTri16 {
 
 extern u8 g_stream_mgr[0xD8];     /* the stream manager (fn_800E46E8.cpp's StreamWork) */
 extern u16 stream_rand_seed;          /* the 16-bit PRNG seed stream_rand advances */
-extern u32 snd_exp_heap;          /* the expand heap snd_heap_free frees into */
+extern MEMiHeapHead* snd_exp_heap; /* the expand heap snd_heap_free frees into */
 extern f32 lbl_807964E8;          /* snd_distance_atten's clamp */
 extern f32 lbl_807964EC;          /* 1.0f: the ratio denominator */
 extern f32 lbl_80796514;          /* snd_distance_volume's scale */
 extern f32 lbl_80796518;          /* snd_distance_priority's numerator */
 extern f32 lbl_8079651C;          /* snd_distance_priority's scale */
-extern u8 snd_heap_allocator[0x10];     /* the expand-heap allocator snd_heap_alloc allocates from */
+extern MEMAllocator snd_heap_allocator; /* the expand-heap allocator snd_heap_alloc allocates from */
 
 /* --- band and SDK functions this unit calls --------------------------------------------------- */
 
@@ -297,11 +299,6 @@ void* snd_voice_next(void* node);
 void* snd_voice_prev(void* node);
 void* snd_reloc_state_clear(void* state);
 void* snd_reloc_state_release(void* obj, s32 flags);
-void MEMGetAllocatableSizeForExpHeapEx(void* p, s32 kind);
-void* MEMAllocFromAllocator(void* allocator, u32 size);
-void MEMFreeToExpHeap(void* heap, void* ptr);
-void __construct_array(void* array, void* ctor, void* dtor, int size, int count);
-void __destroy_arr(void* array, void* dtor, int size, int count);
 
 /* Owned by sound/fn_800E8E60.cpp (rule 2); its first caller outside the owner is
  * sound/fn_800EF7D8.cpp. */

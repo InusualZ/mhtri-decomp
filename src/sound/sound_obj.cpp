@@ -302,7 +302,6 @@ void snd_voice_setup(AxVoiceBlock* ax, SndArtic* artic, SndRegion* region, SndSa
                  SndPlayParam* param, Sound* snd);
 s16 snd_voice_volume_calc(AxVoiceBlock* ax);
 
-void __destroy_arr(void* array, void* dtor, int size, int count);
 
 void snd_obj_voice_dropped(void* unused, SoundOwner* owner);
 void snd_slot_flag_set(SoundSlot* slot, u32 mask);

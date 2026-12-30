@@ -53,11 +53,11 @@
 #include "MSL_C/strtoul.h"
 #include "MSL/strlen.h"
 #include "Runtime.PPCEABI.H/memset.h"
+#include "MSL_C/wmem.h" /* wmemset (rule 2) */
 
 /* The retail object has no extab/extabindex: exceptions are off for this band. */
 #pragma exceptions off
 
-extern "C" void wmemset(void* dst, int value, u16 size);
 
 /* A close or page button of the panel and the code its press stands for.  size: 0x18 */
 struct HbmAnimPanelButton {
@@ -585,7 +585,7 @@ void HbmAnimPanel::updateLabels(u16 page, u16 newPage) {
         const wchar_t* text = (&mpPages->keys[i].phrase)[page];
         nw4r::lyt::TextBox* box = findTextBox(boxName);
         wchar_t label[12];
-        wmemset(label, 0, 11);
+        wmemset((u16*)label, 0, 11);
         if (wcslen((const u16*)text) > 10 && page == 0) {
             wcsncpy((u16*)label, (const u16*)text, 9);
             wcsncat((u16*)&label[10], (const u16*)L"\x2026", 1);

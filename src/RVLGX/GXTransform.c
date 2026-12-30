@@ -339,7 +339,7 @@ void __GXSetViewport(void)
 }
 
 /* Sets the viewport, shifting it half a line up for the even field of an interlaced frame. */
-void GXSetViewportJitter(u32 field, f32 left, f32 top, f32 width, f32 height, f32 nearZ, f32 farZ)
+void GXSetViewportJitter(f32 left, f32 top, f32 width, f32 height, f32 nearZ, f32 farZ, u32 field)
 {
     GXData* gx;
 

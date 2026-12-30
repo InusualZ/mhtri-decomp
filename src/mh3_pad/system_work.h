@@ -15,6 +15,7 @@
 
 #include "types.h"
 #include "gx.h"
+#include "MEM/mem.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -99,8 +100,8 @@ typedef struct SystemWork {
     /* +0x080 */ u32 mem1_0x80;        /* the MEM1 region base */
     /* +0x084 */ u32 mem1_size_0x84;
     /* +0x088 */ u8 pad_0x88[0x8];
-    /* +0x090 */ void* field_0x90;    /* the stream handle fn_800CF61C reads */
-    /* +0x094 */ u8 mem_allocator[0x10]; /* MEMFreeToAllocator's allocator record */
+    /* +0x090 */ MEMiHeapHead* work_heap; /* the work expandable heap over field_0x60/field_0x64 */
+    /* +0x094 */ MEMAllocator mem_allocator; /* the allocator over work_heap */
     /* +0x0A4 */ MoveWork* field_0xa4; /* the move-work record work_mem_alloc builds */
     /* +0x0A8 */ u8 pad_0xa8[0x14];
     /* +0x0BC */ SysTask tasks[0x20];  /* sys_tex_obj_get/FDB0's 0x38-stride table, ends at +0x7BC */

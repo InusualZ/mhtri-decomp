@@ -25,7 +25,8 @@
 #include "g3d/g3d_resanmamblight.h"     /* fn_8008A188/fn_8008A1A8, owner g3d/g3d_resanmamblight.c */
 #include "g3d/g3d_anmshp.h" /* ResDic::GetNumData's owner (rule 2) */
 #include "g3d/g3d_resanmtexsrt.h" /* __vc__Q34nw4r3g3d6ResDicCFQ34nw4r3g3d7ResName (rule 2) */
-#include "MSL_C/alloc.h" /* floorf (rule 2) */
+#include "MSL/mathf.h" /* floorf (rule 2) */
+#include "g3d/floorf_thunk.h"
 #include "g3d/g3d_resanmcamera.h" /* res_anm_data_get_result (rule 2) */
 
 #pragma pool_data off
@@ -64,7 +65,6 @@ typedef struct {
 } ResAnmLightResult; /* size: 0x40 */
 
 /* Forward declarations for the unit's own functions (defined below in address order). */
-extern "C" f32 floorf_thunk(void);
 extern "C" u32 fn_80090000(u32 *self, s32 offset);
 
 /* The `g3d_resanm_ac.h` bool-channel accessors: `inline`, called out of line (`dont_inline`), defined in the
@@ -124,7 +124,7 @@ extern "C" void res_anm_light_get_anm_result(void *arg0, ResAnmLightResult *pRes
     clamped = fn_8008A1A8((u16 *)(fn_80090000((u32 *)arg0, res->field_0x04) + 0x34), frame);
     pResult->flags = flags & 0x3F;
     if ((flags & 0x00800000) == 0) {
-        if (fn_8008FD04(&res->dataOffset, (s32)floorf_thunk()) != 0) {
+        if (fn_8008FD04(&res->dataOffset, (s32)floorf_thunk(clamped)) != 0) {
             pResult->flags |= 0x4;
         }
     }
@@ -169,9 +169,9 @@ extern "C" void res_anm_light_get_anm_result(void *arg0, ResAnmLightResult *pRes
 }
 
 /* The global frame thunk (a tail call into the shared frame getter). */
-extern "C" f32 floorf_thunk(void)
+extern "C" f32 floorf_thunk(f32 x)
 {
-    return floorf();
+    return floorf(x);
 }
 
 #pragma peephole on

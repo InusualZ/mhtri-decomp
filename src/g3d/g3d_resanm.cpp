@@ -40,13 +40,13 @@
 #include "nw4r/db_assert.h" /* nw4r::db::Panic (rule 2) */
 #include "nw4r/ut_Color.h" /* nw4r::ut::Color (rule 1) */
 #include "userdata_util.h" /* anim_tick_angle (rule 2) */
+#include "MSL/mathf.h" /* modff (rule 2) */
 
 #pragma pool_data off
 
 /* The math/resource helpers this unit calls. */
 extern "C" {
 extern f32 math_reciprocal(f32 value);
-extern f32 modff(f32 *out, f32 frame);
 }
 
 /* A single animation key. */
@@ -213,5 +213,5 @@ s16 fn_80089F78(register f32 value)
 /* Tail call into the frame-index helper. */
 f32 fn_80089F90(f32 frame, f32 *out)
 {
-    return modff(out, frame);
+    return modff(frame, out);
 }

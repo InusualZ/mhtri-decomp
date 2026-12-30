@@ -32,11 +32,10 @@
  * irrelevant here.
  */
 
-extern "C" {
+#include "OS/OS.h"      /* __OSPSInit, __OSFPRInit (rule 2) */
+#include "OS/OSCache.h" /* __OSCacheInit (rule 2) */
 
-void __OSPSInit(void);
-void __OSFPRInit(void);
-void __OSCacheInit(void);
+extern "C" {
 
 __declspec(section ".init") asm void __init_hardware(void)
 {

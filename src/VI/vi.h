@@ -26,7 +26,7 @@ void VIFlush(void);
 u32 VIGetCurrentLine(void);
 u32 VIGetTvFormat(void);
 u32 VIGetScanMode(void);
-u8 VIGetDTVStatus(void);
+u32 VIGetDTVStatus(void);
 void VISetNextFrameBuffer(void* fb); /* untyped: caller-owned frame buffer */
 void VISetBlack(BOOL black);
 void __VIDisplayPositionToXY(u32 hcount, u32 vcount, s16* x, s16* y);

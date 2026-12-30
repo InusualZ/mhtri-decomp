@@ -112,12 +112,11 @@ extern StreamVol se_main_vol_req;   /* se set-point (set_str_se_main_vol) */
 #include "sound/snd_reverb_mgr.h" /* snd_reverb_mgr, defined at the foot of this file (rule 2) */
 #include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
 #include "camera/camera_main.h"
+#include "OS/OSInterrupt.h" /* OSDisableInterrupts / OSRestoreInterrupts (rule 2) */
 
 extern "C" {
 void* fn_80075E98(Mtx44* mtx);
 void GXSetProjection(void* mtx, u32 type);
-u32 OSDisableInterrupts(void);
-void OSRestoreInterrupts(u32 level);
 
 /* This unit's own entries (defined below; declared up here so the address order below can be read in
  * call order). */

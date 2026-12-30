@@ -57,14 +57,10 @@ void eft004_key_spawn(u8 type, nw4r::math::VEC3* pos, f32 scale, u32 param, u8 f
 void eft013_npc_place(struct _AINPC_W* self, nw4r::math::VEC3* pos, u32 a, f32 scale, u32 b);
 void vec3_move_damp(nw4r::math::VEC3* from, nw4r::math::VEC3* to, nw4r::math::VEC3* dir, f32 k,
                   nw4r::math::VEC3* out);
-void g3d_root_model_bind(s32 a, u32 b);
-void g3d_root_model_bind(s32 a, u32 b);
 f32 vec3_distance(void* a, void* b);
 f32 calcVecDistXZ(const void* a, const void* b);
 f32 calcDistanceSqXZ(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
 s32 calcVecAng2(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
- /* owner `src/mh3_pad.cpp`; its body returns `dst` */
-s32 abs(s16 value);
 
 /* ---- the model (`sound/mhchar.cpp`'s range) ---- */
 void mhchar_model_mtx_update(struct MHchar* chr);
@@ -117,6 +113,8 @@ extern void* lbl_805D4150[16];             /* the dispatcher table `fn_802D0DCC`
 /* ---- C++-linkage callees (their map names are manglings; rule 9) ---- */
 u16 ran_suu(s32 index);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
+#include "g3d/g3d_root_model_bind.h" /* g3d_root_model_bind (rule 2) */
+#include "MSL_C/file_io.h" /* abs (rule 2) */
 u32 ai_skill_ck(struct _AINPC_W* self, u8 skill);
 void hit_flag_set(struct _HIT_W* hit, u32 flags);
 u8 get_now_areano(void);

@@ -36,6 +36,9 @@ s32 __OSSetVIForceDimming(u32 enable, u32 step, u32 level);
  * Its only caller is `NWC24iPrepareShutdown`, which passes `SCIdleModeInfo.subIdle`. */
 s32 SCSetIdleMode(u8 idleMode);
 
+/* .sbss 0x807953C8 - the debug-BBA latch `__start.c` sets and reads. */
+extern u8 Debug_BBA;
+
 /* 0x804D5BF0 - removes the state-event handler. */
 s32 __OSUnRegisterStateEvent(void);
 

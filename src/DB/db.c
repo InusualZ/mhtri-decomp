@@ -14,6 +14,7 @@
  */
 
 #include "types.h"
+#include "DB/db.h"
 #include "OS/OSContext.h"
 #include "OS/OSError.h"
 #include "OS/PPCHalt.h"

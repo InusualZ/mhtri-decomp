@@ -73,6 +73,9 @@
 #include "ef/ef_effectsystem.h" /* EfSysMemoryManager, the pool the particle managers come from (rule 1) */
 #include "ef/ef_effect.h" /* nw4r::ef::ReferencedObject and the activity-list helpers (rule 1, rule 2) */
 #include "g3d/g3d_state.h" /* mtx34_inverse (rule 2) */
+#include "MSL/mathf.h" /* ceilf (rule 2) */
+#include "MTX/vec.h" /* PSVECSquareDistance (rule 2) */
+#include "g3d/g3d_calcview.h" /* mtx34_copy_ps / mtx34_concat (rule 2) */
 
 extern "C" {
 
@@ -107,15 +110,11 @@ void ef_mtx34_scale_columns(void* out, void* mtx, void* in);
 void fn_8009CCAC(void* out, void* mtx, void* in);
 f32 sqrt_f32(f32 x);
 void* vec3_to_const_vec(void* vec);
-f32 PSVECSquareDistance(void* a, void* b);
 void mtx34_identity(void* mtx);
 void vec3_scale_by(void* dst, void* src, f32 scale);
 void mtx34_mult_vec3(void* dst, void* mtx, void* vec);
-void mtx34_copy_ps(void* dst, void* src);
-void mtx34_concat(void* dst, void* a, void* b);
 void ef_mtx34_rotate_xyz(void* mtx, f32 x, f32 y, f32 z);
 void fn_8009CBA0(void* dst, void* mtx, void* vec);
-f32 ceilf(f32 x);
 s32 ef_vec3_normalize_to(void* a, void* b);
 }
 
@@ -1147,7 +1146,7 @@ extern "C" f32 fn_800A8220(void* a, void* b, f32 p1, f32 p2, f32 p3, f32 p4) {
  * ------------------------------------------------------------------------------------------------- */
 
 extern "C" f32 ef_vec3_dist_sq(void* a, void* b) {
-    return PSVECSquareDistance(vec3_to_const_vec(a), vec3_to_const_vec(b));
+    return PSVECSquareDistance((const Vec*)vec3_to_const_vec(a), (const Vec*)vec3_to_const_vec(b));
 }
 
 /* -------------------------------------------------------------------------------------------------
@@ -1496,7 +1495,7 @@ extern "C" void* ef_calc_inherit_mtx(void* dst, void* orig, bool a, bool b, s8 c
             if (b != 0) {
                 nw4r::math::MTX34 m;
                 fn_8009B650(orig, &m);
-                mtx34_concat(dst, dst, &m);
+                mtx34_concat((nw4r::math::MTX34*)dst, (nw4r::math::MTX34*)dst, &m);
             }
             if (a != 0) {
                 EfVec pt;
@@ -1521,7 +1520,7 @@ extern "C" void* ef_emitter_get_mtx(EfEmitterObj* self, void* out) {
     if (self->transform_dirty != 0) {
         nw4r::math::MTX34 m;
         if (self->parent == NULL) {
-            mtx34_copy_ps(&self->matrix, ef_effect_root_mtx(self->managerEF));
+            mtx34_copy_ps(&self->matrix, (const nw4r::math::MTX34*)ef_effect_root_mtx(self->managerEF));
         } else {
             nw4r::math::MTX34 p;
             ef_emitter_get_mtx(self->parent, &p);

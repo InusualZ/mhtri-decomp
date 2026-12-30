@@ -134,6 +134,7 @@
 #include "screen_filter.h" /* get_fade_stat (rule 2) */
 #include "camera/camera_main.h"
 #include "hud/cockpit_quest.h"
+#include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
 /* One of the 32 sound-slot records the SE work object carries at +0x3C. `fn_800D8E58` walks them
  * looking for a clear `in_use` byte and `se_slot_req_pos` fills one in; the offsets below are read off that
  * pair and off `se_req_pos_ps`. Fields whose meaning is not established yet keep their offset as a name.
@@ -615,7 +616,6 @@ struct _UserData {
     /* +0x3E03 */ u8 field_0x3E03;
 };
 
-extern "C" void* memset(void* dst, s32 c, u32 n);
 extern "C" u32 stage_water_area_ck(void);
 extern "C" u32 se_disabled_ck(void);
 extern "C" void fn_800D8EA8(_se_w* work, SeSlot* slot);
@@ -3194,7 +3194,6 @@ extern "C" f32 lbl_807963D8;
 extern "C" f32 lbl_807963DC;
 extern "C" f32 lbl_807963E0;
 extern "C" void fn_800F0EA0(void);
-extern "C" void* memset(void* dst, s32 c, u32 n);
 extern "C" _se_w* se_pool;
 
 /* The `system_w` offsets this unit reads. `system_w` is owned by `fn_80040598.cpp`; its

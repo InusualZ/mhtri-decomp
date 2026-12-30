@@ -35,6 +35,9 @@
 
 #include "ef.h"
 #include "gx.h"
+#include "RVLGX/GXAttr.h"
+#include "RVLGX/GXGeometry.h"
+#include "RVLGX/GXTransform.h"
 #include "ef/ef_pointer_assert.h" /* EF_VALID_PTR_ASSERT */
 #include "ef/ef_drawpointstrategy.h"
 #include "ef/ef_drawstripestrategy.h" /* ef_draw_info_view_mtx (rule 2) */
@@ -68,14 +71,6 @@ f32* ef_min_float(f32* limit, f32* value);
 void ef_pm_get_mtx(EfDrawArgs* args, Mtx34* mtx);
 
 /* SDK GX entry points, declared locally. */
-extern void GXBegin(u8 prim, u8 vtxfmt, u16 nverts);
-extern void GXSetPointSize(u8 pointSize, u32 texOffset);
-extern void GXEnableTexOffsets(u32 coord, u32 line_enable, u32 point_enable);
-extern void GXClearVtxDesc(void);
-extern void GXSetVtxDesc(u32 attr, u32 type);
-extern void GXSetVtxAttrFmt(u32 fmt, u32 attr, u32 cnt, u32 type, u32 frac);
-extern void GXLoadPosMtxImm(void* mtx, u32 id);
-extern void GXSetCurrentMtx(u32 id);
 
 /* This unit's `__FILE__`/assert strings (its claimed `.data`, ahead of the vtable). */
 char ef_point_file_str[] = "ef_drawpointstrategy.cpp";
@@ -134,7 +129,7 @@ void DrawPointStrategy::Draw(const EfDrawInfo& info, EfDrawParticleManager* pm) 
     Mtx34 mtx_result;
     ef_draw_info_view_mtx(&info, &mtx_result);
     mtx34_concat(&mtx_result, &mtx_result, &mtx_view);
-    GXLoadPosMtxImm(mtx34_get_ptr(&mtx_result), 0);
+    GXLoadPosMtxImm((const f32(*)[4])mtx34_get_ptr(&mtx_result), 0);
 
     first_fn = GetGetFirstDrawParticleFunc(ed->flags & 0x800);
     next_fn = GetGetNextDrawParticleFunc(ed->flags & 0x800);

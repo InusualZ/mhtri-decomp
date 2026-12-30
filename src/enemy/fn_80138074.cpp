@@ -108,6 +108,8 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "ef/fn_800CDB2C.h" /* ran_suu (rule 2) */
 #include "lobby/lb_server_sel_trans.h" /* event_demo_ck (rule 2) */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "MSL_C/string.h" /* strcmp (rule 2) */
+#include "g3d/g3d_resanmchr.h" /* anm_chr_result_rot_mul (rule 2) */
 
 /* The unit's own symbols and its callees' map spellings are plain C names. */
 extern "C" {
@@ -223,7 +225,6 @@ u8 em_userdata_record_find_back(EnemyWork* work, u8 arg1, u8 arg2);
 /* callees (map spellings)                                                                       */
 /* --------------------------------------------------------------------------------------------- */
 
-extern s32 strcmp(const char* a, const char* b);
 
 extern void mtx34_identity(void* mtx);
 extern f32 vec3_distance(const Vec3* a, const Vec3* b);
@@ -233,7 +234,6 @@ extern f32 vec3_dot(const Vec3* a, const Vec3* b);
 extern void mtx34_copy(Mtx34* out, const Mtx34* src);
 extern void res_node_assign(void* out, const void* src);
 extern s32 res_node_get_parent(void* arg0);
-extern void anm_chr_result_rot_mul(void* arg0, const nw4r::math::MTX33* mtx);
 extern void anm_chr_result_trans_set(void* arg0, const Vec3* v);
 extern f32 getKeyData__FPff(s32 key, f32 t);
 extern s32 calcVecAng2__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(const Vec3* a, const Vec3* b);

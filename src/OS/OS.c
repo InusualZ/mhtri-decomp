@@ -29,8 +29,7 @@
  */
 
 #include "types.h"
-#include "DB/__DBIsExceptionMarked.h"
-#include "DB/DBPrintf.h"
+#include "DB/db.h"
 #include "DVD/dvd.h"
 #include "DVD/dvddevice.h"
 #include "DVD/dvdfs.h"

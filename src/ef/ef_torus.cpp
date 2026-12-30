@@ -22,6 +22,7 @@
 
 #include "ef.h"
 #include "ef/ef_emform.h" /* nw4r::ef::EmitterFormTorus, ParticleManager (rule 1) */
+#include "MSL/mathf.h" /* fabsf (rule 2) */
 
 #pragma peephole off
 #pragma fp_contract off
@@ -39,7 +40,6 @@ extern "C" {
 /* Helpers declared locally: ef_vec3_normalize_to (`ef/ef_util.cpp`'s vector normalise) and fabsf
  * (the runtime's `fabsf`). */
 extern void ef_vec3_normalize_to(VEC3* out, VEC3* in);
-extern f32 fabsf(f32 x);
 
 } /* extern "C" */
 

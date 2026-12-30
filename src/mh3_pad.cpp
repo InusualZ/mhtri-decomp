@@ -218,7 +218,6 @@ extern MEMAllocator wpad_mem2_allocator; /* MEM2 allocator record */
 /* --- .sdata2 --- */
 
 /* --- helpers owned by other units (rule 2 headers included above) --- */
-extern char* strrchr(const char* s, int c);
 
 /* task-entry bodies referenced by address from the mode dispatchers (.text, other units) */
 extern s32 task_func;

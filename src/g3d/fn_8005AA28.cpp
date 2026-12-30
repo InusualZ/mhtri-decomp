@@ -28,6 +28,7 @@
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMat (rule 2) */
 #include "g3d/g3d_scnmdlsmpl.h" /* nw4r::g3d::ScnMdlSimple (rule 2) */
+#include "MTX/mtx.h" /* PSMTXTransApply (rule 2) */
 
 #pragma pool_data off
 
@@ -62,9 +63,6 @@ struct ResMatData {
 extern "C" {
 void* mtx34_get_ptr(void* pMtx);                     /* owner: src/userdata_util.cpp        */
 void* mtx34_const_ptr(void* pMtx);                     /* owner: src/userdata_util.cpp        */
-/* `PSMTXTransApply(const Mtx src, Mtx dst, f32 x, f32 y, f32 z)` - the SDK math helper (the declaration
- * g3d_basic.cpp carries for its PSMTXScaleApply twin). */
-void PSMTXTransApply(Mtx34* pDst, const Mtx34* pSrc, f32 x, f32 y, f32 z);
 }
 
 extern "C" {
@@ -129,13 +127,13 @@ nw4r::g3d::ResMdl nw4r::g3d::ScnMdlSimple::GetResMdl()
 
 extern "C" {
 
-/* The `PSMTXTransApply` twin of g3d_basic.cpp's fn_800D7ED0: translate `pPos` into the node matrix and
- * return `pSrc`. */
-Mtx34* mtx34_trans_apply(Mtx34* pSrc, const Vec3* pPos, void* pNodeMtx) {
-    const Mtx34* src = (const Mtx34*)mtx34_get_ptr(pSrc);
-    Mtx34* dst = (Mtx34*)mtx34_const_ptr(pNodeMtx);
-    PSMTXTransApply(dst, src, pPos->x, pPos->y, pPos->z);
-    return pSrc;
+/* The `PSMTXTransApply` twin of g3d_basic.cpp's fn_800D7ED0: translate the node matrix by `pPos` into `pMtx`
+ * and return `pMtx`. */
+Mtx34* mtx34_trans_apply(Mtx34* pMtx, const Vec3* pPos, void* pNodeMtx) {
+    Mtx34* dst = (Mtx34*)mtx34_get_ptr(pMtx);
+    const Mtx34* src = (const Mtx34*)mtx34_const_ptr(pNodeMtx);
+    PSMTXTransApply(src->m, dst->m, pPos->x, pPos->y, pPos->z);
+    return pMtx;
 }
 
 }  // extern "C"

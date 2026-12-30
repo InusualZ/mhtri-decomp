@@ -155,7 +155,6 @@ u16 fn_8009B374(void* list, void** buf, u16 size);
 void* mtx34_identity(void* mtx);
 void* mtx34_get_ptr(void* mtx);
 void* mtx34_const_ptr(const void* src);
-void PSMTXCopy(const void* src, void* dst);
 }
 
 /* ===================================================================================================
@@ -420,7 +419,7 @@ extern "C" void fn_800A602C(EfSys* self, const nw4r::math::VEC3* pos, const nw4r
                             f32 a, f32 b) {
     self->mRefPos = *pos;
     nw4r::math::MTX34* dst = (nw4r::math::MTX34*)mtx34_get_ptr(&self->mRefMtx);
-    PSMTXCopy(mtx34_const_ptr(src), dst);
+    PSMTXCopy(((const nw4r::math::MTX34*)mtx34_const_ptr(src))->m, dst->m);
     self->mRangeA = a;
     self->mRangeB = b;
 }

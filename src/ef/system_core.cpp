@@ -97,6 +97,8 @@
 #include "gx.h"
 #include "Runtime.PPCEABI.H/memset.h" /* memset is owned by Runtime.PPCEABI.H/memset.c (rule 2) */
 #include "unsplit/unknown.h" /* SystemWork / system_w (undecided module, rule 2's unsplit gap) */
+#include "MEM/mem_allocator.h" /* MEMAllocFromAllocator / MEMFreeToAllocator / MEMInitAllocatorForExpHeap (rule 2) */
+#include "MEM/mem_expheap.h" /* MEMCreateExpHeapEx / MEMDestroyExpHeap / MEMGetAllocatableSizeForExpHeapEx (rule 2) */
 #include "ai/ainpc_w.h" /* `ainpc_w`, owned by ai/fn_802D44F4.cpp (rule 2): fn_800CEF60 clears it */
 #include "face_tex.h" /* face_buf_size_get (rule 2) */
 #include "ef/system_clear_color_set.h"
@@ -283,7 +285,7 @@ typedef struct SysArchive {
  * pointer slots are indexed by a u16 id. */
 typedef struct StrTbl {
     /* +0x000 */ u8 pad_0x00[0x90];
-    /* +0x090 */ u32* field_0x90;
+    /* +0x090 */ u32* work_heap;
     /* +0x094 */ u32* field_0x94;
     /* +0x098 */ u8 pad_0x098[0x64];
     /* +0x0FC */ u32* field_0xfc;
@@ -437,7 +439,7 @@ extern "C" void fn_800D2954(u8 index);
 extern "C" void fn_800CF73C(void);
 extern "C" void fn_800CF8EC(void);
 extern "C" void stream_bounds_arm(void);
-extern "C" u32 fn_800CF61C(void* handle);
+extern "C" u32 fn_800CF61C(MEMiHeapHead* heap);
 extern "C" u32 fn_800CE5A8(void);
 extern "C" void move_work_kind_alloc(u8 kind, u16 count);
 extern "C" void tex_slot_free(s32 index, s32 count);
@@ -473,12 +475,6 @@ extern "C" void sound_volume_mute_set(u32 on);
 
 extern "C" s32 fn_800D02C0(TPLPalette* pal, SysTask* slot);
 extern "C" void tsk_start(void* fn, u32 count);
-extern "C" void* MEMAllocFromAllocator(void* allocator, u32 size);
-extern "C" void MEMFreeToAllocator(void* allocator, void* ptr);
-extern "C" void MEMDestroyExpHeap(void* heap);
-extern "C" void* MEMCreateExpHeapEx(u32 base, u32 size, u32 align);
-extern "C" void MEMInitAllocatorForExpHeap(void* allocator, void* heap, u32 align);
-extern "C" u32 MEMGetAllocatableSizeForExpHeapEx(void* handle, u32 mode);
 extern "C" u32 player_work_array_get(void);
 
 /* 0x800CE5A8 - the work-heap size the loader hands out (0x84D0). */
@@ -1061,17 +1057,17 @@ extern "C" void memory_layout_init(void) {
     memset((void*)sw->field_0x6c, 0, sw->field_0x70);
     memset((void*)sw->mem1_0x80, 0, sw->mem1_size_0x84);
     sw->field_0x54 = 0;
-    sw->field_0x90 = MEMCreateExpHeapEx(sw->field_0x60, sw->field_0x64, 4);
-    MEMInitAllocatorForExpHeap(&sw->mem_allocator, sw->field_0x90, 0x20);
-    sw->field_0x68 = fn_800CF61C(sw->field_0x90);
+    sw->work_heap = MEMCreateExpHeapEx((void*)sw->field_0x60, sw->field_0x64, 4);
+    MEMInitAllocatorForExpHeap(&sw->mem_allocator, sw->work_heap, 0x20);
+    sw->field_0x68 = fn_800CF61C(sw->work_heap);
     nw_resource_init();
     pad_module_init();
     stream_bounds_arm();
 }
 
 /* 0x800CF61C - the stream handle's read-size report. */
-extern "C" u32 fn_800CF61C(void* handle) {
-    return MEMGetAllocatableSizeForExpHeapEx(handle, 4);
+extern "C" u32 fn_800CF61C(MEMiHeapHead* heap) {
+    return MEMGetAllocatableSizeForExpHeapEx(heap, 4);
 }
 
 /* 0x800CF624 - reset the loaded-byte counter. */
@@ -1123,12 +1119,12 @@ extern "C" __declspec(export) u32 pack_entry_size(SysArchive* arc, s32 index) {
 /* 0x800CF73C - rebuild the work heap. */
 extern "C" void fn_800CF73C(void) {
     SystemWork* sw = &system_w;
-    if (sw->field_0x90) {
-        MEMDestroyExpHeap(sw->field_0x90);
+    if (sw->work_heap) {
+        MEMDestroyExpHeap(sw->work_heap);
     }
-    sw->field_0x90 = MEMCreateExpHeapEx(sw->field_0x60, sw->field_0x64, 4);
-    MEMInitAllocatorForExpHeap(&sw->mem_allocator, sw->field_0x90, 0x20);
-    sw->field_0x68 = fn_800CF61C(sw->field_0x90);
+    sw->work_heap = MEMCreateExpHeapEx((void*)sw->field_0x60, sw->field_0x64, 4);
+    MEMInitAllocatorForExpHeap(&sw->mem_allocator, sw->work_heap, 0x20);
+    sw->field_0x68 = fn_800CF61C(sw->work_heap);
 }
 
 /* 0x800CF7A8 - aligned work-heap allocation. */
@@ -1140,14 +1136,14 @@ void* work_mem_alloc(u32 size) {
         return 0;
     }
     p = MEMAllocFromAllocator(&sw->mem_allocator, (size + 0x1F) & ~0x1F);
-    sw->field_0x68 = fn_800CF61C(sw->field_0x90);
+    sw->field_0x68 = fn_800CF61C(sw->work_heap);
     return p;
 }
 
 /* 0x800CF814 - release a work-heap block. */
 void work_mem_free(void* ptr) {
     MEMFreeToAllocator(&system_w.mem_allocator, ptr);
-    system_w.field_0x68 = fn_800CF61C(system_w.field_0x90);
+    system_w.field_0x68 = fn_800CF61C(system_w.work_heap);
 }
 
 /* 0x800CF858 (0x94): Releases every enemy work record and the move work, rebuilds the work heap and resets the player
@@ -2682,7 +2678,7 @@ u8** get_str_tbl(long index) {
 
 /* 0x800D2E68/0x800D2EA4/0x800D2EE0 - the three message-table lookups. */
 extern "C" u32 str_tbl_skill_get(u32 id) {
-    return ((StrTbl*)get_str_tbl_ptr())->field_0x90[(u16)id];
+    return ((StrTbl*)get_str_tbl_ptr())->work_heap[(u16)id];
 }
 
 extern "C" u32 str_tbl_course_get(u32 id) {

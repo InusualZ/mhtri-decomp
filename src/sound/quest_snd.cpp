@@ -382,7 +382,7 @@ void* snd_heap_alloc(u32 size)
     void* p = 0;
 
     if (size != 0) {
-        p = MEMAllocFromAllocator(snd_heap_allocator, size);
+        p = MEMAllocFromAllocator(&snd_heap_allocator, size);
     }
     return p;
 }
@@ -393,7 +393,7 @@ void snd_heap_free(void* p)
     if (p == 0) {
         return;
     }
-    MEMFreeToExpHeap((void*)snd_exp_heap, p);
+    MEMFreeToExpHeap(snd_exp_heap, p);
 }
 
 /* 0x800EEA44 (0x9C): installs chunk `chunk`'s `whd`/`tsb` pair into stream handle `ctx` and records the handle. */
@@ -409,5 +409,5 @@ void snd_chunk_install(u32 ctx, u32 chunk)
 
 /* The sound heap: the allocator record `snd_heap_alloc` allocates from, and the expand heap `snd_heap_free` frees
  * into. */
-u8 snd_heap_allocator[0x10];
-u32 snd_exp_heap;
+MEMAllocator snd_heap_allocator;
+MEMiHeapHead* snd_exp_heap;

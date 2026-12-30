@@ -6,6 +6,7 @@
 
 #include "types.h"
 #include "gx.h"
+#include "RVLGX/GXFifo.h"
 
 /* Inserts `value` into bits `first`..`last` of `word` (bit 0 is the most significant), as one `rlwimi`. */
 #define GX_SET_REG(word, value, first, last) ((word) = __rlwimi((word), (value), 31 - (last), (first), (last)))
@@ -651,6 +652,9 @@ extern volatile u16* __memReg;
 /* The processor-interface and command-processor register windows (`.sbss` 0x807951C8 / 0x807951CC, set by `GXInit`). */
 extern volatile u32* __piReg;
 extern volatile u16* __cpReg;
+
+/* 0x804B3690 (0x504): initialises GX on the FIFO buffer `base`..`base + size` and returns the FIFO record. */
+GXFifoObj* GXInit(void* base, u32 size); /* untyped: byte range */
 
 /* 0x804B3560 (0x130): reloads the revision-dependent bits of the vertex attribute formats. */
 void __GXInitRevisionBits(void);

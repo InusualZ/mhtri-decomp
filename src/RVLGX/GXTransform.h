@@ -37,7 +37,7 @@ void GXLoadTexMtxImm(const f32 mtx[][4], u32 id, s32 type);
 /* 0x804BA710 (0x90): sends the viewport scale and offset to the XF registers. */
 void __GXSetViewport(void);
 /* 0x804BA7A0 (0x3C): sets the viewport, shifted for the even field of an interlaced frame. */
-void GXSetViewportJitter(u32 field, f32 left, f32 top, f32 width, f32 height, f32 nearZ, f32 farZ);
+void GXSetViewportJitter(f32 left, f32 top, f32 width, f32 height, f32 nearZ, f32 farZ, u32 field);
 /* 0x804BA7E0 (0x2C): sets the viewport rectangle and depth range. */
 void GXSetViewport(f32 left, f32 top, f32 width, f32 height, f32 nearZ, f32 farZ);
 /* 0x804BA810 (0x20): reads the viewport rectangle and depth range back. */

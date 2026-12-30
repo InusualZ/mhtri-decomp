@@ -60,6 +60,7 @@
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 
 #include "MTX/mtx.h" /* Vec (rule 1) */
+#include "MSL/mathf.h" /* sinf (rule 2) */
 
 /* One entry of the shared spawn-offset tables the eft023 models are placed from. size: 0x1C */
 struct _EFT_MAP_TABLE {
@@ -112,7 +113,6 @@ extern "C" void fn_80117120(_EFT*);
 
 /* The library entry points, declared by their map spelling (a mangled callee is not evidence of a
  * C++ unit; only a mangled definition is). */
-extern "C" f32 sinf(s16 a, f32 b);
 
 extern "C" _EFT_MAP_TABLE lbl_805A0380[];
 extern "C" _EFT_MAP_TABLE lbl_805A039C[];
@@ -281,8 +281,7 @@ extern "C" void fn_80116B00(_EFT* self)
         self->field_0x10++;
         work->field_0x18[i]++;
         table = work->tables[i];
-        f = sinf(work->field_0x18[i],
-                 (6.2831855f * (f32)(s32)(u16)(work->field_0x18[i] << table->field_0x18)) / 65536.0f);
+        f = sinf((6.2831855f * (f32)(s32)(u16)(work->field_0x18[i] << table->field_0x18)) / 65536.0f);
         if ((f >= 1.0f || f <= -1.0f) && table->field_0x1A > 0) {
             work->field_0x2C[i]++;
             if (work->field_0x2C[i] > work->tables[i]->field_0x1A) {

@@ -156,7 +156,6 @@ void fn_80074AA8(void* a, u32 b, f32* out, u32 d);
 void* ef_effect_root_mtx(void* p);
 f32 vec3_dot(const VEC3* a, const VEC3* b);
 void scn_mdl_draw(void* p, s32 n);
-void GXSetBlendMode(u32 a, u32 b, u32 c, u32 d);
 }
 
 /* `sound/fn_800E46E8.cpp` owns fn_800E46E8; its declaration is in sound/fn_800E46E8.h. */

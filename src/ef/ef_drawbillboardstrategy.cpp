@@ -55,6 +55,7 @@
 #include "ef.h"
 #include "ef/ef_pointer_assert.h" /* EF_VALID_PTR_ASSERT */
 #include "gx.h"
+#include "RVLGX/GXTransform.h"
 #include "sys_mem.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
@@ -122,8 +123,6 @@ void ef_billboard_directional_quad(nw4r::ef::DrawBillboardStrategy* self, EfDraw
 
 
 /* SDK GX state setters and the matrix helpers, declared locally. */
-extern void GXLoadPosMtxImm(void* mtx, u32 id);
-extern void GXSetCurrentMtx(u32 id);
 /* The quads' texture coordinates, (s, t) byte pairs the GX_VA_TEX0 array reads (`.sdata`, 32-byte aligned). */
 __declspec(section ".sdata") static u8 ef_billboard_texcoords[32] __attribute__((aligned(32))) = {
     0, 1, 0, 0, 1, 0, 1, 1};
@@ -859,7 +858,7 @@ void ef_billboard_setup_gx(nw4r::ef::DrawStrategyImpl* self, const EfDrawInfo* e
     GXSetVtxAttrFmt(0, 0xD, 1, 0, 0);
     Mtx34 mtx;
     mtx34_identity(&mtx);
-    GXLoadPosMtxImm(mtx34_get_ptr(&mtx), 0);
+    GXLoadPosMtxImm((const f32(*)[4])mtx34_get_ptr(&mtx), 0);
     GXSetCurrentMtx(0);
 }
 

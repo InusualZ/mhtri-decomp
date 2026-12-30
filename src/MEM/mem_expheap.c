@@ -250,7 +250,7 @@ static int RecycleRegion_(MEMiRegionList* list, MEMRegion* range)
 }
 
 /* Creates an expandable heap over [start, start + size); it needs 100 bytes of headroom. */
-void* MEMCreateExpHeapEx(void* start, u32 size, u16 attribute)
+MEMiHeapHead* MEMCreateExpHeapEx(void* start, u32 size, u16 attribute) /* untyped: byte range */
 {
     u32 end = (size + (u32)start) & ~3u;
     u32 base = ((u32)start + 3) & ~3u;
@@ -280,13 +280,13 @@ void* MEMCreateExpHeapEx(void* start, u32 size, u16 attribute)
     heap->exp.usedList.head = NULL;
     heap->exp.usedList.tail = NULL;
 
-    return heap;
+    return &heap->head;
 }
 
 /* Tears a heap down and hands its address back. */
-void* MEMDestroyExpHeap(void* heap)
+MEMiHeapHead* MEMDestroyExpHeap(MEMiHeapHead* heap)
 {
-    MEMiFinalizeHeap((MEMiHeapHead*)heap);
+    MEMiFinalizeHeap(heap);
     return heap;
 }
 

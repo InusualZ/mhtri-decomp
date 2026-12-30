@@ -71,7 +71,6 @@ f32 FrSqrt(f32 x);
 
 /* Helpers declared locally: three math callees. */
 extern "C" {
-f32 asinf(f32 x);
 f32 fn_8005A63C(f32 x);
 
 /* This unit's own bodies, in address order: a forward declaration for the ones a later body calls

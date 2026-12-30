@@ -39,6 +39,8 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "gx.h"
+#include "RVLGX/GXAttr.h"
+#include "RVLGX/GXTransform.h"
 #include "ef/fn_800AEE48.h"
 #include "ef/ef_drawlinestrategy.h"
 #include "ef/ef_particle.h"
@@ -70,12 +72,6 @@ char ef_line_ed_assert_str[] = "NW4R:Pointer Error\n&ed(=%p) is not valid pointe
 static f32 ef_line_max_width = 42.5f;
 
 /* The SDK GX entry points this unit calls; the target object's relocations carry the plain C names. */
-extern void GXBegin(u32 primitive, u32 vtxfmt, u16 nverts);
-extern void GXClearVtxDesc(void);
-extern void GXSetVtxDesc(u32 attr, u32 type);
-extern void GXSetVtxAttrFmt(u32 vtxfmt, u32 attr, u32 cnt, u32 type, u8 frac);
-extern void GXSetCurrentMtx(u32 id);
-extern void GXLoadPosMtxImm(void* mtx, u32 id);
 
 /* The nw4r math/effect helpers retail references by their plain `fn_` names; the ef callees come from
  * the headers included above. */
@@ -134,7 +130,7 @@ void DrawLineStrategy::Draw(const EfDrawInfo& info, EfDrawParticleManager* pm) {
     MTX34 mtxEm;
     ef_draw_info_view_mtx(&info, &mtxEm);
     mtx34_concat(&mtxEm, &mtxEm, &mtxPm);
-    GXLoadPosMtxImm(mtx34_get_ptr(&mtxEm), 0);
+    GXLoadPosMtxImm(mtx34_get_ptr(&mtxEm)->m, 0);
 
     GetFirstDrawParticleFunc getFirst = GetGetFirstDrawParticleFunc(ed->flags & 0x800);
     GetNextDrawParticleFunc getNext = GetGetNextDrawParticleFunc(ed->flags & 0x800);

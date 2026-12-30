@@ -180,8 +180,8 @@ u8  get_now_mapno(void);
 void get_gm_daynight(void);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "MSL_C/string.h" /* strcat (rule 2) */
 
-extern "C" char* strcat(char* dst, const char* src);
 
 /* ------------------------------------------------------------------------------------------------
  * Data: the work-area globals; the `.data`/`.sdata` tables are defined below in their emission order (the object's
@@ -545,17 +545,17 @@ extern "C" void snd_bank_loader_init(void)
     snd_wk = (SndWork*)system_w.layout_0x958;
     memset(snd_wk, 0, sizeof(SndWork));
     if (snd_exp_heap == 0) {
-        snd_exp_heap = (u32)MEMCreateExpHeapEx((void*)0x92B78000, 0x80000, 4);
+        snd_exp_heap = MEMCreateExpHeapEx((void*)0x92B78000, 0x80000, 4);
     }
     OSInitMutex(&snd_load_mutex);
-    MEMInitAllocatorForExpHeap((MEMAllocator*)snd_heap_allocator, (MEMiHeapHead*)snd_exp_heap, 8);
-    snd_heap_free_size = snd_heap_free_size_low = snd_heap_free_size_get((MEMiHeapHead*)snd_exp_heap);
+    MEMInitAllocatorForExpHeap(&snd_heap_allocator, snd_exp_heap, 8);
+    snd_heap_free_size = snd_heap_free_size_low = snd_heap_free_size_get(snd_exp_heap);
     snd_audio_init();
     snd_wk->output_mode = system_w.sound_mode_0x03;
     snd_wk->output_dpl2 = 1;
     snd_output_mode_set(snd_output_mode_get());
     snd_stream_buffers_init(0x92BF8000, 0x60000, 3);
-    snd_fx_hooks_set((void*)snd_heap_alloc, (void*)snd_heap_free);
+    snd_fx_hooks_set(snd_heap_alloc, snd_heap_free);
     for (i = 0; i < 0x31; i++) {
         snd_wk->chunk_handle[i] = -1;
         snd_wk->whd_ofs[i] = 0;

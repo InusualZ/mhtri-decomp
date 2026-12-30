@@ -511,9 +511,6 @@ s32 lb_combo_item_known_ck(u16 item);
 void* fn_803438E4(u8 a, u8 b);
 void* fn_80343B74(u8 a, u8 b, u8 c);
 s32 fn_80343B44(void* entry);
-/* The runtime byte-compare (its symbol is defined by `Runtime.PPCEABI.H/memcmp.c`, which no band
- * header declares yet; the sibling units declare it the same way). */
-int memcmp(const void* a, const void* b, u32 n);
 u8 fn_802D7C6C(u16 id);
 
 
@@ -531,6 +528,7 @@ u8 fn_802D7C6C(u16 id);
 #include "hud/cockpit.h"
 #include "hud/cockpit_quest.h"
 #include "sound/fn_800F2A94.h"
+#include "MSL_C/mem.h" /* memcmp (rule 2) */
 #endif
 
 #ifdef __cplusplus

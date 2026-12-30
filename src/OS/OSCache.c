@@ -19,7 +19,7 @@
 
 #include "types.h"
 
-#include "DB/DBPrintf.h"
+#include "DB/db.h"
 #include "OS/DCInvalidateRange.h"
 #include "OS/LCEnable.h"
 #include "OS/OSCache.h"

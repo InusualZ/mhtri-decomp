@@ -66,6 +66,7 @@
 #include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
 #include "Runtime.PPCEABI.H/memcpy.h" /* memcpy (rule 2) */
 #include "stage/stg_w.h" /* stage_effect_block_get, stage_water_area_ck, stage_water_enabled_ck (rule 2) */
+#include "g3d/g3d_scnmdl.h" /* scn_mdl_mat_access_get_tev_color, scn_mdl_mat_access_get_chan (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the range's records
@@ -223,8 +224,6 @@ s32 ef_resource_instance(void);
 void ef_resource_remove_all_effect_projects(void);
 void ef_resource_remove_all_texture_projects(s32 handle);
 
-void* scn_mdl_mat_access_get_tev_color(void* access, u32 idx);
-void* scn_mdl_mat_access_get_chan(void* access, u32 idx);
 
 /* the emitter data helpers */
 s32 eft_pro_slot_list_set_area(u32 a, u32 b, void* table, void* names);

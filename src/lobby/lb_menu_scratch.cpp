@@ -62,6 +62,7 @@
 #include "font/flfnt.h" /* `flfntStrLen` (rule 2) */
 #include "menu/get_pop_dat_ptr.h" /* `get_option_cfg` (rule 2) */
 #include "ef/fn_800CDB2C.h" /* game_ready_ck (rule 2) */
+#include "MSL/mathf.h" /* fabsf (rule 2) */
 
 /* This range's record view of the user-data block; the owner's `lobby_world_block` is a plain `u8*`. */
 static inline LbMenuBigBlock* lb_menu_block(void)
@@ -81,7 +82,6 @@ static inline LbMenuBigBlock* lb_menu_block(void)
  */
 extern "C" {
 u32 lb_menu_actor_angle_get(LbMenuActor* self, VEC3* pos);
-f32 fabsf(f32 v);
 
 u32 lb_menu_angle_rank_get(u32 idx, u32 limit);
 void lb_menu_row_insert(LbMenuCandidate* candidate, LbMenuRow* row);

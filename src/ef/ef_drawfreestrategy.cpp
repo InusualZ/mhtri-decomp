@@ -41,6 +41,9 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "gx.h"
+#include "RVLGX/GXAttr.h"
+#include "RVLGX/GXGeometry.h"
+#include "RVLGX/GXTransform.h"
 #include "ef.h"
 #include "ef/ef_pointer_assert.h" /* EF_VALID_PTR_ASSERT */
 #include "ef/ef_drawfreestrategy.h"
@@ -86,15 +89,6 @@ extern f64 ef_free_int_to_double;    /* the int->double conversion magic (2^52 +
 extern f32 ef_free_one;    /* 1.0f                                                     .sdata2 0x807961A0 */
 extern f32 ef_free_zero;    /* 0.0f                                                     .sdata2 0x807961A4 */
 
-/* The GX entry points this unit calls (the SDK spells them, so they are `extern "C"`). */
-extern void GXBegin(u32 prim, u32 vtxfmt, u32 nverts);
-extern void GXLoadPosMtxImm(const MTX34* mtx, u32 id);
-extern void GXEnableTexOffsets(u32 coord, u32 line, u32 point);
-extern void GXSetArray(u32 attr, const void* base, u32 stride);
-extern void GXClearVtxDesc(void);
-extern void GXSetVtxDesc(u32 attr, u32 type);
-extern void GXSetVtxAttrFmt(u32 vtxfmt, u32 attr, u32 cnt, u32 type, u32 frac);
-extern void GXSetCurrentMtx(u32 id);
 
 /* nw4r::math / effect-library helpers; the ef callees come from the headers included above. */
 extern MTX34* mtx34_get_ptr(MTX34* mtx);                               /* returns its argument (size 0x4) */
@@ -274,7 +268,7 @@ void DrawFreeStrategy::Draw(const EfDrawInfo& info, EfDrawParticleManager* pm) {
     MTX34 mtx_mgr;
     ef_draw_info_view_mtx(&info, &mtx_mgr);
     mtx34_concat(&mtx_mgr, &mtx_mgr, &mtx_view);
-    GXLoadPosMtxImm(mtx34_get_ptr(&mtx_mgr), 0);
+    GXLoadPosMtxImm(mtx34_get_ptr(&mtx_mgr)->m, 0);
 
     scale_a = (f32)ed->scale_a / 100.0f;
     scale_b = (f32)ed->scale_b / 100.0f;

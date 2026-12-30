@@ -18,6 +18,7 @@
 #include "g3d/g3d_camera.h" /* sin_cos_deg (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
+#include "MTX/mtx.h" /* PSMTXScaleApply (rule 2) */
 #include "nw4r/math_types.h" /* nw4r::math::MTX34Scale / MTX34Trans, owner nw4r/math_types.cpp (rule 2) */
 
 #pragma pool_data off
@@ -43,9 +44,6 @@ u32 world_mtx_attr_not_scale_uniform(u32 handle);
 u32 world_mtx_attr_not_scale_one(u32 handle);
 u32 world_mtx_attr_scale_uniform(u32 handle);
 u32 world_mtx_attr_scale_one(u32 handle);
-void PSMTXScaleApply(Mtx34* pDst, const Mtx34* pSrc, f32 xS, f32 yS, f32 zS);
-void PSMTXCopy(const Mtx34* pSrc, Mtx34* pDst);
-void PSMTXConcat(const Mtx34* pA, const Mtx34* pB, Mtx34* pDst);
 }
 
 /* The `Srt` record fn_800D79B4 reads: a 2-D scale, a rotation and a 2-D translation.
@@ -195,12 +193,12 @@ void fn_800D7D24(Mtx34* pMtx, Vec3* pVecOut, const Mtx34* pSrcMtx, const Vec3* p
     }
 }
 
-/* Scale `pSrc` by the VEC3 `pScale` into the resource node's matrix and return `pSrc`. */
-Mtx34* fn_800D7ED0(Mtx34* pSrc, const Vec3* pScale, void* pNodeMtx) {
-    const Mtx34* src = (const Mtx34*)mtx34_get_ptr(pSrc);
-    Mtx34* dst = (Mtx34*)mtx34_const_ptr(pNodeMtx);
-    PSMTXScaleApply(dst, src, pScale->x, pScale->y, pScale->z);
-    return pSrc;
+/* Scale the resource node's matrix by the VEC3 `pScale` into `pMtx` and return `pMtx`. */
+Mtx34* fn_800D7ED0(Mtx34* pMtx, const Vec3* pScale, void* pNodeMtx) {
+    Mtx34* dst = (Mtx34*)mtx34_get_ptr(pMtx);
+    const Mtx34* src = (const Mtx34*)mtx34_const_ptr(pNodeMtx);
+    PSMTXScaleApply(src->m, dst->m, pScale->x, pScale->y, pScale->z);
+    return pMtx;
 }
 
 /* Test bit 0x40000000 of a resource handle. */

@@ -3,13 +3,14 @@
 #define MHTRI_SOUND_SND_HEAP_ALLOCATOR_H
 
 #include "types.h"
+#include "MEM/mem.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* 0x806A1110 (.bss, 0x10): the allocator record over `snd_exp_heap`. */
-extern u8 snd_heap_allocator[0x10];
+extern MEMAllocator snd_heap_allocator;
 
 #ifdef __cplusplus
 }

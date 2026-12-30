@@ -63,6 +63,9 @@
 #include "sound/fn_800D7F54.h"
 #include "sound/mhchar_draw_mode_set.h"
 #include "sound/mhchar_wld_mtx_array_get.h"
+#include "g3d/g3d_root_model_bind.h" /* g3d_root_model_bind (rule 2) */
+#include "g3d/g3d_calcview.h" /* mtx34_copy_ps / mtx34_concat / res_node_mtx_id_get (rule 2) */
+#include "g3d/mtx34_inverse.h" /* mtx34_inverse (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 
 /* ---------------------------------------------------------------------------------------------------
@@ -155,11 +158,6 @@ void scaleMat34W(nw4r::math::MTX34* mtx, nw4r::math::VEC3* v);
 extern "C" {
 void mtx34_identity(nw4r::math::MTX34* mtx);
 void mtx34_copy(nw4r::math::MTX34* dst, nw4r::math::MTX34* src);
-void mtx34_copy_ps(nw4r::math::MTX34* dst, nw4r::math::MTX34* src);
-void mtx34_concat(nw4r::math::MTX34* a, nw4r::math::MTX34* b, nw4r::math::MTX34* m);
-void g3d_root_model_bind(s32 root, u32 id);
-void mtx34_inverse(nw4r::math::MTX34* out, nw4r::math::MTX34* src);
-s32 res_node_mtx_id_get(void* handle);
 u32 ai_npc_motion_step_ck(_ENEMY_WORK* enemy, u8 a, u16 b);
 void ai_npc_joint_mtx_get(_ENEMY_WORK* enemy, u32 id, nw4r::math::MTX34* mtx);
 }

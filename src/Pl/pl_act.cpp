@@ -6221,7 +6221,6 @@ namespace s_80276B58 {
 
 
 extern "C" s32 cockpit_supply_notice_spawn(s32);
-extern "C" u32 isServerSelectState(s32);
 /* 0x80338E04 - `lobby/lb_companion_ui.cpp`'s.  Its header declares `Pl_cat_skill_ck` returning `void` against this
  * file's `u32` (`(10505) illegal overloading`), so the declaration is this unit's view in a linkage block; the
  * three arguments are this unit's call site (the callee reads r3/r4/r5). */
@@ -7619,7 +7618,8 @@ extern "C" void fn_8027AF88(_PLW* self)
     if (q == 0) {
         return;
     }
-    if (isServerSelectState(cockpit_supply_notice_spawn(*(s8*)(q + 1505))) == 1) {
+    cockpit_supply_notice_spawn(*(s8*)(q + 1505));
+    if (isServerSelectState() == 1) {
         *(s16*)((u8*)self + 1626) = 900;
         *((u8*)self + 1625) = 1;
         lb_entry_handover_send(1, (u8)my_player_no(), *(u8*)(q + 1505));

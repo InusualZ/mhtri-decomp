@@ -36,7 +36,7 @@
 #include "MSL_C/wstring.h"
 #include "homebutton/hkb_cellphone_keys.h"
 #include "MSL/strlen.h" /* strlen (rule 2) */
-#include "MSL_C/string.h" /* strncpy (rule 2) */
+#include "MSL_C/string.h" /* strncpy / strncmp (rule 2) */
 #include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
@@ -44,15 +44,6 @@
  * fn_8053xxx), so no registered unit owns them - rule 2 leaves them a counted gap (tools/units/stylelint.py,
  * "address band interleaves modules"), the same way the neighbouring `homebutton/gui.cpp` declares them.
  * ------------------------------------------------------------------------------------------------ */
-extern "C" {
-
-
-s32   strncmp(const char* a, const char* b, u32 n);
-
-
-
-}
-
 extern "C" {
 
 

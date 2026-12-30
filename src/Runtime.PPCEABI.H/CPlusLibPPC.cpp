@@ -176,13 +176,13 @@ extern "C" void* __construct_new_array(void* block, ConstructorDestructor ctor, 
 }
 
 /* 0x80456B18 (0xF8): constructs `n` elements of `size` bytes at `ptr`, destroying the built ones on unwind. */
-/* untyped: opaque code address passed through by compiler-emitted calls */
-extern "C" void __construct_array(void* ptr, void* ctor, void* dtor, u32 size, u32 n)
+/* untyped: raw element storage of a caller-owned array */
+extern "C" void __construct_array(void* ptr, ConstructorDestructor ctor, ConstructorDestructor dtor, u32 size, u32 n)
 {
-    __partial_array_destructor pad(ptr, size, n, (ConstructorDestructor)dtor);
+    __partial_array_destructor pad(ptr, size, n, dtor);
     char* p;
     for (pad.i = 0, p = (char*)ptr; pad.i < n; pad.i++, p += size) {
-        ((ConstructorDestructor)ctor)(p, 1);
+        ctor(p, 1);
     }
 }
 

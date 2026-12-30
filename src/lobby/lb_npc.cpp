@@ -6086,10 +6086,10 @@ void lb_npc_motion_dispatch(_LB_NPC* self)
 #include "ef/eft004.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "mh3_pad.h" /* the owner header (rule 2) */
+#include "MSL_C/mem.h" /* memcmp (rule 2) */
 namespace s_802076D4 {
 
 
-extern "C" int memcmp(const void* a, const void* b, u32 n);
 } /* namespace s_802076D4 */
 
 
@@ -6101,7 +6101,6 @@ f32 calcDistanceSqXZ(VEC3* a, VEC3* b);
 #pragma peephole off
 namespace s_802076D4 {
 
-extern "C" int memcmp(const void* a, const void* b, u32 n);
 
 extern "C" {
 __declspec(noinline) u32 lb_pl_act_off_ck(_PLW* self);
