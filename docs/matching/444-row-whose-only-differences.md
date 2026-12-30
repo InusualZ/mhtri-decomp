@@ -21,6 +21,9 @@ the block: here the code after the `switch` belonged to the `case 1` body.
 
 **Result.** `ef/eft041` `eft041_move`: every branch target then agrees, 98.47 -> 98.57. The old source also ran
 the sound switch and `eft004_set` after `case 0` and `default`, which retail does not.
+`enemy/em_kind` `fn_8013CAA0`: one `beq` on the record pointer landed on the epilogue where retail's lands on the
+restore block; `if (rec && test) {...} return;` was `if (rec) { if (test) {...} return; }` (a NULL record restores),
+99.94 -> 100.
 
 **Example.**
 

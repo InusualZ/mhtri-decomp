@@ -28,6 +28,9 @@
  *   registry names land in the map.
  *   `em_snd_proc_tbl` (.bss 0x806A7734) is not this unit's: it sits after `enemy/enemy_control.cpp`'s `.bss` and
  *   `em_common.cpp`'s `em_hook_get` reads it too.
+ * SHAPES. fn_8013CAA0 returns after the served record only when `recs_0x9A4` is set: a NULL record falls through to
+ *   the restore path (retail's `beq` to the `fn_80140AF8` block; the former `recs && ...` test returned for it, 99.94 ->
+ *   100, playbook 444).
  * SHAPES. fn_8013CAA0 picks the sub-command into a `u8 sub` with an `if`/`else` and passes it to `fn_8013AB74`, whose
  *   third parameter is `u8` (as its definition in `enemy/fn_80138074.cpp`): retail's `clrlwi` at the join before the
  *   call (98.70 -> 99.94; a ternary argument or a `u32` local lets the 0 share the record clears' register).
@@ -841,12 +844,13 @@ void fn_8013CAA0(_ENEMY_WORK *self, u8 *in) {
         }
         if (fn_8013AB74(self, 2, sub) == 1) {
             em_target_pos_set(self, 0);
-            if (self->recs_0x9A4 != 0 &&
-                (u32)((*(u8 *)self->recs_0x9A4) - 252) > 3) {
-                self->field_0x1F9 = 1;
-                self->field_0x1FA = 1;
+            if (self->recs_0x9A4 != 0) {
+                if ((u32)((*(u8 *)self->recs_0x9A4) - 252) > 3) {
+                    self->field_0x1F9 = 1;
+                    self->field_0x1FA = 1;
+                }
+                return;
             }
-            return;
         }
     }
     fn_80140AF8(self, 3, self->field_0x95C);

@@ -29,7 +29,6 @@ size_bytes,unit,function,match_percent,address
 160,enemy/em_kind,fn_80140E48,99.375,0x80140E48
 160,enemy/em_kind,fn_80140FB0,99.375,0x80140FB0
 172,MSL_C/mem,__copy_longs_rev_unaligned,99.7674,0x8045B92C
-172,enemy/fn_802F5138,em032_area_attacker_ck,94.7674,0x802F548C
 172,font/flfnt,font_str_char_count,98.8372,0x8005C9B8
 172,sound/fn_800D7F54,se_talk_point_set,89.186,0x800DBACC
 176,lobby/lb_equip_page,pl_rig_model_color_set,99.3182,0x80223658
@@ -83,7 +82,6 @@ size_bytes,unit,function,match_percent,address
 316,enemy/em_common,em_level_raise,98.6709,0x8013170C
 316,menu/menu_result,q_result_phase_next,98.6076,0x803970FC
 320,Pl/pl_act,pl_area_spot_valid_ck,97.375,0x80278310
-324,enemy/em_kind,fn_8013CAA0,99.9383,0x8013CAA0
 328,draw_shape,drawshape_set_rot_scale,99.3293,0x80053E78
 328,ef/system_core,move_work_kind_alloc,99.8781,0x800CF948
 328,hud/cockpit_quest,quest_bar_b_next_id,99.2683,0x802E7548

@@ -19,7 +19,7 @@
  *   the step suffixes (`swim_forward`, `circle`, `leap`, `charge`, ...), `em032_half_hp_ck`, `em032_area_attacker_ck`,
  *   the route-table and vector-pair names are GUESSes from the bodies.  `eft013_spark_set_em` (0x801078BC,
  *   `ef/eft013_fx.cpp`) is a registry name.
- * RESIDUALS. Every row is written. `em032_area_attacker_ck` (register colouring) remains below 100%.
+ * RESIDUALS. Every row is written and matches.
  *   Data: `.data` (the program table, the jump tables, the sound programs and the demo key tables), `.sdata`,
  *   `.bss` and the `.sdata2` pool are emitted in retail order; the pool stops 4 bytes short (the 8-byte alignment pad
  *   the split claims), `.rodata` differs only in two words dtk reads as `@etb_80008000` pointers (a filed
@@ -35,8 +35,9 @@
  *   enemy-record search tests the searching record (`work`) with `em_work_die_ck`, as retail does.
  *   Masking the shell count with 0xFFFF writes the named count directly. Declaring count, index and
  *   shell in that order gives r27, r30 and r31 in the final scan.
- * RESIDUALS. em032_area_attacker_ck: regsim's EXACT plans give the masked `area` copy (r43/r44 `rlwinm`) its own
- *            local; `u8 want = area` leaves the mask a separate vreg (94.77), retail masks in place in r30.
+ * SHAPES. em032_area_attacker_ck keeps `get_move_work_max`'s result in a `u32` narrowed in the loop test
+ *   (`i < (u16)max`) and compares `area` itself: retail's `li` of the counter, the in-place `area` mask and only then the
+ *   bound's `clrlwi` (playbook 216; 94.77 -> 100, a `u16 max` and a `u8 want` copy narrow the bound first).
  * SHAPES. The 3..4 mode range of `em032_act10_se_play`, `em032_act11_se_play` and the two idle steps is an if/else whose
  *   inner arms `break`, with the shared last call or motion after the block (retail's block order); a `switch` or an
  *   if / else-if chain lays the blocks out differently.
@@ -398,15 +399,14 @@ extern "C" void em032_event_notify(_ENEMY_WORK* work, u32 action, u32 state_sub)
 
 /* 0x802F548C (0xAC): reports whether a live enemy record with the attack flag set stands in the given area. */
 extern "C" u32 em032_area_attacker_ck(u8 area) {
-    u16 max;
-    u8 want = area;
+    u32 max;
     _ENEMY_WORK* rec;
     s32 i;
 
     rec = (_ENEMY_WORK*)get_move_work_adrs(3);
     max = get_move_work_max(3);
-    for (i = 0; i < max; i++, rec++) {
-        if ((u32)em_work_die_ck(rec) != 1 && (rec->field_0x1C8 & 1) != 0 && rec->area_no == want) {
+    for (i = 0; i < (u16)max; i++, rec++) {
+        if ((u32)em_work_die_ck(rec) != 1 && (rec->field_0x1C8 & 1) != 0 && rec->area_no == area) {
             return 1;
         }
     }
