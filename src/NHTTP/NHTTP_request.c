@@ -17,16 +17,18 @@
  * SHAPES.
  *   - `NHTTPi_createRequestObject` uses local allocation results for the null tests and first clears,
  *     avoiding three field reloads. The path scan uses its index as the bound, and the port parser
- *     shares the offset past the colon between its pointer and length calculations.
+ *     shares the offset past the colon between its pointer and length calculations. The host scan uses
+ *     a separate index from the URL decode, and the host copy uses a ternary for the scheme offset.
  *   - `volatile NHTTPSock.length` where retail re-reads it (playbook 130); `if (r > 0) { ... } else { return r; }`
  *     after `SORecv`/`SOSend` (playbook 131); `NHTTPi_SocRecv` returns -1001 directly when the request has no
  *     connection.
  *   - `NHTTPi_SocRecv_sub` clamps `length` with a ternary and scopes the receive result to the refill block, after
  *     github.com/yannicksuter/mscharged-decomp (CC0) b843f01b0ba7 `src/RVL_SDK/nhttp/NHTTP_socket_RVL.c`.
  * RESIDUALS.
- *   - `NHTTPi_createRequestObject`: 97.45%, 0x61C B versus retail 0x628. A malformed escape sets a negative
+ *   - `NHTTPi_createRequestObject`: 98.17%, 0x61C B versus retail 0x628. A malformed escape sets a negative
  *     scan state so the shared URL error path can break to cleanup. Retail calls `NHTTPi_SetError`
  *     inside the scan and branches directly to cleanup. Register colouring differs from the prologue.
+ *     The URL terminator shares a zero with the host index.
  *   - `NHTTPi_SocSend` (the `sslHandle` load scheduled above the `r31` save): scheduling.
  * RESIDUALS. NHTTPi_SocSend: regsim EXACT; retail loads `lwz r0,172(r3)` before saving r31 (`stw r31,12(r1)`), ours
  *            after it (prologue scheduling of the sslHandle load); a hoisted `ssl` local scores the same.
@@ -111,6 +113,7 @@ NHTTPRequest* NHTTPi_createRequestObject(NHTTPInfo* info, const char* url, s32 m
     char c;
     u32 escaped;
     char* hostStart;
+    s32 hostIndex;
 
     do {
         if (3 <= method || method < 0) {
@@ -234,33 +237,33 @@ NHTTPRequest* NHTTPi_createRequestObject(NHTTPInfo* info, const char* url, s32 m
             i++;
             p++;
         }
-        i = 0;
+        hostIndex = 0;
         request->url[out + prefix] = 0;
         hostStart = request->url + prefix;
         p = hostStart;
         for (size = out; size > 0; size--) {
             if (*p == '/' || *p == ':') {
-                request->hostEnd = i + prefix;
+                request->hostEnd = hostIndex + prefix;
                 break;
             }
-            i++;
+            hostIndex++;
             p++;
         }
-        if (i == out) {
-            request->hostEnd = i + prefix;
+        if (hostIndex == out) {
+            request->hostEnd = hostIndex + prefix;
             request->pathStart = request->hostEnd;
-        } else if ((s8)hostStart[i] == '/') {
+        } else if ((s8)hostStart[hostIndex] == '/') {
             request->pathStart = request->hostEnd;
-        } else if ((s8)hostStart[i] == ':') {
-            p = hostStart + i;
-            for (; i < out; i++, p++) {
+        } else if ((s8)hostStart[hostIndex] == ':') {
+            p = hostStart + hostIndex;
+            for (; hostIndex < out; hostIndex++, p++) {
                 if (*p == '/') {
-                    request->pathStart = i + prefix;
+                    request->pathStart = hostIndex + prefix;
                     break;
                 }
             }
-            if (i == out) {
-                request->pathStart = i + prefix;
+            if (hostIndex == out) {
+                request->pathStart = hostIndex + prefix;
             } else {
                 s32 portStart = request->hostEnd + 1;
                 number = NHTTPi_strtonum(request->url + portStart, request->pathStart - portStart);
@@ -281,7 +284,7 @@ NHTTPRequest* NHTTPi_createRequestObject(NHTTPInfo* info, const char* url, s32 m
             break;
         }
         NHTTPi_memclr(host, hostLength + 1);
-        NHTTPi_memcpy(request->host, request->url + ((request->useSSL != 0) + 7), hostLength);
+        NHTTPi_memcpy(request->host, request->url + (request->useSSL ? 8 : 7), hostLength);
         NHTTPi_memcpy(request->multipartBoundary, NHTTPi_postDataRawCode, 0x14);
         request->method = method;
         request->sslHandle = 0;
