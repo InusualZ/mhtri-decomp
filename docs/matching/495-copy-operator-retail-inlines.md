@@ -30,6 +30,13 @@ functions).
 `g3d_resmat` stayed byte-identical in the link: its copy is emitted after an uncalled
 `ResMatTevColor::GXGetTevColorS10`, and `main.dol` is OK.
 
+**More cases.** `GXColor` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0, kept in `userdata_item.cpp`): the
+`color_rgba_copy` stand-in left 12 game units (light, lobby, menu, enemy, ef, quest, screen and sprite code) as
+plain `dst = src;` assignments, each caller under a scoped `dont_inline on`; every function kept its score and
+`main.dol` stays OK. Where the copied value arrives as a word, the caller reads it through `GXColorWord` (`gx.h`).
+The limit: nw4r::ef `SetupGPColor` calls the copy but inlines `IsValidPointer`/`MulColorComponent`, and no
+`dont_inline` or inline-tuning pragma separates the two (94.14 %, its unit header lists the trials).
+
 **Example.**
 
 ```

@@ -39,6 +39,14 @@ typedef struct _GXColor {
     u8 a; /* +0x3 */
 } GXColor;
 
+/* A `GXColor` read as one word: red in bits 31..24, green 23..16, blue 15..8, alpha 7..0.  The plain copy
+ * `dst = src;` is the implicit `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0, emitted in
+ * userdata_item.cpp), called out of line where the caller is under `#pragma dont_inline on`. size: 0x4 */
+typedef union GXColorWord {
+    GXColor color; /* +0x0 */
+    u32 word;      /* +0x0 */
+} GXColorWord;
+
 /* The SDK signed (10-bit) colour, a POD record: `__as__10GXColorS10FRC10GXColorS10` is its implicit
  * assignment, called out of line under `#pragma dont_inline on` (g3d/g3d_resmat.cpp). size: 0x8 */
 typedef struct GXColorS10 {

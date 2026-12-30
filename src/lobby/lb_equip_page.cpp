@@ -5,6 +5,9 @@
  *   0x80791EF0-0x80792030, .sdata2 0x80799CD8-0x80799E00, extab, extabindex.  Three runs: the trade-ship screen
  *   0x80220038-0x80222F18 (`lb_ship_*`, `lb_box_screen_*`, `lb_item_box_count_draw`), the model rig 0x80222F18-0x80224AC4
  *   and the rig update 0x80224AC4-0x80229ECC (`pl_rig_*`, `LbEquipModelCallbackA`/`B`).
+ * FLAGS. pl_equip_color_apply, pl_rig_model_color_index_set and pl_rig_sub_color_apply take a scoped `#pragma
+ *   dont_inline on`: retail calls the implicit `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for
+ *   each `GXColor` assignment, which inlines without it.
  * FLAGS. `cflags_lobby`; `#pragma peephole off` (retail keeps the narrowing `clrlwi`s); `#pragma fp_contract off`
  *   over the rig half (retail keeps every `fmuls`+`fadds` unfused);
  *   `#pragma optimization_level 4` around `pl_rig_hair_parts_map`/`pl_rig_face_parts_map`,
@@ -1634,7 +1637,6 @@ void lb_box_screen_draw(void)
 #include "MSL_C/alloc.h"                    /* memcmp */
 #include "MSL/strlen.h"
 #include "draw_shape.h"                      /* res_file_assign, nw4r::g3d::ResFile */
-#include "color_rgba_copy.h"
 #include "mh3_pad.h"                         /* the owner header */
 #include "sound/mhchar.h"                    /* mhchar_reset, mhchar_node_count */
 #include "sound/mhchar_model_create.h"
@@ -2028,15 +2030,17 @@ void pl_rig_sub_reset(PlSeRig* rig, u32 slot)
 
 /* 0x80223258 (0xC0): Dyes model `slot` with its equipment piece's colour: the custom colour, the actor's fixed
  * palette entry, or the piece's own palette entry. */
+#pragma dont_inline on
 void pl_equip_color_apply(_PLW* self, u32 slot)
 {
     _EQUIP* equip = &self->equipA[slot];
 
     if (EnableChangeColor(equip) == 1) {
         _GXColor color;
-        s32 rgba = equip_custom_color_rgba_get(equip);
+        GXColorWord rgba;
 
-        color_rgba_copy((u8*)&color, (u8*)&rgba);
+        rgba.word = equip_custom_color_rgba_get(equip);
+        color = rgba.color;
         pl_rig_model_color_set((PlSeRig*)self->physics_0x13C, &color, slot);
         return;
     }
@@ -2050,6 +2054,7 @@ void pl_equip_color_apply(_PLW* self, u32 slot)
         pl_rig_model_color_index_set((PlSeRig*)self->physics_0x13C, index, slot);
     }
 }
+#pragma dont_inline reset
 
 #pragma push
 #pragma opt_lifetimes off
@@ -2158,14 +2163,17 @@ const void* res_ofs_ptr_get(const u32* base, s32 offset)
 }
 
 /* 0x802235FC (0x5C): Dyes model `slot` with palette entry `index`. */
+#pragma dont_inline on
 void pl_rig_model_color_index_set(PlSeRig* rig, u16 index, u32 slot)
 {
     _GXColor color;
-    s32 rgba = equip_color_rgba_get(index);
+    GXColorWord rgba;
 
-    color_rgba_copy((u8*)&color, (u8*)&rgba);
+    rgba.word = equip_color_rgba_get(index);
+    color = rgba.color;
     pl_rig_model_color_set(rig, &color, slot);
 }
+#pragma dont_inline reset
 
 /* 0x80223658 (0xB0): Sets model `slot`'s two dyed materials to `color`. */
 void pl_rig_model_color_set(PlSeRig* rig, _GXColor* color, u32 slot)
@@ -2192,20 +2200,23 @@ void pl_rig_model_skin_color_set(PlSeRig* rig, _GXColor* color, u32 slot)
 
 /* 0x8022375C (0xD4): Dyes sub-model `slot`: the armour colour while the actor's piece asks for it, else the
  * material's own colour. */
+#pragma dont_inline on
 void pl_rig_sub_color_apply(PlSeRig* rig, u32 slot)
 {
     if (rig->sub_mat_0xA01[slot] != 0xFF) {
         if (equip_blade_dye_ck(&rig->plw->equipB) != 0) {
             _GXColor color;
-            s32 rgba = armor_color_rgba_get();
+            GXColorWord rgba;
 
-            color_rgba_copy((u8*)&color, (u8*)&rgba);
+            rgba.word = armor_color_rgba_get();
+            color = rgba.color;
             rig->sub_0x0A14[slot].model.setMatColor(rig->sub_mat_0xA01[slot], GX_COLOR0, color, false);
             return;
         }
         rig->sub_0x0A14[slot].model.setMatColor(rig->sub_mat_0xA01[slot], GX_COLOR0, rig->sub_color_0xA08[slot], false);
     }
 }
+#pragma dont_inline reset
 
 /* 0x80223830 (0x48): Sets the hair model's coloured material to `color`. */
 void pl_rig_hair_color_set(PlSeRig* rig, _GXColor* color)

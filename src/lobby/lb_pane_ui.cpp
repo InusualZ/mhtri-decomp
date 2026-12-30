@@ -11,6 +11,9 @@
  *   differently; the colour band's `lb_chg` scope spells `lobby_world_block` as the pointer it is.  Uniting the views
  *   is open work.  `lb_box_menu_draw` and `lb_dye_pane_draw` sit in the colour band's address range but read the page
  *   band's types, so they are defined in a reopened `s_801F3294`.
+ * FLAGS. lb_dye_part_color_apply takes a scoped `#pragma dont_inline on`: retail calls the implicit
+ *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
+ *   without it.
  * FLAGS. `cflags_lobby`; `#pragma peephole off` throughout and `#pragma dont_inline on` from the panes band
  *   (0x801EC9F8-0x801F3294) on (retail keeps `fn_801ED3E8`/`fn_801ED464` out of line; `dont_inline reset` after the
  *   band restores `on`, so later bands inline nothing either), lifted around the two saved-set copies so their record
@@ -165,7 +168,6 @@
 #include "Pl/fn_8027D684.h" /* Gunner_opt_ok_ck, EnableChangeColor, the equipment colour getters */
 #include "Pl/equip_color_set.h"
 #include "userdata_item/equip_worn_color_set.h"
-#include "color_rgba_copy.h"
 #include "camera/camera_lobby_menu_enter.h"
 #include "camera/camera_main.h"
 #include "lobby/lb_box_menu_close.h"
@@ -4699,13 +4701,14 @@ void fn_801F4444(LbPage* self, u16 value_0x004, s16 sel)
 
 /* 0x801F44CC (0x150): shows the pane's colour on armour piece `part` (every dyeable piece for 0); in the
  * all-pieces mode each piece takes its default dye. */
+#pragma dont_inline on
 void lb_dye_part_color_apply(LbPage* self, u16 part)
 {
     ::_EQUIP* equip;
     ::_PLW* plw;
     u16 i;
-    u8 rgba[4];
-    s32 word;
+    GXColor rgba;
+    GXColorWord packed;
     u16 color;
 
     plw = (::_PLW*)self->next_0x028;
@@ -4737,9 +4740,9 @@ void lb_dye_part_color_apply(LbPage* self, u16 part)
         }
         if (EnableChangeColor(equip) == 1) {
             if (self->sel_flag_0x022 == 1) {
-                word = equip_color_rgba_get(equip_color_index_get(equip));
-                color_rgba_copy(rgba, (u8*)&word);
-                color = ((rgba[0] & 0xF8) << 8) | ((rgba[1] & 0xFC) << 3) | ((rgba[2] & 0xF8) >> 3);
+                packed.word = equip_color_rgba_get(equip_color_index_get(equip));
+                rgba = packed.color;
+                color = ((rgba.r & 0xF8) << 8) | ((rgba.g & 0xFC) << 3) | ((rgba.b & 0xF8) >> 3);
                 self->sel_0x020 = color;
             } else {
                 color = self->sel_0x020;
@@ -4748,6 +4751,7 @@ void lb_dye_part_color_apply(LbPage* self, u16 part)
         }
     }
 }
+#pragma dont_inline reset
 
 /* 0x801F461C (0x100): stores the pane's colour in the worn armour piece `part` of the save block (every dyeable
  * piece for 0). */

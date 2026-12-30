@@ -7,6 +7,8 @@
  *   .ctors 0x8056F2DC-0x8056F2E0 (the static initialiser's entry), .data 0x80592F78-0x80593580 (the strings in
  *   first-use order, `Calc`'s jump table, the class table at 0x805934E0, then the header asserts' weak strings),
  *   .bss 0x80694538-0x80694598 (the two static matrices), .sdata2 0x807960A8-0x807960E8 (the literal pool).
+ * FLAGS. fn_800AC100 takes a scoped `#pragma dont_inline on`: retail calls the implicit `_GXColor::operator=`
+ *   (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines without it.
  * FLAGS. `cflags_main`; file-wide `#pragma peephole off` (retail keeps `extsh` + `cmpwi`, `clrlwi` + `slwi`, the
  *   flag booleanisations and the `li r0,N; psq_lx` epilogues) and `#pragma pool_data off` (each string its own
  *   `lis`/`addi`); `#pragma fp_contract off` around two bodies; `#pragma dont_inline` around the constructor (the
@@ -118,7 +120,6 @@ void fn_800A45DC(void* list, void* node);
 void fn_800A4A1C(void* list, void* node);
 void fn_800A49B8(void* node);
 void fn_800A6554(void* em, void* self);
-void color_rgba_copy(void* dst, const void* src);
 void mtx34_mult_vec3(void* dst, const void* a, const void* b);
 s32 ef_get_life_status(void* self);
 u8* ef_emres_get_ptcl_track();
@@ -186,8 +187,8 @@ struct EfResource;
 struct EfPmStateB {
     EfPmStateB(); /* 0x800AB6FC */
     /* +0x00 */ u8 dirMode;
-    /* +0x01 */ u8 colorPri[4];
-    /* +0x05 */ u8 colorSec[4];
+    /* +0x01 */ GXColor colorPri;
+    /* +0x05 */ GXColor colorSec;
     /* +0x09 */ u8 pad_0x09[3];
     /* +0x0C */ f32 scale;
     /* +0x10 */ nw4r::math::VEC3 vec;
@@ -268,8 +269,8 @@ struct EfPmSetterParams {
     /* +0x00 */ u16 flags;     /* bit 10: the manager is not drawn */
     /* +0x02 */ u8 pad_0x02[0x75];
     /* +0x77 */ u8 mode;
-    /* +0x78 */ u32 colorPri;
-    /* +0x7C */ u32 colorSec;
+    /* +0x78 */ GXColor colorPri;
+    /* +0x7C */ GXColor colorSec;
     /* +0x80 */ f32 scale;
     /* +0x84 */ nw4r::math::VEC3 vec;
 }; /* size: 0x90 (lower bound) */
@@ -490,7 +491,7 @@ extern "C" s32 fn_800AB740(EfPmManager* self, EfPmParticle* target);
 extern "C" s32 ef_pm_retire_particle(EfPmManager* self, EfPmParticle* target);
 extern "C" s32 fn_800AB9F4(EfPmManager* self);
 extern "C" void fn_800AC0E4(EfPmManager* self, EfPmSetterParams* p);
-extern "C" void fn_800AC100(EfPmManager* self, u8 a, void* b, void* c, f32 f, const nw4r::math::VEC3* d);
+extern "C" void fn_800AC100(EfPmManager* self, u8 a, const GXColor* b, const GXColor* c, f32 f, const nw4r::math::VEC3* d);
 extern "C" void ef_draw_info_set_depth_offset(EfDrawInfo* self, f32 offset, const nw4r::math::VEC3* origin);
 extern "C" EfDrawInfo* ef_draw_info_copy(EfDrawInfo* dst, const EfDrawInfo* src);
 extern "C" MTX34* ef_pm_get_mtx(void* target, MTX34* out);
@@ -888,13 +889,15 @@ extern "C" void fn_800AC0E4(EfPmManager* self, EfPmSetterParams* p) {
 }
 
 /* The setter fn_800AC0E4 forwards to. */
-extern "C" void fn_800AC100(EfPmManager* self, u8 a, void* b, void* c, f32 f, const nw4r::math::VEC3* d) {
+#pragma dont_inline on
+extern "C" void fn_800AC100(EfPmManager* self, u8 a, const GXColor* b, const GXColor* c, f32 f, const nw4r::math::VEC3* d) {
     self->stateA.b.dirMode = a;
-    color_rgba_copy(self->stateA.b.colorPri, b);
-    color_rgba_copy(self->stateA.b.colorSec, c);
+    self->stateA.b.colorPri = *b;
+    self->stateA.b.colorSec = *c;
     self->stateA.b.scale = f;
     self->stateA.b.vec = *((const nw4r::math::VEC3*)d);
 }
+#pragma dont_inline reset
 
 /* 0x800AC178 (0x44): Destroys the pooled particlemanager object. */
 nw4r::ef::ParticleManager::~ParticleManager() {
@@ -1388,25 +1391,25 @@ extern "C" void ef_pm_modulate_color(EfPmManager* self, EfPmParticle* pp, u8* co
     NW4R_POINTER_ASSERT("ef_particlemanager.cpp", colorSec, "NW4R:Pointer Error\ncolorSec(=%p) is not valid pointer.");
     switch (self->stateA.b.dirMode) {
     case 1:
-        colorPri[0] = (colorPri[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-        colorPri[1] = (colorPri[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-        colorPri[2] = (colorPri[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-        colorPri[3] = (colorPri[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
-        colorSec[0] = (colorSec[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-        colorSec[1] = (colorSec[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-        colorSec[2] = (colorSec[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-        colorSec[3] = (colorSec[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
+        colorPri[0] = (colorPri[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+        colorPri[1] = (colorPri[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+        colorPri[2] = (colorPri[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+        colorPri[3] = (colorPri[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
+        colorSec[0] = (colorSec[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+        colorSec[1] = (colorSec[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+        colorSec[2] = (colorSec[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+        colorSec[3] = (colorSec[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
         break;
     case 2:
         if (self->stateA.b.scale < 1.1920929e-07f) {
-            colorPri[0] = (colorPri[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-            colorPri[1] = (colorPri[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-            colorPri[2] = (colorPri[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-            colorPri[3] = (colorPri[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
-            colorSec[0] = (colorSec[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-            colorSec[1] = (colorSec[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-            colorSec[2] = (colorSec[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-            colorSec[3] = (colorSec[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
+            colorPri[0] = (colorPri[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+            colorPri[1] = (colorPri[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+            colorPri[2] = (colorPri[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+            colorPri[3] = (colorPri[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
+            colorSec[0] = (colorSec[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+            colorSec[1] = (colorSec[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+            colorSec[2] = (colorSec[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+            colorSec[3] = (colorSec[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
         } else {
             nw4r::math::MTX34* mtx = ef_pm_particle_mtx(pp->manager);
             f32 dist;
@@ -1415,20 +1418,20 @@ extern "C" void ef_pm_modulate_color(EfPmManager* self, EfPmParticle* pp, u8* co
             PSVECSubtract(&world.x, &world.x, &self->stateA.b.vec.x);
             dist = vec3_len(&world.x);
             if (dist > self->stateA.b.scale) {
-                colorPri[0] = (colorPri[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-                colorPri[1] = (colorPri[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-                colorPri[2] = (colorPri[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-                colorPri[3] = (colorPri[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
-                colorSec[0] = (colorSec[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-                colorSec[1] = (colorSec[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-                colorSec[2] = (colorSec[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-                colorSec[3] = (colorSec[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
+                colorPri[0] = (colorPri[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+                colorPri[1] = (colorPri[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+                colorPri[2] = (colorPri[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+                colorPri[3] = (colorPri[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
+                colorSec[0] = (colorSec[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+                colorSec[1] = (colorSec[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+                colorSec[2] = (colorSec[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+                colorSec[3] = (colorSec[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
             } else {
                 s32 t = (s32)(256.0f * dist / self->stateA.b.scale);
-                u16 r = (self->stateA.b.colorSec[0] << 8) + t * (self->stateA.b.colorPri[0] - self->stateA.b.colorSec[0]);
-                u16 g = (self->stateA.b.colorSec[1] << 8) + t * (self->stateA.b.colorPri[1] - self->stateA.b.colorSec[1]);
-                u16 b = (self->stateA.b.colorSec[2] << 8) + t * (self->stateA.b.colorPri[2] - self->stateA.b.colorSec[2]);
-                u16 a = (self->stateA.b.colorSec[3] << 8) + t * (self->stateA.b.colorPri[3] - self->stateA.b.colorSec[3]);
+                u16 r = (self->stateA.b.colorSec.r << 8) + t * (self->stateA.b.colorPri.r - self->stateA.b.colorSec.r);
+                u16 g = (self->stateA.b.colorSec.g << 8) + t * (self->stateA.b.colorPri.g - self->stateA.b.colorSec.g);
+                u16 b = (self->stateA.b.colorSec.b << 8) + t * (self->stateA.b.colorPri.b - self->stateA.b.colorSec.b);
+                u16 a = (self->stateA.b.colorSec.a << 8) + t * (self->stateA.b.colorPri.a - self->stateA.b.colorSec.a);
                 colorPri[0] = (colorPri[0] * r + 0x80) >> 16;
                 colorPri[1] = (colorPri[1] * g + 0x80) >> 16;
                 colorPri[2] = (colorPri[2] * b + 0x80) >> 16;

@@ -10,12 +10,6 @@
 /* Inserts `value` into bits `first`..`last` of `word` (bit 0 is the most significant), as one `rlwimi`. */
 #define GX_SET_REG(word, value, first, last) ((word) = __rlwimi((word), (value), 31 - (last), (first), (last)))
 
-/* A `GXColor` read as one word: red in bits 31..24, green 23..16, blue 15..8, alpha 7..0. size: 0x4 */
-typedef union GXColorWord {
-    GXColor color; /* +0x0 */
-    u32 word;      /* +0x0 */
-} GXColorWord;
-
 /* A scissor corner register: the BP word `0x20`/`0x21` carries the x and y of one corner. size: 0x4 */
 typedef union GXScissorReg {
     u32 word; /* +0x0 */

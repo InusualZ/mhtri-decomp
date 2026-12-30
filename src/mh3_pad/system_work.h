@@ -14,6 +14,7 @@
 #define MHTRI_MH3_PAD_SYSTEM_WORK_H
 
 #include "types.h"
+#include "gx.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -32,12 +33,6 @@ typedef struct _tex_info {
     /* +0x30 */ u32 wrap_s_0x30;
     /* +0x34 */ u32 wrap_t_0x34;
 } SysTask; /* size: 0x38 */
-
-/* The four-byte record at +0x7BC: fn_800CFBE0 reads it whole, system_clear_color_set sets its top byte. */
-typedef union SysWord {
-    u32 value;
-    u8 bytes[4];
-} SysWord; /* size: 0x04 */
 
 /* `system_w`'s move-work record: seven u16 maxima followed by seven pointers (work_mem_alloc(0x2C)
  * builds it; the get_move_work and set_move_work_max accessors index it). */
@@ -109,7 +104,7 @@ typedef struct SystemWork {
     /* +0x0A4 */ MoveWork* field_0xa4; /* the move-work record work_mem_alloc builds */
     /* +0x0A8 */ u8 pad_0xa8[0x14];
     /* +0x0BC */ SysTask tasks[0x20];  /* sys_tex_obj_get/FDB0's 0x38-stride table, ends at +0x7BC */
-    /* +0x7BC */ SysWord field_0x7bc;
+    /* +0x7BC */ GXColorWord clear_color; /* system_clear_color_set stores it opaque; fn_800CFBE0 reads it whole */
     /* +0x7C0 */ u8 pad_0x7c0[0x8];
     /* +0x7C8 */ u8 field_0x7c8;    /* the four flags the reset paths clear with +0x7CC/+0x7CD */
     /* +0x7C9 */ u8 field_0x7c9;

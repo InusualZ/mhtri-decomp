@@ -5,6 +5,9 @@
  *   .bss 0x806BF3C0-0x806BF440, .sdata 0x80793348-0x807933B0, .sbss 0x80794BE8-0x80794BF0, extab, extabindex.  The
  *   `.data`/`.sdata`/`.bss` contents are emitted here (the templates first, the jump tables, then each draw's static
  *   sprite tables) and are byte-identical to the target's.
+ * FLAGS. lb_smith_make_step and lb_smith_kakou_step take a scoped `#pragma dont_inline on`: retail calls the
+ *   implicit `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which
+ *   inlines without it.
  * FLAGS. `cflags_lobby` and file-scope `#pragma peephole off` (retail keeps the narrowing `clrlwi`s of `u8`/`u16`
  *   arguments, e.g. `lb_smith_records_copy`'s mode).  `#pragma optimization_level 4` around `lb_smith_make_step`,
  *   `lb_screen15_step` and `lb_smith_make_draw` (playbook 108: their switches test case ranges first with one unsigned
@@ -106,7 +109,6 @@
 #include "userdata_equip_flag_ck.h"
 #include "userdata_equip_box_worn_ck.h"
 #include "userdata_util.h"
-#include "color_rgba_copy.h"
 #include "Pl/fn_8027D684.h"
 #include "Pl/equip_color_set.h"
 #include "Pl/pl_net_slot_bind.h"
@@ -761,6 +763,7 @@ void lb_smith_preview_wait_set(LbSmithWork* self)
 #pragma optimization_level 4
 /* 0x80360A58 (0xA08): steps the make page: the goods list and its tabs, the confirm, the box pane and the gun-part
  * set pane; returns 2 when the page closes. */
+#pragma dont_inline on
 s32 lb_smith_make_step(LbSmithWork* self)
 {
     s32 ret = 0;
@@ -770,8 +773,8 @@ s32 lb_smith_make_step(LbSmithWork* self)
     _EQUIP row;
     _EQUIP part_b;
     _EQUIP part_c;
-    u8 rgb[4];
-    s32 rgba;
+    GXColor rgb;
+    GXColorWord rgba;
     s32 b;
     u16 box_b;
     u16 box_c;
@@ -877,10 +880,10 @@ s32 lb_smith_make_step(LbSmithWork* self)
             switch ((u8)equip_kind_table_class(row.kind)) {
             case 0:
                 if (EnableChangeColor(&row) == 1) {
-                    rgba = equip_color_rgba_get(equip_color_index_get(&row));
-                    color_rgba_copy(rgb, (u8*)&rgba);
-                    b = (rgb[2] & 0xF8) >> 3;
-                    equip_color_set(&row, b | (((rgb[0] & 0xF8) << 8) | ((rgb[1] & 0xFC) << 3)));
+                    rgba.word = equip_color_rgba_get(equip_color_index_get(&row));
+                    rgb = rgba.color;
+                    b = (rgb.b & 0xF8) >> 3;
+                    equip_color_set(&row, b | (((rgb.r & 0xF8) << 8) | ((rgb.g & 0xFC) << 3)));
                 }
                 pl_equip_model_set(self->plw_0x204, (u8*)&row);
                 break;
@@ -1061,6 +1064,7 @@ s32 lb_smith_make_step(LbSmithWork* self)
     }
     return ret;
 }
+#pragma dont_inline reset
 
 #pragma optimization_level reset
 
@@ -1947,6 +1951,7 @@ void lb_smith_kakou_apply(LbSmithWork* self)
 
 /* 0x80363248 (0x7E4): steps the upgrade page: the box pane, the upgrade paths and their tabs, the confirm, the box
  * pane after the upgrade and the gun-part set pane; returns 2 when it closes. */
+#pragma dont_inline on
 s32 lb_smith_kakou_step(LbSmithWork* self)
 {
     s32 ret = 0;
@@ -1956,8 +1961,8 @@ s32 lb_smith_kakou_step(LbSmithWork* self)
     _EQUIP row;
     _EQUIP part_b;
     _EQUIP part_c;
-    u8 rgb[4];
-    s32 rgba;
+    GXColor rgb;
+    GXColorWord rgba;
     s32 b;
     u16 box_a;
     u16 box_b;
@@ -2063,10 +2068,10 @@ s32 lb_smith_kakou_step(LbSmithWork* self)
             switch ((u8)equip_kind_table_class(row.kind)) {
             case 0:
                 if (EnableChangeColor(&row) == 1) {
-                    rgba = equip_color_rgba_get(equip_color_index_get(&row));
-                    color_rgba_copy(rgb, (u8*)&rgba);
-                    b = (rgb[2] & 0xF8) >> 3;
-                    equip_color_set(&row, b | (((rgb[0] & 0xF8) << 8) | ((rgb[1] & 0xFC) << 3)));
+                    rgba.word = equip_color_rgba_get(equip_color_index_get(&row));
+                    rgb = rgba.color;
+                    b = (rgb.b & 0xF8) >> 3;
+                    equip_color_set(&row, b | (((rgb.r & 0xF8) << 8) | ((rgb.g & 0xFC) << 3)));
                 }
                 pl_equip_model_set(self->plw_0x204, (u8*)&row);
                 break;
@@ -2186,6 +2191,7 @@ s32 lb_smith_kakou_step(LbSmithWork* self)
     }
     return ret;
 }
+#pragma dont_inline reset
 
 /* 0x80363A2C (0x30): whether the smithy shows the decoration attach or detach page (the skill page previews it). */
 u32 lb_smith_deco_page_ck(void)

@@ -21,6 +21,8 @@
  *   fade_work_clear, fade_color_get, screen_size_get, capture_size_get, game_draw_init,
  *   screen_fade_alpha_update, draw_sprite_tick, screen_fade_start, screen_fade_ease, __sinit_\screen_filter_cpp,
  *   __ct__13GameDrawStateFv, __ct__14DrawSpriteSlotFv; the GX inline copies `<glare|panel|screen>_gx_<SDK inline>`.
+ * FLAGS. screen_fade_draw takes a scoped `#pragma dont_inline on`: retail calls the implicit `_GXColor::operator=`
+ *   (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines without it.
  * FLAGS. `cflags_main`; `#pragma peephole off` for the whole TU (the FIFO writers keep `clrlwi`/`extsh`).
  * FLAGS. filter_panel_draw takes a scoped `#pragma opt_lifetimes off`.
  * RESIDUALS. The `.sdata2` pool is read through `extern` declarations of the map's rows, so the object emits
@@ -78,7 +80,6 @@
 #include "font/dbg_drawgraph.h"  /* dbg_drawgraph_init (rule 2) */
 #include "pad_hold_ck.h"
 #include "screen_split_ck.h"
-#include "color_rgba_copy.h"
 #include "mh3_pad/Screen_w.h"
 #include "ef/GameMode_ck.h"
 #include "ef/sys_quest_move.h"
@@ -1229,6 +1230,7 @@ extern "C" void screen_copy_tex_capture(void) {
 
 /* 0x80058FFC (0x140): the screen fade: a flat fade-colour rectangle, cross-faded with the capture buffer in
  * phase 2. */
+#pragma dont_inline on
 extern "C" void screen_fade_draw(GameDrawState* s) {
     Vec pos;
     Vec2 size;
@@ -1241,7 +1243,7 @@ extern "C" void screen_fade_draw(GameDrawState* s) {
         }
         break;
     case 2:
-        color_rgba_copy(&color.r, &s->fade_color.r);
+        color = s->fade_color;
         screen_capture_copy(s, 1);
         pos.z = screen_f32_zero;
         pos.y = screen_f32_zero;
@@ -1268,6 +1270,7 @@ extern "C" void screen_fade_draw(GameDrawState* s) {
         break;
     }
 }
+#pragma dont_inline reset
 
 /* ---------------------------------------------------------------------------------------------------
  * The eased screen-fade alpha.

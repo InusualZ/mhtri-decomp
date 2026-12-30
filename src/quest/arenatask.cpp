@@ -36,6 +36,9 @@
  *   - The object emits 10916 B of text: `arena_result_next` is 12 B under, and
  *     four emitted inline helpers add 136 B. Extab and extabindex are 152 B and 228 B, against 136 B and 204 B in retail.
  *
+ * FLAGS. arena_equip_color_set takes a scoped `#pragma dont_inline on`: retail calls the implicit
+ *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
+ *   without it.
  * FLAGS. `#pragma opt_lifetimes off` scoped to `arena_result_next` (same size, raises its row).
  * NAMES: real names from the map/dump where they exist; the rest are GUESSES from the bodies -
  *   `arena_camera_vec`, `arena_light_vec`, `arena_user_data_buf` (0x100-byte records selected by
@@ -559,20 +562,23 @@ extern "C" void arena_quest_info_build(u8 mode) {
 }
 
 /* Packs the colour each of the player's six equip pieces allows into the piece's RGB565 word (+0x04). */
+#pragma dont_inline on
 extern "C" void arena_equip_color_set(_PLW* plw) {
     _EQUIP* piece;
     s32 i;
 
     for (i = 0, piece = plw->equipA; i < 6; piece++, i++) {
         if ((u8)equip_kind_table_class(piece->kind) == 0 && EnableChangeColor(piece) == 1) {
-            u8 rgb[4];
-            s32 rgba = equip_color_rgba_get(equip_color_index_get(piece));
+            GXColor rgb;
+            GXColorWord rgba;
 
-            color_rgba_copy(rgb, (const u8*)&rgba);
-            piece->deco_level = (((rgb[0] & 0xF8) << 8) | ((rgb[1] & 0xFC) * 8)) | ((rgb[2] & 0xF8) >> 3);
+            rgba.word = equip_color_rgba_get(equip_color_index_get(piece));
+            rgb = rgba.color;
+            piece->deco_level = (((rgb.r & 0xF8) << 8) | ((rgb.g & 0xFC) * 8)) | ((rgb.b & 0xF8) >> 3);
         }
     }
 }
+#pragma dont_inline reset
 
 /* Copies the id byte and the u16 that follows it out of one source record into a head. */
 extern "C" void arena_eqdata_head_set(ArenaEqDataHead* dst, const u16* src) {

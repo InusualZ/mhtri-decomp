@@ -5,6 +5,9 @@
  *   original TUs (seam requests lobby-801e0adc#1/#2): the mask effect ..0x801E2A9C (its pool ends with a zero word at
  *   0x80799814, its `.data` with `__vt__14Em007ModelCopy` at 0x805B76B8), eft033 0x801E2A9C-0x801E3EE0 (pool from
  *   0x80799818, `.data` from 0x805B76D0), the shop 0x801E3EE0- (`.data` from 0x805B7A88, read by lobby/fn_801E7530).
+ * FLAGS. lb_eqshop_weapon_step takes a scoped `#pragma dont_inline on`: retail calls the implicit
+ *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
+ *   without it.
  * FLAGS. `cflags_lobby` and file-scope `#pragma peephole off` (retail keeps `em007_model_colors_get`'s unfused `clrlwi` +
  *   `slwi` index scale and the unfused narrow compares); `#pragma opt_strength_reduction off` around
  *   em007_model_eft_update (playbook 251: retail's loop hoists only its 0/1 stores; 88.81 -> 98.33 at 3312 of 3316 B).
@@ -96,7 +99,6 @@
 #include "userdata_util.h"
 #include "Pl/pl_net_slot_bind.h"
 #include "Pl/equip_color_set.h"
-#include "color_rgba_copy.h"
 #include "ef/fn_800CDB2C.h"
 #include "ef/system_lobby_flag_get.h"
 #include "lobby/lb_cmd_pressed_ck.h"
@@ -2538,6 +2540,7 @@ void lb_eqshop_preview_timer_set(LbEquipShopWork* self)
 
 /* One frame of the weapon shop: the goods list input, the buy confirmation, the equip question, the sort chooser
  * and the box notice.  Returns 2 when the shop is left. */
+#pragma dont_inline on
 s32 lb_eqshop_weapon_step(LbEquipShopWork* self)
 {
     s32 ret = 0;
@@ -2546,8 +2549,8 @@ s32 lb_eqshop_weapon_step(LbEquipShopWork* self)
     _EQUIP row;
     _EQUIP part_a;
     _EQUIP part_b;
-    u8 rgb[4];
-    s32 rgba;
+    GXColor rgb;
+    GXColorWord rgba;
     s32 b;
 
     if (self->time_0x4C0 > 0) {
@@ -2637,10 +2640,10 @@ s32 lb_eqshop_weapon_step(LbEquipShopWork* self)
             switch ((u8)equip_kind_table_class(row.kind)) {
             case 0:
                 if (EnableChangeColor(&row) == 1) {
-                    rgba = equip_color_rgba_get(equip_color_index_get(&row));
-                    color_rgba_copy(rgb, (u8*)&rgba);
-                    b = (rgb[2] & 0xF8) >> 3;
-                    equip_color_set(&row, b | (((rgb[0] & 0xF8) << 8) | ((rgb[1] & 0xFC) << 3)));
+                    rgba.word = equip_color_rgba_get(equip_color_index_get(&row));
+                    rgb = rgba.color;
+                    b = (rgb.b & 0xF8) >> 3;
+                    equip_color_set(&row, b | (((rgb.r & 0xF8) << 8) | ((rgb.g & 0xFC) << 3)));
                 }
                 pl_equip_model_set(self->plw_0x12C, (u8*)&row);
                 break;
@@ -2758,6 +2761,7 @@ s32 lb_eqshop_weapon_step(LbEquipShopWork* self)
     }
     return ret;
 }
+#pragma dont_inline reset
 
 /* One frame of the armour shop: as the weapon shop, with a set bought whole and no dye preview.  Returns 2 when the
  * shop is left. */

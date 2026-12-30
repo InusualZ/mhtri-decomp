@@ -7,6 +7,9 @@
  *   `fn_800CE5A8` (the `system_w` side-table size 0x84D0) is called only from this unit's `memory_layout_init`.  Right edge:
  *   `__sinit_\system_core_cpp` is the TU's static initialiser (the `.ctors` word) and `__ct__10SysLoadingFv` the loading
  *   display's constructor; every function from 0x800D2FEC reads `.sbss` 0x80794970 (the `nw_resource.cpp` resource manager).
+ * FLAGS. system_clear_color_set takes a scoped `#pragma dont_inline on`: retail calls the implicit
+ *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
+ *   without it.
  * FLAGS. `cflags_main` plus a file-wide `#pragma peephole off` (retail keeps every `clrlwi`/`extsh` narrowing and the
  *   unfused compares: 20 rows rose with it, none fell) and `#pragma optimization_level 4` (the sprite step's switch lowering
  *   and timer-clear unroll; two more rows rose, none fell); a closing `#pragma dont_inline on` makes the static initialiser
@@ -95,7 +98,8 @@
 #include "Runtime.PPCEABI.H/memset.h" /* memset is owned by Runtime.PPCEABI.H/memset.c (rule 2) */
 #include "unsplit/unknown.h" /* SystemWork / system_w (undecided module, rule 2's unsplit gap) */
 #include "ai/ainpc_w.h" /* `ainpc_w`, owned by ai/fn_802D44F4.cpp (rule 2): fn_800CEF60 clears it */
-#include "face_tex.h" /* color_rgba_copy, owned by userdata_item.cpp's range (rule 2) */
+#include "face_tex.h" /* face_buf_size_get (rule 2) */
+#include "ef/system_clear_color_set.h"
 #include "DVD/dvdfs.h" /* DVDFileInfo, DVDOpen, DVDClose, DVDReadAsyncPrio */
 #include "OS/OSCache.h" /* DCFlushRange */
 #include "MSL_C/string.h" /* strcpy */
@@ -425,7 +429,6 @@ extern "C" SysEntry* fn_800CE9F0(void);
 extern "C" s32 dvd_read_wait(DVDFileInfo* info, void* buffer, s32 length, s32 offset);
 extern "C" void enemy_work_release_all(void);
 extern "C" void work_stack_reset(void);
-extern "C" void system_clear_color_set(u8* color);
 extern "C" void fn_800CFDB0(void);
 extern "C" void loading_disp_flag_set(u8 value);
 extern "C" void fn_800CEF60(void);
@@ -786,7 +789,7 @@ void system_w_clr(void) {
 /* 0x800CEF9C (0xC0): Resets every game system (primitives, sounds, effects, enemies, the player, camera, light,
  * filters, the loader and the network work, fade, user data and pads) and the system flags. */
 void all_reset(void) {
-    u32 color;
+    GXColorWord color;
 
     prim_init_all();
     sound_free_lists_reset();
@@ -804,8 +807,8 @@ void all_reset(void) {
     enemy_work_release_all();
     work_stack_reset();
     nwWorkInitialize();
-    color = 0;
-    system_clear_color_set((u8*)&color);
+    color.word = 0;
+    system_clear_color_set(&color.color);
     fade_reset(0);
     filter_flag_clear();
     subTransReset();
@@ -827,7 +830,7 @@ void all_reset(void) {
 /* 0x800CF05C (0x94): Resets the quest-side systems (network work, primitives, sounds, effects, camera, light,
  * filters, fade) and the player number. */
 extern "C" void quest_system_reset(void) {
-    u32 color;
+    GXColorWord color;
 
     nwWorkInitialize();
     prim_init_all();
@@ -837,8 +840,8 @@ extern "C" void quest_system_reset(void) {
     light_init();
     filter_reset();
     fn_800CEF60();
-    color = 0;
-    system_clear_color_set((u8*)&color);
+    color.word = 0;
+    system_clear_color_set(&color.color);
     fade_reset(0);
     filter_flag_clear();
     subTransReset();
@@ -1277,14 +1280,16 @@ void create_move_work(long kind) {
 }
 
 /* 0x800CFBA0 - reset the stream record and stamp its top byte. */
-extern "C" void system_clear_color_set(u8* color) {
-    color_rgba_copy((u8*)&system_w.field_0x7bc, color);
-    system_w.field_0x7bc.bytes[3] = 0xFF;
+#pragma dont_inline on
+extern "C" void system_clear_color_set(const GXColor* color) {
+    system_w.clear_color.color = *color;
+    system_w.clear_color.color.a = 0xFF;
 }
+#pragma dont_inline reset
 
 /* 0x800CFBE0 - the stream record's word. */
 extern "C" __declspec(export) u32 fn_800CFBE0(void) {
-    return system_w.field_0x7bc.value;
+    return system_w.clear_color.word;
 }
 
 /* 0x800CFBF0 (0x74): Loads the resident file into the top 0xA900 bytes of the +0x4C region and binds it. */

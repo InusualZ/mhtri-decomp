@@ -8,6 +8,9 @@
  * RANGE. .text 0x803BE30C-0x803C3A5C (87 functions); extab, extabindex, .ctors 0x8056F3B8, .data 0x805F84E0-0x805F8920,
  *   .bss 0x806D2AF8-0x806D2B20 (`pop_dat_ptrs`), .sdata 0x807936A8-0x80793738, .sbss 0x80794C60-0x80794C90, .sdata2
  *   0x8079C630-0x8079C680.  `dataorder.py` shows no seam inside the `.data` claim (strings, then tables).
+ * FLAGS. eft_em_model_pair_create and eft_em_model_pair_move take a scoped `#pragma dont_inline on`: retail calls
+ *   the implicit `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment,
+ *   which inlines without it.
  * FLAGS. `cflags_menu` (configure.py); `infer.py` on the target: 0 record forms and a `clrlwi` kept before a narrowing
  *   store (the peephole off), and extab records (`-Cpp_exceptions on`).
  * NAMES. Module `menu`: no `__FILE__` string reaches the range; the file keeps the first symbol, the runtime dump's own
@@ -141,7 +144,6 @@
 #include "ef.h"              /* _EFT, EftModel */
 #include "ef/eft_res.h"
 #include "ef/effect.h"       /* eft_state_flags_set */
-#include "color_rgba_copy.h"
 #include "enemy/ENEMY_WORK.h"
 #include "mh3_pad/eft_color_white.h"
 #include "sound/fn_800E3CBC.h"   /* set_blendmode */
@@ -330,7 +332,7 @@ struct PopEftModels {
     /* +0x00 */ s32 count_0x00;
     /* +0x04 */ MHchar* models_0x04[8];
     /* +0x24 */ u16 phase_0x24;     /* the models' bob phase, advanced 0x200 a frame */
-    /* +0x26 */ u8 color_0x26[4];      /* the models' colour (`color_rgba_copy`) */
+    /* +0x26 */ GXColor color_0x26;    /* the models' colour */
     /* +0x2A */ u8 pad_0x2A[0x2];
 };
 
@@ -3051,6 +3053,7 @@ void eft_em_model_pair_update(_EFT* self)
 }
 
 /* Creates the effect's models at the variant's scale and colour, then places them. */
+#pragma dont_inline on
 void eft_em_model_pair_create(_EFT* self)
 {
     s32 i;
@@ -3065,13 +3068,15 @@ void eft_em_model_pair_create(_EFT* self)
         }
         setVector3(&models->models_0x04[i]->scale_0x1C, scale, scale, scale);
     }
-    color_rgba_copy(models->color_0x26, (u8*)&eft_em_model_pair_colors[self->type_0x02]);
+    models->color_0x26 = eft_em_model_pair_colors[self->type_0x02];
     eft_em_model_pair_move(self);
 }
+#pragma dont_inline reset
 
 #pragma fp_contract off
 /* 0x803C3510 (0x520): places the effect's models each frame: over the room spots the scratch block marks (variant 0),
  * or at the em025 joints the shore target picks (variant 1); ends the effect once its owner is gone. */
+#pragma dont_inline on
 void eft_em_model_pair_move(_EFT* self)
 {
     nw4r::math::MTX34 mtx;
@@ -3106,16 +3111,16 @@ void eft_em_model_pair_move(_EFT* self)
         for (i = 0; i < count; i++) {
             if (scratch->flags_0x156[i] != 0 && (scratch->flags_0x156[i] & 1)) {
                 scale = 10.0f;
-                color_rgba_copy((u8*)&color, models->color_0x26);
+                color = models->color_0x26;
                 pos = scratch->slots_0x160[i];
                 pos.y += lb_interior_scale_get(lobby_w.place_ids_0x134[first + i]);
                 if (scratch->flags_0x156[i] & 4) {
                     scale = 15.0f;
-                    color_rgba_copy((u8*)&color, (u8*)&hot);
+                    color = hot;
                     pos.y += 10.0f * math_sin_rad((6.2831855f * (s32)(u16)(models->phase_0x24 * 2)) / 65536.0f);
                 }
                 if (!(scratch->flags_0x156[i] & 2)) {
-                    color_rgba_copy((u8*)&color, (u8*)&dim);
+                    color = dim;
                 }
                 setVector3(&models->models_0x04[i]->scale_0x1C, scale, scale, scale);
                 models->models_0x04[i]->setMatColor(0, GX_COLOR0A0, color, false);
@@ -3172,6 +3177,7 @@ void eft_em_model_pair_move(_EFT* self)
         break;
     }
 }
+#pragma dont_inline reset
 #pragma fp_contract reset
 
 /* Advances the effect's step. */

@@ -29,9 +29,6 @@ extern "C" {
 void* scene_current_camera_get(void);
 /* 0x8004BA00 - the index of `id` in a run of `count` `{id, value}` pairs, or -1. */
 s32 item_pair_index_find(u16 id, const IdValue* table, s32 count);
-/* 0x8004C4F0 - the record copy the light unit's copy constructor calls; added with the
- * `light/light.cpp` registration (rule 2: this range owns the address). */
-void color_rgba_copy(u8* dst, const u8* src);
 /* 0x8004A240 - applies one 0x100-byte arena user-data record to a player's move-work record: it
  * copies the record's header bytes, unpacks its two packed big-endian words into the work's own
  * `+0x258`/`+0x25C` byte pairs, copies six `_EQUIP` records and two `{u16 id, s16 level}` arrays
