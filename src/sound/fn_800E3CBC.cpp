@@ -153,7 +153,6 @@ void* word_read(void* a);
 /* free: retail C linkage, the map carries the unmangled name */
 void fn_80074AA8(void* a, u32 b, f32* out, u32 d);
 /* free: retail C linkage, the map carries the unmangled name */
-u32 camera_work_ck(void);
 void* ef_effect_root_mtx(void* p);
 f32 vec3_dot(const VEC3* a, const VEC3* b);
 void scn_mdl_draw(void* p, s32 n);

@@ -219,7 +219,6 @@ extern u32 cockpit_act_mask_a1[];
 extern u32 cockpit_act_mask_b1[];
 
 /* ---- callees with no header of their own yet ---- */
-s32 color_lerp(s32 a, s32 b, f32 t);                   /* 0x802E270C, `hud/layout.cpp` */
 void math_sincos_idx(f32* a, f32* b, f32 t);            /* 0x80500EF4 */
 u16 quest_bar_id_keep(u16 id, _PLW* plw);               /* 0x802E73B8, the band below's last function */
 

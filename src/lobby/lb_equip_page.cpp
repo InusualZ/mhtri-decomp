@@ -115,7 +115,6 @@
 #include "face_tex/lobby_world_block.h"   /* lobby_world_block */
 #include "hud/layout.h"                      /* the sprite/font putters and _SPR_DATA_ */
 #include "hud/cockpit.h"                     /* chk_pointer, ainpc_page_hold_set, menu_money_draw */
-#include "hud/put_button_guide.h"
 #include "lobby/lb_list_init.h"              /* the list and panel helpers */
 #include "lobby/lb_cmd_pressed_ck.h"         /* the lobby command tests, weight_table_index */
 #include "lobby/lb_cursor_prompt_draw.h"

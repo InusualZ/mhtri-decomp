@@ -75,6 +75,20 @@ typedef enum _GXLogicOp {
     GX_LO_NOR, GX_LO_EQUIV, GX_LO_INV, GX_LO_REVOR, GX_LO_INVCOPY, GX_LO_INVOR, GX_LO_NAND, GX_LO_SET
 } _GXLogicOp;
 
+/* The channel selector (`setMatColor__6MHcharFUl12_GXChannelID8_GXColorb` mangles its tag name). */
+enum _GXChannelID {
+    GX_COLOR0,
+    GX_COLOR1,
+    GX_ALPHA0,
+    GX_ALPHA1,
+    GX_COLOR0A0,
+    GX_COLOR1A1,
+    GX_COLORZERO,
+    GX_ALPHA0A0,
+    GX_ALPHA1A1,
+    GX_ALPHAZERO
+};
+
 typedef enum _GXTevKColorID {
     GX_KCOLOR0, GX_KCOLOR1, GX_KCOLOR2, GX_KCOLOR3
 } _GXTevKColorID;

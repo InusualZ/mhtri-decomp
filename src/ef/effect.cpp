@@ -200,7 +200,6 @@ extern "C" void fn_800F9E04(EftSpawnOwner* owner, void* target, u8 mode, EftColo
 extern "C" {
 /* the engine vector/matrix helpers */
 void mtx34_copy(nw4r::math::MTX34* dst, const nw4r::math::MTX34* src);
-void camera_proj_params_get(f32* out_a, f32* out_b);
 void* ef_emitter_tex_flags(void* self);
 void ef_word_copy(void* dst, const void* src);
 void ef_pm_handle(void* dst, void* src);
@@ -223,8 +222,6 @@ void fn_800A95D8(void* handle);
 s32 ef_resource_instance(void);
 void ef_resource_remove_all_effect_projects(void);
 void ef_resource_remove_all_texture_projects(s32 handle);
-s32 mhchar_mat_num_get(void* chr);
-s32 copied_mat_access_valid_ck(void* access);
 
 void* scn_mdl_mat_access_get_tev_color(void* access, u32 idx);
 void* scn_mdl_mat_access_get_chan(void* access, u32 idx);
@@ -265,6 +262,9 @@ void Panic(const char* file, int line, const char* msg, ...);
 
 /* the effect manager's control block and the two name tables live in the shared data run */
 #include "unsplit/ef_control.h" /* eft_control (rule 2: the band) */
+#include "camera/camera_main.h"
+#include "sound/copied_mat_access_valid_ck.h"
+#include "sound/mhchar_mat_num_get.h"
 extern "C" void* lbl_8058A880[];
 extern "C" void* lbl_8058A924[];
 

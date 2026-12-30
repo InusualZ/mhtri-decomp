@@ -105,6 +105,7 @@ void draw_weaponicon_rec(_SPR_DATA_* spr, u8 kind, u32 color, const _mh_ivec2_* 
 void draw_sprite_uv_color_idx(u16 id, u8 tex_idx, u32 color, const _mh_ivec2_* pos);
 void draw_sprite_uv_idx(u16 id, u8 tex_idx, const _mh_ivec2_* pos);
 /* 0x802E23D0 - `draw_font` over layout `id` posed at animation frame `part`.  GUESS name. */
+void draw_font_align(const _SPR_DATA_* spr, s8* str, u32 flags, const _mh_ivec2_* pos);
 void draw_font_anim_idx(u16 id, u16 part, s8* str, u32 flags, const _mh_ivec2_* pos);
 /* 0x802E4134 / 0x802E4798 - a window frame of `width` x `height` at (`x`, `y`): a flat colour, or style `style` of
  * the frame-style table (blend mode 4/5/1).  GUESS names; added with `menu/menu_result.cpp` (rule 2). */
@@ -160,14 +161,9 @@ u32 anim_step_scale(u16* out, const _SPR_ANIM_* anim, u16 frame);
 u32 anim_step_uv(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, const _SPR_ANIM_* anim, u16 frame);
 u32 anim_step_color(u32* out, const _SPR_ANIM_* anim, u16 frame);
 
-/* `color_lerp` (0x802E270C) is **not declared here** - `src/hud/layout.cpp` declares it
- * `extern "C"` instead.  Three consumer headers already declare the same name with their own
- * signatures (`hud/cockpit_quest.h` as `s32 color_lerp(s32, s32, f32)`,
- * `menu/fn_802E4978.h` with five parameters and `menu/menu_item_page.h` with two)
- * and their call sites pass that many arguments, so a declaration here is a C++ overload clash the
- * moment a consumer includes both headers (measured: `(10197) illegal function overloading` in
- * `hud/cockpit_quest.cpp` and `ef/eft050.cpp`).  Those three are pre-existing rule-2 debt; folding
- * them into this header means fixing their call sites (2 and 5 arguments -> 3), filed, not done. */
+/* 0x802E270C - blends colour `a` toward `b` by `t`, per channel. */
+/* free: retail C linkage evidenced - the map row is the unmangled `color_lerp` */
+u32 color_lerp(u32 a, u32 b, f32 t);
 s16 note_text_max_len(u32 size, char* str);
 void note_box_anchor_upper(_mh_ivec2_* pos);
 void note_box_anchor_lower(_mh_ivec2_* pos);

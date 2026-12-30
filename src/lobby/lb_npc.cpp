@@ -205,6 +205,11 @@ typedef struct LbPigRegion {
 #include "g3d/camera_world_to_screen.h"
 #include "g3d/g3d_resmat.h"   /* nw4r::g3d::ResMdl */
 #include "g3d/g3d_scninline.h"   /* the placement operator new */
+#include "camera/camera_main.h"
+#include "hud/cockpit.h"
+#include "sound/mhchar_motion_speed_set.h"
+#include "sound/mhchar.h"
+#include "sound/mhchar_motion_set.h"
 #include "hud/cockpit_lobby_reset.h"
 #include "light/light_area_release.h"
 #include "light/light_area_select.h"
@@ -298,10 +303,7 @@ u16 lb_unlock_cond_top_get(s32);
 u8 lb_progress_flag_b8_ck(void);
 void lb_ship_marks_set(void);
 void lb_farm_grow_marks_update(u8);
-s32 mhchar_motion_set(void* self, u8 kind, s32 a3, u16 id, s32 a5, s32 motion, f32 c, s32 a7, f32 k);
-u32 mhchar_frame_check(void* self, u16 a, s32 b, f32 frame, f32 speed);
-u32 mhchar_motion_end_ck(void* self, s32 a);
-void mhchar_motion_speed_set(void* self, f32 speed);
+u32 mhchar_frame_check(struct MHchar* chr, u16 mode, u16 reverse, f32 a, f32 b); /* sound/mhchar.cpp; `sound/fn_800DD1F0.h` spells a three-argument view */
 s32 fn_8026A00C(u16 id);
 s32 fn_802D282C(u16 id);
 s32 abs(s32 a);
@@ -734,8 +736,8 @@ void fn_801FDFE4(_LB_NPC* self, u32 motion_id, s32 a, s32 b)
     } else {
         motion = fn_802D282C((u16)motion_id);
     }
-    mhchar_motion_set(&self->chr_0x054.body_0x004, self->field_0x210, 0, (u16)motion_id, a, motion, (f32)b, 0,
-                 lbl_80799884);
+    mhchar_motion_set(&self->chr_0x054.body_0x004, self->field_0x210, 0, (u16)motion_id, a, (f32)b, motion, 0,
+                      lbl_80799884);
 }
 
 /* 0x801FE0AC - switch the NPC's motion when the requested one differs from the current one. */
@@ -1375,7 +1377,6 @@ nw4r::g3d::IScnObjCallback::IScnObjCallback()
 namespace s_801FBF78 {
 extern "C" {
 nw4r::g3d::ResFile* res_file_assign(nw4r::g3d::ResFile* dst, const nw4r::g3d::ResFile& src);
-void mhchar_reset(MHchar* self);
 }
 }
 LbResource* ckResourceName(char* name);
@@ -3284,7 +3285,6 @@ void camera_update(void);
 void stage_frame_update(void);
 void eft_instances_release(void);
 void hud_msg_frame(void);
-void ai_npc_reaction_forward(void);
 void ainpc_page_idle(void);
 void menu_work_update(void);
 void lb_menu_marker_step(void);
@@ -3294,6 +3294,7 @@ void fn_801FD0F8(void);
 void fn_801FD174(_LB_NPC* self);
 void fn_801FD338(_LB_NPC* self, LbNpcModel* data);
 void em007_npc_model_eft_start(u8 index);
+/* sound/mhchar.cpp; fn_801FCADC hands its own first argument over as the set index */
 void mhchar_res_bank_set(s32 a, u8* b, nw4r::g3d::ResFile* res);
 void nw_res_list_load(void* rec);
 void* memset(void* dst, s32 c, u32 n);
@@ -3585,7 +3586,6 @@ u32 fn_801FE8CC(_LB_NPC* self);
 u8 lb_world_mode_get(void);
 u8 lb_progress_flag_b8_ck(void);
 u8 lb_world_upgrade_get(u32 idx);
-void camera_quake_req(u8 id);
 void fn_80201AA0(_LB_NPC* self, s32 flag);
 void fn_80201BE4(_LB_NPC* self);
 void fn_80201C80(_LB_NPC* self);
@@ -8641,7 +8641,6 @@ void pl_model_set_state(_PLW* self, u8 state);
 u32 game_ready_ck(void);
 u32 menu_busy_ck(void);
 void userdata_progress_flag_set(u32 flag);
-void cockpit_ticket_acquire(_PLW* self, u16* tickets);
 void place_info_set(u8* info);
 void lobby_pig_dress_view_set(u8 dress);
 void lobby_net_place_send(_PLW* self, u8 area, VEC3* pos, u16 angle);
@@ -10798,7 +10797,6 @@ void set_zmode(bool test, u8 func, bool update);
 void set_blendmode(u8 mode, u8 src, u8 dst);
 void sysSE_req(s32 id);
 void subTransSet(u32 draw, s32 a, u32* b);
-s32 chk_pointer(void);
 namespace lb_npc_shop {
 extern "C" {
 extern LbNpcUserData* lobby_world_block;
@@ -10842,9 +10840,7 @@ void score_add_clamped(s32 value, s32* score);
 void lb_item_cell_draw_layout1(u16 item, s32 price, _mh_ivec2_* pos, s32 enabled, s32 picked, s32 active, u16 flag);
 void lb_item_detail_panel_draw(u16 panel, u16 item, u32 flag);
 void menu_item_row_draw_by_lsp(u16 panel, u16* item);
-void menu_money_draw(u16 panel);
 void lb_page_walk_head(_mh_ivec2_* pos, s16 slot);
-void ainpc_page_hold_clear(void);
 void ainpc_page_hold_set(void);
 void camera_talk_lock_set(u8 value);
 _PLW* my_player_work_get(void);
@@ -11662,7 +11658,6 @@ void lb_quest_board_ready_step(void);
 void lb_arm_wrestle_step(void);
 }
 }
-s32 chk_pointer(void);
 void sysSE_req(s32 id);
 namespace lb_npc_screens {
 extern "C" {

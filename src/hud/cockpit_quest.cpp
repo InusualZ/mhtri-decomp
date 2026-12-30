@@ -104,8 +104,7 @@
 #include "userdata_util.h"
 #include "enemy/ENEMY_WORK.h"
 #include "copyVec2.h"
-#include "hud/pl_gauge_level_get.h"
-#include "hud/pl_mode8_alive_ck.h"
+#include "hud/pl_frame_sync.h"
 #include "ef/eft053_shell_pos_project.h"
 #include "camera/camera_main.h"
 #include "ef/sys_quest_move.h"
@@ -170,7 +169,6 @@ extern "C" {
 #include "Runtime.PPCEABI.H/CPlusLibPPC.h"
 #include "quest/quest_types.h"
 #include "hud/draw_window_box.h"
-#include "hud/put_page_count.h"
 #include "lobby/lb_server_sel_trans.h"
 #include "lobby/lb_quest_work_active_ck.h"
 #include "font/flfnt.h"
@@ -373,7 +371,7 @@ void cockpit_party_elements_draw(void) {
         max = (u16)::get_move_work_max(2);
         for (i = 0; i < (s32)max; i++, move++) {
             if (move->field_0x000 != 0 && Pl_master_ck((struct _PLW*)move) == 0) {
-                draw_lsp_element(move, 0xFF, 0xFF, 0xFFFF);
+                draw_lsp_element((_PLW*)move, 0xFF, 0xFF, 0xFFFF);
             }
         }
     }

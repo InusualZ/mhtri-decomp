@@ -87,7 +87,7 @@
 #include "enemy/fn_8012E968.h"
 #include "enemy/fn_8012EC74.h"
 #include "enemy/fn_80137604.h"
-#include "enemy/em_pl_frame.h"
+#include "hud/pl_frame_sync.h"
 #include "stage/stg_w.h"
 #include "userdata_util.h"
 #include "g3d/g3d_calcworld.h"

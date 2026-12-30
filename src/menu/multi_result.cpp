@@ -86,7 +86,7 @@
 #include "ef/eft_res.h"
 #include "stage_map_set.h"
 #include "gallery_open.h"
-#include "camera/camera_work_init.h"
+#include "camera/camera_main.h"
 #include "Network/net_session_close.h"
 #include "nw_resource.h"
 #include "quest/quest_entry.h"

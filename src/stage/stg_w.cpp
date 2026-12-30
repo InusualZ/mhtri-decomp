@@ -430,7 +430,7 @@ void stage_part_update(StageWork* w, StagePart* part, u8* joints, u8* vis_ids, u
 
 #include "menu/place_model_step.h"
 
-#include "camera/camera_quake_req.h"
+#include "camera/camera_main.h"
 
 #include "lobby/lb_interior_fx_spawn.h"
 
@@ -4061,7 +4061,7 @@ extern "C" void stage_eft_strips_spawn(StageWork* st)
         for (; strip[0] > 0.0f; strip += 3, slot += 0x0C) {
             for (i = 0; (f32)i < strip[2] / strip[1]; i++) {
                 f32 frame = strip[0] + (f32)i * strip[1];
-                if (mhchar_frame_check((void*)st->chars[0], 0, 0, frame, 0.0f) != 0) {
+                if (mhchar_frame_check((MHchar*)st->chars[0], 0, 0, frame, 0.0f) != 0) {
                     vec_to_mh_vec3(&pos, (struct Vec*)slot);
                     ::eft028_set_koware(0xB, &pos, st->areano, 0);
                 }

@@ -83,7 +83,7 @@
 #include "Runtime.PPCEABI.H/ptmf.h"
 #include "g3d/G3dInit.h"
 #include "g3d/g3d_state_set_render_mode.h"
-#include "camera/camera_work_init.h"
+#include "camera/camera_main.h"
 #include "mh3_pad/system_w.h"
 #include "main_heap_allocator.h"
 #include "nw_res_stage_free.h"

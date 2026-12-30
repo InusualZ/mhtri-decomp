@@ -8,6 +8,8 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "gx.h"
+#include "sound/mhchar_joint_mtx_get.h"
+#include "sound/mhchar_motion_speed_set.h"
 
 #ifdef __cplusplus
 class MHchar;
@@ -30,13 +32,11 @@ void mhchar_mat_tev_set(MHchar* chr, u32 index, _GXCompare comp0, u8 ref0, _GXAl
  * this header (rule 2); `Pl/fn_802693c4.cpp` and `Pl/pl_act.cpp` are the call sites.  The value
  * setters' return is `u32` because `Pl_frame_check`/`Pl_motion_end_ck` pass it straight back to their own
  * callers, which compare it against 1. */
-void mhchar_motion_speed_set(MHchar* chr, f32 value);
 u32 mhchar_frame_check(MHchar* chr, u16 motion, s32 flag);
 u32 mhchar_motion_end_ck(MHchar* chr, s32 flag);
 void mhchar_mat_blend_set(MHchar* chr, u32 index, f32 value);
 /* 0x800E0A14 - the joint's world position through the model; the same signature `unsplit/sound.h`
  * carries, so a TU that includes both headers sees one declaration, not an overload. */
-void mhchar_joint_mtx_get(void* chr, u32 joint, Mtx34* out);
 /* 0x800DD514 - the fixed SE request the effect step makes when its joint window is hit (the body
  * loads 46/13 and tail-calls the SE request path).  Added with `ef/fn_8030681C.cpp`. */
 void se_bank46_id13_req(nw4r::math::VEC3* pos);

@@ -5,6 +5,7 @@
 #define MHTRI_CAMERA_CAMERA_ANGLE_X_GET_H
 
 #include "types.h"
+#include "camera/camera_main.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -12,9 +13,7 @@ extern "C" {
 
 /* 0x802BDEF8 / 0x802BDF5C: the current camera's pitch and yaw angles. */
 u32 camera_angle_x_get(void);
-s32 camera_angle_y_get(void);
 /* 0x802BE088: whether the camera is under the water surface. */
-u32 camera_underwater_ck(void);
 
 #ifdef __cplusplus
 }

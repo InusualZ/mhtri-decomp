@@ -25,8 +25,8 @@
  * SHAPES. camera_shoulder_update forms the plane numerator in one expression and names the denominator
  *   before taking its reciprocal. This keeps the z product in f2 and the completed numerator in f12.
  * RESIDUALS.
- *   - `light/light.cpp` views the same 0x4F8 bytes as `LightWork` (light/light_work.h) and declares the accessor
- *     `camera_work_get` with that return type, so this unit returns `camera_work` through that view;
+ *   - `light/light.cpp` views the same 0x4F8 bytes as `LightWork` (light/light_work.h); the accessor
+ *     `camera_work_get` keeps that return type, so this unit returns `camera_work` through that view;
  *     camera_quake_update keeps the `LightWork` member types.
  *   - `.bss` ends 4 bytes short of the claim (0xB1C of 0xB20): the tail is the alignment fill before light's
  *     `.bss`, which flipcheck accepts.
@@ -590,7 +590,7 @@ bool camera_event_enemy_mode1_ck(CamEvent* cam);
 bool camera_event_enemy_mode2_ck(CamEvent* cam);
 s16 camera_dcm_length_get(CamEvent* cam);
 s32 camera_dcm_step(CamWork* work, CamEvent* cam);
-u8 camera_aim_zoom_get(u32 unused, u8* out_mode, u8* out_zoom, f32* out_scale);
+u8 camera_aim_zoom_get(_PLW* player, u8* out_mode, u8* out_zoom, f32* out_scale);
 u32 camera_mode1_ck(void);
 void camera_position_set(nw4r::g3d::Camera* cam, const nw4r::math::VEC3* pos);
 s32 camera_angle_y_get(void);
@@ -2474,7 +2474,7 @@ extern "C" s8 camera_aim_scope_get(_PLW* player)
 
 /* Copies the aim camera's mode and zoom bytes out, writes the zoom scaled by the camera's own factor, and
  * returns the scope kind. */
-extern "C" u8 camera_aim_zoom_get(u32 unused, u8* out_mode, u8* out_zoom, f32* out_scale)
+extern "C" u8 camera_aim_zoom_get(_PLW* player, u8* out_mode, u8* out_zoom, f32* out_scale)
 {
     CamAim* cam = &((CamWork*)camera_work_get())->aim;
 
@@ -5532,14 +5532,14 @@ extern "C" u32 camera_mode1_ck_player(s8 player)
 }
 
 /* Runs camera_aim_zoom_get for the given player and puts the current player back afterwards. */
-extern "C" u8 camera_aim_zoom_get_player(u32 unused, u8* out_mode, u8* out_zoom, f32* out_scale, s8 player)
+extern "C" u8 camera_aim_zoom_get_player(_PLW* plw, u8* out_mode, u8* out_zoom, f32* out_scale, s8 player)
 {
     s8 previous;
     u8 result;
 
     previous = my_player_no();
     my_player_no_set(player);
-    result = camera_aim_zoom_get(unused, out_mode, out_zoom, out_scale);
+    result = camera_aim_zoom_get(plw, out_mode, out_zoom, out_scale);
     my_player_no_set(previous);
     return result;
 }

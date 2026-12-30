@@ -73,7 +73,6 @@
 #include "hud/cockpit.h"
 #include "hud/cockpit_work.h"
 #include "hud/draw_frame_rect_z.h"
-#include "hud/cockpit_blink_get.h"
 #include "ai/fn_802D44F4.h"
 #include "ef/math_sin_rad.h"
 #include "atlas_digit_uv_get.h"
@@ -139,7 +138,6 @@
 #include "menu/menu_frame_page_draw.h"
 #include "hud/cockpit_state.h"
 #include "hud/draw_lsp_sprite_variant.h"
-#include "hud/put_button_guide.h"
 #include "hud/put_button_guide_b.h"
 #include "hud/put_button_guide_b_idx.h"
 #include "hud/put_button_guide_c.h"
@@ -369,7 +367,7 @@ void cockpit_notice_update(void);
 void cockpit_notice_icon_draw(u8 kind, s16 frame);
 void cockpit_notice_lobby_draw(u8 kind, s16 frame);
 void cockpit_notice_quest_draw(s16 frame);
-s32 draw_lsp_element(_PLW* plw, u8 icon, u8 arrow, u16 rank);
+s16 draw_lsp_element(_PLW* plw, u8 icon, u8 arrow, u16 rank);
 void chara_icon_pos_get(_PLW* plw, u8 kind, VEC3* out);
 void cockpit_msg_slot_keys_get(CockpitMsgSlot* slot, u8 player);
 s32 cockpit_msg_slot_box_ck(CockpitMsgSlot* slot, s16 index);
@@ -397,7 +395,7 @@ void hud_notice_anim_set(HudNotice* notice, bool animating);
 void hud_notice_pos_set(HudNotice* notice, s16 x, s16 y);
 void hud_notice_pos_get(HudNotice* notice, s16* x, s16* y);
 void hud_notice_kill(HudNotice* notice);
-s32 hud_notice_exists_ck(u8 kind, u8 id);
+u32 hud_notice_exists_ck(u8 kind, u8 id);
 u8 hud_notice_id_get(HudNotice* notice);
 u8 ainpc_entry_kind_get(HudNotice* notice);
 s32 ainpc_entry_live_ck(HudNotice* notice);
@@ -633,7 +631,7 @@ void hud_notice_kill(HudNotice* notice)
 }
 
 /* 0x802DA20C (0xA4): whether a live notice of `kind` and `id` exists. */
-s32 hud_notice_exists_ck(u8 kind, u8 id)
+u32 hud_notice_exists_ck(u8 kind, u8 id)
 {
     HudNotice* notice = ainpc_entry_tbl;
     s32 i;
@@ -3565,7 +3563,7 @@ void cockpit_notice_quest_draw(s16 frame)
 
 /* 0x802E00A4 (0x330): draws a player's name tag over their head (in their colour, or by `rank`), with the arrow and
  * the icon `icon` beside it.  Returns the tag height (-18), or 0 when the player is not shown. */
-s32 draw_lsp_element(_PLW* plw, u8 icon, u8 arrow, u16 rank)
+s16 draw_lsp_element(_PLW* plw, u8 icon, u8 arrow, u16 rank)
 {
     s32 camera;
     s32 x;

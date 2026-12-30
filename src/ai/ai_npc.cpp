@@ -344,7 +344,6 @@ extern u16 lbl_805D43A0[0x7C];
 /* The matching 0x805D44EC table: 21 records of two u16 (size 0x54). */
 extern u16 lbl_805D44EC[0x2A];
 
-void fn_800DCCF8(void* state, nw4r::math::VEC3* pos, s32 enable);
 
 /* The AI-NPC work record's own helpers, all inside this range and defined below. */
 s32 ai_npc_level_rank_get(u8 value);
@@ -9463,7 +9462,7 @@ s32 fn_802D2264(struct _AINPC_W* self)
         }
     }
     if (move >= 0) {
-        fn_800DCB74(self->sound_handle_0x498, move, &self->pos_0x178);
+        se_npc_step_req(self->sound_handle_0x498, move, &self->pos_0x178);
     }
     if (commit >= 0) {
         fn_802D4200(self);
@@ -10025,7 +10024,7 @@ void fn_802D36B8(struct _AINPC_W* self)
         self->field_0x422--;
         if (self->field_0x420 == 1 && (self->field_0x422 == 0 || self->variant == 2)) {
             self->field_0x422 = 0;
-            fn_800DCCF8(self->sound_handle_0x498, &self->pos_0x178, 1);
+            se_chacha_mask_req(self->sound_handle_0x498, &self->pos_0x178, 1);
         }
     }
     if (self->field_0x424 > 0) {
@@ -11098,11 +11097,11 @@ void fn_802D65CC(struct _AINPC_W* self)
 {
     if (self->field_0x422 > 0x384) {
         self->field_0x422 = 0;
-        fn_800DCCF8(self->sound_0x498, &self->vec_0x178, 1);
+        se_chacha_mask_req(self->sound_0x498, &self->vec_0x178, 1);
         ai_npc_talk(self, (s8)self->field_0x482, 0x11, 0, 2);
     } else if (self->variant != 2) {
         self->field_0x422 = (s16)(lbl_805D5354[self->field_0x33A] * 0x1E);
-        fn_800DCCF8(self->sound_0x498, &self->vec_0x178, 0);
+        se_chacha_mask_req(self->sound_0x498, &self->vec_0x178, 0);
         ai_npc_talk(self, (s8)self->field_0x482, 0x12, 0, 2);
     }
 }

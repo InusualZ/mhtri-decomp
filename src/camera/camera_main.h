@@ -46,6 +46,29 @@ void camera_mode3_req(void);
 void camera_lobby_disarm(void);
 void camera_lobby_view_set(u8 index, u8 snap);
 void camera_lobby_goal_release(void);
+
+/* 0x802B9740 - copies the aim camera's mode and zoom bytes for `player` and returns the scope kind. */
+u8 camera_aim_zoom_get(struct _PLW* player, u8* out_mode, u8* out_zoom, f32* out_scale);
+/* the current camera's yaw. */
+s32 camera_angle_y_get(void);
+void camera_area_default_set(void);
+/* the projection matrix of the current camera, returned by value. */
+nw4r::math::MTX44 camera_proj_mtx_get(void);
+void camera_proj_params_get(f32* a, f32* b);
+/* requests camera quake `kind`. */
+void camera_quake_req(u8 kind);
+void camera_slot_bit_set(u8 slot, u8 set);
+u32 camera_underwater_ck(void);
+/* 0x802BE3EC - whether the camera work's +0x284 byte holds 1. */
+bool camera_work_ck(void);
+void camera_work_init(void);
+/* 0x802B8B8C - resets the camera for a new area (GUESS name). */
+void camera_area_reset(void);
+/* 0x802BC6DC - requests the arena camera mode. */
+void camera_arena_mode_req(void);
+/* writes the demo-camera archive path of stage `mapno` into `buffer`. */
+/* free: retail C linkage evidenced - the map row is the unmangled `stage_dcm_path_get` */
+int stage_dcm_path_get(char* buffer, u8 mapno);
 #ifdef __cplusplus
 }
 #endif

@@ -52,7 +52,7 @@
 #include "nw_resource.h"
 #include "stage_map_set.h"
 #include "field_game_task_start.h"
-#include "camera/camera_work_init.h"
+#include "camera/camera_main.h"
 #include "hud/Pl_net_send.h"
 #include "menu/Movie_open.h"
 #include "menu/menu_item.h"

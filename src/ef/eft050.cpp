@@ -321,7 +321,6 @@ extern CockpitItemBlock eft052_item_box;
 s8* LbStr(u8 kind, u16 id);
 void draw_font_idx(u16 id, s8* str, u32 mode, const _mh_ivec2_* pos);
 u16 ran_suu(long index);
-s32 chk_pointer(void);
 void eft004_set(u8 type, nw4r::math::VEC3* pos, f32 scale, u32 param, u8 flag);
 
 #pragma peephole off

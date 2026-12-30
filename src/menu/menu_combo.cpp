@@ -88,7 +88,6 @@
 #include "hud/cockpit.h" /* item_get_with_msg */
 #include "ef/eft052.h" /* hud_item_msg_push */
 #include "hud/layout.h" /* get_lsp_data and the draw_* family */
-#include "hud/hud_notice_spawn.h"
 #include "menu/menu_slot_find.h"
 #include "lobby/lb_combo_recipe_learn.h"
 #include "lobby/lb_combo_recipe_known_ck.h"

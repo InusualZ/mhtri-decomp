@@ -107,6 +107,8 @@ extern HudKeyTableEntry lobby_hunter_cards[]; /* .bss 0x806BE340, 0xBE0 B = 10 e
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "lobby/hud_key_lookup.h" /* hud_key_lookup (rule 2) */
+#include "camera/camera_main.h"
+#include "hud/cockpit.h"
 extern HudLobbyWork lobby_w;            /* .bss 0x806AAB44 */
 extern _LB_NPC lb_npc[0x12];            /* .bss 0x806A7BA0, 0x2B50 B = 0x12 x 0x268 */
 extern u8 get_option_cfg(u8 index);     /* 0x803BEC70 -> get_option_cfg__FUc */
@@ -116,9 +118,7 @@ extern void set_blendmode(u8 a, u8 b, u8 c);              /* 0x800E4574 -> set_b
 /* The C-linkage half of the call surface (the map's `fn_` stems, unregistered addresses): this unit's
  * own view until an owner header carries them. */
 extern "C" {
-bool camera_work_ck(void);                        /* 0x802BE3EC - `camera work +0x284 == 1` */
 #include "ef/fn_800CDB2C.h" /* my_player_no (0x800CF384, `system_w +0x27`) */
-s16 draw_lsp_element(void* work, u8 index, u8 kind, u16 id); /* 0x802E00A4 - draws the element's sprites/text, returns its -0x12 y offset */
 void move_work_draw(void* work, const void* pos, u32 draw); /* 0x80324304 - projects the position and draws the move-work element */
 u32 em_tut_cam_ck(void);                        /* 0x803253BC - owned by enemy/em_action; 0 only in map 0x16/area 2 with the camera >= 1300.0f away */
 void lb_npc_move_work_draw(_LB_NPC* npc);         /* 0x80324544 - a character joint's world position, projected and drawn */
@@ -168,7 +168,7 @@ extern "C" void move_work_update(void)
         if (game_ready_ck() == 1) {
             found = hud_key_lookup(p->key_0x5DB);
             if (found != 0xFF && lobby_hunter_cards[found].active_0x000 != 0) {
-                pos.y = draw_lsp_element(p, lobby_hunter_cards[found].index_0x117, p->index_0x002,
+                pos.y = draw_lsp_element((_PLW*)p, lobby_hunter_cards[found].index_0x117, p->index_0x002,
                                     lobby_hunter_cards[found].id_0x024);
             }
         }

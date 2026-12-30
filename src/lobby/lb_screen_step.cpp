@@ -59,7 +59,6 @@
 #include "face_tex/userdata_gunner_ck.h"
 #include "hud/layout.h"
 #include "hud/cockpit.h"
-#include "hud/ainpc_page_hold_clear.h"
 #include "hud/draw_lsp_sprite_variant.h"
 #include "lobby/lb_list_init.h"
 #include "lobby/lb_cmd_pressed_ck.h"

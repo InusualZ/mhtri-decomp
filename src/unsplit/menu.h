@@ -28,7 +28,6 @@ extern "C" {
 /* ---- the cockpit band's own callees (unregistered `.text`) ---- */
 void cockpit_notice_init(void);                 /* 0x802DFCD4 */
 void cockpit_notice_update(void);                 /* 0x802DFD38 */
-void draw_lsp_element(void*, u8, u8, u16);   /* 0x802E00A4 */
 void setCockpitTransferMode(u8, s8);               /* 0x802E0468 */
 /* The five symbols below moved to their owner's header when proposal `803A3A50_fn_803A3A50`
  * registered `src/lobby/lb_quest_screen.cpp` over them (docs/plan.md 6.5 rule 2); this include
@@ -89,6 +88,7 @@ void drawshape_exec(void);
 #include "menu/get_pop_dat_ptr.h"
 
 #include "mh3_pad/Screen_w.h" /* `ScreenWork`/`Screen_w`, owned by src/mh3_pad.cpp (rule 1/2) */
+#include "hud/cockpit.h"
 /* The band's unowned callees (C++ linkage: the declaration reproduces the map's mangling, rule 9). */
 /* The band's unowned callees (C linkage: the map rows are plain names, so a fixed name here has to
  * mangle to the same spelling).  Each is one small accessor of the quest work area `quest_element_*`

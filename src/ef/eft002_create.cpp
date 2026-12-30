@@ -94,7 +94,7 @@ void eft002_effect_create(struct _EFT* self)
             self->state_0x05 = 3;
             return;
         }
-        mhchar_joint_mtx_get(((struct _EfPlBody*)source->physics_0x13C)->chr_0x04, work->param_id, &mtx);
+        mhchar_joint_mtx_get((MHchar*)((struct _EfPlBody*)source->physics_0x13C)->chr_0x04, work->param_id, &mtx);
         switch (source->field_0x002) {
         default:
             break;

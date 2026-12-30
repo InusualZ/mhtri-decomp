@@ -637,7 +637,6 @@ u32 userdata_equip_box_worn_ck(LbItemDb* db, u16 id);
 s32 score_add_clamped(s32 a, void* p);
 s32 userdata_progress_flag_ck(s32 a);
 s32 userdata_flag_ck(s32 a);
-void sysSE_stop(s32 id);
 s32 lb_game_ready_param_set(LbMenuPanel* self);
 void lb_anim_count_step(s16* value);
 s32 lb_cam_manual_begin(LbMenuPanel* self);
@@ -684,7 +683,7 @@ u32 lobby_net_busy_ck(void);
  * front-end emit them (docs/plan.md 6.5 rule 9). */
 u8* GetItemData(u16 id);
 
-s32 chk_pointer(void);
+#include "hud/cockpit.h" /* chk_pointer (rule 2: the owner's header) */
 namespace s_801EC9F8 {
 
 
@@ -7769,6 +7768,8 @@ void lb_color_pane_draw(LbColorPane* self)
 #include "ef/eft_res.h" /* eft_res_pool_reset, eft_control_init, eft_common_load (rule 2) */
 #include "stage/stg_w.h" /* stage_work_init, stage_area_load, stage_area_enter, stage_area_slot_get, stage_map_obj_load (rule 2) */
 #include "ef/eft052.h" /* hud_msg_init (rule 2) */
+#include "hud/lobby_hud.h"
+#include "sound/mhchar_res_bank_set.h"
 
 #pragma peephole off
 
@@ -7832,7 +7833,6 @@ extern "C" {
 s32 score_add_clamped(s32 delta, s32* value);
 void stage_map_set(u8 mode);
 void nw_res_list_load(void* rec);
-void mhchar_res_bank_set(u32 kind, u8 arg, void* str);
 void lb_part_recs_reset(void);
 void fn_801F3588(const void* table);
 s32 fn_801F3EDC(LbChgColorWork* self);
@@ -7854,11 +7854,6 @@ void fn_801FCA80(u32 index);
 void fn_801FCADC(u8* self, u32 index);
 void lb_menu_scratch_reset(void);
 void menu_item_work_init(void);
-void camera_work_init(void);
-void camera_area_default_set(void);
-void stage_dcm_path_get(char* buf, u8 index);
-void sprite_frame_apply(void* dst, u16 id, u8 flag, const _mh_ivec2_* src);
-void lobby_hud_reset(void);
 void lobby_res_slots_init(void);
 void demo_work_start(void);
 void demo_work_update(void);

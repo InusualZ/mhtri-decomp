@@ -188,7 +188,6 @@ void lb_panel_close(void);
 #include "Pl/equip_variant_get.h"
 #include "g3d/mtx34_rot_xyz_deg.h"
 #include "lobby/pl_slot_motion_allow_get.h"
-#include "hud/ainpc_page_hold_clear.h"
 #include "lobby/lb_npc.h"
 
 /* The two `.data` colour tables `em007_model_colors_get` reads as flat byte runs (0x805B75E8 and 0x805B75F8 are

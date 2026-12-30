@@ -245,8 +245,7 @@ extern "C" void item_page_draw_page_arrow(u16* table, u16 id, s32 flag, _mh_ivec
     id -= 30;
     draw_sprite_anim_idx(table[0], id, pos);
     sprite_frame_apply((_SPR_DATA_*)&spr, table[1], id, NULL);
-    cockpit_blink_get();
-    u32 tint = color_lerp(spr.colour_0x1C, 0xFFD246FF) & 0xFFFFFF00;
+    u32 tint = color_lerp(spr.colour_0x1C, 0xFFD246FF, cockpit_blink_get()) & 0xFFFFFF00;
     spr.colour_0x1C = tint | (spr.colour_0x1C & 0xFF);
     draw_sprite(*(_SPR_DATA_*)&spr, pos);
 }

@@ -85,7 +85,20 @@ void sysSE_bank24_req(void);
 void sysSE_bank20_req(s32 id);
 
 /* 0x800DBC84 - stops sound effect `id`. */
-void sysSE_stop(u32 id);
+void sysSE_stop(s32 id);
+/* 0x800DAA4C / 0x800DB6CC / 0x800DB714 - positional sound requests at `pos`. */
+void se_req_pos_id52(nw4r::math::VEC3* pos);
+void se_req_pos_id126(nw4r::math::VEC3* pos);
+void se_req_pos_id126_b(nw4r::math::VEC3* pos);
+/* 0x800DB75C - the player's footstep sound through the player's own sound work. */
+struct _PLW;
+void pl_step_se_req(struct _PLW* plw, nw4r::math::VEC3* pos);
+/* 0x800DCB74 - a framed positional sound; the id pair depends on the loudness flag. */
+void se_npc_step_req(struct _se_w* se, s32 kind, nw4r::math::VEC3* pos);
+/* 0x800DCCF8 - the Chacha mask sound, id 10 or 13 by `flag`. */
+void se_chacha_mask_req(struct _se_w* work, nw4r::math::VEC3* pos, u8 flag);
+/* 0x800DD38C - non-positional SE: bank 46, id 15. */
+s32 fn_800DD38C(void);
 /* 0x800DBACC - points the SE pool's talk voice at `pos` (mode 3/2, kinds 21/16).  GUESS name. */
 void se_talk_point_set(nw4r::math::VEC3* pos);
 

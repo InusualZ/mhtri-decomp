@@ -781,14 +781,9 @@ extern "C" u8 pl_segment_sphere_hit(const EmEffectQuad* quad, const nw4r::math::
 /* get_now_areano / get_now_mapno / eftGetKeyAlpha / vec_to_mh_vec3 come from `unsplit/unknown.h` as
  * their real declarations (rule 9).  get_camera_pos / get_camera_direction return by value (the owner's
  * header), and each result is a temporary the caller assigns from.
- * move/setTevKColor are `MHchar` members whose owner (the canonical `pl.h` struct) does not carry them
- * yet - left as the map spelling and reported. */
+ * move/setTevKColor are `MHchar` members (`pl.h`), called through this unit's `_EmHandle` view of the same
+ * object. */
 #include "camera/camera.h" /* get_camera_pos, get_camera_direction (rule 2: the owner's header) */
-/* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-extern "C" void move__6MHcharFUs(_EmHandle* self, u32 motion);
-extern "C" void setTevKColor__6MHcharFUl14_GXTevKColorIDP8_GXColor(_EmHandle* self, u32 index, u32 id,
-                                                                  _GXColor* color);
-
 
 /* --- the functions, in address order ------------------------------------------------------------ */
 extern "C" void fn_801025FC(EmEffectWork* work, u8 part, nw4r::math::VEC3* pos);
@@ -898,8 +893,8 @@ extern "C" void fn_80101FA4(EmEffectWork* work) {
                 } else {
                     color.a = (u8)((f32)alpha * unit->scale_rate);
                 }
-                setTevKColor__6MHcharFUl14_GXTevKColorIDP8_GXColor(unit->handles[i], 0, 3, &color);
-                move__6MHcharFUs(unit->handles[i], 0);
+                ((MHchar*)unit->handles[i])->setTevKColor(0, GX_KCOLOR3, &color);
+                ((MHchar*)unit->handles[i])->move(0);
                 if (unit->entries[i].follow != 2) {
                     eft_res_models_spawn((_EFT*)work, (void**)&unit->handles[i], 2, 1, NULL);
                 }
@@ -983,8 +978,8 @@ extern "C" void fn_801025FC(EmEffectWork* work, u8 part, nw4r::math::VEC3* pos) 
         unit->color.a = (u8)((u32)unit->color.a >> 1);
     }
     unit->self->pos = *pos;
-    setTevKColor__6MHcharFUl14_GXTevKColorIDP8_GXColor(unit->self, 0, 3, &unit->color);
-    move__6MHcharFUs(unit->self, 0);
+    ((MHchar*)unit->self)->setTevKColor(0, GX_KCOLOR3, &unit->color);
+    ((MHchar*)unit->self)->move(0);
     eft_res_models_spawn((_EFT*)work, (void**)&unit->self, 2, 1, NULL);
 }
 

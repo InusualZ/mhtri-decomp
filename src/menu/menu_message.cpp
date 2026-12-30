@@ -70,7 +70,6 @@
 #include "menu/get_pop_dat_ptr.h"
 #include "menu/put_frame_dialog_title.h"
 #include "sound/set_zmode__FbUcb.h"
-#include "hud/cockpit_blink_get.h"
 #include "hud/cockpit.h"
 #include "hud/draw_window_box.h"
 #include "mh3_pad/Screen_w.h"

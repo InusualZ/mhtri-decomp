@@ -915,7 +915,7 @@ void fn_80138E28(EnemyWork* self) {
 void em_char_pose_sync(EnemyWork* self) {
     EmCharBase* ch = &self->char_0x024;
 
-    setScaleAll__6MHcharFf((MHchar*)ch, get_em_scale__FP11_ENEMY_WORK(self));
+    ((MHchar*)ch)->setScaleAll(get_em_scale__FP11_ENEMY_WORK(self));
     ch->field_0x28 = self->field_0x1BC;
     ch->field_0x2C = self->field_0x1C0;
     ch->field_0x30 = self->field_0x1C4;

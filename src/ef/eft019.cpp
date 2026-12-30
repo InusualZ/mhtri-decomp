@@ -83,8 +83,6 @@ void draw_sprite_start(f32 a, f32 b);
 _EFT* eft_res_slot_get(u32 pool);
 void eft_res_slot_release(_EFT* self);
 void eft042_set_placed(void* self, s32 a, void* b, void* c, u8 d, f32 e);
-u8 pl_frame_eft_color_get(void* self);
-void mhchar_joint_mtx_get(void* chr, u32 joint, nw4r::math::MTX34* out);
 
 #ifdef __cplusplus
 }
@@ -125,6 +123,8 @@ public:
 
 /* The effect manager's control block `eft_control` is the band's one record (`unsplit/ef_control.h`); this unit only hands its +0x04 word to `ef_system_memory_manager`. */
 #include "unsplit/ef_control.h"
+#include "hud/pl_frame_sync.h"
+#include "sound/mhchar_joint_mtx_get.h"
 
 /* `calcVecAngXY(VEC3*, u32*, u32*)` and `rotVecY(VEC3*, u32)` are map-mangled free functions with no
  * registered owner; declaring them at global scope reproduces their map spellings exactly. */
@@ -776,7 +776,7 @@ void eft019_shot_set(void* source, u8 key, u8 subtype, nw4r::math::VEC3* pos, _C
         work->scale_b_0x48 = scale;
         work->scale_a_0x44 = scale;
         if ((s32)key == 102) {
-            t = pl_frame_eft_color_get(source);
+            t = pl_frame_eft_color_get((_PLW*)source);
             switch (t) {
             case 0:
             case 1:

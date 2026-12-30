@@ -113,7 +113,6 @@
 #include "userdata_util.h"
 #include "sound/fn_800D7F54.h"
 #include "ef/system_core.h"
-#include "hud/draw_font_align.h"
 #include "userdata_hunter_rank_info_get.h"
 #include "face_tex/lobby_world_block.h"
 #include "quest/quest_types.h"

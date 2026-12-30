@@ -242,6 +242,8 @@ struct EnemyData* get_enemy_data(_ENEMY_WORK* work);
 /* `get_move_work_adrs__FUc` (its owner's header) / `get_move_work_max__FUc` (`ef/system_core.cpp`). */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "sound/mhchar_mdl_prepare.h"
+#include "sound/mhchar_res_bank_set.h"
 
 /* `load_file_req__FPcUllUllPUl` (`ef/system_core.cpp`): (name, destination, size, callback, flag, context). */
 void load_file_req(char* name, u32 data, s32 size, u32 callback, s32 flag, u32* ctx);
@@ -342,8 +344,6 @@ void* nw_res_entry_get(s32 handle);
 s32 res_mem_index_get(char* name);
 void nw_res_em_mdl_handle_set(void* work);
 void nw_res_em_mot_handle_set(void* work);
-void mhchar_mdl_prepare(void* a);
-void mhchar_res_bank_set(u32 a, u8 b, void* c);
 s32 res_file_get_res_mdl(void* a, u32 b);
 
 

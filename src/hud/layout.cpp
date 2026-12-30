@@ -52,7 +52,6 @@
 #include "menu/menu_item.h"
 #include "font/flfnt.h"
 #include "unsplit/Runtime.PPCEABI.H.h"
-#include "hud/draw_font_align.h"
 #include "font/font_print_plain.h"
 #include "menu/menu_message.h"
 #include "menu/menu_text_center_x_by_gaps.h"
@@ -85,13 +84,6 @@
 /* Retail addresses each `.data` table with its own `lis`/`addi` pair (`window_frame_tex_draw` loads every uv and
  * offset table so), not through one pooled base register. */
 #pragma pool_data off
-
-/* `color_lerp` (0x802E270C) is declared here rather than in `hud/layout.h`: three consumer headers
- * declare the same name with their own signatures, so the owner's header would be a C++ overload
- * clash for every consumer that includes two of them (see the note in the header).  The declaration
- * is this TU's own - it owns the address - and `extern "C"` is what gives the definition the
- * unmangled name the map and objdiff pair by. */
-extern "C" u32 color_lerp(u32 a, u32 b, f32 t);
 
 /* .sbss 0x80794B80 / 0x80794B84: the loaded common and sub layout-record tables (`get_lsp_data` indexes them by
  * sprite id; `get_lsp_data_ptr`/`get_sub_lsp_data_ptr` hand their addresses to the loader). */

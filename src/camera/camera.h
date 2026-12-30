@@ -14,6 +14,7 @@
 
 #include "types.h"
 #include "nw4r/math.h"
+#include "camera/camera_main.h"
 
 #ifdef __cplusplus
 
@@ -39,7 +40,6 @@ extern "C" {
 void camera_kill_cut_start(u8 id, struct _ENEMY_WORK* enemy);
 
 /* 0x802BE3EC - whether the camera work's +0x284 byte holds 1. */
-bool camera_work_ck(void);
 
 /* 0x802BE7E8 - shakes the g3d camera `index` by one quake slot of the camera work. */
 struct CamWork;

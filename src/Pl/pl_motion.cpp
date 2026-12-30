@@ -163,7 +163,6 @@
 #include "light/light.h"
 #include "enemy/em_prog_work_init.h"
 #include "stage/shell.h"
-#include "camera/camera_work_init.h"
 #include "stage/stg_w.h"
 #include "hud/cockpit_quest_init.h"
 #include "menu/menu_item.h"
@@ -194,6 +193,7 @@
 #include "userdata_item.h"
 #include "pad_connect.h"
 #include "sound/snd_stream_bank_reset.h"
+#include "camera/camera_main.h"
 
 /* One stage the quests name: its map and area, and the enemy kinds the quest scene releases when it loads
  * (`{flag, kind}` byte pairs, ended by a 0 flag).  size: 0x8 */
@@ -264,7 +264,6 @@ extern "C" {
 void draw_shape_stage_load(u8 idx);
 
 u32 pl_hit_result_best_get(void* self);
-void camera_pl_quake_req(void* self, u32 sub);
 void em_pop_res_load(u8 idx);
 
 }

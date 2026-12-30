@@ -37,7 +37,6 @@
 #include "menu/menu_cursor_seek.h"
 #include "menu/menu_entry_window_draw.h"
 #include "hud/layout.h"
-#include "hud/draw_font_align.h"
 #include "hud/draw_layout_window.h"
 #include "hud/put_lsp_anchor_offset.h"
 #include "hud/cockpit.h"

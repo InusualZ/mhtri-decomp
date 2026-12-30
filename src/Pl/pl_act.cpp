@@ -297,6 +297,9 @@
 #include "unsplit/Pl.h"
 #include "sound/mhchar_motion_set.h" /* mhchar_motion_set / mhchar_motion_layer_set (rule 2) */
 #include "camera/camera_main.h"   /* get_camera_rot_x / get_camera_rot_y / camera_tilt_state_get (rule 2) */
+#include "hud/cockpit_quest.h"
+#include "sound/mhchar_motion_speed_set.h"
+#include "sound/mhchar.h"
 #include "menu/get_pop_dat_ptr.h" /* option_cfg_eq_ck (rule 2) */
 #include "ef/get_move_work_adrs.h"
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
@@ -1120,7 +1123,7 @@ u32 fn_8026B934(_PLW* self);
 u32 fn_8026BA04(_PLW* self);
 u32 option_cfg_eq_ck(u8 value, u32 low, u32 high);
 void pl_input_refresh(_PLW* self, u32 value);
-void mhchar_ofs_set(void* dst, void* src);
+void mhchar_ofs_set(struct MHchar* self, nw4r::math::VEC3* src); /* sound/mhchar.cpp; `unsplit/sound.h` spells a three-argument view */
 u8 GameMode_ck(void);
 s8 my_player_no(void);
 u32 lobby_input_locked_ck(void);
@@ -2806,7 +2809,7 @@ extern "C" void pl_model_pos_sync(_PLW* self)
     vec.x = self->field_0x068;
     vec.y = self->unk6C;
     vec.z = self->unk70;
-    mhchar_ofs_set(p, &vec);
+    mhchar_ofs_set((MHchar*)p, &vec);
 }
 
 /* 0x8026FD94: true when the actor is in the area the player is currently in. */
@@ -6180,7 +6183,6 @@ extern "C" void pl_sub_gauge_add(_PLW*, s16);
 extern "C" void fn_80276CE8(_PLW*, s16);
 extern "C" void eft_pl_weapon_follow_spawn(_PLW*);
 extern "C" u32 pl_item_page2_ck(_PLW*);
-extern "C" void mhchar_motion_speed_set(u8*, f32);
 extern "C" void pl_cond_flags_clear(_PLW*, s32);
 extern "C" void pl_act_enter(_PLW*, s32, u16, u16);
 
@@ -6227,7 +6229,6 @@ extern "C" {
 void lb_entry_handover_send(s32, u8, u8);
 }
 extern "C" void pl_item_add(_PLW*, u16, s16);
-extern "C" void cockpit_pointer_target_set(u16, s8);
 
 extern "C" s32 pl_part_flag_ck(_PLW*, s32);
 extern "C" u8 pl_stagger_level_get(_PLW*);
@@ -6270,8 +6271,6 @@ extern "C" { extern const f32 lbl_8079A0C4; }
 extern "C" { extern const f32 lbl_8079A0EC; }
 extern "C" { extern const f32 lbl_8079A110; }
 
-extern "C" { extern u32 pl_steps_kind8_guard[]; }
-extern "C" { extern u32 pl_steps_kind8_slot3_guard[]; }
 
 /* 0x80276B58: the attack-scale multiplier the actor's active skills grant for a signed modifier. */
 extern "C" void pl_sub_gauge_skill_add(_PLW* self, s32 arg1)
@@ -6792,11 +6791,11 @@ extern "C" void fn_80277BC4(_PLW* self, u8 arg1)
 extern "C" void fn_80277EC0(_PLW* self)
 {
     if (self->unk3A2 > 0) {
-        mhchar_motion_speed_set(((u8*)self->physics_0x13C) + 4, lbl_8079A084);
+        mhchar_motion_speed_set((MHchar*)(((u8*)self->physics_0x13C) + 4), lbl_8079A084);
     } else if (self->unk3A3 > 0) {
-        mhchar_motion_speed_set(((u8*)self->physics_0x13C) + 4, lbl_8079A0C8 * self->unk354);
+        mhchar_motion_speed_set((MHchar*)(((u8*)self->physics_0x13C) + 4), lbl_8079A0C8 * self->unk354);
     } else {
-        mhchar_motion_speed_set(((u8*)self->physics_0x13C) + 4, self->unk354);
+        mhchar_motion_speed_set((MHchar*)(((u8*)self->physics_0x13C) + 4), self->unk354);
     }
     self->unk358 = *(f32*)(((u8*)self->physics_0x13C) + 0x60);
 }
@@ -8159,7 +8158,6 @@ struct _HIT_DATA {
 namespace s_80276B58 {
 
 
-extern "C" u8 pl_frame_eft_color_get(_PLW*);
 extern "C" s16 fn_80273ED8(_PLW*, s32, s32);
 } /* namespace s_80276B58 */
 
@@ -8169,7 +8167,7 @@ s32 Pl_critical_get(_PLW*);
  * hit rate multipliers and the critical roll - from the attack flags and the actor's skills. */
 void Pl_attack_set_sub(_PLW* self, _HIT_DATA* hit, _HIT_W* data, u16 flags)
 {
-    using s_80276B58::fn_80273ED8; using s_80276B58::pl_stagger_level_get; using s_80276B58::pl_frame_eft_color_get; using s_80276B58::lbl_8079A08C; using s_80276B58::lbl_8079A0A8; using s_80276B58::lbl_8079A0AC; using s_80276B58::lbl_8079A0B0; using s_80276B58::lbl_8079A0B4;
+    using s_80276B58::fn_80273ED8; using s_80276B58::pl_stagger_level_get; using s_80276B58::lbl_8079A08C; using s_80276B58::lbl_8079A0A8; using s_80276B58::lbl_8079A0AC; using s_80276B58::lbl_8079A0B0; using s_80276B58::lbl_8079A0B4;
     s32 f8;
     s32 f10;
     data->attack_flags_0x31 = 0xF;
@@ -8718,7 +8716,6 @@ extern "C" u32 pl_part_flag2_ck(_PLW*, s32);
 extern "C" void pl_aim_motion_set(_PLW*, u16, u16);
 extern "C" u32 pl_target_lock_ck(_PLW*);
 extern "C" u32 pl_act4_phase_ck(_PLW*, s32);
-extern "C" void camera_aim_zoom_get(_PLW*, u8*, u8*, f32*);
 extern "C" { extern u8 lbl_805C6118[]; }
 extern "C" { extern const f32 lbl_8079A080; }
 extern "C" { extern const f32 lbl_8079A0F0; }

@@ -137,7 +137,6 @@
 #include "ef/eft052_page_take.h"
 #include "ef/system_core.h"          /* rand_lcg_step */
 #include "hud/cockpit.h"             /* ainpc_page_hold_set */
-#include "hud/ainpc_page_hold_clear.h"
 #include "menu/menu_item.h"          /* GetItemData, ItemDataRecord */
 #include "menu/menu_message.h"       /* menu_cursor_*, menu_page_count, toggle_word_step */
 #include "menu/lb_combo_yield_tbl.h"

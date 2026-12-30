@@ -116,7 +116,6 @@ extern LbQuestBoardLobby lobby_w;   /* .bss 0x806AAB44 */
 
 /* Other units' callees. */
 void userdata_hunter_rank_info_get(void* work, u32* out_a, u32* out_b);
-void sysSE_stop(u32 id);
 void quest_board_flags_send(u8 a, u8 b);
 }
 
@@ -128,5 +127,6 @@ void sysSE_req(long id);                                  /* sysSE_req__Fl */
 
 /* 0x80395C84 - resets the quest board: the prototype is the leaf header's (`lb_quest_board_reset` has C linkage). */
 #include "lobby/lb_quest_board_reset.h"
+#include "sound/fn_800D7F54.h"
 
 #endif /* MHTRI_LOBBY_LB_QUEST_BOARD_H */

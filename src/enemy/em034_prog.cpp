@@ -121,7 +121,6 @@ u32 em_ground_rec_find(u32 id, void* out);
 
 /* the base vector/effect helpers (owned elsewhere; declared, never defined - playbook 29). */
 f32 calcVecDistXZ(void* a, void* b);
-void mhchar_mat_tev_set(void* self, s32 a, s32 b, u8 c, s32 d, s32 e, u8 f);
 s32 pl_capsule_point_ck(void* a, void* b);
 s32 em_roster_record_slot_id_get(s32 handle);
 void em_roster_record_release(s32 handle);
@@ -139,6 +138,7 @@ u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "sound/mhchar.h"
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);
 void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* out);
 void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);
@@ -1521,8 +1521,8 @@ extern "C" void fn_801B6B94(_ENEMY_WORK* self) {
 
     a = (s32)(lbl_80798CD0 * self->field_0x1D4);
     c = (s32)(lbl_80798CD4 * self->field_0x1D4);
-    mhchar_mat_tev_set(self->char_0x024, 0, 6, (u8)a, 0, 3, (u8)c);
-    mhchar_mat_tev_set(self->char_0x024, 1, 6, (u8)a, 0, 3, (u8)c);
+    mhchar_mat_tev_set((MHchar*)self->char_0x024, 0, GX_GEQUAL, (u8)a, GX_AOP_AND, GX_LEQUAL, (u8)c);
+    mhchar_mat_tev_set((MHchar*)self->char_0x024, 1, GX_GEQUAL, (u8)a, GX_AOP_AND, GX_LEQUAL, (u8)c);
 }
 
 /* 0x801B6C38 (0x4C).  Whether the latch kind is clear and the +0x888 handle can be re-armed (the

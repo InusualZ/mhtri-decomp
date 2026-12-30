@@ -24,6 +24,8 @@ void fn_800F0F9C(u8 id);
 void snd_em_se_slot_release(u8 id);
 /* 0x800F13D8 - loads the quest NPC's voice banks (`c_npc_nekotaku` when the call is demoted, `c_npc_sansai` otherwise). */
 void snd_npc_voice_bank_load(u8 arg0, u8 arg1);
+/* 0x800F16D4 - requests sound-effect slot `id` (the demo slot is skipped). */
+void se_slot_req(s32 id);
 #ifdef __cplusplus
 }
 #endif

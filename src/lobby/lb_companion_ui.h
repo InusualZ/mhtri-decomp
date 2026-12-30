@@ -514,7 +514,6 @@ s32 fn_80343B44(void* entry);
 /* The runtime byte-compare (its symbol is defined by `Runtime.PPCEABI.H/memcmp.c`, which no band
  * header declares yet; the sibling units declare it the same way). */
 int memcmp(const void* a, const void* b, u32 n);
-void camera_slot_bit_set(u8 index, u8 value);
 u8 fn_802D7C6C(u16 id);
 
 
@@ -528,6 +527,10 @@ u8 fn_802D7C6C(u16 id);
 #ifdef __cplusplus
 /* The C++-linkage move-work accessor whose map name is `get_move_work_adrs__FUc` (rule 9), from its owner's header. */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
+#include "camera/camera_main.h"
+#include "hud/cockpit.h"
+#include "hud/cockpit_quest.h"
+#include "sound/fn_800F2A94.h"
 #endif
 
 #ifdef __cplusplus

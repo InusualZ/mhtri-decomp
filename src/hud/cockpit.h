@@ -81,6 +81,31 @@ s16 item_get_with_msg(struct _PLW* plw, u16 item, u16 ticket, u8 flags, s16 coun
 void cockpit_notice_quest_show(void);
 /* 0x802D9F58 - the text colour of a player. */
 u32 player_color_get(u8 player);
+
+/* 0x802D9EA8 - the cockpit's blink phase. */
+f32 cockpit_blink_get(void);
+
+/* The notice pool (0x802DA1A8..0x802DA4F8). */
+struct HudNotice;
+struct _mh_ivec2_;
+void hud_notice_set_flag_ptr(struct HudNotice* notice, u8* flag);     /* 0x802DA1A8 */
+void ai_slots_clear(void);                                            /* 0x802DA1B0 */
+u32 hud_notice_exists_ck(u8 kind, u8 id);                             /* 0x802DA20C */
+void ainpc_entry_kill_kind(s32 kind);                                 /* 0x802DA2D4 */
+void ainpc_entry_update_all(void);                                    /* 0x802DA344 */
+void ainpc_entry_draw_all(void);                                      /* 0x802DA3CC, registered by address */
+struct HudNotice* hud_notice_spawn(s32 kind, s32 id, s16 x, s16 y, s32 visible, s32 animating, s32 frame); /* 0x802DA454 */
+
+/* 0x802DB140 - the page counter over the id table `ids`. */
+void put_page_count(u16* ids, u32 page, u32 count, u16 flags, const struct _mh_ivec2_* pos);
+void ainpc_page_state_init(void);                                     /* 0x802DB26C */
+void ainpc_page_hold_clear(void);                                     /* 0x802DE238 */
+/* 0x802DE578 - takes the player's item ticket, or -1 while another holds it. */
+s16 cockpit_ticket_acquire(struct _PLW* plw, u16* ticket);
+void put_button_guide(s32 kind, const struct _mh_ivec2_* pos);        /* 0x802DF7CC */
+s8* str_tbl_34_get(u8 id);                                            /* 0x802DFB18 */
+/* 0x802E00A4 - draws the player's lock-on element and returns its y offset. */
+s16 draw_lsp_element(struct _PLW* plw, u8 icon, u8 arrow, u16 rank);
 #ifdef __cplusplus
 }
 #endif

@@ -101,10 +101,6 @@ extern "C" u8 GameMode_ck(void);
 
 /* fn_8011722C comes from its owner's header (rule 2). */
 
-/* The `MHchar` members keep the map spelling: their owner (`pl.h`'s struct) carries no methods (rule 9); the other
- * library entry points come from their owners' headers. */
-extern "C" void get_joint_wpos__6MHcharFUlPQ34nw4r4math4VEC3(void* chr, u32 joint,
-                                                             nw4r::math::VEC3* out);
 
 /* The unit's `.data`: the effect id and effect count per type, the two RGB key runs (frame, r, g, b) the
  * per-frame tint walks, and the per-type tables of those runs (one per effect). */
@@ -471,7 +467,7 @@ extern "C" void fn_80115100(_EFT* self)
         }
         plw = (_PLW*)self->source_0x30;
         v = eft020_origin;
-        get_joint_wpos__6MHcharFUlPQ34nw4r4math4VEC3(&plw->physics_0x13C->chr_0x04, 3, &self->pos_0x18);
+        plw->physics_0x13C->chr_0x04.get_joint_wpos(3, &self->pos_0x18);
         self->pos_0x18 += v;
         if (Pl_master_ck(plw) == 1) {
             flags = eft_stage_spawn_flag(plw) | 1;
@@ -492,8 +488,7 @@ extern "C" void fn_80115100(_EFT* self)
             self->state_0x05++;
             return;
         }
-        get_joint_wpos__6MHcharFUlPQ34nw4r4math4VEC3(
-            &((_EFT_CHARA_SRC*)self->source_0x30)->chr_0x08, work->joint, &self->pos_0x18);
+        ((_EFT_CHARA_SRC*)self->source_0x30)->chr_0x08.get_joint_wpos(work->joint, &self->pos_0x18);
         break;
     default:
         break;

@@ -23,6 +23,11 @@ void mhchar_motion_start_no(MHchar* chr, s32 layer, u16 motion, s32 blend, f32 s
 /* 0x800E26B4 */
 void mhchar_mat_blend_set(MHchar* self, u32 index, f32 value);
 
+/* 0x800E2198 - whether layer `layer`'s next step passes its end frame. */
+u32 mhchar_motion_end_ck(MHchar* chr, s32 layer);
+/* 0x800E2F40 - sets material `index`'s alpha compare. */
+void mhchar_mat_tev_set(MHchar* chr, u32 index, _GXCompare comp0, u8 ref0, _GXAlphaOp op, _GXCompare comp1, u8 ref1);
+
 #ifdef __cplusplus
 }
 #endif

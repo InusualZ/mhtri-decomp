@@ -84,7 +84,6 @@
 #include "mh3_pad/Psw.h"
 #include "mh3_pad/system_w.h"
 #include "hud/cockpit_msg_slot_clear.h"
-#include "hud/ainpc_page_state_init.h"
 #include "menu/menu_effect_slot_open.h"
 #include "menu/menu_slot_worker_busy_ck.h"
 #include "player_pad_channel_get.h"
@@ -156,7 +155,6 @@
 #include "Network/net_session_close.h"
 #include "hud/cockpit_msg_slot_draw.h"
 #include "system_menu_callback_call.h"
-#include "hud/cockpit_blink_get.h"
 #include "font/font_print_plain.h"
 #include "hud/cockpit_msg_slot_update.h"
 #include "hud/cockpit_msg_slot_busy_ck.h"
@@ -170,7 +168,6 @@
 #include "lobby/lb_quest_work_active_ck.h"
 #include "hud/draw_lsp_sprite_variant.h"
 #include "sound/set_zmode__FbUcb.h"
-#include "hud/put_button_guide.h"
 #include "hud/draw_window_box.h"
 #include "menu/menu_frame_page_draw.h"
 #include "menu/menu_frame_entries_build_row.h"
@@ -190,7 +187,7 @@
 #include "hud/cockpit_work.h"
 #include "hud/quest_mark_toggle.h"
 #include "hud/quest_mark_flag_get.h"
-#include "hud/quest_slot_arm_all_a.h"
+#include "hud/cockpit_quest.h"
 #include "lobby/lb_entry_selected_send.h"
 #include "MSL_C/string.h" /* strcpy (rule 2) */
 #include "ai/ai_npc.h" /* ai_npc_item_stock_get (rule 2) */
@@ -267,8 +264,6 @@ u32 menu_item_slot_accepts(MenuSlot* self, u16 item_id, s16 index);
 IdValue* menu_slot_get(MenuSlot* self, s16 index);
 void menu_select_window_draw(u8 value, u16 kind, s8* text, const _mh_ivec2_* pos, s32 flag);
 void menu_choice_window_draw(void* panel, s32 index, const _mh_ivec2_* pos);
-void draw_font_align(_SPR_DATA_* spr, s8* text, u32 length, const _mh_ivec2_* pos);
-void put_page_count(u16* rows, s16 a, s16 b, u16 c, const _mh_ivec2_* pos);
 s32 menu_item_worker_ck(_PLW* plw);
 u32 menu_item_move_target_set(MenuSlot* self, s16 index);
 s32 menu_item_use_step(MenuSlot* self);

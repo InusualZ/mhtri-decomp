@@ -56,6 +56,7 @@ struct _CP_VECTOR;
  * their real declarations (rule 9).  move/setTevKColor are `MHchar` members whose owner (the canonical `pl.h` struct) does not carry them
  * yet - left as the map spelling and reported. */
 #include "camera/camera.h" /* get_camera_pos (rule 2: the owner's header) */
+#include "hud/pl_frame_sync.h"
 
 namespace nw4r {
 
@@ -138,8 +139,6 @@ struct _EFT007 { /* size: 0x48 */
 extern "C" s32 eft_res_spawn_gate_ck(void* self, u32 arg);
 extern "C" void effect_retire(nw4r::ef::Effect* effect, u32 arg);
 extern "C" void mtx34_set_trans(nw4r::math::MTX34* mtx, nw4r::math::VEC3* vec);
-extern "C" u8 pl_gauge_level_get(MHchar* model);
-extern "C" u8 pl_frame_eft_color_get(_PLW* self);
 
 void push_eft_effect_heap_num(nw4r::ef::Effect** effects, long count);
 void setVector3(nw4r::math::VEC3* out, f32 x, f32 y, f32 z);
@@ -472,7 +471,7 @@ extern "C" void fn_80102D48(_EFT007* self)
             return;
         }
         work->count++;
-        if (pl_gauge_level_get((MHchar*)model) >= 2) {
+        if (pl_gauge_level_get((_PLW*)model) >= 2) {
             self->timer_0x0C = 3;
             work->paramscale *= 0.7f;
         } else {
@@ -486,7 +485,7 @@ extern "C" void fn_80102D48(_EFT007* self)
         pl_se_req_flag((MHchar*)model, &self->pos_0x18, 0);
         break;
     case 10:
-        if (pl_gauge_level_get((MHchar*)model) >= 2) {
+        if (pl_gauge_level_get((_PLW*)model) >= 2) {
             self->timer_0x0C = 3;
             work->paramscale *= 0.7f;
         } else {

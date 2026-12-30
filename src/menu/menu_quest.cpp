@@ -72,6 +72,7 @@
 #include "quest/quest_entry.h" /* quest_record_find / quest_result_field_text_get */
 #include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
 #include "ef/fn_800CDB2C.h" /* game_ready_ck (rule 2) */
+#include "sound/fn_800D7F54.h"
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 #define rand_lcg_step_c1 ((s32 (*)(u16))rand_lcg_step)
 
@@ -84,7 +85,6 @@
 /* Callees other units own; their owners' headers do not declare them yet. */
 extern "C" {
 
-void  sysSE_stop(s32 value);
 
 /* This unit's own forward declarations (defined below). */
 void  quest_list_draw(MenuQuestWork* self, u8 mode);
@@ -107,7 +107,6 @@ s32 quest_fee_get(QuestRecord* rec);
 
 /* The mangled screen callees (real C++ signatures - rule 9). */
 s32 ck_WideMode(void);
-s32 sysSE_req(s32 value);
 
 
 /* The quest lists per board group (.bss 0x806BE120): eight rows of sixteen quest ids and a terminator; row 7 is the

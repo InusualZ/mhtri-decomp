@@ -379,12 +379,12 @@ void MHchar::setScaleAll(f32 scale)
 }
 
 /* Place `dst` at the joint whose index the +0x114 list resolves, scaled by 48 bytes per entry. */
-extern "C" void mhchar_joint_mtx_get(MHchar* self, void* arg, void* dst)
+extern "C" void mhchar_joint_mtx_get(MHchar* self, u32 joint, nw4r::math::MTX34* dst)
 {
     if (self->field_0x118 == 0) {
         return;
     }
-    void* entry = reinterpret_cast<const nw4r::g3d::ResMdl*>(&self->field_0x114)->GetResNode((u32)arg).mpData;
+    void* entry = reinterpret_cast<const nw4r::g3d::ResMdl*>(&self->field_0x114)->GetResNode(joint).mpData;
     int offset = res_node_mtx_id_get(&entry) * 48;
     nw4r::g3d::ScnMdlSimple* handle = (nw4r::g3d::ScnMdlSimple*)self->field_0x118;
     mtx34_copy((Mtx34*)dst, (Mtx34*)((u8*)mhchar_wld_mtx_array_get(handle) + offset));

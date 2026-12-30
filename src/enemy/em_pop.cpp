@@ -80,7 +80,6 @@
 #include "quest/quest_file_table.h"        /* stage_dcm_file_table (rule 2) */
 #include "ef/system_core.h"                /* work_mem_alloc, load_file_req (rule 2) */
 #include "NAND/nand.h"                     /* OSGetTime (rule 2) */
-#include "camera/stage_dcm_path_get.h"     /* stage_dcm_path_get (rule 2) */
 #include "ai/result_hunt_rank_get.h"       /* the result rank helpers (rule 2) */
 #include "stage_map_set.h"                 /* stage_map_set (rule 2) */
 #include "lobby/lb_quest_work_init.h"      /* lb_quest_work_init (rule 2) */
@@ -104,7 +103,6 @@
 #include "screen_filter.h"                   /* GlareFilter_on, filter_panel_on (rule 2) */
 #include "Pl/pl_act_step.h"                /* pl_area_entry_set (rule 2) */
 #include "Pl/quest_spawn_rec_find.h"       /* quest_spawn_rec_find (rule 2) */
-#include "camera/camera_work_init.h"       /* camera_work_init, camera_area_reset (rule 2) */
 #include "ai/ainpc_init.h"                 /* ainpc_init, ainpc_res_load (rule 2) */
 #include "hud/cockpit_quest_init.h"        /* cockpit_quest_init, cockpit_hunt_log_push (rule 2) */
 #include "get_FqResult_work.h"             /* get_FqResult_work and the save counters (rule 2) */

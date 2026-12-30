@@ -167,6 +167,7 @@
 #include "OS/PPCArch.h" /* PPCSync (rule 2) */
 #include "DVD/dvd.h" /* DVDGetDriveStatus (rule 2) */
 #include "OS/OSTime.h" /* OSGetTime (rule 2) */
+#include "sound/snd_exp_heap.h" /* snd_exp_heap (rule 2) */
 
 #pragma pool_data off /* each string is reached by name, never through a shared .data anchor (playbook 194) */
 
@@ -248,7 +249,6 @@ extern f32 now_brightness;
 
 /* The other units' heaps `fn_8003F620` creates. */
 extern void* wpad_mem2_heap;
-extern void* snd_exp_heap;
 extern GXRenderModeObj GXNtsc480IntDf;
 extern GXRenderModeObj GXNtsc480ProgSoft;
 extern GXRenderModeObj GXPal528IntDf;
@@ -553,7 +553,7 @@ extern "C" void fn_8003F620(void)
     mem2_arena_bounds[1] = (u32)mem2Lo;
     mem2_arena_bounds[2] = (u32)mem2Hi;
     wpad_mem2_heap = fn_8003F728((void*)0x90308000, 0x40000);
-    snd_exp_heap = MEMCreateExpHeapEx((void*)0x92B78000, 0x80000, 4);
+    snd_exp_heap = (u32)MEMCreateExpHeapEx((void*)0x92B78000, 0x80000, 4);
 }
 
 /* Creates an expansion heap over a raw memory range with the default (blocking) allocation mode. */

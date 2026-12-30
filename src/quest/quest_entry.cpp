@@ -170,7 +170,6 @@
 #include "menu/demo_play_ck.h"             /* demo_play_ck (rule 2) */
 #include "pad_hold_ck.h"                   /* pad_hold_ck (rule 2) */
 #include "ef/loading_caption_set.h"   /* loading_caption_set (rule 2) */
-#include "camera/stage_dcm_path_get.h"     /* stage_dcm_path_get (rule 2) */
 #include "ai/result_hunt_rank_get.h"       /* the result rank helpers (rule 2) */
 #include "stage_map_set.h"                 /* stage_map_set (rule 2) */
 #include "lobby/lb_quest_work_init.h"      /* lb_quest_work_init (rule 2) */

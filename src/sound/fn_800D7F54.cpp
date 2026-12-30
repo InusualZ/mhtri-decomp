@@ -6,7 +6,10 @@
  * `#pragma optimization_level reset`: the old units that held them were measured with the project's default level and `peephole off`
  * only (the `optimization_level 4` pragma below is the old `fn_800D7F54.cpp`'s, which the cflags of the three absorbed rows share).
  *
- * NAMES. GUESS (from each body and its callers): se_entry_request
+ * NAMES. GUESS (from each body and its callers): se_entry_request; se_req_pos_id52, se_req_pos_id126 and
+ *   se_req_pos_id126_b (the twin body), named for the id they request at loudness 0 like their siblings;
+ *   pl_step_se_req (the player footstep sound), se_npc_step_req (the NPC step sound by move kind) and
+ *   se_chacha_mask_req (the Chacha mask sound).
  * FLAGS. `se_slot_kind_dispatch` takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * SHAPES. The 8-byte SndVoiceMix at sp+0x10 moves the two IDs to sp+0x18 in the retail 0xF0 frame.
  *   Keeping the volume product separate puts scale in the second fmuls operand.
@@ -129,6 +132,8 @@
 #include "userdata_util.h" /* vec3_distance (rule 2) */
 #include "lobby/lb_server_sel_trans.h" /* event_demo_ck (rule 2) */
 #include "screen_filter.h" /* get_fade_stat (rule 2) */
+#include "camera/camera_main.h"
+#include "hud/cockpit_quest.h"
 /* One of the 32 sound-slot records the SE work object carries at +0x3C. `fn_800D8E58` walks them
  * looking for a clear `in_use` byte and `se_slot_req_pos` fills one in; the offsets below are read off that
  * pair and off `se_req_pos_ps`. Fields whose meaning is not established yet keep their offset as a name.
@@ -199,7 +204,6 @@ extern "C" SeSlot* fn_800DBFAC(s32 kind, s32 id, nw4r::math::VEC3* pos);
 extern "C" SeSlot* fn_800D8E58(_se_w* work, s32 id);
 extern "C" u32 fn_800D8D8C(nw4r::math::VEC3* pos);
 extern "C" s32 se_bank_req(s32 bank, s32 id);
-extern "C" s32 se_slot_req(s32 value);
 
 /* The non-positional entry point; `sysSE_req__Fl` is the map's mangled spelling of it. */
 void sysSE_req(s32 id);
@@ -252,7 +256,7 @@ void utiagebom_SE_req(nw4r::math::VEC3* pos) {
     se_slot_req_pos(0, id, pos);
 }
 
-extern "C" void fn_800DAA4C(nw4r::math::VEC3* pos) {
+extern "C" void se_req_pos_id52(nw4r::math::VEC3* pos) {
     u32 id = (fn_800D8D8C(pos) == 0) ? 52 : 152;
     se_slot_req_pos(0, id, pos);
 }
@@ -290,12 +294,12 @@ extern "C" void fn_800DB684(nw4r::math::VEC3* pos) {
     se_slot_req_pos(0, id, pos);
 }
 
-extern "C" void fn_800DB6CC(nw4r::math::VEC3* pos) {
+extern "C" void se_req_pos_id126(nw4r::math::VEC3* pos) {
     u32 id = (fn_800D8D8C(pos) == 1) ? 226 : 126;
     se_slot_req_pos(0, id, pos);
 }
 
-extern "C" void fn_800DB714(nw4r::math::VEC3* pos) {
+extern "C" void se_req_pos_id126_b(nw4r::math::VEC3* pos) {
     u32 id = (fn_800D8D8C(pos) == 1) ? 226 : 126;
     se_slot_req_pos(0, id, pos);
 }
@@ -1456,7 +1460,7 @@ extern "C" void fn_800DB608(u8 row, nw4r::math::VEC3* pos, u8 col) {
 /* --- 0x800DB75C -------------------------------------------------------------------------------- */
 
 /* Requests the player's footstep sound through the player's own sound work. */
-extern "C" void fn_800DB75C(_PLW* plw, nw4r::math::VEC3* pos) {
+extern "C" void pl_step_se_req(_PLW* plw, nw4r::math::VEC3* pos) {
     if (plw == NULL) {
         return;
     }
@@ -1648,7 +1652,7 @@ extern "C" void fn_800DCB18(_se_w* se, nw4r::math::VEC3* pos) {
 /* --- 0x800DCB74 -------------------------------------------------------------------------------- */
 
 /* Requests a framed positional sound; the id pair depends on the loudness flag. */
-extern "C" void fn_800DCB74(_se_w* se, s32 kind, nw4r::math::VEC3* pos) {
+extern "C" void se_npc_step_req(_se_w* se, s32 kind, nw4r::math::VEC3* pos) {
     s32 loud = (fn_800D8D8C(pos) == 1);
     s32 id;
 
@@ -1858,7 +1862,7 @@ extern "C" void fn_800DCC24(_se_w* work, s32 kind, u8 c) {
 }
 
 /* Requests the Chacha mask sound, id 10 or 13 by `flag`. */
-extern "C" void fn_800DCCF8(_se_w* work, nw4r::math::VEC3* pos, u8 flag) {
+extern "C" void se_chacha_mask_req(_se_w* work, nw4r::math::VEC3* pos, u8 flag) {
     s32 bank = get_chacha_kamen_bank();
     s32 id = (flag == 0) ? 10 : 13;
     se_req_pos_ps(work, id, (bank << 24) | 2, pos);
@@ -2022,7 +2026,6 @@ extern "C" {
 s32 my_player_no(void);
 }
 extern "C" void my_player_no_set(s32 value);
-extern "C" u8 cockpit_lockon_level_get(SeMoveWork* work);
 /* The target object references this callee by its C++ mangling
  * (em_act_ck__FP11_ENEMY_WORKUcUc), so it is C++ - the extern "C" here was the
  * defect (relocaudit). */
@@ -2068,7 +2071,7 @@ extern "C" void se_frame_step(void) {
     if (work != NULL) {
         work += (s8)my_player_no();
         if (GameMode_ck() == 1) {
-            self->field_0x2927D = cockpit_lockon_level_get(work);
+            self->field_0x2927D = cockpit_lockon_level_get((_PLW*)work);
         }
     }
 
@@ -2607,7 +2610,6 @@ u32 em_area_ck(_ENEMY_WORK* enemy);
 extern "C" u32 stage_water_area_ck(void);
 extern "C" u8 GameMode_ck(void);
 extern "C" u32 fn_800F26B8(s32 handle, u32 id, s32 which);
-extern "C" u32 camera_underwater_ck(void);
 extern "C" void fn_800F2714(s32 handle, u32 id, s32 which, u32 value);
 extern "C" u8 fn_800F2680(s32 id, s32 kind);
 u8 PlayMode_ck(void);

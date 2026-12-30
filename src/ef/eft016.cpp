@@ -60,6 +60,9 @@
 #include "ef/eft_res.h" /* eft_res_slot_get, eft_res_slot_release, eft_res_model_get, eft_res_models_release,
                          * eft_res_models_spawn, res_eft_model_create (rule 2) */
 #include "Pl/fn_802693C4.h" /* pl_joint_mtx_get (rule 2) */
+#include "sound/fn_800D7F54.h"
+#include "sound/mhchar_draw_mode_set.h"
+#include "sound/mhchar_wld_mtx_array_get.h"
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 
 /* ---------------------------------------------------------------------------------------------------
@@ -157,9 +160,6 @@ void mtx34_concat(nw4r::math::MTX34* a, nw4r::math::MTX34* b, nw4r::math::MTX34*
 void g3d_root_model_bind(s32 root, u32 id);
 void mtx34_inverse(nw4r::math::MTX34* out, nw4r::math::MTX34* src);
 s32 res_node_mtx_id_get(void* handle);
-void fn_800DAA4C(nw4r::math::VEC3* pos);
-s32 mhchar_wld_mtx_array_get(MHchar* model);
-void mhchar_draw_mode_set(MHchar* model, s32 value);
 u32 ai_npc_motion_step_ck(_ENEMY_WORK* enemy, u8 a, u16 b);
 void ai_npc_joint_mtx_get(_ENEMY_WORK* enemy, u32 id, nw4r::math::MTX34* mtx);
 }
@@ -510,7 +510,7 @@ extern "C" void eft016_light_update(_EFT* self)
             work->timer_0x4c = 0x2D;
             if (self->area_0x44 == (u8)get_now_areano()) {
                 setVector3(&vec, mtxA.m[0][3], mtxA.m[1][3], mtxA.m[2][3]);
-                fn_800DAA4C(&vec);
+                se_req_pos_id52(&vec);
             }
         }
     }
@@ -574,7 +574,7 @@ extern "C" void fn_8010CE80(struct PrimRec* arg)
     f31 = get_em_scale(enemy);
     for (i = 0; i < work->count2_0x30; i++) {
         f32 s;
-        s32 base;
+        nw4r::math::MTX34* base;
         s32 handle;
         s32 idx;
         fn_8010CFCC(self, &mtxB, &mtxA, i);
@@ -582,10 +582,10 @@ extern "C" void fn_8010CE80(struct PrimRec* arg)
         s = fn_8010D1A8(self, f31, i);
         VEC3 scale(s, s, s);
         scaleMat34W(&mtxB, &scale);
-        base = mhchar_wld_mtx_array_get((MHchar*)((_EFT_MODEL_VIEW*)work->models_0x1c[0])->field_0x118);
+        base = mhchar_wld_mtx_array_get((nw4r::g3d::ScnMdlSimple*)((_EFT_MODEL_VIEW*)work->models_0x1c[0])->field_0x118);
         handle = (s32)reinterpret_cast<const nw4r::g3d::ResMdl*>(&((_EFT_MODEL_VIEW*)work->models_0x1c[0])->field_0x114)->GetResNode(i + 1).mpData;
         idx = res_node_mtx_id_get(&handle);
-        mtx34_copy_ps(&((nw4r::math::MTX34*)base)[idx], &mtxB);
+        mtx34_copy_ps(&base[idx], &mtxB);
     }
 }
 

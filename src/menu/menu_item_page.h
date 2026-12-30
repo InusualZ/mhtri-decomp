@@ -15,6 +15,7 @@
 #include "ef/system_core.h" /* monster_size_value_get (rule 2) */
 #include "ef/fn_800CDB2C.h" /* GameMode_ck (rule 2) */
 #include "Pl/pl_act.h" /* pl_item_page2_ck, Pl_item_timer_get (rule 2) */
+#include "hud/cockpit.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -93,11 +94,13 @@ u32 item_page_option_available(s8 index);                                       
 extern "C" {
 #endif
 
-void sprite_frame_apply(_SPR_DATA_* rec, u16 id, u16 part, _mh_ivec2_* out); /* 0x802E0AD4, hud/layout.cpp */
-u32 draw_monstericon_anim_idx(u16 id, u16 part, u8 tex_idx, const _mh_ivec2_* pos);
-void draw_font_anim_idx(u32 id, u32 part, s8* text, u8 flag, const _mh_ivec2_* pos);
-u32 color_lerp(u32 value, u32 mask);
 void menu_select_window_draw(u8 sel, u8 count, s8** texts, const _mh_ivec2_* pos, s16* flags); /* menu/menu_message.cpp */
+/* hud/layout.cpp; declared here because this header keeps its own `_mh_ivec2_` view. */
+u32 sprite_frame_apply(_SPR_DATA_* rec, u16 id, u16 part, _mh_ivec2_* out);
+u32 draw_monstericon_anim_idx(u16 id, u16 part, u8 tex_idx, const _mh_ivec2_* pos);
+void draw_font_anim_idx(u16 id, u16 part, s8* str, u32 flags, const _mh_ivec2_* pos);
+/* free: retail C linkage evidenced - the map row is the unmangled `color_lerp` */
+u32 color_lerp(u32 a, u32 b, f32 t);
 u16 userdata_box_capacity(void* userdata);
 s32 userdata_pouch_size(s32 kind);
 void* userdata_pouch_get(void* userdata, s32 kind);
@@ -106,11 +109,6 @@ u32 userdata_item_count_total(u16 id, void* userdata);
 u8 monster_size_crown_get(u8 a, u16 b);
 MenuRowData* userdata_item_rows_get(void);
 char* flfntStrChr(char* text, s32 c);   /* owner: `g3d/g3d_anmchr.cpp` */
-void cockpit_blink_get(void);
-u32 hud_notice_exists_ck(s32 a, u8 b);
-void ainpc_entry_kill_kind(s32 flag);
-s32 hud_notice_spawn(s32 a, u8 b, s16 c, s16 d, s32 e, s32 f, s32 g);
-s8* str_tbl_34_get(u8 idx);
 
 /* The lobby item database `item_page_item_price` reads the price block out of: a 4-byte pointer at
  * `.sbss:0x80794880`, loaded through sda21.  Only the two offsets this unit names are fields.
@@ -151,7 +149,6 @@ void draw_sprite_anim_ary(const u16* ids, u16 anim, const _mh_ivec2_* pos);
 void draw_sprite_ary(const u16* ids, const _mh_ivec2_* pos);
 void draw_itemicon_item_id(const _SPR_DATA_& spr, u16 id, const _mh_ivec2_* pos);
 void font_set_size(s16 w, s16 h);
-s32 chk_pointer(void);
 u8 get_option_cfg(u8 index);
 
 /* `lobby/lb_pane_ui.cpp`'s page arrow and the menu band's own text helpers. */

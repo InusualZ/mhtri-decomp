@@ -87,11 +87,14 @@ struct MHchar {
     /* +0x11C */ u8 unused_0x11C[0x13C - 0x11C];
     /* +0x13C */ u8* field_0x13C;
 
-    /* The engine character members the job machines call (`get_joint_num__6MHcharFv`, `setVisibility__6MHcharFUlb`,
-     * `move__6MHcharFUs`); a member adds no storage. */
+    /* The engine character members the job machines call (`sound/mhchar.cpp` defines them; `pl.h` declares the
+     * same set on the canonical struct); a member adds no storage. */
     u32 get_joint_num(void);
     void setVisibility(u32 joint, bool visible);
     void move(u16 flags);
+    void move2(nw4r::math::MTX34* mtx, u16 flags);
+    void get_joint_wpos(u32 joint, nw4r::math::VEC3* out);
+    void setMatColor(u32 index, _GXChannelID channel, _GXColor color, bool keep);
 };
 
 /* size: 0x140 (lower bound) */

@@ -76,9 +76,9 @@ u32 mhchar_frame_check(struct MHchar* chr, u16 layer, s32 flag, f32 low, f32 hig
 u32 mhchar_motion_end_ck(struct MHchar* chr, s32 flag);
 
 /* ---- the sound bridge ---- */
-void fn_800DCB74(u32 handle, s32 index, nw4r::math::VEC3* pos);
+void se_npc_step_req(u32 handle, s32 index, nw4r::math::VEC3* pos);
 void fn_800DCC24(u32 handle, s32 a, s32 b);
-void fn_800DCCF8(u32 handle, nw4r::math::VEC3* pos, s32 a);
+void se_chacha_mask_req(u32 handle, nw4r::math::VEC3* pos, s32 a);
 
 #ifdef __cplusplus
 }

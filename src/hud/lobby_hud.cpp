@@ -30,6 +30,7 @@
 #include "Network/net_session_close.h" /* requestSessionJoin / getSessionJoinResult / the profile checks */
 #include "camera/camera.h" /* camera_talk_lock_set */
 #include "hud/layout.h" /* the draw_* sprite and font calls */
+#include "hud/lobby_hud.h"
 #include "hud/cockpit.h" /* chk_pointer / PutPageArrow / ainpc_page_hold_set / setCockpitTransferMode */
 #include "menu/get_pop_dat_ptr.h" /* get_option_cfg */
 #include "hud/cockpit_notice_update.h" /* cockpit_notice_init / cockpit_notice_update */

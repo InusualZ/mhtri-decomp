@@ -260,7 +260,6 @@
 #include "enemy/em_pop.h"
 #include "quest/quest_element_item_use.h"
 #include "quest/quest_element_supply_state_get.h"
-#include "hud/pl_gauge_level_get.h"
 #include "ef/sys_quest_move.h"
 #include "Pl/pl_model_blend_positive_ck.h"
 #include "Pl/pl_armed_act_no_get.h"

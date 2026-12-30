@@ -53,6 +53,7 @@
 #include "unsplit/sound.h"
 #include "menu/get_pop_dat_ptr.h" /* get_option_21 (rule 2) */
 #include "userdata_util.h" /* cpSetRotMatrix (rule 2) */
+#include "hud/pl_frame_sync.h"
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 /* fn_800F9DF4_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */
@@ -146,9 +147,6 @@ void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);
 
 extern "C" {
 
-void fn_800DB6CC(nw4r::math::VEC3* pos);
-void fn_800DB714(nw4r::math::VEC3* pos);
-void fn_800DB75C(void* enemy, nw4r::math::VEC3* pos);
 
 /* untyped: an opaque handle passed through (the pooled slot is only stored) */
 void* eft_res_slot_get(u32 pool);
@@ -159,7 +157,6 @@ bool eft_water_state_ck(void* self);
 }
 
 /* STOPGAP-BEGIN(ef-game3#19) */
-extern "C" u8 pl_frame_eft_color_get(struct _EFT001_SRC_OWNER* owner);
 /* STOPGAP-END(ef-game3#19) */
 
 extern "C" _EFT* fn_800FC27C(nw4r::math::VEC3* pos, u32 type, u32 param, u8 area, f32 scale);
@@ -344,7 +341,7 @@ extern "C" void eft002_pair_spawn(nw4r::math::VEC3* pos, u32 type, _EFT001_SRC* 
     work = (_EFT001_EFFECT_WORK*)effect->work_0x38;
     work->count = 1;
     if (type - 25 <= 1) {
-        color_set = pl_frame_eft_color_get(src->owner_0x10);
+        color_set = pl_frame_eft_color_get((_PLW*)src->owner_0x10);
     }
     effect->type_0x02 = type;
     effect->demo_flag_0x08 = color_set;
@@ -812,16 +809,16 @@ extern "C" void fn_800FCA54(_EFT* self)
             switch (self->demo_flag_0x08) {
             case 0:
             case 2:
-                fn_800DB6CC(&self->pos_0x18);
+                se_req_pos_id126(&self->pos_0x18);
                 break;
             case 1:
-                fn_800DB714(&self->pos_0x18);
+                se_req_pos_id126_b(&self->pos_0x18);
                 break;
             }
             break;
         case 12:
             if (eft_res_spawn_gate_ck(self, 0) == 1) {
-                fn_800DB75C(self->source_0x30, &self->pos_0x18);
+                pl_step_se_req((_PLW*)self->source_0x30, &self->pos_0x18);
             }
             break;
         }

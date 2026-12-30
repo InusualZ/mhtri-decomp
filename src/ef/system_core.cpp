@@ -120,7 +120,7 @@
 #include "enemy/em_model.h" /* em_model_pool_reset */
 #include "Pl/player_control.h" /* player_control_release */
 #include "enemy/em_prog_support.h" /* em_prog_support_reset */
-#include "camera/camera_work_init.h" /* camera_work_init */
+#include "camera/camera_main.h" /* camera_work_init */
 #include "light/light.h" /* light_init, light_work_reset */
 #include "screen_filter.h" /* filter_reset, filter_flag_clear, fade_reset */
 #include "nw_resource.h" /* nwWorkInitialize */
