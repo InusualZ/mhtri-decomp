@@ -44,6 +44,12 @@
  *            loop uses the separate selection index in r29 alongside the advancing pointer in r30.
  * RESIDUALS. hbmKbCandScrollBy swaps the loop counter and induction pointer.
  *            hbmKbCandLayout still differs in register allocation, starting with self in r27 instead of r26.
+ *            The clear loop declares its own frame pointer and counter.
+ *            The pane-width helper keeps its own font, string and three float locals. Sharing
+ *            the measurement loop with hbmKbTextWidth adds seven mismatched words.
+ *            The 1684-byte body improves from 98.34917% to 98.456055% (107 differing instruction words).
+ *            The default relocation-aware score improves from 98.28979% to 98.396675%.
+ *            All 21 text relocations retain their offsets and referents. No sibling text changes.
  * RESIDUALS. HbmKbPredictWidget::init: the two TexMap temporaries take each other's stack slots (0x08/0x24);
  *            renaming them or negating the test measured no better.
  * SHAPES.    hbmKbCandSetWords indexes `self->words->words[i]` at each use in the second loop (a `word` local swaps r4/r5).
@@ -602,10 +608,27 @@ static inline f32 hbmKbTextWidth(const nw4r::lyt::TextBox* text, const wchar_t* 
 
 /* The drawn width of a text box's own string; 0 for no box. */
 static inline f32 hbmKbPaneTextWidth(const nw4r::lyt::TextBox* text) {
+    const nw4r::ut::Font* font;
+    const wchar_t* str;
+    f32 width;
+    f32 fontWidth;
+    f32 charSpace;
     if (text == NULL) {
         return 0.0f;
     }
-    return hbmKbTextWidth(text, text->mTextBuf);
+    str = text->mTextBuf;
+    if (str == NULL) {
+        return 0.0f;
+    }
+    font = text->GetFont();
+    fontWidth = text->mFontSize.width;
+    charSpace = text->mCharSpace;
+    width = 0.0f;
+    for (; *str != 0; str++) {
+        width += charSpace;
+        width += font->GetCharWidth(*str);
+    }
+    return 0.01f + width * (fontWidth / font->GetWidth());
 }
 
 /* The word slot that shows candidate `index`, or -1 when the word is outside the shown range. */
@@ -1599,9 +1622,9 @@ extern "C" void hbmKbCandLayout(HbmKbCandidateList* self) {
     nw4r::lyt::Pane* frame;
     bool whole;
 
-    for (i = 0; i < 20; i++) {
-        HbmKbTextPane* text = self->texts[i]->pane;
-        frame = self->frames[i]->pane;
+    for (s32 clearIndex = 0; clearIndex < 20; clearIndex++) {
+        HbmKbTextPane* text = self->texts[clearIndex]->pane;
+        nw4r::lyt::Pane* frame = self->frames[clearIndex]->pane;
         const nw4r::lyt::Size size = text->GetSize();
         text->SetString(L"", 0);
         text->SetVisible(false);
