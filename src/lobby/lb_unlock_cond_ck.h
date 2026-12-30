@@ -1,5 +1,5 @@
 /*
- * lobby/lb_unlock_cond_ck.h - leaf header (docs/plan.md 6.5 rule 2) for `lobby/fn_802FA9A0.cpp`'s unlock queries; the
+ * lobby/lb_unlock_cond_ck.h - leaf header (docs/plan.md 6.5 rule 2) for `lobby/lb_unlock.cpp`'s unlock queries; the
  *   owner's full header keeps its own `lobby_w` view, which cannot sit beside `lobby/lobby_w.h`.
  */
 #ifndef MHTRI_LOBBY_LB_UNLOCK_COND_CK_H

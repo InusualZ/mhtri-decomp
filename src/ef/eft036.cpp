@@ -4,7 +4,7 @@
  *   camera-hide spheres and release it.
  * RANGE. .text 0x802FA804-0x802FAFC8 (7 functions); extab 0x800156A4-0x800156C4, extabindex 0x8003405C-0x8003408C,
  *   .data 0x805D8B00-0x805D8BA0 (the sphere tables), .sdata2 0x8079AC20-0x8079AC40.  Seams (recut from
- *   `enemy/em_sub_state_prog.cpp`'s tail and `lobby/fn_802FA9A0.cpp`'s head): the `.sdata2` run starting at 0x8079AC20
+ *   `enemy/em_sub_state_prog.cpp`'s tail and `lobby/lb_unlock.cpp`'s head): the `.sdata2` run starting at 0x8079AC20
  *   pools 1.0f, 0.0f and 255.0f again where `enemy/em_sub_state_prog.cpp`'s run already holds them, so the steps are
  *   another TU than the area effect's; like every effect TU (`ef/eft038.cpp`, the area effect before it) this one
  *   opens with its spawner (`em_sub_area_fx2_set`, 0x802FA804, right after `eft037_release`) and ends with its
@@ -23,7 +23,7 @@
  */
 #include "types.h"
 #include "ef/eft036.h"
-#include "lobby/fn_802FA9A0.h"
+#include "lobby/lb_unlock.h"
 #include "userdata_util.h"
 #include "ef/fn_800CDB2C.h"
 #include "ef/eft_res.h"

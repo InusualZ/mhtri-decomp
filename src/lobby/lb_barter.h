@@ -3,7 +3,7 @@
 #define MHTRI_LOBBY_LB_BARTER_H
 
 #include "types.h"
-#include "lobby/fn_802FA9A0.h" /* LbLobbyView, LbBlockView, LbKujiraWork */
+#include "lobby/lb_unlock.h" /* LbLobbyView, LbBlockView, LbKujiraWork */
 
 /* One goods row of the trader's buying tables (`lb_barter_goods_a`/`_b`, ended by item 0): the item, its base price
  * and whether the trader can ask for it.  size: 0x6 */
@@ -119,6 +119,8 @@ extern "C" {
  * picks between, the mood weights, the whale event's absence ranges, the trader's two goods tables and the two
  * per-kind offer tables. */
 extern u8 lb_barter_rate_pct[];
+extern u8 lb_barter_rate_weights_a[];
+extern u8 lb_barter_rate_weights_b[];
 extern u8 lb_barter_mood_weights[];
 extern u8* lb_barter_rate_weight_tbls[];
 extern u8 lb_kujira_stay_ranges[]; /* pairs of {min, max} absence days, indexed `n * 2 + k` */
@@ -128,7 +130,7 @@ extern LbBarterSrc* lb_barter_src_a[3];
 extern LbBarterSrc* lb_barter_src_b[3];
 
 /* The whale-event work helpers, called by `lb_progress_unlock` and `lb_kujira_work_reset` (the first
- *   from `lobby/fn_802FA9A0.cpp`). */
+ *   from `lobby/lb_unlock.cpp`). */
 void lb_kujira_work_reset(void);
 /* 0x802FF234 - whether the whale-event countdown has gone negative. */
 u32 kujira_event_over_ck(void);

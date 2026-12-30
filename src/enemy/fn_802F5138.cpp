@@ -58,7 +58,7 @@
 #include "unsplit/enemy.h"
 #include "unsplit/unknown.h"
 #include "lobby/lb_event_request.h" /* lb_event_request (rule 2) */
-#include "lobby/fn_802FA9A0.h"
+#include "lobby/lb_unlock.h"
 #include "stage/stg_w.h"
 #include "enemy/em_common.h"
 #include "enemy/ENEMY_DATA.h"

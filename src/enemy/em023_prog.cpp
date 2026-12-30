@@ -6,7 +6,7 @@
  * RANGE. .text 0x802FBE44-0x802FF234 (58 functions, the `__sinit` included); extab 0x80015754-0x800158B4, extabindex
  *   0x80034164-0x80034374, .ctors 0x8056F394-0x8056F398, .rodata 0x805707C0-0x80570840 (the two turn sequences),
  *   .data 0x805D9040-0x805DABA8 (`em023_prog_tbl` first), .bss 0x806BE0D8-0x806BE108, .sdata 0x80792A18-0x80792A38,
- *   .sdata2 0x8079AC48-0x8079AD88.  Seams (from the former `lobby/fn_802FA9A0.cpp` band): the TU ends with its
+ *   .sdata2 0x8079AC48-0x8079AD88.  Seams (from the former `lobby/lb_unlock.cpp` band): the TU ends with its
  *   `__sinit` (0x802FF180, unwind entry 0x80034368), as every `enemy/emNNN_prog.cpp` does; `.data` opens with
  *   `em023_prog_tbl`, which `enemy/enemy_control.cpp` lists; its `.sdata2` run starts at 0x8079AC48 after
  *   `ef/eft038.cpp`'s and ends with the `__sinit`'s 0x8079AD80 before `lobby/lb_barter.cpp`'s; 57 of its functions are
@@ -33,7 +33,7 @@
  *   call and the float argument of `em_ground_ck` go through casts of the owner's declarations.
  */
 #include "types.h"
-#include "lobby/fn_802FA9A0.h"
+#include "lobby/lb_unlock.h"
 #include "userdata_util.h"
 #include "ef/fn_800CDB2C.h"
 #include "ef/eft_res.h"

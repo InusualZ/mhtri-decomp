@@ -1,7 +1,7 @@
-/* Declarations of `lobby/fn_802FA9A0.cpp`'s symbols and the views of the `lobby_w`/`lobby_world_block` blocks it and
+/* Declarations of `lobby/lb_unlock.cpp`'s symbols and the views of the `lobby_w`/`lobby_world_block` blocks it and
  * `lobby/lb_barter.cpp` read (one view per unit, like `lobby/fn_8021E1EC.h`). */
-#ifndef MHTRI_LOBBY_FN_802FA9A0_H
-#define MHTRI_LOBBY_FN_802FA9A0_H
+#ifndef MHTRI_LOBBY_LB_UNLOCK_H
+#define MHTRI_LOBBY_LB_UNLOCK_H
 
 #include "types.h"
 
@@ -102,4 +102,4 @@ u32 lb_event_gate2_ck(void);
 u32 LbCheckKujiraEvent(void);
 #endif
 
-#endif /* MHTRI_LOBBY_FN_802FA9A0_H */
+#endif /* MHTRI_LOBBY_LB_UNLOCK_H */

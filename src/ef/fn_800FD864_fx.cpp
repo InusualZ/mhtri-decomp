@@ -70,7 +70,7 @@
 #include "ef/eft_res_models_spawn.h"
 #include "ef/ef_pm_modulate_color.h" /* ef_pm_handle (rule 2) */
 #include "ef/ef_emitter.h" /* ef_store_word (rule 2) */
-#include "lobby/fn_802FA9A0.h"   /* lb_event_state_ck */
+#include "lobby/lb_unlock.h"   /* lb_event_state_ck */
 #include "stage/stg_w.h"   /* stg_area_flag_ck */
 #include "ef/ef_effect_emitter_get.h" /* ef_effect_emitter_count, ef_effect_emitter_get (rule 2: a leaf header) */
 #include "ef/ef_emitter_pm_get.h" /* ef_emitter_pm_count, ef_emitter_pm_get, ef_word_copy (rule 2: a leaf header) */

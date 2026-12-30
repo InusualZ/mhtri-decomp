@@ -1715,7 +1715,7 @@ ef/eft036.cpp:
 	.data       start:0x805D8B00 end:0x805D8BA0
 	.sdata2     start:0x8079AC20 end:0x8079AC40
 
-lobby/fn_802FA9A0.cpp:
+lobby/lb_unlock.cpp:
 	extab       start:0x800156C4 end:0x8001572C
 	extabindex  start:0x8003408C end:0x80034128
 	.text       start:0x802FAFC8 end:0x802FBA94

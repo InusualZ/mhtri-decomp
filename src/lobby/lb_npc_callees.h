@@ -1,5 +1,5 @@
 /* The callees `lobby/lb_npc.cpp`'s control band takes from other units (`enemy/em020_prog.cpp`,
- * `lobby/fn_801E7530.cpp`, `lobby/fn_802FA9A0.cpp`), typed as the callees' own bodies show. */
+ * `lobby/fn_801E7530.cpp`, `lobby/lb_unlock.cpp`), typed as the callees' own bodies show. */
 #ifndef MHTRI_LOBBY_LB_NPC_CALLEES_H
 #define MHTRI_LOBBY_LB_NPC_CALLEES_H
 

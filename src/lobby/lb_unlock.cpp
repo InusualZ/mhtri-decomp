@@ -1,4 +1,4 @@
-/* lobby/fn_802FA9A0.cpp - the lobby progress/unlock predicates: the progress-entry unlock, the unlock-condition id
+/* lobby/lb_unlock.cpp - the lobby progress/unlock predicates: the progress-entry unlock, the unlock-condition id
  *   tables and their walks, the world mode/upgrade/event getters, the NPC appearance check and the pig dress refresh.
  * RANGE. .text 0x802FAFC8-0x802FBA94 (19 functions); extab 0x800156C4-0x8001572C, extabindex 0x8003408C-0x80034128,
  *   .data 0x805D8BA0-0x805D8FF8 (the two id tables, then the three switch tables), .sdata 0x80792948-0x80792A18 (the
@@ -8,8 +8,8 @@
  * FLAGS. `cflags_lobby` and file-scope `#pragma peephole off`: retail keeps `slwi` after `clrlwi` and `srwi` + `clrlwi`
  *   apart where the pass folds them into one `rlwinm` (`lb_unlock_cond_tbl0_ck`, `lb_progress_flag_b8_ck`).
  * NAMES. No `__FILE__` string and no runtime-dump name covers the range (`LbCheckKujiraEvent__Fv` is the one real
- *   name), so the file keeps its registered stem.  Every other name is a GUESS from the body and its callers:
- *   lb_unlock_cond_*, lb_progress_unlock, lb_npc_appear_ck, lb_unlock_rank_get, lb_world_mode_get,
+ *   name); the file is `lb_unlock`, the owner's name (2026-12-30).  Every other name is a GUESS from the body and
+ *   its callers: lb_unlock_cond_*, lb_progress_unlock, lb_npc_appear_ck, lb_unlock_rank_get, lb_world_mode_get,
  *   lb_world_upgrade_get, lb_event_*, lb_pig_dress_refresh; the data rows lb_unlock_cond_tbl0/1 and
  *   lb_unlock_cond_req_<id> (the progress flags unlock id <id> requires).
  * DATA. The `.sdata` lists and the two id tables are defined in retail order above their users (no hoisted base
@@ -19,7 +19,7 @@
  *   float before the flag byte, and the two `lb_npc_talk_ok_*` results are compared unsigned.
  */
 #include "types.h"
-#include "lobby/fn_802FA9A0.h"
+#include "lobby/lb_unlock.h"
 #include "lobby/lb_barter.h" /* lb_kujira_work_reset, kujira_event_over_ck */
 #include "userdata_util.h"
 #include "ef/fn_800CDB2C.h"

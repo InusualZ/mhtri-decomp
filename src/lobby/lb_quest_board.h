@@ -1,5 +1,5 @@
 /* `lobby/lb_quest_board.cpp`'s views of the lobby records it reads and the other units' callees it needs; `lobby_w` is
- * viewed as `LbQuestBoardLobby`, one view per unit like `lobby/fn_8021E1EC.h` and `lobby/fn_802FA9A0.h` (the views
+ * viewed as `LbQuestBoardLobby`, one view per unit like `lobby/fn_8021E1EC.h` and `lobby/lb_unlock.h` (the views
  * disagree on which byte is the "state"). */
 #ifndef MHTRI_LOBBY_LB_QUEST_BOARD_H
 #define MHTRI_LOBBY_LB_QUEST_BOARD_H

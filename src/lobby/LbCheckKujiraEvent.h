@@ -1,4 +1,4 @@
-/* `LbCheckKujiraEvent`, defined by `lobby/fn_802FA9A0.cpp` (leaf header, rule 2). */
+/* `LbCheckKujiraEvent`, defined by `lobby/lb_unlock.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_LOBBY_LBCHECKKUJIRAEVENT_H
 #define MHTRI_LOBBY_LBCHECKKUJIRAEVENT_H
 

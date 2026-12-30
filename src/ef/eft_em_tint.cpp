@@ -36,7 +36,7 @@
 #include "stage/stg_w.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "MSL_C/printf.h"
-#include "lobby/fn_802FA9A0.h"
+#include "lobby/lb_unlock.h"
 #include "lobby/fn_8030121C.h"
 #include "lobby/LbStr.h"
 #include "lobby/lb_list_init.h"

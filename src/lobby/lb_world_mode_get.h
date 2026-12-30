@@ -1,4 +1,4 @@
-/* `lb_world_mode_get`, defined by `lobby/fn_802FA9A0.cpp` (leaf header, rule 2). */
+/* `lb_world_mode_get`, defined by `lobby/lb_unlock.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_LOBBY_LB_WORLD_MODE_GET_H
 #define MHTRI_LOBBY_LB_WORLD_MODE_GET_H
 

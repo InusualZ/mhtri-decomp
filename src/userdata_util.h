@@ -89,7 +89,7 @@ u32 userdata_equip_rec_flag_ck(struct _EQUIP* rec, u16 bit);
 /* 0x8004D210 - sets progress flag `id` (the halfword bit run at +0x47DA `userdata_progress_flag_ck` reads).  GUESS. */
 void userdata_progress_flag_set(u32 id);
 /* 0x8004D70C - the event-flag test that shares the same table `userdata_progress_flag_ck` reads; added with
- * `src/lobby/fn_802FA9A0.cpp` as the second consumer (it was declared locally by four
+ * `src/lobby/lb_unlock.cpp` as the second consumer (it was declared locally by four
  * `src/lobby/*.cpp` files, which is the rule-2 backlog this declaration closes). */
 s32 userdata_flag_ck(s32 id);
 /* 0x8004DE7C - the hunter-rank cap for the lobby data block `block` (its rank byte and the user record). */

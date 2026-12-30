@@ -3,7 +3,7 @@
  *   lights its point light, and its state steps create, flicker and fade the flame.
  * RANGE. .text 0x802FBA94-0x802FBE44 (7 functions); extab 0x8001572C-0x80015754, extabindex 0x80034128-0x80034164,
  *   .data 0x805D8FF8-0x805D9040 (`eft038_torch_pos`), .sdata2 0x8079AC40-0x8079AC48.  Seams (from the former
- *   `lobby/fn_802FA9A0.cpp` band): the `.sdata2` run pools 1.0f again at 0x8079AC40 where `lobby/fn_802FA9A0.cpp`'s
+ *   `lobby/lb_unlock.cpp` band): the `.sdata2` run pools 1.0f again at 0x8079AC40 where `lobby/lb_unlock.cpp`'s
  *   run already holds it (0x8079AC20), so the effect is a TU of its own; `eft038_torch_pos` follows a 4-byte fill at
  *   0x805D8FF4; `enemy/em023_prog.cpp`'s runs begin right after (its `em023_work_clear` at 0x802FBE44, `.sdata2`
  *   0x8079AC48, `.data` 0x805D9040).
@@ -16,7 +16,7 @@
  * RESIDUALS. None; the unit is Matching.
  */
 #include "types.h"
-#include "lobby/fn_802FA9A0.h"
+#include "lobby/lb_unlock.h"
 #include "ef/eft038.h"
 #include "userdata_util.h"
 #include "ef/fn_800CDB2C.h"

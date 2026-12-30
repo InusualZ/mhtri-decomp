@@ -3,22 +3,24 @@
  *   screen it opens (lobby screen 11, `lb_barter_*`).
  * RANGE. .text 0x802FF234-0x8030121C (32 functions); extab 0x800158B4-0x80015964, extabindex 0x80034374-0x8003447C,
  *   .data 0x805DABA8-0x805DAFE8, .sdata 0x80792A38-0x80792A58, .sdata2 0x8079AD88-0x8079AD98.  Seams (from the former
- *   `lobby/fn_802FA9A0.cpp` band): `enemy/em023_prog.cpp` ends with its `__sinit` at 0x802FF180; the unit's `.sdata2`
+ *   `lobby/lb_unlock.cpp` band): `enemy/em023_prog.cpp` ends with its `__sinit` at 0x802FF180; the unit's `.sdata2`
  *   run (0x8079AD88) and `.data` (`lb_barter_goods_b` at 0x805DABA8) begin right after em023's; `lobby/fn_8030121C.cpp`
  *   follows.
  * FLAGS. The lobby library's `cflags_lobby` (Wii/1.3) and the file-scope `#pragma peephole off`, the source moved
  *   byte-identically.  lb_barter_entry_flags takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * NAMES. No `__FILE__` string covers the range; named from what the code does (the trade screen is most of it).
  *   GUESS: lb_kujira_* and kujira_event_over_ck (the whale event), lb_barter_* (its screen) and the data rows
- *   lb_barter_* tables, lb_kujira_stay_ranges (see DATA).
+ *   lb_barter_* tables, lb_barter_rate_weights_a/_b, lb_kujira_stay_ranges (see DATA).
  * DATA. The `.data` tables are defined at the foot in retail order (after their users, so no function addresses them
  *   from a hoisted section base; `.data` byte-identical).  GUESS: `lb_barter_src_a0..a2`/`_b0..b2` (the offer tables
- *   of each kind).
- * RESIDUALS. Flip blocker: `.sdata` (0x80792A38-0x80792A58: `lb_barter_rate_pct`, the two weight tables
- *   `lbl_80792A3C`/`lbl_80792A40`, `lb_barter_mood_weights`, `lb_kujira_stay_ranges`, `lb_barter_rate_weight_tbls`)
- *   stays `extern`.  Retail addresses every one with `lis`/`addi` (an unsized view at the use) while the objects sit
- *   in `.sdata`; defined after their users MWCC puts each object it has seen used into `.data` (0x18 bytes move,
- *   measured), and defined before them the uses become `@sda21`.
+ *   of each kind).  The `.sdata` tables (0x80792A38-0x80792A58) follow them, each placed with
+ *   `__declspec(section ".sdata")`: retail addresses every one with `lis`/`addi` while the objects sit in `.sdata`.
+ *   Measured alternatives: defined after their users with no placement MWCC puts each object it has seen used into
+ *   `.data` (0x18 bytes move); defined before them the uses become `@sda21`; a function-local `static` lands in
+ *   `.sdata` but is addressed `@sda21` (and named `@LOCAL@`); `#pragma section RW ".sdata" ".sdata"` leaves them in
+ *   `.data`.  The explicit placement is the one shape that gives both (playbook 496; the owner approved it for this
+ *   unit on 2026-12-30).
+ * RESIDUALS. None.
  * SHAPES. `lb_barter_stock_add` updates the five page rows in one counted loop that advances the `page` pointer (playbook
  *   441).  lb_barter_step tests the unsigned tab range 0..1 separately from the signed test for tab 2; the positive
  *   equality arm leads to the settlement check, the other arms break from the outer step switch.
@@ -38,7 +40,7 @@
  *   `add r3,index,base` (playbook 433); a 2-byte {min, max} struct array sums `base,index` (99.91 -> 100).
  */
 #include "types.h"
-#include "lobby/fn_802FA9A0.h"
+#include "lobby/lb_unlock.h"
 #include "lobby/lb_barter.h"
 #include "lobby/lb_unlock_cond_ck.h"
 #include "userdata_util.h"
@@ -1193,5 +1195,16 @@ LbBarterSrc* lb_barter_src_b[3] = {
     lb_barter_src_b1,
     lb_barter_src_b2,
 };
+
+/* The trade screen's `.sdata` tables, after their users in retail order: the price rate of each rate class (percent),
+ * the two rate-class weight tables the mood picks between, the mood weights, the whale event's absence ranges and the
+ * two weight tables' list.  Retail keeps them in `.sdata` yet addresses each one absolutely (`lis`/`addi`), the
+ * form an explicit section placement gives (see DATA). */
+__declspec(section ".sdata") u8 lb_barter_rate_pct[3] = {80, 100, 120};
+__declspec(section ".sdata") u8 lb_barter_rate_weights_a[3] = {10, 80, 10};
+__declspec(section ".sdata") u8 lb_barter_rate_weights_b[3] = {30, 60, 10};
+__declspec(section ".sdata") u8 lb_barter_mood_weights[2] = {70, 30};
+__declspec(section ".sdata") u8 lb_kujira_stay_ranges[6] = {4, 6, 5, 8, 6, 10};
+__declspec(section ".sdata") u8* lb_barter_rate_weight_tbls[2] = {lb_barter_rate_weights_a, lb_barter_rate_weights_b};
 
 } /* extern "C" */

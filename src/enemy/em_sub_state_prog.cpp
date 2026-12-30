@@ -31,7 +31,7 @@
 #include "ef/fn_800CDB2C.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/em_sub_area_fx_set.h"
-#include "lobby/fn_802FA9A0.h"
+#include "lobby/lb_unlock.h"
 #include "lobby/lb_menu_pos_tbl.h"
 #include "stage/stg_w.h"
 #include "stage/get_now_mapno.h"
