@@ -25,7 +25,12 @@
  *   targets the next instruction); a ternary, an if/else store pair, a two-return inline pointer helper and a
  *   by-value two-return `LightSet` helper measured -16 B, -15 B, +0 B and -51 B.  ogws (CC0,
  *   github.com/doldecomp/ogws/blob/e56d61f9d2ba/include/nw4r/g3d/g3d_light.h) has it as the by-value member
- *   `LightSetting::GetLightSet`; that signature changes the callers in light/light.cpp and is not tried here.
+ *   `LightSetting::GetLightSet`.  Measured (2026-12-30): with a trivial LightSet the by-value member returns in r3/r4
+ *   (57.36 %); with an inline `~LightSet` (hidden return pointer, as retail) every body form stays at 91.79 % or below
+ *   (if/else-assigned pointer 91.79, two returns 58.21, ternary 62.50), and the light/light.cpp callers fall
+ *   (light_set_get 100 -> 75.11, light_em_slot_alloc 100 -> 92.95, light_update 98.74 -> 98.03): retail's
+ *   fn_800651F0/obj_delete_flagged read as LightSet's copy constructor and destructor, which would have to be
+ *   modelled first.
  *   Data: the `.data` strings are not in `.text` order in retail (Construct's follow G3dProc's, GetLightSet's follow
  *   GetFog's); the `_ac.h` inline tail (0x8058C928-0x8058CC40, its "ref" copies in `.sdata`) is still extern; the
  *   weak `ut::Color` constructor/destructor copies MWCC emits here are retail's dead copies (linker-folded).

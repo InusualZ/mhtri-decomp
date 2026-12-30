@@ -12,7 +12,6 @@ size_bytes,unit,function,match_percent,address
 108,Pl/pl_act,fn_8026A068,91.6667,0x8026A068
 108,menu/menu_message,GetMenuFontColor__Fbbbb,96.1111,0x802AA3EC
 108,nw_resource,nw_res_list_load,99.6296,0x800D5CAC
-112,homebutton/hkb_material,Init__Q34nw4r3lyt8MaterialFv,67.4286,0x805313A8
 116,enemy/em_common,em_part_slot_get,98.7931,0x80126690
 116,enemy/em_prog_support,note_slot_find,98.2759,0x803850A4
 120,ef/eft018,eft_light_dispatch,96.0,0x8010D8B0

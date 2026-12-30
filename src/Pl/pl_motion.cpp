@@ -36,8 +36,7 @@
  * SHAPES. `quest_scene_boot` and `field_scene_main` write `default: return;` as the first arm of the state switch: written
  *   last it costs a `b` to the epilogue (95.73 -> 96.82, 98.86 -> 100).
  * SHAPES. net_error_dialog_draw centres the dialog with `span = screen.x - width; centre = span; centre *= 0.5f;` (an inline `0.5f * (..)`, `(..) * 0.5f` or one local puts the constant first or the product in f1).
- * SHAPES. Callees whose owner header types a parameter or return differently from the retail call are called through a
- *   `_c1` cast view.  The exit points are a `VEC3(x, y, z)`-constructed `nw4r::math::VEC3`, so MWCC's `__sinit` builds them
+ * SHAPES. The exit points are a `VEC3(x, y, z)`-constructed `nw4r::math::VEC3`, so MWCC's `__sinit` builds them
  *   (`.ctors`).  The scene inits clear the root counters with unrolled loops; the network slot loops count in an `int`.
  * FLAGS. Scoped optimization_level 4 in quest_scene_load and scene_area_change_step combines cases 0 and 1
  *   into cmplwi 1 while keeping cmpwi 2 for the final case on the promoted byte selector.

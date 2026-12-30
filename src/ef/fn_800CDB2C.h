@@ -37,7 +37,8 @@ u32 game_ready_ck(void);
  * read it as a signed byte (`extsb`, then `cmpwi`). */
 s8 player_count_get(void);
 
-/* 0x800CF3D4 - stores the session's player count (`system_w`'s +0x28, which `player_count_get` reads back);
+/* 0x800CF3D4 - stores the session's player count (`system_w`'s +0x28, which `player_count_get` reads back) as a
+ * signed byte: every retail caller sign-extends the argument (`quest/arenatask.cpp`, `Pl/pl_motion.cpp`);
  * 0x800CF0F0 - the return-to-title reset: stops the sound, clears the system work and every task and re-enters
  * the title (`quest/arenatask.cpp` calls both). */
 void player_count_set(s8 count);

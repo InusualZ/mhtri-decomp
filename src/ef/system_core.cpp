@@ -53,9 +53,12 @@
  *   names proposed through the registry: `GetSystemVcnt`
  *   (main.cpp), `snd_se_level_set`, `snd_fade_level_set`, `snd_reverb_advance`, `snd_reverb_apply`
  *   (sound/snd_stream_reloc.cpp), `se_volume_table` (sound/snd_bank_loader.cpp).
+ * SHAPES. `memory_layout_init` fills its size table through a walking pointer (`*size++ = ...`): retail stores every
+ *   size to the stack and never reads it back; constant indices (`sizes[n]`, an array, a struct, an unused alias or
+ *   `#pragma opt_dead_assignments off`) let MWCC drop the dead stores (568 -> 480-496 B), the walked pointer keeps them.
  * RESIDUALS. Every row is written; rows below 100 (`unitscore.py ef/system_core --threshold 100`):
- *  - `memory_layout_init`: the layout's size array is kept `volatile` to keep retail's stack stores; retail keeps the
- *    zero in r31 and `system_w` in r30, ours the other way round (declaration orders and a named zero do not move it);
+ *  - `memory_layout_init`: retail keeps the zero in r31 and `system_w` in r30, ours the other way round (declaration
+ *    orders, the zero stored first and a named zero do not move it);
  *  - `loading_disp_reset`: two loads keep `0x18`/`0x14(r30)` where retail has `0x14`/`0x10` from the array's own address
  *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset.  The
  *    zero word at 0x8058AF74 fits alignment padding before an 8-aligned `ResFileEntry[4]` at 0x8058AF78 (playbook 146),
@@ -986,7 +989,7 @@ extern "C" __declspec(export) void fn_800CF3B4(u8 value) {
     system_w.field_0x26 = value;
 }
 
-extern "C" u8 player_count_get(void) {
+extern "C" s8 player_count_get(void) {
     return system_w.field_0x28;
 }
 
@@ -998,35 +1001,36 @@ extern "C" void player_count_set(s8 value) {
  * loader work, the fixed work areas and the primitive pool), the arena regions, then clears them and builds the
  * work heap. */
 extern "C" void memory_layout_init(void) {
-    volatile u32 sizes[11];
+    u32 sizes[11];
+    u32* size = sizes;
     u32 addr;
     u32 base;
     SystemWork* sw = &system_w;
 
     addr = 0x90048000;
-    sizes[0] = 0;
+    *size++ = 0;
     sw->layout_0x940 = addr;
-    addr += (sizes[1] = face_buf_size_get()) * 2;
+    addr += (*size++ = face_buf_size_get()) * 2;
     sw->layout_0x944 = addr;
-    addr += (sizes[2] = font_buffer_size_get());
+    addr += (*size++ = font_buffer_size_get());
     sw->field_0x948 = (void*)addr;
-    addr += (sizes[3] = fn_800CE5A8());
+    addr += (*size++ = fn_800CE5A8());
     sw->layout_0x94c = addr;
-    addr += (sizes[4] = 0x29088);
+    addr += (*size++ = 0x29088);
     base = ((addr - 0x90048000 + 0x1F) & ~0x1F) + 0x90048000;
     sw->layout_0x950 = base;
-    sizes[5] = 0x14000;
+    *size++ = 0x14000;
     sw->layout_0x954 = base + 0x14000;
-    sizes[6] = 0x29670;
+    *size++ = 0x29670;
     sw->layout_0x958 = base + 0x14000 + 0x29670;
-    sizes[7] = 0x97C0;
+    *size++ = 0x97C0;
     sw->layout_0x95c = base + 0x14000 + 0x29670 + 0x97C0;
     base += 0x14000 + 0x29670 + 0x97C0 + 0x6000;
-    sizes[8] = 0x6000;
+    *size++ = 0x6000;
     sw->layout_0x960 = base;
-    base += (sizes[9] = 0xC4B0);
+    base += (*size++ = 0xC4B0);
     sw->layout_0x968 = base;
-    sizes[10] = 0xEA00;
+    *size++ = 0xEA00;
     prim_rec_pool[0] = base;
     prim_rec_pool[1] = base + 0x1A00;
     sw->field_0x70 = 0x300000;

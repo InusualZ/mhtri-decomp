@@ -6442,7 +6442,7 @@ s32 quest_all_player_item_count_sum(u16 id) {
         return 0;
     }
     slots = quest_work.player_items_0x6A6A[0];
-    for (player = 0; player < (s8)system_w.field_0x28; player++, slots += 3) {
+    for (player = 0; player < system_w.field_0x28; player++, slots += 3) {
         if (slots[0].id == id) {
             total += slots[0].count;
         }

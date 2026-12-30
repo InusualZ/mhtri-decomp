@@ -321,6 +321,7 @@ public:
 
     bool GXGetTevColor(_GXTevRegID id, GXColor* pColor) const;
     void GXSetTevColor(_GXTevRegID id, GXColor color);
+    bool GXGetTevColorS10(_GXTevRegID id, GXColorS10* pColor) const;
     bool GXGetTevKColor(_GXTevKColorID id, GXColor* pColor) const;
     void GXSetTevKColor(_GXTevKColorID id, GXColor color);
     void CallDisplayList(bool bSync) const;
