@@ -335,9 +335,8 @@ size_bytes,unit,function,match_percent,address
 1592,menu/menu_result,q_result_reward_page_draw,99.8744,0x8039B9C0
 1620,Pl/pl_motion,quest_scene_end,99.2346,0x8028D778
 1680,lobby/lb_pane_ui,lb_dye_pane_draw,99.0476,0x801FA2C8
-1684,homebutton/hbm_kb_widget,hbmKbCandLayout,98.3492,0x805520C8
-1712,menu/menu_item_effect,eft027_move,99.9533,0x8031DEB8
-1720,lobby/lb_menu_scratch,lb_menu_marker_update,99.5767,0x8021E538
+1684,homebutton/hbm_kb_widget,hbmKbCandLayout,98.4561,0x805520C8
+1720,lobby/lb_menu_scratch,lb_menu_marker_update,99.6465,0x8021E538
 1736,Network/PatInterface,handleNetworkState1,99.5392,0x803FE95C
 1820,lobby/lb_pane_ui,fn_801EE1E4,99.7253,0x801EE1E4
 2156,quest/quest_entry,quest_part_reward_roll,99.0742,0x803ABE44

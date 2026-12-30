@@ -83,3 +83,12 @@ obtain the user block once and use it for the destination comparison
 and store. Keeping that base local to each branch restores r6 for
 the value and r7 for the address in both copies of the loop body.
 All 2,348 bytes and 77 relocations match.
+
+## Name the threshold when two hoisted constants trade registers
+
+In `eft027_move`, MWCC loaded the conversion bias and squared distance
+limit in the right order, but exchanged f26 and f27. Moving the radius
+locals did not affect either load. Declare `f32 player_distance_sq_limit`
+before the radius locals and assign `90000.0f` immediately before the
+phase 1 distance test. The bias now uses f27 and the limit uses f26,
+restoring the two loads and their two uses in the 1,712-byte function.
