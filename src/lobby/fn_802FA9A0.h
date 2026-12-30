@@ -79,20 +79,13 @@ extern "C" {
 extern LbLobbyView lobby_w;      /* .bss 0x806AAB44 */
 extern LbBlockView* lobby_world_block; /* .sbss 0x80794880 */
 
-/* The two id tables the predicates walk, in this unit's `.data` claim: 28 entries (ids 0..27) and 12 (ids 28..39),
+/* The two id tables the predicates walk, in this unit's `.data` claim: 28 entries (ids 0..27) and 13 (ids 28..40),
  * each pointing at a `u16` array terminated by 0xFFFF. */
 extern u16* lb_unlock_cond_tbl0[28];
-extern u16* lb_unlock_cond_tbl1[12];
+extern u16* lb_unlock_cond_tbl1[13];
 
 /* `lb_world_mode_get` (0x802FB5E4) is defined by this range and read by `lb_event_state_ck` below. */
 u8 lb_world_mode_get(void);
-
-/* The screen-filter effect's (type 0x24) four state steps `enemy/em_sub_state_prog.cpp`'s `eft036_dispatch` dispatches
- * to; the record is the effect instance (`_EFT`), the parameter keeps the caller's `_ENEMY_WORK` spelling. */
-void eft036_model_create(struct _ENEMY_WORK* work);
-void eft036_move(struct _ENEMY_WORK* work);
-void eft036_end(struct _ENEMY_WORK* work);
-void eft036_release(struct _ENEMY_WORK* work);
 
 /* 0x802FB97C */
 u32 lb_event_state_ck(void);

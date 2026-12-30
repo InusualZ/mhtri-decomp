@@ -420,6 +420,7 @@ void stage_part_update(StageWork* w, StagePart* part, u8* joints, u8* vis_ids, u
 #include "light/light_area_setup.h"
 
 #include "enemy/em_sub_area_fx_set.h"
+#include "ef/eft036.h"
 
 #include "lobby/lb_area_fx_set.h"
 

@@ -1,20 +1,18 @@
-/* enemy/em_sub_state_prog.cpp - the stage-area model effect (type 0x25, `eft037_*`) and the spawner, release and
- *   state machine of the camera screen filter (type 0x24, `eft036_*`, whose steps `lobby/fn_802FA9A0.cpp` holds).
- * RANGE. .text 0x802F9994-0x802FA9A0 (11 functions); .data 0x805D8210-0x805D8B00, .bss 0x806BE0C0-0x806BE0D8,
- *   .sdata 0x807928D0-0x80792948, .sdata2 0x8079ABC0-0x8079AC20, extab, extabindex.  The original TU runs on to
- *   0x802FAFC8: eft036's steps, its sphere tables (0x805D8B00..) and its pool (0x8079AC20.., repeating 1.0/0.0/255.0
- *   of this pool) are `lobby/fn_802FA9A0.cpp`'s registered range.
+/* enemy/em_sub_state_prog.cpp - the stage-area model effect (type 0x25, `eft037_*`): its spawner, model release,
+ *   state machine and steps.
+ * RANGE. .text 0x802F9994-0x802FA804 (8 functions); .data 0x805D8210-0x805D8B00, .bss 0x806BE0C0-0x806BE0D8,
+ *   .sdata 0x807928D0-0x80792948, .sdata2 0x8079ABC0-0x8079AC20, extab 0x80015684-0x800156A4, extabindex
+ *   0x8003402C-0x8003405C.  The TU ends with `eft037_release`; the camera screen filter's spawner
+ *   `em_sub_area_fx2_set` (0x802FA804) opens the next TU, `ef/eft036.cpp`, whose `.sdata2` run pools 1.0/0.0/255.0
+ *   again at 0x8079AC20.
  * FLAGS. `cflags_main`, `-inline noauto`; file-wide `#pragma peephole off` (retail reloads a stored field before its
  *   test) and `#pragma pool_data off` (each table is addressed with its own `lis`/`addi`).
- * NAMES. `em_sub_area_fx_set`/`em_sub_area_fx2_set` are `stage/stg_w.cpp`'s spellings.  GUESS (from the effect type
- *   each spawner seeds and the eft036 names beside them): `eft037_models_release`, `eft037_dispatch`,
- *   `eft037_model_create`, `eft037_move`, `eft037_sin`, `eft037_end`, `eft037_release`, `eft036_models_release`,
- *   `eft036_dispatch`; the tables `eft037_joints_*` (the visible joint per model, 0xFF-ended), `eft037_skip_*`,
+ * NAMES. `em_sub_area_fx_set` is `stage/stg_w.cpp`'s spelling.  GUESS (from the effect type the spawner seeds):
+ *   `eft037_models_release`, `eft037_dispatch`, `eft037_model_create`, `eft037_move`, `eft037_sin`, `eft037_end`,
+ *   `eft037_release`; the tables `eft037_joints_*` (the visible joint per model, 0xFF-ended), `eft037_skip_*`,
  *   `eft037_model_ids_*` and `eft037_pos_*` (model positions per map `mNN` and area `aNN`).  `em_sub_state_prog` is a
  *   GUESS unit name; the unit is the eft037 effect.
  * RESIDUALS. none in code; .sdata is 0x77 of the claim's 0x78 bytes (the last byte is alignment fill).
- *   `Eft036SpawnWork` is this unit's view of `lobby/fn_802FA9A0.cpp`'s file-local `Eft036Work` (one retail TU split
- *   across two registered units).
  * SHAPES. The data is defined in retail order; the position tables are `f32` arrays because three of them end in an
  *   odd zero word.  The create step's kind test is a range test on `(u32)(kind - 1)` with the kind-0 body inside its
  *   fail branch; the nine phases are `(k & 1) * 25`; the kind-3 fade divides by a `u32` local (retail converts 15
@@ -74,17 +72,6 @@ struct Eft037Work {
     /* +0x30A */ s16 phase_0x30A[9];    /* 0..120, the material alpha phase of kind 2 */
 };
 
-/* The spawner's view of the screen filter's work block (`lobby/fn_802FA9A0.cpp`'s `Eft036Work`): the pooled models
- * and their g3d works.  size: 0x1C */
-struct Eft036SpawnWork {
-    /* +0x00 */ s32 count_0x00;
-    /* +0x04 */ MHchar* models_0x04[1];
-    /* +0x08 */ u8 pad_0x08[4];
-    /* +0x0C */ struct _g3d_work* works_0x0C[1][2];
-    /* +0x14 */ u8 kind_0x14;
-    /* +0x15 */ u8 pad_0x15[7];
-};
-
 void eft037_models_release(_EFT* self);
 void eft037_dispatch(_EFT* self);
 void eft037_model_create(_EFT* self);
@@ -92,8 +79,6 @@ void eft037_move(_EFT* self);
 f32 eft037_sin(f32 x);
 void eft037_end(_EFT* self);
 void eft037_release(_EFT* self);
-void eft036_models_release(_EFT* self);
-void eft036_dispatch(_EFT* self);
 
 /* The visible joint of each model, per area of maps 1/12 and 3/14 (`em_sub_area_fx_set` kinds 1-3), 0xFF-ended. */
 u8 eft037_joints_m01_a00[] = {1, 2, 0xFF};
@@ -846,66 +831,6 @@ void eft037_end(_EFT* self) {
 /* Releases the effect's pooled slot. */
 void eft037_release(_EFT* self) {
     eft_res_slot_release(self);
-}
-
-/* Starts the camera screen filter `kind` (type 0x24) with one pooled model. */
-void em_sub_area_fx2_set(u8 kind) {
-    s32 i;
-    _EFT* self;
-    Eft036SpawnWork* work;
-
-    self = (_EFT*)eft_res_slot_get(sizeof(Eft036SpawnWork));
-    if (self != NULL) {
-        self->dispatch_0x34 = eft036_dispatch;
-        self->release_0x40 = eft036_models_release;
-        work = (Eft036SpawnWork*)self->work_0x38;
-        work->count_0x00 = 1;
-        for (i = 0; i < work->count_0x00; i++) {
-            work->models_0x04[i] = (MHchar*)eft_res_model_get();
-            if (work->models_0x04[i] == NULL) {
-                eft_res_slot_release(self);
-                return;
-            }
-        }
-        memset(work->works_0x0C, 0, sizeof(work->works_0x0C));
-        self->field_0x03 = 36;
-        eft_state_flags_set(self, 8, 0);
-        work->kind_0x14 = kind;
-    }
-}
-
-/* Returns the screen filter's g3d works (last first) and its pooled models. */
-void eft036_models_release(_EFT* self) {
-    s32 i;
-    s32 j;
-    Eft036SpawnWork* work = (Eft036SpawnWork*)self->work_0x38;
-
-    for (i = 0; i < work->count_0x00; i++) {
-        for (j = 1; j >= 0; j--) {
-            if (work->works_0x0C[i][j] != NULL) {
-                push_g3d_wk(work->works_0x0C[i][j]);
-            }
-        }
-        eft_res_models_release(&work->models_0x04[i], 1);
-    }
-}
-
-/* Steps the screen filter's state: create, move, end, release. */
-void eft036_dispatch(_EFT* self) {
-    switch (self->state_0x05) {
-    case 0:
-        eft036_model_create((_ENEMY_WORK*)self);
-        break;
-    case 1:
-        eft036_move((_ENEMY_WORK*)self);
-        break;
-    case 2:
-        eft036_end((_ENEMY_WORK*)self);
-        break;
-    case 3:
-        eft036_release((_ENEMY_WORK*)self);
-        break;
-    }
 }
 
 } /* extern "C" */
