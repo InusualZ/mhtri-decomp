@@ -89,7 +89,8 @@
  *    match (`lvl = lvl + x`, `*count = *count + 1`, `v = v + r[N]`);
  *  - `fn_8026A068`: retail scales the quotient (`slwi r0`) before the kind load, ours keeps it in r4 and scales after
  *    (reversed and pointer-sum subscripts, a kind local, an `(s32)` kind and a split declaration compile the same;
- *    the quotient inline dropped or made `u32` is lower)
+ *    the quotient inline dropped or made `u32` is lower; a `rows` local for the kind row and a scoped
+ *    `opt_propagation off`, alone or together, are equal; an `s16`/`u16` quotient is lower)
  *    (two-parameter and whole-row inlines, a `u16`/`u32` quotient and a rows local measured: equal or worse);
  *  - `fn_8026A00C`: the id and the row swap registers (r5/r6, r6/r4); inline getters, row and group locals and the
  *    `pl_motion_row_index` inline: equal; `(u32)id` lower;

@@ -66,7 +66,8 @@
  *  - `pl_gather_item_take`: retail dispatches `cmplwi 2; ble` then `cmpwi 3` and `cmpwi 5` (0-2 pickup, 3 fail, each
  *    jumping to the bonus check); results 0-3 under one label dispatch as `cmplwi 3; ble`.  Separate `case 3:` with a
  *    result test 89.6 %, the bonus check after the switch 72.6 %;
- *  - `pl_guard_ck`: the allocator gives the scan-row pointer and the weapon kind other registers;
+ *  - `pl_guard_ck`: the allocator gives the scan-row pointer and the weapon kind other registers (regsim's EXACT plan is
+ *    the current order and leaves six temporaries differing; one `row` variable for both `+0x318` reads is equal);
  *  - `pl_gather_item_take`: retail dispatches `result` 3 apart from 0-2 and lets both arms reach the bonus block, a
  *    case label inside a block in source; ours tests `result != 3` inside one `case 0..3` arm;
  *  - `fn_8025A7FC`: one `clrlwi r3,r3,24` on the incremented `+0x3A6` before the compare that ours folds;

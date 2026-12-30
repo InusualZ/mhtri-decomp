@@ -26,7 +26,8 @@
  * RESIDUALS. Every row is written.  The rows that do not match, by cause:
  *  - `menu_item_cell_draw`: retail loads the `count < 10` digit-layout id (`li 0x385`) after the compare; ours hoists it above
  *    the `extsh` (a `_SPR_DATA_* sp = &spr` local fixes the `&spr` order; `if`/`else`, an in-call ternary and
- *    per-branch calls measured lower, a ternary turns branchless);
+ *    per-branch calls measured lower, a ternary turns branchless: 0x384/0x385 are one apart, playbook 267's limit;
+ *    the default set before `sprintf`, as the declaration's initialiser, or tested `count <= 9` measure lower);
  *  - a byte prompt index retail re-extends with `extsb` at its compare and at `get_menu_msg`, with its `li` scheduled
  *    after the compare (`menu_equip_panel_draw`, `menu_page02_draw`); our extsb dies in constant propagation (dump
  *    05) because every def is a constant, and `s32`/`char` prompts and ternaries (branchless) measured worse;

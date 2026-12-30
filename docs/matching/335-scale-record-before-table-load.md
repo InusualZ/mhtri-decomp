@@ -29,6 +29,12 @@ as well as the order and registers of the resulting instructions.
 separate final guard left three instructions reordered. Moving the multiplication into the
 offset initializer matched all 1,928 bytes and 43 relocations. The 524-byte sibling stayed exact.
 
+**A row of a two-dimensional member array.** `pl_part_load_request` (Pl/player_control, Wii/1.3, scoped
+`optimization_level 4`): retail reads `global->part_mem[owner][part]` as `add row,global,owner*0x2C; addi row,row,0x1C;
+lwzx mem,row,part*4`, ours folded the member offset into the load (`add; add; lwz 0x1C`). A `row` local
+(`row = global->part_mem[owner]; mem = row[part];`) together with a scoped `#pragma opt_propagation off` gives retail's
+`addi`+`lwzx` (99.25 -> 99.55 %); the row local alone stays at 99.25 % and the pragma alone measures 98.83 %.
+
 **Example.**
 
 ```cpp

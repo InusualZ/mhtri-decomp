@@ -37,7 +37,8 @@
  * RESIDUALS. resetPatTermsState: dump 03/16 place `li r33,0` first in the block before `lbz`/`cmpli`; retail has `li r0,0` after the compare
  *   (scheduler order inside the block); ternary and if/else spellings lower the row; scoped `optimization_level 1`/`2` and
  *   `scheduling off` over either function measure equal or lower.  initPatTerms: retail's `bne; blr` against our
- *   `beqlr` (dump 03 has the same `bf`/`bt` block pair; the cause is not isolated); nested `if` spellings are measured equal.
+ *   `beqlr` (dump 03 has the same `bf`/`bt` block pair; the cause is not isolated); nested `if` spellings are measured equal, and so are
+ *   a trailing `return;` per arm, `&&` with a trailing return and an inline buffer-setter helper testing `buffer`.
  *   Both rows read the same under Wii/1.0, 1.1, 1.5, 0x4201_127 and GC/3.0a5.2 and lower with `-O4,p -opt peephole`
  *   (the Network flags); scoped `peephole on`/`optimization_level 3` and an early `return` are equal, the if/else
  *   and per-arm store spellings of the reset are lower.

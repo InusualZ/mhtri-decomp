@@ -20,9 +20,13 @@
  * FLAGS. `#pragma optimization_level 4` scoped to `player_move_start_ck` (same size, raises its row).
  * FLAGS. `pl_players_ready_ck` takes a scoped `#pragma opt_propagation off` (same size; raises the row, which its hoisted locals in the regsim plan order take to 100).
  * FLAGS. `pl_parts_load_step` and `pl_part_load_request` take a scoped `#pragma optimization_level 4` (same size, raise their rows).
- * RESIDUALS. `pl_part_load_request`: retail reads `part_mem[owner][part]` as `row + 0x1C` indexed by the kept
- *   `part * 4` (`addi`+`lwzx`), ours folds the 0x1C into the load (`add`+`lwz`; the flat `res_0x1C[owner * 11 + part]`,
- *   `*(row + part)`, a `u32` owner and the declaration order measure no better).  Its buffer address is a `u32`
+ * FLAGS. `pl_part_load_request` also takes a scoped `#pragma opt_propagation off` (same size, 99.25 -> 99.55 %).
+ * SHAPES. `pl_part_load_request` reads `part_mem[owner][part]` through a `row` local (`row = global->part_mem[owner];
+ *   mem = row[part];`): with propagation off that keeps retail's `addi row,row,0x1C` + `lwzx` by the kept `part * 4`
+ *   (playbook 335; the row local alone keeps the folded `add`+`lwz 0x1C`, 99.25 %; the pragma alone 98.83 %).
+ * RESIDUALS. `pl_part_load_request`: `pl_global` and the kept `part * 4` swap r9/r10 (regsim's EXACT plan is the
+ *   current declaration order and leaves the two differing; a split-init permutation of the declarations measures
+ *   equal).  Its buffer address is a `u32`
  *   `dst` (the type `load_file_req` takes), which adds the scaled weapon offset after the call result
  *   (`add r28,r0,r3`; a `u8*` sum puts the pointer first: 99.19 -> 99.25 %).  `player_move_start_ck`, `pl_parts_load_step`,
  *   `player_move_start`, `init_player_work`: register numbering only (declaration-order searches exhausted).
@@ -1073,6 +1077,7 @@ void pl_part_load_callback(s32 result, u32 unused, s32 mode, PlPartLoadCtx* ctx)
 
 #pragma push
 #pragma optimization_level 4
+#pragma opt_propagation off
 /* 0x80268E70 - starts reading one part's requested file into resource memory (the weapon parts wait for the
  * weapon body's read). */
 void pl_part_load_request(_PLW* plw, _PLOBJ* obj, u8 part) {
@@ -1080,6 +1085,7 @@ void pl_part_load_request(_PLW* plw, _PLOBJ* obj, u8 part) {
     PlPartLoadCtx ctx;
     char name[0x100];
     s32 owner;
+    s32* row;
     s32 mem;
     u32 dst;
     s32 size;
@@ -1118,7 +1124,8 @@ void pl_part_load_request(_PLW* plw, _PLOBJ* obj, u8 part) {
     } else {
         owner = global->last_player;
     }
-    mem = global->part_mem[owner][part];
+    row = global->part_mem[owner];
+    mem = row[part];
     if (mem < 0) {
         return;
     }

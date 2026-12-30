@@ -198,7 +198,7 @@ size_bytes,unit,function,match_percent,address
 656,sound/fn_800D7F54,se_hit_bank_req,99.6342,0x800DC0A8
 660,homebutton/hbm_text_panel,hbmPanelUpdate,97.3939,0x80546310
 664,strap_task,save_msg_text_draw,97.4398,0x8005A648
-668,Pl/player_control,pl_part_load_request,99.2515,0x80268E70
+668,Pl/player_control,pl_part_load_request,99.5509,0x80268E70
 668,enemy/em033_prog,em033_roster_pick,99.4012,0x8035E580
 668,lobby/lb_screen_step,lb_smith_kakou_draw,98.7425,0x803659E8
 676,light/light,light_point_nearest_get,99.21302,0x802BFC1C
