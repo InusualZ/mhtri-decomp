@@ -92,11 +92,11 @@ void pl_capsule_box_set(PlCapsule* capsule, PlCapsuleBox* box) {
     box->start = capsule->start;
     box->end = capsule->end;
     box->radius = capsule->radius;
-    PSVECSubtract((f32*)&box->dir, (const f32*)&capsule->end, (const f32*)&capsule->start);
+    PSVECSubtract(&box->dir, &capsule->end, &capsule->start);
     box->center.x = 0.5f * (capsule->start.x + capsule->end.x);
     box->center.y = 0.5f * (capsule->start.y + capsule->end.y);
     box->center.z = 0.5f * (capsule->start.z + capsule->end.z);
-    box->reach = vec3_distance((void*)&capsule->start, &box->center);
+    box->reach = vec3_distance(&capsule->start, &box->center);
     box->reach += capsule->radius;
 }
 
@@ -116,12 +116,12 @@ s32 pl_sphere_contact(HitSphere* a, HitSphere* b, VEC3* out) {
     f32 dist;
     f32 reach;
 
-    dist = vec3_dist_sq(a, b);
+    dist = vec3_dist_sq((VEC3*)a, (VEC3*)b);
     reach = a->radius + b->radius;
     if (dist <= reach * reach) {
         if (dist > 0.001f) {
-            PSVECSubtract(&sep.x, &a->pos.x, &b->pos.x);
-            vec3_scale_by(&sep.x, &sep.x, b->radius / sqrt_f32(dist));
+            PSVECSubtract(&sep, &a->pos, &b->pos);
+            vec3_scale_by(&sep, &sep, b->radius / sqrt_f32(dist));
             vec3_add_ps(out, &sep, &b->pos);
         } else {
             vec3_copy(out, &b->pos);
@@ -138,17 +138,17 @@ u32 pl_sphere_push(HitSphere* a, HitSphere* b, VEC3* out) {
     f32 dist;
     f32 reach;
 
-    dist = vec3_dist_sq(a, b);
+    dist = vec3_dist_sq((VEC3*)a, (VEC3*)b);
     reach = a->radius + b->radius;
     if (dist <= reach * reach) {
         if (dist > 0.001f) {
             f32 mag;
             f32 ratio;
 
-            PSVECSubtract(&sep.x, &a->pos.x, &b->pos.x);
+            PSVECSubtract(&sep, &a->pos, &b->pos);
             mag = sqrt_f32(dist);
             ratio = (reach - mag) / mag;
-            vec3_scale_by(&out->x, &sep.x, ratio);
+            vec3_scale_by(out, &sep, ratio);
         } else {
             out->x = 0.0f;
             out->y = 0.0f;
@@ -177,17 +177,17 @@ f32 pl_box_point_dist_sq(PlBox* box, const VEC3* point, f32* param) {
     f32 t;
 
     VEC3 sep = *point - box->vec_0x00;
-    axis_len2 = vec3_length_sq(&box->vec_0x18.x);
+    axis_len2 = vec3_length_sq(&box->vec_0x18);
     t = 0.0f;
     if (axis_len2 >= 0.001f) {
-        t = pl_clampf(vec3_dot(&sep.x, &box->vec_0x18.x) / axis_len2, 0.0f, 1.0f);
+        t = pl_clampf(vec3_dot(&sep, &box->vec_0x18) / axis_len2, 0.0f, 1.0f);
         VEC3 scaled = box->vec_0x18 * t;
         /* `vec3_sub_assign` is declared with the `ef` module's `Vec`, a distinct 0xC record with the same
          * layout (`ef.h`); the conversion is a view, not arithmetic. */
         vec3_sub_assign((Vec*)&sep, (Vec*)&scaled);
     }
     *param = t;
-    return vec3_length_sq(&sep.x);
+    return vec3_length_sq(&sep);
 }
 
 /* 0x8028F938 - build the box `start` -> `end`, then hand `out` the point on it closest to `point`;
@@ -219,23 +219,23 @@ f32 pl_segment_closest_sq(PlBox* a, PlBox* b, f32* s_out, f32* t_out) {
     f32 t;
 
     VEC3 rel = a->vec_0x00 - b->vec_0x00;
-    len_a = vec3_length_sq(&a->vec_0x18.x);
-    len_b = vec3_length_sq(&b->vec_0x18.x);
-    dot_b = vec3_dot(&b->vec_0x18.x, &rel.x);
+    len_a = vec3_length_sq(&a->vec_0x18);
+    len_b = vec3_length_sq(&b->vec_0x18);
+    dot_b = vec3_dot(&b->vec_0x18, &rel);
     if (len_a <= 0.001f && len_b <= 0.001f) {
         *s_out = *t_out = 0.0f;
-        return vec3_length_sq(&rel.x);
+        return vec3_length_sq(&rel);
     }
     if (len_a <= 0.001f) {
         s = 0.0f;
         t = pl_clampf(dot_b / len_b, s, 1.0f);
     } else {
-        dot_a = vec3_dot(&a->vec_0x18.x, &rel.x);
+        dot_a = vec3_dot(&a->vec_0x18, &rel);
         if (len_b <= 0.001f) {
             t = 0.0f;
             s = pl_clampf(-dot_a / len_a, t, 1.0f);
         } else {
-            dot_ab = vec3_dot(&a->vec_0x18.x, &b->vec_0x18.x);
+            dot_ab = vec3_dot(&a->vec_0x18, &b->vec_0x18);
             denom = len_a * len_b - dot_ab * dot_ab;
             if (denom != 0.0f) {
                 s = pl_clampf((dot_ab * dot_b - dot_a * len_b) / denom, 0.0f, 1.0f);
@@ -257,7 +257,7 @@ f32 pl_segment_closest_sq(PlBox* a, PlBox* b, f32* s_out, f32* t_out) {
     VEC3 pt_a = a->vec_0x00 + (a->vec_0x18 * s);
     VEC3 pt_b = b->vec_0x00 + (b->vec_0x18 * t);
     VEC3 sep = pt_b - pt_a;
-    return vec3_length_sq(&sep.x);
+    return vec3_length_sq(&sep);
 }
 
 /* 0x8028FCBC (0x280): capsule `a` against capsule `b`: the closest point on each (`on_b`, `on_a`), the unit normal from
@@ -288,15 +288,15 @@ s32 pl_capsule_capsule_hit(PlCapsuleBox* a, PlCapsuleBox* b, VEC3* on_b, VEC3* o
     *on_b = box_b.vec_0x00 + (box_b.vec_0x18 * t);
     *normal = *on_b - *on_a;
     if (dist < 1e-05f) {
-        vec3_cross(&normal->x, &a->dir.x, &b->dir.x);
-        if (vec3_length_sq(&normal->x) < 1e-05f) {
+        vec3_cross(normal, &a->dir, &b->dir);
+        if (vec3_length_sq(normal) < 1e-05f) {
             VEC3 up;
             setVector3(&up, 0.0f, 1.0f, 0.0f);
-            vec3_cross(&normal->x, &a->dir.x, &up.x);
-            if (vec3_length_sq(&normal->x) < 1e-05f) {
+            vec3_cross(normal, &a->dir, &up);
+            if (vec3_length_sq(normal) < 1e-05f) {
                 VEC3 fwd;
                 setVector3(&fwd, 0.0f, 0.0f, 1.0f);
-                vec3_cross(&normal->x, &a->dir.x, &fwd.x);
+                vec3_cross(normal, &a->dir, &fwd);
             }
         }
     } else {
@@ -304,7 +304,7 @@ s32 pl_capsule_capsule_hit(PlCapsuleBox* a, PlCapsuleBox* b, VEC3* on_b, VEC3* o
     }
     gap = len - (a->radius + b->radius);
     *depth = gap;
-    if (vec3_length_sq(&normal->x) > 0.001f) {
+    if (vec3_length_sq(normal) > 0.001f) {
         vec3_normalize_into(normal, normal);
     }
     if (gap < 0.0f) {
@@ -370,18 +370,18 @@ s32 pl_capsule_sphere_hit(PlCapsuleBox* a, HitSphere* sphere, VEC3* on_axis, VEC
     if (dist < 1e-05f) {
         VEC3 side;
         setVector3(&side, 1.0f, 0.0f, 0.0f);
-        vec3_cross(&normal->x, &a->dir.x, &side.x);
-        if (vec3_length_sq(&normal->x) < 1e-05f) {
+        vec3_cross(normal, &a->dir, &side);
+        if (vec3_length_sq(normal) < 1e-05f) {
             VEC3 up;
             setVector3(&up, 0.0f, 1.0f, 0.0f);
-            vec3_cross(&normal->x, &a->dir.x, &up.x);
+            vec3_cross(normal, &a->dir, &up);
         }
     } else {
         len = sqrt_f32(dist);
     }
     gap = len - (a->radius + sphere->radius);
     *depth = gap;
-    if (vec3_length_sq(&normal->x) > 0.001f) {
+    if (vec3_length_sq(normal) > 0.001f) {
         vec3_normalize_into(normal, normal);
     }
     if (gap < 0.0f) {
@@ -438,7 +438,7 @@ s32 pl_sphere_capsule_contact(HitSphere* sphere, PlCapsuleBox* a, VEC3* out) {
 
 /* 0x80290524 (0x74): projects `point` onto `plane` into `out`. */
 void pl_plane_project(VEC3* point, nw4r::math::PLANE* plane, VEC3* out) {
-    *out = *point - (plane->N * (vec3_dot(&point->x, &plane->N.x) - plane->d));
+    *out = *point - (plane->N * (vec3_dot(point, &plane->N) - plane->d));
 }
 
 /* 0x80290598 (0x224): segment box `seg` against sphere `sphere`: 0 for a miss, else 1 plus 2 when the segment enters the
@@ -534,22 +534,22 @@ s32 pl_segment_capsule_hit(PlSegmentBox* seg, PlCapsuleBox* capsule, VEC3* enter
     VEC3 on_cap = box_cap.vec_0x00 + (box_cap.vec_0x18 * t);
     VEC3 normal = on_cap - on_seg;
     if (dist < 1e-05f) {
-        vec3_cross(&normal.x, &seg->dir.x, &capsule->dir.x);
-        if (vec3_length_sq(&normal.x) < 1e-05f) {
+        vec3_cross(&normal, &seg->dir, &capsule->dir);
+        if (vec3_length_sq(&normal) < 1e-05f) {
             VEC3 up;
             setVector3(&up, 0.0f, 1.0f, 0.0f);
-            vec3_cross(&normal.x, &seg->dir.x, &up.x);
-            if (vec3_length_sq(&normal.x) < 1e-05f) {
+            vec3_cross(&normal, &seg->dir, &up);
+            if (vec3_length_sq(&normal) < 1e-05f) {
                 VEC3 fwd;
                 setVector3(&fwd, 0.0f, 0.0f, 1.0f);
-                vec3_cross(&normal.x, &seg->dir.x, &fwd.x);
+                vec3_cross(&normal, &seg->dir, &fwd);
             }
         }
     } else {
         len = sqrt_f32(dist);
     }
     len -= capsule->radius;
-    if (vec3_length_sq(&normal.x) > 0.001f) {
+    if (vec3_length_sq(&normal) > 0.001f) {
         vec3_normalize_into(&normal, &normal);
     }
     if (len > 0.0f) {
@@ -567,13 +567,13 @@ s32 pl_segment_capsule_hit(PlSegmentBox* seg, PlCapsuleBox* capsule, VEC3* enter
             dist = sqrt_f32(capsule->radius * capsule->radius - dist);
             VEC3 side;
             VEC3 across;
-            vec3_cross(&side.x, &seg->dir.x, &capsule->dir.x);
-            vec3_cross(&across.x, &side.x, &capsule->dir.x);
+            vec3_cross(&side, &seg->dir, &capsule->dir);
+            vec3_cross(&across, &side, &capsule->dir);
             vec3_normalize_into(&normal, &seg->dir);
-            if (vec3_length_sq(&across.x) > 0.001f) {
+            if (vec3_length_sq(&across) > 0.001f) {
                 vec3_normalize_into(&across, &across);
             }
-            cos_a = vec3_dot(&normal.x, &across.x);
+            cos_a = vec3_dot(&normal, &across);
             if (enter != NULL) {
                 *enter = on_seg + (normal * (dist / cos_a));
             }
@@ -598,8 +598,8 @@ u32 pl_segment_plane_hit(PlSegment* seg, nw4r::math::PLANE* plane, VEC3* out) {
     f32 t;
 
     VEC3 dir = seg->end - seg->start;
-    denom = vec3_dot(&plane->N.x, &dir.x);
-    t = (plane->d - vec3_dot(&plane->N.x, &seg->start.x)) / denom;
+    denom = vec3_dot(&plane->N, &dir);
+    t = (plane->d - vec3_dot(&plane->N, &seg->start)) / denom;
     if (t >= 0.0f && t <= 1.0f) {
         *out = seg->start + (dir * t);
         return 1;
@@ -626,15 +626,15 @@ s32 pl_triangle_closest_point(VEC3* point, VEC3* a, VEC3* b, VEC3* c, VEC3* out)
     VEC3 ab = *b - *a;
     VEC3 ac = *c - *a;
     VEC3 ap = *point - *a;
-    d1 = vec3_dot(&ab.x, &ap.x);
-    d2 = vec3_dot(&ac.x, &ap.x);
+    d1 = vec3_dot(&ab, &ap);
+    d2 = vec3_dot(&ac, &ap);
     if (d1 <= 0.0f && d2 <= 0.0f) {
         *out = *a;
         return 0;
     }
     VEC3 bp = *point - *b;
-    d3 = vec3_dot(&ab.x, &bp.x);
-    d4 = vec3_dot(&ac.x, &bp.x);
+    d3 = vec3_dot(&ab, &bp);
+    d4 = vec3_dot(&ac, &bp);
     if (d3 >= 0.0f && d4 <= d3) {
         *out = *b;
         return 1;
@@ -646,8 +646,8 @@ s32 pl_triangle_closest_point(VEC3* point, VEC3* a, VEC3* b, VEC3* c, VEC3* out)
         return 3;
     }
     VEC3 cp = *point - *c;
-    d5 = vec3_dot(&ab.x, &cp.x);
-    d6 = vec3_dot(&ac.x, &cp.x);
+    d5 = vec3_dot(&ab, &cp);
+    d6 = vec3_dot(&ac, &cp);
     if (d6 >= 0.0f && d5 <= d6) {
         *out = *c;
         return 2;
@@ -674,7 +674,7 @@ s32 pl_triangle_closest_point(VEC3* point, VEC3* a, VEC3* b, VEC3* c, VEC3* out)
 /* 0x802910C0 (0x54): returns `in * scale`. */
 VEC3 vec3_scale_to(f32 scale, const VEC3& in) {
     VEC3 out;
-    vec3_scale_by(&out.x, &in.x, scale);
+    vec3_scale_by(&out, &in, scale);
     return out;
 }
 
@@ -708,14 +708,14 @@ u32 pl_coll_tri_hit_ck(VEC3* pos, f32 radius, VEC3* a, VEC3* b, VEC3* c, f32* he
     }
     edge_ab = *a - *b;
     edge_ca = *c - *a;
-    vec3_cross(&normal.x, &edge_ab.x, &edge_ca.x);
+    vec3_cross(&normal, &edge_ab, &edge_ca);
     if (ef_fabsf(normal.y) < 0.001f) {
         return 0;
     }
-    if (vec3_length_sq(&normal.x)) {
+    if (vec3_length_sq(&normal)) {
         vec3_normalize_into(&normal, &normal);
     }
-    d = -1.0f * vec3_dot(&a->x, &normal.x);
+    d = -1.0f * vec3_dot(a, &normal);
     h = -(d + (normal.x * pos->x + normal.z * pos->z)) / normal.y;
     *height = h;
     if (radius >= 0.0f) {

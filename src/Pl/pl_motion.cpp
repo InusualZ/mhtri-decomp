@@ -150,7 +150,6 @@
 #include "menu/multi_box_result_step.h"
 #include "menu/q_result_task.h"
 #include "quest/quest_byte_table_get.h"
-#include "quest_clear_event_flag_set.h"
 #include "quest_fin_tex_load.h"
 #include "reward_tex_load.h"
 #include "rso_overlay_mode1_load.h"
@@ -189,7 +188,6 @@
 #include "menu/menu_result.h"
 #include "ef/hbm_enable.h"
 #include "VI/vi.h"
-#include "gallery_open.h"
 #include "userdata_item.h"
 #include "pad_connect.h"
 #include "sound/snd_stream_bank_reset.h"
@@ -261,7 +259,6 @@ extern "C" {
 
 
 
-void draw_shape_stage_load(u8 idx);
 
 u32 pl_hit_result_best_get(void* self);
 void em_pop_res_load(u8 idx);

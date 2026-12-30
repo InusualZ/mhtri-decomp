@@ -34,7 +34,6 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/enemy_control.h"
 #include "enemy/fn_801251D0.h"

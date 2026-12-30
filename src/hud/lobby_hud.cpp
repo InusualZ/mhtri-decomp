@@ -193,7 +193,7 @@ extern "C" void lb_npc_move_work_draw(_LB_NPC* npc) {
         eye = eye_now;
         dir = eye - wpos;
     }
-    scale = 1600.0f / vec3_len((f32*)&dir);
+    scale = 1600.0f / vec3_len(&dir);
     raw = scale;
     if (scale < 1.0f) {
         scale = 1.0f;

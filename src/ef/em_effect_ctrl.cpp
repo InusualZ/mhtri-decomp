@@ -50,7 +50,6 @@
 #include "unsplit/sound.h"
 #include "unsplit/unknown.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/pRoot.h"
 
 #include "ef/ef_emitter.h" /* ef_store_word (rule 2) */
@@ -58,6 +57,7 @@
 #include "stage/stg_w.h" /* get_now_area_pos (rule 2) */
 #include "camera/camera_main.h" /* camera_mode1_ck (rule 2) */
 #include "menu/get_pop_dat_ptr.h" /* get_option_21 (rule 2) */
+#include "userdata_util.h" /* vec3_length_sq, vec3_len, vec3_dot, vec3_normalize_into, vec3_scale_in_place, ve (rule 2) */
 
 
 #pragma peephole off
@@ -771,11 +771,6 @@ struct EmEffectWork {
 };
 
 /* --- callees ------------------------------------------------------------------------------------ */
-extern "C" f32 vec3_length_sq(const nw4r::math::VEC3* work);
-extern "C" f32 vec3_len(const nw4r::math::VEC3* in);
-extern "C" f32 vec3_dot(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b);
-extern "C" void vec3_normalize_into(nw4r::math::VEC3* v, const nw4r::math::VEC3* in);
-extern "C" void vec3_scale_in_place(nw4r::math::VEC3* v, f32 angle);
 extern "C" void camera_world_to_screen(s32* model, nw4r::math::VEC3* out, const nw4r::math::VEC3* pos);
 extern "C" u8 pl_segment_sphere_hit(const EmEffectQuad* quad, const nw4r::math::VEC3* pos, s32 a, s32 b);
 /* get_now_areano / get_now_mapno / eftGetKeyAlpha / vec_to_mh_vec3 come from `unsplit/unknown.h` as
@@ -789,7 +784,6 @@ extern "C" u8 pl_segment_sphere_hit(const EmEffectQuad* quad, const nw4r::math::
 extern "C" void fn_801025FC(EmEffectWork* work, u8 part, nw4r::math::VEC3* pos);
 extern "C" void fn_801027D0(EmEffectWork* work);
 
-void vec_to_mh_vec3(nw4r::math::VEC3* dst, Vec* src);
 
 #pragma fp_contract off
 #pragma peephole off

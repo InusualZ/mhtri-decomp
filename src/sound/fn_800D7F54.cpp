@@ -114,7 +114,6 @@
 #include "sound/fn_800E83CC.h" /* fn_800E83CC (rule 2: the owner's header) */
 #include "sound/fn_800E8080.h" /* fn_800E8080 (rule 2: the owner's header) */
 #include "sound/fn_800E8150.h" /* fn_800E8150 (rule 2: the owner's header) */
-#include "userdata_util/item_se_ck.h" /* item_se_ck (rule 2: the owner's leaf header) */
 #include "types.h"
 #include "sound/snd_bank_loader.h"
 #include "nw4r/math.h"
@@ -129,7 +128,8 @@
 #include "hud/pl_frame_sync.h"
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 #include "Pl/pl_act.h" /* pl_impact_pos_get (rule 2) */
-#include "userdata_util.h" /* vec3_distance (rule 2) */
+#include "userdata_util.h" /* vec3_distance, get_userdata (rule 2) */
+#include "quest/quest_types.h" /* Q_UserData (rule 1) */
 #include "lobby/lb_server_sel_trans.h" /* event_demo_ck (rule 2) */
 #include "screen_filter.h" /* get_fade_stat (rule 2) */
 #include "camera/camera_main.h"
@@ -609,12 +609,6 @@ struct _LB_NPC {
     /* +0x003 */ u8 pad_0x003[0x3E01];
 };
 
-/* The game's user-data block; only the byte the NPC request reads is modelled.
- * size: 0x3E04 (at least) */
-struct _UserData {
-    /* +0x000 */ u8 pad_0x000[0x3E03];
-    /* +0x3E03 */ u8 field_0x3E03;
-};
 
 extern "C" u32 stage_water_area_ck(void);
 extern "C" u32 se_disabled_ck(void);
@@ -626,7 +620,6 @@ extern "C" u32 fn_802D29A0(_PLW* plw, s32 zero, f32 a, f32 b);
 extern "C" u32 fn_801FE1DC(_LB_NPC* npc, s32 zero, f32 a, f32 b);
 extern "C" u32 note_pane_motion_frame_pass_ck(_PLW* plw, s32 zero, f32 a, f32 b);
 extern "C" u32 ai_get_motion_no__FP8_AINPC_W(_PLW* plw);
-extern "C" _UserData* get_userdata__Fv(void);
 extern "C" f32 lbl_807963E0;
 extern u16 lbl_80791438;
 extern u8 lbl_805979EC[];
@@ -944,7 +937,7 @@ void se_req_frame_set_npc(_se_w* work, _LB_NPC* npc, s32 a, s32 param, s32 e) {
         return;
     }
     if (npc->field_0x002 == 1) {
-        if ((get_userdata__Fv()->field_0x3E03 & 0x7F) == 6) {
+        if ((get_userdata()->state_0x3E03 & 0x7F) == 6) {
             bump = 10;
         }
     }

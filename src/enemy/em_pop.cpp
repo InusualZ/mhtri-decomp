@@ -54,7 +54,7 @@
 #include "enemy/em020_ai.h"
 #include "enemy/fn_8012EC74.h"
 #include "enemy/ENEMY_WORK.h"
-#include "userdata_util/get_qResult_work.h"
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "menu/menu_item.h"
 #include "Pl/fn_80273B14.h"
 #include "Network/network_pat_control.h"
@@ -105,14 +105,12 @@
 #include "Pl/quest_spawn_rec_find.h"       /* quest_spawn_rec_find (rule 2) */
 #include "ai/ainpc_init.h"                 /* ainpc_init, ainpc_res_load (rule 2) */
 #include "hud/cockpit_quest_init.h"        /* cockpit_quest_init, cockpit_hunt_log_push (rule 2) */
-#include "get_FqResult_work.h"             /* get_FqResult_work and the save counters (rule 2) */
 #include "sound/fn_800F2A94.h"             /* snd_bgm_hold_ck, snd_hunt_stream_start (rule 2) */
 #include "stage/stg_w.h"                   /* the stage area helpers (rule 2) */
 #include "lobby/lb_quest_screen.h"         /* quest_area_res_load, quest_time_limit_set (rule 2) */
 #include "menu/menu_item.h"                /* menu_item_work_init (rule 2) */
 #include "Pl/fn_80288CEC.h"                /* pl_warp_start (rule 2) */
 #include "lobby/lb_event_request.h"        /* lb_event_request (rule 2) */
-#include "gallery_open.h"                  /* gallery_open (rule 2) */
 
 
 extern "C" {

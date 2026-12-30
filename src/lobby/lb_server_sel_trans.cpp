@@ -142,7 +142,6 @@
 #include "menu/lb_combo_yield_tbl.h"
 #include "userdata_item.h"           /* item_slots_free_count, userdata_item_count_total, subTransSet */
 #include "face_tex.h"             /* userdata_box_capacity, userdata_equip_item_slots_get */
-#include "userdata_rank_band_get.h"
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "Pl/pl_item_page2_ck.h"
 #include "main.h"                    /* ck_WideMode */
@@ -2176,18 +2175,18 @@ void lb_screen26_box_draw(Eft052ItemBox* box)
     draw_sprite_anim_ary(lb_s26_box_sprites, 0, &base);
     picked = 0;
     spr_data_copy(&icon, get_lsp_data(0x1307, NULL));
-    uv_pair_copy(&origin, &icon);
+    uv_pair_copy(&origin.x, &icon.pos.x);
     get_lsp_data(0x25FF, &base);
     for (i = 0; i < 10; i++) {
         lb_screen26_box_cell_pos_get(i, &at);
         spr_data_copy(&cell, get_lsp_data(0x2609, NULL));
-        uv_pair_copy(&cell, &at);
+        uv_pair_copy(&cell.pos.x, &at.x);
         icon.pos.x = at.x + origin.x;
         icon.pos.y = at.y + origin.y;
         draw_sprite(cell, &base);
         if (box->cursor_0x0E == i) {
             picked = 1;
-            uv_pair_copy(&picked_at, &at);
+            uv_pair_copy(&picked_at.x, &at.x);
         }
         if ((u8)(box->state_0x00 + 0xFF) <= 1 && chk_pointer() == 0 && box->hover_0x10 == i) {
             spr_data_copy(&cursor, get_lsp_data(0x1304, NULL));

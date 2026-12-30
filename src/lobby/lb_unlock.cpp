@@ -40,7 +40,6 @@
 #include "lobby/lb_npc_dress_refresh_all.h"
 #include "lobby/lb_world_submode_get.h"
 #include "lobby/fn_801E7530.h"
-#include "userdata_online_first_set.h"
 #include "pl.h"
 #include "ef.h"
 #include "enemy/ENEMY_WORK.h"

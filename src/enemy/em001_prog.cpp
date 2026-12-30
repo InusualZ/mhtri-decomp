@@ -102,7 +102,6 @@
 #include "enemy/fn_801502C8.h" /* this unit's own declarations (rule 2) */
 #include "enemy/fn_8011D448.h" /* em_gauge_period_step (its owner) */
 #include "unsplit/unknown.h" /* SystemWork / system_w */
-#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "camera/camera_main.h" /* camera_target_slot_clear (rule 2) */
 #include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
 #include "stage/stg_w.h" /* stage_map_kind_get (rule 2) */
@@ -195,7 +194,6 @@ extern "C" u8 lbl_805A1F70[];
  * ------------------------------------------------------------------------------------------------ */
 extern "C" void em001_team_motion_claim(_ENEMY_WORK* self, u32 arg);
 
-f32 calcDistanceSqXZ(nw4r::math::VEC3*, nw4r::math::VEC3*);
 
 extern "C" {
 /* The unit's pool literals, declared, not defined. */
@@ -245,7 +243,6 @@ extern f32 lbl_80796F28;
 extern f32 lbl_80796F2C;
 }
 
-void setVector3(nw4r::math::VEC3*, f32, f32, f32);
 
 extern "C" {
 extern f32 lbl_80796E0C;
@@ -457,9 +454,6 @@ u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);
 void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* out);
-s32 calcVecAng2(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
-f32 calcDistanceSqXZ(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
-void rotVecY(nw4r::math::VEC3* v, u32 angle);
 
 /* More of the unit's `.sdata2` pool, declared, not defined. */
 extern f32 lbl_80796E08;

@@ -83,6 +83,7 @@
  */
 
 #include "types.h"
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 
 /* ---- .sdata ---- */
 u16 quest_icon_ids_map1_area0[] = { 0x1087, 0xFFFF };
@@ -221,7 +222,6 @@ u16 cockpit_flash_anim_ids[] = { 0x0BCF, 0x0BD0, 0x0BD1, 0x0BD3, 0x0BD4, 0xFFFF 
 #include "ai/fn_802D44F4.h"           /* ainpc_entry_update_all, ainpc_entry_draw_all (rule 2) */
 #include "face_tex.h"              /* subTransSetPrio (rule 2) */
 #include "hud/draw_spin_icon.h"       /* draw_spin_icon (rule 2) */
-#include "userdata_progress_flag_ck.h" /* userdata_progress_flag_ck (rule 2) */
 #include "menu/menu_item.h"           /* GetItemData, ItemDataRecord (rule 2) */
 #include "menu/lb_combo_recipe_tbl.h"  /* the combine tables (rule 2) */
 #include "menu/lb_combo_yield_tbl.h"   /* lb_combo_yield_tbl (rule 2) */
@@ -272,7 +272,6 @@ u16 cockpit_flash_anim_ids[] = { 0x0BCF, 0x0BD0, 0x0BD1, 0x0BD3, 0x0BD4, 0xFFFF 
 #include "ai/ai_npc_level_rank_get.h" /* ai_npc_level_rank_get (rule 2) */
 #include "lobby/lb_group_row_draw.h"  /* lb_group_row_draw, lb_group_color_get (rule 2) */
 #include "userdata_item.h"            /* userdata_item_count_total (rule 2) */
-#include "get_FqResult_work.h"        /* userdata_zenny_add (rule 2) */
 #include "sound/fn_800D7F54.h"        /* sysSE_stop (rule 2) */
 #include "lobby/lb_combo_rate_get.h"
 

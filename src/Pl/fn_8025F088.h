@@ -10,7 +10,7 @@
 /* `pl_model_state_set` (0x80267270, `Pl/pl_act_step.cpp`) comes from here, `void` like its definition. */
 #include "Pl/fn_80262940.h"
 #include "hud/Pl_net_send.h" /* the owner's leaf header (rule 2) */
-#include "userdata_util/item_se_ck.h" /* the owner's leaf header (rule 2) */
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 
 struct _PLW;
 
@@ -66,7 +66,6 @@ u32 fn_8027AF34(struct _PLW* self);
 s32 pl_item_room_get(struct _PLW* self, u16 item_id, s16 value);
 
 /* ---- library callees (the owners' headers do not declare these) ---- */
-u32 calc_xz_angle(f32 a, f32 b, f32 c, f32 d);
 u32 event_demo_running_ck(void);
 
 /* ---- mangled callees at C++ scope, so the front-end reproduces the map's spelling (rule 9) ---- */

@@ -31,7 +31,7 @@
 #include "menu/menu_item_page.h"
 #include "quest/quest_item_slot.h"   /* quest_record_a/b_count_get_wide (rule 2) */
 #include "quest/quest_types.h"       /* Q_UserData */
-#include "get_userdata.h"
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "lobby/spr_data_copy.h"
 #include "userdata_item/item_slots_count_sum.h"
 
@@ -370,7 +370,7 @@ extern "C" void item_page_draw_detail0(MenuSlot* slot)
         sprite_frame_apply((_SPR_DATA_*)&spr, 0x4D9, id, &pos);
         draw_sprite_anim_ary((const u16*)get_menu_lsp_tbl(0x57), id, &pos);
         draw_sprite_anim_ary((const u16*)get_menu_lsp_tbl(0x58), id, &pos);
-        data = &userdata_item_rows_get()[slot->scroll.row];
+        data = &((MenuRowData*)userdata_item_rows_get())[slot->scroll.row];
         switch (data->kind) {
         case 1:
         case 2:

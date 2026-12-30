@@ -9,6 +9,8 @@
 #define MHTRI_MENU_FN_802E4978_H
 
 #include "types.h"
+#include "userdata_util.h" /* sqrt_f32 (rule 2) */
+#include "draw_shape.h" /* drawshape_set_corner_colors, drawshape_set_offset_ivec2 (rule 2) */
 
 /* The player move-work record `get_move_work_adrs` hands back (0xB20 B): only the bytes this unit
  * reads are named. size: 0xB20 */
@@ -222,9 +224,6 @@ u32 pad_hold_ck(void*);                /* 0x80046F0C mh3_pad.cpp */
  * target's register allocation only with the 3-argument view, measured on `cockpit_pointer_target_set` at 95.675674
  * against 95.47298 for the one-argument form (`sqrt_f32((f32)(sq + dy * dy))`, and the same with
  * `(f32)(dx * dx + dy * dy)`).  Both measurements are in the outbox. */
-f32 sqrt_f32(s32, s32, f32);
-void drawshape_set_corner_colors(u32, s32, s32, u32);   /* 0x80053960 userdata_util.cpp */
-void drawshape_set_offset_ivec2(s16*);                  /* 0x80054178 userdata_util.cpp */
 /* 0x8033A850 `lobby/lb_companion_ui.cpp` (the companion/status UI band).  The owner's header cannot be included
  * here: it redefines `_mh_ivec2_` against `unsplit/lobby.h`, which this unit needs (measured - `(10296) class
  * '_mh_ivec2_' redefined`).  The zero-argument signature is this unit's call site. */

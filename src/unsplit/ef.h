@@ -7,6 +7,7 @@
 
 #include "types.h"
 #include "nw4r/math.h"
+#include "userdata_util.h" /* vec_to_mh_vec3 (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,8 +43,5 @@ struct _EFT;
 
 /* The target objects reference this by its C++ mangling
  * (`vec_to_mh_vec3__FPQ34nw4r4math4VEC3P3Vec`), so it is declared with C++ linkage (relocaudit). */
-#ifdef __cplusplus
-void vec_to_mh_vec3(Vec3* dst, struct Vec* src);   /* converts the engine vector to nw4r's */
-#endif
 
 #endif /* MHTRI_UNSPLIT_EF_H */

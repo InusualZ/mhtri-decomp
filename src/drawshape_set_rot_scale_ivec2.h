@@ -4,13 +4,13 @@
 #define MHTRI_DRAWSHAPE_SET_ROT_SCALE_IVEC2_H
 
 #include "types.h"
+#include "draw_shape.h" /* drawshape_set_rot_scale_ivec2 (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* 0x80054058 - rotates the shape by `angle` and scales it uniformly by `scale` about the s16 position `pos`. */
-void drawshape_set_rot_scale_ivec2(const s16* pos, f32 scale, u16 angle);
 
 #ifdef __cplusplus
 }

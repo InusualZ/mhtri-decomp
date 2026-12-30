@@ -113,7 +113,6 @@
 #include "userdata_util.h"
 #include "sound/fn_800D7F54.h"
 #include "ef/system_core.h"
-#include "userdata_hunter_rank_info_get.h"
 #include "face_tex/lobby_world_block.h"
 #include "quest/quest_types.h"
 #include "ef/fn_800CDB2C.h"
@@ -446,7 +445,7 @@ void put_equip_info_upper_page(StatusScreenWork* self) {
         rank = 0;
         rank_points = 0;
         next_points = 0;
-        userdata_hunter_rank_info_get(&rank, &rank_points, &next_points);
+        userdata_hunter_rank_info_get(&rank, (unsigned long*)&rank_points, (unsigned long*)&next_points);
         shown = 1;
         if (next_points == 0) {
             if (rank == 1) {

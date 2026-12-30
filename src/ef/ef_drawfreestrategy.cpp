@@ -47,13 +47,12 @@
 #include "ef.h"
 #include "ef/ef_pointer_assert.h" /* EF_VALID_PTR_ASSERT */
 #include "ef/ef_drawfreestrategy.h"
-#include "nw4r/mtx34_mult_vec3.h" /* mtx34_mult_vec3 (rule 2) */
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "ef/ef_particle.h"
 #include "ef/ef_particlemanager.h"
 #include "ef/ef_drawstripestrategy.h" /* ef_draw_info_view_mtx/ef_particle_get_rotate (rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
 #include "g3d/g3d_draw.h" /* mtx34_set (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 
 /* `nw4r::db::Panic`, declared in its namespace so the front-end emits the map's mangling
  * (`Panic__Q24nw4r2dbFPCciPCce`). */
@@ -91,7 +90,6 @@ extern f32 ef_free_zero;    /* 0.0f                                             
 
 
 /* nw4r::math / effect-library helpers; the ef callees come from the headers included above. */
-extern MTX34* mtx34_get_ptr(MTX34* mtx);                               /* returns its argument (size 0x4) */
 
 /* The effect-particle record this unit walks.  Only the fields the walk reads are named; the record
  * continues past what is touched here.  `EfDrawState` (below) is a *different* view: its +0xAD byte lies
@@ -268,7 +266,7 @@ void DrawFreeStrategy::Draw(const EfDrawInfo& info, EfDrawParticleManager* pm) {
     MTX34 mtx_mgr;
     ef_draw_info_view_mtx(&info, &mtx_mgr);
     mtx34_concat(&mtx_mgr, &mtx_mgr, &mtx_view);
-    GXLoadPosMtxImm(mtx34_get_ptr(&mtx_mgr)->m, 0);
+    GXLoadPosMtxImm(mtx34_get_ptr(&mtx_mgr), 0);
 
     scale_a = (f32)ed->scale_a / 100.0f;
     scale_b = (f32)ed->scale_b / 100.0f;

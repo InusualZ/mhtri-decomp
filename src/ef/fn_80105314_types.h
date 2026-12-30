@@ -18,7 +18,6 @@
 #include "unsplit/unknown.h"
 #include "unsplit/ef.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 
 /* ---------------------------------------------------------------------------------------------------
  * the 72-byte effect object and its pool blocks (the `_EFT` shape of ef/eft002.cpp, named per-unit so

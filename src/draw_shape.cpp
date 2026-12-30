@@ -187,7 +187,6 @@ void drawshape_gx_texcoord_gen(s32 dst, s32 func, s32 src, u32 mtx);
 void drawshape_tev_stages_set(u8 count);
 void drawshape_vtx_fmt_set(u32 flags);
 void drawshape_gx_setup(u8 mode, u32* tex, u32* pltt);
-MTX34* mtx34_copy(MTX34* dst, const MTX34& src);
 void mtx34_struct_copy(MTX34* dst, const MTX34* src);
 void drawshape_gx_restore(void);
 void drawshape_gx_end(void);
@@ -457,7 +456,7 @@ extern "C" void drawshape_gx_setup(u8 mode, u32* tex, u32* pltt) {
         GXLoadPosMtxImm(mtx_of(&mtx), 0);
     } else {
         camera_projection_load();
-        mtx34_copy(&mtx, get_current_view_mtx());
+        mtx34_copy(&mtx, &get_current_view_mtx());
         GXLoadPosMtxImm(mtx_of(&mtx), 0);
         PSMTXInvXpose(mtx_of(&mtx), mtx_of(&mtx));
         GXLoadNrmMtxImm(mtx_of(&mtx), 0);
@@ -478,8 +477,8 @@ extern "C" void drawshape_gx_setup(u8 mode, u32* tex, u32* pltt) {
 }
 
 /* 0x800532DC (0x30): copies a 3x4 matrix and returns the destination. */
-extern "C" MTX34* mtx34_copy(MTX34* dst, const MTX34& src) {
-    mtx34_struct_copy(dst, &src);
+extern "C" MTX34* mtx34_copy(MTX34* dst, const MTX34* src) {
+    mtx34_struct_copy(dst, src);
     return dst;
 }
 
@@ -949,7 +948,7 @@ extern "C" void drawshape_gx_begin_setup(void) {
         GXLoadPosMtxImm(mtx_of(&mtx), 0);
     } else {
         camera_projection_load();
-        mtx34_copy(&mtx, get_current_view_mtx());
+        mtx34_copy(&mtx, &get_current_view_mtx());
         GXLoadPosMtxImm(mtx_of(&mtx), 0);
         PSMTXInvXpose(mtx_of(&mtx), mtx_of(&mtx));
         GXLoadNrmMtxImm(mtx_of(&mtx), 0);

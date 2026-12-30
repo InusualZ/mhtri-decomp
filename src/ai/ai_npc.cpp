@@ -384,7 +384,6 @@ u16 ai_get_motion_no(struct _AINPC_W* self);
 #include "Pl/pl_area_buff_apply.h"
 #include "enemy/em_model.h"                /* em_roster_area_use_take, em_weight_table_pick (rule 2) */
 #include "stage/stage_climate_kind_get.h"
-#include "userdata_util/mtx.h"                /* MTX34::MTX34() (rule 2) */
 #include "ef/eft013_npc_motion_spawn.h"
 #include "ef/eft_npc_aura_create.h"
 #include "sound/se_npc_faint_play.h"

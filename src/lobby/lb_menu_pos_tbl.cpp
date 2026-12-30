@@ -47,8 +47,6 @@
 #include "userdata_util.h"
 #include "face_tex.h"
 #include "draw_shape.h"
-#include "gallery_open.h"
-#include "get_userdata.h"
 #include "nw_resource.h"
 #include "stage_map_set.h"
 #include "field_game_task_start.h"

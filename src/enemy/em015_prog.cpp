@@ -184,8 +184,6 @@ void em015_act1_sleep(_ENEMY_WORK* self);
 /* Callees and pool literals, declared by their map spelling. */
 
 /* nw4r math free functions the map carries at global scope (`...__FPQ34nw4r4math4VEC3...`). */
-s32 calcVecAng2(VEC3* a, VEC3* b);
-void rotVecY(VEC3* v, u32 angle);
 
 /* Mangled enemy-service entry points (declared as C++ prototypes so the compiler mangles them). */
 u16 em_get_mot_no(_ENEMY_WORK* self);
@@ -4089,7 +4087,7 @@ extern "C" void em015_reposition(_ENEMY_WORK* self) {
             dir = self->vec_0x36C - self->pos;
         }
         angle = calcVecAng3(&dir);
-        dist = vec3_len((f32*)&dir);
+        dist = vec3_len(&dir);
         step = dist - 900.0f * get_em_chg_scale(self);
         step /= 50.0f;
         self->timer_0x020 = 50;

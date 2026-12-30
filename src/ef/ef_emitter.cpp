@@ -62,7 +62,6 @@
 #include "nw4r/math.h"
 #include "ef/ef_particlemanager.h" /* fn_800AB9F4 / ef_pm_get_mtx are that unit's (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "ef/ef_util.h" /* ef_mtx34_column_length, owned by ef_util.cpp's range (rule 2) */
 #include "draw_shape/mtx34_copy.h" /* mtx34_copy, owned by draw_shape.cpp's range (rule 2) */
 #include "ef/ef_random.h" /* nw4r::ef::Random, seeded through its Srand (rule 1) */
@@ -76,6 +75,7 @@
 #include "MSL/mathf.h" /* ceilf (rule 2) */
 #include "MTX/vec.h" /* PSVECSquareDistance (rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_copy_ps / mtx34_concat (rule 2) */
+#include "userdata_util.h" /* sqrt_f32, vec3_to_const_vec, mtx34_identity, vec3_scale_by, mtx34_mult_vec3 (rule 2) */
 
 extern "C" {
 
@@ -108,11 +108,6 @@ void fn_8009B650(void* vec, void* mtx);
 void fn_8009BCB4(void* mtx, void* vec);
 void ef_mtx34_scale_columns(void* out, void* mtx, void* in);
 void fn_8009CCAC(void* out, void* mtx, void* in);
-f32 sqrt_f32(f32 x);
-void* vec3_to_const_vec(void* vec);
-void mtx34_identity(void* mtx);
-void vec3_scale_by(void* dst, void* src, f32 scale);
-void mtx34_mult_vec3(void* dst, void* mtx, void* vec);
 void ef_mtx34_rotate_xyz(void* mtx, f32 x, f32 y, f32 z);
 void fn_8009CBA0(void* dst, void* mtx, void* vec);
 s32 ef_vec3_normalize_to(void* a, void* b);
@@ -1146,7 +1141,7 @@ extern "C" f32 fn_800A8220(void* a, void* b, f32 p1, f32 p2, f32 p3, f32 p4) {
  * ------------------------------------------------------------------------------------------------- */
 
 extern "C" f32 ef_vec3_dist_sq(void* a, void* b) {
-    return PSVECSquareDistance((const Vec*)vec3_to_const_vec(a), (const Vec*)vec3_to_const_vec(b));
+    return PSVECSquareDistance((const Vec*)vec3_to_const_vec((VEC3*)a), (const Vec*)vec3_to_const_vec((VEC3*)b));
 }
 
 /* -------------------------------------------------------------------------------------------------
@@ -1182,7 +1177,7 @@ extern "C" void fn_800A834C(EfEmitterObj* self, EfParticleRec* pm, const nw4r::m
         if ((self->res.flags2 & 0x100) != 0) {
             EfEffectData* effect = self->managerEF->effect;
             EfVec v;
-            mtx34_mult_vec3(&v, ef_emitter_get_mtx(self, NULL), &self->res.position);
+            mtx34_mult_vec3(&v, (MTX34*)ef_emitter_get_mtx(self, NULL), &self->res.position);
             step *= self->res.color_b +
                     (1.0f - self->res.color_b) *
                         fn_800A8220(&v, &effect->ref_pos, effect->range_a, effect->range_b,
@@ -1474,10 +1469,10 @@ extern "C" void* ef_calc_inherit_mtx(void* dst, void* orig, bool a, bool b, s8 c
         return dst;
     }
     if (a == 0 && b == 0 && c == 0) {
-        mtx34_identity(dst);
+        mtx34_identity((MTX34*)dst);
         return dst;
     }
-    mtx34_identity(dst);
+    mtx34_identity((MTX34*)dst);
     {
         EfVec offset;
         fn_8009BF08(orig, &offset);

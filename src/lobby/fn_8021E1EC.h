@@ -10,6 +10,7 @@
 #include "lobby/lobby_w.h" /* `LbLobbyWork`/`lobby_w`, owned by `lobby/lb_menu_pos_tbl.cpp` (rule 1/2) */
 #include "face_tex/lobby_world_block.h" /* `lobby_world_block`, owned by face_tex.cpp (rule 2) */
 #include "Network/network_pat_control.h" /* CalculateEvents (rule 2) */
+#include "userdata_util.h" /* calcDistanceSqXZ (rule 2) */
 
 /* The block `lobby_world_block` (a 4-byte pointer in `.sbss`) points at.  This range reads the one byte the
  * item-list page mirrors. */
@@ -202,7 +203,6 @@ s32 ck_WideMode(void);
 
 /* A free function whose parameters carry the namespace type (`__FPQ34nw4r4math4VEC3...`), so declared at global
  * scope like `nw4r/math.h`'s `setVector3`. */
-f32 calcDistanceSqXZ(VEC3* a, VEC3* b);
 
 
 #endif /* MHTRI_LOBBY_FN_8021E1EC_H */

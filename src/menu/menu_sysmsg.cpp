@@ -87,7 +87,7 @@
 #include "Network/net_session_close.h"
 #include "Pl/pl_gesture_req.h"
 #include "vi_next_frame_buffer.h"
-#include "userdata_arena_row_get.h"
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "hud/draw_uv_rect.h"
 #include "homebutton/hbmPanelSetInputEnabled.h"
 #include "homebutton/hbmPanelClearKanaQueue.h"
@@ -96,6 +96,7 @@
 #include "homebutton/hkbNodeRemove.h"
 #include "sys_font_code_table.h"
 #include "menu/menu_sysmsg.h"
+#include "quest/quest_types.h" /* Q_ArenaRow (rule 1) */
 
 /* The sign panel's page (slot 0x40): its inline copy is this TU's (0x80454970). */
 inline u8 HbmAnimPanelBase::getPage() { return mPage; }
@@ -909,7 +910,7 @@ void kbd_open_text(s32 mode, s32 kind, s32 arg)
     kbd_object->setCandidateMode(false);
     if (mode != 3) {
         for (i = 0; i < 12; i++) {
-            phrase = userdata_arena_row_get(i);
+            phrase = (char*)userdata_arena_row_get(i)->data_0x00;
             dstLength = 45;
             srcLength = strlen(phrase);
             memset(kbd_phrase_names[i], 0, 90);

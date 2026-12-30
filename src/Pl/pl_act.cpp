@@ -313,7 +313,6 @@
 #include "quest/arenatask.h"           /* arena_eqdata_from_userdata / arena_eqdata_from_vsuser (rule 2) */
 #include "quest/quest_item_slot.h"     /* quest_move_state_valid_ck / quest_move_state_get (rule 2) */
 #include "userdata_item/userdata_pl_look_set.h"
-#include "vs_user_name_copy.h"
 #include "sound/fn_800D7F54.h"         /* se_handle_clear (rule 2) */
 #include "ef/eft052.h"                /* hud_item_msg_push (rule 2) */
 #include "lobby/lb_event_request.h"   /* lb_event_request (rule 2) */
@@ -6166,7 +6165,6 @@ extern "C" void pl_guard_break_apply(struct _PLW* plw)
 #include "ef/fn_800CDB2C.h"   /* my_player_no (rule 2: the owner is `ef/system_core.cpp`) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "Pl/pl_coll.h" /* the owner of the `.bss` move-work table `pl_move_work` (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "quest/quest_item_slot.h" /* quest_item_work_notify (rule 2: its owner) */
 #include "ef/fn_80114E34.h" /* ef_inst_spawn (rule 2: its owner) */
 #include "userdata_item.h" /* item_pair_copy (rule 2) */
@@ -6202,8 +6200,6 @@ u32 Pl_dm_condition_ck(_PLW*, u32);
 u32 Pl_act_ck(_PLW*, u8, u16);
 void Pl_get_gunner_vec(_PLW*, _CP_VECTOR*);
 void Pl_get_gunner_pos(_PLW*, nw4r::math::VEC3*, s32);
-void cpSetRotMatrixZXY(_CP_VECTOR*, nw4r::math::MTX34*);
-void rotVecXYZ(nw4r::math::VEC3*, _CP_VECTOR*);
 namespace s_80276B58 {
 
 
@@ -6216,7 +6212,6 @@ extern "C" void fn_80278D1C(_PLW*);
 u8 get_now_mapno(void);
 u32 Pl_frame_check(_PLW*, u32, f32, f32);
 f32 GetGroundHit2(nw4r::math::VEC3*, u32, u8, u8*);
-void rotVecY(nw4r::math::VEC3*, u32);
 namespace s_80276B58 {
 
 
@@ -7340,7 +7335,7 @@ namespace s_80276B58 {
  * number of frames. */
 extern "C" void pl_pos_blend_start(_PLW* self, s16 arg1)
 {
-    if (vec3_distance((u8*)self + 60, (u8*)self + 144) >= lbl_8079A0F4 || (s16)arg1 == 0) {
+    if (vec3_distance((VEC3*)((u8*)self + 60), (VEC3*)((u8*)self + 144)) >= lbl_8079A0F4 || (s16)arg1 == 0) {
         self->blend_frames_0x0B4 = 0;
         self->motion_pos_0x3C = self->target_pos_0x090.x;
         self->motion_pos_0x40 = self->target_pos_0x090.y;
@@ -8967,8 +8962,6 @@ extern "C" f32 pl_rig_get_motion_frame(_PLW*);
 } /* namespace s_80276B58 */
 
 
-void mulVecMat(nw4r::math::VEC3*, nw4r::math::MTX34*);
-void setVector3(nw4r::math::VEC3*, f32, f32, f32);
 namespace s_80276B58 {
 
 
@@ -11079,7 +11072,6 @@ u8 Get_equip_rare(_EQUIP* equip)
     return rare;
 }
 
-#include "userdata_rank_band_get.h"
 
 /* The talisman and drop roll tables (this unit's `.data`/`.sdata`). */
 typedef struct EquipTalismanRow {
@@ -14084,7 +14076,7 @@ void pl_input_refresh(_PLW* self, u32 value)
             pad_acc_hist_get((u8)value, hist, 4);
             in->accel_a = *hist;
             in->accel_a_state = pad_acc_y_delta((u8)value);
-            if (vec3_len((f32*)&in->accel_a) >= pl_input_acc_swing_min) {
+            if (vec3_len(&in->accel_a) >= pl_input_acc_swing_min) {
                 in->accel_flags |= 1;
                 if (in->accel_a.y < pl_act_float_zero) {
                     in->accel_flags |= 4;
@@ -14095,7 +14087,7 @@ void pl_input_refresh(_PLW* self, u32 value)
             pad_fs_acc_hist_get((u8)value, hist, 4);
             in->accel_b = *hist;
             in->accel_b_state = pad_fs_acc_y_delta((u8)value);
-            if (vec3_len((f32*)&in->accel_b) >= pl_input_fs_acc_swing_min) {
+            if (vec3_len(&in->accel_b) >= pl_input_fs_acc_swing_min) {
                 in->accel_flags |= 2;
                 if (in->accel_a.y < pl_act_float_zero) {
                     in->accel_flags |= 8;

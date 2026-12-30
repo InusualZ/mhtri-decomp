@@ -78,7 +78,6 @@
 #include "unsplit/unknown.h"
 #include "unsplit/ef.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/fn_80105314_types.h"
 #include "Pl/Pl_master_ck.h" /* Pl_master_ck (rule 2) */
 #include "ef/eft_rot_vec_copy.h" /* eft_rot_vec_copy (rule 2) */
@@ -106,7 +105,6 @@
 #include "ef/change_color_scale_eff.h" /* change_color_scale_eff (rule 2) */
 #include "ef/eft_stage_spawn_flag.h" /* eft_stage_spawn_flag (rule 2) */
 #include "ef/RetireParticleAll.h" /* RetireParticleAll (rule 2) */
-#include "rotLocalMatX.h" /* rotLocalMatX/Y/Z (rule 2) */
 
 #pragma peephole off
 
@@ -467,7 +465,6 @@ struct _g3d_work;
 void push_g3d_wk(struct _g3d_work* work);
 extern "C" u16 ef_effect_emitter_count(void* obj);
 extern "C" void* ef_effect_emitter_get(void* obj, u16 index);
-void getKeyData3(f32* keys, f32 frame, f32* out0, f32* out1, f32* out2);
 
 extern "C" void fn_80107CA0(_EFT013* self);
 extern "C" void fn_80107DDC(_EFT013* self);

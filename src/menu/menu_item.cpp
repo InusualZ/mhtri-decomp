@@ -2527,7 +2527,7 @@ extern "C" void menu_split_draw(u32 idx)
     case 0:
         get_lsp_data(((u16*)get_menu_lsp_tbl(357))[slot->pad_no], &pos);
         draw_sprite_ary((u16*)get_menu_lsp_tbl(358), &pos);
-        uv_pair_copy(&row, &pos);
+        uv_pair_copy(&row.x, &pos.x);
         spr_data_copy(&spr, get_lsp_data(3845, 0));
         for (i = 0, entry = slot->entries_b; i < 5; entry++, i++) {
             draw_sprite_ary((u16*)get_menu_lsp_tbl(359), &row);

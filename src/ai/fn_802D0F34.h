@@ -12,6 +12,7 @@
 #include "pl.h"
 #include "ai/ai_npc.h"
 #include "Pl/pl_act.h" /* Pl_motion_input_ck (rule 2) */
+#include "userdata_util.h" /* vec3_move_damp, vec3_distance, calcVecDistXZ, calcDistanceSqXZ, calcVecAng2 (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -55,12 +56,6 @@ void hit_flags_clear(struct _HIT_W* hit);
 void eft_rot_vec_copy(struct _CP_VECTOR* dst, struct _CP_VECTOR* src);
 void eft004_key_spawn(u8 type, nw4r::math::VEC3* pos, f32 scale, u32 param, u8 flag, u8 key);
 void eft013_npc_place(struct _AINPC_W* self, nw4r::math::VEC3* pos, u32 a, f32 scale, u32 b);
-void vec3_move_damp(nw4r::math::VEC3* from, nw4r::math::VEC3* to, nw4r::math::VEC3* dir, f32 k,
-                  nw4r::math::VEC3* out);
-f32 vec3_distance(void* a, void* b);
-f32 calcVecDistXZ(const void* a, const void* b);
-f32 calcDistanceSqXZ(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
-s32 calcVecAng2(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
 
 /* ---- the model (`sound/mhchar.cpp`'s range) ---- */
 void mhchar_model_mtx_update(struct MHchar* chr);

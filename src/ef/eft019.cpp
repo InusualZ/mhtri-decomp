@@ -45,11 +45,9 @@
 #include "sound/fn_800D7F54.h"
 #include "ef/ef_particlemanager.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/pRoot.h"
 #include "ef/eft002.h" /* eft_effect_foreach_pm_scale (rule 2) */
 #include "ef/eft_stage_spawn_flag.h" /* eft_stage_spawn_flag (rule 2) */
-#include "rotLocalMatX.h" /* rotLocalMatY (rule 2) */
 #include "ef/eft_res_models_spawn.h" /* eft_res_models_spawn (rule 2) */
 #include "userdata_util.h" /* mtx34_identity (rule 2) */
 
@@ -128,8 +126,6 @@ public:
 
 /* `calcVecAngXY(VEC3*, u32*, u32*)` and `rotVecY(VEC3*, u32)` are map-mangled free functions with no
  * registered owner; declaring them at global scope reproduces their map spellings exactly. */
-void calcVecAngXY(nw4r::math::VEC3* v, u32* x, u32* y);
-void rotVecY(nw4r::math::VEC3* v, u32 angle);
 
 /* `get_camera_pos__Fv` returns its vector through the caller's slot: every call site passes it in r3, which the
  * by-value spelling only reproduces with a temporary, so the call goes through the out-pointer view. */

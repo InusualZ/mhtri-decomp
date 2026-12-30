@@ -811,8 +811,8 @@ extern "C" void draw_dialog_piece(_SPR_DATA_* spr, s16 x, s16 y, s16 width, s16 
     spr->width = width;
     spr->height = height;
     uv = dialog_piece_uv_tbl[index];
-    tex_uv_copy(&spr->uv0, &uv[0]);
-    tex_uv_copy(&spr->uv1, &uv[1]);
+    tex_uv_copy(&spr->uv0.u, &uv[0].u);
+    tex_uv_copy(&spr->uv1.u, &uv[1].u);
     draw_sprite(*spr, pos);
 }
 
@@ -1059,8 +1059,8 @@ extern "C" void put_frame_cursor_bar(s16 x, s16 y, s16 width, s16 height, u32 co
         spr.pos.y = 1;
         spr.width = width - 6;
         spr.height = height - 3;
-        tex_uv_copy(&spr.uv0, &dialog_piece_uv_tbl[21][0]);
-        tex_uv_copy(&spr.uv1, &dialog_piece_uv_tbl[21][1]);
+        tex_uv_copy(&spr.uv0.u, &dialog_piece_uv_tbl[21][0].u);
+        tex_uv_copy(&spr.uv1.u, &dialog_piece_uv_tbl[21][1].u);
         spr.color = glow_color;
         draw_sprite_blink(&spr, &pos);
         spr.color = color;

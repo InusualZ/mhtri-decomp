@@ -85,7 +85,6 @@
 #include "ai/ainpc_w.h"
 #include "ai/ainpc.h"
 #include "ai/ai_torch_ck.h"
-#include "vec3_random_offset.h"
 #include "lobby/lb_quest_screen.h" /* quest_sub_state_end_ck (rule 2) */
 #include "ef/eft002.h" /* eft_rot_vec_copy (rule 2) */
 

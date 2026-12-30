@@ -80,7 +80,6 @@
 #include "Pl/fn_802489D4.h"
 #include "ef/eft001.h"
 #include "sound/fn_800EF7D8.h"
-#include "userdata_util/item_se_ck.h"
 #include "enemy/fn_8011D448.h"
 #include "enemy/fn_801251D0.h"
 #include "enemy/fn_8012BDF4.h"

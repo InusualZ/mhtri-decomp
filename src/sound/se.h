@@ -139,7 +139,6 @@ void res_file_terminate(void* obj);
 void CleanUpTracks(void* obj);
 void res_node_assign(void* obj, void* sub);
 int res_node_mtx_id_get(void* sub);
-void mtx34_copy(void* dst, void* src);
 SeSlot* fn_800D8E58(_se_w* work, s32 id);
 /* 0x80047058 is `mh3_pad.cpp`'s: the retail body takes NO argument (it loads `Screen_w` itself), so
  * the `void* obj` this header carried was the call site's guess and collided with the owner. */

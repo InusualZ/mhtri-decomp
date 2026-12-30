@@ -74,7 +74,6 @@
 #include "MSL/new.h" /* the placement `operator new` */
 #include "enemy/EnemyData.h"
 #include "userdata_util.h"
-#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "ef/eft_slot.h"
 #include "stage/stg_w.h"

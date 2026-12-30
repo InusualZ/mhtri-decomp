@@ -56,17 +56,13 @@
 #include "ef.h"
 #include "pl.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= (rule 2) */
-#include "userdata_util/mtx.h" /* MTX34::MTX34() */
 #include "userdata_util.h" /* mtx34_identity, mtx34_concat_assign, cpSetRotMatrix, rotVecY, rotMatrixY (rule 2) */
-#include "scaleMat34W.h"
-#include "rotMatrixXYZ.h"
 #include "ef/pRoot.h"
 #include "ef/eft004.h" /* mtx34_trans_add / mtx34_trans_get */
 #include "ef/eft001.h" /* mtx34_set_trans */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= */
 #include "g3d/g3d_resnode.h" /* nw4r::g3d::ResNode */
 #include "g3d/res_node_mtx_id_get.h"
-#include "rotLocalMatX.h" /* rotLocalMatZ */
 #include "MSL/mathf.h" /* atan2f */
 #include "Pl/Pl_master_ck.h" /* Pl_master_ck, Pl_act_ck */
 #include "Pl/coll_wall_slide.h"
@@ -1776,7 +1772,7 @@ void eft_light_lantern_update(_EFT* self)
                 mhchar_joint_mtx_get(EFT_PL_CHR(source), 1, &mtx);
                 mtx34_trans_get(&mtx, &self->pos_0x18);
                 offset = pos - self->pos_0x18;
-                x = vec3_len(&offset.x);
+                x = vec3_len(&offset);
                 work->head.scale_0x04.x = 1.0f;
                 work->head.scale_0x04.y = 1.0f;
                 work->head.scale_0x04.z = x / 1000.0f;

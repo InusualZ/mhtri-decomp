@@ -59,7 +59,7 @@
 #include "lobby/lobby_hunter_cards.h"
 #include "lobby/lb_title_owned_ck.h"
 #include "mh3_pad/lb_param_w.h"
-#include "userdata_arena_rows_export.h"
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "menu/chara_icon_tex_tbl.h"
 #include "menu/quest_info_text_get.h"
 #include "menu/menu_item_sub_page09_open.h"

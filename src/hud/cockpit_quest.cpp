@@ -138,7 +138,6 @@ extern "C" {
 #include "Pl/pl_act_kind4_item_ids.h"
 #include "ai/ai_npc_wait_ck.h"
 #include "hud/draw_itemicon_frame_idx.h"
-#include "tex_uv_copy.h"
 #include "drawshape_set_corner_colors.h"
 #include "screen_split_view_get.h"
 #include "sound/pl_charge_se_play.h"
@@ -262,6 +261,7 @@ namespace nw4r = ::nw4r;  /* the view headers below reopen it */
 
 #include "menu/fn_802E4978.h"
 #include "unsplit/lobby.h"
+#include "draw_shape.h" /* the draw-shape setters (rule 2) */
 
 extern "C" {
 /* This view's spelling of the two player records and the sub-screen state (defined below the namespace). */
@@ -1805,7 +1805,7 @@ void quest_gauge_bar_draw(u16 id, s32 shown, s32 ghost, s32 capacity, s32 units,
     } else {
         bar_width = (f32)width;
     }
-    uv_pair_copy(&origin, &rec->pos);
+    uv_pair_copy(&origin.x, &rec->pos.x);
     origin.x += offset->x;
     origin.y += offset->y;
     fill = (2.0f * (f32)shown) / (f32)capacity;
@@ -1975,7 +1975,7 @@ void quest_gauge_draw(void) {
         pos.x += 0x19;
     }
     draw_sprite_idx(0xBA0, &pos);
-    uv_pair_copy(&copy, &pos);
+    uv_pair_copy(&copy.x, &pos.x);
     if (wide == 0) {
         quest_gauge_bar_draw(0xBA1, plw->field_0x378, 0, plw->field_0x37A, 0x384, &work->bar_b_0x154, &spot, 0);
     } else {
@@ -2017,7 +2017,7 @@ void quest_gauge_draw(void) {
         pos.x += 0xA;
     }
     draw_sprite_idx(0xB9C, &pos);
-    uv_pair_copy(&copy, &pos);
+    uv_pair_copy(&copy.x, &pos.x);
     pos.x = spot.x;
     if (wide == 0) {
         quest_gauge_bar_draw(0xB9D, plw->health, plw->field_0x376, plw->health_max, 0x96, &work->bar_a_0x144,
@@ -2838,7 +2838,7 @@ void quest_mark_append(CockpitWork* work, const _mh_ivec2_* pos, u8 tex_idx, u32
         return;
     }
     mark = &work->marks_0x0D4[work->mark_count_0x0CD];
-    uv_pair_copy(&mark->pos, pos);
+    uv_pair_copy(&mark->pos.x, &pos->x);
     mark->field_0x04 = coord;
     mark->field_0x08 = size;
     mark->field_0x0A = tex_idx;
@@ -3988,7 +3988,7 @@ void cockpit_ammo_gauge_draw(_PLW* plw, s16 x, s16 y, u8 aim) {
         if (aim != 0) {
             pos.x = (s32)(320.0f * hud_screen_width_get()) - (capacity * step) / 2;
         }
-        uv_pair_copy(&start, &pos);
+        uv_pair_copy(&start.x, &pos.x);
         for (i = 0; i < capacity; i++) {
             if (work->item_frame_0x166 != 0 && i == loaded) {
                 draw_sprite_anim_ary(cockpit_ammo_fire_ids, work->item_frame_0x166, &pos);
@@ -4431,8 +4431,8 @@ void cockpit_item_ring_draw(_PLW* plw, u8* anim) {
                 sprite_frame_apply(&spr, *ids, anim[1], NULL);
                 if (*ids != *alt) {
                     rec = get_lsp_data(*alt, NULL);
-                    tex_uv_copy(&spr.uv0, &rec->uv0);
-                    tex_uv_copy(&spr.uv1, &rec->uv1);
+                    tex_uv_copy(&spr.uv0.u, &rec->uv0.u);
+                    tex_uv_copy(&spr.uv1.u, &rec->uv1.u);
                 }
                 draw_sprite(spr, &pos);
             }
@@ -5309,8 +5309,8 @@ void cockpit_split_item_ring_draw(_PLW* plw, u8* anim, u8 player) {
                 sprite_frame_apply(&spr, *ids, anim[1], NULL);
                 if (*ids != *alt) {
                     rec = get_lsp_data(*alt, NULL);
-                    tex_uv_copy(&spr.uv0, &rec->uv0);
-                    tex_uv_copy(&spr.uv1, &rec->uv1);
+                    tex_uv_copy(&spr.uv0.u, &rec->uv0.u);
+                    tex_uv_copy(&spr.uv1.u, &rec->uv1.u);
                 }
                 draw_sprite(spr, &pos);
             }
@@ -5512,7 +5512,7 @@ void cockpit_split_gauge_draw(CockpitWork* work, u8 player) {
         pos.x += 0x19;
     }
     draw_sprite_idx(0xCEA, &pos);
-    uv_pair_copy(&copy, &pos);
+    uv_pair_copy(&copy.x, &pos.x);
     if (wide == 0) {
         quest_gauge_bar_draw(0xCEB, plw->field_0x378, 0, plw->field_0x37A, 0x384, &work->bar_b_0x154, &spot, 0);
     } else {
@@ -5553,7 +5553,7 @@ void cockpit_split_gauge_draw(CockpitWork* work, u8 player) {
         pos.x += 0xA;
     }
     draw_sprite_idx(0xCE6, &pos);
-    uv_pair_copy(&copy, &pos);
+    uv_pair_copy(&copy.x, &pos.x);
     pos.x = spot.x;
     if (wide == 0) {
         quest_gauge_bar_draw(0xCE7, plw->health, plw->field_0x376, plw->health_max, 0x96, &work->bar_a_0x144,
@@ -5919,7 +5919,7 @@ void cockpit_split_ammo_gauge_draw(_PLW* plw, s16 x, s16 y, u8 aim) {
         if (aim != 0) {
             pos.x = (s32)(320.0f * hud_screen_width_get()) - (capacity * step) / 2;
         }
-        uv_pair_copy(&start, &pos);
+        uv_pair_copy(&start.x, &pos.x);
         for (i = 0; i < capacity; i++) {
             if (work->item_frame_0x166 != 0 && i == loaded) {
                 draw_sprite_anim_ary(cockpit_ammo_fire_ids, work->item_frame_0x166, &pos);

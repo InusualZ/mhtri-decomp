@@ -5,14 +5,13 @@
 
 #include "types.h"
 #include "nw4r/math.h"
+#include "userdata_util.h" /* vec3_move_damp (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 /* 0x800524C0 (0x124): `to`, pulled back toward `from` by `k` times how far `dir` points against the move, into
  * `out`. */
-void vec3_move_damp(const nw4r::math::VEC3* from, const nw4r::math::VEC3* to, const nw4r::math::VEC3* dir, f32 k,
-                    nw4r::math::VEC3* out);
 #ifdef __cplusplus
 }
 #endif

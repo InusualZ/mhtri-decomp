@@ -54,7 +54,7 @@
 #include "ef/get_move_work_adrs.h" /* owned by ef/system_core.cpp (rule 2) */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "stage/stage_zone_hit_ck.h" /* owned by stage/stg_w.cpp (rule 2) */
-#include "sqrtf_thunk.h"
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "sound/fn_800D7F54.h" /* `sysSE_stop` (rule 2) */
 #include "sound/fn_800E3CBC.h" /* `set_blendmode` (rule 2) */
 #include "sound/set_zmode.h"
@@ -86,7 +86,6 @@ u32 lb_menu_actor_angle_get(LbMenuActor* self, VEC3* pos);
 u32 lb_menu_angle_rank_get(u32 idx, u32 limit);
 void lb_menu_row_insert(LbMenuCandidate* candidate, LbMenuRow* row);
 f32 lb_fabsf(f32 v);
-u8 userdata_rank_band_get(void);
 
 
 

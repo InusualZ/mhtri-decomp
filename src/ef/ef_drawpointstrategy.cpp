@@ -41,7 +41,6 @@
 #include "ef/ef_pointer_assert.h" /* EF_VALID_PTR_ASSERT */
 #include "ef/ef_drawpointstrategy.h"
 #include "ef/ef_drawstripestrategy.h" /* ef_draw_info_view_mtx (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
 #include "userdata_util.h" /* mtx34_get_ptr (rule 2) */
 

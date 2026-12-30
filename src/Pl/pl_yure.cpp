@@ -63,8 +63,6 @@
 #include "ef/mtx34_trans_get.h"
 #include "ef/eft001.h"
 #include "draw_shape/mtx34_copy.h"
-#include "scaleMat34W.h"
-#include "vec3_clamp_distance.h"
 
 /* One row of a span table: how many sway records a type owns and the first one's row in the source table.
  * size: 0x2 */
@@ -394,7 +392,7 @@ extern "C" void yure_step(void* owner /* untyped: caller-owned payload - a YureE
                 break;
             case 2:
                 work = joint_pos[0] - joint_pos[1];
-                rec->length_0x88[0] = rec->length_0x88[1] = vec3_len(&work.x);
+                rec->length_0x88[0] = rec->length_0x88[1] = vec3_len(&work);
                 break;
             }
             seat_scale = get_em_scale((_ENEMY_WORK*)enemy);
@@ -426,7 +424,7 @@ extern "C" void yure_step(void* owner /* untyped: caller-owned payload - a YureE
                 break;
             case 2:
                 work = joint_pos[0] - joint_pos[1];
-                rec->length_0x88[0] = rec->length_0x88[1] = vec3_len(&work.x);
+                rec->length_0x88[0] = rec->length_0x88[1] = vec3_len(&work);
                 break;
             }
             seat_scale = 1.0f;
@@ -455,7 +453,7 @@ extern "C" void yure_step(void* owner /* untyped: caller-owned payload - a YureE
             vec_to_mh_vec3(&pin_ofs, &yure_pin_tbl[rec->pin_0x04].offset_0x0C);
             mulVecMat(&pin_ofs, &pin_mtx);
             point += pin_ofs;
-            plane.d = vec3_dot(&point.x, &plane.N.x);
+            plane.d = vec3_dot(&point, &plane.N);
             for (j = 0; j < rec->count_0x08; j++) {
                 nw4r::math::VEC3* tip = &rec->pos_0x18[j + 1];
 
@@ -463,7 +461,7 @@ extern "C" void yure_step(void* owner /* untyped: caller-owned payload - a YureE
                 probe.radius = seat_scale * params[rec->param_0x02].coeff_0x00[4];
                 pl_plane_project(&probe.pos, &plane, &point);
                 work = probe.pos - point;
-                depth = vec3_dot(&plane.N.x, &work.x);
+                depth = vec3_dot(&plane.N, &work);
                 if (depth < probe.radius) {
                     push = probe.radius - depth;
                     work = plane.N * push;
@@ -543,7 +541,7 @@ extern "C" void yure_step(void* owner /* untyped: caller-owned payload - a YureE
             rec->pos_0x18[2] = rec->pos_0x18[0] + point;
             vec3_clamp_distance(&rec->pos_0x18[2], &rec->pos_0x18[1], scale * params[rec->param_0x02].coeff_0x00[1]);
             work = rec->pos_0x18[1] - rec->pos_0x18[0];
-            if (vec3_length_sq(&work.x) > 0.001f) {
+            if (vec3_length_sq(&work) > 0.001f) {
                 vec3_normalize_into(&work, &work);
             }
             rec->pos_0x18[1] = rec->pos_0x18[0] + (work * length[0]);
@@ -565,7 +563,7 @@ extern "C" void yure_step(void* owner /* untyped: caller-owned payload - a YureE
             rec->vel_0x3C[0] = (rec->vel_0x3C[0] * (1.0f - damp)) + ((rec->pos_0x18[0] - rec->pos_0x18[1]) * spring);
             work = rec->anchor_0x6C - rec->pos_0x18[0];
             vec3_scale_in_place(&work, 0.1f);
-            if (vec3_len(&work.x) > 50.0f) {
+            if (vec3_len(&work) > 50.0f) {
                 vec3_normalize_into(&work, &work);
                 vec3_scale_in_place(&work, 50.0f);
             }
@@ -580,7 +578,7 @@ extern "C" void yure_step(void* owner /* untyped: caller-owned payload - a YureE
                 force[j] += yure_world.gravity_0x00 * gravity;
                 vec3_clamp_distance(&rec->pos_0x18[j], &rec->pos_0x18[j + 1], scale * (10.0f + length[j]));
                 work = rec->pos_0x18[j] - rec->pos_0x18[j + 1];
-                dist = vec3_len(&work.x);
+                dist = vec3_len(&work);
                 if (dist > 0.001f) {
                     vec3_normalize_into(&work, &work);
                 }
@@ -591,7 +589,7 @@ extern "C" void yure_step(void* owner /* untyped: caller-owned payload - a YureE
                     rec->pos_0x18[j] += root_pos - rec->anchor_0x6C;
                 }
                 work = rec->pos_0x18[j + 1] - rec->pos_0x18[j];
-                if (vec3_len(&work.x) > 0.001f) {
+                if (vec3_len(&work) > 0.001f) {
                     vec3_normalize_into(&work, &work);
                 }
                 seg[j] = work * (scale * length[j]);
@@ -615,7 +613,7 @@ extern "C" void yure_step(void* owner /* untyped: caller-owned payload - a YureE
                 vec_to_mh_vec3(&pin_ofs, &yure_pin_tbl[rec->pin_0x04].offset_0x0C);
                 mulVecMat(&pin_ofs, &pin_mtx);
                 point += pin_ofs;
-                plane.d = vec3_dot(&point.x, &plane.N.x);
+                plane.d = vec3_dot(&point, &plane.N);
                 for (n = 0; n < rec->count_0x08; n++) {
                     tip = &rec->pos_0x18[n + 1];
 
@@ -623,7 +621,7 @@ extern "C" void yure_step(void* owner /* untyped: caller-owned payload - a YureE
                     probe.radius = scale * params[rec->param_0x02].coeff_0x00[4];
                     pl_plane_project(&probe.pos, &plane, &point);
                     work = probe.pos - point;
-                    depth = vec3_dot(&plane.N.x, &work.x);
+                    depth = vec3_dot(&plane.N, &work);
                     if (depth < probe.radius) {
                         push = probe.radius - depth;
                         work = plane.N * push;
@@ -683,7 +681,7 @@ extern "C" void yure_roll_calc(YureRec* rec, nw4r::math::MTX34* mtx, u32* out, u
     mtx34_inverse(&inv, mtx);
     dir = rec->pos_0x18[index] - rec->pos_0x18[index + 1];
     mtx34_rotate_vec3(&dir, &inv, &dir);
-    *out = vec3_angle_xy(&dir.x);
+    *out = vec3_angle_xy(&dir);
 }
 
 /* The sway world; its constructor is MWCC's `__sinit_\pl_yure_cpp`, whose pointer is the unit's `.ctors` word. */

@@ -31,7 +31,7 @@
 #include "RVLGX/GXLight.h"         /* the GX light initialisers (rule 2) */
 #include "mh3_pad.h"               /* VEC3::VEC3() (rule 2) */
 #include "nw4r/math_types.h"       /* mtx34_rotate_vec3 (rule 2) */
-#include "nw4r/mtx34_mult_vec3.h"  /* mtx34_mult_vec3 (rule 2) */
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "nw4r/db_assert.h"        /* nw4r::db::Panic (rule 2) */
 #include "g3d/g3d_cpu.h"           /* Copy32ByteBlocks / ZeroMemory32ByteBlocks (rule 2) */
 #include "g3d/g3d_pointer_assert.h"

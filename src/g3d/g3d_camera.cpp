@@ -41,7 +41,7 @@
 #include "g3d/g3d_camera.h"
 #include "g3d/g3d_anmscn.h" /* fn_80067EE8, owned by g3d/g3d_anmscn.cpp (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
+#include "userdata_util.h" /* mtx34_identity, mtx34_get_ptr, vec3_normalize_into, vec3_to_vec, vec3_cross, vec (rule 2) */
 #include "RVLGX/GXTransform.h" /* GXSetProjection / GXSetViewport / GXSetScissor / GXProject (rule 2) */
 
 #pragma pool_data off
@@ -70,12 +70,6 @@ struct ScissorSize;
 /* externs: the SDK and the neighbouring units this one calls (the map owns their names)            */
 /* ------------------------------------------------------------------------------------------------ */
 
-extern "C" void mtx34_identity(void* pOut);
-extern "C" void* mtx34_get_ptr(void* pMtx);
-extern "C" void vec3_normalize_into(void* pOut, const void* pIn);
-extern "C" s32 vec3_to_vec(const void* pIn);
-extern "C" void vec3_cross(void* pOut, const void* pA, const void* pB);
-extern "C" f32 vec3_dot(const void* pA, const void* pB);
 
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -599,8 +593,8 @@ void fn_80075940(nw4r::g3d::Camera* pSelf) {
             nw4r::db::Panic("g3d_camera.cpp", 832, "nw4r::g3d::Camera::UpdateCameraMtx:\ncamera position and target are the same(%f %f %f).", pData->mPos.x, pData->mPos.y,
                             pData->mPos.z);
         }
-        C_MTXLookAt((f32 (*)[4])mtx34_get_ptr(pData), (const Vec*)vec3_to_vec(&pData->mPos.x),
-                    (const Vec*)vec3_to_vec(&pData->mTarget.x), (const Vec*)vec3_to_vec(&pData->mUp.x));
+        C_MTXLookAt((f32 (*)[4])mtx34_get_ptr((MTX34*)pData), (const Vec*)vec3_to_vec(&pData->mPos),
+                    (const Vec*)vec3_to_vec(&pData->mTarget), (const Vec*)vec3_to_vec(&pData->mUp));
     } else if ((flags & 4) != 0) {
         nw4r::math::VEC3* pPos = &pData->mPos;
         nw4r::math::VEC3 diff(pPos->x - pData->mUp.x, pPos->y - pData->mUp.y, pPos->z - pData->mUp.z);

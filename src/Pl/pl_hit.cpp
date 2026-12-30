@@ -132,7 +132,6 @@
 #include "ef/eft013_shell_spawn.h"
 #include "ef/eft013_set_from_sel.h"
 #include "Pl/pl_coll.h"           /* `HitSphere` (rule 2) */
-#include "userdata_util/mtx.h"        /* `MTX34::MTX34()` (rule 2) */
 #include "sound/mhchar_joint_mtx_get.h"
 #include "enemy/em_flags836_ck.h"
 #include "enemy/em_timer_0x94A_ck.h"
@@ -1781,7 +1780,7 @@ extern "C" void pl_hit_capsule_get(_PLW* plw, PlCapsule* out)
     vec3_scale_in_place(&out->start, 0.5f);
     chr->get_joint_wpos(mhchar_node_id_get(chr, "HD-00"), &out->end);
     axis = out->end - out->start;
-    if (vec3_length_sq(&axis.x) > 0.001f) {
+    if (vec3_length_sq(&axis) > 0.001f) {
         vec3_normalize_into(&dir, &axis);
     } else {
         dir = axis;

@@ -50,7 +50,6 @@
 #include "ef/mtx34_trans_get.h"
 #include "ef/cp_vector.h"
 #include "userdata_util.h"
-#include "userdata_util/mtx.h"
 #include "face_tex.h"
 #include "g3d/g3d_calcworld.h"
 #include "stage/stg_w.h"

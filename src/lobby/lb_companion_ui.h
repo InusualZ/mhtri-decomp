@@ -17,6 +17,7 @@
 #include "lobby/lb_list.h" /* LbList, LbItemCount (rule 1) */
 #include "enemy/ENEMY_WORK.h" /* EmGroundRec, the text command's +0x0C record (rule 1) */
 #include "stage/stg_w.h" /* stage_area_flag_set, stage_area_timer_arm (rule 2) */
+#include "userdata_util.h" /* userdata_progress_flag_set (rule 2) */
 
 /* `quest_element_pick_ck` (owner `lobby/lb_quest_screen.h`) is declared below with the owner's signature. */
 struct QuestWork;

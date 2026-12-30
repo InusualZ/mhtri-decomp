@@ -28,15 +28,12 @@
 #include "ef.h"
 #include "ef/ef_emform.h" /* nw4r::ef::EmitterForm, the owner of these two members */
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
-#include "userdata_util/mtx.h" /* the symbols deleted above (rule 2) */
+#include "userdata_util.h" /* mtx34_mult_vec3, vec3_scale_by, vec3_add_ps (rule 2) */
 
 /* nw4r::math helpers of `ef/ef_util.cpp` and `userdata_util.cpp`; retail's relocations carry their plain
  * map names, so they have C linkage. */
 extern "C" {
 void ef_mtx34_rotate_xyz(void* mtx, f32 x, f32 y, f32 z);               /* Euler rotation */
-void mtx34_mult_vec3(void* out, const void* mtx, const void* in);   /* mulVecMat */
-void vec3_scale_by(void* out, const void* in);                    /* copy */
-void vec3_add_ps(void* out, const void* a, const void* b);      /* blend */
 }
 
 /* `nw4r::db::Panic`, declared in its namespace so the front-end emits the map's mangling
@@ -93,7 +90,7 @@ void nw4r::ef::EmitterForm::CalcVelocity(Vec* out, EfWork* em, Vec* dir, Vec* of
     VEC3 tmp;
 
     if (0.0f != (dir_weight = em->dir_weight)) {
-        vec3_scale_by(out, rot);
+        vec3_scale_by((VEC3*)out, (const VEC3*)rot, dir_weight);
     } else {
         out->x = 0.0f;
         out->y = 0.0f;
@@ -101,8 +98,8 @@ void nw4r::ef::EmitterForm::CalcVelocity(Vec* out, EfWork* em, Vec* dir, Vec* of
     }
 
     if (0.0f != (rot_weight = em->rot_weight)) {
-        vec3_scale_by(&tmp, rot2);
-        vec3_add_ps(out, out, &tmp);
+        vec3_scale_by(&tmp, (const VEC3*)rot2, rot_weight);
+        vec3_add_ps((VEC3*)out, (const VEC3*)out, &tmp);
     }
 
     if (0.0f != em->spread_scale) {

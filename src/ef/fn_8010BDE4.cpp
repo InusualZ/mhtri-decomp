@@ -35,7 +35,6 @@
 #include "pl.h"
 #include "enemy/ENEMY_WORK.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/pRoot.h"
 #include "userdata_util.h" /* vec3_scale_in_place (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
@@ -77,11 +76,6 @@ struct _EFT_FRAME_WORK {
 
 s32 ran_suu(s32 range);
 void* res_eft_model_create(MHchar* model, u16 id, u32 arg);
-void cpSetRotMatrix(_CP_VECTOR* rot, nw4r::math::MTX34* mtx);
-void rotLocalMatX(u32 angle, nw4r::math::MTX34* mtx);
-void rotLocalMatY(u32 angle, nw4r::math::MTX34* mtx);
-void rotLocalMatZ(u32 angle, nw4r::math::MTX34* mtx);
-void rotVecY(nw4r::math::VEC3* v, u32 angle);
 
 /* The unmangled `fn_XXXXXXXX` callees: inside a linkage block they need no per-declaration spelling. */
 extern "C" {

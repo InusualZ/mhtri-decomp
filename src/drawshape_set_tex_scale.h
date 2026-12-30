@@ -4,13 +4,13 @@
 #define MHTRI_DRAWSHAPE_SET_TEX_SCALE_H
 
 #include "types.h"
+#include "draw_shape.h" /* drawshape_set_tex_scale (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* 0x80054370 - scales the shape's texture coordinates by the two floats at `scale`, then moves them by `offset`. */
-void drawshape_set_tex_scale(const f32* scale, const f32* offset);
 
 #ifdef __cplusplus
 }

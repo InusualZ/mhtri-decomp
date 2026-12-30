@@ -23,7 +23,6 @@
 
 #include "types.h"
 #include "nw4r/math.h"
-#include "userdata_util/mtx.h"
 #include "mh3_pad.h"
 #include "ef.h"
 #include "pl.h"

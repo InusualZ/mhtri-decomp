@@ -48,7 +48,6 @@
 #include "lobby/lb_talk_page_value_set.h"
 #include "lobby/lb_list_init.h" /* lb_list_init / lb_choice_step */
 #include "lobby/lb_unlock_cond_ck.h"
-#include "userdata_hunter_rank_info_get.h"
 #include "hud/layout.h" /* the draw_* sprite and font calls */
 #include "font/flfnt.h" /* font_set_size */
 #include "menu/menu_message.h" /* menu_cursor_step / menu_page_count / toggle_word_step */
@@ -56,7 +55,6 @@
 #include "lobby/lb_quest_board_data.h"
 #include "lobby/lb_unlock_cond_last_ck.h"
 #include "lobby/LbCheckKujiraEvent.h"
-#include "userdata_rank_band_get.h"
 #include "enemy/quest_board_flags_send.h"
 #include "menu/quest_group_clear_count.h"
 #include "fn_80040598.h" /* kbd_open / kbd_move / set_kbd_param */
@@ -427,7 +425,7 @@ extern "C" void lb_quest_join_screen_open(LbQuestBoardData* board, _LB_NPC* npc)
     lobby_w.state_0x000 = 0x1D;
     lobby_w.active_0x008 = 1;
     lb_talk_page_open(0);
-    userdata_hunter_rank_info_get(&w->rank_0x19A, &points, &next_points);
+    userdata_hunter_rank_info_get(&w->rank_0x19A, (unsigned long*)&points, (unsigned long*)&next_points);
 }
 
 /* 0x803208C8 (0x38C): steps the quest join screen: the talk menu, the yes/no list, the name/comment keyboard,
@@ -571,7 +569,7 @@ extern "C" void lb_quest_accept_screen_open(LbQuestBoardData* board, _LB_NPC* np
     if (game_ready_ck() == 1) {
         quest_list_tbl_build();
     }
-    userdata_hunter_rank_info_get(&w->rank_0x19A, &points, &next_points);
+    userdata_hunter_rank_info_get(&w->rank_0x19A, (unsigned long*)&points, (unsigned long*)&next_points);
 }
 
 /* 0x80320D20 - the screen's teardown tail. */
@@ -1724,7 +1722,7 @@ extern "C" void quest_join_settings_draw(MenuQuestWork* w, s32 active) {
     draw_font_idx(5665, (s8*)w->name_0x043, 1, &pos);
     draw_font_idx(5666, (s8*)comment, 0, &pos);
     spr_data_copy(&spr, get_lsp_data(5687, NULL));
-    uv_pair_copy(&row_pos, &spr);
+    uv_pair_copy(&row_pos.x, &spr.pos.x);
     row_pos.x += pos.x;
     row_pos.y += pos.y;
     draw_sprite_ary(quest_join_value_spr, &row_pos);
@@ -1752,7 +1750,7 @@ extern "C" void quest_join_settings_draw(MenuQuestWork* w, s32 active) {
         }
     }
     spr_data_copy(&spr, get_lsp_data(5688, NULL));
-    uv_pair_copy(&row_pos, &spr);
+    uv_pair_copy(&row_pos.x, &spr.pos.x);
     row_pos.x += pos.x;
     row_pos.y += pos.y;
     draw_sprite_ary(quest_join_value_spr, &row_pos);

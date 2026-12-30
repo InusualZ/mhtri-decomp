@@ -323,7 +323,6 @@ void stage_part_update(StageWork* w, StagePart* part, u8* joints, u8* vis_ids, u
 
 #include "ef/system_core.h"
 
-#include "sqrtf_thunk.h"
 
 #include "userdata_util.h"
 
@@ -444,7 +443,6 @@ void stage_part_update(StageWork* w, StagePart* part, u8* joints, u8* vis_ids, u
 
 #include "Pl/pl_land_grid_a_load.h"
 
-#include "vec3_segment_box_ck.h"
 
 #include "enemy/em_res_node_trans_get.h"
 
@@ -2882,7 +2880,7 @@ extern "C" u32 stage_zone_hit_ck(StageZone* zone, StageZone** out, VEC3* pos)
         case 1:
             setVector3(&a, zone->pos.x, zone->pos.y, zone->pos.z);
             setVector3(&b, zone->pos2.x, zone->pos2.y, zone->pos2.z);
-            hit = vec3_segment_box_ck(pos, &a, &b, zone->height, zone->radius);
+            hit = (u8)vec3_segment_box_ck(pos, &a, &b, zone->height, zone->radius);
             break;
         }
         if (hit != 0) {

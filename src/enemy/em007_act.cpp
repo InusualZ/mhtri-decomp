@@ -74,7 +74,6 @@
 #include "Pl/pl_hit_sphere.h"
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "stage/shell_set_func_ptr.h" /* `shell_set_func_ptr` and its slots (rule 2: the owner's header) */
 #include "ef/eft009.h" /* eft009_set_pos, eft009_spawn_at_joint (rule 2: the owner's header) */
 #include "sound/mhchar.h"
@@ -255,16 +254,11 @@ extern "C" const u32 em007_turn_seq_6[16] = {
 
 /* The C++-mangled callees, declared with the signature each mangling encodes (rule 9). */
 
-s32 calcVecAng2(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
                                                 /* calcVecAng2__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3 */
-void rotVecY(nw4r::math::VEC3* v, u32 angle);   /* rotVecY__FPQ34nw4r4math4VEC3Ul */
-void calcVecAngXY(nw4r::math::VEC3* v, u32* out1, u32* out2);
                                                 /* calcVecAngXY__FPQ34nw4r4math4VEC3PUlPUl */
 s32 findInterSection(nw4r::math::VEC3* a, nw4r::math::VEC3* b, nw4r::math::VEC3* c, u8 d, u32 e,
                      u8 f, u16 g, u8* h);
             /* findInterSection__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3PQ34nw4r4math4VEC3UcUlUcUsPUc */
-void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);
-void mulVecMat(nw4r::math::VEC3* v, nw4r::math::MTX34* m);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
                                                 /* em_frame_check__FP11_ENEMY_WORKUsff */
 f32 get_em_chg_scale(struct _ENEMY_WORK* self); /* get_em_chg_scale__FP11_ENEMY_WORK */
@@ -340,10 +334,7 @@ void em_drop_item_spawn(struct _ENEMY_WORK* self, void* pos, u32 a);
 
 /* The C++-mangled callees, declared with the signature each mangling encodes (rule 9). */
 
-f32 calcDistanceSqXZ(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
                                                             /* calcDistanceSqXZ__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3 */
-void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);  /* setVector3__FPQ34nw4r4math4VEC3fff */
-void rotVecY(nw4r::math::VEC3* v, u32 angle);               /* rotVecY__FPQ34nw4r4math4VEC3Ul */
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
                                                             /* em_frame_check__FP11_ENEMY_WORKUsff */
@@ -1821,7 +1812,7 @@ extern "C" u32 em007_partner_front_ck(struct _ENEMY_WORK* self, u8 arg1) {
             setVector3(&sp2C, 0.0f, 0.0f, 1.0f);
             rotVecY(&sp2C, self->field_0x1C0);
             sp20 = self->pos + (sp2C * (300.0f * get_em_chg_scale(self)));
-            if (vec3_dist_sq(temp_r31_2 + 0x3C, &sp20) <= 40000.0f) {
+            if (vec3_dist_sq((VEC3*)(temp_r31_2 + 0x3C), &sp20) <= 40000.0f) {
                 return 1;
             }
         }
@@ -2534,12 +2525,8 @@ extern "C" void em007_alt_parts_update(struct _ENEMY_WORK* self) {
 
 /* The C++-mangled callees, declared with the signature each mangling encodes (rule 9). */
 
-void rotVecY(nw4r::math::VEC3* v, u32 angle);                    /* rotVecY__FPQ34nw4r4math4VEC3Ul */
                                                 /* calcVecAng2__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3 */
-f32 calcDistanceSqXZ(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
                                             /* calcDistanceSqXZ__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3 */
-void rotMatrixX(u32 angle, nw4r::math::MTX34* m);              /* rotMatrixX__FUlPQ34nw4r4math5MTX34 */
-void rotMatrixZ(u32 angle, nw4r::math::MTX34* m);              /* rotMatrixZ__FUlPQ34nw4r4math5MTX34 */
 u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
                                           /* em_parts_damage_level_get__FP11_ENEMY_WORKUc */
 u16 em_get_mot_no(struct _ENEMY_WORK* self);                       /* em_get_mot_no__FP11_ENEMY_WORK */

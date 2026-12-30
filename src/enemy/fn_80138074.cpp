@@ -89,10 +89,9 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "nw4r/math_types.h" /* nw4r::math::MTX34ToMTX33 (rule 2) */
 #include "g3d/res_user_data_ctor.h" /* res_user_data_ctor (rule 2: the owner's leaf header) */
 #include "g3d/res_node_user_data_get.h" /* res_node_user_data_get (rule 2: the owner's leaf header) */
-#include "rotMatrixX.h" /* rotMatrixX / rotMatrixY (rule 9: the owner's C++ declarations) */
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
+#include "ef/cp_vector.h" /* _CP_VECTOR (rule 1) */
 #include "vec3_move_damp.h" /* vec3_move_damp (rule 2: the owner's leaf header) */
-#include "calcMtxAngX.h" /* calcMtxAngX (rule 2: the owner's leaf header) */
-#include "calcMtxAng3.h" /* calcMtxAng3 (rule 2: the owner's header) */
 #include "sound/mhchar.h" /* MHchar::move (rule 2) */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 #include "enemy/fn_8013ACC4.h" /* em_userdata_script_run (rule 2) */
@@ -103,13 +102,13 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "g3d/g3d_state.h"
 #include "unsplit/sound.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "stage/stg_w.h" /* get_worldworld_pos (rule 2) */
 #include "ef/fn_800CDB2C.h" /* ran_suu (rule 2) */
 #include "lobby/lb_server_sel_trans.h" /* event_demo_ck (rule 2) */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "MSL_C/string.h" /* strcmp (rule 2) */
 #include "g3d/g3d_resanmchr.h" /* anm_chr_result_rot_mul (rule 2) */
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 
 /* The unit's own symbols and its callees' map spellings are plain C names. */
 extern "C" {
@@ -127,12 +126,6 @@ extern "C" {
 /* `Vec3` (three `f32`) and `Mtx34` (a 3x4 `f32` matrix) are the `nw4r/math.h` types, now includable
  * from C; the mangled callees below take those spellings. */
 
-/* `_CP_VECTOR` as `cpSetRotMatrix` takes it: three 16-bit angles widened to words. */
-typedef struct CPVector { /* size: 0x0C */
-    /* +0x00 */ u32 x;
-    /* +0x04 */ u32 y;
-    /* +0x08 */ u32 z;
-} CPVector;
 
 /* --------------------------------------------------------------------------------------------- */
 /* forward declarations of this unit's own symbols                                               */
@@ -226,18 +219,9 @@ u8 em_userdata_record_find_back(EnemyWork* work, u8 arg1, u8 arg2);
 /* --------------------------------------------------------------------------------------------- */
 
 
-extern void mtx34_identity(void* mtx);
-extern f32 vec3_distance(const Vec3* a, const Vec3* b);
-extern f32 calcVecDistXZ(const Vec3* a, const Vec3* b);
-extern void mtx34_blend(Mtx34* out, const Mtx34* a, const Mtx34* b, f32 wa, f32 wb, u8 keep_unit);
-extern f32 vec3_dot(const Vec3* a, const Vec3* b);
-extern void mtx34_copy(Mtx34* out, const Mtx34* src);
 extern void res_node_assign(void* out, const void* src);
 extern s32 res_node_get_parent(void* arg0);
 extern void anm_chr_result_trans_set(void* arg0, const Vec3* v);
-extern f32 getKeyData__FPff(s32 key, f32 t);
-extern s32 calcVecAng2__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(const Vec3* a, const Vec3* b);
-extern void cpSetRotMatrix__FP10_CP_VECTORPQ34nw4r4math5MTX34(CPVector* angles, Mtx34* mtx);
 
 extern void em_damage_reenter_ck(EnemyWork* work);
 extern u32 em_damage_eval(EnemyWork* work);
@@ -278,12 +262,12 @@ struct EmDataRecord { /* size: 0x0C */
 
 /* The keyframe block a `UserDataItem` may point at (+0x14). */
 struct KeyFrameSet { /* size: 0x18 */
-    /* +0x00 */ u32 field_0x00;
-    /* +0x04 */ u32 field_0x04;
-    /* +0x08 */ u32 field_0x08;
-    /* +0x0C */ u32 field_0x0C;
-    /* +0x10 */ u32 field_0x10;
-    /* +0x14 */ u32 field_0x14;
+    /* +0x00 */ f32* field_0x00;
+    /* +0x04 */ f32* field_0x04;
+    /* +0x08 */ f32* field_0x08;
+    /* +0x0C */ f32* field_0x0C;
+    /* +0x10 */ f32* field_0x10;
+    /* +0x14 */ f32* field_0x14;
 };
 
 /* `get_enemy_data(work)`'s result. */
@@ -1063,7 +1047,7 @@ void em_turn_joint_update(EnemyWork* self) {
         } else {
             pos = self->field_0x188;
         }
-        v = (f32)(s16)(calcVecAng2__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(&pos, &self->field_0x36C) -
+        v = (f32)(s16)(calcVecAng2(&pos, &self->field_0x36C) -
                        (u16)self->field_0x1C0);
         if (v > (f32)(u16)total) {
             v = (f32)(u16)total;
@@ -1177,36 +1161,36 @@ void ResUserDataAc::CalcAnmItem(nw4r::g3d::ChrAnmResult* pResult, nw4r::g3d::Res
             if (rec->field_0x00 >= 2) {
                 frames = item->frames;
                 if (frames != NULL) {
-                    s32 x;
-                    s32 y;
-                    s32 z;
+                    f32* x;
+                    f32* y;
+                    f32* z;
                     if (rec->field_0x07 == 1) {
-                        x = (s32)frames->field_0x0C;
-                        y = (s32)frames->field_0x10;
-                        z = (s32)frames->field_0x14;
+                        x = frames->field_0x0C;
+                        y = frames->field_0x10;
+                        z = frames->field_0x14;
                     } else {
                         x = 0;
                         y = 0;
                         z = 0;
                     }
                     if (x == 0) {
-                        x = (s32)frames->field_0x00;
+                        x = frames->field_0x00;
                     }
                     if (y == 0) {
-                        y = (s32)frames->field_0x04;
+                        y = frames->field_0x04;
                     }
                     if (z == 0) {
-                        z = (s32)frames->field_0x08;
+                        z = frames->field_0x08;
                     }
-                    angles.x = getKeyData__FPff(x, (f32)rec->field_0x0A);
-                    angles.y = getKeyData__FPff(y, (f32)rec->field_0x0A);
-                    angles.z = getKeyData__FPff(z, (f32)rec->field_0x0A);
+                    angles.x = getKeyData(x, (f32)rec->field_0x0A);
+                    angles.y = getKeyData(y, (f32)rec->field_0x0A);
+                    angles.z = getKeyData(z, (f32)rec->field_0x0A);
                     {
-                        CPVector cp;
+                        _CP_VECTOR cp;
                         cp.x = (u32)(u16)(s32)(0.5f + ((65536.0f * angles.x) / 360.0f));
                         cp.y = (u32)(u16)(s32)(0.5f + ((65536.0f * angles.y) / 360.0f));
                         cp.z = (u32)(u16)(s32)(0.5f + ((65536.0f * angles.z) / 360.0f));
-                        cpSetRotMatrix__FP10_CP_VECTORPQ34nw4r4math5MTX34(&cp, &mtx);
+                        cpSetRotMatrix(&cp, &mtx);
                     }
                     nw4r::math::MTX34ToMTX33(&dst, &mtx);
                     anm_chr_result_rot_mul(pResult, &dst);
@@ -1288,7 +1272,7 @@ void joint_mtx_store(MtxHolder* dst, void* src) {
         mtx34_copy_ps((Mtx34*)dst->mtx, (const Mtx34*)src);
         return;
     }
-    mtx34_identity(dst->mtx);
+    mtx34_identity((MTX34*)dst->mtx);
 }
 
 /* Copies the holder's matrix into the destination. */

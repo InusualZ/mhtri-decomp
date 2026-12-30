@@ -83,7 +83,6 @@
 #include "Pl/pl_hit_sphere.h" /* PlSphere (rule 1) */
 #include "nw4r/math.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "enemy/em016_prog_types.h"
 #include "enemy/ENEMY_WORK.h"
 #include "enemy/enemy_control.h"
@@ -4174,7 +4173,7 @@ void em018_closing_turn(struct _ENEMY_WORK* self) {
         dir = self->vec_0x36C - self->pos;
         angle = calcVecAng3(&dir);
         dir.y = 0.0f;
-        step = vec3_len((const f32*)&dir);
+        step = vec3_len(&dir);
         step -= 600.0f * get_em_chg_scale(self);
         step /= self->timer_0x020;
         if (step > 50.0f) {

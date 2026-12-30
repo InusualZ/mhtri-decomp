@@ -40,6 +40,7 @@
 #include "nw4r/g3d/res_anm.h"    /* ResAnmAmbLightData, ResAnmFogData (rule 1) */
 #include "g3d/g3d_anmscn.h"      /* fn_8006584C, owner g3d/g3d_anmscn.cpp (rule 2) */
 #include "g3d/g3d_anmshp.h"      /* ResDic::GetNumData's owner (rule 2) */
+#include "draw_shape.h" /* res_tex_assign, res_pltt_assign, res_tex_ctor, res_pltt_ctor (rule 2) */
 
 #pragma pool_data off
 
@@ -256,10 +257,6 @@ void *fn_80090554(void *self, const void *pData); /* ResAnmFog */
 void *fn_80090728(void *self, const void *pData); /* ResAnmCamera */
 
 /* The texture/palette handle helpers (0x80052xxx band). */
-void *res_tex_assign(void *dst, const void *src);             /* store a ResTex handle */
-void *res_pltt_assign(void *dst, const void *src);             /* store a ResPltt handle */
-void *res_tex_ctor(void *self, u32 value);                  /* construct a ResTex handle */
-void *res_pltt_ctor(void *self, u32 value);                  /* construct a ResPltt handle */
 
 /* The name/handle store helpers: store the source word at +0x0 of `self` and return `self`. */
 void *res_name_copy_ctor(void *self, void *src); /* g3d/g3d_anmchr.cpp */
@@ -925,7 +922,7 @@ u32 fn_800913A0(void *self, void *file)
             res_name_copy_ctor(&name, &ResHandleTemp().set(fn_80091584(pTexNameArray, i))->word);
             res_tex_copy_ctor(&tex, &ResHandleTemp().set((u32)reinterpret_cast<nw4r::g3d::ResFile*>(file)->GetResTex(*reinterpret_cast<nw4r::g3d::ResName*>(&name)).mpData)->word);
             if (reinterpret_cast<const nw4r::g3d::ResTex*>(&tex)->IsValid() != 0) {
-                res_tex_assign(pTexArray, &tex);
+                res_tex_assign((unsigned long*)pTexArray, *(const u32*)&tex);
                 numBound++;
             }
         }
@@ -942,7 +939,7 @@ u32 fn_800913A0(void *self, void *file)
             res_name_copy_ctor(&name, &ResHandleTemp().set(fn_80091584(pPlttNameArray, i))->word);
             res_pltt_copy_ctor(&pltt, &ResHandleTemp().set((u32)reinterpret_cast<nw4r::g3d::ResFile*>(file)->GetResPltt(*reinterpret_cast<nw4r::g3d::ResName*>(&name)).mpData)->word);
             if (reinterpret_cast<const nw4r::g3d::ResPltt*>(&pltt)->IsValid() != 0) {
-                res_pltt_assign(pPlttArray, &pltt);
+                res_pltt_assign((unsigned long*)pPlttArray, *(const u32*)&pltt);
                 numBound++;
             }
         }
@@ -1031,14 +1028,14 @@ void fn_80091628(void *self)
     for (i = 0; i < (s32)(u32)numTex; i++) {
         ResTex tex;
 
-        res_tex_assign(pTexArray, res_tex_ctor(&tex, 0));
+        res_tex_assign((unsigned long*)pTexArray, *(const u32*)res_tex_ctor(&tex, 0));
         pTexArray++;
     }
 
     for (j = 0; j < numPltt; j++) {
         ResPltt pltt;
 
-        res_pltt_assign(pPlttArray, res_pltt_ctor(&pltt, 0));
+        res_pltt_assign((unsigned long*)pPlttArray, *(const u32*)res_pltt_ctor(&pltt, 0));
         pPlttArray++;
     }
 }

@@ -49,7 +49,6 @@
  * SHAPES. eft053_slot_gimmick_step declares its locals in the order regsim plan 1 gave (99.23 -> 99.32).
  */
 #include "types.h"
-#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "nw4r/math.h"
 #include "ef.h"
@@ -1191,7 +1190,7 @@ extern "C" void eft053_slot_swing_step(_EFT* self, s32 index)
         break;
     }
     rotVecZXY(&dir, &work->models[index]->rot_0x28);
-    if (vec3_length_sq(&dir.x) > 0.001f) {
+    if (vec3_length_sq(&dir) > 0.001f) {
         vec3_normalize_into(&dir, &dir);
     } else {
         setVector3(&dir, 0.0f, 0.0f, 1.0f);

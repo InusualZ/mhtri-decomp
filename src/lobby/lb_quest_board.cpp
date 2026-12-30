@@ -69,7 +69,6 @@
 #include "mh3_pad/system_w.h"
 #include "ef/eft_res.h"
 #include "ef/effect.h"
-#include "userdata_util/mtx.h"
 #include "g3d/g3d_calcworld.h"
 #include "lobby/lb_npc_motion_play.h"
 #include "ef/eft001.h"
@@ -602,7 +601,7 @@ extern "C" void draw_quest_board(LbQuestBoardWork* work) {
     get_lsp_data(0x163D, &anchor);
     draw_sprite_ary(lb_quest_board_frame_ids, &anchor);
     get_lsp_data(0x1648, &anchor);
-    uv_pair_copy(&row_pos, &anchor);
+    uv_pair_copy(&row_pos.x, &anchor.x);
     for (row = 0; row < 4; row++) {
         index = row + work->page_0x24A * 4;
         entry = (LbQuestBoardEntry*)getProfileQuestRecord(index);
@@ -618,7 +617,7 @@ extern "C" void draw_quest_board(LbQuestBoardWork* work) {
         if (row != 0) {
             get_lsp_data(lb_quest_board_row_lsp[row], &row_pos);
         } else {
-            uv_pair_copy(&row_pos, &anchor);
+            uv_pair_copy(&row_pos.x, &anchor.x);
         }
         anchor.y = row_pos.y;
         draw_sprite_ary(lb_quest_board_row_ids, &anchor);
@@ -717,7 +716,7 @@ extern "C" void lb_quest_board_summary_draw(LbQuestBoardWork* work) {
     draw_font_idx(0x167E, (s8*)comment, 0, &anchor);
     labels = &entry->labels;
     get_lsp_data(0x168F, &anchor);
-    uv_pair_copy(&pos, &anchor);
+    uv_pair_copy(&pos.x, &anchor.x);
     for (i = 0; i < 4; i++) {
         if (labels->sublabel_0x40[i][0] != 0) {
             draw_sprite_ary(lb_quest_board_label_ids, &pos);

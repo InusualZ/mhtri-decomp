@@ -60,7 +60,6 @@
 #include "ef/eft001.h"
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/eft004_model_set_start.h"
 #include "ef/eft007.h"
 #include "sound/fn_800D7F54.h"
@@ -77,6 +76,8 @@
 #include "ef/ef_emitter_pm_get.h" /* ef_emitter_pm_count, ef_emitter_pm_get, ef_word_copy (rule 2: a leaf header) */
 #include "ef/ef_res_emitterparam_vec.h" /* the ef_res_* accessors (rule 2: a leaf header) */
 #include "quest/quest_item_slot.h" /* quest_id_head_ck (rule 2) */
+#include "userdata_util.h" /* cpSetRotMatrix, setVector3 (rule 2) */
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the family work block `eft_res_slot_get(0x8F4)` attaches to the slot at `_EFT::work_0x38`
@@ -157,12 +158,9 @@ extern f32 lbl_807966A4;
 /* The nw4r::ef / engine helpers, reached through their real signatures (rule 9). */
 nw4r::ef::Effect* res_eft_create(u16 id, u16 kind, u32 arg);
 extern "C" nw4r::ef::Effect* res_eft_create_ex(u16 id, u16 kind, s32 a, u16 b);
-extern "C" void mtx34_copy(nw4r::math::MTX34* dst, nw4r::math::MTX34* src);
 /* C++ callees: the target object references their manglings (cpSetRotMatrix__FP10_CP_VECTORPQ34nw4r4math5MTX34,
  * work_mem_alloc__FUl, work_mem_free__FPv, load_file__FPcUll, ran_suu__Fl), so no extern "C"
  * (relocaudit).  lb_world_upgrade_get is the reverse: its target spelling is plain, so it keeps C linkage. */
-void cpSetRotMatrix(_CP_VECTOR* rot, nw4r::math::MTX34* mtx);
-void setVector3(nw4r::math::VEC3* out, f32 x, f32 y, f32 z);
 
 /* The work heap.  File load (`dvd_open_wait`/`DVDClose`), the eft004 pool helpers and `memcpy`
  * come from their owners' headers (rule 2). */

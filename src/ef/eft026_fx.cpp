@@ -54,6 +54,7 @@
 #include "ef/fn_801173AC_types.h"
 #include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
 #include "g3d/g3d_scnmdl.h" /* scn_mdl_mat_access_get_tev_color (rule 2) */
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the per-family work views
@@ -183,7 +184,6 @@ void fn_801198F8(MHchar* chr, u8 index);
  * spells `VEC3::VEC3()`/`VEC3(x, y, z)` differently from `mh3_pad.h`, MWCC (10197)), so this
  * copy stays - normalised to the owner's body (`void*` return).  `vec3_normalize_into`/`__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3` now
  * come from their owner's header, `userdata_util.h` (included above, rule 2). */
-void mtx34_copy(nw4r::math::MTX34* out, nw4r::math::MTX34* in);
 /* eft_res_model_get comes from the owner's header `ef/eft_res.h` (rule 2): this unit's local
  * `void*` copy collided with the owner's `u8*` definition once the header declared it. */
 
@@ -278,11 +278,6 @@ u8 eft026_model_counts[12] = {
 };
 }
 
-void rotMatrixY(u32 angle, nw4r::math::MTX34* mtx);
-void rotLocalMatX(u32 angle, nw4r::math::MTX34* mtx);
-void rotLocalMatY(u32 angle, nw4r::math::MTX34* mtx);
-void rotLocalMatZ(u32 angle, nw4r::math::MTX34* mtx);
-void getKeyData3(f32* keys, f32 frame, f32* out0, f32* out1, f32* out2);
 s32 ran_suu(s32 max);
 void eft013_set(_PLW* plw, u8 value);
 nw4r::math::VEC3 get_camera_pos();
@@ -532,7 +527,7 @@ extern "C" void fn_80118214(_EFT* self)
             vC = camPos;
             vA = self->pos_0x18 - vC;
             {
-                f32 dist = vec3_len((const f32*)&vA);
+                f32 dist = vec3_len(&vA);
                 if (dist < 600.0f) {
                     work->chara[0]->setVisibility(2, false);
                     work->chara[0]->setVisibility(4, false);

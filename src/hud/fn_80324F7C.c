@@ -87,8 +87,8 @@ void move_indicator_draw(_mh_move_work_* self)
     u32 expanded;
 
     get_lsp_data__FUsP10_mh_ivec2_(0x20D3, &anchor);
-    uv_pair_copy(&left, &anchor);
-    uv_pair_copy(&right, &anchor);
+    uv_pair_copy(&left.x, &anchor.x);
+    uv_pair_copy(&right.x, &anchor.x);
 
     if (self->flags == 0 && stage_work_idle_ck() == 1) {
         expanded = 0;

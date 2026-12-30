@@ -3,6 +3,7 @@
 #define MHTRI_DRAW_RECT_FILL_H
 
 #include "types.h"
+#include "draw_shape.h" /* draw_rect_fill (rule 2) */
 
 struct DrawRect;
 
@@ -11,7 +12,6 @@ extern "C" {
 #endif
 
 /* 0x8005351C - draws `rect` as one coloured quad. */
-void draw_rect_fill(struct DrawRect* rect);
 
 #ifdef __cplusplus
 }

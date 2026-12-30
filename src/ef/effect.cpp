@@ -54,7 +54,6 @@
 #include "g3d/g3d_anmscn.h" /* the g3d_anmscn.cpp declarations (rule 2) */
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMatTevColor (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/effect_types.h"
 #include "ef/eft_res.h" /* eft_pro_slot_assign (rule 2) */
 #include "ef/ef_effect.h" /* ef_system_memory_manager (rule 2) */
@@ -67,6 +66,8 @@
 #include "Runtime.PPCEABI.H/memcpy.h" /* memcpy (rule 2) */
 #include "stage/stg_w.h" /* stage_effect_block_get, stage_water_area_ck, stage_water_enabled_ck (rule 2) */
 #include "g3d/g3d_scnmdl.h" /* scn_mdl_mat_access_get_tev_color, scn_mdl_mat_access_get_chan (rule 2) */
+#include "userdata_util.h" /* vec3_length_sq (rule 2) */
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the range's records
@@ -200,7 +201,6 @@ extern "C" void fn_800F9E04(EftSpawnOwner* owner, void* target, u8 mode, EftColo
 
 extern "C" {
 /* the engine vector/matrix helpers */
-void mtx34_copy(nw4r::math::MTX34* dst, const nw4r::math::MTX34* src);
 void* ef_emitter_tex_flags(void* self);
 void ef_word_copy(void* dst, const void* src);
 void ef_pm_handle(void* dst, void* src);
@@ -229,7 +229,6 @@ void ef_resource_remove_all_texture_projects(s32 handle);
 s32 eft_pro_slot_list_set_area(u32 a, u32 b, void* table, void* names);
 
 u32 pl_capsule_point_ck(void* a, void* b);
-f32 vec3_length_sq(void* v);
 
 /* the file/alloc helpers */
 

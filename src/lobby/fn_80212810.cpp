@@ -139,8 +139,6 @@
 #include "Pl/equip_deco_count.h"
 #include "Pl/item_kind_name_get.h"
 #include "userdata_item/item_slots_room_get.h"
-#include "userdata_equip_flag_ck.h"
-#include "userdata_progress_flag_ck.h"
 #include "userdata_util.h"
 #include "ef/eft052_page_put.h"
 
@@ -875,7 +873,7 @@ u16 lb_recipe_material_flags_get(Q_UserData* user, LbSmithRow* row, u8 level)
     flags = 0;
     for (i = 0; i < 4; i++) {
         if (row->materials_0x04[i].item_0x00 != 0 && row->materials_0x04[i].count_0x02 > 0) {
-            u8 boxed = userdata_box_item_ck((LbItemDb*)user, row->materials_0x04[i].item_0x00) == 1;
+            u8 boxed = userdata_box_item_ck(user, row->materials_0x04[i].item_0x00) == 1;
             if (level == 0) {
                 have = userdata_item_count_total(row->materials_0x04[i].item_0x00, lobby_world_block);
             }
@@ -918,7 +916,7 @@ u16 lb_gun_recipe_material_flags_get(Q_UserData* user, LbSmithGunRow* row, u8 le
     for (i = 0; i < 4; i++) {
         if (((row->cond_0x1C[i] & 0xF0) >> 4) - 3 > 4U && row->materials_0x04[i].item_0x00 != 0 &&
             row->materials_0x04[i].count_0x02 > 0) {
-            u8 boxed = userdata_box_item_ck((LbItemDb*)user, row->materials_0x04[i].item_0x00) == 1;
+            u8 boxed = userdata_box_item_ck(user, row->materials_0x04[i].item_0x00) == 1;
             if (level == 0) {
                 have = userdata_item_count_total(row->materials_0x04[i].item_0x00, lobby_world_block);
             }

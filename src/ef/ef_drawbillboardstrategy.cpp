@@ -58,7 +58,6 @@
 #include "RVLGX/GXTransform.h"
 #include "sys_mem.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "ef/fn_800AEE48.h" /* ef_vec3_normalize / ef_pm_next_alive / ef_pm_prev_alive, owned by ef_drawstripestrategy.cpp's range (rule 2) */
 #include "ef/ef_drawstripestrategy.h" /* the walker family ef_ahead_manager_axis_y..ef_ahead_move_dir (rule 2) */
 #include "ef/ef_drawbillboardstrategy.h"
@@ -68,7 +67,6 @@
 #include "g3d/g3d_scnroot.h"          /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
 #include "g3d/g3d_calcview.h"         /* mtx34_concat (rule 2) */
 #include "g3d/g3d_anmchr.h"           /* math_reciprocal (rule 2) */
-#include "nw4r/mtx34_mult_vec3.h"     /* mtx34_mult_vec3 (rule 2) */
 #include "userdata_util.h"              /* sqrt_f32 / PSVECSubtract (rule 2) */
 #include "RVLGX/GXAttr.h"
 #include "RVLGX/GXGeometry.h"
@@ -630,7 +628,7 @@ void ef_billboard_draw_directional(nw4r::ef::DrawBillboardStrategy* self, const 
             VEC3 move;
 
             ef_particle_get_move_dir(p, &move);
-            stretch += 0.5f * sqrt_f32(vec3_dot((const f32*)&move, (const f32*)&move)) / scale_y;
+            stretch += 0.5f * sqrt_f32(vec3_dot(&move, &move)) / scale_y;
         }
         ef_billboard_directional_quad(self, p, &mtx, axis_x, axis_y, unused, cos_dir, sin_dir, scale_x, scale_y,
                                       stretch, &pivot, use_tex);
@@ -808,9 +806,9 @@ void ef_billboard_ahead_younger(Vec* out, EfAheadArgs* args, EfWalkerObj* em) {
     EfWalkerObj* particle = (EfWalkerObj*)ef_pm_next_alive(args->particle, em);
 
     if (particle != 0) {
-        PSVECSubtract((f32*)out, (const f32*)&particle->world_pos, (const f32*)&em->world_pos);
+        PSVECSubtract((VEC3*)out, (VEC3*)&particle->world_pos, (VEC3*)&em->world_pos);
     } else {
-        PSVECSubtract((f32*)out, (const f32*)&em->world_pos, (const f32*)&args->pos);
+        PSVECSubtract((VEC3*)out, (VEC3*)&em->world_pos, (VEC3*)&args->pos);
     }
     if (ef_vec3_normalize(out) == 0) {
         *(nw4r::math::VEC3*)out = args->prev_pos;
@@ -824,19 +822,19 @@ void ef_billboard_ahead_neighbours(Vec* out, EfAheadArgs* args, EfWalkerObj* em)
 
     VEC3 a(ef_billboard_zero, ef_billboard_zero, ef_billboard_zero);
     if (first != 0) {
-        PSVECSubtract((f32*)&a, (const f32*)&first->world_pos, (const f32*)&em->world_pos);
+        PSVECSubtract(&a, (VEC3*)&first->world_pos, (VEC3*)&em->world_pos);
         if (ef_vec3_normalize((Vec*)&a) == 0) {
             a = VEC3(ef_billboard_zero, ef_billboard_zero, ef_billboard_zero);
         }
     }
     VEC3 b(ef_billboard_zero, ef_billboard_zero, ef_billboard_zero);
     if (second != 0) {
-        PSVECSubtract((f32*)&b, (const f32*)&second->world_pos, (const f32*)&em->world_pos);
+        PSVECSubtract(&b, (VEC3*)&second->world_pos, (VEC3*)&em->world_pos);
         if (ef_vec3_normalize((Vec*)&b) == 0) {
             b = VEC3(ef_billboard_zero, ef_billboard_zero, ef_billboard_zero);
         }
     }
-    PSVECSubtract((f32*)out, (const f32*)&a, (const f32*)&b);
+    PSVECSubtract((VEC3*)out, &a, &b);
     if (ef_vec3_normalize(out) == 0) {
         *(nw4r::math::VEC3*)out = args->prev_pos;
     }

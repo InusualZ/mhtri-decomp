@@ -103,4 +103,97 @@ void drawshape_set_vertex_array(const _mh_ivec2_* verts);
 void drawshape_set_texture_array(u16 tex_id, const _mh_tex_uv_* uvs);
 #endif
 
+
+/* The rest of the unit's functions, spelled as their definitions (rule 2). */
+struct _mh_ivec2_;
+struct _mh_tex_uv_;
+struct _MH_VEC2;
+struct DrawRect;
+struct _DRAW_RECT_2D_TEX;
+#ifdef __cplusplus
+extern "C" {
+#endif
+void drawshape_ortho_proj_set(void); /* 0x8005270C */
+void draw_shape_tex_slot_set(const u32* tex, const u32* pltt, u16 index, s8 mode); /* 0x80052844 */
+void draw_shape_tex_slots_clear(u32 first, u32 last); /* 0x800529A0 */
+void res_tex_word_copy(u32* dst, const u32* src); /* 0x80052BB4 */
+/* untyped: opaque handle - the handle word the caller owns */
+void* res_tex_ctor(void* out, u32 data); /* 0x80052BC0 */
+void res_tex_word_set(u32* dst, u32 value); /* 0x80052C24 */
+void drawshape_tex_load(u32* tex, u32* pltt, u32 id, u32 wrap_s, u32 wrap_t, u32 flags); /* 0x80052C2C */
+void drawshape_tev_color_only(void); /* 0x80052F04 */
+void drawshape_tev_texture(u32* tex, u32* pltt); /* 0x80052F50 */
+void drawshape_gx_texcoord_gen(s32 dst, s32 func, s32 src, u32 mtx); /* 0x80052FC4 */
+void drawshape_tev_stages_set(u8 count); /* 0x80052FD0 */
+void drawshape_vtx_fmt_set(u32 flags); /* 0x8005306C */
+void drawshape_gx_setup(u8 mode, u32* tex, u32* pltt); /* 0x80053160 */
+void mtx34_struct_copy(MTX34* dst, const MTX34* src); /* 0x8005330C */
+void drawshape_gx_restore(void); /* 0x80053370 */
+void drawshape_gx_end(void); /* 0x800533A0 */
+void drawshape_gx_color1u32(u32 color); /* 0x800533A4 */
+void drawshape_gx_position2s16(s16 x, s16 y); /* 0x800533B0 */
+void drawshape_gx_texcoord2f32(f32 u, f32 v); /* 0x80053458 */
+/* untyped: opaque handle - the handle word the caller owns */
+void* res_pltt_ctor(void* out, u32 data); /* 0x800534B0 */
+void res_pltt_word_set(u32* dst, u32 value); /* 0x80053514 */
+void draw_rect_fill(struct DrawRect* rect); /* 0x8005351C */
+void draw_rect_2d_tex_by_id(const struct _DRAW_RECT_2D_TEX* rect, u16 id); /* 0x80053770 */
+void drawshape_gx_position3f32(f32 x, f32 y, f32 z); /* 0x800537F8 */
+void drawshape_set_vertex_array_f32(const f32* verts); /* 0x800538CC */
+void drawshape_set_corner_colors(u32 c0, s32 c1, s32 c2, u32 c3); /* 0x80053960 */
+void drawshape_tex_wrap_select(u16 id); /* 0x800539B4 */
+void res_pltt_word_copy(u32* dst, const u32* src); /* 0x80053AC0 */
+void drawshape_copy_vec2(f32* dst, const f32* src); /* 0x80053CF8 */
+void drawshape_set_texture_array_f32(u16 id, const f32* uvs); /* 0x80053D0C */
+void drawshape_set_rot_scale(const f32* pos, const f32* scale, u16 angle); /* 0x80053E78 */
+void drawshape_set_tex_scale_uniform(const f32* pos, f32 scale, u16 angle); /* 0x80053FC0 */
+void drawshape_set_rot_scale_ivec2(const s16* pos, f32 scale, u16 angle); /* 0x80054058 */
+void drawshape_set_translate(const f32* pos); /* 0x800540D0 */
+void drawshape_set_offset_ivec2(s16* pos); /* 0x80054178 */
+void drawshape_set_offset_uniform(f32 scale, const f32* offset); /* 0x800541DC */
+void drawshape_set_offset_f32(const f32* scale, const f32* offset); /* 0x8005420C */
+void drawshape_set_tex_translate(const f32* pos); /* 0x800542C8 */
+void drawshape_set_tex_scale(const f32* scale, const f32* offset); /* 0x80054370 */
+void drawshape_set_tex_offset_uniform(f32 scale, const f32* offset); /* 0x8005442C */
+void drawshape_set_tex_offset_f32(const f32* scale, u16 angle, const f32* offset); /* 0x8005445C */
+void drawshape_gx_begin_setup(void); /* 0x80054580 */
+void drawshape_gx_position2f32(f32 x, f32 y); /* 0x80054C64 */
+/* untyped: caller-owned payload - the loaded file the loader hands back */
+void cockpit_tex_load_cb(char* name, void* data); /* 0x80055534 */
+/* untyped: caller-owned payload - the loaded file the loader hands back */
+void map_tex_load_cb(char* name, void* data); /* 0x80055674 */
+void quest_fin_tex_load(u8 kind); /* 0x80055770 */
+/* untyped: caller-owned payload - the loaded file the loader hands back */
+void quest_fin_tex_load_cb(char* name, void* data); /* 0x80055838 */
+void reward_tex_load(void); /* 0x80055AC4 */
+void atlas_digit_uv_get(struct _mh_tex_uv_* uv0, struct _mh_tex_uv_* uv1, u8 value); /* 0x80055C5C */
+void atlas_cell28_uv_get(struct _mh_tex_uv_* uv0, struct _mh_tex_uv_* uv1, u8 value); /* 0x80055CC4 */
+void atlas_cell20_uv_get(struct _mh_tex_uv_* uv0, struct _mh_tex_uv_* uv1, u8 value); /* 0x80055D20 */
+void atlas_icon_uv_get(struct _mh_tex_uv_* uv0, struct _mh_tex_uv_* uv1, u8 value); /* 0x80055D8C */
+void atlas_cell64_uv_get(struct _mh_tex_uv_* uv0, struct _mh_tex_uv_* uv1, u8 value); /* 0x80055DC8 */
+u8 arena_idx_switch_get(void); /* 0x80055E50 */
+#ifdef __cplusplus
+}
+#endif
+
+#ifdef __cplusplus
+extern "C" u32* res_tex_assign(u32* dst, const u32& src); /* 0x80052B84 */
+extern "C" MTX34* mtx34_copy(MTX34* dst, const MTX34* src); /* 0x800532DC */
+void draw_line_2d(struct _DRAW_POINT_2D* a, struct _DRAW_POINT_2D* b); /* 0x800533C8 */
+void draw_rect_2d_tex(struct _DRAW_RECT_2D_TEX* rect, nw4r::g3d::ResTex* tex, nw4r::g3d::ResPltt* pltt); /* 0x800535BC */
+void drawshape_init(u8 kind, u16 count); /* 0x8005380C */
+void drawshape_set_vertex_rect(s16 x, s16 y, s16 w, s16 h); /* 0x8005387C */
+void drawshape_set_vertex_rect(f32 x, f32 y, f32 w, f32 h); /* 0x800538EC */
+void drawshape_set_flat_color(u32 color); /* 0x80053938 */
+extern "C" u32* res_pltt_assign(u32* dst, const u32& src); /* 0x80053A90 */
+void drawshape_set_texture_rect(u16 id, const struct _mh_tex_uv_* uv0, const struct _mh_tex_uv_* uv1); /* 0x80053B68 */
+void drawshape_set_scale(const struct _MH_VEC2* pos, const struct _MH_VEC2* scale); /* 0x80053D9C */
+void drawshape_exec(void); /* 0x800547A8 */
+extern "C" void res_file_word_copy(nw4r::g3d::ResFile* dst, const nw4r::g3d::ResFile* src); /* 0x80054FDC */
+extern "C" /* untyped: opaque handle - the resource block the handle wraps */
+void res_file_word_set(nw4r::g3d::ResFile* dst, void* value); /* 0x8005504C */
+void village_tex_load(void); /* 0x80055934 */
+void set_arena_idx_switch(u8 index); /* 0x80055E40 */
+#endif
+
 #endif /* MHTRI_DRAW_SHAPE_H */

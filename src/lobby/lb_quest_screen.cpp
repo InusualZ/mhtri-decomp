@@ -147,7 +147,6 @@
 #include "pad_connect.h"
 #include "camera/camera.h"
 #include "camera/camera_kill_cut_start_split.h"
-#include "get_FqResult_work.h"
 #include "lobby/lobby_w.h"
 #include "nw_resource.h"
 #include "menu/placeinfo_model_create.h"
@@ -2952,17 +2951,17 @@ extern "C" void note_itembox_row_draw(Eft052ItemBox* box) {
     found = FALSE;
     get_lsp_data(10088, &pos);
     spr_data_copy(&icon, get_lsp_data(4871, NULL));
-    uv_pair_copy(&base, &icon);
+    uv_pair_copy(&base.x, &icon.pos.x);
     for (i = 0; i < 10; i++) {
         note_itembox_cell_pos_get(i, &cell);
         spr_data_copy(&frame, get_lsp_data(10098, NULL));
-        uv_pair_copy(&frame, &cell);
+        uv_pair_copy(&frame.pos.x, &cell.x);
         icon.pos.x = cell.x + base.x;
         icon.pos.y = cell.y + base.y;
         draw_sprite(frame, &pos);
         if (box->cursor_0x0E == i) {
             found = TRUE;
-            uv_pair_copy(&sel, &cell);
+            uv_pair_copy(&sel.x, &cell.x);
         }
         if ((u8)(box->state_0x00 + 0xFF) <= 1 && chk_pointer() == 0 && box->hover_0x10 == i) {
             spr_data_copy(&mark, get_lsp_data(4868, NULL));

@@ -82,9 +82,7 @@
 #define ran_suu ran_suu_hidden_fn_800CDB2C_h
 #include "ef/fn_800CDB2C.h"
 #undef ran_suu
-#define calcVecDistXZ calcVecDistXZ_hidden_userdata_util_h
 #include "userdata_util.h"
-#undef calcVecDistXZ
 #include "pl.h"
 #include "Pl/pl_act.h"
 #include "Pl/Pl_master_ck.h"
@@ -120,7 +118,6 @@ u32 em_ground_rec_find(u32 id, void* out);
 /* enemy/em_common.cpp (the 0x8013xxxx motion setters). */
 
 /* the base vector/effect helpers (owned elsewhere; declared, never defined - playbook 29). */
-f32 calcVecDistXZ(void* a, void* b);
 s32 pl_capsule_point_ck(void* a, void* b);
 s32 em_roster_record_slot_id_get(s32 handle);
 void em_roster_record_release(s32 handle);
@@ -128,7 +125,6 @@ void em_roster_record_release(s32 handle);
 
 /* the callees whose map rows are manglings (rule 9). */
 s32 ran_suu(s32 a);
-void vec_to_mh_vec3(nw4r::math::VEC3* dst, Vec* src);
 
 /* the mangled callees, at their real signatures (rule 9). */
 u32 em_act_ck(_ENEMY_WORK*, u8, u8);
@@ -141,7 +137,6 @@ u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 #include "sound/mhchar.h"
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);
 void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* out);
-void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);
 
 /* The `.sdata2` float pool and the two data tables the band reads. */
 extern f32 lbl_80798C68; /* 1000000.0f */
@@ -298,7 +293,7 @@ extern "C" s32 fn_801B45B0(void* point, void* seat, f32 radius) {
         }
     } else {
         vec_to_mh_vec3(&a, (Vec*)rec->vec_0x04);
-        if (vec3_distance(point, &a) < radius) {
+        if (vec3_distance((VEC3*)point, &a) < radius) {
             return 1;
         }
     }

@@ -20,7 +20,6 @@
  */
 
 #include "types.h"
-#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "nw4r/math.h"
 #include "gx.h"
@@ -798,7 +797,7 @@ extern "C" void fn_802F3358(_EFT* self)
         sub_to = 2;
         cam_pos = *(&get_camera_pos());
         diff = *(&(self->pos_0x18 - cam_pos));
-        if (vec3_len((f32*)&diff) > 1000.0f) {
+        if (vec3_len(&diff) > 1000.0f) {
             count = work->count_0x00;
         } else {
             count = work->count_0x00 - 1;

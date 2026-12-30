@@ -1,366 +1,237 @@
 /*
- * Declarations for the symbols `src/userdata_util.cpp` owns (docs/plan.md 6.5, rule 2).  The parameters
- * are the owner's `long`, which is the mangling's (`wii_sysmsg_gen__FlPcl`) - `int` would ask for a
- * different symbol.
+ * Declarations for the symbols `src/userdata_util.cpp` defines (rule 2), spelled as the definitions are: the
+ * save-block (user data) helpers, the VS user and remote-memory blocks and the game math library.  The C++-scope
+ * rows are the map's manglings, so their parameter types are the manglings' (`wii_sysmsg_gen__FlPcl`).
  */
 #ifndef MHTRI_USERDATA_UTIL_H
 #define MHTRI_USERDATA_UTIL_H
 
 #include "types.h"
 #include "nw4r/math.h"
-#include "userdata_util/mtx.h" /* MTX34::MTX34() / set_slot_none - the two this unit's consumers share */
-#include "userdata_util/get_qResult_work.h" /* get_qResult_work (leaf header) */
-#include "vec3_scale.h" /* vec3_scale (leaf header) */
-#include "draw_rect.h" /* _DRAW_RECT_2D_TEX, DrawRect */
+#include "draw_rect.h"   /* _DRAW_RECT_2D_TEX, DrawRect */
 #include "vs_user_data.h" /* _vs_user_data */
 
-#ifdef __cplusplus
-void wii_sysmsg_gen(long id, char* buf, long a);
-
-/* 0x8004D140 - the quest-result record accessor this range owns (`get_qResult_work__Fv`, a
- * 12-byte `lis`/`addi`/`blr` over the 0x438 B `qResult` buffer `src/userdata_util.cpp` defines).
- * Added with `menu/menu_result.cpp`, whose whole band reads the record (rule 2: the declaration
- * belongs with the owner, which had not declared it yet - `src/lobby/lb_pane_ui.cpp` carried a
- * local copy of this spelling). */
-/* (C++ scope: the owner defines it without `extern "C"`, so the map row is the mangling and the
- * declaration reproduces it - `quest/quest_entry.cpp`'s relocations name `get_qResult_work__Fv`.  It is
- * declared in the leaf header `userdata_util/get_qResult_work.h`, included below the guard.) */
-
-/* `_vs_user_data` lives in `vs_user_data.h`, included above. */
-
-/* 0x8004D14C - one of the two 0x100 B VS user slots, or null when the index is out of range (the
- * owner defines it with the same `long` parameter, which is what its mangling `__Fl` asks for).
- * Added with `menu/menu_result.cpp`, its first consumer (rule 2). */
-_vs_user_data* get_vsUser_work(long index);
-/* 0x8004F508 - nonzero when the two VS user blocks belong to the same player (C++ scope, the map's mangling). */
-s32 ck_mydata_vs(_vs_user_data* mine, _vs_user_data* other);
-/* 0x8004F5D8 - starts a remote-memory access for player `a` (both arguments are the player). */
-void wpad_memory_access_init(u8 a, u8 b);
-/* 0x8004F620 - steps the remote-memory write of player `player`'s block: 0 busy, 1 done, negative on failure. */
-s32 write_wpad_memory(u8 player, u8 mode);
-/* 0x8004FA54 - steps the remote-memory read into `dst`: 0 busy, 1 done, negative on failure. */
-s32 read_wpad_memory(_vs_user_data* dst, u8 mode);
-#endif
-
-/* 0x80050A90 - `calcVecAng2`, the two-vector angle helper: it loads the two vectors' x/z floats and
- * tail-calls 0x80050A40, so the angle comes back in r3.  Added when `enemy/fn_80147CE0.cpp`
- * registered as a consumer (rule 2); the return is the 16-bit angle its three consumers mask
- * (`clrlwi r3,r3,16`) and sign-extend (`extsh`), spelled `s32` here as `enemy/em003_prog.cpp` does.
- * C++ linkage (outside the `extern "C"` block below): the map name is the mangling, not a plain
- * name, and `enemy/em003_prog.cpp` declares it that way. */
-#ifdef __cplusplus
-s32 calcVecAng2(VEC3* a, VEC3* b);
-/* 0x80050D18 / 0x80051064 - the two nw4r-math helpers this range owns.  C++ linkage (the map names are the
- * manglings of exactly these signatures: `calcVecAngXY__FPQ34nw4r4math4VEC3PUlPUl`, `rotVecY__FPQ34nw4r4math4VEC3Ul`),
- * so they are declared here rather than inside the `extern "C"` block - rule 9.  Consumers used to spell them
- * locally in their own sources. */
-void calcVecAngXY(nw4r::math::VEC3* v, u32* x, u32* y);
-/* 0x80050B48 - the vector's X (pitch) angle in the low 16 bits of the returned word (`calcVecAngX__FPQ34nw4r4math4VEC3`). */
-u32 calcVecAngX(nw4r::math::VEC3* v);
-void rotVecY(nw4r::math::VEC3* v, u32 angle);
-/* 0x80050FB8 / 0x80051114 - the x- and z-axis rotations beside `rotVecY` (`rotVecX__FPQ34nw4r4math4VEC3Ul`,
- * `rotVecZ__FPQ34nw4r4math4VEC3Ul`); `enemy/em_common.cpp`'s approach step calls them. */
-void rotVecX(nw4r::math::VEC3* v, u32 angle);
-void rotVecZ(nw4r::math::VEC3* v, u32 angle);
-/* 0x80050AA4 / 0x80050B48 - the vector's yaw and pitch (`calcVecAng3__FPQ34nw4r4math4VEC3`,
- * `calcVecAngX__FPQ34nw4r4math4VEC3`): 16-bit angles, masked by their callers (`clrlwi r3,r3,16`). */
-s32 calcVecAng3(nw4r::math::VEC3* v);
-u32 calcVecAngX(nw4r::math::VEC3* v);
-#endif
-
-/* C linkage: the target symbol is the unmangled `mtx34_const_ptr` (.text 0x80051570, a 4-byte `blr`).
- * Moved out of `src/g3d/g3d_anmchr.cpp` on landing (docs/plan.md 6.5, rule 2): that range was
- * written before this owner registered, so its local `extern "C"` declaration was a boundary
- * artefact. */
-#ifdef __cplusplus
-extern "C" {
-u32 userdata_progress_flag_ck(s32 id);
-/* 0x8004CDA4 - rebuilds the save's worn equipment records from their equipment-box indices. */
-void userdata_worn_refresh(struct Q_UserData* user);
-/* 0x8004D3D0 - sets bit `bit` of the equipment record's flag byte in the save's equipment flags. */
-void userdata_equip_rec_flag_set(struct _EQUIP* rec, u16 bit);
-/* 0x8004D8FC / 0x8004DC2C - whether saved equipment set / bowgun set `index` uses equipment-box record `box`. */
-u32 my_set_box_used_ck(struct Q_UserData* user, u16 box, u8 index);
-u32 gun_set_box_used_ck(struct Q_UserData* user, u16 box, u8 index);
-/* 0x8004D328 - whether the user data `userdata` holds item `id` in its box (`ef/eft052.cpp`'s item box). */
-s32 userdata_box_item_ck(struct LbItemDb* userdata, u16 id);
-/* 0x8004D4BC - whether flag `bit` of equipment record `rec` is set. */
-u32 userdata_equip_rec_flag_ck(struct _EQUIP* rec, u16 bit);
-/* 0x8004D210 - sets progress flag `id` (the halfword bit run at +0x47DA `userdata_progress_flag_ck` reads).  GUESS. */
-void userdata_progress_flag_set(u32 id);
-/* 0x8004D70C - the event-flag test that shares the same table `userdata_progress_flag_ck` reads; added with
- * `src/lobby/lb_unlock.cpp` as the second consumer (it was declared locally by four
- * `src/lobby/*.cpp` files, which is the rule-2 backlog this declaration closes). */
-s32 userdata_flag_ck(s32 id);
-/* 0x8004DE7C - the hunter-rank cap for the lobby data block `block` (its rank byte and the user record). */
-u16 get_hunter_rank_max(const u8* block);
-/* 0x8004D774 / 0x8004D79C - sets / tests the save's event bit `event - 9000` (the halfword at +0x52E2).  GUESS
- * names, from the bodies; added with `menu/menu_result.cpp`, their first consumer (rule 2). */
-void userdata_event_bit_set(u16 event);
-u32 userdata_event_bit_ck(u16 event);
-/* 0x8004E424 - credits `points` hunter points to the save (tail call into 0x8004E1C4 with the save block) and
- * returns its rank state.  GUESS name. */
-s32 userdata_hunter_points_add(s32 points);
-/* 0x8004E4D4 - folds 41 measured sizes (`sizes`, a stride-4 run) into the save's records: `which` 0 keeps the
- * smallest, 1 the largest.  GUESS name. */
-void userdata_size_records_update(const u16* sizes, u8 which);
-/* 0x8004E634 - the crown class of a monster size: 0xFF when the monster has no size table, else 0..3.  GUESS
- * name. */
-u8 monster_size_crown_get(u8 monster, u16 size);
-/* 0x8004E8BC / 0x8004E8E8 - ORs the two unlock words into `system_w`'s announced set / raises the unlock bit
- * an event id maps to in the root move work's +0x148 words.  GUESS names. */
-void unlock_seen_mark(const u32* bits);
-void unlock_bit_raise(u8 event);
-#endif
-/* 0x8004D0E8 - clamp `*value += delta` into [0, 9999999], the score/point accumulator the VS result
- * and skill bands credit.  The owner defines it at C linkage, so the declaration sits inside the
- * `extern "C"` region (rule 2: added with `menu/menu_result.cpp`, its second consumer). */
-void score_add_clamped(s32 delta, s32* value);
-u32 mtx34_const_ptr(u32);
-/* 0x8005220C - an 8-byte `fabs f1,f1; blr` helper (caller: `gx/fn_8009ACE4.c`, rule 2: this range
- * owns the address). */
-f32 abs_f32(f32 value);
-/* The VEC3 helpers this range owns, added when `src/ef/ef_util.cpp` registered as a consumer (rule 2).
- * Signatures are the owners' own bodies, not the call sites' guesses: 0x80050EDC is the squared length
- * (`ps_mul`/`ps_madd`/`ps_sum0` of the vector with itself), 0x80050F24 the length (`PSVECMag`),
- * 0x80051424 the scale-by-scalar (`out = in * s`), 0x80051820 the cross product (returns `out`),
- * 0x80052214 the dot product, 0x80050BC0 the square root (`x * FrSqrt(x)`). */
-f32 vec3_length_sq(const f32* v);
-f32 vec3_len(const f32* v);
-void vec3_scale_by(f32* out, const f32* in, f32 s);
-f32* vec3_cross(f32* out, const f32* a, const f32* b);
-f32 vec3_dot(const f32* a, const f32* b);
-/* 0x80050BC0 - the square root: `x * FrSqrt(x)` for x > 0, 0 for x == 0, and a `nw4r::db::Warning`
- * for x < 0.  ONE float argument, settled from the callee's own body (it reads only f1 and never
- * touches f2), not from the call sites: the `f2` a retail caller materialises before the call is the
- * hoisted common subexpression `1.0f - t` that its `else` branch reuses (ef_disc 0x800CCA7C/0x800CCA98,
- * ef_cylinder 0x800CBD20/0x800CBD3C).  The `(f32, f32)` spelling this symbol used to carry in
- * `ef.h` was the wrong view and made every TU including both headers fail to compile. */
-f32 sqrt_f32(f32 x);
-/* 0x8005024C - the `SinFIdx` wrapper `enemy/em015_prog.cpp`'s `em015_tev_color_update` alpha computation calls: it narrows
- * its argument to u16 (`clrlwi r3,r3,16`), scales the `anim_tick_angle` result and returns
- * `nw4r::math::SinFIdx`, so the signature is `(u16) -> f32` (settled from the callee's own body,
- * docs/plan.md 6.5 rule 6). */
-f32 sin_idx_get(u16 idx);
-/* 0x80050CF4 - the SDK vector subtract (`ps_sub` on two paired loads): `dst = a - b`. */
-void PSVECSubtract(f32* dst, const f32* a, const f32* b);
-/* 0x800504D4/0x8005050C - the two GX pipe-setup helpers `g3d/g3d_state.cpp` calls (rule 2, moved
- * out of that unit's local extern block on landing). */
-void mtx34_identity(void* pOut);
-/* 0x80051574 - `dst = dst * src` (the 3x4 matrix product) and 0x80050AF4 - the packed angle word of a
- * direction vector. */
-void mtx34_concat_assign(MTX34* dst, const MTX34* src);
-s32 vec3_angle_xy(const f32* v);
-/* `MTX34::MTX34()` (0x8005050C) and `set_slot_none` (0x8004CAD8) live in `userdata_util/mtx.h`, included
- * below - this header's other declarations still disagree with several consumers, so a band that
- * only needs those two takes the light one. */
-/* 0x80052BC0/0x800534B0 - the `ResTex`/`ResPltt` value-type constructors the
- * `g3d/g3d_resanmtexsrt.cpp` `ResFile` accessors use (rule 2: declared in their owner's header). */
-void* res_tex_ctor(void* out, u32 v);
-void* res_pltt_ctor(void* out, u32 v);
-/* 0x80052B84/0x80053A90 - assign one `ResTex`/`ResPltt` handle from another (the source is the word a
- * `ResFile` lookup returned); 0x800528DC - whether the texture has a palette (colour-indexed format);
- * 0x80052844 - stores the texture/palette pair in the draw-shape work's slot `index` (the palette handle
- * only when the texture has one); 0x800529A0 - clears the work's texture slots `first`..`last`.  Added
- * with `quest/arenatask.cpp`'s `arena_resource_load` (rule 2: this range owns the addresses). */
-#ifdef __cplusplus
-u32* res_tex_assign(u32* dst, const u32& src);
-u32* res_pltt_assign(u32* dst, const u32& src);
-#endif
-void draw_shape_tex_slot_set(const u32* tex, const u32* pltt, u16 index, s8 flag);
-void draw_shape_tex_slots_clear(u32 first, u32 last);
-/* 0x80050508 - the 4-byte `blr` twin of __ct__Q34nw4r4math5MTX34Fv.  Its body does not touch r3, and the retail
- * call sites use the pointer it hands back as the following call's first argument
- * (`GXLoadTexMtxImm(mtx34_get_ptr(&mtx), id, ...)` in `src/g3d/g3d_gpu.cpp`, `GXLoadPosMtxImm(
- * mtx34_get_ptr(&mtx), 0)` in `src/ef/ef_drawlinestrategy.cpp`), so the pointer-returning shape is the
- * one the target's call sites require (added when `src/g3d/g3d_gpu.cpp` registered as the consumer). */
-void* mtx34_get_ptr(void* pOut);
-/* 0x80050EF4 - the two-pointer distance helper: r3 and r4 are the two `VEC3*` (its body moves r3
- * into r5 and calls `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3(&out, r4, r3)`, then `vec3_len(&out)`), so it takes two
- * pointers and returns the float.  Moved here from `enemy/em003_prog.cpp` on landing (rule 2):
- * this unit owns the address, and the three-argument form the consumer used was wrong
- * (`enemy/em003_prog` sets only r3/r4). */
-f32 vec3_distance(void* a, void* b);
-/* 0x80050CA0 / 0x80050F80 - the vector difference and the distance between two positions, both owned here.
- * Signatures are the CALLEES' OWN BODIES, not the callers' guesses: `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3(out, a, b)` is
- * `VEC3::VEC3()(out); PSVECSubtract(out, a, b)`, and `calcVecDistXZ(a, b)` calls `__mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3(&local, b, a)`
- * then the length helper `vec3_len(&local)`, i.e. `|a - b|`.  Ten consumer files used to declare these
- * locally (four spellings, one of them a `MTX34*` misnomer); they now include this header, so the home is
- * here.  All parameters are pointers - a declaration cannot change a call site's codegen. */
-f32 calcVecDistXZ(const void* a, const void* b);
-f32 calcVecDistXZ(const void* a, const void* b);
-/* 0x80050EAC - the SQUARED distance between two positions (the callers compare it against a squared
- * radius constant, e.g. `enemy/fn_801B0010.cpp` against `lbl_80798B3C` = 2250000.0f = 1500^2). */
-f32 vec3_dist_sq(const void* a, const void* b);
-/* 0x80051378 - the three-pointer vector helper this range owns (unmangled `__pl__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3`, so C
- * linkage).  Its body saves r3/r4/r5, zeroes the first through `VEC3::VEC3()`, then tail-forwards all
- * three to `vec3_add_ps`, i.e. `void (VEC3*, VEC3*, VEC3*)`; added with its first consumer
- * (rule 2) - the owner header did not declare it yet. */
-/* 0x80050850 - the in-place normaliser this range owns (unmangled `vec3_normalize_into`, so C
- * linkage).  Its body saves r3/r4 in r29/r30, hands r3 to `PSVECNormalize`'s `src` (r3) and
- * r4 to its `dst` (the target body reads 0(r3)/8(r3) and stores 0(r4)/8(r4)), then restores
- * `mr r3,r29`, so the shape is `dst = normalize(src); return dst;`: two pointers, the source
- * read-only, the destination returned.  Declared here because this unit owns the address
- * (rule 2).  `void*`/`const void*` is the spelling every call site reaches without a cast
- * (`ef`, `g3d` and `enemy` callers mix `VEC3*` and `void*` pointers) - the body moves
- * pointers and cannot distinguish them. */
-void* vec3_normalize_into(void* dst, const void* src);
-/* 0x80052370 - the animation key-frame reader the C++ pair below sits beside (plain `fn_` map name,
- * so it stays at C linkage).  Added with `lobby/lb_equip_page.cpp`. */
-void anim_key_curve_eval(f32* keys, f32 frame, f32* out0, f32* out1);
-/* 0x800513CC / 0x80050028 / 0x80051EE0 / 0x800513F0 - the four vector helpers the `Pl` hit tests and
- * the `ef`/`enemy` effect code call (rule 2: this range owns the addresses).  `vec3_add_ps(out, a, b)`
- * is the paired-single add `out = a + b`, `vec3_copy(out, src)` the field-by-field three-float copy,
- * `vec3_scale(out, in, s)` the scale (`VEC3::VEC3()` then `vec3_scale_by`; in its leaf header), and `vec3_scale_in_place` the
- * in-place scale.  Added with `Pl/fn_8028F66C.cpp`, the first consumer to need them here.  The
- * parameter spellings are the ones the consumers that already include this header declare
- * (`ef/fn_801173AC.cpp`, `enemy/fn_801B7020.cpp`, `enemy/em033_prog.cpp`): `vec3_scale_in_place`'s return
- * value is ignored at every call site in the tree, so it is declared `void` - a `VEC3*` return here
- * would be a second overload and `(10505) illegal overloading`. */
-void vec3_add_ps(VEC3* out, VEC3* a, VEC3* b);
-void vec3_copy(VEC3* out, const VEC3* src);
-void vec3_scale_in_place(VEC3* v, f32 scale);
-/* 0x80053960 / 0x80054178 - the two draw-shape helpers the cockpit band (`menu/fn_802E4978.cpp`,
- * 0x802E4978-0x802E7408) calls (rule 2: this range owns the addresses; the signatures are that
- * consumer's call sites, neither body being written yet).  0x80053960 sets a four-word colour run on
- * the draw-shape state, 0x80054178 takes the 2D vertex pair it rewrites. */
-void drawshape_set_corner_colors(u32, s32, s32, u32);
-void drawshape_set_offset_ivec2(s16* pos);
-/* 0x800501B4 / 0x800501E4 - the animation clock's cosine and its angle: `t` is a tick count (16-bit wrapped). */
-f32 anim_tick_cos(u16 t);
-f32 anim_tick_angle(u16 t);
-
-/* `_DRAW_RECT_2D_TEX` and `DrawRect` live in `draw_rect.h`, included above. */
-
-/* The draw-shape band's setters the cockpit quest HUD drives (0x80053xxx-0x80054xxx); names are guesses from
- * the callers (the owner's bodies are not written yet).  The vec2 arguments are two-float pairs. */
-void draw_rect_2d_tex_init(_DRAW_RECT_2D_TEX* rect, const s16* pos, u16 width, u16 height, u32 color, const s16* uv0,
-                           const s16* uv1); /* 0x8005265C */
-void draw_rect_2d_tex_by_id(const _DRAW_RECT_2D_TEX* rect, u16 tex_no); /* 0x80053770 */
-void drawshape_set_vertex_array_f32(const f32* verts);                     /* 0x800538CC */
-void drawshape_set_color_array(const u32* colors);                         /* 0x80053994 */
-void drawshape_copy_vec2(f32* dst, const f32* src);                        /* 0x80053CF8 */
-void drawshape_set_texture_array_f32(u16 tex_no, const f32* uvs);          /* 0x80053D0C */
-void drawshape_set_tex_scale_uniform(const f32* offset, f32 scale, u16 angle); /* 0x80053FC0 */
-void drawshape_set_scale_ivec2(const s16* offset, const f32* scale);       /* 0x80053FF4 */
-void drawshape_set_offset_uniform(f32 scale, const f32* offset);           /* 0x800541DC */
-void drawshape_set_offset_f32(const f32* scale, const f32* offset);        /* 0x8005420C */
-void drawshape_set_tex_offset_uniform(f32 scale, const f32* offset);       /* 0x8005442C */
-void drawshape_set_tex_offset_f32(const f32* scale, u16 tex_no, const f32* offset); /* 0x8005445C */
-/* Added by `enemy/em022_prog.cpp` (rule 2: the declaration belongs with the owner TU, which
- * had not declared it yet). */
-s32 calcVecAngX2(void* a, void* b);
-#ifdef __cplusplus
-void capsule_box_from_points(VEC3* start, VEC3* end, f32 radius, nw4r::math::CAPSULE* out);
-#endif
-/* 0x8004EAF4 - the 16-byte struct copy MWCC emits for a four-word assignment (`dst[0..3] = src[0..3]`)
- * as four separate word moves.  Added with `menu/menu_row.cpp`, its consumer (rule 2). */
-void place_rec_copy(void* dst, const void* src);
-/* 0x8004EA58 - the 8-row item table's insert: it fills the first empty row with the caller's 16-byte
- * record, and when every row is full shifts the table down one row and writes the record into the
- * last.  Added with `menu/menu_row.cpp`, its consumer (rule 2). */
-void userdata_item_row_push(const void* entry);
-
-/* 0x8004F3B4 - stores the byte sum of VS user block `index`'s first 0xFC bytes in its `checksum_0xFC` (GUESS name). */
-void vs_user_checksum_set(u8 index);
-/* 0x8004FC80 - packs item-box page `page` (a 0x2DC-byte record) out of the lobby world block (GUESS name: its caller
- * is the network box-page check request). */
-void exportItemBoxPage(u8* record, s32 page);
-/* 0x8004FD6C - packs the equipment set (a 0xF0-byte record) out of the lobby world block (GUESS name). */
-void exportEquipRecord(u8* record);
-
-/* 0x800526F8 - copies the 4-byte coordinate pair at the head of `src` into `dst`. */
-/* untyped: a byte range, the coordinate pair at the head of either a position or a sprite record */
-void uv_pair_copy(void* dst, const void* src);
-
-#ifdef __cplusplus
-}
-#endif
-
-#ifdef __cplusplus
-/* 0x80050F48 - the squared xz distance between two vectors, added with the same consumer.
- * C++ linkage at global scope (outside the `extern "C"` block above): the map name is the mangling
- * (`calcDistanceSqXZ__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3`). */
-f32 calcDistanceSqXZ(VEC3* a, VEC3* b);
-
-/* 0x800514AC - the `out = mtx * v + trans` helper (map name
- * `mulVecMatAddTrans__FPQ34nw4r4math4VEC3PQ34nw4r4math5MTX34`, so C++ linkage at global scope).
- * Added with `enemy/fn_8019ED34.cpp`, its consumer (rule 2/9). */
-void mulVecMatAddTrans(VEC3* v, MTX34* m);
-
-/* 0x800500CC / 0x80050364 - build the rotation about X / Z by the angle word `angle` into `m` (map
- * manglings `rotMatrixX__FUlPQ34nw4r4math5MTX34` / `rotMatrixZ__...`). */
-void rotMatrixX(u32 angle, MTX34* m);
-void rotMatrixZ(u32 angle, MTX34* m);
-/* 0x8005027C - the same about Y (`rotMatrixY__FUlPQ34nw4r4math5MTX34`). */
-void rotMatrixY(u32 angle, MTX34* m);
-
-/* 0x80050990 - build an MTX34 from the Z-X-Y Euler triple `_CP_VECTOR`.  The address sits between the
- * registered `equip_record_wear.cpp` and `draw_shape.cpp` units, so no unit owns it yet; the callers are
- * `ef/eft053.cpp` and `Pl/pl_act.cpp` (which declared its own copy before this header carried it). */
-struct _CP_VECTOR;
-void cpSetRotMatrixZXY(_CP_VECTOR* rot, MTX34* mtx);
-/* 0x800508B0 - builds an MTX34 from the rotation triple `rot` (`cpSetRotMatrix__FP10_CP_VECTORPQ34nw4r4math5MTX34`). */
-void cpSetRotMatrix(_CP_VECTOR* rot, MTX34* mtx);
-/* 0x80050928 - the same from the Y-X-Z Euler triple (C linkage: the map row is the plain name).  Added with
- * `ef/eft050.cpp`. */
-extern "C" void cpSetRotMatrixYXZ(_CP_VECTOR* ang, MTX34* mtx);
-
-/* 0x80050F80 - the squared distance between two 3-float vectors (`userdata_util.cpp`'s range).  The
- * same signature `ai/fn_802D0F34.h` carries, so a TU including both sees one declaration.  Added
- * with `ef/eft053.cpp`. */
-f32 calcVecDistXZ(const void* a, const void* b);
-
-/* 0x80050E70 - copy the engine's `Vec` into an nw4r `VEC3` (map mangling
- * `vec_to_mh_vec3__FPQ34nw4r4math4VEC3P3Vec`).  Added with `ef/eft053.cpp`, whose state machines
- * convert the family's placement-table entries. */
-struct Vec;
-void vec_to_mh_vec3(VEC3* dst, struct Vec* src);
-/* 0x800508A8 - returns the nw4r `VEC3` as the SDK's `Vec` (the same three floats). */
-extern "C" struct Vec* vec3_to_vec(nw4r::math::VEC3* pSelf);
-
-/* 0x80052300 / 0x80052408 - the animation key-frame readers (map manglings `getKeyData__FPff` /
- * `getKeyData3__FPffPfPfPf`), so C++ linkage at global scope, outside the `extern "C"` block.
- * Added with `lobby/lb_equip_page.cpp`. */
-f32 getKeyData(f32* keys, f32 frame);
-void getKeyData3(f32* keys, f32 frame, f32* out0, f32* out1, f32* out2);
-#endif
-
-#ifdef __cplusplus
-/* 0x8004D17C/0x8004D190 - clear the Fq result work / the quest result work.  C++ free functions, the map's
- * `clear_FqResult_work__Fv` and `clear_qResult_work__Fv`.  Added with `quest/arenatask.cpp` (rule 2). */
-void clear_FqResult_work(void);
-void clear_qResult_work(void);
-#endif
-
-#ifdef __cplusplus
-/* The save block's quest-stat record (16 bytes), copied whole by `quest_stat_copy`; `quest/quest_entry.h`
- * names its fields. */
+struct Q_UserData;
+struct _EQUIP;
+struct Q_SizeRecord;
 struct Q_QuestStat;
-extern "C" {
-/* 0x8004E434 / 0x8004E484 - add 41 halfword counts into the save block's record set a (+0x39C0) / b
- * (+0x3AC0), each clamped to 9999.  Names are GUESSes from the destination sets. */
-void userdata_record_a_count_add(const u16* counts);
-void userdata_record_b_count_add(const u16* counts);
-/* 0x8004E700 - stores a quest stat into the save block's own record (+0x3F28). */
-void userdata_quest_stat_set(const Q_QuestStat* src);
-/* 0x8004E710 - copies one 16-byte quest stat. */
-void quest_stat_copy(Q_QuestStat* dst, const Q_QuestStat* src);
-/* 0x8004FFA4 - a bare `b strstr`: the first occurrence of `needle` in `haystack`, or NULL (GUESS name; the
- * network message layout tests it against its tag names). */
-char* findSubstring(const char* haystack, const char* needle);
-}
-#endif
-
-/* Declarations `enemy/em020_prog.cpp` calls (its lobby/quest bands). */
-#ifdef __cplusplus
+struct Q_ResultWork;
+struct Q_ItemRow;
+struct Q_ArenaRow;
+struct Q_FriendRow;
 struct LobbyFriendList;
 struct LobbyTimerRow;
+struct _PLW;
+struct _CP_VECTOR;
+struct Vec;
+struct FqResultWork;
+/* The two network export records (`userdata_util.cpp` defines them). */
+struct ItemBoxPageRecord;
+struct EquipExportRecord;
+
+#ifdef __cplusplus
 extern "C" {
-void lobby_friend_list_sort(struct LobbyFriendList* list);
-void lobby_friend_row_copy(struct LobbyTimerRow* dst, const struct LobbyTimerRow* src);
+#endif
+
+s32 set_slot_none(struct Q_UserData* user, u8 kind); /* 0x8004CAD8 */
+void userdata_worn_unwearable_clear(struct Q_UserData* user); /* 0x8004CB74 */
+u8 userdata_equip_mask_get(struct Q_UserData* user); /* 0x8004CC98 */
+u32 equip_wearable_ck(struct Q_UserData* user, struct _EQUIP* rec); /* 0x8004CCD0 */
+u32 userdata_box_kind_ck(struct Q_UserData* user, u16 index, u8 kind); /* 0x8004CD70 */
+void userdata_worn_refresh(struct Q_UserData* user); /* 0x8004CDA4 */
+u32 userdata_box_empty_ck(struct Q_UserData* user, u16 index); /* 0x8004D0BC */
+void userdata_hunter_equip_set(struct Q_UserData* user, u8 equip); /* 0x8004D0D8 */
+void userdata_hunter_hair_set(struct Q_UserData* user, u8 hair); /* 0x8004D0E0 */
+void score_add_clamped(s32 delta, s32* value); /* 0x8004D0E8 */
+struct FqResultWork* get_FqResult_work(void); /* 0x8004D134 */
+void vs_user_work_clear_all(void); /* 0x8004D1A4 */
+void vs_user_work_clear(u8 index); /* 0x8004D1F0 */
+void userdata_progress_flag_set(s32 id); /* 0x8004D210 */
+void userdata_progress_flag_clear(s32 id); /* 0x8004D244 */
+u32 userdata_progress_flag_ck(s32 id); /* 0x8004D27C */
+void userdata_item_seen_set(struct Q_UserData* user, u16 item); /* 0x8004D2B4 */
+u32 item_bit_ck(const u32* bits, u16 item); /* 0x8004D2E8 */
+u32 userdata_box_item_ck(struct Q_UserData* user, u16 id); /* 0x8004D328 */
+void userdata_zenny_add(s32 amount); /* 0x8004D334 */
+void userdata_equip_flag_set(u8 kind, u16 item, u16 bit); /* 0x8004D378 */
+void userdata_equip_rec_flag_set(struct _EQUIP* rec, u16 bit); /* 0x8004D3D0 */
+void userdata_equip_flag_clear(u8 kind, u16 item, u16 bit); /* 0x8004D3E8 */
+void userdata_equip_rec_flag_clear(struct _EQUIP* rec, u16 bit); /* 0x8004D444 */
+u32 userdata_equip_flag_ck(u8 kind, u16 item, u16 bit); /* 0x8004D45C */
+u32 userdata_equip_rec_flag_ck(struct _EQUIP* rec, u16 bit); /* 0x8004D4BC */
+void userdata_item_new_marks_clear(void); /* 0x8004D4D4 */
+u16 event_flag_index_get(u16 event); /* 0x8004D5FC */
+void userdata_event_flag_set(u16 event); /* 0x8004D640 */
+void quest_clear_event_flag_set(void); /* 0x8004D698 */
+u32 userdata_flag_ck(u16 event); /* 0x8004D70C */
+void userdata_event_bit_set(u16 event); /* 0x8004D774 */
+u32 userdata_event_bit_ck(u16 event); /* 0x8004D79C */
+void my_set_clear(struct Q_UserData* user, u8 index); /* 0x8004D7C8 */
+void my_set_store(struct Q_UserData* user, u8 index); /* 0x8004D80C */
+u32 my_set_used_ck(struct Q_UserData* user, u8 index); /* 0x8004D86C */
+u32 my_set_any_ck(struct Q_UserData* user); /* 0x8004D89C */
+u32 my_set_box_used_ck(struct Q_UserData* user, u16 box, u8 index); /* 0x8004D8FC */
+u32 my_set_record_used_ck(struct Q_UserData* user, u16 box); /* 0x8004D9C0 */
+void box_index_swap(u16* slot, u16 a, u16 b); /* 0x8004DA30 */
+void my_set_equip_id_swap(struct Q_UserData* user, u16 a, u16 b); /* 0x8004DA5C */
+void gun_set_clear(struct Q_UserData* user, u8 index); /* 0x8004DB40 */
+void gun_set_store(struct Q_UserData* user, u8 index); /* 0x8004DB6C */
+u32 gun_set_used_ck(struct Q_UserData* user, u8 index); /* 0x8004DB9C */
+u32 gun_set_any_ck(struct Q_UserData* user); /* 0x8004DBCC */
+u32 gun_set_box_used_ck(struct Q_UserData* user, u16 box, u8 index); /* 0x8004DC2C */
+u32 gun_set_record_used_ck(struct Q_UserData* user, u16 box); /* 0x8004DC80 */
+void my_set_gun_id_swap(struct Q_UserData* user, u16 a, u16 b); /* 0x8004DCF0 */
+u8 userdata_rank_band_get(void); /* 0x8004DD74 */
+u32 userdata_online_first_set(void); /* 0x8004DDA4 */
+u32 hunter_rank_enabled_ck(void); /* 0x8004DDCC */
+u32 hunter_rank_points_get(u16 rank); /* 0x8004DDD4 */
+u16 get_hunter_rank_max(struct Q_UserData* user); /* 0x8004DE7C */
+void userdata_hunter_rank_info_get(u16* rank, u32* points, u32* next); /* 0x8004DF10 */
+void hunter_rank_progress_flags_set(u16 rank); /* 0x8004DFFC */
+void userdata_hunter_points_hold(struct Q_UserData* user, u16 rank); /* 0x8004E18C */
+s32 userdata_hunter_points_apply(struct Q_UserData* user, s32 points); /* 0x8004E1C4 */
+s32 userdata_hunter_points_add(s32 points); /* 0x8004E424 */
+s32 userdata_hunter_points_add_to(struct Q_UserData* user, s32 points); /* 0x8004E430 */
+void userdata_record_a_count_add(const u16* counts); /* 0x8004E434 */
+void userdata_record_b_count_add(const u16* counts); /* 0x8004E484 */
+void userdata_size_records_update(const struct Q_SizeRecord* sizes, u8 which); /* 0x8004E4D4 */
+void userdata_hunt_count_add(u8 monster, u16 count); /* 0x8004E568 */
+void userdata_capture_count_add(u8 monster, u16 count); /* 0x8004E5A4 */
+void userdata_size_record_set(u8 monster, u16 size); /* 0x8004E5E0 */
+u8 monster_size_crown_get(u8 monster, u16 size); /* 0x8004E634 */
+void userdata_quest_stat_set(const struct Q_QuestStat* src); /* 0x8004E700 */
+void quest_stat_copy(struct Q_QuestStat* dst, const struct Q_QuestStat* src); /* 0x8004E710 */
+void unlock_seen_clear(void); /* 0x8004E744 */
+void gallery_close(s32 id); /* 0x8004E7A4 */
+void unlock_seen_mark(const u32* bits); /* 0x8004E8BC */
+void unlock_bit_raise(u8 event); /* 0x8004E8E8 */
+u32 gallery_open_ck(u8 id); /* 0x8004E994 */
+struct Q_ItemRow* userdata_item_rows_get(void); /* 0x8004EA24 */
+void userdata_item_row_push(const struct Q_ItemRow* row); /* 0x8004EA58 */
+void place_rec_copy(struct Q_ItemRow* dst, const struct Q_ItemRow* src); /* 0x8004EAF4 */
+u32 item_se_ck(u16 item); /* 0x8004EB18 */
+void userdata_arena_rows_export(u8* dst); /* 0x8004EC44 */
+void userdata_arena_rows_import(const u8* src); /* 0x8004ECAC */
+struct Q_ArenaRow* userdata_arena_row_get(s32 index); /* 0x8004ED14 */
+void lobby_friend_list_sort(struct LobbyFriendList* list); /* 0x8004ED4C */
+void lobby_friend_row_copy(struct LobbyTimerRow* dst, const struct LobbyTimerRow* src); /* 0x8004EF9C */
+void userdata_friend_row_copy(struct Q_FriendRow* dst, const struct Q_FriendRow* src); /* 0x8004EFF8 */
+struct _vs_user_data* vs_user_slot_get(u8 index); /* 0x8004F074 */
+void vs_user_name_copy(struct _PLW* plw, u8 index); /* 0x8004F2FC */
+void vs_user_checksum_set(u8 index); /* 0x8004F3B4 */
+u32 userdata_vs_match_ck(struct Q_UserData* user, struct _vs_user_data* vs); /* 0x8004F448 */
+void wpad_game_title_set(const u16* title); /* 0x8004F5D0 */
+s32 wpad_game_title_get(s32 chan, u16** title); /* 0x8004F5D4 */
+void wpad_memory_callback(s32 chan, s32 result); /* 0x8004F608 */
+void exportItemBoxPage(struct ItemBoxPageRecord* rec, s32 page); /* 0x8004FC80 */
+void exportEquipRecord(struct EquipExportRecord* rec); /* 0x8004FD6C */
+char* findSubstring(const char* haystack, const char* needle); /* 0x8004FFA4 */
+void vec3_copy(VEC3* dst, const VEC3* src); /* 0x80050028 */
+void cp_vector_to_rad(const struct _CP_VECTOR* ang, VEC3* out); /* 0x80050044 */
+f32 anim_tick_cos(u16 angle); /* 0x800501B4 */
+f32 anim_tick_angle(u16 angle); /* 0x800501E4 */
+f32 sin_idx_get(u16 angle); /* 0x8005024C */
+MTX34* mtx34_identity(MTX34* mtx); /* 0x800504D4 */
+f32 (*mtx34_get_ptr(MTX34* mtx))[4]; /* 0x80050508 */
+void rotMatrixXYZ(struct _CP_VECTOR* ang, MTX34* mtx); /* 0x80050620 */
+MTX34* mtx34_scale_in_place(MTX34* mtx, const VEC3* scale); /* 0x80050708 */
+f32 sqrtf_thunk(f32 x); /* 0x80050714 */
+VEC3* vec3_normalize_into(VEC3* dst, const VEC3* src); /* 0x80050850 */
+struct Vec* vec3_to_vec(VEC3* v); /* 0x800508A8 */
+const struct Vec* vec3_to_const_vec(const VEC3* v); /* 0x800508AC */
+MTX34* mtx34_rot_xyz_rad(MTX34* mtx, f32 x, f32 y, f32 z); /* 0x80050914 */
+void cpSetRotMatrixYXZ(struct _CP_VECTOR* ang, MTX34* mtx); /* 0x80050928 */
+u32 calc_xz_angle(f32 x0, f32 z0, f32 x1, f32 z1); /* 0x80050A40 */
+u32 vec3_angle_xy(const VEC3* v); /* 0x80050AF4 */
+f32 sqrt_f32(f32 x); /* 0x80050BC0 */
+s32 calcVecAngX2(VEC3* from, VEC3* to); /* 0x80050C40 */
+void PSVECSubtract(VEC3* out, const VEC3* a, const VEC3* b); /* 0x80050CF4 */
+u32 calcMtxAngX(MTX34* mtx); /* 0x80050DE4 */
+u32 calcMtxAng3(MTX34* mtx); /* 0x80050E60 */
+f32 vec3_dist_sq(const VEC3* a, const VEC3* b); /* 0x80050EAC */
+f32 vec3_length_sq(const VEC3* v); /* 0x80050EDC */
+f32 vec3_distance(const VEC3* a, const VEC3* b); /* 0x80050EF4 */
+f32 vec3_len(const VEC3* v); /* 0x80050F24 */
+f32 calcVecDistXZ(VEC3* a, VEC3* b); /* 0x80050F80 */
+f32 vec3_clamp_distance(VEC3* center, VEC3* pos, f32 limit); /* 0x800512C0 */
+void vec3_add_ps(VEC3* out, const VEC3* a, const VEC3* b); /* 0x800513CC */
+VEC3* vec3_scale_in_place(VEC3* v, f32 scale); /* 0x800513F0 */
+void vec3_scale_by(VEC3* out, const VEC3* in, f32 scale); /* 0x80051424 */
+VEC3* mtx34_mult_vec3(VEC3* out, const MTX34* mtx, const VEC3* v); /* 0x800514FC */
+const f32 (*mtx34_const_ptr(const MTX34* mtx))[4]; /* 0x80051570 */
+void mtx34_concat_assign(MTX34* dst, const MTX34* src); /* 0x80051574 */
+void mtx34_basis_set(MTX34* mtx, const VEC3* x_dir, const VEC3* y_dir); /* 0x80051740 */
+VEC3* vec3_cross(VEC3* out, const VEC3* a, const VEC3* b); /* 0x80051820 */
+void mtx34_blend(MTX34* out, const MTX34* a, const MTX34* b, f32 wa, f32 wb, u8 keep_unit); /* 0x80051894 */
+void vec3_random_offset(VEC3* out, const VEC3* center, f32 radius, u8 mode); /* 0x80051B7C */
+void vec3_polar_offset(VEC3* out, const VEC3* center, f32 dist, u16 yaw); /* 0x80051C70 */
+void vec3_polar_offset2(VEC3* out, const VEC3* center, f32 dist, u16 pitch, u16 yaw); /* 0x80051D14 */
+void vec3_segment_offset(VEC3* out, const VEC3* a, const VEC3* b, f32 dist, f32 t, u16 yaw); /* 0x80051DD8 */
+void vec3_segment_offset2(VEC3* out, const VEC3* a, const VEC3* b, f32 dist, f32 t, u16 pitch, u16 yaw); /* 0x80051F34 */
+u32 vec3_segment_box_ck(const VEC3* p, const VEC3* a, const VEC3* b, f32 size, f32 half_width); /* 0x80052034 */
+f32 abs_f32(f32 value); /* 0x8005220C */
+f32 vec3_dot(const VEC3* a, const VEC3* b); /* 0x80052214 */
+void vec3_lerp(VEC3* out, const VEC3* a, const VEC3* b, f32 t); /* 0x80052234 */
+f32 hermite_interp(f32 t, f32 p0, f32 t0, f32 m0, f32 p1, f32 t1, f32 m1); /* 0x80052288 */
+void anim_key_curve_eval(f32* keys, f32 frame, f32* out0, f32* out1); /* 0x80052370 */
+void vec3_move_damp(const VEC3* from, const VEC3* to, const VEC3* dir, f32 k, VEC3* out); /* 0x800524C0 */
+void ivec2_set(s16* pt, s16 x, s16 y); /* 0x800525E4 */
+void draw_rect_set(struct DrawRect* rect, s16 x, s16 y, u16 w, u16 h, u32 color); /* 0x800525F0 */
+void draw_rect_2d_tex_init(struct _DRAW_RECT_2D_TEX* rect, const s16* pos, u16 w, u16 h, u32 color, const s16* uv0, const s16* uv1); /* 0x8005265C */
+void tex_uv_copy(s16* dst, const s16* src); /* 0x800526E4 */
+void uv_pair_copy(s16* dst, const s16* src); /* 0x800526F8 */
+
+#ifdef __cplusplus
 }
 #endif
 
+#ifdef __cplusplus
+extern "C" void capsule_box_from_points(VEC3* start, VEC3* end, f32 radius, nw4r::math::CAPSULE* out); /* 0x8004FFC8 */
+
+struct Q_UserData* get_userdata(void); /* 0x8004D120 */
+struct Q_ResultWork* get_qResult_work(void); /* 0x8004D140 */
+struct _vs_user_data* get_vsUser_work(s32 index); /* 0x8004D14C */
+void clear_FqResult_work(void); /* 0x8004D17C */
+void clear_qResult_work(void); /* 0x8004D190 */
+void gallery_bit_off(long bit); /* 0x8004E75C */
+void gallery_open(u8 id); /* 0x8004E824 */
+void gallery_def_set(void); /* 0x8004E8A4 */
+void set_mydata2vs(u8 index, u8 new_seed); /* 0x8004F08C */
+s32 ck_mydata_vs(struct _vs_user_data* mine, struct _vs_user_data* other); /* 0x8004F508 */
+void wpad_memory_access_init(u8 player, u8 chan); /* 0x8004F5D8 */
+s32 write_wpad_memory(u8 player, u8 mode); /* 0x8004F620 */
+/* free: retail C++ global function (map mangling read_wpad_memory__FP13_vs_user_dataUc), not a member */
+s32 read_wpad_memory(struct _vs_user_data* dst, u8 mode); /* 0x8004FA54 */
+s32 wii_sysmsg_gen(long id, char* out, long unused); /* 0x8004FE88 */
+void setVector3(VEC3* v, f32 x, f32 y, f32 z); /* 0x8004FFA8 */
+void vec_to_mh_vec3(VEC3* dst, struct Vec* src); /* 0x8004FFB8 */
+void rotMatrixX(u32 angle, MTX34* mtx); /* 0x800500CC */
+void rotMatrixY(u32 angle, MTX34* mtx); /* 0x8005027C */
+void rotMatrixZ(u32 angle, MTX34* mtx); /* 0x80050364 */
+void rotLocalMatX(u32 angle, MTX34* mtx); /* 0x8005044C */
+void rotLocalMatY(u32 angle, MTX34* mtx); /* 0x80050510 */
+void rotLocalMatZ(u32 angle, MTX34* mtx); /* 0x80050598 */
+void scaleMat34W(MTX34* mtx, VEC3* scale); /* 0x80050674 */
+void setScaleMat34W(MTX34* mtx, VEC3* scale); /* 0x80050718 */
+void cpSetRotMatrix(struct _CP_VECTOR* ang, MTX34* mtx); /* 0x800508B0 */
+void cpSetRotMatrixZXY(struct _CP_VECTOR* ang, MTX34* mtx); /* 0x80050990 */
+u16 atan2ang(f32 y, f32 x); /* 0x800509F8 */
+u32 calcVecAng2(VEC3* from, VEC3* to); /* 0x80050A90 */
+u32 calcVecAng3(VEC3* v); /* 0x80050AA4 */
+u32 calcVecAngX(VEC3* v); /* 0x80050B48 */
+void calcVecAngXY(VEC3* v, u32* ang_x, u32* ang_y); /* 0x80050D18 */
+f32 calcDistanceSqXZ(VEC3* a, VEC3* b); /* 0x80050F48 */
+void rotVecX(VEC3* v, u32 angle); /* 0x80050FB8 */
+void rotVecY(VEC3* v, u32 angle); /* 0x80051064 */
+void rotVecZ(VEC3* v, u32 angle); /* 0x80051114 */
+void rotVecXYZ(VEC3* v, struct _CP_VECTOR* ang); /* 0x800511C0 */
+void rotVecZXY(VEC3* v, struct _CP_VECTOR* ang); /* 0x80051214 */
+VEC3 getDirVec(struct _CP_VECTOR* ang); /* 0x80051268 */
+void mulVecMat(VEC3* v, MTX34* mtx); /* 0x80051440 */
+void mulVecMatAddTrans(VEC3* v, MTX34* mtx); /* 0x800514AC */
+void copyMat33(MTX34* dst, MTX34* src); /* 0x800516F4 */
+f32 getKeyData(f32* keys, f32 frame); /* 0x80052300 */
+void getKeyData3(f32* keys, f32 frame, f32* out0, f32* out1, f32* out2); /* 0x80052408 */
+#endif
 
 #endif /* MHTRI_USERDATA_UTIL_H */

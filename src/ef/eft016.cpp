@@ -54,7 +54,6 @@
 #include "pl.h"
 #include "enemy/ENEMY_WORK.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/pRoot.h"
 #include "sound/sound_job_request.h" /* sound_job_request (rule 2: the owner's leaf header) */
 #include "ef/eft_res.h" /* eft_res_slot_get, eft_res_slot_release, eft_res_model_get, eft_res_models_release,
@@ -66,6 +65,8 @@
 #include "g3d/g3d_root_model_bind.h" /* g3d_root_model_bind (rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_copy_ps / mtx34_concat / res_node_mtx_id_get (rule 2) */
 #include "g3d/mtx34_inverse.h" /* mtx34_inverse (rule 2) */
+#include "userdata_util.h" /* rotVecY, scaleMat34W, mtx34_identity (rule 2) */
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 
 /* ---------------------------------------------------------------------------------------------------
@@ -151,13 +152,9 @@ u32 get_now_areano();
 nw4r::math::MTX34 get_current_view_mtx();
 f32 get_em_scale(_ENEMY_WORK* enemy);
 void get_joint_wmat_em(_ENEMY_WORK* enemy, u32 joint, nw4r::math::MTX34* mtx);
-void rotVecY(nw4r::math::VEC3* v, u32 angle);
-void scaleMat34W(nw4r::math::MTX34* mtx, nw4r::math::VEC3* v);
 
 /* The unmangled `fn_XXXXXXXX` callees: inside a linkage block they need no per-declaration spelling. */
 extern "C" {
-void mtx34_identity(nw4r::math::MTX34* mtx);
-void mtx34_copy(nw4r::math::MTX34* dst, nw4r::math::MTX34* src);
 u32 ai_npc_motion_step_ck(_ENEMY_WORK* enemy, u8 a, u16 b);
 void ai_npc_joint_mtx_get(_ENEMY_WORK* enemy, u32 id, nw4r::math::MTX34* mtx);
 }

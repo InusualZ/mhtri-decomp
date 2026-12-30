@@ -47,8 +47,8 @@
 #include "ef/ef_particlemanager.h"
 #include "ef/ef_drawstripestrategy.h" /* ef_draw_info_view_mtx (rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "RVLGX/GXGeometry.h" /* GXEnableTexOffsets, GXSetLineWidth (rule 2) */
+#include "userdata_util.h" /* mtx34_get_ptr, vec3_scale_in_place, PSVECSubtract (rule 2) */
 
 /* `nw4r::db::Panic`, declared in its namespace so the front-end emits the map's mangling
  * (`Panic__Q24nw4r2dbFPCciPCce`). */
@@ -75,12 +75,9 @@ static f32 ef_line_max_width = 42.5f;
 
 /* The nw4r math/effect helpers retail references by their plain `fn_` names; the ef callees come from
  * the headers included above. */
-extern MTX34* mtx34_get_ptr(MTX34* mtx);                      /* MTX34::Get() */
-extern void vec3_scale_in_place(VEC3* v, f32 scale);                /* VEC3::Scale / rotate helper */
 extern void ef_particle_get_move_dir(void* particle, VEC3* out);         /* particle velocity/axis accessor */
 
 /* `nw4r::math::PSVECSubtract` (the map's `PSVECSubtract`, a C symbol). */
-extern void PSVECSubtract(const VEC3* a, const VEC3* b, VEC3* out);
 
 /* forward declarations of this unit's own functions (the draw path calls the helpers below it) */
 void ef_line_write_line(const VEC3* a, const VEC3* b, u32 flag);
@@ -130,7 +127,7 @@ void DrawLineStrategy::Draw(const EfDrawInfo& info, EfDrawParticleManager* pm) {
     MTX34 mtxEm;
     ef_draw_info_view_mtx(&info, &mtxEm);
     mtx34_concat(&mtxEm, &mtxEm, &mtxPm);
-    GXLoadPosMtxImm(mtx34_get_ptr(&mtxEm)->m, 0);
+    GXLoadPosMtxImm(mtx34_get_ptr(&mtxEm), 0);
 
     GetFirstDrawParticleFunc getFirst = GetGetFirstDrawParticleFunc(ed->flags & 0x800);
     GetNextDrawParticleFunc getNext = GetGetNextDrawParticleFunc(ed->flags & 0x800);

@@ -124,7 +124,6 @@
 #include "Pl/fn_802693C4.h"
 #include "Pl/pl_act_step_data.h"
 #include "userdata_util.h"
-#include "get_FqResult_work.h"
 #include "userdata_item.h"
 #include "main.h"
 #include "stage/stg_w.h"
@@ -1428,7 +1427,7 @@ void lb_kitchen_pick_draw(LbKitchenWork* work) {
         draw_font_idx(0x212C, (s8*)text, 6, &base);
     }
     get_lsp_data(0x212E, &base);
-    uv_pair_copy(&pos, &base);
+    uv_pair_copy(&pos.x, &base.x);
     if (work->picks[0].id == 0xFFFF) {
         filling = 0;
     } else if (work->picks[1].id == 0xFFFF) {
@@ -1525,7 +1524,7 @@ void lb_kitchen_special_pick_draw(LbKitchenWork* work) {
     draw_sprite_ary(lb_kitchen_pick_ids, &base);
     draw_font_idx(0x212D, (s8*)LbStr(0, 0x58), 4, &base);
     get_lsp_data(0x212E, &base);
-    uv_pair_copy(&pos, &base);
+    uv_pair_copy(&pos.x, &base.x);
     if (work->special[0] == 0) {
         filling = 0;
     } else if (work->special[1] == 0) {
@@ -1572,7 +1571,7 @@ void lb_kitchen_course_draw(LbKitchenWork* work, bool active) {
     draw_sprite_ary(lb_kitchen_course_ids, &base);
     get_lsp_data(0x215D, &base);
     draw_sprite_ary(lb_kitchen_course_row_ids, &base);
-    uv_pair_copy(&pos, &base);
+    uv_pair_copy(&pos.x, &base.x);
     for (i = 0; i < 4; i++) {
         if (i == work->course_cursor) {
             cursor = true;
@@ -1596,7 +1595,7 @@ void lb_kitchen_course_draw(LbKitchenWork* work, bool active) {
     get_lsp_data(0x216A, &base);
     draw_sprite_ary(lb_kitchen_bonus_ids, &base);
     get_lsp_data(0x2179, &base);
-    uv_pair_copy(&pos, &base);
+    uv_pair_copy(&pos.x, &base.x);
     for (i = 0; i < 4; i++) {
         draw_sprite_ary(lb_kitchen_bonus_frame_ids, &pos);
         spr_data_copy(&spr, get_lsp_data(0x217A, NULL));
@@ -1639,7 +1638,7 @@ void lb_kitchen_confirm_draw(LbKitchenWork* work) {
     }
 
     get_lsp_data(0x2189, &base);
-    uv_pair_copy(&pos, &base);
+    uv_pair_copy(&pos.x, &base.x);
     for (i = 0; i < (u32)work->confirm_count; i++) {
         if (i == work->confirm_cursor) {
             cursor = 1;
@@ -2213,7 +2212,7 @@ void lb_trade_cost_draw(LbTradeWork* work) {
     get_lsp_data(0x21EC, &base);
     draw_sprite_ary(lb_trade_cost_ids, &base);
     get_lsp_data(0x2213, &base);
-    uv_pair_copy(&pos, &base);
+    uv_pair_copy(&pos.x, &base.x);
     for (i = 0; i < 3; i++) {
         offer = (LbTradeOffer*)&((u32*)NetCtrlWk::getServerNotice())[work->rows[work->row_cursor].index * 4];
         cost = (LbTradeCost*)((u32*)offer + i + 1);

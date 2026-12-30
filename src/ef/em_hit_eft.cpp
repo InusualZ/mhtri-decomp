@@ -25,7 +25,6 @@
 #include "nw4r/math.h"
 #include "ef/cp_vector.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "userdata_util.h"          /* cpSetRotMatrix (rule 2) */
 #include "ef/eft_res.h"           /* res_eft_create (rule 2) */
 #include "ef/effect.h"            /* change_paramscale_eff(_vec3) (rule 2) */

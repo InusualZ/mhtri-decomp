@@ -59,7 +59,6 @@
 #include "unsplit/sound.h" /* prim_rec_capacity (rule 2: the band) */
 #include "sound/fn_800E46E8.h"
 #include "mh3_pad.h"
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/nw_res_manager.h"
 #include "ef/system_lobby_flag_get.h"
 #include "g3d/g3d_state.h" /* g3d_state_invalidate (rule 2) */
@@ -71,6 +70,7 @@
 #include "RVLGX/GXAttr.h" /* GXInvalidateVtxCache (rule 2) */
 #include "RVLGX/GXPixel.h" /* GXSetZMode (rule 2) */
 #include "ef/fn_800CDB2C.h" /* my_player_no (rule 2) */
+#include "userdata_util.h" /* vec3_dot (rule 2) */
 
 #pragma peephole off
 #pragma fp_contract off
@@ -154,7 +154,6 @@ void* word_read(void* a);
 void fn_80074AA8(void* a, u32 b, f32* out, u32 d);
 /* free: retail C linkage, the map carries the unmangled name */
 void* ef_effect_root_mtx(void* p);
-f32 vec3_dot(const VEC3* a, const VEC3* b);
 void scn_mdl_draw(void* p, s32 n);
 }
 

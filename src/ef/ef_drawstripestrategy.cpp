@@ -84,7 +84,6 @@
 #include "g3d/g3d_draw.h" /* mtx34_set (rule 2) */
 #include "g3d/g3d_camera.h" /* sin_cos_deg (rule 2) */
 #include "g3d/g3d_anmchr.h"       /* math_reciprocal (rule 2) */
-#include "nw4r/mtx34_mult_vec3.h" /* mtx34_mult_vec3 (rule 2) */
 #include "g3d/g3d_calcworld.h"    /* VEC3::operator+= (rule 2) */
 #include "ef/ef_vec3_normalize_to.h" /* ef_vec3_normalize_to (rule 2) */
 #include "ef/ef_get_life_status.h"   /* ef_get_life_status (rule 2) */
@@ -105,7 +104,6 @@ extern "C" {
 
 
 /* Helpers owned by other units. */
-extern void* vec3_to_const_vec(void* arg);
 extern void  ef_particle_get_move_dir(void* arg, Vec* v);
 
 
@@ -191,7 +189,7 @@ __declspec(noinline) inline void ef_stripe_noop(void) {}
 
 /* Transforms a vector by the matrix the helper pair builds, and returns `dst`. */
 __declspec(noinline) inline VEC3* ef_vec3_transform(VEC3* dst, const MTX34* m, const VEC3* v) {
-    PSMTXMultVec((const f32(*)[4])mtx34_const_ptr((u32)m), (const Vec*)vec3_to_const_vec((void*)v), (Vec*)vec3_to_vec(dst));
+    PSMTXMultVec((const f32(*)[4])mtx34_const_ptr(m), (const Vec*)vec3_to_const_vec(v), (Vec*)vec3_to_vec(dst));
     return dst;
 }
 
@@ -305,7 +303,7 @@ __declspec(noinline) inline f32 ef_float_epsilon(void) {
 
 /* Resolves the stripe length, returning 0 when it is below the unit's threshold. */
 __declspec(noinline) inline int ef_vec3_normalize(void* self) {
-    f32 length = vec3_dot((const f32*)self, (const f32*)self);
+    f32 length = vec3_dot((VEC3*)self, (VEC3*)self);
     if (length < ef_float_epsilon()) {
         return 0;
     }
@@ -330,14 +328,14 @@ __declspec(noinline) inline void ef_stripe_draw_segment(MTX34* out, nw4r::ef::Dr
     VEC3 side;
     VEC3 up;
     if (ef_flag_bit3(flags) == 0) {
-        vec3_cross((f32*)&side, (const f32*)ahead, (const f32*)&p->ahead);
+        vec3_cross(&side, ahead, &p->ahead);
     } else {
-        vec3_cross((f32*)&side, (const f32*)ahead, (const f32*)&ctx->view_axis_z);
+        vec3_cross(&side, ahead, &ctx->view_axis_z);
     }
     if (ef_vec3_normalize(&side) == 0) {
         side = ctx->emitter_axis_x;
     }
-    vec3_cross((f32*)&up, (const f32*)&side, (const f32*)ahead);
+    vec3_cross(&up, &side, ahead);
     ef_vec3_normalize(&up);
     p->ahead = up;
     mtx34_set(out, side.x, ahead->x, up.x, pos->x, side.y, ahead->y, up.y, pos->y, side.z, ahead->z, up.z,
@@ -513,7 +511,7 @@ __declspec(noinline) inline void ef_ahead_emitter_axis_y(nw4r::math::VEC3* dst, 
 
 /* Subtracts the two ahead vectors and copies the reference block when the result is degenerate. */
 __declspec(noinline) inline void ef_ahead_from_emitter(Vec* a, EfParticleState* particle, EfAheadItem* item) {
-    PSVECSubtract((f32*)a, (const f32*)&item->field_0xAC, (const f32*)&particle->field_0xA4);
+    PSVECSubtract((VEC3*)a, (VEC3*)&item->field_0xAC, (VEC3*)&particle->field_0xA4);
     if (ef_vec3_normalize(a) == 0) {
         *(nw4r::math::VEC3*)a = *((const nw4r::math::VEC3*)&particle->field_0x98);
     }
@@ -1192,9 +1190,9 @@ void ef_stripe_ahead_type3(VEC3* out, nw4r::ef::DrawStrategyImpl::AheadContext* 
     }
     next = (EfDrawParticle*)ef_pm_prev_alive(ctx->particle_manager, p);
     if (next != NULL) {
-        PSVECSubtract((f32*)out, (const f32*)&p->world_pos, (const f32*)&next->world_pos);
+        PSVECSubtract(out, (VEC3*)&p->world_pos, (VEC3*)&next->world_pos);
     } else {
-        PSVECSubtract((f32*)out, (const f32*)&p->world_pos, (const f32*)&ctx->emitter_center);
+        PSVECSubtract(out, (VEC3*)&p->world_pos, &ctx->emitter_center);
     }
     if (ef_vec3_normalize(out) == 0) {
         *out = ctx->emitter_axis_y;
@@ -1220,19 +1218,19 @@ void ef_stripe_ahead_type6(VEC3* out, nw4r::ef::DrawStrategyImpl::AheadContext* 
     elder = (EfDrawParticle*)ef_pm_prev_alive(ctx->particle_manager, p);
     VEC3 to_younger(0.0f, 0.0f, 0.0f);
     if (younger != NULL) {
-        PSVECSubtract((f32*)&to_younger, (const f32*)&younger->world_pos, (const f32*)&p->world_pos);
+        PSVECSubtract(&to_younger, (VEC3*)&younger->world_pos, (VEC3*)&p->world_pos);
         if (ef_vec3_normalize(&to_younger) == 0) {
             to_younger = VEC3(0.0f, 0.0f, 0.0f);
         }
     }
     VEC3 to_elder(0.0f, 0.0f, 0.0f);
     if (elder != NULL) {
-        PSVECSubtract((f32*)&to_elder, (const f32*)&elder->world_pos, (const f32*)&p->world_pos);
+        PSVECSubtract(&to_elder, (VEC3*)&elder->world_pos, (VEC3*)&p->world_pos);
         if (ef_vec3_normalize(&to_elder) == 0) {
             to_elder = VEC3(0.0f, 0.0f, 0.0f);
         }
     }
-    PSVECSubtract((f32*)out, (const f32*)&to_younger, (const f32*)&to_elder);
+    PSVECSubtract(out, &to_younger, &to_elder);
     if (ef_vec3_normalize(out) == 0) {
         *out = ctx->emitter_axis_y;
     }
@@ -1261,16 +1259,16 @@ void ef_stripe_ahead_type6_link1(VEC3* out, nw4r::ef::DrawStrategyImpl::AheadCon
         elder = (EfDrawParticle*)ef_pm_last_alive((EfParticleState*)ctx->particle_manager);
     }
     VEC3 to_younger;
-    PSVECSubtract((f32*)&to_younger, (const f32*)&younger->world_pos, (const f32*)&p->world_pos);
+    PSVECSubtract(&to_younger, (VEC3*)&younger->world_pos, (VEC3*)&p->world_pos);
     if (ef_vec3_normalize(&to_younger) == 0) {
         to_younger = VEC3(0.0f, 0.0f, 0.0f);
     }
     VEC3 to_elder;
-    PSVECSubtract((f32*)&to_elder, (const f32*)&elder->world_pos, (const f32*)&p->world_pos);
+    PSVECSubtract(&to_elder, (VEC3*)&elder->world_pos, (VEC3*)&p->world_pos);
     if (ef_vec3_normalize(&to_elder) == 0) {
         to_elder = VEC3(0.0f, 0.0f, 0.0f);
     }
-    PSVECSubtract((f32*)out, (const f32*)&to_younger, (const f32*)&to_elder);
+    PSVECSubtract(out, &to_younger, &to_elder);
     if (ef_vec3_normalize(out) == 0) {
         *out = ctx->emitter_axis_y;
     }
@@ -1294,17 +1292,17 @@ void ef_stripe_ahead_type6_link2(VEC3* out, nw4r::ef::DrawStrategyImpl::AheadCon
     elder = (EfDrawParticle*)ef_pm_prev_alive(ctx->particle_manager, p);
     VEC3 to_younger(0.0f, 0.0f, 0.0f);
     if (younger != NULL) {
-        PSVECSubtract((f32*)&to_younger, (const f32*)&younger->world_pos, (const f32*)&p->world_pos);
+        PSVECSubtract(&to_younger, (VEC3*)&younger->world_pos, (VEC3*)&p->world_pos);
         ef_vec3_normalize(&to_younger);
     }
     VEC3 to_elder;
     if (elder != NULL) {
-        PSVECSubtract((f32*)&to_elder, (const f32*)&elder->world_pos, (const f32*)&p->world_pos);
+        PSVECSubtract(&to_elder, (VEC3*)&elder->world_pos, (VEC3*)&p->world_pos);
     } else {
-        PSVECSubtract((f32*)&to_elder, (const f32*)&ctx->emitter_center, (const f32*)&p->world_pos);
+        PSVECSubtract(&to_elder, &ctx->emitter_center, (VEC3*)&p->world_pos);
     }
     ef_vec3_normalize(&to_elder);
-    PSVECSubtract((f32*)out, (const f32*)&to_younger, (const f32*)&to_elder);
+    PSVECSubtract(out, &to_younger, &to_elder);
     if (ef_vec3_normalize(out) == 0) {
         *out = ctx->emitter_axis_y;
     }

@@ -983,9 +983,9 @@ void g3d_tex_proj_env(nw4r::math::MTX34* pM, s8 refCamera, s8 refLight) {
                 up.x = up.z = 0.0f;
                 up.y = 1.0f;
             }
-            vec3_cross((f32*)&xAxis, (const f32*)&dir, (const f32*)&up);
+            vec3_cross(&xAxis, &dir, &up);
             vec3_normalize_into(&xAxis, &xAxis);
-            vec3_cross((f32*)&yAxis, (const f32*)&xAxis, (const f32*)&dir);
+            vec3_cross(&yAxis, &xAxis, &dir);
             pM->m[0][0] = xAxis.x;
             pM->m[0][1] = xAxis.y;
             pM->m[0][2] = xAxis.z;
@@ -1077,9 +1077,9 @@ void g3d_tex_proj_env_spec(nw4r::math::MTX34* pM, s8 refCamera, s8 refLight) {
         vec3_normalize_into(&half, &half);
         nw4r::math::VEC3 xAxis;
         nw4r::math::VEC3 yAxis;
-        vec3_cross((f32*)&xAxis, (const f32*)&up, (const f32*)&half);
+        vec3_cross(&xAxis, &up, &half);
         vec3_normalize_into(&xAxis, &xAxis);
-        vec3_cross((f32*)&yAxis, (const f32*)&half, (const f32*)&xAxis);
+        vec3_cross(&yAxis, &half, &xAxis);
         pM->m[0][0] = xAxis.x;
         pM->m[0][1] = xAxis.y;
         pM->m[0][2] = xAxis.z;
@@ -1938,12 +1938,12 @@ void g3d_state_load_shp_prim(const nw4r::g3d::ResShp shp, const nw4r::math::MTX3
         u32 bMultiMtx = curMtx >> 31;
         if (!bMultiMtx) {
             if (pViewPos != NULL) {
-                GXLoadPosMtxImm((const f32(*)[4])mtx34_const_ptr((u32)pViewPos), 0);
+                GXLoadPosMtxImm((const f32(*)[4])mtx34_const_ptr(pViewPos), 0);
                 if (shp.IsVtxAttrEnabled(10)) {
                     if (pViewNrm != NULL) {
-                        GXLoadNrmMtxImm((const f32(*)[4])mtx34_const_ptr((u32)pViewNrm), 0);
+                        GXLoadNrmMtxImm((const f32(*)[4])mtx34_const_ptr(pViewNrm), 0);
                     } else {
-                        GXLoadNrmMtxImm((const f32(*)[4])mtx34_const_ptr((u32)pViewPos), 0);
+                        GXLoadNrmMtxImm((const f32(*)[4])mtx34_const_ptr(pViewPos), 0);
                     }
                 }
             } else {
@@ -2205,7 +2205,7 @@ nw4r::math::MTX34* g3d_camera_table_inv_camera_mtx(G3dCameraTable* pSelf) {
 /* 0x800883C4 (0x48): inverts `pSrc` into `pOut`; 0 when `pSrc` is singular. */
 u32 mtx34_inverse(MTX34* pOut, const MTX34* pSrc) {
     MTX34* pDst = (MTX34*)mtx34_get_ptr(pOut);
-    return PSMTXInverse(((const MTX34*)mtx34_const_ptr((u32)pSrc))->m, pDst->m);
+    return PSMTXInverse(((const MTX34*)mtx34_const_ptr(pSrc))->m, pDst->m);
 }
 
 /* 0x8008840C (0x10): returns camera `idx`'s matrix. */

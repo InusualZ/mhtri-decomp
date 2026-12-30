@@ -4414,7 +4414,7 @@ void updateNetworkPatControl(void)
                                 seen++;
                             }
                         }
-                        if (chosen >= 4 || can_enter_server(chosen, get_hunter_rank_max((const u8*)lobby_world_block)) == 0) {
+                        if (chosen >= 4 || can_enter_server(chosen, get_hunter_rank_max((Q_UserData*)lobby_world_block)) == 0) {
                             work->substep_0x019 = 1;
                             dialog->timer_0x128 = 0xF;
                             sysSE_req(2);

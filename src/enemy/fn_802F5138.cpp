@@ -1228,7 +1228,7 @@ extern "C" void em032_act5_retreat(_ENEMY_WORK* work, u8 kind) {
         }
         dir = work->vec_0x36C - work->pos;
         dir.y = 0.0f;
-        if (vec3_length_sq(&dir.x) > 0.001f) {
+        if (vec3_length_sq(&dir) > 0.001f) {
             vec3_normalize_into(&dir, &dir);
         } else {
             setVector3(&dir, 0.0f, 0.0f, 1.0f);
@@ -1361,7 +1361,7 @@ extern "C" void em032_act5_leap(_ENEMY_WORK* work, u8 mode) {
             dist = calcVecDistXZ(&work->pos, &work->vec_0x36C);
             dir = work->pos - work->vec_0x36C;
             dir.y = 0.0f;
-            if (vec3_length_sq(&dir.x) > 0.001f) {
+            if (vec3_length_sq(&dir) > 0.001f) {
                 vec3_normalize_into(&dir, &dir);
             } else {
                 setVector3(&dir, 0.0f, 0.0f, 1.0f);

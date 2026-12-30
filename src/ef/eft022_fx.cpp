@@ -59,8 +59,9 @@
 #include "unsplit/ef.h"
 #include "sound/fn_800D7F54.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/fn_80114E34_types.h"
+#include "userdata_util.h" /* mtx34_blend (rule 2) */
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 
 /* The engine's own 3-float vector.  It is NOT `nw4r::math::VEC3`: `vec_to_mh_vec3` exists to convert
  * between the two (`nw4r::math::VEC3* dst, Vec* src`), so they are distinct types that happen to share
@@ -126,14 +127,12 @@ extern "C" void fn_8011676C(_EFT*);
  * C++ unit; only a mangled definition is). */
 
 
-extern "C" void mtx34_copy(void* dst, void* src);
 
 extern "C" void screen_fade_start(s32 a);
 extern "C" void screen_fade_ease(void);
 extern "C" void res_node_assign(void* ctx, void* val);
 extern "C" s32 res_node_get_id(void* ctx);
 extern "C" u32 res_node_is_valid(void* ctx);
-extern "C" void mtx34_blend(void* out, void* a, void* b, f32 wa, f32 wb, u8 keep_unit);
 
 
 /* The unit's `.data` and `.sdata` tables, defined at the end of the file: retail addresses each one with its own

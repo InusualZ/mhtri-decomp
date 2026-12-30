@@ -577,8 +577,8 @@ BOOL q_result_phase_next(QResultScreen* self, u8 phase)
             break;
         case 7:
             if (q_result_phase_is_3(self) == 0) {
-                userdata_size_records_update(&q->sizes_0x0A4[0].size_min, 0);
-                userdata_size_records_update(&q->sizes_0x0A4[0].size_max, 1);
+                userdata_size_records_update((Q_SizeRecord*)&q->sizes_0x0A4[0].size_min, 0);
+                userdata_size_records_update((Q_SizeRecord*)&q->sizes_0x0A4[0].size_max, 1);
             }
             phase = 8;
             break;

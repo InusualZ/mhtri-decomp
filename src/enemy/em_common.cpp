@@ -243,22 +243,14 @@
 #undef fn_8012D188
 #undef em_area_ck
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "vec3_scale.h" /* vec3_scale (the owner's leaf header, rule 2) */
 #include "stage/shell.h" /* niku_entry_at / niku_find / niku_state_set / niku_enemy_attach (rule 2) */
 #include "mh3_pad/system_w.h" /* system_w (rule 2) */
-#define vec3_dist_sq vec3_dist_sq_hidden_vec_h
-#define vec3_distance vec3_distance_hidden_vec_h
-#define calcVecDistXZ calcVecDistXZ_hidden_vec_h
 #include "userdata_util.h" /* calcDistanceSqXZ (rule 2) */
-#undef calcVecDistXZ
-#undef vec3_distance
-#undef vec3_dist_sq
 #include "Pl/pl_coll.h" /* findInterSection (rule 2) */
 #define Pl_area_flag_get Pl_area_flag_get_hidden_land_h
 #include "Pl/fn_8028F66C.h" /* LandData / PlBox (rule 1) */
 #undef Pl_area_flag_get
 #include "Pl/pl_hit_sphere.h" /* PlSegment / PlSegmentBox / pl_segment_box_set (rule 2) */
-#include "userdata_util/mtx.h" /* MTX34::MTX34() (rule 2) */
 #include "enemy/enemy_control.h" /* emc_work / SenkoRec (rule 2) */
 #include "enemy/ENEMY_MINI_WORK.h" /* _ENEMY_MINI_WORK (rule 1) */
 #include "quest/quest_types.h" /* QuestSpawnRec (rule 1) */
@@ -283,7 +275,6 @@
 #include "g3d/mtx34_inverse.h" /* mtx34_inverse (the owner's leaf header, rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
 #include "ef/eft001.h" /* mtx34_set_trans (rule 2) */
-#include "mtx34_scale_in_place.h" /* mtx34_scale_in_place (the owner's leaf header, rule 2) */
 #define res_node_mtx_id_get res_node_mtx_id_get_hidden_se_h
 #define res_node_assign res_node_assign_hidden_se_h
 #include "sound/se.h" /* se_req_pos_ps (rule 2) */
@@ -323,7 +314,6 @@
 #include "ef/eft013_em_place.h" /* eft013_em_place / eft013_spark_set (rule 2) */
 /* the placement and spark setters through the argument order and the scale this unit passes. */
 #include "sound/em_se_stop_all.h" /* the owner's symbols this unit calls (rule 2) */
-#include "calcMtxAng3.h" /* the owner's symbols this unit calls (rule 2) */
 /* the segment offsets through the floats-first order this unit's calls evaluate in. */
 #include "Pl/pl_segment_sphere_hit.h" /* the owner's symbols this unit calls (rule 2) */
 #include "sound/mhchar_motion_set.h" /* the owner's symbols this unit calls (rule 2) */
@@ -522,12 +512,9 @@ struct EmSight {
 
 
 /* Callees and pooled data. */
-extern "C" f32 vec3_dist_sq(void* ref, nw4r::math::VEC3* pos);
 extern "C" u8 em_idle_flag_get(_ENEMY_WORK* self);
 extern "C" void* quest_spawn_rec_find(u16 id);
 
-extern "C" f32 vec3_distance(void* ref, nw4r::math::VEC3* pos);
-extern "C" f32 calcVecDistXZ(void* ref, nw4r::math::VEC3* pos);
 
 extern "C" s32 fn_8012D3E0(_ENEMY_WORK* enemy, u8 kind);
 extern "C" u32 em_team_mate_state_ck(_ENEMY_WORK* enemy, u32 kind, u32 slot);
@@ -4641,7 +4628,7 @@ extern "C" s32 em_team_area_alert_set_near(u32 team, u32 state_sub, void* ref, f
         if (work->active != 0 && work->action != 0x0B && work->action != 0x0C && work->team == (u8)team &&
             work->area_no == (u8)state_sub) {
             if (ref == NULL || !(radius >= zero) ||
-                !(vec3_dist_sq(ref, &work->pos) > radius * radius)) {
+                !(vec3_dist_sq((VEC3*)ref, &work->pos) > radius * radius)) {
                 work->flags_0xA04 |= 4;
                 found = 1;
             }
@@ -4668,7 +4655,7 @@ extern "C" void fn_8012C4E8(u32 team, u32 state_sub, s16 arg3, void* ref, f32 ra
         if (work->active != 0 && work->action != 0x0B && work->action != 0x0C && work->team == (u8)team &&
             work->area_no == (u8)state_sub) {
             if (ref == NULL || !(radius >= zero) ||
-                !(vec3_dist_sq(ref, &work->pos) > radius * radius)) {
+                !(vec3_dist_sq((VEC3*)ref, &work->pos) > radius * radius)) {
                 em_anger_add(work, arg3);
             }
         }
@@ -8719,9 +8706,9 @@ extern "C" u32 em_approach_step(_ENEMY_WORK* self, u16 yaw_offset, u16 step)
         rotVecY(&dir, (u16)yaw_offset + self->field_0x1C0);
     }
     move = self->pos_offset_0x470;
-    self->value_0x378 -= vec3_dot((f32*)&dir, (f32*)&move);
+    self->value_0x378 -= vec3_dot(&dir, &move);
     move = self->pos - self->prev_pos;
-    if (self->value_0x378 - vec3_dot((f32*)&dir, (f32*)&move) <= 0.0f) {
+    if (self->value_0x378 - vec3_dot(&dir, &move) <= 0.0f) {
         self->value_0x378 = 0.0f;
         return 1;
     }
@@ -8730,7 +8717,7 @@ extern "C" u32 em_approach_step(_ENEMY_WORK* self, u16 yaw_offset, u16 step)
             if ((u16)step != 0) {
                 dir = self->vec_0x36C - self->pos;
                 rotVecY(&dir, -self->field_0x1C0);
-                self->field_0x1C4 = em_angle_approach(vec3_angle_xy((f32*)&dir), self->field_0x1C4, step);
+                self->field_0x1C4 = em_angle_approach(vec3_angle_xy(&dir), self->field_0x1C4, step);
             }
         } else {
             if ((self->approach_flags_0x480 & 2) == 2) {
@@ -8888,7 +8875,7 @@ extern "C" s32 em_roll_to_get(_ENEMY_WORK* self, nw4r::math::VEC3* target)
 
     dir = *target - self->pos;
     rotVecY(&dir, (u16)-self->field_0x1C0);
-    return vec3_angle_xy((f32*)&dir);
+    return vec3_angle_xy(&dir);
 }
 
 /* 0x80134964 (0x1A8): starts a turn towards the target position (`mode` 1: away from it, 2: to angle 0) plus
@@ -9094,7 +9081,7 @@ extern "C" u32 em_fly_step(_ENEMY_WORK* self, u32 flags, EmFlyMotions* table)
     switch (self->fly_state_0x786) {
     case 0:
         to_start = self->vec_0x36C - self->fly_start_0x788;
-        if (vec3_dot((f32*)&to_target, (f32*)&to_start) < 0.0f) {
+        if (vec3_dot(&to_target, &to_start) < 0.0f) {
             self->fly_state_0x786++;
             turn = 0;
         } else {

@@ -23,6 +23,7 @@
 #include "menu/menu_sysmsg.h"    /* quest_grade_none_text_table - owned by menu/menu_sysmsg.cpp (rule 2) */
 #include "menu/quest_str_tbl_35_get.h"  /* quest_str_tbl_35_get (leaf header) */
 #include "lobby/lb_quest_screen.h"      /* move_work_item_work_get - owned by lobby/lb_quest_screen.cpp (rule 2) */
+#include "userdata_util.h" /* get_userdata (rule 2) */
 
 /* The quest work block and the band's data (`quest/quest_entry.cpp` owns the ranges; the
  * record types are `quest/quest_types.h`'s). */
@@ -320,7 +321,6 @@ char* quest_monster_text_get(QuestRecord* rec, u8 which);
  * lives here, and at C++ scope like `get_move_work_adrs` below: the map's row is the mangling
  * `get_userdata__Fv` (0x8004D120), so a C-scope declaration makes the object relocate an unmangled
  * `get_userdata` that no link input defines and `undefrefs.py` answers NOT READY. */
-struct Q_UserData* get_userdata(void);
 
 /* The move-work accessor this unit reaches every per-slot record through (`ef/system_core.cpp`), from its owner's
  * header, at C++ scope: the map's row is the mangling `get_move_work_adrs__FUc`. */

@@ -20,6 +20,7 @@
 
 #include "types.h"
 #include "face_tex.h"   /* `subTransSetPrio`, owned by face_tex.cpp (rule 2; it used to be declared here with a wrong mangling) */
+#include "draw_shape.h" /* drawshape_init, drawshape_set_vertex_array, drawshape_set_vertex_rect, drawshape (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -66,12 +67,6 @@ void font_flush(void);
 void font_locate(s16, s16);
 void font_print(char*);
 void font_print_ex(s16, s16, s16, char*, void*);
-void drawshape_init(u8, u16);
-void drawshape_set_vertex_array(const _mh_ivec2_*);
-void drawshape_set_vertex_rect(s16, s16, s16, s16);
-void drawshape_set_flat_color(u32);
-void drawshape_set_texture_array(u16, const _mh_tex_uv_*, s32);
-void drawshape_exec(void);
 #endif
 
 /* `option_w` (owned by src/mh3_pad.cpp); the option tables `menu/get_pop_dat_ptr.cpp` owns are defined there. */

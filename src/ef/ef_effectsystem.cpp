@@ -47,7 +47,6 @@
 #include "nw4r/math.h"
 #include "ef.h" /* nw4r::ef::EffectSystem / nw4r::ef::Effect (rule 9's owner) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "ef/ef_draworder.h" /* nw4r::ef::DrawOrder (rule 1) */
 #include "ef/ef_emform.h" /* nw4r::ef::EmitterFormBuilder (rule 1) */
 #include "ef/ef_drawstrategyimpl.h" /* nw4r::ef::DrawStrategyBuilder (rule 1) */
@@ -56,6 +55,7 @@
 #include "nw4r/db_assert.h" /* nw4r::db::Panic / Warning and NW4R_ASSERT (rule 2) */
 #include "ef/ef_animcurve.h" /* __ct__13CreationQueueFv (rule 2) */
 #include "OS/OS.h" /* OSRegisterVersion (rule 2) */
+#include "userdata_util.h" /* mtx34_identity, mtx34_get_ptr, mtx34_const_ptr (rule 2) */
 
 /* ===================================================================================================
  * Types.  The `EfSys` prefix keeps this unit's views apart from the sibling units' (`EfList`, ...).
@@ -152,9 +152,6 @@ u16 fn_800A4AF0(void* list);
 u32 RetireParticleAll(void* effect);
 const char* ef_emres_get_name(void* p);
 u16 fn_8009B374(void* list, void** buf, u16 size);
-void* mtx34_identity(void* mtx);
-void* mtx34_get_ptr(void* mtx);
-void* mtx34_const_ptr(const void* src);
 }
 
 /* ===================================================================================================

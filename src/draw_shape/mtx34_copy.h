@@ -7,12 +7,12 @@
 
 #include "types.h"
 #include "nw4r/math.h"
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-void mtx34_copy(Mtx34* dst, Mtx34* src);
 
 #ifdef __cplusplus
 }

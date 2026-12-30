@@ -85,7 +85,6 @@
 #include "stage/get_now_mapno.h"
 #include "stage/stg_area_flag_index_ck.h"
 #include "stage/shell_set_func_ptr.h"
-#include "vec3_scale.h"
 #include "unsplit/enemy.h"
 
 #pragma peephole off
@@ -1521,17 +1520,17 @@ u8 em033_state_ck(_ENEMY_WORK* self, u8 mode) {
     case 2:
         em033_point_get(self, 0, &a);
         b = a - self->pos;
-        return vec3_len((const f32*)&b) <= 150.0f;
+        return vec3_len(&b) <= 150.0f;
     case 3:
         em033_point_get(self, 1, &a);
         b = a - self->pos;
-        return vec3_len((const f32*)&b) <= 250.0f;
+        return vec3_len(&b) <= 250.0f;
     case 4:
         return self->em033_0x328.phase_0x33F;
     case 5:
         em033_point_get(self, 2, &a);
         b = a - self->pos;
-        return vec3_len((const f32*)&b) <= 100.0f;
+        return vec3_len(&b) <= 100.0f;
     case 6:
         return em_roster_kind_aim_pos_get(self->em033_0x328.record_0x33B, self->area_no) != 0;
     default:
@@ -1682,7 +1681,7 @@ u8 em033_roster_pick(_ENEMY_WORK* self, u8 a) {
                 if (aim != NULL) {
                     if (findInterSection(&self->pos, aim, &hit, 1, 0xFFFF, self->area_no, em_hit_mask_get(self), 0) > 0) {
                         diff = hit - *aim;
-                        len = vec3_len((const f32*)&diff);
+                        len = vec3_len(&diff);
                         if (len > em_roster_record_get(*p)->radius_0x1F0) {
                             break;
                         }
@@ -1871,7 +1870,7 @@ void em033_target_track(_ENEMY_WORK* self) {
         aim = em_roster_kind_aim_pos_get(self->em033_0x328.record_0x33B, self->area_no);
         if (findInterSection(&self->pos, aim, &hit, 1, 0xFFFF, self->area_no, em_hit_mask_get(self), 0) > 0) {
             diff = hit - *aim;
-            len = vec3_len((const f32*)&diff);
+            len = vec3_len(&diff);
             if (len > em_roster_record_get(self->em033_0x328.record_0x33B)->radius_0x1F0) {
                 return;
             }

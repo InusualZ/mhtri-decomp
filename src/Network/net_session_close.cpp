@@ -2832,7 +2832,7 @@ __declspec(export) void sendBoxPageCheckRequest(u8 code, s32 page)
     if (getInstance_() != NULL) {
         tags[0] = code;
         tags[1] = 1;
-        exportItemBoxPage(record, page);
+        exportItemBoxPage((ItemBoxPageRecord*)record, page);
         sendReqUnknownCheck(getInstance_(), tags, record, sizeof(record));
     }
 }
@@ -2848,7 +2848,7 @@ void sendCheckRequest(u8 code)
     if (getInstance_() != NULL) {
         tags[0] = code;
         tags[1] = 2;
-        exportEquipRecord(record);
+        exportEquipRecord((EquipExportRecord*)record);
         sendReqUnknownCheck(getInstance_(), tags, record, sizeof(record));
     }
 }

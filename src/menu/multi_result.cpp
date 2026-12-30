@@ -85,7 +85,6 @@
 #include "lobby/lb_menu_scratch_init.h"
 #include "ef/eft_res.h"
 #include "stage_map_set.h"
-#include "gallery_open.h"
 #include "camera/camera_main.h"
 #include "Network/net_session_close.h"
 #include "nw_resource.h"

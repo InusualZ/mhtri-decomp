@@ -8,6 +8,7 @@
 /* `menu_cursor_step`'s owner header (`menu/menu_message.cpp`), re-exported. */
 #include "menu/menu_message.h"
 #include "face_tex/userdata_gunner_ck.h"   /* userdata_gunner_ck (rule 2) */
+#include "userdata_util.h" /* userdata_flag_ck, userdata_hunter_equip_set, userdata_hunter_hair_set (rule 2) */
 
 /* `_mh_ivec2_` (the map's mangling `P10_mh_ivec2_`) and `_SPR_DATA_` are global-scope types: the manglings of the callees below name
  * them.  A TU that includes this header inside a namespace (`LOBBY_VIEW_IN_NAMESPACE`) already has `_mh_ivec2_` from
@@ -205,13 +206,10 @@ extern u16 lbl_805B8914[];         /* .data 0x805B8914 */
 u32 lb_page_record_empty_ck(LbPage* page);
 void lb_cam_manual_begin(LbPageOwner* owner);
 void lb_game_ready_param_set(LbPageOwner* owner);
-u32 userdata_flag_ck(s32 id);
 /* hud/layout.cpp; declared here because this header keeps its own `_mh_ivec2_`/`_SPR_DATA_` views. */
 u32 sprite_frame_apply(_SPR_DATA_* rec, u16 id, u16 part, _mh_ivec2_* out);
 void equip_record_copy(LbIconRec* dst, const LbIconRec* src);
 void fn_801F353C(const s16* table, s16* out_max, s16* out_count);
-void userdata_hunter_equip_set(LbWorldBlock* world, u8 id);
-void userdata_hunter_hair_set(LbWorldBlock* world, u8 id);
 void userdata_pl_look_apply(LbPage* page, LbWorldBlock* world);
 
 #ifdef __cplusplus

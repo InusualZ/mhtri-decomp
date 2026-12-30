@@ -7,6 +7,7 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "Network/network_pat_control.h"   /* NetProfileLabels: the board entry's label block */
+#include "userdata_util.h" /* userdata_hunter_rank_info_get (rule 2) */
 
 namespace nw4r {
 namespace ef {
@@ -115,7 +116,6 @@ extern "C" {
 extern LbQuestBoardLobby lobby_w;   /* .bss 0x806AAB44 */
 
 /* Other units' callees. */
-void userdata_hunter_rank_info_get(void* work, u32* out_a, u32* out_b);
 void quest_board_flags_send(u8 a, u8 b);
 }
 

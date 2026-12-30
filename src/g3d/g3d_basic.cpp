@@ -17,9 +17,9 @@
 #include "g3d/g3d_calcview.h" /* mtx34_concat/mtx34_copy_ps (rule 2) */
 #include "g3d/g3d_camera.h" /* sin_cos_deg (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "MTX/mtx.h" /* PSMTXScaleApply (rule 2) */
 #include "nw4r/math_types.h" /* nw4r::math::MTX34Scale / MTX34Trans, owner nw4r/math_types.cpp (rule 2) */
+#include "userdata_util.h" /* mtx34_get_ptr, mtx34_const_ptr (rule 2) */
 
 #pragma pool_data off
 
@@ -38,8 +38,6 @@ void Panic(const char* pFile, int line, const char* pFmt, ...);
 
 extern "C" {
 /* The `g3d` node/resource helpers this unit calls (plain map stems). */
-void* mtx34_get_ptr(void* pMtx);
-void* mtx34_const_ptr(void* pMtx);
 u32 world_mtx_attr_not_scale_uniform(u32 handle);
 u32 world_mtx_attr_not_scale_one(u32 handle);
 u32 world_mtx_attr_scale_uniform(u32 handle);
@@ -196,7 +194,7 @@ void fn_800D7D24(Mtx34* pMtx, Vec3* pVecOut, const Mtx34* pSrcMtx, const Vec3* p
 /* Scale the resource node's matrix by the VEC3 `pScale` into `pMtx` and return `pMtx`. */
 Mtx34* fn_800D7ED0(Mtx34* pMtx, const Vec3* pScale, void* pNodeMtx) {
     Mtx34* dst = (Mtx34*)mtx34_get_ptr(pMtx);
-    const Mtx34* src = (const Mtx34*)mtx34_const_ptr(pNodeMtx);
+    const Mtx34* src = (const Mtx34*)mtx34_const_ptr((const MTX34*)pNodeMtx);
     PSMTXScaleApply(src->m, dst->m, pScale->x, pScale->y, pScale->z);
     return pMtx;
 }

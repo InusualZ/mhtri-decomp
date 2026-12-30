@@ -104,8 +104,6 @@
 #include "mh3_pad/Psw.h"
 #include "userdata_item.h"
 #include "face_tex.h"
-#include "userdata_equip_mask_get.h"
-#include "userdata_equip_flag_ck.h"
 #include "userdata_equip_box_worn_ck.h"
 #include "userdata_util.h"
 #include "Pl/fn_8027D684.h"

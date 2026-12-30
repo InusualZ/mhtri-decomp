@@ -1288,7 +1288,7 @@ void fn_8008D1AC(ResAnmChrObj* self, const u16* info, ResAnmChrNodeData* nodeDat
     self->scale[0] = 1.0f;
     self->scale[1] = 1.0f;
     self->scale[2] = 1.0f;
-    mtx34_identity(self->mat);
+    mtx34_identity((MTX34*)self->mat);
 }
 
 void fn_8008D1C4(ResAnmChrObj* self, const u16* info, ResAnmChrNodeData* nodeData, f32 frame)
@@ -1300,7 +1300,7 @@ void fn_8008D1C4(ResAnmChrObj* self, const u16* info, ResAnmChrNodeData* nodeDat
     self->scale[0] = 1.0f;
     self->scale[1] = 1.0f;
     self->scale[2] = 1.0f;
-    mtx34_identity(self->mat);
+    mtx34_identity((MTX34*)self->mat);
     fn_8008CF2C(&rec.x, nodeData, anmData, frame);
     self->mat[3] = rec.x;
     self->mat[7] = rec.y;
@@ -1327,7 +1327,7 @@ void fn_8008D2CC(ResAnmChrObj* self, const u16* info, ResAnmChrNodeData* nodeDat
     f32* anmData = nodeData->anms;
     (void)info;
     fn_8008A664(self->scale, nodeData, anmData, frame);
-    mtx34_identity(self->mat);
+    mtx34_identity((MTX34*)self->mat);
 }
 
 void fn_8008D30C(ResAnmChrObj* self, const u16* info, ResAnmChrNodeData* nodeData, f32 frame)
@@ -1365,7 +1365,7 @@ void fn_8008D47C(ResAnmChrObj* self, const u16* info, ResAnmChrNodeData* nodeDat
     (void)info;
     nw4r::math::VEC3 rec;
     anmData = (f32*)fn_8008A664(self->scale, nodeData, anmData, frame);
-    mtx34_identity(self->mat);
+    mtx34_identity((MTX34*)self->mat);
     fn_8008CF2C(&rec.x, nodeData, anmData, frame);
     self->mat[3] = rec.x;
     self->mat[7] = rec.y;
@@ -1549,9 +1549,9 @@ void fn_8008E408(ResAnmChrObj* self, f32* out)
     flags = self->flags;
     if (flags & 0x20) {
         if (flags & 0x40) {
-            mtx34_identity(out);
+            mtx34_identity((MTX34*)out);
         } else {
-            mtx34_identity(out);
+            mtx34_identity((MTX34*)out);
             out[3] = self->mat[3];
             out[7] = self->mat[7];
             out[11] = self->mat[11];

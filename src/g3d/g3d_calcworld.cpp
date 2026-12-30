@@ -46,6 +46,7 @@
 #include "g3d/g3d_calcview.h" /* res_node_mtx_id_get..mtx34_copy_ps (rule 2) */
 #include "g3d/g3d_scnmdlsmpl.h" /* nw4r::g3d::ICalcWorldCallback, FuncObjCalcWorld (rule 1) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
+#include "userdata_util.h" /* vec3_add_ps (rule 2) */
 
 #pragma pool_data off
 
@@ -72,7 +73,6 @@ struct ResNodeData;
 /* externs: the SDK and the neighbouring units this one calls (the map owns their names)            */
 /* ------------------------------------------------------------------------------------------------ */
 
-extern "C" void vec3_add_ps(void* pOut, const void* pA, const void* pB);
 extern "C" s32 res_node_is_valid(const void* p);
 extern "C" f32* fn_8005CED0(void);
 extern "C" u32* fn_8005CEDC(void);

@@ -36,6 +36,7 @@
 #include "ef/pRoot.h"
 #include "g3d/g3d_scnmdl.h" /* g3d_root_model_bind (rule 2) */
 #include "sound/mhchar_model_mtx_update.h"
+#include "userdata_util.h" /* calcVecAngXY (rule 2) */
 
 /* The mangled callees, declared at C++ scope with the signature each mangling encodes. */
 
@@ -48,7 +49,6 @@ struct EnemyData* get_enemy_data(_ENEMY_WORK* work);
 u32 em_act_ck(_ENEMY_WORK*, u8, u8);
 
 /* `calcVecAngXY__FPQ34nw4r4math4VEC3PUlPUl`. */
-void calcVecAngXY(nw4r::math::VEC3* v, u32* x, u32* y);
 
 /* `ran_suu__Fl` (`ef/system_core.cpp`). */
 s32 ran_suu(s32 range);

@@ -99,7 +99,6 @@
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
 #include "g3d/g3d_anmscn.h" /* __ct__Q34nw4r4math4VEC3FRCQ34nw4r4math5_VEC3 (rule 2) */
 #include "draw_shape/mtx34_copy.h" /* mtx34_copy (rule 2) */
-#include "vec3_scale.h" /* vec3_scale (rule 2) */
 #include "nw4r/fn_805012C4.h" /* nw4r::ut::List_GetNext (rule 2) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
 #include "g3d/fn_8005AA28.h" /* mtx34_trans_apply (rule 2) */
@@ -120,7 +119,6 @@ void fn_800A45DC(void* list, void* node);
 void fn_800A4A1C(void* list, void* node);
 void fn_800A49B8(void* node);
 void fn_800A6554(void* em, void* self);
-void mtx34_mult_vec3(void* dst, const void* a, const void* b);
 s32 ef_get_life_status(void* self);
 u8* ef_emres_get_ptcl_track();
 }
@@ -587,7 +585,7 @@ nw4r::math::VEC3 nw4r::math::VEC3::operator/(f32 f) const {
 
 /* Scale the parameter's rate by `1.0f - rate` onto the matrix. */
 extern "C" s32 fn_800ADA24(nw4r::math::VEC3* out, EfPmDirParam* p, const nw4r::math::VEC3* v) {
-    vec3_scale_by(&out->x, &v->x, p->rate - 1.0f);
+    vec3_scale_by(out, v, p->rate - 1.0f);
     return 1;
 }
 
@@ -600,9 +598,9 @@ extern "C" s32 ef_field_vortex(nw4r::math::VEC3* out, EfPmFieldVortexParam* p, c
     ef_vec3_from_rotation((const EfRotation*)&static_cast<const nw4r::math::VEC3&>(nw4r::math::VEC3((const nw4r::math::_VEC3&)p->rotation)), &axis);
     p->distance = p->distance * p->distance;
     nw4r::math::VEC3 radial;
-    vec3_scale_by(&radial.x, &axis.x, vec3_dot(&axis.x, &pos->x));
-    PSVECSubtract(&radial.x, &pos->x, &radial.x);
-    f32 lenSq = vec3_length_sq(&radial.x);
+    vec3_scale_by(&radial, &axis, vec3_dot(&axis, pos));
+    PSVECSubtract(&radial, pos, &radial);
+    f32 lenSq = vec3_length_sq(&radial);
     if (0.0f == lenSq) {
         return 0;
     }
@@ -614,8 +612,8 @@ extern "C" s32 ef_field_vortex(nw4r::math::VEC3* out, EfPmFieldVortexParam* p, c
         power = inner * p->innerPower + t * p->outerPower;
     }
     ef_vec3_normalize_to(&radial, &radial);
-    vec3_cross(&out->x, &radial.x, &axis.x);
-    vec3_scale_by(&out->x, &out->x, power);
+    vec3_cross(out, &radial, &axis);
+    vec3_scale_by(out, out, power);
     return 1;
 }
 #pragma fp_contract reset
@@ -623,22 +621,22 @@ extern "C" s32 ef_field_vortex(nw4r::math::VEC3* out, EfPmFieldVortexParam* p, c
 /* 0x800AD384 (0x9C): the newton field: pulls `out` toward the field's point with its power, fading as the
  * inverse square beyond its distance. */
 extern "C" s32 ef_field_newton(nw4r::math::VEC3* out, const EfPmFieldNewtonParam* p, const nw4r::math::VEC3* pos) {
-    PSVECSubtract(&out->x, &p->pos.x, &pos->x);
-    f32 lenSq = vec3_length_sq(&out->x);
+    PSVECSubtract(out, &p->pos, pos);
+    f32 lenSq = vec3_length_sq(out);
     ef_vec3_normalize_to(out, out);
-    vec3_scale_by(&out->x, &out->x, p->power);
+    vec3_scale_by(out, out, p->power);
     f32 dSq = p->distance * p->distance;
     if (lenSq > dSq) {
-        vec3_scale_by(&out->x, &out->x, dSq / lenSq);
+        vec3_scale_by(out, out, dSq / lenSq);
     }
     return 1;
 }
 
 /* 0x800AD420 (0x5C): the magnet field: `out` points from `pos` to the field's point, scaled by its power. */
 extern "C" s32 ef_field_magnet(nw4r::math::VEC3* out, const EfPmFieldPoint* p, const nw4r::math::VEC3* pos) {
-    PSVECSubtract(&out->x, &p->pos.x, &pos->x);
+    PSVECSubtract(out, &p->pos, pos);
     ef_vec3_normalize_to(out, out);
-    vec3_scale_by(&out->x, &out->x, p->power);
+    vec3_scale_by(out, out, p->power);
     return 1;
 }
 
@@ -650,7 +648,7 @@ extern "C" s32 ef_field_spin(nw4r::math::VEC3* out, const EfPmFieldRotation* p, 
     nw4r::math::MTX34 m;
     fn_800AD514(&m, &axis, p->power);
     mtx34_mult_vec3(out, &m, pos);
-    PSVECSubtract(&out->x, &out->x, &pos->x);
+    PSVECSubtract(out, out, pos);
     return 1;
 }
 
@@ -686,7 +684,7 @@ extern "C" s32 ef_field_random(nw4r::math::VEC3* out, EfPmFieldRandomParam* p, c
             break;
         }
         mtx34_mult_vec3(&base, mtx, &base);
-        p->power = vec3_len(&base.x);
+        p->power = vec3_len(&base);
     }
 
     if ((p->flags & 2) != 0) {
@@ -699,7 +697,7 @@ extern "C" s32 ef_field_random(nw4r::math::VEC3* out, EfPmFieldRandomParam* p, c
         if ((p->flags & 1) != 0 && ef_vec3_normalize_to(out, out) == 0) {
             out->y = 1.0f;
         }
-        vec3_scale_by(&out->x, &out->x, p->power);
+        vec3_scale_by(out, out, p->power);
     } else {
         nw4r::math::VEC3 dir;
         if (ptcl->age == 0) {
@@ -725,9 +723,9 @@ extern "C" s32 ef_field_random(nw4r::math::VEC3* out, EfPmFieldRandomParam* p, c
             out->x = out->x * s;
             out->z = out->z * c;
             if ((p->flags & 1) != 0) {
-                vec3_scale_by(&out->x, &out->x, p->power);
+                vec3_scale_by(out, out, p->power);
             } else {
-                vec3_scale_by(&out->x, &out->x, (f32)((f32)(hash >> 16) / 65535.0f) * p->power);
+                vec3_scale_by(out, out, (f32)((f32)(hash >> 16) / 65535.0f) * p->power);
             }
         } else {
             out->x = 0.0f;
@@ -779,7 +777,7 @@ static nw4r::math::VEC3 ef_pm_calc_emitter_pos(BOOL emitterSpace, const nw4r::ma
     mtx34_mult_vec3(&result, mtxLocalToGlobal, pos);
     nw4r::math::VEC3 origin(0.0f, 0.0f, 0.0f);
     mtx34_mult_vec3(&origin, mtxEmitterToGlobal, &origin);
-    PSVECSubtract(&result.x, &result.x, &origin.x);
+    PSVECSubtract(&result, &result, &origin);
     return result;
 }
 }
@@ -953,7 +951,7 @@ void nw4r::ef::ParticleManager::Calc() {
     nw4r::math::MTX34 emMtx;
     ef_emitter_get_mtx((EfDrawEmitter*)self->managerEM, &emMtx);
     nw4r::math::VEC3 axisSum(emMtx.m[0][2] + (emMtx.m[0][0] + emMtx.m[0][1]), emMtx.m[1][2] + (emMtx.m[1][0] + emMtx.m[1][1]), emMtx.m[2][2] + (emMtx.m[2][0] + emMtx.m[2][1]));
-    f32 emScale = 0.57735026f * vec3_len(&axisSum.x);
+    f32 emScale = 0.57735026f * vec3_len(&axisSum);
     nw4r::math::MTX34 localToEm;
     mtx34_concat(&localToEm, &pmInv, &emMtx);
     nw4r::math::MTX34 emToLocal;
@@ -1118,7 +1116,7 @@ void nw4r::ef::ParticleManager::Calc() {
                                 nw4r::math::MTX34 m;
                                 ef_emitter_get_mtx((EfDrawEmitter*)self->managerEM, &m);
                                 nw4r::math::VEC3 origin(m.m[0][3], m.m[1][3], m.m[2][3]);
-                                PSVECSubtract(&out.x, &origin.x, &((EfPmEmitterView*)self->managerEM)->tailOrigin.x);
+                                PSVECSubtract(&out, &origin, &((EfPmEmitterView*)self->managerEM)->tailOrigin);
                                 vec3_scale_in_place(&out, field.power);
                             }
                             break;
@@ -1415,8 +1413,8 @@ extern "C" void ef_pm_modulate_color(EfPmManager* self, EfPmParticle* pp, u8* co
             f32 dist;
             nw4r::math::VEC3 world;
             mtx34_mult_vec3(&world, mtx, &pp->accel);
-            PSVECSubtract(&world.x, &world.x, &self->stateA.b.vec.x);
-            dist = vec3_len(&world.x);
+            PSVECSubtract(&world, &world, &self->stateA.b.vec);
+            dist = vec3_len(&world);
             if (dist > self->stateA.b.scale) {
                 colorPri[0] = (colorPri[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
                 colorPri[1] = (colorPri[1] * self->stateA.b.colorPri.g + 0x80) >> 8;

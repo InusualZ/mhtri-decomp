@@ -57,19 +57,14 @@
 #include "MSL/new.h" /* the placement `operator new` */
 #include "enemy/EnemyData.h"
 #include "userdata_util.h"
-#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 /* `enemy/fn_80165FC8.h` spells these callees with signatures that clash with this file's own views, so each is hidden
  * for the include. */
 #define em_frame_flag_set em_frame_flag_set_hidden_fn_80165FC8_h
 #define em_res_user_data_flag_set fn_8013A654_hidden_fn_80165FC8_h
-#define rotMatrixX rotMatrixX_hidden_fn_80165FC8_h
-#define rotMatrixZ rotMatrixZ_hidden_fn_80165FC8_h
 #define ResUserDataAc ResUserDataAcBandView
 #include "enemy/fn_80165FC8.h"
 #undef ResUserDataAc
-#undef rotMatrixZ
-#undef rotMatrixX
 #undef em_res_user_data_flag_set
 #undef em_frame_flag_set
 #include "ef/eft_slot.h"    /* enemy_data_find / enemy_data_grp (rule 2: their owner's header) */
@@ -110,8 +105,6 @@ void get_joint_wpos_em(_ENEMY_WORK* self, u32 joint, Vec3* out);
 u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
 u16 em_get_mot_no(_ENEMY_WORK* self);
 f32 get_em_chg_scale(_ENEMY_WORK* self);
-s32 calcVecAng2(VEC3* a, VEC3* b);
-void rotVecY(VEC3* v, u32 angle);
 
 /* Callees whose owners' headers do not declare them: `lobby/fn_8030121C.cpp`'s effect spawns `eft_em_spawn_tinted`
  * and `eft_em_spawn`, and `enemy/em_model.cpp`'s `em_drop_item_spawn`. */

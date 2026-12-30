@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* 0x804C6D70 - the quaternion of the matrix; `pMtx` is the address `mtx34_const_ptr` hands back. */
-void QUATMtx(nw4r::math::QUAT* r, u32 pMtx);
+void QUATMtx(nw4r::math::QUAT* r, const f32 (*pMtx)[4]);
 
 /* 0x804C6F40 - the spherical interpolation of `p` towards `q` by `t` into `r`. */
 void QUATSlerp(const nw4r::math::QUAT* p, const nw4r::math::QUAT* q, nw4r::math::QUAT* r, f32 t);

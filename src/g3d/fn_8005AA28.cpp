@@ -29,6 +29,7 @@
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMat (rule 2) */
 #include "g3d/g3d_scnmdlsmpl.h" /* nw4r::g3d::ScnMdlSimple (rule 2) */
 #include "MTX/mtx.h" /* PSMTXTransApply (rule 2) */
+#include "userdata_util.h" /* mtx34_get_ptr, mtx34_const_ptr (rule 2) */
 
 #pragma pool_data off
 
@@ -61,8 +62,6 @@ struct ResMatData {
 
 /* The neighbours this unit calls (plain map stems), each owner named beside it. */
 extern "C" {
-void* mtx34_get_ptr(void* pMtx);                     /* owner: src/userdata_util.cpp        */
-void* mtx34_const_ptr(void* pMtx);                     /* owner: src/userdata_util.cpp        */
 }
 
 extern "C" {
@@ -131,7 +130,7 @@ extern "C" {
  * and return `pMtx`. */
 Mtx34* mtx34_trans_apply(Mtx34* pMtx, const Vec3* pPos, void* pNodeMtx) {
     Mtx34* dst = (Mtx34*)mtx34_get_ptr(pMtx);
-    const Mtx34* src = (const Mtx34*)mtx34_const_ptr(pNodeMtx);
+    const Mtx34* src = (const Mtx34*)mtx34_const_ptr((const MTX34*)pNodeMtx);
     PSMTXTransApply(src->m, dst->m, pPos->x, pPos->y, pPos->z);
     return pMtx;
 }

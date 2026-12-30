@@ -139,7 +139,6 @@
 #include "sound/set_zmode__FbUcb.h"           /* set_zmode, set_blendmode */
 #include "camera/camera.h"                   /* camera_talk_lock_set */
 #include "userdata_item.h"                   /* item_take, subTransSet */
-#include "get_FqResult_work.h"               /* userdata_zenny_add */
 #include "font/flfnt.h"                      /* font_set_size */
 #include "MSL_C/printf.h"                    /* sprintf */
 #include "main.h"                            /* ck_WideMode */
@@ -1465,7 +1464,7 @@ void lb_ship_box_grid_draw(Eft052ItemBox* box, u8 ship)
     found = 0;
     first = ship * 30;
     spr_data_copy(&icon, get_lsp_data(0x1307, NULL));
-    uv_pair_copy(&base, &icon);
+    uv_pair_copy(&base.x, &icon.pos.x);
     if (box->state_0x00 == 4) {
         list = box->sorted_0x28;
     } else {
@@ -1476,14 +1475,14 @@ void lb_ship_box_grid_draw(Eft052ItemBox* box, u8 ship)
 
         lb_ship_cell_pos_get(i, &cell_pos);
         spr_data_copy(&cell, get_lsp_data(lb_ship_cell_sprites[ship], NULL));
-        uv_pair_copy(&cell, &cell_pos);
+        uv_pair_copy(&cell.pos.x, &cell_pos.x);
         icon.pos.x = cell_pos.x + base.x;
         icon.pos.y = cell_pos.y + base.y;
         draw_sprite(cell, &pos);
         index = first + i;
         if (box->cursor_0x0E == index) {
             found = 1;
-            uv_pair_copy(&picked, &cell_pos);
+            uv_pair_copy(&picked.x, &cell_pos.x);
         }
         if ((u8)(box->state_0x00 + 0xFF) <= 1 && chk_pointer() == 0 && box->hover_0x10 == index) {
             spr_data_copy(&mark, get_lsp_data(0x1304, NULL));

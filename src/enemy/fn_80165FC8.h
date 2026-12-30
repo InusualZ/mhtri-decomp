@@ -9,6 +9,8 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "stage/stg_w.h" /* stg_area_flag_index_ck (rule 2) */
+#include "userdata_util.h" /* mtx34_identity, mtx34_concat_assign, rotMatrixX, rotMatrixZ (rule 2) */
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 
 struct _ENEMY_WORK;
 
@@ -94,15 +96,10 @@ u32 em012_area_move_armed_ck(void* p);
 
 /* ---- library callees (their owners' headers do not declare these, or declare a different
  * signature; the shapes here are the call sites' - each is a leaf this unit never re-enters) ---- */
-void mtx34_identity(void* out);
-void mtx34_copy(void* dst, const void* src);
 int res_node_mtx_id_get(const void* p);
 void res_node_assign(void* obj, const void* sub);
-void mtx34_concat_assign(nw4r::math::MTX34* dst, const nw4r::math::MTX34* src);
 /* `enemy_data_find`/`enemy_data_grp` (0x803438E4 / 0x803439D4): declared in their owner's header,
  * `ef/eft_slot.h`, since `ef/eft_slot.cpp` registered the band that defines them (rule 2). */
-void rotMatrixX(u32 angle, nw4r::math::MTX34* m);
-void rotMatrixZ(u32 angle, nw4r::math::MTX34* m);
 
 /* ---- the unit's read-only pool constants and the seat table (referenced, not defined here) ---- */
 extern f32 lbl_80797330;

@@ -34,9 +34,9 @@
 #include "unsplit/sound.h"
 #include "unsplit/unknown.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/pRoot.h"
 #include "ef/eft007_types.h"
+#include "userdata_util.h" /* setVector3, mulVecMat, rotLocalMatX, rotLocalMatY, rotLocalMatZ, cpSetRotMatrix, (rule 2) */
 
 /* --- callees and pool constants the whole unit shares ------------------------------------------- */
 
@@ -141,16 +141,10 @@ extern "C" void effect_retire(nw4r::ef::Effect* effect, u32 arg);
 extern "C" void mtx34_set_trans(nw4r::math::MTX34* mtx, nw4r::math::VEC3* vec);
 
 void push_eft_effect_heap_num(nw4r::ef::Effect** effects, long count);
-void setVector3(nw4r::math::VEC3* out, f32 x, f32 y, f32 z);
 nw4r::ef::Effect* res_eft_create(u16 id, u16 kind, unsigned long arg);
 void change_paramscale_eff(nw4r::ef::Effect* effect, f32 scale);
 u32 effect_move(nw4r::ef::Effect* effect);
 void change_color_eff(nw4r::ef::Effect* effect, nw4r::math::VEC3* pos, _GXColor color);
-void mulVecMat(nw4r::math::VEC3* vec, nw4r::math::MTX34* mtx);
-void rotLocalMatX(unsigned long joint, nw4r::math::MTX34* mtx);
-void rotLocalMatY(unsigned long joint, nw4r::math::MTX34* mtx);
-void rotLocalMatZ(unsigned long joint, nw4r::math::MTX34* mtx);
-void cpSetRotMatrix(_CP_VECTOR* rot, nw4r::math::MTX34* mtx);
 u32 get_stg_eft_col(u8 area, u8 kind);
 u32 Pl_frame_check(_PLW* plw, unsigned long frame, f32 a, f32 b);
 
@@ -255,7 +249,6 @@ extern "C" void fn_80103CEC(_EFT_EMITTER* self);
 /* fn_80103D28 / fn_801041BC / fn_801048A0 / fn_801048B0 come from their owner's header (rule 2). */
 extern "C" _EFT_EMITTER* fn_80103B60(_ENEMY_WORK* enemy, u8 part);
 
-void vec_to_mh_vec3(nw4r::math::VEC3* dst, Vec* src);
 void get_joint_wmat_em(_ENEMY_WORK* enemy, u32 joint, nw4r::math::MTX34* mtx);
 
 #pragma peephole off

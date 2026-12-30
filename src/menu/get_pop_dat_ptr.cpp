@@ -156,14 +156,12 @@
 #include "menu/put_frame_dialog_title.h" /* put_message_window */
 #include "menu/put_message_sys.h"
 #include "lobby/lb_menu_kind_pair_ck.h"
-#include "vs_user_work_clear.h"
 #include "pl.h"               /* MHchar */
 #include "lobby/menu_scratch.h" /* LbMenuScratch */
 #include "enemy/fn_8012BDF4.h" /* em_work_die_ck / em_die_ck */
 #include "enemy/fn_8012EC74.h" /* get_joint_wmat_em */
 #include "enemy/em025_prog.h" /* em025_shore_target_ck */
 #include "ef/math_sin_rad.h"
-#include "userdata_util/mtx.h"  /* MTX34::MTX34() */
 #include "font/flfnt.h"     /* font_set_size / font_print_ex / font_flush */
 #include "Network/network_pat_control.h" /* NetCtrlWk::getBigDataText */
 
@@ -2536,7 +2534,7 @@ void lb_item_box_rows_draw(Eft052ItemBox* box)
             pos.x += row_pos.x;
             pos.y = row_pos.y;
             if (box->cursor_0x0E == cell) {
-                uv_pair_copy(&mark, &pos);
+                uv_pair_copy(&mark.x, &pos.x);
                 marked = 1;
             }
             lb_item_slot_draw(&pos, box->cells_0x24[cell].item_0x00, box->frame_0x08, box->hover_0x10 == cell, active);

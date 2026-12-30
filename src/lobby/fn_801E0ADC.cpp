@@ -78,8 +78,6 @@
 #include "g3d/g3d_calcview.h"
 #include "g3d/g3d_calcworld.h"
 #include "camera/camera.h"
-#include "rotLocalMatX.h"
-#include "userdata_util/mtx.h"
 #include "g3d/g3d_scnroot.h"
 #include "sound/fn_800DD1F0.h"
 #include "unsplit/unknown.h"
@@ -110,7 +108,6 @@
 #include "light/light_point_scale_set.h"
 #include "g3d/mtx34_inverse.h"
 #include "nw4r/math_types.h"
-#include "vec3_clamp_distance.h"
 #include "MSL/atan2f.h"
 #include "enemy/em007_act.h"
 #include "enemy/joint_mtx_store.h"
@@ -131,7 +128,6 @@
 
 /* Foreign callees whose owners' headers do not declare them, as plain prototypes (rule 2 debt). */
 extern "C" {
-void userdata_zenny_add(s32 size);
 void userdata_pl_look_apply(void* a, void* b);
 s32 lb_row_init(void*, u8, u16);
 void lb_scroll_tables_set(void*, s32, s32, void*, void*);
@@ -152,7 +148,6 @@ void lb_panel_close(void);
 #include "lobby/lb_equip_kind_se_set.h"
 #include "lobby/lb_list_pane_init.h"
 #include "lobby/lb_page_record_empty_ck.h"
-#include "userdata_equip_mask_get.h"
 #include "hud/layout_types.h"
 #include "hud/get_lsp_data.h"
 #include "hud/draw_sprite_ary.h"
@@ -863,7 +858,7 @@ void em007_model_eft_update(_EFT* eft)
             pos = joint + pos;
             vec3_clamp_distance(&pos, &work->pos_0x2C, 42.0f);
             dir = work->pos_0x2C - joint;
-            if (vec3_length_sq((f32*)&dir) > 0.0005f) {
+            if (vec3_length_sq(&dir) > 0.0005f) {
                 vec3_normalize_into(&dir, &dir);
             }
             work->pos_0x2C = joint + (dir * 60.0f);

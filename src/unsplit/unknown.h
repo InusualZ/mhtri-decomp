@@ -13,6 +13,7 @@
 #define MHTRI_UNSPLIT_UNKNOWN_H
 
 #include "types.h"
+#include "userdata_util.h" /* cpSetRotMatrix (rule 2) */
 #include "nw4r/math.h"
 #include "gx.h"
 
@@ -108,7 +109,6 @@ u32 get_stg_eft_col(u8 area, u8 which);
 u8 eftGetKeyAlpha(u8* key, long frame);
 void eftGetKeyRGB(u8* keys, long frame, u8* r, u8* g, u8* b);
 u16 Get_motion_no(struct _PLW* plw);
-void cpSetRotMatrix(struct _CP_VECTOR* rot, Mtx34* mtx);
 #else
 u8 get_now_areano();
 u8 get_now_mapno();
@@ -117,7 +117,6 @@ u32 get_stg_eft_col(u8 area, u8 which);
 u8 eftGetKeyAlpha(u8* key, long frame);
 void eftGetKeyRGB(u8* keys, long frame, u8* r, u8* g, u8* b);
 u16 Get_motion_no(struct _PLW* plw);
-void cpSetRotMatrix(struct _CP_VECTOR* rot, Mtx34* mtx);
 #endif
 
 #ifdef __cplusplus /* C++-only: outside the extern "C" block, so C++ linkage is kept */

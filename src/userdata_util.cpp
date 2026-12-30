@@ -97,6 +97,7 @@
 #include "menu/menu_plsearch.h"       /* save_data_slot_max */
 #include "menu/wii_sysmsg_table.h"    /* wii_sysmsg_table (menu/menu_sysmsg.cpp) */
 #include "font/flfnt.h"               /* flfntStrLen */
+#include "userdata_util.h"            /* this unit's own declarations */
 
 /* --- the unit's own work blocks (declared, never defined - the split object defines them) ---------- */
 
@@ -382,9 +383,9 @@ Q_UserData* get_userdata(void)
 }
 
 /* 0x8004D134 (0xC): the 0x27C B FqResult buffer. */
-extern "C" void* get_FqResult_work(void)
+extern "C" FqResultWork* get_FqResult_work(void)
 {
-    return fq_result_work;
+    return (FqResultWork*)fq_result_work;
 }
 
 /* 0x8004D140 (0xC): the 0x438 B qResult buffer. */
@@ -394,7 +395,7 @@ Q_ResultWork* get_qResult_work(void)
 }
 
 /* 0x8004D14C (0x30): one of the two 0x100 B VS user slots, or null when the index is out of range. */
-void* get_vsUser_work(s32 index)
+_vs_user_data* get_vsUser_work(s32 index)
 {
     if (index < 0) {
         return 0;
@@ -402,7 +403,7 @@ void* get_vsUser_work(s32 index)
     if (index >= 2) {
         return 0;
     }
-    return vs_user_work + index * 0x100;
+    return (_vs_user_data*)(vs_user_work + index * 0x100);
 }
 
 /* 0x8004D17C (0x14): clears the FqResult buffer. */
@@ -814,13 +815,16 @@ extern "C" void my_set_gun_id_swap(Q_UserData* user, u16 a, u16 b)
 /* --- hunter rank ------------------------------------------------------------------------------------ */
 
 /* 0x8004DD74 (0x30): the hunter-rank tier: 0 before the rank starts, 1 up to rank 30, 2 above. */
-extern "C" u32 userdata_rank_band_get(void)
+extern "C" u8 userdata_rank_band_get(void)
 {
     u16 rank = userdata_block()->hunter_rank_0x3DE4;
     if (rank == 0) {
         return 0;
     }
-    return (rank <= 30) ? 1 : 2;
+    if (rank <= 30) {
+        return 1;
+    }
+    return 2;
 }
 
 /* 0x8004DDA4 (0x28): starts the hunter rank at 1; returns 0 when it had already started. */
@@ -2334,27 +2338,27 @@ u16 atan2ang(f32 y, f32 x)
 }
 
 /* 0x80050A40 (0x50): the 16-bit yaw from (`x0`, `z0`) toward (`x1`, `z1`). */
-extern "C" u16 calc_xz_angle(f32 x0, f32 z0, f32 x1, f32 z1)
+extern "C" u32 calc_xz_angle(f32 x0, f32 z0, f32 x1, f32 z1)
 {
-    return (s32)(0.5f + atan2f(x1 - x0, z1 - z0) * 65536.0f / 6.2831855f);
+    return (u16)(s32)(0.5f + atan2f(x1 - x0, z1 - z0) * 65536.0f / 6.2831855f);
 }
 
 /* 0x80050A90 (0x14): the 16-bit yaw from `from` toward `to`. */
-u16 calcVecAng2(VEC3* from, VEC3* to)
+u32 calcVecAng2(VEC3* from, VEC3* to)
 {
     return calc_xz_angle(from->x, from->z, to->x, to->z);
 }
 
 /* 0x80050AA4 (0x50): the 16-bit yaw of the vector. */
-u16 calcVecAng3(VEC3* v)
+u32 calcVecAng3(VEC3* v)
 {
-    return (s32)(0.5f + atan2f(v->x, v->z) * 65536.0f / 6.2831855f);
+    return (u16)(s32)(0.5f + atan2f(v->x, v->z) * 65536.0f / 6.2831855f);
 }
 
 /* 0x80050AF4 (0x54): the 16-bit angle of the vector in the XY plane. */
-extern "C" u16 vec3_angle_xy(const VEC3* v)
+extern "C" u32 vec3_angle_xy(const VEC3* v)
 {
-    return (s32)(0.5f + atan2f(-v->x, v->y) * 65536.0f / 6.2831855f);
+    return (u16)(s32)(0.5f + atan2f(-v->x, v->y) * 65536.0f / 6.2831855f);
 }
 
 extern "C" f32 sqrt_f32(f32 x);
@@ -2415,15 +2419,15 @@ void calcVecAngXY(VEC3* v, u32* ang_x, u32* ang_y)
 }
 
 /* 0x80050DE4 (0x7C): the 16-bit pitch angle of the matrix's Z axis. */
-extern "C" u16 calcMtxAngX(MTX34* mtx)
+extern "C" u32 calcMtxAngX(MTX34* mtx)
 {
     VEC3 axis;
     setVector3(&axis, mtx->m[0][2], mtx->m[1][2], mtx->m[2][2]);
-    return (s32)(0.5f + atan2f(axis.z, -axis.y) * 65536.0f / 6.2831855f);
+    return (u16)(s32)(0.5f + atan2f(axis.z, -axis.y) * 65536.0f / 6.2831855f);
 }
 
 /* 0x80050E60 (0x4C): the 16-bit yaw of the matrix's Z axis. */
-extern "C" u16 calcMtxAng3(MTX34* mtx)
+extern "C" u32 calcMtxAng3(MTX34* mtx)
 {
     VEC3 axis;
     setVector3(&axis, mtx->m[0][2], mtx->m[1][2], mtx->m[2][2]);
@@ -2475,7 +2479,7 @@ f32 calcDistanceSqXZ(VEC3* a, VEC3* b)
 }
 
 /* 0x80050F80 (0x38): the distance between `a` and `b` in the XZ plane. */
-extern "C" f32 calcVecDistXZ(const VEC3* a, const VEC3* b)
+extern "C" f32 calcVecDistXZ(VEC3* a, VEC3* b)
 {
     VEC3 diff = *b - *a;
     diff.y = 0.0f;
@@ -3011,7 +3015,7 @@ extern "C" void ivec2_set(s16* pt, s16 x, s16 y)
 }
 
 /* 0x800525F0 (0x6C): sets the rectangle at (`x`, `y`) of size `w` x `h` with the colour `color`. */
-extern "C" void draw_rect_set(DrawRect* rect, s16 x, s16 y, s16 w, s16 h, u32 color)
+extern "C" void draw_rect_set(DrawRect* rect, s16 x, s16 y, u16 w, u16 h, u32 color)
 {
     ivec2_set(&rect->x0, x, y);
     ivec2_set(&rect->x1, x + w, y + h);
@@ -3022,7 +3026,7 @@ extern "C" void uv_pair_copy(s16* dst, const s16* src);
 extern "C" void tex_uv_copy(s16* dst, const s16* src);
 
 /* 0x8005265C (0x88): sets the textured rectangle at `pos` of size `w` x `h`, its colour and texture pairs. */
-extern "C" void draw_rect_2d_tex_init(_DRAW_RECT_2D_TEX* rect, const s16* pos, s16 w, s16 h, u32 color, const s16* uv0,
+extern "C" void draw_rect_2d_tex_init(_DRAW_RECT_2D_TEX* rect, const s16* pos, u16 w, u16 h, u32 color, const s16* uv0,
                                       const s16* uv1)
 {
     uv_pair_copy(&rect->x, pos);

@@ -1208,7 +1208,7 @@ extern "C" void eft052_box_list_draw(u16 panel, const u16* sprites, const u16* r
         break;
     default:
         menu_hold_row_draw_by_lsp(help, (u16*)&box->cells_0x24[box->hover_0x10]);
-        if (lobby_w.state_0x000 == 0x17 && userdata_box_item_ck(lobby_world_block, box->cells_0x24[box->hover_0x10].item_0x00))
+        if (lobby_w.state_0x000 == 0x17 && userdata_box_item_ck((Q_UserData*)lobby_world_block, box->cells_0x24[box->hover_0x10].item_0x00))
             get_lsp_data(help, &pos);
         break;
     }

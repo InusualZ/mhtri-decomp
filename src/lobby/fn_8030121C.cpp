@@ -89,9 +89,7 @@
 #include "ef/mtx34_trans_add.h"
 #include "ef/mtx34_trans_get.h"
 #include "ef/eft001.h"
-#include "rotLocalMatX.h"
 #include "userdata_util.h"
-#include "userdata_util/mtx.h"
 #include "lobby/lb_server_sel_trans.h"
 #include "sound/se.h"
 #include "g3d/g3d_calcworld.h"
@@ -101,7 +99,6 @@
 #include "ef/eft041_end.h"
 #include "ef/eft041_kill.h"
 #include "stage/get_stg_eft_col.h"
-#include "setScaleMat34W.h"
 #include "enemy/fn_8011D448.h"
 #include "gx.h"
 
@@ -590,7 +587,7 @@ void lb_barter_cart_cell_draw(LbBarterCartRow* row, u8 index, u8 side, u16 part,
     u16 flip;
 
     sprite_frame_apply(&spr, lb_barter_cart_cell_ids[index], part, NULL);
-    uv_pair_copy(&pos, &spr);
+    uv_pair_copy(&pos.x, &spr.pos.x);
     pos.x += base->x;
     pos.y += base->y;
     flip = side != 0;
@@ -938,7 +935,7 @@ void lb_barter_row_draw(LbBarterWork* work, LbBarterEntry* row, u8 type, s16 tab
         draw_sprite_anim_ary(lb_barter_row_pip_frame_ids, 1, &pos);
         for (i = 0, ids = lb_barter_row_pip_ids; i < row->price_0x02; ids++, i++) {
             get_lsp_data(*ids, &pip);
-            uv_pair_copy(&spr, &pip);
+            uv_pair_copy(&spr.pos.x, &pip.x);
             draw_sprite(spr, &pos);
         }
     }
@@ -1139,17 +1136,17 @@ void lb_box_cells_draw(Eft052ItemBox* box) {
     draw_sprite_anim_ary(lb_box_frame_ids, 0, &base);
     found = 0;
     spr_data_copy(&item, get_lsp_data(0x1307, NULL));
-    uv_pair_copy(&icon, &item);
+    uv_pair_copy(&icon.x, &item.pos.x);
     for (i = 0; i < 10; i++) {
         lb_box_cell_pos_get(i, &cell);
         spr_data_copy(&frame, get_lsp_data(0x248D, NULL));
-        uv_pair_copy(&frame, &cell);
+        uv_pair_copy(&frame.pos.x, &cell.x);
         item.pos.x = cell.x + icon.x;
         item.pos.y = cell.y + icon.y;
         draw_sprite(frame, &base);
         if (box->cursor_0x0E == i) {
             found = 1;
-            uv_pair_copy(&picked, &cell);
+            uv_pair_copy(&picked.x, &cell.x);
         }
         if ((u8)(box->state_0x00 + 0xFF) <= 1 && chk_pointer() == 0 && box->hover_0x10 == i) {
             spr_data_copy(&mark, get_lsp_data(0x1304, NULL));

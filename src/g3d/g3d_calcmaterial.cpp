@@ -35,6 +35,7 @@
 #include "g3d/g3d_anmtexpat.h"     /* apply_tex_pat_anm_result (rule 2) */
 #include "g3d/g3d_anmtexsrt.h"     /* nw4r::g3d::AnmObjTexSrt, apply_tex_srt_anm_result (rule 2) */
 #include "g3d/res_mat_chan_copy_ctor.h" /* res_mat_chan_copy_ctor (rule 2) */
+#include "draw_shape.h" /* res_tex_ctor, res_pltt_ctor (rule 2) */
 
 #pragma pool_data off
 
@@ -58,8 +59,6 @@ void Panic(const char* pFile, int line, const char* pFmt, ...);
 extern "C" {
 /* The helpers this unit calls (C linkage, plain map stems). */
 /* The two handle-array element constructors tex_pat_anm_result_ctor runs. */
-void res_tex_ctor(void* p, u32 flag);
-void res_pltt_ctor(void* p, u32 flag);
 
 /* This unit's own inline bodies. */
 inline void fn_8006F118(void* pDst, const void* pSrc);

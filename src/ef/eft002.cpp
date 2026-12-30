@@ -44,7 +44,6 @@
 #include "Pl/pl_hit.h" /* hit_flag_ck (rule 2: the owner's header) */
 #include "ef/eft001.h" /* eft_rot_vec_copy, eft_model_effect_spawn */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/eft002_create.h"
 #include "ef/eft002_follow.h"
 #include "g3d/g3d_scnroot.h" /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
@@ -54,6 +53,7 @@
 #include "menu/get_pop_dat_ptr.h" /* get_option_21 (rule 2) */
 #include "userdata_util.h" /* cpSetRotMatrix (rule 2) */
 #include "hud/pl_frame_sync.h"
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 /* fn_800F9DF4_view1: the folded sources disagreed on this callee's parameters; calls keep their own view through a cast (same direct call). */
@@ -143,7 +143,6 @@ u32 effect_move(nw4r::ef::Effect* effect);
 void push_eft_effect_heap_num(nw4r::ef::Effect** effects, long count);
 void eftGetKeyRGB(u8* keys, long frame, u8* r, u8* g, u8* b);
 
-void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);
 
 extern "C" {
 
@@ -249,7 +248,6 @@ struct _EFT_MODEL {
 /* ---------------------------------------------------------------------------------------------------
  * externs
  * ------------------------------------------------------------------------------------------------- */
-extern "C" void mtx34_copy(void* dst, const nw4r::math::MTX34& src);
 extern "C" void eft_res_slot_release(void* self);
 extern "C" void fn_800FD4A8(_EFT* self);
 extern "C" void fn_800FD4E4(_EFT* self);
@@ -1033,7 +1031,7 @@ extern "C" void fn_800FCED4(struct _EFT* eft)
         }
     }
 
-    mtx34_copy(&mtx_a, get_current_view_mtx());
+    mtx34_copy(&mtx_a, &get_current_view_mtx());
     mtx34_inverse(&mtx_a, &mtx_a);
     mtx34_identity(&mtx_b);
     mtx34_set_trans(&mtx_b, &self->pos_0x18);

@@ -230,8 +230,6 @@ u16 quest_bar_id_keep(u16 id, _PLW* plw);               /* 0x802E73B8, the band 
 void PitTrapSet(const VEC3* pos, u8 kind);
 
 /* ---- callees whose map name is a mangling: the front-end reproduces it (rule 9) ---- */
-void drawshape_set_texture_array(u16 id, const _mh_tex_uv_* uv); /* 0x80053ACC */
-void drawshape_set_vertex_array(const _mh_ivec2_* verts);        /* 0x80053860 */
 u8 get_option_cfg(u8 index);                    /* 0x803BEC70 -> get_option_cfg__FUc */
 u8 get_arena_cfg(u8 a, u8 b);                   /* 0x803BEBF0 -> get_arena_cfg__FUcUc */
 void set_blendmode(u8 a, u8 b, u8 c);           /* 0x800E4574 -> set_blendmode__FUcUcUc */
