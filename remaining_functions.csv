@@ -328,6 +328,7 @@ size_bytes,unit,function,match_percent,address
 1736,Network/PatInterface,handleNetworkState1,99.5392,0x803FE95C
 1820,lobby/lb_pane_ui,fn_801EE1E4,99.7253,0x801EE1E4
 2156,quest/quest_entry,quest_part_reward_roll,99.0742,0x803ABE44
+2280,ef/ef_drawstrategyimpl,SetupGPColor__Q34nw4r2ef16DrawStrategyImplFP14EfDrawParticleRC20EfEmitterDrawSettingb,94.1351,0x800C73F8
 2296,WPAD/wpad,wpadSampleChanged,97.9704,0x804EBAF0
 2312,Pl/pl_act_step,pl_act_fishing,99.4723,0x8024AA54
 2356,lobby/lb_pane_ui,lb_box_grid_draw,99.9202,0x801F6168
