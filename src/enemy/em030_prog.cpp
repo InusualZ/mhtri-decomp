@@ -32,7 +32,7 @@
  *   between the functions in retail order (the three action dispatchers' jump
  *   tables come before it, the motion-events table after it).  The `.bss` vector pair is built by MWCC's own
  *   `__sinit` from `Em030VecPair`'s constructor.
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: get_move_work_max (the definition returns u16 but 22 units declare u16/u32/s32; declaring all u16 regresses 67 functions, first em_spawn_count_get 100 -> 98.15).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): `em030_torch_near_ck` and `em030_large_monster_find` recover in full (`u32` count, `(u16)` at the loop compare); no residual.
  */
 
 #include "types.h"
@@ -80,7 +80,6 @@
 #pragma fp_contract off
 
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define get_move_work_max_c1 ((u16 (*)(u8))get_move_work_max)
 
 /* ------------------------------------------------------------------------------------------------ */
 /* declarations this unit needs whose owner's header does not carry them yet                          */
@@ -433,10 +432,10 @@ extern "C" void em030_flag_ring_update(_ENEMY_WORK* work) {
  * record) inside the 1500-unit radius?" - `vec3_dist_sq` answers the squared distance. */
 extern "C" u32 em030_torch_near_ck(_ENEMY_WORK* work) {
     u8 i;
-    u16 max = get_move_work_max_c1(2);
+    u32 max = get_move_work_max(2);
     EmAreaWork* area = (EmAreaWork*)get_move_work_adrs(2);
 
-    for (i = 0; i < max; i++, area++) {
+    for (i = 0; i < (u16)max; i++, area++) {
         if (!area->active) {
             continue;
         }
@@ -466,10 +465,10 @@ extern "C" u32 em030_torch_near_ck(_ENEMY_WORK* work) {
  * the matching record's position is copied onto the work's +0x1B0. */
 extern "C" u32 em030_large_monster_find(_ENEMY_WORK* work) {
     u8 i;
-    u16 max = get_move_work_max_c1(3);
+    u32 max = get_move_work_max(3);
     _ENEMY_WORK* other = (_ENEMY_WORK*)get_move_work_adrs(3);
 
-    for (i = 0; i < max; i++, other++) {
+    for (i = 0; i < (u16)max; i++, other++) {
         if (!other->active) {
             continue;
         }

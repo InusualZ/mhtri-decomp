@@ -13,6 +13,9 @@
  *   program and sends the enemy to its first/last/nearest entry), `em_prog_partner_cond_ck` (command 0x4B, the tracked
  *   partner's condition), `em_prog_sight_line_ck` (command 0x4C, `pl_coll_sweep_ck` between the enemy and its target),
  *   and the `Pl/pl_act.cpp` callees `pl_act6_52_54_61_62_ck`/`pl_act6_class_ck` (registry proposals).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. Every row is written.
  *  - `fn_8013BE60` (+12 B): the exits inside the `in[1]` switch (`return result`) each reload the result where retail
  *    branches to one shared `lha` (a goto shape, rule 8; the mismatched-id exit is a `break` out of the loop and
@@ -240,7 +243,7 @@ struct EnemyData* get_enemy_data(_ENEMY_WORK* work);
 
 /* `get_move_work_adrs__FUc` (its owner's header) / `get_move_work_max__FUc` (`ef/system_core.cpp`). */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u16 get_move_work_max(u8 area);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 
 /* `load_file_req__FPcUllUllPUl` (`ef/system_core.cpp`): (name, destination, size, callback, flag, context). */
 void load_file_req(char* name, u32 data, s32 size, u32 callback, s32 flag, u32* ctx);
@@ -2437,10 +2440,10 @@ s16 fn_8013FD98(_ENEMY_WORK* self, u8* in) {                    /* 0x59 */
     case 0: {
         u8 found = 0;
         if (self->team != 0x12 || self->field_0x360 <= 0) {
-            u16 count = get_move_work_max(2);
+            u32 count = get_move_work_max(2);
             u16 i;
             EmAreaWork* rec = (EmAreaWork*)get_move_work_adrs(2);
-            for (i = 0; i < count; i++, rec++) {
+            for (i = 0; i < (u16)count; i++, rec++) {
                 if (rec->active != 0 && rec->area_no == self->area_no && pl_act_grabbed_ck((_PLW*)rec) != 0) {
                     found = 1;
                     break;
@@ -2618,12 +2621,12 @@ s16 fn_80140354(_ENEMY_WORK* self, u8* in) {                    /* 0x67 */
     case 0: {
         u8 found;
         u8 hit_team;
-        u16 count;
+        u32 count;
         hit_team = in[1];
         found = 0;
         count = get_move_work_max(3);
         _ENEMY_WORK* rec = (_ENEMY_WORK*)get_move_work_adrs(3);
-        for (u16 i = 0; i < count; i++, rec++) {
+        for (u16 i = 0; i < (u16)count; i++, rec++) {
             if (self->group != i && rec->active != 0 && rec->team == hit_team &&
                 (rec->field_0x1C8 & 8) != 0) {
                 found = 1;

@@ -33,6 +33,9 @@
  * SHAPES. `eft_res_blocks_get` declares its locals in the order the declaration hill-climb found best.
  *   `eft_res_file_load` reads the run's first id byte into a local before it fills the context (retail stores the proID
  *   pointer first, after the byte load).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS.
  *  - `eft_res_file_load`: retail tests the descriptor's size word in r4, ours in r0 (both branches);
  *  - `eft_res_models_spawn`: the texture loop loads the model's +0x118 before its +0x10C link in retail; ours loads
@@ -318,7 +321,7 @@ char*** eft_map_common_mdl_name_ptr;
  * above (relocaudit). */
 struct _g3d_work;
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u16 get_move_work_max(u8 index);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 u8 get_now_areano(void);
 void load_file_req(char*, u32, s32, u32, s32, u32*);
 void push_g3d_wk(struct _g3d_work* work);
@@ -355,15 +358,15 @@ extern "C" void eft_control_init(void) {
     eft_res_bind(0);
 
     eft_control.slots_0x10 = (EftResSlot*)get_move_work_adrs(4);
-    eft_control.slot_count_0x0C = get_move_work_max(4);
+    eft_control.slot_count_0x0C = (u16)get_move_work_max(4);
     memset(eft_control.slots_0x10, 0, eft_control.slot_count_0x0C * 0x48);
 
     eft_control.models_0x1C = (u8*)get_move_work_adrs(5);
-    eft_control.model_count_0x18 = get_move_work_max(5);
+    eft_control.model_count_0x18 = (u16)get_move_work_max(5);
     memset(eft_control.models_0x1C, 0, eft_control.model_count_0x18 * 0x168);
 
     eft_control.heap_0x28 = (u8*)get_move_work_adrs(6);
-    eft_control.heap_count_0x24 = get_move_work_max(6);
+    eft_control.heap_count_0x24 = (u16)get_move_work_max(6);
     eft_control.heap_flags_0x2C = eft_control.heap_0x28 + eft_control.heap_count_0x24 * 0x40;
     memset(eft_control.heap_0x28, 0, eft_control.heap_count_0x24 + eft_control.heap_count_0x24 * 0x40);
 

@@ -22,12 +22,12 @@
  *   GUESS (data): em006_turn_seq_0/1, em006_lift_curve, em006_drop_curve, em006_pick_tbl,
  *   em006_se_seq_<sub-state>, em006_se_alt_seq_<sub-state> and their em006_se_rec/pos/ofs/loop records,
  *   em006_vec_pair_0..2, the `Em006ProgTbl` slot names.
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: get_move_work_max (the definition returns u16 but 22 units declare u16/u32/s32; declaring all u16 regresses 67 functions, first em_spawn_count_get 100 -> 98.15).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): `em006_action_select` recovers in full (`u32` count, `(u16)` at the loop compare); no residual.
  * * RESIDUALS. No row or data residual: every function and every data section is byte-identical to the target.
  * * SHAPES. A one-case test retail compares signed (`cmpwi`) is a `switch` with `default:` first (`em006_init`,
  *   `em006_act2_0`, `em006_act7_1`, `em006_act7_3`); `(s32)kind == 2` keeps `em006_action_select`'s `cmpwi`.  The
  *   +0x14 shell-table slot is called without its table argument (`ShellPosJobFn`).  `em_pack_area_pick`,
- *   `em_act_ck`, `em_work_die_ck`, `UpdateValue`, `get_move_work_max` and `em_move_rot_ground_step` are called through `_c1`/`_c2` views whose widths give retail's masks and unsigned compares.  The data is defined between the
+ *   `em_act_ck`, `em_work_die_ck`, `UpdateValue` and `em_move_rot_ground_step` are called through `_c1`/`_c2` views whose widths give retail's masks and unsigned compares.  The data is defined between the
  *   functions in retail order (the jump tables fall between the definitions).
  */
 
@@ -78,7 +78,6 @@
 #pragma fp_contract off
 
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
-#define get_move_work_max_c1 ((u16 (*)(u8))get_move_work_max)
 
 /* The +0x14 shell-table slot spelled without its trailing table argument: the call site passes none, and the
  * compiler then loads the table last, into the register the argument would take. */
@@ -3624,9 +3623,9 @@ u32 em006_action_select(struct _ENEMY_WORK* self, u32 arg)
     if (hit == 0 && self->value_0x452 >= 900) {
         u32 found = 0;
         struct _ENEMY_WORK* work = (struct _ENEMY_WORK*)get_move_work_adrs(3);
-        u16 max = get_move_work_max_c1(3);
+        u32 max = get_move_work_max(3);
         u16 i;
-        for (i = 0; i < max; i++, work++) {
+        for (i = 0; i < (u16)max; i++, work++) {
             if (self->active != 0 && self->group != i && em_work_die_ck(work) != 1 && work->team == 6 &&
                 work->area_no == self->area_no) {
                 found = 1;

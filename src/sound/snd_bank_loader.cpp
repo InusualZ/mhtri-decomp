@@ -29,6 +29,9 @@
  * FLAGS. `snd_area_bank_load` takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * FLAGS. `fn_800F0F9C` takes a scoped `#pragma optimization_level 4` + `opt_loop_invariants off` (56.50 -> 59.25, size
  *   equal; level 4 alone 58.64, with `opt_common_subs off` added 55.58).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. snd_area_bank_load: dump 03 `lwzx r34,r38,r36` then `add r34,r34,r40` reuses r34 for the table entry and the pointer (coloured r5);
  *   retail loads into r3 and adds into r4 (colouring).
  * RESIDUALS. fn_800F0F9C (692 B): retail's shared load tail sits between the `kind == 1` and `kind == 2` bodies,
@@ -176,7 +179,7 @@ extern "C" u32 demo_play_ck(void);
 u8  get_now_mapno(void);
 void get_gm_daynight(void);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u16 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 
 extern "C" char* strcat(char* dst, const char* src);
 
@@ -876,7 +879,7 @@ extern "C" void snd_player_banks_load(void)
     s32 chunk;
     _PLW* p;
     _PLW* work;
-    s32 max;
+    u16 max;
     s32 j;
 
     work = (_PLW*)get_move_work_adrs(2);

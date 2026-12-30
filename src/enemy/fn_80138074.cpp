@@ -27,6 +27,9 @@
  *   CalcWorldEnd (+0x2C, run at the end of ExecCallbackC).
  * FLAGS. Scoped `opt_common_subs off` keeps the separate TYPE loop loads into r0 and r4. Sharing the
  *   linked item's node index between the sentinel check and GetResNode avoids an extra load (1708 bytes).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. None: the unit links byte-identical (Matching).
  * DATA. The `g3d_resuser_ac.h` accessors are `inline` with `never_inline` (weak copies, playbook 298), so their
  *   panic strings are emitted in `.data` after `user_data_type_names`, in the reverse of their declaration order;
@@ -104,8 +107,7 @@ struct _ENEMY_WORK; /* file scope, so the leaf headers' `struct _ENEMY_WORK*` pa
 #include "stage/stg_w.h" /* get_worldworld_pos (rule 2) */
 #include "ef/fn_800CDB2C.h" /* ran_suu (rule 2) */
 #include "lobby/lb_server_sel_trans.h" /* event_demo_ck (rule 2) */
-/* `ef/system_core.cpp` defines it `u16`; its divergent `u32` view is `ef/get_move_work_max.h`. */
-u16 get_move_work_max(u8 index);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 
 /* The unit's own symbols and its callees' map spellings are plain C names. */
 extern "C" {
@@ -938,7 +940,7 @@ void em_fx_slot_step(EnemyWork* self, u32 arg1) {
 void em_pl_distance_update(EnemyWork* self) {
     MoveWork* move;
     s32 i;
-    s32 max;
+    u16 max;
     u32 all_blocked;
 
     move = (MoveWork*)get_move_work_adrs(2);

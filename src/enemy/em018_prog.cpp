@@ -28,6 +28,9 @@
  *   em018_spin, em018_breach, em018_entrance, ...).
  *   The callee names this unit asked for (`enemy-em018#N`) are GUESS except where the owner's comment names the
  *   behaviour.
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
  * RESIDUALS. `em018_motion_events` (12344 B vs 12336 B, 99.93028%): retail dispatches motions 0x55 and 0x56
  *   to 0x8019B65C and 0x8019B73C respectively. The first prefix branches to the water tail and the second
@@ -153,7 +156,7 @@ typedef void (*Em018ShellJobFn)(struct _ENEMY_WORK* self, u32 kind, u32 count, V
 /* The mangled callees, outside `extern "C"` so the front-end mangles them the way the map spells them
  * (rule 9).  Their parameter widths are the ones the map's manglings encode. */
 u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
-u16 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 f32 get_em_scale(struct _ENEMY_WORK* work);
 void get_joint_wmat_em(struct _ENEMY_WORK* work, u32 joint, MTX34* mtx);
@@ -441,11 +444,11 @@ f32 em018_glow_get(EmActWork* self) {
 
 /* Reports whether another live work of team 0x12 already runs one of the four aim actions. */
 s32 em018_team_aim_free_ck(EmActWork* self) {
-    u16 max = get_move_work_max(3);
+    u32 max = get_move_work_max(3);
     u8 i;
     EmActWork* work = (EmActWork*)get_move_work_adrs(3);
 
-    for (i = 0; i < max; i++, work++) {
+    for (i = 0; i < (u16)max; i++, work++) {
         if (work->active == 0) {
             continue;
         }
@@ -606,12 +609,12 @@ void em018_event_notify(struct _ENEMY_WORK* self, u8 kind, u8 sub) {
             break;
         case 36:
             if (em_busy_ck(self) == 1) {
-                u16 max;
+                u32 max;
                 u16 i;
                 _PLW* plw;
                 max = get_move_work_max(2);
                 plw = (_PLW*)get_move_work_adrs(2);
-                for (i = 0; i < max; i++, plw++) {
+                for (i = 0; i < (u16)max; i++, plw++) {
                     if (plw->slot_active != 0 && em_pl_slot_leaving_ck(plw->chunk_ofs) == 0 && em_pl_target_ck(self, plw) != 0 &&
                         pl_act_grabbed_ck(plw) != 0 && em018_team_aim_free_ck((EmActWork*)self) != 0) {
                         if (self->owner_slot_0x1F6 != i) {
@@ -2149,12 +2152,12 @@ void em018_bound_hold(struct _ENEMY_WORK* self) {
                         self->state_0x006 = 2;
                         self->timer_0x020 = 0;
                     } else if (self->field_0x43D != 1) {
-                        u16 max;
+                        u32 max;
                         u16 j;
                         _PLW* plw;
                         max = get_move_work_max(2);
                         plw = (_PLW*)get_move_work_adrs(2);
-                        for (j = 0; j < max; j++, plw++) {
+                        for (j = 0; j < (u16)max; j++, plw++) {
                             if (plw->slot_active != 0 && em_pl_slot_leaving_ck(plw->chunk_ofs) == 0 &&
                                 (u32)em_pl_target_ck(self, plw) == 1 && (u32)pl_act_grabbed_ck(plw) == 1) {
                                 em_state_set(self, 6, 4);
@@ -3296,7 +3299,7 @@ void em018_spin(struct _ENEMY_WORK* self, u32 alt, u32 reverse) {
         switch (self->state_0x006) {
         case 0: {
             s32 i;
-            s32 max;
+            u16 max;
             _PLW* plw;
             if ((u8)reverse == 1) {
                 self->field_0x1C0 = (u16)(self->field_0x1C0 - 0x60);
@@ -5747,9 +5750,9 @@ u32 em018_action_select(struct _ENEMY_WORK* self, u32 arg) {
     if (hit == 0 && self->value_0x452 >= 900) {
         u32 found = 0;
         struct _ENEMY_WORK* work = (struct _ENEMY_WORK*)get_move_work_adrs(3);
-        u16 max = get_move_work_max(3);
+        u32 max = get_move_work_max(3);
         u16 i;
-        for (i = 0; i < max; i++, work++) {
+        for (i = 0; i < (u16)max; i++, work++) {
             if (self->active != 0 && self->group != i && (u32)em_work_die_ck(work) != 1 && work->team == 0x12 &&
                 work->area_no == self->area_no) {
                 found = 1;

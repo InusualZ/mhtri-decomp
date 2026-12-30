@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (474)
+## Ideas that work (475)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -483,6 +483,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 494 | [Stack stores retail never reads back: fill the local table through a walking pointer, not volatile](494-stack-stores-retail-never.md) | works | source-shape | Retail stores a run of values to a stack array it never reads back; ours drops the stores (the function shrinks) unless the array is volatile |
 | 495 | [A copy operator retail inlines in one function and calls in another is the implicit one: drop the declaration](495-copy-operator-retail-inlines.md) | works | source-shape, linker | Retail copies a POD record inline (all loads, then all stores) in one function and calls its `__as__` in another; ours copies field by field through a declared member |
 | 496 | [A .sdata object retail addresses with lis/addi is placed with __declspec(section ".sdata")](496-sdata-object-retail-addresses.md) | works | data, sections, source-shape | Every function matches through unsized `extern` arrays, but the claimed `.sdata` is not emitted - defined after the users the objects move to `.data`, defined before them the uses become `@sda21`. |
+| 497 | [A u32 return the callers used as u16: keep the u32 count and narrow it at the compare](497-u32-return-the-callers.md) | works | source-shape, measurement | Declaring a callee u32 (its one true view) adds or moves a clrlwi in callers that were matched against a u16 view |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 

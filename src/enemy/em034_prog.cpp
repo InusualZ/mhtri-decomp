@@ -5,6 +5,9 @@
  *   .sdata2 0x80798C68-0x80798CF8, extab, extabindex.
  * NAMES. `em034_prog` is a GUESS from `em034_prog_tbl` (0x805B17A8), the first object of the unit's `.data`; the
  *   `.bss` record name is a GUESS (a pair of model-space points).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. Every row is written; 2 partial rows.
  *  - `fn_801B4694`: register colouring of the loop index and the narrowed kind (retail compares
  *    `cmplw kind, code`, ours the operands swapped);
@@ -138,7 +141,7 @@ u16 em_get_mot_no(struct _ENEMY_WORK* self);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u16 get_move_work_max(u8 index);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);
 void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* out);
 void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);
@@ -346,7 +349,7 @@ extern "C" void em034_seat_update(_ENEMY_WORK* self) {
     u8 k;
     u16 n;
     u32 count;
-    u16 max;
+    u32 max;
 
     any = 0;
     seated = 0;
@@ -364,7 +367,7 @@ extern "C" void em034_seat_update(_ENEMY_WORK* self) {
         memset(flags, 0, 0x0A);
         max = get_move_work_max(3);
         work = (_ENEMY_WORK*)get_move_work_adrs(3);
-        for (i = 0; i < max; i++, work++) {
+        for (i = 0; i < (u16)max; i++, work++) {
             if (work->active != 0 && (work->field_0x1C8 & 1) != 0 && self->area_no == work->area_no) {
                 any = 1;
                 if ((self->field_0x43B == 3 || self->field_0x440 > 0x1C2) && (u8)count != 0) {
@@ -385,7 +388,7 @@ extern "C" void em034_seat_update(_ENEMY_WORK* self) {
         if ((self->field_0x43B == 3 || self->field_0x440 > 0x1C2) && (u8)count != 0) {
             max = get_move_work_max(2);
             area = (EmAreaWork*)get_move_work_adrs(2);
-            for (i = 0; i < max; i++, area++) {
+            for (i = 0; i < (u16)max; i++, area++) {
                 if (area->active != 0 && em_pl_slot_leaving_ck(area->field_0x008) == 0 &&
                     em_pl_target_ck(self, (_PLW*)area) != 0) {
                     for (j = 0; j < (u8)count; j++) {
@@ -439,7 +442,7 @@ extern "C" void em034_seat_update(_ENEMY_WORK* self) {
         }
         max = get_move_work_max(3);
         work = (_ENEMY_WORK*)get_move_work_adrs(3);
-        for (i = 0; i < max; i++, work++) {
+        for (i = 0; i < (u16)max; i++, work++) {
             if (work->active != 0 && (work->field_0x1C8 & 1) != 0 &&
                 self->area_no == work->area_no) {
                 u8 seat = fn_801B4458(self, self->area_no);

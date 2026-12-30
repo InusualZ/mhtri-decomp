@@ -105,6 +105,9 @@
  *   local and write `field * scale` (fmuls field,scale); the direct `scale * field` keeps fmuls scale,field.
  * FLAGS. Scoped inline_depth(1) in em_ambient_color_update inlines the unpack and blend helpers while
  *   keeping both GXColor assignments as calls. Unrestricted inlining shortens the function by 24 bytes.
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. Every row is written.
  *  - `em_act_advance`: the recover-band pointer and the stat level take each other's register (r3/r4);
  *  - the definitions in 0x80128308..0x80128BF8 are not in address order (`em_delay_act_fire`, `fn_80128590`,
@@ -576,7 +579,7 @@ extern "C" u32 fn_8012CF04(_ENEMY_WORK* enemy, u16 flag);
 u8 get_now_areano(void);
 EnemyData* get_enemy_data(_ENEMY_WORK* enemy);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u16 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 
 extern "C" EnemyActionTable lbl_805A0FF8;
 extern "C" EnemyActionTable lbl_805A1034;
@@ -658,9 +661,6 @@ extern f32 lbl_80796D3C;
 /* The four default patrol points (`.bss`, defined at the end; `__sinit` constructs them). */
 extern nw4r::math::VEC3 em_patrol_default_points[4];
 
-/* `get_move_work_adrs__FUc` / `get_move_work_max__FUc` (owner `ef/system_core.cpp`). */
-u16 get_move_work_max(u8 area);
-
 extern "C" {
 /* The plain `fn_` callees and this unit's own definitions are `extern "C"`, so they keep the map's names
  * (playbook 42); their owners' headers do not declare them. */
@@ -700,14 +700,14 @@ extern "C" void em_owner_slot_pick(struct _ENEMY_WORK* self)
     s8 me;
     _PLW* work;
     s8 i;
-    u16 max;
+    u32 max;
 
     me = ((s8 (*)(void))my_player_no)();
     self->owner_slot_0x1F6 = -1;
     if (self->field_0x1C8 & 8) {
         work = (_PLW*)get_move_work_adrs(2);
         max = get_move_work_max(2);
-        for (i = 0; i < max; i++, work++) {
+        for (i = 0; i < (u16)max; i++, work++) {
             if (work->slot_active != 0 && em_pl_slot_leaving_ck(work->chunk_ofs) == 0) {
                 self->owner_slot_0x1F6 = i;
                 break;
@@ -735,7 +735,7 @@ extern "C" void em_owner_slot_update(struct _ENEMY_WORK* self)
     u32 found;
     _PLW* work;
     u8 slot;
-    u16 max;
+    u32 max;
     u8 i;
 
     me = ((s8 (*)(void))my_player_no)();
@@ -746,7 +746,7 @@ extern "C" void em_owner_slot_update(struct _ENEMY_WORK* self)
             if (isReadyCountOne() == 1) {
                 found = 0;
                 if (work[self->owner_slot_0x1F6].slot_active == 0 || em_pl_slot_leaving_ck(self->owner_slot_0x1F6) != 0) {
-                    for (i = 0; i < max; i++) {
+                    for (i = 0; i < (u16)max; i++) {
                         if (work[i].slot_active != 0 && em_pl_slot_leaving_ck(i) == 0) {
                             self->owner_slot_0x1F6 = i;
                             found = 1;
@@ -774,8 +774,8 @@ extern "C" void em_owner_slot_update(struct _ENEMY_WORK* self)
             em_net_send(self, 2, 0);
         } else if (em_die_ck(self) == 0 && self->area_no != work[self->owner_slot_0x1F6].area_0x16) {
             slot = self->owner_slot_0x1F6 + 1;
-            for (n = 0; n < max - 1; n++, slot++) {
-                if (slot >= max) {
+            for (n = 0; n < (u16)max - 1; n++, slot++) {
+                if (slot >= (u16)max) {
                     slot = 0;
                 }
                 rec = &work[slot];
@@ -3475,7 +3475,7 @@ extern "C" void em_target_select(_ENEMY_WORK* self, u8* kind, u8* sel, u8* index
     u8 reach_mode;
     f32 reach;
     EmModelBlockView* blk;
-    u16 max;
+    u32 max;
     s32 hate;
     _ENEMY_WORK* work;
     struct _AINPC_W* npc;
@@ -3614,7 +3614,7 @@ extern "C" void em_target_select(_ENEMY_WORK* self, u8* kind, u8* sel, u8* index
     if (*kind <= 1 || *kind == 4) {
         max = get_move_work_max(2);
         plw = (_PLW*)get_move_work_adrs(2);
-        for (i = 0; i < max; i++, plw++) {
+        for (i = 0; i < (u16)max; i++, plw++) {
             if (plw->slot_active == 0 || em_pl_slot_leaving_ck(plw->chunk_ofs) != 0 || em_pl_target_ck(self, plw) == 0) {
                 continue;
             }
@@ -3710,7 +3710,7 @@ extern "C" void em_target_select(_ENEMY_WORK* self, u8* kind, u8* sel, u8* index
         if (torch == 0) {
             max = get_move_work_max(3);
             work = (_ENEMY_WORK*)get_move_work_adrs(3);
-            for (i = 0; i < max; i++, work++) {
+            for (i = 0; i < (u16)max; i++, work++) {
                 if (self->group == i || work->active == 0 || self->area_no != work->area_no ||
                     self->team == work->team) {
                     continue;
@@ -3880,7 +3880,7 @@ extern "C" void em_hate_update(_ENEMY_WORK* self)
     s32* gains;
     s32 bonus;
     u16 i;
-    u16 max;
+    u32 max;
     const s32* def;
     f32 d;
     g0 = *(def = em_hate_bands_default.band);
@@ -3907,7 +3907,7 @@ extern "C" void em_hate_update(_ENEMY_WORK* self)
     }
     max = get_move_work_max(2);
     plw = (_PLW*)get_move_work_adrs(2);
-    for (i = 0; i < max; i++, plw++) {
+    for (i = 0; i < (u16)max; i++, plw++) {
         if (plw->slot_active != 0 && em_pl_slot_leaving_ck(plw->chunk_ofs) == 0) {
             if (em_pl_target_ck(self, plw) == 0 || em_sleep_ck(self, 0) == 1) {
                 add = lost;
@@ -4039,7 +4039,7 @@ extern "C" u32 em_mot_finished_ck(_ENEMY_WORK* self);
 extern "C" u32 em_area_roam_pick(_ENEMY_WORK* self, u16 seed)
 {
     _ENEMY_WORK* work = (_ENEMY_WORK*)get_move_work_adrs(3);
-    u16 max = get_move_work_max(3);
+    u32 max = get_move_work_max(3);
     u16 i;
     u16 chance;
     s32 rival;
@@ -4075,7 +4075,7 @@ extern "C" u32 em_area_roam_pick(_ENEMY_WORK* self, u16 seed)
         }
         rival = 0;
         rank = em_get_rank(self);
-        for (i = 0; i < max; i++, work++) {
+        for (i = 0; i < (u16)max; i++, work++) {
             if (self->group != i && work->active != 0 && work->area_no == self->area_no && work->action != 0xB &&
                 work->action != 0xC && (u32)em_ally_kind_ck(self, work->team) != 1) {
                 other = em_get_rank(work);
@@ -4172,9 +4172,9 @@ extern "C" u32 em_area_player_follow_ck(_ENEMY_WORK* self)
 {
     _PLW* plw = (_PLW*)get_move_work_adrs(2);
     u16 i;
-    u16 max = get_move_work_max(2);
+    u32 max = get_move_work_max(2);
 
-    for (i = 0; i < max; i++, plw++) {
+    for (i = 0; i < (u16)max; i++, plw++) {
         if (plw->slot_active != 0 && em_pl_slot_leaving_ck(plw->chunk_ofs) == 0 && plw->field_0x00A != 8 &&
             (plw->field_0x5C4 & 0xF)) {
             if ((u32)em_pl_target_ck(self, plw) == 1) {
@@ -4231,7 +4231,7 @@ extern "C" u32 em_pack_area_pick(_ENEMY_WORK* self, u8 team, u8 area, u16 rate, 
     _ENEMY_WORK* work;
     u16 i;
     u32 blocked;
-    u16 max;
+    u32 max;
 
     if (self->value_0x452 >= self->field_0x450 || self->field_0x43D != 1) {
         mate_rate = em_stamina_gate_get(self, mate_gates);
@@ -4240,7 +4240,7 @@ extern "C" u32 em_pack_area_pick(_ENEMY_WORK* self, u8 team, u8 area, u16 rate, 
             blocked = 0;
             max = get_move_work_max(3);
             work = (_ENEMY_WORK*)get_move_work_adrs(3);
-            for (i = 0; i < max; i++, work++) {
+            for (i = 0; i < (u16)max; i++, work++) {
                 if (self->group != i && work->active != 0 && work->team == team && (work->field_0x1C8 & 8)) {
                     if (work->action != 0xB && work->action != 0xC && self->area_no != work->area_no &&
                         em_area_enter_ck(self, self->field_0x1E0, work->area_no) == 1 &&
@@ -4464,13 +4464,13 @@ extern "C" void fn_8012BDF4(_ENEMY_WORK* enemy)
 {
     u16 j;
     _ENEMY_WORK* target;
-    u16 max;
+    u32 max;
     _PLW* work;
     s32 value;
     u16 i;
     EnemyActionSet* set;
     EnemyActionTable* table;
-    u16 enemy_max;
+    u32 enemy_max;
     struct _AINPC_W* npc;
 
     set = get_enemy_data(enemy)->extra->action_set;
@@ -4481,7 +4481,7 @@ extern "C" void fn_8012BDF4(_ENEMY_WORK* enemy)
     }
     max = get_move_work_max(2);
     work = (_PLW*)get_move_work_adrs(2);
-    for (i = 0; i < max; i++, work++) {
+    for (i = 0; i < (u16)max; i++, work++) {
         if (work->slot_active != 0 && em_pl_slot_leaving_ck(work->chunk_ofs) == 0) {
             value = fn_8012BA00(enemy, (const MOTION_SET*)table, (_ENEMY_WORK*)work, 1, i);
             if (value > 0) {
@@ -4523,7 +4523,7 @@ extern "C" void fn_8012BDF4(_ENEMY_WORK* enemy)
     }
     enemy_max = get_move_work_max(3);
     target = (_ENEMY_WORK*)get_move_work_adrs(3);
-    for (j = 0; j < enemy_max; j++, target++) {
+    for (j = 0; j < (u16)enemy_max; j++, target++) {
         if (enemy->group == j || target->active == 0 || enemy->team == target->team ||
             (u32)em_ally_kind_ck(enemy, target->team) == 1 || (u8)(target->action + 0xF5) <= 1) {
             enemy->values_0x3A4[j] = 0;
@@ -4587,12 +4587,12 @@ extern "C" s32 fn_8012C20C(_ENEMY_WORK* enemy, u32 index)
 extern "C" s32 em_team_member_claim(u32 team, u8 state_sub)
 {
     _ENEMY_WORK* work;
-    u16 max;
+    u32 max;
     u16 i;
 
     work = (_ENEMY_WORK*)get_move_work_adrs(3);
     max = get_move_work_max(3);
-    for (i = 0; i < max; i++, work++) {
+    for (i = 0; i < (u16)max; i++, work++) {
         if (work->active != 0 && work->action != 0x0B && work->action != 0x0C && work->team == (u8)team &&
             work->area_no != (u8)state_sub) {
             if ((work->flags_0xA04 & 1) == 0) {
@@ -4612,7 +4612,7 @@ extern "C" s32 em_team_member_claim(u32 team, u8 state_sub)
 extern "C" s32 em_team_area_alert_set(u32 team, u32 state_sub)
 {
     _ENEMY_WORK* work;
-    u16 max;
+    u32 max;
     u8 team_no;
     u16 i;
     u32 found;
@@ -4623,7 +4623,7 @@ extern "C" s32 em_team_area_alert_set(u32 team, u32 state_sub)
     found = 0;
     team_no = team;
     area_no = state_sub;
-    for (i = 0; i < max; i++, work++) {
+    for (i = 0; i < (u16)max; i++, work++) {
         if (work->active != 0 && work->action != 0x0B && work->action != 0x0C && work->team == team_no &&
             work->area_no == area_no) {
             work->flags_0xA04 |= 2;
@@ -4639,7 +4639,7 @@ extern "C" s32 em_team_area_alert_set(u32 team, u32 state_sub)
 extern "C" s32 em_team_area_alert_set_near(u32 team, u32 state_sub, void* ref, f32 radius)
 {
     _ENEMY_WORK* work;
-    u16 max;
+    u32 max;
     u16 i;
     u32 found;
     f32 zero;
@@ -4649,7 +4649,7 @@ extern "C" s32 em_team_area_alert_set_near(u32 team, u32 state_sub, void* ref, f
     found = 0;
     i = 0;
     zero = lbl_80796C58;
-    for (; i < max; i++, work++) {
+    for (; i < (u16)max; i++, work++) {
         if (work->active != 0 && work->action != 0x0B && work->action != 0x0C && work->team == (u8)team &&
             work->area_no == (u8)state_sub) {
             if (ref == NULL || !(radius >= zero) ||
@@ -4668,7 +4668,7 @@ extern "C" s32 em_team_area_alert_set_near(u32 team, u32 state_sub, void* ref, f
 extern "C" void fn_8012C4E8(u32 team, u32 state_sub, s16 arg3, void* ref, f32 radius)
 {
     _ENEMY_WORK* work;
-    u16 max;
+    u32 max;
     u16 i;
     f32 zero;
 
@@ -4676,7 +4676,7 @@ extern "C" void fn_8012C4E8(u32 team, u32 state_sub, s16 arg3, void* ref, f32 ra
     max = get_move_work_max(3);
     i = 0;
     zero = lbl_80796C58;
-    for (; i < max; i++, work++) {
+    for (; i < (u16)max; i++, work++) {
         if (work->active != 0 && work->action != 0x0B && work->action != 0x0C && work->team == (u8)team &&
             work->area_no == (u8)state_sub) {
             if (ref == NULL || !(radius >= zero) ||
@@ -4730,7 +4730,7 @@ extern "C" void em_hit_latch_set(_ENEMY_WORK* enemy)
 extern "C" u32 fn_8012C6F4(_ENEMY_WORK* enemy, u32 mask, s32 arg2)
 {
     _PLW* work;
-    s32 max;
+    u16 max;
     u8 i;
 
     if ((enemy->field_0x1C8 & 0x80) != 0) {
@@ -4771,7 +4771,7 @@ extern "C" u32 fn_8012C6F4(_ENEMY_WORK* enemy, u32 mask, s32 arg2)
 extern "C" u32 fn_8012C870(_ENEMY_WORK* enemy, u32 mask)
 {
     _PLW* work;
-    s32 max;
+    u16 max;
     u8 i;
 
     if (enemy->field_0x95C == 4) {
@@ -4813,7 +4813,7 @@ extern "C" void em_act_pick(_ENEMY_WORK* self)
     u8 seen;
     _PLW* plw;
     s32 i;
-    s32 max;
+    u16 max;
     u8 bit;
     u8 mask;
     u8 kind;
@@ -5092,7 +5092,7 @@ extern "C" u32 em_team_mate_state_ck(_ENEMY_WORK* enemy, u32 kind, u32 slot)
 {
     _PLW* plw = (_PLW*)get_move_work_adrs(2);
 
-    if ((u8)slot >= get_move_work_max(2)) {
+    if ((u8)slot >= (u16)get_move_work_max(2)) {
         return 0;
     }
     plw = &plw[(u8)slot];
@@ -5171,7 +5171,7 @@ extern "C" void* em_kill_cut_target_get(u32 selector, _PLW* player, s8* out_flag
 {
     _ENEMY_WORK* found = NULL;
     _ENEMY_WORK* work = (_ENEMY_WORK*)get_move_work_adrs(3);
-    s32 max = get_move_work_max(3);
+    u16 max = get_move_work_max(3);
     s32 i;
     s32 marked;
 
@@ -5222,7 +5222,7 @@ extern "C" void* em_kill_cut_target_get(u32 selector, _PLW* player, s8* out_flag
 extern "C" void em_area_buff_apply(_ENEMY_WORK* self, u8 area_no, u8 mode)
 {
     s32 i;
-    s32 max;
+    u16 max;
     _ENEMY_WORK* work;
     EnemyData* data;
 
@@ -5354,11 +5354,11 @@ extern "C" void* ana_em_ck__FUcPQ34nw4r4math4VEC3fUc(
 {
     _ENEMY_WORK* work;
     s16 i;
-    u16 max;
+    u32 max;
 
     work = (_ENEMY_WORK*)get_move_work_adrs(3);
     max = get_move_work_max(3);
-    for (i = 0; i < max; i++, work++) {
+    for (i = 0; i < (u16)max; i++, work++) {
         if (ana_em_ck_sub__FP11_ENEMY_WORKUcPQ34nw4r4math4VEC3fUc(work, area, pos, radius,
                                                                 flag) == 1) {
             return work;
@@ -5398,11 +5398,11 @@ extern "C" void* shibire_em_ck__FUcPQ34nw4r4math4VEC3fUc(
 {
     _ENEMY_WORK* work;
     s16 i;
-    u16 max;
+    u32 max;
 
     work = (_ENEMY_WORK*)get_move_work_adrs(3);
     max = get_move_work_max(3);
-    for (i = 0; i < max; i++, work++) {
+    for (i = 0; i < (u16)max; i++, work++) {
         if (shibire_em_ck_sub__FP11_ENEMY_WORKUcPQ34nw4r4math4VEC3fUc(work, area, pos,
                                                                     radius, flag) == 1) {
             return work;
@@ -5899,14 +5899,14 @@ extern "C" f32 em_mot_window_base_get(_ENEMY_WORK* self)
 extern "C" u32 em_team_damage_under_ck(u8 team, u8 kind)
 {
     _ENEMY_WORK* work;
-    u16 max;
+    u32 max;
     u16 i;
     f32 want;
 
     want = (f32)(100 - kind) / lbl_80796C5C;
     work = (_ENEMY_WORK*)get_move_work_adrs(3);
     max = get_move_work_max(3);
-    for (i = 0; i < max; i++, work++) {
+    for (i = 0; i < (u16)max; i++, work++) {
         if (work->active != 0 && work->team == team) {
             if ((f32)(s32)work->field_0x7A0 / (f32)(s32)work->field_0x7A4 <= want) {
                 return 1;
@@ -5921,14 +5921,14 @@ extern "C" u32 em_team_damage_under_ck(u8 team, u8 kind)
 extern "C" u32 em_team_damage_over_ck(u8 team, u8 kind)
 {
     _ENEMY_WORK* work;
-    u16 max;
+    u32 max;
     u16 i;
     f32 want;
 
     want = (f32)kind / lbl_80796C5C;
     work = (_ENEMY_WORK*)get_move_work_adrs(3);
     max = get_move_work_max(3);
-    for (i = 0; i < max; i++, work++) {
+    for (i = 0; i < (u16)max; i++, work++) {
         if (work->active != 0 && work->team == team) {
             if ((f32)(s32)(work->field_0x7AC - work->field_0x7A0) / (f32)(s32)work->field_0x7A4 >= want) {
                 return 1;
@@ -7075,7 +7075,7 @@ extern "C" void em_bait_react(_ENEMY_WORK* self)
 extern "C" _ENEMY_WORK* em_ally_find(_ENEMY_WORK* self, u32 team, u32 near)
 {
     _ENEMY_WORK* work;
-    s32 max;
+    u16 max;
     s32 i;
 
     max = get_move_work_max(3);
@@ -7109,7 +7109,7 @@ extern "C" void em_level_raise(_ENEMY_WORK* self, u8 kind);
 extern "C" void em_sight_update(_ENEMY_WORK* self)
 {
     nw4r::math::MTX34 mtx;
-    u16 max;
+    u32 max;
     _PLW* work;
     EmSight* sight;
     u32 angle;
@@ -7148,7 +7148,7 @@ extern "C" void em_sight_update(_ENEMY_WORK* self)
         return;
     }
     if ((self->field_0x38C & 1) && (system_w.field_0x0c & 1) == (self->group & 1)) {
-        for (i = 0; i < max; i++, work++) {
+        for (i = 0; i < (u16)max; i++, work++) {
             if (work->slot_active != 0 && em_pl_slot_leaving_ck(work->chunk_ofs) == 0 && em_pl_target_ck(self, work) != 0 &&
                 self->frames_0x454[i] >= 0.0f) {
                 target = work->vec_0x03C;
@@ -7319,7 +7319,7 @@ extern "C" u32 em_player_spotted_set(u8 player)
 {
     _ENEMY_WORK* work;
     _PLW* plws;
-    u16 max;
+    u32 max;
     _PLW* plw;
     u16 i;
     u8 bit;
@@ -7337,7 +7337,7 @@ extern "C" u32 em_player_spotted_set(u8 player)
     if (Pl_cat_skill_ck(plw, 22) != 0) {
         return 0;
     }
-    for (i = 0; i < max; i++, work++) {
+    for (i = 0; i < (u16)max; i++, work++) {
         if (work->active != 0 && (work->field_0x1C8 & 1) && (u32)em_pl_target_ck(work, plw) == 1 &&
             em_sight_player_ck2(work, player) == 1 && (work->spotted_0x438 & bit) == 0) {
             work->spotted_0x438 |= bit;
@@ -7353,7 +7353,7 @@ extern "C" u32 em_player_spotted_set(u8 player)
 extern "C" u32 em_player_watched_ck(u8 player)
 {
     _PLW* plws;
-    u16 max;
+    u32 max;
     _ENEMY_WORK* work;
     _PLW* plw;
     u16 i;
@@ -7365,7 +7365,7 @@ extern "C" u32 em_player_watched_ck(u8 player)
         return 0;
     }
     work = (_ENEMY_WORK*)get_move_work_adrs(3);
-    for (i = 0; i < max; i++, work++) {
+    for (i = 0; i < (u16)max; i++, work++) {
         if (work->active != 0 && (work->team != 0x19 || work->area_no != 1) && (work->field_0x1C8 & 1) &&
             work->field_0x43D == 1 && em_sight_player_ck2(work, player) == 1 && (u32)em_pl_target_ck(work, plw) == 1 &&
             (u32)((u16)(calcVecAng2(&plw->vec_0x03C, &work->pos) - plw->field_0x058) - 0x2000) <= 0xC000) {
@@ -7380,9 +7380,9 @@ extern "C" u32 em_any_player_seen_ck(_ENEMY_WORK* self)
 {
     _PLW* plw = (_PLW*)get_move_work_adrs(2);
     u8 i;
-    u16 max = get_move_work_max(2);
+    u32 max = get_move_work_max(2);
 
-    for (i = 0; i < max; i++, plw++) {
+    for (i = 0; i < (u16)max; i++, plw++) {
         if (plw->slot_active != 0 && em_pl_slot_leaving_ck(plw->chunk_ofs) == 0 && em_sight_player_ck2(self, i) == 1 &&
             (u32)em_pl_target_ck(self, plw) == 1) {
             return 1;
@@ -10271,14 +10271,14 @@ extern "C" u8* em_move_work_pick(u8 mode, u8 mask)
     u8* work = (u8*)get_move_work_adrs(2);
 
     if (mask != 0xFF) {
-        u16 max = get_move_work_max(2);
+        u32 max = get_move_work_max(2);
         u8 slot;
 
         if (mode == 10) {
             u8 i;
 
             slot = 0xFF;
-            for (i = 0; i < max; i++) {
+            for (i = 0; i < (u16)max; i++) {
                 if (mask & (1 << i)) {
                     slot = i;
                     break;
@@ -10287,7 +10287,7 @@ extern "C" u8* em_move_work_pick(u8 mode, u8 mask)
         } else {
             slot = mask;
         }
-        if (slot < max) {
+        if (slot < (u16)max) {
             work += slot * 2848;
         }
     }

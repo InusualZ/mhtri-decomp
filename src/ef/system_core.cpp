@@ -56,6 +56,9 @@
  * SHAPES. `memory_layout_init` fills its size table through a walking pointer (`*size++ = ...`): retail stores every
  *   size to the stack and never reads it back; constant indices (`sizes[n]`, an array, a struct, an unused alias or
  *   `#pragma opt_dead_assignments off`) let MWCC drop the dead stores (568 -> 480-496 B), the walked pointer keeps them.
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. Every row is written; rows below 100 (`unitscore.py ef/system_core --threshold 100`):
  *  - `memory_layout_init`: retail keeps the zero in r31 and `system_w` in r30, ours the other way round (declaration
  *    orders, the zero stored first and a named zero do not move it);
@@ -155,6 +158,7 @@
 #include "sound/snd_master_volume_set.h" /* snd_master_volume_set, snd_stream_reloc_pause/resume */
 #include "sound/snd_track_pause.h" /* snd_track_pause, snd_track_resume */
 #include "sound/snd_stream_reloc.h" /* snd_se_level_set, snd_fade_level_set, snd_reverb_advance, snd_reverb_apply */
+#include "ef/get_move_work_max.h" /* get_move_work_max (this unit's own leaf header) */
 #include "ef/monster_size_value_get.h" /* this unit's own leaf header */
 #include "ef/monster_size_table_get.h" /* this unit's own leaf header */
 #include "enemy/enemy_work_release.h" /* enemy_work_release (enemy/enemy_control.cpp) */
@@ -437,7 +441,6 @@ extern "C" void tex_slot_free(s32 index, s32 count);
 extern "C" s32 tex_palette_bind(TPLPalette* pal, s32 index);
 long load_file(char* path, unsigned long buffer, long size);
 s32 TPLtexLoad(void* data, _tex_info* info);
-u16 get_move_work_max(u8 index);
 void* work_mem_alloc(u32 size);
 void* get_move_work_adrs(u8 index);
 extern "C" void fn_800CE610(void);
@@ -1150,11 +1153,11 @@ extern "C" void enemy_work_release_all(void) {
     SystemWork* sys;
     s32 i;
     _ENEMY_WORK* work;
-    s32 max;
+    u16 max;
 
     sys = &system_w;
     work = (_ENEMY_WORK*)get_move_work_adrs(3);
-    max = (u16)get_move_work_max(3);
+    max = get_move_work_max(3);
 
     for (i = 0; i < max; i++, work++) {
         if (work != NULL) {
@@ -1239,7 +1242,7 @@ void* get_move_work_adrs(u8 index) {
 }
 
 /* 0x800CFAD0 - the move-work maximum for one slot. */
-u16 get_move_work_max(u8 index) {
+u32 get_move_work_max(u8 index) {
     if (system_w.field_0xa4 == 0) {
         return 0;
     }

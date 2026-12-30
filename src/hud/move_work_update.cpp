@@ -49,6 +49,9 @@
  *     emit them the other way round.
  * The residual that remains is only the compiler's own local name: the target's extabindex reloc names
  * `@etb_80016224`, ours emits the auto-generated `@937` for the same section-relative address.
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  */
 
 #include "types.h"
@@ -102,7 +105,7 @@ typedef struct HudLobbyWork {
 
 extern HudKeyTableEntry lobby_hunter_cards[]; /* .bss 0x806BE340, 0xBE0 B = 10 entries */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-extern u16 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 extern HudLobbyWork lobby_w;            /* .bss 0x806AAB44 */
 extern _LB_NPC lb_npc[0x12];            /* .bss 0x806A7BA0, 0x2B50 B = 0x12 x 0x268 */
 extern u8 get_option_cfg(u8 index);     /* 0x803BEC70 -> get_option_cfg__FUc */
@@ -136,7 +139,7 @@ extern "C" void move_work_update(void)
 {
     HudMoveWork* base;
     HudMoveWork* work;
-    u16 max;
+    u32 max;
     u32 state;
     u16 j;
     HudMoveWork* p;
@@ -159,7 +162,7 @@ extern "C" void move_work_update(void)
     set_blendmode(4, 5, 1);
 
     p = (HudMoveWork*)get_move_work_adrs(2);
-    for (i = 0; i < max; i++, p++) {
+    for (i = 0; i < (u16)max; i++, p++) {
         u8 found;
 
         pos.x = pos.y = 0;

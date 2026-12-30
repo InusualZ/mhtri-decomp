@@ -32,6 +32,9 @@
  *   and their em007_se_rec/pos records; the types Em007ProgTbl, Em007UserData, Em007EftWork, Em007ModelCopy,
  *   EmUserDataItemView.
  * FLAGS. em007_act7_8 takes a scoped `#pragma opt_common_subs off`.
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. `em007_model_eft_create` matches once `em007_model_res_ids` is declared non-const (it lives in .data;
  *   the const view narrowed the res id with an extra `clrlwi`). Partial rows (register colouring, scheduling or
  *   stack slots only): `em007_act7_8` (the angle's
@@ -275,7 +278,7 @@ void get_joint_wmat_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::MTX34* o
 #include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
 #include "ef/fn_80105314.h" /* eft_spawn_type10, eft013_spawn_id, eft_spawn_type11 (rule 2) */
 #include "ef/eft018.h" /* eft_spawn_pos_in_area (rule 2) */
-u16 get_move_work_max(u8 index);                /* get_move_work_max__FUc */
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -351,7 +354,6 @@ u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);             /* get_em_chg_scale__FP11_ENEMY_WORK */
 void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* out);
                                                             /* get_joint_wpos_em__FP11_ENEMY_WORKUlPQ34nw4r4math4VEC3 */
-u16 get_move_work_max(u8 index);                            /* get_move_work_max__FUc */
 
 /* The runtime's allocator pair (`__nw__FUl`/`__dl__FPv`), declared as the C++ functions (rule 9). */
 void* operator new(unsigned long size);
@@ -560,7 +562,7 @@ void em007_event_notify(struct _ENEMY_WORK* self, u8 arg1, u8 arg2) {
 }
 
 void em007_frame_update(struct _ENEMY_WORK* self) {
-    u16 max;
+    u32 max;
     s32 found;
     u16 i;
     struct _ENEMY_WORK* other;
@@ -569,7 +571,7 @@ void em007_frame_update(struct _ENEMY_WORK* self) {
     max = get_move_work_max(3);
     other = (struct _ENEMY_WORK*)get_move_work_adrs(3);
     if (em_die_ck(self) == 0) {
-        for (i = 0; i < max; i++, other++) {
+        for (i = 0; i < (u16)max; i++, other++) {
             if (other->active != 0 && (other->field_0x1C8 & 1) != 0 && self != other &&
                 self->area_no == other->area_no &&
                 em_phase_get(self) == em_phase_get(other) && other->action == 0xB) {
@@ -1815,7 +1817,7 @@ extern "C" u32 em007_partner_front_ck(struct _ENEMY_WORK* self, u8 arg1) {
     u8* temp_r31_2;
 
     temp_r31 = (s32)get_move_work_adrs(2);
-    if ((s32)arg1 < (s32)get_move_work_max(2)) {
+    if (arg1 < (u16)get_move_work_max(2)) {
         temp_r31_2 = (u8*)(temp_r31 + (arg1 * 0xB20));
         if (*temp_r31_2 != 0) {
             setVector3(&sp2C, 0.0f, 0.0f, 1.0f);
