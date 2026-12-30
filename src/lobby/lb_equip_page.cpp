@@ -40,11 +40,10 @@
  *   registers differently).
  * RESIDUALS.
  *  - `pl_rig_kind2/4_pose` reach their shared pose blocks goto-free (idea 183's `do { switch } while (0)`, kind4's
- *    keyed-pose exit as an inline helper's `return`, idea 219). `pl_rig_kind8_pose` keeps the retail case order and
- *    the 0x462 lean-first branch (94.33 %, 1640 B against 1584 B). Its leaning path reaches the lowered grip by
- *    falling through tests for 0x464 and 0x465. Retail branches directly there and 0x464 branches across 0x465
- *    into the shared turned-back head pose, which stays duplicated here. The lowered pose reuses the zero load
- *    in a register, and the default tests the stage before the resting pose, where retail tests it after.
+ *    keyed-pose exit as an inline helper's `return`, idea 219). `pl_rig_kind8_pose` uses one pose state to share
+ *    the lowered grip and turned-back head blocks, and to check the default's stage after the resting pose
+ *    (97.42 %, 1620 B against 1584 B). Retail jumps directly to each block, while the state tests and assignments
+ *    add nine words and change the branch destinations.
  *  - `pl_rig_kind0_pose`: three frame-check exits (0x468, 0x46F, 0x48E) branch on success to the charge scale
  *    and unconditionally on failure to the final update. Retail branches on failure and uses the unconditional
  *    branch for success. The six words differ at +0x480/+0x484, +0x4A4/+0x4A8 and +0x4C8/+0x4CC.
@@ -4801,14 +4800,21 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
     if (system_lobby_flag_get() != 2) {
         PlSeJointAdj* grip = &attach->adj_0x014[3];
         PlSeJointAdj* head = &attach->adj_0x014[4];
-        u8 leaning = ((PlSeRig*)plw->physics_0x13C)->models_0x004[0].model.field_0x44 > 0.0f;
+        enum PoseState {
+            UPRIGHT = 0,
+            LEANING = 1,
+            LOWERED = 2,
+            HEAD_ONLY = 3,
+            CHECK_STAGE = 4
+        };
+        u8 poseState = ((PlSeRig*)plw->physics_0x13C)->models_0x004[0].model.field_0x44 > 0.0f;
 
         /* `break` runs the resting pose, `continue` the held-up pose and `return` neither. */
         do {
             switch (motion) {
             case 0x164:
             case 0x139:
-                if (leaning != 0) {
+                if (poseState != UPRIGHT) {
                     break;
                 }
                 pl_rig_key_scale_lerp(plw, pl_rig_k8_139_grip, grip);
@@ -4818,7 +4824,7 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
                 return;
             case 0x41B:
             case 0x3EA:
-                if (leaning != 0) {
+                if (poseState != UPRIGHT) {
                     break;
                 }
                 pl_rig_key_scale_lerp(plw, pl_rig_k8_3ea_grip, grip);
@@ -4830,7 +4836,7 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
             case 0x3F1:
             case 0x3EB:
                 if (plw->field_0x5C6 == 0) {
-                    if (leaning == 0) {
+                    if (poseState == UPRIGHT) {
                         pl_rig_key_scale_lerp(plw, pl_rig_k8_3eb_grip, grip);
                         pl_rig_key_tilt_lerp(plw, pl_rig_k8_3eb_head, head);
                         attach->adj_0x014[5].scale_0x00.z = pl_rig_key_get(plw, pl_rig_k8_3eb_depth);
@@ -4838,7 +4844,7 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
                     }
                     return;
                 }
-                if (leaning != 0) {
+                if (poseState != UPRIGHT) {
                     continue;
                 }
                 pl_rig_key_scale_lerp(plw, pl_rig_k8_3eb_grip_pair, grip);
@@ -4848,7 +4854,7 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
                 return;
             case 0x48A:
             case 0x458:
-                if (leaning != 0) {
+                if (poseState != UPRIGHT) {
                     break;
                 }
                 pl_rig_key_scale_lerp(plw, pl_rig_k8_458_grip, grip);
@@ -4857,7 +4863,7 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
                 return;
             case 0x494:
             case 0x462:
-                if (leaning != 0) {
+                if (poseState != UPRIGHT) {
                     if (Pl_act_ck(plw, 4, 25) != 1 && Pl_act_ck(plw, 4, 75) != 1) {
                         continue;
                     }
@@ -4866,29 +4872,32 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
                     pl_rig_head_back_set(attach, head);
                     return;
                 }
+                poseState = LOWERED;
                 /* Fall through to the lowered grip when leaning and grip-checked. */
             case 0x496:
             case 0x464:
-                if (motion == 0x464 || motion == 0x496) {
+                if (poseState != LOWERED) {
                     pl_rig_key_scale_lerp(plw, pl_rig_k8_464_grip, grip);
-                    pl_rig_head_back_set(attach, head);
-                    return;
+                    poseState = HEAD_ONLY;
                 }
+                /* Fall through to the shared head pose. */
             case 0x497:
             case 0x465:
-                if (leaning == 0) {
+                if (poseState == UPRIGHT) {
                     pl_rig_key_scale_lerp(plw, pl_rig_k8_465_grip, grip);
                     pl_rig_key_tilt_lerp(plw, pl_rig_k8_465_head, head);
                     return;
                 }
             case 0x495:
             case 0x463:
-                pl_rig_grip_lowered_set(grip);
+                if (poseState != HEAD_ONLY) {
+                    pl_rig_grip_lowered_set(grip);
+                }
                 pl_rig_head_back_set(attach, head);
                 return;
             case 0x4A6:
             case 0x474:
-                if (leaning == 0) {
+                if (poseState == UPRIGHT) {
                     pl_rig_key_scale_lerp(plw, pl_rig_k8_474_grip, grip);
                     pl_rig_key_tilt_lerp(plw, pl_rig_k8_474_head, head);
                 }
@@ -4896,7 +4905,7 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
             case 0x4A7:
             case 0x475:
                 if (Pl_act_ck(plw, 4, 70) == 0 && Pl_act_ck(plw, 4, 71) == 0) {
-                    if (leaning != 0) {
+                    if (poseState != UPRIGHT) {
                         continue;
                     }
                     pl_rig_key_scale_lerp(plw, pl_rig_k8_475_grip, grip);
@@ -4905,14 +4914,14 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
                 return;
             case 0x4A8:
             case 0x476:
-                if (leaning == 0) {
+                if (poseState == UPRIGHT) {
                     pl_rig_key_scale_lerp(plw, pl_rig_k8_476_grip, grip);
                     pl_rig_key_tilt_lerp(plw, pl_rig_k8_476_head, head);
                 }
                 return;
             case 0x4A9:
             case 0x477:
-                if (leaning != 0) {
+                if (poseState != UPRIGHT) {
                     continue;
                 }
                 pl_rig_key_scale_lerp(plw, pl_rig_k8_477_grip, grip);
@@ -4922,9 +4931,7 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
                 if (fn_8026A3A0(plw) == 0 || attach->allow_0x11 == 2) {
                     break;
                 }
-                if (plw->field_0x5C6 != 1) {
-                    return;
-                }
+                poseState = CHECK_STAGE;
                 continue;
             }
             attach->adj_0x014[2].trans_0x0C.z = 100.0f;
@@ -4940,6 +4947,9 @@ extern "C" void pl_rig_kind8_pose(PlSeRig* rig, _PLW* plw, PlSeAttach* attach, u
             grip->trans_0x0C.z = -133.0f;
             return;
         } while (0);
+        if (poseState == CHECK_STAGE && plw->field_0x5C6 != 1) {
+            return;
+        }
         head->rot_0x18.y = -180.0f;
         head->trans_0x0C.x = 0.0f;
         head->trans_0x0C.y = 0.0f;
