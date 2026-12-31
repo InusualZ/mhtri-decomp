@@ -41,9 +41,6 @@
  *    around inline helpers does not override `dont_inline` (the helpers stay calls).  Also measured, all lower: inline peak/scale
  *    helpers under `dont_inline off`, `auto_inline off` or `inline_depth(1)`, clamp macros, unblocked statements and
  *    scoped optimizer pragmas;
- *  - `em_roster_spare_draw` (99.50%): the kind scan's volatile registers: retail keeps the array's base in r3, the
- *    walked pointer in r6 and the index in r5; ours uses r6, r5 and r3 (an indexed `kinds[i]` scan, in the helper or
- *    written in the caller, measures lower).
  *  - `em_pop_work_alloc`: the 0x11200 and 0x80 constants and the table walk take swapped saved registers;
  *  - `em_pop_rec_step`: keeping step 2's spring exit at its retail position raises the match.
  *    The spring exit stores through r3 (retail r31), and three later branches share a second copy of the exit
@@ -54,7 +51,9 @@
  *    ICalcWorldCallback's dtor) are weak definitions in this object that the target's object does not carry.
  * SHAPES. `em_roster_spare_draw` takes the placement, the weight total and the kind scan from three inline helpers:
  *   the placement helper's `place = ...; place += index;` gives retail's saved registers, the total's loop (unrolled)
- *   retail's `mr` after the first weight, and the scan's walked `kind` pointer its induction copy.
+ *   retail's `mr` after the first weight, and the scan's walked pointer its induction copy.
+ *   Returning the kind array base through an output parameter with split initialization gives the target
+ *   base r3, cursor r6 and index r5. The complete 0x3EC-byte function and its relocations match.
  *   It keeps a local spare record pointer for the placement count (retail's initial load order; no reload of the first point).
  *   It hands `VEC3::operator=` the spare placement's `_VEC3` as a `static_cast<const VEC3&>`
  *   (a record that adds no data to its base): the other spellings measure worse - `VEC3(place->pos_0x04)` builds a
@@ -737,14 +736,18 @@ static inline EmPopSparePlace* em_spare_place_get(EmPopSpare* spare, s32 index) 
     return place;
 }
 
-/* The index of the kind that holds the weighted draw `roll`; 8 when none does. */
-static inline s32 em_spare_kind_index(const EmPopSpareKind* kinds, s32 roll) {
-    const EmPopSpareKind* kind = kinds;
-    s32 acc = 0;
+/* Stores the kind array base and returns the weighted draw index, or 8 when none holds the roll. */
+static inline s32 em_spare_kind_index(EmPopSpareKind* kinds, s32 roll, EmPopSpareKind** base) {
+    const EmPopSpareKind* scan;
     s32 i;
-    for (i = 0; i < 8; i++, kind++) {
-        if (kind->valid_0x07 != 0) {
-            acc += kind->weight_0x00;
+    s32 acc;
+
+    *base = kinds;
+    scan = *base;
+    acc = 0;
+    for (i = 0; i < 8; i++, scan++) {
+        if (scan->valid_0x07 != 0) {
+            acc += scan->weight_0x00;
             if (roll <= acc) {
                 break;
             }
@@ -813,8 +816,7 @@ u32 em_roster_spare_draw(EmPopRec* rec) {
             total = em_spare_weight_total(rec->spare_0x1E8->kinds_0x124);
             if (total != 0) {
                 roll = ran_suu(0) % total;
-                kind = rec->spare_0x1E8->kinds_0x124;
-                i = em_spare_kind_index(kind, roll);
+                i = em_spare_kind_index(rec->spare_0x1E8->kinds_0x124, roll, &kind);
                 if (i < 8) {
                     kind = &kind[i];
                     rec->aim_0x1D0 = static_cast<const nw4r::math::VEC3&>(place->pos_0x04);
