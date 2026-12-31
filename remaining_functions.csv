@@ -36,7 +36,6 @@ size_bytes,unit,function,match_percent,address
 212,Network/PatInterface,sendNtcLayerUserTransfer,96.2264,0x80403230
 212,lobby/lb_equip_page,pl_rig_sub_color_apply,99.8113,0x8022375C
 216,Network/PatInterface,sendNtcCircleUserValue,96.1111,0x80402FD0
-216,lobby/lb_pane_ui,fn_801ED464,99.4444,0x801ED464
 216,menu/menu_row,place_list_overlap_find,98.0556,0x8034CA7C
 224,ef/eft023_fx,fn_80116EEC,99.6071,0x80116EEC
 224,hud/pl_frame_sync,pl_act_attr_stage_set,96.0714,0x803313D0
@@ -59,7 +58,6 @@ size_bytes,unit,function,match_percent,address
 272,WPAD/wpad,wpadUpdateRadioSensitivity,99.7794,0x804EB9E0
 272,homebutton/hbm_text_panel,hbmPanelSetItemCaret,99.3382,0x80542C7C
 280,Network/net_session_close,startRosterFetch,95.5429,0x80435D1C
-280,lobby/lb_pane_ui,fn_801EDB34,99.5714,0x801EDB34
 284,userdata_util,exportEquipRecord,98.0282,0x8004FD6C
 284,screen_filter,fade_update,96.4789,0x80058140
 288,lobby/lb_quest_ui,lb_kitchen_courses_roll,99.8611,0x8038F9A4
@@ -290,7 +288,7 @@ size_bytes,unit,function,match_percent,address
 2156,quest/quest_entry,quest_part_reward_roll,99.0742,0x803ABE44
 2296,WPAD/wpad,wpadSampleChanged,97.9704,0x804EBAF0
 2312,Pl/pl_act_step,pl_act_fishing,99.4723,0x8024AA54
-2356,lobby/lb_pane_ui,lb_box_grid_draw,99.9202,0x801F6168
+2356,lobby/lb_pane_ui,lb_box_grid_draw,99.9236,0x801F6168
 2408,ef/ef_animcurve,ef_anim_curve_f32,99.9834,0x8009F85C
 2452,ef/ef_drawstrategyimpl,SetupGPTexture__Q34nw4r2ef16DrawStrategyImplFP14EfDrawParticleRC20EfEmitterDrawSettingRCQ34nw4r2ef8DrawInfob,99.7961,0x800C7CE0
 2468,ef/ef_animcurve,ef_anim_curve_u8,99.7245,0x8009DEB0

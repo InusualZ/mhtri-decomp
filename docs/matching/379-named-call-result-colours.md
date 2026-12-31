@@ -18,7 +18,9 @@ written as the last argument also runs first, but its result is a temporary with
 
 **How to work it.** Check that retail makes the call first. Then remove the local and write the call as the argument.
 
-**Result.** lobby/fn_801E7530 `lb_farm_seed_info_draw`: 99.51 -> 100 %; all 120 declaration orders had failed.
+**Result.** lobby/fn_801E7530 `lb_farm_seed_info_draw`: 99.51 -> 100 %; all 120 declaration orders had failed. lobby/lb_pane_ui `fn_801ED464` 99.44 -> 100 % and `fn_801EDB34`
+99.57 -> 100 % (a `limit = userdata_pouch_size(side)` local before `item_pair_index_find`; the `id`/`limit` pair had swapped
+r30/r31, and the declaration permutations had failed).
 
 **Example.**
 
