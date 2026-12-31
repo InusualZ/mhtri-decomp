@@ -19,7 +19,10 @@
  *   snd_stream_bgm_flag_get, snd_bgm_loading_get, snd_bgm_fade_level_get, stream_cmd_play_locked, lb_special_bgm_ck,
  *   lb_item_list_done_ck, lb_item_list_done_clear, se_volume_curve_tbl.
  * RESIDUALS. snd_quest_frame_end: case 1's `req == 0` compare
- *   in cr1 (retail computes it once, ours twice) and one extra saved GPR. demo_stream_stop_ck,
+ *   in cr1 (retail computes it once, ours twice) and one extra saved GPR.  Retail's first test sends `req == 0`
+ *   straight to the `yield == 1` body (`beq cr1` to 0x1748, past the yield load), so the `state 3` arm is unreachable
+ *   there; `else if (req == 0 || yield == 1)` gives the cr1 compare at that arm instead (98.82 -> 98.66, +4 B), and
+ *   the negated, inverted and `BOOL`-local spellings do not move the compare into the first test. demo_stream_stop_ck,
  *   bgm_quest_clear_frame: register colouring and one `clrlwi` before a store.
  *   .bss/.sdata end 4 bytes short of the claims (0x244/0x44 emitted,
  *   0x248/0x48 claimed: the alignment pad before the next unit). Not flippable yet: the registry names above

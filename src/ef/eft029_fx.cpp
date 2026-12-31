@@ -12,10 +12,9 @@
  *   the static `eft029_start`, `eft029_start_effects|model`, `eft029_move[_charge|_model_keys|_model_swing|_effects|
  *   _charge2|_hold]`, `eft029_state_next`, `eft029_free`, `eft029_spawn_ck`, `eft030_set|release|dispatch|start|move|
  *   state_next|free`) and every data name.  The map renames and the split of `eft029_dispatch` at +0x3C are requests.
- * RESIDUALS. `eft029_move_charge2` (97.65 %, size and instruction count equal): retail's act-number decision tree compares
- *   with `cmplwi`; every `switch` spelling MWCC 1.3 lowers to `cmpwi` (probed: u16/u32/unsigned long/enum operands, a
- *   `(u32)` or mask cast, `optimization_level 3`).  `.data` (jump tables after both families' tables) and `.sdata2` (one
- *   merged pool) differ until the seam is cut.
+ * RESIDUALS. `.data` (jump tables after both families' tables) and `.sdata2` (one merged pool) differ until the seam is cut.
+ * SHAPES. `eft029_move_charge2` tests the charge acts with one `||` chain of equalities on `act_no`: retail's compare
+ *   tree is `cmplwi` throughout, which a `switch` of 15 labels never gives (playbook 476; 97.65 -> 100 %).
  * SHAPES. The out-pointer vector helpers are called through by-value spellings (`VEC3_SUB`, `VEC3_ADD`, `VEC3_SCALE`):
  *   retail builds each result in a compiler temporary.  `change_color_scale_eff` is called with its scale fifth
  *   (`change_color_scale_eff`; the owner's prologue saves f1 between r6 and r7).  The empty-result setters test the builder's
@@ -967,22 +966,10 @@ extern "C" void eft029_move_charge2(_EFT* self)
     work->color.b = 150;
     do {
         if (plw->field_0x00A == 4) {
-            switch (plw->act_no) {
-            case 7:
-            case 8:
-            case 9:
-            case 10:
-            case 17:
-            case 29:
-            case 30:
-            case 38:
-            case 39:
-            case 40:
-            case 41:
-            case 42:
-            case 43:
-            case 55:
-            case 56:
+            if (plw->act_no == 7 || plw->act_no == 8 || plw->act_no == 9 || plw->act_no == 10 ||
+                plw->act_no == 17 || plw->act_no == 29 || plw->act_no == 30 || plw->act_no == 38 ||
+                plw->act_no == 39 || plw->act_no == 40 || plw->act_no == 41 || plw->act_no == 42 ||
+                plw->act_no == 43 || plw->act_no == 55 || plw->act_no == 56) {
                 switch (self->field_0x06) {
                 case 0:
                     joint = 2;

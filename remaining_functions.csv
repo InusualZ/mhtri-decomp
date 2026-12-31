@@ -268,7 +268,6 @@ size_bytes,unit,function,match_percent,address
 916,lobby/lb_equip_page,lb_ship_holds_fill,98.4498,0x8022015C
 920,Network/network_pat_control,updatePeerCardBlock,97.9087,0x80427868
 920,Pl/pl_coll,GetGroundHit2__FPQ34nw4r4math4VEC3UlUcPUc,98.6739,0x80291664
-920,ef/eft029_fx,eft029_move_charge2,97.6522,0x8011C5F4
 924,menu/menu_placeinfo,lb_city_member_list_draw,99.1775,0x80438DBC
 924,mh3_pad,pad_wpad_init,99.2641,0x80041AA4
 932,Network/network_pat_control,layoutTextRuns,96.0944,0x804309E8
@@ -282,7 +281,7 @@ size_bytes,unit,function,match_percent,address
 972,enemy/em007_act,em007_act7_8,99.855965,0x801D9918
 972,menu/menu_friendlist,movie_page04_draw,99.0947,0x80441D80
 988,Pl/pl_coll,coll_wall_slide,99.7571,0x8029208C
-992,Network/PatInterface,handleNetworkState2Binary,88.4718,0x803FF994
+992,Network/PatInterface,handleNetworkState2Binary,89.5766,0x803FF994
 996,enemy/em_kind,fn_8013BE60,98.7349,0x8013BE60
 1004,enemy/em_model,em_roster_spare_draw,99.502,0x803BA1B4
 1020,DWCi/gt2Message,gti2ReceiveMessages,98.451,0x805104B0

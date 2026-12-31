@@ -31,6 +31,10 @@ groups first or last, equality list for the bad leads) score 2-6 points below it
 0xDF` range is folded into `(u8)(lead + 0x5F) <= 0x3E` instead of joining the tree, and the chain does not share the
 bad-lead block with the double-byte test.
 
+A shared body takes one `||` chain of equalities: `ef/eft029_fx` `eft029_move_charge2` (920 B) tests 15 act numbers
+(`act == 7 || act == 8 || ... || act == 56` on the `u16` field) where a 15-label `switch` gave `cmpwi`; the chain gives
+retail's `cmplwi` tree with the same branches, 97.65 -> 100 %.
+
 **Example.**
 
 ```c
