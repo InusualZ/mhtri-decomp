@@ -21,11 +21,11 @@
  *   return, and the delivery helper returns early for inactive connections.
  * RESIDUALS. `gti2ReceiveMessages` is 8 bytes short (0x3F4 of 0x3FC).
  *   gti2HandleReliablePacket is 4 bytes short. After delivery the shift loop leaves i at the new count,
- *   so i-- starts the next scan. Retail branches back to ArrayLength. The VDP header store also adds
- *   the protocol offset and message pointer in the opposite register order.  Measured 2026-12-31: a label before
- *   the delivery scan and a `goto` back to it after `gti2BufferShorten` give retail's size and branch (99.96 %, only
- *   the `add` order left; not landed, short of 100 %); index-first, pointer-first and `s32 protocolOffset` forms of
- *   the store keep the order.
+ *   so i-- starts the next scan. Retail branches back to ArrayLength. An outer loop with an explicit restart
+ *   flag adds a test, as does an inline scanner returning a separate restart result.
+ * SHAPES. Adding the byte offset to the 32-bit message address first gives the VDP header store
+ *   retail's add r4,r0,r5 at +0x10C. Pointer addition alone reverses the operands.
+ * RESIDUALS.
  *   In `gti2ReceiveMessages`, the inlined retry tail uses neg/or/srwi where retail branches on the inner
  *   connection-error result before testing retry success. Nesting this tail under a non-null peer guard
  *   restores the retest and size, but moves the null-peer return and changes the saved registers; `if (!..) return 0;
@@ -538,7 +538,7 @@ s32 gti2HandleReliablePacket(DWCiReq* connection, s32 type, u8* message, s32 len
     ackSerialNumber = (header[5] << 8) | header[6];
     if (socket->protocolType == GTI2_VDP_PROTOCOL && type == GTI2_MSG_APP_RELIABLE) {
         header[5] = message[0];
-        message[connection->conn->protocolOffset + 6] = message[1];
+        ((u8*)(connection->conn->protocolOffset + (u32)message))[6] = message[1];
         data = message + (headerLength - connection->conn->protocolOffset);
         dataLength = len - (headerLength - connection->conn->protocolOffset);
     } else {
