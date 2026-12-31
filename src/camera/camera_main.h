@@ -67,7 +67,6 @@ void camera_area_reset(void);
 /* 0x802BC6DC - requests the arena camera mode. */
 void camera_arena_mode_req(void);
 /* writes the demo-camera archive path of stage `mapno` into `buffer`. */
-/* free: retail C linkage evidenced - the map row is the unmangled `stage_dcm_path_get` */
 int stage_dcm_path_get(char* buffer, u8 mapno);
 #ifdef __cplusplus
 }

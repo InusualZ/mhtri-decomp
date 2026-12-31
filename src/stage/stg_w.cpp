@@ -1715,7 +1715,6 @@ extern "C" u32 stage_area_cell_get(u8 i, u8 j, u8 area)
 }
 
 /* Returns a copy of the current area's row [i] vector [k]. */
-/* free: C linkage evidenced - the map row is the unmangled `stage_cell_vec_get` */
 extern "C" VEC3 stage_cell_vec_get(u8 i, u8 k)
 {
     return SW->areas[SW->areano].rows[(u8)i].vecs[(u8)k];
@@ -1777,7 +1776,6 @@ extern "C" f32 stg_area_ceiling_get(u8 id)
 }
 
 /* Returns the current map's joint byte list for area `id`, or 0. */
-/* free: C linkage evidenced - the map row is the unmangled `stage_area_word_get` */
 extern "C" u8* stage_area_word_get(u8 id)
 {
     StageWork* w = SW;
