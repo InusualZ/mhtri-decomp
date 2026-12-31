@@ -130,7 +130,7 @@ void WUDiAddDevice(const u8* bdAddr);
 void WUDiRemoveDevice(const u8* bdAddr);
 /* 0x804FA5E0 - finishes a pairing search and reports it; 0x804FF470 - the stack's device search event callback. */
 s32 WUDiSyncDone(void);
-void WUDiSearchCallback(s32 event, const u8* data);
+void WUDiSearchCallback(s32 event, u8* data);
 /* 0x804F9C60 - stops advertising and picks the next pairing step. */
 s32 WUDiSyncCheckSearch(void);
 /* 0x804F9DC0 - opens the HID link of the device a pairing inquiry found; returns the next sync step. */

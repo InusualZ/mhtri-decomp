@@ -59,3 +59,7 @@ check and hidden flag. Holding the rest of the source fixed, a const row
 produces 8,964 bytes. A mutable row with the same read-only layer view
 restores the three loads, the retail size of 8,976 bytes and all 164
 relocations. The reply data itself is never written by those reads.
+
+Also measured: `WUD/wud` `WUDiSearchCallback` 92.06 -> 100 with `u8* data` in place of `const u8* data`
+(the inquiry print's argument loads wait for the stack stores); it needs the callback typedef in BTE/gki_time.h
+changed with it, so it is pending that header.

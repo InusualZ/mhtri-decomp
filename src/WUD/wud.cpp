@@ -25,6 +25,8 @@
  *   `WUDiLoadWiiFitSaveData`: scoped `opt_generateconditionalassignments off` and `opt_rebuildconditionals off` retain
  *   the NANDInit result's bne/li 1/b/li 0xFF. Scoped `opt_propagation off` preserves the second checksum's separate
  *   addis r3,r3,5 and addi r6,r3,-0x50e8 address formation.
+ * SHAPES. `WUDiSearchCallback` takes a non-const `u8* data` (BTE/gki_time.h's `BtaDmSearchCallback`): the loads wait
+ *   for the stores as retail does (92.06 -> 100, 520 B).
  * SHAPES. `WUDiLoadWiiFitSaveData` initializes the word cursor before the two checksum sums and names the second
  *   range's byte address before casting it to the word cursor. The shared `wudAccumulateCrc` takes the cursor by
  *   reference, keeping the retail r6 cursor and r4/r27 inverse sums. All 1328 bytes match.
@@ -65,8 +67,6 @@
  *   `u8 offset` cursor, static or inline) measures 83.33, and Wii/1.0-1.7 and GC/3.0a5.2 give the same layout.
  *   `__wudClearControlBlock`: the oracle's indexed `smpList[i]`/`stdList[i]` loops give the target's `wudCB`-based cursor
  *   only with strength reduction on, which also reduces the `i - 1`/`i + 1` products retail keeps (81.77; 90.73 off).
- *   `WUDiSearchCallback`: the debug-print argument loads and the inquiry count's load/store are scheduled differently;
- *   the count before `services` measured -0.6 B, a typed record local and `++count` change nothing.
  *   GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches
  *   (`WUDiShutdownFiber`, `WUDiPatchCallback`) are Wii dispatch chains, so the unit stays on Wii/1.3.
  *   `WUDiLoadDeviceInfo`: the inline remote loader returns on exhaustion, removing the second
@@ -77,6 +77,9 @@
  *   `WUDiDeleteAllLinkKeys`, `WUDiVendorEventCallback`,
  *   `WUDiSyncRegisterDevice`: load scheduling and callee-saved register assignment (the
  *   declaration orders of the rows that have a declaration block are measured).
+ *   `WUDiVendorEventCallback` (measured 2026-12-31): retail's case 8 callback takes r31, the string pool's register,
+ *   so it is a web of its own; a block-scope sync callback (any declaration position) takes r28 (99.85) and
+ *   robojumper's `__wudProcSyncEvent` as a static inline 99.74; the eight scoped pragmas give no gain.
  *   `WUDiMove*` (the `device` parameter and the index swap r29/r31), `WUDiSyncCheck*`, `WUDiSyncDone`,
  *   `WUDiInsertDeviceNodeTail`: register numbering only.
  *   .text: the object's linked functions are smaller than the 0x6600 claim by the partial rows' size gaps.
@@ -3061,7 +3064,7 @@ void __wudSecurityEventStackCallback(u8 event, union BtaDmSecEventData* data)
 #pragma pop
 
 /* Handles the stack's device search events: logs an inquiry hit, stores a discovery hit, and ends or cancels the search. */
-void WUDiSearchCallback(s32 event, const u8* data)
+void WUDiSearchCallback(s32 event, u8* data)
 {
     switch (event) {
     case 0: {
@@ -3084,7 +3087,7 @@ void WUDiSearchCallback(s32 event, const u8* data)
     case 2:
         memcpy(wudInquiryResult.bdAddr, data, 6);
         memcpy(wudInquiryResult.name, data + 6, 0x40);
-        wudInquiryResult.services = ((const WUDInquiryResult*)data)->services;
+        wudInquiryResult.services = ((WUDInquiryResult*)data)->services;
         wudInquiryCount++;
         WUDiDebugPrint("DISCOVER RESULT:  %02x:%02x:%02x:%02x:%02x:%02x   %s (%04x)\n", wudInquiryResult.bdAddr[0],
                        wudInquiryResult.bdAddr[1], wudInquiryResult.bdAddr[2], wudInquiryResult.bdAddr[3], wudInquiryResult.bdAddr[4],

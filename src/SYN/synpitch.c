@@ -21,6 +21,8 @@
  *    copy the ADPCM loop context field by field (a struct copy is a word and a halfword).
  * RESIDUALS. `SYNVoiceSetupAdpcm` 0x804E09F0: in the one-shot branch retail keeps `adpcm` in r3 (ours r10) and the
  *    divide temporaries shift with it.
+ *    Measured 2026-12-31 after Whippy's `__HBMSYNSetupAdpcm`: the loop address recomputed in the one-shot branch
+ *    -49 B (as a local -1.4 B), `adpcm` read before `looped` no change; no scoped pragma gains.
  * SHAPES. `SYNVoiceSetupAdpcm` takes the sample base through `SYNSampleBase`, assigns `adpcm` before it and adds
  *    `SYNAdpcmNibble(count)` (the helper's `2 + frames * 16 + rest` form is after
  *    github.com/Etrainquandt17/Whippy @ 2abb43f36085 src/homebuttonLib/sound/synsample.cpp,

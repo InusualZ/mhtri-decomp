@@ -30,10 +30,9 @@
  *   tiManager.h) has the same getter slots.  Our object also emits the copies of the slots
  *   retail's earlier menu/menu_sysmsg.cpp emitted first (getPanel, getModeView, isHalfWidth, close, getSoftKeyboard,
  *   getCanceller); the link drops them.
- * RESIDUALS. 0x8053658C (64 bytes, unwritten): the text panel's inline canConvert (slot 0x140; cf-decomp's
- *   inputform::Base::canConvert, `getCurrentString(false) == mpUnfixString`) emitted after onPaneEvent.  The driver
- *   hands the panel out as menu/menu_sysmsg.h's SysKbdPanelView, a view of homebutton/hbm_kb_text_widget.h's
- *   HbmKbTextPanel (and hbm_text_panel.cpp's HbmTextPanel/HbmPanelView), so the inline needs those views merged first.
+ * SHAPES. SysKbdPanelView::canConvert (0x8053658C, slot 0x140; cf-decomp's inputform::Base::canConvert) is inline in
+ *   menu/menu_sysmsg.h, comparing the panel's input target (hbmPanelGetInputTarget, flag 0) with its mode view, so
+ *   onPaneEvent's call emits its weak copy after onPaneEvent as retail does (all 64 bytes match).
  * SHAPES. The one-byte lamp and enter-key notification arguments are a `HkbFlagEvent` record (a struct local takes a
  *   4-byte stack slot, where a bare `u8` packs after the event record).  updateView's merged lamp call comes from
  *   `do { switch (..) {..default: continue;} sendEvent(); } while (0)`.

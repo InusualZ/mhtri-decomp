@@ -36,6 +36,9 @@
  *   mtx34_calc_billboard_y and mtx34_calc_billboard_y_persp: the parent node index takes r5 where retail keeps it in
  *   r0 (tried: s32, its declaration at every position of the function head, folding it into the call - worse or
  *   equal).  fn_8006F908 declares the second square first (retail's f1/f2 colouring).
+ *   Measured 2026-12-31: the eight scoped pragmas (global_optimizer off -38.7/-43.3 B), the parent id written in the
+ *   call, assigned inside the argument list or bound to a parent-matrix pointer all lower the rows; regsim (EXACT)
+ *   reaches 6/6 callee-saved, the r0/r3 pair is the volatile order of the product and the copied id.
  *   The raw .text is 0x3184 against retail's 0x316C. .rodata and .data agree byte for byte; the .sdata and
  *   .sdata2 payloads agree, with one and four bytes of retail trailing zero padding respectively.
  *   res_mdl_info_data is nw4r's ResMdlInfo::ref: it passes its `__FUNCTION__` as a local "ref" array until the map

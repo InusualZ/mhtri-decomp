@@ -9,6 +9,7 @@
 
 #include "types.h"
 #include "menu/sysmsg_text.h" /* the message tables this header's readers use (`menu/sysmsg_text.cpp` owns them) */
+#include "homebutton/hbm_text_panel.h" /* hbmPanelGetInputTarget, the panel view's inline canConvert */
 
 #ifdef __cplusplus
 
@@ -335,8 +336,10 @@ public:
     /* slot +0x134 */ virtual void v_0x134();
     /* slot +0x138 */ virtual void v_0x138();
     /* slot +0x13C */ virtual void v_0x13C();
-    /* Returns whether the text being entered can be converted (the panel's unfixed string is the current one). */
-    /* slot +0x140 */ virtual s32 canConvert();
+    /* Returns whether the text being entered can be converted (the panel's input target is the mode view). */
+    /* slot +0x140 */ virtual s32 canConvert() {
+        return hbmPanelGetInputTarget((HbmTextPanel*)this, 0) == mModeView;
+    }
 
     /* Hands the panel the modifier bits of the USB keyboard. */
     void setModifiers(u32 modifiers) { mModifiers = modifiers; }

@@ -73,7 +73,7 @@ typedef void (*BtaHhCallback)(u8 event, union BtaHhEventData* data);
 /* The device manager security event callback `BTA_EnableBluetooth` installs. */
 typedef void (*BtaDmSecCallback)(u8 event, union BtaDmSecEventData* data);
 /* The device search event callback `BTA_DmSearch` installs. */
-typedef void (*BtaDmSearchCallback)(s32 event, const u8* data);
+typedef void (*BtaDmSearchCallback)(s32 event, u8* data);
 /* The completion callback of a BTM command; the payload's type depends on the command. */
 typedef void (*BtmCompleteCallback)(void* result); /* untyped: caller-owned payload, one type per command */
 

@@ -30,6 +30,8 @@
  *   connection-error result before testing retry success. Nesting this tail under a non-null peer guard
  *   restores the retest and size, but moves the null-peer return and changes the saved registers; `if (!..) return 0;
  *   return 1;` and `? 1 : 0` in DWCi_requestRetry compile to the same bytes, the bare result -22.6 B.
+ *   gti2HandleClientResponse (measured 2026-12-31): the closed reply sent through gti2SendClosedInline(connection)
+ *   keeps the length/address swap (r28/r30); no scoped pragma gains on the open rows.
  * SHAPES. `gti2HandleNack` resends through its own `gti2NackResendInline`: the serial number is read into a local first and the
  *   type byte read as `(buffer + offset)[protocolOffset + 2]`; the copy `DWCi_appendTransfer` uses keeps the offsets-first sum
  *   (one shared inline gives one of the two 100 %).

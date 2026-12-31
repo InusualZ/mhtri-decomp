@@ -46,6 +46,11 @@
  *            per caller; declaring `total` before `length` in syncCursorCell raises most of them and lowers SetItemCaret
  *            (`total = cell->length; length = total;` +1.8 B with SetItemCaret and TruncateText down; a `for` header and a
  *            named last-cell local are identical; regsim: the cell base and the length swap r6/r8 only).
+ *            Measured 2026-12-31: a `u16 length`, `cursor` declared first or `cell` last change nothing; the
+ *            reversed `cell == at(prev)` test -5.2 B over nine rows; no scoped pragma gains on any of the family.
+ * RESIDUALS. hbmPanelLayoutText / hbmKbWidgetCalc stack slots (measured 2026-12-31): 192 probes of the three Vec2f
+ *            reads (plain, named temporary, const reference, reference then copy) by the clip's position leave the
+ *            source's own form best (99.83); no scoped pragma gains.
  * NAMES.     The line-cell list is textinput::inputform::Base::RowInfoManager of ACreTeam/cf-decomp @ ecef279ab1d5
  *            (tiInputForm.h, src/lib/keyboard/tiInputForm.cpp): its init, unlink and linkAfter
  *            shapes are the ones HbmTextCellList and hbmTextCellListInit use.

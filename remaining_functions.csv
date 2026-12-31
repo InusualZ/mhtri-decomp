@@ -1,7 +1,6 @@
 size_bytes,unit,function,match_percent,address
 52,menu/menu_plsearch,resetPatTermsState,83.8461,0x80450FF0
 56,g3d/g3d_anmscn,light_setting_get_light_set,91.7857,0x8006522C
-64,homebutton/hkb_keyboard,fn_8053658C,0,0x8053658C
 64,menu/menu_plsearch,initPatTerms,93.4375,0x80450F8C
 92,Pl/pl_act,fn_8026A00C,98.0435,0x8026A00C
 96,ef/ef_animcurve,ef_anim_latch_tex_type,99.5833,0x800A14A4
@@ -103,7 +102,6 @@ size_bytes,unit,function,match_percent,address
 384,homebutton/hbm_kb_widget,updateScrollButtons__18HbmKbPredictWidgetFv,99.958336,0x80551134
 388,hud/cockpit,cockpit_notice_update,97.7526,0x802DFD38
 392,ef/fn_80105314,fn_801063A8,99.3878,0x801063A8
-396,NHTTP/NHTTP_bgnend,NHTTP_AddPostDataAscii,99.5455,0x80514ACC
 400,draw_shape,drawshape_tex_obj_get,98.8,0x80054C74
 404,Network/NetworkWiiMediator,setGameInfo2d1c,99.8515,0x80416620
 408,homebutton/hbm_anim_record,onPaneEvent__12HbmAnimPanelFUlPCc,99.754906,0x80557910
@@ -141,7 +139,6 @@ size_bytes,unit,function,match_percent,address
 512,face_tex,face_tex_bind,99.8047,0x800478F0
 516,WUD/wud,WUDiUpdateWiiFitSaveData,94.7287,0x804FB360
 516,enemy/em003_prog,em003_call_group_pick,98.9922,0x8015D288
-520,WUD/wud,WUDiSearchCallback,92.0615,0x804FF470
 520,hud/cockpit_quest,cockpit_ammo_gauge_draw,99.6923,0x802ECA20
 520,hud/cockpit_quest,cockpit_hunt_log_draw,97.5308,0x802EF424
 528,g3d/g3d_calcview,mtx34_calc_billboard_y,99.8485,0x8006FBBC
