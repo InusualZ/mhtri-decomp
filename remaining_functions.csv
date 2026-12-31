@@ -45,10 +45,8 @@ size_bytes,unit,function,match_percent,address
 228,ef/eft_res,eft_res_slot_get,94.5614,0x800F8788
 228,sound/sound_obj,snd_obj_play_chain,98.9474,0x800E6C60
 232,enemy/em004_act,em004_route_points_get,99.4828,0x801CA170
-232,hud/cockpit_quest,quest_targets_update_a,96.5517,0x802E8BA4
 232,mh3_pad,stage_map_set,96.2069,0x80040DE8
 236,userdata_util,exportItemBoxPage,96.3898,0x8004FC80
-240,hud/cockpit_quest,quest_targets_update_b,96.6667,0x802E8C8C
 240,quest/quest_entry,quest_arena_need_get,99.0,0x803B6800
 244,enemy/em020_prog,lobby_net_leave_select,99.6721,0x80375C3C
 244,lobby/lb_quest_screen,note_value_to_slot,98.5246,0x803A4F7C
@@ -81,7 +79,6 @@ size_bytes,unit,function,match_percent,address
 316,menu/menu_result,q_result_phase_next,98.6076,0x803970FC
 320,Pl/pl_act,pl_area_spot_valid_ck,97.375,0x80278310
 328,ef/system_core,move_work_kind_alloc,99.8781,0x800CF948
-328,hud/cockpit_quest,quest_bar_b_next_id,99.2683,0x802E7548
 328,userdata_item,face_spr_add,95.061,0x80048CE4
 332,enemy/em001_prog,em001_tev_color_update,99.6386,0x80154184
 336,Network/net_session_close,getProfileMemberCounts,99.6429,0x804349A4
@@ -140,7 +137,6 @@ size_bytes,unit,function,match_percent,address
 516,WUD/wud,WUDiUpdateWiiFitSaveData,94.7287,0x804FB360
 516,enemy/em003_prog,em003_call_group_pick,98.9922,0x8015D288
 520,hud/cockpit_quest,cockpit_ammo_gauge_draw,99.6923,0x802ECA20
-520,hud/cockpit_quest,cockpit_hunt_log_draw,97.5308,0x802EF424
 528,g3d/g3d_calcview,mtx34_calc_billboard_y,99.8485,0x8006FBBC
 528,lobby/lb_server_sel_trans,lb_screen26_trade_build,99.3182,0x803C5C64
 532,SYN/synpitch,SYNVoiceSetupAdpcm,98.609,0x804E09F0
@@ -199,7 +195,6 @@ size_bytes,unit,function,match_percent,address
 684,homebutton/hbm_kb_widget,hbmKbCandScrollBy,99.7076,0x80553074
 684,lobby/lb_screen_step,lb_smith_attach_draw,98.7719,0x80364EE8
 684,mh3_pad,pad_gc_stick_read,99.9415,0x80042BA8
-688,hud/cockpit_quest,cockpit_item_list_entry_draw,98.75,0x802EE3AC
 692,Pl/pl_coll,pl_coll_shape_hits,99.2775,0x80295290
 692,sound/snd_bank_loader,fn_800F0F9C,59.2486,0x800F0F9C
 692,stage/stg_w,stage_area_models_seat,96.9942,0x802AEC44
@@ -254,7 +249,6 @@ size_bytes,unit,function,match_percent,address
 888,WUD/wud,WUDiSyncRegisterDevice,99.1216,0x804F9F30
 892,lobby/fn_8030121C,lb_kujira_menu_draw,99.9552,0x80303D0C
 912,DWCi/natneg,DWCi_natNegPollReplies,97.5175,0x805125F0
-912,hud/cockpit_quest,quest_gauge_update,99.1228,0x802E796C
 916,WUD/wud,__wudClearControlBlock,97.6201,0x804FCA30
 916,lobby/lb_equip_page,lb_ship_holds_fill,98.4498,0x8022015C
 920,Network/network_pat_control,updatePeerCardBlock,97.9087,0x80427868

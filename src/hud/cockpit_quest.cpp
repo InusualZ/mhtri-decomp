@@ -33,22 +33,15 @@
  * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
  *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
  *   measurement); no residual.
- * RESIDUALS. register colouring or scheduling only (same instructions): `cockpit_ammo_gauge_draw`/
- *   `cockpit_split_ammo_gauge_draw` (`icons` is a backend temporary of the table address and colours before
- *   `step`),
- *   `quest_gauge_bar_draw` (the `origin.x`/`origin.y` volatile temporaries r7/r6 swapped).
- *   `cockpit_hunt_log_draw`, `cockpit_item_list_entry_draw`, `quest_gauge_update`,
- *   `quest_targets_update_a`/`_b`: retail emits the default `li` of a two-constant choice between the compare and
- *   the branch (the lowering of a `?:`), ours before the compare; a `?:` of two constants one apart (or 0 and 4) is
- *   lowered branchless by initpcode (`subfc`/`subfe`; for `quest_mark_notice_flag_get` an if/else, a `switch` and
- *   early returns give `neg`/`or`/`srawi` or `cntlzw`), there is no such sequence anywhere in the target, and
- *   `#pragma scheduling on` / `peephole on` around the function move other instructions.  For
- *   `cockpit_item_list_entry_draw` the label choice written in place (default then `if`) is 2.2 B lower and an if/else
- *   12.4 B lower than the `item_count_label_id` helper.
- *   `quest_bar_b_next_id`: keeps a `clrlwi r3,r31,16` on the return where retail returns the masked `and` result
- *   with `mr r3,r31`; retail's caller (`quest_gauge_blend_update`) still treats r3 as a `u16`. An `s32`/`u32` return
- *   makes the row 100 but `quest_gauge_blend_update` gains a `clrlwi` (99.13); a `u16 id` parameter adds a `clrlwi`
- *   (98.72); `u16 res` local, early return and direct `return cond ? ... : 0` stay 99.2.
+ * RESIDUALS. register colouring only (same instructions): `cockpit_ammo_gauge_draw`/`cockpit_split_ammo_gauge_draw`
+ *   (`icons`, and in the split view `wide`, are backend temporaries of the select and of the call result, numbered
+ *   above every named local, so they colour before `step`; retail colours `step` first).
+ * SHAPES. A two-constant choice where one arm is zero or the arms are one apart is enum-typed (`HudNoticeFlag`,
+ *   `ItemCountLabel`, `HuntCountLabel`, `TakeCountLabel`): retail loads the default between the compare and its branch;
+ *   integer arms are lowered branchless (`subfc`/`subfe`, `neg`/`or`/`srawi`/`andc`) by every Wii compiler version.
+ * SHAPES. `quest_bar_b_next_id` takes its `id` as `u16` and updates it in an if/else (`id += off` / `id = 0`): the
+ *   masked `and` is returned with retail's `mr r3,r31` and no `clrlwi`; an `s32` return moves a `clrlwi` into
+ *   `quest_gauge_blend_update`.
  *   The two panic strings are this unit's `quest_source_file_name`/`quest_assert_fail_msg` objects.
  *   Data: `.data`/`.sdata` objects are defined where their first user is, not yet in the target's order; the
  *   `.sdata2` pool is compiler-made; `.sdata` is 8 bytes longer than the target's.
@@ -68,29 +61,19 @@
  *   take their floats where retail moves them); `s32` loop bounds where retail narrows the `u16` count at the call;
  *   `x = c ? v : K;` with a non-constant arm where retail emits `cmp; li K; b; mr`; `(f64)scale` at the pie call
  *   for retail's `frsp`.
- * RESIDUALS. quest_targets_update_a/_b: the first PCode dump (backend-03) already holds `li r35,4` before `cmpi
- *            cr11` in the block after quest_mark_visible_ck, and no source spelling of the helper (flag=0/if, early
- *            returns, ?:) moves it after the compare (scheduler, not a source-visible pass).
- * RESIDUALS. mwcc-debugger dump, `quest_targets_update_a`: regsim 4/4 callee-saved, 7/7 volatile (EXACT, colouring
- *            is not the cause); first divergence insn 42: retail `<DIFF_INSERT>` vs ours `li r0, 0x4`
- * RESIDUALS. mwcc-debugger dump, `quest_targets_update_b`: regsim 5/5 callee-saved, 10/10 volatile (EXACT, colouring
- *            is not the cause); first divergence insn 42: retail `<DIFF_INSERT>` vs ours `li r0, 0x4`
  * SHAPES. `cockpit_npc_digit_draw` builds a `HudPos3` whose x and z parameters are `const f32&` (`hud/cockpit.h`): z is
  *   then read at its store, as retail does.
  * FLAGS. `quest_gauge_draw` and `cockpit_split_gauge_draw` take a scoped `#pragma optimization_level 4` (same size, match).
  * SHAPES. `cockpit_split_item_ring_draw` declares its locals in the order the register-allocation simulation (regsim) names.
  *   `cockpit_prompt_draw` holds the string table in a local before indexing it (the index `slwi` then follows the `li`).
- * RESIDUALS. `cockpit_ammo_gauge_draw`: an `if`/`else` icon choice (equal), every declaration order (equal or
- *   lower) and the scoped `opt_*`/`global_optimizer`/`optimization_level` pragmas (equal or lower) leave
- *   `icons` in r31; the pragma sweep and shapesearch also leave the other open rows unchanged.
- * RESIDUALS. `quest_targets_update_a`/`_b`: retail's flow with the helper as an if/else (`visible == 0` first) or two
- *   returns under a scoped `#pragma global_optimizer off` scores 97.24/97.30 but adds a `b` between the arms (+4 B, so it
- *   stays out); the ternary is lower (91.6).  `quest_gauge_update`: the notice helper as an if/else, alone or under the
- *   scoped `global_optimizer`/`opt_*`/`optimization_level` pragmas, measures 96.51-97.92.  `cockpit_hunt_log_draw`:
- *   an if/else (95.27), the inverted test (94.00), a default-then-`if` inline helper (equal) and the ternary in the
- *   call argument (95.27), alone or under `global_optimizer`/`opt_propagation`/`opt_common_subs`/`opt_lifetimes off`,
- *   measure equal or lower.
- * RESIDUALS. A second scoped-pragma sweep (`peephole off`/`on`, `scheduling off`, `opt_strength_reduction off`, `opt_dead_code off`) leaves the open rows unchanged.
+ * RESIDUALS. `cockpit_ammo_gauge_draw`: regsim (EXACT replay) names one plan, `icons` a named local declared after
+ *   `step`, but the select's result stays a backend temporary in every form: the ternary or an if/else in either
+ *   order, an initialised declaration (also moves the select ahead of `work`, 96.62), a `NULL` first definition, every
+ *   declaration order, `step` as a block local (99.19) or through an inline accessor (a frontend temporary, still below
+ *   the select), and the scoped `global_optimizer`/`opt_*`/`optimization_level 1`-`4`/`scheduling on` pragmas (equal or
+ *   lower).  The default-then-`if` form (`icons = cockpit_ammo_icons_aim; if (aim == 0) ...`) keeps `icons` named and
+ *   gives every register retail's number, but loads the default before the compare (98.46).  The split view's plans
+ *   reach 10/12 callee-saved at best.
  */
 
 #include "types.h"
@@ -1106,28 +1089,22 @@ void cockpit_supply_box_update(void) {
 }
 
 #pragma fp_contract off
-static inline u16 item_count_label_id(s16 count) {
-    u16 id = 0xCA0;
-    if (count < 10) {
-        id = 0xC9F;
-    }
-    return id;
+/* The count label sprites of an item row: one or two digits. */
+enum ItemCountLabel { ITEM_COUNT_LABEL_ONE_DIGIT = 0xC9F, ITEM_COUNT_LABEL_TWO_DIGITS = 0xCA0 };
+
+/* The state byte a spawned notice watches (`hud_notice_flag_sync`): bit 2 hides it. */
+enum HudNoticeFlag { HUD_NOTICE_FLAG_NONE = 0, HUD_NOTICE_FLAG_HIDE = 4 };
+
+static inline ItemCountLabel item_count_label_id(s16 count) {
+    return count < 10 ? ITEM_COUNT_LABEL_ONE_DIGIT : ITEM_COUNT_LABEL_TWO_DIGITS;
 }
 
-static inline u8 quest_notice_flag_get(u32 hidden) {
-    u8 flag = 4;
-    if (hidden == 1) {
-        flag = 0;
-    }
-    return flag;
+static inline HudNoticeFlag quest_notice_flag_get(u32 hidden) {
+    return hidden == 1 ? HUD_NOTICE_FLAG_NONE : HUD_NOTICE_FLAG_HIDE;
 }
 
-static inline u8 quest_mark_notice_flag_get(s32 visible) {
-    u8 flag = 4;
-    if (visible != 0) {
-        flag = 0;
-    }
-    return flag;
+static inline HudNoticeFlag quest_mark_notice_flag_get(s32 visible) {
+    return visible != 0 ? HUD_NOTICE_FLAG_NONE : HUD_NOTICE_FLAG_HIDE;
 }
 
 #pragma push
@@ -1564,7 +1541,7 @@ u16 quest_bar_a_next_id(u16 id, u8 kind, _PLW* plw) {
  * falls out as the target's mask `(-off | off) >> 31` rather than a branch (the caller then keeps
  * the previous value by adding it).  Its gate is `_PLW`'s +0x466 (`field_0x466`; `Pl/pl_act.cpp`
  * clamps the same field to 0x2328). */
-u16 quest_bar_b_next_id(s32 id, u8 kind, _PLW* plw) {
+u16 quest_bar_b_next_id(u16 id, u8 kind, _PLW* plw) {
     u16 off = 0;
 
     if (plw->field_0x466 == 0) {
@@ -1608,7 +1585,11 @@ u16 quest_bar_b_next_id(s32 id, u8 kind, _PLW* plw) {
             off = quest_bar_id_step_table[row][off];
         }
     }
-    id = off != 0 ? (u16)(id + off) : 0;
+    if (off != 0) {
+        id += off;
+    } else {
+        id = 0;
+    }
     return id;
 }
 
@@ -4887,7 +4868,7 @@ void cockpit_hunt_log_draw(void) {
     HuntLogEntry* entry;
     s32 i;
     const _SPR_DATA_* rec;
-    u16 id;
+    enum HuntCountLabel { HUNT_COUNT_LABEL_THREE_DIGITS = 0xC0A, HUNT_COUNT_LABEL_TWO_DIGITS = 0xC0B };
 
     set_blendmode(4, 5, 1);
     if (state->hunt_log_timer_0x05C != 0 && state->hunt_log_count_0x05A != 0) {
@@ -4908,11 +4889,8 @@ void cockpit_hunt_log_draw(void) {
             draw_font_idx(0xC09, str_tbl_33_get(entry->name_id), 0, &pos);
             draw_sprite_idx(0xC08, &pos);
             sprintf(text, "%d", entry->count);
-            id = 0xC0B;
-            if (entry->count > 99) {
-                id = 0xC0A;
-            }
-            sprite_frame_apply(&spr, id, entry->frame, NULL);
+            sprite_frame_apply(&spr, entry->count > 99 ? HUNT_COUNT_LABEL_THREE_DIGITS : HUNT_COUNT_LABEL_TWO_DIGITS,
+                               entry->frame, NULL);
             if (entry->count >= 99) {
                 spr.color = 0xF53737FF;
             }

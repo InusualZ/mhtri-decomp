@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (482)
+## Ideas that work (483)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -334,7 +334,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 344 | [Keep a table reload while sharing a later sentinel load](344-selective-loop-reloads.md) | works | source-shape, pragma | Disabling common subexpression elimination restores a loop load but adds another unwanted load later in the function. |
 | 345 | [Use an inline helper for three exits from a switch](345-three-switch-exits.md) | works | source-shape, allocator | A motion switch can take the fallback path, skip to the shared update, or skip the update and reach the caller's write-back. |
 | 346 | [Test dead assignment elimination when loop registers rotate together](346-dead-assignments-loop-registers.md) | works | pragma, allocator, source-shape | A loop has the right instructions and branch targets but its counter, pointer and table bases all use different saved registers. |
-| 347 | [Use an enum to keep a branch between consecutive label IDs](347-enum-label-selection.md) | works | source-shape | An integer ternary produces subfc and subfe while retail loads the default ID between cmpwi and bge. |
+| 347 | [Use an enum to keep a branch between consecutive label IDs or a zero and a constant](347-enum-label-selection.md) | works | source-shape | An integer ternary or if/else produces subfc/subfe, neg/or/srawi/andc or cntlzw while retail loads the default between the compare and its branch. |
 | 348 | [Trace a constant shift in pane names to an inline array initializer](348-inline-initializer-data-order.md) | works | data, source-shape, pragma | Several pooled string offsets are short by the same amount, even though their order and alignment agree with retail. |
 | 349 | [Check for a third callback argument when the base stays in r5](349-callback-base-register.md) | works | source-shape, allocator | A callback receives two field addresses in r3 and r4. Retail keeps their base in r5 and uses r6 for the callback table. |
 | 350 | [Under a function-wide dont_inline, return the handle temporary from the callee as a POD struct](350-under-a-function-wide.md) | works | pragma, source-shape, allocator | A class temporary built from a callee's u32 result becomes a `bl __ct__` once the caller has to compile under `#pragma dont_inline on` |
@@ -491,6 +491,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 502 | [Saved registers re-extended at every read are one-element s16 arrays promoted at -O4, read in place, not through an s16-parameter helper](502-saved-registers-re-extended.md) | works | source-shape, pragma, allocator | Retail keeps two s16 values in saved registers with no stack slot and emits an `extsh` before each use (compare, call argument, multiply); ours spills the values to the stack or extends them once. |
 | 503 | [A boolean inversion that retail keeps branched is a plain if/else under a scoped global_optimizer off](503-boolean-inversion-that-retail.md) | works | source-shape, pragma | Retail flips a 0/1 flag with `cmplwi r,1; bne L; li r,0; b J; L: li r,1`; a plain `else` turns branchless (`subfic`/`or`/`srwi`) and `else if` adds a test retail never makes. |
 | 504 | [A class template's operator= instance trails the TU; an explicit noinline inline specialization emits it behind its caller](504-class-templates-operator-instance.md) | works | source-shape, sections | After the idea-321 reorder every symbol is in place except the `ResCommon<T>::operator=` instances, which come out last in `.text` instead of right after the `ResX::operator=` that calls them. |
+| 505 | [A masked u16 result returned without clrlwi is a u16 parameter updated in an if/else](505-masked-u16-result-returned.md) | works | source-shape, allocator | Retail returns a branchless `(id + off) & mask` with `and r31,r0,r3; mr r3,r31`; ours ends `clrlwi r3,r31,16` (or an `s32` return moves the `clrlwi` into the caller). |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
