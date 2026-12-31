@@ -11,8 +11,9 @@
  *   NintendoWare's layout library, spelt nw4r::lyt in this band after homebutton/hkb_material.cpp).
  *   CalcLineRectImpl / CalcStringRectImpl are GUESS names for the file's line-measuring helpers; SetWriterTextColor
  *   is the GUESS name of the out-of-line copy of CharWriter::SetTextColor(Color, Color) (0x8052D400).
- * SHAPES. DrawSelf takes the text width through ut::Rect::GetWidth (the inline call keeps retail's second
- *   textRect.left load).
+ * SHAPES. DrawSelf declares alignment, text width and line width in that order (f30, f29, f28).
+ *   Computing the width through an inline output parameter preserves the second textRect.left
+ *   load after SetCursor. A named line offset leaves f31 for the writer copy's zero.
  * SHAPES. the constructor reaches the material through CONVERT_OFFS_TO_PTR (homebutton/hkb_material.h): the inline
  *   ConvertOffsToPtr copied the material list into a second register (`mr r5,r8`).
  * SHAPES. GetTextDrawRect reads the line and character spacing into locals before the writer stores, and copies
@@ -23,9 +24,6 @@
  * SHAPES. AllocStringBuffer keeps `minLen` in its own `allocLen` local, computes the byte count unconditionally and
  *   guards the body with `>`; NewArray takes `allocLen + 1`. The body is cf-decomp's (CC0,
  *   github.com/ACreTeam/cf-decomp ecef279ab1d5, src/lib/nw4r/lyt/lyt_textBox.cpp).
- * RESIDUALS. DrawSelf: the named line offset puts the zero used by the writer copy in f31.
- *   The alignment, text width and line width use f28/f30/f29 instead of retail f30/f29/f28.
- *   GC/3.0a5.2 emits 1384 bytes with ten differing words, down from fourteen.
  * RESIDUALS. CharWriter::SetTextColor(Color, Color) is a file static here (src/nw4r/fn_80502828.h has no such
  *   member: request hkb-b#4); weak copies the target lacks (Color, Font, CharWriter record dtors).
  */
@@ -65,6 +63,10 @@ int CalcLineRectImpl(ut::Rect* pRect, ut::TextWriterBase<wchar_t>* pTextWriter, 
 void CalcStringRectImpl(ut::Rect* pRect, ut::TextWriterBase<wchar_t>* pTextWriter, const wchar_t* str,
                         int length, f32 maxWidth);
 
+inline void GetTextWidth(f32& width, const ut::Rect& rect) {
+    width = rect.right - rect.left;
+}
+
 /* Measures a line on a copy of the writer, so the writer's cursor is left alone; returns its character count. */
 inline int CalcLineStrNum(f32* pWidth, ut::TextWriterBase<wchar_t>* pTextWriter, const wchar_t* str, int length,
                           f32 maxWidth, bool* pbOver) {
@@ -73,7 +75,7 @@ inline int CalcLineStrNum(f32* pWidth, ut::TextWriterBase<wchar_t>* pTextWriter,
 
     myCopy.SetCursor(0.0f, 0.0f);
     int ret = CalcLineRectImpl(&rect, &myCopy, str, length, maxWidth, pbOver);
-    *pWidth = rect.GetWidth();
+    GetTextWidth(*pWidth, rect);
     return ret;
 }
 
@@ -188,6 +190,9 @@ void TextBox::DrawSelf(const DrawInfo& drawInfo) {
 
     LoadMtx(drawInfo);
 
+    f32 hMag;
+    f32 textWidth;
+    f32 lineWidth;
     ut::TextWriterBase<wchar_t> writer;
     ut::Rect textRect = GetTextDrawRect(&writer);
 
@@ -206,7 +211,6 @@ void TextBox::DrawSelf(const DrawInfo& drawInfo) {
     writer.SetupGX();
     GXSetAlphaCompare(7, 0, 0, 7, 0);
 
-    f32 hMag;
     switch (mBits.textAlignment) {
     default:
     case 0:
@@ -225,12 +229,11 @@ void TextBox::DrawSelf(const DrawInfo& drawInfo) {
 
     const wchar_t* strPos = mTextBuf;
     writer.SetCursor(textRect.left, -textRect.top);
-    const f32 textWidth = textRect.GetWidth();
+    GetTextWidth(textWidth, textRect);
     int remain = mTextLen;
 
     while (remain > 0) {
         bool bOver;
-        f32 lineWidth;
         int lineStrNum = CalcLineStrNum(&lineWidth, &writer, strPos, remain, mSize.width, &bOver);
 
         f32 offset = (textWidth - lineWidth) * hMag;
