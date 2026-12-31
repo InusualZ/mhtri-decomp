@@ -66,18 +66,6 @@ public:
     f32 GetFixedWidth() const {
         return mFixedWidth;
     }
-    f32 GetCursorX() const {
-        return mCursorPos.x;
-    }
-    f32 GetCursorY() const {
-        return mCursorPos.y;
-    }
-    void SetCursorX(f32 x) {
-        mCursorPos.x = x;
-    }
-    void SetCursorY(f32 y) {
-        mCursorPos.y = y;
-    }
 
     /* 0x80795770 / 0x80795774 (static, .sbss) */ static TagProcessorBase<T> mDefaultTagProcessor;
 
