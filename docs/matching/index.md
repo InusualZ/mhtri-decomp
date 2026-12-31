@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (481)
+## Ideas that work (482)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -490,6 +490,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 501 | [Retail jumps into a shared block past its call: the jumping path never makes that call, so drop it from the source](501-retail-jumps-into-a.md) | works | source-shape | Retail's second path branches into another path's block just after a call, at the compare of its result; ours calls the function on both paths |
 | 502 | [Saved registers re-extended at every read are one-element s16 arrays promoted at -O4, read in place, not through an s16-parameter helper](502-saved-registers-re-extended.md) | works | source-shape, pragma, allocator | Retail keeps two s16 values in saved registers with no stack slot and emits an `extsh` before each use (compare, call argument, multiply); ours spills the values to the stack or extends them once. |
 | 503 | [A boolean inversion that retail keeps branched is a plain if/else under a scoped global_optimizer off](503-boolean-inversion-that-retail.md) | works | source-shape, pragma | Retail flips a 0/1 flag with `cmplwi r,1; bne L; li r,0; b J; L: li r,1`; a plain `else` turns branchless (`subfic`/`or`/`srwi`) and `else if` adds a test retail never makes. |
+| 504 | [A class template's operator= instance trails the TU; an explicit noinline inline specialization emits it behind its caller](504-class-templates-operator-instance.md) | works | source-shape, sections | After the idea-321 reorder every symbol is in place except the `ResCommon<T>::operator=` instances, which come out last in `.text` instead of right after the `ResX::operator=` that calls them. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 

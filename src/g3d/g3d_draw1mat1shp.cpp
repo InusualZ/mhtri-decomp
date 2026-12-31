@@ -16,9 +16,7 @@
  *   vtx*Table fields, GDWrite_u8/u16/u32, GDSetCullMode).  GUESS: SetupMaterial (0x800761BC),
  *   __ct__11G3dIndMtxOpFv (0x8007663C), g3d_gd_set_chan_mat_color (XF 0x100C plus the channel), GDWriteXFCmd,
  *   ResVtxFurPos::GetNumLayer (0x800774A4), ResMatFurData's alphaPowExp/colorPowExp.
- * RESIDUALS. Draw1Mat1ShpDirectly matches all 0x9A4 bytes and its 84 relocations. Other rows and data layout
- *   remain partial: STOPGAPs g3d-draw#4..#6.  Data: literals emitted, order and the inline copies' separate
- *   strings not yet retail's; flipcheck is not ready.
+ * RESIDUALS. None: flipcheck READY (2026-12-31), every section matches its claim.
  * SHAPES. SetupMaterial copies the loaded ambient colour member by member into a colour declared before it and
  *   passes the channel's light flag as `(ctrl & 8) ? true : false` (evaluated first, as retail).
  *   Draw1Mat1ShpDirectly nests the draw under `shp.IsValid() && shp.IsVisible()`, declares the fur pass's arrays and
@@ -27,8 +25,13 @@
  *   resource returns materialize temporary handles in retail's stack slots. Direct calls to the owner copy
  *   constructors preserve retail's relocations. Declaring the two drawing assertion strings first in .data gives
  *   their retail offsets and completes the function match.
- * RESIDUALS. flip (flipcheck 2026-12-29): `.data` 0x14A against 0x278 claimed and `.sdata` 0xB against 0x18 (the weak
- *   inline-tail strings), `.text` 2916 of 5620 bytes laid out in another order, extab/extabindex 6 and 8 bytes.
+ *   Layout (playbook idea 321): every handle member is a `__declspec(noinline) inline` copy, so each is emitted
+ *   after its first referencer; SetupMaterial is defined after the helpers so its callees come out in
+ *   retail's call-graph order, and Draw1Mat1ShpDirectly last.  The ResCommon<ResMatMiscData>/<ResMatFurData>
+ *   assignments are explicit inline specializations so they follow their callers.  The weak `.data` pools land
+ *   in reverse definition order, so the string-owning copies are defined together in the reverse of retail's
+ *   pool order.  Each inline `ref` passes `__FUNCTION__`, a separate 4-byte "ref" static in `.sdata` as retail
+ *   carries four; res_mat_fur_ref (the map's C name for ResMatFur::ref) keeps the same static by hand.
  */
 
 #include "types.h"
@@ -70,6 +73,278 @@ void GDWrite_u32(u32 value);
 void GDWrite_u16(u16 value);
 void GDWrite_u8(u8 value);
 }
+
+/* 0x8007669C (0x34): returns the material's MatTexCoordGen block. */
+__declspec(noinline) inline nw4r::g3d::ResMatTexCoordGen nw4r::g3d::ResMat::GetResMatTexCoordGen() {
+    return ResMatTexCoordGen((u8*)GetResMatDLData() + 0xE0);
+}
+
+/* 0x80076734 (0x8): stores the block address. */
+template <> __declspec(noinline) inline nw4r::g3d::ResCommon<nw4r::g3d::ResMatTexCoordGenData>::ResCommon(void* pData) : mpData(static_cast<nw4r::g3d::ResMatTexCoordGenData*>(pData)) {}
+
+/* 0x8007673C (0x14): whether the handle is set. */
+__declspec(noinline) inline bool nw4r::g3d::ResMatTexCoordGen::IsValid() const {
+    return mpData != NULL;
+}
+
+/* 0x80076750 (0x14): whether the handle is set. */
+__declspec(noinline) inline bool nw4r::g3d::ResMatTevColor::IsValid() const {
+    return mpData != NULL;
+}
+
+/* 0x80076764 (0x30): returns the material's MatPix block. */
+__declspec(noinline) inline nw4r::g3d::ResMatPix nw4r::g3d::ResMat::GetResMatPix() {
+    return ResMatPix(GetResMatDLData());
+}
+
+/* 0x800767F8 (0x8): stores the block address. */
+template <> __declspec(noinline) inline nw4r::g3d::ResCommon<nw4r::g3d::ResMatPixData>::ResCommon(void* pData) : mpData(static_cast<nw4r::g3d::ResMatPixData*>(pData)) {}
+
+/* 0x80076800 (0x14): tells whether the handle is set. */
+__declspec(noinline) inline bool nw4r::g3d::ResMatPix::IsValid() const {
+    return mpData != NULL;
+}
+
+/* 0x80076814 (0x14): tells whether the handle is set. */
+__declspec(noinline) inline bool nw4r::g3d::ResTev::IsValid() const {
+    return mpData != NULL;
+}
+
+/* 0x80076828 (0x34): returns the material's GenMode block. */
+__declspec(noinline) inline nw4r::g3d::ResGenMode nw4r::g3d::ResMat::GetResGenMode() {
+    return ResGenMode((u8*)&ref() + 0x14);
+}
+
+/* 0x800768C0 (0x8): stores the block address. */
+template <> __declspec(noinline) inline nw4r::g3d::ResCommon<nw4r::g3d::ResGenModeData>::ResCommon(void* pData) : mpData(static_cast<nw4r::g3d::ResGenModeData*>(pData)) {}
+
+/* 0x800768C8 (0x14): tells whether the handle is set. */
+__declspec(noinline) inline bool nw4r::g3d::ResGenMode::IsValid() const {
+    return mpData != NULL;
+}
+
+/* 0x800768DC (0x14): tells whether the handle is set. */
+__declspec(noinline) inline bool nw4r::g3d::ResTexObj::IsValid() const {
+    return mpData != NULL;
+}
+
+/* 0x800768F0 (0x14): tells whether the handle is set. */
+__declspec(noinline) inline bool nw4r::g3d::ResTlutObj::IsValid() const {
+    return mpData != NULL;
+}
+
+/* The handle assignments ResMatMisc's and ResMatFur's operator= call, kept as inline copies behind their callers. */
+template <>
+__declspec(noinline) inline nw4r::g3d::ResCommon<nw4r::g3d::ResMatMiscData>&
+nw4r::g3d::ResCommon<nw4r::g3d::ResMatMiscData>::operator=(const ResCommon<nw4r::g3d::ResMatMiscData>& rhs) {
+    mpData = rhs.mpData;
+    return *this;
+}
+
+template <>
+__declspec(noinline) inline nw4r::g3d::ResCommon<nw4r::g3d::ResMatFurData>&
+nw4r::g3d::ResCommon<nw4r::g3d::ResMatFurData>::operator=(const ResCommon<nw4r::g3d::ResMatFurData>& rhs) {
+    mpData = rhs.mpData;
+    return *this;
+}
+
+/* 0x80076904 (0x30): copies the handle. */
+__declspec(noinline) inline nw4r::g3d::ResMatMisc& nw4r::g3d::ResMatMisc::operator=(const ResMatMisc& rhs) {
+    ResCommon<ResMatMiscData>::operator=(rhs);
+    return *this;
+}
+
+/* 0x80076940 (0x34): returns the material's MatMisc block. */
+__declspec(noinline) inline nw4r::g3d::ResMatMisc nw4r::g3d::ResMat::GetResMatMisc() {
+    return ResMatMisc((u8*)&ref() + 0x1C);
+}
+
+/* 0x80076974 (0x14): tells whether the handle is set. */
+__declspec(noinline) inline bool nw4r::g3d::ResMatMisc::IsValid() const {
+    return mpData != NULL;
+}
+
+/* The string-owning accessor copies, defined in the reverse of their weak `.data` pools' order. */
+/* 0x8007685C (0x64): wraps `pData`, asserting its alignment. */
+/* untyped: opaque handle - the block address */
+__declspec(noinline) inline nw4r::g3d::ResGenMode::ResGenMode(void* pData) : ResCommon<ResGenModeData>(pData) {
+    if ((u32)pData & 3) {
+        nw4r::db::Panic("g3d_resmat_ac.h", 0xAF, "NW4R:Failed assertion !((u32)p & 0x3)");
+    }
+}
+
+/* 0x80076988 (0x64): wraps `pData`, asserting its alignment. */
+/* untyped: opaque handle - the block address */
+__declspec(noinline) inline nw4r::g3d::ResMatMisc::ResMatMisc(void* pData) : ResCommon<ResMatMiscData>(pData) {
+    if ((u32)pData & 3) {
+        nw4r::db::Panic("g3d_resmat_ac.h", 0xF3, "NW4R:Failed assertion !((u32)p & 0x3)");
+    }
+}
+
+/* 0x800775CC (0x64): returns the fur block, panicking on a NULL handle (this unit's copy of ResMatFur::ref). */
+__declspec(noinline) inline const nw4r::g3d::ResMatFurData* res_mat_fur_ref(const nw4r::g3d::ResMatFur* pFur) {
+    static char sFunction[] = "ref"; /* the name ResMatFur::ref's assert passes as its `__FUNCTION__` */
+    if (!pFur->IsValid()) {
+        nw4r::db::Panic("g3d_resmat_ac.h", 0x11F, "%s::%s: Object not valid.", nw4r::g3d::ResMatFur::GetClassName(),
+                        sFunction);
+    }
+    return res_mat_fur_ptr(pFur);
+}
+
+/* 0x80077638 (0xC): returns the class name. */
+__declspec(noinline) inline const char* nw4r::g3d::ResMatFur::GetClassName() {
+    return "ResMatFur";
+}
+
+/* 0x80077744 (0x64): wraps `pData`, asserting its alignment. */
+/* untyped: opaque handle - the block address */
+__declspec(noinline) inline nw4r::g3d::ResMatFur::ResMatFur(void* pData) : ResCommon<ResMatFurData>(pData) {
+    if ((u32)pData & 3) {
+        nw4r::db::Panic("g3d_resmat_ac.h", 0x11F, "NW4R:Failed assertion !((u32)p & 0x3)");
+    }
+}
+
+/* 0x80076794 (0x64): wraps `pData`, asserting its alignment. */
+/* untyped: opaque handle - the block address */
+__declspec(noinline) inline nw4r::g3d::ResMatPix::ResMatPix(void* pData) : ResCommon<ResMatPixData>(pData) {
+    if ((u32)pData & 0x1F) {
+        nw4r::db::Panic("g3d_resmat_ac.h", 0x154, "NW4R:Failed assertion !((u32)p & 0x1f)");
+    }
+}
+
+/* 0x800766D0 (0x64): wraps `pData`, asserting its alignment. */
+/* untyped: opaque handle - the block address */
+__declspec(noinline) inline nw4r::g3d::ResMatTexCoordGen::ResMatTexCoordGen(void* pData) : ResCommon<ResMatTexCoordGenData>(pData) {
+    if ((u32)pData & 0x1F) {
+        nw4r::db::Panic("g3d_resmat_ac.h", 0x201, "NW4R:Failed assertion !((u32)p & 0x1f)");
+    }
+}
+
+/* 0x80077674 (0x64): returns the shape block, panicking on a NULL handle. */
+__declspec(noinline) inline const nw4r::g3d::ResShpData& nw4r::g3d::ResShp::ref() const {
+    if (!IsValid()) {
+        nw4r::db::Panic("g3d_resshp_ac.h", 0x3A, "%s::%s: Object not valid.", GetClassName(), __FUNCTION__);
+    }
+    return *ptr();
+}
+
+/* 0x80077398 (0x64): returns the shape block, panicking on a NULL handle. */
+__declspec(noinline) inline nw4r::g3d::ResShpData& nw4r::g3d::ResShp::ref() {
+    if (!IsValid()) {
+        nw4r::db::Panic("g3d_resshp_ac.h", 0x3A, "%s::%s: Object not valid.", GetClassName(), __FUNCTION__);
+    }
+    return *ptr();
+}
+
+/* 0x800774C8 (0x64): returns the fur-position block, panicking on a NULL handle. */
+__declspec(noinline) inline const nw4r::g3d::ResVtxFurPosData& nw4r::g3d::ResVtxFurPos::ref() const {
+    if (!IsValid()) {
+        nw4r::db::Panic("g3d_resvtx_ac.h", 0x13E, "%s::%s: Object not valid.", GetClassName(), __FUNCTION__);
+    }
+    return *ptr();
+}
+
+/* 0x80077534 (0xC): returns the class name. */
+__declspec(noinline) inline const char* nw4r::g3d::ResVtxFurPos::GetClassName() {
+    return "ResVtxFurPos";
+}
+
+/* 0x800769EC (0x8): stores the block address. */
+template <> __declspec(noinline) inline nw4r::g3d::ResCommon<nw4r::g3d::ResMatMiscData>::ResCommon(void* pData) : mpData(static_cast<nw4r::g3d::ResMatMiscData*>(pData)) {}
+
+/* 0x800773FC (0x8): returns the shape block. */
+__declspec(noinline) inline nw4r::g3d::ResShpData* nw4r::g3d::ResShp::ptr() {
+    return mpData;
+}
+
+/* 0x80077404 (0x8): returns the class name. */
+__declspec(noinline) inline const char* nw4r::g3d::ResShp::GetClassName() {
+    return "ResShp";
+}
+
+extern "C" {
+
+/* 0x8007740C (0x14): writes a colour channel's material colour (XF 0x100C + chan). */
+__declspec(noinline) inline void g3d_gd_set_chan_mat_color(u32 chan, GXColor color) {
+    GDWriteXFCmd((chan & 1) + 0x100C, *(const u32*)&color);
+}
+
+/* 0x80077420 (0x54): writes one XF register through the pipe. */
+__declspec(noinline) inline void GDWriteXFCmd(u16 addr, u32 value) {
+    GDWrite_u8(0x10);
+    GDWrite_u16(0);
+    GDWrite_u16(addr);
+    GDWrite_u32(value);
+}
+
+/* 0x80077474 (0xC): writes a word to the pipe. */
+__declspec(noinline) inline void GDWrite_u32(u32 value) {
+    *(volatile u32*)0xCC008000 = value;
+}
+
+/* 0x80077480 (0x10): writes a halfword to the pipe. */
+__declspec(noinline) inline void GDWrite_u16(u16 value) {
+    *(volatile u16*)0xCC008000 = value;
+}
+
+/* 0x80077490 (0x10): writes a byte to the pipe. */
+__declspec(noinline) inline void GDWrite_u8(u8 value) {
+    *(volatile u8*)0xCC008000 = value;
+}
+
+}
+
+/* 0x800774A0 (0x4): raises `x` to the power `y` through the C library. */
+__declspec(noinline) inline f32 nw4r::math::FPow(f32 x, f32 y) {
+    return powf(x, y);
+}
+
+/* 0x800774A4 (0x24): returns the number of fur layers. */
+__declspec(noinline) inline u32 nw4r::g3d::ResVtxFurPos::GetNumLayer() const {
+    return ref().numLayer;
+}
+
+/* 0x8007752C (0x8): returns the fur-position block. */
+__declspec(noinline) inline const nw4r::g3d::ResVtxFurPosData* nw4r::g3d::ResVtxFurPos::ptr() const {
+    return mpData;
+}
+
+/* 0x80077540 (0x14): tells whether the handle is set. */
+__declspec(noinline) inline bool nw4r::g3d::ResVtxFurPos::IsValid() const {
+    return mpData != NULL;
+}
+
+extern "C" {
+
+/* 0x80077630 (0x8): returns the fur block (this unit's copy of ResMatFur::ptr). */
+__declspec(noinline) inline const nw4r::g3d::ResMatFurData* res_mat_fur_ptr(const nw4r::g3d::ResMatFur* pFur) {
+    return pFur->mpData;
+}
+
+}
+
+/* 0x80077644 (0x30): whether the shape is drawn (its invisible flag is clear). */
+__declspec(noinline) inline bool nw4r::g3d::ResShp::IsVisible() const {
+    return (ref().flag & 2) == 0;
+}
+
+/* 0x800776D8 (0x8): returns the shape block. */
+__declspec(noinline) inline const nw4r::g3d::ResShpData* nw4r::g3d::ResShp::ptr() const {
+    return mpData;
+}
+
+/* 0x800776E0 (0x14): whether the handle is set. */
+__declspec(noinline) inline bool nw4r::g3d::ResShp::IsValid() const {
+    return mpData != NULL;
+}
+
+/* 0x800776F4 (0x14): tells whether the handle is set. */
+__declspec(noinline) inline bool nw4r::g3d::ResMatFur::IsValid() const {
+    return mpData != NULL;
+}
+
+/* 0x800777A8 (0x8): stores the block address. */
+template <> __declspec(noinline) inline nw4r::g3d::ResCommon<nw4r::g3d::ResMatFurData>::ResCommon(void* pData) : mpData(static_cast<nw4r::g3d::ResMatFurData*>(pData)) {}
 
 namespace nw4r {
 namespace g3d {
@@ -172,116 +447,6 @@ static void SetupMaterial(ResMat mat, u32 ctrl, Draw1Mat1ShpSwap* pSwap, G3dIndM
 
 }  // namespace g3d
 }  // namespace nw4r
-
-/* 0x8007669C (0x34): returns the material's MatTexCoordGen block. */
-nw4r::g3d::ResMatTexCoordGen nw4r::g3d::ResMat::GetResMatTexCoordGen() {
-    return ResMatTexCoordGen((u8*)GetResMatDLData() + 0xE0);
-}
-
-/* 0x800766D0 (0x64): wraps `pData`, asserting its alignment. */
-/* untyped: opaque handle - the block address */
-nw4r::g3d::ResMatTexCoordGen::ResMatTexCoordGen(void* pData) : ResCommon<ResMatTexCoordGenData>(pData) {
-    if ((u32)pData & 0x1F) {
-        nw4r::db::Panic("g3d_resmat_ac.h", 0x201, "NW4R:Failed assertion !((u32)p & 0x1f)");
-    }
-}
-
-/* 0x80076734 (0x8): stores the block address. */
-NW4R_G3D_RESCOMMON_CTOR(nw4r::g3d::ResMatTexCoordGenData)
-
-/* 0x8007673C (0x14): whether the handle is set. */
-bool nw4r::g3d::ResMatTexCoordGen::IsValid() const {
-    return mpData != NULL;
-}
-
-/* 0x80076750 (0x14): whether the handle is set. */
-bool nw4r::g3d::ResMatTevColor::IsValid() const {
-    return mpData != NULL;
-}
-
-/* 0x80076764 (0x30): returns the material's MatPix block. */
-nw4r::g3d::ResMatPix nw4r::g3d::ResMat::GetResMatPix() {
-    return ResMatPix(GetResMatDLData());
-}
-
-/* 0x80076794 (0x64): wraps `pData`, asserting its alignment. */
-/* untyped: opaque handle - the block address */
-nw4r::g3d::ResMatPix::ResMatPix(void* pData) : ResCommon<ResMatPixData>(pData) {
-    if ((u32)pData & 0x1F) {
-        nw4r::db::Panic("g3d_resmat_ac.h", 0x154, "NW4R:Failed assertion !((u32)p & 0x1f)");
-    }
-}
-
-/* 0x800767F8 (0x8): stores the block address. */
-NW4R_G3D_RESCOMMON_CTOR(nw4r::g3d::ResMatPixData)
-
-/* 0x80076800 (0x14): tells whether the handle is set. */
-bool nw4r::g3d::ResMatPix::IsValid() const {
-    return mpData != NULL;
-}
-
-/* 0x80076814 (0x14): tells whether the handle is set. */
-bool nw4r::g3d::ResTev::IsValid() const {
-    return mpData != NULL;
-}
-
-/* 0x80076828 (0x34): returns the material's GenMode block. */
-nw4r::g3d::ResGenMode nw4r::g3d::ResMat::GetResGenMode() {
-    return ResGenMode((u8*)&ref() + 0x14);
-}
-
-/* 0x8007685C (0x64): wraps `pData`, asserting its alignment. */
-/* untyped: opaque handle - the block address */
-nw4r::g3d::ResGenMode::ResGenMode(void* pData) : ResCommon<ResGenModeData>(pData) {
-    if ((u32)pData & 3) {
-        nw4r::db::Panic("g3d_resmat_ac.h", 0xAF, "NW4R:Failed assertion !((u32)p & 0x3)");
-    }
-}
-
-/* 0x800768C0 (0x8): stores the block address. */
-NW4R_G3D_RESCOMMON_CTOR(nw4r::g3d::ResGenModeData)
-
-/* 0x800768C8 (0x14): tells whether the handle is set. */
-bool nw4r::g3d::ResGenMode::IsValid() const {
-    return mpData != NULL;
-}
-
-/* 0x800768DC (0x14): tells whether the handle is set. */
-bool nw4r::g3d::ResTexObj::IsValid() const {
-    return mpData != NULL;
-}
-
-/* 0x800768F0 (0x14): tells whether the handle is set. */
-bool nw4r::g3d::ResTlutObj::IsValid() const {
-    return mpData != NULL;
-}
-
-/* 0x80076904 (0x30): copies the handle. */
-nw4r::g3d::ResMatMisc& nw4r::g3d::ResMatMisc::operator=(const ResMatMisc& rhs) {
-    ResCommon<ResMatMiscData>::operator=(rhs);
-    return *this;
-}
-
-/* 0x80076940 (0x34): returns the material's MatMisc block. */
-nw4r::g3d::ResMatMisc nw4r::g3d::ResMat::GetResMatMisc() {
-    return ResMatMisc((u8*)&ref() + 0x1C);
-}
-
-/* 0x80076974 (0x14): tells whether the handle is set. */
-bool nw4r::g3d::ResMatMisc::IsValid() const {
-    return mpData != NULL;
-}
-
-/* 0x80076988 (0x64): wraps `pData`, asserting its alignment. */
-/* untyped: opaque handle - the block address */
-nw4r::g3d::ResMatMisc::ResMatMisc(void* pData) : ResCommon<ResMatMiscData>(pData) {
-    if ((u32)pData & 3) {
-        nw4r::db::Panic("g3d_resmat_ac.h", 0xF3, "NW4R:Failed assertion !((u32)p & 0x3)");
-    }
-}
-
-/* 0x800769EC (0x8): stores the block address. */
-NW4R_G3D_RESCOMMON_CTOR(nw4r::g3d::ResMatMiscData)
 
 #pragma fp_contract off
 /* 0x800769F4 (0x9A4): draws one shape with one material: the material state first, then either every fur layer
@@ -471,148 +636,3 @@ void nw4r::g3d::Draw1Mat1ShpDirectly(ResMat mat, ResShp shp, const math::MTX34* 
 }
 
 #pragma fp_contract reset
-
-/* 0x80077398 (0x64): returns the shape block, panicking on a NULL handle. */
-nw4r::g3d::ResShpData& nw4r::g3d::ResShp::ref() {
-    if (!IsValid()) {
-        nw4r::db::Panic("g3d_resshp_ac.h", 0x3A, "%s::%s: Object not valid.", GetClassName(), "ref");
-    }
-    return *ptr();
-}
-
-/* 0x800773FC (0x8): returns the shape block. */
-nw4r::g3d::ResShpData* nw4r::g3d::ResShp::ptr() {
-    return mpData;
-}
-
-/* 0x80077404 (0x8): returns the class name. */
-const char* nw4r::g3d::ResShp::GetClassName() {
-    return "ResShp";
-}
-
-extern "C" {
-
-/* 0x8007740C (0x14): writes a colour channel's material colour (XF 0x100C + chan). */
-void g3d_gd_set_chan_mat_color(u32 chan, GXColor color) {
-    GDWriteXFCmd((chan & 1) + 0x100C, *(const u32*)&color);
-}
-
-/* 0x80077420 (0x54): writes one XF register through the pipe. */
-void GDWriteXFCmd(u16 addr, u32 value) {
-    GDWrite_u8(0x10);
-    GDWrite_u16(0);
-    GDWrite_u16(addr);
-    GDWrite_u32(value);
-}
-
-/* 0x80077474 (0xC): writes a word to the pipe. */
-void GDWrite_u32(u32 value) {
-    *(volatile u32*)0xCC008000 = value;
-}
-
-/* 0x80077480 (0x10): writes a halfword to the pipe. */
-void GDWrite_u16(u16 value) {
-    *(volatile u16*)0xCC008000 = value;
-}
-
-/* 0x80077490 (0x10): writes a byte to the pipe. */
-void GDWrite_u8(u8 value) {
-    *(volatile u8*)0xCC008000 = value;
-}
-
-}
-
-/* 0x800774A0 (0x4): raises `x` to the power `y` through the C library. */
-f32 nw4r::math::FPow(f32 x, f32 y) {
-    return powf(x, y);
-}
-
-/* 0x800774A4 (0x24): returns the number of fur layers. */
-u32 nw4r::g3d::ResVtxFurPos::GetNumLayer() const {
-    return ref().numLayer;
-}
-
-/* 0x800774C8 (0x64): returns the fur-position block, panicking on a NULL handle. */
-const nw4r::g3d::ResVtxFurPosData& nw4r::g3d::ResVtxFurPos::ref() const {
-    if (!IsValid()) {
-        nw4r::db::Panic("g3d_resvtx_ac.h", 0x13E, "%s::%s: Object not valid.", GetClassName(), "ref");
-    }
-    return *ptr();
-}
-
-/* 0x8007752C (0x8): returns the fur-position block. */
-const nw4r::g3d::ResVtxFurPosData* nw4r::g3d::ResVtxFurPos::ptr() const {
-    return mpData;
-}
-
-/* 0x80077534 (0xC): returns the class name. */
-const char* nw4r::g3d::ResVtxFurPos::GetClassName() {
-    return "ResVtxFurPos";
-}
-
-/* 0x80077540 (0x14): tells whether the handle is set. */
-bool nw4r::g3d::ResVtxFurPos::IsValid() const {
-    return mpData != NULL;
-}
-
-extern "C" {
-
-/* 0x800775CC (0x64): returns the fur block, panicking on a NULL handle (this unit's copy of ResMatFur::ref). */
-const nw4r::g3d::ResMatFurData* res_mat_fur_ref(const nw4r::g3d::ResMatFur* pFur) {
-    if (!pFur->IsValid()) {
-        nw4r::db::Panic("g3d_resmat_ac.h", 0x11F, "%s::%s: Object not valid.", nw4r::g3d::ResMatFur::GetClassName(),
-                        "ref");
-    }
-    return res_mat_fur_ptr(pFur);
-}
-
-/* 0x80077630 (0x8): returns the fur block (this unit's copy of ResMatFur::ptr). */
-const nw4r::g3d::ResMatFurData* res_mat_fur_ptr(const nw4r::g3d::ResMatFur* pFur) {
-    return pFur->mpData;
-}
-
-}
-
-/* 0x80077638 (0xC): returns the class name. */
-const char* nw4r::g3d::ResMatFur::GetClassName() {
-    return "ResMatFur";
-}
-
-/* 0x80077644 (0x30): whether the shape is drawn (its invisible flag is clear). */
-bool nw4r::g3d::ResShp::IsVisible() const {
-    return (ref().flag & 2) == 0;
-}
-
-/* 0x80077674 (0x64): returns the shape block, panicking on a NULL handle. */
-const nw4r::g3d::ResShpData& nw4r::g3d::ResShp::ref() const {
-    if (!IsValid()) {
-        nw4r::db::Panic("g3d_resshp_ac.h", 0x3A, "%s::%s: Object not valid.", GetClassName(), "ref");
-    }
-    return *ptr();
-}
-
-/* 0x800776D8 (0x8): returns the shape block. */
-const nw4r::g3d::ResShpData* nw4r::g3d::ResShp::ptr() const {
-    return mpData;
-}
-
-/* 0x800776E0 (0x14): whether the handle is set. */
-bool nw4r::g3d::ResShp::IsValid() const {
-    return mpData != NULL;
-}
-
-/* 0x800776F4 (0x14): tells whether the handle is set. */
-bool nw4r::g3d::ResMatFur::IsValid() const {
-    return mpData != NULL;
-}
-
-/* 0x80077744 (0x64): wraps `pData`, asserting its alignment. */
-/* untyped: opaque handle - the block address */
-nw4r::g3d::ResMatFur::ResMatFur(void* pData) : ResCommon<ResMatFurData>(pData) {
-    if ((u32)pData & 3) {
-        nw4r::db::Panic("g3d_resmat_ac.h", 0x11F, "NW4R:Failed assertion !((u32)p & 0x3)");
-    }
-}
-
-/* 0x800777A8 (0x8): stores the block address. */
-NW4R_G3D_RESCOMMON_CTOR(nw4r::g3d::ResMatFurData)

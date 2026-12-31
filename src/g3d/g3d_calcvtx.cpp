@@ -14,25 +14,24 @@
  *   locals (a physical f0..f4 reserves them for the whole function, so the weight compares moved to f2; `wk` is
  *   declared before the two key temporaries so the three take f2/f3/f4), and the position pass takes the destination
  *   pointer straight from `dst.GetData()` into `out` (a separate `dstVtx` copy swaps r15/r16 with the key counter).
- * RESIDUALS. fn_8007270C: none for the code.
- *   .data/.sdata: the driver's strings are literals in first-use order, but the `_ac.h` accessor strings are not the inline tail yet (retail: weak `@STRING@` copies, one per inline
- *   instance, after the TU's own strings, playbook 80):
- *   the NW4R_G3D_RESOURCE_* copies are out-of-line definitions emitted ahead of the driver's.
- *   The `ResCommon<T>` copy helpers (CopyResVtxClrHandle, CopyResVtxNrmHandle, fn_80069798) keep their stems.
+ * RESIDUALS. None: flipcheck READY.
+ * SHAPES. Every helper (the `_ac.h` accessors, the ResCommon constructors, the ShpAnm* constructors, DC::StoreRange,
+ *   CopyResVtxClrHandle/CopyResVtxNrmHandle) is `__declspec(noinline) inline`, so MWCC emits each as a weak copy behind
+ *   the driver in its call-graph order (playbook idea 321; before, as plain definitions, they came out ahead of the
+ *   driver in source order).  The string-owning accessors are defined in positions, normals, colours order: their weak
+ *   `.data` pools land in reverse definition order, their `__FUNCTION__` "ref" statics in `.sdata` in definition
+ *   order.
  * SHAPES. the ShpAnm* constructors are complete: their work is the members' default constructions.
  *   fn_8007270C: the model handle is used through the parameter (spilled to the frame's bottom slot), the
  *   GetResVtxPos assert compares a temporary handle, each pass's key array holds 33 entries (the base shape and 32
  *   keys), the key count is declared before the destination handle, the vertex count is a u32, the destination and
  *   end pointers are VEC3 pointers, and the key loop walks BlendKey pointers up to an end hoisted out of the vertex
  *   loop.
- *   the accessor copies are defined by the NW4R_G3D_RESOURCE_* macros (g3d/g3d_rescommon.h) in retail order.
+ *   the accessor copies are defined by the NW4R_G3D_RESOURCE_* macros (g3d/g3d_rescommon.h).
  *   The unit compiles with `#pragma peephole off` throughout (retail keeps the unfused `clrlwi` + `cmpwi`, `extsh`,
  *   `addi r0` vtable-store and `mr r3` + `lwz r12,0(r3)` virtual-call forms; playbook idea 106).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: fn_8007270C: scope 24 order
  *   `numKeyShape`, `out`, `count`, `end`, `pKeyEnd`; scope 38 order `numKeyShape`, `out`, `count`, `end`, `pKeyEnd`.
- * RESIDUALS. flip (flipcheck 2026-12-29): `.text` is a permutation (retail emits the driver first, then the accessor
- *   copies as weak inline instances), `.data` 0x2D6 against 0x410 and `.sdata` 0x4 against 0x18 (their inline-tail
- *   strings), extab/extabindex follow the order.
  */
 
 #include "types.h"
@@ -53,9 +52,9 @@
 
 #define RESVTX_AC_FILE "g3d_resvtx_ac.h"
 
-NW4R_G3D_RESCOMMON_CTOR(nw4r::g3d::ResVtxClrData)
-NW4R_G3D_RESCOMMON_CTOR(nw4r::g3d::ResVtxNrmData)
-NW4R_G3D_RESCOMMON_CTOR(nw4r::g3d::ResVtxPosData)
+template <> __declspec(noinline) inline nw4r::g3d::ResCommon<nw4r::g3d::ResVtxClrData>::ResCommon(void* pData) : mpData(static_cast<nw4r::g3d::ResVtxClrData*>(pData)) {}
+template <> __declspec(noinline) inline nw4r::g3d::ResCommon<nw4r::g3d::ResVtxNrmData>::ResCommon(void* pData) : mpData(static_cast<nw4r::g3d::ResVtxNrmData*>(pData)) {}
+template <> __declspec(noinline) inline nw4r::g3d::ResCommon<nw4r::g3d::ResVtxPosData>::ResCommon(void* pData) : mpData(static_cast<nw4r::g3d::ResVtxPosData*>(pData)) {}
 
 namespace nw4r {
 namespace g3d {
@@ -95,35 +94,44 @@ struct BlendKey {
 };
 
 
+/* The accessors that own strings are defined in nw4r's `g3d_resvtx_ac.h` order (positions, normals, colours): the
+ * weak `@STRING@` pools land in reverse definition order. */
+__declspec(noinline) inline NW4R_G3D_RESOURCE_REF(ResVtxPos, RESVTX_AC_FILE, 39)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_CTOR_ALIGNED(ResVtxPos, RESVTX_AC_FILE, 39)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_REF_CONST(ResVtxNrm, RESVTX_AC_FILE, 98)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_REF(ResVtxNrm, RESVTX_AC_FILE, 98)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_CLASS_NAME(ResVtxNrm)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_CTOR_ALIGNED(ResVtxNrm, RESVTX_AC_FILE, 98)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_REF_CONST(ResVtxClr, RESVTX_AC_FILE, 154)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_REF(ResVtxClr, RESVTX_AC_FILE, 154)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_CLASS_NAME(ResVtxClr)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_CTOR_ALIGNED(ResVtxClr, RESVTX_AC_FILE, 154)
+
 /* 0x800730B4 (0x24): returns the number of colours. */
-u16 ResVtxClr::GetNumVtxClr() const {
+__declspec(noinline) inline u16 ResVtxClr::GetNumVtxClr() const {
     return ref().numClr;
 }
 
-NW4R_G3D_RESOURCE_REF_CONST(ResVtxClr, RESVTX_AC_FILE, 154)
-NW4R_G3D_RESOURCE_CLASS_NAME(ResVtxClr)
 
 /* 0x80073148 (0x38): returns the colour data, or NULL when the block has none. */
 /* untyped: byte range */
-void* ResVtxClr::GetData() {
+__declspec(noinline) inline void* ResVtxClr::GetData() {
     ResVtxClrData& r = ref();
     return r.toClrArray != 0 ? reinterpret_cast<u8*>(&r) + r.toClrArray : NULL;
 }
 
-NW4R_G3D_RESOURCE_REF(ResVtxClr, RESVTX_AC_FILE, 154)
-NW4R_G3D_RESOURCE_PTR(ResVtxClr)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_PTR(ResVtxClr)
 
-NW4R_G3D_RESOURCE_CTOR_ALIGNED(ResVtxClr, RESVTX_AC_FILE, 154)
 
 /* 0x80073258 (0x24): returns the array's ID. */
-u32 ResVtxClr::GetID() const {
+__declspec(noinline) inline u32 ResVtxClr::GetID() const {
     return ref().id;
 }
 
-NW4R_G3D_RESOURCE_IS_VALID(ResVtxClr)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_IS_VALID(ResVtxClr)
 
 /* 0x80073290 (0x30): copies the handle `pRhs` holds. */
-ResVtxClr::ResVtxClr(const ResVtxClr* pRhs) {
+__declspec(noinline) inline ResVtxClr::ResVtxClr(const ResVtxClr* pRhs) {
     CopyResVtxClrHandle(this, pRhs);
 }
 
@@ -132,7 +140,7 @@ ResVtxClr::ResVtxClr(const ResVtxClr* pRhs) {
 
 /* 0x800732C0 (0xC): copies a ResVtxClr handle word. */
 /* untyped: opaque handle */
-extern "C" void CopyResVtxClrHandle(void* pDst, const void* pSrc) {
+extern "C" __declspec(noinline) inline void CopyResVtxClrHandle(void* pDst, const void* pSrc) {
     *static_cast<u32*>(pDst) = *static_cast<const u32*>(pSrc);
 }
 
@@ -140,33 +148,29 @@ namespace nw4r {
 namespace g3d {
 
 /* 0x800732CC (0x24): returns the number of normals. */
-u16 ResVtxNrm::GetNumVtxNrm() const {
+__declspec(noinline) inline u16 ResVtxNrm::GetNumVtxNrm() const {
     return ref().numNrm;
 }
 
-NW4R_G3D_RESOURCE_REF_CONST(ResVtxNrm, RESVTX_AC_FILE, 98)
-NW4R_G3D_RESOURCE_CLASS_NAME(ResVtxNrm)
 
 /* 0x80073360 (0x38): returns the normal data, or NULL when the block has none. */
 /* untyped: byte range */
-void* ResVtxNrm::GetData() {
+__declspec(noinline) inline void* ResVtxNrm::GetData() {
     ResVtxNrmData& r = ref();
     return r.toVtxNrmArray != 0 ? reinterpret_cast<u8*>(&r) + r.toVtxNrmArray : NULL;
 }
 
-NW4R_G3D_RESOURCE_REF(ResVtxNrm, RESVTX_AC_FILE, 98)
-NW4R_G3D_RESOURCE_PTR(ResVtxNrm)
-NW4R_G3D_RESOURCE_CTOR_ALIGNED(ResVtxNrm, RESVTX_AC_FILE, 98)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_PTR(ResVtxNrm)
 
 /* 0x80073470 (0x24): returns the array's ID. */
-u32 ResVtxNrm::GetID() const {
+__declspec(noinline) inline u32 ResVtxNrm::GetID() const {
     return ref().id;
 }
 
-NW4R_G3D_RESOURCE_IS_VALID(ResVtxNrm)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_IS_VALID(ResVtxNrm)
 
 /* 0x800734A8 (0x30): copies the handle `pRhs` holds. */
-ResVtxNrm::ResVtxNrm(const ResVtxNrm* pRhs) {
+__declspec(noinline) inline ResVtxNrm::ResVtxNrm(const ResVtxNrm* pRhs) {
     CopyResVtxNrmHandle(this, pRhs);
 }
 
@@ -175,7 +179,7 @@ ResVtxNrm::ResVtxNrm(const ResVtxNrm* pRhs) {
 
 /* 0x800734D8 (0xC): copies a ResVtxNrm handle word. */
 /* untyped: opaque handle */
-extern "C" void CopyResVtxNrmHandle(void* pDst, const void* pSrc) {
+extern "C" __declspec(noinline) inline void CopyResVtxNrmHandle(void* pDst, const void* pSrc) {
     *static_cast<u32*>(pDst) = *static_cast<const u32*>(pSrc);
 }
 
@@ -184,35 +188,33 @@ namespace g3d {
 
 /* 0x800734E4 (0x4): stores a range out of the data cache, waiting for the store. */
 /* untyped: byte range */
-void DC::StoreRange(void* pStart, u32 size) {
+__declspec(noinline) inline void DC::StoreRange(void* pStart, u32 size) {
     DCStoreRange(pStart, size);
 }
 
 /* 0x800734E8 (0x24): returns the number of positions. */
-u16 ResVtxPos::GetNumVtxPos() const {
+__declspec(noinline) inline u16 ResVtxPos::GetNumVtxPos() const {
     return ref().numPos;
 }
 
 /* 0x8007350C (0x38): returns the position data, or NULL when the block has none. */
 /* untyped: byte range */
-void* ResVtxPos::GetData() {
+__declspec(noinline) inline void* ResVtxPos::GetData() {
     ResVtxPosData& r = ref();
     return r.toVtxPosArray != 0 ? reinterpret_cast<u8*>(&r) + r.toVtxPosArray : NULL;
 }
 
-NW4R_G3D_RESOURCE_REF(ResVtxPos, RESVTX_AC_FILE, 39)
-NW4R_G3D_RESOURCE_CTOR_ALIGNED(ResVtxPos, RESVTX_AC_FILE, 39)
 
 /* 0x80073614 (0x60): constructs the base shape and the 32 key shapes with empty handles. */
-ShpAnmResult::ShpAnmResult() {}
+__declspec(noinline) inline ShpAnmResult::ShpAnmResult() {}
 
 /* 0x80073674 (0x30): constructs a key shape with empty handles. */
-ShpAnmKeyShape::ShpAnmKeyShape() {}
+__declspec(noinline) inline ShpAnmKeyShape::ShpAnmKeyShape() {}
 
 /* 0x800736A4 (0x4C): constructs the three handles empty. */
-ShpAnmVtxSet::ShpAnmVtxSet() : resVtxPos((void*)NULL), resVtxNrm((void*)NULL), resVtxClr((void*)NULL) {}
+__declspec(noinline) inline ShpAnmVtxSet::ShpAnmVtxSet() : resVtxPos((void*)NULL), resVtxNrm((void*)NULL), resVtxClr((void*)NULL) {}
 
-NW4R_G3D_RESOURCE_PTR(ResVtxPos)
+__declspec(noinline) inline NW4R_G3D_RESOURCE_PTR(ResVtxPos)
 
 }  // namespace g3d
 }  // namespace nw4r

@@ -4034,8 +4034,12 @@ DWCi/natneg.c:
 	.sbss       start:0x80795828 end:0x80795878
 
 NHTTP/NHTTP_bgnend.c:
-	.text       start:0x805145B8 end:0x80515010
-	.data       start:0x80630A08 end:0x80630AE8
+	.text       start:0x805145B8 end:0x80514928
+	.data       start:0x80630A08 end:0x80630A90
+
+NHTTP/NHTTP_control.c:
+	.text       start:0x80514928 end:0x80515010
+	.data       start:0x80630A90 end:0x80630AE8
 
 NHTTP/NHTTP_os_RVL.c:
 	.text       start:0x80515010 end:0x80515774 align:16

@@ -1,9 +1,11 @@
 /*
  * NHTTP/NHTTP_bgnend.h - the NHTTP begin/end unit (`src/NHTTP/NHTTP_bgnend.c`, `.text`
- * 0x805145B8..0x80515010).
+ * 0x805145B8..0x80514928).
  *
- * Rule 2: this unit owns the error/alloc/list/mutex/comm-thread entry points, so `d_nhttp.c`
- * includes this header instead of declaring them.  The NHTTP system-info block it operates on is
+ * Rule 2: this unit owns the error/alloc/startup/cleanup entry points, so `d_nhttp.c`
+ * includes this header instead of declaring them; the header-field, request-list, mutex and
+ * comm-thread helpers are `NHTTP/NHTTP_control.h`'s.  The request records below are shared by
+ * both units and `d_nhttp.c`.  The NHTTP system-info block it operates on is
  * `d_nhttp.h`'s `NHTTPInfo` (rule 1: one definition, in the owner's header), and the RVL-side
  * helpers it calls (`NHTTPi_CheckCurrentThread`, `NHTTPi_InitRequestInfo`) come from
  * `NHTTP_os_RVL.h`, which the `.c` includes after this one.
@@ -94,33 +96,9 @@ void NHTTPi_SetSSLError(NHTTPInfo* info, s32 err);
 s32 NHTTPi_GetSSLError(NHTTPInfo* info);
 s32 NHTTPi_GetError(NHTTPInfo* info);
 void NHTTPi_InitSystemInfo(NHTTPInfo* info);
-void NHTTPi_InitListInfo(NHTTPListInfo* info);
-void NHTTPi_InitMutexInfo(NHTTPMutexInfo* info);
-void NHTTPi_initLockReqList(NHTTPMutexInfo* mutex);
-void NHTTPi_lockReqList(NHTTPMutexInfo* mutex);
-void NHTTPi_unlockReqList(NHTTPMutexInfo* mutex);
-void NHTTPi_exitLockReqList(void);
 
 s32 NHTTPi_Startup(NHTTPInfo* info, NHTTPAllocFn alloc, NHTTPFreeFn free, u32 arg);
 void NHTTPi_CleanupAsync(NHTTPInfo* info, NHTTPCompletionCallback callback);
-
-s32 NHTTPi_SetHeaderField(NHTTPHeaderField** ppHead, NHTTPInfo* owner, const char* token,
-                          const char* value);
-u32 NHTTP_AddHeaderField(NHTTPRequest* request, NHTTPInfo* owner, const char* token,
-                         const char* value);
-s32 NHTTP_AddPostDataAscii(NHTTPRequest* request, NHTTPInfo* owner, const char* token,
-                           const char* value);
-NHTTPHeaderField* NHTTPi_RemoveNode(NHTTPHeaderField** ppHead);
-NHTTPHeaderField* NHTTPi_RemoveHeaderField(NHTTPHeaderField** ppHead);
-
-u32 NHTTPi_insertRequest(NHTTPRequestList* list, s32 request);
-s32 NHTTPi_cancelRequest(NHTTPRequestList* list, void* connection, s32 id); /* untyped: opaque handle */
-void NHTTPi_cancelConnectionRequests(NHTTPRequestList* list, void* connection); /* untyped: opaque handle */
-
-s32 NHTTPi_createCommThread(NHTTPThreadInfo* thread, u32 arg, u8* stack);
-void NHTTPi_destroyCommThread(NHTTPThreadInfo* thread, NHTTPInfo* info);
-BOOL NHTTPi_receiveMessage(OSMessageQueue* queue);
-BOOL NHTTPi_sendQuitMessage(OSMessageQueue* queue);
 
 /* untyped: byte range */
 void* NHTTPi_alloc(u32 size, u32 align);
