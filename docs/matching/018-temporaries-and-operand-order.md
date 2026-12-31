@@ -102,3 +102,16 @@ the array base and the selected index. Have the inline helper write the base
 through an output parameter, then initialize a separate scan pointer from
 that base. The base stays in r3, the cursor in r6 and the index in r5.
 All 1,004 bytes and 12 relocations match.
+
+In `Pl/pl_act_step`, the nearest-slot bearing update at 0x802607C4 adds
+one full turn to the bearing before subtracting the facing angle. Name
+the adjusted bearing as an `s32`, then copy the wrapped `u16` offset into
+the variable that gets clamped. The load uses r0 and the clamp uses r4.
+All 472 bytes and nine relocations match.
+
+Two other examples in the same unit depend on assignment order.
+`pl_act_status_step` loads the health limit before current health inside
+the frame-period test, then compares current health against the limit.
+`pl_guard_ck` selects the remap table before advancing by the weapon's
+three-halfword record. The separate pointer update restores the register
+assignment throughout the scan.

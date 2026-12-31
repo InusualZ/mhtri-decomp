@@ -42,3 +42,10 @@ s32 offset = self->icon_index_0x3C2 * (s32)sizeof(LbIconRec);
 u8* entries = (u8*)lobby_world_block->entries_0x0E00;
 rec = (LbIconRec*)&entries[offset];
 ```
+
+For a two-dimensional table, check which index retail scales first. In
+`pl_act_weapon_follow_up`, compute the signed column displacement with
+`sizeof(s16)` before multiplying the weapon kind by the size of one row.
+Scoped `opt_propagation off` keeps those two byte displacements separate.
+The column shift precedes the kind load and the final access is
+`lhax r5,r3,r4`. All 832 bytes and 37 relocations match.

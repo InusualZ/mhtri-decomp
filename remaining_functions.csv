@@ -100,7 +100,6 @@ size_bytes,unit,function,match_percent,address
 456,lobby/fn_80212810,lb_item_window_draw,99.8246,0x802174E0
 464,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackBFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,93.9483,0x80229698
 472,Network/NetworkSessionStable,upPerformance__20NetworkSessionStableFSc,99.1525,0x803D44B8
-472,Pl/pl_act_step,fn_802607C4,99.4068,0x802607C4
 476,homebutton/hbm_value,hbmTextPutChar,98.4874,0x80559638
 476,menu/menu_item,menu_split_panel_draw,98.3193,0x802A294C
 484,g3d/g3d_state,g3d_light_table_set_setting,99.3802,0x800854B8
@@ -133,7 +132,7 @@ size_bytes,unit,function,match_percent,address
 568,ef/system_core,memory_layout_init,98.3099,0x800CF3E4
 568,enemy/em_model,em_pop_obj_callback_bind,90.6338,0x803BCD38
 572,hud/cockpit_quest,cockpit_split_ammo_gauge_draw,99.6154,0x802F1CF8
-576,Pl/pl_act_step,pl_act_net_hook_b,97.8819,0x8024CE54
+576,Pl/pl_act_step,pl_act_net_hook_b,98.5764,0x8024CE54
 576,ai/ai_npc,ai_npc_m2_step11_arm,99.7431,0x802C7884
 584,Pl/pl_hit,hit_life_update,99.2329,0x80299EF8
 584,lobby/fn_801E7530,lb_daily_menu_roll,97.8767,0x801E9640
@@ -144,7 +143,6 @@ size_bytes,unit,function,match_percent,address
 600,stage/stg_w,stage_area_load,96.9867,0x802AE5C0
 604,stage/stg_w,stage_map_obj_load,98.4570,0x802B2318
 612,quest/quest_entry,quest_init__FUc,99.6405,0x803AD47C
-616,Pl/pl_act_step,pl_guard_ck,99.2532,0x80264C3C
 616,ai/ai_npc,ai_npc_step4_arm,98.8961,0x802C3178
 616,ef/eft041,eft041_move,98.7338,0x8030681C
 624,lobby/lb_quest_ui,lb_kitchen_open,98.5449,0x8038F4D8
@@ -205,7 +203,6 @@ size_bytes,unit,function,match_percent,address
 828,lobby/lb_quest_board,draw_quest_board,99.0338,0x80394DA4
 828,userdata_item,face_spr_draw,95.5652,0x80048964
 832,Network/NetworkSessionManagerPat,networkSessionReflect0,98.6779,0x803DD750
-832,Pl/pl_act_step,pl_act_weapon_follow_up,98.9423,0x80255E98
 840,enemy/em_pop,em_set_field_setup,98.5,0x803B8020
 840,sound/mhchar,mhchar_layer_weight_update,99.6667,0x800E1E50
 860,menu/menu_plsearch,mailbox_draw,99.0233,0x8044DC78
@@ -266,7 +263,6 @@ size_bytes,unit,function,match_percent,address
 1820,lobby/lb_pane_ui,fn_801EE1E4,99.7253,0x801EE1E4
 2156,quest/quest_entry,quest_part_reward_roll,99.0742,0x803ABE44
 2296,WPAD/wpad,wpadSampleChanged,97.9704,0x804EBAF0
-2312,Pl/pl_act_step,pl_act_fishing,99.4723,0x8024AA54
 2356,lobby/lb_pane_ui,lb_box_grid_draw,99.9236,0x801F6168
 2408,ef/ef_animcurve,ef_anim_curve_f32,99.9834,0x8009F85C
 2452,ef/ef_drawstrategyimpl,SetupGPTexture__Q34nw4r2ef16DrawStrategyImplFP14EfDrawParticleRC20EfEmitterDrawSettingRCQ34nw4r2ef8DrawInfob,99.7961,0x800C7CE0
@@ -282,7 +278,6 @@ size_bytes,unit,function,match_percent,address
 2856,Pl/pl_coll,pl_wall_resolve,99.7199,0x802929DC
 2884,enemy/fn_8011D448,em_damage_eval,98.5853,0x8011F654
 3008,enemy/em020_prog,lobby_net_update,97.0758,0x80375D30
-3128,Pl/pl_act_step,pl_act_status_step,99.9847,0x80260B38
 3288,DSPADPCM/dspadpcm,computeAdpcmCoefs,99.2153,0x80472390
 3312,menu/menu_placeinfo,lb_community_select_step,98.5084,0x8043A720
 3464,strap_task,strap_task,95.8141,0x800595E4
@@ -300,11 +295,11 @@ size_bytes,unit,function,match_percent,address
 4968,Network/NetworkSessionStable,move__20NetworkSessionStableFv,99.4525,0x803CFEEC
 5008,lobby/lb_pane_ui,lb_pane_draw,98.8155,0x801F6DBC
 5504,Network/network_pat_control,updateMessagePool,94.4637,0x80425790
-5600,Pl/pl_act_step,pl_act_net_hook_main,94.5636,0x8024D61C
+5600,Pl/pl_act_step,pl_act_net_hook_main,94.685,0x8024D61C
 5628,WPAD/wpad,WPADControlSpeaker,99.8898,0x804EF900
 5708,sound/se_req,shell_se_req__FP5_se_wPQ34nw4r4math4VEC3UcUl,98.1871,0x800DE2FC
 5960,ef/ef_cube,Emission__Q34nw4r2ef15EmitterFormCubeFP6EfWorkP15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34,99.8658,0x800CA200
-6452,Pl/pl_act_step,pl_scan_act_select,99.1004,0x80262940
+6452,Pl/pl_act_step,pl_scan_act_select,99.1717,0x80262940
 8732,homebutton/hbm_text_panel,hbmPanelHandleMessage,99.9904,0x8054358C
 8976,Network/NetworkLayerPat,reflect__15NetworkLayerPatFllllPCUc,99.926,0x803EBB9C
 11368,Network/network_pat_control,updateNetworkPatControl,98.8649,0x80429B94
