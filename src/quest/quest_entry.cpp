@@ -27,6 +27,10 @@
  *   arena id's `- 9000` is then computed before the `system_w` column bool, as retail does) and `opt_lifetimes off`
  *   (quest_work_start_reset's callee-saved colours); `fp_contract off` over quest_supply_drop_step and
  *   `opt_common_subs off` over quest_bonus_pick (idea 208).
+ * SHAPES. quest_monsters_spawn gives the release key search its own index declared before the list cursor,
+ *   and declares the list before the release slot. Regsim's exact plan then matches all 1296 bytes and
+ *   all relocations. Walking the first list directly and naming the release destination element recover
+ *   the address calculation order. The signed result-kind field gives the retail spawn argument extension.
  * NAMES. Module `quest` from the dump's globals (`q_result_msg_adrs`, `em_bui_tbl`, `em_hokaku_rem_l/h`,
  *   `nora_set_proc`) and its one function name `quest_init(unsigned char)`.  GUESS: the file name and every function
  *   and field name derived from a body, among them quest_list_load_hunt/_arena, quest_record_find,
@@ -74,10 +78,6 @@
  *  - quest_enter_load: 1240 B on both sides. Seven instructions differ in the initial stage archive load.
  *    At +0x2E4, the stage file table base uses r30 instead of retail's r31. The buffer index uses r31
  *    instead of r30. Alternate index types, scoped locals and an inline archive helper leave the swap.
- *  - quest_monsters_spawn: 1296 B on both sides. Walking the first list directly fixes the saved registers in
- *    the release loop, and naming its destination element restores the address calculation order. The first
- *    spawn loop still permutes saved registers (98.81 %). `Q_ItemWork::result_kind_0x308` is an `s8` field: the
- *    spawn calls then extend the order byte in r5 as retail does (a `u8` field read through `(s8)` extends in r0).
  *  - quest_supply_drop_step: `kind` and case 1's `id` are backend temporaries (copy-propagated) whose colours swap;
  *    a separate case-1 local is folded back the same way.
  *  - quest_arena_need_get: `flags` and the work base swap colours and the row add takes its operands reversed (no
@@ -2537,11 +2537,12 @@ void quest_monsters_spawn(Q_ItemWork* item) {
     s32* order;
     QuestSpawnRec* spawn;
     s32 i;
+    s32 releaseKey;
+    QuestEntrySlot* list;
     QuestEntrySlot* slot;
     QuestBossSpawn* boss;
     s32 k;
     Q_MoveWork* work;
-    QuestEntrySlot* list;
     QuestEntrySlot* quest_list;
     struct _ENEMY_WORK* enemy;
 
@@ -2634,12 +2635,12 @@ void quest_monsters_spawn(Q_ItemWork* item) {
         return;
     }
     if (quest_work_ptr->release_0x6760.id_0x00 != 0 && item->result_kind_0x308 < 2) {
-        for (k = 0; k < 6; k++) {
-            if (quest_work_ptr->key_rows_0x0319[k].id_0x00 == 0) {
+        for (releaseKey = 0; releaseKey < 6; releaseKey++) {
+            if (quest_work_ptr->key_rows_0x0319[releaseKey].id_0x00 == 0) {
                 break;
             }
         }
-        if (k < 3) {
+        if (releaseKey < 3) {
             for (slot = list; slot->monster_0x00 != 0; slot++) {
                 if (slot->element_index_0x28 == -1 || quest_work_ptr->release_0x6760.id_0x00 != (u8)slot->monster_0x00) {
                     continue;
@@ -2659,16 +2660,16 @@ void quest_monsters_spawn(Q_ItemWork* item) {
                         }
                     }
                     item->slot_key_0x46C[item->result_kind_0x308] = item->result_kind_0x308;
-                    Q_Element* element = &item->elements_0x94[k];
+                    Q_Element* element = &item->elements_0x94[releaseKey];
                     element->flags = slot->flags_0x2C | 8;
                     element->id = slot->monster_0x00;
                     element->value = 1;
                     if (slot->element_0x08.byte_0x02 == 3) {
-                        em_quest_element_set_large((struct _ENEMY_WORK*)boss, k);
+                        em_quest_element_set_large((struct _ENEMY_WORK*)boss, releaseKey);
                     } else {
-                        em_quest_element_set(enemy, k);
+                        em_quest_element_set(enemy, releaseKey);
                     }
-                    item->armed_0x2D4[k] = slot->monster_0x00;
+                    item->armed_0x2D4[releaseKey] = slot->monster_0x00;
                     item->result_kind_0x308++;
                     return;
                 }

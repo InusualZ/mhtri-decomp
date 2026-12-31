@@ -33,8 +33,8 @@
  *     compiler's `__sinit` word (the two vector arrays are defined with `VEC3(x, y, z)` initialisers).
  *   - the orphan census lists `stage_w` (0x806B87C0, shared by four units, so not claimable here) and
  *     `multi_arena_clr_time` (shared with `quest/quest_entry`); `dataclaim.py --fixpoint` has nothing to claim.
- *   - The object emits 10916 B of text: `arena_result_next` is 12 B under, and
- *     four emitted inline helpers add 136 B. Extab and extabindex are 152 B and 228 B, against 136 B and 204 B in retail.
+ *   - The object emits 10964 B of text, including 172 B from five additional helpers.
+ *     Extab and extabindex are 152 B and 228 B, against 136 B and 204 B in retail.
  *
  * FLAGS. arena_equip_color_set takes a scoped `#pragma dont_inline on`: retail calls the implicit
  *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
@@ -64,9 +64,9 @@
  *   - `arena_player_init`: `0xF778` is a `u16` local; `(u32)Get_motion_no(plw) < 700`; `i++, plw++`.
  *   - `arena_eqdata_from_userdata`: `chunk_ofs % 4`, the else branch re-assigns `buf`, `work` is a local
  *     for `&arena_work`; both packed words are byte-wise on the `vsuser` side.
- *   - `arena_result_next`: index the first slot loop and advance the slot pointer in the ready-mask loop.
- *     Retail's remainder of the unrolled ready-mask loop re-forms `&work->slot_0x14[i]` from `work`; indexing that loop
- *     (`slots[i]` 98.93 at retail's size, `work->slot_0x14[i]` 97.11, -4 B) measures below the pointer walk.
+ *   - `arena_result_next` indexes the slot array through an inline accessor in the ready-mask
+ *     loop. Binding the returned pointer to a local retains r29 for eight unrolled players
+ *     and rebuilds the remainder pointer in r5 with mulli, add and addi at +0x348.
  *     A separate counter in the network loop gives it retail's r24.
  *   - `arena_task`: `task->wait_0x0C--` (not `wait - 1`), `(other == 0) & 0xFF` for the second slot index.
  *     Signed step tests and two one-shot loops share the Vs entry. Online re-entry breaks
@@ -100,11 +100,6 @@
  *     following branch. The first register difference is the equipment slot base at +0x184
  *     (r22 here, r20 in retail). The equipment picker loop and stage index also differ in
  *     register allocation.
- *   - `arena_result_next` (1220 of 1232 B, 98.98 %, up from 97.85 % with the same object comparison):
- *     `optimization_level 4` hoists the item loop's CTR count and saves r23 as in retail. The slot setup
- *     and unrolled ready-mask loop now match. At the ready-mask tail, retail derives a fresh slot
- *     pointer in r5 from the index and work pointer. The candidate continues with r29 and omits
- *     the three address instructions. All 30 relocation types, destinations and addends agree.
  *   - `get_move_work_max` comes from its owner's `u32` declaration (owner ruling 2026-12-30); `arena_player_init`
  *     holds the count in a `u16` local and stays at 100 %, no residual.
  *   - `lb_sub1d_send`: `lobby/lb_sub0a_send.h` declares `u8 flag` (no `extsb`), the owner defines `s8 flag`; making the
@@ -1121,12 +1116,15 @@ extern "C" void arena_eqdata_setup(ArenaWork* params, u8 mode) {
 }
 
 #pragma optimization_level 4
+static inline ArenaEqSlot* arenaPlayerSlot(ArenaWork* work, s32 player) {
+    return &work->slot_0x14[player];
+}
+
 /* Resets the arena work for the next round and builds its local (one- or two-player) or network setup,
  * then picks the stage's equip data. */
 #pragma push
 #pragma opt_lifetimes off
 extern "C" void arena_result_next(ArenaWork* work) {
-    ArenaEqSlot* slots;
     s32 i;
     s32 count;
 
@@ -1160,10 +1158,8 @@ extern "C" void arena_result_next(ArenaWork* work) {
         }
         work->ready_mask_0x08 = 7;
         work->item_mask_0x0A = 0;
-        i = 0;
-        slots = work->slot_0x14;
-        for (; i < count; i++) {
-            ArenaEqSlot* slot = &slots[i];
+        for (i = 0; i < count; i++) {
+            ArenaEqSlot* slot = arenaPlayerSlot(work, i);
             s32 k;
             const u32* items;
             s32 bit;
@@ -1188,8 +1184,9 @@ extern "C" void arena_result_next(ArenaWork* work) {
                 system_w.vs_player_pending_0x850[slot->user_0x14->player_0xCF] = 1;
             }
         }
-        for (s32 player = 0; player < count; player++, slots++) {
-            slots->user_0x14->ready_mask_0xBC |= work->ready_mask_0x08;
+        for (s32 player = 0; player < count; player++) {
+            ArenaEqSlot* slot = arenaPlayerSlot(work, player);
+            slot->user_0x14->ready_mask_0xBC |= work->ready_mask_0x08;
         }
         switch (work->sub_mode_0x4E) {
         case 1:
