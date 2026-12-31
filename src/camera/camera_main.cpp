@@ -563,7 +563,6 @@ void camera_lobby_frame(CamWork* work);
 void camera_lobby_goal_set(_LB_NPC* npc, nw4r::math::VEC3* look, nw4r::math::VEC3* pos, u8 snap);
 void camera_event_reset(CamWork* work);
 void camera_event_update(CamWork* work);
-/* free: C linkage evidenced - the map row is the unmangled `camera_view_pos_get` */
 nw4r::math::VEC3 camera_view_pos_get(u8 kind);
 f32 camera_fovy_get(void);
 f32 camera_roll_get(void);
@@ -5062,7 +5061,6 @@ nw4r::math::VEC3 get_camera_pos(void)
 }
 
 /* Returns the position of the camera `kind` names: the follow camera's, the area camera's, or zero. */
-/* free: C linkage evidenced - the map row is the unmangled `camera_view_pos_get` */
 extern "C" nw4r::math::VEC3 camera_view_pos_get(u8 kind)
 {
     CamWork* work = (CamWork*)camera_work_get();

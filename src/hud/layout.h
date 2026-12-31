@@ -155,7 +155,6 @@ u32 anim_step_uv(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, const _SPR_ANIM_* anim, u16
 u32 anim_step_color(u32* out, const _SPR_ANIM_* anim, u16 frame);
 
 /* 0x802E270C - blends colour `a` toward `b` by `t`, per channel. */
-/* free: retail C linkage evidenced - the map row is the unmangled `color_lerp` */
 u32 color_lerp(u32 a, u32 b, f32 t);
 s16 note_text_max_len(u32 size, char* str);
 void note_box_anchor_upper(_mh_ivec2_* pos);

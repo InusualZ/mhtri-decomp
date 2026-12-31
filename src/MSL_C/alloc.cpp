@@ -84,11 +84,9 @@ static u8 initialized;
 
 extern "C" {
 
-/* free: retail C linkage, the unmangled map name */
 static void SubBlock_merge_next(SubBlock* ths, SubBlock** start);
 
 /* 0x80458C94 (0x150): puts a freed sub-block on the block's free list and coalesces it with its neighbours. */
-/* free: retail C linkage, the unmangled map name */
 static void Block_link(Block* ths, SubBlock* sb)
 {
     SubBlock** startp;
@@ -145,7 +143,6 @@ static void Block_link(Block* ths, SubBlock* sb)
 }
 
 /* 0x80458DE4 (0xA8): absorbs the free sub-block that follows `ths` into it. */
-/* free: retail C linkage, the unmangled map name */
 static void SubBlock_merge_next(SubBlock* ths, SubBlock** start)
 {
     u32 merged_size;
