@@ -19,18 +19,15 @@
  * SHAPES. In `gti2HandleMessage`, function-scope peer port, peer address and owner declarations before the protocol
  *   locals give the inlined closed reply its retail registers. The unrecognized and delivery paths share a success
  *   return, and the delivery helper returns early for inactive connections.
- * RESIDUALS. `gti2ReceiveMessages` is 8 bytes short (0x3F4 of 0x3FC).
- *   gti2HandleReliablePacket is 4 bytes short. After delivery the shift loop leaves i at the new count,
+ * FLAGS. In gti2ReceiveMessages, opt_generateconditionalassignments off with a separate retry failure
+ *   return restores the inner branch and the full 0x3FC bytes. opt_common_subs off restores the socket in
+ *   r29 and buffer high half in r31, resolving the remaining 27 register differences.
+ * RESIDUALS. gti2HandleReliablePacket is 4 bytes short. After delivery the shift loop leaves i at the new count,
  *   so i-- starts the next scan. Retail branches back to ArrayLength. An outer loop with an explicit restart
  *   flag adds a test, as does an inline scanner returning a separate restart result.
  * SHAPES. Adding the byte offset to the 32-bit message address first gives the VDP header store
  *   retail's add r4,r0,r5 at +0x10C. Pointer addition alone reverses the operands.
- * RESIDUALS.
- *   In `gti2ReceiveMessages`, the inlined retry tail uses neg/or/srwi where retail branches on the inner
- *   connection-error result before testing retry success. Nesting this tail under a non-null peer guard
- *   restores the retest and size, but moves the null-peer return and changes the saved registers; `if (!..) return 0;
- *   return 1;` and `? 1 : 0` in DWCi_requestRetry compile to the same bytes, the bare result -22.6 B.
- *   gti2HandleClientResponse (measured 2026-12-31): the closed reply sent through gti2SendClosedInline(connection)
+ * RESIDUALS. gti2HandleClientResponse (measured 2026-12-31): the closed reply sent through gti2SendClosedInline(connection)
  *   keeps the length/address swap (r28/r30); no scoped pragma gains on the open rows.
  * SHAPES. `gti2HandleNack` resends through its own `gti2NackResendInline`: the serial number is read into a local first and the
  *   type byte read as `(buffer + offset)[protocolOffset + 2]`; the copy `DWCi_appendTransfer` uses keeps the offsets-first sum
@@ -42,8 +39,8 @@
  *   message (`gti2ResendMessageInline`, also `DWCi_appendTransfer`'s whole body), the big-endian short write and
  *   the connection error path are static inlines (retail expands them in every caller); the message buffers are
  *   sized to the longest message (closed 5, ack 7, nack 9 bytes), which is what places them on retail's stack
- *   offsets. Buffered messages are delivered by a `for (;;)` around the backward scan, the delivery and the shift
- *   inside the scan reusing its index. `gti2HandleServerChallenge` and `gti2HandleClientResponse` sit in an
+ *   offsets. Buffered delivery scans backward and reuses the scan index when shifting the remaining messages.
+ *   `gti2HandleServerChallenge` and `gti2HandleClientResponse` sit in an
  *   `auto_inline off` block: defined ahead of `gti2HandleReliableMessage` in retail order, `-inline auto` would fold
  *   both into it (0x7BC -> 0xD54 B); `dont_inline` there also stops their own static inlines from folding.
  * SHAPES. gti2HandleReliablePacket reads start before len and initializes shiftEnd after both loads.
@@ -858,9 +855,15 @@ int DWCi_requestRetry(DWCiConn* conn, u32 addr, u16 port, u32 flag) {
     if (connection == NULL) {
         return 1;
     }
-    return gti2ConnectionError(connection, 6, 1) != 0;
+    if (!gti2ConnectionError(connection, 6, 1)) {
+        return 0;
+    }
+    return 1;
 }
 
+#pragma push
+#pragma opt_common_subs off
+#pragma opt_generateconditionalassignments off
 /* 0x805104B0 (0x3FC): reads every waiting datagram and handles it (a reset or unreachable peer is reported to its
  * connection, any other socket error shuts the socket down). */
 s32 gti2ReceiveMessages(DWCiConn* socket) {
@@ -895,6 +898,7 @@ s32 gti2ReceiveMessages(DWCiConn* socket) {
     }
     return 1;
 }
+#pragma pop
 
 /* Ends the connection when its outgoing buffer is full: closed to the peer, out-of-memory locally. */
 static inline s32 gti2OutgoingBufferFullInline(DWCiReq* connection) {
