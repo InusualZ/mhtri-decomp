@@ -290,7 +290,7 @@ size_bytes,unit,function,match_percent,address
 2856,Pl/pl_coll,pl_wall_resolve,99.7199,0x802929DC
 2884,enemy/fn_8011D448,em_damage_eval,98.5853,0x8011F654
 3008,enemy/em020_prog,lobby_net_update,97.0758,0x80375D30
-3128,Pl/pl_act_step,pl_act_status_step,99.8568,0x80260B38
+3128,Pl/pl_act_step,pl_act_status_step,99.9847,0x80260B38
 3288,DSPADPCM/dspadpcm,computeAdpcmCoefs,99.2153,0x80472390
 3312,menu/menu_placeinfo,lb_community_select_step,98.5084,0x8043A720
 3464,strap_task,strap_task,95.8141,0x800595E4

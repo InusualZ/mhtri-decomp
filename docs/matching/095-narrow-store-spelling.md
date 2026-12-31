@@ -38,6 +38,12 @@ six `x += 1` spellings (the last, `callbackStep = step + 1` from a `u8` local, o
 byte, `field = (r & 0xFF00) | low` from a `u16 r`, keeps a `clrlwi r0,r0,16` before the `sth`; `r &= 0xFF00;
 r |= low; field = r;` stores the `or` raw, and the saved registers of `self`/`low`/`flags` fall into retail's order.
 
+**More cases (2026-12-31).** `Pl/pl_act_step` `pl_act_status_step` 99.857 -> 99.985 % (3132 -> 3128 B, retail's
+size): a nibble counter decremented under a kept high nibble, `field = (u8)(count - 1) | (u8)(latch & 0xF0)`, keeps a
+`clrlwi r0,r0,24` before the `stb`; `field = (u8)(count - 1); field |= (u8)(latch & 0xF0);` compiles to one `or` and
+one raw `stb` (the first store folds away). The local-variable form (`latch &= 0xF0; latch |= ...; field = latch;`)
+measures lower there (99.61 %).
+
 **Example.**
 
 ```

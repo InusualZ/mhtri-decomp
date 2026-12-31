@@ -40,9 +40,11 @@
  * RESIDUALS. Every function is written.  `GetItemData` keeps the local `u8*` view: `menu/menu_item.h` and
  *   `ai/ai_npc.h` both define `_HIT_W`.  18 functions partial; the lowest is `pl_act_net_hook_main`.
  *   Recorded causes:
- *  - pl_act_status_step (99.85678%): one extra clrlwi before the +0x5C4 nibble store and the two health
- *    loads at retail +0xBAC and +0xBB0 in reverse order. With the health-first comparison, scoped
- *    opt_common_subs off restores cmpw r3,r0, bge and subf r0,r3,r0. Peephole on drops needed comparisons.
+ *  - pl_act_status_step (99.98466%, retail's 3128 B): the two health loads at retail +0xBAC and +0xBB0 load in
+ *    reverse order. With the health-first comparison, scoped opt_common_subs off restores cmpw r3,r0, bge and
+ *    subf r0,r3,r0 (without it the loads keep retail's order but swap r0/r3, 99.96 %); regsim reproduces the
+ *    colouring EXACT, so the residual is the load order. Peephole on drops needed comparisons. The +0x5C4
+ *    nibble store is a plain store plus `|=` (playbook 95): the single `(u8)a | (u8)b` assignment adds a clrlwi.
  *  - `pl_scan_act_select`: row 3/24's `flags == 24` test branches into row 16's body (`beq`) where ours repeats the
  *    two reload tests (+32 B, 99.10043 %; rows 37..15 before rows 3/24 and 16 with a fall-through 97.8 %, so 3/24 keeps
  *    retail's first place); an inline helper or a `do { } while (0)` would need the tests behind the switch, which
@@ -13941,7 +13943,8 @@ void pl_act_status_step(_PLW* self) {
     latch = self->field_0x5C4;
     count = latch & 0xF;
     if (count != 0 && self->field_0x00A == 12) {
-        self->field_0x5C4 = (u8)(count - 1) | (u8)(latch & 0xF0);
+        self->field_0x5C4 = (u8)(count - 1);
+        self->field_0x5C4 |= (u8)(latch & 0xF0);
     } else if (self->field_0x00A != 0 ||
                ((u32)(self->act_no - 49) > 3 && (u32)(self->act_no - 97) > 2 &&
                 (self->act_no < (s16)44 || self->act_no > (s16)45))) {
