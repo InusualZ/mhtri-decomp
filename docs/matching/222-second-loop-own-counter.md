@@ -67,3 +67,17 @@ The following loop instead indexes `trees[start]` and increments
 `start` before `drawnRows`. This lets MWCC compute the tree address
 after the row offset and restores the order of the three increments.
 Together the loops match 2,176 bytes and 74 relocations.
+
+## Separate the second search from the first
+
+In `quest_monsters_spawn` the release path searches the same six keys
+as the spawn path. Give it a separate counter. Declare that counter,
+the list cursor and the release slot in that order. This fixes the
+registers in the earlier loop as well, matching 1,296 bytes and 21
+relocations.
+
+In `pl_coll_sweep_ck`, split the second grid's coordinates, counters,
+polygon and list pointer as a group. Declare the list and polygon
+before its counters. The second grid then matches all 22 affected words.
+The Wii/1.3 debugger reproduced the baseline instructions. Verify the
+actual candidate with this unit's pinned Wii/1.0 compiler.

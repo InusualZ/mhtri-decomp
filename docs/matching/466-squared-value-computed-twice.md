@@ -32,3 +32,18 @@ if (dist < (lbl_8079709C * get_em_chg_scale(self)) * (lbl_8079709C * get_em_chg_
     return 1;
 }
 ```
+
+## Two inline helpers can separate live floating-point values
+
+In `ef_billboard_normal_quad`, the rolled position and both diagonals
+use the same scaled basis. Changing scalar declaration order in the
+caller left nine different words. Computing the position in its own
+inline helper gives the y offset f31. A second helper for both diagonals
+restores the later products, but passing the first product from the
+caller still swaps f22 and f23.
+
+Keep all eight products in the diagonal helper. Declare the temporaries
+from h through b, then initialize a at its multiplication. This puts
+the first two products in f22 and f23 respectively. Verify the other
+branch as well because the paired-single operations share registers
+with this code. All 1,288 bytes and 36 relocations match.

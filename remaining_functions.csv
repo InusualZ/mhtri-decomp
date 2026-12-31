@@ -295,12 +295,8 @@ size_bytes,unit,function,match_percent,address
 1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6014,0x8050F3C0
 1144,menu/multi_result,lobby_flow_boot_step,88.493,0x803A168C
 1192,Network/NetworkSessionStable,send__20NetworkSessionStableFScll,99.4799,0x803D2A9C
-1216,lobby/lb_quest_board,lb_quest_board_step_screen,96.2829,0x80394200
-1232,quest/arenatask,arena_result_next,98.9773,0x80446EE8
+1216,lobby/lb_quest_board,lb_quest_board_step_screen,96.3158,0x80394200
 1240,quest/quest_entry,quest_enter_load,99.8871,0x803AF4B4
-1276,Pl/pl_coll,pl_coll_sweep_ck,99.5455,0x8029403C
-1288,ef/ef_drawbillboardstrategy,ef_billboard_normal_quad,99.8602,0x800BA1E0
-1296,quest/quest_entry,quest_monsters_spawn,98.8117,0x803AE424
 1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.7738,0x80471E50
 1380,DSPADPCM/dspadpcm,refineAdpcmCodebook,98.658,0x80473070
 1388,homebutton/hbm_text_panel,hbmPanelHitTest,93.4553,0x80547D00

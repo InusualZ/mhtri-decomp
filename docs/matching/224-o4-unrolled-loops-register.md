@@ -43,3 +43,16 @@ for (col = 0; col < 8; col++, entry++, index++) {
     entry->index_0x06 = index;
 }
 ```
+
+## An unrolled loop can use a different pointer for its remainder
+
+In `arena_result_next`, the eight-player block advances r29 by 0xC0.
+The remainder starts with `mulli` by 0x18, an `add` to the work pointer,
+and `addi` by 0x14. Advancing one cursor through both parts removed
+those three instructions. Direct indexing instead changed the unrolled
+loads and the saved registers.
+
+Use a small inline accessor that returns `&work->slot_0x14[player]`.
+Bind its return to a local slot pointer in each of the two player loops.
+MWCC keeps r29 in the unrolled block but forms a new pointer in r5 for
+the remainder. This restores all 1,232 bytes and 30 relocations.
