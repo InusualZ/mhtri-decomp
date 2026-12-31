@@ -36,6 +36,8 @@
  *    strength-reduces both to pointer walks and hoists the pair).
  * SHAPES. Declaring encodeAdpcmFrame's error accumulator, overflow and scale factor at function scope
  *    recovers retail's f4/f5 assignments and improves its objdiff score from 95.4167 to 95.5804 at 0x540 bytes.
+ *    An independent quantizer index and declaration ordering improve the row to 95.77381% while preserving
+ *    the 0x540-byte size and relocation sequence (212 to 204 differing instruction words).
  * SHAPES. refineAdpcmCodebook declares its accumulator `row` pointer at function scope.
  *    Keeping the three predictor autocovariances in lag order in one array gives 98.66 % at
  *    1380 B with common subexpression elimination enabled (98.48 % with it disabled).
@@ -285,14 +287,15 @@ void encodeAdpcmFrame(s16* coef, s32 vecCount, s16* pcm, s32 loopIdx, u8* dst, A
     s16 bestOut[16];
     s32 nib[14];
     s32 bestNib[14];
-    s32 bestVec;
-    s32 bestScale;
     f64 minErr;
     s32 k;
     s32 i;
     s32 v;
     s32 over;
     s32 factor;
+    s32 quantIndex;
+    s32 bestVec;
+    s32 bestScale;
 
     out[0] = pcm[0];
     out[1] = pcm[1];
@@ -337,8 +340,8 @@ void encodeAdpcmFrame(s16* coef, s32 vecCount, s16* pcm, s32 loopIdx, u8* dst, A
             factor = 1 << scale;
             over = 0;
             err = 0.0;
-            for (i = 0; i < 14; i++) {
-                s32 sample = pcm[i + 2];
+            for (quantIndex = 0; quantIndex < 14; quantIndex++) {
+                s32 sample = pcm[quantIndex + 2];
                 s32 pred = 0;
                 s32 diff;
                 f64 q;
@@ -347,7 +350,7 @@ void encodeAdpcmFrame(s16* coef, s32 vecCount, s16* pcm, s32 loopIdx, u8* dst, A
                 s32 e;
 
                 for (k = 0; k < 2; k++) {
-                    pred += out[i + 1 - k] * coef[v * 2 + k];
+                    pred += out[quantIndex + 1 - k] * coef[v * 2 + k];
                 }
                 diff = (sample << 11) - pred;
                 q = (f64)diff / (f64)(factor << 11);
@@ -368,14 +371,14 @@ void encodeAdpcmFrame(s16* coef, s32 vecCount, s16* pcm, s32 loopIdx, u8* dst, A
                     }
                     q4 = 7;
                 }
-                nib[i] = q4;
+                nib[quantIndex] = q4;
                 recon = (pred + ((q4 * factor) << 11) + 0x400) >> 11;
                 if (recon > 32767) {
                     recon = 32767;
                 } else if (recon < -32768) {
                     recon = -32768;
                 }
-                out[i + 2] = recon;
+                out[quantIndex + 2] = recon;
                 e = sample - recon;
                 err += (f64)(e * e);
             }
