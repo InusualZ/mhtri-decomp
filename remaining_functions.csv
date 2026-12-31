@@ -250,7 +250,7 @@ size_bytes,unit,function,match_percent,address
 860,menu/menu_plsearch,mailbox_draw,99.0233,0x8044DC78
 868,lobby/lb_equip_page,pl_rig_model_move,97.7189,0x80224AC4
 872,sound/fn_800D7F54,se_entry_request,99.9771,0x800D9804
-876,ef/eft013_fx,fn_8010B198,97.4795,0x8010B198
+876,ef/eft013_fx,fn_8010B198,97.5708,0x8010B198
 880,enemy/em020_prog,quest_info_detail_draw,99.0455,0x8036D6A8
 880,enemy/em027_prog,em027_init,99.0682,0x801AB054
 884,enemy/em025_prog,em025_head_track,99.095,0x801A98F8

@@ -22,7 +22,12 @@
  *   in cr1 (retail computes it once, ours twice) and one extra saved GPR.  Retail's first test sends `req == 0`
  *   straight to the `yield == 1` body (`beq cr1` to 0x1748, past the yield load), so the `state 3` arm is unreachable
  *   there; `else if (req == 0 || yield == 1)` gives the cr1 compare at that arm instead (98.82 -> 98.66, +4 B), and
- *   the negated, inverted and `BOOL`-local spellings do not move the compare into the first test. demo_stream_stop_ck,
+ *   the negated, inverted and `BOOL`-local spellings do not move the compare into the first test.  Retail's flow kept
+ *   (`req == 0 || yield == 1` with the dead `req == 0` arm) measures 98.66 in every spelling of the three tests
+ *   (`!= 0`, `!(== 0)`, bare, `!req`), with a `u8 req` local, a nested `else { }`, `!(req == 0 || req == cur)`
+ *   and De Morgan's form; the scoped pragmas (global_optimizer, propagation, lifetimes, common_subs, dead
+ *   assignments, loop invariants off, levels 3/4) do not raise either form.  The first test's compare is never
+ *   shared with the second arm's (that arm is a merge point), so the jump into its body stays. demo_stream_stop_ck,
  *   bgm_quest_clear_frame: register colouring and one `clrlwi` before a store.
  *   .bss/.sdata end 4 bytes short of the claims (0x244/0x44 emitted,
  *   0x248/0x48 claimed: the alignment pad before the next unit). Not flippable yet: the registry names above

@@ -51,7 +51,8 @@
  *  - `sendNtcCircleUserValue`, `sendNtcLayerUserTransfer`, `sendLayerBinaryRecord`: retail compares before loading the
  *    kind byte's default (`cmpwi`; `li`; `beq`; `li`), ours loads it first (the `tag` temporary keeps the branch and
  *    the single `stb`; a ternary or an if/else if-converts to `neg`/`or`/`srwi`, a default in the declaration costs a
- *    callee-saved register);
+ *    callee-saved register; a `switch`, `u8`/`s8`/`BOOL` temporaries, `tag++` and a store before the test measure
+ *    equal or lower);
  *  - `handleNetworkState2Binary` (89.58): the tokenizer's `i` is strength-reduced into a walking `self + i` pointer where retail
  *    indexes `lbzx` off `self` with `i + 0xD409` (so ours also reloads the byte the last `\r`/`\n` loop tested, and
  *    keeps `self + 0x10000` per use); `#pragma opt_strength_reduction off` (the right addressing family, 64.76 with its
