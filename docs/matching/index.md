@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (494)
+## Ideas that work (497)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -503,6 +503,9 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 514 | [A test retail computes ahead of a load or a sibling argument is an inline helper's result held in a local](514-test-retail-computes-ahead.md) | works | source-shape, allocator | A short block of loads moves as a unit. Retail computes a `cntlzw`/`srwi` test (an argument) first and then a plain byte load (`add ; lbz`). Ours loads first, and a plain local for the test changes nothing. |
 | 515 | [A page base retail multiplies twice (count, then stride) is a running element index advanced in the for header](515-page-base-retail-multiplies.md) | works | source-shape | Retail computes a page's first element with two `mulli` (`page * 50`, then the 12-byte stride) where ours folds them into one `mulli 0x258`, and the copy loop's increments come out in another order. |
 | 516 | [A row pointer retail colours with the loop walkers is declared in the innermost block that uses it](516-row-pointer-retail-colours.md) | works | source-shape, allocator | A row pointer of an outer loop, used only inside an inner loop's `if`, sits in the lowest callee-saved register (r18) where retail gives it a walker's register (r25), and the inner walker moves up one. |
+| 517 | [A u16 local written back one lower is --local: retail masks the local before the subtract](517-u16-local-written-back.md) | works | source-shape | Retail stores a u16 local minus one as `clrlwi r3,r4,16; subi r0,r3,1; sth`; ours subtracts first and masks the result (`subi r0,r4,1; clrlwi r0,r0,16; sth`). |
+| 518 | [A field address retail recomputes for a later call is a pointer local taken after the earlier call](518-field-address-retail-recomputes.md) | works | source-shape, allocator | Ours computes `&work->peers[slot]` once into a saved register before an earlier call and reuses it; retail computes it into r3 for that call and forms a second copy (`addi r26,...`) after it for the later uses. |
+| 519 | [A char-array argument spelled as the member's address cast to const char* drops a loop induction copy](519-char-array-argument-spelled.md) | works | source-shape, allocator | In a loop over records, ours keeps one more strength-reduced induction pointer than retail (`mr r20,r21` / `mr r19,r23` in the prologue and one more `addi rN,rN,0x120` at the bottom). |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
