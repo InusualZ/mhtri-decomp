@@ -49,3 +49,28 @@ s32 getUtf8CharLength(u8* bytes)
 }
 #pragma pop
 ```
+
+## Preserve both the branch and the order of its constants
+
+On Wii/1.3, a default-first switch can preserve two constant loads while
+reversing both their order and the branch. Compare the branch destination
+and both loads. In `DWCi_natNegTickSocket`, the first choice at +0x1FC is
+the ping's `finished` flag. The second at +0x44C is the report's
+`negResult` flag. Trace the stores to separate the two inlined helpers.
+
+With common subexpressions and control-flow optimization already off
+in this function, use both of the following inside its pragma scope.
+
+```cpp
+#pragma opt_generateconditionalassignments off
+#pragma opt_rebuildconditionals off
+```
+
+An ordinary equality test with an explicit else in each helper now
+gives the two retail `bne` branches. The first loads 0 then 1 and the
+second loads 1 then 0. Check the other callers with their original flags.
+The socket tick matches 1,300 bytes and 61 relocations.
+
+The same pair keeps the NAND initialization ternary in
+`WUDiLoadWiiFitSaveData` as `bne`, load 1, branch, load 0xFF. That unit
+also needs propagation disabled locally for the second checksum cursor.

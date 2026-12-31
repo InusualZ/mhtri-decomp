@@ -301,12 +301,7 @@ size_bytes,unit,function,match_percent,address
 1276,Pl/pl_coll,pl_coll_sweep_ck,99.5455,0x8029403C
 1288,ef/ef_drawbillboardstrategy,ef_billboard_normal_quad,99.8602,0x800BA1E0
 1296,quest/quest_entry,quest_monsters_spawn,98.8117,0x803AE424
-1300,DWCi/natneg,DWCi_natNegTickSocket,99.9569,0x80513690
-1304,homebutton/hbm_kb_event,enter__16HkbKbStateClosedFv,97.2577,0x805638D4
-1312,screen_filter,glare_filter_capture,98.6585,0x800572F0
-1328,WUD/wud,WUDiLoadWiiFitSaveData,98.9096,0x804FC290
-1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,99.8795,0x8054D0AC
-1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.5804,0x80471E50
+1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.7738,0x80471E50
 1380,DSPADPCM/dspadpcm,refineAdpcmCodebook,98.658,0x80473070
 1388,homebutton/hbm_text_panel,hbmPanelHitTest,93.4553,0x80547D00
 1412,DWCi/gsPlatform,DWCi_socketLookupHost,99.83,0x8050BC40

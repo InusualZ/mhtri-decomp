@@ -34,3 +34,17 @@ void init(LbList* list, s16 count, s16 str_base) {
     list->str_base = (s16)str_base;   // extsh r0,r26 ; sth r0,..
 }
 ```
+
+## Preserve a narrow copy across vertex calls
+
+In `glare_filter_capture`, look for `extsh r23,r26` at the first use of
+the width and `extsh r22,r25` at the first use of the height. Both results
+survive the calls and move to r3 before division. Keeping the loop
+dimensions in s16 removed four instructions. With s32 dimensions,
+casting each call argument repeated the extensions.
+
+Declare an s16 copy for each coordinate inside the loop. Assign it just
+before its first vertex and use it at the other vertices. At the end
+of the pass, halve each original s32 dimension as `w = (s16)((s16)w / 2)`.
+Halving the vertex copy instead lost the two moves. The separate uses
+recover the save range starting at r22, all 1,312 bytes and 73 relocations.
