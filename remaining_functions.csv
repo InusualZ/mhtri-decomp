@@ -75,7 +75,6 @@ size_bytes,unit,function,match_percent,address
 316,enemy/em019_ai,em019_spawn_point_pick,98.2911,0x8038277C
 316,enemy/em_common,em_level_raise,98.6709,0x8013170C
 316,menu/menu_result,q_result_phase_next,98.6076,0x803970FC
-320,Pl/pl_act,pl_area_spot_valid_ck,97.375,0x80278310
 328,ef/system_core,move_work_kind_alloc,99.8781,0x800CF948
 328,userdata_item,face_spr_add,95.061,0x80048CE4
 332,enemy/em001_prog,em001_tev_color_update,99.6386,0x80154184
@@ -90,7 +89,6 @@ size_bytes,unit,function,match_percent,address
 356,homebutton/hkb_keyboard,updateComponents__11HkbKeyboardFv,99.8876,0x8053C868
 360,WUD/wud,WUDiSyncDone,99.5556,0x804FA5E0
 360,homebutton/hbm_text_panel,hbmPanelLayoutText,99.8333,0x80545C44
-372,Pl/pl_act,fn_80278144,97.7419,0x80278144
 376,enemy/enemy_control,em_sub_buffer_claim,97.8191,0x80147160
 376,lobby/fn_801E0ADC,lb_eqshop_goods_screen_draw,97.7128,0x801E64E8
 380,menu/menu_combo,menu_item_cell_draw,97.8947,0x8031CAC4
@@ -251,7 +249,6 @@ size_bytes,unit,function,match_percent,address
 932,Network/network_pat_control,layoutTextRuns,96.0944,0x804309E8
 952,sound/fn_800F2A94,snd_quest_frame_end,98.655464,0x800F3F98
 956,Pl/pl_coll,hit_ground_comon__FPQ34nw4r4math4VEC3UcP8LandDataPfUlUsPfPfP15_HIT_TENJO_DATA,98.7238,0x80291CD0
-960,Pl/pl_act,pl_status_sheet_get,99.9167,0x80270F50
 960,ef/ef_particlemanager,Draw__Q34nw4r2ef15ParticleManagerFRCQ34nw4r2ef8DrawInfo,99.7292,0x800ADED8
 964,THP/THPDec,THPParseHuffmanTable,97.7178,0x804E19F0
 964,ef/fn_800FD864_fx,fn_800FF8D4,98.7925,0x800FF8D4

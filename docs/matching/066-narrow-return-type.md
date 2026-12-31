@@ -50,6 +50,13 @@ explain the diff. Also beware the callee is shared: fix it once and let the comp
 sites cast to `u8` - retail's early returns are `li r3, -1` (a wide -1, not `li r3, 0xff`) and the tail masks
 the `u8` it returns.
 
+**More cases (2026-12-31).** `Pl/pl_act` `pl_status_sheet_get` 99.92 -> 100 %: retail compares an `extsh r0,r3`
+copy of each `fn_80273ED8` result and stores the raw r3 with `sth`. The callee's definition returns `s32` and the
+section's other callers (`pl_gauge_step_a`/`_b`) need that wide prototype, so the two loops call it through an `s16`
+view (`namespace pl_weapon_stat_view`, the file's `pl_gun_clip_view` pattern) into an `s16 v`: the same-type copy stays
+raw, the compare extends a copy and the store takes the raw register.  An `s32 v` compared as `(s16)v` gets a
+frontend `extsh` for the `s16` store too, which CSE merges with the compare's (`extsh r3,r3` in place).
+
 **Example.**
 
 ```c

@@ -75,6 +75,12 @@
  *   `_PLW::tail_slot_0x300` and `_PLW::bind_reset_0x00B`.
  *   The rig's implicit members are the compiler's: `__ct__7PlSeRigFv`, `__dt__7PlSeRigFv` and the callback classes'
  *   `__ct__21LbEquipModelCallbackA/BFv` (`Pl/pl_se_rig.h` holds the classes by value; `PlSeRig` is the GUESS name).
+ * SHAPES. `fn_80278144`/`pl_area_spot_valid_ck` hold the map kind in a `u8 m` (the section's `stage_map_kind_get`
+ *   prototype returns `u8`, as `stage/stg_w.h` does): the same-type copy stays raw in r31, each use extends it, and the
+ *   inner `switch (m)` lowers its `case 6: case 7: case 10:` run to retail's `subi`/`cmplwi` into the `case 10` block
+ *   (97.74 -> 100, 97.38 -> 100; playbook 510).  `pl_status_sheet_get` calls `fn_80273ED8` through the `s16` view
+ *   `pl_weapon_stat_view` into an `s16 v`: the compare extends a copy and the `sth` stores the raw r3 (99.92 -> 100;
+ *   playbook 66); the gauge steps keep the wide prototype their raw `(u16)` arguments need.
  * SHAPES. fn_8026A068 takes its row number from the `pl_motion_row_index` inline: the quotient is then computed before the
  *   kind load, as retail does (60.9 -> 91.7).
  * RESIDUALS. Every function is written.
@@ -97,35 +103,32 @@
  *  - `equip_gun_clip_get`: retail numbers `kind` (r4) below `clip` (r5) at the entry (regsim's EXACT plan, the declaration
  *    order rec/kind/clip, measures 95.7 against the 99.1 of the kept order; `kind` is an `s32` for the retail `cmpwi`, the
  *    mask shift an unsigned one);
- *  - 14 functions partial (`sweepcomments.py --unit Pl/pl_act` lists them), including:
+ *  - 4 functions partial (`sweepcomments.py --unit Pl/pl_act` lists them), including:
  *  - `equip_color_rgba_get`/`armor_color_rgba_get` read 100 % with the table indexed flat (`((u8*)table)[index * 3 + k]`),
  *    which forms the row address offset-first as retail does;
- *  - `pl_status_sheet_get`: the implicit int->float conversion constant rows (compiler-synthesised, playbook 29);
  *  - `equip_skill_points_get`/`equip_skill_tree_has_ck`: MWCC's `switch` decision tree against retail's three linear `subi`/`cmplwi` range
  *    tests, and in `equip_skill_tree_has_ck` the `deco_count` bound retail re-masks from r0; the label-chain shape that rule 8
  *    removed reproduced more rows (docs/pl.md);
  *  - the int-to-float conversion constant: `pl_gun_deviation_get`, `Pl_get_gunner_vec`, `pl_eye_mtx_get`
  *    and `pl_shell_ids_set` load MWCC's synthesised `@NNNN` where the target names the pool row (`lbl_8079A008`,
  *    `lbl_8079A0A0`, `lbl_8079A0B8`) - one relocation name each until `.sdata2` is emitted;
- *  - `fn_80278144`/`pl_area_spot_valid_ck`: the early `(u32)((u8)m - 6) <= 1` exit inlines `li r3,0; b epilogue` (+8 B each)
- *    where retail shares one block through a label (rule 8; docs/pl.md);
  *  - `pl_parts_set`: retail keeps the global in r6 and builds the record base in r7 (the sibling `fn_802693C4`'s spelling,
  *    a block-local reload and the declaration orders measured);
  *  - `pl_act_held_class_get` reads 100 % with `(s32)self->act_no == 0xC`; `pl_item_pouch_ok_ck` with `fn_80274DCC`
  *    returning `u32`;
  *  - the other partial rows have no recorded cause.
- *  - `pl_status_sheet_get`: retail compares an `extsh r0` copy of each `fn_80273ED8` result and stores the raw r3;
- *    ours extends in place (`extsh r3,r3`).  An `s32` local compared as `(s16)v` and an `s16` prototype emit the same;
- *    an `s32` local stored through a `u16*` gives retail's `extsh r0` copy but adds a `clrlwi` before each `sth`
- *    (99.12; the same with `#pragma peephole on` over the function 96.38);
- *  - `fn_80278144`, `pl_area_spot_valid_ck`: retail's `(u8)m - 6 <= 1` test branches into the `case 10` block; our
- *    separate `if` repeats the `return 0` (+8 B), and `case 6/7/10` in one group (first, last, or 6/7 alone; a `u8`
- *    or `u32` subject) dispatches as `cmpwi 6; blt; cmpwi 7; ble` compares and measures
- *    lower.
  *  - `fn_8026A00C`, `pl_shell_ids_set`: register choice only (one extra `extsh` position in the last); regsim's plans
  *    (EXACT dumps) leave one/three temporaries differing; `pl_shell_ids_set` without the count test or with an `s32`
  *    counter is lower;
  *    no statement, declaration or operand order gains.
+ *    2026-12-31: `pl_shell_ids_set`'s unroller emits `extsh` of the count before `count - 8`, so the count dies there
+ *    and `count - 8` takes its r3 (retail keeps the count live across the `subi`, r4); `u16`/`u8`/`s8` counters,
+ *    `u8`/`s16`/`int`/`u16`/`u32` count locals, a `(s16)` bound, `n > i`, `!=`, `++i`, a `while`, an `&&` guard and
+ *    `i`/`f` at function scope are equal or lower; `fn_8026A00C`: if/else, ternary, row/column locals in every
+ *    declaration and statement order, a quotient local, reversed and pointer-sum subscripts and a `u32`/`s32`
+ *    parameter narrowed into a `u16` local are equal; the pragma sweep (global optimizer, propagation, lifetimes,
+ *    common subs, dead assignments, loop invariants, levels 3/4, scheduling, peephole) moves neither, nor
+ *    `fn_8026A068` (whose quotient must die into r0 at its `slwi`) or `fn_802699C8`.
  *  - `fn_8026CC7C` is byte-identical; its switch table relocation goes through MWCC's local `@NNNN` where the target
  *    names `jumptable_805C5FA0` (same address).  The extab record names agree (`@etb_800126CC` is in both objects).
  *  - the action and equipment sections are not in `.text` order (`Pl_attack_set_sub` and `pl_hit_attack_build`.. sit after
@@ -3286,6 +3289,10 @@ extern "C" void pl_condition_step(_PLW* plw) {
     fn_80270B98(plw);
 }
 
+namespace pl_weapon_stat_view {
+extern "C" s16 fn_80273ED8(_PLW*, s32, s32);
+} /* namespace pl_weapon_stat_view */
+
 /* Swaps the player's nine equipment slots for another set, re-derives every skill field and fills the status
  * screen's skill summary; a null equipment set only fills the summary. */
 extern "C" void pl_status_sheet_get(_PLW* plw, _EQUIP* equip, u8* out) {
@@ -3324,7 +3331,7 @@ extern "C" void pl_status_sheet_get(_PLW* plw, _EQUIP* equip, u8* out) {
     out[10] = 0;
     *(u16*)(out + 12) = 0;
     for (i = 1; i < 6; i++) {
-        s16 v = (s16)fn_80273ED8(plw, lbl_805C5FC8[i], 0);
+        s16 v = pl_weapon_stat_view::fn_80273ED8(plw, lbl_805C5FC8[i], 0);
 
         if (v > 0) {
             out[10] = (u8)i;
@@ -3335,7 +3342,7 @@ extern "C" void pl_status_sheet_get(_PLW* plw, _EQUIP* equip, u8* out) {
     out[11] = 0;
     *(u16*)(out + 14) = 0;
     for (i = 0; i < 3; i++) {
-        s16 v = (s16)fn_80273ED8(plw, lbl_805C5FE0[i], 0);
+        s16 v = pl_weapon_stat_view::fn_80273ED8(plw, lbl_805C5FE0[i], 0);
 
         if (v > 0) {
             out[11] = (u8)(i + 12);
@@ -6205,7 +6212,7 @@ namespace s_80276B58 {
 
 
 extern "C" void eft_rot_vec_copy(_CP_VECTOR*, void*);
-extern "C" u32 stage_map_kind_get(u8);
+extern "C" u8 stage_map_kind_get(u8);
 extern "C" u32 fn_802753E4(_PLW*, u16);
 extern "C" void fn_80278D1C(_PLW*);
 } /* namespace s_80276B58 */
@@ -9059,22 +9066,18 @@ extern "C" s32 fn_80277FF8(u8 arg0, u8 arg1, s32 arg2)
 /* 0x80278144: whether the given action may start in the player's current map/move-work state. */
 extern "C" u32 fn_80278144(u8 arg0, u8* arg1, u8 arg2)
 {
-    u32 m = stage_map_kind_get(get_now_mapno());
-    if (fn_80277FF8((u8)m, arg0, arg2) == 0) {
+    u8 m = stage_map_kind_get(get_now_mapno());
+    if (fn_80277FF8(m, arg0, arg2) == 0) {
         return 0;
     }
-    /* `default:` first and `case 9:` last keeps the two bodies in retail's address order - the else arm
-     * is out of line, and this is the rule-8 shape for the two labelled exits retail's source had. */
-    switch ((s32)(u8)m) {
+    /* `default:` first and `case 9:` last keeps the two bodies in retail's address order. */
+    switch (m) {
     default: {
         u8* w = (u8*)get_move_work_adrs(0);
         if (w != 0 && arg0 == *(u8*)(w + 0xF6)) {
             return 0;
         }
-        if ((u32)((u8)m - 6) <= 1) {
-            return 0;
-        }
-        switch ((s32)(u8)m) {
+        switch (m) {
         case 1:
             if ((s32)arg0 == 7 || (s32)arg0 == 0xB) {
                 return 0;
@@ -9095,6 +9098,8 @@ extern "C" u32 fn_80278144(u8 arg0, u8* arg1, u8 arg2)
                 return 0;
             }
             break;
+        case 6:
+        case 7:
         case 10:
             return 0;
         }
@@ -9112,22 +9117,18 @@ extern "C" u32 fn_80278144(u8 arg0, u8* arg1, u8 arg2)
 /* 0x80278310: the same map/move-work gate as 80278144, for the smaller action set. */
 extern "C" u32 pl_area_spot_valid_ck(u8 arg0, u8* arg1, u8 arg2)
 {
-    u32 m = stage_map_kind_get(get_now_mapno());
-    if (fn_80277FF8((u8)m, arg0, arg2) == 0) {
+    u8 m = stage_map_kind_get(get_now_mapno());
+    if (fn_80277FF8(m, arg0, arg2) == 0) {
         return 0;
     }
-    /* `default:` first and `case 9:` last keeps the two bodies in retail's address order - the else arm
-     * is out of line, and this is the rule-8 shape for the two labelled exits retail's source had. */
-    switch ((s32)(u8)m) {
+    /* `default:` first and `case 9:` last keeps the two bodies in retail's address order. */
+    switch (m) {
     default: {
         u8* w = (u8*)get_move_work_adrs(0);
         if (w != 0 && arg0 == *(u8*)(w + 0xF6)) {
             return 0;
         }
-        if ((u32)((u8)m - 6) <= 1) {
-            return 0;
-        }
-        switch ((s32)(u8)m) {
+        switch (m) {
         case 1:
             if ((s32)arg0 == 0xB) {
                 return 0;
@@ -9143,6 +9144,8 @@ extern "C" u32 pl_area_spot_valid_ck(u8 arg0, u8* arg1, u8 arg2)
                 return 0;
             }
             break;
+        case 6:
+        case 7:
         case 10:
             return 0;
         }
@@ -9156,6 +9159,7 @@ extern "C" u32 pl_area_spot_valid_ck(u8 arg0, u8* arg1, u8 arg2)
     }
     return 1;
 }
+
 
 /* 0x80277974: builds the attack entry an incoming hit produces and runs the shared attack set-up. */
 extern "C" void pl_hit_attack_build(_PLW* self, _HIT_W* hit, u8* base, u16 idx, s32* ids, u16 flags)
