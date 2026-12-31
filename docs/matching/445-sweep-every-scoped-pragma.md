@@ -27,7 +27,10 @@ away from retail's: `eft_slot_arena_state_change` (98.15 -> 99.05) and `sendNtcC
 **Result.** `ef/eft_slot` `eft_slot_counters_step` 94.12 -> 100 (`peephole on`); `main` `fn_8003F58C`
 94.05 -> 100 (`peephole off`, `s32` parameter); `Network/net_session_close` `sendProfileHead` 98.40 -> 100
 (`opt_propagation off`); `draw_shape` `drawshape_set_scale` 99.00 -> 100 (`optimize_for_size on`);
-`equip_record_wear` 97.88 -> 100 (`peephole off`, `u16` parameter).
+`equip_record_wear` 97.88 -> 100 (`peephole off`, `u16` parameter). `ef/eft013_fx` `fn_8010B198` 97.48 -> 97.57
+(`opt_loop_invariants off`, size unchanged); the 2026-12-31 sweep of eight pragmas over 53 ef/Network/sound rows
+found no other gain. `NHTTP/NHTTP_bgnend` `NHTTP_AddPostDataAscii` 99.55 -> 100 (`opt_propagation off`: the digit index and the digit
+swap back to r24/r25 at 396 B; the unit's `.text` reaches 100 %).
 
 **Example.**
 

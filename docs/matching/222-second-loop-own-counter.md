@@ -68,13 +68,14 @@ The following loop instead indexes `trees[start]` and increments
 after the row offset and restores the order of the three increments.
 Together the loops match 2,176 bytes and 74 relocations.
 
-## Separate the second search from the first
+**More evidence (a counter reused after an unrelated loop, found by shapesearch and the hill).** In
+`quest/quest_entry`, the row `quest_monsters_spawn` (1296 B) reused the spawn loop's `k` for the release block's
+key-row scan. That scan's result is also the element index that the block writes. Two steps took the row from
+98.81 to 100 % at the same size. First, `mt.py shapes` (`decl_order:decl_front_8`, 99.38) and the hill
+(99.81) moved `list` up beside `i`. Second, the release block got its own `key` counter, declared between `i`
+and `list` (100). The scan's unrolled `li` run then takes retail's r30. With one shared counter, it took r31.
 
-In `quest_monsters_spawn` the release path searches the same six keys
-as the spawn path. Give it a separate counter. Declare that counter,
-the list cursor and the release slot in that order. This fixes the
-registers in the earlier loop as well, matching 1,296 bytes and 21
-relocations.
+## Two collision grids
 
 In `pl_coll_sweep_ck`, split the second grid's coordinates, counters,
 polygon and list pointer as a group. Declare the list and polygon

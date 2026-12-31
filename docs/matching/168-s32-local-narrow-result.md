@@ -37,5 +37,10 @@ GetArray(list, buf, size);         /* u16 parameter; a `u16 size` local gives mr
 passes the value on raw. `angle = (u16)stage_entry_angle_get(...)` into an `s32 angle` matches; a `u16` local gives the same
 instructions but other registers (98.19 %).
 
+**Two conversions split by a load.** `fn_802050AC` (lobby/lb_npc, 98.24 -> 100 %): retail narrows the turn angle
+`clrlwi r0,r3,16`, loads the field the quotient is added to, and only then sign-extends (`extsh`) for the divide.
+`angle = (u16)fn_801FDE3C(...); self->field_0x02C += (s16)angle / 5;` with an `s32 angle` matches; the whole
+`(s16)(u16)call / 5` in one local, or inline in the `+=`, sign-extends before the field load.
+
 **A u16 that retail never narrows.** `pl_input_refresh` (Pl/pl_act, 99.95 -> 100 %): four button locals declared `u16` were masked
 at each use; retail never masks them, and `u32` matches.

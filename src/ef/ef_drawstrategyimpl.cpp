@@ -53,6 +53,8 @@
  *    from their assignments restore every floating-point register. This improves 99.6411% to 99.79608% at retail's
  *    2452 B size. The remaining 25 instruction words are the texture and string-base GPR allocation.
  *    Its guard as `EF_VALID_PTR_ASSERT` (`SetupGPColor`'s form) compiles byte-identical (measured, no change).
+ *    `tex` declared at the function top (first or after `layer`), initialised at its read, or the assert taking
+ *    the inline's value: no change; a direct `pp->texture[layer]` read drops the row to 99.17 %.
  *   flipcheck: `.ctors` and `.data` claimed, not emitted (the strings are declared by their map names).
  *   `DrawStrategyImpl` (constructor): the empty body is the whole source - the compiler
  *     emits the base call and the vtable store.

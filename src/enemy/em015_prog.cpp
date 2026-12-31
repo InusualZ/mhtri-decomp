@@ -48,6 +48,10 @@
  *   constants; `default:` goes first where retail lays the default body first (`em015_lunge`, `em015_color_step`).
  *   The data is defined between the functions in retail order; the two 8-byte `EmSeOffset` records are placed in
  *   `.data` with `__declspec(section ".data")`.
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em015_rest` with `global_optimizer
+ *   off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments off`,
+ *   `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4`
+ *   measures equal or lower for every row.
  */
 
 #include "enemy/em_mot_finished_ck.h" /* em_mot_finished_ck (rule 2: the owner's header) */

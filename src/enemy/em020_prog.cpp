@@ -80,6 +80,10 @@
  *   is a `u16` (`enemy/em_common.h`): retail builds it in r4 (`addi r4,r4,0x51; clrlwi r4,r4,16`).
  * RESIDUALS. mwcc-debugger dump, `lobby_net_leave_select`: regsim 4/4 callee-saved, 4/4 volatile, best plan cost 4;
  *            first divergence insn 38: retail `mr r30, r3` vs ours `mr r31, r3`
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `lobby_net_leave_select`,
+ *   `quest_info_detail_draw` with `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs
+ *   off`, `opt_dead_assignments off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or
+ *   `optimization_level 2`/`3`/`4` measures equal or lower for every row.
  */
 
 #include "types.h"

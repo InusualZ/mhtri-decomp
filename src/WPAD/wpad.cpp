@@ -95,6 +95,9 @@
  *   `s8` by reference.  The push's first `extsb.` takes r31 (was r28), and the drain loop's interrupt levels take r27.
  * RESIDUALS. mwcc-debugger dump, `wpadUpdateRadioSensitivity`: regsim 0/0 callee-saved, 27/28 volatile, best plan
  *            cost 0; first divergence insn 23: retail `clrlwi r5, r3, 16` vs ours `clrlwi r3, r3, 16`
+ *            Measured 2026-12-31: robojumper/sdk_2009-12-11 (no licence; owner-approved 2026-12-23) 19e2ec48d61a
+ *            `__wpadCalcRadioQuality`'s one reused `u16` (with its `u32 two` divisor, or our shift) compiles the same;
+ *            no scoped pragma gains.
  * FLAGS. `wpadSampleChanged` uses scoped `opt_dead_assignments off` and `opt_lifetimes off`.
  * FLAGS. `wpadFilterButtons` takes a scoped `#pragma opt_common_subs off` (size unchanged; the back-sample pointer then takes r6 as retail).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: wpadSamplingFiber: hoisted

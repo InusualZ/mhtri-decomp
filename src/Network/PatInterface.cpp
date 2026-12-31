@@ -51,10 +51,13 @@
  *  - `sendNtcCircleUserValue`, `sendNtcLayerUserTransfer`, `sendLayerBinaryRecord`: retail compares before loading the
  *    kind byte's default (`cmpwi`; `li`; `beq`; `li`), ours loads it first (the `tag` temporary keeps the branch and
  *    the single `stb`; a ternary or an if/else if-converts to `neg`/`or`/`srwi`, a default in the declaration costs a
- *    callee-saved register);
- *  - `handleNetworkState2Binary`: the tokenizer's `i` is strength-reduced into a walking `self + i` pointer where retail
+ *    callee-saved register; a `switch`, `u8`/`s8`/`BOOL` temporaries, `tag++` and a store before the test measure
+ *    equal or lower);
+ *  - `handleNetworkState2Binary` (89.58): the tokenizer's `i` is strength-reduced into a walking `self + i` pointer where retail
  *    indexes `lbzx` off `self` with `i + 0xD409` (so ours also reloads the byte the last `\r`/`\n` loop tested, and
- *    keeps `self + 0x10000` per use); `#pragma opt_strength_reduction off` and `-O2`-level spellings are worse;
+ *    keeps `self + 0x10000` per use); `#pragma opt_strength_reduction off` (the right addressing family, 64.76 with its
+ *    swapped forms and unhoisted base), `-O2`-level spellings, `s32` counters, a `text` or state-machine pointer local
+ *    are worse; the tab skip after the first tab is a `do { i++; } while (...)` (retail's rotated loop, 88.47 -> 89.58);
  *  - `sendReqUserObject`: the error path is retail's through a by-value `postError_288(self, info)`; the vcall stages
  *    its vptr through a scratch register;
  *  - `handleNetworkState1`: `mode`'s `li r4,2` is scheduled before the `cmpwi` of `flag` (retail after; an if/else
@@ -1871,10 +1874,9 @@ s32 handleNetworkState2Binary(NetworkInstance* self)
                 if (((NetworkStateMachine*)self)->binaryText_D409[i] == 0) {
                     break;
                 }
-                i++;
-                while (((NetworkStateMachine*)self)->binaryText_D409[i] == '\t') {
+                do {
                     i++;
-                }
+                } while (((NetworkStateMachine*)self)->binaryText_D409[i] == '\t');
                 if (((NetworkStateMachine*)self)->binaryText_D409[i] == '\r' || ((NetworkStateMachine*)self)->binaryText_D409[i] == '\n') {
                     ((NetworkStateMachine*)self)->binaryText_D409[i] = 0;
                 }

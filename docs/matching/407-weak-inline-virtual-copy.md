@@ -36,3 +36,7 @@ class W { public: virtual BOOL isOn() { return mOn; } u8 mOn; };
 class M { public: virtual W* getW() { return mW; } W* mW; };
 void K::onEvent() { if (!mpM->getW()->isOn()) { ... } }  // emits weak W::isOn and M::getW right after K::onEvent
 ```
+
+Also: `homebutton/hkb_keyboard` 0x8053658C, `SysKbdPanelView::canConvert` made inline in menu/menu_sysmsg.h
+(`hbmPanelGetInputTarget(this, 0) == mModeView`): HkbKeyboardBase::onPaneEvent's call emits its 64-byte weak copy
+right after onPaneEvent, 0 -> 100.

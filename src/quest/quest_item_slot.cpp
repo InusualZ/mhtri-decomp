@@ -36,6 +36,8 @@
  * SHAPES. quest_item_slot_add: `i` is an `s16` (counts 0..4 over the five slots; an `s32` is 420 B against the target's 432 B).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: quest_item_pair_copy_block:
  *   hoisted `i`, `n`, `flagged`, `rec`.
+ * RESIDUALS. `quest_item_slot_find`: a five-trip `for` loop is not unrolled (-101 B); the scoped
+ *   `opt_*`/`global_optimizer`/`optimization_level` pragmas measure equal or lower.
  */
 
 #include "quest/quest_item_slot.h"

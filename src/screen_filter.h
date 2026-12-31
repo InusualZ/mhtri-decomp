@@ -48,6 +48,7 @@ void filter_panel_flag_clear(void);
 
 #ifdef __cplusplus
 /* 0x800578A0 - turns the glare filter on (C++ scope: the map row is `GlareFilter_on__Fv`). */
+/* free: retail C++ global function (map mangling GlareFilter_on__Fv), not a member */
 void GlareFilter_on(void);
 #endif
 

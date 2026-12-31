@@ -17,6 +17,8 @@
  * RESIDUALS. `OSExceptionInit`: the integrator size and the jump size share r21 in the target (compiler temporaries coloured
  *    last); here they are locals coloured among the others (one shared local, inline expressions and declaration order
  *    measured no better).  Flip: not READY, the above.
+ *    Measured 2026-12-31: SMGCommunity/Petari (CC0) 91e1a3a72569 src/RVL_SDK/os/OS.c's inline `(u32)end - (u32)start`
+ *    sizes give 95.25 (integrator) and 94.19 (jump), against 99.12; no scoped pragma gains.
  * SHAPES. `OSInit`'s arena-low default is the constant 0x80004000 (config.yml blocks dtk's `_f_init` relocation).
  * SHAPES. the exception vector, FPR/PS init, default handler and debugger entries are `asm` functions with `nofralloc`;
  *    `ClearRange` is an inline helper whose arguments evaluate right to left and which picks its flush start with a

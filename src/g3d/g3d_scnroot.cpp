@@ -32,6 +32,8 @@
  *   the reverse (tried: pRoot and listSize declared later/earlier; ogws' size locals ahead of the offsets -7.6 B;
  *   regsim's best plan, 15/22 saved registers, needs the assert macro's temporaries reordered and one more temporary as
  *   a local).
+ *   Measured 2026-12-31: zeldaret/ss (CC0) a76b5ae6e8fd src/nw4r/g3d/g3d_scnroot.cpp's form (the seven sizes named
+ *   ahead of the offsets, `ppOpa + maxScnObj`) -0.2 B; no scoped pragma gains.
  *   flipcheck: `.text`/extab only (the row above; the scnroot_sort/iter_swap pair is emitted in the other
  *   order); `.rodata`, `.data`, `.sdata` and `.sdata2` byte-identical.
  * SHAPES. scnroot_sort is ogws' std::sort: the two pivot cursors `m`/`i1` are reused as the partition cursors and

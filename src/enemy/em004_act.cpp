@@ -39,6 +39,10 @@
  *            0; first divergence insn 21: retail `cmplw r0, r4` vs ours `cmplw r0, r5`
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
  * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): its two callers recover in full (`u32` count, `(u16)` at the loop compare); no residual.
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em004_route_points_get` with
+ *   `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments
+ *   off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4`
+ *   measures equal or lower for every row.
  */
 
 #include "types.h"

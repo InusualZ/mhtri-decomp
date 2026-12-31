@@ -150,9 +150,7 @@ extern f32 lbl_80796464;
 extern f32 lbl_80796468;
 extern f64 lbl_80796470;
 void* word_read(void* a);
-/* free: retail C linkage, the map carries the unmangled name */
 void fn_80074AA8(void* a, u32 b, f32* out, u32 d);
-/* free: retail C linkage, the map carries the unmangled name */
 void* ef_effect_root_mtx(void* p);
 void scn_mdl_draw(void* p, s32 n);
 }

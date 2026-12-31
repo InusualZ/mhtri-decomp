@@ -147,9 +147,20 @@
  * SHAPES. lb_entry_pane_menu_step: the sort loop's row count goes through a `u16 next` local before `j = next + i`
  *   (retail's `add` operand order); the set's three ids are `if (ids[n] == 0xFFFF) id = -1; else id = ids[n];` (retail's
  *   `li` follows the compare).
+ * RESIDUALS. lb_color_pane_step (2026-12-30): a `u32`-returning helper (`return 0` on the camera path, `return result`
+ *   elsewhere, the caller returning the call) measures 96.63 at 1044 B.
  * RESIDUALS. lb_color_pane_step: one function without the helper (`return 0` on the camera path, `return result`
  *   elsewhere) gives each return its own `mr r3`/`b` (96.21); a helper result the caller tests costs 41 B.
  *   lb_dye_pane_draw: a pointer sum, a reversed subscript and an indexed slot helper keep the base first.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_color_pane_step`, `lb_my_set_detail_draw`, `fn_801EDB34`, `fn_801ED464`, `fn_801EDA34`, `fn_801EE1E4`,
+ *   `lb_dye_inner_draw`, `lb_dye_pane_draw`, `lb_dye_pane_step`, `lobby_enter_seq_step`, `lobby_scene_setup_step`.
+ * RESIDUALS. fn_801EDA34 (2026-12-31): the field read at each use (`limit < slot->value ? limit : slot->value`, an
+ *   `if`/`return` pair, an `if`/`else` of two returns), a dead store in the other arm, and `s16`/`u32` views of
+ *   `limit` and `value` under the `>=` store, the ternary and the early return measure the same 100-byte form or
+ *   lower; an `if (limit < value) return limit; else limit = value;` reaches 104 B but joins through r0 (`mr r0,r3`
+ *   ... `mr r3,r0`).
  */
 #include "types.h"
 #include "id_value.h"

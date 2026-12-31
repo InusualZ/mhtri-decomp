@@ -7,6 +7,7 @@
  *   need no `clrlwi` and its switch reloads the stored type byte, as retail (playbook 484);
  *   `#pragma optimization_level 4` for `fn_80107640`, `eft013_setup_effect`, `eft013_setup_uv_model`, `fn_80108A74`
  *   and `fn_801093F4` (retail lowers their type switches to `subi` + `cmplwi` range tests, which only that level emits).
+ *   `#pragma opt_loop_invariants off` around `fn_8010B198` (97.48 -> 97.57 %, 876 B both, no other row moves).
  * NAMES. `eft013_set`, `eft013_set_dmeft_pl`, `eft014_set_daihouden` and `eft015_set` are the runtime dump's own
  *   names; the plain C definitions are `extern "C"`.
  *   GUESS (from the bodies and their callers): `eft013_set_from_sel` (0x801073B8), `eft013_set_pl_model`
@@ -30,7 +31,8 @@
  * RESIDUALS. Every row has a body; the rows that do not match:
  *  - `fn_8010B198`: retail keeps the slot flag 1 and the search's trip count 2 in callee-saved registers and colours
  *    the type's tables r20-r23 where ours takes other registers (so ours saves from r21: `_savegpr_21`/`_restgpr_21`
- *    where retail calls `_savegpr_20`/`_restgpr_20`);
+ *    where retail calls `_savegpr_20`/`_restgpr_20`; under the scoped `opt_loop_invariants off` ours builds the trip
+ *    count in r0 inside the loop and the tables' colouring moves closer);
  *  - `fn_80107DDC`, `fn_8010AD00`: instruction-identical; they read short until the map splits each at +0x3C into the
  *    dispatcher and its file-local state-0 body (`eft013_state0_setup`, `eft014_state0_setup`, GUESS names; split
  *    filed): case 0 tail-calls a static defined right after the dispatcher;
@@ -1726,6 +1728,8 @@ extern "C" void fn_8010B71C(_EFT013* self) {
     self->field_0x08 = level;
 }
 
+#pragma push
+#pragma opt_loop_invariants off
 /* 0x8010B198 (0x36C): per-frame step of the enemy's electric sparks: every two or three frames adds the next
  * phase's sparks to free slots of the 16-slot pool (with their SE), then keeps each live spark on its joint. */
 extern "C" void fn_8010B198(_EFT013* self) {
@@ -1831,6 +1835,7 @@ extern "C" void fn_8010B198(_EFT013* self) {
         }
     }
 }
+#pragma pop
 
 #pragma optimization_level 4
 

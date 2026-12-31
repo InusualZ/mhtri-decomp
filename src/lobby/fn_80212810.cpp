@@ -65,11 +65,18 @@
  *   load order; the other orderings of the three terms measured lower), 93.06 -> 100.
  * SHAPES. `lb_kakou_weapon_flags_get` gives the room loop its own counter `k` (playbook 222) and declares `flags`,
  *   `count`, `deco`, `room`, `kinds`, `entry`, `k`, `i`, `id`, `j` (regsim plan order), 99.81 -> 100.
+ * RESIDUALS. lb_seisan_row_flags_get (2026-12-30): a `u8 cond` (no `clrlwi`/`extsh` at all), `(s16)`/`(u16)`/`(u8)`/`& 0xFF`
+ *   casts at the call and a `static inline` u8-parameter wrapper of `lb_recipe_cond_ck` keep ours.
+ * RESIDUALS. lb_item_window_draw (2026-12-30): retail shares r29 between `data` and `species`; an initialised `data`,
+ *   block-scope locals in the `item != 0` arm and a `u32 species` measure the same or lower.
  * SHAPES. lb_seisan_row_flags_get: `cond` is a `u16` (it holds the u8 unlock byte of the blade or gun row, passed on to
  *   an `s16` parameter); a `u8` `cond` drops the `extsh` too (retail keeps `clrlwi` and `extsh`), `s32`/`u32`/`s16` locals
  *   with `(u8)`/`(s16)` casts give ours.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_kakou_source_draw: scope 3
  *   order `row`, `i`.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_count_window_draw`, `lb_item_window_draw`, `lb_kakou_source_draw`, `lb_seisan_row_flags_get`.
  */
 #include "types.h"
 #include "lobby/lb_kakou_icon_build.h"

@@ -77,11 +77,9 @@
  *   Every constructor, destructor and the CALC_MAT override row is at 100.  The base vtable 0x805B8D80
  *   (`__vt__Q34nw4r3g3d15IScnObjCallback`) is the weak table of an interface with no key function (its virtuals are
  *   in-class bodies, g3d/g3d_scnobj.h), emitted here because this unit builds the base.
- *   3 rows below 100 (`python tools/objdiff/unitscore.py lobby/lb_npc --measure --threshold 100`); the recorded causes:
+ *   2 rows below 100 (`python tools/objdiff/unitscore.py lobby/lb_npc --measure --threshold 100`); the recorded causes:
  *  - `lb_npc_act_set`: the `(u16)flags` temporary of the session tests is r3 where retail has r4 (regsim: a backend
  *    temporary, `r68`; a `u16 flags` parameter and unmasked tests measure the same or lower);
- *  - `fn_802050AC`: retail schedules `lwz r4,44(r31)` between the `(s16)(u16)` mask and the signed `/ 5` (`+=` with the
- *    quotient inline, `x = x + turn`, `x = turn + x` and a scoped -O3 measure the same);
  *  - `fn_801FCB68`: the table and quotient registers (r5/r4) are swapped (regsim: backend temporaries; an `s16**`
  *    table, row/column/table locals, a `(*)[100]` view, a `u16` parameter and a `?:` measure the same or lower);
  *   flipcheck: `.bss`/`.ctors`/`.sbss`/`.sdata` claimed, not emitted; `.data` and `.sdata2` short of the claim (the
@@ -116,6 +114,8 @@
  * RESIDUALS. lb_npc_ground_drop: retail adds `fadds f0,f0,f1` (y in f0) against ours `f1,f0`, and points the 48.0f at
  *            `lbl_807998D8` where ours pools its own `@4432` (regsim EXACT).
  * SHAPES. `lb_act_carry_put` holds `Pl_frame_check`'s first float argument in a `f32 frame` local: retail loads it before `li r4,0`.
+ * SHAPES. `fn_802050AC` holds the `(u16)` turn angle in an `s32 angle` and sign-extends it at the `/ 5` (playbook 168):
+ *   retail loads the heading field between the two conversions (98.24 -> 100).
  * SHAPES. `lb_npc_act_set` re-rolls the high byte in place on the `u16 r` (`r &= 0xFF00; r |= low;`): the u16
  *   compound assignments need no `clrlwi` before the `sth`, which the one-expression `(r & 0xFF00) | low` keeps, and
  *   the saved registers follow retail's (96.37 -> 99.88).
@@ -124,6 +124,9 @@
  *            first divergence insn 43: retail `lbz r3, 0x0(r30)` vs ours `lbz r0, 0x0(r30)`
  * SHAPES. `lb_player_control` orders its locals per the register allocation plan. The opening NPC interaction
  *   path joins the regular interaction path at the position send (branches 17, 21 and 24).
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_npc_act_set`, `fn_801FCB68`.
  */
 #pragma optimization_level 4
 #include "types.h"
@@ -5410,7 +5413,7 @@ void fn_802050AC(_LB_NPC* self)
     LbNpcMotionEntry* entry;
     u8 kind = 0xFF;
     s32 skip = 0;
-    s32 turn;
+    s32 angle;
 
     self->field_0x22D = 1;
 
@@ -5453,8 +5456,8 @@ void fn_802050AC(_LB_NPC* self)
                 lb_npc_motion_restart(self, self->field_0x204[self->field_0x208].motion_0x0C);
             }
         } else {
-            turn = (s16)(u16)fn_801FDE3C(self, &self->field_0x214->vec_0x03C) / 5;
-            self->field_0x02C += turn;
+            angle = (u16)fn_801FDE3C(self, &self->field_0x214->vec_0x03C);
+            self->field_0x02C += (s16)angle / 5;
         }
         break;
     }

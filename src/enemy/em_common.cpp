@@ -189,6 +189,13 @@
  *            where a `u32` parameter made the store reuse the compare's masked copy (99.91 -> 100).
  * SHAPES. `em_area_decide` runs the hook, roam and leave tests inside a `do { } while (0)` whose `break`s skip the shared
  *   `fn_80129984` call (an `if`/`else` chain and a ternary or `||` condition sharing the call are worse).
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em_patrol_step`, `em_part_slot_get`,
+ *   `em_level_raise`, `em_team_area_alert_set` with `global_optimizer off`, `opt_propagation off`, `opt_lifetimes
+ *   off`, `opt_common_subs off`, `opt_dead_assignments off`, `opt_loop_invariants off`, `opt_strength_reduction off`,
+ *   `scheduling off` or `optimization_level 2`/`3`/`4` measures equal or lower for every row. `em_level_raise` testing
+ *   the stored `level_kind_0x918` in place of `kind` measures 97.03 (the store is not forwarded raw);
+ *   `em_team_area_alert_set` with the `(u8)` casts inside the `&&` chain (the `_near` twin's shape) measures 90.80:
+ *   the casts stay in the loop body, retail hoists them after the entry test.
  */
 
 /* Names the included headers declare with the callers' older signatures, hidden while they are read. */

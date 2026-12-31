@@ -78,6 +78,11 @@
  *            divergence insn 15: retail `lis r31, 0x1` vs ours `lis r30, 0x1`
  * SHAPES. em_pop_obj_tint_set: `r`/`g`/`b` are s16, the width of the (s16) casts that fill them; the 0xFF clamps compare the s16 values.
  *   The channels are stored back into the `u8` colour through `(s32)` casts (`(u8)` casts measure lower).
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em_pop_rec_step`, `em_pop_work_alloc`,
+ *   `em_pop_obj_tint_set`, `em_pop_obj_callback_bind` with `global_optimizer off`, `opt_propagation off`,
+ *   `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments off`, `opt_loop_invariants off`,
+ *   `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4` measures equal or lower for every
+ *   row.
  */
 
 

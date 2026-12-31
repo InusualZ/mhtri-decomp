@@ -100,7 +100,6 @@ void menu_select_window_draw(u8 sel, u8 count, s8** texts, const _mh_ivec2_* pos
 u32 sprite_frame_apply(_SPR_DATA_* rec, u16 id, u16 part, _mh_ivec2_* out);
 u32 draw_monstericon_anim_idx(u16 id, u16 part, u8 tex_idx, const _mh_ivec2_* pos);
 void draw_font_anim_idx(u16 id, u16 part, s8* str, u32 flags, const _mh_ivec2_* pos);
-/* free: retail C linkage evidenced - the map row is the unmangled `color_lerp` */
 u32 color_lerp(u32 a, u32 b, f32 t);
 u16 userdata_box_capacity(void* userdata);
 s32 userdata_pouch_size(s32 kind);

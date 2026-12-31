@@ -38,6 +38,12 @@
  * SHAPES. font_print_typed inlines font_print_single. Early returns finish the copy and color paths,
  *   while both newline tests reach the same flush. A plain byte breaks out to the final copy.
  * FLAGS. flfntStackReset takes a scoped `#pragma optimization_level 4` (row matches).
+ * RESIDUALS. `flfntColorPuts`: a `u8` colour (96.27), a `u32` colour (98.82), `color &= 0xFF` (98.60) and every
+ *   declaration order (99.21 or lower) measure lower; scoped pragmas and shapesearch leave it and
+ *   `font_str_char_count`/`flfntDrawText` unchanged.
+ * RESIDUALS. `flfntDrawText`: one `wide_mode == 0 && c <= 127` test around a nested `c <= 15` if/else measures 94.73
+ *   under every scoped pragma tried (`global_optimizer`, `opt_*`, `optimization_level` 3/4); the current spelling under
+ *   them is equal or lower.  A second scoped-pragma sweep (`peephole off`/`on`, `scheduling off`, `opt_strength_reduction off`, `opt_dead_code off`) leaves the open rows unchanged.
  */
 
 #pragma peephole off

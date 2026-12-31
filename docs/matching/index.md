@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (476)
+## Ideas that work (481)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -485,6 +485,11 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 496 | [A .sdata object retail addresses with lis/addi is placed with __declspec(section ".sdata")](496-sdata-object-retail-addresses.md) | works | data, sections, source-shape | Every function matches through unsized `extern` arrays, but the claimed `.sdata` is not emitted - defined after the users the objects move to `.data`, defined before them the uses become `@sda21`. |
 | 497 | [A u32 return the callers used as u16: keep the u32 count and narrow it at the compare](497-u32-return-the-callers.md) | works | source-shape, measurement | Declaring a callee u32 (its one true view) adds or moves a clrlwi in callers that were matched against a u16 view |
 | 498 | [An inline output reference preserves a repeated rectangle load and the saved float registers](498-inline-width-output.md) | works | source-shape, allocator | Direct subtraction loses the second load of a rectangle edge. A value-returning getter restores the load but rotates three saved floating-point registers. |
+| 499 | [A two-load sum written as an assignment and a self add renumbers the address temporaries around it](499-two-load-sum-written.md) | works | source-shape, allocator | The two halfword loads of a sum and the compare after them match, but the element address and a pointer chosen just before take r4/r5 where retail has r3/r4 |
+| 500 | [A step that ends in a loop with no entry branch is a do-while, not an increment before a while](500-step-that-ends-in.md) | works | source-shape | Retail's skip loop is `addi; load; cmp; beq back` with no `b` to a bottom test; ours has `addi; b test; addi; load; cmp; beq` (two increments, one branch more). |
+| 501 | [Retail jumps into a shared block past its call: the jumping path never makes that call, so drop it from the source](501-retail-jumps-into-a.md) | works | source-shape | Retail's second path branches into another path's block just after a call, at the compare of its result; ours calls the function on both paths |
+| 502 | [Saved registers re-extended at every read are one-element s16 arrays promoted at -O4, read in place, not through an s16-parameter helper](502-saved-registers-re-extended.md) | works | source-shape, pragma, allocator | Retail keeps two s16 values in saved registers with no stack slot and emits an `extsh` before each use (compare, call argument, multiply); ours spills the values to the stack or extends them once. |
+| 503 | [A boolean inversion that retail keeps branched is a plain if/else under a scoped global_optimizer off](503-boolean-inversion-that-retail.md) | works | source-shape, pragma | Retail flips a 0/1 flag with `cmplwi r,1; bne L; li r,0; b J; L: li r,1`; a plain `else` turns branchless (`subfic`/`or`/`srwi`) and `else if` adds a test retail never makes. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 

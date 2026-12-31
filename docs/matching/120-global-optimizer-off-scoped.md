@@ -70,3 +70,27 @@ search cancellation and retry. This keeps the count in r25 across
 read still takes its own interrupt guard only when the first count is four.
 The retry state takes a separate local in r26. All 2,788 bytes and 111
 relocations match with the unit's existing optimization settings.
+
+### Saved-register swaps between a global's base and a call result
+
+The "not for pure register allocation" caution above has exceptions. In `draw_shape` (`cflags_main`,
+`peephole off`), `drawshape_gx_begin_setup` (552 B) swapped r30/r31 between the `drawshape_work` base and
+the matrix pointer that `mtx34_get_ptr` returned, and `drawshape_set_rot_scale` (328 B) swapped the work base
+with a frontend temporary. Instructions and size were the same. The scoped `global_optimizer off` moved
+`gx_begin_setup` from 99.82 to 100 % and `set_rot_scale` from 99.33 to 100 %. Both sizes stayed the same.
+In five neighbouring setters, the same pragma had already shown this effect. With the optimizer off, the base
+is not a CSE temporary that gets coloured first. Run a scoped-pragma sweep over a register-swap row before you
+give up on it. `drawshape_tex_obj_get` in the same unit, and `face_tex_bind`, `cockpit_ammo_gauge_draw` and
+about thirty other register-only rows in the same pass, did not improve (equal or lower).
+
+### A sweep with no gain in the enemy, AI and stage units
+
+The same sweep (`global_optimizer`, `opt_propagation`, `opt_lifetimes`, `opt_common_subs`,
+`opt_dead_assignments`, `opt_loop_invariants`, `opt_strength_reduction` and `scheduling` off, and
+`optimization_level` 2, 3 and 4, each scoped to one function) found no gain on 45 open rows under 2000 B in
+`enemy/`, `ai/` and `stage/` (2026-12-31). These rows include register swaps, a missing `clrlwi` and
+shared tails that retail reaches by cross-case jumps. `global_optimizer off` lowered every row it was tried on,
+for example `em007_action_select` from 99.90 to 90.81 and `em_set_field_setup` from 98.50 to 64.44. A
+saved-register swap between two parameters (`em015_rest`, `em024_act7_sub2`) did not respond, nor did one
+between a parameter and a loop web. The draw_shape exceptions above swapped a global's base with a call
+result. Each unit header's RESIDUALS line records the sweep.

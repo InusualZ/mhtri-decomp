@@ -40,6 +40,10 @@
  *   the shared slot types hoist the table load.  The turn angles are `u32` with `-0x6000`/`-0x2000` constants
  *   (retail's `li`), a `u8` compared through `(s32)` gives retail's `cmpwi`, the colour pulses add a `(u8)`
  *   conversion and read the meter through an `f32*`.
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em019_spawn_point_pick` with
+ *   `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments
+ *   off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4`
+ *   measures equal or lower for every row.
  */
 
 #include "types.h"

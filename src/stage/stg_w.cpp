@@ -99,6 +99,11 @@
  * SHAPES. `stage_eft_strips_spawn` compares against the literal `0.0f` (no `limit` local): the local made the compiler hoist the
  *   0.0f before the int-to-float constant and swap f30/f31.
  * SHAPES. `stage_parts_seat` declares `j` and `part` first at function scope (regsim plan 1).
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `stage_part_break`,
+ *   `stage_map_obj_load`, `stage_demo_markers_place`, `stage_area_models_seat`, `stage_area_load` with
+ *   `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments
+ *   off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4`
+ *   measures equal or lower for every row.
  */
 
 #include "types.h"
@@ -1715,7 +1720,6 @@ extern "C" u32 stage_area_cell_get(u8 i, u8 j, u8 area)
 }
 
 /* Returns a copy of the current area's row [i] vector [k]. */
-/* free: C linkage evidenced - the map row is the unmangled `stage_cell_vec_get` */
 extern "C" VEC3 stage_cell_vec_get(u8 i, u8 k)
 {
     return SW->areas[SW->areano].rows[(u8)i].vecs[(u8)k];
@@ -1777,7 +1781,6 @@ extern "C" f32 stg_area_ceiling_get(u8 id)
 }
 
 /* Returns the current map's joint byte list for area `id`, or 0. */
-/* free: C linkage evidenced - the map row is the unmangled `stage_area_word_get` */
 extern "C" u8* stage_area_word_get(u8 id)
 {
     StageWork* w = SW;

@@ -45,6 +45,10 @@
  * RESIDUALS (function-pointer-cast macros kept, each measured): net_post_entry_c1: the mangling (`UcPcUlUc`) fixes a u8
  *   parameter but retail loads the argument lbz+extsb, a signed-byte view; every argument spelling drops the extsb
  *   (net_entry_post -2.44).
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `chat_log_lines_draw`,
+ *   `note_slot_find`, `lb_spot_save_step` with `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`,
+ *   `opt_common_subs off`, `opt_dead_assignments off`, `opt_loop_invariants off`, `opt_strength_reduction off`,
+ *   `scheduling off` or `optimization_level 2`/`3`/`4` measures equal or lower for every row.
  */
 
 #include "types.h"

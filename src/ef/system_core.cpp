@@ -64,7 +64,8 @@
  *   measurement); no residual.
  * RESIDUALS. Every row is written; rows below 100 (`unitscore.py ef/system_core --threshold 100`):
  *  - `memory_layout_init`: retail keeps the zero in r31 and `system_w` in r30, ours the other way round (declaration
- *    orders, the zero stored first and a named zero do not move it);
+ *    orders, the zero stored first and a named zero do not move it; regsim's EXACT plan numbers the `system_w`
+ *    address node first, which `sw` declared first or second and every order of the first three statements miss);
  *  - `loading_disp_reset`: two loads keep `0x18`/`0x14(r30)` where retail has `0x14`/`0x10` from the array's own address
  *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset.  The
  *    zero word at 0x8058AF74 fits alignment padding before an 8-aligned `ResFileEntry[4]` at 0x8058AF78 (playbook 146),

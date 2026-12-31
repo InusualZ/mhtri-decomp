@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `eft030_set`, which `ef/eft029_fx` owns; declared for `stage/stg_w.cpp`.  C linkage. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `eft030_set`, which `ef/eft030_fx` owns; declared for `stage/stg_w.cpp`.  C linkage. */
 #ifndef MHTRI_EF_EFT030_SET_H
 #define MHTRI_EF_EFT030_SET_H
 

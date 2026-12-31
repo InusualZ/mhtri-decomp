@@ -45,6 +45,11 @@
  *   defined after `em033_act11_se_play` (declared `extern` above) so the dispatchers load each table by name and the
  *   switch tables keep their places around them.
  * FLAGS. em033_event_notify: scoped `#pragma opt_propagation off` (98.38 -> 100, 836 -> 828 B).
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em033_color_update`,
+ *   `em033_roster_pick` with `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs
+ *   off`, `opt_dead_assignments off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or
+ *   `optimization_level 2`/`3`/`4` measures equal or lower for every row. `em033_roster_pick` with a `u8 area`
+ *   measures 94.90, a `u32 area` 97.96.
  */
 
 #include "types.h"

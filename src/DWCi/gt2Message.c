@@ -22,10 +22,16 @@
  * RESIDUALS. `gti2ReceiveMessages` is 8 bytes short (0x3F4 of 0x3FC).
  *   gti2HandleReliablePacket is 4 bytes short. After delivery the shift loop leaves i at the new count,
  *   so i-- starts the next scan. Retail branches back to ArrayLength. The VDP header store also adds
- *   the protocol offset and message pointer in the opposite register order.
+ *   the protocol offset and message pointer in the opposite register order.  Measured 2026-12-31: a label before
+ *   the delivery scan and a `goto` back to it after `gti2BufferShorten` give retail's size and branch (99.96 %, only
+ *   the `add` order left; not landed, short of 100 %); index-first, pointer-first and `s32 protocolOffset` forms of
+ *   the store keep the order.
  *   In `gti2ReceiveMessages`, the inlined retry tail uses neg/or/srwi where retail branches on the inner
  *   connection-error result before testing retry success. Nesting this tail under a non-null peer guard
- *   restores the retest and size, but moves the null-peer return and changes the saved registers.
+ *   restores the retest and size, but moves the null-peer return and changes the saved registers; `if (!..) return 0;
+ *   return 1;` and `? 1 : 0` in DWCi_requestRetry compile to the same bytes, the bare result -22.6 B.
+ *   gti2HandleClientResponse (measured 2026-12-31): the closed reply sent through gti2SendClosedInline(connection)
+ *   keeps the length/address swap (r28/r30); no scoped pragma gains on the open rows.
  * SHAPES. `gti2HandleNack` resends through its own `gti2NackResendInline`: the serial number is read into a local first and the
  *   type byte read as `(buffer + offset)[protocolOffset + 2]`; the copy `DWCi_appendTransfer` uses keeps the offsets-first sum
  *   (one shared inline gives one of the two 100 %).

@@ -37,6 +37,12 @@
  *   `sel`, `i`, `count`, `flags`.
  * RESIDUALS. lb_kujira_menu_draw: regsim folds the `== 4` flag into `sel`; reusing `sel` adds a bool temporary,
  *   `sel` typed other than `bool` costs 21-30 B, and `on` at function scope (any type, any position) gives ours.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_kujira_menu_draw`.
+ * RESIDUALS. lb_kujira_menu_draw (2026-12-31): retail's `on` shares `sel`'s r31 where ours takes `count`'s r29;
+ *   every order of `on`/`bits`/`j` (`s32`, `bool`, `u8`), a split initialiser and assigning `sel` itself (by `==` or
+ *   if/else) give ours or lower.
  */
 #include "types.h"
 #include "ef.h"

@@ -53,6 +53,9 @@
  * FLAGS. lb_screen26_trade_build takes a scoped `#pragma opt_loop_invariants off` (same size, raises its row).
  * SHAPES. `lb_server_select_screen_step` declares `row` before `i` (regsim plan 1).
  * RESIDUALS. lb_screen26_step: `(s32)`/`(s16)`/plain selectors with a `default`, and the labels swapped, all cost 8 B.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_screen26_step`, `lb_screen26_trade_build`.
  */
 
 

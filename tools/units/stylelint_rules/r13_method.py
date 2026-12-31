@@ -8,8 +8,8 @@ import re
 from tools.lib import cscan
 from tools.lib import names as libnames
 from tools.units.stylelint_rules.common import (
-    HEADERS, HEADER_SUFFIXES, SRC, SUFFIXES, Source, _finding, _mask_preproc, _split_parameters, _untyped_marker,
-    function_declarations, read_text, rel_of, type_defs,
+    HEADERS, HEADER_SUFFIXES, RULE1_TYPE_RE, SRC, SUFFIXES, Source, _finding, _mask_preproc, _split_parameters,
+    _untyped_marker, function_declarations, match_brace, read_text, rel_of,
 )
 from tools.units.stylelint_rules.r09_mangled import RULE9_MANGLED_RE
 
@@ -40,6 +40,30 @@ RULE13_FIRST_PARAM_RE = re.compile(
 # not a static member of `Type`: measured 2026-09-29, these two are the only such shapes in the tree.
 RULE13_CTOR_HELPER_RE = re.compile(r"^(?:ctor|dtor|construct|destruct)$")
 RULE13_CPP_SUFFIXES = (".cpp", ".cp", ".cc")
+# A `typedef` right before an anonymous `struct {`/`union {` makes its tail a type name; without it the tail is a
+# variable (`union { u32 word; _GXColor color; } stage;`), which must not turn every `stage_*` into a method.
+RULE13_TYPEDEF_TAIL_RE = re.compile(r"\btypedef\s+(?:(?:const|volatile)\s+)*$")
+# A function-pointer typedef (`typedef void (*tBTA_DM_SEARCH_CBACK)(u8, ...)`) names a type, not a function.
+RULE13_TYPEDEF_RE = re.compile(r"\btypedef\b")
+
+
+def rule13_type_names(src: Source) -> set:
+    """The struct/class/union type names `src` defines: a named definition, or the tail of a `typedef`'d
+    anonymous one; the tail of a plain anonymous `struct { ... } var;` is a variable and is left out."""
+    out = set()
+    for m in RULE1_TYPE_RE.finditer(src.code):
+        name = m.group(1)
+        if not name:
+            if not RULE13_TYPEDEF_TAIL_RE.search(src.code[max(0, m.start() - 64):m.start()]):
+                continue
+            close_pos = match_brace(src.code, m.end() - 1)
+            if close_pos < 0:
+                continue
+            tail = re.match(r"\s*([A-Za-z_]\w*)", src.code[close_pos + 1:])
+            name = tail.group(1) if tail else None
+        if name:
+            out.add(name)
+    return out
 
 
 class Rule13Context:
@@ -100,7 +124,7 @@ def build_rule13_context(root: str) -> Rule13Context:
                 todo.append(inc)
     types: set = set()
     for rel in seen:
-        types.update(n for n, _line in type_defs(Source(files[rel], rel, text_of(rel))))
+        types.update(rule13_type_names(Source(files[rel], rel, text_of(rel))))
     _RULE13_CACHE.clear()
     _RULE13_CACHE[key] = ctx = Rule13Context(types, reach)
     return ctx
@@ -143,7 +167,7 @@ def _rule13_scan(src: Source) -> tuple[list[dict], set]:
     ctx = _RULE13_CTX
     if not _rule13_in_scope(src.rel, ctx):
         return [], set()
-    types = ctx.types if ctx is not None else {n for n, _l in type_defs(src)}
+    types = ctx.types if ctx is not None else rule13_type_names(src)
     if not types:
         return [], set()
     code = _mask_preproc(src.code)
@@ -151,7 +175,7 @@ def _rule13_scan(src: Source) -> tuple[list[dict], set]:
     static_like: set = set()
     for d in function_declarations(src):
         name = d["name"]
-        if "::" in name or RULE9_MANGLED_RE.match(name):
+        if "::" in name or RULE9_MANGLED_RE.match(name) or RULE13_TYPEDEF_RE.search(d["ret"]):
             continue
         chunks = _split_parameters(code, d["params_pos"], d["params_pos"] + len(d["params"]))
         first = chunks[0][0] if chunks else ""

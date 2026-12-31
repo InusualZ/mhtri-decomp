@@ -80,6 +80,9 @@
  *   g3d_light_table_set_setting: register order only (retail gives the camera pointer and the light count r31,
  *     the setting r30 and the table r29; ours the setting r31 and the table r30; every order of a predeclared
  *     block measured the same).
+ *     Measured 2026-12-31: zeldaret/ss (CC0) a76b5ae6e8fd src/nw4r/g3d/g3d_state.cpp's LightState::SetLightSetting loop
+ *     (`continue` past a disabled light, the counters predeclared) and the assert without its `bResult` local
+ *     change nothing; no scoped pragma gains.
  *   G3dRandomAccessTag: its inline constructor is empty on purpose (the tag temporary stays uninitialised, and
  *     retail copies an uninitialised byte).
  *   G3dIndMtxCallback, G3dIndMtxCallbackStd: the constructors' and destructors' empty bodies are complete (the

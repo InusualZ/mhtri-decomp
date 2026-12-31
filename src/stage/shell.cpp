@@ -69,6 +69,10 @@
  * Inventory and evidence: `python tools/units/ledger.py unit stage/shell.cpp`.
  * RESIDUALS. mwcc-debugger dump, `pull_shell_work`: regsim 0/0 callee-saved, 7/7 volatile (EXACT, colouring is not
  *            the cause); first divergence insn 23: retail `b 0x12c` vs ours `b 0x128`; size differs from retail
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `pull_shell_work`, `shell_block_alloc`
+ *   with `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`,
+ *   `opt_dead_assignments off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or
+ *   `optimization_level 2`/`3`/`4` measures equal or lower for every row.
  */
 
 #include "types.h"

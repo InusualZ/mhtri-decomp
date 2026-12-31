@@ -49,6 +49,11 @@
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: filter_panel_draw: scope 0 order
  *   `c5`, `c4`, `c3`, `c2`, `c1`, `c0`, `upper`, `width`, `mid`; scope 5 order `lower_width`, `lower`, `bottom`,
  *   `top`; hoisted `lower_width`, `lower`, `bottom`, `top`.
+ * RESIDUALS. `glare_filter_capture`: `s32` `w`/`h` with `w = (s16)w / 2`, `(s16)(w / 2)` or `w /= 2` measure
+ *   lower (98.66 at most, still short); the scoped pragmas and shapesearch leave it and `fade_update`
+ *   unchanged.
+ * RESIDUALS. `fade_update`: an early `return` for the paused case measures equal, `fw` initialised at its declaration
+ *   lower (90.85).  A second scoped-pragma sweep (`peephole off`/`on`, `scheduling off`, `opt_strength_reduction off`, `opt_dead_code off`) leaves the open rows unchanged.
  */
 
 #include "types.h"
@@ -551,6 +556,7 @@ extern "C" void light_mode_rgb_set(u8 r, u8 g, u8 b) {
     lbl_8066ACF8.glare.color_b = b;
 }
 
+/* free: retail C++ global function (map mangling GlareFilter_on__Fv), not a member */
 void GlareFilter_on(void) {
     lbl_8066ACF8.glare.enable = 1;
 }

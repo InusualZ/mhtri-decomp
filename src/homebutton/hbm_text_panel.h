@@ -98,6 +98,10 @@ void hbmPanelResetCandidate(struct HbmTextPanel* self);
 /* Whether the panel's text is a single line in its one-line mode. */
 s32 hbmPanelIsSingleLine(struct HbmTextPanel* self);
 
+/* Returns the panel's input target: the item that takes the typed text (`flag` 0) or the caret item (1). */
+/* untyped: opaque panel item, typed by the callers' views */
+void* hbmPanelGetInputTarget(struct HbmTextPanel* self, s32 flag);
+
 #ifdef __cplusplus
 }
 #endif

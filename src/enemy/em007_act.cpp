@@ -64,6 +64,10 @@
  * SHAPES. `em007_res_node_name` takes a `const ResNode&`, so `em007_model_copy_bind_nodes` and `lb_equip_page` pass the by-value
  *   `GetResNode` result as a compiler temporary (retail's frame slots) instead of a named local.
  * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em007_action_select`, `em007_act7_8`
+ *   with `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`,
+ *   `opt_dead_assignments off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or
+ *   `optimization_level 2`/`3`/`4` measures equal or lower for every row.
  */
 
 #include "types.h"

@@ -24,7 +24,9 @@
  * SECTIONS.  `.text` and `.data` 0x80630A08..0x80630AE8 (the four message groups, written as literals).
  *
  * FLAGS.  `cflags_nhttp` (GC/3.0a5.2, `-func_align 4`, copied from `cflags_dwc`/`cflags_os`) - the
- * 4-byte packing above is the evidence for the alignment; nothing else is tuned.
+ * 4-byte packing above is the evidence for the alignment.  `NHTTP_AddPostDataAscii` takes a scoped
+ * `#pragma opt_propagation off` (measured 2026-12-31: 99.55 -> 100 at 396 B, the digit index back in r24 and the
+ * digit in r25, retail's colouring; no other row moves).
  *
  * NAMING (rule 7).  Six names were derived from their bodies (each a GUESS - the runtime dump answers
  * only `zz_05145b8_`):
@@ -50,23 +52,15 @@
  * `NHTTPi_markCommThreadReady` / `NHTTPi_isCommThreadReady` / `NHTTPi_strlen` /
  * `NHTTPi_memfind` in `d_nhttp.h`).
  *
- * BODY.  All 27 functions are reconstructed; 26 are byte-identical and the open row is
- *   `NHTTP_AddPostDataAscii`.
+ * BODY.  All 27 functions are reconstructed and byte-identical.
  *
  * NAMES. The bodies of `NHTTPi_Startup`, `NHTTP_AddPostDataAscii` and the boundary search follow
  *   github.com/yannicksuter/mscharged-decomp (CC0) b843f01b0ba7 `src/RVL_SDK/nhttp/NHTTP_bgnend.c` and
  *   `NHTTP_control.c`.
  *
  * Residuals (each measured with `symdiff.py -u NHTTP/NHTTP_bgnend` on this file):
- *   - NHTTP_AddPostDataAscii: register colouring only - retail keeps the digit index in r24 and the
- *     digit in r25, ours swaps them; declaration order, a block-scoped digit, a `while` form and a `u32`
- *     index change nothing.
- *   - NHTTPi_cancelRequest: two residuals.  (a) The unlink pair loads its LHS base before its RHS value
- *     (`lwz r4,0(r31)` then `lwz r0,4(r31)`) where retail loads the value first; the same swap is
- *     NHTTPi_RemoveNode's only residual, and five source spellings (a `prev`/`next` local before or
- *     after the statement, a nested block, a `next` local as the destination) all keep our order.
- *     (b) The `obj->field_0x04 = 8` store schedules before the argument setup (`mr r3,r29`), retail's
- *     after it.
+ *   - .data (flipcheck 2026-12-31, the unit's last open row): the object's literals are 0xD9 bytes against the
+ *     claimed 0xE0 and differ from +0x84, so four `.text` relocations land 4 bytes early; not READY.
  *   - `NHTTPi_alloc`/`NHTTPi_free`/`NHTTPi_insertRequest`/`NHTTPi_SetHeaderField`/`NHTTPi_RemoveHeaderField`/
  *     `NHTTPi_cancelRequest` all needed `#pragma dont_inline on`: with `-inline auto` MWCC folds the
  *     small callees and drops retail's `bl` (72 B instead of 4 B on the tail wrapper, 228 B instead of
@@ -366,6 +360,8 @@ static inline BOOL NHTTPi_makeUniqueCode(NHTTPRequest* request, const char* valu
 
 /* 0x80514ACC (0x18C): adds one ascii post field, refused once a raw body was set; the multipart
  * boundary is stepped until the value no longer contains it. */
+#pragma push
+#pragma opt_propagation off
 s32 NHTTP_AddPostDataAscii(NHTTPRequest* request, NHTTPInfo* owner, const char* token,
                            const char* value) {
     int rc = FALSE;
@@ -391,6 +387,7 @@ s32 NHTTP_AddPostDataAscii(NHTTPRequest* request, NHTTPInfo* owner, const char* 
 
     return rc;
 }
+#pragma pop
 
 /* 0x80514C58 (0x10): zero a list-info record. */
 void NHTTPi_InitListInfo(NHTTPListInfo* info) {

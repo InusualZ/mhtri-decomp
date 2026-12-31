@@ -35,6 +35,12 @@ first; the subscript `&rewards[index]` had to land first to make the plan reacha
 `quest/quest_item_slot` (Wii/1.3): a `for (s32 i ...)` counter hoisted to the first function-scope declaration gives
 `quest_item_pair_copy_block` 98.71 -> 100; `quest_item_pair_copy_row` also copies through its own `out = dst + ...`
 pointer declared after `i` (99.45 -> 100).
+Inside one block the same order applies: `homebutton/hbm_kb_widget` `hbmKbCandScrollBy` (GC/3.0a5.2) 99.44 -> 99.71
+with the plan's `i (block 4)` before `text (block 3)`, i.e. `s32 i;` declared ahead of the block's `text` and the
+`for (s32 i ...)` header turned into `for (i = 0; ...)`; the other branch, which the plan leaves in source order,
+falls when edited the same way.
+`OS/OSFatal` `DrawFatalText` (Wii/1.3) 97.75 -> 98.22 through `--apply-order` (nine block locals of the line, glyph
+and pixel loops hoisted after `limit`).
 
 **Example.**
 

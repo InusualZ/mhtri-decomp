@@ -57,6 +57,10 @@
  *   `fn_80140778`'s skip keeps the raw word (a `u8` return re-extends right after the call).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: fn_80140354: scope 2 order
  *   `found`, `hit_team`, `count`.
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `fn_8013C57C`, `fn_801406E0`,
+ *   `fn_80140E48`, `fn_80140FB0`, `fn_8013BE60` with `global_optimizer off`, `opt_propagation off`, `opt_lifetimes
+ *   off`, `opt_common_subs off`, `opt_dead_assignments off`, `opt_loop_invariants off`, `opt_strength_reduction off`,
+ *   `scheduling off` or `optimization_level 2`/`3`/`4` measures equal or lower for every row.
  */
 
 #include "enemy/em_mot_finished_ck.h" /* em_mot_finished_ck (rule 2: the owner's header) */

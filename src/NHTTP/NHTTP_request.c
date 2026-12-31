@@ -29,6 +29,9 @@
  *     scan state so the shared URL error path can break to cleanup. Retail calls `NHTTPi_SetError`
  *     inside the scan and branches directly to cleanup. Register colouring differs from the prologue.
  *     The URL terminator shares a zero with the host index.
+ *     Measured 2026-12-31: retail's flow (`NHTTPi_SetError(info, 4); goto errend;` in the scan,
+ *     the label before the cleanup) gives 98.69 at 0x624 B (4 B short, the prologue colouring stays); not landed
+ *     (goto, short of 100).
  *   - `NHTTPi_SocSend` (the `sslHandle` load scheduled above the `r31` save): scheduling.
  * RESIDUALS. NHTTPi_SocSend: regsim EXACT; retail loads `lwz r0,172(r3)` before saving r31 (`stw r31,12(r1)`), ours
  *            after it (prologue scheduling of the sslHandle load); a hoisted `ssl` local scores the same.
