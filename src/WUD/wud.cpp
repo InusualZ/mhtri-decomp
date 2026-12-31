@@ -22,6 +22,12 @@
  *   `opt_optimizecontrolflow off` instead measured -191 B on the row); `opt_optimizecontrolflow off`
  *   (`WUDiLoadWiiFitSaveData`: the step switch stays the target's compare tree with the rest of the optimizer on, the
  *   checksum loops unrolled; `global_optimizer off` there measured -243 B).
+ *   `WUDiLoadWiiFitSaveData`: scoped `opt_generateconditionalassignments off` and `opt_rebuildconditionals off` retain
+ *   the NANDInit result's bne/li 1/b/li 0xFF. Scoped `opt_propagation off` preserves the second checksum's separate
+ *   addis r3,r3,5 and addi r6,r3,-0x50e8 address formation.
+ * SHAPES. `WUDiLoadWiiFitSaveData` initializes the word cursor before the two checksum sums and names the second
+ *   range's byte address before casting it to the word cursor. The shared `wudAccumulateCrc` takes the cursor by
+ *   reference, keeping the retail r6 cursor and r4/r27 inverse sums. All 1328 bytes match.
  * NAMES. the map's names (`WUDGetBufferStatus`, `WUDSetSniffMode`, `WUDSetVisibility`, `WUDiGetDevInfo`,
  *   `WUDDeviceStatusCallback`, `WUDSetDeviceHistory`, `_WUDGetDevAddr`, `_WUDGetQueuedSize`, `_WUDGetNotAckedSize`,
  *   `_WUDGetLinkNumber`, `App_MEMalloc`, `App_MEMfree`, ...);
@@ -55,8 +61,6 @@
  *   casts, reference parameters and pragmas on the helper or the caller give no dead call.
  *   `WUDiSearchCallback`: the debug-print argument loads and the inquiry count's load/store are scheduled differently;
  *   the count before `services` measured -0.6 B, a typed record local and `++count` change nothing.
- *   WUDiLoadWiiFitSaveData uses an inline switch to keep the two NAND result paths separate.
- *   The branch sense and literal order differ, as do the checksum cursor and sum registers.
  *   GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches
  *   (`WUDiShutdownFiber`, `WUDiPatchCallback`) are Wii dispatch chains, so the unit stays on Wii/1.3.
  *   `WUDiLoadDeviceInfo`: the inline remote loader returns on exhaustion, removing the second
@@ -483,23 +487,27 @@ static inline WUDDevice* wudFindLinkedWbc(void)
     return wbc;
 }
 
+/* Adds a range of halfwords to the two Wii Fit checksum sums. */
+static inline void wudAccumulateCrc(const u16*& cursor, u32 words, u32& sum, u16& inverseSum)
+{
+    for (s32 i = 0; i < words; i++) {
+        u16 value = *cursor++;
+        sum += value;
+        inverseSum = inverseSum + ~value;
+    }
+}
+
 /* The Wii Fit save data checksum of `size` bytes at `data`, continued from `seed`: the sum of the halfwords in the high
  * half and the sum of their complements in the low half. */
 static inline u32 wudCalcCrc(u32 seed, const u16* data, u32 size)
 {
     u16 inverseSum;
     u32 sum;
-    s32 i;
 
     sum = seed >> 16;
     inverseSum = seed;
 
-    for (i = 0; i < size / 2; i++) {
-        u16 value = *data++;
-
-        sum += value;
-        inverseSum = inverseSum + ~value;
-    }
+    wudAccumulateCrc(data, size / 2, sum, inverseSum);
     return (sum << 16) | inverseSum;
 }
 
@@ -1689,22 +1697,15 @@ void WUDiPatchStepDone(s32 result)
     wudPatchStep++;
 }
 
-static inline u32 wudInitStep(s32 result)
-{
-    switch (result) {
-    default:
-        return 0xFF;
-    case 0:
-        return 1;
-    }
-}
-
 /* Steps the read of Wii Fit's save file at bring-up: opens, seeks and reads it into the work area, checks the balance
  * board record's checksum and copies a valid record into the history of the console settings; returns the next
  * bring-up step (2 while it runs, 3 when it is done). */
 #pragma push
 #pragma opt_common_subs off
 #pragma opt_optimizecontrolflow off
+#pragma opt_generateconditionalassignments off
+#pragma opt_rebuildconditionals off
+#pragma opt_propagation off
 u8 WUDiLoadWiiFitSaveData(void)
 {
     const char* path = "/title/00010004/52464e4a/data/RPHealth.dat";
@@ -1724,7 +1725,7 @@ u8 WUDiLoadWiiFitSaveData(void)
     switch (wudPatchStep) {
     case 0:
         result = NANDInit();
-        wudPatchStep = wudInitStep(result);
+        wudPatchStep = result == 0 ? 1 : 0xFF;
         WUDiDebugPrint("NANDInit. [%d]\n", result);
         break;
     case 1:
@@ -1749,8 +1750,29 @@ u8 WUDiLoadWiiFitSaveData(void)
         memcpy(&wudWiiFitSaveData, wudWbcWorkArea->record, sizeof(wudWbcWorkArea->record));
         memcpy(&stored, wudWbcWorkArea->crc, 4);
         WUDiDebugPrint("CRC  = %d:%08x\n", stored, stored);
-        wudWiiFitCrc = wudCalcCrc(0, (u16*)wudWbcWorkArea->body, sizeof(wudWbcWorkArea->body));
-        crc = wudCalcCrc(wudWiiFitCrc, (u16*)wudWbcWorkArea->record, sizeof(wudWbcWorkArea->record));
+        {
+            u16 inverseSum;
+            u32 sum;
+            const u16* cursor;
+
+            cursor = (const u16*)wudWbcWorkArea->body;
+            sum = 0;
+            inverseSum = 0;
+            wudAccumulateCrc(cursor, sizeof(wudWbcWorkArea->body) / 2, sum, inverseSum);
+            wudWiiFitCrc = (sum << 16) | inverseSum;
+        }
+        {
+            u16 inverseSum;
+            u32 sum;
+            const u16* cursor;
+            const u8* record = &wudWbcWorkArea->record[0];
+
+            cursor = (const u16*)record;
+            sum = wudWiiFitCrc >> 16;
+            inverseSum = wudWiiFitCrc;
+            wudAccumulateCrc(cursor, sizeof(wudWbcWorkArea->record) / 2, sum, inverseSum);
+            crc = (sum << 16) | inverseSum;
+        }
         WUDiDebugPrint("CRC' = %d:%08x\n", crc, crc);
         if (stored != crc) {
             wudPatchStep = 5;
