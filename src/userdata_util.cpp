@@ -22,41 +22,37 @@
  *   A scratch direct-branch probe with byte-pointer locals for the final comparison reproduces the 0x434-byte
  *   function. The nested shared-tail forms and local-state redispatch move the tail blocks or add dispatch
  *   instructions and score below the current goto-free source.
- *   read_wpad_memory: step 1's error results branch back to step 0's read loop (a backward jump into another case);
- *   the goto-free source omits those six instructions (a `for (;;)` with a local step and `continue` in the
- *   error cases hoists the loads and measures worse).
+ *   read_wpad_memory: step 1's error results (-3..-1, -6..-5) branch back to step 0's read-loop preheader without
+ *   touching the step (a backward jump into another case); the goto-free source omits those six instructions (a
+ *   `for (;;)` with a local step and `continue` in the error cases hoists the loads and measures worse).
  *   getDirVec, VEC3::operator=: retail copies VEC3 as words and returns it by NRVO - its VEC3 derives from a base struct
  *   with a constructor; the shared nw4r::math::VEC3 here is a plain struct of floats (a 399-includer header).
- *   lobby_friend_list_sort,
- *   userdata_size_records_update, monster_size_crown_get,
- *   my_set_gun_id_swap, userdata_item_row_push, exportEquipRecord: register order.
- *   lobby_friend_list_sort names the appended row with its own block local (reusing the first loop's `row`: 98.92).
- *   exportItemBoxPage indexes both the record and the box (`&rec->equip_0x000[i]`, `&src[i]`), as retail sets the counter before the pointers.
+ *   userdata_size_records_update: register order (below).
  *   userdata_hunter_points_apply reads hunter_points_0x3DE0 as u32 (retail compares it unsigned; the shared field is s32).
  *   Data: .data/.sdata/.sdata2 not yet emitted in retail order (string literals and pool entries compile to @N);
  *   .data 0x80581180..0x805813E8 (event_flag_id_table, hunter_rank_points_table, gallery_unlock_table) is read only
  *   here but lies before userdata_item.cpp's .data, so it stays unclaimed (src/unsplit/userdata_tables.h).
- * RESIDUALS. userdata_size_records_update: regsim aims the @2421/@2419 address temps at r4 and the loop temps at r6,
- *            ours the reverse (every declaration order measured; no `rec` local and `sizes[i]` indexing are lower).
- *            exportItemBoxPage: retail multiplies `page * 50` and then the stride (two `mulli`); indexing
- *            `page * 50 + i` inside the loop is 43 B lower. `userdata_block()` at each use in either export reloads the
- *            block after every call.
- * RESIDUALS. mwcc-debugger dump, `exportItemBoxPage`: regsim 2/2 callee-saved, 14/16 volatile, best plan cost 5;
- *            first divergence insn 8: retail `lwz r6, lobby_world_block@sda21` vs ours `lwz r5,
- *            lobby_world_block@sda21`; size differs from retail
- * RESIDUALS. mwcc-debugger dump, `exportEquipRecord`: regsim 2/5 callee-saved, 12/12 volatile, best plan cost 4
- *            EXACT; first divergence insn 6: retail `lwz r29, lobby_world_block@sda21` vs ours `lwz r31,
- *            lobby_world_block@sda21`
+ * RESIDUALS. userdata_size_records_update (98.11): retail gives the frontend's strength-reduced record offset r4, the
+ *            size r5 and the record address (`lobby_world_block + offset`) r6; ours colours the backend add first
+ *            (r4) and the offset last (r6).  The volatile select runs from the highest node down, so retail's offset
+ *            is numbered above both.  Measured without effect or lower: every declaration order and integer type of
+ *            `i`, a function-scope or absent `rec`, `rec = base; rec += i` (idea 359, +1 insn), an inline record
+ *            accessor, a direct `lobby_world_block` read, a separate counter per loop, `sizes[i]` indexing, a do/while
+ *            or one shared loop, `if ((size = ...) != 0)`, and scoped `optimization_level 2`/`3`,
+ *            `opt_strength_reduction`, `opt_loop_invariants`, `opt_common_subs`, `opt_lifetimes`, `scheduling`,
+ *            `opt_unroll_loops`, `opt_propagation` and `global_optimizer off`.
  * SHAPES. hunter_rank_points_get seeds `result = 10000000` between the table setup and the `rank <= 50` test, and the
  *   loop assigns it and `break`s (idea 451).
  * SHAPES. write_wpad_memory walks both title pointers after each successful comparison with a signed index.
  * SHAPES. `set_mydata2vs` seeds a `u32` with the tick, then ORs the tag and count into it (retail ORs the tick first).
- * RESIDUALS. `lobby_friend_list_sort`: retail keeps `&list->rows_0x004[0]` in r30 for the last two loops; a
- *   named `rows` base local is 1.2 B lower at every declaration position. A scoped-pragma sweep and shapesearch
- *   leave this unit's open rows unchanged.
- * RESIDUALS. `exportItemBoxPage`: a `base = page * 50` local measures equal; the current form, the local and the
- *   indexed copy under scoped `global_optimizer`, `opt_propagation` or `opt_strength_reduction off` all fold the two
- *   multiplies or lose more (22.85-86.05).  A second scoped-pragma sweep (`peephole off`/`on`, `scheduling off`, `opt_strength_reduction off`, `opt_dead_code off`) leaves the open rows unchanged.
+ * SHAPES. exportItemBoxPage and exportEquipRecord read the save block into a named local straight from
+ *   `lobby_world_block`: through the `userdata_block()` inline the pointer is the inline's return temporary, coloured
+ *   ahead of the loop walkers (idea 165 in reverse).
+ * SHAPES. exportItemBoxPage walks the box with a running index (`idx = page * 50; ...; i++, idx++`), which keeps
+ *   retail's two multiplies (`page * 50`, then the stride); a base pointer folds them into one `mulli 0x258`.
+ * SHAPES. lobby_friend_list_sort names the swapped row `irow` inside the innermost block, where it is used: hoisted out
+ *   of the inner loop it is a temporary coloured with the walkers (r25); declared in the outer loop it is a named
+ *   local coloured last (r18).
  */
 
 #pragma peephole off
@@ -1475,11 +1471,11 @@ extern "C" void lobby_friend_list_sort(LobbyFriendList* list)
     }
     for (i = 0; i < book->count_0x000; i++) {
         Q_FriendRow* brow = &book->rows_0x004[i];
-        LobbyTimerRow* irow = &list->rows_0x004[i];
         for (j = 0; j < list->count_0x000; j++) {
             LobbyTimerRow* lrow = &list->rows_0x004[j];
             if (strcmp(lrow->id_0x14, brow->id_0x14.text_0x00) == 0 && j != i) {
                 LobbyTimerRow tmp;
+                LobbyTimerRow* irow = &list->rows_0x004[i];
                 lobby_friend_row_copy(&tmp, irow);
                 lobby_friend_row_copy(irow, lrow);
                 lobby_friend_row_copy(lrow, &tmp);
@@ -1943,9 +1939,9 @@ struct EquipExportRecord {
 /* 0x8004FC80 (0xEC): packs equipment-box page `page` of the cached save block into `rec`. */
 extern "C" void exportItemBoxPage(ItemBoxPageRecord* rec, s32 page)
 {
-    Q_UserData* user = userdata_block();
+    Q_UserData* user = (Q_UserData*)lobby_world_block;
     int i;
-    _EQUIP* src;
+    int idx;
 
     rec->profile_0x2D0 = user->profile_0x001C;
     rec->hunter_points_0x2D4 = user->hunter_points_0x3DE0;
@@ -1953,9 +1949,9 @@ extern "C" void exportItemBoxPage(ItemBoxPageRecord* rec, s32 page)
     for (i = 0; i < 30; i++) {
         rec->item_seen_0x258[i] = user->item_seen_0x4AD8[i];
     }
-    src = &user->equip_box_0x0E00[page * 50];
-    for (i = 0; i < 50; i++) {
-        equip_record_copy(&rec->equip_0x000[i], &src[i]);
+    idx = page * 50;
+    for (i = 0; i < 50; i++, idx++) {
+        equip_record_copy(&rec->equip_0x000[i], &user->equip_box_0x0E00[idx]);
     }
     rec->mark_0x2DA[0] = 'U';
     rec->mark_0x2DA[1] = 'U';
@@ -1964,7 +1960,7 @@ extern "C" void exportItemBoxPage(ItemBoxPageRecord* rec, s32 page)
 /* 0x8004FD6C (0x11C): packs the worn equipment of the cached save block into `rec`. */
 extern "C" void exportEquipRecord(EquipExportRecord* rec)
 {
-    Q_UserData* user = userdata_block();
+    Q_UserData* user = (Q_UserData*)lobby_world_block;
     int i;
 
     equip_record_copy(&rec->weapon_0x00, &user->weapon_0x0020);

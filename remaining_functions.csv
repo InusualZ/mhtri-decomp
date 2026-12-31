@@ -44,7 +44,6 @@ size_bytes,unit,function,match_percent,address
 228,sound/sound_obj,snd_obj_play_chain,98.9474,0x800E6C60
 232,enemy/em004_act,em004_route_points_get,99.4828,0x801CA170
 232,mh3_pad,stage_map_set,96.2069,0x80040DE8
-236,userdata_util,exportItemBoxPage,96.3898,0x8004FC80
 240,quest/quest_entry,quest_arena_need_get,99.166664,0x803B6800
 244,enemy/em020_prog,lobby_net_leave_select,99.6721,0x80375C3C
 252,Pl/pl_act,fn_802699C8,98.8095,0x802699C8
@@ -56,7 +55,6 @@ size_bytes,unit,function,match_percent,address
 268,WUD/wud,WUDiDeleteAllLinkKeys,99.0299,0x804FB8E0
 272,WPAD/wpad,wpadUpdateRadioSensitivity,99.7794,0x804EB9E0
 280,Network/net_session_close,startRosterFetch,95.5429,0x80435D1C
-284,userdata_util,exportEquipRecord,98.0282,0x8004FD6C
 284,screen_filter,fade_update,96.4789,0x80058140
 288,lobby/lb_quest_ui,lb_kitchen_courses_roll,99.8611,0x8038F9A4
 296,Network/NetworkSessionManagerPat,updatePlayerRecord__24NetworkSessionManagerPatFScPCUcPCcUl,99.9189,0x803DE238
@@ -142,7 +140,6 @@ size_bytes,unit,function,match_percent,address
 588,DWCi/natneg,DWCi_natNegOnConnect,99.8639,0x80513C30
 588,lobby/fn_801E7530,lb_goods_slots_draw,99.8639,0x801E80FC
 592,menu/menu_combo,menu_equip_panel_draw,97.223,0x8031B080
-592,userdata_util,lobby_friend_list_sort,99.0203,0x8004ED4C
 600,menu/menu_item,menu_slot_panel_draw,98.6667,0x802A26F4
 600,stage/stg_w,stage_area_load,96.9867,0x802AE5C0
 604,stage/stg_w,stage_map_obj_load,98.4570,0x802B2318
