@@ -1215,6 +1215,12 @@ def selftest() -> int:
     check("rule13: a name whose prefix is not a defined type is not a finding",
           r13(CLS + "int Nope_get(Tcp* self);\n"), [])
     check("rule13: a type the tool cannot see is not a finding", r13("int Tcp_get(Tcp* self);\n"), [])
+    check("rule13: an anonymous struct's variable is not a type",
+          r13("void f(void) {\n    union {\n        u32 w;\n    } stage;\n}\nvoid stage_set(u8 map);\n"), [])
+    check("rule13: a typedef'd anonymous struct is a type",
+          r13("typedef struct {\n    int a;\n} Tcp;\nint Tcp_get(Tcp* self);\n"), [4])
+    check("rule13: a function-pointer typedef is not a function",
+          r13(CLS + "typedef void (*Tcp_CBACK)(u8 event);\n"), [])
     check("rule13: a member definition is not a finding",
           r13("struct Tcp {\n    int send(int n);\n};\nint Tcp::send(int n) {\n    return n;\n}\n"), [])
     check("rule13: an already-mangled name is not a finding",
