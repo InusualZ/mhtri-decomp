@@ -42,7 +42,10 @@
  *            first-word index through hbmKbCandHasPrev, so the index is reloaded for the calls as retail does.
  * SHAPES.    hbmKbCandHandleInput shares a word counter between the two area events. The final release
  *            loop uses the separate selection index in r29 alongside the advancing pointer in r30.
- * RESIDUALS. hbmKbCandScrollBy swaps the loop counter and induction pointer.
+ * SHAPES.    hbmKbCandScrollBy's forward branch declares its counter `i` ahead of `text` (99.44 -> 99.71; regsim's
+ *            plan, the backward branch keeps `for (s32 i ...)`, which scores higher there).
+ * RESIDUALS. hbmKbCandScrollBy and hbmKbCandScrollTo: the inlined hbmKbTextWidth's font width, character spacing and
+ *            sum take f27/f25/f26 in retail, f26/f27/f25 here; its declaration orders lower the two 100 % window walks.
  *            hbmKbCandLayout still differs in register allocation, starting with self in r27 instead of r26.
  *            The clear loop declares its own frame pointer and counter.
  *            The pane-width helper keeps its own font, string and three float locals. Sharing
@@ -1861,8 +1864,9 @@ extern "C" void hbmKbCandScrollBy(HbmKbCandidateList* self, s32 delta) {
             distance -= width + margin;
         }
     } else {
+        s32 i;
         HbmKbTextPane* text = self->texts[0]->pane;
-        for (s32 i = 0; i < delta; i++) {
+        for (i = 0; i < delta; i++) {
             f32 width = hbmKbTextWidth(text, self->words->words[self->first + i]);
             distance += width + margin;
         }

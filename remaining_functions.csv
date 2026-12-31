@@ -205,7 +205,7 @@ size_bytes,unit,function,match_percent,address
 680,WUD/wud,WUDiVendorEventCallback,99.9118,0x804FF680
 680,homebutton/hbm_kb_widget,hbmKbCandScrollTo,99.7059,0x80553320
 684,Network/network_pat_control,initNetworkPatControl,99.9415,0x804292F8
-684,homebutton/hbm_kb_widget,hbmKbCandScrollBy,99.4444,0x80553074
+684,homebutton/hbm_kb_widget,hbmKbCandScrollBy,99.7076,0x80553074
 684,lobby/lb_screen_step,lb_smith_attach_draw,98.7719,0x80364EE8
 684,mh3_pad,pad_gc_stick_read,99.9415,0x80042BA8
 688,hud/cockpit_quest,cockpit_item_list_entry_draw,98.75,0x802EE3AC
@@ -242,7 +242,7 @@ size_bytes,unit,function,match_percent,address
 792,homebutton/hbm_text_panel,hbmPanelCursorDown,99.2929,0x8054ABDC
 796,enemy/em007_act,em007_action_select,99.8995,0x801DF8EC
 800,enemy/em_model,em_pop_obj_tint_set,93.435,0x803BB1EC
-808,OS/OSFatal,DrawFatalText,97.7475,0x804CF350
+808,OS/OSFatal,DrawFatalText,98.21782,0x804CF350
 812,menu/menu_placeinfo,lb_community_list_ex_draw,99.8522,0x80439568
 820,g3d/g3d_draw,"__sort<PQ34nw4r3g3d4MdlZ,RPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b>__3stdFPQ34nw4r3g3d4MdlZPQ34nw4r3g3d4MdlZRPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b_v",99.439,0x80079B38
 820,g3d/g3d_draw,"sort<PQ34nw4r3g3d4MdlZ,PFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b>__3stdFPQ34nw4r3g3d4MdlZPQ34nw4r3g3d4MdlZPFRCQ34nw4r3g3d4MdlZRCQ34nw4r3g3d4MdlZ_b_v",97.7805,0x80079604

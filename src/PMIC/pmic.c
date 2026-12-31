@@ -18,7 +18,8 @@
  *    `.bss` 0x8078FA38..0x8078FF40 are read here only; the entries at 0x80526890 and 0x80526980 are called by
  *    `menu/menu_plsearch.cpp`.
  * RESIDUALS. register numbering only, no instruction differences: `PMICInit` (0x80522E00: the registers and fold
- *    bases of the buffer carving chain; the request pool loop and the state tests match) and `PMICFilterSamples`
+ *    bases of the buffer carving chain; the request pool loop and the state tests match; written in plain carving
+ *    order - base, the ten offsets, then the four request records - it measures -0.24 B) and `PMICFilterSamples`
  *    (0x80526980: the FPR numbers of the hoisted constants and temporaries; local declaration orders were measured;
  *    96.10 % with all 195 instructions equal).
  *    flipcheck blockers: the two rows above; `.data` and `.sdata` end 4 B short of the split (trailing alignment pad

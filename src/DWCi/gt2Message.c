@@ -25,7 +25,8 @@
  *   the protocol offset and message pointer in the opposite register order.
  *   In `gti2ReceiveMessages`, the inlined retry tail uses neg/or/srwi where retail branches on the inner
  *   connection-error result before testing retry success. Nesting this tail under a non-null peer guard
- *   restores the retest and size, but moves the null-peer return and changes the saved registers.
+ *   restores the retest and size, but moves the null-peer return and changes the saved registers; `if (!..) return 0;
+ *   return 1;` and `? 1 : 0` in DWCi_requestRetry compile to the same bytes, the bare result -22.6 B.
  * SHAPES. `gti2HandleNack` resends through its own `gti2NackResendInline`: the serial number is read into a local first and the
  *   type byte read as `(buffer + offset)[protocolOffset + 2]`; the copy `DWCi_appendTransfer` uses keeps the offsets-first sum
  *   (one shared inline gives one of the two 100 %).

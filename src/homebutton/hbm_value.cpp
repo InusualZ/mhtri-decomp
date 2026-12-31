@@ -59,6 +59,8 @@
  * SHAPES.    HbmKbTextBufferBase's destructor is its class's only virtual, so MWCC emits a one-slot
  *            __vt__19HbmKbTextBufferBase here; retail's table (0x806516A8) has 22 slots, the free hbmText* functions.
  * RESIDUALS. hbmTextPutChar: retail keeps the `(u16)count` mask the u32 count drops (a u8/u16/s32 count is worse).
+ *            Retail's `clrlwi r29,r3,24` and `cmplw` make count unsigned and wider than u16: a u32 count gives
+ *            them and drops only the two masks (98.07, -2 B); `int` -4.4 B, `u8` -49.7 B (2026-12-30).
  * RESIDUALS. The text writer's width cache (.bss 0x80790250, 0x580 bytes; hbmTextCharWidths, registry name) is used
  *            only here, but its link slot (between hbm_text_panel's and hbm_anim_record's .bss) puts its definition in
  *            hbm_text_panel, hbm_kb_widget, hbm_kb_list or hbm_kb_child; it is declared in unsplit/homebutton.h.

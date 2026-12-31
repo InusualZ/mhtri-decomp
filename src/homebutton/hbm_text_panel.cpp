@@ -42,7 +42,9 @@
  *   That changes the volatile-register assignment and raises the measured score from 93.08 to 93.46 at the same size.
  * RESIDUALS. The line-cell family (hbmPanelClearText, Reset, Relayout, SetWordWrap, CursorUp/Down, SetItemCaret,
  *            TruncateText): the volatile-register numbering inside the inlined unlink/insertAfter/syncCursorCell differs
- *            per caller; declaring `total` before `length` in syncCursorCell raises most of them and lowers SetItemCaret.
+ *            per caller; declaring `total` before `length` in syncCursorCell raises most of them and lowers SetItemCaret
+ *            (`total = cell->length; length = total;` +1.8 B with SetItemCaret and TruncateText down; a `for` header and a
+ *            named last-cell local are identical; regsim: the cell base and the length swap r6/r8 only).
  * NAMES.     The line-cell list is textinput::inputform::Base::RowInfoManager of ACreTeam/cf-decomp @ ecef279ab1d5
  *            (tiInputForm.h, src/lib/keyboard/tiInputForm.cpp): its init, unlink and linkAfter
  *            shapes are the ones HbmTextCellList and hbmTextCellListInit use.
@@ -51,7 +53,8 @@
  *            textinput::inputform::Base::findURL in github.com/ACreTeam/cf-decomp (CC0) @ ecef279ab1d5
  *            src/lib/keyboard/tiInputForm.cpp.
  * RESIDUALS. hbmPanelUpdate: retail stores slot 0x10's raw f64 to scrollY and its frsp copy to the writer, and loads
- *            the caret phase before the 0x1A00 word; hbmPanelPrepareGlyph retains register differences.
+ *            the caret phase before the 0x1A00 word (a two-statement or f64-local scrollY store compiles the same:
+ *            MWCC keeps one `frsp` for both stores); hbmPanelPrepareGlyph retains register differences.
  * SHAPES. hbmPanelDrawComposition names the scale and half-gap separately before multiplying them.
  *            This restores fmuls f28,f1,f2 at +0x3E8 and completes the 2024-byte match.
  *            Declaring the widths beside the quad coordinates restores f31/f30. Assigning the font height

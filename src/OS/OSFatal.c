@@ -15,9 +15,10 @@
  *    (0x804B5FA0) are GUESS names taken from their bodies and from the arguments this unit passes.
  * RESIDUALS. `DrawFatalText`: the target's line break and line-full paths jump straight back to the line test (a jump into
  *    the loop head, the shape of a `goto`), while the conformant `for(;;)` + `while` + after-loop `*str == 0` re-test costs
- *    8 bytes (0x334 vs 0x328), and the pixel
- *    loop's counters take other volatile registers. The .bss run is 0xC short of the claim (link padding) and the format
- *    string is an anonymous .sdata word here, not `s_fatalFormat`.
+ *    8 bytes (0x334 vs 0x328), and the pixel loop's counters take other volatile registers (every local declared at
+ *    function scope in regsim's order, `limit` first and the pixel loop's `texel` last, raised the row 97.75 -> 98.22;
+ *    playbook 324). The .bss run is 0xC short of the claim (link padding) and the format string is an anonymous
+ *    .sdata word here, not `s_fatalFormat`.
  * NAMES (source). `DrawFatalText`'s parameter types and pixel loop follow `ScreenReport` in
  *    github.com/doldecomp/forecast (CC0) @ 92a5782ad2ff `src/revolution/OS/OSFatal.c`.
  * SHAPES. the RGB to YCbCr conversion (ITU-R BT.601 coefficients) is an inline helper expanded for the background and
@@ -92,21 +93,24 @@ static inline void WaitRetraces(s32 count) {
 static void DrawFatalText(u8* fb, u16 width, u16 height, GXColor color, s32 x, s32 y, u32 leading, const char* str) {
     u32 glyph[72];
     s32 glyphWidth;
-    s32 limit = height - 24;
+    s32 limit;
+    u8* dst;
+    s32 cx;
+    s32 base;
+    u8* pixel;
+    u32* line;
+    u32 row;
+    u32 col;
+    u8 texel;
 
+    limit = height - 24;
     for (;;) {
-        u8* dst;
-        s32 cx;
-
         if (limit < y) {
             return;
         }
         cx = x;
         dst = fb + (x + y * width) * 2;
         while (*str != 0) {
-            u32 row;
-            u32 col;
-
             if (*str == '\n') {
                 y += leading;
                 str++;
@@ -117,7 +121,7 @@ static void DrawFatalText(u8* fb, u16 width, u16 height, GXColor color, s32 x, s
                 break;
             }
             for (row = 0; row < 24; row++) {
-                s32 base = (row & 7) + (row >> 3) * 24;
+                base = (row & 7) + (row >> 3) * 24;
 
                 glyph[base] = 0;
                 glyph[base + 8] = 0;
@@ -125,14 +129,14 @@ static void DrawFatalText(u8* fb, u16 width, u16 height, GXColor color, s32 x, s
             }
             str = OSGetFontTexel(str, (u8*)glyph, 0, 6, &glyphWidth);
             for (row = 0; row < 24; row++) {
-                u32* line = &glyph[(row & 7) + (row >> 3) * 24];
+                line = &glyph[(row & 7) + (row >> 3) * 24];
 
                 for (col = 0; col < 24; col++) {
-                    u8 texel = (line[(col >> 3) * 8] >> ((7 - (col & 7)) * 4)) & 0xF;
+                    texel = (line[(col >> 3) * 8] >> ((7 - (col & 7)) * 4)) & 0xF;
 
                     if (texel != 0) {
                         u32 at = col + width * row;
-                        u8* pixel = dst + at * 2;
+                        pixel = dst + at * 2;
 
                         texel = ((color.r * (texel * 0xEF)) / 255) / 15 + 16;
                         pixel[0] = texel;

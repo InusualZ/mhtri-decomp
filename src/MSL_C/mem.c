@@ -18,7 +18,8 @@
  *    (`SRC_BYTES`/`SRC_LONGS`), MSL's own form, after koopthekoopa/wii-ipl (CC0, 43469364f615),
  *    libs/MSL/src/MSL_Common/mem_funcs.c.  The same form on `__copy_longs_rev_unaligned` scores 95.8 against 99.77.
  * RESIDUALS. __copy_longs_rev_unaligned: the tail's byte source stays in r4 where retail forms it in r3 (`add r3,r4,r9`);
- *    a separate local for it scores lower.
+ *    a separate local for it scores lower (a whole-function byte cursor -8.2 B; `src = (const u8*)ws + soff` in one
+ *    expression -4.4 B; the dead `dst` as the cursor -4.0 B; regsim models the current registers as exact).
  */
 #include "types.h"
 
