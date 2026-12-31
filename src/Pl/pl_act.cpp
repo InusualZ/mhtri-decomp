@@ -24,7 +24,7 @@
  *   pair and keep the byte/short truncations), measured with a flag set without `-opt nopeephole` and not re-measured
  *   under the lib flag.  The equipment section runs under `#pragma optimization_level 4` (its switches are retail's
  *   `subi`/`cmplwi` range chains, playbook 108), and so do `pl_weapon_affinity_get`..`pl_weapon_class_refresh`,
- *   `fn_80273ED8` and `pl_weapon_guard_ck`/`fn_80274AEC` in the act-entry section; the weapon bands stay at level 3.
+ *   `pl_equip_stat_get` and `pl_weapon_guard_ck`/`fn_80274AEC` in the act-entry section; the weapon bands stay at level 3.
  *   `pl_weapon_parts_refresh` and `Pl_bari_ck` (its act range tests are `subi`/`cmplwi`, playbook 108) are scoped to
  *   level 4 and `pl_stun_tick` to `#pragma peephole on` (each measured function by function against levels 3/4,
  *   `peephole on/off`, `scheduling off` and `opt_common_subs off`).  `fn_80278D1C` and `pl_target_lock_ck` are scoped to
@@ -37,6 +37,8 @@
  *   body's 1/2/0x10 masks).
  *   GUESS (from each body and the NPC swap callers): pl_carry_item_get, pl_item_room_get
  *   GUESS (from each body and its callers): pl_act_name_row_get
+ *   GUESS (from its body and callers: defense, the five resistances and the skill tiers summed over the equipment):
+ *   pl_equip_stat_get
  *   GUESS (from each body): pl_id_bit_ck, pl_part_flag2_ck (the +0xDC word and the second 128-id set), pl_act_add_stagger,
  *   pl_act_true_ck, pl_act_no_68_71_ck, pl_chr_set_motion_default, pl_model_set_value, pl_rig_get_motion_frame,
  *   pl_act_gauge_step_unlatched, pl_act_gauge_step_signed, pl_act_held_ck, pl_ground_probe_ahead,
@@ -78,12 +80,20 @@
  * SHAPES. `fn_80278144`/`pl_area_spot_valid_ck` hold the map kind in a `u8 m` (the section's `stage_map_kind_get`
  *   prototype returns `u8`, as `stage/stg_w.h` does): the same-type copy stays raw in r31, each use extends it, and the
  *   inner `switch (m)` lowers its `case 6: case 7: case 10:` run to retail's `subi`/`cmplwi` into the `case 10` block
- *   (97.74 -> 100, 97.38 -> 100; playbook 510).  `pl_status_sheet_get` calls `fn_80273ED8` through the `s16` view
- *   `pl_weapon_stat_view` into an `s16 v`: the compare extends a copy and the `sth` stores the raw r3 (99.92 -> 100;
- *   playbook 66); the gauge steps keep the wide prototype their raw `(u16)` arguments need.
+ *   (97.74 -> 100, 97.38 -> 100; playbook 510).
+ * SHAPES. `pl_equip_stat_get` has one prototype, `s32` in `Pl/fn_80273B14.h`, chosen by measuring every caller under
+ *   each return type (scores: `pl_gauge_step_a` / `pl_gauge_step_b` / `pl_status_sheet_get` / `Pl_attack_set_sub` /
+ *   the definition): `s32` 100 / 100 / 99.92 / 100 / 100; `u32` the same; `s16` 98.42 / 97.14 / 100 / 99.80 / 99.33;
+ *   `u16` 91.97 / 97.14 / 99.92 / 97.75 / 99.33.  The definition returns its sum without an `extsh` and the gauge steps
+ *   pass the raw result on, so the value is wide.  `Pl_attack_set_sub` holds each result in an `s32 t` tested as
+ *   `(s16)t` and stored as `(u8)t`, which keeps retail's `extsh r0,r3` compare copy (99.80 -> 100; playbook 66).
  * SHAPES. fn_8026A068 takes its row number from the `pl_motion_row_index` inline: the quotient is then computed before the
  *   kind load, as retail does (60.9 -> 91.7).
  * RESIDUALS. Every function is written.
+ *  - `pl_status_sheet_get` 99.92 %: its two loops' `s16 v = pl_equip_stat_get(...)` extend the wide result in place
+ *    (`extsh r3,r3`) where retail compares an `extsh r0,r3` copy and stores the raw r3; that is the shape of an `s16`
+ *    return, which the gauge steps and the definition refuse, and an `s32 v` tested as `(s16)v` merges the two
+ *    extensions too (`u16` stores add a `clrlwi`; playbook 66).
  *  - flipcheck: the object emits no `.rodata` (0x40 claimed), `.sbss` (0x8) or `.sdata` (0x48); `.text` 0x1AD38,
  *    `.data` 0x27C, `.sdata2` 0x10, extab 0x930 and extabindex 0xD5C against the claims 0x1AD18, 0x2178, 0x1D8, 0x928 and
  *    0xD50; every compared section differs in bytes, and five symbols other units reference are not defined here
@@ -2930,6 +2940,7 @@ extern "C" BOOL fn_8026FFBC(_PLW* self)
 /* ==== 0x80270018-0x80273B14: the skill and item layer (optimization level 4) ==== */
 #include "Pl/pl_act.h"
 #include "Pl/pl_act_step.h" /* pl_item_slot_cycle (the owner's header, rule 2) */
+#include "Pl/fn_80273B14.h" /* the act-entry section's declarations (rule 2) */
 #pragma optimization_level 4
 
 #include "types.h"
@@ -2964,7 +2975,6 @@ extern f32 lbl_8079A07C;
 extern "C" {
 void equip_record_copy(_EQUIP*, _EQUIP*);
 u32 fn_8026FFBC(_PLW*);
-u32 fn_80273ED8(_PLW*, int, s32);
 
 int fn_802753E4(_PLW*, u16);
 void pl_equip_refresh(_PLW*);
@@ -3117,7 +3127,7 @@ extern "C" u16 fn_80270018(_PLW* plw, u32 param, u8* out) {
 extern "C" void pl_gauge_step_a(_PLW* plw) {
     if (Pl_master_ck(plw) == 1) {
         u8 flag;
-        int v = fn_80273ED8(plw, 6, 0);
+        int v = pl_equip_stat_get(plw, 6, 0);
 
         plw->skill_point_0x3B8 = fn_80270018(plw, (u16)v, &flag);
     }
@@ -3198,7 +3208,7 @@ extern "C" u16 fn_802703F4(_PLW* plw, u32 param, u8* out) {
 extern "C" void pl_gauge_step_b(_PLW* plw) {
     if (Pl_master_ck(plw) == 1) {
         u8 flag;
-        int v = fn_80273ED8(plw, 0, 0) + 1;
+        int v = pl_equip_stat_get(plw, 0, 0) + 1;
 
         plw->unk3BA = fn_802703F4(plw, (u16)v, &flag);
     }
@@ -3272,11 +3282,11 @@ extern "C" f32 fn_80270C64(s16* table, s16 slot) {
 
 /* Rebuilds the five attack-bonus fields from the player's armour skills and the weapon's own bonuses. */
 extern "C" void pl_condition_step(_PLW* plw) {
-    plw->elem_resist_0x3C4 = (f32)(s16)fn_80273ED8(plw, 1, 0) + fn_80270C64((s16*)plw, 0);
-    plw->elem_resist_0x3C8 = (f32)(s16)fn_80273ED8(plw, 2, 0) + fn_80270C64((s16*)plw, 1);
-    plw->elem_resist_0x3CC = (f32)(s16)fn_80273ED8(plw, 3, 0) + fn_80270C64((s16*)plw, 2);
-    plw->elem_resist_0x3D0 = (f32)(s16)fn_80273ED8(plw, 4, 0) + fn_80270C64((s16*)plw, 4);
-    plw->elem_resist_0x3D4 = (f32)(s16)fn_80273ED8(plw, 5, 0) + fn_80270C64((s16*)plw, 3);
+    plw->elem_resist_0x3C4 = (f32)(s16)pl_equip_stat_get(plw, 1, 0) + fn_80270C64((s16*)plw, 0);
+    plw->elem_resist_0x3C8 = (f32)(s16)pl_equip_stat_get(plw, 2, 0) + fn_80270C64((s16*)plw, 1);
+    plw->elem_resist_0x3CC = (f32)(s16)pl_equip_stat_get(plw, 3, 0) + fn_80270C64((s16*)plw, 2);
+    plw->elem_resist_0x3D0 = (f32)(s16)pl_equip_stat_get(plw, 4, 0) + fn_80270C64((s16*)plw, 4);
+    plw->elem_resist_0x3D4 = (f32)(s16)pl_equip_stat_get(plw, 5, 0) + fn_80270C64((s16*)plw, 3);
     fn_802707B4(plw);
     plw->elem_resist_0x3C4 += (f32)(s16)fn_802753E4(plw, 6);
     plw->elem_resist_0x3C8 += (f32)(s16)fn_802753E4(plw, 7);
@@ -3288,10 +3298,6 @@ extern "C" void pl_condition_step(_PLW* plw) {
     }
     fn_80270B98(plw);
 }
-
-namespace pl_weapon_stat_view {
-extern "C" s16 fn_80273ED8(_PLW*, s32, s32);
-} /* namespace pl_weapon_stat_view */
 
 /* Swaps the player's nine equipment slots for another set, re-derives every skill field and fills the status
  * screen's skill summary; a null equipment set only fills the summary. */
@@ -3331,7 +3337,7 @@ extern "C" void pl_status_sheet_get(_PLW* plw, _EQUIP* equip, u8* out) {
     out[10] = 0;
     *(u16*)(out + 12) = 0;
     for (i = 1; i < 6; i++) {
-        s16 v = pl_weapon_stat_view::fn_80273ED8(plw, lbl_805C5FC8[i], 0);
+        s16 v = pl_equip_stat_get(plw, lbl_805C5FC8[i], 0);
 
         if (v > 0) {
             out[10] = (u8)i;
@@ -3342,7 +3348,7 @@ extern "C" void pl_status_sheet_get(_PLW* plw, _EQUIP* equip, u8* out) {
     out[11] = 0;
     *(u16*)(out + 14) = 0;
     for (i = 0; i < 3; i++) {
-        s16 v = pl_weapon_stat_view::fn_80273ED8(plw, lbl_805C5FE0[i], 0);
+        s16 v = pl_equip_stat_get(plw, lbl_805C5FE0[i], 0);
 
         if (v > 0) {
             out[11] = (u8)(i + 12);
@@ -4528,7 +4534,7 @@ using ::_EQUIP;
 /* --- the act-kind dispatchers ----------------------------------------------------------------- */
 
 /* Sums the act-kind deltas of the three equipment slots; `mode` selects the delta column (0/6 and the 7..16 skill
- * tiers), `flag` the melee/ranged variant (`fn_80273ED8`/`fn_80274D98` wrap it). */
+ * tiers), `flag` the melee/ranged variant (`pl_equip_stat_get`/`fn_80274D98` wrap it). */
 extern "C" s32 pl_weapon_stat_get(struct _PLW* plw, s32 mode, u8 flag, struct _EQUIP* equip0, struct _EQUIP* equip1,
                 struct _EQUIP* equip2, s8* out)
 {
@@ -4643,7 +4649,7 @@ extern "C" s32 pl_weapon_stat_get(struct _PLW* plw, s32 mode, u8 flag, struct _E
 
 #pragma optimization_level 4
 /* The single-slot wrapper of `pl_weapon_stat_get`: it hands the player's own melee/ranged slots on. */
-extern "C" s32 fn_80273ED8(struct _PLW* plw, s32 kind, s32 flag)
+extern "C" s32 pl_equip_stat_get(struct _PLW* plw, s32 kind, s32 flag)
 {
     struct _EQUIP* slot;
     s32 value = 0;
@@ -8158,11 +8164,6 @@ struct _HIT_DATA {
     u8 unk00[0x12];
     s8 unk12;
 };
-namespace s_80276B58 {
-
-
-extern "C" s16 fn_80273ED8(_PLW*, s32, s32);
-} /* namespace s_80276B58 */
 
 s32 Pl_critical_get(_PLW*);
 
@@ -8170,7 +8171,7 @@ s32 Pl_critical_get(_PLW*);
  * hit rate multipliers and the critical roll - from the attack flags and the actor's skills. */
 void Pl_attack_set_sub(_PLW* self, _HIT_DATA* hit, _HIT_W* data, u16 flags)
 {
-    using s_80276B58::fn_80273ED8; using s_80276B58::pl_stagger_level_get; using s_80276B58::lbl_8079A08C; using s_80276B58::lbl_8079A0A8; using s_80276B58::lbl_8079A0AC; using s_80276B58::lbl_8079A0B0; using s_80276B58::lbl_8079A0B4;
+    using s_80276B58::pl_stagger_level_get; using s_80276B58::lbl_8079A08C; using s_80276B58::lbl_8079A0A8; using s_80276B58::lbl_8079A0AC; using s_80276B58::lbl_8079A0B0; using s_80276B58::lbl_8079A0B4;
     s32 f8;
     s32 f10;
     data->attack_flags_0x31 = 0xF;
@@ -8187,7 +8188,7 @@ void Pl_attack_set_sub(_PLW* self, _HIT_DATA* hit, _HIT_W* data, u16 flags)
     }
     if ((s32)(flags & 2) != 0) {
         s32 sel;
-        s16 t;
+        s32 t;
         f8 = flags & 8;
         if (f8 != 0 && pl_frame_eft_color_get(self) == 1) {
             sel = 1;
@@ -8197,60 +8198,60 @@ void Pl_attack_set_sub(_PLW* self, _HIT_DATA* hit, _HIT_W* data, u16 flags)
                 sel = 1;
             }
         }
-        t = fn_80273ED8(self, 7, sel);
-        if (t > 0) {
+        t = pl_equip_stat_get(self, 7, sel);
+        if ((s16)t > 0) {
             data->field_0x048 |= 0x10;
             data->field_0x04A = (u8)t;
         }
-        t = fn_80273ED8(self, 8, sel);
-        if (t > 0) {
+        t = pl_equip_stat_get(self, 8, sel);
+        if ((s16)t > 0) {
             data->field_0x048 |= 0x20;
             data->field_0x04A = (u8)t;
         }
-        t = fn_80273ED8(self, 9, sel);
-        if (t > 0) {
+        t = pl_equip_stat_get(self, 9, sel);
+        if ((s16)t > 0) {
             data->field_0x048 |= 0x40;
             data->field_0x04A = (u8)t;
         }
-        t = fn_80273ED8(self, 0xA, sel);
-        if (t > 0) {
+        t = pl_equip_stat_get(self, 0xA, sel);
+        if ((s16)t > 0) {
             data->field_0x048 |= 0x80;
             data->field_0x04A = (u8)t;
         }
-        t = fn_80273ED8(self, 0xB, sel);
-        if (t > 0) {
+        t = pl_equip_stat_get(self, 0xB, sel);
+        if ((s16)t > 0) {
             data->field_0x048 |= 0x200;
             data->field_0x04A = (u8)t;
         }
         if (f8 != 0 && pl_frame_eft_color_get(self) == 3) {
             data->field_0x048 = 0x80;
-            t = fn_80273ED8(self, 0xF, 1);
-            if (t <= 0) {
+            t = pl_equip_stat_get(self, 0xF, 1);
+            if ((s16)t <= 0) {
                 data->field_0x04A = 1;
             } else {
                 data->field_0x04A = (u8)t;
             }
         }
         if ((s32)(*(u16*)((u8*)self + 0xB6) % 3) == 0) {
-            t = fn_80273ED8(self, 0xC, sel);
-            if (t > 0) {
+            t = pl_equip_stat_get(self, 0xC, sel);
+            if ((s16)t > 0) {
                 data->field_0x048 |= 2;
                 data->field_0x04A = (u8)t;
             }
-            t = fn_80273ED8(self, 0xD, sel);
-            if (t > 0) {
+            t = pl_equip_stat_get(self, 0xD, sel);
+            if ((s16)t > 0) {
                 data->field_0x048 |= 4;
                 data->field_0x04A = (u8)t;
             }
-            t = fn_80273ED8(self, 0xE, sel);
-            if (t > 0) {
+            t = pl_equip_stat_get(self, 0xE, sel);
+            if ((s16)t > 0) {
                 data->field_0x048 |= 1;
                 data->field_0x04A = (u8)t;
             }
             if (f8 != 0 && pl_frame_eft_color_get(self) == 2) {
                 data->field_0x048 = (u16)((data->field_0x048 & 0xFFFC) | 4);
-                t = fn_80273ED8(self, 0x10, 1);
-                if (t <= 0) {
+                t = pl_equip_stat_get(self, 0x10, 1);
+                if ((s16)t <= 0) {
                     data->field_0x04A = 1;
                 } else {
                     data->field_0x04A = (u8)t;

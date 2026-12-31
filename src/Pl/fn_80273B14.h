@@ -102,7 +102,7 @@ void pl_act_hold_notify(struct _PLW* plw, u8 flag);
 void pl_info_text_set(struct _PLW* plw, const char* src);
 
 /* 0x80273ED8 - the single-slot wrapper of the act-kind sum the action and skill sections call. */
-s32 fn_80273ED8(struct _PLW* plw, s32 kind, s32 flag);
+s32 pl_equip_stat_get(struct _PLW* plw, s32 kind, s32 flag);
 
 /* 0x802740F4 / 0x802744A0 / 0x80274748 / 0x80274794 - the armed-value and follow-up stage helpers. */
 void pl_weapon_record_read(struct _PLW* plw, struct _EQUIP* equip);

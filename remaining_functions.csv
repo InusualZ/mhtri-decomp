@@ -234,6 +234,7 @@ size_bytes,unit,function,match_percent,address
 952,sound/fn_800F2A94,snd_quest_frame_end,98.655464,0x800F3F98
 956,Pl/pl_coll,hit_ground_comon__FPQ34nw4r4math4VEC3UcP8LandDataPfUlUsPfPfP15_HIT_TENJO_DATA,98.7238,0x80291CD0
 960,ef/ef_particlemanager,Draw__Q34nw4r2ef15ParticleManagerFRCQ34nw4r2ef8DrawInfo,99.7292,0x800ADED8
+960,Pl/pl_act,pl_status_sheet_get,99.9167,0x80270F50
 964,THP/THPDec,THPParseHuffmanTable,97.7178,0x804E19F0
 964,ef/fn_800FD864_fx,fn_800FF8D4,98.7925,0x800FF8D4
 968,lobby/lb_companion_ui,lb_combo_rate_get,99.9587,0x8033AED0
