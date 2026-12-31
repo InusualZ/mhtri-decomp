@@ -7,8 +7,9 @@
  *   `q_result_release_effect` (0x803967F0-0x80396948, called only from here; the follow-npc row reads
  *   0x8079C2EC-0x8079C300 and owns the one extab/extabindex record after `lb_quest_board_flash_move`'s).
  * FLAGS. `cflags_lobby`; `#pragma pool_data off` (retail materialises each table with its own `lis`/`addi`);
- *   `#pragma peephole off` file-wide (retail keeps `and`/`subi`/`extsb` + `cmpwi` unfused; playbook 39) except
- *   `lb_quest_board_step_screen`, which measures better with it on.  `#pragma optimization_level 4` around
+ *   `#pragma peephole off` file-wide (retail keeps `and`/`subi`/`extsb` + `cmpwi` unfused; playbook 39).
+ *   `lb_quest_board_step_screen` keeps the prologue's separate high-half register with peephole off (playbook 487);
+ *   a signed return step copies directly to the signed screen step without an `extsb`. `#pragma optimization_level 4` around
  *   `lb_quest_board_draw_task`, `_effect_init` and `_effect_move` (retail's subi + cmplwi switch ranges, playbook 108).
  * NAMES. `lb_quest_board` is a GUESS from the range's one real map name, `draw_quest_board` (0x80394DA4), in the
  *   module's `lb_*` scheme; every other name is a GUESS from its body.  Module `lobby`: 42 `lobby_w` reads, `LbStr`,
@@ -27,11 +28,10 @@
  *   GUESS: `lb_quest_board_party_step`, `lb_quest_board_effect_init`, `lb_quest_board_effect_move`
  * RESIDUALS. Every row is written.  flipcheck: `.data`/`.sdata`/`.sdata2` emitted byte-identical (the tables sit
  *   before their first users, so the step screen's jump table leads `.data`); `.text`/extab/extabindex short.
- *  - `lb_quest_board_step_screen`: 96.2829% (1260 B vs retail 1216 B). Case 2 keeps a second copy of the
+ *  - `lb_quest_board_step_screen`: 96.3158% (1260 B vs retail 1216 B). Case 2 keeps a second copy of the
  *    retry stores (`step = 2; wait = 30`). In case 3, the profile and party-size errors share the retry stores
  *    and sound via a do-while exit (playbook 183), improving on the tail after all three checks (93.9276%).
- *    Retail branches back to the shared tail on the third error, where this form repeats it. The prologue also
- *    uses r28 for both halves of the `lobby_w` address, where retail uses r3 for the high half.
+ *    Retail branches back to the shared tail on the third error, where this form repeats it.
  *  - `draw_quest_board`: register colouring of the hoisted table bases (`lis` r31/r24/r23/r22 in retail).
  * SHAPES. A sprite id chosen by a one-value test is a ternary of u16 arms passed to `draw_sprite_idx`'s u16 parameter
  *   (the sum is masked in place, `lb_quest_board_summary_draw`; its locals are declared `entry, i, profile, labels`,
@@ -150,7 +150,6 @@ extern "C" void lb_quest_board_close(void) {
     lobby_w.state_0x000 = 0;
 }
 
-#pragma peephole on
 /* 0x80394200 (0x4C0): The board screen's frame step: the list, the detail page, the yes/no, the name keyboard and the
  * profile enter, each answering a step to move to; then the draw callback. */
 extern "C" void lb_quest_board_step_screen(void) {
@@ -341,7 +340,6 @@ extern "C" void lb_quest_board_step_screen(void) {
     subTransSet((u32)lb_quest_board_draw_task, 0, NULL);
 }
 
-#pragma peephole off
 /* 0x803946C0 (0x98): Moves a row cursor with wrap-around, playing the move sound while the pressed row is the
  * selected one. */
 extern "C" s32 lb_quest_board_cursor_step(s32 index, s32 count, u32 current, u32 next, u32 prev) {

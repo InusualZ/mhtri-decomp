@@ -63,7 +63,7 @@ typedef struct LbQuestBoardWork {
     /* +0x243 */ s8 enter_step_0x243;      /* the profile-enter sub-step */
     /* +0x244 */ s8 enter_error_0x244;     /* why the enter failed (1 quest mismatch, 2 download) */
     /* +0x245 */ s8 kbd_step_0x245;        /* the name keyboard's sub-step */
-    /* +0x246 */ u8 return_step_0x246;     /* the step a notice returns to */
+    /* +0x246 */ s8 return_step_0x246;     /* the step a notice returns to */
     /* +0x247 */ s8 row_0x247;             /* the cursor's row on the page */
     /* +0x248 */ u8 unused_0x248;
     /* +0x249 */ s8 index_0x249;           /* the selected entry: row + page * 4 */
