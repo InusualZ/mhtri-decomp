@@ -96,3 +96,9 @@ changes put the size in r29, the send queue in r25 and the congestion offset
 in r23. All 1,192 instruction bytes match. Check the conversion bias separately.
 The two loads at +0xC8 and +0x15C use the same eight bytes as retail's shared
 constant, but the object still emits a local copy.
+
+For the weighted kind scan in `em_roster_spare_draw`, the caller needs both
+the array base and the selected index. Have the inline helper write the base
+through an output parameter, then initialize a separate scan pointer from
+that base. The base stays in r3, the cursor in r6 and the index in r5.
+All 1,004 bytes and 12 relocations match.

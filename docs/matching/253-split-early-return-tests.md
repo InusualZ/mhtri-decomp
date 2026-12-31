@@ -74,3 +74,11 @@ The socket tick matches 1,300 bytes and 61 relocations.
 The same pair keeps the NAND initialization ternary in
 `WUDiLoadWiiFitSaveData` as `bne`, load 1, branch, load 0xFF. That unit
 also needs propagation disabled locally for the second checksum cursor.
+
+In `DWCi/gt2Message`, split the retry failure and success returns in
+`DWCi_requestRetry`. The standalone helper stays byte-identical. Scope
+`opt_generateconditionalassignments off` to its caller `gti2ReceiveMessages`
+to keep the branch after the inlined connection error test. This restores
+the missing eight bytes. With `opt_common_subs off` on the same caller,
+the socket returns to r29 and the buffer high half to r31. All 1,020 bytes
+and 33 relocations match.
