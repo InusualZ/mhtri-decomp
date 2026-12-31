@@ -35,13 +35,13 @@
  *   and epsilon are literals so MWCC hoists them, the billboard 1.0f is the pool symbol; the texcoord tables are
  *   `__declspec(section ".sdata")` (retail reaches them `@sda21`); the first-ahead loops use their own iterator;
  *   `ef_billboard_normal_quad` uses register locals for the paired-single scratch operands shared with the scalar
- *   branch by the allocator. This reproduces the paired-single block and the 0x150 frame. The GX setups use the NW4R
+ *   branch by the allocator. This reproduces the paired-single block and the 0x150 frame. Inlined position and
+ *   diagonal helpers put the y offset in f31. Declaring the first product last, at its assignment inside
+ *   the diagonal helper, restores f22/f23 for the first pair of products. The GX setups use the NW4R
  *   expression form `(void)(ok || (Panic(...), 0))`, whose value leaves retail's dead `li r0,0; cmpwi r0,0`
  *   (playbook 103).
  * RESIDUALS. Every row is written.  The source order differs from retail's, so `.text` and the extab and extabindex
- *   records run in another order.  1 partial row:
- *  - `ef_billboard_normal_quad` (0x800BA1E0): matches retail's 0x508 size, 36 text relocations and unwind
- *    payload. Nine words differ in the roll branch's floating-point register assignments, first at +0x238.
+ *   records run in another order. All function rows now match.
  *   Data: `.sdata` is emitted and matches; `.sdata2` is our own pool (the literals); `.data` holds only the vtable -
  *   the strings stay `extern` (the three quad writers' strings, one "ef_drawbillboardstrategy.cpp" copy each, are the
  *   weak tail after the vtable).
@@ -323,6 +323,45 @@ inline void ef_billboard_quad_corners(register VEC3* out, register const EfDrawP
     }
 }
 
+/* Computes the rolled particle position from its scaled basis and pivot. */
+static inline void ef_billboard_roll_position(f32 px, f32 py, f32 xc, f32 xs, f32 yc, f32 ys, f32 csx,
+                                               f32 ssx, f32 csy, f32 ssy, const VEC3& center, VEC3& pos) {
+    f32 oy;
+
+    f32 ox = px - csx * px - ssy * py;
+    oy = py + ssx * px - csy * py;
+    pos.x = center.x + (xc * ox + ys * oy);
+    pos.y = center.y + (xs * ox - yc * oy);
+    pos.z = center.z;
+}
+
+/* Computes the diagonals of the rolled billboard. */
+static inline void ef_billboard_roll_edges(f32 xc, f32 xs, f32 yc, f32 ys, f32 csx, f32 ssx,
+                                            f32 csy, f32 ssy, VEC3& edge_a, VEC3& edge_b) {
+    f32 h;
+    f32 g;
+    f32 f;
+    f32 e;
+    f32 d;
+    f32 c;
+    f32 b;
+
+    f32 a = xc * csx;
+    b = xc * ssy;
+    c = ys * ssx;
+    d = ys * csy;
+    e = xs * csx;
+    f = xs * ssy;
+    g = yc * ssx;
+    h = yc * csy;
+    edge_a.x = a - b - c - d;
+    edge_a.y = h + (g + (e - f));
+    edge_a.z = ef_billboard_zero;
+    edge_b.x = d + (a + b - c);
+    edge_b.y = (g + (e + f)) - h;
+    edge_b.z = ef_billboard_zero;
+}
+
 /* 0x800BA1E0 (0x508): writes one particle's quad around its transformed position, turned by the particle's own
  * roll when it has one. */
 void ef_billboard_normal_quad(nw4r::ef::DrawBillboardStrategy* self, EfDrawParticle* p, const MTX34* mtx,
@@ -339,7 +378,6 @@ void ef_billboard_normal_quad(nw4r::ef::DrawBillboardStrategy* self, EfDrawParti
         VEC3 pos;
         VEC3 edge_a;
         VEC3 edge_b;
-        f32 e;
         f32 cos_z;
         f32 sin_z;
         f32 px;
@@ -352,14 +390,6 @@ void ef_billboard_normal_quad(nw4r::ef::DrawBillboardStrategy* self, EfDrawParti
         f32 ssx;
         f32 csy;
         f32 ssy;
-        f32 oy;
-        f32 a;
-        f32 b;
-        f32 c;
-        f32 d;
-        f32 g;
-        f32 f;
-        f32 h;
 
         mtx34_mult_vec3(&center, mtx, (const VEC3*)&p->world_pos);
         px = pivot->x;
@@ -373,25 +403,8 @@ void ef_billboard_normal_quad(nw4r::ef::DrawBillboardStrategy* self, EfDrawParti
         ssx = sin_z * scale_x;
         csy = cos_z * scale_y;
         ssy = sin_z * scale_y;
-        f32 ox = px - csx * px - ssy * py;
-        oy = py + ssx * px - csy * py;
-        pos.x = center.x + (xc * ox + ys * oy);
-        pos.y = center.y + (xs * ox - yc * oy);
-        pos.z = center.z;
-        a = xc * csx;
-        b = xc * ssy;
-        c = ys * ssx;
-        d = ys * csy;
-        e = xs * csx;
-        f = xs * ssy;
-        g = yc * ssx;
-        h = yc * csy;
-        edge_a.x = a - b - c - d;
-        edge_a.y = h + (g + (e - f));
-        edge_a.z = ef_billboard_zero;
-        edge_b.x = d + (a + b - c);
-        edge_b.y = (g + (e + f)) - h;
-        edge_b.z = ef_billboard_zero;
+        ef_billboard_roll_position(px, py, xc, xs, yc, ys, csx, ssx, csy, ssy, center, pos);
+        ef_billboard_roll_edges(xc, xs, yc, ys, csx, ssx, csy, ssy, edge_a, edge_b);
         ef_billboard_write_quad(self, &pos, (Vec*)&edge_a, (Vec*)&edge_b, flags);
     } else {
         VEC3* out;
