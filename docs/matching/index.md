@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (486)
+## Ideas that work (487)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -495,6 +495,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 506 | [A composite inner index puts the index first in a 2-D row add: a table at an odd offset is a 1-based [k - 1] row](506-composite-inner-index-puts.md) | works | source-shape, data | A `t[i][k]` element address differs only in the second add - retail `add rD,rK,rRow`, ours `add rD,rRow,rK` - and the table sits at an odd field offset. |
 | 507 | [Subscript fixed tables by the loop counter instead of walking pointer locals: strength reduction then colours the walkers in retail's order](507-subscript-fixed-tables-by.md) | works | source-shape, allocator | A loop over two fixed tables and a record array keeps its three induction pointers in callee-saved registers that swap pairwise against retail (r28/r30). |
 | 508 | [A row-pointer local declared first is coloured after the backend temporaries: name the row read inside a table walk](508-row-pointer-local-declared.md) | works | source-shape, allocator | A nested walk of a table of row pointers swaps the volatile registers of the table cursor, the row pointer and the compared value (r5/r6/r4). |
+| 509 | [A column's label x and text x are two locals: an s32 label sum keeps a callee-saved register and the label's extsh becomes mr](509-columns-label-x-and.md) | works | source-shape, allocator | Retail computes a column x into a callee-saved register that dies at once (`addi r18,r3,0x5a ; extsh r26,r18`) and later passes the label `mr r3,r26`; ours puts the sum in r0 and the rest of the function's registers... |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
