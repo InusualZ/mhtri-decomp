@@ -81,8 +81,9 @@
  *    r5 as retail does (a `u8` field read through `(s8)` extends in r0).
  *  - quest_supply_drop_step: `kind` and case 1's `id` are backend temporaries (copy-propagated) whose colours swap;
  *    a separate case-1 local is folded back the same way.
- *  - quest_arena_need_get: `flags` and the work base swap colours and the row add takes its operands reversed (no
- *    `flags` local, the run index, a row pointer, declaration orders, a work local and element helpers: equal or lower);
+ *  - quest_arena_need_get: `flags` and the work base swap colours (no `flags` local, the run index, a row pointer,
+ *    declaration orders, a work local and element helpers: equal or lower); the part table's `[kind - 1]` row index
+ *    gives retail's `value + row` add (99.00 -> 99.17);
  *  - flipcheck: `.text` (the rows above), plus quest_main_step's `extab` frame descriptor and `extabindex` size word.
  * SHAPES. In quest_start_load, retail keeps quest_work_ptr in r5 while deriving the row and work
  *   keys in r3/r4 and loading nora_set_proc through r6. GUESS: key_match receives the quest as
@@ -1506,16 +1507,16 @@ void quest_part_reward_roll(QuestWork* work) {
     }
     if (work->stat_0x6AA4.valid_0x00 == 1) {
         if (work->stat_0x6AA4.flags_0x08 & 1) {
-            work->part_counts_0x6803[20][3] = 0;
+            work->part_counts_0x6804[20][2] = 0;
         }
         if (work->stat_0x6AA4.flags_0x08 & 2) {
-            work->part_counts_0x6803[20][1] = 0;
+            work->part_counts_0x6804[20][0] = 0;
         }
         if (work->stat_0x6AA4.flags_0x08 & 4) {
-            work->part_counts_0x6803[20][4] = 0;
+            work->part_counts_0x6804[20][3] = 0;
         }
         if (work->stat_0x6AA4.flags_0x08 & 8) {
-            work->part_counts_0x6803[20][2] = 0;
+            work->part_counts_0x6804[20][1] = 0;
         }
     }
     key = &work->record_0x03C->slot_bytes_0x314[0].value;
@@ -1539,9 +1540,9 @@ void quest_part_reward_roll(QuestWork* work) {
                 tier = 0;
                 n = 0;
                 count = 0;
-                if (work->part_counts_0x6803[*key][entry[0]] != 0) {
+                if (work->part_counts_0x6804[*key][entry[0] - 1] != 0) {
                     tier = entry[1];
-                    count = work->part_counts_0x6803[*key][entry[0]];
+                    count = work->part_counts_0x6804[*key][entry[0] - 1];
                     if (count > 5) {
                         count = 5;
                     }
@@ -1558,7 +1559,7 @@ void quest_part_reward_roll(QuestWork* work) {
                     for (; j < 12; j++) {
                         chance[j] = 0;
                     }
-                    work->part_counts_0x6803[*key][entry[0]] = 0;
+                    work->part_counts_0x6804[*key][entry[0] - 1] = 0;
                 }
                 if (tier <= 0 || count <= 0) {
                     continue;
@@ -1630,9 +1631,9 @@ void quest_part_reward_roll(QuestWork* work) {
             tier = 0;
             n = 0;
             count = 0;
-            if (work->part_counts_0x6803[k][entryRemaining[0]] != 0) {
+            if (work->part_counts_0x6804[k][entryRemaining[0] - 1] != 0) {
                 tier = entryRemaining[1];
-                count = work->part_counts_0x6803[k][entryRemaining[0]];
+                count = work->part_counts_0x6804[k][entryRemaining[0] - 1];
                 if (count > 5) {
                     count = 5;
                 }
@@ -1649,7 +1650,7 @@ void quest_part_reward_roll(QuestWork* work) {
                 if (j < 12) {
                     chance[0] = 0;
                 }
-                work->part_counts_0x6803[k][entryRemaining[0]] = 0;
+                work->part_counts_0x6804[k][entryRemaining[0] - 1] = 0;
             }
             if (tier <= 0 || count <= 0) {
                 continue;
@@ -3055,19 +3056,19 @@ void quest_enter_load(void) {
         stat = &quest_work_ptr->stat_0x6AA4;
         if (stat->valid_0x00 != 0) {
             if (quest_work_ptr->stat_0x6AA4.byte_0x01 & 1) {
-                quest_work_ptr->part_counts_0x6803[20][3]++;
+                quest_work_ptr->part_counts_0x6804[20][2]++;
                 quest_arena_value_clear_ck(20, 3);
             }
             if (quest_work_ptr->stat_0x6AA4.byte_0x01 & 2) {
-                quest_work_ptr->part_counts_0x6803[20][1]++;
+                quest_work_ptr->part_counts_0x6804[20][0]++;
                 quest_arena_value_clear_ck(20, 1);
             }
             if (quest_work_ptr->stat_0x6AA4.byte_0x01 & 4) {
-                quest_work_ptr->part_counts_0x6803[20][4]++;
+                quest_work_ptr->part_counts_0x6804[20][3]++;
                 quest_arena_value_clear_ck(20, 4);
             }
             if (quest_work_ptr->stat_0x6AA4.byte_0x01 & 8) {
-                quest_work_ptr->part_counts_0x6803[20][2]++;
+                quest_work_ptr->part_counts_0x6804[20][1]++;
                 quest_arena_value_clear_ck(20, 2);
             }
         } else {
@@ -6473,10 +6474,10 @@ u32 quest_arena_value_clear_ck(u16 id, u16 value) {
     el = quest_work.elements_0x0094;
     for (i = 0; i < 3; i++, el++) {
         if ((el->flags & 0x200) == 0x200 && el->id == id && el->target_count == value) {
-            if (quest_work.part_count_run_0x6803[el->id * 8 + value] == 1) {
+            if (quest_work.part_count_run_0x6804[el->id * 8 + value - 1] == 1) {
                 quest_element_set(&quest_work, i, 0x200);
             }
-            if (quest_work.part_count_run_0x6803[el->id * 8 + value] >= 1) {
+            if (quest_work.part_count_run_0x6804[el->id * 8 + value - 1] >= 1) {
                 result = 1;
             }
         }
@@ -6606,7 +6607,7 @@ s32 quest_arena_need_get(s32 index) {
     if (flags != 0) {
         if (flags & 0x200) {
             if (el->target_count != 0) {
-                s32 held = quest_work.part_counts_0x6803[el->id][el->target_count];
+                s32 held = quest_work.part_counts_0x6804[el->id][el->target_count - 1];
                 if (held > 1) {
                     held = 1;
                 }

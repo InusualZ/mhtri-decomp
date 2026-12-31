@@ -286,8 +286,8 @@ confirms it. The six call sites above are the whole `create_move_work` `[xref]` 
   (`lobby/lb_quest_screen.cpp`), the results (`menu/menu_result.cpp`, `quest/quest_entry.cpp`'s arena-result accessors) and enemy logic.
 * **The arena element gates** - `quest_arena_need_get` (0x803B6800, 0xF0 B) and `quest_arena_count_get`
   (0x803B68F0, 0xA8 B), both map-named though the stale dump still labels them `fn_*`. They read
-  `quest_work + index*0x60` (`QuestElement`): `+0x94` flags, `+0x98`/`+0x9A` a `u16` pair, and a byte at
-  `quest_work+0x6803`.
+  `quest_work + index*0x60` (`QuestElement`): `+0x94` flags, `+0x98`/`+0x9A` a `u16` pair, and a byte of the part table at
+  `quest_work+0x6804` (row `kind - 1`, so retail's displacement reads `0x6803`).
 
 ---
 
@@ -311,7 +311,7 @@ these are the additions from this pass (every one read out of `quest_init` / `qu
 | +0x6758 | s32 | stack capacity = 0x19 | `li r0,0x19; stw` 0x803AD4C0 |
 | +0x675C | s32 | "players have entered" flag | `quest_monsters_release` 0x803ADAC4 |
 | +0x6760 | u8[8] | per-player enter flags | `quest_monsters_release` 0x803ADBB4 |
-| +0x6803 | u8 | arena element sub-flag | `quest_arena_need_get` reads `0x6803(r3)` |
+| +0x6804 | u8[41][8] | parts broken per monster key and kind (kinds 1..8, row `kind - 1`) | `quest_arena_need_get` reads `0x6803(r3)` |
 | +0x6977 | u8 | screen active | `quest_monsters_release` 0x803ADB18 |
 | +0x69A5 | u8 | player count for the entry send | `quest_monsters_release` 0x803ADBE8 |
 | +0x6A48/+0x6A50/+0x6A58 | f64 x3 | timers | `lfd` from `quest_timer_zero_d`/`quest_timer_start_d`, 0x803AD694..A8 |

@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (483)
+## Ideas that work (486)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -492,6 +492,9 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 503 | [A boolean inversion that retail keeps branched is a plain if/else under a scoped global_optimizer off](503-boolean-inversion-that-retail.md) | works | source-shape, pragma | Retail flips a 0/1 flag with `cmplwi r,1; bne L; li r,0; b J; L: li r,1`; a plain `else` turns branchless (`subfic`/`or`/`srwi`) and `else if` adds a test retail never makes. |
 | 504 | [A class template's operator= instance trails the TU; an explicit noinline inline specialization emits it behind its caller](504-class-templates-operator-instance.md) | works | source-shape, sections | After the idea-321 reorder every symbol is in place except the `ResCommon<T>::operator=` instances, which come out last in `.text` instead of right after the `ResX::operator=` that calls them. |
 | 505 | [A masked u16 result returned without clrlwi is a u16 parameter updated in an if/else](505-masked-u16-result-returned.md) | works | source-shape, allocator | Retail returns a branchless `(id + off) & mask` with `and r31,r0,r3; mr r3,r31`; ours ends `clrlwi r3,r31,16` (or an `s32` return moves the `clrlwi` into the caller). |
+| 506 | [A composite inner index puts the index first in a 2-D row add: a table at an odd offset is a 1-based [k - 1] row](506-composite-inner-index-puts.md) | works | source-shape, data | A `t[i][k]` element address differs only in the second add - retail `add rD,rK,rRow`, ours `add rD,rRow,rK` - and the table sits at an odd field offset. |
+| 507 | [Subscript fixed tables by the loop counter instead of walking pointer locals: strength reduction then colours the walkers in retail's order](507-subscript-fixed-tables-by.md) | works | source-shape, allocator | A loop over two fixed tables and a record array keeps its three induction pointers in callee-saved registers that swap pairwise against retail (r28/r30). |
+| 508 | [A row-pointer local declared first is coloured after the backend temporaries: name the row read inside a table walk](508-row-pointer-local-declared.md) | works | source-shape, allocator | A nested walk of a table of row pointers swaps the volatile registers of the table cursor, the row pointer and the compared value (r5/r6/r4). |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 
