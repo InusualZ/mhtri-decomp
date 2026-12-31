@@ -282,9 +282,8 @@ size_bytes,unit,function,match_percent,address
 1056,enemy/em_model,em_pop_rec_step,98.7879,0x803BB920
 1072,Pl/pl_hit,hit_registry_update,99.7948,0x8029A358
 1076,userdata_util,write_wpad_memory__FUcUc,86.3234,0x8004F620
-1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6014,0x8050F3C0
-1144,menu/multi_result,lobby_flow_boot_step,91.9755,0x803A168C
-1192,Network/NetworkSessionStable,send__20NetworkSessionStableFScll,99.4799,0x803D2A9C
+1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6377,0x8050F3C0
+1144,menu/multi_result,lobby_flow_boot_step,96.1119,0x803A168C
 1216,lobby/lb_quest_board,lb_quest_board_step_screen,96.3158,0x80394200
 1240,quest/quest_entry,quest_enter_load,99.8871,0x803AF4B4
 1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.7738,0x80471E50

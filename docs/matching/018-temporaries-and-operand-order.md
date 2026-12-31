@@ -88,3 +88,11 @@ for failed commands 12, 28 and 35. Reuse that pointer in case 12 under
 the same failure and non-null tests. Defining it on the guarded path keeps
 the saved register r28 instead of the incoming r7. Verify that every path
 to the later read passes through the assignment. All 4,352 bytes match.
+
+In `NetworkSessionStable::send`, naming the frame overhead before adding the
+message size restored the operand order. Keep the wire length masked to 16 bits
+in an `s32` and derive each channel queue at the call site. Together these
+changes put the size in r29, the send queue in r25 and the congestion offset
+in r23. All 1,192 instruction bytes match. Check the conversion bias separately.
+The two loads at +0xC8 and +0x15C use the same eight bytes as retail's shared
+constant, but the object still emits a local copy.

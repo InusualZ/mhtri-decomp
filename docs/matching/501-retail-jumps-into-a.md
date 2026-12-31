@@ -29,6 +29,17 @@ backward into another branch (rule 8), but the extra call and test go away.
 path stores kind 4, the button path stores 4 or 2 per arm, and the shared leave inline no longer calls
 `isSessionFlagSet`. The unsigned `(u32)` request test gives retail's `cmplwi`.
 
+**Sharing the leave path.** A second pass reached 96.11% (1152 B). The network state is a byte, so
+shifting it left one bit gives even dispatch values. That leaves 1 available for the server's successful
+request. The button path falls through with the actual session flag. The server path repeats the switch
+only when its request returns 1. Both paths now use the same compare and leave code. Check all three
+cases independently, including a button press with a clear session flag, which must still select kind 2.
+
+In this function the loop hoisted table addresses into five saved registers. Scoped optimization level 2,
+peephole on, common subexpressions off and an explicit lobby pointer restored the three saved registers.
+Sharing the movie-skip path also removed duplicate calls to `loading_disp_set` and `PlayStream`.
+The dispatch still costs instructions compared with retail's direct branch.
+
 **Example.**
 
 ```cpp

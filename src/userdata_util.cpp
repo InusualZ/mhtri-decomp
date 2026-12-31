@@ -19,6 +19,9 @@
  * RESIDUALS. write_wpad_memory: retail keeps one copy of the remote read tail and one of the verify-retry tail inside
  *   step 3 and branches into both from step 4 (idea 213); the goto-free source shares the verify-retry tail after the
  *   switch (do/while(0), idea 183) and duplicates the read tail in step 4 (+108 B, the bodies after it shift).
+ *   A scratch direct-branch probe with byte-pointer locals for the final comparison reproduces the 0x434-byte
+ *   function. The nested shared-tail forms and local-state redispatch move the tail blocks or add dispatch
+ *   instructions and score below the current goto-free source.
  *   read_wpad_memory: step 1's error results branch back to step 0's read loop (a backward jump into another case);
  *   the goto-free source omits those six instructions (a `for (;;)` with a local step and `continue` in the
  *   error cases hoists the loads and measures worse).
