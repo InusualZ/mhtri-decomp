@@ -7,7 +7,9 @@
  *   `enemy/em029_prog.cpp` ends with `em_area_team_ck`, and `lobby_flow_init` opens this TU's extab records; right edge:
  *   `lobby/lb_quest_screen.cpp`.  The range is a sequence of objects, not one TU: the flow and menus, then a note pane
  *   and NPC band.  The dump's SDK names inside the range are linker-folded duplicates of tiny bodies, not evidence.
- * FLAGS. `cflags_menu` (configure.py).
+ * FLAGS. `cflags_menu` (configure.py). `lobby_flow_boot_step` scopes optimization level 2, peephole on and
+ *   opt_common_subs off: the re-dispatch loop otherwise hoists table bases into r26-r30 (1128 B at level 3);
+ *   level 2 and the explicit lobby pointer restore the three saved registers and the early r30-based accesses.
  * NAMES. Module `menu`: no `__FILE__` string reaches the range, so the file name and every function name are GUESSes
  *   from the bodies.
  *   GUESS (from each body and its callers): note_pane_player_near_ck, note_pane_home_table
@@ -23,11 +25,11 @@
  *   GUESS: pig_dress_flag_tbl, pig_dress_sprite_tbl, pig_dress_row_tbl, name_menu_sprite_tbl, name_menu_row_tbl
  *   GUESS (from each body and its callers): game_mode_sub_state_set1, game_mode_flow_task
  * RESIDUALS. No row is unwritten; 12 are partial:
- *  - `lobby_flow_boot_step` (91.98%, 1200/1144 B): retail branches back from the server request into the button's
- *    leave block past its `isSessionFlagSet` call, at the `cmplwi r3,1` that picks the leave kind, so the request
- *    path always leaves with kind 4 and never asks the session flag.  The source follows that flow (the request path
- *    stores 4, the button path stores 4 or 2 per arm before the shared leave inline; 88.49 -> 91.98) but still emits
- *    the leave block once per path; the button arms reuse one `lobby_w` base where retail rebuilds it per arm.
+ *  - `lobby_flow_boot_step` (96.11%, 1152/1144 B): retail branches back from the server request into the button's
+ *    leave block past its `isSessionFlagSet` call, at the `cmplwi r3,1` that selects the leave kind. A local
+ *    re-dispatch separates network responses from leave flag 1 and shares the leave block, with neither a
+ *    second copy nor a session-flag call on the server path. Retail's direct branch differs from the re-dispatch;
+ *    the remaining differences include narrower constant arguments and fused compares.
  *  - `name_menu_page_build`: retail stores the raw `page` (`sth r4`) where ours extends it first; an `s16` parameter
  *    (with the header) and `first = page; first *= 5;` measure lower; an `s16` parameter drops retail's entry `extsh`
  *    even with `(s16)page` (260 B), a `u16` one is lower.
@@ -37,11 +39,12 @@
  *  - `npc_gift_roll` stops its walk at a weight of 0xFF (the tables end at 0xFFFF; the weights reach 100 first).
  *   Data: the tables are defined after the bodies (the target relocates each by name, which MWCC only does for an
  *   object not yet defined); `.data`/`.sdata` emission order is not checked against the target.
- *   flipcheck: `.text` 0x27C8 against the claimed 0x277C (the shared leave block in `lobby_flow_boot_step`),
+ *   `.text` 0x2788 against the claimed 0x277C (the remaining boot-step differences),
  *   extab/extabindex differing; the `.sdata`/`.sdata2` pools are partial (a candidate fold with `lobby/lb_quest_screen`,
  *   which owns the `.sdata2` word 0x8079C448 that `note_pane_player_near_ck` reads).
- * SHAPES. `lobby_flow_boot_step` returns from the movie sub-steps and falls through to case 4 when the movie
- *   is skipped, sharing the stage entry including the player reset. Case 5 enters without the player reset.
+ * SHAPES. `lobby_flow_boot_step` uses a single-pass movie switch to return from its sub-steps and fall through to
+ *   case 4 when the movie is skipped, sharing the stage entry including the player reset. Case 5 enters without
+ *   the player reset.
  * SHAPES. `game_mode_flow_task` calls `nwMoveEnd` inside both the arena and the quest exit before its `return` (retail keeps a call per exit).
  * SHAPES. `npc_trade_pick` assigns `trade = start = npc_trade_tbl_N` in each case, tests `trade == NULL` and steps `i` next to `trade++`.
  * SHAPES. `name_menu_page_build` declares `ofs` first (the regsim plan order).
@@ -277,6 +280,10 @@ static inline void lobby_flow_leave_req(TaskSlot* task) {
 
 /* 0x803A168C (0x478): game-mode flow sub-state 1, booting the lobby: loads the textures and the lobby BGM, waits for
  * the network or the opening movie, then enters the lobby map. */
+#pragma push
+#pragma optimization_level 2
+#pragma peephole on
+#pragma opt_common_subs off
 extern "C" void lobby_flow_boot_step(TaskSlot* task) {
     prim_init_all();
     switch (task->step_0x0A) {
@@ -321,69 +328,88 @@ extern "C" void lobby_flow_boot_step(TaskSlot* task) {
         invokeResultCallback();
         lobby_w.field_0x163 = NetCtrlWk::getLobbyReadyByte();
         em020_unknown_flag_set(0);
-        switch (lobby_w.field_0x163) {
-        case 1:
-            lobby_w.net_err_0x168 = NULL;
-            subTransSetPrio(9, (u32)lobby_net_err_draw, 0, NULL);
-            break;
-        case 2:
-            if (lobby_w.net_wait_0x164 < 60) {
-                lobby_w.net_wait_0x164++;
-            } else if (system_w.field_0x865 == 0) {
-                em020_unknown_flag_set(1);
-                if (Psw[0].button_0x2C0.pressed_0x04 & 0x10) {
-                    sysSE_req(0);
-                    if ((u32)NetCtrlWk::isSessionFlagSet() == 1) {
-                        lobby_w.field_0x0B0 = 4;
-                    } else {
-                        lobby_w.field_0x0B0 = 2;
+        {
+            LbLobbyWork* lobby = &lobby_w;
+            /* Keep network response codes distinct from the leave-request flag. */
+            enum { LeaveRequested = 1, NetworkReady = 2, NetworkError = 4 };
+            s32 response = lobby_w.field_0x163 << 1;
+            for (;;) {
+                do {
+                    switch (response) {
+                    case NetworkReady:
+                        lobby->net_err_0x168 = NULL;
+                        subTransSetPrio(9, (u32)lobby_net_err_draw, 0, NULL);
+                        continue;
+                    case NetworkError:
+                        if (lobby->net_wait_0x164 < 60) {
+                            lobby->net_wait_0x164++;
+                            break;
+                        }
+                        if (system_w.field_0x865 != 0) {
+                            break;
+                        }
+                        em020_unknown_flag_set(1);
+                        if (!(Psw[0].button_0x2C0.pressed_0x04 & 0x10)) {
+                            break;
+                        }
+                        sysSE_req(0);
+                        response = (u32)NetCtrlWk::isSessionFlagSet();
+                        /* fall through */
+                    case LeaveRequested:
+                        if ((u32)response == 1) {
+                            lobby_w.field_0x0B0 = 4;
+                        } else {
+                            lobby_w.field_0x0B0 = 2;
+                        }
+                        lobby_flow_leave_req(task);
+                        return;
+                    default:
+                        continue;
                     }
-                    lobby_flow_leave_req(task);
-                    return;
+                    lobby_w.net_err_0x168 = NetCtrlWk::getErrorMessage();
+                    if (lobby_w.net_err_0x168 != NULL) {
+                        subTransSetPrio(9, (u32)lobby_net_err_draw, 0, NULL);
+                    }
+                } while (0);
+                if (system_w.field_0x865 != 1 && (response = (u32)NetCtrlWk::isRequestStateTwo()) == 1) {
+                    continue;
                 }
+                break;
             }
-            lobby_w.net_err_0x168 = NetCtrlWk::getErrorMessage();
-            if (lobby_w.net_err_0x168 != NULL) {
-                subTransSetPrio(9, (u32)lobby_net_err_draw, 0, NULL);
-            }
-            break;
-        }
-        if (system_w.field_0x865 != 1 && (u32)NetCtrlWk::isRequestStateTwo() == 1) {
-            lobby_w.field_0x0B0 = 4;
-            lobby_flow_leave_req(task);
         }
         break;
     case 3:
-        switch (task->sub_step_0x0B) {
-        case 0:
-            if (isOnlineFlagClear() != 0) {
+        do {
+            switch (task->sub_step_0x0B) {
+            case 0:
+                if (isOnlineFlagClear() == 0) {
+                    continue;
+                }
                 movie_bgm_load();
                 task->sub_step_0x0B++;
-                return;
-            }
-            break;
-        case 1:
-            if (srt_ready_ck(0) != 0) {
-                Movie_open(MOVIE_INDEX_OPENING);
-                PlayStream(0, 14);
-                task->sub_step_0x0B++;
+                break;
+            case 1:
+                if (srt_ready_ck(0) != 0) {
+                    Movie_open(MOVIE_INDEX_OPENING);
+                    PlayStream(0, 14);
+                    task->sub_step_0x0B++;
+                }
+                break;
+            case 2:
+                if (Check_movie_finish() == 1) {
+                    Movie_close();
+                    userdata_opening_seen_set();
+                    gallery_open(5);
+                    bgm_stop_all();
+                    task->step_0x0A++;
+                    task->sub_step_0x0B = 0;
+                } else {
+                    subTransSet((u32)Movie_draw_sub, 0, NULL);
+                }
+                break;
             }
             return;
-        case 2:
-            if (Check_movie_finish() == 1) {
-                Movie_close();
-                userdata_opening_seen_set();
-                gallery_open(5);
-                bgm_stop_all();
-                task->step_0x0A++;
-                task->sub_step_0x0B = 0;
-            } else {
-                subTransSet((u32)Movie_draw_sub, 0, NULL);
-            }
-            return;
-        default:
-            return;
-        }
+        } while (0);
         /* fall through */
     case 4:
         stage_map_set(0x15);
@@ -414,6 +440,7 @@ extern "C" void lobby_flow_boot_step(TaskSlot* task) {
         break;
     }
 }
+#pragma pop
 
 /* Shows the loading screen kind the lobby's map state asks for (2 for map 1, 3 for map 2, else 0). */
 static inline void lobby_flow_loading_show(void) {
