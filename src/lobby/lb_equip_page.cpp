@@ -44,9 +44,6 @@
  *    the lowered grip and turned-back head blocks, and to check the default's stage after the resting pose
  *    (97.42 %, 1620 B against 1584 B). Retail jumps directly to each block, while the state tests and assignments
  *    add nine words and change the branch destinations.
- *  - `pl_rig_kind0_pose`: three frame-check exits (0x468, 0x46F, 0x48E) branch on success to the charge scale
- *    and unconditionally on failure to the final update. Retail branches on failure and uses the unconditional
- *    branch for success. The six words differ at +0x480/+0x484, +0x4A4/+0x4A8 and +0x4C8/+0x4CC.
  *  - `lb_ship_holds_fill`: retail reloads the seed for the second roll test as well as recomputing `% 100` (the
  *    `(s32)` cast on the first test stops only the `% 100` reuse);
  *    retail does not sign-extend `weight_table_index`'s result (an `s32` return in the declaration measures +4 B
@@ -84,14 +81,15 @@
  * SHAPES. `pl_rig_slot_bind` walks its plain node loop with its own `u32 i` declared between `mdl` and `node`, and
  *   `pl_rig_model_setup` walks its hair-material loop with its own `u8 j` declared after `mdl` (`model`, `light`, `mdl`,
  *   `j`, `i`, `n`): retail gives each second loop a counter of its own (playbook 222; regsim's split-node note and plan).
- * RESIDUALS. pl_rig_kind0_pose: the three frame-check exits' branch sense (if/else, `||` break, nested ifs and
- *   else-break spellings all compile to ours). pl_rig_sub_color_apply: `bool`/`u8`/`s32`/`u32` result locals, an
+ * RESIDUALS. pl_rig_sub_color_apply: `bool`/`u8`/`s32`/`u32` result locals, an
  *   assignment in the test and casts keep the narrowing in r0. pl_rig_model_color_set: retail colours the model
  *   pointer before the `slot * 2` row offset (regsim needs the shift named); a model or row pointer local costs 16 B.
  * FLAGS. `pl_rig_model_move` takes a scoped `#pragma opt_lifetimes off`.
  * SHAPES. `pl_rig_kind0_pose` uses an inline helper and a single-pass loop (idea 345) to share the charge scale
  *   across four frame-checked motions and four unconditional charge motions. Each frame-checked motion emits
- *   its own call. The helper restores the retail size (1452 B from 1400 B) and all 95 instruction relocations.
+ *   its own call. The helper restores the retail size (1452 B from 1400 B). A while-guard whose body returns
+ *   places the failure branch directly on the final update and the successful jump on the charge scale
+ *   (all 1452 B and 95 instruction relocations match).
  * SHAPES. `pl_rig_model_move` declares `i` before `flag` (declaration-order hill climb) and passes
  *   `&rig->attachments_0x1230[i]` to the pose call (a local for it costs a saved register's order).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: pl_rig_slot_bind: hoisted `mdl` |
@@ -4370,22 +4368,22 @@ static inline void pl_rig_kind0_motion_pose(_PLW* plw, PlSeAttach* attach, u16 m
             }
             return;
         case 0x468:
-            if (leaning == 0 && Pl_frame_check_alt(plw, 2, 50.0f, 0.0f) != 1) {
+            while (leaning == 0 && Pl_frame_check_alt(plw, 2, 50.0f, 0.0f) != 1) {
                 return;
             }
             break;
         case 0x46F:
-            if (leaning == 0 && Pl_frame_check_alt(plw, 2, 56.0f, 0.0f) != 1) {
+            while (leaning == 0 && Pl_frame_check_alt(plw, 2, 56.0f, 0.0f) != 1) {
                 return;
             }
             break;
         case 0x48E:
-            if (leaning == 0 && Pl_frame_check_alt(plw, 2, 54.0f, 0.0f) != 1) {
+            while (leaning == 0 && Pl_frame_check_alt(plw, 2, 54.0f, 0.0f) != 1) {
                 return;
             }
             break;
         case 0x494:
-            if (leaning == 0 && Pl_frame_check_alt(plw, 2, 70.0f, 0.0f) != 1) {
+            while (leaning == 0 && Pl_frame_check_alt(plw, 2, 70.0f, 0.0f) != 1) {
                 return;
             }
             break;
