@@ -32,6 +32,11 @@ steps `(colour.r - from) / 4.0f`; `* 0.25f` swaps the `fmuls` operands (99.39 ->
 `pl_float_0_03125`), so `* pl_float_0_5` put the constant first. The literal emits its own `.sdata2` word, which
 objdiff pairs with the pool row.
 
+`Network/NetworkSessionStable` (Wii/1.3, 2026-12-31): the rate governor's `(gap) * networkRateUpLerp` and
+`* networkRateDownLerp` (extern pool words 0.5f/0.25f) swapped the `fmuls` operands; `(gap) / 2.0f` and `/ 4.0f`
+take `downPerformance` to 100 % (with idea 511) and `upPerformance` 98.98 -> 99.15 %. A `* 0.5f` literal keeps the
+swapped order, so the division is the source form.
+
 **Example.**
 
 ```c

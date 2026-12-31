@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (488)
+## Ideas that work (489)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -497,6 +497,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 508 | [A row-pointer local declared first is coloured after the backend temporaries: name the row read inside a table walk](508-row-pointer-local-declared.md) | works | source-shape, allocator | A nested walk of a table of row pointers swaps the volatile registers of the table cursor, the row pointer and the compared value (r5/r6/r4). |
 | 509 | [A column's label x and text x are two locals: an s32 label sum keeps a callee-saved register and the label's extsh becomes mr](509-columns-label-x-and.md) | works | source-shape, allocator | Retail computes a column x into a callee-saved register that dies at once (`addi r18,r3,0x5a ; extsh r26,r18`) and later passes the label `mr r3,r26`; ours puts the sum in r0 and the rest of the function's registers... |
 | 510 | [A switch range run lowers to subi + cmplwi only when the selector is a variable, not a cast expression](510-switch-range-run-lowers.md) | works | source-shape | Retail tests a `case 6: case 7:` run with `subi r0,rN,6; cmplwi r0,1; ble` and the single cases with `cmpwi rN`, ours emits `cmpwi 6; blt; cmpwi 7; ble` (or a separate `if` that repeats the `return 0`), whatever the... |
+| 511 | [A slot pointer schedules the base addis before the index mulli: reach the fields through member pointers](511-slot-pointer-schedules-the.md) | works | source-shape | Retail computes `extsb; mulli; addis; add` for an element of a large member array and ours `addis; extsb; mulli; add` (the base register then differs too), whatever the statement order. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 

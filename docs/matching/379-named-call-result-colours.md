@@ -22,6 +22,11 @@ written as the last argument also runs first, but its result is a temporary with
 99.57 -> 100 % (a `limit = userdata_pouch_size(side)` local before `item_pair_index_find`; the `id`/`limit` pair had swapped
 r30/r31, and the declaration permutations had failed).
 
+**More cases.** `Network/NetworkSessionStable` `moveOutOfBand` 99.61 -> 100 %: the two `networkStreamWriter_size`
+results named `size5C`/`size44` before the log call coloured `size44` r25 (and swapped the queue pointer and the
+index multiply) against retail's r28; passing both calls as the log call's arguments matches, the right-hand one
+evaluated first as in retail.
+
 **Example.**
 
 ```cpp

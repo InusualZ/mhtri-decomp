@@ -83,7 +83,6 @@ size_bytes,unit,function,match_percent,address
 348,Network/PatInterface,sendLayerBinaryRecord,97.7011,0x80403304
 348,lobby/fn_80219260,lb_award_rows_apply,99.82758,0x8021B690
 352,Network/NetworkWiiMediator,popTransferRecord__18NetworkWiiMediatorFScPUcll,97.1932,0x80416F20
-356,Network/NetworkSessionStable,downPerformance__20NetworkSessionStableFSc,97.5281,0x803D4354
 356,homebutton/hkb_keyboard,updateComponents__11HkbKeyboardFv,99.8876,0x8053C868
 360,WUD/wud,WUDiSyncDone,99.5556,0x804FA5E0
 360,homebutton/hbm_text_panel,hbmPanelLayoutText,99.8333,0x80545C44
@@ -103,12 +102,11 @@ size_bytes,unit,function,match_percent,address
 432,homebutton/hbm_text_panel,hbmPanelPrepareGlyph,99.6296,0x80547114
 444,ef/eft_slot,eft_slot_arena_state_change,98.1531,0x803482D4
 448,VF/vf,VFcodeSjisToUtf16,95.7143,0x80521730
-456,Network/NetworkSessionStable,moveOutOfBand__20NetworkSessionStableFSc,99.6053,0x803D4690
 456,font/flfnt,flfntColorPuts,99.2982,0x8005C618
 456,homebutton/hbm_anim_record,onPaneEvent__16HbmAnimPanelBaseFUlPCc,99.7807,0x80557004
 456,lobby/fn_80212810,lb_item_window_draw,99.8246,0x802174E0
 464,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackBFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,93.9483,0x80229698
-472,Network/NetworkSessionStable,upPerformance__20NetworkSessionStableFSc,97.2881,0x803D44B8
+472,Network/NetworkSessionStable,upPerformance__20NetworkSessionStableFSc,99.1525,0x803D44B8
 472,Pl/pl_act_step,fn_802607C4,99.4068,0x802607C4
 472,homebutton/hbm_text_panel,hbmKbWidgetCalc,99.8729,0x8054D818
 476,homebutton/hbm_value,hbmTextPutChar,98.4874,0x80559638
@@ -318,7 +316,7 @@ size_bytes,unit,function,match_percent,address
 4000,quest/arenatask,arena_game_task,99.803,0x804473B8
 4224,WPAD/wpad,WPADControlDpd,99.9119,0x804F14A0
 4616,Network/NetworkSessionManagerPat,networkSessionReflect1,99.9003,0x803DC548
-4968,Network/NetworkSessionStable,move__20NetworkSessionStableFv,99.4122,0x803CFEEC
+4968,Network/NetworkSessionStable,move__20NetworkSessionStableFv,99.4525,0x803CFEEC
 5008,lobby/lb_pane_ui,lb_pane_draw,98.8155,0x801F6DBC
 5504,Network/network_pat_control,updateMessagePool,94.4637,0x80425790
 5600,Pl/pl_act_step,pl_act_net_hook_main,94.5636,0x8024D61C
