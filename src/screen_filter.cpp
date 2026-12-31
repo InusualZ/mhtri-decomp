@@ -556,6 +556,7 @@ extern "C" void light_mode_rgb_set(u8 r, u8 g, u8 b) {
     lbl_8066ACF8.glare.color_b = b;
 }
 
+/* free: retail C++ global function (map mangling GlareFilter_on__Fv), not a member */
 void GlareFilter_on(void) {
     lbl_8066ACF8.glare.enable = 1;
 }
