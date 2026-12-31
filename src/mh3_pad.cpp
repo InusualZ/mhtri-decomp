@@ -137,6 +137,9 @@
 #include "MSL_C/vswprintf.h"
 #include "AX/AX.h"
 #include "AX/AXFXHooks.h"
+#include "Pl/pl_motion.h"         /* field_game_task, vs_game_task, quest_game_task (rule 2) */
+#include "menu/multi_result.h"      /* game_mode_flow_task (rule 2) */
+#include "lobby/lb_menu_pos_tbl.h" /* lobby_local_task (rule 2) */
 #include "AX/AXAux.h"
 #include "AX/AXCL.h"
 #include "AI_SDK/ai.h"
@@ -215,15 +218,9 @@ extern MEMAllocator wpad_mem2_allocator; /* MEM2 allocator record */
 /* --- .sdata2 --- */
 
 /* --- helpers owned by other units (rule 2 headers included above) --- */
-extern char* strrchr(const char* s, int c);
 
 /* task-entry bodies referenced by address from the mode dispatchers (.text, other units) */
 extern s32 task_func;
-extern void field_game_task(void);
-extern void vs_game_task(void);
-extern void quest_game_task(void);
-extern void game_mode_flow_task(void);
-extern void lobby_local_task(void);
 extern PadChanState pad_chan_state[4];
 }
 

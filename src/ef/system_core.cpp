@@ -7,6 +7,9 @@
  *   `fn_800CE5A8` (the `system_w` side-table size 0x84D0) is called only from this unit's `memory_layout_init`.  Right edge:
  *   `__sinit_\system_core_cpp` is the TU's static initialiser (the `.ctors` word) and `__ct__10SysLoadingFv` the loading
  *   display's constructor; every function from 0x800D2FEC reads `.sbss` 0x80794970 (the `nw_resource.cpp` resource manager).
+ * FLAGS. system_clear_color_set takes a scoped `#pragma dont_inline on`: retail calls the implicit
+ *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
+ *   without it.
  * FLAGS. `cflags_main` plus a file-wide `#pragma peephole off` (retail keeps every `clrlwi`/`extsh` narrowing and the
  *   unfused compares: 20 rows rose with it, none fell) and `#pragma optimization_level 4` (the sprite step's switch lowering
  *   and timer-clear unroll; two more rows rose, none fell); a closing `#pragma dont_inline on` makes the static initialiser
@@ -53,9 +56,15 @@
  *   names proposed through the registry: `GetSystemVcnt`
  *   (main.cpp), `snd_se_level_set`, `snd_fade_level_set`, `snd_reverb_advance`, `snd_reverb_apply`
  *   (sound/snd_stream_reloc.cpp), `se_volume_table` (sound/snd_bank_loader.cpp).
+ * SHAPES. `memory_layout_init` fills its size table through a walking pointer (`*size++ = ...`): retail stores every
+ *   size to the stack and never reads it back; constant indices (`sizes[n]`, an array, a struct, an unused alias or
+ *   `#pragma opt_dead_assignments off`) let MWCC drop the dead stores (568 -> 480-496 B), the walked pointer keeps them.
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. Every row is written; rows below 100 (`unitscore.py ef/system_core --threshold 100`):
- *  - `memory_layout_init`: the layout's size array is kept `volatile` to keep retail's stack stores; retail keeps the
- *    zero in r31 and `system_w` in r30, ours the other way round (declaration orders and a named zero do not move it);
+ *  - `memory_layout_init`: retail keeps the zero in r31 and `system_w` in r30, ours the other way round (declaration
+ *    orders, the zero stored first and a named zero do not move it);
  *  - `loading_disp_reset`: two loads keep `0x18`/`0x14(r30)` where retail has `0x14`/`0x10` from the array's own address
  *    (`sys_tex_file_table+4`); every spelling of the base (`entries`, `&entries[0]`) folds the member offset.  The
  *    zero word at 0x8058AF74 fits alignment padding before an 8-aligned `ResFileEntry[4]` at 0x8058AF78 (playbook 146),
@@ -88,8 +97,11 @@
 #include "gx.h"
 #include "Runtime.PPCEABI.H/memset.h" /* memset is owned by Runtime.PPCEABI.H/memset.c (rule 2) */
 #include "unsplit/unknown.h" /* SystemWork / system_w (undecided module, rule 2's unsplit gap) */
+#include "MEM/mem_allocator.h" /* MEMAllocFromAllocator / MEMFreeToAllocator / MEMInitAllocatorForExpHeap (rule 2) */
+#include "MEM/mem_expheap.h" /* MEMCreateExpHeapEx / MEMDestroyExpHeap / MEMGetAllocatableSizeForExpHeapEx (rule 2) */
 #include "ai/ainpc_w.h" /* `ainpc_w`, owned by ai/fn_802D44F4.cpp (rule 2): fn_800CEF60 clears it */
-#include "face_tex.h" /* color_rgba_copy, owned by userdata_item.cpp's range (rule 2) */
+#include "face_tex.h" /* face_buf_size_get (rule 2) */
+#include "ef/system_clear_color_set.h"
 #include "DVD/dvdfs.h" /* DVDFileInfo, DVDOpen, DVDClose, DVDReadAsyncPrio */
 #include "OS/OSCache.h" /* DCFlushRange */
 #include "MSL_C/string.h" /* strcpy */
@@ -110,7 +122,7 @@
 #include "enemy/em_model.h" /* em_model_pool_reset */
 #include "Pl/player_control.h" /* player_control_release */
 #include "enemy/em_prog_support.h" /* em_prog_support_reset */
-#include "camera/camera_work_init.h" /* camera_work_init */
+#include "camera/camera_main.h" /* camera_work_init */
 #include "light/light.h" /* light_init, light_work_reset */
 #include "screen_filter.h" /* filter_reset, filter_flag_clear, fade_reset */
 #include "nw_resource.h" /* nwWorkInitialize */
@@ -152,6 +164,7 @@
 #include "sound/snd_master_volume_set.h" /* snd_master_volume_set, snd_stream_reloc_pause/resume */
 #include "sound/snd_track_pause.h" /* snd_track_pause, snd_track_resume */
 #include "sound/snd_stream_reloc.h" /* snd_se_level_set, snd_fade_level_set, snd_reverb_advance, snd_reverb_apply */
+#include "ef/get_move_work_max.h" /* get_move_work_max (this unit's own leaf header) */
 #include "ef/monster_size_value_get.h" /* this unit's own leaf header */
 #include "ef/monster_size_table_get.h" /* this unit's own leaf header */
 #include "enemy/enemy_work_release.h" /* enemy_work_release (enemy/enemy_control.cpp) */
@@ -272,7 +285,7 @@ typedef struct SysArchive {
  * pointer slots are indexed by a u16 id. */
 typedef struct StrTbl {
     /* +0x000 */ u8 pad_0x00[0x90];
-    /* +0x090 */ u32* field_0x90;
+    /* +0x090 */ u32* work_heap;
     /* +0x094 */ u32* field_0x94;
     /* +0x098 */ u8 pad_0x098[0x64];
     /* +0x0FC */ u32* field_0xfc;
@@ -418,7 +431,6 @@ extern "C" SysEntry* fn_800CE9F0(void);
 extern "C" s32 dvd_read_wait(DVDFileInfo* info, void* buffer, s32 length, s32 offset);
 extern "C" void enemy_work_release_all(void);
 extern "C" void work_stack_reset(void);
-extern "C" void system_clear_color_set(u8* color);
 extern "C" void fn_800CFDB0(void);
 extern "C" void loading_disp_flag_set(u8 value);
 extern "C" void fn_800CEF60(void);
@@ -427,14 +439,13 @@ extern "C" void fn_800D2954(u8 index);
 extern "C" void fn_800CF73C(void);
 extern "C" void fn_800CF8EC(void);
 extern "C" void stream_bounds_arm(void);
-extern "C" u32 fn_800CF61C(void* handle);
+extern "C" u32 fn_800CF61C(MEMiHeapHead* heap);
 extern "C" u32 fn_800CE5A8(void);
 extern "C" void move_work_kind_alloc(u8 kind, u16 count);
 extern "C" void tex_slot_free(s32 index, s32 count);
 extern "C" s32 tex_palette_bind(TPLPalette* pal, s32 index);
 long load_file(char* path, unsigned long buffer, long size);
 s32 TPLtexLoad(void* data, _tex_info* info);
-u16 get_move_work_max(u8 index);
 void* work_mem_alloc(u32 size);
 void* get_move_work_adrs(u8 index);
 extern "C" void fn_800CE610(void);
@@ -464,12 +475,6 @@ extern "C" void sound_volume_mute_set(u32 on);
 
 extern "C" s32 fn_800D02C0(TPLPalette* pal, SysTask* slot);
 extern "C" void tsk_start(void* fn, u32 count);
-extern "C" void* MEMAllocFromAllocator(void* allocator, u32 size);
-extern "C" void MEMFreeToAllocator(void* allocator, void* ptr);
-extern "C" void MEMDestroyExpHeap(void* heap);
-extern "C" void* MEMCreateExpHeapEx(u32 base, u32 size, u32 align);
-extern "C" void MEMInitAllocatorForExpHeap(void* allocator, void* heap, u32 align);
-extern "C" u32 MEMGetAllocatableSizeForExpHeapEx(void* handle, u32 mode);
 extern "C" u32 player_work_array_get(void);
 
 /* 0x800CE5A8 - the work-heap size the loader hands out (0x84D0). */
@@ -717,7 +722,7 @@ extern "C" s32 dvd_read_wait(DVDFileInfo* info, void* buffer, s32 length, s32 of
 }
 
 /* 0x800CEE2C (0x48): Opens `path` into `info` once the drive is idle. */
-extern "C" BOOL dvd_open_wait(char* path, DVDFileInfo* info) {
+extern "C" BOOL dvd_open_wait(const char* path, DVDFileInfo* info) {
     movie_drive_wait(NULL);
     return DVDOpen(path, info);
 }
@@ -780,7 +785,7 @@ void system_w_clr(void) {
 /* 0x800CEF9C (0xC0): Resets every game system (primitives, sounds, effects, enemies, the player, camera, light,
  * filters, the loader and the network work, fade, user data and pads) and the system flags. */
 void all_reset(void) {
-    u32 color;
+    GXColorWord color;
 
     prim_init_all();
     sound_free_lists_reset();
@@ -798,8 +803,8 @@ void all_reset(void) {
     enemy_work_release_all();
     work_stack_reset();
     nwWorkInitialize();
-    color = 0;
-    system_clear_color_set((u8*)&color);
+    color.word = 0;
+    system_clear_color_set(&color.color);
     fade_reset(0);
     filter_flag_clear();
     subTransReset();
@@ -821,7 +826,7 @@ void all_reset(void) {
 /* 0x800CF05C (0x94): Resets the quest-side systems (network work, primitives, sounds, effects, camera, light,
  * filters, fade) and the player number. */
 extern "C" void quest_system_reset(void) {
-    u32 color;
+    GXColorWord color;
 
     nwWorkInitialize();
     prim_init_all();
@@ -831,8 +836,8 @@ extern "C" void quest_system_reset(void) {
     light_init();
     filter_reset();
     fn_800CEF60();
-    color = 0;
-    system_clear_color_set((u8*)&color);
+    color.word = 0;
+    system_clear_color_set(&color.color);
     fade_reset(0);
     filter_flag_clear();
     subTransReset();
@@ -986,7 +991,7 @@ extern "C" __declspec(export) void fn_800CF3B4(u8 value) {
     system_w.field_0x26 = value;
 }
 
-extern "C" u8 player_count_get(void) {
+extern "C" s8 player_count_get(void) {
     return system_w.field_0x28;
 }
 
@@ -998,35 +1003,36 @@ extern "C" void player_count_set(s8 value) {
  * loader work, the fixed work areas and the primitive pool), the arena regions, then clears them and builds the
  * work heap. */
 extern "C" void memory_layout_init(void) {
-    volatile u32 sizes[11];
+    u32 sizes[11];
+    u32* size = sizes;
     u32 addr;
     u32 base;
     SystemWork* sw = &system_w;
 
     addr = 0x90048000;
-    sizes[0] = 0;
+    *size++ = 0;
     sw->layout_0x940 = addr;
-    addr += (sizes[1] = face_buf_size_get()) * 2;
+    addr += (*size++ = face_buf_size_get()) * 2;
     sw->layout_0x944 = addr;
-    addr += (sizes[2] = font_buffer_size_get());
+    addr += (*size++ = font_buffer_size_get());
     sw->field_0x948 = (void*)addr;
-    addr += (sizes[3] = fn_800CE5A8());
+    addr += (*size++ = fn_800CE5A8());
     sw->layout_0x94c = addr;
-    addr += (sizes[4] = 0x29088);
+    addr += (*size++ = 0x29088);
     base = ((addr - 0x90048000 + 0x1F) & ~0x1F) + 0x90048000;
     sw->layout_0x950 = base;
-    sizes[5] = 0x14000;
+    *size++ = 0x14000;
     sw->layout_0x954 = base + 0x14000;
-    sizes[6] = 0x29670;
+    *size++ = 0x29670;
     sw->layout_0x958 = base + 0x14000 + 0x29670;
-    sizes[7] = 0x97C0;
+    *size++ = 0x97C0;
     sw->layout_0x95c = base + 0x14000 + 0x29670 + 0x97C0;
     base += 0x14000 + 0x29670 + 0x97C0 + 0x6000;
-    sizes[8] = 0x6000;
+    *size++ = 0x6000;
     sw->layout_0x960 = base;
-    base += (sizes[9] = 0xC4B0);
+    base += (*size++ = 0xC4B0);
     sw->layout_0x968 = base;
-    sizes[10] = 0xEA00;
+    *size++ = 0xEA00;
     prim_rec_pool[0] = base;
     prim_rec_pool[1] = base + 0x1A00;
     sw->field_0x70 = 0x300000;
@@ -1051,17 +1057,17 @@ extern "C" void memory_layout_init(void) {
     memset((void*)sw->field_0x6c, 0, sw->field_0x70);
     memset((void*)sw->mem1_0x80, 0, sw->mem1_size_0x84);
     sw->field_0x54 = 0;
-    sw->field_0x90 = MEMCreateExpHeapEx(sw->field_0x60, sw->field_0x64, 4);
-    MEMInitAllocatorForExpHeap(&sw->mem_allocator, sw->field_0x90, 0x20);
-    sw->field_0x68 = fn_800CF61C(sw->field_0x90);
+    sw->work_heap = MEMCreateExpHeapEx((void*)sw->field_0x60, sw->field_0x64, 4);
+    MEMInitAllocatorForExpHeap(&sw->mem_allocator, sw->work_heap, 0x20);
+    sw->field_0x68 = fn_800CF61C(sw->work_heap);
     nw_resource_init();
     pad_module_init();
     stream_bounds_arm();
 }
 
 /* 0x800CF61C - the stream handle's read-size report. */
-extern "C" u32 fn_800CF61C(void* handle) {
-    return MEMGetAllocatableSizeForExpHeapEx(handle, 4);
+extern "C" u32 fn_800CF61C(MEMiHeapHead* heap) {
+    return MEMGetAllocatableSizeForExpHeapEx(heap, 4);
 }
 
 /* 0x800CF624 - reset the loaded-byte counter. */
@@ -1113,12 +1119,12 @@ extern "C" __declspec(export) u32 pack_entry_size(SysArchive* arc, s32 index) {
 /* 0x800CF73C - rebuild the work heap. */
 extern "C" void fn_800CF73C(void) {
     SystemWork* sw = &system_w;
-    if (sw->field_0x90) {
-        MEMDestroyExpHeap(sw->field_0x90);
+    if (sw->work_heap) {
+        MEMDestroyExpHeap(sw->work_heap);
     }
-    sw->field_0x90 = MEMCreateExpHeapEx(sw->field_0x60, sw->field_0x64, 4);
-    MEMInitAllocatorForExpHeap(&sw->mem_allocator, sw->field_0x90, 0x20);
-    sw->field_0x68 = fn_800CF61C(sw->field_0x90);
+    sw->work_heap = MEMCreateExpHeapEx((void*)sw->field_0x60, sw->field_0x64, 4);
+    MEMInitAllocatorForExpHeap(&sw->mem_allocator, sw->work_heap, 0x20);
+    sw->field_0x68 = fn_800CF61C(sw->work_heap);
 }
 
 /* 0x800CF7A8 - aligned work-heap allocation. */
@@ -1130,14 +1136,14 @@ void* work_mem_alloc(u32 size) {
         return 0;
     }
     p = MEMAllocFromAllocator(&sw->mem_allocator, (size + 0x1F) & ~0x1F);
-    sw->field_0x68 = fn_800CF61C(sw->field_0x90);
+    sw->field_0x68 = fn_800CF61C(sw->work_heap);
     return p;
 }
 
 /* 0x800CF814 - release a work-heap block. */
 void work_mem_free(void* ptr) {
     MEMFreeToAllocator(&system_w.mem_allocator, ptr);
-    system_w.field_0x68 = fn_800CF61C(system_w.field_0x90);
+    system_w.field_0x68 = fn_800CF61C(system_w.work_heap);
 }
 
 /* 0x800CF858 (0x94): Releases every enemy work record and the move work, rebuilds the work heap and resets the player
@@ -1146,11 +1152,11 @@ extern "C" void enemy_work_release_all(void) {
     SystemWork* sys;
     s32 i;
     _ENEMY_WORK* work;
-    s32 max;
+    u16 max;
 
     sys = &system_w;
     work = (_ENEMY_WORK*)get_move_work_adrs(3);
-    max = (u16)get_move_work_max(3);
+    max = get_move_work_max(3);
 
     for (i = 0; i < max; i++, work++) {
         if (work != NULL) {
@@ -1235,7 +1241,7 @@ void* get_move_work_adrs(u8 index) {
 }
 
 /* 0x800CFAD0 - the move-work maximum for one slot. */
-u16 get_move_work_max(u8 index) {
+u32 get_move_work_max(u8 index) {
     if (system_w.field_0xa4 == 0) {
         return 0;
     }
@@ -1270,14 +1276,16 @@ void create_move_work(long kind) {
 }
 
 /* 0x800CFBA0 - reset the stream record and stamp its top byte. */
-extern "C" void system_clear_color_set(u8* color) {
-    color_rgba_copy((u8*)&system_w.field_0x7bc, color);
-    system_w.field_0x7bc.bytes[3] = 0xFF;
+#pragma dont_inline on
+extern "C" void system_clear_color_set(const GXColor* color) {
+    system_w.clear_color.color = *color;
+    system_w.clear_color.color.a = 0xFF;
 }
+#pragma dont_inline reset
 
 /* 0x800CFBE0 - the stream record's word. */
 extern "C" __declspec(export) u32 fn_800CFBE0(void) {
-    return system_w.field_0x7bc.value;
+    return system_w.clear_color.word;
 }
 
 /* 0x800CFBF0 (0x74): Loads the resident file into the top 0xA900 bytes of the +0x4C region and binds it. */
@@ -2670,7 +2678,7 @@ u8** get_str_tbl(long index) {
 
 /* 0x800D2E68/0x800D2EA4/0x800D2EE0 - the three message-table lookups. */
 extern "C" u32 str_tbl_skill_get(u32 id) {
-    return ((StrTbl*)get_str_tbl_ptr())->field_0x90[(u16)id];
+    return ((StrTbl*)get_str_tbl_ptr())->work_heap[(u16)id];
 }
 
 extern "C" u32 str_tbl_course_get(u32 id) {

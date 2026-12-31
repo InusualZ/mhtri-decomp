@@ -24,6 +24,7 @@
 #include "IPC/memory.h"
 #include "NAND/nand.h"
 #include "Runtime.PPCEABI.H/memcpy.h"
+#include "MSL_C/string.h" /* strcpy (rule 2) */
 
 /* ===================================================================================================
  * FS/ISFS - the SDK file-system library's entry points at 0x804B1CA0..0x804B32D0.
@@ -163,7 +164,6 @@ static u32 __fsRequestPending;
 static char* __devfs;
 static u32 __fsInitialized;
 
-char* strcpy(char* dst, const char* src);
 
 /* Open the `/dev/fs` device, carve the IPC arena window for it and create the FS heap. */
 s32 ISFS_OpenLib(void)

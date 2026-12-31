@@ -749,7 +749,7 @@ extern "C" __declspec(noinline) inline nw4r::math::QUAT* quat_slerp(nw4r::math::
 /* 0x80060FAC (0x40): the quaternion of the matrix at `pMtx`. */
 extern "C" __declspec(noinline) inline nw4r::math::QUAT* quat_from_mtx34(nw4r::math::QUAT* pOut, const nw4r::math::MTX34* pMtx)
 {
-    QUATMtx(pOut, mtx34_const_ptr((u32)pMtx));
+    QUATMtx(pOut, mtx34_const_ptr(pMtx));
     return pOut;
 }
 
@@ -1792,9 +1792,9 @@ const nw4r::g3d::ChrAnmResult* nw4r::g3d::AnmObjChrBlend::GetResult(ChrAnmResult
         pResult->rt.m[1][3] = trans.y;
         pResult->rt.m[2][3] = trans.z;
     } else {
-        f32* pRow0 = pResult->rt.m[0];
-        f32* pRow1 = pResult->rt.m[1];
-        f32* pRow2 = pResult->rt.m[2];
+        VEC3* pRow0 = (VEC3*)pResult->rt.m[0];
+        VEC3* pRow1 = (VEC3*)pResult->rt.m[1];
+        VEC3* pRow2 = (VEC3*)pResult->rt.m[2];
         vec3_cross(pRow2, pRow0, pRow1);
         if (0.0f == vec3_length_sq(pRow0) || 0.0f == vec3_length_sq(pRow2)) {
             pResult->rt.m[0][0] = firstRot.m[0][0];

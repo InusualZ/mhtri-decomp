@@ -15,7 +15,6 @@
  */
 
 #include "types.h"
-#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "nw4r/math.h"
 #include "gx.h"
@@ -404,7 +403,7 @@ extern "C" void fn_802F3D94(_EFT* self)
             rotVecY(&wander, (ran_suu(0) & 0x3FFF) - 0x2000);
         }
         work->vel_0x0C += wander;
-        if (vec3_len((f32*)&work->vel_0x0C) > 400.0f) {
+        if (vec3_len(&work->vel_0x0C) > 400.0f) {
             vec3_normalize_into(&work->vel_0x0C, &work->vel_0x0C);
             vec3_scale_in_place(&work->vel_0x0C, 400.0f);
         }
@@ -595,7 +594,7 @@ extern "C" void eft034_ray_flicker(_EFT* self)
     if (work->ray_on_0x42 == 1) {
         eft034_ray_origin_get(self, &tip);
         dir = *(&(self->pos_0x18 - tip));
-        len = vec3_len((f32*)&dir);
+        len = vec3_len(&dir);
         mtx34_identity(&mtx);
         calcVecAngXY(&dir, &ang_x, &ang_y);
         rotMatrixX(ang_x + 0xC000, &mtx);
@@ -710,7 +709,7 @@ extern "C" void eft034_throw_start(_EFT* self, u8 phase)
     case 0:
         work->gravity_0x38 = -2.0f;
         ofs = *(&(to - from));
-        dist = vec3_len((f32*)&ofs);
+        dist = vec3_len(&ofs);
         if (dist > 0.001f) {
             vec3_normalize_into(&ofs, &ofs);
             dist = dist / 35.0f;
@@ -723,7 +722,7 @@ extern "C" void eft034_throw_start(_EFT* self, u8 phase)
     case 1:
         work->gravity_0x38 = -1.0f;
         ofs = *(&(to - from));
-        dist = vec3_len((f32*)&ofs);
+        dist = vec3_len(&ofs);
         if (dist > 0.001f) {
             vec3_normalize_into(&ofs, &ofs);
             dist = dist / 27.0f;

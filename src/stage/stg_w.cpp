@@ -203,7 +203,7 @@ typedef struct StageGroup {
     /* +0x0C */ struct StageZone** zones; /* the warp zone list of each area */
     /* +0x10 */ char** area_files; /* each area's record file */
     /* +0x14 */ StagePartDef** part_defs; /* four per area */
-    /* +0x18 */ u32* field_0x18;
+    /* +0x18 */ u8** joint_lists; /* per area: a 0xFF-ended joint byte list, or 0 */
     /* +0x1C */ StageStart* start;
 } StageGroup; /* size: 0x20 */
 
@@ -323,7 +323,6 @@ void stage_part_update(StageWork* w, StagePart* part, u8* joints, u8* vis_ids, u
 
 #include "ef/system_core.h"
 
-#include "sqrtf_thunk.h"
 
 #include "userdata_util.h"
 
@@ -420,6 +419,7 @@ void stage_part_update(StageWork* w, StagePart* part, u8* joints, u8* vis_ids, u
 #include "light/light_area_setup.h"
 
 #include "enemy/em_sub_area_fx_set.h"
+#include "ef/eft036.h"
 
 #include "lobby/lb_area_fx_set.h"
 
@@ -429,7 +429,7 @@ void stage_part_update(StageWork* w, StagePart* part, u8* joints, u8* vis_ids, u
 
 #include "menu/place_model_step.h"
 
-#include "camera/camera_quake_req.h"
+#include "camera/camera_main.h"
 
 #include "lobby/lb_interior_fx_spawn.h"
 
@@ -443,7 +443,6 @@ void stage_part_update(StageWork* w, StagePart* part, u8* joints, u8* vis_ids, u
 
 #include "Pl/pl_land_grid_a_load.h"
 
-#include "vec3_segment_box_ck.h"
 
 #include "enemy/em_res_node_trans_get.h"
 
@@ -1777,14 +1776,15 @@ extern "C" f32 stg_area_ceiling_get(u8 id)
     return e->field_0x34;
 }
 
-/* Returns the current map's +0x18 word array entry for `id`, or 0. */
-extern "C" u32 stage_area_word_get(u8 id)
+/* Returns the current map's joint byte list for area `id`, or 0. */
+/* free: C linkage evidenced - the map row is the unmangled `stage_area_word_get` */
+extern "C" u8* stage_area_word_get(u8 id)
 {
     StageWork* w = SW;
-    u32* arr;
+    u8** arr;
     if ((u8)id == 0xFF)
         return 0;
-    arr = ((StageGroup*)stage_map_group_get(w->mapno))->field_0x18;
+    arr = ((StageGroup*)stage_map_group_get(w->mapno))->joint_lists;
     if (arr == 0)
         return 0;
     return arr[(u8)id];
@@ -2880,7 +2880,7 @@ extern "C" u32 stage_zone_hit_ck(StageZone* zone, StageZone** out, VEC3* pos)
         case 1:
             setVector3(&a, zone->pos.x, zone->pos.y, zone->pos.z);
             setVector3(&b, zone->pos2.x, zone->pos2.y, zone->pos2.z);
-            hit = vec3_segment_box_ck(pos, &a, &b, zone->height, zone->radius);
+            hit = (u8)vec3_segment_box_ck(pos, &a, &b, zone->height, zone->radius);
             break;
         }
         if (hit != 0) {
@@ -4059,7 +4059,7 @@ extern "C" void stage_eft_strips_spawn(StageWork* st)
         for (; strip[0] > 0.0f; strip += 3, slot += 0x0C) {
             for (i = 0; (f32)i < strip[2] / strip[1]; i++) {
                 f32 frame = strip[0] + (f32)i * strip[1];
-                if (mhchar_frame_check((void*)st->chars[0], 0, 0, frame, 0.0f) != 0) {
+                if (mhchar_frame_check((MHchar*)st->chars[0], 0, 0, frame, 0.0f) != 0) {
                     vec_to_mh_vec3(&pos, (struct Vec*)slot);
                     ::eft028_set_koware(0xB, &pos, st->areano, 0);
                 }
@@ -4648,7 +4648,7 @@ extern "C" void stage_colour_cycle_update(void)
     s16 low;
 
     count = lb_item_list_step_get();
-    peak = lb_item_list_depth_get(count);
+    peak = lb_item_list_depth_get();
     table = stage_blend_table_get();
     step = 30.0f / (f32)count;
     low = 7;

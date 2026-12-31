@@ -6,27 +6,34 @@
  * RANGE. .text 0x802FBE44-0x802FF234 (58 functions, the `__sinit` included); extab 0x80015754-0x800158B4, extabindex
  *   0x80034164-0x80034374, .ctors 0x8056F394-0x8056F398, .rodata 0x805707C0-0x80570840 (the two turn sequences),
  *   .data 0x805D9040-0x805DABA8 (`em023_prog_tbl` first), .bss 0x806BE0D8-0x806BE108, .sdata 0x80792A18-0x80792A38,
- *   .sdata2 0x8079AC48-0x8079AD88.  Seams (from the former `lobby/fn_802FA9A0.cpp` band): the TU ends with its
+ *   .sdata2 0x8079AC48-0x8079AD88.  Seams (from the former `lobby/lb_unlock.cpp` band): the TU ends with its
  *   `__sinit` (0x802FF180, unwind entry 0x80034368), as every `enemy/emNNN_prog.cpp` does; `.data` opens with
  *   `em023_prog_tbl`, which `enemy/enemy_control.cpp` lists; its `.sdata2` run starts at 0x8079AC48 after
  *   `ef/eft038.cpp`'s and ends with the `__sinit`'s 0x8079AD80 before `lobby/lb_barter.cpp`'s; 57 of its functions are
  *   force-active in retail's `.comment` like the other enemy programs'.
- * FLAGS. The lobby library's `cflags_lobby` (Wii/1.3) and the file-scope `#pragma peephole off` the band carried, the
- *   source moved byte-identically.  em023_stage_actor_busy_ck takes a scoped `#pragma optimization_level 4`.
+ * FLAGS. The lobby library's `cflags_lobby` (Wii/1.3), the file-scope `#pragma peephole off` the band carried and
+ *   `#pragma pool_data off`: retail addresses every table through its own symbol (`lis`/`addi`); with the tables
+ *   defined above their users and data pooling on, em023_sound_dispatch (84.22 %) and em023_demo5 (94.46 %) load a
+ *   hoisted `...data.0` base instead (playbook 194).  em023_stage_actor_busy_ck takes a scoped
+ *   `#pragma optimization_level 4`.
  * NAMES. The file name follows `em023_prog_tbl` (`enemy/em015_prog.cpp`'s scheme).  GUESS: em023_* (slot names after
- *   `Em015ProgTbl`'s scheme, the action groups by motion and purpose); the data rows em023_turn_seq_a/b,
- *   em023_se_seq_*, em023_se_alt_seq_*, em023_route_*, em023_demo5_keys_a..f, em023_se_ofs_a/b.
- * RESIDUALS. Every function matches.  Flip blocker: `.rodata`/`.data`/`.sdata` are reached through `extern`
- *   declarations (not emitted), `em023_prog_tbl` among them, which `enemy/enemy_control.o` references and through which
- *   the 57 functions retail's `.comment` marks force-active stay reachable; the claim (0x1B68 B of `.data`, the
- *   sound records' unnamed sub-records and `.sdata` words) is the next step.
+ *   `Em015ProgTbl`'s scheme, the action groups by motion and purpose); the `Em023ProgTbl` slot names (after
+ *   `Em008ProgTbl`); the data rows em023_turn_seq_a/b, em023_se_seq_<sub-state>/em023_se_alt_seq_<sub-state> (the
+ *   sub-state that first plays each table) with their em023_se_rec_<sub-state>_<entry>/em023_se_alt_rec_* records and
+ *   the `.sdata` loop words em023_se_loop_8f/_b1, em023_route_*, em023_demo5_keys_a..f, em023_se_ofs_a/b.
+ * DATA. Every table is defined from the claimed range's bytes and relocations in retail order, above its user:
+ *   the turn sequences (`.rodata`) and `em023_prog_tbl` at the top, so the move dispatcher's switch table follows the
+ *   program table; the action-10/11 sound programs before em023_sound_dispatch; the routes (`.sdata` ids and the
+ *   one-heading routes, `.data` four-heading routes) before em023_route_step; the demo-5 keys before em023_demo5, so
+ *   its switch table closes `.data`.  `em023_prog_tbl` is defined with C linkage as its own `Em023ProgTbl`;
+ *   `enemy/enemy_control.cpp` lists it through `enemy/em023_prog_tbl.h`'s word view.
+ * RESIDUALS. None: every function, `.rodata`, `.data`, `.sdata`, `.bss` and `.sdata2` match the claim.
  * SHAPES. A one-value test retail compares signed (`cmpwi`) is a one-case `switch`, the degree-to-angle macro converts
  *   through `s32`, the turn-away heading is adjusted in place (`+=`/`-=`), the 3-argument `eft_slot_marks_set_sync`
  *   call and the float argument of `em_ground_ck` go through casts of the owner's declarations.
  */
 #include "types.h"
-#include "lobby/fn_802FA9A0.h"
-#include "enemy/em023_prog_tbl.h"
+#include "lobby/lb_unlock.h"
 #include "userdata_util.h"
 #include "ef/fn_800CDB2C.h"
 #include "ef/eft_res.h"
@@ -46,7 +53,6 @@
 #include "lobby/lb_npc_dress_refresh_all.h"
 #include "lobby/lb_world_submode_get.h"
 #include "lobby/fn_801E7530.h"
-#include "userdata_online_first_set.h"
 #include "pl.h"
 #include "ef.h"
 #include "enemy/ENEMY_WORK.h"
@@ -105,6 +111,7 @@
 #include "userdata_item.h"
 
 #pragma peephole off
+#pragma pool_data off
 
 extern "C" {
 
@@ -112,34 +119,70 @@ extern "C" {
  * em023: the program `em023_prog_tbl` runs.
  * ------------------------------------------------------------------------------------------------------------- */
 
-/* The two turn sequences the em023 move actions run (`em_turn_seq_start`/`em_turn_seq_step`): four 16-byte steps. */
-extern const u32 em023_turn_seq_a[16];
-extern const u32 em023_turn_seq_b[16];
+/* The two turn sequences the em023 move actions run (`em_turn_seq_start`/`em_turn_seq_step`, `.rodata`): a four-word
+ * head (the frame count, the turn span and the packed rate), then three four-word steps whose first word carries the
+ * motion in its high half. */
+const u32 em023_turn_seq_a[16] = {
+    0x00000014, 0x0000003C, 0x00000000, 0x40002AAB,
+    0x000A0000, 0x00000014, 0x00000000, 0x00000001,
+    0x00020000, 0x0000000A, 0x00000000, 0x00000001,
+    0x00030000, 0x0000000A, 0x00000000, 0x00000001,
+};
 
-/* The per-sub-state sound programs of actions 10 and 11 (`em_se_tbl_play` / `em_se_tbl_play_alt`). */
-extern EmSeEntry em023_se_seq_0a[];
-extern EmSeEntry em023_se_seq_30[];
-extern EmSeEntry em023_se_seq_31[];
-extern EmSeEntry em023_se_seq_89[];
-extern EmSeEntry em023_se_seq_8a[];
-extern EmSeEntry em023_se_seq_8b[];
-extern EmSeEntry em023_se_seq_8c[];
-extern EmSeEntry em023_se_seq_8f[];
-extern EmSeEntry em023_se_seq_a1[];
-extern EmSeEntry em023_se_seq_b1[];
-extern EmSeEntry em023_se_alt_seq_00[];
-extern EmSeEntry em023_se_alt_seq_3b[];
+const u32 em023_turn_seq_b[16] = {
+    0x00000032, 0x00000064, 0x00000000, 0x40002AAB,
+    0x000F0000, 0x00000006, 0x00000000, 0x00000001,
+    0x000F0000, 0x00000006, 0x00000000, 0x00000001,
+    0x000F0000, 0x00000006, 0x00000000, 0x00000001,
+};
 
-/* The route the action-12 walk follows per map kind and area: the move-target ids (0xFF ends a route) and the heading
- * each leg starts with. */
-extern u8 em023_route_m1_a07[4];
-extern u8 em023_route_m1_a12[4];
-extern u8 em023_route_m3_a02[4];
-extern u8 em023_route_m3_a08[4];
-extern f32 em023_route_ang_m1_a07[4];
-extern f32 em023_route_ang_m1_a12[4];
-extern f32 em023_route_ang_m3_a02[1];
-extern f32 em023_route_ang_m3_a08[1];
+void em023_work_clear(_ENEMY_WORK* self);
+void em023_init(_ENEMY_WORK* self, u8 mode);
+void em023_frame_update(_ENEMY_WORK* self);
+void em023_action_dispatch(_ENEMY_WORK* self);
+void em023_motion_next(_ENEMY_WORK* self, u8* action, u8* sub);
+void em023_event_notify(_ENEMY_WORK* self, u8 kind, u8 sub);
+void em023_motion_events(_ENEMY_WORK* self);
+void em023_tev_color(_ENEMY_WORK* self);
+u8 em023_state_query(_ENEMY_WORK* self, u8 kind);
+void em023_action_select(_ENEMY_WORK* self, u8* action, u8* sub);
+void em023_action_rearm(_ENEMY_WORK* self);
+
+/* The em023 program table (`em023_prog_tbl`): the entry points the shared enemy program driver calls (slot names
+ * follow `Em008ProgTbl`'s scheme, a GUESS from the functions they hold).  size: 0x6C */
+struct Em023ProgTbl {
+    /* +0x00 */ void (*work_clear_0x00)(_ENEMY_WORK* self);
+    /* +0x04 */ void (*init_0x04)(_ENEMY_WORK* self, u8 mode);
+    /* +0x08 */ void (*frame_update_0x08)(_ENEMY_WORK* self);
+    /* +0x0C */ void (*action_run_0x0C)(_ENEMY_WORK* self);
+    /* +0x10 */ void (*motion_next_0x10)(_ENEMY_WORK* self, u8* action, u8* sub);
+    /* +0x14 */ void (*event_notify_0x14)(_ENEMY_WORK* self, u8 kind, u8 sub);
+    /* +0x18 */ void (*motion_events_0x18)(_ENEMY_WORK* self);
+    /* +0x1C */ u32 pad_0x1C;
+    /* +0x20 */ void (*tev_color_0x20)(_ENEMY_WORK* self);
+    /* +0x24 */ u8 (*state_query_0x24)(_ENEMY_WORK* self, u8 kind);
+    /* +0x28 */ u32 pad_0x28[2];
+    /* +0x30 */ void (*action_select_0x30)(_ENEMY_WORK* self, u8* action, u8* sub);
+    /* +0x34 */ void (*action_rearm_0x34)(_ENEMY_WORK* self);
+    /* +0x38 */ u32 pad_0x38[13];
+};
+
+Em023ProgTbl em023_prog_tbl = {
+    em023_work_clear,
+    em023_init,
+    em023_frame_update,
+    em023_action_dispatch,
+    em023_motion_next,
+    em023_event_notify,
+    em023_motion_events,
+    0,
+    em023_tev_color,
+    em023_state_query,
+    {0, 0},
+    em023_action_select,
+    em023_action_rearm,
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+};
 
 } /* extern "C" */
 
@@ -160,14 +203,6 @@ extern "C" Em023SeOfs em023_se_ofs_b = {
 };
 
 extern "C" {
-
-/* The demo-5 key tables `em_demo_key3_apply`/`em_demo_key_apply` interpolate (position keys, rotation keys). */
-extern u8 em023_demo5_keys_a[];
-extern u8 em023_demo5_keys_b[];
-extern u8 em023_demo5_keys_c[];
-extern u8 em023_demo5_keys_d[];
-extern u8 em023_demo5_keys_e[];
-extern u8 em023_demo5_keys_f[];
 
 u32 em023_stage_actor_busy_ck(u32 area);
 
@@ -1120,6 +1155,103 @@ void em023_act7_dispatch(_ENEMY_WORK* self) {
     em023_act7_mot28(self);
 }
 
+/* The action-10 sound programs (`em_se_tbl_play`) and their records, in retail order: each table follows its records;
+ * a count word (kind 3/5) sits in the entry's record slot, and two tables end on a `.sdata` loop word. */
+EmSeRecord em023_se_rec_0a_0 = {0x64, 0, 0, 0, 0, {0, 1, 0, 0}, 0};
+EmSeEntry em023_se_seq_0a[2] = {
+    {0x00, {0, 0, 0}, &em023_se_rec_0a_0},
+    {0xFF, {0, 0, 0}, 0},
+};
+
+EmSeRecord em023_se_rec_30_1 = {0x6E, 0, 0, 0, 0, {0, 4, 0, 0}, 0};
+EmSeRecord em023_se_rec_30_2 = {0x6F, 0, 10, 0, 0, {0, 1, 0, 0}, 0};
+EmSeEntry em023_se_seq_30[4] = {
+    {0x03, {0, 0, 0}, reinterpret_cast<const EmSeRecord*>(0x78)},
+    {0x00, {0, 0, 0}, &em023_se_rec_30_1},
+    {0x00, {0, 0, 0}, &em023_se_rec_30_2},
+    {0xFF, {0, 0, 0}, 0},
+};
+
+EmSeRecord em023_se_rec_31_1 = {0x6C, 0, 0, 0, 0, {0, 4, 0, 0}, 0};
+EmSeRecord em023_se_rec_31_2 = {0x6D, 0, 10, 0, 0, {0, 1, 0, 0}, 0};
+EmSeEntry em023_se_seq_31[4] = {
+    {0x03, {0, 0, 0}, reinterpret_cast<const EmSeRecord*>(0x78)},
+    {0x00, {0, 0, 0}, &em023_se_rec_31_1},
+    {0x00, {0, 0, 0}, &em023_se_rec_31_2},
+    {0xFF, {0, 0, 0}, 0},
+};
+
+EmSeRecord em023_se_rec_89_1 = {0x67, 0, 0, 0, 0, {0, 8, 0, 0}, 0};
+EmSeEntry em023_se_seq_89[3] = {
+    {0x05, {0, 0, 0}, reinterpret_cast<const EmSeRecord*>(0x104)},
+    {0x00, {0, 0, 0}, &em023_se_rec_89_1},
+    {0xFD, {0, 0, 0}, 0},
+};
+
+EmSeRecord em023_se_rec_8a_0 = {0x0, 0, 0, 0, 0, {1, 0, 0, 0}, 0};
+EmSeEntry em023_se_seq_8a[2] = {
+    {0x01, {0, 0, 0}, &em023_se_rec_8a_0},
+    {0xFE, {0, 0, 0}, 0},
+};
+
+EmSeRecord em023_se_rec_8b_0 = {0x66, 0, 0, 0, 0, {1, 0, 0, 0}, 0};
+EmSeEntry em023_se_seq_8b[2] = {
+    {0x00, {0, 0, 0}, &em023_se_rec_8b_0},
+    {0xFE, {0, 0, 0}, 0},
+};
+
+EmSeRecord em023_se_rec_8c_1 = {0x6C, 0, 0, 0, 0, {0, 8, 2, 0}, (const EmSeOffset*)&em023_se_ofs_a.ofs};
+EmSeRecord em023_se_rec_8c_2 = {0x0, 0, 0, 0, 0, {1, 0, 0, 0}, 0};
+EmSeRecord em023_se_rec_8c_3 = {0x6D, 0, 10, 0, 0, {0, 1, 2, 0}, (const EmSeOffset*)&em023_se_ofs_b.ofs};
+EmSeEntry em023_se_seq_8c[5] = {
+    {0x05, {0, 0, 0}, reinterpret_cast<const EmSeRecord*>(0x16)},
+    {0x00, {0, 0, 0}, &em023_se_rec_8c_1},
+    {0x01, {0, 0, 0}, &em023_se_rec_8c_2},
+    {0x00, {0, 0, 0}, &em023_se_rec_8c_3},
+    {0xFE, {0, 0, 0}, 0},
+};
+
+EmSeRecord em023_se_rec_8f_1 = {0x1, 0, 10, 0, 0, {0, 8, 0, 0}, 0};
+u32 em023_se_loop_8f = 0x05140000;
+EmSeEntry em023_se_seq_8f[3] = {
+    {0x05, {0, 0, 0}, reinterpret_cast<const EmSeRecord*>(0x2)},
+    {0x00, {0, 0, 0}, &em023_se_rec_8f_1},
+    {0xFE, {0, 0, 0}, (const EmSeRecord*)&em023_se_loop_8f},
+};
+
+EmSeRecord em023_se_rec_a1_0 = {0x68, 0, 0, 0, 0, {0, 1, 0, 0}, 0};
+EmSeEntry em023_se_seq_a1[2] = {
+    {0x00, {0, 0, 0}, &em023_se_rec_a1_0},
+    {0xFF, {0, 0, 0}, 0},
+};
+
+u32 em023_se_loop_b1 = 0x051D0000;
+EmSeEntry em023_se_seq_b1[2] = {
+    {0x00, {0, 0, 0}, &em023_se_rec_0a_0},
+    {0xFE, {0, 0, 0}, (const EmSeRecord*)&em023_se_loop_b1},
+};
+
+/* The action-11 sound programs (`em_se_tbl_play_alt`) and their records. */
+EmSeRecord em023_se_alt_rec_00_1 = {0x70, 0, 0, 0, 0, {0, 8, 0, 0}, 0};
+EmSeRecord em023_se_alt_rec_00_3 = {0x70, 0, 0, 0, 0, {0, 1, 0, 0}, 0};
+EmSeRecord em023_se_alt_rec_00_5 = {0x71, 0, 0, 0, 0, {0, 4, 0, 0}, 0};
+EmSeEntry em023_se_alt_seq_00[7] = {
+    {0x05, {0, 0, 0}, reinterpret_cast<const EmSeRecord*>(0x1AE)},
+    {0x00, {0, 0, 0}, &em023_se_alt_rec_00_1},
+    {0x0F, {0, 0, 0}, 0},
+    {0x01, {0, 0, 0}, &em023_se_alt_rec_00_3},
+    {0x03, {0, 0, 0}, reinterpret_cast<const EmSeRecord*>(0x1)},
+    {0x00, {0, 0, 0}, &em023_se_alt_rec_00_5},
+    {0xFF, {0, 0, 0}, 0},
+};
+
+EmSeRecord em023_se_alt_rec_3b_1 = {0x71, 0, 0, 0, 0, {0, 4, 0, 0}, 0};
+EmSeEntry em023_se_alt_seq_3b[3] = {
+    {0x03, {0, 0, 0}, reinterpret_cast<const EmSeRecord*>(0x1)},
+    {0x00, {0, 0, 0}, &em023_se_alt_rec_3b_1},
+    {0xFF, {0, 0, 0}, 0},
+};
+
 /* Action 10: plays the sound program of the current sub-state, or ends the action. */
 void em023_sound_dispatch(_ENEMY_WORK* self) {
     switch (self->state_sub) {
@@ -1188,6 +1320,17 @@ void em023_sound_alt_dispatch(_ENEMY_WORK* self) {
         break;
     }
 }
+
+/* The route the action-12 walk follows per map kind and area: the move-target ids (0xFF ends a route) and the heading
+ * each leg starts with (-1: none). */
+u8 em023_route_m1_a07[4] = {1, 2, 3, 0xFF};
+f32 em023_route_ang_m1_a07[4] = {0.0f, 0.0f, 0.0f, -1.0f};
+u8 em023_route_m1_a12[4] = {1, 2, 3, 0xFF};
+f32 em023_route_ang_m1_a12[4] = {0.0f, 0.0f, 0.0f, -1.0f};
+u8 em023_route_m3_a02[4] = {0xFF, 0, 0, 0};
+f32 em023_route_ang_m3_a02[1] = {-1.0f};
+u8 em023_route_m3_a08[4] = {0xFF, 0, 0, 0};
+f32 em023_route_ang_m3_a08[1] = {-1.0f};
 
 /* Action 12: walks the area's route leg by leg - each arrival sets the next move target and heading and restarts the
  * action, the end of the route (or an area without one) ends it. */
@@ -1408,6 +1551,406 @@ void em023_demo4_start(_ENEMY_WORK* self) {
     em_demo_rot_set(self, 0.0f, -12.0f, 0.0f);
     em_state_set(self, 11, 0x38);
 }
+
+/* The demo-5 key tables `em_demo_key3_apply`/`em_demo_key_apply` interpolate: rows of a frame number and its keyed
+ * values (a, c, e: position x/y/z; b, d: rotation x/y/z; f: one rotation value); a frame of -1 ends a table. */
+f32 em023_demo5_keys_a[628] = {
+    778.0f, -71.85f, 36.43f, -1955.05f,
+    788.0f, -71.67f, 36.16f, -1955.12f,
+    790.0f, -71.55f, 36.06f, -1955.06f,
+    792.0f, -71.41f, 36.01f, -1954.93f,
+    794.0f, -71.28f, 36.03f, -1954.73f,
+    796.0f, -71.2f, 36.14f, -1954.49f,
+    798.0f, -71.19f, 36.38f, -1954.2f,
+    800.0f, -71.25f, 36.65f, -1953.96f,
+    802.0f, -57.36f, 31.76f, -1952.43f,
+    804.0f, -45.26f, 26.11f, -1953.39f,
+    806.0f, -34.36f, 19.68f, -1955.67f,
+    808.0f, -24.51f, 12.82f, -1958.72f,
+    810.0f, -15.26f, 5.75f, -1961.96f,
+    812.0f, -6.36f, -1.2f, -1964.92f,
+    814.0f, 1.93f, -7.09f, -1966.99f,
+    816.0f, 9.04f, -11.04f, -1968.28f,
+    818.0f, 15.78f, -11.21f, -1968.22f,
+    820.0f, 22.52f, -7.33f, -1967.07f,
+    822.0f, 30.22f, -1.45f, -1964.96f,
+    824.0f, 39.27f, 4.7f, -1962.31f,
+    826.0f, 50.15f, 11.49f, -1959.51f,
+    828.0f, 63.58f, 20.13f, -1955.7f,
+    830.0f, 75.36f, 23.24f, -1954.18f,
+    832.0f, 86.46f, 24.36f, -1953.21f,
+    834.0f, 96.82f, 24.75f, -1952.63f,
+    836.0f, 106.28f, 24.18f, -1952.19f,
+    838.0f, 113.58f, 22.55f, -1951.88f,
+    840.0f, 117.11f, 20.31f, -1951.84f,
+    842.0f, 116.71f, 16.85f, -1952.07f,
+    844.0f, 115.05f, 10.32f, -1953.61f,
+    846.0f, 103.89f, -2.01f, -1957.25f,
+    848.0f, 89.93f, -21.25f, -1958.69f,
+    850.0f, 81.79f, -46.13f, -1961.33f,
+    852.0f, 87.7f, -72.28f, -1972.42f,
+    854.0f, 106.05f, -95.49f, -1991.25f,
+    856.0f, 133.12f, -119.5f, -2016.79f,
+    858.0f, 178.3f, -134.81f, -2034.85f,
+    860.0f, 237.06f, -128.14f, -2046.99f,
+    862.0f, 269.6f, -77.9f, -2054.45f,
+    864.0f, 252.75f, -20.27f, -2064.12f,
+    866.0f, 223.85f, -2.98f, -2073.26f,
+    868.0f, 186.95f, -6.56f, -2076.98f,
+    870.0f, 149.02f, -29.0f, -2076.36f,
+    872.0f, 111.63f, -65.61f, -2072.62f,
+    874.0f, 83.76f, -113.37f, -2070.52f,
+    876.0f, 94.09f, -129.99f, -2082.46f,
+    878.0f, 92.43f, -152.55f, -2094.75f,
+    880.0f, 78.95f, -174.59f, -2103.55f,
+    882.0f, 57.57f, -191.1f, -2106.57f,
+    884.0f, 33.79f, -199.74f, -2103.83f,
+    886.0f, 12.5f, -200.9f, -2097.29f,
+    888.0f, -3.65f, -196.91f, -2089.95f,
+    890.0f, -14.76f, -190.78f, -2084.7f,
+    892.0f, -62.42f, -180.09f, -2067.16f,
+    894.0f, -125.83f, -182.36f, -2052.33f,
+    896.0f, -203.38f, -192.56f, -2051.95f,
+    898.0f, -260.98f, -193.44f, -2092.36f,
+    900.0f, -276.85f, -169.03f, -2141.94f,
+    902.0f, -275.97f, -136.84f, -2147.42f,
+    904.0f, -258.44f, -107.83f, -2133.24f,
+    906.0f, -228.25f, -89.41f, -2100.83f,
+    908.0f, -186.72f, -84.53f, -2057.19f,
+    910.0f, -142.8f, -88.97f, -2003.3f,
+    912.0f, -140.77f, -68.98f, -1953.02f,
+    914.0f, -113.19f, -54.77f, -1905.67f,
+    916.0f, -68.82f, -51.78f, -1872.48f,
+    918.0f, -20.59f, -60.4f, -1857.52f,
+    920.0f, 21.19f, -76.55f, -1857.82f,
+    922.0f, 52.38f, -94.53f, -1866.84f,
+    924.0f, 75.65f, -110.35f, -1878.79f,
+    926.0f, 96.87f, -124.23f, -1892.08f,
+    928.0f, 92.14f, -168.71f, -1935.37f,
+    930.0f, 75.29f, -239.2f, -1979.76f,
+    932.0f, 49.19f, -329.47f, -2031.4f,
+    934.0f, 40.24f, -399.87f, -2102.11f,
+    936.0f, 26.58f, -419.61f, -2174.97f,
+    938.0f, -26.82f, -412.87f, -2203.99f,
+    940.0f, -81.58f, -388.1f, -2200.05f,
+    942.0f, -124.2f, -355.07f, -2165.55f,
+    944.0f, -143.45f, -322.99f, -2110.53f,
+    946.0f, -145.77f, -301.28f, -2039.28f,
+    948.0f, -192.54f, -276.64f, -1969.07f,
+    950.0f, -199.1f, -247.03f, -1892.85f,
+    952.0f, -174.08f, -223.99f, -1829.07f,
+    954.0f, -134.33f, -211.55f, -1785.12f,
+    956.0f, -93.31f, -206.71f, -1757.83f,
+    958.0f, -54.7f, -204.32f, -1739.75f,
+    960.0f, -14.07f, -202.29f, -1726.07f,
+    962.0f, 34.52f, -203.83f, -1717.97f,
+    964.0f, 55.91f, -239.7f, -1752.02f,
+    966.0f, 57.29f, -313.55f, -1788.94f,
+    968.0f, 40.68f, -420.94f, -1828.47f,
+    970.0f, 42.9f, -529.31f, -1890.07f,
+    972.0f, 39.63f, -592.72f, -1972.29f,
+    974.0f, -13.1f, -611.05f, -2016.32f,
+    976.0f, -73.71f, -600.44f, -2030.26f,
+    978.0f, -124.03f, -572.03f, -2013.22f,
+    980.0f, -150.16f, -539.57f, -1976.05f,
+    982.0f, -156.05f, -516.41f, -1919.93f,
+    984.0f, -208.71f, -489.53f, -1834.17f,
+    986.0f, -216.52f, -459.6f, -1749.65f,
+    988.0f, -195.96f, -436.94f, -1682.28f,
+    990.0f, -165.29f, -421.78f, -1633.26f,
+    992.0f, -132.54f, -408.89f, -1595.06f,
+    994.0f, -93.93f, -394.92f, -1560.98f,
+    996.0f, -41.2f, -382.91f, -1531.5f,
+    998.0f, 28.83f, -381.6f, -1514.05f,
+    1000.0f, 55.27f, -403.07f, -1538.02f,
+    1002.0f, 48.88f, -463.37f, -1560.06f,
+    1004.0f, 12.79f, -561.21f, -1573.23f,
+    1006.0f, -11.29f, -687.14f, -1612.5f,
+    1008.0f, -35.41f, -782.36f, -1687.55f,
+    1010.0f, -86.29f, -813.88f, -1727.17f,
+    1012.0f, -138.17f, -811.73f, -1745.84f,
+    1014.0f, -176.37f, -789.51f, -1743.11f,
+    1016.0f, -194.15f, -764.02f, -1729.63f,
+    1018.0f, -194.56f, -748.3f, -1700.71f,
+    1020.0f, -224.84f, -719.62f, -1607.17f,
+    1022.0f, -219.17f, -695.66f, -1528.03f,
+    1024.0f, -198.93f, -678.59f, -1467.93f,
+    1026.0f, -175.4f, -662.64f, -1419.28f,
+    1028.0f, -145.34f, -642.87f, -1373.53f,
+    1030.0f, -98.2f, -621.45f, -1329.74f,
+    1032.0f, -27.5f, -607.94f, -1295.82f,
+    1034.0f, 61.55f, -614.29f, -1283.2f,
+    1036.0f, 97.48f, -623.97f, -1301.7f,
+    1038.0f, 92.89f, -665.28f, -1309.51f,
+    1040.0f, 53.65f, -741.69f, -1296.13f,
+    1042.0f, 8.59f, -867.53f, -1309.27f,
+    1044.0f, -41.76f, -980.24f, -1369.89f,
+    1046.0f, -92.37f, -1025.59f, -1407.77f,
+    1048.0f, -140.74f, -1037.52f, -1435.63f,
+    1050.0f, -177.23f, -1028.86f, -1451.46f,
+    1052.0f, -201.38f, -1015.04f, -1461.75f,
+    1054.0f, -212.54f, -1007.99f, -1457.44f,
+    1056.0f, -228.64f, -984.38f, -1369.82f,
+    1058.0f, -222.48f, -966.65f, -1300.19f,
+    1060.0f, -210.76f, -950.77f, -1244.48f,
+    1062.0f, -195.48f, -929.84f, -1192.62f,
+    1064.0f, -166.78f, -902.22f, -1139.27f,
+    1066.0f, -113.51f, -874.6f, -1088.58f,
+    1068.0f, -33.28f, -859.08f, -1051.59f,
+    1070.0f, 63.86f, -867.2f, -1039.55f,
+    1072.0f, 109.8f, -867.91f, -1054.27f,
+    1074.0f, 114.01f, -896.93f, -1055.95f,
+    1076.0f, 83.23f, -961.99f, -1033.51f,
+    1078.0f, 41.08f, -1088.4f, -1037.07f,
+    1080.0f, -6.13f, -1214.04f, -1095.48f,
+    1082.0f, -47.88f, -1275.03f, -1143.06f,
+    1084.0f, -90.65f, -1303.49f, -1187.29f,
+    1086.0f, -126.65f, -1309.56f, -1222.79f,
+    1088.0f, -154.95f, -1307.13f, -1252.64f,
+    1090.0f, -172.46f, -1307.48f, -1265.54f,
+    1092.0f, -179.38f, -1315.98f, -1238.71f,
+    1094.0f, -186.71f, -1318.92f, -1176.97f,
+    1095.0f, -190.7f, -1311.64f, -1138.37f,
+    -1.0f, -190.7f, -1311.64f, -1138.37f,
+};
+
+f32 em023_demo5_keys_b[644] = {
+    778.0f, -3.04f, -143.11f, 95.5f,
+    780.0f, -3.04f, -143.02f, 95.49f,
+    782.0f, -3.05f, -142.93f, 95.49f,
+    784.0f, -3.06f, -142.85f, 95.48f,
+    786.0f, -3.07f, -142.76f, 95.48f,
+    788.0f, -3.08f, -142.67f, 95.47f,
+    790.0f, -3.09f, -142.48f, 95.46f,
+    792.0f, -3.12f, -142.26f, 95.45f,
+    794.0f, -3.14f, -142.01f, 95.44f,
+    796.0f, -3.17f, -141.72f, 95.42f,
+    798.0f, -3.2f, -141.41f, 95.4f,
+    800.0f, -3.23f, -141.06f, 95.39f,
+    802.0f, -5.59f, -132.31f, 96.78f,
+    804.0f, -7.77f, -127.64f, 98.2f,
+    806.0f, -9.91f, -124.24f, 99.6f,
+    808.0f, -11.8f, -122.69f, 101.25f,
+    810.0f, -13.25f, -123.15f, 103.34f,
+    812.0f, -14.3f, -124.64f, 105.78f,
+    814.0f, -15.19f, -125.99f, 108.31f,
+    816.0f, -16.53f, -125.49f, 110.42f,
+    818.0f, -18.2f, -124.01f, 112.25f,
+    820.0f, -20.79f, -120.35f, 113.3f,
+    822.0f, -23.76f, -115.97f, 113.89f,
+    824.0f, -26.62f, -112.09f, 114.45f,
+    826.0f, -29.24f, -108.94f, 115.16f,
+    828.0f, -31.83f, -105.93f, 115.82f,
+    830.0f, -34.54f, -102.68f, 116.21f,
+    832.0f, -36.81f, -100.55f, 117.14f,
+    834.0f, -38.29f, -100.26f, 119.16f,
+    836.0f, -39.47f, -100.48f, 121.54f,
+    838.0f, -39.8f, -102.13f, 124.9f,
+    840.0f, -38.26f, -106.33f, 129.93f,
+    842.0f, -35.11f, -111.42f, 135.44f,
+    844.0f, -31.58f, -115.39f, 140.67f,
+    846.0f, -19.67f, -123.31f, 148.87f,
+    848.0f, -7.11f, -127.47f, 153.9f,
+    850.0f, 4.94f, -129.09f, 156.97f,
+    852.0f, 18.71f, -130.18f, 158.53f,
+    854.0f, 24.96f, -127.56f, 160.14f,
+    856.0f, 34.44f, -125.99f, 160.61f,
+    858.0f, 55.94f, -132.39f, 154.09f,
+    860.0f, 74.7f, -161.93f, 123.24f,
+    862.0f, 68.97f, -249.22f, 34.29f,
+    864.0f, 46.63f, -265.41f, 16.02f,
+    866.0f, 34.4f, -265.31f, 12.8f,
+    868.0f, 24.21f, -263.2f, 11.54f,
+    870.0f, 15.07f, -260.32f, 11.26f,
+    872.0f, 3.32f, -257.87f, 11.63f,
+    874.0f, -13.56f, -256.92f, 13.15f,
+    876.0f, 18.35f, -244.14f, 15.14f,
+    878.0f, 49.26f, -224.3f, 25.58f,
+    880.0f, 70.69f, -162.75f, 77.44f,
+    882.0f, 53.99f, -88.02f, 140.93f,
+    884.0f, 23.77f, -61.95f, 152.35f,
+    886.0f, -7.05f, -41.44f, 150.78f,
+    888.0f, -34.78f, -13.61f, 138.05f,
+    890.0f, -50.49f, 35.74f, 104.13f,
+    892.0f, -42.95f, 29.91f, 110.24f,
+    894.0f, -28.88f, 12.39f, 120.3f,
+    896.0f, -14.09f, -1.46f, 122.02f,
+    898.0f, 0.12f, -18.57f, 118.01f,
+    900.0f, 8.41f, -36.84f, 109.2f,
+    902.0f, 7.78f, -45.19f, 100.9f,
+    904.0f, 3.71f, -51.05f, 93.99f,
+    906.0f, -2.67f, -55.0f, 88.82f,
+    908.0f, -10.83f, -60.78f, 86.1f,
+    910.0f, -20.31f, -71.76f, 88.44f,
+    912.0f, -22.51f, -28.1f, 70.56f,
+    914.0f, -9.91f, 12.71f, 52.63f,
+    916.0f, 14.57f, 46.13f, 44.36f,
+    918.0f, 44.1f, 80.89f, 51.17f,
+    920.0f, 63.35f, 151.14f, 101.08f,
+    922.0f, 41.6f, 220.29f, 153.64f,
+    924.0f, 3.55f, 248.14f, 165.63f,
+    926.0f, -37.83f, 269.22f, 165.65f,
+    928.0f, -36.21f, 279.77f, 166.94f,
+    930.0f, -21.58f, 288.52f, 166.97f,
+    932.0f, -6.46f, 296.84f, 163.89f,
+    934.0f, 11.81f, 300.82f, 157.48f,
+    936.0f, 26.98f, 298.61f, 146.08f,
+    938.0f, 29.38f, 297.48f, 133.66f,
+    940.0f, 27.51f, 295.55f, 121.01f,
+    942.0f, 22.25f, 293.96f, 109.52f,
+    944.0f, 14.86f, 290.15f, 99.2f,
+    946.0f, 4.89f, 282.09f, 91.82f,
+    948.0f, -4.9f, 325.4f, 84.71f,
+    950.0f, -1.45f, 369.17f, 70.53f,
+    952.0f, 16.55f, 409.57f, 62.73f,
+    954.0f, 40.16f, 453.37f, 72.93f,
+    956.0f, 49.38f, 518.89f, 114.57f,
+    958.0f, 26.75f, 572.94f, 149.53f,
+    960.0f, -10.56f, 602.49f, 160.41f,
+    962.0f, -52.09f, 629.03f, 157.27f,
+    964.0f, -52.23f, 637.81f, 162.12f,
+    966.0f, -39.27f, 645.59f, 165.93f,
+    968.0f, -25.42f, 656.13f, 164.7f,
+    970.0f, -7.71f, 664.33f, 160.37f,
+    972.0f, 8.3f, 668.45f, 152.28f,
+    974.0f, 12.7f, 673.14f, 141.71f,
+    976.0f, 13.98f, 676.0f, 129.61f,
+    978.0f, 12.5f, 677.61f, 116.87f,
+    980.0f, 9.12f, 675.74f, 103.94f,
+    982.0f, 2.26f, 668.78f, 92.58f,
+    984.0f, -2.69f, 713.14f, 80.44f,
+    986.0f, 8.6f, 756.11f, 68.52f,
+    988.0f, 30.45f, 798.26f, 70.32f,
+    990.0f, 46.92f, 855.24f, 99.39f,
+    992.0f, 34.53f, 917.36f, 140.44f,
+    994.0f, 0.72f, 953.19f, 157.4f,
+    996.0f, -39.85f, 979.24f, 159.32f,
+    998.0f, -77.69f, 1048.57f, 109.73f,
+    1000.0f, -78.66f, 1060.19f, 111.76f,
+    1002.0f, -68.54f, 1040.74f, 143.16f,
+    1004.0f, -54.22f, 1045.22f, 148.41f,
+    1006.0f, -35.35f, 1050.37f, 148.05f,
+    1008.0f, -17.56f, 1054.22f, 142.64f,
+    1010.0f, -9.83f, 1061.52f, 132.44f,
+    1012.0f, -4.42f, 1067.15f, 120.7f,
+    1014.0f, -1.14f, 1071.14f, 107.88f,
+    1016.0f, 0.03f, 1070.93f, 94.49f,
+    1018.0f, -3.6f, 1065.24f, 81.66f,
+    1020.0f, 5.49f, 1108.4f, 68.24f,
+    1022.0f, 26.99f, 1149.23f, 66.41f,
+    1024.0f, 47.28f, 1201.88f, 89.77f,
+    1026.0f, 41.43f, 1268.84f, 135.17f,
+    1028.0f, 10.07f, 1308.94f, 156.84f,
+    1030.0f, -29.49f, 1334.59f, 161.7f,
+    1032.0f, -70.18f, 1373.27f, 143.45f,
+    1034.0f, -60.25f, 1512.97f, 21.55f,
+    1036.0f, -60.04f, 1522.64f, 25.73f,
+    1038.0f, -68.26f, 1505.84f, 54.23f,
+    1040.0f, -64.91f, 1474.11f, 95.13f,
+    1042.0f, -49.64f, 1454.21f, 119.13f,
+    1044.0f, -31.41f, 1448.25f, 123.45f,
+    1046.0f, -20.02f, 1453.4f, 116.28f,
+    1048.0f, -10.66f, 1457.76f, 106.95f,
+    1050.0f, -3.35f, 1460.74f, 96.06f,
+    1052.0f, 1.23f, 1459.41f, 83.9f,
+    1054.0f, -0.11f, 1452.77f, 70.84f,
+    1056.0f, 17.98f, 1492.43f, 63.45f,
+    1058.0f, 41.1f, 1535.93f, 74.23f,
+    1060.0f, 49.64f, 1600.75f, 115.74f,
+    1062.0f, 27.59f, 1653.6f, 150.02f,
+    1064.0f, -8.3f, 1682.49f, 161.06f,
+    1066.0f, -48.05f, 1707.04f, 159.66f,
+    1068.0f, -79.05f, 1805.06f, 79.36f,
+    1070.0f, -44.01f, 1886.28f, 15.24f,
+    1072.0f, -45.3f, 1895.07f, 19.81f,
+    1074.0f, -57.24f, 1888.41f, 37.35f,
+    1076.0f, -61.69f, 1863.44f, 70.76f,
+    1078.0f, -52.8f, 1832.42f, 105.43f,
+    1080.0f, -36.04f, 1818.97f, 117.4f,
+    1082.0f, -23.9f, 1821.3f, 113.53f,
+    1084.0f, -13.63f, 1823.77f, 106.71f,
+    1086.0f, -5.34f, 1825.16f, 97.94f,
+    1088.0f, 0.41f, 1822.18f, 87.57f,
+    1090.0f, 0.7f, 1813.29f, 75.75f,
+    1092.0f, -5.44f, 1805.61f, 64.74f,
+    1094.0f, -14.37f, 1804.22f, 55.73f,
+    1095.0f, -19.83f, 1804.54f, 52.09f,
+    -1.0f, -19.83f, 1804.54f, 52.09f,
+};
+
+f32 em023_demo5_keys_c[68] = {
+    1096.0f, 23.0f, -1039.15f, -1721.5f,
+    1099.0f, 22.93f, -1064.11f, -1721.48f,
+    1102.0f, 22.93f, -1042.96f, -1721.48f,
+    1104.0f, 22.93f, -1030.62f, -1721.48f,
+    1106.0f, 7.98f, -991.68f, -1717.32f,
+    1108.0f, -19.31f, -933.0f, -1711.07f,
+    1110.0f, -67.82f, -859.84f, -1682.75f,
+    1114.0f, -139.95f, -586.19f, -1626.09f,
+    1116.0f, -148.63f, -544.21f, -1597.77f,
+    1122.0f, -174.68f, -448.87f, -1561.67f,
+    1134.0f, -213.86f, -304.91f, -1546.3f,
+    1136.0f, -219.96f, -285.75f, -1542.51f,
+    1150.0f, -267.96f, -185.37f, -1507.39f,
+    1152.0f, -274.81f, -173.03f, -1502.38f,
+    1164.0f, -315.95f, -110.92f, -1472.28f,
+    1205.0f, -456.61f, -18.15f, -1369.43f,
+    -1.0f, -456.61f, -18.15f, -1369.43f,
+};
+
+f32 em023_demo5_keys_d[104] = {
+    1096.0f, 169.49f, 225.91f, 190.73f,
+    1102.0f, 169.45f, 225.89f, 190.73f,
+    1106.0f, 166.4f, 226.18f, 196.7f,
+    1110.0f, 163.25f, 226.74f, 203.42f,
+    1112.0f, 160.81f, 225.51f, 208.57f,
+    1114.0f, 156.03f, 227.73f, 221.14f,
+    1116.0f, 155.45f, 227.95f, 222.8f,
+    1119.0f, 157.13f, 225.74f, 217.28f,
+    1122.0f, 159.62f, 223.78f, 210.68f,
+    1125.0f, 162.61f, 223.08f, 203.99f,
+    1127.0f, 164.58f, 223.29f, 199.98f,
+    1130.0f, 167.16f, 224.26f, 194.98f,
+    1134.0f, 169.24f, 225.8f, 191.13f,
+    1140.0f, 170.06f, 226.48f, 189.55f,
+    1146.0f, 170.58f, 226.57f, 188.53f,
+    1151.0f, 170.86f, 226.33f, 187.97f,
+    1155.0f, 171.02f, 225.98f, 187.69f,
+    1159.0f, 171.09f, 225.53f, 187.52f,
+    1163.0f, 171.11f, 225.04f, 187.47f,
+    1175.0f, 170.86f, 223.53f, 187.89f,
+    1179.0f, 170.71f, 223.06f, 188.19f,
+    1185.0f, 170.4f, 222.76f, 188.74f,
+    1191.0f, 170.09f, 222.96f, 189.33f,
+    1196.0f, 169.85f, 223.57f, 189.84f,
+    1205.0f, 169.5f, 225.64f, 190.65f,
+    -1.0f, 169.5f, 225.64f, 190.65f,
+};
+
+f32 em023_demo5_keys_e[24] = {
+    1206.0f, -784.97f, -868.37f, -1809.91f,
+    1242.0f, -873.32f, -661.06f, -1616.52f,
+    1310.0f, -869.56f, -525.0f, -1721.0f,
+    1311.0f, -869.5f, -1957.0f, -1721.0f,
+    1418.0f, -869.5f, -1957.0f, -1721.0f,
+    -1.0f, -869.5f, -1957.0f, -1721.0f,
+};
+
+f32 em023_demo5_keys_f[26] = {
+    1206.0f, 251.15f,
+    1210.0f, 250.55f,
+    1214.0f, 248.96f,
+    1219.0f, 245.98f,
+    1230.0f, 238.75f,
+    1231.0f, 238.26f,
+    1234.0f, 237.01f,
+    1238.0f, 236.32f,
+    1244.0f, 236.29f,
+    1260.0f, 236.29f,
+    1406.0f, 236.29f,
+    1418.0f, 236.29f,
+    -1.0f, 236.29f,
+};
 
 /* Demo sub 5: the long camera demo - key frames from 382 to 1418, the splash effects on the motion frames and the
  * keyed position/rotation tracks. */

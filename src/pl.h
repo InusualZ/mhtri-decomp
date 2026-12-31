@@ -36,21 +36,8 @@ extern "C" {
  * `pad_0x140`/`field_0x160` (+0x140..0x164, read by no source) belong to the 0x164-byte model record
  * `Pl/pl_se_rig.h` builds around it.  size: 0x140 */
 #ifdef __cplusplus
-/* The GX channel selector the `get/setTevKColor` and `get/setMatColor` members take; it is an enum
- * because MWCC mangles the enum's name into the symbol (`...12_GXChannelID...`).  `_GXTevKColorID`
- * and the blend/logic selectors come from `gx.h`, which owns them (docs/plan.md 6.5 rule 1). */
-enum _GXChannelID {
-    GX_COLOR0,
-    GX_COLOR1,
-    GX_ALPHA0,
-    GX_ALPHA1,
-    GX_COLOR0A0,
-    GX_COLOR1A1,
-    GX_COLORZERO,
-    GX_ALPHA0A0,
-    GX_ALPHA1A1,
-    GX_ALPHAZERO
-};
+/* `_GXChannelID`, `_GXTevKColorID` and the blend/logic selectors the material members take come from `gx.h`,
+ * which owns them (docs/plan.md 6.5 rule 1). */
 #endif
 /* The byte view of `MHchar` +0x10..0x1B: the area byte sits at +0x16.  size: 0xC */
 struct MHcharAreaView {

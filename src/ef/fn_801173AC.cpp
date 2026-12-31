@@ -40,6 +40,7 @@
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "lobby/lb_server_sel_trans.h" /* event_demo_ck (rule 2: the owner's header) */
 #include "ef/fn_801173AC_types.h"
+#include "sound/mhchar_joint_mtx_get.h"
 
 /* The eft024 job's kind-1 work view (`fn_80114E34.cpp`'s family-24 `job->work_0x38` block, 0x84 B).
  * `ef/fn_8011722C.c` is the kind-1 state-0 sibling and names the same offsets. size: 0x20 (lower bound,
@@ -86,17 +87,13 @@ void fn_80117DA4(_EFT* self);
 
 /* eft_res_model_get comes from the owner's header `ef/eft_res.h` (rule 2): this unit's local
  * `void*` copy collided with the owner's `u8*` definition once the header declared it. */
-void mhchar_joint_mtx_get(void* mhchar, u32 joint, Mtx34* out);
 
 /* The unit's `.sdata`: the eft025 effect id per type. */
 u16 eft025_effect_ids[4] = { 0x00D7, 0x00D8, 0x00D9, 0x00D7 };
 }
 
 /* the mangled callees: declared at C++ scope so the call reaches the target's mangled name (rule 9) */
-void rotMatrixX(u32 angle, nw4r::math::MTX34* mtx);
 
-void rotLocalMatY(u32 angle, nw4r::math::MTX34* mtx);
-void rotLocalMatZ(u32 angle, nw4r::math::MTX34* mtx);
 
 s32 ran_suu(s32 max);
 

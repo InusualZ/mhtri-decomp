@@ -98,6 +98,8 @@ struct MenuEntry {
 };
 
 #include "menu/menu_scroll.h" /* `MenuScroll` (shared with `menu/movie.h`) */
+#include "ef/GameMode_ck.h" /* GameMode_ck (rule 2) */
+#include "hud/cockpit.h"
 
 struct _mh_ivec2_;
 
@@ -348,14 +350,10 @@ void menu_item_grid_rows_build(MenuSlot* slot);
  * `u32` view is `(10505) illegal overloading` once both headers are visible in one TU. */
 s32 screen_split_mode_ck(void);
 void kbd_close_call(void);
-u8 GameMode_ck(void);
 u32 move_work_state_ck(void);
 u32 game_ready_ck(void);
 u32 lb_unlock_cond5_on_ck(void);
 void menu_slot_items_return(MenuSlot* slot);
-void ainpc_entry_kill_kind(s32 flag);
-void ainpc_page_state_init(void);
-void ainpc_page_hold_clear(void);
 
 /* 0x802A2620 / 0x802A26F4 - the two menu-band entries `hud/cockpit_quest.cpp`'s cockpit band
  * (0x802E4978-0x802E7408) calls (rule 2: this range owns the addresses).

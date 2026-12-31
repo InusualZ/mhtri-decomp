@@ -95,7 +95,6 @@ extern const f32 calcview_det_epsilon_f32; /* 1.0e-18f: the determinant threshol
 extern "C" {
 
 /* -------- the helpers this unit calls (still unsplit `fn_XXXXXXXX`, C linkage) -------- */
-f32 sqrt_f32(f32 value);                      /* reciprocal-square-root / length helper */
 u32 res_node_is_valid(void* self);
 u32* res_node_ptr(void* self);
 void fn_80069CF4(void* p0, void* p1);
@@ -294,7 +293,7 @@ inline void g3d_dc_flush_range_nosync(void* pBase, u32 size) { DCFlushRangeNoSyn
 /* 0x8007100C (0x58): copies a 3x4 matrix. */
 inline Mtx34* mtx34_copy_ps(Mtx34* pDst, const Mtx34* pSrc)
 {
-    PSMTXCopy((const Mtx34*)mtx34_const_ptr((u32)pSrc), (Mtx34*)mtx34_get_ptr(pDst));
+    PSMTXCopy((const Mtx34*)mtx34_const_ptr(pSrc), (Mtx34*)mtx34_get_ptr(pDst));
     return pDst;
 }
 
@@ -313,7 +312,7 @@ inline u32 u8_cast(u32 value) { return (u8)value; }
 /* 0x800710BC (0x74): concatenates two 3x4 matrices into `pDst`. */
 inline Mtx34* mtx34_concat(Mtx34* pDst, const Mtx34* pA, const Mtx34* pB)
 {
-    PSMTXConcat((const Mtx34*)mtx34_const_ptr((u32)pA), (const Mtx34*)mtx34_const_ptr((u32)pB),
+    PSMTXConcat((const Mtx34*)mtx34_const_ptr(pA), (const Mtx34*)mtx34_const_ptr(pB),
                 (Mtx34*)mtx34_get_ptr(pDst));
     return pDst;
 }
@@ -321,7 +320,7 @@ inline Mtx34* mtx34_concat(Mtx34* pDst, const Mtx34* pA, const Mtx34* pB)
 /* 0x80071130 (0x5C): concatenates `pA` with `count` matrices from `pSrc` into `pDst`. */
 inline Mtx34* mtx34_concat_array(Mtx34* pDst, const Mtx34* pA, const Mtx34* pSrc, u32 count)
 {
-    PSMTXConcatArray((const Mtx34*)mtx34_const_ptr((u32)pA), pSrc, pDst, count);
+    PSMTXConcatArray((const Mtx34*)mtx34_const_ptr(pA), pSrc, pDst, count);
     return pDst;
 }
 
@@ -573,11 +572,11 @@ void mtx34_calc_billboard_std_persp(Mtx34* pOut, const Mtx34* pWorldArray, u32 b
     if (abs_f32(eye.x) >= calcview_epsilon_f32 || abs_f32(eye.y) >= calcview_epsilon_f32 ||
         abs_f32(eye.z) >= calcview_epsilon_f32) {
         vec3_normalize_into(&eye, &eye);
-        vec3_cross(&right.x, &up.x, &eye.x);
+        vec3_cross(&right, &up, &eye);
         if (abs_f32(right.x) >= calcview_epsilon_f32 || abs_f32(right.y) >= calcview_epsilon_f32 ||
             abs_f32(right.z) >= calcview_epsilon_f32) {
             vec3_normalize_into(&right, &right);
-            vec3_cross(&up.x, &eye.x, &right.x);
+            vec3_cross(&up, &eye, &right);
             if (bUniformScale) {
                 f32 s = fn_8006F908((const f32*)&pWorldArray[mtxId], 0);
                 mtx34_from_axes_scaled(pOut, &right.x, &up.x, &eye.x, s, s, s);
@@ -708,11 +707,11 @@ void mtx34_calc_billboard_y_persp(Mtx34* pOut, const Mtx34* pWorldArray, u32 bUn
     if (abs_f32(eye.x) >= calcview_epsilon_f32 || abs_f32(eye.y) >= calcview_epsilon_f32 ||
         abs_f32(eye.z) >= calcview_epsilon_f32) {
         vec3_normalize_into(&eye, &eye);
-        vec3_cross(&right.x, &up.x, &eye.x);
+        vec3_cross(&right, &up, &eye);
         if (abs_f32(right.x) >= calcview_epsilon_f32 || abs_f32(right.y) >= calcview_epsilon_f32 ||
             abs_f32(right.z) >= calcview_epsilon_f32) {
             vec3_normalize_into(&right, &right);
-            vec3_cross(&up.x, &eye.x, &right.x);
+            vec3_cross(&up, &eye, &right);
             if (bUniformScale) {
                 f32 s = fn_8006F908((const f32*)pWorld, 0);
                 mtx34_from_axes_scaled(pOut, &right.x, &up.x, &eye.x, s, s, s);
@@ -743,7 +742,7 @@ void mtx34_calc_billboard_y_rot(Mtx34* pOut, const Mtx34* pWorldArray, u32 bUnif
         vec3_scale_in_place(&up, math_reciprocal(sy));
         if (abs_f32(axis.x) >= calcview_epsilon_f32 || abs_f32(axis.y) >= calcview_epsilon_f32) {
             vec3_normalize_into(&axis, &axis);
-            vec3_cross(&right.x, &axis.x, &up.x);
+            vec3_cross(&right, &axis, &up);
             if (bUniformScale) {
                 mtx34_from_axes_scaled(pOut, &axis.x, &up.x, &right.x, sy, sy, sy);
             } else {
@@ -770,11 +769,11 @@ void mtx34_calc_billboard_y_rot_persp(Mtx34* pOut, const Mtx34* pWorldArray, u32
         const Mtx34* pWorld = &pWorldArray[mtxId];
         f32 sy = fn_8006F908((const f32*)pWorld, 1);
         vec3_scale_in_place(&up, math_reciprocal(sy));
-        vec3_cross(&right.x, &up.x, &eye.x);
+        vec3_cross(&right, &up, &eye);
         if (abs_f32(right.x) >= calcview_epsilon_f32 || abs_f32(right.y) >= calcview_epsilon_f32 ||
             abs_f32(right.z) >= calcview_epsilon_f32) {
             vec3_normalize_into(&right, &right);
-            vec3_cross(&eye.x, &right.x, &up.x);
+            vec3_cross(&eye, &right, &up);
             if (bUniformScale) {
                 mtx34_from_axes_scaled(pOut, &right.x, &up.x, &eye.x, sy, sy, sy);
             } else {

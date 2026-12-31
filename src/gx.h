@@ -39,16 +39,21 @@ typedef struct _GXColor {
     u8 a; /* +0x3 */
 } GXColor;
 
-/* The SDK signed (10-bit) colour; the member exists because retail g3d carries the out-of-line
- * `__as__10GXColorS10FRC10GXColorS10`. size: 0x8 */
+/* A `GXColor` read as one word: red in bits 31..24, green 23..16, blue 15..8, alpha 7..0.  The plain copy
+ * `dst = src;` is the implicit `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0, emitted in
+ * userdata_item.cpp), called out of line where the caller is under `#pragma dont_inline on`. size: 0x4 */
+typedef union GXColorWord {
+    GXColor color; /* +0x0 */
+    u32 word;      /* +0x0 */
+} GXColorWord;
+
+/* The SDK signed (10-bit) colour, a POD record: `__as__10GXColorS10FRC10GXColorS10` is its implicit
+ * assignment, called out of line under `#pragma dont_inline on` (g3d/g3d_resmat.cpp). size: 0x8 */
 typedef struct GXColorS10 {
     s16 r; /* +0x0 */
     s16 g; /* +0x2 */
     s16 b; /* +0x4 */
     s16 a; /* +0x6 */
-#ifdef __cplusplus
-    GXColorS10& operator=(const GXColorS10& rhs);
-#endif
 } GXColorS10;
 
 /* The TEV/blend selectors the `MHchar` material setters encode (`setTevKColor__6MHcharFUl14_GXTevKColorIDP8_GXColor`,
@@ -69,6 +74,20 @@ typedef enum _GXLogicOp {
     GX_LO_CLEAR, GX_LO_AND, GX_LO_REVAND, GX_LO_COPY, GX_LO_INVAND, GX_LO_NOOP, GX_LO_XOR, GX_LO_OR,
     GX_LO_NOR, GX_LO_EQUIV, GX_LO_INV, GX_LO_REVOR, GX_LO_INVCOPY, GX_LO_INVOR, GX_LO_NAND, GX_LO_SET
 } _GXLogicOp;
+
+/* The channel selector (`setMatColor__6MHcharFUl12_GXChannelID8_GXColorb` mangles its tag name). */
+enum _GXChannelID {
+    GX_COLOR0,
+    GX_COLOR1,
+    GX_ALPHA0,
+    GX_ALPHA1,
+    GX_COLOR0A0,
+    GX_COLOR1A1,
+    GX_COLORZERO,
+    GX_ALPHA0A0,
+    GX_ALPHA1A1,
+    GX_ALPHAZERO
+};
 
 typedef enum _GXTevKColorID {
     GX_KCOLOR0, GX_KCOLOR1, GX_KCOLOR2, GX_KCOLOR3

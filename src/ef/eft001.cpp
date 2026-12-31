@@ -32,10 +32,7 @@
 #include "ef/eft001.h"
 #include "ef/eft002.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "userdata_util.h" /* the vector helpers, getKeyData, mtx34_identity (rule 2) */
-#include "vec3_scale.h"
-#include "rotLocalMatX.h"
 #include "ef/ef_postfield.h" /* vec3_sub_assign (rule 2) */
 #include "ef/eft_res_spawn_gate_ck.h"
 #include "ef/GameMode_ck.h"
@@ -134,7 +131,6 @@ struct _EFT001_ENEMY {
 s32 ran_suu(s32 range);
 void* res_eft_model_create(MHchar* model, u16 id, u32 arg);
 
-void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);
 
 void get_joint_wpos_em(_ENEMY_WORK* enemy, u32 joint, nw4r::math::VEC3* out);
 f32 GetGroundHit(nw4r::math::VEC3* pos, u32 ground, u8 flag);

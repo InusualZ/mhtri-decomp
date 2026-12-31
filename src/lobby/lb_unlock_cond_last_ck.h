@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `lobby/fn_802FA9A0.cpp`'s `lb_unlock_cond_last_ck`, which
+/* Leaf header (docs/plan.md 6.5 rule 2): `lobby/lb_unlock.cpp`'s `lb_unlock_cond_last_ck`, which
  * `lobby/lb_screen_step.cpp` calls.  C linkage (the map row is a plain name). */
 #ifndef MHTRI_LOBBY_LB_UNLOCK_COND_LAST_CK_H
 #define MHTRI_LOBBY_LB_UNLOCK_COND_LAST_CK_H

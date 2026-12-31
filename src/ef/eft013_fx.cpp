@@ -78,7 +78,6 @@
 #include "unsplit/unknown.h"
 #include "unsplit/ef.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/fn_80105314_types.h"
 #include "Pl/Pl_master_ck.h" /* Pl_master_ck (rule 2) */
 #include "ef/eft_rot_vec_copy.h" /* eft_rot_vec_copy (rule 2) */
@@ -106,7 +105,6 @@
 #include "ef/change_color_scale_eff.h" /* change_color_scale_eff (rule 2) */
 #include "ef/eft_stage_spawn_flag.h" /* eft_stage_spawn_flag (rule 2) */
 #include "ef/RetireParticleAll.h" /* RetireParticleAll (rule 2) */
-#include "rotLocalMatX.h" /* rotLocalMatX/Y/Z (rule 2) */
 
 #pragma peephole off
 
@@ -467,7 +465,6 @@ struct _g3d_work;
 void push_g3d_wk(struct _g3d_work* work);
 extern "C" u16 ef_effect_emitter_count(void* obj);
 extern "C" void* ef_effect_emitter_get(void* obj, u16 index);
-void getKeyData3(f32* keys, f32 frame, f32* out0, f32* out1, f32* out2);
 
 extern "C" void fn_80107CA0(_EFT013* self);
 extern "C" void fn_80107DDC(_EFT013* self);
@@ -1864,7 +1861,7 @@ extern "C" void eft013_setup_effect(_EFT013* self) {
         self->flag_0x01 = pl->flag_0x01;
         work->prev_0x3C = pl->action_0x0A;
         vec_to_mh_vec3(&off, &eft013_guard_offsets[self->type_0x02]);
-        mhchar_joint_mtx_get(&pl->phys_0x13C->chr_0x04, eft013_guard_joints[self->type_0x02], &mtx);
+        mhchar_joint_mtx_get((MHchar*)&pl->phys_0x13C->chr_0x04, eft013_guard_joints[self->type_0x02], &mtx);
         fn_8010A31C(self, &mtx, &off);
         delta = 0;
         if (self->area_0x44 == get_now_areano() && self->flag_0x01 != 0) {
@@ -2281,7 +2278,7 @@ extern "C" void fn_80108A74(_EFT013* self) {
         kind = pl->action_0x0A;
         sub = pl->motion_0x0C;
         vec_to_mh_vec3(&off, &eft013_guard_offsets[self->type_0x02]);
-        mhchar_joint_mtx_get(&pl->phys_0x13C->chr_0x04, eft013_guard_joints[self->type_0x02], &mtx);
+        mhchar_joint_mtx_get((MHchar*)&pl->phys_0x13C->chr_0x04, eft013_guard_joints[self->type_0x02], &mtx);
         if (pl->field_0x09 == 3) {
             work->flag_0x45 = 1;
         } else {
@@ -2830,7 +2827,7 @@ extern "C" void fn_80109A84(_EFT013* self) {
         }
     }
     self->area_0x44 = pl->area_0x16();
-    mhchar_joint_mtx_get(&((_EFT013_PL_PHYS*)pl->field_0x13C)->chr_0x04, 2, &mtx);
+    mhchar_joint_mtx_get((MHchar*)&((_EFT013_PL_PHYS*)pl->field_0x13C)->chr_0x04, 2, &mtx);
     mtx34_trans_get(&mtx, &self->pos_0x18);
     eft_rot_vec_copy(&self->rot_0x24, &((_EFT013_PL*)pl)->rot_0x54);
     *(&((MHchar*)work->effects[0])->pos_0x04) = self->pos_0x18;
@@ -2897,7 +2894,7 @@ extern "C" void fn_80109D00(_EFT013* self) {
     }
     work->action_0x3C = pl->action_0x0A;
     vec_to_mh_vec3(&joint_pos, &eft013_guard_offsets[self->type_0x02]);
-    mhchar_joint_mtx_get(&pl->phys_0x13C->chr_0x04, eft013_guard_joints[self->type_0x02], &mtx);
+    mhchar_joint_mtx_get((MHchar*)&pl->phys_0x13C->chr_0x04, eft013_guard_joints[self->type_0x02], &mtx);
     fn_8010A31C(self, &mtx, &joint_pos);
     push = *(&get_camera_direction());
     vec3_normalize_into(&push, &push);

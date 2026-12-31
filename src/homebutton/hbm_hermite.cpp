@@ -35,24 +35,15 @@
 #include "homebutton/hbm_hermite.h"
 #include "MSL_C/wstring.h"
 #include "homebutton/hkb_cellphone_keys.h"
+#include "MSL/strlen.h" /* strlen (rule 2) */
+#include "MSL_C/string.h" /* strncpy / strncmp (rule 2) */
+#include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * helpers that live in other splits.  They sit in the unsplit `main` band (fn_80501xxx / fn_8054xxx /
  * fn_8053xxx), so no registered unit owns them - rule 2 leaves them a counted gap (tools/units/stylelint.py,
  * "address band interleaves modules"), the same way the neighbouring `homebutton/gui.cpp` declares them.
  * ------------------------------------------------------------------------------------------------ */
-extern "C" {
-
-s32   strlen(const char* s);
-
-s32   strncmp(const char* a, const char* b, u32 n);
-
-char* strncpy(char* dst, const char* src, u32 n);
-
-void* memset(void* dst, s32 c, u32 n);
-
-}
-
 extern "C" {
 
 

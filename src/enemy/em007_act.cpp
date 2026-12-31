@@ -32,6 +32,9 @@
  *   and their em007_se_rec/pos records; the types Em007ProgTbl, Em007UserData, Em007EftWork, Em007ModelCopy,
  *   EmUserDataItemView.
  * FLAGS. em007_act7_8 takes a scoped `#pragma opt_common_subs off`.
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. `em007_model_eft_create` matches once `em007_model_res_ids` is declared non-const (it lives in .data;
  *   the const view narrowed the res id with an extra `clrlwi`). Partial rows (register colouring, scheduling or
  *   stack slots only): `em007_act7_8` (the angle's
@@ -71,7 +74,6 @@
 #include "Pl/pl_hit_sphere.h"
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "stage/shell_set_func_ptr.h" /* `shell_set_func_ptr` and its slots (rule 2: the owner's header) */
 #include "ef/eft009.h" /* eft009_set_pos, eft009_spawn_at_joint (rule 2: the owner's header) */
 #include "sound/mhchar.h"
@@ -252,16 +254,11 @@ extern "C" const u32 em007_turn_seq_6[16] = {
 
 /* The C++-mangled callees, declared with the signature each mangling encodes (rule 9). */
 
-s32 calcVecAng2(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
                                                 /* calcVecAng2__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3 */
-void rotVecY(nw4r::math::VEC3* v, u32 angle);   /* rotVecY__FPQ34nw4r4math4VEC3Ul */
-void calcVecAngXY(nw4r::math::VEC3* v, u32* out1, u32* out2);
                                                 /* calcVecAngXY__FPQ34nw4r4math4VEC3PUlPUl */
 s32 findInterSection(nw4r::math::VEC3* a, nw4r::math::VEC3* b, nw4r::math::VEC3* c, u8 d, u32 e,
                      u8 f, u16 g, u8* h);
             /* findInterSection__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3PQ34nw4r4math4VEC3UcUlUcUsPUc */
-void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);
-void mulVecMat(nw4r::math::VEC3* v, nw4r::math::MTX34* m);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
                                                 /* em_frame_check__FP11_ENEMY_WORKUsff */
 f32 get_em_chg_scale(struct _ENEMY_WORK* self); /* get_em_chg_scale__FP11_ENEMY_WORK */
@@ -270,7 +267,12 @@ void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* ou
 void get_joint_wmat_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::MTX34* out);
                                                 /* get_joint_wmat_em__FP11_ENEMY_WORKUlPQ34nw4r4math5MTX34 */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u16 get_move_work_max(u8 index);                /* get_move_work_max__FUc */
+#include "ef/eft007.h" /* eft007_part_spawn (rule 2) */
+#include "camera/camera_main.h" /* camera_flag_0x145_set, camera_target_slot_clear (rule 2) */
+#include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
+#include "ef/fn_80105314.h" /* eft_spawn_type10, eft013_spawn_id, eft_spawn_type11 (rule 2) */
+#include "ef/eft018.h" /* eft_spawn_pos_in_area (rule 2) */
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -324,11 +326,6 @@ u32 em007_ally_wait_near_ck(struct _ENEMY_WORK* self, u8 a);
 /* Helpers of other units: `userdata_util.cpp`'s vector math, `g3d/g3d_calcworld.cpp`, `ef/eft007.cpp`,
  * `enemy/em001_prog.cpp`, `stage/stg_w.cpp`, `camera/camera_main.cpp`, `lobby/fn_8030121C.cpp` and
  * `enemy/em_model.cpp`. */
-f32 vec3_distance(void* a, void* b);
-void eft007_part_spawn(struct _ENEMY_WORK* self, u32 a, u32 b, u32 c);
-void camera_flag_0x145_set(void);
-void camera_target_slot_clear(u32 a);
-void eft_em_spawn(struct _ENEMY_WORK* self, u32 a, u32 b, void* pos, f32 c);
 void em_drop_item_spawn(struct _ENEMY_WORK* self, void* pos, u32 a);
 
 #ifdef __cplusplus
@@ -337,10 +334,7 @@ void em_drop_item_spawn(struct _ENEMY_WORK* self, void* pos, u32 a);
 
 /* The C++-mangled callees, declared with the signature each mangling encodes (rule 9). */
 
-f32 calcDistanceSqXZ(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
                                                             /* calcDistanceSqXZ__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3 */
-void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);  /* setVector3__FPQ34nw4r4math4VEC3fff */
-void rotVecY(nw4r::math::VEC3* v, u32 angle);               /* rotVecY__FPQ34nw4r4math4VEC3Ul */
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
                                                             /* em_frame_check__FP11_ENEMY_WORKUsff */
@@ -351,7 +345,6 @@ u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);             /* get_em_chg_scale__FP11_ENEMY_WORK */
 void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* out);
                                                             /* get_joint_wpos_em__FP11_ENEMY_WORKUlPQ34nw4r4math4VEC3 */
-u16 get_move_work_max(u8 index);                            /* get_move_work_max__FUc */
 
 /* The runtime's allocator pair (`__nw__FUl`/`__dl__FPv`), declared as the C++ functions (rule 9). */
 void* operator new(unsigned long size);
@@ -405,12 +398,6 @@ void em_res_user_data_set(struct _ENEMY_WORK* self, void* helper);
 s32 em_res_user_data_ck(struct _ENEMY_WORK* self);
 
 /* ef module */
-void eft009_spawn_at_pos(struct _ENEMY_WORK* self, u32 id, u32 type, s32 joint, f32 scale,
-                 nw4r::math::VEC3* pos);
-void eft_spawn_type10(struct _ENEMY_WORK* self, u32 a, u32 b, nw4r::math::VEC3* pos, f32 c);
-void eft013_spawn_id(struct _ENEMY_WORK* self, u32 a, u32 b, nw4r::math::VEC3* pos, f32 c, s32 d);
-void eft_spawn_type11(struct _ENEMY_WORK* self, void* pos, u8 a, f32 b);
-void eft_spawn_pos_in_area(void* pos, u8 a, u8 b, s32 c, f32 d);
 
 
 /* ----------------------------------------------------------------------------------------------------
@@ -564,7 +551,7 @@ void em007_event_notify(struct _ENEMY_WORK* self, u8 arg1, u8 arg2) {
 }
 
 void em007_frame_update(struct _ENEMY_WORK* self) {
-    u16 max;
+    u32 max;
     s32 found;
     u16 i;
     struct _ENEMY_WORK* other;
@@ -573,7 +560,7 @@ void em007_frame_update(struct _ENEMY_WORK* self) {
     max = get_move_work_max(3);
     other = (struct _ENEMY_WORK*)get_move_work_adrs(3);
     if (em_die_ck(self) == 0) {
-        for (i = 0; i < max; i++, other++) {
+        for (i = 0; i < (u16)max; i++, other++) {
             if (other->active != 0 && (other->field_0x1C8 & 1) != 0 && self != other &&
                 self->area_no == other->area_no &&
                 em_phase_get(self) == em_phase_get(other) && other->action == 0xB) {
@@ -1819,13 +1806,13 @@ extern "C" u32 em007_partner_front_ck(struct _ENEMY_WORK* self, u8 arg1) {
     u8* temp_r31_2;
 
     temp_r31 = (s32)get_move_work_adrs(2);
-    if ((s32)arg1 < (s32)get_move_work_max(2)) {
+    if (arg1 < (u16)get_move_work_max(2)) {
         temp_r31_2 = (u8*)(temp_r31 + (arg1 * 0xB20));
         if (*temp_r31_2 != 0) {
             setVector3(&sp2C, 0.0f, 0.0f, 1.0f);
             rotVecY(&sp2C, self->field_0x1C0);
             sp20 = self->pos + (sp2C * (300.0f * get_em_chg_scale(self)));
-            if (vec3_dist_sq(temp_r31_2 + 0x3C, &sp20) <= 40000.0f) {
+            if (vec3_dist_sq((VEC3*)(temp_r31_2 + 0x3C), &sp20) <= 40000.0f) {
                 return 1;
             }
         }
@@ -2538,12 +2525,8 @@ extern "C" void em007_alt_parts_update(struct _ENEMY_WORK* self) {
 
 /* The C++-mangled callees, declared with the signature each mangling encodes (rule 9). */
 
-void rotVecY(nw4r::math::VEC3* v, u32 angle);                    /* rotVecY__FPQ34nw4r4math4VEC3Ul */
                                                 /* calcVecAng2__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3 */
-f32 calcDistanceSqXZ(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
                                             /* calcDistanceSqXZ__FPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3 */
-void rotMatrixX(u32 angle, nw4r::math::MTX34* m);              /* rotMatrixX__FUlPQ34nw4r4math5MTX34 */
-void rotMatrixZ(u32 angle, nw4r::math::MTX34* m);              /* rotMatrixZ__FUlPQ34nw4r4math5MTX34 */
 u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
                                           /* em_parts_damage_level_get__FP11_ENEMY_WORKUc */
 u16 em_get_mot_no(struct _ENEMY_WORK* self);                       /* em_get_mot_no__FP11_ENEMY_WORK */
@@ -2617,12 +2600,8 @@ void em007_model_eft_next(_EFT* self);
 void em007_model_eft_retire(_EFT* self);
 
 /* The effect clusters. */
-void eft_spawn_type10(struct _ENEMY_WORK* self, u32 a, u32 b, nw4r::math::VEC3* pos, f32 c);
-void eft_spawn_type11(struct _ENEMY_WORK* self, void* pos, u8 a, f32 b);
-void eft_spawn_pos_in_area(void* pos, u8 a, u8 b, s32 c, f32 d);
 
 /* Runtime helpers. */
-f32 vec3_distance(void* a, void* b);
 void res_node_assign(void* out, void* src);
 void* em007_res_name_at(void** base, u32 offset);
 void em007_model_copy_bind_nodes(struct Em007EftWork* work, u8 index);

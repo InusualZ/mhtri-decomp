@@ -54,7 +54,6 @@
 #include "g3d/g3d_anmscn.h" /* the g3d_anmscn.cpp declarations (rule 2) */
 #include "g3d/g3d_resmat.h" /* nw4r::g3d::ResMatTevColor (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/effect_types.h"
 #include "ef/eft_res.h" /* eft_pro_slot_assign (rule 2) */
 #include "ef/ef_effect.h" /* ef_system_memory_manager (rule 2) */
@@ -62,6 +61,13 @@
 #include "g3d/g3d_calcmaterial.h" /* res_mat_tev_color_copy_ctor (rule 2) */
 #include "g3d/res_mat_chan_copy_ctor.h" /* res_mat_chan_copy_ctor (rule 2) */
 #include "Pl/pl_hit_sphere.h" /* PlSphere, PlCapsule, PlCapsuleBox, pl_capsule_box_set (rule 2) */
+#include "Runtime.PPCEABI.H/CPlusLibPPC.h" /* __construct_array (rule 2) */
+#include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
+#include "Runtime.PPCEABI.H/memcpy.h" /* memcpy (rule 2) */
+#include "stage/stg_w.h" /* stage_effect_block_get, stage_water_area_ck, stage_water_enabled_ck (rule 2) */
+#include "g3d/g3d_scnmdl.h" /* scn_mdl_mat_access_get_tev_color, scn_mdl_mat_access_get_chan (rule 2) */
+#include "userdata_util.h" /* vec3_length_sq (rule 2) */
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the range's records
@@ -195,8 +201,6 @@ extern "C" void fn_800F9E04(EftSpawnOwner* owner, void* target, u8 mode, EftColo
 
 extern "C" {
 /* the engine vector/matrix helpers */
-void mtx34_copy(nw4r::math::MTX34* dst, const nw4r::math::MTX34* src);
-void camera_proj_params_get(f32* out_a, f32* out_b);
 void* ef_emitter_tex_flags(void* self);
 void ef_word_copy(void* dst, const void* src);
 void ef_pm_handle(void* dst, void* src);
@@ -219,29 +223,18 @@ void fn_800A95D8(void* handle);
 s32 ef_resource_instance(void);
 void ef_resource_remove_all_effect_projects(void);
 void ef_resource_remove_all_texture_projects(s32 handle);
-s32 mhchar_mat_num_get(void* chr);
-s32 copied_mat_access_valid_ck(void* access);
 
-void* scn_mdl_mat_access_get_tev_color(void* access, u32 idx);
-void* scn_mdl_mat_access_get_chan(void* access, u32 idx);
 
 /* the emitter data helpers */
 s32 eft_pro_slot_list_set_area(u32 a, u32 b, void* table, void* names);
 
-void* stage_effect_block_get(void);
-u32 stage_water_area_ck(void);
-u32 stage_water_enabled_ck(void);
 u32 pl_capsule_point_ck(void* a, void* b);
-f32 vec3_length_sq(void* v);
 
 /* the file/alloc helpers */
-void __construct_array(void* base, void* ctor, u32 a, u32 elemsize, u32 count);
 
 /* the compiler-generated array constructors the unit hands to `__construct_array` */
 
 /* the shared SDK entry points */
-void* memset(void* dst, int v, u32 n);
-void* memcpy(void* dst, const void* src, u32 n);
 
 /* the unit's own symbols */
 void fn_800F9A70(void* mgr, EftParticleArgs* data);
@@ -267,6 +260,9 @@ void Panic(const char* file, int line, const char* msg, ...);
 
 /* the effect manager's control block and the two name tables live in the shared data run */
 #include "unsplit/ef_control.h" /* eft_control (rule 2: the band) */
+#include "camera/camera_main.h"
+#include "sound/copied_mat_access_valid_ck.h"
+#include "sound/mhchar_mat_num_get.h"
 extern "C" void* lbl_8058A880[];
 extern "C" void* lbl_8058A924[];
 
@@ -506,7 +502,7 @@ extern "C" s32 eft_water_state_ck(EftFrameState* self) {
                 return 1;
             }
         } else if ((flags & 0x2) != 0) {
-            if (stage_water_enabled_ck() == 1) {
+            if ((u32)stage_water_enabled_ck() == 1) {
                 return 1;
             }
         }

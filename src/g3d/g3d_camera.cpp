@@ -38,9 +38,11 @@
 #include "nw4r/math_triangular.h" /* math_sincos_idx (rule 2) */
 #include "main.h"         /* fn_8004028C/screen_aspect_get, owned by main.cpp (rule 2) */
 #include "g3d/g3d_camera_types.h"
+#include "g3d/g3d_camera.h"
 #include "g3d/g3d_anmscn.h" /* fn_80067EE8, owned by g3d/g3d_anmscn.cpp (rule 2) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
+#include "userdata_util.h" /* mtx34_identity, mtx34_get_ptr, vec3_normalize_into, vec3_to_vec, vec3_cross, vec (rule 2) */
+#include "RVLGX/GXTransform.h" /* GXSetProjection / GXSetViewport / GXSetScissor / GXProject (rule 2) */
 
 #pragma pool_data off
 
@@ -68,19 +70,6 @@ struct ScissorSize;
 /* externs: the SDK and the neighbouring units this one calls (the map owns their names)            */
 /* ------------------------------------------------------------------------------------------------ */
 
-extern "C" void GXSetProjection(const f32* pMtx, s32 type);
-extern "C" void GXSetScissor(u32 left, u32 top, u32 width, u32 height);
-extern "C" void GXSetScissorBoxOffset(s32 x, s32 y);
-extern "C" void GXSetViewport(f32 x, f32 y, f32 width, f32 height, f32 near, f32 far);
-extern "C" void mtx34_identity(void* pOut);
-extern "C" void* mtx34_get_ptr(void* pMtx);
-extern "C" void vec3_normalize_into(void* pOut, const void* pIn);
-extern "C" s32 vec3_to_vec(const void* pIn);
-extern "C" void vec3_cross(void* pOut, const void* pA, const void* pB);
-extern "C" f32 vec3_dot(const void* pA, const void* pB);
-extern "C" void GXProject(f32 x, f32 y, f32 z, const f32 (*pViewMtx)[4], const f32* pParams, const f32* pViewport,
-                          f32* pScreenX, f32* pScreenY, f32* pScreenZ);
-extern "C" void GXSetViewportJitter(f32 left, f32 top, f32 width, f32 height, f32 nearZ, f32 farZ, u32 field);
 
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -145,7 +134,6 @@ void camera_get_projection_tex_mtx(const nw4r::g3d::Camera* pSelf, nw4r::math::M
 void camera_get_environment_tex_mtx(const nw4r::g3d::Camera* pSelf, nw4r::math::MTX34* pOut);
 void camera_gx_set_viewport(nw4r::g3d::Camera* pSelf);
 void camera_gx_set_projection(nw4r::g3d::Camera* pSelf);
-f32* mtx44_ptr(f32 (*pMtx)[4]);
 void camera_gx_set_scissor(nw4r::g3d::Camera* pSelf);
 void camera_gx_set_scissor_box_offset(nw4r::g3d::Camera* pSelf);
 void fn_80075940(nw4r::g3d::Camera* pSelf);
@@ -562,12 +550,12 @@ void camera_gx_set_projection(nw4r::g3d::Camera* pSelf) {
     if ((pData->mFlags & 0x80) == 0) {
         fn_80075DD8(pSelf);
     }
-    GXSetProjection(mtx44_ptr(pData->mProjMtx.m), pData->mProjType);
+    GXSetProjection(mtx44_ptr(&pData->mProjMtx), pData->mProjType);
 }
 
 /* 0x80075844 (0x4): the matrix as its first element's address (the MTX44 pointer conversion). */
-f32* mtx44_ptr(f32 (*pMtx)[4]) {
-    return pMtx[0];
+const f32 (*mtx44_ptr(const nw4r::math::MTX44* pMtx))[4] {
+    return pMtx->m;
 }
 
 void camera_gx_set_scissor(nw4r::g3d::Camera* pSelf) {
@@ -605,8 +593,8 @@ void fn_80075940(nw4r::g3d::Camera* pSelf) {
             nw4r::db::Panic("g3d_camera.cpp", 832, "nw4r::g3d::Camera::UpdateCameraMtx:\ncamera position and target are the same(%f %f %f).", pData->mPos.x, pData->mPos.y,
                             pData->mPos.z);
         }
-        C_MTXLookAt((f32 (*)[4])mtx34_get_ptr(pData), (const Vec*)vec3_to_vec(&pData->mPos.x),
-                    (const Vec*)vec3_to_vec(&pData->mTarget.x), (const Vec*)vec3_to_vec(&pData->mUp.x));
+        C_MTXLookAt((f32 (*)[4])mtx34_get_ptr((MTX34*)pData), (const Vec*)vec3_to_vec(&pData->mPos),
+                    (const Vec*)vec3_to_vec(&pData->mTarget), (const Vec*)vec3_to_vec(&pData->mUp));
     } else if ((flags & 4) != 0) {
         nw4r::math::VEC3* pPos = &pData->mPos;
         nw4r::math::VEC3 diff(pPos->x - pData->mUp.x, pPos->y - pData->mUp.y, pPos->z - pData->mUp.z);

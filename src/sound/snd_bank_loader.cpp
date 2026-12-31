@@ -29,6 +29,9 @@
  * FLAGS. `snd_area_bank_load` takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * FLAGS. `fn_800F0F9C` takes a scoped `#pragma optimization_level 4` + `opt_loop_invariants off` (56.50 -> 59.25, size
  *   equal; level 4 alone 58.64, with `opt_common_subs off` added 55.58).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. snd_area_bank_load: dump 03 `lwzx r34,r38,r36` then `add r34,r34,r40` reuses r34 for the table entry and the pointer (coloured r5);
  *   retail loads into r3 and adds into r4 (colouring).
  * RESIDUALS. fn_800F0F9C (692 B): retail's shared load tail sits between the `kind == 1` and `kind == 2` bodies,
@@ -88,6 +91,9 @@
 #include "sound/fn_800D7F54.h"
 #include "sound/fn_800E46E8.h"
 #include "unsplit/sound.h"
+#include "stage/stg_w.h" /* stage_map_kind_get (rule 2) */
+#include "MSL_C/printf.h" /* sprintf (rule 2) */
+#include "Pl/pl_motion.h" /* quest_em_level_get (rule 2) */
 
 /* ------------------------------------------------------------------------------------------------
  * The work record
@@ -168,17 +174,14 @@ void load_file_req(char* path, u32 dma, s32 size, u32 cb, s32 words, u32* args);
 
 u8  Get_pl_type(_EQUIP* a, _EQUIP* b);
 void cnvt_eur_fname(char* dst, char* src);
-extern "C" u8 quest_em_level_get(void);
-extern "C" u8  stage_map_kind_get(u8 a);
 extern "C" u8  quest_pair_table_get(u8 a, u8 b);
 extern "C" u32 demo_play_ck(void);
 u8  get_now_mapno(void);
 void get_gm_daynight(void);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u16 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "MSL_C/string.h" /* strcat (rule 2) */
 
-extern "C" int sprintf(char* dst, const char* fmt, ...);
-extern "C" char* strcat(char* dst, const char* src);
 
 /* ------------------------------------------------------------------------------------------------
  * Data: the work-area globals; the `.data`/`.sdata` tables are defined below in their emission order (the object's
@@ -542,17 +545,17 @@ extern "C" void snd_bank_loader_init(void)
     snd_wk = (SndWork*)system_w.layout_0x958;
     memset(snd_wk, 0, sizeof(SndWork));
     if (snd_exp_heap == 0) {
-        snd_exp_heap = (u32)MEMCreateExpHeapEx((void*)0x92B78000, 0x80000, 4);
+        snd_exp_heap = MEMCreateExpHeapEx((void*)0x92B78000, 0x80000, 4);
     }
     OSInitMutex(&snd_load_mutex);
-    MEMInitAllocatorForExpHeap((MEMAllocator*)snd_heap_allocator, (MEMiHeapHead*)snd_exp_heap, 8);
-    snd_heap_free_size = snd_heap_free_size_low = snd_heap_free_size_get((MEMiHeapHead*)snd_exp_heap);
+    MEMInitAllocatorForExpHeap(&snd_heap_allocator, snd_exp_heap, 8);
+    snd_heap_free_size = snd_heap_free_size_low = snd_heap_free_size_get(snd_exp_heap);
     snd_audio_init();
     snd_wk->output_mode = system_w.sound_mode_0x03;
     snd_wk->output_dpl2 = 1;
     snd_output_mode_set(snd_output_mode_get());
     snd_stream_buffers_init(0x92BF8000, 0x60000, 3);
-    snd_fx_hooks_set((void*)snd_heap_alloc, (void*)snd_heap_free);
+    snd_fx_hooks_set(snd_heap_alloc, snd_heap_free);
     for (i = 0; i < 0x31; i++) {
         snd_wk->chunk_handle[i] = -1;
         snd_wk->whd_ofs[i] = 0;
@@ -876,7 +879,7 @@ extern "C" void snd_player_banks_load(void)
     s32 chunk;
     _PLW* p;
     _PLW* work;
-    s32 max;
+    u16 max;
     s32 j;
 
     work = (_PLW*)get_move_work_adrs(2);

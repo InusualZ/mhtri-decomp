@@ -13,10 +13,9 @@ extern "C" {
 
 /* 0x804C2120 / 0x804C21D0 - create an expandable heap over [start, start + size) / tear it down; both hand
  * the heap's address back. */
-/* untyped: byte range - the heap's backing memory in, the heap head (at its start) out */
-void* MEMCreateExpHeapEx(void* start, u32 size, u16 attribute);
-/* untyped: opaque handle passed through - the heap MEMCreateExpHeapEx returned */
-void* MEMDestroyExpHeap(void* heap);
+/* untyped: byte range - the heap's backing memory; the heap head sits at its start */
+MEMiHeapHead* MEMCreateExpHeapEx(void* start, u32 size, u16 attribute);
+MEMiHeapHead* MEMDestroyExpHeap(MEMiHeapHead* heap);
 
 /* 0x804C2200 / 0x804C22B0 - allocate `size` bytes at `align` (negative: from the heap's end) / free a block. */
 /* untyped: byte range - a raw heap block */

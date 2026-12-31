@@ -36,8 +36,8 @@
  *    shape of inline helpers' argument copies (a max helper and a scale/clamp helper); `dont_inline` (needed for the
  *    out-of-line ResMat/ResMatChan copies) keeps any helper out of line, so the copies are written as blocks over s32
  *    channels; its two colour words sit at 0x18/0x14 (ours 0x20/0x1C): retail's are call temporaries, which
- *    `color_rgba_copy` (`src/face_tex.cpp`'s GXColor `operator=`) taking its source as `const u32&` would give
- *    (93.435 -> 93.475 measured; an owner-header change outside enemy, not applied); `#pragma always_inline on`
+ *    the implicit `_GXColor::operator=` cannot give (its source is a `const GXColor&`; the `GXColorWord` locals
+ *    measure 93.435, as the former `u32` words did); `#pragma always_inline on`
  *    around inline helpers does not override `dont_inline` (the helpers stay calls).  Also measured, all lower: inline peak/scale
  *    helpers under `dont_inline off`, `auto_inline off` or `inline_depth(1)`, clamp macros, unblocked statements and
  *    scoped optimizer pragmas;
@@ -106,7 +106,6 @@
 #include "camera/camera.h"
 #include "draw_shape.h"
 #include "draw_shape/mtx34_copy.h"
-#include "rotLocalMatX.h"
 #include "g3d/mtx34_inverse.h"
 #include "g3d/g3d_calcworld.h"
 #include "g3d/g3d_resanmchr.h"
@@ -127,7 +126,6 @@
 #include "sound/mhchar_mat_num_get.h"
 #include "sound/se_item_drop_req.h"
 #include "sound/se_pop_spring_req.h"
-#include "vec3_random_offset.h"
 #include "res_mem_index_get.h"
 #include "Pl/pl_map_kind_get.h"
 #include "Pl/pl_area_ground_probe.h"
@@ -1260,9 +1258,9 @@ s32 em_roster_area_use_take(u8 area, nw4r::math::VEC3* pos, u32 word) {
  * ratio of the two stage colours and clamped to 0x3C..0xFF. */
 void em_pop_obj_tint_set(EmPopRec* rec) {
     nw4r::math::VEC3 pos;
-    u8 base[4];
-    u8 tint[4];
-    u8 amb[4];
+    GXColor base;
+    GXColor tint;
+    GXColor amb;
     s32 ofs;
     u8 index;
     s32 num;
@@ -1271,8 +1269,8 @@ void em_pop_obj_tint_set(EmPopRec* rec) {
     s16 g;
     s16 b;
     s32 max;
-    u32 color0;
-    u32 color1;
+    GXColorWord color0;
+    GXColorWord color1;
     s32 model;
 
     model = rec->field_0x005;
@@ -1290,18 +1288,18 @@ void em_pop_obj_tint_set(EmPopRec* rec) {
         ofs = 3;
     }
     index = ofs + rec->ground_0x208.tint_0x07;
-    color0 = stage_area_cell_get(ofs, 1, rec->kind_0x004);
-    color_rgba_copy(base, (u8*)&color0);
-    color1 = stage_area_cell_get(index, 1, rec->kind_0x004);
-    color_rgba_copy(tint, (u8*)&color1);
+    color0.word = stage_area_cell_get(ofs, 1, rec->kind_0x004);
+    base = color0.color;
+    color1.word = stage_area_cell_get(index, 1, rec->kind_0x004);
+    tint = color1.color;
     num = ((nw4r::g3d::ResMdl*)&rec->model_0x038.field_0x114)->GetResMatNumEntries();
     for (i = 0; i < num; i++) {
         nw4r::g3d::ResMat mat(((nw4r::g3d::ResMdl*)&rec->model_0x038.field_0x114)->GetResMat((u32)i));
         nw4r::g3d::ResMatChan chan(mat.GetResMatChan());
-        chan.GXGetChanMatColor(4, (GXColor*)amb);
-        r = (s16)((tint[0] * amb[0]) / base[0]);
-        g = (s16)((tint[1] * amb[1]) / base[1]);
-        b = (s16)((tint[2] * amb[2]) / base[2]);
+        chan.GXGetChanMatColor(4, &amb);
+        r = (s16)((tint.r * amb.r) / base.r);
+        g = (s16)((tint.g * amb.g) / base.g);
+        b = (s16)((tint.b * amb.b) / base.b);
         max = 0;
         {
             s16 m = max;
@@ -1366,10 +1364,10 @@ void em_pop_obj_tint_set(EmPopRec* rec) {
             }
             b = c;
         }
-        amb[0] = (s32)r;
-        amb[1] = (s32)g;
-        amb[2] = (s32)b;
-        rec->model_0x038.setMatColor(i, GX_COLOR0, *(GXColor*)amb, 0);
+        amb.r = (s32)r;
+        amb.g = (s32)g;
+        amb.b = (s32)b;
+        rec->model_0x038.setMatColor(i, GX_COLOR0, amb, 0);
     }
 }
 

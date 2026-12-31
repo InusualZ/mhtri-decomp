@@ -1,32 +1,25 @@
-/* lobby/fn_802FA9A0.cpp - the screen-filter effect's steps (eft036, the type-0x24 camera filter) and the lobby
- *   progress/unlock predicates.
- * RANGE. .text 0x802FA9A0-0x802FBA94 (23 functions); .data 0x805D8B00-0x805D8FF8, .sdata 0x80792948-0x80792A18,
- *   .sdata2 0x8079AC20-0x8079AC40, extab 0x800156B4-0x8001572C, extabindex 0x80034074-0x80034128.  Function families
- *   in address order: eft036 (0x802FA9A0-0x802FAFC8) and the unlock predicates (0x802FAFC8-0x802FBA94).  The band's
- *   other TUs were recut out of it: `ef/eft038.cpp` (its `.sdata2` run pools 1.0f again at 0x8079AC40),
- *   `enemy/em023_prog.cpp` (ending with its `__sinit`) and `lobby/lb_barter.cpp`.  Still open (from the band's
- *   seam requests lobby-802fa9a0#1-#4): the eft036 pool repeats values of `enemy/em_sub_state_prog.cpp`'s, whose
- *   0x802FA804-0x802FA9A0 tail is eft036's spawner, release and dispatcher, so the eft036 TU starts inside that
- *   unit; and no pool, string or data break separates eft036 from the unlock predicates (their `.data` follows the
- *   spheres with no fill).
+/* lobby/lb_unlock.cpp - the lobby progress/unlock predicates: the progress-entry unlock, the unlock-condition id
+ *   tables and their walks, the world mode/upgrade/event getters, the NPC appearance check and the pig dress refresh.
+ * RANGE. .text 0x802FAFC8-0x802FBA94 (19 functions); extab 0x800156C4-0x8001572C, extabindex 0x8003408C-0x80034128,
+ *   .data 0x805D8BA0-0x805D8FF8 (the two id tables, then the three switch tables), .sdata 0x80792948-0x80792A18 (the
+ *   required-flag lists).  Seams: the screen-filter effect before it is `ef/eft036.cpp` (0x802FA804-0x802FAFC8; it
+ *   reaches none of this unit's data and this unit none of its); `ef/eft038.cpp` follows after the `.data` 4-byte fill
+ *   at 0x805D8FF4.
  * FLAGS. `cflags_lobby` and file-scope `#pragma peephole off`: retail keeps `slwi` after `clrlwi` and `srwi` + `clrlwi`
  *   apart where the pass folds them into one `rlwinm` (`lb_unlock_cond_tbl0_ck`, `lb_progress_flag_b8_ck`).
- *   eft036_move uses optimization_level 4 on the promoted byte switch to emit cmplwi 1 and cmpwi 2 (at level 3 the
- *   signed switch adds eight bytes, and casting to u32 gives cmplwi 2).
  * NAMES. No `__FILE__` string and no runtime-dump name covers the range (`LbCheckKujiraEvent__Fv` is the one real
- *   name), so the file keeps its registered stem.  Every other name is a GUESS from the body, its callers and the
- *   effect type it seeds: eft036_* (type 0x24), lb_unlock_cond_*, lb_progress_unlock, lb_npc_appear_ck,
- *   lb_unlock_rank_get, lb_world_mode_get, lb_world_upgrade_get, lb_event_*, lb_pig_dress_refresh; the data rows
- *   eft036_spheres_*, lb_unlock_cond_tbl0/1.
- * RESIDUALS. All function bodies match.  flipcheck: `.data`/`.sdata`/`.sdata2` claimed, not emitted (reached through
- *   `extern` declarations); the left seam above is unresolved.
- * SHAPES. The six id-table predicates take a `u32` and narrow it in a temporary.  The eft036 steps keep the
- *   dispatcher's `_ENEMY_WORK*` parameter and view it as the `_EFT` it is.  `light_point_scale_set` takes its float
- *   before the flag byte, and the two `lb_npc_talk_ok_*` results are compared unsigned.  eft036_move declares i before
- *   player.
+ *   name); the file is `lb_unlock`, the owner's name (2026-12-30).  Every other name is a GUESS from the body and
+ *   its callers: lb_unlock_cond_*, lb_progress_unlock, lb_npc_appear_ck, lb_unlock_rank_get, lb_world_mode_get,
+ *   lb_world_upgrade_get, lb_event_*, lb_pig_dress_refresh; the data rows lb_unlock_cond_tbl0/1 and
+ *   lb_unlock_cond_req_<id> (the progress flags unlock id <id> requires).
+ * DATA. The `.sdata` lists and the two id tables are defined in retail order above their users (no hoisted base
+ *   appears: every function scores 100 % with data pooling on).
+ * RESIDUALS. None.
+ * SHAPES. The six id-table predicates take a `u32` and narrow it in a temporary.  `light_point_scale_set` takes its
+ *   float before the flag byte, and the two `lb_npc_talk_ok_*` results are compared unsigned.
  */
 #include "types.h"
-#include "lobby/fn_802FA9A0.h"
+#include "lobby/lb_unlock.h"
 #include "lobby/lb_barter.h" /* lb_kujira_work_reset, kujira_event_over_ck */
 #include "userdata_util.h"
 #include "ef/fn_800CDB2C.h"
@@ -47,7 +40,6 @@
 #include "lobby/lb_npc_dress_refresh_all.h"
 #include "lobby/lb_world_submode_get.h"
 #include "lobby/fn_801E7530.h"
-#include "userdata_online_first_set.h"
 #include "pl.h"
 #include "ef.h"
 #include "enemy/ENEMY_WORK.h"
@@ -109,222 +101,64 @@
 
 extern "C" {
 
-/* One camera-hide sphere of the screen-filter effect's tables: inside it the filter fades out; a negative radius ends
- * a table.  size: 0x10 */
-struct Eft036Sphere {
-    /* +0x00 */ VEC3 center_0x00;
-    /* +0x0C */ f32 radius_0x0C;
+/* The progress flags each unlock id requires (`lb_unlock_cond_tbl0_ck`/`lb_unlock_cond_tbl1_ck`), `.sdata` lists ended
+ * by 0xFFFF, then the two id tables that point at them (ids 0..27 and 28..40, the last of each a hole). */
+u16 lb_unlock_cond_req_00[] = {0xFFFF};
+u16 lb_unlock_cond_req_01[] = {0x13, 0xFFFF};
+u16 lb_unlock_cond_req_02[] = {0x67, 0xFFFF};
+u16 lb_unlock_cond_req_03[] = {0x15, 0xFFFF};
+u16 lb_unlock_cond_req_04[] = {0x16, 0xFFFF};
+u16 lb_unlock_cond_req_05[] = {0x17, 0xFFFF};
+u16 lb_unlock_cond_req_06[] = {0x18, 0xFFFF};
+u16 lb_unlock_cond_req_07[] = {0x1B, 0xFFFF};
+u16 lb_unlock_cond_req_08[] = {0x24, 0xFFFF};
+u16 lb_unlock_cond_req_09[] = {0x1C, 0xFFFF};
+u16 lb_unlock_cond_req_10[] = {0x1D, 0xFFFF};
+u16 lb_unlock_cond_req_11[] = {0x1E, 0xFFFF};
+u16 lb_unlock_cond_req_12[] = {0x1F, 0xFFFF};
+u16 lb_unlock_cond_req_13[] = {0x20, 0xFFFF};
+u16 lb_unlock_cond_req_14[] = {0x21, 0xFFFF};
+u16 lb_unlock_cond_req_15[] = {0x22, 0xFFFF};
+u16 lb_unlock_cond_req_16[] = {0x23, 0xFFFF};
+u16 lb_unlock_cond_req_17[] = {0x25, 0xFFFF};
+u16 lb_unlock_cond_req_18[] = {0x26, 0xFFFF};
+u16 lb_unlock_cond_req_19[] = {0x27, 0xFFFF};
+u16 lb_unlock_cond_req_20[] = {0x28, 0xFFFF};
+u16 lb_unlock_cond_req_21[] = {0x29, 0xFFFF};
+u16 lb_unlock_cond_req_22[] = {0x2A, 0xFFFF};
+u16 lb_unlock_cond_req_23[] = {0x2B, 0x2C, 0x58, 0xFFFF};
+u16 lb_unlock_cond_req_24[] = {0x2D, 0x2E, 0xFFFF};
+u16 lb_unlock_cond_req_25[] = {0x30, 0xFFFF};
+u16 lb_unlock_cond_req_26[] = {0x31, 0xFFFF};
+u16 lb_unlock_cond_req_28[] = {0xFFFF};
+u16 lb_unlock_cond_req_29[] = {0xA2, 0xFFFF};
+u16 lb_unlock_cond_req_30[] = {0x3C, 0x33, 0xFFFF};
+u16 lb_unlock_cond_req_31[] = {0x3D, 0x1CC, 0xFFFF};
+u16 lb_unlock_cond_req_32[] = {0x3E, 0x34, 0xFFFF};
+u16 lb_unlock_cond_req_33[] = {0x3F, 0x1CD, 0xFFFF};
+u16 lb_unlock_cond_req_34[] = {0x40, 0x35, 0xFFFF};
+u16 lb_unlock_cond_req_35[] = {0x41, 0x1CE, 0xFFFF};
+u16 lb_unlock_cond_req_36[] = {0x42, 0x36, 0xFFFF};
+u16 lb_unlock_cond_req_37[] = {0x43, 0x1CF, 0xFFFF};
+u16 lb_unlock_cond_req_38[] = {0x44, 0x37, 0xFFFF};
+u16 lb_unlock_cond_req_39[] = {0x45, 0x1D0, 0xFFFF};
+
+u16* lb_unlock_cond_tbl0[28] = {
+    lb_unlock_cond_req_00, lb_unlock_cond_req_01, lb_unlock_cond_req_02, lb_unlock_cond_req_03,
+    lb_unlock_cond_req_04, lb_unlock_cond_req_05, lb_unlock_cond_req_06, lb_unlock_cond_req_07,
+    lb_unlock_cond_req_08, lb_unlock_cond_req_09, lb_unlock_cond_req_10, lb_unlock_cond_req_11,
+    lb_unlock_cond_req_12, lb_unlock_cond_req_13, lb_unlock_cond_req_14, lb_unlock_cond_req_15,
+    lb_unlock_cond_req_16, lb_unlock_cond_req_17, lb_unlock_cond_req_18, lb_unlock_cond_req_19,
+    lb_unlock_cond_req_20, lb_unlock_cond_req_21, lb_unlock_cond_req_22, lb_unlock_cond_req_23,
+    lb_unlock_cond_req_24, lb_unlock_cond_req_25, lb_unlock_cond_req_26, NULL,
 };
 
-/* The work block of the camera-attached screen-filter effect (type 0x24): one pooled model, its UV-animated model
- * object, the handle pair the create files, the kind and the current alpha.  size: 0x1C (the size
- * `eft_res_slot_get(0x1C)` pools in its spawner) */
-struct Eft036Work {
-    /* +0x00 */ u32 count_0x00;
-    /* +0x04 */ MHchar* models_0x04[1];
-    /* +0x08 */ EftUvModelObject* uv_0x08;
-    /* +0x0C */ struct _g3d_work* works_0x0C[1][2];
-    /* +0x14 */ u8 kind_0x14;        /* 0 water surface, 1 lobby area filter, 2 the third map filter */
-    /* +0x15 */ u8 pad_0x15[3];
-    /* +0x18 */ f32 alpha_0x18;      /* the filter's alpha, 0..1 */
+u16* lb_unlock_cond_tbl1[13] = {
+    lb_unlock_cond_req_28, lb_unlock_cond_req_29, lb_unlock_cond_req_30, lb_unlock_cond_req_31,
+    lb_unlock_cond_req_32, lb_unlock_cond_req_33, lb_unlock_cond_req_34, lb_unlock_cond_req_35,
+    lb_unlock_cond_req_36, lb_unlock_cond_req_37, lb_unlock_cond_req_38, lb_unlock_cond_req_39,
+    NULL,
 };
-
-/* The camera-hide sphere tables of map 3 (areas 0, 8, 9, 10) and map 21 (area 1). */
-extern Eft036Sphere eft036_spheres_m03_a00[2];
-extern Eft036Sphere eft036_spheres_m03_a08[2];
-extern Eft036Sphere eft036_spheres_m03_a09[2];
-extern Eft036Sphere eft036_spheres_m03_a10[2];
-extern Eft036Sphere eft036_spheres_m21_a01[2];
-
-/* Creates the filter's UV model for every pooled model, seeds the effect and the models' scale and the model's
- * scalar per kind, then runs the first move. */
-void eft036_model_create(struct _ENEMY_WORK* work) {
-    _EFT* self = (_EFT*)work;
-    Eft036Work* w = (Eft036Work*)self->work_0x38;
-    u32 i;
-    s32 id;
-    f32 scalar;
-    f32 scale;
-
-    for (i = 0; i < w->count_0x00; i++) {
-        switch (w->kind_0x14) {
-        case 0:
-            id = 51;
-            break;
-        case 1:
-            id = 64;
-            break;
-        case 2:
-            id = (get_now_mapno() == 6) ? 65 : 66;
-            break;
-        }
-        w->uv_0x08 = (EftUvModelObject*)res_eft_UV_model_create(w->models_0x04[i], id, 332, 0, w->works_0x0C[i], 1, 1);
-        if (w->uv_0x08 == NULL) {
-            eft036_release(work);
-            return;
-        }
-    }
-    self->state_0x05++;
-    self->field_0x06 = 0;
-    self->flag_0x01 = 1;
-    self->timer_0x0C = 0;
-    self->field_0x10 = 0;
-    self->area_0x44 = get_now_areano();
-    scale = 1.0f;
-    w->alpha_0x18 = scale;
-    switch (w->kind_0x14) {
-    case 0:
-        scalar = 2.0f;
-        break;
-    case 1:
-        scalar = 20.0f;
-        scale = 1.5f;
-        break;
-    case 2:
-        scalar = 2.0f;
-        break;
-    }
-    for (i = 0; i < w->count_0x00; i++) {
-        setVector3(&w->models_0x04[i]->scale_0x1C, scale, scale, scale);
-        w->models_0x04[i]->field_0x28 = 0;
-        w->models_0x04[i]->field_0x2C = 0;
-        w->models_0x04[i]->field_0x30 = 0;
-        w->models_0x04[i]->ready = 3;
-        w->uv_0x08->set_scalar(scalar);
-    }
-    eft036_move(work);
-}
-
-/* Places the filter model in front of the camera each frame and fades it: kind 0 shows it only under water, kinds
- * 1 and 2 fade it out inside the area's camera-hide spheres or past the third map's line. */
-#pragma push
-#pragma optimization_level 4
-void eft036_move(struct _ENEMY_WORK* work) {
-    _EFT* self = (_EFT*)work;
-    Eft036Work* w = (Eft036Work*)self->work_0x38;
-    VEC3 cam_pos;
-    f32 dist;
-    f32 alpha_max;
-    u8 hide;
-    Eft036Sphere* sphere;
-    EmAreaWork* players;
-    u32 i;
-    EmAreaWork* player;
-
-    dist = 0.0f;
-    alpha_max = 1.0f;
-    hide = 0;
-    VEC3 dir;
-    VEC3 center;
-    sphere = NULL;
-    players = (EmAreaWork*)get_move_work_adrs(2);
-    player = players + (s8)my_player_no();
-    if (w->kind_0x14 != 1 || (lb_event_gate2_ck() != 1 && LbCheckKujiraEvent() != 0)) {
-        switch (w->kind_0x14) {
-        case 0:
-        case 1:
-            cam_pos = *(&get_camera_pos());
-            switch (get_now_mapno()) {
-            case 3:
-                switch (self->area_0x44) {
-                case 0:
-                    sphere = eft036_spheres_m03_a00;
-                    break;
-                case 8:
-                    sphere = eft036_spheres_m03_a08;
-                    break;
-                case 9:
-                    sphere = eft036_spheres_m03_a09;
-                    break;
-                case 10:
-                    sphere = eft036_spheres_m03_a10;
-                    break;
-                }
-                break;
-            case 21:
-                if (self->area_0x44 == 1) {
-                    sphere = eft036_spheres_m21_a01;
-                }
-                break;
-            }
-            if (sphere != NULL) {
-                for (; sphere->radius_0x0C > 0.0f; sphere++) {
-                    vec_to_mh_vec3(&center, (struct Vec*)&sphere->center_0x00);
-                    if (hit_point_sphr(&cam_pos, &center, sphere->radius_0x0C) == 1) {
-                        hide = 1;
-                        break;
-                    }
-                }
-            }
-            break;
-        case 2:
-            hide = !(player->vec_0x3C.x <= -2100.0f);
-            break;
-        }
-        if (self->field_0x06 == 0) {
-            if (hide) {
-                w->alpha_0x18 = 0.0f;
-            }
-            self->field_0x06++;
-        }
-        if (hide) {
-            w->alpha_0x18 -= 0.05f;
-            if (w->alpha_0x18 < 0.0f) {
-                w->alpha_0x18 = 0.0f;
-            }
-        } else {
-            w->alpha_0x18 += 0.05f;
-            if (w->alpha_0x18 > alpha_max) {
-                w->alpha_0x18 = alpha_max;
-            }
-        }
-        for (i = 0; i < w->count_0x00; i++) {
-            dir = *(&get_camera_direction());
-            vec3_normalize_into(&dir, &dir);
-            if (w->kind_0x14 != 0) {
-                dist = 20.0f;
-            }
-            w->models_0x04[i]->pos_0x04 = *(&get_camera_pos()) + (dir * dist);
-            w->models_0x04[i]->field_0x28 = camera_angle_x_get();
-            w->models_0x04[i]->field_0x2C = camera_angle_y_get();
-            w->models_0x04[i]->field_0x30 = 0;
-            w->models_0x04[i]->move(0);
-            w->uv_0x08->update();
-            switch (w->kind_0x14) {
-            case 0:
-                if (stage_water_enabled_ck() != 0 && camera_underwater_ck() != 0) {
-                    hide = 1;
-                }
-                if (hide) {
-                    self->flag_0x01 = 0;
-                } else {
-                    self->flag_0x01 = 1;
-                }
-                break;
-            case 1:
-                if (sphere != NULL) {
-                    mhchar_mat_alpha_set(w->models_0x04[i], 4, (u8)(255.0f * w->alpha_0x18), 0);
-                }
-                break;
-            case 2:
-                mhchar_mat_alpha_set(w->models_0x04[i], 4, (u8)(255.0f * w->alpha_0x18), 0);
-                break;
-            }
-            eft_res_models_spawn(self, (void**)&w->models_0x04[i], 2, 1, 0);
-        }
-    }
-}
-#pragma pop
-
-/* Advances the effect to its end state. */
-void eft036_end(struct _ENEMY_WORK* work) {
-    ((_EFT*)work)->state_0x05++;
-}
-
-/* Releases the effect's pooled slot. */
-void eft036_release(struct _ENEMY_WORK* work) {
-    eft_res_slot_release(work);
-}
 
 /* Marks progress entry `id` reached once and applies what it unlocks: the village scene mode, the village/farm/ship
  * levels, the kitchen pair records, the trade ship and the online profile. */

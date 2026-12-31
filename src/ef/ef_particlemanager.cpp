@@ -7,6 +7,8 @@
  *   .ctors 0x8056F2DC-0x8056F2E0 (the static initialiser's entry), .data 0x80592F78-0x80593580 (the strings in
  *   first-use order, `Calc`'s jump table, the class table at 0x805934E0, then the header asserts' weak strings),
  *   .bss 0x80694538-0x80694598 (the two static matrices), .sdata2 0x807960A8-0x807960E8 (the literal pool).
+ * FLAGS. fn_800AC100 takes a scoped `#pragma dont_inline on`: retail calls the implicit `_GXColor::operator=`
+ *   (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines without it.
  * FLAGS. `cflags_main`; file-wide `#pragma peephole off` (retail keeps `extsh` + `cmpwi`, `clrlwi` + `slwi`, the
  *   flag booleanisations and the `li r0,N; psq_lx` epilogues) and `#pragma pool_data off` (each string its own
  *   `lis`/`addi`); `#pragma fp_contract off` around two bodies; `#pragma dont_inline` around the constructor (the
@@ -97,7 +99,6 @@
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
 #include "g3d/g3d_anmscn.h" /* __ct__Q34nw4r4math4VEC3FRCQ34nw4r4math5_VEC3 (rule 2) */
 #include "draw_shape/mtx34_copy.h" /* mtx34_copy (rule 2) */
-#include "vec3_scale.h" /* vec3_scale (rule 2) */
 #include "nw4r/fn_805012C4.h" /* nw4r::ut::List_GetNext (rule 2) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
 #include "g3d/fn_8005AA28.h" /* mtx34_trans_apply (rule 2) */
@@ -118,8 +119,6 @@ void fn_800A45DC(void* list, void* node);
 void fn_800A4A1C(void* list, void* node);
 void fn_800A49B8(void* node);
 void fn_800A6554(void* em, void* self);
-void color_rgba_copy(void* dst, const void* src);
-void mtx34_mult_vec3(void* dst, const void* a, const void* b);
 s32 ef_get_life_status(void* self);
 u8* ef_emres_get_ptcl_track();
 }
@@ -186,8 +185,8 @@ struct EfResource;
 struct EfPmStateB {
     EfPmStateB(); /* 0x800AB6FC */
     /* +0x00 */ u8 dirMode;
-    /* +0x01 */ u8 colorPri[4];
-    /* +0x05 */ u8 colorSec[4];
+    /* +0x01 */ GXColor colorPri;
+    /* +0x05 */ GXColor colorSec;
     /* +0x09 */ u8 pad_0x09[3];
     /* +0x0C */ f32 scale;
     /* +0x10 */ nw4r::math::VEC3 vec;
@@ -268,8 +267,8 @@ struct EfPmSetterParams {
     /* +0x00 */ u16 flags;     /* bit 10: the manager is not drawn */
     /* +0x02 */ u8 pad_0x02[0x75];
     /* +0x77 */ u8 mode;
-    /* +0x78 */ u32 colorPri;
-    /* +0x7C */ u32 colorSec;
+    /* +0x78 */ GXColor colorPri;
+    /* +0x7C */ GXColor colorSec;
     /* +0x80 */ f32 scale;
     /* +0x84 */ nw4r::math::VEC3 vec;
 }; /* size: 0x90 (lower bound) */
@@ -490,7 +489,7 @@ extern "C" s32 fn_800AB740(EfPmManager* self, EfPmParticle* target);
 extern "C" s32 ef_pm_retire_particle(EfPmManager* self, EfPmParticle* target);
 extern "C" s32 fn_800AB9F4(EfPmManager* self);
 extern "C" void fn_800AC0E4(EfPmManager* self, EfPmSetterParams* p);
-extern "C" void fn_800AC100(EfPmManager* self, u8 a, void* b, void* c, f32 f, const nw4r::math::VEC3* d);
+extern "C" void fn_800AC100(EfPmManager* self, u8 a, const GXColor* b, const GXColor* c, f32 f, const nw4r::math::VEC3* d);
 extern "C" void ef_draw_info_set_depth_offset(EfDrawInfo* self, f32 offset, const nw4r::math::VEC3* origin);
 extern "C" EfDrawInfo* ef_draw_info_copy(EfDrawInfo* dst, const EfDrawInfo* src);
 extern "C" MTX34* ef_pm_get_mtx(void* target, MTX34* out);
@@ -586,7 +585,7 @@ nw4r::math::VEC3 nw4r::math::VEC3::operator/(f32 f) const {
 
 /* Scale the parameter's rate by `1.0f - rate` onto the matrix. */
 extern "C" s32 fn_800ADA24(nw4r::math::VEC3* out, EfPmDirParam* p, const nw4r::math::VEC3* v) {
-    vec3_scale_by(&out->x, &v->x, p->rate - 1.0f);
+    vec3_scale_by(out, v, p->rate - 1.0f);
     return 1;
 }
 
@@ -599,9 +598,9 @@ extern "C" s32 ef_field_vortex(nw4r::math::VEC3* out, EfPmFieldVortexParam* p, c
     ef_vec3_from_rotation((const EfRotation*)&static_cast<const nw4r::math::VEC3&>(nw4r::math::VEC3((const nw4r::math::_VEC3&)p->rotation)), &axis);
     p->distance = p->distance * p->distance;
     nw4r::math::VEC3 radial;
-    vec3_scale_by(&radial.x, &axis.x, vec3_dot(&axis.x, &pos->x));
-    PSVECSubtract(&radial.x, &pos->x, &radial.x);
-    f32 lenSq = vec3_length_sq(&radial.x);
+    vec3_scale_by(&radial, &axis, vec3_dot(&axis, pos));
+    PSVECSubtract(&radial, pos, &radial);
+    f32 lenSq = vec3_length_sq(&radial);
     if (0.0f == lenSq) {
         return 0;
     }
@@ -613,8 +612,8 @@ extern "C" s32 ef_field_vortex(nw4r::math::VEC3* out, EfPmFieldVortexParam* p, c
         power = inner * p->innerPower + t * p->outerPower;
     }
     ef_vec3_normalize_to(&radial, &radial);
-    vec3_cross(&out->x, &radial.x, &axis.x);
-    vec3_scale_by(&out->x, &out->x, power);
+    vec3_cross(out, &radial, &axis);
+    vec3_scale_by(out, out, power);
     return 1;
 }
 #pragma fp_contract reset
@@ -622,22 +621,22 @@ extern "C" s32 ef_field_vortex(nw4r::math::VEC3* out, EfPmFieldVortexParam* p, c
 /* 0x800AD384 (0x9C): the newton field: pulls `out` toward the field's point with its power, fading as the
  * inverse square beyond its distance. */
 extern "C" s32 ef_field_newton(nw4r::math::VEC3* out, const EfPmFieldNewtonParam* p, const nw4r::math::VEC3* pos) {
-    PSVECSubtract(&out->x, &p->pos.x, &pos->x);
-    f32 lenSq = vec3_length_sq(&out->x);
+    PSVECSubtract(out, &p->pos, pos);
+    f32 lenSq = vec3_length_sq(out);
     ef_vec3_normalize_to(out, out);
-    vec3_scale_by(&out->x, &out->x, p->power);
+    vec3_scale_by(out, out, p->power);
     f32 dSq = p->distance * p->distance;
     if (lenSq > dSq) {
-        vec3_scale_by(&out->x, &out->x, dSq / lenSq);
+        vec3_scale_by(out, out, dSq / lenSq);
     }
     return 1;
 }
 
 /* 0x800AD420 (0x5C): the magnet field: `out` points from `pos` to the field's point, scaled by its power. */
 extern "C" s32 ef_field_magnet(nw4r::math::VEC3* out, const EfPmFieldPoint* p, const nw4r::math::VEC3* pos) {
-    PSVECSubtract(&out->x, &p->pos.x, &pos->x);
+    PSVECSubtract(out, &p->pos, pos);
     ef_vec3_normalize_to(out, out);
-    vec3_scale_by(&out->x, &out->x, p->power);
+    vec3_scale_by(out, out, p->power);
     return 1;
 }
 
@@ -649,7 +648,7 @@ extern "C" s32 ef_field_spin(nw4r::math::VEC3* out, const EfPmFieldRotation* p, 
     nw4r::math::MTX34 m;
     fn_800AD514(&m, &axis, p->power);
     mtx34_mult_vec3(out, &m, pos);
-    PSVECSubtract(&out->x, &out->x, &pos->x);
+    PSVECSubtract(out, out, pos);
     return 1;
 }
 
@@ -685,7 +684,7 @@ extern "C" s32 ef_field_random(nw4r::math::VEC3* out, EfPmFieldRandomParam* p, c
             break;
         }
         mtx34_mult_vec3(&base, mtx, &base);
-        p->power = vec3_len(&base.x);
+        p->power = vec3_len(&base);
     }
 
     if ((p->flags & 2) != 0) {
@@ -698,7 +697,7 @@ extern "C" s32 ef_field_random(nw4r::math::VEC3* out, EfPmFieldRandomParam* p, c
         if ((p->flags & 1) != 0 && ef_vec3_normalize_to(out, out) == 0) {
             out->y = 1.0f;
         }
-        vec3_scale_by(&out->x, &out->x, p->power);
+        vec3_scale_by(out, out, p->power);
     } else {
         nw4r::math::VEC3 dir;
         if (ptcl->age == 0) {
@@ -724,9 +723,9 @@ extern "C" s32 ef_field_random(nw4r::math::VEC3* out, EfPmFieldRandomParam* p, c
             out->x = out->x * s;
             out->z = out->z * c;
             if ((p->flags & 1) != 0) {
-                vec3_scale_by(&out->x, &out->x, p->power);
+                vec3_scale_by(out, out, p->power);
             } else {
-                vec3_scale_by(&out->x, &out->x, (f32)((f32)(hash >> 16) / 65535.0f) * p->power);
+                vec3_scale_by(out, out, (f32)((f32)(hash >> 16) / 65535.0f) * p->power);
             }
         } else {
             out->x = 0.0f;
@@ -778,7 +777,7 @@ static nw4r::math::VEC3 ef_pm_calc_emitter_pos(BOOL emitterSpace, const nw4r::ma
     mtx34_mult_vec3(&result, mtxLocalToGlobal, pos);
     nw4r::math::VEC3 origin(0.0f, 0.0f, 0.0f);
     mtx34_mult_vec3(&origin, mtxEmitterToGlobal, &origin);
-    PSVECSubtract(&result.x, &result.x, &origin.x);
+    PSVECSubtract(&result, &result, &origin);
     return result;
 }
 }
@@ -888,13 +887,15 @@ extern "C" void fn_800AC0E4(EfPmManager* self, EfPmSetterParams* p) {
 }
 
 /* The setter fn_800AC0E4 forwards to. */
-extern "C" void fn_800AC100(EfPmManager* self, u8 a, void* b, void* c, f32 f, const nw4r::math::VEC3* d) {
+#pragma dont_inline on
+extern "C" void fn_800AC100(EfPmManager* self, u8 a, const GXColor* b, const GXColor* c, f32 f, const nw4r::math::VEC3* d) {
     self->stateA.b.dirMode = a;
-    color_rgba_copy(self->stateA.b.colorPri, b);
-    color_rgba_copy(self->stateA.b.colorSec, c);
+    self->stateA.b.colorPri = *b;
+    self->stateA.b.colorSec = *c;
     self->stateA.b.scale = f;
     self->stateA.b.vec = *((const nw4r::math::VEC3*)d);
 }
+#pragma dont_inline reset
 
 /* 0x800AC178 (0x44): Destroys the pooled particlemanager object. */
 nw4r::ef::ParticleManager::~ParticleManager() {
@@ -950,7 +951,7 @@ void nw4r::ef::ParticleManager::Calc() {
     nw4r::math::MTX34 emMtx;
     ef_emitter_get_mtx((EfDrawEmitter*)self->managerEM, &emMtx);
     nw4r::math::VEC3 axisSum(emMtx.m[0][2] + (emMtx.m[0][0] + emMtx.m[0][1]), emMtx.m[1][2] + (emMtx.m[1][0] + emMtx.m[1][1]), emMtx.m[2][2] + (emMtx.m[2][0] + emMtx.m[2][1]));
-    f32 emScale = 0.57735026f * vec3_len(&axisSum.x);
+    f32 emScale = 0.57735026f * vec3_len(&axisSum);
     nw4r::math::MTX34 localToEm;
     mtx34_concat(&localToEm, &pmInv, &emMtx);
     nw4r::math::MTX34 emToLocal;
@@ -1115,7 +1116,7 @@ void nw4r::ef::ParticleManager::Calc() {
                                 nw4r::math::MTX34 m;
                                 ef_emitter_get_mtx((EfDrawEmitter*)self->managerEM, &m);
                                 nw4r::math::VEC3 origin(m.m[0][3], m.m[1][3], m.m[2][3]);
-                                PSVECSubtract(&out.x, &origin.x, &((EfPmEmitterView*)self->managerEM)->tailOrigin.x);
+                                PSVECSubtract(&out, &origin, &((EfPmEmitterView*)self->managerEM)->tailOrigin);
                                 vec3_scale_in_place(&out, field.power);
                             }
                             break;
@@ -1388,47 +1389,47 @@ extern "C" void ef_pm_modulate_color(EfPmManager* self, EfPmParticle* pp, u8* co
     NW4R_POINTER_ASSERT("ef_particlemanager.cpp", colorSec, "NW4R:Pointer Error\ncolorSec(=%p) is not valid pointer.");
     switch (self->stateA.b.dirMode) {
     case 1:
-        colorPri[0] = (colorPri[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-        colorPri[1] = (colorPri[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-        colorPri[2] = (colorPri[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-        colorPri[3] = (colorPri[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
-        colorSec[0] = (colorSec[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-        colorSec[1] = (colorSec[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-        colorSec[2] = (colorSec[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-        colorSec[3] = (colorSec[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
+        colorPri[0] = (colorPri[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+        colorPri[1] = (colorPri[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+        colorPri[2] = (colorPri[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+        colorPri[3] = (colorPri[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
+        colorSec[0] = (colorSec[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+        colorSec[1] = (colorSec[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+        colorSec[2] = (colorSec[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+        colorSec[3] = (colorSec[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
         break;
     case 2:
         if (self->stateA.b.scale < 1.1920929e-07f) {
-            colorPri[0] = (colorPri[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-            colorPri[1] = (colorPri[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-            colorPri[2] = (colorPri[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-            colorPri[3] = (colorPri[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
-            colorSec[0] = (colorSec[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-            colorSec[1] = (colorSec[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-            colorSec[2] = (colorSec[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-            colorSec[3] = (colorSec[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
+            colorPri[0] = (colorPri[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+            colorPri[1] = (colorPri[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+            colorPri[2] = (colorPri[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+            colorPri[3] = (colorPri[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
+            colorSec[0] = (colorSec[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+            colorSec[1] = (colorSec[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+            colorSec[2] = (colorSec[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+            colorSec[3] = (colorSec[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
         } else {
             nw4r::math::MTX34* mtx = ef_pm_particle_mtx(pp->manager);
             f32 dist;
             nw4r::math::VEC3 world;
             mtx34_mult_vec3(&world, mtx, &pp->accel);
-            PSVECSubtract(&world.x, &world.x, &self->stateA.b.vec.x);
-            dist = vec3_len(&world.x);
+            PSVECSubtract(&world, &world, &self->stateA.b.vec);
+            dist = vec3_len(&world);
             if (dist > self->stateA.b.scale) {
-                colorPri[0] = (colorPri[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-                colorPri[1] = (colorPri[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-                colorPri[2] = (colorPri[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-                colorPri[3] = (colorPri[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
-                colorSec[0] = (colorSec[0] * self->stateA.b.colorPri[0] + 0x80) >> 8;
-                colorSec[1] = (colorSec[1] * self->stateA.b.colorPri[1] + 0x80) >> 8;
-                colorSec[2] = (colorSec[2] * self->stateA.b.colorPri[2] + 0x80) >> 8;
-                colorSec[3] = (colorSec[3] * self->stateA.b.colorPri[3] + 0x80) >> 8;
+                colorPri[0] = (colorPri[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+                colorPri[1] = (colorPri[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+                colorPri[2] = (colorPri[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+                colorPri[3] = (colorPri[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
+                colorSec[0] = (colorSec[0] * self->stateA.b.colorPri.r + 0x80) >> 8;
+                colorSec[1] = (colorSec[1] * self->stateA.b.colorPri.g + 0x80) >> 8;
+                colorSec[2] = (colorSec[2] * self->stateA.b.colorPri.b + 0x80) >> 8;
+                colorSec[3] = (colorSec[3] * self->stateA.b.colorPri.a + 0x80) >> 8;
             } else {
                 s32 t = (s32)(256.0f * dist / self->stateA.b.scale);
-                u16 r = (self->stateA.b.colorSec[0] << 8) + t * (self->stateA.b.colorPri[0] - self->stateA.b.colorSec[0]);
-                u16 g = (self->stateA.b.colorSec[1] << 8) + t * (self->stateA.b.colorPri[1] - self->stateA.b.colorSec[1]);
-                u16 b = (self->stateA.b.colorSec[2] << 8) + t * (self->stateA.b.colorPri[2] - self->stateA.b.colorSec[2]);
-                u16 a = (self->stateA.b.colorSec[3] << 8) + t * (self->stateA.b.colorPri[3] - self->stateA.b.colorSec[3]);
+                u16 r = (self->stateA.b.colorSec.r << 8) + t * (self->stateA.b.colorPri.r - self->stateA.b.colorSec.r);
+                u16 g = (self->stateA.b.colorSec.g << 8) + t * (self->stateA.b.colorPri.g - self->stateA.b.colorSec.g);
+                u16 b = (self->stateA.b.colorSec.b << 8) + t * (self->stateA.b.colorPri.b - self->stateA.b.colorSec.b);
+                u16 a = (self->stateA.b.colorSec.a << 8) + t * (self->stateA.b.colorPri.a - self->stateA.b.colorSec.a);
                 colorPri[0] = (colorPri[0] * r + 0x80) >> 16;
                 colorPri[1] = (colorPri[1] * g + 0x80) >> 16;
                 colorPri[2] = (colorPri[2] * b + 0x80) >> 16;

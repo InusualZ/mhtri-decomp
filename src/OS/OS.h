@@ -6,12 +6,19 @@
 
 #include "types.h"
 
+struct OSContext;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* 0x804CB2B0 - the exception handler no one replaced; it saves the registers the vector left and reports the exception. */
 void OSDefaultExceptionHandler(u8 exception, struct OSContext* context);
+
+/* 0x804C9F00 / 0x804CB310 - the asm start-up helpers `__init_hardware` (Runtime.PPCEABI.H/__ppc_eabi_init.cpp) calls:
+ * floating-point and paired-single register initialisation. */
+void __OSFPRInit(void);
+void __OSPSInit(void);
 
 /* 0x804CA9C0 - initialises the OS: arenas, exception vectors, interrupts, caches and devices. */
 void OSInit(void);

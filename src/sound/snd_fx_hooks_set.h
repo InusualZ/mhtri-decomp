@@ -3,14 +3,14 @@
 #define MHTRI_SOUND_SND_FX_HOOKS_SET_H
 
 #include "types.h"
+#include "AX/AXFXHooks.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* 0x800E87E0 (0x4): installs the AXFX allocation hooks. */
-/* untyped: opaque handle passed through - the AXFX alloc/free hooks */
-void snd_fx_hooks_set(void* alloc, void* free);
+void snd_fx_hooks_set(AXFXAllocFunc alloc, AXFXFreeFunc free);
 
 #ifdef __cplusplus
 }

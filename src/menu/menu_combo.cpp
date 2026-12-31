@@ -26,7 +26,8 @@
  * RESIDUALS. Every row is written.  The rows that do not match, by cause:
  *  - `menu_item_cell_draw`: retail loads the `count < 10` digit-layout id (`li 0x385`) after the compare; ours hoists it above
  *    the `extsh` (a `_SPR_DATA_* sp = &spr` local fixes the `&spr` order; `if`/`else`, an in-call ternary and
- *    per-branch calls measured lower, a ternary turns branchless);
+ *    per-branch calls measured lower, a ternary turns branchless: 0x384/0x385 are one apart, playbook 267's limit;
+ *    the default set before `sprintf`, as the declaration's initialiser, or tested `count <= 9` measure lower);
  *  - a byte prompt index retail re-extends with `extsb` at its compare and at `get_menu_msg`, with its `li` scheduled
  *    after the compare (`menu_equip_panel_draw`, `menu_page02_draw`); our extsb dies in constant propagation (dump
  *    05) because every def is a constant, and `s32`/`char` prompts and ternaries (branchless) measured worse;
@@ -88,7 +89,6 @@
 #include "hud/cockpit.h" /* item_get_with_msg */
 #include "ef/eft052.h" /* hud_item_msg_push */
 #include "hud/layout.h" /* get_lsp_data and the draw_* family */
-#include "hud/hud_notice_spawn.h"
 #include "menu/menu_slot_find.h"
 #include "lobby/lb_combo_recipe_learn.h"
 #include "lobby/lb_combo_recipe_known_ck.h"
@@ -98,6 +98,7 @@
 #include "userdata_item/item_slots_room_get.h"
 #include "userdata_item/item_slots_count_sum.h"
 #include "userdata_item/userdata_box_capacity.h"
+#include "lobby/lb_companion_ui.h" /* lb_combo_item_known_ck (rule 2) */
 
 /* Callees other units own (`menu_slot_get` `menu/menu_message.cpp`, `lb_combo_item_known_ck` `lobby/lb_companion_ui.cpp`,
  * `item_count_find` `userdata_item.cpp`, ...) in this unit's record views; their owners' headers do not declare them yet. */
@@ -105,12 +106,10 @@
 extern "C" {
 
 u16* menu_slot_get(MenuSel* self, s16 index);
-s32  lb_combo_item_known_ck(u16 a);
 s32  lb_combo_recipe_find(u16 a, u16 b, s32 c);
 s32  lb_combo_exec(u8* yield, u16 a, u16 b, s32 kind, u16 c, u16 d);
 s32  item_count_find(u16 a, IdValue* b, s32 c);
 s32  item_room_or_full_get(u16 a, IdValue* b, s32 c);
-extern MenuSharedSlots* lobby_world_block;
 }
 
 extern "C" {
@@ -966,7 +965,7 @@ extern "C" u32 menu_sel_cursor_status_update(MenuSelCursor* cur) {
             if (cur->kind_0x0E <= 1) {
                 room = menu_item_two_page_store(cur->record_0x00->result_0x02, owner->page_a_0x194, owner->page_b_0x198);
             } else {
-                room = item_slots_room_get(cur->record_0x00->result_0x02, lobby_world_block->box_0x0180,
+                room = item_slots_room_get(cur->record_0x00->result_0x02, lobby_world_block->box_0x180,
                                            (u16)userdata_box_capacity((u8*)lobby_world_block));
             }
             if (cur->kind_0x0E <= 1 && room == 0) {
@@ -977,13 +976,13 @@ extern "C" u32 menu_sel_cursor_status_update(MenuSelCursor* cur) {
                         (s16)menu_slot_get(owner, cur->slot_b_0x0A)[1] > 1) {
                         cur->status_0x10 = 2;
                     }
-                } else if (lobby_world_block->box_0x0180[cur->slot_a_0x08].value > 1 &&
-                           lobby_world_block->box_0x0180[cur->slot_b_0x0A].value > 1) {
+                } else if (lobby_world_block->box_0x180[cur->slot_a_0x08].value > 1 &&
+                           lobby_world_block->box_0x180[cur->slot_b_0x0A].value > 1) {
                     cur->status_0x10 = 3;
                 }
             }
         } else if (cur->kind_0x0E == 2 &&
-                   (u16)item_slots_free_count(lobby_world_block->box_0x0180,
+                   (u16)item_slots_free_count(lobby_world_block->box_0x180,
                                               userdata_box_capacity((u8*)lobby_world_block)) == 0) {
             cur->status_0x10 = 3;
         }
@@ -1121,11 +1120,11 @@ extern "C" u32 menu_sel_cursor_combine_step(MenuSelCursor* cur, u16 trig, u16 ho
             cur->slot_b_0x0A = 0xFFFF;
         }
     } else {
-        if (item_slots_count_sum(cur->item_a_0x04, lobby_world_block->box_0x0180,
+        if (item_slots_count_sum(cur->item_a_0x04, lobby_world_block->box_0x180,
                                  userdata_box_capacity((u8*)lobby_world_block)) <= 0) {
             cur->slot_a_0x08 = 0xFFFF;
         }
-        if (item_slots_count_sum(cur->item_b_0x06, lobby_world_block->box_0x0180,
+        if (item_slots_count_sum(cur->item_b_0x06, lobby_world_block->box_0x180,
                                  userdata_box_capacity((u8*)lobby_world_block)) <= 0) {
             cur->slot_b_0x0A = 0xFFFF;
         }
@@ -1359,7 +1358,7 @@ extern "C" void menu_sel_cursor_result_draw(MenuSelCursor* cur, const u16* lsp_i
             get_lsp_data(lsp_ids[7], &num);
             color = cur->counter_0x22 == 1 ? 0xFFFFFFFF : 0;
             draw_number_digits_ary(menu_sel_box_digit_ids,
-                                   item_slots_count_sum(item, lobby_world_block->box_0x0180,
+                                   item_slots_count_sum(item, lobby_world_block->box_0x180,
                                                         userdata_box_capacity((u8*)lobby_world_block)),
                                    color, &num);
         }

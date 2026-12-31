@@ -36,7 +36,7 @@
 #include "hud/cockpit.h"             /* str_tbl_33_get */
 #include "lobby/lb_combo_pair_recipe_find.h"
 #include "lobby/lb_combo_recipe_known_ck.h"
-#include "place_rec_copy.h"
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "sound/fn_800D7F54.h"       /* sysSE_req */
 
 /* The pair `note_slot_cursor_bounds` packs into its result's high half. */
@@ -212,12 +212,12 @@ extern "C" s32 menu_row_list_step(MenuSlot* slot)
             sysSE_req(1);
             slot->field_0x002 = 1;
         } else if (buttons & 0x10) {
-            MenuRowData* data = userdata_item_rows_get();
+            MenuRowData* data = (MenuRowData*)userdata_item_rows_get();
             MenuRowData held;
 
-            place_rec_copy(&held, &data[slot->sub_cursor_0x01D]);
-            place_rec_copy(&data[slot->sub_cursor_0x01D], &data[slot->scroll.row]);
-            place_rec_copy(&data[slot->scroll.row], &held);
+            place_rec_copy((Q_ItemRow*)&held, (Q_ItemRow*)&data[slot->sub_cursor_0x01D]);
+            place_rec_copy((Q_ItemRow*)&data[slot->sub_cursor_0x01D], (Q_ItemRow*)&data[slot->scroll.row]);
+            place_rec_copy((Q_ItemRow*)&data[slot->scroll.row], (Q_ItemRow*)&held);
             slot->scroll.row = slot->field_0x01D;
             menu_row_list_build(scroll, rows);
             sysSE_req(15);
@@ -534,7 +534,7 @@ extern "C" void menu_row_list_build(MenuScroll* scroll, MenuEntry* rows)
     s32 index = scroll->rows_per_page * scroll->col;
     s32 i;
 
-    data = userdata_item_rows_get() + index;
+    data = (MenuRowData*)userdata_item_rows_get() + index;
 
     for (i = 0; i < scroll->row_limit; i++, data++) {
         rows->selected = (i == scroll->row);

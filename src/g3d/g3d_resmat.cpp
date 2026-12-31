@@ -29,7 +29,10 @@
  *   res_mat_fur_ratio_clamp pools 0.0f and 1.0f ahead of GetLayerRatio's 0.6f, as `.sdata2` shows; res_mat_ind_mtx_data
  *   and res_mat_tex_coord_gen_data place the const `ref()` copies of the indirect matrix and texture coordinates.
  *   MakeColor and the GXColor copies (`__as__8_GXColorFRC8_GXColor`, whose kept copy is 0x8004C4F0) are
- *   called out of line under `#pragma dont_inline on`.
+ *   called out of line under `#pragma dont_inline on`.  So is GXColorS10's implicit assignment
+ *   (`__as__10GXColorS10FRC10GXColorS10`, 0x8009639C, the copy homebutton/hkb_material's constructor calls): its
+ *   caller GXGetTevColorS10 is uncalled and stripped, and the copy is emitted after it, where retail's is
+ *   (tools/elf/objextab.py drops the stripped function's unwind entries).
  *   ResMat::GetResTexPlttInfo is retail's `g3d_resmat_ac.h` inline: both of its asserts cite that header's name.
  *   ResTexPlttInfo::Bind copy-constructs its two names and the found texture/palette out of line into
  *   `ResHandleTemp` locals, from the by-value results bound through res_temp_ref (retail's copies of the return
@@ -866,22 +869,27 @@ void ResMatTevColor::GXSetTevColor(_GXTevRegID id, GXColor color) {
     detail::ResWriteBPCmd(pDL + 15, bg);
 }
 
-}  // namespace g3d
-}  // namespace nw4r
-
-/* 0x8009639C (0x24): copies the four signed components. */
-GXColorS10& GXColorS10::operator=(const GXColorS10& rhs) {
-    r = rhs.r;
-    g = rhs.g;
-    b = rhs.b;
-    a = rhs.a;
-    return *this;
+#pragma dont_inline on
+/* Reads signed tev colour register `id` (1..3) from the display list; uncalled, so the link strips it and
+ * keeps only the implicit GXColorS10 assignment it calls out of line. */
+bool ResMatTevColor::GXGetTevColorS10(_GXTevRegID id, GXColorS10* pColor) const {
+    const u8* pDL = reinterpret_cast<const u8*>(&ref()) + (id - 1) * 20;
+    if (pDL[0] == 0) {
+        return false;
+    }
+    u32 ra;
+    u32 bg;
+    detail::ResReadBPCmd(pDL, &ra);
+    detail::ResReadBPCmd(pDL + 5, &bg);
+    GXColorS10 color;
+    color.r = static_cast<s16>((ra & 0x7ff) << 5) >> 5;
+    color.g = static_cast<s16>(((bg >> 12) & 0x7ff) << 5) >> 5;
+    color.b = static_cast<s16>((bg & 0x7ff) << 5) >> 5;
+    color.a = static_cast<s16>(((ra >> 12) & 0x7ff) << 5) >> 5;
+    *pColor = color;
+    return true;
 }
 
-namespace nw4r {
-namespace g3d {
-
-#pragma dont_inline on
 /* 0x800963C0 (0x124): reads tev constant colour `id` (0..3) from the display list. */
 bool ResMatTevColor::GXGetTevKColor(_GXTevKColorID id, GXColor* pColor) const {
     if (pColor == NULL) {

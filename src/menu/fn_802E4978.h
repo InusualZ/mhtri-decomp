@@ -9,6 +9,8 @@
 #define MHTRI_MENU_FN_802E4978_H
 
 #include "types.h"
+#include "userdata_util.h" /* sqrt_f32 (rule 2) */
+#include "draw_shape.h" /* drawshape_set_corner_colors, drawshape_set_offset_ivec2 (rule 2) */
 
 /* The player move-work record `get_move_work_adrs` hands back (0xB20 B): only the bytes this unit
  * reads are named. size: 0xB20 */
@@ -190,7 +192,10 @@ typedef struct CockpitState {
 
 /* The player move work `get_move_work_adrs` hands back. */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u32 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "lobby/lb_quest_work_active_ck.h" /* lb_quest_work_active_ck (rule 2) */
+#include "ai/ainpc_work_get.h" /* ainpc_work_get (rule 2) */
+#include "hud/layout.h"
 
 /* Outbound callees a registered unit owns whose header cannot be included from here (rule 2's blocked
  * case - the owner's header is unusable in this translation unit, and the declaration cannot sit in
@@ -214,41 +219,14 @@ extern "C" {
 #endif
 
 u32 pad_hold_ck(void*);                /* 0x80046F0C mh3_pad.cpp */
-s32 ainpc_work_get(void);                  /* 0x802D27E0 ai/ai_npc.cpp */
-s32 sprite_anim_last_frame(u16);                   /* 0x802E0B54 hud/layout.cpp */
-u32 color_lerp(u32, u32, u8, f32, f32);/* 0x802E270C hud/layout.cpp */
 /* 0x80050BC0 - `userdata_util.h` settles ONE float argument (from the callee's own body), and
  * that is the honest declaration; it cannot be used here yet: this unit's call site reproduces the
  * target's register allocation only with the 3-argument view, measured on `cockpit_pointer_target_set` at 95.675674
  * against 95.47298 for the one-argument form (`sqrt_f32((f32)(sq + dy * dy))`, and the same with
  * `(f32)(dx * dx + dy * dy)`).  Both measurements are in the outbox. */
-f32 sqrt_f32(s32, s32, f32);
-void drawshape_set_corner_colors(u32, s32, s32, u32);   /* 0x80053960 userdata_util.cpp */
-void drawshape_set_offset_ivec2(s16*);                  /* 0x80054178 userdata_util.cpp */
-void quest_gauge_update(void*, u8);            /* 0x802E796C hud/cockpit_quest.cpp */
-void quest_gauge_draw(void);                 /* 0x802E7FA0 hud/cockpit_quest.cpp */
-void quest_targets_update_b(void*);                /* 0x802E8C8C hud/cockpit_quest.cpp */
-void quest_marker_arm(void);                 /* 0x802E8E64 hud/cockpit_quest.cpp */
-void quest_marks_flush(void*);                /* 0x802EA33C hud/cockpit_quest.cpp */
-void cockpit_gauge_icons_update(void*);                /* 0x802EC4F0 hud/cockpit_quest.cpp */
-s32 cockpit_gauge_low_ck(void*);                 /* 0x802EC6C4 hud/cockpit_quest.cpp */
-void cockpit_weapon_hud_draw(void);                 /* 0x802EC700 hud/cockpit_quest.cpp */
-void cockpit_party_list_draw(void);                 /* 0x802ED480 hud/cockpit_quest.cpp */
-void cockpit_icon_cursors_update(void);                 /* 0x802ED88C hud/cockpit_quest.cpp */
-void cockpit_item_ring_reset(void*, void*, void*);  /* 0x802EDAF0 hud/cockpit_quest.cpp */
-void cockpit_item_ring_update(void*, void*, void*);  /* 0x802EDB0C hud/cockpit_quest.cpp */
-void cockpit_item_ring_draw(void*, void*);         /* 0x802EDCE4 hud/cockpit_quest.cpp */
-void cockpit_item_list_draw(void*, void*);         /* 0x802EE65C hud/cockpit_quest.cpp */
-void cockpit_item_tag_draw(void*);                /* 0x802EE82C hud/cockpit_quest.cpp */
-void cockpit_npc_digit_draw(void*);                /* 0x802EF0FC hud/cockpit_quest.cpp */
-void cockpit_hunt_log_update(void);                 /* 0x802EF230 hud/cockpit_quest.cpp */
-void cockpit_hunt_log_draw(void);                 /* 0x802EF424 hud/cockpit_quest.cpp */
-void cockpit_prompt_update(void);                 /* 0x802EF6B0 hud/cockpit_quest.cpp */
-void cockpit_prompt_draw(void);                 /* 0x802EF730 hud/cockpit_quest.cpp */
 /* 0x8033A850 `lobby/lb_companion_ui.cpp` (the companion/status UI band).  The owner's header cannot be included
  * here: it redefines `_mh_ivec2_` against `unsplit/lobby.h`, which this unit needs (measured - `(10296) class
  * '_mh_ivec2_' redefined`).  The zero-argument signature is this unit's call site. */
-s32 lb_quest_work_active_ck(void);
 
 #ifdef __cplusplus
 }

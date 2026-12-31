@@ -170,7 +170,6 @@
 #include "menu/demo_play_ck.h"             /* demo_play_ck (rule 2) */
 #include "pad_hold_ck.h"                   /* pad_hold_ck (rule 2) */
 #include "ef/loading_caption_set.h"   /* loading_caption_set (rule 2) */
-#include "camera/stage_dcm_path_get.h"     /* stage_dcm_path_get (rule 2) */
 #include "ai/result_hunt_rank_get.h"       /* the result rank helpers (rule 2) */
 #include "stage_map_set.h"                 /* stage_map_set (rule 2) */
 #include "lobby/lb_quest_work_init.h"      /* lb_quest_work_init (rule 2) */
@@ -6442,7 +6441,7 @@ s32 quest_all_player_item_count_sum(u16 id) {
         return 0;
     }
     slots = quest_work.player_items_0x6A6A[0];
-    for (player = 0; player < (s8)system_w.field_0x28; player++, slots += 3) {
+    for (player = 0; player < system_w.field_0x28; player++, slots += 3) {
         if (slots[0].id == id) {
             total += slots[0].count;
         }

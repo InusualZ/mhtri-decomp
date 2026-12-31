@@ -110,13 +110,13 @@ extern StreamVol se_main_vol;       /* se smoothed volume */
 extern StreamVol se_main_vol_req;   /* se set-point (set_str_se_main_vol) */
 
 #include "sound/snd_reverb_mgr.h" /* snd_reverb_mgr, defined at the foot of this file (rule 2) */
+#include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
+#include "camera/camera_main.h"
+#include "OS/OSInterrupt.h" /* OSDisableInterrupts / OSRestoreInterrupts (rule 2) */
 
 extern "C" {
-void camera_proj_mtx_get(Mtx44* mtx);
 void* fn_80075E98(Mtx44* mtx);
 void GXSetProjection(void* mtx, u32 type);
-u32 OSDisableInterrupts(void);
-void OSRestoreInterrupts(u32 level);
 
 /* This unit's own entries (defined below; declared up here so the address order below can be read in
  * call order). */
@@ -169,7 +169,6 @@ void AXFXReverbHiCallback(void);
 void AXRegisterAuxACallback(void);
 void AXRegisterAuxBCallback(void);
 void AXRegisterAuxCCallback(void);
-void* memset(void* dst, int val, u32 n);
 
 StreamWork* stream_mgr_get(void);
 /* untyped: the stream manager and the sound objects both keep their flag word at +4: a caller-owned payload */
@@ -205,10 +204,9 @@ extern "C" s32 fn_800E46E8(u32 kind)
 extern "C" void camera_projection_load(void)
 {
     nw4r::math::MTX44 mtx; /* constructed out of line (`__ct__Q34nw4r4math5MTX44Fv`) */
-    Mtx44 src;
+    nw4r::math::MTX44 src = camera_proj_mtx_get();
 
-    camera_proj_mtx_get(&src);
-    fn_800E479C((Mtx44*)&mtx, &src);
+    fn_800E479C((Mtx44*)&mtx, (Mtx44*)&src);
     GXSetProjection(fn_80075E98((Mtx44*)&mtx), 0);
 }
 

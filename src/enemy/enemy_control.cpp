@@ -56,7 +56,6 @@
 #include "enemy/enemy_control.h"
 #include "enemy/fn_80138074.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* MTX34::MTX34() (rule 2) */
 #include "userdata_util.h"
 #include "enemy/em_common.h"
 #include "enemy/fn_801251D0.h"
@@ -147,6 +146,7 @@
 #include "enemy/em035_prog_tbl.h"
 #include "enemy/em036_prog_tbl.h"
 #include "enemy/em040_prog_tbl.h"
+#include "Network/network_pat_control.h" /* isServerSelectState, isReadyCountOne (rule 2) */
 
 namespace nw4r {
 
@@ -161,8 +161,6 @@ s32  fn_80093B0C(void);
 void res_file_init(void* self);
 u32  res_file_bind_self(void* self);
 u32  res_file_bind(void* self, nw4r::g3d::ResFile* value);
-u32  isServerSelectState(void);
-bool isReadyCountOne(void);
 }
 
 

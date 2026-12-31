@@ -108,7 +108,7 @@ SplitCameraView split_camera_view_table[4] = {
 /* 0x80046C80 (0xB4): Initialises the game systems at boot. */
 extern "C" void game_system_init(void)
 {
-    u32 color;
+    GXColorWord color;
 
     OSInitMutex(game_mutex);
     memory_layout_init();
@@ -121,8 +121,8 @@ extern "C" void game_system_init(void)
     face_buf_init();
     fade_work_clear();
     userdata_init();
-    color = 0;
-    system_clear_color_set((u8*)&color);
+    color.word = 0;
+    system_clear_color_set(&color.color);
     hbm_work_reset();
     system_w.field_0x22 = 0;
     system_w.print_mode_0x23 = 0;

@@ -1,5 +1,5 @@
 /* `lobby/lb_quest_board.cpp`'s views of the lobby records it reads and the other units' callees it needs; `lobby_w` is
- * viewed as `LbQuestBoardLobby`, one view per unit like `lobby/fn_8021E1EC.h` and `lobby/fn_802FA9A0.h` (the views
+ * viewed as `LbQuestBoardLobby`, one view per unit like `lobby/fn_8021E1EC.h` and `lobby/lb_unlock.h` (the views
  * disagree on which byte is the "state"). */
 #ifndef MHTRI_LOBBY_LB_QUEST_BOARD_H
 #define MHTRI_LOBBY_LB_QUEST_BOARD_H
@@ -7,6 +7,7 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "Network/network_pat_control.h"   /* NetProfileLabels: the board entry's label block */
+#include "userdata_util.h" /* userdata_hunter_rank_info_get (rule 2) */
 
 namespace nw4r {
 namespace ef {
@@ -40,6 +41,7 @@ typedef struct LbQuestBoardEft {
 } LbQuestBoardEft; /* size: 0x20 */
 
 #include "lobby/lb_quest_board_data.h" /* LbQuestBoardData */
+#include "ef/eft_res.h" /* eft_res_slot_release, eft_res_models_release (rule 2) */
 
 /* One board entry as `getProfileQuestRecord` hands it out: the tail of a lobby profile record (`NetProfileRec` from
  * +0x190) - the quest id, the players the quest wants, the comment and the label block.  size: 0x124 */
@@ -114,10 +116,6 @@ extern "C" {
 extern LbQuestBoardLobby lobby_w;   /* .bss 0x806AAB44 */
 
 /* Other units' callees. */
-void userdata_hunter_rank_info_get(void* work, u32* out_a, u32* out_b);
-void sysSE_stop(u32 id);
-void eft_res_slot_release(void* work);
-void eft_res_models_release(void* list, s32 count);
 void quest_board_flags_send(u8 a, u8 b);
 }
 
@@ -129,5 +127,6 @@ void sysSE_req(long id);                                  /* sysSE_req__Fl */
 
 /* 0x80395C84 - resets the quest board: the prototype is the leaf header's (`lb_quest_board_reset` has C linkage). */
 #include "lobby/lb_quest_board_reset.h"
+#include "sound/fn_800D7F54.h"
 
 #endif /* MHTRI_LOBBY_LB_QUEST_BOARD_H */

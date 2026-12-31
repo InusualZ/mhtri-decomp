@@ -150,7 +150,6 @@
 #include "sound/se_frame_req.h"
 #include "lobby/lb_unlock_cond_ck.h"   /* kujira_event_over_ck */
 #include "lobby/lb_world_submode_get.h"
-#include "userdata_progress_flag_ck.h"
 #include "Network/network_pat_control.h"
 #include "Network/net_session_close.h"   /* NetPeerCard, copyPeerProfileCard, requestPeerProfileById */
 #include "menu/menu_message.h"   /* menu_cursor_step*, menu_page_count, menu_scroll_*, put_frame_dialog, put_message */
@@ -170,8 +169,6 @@
 #include "enemy/em020_prog.h"   /* lobby_net_*, releaseRemotePlayerParts, em020_quest_pages_clear */
 #include "enemy/lobby_state_block.h"
 #include "menu/multi_result.h"   /* lobby_area_change_net_req */
-#include "userdata_hunter_rank_info_get.h"
-#include "get_userdata.h"
 #include "face_tex.h"   /* subTransSet */
 #include "font/flfnt.h"
 #include "mh3_pad/disp_beta.h"
@@ -365,7 +362,7 @@ void lb_city_select_init(u32 caller, u32 caller_arg, u8 screen) {
     lobby_w.state_0x000 = screen;
     lobby->active_0x008 = 1;
     work->server_type_0x003 = ((u8 (*)(void))NetCtrlWk::getSelectedServerTypeIndex)();
-    userdata_hunter_rank_info_get(&work->hunter_rank_0x136C, &rank_points, &rank_next);
+    userdata_hunter_rank_info_get(&work->hunter_rank_0x136C, (unsigned long*)&rank_points, (unsigned long*)&rank_next);
     switch (lobby_w.state_0x000) {
     case 37:
         ids.slots_0x00[0] = -1;
@@ -566,7 +563,7 @@ void lb_city_select_screen_step(void) {
                     if (work->scroll_0x1140.row + 1 == work->scroll_0x1140.row_limit) {
                         if ((u32)work->cities_0x024[work->cursor_0x00A].values_0x20[1] != 0xFFFFFFFF &&
                             NetCtrlWk::passesFirstFilter(work->cities_0x024[work->cursor_0x00A].values_0x20[1],
-                                                         get_hunter_rank_max(lobby_world_block)) == 0) {
+                                                         get_hunter_rank_max((Q_UserData*)lobby_world_block)) == 0) {
                             sysSE_req(2);
                             work->sub_0x002 = 1;
                             work->msg_timer_0x136E = 15;
@@ -1960,7 +1957,7 @@ void lb_community_select_step(LbCitySelectWork* work) {
                         if (view->valid_0x00 != 0) {
                             if ((u32)view->slots_0x64[1] != 0xFFFFFFFF &&
                                 NetCtrlWk::passesFirstFilter(work->communities_0x1A4[work->cursor_0x00A].slots_0x64[1],
-                                                             get_hunter_rank_max(lobby_world_block)) == 0) {
+                                                             get_hunter_rank_max((Q_UserData*)lobby_world_block)) == 0) {
                                 sysSE_req(2);
                                 work->sub_0x002 = 1;
                                 work->msg_timer_0x136E = 15;

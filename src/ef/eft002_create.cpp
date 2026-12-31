@@ -21,7 +21,6 @@
 #include "ef/eft002_follow.h"
 #include "unsplit/sound.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "Pl/plw.h"
 #include "ef/eft_res.h"      /* res_eft_create (rule 2) */
 #include "ef/effect.h"       /* SetRootMtxTrans (rule 2) */
@@ -94,7 +93,7 @@ void eft002_effect_create(struct _EFT* self)
             self->state_0x05 = 3;
             return;
         }
-        mhchar_joint_mtx_get(((struct _EfPlBody*)source->physics_0x13C)->chr_0x04, work->param_id, &mtx);
+        mhchar_joint_mtx_get((MHchar*)((struct _EfPlBody*)source->physics_0x13C)->chr_0x04, work->param_id, &mtx);
         switch (source->field_0x002) {
         default:
             break;

@@ -11,6 +11,9 @@
  *   draw_shape_arm_pos, draw_sprite_track, glare_filter_init, glare_filter_off, draw_sprite_phase_step,
  *   draw_sprite_phase_time, draw_sprite_tev_scale, the `sprite_gx_*` FIFO writers, `DrawSpriteSlot` and its fields; the callee
  *   `screen_size_float_get` (`main.cpp`'s 0x8004030C, proposed in the name registry).
+ * FLAGS. draw_sprite_set and draw_sprite_track take a scoped `#pragma dont_inline on`: retail calls the implicit
+ *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
+ *   without it.
  * FLAGS. `cflags_main`; `#pragma peephole off` for the whole TU (the FIFO writers keep `extsh`/`clrlwi`, as in
  *   `screen_filter.cpp`).
  * RESIDUALS. `draw_sprite_track`: retail places the shared "end the zoom" block right after the first check and branches
@@ -51,7 +54,6 @@
 #include "OS/DCInvalidateRange.h"
 #include "gx/GXRenderModeObj.h"
 #include "Rmode.h"
-#include "color_rgba_copy.h"
 #include "light_mode_set.h"
 #include "mh3_pad/Screen_w.h"
 #include "ef/pRoot.h"
@@ -313,6 +315,7 @@ extern "C" void sprite_gx_position2u16(u16 x, u16 y) {
  * ------------------------------------------------------------------------------------------------- */
 
 /* 0x8005696C (0x60): sets the sprite's blend, zoom centre, tint and timer. */
+#pragma dont_inline on
 extern "C" void draw_sprite_set(u8 alpha, u8 mode, u32 level, f32 center_x, f32 center_y, const GXColor* color,
                                 s32 timer) {
     DrawSpriteSlot* s = &lbl_8066ACF8.sprite;
@@ -322,9 +325,10 @@ extern "C" void draw_sprite_set(u8 alpha, u8 mode, u32 level, f32 center_x, f32 
     s->level = level;
     s->center_x = center_x;
     s->center_y = center_y;
-    color_rgba_copy((u8*)&s->color, (const u8*)color);
+    s->color = *color;
     s->timer = timer;
 }
+#pragma dont_inline reset
 
 /* 0x800569CC (0x54): returns the sprite to its idle settings. */
 extern "C" void draw_sprite_reset(void) {
@@ -391,6 +395,7 @@ extern "C" void draw_shape_arm_pos(const nw4r::math::VEC3* pos, s32 timer, u8 ar
 #pragma fp_contract off
 
 /* 0x80056AF0 (0x310): projects the tracked point to the screen and steps the zoom; returns 0 once the zoom has ended. */
+#pragma dont_inline on
 extern "C" s32 draw_sprite_track(DrawSpriteSlot* s) {
     GXColor color;
     u32 camera;
@@ -453,7 +458,7 @@ extern "C" s32 draw_sprite_track(DrawSpriteSlot* s) {
             color.b = 0x80;
             s->alpha = 0x80;
             s->mode = 3;
-            color_rgba_copy((u8*)&s->color, (const u8*)&color);
+            s->color = color;
             s->level = 0x10;
             s->timer = draw_sprite_phase_time[0];
             s->step = draw_sprite_phase_step[0];
@@ -494,6 +499,7 @@ extern "C" s32 draw_sprite_track(DrawSpriteSlot* s) {
     s->phase = 0;
     return 0;
 }
+#pragma dont_inline reset
 
 #pragma fp_contract on
 

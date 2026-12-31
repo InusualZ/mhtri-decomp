@@ -11,6 +11,8 @@
 #include "ef/pRoot.h"
 #include "pl.h"
 #include "ai/ai_npc.h"
+#include "Pl/pl_act.h" /* Pl_motion_input_ck (rule 2) */
+#include "userdata_util.h" /* vec3_move_damp, vec3_distance, calcVecDistXZ, calcDistanceSqXZ, calcVecAng2 (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -44,7 +46,6 @@ u32 fn_802D7B24(struct _AINPC_W* self);
 /* ---- the band below (`camera`/`light`/`stage`..) ---- */
 void ai_npc_motion_run(struct _AINPC_W* self);
 u8 ai_npc_in_range_ck(nw4r::math::VEC3* a, nw4r::math::VEC3* b, f32 limit);
-u32 Pl_motion_input_ck(s32 a);
 s32 pl_ground_check_all_layers(struct _AINPC_W* self, nw4r::math::VEC3* pos, void* angle, f32* out,
                s32 mode);
 s32 coll_wall_slide(nw4r::math::VEC3* to, nw4r::math::VEC3* from, f32 radius, nw4r::math::VEC3* pos, u32 kind,
@@ -55,16 +56,6 @@ void hit_flags_clear(struct _HIT_W* hit);
 void eft_rot_vec_copy(struct _CP_VECTOR* dst, struct _CP_VECTOR* src);
 void eft004_key_spawn(u8 type, nw4r::math::VEC3* pos, f32 scale, u32 param, u8 flag, u8 key);
 void eft013_npc_place(struct _AINPC_W* self, nw4r::math::VEC3* pos, u32 a, f32 scale, u32 b);
-void vec3_move_damp(nw4r::math::VEC3* from, nw4r::math::VEC3* to, nw4r::math::VEC3* dir, f32 k,
-                  nw4r::math::VEC3* out);
-void g3d_root_model_bind(s32 a, u32 b);
-void g3d_root_model_bind(s32 a, u32 b);
-f32 vec3_distance(void* a, void* b);
-f32 calcVecDistXZ(const void* a, const void* b);
-f32 calcDistanceSqXZ(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
-s32 calcVecAng2(nw4r::math::VEC3* a, nw4r::math::VEC3* b);
- /* owner `src/mh3_pad.cpp`; its body returns `dst` */
-s32 abs(s16 value);
 
 /* ---- the model (`sound/mhchar.cpp`'s range) ---- */
 void mhchar_model_mtx_update(struct MHchar* chr);
@@ -76,9 +67,9 @@ u32 mhchar_frame_check(struct MHchar* chr, u16 layer, s32 flag, f32 low, f32 hig
 u32 mhchar_motion_end_ck(struct MHchar* chr, s32 flag);
 
 /* ---- the sound bridge ---- */
-void fn_800DCB74(u32 handle, s32 index, nw4r::math::VEC3* pos);
+void se_npc_step_req(u32 handle, s32 index, nw4r::math::VEC3* pos);
 void fn_800DCC24(u32 handle, s32 a, s32 b);
-void fn_800DCCF8(u32 handle, nw4r::math::VEC3* pos, s32 a);
+void se_chacha_mask_req(u32 handle, nw4r::math::VEC3* pos, s32 a);
 
 #ifdef __cplusplus
 }
@@ -117,6 +108,8 @@ extern void* lbl_805D4150[16];             /* the dispatcher table `fn_802D0DCC`
 /* ---- C++-linkage callees (their map names are manglings; rule 9) ---- */
 u16 ran_suu(s32 index);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
+#include "g3d/g3d_root_model_bind.h" /* g3d_root_model_bind (rule 2) */
+#include "MSL_C/file_io.h" /* abs (rule 2) */
 u32 ai_skill_ck(struct _AINPC_W* self, u8 skill);
 void hit_flag_set(struct _HIT_W* hit, u32 flags);
 u8 get_now_areano(void);

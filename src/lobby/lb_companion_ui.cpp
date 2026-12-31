@@ -83,7 +83,7 @@
  */
 
 #include "types.h"
-#include "hud/cockpit_icon_data.h"
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 
 /* ---- .sdata ---- */
 u16 quest_icon_ids_map1_area0[] = { 0x1087, 0xFFFF };
@@ -222,7 +222,6 @@ u16 cockpit_flash_anim_ids[] = { 0x0BCF, 0x0BD0, 0x0BD1, 0x0BD3, 0x0BD4, 0xFFFF 
 #include "ai/fn_802D44F4.h"           /* ainpc_entry_update_all, ainpc_entry_draw_all (rule 2) */
 #include "face_tex.h"              /* subTransSetPrio (rule 2) */
 #include "hud/draw_spin_icon.h"       /* draw_spin_icon (rule 2) */
-#include "userdata_progress_flag_ck.h" /* userdata_progress_flag_ck (rule 2) */
 #include "menu/menu_item.h"           /* GetItemData, ItemDataRecord (rule 2) */
 #include "menu/lb_combo_recipe_tbl.h"  /* the combine tables (rule 2) */
 #include "menu/lb_combo_yield_tbl.h"   /* lb_combo_yield_tbl (rule 2) */
@@ -263,11 +262,16 @@ u16 cockpit_flash_anim_ids[] = { 0x0BCF, 0x0BD0, 0x0BD1, 0x0BD3, 0x0BD4, 0xFFFF 
 #include "ai/ai_npc_status_preview.h" /* ai_npc_status_preview (rule 2) */
 #include "ai/ai_npc_behaviour_get.h"  /* ai_npc_behaviour_get (rule 2) */
 #include "ai/ai_npc_skill_group_get.h" /* ai_npc_skill_group_get (rule 2) */
+#include "hud/cockpit_quest.h"        /* quest_slot_arm_all_a, cockpit_pointer_target_set (rule 2) */
+#include "sound/fn_800F2A94.h"       /* snd_quest_start_bgm_set (rule 2) */
+#include "enemy/enemy_control.h"     /* em_small_spawn_stat, em_res_peer_count_inc (rule 2) */
+#include "ai/ai_npc_level_get.h"     /* ai_npc_level_get (rule 2) */
+#include "userdata_util.h"           /* userdata_progress_flag_set (rule 2) */
+#include "hud/cockpit.h"             /* chk_pointer (rule 2) */
 #include "ai/ai_npc_pair_values_get.h" /* ai_npc_pair_values_get (rule 2) */
 #include "ai/ai_npc_level_rank_get.h" /* ai_npc_level_rank_get (rule 2) */
 #include "lobby/lb_group_row_draw.h"  /* lb_group_row_draw, lb_group_color_get (rule 2) */
 #include "userdata_item.h"            /* userdata_item_count_total (rule 2) */
-#include "get_FqResult_work.h"        /* userdata_zenny_add (rule 2) */
 #include "sound/fn_800D7F54.h"        /* sysSE_stop (rule 2) */
 #include "lobby/lb_combo_rate_get.h"
 
@@ -524,10 +528,10 @@ void lb_act_handled_set(u8 bit, LbActReq* req) {
     lb_handled_set(bit, (u8)req->sel_0x04.word_0x00);
 }
 
-/* Act 9: writes the entry's id into `system_w.ring_0x18[3]` unless the pad owns it. */
+/* Act 9: writes the entry's id into `system_w.field_0x18[3]` unless the pad owns it. */
 void lb_act_entry_publish(u8 unused, LbActReq* req) {
     if (isReadyCountOne() != 1) {
-        system_w.ring_0x18[3] = (u16)req->sel_0x04.word_0x00;
+        system_w.field_0x18[3] = (u16)req->sel_0x04.word_0x00;
     }
 }
 
@@ -581,14 +585,14 @@ void lb_act_award_handover(u8 unused, LbActReq* req) {
                     work->state_0xFA = 5;
                     companion->value_0x20 = companion->value_0x24;
                     companion->step_0x2C++;
-                    quest_time_limit_set((s32)(lbl_8079B2B8 * Screen_w.scale_0x14));
+                    quest_time_limit_set((s32)(lbl_8079B2B8 * Screen_w.frame_scale));
                 }
                 if (req->sel_0x04.word_0x00 == 3) {
                     menu_item_close();
                     work->state_0xFA = 3;
                     companion->value_0x20 = companion->value_0x24;
                     companion->step_0x2C++;
-                    quest_time_limit_set((s32)(lbl_8079B2BC * Screen_w.scale_0x14));
+                    quest_time_limit_set((s32)(lbl_8079B2BC * Screen_w.frame_scale));
                     snd_quest_start_bgm_set();
                 }
             }
@@ -742,7 +746,7 @@ void lb_act_row_apply(u8 unused, LbActReq* req) {
 }
 
 /* Act 15: sends the 0x2C-byte sub-0x0F text packet built from the caller's block; with the link down, `em_small_spawn_stat`. */
-void lb_sub0f_send(u8 index, u8 value, void* text, u16 id, u8 flag, f32 scale) {
+void lb_sub0f_send(u8 index, u8 value, EmGroundRec* text, u16 id, u8 flag, f32 scale) {
     LbCmdSub0F cmd;
 
     if (isServerSelectState() == 0) {
@@ -772,7 +776,7 @@ void lb_name_tail_copy(LbNameTail* dst, LbNameTail* src) {
 
 /* The link-down half of act 15: hands the packet's own fields straight to the text writer `em_small_spawn_stat`. */
 void lb_text_apply(u8 unused, LbCmdSub0F* cmd) {
-    void* text = &cmd->text_0x0C;
+    EmGroundRec* text = &cmd->text_0x0C;
 
     em_small_spawn_stat(cmd->value_0x04, text, cmd->id_0x06, cmd->flag_0x05, cmd->scale_0x08);
 }

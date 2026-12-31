@@ -11,6 +11,9 @@
  *   differently; the colour band's `lb_chg` scope spells `lobby_world_block` as the pointer it is.  Uniting the views
  *   is open work.  `lb_box_menu_draw` and `lb_dye_pane_draw` sit in the colour band's address range but read the page
  *   band's types, so they are defined in a reopened `s_801F3294`.
+ * FLAGS. lb_dye_part_color_apply takes a scoped `#pragma dont_inline on`: retail calls the implicit
+ *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
+ *   without it.
  * FLAGS. `cflags_lobby`; `#pragma peephole off` throughout and `#pragma dont_inline on` from the panes band
  *   (0x801EC9F8-0x801F3294) on (retail keeps `fn_801ED3E8`/`fn_801ED464` out of line; `dont_inline reset` after the
  *   band restores `on`, so later bands inline nothing either), lifted around the two saved-set copies so their record
@@ -155,7 +158,7 @@
 #include "sound/fn_800D7F54.h" /* sysSE_req (rule 2) */
 
 #include "Runtime.PPCEABI.H/memset.h"
-#include "userdata_util/mtx.h" /* the matrix helpers */
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "face_tex/userdata_gunner_ck.h" /* userdata_gunner_ck (rule 2) */
 #include "lobby/lobby_w.h" /* `lobby_w`, owned by lobby/lb_menu_pos_tbl.cpp (rule 2) */
 #include "menu/fn_8031A6C0.h" /* MenuSelCursor */
@@ -165,12 +168,10 @@
 #include "Pl/fn_8027D684.h" /* Gunner_opt_ok_ck, EnableChangeColor, the equipment colour getters */
 #include "Pl/equip_color_set.h"
 #include "userdata_item/equip_worn_color_set.h"
-#include "color_rgba_copy.h"
 #include "camera/camera_lobby_menu_enter.h"
 #include "camera/camera_main.h"
 #include "lobby/lb_box_menu_close.h"
-#include "my_set_any_ck.h"
-#include "gun_set_any_ck.h"
+#include "draw_shape.h" /* res_file_assign, nw4r::g3d::ResFile (rule 2) */
 struct LbChgColorWork;
 #include "Pl/pl_item_pouch_ok_ck.h"
 #include "font/flfnt.h"
@@ -211,7 +212,6 @@ struct LbChgColorWork;
 #include "Pl/Get_equip_rare.h"
 #include "lobby/lb_equip_page_draw.h"
 #include "lobby/lb_anim_mark_draw.h"
-#include "uv_pair_copy.h"
 #include "lobby/lb_item_info_draw.h"
 #include "lobby/lb_count_window_draw.h"
 #include "hud/color_mult.h"
@@ -223,26 +223,13 @@ struct LbChgColorWork;
 #include "lobby/lb_sort_menu_frame.h"
 #include "Pl/equip_deco_count.h"
 #include "hud/spr_anim_frame_set.h"
-#include "my_set_record_used_ck.h"
-#include "gun_set_record_used_ck.h"
-#include "userdata_progress_flag_ck.h"
-#include "userdata_flag_ck.h"
 #include "lobby/lb_list.h" /* LbList */
 #include "lobby/lb_scroll_kind_set.h"
 #include "lobby/lb_cmd_held_ck.h"
 #include "lobby/equip_sell_price_get.h"
-#include "equip_wearable_ck.h"
-#include "my_set_equip_id_swap.h"
-#include "my_set_gun_id_swap.h"
 #include "equip_record_wear.h"
 #include "userdata_item/equip_record_discard.h"
 #include "userdata_item/equip_worn_records_refresh.h"
-#include "my_set_store.h"
-#include "my_set_clear.h"
-#include "my_set_used_ck.h"
-#include "gun_set_store.h"
-#include "gun_set_clear.h"
-#include "gun_set_used_ck.h"
 
 struct LbPage;
 struct _PLW;
@@ -632,10 +619,6 @@ s32 item_slots_merge(void* dst, u16 count);
 u16 item_slots_free_count(void* slots, u16 count);
 void userdata_pl_look_apply(struct LbPage* page, LbItemDb* db);
 u32 userdata_equip_box_worn_ck(LbItemDb* db, u16 id);
-s32 score_add_clamped(s32 a, void* p);
-s32 userdata_progress_flag_ck(s32 a);
-s32 userdata_flag_ck(s32 a);
-void sysSE_stop(s32 id);
 s32 lb_game_ready_param_set(LbMenuPanel* self);
 void lb_anim_count_step(s16* value);
 s32 lb_cam_manual_begin(LbMenuPanel* self);
@@ -682,7 +665,7 @@ u32 lobby_net_busy_ck(void);
  * front-end emit them (docs/plan.md 6.5 rule 9). */
 u8* GetItemData(u16 id);
 
-s32 chk_pointer(void);
+#include "hud/cockpit.h" /* chk_pointer (rule 2: the owner's header) */
 namespace s_801EC9F8 {
 
 
@@ -1814,7 +1797,7 @@ extern "C" s32 fn_801EEFA0(LbDigitPane* self, LbListPane* list)
         case 1:
             self->phase_0x00 = 0;
             score_add_clamped(self->pick_count_0x18 * eft052_item_value_get(db->slots_0x180[self->cursor_0x1A].id),
-                        &lobby_world_block->data_0x18[0]);
+                        (s32*)&lobby_world_block->data_0x18[0]);
             sysSE_req(9);
             item_box_slot_take(&lobby_world_block->slots_0x180[0], self->cursor_0x1A, -self->pick_count_0x18);
             break;
@@ -2986,8 +2969,8 @@ extern "C" void lb_equip_record_swap(u16 id_a, u16 id_b, LbEquipPane* set)
     if (worn_b == 1) {
         equip_record_wear(lobby_world_block, id_a, &class_change);
     }
-    my_set_equip_id_swap(db, id_a, id_b);
-    my_set_gun_id_swap(db, id_a, id_b);
+    my_set_equip_id_swap((Q_UserData*)db, id_a, id_b);
+    my_set_gun_id_swap((Q_UserData*)db, id_a, id_b);
     if (set != NULL) {
         for (i = 0; i < 3; i++) {
             if (id_a == set->ids_0x04[i]) {
@@ -3105,11 +3088,11 @@ extern "C" s32 lb_equip_box_wear_step(LbEquipBoxWork* self)
                         }
                         break;
                     case 0:
-                        if (equip_wearable_ck(lobby_world_block, (_EQUIP*)rec) == 1U) {
+                        if (equip_wearable_ck((Q_UserData*)lobby_world_block, (_EQUIP*)rec) == 1U) {
                             entry->phase_0x000 = 2;
                             sysSE_stop(3);
                             if (userdata_equip_box_worn_ck(lobby_world_block, id) == 1U) {
-                                set_slot_none(lobby_world_block, rec->kind_0x00);
+                                set_slot_none((Q_UserData*)lobby_world_block, rec->kind_0x00);
                             } else {
                                 lb_equip_entry_apply(id);
                             }
@@ -3251,7 +3234,7 @@ extern "C" s32 lb_entry_pane_sell_step(LbEntryPane* self, LbEquipBoxWork* owner)
         case 1:
             self->phase_0x000 = 0;
             db = lobby_world_block;
-            score_add_clamped(equip_sell_price_get((_EQUIP*)&db->equip_0x0E00[self->mark_0x01E]), &db->data_0x18[0]);
+            score_add_clamped(equip_sell_price_get((_EQUIP*)&db->equip_0x0E00[self->mark_0x01E]), (long*)&db->data_0x18[0]);
             sysSE_req(9);
             equip_record_discard(lobby_world_block, self->mark_0x01E);
             lb_entry_pane_kind_set(self, self->slot_kind_0x016, 0);
@@ -3349,32 +3332,32 @@ extern "C" s32 lb_my_set_load_step(LbEquipBoxWork* owner, LbMySetPane* self)
             if (set->armor_0x06[3] != 0xFFFF) {
                 lb_equip_entry_apply(set->armor_0x06[3]);
             } else {
-                set_slot_none(lobby_world_block, 4);
+                set_slot_none((Q_UserData*)lobby_world_block, 4);
             }
             if (set->armor_0x06[4] != 0xFFFF) {
                 lb_equip_entry_apply(set->armor_0x06[4]);
             } else {
-                set_slot_none(lobby_world_block, 5);
+                set_slot_none((Q_UserData*)lobby_world_block, 5);
             }
             if (set->armor_0x06[0] != 0xFFFF) {
                 lb_equip_entry_apply(set->armor_0x06[0]);
             } else {
-                set_slot_none(lobby_world_block, 1);
+                set_slot_none((Q_UserData*)lobby_world_block, 1);
             }
             if (set->armor_0x06[1] != 0xFFFF) {
                 lb_equip_entry_apply(set->armor_0x06[1]);
             } else {
-                set_slot_none(lobby_world_block, 2);
+                set_slot_none((Q_UserData*)lobby_world_block, 2);
             }
             if (set->armor_0x06[2] != 0xFFFF) {
                 lb_equip_entry_apply(set->armor_0x06[2]);
             } else {
-                set_slot_none(lobby_world_block, 3);
+                set_slot_none((Q_UserData*)lobby_world_block, 3);
             }
             if (set->armor_0x06[5] != 0xFFFF) {
                 lb_equip_entry_apply(set->armor_0x06[5]);
             } else {
-                set_slot_none(lobby_world_block, 6);
+                set_slot_none((Q_UserData*)lobby_world_block, 6);
             }
             equip_worn_records_refresh(self->page_0x14, lobby_world_block);
             lb_game_ready_param_set((LbMenuPanel*)owner);
@@ -3427,7 +3410,7 @@ extern "C" s32 lb_my_set_save_step(LbMySetPane* self)
     case 1:
         switch (toggle_word_step(&self->stepper_0x10, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
-            my_set_store(lobby_world_block, self->index_0x04);
+            my_set_store((Q_UserData*)lobby_world_block, self->index_0x04);
             lb_my_set_pane_row_clamp(self);
             sysSE_req(0x17);
             result = 1;
@@ -3530,7 +3513,7 @@ extern "C" s32 lb_my_set_delete_step(LbMySetPane* self)
     switch (self->phase_0x00) {
     case 0:
         if (lb_cmd_pressed_ck(0x10) == 1U) {
-            if (my_set_used_ck(lobby_world_block, self->index_0x04) == 1U) {
+            if (my_set_used_ck((Q_UserData*)lobby_world_block, self->index_0x04) == 1U) {
                 self->phase_0x00++;
                 self->stepper_0x10 = 0;
                 sysSE_req(0x14);
@@ -3554,7 +3537,7 @@ extern "C" s32 lb_my_set_delete_step(LbMySetPane* self)
     case 1:
         switch (lb_yes_no_step(&self->stepper_0x10)) {
         case 1:
-            my_set_clear(lobby_world_block, self->index_0x04);
+            my_set_clear((Q_UserData*)lobby_world_block, self->index_0x04);
             lb_my_set_pane_row_clamp(self);
             result = 1;
             break;
@@ -3664,7 +3647,7 @@ extern "C" s32 lb_gun_set_save_step(LbMySetPane* self)
     case 1:
         switch (toggle_word_step(&self->stepper_0x10, lobby_cmd_trig_get(), 4, 8, 0xFFFF)) {
         case 1:
-            gun_set_store(lobby_world_block, self->index_0x04);
+            gun_set_store((Q_UserData*)lobby_world_block, self->index_0x04);
             sysSE_req(0x17);
             result = 1;
             break;
@@ -3753,7 +3736,7 @@ extern "C" s32 lb_gun_set_delete_step(LbMySetPane* self)
     case 0:
         set = &lobby_world_block->gun_sets_0x36C8[self->index_0x04];
         if (lb_cmd_pressed_ck(0x10) == 1U) {
-            if (gun_set_used_ck(lobby_world_block, self->index_0x04) == 1U) {
+            if (gun_set_used_ck((Q_UserData*)lobby_world_block, self->index_0x04) == 1U) {
                 self->phase_0x00++;
                 self->stepper_0x10 = 0;
                 sysSE_req(0x14);
@@ -3776,7 +3759,7 @@ extern "C" s32 lb_gun_set_delete_step(LbMySetPane* self)
     case 1:
         switch (lb_yes_no_step(&self->stepper_0x10)) {
         case 1:
-            gun_set_clear(lobby_world_block, self->index_0x04);
+            gun_set_clear((Q_UserData*)lobby_world_block, self->index_0x04);
             result = 1;
             break;
         case 2:
@@ -4067,7 +4050,7 @@ u32 fn_801F3294(LbPageOwner* self, LbPage* req)
 
                         req->state_0x000++;
                         sysSE_stop(3);
-                        userdata_hunter_equip_set(world, (u8)req->value_0x004);
+                        userdata_hunter_equip_set((Q_UserData*)world, (u8)req->value_0x004);
                         sub->flag_0x01C = world->count_0x009E;
                         memset(&arg, 0, sizeof(arg));
                         arg.kind_0x00 = 1;
@@ -4089,7 +4072,7 @@ u32 fn_801F3294(LbPageOwner* self, LbPage* req)
                     if (world->count_0x0002 != req->value_0x004) {
                         req->state_0x000++;
                         sysSE_stop(0x28);
-                        userdata_hunter_hair_set(world, (u8)req->value_0x004);
+                        userdata_hunter_hair_set((Q_UserData*)world, (u8)req->value_0x004);
                         pl_parts_color_set((struct _PLW*)sub, 5, world->count_0x0002);
                         lb_game_ready_param_set(self);
                     } else {
@@ -4699,13 +4682,14 @@ void fn_801F4444(LbPage* self, u16 value_0x004, s16 sel)
 
 /* 0x801F44CC (0x150): shows the pane's colour on armour piece `part` (every dyeable piece for 0); in the
  * all-pieces mode each piece takes its default dye. */
+#pragma dont_inline on
 void lb_dye_part_color_apply(LbPage* self, u16 part)
 {
     ::_EQUIP* equip;
     ::_PLW* plw;
     u16 i;
-    u8 rgba[4];
-    s32 word;
+    GXColor rgba;
+    GXColorWord packed;
     u16 color;
 
     plw = (::_PLW*)self->next_0x028;
@@ -4737,9 +4721,9 @@ void lb_dye_part_color_apply(LbPage* self, u16 part)
         }
         if (EnableChangeColor(equip) == 1) {
             if (self->sel_flag_0x022 == 1) {
-                word = equip_color_rgba_get(equip_color_index_get(equip));
-                color_rgba_copy(rgba, (u8*)&word);
-                color = ((rgba[0] & 0xF8) << 8) | ((rgba[1] & 0xFC) << 3) | ((rgba[2] & 0xF8) >> 3);
+                packed.word = equip_color_rgba_get(equip_color_index_get(equip));
+                rgba = packed.color;
+                color = ((rgba.r & 0xF8) << 8) | ((rgba.g & 0xFC) << 3) | ((rgba.b & 0xF8) >> 3);
                 self->sel_0x020 = color;
             } else {
                 color = self->sel_0x020;
@@ -4748,6 +4732,7 @@ void lb_dye_part_color_apply(LbPage* self, u16 part)
         }
     }
 }
+#pragma dont_inline reset
 
 /* 0x801F461C (0x100): stores the pane's colour in the worn armour piece `part` of the save block (every dyeable
  * piece for 0). */
@@ -5019,7 +5004,7 @@ void lb_box_menu_step(void)
                         case 5:
                             switch (self->menu_cursor_0x008) {
                             case 0:
-                                if (my_set_any_ck(lobby_world_block) == 1) {
+                                if (my_set_any_ck((Q_UserData*)lobby_world_block) == 1) {
                                     self->state_0x000 = 12;
                                     lb_my_set_pane_init(&self->my_set_0x3A0, 0, 0, (::LbPage*)self->page_0x010);
                                 } else {
@@ -5031,7 +5016,7 @@ void lb_box_menu_step(void)
                                 lb_my_set_pane_init(&self->my_set_0x3A0, 0, 1, (::LbPage*)self->page_0x010);
                                 break;
                             case 2:
-                                if (my_set_any_ck(lobby_world_block) == 1) {
+                                if (my_set_any_ck((Q_UserData*)lobby_world_block) == 1) {
                                     self->state_0x000 = 14;
                                     lb_my_set_pane_init(&self->my_set_0x3A0, 0, 2, (::LbPage*)self->page_0x010);
                                 } else {
@@ -5039,7 +5024,7 @@ void lb_box_menu_step(void)
                                 }
                                 break;
                             case 3:
-                                if (my_set_any_ck(lobby_world_block) == 1) {
+                                if (my_set_any_ck((Q_UserData*)lobby_world_block) == 1) {
                                     self->state_0x000 = 15;
                                     lb_my_set_pane_init(&self->my_set_0x3A0, 0, 3, (::LbPage*)self->page_0x010);
                                 } else {
@@ -5051,7 +5036,7 @@ void lb_box_menu_step(void)
                         case 6:
                             switch (self->menu_cursor_0x008) {
                             case 0:
-                                if (gun_set_any_ck(lobby_world_block) == 1) {
+                                if (gun_set_any_ck((Q_UserData*)lobby_world_block) == 1) {
                                     self->state_0x000 = 16;
                                     lb_my_set_pane_init(&self->my_set_0x3A0, 1, 0, (::LbPage*)self->page_0x010);
                                 } else {
@@ -5067,7 +5052,7 @@ void lb_box_menu_step(void)
                                 }
                                 break;
                             case 2:
-                                if (gun_set_any_ck(lobby_world_block) == 1) {
+                                if (gun_set_any_ck((Q_UserData*)lobby_world_block) == 1) {
                                     self->state_0x000 = 18;
                                     lb_my_set_pane_init(&self->my_set_0x3A0, 1, 2, (::LbPage*)self->page_0x010);
                                 } else {
@@ -5075,7 +5060,7 @@ void lb_box_menu_step(void)
                                 }
                                 break;
                             case 3:
-                                if (gun_set_any_ck(lobby_world_block) == 1) {
+                                if (gun_set_any_ck((Q_UserData*)lobby_world_block) == 1) {
                                     self->state_0x000 = 19;
                                     lb_my_set_pane_init(&self->my_set_0x3A0, 1, 3, (::LbPage*)self->page_0x010);
                                 } else {
@@ -5335,7 +5320,7 @@ void lb_box_top_draw(LbBoxMenu* self)
                 enabled = 1;
                 switch (self->menu_row_0x006) {
                 case 5:
-                    if (((u32)(i - 2) <= 1 || i == 0) && my_set_any_ck(lobby_world_block) == 0) {
+                    if (((u32)(i - 2) <= 1 || i == 0) && my_set_any_ck((Q_UserData*)lobby_world_block) == 0) {
                         enabled = 0;
                         if (self->menu_cursor_0x008 == i) {
                             reason = 0xB1;
@@ -5348,7 +5333,7 @@ void lb_box_top_draw(LbBoxMenu* self)
                     case 0:
                     case 2:
                     case 3:
-                        if (gun_set_any_ck(lobby_world_block) == 0) {
+                        if (gun_set_any_ck((Q_UserData*)lobby_world_block) == 0) {
                             enabled = 0;
                             if (self->menu_cursor_0x008 == i) {
                                 reason = 0xB1;
@@ -5739,7 +5724,7 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
     }
     uv = (_SPR_DATA_*)get_lsp_data(lb_box_grid_cols[0], &cell);
     spr_data_copy((s16*)&spr, get_lsp_data(lb_box_grid_cols[8], NULL));
-    uv_pair_copy(&spr, uv);
+    uv_pair_copy((s16*)&spr, (const s16*)uv);
     base_color = spr.color_0x1C;
     if (digits != NULL && digits->active_0x1C != 0) {
         confirm = 1;
@@ -6197,7 +6182,7 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
         draw_sprite_anim_ary(lb_box_grid_frame, frame, &base);
         uv = (_SPR_DATA_*)get_lsp_data(lb_box_grid_cols[0], &cell);
         spr_data_copy((s16*)&spr, get_lsp_data(lb_box_grid_cols[9], NULL));
-        uv_pair_copy(&spr, uv);
+        uv_pair_copy((s16*)&spr, (const s16*)uv);
         base_color = spr.color_0x1C;
         if (self->slot_kind_0x016 == 6) {
             picked = self->set_ids_0x018[0];
@@ -6232,7 +6217,7 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
                     switch (self->slot_kind_0x016) {
                     case 0:
                         if ((u8)equip_kind_table_class(rec->kind_0x00) == 0) {
-                            if (equip_wearable_ck(lobby_world_block, (::_EQUIP*)rec) == 1) {
+                            if (equip_wearable_ck((Q_UserData*)lobby_world_block, (::_EQUIP*)rec) == 1) {
                                 enabled = 1;
                             } else {
                                 enabled = 0;
@@ -6695,7 +6680,7 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
                         case 0:
                             if (userdata_equip_box_worn_ck((::LbItemDb*)lobby_world_block, picked) == 1) {
                                 reason = 0xE3;
-                            } else if (equip_wearable_ck(lobby_world_block, (::_EQUIP*)rec) == 0) {
+                            } else if (equip_wearable_ck((Q_UserData*)lobby_world_block, (::_EQUIP*)rec) == 0) {
                                 reason = 0xE9;
                             }
                             break;
@@ -6748,8 +6733,8 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
                     help = 0xDC;
                     if (userdata_equip_box_worn_ck((::LbItemDb*)lobby_world_block, picked) == 1) {
                         reason = 0xE6;
-                    } else if (my_set_record_used_ck(lobby_world_block, picked) == 1
-                               || gun_set_record_used_ck(lobby_world_block, picked) == 1) {
+                    } else if (my_set_record_used_ck((Q_UserData*)lobby_world_block, picked) == 1
+                               || gun_set_record_used_ck((Q_UserData*)lobby_world_block, picked) == 1) {
                         reason = 0xE5;
                     }
                     break;
@@ -7751,17 +7736,19 @@ void lb_color_pane_draw(LbColorPane* self)
 #include "unsplit/lobby.h"
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "Network/network_pat_control.h" /* the owner's header (rule 2) */
-#include "userdata_util/get_qResult_work.h" /* get_qResult_work (rule 2) */
 #include "quest/quest_result_work.h"        /* Q_ResultWork (rule 1) */
 #include "quest/quest_file_table.h"         /* stage_dcm_file_table (rule 2) */
 #include "ef/PlayMode_set.h"
-#include "gallery_open.h"
 #include "enemy/lobby_state_reset.h"
 #include "enemy/enemy_net_work_reset.h"
 #include "lobby/lb_progress_unlock.h"
 #include "menu/quest_group_clear_count.h"
 #include "menu/menu_plsearch.h" /* the save-file steps and chg_nand_err2msgcode (rule 2) */
-#include "draw_shape.h" /* res_file_assign, nw4r::g3d::ResFile (rule 2) */
+#include "ef/eft_res.h" /* eft_res_pool_reset, eft_control_init, eft_common_load (rule 2) */
+#include "stage/stg_w.h" /* stage_work_init, stage_area_load, stage_area_enter, stage_area_slot_get, stage_map_obj_load (rule 2) */
+#include "ef/eft052.h" /* hud_msg_init (rule 2) */
+#include "hud/lobby_hud.h"
+#include "sound/mhchar_res_bank_set.h"
 
 #pragma peephole off
 
@@ -7822,13 +7809,8 @@ typedef struct LbChgFileReq {
  * `demo_work_update`, ...).
  * ------------------------------------------------------------------------------------------------- */
 extern "C" {
-s32 score_add_clamped(s32 delta, s32* value);
 void stage_map_set(u8 mode);
 void nw_res_list_load(void* rec);
-void mhchar_res_bank_set(u32 kind, u8 arg, void* str);
-void eft_res_pool_reset(void);
-void eft_control_init(void);
-void eft_common_load(void);
 void lb_part_recs_reset(void);
 void fn_801F3588(const void* table);
 s32 fn_801F3EDC(LbChgColorWork* self);
@@ -7850,18 +7832,6 @@ void fn_801FCA80(u32 index);
 void fn_801FCADC(u8* self, u32 index);
 void lb_menu_scratch_reset(void);
 void menu_item_work_init(void);
-void stage_work_init(void);
-s32 stage_area_load(u32 a, u8 b, u8 c);
-s32 stage_area_enter(u8 a, u8 b);
-void stage_area_slots_reset(void);
-s32 stage_area_slot_get(u8 a, u8 b);
-void stage_map_obj_load(u8 mode);
-void camera_work_init(void);
-void camera_area_default_set(void);
-void stage_dcm_path_get(char* buf, u8 index);
-void sprite_frame_apply(void* dst, u16 id, u8 flag, const _mh_ivec2_* src);
-void lobby_hud_reset(void);
-void hud_msg_init(void);
 void lobby_res_slots_init(void);
 void demo_work_start(void);
 void demo_work_update(void);
@@ -7878,7 +7848,6 @@ void player_control_move(void);
 void player_init_data_load(void);
 void setSoftresetFlag(bool flag);
 void subTransSet(u32 a, long b, u32* value);
-void village_tex_load(void);
 void* work_mem_alloc(u32 size);
 
 /* The range's own `fn_XXXXXXXX` definitions keep C linkage so objdiff pairs them by the map's

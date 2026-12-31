@@ -82,11 +82,9 @@
 #include "stage/stg_w.h" /* `get_now_areano` (rule 2) */
 #include "stage/stage_area_bit_get.h"
 #include "g3d/floorf_thunk.h"
-#include "sqrtf_thunk.h"
 #include "ef/ef_vec3_dist_sq.h"
 #include "g3d/g3d_calcworld.h" /* `VEC3::operator+=` (rule 2) */
 #include "g3d/g3d_draw.h"      /* `__mi__Q34nw4r4math4VEC3CFv` (rule 2) */
-#include "calc_xz_angle.h"
 #include "enemy/fn_801251D0.h" /* `get_enemy_data` (rule 2) */
 #include "enemy/EnemyData.h"
 #include "enemy/fn_8012EC74.h" /* `get_em_chg_scale` (rule 2) */
@@ -663,7 +661,7 @@ s32 coll_wall_slide(VEC3* to, VEC3* from, f32 radius, VEC3* pos, u32 kind, u16 l
     work.length = sqrtf_thunk(ef_vec3_dist_sq(&work.ends[0], &work.ends[1]));
     dir = work.ends[0] - work.ends[1];
     mid = work.ends[1] + (dir * 0.5f);
-    if (vec3_length_sq(&dir.x) > 0.001f) {
+    if (vec3_length_sq(&dir) > 0.001f) {
         vec3_normalize_into(&dir, &dir);
     }
     lo = *from + (dir * radius);
@@ -719,11 +717,11 @@ s32 pl_wall_poly_hit(PlSlideWork* work, PlCollPoly* poly, VEC3* pos) {
         return 0;
     }
     rel = work->ends[1] - poly->vtx0;
-    if (vec3_dot(&rel.x, &poly->normal.x) < 0.0f) {
+    if (vec3_dot(&rel, &poly->normal) < 0.0f) {
         return 0;
     }
     rel = work->ends[0] - poly->vtx0;
-    dist = vec3_dot(&rel.x, &poly->normal.x);
+    dist = vec3_dot(&rel, &poly->normal);
     flags = !(dist > 0.0f);
     if (dist > work->radius) {
         return 0;
@@ -733,7 +731,7 @@ s32 pl_wall_poly_hit(PlSlideWork* work, PlCollPoly* poly, VEC3* pos) {
         touch = work->ends[0] - touch;
     } else {
         rel = work->ends[0] - work->ends[1];
-        dd = vec3_dot(&rel.x, &poly->normal.x);
+        dd = vec3_dot(&rel, &poly->normal);
         if (dd == 0.0f) {
             return 0;
         }
@@ -844,7 +842,7 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
         if (pl_coll_hit_count == 1) {
             if (pl_wall_slot_push(work, &push, 0, flag) != 0) {
                 if (work->length != 0.0f) {
-                    len = vec3_len(&push.x);
+                    len = vec3_len(&push);
                     cap = 1.8f * work->length;
                     if (len > cap) {
                         f32 scale = cap / len;
@@ -920,7 +918,7 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
                         continue;
                     }
                     face_rel = *corner - *first;
-                    if (vec3_dot(&face_rel.x, &pl_hit_box[*face_at].normal.x) <= 0.0f) {
+                    if (vec3_dot(&face_rel, &pl_hit_box[*face_at].normal) <= 0.0f) {
                         drop_kind[drop_count] = 2;
                         dropped[drop_count++] = *edge_at;
                     }
@@ -1014,7 +1012,7 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
                             continue;
                         }
                         corner_rel = *corner - *first;
-                        if (vec3_dot(&corner_rel.x, &pl_hit_box[*face_at].normal.x) <= 0.0f) {
+                        if (vec3_dot(&corner_rel, &pl_hit_box[*face_at].normal) <= 0.0f) {
                             *kind_at++ = 2;
                             dropped[drop_count++] = *edge_at;
                         }
@@ -1074,7 +1072,7 @@ s32 pl_wall_resolve(PlSlideWork* work, VEC3* pos, u8* flag) {
                 push.z = bound.pos.z + bound.pos_rest.z;
             }
             if (work->length != 0.0f) {
-                len = vec3_len(&push.x);
+                len = vec3_len(&push);
                 cap = 1.8f * work->length;
                 if (len > cap) {
                     f32 scale = cap / len;
@@ -1118,7 +1116,7 @@ s8 pl_wall_slot_push(PlSlideWork* work, VEC3* push, s8 slot, u8* flag) {
             push->y = 0.0f;
             if (abs_f32(normal.x) >= 0.001f || abs_f32(normal.z) >= 0.001f) {
                 normal.y = 0.0f;
-                if ((len = vec3_length_sq(&normal.x)) > 0.001f) {
+                if ((len = vec3_length_sq(&normal)) > 0.001f) {
                     vec3_scale_inv(push, len);
                     probe = *from + *push;
                     if ((u8)pl_triangle_closest_point(&probe, &box->vtx0, &box->vtx1, &box->vtx2, &nearest) != 6) {
@@ -1126,7 +1124,7 @@ s8 pl_wall_slot_push(PlSlideWork* work, VEC3* push, s8 slot, u8* flag) {
                         if (offset.x * normal.x + offset.z * normal.z > 0.0f) {
                             offset = probe - nearest;
                             if (offset.x * normal.x + offset.z * normal.z > 0.0f) {
-                                if (vec3_length_sq(&offset.x) > work->radius * work->radius) {
+                                if (vec3_length_sq(&offset) > work->radius * work->radius) {
                                     dy = nearest.y - probe.y;
                                     vec3_sub_assign((Vec*)push,
                                                     (Vec*)&static_cast<const VEC3&>(vec3_scale_to(
@@ -1146,7 +1144,7 @@ s8 pl_wall_slot_push(PlSlideWork* work, VEC3* push, s8 slot, u8* flag) {
         }
         if (work->slide == 0) {
             normal = point;
-            if (vec3_length_sq(&normal.x) > 0.001f) {
+            if (vec3_length_sq(&normal) > 0.001f) {
                 vec3_normalize_into(&normal, &normal);
             } else {
                 normal += pl_hit_box[slot].normal;
@@ -1160,12 +1158,12 @@ s8 pl_wall_slot_push(PlSlideWork* work, VEC3* push, s8 slot, u8* flag) {
             flat = point;
             normal = flat;
             normal.y = 0.0f;
-            if (vec3_length_sq(&normal.x) > 0.001f) {
+            if (vec3_length_sq(&normal) > 0.001f) {
                 vec3_normalize_into(&normal, &normal);
             } else {
                 normal = pl_hit_box[slot].normal;
                 normal.y = 0.0f;
-                if (vec3_length_sq(&normal.x) > 0.001f) {
+                if (vec3_length_sq(&normal) > 0.001f) {
                     vec3_normalize_into(&normal, &normal);
                 }
             }
@@ -1180,7 +1178,7 @@ s8 pl_wall_slot_push(PlSlideWork* work, VEC3* push, s8 slot, u8* flag) {
             }
             offset.y = 0.0f;
         }
-        if (vec3_len(&offset.x) == 0.0f) {
+        if (vec3_len(&offset) == 0.0f) {
             return 0;
         }
         *push = offset;
@@ -1195,7 +1193,7 @@ s8 pl_wall_slot_push(PlSlideWork* work, VEC3* push, s8 slot, u8* flag) {
 /* 0x80293A7C - scale `v` by the reciprocal of `divisor` through the in-place scale `vec3_scale_in_place`;
  * the tail call is the whole body. */
 void vec3_scale_inv(VEC3* v, f32 divisor) {
-    return vec3_scale_in_place(v, 1.0f / divisor);
+    vec3_scale_in_place(v, 1.0f / divisor);
 }
 
 /* 0x80293A88 (0x5B4): sweeps a sphere of `radius` from `from` to `to` through the
@@ -1244,7 +1242,7 @@ s32 coll_line_check(VEC3* from, VEC3* to, f32 radius, VEC3* hit, u8 flags, u32 k
         return -1;
     }
     dir = *to - *from;
-    if (vec3_length_sq(&dir.x) > 0.001f) {
+    if (vec3_length_sq(&dir) > 0.001f) {
         vec3_normalize_into(&dir, &dir);
     }
     lo = *to + (dir * radius);
@@ -1372,7 +1370,7 @@ s32 pl_coll_sweep_ck(VEC3* from, VEC3* to, f32 radius, u32 flags, u32 kind, u8 a
         return 0;
     }
     dir = *to - *from;
-    if (vec3_length_sq(&dir.x) > 0.001f) {
+    if (vec3_length_sq(&dir) > 0.001f) {
         vec3_normalize_into(&dir, &dir);
     }
     lo = *to + (dir * radius);
@@ -1469,11 +1467,11 @@ s32 pl_line_poly_hit(PlSlideWork* work, PlCollPoly* poly, u8 collect) {
         return 0;
     }
     rel = work->ends[1] - poly->vtx0;
-    if (vec3_dot(&rel.x, &poly->normal.x) < 0.0f) {
+    if (vec3_dot(&rel, &poly->normal) < 0.0f) {
         return 0;
     }
     rel = work->ends[0] - poly->vtx0;
-    dist = vec3_dot(&rel.x, &poly->normal.x);
+    dist = vec3_dot(&rel, &poly->normal);
     flags = !(dist > 0.0f);
     if (dist > work->radius) {
         return 0;
@@ -1487,7 +1485,7 @@ s32 pl_line_poly_hit(PlSlideWork* work, PlCollPoly* poly, u8 collect) {
     seg.start = point;
     seg.end = work->ends[0] + (back * work->radius);
     plane.N = poly->normal;
-    plane.d = vec3_dot(&poly->normal.x, &poly->vtx0.x);
+    plane.d = vec3_dot(&poly->normal, &poly->vtx0);
     if (pl_segment_plane_hit(&seg, &plane, &point) == 1 && pl_tri_point_inside(&point, &poly->vtx0, &poly->normal) != 0) {
         if (collect == 0) {
             return 1;
@@ -1499,7 +1497,7 @@ s32 pl_line_poly_hit(PlSlideWork* work, PlCollPoly* poly, u8 collect) {
         slot = pl_coll_hit_count;
         pl_coll_slot_kind[slot] = flags;
         pl_coll_slot_used[slot] = 0;
-        pl_coll_slot_dist[slot] = vec3_len(&travel.x);
+        pl_coll_slot_dist[slot] = vec3_len(&travel);
         pl_coll_closest_1[slot] = point;
         pl_coll_hit_count++;
         return 1;
@@ -1519,7 +1517,7 @@ s32 pl_line_poly_hit(PlSlideWork* work, PlCollPoly* poly, u8 collect) {
     sweep_box.dir = sweep_box.end - sweep_box.start;
     VEC3 half = sweep_box.dir * 0.5f;
     sweep_box.center = work->ends[1] + half;
-    sweep_box.half_length = vec3_len(&half.x);
+    sweep_box.half_length = vec3_len(&half);
     corners[0] = poly->vtx0;
     corners[1] = poly->vtx1;
     corners[2] = poly->vtx2;
@@ -1534,7 +1532,7 @@ s32 pl_line_poly_hit(PlSlideWork* work, PlCollPoly* poly, u8 collect) {
         if (pl_segment_capsule_hit(&sweep_box, &edge_box, &on_seg, &on_cap) != 0) {
             hits++;
             dir = on_seg - work->ends[1];
-            dist = vec3_len(&dir.x);
+            dist = vec3_len(&dir);
             if (best > dist) {
                 best = dist;
                 best_seg = on_seg;
@@ -1548,7 +1546,7 @@ s32 pl_line_poly_hit(PlSlideWork* work, PlCollPoly* poly, u8 collect) {
             return 1;
         }
         pl_hit_box_set(&pl_hit_box[pl_coll_hit_count], poly);
-        if (vec3_length_sq(&best_dir.x) > 0.001f) {
+        if (vec3_length_sq(&best_dir) > 0.001f) {
             vec3_normalize_into(&best_dir, &best_dir);
         }
         pl_hit_box[pl_coll_hit_count].normal = best_dir;
@@ -1574,11 +1572,11 @@ s32 pl_sweep_poly_hit(PlSlideWork* work, PlCollPoly* poly) {
     u32 i;
 
     rel = work->ends[1] - poly->vtx0;
-    if (vec3_dot(&rel.x, &poly->normal.x) < 0.0f) {
+    if (vec3_dot(&rel, &poly->normal) < 0.0f) {
         return 0;
     }
     rel = work->ends[0] - poly->vtx0;
-    if (vec3_dot(&rel.x, &poly->normal.x) > work->radius) {
+    if (vec3_dot(&rel, &poly->normal) > work->radius) {
         return 0;
     }
     VEC3 back = poly->normal * -1.0f;
@@ -1589,7 +1587,7 @@ s32 pl_sweep_poly_hit(PlSlideWork* work, PlCollPoly* poly) {
     seg.start = point;
     seg.end = work->ends[0] + (back * work->radius);
     plane.N = poly->normal;
-    plane.d = vec3_dot(&poly->normal.x, &poly->vtx0.x);
+    plane.d = vec3_dot(&poly->normal, &poly->vtx0);
     if (pl_segment_plane_hit(&seg, &plane, &point) == 1 && pl_tri_point_inside(&point, &poly->vtx0, &poly->normal) != 0) {
         return 1;
     }
@@ -1607,7 +1605,7 @@ s32 pl_sweep_poly_hit(PlSlideWork* work, PlCollPoly* poly) {
     sweep_box.dir = sweep_box.end - sweep_box.start;
     VEC3 half = sweep_box.dir * 0.5f;
     sweep_box.center = work->ends[1] + half;
-    sweep_box.half_length = vec3_len(&half.x);
+    sweep_box.half_length = vec3_len(&half);
     VEC3 corners[4];
     corners[0] = poly->vtx0;
     corners[1] = poly->vtx1;
@@ -1620,7 +1618,7 @@ s32 pl_sweep_poly_hit(PlSlideWork* work, PlCollPoly* poly) {
         edge_box.radius = work->radius;
         edge_box.dir = edge_box.end - edge_box.start;
         edge_box.center = edge_box.start + (edge_box.dir * 0.5f);
-        edge_box.reach = vec3_len(&edge_box.dir.x);
+        edge_box.reach = vec3_len(&edge_box.dir);
         if (pl_segment_capsule_hit(&sweep_box, &edge_box, NULL, NULL) != 0) {
             return 1;
         }
@@ -1884,7 +1882,7 @@ s32 findInterSection3(nw4r::math::VEC3* from, nw4r::math::VEC3* to, nw4r::math::
     VEC3 dir;
     VEC3 mid;
     dir = *to - *from;
-    if (vec3_length_sq(&dir.x) > 0.001f) {
+    if (vec3_length_sq(&dir) > 0.001f) {
         vec3_normalize_into(&dir, &dir);
     }
     seg_to = *to;
@@ -1996,11 +1994,11 @@ s32 pl_inter_poly_hit(VEC3* to, VEC3* from, PlCollPoly* poly, u8 grid) {
         return 0;
     }
     rel = *from - poly->vtx0;
-    if (vec3_dot(&rel.x, &poly->normal.x) < 0.0f) {
+    if (vec3_dot(&rel, &poly->normal) < 0.0f) {
         return 0;
     }
     rel = *to - poly->vtx0;
-    if (vec3_dot(&rel.x, &poly->normal.x) > 1e-05f) {
+    if (vec3_dot(&rel, &poly->normal) > 1e-05f) {
         return 0;
     }
     PlSegment seg;
@@ -2008,10 +2006,10 @@ s32 pl_inter_poly_hit(VEC3* to, VEC3* from, PlCollPoly* poly, u8 grid) {
     seg.start = *from;
     seg.end = *to;
     plane.N = poly->normal;
-    plane.d = vec3_dot(&poly->normal.x, &poly->vtx0.x);
+    plane.d = vec3_dot(&poly->normal, &poly->vtx0);
     if (pl_segment_plane_hit(&seg, &plane, &point) == 1 && pl_tri_point_inside(&point, &poly->vtx0, &poly->normal) != 0) {
         VEC3 sub_hit = point - seg.start;
-        dist = vec3_len(&sub_hit.x);
+        dist = vec3_len(&sub_hit);
         count = pl_coll_hit_count;
         if (count == 0) {
             pl_coll_slot_dist[count] = dist;
@@ -2322,11 +2320,11 @@ extern "C" u32 pl_tri_normal(nw4r::math::VEC3* a, nw4r::math::VEC3* b, nw4r::mat
 
     edge_ba = *a - *b;
     edge_bc = *c - *b;
-    vec3_cross(&out->x, &edge_bc.x, &edge_ba.x);
-    if (vec3_length_sq(&out->x) > 0.001f) {
+    vec3_cross(out, &edge_bc, &edge_ba);
+    if (vec3_length_sq(out) > 0.001f) {
         vec3_normalize_into(out, out);
     }
-    if (vec3_length_sq(&out->x) == 0.0f) {
+    if (vec3_length_sq(out) == 0.0f) {
         return 0;
     }
     return 1;
@@ -2339,15 +2337,15 @@ extern "C" u32 pl_tri_point_inside(nw4r::math::VEC3* point, nw4r::math::VEC3* tr
     VEC3 edge_normal;
 
     pl_tri_normal(&tri[0], &tri[1], point, &edge_normal);
-    if (vec3_dot(&edge_normal.x, &normal->x) < 0.0f) {
+    if (vec3_dot(&edge_normal, normal) < 0.0f) {
         return 0;
     }
     pl_tri_normal(&tri[1], &tri[2], point, &edge_normal);
-    if (vec3_dot(&edge_normal.x, &normal->x) < 0.0f) {
+    if (vec3_dot(&edge_normal, normal) < 0.0f) {
         return 0;
     }
     pl_tri_normal(&tri[2], &tri[0], point, &edge_normal);
-    return !(vec3_dot(&edge_normal.x, &normal->x) < 0.0f);
+    return !(vec3_dot(&edge_normal, normal) < 0.0f);
 }
 
 /* 0x80296E4C (0x8C): copies `in` to `out` with every component under 0.001 in magnitude cleared. */

@@ -36,6 +36,9 @@
  *   - The object emits 10916 B of text: `arena_result_next` is 12 B under, and
  *     four emitted inline helpers add 136 B. Extab and extabindex are 152 B and 228 B, against 136 B and 204 B in retail.
  *
+ * FLAGS. arena_equip_color_set takes a scoped `#pragma dont_inline on`: retail calls the implicit
+ *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
+ *   without it.
  * FLAGS. `#pragma opt_lifetimes off` scoped to `arena_result_next` (same size, raises its row).
  * NAMES: real names from the map/dump where they exist; the rest are GUESSES from the bodies -
  *   `arena_camera_vec`, `arena_light_vec`, `arena_user_data_buf` (0x100-byte records selected by
@@ -102,10 +105,8 @@
  *     and unrolled ready-mask loop now match. At the ready-mask tail, retail derives a fresh slot
  *     pointer in r5 from the index and work pointer. The candidate continues with r29 and omits
  *     the three address instructions. All 30 relocation types, destinations and addends agree.
- *   - `get_move_work_max` is declared locally (rule 2 debt): ten headers view the pair with different types
- *     and adding it to `ef/fn_800CDB2C.h` broke nine units (`illegal overloading`).  The owner's leaf header
- *     `ef/get_move_work_adrs.h` compiles here, but its `u32` return drops `arena_player_init` 100 -> 98.78 % (98.14 %
- *     without the `(u16)` cast), so the local `u16` view stays.
+ *   - `get_move_work_max` comes from its owner's `u32` declaration (owner ruling 2026-12-30); `arena_player_init`
+ *     holds the count in a `u16` local and stays at 100 %, no residual.
  *   - `lb_sub1d_send`: `lobby/lb_sub0a_send.h` declares `u8 flag` (no `extsb`), the owner defines `s8 flag`; making the
  *     owner `u8` drops it 100 -> 95.4 %, so the rule 2 split stays.
  *   - `StageMapView` (`unsplit/stage.h`) duplicates `StageRuntime`'s +0xBC5/+0xBC6 bytes: `stage/fn_802B2AA0.h`
@@ -164,7 +165,7 @@
 
 /* 0x800CFAD0 - the move-work record count of slot `index` (`u16`); declared here until the divergent
  * views of it in other headers are swept (see the unit header). */
-u16 get_move_work_max(u8 index);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 
 /* The arena stage configuration table (`arena_stage_config`, `.data` 0x80604D30, 0x24E0 B):
  * ten 0x3B0-byte records, one per arena stage, indexed by `arena_work.stage_0x0C`.
@@ -561,20 +562,23 @@ extern "C" void arena_quest_info_build(u8 mode) {
 }
 
 /* Packs the colour each of the player's six equip pieces allows into the piece's RGB565 word (+0x04). */
+#pragma dont_inline on
 extern "C" void arena_equip_color_set(_PLW* plw) {
     _EQUIP* piece;
     s32 i;
 
     for (i = 0, piece = plw->equipA; i < 6; piece++, i++) {
         if ((u8)equip_kind_table_class(piece->kind) == 0 && EnableChangeColor(piece) == 1) {
-            u8 rgb[4];
-            s32 rgba = equip_color_rgba_get(equip_color_index_get(piece));
+            GXColor rgb;
+            GXColorWord rgba;
 
-            color_rgba_copy(rgb, (const u8*)&rgba);
-            piece->deco_level = (((rgb[0] & 0xF8) << 8) | ((rgb[1] & 0xFC) * 8)) | ((rgb[2] & 0xF8) >> 3);
+            rgba.word = equip_color_rgba_get(equip_color_index_get(piece));
+            rgb = rgba.color;
+            piece->deco_level = (((rgb.r & 0xF8) << 8) | ((rgb.g & 0xFC) * 8)) | ((rgb.b & 0xF8) >> 3);
         }
     }
 }
+#pragma dont_inline reset
 
 /* Copies the id byte and the u16 that follows it out of one source record into a head. */
 extern "C" void arena_eqdata_head_set(ArenaEqDataHead* dst, const u16* src) {
@@ -931,7 +935,7 @@ extern "C" void arena_task(TaskSlot* task) {
 extern "C" void arena_player_init(ArenaWork* params) {
     _PLW* plw = (_PLW*)get_move_work_adrs(2);
     s32 i;
-    s32 count = (u16)get_move_work_max(2);
+    u16 count = get_move_work_max(2);
 
     for (i = 0; i < count; i++, plw++) {
         ArenaEqSlot* slot;

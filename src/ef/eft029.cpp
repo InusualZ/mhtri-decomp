@@ -28,7 +28,6 @@
 #include "ef.h"
 #include "ef/eft001.h"
 #include "unsplit/unknown.h"
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "userdata_util.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "gx.h"
@@ -44,9 +43,9 @@
 #include "Pl/pl_hit_sphere.h" /* PlCapsuleBox (rule 1) */
 #include "lobby/lb_server_sel_trans.h" /* event_demo_ck (rule 2: the owner's header) */
 #include "sound/fn_800D7F54.h" /* fn_800DD1F0 (rule 2: the owner's header) */
+#include "lobby/lb_menu_pos_tbl.h" /* getItemListSelection (rule 2) */
 
 extern "C" {
-u32 getItemListSelection();
 void eft028_free(_EFT* self);
 void eft028_move(_EFT* self);
 }
@@ -446,7 +445,7 @@ extern "C" void eft028_move_view_fade(_EFT* self)
             }
         }
         dir = *(&(focus - cam));
-        if (vec3_length_sq((f32*)&dir) > 0.0001f) {
+        if (vec3_length_sq(&dir) > 0.0001f) {
             vec3_normalize_into(&dir, &dir);
         }
         pos = *(&(cam + (dir * 150.0f)));
@@ -457,7 +456,7 @@ extern "C" void eft028_move_view_fade(_EFT* self)
         }
         focus.y = cam.y;
         dir = *(&(focus - cam));
-        dist = vec3_len((f32*)&dir);
+        dist = vec3_len(&dir);
         pos.x = focus.x;
         pos.z = focus.z;
         pos.y = focus.y + dist;
@@ -631,7 +630,7 @@ extern "C" void eft028_move_view(_EFT* self)
         break;
     }
     dir = *(&(focus - cam));
-    if (vec3_length_sq((f32*)&dir) > 0.0001f) {
+    if (vec3_length_sq(&dir) > 0.0001f) {
         vec3_normalize_into(&dir, &dir);
     }
     self->pos_0x18 = *(&(cam + (dir * 150.0f)));

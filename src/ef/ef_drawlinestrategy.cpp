@@ -39,13 +39,16 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "gx.h"
+#include "RVLGX/GXAttr.h"
+#include "RVLGX/GXTransform.h"
 #include "ef/fn_800AEE48.h"
 #include "ef/ef_drawlinestrategy.h"
 #include "ef/ef_particle.h"
 #include "ef/ef_particlemanager.h"
 #include "ef/ef_drawstripestrategy.h" /* ef_draw_info_view_mtx (rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
+#include "RVLGX/GXGeometry.h" /* GXEnableTexOffsets, GXSetLineWidth (rule 2) */
+#include "userdata_util.h" /* mtx34_get_ptr, vec3_scale_in_place, PSVECSubtract (rule 2) */
 
 /* `nw4r::db::Panic`, declared in its namespace so the front-end emits the map's mangling
  * (`Panic__Q24nw4r2dbFPCciPCce`). */
@@ -69,23 +72,12 @@ char ef_line_ed_assert_str[] = "NW4R:Pointer Error\n&ed(=%p) is not valid pointe
 static f32 ef_line_max_width = 42.5f;
 
 /* The SDK GX entry points this unit calls; the target object's relocations carry the plain C names. */
-extern void GXBegin(u32 primitive, u32 vtxfmt, u16 nverts);
-extern void GXEnableTexOffsets(u8 coord, u8 lineOffset, u8 pointOffset);
-extern void GXClearVtxDesc(void);
-extern void GXSetVtxDesc(u32 attr, u32 type);
-extern void GXSetVtxAttrFmt(u32 vtxfmt, u32 attr, u32 cnt, u32 type, u8 frac);
-extern void GXSetCurrentMtx(u32 id);
-extern void GXSetLineWidth(u8 width, u32 texOffsets);
-extern void GXLoadPosMtxImm(void* mtx, u32 id);
 
 /* The nw4r math/effect helpers retail references by their plain `fn_` names; the ef callees come from
  * the headers included above. */
-extern MTX34* mtx34_get_ptr(MTX34* mtx);                      /* MTX34::Get() */
-extern void vec3_scale_in_place(VEC3* v, f32 scale);                /* VEC3::Scale / rotate helper */
 extern void ef_particle_get_move_dir(void* particle, VEC3* out);         /* particle velocity/axis accessor */
 
 /* `nw4r::math::PSVECSubtract` (the map's `PSVECSubtract`, a C symbol). */
-extern void PSVECSubtract(const VEC3* a, const VEC3* b, VEC3* out);
 
 /* forward declarations of this unit's own functions (the draw path calls the helpers below it) */
 void ef_line_write_line(const VEC3* a, const VEC3* b, u32 flag);

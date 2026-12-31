@@ -5,6 +5,10 @@
  *
  * RANGE. `.text` 0x802BF278..0x802C2700 (63 functions); `.data`, `.bss`, `.sdata`, `.sbss`, `.sdata2` emitted here
  *   (byte-identical to the target object); the unit's config/RMHE08/splits.txt block.
+ * FLAGS. light_color_assign, light_point_add, light_obj_point_apply, light_spot_update, light_flare_update,
+ *   light_area_setup and light_point_color_get take a scoped `#pragma dont_inline on`: retail calls the implicit
+ *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
+ *   without it.
  * FLAGS. `cflags_main` (`-O3 -inline noauto -Cpp_exceptions on`), `#pragma peephole off` (retail keeps the unfused
  *   `clrlwi`+`cmpwi` pairs); `light_init` under `#pragma dont_inline on` (retail calls ut::Color's constructor and
  *   destructor out of line).
@@ -98,7 +102,6 @@
 #include "draw_shape/mtx34_copy.h"
 #include "nw_resource.h"
 #include "screen_split_ck.h"
-#include "color_rgba_copy.h"
 #include "userdata_util.h"
 #include "mh3_pad.h"
 #include "Runtime.PPCEABI.H/memset.h"
@@ -339,11 +342,13 @@ void light_init(void)
 #pragma dont_inline reset
 
 /* 0x802BF430 (0x30): copies a colour and returns the destination. */
+#pragma dont_inline on
 extern "C" GXColor* light_color_assign(GXColor* self, const ut::Color& src)
 {
-    color_rgba_copy((u8*)self, (const u8*)&src);
+    *self = src;
     return self;
 }
+#pragma dont_inline reset
 
 /* 0x802BF460 (0x8): returns the scene root's light setting. */
 extern "C" g3d::LightSetting* root_light_setting_get(LightSceneRoot* root)
@@ -594,6 +599,7 @@ f32 light_demo_point_table[24] = {
 };
 
 /* 0x802BFA00 (0xE0): registers a point light; returns 0 when all ten are in use. */
+#pragma dont_inline on
 extern "C" s32 light_point_add(u16 id, math::VEC3* pos, GXColor* color, f32 range, f32 falloff)
 {
     LightPointWork* w = &light_point_work;
@@ -606,12 +612,13 @@ extern "C" s32 light_point_add(u16 id, math::VEC3* pos, GXColor* color, f32 rang
     p->active = 1;
     p->id = id;
     p->pos = *pos;
-    color_rgba_copy((u8*)&p->color, (u8*)color);
+    p->color = *color;
     p->range = range;
     p->falloff = falloff;
     p->attn = (1.0f - falloff) / (range * (falloff * range));
     return 1;
 }
+#pragma dont_inline reset
 
 /* 0x802BFAE0 (0x8): registers a point light. */
 void light_point_set(u16 id, math::VEC3* pos, GXColor* color, f32 range, f32 falloff)
@@ -724,20 +731,22 @@ extern "C" u32 light_point_color_at(LightPoint* p, math::VEC3* pos)
 }
 
 /* 0x802BFF98 (0x9C): lights `obj` with the nearest point light to `pos`, or leaves it cleared. */
+#pragma dont_inline on
 extern "C" void light_obj_point_apply(LightPointWork* w, g3d::LightObj* obj, math::VEC3* pos)
 {
     LightPoint* p;
     GXColor color;
-    u32 at;
+    GXColorWord at;
 
     obj->Clear();
     p = light_point_nearest_get(w, pos, 0, 0);
     if (p != NULL) {
-        at = light_point_color_at(p, pos);
-        color_rgba_copy((u8*)&color, (u8*)&at);
+        at.word = light_point_color_at(p, pos);
+        color = at.color;
         light_obj_init(obj, &p->pos, color, 1);
     }
 }
+#pragma dont_inline reset
 
 /* 0x802C0034 (0x1A4): steps the colour word `prev` a fifth of the way towards `cur` (at least one step). */
 extern "C" u32 light_color_fade(GXColor* cur, u32 prev)
@@ -1048,6 +1057,7 @@ extern "C" void light_spot_release(LightPointWork* w, LightPoint* p)
 }
 
 /* 0x802C0B84 (0x1D0): fades the two spot channels and feeds them to light objects 3 and 4. */
+#pragma dont_inline on
 extern "C" void light_spot_update(LightPointWork* w, g3d::LightObj* objs)
 {
     LightSpot* s;
@@ -1089,11 +1099,12 @@ extern "C" void light_spot_update(LightPointWork* w, g3d::LightObj* objs)
         }
         if (p != NULL) {
             s->point.pos = p->pos;
-            color_rgba_copy((u8*)&s->point.color, (u8*)&p->color);
+            s->point.color = p->color;
         }
         light_obj_point_init(&objs[i + 3], &s->point.pos, s->point.color, s->intensity, s->point.falloff);
     }
 }
+#pragma dont_inline reset
 
 /* 0x802C0D54 (0x78): starts a flare on the point light unless one already follows it. */
 extern "C" void light_flare_start(LightPointWork* w, LightPoint* p)
@@ -1124,6 +1135,7 @@ extern "C" void light_flare_release(LightPointWork* w, LightPoint* p)
 }
 
 /* 0x802C0E24 (0x298): fades the flares and draws each one between the camera and its point light. */
+#pragma dont_inline on
 extern "C" void light_flare_update(LightPointWork* w)
 {
     math::VEC3 ofs;
@@ -1181,8 +1193,9 @@ extern "C" void light_flare_update(LightPointWork* w)
             ofs = chr->pos_0x04 - cam;
             vec3_scale_in_place(&ofs, light_flare_pull);
             ofs = cam + ofs;
-            u32 at = light_point_color_at(p, &ofs);
-            color_rgba_copy((u8*)&color, (u8*)&at);
+            GXColorWord at;
+            at.word = light_point_color_at(p, &ofs);
+            color = at.color;
             color.a = flare->alpha;
             GXColor arg = color;
             mhchar_mat_color_set_all(chr, GX_COLOR0A0, &arg, 0);
@@ -1199,6 +1212,7 @@ extern "C" void light_flare_update(LightPointWork* w)
         g3d_root_model_bind(pRoot, chr->field_0x118);
     }
 }
+#pragma dont_inline reset
 
 /* ------------------------------------------------------------------------------------------------ */
 /* per-frame update                                                                                  */
@@ -1232,12 +1246,6 @@ struct LightNpcView {
     /* +0x32C */ u8 unused_0x32C[0x15C];
     /* +0x488 */ u32 light_color[4];
     /* +0x498 */ u8 unused_0x498[0x10];
-};
-
-/* size: 0x4 */
-union LightColorWord {
-    /* +0x0 */ GXColor color;
-    /* +0x0 */ u32 word;
 };
 
 /* 0x802C10BC (0xA1C): drives the point lights, spot channels and flares, then the players', the companion's and
@@ -1349,7 +1357,7 @@ extern "C" void light_update(LightPointWork* w)
                         under = 1;
                     }
                     if (under == 1) {
-                        LightColorWord cell;
+                        GXColorWord cell;
                         cell.word = stage_cell_get(pl->cell + 3, j);
                         color = cell.color;
                         lpos = stage_cell_vec_get(3, j);
@@ -1364,7 +1372,7 @@ extern "C" void light_update(LightPointWork* w)
                             color.b = light_clamp(color.b + 32, 0, 255);
                         }
                     } else {
-                        LightColorWord cell;
+                        GXColorWord cell;
                         cell.word = stage_cell_get(pl->cell, j);
                         color = cell.color;
                         lpos = stage_cell_vec_get(0, j);
@@ -1373,13 +1381,13 @@ extern "C" void light_update(LightPointWork* w)
                         light_obj_dir_set(&objs[base + j], &lpos);
                     }
                 } else if (pl->cell != 0) {
-                    LightColorWord cell;
+                    GXColorWord cell;
                     cell.word = stage_cell_get(pl->cell, j);
                     color = cell.color;
                 } else {
                     objs[base + j].GetLightColor(&color);
                 }
-                LightColorWord at;
+                GXColorWord at;
                 at.word = light_color_fade(&color, pl->light_color[j]);
                 faded = at.color;
                 pl->light_color[j] = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
@@ -1394,12 +1402,12 @@ extern "C" void light_update(LightPointWork* w)
                 *obj = objs[light_player_src_index[k]];
                 if (water == 1) {
                     if (under0 == 0) {
-                        LightColorWord cell;
+                        GXColorWord cell;
                         cell.word = stage_cell_get(npc->cell, k);
                         color = cell.color;
                         lpos = stage_cell_vec_get(0, k);
                     } else {
-                        LightColorWord cell;
+                        GXColorWord cell;
                         cell.word = stage_cell_get(npc->cell + 3, k);
                         color = cell.color;
                         lpos = stage_cell_vec_get(3, k);
@@ -1408,13 +1416,13 @@ extern "C" void light_update(LightPointWork* w)
                         light_obj_dir_set(obj, &lpos);
                     }
                 } else if (npc->cell != 0) {
-                    LightColorWord cell;
+                    GXColorWord cell;
                     cell.word = stage_cell_get(npc->cell, k);
                     color = cell.color;
                 } else {
                     obj->GetLightColor(&color);
                 }
-                LightColorWord at;
+                GXColorWord at;
                 at.word = light_color_fade(&color, npc->light_color[k]);
                 faded = at.color;
                 npc->light_color[k] = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
@@ -1462,12 +1470,12 @@ extern "C" void light_update(LightPointWork* w)
                     c = (em->field_0x760 == 1) ? em->cell_0x22F : 0;
                     if (water == 1) {
                         if (under0 == 1 || under1 == 1) {
-                            LightColorWord cell;
+                            GXColorWord cell;
                             cell.word = stage_cell_get(c + 3, k);
                             color = cell.color;
                             lpos = stage_cell_vec_get(3, k);
                         } else {
-                            LightColorWord cell;
+                            GXColorWord cell;
                             cell.word = stage_cell_get(c, k);
                             color = cell.color;
                             lpos = stage_cell_vec_get(0, k);
@@ -1476,13 +1484,13 @@ extern "C" void light_update(LightPointWork* w)
                             light_obj_dir_set(obj, &lpos);
                         }
                     } else if (c != 0) {
-                        LightColorWord cell;
+                        GXColorWord cell;
                         cell.word = stage_cell_get(c, k);
                         color = cell.color;
                     } else {
                         obj->GetLightColor(&color);
                     }
-                    LightColorWord at;
+                    GXColorWord at;
                     at.word = light_color_fade(&color, em->light_color[k]);
                     faded = at.color;
                     em->light_color[k] = (faded.r << 24) | (faded.g << 16) | (faded.b << 8) | 0xFF;
@@ -1690,11 +1698,12 @@ void light_dir_set(math::VEC3* dir)
 }
 
 /* 0x802C20DC (0xDC): sets light objects 30-35 from the area's two cell rows. */
+#pragma dont_inline on
 void light_area_setup(void)
 {
     math::VEC3 pos;
     GXColor color;
-    u32 cell;
+    GXColorWord cell;
     g3d::LightObj* objs;
     s32 row;
     s32 n;
@@ -1703,27 +1712,30 @@ void light_area_setup(void)
     objs = light_setting_get_light_obj_array(root_light_setting_get((LightSceneRoot*)pRoot));
     for (n = 0, row = 0; n < 2; row += 3, n++) {
         for (k = 0; k < 3; k++) {
-            cell = stage_cell_get(row, k);
-            color_rgba_copy((u8*)&color, (u8*)&cell);
+            cell.word = stage_cell_get(row, k);
+            color = cell.color;
             pos = stage_cell_vec_get(row, k);
             light_obj_init(&objs[k + row + 30], &pos, color, 0);
         }
     }
 }
+#pragma dont_inline reset
 
 /* 0x802C21B8 (0x78): the nearest point light's colour at `pos`; returns 0 when no point light is registered. */
+#pragma dont_inline on
 extern "C" s32 light_point_color_get(math::VEC3* pos, GXColor* out)
 {
     LightPoint* p = light_point_nearest_get(&light_point_work, pos, 0, 0);
-    u32 at;
+    GXColorWord at;
 
     if (p != NULL) {
-        at = light_point_color_at(p, pos);
-        color_rgba_copy((u8*)out, (u8*)&at);
+        at.word = light_point_color_at(p, pos);
+        *out = at.color;
         return 1;
     }
     return 0;
 }
+#pragma dont_inline reset
 
 /* 0x802C2230 (0x44): selects light object 0 into light set 0. */
 void light_area_select(void)

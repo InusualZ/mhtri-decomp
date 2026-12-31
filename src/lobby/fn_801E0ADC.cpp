@@ -5,6 +5,9 @@
  *   original TUs (seam requests lobby-801e0adc#1/#2): the mask effect ..0x801E2A9C (its pool ends with a zero word at
  *   0x80799814, its `.data` with `__vt__14Em007ModelCopy` at 0x805B76B8), eft033 0x801E2A9C-0x801E3EE0 (pool from
  *   0x80799818, `.data` from 0x805B76D0), the shop 0x801E3EE0- (`.data` from 0x805B7A88, read by lobby/fn_801E7530).
+ * FLAGS. lb_eqshop_weapon_step takes a scoped `#pragma dont_inline on`: retail calls the implicit
+ *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
+ *   without it.
  * FLAGS. `cflags_lobby` and file-scope `#pragma peephole off` (retail keeps `em007_model_colors_get`'s unfused `clrlwi` +
  *   `slwi` index scale and the unfused narrow compares); `#pragma opt_strength_reduction off` around
  *   em007_model_eft_update (playbook 251: retail's loop hoists only its 0/1 stores; 88.81 -> 98.33 at 3312 of 3316 B).
@@ -75,8 +78,6 @@
 #include "g3d/g3d_calcview.h"
 #include "g3d/g3d_calcworld.h"
 #include "camera/camera.h"
-#include "rotLocalMatX.h"
-#include "userdata_util/mtx.h"
 #include "g3d/g3d_scnroot.h"
 #include "sound/fn_800DD1F0.h"
 #include "unsplit/unknown.h"
@@ -96,7 +97,6 @@
 #include "userdata_util.h"
 #include "Pl/pl_net_slot_bind.h"
 #include "Pl/equip_color_set.h"
-#include "color_rgba_copy.h"
 #include "ef/fn_800CDB2C.h"
 #include "ef/system_lobby_flag_get.h"
 #include "lobby/lb_cmd_pressed_ck.h"
@@ -108,7 +108,6 @@
 #include "light/light_point_scale_set.h"
 #include "g3d/mtx34_inverse.h"
 #include "nw4r/math_types.h"
-#include "vec3_clamp_distance.h"
 #include "MSL/atan2f.h"
 #include "enemy/em007_act.h"
 #include "enemy/joint_mtx_store.h"
@@ -124,19 +123,17 @@
 #include "sound/chacha_mask_se16_req.h"
 #include "sound/chacha_mask_se17_req.h"
 #include "lobby/lb_scroll_kind_set.h"
+#include "ef/system_core.h" /* system_lobby_flag_set (rule 2) */
+#include "Pl/equip_armor_ex_rec_find.h" /* equip_armor_ex_rec_find (rule 2) */
 
 /* Foreign callees whose owners' headers do not declare them, as plain prototypes (rule 2 debt). */
 extern "C" {
-void userdata_zenny_add(s32 size);
 void userdata_pl_look_apply(void* a, void* b);
-u32 system_lobby_flag_set(s32 a);
 s32 lb_row_init(void*, u8, u16);
 void lb_scroll_tables_set(void*, s32, s32, void*, void*);
 void lb_equip_compare_set(void*, void*);
 s32 lb_unlock_cond_ck(u16);
 s32 pl_model_refresh_req(void*);
-s32 equip_armor_ex_rec_find(u8, u16);
-void eft_res_slot_release(void* obj);
 void lb_equip_records_copy(void*, u32, void*, void*, void*);
 void lb_panel_close(void);
 }
@@ -151,7 +148,6 @@ void lb_panel_close(void);
 #include "lobby/lb_equip_kind_se_set.h"
 #include "lobby/lb_list_pane_init.h"
 #include "lobby/lb_page_record_empty_ck.h"
-#include "userdata_equip_mask_get.h"
 #include "hud/layout_types.h"
 #include "hud/get_lsp_data.h"
 #include "hud/draw_sprite_ary.h"
@@ -187,7 +183,6 @@ void lb_panel_close(void);
 #include "Pl/equip_variant_get.h"
 #include "g3d/mtx34_rot_xyz_deg.h"
 #include "lobby/pl_slot_motion_allow_get.h"
-#include "hud/ainpc_page_hold_clear.h"
 #include "lobby/lb_npc.h"
 
 /* The two `.data` colour tables `em007_model_colors_get` reads as flat byte runs (0x805B75E8 and 0x805B75F8 are
@@ -863,7 +858,7 @@ void em007_model_eft_update(_EFT* eft)
             pos = joint + pos;
             vec3_clamp_distance(&pos, &work->pos_0x2C, 42.0f);
             dir = work->pos_0x2C - joint;
-            if (vec3_length_sq((f32*)&dir) > 0.0005f) {
+            if (vec3_length_sq(&dir) > 0.0005f) {
                 vec3_normalize_into(&dir, &dir);
             }
             work->pos_0x2C = joint + (dir * 60.0f);
@@ -2539,6 +2534,7 @@ void lb_eqshop_preview_timer_set(LbEquipShopWork* self)
 
 /* One frame of the weapon shop: the goods list input, the buy confirmation, the equip question, the sort chooser
  * and the box notice.  Returns 2 when the shop is left. */
+#pragma dont_inline on
 s32 lb_eqshop_weapon_step(LbEquipShopWork* self)
 {
     s32 ret = 0;
@@ -2547,8 +2543,8 @@ s32 lb_eqshop_weapon_step(LbEquipShopWork* self)
     _EQUIP row;
     _EQUIP part_a;
     _EQUIP part_b;
-    u8 rgb[4];
-    s32 rgba;
+    GXColor rgb;
+    GXColorWord rgba;
     s32 b;
 
     if (self->time_0x4C0 > 0) {
@@ -2638,10 +2634,10 @@ s32 lb_eqshop_weapon_step(LbEquipShopWork* self)
             switch ((u8)equip_kind_table_class(row.kind)) {
             case 0:
                 if (EnableChangeColor(&row) == 1) {
-                    rgba = equip_color_rgba_get(equip_color_index_get(&row));
-                    color_rgba_copy(rgb, (u8*)&rgba);
-                    b = (rgb[2] & 0xF8) >> 3;
-                    equip_color_set(&row, b | (((rgb[0] & 0xF8) << 8) | ((rgb[1] & 0xFC) << 3)));
+                    rgba.word = equip_color_rgba_get(equip_color_index_get(&row));
+                    rgb = rgba.color;
+                    b = (rgb.b & 0xF8) >> 3;
+                    equip_color_set(&row, b | (((rgb.r & 0xF8) << 8) | ((rgb.g & 0xFC) << 3)));
                 }
                 pl_equip_model_set(self->plw_0x12C, (u8*)&row);
                 break;
@@ -2759,6 +2755,7 @@ s32 lb_eqshop_weapon_step(LbEquipShopWork* self)
     }
     return ret;
 }
+#pragma dont_inline reset
 
 /* One frame of the armour shop: as the weapon shop, with a set bought whole and no dye preview.  Returns 2 when the
  * shop is left. */

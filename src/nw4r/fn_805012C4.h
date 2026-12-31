@@ -13,9 +13,6 @@
 extern "C" {
 #endif
 
-/* untyped: opaque band object, typed by the callers' views */
-void  MEMInitList(void* list, u16 offset);   /* ut::List initialiser */
-
 /* --------------------------------------------------------------------------------------------- */
 /* Callees whose band holds no registered unit                                                    */
 /* --------------------------------------------------------------------------------------------- */

@@ -8,6 +8,7 @@
 #define MHTRI_MSL_C_ALLOC_H
 
 #include "types.h"
+#include "MSL/mathf.h" /* fabsf / tanf / cosf / atan2f / floorf, owned by MSL/mathf.cpp (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -27,9 +28,6 @@ int memcmp(const void* a, const void* b, u32 n);         /* 0x8045B6BC; untyped:
 int snprintf(char* dst, u32 size, const char* fmt, ...); /* 0x8045DDD8 - bounded formatter */
 /* 0x80463B58 - the wide-string copy; the elements this image's wide strings use are 2 bytes. */
 u16* wcsncpy(u16* dst, const u16* src, u32 n);
-f32 fabsf(f32 x);                             /* 0x80463F04 */
-f32 tanf(f32 x);                              /* 0x80463F98 */
-f32 cosf(f32 x);                              /* 0x80463E50 */
 
 #ifdef __cplusplus
 }
@@ -52,11 +50,6 @@ s32 rand(void);
 /* 0x8045DFC0 - seed `rand` (the 8-byte setter right after it). */
 void srand(u32 seed);
 
-/* 0x80463E08 - the arctangent of `y / x` in radians (the libm `atan2` entry); `Pl/pl_yure.cpp` turns it into
- * a 16-bit angle word.  0x805015C8 - `out = mtx * v` (the paired-single matrix/vector multiply); the two
- * vectors may alias.  Added with that unit. */
-f32 atan2f(f32 y, f32 x);
-
 /* 0x8045F37C */
 int sscanf(const char* src, const char* fmt, ...);
 
@@ -75,9 +68,6 @@ int __fpclassifyf(float x);
 /* 0x80459078 (0x130) - releases a block of the MSL heap. */
 /* untyped: caller-owned heap block */
 void free(void* ptr);
-
-/* 0x80463E74 - the global frame thunk `g3d/g3d_resanmlight.cpp`'s `floorf_thunk` tail-calls. */
-f32 floorf(void);
 
 #ifdef __cplusplus
 }

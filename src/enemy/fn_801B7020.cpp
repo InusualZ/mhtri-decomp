@@ -73,7 +73,6 @@
 
 /* The C++-mangled callees, declared at C++ scope for the map's manglings; `rotVecY` (0x80051064) is
  * `userdata_util.cpp`'s. */
-void rotVecY(nw4r::math::VEC3* v, u32 angle);
 
 /* ------------------------------------------------------------------------------------------------ */
 /* this range's view of the records it reads                                                         */
@@ -626,7 +625,7 @@ void em036_act3_0(EmProgWork* self, u8 mode) {
         vec = self->target;
         vec.y += 60.0f;
         vec3_sub_assign(&vec, &self->pos);
-        if (vec3_length_sq((const f32*)&vec) > 0.001f) {
+        if (vec3_length_sq(&vec) > 0.001f) {
             vec3_normalize_into(&vec, &vec);
             self->vec_0x310 = vec * 8.0f;
         }
@@ -729,7 +728,7 @@ void em036_act3_4(EmProgWork* self, u8 mode) {
         vec = self->target;
         vec.y += 60.0f;
         vec3_sub_assign(&vec, &self->pos);
-        if (vec3_length_sq((const f32*)&vec) > 0.001f) {
+        if (vec3_length_sq(&vec) > 0.001f) {
             vec3_normalize_into(&vec, &vec);
             self->vec_0x310 = vec * 10.0f;
         }
@@ -998,7 +997,7 @@ void em036_act3_15(EmProgWork* self, u8 mode) {
         vec = self->target;
         vec.y += 60.0f;
         vec3_sub_assign(&vec, &self->pos);
-        if (vec3_length_sq((const f32*)&vec) > 0.001f) {
+        if (vec3_length_sq(&vec) > 0.001f) {
             vec3_normalize_into(&vec, &vec);
             self->vec_0x310 = vec * 8.0f;
         }
@@ -1465,7 +1464,7 @@ void em036_act12_1(EmProgWork* self) {
         em_target_pos_set((struct _ENEMY_WORK*)self, 0);
         em_move_vec2_clr((struct _ENEMY_WORK*)self);
         dir = self->target - self->pos;
-        if (vec3_length_sq((const f32*)&dir) > 0.001f) {
+        if (vec3_length_sq(&dir) > 0.001f) {
             vec3_normalize_into(&dir, &dir);
             self->vec_0x310 = dir * 4.0f;
         }

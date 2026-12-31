@@ -82,23 +82,20 @@
 #include "lobby/lb_npc.h"
 #include "menu/menu_item.h"   /* `put_menu_cursor` (owner: `menu/menu_item.cpp`, rule 2) */
 #include "userdata_item.h"    /* `item_take`, `userdata_item_count_total` */
+#include "MSL_C/printf.h" /* sprintf (rule 2) */
+#include "ef/system_core.h" /* rand_lcg_step (rule 2) */
+#include "sound/fn_800D7F54.h" /* sysSE_stop (rule 2) */
+#include "userdata_util.h" /* get_FqResult_work, userdata_progress_flag_ck, userdata_zenny_add, uv_pair_copy (rule 2) */
 
 /* `sprintf` is a libc intrinsic; `-nosyspath` means it has to be declared here (the owner unit has no
  * publishable header). */
 extern "C" {
-int sprintf(char* dst, const char* fmt, ...);
 }
 
 /* Foreign functions whose owners' headers do not declare them, as plain prototypes (rule 2 debt). */
 extern "C" {
 void item_pair_copy(void* dst, const void* src);
 
-void* get_FqResult_work(void);
-s32 userdata_progress_flag_ck(s32 a);
-s32 userdata_zenny_add(s32 a);
-void uv_pair_copy(_mh_ivec2_* dst, const _mh_ivec2_* src);
-u16 rand_lcg_step(u16 id);
-s32 sysSE_stop(s32 id);
 }
 
 /* This unit's own functions that earlier bodies call; C linkage, like their definitions. */
@@ -878,17 +875,17 @@ void lb_deli_box_grid_draw(LbItemBoxView* box)
     draw_sprite_ary(lb_ship_box_frames, &anchor);
     marked = 0;
     spr_data_copy((s16*)&icon_spr, get_lsp_data(0x1307U, NULL));
-    uv_pair_copy(&base, &icon_spr.pos_0x00);
+    uv_pair_copy(&base.x, &icon_spr.pos_0x00.x);
     for (i = 0; i < 30; i++) {
         lb_ship_cell_pos_get(i, (s16*)&cell);
         spr_data_copy((s16*)&cell_spr, get_lsp_data(0x12F9U, NULL));
-        uv_pair_copy(&cell_spr.pos_0x00, &cell);
+        uv_pair_copy(&cell_spr.pos_0x00.x, &cell.x);
         icon_spr.pos_0x00.x = cell.x + base.x;
         icon_spr.pos_0x00.y = cell.y + base.y;
         draw_sprite((const _SPR_DATA_&)cell_spr, &anchor);
         if (box->mark_0x0E == i) {
             marked = 1;
-            uv_pair_copy(&mark, &cell);
+            uv_pair_copy(&mark.x, &cell.x);
         }
         if ((u8)(box->state_0x00 + 0xFF) <= 1U && chk_pointer() == 0 && box->cursor_0x10 == i) {
             spr_data_copy((s16*)&cursor_spr, get_lsp_data(0x1304U, NULL));
@@ -2115,18 +2112,18 @@ void lb_farm_box_page_draw(LbItemBoxView* box, u8 page)
     marked = 0;
     first = page * 10;
     spr_data_copy((s16*)&icon_spr, get_lsp_data(0x1307, NULL));
-    uv_pair_copy(&base, &icon_spr.pos_0x00);
+    uv_pair_copy(&base.x, &icon_spr.pos_0x00.x);
     for (i = 0; i < 10; i++) {
         lb_farm_box_cell_pos_get(i, &cell);
         spr_data_copy((s16*)&cell_spr, get_lsp_data(lb_farm_box_cell_lsp[page], NULL));
-        uv_pair_copy(&cell_spr.pos_0x00, &cell);
+        uv_pair_copy(&cell_spr.pos_0x00.x, &cell.x);
         icon_spr.pos_0x00.x = cell.x + base.x;
         icon_spr.pos_0x00.y = cell.y + base.y;
         draw_sprite((const _SPR_DATA_&)cell_spr, &anchor);
         slot = first + i;
         if (box->mark_0x0E == slot) {
             marked = 1;
-            uv_pair_copy(&mark, &cell);
+            uv_pair_copy(&mark.x, &cell.x);
         }
         if ((u8)(box->state_0x00 + 0xFF) <= 1U && chk_pointer() == 0 && box->cursor_0x10 == slot) {
             spr_data_copy((s16*)&cursor_spr, get_lsp_data(0x1304, NULL));
@@ -2369,7 +2366,7 @@ void lb_farm_plot_info_draw(LbFarmWork* self, u8 active)
         } else {
             spr_data_copy((s16*)&spr, get_lsp_data(0x174D, NULL));
         }
-        uv_pair_copy(&spr.pos_0x00, &star);
+        uv_pair_copy(&spr.pos_0x00.x, &star.x);
         draw_sprite((const _SPR_DATA_&)spr, &anchor);
     }
     if (level == 3) {

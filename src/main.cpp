@@ -136,8 +136,10 @@
  *     store sit inside the `else`; the old source reported the mode on both paths. The PAL case reads the three
  *     mode fields back through `Rmode` (retail reloads the global after the store; 97.50 -> 99.66 % earlier).
  *     `fn_8003F9E4` keeps the direct spelling (the `Rmode` one measures 97.86 there). The `VIGetScanMode` and
- *     `WPADGetStatus` calls carry their real names (the map names 0x804E8D40 and 0x804ED620; the headers cannot be
- *     included here, they redefine `GXRenderModeObj`/`OSAlarm`).
+ *     `WPADGetStatus` calls carry their real names (the map names 0x804E8D40 and 0x804ED620) and come from the owners'
+ *     headers, as do every SDK entry point and the `GXRenderModeObj`/`OSAlarm` records.  `VIGetDTVStatus` returns
+ *     `u32` (the SDK's type): with the peephole off retail keeps the `clrlwi r0,r3,24` in front of the
+ *     `vi_dtv_status` byte store, which a `u8` return drops.
  *   * `fn_8003FC64` 100 % (was 99.58 %): the same scoped `#pragma peephole off` gives retail's scratch `lis r3` for
  *     the `warning_counts` base, and the first parameter is `s32` (a `u8` adds a `clrlwi r4,r0,24` before the
  *     variadic `OSReport` that retail does not have; the same finding as `fn_8003F58C`).
@@ -157,43 +159,38 @@
 #include "Rmode.h"                /* Rmode, defined here (rule 2) */
 #include "dvd_drive_status.h"     /* dvd_drive_status, reset_request, shutdown_request, defined here (rule 2) */
 #include "OS/OSStateTM.h"         /* OSSetResetCallback, OSSetPowerCallback (rule 2) */
+#include "OS/OSArena.h" /* OSGetMEM1ArenaLo, OSGetMEM1ArenaHi, OSGetMEM2ArenaLo, OSGetMEM2ArenaHi, OSSetMEM1ArenaLo (rule 2) */
+#include "SC/SCApi.h" /* SCGetProgressiveMode, SCGetAspectRatio, SCGetLanguage (rule 2) */
+#include "OS/OSError.h" /* OSPanic, OSReport (rule 2) */
+#include "RVLGX/GXAttr.h" /* GXInvalidateVtxCache (rule 2) */
+#include "RVLGX/GXTexture.h" /* GXInvalidateTexAll (rule 2) */
+#include "RVLGX/GXTev.h" /* GXSetAlphaCompare (rule 2) */
+#include "VI/vi3in1.h" /* VISetTrapFilter (rule 2) */
+#include "OS/PPCArch.h" /* PPCSync (rule 2) */
+#include "DVD/dvd.h" /* DVDGetDriveStatus (rule 2) */
+#include "OS/OSTime.h" /* OSGetTime (rule 2) */
+#include "gx/GXRenderModeObj.h"
+#include "OS/OS.h"
+#include "OS/OSAlarm.h"
+#include "OS/OSSetAlarm.h"
+#include "OS/OSSetPeriodicAlarm.h"
+#include "OS/OSThread.h"
+#include "MEM/mem_allocator.h"
+#include "MEM/mem_expheap.h"
+#include "VI/vi.h"
+#include "WPAD/wpad.h"
+#include "RVLGX/GXFrameBuf.h"
+#include "RVLGX/GXInit.h"
+#include "RVLGX/GXMisc.h"
+#include "RVLGX/GXPixel.h"
+#include "RVLGX/GXTransform.h"
+#include "NAND/NANDCore.h"
+#include "sound/snd_exp_heap.h" /* snd_exp_heap, owned by sound/quest_snd.cpp (rule 2) */
 
 #pragma pool_data off /* each string is reached by name, never through a shared .data anchor (playbook 194) */
 
 
-/* The active render mode (`GXRenderModeObj`), the SDK's own layout: the 4-byte TV mode, the 7 16-bit
- * geometry fields, then the interlace/field/AA bytes, the 12x2 sample pattern and the 7-byte V filter.
- * Its padding stays implicit: gx/GXRenderModeObj.h's explicit pad members would add a copy to render_mode_copy's
- * memberwise aggregate copy. */
-typedef struct GXRenderModeObj {
-    u32 viTVMode;
-    u16 fbWidth;
-    u16 efbHeight;
-    u16 xfbHeight;
-    u16 viXOrigin;
-    u16 viYOrigin;
-    u16 viWidth;
-    u16 viHeight;
-    u32 xfbMode;
-    u8 field_rendering;
-    u8 aa;
-    u8 sample_pattern[12][2];
-    u8 vfilter[7];
-} GXRenderModeObj;
-
-
-/* The SDK alarm record (Dolphin `OSAlarm`, 0x30 B). */
-typedef struct OSAlarm {
-    /* +0x00 */ void* handler;
-    /* +0x04 */ u32 tag;
-    /* +0x08 */ u64 fire;
-    /* +0x10 */ OSAlarm* prev;
-    /* +0x14 */ OSAlarm* next;
-    /* +0x18 */ u64 period;
-    /* +0x20 */ u64 start;
-    /* +0x28 */ void* userData;
-    /* +0x2C */ u8 pad_0x2c[4];
-} OSAlarm; /* size: 0x30 */
+/* The render-mode record (`GXRenderModeObj`) and the alarm record (`OSAlarm`) come from their owners' headers (rule 1). */
 
 extern MEMAllocator main_heap_allocator;
 extern OSAlarm vi_clock_alarm;
@@ -210,7 +207,7 @@ extern char _f_bss[];
 /* The unit's own `.sbss`/`.sdata` globals, defined at the foot of the file in address order (`Rmode`,
  * `dvd_drive_status`, `reset_request` and `shutdown_request` are declared by `Rmode.h`/`dvd_drive_status.h`). */
 extern u32 gx_fifo_base;
-extern u32 gx_fifo;
+extern GXFifoObj* gx_fifo;
 extern void* frame_buffers[2];
 extern void* frame_buffer_next;
 extern u32 frame_buffer_index;
@@ -220,7 +217,7 @@ extern u8 sc_language;
 extern u8 vi_tv_format;
 extern u8 tv_mode;
 extern u8 vi_dtv_status;
-extern void* main_exp_heap;
+extern MEMiHeapHead* main_exp_heap;
 extern u32 main_exp_heap_size;
 extern u8 set_widemode_flag;
 extern u8 wide_mode;
@@ -238,69 +235,11 @@ extern f32 now_brightness;
 
 /* The other units' heaps `fn_8003F620` creates. */
 extern void* wpad_mem2_heap;
-extern void* snd_exp_heap;
-extern GXRenderModeObj GXNtsc480IntDf;
-extern GXRenderModeObj GXNtsc480ProgSoft;
-extern GXRenderModeObj GXPal528IntDf;
-
-/* --- the SDK and runtime entry points this unit's init/video helpers call --- */
-extern "C" void* OSGetMEM1ArenaLo(void);
-extern "C" void* OSGetMEM1ArenaHi(void);
-extern "C" void* OSGetMEM2ArenaLo(void);
-extern "C" void* OSGetMEM2ArenaHi(void);
-extern "C" void OSSetMEM1ArenaLo(void* lo);
-extern "C" void MEMInitAllocatorForExpHeap(void* allocator, void* heap, int align);
-extern "C" u8 SCGetProgressiveMode(void);
-extern "C" u8 SCGetAspectRatio(void);
-extern "C" u8 SCGetLanguage(void);
-extern "C" u32 VIGetDTVStatus(void);
-extern "C" u32 VIGetScanMode(void);
-extern "C" u32 VIGetTvFormat(void);
-extern "C" void VIInit(void);
-extern "C" s32 WPADGetStatus(void); /* owned by WPAD/wpad.cpp; its header redefines OSAlarm here */
-extern "C" void OSPanic(const char* file, int line, const char* msg, ...);
-extern "C" void OSReport(const char* fmt, ...);
-extern "C" void GXAdjustForOverscan(void* src, void* dst, u16 offset, u16 size);
 extern "C" void render_mode_copy(GXRenderModeObj* dst, GXRenderModeObj* src);
-extern "C" u32 GXInit(void* base, u32 size);
-extern "C" void GXSetViewportJitter(f32, f32, f32, f32, f32, f32);
-extern "C" void GXSetViewport(f32, f32, f32, f32, f32, f32);
-extern "C" void GXSetScissor(u32, u32, u32, u32);
-/* The SDK clear-colour record `GXColor` comes from `gx.h` (rule 1). */
-extern "C" void GXSetCopyClear(GXColor clr, u32 mask);
-extern "C" void GXSetDispCopySrc(u32, u32, u32, u32);
-extern "C" void GXSetDispCopyDst(u32, u32);
-extern "C" void GXGetYScaleFactor(u32, u32);
-extern "C" void GXSetDispCopyYScale(void);
-extern "C" void GXSetCopyFilter(u8 aa, u8* pattern, u32 enable, u8* filter);
-extern "C" void GXSetDispCopyGamma(u32);
-extern "C" void GXSetPixelFmt(u32, u32);
-extern "C" void GXCopyDisp(void* fb, u32);
-extern "C" void GXDrawDone(void);
-extern "C" void GXSetDrawDoneCallback(void*);
-extern "C" void VIConfigure(void*);
-extern "C" void VISetNextFrameBuffer(void*);
-extern "C" void VIGetNextField(void);
-extern "C" void GXInvalidateVtxCache(void);
-extern "C" void GXInvalidateTexAll(void);
-extern "C" void GXSetAlphaCompare(u32, u32, u32, u32, u32);
-extern "C" void GXSetZMode(u32, u32, u32);
-extern "C" void GXSetAlphaUpdate(u32);
-extern "C" void VISetBlack(u32);
-extern "C" void VIFlush(void);
-extern "C" void VIWaitForRetrace(void);
-extern "C" void VISetTrapFilter(u8);
-extern "C" void PPCSync(void);
-extern "C" void OSSleepTicks(u32, u32);
 #include "ef/fn_800CDB2C.h" /* my_player_no (the owner, `ef/system_core.cpp`) */
 
-/* The bus clock lives in the DOL header at a fixed address; the frame wait converts it to ticks. */
-#define OS_BUS_CLOCK (*(volatile u32*)0x800000F8)
+/* The bus clock (`OS_BUS_CLOCK`, `OS/OS.h`) lives in the DOL header; the frame wait converts it to ticks. */
 
-extern "C" void OSInit(void);
-extern "C" void DVDInit(void);
-extern "C" void NANDInit(void);
-extern "C" void OSRestart(u32 resetCode);
 /* memset comes from Runtime.PPCEABI.H/memset.h (rule 2). */
 
 extern "C" void fn_8003F4D8(void);
@@ -448,7 +387,6 @@ int main(void)
 /* ---- 0x8003F4D8-0x8003F564: GQR/VI counters and the periodic wide-mode request ---- */
 
 
-extern "C" u32 DVDGetDriveStatus(void);
 
 /* Sets GQR2-GQR5 to the (4,4)...(7,7) quantisation pairs. */
 asm void fn_8003F4D8(void)
@@ -484,7 +422,7 @@ extern "C" s32 GetSystemVcnt(void)
 extern "C" void fn_8003F554(void);
 
 /* Latches the VI-clock alarm handle the periodic handler will install. */
-extern "C" void fn_8003F52C(void)
+extern "C" void fn_8003F52C(OSAlarm* alarm, OSContext* context)
 {
     fn_8003F554();
     dvd_drive_status = DVDGetDriveStatus();
@@ -497,7 +435,7 @@ extern "C" void fn_8003F554(void)
 }
 
 /* Latches the VI-clock alarm handle for the second periodic slot. */
-extern "C" void fn_8003F564(void)
+extern "C" void fn_8003F564(u32 retraceCount)
 {
     fn_8003F554();
     dvd_drive_status = DVDGetDriveStatus();
@@ -505,15 +443,6 @@ extern "C" void fn_8003F564(void)
 
 /* ---- 0x8003F58C-0x8003F730: the periodic alarm and the memory arenas ---- */
 
-/* owned by VI/vi.cpp; its header cannot be included here (it redefines GXRenderModeObj). */
-typedef void (*VIRetraceCallback)(u32 retraceCount);
-extern "C" VIRetraceCallback VISetPostRetraceCallback(VIRetraceCallback callback);
-extern "C" void OSCancelAlarm(OSAlarm* alarm);
-extern "C" s64 OSGetTime(void);
-struct OSContext;
-typedef void (*OSAlarmHandler)(OSAlarm* alarm, OSContext* context);
-extern "C" void OSSetPeriodicAlarm(OSAlarm* alarm, s64 start, s64 period, OSAlarmHandler handler);
-extern "C" void* MEMCreateExpHeapEx(void* startAddress, u32 size, u16 option);
 
 #pragma push
 #pragma peephole off
@@ -524,11 +453,11 @@ extern "C" void fn_8003F58C(s32 arg)
     VISetPostRetraceCallback(NULL);
     OSCancelAlarm(&vi_clock_alarm);
     if (arg == 0) {
-        VISetPostRetraceCallback((VIRetraceCallback)fn_8003F564);
+        VISetPostRetraceCallback(fn_8003F564);
         OSCancelAlarm(&vi_clock_alarm);
     } else {
         VISetPostRetraceCallback(NULL);
-        OSSetPeriodicAlarm(&vi_clock_alarm, OSGetTime(), 0xF7314, (OSAlarmHandler)fn_8003F52C);
+        OSSetPeriodicAlarm(&vi_clock_alarm, OSGetTime(), 0xF7314, fn_8003F52C);
     }
 }
 #pragma pop
@@ -549,7 +478,7 @@ extern "C" void fn_8003F620(void)
     main_exp_heap_size = 0x1DF800;
     main_exp_heap_base = (void*)0x80C4CE00;
 
-    void* heap = MEMCreateExpHeapEx((void*)0x80C4CE00, 0x1DF800, 4);
+    MEMiHeapHead* heap = MEMCreateExpHeapEx((void*)0x80C4CE00, 0x1DF800, 4);
     main_exp_heap = heap;
     MEMInitAllocatorForExpHeap(&main_heap_allocator, heap, 8);
     mem1_game_arena_size = 0x43CE00;
@@ -591,7 +520,7 @@ extern "C" void fn_8003F730(s32 arg)
         if (sc_progressive_mode == 1 && vi_dtv_status == 1) {
             tv_mode = 0;
             Rmode = &GXNtsc480ProgSoft;
-            GXAdjustForOverscan(&GXNtsc480ProgSoft, _f_bss, 0, 16);
+            GXAdjustForOverscan(&GXNtsc480ProgSoft, (GXRenderModeObj*)_f_bss, 0, 16);
             if (vi_tv_format != 0) {
                 *(u32*)_f_bss = 22;
             }
@@ -600,18 +529,18 @@ extern "C" void fn_8003F730(s32 arg)
             case 0:
                 tv_mode = 0;
                 Rmode = &GXNtsc480IntDf;
-                GXAdjustForOverscan(&GXNtsc480IntDf, _f_bss, 0, 16);
+                GXAdjustForOverscan(&GXNtsc480IntDf, (GXRenderModeObj*)_f_bss, 0, 16);
                 break;
             case 5:
                 tv_mode = 0;
                 Rmode = &GXNtsc480IntDf;
-                GXAdjustForOverscan(&GXNtsc480IntDf, _f_bss, 0, 16);
+                GXAdjustForOverscan(&GXNtsc480IntDf, (GXRenderModeObj*)_f_bss, 0, 16);
                 *(u32*)_f_bss = 20;
                 break;
             case 1:
                 tv_mode = 1;
                 Rmode = &GXPal528IntDf;
-                GXAdjustForOverscan(&GXPal528IntDf, _f_bss, 0, 40);
+                GXAdjustForOverscan(&GXPal528IntDf, (GXRenderModeObj*)_f_bss, 0, 40);
                 ((GXRenderModeObj*)_f_bss)->xfbHeight = Rmode->xfbHeight;
                 ((GXRenderModeObj*)_f_bss)->viYOrigin = Rmode->viYOrigin;
                 ((GXRenderModeObj*)_f_bss)->viHeight = Rmode->viHeight;
@@ -711,8 +640,6 @@ extern "C" void fn_8003F9E4(u32 arg)
 /* ---- 0x8003FBE8-0x8003FCC8: wide mode / brightness / TV-mode accessors ---- */
 
 
-extern "C" void OSReport(const char* fmt, ...);
-extern "C" void GXSetColorUpdate(int enable);
 
 /* Scoped peephole-off for this and the next function - evidence in the file header. */
 #pragma peephole off
@@ -798,7 +725,7 @@ extern "C" void fn_8003FCCC(void)
 
     GXSetDispCopySrc(0, 0, Rmode->fbWidth, Rmode->efbHeight);
     GXSetDispCopyDst(Rmode->fbWidth, Rmode->xfbHeight);
-    GXSetCopyFilter(Rmode->aa, Rmode->sample_pattern[0], 1, Rmode->vfilter);
+    GXSetCopyFilter(Rmode->aa, Rmode->sample_pattern, 1, Rmode->vfilter);
     GXSetDispCopyGamma(0);
     GXSetZCompLoc(0);
     if (Rmode->aa != 0) {
@@ -820,7 +747,7 @@ extern "C" void fn_8003FE20(void)
 /* Installs the empty callback above as the GX draw-done handler. */
 extern "C" void fn_8003FE24(void)
 {
-    GXSetDrawDoneCallback((void*)fn_8003FE20);
+    GXSetDrawDoneCallback(fn_8003FE20);
 }
 
 #pragma peephole off
@@ -829,15 +756,14 @@ extern "C" void fn_8003FE24(void)
  * field if the mode is interlaced. */
 extern "C" void fn_8003FE30(void)
 {
-    GXGetYScaleFactor(Rmode->efbHeight, Rmode->xfbHeight);
-    GXSetDispCopyYScale();
+    GXSetDispCopyYScale(GXGetYScaleFactor(Rmode->efbHeight, Rmode->xfbHeight));
     VIConfigure(Rmode);
     VISetNextFrameBuffer(frame_buffers[frame_buffer_index]);
     frame_buffer_index ^= 1;
     frame_buffer_next = frame_buffers[frame_buffer_index];
     VIFlush();
     VIWaitForRetrace();
-    if ((Rmode->viTVMode & 1) != 0) {
+    if ((Rmode->viTVmode & 1) != 0) {
         VIWaitForRetrace();
     }
 }
@@ -850,9 +776,8 @@ extern "C" void fn_8003FEBC(void)
     GXRenderModeObj* mode = Rmode;
 
     if (mode->field_rendering != 0) {
-        VIGetNextField();
         GXSetViewportJitter(0.0f, 0.0f, (f32)mode->fbWidth, (f32)mode->efbHeight,
-                    0.0f, 1.0f);
+                    0.0f, 1.0f, VIGetNextField());
     } else {
         GXSetViewport(0.0f, 0.0f, (f32)mode->fbWidth, (f32)mode->efbHeight,
                     0.0f, 1.0f);
@@ -875,10 +800,10 @@ extern "C" void frame_copy_display(void)
     for (int i = 0; i < 7; i++) {
         filter[i] = (u8)(scale * (f32)Rmode->vfilter[i]);
     }
-    GXSetCopyFilter(Rmode->aa, Rmode->sample_pattern[0], 1, filter);
+    GXSetCopyFilter(Rmode->aa, Rmode->sample_pattern, 1, filter);
 
     GXCopyDisp(frame_buffer_next, 1);
-    GXSetCopyFilter(Rmode->aa, Rmode->sample_pattern[0], 1, Rmode->vfilter);
+    GXSetCopyFilter(Rmode->aa, Rmode->sample_pattern, 1, Rmode->vfilter);
     GXDrawDone();
 }
 
@@ -890,7 +815,7 @@ extern "C" void frame_swap_wait(void)
 {
     while (retrace_count < GetSystemVcnt() - 1) {
         u32 ticks = (OS_BUS_CLOCK >> 2) / 1000;
-        OSSleepTicks(0, ticks);
+        OSSleepTicks(ticks);
     }
     VISetNextFrameBuffer(frame_buffer_next);
     if (vi_black_pending != 0) {
@@ -909,7 +834,7 @@ extern "C" void frame_swap_wait(void)
     PPCSync();
     while (retrace_count < GetSystemVcnt()) {
         u32 ticks = (OS_BUS_CLOCK >> 2) / 1000;
-        OSSleepTicks(0, ticks);
+        OSSleepTicks(ticks);
     }
     frame_counter++;
     retrace_count = 0;
@@ -965,8 +890,6 @@ extern "C" void screen_size_float_get(_MH_VEC2* v)
 
 /* ---- 0x80040360-0x80040478: the screen-size accessors and the game's expansion-heap allocator ---- */
 
-extern "C" void* MEMAllocFromExpHeapEx(void* heap, u32 size, u32 align);
-extern "C" void MEMFreeToExpHeap(void* heap, void* block);
 extern "C" void copyVec2(_MH_VEC2* dst, const _MH_VEC2* src);
 
 /* Copies the two screen-size rectangles out of the calibration block. */
@@ -1043,7 +966,7 @@ __declspec(export) u32 warning_counts[8]; /* +0x80658598: per-warning-id counter
  * other than `Rmode`, `dvd_drive_status`, `reset_request`, `shutdown_request`, `restart`, `set_widemode_flag` and
  * `set_widemode_param` are GUESSes from their users. */
 u32 gx_fifo_base;               /* 0x80794760: the GX FIFO buffer `fn_8003F620` places */
-u32 gx_fifo;                    /* 0x80794764: what `GXInit` returns */
+GXFifoObj* gx_fifo;             /* 0x80794764: what `GXInit` returns */
 GXRenderModeObj* Rmode;         /* 0x80794768: the active render mode */
 void* frame_buffers[2];         /* 0x80794770: the two external framebuffers */
 void* frame_buffer_next;        /* 0x80794778: the framebuffer the next frame copies to */
@@ -1054,7 +977,7 @@ u8 sc_language;                 /* 0x80794782: `SCGetLanguage` */
 u8 vi_tv_format;                /* 0x80794783: `VIGetTvFormat` */
 u8 tv_mode;                     /* 0x80794784: the TV standard `get_tv_mode` reports (1: PAL) */
 u8 vi_dtv_status;               /* 0x80794785: `VIGetDTVStatus` */
-void* main_exp_heap;            /* 0x80794788: the main MEM1 exp heap */
+MEMiHeapHead* main_exp_heap;    /* 0x80794788: the main MEM1 exp heap */
 u32 main_exp_heap_size;         /* 0x8079478C */
 u8 set_widemode_flag;           /* 0x80794790: a video-mode change is queued */
 u8 wide_mode;                   /* 0x80794791: the current mode is 16:9 */

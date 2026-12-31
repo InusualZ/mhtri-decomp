@@ -8,6 +8,7 @@
 /* `menu_cursor_step`'s owner header (`menu/menu_message.cpp`), re-exported. */
 #include "menu/menu_message.h"
 #include "face_tex/userdata_gunner_ck.h"   /* userdata_gunner_ck (rule 2) */
+#include "userdata_util.h" /* userdata_flag_ck, userdata_hunter_equip_set, userdata_hunter_hair_set (rule 2) */
 
 /* `_mh_ivec2_` (the map's mangling `P10_mh_ivec2_`) and `_SPR_DATA_` are global-scope types: the manglings of the callees below name
  * them.  A TU that includes this header inside a namespace (`LOBBY_VIEW_IN_NAMESPACE`) already has `_mh_ivec2_` from
@@ -25,6 +26,8 @@ typedef struct _mh_ivec2_ {
 #include "lobby/lb_cmd_repeat_ck.h"    /* the command-mask accessors of lobby/lb_npc.cpp, in this unit's view (rule 2) */
 #include "lobby/lb_equip_page.h"  /* pl_equip_color_apply, owned by lobby/lb_equip_page.cpp (rule 2) */
 #include "Pl/pl_act.h"            /* pl_equip_model_set / pl_parts_color_set / fn_802738B8, owned by Pl/pl_act.cpp (rule 2) */
+#include "hud/cockpit.h"
+#include "sound/fn_800D7F54.h"
 
 /* One 0xC-byte icon record: `fn_801F86FC` copies one from the world table into the caller's array and
  * writes its kind byte when the id is the "none" marker.  size: 0xC */
@@ -203,16 +206,11 @@ extern u16 lbl_805B8914[];         /* .data 0x805B8914 */
 u32 lb_page_record_empty_ck(LbPage* page);
 void lb_cam_manual_begin(LbPageOwner* owner);
 void lb_game_ready_param_set(LbPageOwner* owner);
-u32 userdata_flag_ck(s32 id);
-void put_page_count(u16* rows, s16 a, s16 b, u16 c, const _mh_ivec2_* pos);
-u32 sprite_frame_apply(_SPR_DATA_* spr, u16 id, u16 frame, _mh_ivec2_* pos);
+/* hud/layout.cpp; declared here because this header keeps its own `_mh_ivec2_`/`_SPR_DATA_` views. */
+u32 sprite_frame_apply(_SPR_DATA_* rec, u16 id, u16 part, _mh_ivec2_* out);
 void equip_record_copy(LbIconRec* dst, const LbIconRec* src);
 void fn_801F353C(const s16* table, s16* out_max, s16* out_count);
-void sysSE_stop(s32 id);
-void userdata_hunter_equip_set(LbWorldBlock* world, u8 id);
-void userdata_hunter_hair_set(LbWorldBlock* world, u8 id);
 void userdata_pl_look_apply(LbPage* page, LbWorldBlock* world);
-void put_button_guide(s32 kind, const _mh_ivec2_* pos);
 
 #ifdef __cplusplus
 }
@@ -225,7 +223,6 @@ void put_button_guide(s32 kind, const _mh_ivec2_* pos);
 /* The mangled map names are the compiler's spelling of these declarations (rule 9): the front-end
  * reproduces each map name exactly, and the call site writes the plain function. */
 void PutPageArrow(u16* table, s16 a, s16 b, u16 c, const _mh_ivec2_* pos, u8 flags);
-u32 chk_pointer(void);
 void get_lsp_data(u16 id, _mh_ivec2_* out);
 u8 get_option_cfg(u8 index);
 void sysSE_req(s32 id);

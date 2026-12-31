@@ -14,6 +14,8 @@
 #define MHTRI_MH3_PAD_SYSTEM_WORK_H
 
 #include "types.h"
+#include "gx.h"
+#include "MEM/mem.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -32,12 +34,6 @@ typedef struct _tex_info {
     /* +0x30 */ u32 wrap_s_0x30;
     /* +0x34 */ u32 wrap_t_0x34;
 } SysTask; /* size: 0x38 */
-
-/* The four-byte record at +0x7BC: fn_800CFBE0 reads it whole, system_clear_color_set sets its top byte. */
-typedef union SysWord {
-    u32 value;
-    u8 bytes[4];
-} SysWord; /* size: 0x04 */
 
 /* `system_w`'s move-work record: seven u16 maxima followed by seven pointers (work_mem_alloc(0x2C)
  * builds it; the get_move_work and set_move_work_max accessors index it). */
@@ -71,7 +67,7 @@ typedef struct SystemWork {
     /* +0x025 */ u8 play_mode;        /* PlayMode_set/PlayMode_ck (values < 7) */
     /* +0x026 */ u8 field_0x26;
     /* +0x027 */ u8 field_0x27;
-    /* +0x028 */ s8 field_0x28;
+    /* +0x028 */ s8 field_0x28;      /* the session player count: player_count_set/player_count_get, signed in every reader */
     /* +0x029 */ u8 field_0x29;
     /* +0x02A */ u8 field_0x2a;     /* non-zero is the system-wide "hold the player" gate `fn_8027E1E4` tests */
     /* +0x02B */ u8 strap_active_0x2b;   /* GUESS name: 1 while `strap_task` shows the strap screen and checks the save */
@@ -104,12 +100,12 @@ typedef struct SystemWork {
     /* +0x080 */ u32 mem1_0x80;        /* the MEM1 region base */
     /* +0x084 */ u32 mem1_size_0x84;
     /* +0x088 */ u8 pad_0x88[0x8];
-    /* +0x090 */ void* field_0x90;    /* the stream handle fn_800CF61C reads */
-    /* +0x094 */ u8 mem_allocator[0x10]; /* MEMFreeToAllocator's allocator record */
+    /* +0x090 */ MEMiHeapHead* work_heap; /* the work expandable heap over field_0x60/field_0x64 */
+    /* +0x094 */ MEMAllocator mem_allocator; /* the allocator over work_heap */
     /* +0x0A4 */ MoveWork* field_0xa4; /* the move-work record work_mem_alloc builds */
     /* +0x0A8 */ u8 pad_0xa8[0x14];
     /* +0x0BC */ SysTask tasks[0x20];  /* sys_tex_obj_get/FDB0's 0x38-stride table, ends at +0x7BC */
-    /* +0x7BC */ SysWord field_0x7bc;
+    /* +0x7BC */ GXColorWord clear_color; /* system_clear_color_set stores it opaque; fn_800CFBE0 reads it whole */
     /* +0x7C0 */ u8 pad_0x7c0[0x8];
     /* +0x7C8 */ u8 field_0x7c8;    /* the four flags the reset paths clear with +0x7CC/+0x7CD */
     /* +0x7C9 */ u8 field_0x7c9;

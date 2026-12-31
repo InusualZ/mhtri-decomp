@@ -10,7 +10,7 @@
 /* `pl_model_state_set` (0x80267270, `Pl/pl_act_step.cpp`) comes from here, `void` like its definition. */
 #include "Pl/fn_80262940.h"
 #include "hud/Pl_net_send.h" /* the owner's leaf header (rule 2) */
-#include "userdata_util/item_se_ck.h" /* the owner's leaf header (rule 2) */
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 
 struct _PLW;
 
@@ -66,18 +66,17 @@ u32 fn_8027AF34(struct _PLW* self);
 s32 pl_item_room_get(struct _PLW* self, u16 item_id, s16 value);
 
 /* ---- library callees (the owners' headers do not declare these) ---- */
-u32 calc_xz_angle(f32 a, f32 b, f32 c, f32 d);
-u32 mhchar_model_mtx_update(void* p);
 u32 event_demo_running_ck(void);
-u32 se_slot_req(s32 value);
-u32 pl_mode8_alive_ck(void* p);
 
 /* ---- mangled callees at C++ scope, so the front-end reproduces the map's spelling (rule 9) ---- */
 #ifdef __cplusplus
 }
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 u8* GetItemData(u16 item_id); /* -> GetItemData__FUs */
-u32 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "hud/pl_frame_sync.h"
+#include "sound/snd_bank_loader.h"
+#include "sound/mhchar_model_mtx_update.h"
 u32 Pl_suimen_ck(struct _PLW* self); /* -> Pl_suimen_ck__FP4_PLW */
 extern "C" {
 #endif

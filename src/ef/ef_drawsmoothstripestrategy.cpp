@@ -77,7 +77,6 @@
 #include "g3d/g3d_draw.h" /* mtx34_set (rule 2) */
 #include "g3d/g3d_camera.h" /* sin_cos_deg (rule 2) */
 #include "g3d/g3d_anmchr.h"            /* math_reciprocal (rule 2) */
-#include "nw4r/mtx34_mult_vec3.h"      /* mtx34_mult_vec3 (rule 2) */
 #include "g3d/g3d_calcworld.h"         /* VEC3::operator+= (rule 2) */
 #include "g3d/mtx34_inverse.h"         /* mtx34_inverse (rule 2) */
 
@@ -206,14 +205,14 @@ __declspec(noinline) inline void ef_smooth_draw_segment(MTX34* out, nw4r::ef::Dr
     VEC3 side;
     VEC3 up;
     if (ef_smooth_flag_facing(flags) == 0) {
-        vec3_cross((f32*)&side, (const f32*)ahead, (const f32*)&p->ahead);
+        vec3_cross(&side, ahead, &p->ahead);
     } else {
-        vec3_cross((f32*)&side, (const f32*)ahead, (const f32*)&ctx->view_axis_z);
+        vec3_cross(&side, ahead, &ctx->view_axis_z);
     }
     if (ef_vec3_normalize(&side) == 0) {
         side = ctx->emitter_axis_x;
     }
-    vec3_cross((f32*)&up, (const f32*)&side, (const f32*)ahead);
+    vec3_cross(&up, &side, ahead);
     ef_vec3_normalize(&up);
     p->ahead = up;
     mtx34_set(out, side.x, ahead->x, up.x, pos->x, side.y, ahead->y, up.y, pos->y, side.z, ahead->z, up.z, pos->z);
@@ -1378,9 +1377,9 @@ void ef_smooth_ahead_type3(VEC3* out, nw4r::ef::DrawStrategyImpl::AheadContext* 
     }
     next = (EfDrawParticle*)ef_pm_prev_alive(ctx->particle_manager, p);
     if (next != NULL) {
-        PSVECSubtract((f32*)out, (const f32*)&p->world_pos, (const f32*)&next->world_pos);
+        PSVECSubtract(out, (VEC3*)&p->world_pos, (VEC3*)&next->world_pos);
     } else {
-        PSVECSubtract((f32*)out, (const f32*)&p->world_pos, (const f32*)&ctx->emitter_center);
+        PSVECSubtract(out, (VEC3*)&p->world_pos, &ctx->emitter_center);
     }
     if (ef_vec3_normalize(out) == 0) {
         *out = ctx->emitter_axis_y;
@@ -1406,19 +1405,19 @@ void ef_smooth_ahead_type6(VEC3* out, nw4r::ef::DrawStrategyImpl::AheadContext* 
     elder = (EfDrawParticle*)ef_pm_prev_alive(ctx->particle_manager, p);
     VEC3 to_younger(0.0f, 0.0f, 0.0f);
     if (younger != NULL) {
-        PSVECSubtract((f32*)&to_younger, (const f32*)&younger->world_pos, (const f32*)&p->world_pos);
+        PSVECSubtract(&to_younger, (VEC3*)&younger->world_pos, (VEC3*)&p->world_pos);
         if (ef_vec3_normalize(&to_younger) == 0) {
             to_younger = VEC3(0.0f, 0.0f, 0.0f);
         }
     }
     VEC3 to_elder(0.0f, 0.0f, 0.0f);
     if (elder != NULL) {
-        PSVECSubtract((f32*)&to_elder, (const f32*)&elder->world_pos, (const f32*)&p->world_pos);
+        PSVECSubtract(&to_elder, (VEC3*)&elder->world_pos, (VEC3*)&p->world_pos);
         if (ef_vec3_normalize(&to_elder) == 0) {
             to_elder = VEC3(0.0f, 0.0f, 0.0f);
         }
     }
-    PSVECSubtract((f32*)out, (const f32*)&to_younger, (const f32*)&to_elder);
+    PSVECSubtract(out, &to_younger, &to_elder);
     if (ef_vec3_normalize(out) == 0) {
         *out = ctx->emitter_axis_y;
     }
@@ -1447,16 +1446,16 @@ void ef_smooth_ahead_type6_link1(VEC3* out, nw4r::ef::DrawStrategyImpl::AheadCon
         elder = (EfDrawParticle*)ef_pm_last_alive((EfParticleState*)ctx->particle_manager);
     }
     VEC3 to_younger;
-    PSVECSubtract((f32*)&to_younger, (const f32*)&younger->world_pos, (const f32*)&p->world_pos);
+    PSVECSubtract(&to_younger, (VEC3*)&younger->world_pos, (VEC3*)&p->world_pos);
     if (ef_vec3_normalize(&to_younger) == 0) {
         to_younger = VEC3(0.0f, 0.0f, 0.0f);
     }
     VEC3 to_elder;
-    PSVECSubtract((f32*)&to_elder, (const f32*)&elder->world_pos, (const f32*)&p->world_pos);
+    PSVECSubtract(&to_elder, (VEC3*)&elder->world_pos, (VEC3*)&p->world_pos);
     if (ef_vec3_normalize(&to_elder) == 0) {
         to_elder = VEC3(0.0f, 0.0f, 0.0f);
     }
-    PSVECSubtract((f32*)out, (const f32*)&to_younger, (const f32*)&to_elder);
+    PSVECSubtract(out, &to_younger, &to_elder);
     if (ef_vec3_normalize(out) == 0) {
         *out = ctx->emitter_axis_y;
     }
@@ -1480,17 +1479,17 @@ void ef_smooth_ahead_type6_link2(VEC3* out, nw4r::ef::DrawStrategyImpl::AheadCon
     elder = (EfDrawParticle*)ef_pm_prev_alive(ctx->particle_manager, p);
     VEC3 to_younger(0.0f, 0.0f, 0.0f);
     if (younger != NULL) {
-        PSVECSubtract((f32*)&to_younger, (const f32*)&younger->world_pos, (const f32*)&p->world_pos);
+        PSVECSubtract(&to_younger, (VEC3*)&younger->world_pos, (VEC3*)&p->world_pos);
         ef_vec3_normalize(&to_younger);
     }
     VEC3 to_elder;
     if (elder != NULL) {
-        PSVECSubtract((f32*)&to_elder, (const f32*)&elder->world_pos, (const f32*)&p->world_pos);
+        PSVECSubtract(&to_elder, (VEC3*)&elder->world_pos, (VEC3*)&p->world_pos);
     } else {
-        PSVECSubtract((f32*)&to_elder, (const f32*)&ctx->emitter_center, (const f32*)&p->world_pos);
+        PSVECSubtract(&to_elder, &ctx->emitter_center, (VEC3*)&p->world_pos);
     }
     ef_vec3_normalize(&to_elder);
-    PSVECSubtract((f32*)out, (const f32*)&to_younger, (const f32*)&to_elder);
+    PSVECSubtract(out, &to_younger, &to_elder);
     if (ef_vec3_normalize(out) == 0) {
         *out = ctx->emitter_axis_y;
     }

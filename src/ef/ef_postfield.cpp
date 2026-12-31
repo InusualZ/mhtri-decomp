@@ -54,7 +54,6 @@
 #include "unsplit/ef.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "userdata_util.h" /* vec3_length_sq, abs_f32 (rule 2) */
-#include "nw4r/mtx34_mult_vec3.h" /* mtx34_mult_vec3 (rule 2) */
 #include "g3d/mtx34_inverse.h" /* mtx34_inverse (rule 2) */
 #include "ef/ef_creationqueue.h" /* the creation-queue Add paths (rule 2) */
 #include "ef/ef_vec3_normalize_to.h" /* ef_vec3_normalize_to (rule 2) */
@@ -129,7 +128,7 @@ s32 ef_pf_collision_sphere(const VEC3* pos, u8 option) {
     if (p.z < -1.0f || p.z > 1.0f) {
         return 3;
     }
-    length = vec3_length_sq((const f32*)&p);
+    length = vec3_length_sq(&p);
     if (length > 1.0f) {
         return 3;
     }
@@ -711,7 +710,7 @@ f32 ef_pf_hit_circle(const MTX34* mtx, const EfPostFieldInfo* info, const VEC3* 
 f32 ef_pf_hit_sphere(const MTX34* mtx, const EfPostFieldInfo* info, const VEC3* cur, const VEC3* prev, VEC3* dir,
                      VEC3* velocity, VEC3* hit, VEC3* hit_world) {
     f32 best = 2.0f;
-    f32 prev_sq = vec3_length_sq((const f32*)prev);
+    f32 prev_sq = vec3_length_sq(prev);
     f32 dir_sq;
     f32 b;
     f32 disc;
@@ -720,9 +719,9 @@ f32 ef_pf_hit_sphere(const MTX34* mtx, const EfPostFieldInfo* info, const VEC3* 
     f32 t0;
     f32 t1;
 
-    vec3_length_sq((const f32*)cur);
-    dir_sq = vec3_length_sq((const f32*)dir);
-    b = vec3_dot((const f32*)prev, (const f32*)dir);
+    vec3_length_sq(cur);
+    dir_sq = vec3_length_sq(dir);
+    b = vec3_dot(prev, dir);
     disc = 4.0f * b * b - 4.0f * dir_sq * (prev_sq - 1.0f);
     if (disc < 0.0f) {
         return 2.0f;
@@ -812,17 +811,17 @@ f32 ef_pf_hit_sphere(const MTX34* mtx, const EfPostFieldInfo* info, const VEC3* 
             VEC3 local;
             VEC3 normal_part;
             mtx34_mult_vec3(&local, &frame, dir);
-            vec3_scale_by((f32*)&normal_part, (const f32*)hit, local.y);
+            vec3_scale_by(&normal_part, hit, local.y);
             vec3_sub_assign((Vec*)dir, (Vec*)&normal_part);
             vec3_sub_assign((Vec*)dir, (Vec*)&normal_part);
             mtx34_mult_vec3(&local, &frame, velocity);
-            vec3_scale_by((f32*)&normal_part, (const f32*)hit, local.y);
+            vec3_scale_by(&normal_part, hit, local.y);
             vec3_sub_assign((Vec*)velocity, (Vec*)&normal_part);
             vec3_sub_assign((Vec*)velocity, (Vec*)&normal_part);
             if (prev_sq > 1.0f) {
-                vec3_scale_by((f32*)hit, (const f32*)hit, EF_PF_ONE_PLUS_1E5);
+                vec3_scale_by(hit, hit, EF_PF_ONE_PLUS_1E5);
             } else {
-                vec3_scale_by((f32*)hit, (const f32*)hit, EF_PF_ONE_MINUS_1E5);
+                vec3_scale_by(hit, hit, EF_PF_ONE_MINUS_1E5);
             }
         }
         mtx34_mult_vec3(hit_world, mtx, hit);
@@ -833,7 +832,7 @@ f32 ef_pf_hit_sphere(const MTX34* mtx, const EfPostFieldInfo* info, const VEC3* 
 
 /* Subtracts `b` from `self` in place and returns `self`. */
 Vec* vec3_sub_assign(Vec* self, Vec* b) {
-    PSVECSubtract((f32*)self, (const f32*)self, (const f32*)b);
+    PSVECSubtract((VEC3*)self, (VEC3*)self, (VEC3*)b);
     return self;
 }
 
@@ -960,7 +959,7 @@ f32 ef_pf_hit_cylinder(const MTX34* mtx, const EfPostFieldInfo* info, const VEC3
             normal.y = 0.0f;
             normal.z = hit->z;
             vec3_normalize_into(&normal, &normal);
-            vec3_scale_by((f32*)&normal, (const f32*)&normal, d);
+            vec3_scale_by(&normal, &normal, d);
             vec3_sub_assign((Vec*)dir, (Vec*)&normal);
             vec3_sub_assign((Vec*)dir, (Vec*)&normal);
             sqrt_f32(velocity->x * velocity->x + velocity->z * velocity->z);
@@ -969,13 +968,13 @@ f32 ef_pf_hit_cylinder(const MTX34* mtx, const EfPostFieldInfo* info, const VEC3
             normal.y = 0.0f;
             normal.z = hit->z;
             vec3_normalize_into(&normal, &normal);
-            vec3_scale_by((f32*)&normal, (const f32*)&normal, d);
+            vec3_scale_by(&normal, &normal, d);
             vec3_sub_assign((Vec*)velocity, (Vec*)&normal);
             vec3_sub_assign((Vec*)velocity, (Vec*)&normal);
             if (prev_sq > 1.0f) {
-                vec3_scale_by((f32*)hit, (const f32*)hit, EF_PF_ONE_PLUS_1E5);
+                vec3_scale_by(hit, hit, EF_PF_ONE_PLUS_1E5);
             } else {
-                vec3_scale_by((f32*)hit, (const f32*)hit, EF_PF_ONE_MINUS_1E5);
+                vec3_scale_by(hit, hit, EF_PF_ONE_MINUS_1E5);
             }
         }
         mtx34_mult_vec3(hit_world, mtx, hit);
@@ -1112,7 +1111,7 @@ s32 ef_pf_collide(const MTX34* mtx, const MTX34* world_mtx, const EfPostFieldInf
 
     ef_pf_collision_test(info->shape, cur, info->option);
     VEC3 dir;
-    PSVECSubtract((f32*)&dir, (const f32*)cur, (const f32*)prev);
+    PSVECSubtract(&dir, cur, prev);
     t = 2.0f;
     switch (info->shape) {
     case 0:
@@ -1146,7 +1145,7 @@ s32 ef_pf_collide(const MTX34* mtx, const MTX34* world_mtx, const EfPostFieldInf
         out_velocity->y *= info->scale.y;
         out_velocity->z *= info->scale.z;
         VEC3 rest;
-        vec3_scale_by((f32*)&rest, (const f32*)&dir, 1.0f - t);
+        vec3_scale_by(&rest, &dir, 1.0f - t);
         mtx34_mult_vec3(&rest, world_mtx, &rest);
         rest.x *= info->scale.x;
         rest.y *= info->scale.y;
@@ -1212,12 +1211,12 @@ s32 ef_pf_calc_particle(EfDrawParticle* p, const EfPostFieldTransform* xform, Ef
     state = ef_pf_collision_test(info->shape, &local_pos, info->option);
     prev_state = p->collision_state;
     p->collision_state = state;
-    speed_sq = vec3_length_sq((const f32*)velocity);
+    speed_sq = vec3_length_sq(velocity);
     switch (info->speed_mode) {
     case 1:
         if (speed_sq > info->speed_limit * info->speed_limit) {
             ef_vec3_normalize_to(velocity, velocity);
-            vec3_scale_by((f32*)velocity, (const f32*)velocity, info->speed_limit);
+            vec3_scale_by(velocity, velocity, info->speed_limit);
         }
         break;
     case 2:
@@ -1253,13 +1252,13 @@ s32 ef_pf_calc_particle(EfDrawParticle* p, const EfPostFieldTransform* xform, Ef
             velocity->z *= info->scale.z;
             switch (info->speed_mode) {
             case 1:
-                if (vec3_length_sq((const f32*)velocity) > info->speed_limit * info->speed_limit) {
+                if (vec3_length_sq(velocity) > info->speed_limit * info->speed_limit) {
                     ef_vec3_normalize_to(velocity, velocity);
-                    vec3_scale_by((f32*)velocity, (const f32*)velocity, info->speed_limit);
+                    vec3_scale_by(velocity, velocity, info->speed_limit);
                 }
                 break;
             case 2:
-                if (vec3_length_sq((const f32*)velocity) > info->speed_limit * info->speed_limit) {
+                if (vec3_length_sq(velocity) > info->speed_limit * info->speed_limit) {
                     *killed = 1;
                 }
                 break;
@@ -1336,13 +1335,13 @@ s32 ef_pf_calc_particle(EfDrawParticle* p, const EfPostFieldTransform* xform, Ef
             }
             switch (info->speed_mode) {
             case 1:
-                if (vec3_length_sq((const f32*)&p->velocity) > info->speed_limit * info->speed_limit) {
+                if (vec3_length_sq(&p->velocity) > info->speed_limit * info->speed_limit) {
                     ef_vec3_normalize_to(&p->velocity, &p->velocity);
-                    vec3_scale_by((f32*)&p->velocity, (const f32*)&p->velocity, info->speed_limit);
+                    vec3_scale_by(&p->velocity, &p->velocity, info->speed_limit);
                 }
                 break;
             case 2:
-                if (vec3_length_sq((const f32*)&p->velocity) > info->speed_limit * info->speed_limit) {
+                if (vec3_length_sq(&p->velocity) > info->speed_limit * info->speed_limit) {
                     *killed = 1;
                 }
                 break;

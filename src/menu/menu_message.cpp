@@ -23,7 +23,7 @@
  *   `put_message_window`, `menu_select_window_draw`, `menu_choice_window_draw`, `menu_entry_window_draw`,
  *   `menu_pad_map_set`, `menu_yes_no_draw`, `draw_sprite_blink` (alpha scaled by `cockpit_blink_get`),
  *   `menu_item_pages_resort` (re-sorts the pages and re-points the pick and the selected slot), `MenuRowLayout`.
- * RESIDUALS. GetMenuFontColor: the same conditional-return merge (retail `bne` over a separate `blr`, ours `bnelr`, 108 B against 104 B); the pragma sweep does not move it. The inner test is written `if (b != 1) return 0xC3C3C3FF; return 0xF0F0F0FF;` (the F0 arm first, `beqlr`; +0.15 points against the else form's C3-first `bnelr`; `?:`, switch, color local and braces-less else measure equal or lower; an inline helper for the inner choice, switch, `do`/`break` and every scoped pragma too).
+ * RESIDUALS. GetMenuFontColor: the same conditional-return merge (retail `bne` over a separate `blr`, ours `bnelr`, 108 B against 104 B); the pragma sweep does not move it. The inner test is written `if (b != 1) return 0xC3C3C3FF; return 0xF0F0F0FF;` (the F0 arm first, `beqlr`; +0.15 points against the else form's C3-first `bnelr`; `?:`, switch, color local and braces-less else measure equal or lower; an inline helper for the inner choice, switch, `do`/`break` and every scoped pragma too; an else-if chain with a return per arm, a ternary last pair, the `c != 1` pair first and the outer C3 return after both pairs measure lower).
  * RESIDUALS. 1 row that does not match, branch layout only:
  *  - `GetMenuFontColor`: retail keeps the inner `if (b == 1)` as `bne` + `blr`, MWCC folds it into a conditional return;
  *  - `.data` is 0x190 against 0x18C and `.sdata` 7 against 16 B: one object cannot reproduce the two TUs above (the
@@ -70,7 +70,6 @@
 #include "menu/get_pop_dat_ptr.h"
 #include "menu/put_frame_dialog_title.h"
 #include "sound/set_zmode__FbUcb.h"
-#include "hud/cockpit_blink_get.h"
 #include "hud/cockpit.h"
 #include "hud/draw_window_box.h"
 #include "mh3_pad/Screen_w.h"
@@ -85,8 +84,9 @@
 #include "MSL_C/printf.h"
 #include "hud/draw_sprite_blink_idx.h"
 #include "hud/put_button_guide_b.h"
+#include "MSL_C/string.h" /* strcpy (rule 2) */
+#include "quest/quest_item_slot.h" /* quest_move_state_valid_ck (rule 2) */
 
-extern "C" char* strcpy(char* dst, const char* src);
 
 /* Retail addresses each `.data` table with its own `lis`/`addi` pair (`menu_yes_no_draw` reads three). */
 #pragma pool_data off
@@ -97,7 +97,6 @@ extern "C" char* strcpy(char* dst, const char* src);
  * a mangled map name (`get_move_work_adrs__FUc`) is declared as the function it spells.
  * --------------------------------------------------------------------------------------------------- */
 
-extern "C" u32 quest_move_state_valid_ck(void);
 
 /* The HUD's 2D element library (`hud/layout.h`, its owner's header) supplies the `_mh_ivec2_` /
  * `_SPR_DATA_` records and every `draw_*`/`put_*` entry this range calls, so none of them is
@@ -107,7 +106,7 @@ extern "C" u32 quest_move_state_valid_ck(void);
 void sysSE_req(long id);
 u8** get_str_tbl(long index);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-s32 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 extern "C" void menu_frame_page_draw(u32* dst, MenuListEntry* entries, s8 a, s8 b, u16 c, u32 d, u8 e);
 
 /* The source table the list is built from: `lobby/lb_companion_ui.cpp`'s `.bss`, declared here. */
@@ -812,8 +811,8 @@ extern "C" void draw_dialog_piece(_SPR_DATA_* spr, s16 x, s16 y, s16 width, s16 
     spr->width = width;
     spr->height = height;
     uv = dialog_piece_uv_tbl[index];
-    tex_uv_copy(&spr->uv0, &uv[0]);
-    tex_uv_copy(&spr->uv1, &uv[1]);
+    tex_uv_copy(&spr->uv0.u, &uv[0].u);
+    tex_uv_copy(&spr->uv1.u, &uv[1].u);
     draw_sprite(*spr, pos);
 }
 
@@ -1060,8 +1059,8 @@ extern "C" void put_frame_cursor_bar(s16 x, s16 y, s16 width, s16 height, u32 co
         spr.pos.y = 1;
         spr.width = width - 6;
         spr.height = height - 3;
-        tex_uv_copy(&spr.uv0, &dialog_piece_uv_tbl[21][0]);
-        tex_uv_copy(&spr.uv1, &dialog_piece_uv_tbl[21][1]);
+        tex_uv_copy(&spr.uv0.u, &dialog_piece_uv_tbl[21][0].u);
+        tex_uv_copy(&spr.uv1.u, &dialog_piece_uv_tbl[21][1].u);
         spr.color = glow_color;
         draw_sprite_blink(&spr, &pos);
         spr.color = color;

@@ -1,5 +1,5 @@
 ---
-id: 494
+id: 498
 title: An inline output reference preserves a repeated rectangle load and the saved float registers
 status: works
 problem: Direct subtraction loses the second load of a rectangle edge. A value-returning getter restores the load but rotates three saved floating-point registers.
@@ -9,7 +9,7 @@ demo:
 related: [288]
 ---
 
-# 494. An inline output reference preserves a repeated rectangle load and the saved float registers
+# 498. An inline output reference preserves a repeated rectangle load and the saved float registers
 
 In `homebutton/hkb_textbox.cpp`, `TextBox::DrawSelf` passes the left edge
 to `SetCursor` and reads it again for the width. Retail loads stack offset

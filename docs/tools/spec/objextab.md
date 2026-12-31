@@ -50,7 +50,14 @@ candidate, while a split that changed nothing recompiles nothing; and `tools/lib
   strategyimpl's range spans three TUs). `ninja -k 0` 0 FAILED, `main.dol: OK`; with ef/ef_drawlinestrategy,
   ef_drawpointstrategy and ef_drawfreestrategy flipped to `Matching`, the link hashes
   bf4850739478caaedfe675949eb7c28595a7fde9 (before: the 7133 crash).
-* One summary line per modified object; `-v` also prints every rename (and each dropped weak copy).
+* **A stripped function takes its entries with it too (2026-12-30).** A strong `.text` function the target object
+  does not define is one the link strips: retail's unreferenced code, written so that an out-of-line copy it calls
+  lands where retail's did (g3d/g3d_resmat's `GXGetTevColorS10`, whose implicit `GXColorS10` assignment is
+  retail's 0x8009639C). mwld drops it with its `extab`/`extabindex` entries, so the rule above covers every
+  `.text` function the target lacks, whatever its binding. Before the change the stripped function's entry shifted
+  every later name by one and the link failed with `multiply-defined: '@etb_80009850'`. Measured over the whole
+  build: g3d/g3d_resmat is the only object whose names change.
+* One summary line per modified object; `-v` also prints every rename (and each dropped function).
 
 ## Lib dependencies
 

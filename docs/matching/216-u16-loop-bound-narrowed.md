@@ -25,6 +25,8 @@ compared. Try the declaration order of the locals separately (it moves the regis
 
 **Result.** `lobby/lb_npc` (Wii/1.3): `lb_arm_wrestle_step` 99.43 -> 99.99 (`u32 count = get_move_work_max(2);
 ... i < (u16)count`); declaration orders alone reached 99.43, `s32 count = (u16)...` 99.43.
+`enemy/fn_802F5138` `em032_area_attacker_ck`: `u16 max` plus a `u8 want = area` copy -> `u32 max`, `i < (u16)max`
+and `area` compared directly, 94.77 -> 100 (the counter's `li`, the in-place parameter mask, then the bound).
 
 **Example.**
 

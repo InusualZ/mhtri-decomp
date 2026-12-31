@@ -93,8 +93,6 @@
 #include "lobby/lb_menu_scratch.h"     /* `lb_menu_scratch`, owned by lobby/lb_menu_scratch.cpp (rule 2) */
 #include "face_tex/lobby_world_block.h"
 #include "userdata_util.h"               /* userdata_box_item_ck, monster_size_crown_get, userdata_progress_flag_ck */
-#include "userdata_flag_ck.h"
-#include "userdata_equip_flag_ck.h"
 #include "equip_record_copy.h"
 #include "equip_record_wear.h"
 #include "sound/se_guide_voice_play.h" /* sysSE_window_open_play */
@@ -157,6 +155,7 @@
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "lobby/lb_equip_page_draw.h" /* lb_equip_page_draw (rule 2: its own header) */
+#include "draw_shape.h" /* the draw-shape setters (rule 2) */
 
 /* Call view (the `_c1` convention): retail passes the unlock stage of an unlock row as a halfword. */
 
@@ -1241,7 +1240,7 @@ void lb_award_box_items_ck(LbSaveView* save, s16 award, u16 list, s16 need) {
     s16 count = 0;
 
     while (*item != 0xFFFF) {
-        if ((u32)userdata_box_item_ck((struct LbItemDb*)save, *item++) == 1) {
+        if ((u32)userdata_box_item_ck((Q_UserData*)save, *item++) == 1) {
             count++;
         }
     }

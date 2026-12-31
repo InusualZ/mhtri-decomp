@@ -14,6 +14,7 @@
 #include "nw4r/g3d/res_common.h"
 #include "g3d/g3d_resnode.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
+#include "userdata_util.h" /* mtx34_identity (rule 2) */
 
 #pragma pool_data off
 
@@ -34,7 +35,6 @@ void Panic(const char* pFile, int line, const char* pFmt, ...);
 
 /* The neighbours this unit calls (plain map stems), each owner named beside it. */
 extern "C" {
-void mtx34_identity(MTX34* pMtx);                               /* owner: src/userdata_util.cpp */
 s32 res_node_is_valid(const ResHandle* pSelf);                     /* owner: src/g3d/fn_8005AA28.cpp */
 void* res_handle_ptr(const ResHandle* pSelf);                   /* owner: src/g3d/fn_8005AA28.cpp */
 ResNodeData* res_node_ptr(const ResHandle* pSelf);            /* owner: src/g3d/g3d_anmchr.cpp */

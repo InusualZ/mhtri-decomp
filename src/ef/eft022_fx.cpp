@@ -59,8 +59,9 @@
 #include "unsplit/ef.h"
 #include "sound/fn_800D7F54.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/fn_80114E34_types.h"
+#include "userdata_util.h" /* mtx34_blend (rule 2) */
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 
 /* The engine's own 3-float vector.  It is NOT `nw4r::math::VEC3`: `vec_to_mh_vec3` exists to convert
  * between the two (`nw4r::math::VEC3* dst, Vec* src`), so they are distinct types that happen to share
@@ -71,20 +72,6 @@ typedef struct Vec {
     /* +0x04 */ f32 y;
     /* +0x08 */ f32 z;
 } Vec; /* size: 0x0C */
-
-/* The channel selector `setMatColor` takes; the call sites pass `GX_COLOR0A0` (4). */
-enum _GXChannelID {
-    GX_COLOR0,
-    GX_COLOR1,
-    GX_ALPHA0,
-    GX_ALPHA1,
-    GX_COLOR0A0,
-    GX_COLOR1A1,
-    GX_COLORZERO,
-    GX_ALPHA0A0,
-    GX_ALPHA1A1,
-    GX_ALPHAZERO
-};
 
 /* A model object the eft021 record owns: the world-matrix callback each model runs (its table is `.data`
  * 0x805A0360), its owner and its slot index.  It overrides ExecCallbackC and adds an attach hook at +0x18; the
@@ -140,21 +127,13 @@ extern "C" void fn_8011676C(_EFT*);
  * C++ unit; only a mangled definition is). */
 
 
-extern "C" void mtx34_copy(void* dst, void* src);
 
 extern "C" void screen_fade_start(s32 a);
 extern "C" void screen_fade_ease(void);
 extern "C" void res_node_assign(void* ctx, void* val);
 extern "C" s32 res_node_get_id(void* ctx);
 extern "C" u32 res_node_is_valid(void* ctx);
-extern "C" void mtx34_blend(void* out, void* a, void* b, f32 wa, f32 wb, u8 keep_unit);
 
-extern "C" u32 get_joint_num__6MHcharFv(void* chr);
-extern "C" void setVisibility__6MHcharFUlb(void* chr, u32 joint, u32 visible);
-extern "C" void setMatColor__6MHcharFUl12_GXChannelID8_GXColorb(void* chr, u32 idx,
-                                                                _GXChannelID channel,
-                                                                _GXColor color, u32 keep);
-extern "C" void move2__6MHcharFPQ34nw4r4math5MTX34Us(void* chr, nw4r::math::MTX34* m, u16 a);
 
 /* The unit's `.data` and `.sdata` tables, defined at the end of the file: retail addresses each one with its own
  * `lis`/`addi` pair, which MWCC does only for an object not yet defined at the use. */
@@ -296,8 +275,8 @@ extern "C" void fn_801156A0(_EFT* self)
     switch (self->type_0x02) {
     case 0:
         plw = (_PLW*)self->source_0x30;
-        setVisibility__6MHcharFUlb(work->models[0], 1, 1);
-        setVisibility__6MHcharFUlb(work->models[0], 2, 0);
+        work->models[0]->setVisibility(1, true);
+        work->models[0]->setVisibility(2, false);
         mhchar_joint_mtx_get(&plw->physics_0x13C->chr_0x04, 7, &work->mtx[0][0]);
         self->field_0x24 = (s32)plw->param_0x54;
         self->field_0x28 = (s32)plw->field_0x058;
@@ -307,8 +286,8 @@ extern "C" void fn_801156A0(_EFT* self)
     case 3:
     case 4:
         plw = (_PLW*)self->source_0x30;
-        setVisibility__6MHcharFUlb(work->models[0], 1, 0);
-        setVisibility__6MHcharFUlb(work->models[0], 2, 1);
+        work->models[0]->setVisibility(1, false);
+        work->models[0]->setVisibility(2, true);
         mhchar_joint_mtx_get(&plw->physics_0x13C->chr_0x04, 7, &work->mtx[0][0]);
         self->field_0x24 = (s32)plw->param_0x54;
         self->field_0x28 = (s32)plw->field_0x058;
@@ -332,7 +311,7 @@ extern "C" void fn_801156A0(_EFT* self)
             (EftModelCallback*)work->objects[i]);
         ((EftModelCallback*)work->objects[i])->Attach();
         work->models[i]->field_0x40 = 0;
-        work->joint_num = get_joint_num__6MHcharFv(work->models[i]);
+        work->joint_num = work->models[i]->get_joint_num();
         vec_to_mh_vec3(&v, (Vec*)&eft021_offset_tbl[self->type_0x02]);
         if (i == 1) {
             v.x *= -1.0f;
@@ -350,12 +329,12 @@ extern "C" void fn_801156A0(_EFT* self)
         color = *tint;
         switch (self->type_0x02) {
         case 0:
-            setMatColor__6MHcharFUl12_GXChannelID8_GXColorb(work->models[i], 0, GX_COLOR0A0, color, 0);
+            work->models[i]->setMatColor(0, GX_COLOR0A0, color, false);
             break;
         case 1:
         case 3:
         case 4:
-            setMatColor__6MHcharFUl12_GXChannelID8_GXColorb(work->models[i], 1, GX_COLOR0A0, color, 0);
+            work->models[i]->setMatColor(1, GX_COLOR0A0, color, false);
             break;
         }
         for (j = 0; j < 5; j++) {
@@ -432,7 +411,7 @@ extern "C" void fn_80115A80(_EFT* self)
             } else {
                 color = eft021_fade_color_tbl[(s8)(r - 1)];
             }
-            setMatColor__6MHcharFUl12_GXChannelID8_GXColorb(work->models[i], 1, GX_COLOR0A0, color, 0);
+            work->models[i]->setMatColor(1, GX_COLOR0A0, color, false);
         }
         if (eft_res_spawn_gate_ck(self, 0) == 0) {
             self->flag_0x01 = 0;
@@ -442,14 +421,14 @@ extern "C" void fn_80115A80(_EFT* self)
         plw = (_PLW*)self->source_0x30;
         switch (plw->field_0x65E) {
         case 0:
-            setVisibility__6MHcharFUlb(work->models[0], 1, 1);
-            setVisibility__6MHcharFUlb(work->models[0], 2, 0);
+            work->models[0]->setVisibility(1, true);
+            work->models[0]->setVisibility(2, false);
             break;
         case 1:
         case 3:
         case 4:
-            setVisibility__6MHcharFUlb(work->models[0], 1, 0);
-            setVisibility__6MHcharFUlb(work->models[0], 2, 1);
+            work->models[0]->setVisibility(1, false);
+            work->models[0]->setVisibility(2, true);
             break;
         }
         motion = Get_motion_no(plw);
@@ -483,7 +462,7 @@ extern "C" void fn_80115A80(_EFT* self)
         work->models[i]->field_0x28 = self->field_0x24;
         work->models[i]->field_0x2C = self->field_0x28;
         work->models[i]->field_0x30 = self->field_0x2C;
-        move2__6MHcharFPQ34nw4r4math5MTX34Us(work->models[i], &work->mtx[i][0], 0);
+        work->models[i]->move2(&work->mtx[i][0], 0);
         if (moved == 1U) {
             eft_res_models_spawn(self, (void**)&work->models[i], 2, 1, NULL);
         }

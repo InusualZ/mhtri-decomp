@@ -37,7 +37,6 @@
 #include "OS/PPCArch.h"            /* PPCSync (rule 2) */
 #include "RVLGX/GXTev.h"           /* GXSetTevKColor (rule 2) */
 #include "RVLGX/GXBump.h"          /* GXSetIndTexMtx (rule 2) */
-#include "userdata_util/mtx.h"       /* MTX34::MTX34() (rule 2) */
 #include "nw4r/db_assert.h"        /* nw4r::db::Panic (rule 2) */
 #include "g3d/g3d_calcview.h"      /* g3d_lc_queue_wait (rule 2) */
 #include "g3d/g3d_resvtx.h"
@@ -49,6 +48,7 @@
 #include "g3d/g3d_ind_mtx_callback.h" /* G3dIndMtxOp, G3dIndMtxCallback (rule 1) */
 #include "gx/fn_8009AA78.h"       /* GDSetCullMode (rule 2) */
 #include "g3d/g3d_draw1mat1shp.h"
+#include "MSL/mathf.h" /* powf (rule 2) */
 
 static char sDrawFile[] = "g3d_draw1mat1shp.cpp";
 static char sDrawPosAssert[] = "NW4R:Failed assertion shp.GetResVtxPos().GetID() == "
@@ -59,7 +59,6 @@ static char sDrawPosAssert[] = "NW4R:Failed assertion shp.GetResVtxPos().GetID()
 
 extern "C" {
 u32 g3d_state_load_tex_srt(nw4r::g3d::ResTexSrt texSrt);
-f32 powf(f32 x, f32 y);
 
 }
 

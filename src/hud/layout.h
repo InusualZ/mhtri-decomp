@@ -24,6 +24,7 @@
 #include "types.h"
 #include "pl.h"
 #include "hud/layout_types.h"   /* _mh_ivec2_, _mh_tex_uv_, _SPR_ANIM_, _SPR_DATA_ (rule 1) */
+#include "userdata_util.h" /* tex_uv_copy, uv_pair_copy (rule 2) */
 
 /* One animation key of a step's frame table: the frame the key starts at, whether its payload is
  * interpolated towards the next key, and the payload itself.  The key's size is what selects the
@@ -72,14 +73,6 @@ extern "C" {
 /* The `fn_8005xxxx` helpers of the draw-shape band (`src/userdata_util.cpp` and `src/draw_shape.cpp`
  * own these addresses; rule 2 debt above).  `tex_uv_copy`/`uv_pair_copy` are the two-halfword copy,
  * the rest are the pipeline steps the `draw_*` family drives. */
-void tex_uv_copy(_mh_tex_uv_* dst, const _mh_tex_uv_* src);  /* 0x800526E4 */
-void uv_pair_copy(void* dst, const void* src);                  /* 0x800526F8 */
-void drawshape_set_rot_scale(const f32* pos, const f32* scale, u16 angle); /* 0x80053E78 */
-void atlas_digit_uv_get(void* uv0, void* uv1, u8 tex_idx);            /* 0x80055C5C */
-void atlas_cell20_uv_get(void* uv0, void* uv1, u8 tex_idx);            /* 0x80055D20 */
-void atlas_icon_uv_get(void* uv0, void* uv1, u8 tex_idx);            /* 0x80055D8C */
-void atlas_cell28_uv_get(void* uv0, void* uv1, u8 tex_idx);            /* 0x80055CC4 */
-void atlas_cell64_uv_get(void* uv0, void* uv1, u8 tex_idx);            /* 0x80055DC8 */
 void spr_data_copy(_SPR_DATA_* dst, const _SPR_DATA_* src);      /* 0x801E6850, the record copy */
 
 
@@ -105,6 +98,7 @@ void draw_weaponicon_rec(_SPR_DATA_* spr, u8 kind, u32 color, const _mh_ivec2_* 
 void draw_sprite_uv_color_idx(u16 id, u8 tex_idx, u32 color, const _mh_ivec2_* pos);
 void draw_sprite_uv_idx(u16 id, u8 tex_idx, const _mh_ivec2_* pos);
 /* 0x802E23D0 - `draw_font` over layout `id` posed at animation frame `part`.  GUESS name. */
+void draw_font_align(const _SPR_DATA_* spr, s8* str, u32 flags, const _mh_ivec2_* pos);
 void draw_font_anim_idx(u16 id, u16 part, s8* str, u32 flags, const _mh_ivec2_* pos);
 /* 0x802E4134 / 0x802E4798 - a window frame of `width` x `height` at (`x`, `y`): a flat colour, or style `style` of
  * the frame-style table (blend mode 4/5/1).  GUESS names; added with `menu/menu_result.cpp` (rule 2). */
@@ -160,14 +154,9 @@ u32 anim_step_scale(u16* out, const _SPR_ANIM_* anim, u16 frame);
 u32 anim_step_uv(_mh_tex_uv_* uv0, _mh_tex_uv_* uv1, const _SPR_ANIM_* anim, u16 frame);
 u32 anim_step_color(u32* out, const _SPR_ANIM_* anim, u16 frame);
 
-/* `color_lerp` (0x802E270C) is **not declared here** - `src/hud/layout.cpp` declares it
- * `extern "C"` instead.  Three consumer headers already declare the same name with their own
- * signatures (`hud/cockpit_quest.h` as `s32 color_lerp(s32, s32, f32)`,
- * `menu/fn_802E4978.h` with five parameters and `menu/menu_item_page.h` with two)
- * and their call sites pass that many arguments, so a declaration here is a C++ overload clash the
- * moment a consumer includes both headers (measured: `(10197) illegal function overloading` in
- * `hud/cockpit_quest.cpp` and `ef/eft050.cpp`).  Those three are pre-existing rule-2 debt; folding
- * them into this header means fixing their call sites (2 and 5 arguments -> 3), filed, not done. */
+/* 0x802E270C - blends colour `a` toward `b` by `t`, per channel. */
+/* free: retail C linkage evidenced - the map row is the unmangled `color_lerp` */
+u32 color_lerp(u32 a, u32 b, f32 t);
 s16 note_text_max_len(u32 size, char* str);
 void note_box_anchor_upper(_mh_ivec2_* pos);
 void note_box_anchor_lower(_mh_ivec2_* pos);
@@ -215,12 +204,6 @@ u32 color_mult(u32 a, u32 b);
 u8 Get_equip_rare(_EQUIP* equip);
 u32 Gunner_opt_ok_ck(_EQUIP* equip);
 u8 Get_pl_type(_EQUIP* equipA, _EQUIP* equipB);
-void drawshape_init(u8 kind, u16 arg);
-void drawshape_set_vertex_rect(s16 x, s16 y, s16 w, s16 h);
-void drawshape_set_vertex_rect(f32 x, f32 y, f32 w, f32 h); /* 0x800538EC, the float overload */
-void drawshape_set_flat_color(u32 color);
-void drawshape_set_texture_rect(u16 id, const _mh_tex_uv_* uv0, const _mh_tex_uv_* uv1);
-void drawshape_exec(void);
 #endif
 
 #endif /* MHTRI_HUD_LAYOUT_H */

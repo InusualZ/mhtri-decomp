@@ -134,10 +134,11 @@
 #include "pl.h"   /* MHchar (the NPC body at +0x58) and its members */
 #include "gx.h"   /* _GXColor */
 #include "enemy/lobby_state_block.h"   /* lobby_state_block (owned by enemy/em020_prog.cpp) */
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
+#include "draw_shape.h" /* res_file_assign (rule 2) */
 
 /* The engine-vector to nw4r-vector copy (`vec_to_mh_vec3__FPQ34nw4r4math4VEC3P3Vec`); the NPC tables keep their points
  * as engine `Vec`s. */
-void vec_to_mh_vec3(VEC3* out, Vec* src);
 
 /* One pig release spot: its centre and radius (a radius of 0 ends a region's list).  size: 0x10 */
 typedef struct LbPigSpot {
@@ -205,6 +206,11 @@ typedef struct LbPigRegion {
 #include "g3d/camera_world_to_screen.h"
 #include "g3d/g3d_resmat.h"   /* nw4r::g3d::ResMdl */
 #include "g3d/g3d_scninline.h"   /* the placement operator new */
+#include "camera/camera_main.h"
+#include "hud/cockpit.h"
+#include "sound/mhchar_motion_speed_set.h"
+#include "sound/mhchar.h"
+#include "sound/mhchar_motion_set.h"
 #include "hud/cockpit_lobby_reset.h"
 #include "light/light_area_release.h"
 #include "light/light_area_select.h"
@@ -264,8 +270,6 @@ typedef struct LbPigRegion {
 #include "sound/mhchar_model_mtx_update.h"
 #include "sound/mhchar_sound_job_request.h"
 #include "userdata_equip_item_id_get.h"
-#include "userdata_item_new_marks_clear.h"
-#include "userdata_item_seen_set.h"
 #include "userdata_item_total_count.h"
 namespace s_801FBF78 {
 
@@ -291,17 +295,12 @@ extern "C" LbResId lbl_80582A68[];
  * Declarations: mangled map names are C++ linkage (rule 9), plain fn_/lbl_ names are C.
  */
 extern "C" {
-s32 userdata_progress_flag_ck(s32);
-u32 userdata_flag_ck(s32);
 void lb_progress_unlock(u16);
 u16 lb_unlock_cond_top_get(s32);
 u8 lb_progress_flag_b8_ck(void);
 void lb_ship_marks_set(void);
 void lb_farm_grow_marks_update(u8);
-s32 mhchar_motion_set(void* self, u8 kind, s32 a3, u16 id, s32 a5, s32 motion, f32 c, s32 a7, f32 k);
-u32 mhchar_frame_check(void* self, u16 a, s32 b, f32 frame, f32 speed);
-u32 mhchar_motion_end_ck(void* self, s32 a);
-void mhchar_motion_speed_set(void* self, f32 speed);
+u32 mhchar_frame_check(struct MHchar* chr, u16 mode, u16 reverse, f32 a, f32 b); /* sound/mhchar.cpp; `sound/fn_800DD1F0.h` spells a three-argument view */
 s32 fn_8026A00C(u16 id);
 s32 fn_802D282C(u16 id);
 s32 abs(s32 a);
@@ -309,10 +308,8 @@ s32 abs(s32 a);
 } /* namespace s_801FBF78 */
 
 
-void wii_sysmsg_gen(s32 id, char* buf, s32 flag);
 void put_message_sys(s8* buf, u32 a, u32 b, u32 c);
 void put_message_sys_ok_button(void);
-s32 calcVecAng2(VEC3* a, VEC3* b);
 u16 lb_npc_Get_motion_no(_LB_NPC* self);
 namespace s_801FBF78 {
 
@@ -462,8 +459,6 @@ void fn_801FC8C8(void)
  * The lobby's quest-return step (0x801FC318).
  */
 #include "enemy/em_set_work.h"
-#include "get_FqResult_work.h"
-#include "userdata_util/get_qResult_work.h"
 #include "quest/quest_result_work.h"
 #include "mh3_pad/lb_param_w.h"
 namespace s_801FBF78 {
@@ -734,8 +729,8 @@ void fn_801FDFE4(_LB_NPC* self, u32 motion_id, s32 a, s32 b)
     } else {
         motion = fn_802D282C((u16)motion_id);
     }
-    mhchar_motion_set(&self->chr_0x054.body_0x004, self->field_0x210, 0, (u16)motion_id, a, motion, (f32)b, 0,
-                 lbl_80799884);
+    mhchar_motion_set(&self->chr_0x054.body_0x004, self->field_0x210, 0, (u16)motion_id, a, (f32)b, motion, 0,
+                      lbl_80799884);
 }
 
 /* 0x801FE0AC - switch the NPC's motion when the requested one differs from the current one. */
@@ -825,9 +820,6 @@ u16 lb_npc_Get_motion_no(_LB_NPC* self)
  */
 #include "ef/eft004_set.h"
 #include "ef/eft004_scaled_spawn.h"
-#include "userdata_util/mtx.h"
-void cpSetRotMatrix(_CP_VECTOR* rot, nw4r::math::MTX34* out);
-void mulVecMatAddTrans(VEC3* v, nw4r::math::MTX34* m);
 namespace s_801FBF78 {
 
 extern "C" {
@@ -1374,8 +1366,6 @@ nw4r::g3d::IScnObjCallback::IScnObjCallback()
  */
 namespace s_801FBF78 {
 extern "C" {
-nw4r::g3d::ResFile* res_file_assign(nw4r::g3d::ResFile* dst, const nw4r::g3d::ResFile& src);
-void mhchar_reset(MHchar* self);
 }
 }
 LbResource* ckResourceName(char* name);
@@ -1503,7 +1493,6 @@ void fn_801FDF70(_LB_NPC* self, s32 ticks);
 u32 fn_801FDFD0(_LB_NPC* self);
 void fn_801FE0AC(_LB_NPC* self, u16 motion_id, s32 a, s32 b);
 void fn_801FE128(_LB_NPC* self, u8 value);
-f32 vec3_dist_sq(VEC3* a, VEC3* b);
 extern u8 lb_area_light_ids[];   /* .data: the lobby areas' light ids, 0xFF-terminated */
 }
 
@@ -2795,7 +2784,6 @@ void fn_802027CC(_LB_NPC* self, u32 mode)
  * The NPC slot setup and per-frame slot update (0x801FCBC8, 0x801FD338..0x801FDD9C).
  */
 #include "camera/camera.h"
-#include "userdata_util/get_qResult_work.h"
 #include "quest/quest_result_work.h"
 #include "mh3_pad/lb_param_w.h"
 u32 event_demo_ck(void);
@@ -2820,7 +2808,6 @@ void lb_npc_char_load(LbNpcChar* chr);
 void lb_npc_char_move(LbNpcChar* chr);
 void lb_quest_board_follow_spawn(_LB_NPC* self);
 void word_copy_return_dst(u32* dst, u32* src);
-f32 vec3_distance(VEC3* a, VEC3* b);
 extern LbNpcMoveTables move_npc_tbl_ptr;    /* .bss: the NPC motion tables by NPC, area and event */
 extern LbNpcEventSets npc_event_set_data;   /* .sbss: the event motion-table overrides */
 extern f32 lb_npc_view_dist;                /* .sdata: the distance an NPC stays drawn within */
@@ -3284,7 +3271,6 @@ void camera_update(void);
 void stage_frame_update(void);
 void eft_instances_release(void);
 void hud_msg_frame(void);
-void ai_npc_reaction_forward(void);
 void ainpc_page_idle(void);
 void menu_work_update(void);
 void lb_menu_marker_step(void);
@@ -3294,6 +3280,7 @@ void fn_801FD0F8(void);
 void fn_801FD174(_LB_NPC* self);
 void fn_801FD338(_LB_NPC* self, LbNpcModel* data);
 void em007_npc_model_eft_start(u8 index);
+/* sound/mhchar.cpp; fn_801FCADC hands its own first argument over as the set index */
 void mhchar_res_bank_set(s32 a, u8* b, nw4r::g3d::ResFile* res);
 void nw_res_list_load(void* rec);
 void* memset(void* dst, s32 c, u32 n);
@@ -3556,7 +3543,6 @@ namespace s_802029B4 {
  * names are C linkage; the mangled callees are declared at C++ scope (rule 9).
  */
 extern "C" {
-f32 vec3_distance(VEC3* a, VEC3* b);
 void fn_801FDD9C(_LB_NPC* self, f32 duration);
 s32 fn_801FDE3C(_LB_NPC* self, VEC3* target);
 void fn_801FDEB4(_LB_NPC* self, s32 to, s32 ticks);
@@ -3585,7 +3571,6 @@ u32 fn_801FE8CC(_LB_NPC* self);
 u8 lb_world_mode_get(void);
 u8 lb_progress_flag_b8_ck(void);
 u8 lb_world_upgrade_get(u32 idx);
-void camera_quake_req(u8 id);
 void fn_80201AA0(_LB_NPC* self, s32 flag);
 void fn_80201BE4(_LB_NPC* self);
 void fn_80201C80(_LB_NPC* self);
@@ -3608,12 +3593,9 @@ void lb_quest_board_effect_spawn(_LB_NPC* self, s32 a, s32 b, VEC3* v, f32 f);
 
 
 u16 lb_npc_Get_motion_no(_LB_NPC* self);
-s32 calcVecAng2(VEC3* a, VEC3* b);
-f32 calcDistanceSqXZ(VEC3* a, VEC3* b);
 u32 LbCheckKujiraEvent(void);
 namespace s_802029B4 {
 
-extern "C" s32 my_player_no(void);
 } /* namespace s_802029B4 */
 
 u8 get_now_mapno(void);
@@ -5494,7 +5476,6 @@ void lb_npc_turn_leg(_LB_NPC* self);
 void lb_npc_warp_leg(_LB_NPC* self);
 } /* extern "C" */
 } /* namespace s_802029B4 */
-#include "userdata_util/mtx.h"
 namespace s_802029B4 {
 extern "C" {
 
@@ -6087,10 +6068,10 @@ void lb_npc_motion_dispatch(_LB_NPC* self)
 #include "ef/eft004.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "mh3_pad.h" /* the owner header (rule 2) */
+#include "MSL_C/mem.h" /* memcmp (rule 2) */
 namespace s_802076D4 {
 
 
-extern "C" int memcmp(const void* a, const void* b, u32 n);
 } /* namespace s_802076D4 */
 
 
@@ -6098,11 +6079,9 @@ extern "C" int memcmp(const void* a, const void* b, u32 n);
  * The callees this batch needs.  A `fn_XXXXXXXX` stem is the map's own placeholder (not a mangling), so
  * those are `extern "C"`; a name the map spells with an argument list is the real C++ declaration.
  */
-f32 calcDistanceSqXZ(VEC3* a, VEC3* b);
 #pragma peephole off
 namespace s_802076D4 {
 
-extern "C" int memcmp(const void* a, const void* b, u32 n);
 
 extern "C" {
 __declspec(noinline) u32 lb_pl_act_off_ck(_PLW* self);
@@ -6433,7 +6412,6 @@ __declspec(noinline) u32 fn_80208AE8(_PLW* self)
  * The NPC event hooks the per-frame update runs (the sub-scenes, the pig/cat farm tables, talk reactions) and the
  * player act layer's frame (0x80207B3C..0x80208928).
  */
-f32 calcDistanceSqXZ(VEC3* a, VEC3* b);
 void sysSE_req(s32 id);
 namespace s_802076D4 {
 extern "C" {
@@ -6757,7 +6735,6 @@ void lb_player_update(_PLW* self);
 void lb_player_motion_effects(_PLW* self);
 u32 split_screen_size_class(_PLW* self);
 void yure_player_move(_PLW* self);
-void score_add_clamped(s32 value, s32* score);
 void quest_board_flags_send(u8 a, u8 b);
 extern LbNpcUserData* lobby_world_block;
 
@@ -6943,7 +6920,6 @@ void quest_board_flags_send(u8 a, u8 b);
 void fn_8020A70C(_PLW* self, u32 a, s32 b, s32 c);
 VEC3* stage_entry_pos_get(u8 map, u8 area);
 u32 stage_entry_angle_get(u8 map, u8 area);
-u32 userdata_progress_flag_ck(s32 flag);
 u8 pl_act_stage_get(_PLW* self);
 void pl_act_stage_latch_set(_PLW* self, u8 stage);
 void lobby_player_place(u8 mode, VEC3* pos, u16 angle);
@@ -7430,7 +7406,6 @@ u32 stage_work_idle_ck(void);
 void lb_kitchen_open(_PLW* self, s32 kind);
 u32 lb_menu_kind_pair_ck(u8 a, u8 b);
 s32 lb_cmd_pressed_ck(u16 mask);
-f32 vec3_dist_sq(VEC3* a, VEC3* b);
 
 /* 0x80208AFC - drops the "taken over" act latch of the local player. */
 void lb_player_latch_release(_PLW* self)
@@ -8641,8 +8616,6 @@ void pl_act_set_flag(_PLW* self, u32 flag);
 void pl_model_set_state(_PLW* self, u8 state);
 u32 game_ready_ck(void);
 u32 menu_busy_ck(void);
-void userdata_progress_flag_set(u32 flag);
-void cockpit_ticket_acquire(_PLW* self, u16* tickets);
 void place_info_set(u8* info);
 void lobby_pig_dress_view_set(u8 dress);
 void lobby_net_place_send(_PLW* self, u8 area, VEC3* pos, u16 angle);
@@ -10007,13 +9980,9 @@ u32 pl_part_flag_ck(_PLW* self, u32 part);
 void pl_model_set_state(_PLW* self, u8 state);
 u32 Pl_motion_end_ck(_PLW* self);
 void Pl_chr_set_attr_default(_PLW* self, u16 motion, s32 a, s32 b);
-u32 userdata_progress_flag_ck(s32 flag);
 u32 lb_unlock_cond_ck(s32 cond);
-f32 vec3_dist_sq(VEC3* a, VEC3* b);
-f32 calcVecDistXZ(VEC3* a, VEC3* b);
 int strcmp(const char* a, const char* b);
 void* memset(void* dst, s32 c, u32 n);
-u16 get_hunter_rank_max(LbNpcUserData* data);
 void lb_quest_board_open_board(_PLW* self);
 void lb_quest_board_open_ready(_PLW* self);
 void lb_quest_board_open_notice(_PLW* self);
@@ -10208,7 +10177,7 @@ void lb_player_control(_PLW* self)
                         continue;
                     case 7:
                         lb_player_latch_release(self);
-                        if (get_hunter_rank_max(lobby_world_block) == 0) {
+                        if (get_hunter_rank_max((Q_UserData*)lobby_world_block) == 0) {
                             lb_npc_act_set(self, 0, 46, 0);
                         } else {
                             lb_quest_board_open_board(self);
@@ -10799,7 +10768,6 @@ void set_zmode(bool test, u8 func, bool update);
 void set_blendmode(u8 mode, u8 src, u8 dst);
 void sysSE_req(s32 id);
 void subTransSet(u32 draw, s32 a, u32* b);
-s32 chk_pointer(void);
 namespace lb_npc_shop {
 extern "C" {
 extern LbNpcUserData* lobby_world_block;
@@ -10831,7 +10799,6 @@ u32 userdata_item_slot_count(LbNpcUserData* data);
 _SLOTENT* userdata_equip_item_slots_get(LbNpcUserData* data);
 s32 item_pair_index_find(u16 item, _SLOTENT* slots, u32 count);
 s32 item_count_find(u16 item, _SLOTENT* slots, u32 count);
-u32 userdata_box_item_ck(LbNpcUserData* data, u16 item);
 u32 userdata_box_capacity(LbNpcUserData* data);
 u16 item_slots_free_count(_SLOTENT* slots, u16 count);
 s32 eft052_page_count_ck(u16 item, u8 kind);
@@ -10839,13 +10806,10 @@ void eft052_page_take(_PLW* plw, u16 item, s16 count, u32 flag);
 s32 eft052_item_value_get(u16 item);
 void item_box_store(u16 item, s16 count, u16* slot);
 s32 userdata_item_give(LbNpcUserData* data, u16 item, s16 count, u32 flag);
-void score_add_clamped(s32 value, s32* score);
 void lb_item_cell_draw_layout1(u16 item, s32 price, _mh_ivec2_* pos, s32 enabled, s32 picked, s32 active, u16 flag);
 void lb_item_detail_panel_draw(u16 panel, u16 item, u32 flag);
 void menu_item_row_draw_by_lsp(u16 panel, u16* item);
-void menu_money_draw(u16 panel);
 void lb_page_walk_head(_mh_ivec2_* pos, s16 slot);
-void ainpc_page_hold_clear(void);
 void ainpc_page_hold_set(void);
 void camera_talk_lock_set(u8 value);
 _PLW* my_player_work_get(void);
@@ -11037,7 +11001,7 @@ u16 lb_shop_buy_flags_get(u32 item, s16 count)
         flags |= 0x80;
     }
     if (lb_shop_box_upgrade_ck((s16)item) == 1) {
-        if (userdata_box_item_ck(lobby_world_block, item) == 1 || (s16)count > 1) {
+        if (userdata_box_item_ck((Q_UserData*)lobby_world_block, item) == 1 || (s16)count > 1) {
             return flags | 0x80;
         }
     } else {
@@ -11113,7 +11077,7 @@ void lb_shop_buy_commit(LbShopWork* self)
     score_add_clamped(-(lb_shop_price_get(self->item_0x00E, 0) * (s16)(s32)self->count_0x00C), &lobby_world_block->money_0x18);
     sysSE_req(9);
     if (lb_shop_box_upgrade_ck((s16)self->item_0x00E) == 1) {
-        userdata_item_seen_set(lobby_world_block, self->item_0x00E);
+        userdata_item_seen_set((Q_UserData*)lobby_world_block, self->item_0x00E);
         switch (self->item_0x00E) {
         case 580:
             hud_msg_push(0, (const char*)LbStr(0, 652));
@@ -11663,7 +11627,6 @@ void lb_quest_board_ready_step(void);
 void lb_arm_wrestle_step(void);
 }
 }
-s32 chk_pointer(void);
 void sysSE_req(s32 id);
 namespace lb_npc_screens {
 extern "C" {

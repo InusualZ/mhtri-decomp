@@ -36,7 +36,7 @@
 #include "ef/ef_torus.h" /* ef_fabsf (rule 2) */
 #include "MSL_C/alloc.h" /* fabsf / tanf (rule 2) */
 #include "g3d/math_reciprocal.h" /* math_reciprocal (rule 2) */
-#include "sqrt_f32.h" /* sqrt_f32 (rule 2) */
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "ef/ef_emform.h" /* nw4r::ef::EmitterFormCube, EfWork, ParticleManager (rule 1) */
 
 /* The unit's `.data` strings, in retail order: the file name and one message per checked pointer (the
@@ -54,7 +54,6 @@ namespace nw4r { namespace db { void Panic(const char* file, int line, const cha
  * have C linkage. */
 extern "C" {
 extern void ef_vec3_normalize_to(VEC3* dst, VEC3* src);
-extern f32 vec3_length_sq(const VEC3* v);
 }
 
 /* The cube form's parameter block: the half sizes and the hollow ratio in percent. */

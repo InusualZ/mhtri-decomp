@@ -21,6 +21,9 @@
  *   before the loads and swaps the saved registers).  `__VISetGammaCoef` takes a non-const entry pointer and keeps
  *   scheduling on (a `const` source lets MWCC move every load ahead of the byte stores).  `viEncoderFormat` starts at
  *   0xFF ("not set"), which puts it in .sdata.  Definitions follow the address order.
+ *   `__VISetEncoderMode` takes the DTV status as the `u32` `VIGetDTVStatus` returns and packs it as `(u8)dtvStatus << 5`:
+ *   retail's out-of-line body truncates (`clrlslwi r3,r3,24,5`) while its inlined copy in `__VIInitEncoder` passes
+ *   `VIGetDTVStatus()`'s result with no `clrlwi`, which a `u8` parameter would insert.
  */
 #include "types.h"
 #include "VI/vi3in1.h"
@@ -134,7 +137,7 @@ static inline void viWriteReg(u8 reg, u8 value)
 }
 
 /* Selects the encoder mode from the console's TV format and programs it with the DTV status. */
-void __VISetEncoderMode(u8 dtvStatus)
+void __VISetEncoderMode(u32 dtvStatus)
 {
     u8 data[2];
 
@@ -154,7 +157,7 @@ void __VISetEncoderMode(u8 dtvStatus)
         break;
     }
     data[0] = 1;
-    data[1] = (dtvStatus << 5) | viEncoderMode;
+    data[1] = ((u8)dtvStatus << 5) | viEncoderMode;
     __VISendI2CData(VI_ENCODER_ADDR, data, 2);
     WaitMicroTime(2);
 }

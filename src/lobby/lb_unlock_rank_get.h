@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `lobby/fn_802FA9A0.cpp`'s `lb_unlock_rank_get`, which `lobby/lb_menu_pos_tbl.cpp` calls. */
+/* Leaf header (docs/plan.md 6.5 rule 2): `lobby/lb_unlock.cpp`'s `lb_unlock_rank_get`, which `lobby/lb_menu_pos_tbl.cpp` calls. */
 #ifndef MHTRI_LOBBY_LB_UNLOCK_RANK_GET_H
 #define MHTRI_LOBBY_LB_UNLOCK_RANK_GET_H
 

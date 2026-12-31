@@ -434,7 +434,6 @@ void ainpc_page_hold_set(void);
 /* `camera_talk_lock_set`/`camera_lobby_goal_clear`/`camera_lobby_manual_set` (0x802BBA64-0x802BBAF4) were declared here as `s32 (s32)`;
  * `camera/fn_802B5C58.cpp` owns that range and `camera/camera.h` - included by this header -
  * declares them `void (u8)` (rule 2). */
-s32 menu_money_draw(s32);
 s32 spr_anim_draw(s16 *, u16, s16 *);
 s32 lb_unlock_cond_ck(u16);
 u32 lb_unlock_cond_last_ck(u16 a0);
@@ -472,7 +471,6 @@ extern f32 lbl_80799B20;
  * both addresses, so the declarations live in its header `menu/menu_item.h` (rule 2) - the
  * `ItemName` one had a different return type here, which is the `(10505) illegal overloading` class. */
 void* LbStr(u8, u16);
-s32 chk_pointer(void);
 void draw_font(const _SPR_DATA_&, s8*, u32, const _mh_ivec2_*);
 void draw_font_idx(u16, s8*, u32, const _mh_ivec2_*);
 void draw_itemicon_item_id(const _SPR_DATA_&, u16, const _mh_ivec2_*);
@@ -488,6 +486,7 @@ void* get_lsp_data(u16, _mh_ivec2_*);
  * `src/menu/get_pop_dat_ptr.cpp`, owns it and publishes it in `menu/get_pop_dat_ptr.h`,
  * which this header includes below (rule 2). */
 #include "menu/get_pop_dat_ptr.h"
+#include "hud/cockpit.h"
 
 #endif /* __cplusplus */
 

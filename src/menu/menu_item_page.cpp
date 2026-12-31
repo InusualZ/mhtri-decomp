@@ -31,7 +31,7 @@
 #include "menu/menu_item_page.h"
 #include "quest/quest_item_slot.h"   /* quest_record_a/b_count_get_wide (rule 2) */
 #include "quest/quest_types.h"       /* Q_UserData */
-#include "get_userdata.h"
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "lobby/spr_data_copy.h"
 #include "userdata_item/item_slots_count_sum.h"
 
@@ -245,8 +245,7 @@ extern "C" void item_page_draw_page_arrow(u16* table, u16 id, s32 flag, _mh_ivec
     id -= 30;
     draw_sprite_anim_idx(table[0], id, pos);
     sprite_frame_apply((_SPR_DATA_*)&spr, table[1], id, NULL);
-    cockpit_blink_get();
-    u32 tint = color_lerp(spr.colour_0x1C, 0xFFD246FF) & 0xFFFFFF00;
+    u32 tint = color_lerp(spr.colour_0x1C, 0xFFD246FF, cockpit_blink_get()) & 0xFFFFFF00;
     spr.colour_0x1C = tint | (spr.colour_0x1C & 0xFF);
     draw_sprite(*(_SPR_DATA_*)&spr, pos);
 }
@@ -342,7 +341,7 @@ extern "C" void item_page_draw_blank_rows(MenuEntry* entries, u8 sel, u8 count, 
  * modes, else the item's shop value plus its two modifiers. */
 extern "C" u32 item_page_item_price(MenuSlot* slot, u16 id)
 {
-    s32 worker = (s32)slot->worker;
+    _PLW* worker = slot->worker;
     s32 base;
 
     if (GameMode_ck() == 2) {
@@ -371,7 +370,7 @@ extern "C" void item_page_draw_detail0(MenuSlot* slot)
         sprite_frame_apply((_SPR_DATA_*)&spr, 0x4D9, id, &pos);
         draw_sprite_anim_ary((const u16*)get_menu_lsp_tbl(0x57), id, &pos);
         draw_sprite_anim_ary((const u16*)get_menu_lsp_tbl(0x58), id, &pos);
-        data = &userdata_item_rows_get()[slot->scroll.row];
+        data = &((MenuRowData*)userdata_item_rows_get())[slot->scroll.row];
         switch (data->kind) {
         case 1:
         case 2:
@@ -630,7 +629,7 @@ extern "C" void item_page_draw_detail2(MenuSlot* slot)
                 draw_font_anim_idx(0x4CA, id, (s8*)ItemName(item_b), 0, &pos);
                 sprintf(text, "%d%", (s8)lb_combo_rate_get((LbComboRecipe*)item, 3));
                 draw_font_anim_idx(0x4D4, id, text, 1, &pos);
-                lb_combo_rate_sprintf(text, item);
+                lb_combo_rate_sprintf((char*)text, (LbComboRecipe*)item);
                 draw_font_anim_idx(0x4D5, id, text, 1, &pos);
                 sprite_frame_apply((_SPR_DATA_*)&spr, 0x4D7, id, NULL);
                 font_set_size(spr.width, spr.height);

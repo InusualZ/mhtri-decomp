@@ -36,7 +36,7 @@
 #include "stage/stg_w.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "MSL_C/printf.h"
-#include "lobby/fn_802FA9A0.h"
+#include "lobby/lb_unlock.h"
 #include "lobby/fn_8030121C.h"
 #include "lobby/LbStr.h"
 #include "lobby/lb_list_init.h"
@@ -77,9 +77,7 @@
 #include "ef/mtx34_trans_add.h"
 #include "ef/mtx34_trans_get.h"
 #include "ef/eft001.h"
-#include "rotLocalMatX.h"
 #include "userdata_util.h"
-#include "userdata_util/mtx.h"
 #include "lobby/lb_server_sel_trans.h"
 #include "sound/se.h"
 #include "g3d/g3d_calcworld.h"
@@ -89,7 +87,6 @@
 #include "ef/eft041_end.h"
 #include "ef/eft041_kill.h"
 #include "stage/get_stg_eft_col.h"
-#include "setScaleMat34W.h"
 #include "enemy/fn_8011D448.h"
 #include "gx.h"
 #include "ef/eft_em_tint.h"
@@ -195,7 +192,6 @@ void eft041_dispatch(_EFT* self);
 
 /* `stage/fn_802B2AA0.h` declares it, but its `__ct__8PlSphereFv` clashes with `ef.h`'s, so the declaration is the same
  * spelling here. */
-u8* stage_area_word_get(u8 kind);
 
 /* 0x80305924 (0xC): spawns the debris effect `id` at joint `joint` of `self`, tinted `color`, for 10 frames. */
 void eft_em_spawn_tinted(struct _ENEMY_WORK* self, u32 id, u32 joint, nw4r::math::VEC3* pos, f32 scale, u32 color) {

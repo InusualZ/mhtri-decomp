@@ -55,7 +55,6 @@
 #include "menu/eft_em_model_pair_attach.h"
 #include "sound/bgm_event_flag_set.h"
 #include "sound/bgm_track15_req.h"
-#include "anim_key_curve_eval.h"
 #include "enemy/fn_8019ED34.h"
 #include "lobby/lb_quest_screen.h" /* quest_rand_next (the owner's header, rule 2) */
 #include "userdata_util.h" /* MTX34::MTX34(), mulVecMatAddTrans */
@@ -91,7 +90,6 @@
 #include "Pl/fn_80262940.h"
 #include "g3d/g3d_draw.h"
 #include "g3d/g3d_calcworld.h"
-#include "vec3_scale.h"
 #include "enemy/em_wave_amp.h"
 #include "ef/eft007.h"
 #include "ef/eft009.h"
@@ -99,7 +97,7 @@
 #include "ef/fn_8010D1A8.h"
 #include "camera/camera_demo_event_set.h"
 #include "enemy/joint_mtx_store.h"
-#include "calcMtxAng3.h"
+#include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
 
 /* The user-data accessor `em025_init` installs: the base accessor with its own destructor, attach hook and matrix
  * item hook (its table is `.data` 0x805B06A0).  size: 0xC (`operator new(0xC)`) */
@@ -120,7 +118,6 @@ void em_status_bits_set(struct _ENEMY_WORK* self, u32 mask);
 void em_status_bits_clr(struct _ENEMY_WORK* self, u32 mask);
 
 /* `stage/stg_w.cpp`'s blend helper: r3 is the `_ENEMY_WORK` (set by the caller), f1 the scalar. */
-void stage_anim_rate_target_set(f32 a);
 
 void em025_act0_dispatch(struct _ENEMY_WORK* self);
 void em025_act2_0(struct _ENEMY_WORK* self);
@@ -179,7 +176,6 @@ void em025_effect_spawn(struct _ENEMY_WORK* self, u32 family, u32 type, u32 join
 
 /* `lobby/fn_8030121C.cpp`'s `eft_em_spawn`, in the `void*` spelling these call sites use (its callers
  * disagree on the parameter types). */
-extern "C" void eft_em_spawn(struct _ENEMY_WORK* self, u32 a, u32 b, void* v, f32 s);
 
 /* One record of the effect table at `get_enemy_data(self)+0x2C`: a joint id and the joint-local offset.
  * size: 0x10 */
@@ -1431,7 +1427,7 @@ void em025_act6_1(struct _ENEMY_WORK* self, u32 speed) {
         setVector3(&self->offset_0x30C.vec_0x310, 0.0f, 0.0f, -step);
         rotVecY(&self->offset_0x30C.vec_0x310, angle);
         self->pos += self->offset_0x30C.vec_0x310;
-        self->value_0x378 -= vec3_len(&self->offset_0x30C.vec_0x310.x);
+        self->value_0x378 -= vec3_len(&self->offset_0x30C.vec_0x310);
         if (self->value_0x378 <= 0.0f) {
             self->state++;
         }
@@ -1516,7 +1512,7 @@ void em025_act6_8(struct _ENEMY_WORK* self, u32 fast) {
         setVector3(&self->offset_0x30C.vec_0x310, 0.0f, 0.0f, -step);
         rotVecY(&self->offset_0x30C.vec_0x310, angle);
         self->pos += self->offset_0x30C.vec_0x310;
-        self->value_0x378 -= vec3_len(&self->offset_0x30C.vec_0x310.x);
+        self->value_0x378 -= vec3_len(&self->offset_0x30C.vec_0x310);
         if (self->value_0x378 <= 0.0f) {
             em_action_finish_stand(self);
         }
@@ -1602,7 +1598,7 @@ void em025_act6_10(struct _ENEMY_WORK* self, u32 slow) {
         rotVecY(&dir, calcVecAng2(&self->pos, &self->vec_0x36C));
         nw4r::math::VEC3 accel = (dir * speed) * 0.005f;
         self->offset_0x30C.vec_0x310 += accel;
-        if (vec3_len(&self->offset_0x30C.vec_0x310.x) > speed) {
+        if (vec3_len(&self->offset_0x30C.vec_0x310) > speed) {
             self->offset_0x30C.vec_0x310 = dir * speed;
         }
         rate = -(self->offset_0x30C.vec_0x310.x / 10.0f);
@@ -1618,7 +1614,7 @@ void em025_act6_10(struct _ENEMY_WORK* self, u32 slow) {
             (u16)(s32)(0.5f + (65536.0f * (30.0f * self->frames_0x454[4])) / 360.0f) + 0x8000,
             self->field_0x1C0, 0x40);
         self->pos += self->offset_0x30C.vec_0x310;
-        self->value_0x378 -= vec3_len(&self->offset_0x30C.vec_0x310.x);
+        self->value_0x378 -= vec3_len(&self->offset_0x30C.vec_0x310);
         if (self->value_0x378 <= 0.0f) {
             self->state++;
             self->vec_0x31C = (-dir * speed) * 0.005f;
@@ -1626,7 +1622,7 @@ void em025_act6_10(struct _ENEMY_WORK* self, u32 slow) {
         break;
     case 2:
         CancelFade(self);
-        if (vec3_dot(&self->offset_0x30C.vec_0x310.x, &self->vec_0x31C.x) > 0.0f) {
+        if (vec3_dot(&self->offset_0x30C.vec_0x310, &self->vec_0x31C) > 0.0f) {
             em_move_vec2_clr(self);
             done = 1;
         }

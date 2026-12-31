@@ -509,7 +509,7 @@ extern "C" void pl_push_capsule_get(PlCapsule* out, _PLW* plw)
     ((PlJointBody*)plw->physics_0x13C)->chr_0x04.get_joint_wpos(0xD, &head);
     head = head + *(pl_drift(plw));
     axis = head - mid;
-    if (vec3_length_sq(&axis.x) > 0.001f) {
+    if (vec3_length_sq(&axis) > 0.001f) {
         vec3_normalize_into(&dir, &axis);
     } else {
         dir = axis;
@@ -539,7 +539,7 @@ extern "C" void npc_push_capsule_get(PlCapsule* out, _AINPC_W* npc)
     npc->model.get_joint_wpos(0xE, &head);
     head = head + npc->drift_vel;
     axis = head - mid;
-    if (vec3_length_sq(&axis.x) > 0.001f) {
+    if (vec3_length_sq(&axis) > 0.001f) {
         vec3_normalize_into(&dir, &axis);
     } else {
         dir = axis;
@@ -557,7 +557,7 @@ extern "C" void pl_push_accum(_PLW* plw, nw4r::math::VEC3* sum, f32* max_sq, nw4
     nw4r::math::VEC3 unused;
     f32 len_sq;
 
-    len_sq = vec3_length_sq(&push->x);
+    len_sq = vec3_length_sq(push);
     sum->x += push->x;
     if (pl_push_vertical_ck(plw) == 1) {
         sum->y += push->y;
@@ -574,7 +574,7 @@ extern "C" void npc_push_accum(_AINPC_W* npc, nw4r::math::VEC3* sum, f32* max_sq
     nw4r::math::VEC3 unused;
     f32 len_sq;
 
-    len_sq = vec3_length_sq(&push->x);
+    len_sq = vec3_length_sq(push);
     sum->x += push->x;
     if (npc_push_vertical_ck(npc) == 1) {
         sum->y += push->y;
@@ -591,7 +591,7 @@ extern "C" void em_push_accum(_ENEMY_WORK* em, nw4r::math::VEC3* sum, f32* max_s
     nw4r::math::VEC3 unused;
     f32 len_sq;
 
-    len_sq = vec3_length_sq(&push->x);
+    len_sq = vec3_length_sq(push);
     sum->x += push->x;
     if ((u8)(em->field_0x1E2 + 0xFF) <= 1) {
         sum->y += push->y;
@@ -605,7 +605,7 @@ extern "C" void em_push_accum(_ENEMY_WORK* em, nw4r::math::VEC3* sum, f32* max_s
 /* 0x80299190 (0x60): turns a summed push into its direction scaled to the largest single push. */
 extern "C" void push_vec_finish(nw4r::math::VEC3* sum, f32* max_sq)
 {
-    if (vec3_length_sq(&sum->x) > 0.001f) {
+    if (vec3_length_sq(sum) > 0.001f) {
         vec3_normalize_into(sum, sum);
     }
     vec3_scale_in_place(sum, sqrt_f32(*max_sq));
@@ -808,7 +808,7 @@ extern "C" void push_accum(nw4r::math::VEC3* sum, f32* max_sq, nw4r::math::VEC3*
     nw4r::math::VEC3 unused;
     f32 len_sq;
 
-    len_sq = vec3_length_sq(&push->x);
+    len_sq = vec3_length_sq(push);
     sum->x += push->x;
     sum->y += push->y;
     sum->z += push->z;

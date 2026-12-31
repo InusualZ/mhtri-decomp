@@ -523,7 +523,7 @@ void face_draw(void)
     pos.z = 0.0f;
     size.x = 640.0f;
     size.y = 480.0f;
-    *(u32*)&color = system_w.field_0x7bc.value;
+    *(u32*)&color = system_w.clear_color.word;
     disp_beta(&pos, &size, color);
     g3d_state_invalidate(0x7FF);
     GXSetNumIndStages(0);

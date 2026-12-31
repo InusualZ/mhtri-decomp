@@ -115,6 +115,10 @@ void hit_id_list_push(u16* ids, u8* count, u16 id);
 void hit_motion_set(_HIT_W* hit, u16 a, u16 b, u16 c, u16 d);
 u32 hit_mask_ck(_HIT_W* hit, u32 mask);
 void hit_flags_clear(_HIT_W* hit);
+/* 0x8029EFDC - pushes `hit` onto the attack list. */
+void hit_attack_list_push(_HIT_W* hit);
+/* 0x8029F204 - applies the hit data record `data` to `hit`. */
+void hit_data_apply(_HIT_W* hit, struct _HIT_DATA* data);
 void hit_flag_clear(_HIT_W* hit, u32 flags);
 u32 hit_flag_ck(_HIT_W* hit, u32 flags);
 u32 hit_attack_flag_ck(_HIT_W* hit, u32 mask);

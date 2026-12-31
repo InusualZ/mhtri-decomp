@@ -5,6 +5,9 @@
  *   .sdata2 0x80798C68-0x80798CF8, extab, extabindex.
  * NAMES. `em034_prog` is a GUESS from `em034_prog_tbl` (0x805B17A8), the first object of the unit's `.data`; the
  *   `.bss` record name is a GUESS (a pair of model-space points).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. Every row is written; 2 partial rows.
  *  - `fn_801B4694`: register colouring of the loop index and the narrowed kind (retail compares
  *    `cmplw kind, code`, ours the operands swapped);
@@ -79,9 +82,7 @@
 #define ran_suu ran_suu_hidden_fn_800CDB2C_h
 #include "ef/fn_800CDB2C.h"
 #undef ran_suu
-#define calcVecDistXZ calcVecDistXZ_hidden_userdata_util_h
 #include "userdata_util.h"
-#undef calcVecDistXZ
 #include "pl.h"
 #include "Pl/pl_act.h"
 #include "Pl/Pl_master_ck.h"
@@ -93,6 +94,9 @@
 #include "enemy/fn_801B4458.h"
 #include "Runtime.PPCEABI.H/memset.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
+#include "stage/stg_w.h" /* stage_map_kind_get (rule 2) */
+#include "ef/eft018.h" /* eft_spawn_pos_in_area (rule 2) */
+#include "ef/eft009.h" /* eft009_spawn_at_joint (rule 2) */
 
 /* The 8-byte `lbl_805B1B08` lookup entry: a key byte, a value byte and the list pointer (more records of this shape,
  * keyed by the kind); `enemy/em004_act.cpp`'s `EmLookupEntry` is the different 0x805B3CD8 table.
@@ -110,27 +114,17 @@ extern "C" {
 
 /* enemy/em_common.cpp (0x801251D0..0x8012BA00) - the program/entry helpers. */
 u32 em_ground_rec_find(u32 id, void* out);
-u8 stage_map_kind_get(u8 map);
 
 /* enemy/em_common.cpp (the 0x8013xxxx motion setters). */
 
 /* the base vector/effect helpers (owned elsewhere; declared, never defined - playbook 29). */
-f32 vec3_distance(void* a, void* b);
-f32 calcVecDistXZ(void* a, void* b);
-u32 move_work_state_ck(void);
-void mhchar_mat_tev_set(void* self, s32 a, s32 b, u8 c, s32 d, s32 e, u8 f);
 s32 pl_capsule_point_ck(void* a, void* b);
-void eft_spawn_pos_in_area(void* pos, u8 area, u8 kind, s32 mode, f32 scale);
-void eft009_spawn_at_joint(struct _ENEMY_WORK* self, u32 id, u32 type, s32 joint, f32 scale);
-void eft009_spawn_at_pos(struct _ENEMY_WORK* self, u32 id, u32 type, s32 joint, f32 scale,
-                 nw4r::math::VEC3* pos);
 s32 em_roster_record_slot_id_get(s32 handle);
 void em_roster_record_release(s32 handle);
 }
 
 /* the callees whose map rows are manglings (rule 9). */
 s32 ran_suu(s32 a);
-void vec_to_mh_vec3(nw4r::math::VEC3* dst, Vec* src);
 
 /* the mangled callees, at their real signatures (rule 9). */
 u32 em_act_ck(_ENEMY_WORK*, u8, u8);
@@ -139,10 +133,10 @@ u16 em_get_mot_no(struct _ENEMY_WORK* self);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_after_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u16 get_move_work_max(u8 index);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "sound/mhchar.h"
 f32 get_em_chg_scale(struct _ENEMY_WORK* self);
 void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* out);
-void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);
 
 /* The `.sdata2` float pool and the two data tables the band reads. */
 extern f32 lbl_80798C68; /* 1000000.0f */
@@ -299,7 +293,7 @@ extern "C" s32 fn_801B45B0(void* point, void* seat, f32 radius) {
         }
     } else {
         vec_to_mh_vec3(&a, (Vec*)rec->vec_0x04);
-        if (vec3_distance(point, &a) < radius) {
+        if (vec3_distance((VEC3*)point, &a) < radius) {
             return 1;
         }
     }
@@ -347,7 +341,7 @@ extern "C" void em034_seat_update(_ENEMY_WORK* self) {
     u8 k;
     u16 n;
     u32 count;
-    u16 max;
+    u32 max;
 
     any = 0;
     seated = 0;
@@ -365,7 +359,7 @@ extern "C" void em034_seat_update(_ENEMY_WORK* self) {
         memset(flags, 0, 0x0A);
         max = get_move_work_max(3);
         work = (_ENEMY_WORK*)get_move_work_adrs(3);
-        for (i = 0; i < max; i++, work++) {
+        for (i = 0; i < (u16)max; i++, work++) {
             if (work->active != 0 && (work->field_0x1C8 & 1) != 0 && self->area_no == work->area_no) {
                 any = 1;
                 if ((self->field_0x43B == 3 || self->field_0x440 > 0x1C2) && (u8)count != 0) {
@@ -386,7 +380,7 @@ extern "C" void em034_seat_update(_ENEMY_WORK* self) {
         if ((self->field_0x43B == 3 || self->field_0x440 > 0x1C2) && (u8)count != 0) {
             max = get_move_work_max(2);
             area = (EmAreaWork*)get_move_work_adrs(2);
-            for (i = 0; i < max; i++, area++) {
+            for (i = 0; i < (u16)max; i++, area++) {
                 if (area->active != 0 && em_pl_slot_leaving_ck(area->field_0x008) == 0 &&
                     em_pl_target_ck(self, (_PLW*)area) != 0) {
                     for (j = 0; j < (u8)count; j++) {
@@ -440,7 +434,7 @@ extern "C" void em034_seat_update(_ENEMY_WORK* self) {
         }
         max = get_move_work_max(3);
         work = (_ENEMY_WORK*)get_move_work_adrs(3);
-        for (i = 0; i < max; i++, work++) {
+        for (i = 0; i < (u16)max; i++, work++) {
             if (work->active != 0 && (work->field_0x1C8 & 1) != 0 &&
                 self->area_no == work->area_no) {
                 u8 seat = fn_801B4458(self, self->area_no);
@@ -1522,8 +1516,8 @@ extern "C" void fn_801B6B94(_ENEMY_WORK* self) {
 
     a = (s32)(lbl_80798CD0 * self->field_0x1D4);
     c = (s32)(lbl_80798CD4 * self->field_0x1D4);
-    mhchar_mat_tev_set(self->char_0x024, 0, 6, (u8)a, 0, 3, (u8)c);
-    mhchar_mat_tev_set(self->char_0x024, 1, 6, (u8)a, 0, 3, (u8)c);
+    mhchar_mat_tev_set((MHchar*)self->char_0x024, 0, GX_GEQUAL, (u8)a, GX_AOP_AND, GX_LEQUAL, (u8)c);
+    mhchar_mat_tev_set((MHchar*)self->char_0x024, 1, GX_GEQUAL, (u8)a, GX_AOP_AND, GX_LEQUAL, (u8)c);
 }
 
 /* 0x801B6C38 (0x4C).  Whether the latch kind is clear and the +0x888 handle can be re-armed (the

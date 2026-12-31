@@ -1700,21 +1700,27 @@ enemy/fn_802F5138.cpp:
 	.sdata2     start:0x8079AA88 end:0x8079ABC0
 
 enemy/em_sub_state_prog.cpp:
-	extab       start:0x80015684 end:0x800156B4
-	extabindex  start:0x8003402C end:0x80034074
-	.text       start:0x802F9994 end:0x802FA9A0
+	extab       start:0x80015684 end:0x800156A4
+	extabindex  start:0x8003402C end:0x8003405C
+	.text       start:0x802F9994 end:0x802FA804
 	.data       start:0x805D8210 end:0x805D8B00
 	.bss        start:0x806BE0C0 end:0x806BE0D8
 	.sdata      start:0x807928D0 end:0x80792948
 	.sdata2     start:0x8079ABC0 end:0x8079AC20
 
-lobby/fn_802FA9A0.cpp:
-	extab       start:0x800156B4 end:0x8001572C
-	extabindex  start:0x80034074 end:0x80034128
-	.text       start:0x802FA9A0 end:0x802FBA94 align:16
-	.data       start:0x805D8B00 end:0x805D8FF8
-	.sdata      start:0x80792948 end:0x80792A18
+ef/eft036.cpp:
+	extab       start:0x800156A4 end:0x800156C4
+	extabindex  start:0x8003405C end:0x8003408C
+	.text       start:0x802FA804 end:0x802FAFC8
+	.data       start:0x805D8B00 end:0x805D8BA0
 	.sdata2     start:0x8079AC20 end:0x8079AC40
+
+lobby/lb_unlock.cpp:
+	extab       start:0x800156C4 end:0x8001572C
+	extabindex  start:0x8003408C end:0x80034128
+	.text       start:0x802FAFC8 end:0x802FBA94
+	.data       start:0x805D8BA0 end:0x805D8FF8
+	.sdata      start:0x80792948 end:0x80792A18
 
 ef/eft038.cpp:
 	extab       start:0x8001572C end:0x80015754

@@ -41,7 +41,12 @@
 #include "AI_SDK/ai.h" /* AIInit, AIInitDMA, AIGetDMAStartAddr, AIRegisterDMACallback (rule 2: the owner's header) */
 #include "OS/DCInvalidateRange.h" /* DCInvalidateRange, DCFlushRange (rule 2: the owner's header) */
 #include "Network/NetworkWiiMediator.h" /* NetworkWiiMediator::writeVoice (rule 2: the owner's header) */
+#include "Network/sNetworkLibrary.h" /* sNetworkLibrary::mpMediator (rule 2) */
 #include "sound/fn_800E46E8_types.h"
+#include "AX/AXCL.h" /* AXSetMasterVolume, AXSetCompressor, AXSetMode (rule 2) */
+#include "AX/AXFXHooks.h" /* AXFXSetHooks (rule 2) */
+#include "AX/AXOut.h" /* AXRegisterCallback (rule 2) */
+#include "sound/snd_fx_hooks_set.h"
 
 #pragma peephole off
 
@@ -73,7 +78,6 @@ s32 snd_voice_ring_ticks;                   /* blocks the ring may still deliver
 SndAudioSystem snd_audio_system;            /* the audio system object */
 u8 snd_voice_transfer_on[8];                /* whether the network transfer mode is 1 */
 
-extern void* mpMediator__15sNetworkLibrary;
 extern u32 frame_counter;
 
 
@@ -107,7 +111,6 @@ void snd_fade_level_set(u8 v);
 void fn_800E858C(Sound* snd, u8 v);
 s16 fn_800E85D8(Sound* snd, u32 idx);
 SndAudioSystem* fn_800E8690(void);
-void snd_fx_hooks_set(void* alloc, void* free);
 
 s32 fn_800E8880(SndAudioSystem* audio);
 NetworkWiiMediator* getInstance(void);
@@ -115,7 +118,6 @@ void setStreamTransferMode(u32 v);
 void clearReverbWorkArea(void);
 void advanceReverbClock(void);
 
-void AXFXSetHooks(void* alloc, void* free);
 
 
 void fn_800E7D34(void);
@@ -147,7 +149,6 @@ void snd_master_volume_set(u32 id);
 void pushReverbSamples(s16* src, s32 count);
 
 
-void AXSetMasterVolume(u16 id);
 
 void snd_ai_dma_callback(void);
 s32 snd_voice_upsample_mix(s16* dst, s32 dst_size, const s16* src, s32 src_size);
@@ -156,9 +157,6 @@ void snd_audio_init(void);
 void snd_output_mode_set(u16 mode);
 
 
-void AXRegisterCallback(void* cb);
-void AXSetCompressor(u32 v);
-void AXSetMode(u32 v);
 
 
 }
@@ -529,7 +527,7 @@ extern "C" void snd_audio_init(void)
     MIXInit();
     SYNInit();
     SEQInit();
-    AXRegisterCallback((void*)fn_800E8698);
+    AXRegisterCallback(fn_800E8698);
     AXSetCompressor(0);
     snd_output_mode_set(1);
     level = OSDisableInterrupts();
@@ -546,7 +544,7 @@ extern "C" void snd_audio_init(void)
 }
 
 /* Installs the AX reverb hooks. */
-extern "C" void snd_fx_hooks_set(void* alloc, void* free)
+extern "C" void snd_fx_hooks_set(AXFXAllocFunc alloc, AXFXFreeFunc free)
 {
     AXFXSetHooks(alloc, free);
 }
@@ -621,7 +619,7 @@ extern "C" void snd_ai_dma_callback(void)
 /* The network library mediator. */
 extern "C" NetworkWiiMediator* getInstance(void)
 {
-    return (NetworkWiiMediator*)mpMediator__15sNetworkLibrary;
+    return sNetworkLibrary::mpMediator;
 }
 
 /* Records whether the given state is the "off" one. */

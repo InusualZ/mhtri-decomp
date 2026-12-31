@@ -89,7 +89,8 @@
  *    match (`lvl = lvl + x`, `*count = *count + 1`, `v = v + r[N]`);
  *  - `fn_8026A068`: retail scales the quotient (`slwi r0`) before the kind load, ours keeps it in r4 and scales after
  *    (reversed and pointer-sum subscripts, a kind local, an `(s32)` kind and a split declaration compile the same;
- *    the quotient inline dropped or made `u32` is lower)
+ *    the quotient inline dropped or made `u32` is lower; a `rows` local for the kind row and a scoped
+ *    `opt_propagation off`, alone or together, are equal; an `s16`/`u16` quotient is lower)
  *    (two-parameter and whole-row inlines, a `u16`/`u32` quotient and a rows local measured: equal or worse);
  *  - `fn_8026A00C`: the id and the row swap registers (r5/r6, r6/r4); inline getters, row and group locals and the
  *    `pl_motion_row_index` inline: equal; `(u32)id` lower;
@@ -297,6 +298,9 @@
 #include "unsplit/Pl.h"
 #include "sound/mhchar_motion_set.h" /* mhchar_motion_set / mhchar_motion_layer_set (rule 2) */
 #include "camera/camera_main.h"   /* get_camera_rot_x / get_camera_rot_y / camera_tilt_state_get (rule 2) */
+#include "hud/cockpit_quest.h"
+#include "sound/mhchar_motion_speed_set.h"
+#include "sound/mhchar.h"
 #include "menu/get_pop_dat_ptr.h" /* option_cfg_eq_ck (rule 2) */
 #include "ef/get_move_work_adrs.h"
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
@@ -310,7 +314,6 @@
 #include "quest/arenatask.h"           /* arena_eqdata_from_userdata / arena_eqdata_from_vsuser (rule 2) */
 #include "quest/quest_item_slot.h"     /* quest_move_state_valid_ck / quest_move_state_get (rule 2) */
 #include "userdata_item/userdata_pl_look_set.h"
-#include "vs_user_name_copy.h"
 #include "sound/fn_800D7F54.h"         /* se_handle_clear (rule 2) */
 #include "ef/eft052.h"                /* hud_item_msg_push (rule 2) */
 #include "lobby/lb_event_request.h"   /* lb_event_request (rule 2) */
@@ -1120,7 +1123,7 @@ u32 fn_8026B934(_PLW* self);
 u32 fn_8026BA04(_PLW* self);
 u32 option_cfg_eq_ck(u8 value, u32 low, u32 high);
 void pl_input_refresh(_PLW* self, u32 value);
-void mhchar_ofs_set(void* dst, void* src);
+void mhchar_ofs_set(struct MHchar* self, nw4r::math::VEC3* src); /* sound/mhchar.cpp; `unsplit/sound.h` spells a three-argument view */
 u8 GameMode_ck(void);
 s8 my_player_no(void);
 u32 lobby_input_locked_ck(void);
@@ -2806,7 +2809,7 @@ extern "C" void pl_model_pos_sync(_PLW* self)
     vec.x = self->field_0x068;
     vec.y = self->unk6C;
     vec.z = self->unk70;
-    mhchar_ofs_set(p, &vec);
+    mhchar_ofs_set((MHchar*)p, &vec);
 }
 
 /* 0x8026FD94: true when the actor is in the area the player is currently in. */
@@ -6163,9 +6166,10 @@ extern "C" void pl_guard_break_apply(struct _PLW* plw)
 #include "ef/fn_800CDB2C.h"   /* my_player_no (rule 2: the owner is `ef/system_core.cpp`) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 #include "Pl/pl_coll.h" /* the owner of the `.bss` move-work table `pl_move_work` (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "quest/quest_item_slot.h" /* quest_item_work_notify (rule 2: its owner) */
 #include "ef/fn_80114E34.h" /* ef_inst_spawn (rule 2: its owner) */
+#include "userdata_item.h" /* item_pair_copy (rule 2) */
+#include "ai/ai_npc_player_near_ck.h" /* ai_npc_player_near_ck (rule 2) */
 
 /* The actors this unit calls into; the mangling of the source names reproduces the map's spellings. */
 u32 Pl_Skill_ck(_PLW*, u16);
@@ -6176,11 +6180,8 @@ namespace s_80276B58 {
 extern "C" u32 Pl_act_state_ck(_PLW*);
 extern "C" void pl_sub_gauge_add(_PLW*, s16);
 extern "C" void fn_80276CE8(_PLW*, s16);
-extern "C" u8 pl_act_kind_get(u8);
 extern "C" void eft_pl_weapon_follow_spawn(_PLW*);
 extern "C" u32 pl_item_page2_ck(_PLW*);
-extern "C" void mhchar_motion_speed_set(u8*, f32);
-extern "C" u32 stage_pos_z_low_ck(void*);
 extern "C" void pl_cond_flags_clear(_PLW*, s32);
 extern "C" void pl_act_enter(_PLW*, s32, u16, u16);
 
@@ -6200,13 +6201,10 @@ u32 Pl_dm_condition_ck(_PLW*, u32);
 u32 Pl_act_ck(_PLW*, u8, u16);
 void Pl_get_gunner_vec(_PLW*, _CP_VECTOR*);
 void Pl_get_gunner_pos(_PLW*, nw4r::math::VEC3*, s32);
-void cpSetRotMatrixZXY(_CP_VECTOR*, nw4r::math::MTX34*);
-void rotVecXYZ(nw4r::math::VEC3*, _CP_VECTOR*);
 namespace s_80276B58 {
 
 
 extern "C" void eft_rot_vec_copy(_CP_VECTOR*, void*);
-extern "C" f32 vec3_distance(void*, void*);
 extern "C" u32 stage_map_kind_get(u8);
 extern "C" u32 fn_802753E4(_PLW*, u16);
 extern "C" void fn_80278D1C(_PLW*);
@@ -6215,12 +6213,10 @@ extern "C" void fn_80278D1C(_PLW*);
 u8 get_now_mapno(void);
 u32 Pl_frame_check(_PLW*, u32, f32, f32);
 f32 GetGroundHit2(nw4r::math::VEC3*, u32, u8, u8*);
-void rotVecY(nw4r::math::VEC3*, u32);
 namespace s_80276B58 {
 
 
 extern "C" s32 cockpit_supply_notice_spawn(s32);
-extern "C" u32 isServerSelectState(s32);
 /* 0x80338E04 - `lobby/lb_companion_ui.cpp`'s.  Its header declares `Pl_cat_skill_ck` returning `void` against this
  * file's `u32` (`(10505) illegal overloading`), so the declaration is this unit's view in a linkage block; the
  * three arguments are this unit's call site (the callee reads r3/r4/r5). */
@@ -6228,7 +6224,6 @@ extern "C" {
 void lb_entry_handover_send(s32, u8, u8);
 }
 extern "C" void pl_item_add(_PLW*, u16, s16);
-extern "C" void cockpit_pointer_target_set(u16, s8);
 
 extern "C" s32 pl_part_flag_ck(_PLW*, s32);
 extern "C" u8 pl_stagger_level_get(_PLW*);
@@ -6271,8 +6266,6 @@ extern "C" { extern const f32 lbl_8079A0C4; }
 extern "C" { extern const f32 lbl_8079A0EC; }
 extern "C" { extern const f32 lbl_8079A110; }
 
-extern "C" { extern u32 pl_steps_kind8_guard[]; }
-extern "C" { extern u32 pl_steps_kind8_slot3_guard[]; }
 
 /* 0x80276B58: the attack-scale multiplier the actor's active skills grant for a signed modifier. */
 extern "C" void pl_sub_gauge_skill_add(_PLW* self, s32 arg1)
@@ -6793,11 +6786,11 @@ extern "C" void fn_80277BC4(_PLW* self, u8 arg1)
 extern "C" void fn_80277EC0(_PLW* self)
 {
     if (self->unk3A2 > 0) {
-        mhchar_motion_speed_set(((u8*)self->physics_0x13C) + 4, lbl_8079A084);
+        mhchar_motion_speed_set((MHchar*)(((u8*)self->physics_0x13C) + 4), lbl_8079A084);
     } else if (self->unk3A3 > 0) {
-        mhchar_motion_speed_set(((u8*)self->physics_0x13C) + 4, lbl_8079A0C8 * self->unk354);
+        mhchar_motion_speed_set((MHchar*)(((u8*)self->physics_0x13C) + 4), lbl_8079A0C8 * self->unk354);
     } else {
-        mhchar_motion_speed_set(((u8*)self->physics_0x13C) + 4, self->unk354);
+        mhchar_motion_speed_set((MHchar*)(((u8*)self->physics_0x13C) + 4), self->unk354);
     }
     self->unk358 = *(f32*)(((u8*)self->physics_0x13C) + 0x60);
 }
@@ -7343,7 +7336,7 @@ namespace s_80276B58 {
  * number of frames. */
 extern "C" void pl_pos_blend_start(_PLW* self, s16 arg1)
 {
-    if (vec3_distance((u8*)self + 60, (u8*)self + 144) >= lbl_8079A0F4 || (s16)arg1 == 0) {
+    if (vec3_distance((VEC3*)((u8*)self + 60), (VEC3*)((u8*)self + 144)) >= lbl_8079A0F4 || (s16)arg1 == 0) {
         self->blend_frames_0x0B4 = 0;
         self->motion_pos_0x3C = self->target_pos_0x090.x;
         self->motion_pos_0x40 = self->target_pos_0x090.y;
@@ -7621,7 +7614,8 @@ extern "C" void fn_8027AF88(_PLW* self)
     if (q == 0) {
         return;
     }
-    if (isServerSelectState(cockpit_supply_notice_spawn(*(s8*)(q + 1505))) == 1) {
+    cockpit_supply_notice_spawn(*(s8*)(q + 1505));
+    if (isServerSelectState() == 1) {
         *(s16*)((u8*)self + 1626) = 900;
         *((u8*)self + 1625) = 1;
         lb_entry_handover_send(1, (u8)my_player_no(), *(u8*)(q + 1505));
@@ -8160,7 +8154,6 @@ struct _HIT_DATA {
 namespace s_80276B58 {
 
 
-extern "C" u8 pl_frame_eft_color_get(_PLW*);
 extern "C" s16 fn_80273ED8(_PLW*, s32, s32);
 } /* namespace s_80276B58 */
 
@@ -8170,7 +8163,7 @@ s32 Pl_critical_get(_PLW*);
  * hit rate multipliers and the critical roll - from the attack flags and the actor's skills. */
 void Pl_attack_set_sub(_PLW* self, _HIT_DATA* hit, _HIT_W* data, u16 flags)
 {
-    using s_80276B58::fn_80273ED8; using s_80276B58::pl_stagger_level_get; using s_80276B58::pl_frame_eft_color_get; using s_80276B58::lbl_8079A08C; using s_80276B58::lbl_8079A0A8; using s_80276B58::lbl_8079A0AC; using s_80276B58::lbl_8079A0B0; using s_80276B58::lbl_8079A0B4;
+    using s_80276B58::fn_80273ED8; using s_80276B58::pl_stagger_level_get; using s_80276B58::lbl_8079A08C; using s_80276B58::lbl_8079A0A8; using s_80276B58::lbl_8079A0AC; using s_80276B58::lbl_8079A0B0; using s_80276B58::lbl_8079A0B4;
     s32 f8;
     s32 f10;
     data->attack_flags_0x31 = 0xF;
@@ -8719,8 +8712,6 @@ extern "C" u32 pl_part_flag2_ck(_PLW*, s32);
 extern "C" void pl_aim_motion_set(_PLW*, u16, u16);
 extern "C" u32 pl_target_lock_ck(_PLW*);
 extern "C" u32 pl_act4_phase_ck(_PLW*, s32);
-extern "C" void camera_aim_zoom_get(_PLW*, u8*, u8*, f32*);
-extern "C" u8 get_cfg(u8, s32);
 extern "C" { extern u8 lbl_805C6118[]; }
 extern "C" { extern const f32 lbl_8079A080; }
 extern "C" { extern const f32 lbl_8079A0F0; }
@@ -8961,14 +8952,9 @@ extern "C" void pl_motion_stick_move(_PLW* self, u16 motion, u8 mode)
 /* The callees of the bodies below, under the map's spellings. */
 extern "C" void hit_flag_set__FP6_HIT_WUl(void*, u32);
 extern "C" void hit_flags_clear(void*);
-extern "C" u16 ran_suu__Fl(s32);
-extern "C" void item_pair_copy(void*, void*);
 extern "C" u32 fn_80274DCC(_PLW*, u8);
 extern "C" s32 fn_8027DC90(void);
-extern "C" u32 ai_npc_player_near_ck(s32, f32);
-extern "C" void mtx34_identity(void*);
 extern "C" void mtx34_rot_xyz_deg(void*, f32, f32, f32);
-extern "C" void mtx34_concat_assign(void*, void*);
 extern "C" u8 pl_slot_motion_allow_get(_PLW*, u8);
 extern "C" void pl_joint_mtx_get(_PLW*, s32, void*);
 extern "C" void pl_chr_set_motion_default(_PLW*, s32, u16, s32, s32);
@@ -8977,8 +8963,6 @@ extern "C" f32 pl_rig_get_motion_frame(_PLW*);
 } /* namespace s_80276B58 */
 
 
-void mulVecMat(nw4r::math::VEC3*, nw4r::math::MTX34*);
-void setVector3(nw4r::math::VEC3*, f32, f32, f32);
 namespace s_80276B58 {
 
 
@@ -9228,7 +9212,7 @@ extern "C" void pl_sharpness_add(_PLW* self, s16 arg1, u8 arg2)
     if (Pl_master_ck(self) != 0 && pl_item_page2_ck(self) != 1U) {
         if (v < 0 && arg2 == 0) {
             if (Pl_Skill_ck(self, 0x15) == 1U) {
-                if (v == -1 && (ran_suu__Fl(1) & 1) != 0) {
+                if (v == -1 && (ran_suu(1) & 1) != 0) {
                     return;
                 }
                 v = (s16)((((s32)((u32)v >> 31)) + v) >> 1);
@@ -11089,7 +11073,6 @@ u8 Get_equip_rare(_EQUIP* equip)
     return rare;
 }
 
-#include "userdata_rank_band_get.h"
 
 /* The talisman and drop roll tables (this unit's `.data`/`.sdata`). */
 typedef struct EquipTalismanRow {
@@ -14094,7 +14077,7 @@ void pl_input_refresh(_PLW* self, u32 value)
             pad_acc_hist_get((u8)value, hist, 4);
             in->accel_a = *hist;
             in->accel_a_state = pad_acc_y_delta((u8)value);
-            if (vec3_len((f32*)&in->accel_a) >= pl_input_acc_swing_min) {
+            if (vec3_len(&in->accel_a) >= pl_input_acc_swing_min) {
                 in->accel_flags |= 1;
                 if (in->accel_a.y < pl_act_float_zero) {
                     in->accel_flags |= 4;
@@ -14105,7 +14088,7 @@ void pl_input_refresh(_PLW* self, u32 value)
             pad_fs_acc_hist_get((u8)value, hist, 4);
             in->accel_b = *hist;
             in->accel_b_state = pad_fs_acc_y_delta((u8)value);
-            if (vec3_len((f32*)&in->accel_b) >= pl_input_fs_acc_swing_min) {
+            if (vec3_len(&in->accel_b) >= pl_input_fs_acc_swing_min) {
                 in->accel_flags |= 2;
                 if (in->accel_a.y < pl_act_float_zero) {
                     in->accel_flags |= 8;

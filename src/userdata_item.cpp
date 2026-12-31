@@ -61,13 +61,8 @@
 #include "gx.h"
 #include "RVLGX/GXAttr.h"
 #include "quest/quest_types.h"             /* Q_UserData, the save block */
-#include "get_userdata.h"                  /* get_userdata (userdata_util.cpp) */
 #include "userdata_util.h"                   /* the save-block helpers userdata_util.cpp owns */
-#include "my_set_clear.h"                  /* my_set_clear (userdata_util.cpp) */
-#include "gun_set_clear.h"                 /* gun_set_clear (userdata_util.cpp) */
 #include "equip_record_wear.h"             /* equip_record_wear (userdata_util.cpp) */
-#include "userdata_item_seen_set.h"        /* userdata_item_seen_set (userdata_util.cpp) */
-#include "gallery_open.h"                  /* gallery_open (userdata_util.cpp) */
 #include "mh3_pad/system_w.h"              /* system_w (mh3_pad.cpp) */
 #include "Pl/plw.h"                        /* _PLW, _EQUIP */
 #include "Pl/Get_equip_rare.h"             /* Get_pl_type (Pl/pl_act.cpp) */
@@ -1292,10 +1287,10 @@ extern "C" s16 userdata_box_pages_get(Q_UserData* user)
 {
     s16 pages = 4;
 
-    if ((u32)userdata_box_item_ck((LbItemDb*)user, 580) == 1) {
+    if ((u32)userdata_box_item_ck((Q_UserData*)user, 580) == 1) {
         pages = 6;
     }
-    if ((u32)userdata_box_item_ck((LbItemDb*)user, 581) == 1) {
+    if ((u32)userdata_box_item_ck((Q_UserData*)user, 581) == 1) {
         pages += 2;
     }
     return pages;
@@ -1760,7 +1755,7 @@ extern "C" s16 item_take(u16 id, s16 count, IdValue* table, s32 n, u8 seen, s16 
         }
     }
     if (seen != 0 && (u32)(result - 4) > 2) {
-        userdata_item_seen_set((LbNpcUserData*)lobby_world_block, id);
+        userdata_item_seen_set((Q_UserData*)lobby_world_block, id);
     }
     return result;
 }
@@ -1811,7 +1806,7 @@ extern "C" u32 item_slots_store(IdValue* table, u32 n, u16 id, u32 count, u16* s
             room = 99 - rec->value;
             if (room >= count) {
                 rec->value += (s16)count;
-                userdata_item_seen_set((LbNpcUserData*)lobby_world_block, id);
+                userdata_item_seen_set((Q_UserData*)lobby_world_block, id);
                 *slot = i;
                 return 0;
             }
@@ -1822,7 +1817,7 @@ extern "C" u32 item_slots_store(IdValue* table, u32 n, u16 id, u32 count, u16* s
     }
     for (i = 0; i < n; i++, table++) {
         if (table->id == 0) {
-            userdata_item_seen_set((LbNpcUserData*)lobby_world_block, id);
+            userdata_item_seen_set((Q_UserData*)lobby_world_block, id);
             table->id = id;
             if (count <= 99) {
                 table->value = (s16)count;

@@ -8,6 +8,9 @@
 
 #include "types.h"
 #include "nw4r/math.h"
+#include "stage/stg_w.h" /* stg_area_flag_index_ck (rule 2) */
+#include "userdata_util.h" /* mtx34_identity, mtx34_concat_assign, rotMatrixX, rotMatrixZ (rule 2) */
+#include "draw_shape.h" /* mtx34_copy (rule 2) */
 
 struct _ENEMY_WORK;
 
@@ -93,16 +96,10 @@ u32 em012_area_move_armed_ck(void* p);
 
 /* ---- library callees (their owners' headers do not declare these, or declare a different
  * signature; the shapes here are the call sites' - each is a leaf this unit never re-enters) ---- */
-void mtx34_identity(void* out);
-void mtx34_copy(void* dst, const void* src);
 int res_node_mtx_id_get(const void* p);
 void res_node_assign(void* obj, const void* sub);
-void mtx34_concat_assign(nw4r::math::MTX34* dst, const nw4r::math::MTX34* src);
-u32 stg_area_flag_index_ck(u32 kind);
 /* `enemy_data_find`/`enemy_data_grp` (0x803438E4 / 0x803439D4): declared in their owner's header,
  * `ef/eft_slot.h`, since `ef/eft_slot.cpp` registered the band that defines them (rule 2). */
-void rotMatrixX(u32 angle, nw4r::math::MTX34* m);
-void rotMatrixZ(u32 angle, nw4r::math::MTX34* m);
 
 /* ---- the unit's read-only pool constants and the seat table (referenced, not defined here) ---- */
 extern f32 lbl_80797330;
@@ -130,7 +127,7 @@ extern nw4r::math::VEC3 vec_pair_80165FC8_1[2];
 /* The genuinely mangled callees, at C++ scope so the front-end emits the map's spelling
  * (rule 9: the call site never writes the mangling). */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u32 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 s32 ran_suu(s32 n);
 u32 em_frame_check(struct _ENEMY_WORK* self, u16 a, f32 b, f32 c);
 u32 em_die_ck(struct _ENEMY_WORK* self);

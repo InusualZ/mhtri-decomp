@@ -17,6 +17,7 @@
 #include "unsplit/Pl.h"
 #include "unsplit/unknown.h"
 #include "Pl/Pl_master_ck.h"
+#include "lobby/lb_menu_pos_tbl.h" /* lb_item_list_step_get, lb_item_list_depth_get, getItemListSelection (rule 2) */
 #include "userdata_util.h"
 #include "ef/fn_800CDB2C.h"
 #include "stage/shell_set_func_ptr.h" /* `ShellSetFuncs` and the pointer this unit defines */
@@ -185,7 +186,7 @@ typedef struct StageBlendRec {
  * ------------------------------------------------------------------------------------------------ */
 
 #include "unsplit/stage.h" /* `StageMapView`, the two-byte view of `stage_w` a `pl.h` consumer can name */
-extern "C" u8 camera_work[];
+#include "camera/camera_main.h"
 
 /* ------------------------------------------------------------------------------------------------
  * the callees (C linkage: the map spells every one of these plainly)
@@ -199,18 +200,11 @@ extern "C" void scene_current_camera_set(u8 value);
 extern "C" void filter_panel_upper_set(s32 a, s32 count, u32* colours, f32 param);
 extern "C" void filter_panel_lower_set(s32 a, s32 count, u32* colours, f32 param);
 extern "C" s32 fn_8007A1B8(const void* a, s32 b, void* c, void* d, s32 e, s32 f, void* g);
-extern "C" void my_player_no_set(s8 value);  /* s8 is the owner's spelling (the argument
- * narrows with `extsb` in retail); `ef/fn_800CDB2C.h` declares it the same way. */
-extern "C" void fn_800DD38C(void);
-extern "C" u32 mhchar_frame_check(void* chr, u16 a, u16 b, f32 c, f32 d);
-extern "C" f32 lb_item_list_step_get(void);  /* f32, the owner's return type (`lobby/lb_menu_pos_tbl.cpp`): retail converts it with `__cvt_fp2unsigned` */
-extern "C" f32 lb_item_list_depth_get(u32 index);
-extern "C" s32 getItemListSelection(void);
+extern "C" u32 mhchar_frame_check(struct MHchar* chr, u16 mode, u16 reverse, f32 a, f32 b); /* sound/mhchar.cpp; `sound/fn_800DD1F0.h` spells a three-argument view */
 extern "C" u32 Pl_motion_input_ck(void* work);
 extern "C" s32 stage_water_surface_get(void* a, u8 area, s32 handle, void* out, s32 limit);
 extern "C" void stage_fog_copy(void* out, const void* in);
 extern "C" s32 stage_water_enabled_ck(void);
-extern "C" u8* stage_area_word_get(u8 kind);
 extern "C" void stage_area_colour_update(void);
 extern "C" u8 lb_unlock_cond5_get(void);
 extern "C" u8 lb_world_upgrade_get(s32 index);
@@ -219,33 +213,9 @@ extern "C" u8 lb_event_state_ck(void);
 extern "C" u32 lb_event_gate2_ck(void);
 extern "C" s32 stage_colour_blend(u32 from, u32 to, f32 t);
 extern "C" s32 stage_torch_unlit_ck(u8 index);
-extern "C" s32 camera_angle_y_get(void);
 extern "C" void stage_area_event_dispatch(void* plw, u8 index);
 extern "C" f32 stage_colour_cycle_weight_get(s16 index, f32 span);
 extern "C" StageBlendEntry* stage_blend_table_get(void);
-extern "C" void camera_work_setup(StageAreaObj* area, u8 index);
-extern "C" void camera_scene_posture_init(u8 index, s32 camera);
-extern "C" void camera_water_cell_update(StageAreaObj* area);
-extern "C" void camera_follow_reset(StageAreaObj* area);
-extern "C" void camera_follow_update(StageAreaObj* area);
-extern "C" s32 camera_pad_state_clear(StageAreaObj* area);
-extern "C" s32 camera_pad_state_get(StageAreaObj* area);
-extern "C" s32 camera_aim_reset(StageAreaObj* area);
-extern "C" s32 camera_aim_update(StageAreaObj* area);
-extern "C" s32 camera_shoulder_update(StageAreaObj* area);
-extern "C" s32 camera_area_cam_reset(StageAreaObj* area);
-extern "C" s32 camera_area_cam_update(StageAreaObj* area);
-extern "C" s32 camera_lobby_reset(StageAreaObj* area);
-extern "C" s32 camera_lobby_frame(StageAreaObj* area);
-extern "C" s32 camera_event_reset(StageAreaObj* area);
-extern "C" s32 camera_event_update(StageAreaObj* area);
-extern "C" void camera_dcm_buffers_clear(void);
-extern "C" nw4r::math::VEC3 get_camera_target_pos(void);
-extern "C" u32 camera_underwater_ck(void);
-extern "C" void camera_view_apply(s32 a, StageAreaObj* area, void* vec, f32 pitch, f32 span);
-extern "C" void camera_view_angles_update(StageAreaObj* area);
-extern "C" void camera_quake_req(u8 kind);
-extern "C" void camera_quake_update(StageAreaObj* area, u8 kind);
 extern "C" void light_dir_set(nw4r::math::VEC3* vec);
 extern "C" void lb_sub12_send(u8 index);
 extern "C" u8 get_cfg(u8 kind, u8 mode);

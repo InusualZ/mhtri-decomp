@@ -27,15 +27,8 @@
 #include "MSL/sqrt.h"
 #include "gx.h"
 
-/* The SDK's channel, spot, distance-attenuation, diffuse and attenuation function values this file tests. */
-enum {
-    GX_COLOR0 = 0,
-    GX_COLOR1 = 1,
-    GX_ALPHA0 = 2,
-    GX_ALPHA1 = 3,
-    GX_COLOR0A0 = 4,
-    GX_COLOR1A1 = 5
-};
+/* The SDK's spot, distance-attenuation, diffuse and attenuation function values this file tests (the channel
+ * selector comes from `gx.h`). */
 enum {
     GX_SP_OFF = 0,
     GX_SP_FLAT = 1,

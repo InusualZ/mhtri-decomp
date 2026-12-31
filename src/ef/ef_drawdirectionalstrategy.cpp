@@ -25,7 +25,6 @@
 #include "gx.h"
 #include "sys_mem.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "ef/fn_800AEE48.h" /* ef_vec3_normalize / ef_pm_next_alive / ef_pm_prev_alive, owned by ef_drawstripestrategy.cpp's range (rule 2) */
 #include "ef/ef_drawstripestrategy.h" /* the walker family ef_ahead_manager_axis_y..ef_ahead_move_dir (rule 2) */
 #include "ef/ef_drawbillboardstrategy.h"
@@ -35,7 +34,6 @@
 #include "g3d/g3d_scnroot.h"          /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
 #include "g3d/g3d_calcview.h"         /* mtx34_concat (rule 2) */
 #include "g3d/g3d_anmchr.h"           /* math_reciprocal (rule 2) */
-#include "nw4r/mtx34_mult_vec3.h"     /* mtx34_mult_vec3 (rule 2) */
 #include "userdata_util.h"              /* sqrt_f32 / PSVECSubtract (rule 2) */
 #include "RVLGX/GXAttr.h"
 #include "RVLGX/GXGeometry.h"
@@ -331,7 +329,7 @@ void ef_directional_draw_world(nw4r::ef::DrawDirectionalStrategy* self, const Ef
         if (ed->type_option2 != 0) {
             VEC3 move;
             ef_particle_get_move_dir(p, &move);
-            stretch += 0.5f * sqrt_f32(vec3_dot((const f32*)&move, (const f32*)&move)) / scale_y;
+            stretch += 0.5f * sqrt_f32(vec3_dot(&move, &move)) / scale_y;
         }
         self->SetupGP(p, *ed, *info, first, false);
         first = false;
@@ -342,11 +340,11 @@ void ef_directional_draw_world(nw4r::ef::DrawDirectionalStrategy* self, const Ef
         VEC3 ahead;
         VEC3 normal;
         calc_ahead(&ahead, &ctx, p);
-        vec3_cross((f32*)&normal, (const f32*)&p->ahead, (const f32*)&ahead);
+        vec3_cross(&normal, &p->ahead, &ahead);
         if (ef_vec3_normalize(&normal) == 0) {
             normal = axis_z;
         }
-        vec3_cross((f32*)&side, (const f32*)&ahead, (const f32*)&normal);
+        vec3_cross(&side, &ahead, &normal);
         p->ahead = side;
         VEC3 pos = (const VEC3&)p->world_pos;
         mtx34_set((MTX34*)&frame_mtx, side.x, ahead.x, normal.x, pos.x, side.y, ahead.y, normal.y, pos.y, side.z, ahead.z,
@@ -485,7 +483,7 @@ void ef_directional_draw_view(nw4r::ef::DrawDirectionalStrategy* self, const EfD
     _MTX34 frame_mtx;
     ef_pm_get_mtx(pm, &pm_mtx);
     mtx34_concat(&mtx, &view, &pm_mtx);
-    GXLoadPosMtxImm((const f32(*)[4])mtx34_const_ptr((u32)&ef_identity_mtx), 0);
+    GXLoadPosMtxImm((const f32(*)[4])mtx34_const_ptr((MTX34*)&ef_identity_mtx), 0);
     axis_x = ef_mtx34_column_length((const f32*)&mtx, 0);
     axis_y = ef_mtx34_column_length((const f32*)&mtx, 1);
     axis_z = ef_mtx34_column_length((const f32*)&mtx, 2);
@@ -515,7 +513,7 @@ void ef_directional_draw_view(nw4r::ef::DrawDirectionalStrategy* self, const EfD
         if (ed->type_option2 != 0) {
             VEC3 move;
             ef_particle_get_move_dir(p, &move);
-            stretch += 0.5f * sqrt_f32(vec3_dot((const f32*)&move, (const f32*)&move)) / scale_y;
+            stretch += 0.5f * sqrt_f32(vec3_dot(&move, &move)) / scale_y;
         }
         self->SetupGP(p, *ed, *info, first, false);
         first = false;
@@ -534,11 +532,11 @@ void ef_directional_draw_view(nw4r::ef::DrawDirectionalStrategy* self, const EfD
         if (ef_vec3_normalize(&side) != 0) {
             normal = VEC3(-ahead.x * ahead.z, -ahead.y * ahead.z, ahead.x * ahead.x + ahead.y * ahead.y);
         } else {
-            vec3_cross((f32*)&side, (const f32*)&ahead, (const f32*)&p->ahead);
+            vec3_cross(&side, &ahead, &p->ahead);
             if (ef_vec3_normalize(&side) == 0) {
                 side = ef_unit_x_vec;
             }
-            vec3_cross((f32*)&normal, (const f32*)&side, (const f32*)&ahead);
+            vec3_cross(&normal, &side, &ahead);
         }
         ef_vec3_normalize(&normal);
         p->ahead = normal;

@@ -30,13 +30,15 @@
  *   argument (the shared slot types hoist the table load).  Float arguments are listed where retail loads them:
  *   `em_gauge_period_step`/`em_gauge_tick` are called through `_v` cast views and
  *   `em_stamina_regen`/`eft013_spawn_id` are declared with the float before the trailing integers.  A narrowed ternary argument spells each constant with the cast
- *   (`map == 4 ? (u8)5 : (u8)0xFF`), and `em_mot_set`/`get_move_work_max` are called through their `u16`
- *   spellings, which keeps retail's `clrlwi`.  The motion-event switch lists `0xC` beside `0xCF`/`0xE5` and
+ *   (`map == 4 ? (u8)5 : (u8)0xFF`), `em_mot_set` is called through its `u16`
+ *   spelling, which keeps retail's `clrlwi`; a `get_move_work_max` count is held in a `u32` and narrowed at the
+ *   loop compare (`(u16)max`).  The motion-event switch lists `0xC` beside `0xCF`/`0xE5` and
  *   `0x66`/`0x67` for the frame-38 block (a decision-tree walk of retail's compares).  Two pool constants are
  *   computed in separate statements (`bias`, `dist`), which orders `.sdata2` like retail.
  * RESIDUALS. mwcc-debugger dump, `em004_route_points_get`: regsim 3/3 callee-saved, 16/18 volatile, best plan cost
  *            0; first divergence insn 21: retail `cmplw r0, r4` vs ours `cmplw r0, r5`
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21); get_move_work_max (the definition returns u16 but 22 units declare u16/u32/s32; declaring all u16 regresses 67 functions, first em_spawn_count_get 100 -> 98.15).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): its two callers recover in full (`u32` count, `(u16)` at the loop compare); no residual.
  */
 
 #include "types.h"
@@ -107,7 +109,6 @@ typedef void (*ShellEftJobFn)(struct _ENEMY_WORK* self, u32 a, u32 b, nw4r::math
 
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 #define em_mot_set_motion ((void (*)(struct _ENEMY_WORK*, u16, s32, s32))em_mot_set)
-#define get_move_work_count ((u16 (*)(u8))get_move_work_max)
 
 /* Callees whose owner prototypes differ from the spelling retail's call sites were compiled with (the float listed
  * first, a narrowed or extra argument, a signed return): a cast call is the same direct call. */
@@ -2354,10 +2355,10 @@ void em004_act7_ground_roar(struct _ENEMY_WORK* self) {
             /* fall through */
         case 1:
             if (em_busy_ck(self) == 1) {
-                u16 max = get_move_work_count(2);
+                u32 max = get_move_work_max(2);
                 u8 i;
                 u8 mask = 0;
-                for (i = 0; i < max; i++) {
+                for (i = 0; i < (u16)max; i++) {
                     if (em_team_mate_state_ck(self, 0, i) == 1) {
                         mask |= (u8)(1 << i);
                     }
@@ -2589,13 +2590,13 @@ void em004_act8_run(struct _ENEMY_WORK* self) {
 
 /* 0x801C77D8 (0x90): 1 when every team mate in the +0x382 mask still answers. */
 u32 em004_team_answer_ck(struct _ENEMY_WORK* self) {
-    u16 max;
+    u32 max;
     u8 i;
     u8 targets;
-    max = get_move_work_count(2);
+    max = get_move_work_max(2);
     targets = self->field_0x382;
     i = 0;
-    for (; i < max; i++) {
+    for (; i < (u16)max; i++) {
 
         if ((targets & (1 << i)) != 0 && em_team_mate_state_ck(self, 1, i) == 0) {
             return 0;

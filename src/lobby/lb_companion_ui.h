@@ -16,6 +16,8 @@
 #include "hud/layout.h" /* _mh_ivec2_, _SPR_DATA_ and the draw_* family (rule 1, rule 2) */
 #include "lobby/lb_list.h" /* LbList, LbItemCount (rule 1) */
 #include "enemy/ENEMY_WORK.h" /* EmGroundRec, the text command's +0x0C record (rule 1) */
+#include "stage/stg_w.h" /* stage_area_flag_set, stage_area_timer_arm (rule 2) */
+#include "userdata_util.h" /* userdata_progress_flag_set (rule 2) */
 
 /* `quest_element_pick_ck` (owner `lobby/lb_quest_screen.h`) is declared below with the owner's signature. */
 struct QuestWork;
@@ -309,41 +311,12 @@ typedef struct LbCmdSub1D {          /* sub 0x1D: a byte and a signed byte */
     /* +0x06 */ u8 unused_0x06[0x2];
 } LbCmdSub1D; /* size: 0x8 */
 
-/* The game/system state block's ran_suu ring this band reads: `system_w` + 0x1E is cell 3 of the
- * u16[4] at +0x18 (`lb_act_entry_publish`).  Only that word is named; the rest belongs to the units that own
- * those offsets.  size: 0xA5C (the map's size for `system_w`) */
-typedef struct LbSystemView {
-    /* +0x000 */ u8 unused_0x000[0x18];
-    /* +0x018 */ u16 ring_0x18[4];
-    /* +0x020 */ u8 unused_0x020[0xA3C];
-} LbSystemView; /* size: 0xA5C */
-
-/* `Screen_w` (0x8065903C, .bss, 0x54 B): the frame scale at +0x14 is the field this band multiplies
- * its menu values with.  size: 0x54 */
-typedef struct LbScreenView {
-    /* +0x00 */ u8 unused_0x00[0x14];
-    /* +0x14 */ f32 scale_0x14;
-    /* +0x18 */ u8 unused_0x18[0x3C];
-} LbScreenView; /* size: 0x54 */
-
-/* `lb_param_w` (0x806590B4, .bss, 0x9C B) as this band writes it: the +0x08 byte and the
- * +0x26..+0x30 run the companion page keeps there.  The other fields belong to the units that own
- * those offsets.  size: 0x9C */
-typedef struct LbParamWork {
-    /* +0x00 */ u8 unused_0x00[0x8];
-    /* +0x08 */ u8 entry_0x08;    /* the selected entry id */
-    /* +0x09 */ u8 unused_0x09[0x1D];
-    /* +0x26 */ u8 sub_0x26;
-    /* +0x27 */ u8 sub_0x27;
-    /* +0x28 */ u8 sub_0x28;
-    /* +0x29 */ u8 sub_0x29;
-    /* +0x2A */ u8 sub_0x2A;
-    /* +0x2B */ u8 unused_0x2B;
-    /* +0x2C */ u16 sub_0x2C;
-    /* +0x2E */ u16 sub_0x2E;
-    /* +0x30 */ u16 sub_0x30;
-    /* +0x32 */ u8 unused_0x32[0x6A];
-} LbParamWork; /* size: 0x9C */
+/* `system_w`, `Screen_w` and `lb_param_w` through their owners' headers (rule 1): the ran_suu ring cell this band
+ * writes (`SystemWork::field_0x18[3]`), the frame scale it multiplies its delays by and the entry byte and
+ * +0x26..+0x30 run the companion page keeps in the parameter block. */
+#include "mh3_pad/system_w.h"
+#include "mh3_pad/Screen_w.h"
+#include "mh3_pad/lb_param_w.h"
 
 /* The block the `.sbss` pointer `lobby_world_block` (0x80794880, a 4-byte pointer) points at: the page
  * block's selected-entry byte at +0x3E03, the two entry tables at +0x5180/+0x51A0 and the per-entry
@@ -356,7 +329,9 @@ typedef struct LbDataBlock {
     /* +0x0180 */ IdValue box_0x180[0x3E8];  /* the item box (`userdata_box_capacity` slots; the count is a GUESS) */
     /* +0x1120 */ u8 unused_0x1120[0x2840];
     /* +0x3960 */ u8 bits_0x3960[0x8];   /* the per-entry bit field `lb_combo_recipe_learn` sets */
-    /* +0x3968 */ u8 unused_0x3968[0x49B];
+    /* +0x3968 */ u8 unused_0x3968[0x3A];
+    /* +0x39A2 */ u16 ids_0x39A2[8];  /* the eight shared slot ids the combination menu keeps */
+    /* +0x39B2 */ u8 unused_0x39B2[0x451];
     /* +0x3E03 */ u8 entry_0x3E03;    /* the selected entry, low 7 bits = index, 0x80 = "changed" */
     /* +0x3E04 */ u8 unused_0x3E04[0x100];
     /* +0x3F04 */ s32 zenny_0x3F04;   /* the zenny `userdata_zenny_add` credits */
@@ -510,9 +485,6 @@ extern "C" {
 #endif
 
 extern LbDataBlock* lobby_world_block;  /* .sbss 0x80794880 */
-extern LbParamWork lb_param_w;     /* .bss 0x806590B4 */
-extern LbSystemView system_w;      /* .bss 0x806585E0 */
-extern LbScreenView Screen_w;      /* .bss 0x8065903C */
 extern u8 lbl_80794B90[8];         /* .sbss 0x80794B90 - the per-entry "seen" bit array */
 extern u8 lbl_80794B98[8];         /* .sbss 0x80794B98 - the per-entry "handled" byte array */
 extern const f32 lbl_8079B2B8;     /* .sdata2 - the delay `lb_act_award_handover` scales by Screen_w */
@@ -529,29 +501,18 @@ extern LbTriplet* tutorial_page_sets[];  /* .data 0x805E69E8 - each tutorial kin
 extern s32* tutorial_quest_name;   /* .sbss - the tutorial quest name pointer */
 extern s32* tutorial_quest_msg;    /* .sbss - the tutorial message table */
 
+/* This unit's own functions other units call (C linkage, as the unit's forward block declares them). */
+/* 0x80339160 - sends the 0x0E lobby command: entry `index`'s item `id`, its flag and its value. */
+void lb_sub0e_send(u8 index, u16 id, u8 flag, u16 value);
+/* 0x8033AAFC - whether item `item` takes part in a known combination recipe. */
+s32 lb_combo_item_known_ck(u16 item);
+
 /* The unsplit plain-C callees.  A `fn_XXXXXXXX` stem is the map's own placeholder, so these take C
  * linkage; each is declared with the argument count and widths the target's call site shows. */
 void* fn_803438E4(u8 a, u8 b);
 void* fn_80343B74(u8 a, u8 b, u8 c);
 s32 fn_80343B44(void* entry);
-void menu_item_close(void);
-void snd_quest_start_bgm_set(void);
-void quest_slot_arm_all_a(s8 index);
-void cockpit_pointer_target_set(u16 id, s8 index);
-void em_small_spawn_stat(u8 value, void* text, u16 id, u8 flag, f32 scale);
-void em_res_peer_count_inc(s8 value, u8 index);
-void stage_area_flag_set(u8 a, u8 b);
-void stage_area_timer_arm(u8 index);
-/* The runtime byte-compare (its symbol is defined by `Runtime.PPCEABI.H/memcmp.c`, which no band
- * header declares yet; the sibling units declare it the same way). */
-int memcmp(const void* a, const void* b, u32 n);
-void camera_slot_bit_set(u8 index, u8 value);
-s32 ai_npc_level_get(u16 id);
 u8 fn_802D7C6C(u16 id);
-void userdata_progress_flag_set(u32 a);
-/* The runtime byte-compare (its symbol is defined by `Runtime.PPCEABI.H/memcmp.c`, which no band
- * header declares yet; the sibling units declare it the same way). */
-int memcmp(const void* a, const void* b, u32 n);
 
 
 #ifdef __cplusplus
@@ -564,6 +525,11 @@ int memcmp(const void* a, const void* b, u32 n);
 #ifdef __cplusplus
 /* The C++-linkage move-work accessor whose map name is `get_move_work_adrs__FUc` (rule 9), from its owner's header. */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
+#include "camera/camera_main.h"
+#include "hud/cockpit.h"
+#include "hud/cockpit_quest.h"
+#include "sound/fn_800F2A94.h"
+#include "MSL_C/mem.h" /* memcmp (rule 2) */
 #endif
 
 #ifdef __cplusplus
@@ -571,7 +537,6 @@ int memcmp(const void* a, const void* b, u32 n);
 /* The mangled map names are the compiler's spelling of these declarations (rule 9): the front-end
  * reproduces each map name exactly and the call site writes the plain function. */
 void* LbStr(u8 kind, u16 index);
-u32 chk_pointer(void);
 u8 get_option_cfg(u8 index);
 void sysSE_req(s32 id);
 void font_flush(void);
@@ -581,5 +546,27 @@ u8 get_now_areano(void);
 u16 ran_suu(s32 index);
 
 #endif /* __cplusplus */
+
+/* The quest cockpit's map icon tables and the flash animation id list this unit defines.  They are declared as
+ * incomplete arrays: the readers (`hud/cockpit_quest.cpp`) reach them with `lis`/`addi` pairs, which is what an
+ * extern array of unknown size compiles to. */
+/* 0x805E6CA0 - map number -> that map's per-area icon id list table (NULL = none). */
+extern u16** quest_area_icon_lists_by_map[];
+/* 0x805E6CF4 - quest id 1..3 -> the per-area icon id list table that replaces the map's while that quest is selected. */
+extern u16** quest_area_icon_lists_by_quest[];
+/* 0x805E6DCC - map number -> that map's icon id list (0xFFFF-terminated). */
+extern u16* quest_map_icon_list_by_map[];
+/* 0x805E6E20 - quest id 1..3 -> the icon id list that replaces the map's while that quest is selected. */
+extern u16* quest_map_icon_list_by_quest[];
+/* 0x805E6EA4 - map number -> that map's sprite id per area (indexed by area). */
+extern u16* quest_area_sprite_list_by_map[];
+/* 0x80792F68 - the pit map's area -> its two icon ids (0xFFFF-terminated). */
+extern u16* quest_pit_area_icon_lists[];
+/* 0x805E70C8 - the sprite id of each of the five slot rows (slot index >> 3); the row's anchor is added to the slot's. */
+extern u16 cockpit_slot_row_sprite_ids[];
+/* 0x805E70D4 - the sprite id of each of the eight slot columns (slot index & 7), 0xFFFF-terminated. */
+extern u16 cockpit_slot_column_sprite_ids[];
+/* 0x805E70E8 - the flash animation's sprite ids, 0xFFFF-terminated (read by the quest cockpit and the menu cockpit). */
+extern u16 cockpit_flash_anim_ids[];
 
 #endif /* MHTRI_LOBBY_LB_COMPANION_UI_H */

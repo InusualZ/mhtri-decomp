@@ -36,8 +36,7 @@
  * SHAPES. `quest_scene_boot` and `field_scene_main` write `default: return;` as the first arm of the state switch: written
  *   last it costs a `b` to the epilogue (95.73 -> 96.82, 98.86 -> 100).
  * SHAPES. net_error_dialog_draw centres the dialog with `span = screen.x - width; centre = span; centre *= 0.5f;` (an inline `0.5f * (..)`, `(..) * 0.5f` or one local puts the constant first or the product in f1).
- * SHAPES. Callees whose owner header types a parameter or return differently from the retail call are called through a
- *   `_c1` cast view.  The exit points are a `VEC3(x, y, z)`-constructed `nw4r::math::VEC3`, so MWCC's `__sinit` builds them
+ * SHAPES. The exit points are a `VEC3(x, y, z)`-constructed `nw4r::math::VEC3`, so MWCC's `__sinit` builds them
  *   (`.ctors`).  The scene inits clear the root counters with unrolled loops; the network slot loops count in an `int`.
  * FLAGS. Scoped optimization_level 4 in quest_scene_load and scene_area_change_step combines cases 0 and 1
  *   into cmplwi 1 while keeping cmpwi 2 for the final case on the promoted byte selector.
@@ -151,7 +150,6 @@
 #include "menu/multi_box_result_step.h"
 #include "menu/q_result_task.h"
 #include "quest/quest_byte_table_get.h"
-#include "quest_clear_event_flag_set.h"
 #include "quest_fin_tex_load.h"
 #include "reward_tex_load.h"
 #include "rso_overlay_mode1_load.h"
@@ -164,7 +162,6 @@
 #include "light/light.h"
 #include "enemy/em_prog_work_init.h"
 #include "stage/shell.h"
-#include "camera/camera_work_init.h"
 #include "stage/stg_w.h"
 #include "hud/cockpit_quest_init.h"
 #include "menu/menu_item.h"
@@ -191,10 +188,10 @@
 #include "menu/menu_result.h"
 #include "ef/hbm_enable.h"
 #include "VI/vi.h"
-#include "gallery_open.h"
 #include "userdata_item.h"
 #include "pad_connect.h"
 #include "sound/snd_stream_bank_reset.h"
+#include "camera/camera_main.h"
 
 /* One stage the quests name: its map and area, and the enemy kinds the quest scene releases when it loads
  * (`{flag, kind}` byte pairs, ended by a 0 flag).  size: 0x8 */
@@ -262,11 +259,8 @@ extern "C" {
 
 
 
-void draw_shape_stage_load(u8 idx);
-void eft_common_load(void);
 
 u32 pl_hit_result_best_get(void* self);
-void camera_pl_quake_req(void* self, u32 sub);
 void em_pop_res_load(u8 idx);
 
 }

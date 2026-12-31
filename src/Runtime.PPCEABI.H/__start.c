@@ -52,6 +52,11 @@
 #pragma section code_type ".init"
 
 #include "types.h"
+#include "OS/OSReset.h" /* OSResetSystem (rule 2) */
+#include "OS/OS.h" /* OSInit (rule 2) */
+#include "OS/OSStateTM.h" /* Debug_BBA (rule 2) */
+#include "DB/db.h" /* DBInit (rule 2) */
+#include "TRK/dolphin_trk.h" /* InitMetroTRK, InitMetroTRK_BBA (rule 2) */
 
 /* Low-memory OS addresses (plain constants in the retail object: `lis`+`addi`, no relocation). */
 #define EXCEPTIONMASK_ADDR      0x80000044
@@ -78,12 +83,7 @@ typedef struct {
     u32 size;
 } __bss_init_info;
 
-extern void OSResetSystem(int reset, u32 resetCode, int force);
 extern void __init_hardware(void);
-extern void DBInit(void);
-extern void OSInit(void);
-extern void InitMetroTRK(void);
-extern void InitMetroTRK_BBA(void);
 extern void __init_user(void);
 extern int main(int argc, char** argv);
 extern void exit(int status);
@@ -91,12 +91,8 @@ extern void __flush_cache(void* addr, u32 size);
 extern void* memcpy(void* dst, const void* src, u32 size);
 extern void* memset(void* dst, int val, u32 size);
 
-/* This file's own static: the byte lives in the .sbss scaffold at 0x807953C8, which no unit can claim (a
-   .sbss split has to be 16-byte aligned and that block also holds PowerCallback/ResetCallback), and its only
-   users are __set_debug_bba/__get_debug_bba below. The map declares it scope:global so the split keeps the
-   name instead of spelling a local symbol <name>_<address> - with the suffix the two SDA21 relocations named
-   a symbol the source never defined, which is what the header used to record as this unit's only residual. */
-extern u8 Debug_BBA;
+/* `Debug_BBA` comes from `OS/OSStateTM.h` (its owner, which defines it in the .sbss block at 0x807953C8); its only
+   users here are __set_debug_bba/__get_debug_bba below. */
 
 /* Linker-script addresses loaded by __init_registers. */
 extern u8 _stack_addr[];

@@ -4,13 +4,13 @@
 #define MHTRI_DRAWSHAPE_SET_TEX_TRANSLATE_H
 
 #include "types.h"
+#include "draw_shape.h" /* drawshape_set_tex_translate (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* 0x800542C8 - translates the shape's texture coordinates by the two floats at `pos`. */
-void drawshape_set_tex_translate(const f32* pos);
 
 #ifdef __cplusplus
 }

@@ -12,7 +12,6 @@ size_bytes,unit,function,match_percent,address
 108,Pl/pl_act,fn_8026A068,91.6667,0x8026A068
 108,menu/menu_message,GetMenuFontColor__Fbbbb,96.1111,0x802AA3EC
 108,nw_resource,nw_res_list_load,99.6296,0x800D5CAC
-112,homebutton/hkb_material,Init__Q34nw4r3lyt8MaterialFv,67.4286,0x805313A8
 116,enemy/em_common,em_part_slot_get,98.7931,0x80126690
 116,enemy/em_prog_support,note_slot_find,98.2759,0x803850A4
 120,ef/eft018,eft_light_dispatch,96.0,0x8010D8B0
@@ -30,7 +29,6 @@ size_bytes,unit,function,match_percent,address
 160,enemy/em_kind,fn_80140E48,99.375,0x80140E48
 160,enemy/em_kind,fn_80140FB0,99.375,0x80140FB0
 172,MSL_C/mem,__copy_longs_rev_unaligned,99.7674,0x8045B92C
-172,enemy/fn_802F5138,em032_area_attacker_ck,94.7674,0x802F548C
 172,font/flfnt,font_str_char_count,98.8372,0x8005C9B8
 172,sound/fn_800D7F54,se_talk_point_set,89.186,0x800DBACC
 176,lobby/lb_equip_page,pl_rig_model_color_set,99.3182,0x80223658
@@ -84,7 +82,6 @@ size_bytes,unit,function,match_percent,address
 316,enemy/em_common,em_level_raise,98.6709,0x8013170C
 316,menu/menu_result,q_result_phase_next,98.6076,0x803970FC
 320,Pl/pl_act,pl_area_spot_valid_ck,97.375,0x80278310
-324,enemy/em_kind,fn_8013CAA0,99.9383,0x8013CAA0
 328,draw_shape,drawshape_set_rot_scale,99.3293,0x80053E78
 328,ef/system_core,move_work_kind_alloc,99.8781,0x800CF948
 328,hud/cockpit_quest,quest_bar_b_next_id,99.2683,0x802E7548
@@ -201,7 +198,7 @@ size_bytes,unit,function,match_percent,address
 656,sound/fn_800D7F54,se_hit_bank_req,99.6342,0x800DC0A8
 660,homebutton/hbm_text_panel,hbmPanelUpdate,97.3939,0x80546310
 664,strap_task,save_msg_text_draw,97.4398,0x8005A648
-668,Pl/player_control,pl_part_load_request,99.2515,0x80268E70
+668,Pl/player_control,pl_part_load_request,99.5509,0x80268E70
 668,enemy/em033_prog,em033_roster_pick,99.4012,0x8035E580
 668,lobby/lb_screen_step,lb_smith_kakou_draw,98.7425,0x803659E8
 676,light/light,light_point_nearest_get,99.21302,0x802BFC1C

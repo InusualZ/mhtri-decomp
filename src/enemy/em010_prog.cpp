@@ -1182,7 +1182,7 @@ void em010_act2_10(_ENEMY_WORK* self, u8 a, u8 b) {
             }
             if (self->state_0x006 == 0) {
                 CancelFade(self);
-                if (vec3_dot(&self->offset_0x30C.vec_0x310.x, &self->vec_0x31C.x) > 0.0f
+                if (vec3_dot(&self->offset_0x30C.vec_0x310, &self->vec_0x31C) > 0.0f
                     || em_frame_check(self, 1, 58.0f, 0.0f) == 1) {
                     self->state_0x006 += 1;
                     em_move_vec2_clr(self);

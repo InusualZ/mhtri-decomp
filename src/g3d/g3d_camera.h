@@ -37,6 +37,8 @@ void camera_get_viewport(nw4r::g3d::Camera* pSelf, f32* pX, f32* pY, f32* pWidth
 /* 0x800756DC..0x800758C8: load the camera's viewport, projection, scissor and scissor offset into GX. */
 void camera_gx_set_viewport(nw4r::g3d::Camera* pSelf);
 void camera_gx_set_projection(nw4r::g3d::Camera* pSelf);
+/* 0x80075844 (0x4): the matrix as the GX `Mtx44` rows (the MTX44 pointer conversion). */
+const f32 (*mtx44_ptr(const nw4r::math::MTX44* pMtx))[4];
 void camera_gx_set_scissor(nw4r::g3d::Camera* pSelf);
 void camera_gx_set_scissor_box_offset(nw4r::g3d::Camera* pSelf);
 /* 0x800754EC (0x134) / 0x80075620 (0xBC): the camera's texture projection and environment texture matrices. */
@@ -44,7 +46,8 @@ void camera_get_projection_tex_mtx(const nw4r::g3d::Camera* pSelf, nw4r::math::M
 void camera_get_environment_tex_mtx(const nw4r::g3d::Camera* pSelf, nw4r::math::MTX34* pOut);
 
 /* The camera-position copy `camera/fn_802B5C58.cpp`'s `get_camera_pos` reads through. */
-void camera_get_position(const void* src, void* dst); /* 0x800749C8 - copies the camera's +0x74 vector out */
+/* 0x800749C8 - copies the camera's +0x74 vector out. */
+void camera_get_position(nw4r::g3d::Camera* pSelf, nw4r::math::VEC3* pOut);
 
 #ifdef __cplusplus
 }

@@ -11,13 +11,18 @@
 extern "C" {
 #endif
 
-/* 0x80456B18 - constructs `count` elements of `size` bytes at `array` with `ctor`, then registers
- * `dtor` for them.  The map's name is unmangled, so the declaration is C linkage. */
-void __construct_array(void* array, void* ctor, void* dtor, u32 size, u32 count);
-
 /* An element constructor or destructor as the array runtime calls it: the object and the delete flag. */
 /* untyped: raw element storage - the runtime calls it for elements of any class */
 typedef void (*ConstructorDestructor)(void* obj, s16 flag);
+
+/* 0x80456B18 - constructs `count` elements of `size` bytes at `array` with `ctor`, then registers
+ * `dtor` for them.  The map's name is unmangled, so the declaration is C linkage. */
+/* untyped: raw element storage of a caller-owned array */
+void __construct_array(void* array, ConstructorDestructor ctor, ConstructorDestructor dtor, u32 size, u32 count);
+
+/* 0x80456C10 - destroys `count` elements of `size` bytes at `array` with `dtor`, last first. */
+/* untyped: raw element storage of a caller-owned array */
+void __destroy_arr(void* array, ConstructorDestructor dtor, u32 size, u32 count);
 
 /* 0x80456958 - writes the new[] header into `block` and constructs `n` elements of `size` bytes after it;
  * returns the first element.  A new-expression whose class names its constructor and destructor by C linkage

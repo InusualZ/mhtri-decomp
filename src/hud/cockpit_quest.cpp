@@ -30,6 +30,9 @@
  *   foreign rows are GUESS too (the `pl_item_*`, `pl_*_ck`, `ai_npc_*_ck`, `draw_*`, `cockpit_*_ids` rows in
  *   config/RMHE08/name_registry.jsonl).
  * FLAGS. `quest_gauge_bar_draw` takes a scoped `#pragma optimization_level 4` (same size, matches).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. register colouring or scheduling only (same instructions): `cockpit_ammo_gauge_draw`/
  *   `cockpit_split_ammo_gauge_draw` (`icons` is a backend temporary of the table address and colours before
  *   `step`),
@@ -101,8 +104,7 @@
 #include "userdata_util.h"
 #include "enemy/ENEMY_WORK.h"
 #include "copyVec2.h"
-#include "hud/pl_gauge_level_get.h"
-#include "hud/pl_mode8_alive_ck.h"
+#include "hud/pl_frame_sync.h"
 #include "ef/eft053_shell_pos_project.h"
 #include "camera/camera_main.h"
 #include "ef/sys_quest_move.h"
@@ -117,7 +119,7 @@
 #include "hud/cockpit.h"
 #include "sound/fn_800D7F54.h"
 #include "menu/cockpit_hud_hidden_ck.h"
-#include "hud/cockpit_icon_data.h"
+#include "lobby/lb_companion_ui.h" /* the cockpit icon tables (rule 2) */
 #include "menu/menu_message.h"
 #include "sound/set_zmode__FbUcb.h"
 #include "Runtime.PPCEABI.H/memset.h"
@@ -136,7 +138,6 @@ extern "C" {
 #include "Pl/pl_act_kind4_item_ids.h"
 #include "ai/ai_npc_wait_ck.h"
 #include "hud/draw_itemicon_frame_idx.h"
-#include "tex_uv_copy.h"
 #include "drawshape_set_corner_colors.h"
 #include "screen_split_view_get.h"
 #include "sound/pl_charge_se_play.h"
@@ -167,7 +168,6 @@ extern "C" {
 #include "Runtime.PPCEABI.H/CPlusLibPPC.h"
 #include "quest/quest_types.h"
 #include "hud/draw_window_box.h"
-#include "hud/put_page_count.h"
 #include "lobby/lb_server_sel_trans.h"
 #include "lobby/lb_quest_work_active_ck.h"
 #include "font/flfnt.h"
@@ -261,6 +261,7 @@ namespace nw4r = ::nw4r;  /* the view headers below reopen it */
 
 #include "menu/fn_802E4978.h"
 #include "unsplit/lobby.h"
+#include "draw_shape.h" /* the draw-shape setters (rule 2) */
 
 extern "C" {
 /* This view's spelling of the two player records and the sub-screen state (defined below the namespace). */
@@ -370,7 +371,7 @@ void cockpit_party_elements_draw(void) {
         max = (u16)::get_move_work_max(2);
         for (i = 0; i < (s32)max; i++, move++) {
             if (move->field_0x000 != 0 && Pl_master_ck((struct _PLW*)move) == 0) {
-                draw_lsp_element(move, 0xFF, 0xFF, 0xFFFF);
+                draw_lsp_element((_PLW*)move, 0xFF, 0xFF, 0xFFFF);
             }
         }
     }
@@ -977,7 +978,7 @@ void cockpit_name_tags_draw(CockpitWork* work, u8 player) {
     u32 camera;
     s32 handle;
     _PLW* plw;
-    s32 max;
+    u16 max;
     s32 i;
     f32 top;
     f32 bottom;
@@ -993,7 +994,7 @@ void cockpit_name_tags_draw(CockpitWork* work, u8 player) {
     top = 18.0f;
     bottom = 480.0f;
     plw = (_PLW*)get_move_work_adrs(2);
-    max = (u16)get_move_work_max(2);
+    max = get_move_work_max(2);
     for (i = 0; i < max; i++, plw++) {
         if (plw->slot_active != 0 && plw->chunk_ofs != player && plw->field_0x001 != 0) {
             area = Pl_area_flag_get(work->plw->chunk_ofs);
@@ -1804,7 +1805,7 @@ void quest_gauge_bar_draw(u16 id, s32 shown, s32 ghost, s32 capacity, s32 units,
     } else {
         bar_width = (f32)width;
     }
-    uv_pair_copy(&origin, &rec->pos);
+    uv_pair_copy(&origin.x, &rec->pos.x);
     origin.x += offset->x;
     origin.y += offset->y;
     fill = (2.0f * (f32)shown) / (f32)capacity;
@@ -1974,7 +1975,7 @@ void quest_gauge_draw(void) {
         pos.x += 0x19;
     }
     draw_sprite_idx(0xBA0, &pos);
-    uv_pair_copy(&copy, &pos);
+    uv_pair_copy(&copy.x, &pos.x);
     if (wide == 0) {
         quest_gauge_bar_draw(0xBA1, plw->field_0x378, 0, plw->field_0x37A, 0x384, &work->bar_b_0x154, &spot, 0);
     } else {
@@ -2016,7 +2017,7 @@ void quest_gauge_draw(void) {
         pos.x += 0xA;
     }
     draw_sprite_idx(0xB9C, &pos);
-    uv_pair_copy(&copy, &pos);
+    uv_pair_copy(&copy.x, &pos.x);
     pos.x = spot.x;
     if (wide == 0) {
         quest_gauge_bar_draw(0xB9D, plw->health, plw->field_0x376, plw->health_max, 0x96, &work->bar_a_0x144,
@@ -2214,7 +2215,7 @@ void quest_targets_update_a(CockpitWork* work) {
     work->target_rank_0x0D0 = quest_target_rank_get(work, work->plw);
     work->target_mask_0x0BC = 0;
     target = (_ENEMY_WORK*)get_move_work_adrs(3);
-    count = get_move_work_max(3);
+    count = (u16)get_move_work_max(3);
     while (count > 0) {
         if ((target->field_0x1C8 & 1) != 0 && quest_target_visible_ck(work, target) != 0) {
             work->target_mask_0x0BC |= (u16)(1 << target->area_no);
@@ -2237,7 +2238,7 @@ void quest_targets_update_b(CockpitWork* work) {
     work->target_rank_0x0D0 = quest_target_rank_get(work, work->plw);
     work->target_mask_0x0BC = 0;
     target = (_ENEMY_WORK*)get_move_work_adrs(3);
-    count = get_move_work_max(3);
+    count = (u16)get_move_work_max(3);
     while (count > 0) {
         if ((target->field_0x1C8 & 1) != 0 && quest_target_visible_ck(work, target) != 0) {
             work->target_mask_0x0BC |= (u16)(1 << target->area_no);
@@ -2646,7 +2647,7 @@ void quest_player_marker_draw(CockpitWork* work, _PLW* plw, s32 clip) {
 /* 0x802E9B48.  Draws the markers of every live non-master player, then the local player's. */
 void quest_marker_draw_all_non_master(CockpitWork* work, s32 clip) {
     _PLW* plw = (_PLW*)get_move_work_adrs(2);
-    s32 count = get_move_work_max(2);
+    s32 count = (u16)get_move_work_max(2);
 
     while (count > 0) {
         if (plw->slot_active != 0 && Pl_master_ck(plw) == 0) {
@@ -2663,7 +2664,7 @@ void quest_marker_draw_all_non_master(CockpitWork* work, s32 clip) {
 /* 0x802E9C0C.  Draws the markers of every live player but the cockpit's own, then the cockpit's own. */
 void quest_marker_draw_others_then_self(CockpitWork* work, s32 clip) {
     _PLW* plw = (_PLW*)get_move_work_adrs(2);
-    s32 count = get_move_work_max(2);
+    s32 count = (u16)get_move_work_max(2);
 
     while (count > 0) {
         if (plw->slot_active != 0 && plw != work->plw) {
@@ -2685,7 +2686,7 @@ void quest_marker_draw_with_master(CockpitWork* work, _PLW* plw) {
     _PL_ROOT* root;
 
     other = (_PLW*)get_move_work_adrs(2);
-    count = get_move_work_max(2);
+    count = (u16)get_move_work_max(2);
     while (count > 0) {
         if (other->slot_active != 0 && Pl_master_ck(other) == 0) {
             quest_player_marker_draw(work, other, 0);
@@ -2837,7 +2838,7 @@ void quest_mark_append(CockpitWork* work, const _mh_ivec2_* pos, u8 tex_idx, u32
         return;
     }
     mark = &work->marks_0x0D4[work->mark_count_0x0CD];
-    uv_pair_copy(&mark->pos, pos);
+    uv_pair_copy(&mark->pos.x, &pos->x);
     mark->field_0x04 = coord;
     mark->field_0x08 = size;
     mark->field_0x0A = tex_idx;
@@ -3155,7 +3156,7 @@ void quest_target_marker_draw(CockpitWork* work, _ENEMY_WORK* target, s32 clip) 
 /* 0x802EAD28.  Draws the markers of every quest target that may be shown as plain or highlighted. */
 void quest_target_markers_draw(CockpitWork* work, s32 clip) {
     _ENEMY_WORK* target = (_ENEMY_WORK*)get_move_work_adrs(3);
-    s32 count = get_move_work_max(3);
+    s32 count = (u16)get_move_work_max(3);
 
     while (count > 0) {
         if ((u8)(quest_target_usable0_ck(work, target) + 0xFE) <= 1) {
@@ -3169,7 +3170,7 @@ void quest_target_markers_draw(CockpitWork* work, s32 clip) {
 /* 0x802EADC4.  Draws the unclipped markers of the live quest targets that may be shown. */
 void quest_target_markers_draw_live(CockpitWork* work) {
     _ENEMY_WORK* target = (_ENEMY_WORK*)get_move_work_adrs(3);
-    s32 count = get_move_work_max(3);
+    s32 count = (u16)get_move_work_max(3);
 
     while (count > 0) {
         if ((target->field_0x1C8 & 1) != 0 && (u8)(quest_target_usable0_ck(work, target) + 0xFE) <= 1) {
@@ -3987,7 +3988,7 @@ void cockpit_ammo_gauge_draw(_PLW* plw, s16 x, s16 y, u8 aim) {
         if (aim != 0) {
             pos.x = (s32)(320.0f * hud_screen_width_get()) - (capacity * step) / 2;
         }
-        uv_pair_copy(&start, &pos);
+        uv_pair_copy(&start.x, &pos.x);
         for (i = 0; i < capacity; i++) {
             if (work->item_frame_0x166 != 0 && i == loaded) {
                 draw_sprite_anim_ary(cockpit_ammo_fire_ids, work->item_frame_0x166, &pos);
@@ -4164,7 +4165,7 @@ void cockpit_npc_plate_draw(void) {
  * player's plate once the game is ready - before that, the AI NPC's plate while the quest move shows one. */
 void cockpit_party_list_draw(void) {
     _PLW* plw;
-    s32 max;
+    u16 max;
     u16 index;
     s32 i;
 
@@ -4223,7 +4224,7 @@ s32 cockpit_npc_icon_mask_get(_AINPC_W* npc, u8 kind) {
 void cockpit_icon_cursors_update(void) {
     CockpitWork* work;
     _PLW* plw;
-    s32 max;
+    u16 max;
     s32 i;
     _AINPC_W* npc;
 
@@ -4430,8 +4431,8 @@ void cockpit_item_ring_draw(_PLW* plw, u8* anim) {
                 sprite_frame_apply(&spr, *ids, anim[1], NULL);
                 if (*ids != *alt) {
                     rec = get_lsp_data(*alt, NULL);
-                    tex_uv_copy(&spr.uv0, &rec->uv0);
-                    tex_uv_copy(&spr.uv1, &rec->uv1);
+                    tex_uv_copy(&spr.uv0.u, &rec->uv0.u);
+                    tex_uv_copy(&spr.uv1.u, &rec->uv1.u);
                 }
                 draw_sprite(spr, &pos);
             }
@@ -4692,11 +4693,11 @@ void cockpit_item_tag_draw_at(_PLW* plw, const CockpitItemTag* tag, const _mh_iv
  * targets it with state 1, else 2 for state 2, else 0. */
 u8 cockpit_lockon_level_get(_PLW* plw) {
     s32 level = 0;
-    u16 max = get_move_work_max(3);
+    u32 max = get_move_work_max(3);
     _ENEMY_WORK* enemy = (_ENEMY_WORK*)get_move_work_adrs(3);
     u16 i;
 
-    for (i = 0; i < max; i++, enemy++) {
+    for (i = 0; i < (u16)max; i++, enemy++) {
         if (enemy->active != 0 && (enemy->field_0x1C8 & 1) != 0 && em_sight_player_ck2(enemy, plw->chunk_ofs) == 1 &&
             em_pl_target_ck(enemy, plw) != 0) {
             if (enemy->field_0x43D == 1) {
@@ -5308,8 +5309,8 @@ void cockpit_split_item_ring_draw(_PLW* plw, u8* anim, u8 player) {
                 sprite_frame_apply(&spr, *ids, anim[1], NULL);
                 if (*ids != *alt) {
                     rec = get_lsp_data(*alt, NULL);
-                    tex_uv_copy(&spr.uv0, &rec->uv0);
-                    tex_uv_copy(&spr.uv1, &rec->uv1);
+                    tex_uv_copy(&spr.uv0.u, &rec->uv0.u);
+                    tex_uv_copy(&spr.uv1.u, &rec->uv1.u);
                 }
                 draw_sprite(spr, &pos);
             }
@@ -5511,7 +5512,7 @@ void cockpit_split_gauge_draw(CockpitWork* work, u8 player) {
         pos.x += 0x19;
     }
     draw_sprite_idx(0xCEA, &pos);
-    uv_pair_copy(&copy, &pos);
+    uv_pair_copy(&copy.x, &pos.x);
     if (wide == 0) {
         quest_gauge_bar_draw(0xCEB, plw->field_0x378, 0, plw->field_0x37A, 0x384, &work->bar_b_0x154, &spot, 0);
     } else {
@@ -5552,7 +5553,7 @@ void cockpit_split_gauge_draw(CockpitWork* work, u8 player) {
         pos.x += 0xA;
     }
     draw_sprite_idx(0xCE6, &pos);
-    uv_pair_copy(&copy, &pos);
+    uv_pair_copy(&copy.x, &pos.x);
     pos.x = spot.x;
     if (wide == 0) {
         quest_gauge_bar_draw(0xCE7, plw->health, plw->field_0x376, plw->health_max, 0x96, &work->bar_a_0x144,
@@ -5918,7 +5919,7 @@ void cockpit_split_ammo_gauge_draw(_PLW* plw, s16 x, s16 y, u8 aim) {
         if (aim != 0) {
             pos.x = (s32)(320.0f * hud_screen_width_get()) - (capacity * step) / 2;
         }
-        uv_pair_copy(&start, &pos);
+        uv_pair_copy(&start.x, &pos.x);
         for (i = 0; i < capacity; i++) {
             if (work->item_frame_0x166 != 0 && i == loaded) {
                 draw_sprite_anim_ary(cockpit_ammo_fire_ids, work->item_frame_0x166, &pos);

@@ -6,7 +6,7 @@
  *   packing; a 3x3 expanded to 3x4 and loaded with GXLoadTexMtxImm); `Array8` is the assert message's name, `Mat33`
  *   a GUESS.
  * RESIDUALS. none.
- * SHAPES. `GXLoadTexMtxImm` is declared `extern "C"` (the map's plain name); the assert message is retail's bytes,
+ * SHAPES. `GXLoadTexMtxImm` comes from `RVLGX/GXTransform.h` (C linkage, the map's plain name); the assert message is retail's bytes,
  *   `\n` then a plain `t`; the strings are literals so the object emits `.data` in retail's order.
  */
 
@@ -15,6 +15,7 @@
 #include "gx/fn_8009AA78.h" /* fn_8009AB1C / fn_8009AC44 - owner gx/fn_8009AA78.c (rule 2) */
 #include "userdata_util.h"    /* MTX34::MTX34() / mtx34_get_ptr - owner src/userdata_util.cpp (rule 2) */
 #include "g3d/g3d_gpu.h"
+#include "RVLGX/GXTransform.h" /* GXLoadTexMtxImm (rule 2) */
 
 /* `Panic(const char* pFile, int line, const char* pFmt, ...)`; the map's name is the C++ mangling
  * `Panic__Q24nw4r2dbFPCciPCce`, so it is called through its owner, never by the mangled spelling
@@ -27,9 +28,6 @@ void Panic(const char* pFile, int line, const char* pFmt, ...);
 } // namespace db
 } // namespace nw4r
 
-/* The SDK's `GXLoadTexMtxImm`, C linkage to match the map's plain name (C++ would emit `GXLoadTexMtxImm__FPCvUlUl`);
- * the third argument is a `GXTexMtxType` (`GX_MTX3x4 == 0`). */
-extern "C" void GXLoadTexMtxImm(const void* pMtx, u32 id, u32 type);
 
 /* The nw4r resource pointer assert: `ptr` must fall in one of the seven mapped Wii memory ranges.  The six
  * materialised BOOLs and the two-test first `if` (`top_` caches the 0xFF000000 test the 0xC0000000 test reuses)
@@ -89,7 +87,7 @@ void GDLoadTexMtxImm3x3(const Mat33* pSrc, u32 id) {
     mtx.m[2][2] = pSrc->m[2][2];
     mtx.m[2][3] = 0.0f;
 
-    GXLoadTexMtxImm(mtx34_get_ptr(&mtx), id, 0 /* GX_MTX3x4 */);
+    GXLoadTexMtxImm((const f32(*)[4])mtx34_get_ptr(&mtx), id, 0 /* GX_MTX3x4 */);
 }
 
 } /* extern "C" */

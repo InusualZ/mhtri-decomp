@@ -107,7 +107,6 @@ extern "C" void eft041_model_create(_EFT* self)
 #pragma optimization_level 4
 #pragma fp_contract off
 #pragma pool_data off
-#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "mh3_pad.h" /* the owner header (rule 2) */
 
 #include "nw4r/math.h"
@@ -134,7 +133,6 @@ extern "C" void eft041_model_create(_EFT* self)
 #include "Runtime.PPCEABI.H/memset.h"
 #include "menu/menu_infomation.h"
 #include "ef/eft004_set.h"
-#include "rotLocalMatX.h"
 #include "sound/fn_800D7F54.h"
 #include "stage/get_stg_eft_col.h"
 #include "enemy/fn_8012EC74.h"

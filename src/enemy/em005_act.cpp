@@ -2179,7 +2179,7 @@ void em005_act3_water_height_seek(struct _ENEMY_WORK* self, u8 mode) {
         } else if (self->field_0x314 < -limit) {
             self->field_0x314 = -limit;
         }
-        self->value_0x378 = self->value_0x378 - vec3_len(&self->offset_0x30C.vec_0x310.x);
+        self->value_0x378 = self->value_0x378 - vec3_len(&self->offset_0x30C.vec_0x310);
         if (self->value_0x378 <= 0.0f) {
             em005_fall_arm_act3_20(self);
         }
@@ -2222,7 +2222,7 @@ void em005_act3_height_seek(struct _ENEMY_WORK* self, u8 mode) {
         } else if (self->field_0x314 < -limit) {
             self->field_0x314 = -limit;
         }
-        self->value_0x378 = self->value_0x378 - vec3_len(&self->offset_0x30C.vec_0x310.x);
+        self->value_0x378 = self->value_0x378 - vec3_len(&self->offset_0x30C.vec_0x310);
         if (self->value_0x378 <= 0.0f) {
             em_action_finish_fall(self);
         }

@@ -19,6 +19,12 @@
  *   its own `lis`/`addi`, playbook 43); `#pragma peephole off` before the includes (the unfused `clrlwi`/`extsh`/
  *   `extsb` of the GX FIFO writers and guard tests, playbook 39) and `#pragma fp_contract off` (the texture matrix
  *   keeps `fmuls` + `fadds`).
+ * FLAGS. `SetupGPColor` takes a scoped `#pragma dont_inline on`: retail calls the implicit `_GXColor::operator=`
+ *   (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for both TEV colour cache copies. Its pointer guard is the
+ *   six-flag `EF_VALID_PTR_ASSERT` (retail's six `li 1`; `IsValidPointer` would become a call) and its rounded
+ *   8-bit products are written out, g and b into locals before r, as the public oracle writes them (Pokemon
+ *   Rumble decomp, revvmp/pokemon-rumble-decomp `src/nw4r/ef/ef_drawstrategyimpl.cpp`, `_SetupTevReg`); this
+ *   takes the function from 94.14 % (helpers inline, copies inline) to 100 % at retail's 2280 B.
  * NAMES. GUESS: the members are named after NintendoWare's `DrawStrategyImpl` (`InitTexture`/`InitTev`/`InitColor`,
  *   `SetupGP`, `GetGetFirstDrawParticleFunc`) from what they do and the assert text (`mTexmapMap[0] == 0`,
  *   `pp->mParameter.mTexture[texIndex]`, `pm->mManagerEM`); `InitGraphics`, `SetupGPAlpha`/`Color`/`Texture`,
@@ -46,10 +52,7 @@
  *    Declaring `min_lod` beside the scale/offset locals and separating the four matrix scale-factor declarations
  *    from their assignments restore every floating-point register. This improves 99.6411% to 99.79608% at retail's
  *    2452 B size. The remaining 25 instruction words are the texture and string-base GPR allocation.
- *  - `SetupGPColor` (100 %) and the two `GXColor` copies of the TEV colour caches call the unmapped
- *    `color_rgba_copy` (face_tex.h); retail calls `__as__8_GXColorFRC8_GXColor` (0x8004C4F0) there as in
- *    `ef_draw_info_get_fog`, but the call needs function-wide `dont_inline on`, which un-inlines `IsValidPointer`/
- *    `MulColorComponent` (measured 71.98 %; the plain assignment inlines the copy, 94.14 %).
+ *    Its guard as `EF_VALID_PTR_ASSERT` (`SetupGPColor`'s form) compiles byte-identical (measured, no change).
  *   flipcheck: `.ctors` and `.data` claimed, not emitted (the strings are declared by their map names).
  *   `DrawStrategyImpl` (constructor): the empty body is the whole source - the compiler
  *     emits the base call and the vtable store.
@@ -97,7 +100,6 @@
 #include "g3d/g3d_state.h"               /* mtx34_inverse (rule 2) */
 #include "nw4r/fn_805012C4.h"            /* mtx34_rotate_vec3 (rule 2) */
 #include "userdata_util.h"                 /* MTX34::MTX34(), mtx34_identity, mtx34_get_ptr (rule 2) */
-#include "face_tex.h"                 /* color_rgba_copy (rule 2) */
 #include "nw4r/math.h" /* nw4r::math::VEC3 (rule 1) */
 #include "ef/ef_particle_get_color.h"   /* the particle colour getters (rule 2) */
 #include "ef/ef_pm_modulate_color.h"    /* the manager colour helpers (rule 2) */
@@ -932,30 +934,16 @@ bool DrawStrategyImpl::SetupGPAlpha(EfDrawParticle* pp, const EfEmitterDrawSetti
     return false;
 }
 
-/* Multiplies two 8-bit colour components, rounding. */
-inline u8 MulColorComponent(u8 a, u8 b) {
-    return (u8)((a * b + 0x80) >> 8);
-}
-
-/* Multiplies the RGB of two colours into `dst`, leaving its alpha. */
-inline void MulColorRGB(GXColor* dst, const GXColor* a, const GXColor* b) {
-    u8 g = MulColorComponent(a->g, b->g);
-    u8 blue = MulColorComponent(a->b, b->b);
-    dst->r = MulColorComponent(a->r, b->r);
-    dst->g = g;
-    dst->b = blue;
-}
-
 /* 0x800C73F8 (0x8E8): fetches the particle colours the TEV registers read, scales their alphas by the flicker and
- * the emitter colour, and loads every TEV colour and konstant colour that changed. */
+ * the emitter colour, and loads every TEV colour and konstant colour that changed (oracle: Pokemon Rumble's
+ * `DrawStrategyImpl::_SetupTevReg`). */
+#pragma dont_inline on
 bool DrawStrategyImpl::SetupGPColor(EfDrawParticle* pp, const EfEmitterDrawSetting& setting, bool force) {
     bool dirty;
     u8 alpha_scale;
     int i;
 
-    if (!IsValidPointer((u32)pp)) {
-        nw4r::db::Panic(ef_strategy_impl_file_str, 610, ef_strategy_impl_pp_assert_str, pp);
-    }
+    EF_VALID_PTR_ASSERT(ef_strategy_impl_file_str, 610, ef_strategy_impl_pp_assert_str, pp);
     dirty = false;
 
     if (mUseColor[0][0]) {
@@ -979,25 +967,25 @@ bool DrawStrategyImpl::SetupGPColor(EfDrawParticle* pp, const EfEmitterDrawSetti
     if (mUseAlpha[0][0]) {
         mColor[0][0].a = ef_particle_get_alpha((EfParticle*)pp, 0, 0);
         if (alpha_scale != 0xFF) {
-            mColor[0][0].a = MulColorComponent(mColor[0][0].a, alpha_scale);
+            mColor[0][0].a = (u8)((mColor[0][0].a * alpha_scale + 0x80) >> 8);
         }
     }
     if (mUseAlpha[0][1]) {
         mColor[0][1].a = ef_particle_get_alpha((EfParticle*)pp, 0, 1);
         if (alpha_scale != 0xFF) {
-            mColor[0][1].a = MulColorComponent(mColor[0][1].a, alpha_scale);
+            mColor[0][1].a = (u8)((mColor[0][1].a * alpha_scale + 0x80) >> 8);
         }
     }
     if (mUseAlpha[1][0]) {
         mColor[1][0].a = ef_particle_get_alpha((EfParticle*)pp, 1, 0);
         if (alpha_scale != 0xFF) {
-            mColor[1][0].a = MulColorComponent(mColor[1][0].a, alpha_scale);
+            mColor[1][0].a = (u8)((mColor[1][0].a * alpha_scale + 0x80) >> 8);
         }
     }
     if (mUseAlpha[1][1]) {
         mColor[1][1].a = ef_particle_get_alpha((EfParticle*)pp, 1, 1);
         if (alpha_scale != 0xFF) {
-            mColor[1][1].a = MulColorComponent(mColor[1][1].a, alpha_scale);
+            mColor[1][1].a = (u8)((mColor[1][1].a * alpha_scale + 0x80) >> 8);
         }
     }
 
@@ -1025,9 +1013,14 @@ bool DrawStrategyImpl::SetupGPColor(EfDrawParticle* pp, const EfEmitterDrawSetti
                 color.g = mColor[0][1].g;
                 color.b = mColor[0][1].b;
                 break;
-            case 5:
-                MulColorRGB(&color, &mColor[0][0], &mColor[0][1]);
+            case 5: {
+                u8 g = (u8)((mColor[0][0].g * mColor[0][1].g + 0x80) >> 8);
+                u8 b = (u8)((mColor[0][0].b * mColor[0][1].b + 0x80) >> 8);
+                color.r = (u8)((mColor[0][0].r * mColor[0][1].r + 0x80) >> 8);
+                color.g = g;
+                color.b = b;
                 break;
+            }
             case 3:
                 color.r = mColor[1][0].r;
                 color.g = mColor[1][0].g;
@@ -1038,9 +1031,14 @@ bool DrawStrategyImpl::SetupGPColor(EfDrawParticle* pp, const EfEmitterDrawSetti
                 color.g = mColor[1][1].g;
                 color.b = mColor[1][1].b;
                 break;
-            case 6:
-                MulColorRGB(&color, &mColor[1][0], &mColor[1][1]);
+            case 6: {
+                u8 g = (u8)((mColor[1][0].g * mColor[1][1].g + 0x80) >> 8);
+                u8 b = (u8)((mColor[1][0].b * mColor[1][1].b + 0x80) >> 8);
+                color.r = (u8)((mColor[1][0].r * mColor[1][1].r + 0x80) >> 8);
+                color.g = g;
+                color.b = b;
                 break;
+            }
             }
             switch (setting.alpha_tev[i]) {
             case 1:
@@ -1050,7 +1048,7 @@ bool DrawStrategyImpl::SetupGPColor(EfDrawParticle* pp, const EfEmitterDrawSetti
                 color.a = mColor[0][1].a;
                 break;
             case 5:
-                color.a = MulColorComponent(mColor[0][0].a, mColor[0][1].a);
+                color.a = (u8)((mColor[0][0].a * mColor[0][1].a + 0x80) >> 8);
                 break;
             case 3:
                 color.a = mColor[1][0].a;
@@ -1059,13 +1057,13 @@ bool DrawStrategyImpl::SetupGPColor(EfDrawParticle* pp, const EfEmitterDrawSetti
                 color.a = mColor[1][1].a;
                 break;
             case 6:
-                color.a = MulColorComponent(mColor[1][0].a, mColor[1][1].a);
+                color.a = (u8)((mColor[1][0].a * mColor[1][1].a + 0x80) >> 8);
                 break;
             }
             if (force || color.r != mPrevTevColor[i].r || color.g != mPrevTevColor[i].g ||
                 color.b != mPrevTevColor[i].b || color.a != mPrevTevColor[i].a) {
                 GXSetTevColor(i + 1, color);
-                color_rgba_copy((u8*)&mPrevTevColor[i], (const u8*)&color);
+                mPrevTevColor[i] = color;
                 dirty = true;
             }
         }
@@ -1086,9 +1084,14 @@ bool DrawStrategyImpl::SetupGPColor(EfDrawParticle* pp, const EfEmitterDrawSetti
                 color.g = mColor[0][1].g;
                 color.b = mColor[0][1].b;
                 break;
-            case 5:
-                MulColorRGB(&color, &mColor[0][0], &mColor[0][1]);
+            case 5: {
+                u8 g = (u8)((mColor[0][0].g * mColor[0][1].g + 0x80) >> 8);
+                u8 b = (u8)((mColor[0][0].b * mColor[0][1].b + 0x80) >> 8);
+                color.r = (u8)((mColor[0][0].r * mColor[0][1].r + 0x80) >> 8);
+                color.g = g;
+                color.b = b;
                 break;
+            }
             case 3:
                 color.r = mColor[1][0].r;
                 color.g = mColor[1][0].g;
@@ -1099,9 +1102,14 @@ bool DrawStrategyImpl::SetupGPColor(EfDrawParticle* pp, const EfEmitterDrawSetti
                 color.g = mColor[1][1].g;
                 color.b = mColor[1][1].b;
                 break;
-            case 6:
-                MulColorRGB(&color, &mColor[1][0], &mColor[1][1]);
+            case 6: {
+                u8 g = (u8)((mColor[1][0].g * mColor[1][1].g + 0x80) >> 8);
+                u8 b = (u8)((mColor[1][0].b * mColor[1][1].b + 0x80) >> 8);
+                color.r = (u8)((mColor[1][0].r * mColor[1][1].r + 0x80) >> 8);
+                color.g = g;
+                color.b = b;
                 break;
+            }
             }
             switch (setting.alpha_tev_k[i]) {
             case 1:
@@ -1111,7 +1119,7 @@ bool DrawStrategyImpl::SetupGPColor(EfDrawParticle* pp, const EfEmitterDrawSetti
                 color.a = mColor[0][1].a;
                 break;
             case 5:
-                color.a = MulColorComponent(mColor[0][0].a, mColor[0][1].a);
+                color.a = (u8)((mColor[0][0].a * mColor[0][1].a + 0x80) >> 8);
                 break;
             case 3:
                 color.a = mColor[1][0].a;
@@ -1120,19 +1128,20 @@ bool DrawStrategyImpl::SetupGPColor(EfDrawParticle* pp, const EfEmitterDrawSetti
                 color.a = mColor[1][1].a;
                 break;
             case 6:
-                color.a = MulColorComponent(mColor[1][0].a, mColor[1][1].a);
+                color.a = (u8)((mColor[1][0].a * mColor[1][1].a + 0x80) >> 8);
                 break;
             }
             if (force || color.r != mPrevTevKColor[i].r || color.g != mPrevTevKColor[i].g ||
                 color.b != mPrevTevKColor[i].b || color.a != mPrevTevKColor[i].a) {
                 GXSetTevKColor(i, color);
-                color_rgba_copy((u8*)&mPrevTevKColor[i], (const u8*)&color);
+                mPrevTevKColor[i] = color;
                 dirty = true;
             }
         }
     }
     return dirty;
 }
+#pragma dont_inline reset
 
 /* Returns the particle's texture of one layer (inlined; its value is the loop's texture register). */
 inline EfTextureData* ef_particle_texture(EfDrawParticle* pp, int layer) { return pp->texture[layer]; }

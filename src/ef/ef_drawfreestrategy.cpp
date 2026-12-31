@@ -41,16 +41,18 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "gx.h"
+#include "RVLGX/GXAttr.h"
+#include "RVLGX/GXGeometry.h"
+#include "RVLGX/GXTransform.h"
 #include "ef.h"
 #include "ef/ef_pointer_assert.h" /* EF_VALID_PTR_ASSERT */
 #include "ef/ef_drawfreestrategy.h"
-#include "nw4r/mtx34_mult_vec3.h" /* mtx34_mult_vec3 (rule 2) */
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "ef/ef_particle.h"
 #include "ef/ef_particlemanager.h"
 #include "ef/ef_drawstripestrategy.h" /* ef_draw_info_view_mtx/ef_particle_get_rotate (rule 2) */
 #include "g3d/g3d_calcview.h" /* mtx34_concat (rule 2) */
 #include "g3d/g3d_draw.h" /* mtx34_set (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 
 /* `nw4r::db::Panic`, declared in its namespace so the front-end emits the map's mangling
  * (`Panic__Q24nw4r2dbFPCciPCce`). */
@@ -86,18 +88,8 @@ extern f64 ef_free_int_to_double;    /* the int->double conversion magic (2^52 +
 extern f32 ef_free_one;    /* 1.0f                                                     .sdata2 0x807961A0 */
 extern f32 ef_free_zero;    /* 0.0f                                                     .sdata2 0x807961A4 */
 
-/* The GX entry points this unit calls (the SDK spells them, so they are `extern "C"`). */
-extern void GXBegin(u32 prim, u32 vtxfmt, u32 nverts);
-extern void GXLoadPosMtxImm(const MTX34* mtx, u32 id);
-extern void GXEnableTexOffsets(u32 coord, u32 line, u32 point);
-extern void GXSetArray(u32 attr, const void* base, u32 stride);
-extern void GXClearVtxDesc(void);
-extern void GXSetVtxDesc(u32 attr, u32 type);
-extern void GXSetVtxAttrFmt(u32 vtxfmt, u32 attr, u32 cnt, u32 type, u32 frac);
-extern void GXSetCurrentMtx(u32 id);
 
 /* nw4r::math / effect-library helpers; the ef callees come from the headers included above. */
-extern MTX34* mtx34_get_ptr(MTX34* mtx);                               /* returns its argument (size 0x4) */
 
 /* The effect-particle record this unit walks.  Only the fields the walk reads are named; the record
  * continues past what is touched here.  `EfDrawState` (below) is a *different* view: its +0xAD byte lies

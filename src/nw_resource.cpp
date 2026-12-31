@@ -83,7 +83,7 @@
 #include "Runtime.PPCEABI.H/ptmf.h"
 #include "g3d/G3dInit.h"
 #include "g3d/g3d_state_set_render_mode.h"
-#include "camera/camera_work_init.h"
+#include "camera/camera_main.h"
 #include "mh3_pad/system_w.h"
 #include "main_heap_allocator.h"
 #include "nw_res_stage_free.h"
@@ -94,6 +94,8 @@
 #include "Pl/fn_802693C4.h" /* Get_pl_type and the weapon-parts refresh */
 #include "Pl/pl_res_buffer_get.h"
 #include "Pl/pl_res_loaded_set.h"
+#include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
+#include "MSL_C/string.h" /* strcmp, strcpy (rule 2) */
 
 /* The linker's start of `.bss`, where the boot render mode is kept (`main.cpp` reads it the same way). */
 extern char _f_bss[];
@@ -114,9 +116,6 @@ s32 pRoot;
 
 /* --- SDK symbols (unsplit band; declared here as the neighbouring system units do) --- */
 extern "C" {
-void* memset(void* dst, int val, u32 n);
-int strcmp(const char* a, const char* b);
-char* strcpy(char* dst, const char* src);
 char* str_rfind(const char* str, int ch);
 }
 

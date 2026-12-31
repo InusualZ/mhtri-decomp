@@ -52,7 +52,6 @@
 #include "menu/menu_item.h"
 #include "font/flfnt.h"
 #include "unsplit/Runtime.PPCEABI.H.h"
-#include "hud/draw_font_align.h"
 #include "font/font_print_plain.h"
 #include "menu/menu_message.h"
 #include "menu/menu_text_center_x_by_gaps.h"
@@ -67,7 +66,7 @@
 #include "drawshape_set_tex_scale.h"
 #include "sound/fn_800E3CBC.h"
 #include "draw_rect.h"
-#include "draw_rect_set.h"
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "draw_rect_fill.h"
 #include "draw_shape.h"
 #include "arena_idx_switch_get.h"
@@ -85,13 +84,6 @@
 /* Retail addresses each `.data` table with its own `lis`/`addi` pair (`window_frame_tex_draw` loads every uv and
  * offset table so), not through one pooled base register. */
 #pragma pool_data off
-
-/* `color_lerp` (0x802E270C) is declared here rather than in `hud/layout.h`: three consumer headers
- * declare the same name with their own signatures, so the owner's header would be a C++ overload
- * clash for every consumer that includes two of them (see the note in the header).  The declaration
- * is this TU's own - it owns the address - and `extern "C"` is what gives the definition the
- * unmangled name the map and objdiff pair by. */
-extern "C" u32 color_lerp(u32 a, u32 b, f32 t);
 
 /* .sbss 0x80794B80 / 0x80794B84: the loaded common and sub layout-record tables (`get_lsp_data` indexes them by
  * sprite id; `get_lsp_data_ptr`/`get_sub_lsp_data_ptr` hand their addresses to the loader). */
@@ -214,9 +206,9 @@ void draw_sprite(const _SPR_DATA_& spr, const _mh_ivec2_* pos)
     f32 posf[2];
     f32 scale[2];
 
-    uv_pair_copy(&anchor, &spr.pos);
-    tex_uv_copy(&uv0, &spr.uv0);
-    tex_uv_copy(&uv1, &spr.uv1);
+    uv_pair_copy(&anchor.x, &spr.pos.x);
+    tex_uv_copy(&uv0.u, &spr.uv0.u);
+    tex_uv_copy(&uv1.u, &spr.uv1.u);
     if (pos != 0) {
         anchor.x += pos->x;
         anchor.y += pos->y;
@@ -439,8 +431,8 @@ void put_button_icon_tex(s16 x, s16 y, s16 size, u32 color, u8 tex_idx, u8 wide_
 
     x += get_wide_offset_s16(wide_idx);
     index = (u32)tex_idx * 2;
-    tex_uv_copy(&uv0, &button_icon_uvs[index]);
-    tex_uv_copy(&uv1, &button_icon_uvs[index + 1]);
+    tex_uv_copy(&uv0.u, &button_icon_uvs[index].u);
+    tex_uv_copy(&uv1.u, &button_icon_uvs[index + 1].u);
     drawshape_init(3, 0xFFFF);
     drawshape_set_vertex_rect(x, y, size, size);
     drawshape_set_flat_color(color);
@@ -466,8 +458,8 @@ void draw_uv_rect(s16 x, s16 y, s16 w, s16 h, u32 color, u8 wide_idx)
     _mh_tex_uv_ uv1;
 
     x += get_wide_offset_s16(wide_idx);
-    tex_uv_copy(&uv0, &uv_rect_uvs[0]);
-    tex_uv_copy(&uv1, &uv_rect_uvs[1]);
+    tex_uv_copy(&uv0.u, &uv_rect_uvs[0].u);
+    tex_uv_copy(&uv1.u, &uv_rect_uvs[1].u);
     drawshape_init(3, 0xFFFF);
     drawshape_set_vertex_rect(x, y, w, h);
     drawshape_set_flat_color(color);
@@ -744,7 +736,7 @@ void draw_number_rec(_SPR_DATA_* rec, u32 number, u32 color, const _mh_ivec2_* p
     _mh_ivec2_ at;
 
     if (pos != 0) {
-        uv_pair_copy(&at, pos);
+        uv_pair_copy(&at.x, &pos->x);
     } else {
         at.y = 0;
         at.x = 0;
@@ -1039,12 +1031,12 @@ u32 anim_step_pos(_mh_ivec2_* out, const _SPR_ANIM_* anim, u16 frame)
         frame = anim_frame_wrap(cur[count - 1].frame, frame);
     }
     if (frame == 0) {
-        uv_pair_copy(out, &cur->pos);
+        uv_pair_copy(&out->x, &cur->pos.x);
         return 1;
     }
     for (;;) {
         if (cur->frame == frame) {
-            uv_pair_copy(out, &cur->pos);
+            uv_pair_copy(&out->x, &cur->pos.x);
             return 1;
         }
         if (cur->frame > frame) {
@@ -1052,14 +1044,14 @@ u32 anim_step_pos(_mh_ivec2_* out, const _SPR_ANIM_* anim, u16 frame)
         }
         count--;
         if (count <= 0) {
-            uv_pair_copy(out, &cur->pos);
+            uv_pair_copy(&out->x, &cur->pos.x);
             return 0;
         }
         prev = cur;
         cur++;
     }
     if (prev->interp == 0) {
-        uv_pair_copy(out, &prev->pos);
+        uv_pair_copy(&out->x, &prev->pos.x);
     } else {
         f32 rate = (f32)(frame - prev->frame) / (f32)(cur->frame - prev->frame);
 

@@ -34,6 +34,9 @@
 #include "enemy/enemy_control.h" /* emc_kill_report (rule 2: the owner's header) */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "ef/pRoot.h"
+#include "g3d/g3d_scnmdl.h" /* g3d_root_model_bind (rule 2) */
+#include "sound/mhchar_model_mtx_update.h"
+#include "userdata_util.h" /* calcVecAngXY (rule 2) */
 
 /* The mangled callees, declared at C++ scope with the signature each mangling encodes. */
 
@@ -46,7 +49,6 @@ struct EnemyData* get_enemy_data(_ENEMY_WORK* work);
 u32 em_act_ck(_ENEMY_WORK*, u8, u8);
 
 /* `calcVecAngXY__FPQ34nw4r4math4VEC3PUlPUl`. */
-void calcVecAngXY(nw4r::math::VEC3* v, u32* x, u32* y);
 
 /* `ran_suu__Fl` (`ef/system_core.cpp`). */
 s32 ran_suu(s32 range);
@@ -65,10 +67,8 @@ void fn_80139024(_ENEMY_WORK* self);
 void fn_8013A978(_ENEMY_WORK* self);
 
 /* `g3d/g3d_scnmdl.cpp`: finds a scene model by id. */
-void g3d_root_model_bind(s32 root, u32 id);
 
 /* `sound/mhchar.cpp`: refreshes the model base at `_ENEMY_WORK::char_0x024`. */
-void mhchar_model_mtx_update(struct MHchar* model);
 
 /* `enemy/fn_8011D448.cpp`'s and `enemy/enemy_control.cpp`'s helpers */
 void em_status_bits_init(_ENEMY_WORK* self);

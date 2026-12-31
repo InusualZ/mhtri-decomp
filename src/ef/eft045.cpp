@@ -48,8 +48,6 @@ void eft045_retire(_EFT* self);
 /* The mangled callees (real C++ signatures - rule 9). */
 struct _CP_VECTOR;
 u16 ran_suu(s32 range);
-void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);
-void rotVecZXY(nw4r::math::VEC3* v, _CP_VECTOR* rot);
 
 /* ---------------------------------------------------------------------------------------------- */
 /* the effect family wrappers                                                                      */

@@ -39,7 +39,6 @@
 
 #include "types.h"
 #include "mh3_pad.h"               /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h"       /* MTX34::MTX34() (rule 2) */
 #include "g3d/g3d_obj.h"
 #include "g3d/g3d_anmchr.h"        /* res_node_ref / res_node_ref_nonconst / res_node_copy_ctor / res_node_assign (rule 2) */
 #include "g3d/fn_8005AA28.h"       /* res_node_is_valid (rule 2) */
@@ -60,13 +59,13 @@
 #include "OS/PPCArch.h"            /* PPCSync (rule 2) */
 #include "nw4r/db_assert.h"        /* nw4r::db::Panic (rule 2) */
 #include "MSL/algorithm.h"         /* std::sort */
+#include "userdata_util.h" /* vec3_normalize_into (rule 2) */
 
 #pragma peephole off
 #pragma pool_data off
 #pragma dont_inline on
 
 extern "C" {
-u32 vec3_normalize_into(nw4r::math::VEC3* pOut, const nw4r::math::VEC3* pIn);
 u32 fn_8006E2A8(s32, s32);
 nw4r::g3d::ResMdl fn_80094094(const nw4r::g3d::ResMat* pMat);
 }

@@ -1,4 +1,4 @@
-/* `lb_progress_unlock`, defined by `lobby/fn_802FA9A0.cpp` (leaf header, rule 2). */
+/* `lb_progress_unlock`, defined by `lobby/lb_unlock.cpp` (leaf header, rule 2). */
 #ifndef MHTRI_LOBBY_LB_PROGRESS_UNLOCK_H
 #define MHTRI_LOBBY_LB_PROGRESS_UNLOCK_H
 

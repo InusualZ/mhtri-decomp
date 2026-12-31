@@ -41,6 +41,8 @@
 #include "g3d/g3d_resvtx.h"
 #include "g3d/g3d_resshp.h"
 #include "g3d/g3d_rescommon.h" /* ResHandleTemp (rule 1) */
+#include "RVLGX/GXPixel.h" /* GXCallDisplayList (rule 2) */
+#include "Runtime.PPCEABI.H/memset.h" /* memset (rule 2) */
 
 #pragma pool_data off
 
@@ -287,8 +289,6 @@ u32 fn_800997AC(ResHandle* pSelf) {
 /* The neighbours this half calls (plain map stems), each owner named beside it. */
 extern "C" {
 void fn_80091F70(void* pDst, u32 arg1, u32 arg2);  /* owner: g3d/g3d_resanmtexsrt.cpp       */
-void GXCallDisplayList(void* pList, u32 size);    /* the SDK's own symbol                  */
-void* memset(void* pDst, int value, u32 size);    /* the runtime's own symbol              */
 }
 
 /* The tail's own functions, in address order (the forward declarations keep the source order free).

@@ -137,8 +137,8 @@
 #include "MTX/mtx44.h"
 #include "RVLGX/GXTransform.h"
 #include "RVLGX/GXPixel.h"
+#include "MSL_C/wmem.h" /* wmemset (rule 2) */
 
-extern "C" void wmemset(void* dst, int value, u16 size);
 
 extern f32 lbl_8079D700;
 

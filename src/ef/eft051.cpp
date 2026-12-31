@@ -23,7 +23,6 @@
 #include "ef/fn_800CDB2C.h" /* push_g3d_wk */
 #include "Runtime.PPCEABI.H/memset.h" /* memset - owner Runtime.PPCEABI.H/memset.c */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "nw4r/math_types.h" /* mtx34_rotate_vec3 (rule 2) */
 #include "userdata_util.h" /* the vector helpers (rule 2) */
 #include "Pl/pl_hit_sphere.h" /* hit_point_sphr (rule 2) */
@@ -43,7 +42,6 @@
 #include "lobby/lb_s13_status_icon_ids.h" /* lb_s13_status_icon_ids (rule 2) */
 #include "camera/camera.h" /* get_camera_pos / get_camera_direction / get_current_view_mtx (rule 2) */
 #include "camera/camera_angle_x_get.h" /* camera_angle_x_get / camera_angle_y_get / camera_underwater_ck (rule 2) */
-#include "rotLocalMatX.h" /* rotLocalMatZ (rule 2) */
 #include "sound/mhchar_mat_alpha_set.h" /* mhchar_mat_alpha_set (rule 2) */
 #include "g3d/mtx34_inverse.h" /* mtx34_inverse (rule 2) */
 #include "draw_shape/mtx34_copy.h" /* mtx34_copy (rule 2) */

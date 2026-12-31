@@ -2,7 +2,9 @@
 ef/ef_drawlinestrategy: MWCC emits the inline `DrawStrategyImpl`/`DrawStrategy` dtors as weak `.text` copies with
 their own `extab`/`extabindex` entries between the ctor's and `Draw`'s; the target object (retail's link kept the
 copies in an earlier TU) defines neither. The copies' entries stay ordinal and local - a global map name on them makes
-mwld die with `ELF_linker.c` line 7133 - and every later entry is named where it lands once they are dropped."""
+mwld die with `ELF_linker.c` line 7133 - and every later entry is named where it lands once they are dropped.
+A strong function the target lacks (an unreferenced function the link strips, g3d/g3d_resmat's GXGetTevColorS10)
+is dropped the same way."""
 import sys, pathlib; sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "tools" / "__init__.py").is_file())))
 
 import os
@@ -111,8 +113,9 @@ def test_kept_copies_are_named_in_place(c):
             [got.get("@etb_%08X" % (0x8000A33C + 8 * i), (None,))[1] for i in range(5)], [0, 8, 16, 24, 32])
     with testing.FixtureTree() as t:
         got = renamed(t, candidate(weak=()), target())
-    c.check("a strong function the target lacks is not a dropped copy (only weak copies are)",
-            got.get("@etb_8000A344"), ("extab", 8, 1))
+    c.check("a strong function the target lacks is one the link strips: its entries stay ordinal and local too",
+            ([got.get(n) for n in ("@502", "@504")], got.get("@etb_8000A344")),
+            ([("extab", 8, 0), ("extab", 16, 0)], ("extab", 24, 1)))
 
 
 def test_idempotent(c):

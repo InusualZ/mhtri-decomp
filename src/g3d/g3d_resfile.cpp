@@ -56,6 +56,7 @@ void Panic(const char* pFile, int line, const char* pFmt, ...);
  * SDK's (`RVLGX/GXPixel.h`). */
 #include "g3d/g3d_restex.h"
 #include "RVLGX/GXPixel.h"
+#include "draw_shape.h" /* the draw-shape setters (rule 2) */
 
 /* ------------------------------------------------------------------------------------------------ */
 /* The types this unit names.                                                                         */

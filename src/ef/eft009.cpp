@@ -31,7 +31,7 @@
 #include "ef/fn_80105314.h"
 #include "unsplit/ef.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
+#include "userdata_util.h" /* cpSetRotMatrix, mulVecMat, rotLocalMatX (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 
 /* ---------------------------------------------------------------------------------------------------
@@ -153,9 +153,6 @@ void get_joint_wmat_em(_ENEMY_WORK* enemy, u32 joint, nw4r::math::MTX34* out);
 void get_joint_wpos_em(_ENEMY_WORK* enemy, u32 joint, nw4r::math::VEC3* out);
 /* `se_req_pos_ps` comes from the owner's header `sound/fn_800D7F54.h` (rule 2); this unit's local
  * `void` copy collided with the owner's `SeSlot*` once the header declared it. */
-void cpSetRotMatrix(_CP_VECTOR* rot, nw4r::math::MTX34* mtx);
-void mulVecMat(nw4r::math::VEC3* out, nw4r::math::MTX34* mtx);
-void rotLocalMatX(u32 angle, nw4r::math::MTX34* mtx);
 void change_paramscale_eff(nw4r::ef::Effect* effect, f32 scale);
 void change_color_eff(nw4r::ef::Effect* effect, nw4r::math::VEC3* pos, _GXColor color);
 s32 effect_move(nw4r::ef::Effect* effect);

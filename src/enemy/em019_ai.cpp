@@ -9,6 +9,9 @@
  *   0x800378CC-0x80037C38, .ctors 0x8056F3A8-0x8056F3AC, .rodata 0x80570AE0-0x80570B20, .data 0x805EE518-0x805EF8C0
  *   (`em019_prog_tbl` first), .bss 0x806C23E8-0x806C2418, .sdata 0x807933B8-0x807933C0, .sbss
  *   0x80794BF8-0x80794C00, .sdata2 0x8079BC88-0x8079BF60.
+ * FLAGS. em019_tev_color_update takes a scoped `#pragma dont_inline on`: retail calls the implicit
+ *   `_GXColor::operator=` (`__as__8_GXColorFRC8_GXColor`, 0x8004C4F0) for each `GXColor` assignment, which inlines
+ *   without it.
  * FLAGS. `cflags_main`; file-wide `#pragma peephole off` (retail keeps the unfused `clrlwi` + compare pairs) and
  *   `#pragma pool_data off` (each sound table is addressed with its own `lis`/`addi`: pooled, the two players
  *   read 78 and 81).
@@ -4087,6 +4090,7 @@ extern "C" void em_part_damage_meter(_ENEMY_WORK* self, u8 idx, f32 damage) {
 
 /* Steps the four part colours: re-arms a slot whose +0x1E4 state changed, ramps it toward the state's colour,
  * pulses broken parts by their damage meter, decays the state on its timer, and writes the K-colours back. */
+#pragma dont_inline on
 void em019_tev_color_update(_ENEMY_WORK* self)
 {
     EmPartBlock* part = (EmPartBlock*)&self->action_0x328;
@@ -4112,7 +4116,7 @@ void em019_tev_color_update(_ENEMY_WORK* self)
                 em_part_colour_lerp(self, (u8*)&colour, i, (u8*)&target, 60);
                 part->a[i]++;
             } else {
-                color_rgba_copy((u8*)&colour, (u8*)&target);
+                colour = target;
                 part->timer[i]++;
                 if (part->timer[i] > 120)
                     em_part_reset(self, i, 2, (u8*)&kcolor);
@@ -4127,7 +4131,7 @@ void em019_tev_color_update(_ENEMY_WORK* self)
                 em_part_colour_lerp(self, (u8*)&colour, i, (u8*)&target, 180);
                 part->a[i]++;
             } else {
-                color_rgba_copy((u8*)&colour, (u8*)&target);
+                colour = target;
                 f32* meter = &part->meter[i];
 
                 colour.r += (u8)(45.0f * *meter);
@@ -4148,7 +4152,7 @@ void em019_tev_color_update(_ENEMY_WORK* self)
                 em_part_colour_lerp(self, (u8*)&colour, i, (u8*)&target, 180);
                 part->a[i]++;
             } else {
-                color_rgba_copy((u8*)&colour, (u8*)&target);
+                colour = target;
                 f32* meter = &part->meter[i];
 
                 colour.r += (u8)(60.0f * *meter);
@@ -4168,7 +4172,7 @@ void em019_tev_color_update(_ENEMY_WORK* self)
                 em_part_colour_lerp(self, (u8*)&colour, i, (u8*)&target, 180);
                 part->a[i]++;
             } else {
-                color_rgba_copy((u8*)&colour, (u8*)&target);
+                colour = target;
                 colour.r += (u8)(20.0f * part->meter[i]);
                 em_part_damage_meter(self, i, 60.0f);
             }
@@ -4179,6 +4183,7 @@ void em019_tev_color_update(_ENEMY_WORK* self)
     self->field_0x1E4 = part->colour_id[0] | (part->colour_id[1] << 2) | (part->colour_id[2] << 4) |
                         (part->colour_id[3] << 6);
 }
+#pragma dont_inline reset
 
 /* Picks, among `count` consecutive spawn points from `first`, the farthest one within 3500 units of the
  * target position, or the nearest one when none is that close. */

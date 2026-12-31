@@ -74,13 +74,10 @@
 #include "g3d/res_anm_chr_copy_ctor.h"
 #include "g3d/res_file_get_res_anm_chr.h"
 #include "nw_anm_chr_res_create.h"
-#include "hermite_interp.h"
-#include "rotVecZXY.h"
 #include "g3d/CleanUpTracks.h"
 #include "draw_shape.h"            /* res_file_assign */
 #include "draw_shape/mtx34_copy.h"
 #include "userdata_util.h"           /* cpSetRotMatrixZXY, __mi__Q34nw4r4math4VEC3CFRCQ34nw4r4math4VEC3, MTX34::MTX34() */
-#include "vec3_scale.h"
 #include "g3d/g3d_calcworld.h"     /* VEC3::operator+= */
 #include "MSL_C/string.h"     /* strstr */
 #include "MSL_C/strtoul.h"         /* atoi */
@@ -379,12 +376,12 @@ void MHchar::setScaleAll(f32 scale)
 }
 
 /* Place `dst` at the joint whose index the +0x114 list resolves, scaled by 48 bytes per entry. */
-extern "C" void mhchar_joint_mtx_get(MHchar* self, void* arg, void* dst)
+extern "C" void mhchar_joint_mtx_get(MHchar* self, u32 joint, nw4r::math::MTX34* dst)
 {
     if (self->field_0x118 == 0) {
         return;
     }
-    void* entry = reinterpret_cast<const nw4r::g3d::ResMdl*>(&self->field_0x114)->GetResNode((u32)arg).mpData;
+    void* entry = reinterpret_cast<const nw4r::g3d::ResMdl*>(&self->field_0x114)->GetResNode(joint).mpData;
     int offset = res_node_mtx_id_get(&entry) * 48;
     nw4r::g3d::ScnMdlSimple* handle = (nw4r::g3d::ScnMdlSimple*)self->field_0x118;
     mtx34_copy((Mtx34*)dst, (Mtx34*)((u8*)mhchar_wld_mtx_array_get(handle) + offset));

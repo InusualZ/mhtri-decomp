@@ -30,12 +30,13 @@
 #include "Network/net_session_close.h" /* requestSessionJoin / getSessionJoinResult / the profile checks */
 #include "camera/camera.h" /* camera_talk_lock_set */
 #include "hud/layout.h" /* the draw_* sprite and font calls */
+#include "hud/lobby_hud.h"
 #include "hud/cockpit.h" /* chk_pointer / PutPageArrow / ainpc_page_hold_set / setCockpitTransferMode */
 #include "menu/get_pop_dat_ptr.h" /* get_option_cfg */
 #include "hud/cockpit_notice_update.h" /* cockpit_notice_init / cockpit_notice_update */
 #include "hud/move_work_update.h"
 #include "hud/cockpit_state.h"
-#include "lobby/lb_item_list_depth_get.h"
+#include "lobby/lb_menu_pos_tbl.h" /* lb_item_list_depth_get (rule 2) */
 #include "lobby/lb_npc_talk_mark_ck.h"
 #include "enemy/lsp_slide_depth_scale.h"
 #include "lobby/lobby_hunter_cards.h"
@@ -192,7 +193,7 @@ extern "C" void lb_npc_move_work_draw(_LB_NPC* npc) {
         eye = eye_now;
         dir = eye - wpos;
     }
-    scale = 1600.0f / vec3_len((f32*)&dir);
+    scale = 1600.0f / vec3_len(&dir);
     raw = scale;
     if (scale < 1.0f) {
         scale = 1.0f;

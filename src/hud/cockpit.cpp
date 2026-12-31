@@ -73,7 +73,6 @@
 #include "hud/cockpit.h"
 #include "hud/cockpit_work.h"
 #include "hud/draw_frame_rect_z.h"
-#include "hud/cockpit_blink_get.h"
 #include "ai/fn_802D44F4.h"
 #include "ef/math_sin_rad.h"
 #include "atlas_digit_uv_get.h"
@@ -119,7 +118,6 @@
 #include "Pl/pl_hit.h"   /* em_part_sphere_get (rule 2: the owner's header) */
 #include "Pl/pl_hit_sphere.h"   /* PlSphere */
 #include "lobby/lb_npc_callees.h"
-#include "place_rec_copy.h"
 #include "word_read.h"
 #include "pointer_update.h"
 #include "pointer_dpd_state.h"
@@ -139,7 +137,6 @@
 #include "menu/menu_frame_page_draw.h"
 #include "hud/cockpit_state.h"
 #include "hud/draw_lsp_sprite_variant.h"
-#include "hud/put_button_guide.h"
 #include "hud/put_button_guide_b.h"
 #include "hud/put_button_guide_b_idx.h"
 #include "hud/put_button_guide_c.h"
@@ -164,6 +161,7 @@
 #include "Pl/item_bonus_class_get.h"
 #include "sound/se_item_get_play.h"
 #include "face_tex.h"
+#include "draw_shape.h" /* the draw-shape setters (rule 2) */
 
 #pragma peephole off
 #pragma pool_data off
@@ -369,7 +367,7 @@ void cockpit_notice_update(void);
 void cockpit_notice_icon_draw(u8 kind, s16 frame);
 void cockpit_notice_lobby_draw(u8 kind, s16 frame);
 void cockpit_notice_quest_draw(s16 frame);
-s32 draw_lsp_element(_PLW* plw, u8 icon, u8 arrow, u16 rank);
+s16 draw_lsp_element(_PLW* plw, u8 icon, u8 arrow, u16 rank);
 void chara_icon_pos_get(_PLW* plw, u8 kind, VEC3* out);
 void cockpit_msg_slot_keys_get(CockpitMsgSlot* slot, u8 player);
 s32 cockpit_msg_slot_box_ck(CockpitMsgSlot* slot, s16 index);
@@ -397,7 +395,7 @@ void hud_notice_anim_set(HudNotice* notice, bool animating);
 void hud_notice_pos_set(HudNotice* notice, s16 x, s16 y);
 void hud_notice_pos_get(HudNotice* notice, s16* x, s16* y);
 void hud_notice_kill(HudNotice* notice);
-s32 hud_notice_exists_ck(u8 kind, u8 id);
+u32 hud_notice_exists_ck(u8 kind, u8 id);
 u8 hud_notice_id_get(HudNotice* notice);
 u8 ainpc_entry_kind_get(HudNotice* notice);
 s32 ainpc_entry_live_ck(HudNotice* notice);
@@ -554,7 +552,7 @@ void draw_digit_rect(HudPos3 pos, HudSize2 size, u8 digit, u32 color)
 
     at[0] = pos.x;
     at[1] = pos.y;
-    atlas_digit_uv_get(uv0, uv1, digit);
+    atlas_digit_uv_get((_mh_tex_uv_*)uv0, (_mh_tex_uv_*)uv1, digit);
     draw_rect_2d_tex_init(&rect, at, size.w, size.h, color, uv0, uv1);
     draw_rect_2d_tex_by_id(&rect, 0);
 }
@@ -633,7 +631,7 @@ void hud_notice_kill(HudNotice* notice)
 }
 
 /* 0x802DA20C (0xA4): whether a live notice of `kind` and `id` exists. */
-s32 hud_notice_exists_ck(u8 kind, u8 id)
+u32 hud_notice_exists_ck(u8 kind, u8 id)
 {
     HudNotice* notice = ainpc_entry_tbl;
     s32 i;
@@ -1446,7 +1444,7 @@ u32 ainpc_page_dpd_ready_ck(void)
 
 static inline void ainpc_page_label_copy(_mh_ivec2_* dst, const _mh_ivec2_& pos)
 {
-    uv_pair_copy(dst, &pos);
+    uv_pair_copy(&dst->x, &pos.x);
 }
 
 /* 0x802DBB90 (0x420): finds what the cursor is over: a place-list entry of the item list (its help record decides the
@@ -1472,7 +1470,7 @@ u32 ainpc_page_target_pick(void)
         if (rec == 0) {
             break;
         }
-        place_rec_copy(&st->row, rec);
+        place_rec_copy((Q_ItemRow*)&st->row, (Q_ItemRow*)rec);
         switch (rec->kind) {
         case 1:
         case 2:
@@ -1565,12 +1563,12 @@ u32 hud_ray_sphere_hit_ck(HitSphere* sphere, HudRay* ray, f32* dist)
     f32 dot;
 
     rel = sphere->pos - ray->origin;
-    dot = vec3_dot(&rel.x, &ray->dir.x);
+    dot = vec3_dot(&rel, &ray->dir);
     if (dot > 0.0f) {
-        vec3_scale_by(&along.x, &ray->dir.x, dot);
+        vec3_scale_by(&along, &ray->dir, dot);
         rel = rel - along;
     }
-    if (vec3_dot(&rel.x, &rel.x) <= sphere->radius * sphere->radius) {
+    if (vec3_dot(&rel, &rel) <= sphere->radius * sphere->radius) {
         *dist = abs_f32(dot);
         return 1;
     }
@@ -1596,20 +1594,20 @@ void hud_pointer_ray_get(VEC3* origin, VEC3* dir, _mh_ivec2_* screen)
     VEC3 up;
     VEC3 fwd;
     fwd = camera->target - camera->pos;
-    vec3_cross(&right.x, &fwd.x, &camera->up.x);
+    vec3_cross(&right, &fwd, &camera->up);
     vec3_normalize_into(&right, &right);
     vec3_normalize_into(&fwd, &fwd);
-    vec3_cross(&up.x, &fwd.x, &right.x);
+    vec3_cross(&up, &fwd, &right);
     get_ScreenSize(&half);
     half.x *= 0.5f;
     half.y *= 0.5f;
     sin_cos_deg(&sin, &cos, 0.5f * camera->fovy);
     scale = half.y * cos / sin;
-    vec3_scale_by(&dir->x, &fwd.x, scale);
+    vec3_scale_by(dir, &fwd, scale);
     VEC3 step;
-    vec3_scale_by(&step.x, &right.x, (f32)screen->x - half.x);
+    vec3_scale_by(&step, &right, (f32)screen->x - half.x);
     *dir += step;
-    vec3_scale_by(&step.x, &up.x, (f32)screen->y - half.y);
+    vec3_scale_by(&step, &up, (f32)screen->y - half.y);
     *dir += step;
     *origin = camera->pos;
     vec3_normalize_into(dir, dir);
@@ -1665,7 +1663,7 @@ u32 ainpc_page_monster_pick(void)
                 st->sel.valid = 1;
                 st->sel.kind = 4;
                 st->sel.id = em->team;
-                uv_pair_copy(&st->sel.pos, &st->cursor);
+                uv_pair_copy(&st->sel.pos.x, &st->cursor.x);
                 st->target_hit = 1;
                 st->selecting = 1;
             }
@@ -2078,7 +2076,7 @@ s32 hud_edge_dir_get(_mh_ivec2_* out, const _mh_ivec2_* from, const _mh_ivec2_* 
             dir = 5;
         }
     } else {
-        uv_pair_copy(out, from);
+        uv_pair_copy(&out->x, &from->x);
         near = from->x;
         top = from->y;
         right = screen.x - near;
@@ -2545,7 +2543,7 @@ void ainpc_page_hold_clear(void)
 /* 0x802DE24C (0x14): sets the anchor offset of the page's button guide. */
 void ainpc_page_pos_set(_mh_ivec2_ pos)
 {
-    uv_pair_copy(&ainpc_page_state.anchor, &pos);
+    uv_pair_copy(&ainpc_page_state.anchor.x, &pos.x);
 }
 
 /* 0x802DE260 (0x100): draws the held page's button guide (its frame, the remote/classic button and the state icon). */
@@ -3565,7 +3563,7 @@ void cockpit_notice_quest_draw(s16 frame)
 
 /* 0x802E00A4 (0x330): draws a player's name tag over their head (in their colour, or by `rank`), with the arrow and
  * the icon `icon` beside it.  Returns the tag height (-18), or 0 when the player is not shown. */
-s32 draw_lsp_element(_PLW* plw, u8 icon, u8 arrow, u16 rank)
+s16 draw_lsp_element(_PLW* plw, u8 icon, u8 arrow, u16 rank)
 {
     s32 camera;
     s32 x;

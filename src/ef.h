@@ -4,6 +4,7 @@
 #include "types.h"
 #include "nw4r/math.h"
 #include "nw4r/db_assert.h"   /* nw4r::db::Panic, owner nw4r/db_assert.cpp (rule 2) */
+#include "MSL/mathf.h"        /* fmodf, owner MSL/mathf.cpp (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,13 +25,7 @@ extern "C" {
  * engine's vector library works on this one and `vec_to_mh_vec3` converts it to nw4r's
  * (`vec_to_mh_vec3(nw4r::math::VEC3* dst, Vec* src)`), so a `Vec*` and a `Vec3*` are NOT
  * interchangeable. size: 0x0C */
-#ifndef MHTRI_MTX_MTX_H /* `MTX/mtx.h` defines the same record when a unit includes it first */
-typedef struct Vec {
-    /* +0x00 */ f32 x;
-    /* +0x04 */ f32 y;
-    /* +0x08 */ f32 z;
-} Vec; /* size: 0x0C */
-#endif
+#include "MTX/mtx.h" /* `Vec`, the SDK vector record (rule 1) */
 
 /* The emission parameter block.  Its interpretation is per-shape; the disc reads the two radii, the
  * sweep rate and the start/end angle. */
@@ -273,8 +268,6 @@ extern f32 ef_random_float(u32* progress);                              /* pseud
  * and returns `x * FrSqrt(x)`); the second float the callers materialise is the hoisted `1.0f - t` their `else`
  * branch reuses (`ef_disc.cpp` 0x800CCA7C `fsubs f2, f30, f1`, 0x800CCA98 `fsubs f0, f30, f1`). */
 extern f32 ef_fabsf(f32 a);                                         /* fabsf */
-extern f32 fn_80463F10(f32 a, f32 b);                               /* fmodf */
-extern f32 fmodf(f32 a, f32 b);                                     /* the same, under the map's name */
 
 /* The console's cached/uncached MEM1 and MEM2 windows plus the 0xE0000000 register page.  Inlined
  * into every caller (`-inline noauto` still inlines an `inline` function). */

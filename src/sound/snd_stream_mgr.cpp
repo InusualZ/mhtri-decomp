@@ -44,7 +44,7 @@
 #include "DVD/dvdfs.h"
 #include "MIX/mix.h"
 #include "Runtime.PPCEABI.H/CPlusLibPPC.h"
-#include "Runtime.PPCEABI.H/__destroy_arr.h"
+#include "Runtime.PPCEABI.H/CPlusLibPPC.h"
 #include "sound/snd_bank_table_get.h"
 #include "sound/sound_obj.h"
 #include "sound/snd_stream_reloc.h"

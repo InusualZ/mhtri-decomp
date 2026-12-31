@@ -1,4 +1,4 @@
-/* Leaf header (docs/plan.md 6.5 rule 2): `lobby/fn_802FA9A0.cpp`'s `lb_pig_dress_refresh`, the one declaration `lobby/lb_npc.cpp` needs.
+/* Leaf header (docs/plan.md 6.5 rule 2): `lobby/lb_unlock.cpp`'s `lb_pig_dress_refresh`, the one declaration `lobby/lb_npc.cpp` needs.
  * C linkage (the map row is a plain name).  GUESS name. */
 #ifndef MHTRI_LOBBY_LB_PIG_DRESS_REFRESH_H
 #define MHTRI_LOBBY_LB_PIG_DRESS_REFRESH_H

@@ -1,5 +1,5 @@
 /* lobby/lb_npc_dress_refresh_all.h - leaf header (docs/plan.md 6.5 rule 2): `lobby/lb_npc.cpp`'s
- *   `lb_npc_dress_refresh_all`, `lb_npc_talk_ok_npc23` and `lb_npc_talk_ok_npc73`, for `lobby/fn_802FA9A0.cpp`.  C
+ *   `lb_npc_dress_refresh_all`, `lb_npc_talk_ok_npc23` and `lb_npc_talk_ok_npc73`, for `lobby/lb_unlock.cpp`.  C
  *   linkage (the map rows are plain names); the signatures are the owner's definitions. */
 #ifndef MHTRI_LOBBY_LB_NPC_DRESS_REFRESH_ALL_H
 #define MHTRI_LOBBY_LB_NPC_DRESS_REFRESH_ALL_H

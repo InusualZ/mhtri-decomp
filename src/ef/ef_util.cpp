@@ -58,6 +58,7 @@
 #include "nw4r/db_assert.h" /* nw4r::db::Panic and NW4R_ASSERT (rule 2) */
 #include "nw4r/math_types.h" /* nw4r::math::MTX34Scale (rule 2) */
 #include "nw4r/ut_list.h" /* nw4r::ut::List_GetNext (rule 2) */
+#include "MSL/mathf.h" /* atan2f (rule 2) */
 
 namespace nw4r {
 namespace math {
@@ -70,8 +71,6 @@ f32 FrSqrt(f32 x);
 
 /* Helpers declared locally: three math callees. */
 extern "C" {
-f32 asinf(f32 x);
-f32 atan2f(f32 y, f32 x);
 f32 fn_8005A63C(f32 x);
 
 /* This unit's own bodies, in address order: a forward declaration for the ones a later body calls
@@ -168,7 +167,7 @@ extern "C" void ef_mtx34_from_y_axis(f32* mtx, const f32* vec) {
     f32 s;
 
     NW4R_POINTER_ASSERT(mtx, 0x1AE, "NW4R:Pointer Error\nmtx(=%p) is not valid pointer.");
-    NW4R_ASSERT(abs_f32(vec3_len(vec) - ef_util_f32_one) < ef_util_f32_min_scale, "ef_util.cpp", 0x1AF, "NW4R:Failed assertion nw4r::math::FAbs(nw4r::math::VEC3Len(&vec) - 1.0F) < epsilon");
+    NW4R_ASSERT(abs_f32(vec3_len((VEC3*)vec) - ef_util_f32_one) < ef_util_f32_min_scale, "ef_util.cpp", 0x1AF, "NW4R:Failed assertion nw4r::math::FAbs(nw4r::math::VEC3Len(&vec) - 1.0F) < epsilon");
 
     z = vec[2];
     s = abs_f32(z);
@@ -240,8 +239,8 @@ extern "C" void fn_8009B650(const f32* src, f32* mtx) {
     if (ef_vec3_normalize_to(&v14.x, &v14.x) == 0)
         v14.y = ef_util_f32_one;
 
-    vec3_cross(&v8.x, &v20.x, &v14.x);
-    vec3_cross(&v14.x, &v8.x, &v20.x);
+    vec3_cross(&v8, &v20, &v14);
+    vec3_cross(&v14, &v8, &v20);
 
     fn_8009B840(mtx, 0, &v20.x);
     fn_8009B840(mtx, 1, &v14.x);
@@ -323,37 +322,37 @@ extern "C" void fn_8009C040(const f32* mtx, f32* scale) {
     nw4r::math::VEC3 vTmp;
 
     fn_8009BA78(mtx, 0, &vCol0.x);
-    len = vec3_length_sq(&vCol0.x);
+    len = vec3_length_sq(&vCol0);
     if (len > ef_util_f32_epsilon) {
         r = nw4r::math::FrSqrt(len);
         scale[0] = math_reciprocal(r);
-        vec3_scale_by(&vCol0.x, &vCol0.x, r);
+        vec3_scale_by(&vCol0, &vCol0, r);
 
         fn_8009BA78(mtx, 1, &vCol1.x);
-        d[0] = vec3_dot(&vCol0.x, &vCol1.x);
-        vec3_scale_by(&vTmp.x, &vCol0.x, d[0]);
-        PSVECSubtract(&vCol1.x, &vCol1.x, &vTmp.x);
+        d[0] = vec3_dot(&vCol0, &vCol1);
+        vec3_scale_by(&vTmp, &vCol0, d[0]);
+        PSVECSubtract(&vCol1, &vCol1, &vTmp);
 
-        len = vec3_length_sq(&vCol1.x);
+        len = vec3_length_sq(&vCol1);
         if (len > ef_util_f32_epsilon) {
             r = nw4r::math::FrSqrt(len);
             scale[1] = math_reciprocal(r);
             d[0] = d[0] * r;
-            vec3_scale_by(&vCol1.x, &vCol1.x, r);
+            vec3_scale_by(&vCol1, &vCol1, r);
 
             fn_8009BA78(mtx, 2, &vCol2.x);
-            d[2] = vec3_dot(&vCol1.x, &vCol2.x);
-            vec3_scale_by(&vTmp.x, &vCol1.x, d[2]);
-            PSVECSubtract(&vCol2.x, &vCol2.x, &vTmp.x);
-            d[1] = vec3_dot(&vCol0.x, &vCol2.x);
-            vec3_scale_by(&vTmp.x, &vCol0.x, d[1]);
-            PSVECSubtract(&vCol2.x, &vCol2.x, &vTmp.x);
+            d[2] = vec3_dot(&vCol1, &vCol2);
+            vec3_scale_by(&vTmp, &vCol1, d[2]);
+            PSVECSubtract(&vCol2, &vCol2, &vTmp);
+            d[1] = vec3_dot(&vCol0, &vCol2);
+            vec3_scale_by(&vTmp, &vCol0, d[1]);
+            PSVECSubtract(&vCol2, &vCol2, &vTmp);
 
-            len = vec3_length_sq(&vCol2.x);
+            len = vec3_length_sq(&vCol2);
             if (len > ef_util_f32_epsilon) {
                 scale[2] = sqrt_f32(len);
-                vec3_cross(&vTmp.x, &vCol1.x, &vCol2.x);
-                if (vec3_dot(&vCol0.x, &vTmp.x) < ef_util_f32_zero) {
+                vec3_cross(&vTmp, &vCol1, &vCol2);
+                if (vec3_dot(&vCol0, &vTmp) < ef_util_f32_zero) {
                     scale[0] = scale[0] * ef_util_f64_minus_one;
                     scale[1] = scale[1] * ef_util_f64_minus_one;
                     scale[2] = scale[2] * ef_util_f64_minus_one;
@@ -364,10 +363,10 @@ extern "C" void fn_8009C040(const f32* mtx, f32* scale) {
         } else {
             scale[1] = ef_util_f32_zero;
             fn_8009BA78(mtx, 2, &vCol2.x);
-            d[1] = vec3_dot(&vCol0.x, &vCol2.x);
-            vec3_scale_by(&vTmp.x, &vCol0.x, d[1]);
-            PSVECSubtract(&vCol2.x, &vCol2.x, &vTmp.x);
-            len = vec3_length_sq(&vCol2.x);
+            d[1] = vec3_dot(&vCol0, &vCol2);
+            vec3_scale_by(&vTmp, &vCol0, d[1]);
+            PSVECSubtract(&vCol2, &vCol2, &vTmp);
+            len = vec3_length_sq(&vCol2);
             if (len > ef_util_f32_epsilon)
                 scale[2] = sqrt_f32(len);
             else
@@ -376,21 +375,21 @@ extern "C" void fn_8009C040(const f32* mtx, f32* scale) {
     } else {
         scale[0] = ef_util_f32_zero;
         fn_8009BA78(mtx, 1, &vCol1.x);
-        len = vec3_length_sq(&vCol1.x);
+        len = vec3_length_sq(&vCol1);
         if (len > ef_util_f32_epsilon) {
             r = nw4r::math::FrSqrt(len);
             scale[1] = math_reciprocal(r);
-            vec3_scale_by(&vCol1.x, &vCol1.x, r);
+            vec3_scale_by(&vCol1, &vCol1, r);
 
             fn_8009BA78(mtx, 2, &vCol2.x);
-            d[2] = vec3_dot(&vCol1.x, &vCol2.x);
-            vec3_scale_by(&vTmp.x, &vCol1.x, d[2]);
-            PSVECSubtract(&vCol2.x, &vCol2.x, &vTmp.x);
-            scale[2] = vec3_len(&vCol2.x);
+            d[2] = vec3_dot(&vCol1, &vCol2);
+            vec3_scale_by(&vTmp, &vCol1, d[2]);
+            PSVECSubtract(&vCol2, &vCol2, &vTmp);
+            scale[2] = vec3_len(&vCol2);
         } else {
             scale[1] = ef_util_f32_zero;
             fn_8009BA78(mtx, 2, &vCol2.x);
-            scale[2] = vec3_len(&vCol2.x);
+            scale[2] = vec3_len(&vCol2);
         }
     }
 }

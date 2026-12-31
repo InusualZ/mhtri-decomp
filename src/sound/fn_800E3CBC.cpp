@@ -59,13 +59,18 @@
 #include "unsplit/sound.h" /* prim_rec_capacity (rule 2: the band) */
 #include "sound/fn_800E46E8.h"
 #include "mh3_pad.h"
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/nw_res_manager.h"
 #include "ef/system_lobby_flag_get.h"
 #include "g3d/g3d_state.h" /* g3d_state_invalidate (rule 2) */
 #include "g3d/g3d_camera_types.h" /* nw4r::g3d::Camera (rule 2) */
 #include "g3d/g3d_scnobj.h"       /* nw4r::g3d::ScnObj::GetMtx / GetMtxPtr (rule 2) */
 #include "g3d/g3d_scnmdlsmpl.h"   /* nw4r::g3d::ScnMdlSimple::CalcSkinning (rule 2) */
+#include "stage/stg_w.h" /* stage_water_enabled_ck (rule 2) */
+#include "camera/camera_main.h" /* camera_mode1_ck (rule 2) */
+#include "RVLGX/GXAttr.h" /* GXInvalidateVtxCache (rule 2) */
+#include "RVLGX/GXPixel.h" /* GXSetZMode (rule 2) */
+#include "ef/fn_800CDB2C.h" /* my_player_no (rule 2) */
+#include "userdata_util.h" /* vec3_dot (rule 2) */
 
 #pragma peephole off
 #pragma fp_contract off
@@ -146,19 +151,10 @@ extern f32 lbl_80796468;
 extern f64 lbl_80796470;
 void* word_read(void* a);
 /* free: retail C linkage, the map carries the unmangled name */
-u32 stage_water_enabled_ck(void);
 void fn_80074AA8(void* a, u32 b, f32* out, u32 d);
 /* free: retail C linkage, the map carries the unmangled name */
-u32 stage_water_b_enabled_ck(void);
-u32 camera_mode1_ck(void);
-u32 camera_work_ck(void);
-s32 my_player_no(void);
 void* ef_effect_root_mtx(void* p);
-f32 vec3_dot(const VEC3* a, const VEC3* b);
 void scn_mdl_draw(void* p, s32 n);
-void GXInvalidateVtxCache(void);
-void GXSetBlendMode(u32 a, u32 b, u32 c, u32 d);
-void GXSetZMode(u32 a, u32 b, u32 c);
 }
 
 /* `sound/fn_800E46E8.cpp` owns fn_800E46E8; its declaration is in sound/fn_800E46E8.h. */

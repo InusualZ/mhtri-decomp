@@ -61,6 +61,8 @@ nw4r::math::VEC3 get_now_area_pos(u8 area);
 /* 0x802B039C - the stage effect colour the area's records give for the position (-1 for area 255); the
  * position-keyed sibling of `get_stg_eft_col`.  GUESS name. */
 u32 get_stg_eft_col_pos(u8 area, nw4r::math::VEC3* pos);
+/* 0x802B01AC - the area-local position of the world point `pos` in area `area`, returned by value. */
+nw4r::math::VEC3 get_worldlocal_pos(nw4r::math::VEC3* pos, u8 area);
 #endif
 
 /* 0x802AEC00 - the stage pack reset `light/light.cpp`'s `light_demo_end` calls; added with that
@@ -78,6 +80,9 @@ void stage_area_objects_refresh(void);
  * water (no arguments, the answer in r3).  `stage_water_enabled_ck` is `s32` because `stage/stage_light_blend_set.h` declares it so. */
 s32 stage_water_enabled_ck(void);
 u32 stage_water_area_ck(void);
+/* 0x802AFF58 - bit 1 of the stage flag byte, the second water test. */
+/* free: C linkage evidenced - the map row is the unmangled `stage_water_b_enabled_ck` */
+bool stage_water_b_enabled_ck(void);
 
 #ifdef __cplusplus
 }
@@ -147,6 +152,30 @@ bool stg_area_flag_ck(u8 index, u8 bit);
 
 /* 0x802B1FDC */
 void stage_demo_event_set(void);
+
+/* 0x802AFA40 - frees both side area slots. */
+void stage_area_slots_reset(void);
+/* 0x802B0420 - the four area effect emitters of the stage block. */
+/* free: C linkage evidenced - the map row is the unmangled `stage_effect_block_get` */
+struct StageEftSeat* stage_effect_block_get(void);
+/* 0x802B0430 - the ceiling height of the current map's area `id` (10000.0f for none). */
+f32 stg_area_ceiling_get(u8 id);
+/* 0x802B04A0 - the current map's 0xFF-ended joint byte list for area `id` (0 for none). */
+/* free: C linkage evidenced - the map row is the unmangled `stage_area_word_get` */
+u8* stage_area_word_get(u8 id);
+/* 0x802B08DC - the map-6 area-1 model's animation rate target. */
+/* free: C linkage evidenced - the map row is the unmangled `stage_anim_rate_target_set` */
+void stage_anim_rate_target_set(f32 f);
+/* 0x802B0998 - the area event flag `index` names (`stg_area_flag_ck` of its byte pair). */
+u32 stg_area_flag_index_ck(u8 index);
+/* 0x802B09B8 - sets area `id`'s part flag `j` when the map has that part. */
+/* free: C linkage evidenced - the map row is the unmangled `stage_area_flag_set` */
+void stage_area_flag_set(u8 id, u8 j);
+/* 0x802B45D4 - bit 0 of the stage block's one-shot flag byte. */
+/* free: C linkage evidenced - the map row is the unmangled `stage_oneshot_clear_ck` */
+s32 stage_oneshot_clear_ck(void);
+/* 0x802B45F4 - arms area `index`'s timer. */
+void stage_area_timer_arm(u8 index);
 
 #ifdef __cplusplus
 }

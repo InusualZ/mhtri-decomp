@@ -33,6 +33,9 @@
  * SHAPES. `eft_res_blocks_get` declares its locals in the order the declaration hill-climb found best.
  *   `eft_res_file_load` reads the run's first id byte into a local before it fills the context (retail stores the proID
  *   pointer first, after the byte load).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS.
  *  - `eft_res_file_load`: retail tests the descriptor's size word in r4, ours in r0 (both branches);
  *  - `eft_res_models_spawn`: the texture loop loads the model's +0x118 before its +0x10C link in retail; ours loads
@@ -268,10 +271,6 @@ u32 fn_800F97F0(u16, void*, void*);
 void fn_800FA450(void*);
 void fn_800FA5D4(_EFT*, MHchar*);
 void fn_800FD864(void);
-void sound_job_request(s32, u8, s32, s32, s32, void*, s32);
-void mhchar_reset(void*);
-void mhchar_draw_mode_set(void*, s32);
-void mhchar_model_create(MHchar*, nw4r::g3d::ResFile*, u32, s32);
 void res_mdl_copy_ctor(nw4r::g3d::ResMdl*, const nw4r::g3d::ResMdl&);
 extern void* fn_800A5484(void*);
 extern void* fn_800A5A90(void*, void*, void*, u32);
@@ -318,7 +317,11 @@ char*** eft_map_common_mdl_name_ptr;
  * above (relocaudit). */
 struct _g3d_work;
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u16 get_move_work_max(u8 index);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "sound/sound_job_request.h"
+#include "sound/mhchar_draw_mode_set.h"
+#include "sound/mhchar_model_create.h"
+#include "sound/mhchar.h"
 u8 get_now_areano(void);
 void load_file_req(char*, u32, s32, u32, s32, u32*);
 void push_g3d_wk(struct _g3d_work* work);
@@ -355,15 +358,15 @@ extern "C" void eft_control_init(void) {
     eft_res_bind(0);
 
     eft_control.slots_0x10 = (EftResSlot*)get_move_work_adrs(4);
-    eft_control.slot_count_0x0C = get_move_work_max(4);
+    eft_control.slot_count_0x0C = (u16)get_move_work_max(4);
     memset(eft_control.slots_0x10, 0, eft_control.slot_count_0x0C * 0x48);
 
     eft_control.models_0x1C = (u8*)get_move_work_adrs(5);
-    eft_control.model_count_0x18 = get_move_work_max(5);
+    eft_control.model_count_0x18 = (u16)get_move_work_max(5);
     memset(eft_control.models_0x1C, 0, eft_control.model_count_0x18 * 0x168);
 
     eft_control.heap_0x28 = (u8*)get_move_work_adrs(6);
-    eft_control.heap_count_0x24 = get_move_work_max(6);
+    eft_control.heap_count_0x24 = (u16)get_move_work_max(6);
     eft_control.heap_flags_0x2C = eft_control.heap_0x28 + eft_control.heap_count_0x24 * 0x40;
     memset(eft_control.heap_0x28, 0, eft_control.heap_count_0x24 + eft_control.heap_count_0x24 * 0x40);
 
@@ -1765,7 +1768,7 @@ extern "C" u8* eft_res_model_get(void) {
         if (slot->used_0x00 == 0) {
             slot->used_0x00 = 1;
             ctrl->model_used_0x20++;
-            mhchar_reset(&slot->model_0x04);
+            mhchar_reset((MHchar*)&slot->model_0x04);
             return (u8*)&slot->model_0x04;
         }
         slot++;
@@ -1780,7 +1783,7 @@ extern "C" void eft_res_model_release(void* self_) {
 
     if (self->field_0x10C != NULL) {
         push_g3d_wk((struct _g3d_work*)self->field_0x10C);
-        mhchar_reset(self);
+        mhchar_reset((MHchar*)self);
         self->field_0x10C = NULL;
     }
     EftResModelSlot* slot = (EftResModelSlot*)ctrl->models_0x1C;
@@ -2143,7 +2146,7 @@ extern "C" void eft_res_models_spawn(_EFT* self, void** models, s32 mode, s32 co
         for (i = 0; i < count; i++) {
             if (((EftModel**)models)[i] != NULL) {
                 fn_800FA450(((EftModel**)models)[i]);
-                sound_job_request(1, 1, (s32)((EftModel**)models)[i], 2, flags, arg, 0);
+                sound_job_request(1, 1, (s32)((EftModel**)models)[i], 2, flags, (const VEC3*)arg, 0);
             }
         }
     }
@@ -2154,7 +2157,7 @@ extern "C" void eft_res_models_spawn(_EFT* self, void** models, s32 mode, s32 co
                        == ((EftResModelLink*)((EftModel**)models)[i]->field_0x10C)->field_0x04) {
                 fn_800FA5D4(self, (MHchar*)((EftModel**)models)[i]);
                 sound_job_request(1, ((EftModel**)models)[i]->field_0x35, (s32)((EftModel**)models)[i]->field_0x118, 0,
-                                  flags, arg, 0);
+                                  flags, (const VEC3*)arg, 0);
                 g3d_root_model_bind(pRoot, ((EftModel**)models)[i]->field_0x118);
             }
         }

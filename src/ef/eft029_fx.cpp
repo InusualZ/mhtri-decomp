@@ -33,7 +33,6 @@
 #include "pl.h"
 #include "gx.h"
 #include "unsplit/unknown.h"
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "userdata_util.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
 #include "ef/effect.h" /* effect_move / change_paramscale_eff (rule 2) */
@@ -50,7 +49,6 @@
 #include "sound/se_req.h" /* the player SE requests (rule 2) */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
 #include "g3d/g3d_scnroot.h" /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
-#include "rotLocalMatX.h" /* rotLocalMatX (rule 2) */
 #include "stage/get_now_mapno.h" /* get_now_mapno (rule 2) */
 #include "ef/eft029_fx.h"
 

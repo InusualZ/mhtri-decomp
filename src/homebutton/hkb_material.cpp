@@ -26,10 +26,10 @@
  *   calls light_color_assign at 0x802BF430. Implicit assignments select different callees.
  * SHAPES. ReserveGXMem groups the 4-byte control records before scaling their count. The separate SRT byte
  *   count and the map/stage subtotal reproduce retail's allocation-size calculation.
- * RESIDUALS. Init (0x805313A8): retail copies DefaultBlackColor as one aggregate (four lha, then four sth); src/gx.h
- *   declares GXColorS10::operator= out of line, so the copy here is field by field.  Without that member declaration
- *   (a POD colour) `mTevCols[0] = DefaultBlackColor;` matches the row; `g3d/g3d_resmat.cpp` defines the member.
- *   SetupGX (0x805323D4): widening the final stage count before the loop restores the stage,
+ * SHAPES. Init copies DefaultBlackColor through GXColorS10's implicit assignment, inlined there (four lha, then four
+ *   sth); the constructor's `#pragma dont_inline on` calls the same assignment out of line, and the link keeps
+ *   g3d/g3d_resmat.cpp's copy (0x8009639C).
+ * RESIDUALS. SetupGX (0x805323D4): widening the final stage count before the loop restores the stage,
  *   index and bound registers there. The explicit TEV loop still uses r31 for the matrix flags
  *   and r24 for the stage pointer (retail r26 and r25).
  *   Flip blockers: .text differs from +0x304. Retail emits the AnimationLinkList constructor before the
@@ -80,14 +80,6 @@ static inline f32 CosDeg(f32 deg) {
 /* Returns the sine of an angle in degrees. */
 static inline f32 SinDeg(f32 deg) {
     return math::SinFIdx(deg * (256.0f / 360.0f));
-}
-
-/* Copies a signed TEV colour component by component. */
-static inline void CopyColorS10(GXColorS10* pDst, const GXColorS10& src) {
-    pDst->r = src.r;
-    pDst->g = src.g;
-    pDst->b = src.b;
-    pDst->a = src.a;
 }
 
 /* Sets a signed TEV colour to opaque white. */
@@ -384,7 +376,7 @@ Material::Material(const res::Material* pRes, const ResBlockSet& resBlockSet) {
 
 /* 0x805313A8 (0x70): sets the default TEV colours and an empty GX record block. */
 void Material::Init() {
-    CopyColorS10(&mTevCols[0], DefaultBlackColor);
+    mTevCols[0] = DefaultBlackColor;
     SetWhiteColorS10(&mTevCols[1]);
     SetWhiteColorS10(&mTevCols[2]);
     InitBitGXNums(&mGXMemCap);

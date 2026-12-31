@@ -7,6 +7,7 @@
 
 #include "types.h"
 #include "nw4r/math.h"
+#include "userdata_util.h" /* vec_to_mh_vec3 (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
@@ -23,7 +24,7 @@ void fn_801173AC(void* self);
 extern "C++" { /* the map spells both `__FUc`: C++ free functions, not C names */
 #endif
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u32 get_move_work_max(u8 kind);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #ifdef __cplusplus
 }
 #endif
@@ -42,8 +43,5 @@ struct _EFT;
 
 /* The target objects reference this by its C++ mangling
  * (`vec_to_mh_vec3__FPQ34nw4r4math4VEC3P3Vec`), so it is declared with C++ linkage (relocaudit). */
-#ifdef __cplusplus
-void vec_to_mh_vec3(Vec3* dst, struct Vec* src);   /* converts the engine vector to nw4r's */
-#endif
 
 #endif /* MHTRI_UNSPLIT_EF_H */

@@ -277,7 +277,7 @@ void em_state_refresh(EmWork* self);
 void fn_80140AF8(EmWork* self, u32 a, u8 b);
 
 /* the stream readers `enemy/em_kind.cpp` owns */
-u8 fn_80140768(u8* in);
+u32 em_stream_cmd_len(u8* in);
 s16 fn_80140778(u8* in, u8 code, u8 mode);
 
 
@@ -305,7 +305,7 @@ extern "C" u32 em_userdata_script_run(EmWork* self) {
     u32 flag = 0;
     u8 byte = 0;
     u8 count = 0;
-    u8 len;
+    u32 len;
     u32 i = 0;
 
     if (self->stream_0x958 == NULL) {
@@ -374,7 +374,7 @@ extern "C" u32 em_userdata_script_run(EmWork* self) {
             }
         }
 
-        len = fn_80140768(self->stream_0x958);
+        len = em_stream_cmd_len(self->stream_0x958);
         if ((u8)len == 0xff && self->stream_0x958[0] != 0xff) {
             em_user_data_reenter(EM_ENEMY_WORK(self));
             continue;
@@ -898,7 +898,7 @@ extern "C" s16 fn_8013BDE4(u8** in, u32 id, s16* out) {
 
     *out += n;
     *in += n;
-    len = (s16)((u8)fn_80140768(*in) + 1);
+    len = (s16)((u8)em_stream_cmd_len(*in) + 1);
     *out += len;
     return len;
 }

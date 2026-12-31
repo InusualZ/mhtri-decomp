@@ -1,5 +1,5 @@
 /* lobby/lb_entry_changed_clr.h - leaf header (docs/plan.md 6.5 rule 2): `lobby/lb_companion_ui.cpp`'s
- *   `lb_entry_changed_clr`, for `lobby/fn_802FA9A0.cpp`.  C linkage (the map row is a plain name). */
+ *   `lb_entry_changed_clr`, for `lobby/lb_unlock.cpp`.  C linkage (the map row is a plain name). */
 #ifndef MHTRI_LOBBY_LB_ENTRY_CHANGED_CLR_H
 #define MHTRI_LOBBY_LB_ENTRY_CHANGED_CLR_H
 

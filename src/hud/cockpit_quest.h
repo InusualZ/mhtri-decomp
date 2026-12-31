@@ -219,7 +219,6 @@ extern u32 cockpit_act_mask_a1[];
 extern u32 cockpit_act_mask_b1[];
 
 /* ---- callees with no header of their own yet ---- */
-s32 color_lerp(s32 a, s32 b, f32 t);                   /* 0x802E270C, `hud/layout.cpp` */
 void math_sincos_idx(f32* a, f32* b, f32 t);            /* 0x80500EF4 */
 u16 quest_bar_id_keep(u16 id, _PLW* plw);               /* 0x802E73B8, the band below's last function */
 
@@ -231,13 +230,11 @@ u16 quest_bar_id_keep(u16 id, _PLW* plw);               /* 0x802E73B8, the band 
 void PitTrapSet(const VEC3* pos, u8 kind);
 
 /* ---- callees whose map name is a mangling: the front-end reproduces it (rule 9) ---- */
-void drawshape_set_texture_array(u16 id, const _mh_tex_uv_* uv); /* 0x80053ACC */
-void drawshape_set_vertex_array(const _mh_ivec2_* verts);        /* 0x80053860 */
 u8 get_option_cfg(u8 index);                    /* 0x803BEC70 -> get_option_cfg__FUc */
 u8 get_arena_cfg(u8 a, u8 b);                   /* 0x803BEBF0 -> get_arena_cfg__FUcUc */
 void set_blendmode(u8 a, u8 b, u8 c);           /* 0x800E4574 -> set_blendmode__FUcUcUc */
 u8 get_now_mapno(void);                         /* 0x802AFC74 -> get_now_mapno__Fv */
-u16 get_move_work_max(u8 index);                /* 0x800CFAD0 -> get_move_work_max__FUc */
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
 
 #endif /* MHTRI_HUD_COCKPIT_QUEST_H */

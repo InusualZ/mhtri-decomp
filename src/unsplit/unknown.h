@@ -13,6 +13,7 @@
 #define MHTRI_UNSPLIT_UNKNOWN_H
 
 #include "types.h"
+#include "userdata_util.h" /* cpSetRotMatrix (rule 2) */
 #include "nw4r/math.h"
 #include "gx.h"
 
@@ -20,6 +21,7 @@
  * 0x802B8DF8/0x802BE638 sites declared here until that range registered. */
 #include "camera/camera.h"
 #include "ef/fn_8030681C.h"
+#include "hud/cockpit.h"
 
 struct MHchar;
 struct _CP_VECTOR;
@@ -62,24 +64,10 @@ void eft_em_spawn_param(struct _ENEMY_WORK* self, u32 a, u32 b, void* v, f32 s, 
  * (0x802B8DF8) left this group when `camera/fn_802B5C58.cpp` registered that range - its owner's
  * header carries it now (rule 2).  `ai_npc_item_give` (0x802D884C) is declared by its owner's leaf header,
  * `ai/ainpc_move.h`. */
-s16 cockpit_ticket_acquire(struct _PLW* self, void* work);   /* the ticket, or -1 while another holds it */
 /* Added with `Pl/fn_80273B14.cpp`: 0x80335CE8 (hud below, enemy above) names different modules, so its
  * home is this file.  0x8029F73C moved to `menu/menu_item.h` (rule 2): `menu/menu_item.cpp`
  * registered the range 0x8029F3C8..0x802A6624, which owns that address. */
 
-/* 0x8033A920 and 0x80463EE0 - called by `enemy/fn_802F5138.cpp`'s action band (an idle-mode
- * retire request and a release request).  Neither address has a registered unit in either
- * direction, and their nearest registered neighbours name different modules
- * (`hud/fn_80324F7C.c` below 0x8033A920, `enemy/em033_prog.cpp` above it;
- * `Runtime.PPCEABI.H/Gecko_ExceptionPPC.cp` below 0x80463EE0, `AX/AXFXReverbHi.c` above it), so
- * the module is undecided and the declaration belongs in this band, not in a guessed one.  The
- * 0x802FA9A0 / 0x802FAB98 / 0x802FAFB4 / 0x802FAFC4 group left this block when main landed
- * `lobby/fn_802FA9A0.cpp` (now 0x802FA9A0..0x802FBA94, which owns all four) - they are declared in
- * `lobby/fn_802FA9A0.h` now (rule 2). */
-/* 0x80463EE0 - a float-returning two-argument function: `ef/fn_80114E34.cpp` carries the
- * signature its own call sites set (`f32 sinf(s16, f32)`), which is the one declared
- * here; the action band tail-calls it with its own parameters. */
-f32 sinf(s16 a, f32 b);
 /* `.sbss` 0x80794868 - the frame counter: `main.cpp`'s frame end increments it after the retrace wait, the lobby item
  * list and the stream player copy it as a tick stamp, and the network layer callback stamps peer joins with it.  No
  * registered range covers it (the bracketing `.sbss` claims are `main.cpp` below and `face_tex.cpp` above). */
@@ -121,7 +109,6 @@ u32 get_stg_eft_col(u8 area, u8 which);
 u8 eftGetKeyAlpha(u8* key, long frame);
 void eftGetKeyRGB(u8* keys, long frame, u8* r, u8* g, u8* b);
 u16 Get_motion_no(struct _PLW* plw);
-void cpSetRotMatrix(struct _CP_VECTOR* rot, Mtx34* mtx);
 #else
 u8 get_now_areano();
 u8 get_now_mapno();
@@ -130,7 +117,6 @@ u32 get_stg_eft_col(u8 area, u8 which);
 u8 eftGetKeyAlpha(u8* key, long frame);
 void eftGetKeyRGB(u8* keys, long frame, u8* r, u8* g, u8* b);
 u16 Get_motion_no(struct _PLW* plw);
-void cpSetRotMatrix(struct _CP_VECTOR* rot, Mtx34* mtx);
 #endif
 
 #ifdef __cplusplus /* C++-only: outside the extern "C" block, so C++ linkage is kept */

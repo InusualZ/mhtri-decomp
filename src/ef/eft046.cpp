@@ -23,6 +23,7 @@
 #include "lobby/lb_menu_pos_tbl.h" /* getItemListSelection */
 #include "quest/quest_entry.h" /* quest_record_find / quest_result_field_text_get */
 #include "ef/math_sin_rad.h"
+#include "userdata_util.h" /* setVector3 (rule 2) */
 /* signatures the calls below use, when they differ from the owner header's: a cast call is the same direct call. */
 
 /* retail addresses each table of this file with its own lis/addi pair, and keeps every float multiply and add
@@ -42,7 +43,6 @@ void menu_target_marker_retire(_EFT* self);
 } /* extern "C" */
 
 /* The mangled callees (real C++ signatures - rule 9). */
-void setVector3(nw4r::math::VEC3* v, f32 x, f32 y, f32 z);
 
 /* 0x8031F304 - spawn the second effect family over `arg`. */
 extern "C" void menu_target_marker_set(void* arg) {

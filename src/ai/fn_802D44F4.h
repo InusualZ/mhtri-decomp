@@ -8,6 +8,7 @@
 #define MHTRI_AI_FN_802D44F4_H
 
 #include "types.h"
+#include "hud/cockpit.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -53,14 +54,10 @@ typedef struct HudNotice {
 } HudNotice;
 
 /* 0x802DA1A8 - stores the watched flag pointer into the slot `hud_notice_spawn` returned. */
-void hud_notice_set_flag_ptr(HudNotice* notice, u8* flag);
 /* 0x802DA1B0 - clears the sixteen 0x20-byte AI slot records at 0x806BD808 (each body is a byte store); the
  * function reads no argument.  Renamed with `quest/quest_entry.cpp`; GUESS name from that loop. */
-void ai_slots_clear(void);
-void ainpc_entry_update_all(void);                  /* 0x802DA344 */
 /* 0x802DA454 - claims a free slot of the notice pool and fills it from the arguments (kind, id, the
  * position and three mode bytes); returns the slot. */
-HudNotice* hud_notice_spawn(s32 kind, s32 id, s16 x, s16 y, s32 a, s32 b, s32 c);
 
 struct _AINPC_W;
 /* 0x802D7DB4 - whether the AI NPC's +0x420 == 5 state has its +0x422 timer running (0 for an empty record). */
@@ -69,11 +66,9 @@ s32 ai_npc_hold_ck(struct _AINPC_W* self);
 s32 ai_npc_arrived_ck(struct _AINPC_W* self);
 
 /* 0x802D9F58 - the HUD colour word of player `player`. */
-u32 player_color_get(u8 player);
 void ai_npc_hold_item_arm(void);                  /* 0x802D6534, called by hud/cockpit_quest.cpp's
                                           * `quest_slot_arm_a` (its body is written in this unit) */
 
-void ainpc_entry_draw_all(void);                  /* 0x802DA3CC, registered by address */
 
 /* 0x802D94C4 - the area-mode setter `enemy/em020_prog.cpp`'s `em020_area_model_set` calls for
  * the em020 area models: once the screen-state query `quest_move_state_valid_ck` is true it arms
@@ -84,7 +79,6 @@ void ainpc_element_report_set(u8 mode);
 
 /* 0x802D9EA4 - forwards to the reaction dispatcher (its consumers call it with no argument: the AI work
  * pointer is the caller's `r3`).  Added with `quest/arenatask.cpp` (rule 2: this range owns it). */
-void ai_npc_reaction_forward(void);
 
 #ifdef __cplusplus
 }

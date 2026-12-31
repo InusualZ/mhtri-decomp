@@ -22,6 +22,7 @@
 #include "nw4r/db_assert.h"   /* nw4r::db::Panic, owner nw4r/db_assert.cpp (rule 2) */
 #include "g3d/g3d_anmobj.h"
 #include "g3d/g3d_obj.h"      /* nw4r::g3d::AnmObj (rule 1) */
+#include "MSL/mathf.h" /* fmodf (rule 2) */
 
 #pragma peephole off
 #pragma pool_data off
@@ -32,7 +33,6 @@ extern "C" const u8 anm_typename_AnmObj[] = {0x00, 0x00, 0x00, sizeof("AnmObj"),
 /* 0x80791168 - the frames one update step advances at rate 1. */
 f32 nw4r::g3d::FrameCtrl::smBaseUpdateRate = 1.0f;
 
-extern "C" f32 fmodf(f32 x, f32 y);
 extern "C" f32 math_fmod(f32 x, f32 y);
 
 namespace nw4r {

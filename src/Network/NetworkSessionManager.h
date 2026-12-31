@@ -726,11 +726,6 @@ void networkSessionReflectCallback(s32 event, s32 index, u32 arg, s32 size, cons
 /* untyped: caller-owned payload - the six arguments are forwarded unchanged */
 void networkSessionReflectCallbackEx(void* a0, void* a1, void* a2, void* a3, void* a4, void* a5);
 
-/* this unit's own stream helpers */
-/* untyped: caller-owned payload - the array constructors take raw element pointers */
-void __construct_array(void* ptr, void* ctor, void* dtor, u32 size, u32 count);
-/* untyped: caller-owned payload - the array destructors take raw element pointers */
-void __destroy_arr(void* ptr, void* dtor, u32 size, u32 count);
 
 }
 

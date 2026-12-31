@@ -19,7 +19,8 @@
  *   GUESS (data): em009_slide_curve, em009_pick_tbl, em009_route_points, em009_turn_seq_0/1,
  *   em009_demo_keys3/_a/_a_time/_b, em009_se_seq_<sub-state> (the sub-state that first plays each table) with their
  *   em009_se_rec/pos records, the `Em009ProgTbl` slot names.
- * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: get_move_work_max (the definition returns u16 but 22 units declare u16/u32/s32; declaring all u16 regresses 67 functions, first em_spawn_count_get 100 -> 98.15); em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
+ * RESIDUALS (call-shape casts). remaining cast macros, each measured by direct-call trial against the owner declaration: em_mot_set (one prototype cannot serve every unit: u16 motion regresses em030_act7_0 98.38 -> 97.72 and em_act_arm_mot_mode 100 -> 96.05, s32 motion regresses 12 functions, first em016_walk_approach 100 -> 98.21).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): `em009_action_select` recovers in full (`u32` count, `(u16)` at the loop compare); no residual.
  * RESIDUALS. None in `.text` (every row and its raw words agree with the target).  `.sdata2` is 0x29C against the
  *   claim's 0x2A0 (the trailing word is the section's 8-byte alignment pad; the linked DOL hashes the same).
  * SHAPES. `em009_act2_11`'s motion select is a ternary of u16 arms passed through a u16 view of `em_mot_set`
@@ -73,7 +74,6 @@
 #pragma fp_contract off
 
 /* Call-site views: each macro casts a callee to the signature its call sites use (the same direct call). */
-#define get_move_work_max_c1 ((u16 (*)(u8))get_move_work_max)
 /* The motion setter's own width (`em_mot_set` narrows its motion to u16 first, `enemy/em_common.h`): a ternary of
  * u16 arms passed to it is masked in place after the join. */
 #define em_mot_set_c1 ((void (*)(struct _ENEMY_WORK*, u16, s32, s32))em_mot_set)
@@ -3553,7 +3553,7 @@ u32 em009_action_select(_ENEMY_WORK* self, u32 arg) {
     u8 kind = stage_map_kind_get(self->field_0x1E0);
     u32 probe;
     struct _ENEMY_WORK* work;
-    u16 max;
+    u32 max;
     u16 i;
     u32 hit;
     u32 found;
@@ -3583,8 +3583,8 @@ u32 em009_action_select(_ENEMY_WORK* self, u32 arg) {
     if (hit == 0 && self->value_0x452 >= 900) {
         found = 0;
         work = (struct _ENEMY_WORK*)get_move_work_adrs(3);
-        max = get_move_work_max_c1(3);
-        for (i = 0; i < max; i++, work++) {
+        max = get_move_work_max(3);
+        for (i = 0; i < (u16)max; i++, work++) {
             if (self->group != i && em_work_die_ck(work) != 1 && work->team == 9 &&
                 work->area_no == self->area_no) {
                 found = 1;

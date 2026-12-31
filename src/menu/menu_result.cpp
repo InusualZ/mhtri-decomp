@@ -54,7 +54,8 @@
  *    order for the two compiler-generated lifetimes. A hunt-page `row_value` local in place of `value` measures 99.46.
  *  - `q_result_phase_next`: retail leaves the loop by `bne exit; b top`, ours by `beq top`; `for (;;)`, `while`,
  *    `do-while`, `continue`, a return inside the loop and idea 277's `if (c) break; else continue;` all compile the same
- *    (the exit block is the fall-through, so the pass folds `bne exit; b top` into `beq top`).
+ *    (the exit block is the fall-through, so the pass folds `bne exit; b top` into `beq top`); a `continue;` after the
+ *    guarded `break` and the store inside the `if` are equal, a `found` flag loop condition lower.
  *  - `multi_box_grid_clear`: one `mullw` operand order (both operand orders and casts measured equal).
  *   flipcheck: `.text` (the rows above, +4 B) and extabindex differ; `.sbss` emits `multi_box_save_keep`'s 2 bytes of
  *   the claimed 0x8 (the body reads only bytes 0 and 1); `.sdata`/`.sdata2` differ only by their trailing alignment.
@@ -577,8 +578,8 @@ BOOL q_result_phase_next(QResultScreen* self, u8 phase)
             break;
         case 7:
             if (q_result_phase_is_3(self) == 0) {
-                userdata_size_records_update(&q->sizes_0x0A4[0].size_min, 0);
-                userdata_size_records_update(&q->sizes_0x0A4[0].size_max, 1);
+                userdata_size_records_update((Q_SizeRecord*)&q->sizes_0x0A4[0].size_min, 0);
+                userdata_size_records_update((Q_SizeRecord*)&q->sizes_0x0A4[0].size_max, 1);
             }
             phase = 8;
             break;

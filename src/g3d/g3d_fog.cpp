@@ -21,8 +21,8 @@
 #include "gx.h"
 #include "RVLGX/GXPixel.h"         /* GXSetFog / GXSetFogRangeAdj / GXInitFogAdjTable (rule 2) */
 #include "nw4r/db_assert.h"        /* nw4r::db::Panic (rule 2) */
-#include "face_tex.h"           /* color_rgba_copy (rule 2) */
 #include "g3d/g3d_fog.h"
+#include "g3d/g3d_camera.h"         /* mtx44_ptr (rule 2) */
 #include "g3d/light_obj_is_enable.h" /* fog_is_valid / fog_ptr, owner g3d/g3d_anmscn.cpp (rule 2) */
 
 #pragma peephole off
@@ -30,7 +30,6 @@
 #pragma dont_inline on
 
 extern "C" {
-f32 (*mtx44_ptr(const nw4r::math::MTX44* pMtx))[4];
 void fog_set_data(nw4r::g3d::Fog* pFog, nw4r::g3d::FogData* pData);
 }
 

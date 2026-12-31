@@ -17,7 +17,7 @@
 
 #include "types.h"
 
-#include "DB/DBPrintf.h"
+#include "DB/db.h"
 #include "OS/OS.h"
 #include "OS/OSContext.h"
 #include "OS/OSError.h"

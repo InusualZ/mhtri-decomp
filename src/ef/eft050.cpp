@@ -45,7 +45,6 @@
 #include "ef/fn_800CDB2C.h" /* push_g3d_wk */
 #include "Runtime.PPCEABI.H/memset.h" /* memset - owner Runtime.PPCEABI.H/memset.c */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "nw4r/math_types.h" /* mtx34_rotate_vec3 (rule 2) */
 #include "userdata_util.h" /* the vector helpers (rule 2) */
 #include "Pl/pl_hit_sphere.h" /* hit_point_sphr (rule 2) */
@@ -65,11 +64,13 @@
 #include "lobby/lb_s13_status_icon_ids.h" /* lb_s13_status_icon_ids (rule 2) */
 #include "camera/camera.h" /* get_camera_pos / get_camera_direction / get_current_view_mtx (rule 2) */
 #include "camera/camera_angle_x_get.h" /* camera_angle_x_get / camera_angle_y_get / camera_underwater_ck (rule 2) */
-#include "rotLocalMatX.h" /* rotLocalMatZ (rule 2) */
 #include "sound/mhchar_mat_alpha_set.h" /* mhchar_mat_alpha_set (rule 2) */
 #include "g3d/mtx34_inverse.h" /* mtx34_inverse (rule 2) */
 #include "draw_shape/mtx34_copy.h" /* mtx34_copy (rule 2) */
 #include "ef/eft001.h" /* mtx34_set_trans (rule 2) */
+#include "menu/menu_message.h" /* get_item_name_str, get_player_name_str, get_digit_str (rule 2) */
+#include "ai/ai_npc_behaviour_get.h" /* ai_npc_behaviour_get (rule 2) */
+#include "ai/ai_npc_pair_values_get.h" /* ai_npc_pair_values_get (rule 2) */
 
 /* ---------------------------------------------------------------------------------------------------
  * the records this unit reads
@@ -225,13 +226,7 @@ extern "C" {
 #endif
 
 void draw_font_idx_num(u16 id, s32 value, u32 mode, const _mh_ivec2_* pos);
-u32 calc_xz_angle(f32 a, f32 b, f32 c, f32 d);
-const u8* ai_npc_behaviour_get(u8 index);
-void ai_npc_pair_values_get(u8 a, u8 b, u16* out);
 const u8* lb_entry_id_get(u8 index);
-s8* get_item_name_str(u8 id);
-s8* get_player_name_str(u8 index);
-s8* get_digit_str(u8 id);
 void lb_item_box_count_draw(void* work, u16 id, u32 arg);
 void eft052_box_list_draw(u16 id, const void* tbl, const void* pos, u16 id2, u32 arg);
 void lb_item_box_grid_draw(CockpitItemBlock* self);
@@ -323,7 +318,6 @@ extern CockpitItemBlock eft052_item_box;
 s8* LbStr(u8 kind, u16 id);
 void draw_font_idx(u16 id, s8* str, u32 mode, const _mh_ivec2_* pos);
 u16 ran_suu(long index);
-s32 chk_pointer(void);
 void eft004_set(u8 type, nw4r::math::VEC3* pos, f32 scale, u32 param, u8 flag);
 
 #pragma peephole off
@@ -448,7 +442,7 @@ extern "C" void lb_item_box_grid_draw(CockpitItemBlock* self)
     draw_sprite_anim_ary(lb_item_box_grid_sprite_ids, 0, &anchor);
     found = 0;
     spr_data_copy(&frame, get_lsp_data(0x1307, 0));
-    uv_pair_copy(&frame_pos, &frame);
+    uv_pair_copy(&frame_pos.x, &frame.pos.x);
     for (i = 0; i < 0x32; i++) {
         lb_item_box_cell_pos_get(i, &digit);
         if (i < 0x14) {
@@ -457,13 +451,13 @@ extern "C" void lb_item_box_grid_draw(CockpitItemBlock* self)
             id = 0x209B;
         }
         spr_data_copy(&rec, get_lsp_data(id, 0));
-        uv_pair_copy(&rec, &digit);
+        uv_pair_copy(&rec.pos.x, &digit.x);
         frame.pos.x = (s16)(digit.x + frame_pos.x);
         frame.pos.y = (s16)(digit.y + frame_pos.y);
         draw_sprite(rec, &anchor);
         if (self->cursor_0x0E == i) {
             found = 1;
-            uv_pair_copy(&cursor, &digit);
+            uv_pair_copy(&cursor.x, &digit.x);
         }
         if ((u8)(self->state_0x00 + 0xFF) <= 1) {
             if (chk_pointer() == 0) {
@@ -735,7 +729,7 @@ extern "C" void eft050_fish_alive(_EFT* self)
     if (self->field_0x06 < 3) {
         ofs = *(&(self->pos_0x18 - work->pos_0x08));
         ofs.y = 0.0f;
-        if (vec3_len((f32*)&ofs) > work->scale_0x24) {
+        if (vec3_len(&ofs) > work->scale_0x24) {
             vec3_normalize_into(&ofs, &ofs);
             self->pos_0x18 = *(&(work->pos_0x08 + (ofs * work->scale_0x24)));
         }

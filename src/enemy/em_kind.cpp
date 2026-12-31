@@ -8,10 +8,14 @@
  * NAMES. `em_kind_release` (0x80141050, the dump answers only `zz_`) and the static `em_prog_trace2` are GUESSES from
  *   their bodies, and the file name `em_kind` is a GUESS from `em_kind_release`; the other rows keep the map's `fn_`
  *   stems.
- *   GUESS (from each body and its callers): `enemy_data_by_team_get`, `em_prog_route_start` (latches the route
+ *   GUESS (from each body and its callers): `em_stream_cmd_len` (0x80140768, the length of the command at the
+ *   stream cursor), `enemy_data_by_team_get`, `em_prog_route_start` (latches the route
  *   program and sends the enemy to its first/last/nearest entry), `em_prog_partner_cond_ck` (command 0x4B, the tracked
  *   partner's condition), `em_prog_sight_line_ck` (command 0x4C, `pl_coll_sweep_ck` between the enemy and its target),
  *   and the `Pl/pl_act.cpp` callees `pl_act6_52_54_61_62_ck`/`pl_act6_class_ck` (registry proposals).
+ * RESIDUALS (get_move_work_max). The owner's single `u32` declaration (owner ruling 2026-12-30): every caller here
+ *   recovers in full (a `u16` local, a `u32` count narrowed at the compare, or a `(u16)` call cast, chosen per site by
+ *   measurement); no residual.
  * RESIDUALS. Every row is written.
  *  - `fn_8013BE60` (+12 B): the exits inside the `in[1]` switch (`return result`) each reload the result where retail
  *    branches to one shared `lha` (a goto shape, rule 8; the mismatched-id exit is a `break` out of the loop and
@@ -24,6 +28,9 @@
  *   registry names land in the map.
  *   `em_snd_proc_tbl` (.bss 0x806A7734) is not this unit's: it sits after `enemy/enemy_control.cpp`'s `.bss` and
  *   `em_common.cpp`'s `em_hook_get` reads it too.
+ * SHAPES. fn_8013CAA0 returns after the served record only when `recs_0x9A4` is set: a NULL record falls through to
+ *   the restore path (retail's `beq` to the `fn_80140AF8` block; the former `recs && ...` test returned for it, 99.94 ->
+ *   100, playbook 444).
  * SHAPES. fn_8013CAA0 picks the sub-command into a `u8 sub` with an `if`/`else` and passes it to `fn_8013AB74`, whose
  *   third parameter is `u8` (as its definition in `enemy/fn_80138074.cpp`): retail's `clrlwi` at the join before the
  *   call (98.70 -> 99.94; a ternary argument or a `u32` local lets the 0 share the record clears' register).
@@ -37,9 +44,7 @@
  *   `#pragma optimization_level 4` around `fn_8013BE60` and `fn_801408B4`: only level 4 lowers a two-value `switch`
  *   range as `subi` + `cmplwi` (the same pragma regresses `fn_801406E0` and `em_kind_release`, so it is scoped);
  *   `*in++` reads keep retail's pointer-increment order; `em_prog_trace2` is a static empty helper defined right after
- *   `fn_80140B10` so its `b` lands on the next word; `fn_80140B20` is `__declspec(export)` (force-active in retail);
- *   the 16 callees the folded sources declared differently are called through cast macros (`<name>_cN`,
- *   `<name>_viewN`) and the disagreeing header declarations are renamed away around their `#include`.
+ *   `fn_80140B10` so its `b` lands on the next word; `fn_80140B20` is `__declspec(export)` (force-active in retail).
  * RESIDUALS. fn_801406E0: one temp (r44 r0 vs retail r3: `addi r3,r3,1` against `addi r0,r3,1`; `++len`, `len += 1`,
  *            wider `len` types and scoped optimiser pragmas measure the same or lower; so do `u8` parameters, the
  *            table byte read in place of `len`, one shared `return len` and `(len + 1u)`/`(u8)`/`% 16` spellings).
@@ -48,6 +53,8 @@
  *            at both uses and `ctx` stored after the flag update measure the same or lower.
  * SHAPES. fn_8013D054's `value` is a `u8` (row matches).
  * SHAPES. `fn_80140778` adds the `u8` skip to `off` in a second statement and advances `in` before `pos`.
+ * SHAPES. `fn_801406E0` and `em_stream_cmd_len` return `u32`: every caller narrows at the use (retail's late `clrlwi`), and
+ *   `fn_80140778`'s skip keeps the raw word (a `u8` return re-extends right after the call).
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: fn_80140354: scope 2 order
  *   `found`, `hit_team`, `count`.
  */
@@ -104,6 +111,7 @@
 #include "ai/ainpc.h" /* _AINPC_W (rule 1) */
 #include "ai/ainpc_w.h" /* ainpc_w, owned by ai/ai_npc.cpp (rule 2) */
 #include "ai/ai_npc_motion_step_ck.h" /* ai_npc_motion_step_ck (rule 2: the owner's leaf header) */
+#include "MSL/mathf.h" /* atan2f (rule 2) */
 /* --------------------------------------------------------------------------------------------- */
 /* The enemy work record.  Fields are listed at their real offsets; `pad_0xNNN` is only what the
  * handlers never touch.  size: at least 0xA04 (the largest field read is +0xA00). */
@@ -200,12 +208,8 @@ extern u32 eft_slot_shape_hit_ck(void *a, u8 b, Vec3 *c, f32 d);
 u32 PlayMode_ck(void);
 
 extern "C" {
-extern f32 sqrt_f32(f32 x);
-extern f32 atan2f(f32 y, f32 x);
 /* `eft_slot_effect_key` (0x8034539C): its owner's header, `ef/eft_slot.h` (rule 2). */
 extern void fn_8013C57C(_ENEMY_WORK *self, u8 *in, u8 flag);
-extern "C" Vec3 get_worldlocal_pos(Vec3* pos, u8 area);
-extern f32 stg_area_ceiling_get(u32 idx);
 }
 
 
@@ -240,7 +244,9 @@ struct EnemyData* get_enemy_data(_ENEMY_WORK* work);
 
 /* `get_move_work_adrs__FUc` (its owner's header) / `get_move_work_max__FUc` (`ef/system_core.cpp`). */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs (rule 2) */
-u16 get_move_work_max(u8 area);
+#include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "sound/mhchar_mdl_prepare.h"
+#include "sound/mhchar_res_bank_set.h"
 
 /* `load_file_req__FPcUllUllPUl` (`ef/system_core.cpp`): (name, destination, size, callback, flag, context). */
 void load_file_req(char* name, u32 data, s32 size, u32 callback, s32 flag, u32* ctx);
@@ -309,7 +315,6 @@ extern "C" {
  * (playbook 42); their owners' headers do not declare them. */
 
 /* this unit's own entry points, used before their definitions below */
-u8 fn_80140768(u8* in);
 void fn_80140B0C(u8 a, u32 b, u8 c);
 void em_res_file_row_copy(EmFileRow* dst, EmFileRow* src);
 s32 fn_80140E48(char* name, u32 size, u8 flag);
@@ -323,7 +328,6 @@ void fn_8013C244(_ENEMY_WORK* self, u8* in, u32 id);
 
 /* the enemy band's other units */
 void fn_8013AA00(_ENEMY_WORK* self);
-u32 stg_area_flag_index_ck(u8 id);
 char* em_res_buffer_alloc(u8 id);
 void em_res_peer_count_dec(s32 id);
 u32 em_res_buffer_claim(u8 id);
@@ -343,8 +347,6 @@ void* nw_res_entry_get(s32 handle);
 s32 res_mem_index_get(char* name);
 void nw_res_em_mdl_handle_set(void* work);
 void nw_res_em_mot_handle_set(void* work);
-void mhchar_mdl_prepare(void* a);
-void mhchar_res_bank_set(u32 a, u8 b, void* c);
 s32 res_file_get_res_mdl(void* a, u32 b);
 
 
@@ -365,7 +367,7 @@ s16 fn_8013BE60(_ENEMY_WORK* self, u8* in, u8 id, u8 sub, s16 value) {
     s16 count;
     f32* sight;
     s32 found;
-    u8 len;
+    u32 len;
 
     dist = -1.0f;
     limit = dist;
@@ -378,7 +380,7 @@ s16 fn_8013BE60(_ENEMY_WORK* self, u8* in, u8 id, u8 sub, s16 value) {
     len = fn_801406E0(id, in[0]);
     switch (in[0]) {
     case 0:
-        in += len;
+        in += (u8)len;
         switch (sub) {
         case 4:
             sight = em_sight2_get(self);
@@ -505,7 +507,7 @@ s16 fn_8013BE60(_ENEMY_WORK* self, u8* in, u8 id, u8 sub, s16 value) {
         break;
     case 1:
     case 2:
-        in += len;
+        in += (u8)len;
         result = fn_80140778(in, id, 1);
         break;
     case 255:
@@ -842,12 +844,13 @@ void fn_8013CAA0(_ENEMY_WORK *self, u8 *in) {
         }
         if (fn_8013AB74(self, 2, sub) == 1) {
             em_target_pos_set(self, 0);
-            if (self->recs_0x9A4 != 0 &&
-                (u32)((*(u8 *)self->recs_0x9A4) - 252) > 3) {
-                self->field_0x1F9 = 1;
-                self->field_0x1FA = 1;
+            if (self->recs_0x9A4 != 0) {
+                if ((u32)((*(u8 *)self->recs_0x9A4) - 252) > 3) {
+                    self->field_0x1F9 = 1;
+                    self->field_0x1FA = 1;
+                }
+                return;
             }
-            return;
         }
     }
     fn_80140AF8(self, 3, self->field_0x95C);
@@ -2154,13 +2157,13 @@ s16 em_prog_partner_cond_ck(_ENEMY_WORK* self, u8* in) {
             break;
         }
         if (hit == 0) {
-            in += fn_801406E0(0x4B, in[0]);
+            in += (u8)fn_801406E0(0x4B, in[0]);
             fn_8013BDE4(&in, 0x4B, &value);
         }
         break;
     }
     case 2:
-        in += fn_801406E0(0x4B, in[0]);
+        in += (u8)fn_801406E0(0x4B, in[0]);
         value = fn_80140778(in, 0x4B, 1);
         break;
     case 255:
@@ -2204,13 +2207,13 @@ s16 em_prog_sight_line_ck(_ENEMY_WORK* self, u8* in) {
         from.y += height;
         to.y += height;
         if (pl_coll_sweep_ck(&from, &to, 20.0f, 1, 0xFFFF, self->area_no, em_hit_mask_get(self)) != 0) {
-            in += fn_801406E0(0x4C, in[0]);
+            in += (u8)fn_801406E0(0x4C, in[0]);
             fn_8013BDE4(&in, 0x4C, &value);
         }
         break;
     }
     case 2:
-        in += fn_801406E0(0x4C, in[0]);
+        in += (u8)fn_801406E0(0x4C, in[0]);
         value = fn_80140778(in, 0x4C, 1);
         break;
     case 255:
@@ -2274,12 +2277,12 @@ s16 fn_8013F8D8(_ENEMY_WORK* self, u8* in) {                    /* 0x4E */
     switch (in[0]) {
     case 0:
         if (self->prog_0xA00 == NULL) {
-            in += fn_801406E0(0x4E, in[0]);
+            in += (u8)fn_801406E0(0x4E, in[0]);
             fn_8013BDE4(&in, 0x4E, &value);
         }
         break;
     case 2:
-        in += fn_801406E0(0x4E, in[0]);
+        in += (u8)fn_801406E0(0x4E, in[0]);
         value = fn_80140778(in, 0x4E, 1);
         break;
     case 0xFF:
@@ -2316,11 +2319,11 @@ s16 fn_8013F9D8(_ENEMY_WORK* self, u8* in) {                    /* 0x50 */
         if (em_break_state_ck(self) != 0) {
             break;
         }
-        in += fn_801406E0(0x50, in[0]);
+        in += (u8)fn_801406E0(0x50, in[0]);
         fn_8013BDE4(&in, 0x50, &value);
         break;
     case 2:
-        in += fn_801406E0(0x50, in[0]);
+        in += (u8)fn_801406E0(0x50, in[0]);
         value = fn_80140778(in, 0x50, 1);
         break;
     case 0xFF:
@@ -2347,7 +2350,7 @@ void fn_8013FB08(_ENEMY_WORK* self, u8* in) {                   /* 0x52, two-arg
             fn_8013BE60(self, in, 0x52, 0, (s16)rec->code);
         } else {
             fn_80140AF8(self, 0x11, self->field_0x95C);
-            in += fn_801406E0(0x52, in[0]);
+            in += (u8)fn_801406E0(0x52, in[0]);
             fn_80140778(in, 0x52, 1);
         }
     } else {
@@ -2363,11 +2366,11 @@ s16 fn_8013FB9C(_ENEMY_WORK* self, u8* in) {                    /* 0x53 */
         if (em_flag_0x8AD_ck(self) != 0) {
             break;
         }
-        in += fn_801406E0(0x53, in[0]);
+        in += (u8)fn_801406E0(0x53, in[0]);
         fn_8013BDE4(&in, 0x53, &value);
         break;
     case 2:
-        in += fn_801406E0(0x53, in[0]);
+        in += (u8)fn_801406E0(0x53, in[0]);
         value = fn_80140778(in, 0x53, 1);
         break;
     case 0xFF:
@@ -2387,11 +2390,11 @@ s16 fn_8013FC60(_ENEMY_WORK* self, u8* in) {                    /* 0x54 */
         if (self->field_0x1FD != 0) {
             break;
         }
-        in += fn_801406E0(0x54, in[0]);
+        in += (u8)fn_801406E0(0x54, in[0]);
         fn_8013BDE4(&in, 0x54, &value);
         break;
     case 2:
-        in += fn_801406E0(0x54, in[0]);
+        in += (u8)fn_801406E0(0x54, in[0]);
         value = fn_80140778(in, 0x54, 1);
         break;
     case 0xFF:
@@ -2438,10 +2441,10 @@ s16 fn_8013FD98(_ENEMY_WORK* self, u8* in) {                    /* 0x59 */
     case 0: {
         u8 found = 0;
         if (self->team != 0x12 || self->field_0x360 <= 0) {
-            u16 count = get_move_work_max(2);
+            u32 count = get_move_work_max(2);
             u16 i;
             EmAreaWork* rec = (EmAreaWork*)get_move_work_adrs(2);
-            for (i = 0; i < count; i++, rec++) {
+            for (i = 0; i < (u16)count; i++, rec++) {
                 if (rec->active != 0 && rec->area_no == self->area_no && pl_act_grabbed_ck((_PLW*)rec) != 0) {
                     found = 1;
                     break;
@@ -2449,13 +2452,13 @@ s16 fn_8013FD98(_ENEMY_WORK* self, u8* in) {                    /* 0x59 */
             }
         }
         if (found == 0) {
-            in += fn_801406E0(0x59, in[0]);
+            in += (u8)fn_801406E0(0x59, in[0]);
             fn_8013BDE4(&in, 0x59, &value);
         }
         break;
     }
     case 2:
-        in += fn_801406E0(0x59, in[0]);
+        in += (u8)fn_801406E0(0x59, in[0]);
         value = fn_80140778(in, 0x59, 1);
         break;
     case 0xFF:
@@ -2495,11 +2498,11 @@ s16 fn_8013FF5C(_ENEMY_WORK* self, u8* in) {                    /* 0x5E */
         if (self->field_0x9F7 == self->area_no) {
             break;
         }
-        in += fn_801406E0(0x5E, in[0]);
+        in += (u8)fn_801406E0(0x5E, in[0]);
         fn_8013BDE4(&in, 0x5E, &value);
         break;
     case 2:
-        in += fn_801406E0(0x5E, in[0]);
+        in += (u8)fn_801406E0(0x5E, in[0]);
         value = fn_80140778(in, 0x5E, 1);
         break;
     case 0xFF:
@@ -2532,11 +2535,11 @@ s16 fn_801400BC(_ENEMY_WORK* self, u8* in) {                    /* 0x61 */
         if (self->field_0x1F9 != 0) {
             break;
         }
-        in += fn_801406E0(0x61, in[0]);
+        in += (u8)fn_801406E0(0x61, in[0]);
         fn_8013BDE4(&in, 0x61, &value);
         break;
     case 2:
-        in += fn_801406E0(0x61, in[0]);
+        in += (u8)fn_801406E0(0x61, in[0]);
         value = fn_80140778(in, 0x61, 1);
         break;
     case 0xFF:
@@ -2556,11 +2559,11 @@ s16 fn_80140178(_ENEMY_WORK* self, u8* in) {                    /* 0x62 */
         if (stg_area_flag_index_ck(in[1]) != 0) {
             break;
         }
-        in += fn_801406E0(0x62, in[0]);
+        in += (u8)fn_801406E0(0x62, in[0]);
         fn_8013BDE4(&in, 0x62, &value);
         break;
     case 2:
-        in += fn_801406E0(0x62, in[0]);
+        in += (u8)fn_801406E0(0x62, in[0]);
         value = fn_80140778(in, 0x62, 1);
         break;
     case 0xFF:
@@ -2596,11 +2599,11 @@ s16 fn_80140298(_ENEMY_WORK* self, u8* in) {                    /* 0x66 */
         if (self->field_0x1F8 != 0) {
             break;
         }
-        in += fn_801406E0(0x66, in[0]);
+        in += (u8)fn_801406E0(0x66, in[0]);
         fn_8013BDE4(&in, 0x66, &value);
         break;
     case 2:
-        in += fn_801406E0(0x66, in[0]);
+        in += (u8)fn_801406E0(0x66, in[0]);
         value = fn_80140778(in, 0x66, 1);
         break;
     case 0xFF:
@@ -2619,12 +2622,12 @@ s16 fn_80140354(_ENEMY_WORK* self, u8* in) {                    /* 0x67 */
     case 0: {
         u8 found;
         u8 hit_team;
-        u16 count;
+        u32 count;
         hit_team = in[1];
         found = 0;
         count = get_move_work_max(3);
         _ENEMY_WORK* rec = (_ENEMY_WORK*)get_move_work_adrs(3);
-        for (u16 i = 0; i < count; i++, rec++) {
+        for (u16 i = 0; i < (u16)count; i++, rec++) {
             if (self->group != i && rec->active != 0 && rec->team == hit_team &&
                 (rec->field_0x1C8 & 8) != 0) {
                 found = 1;
@@ -2632,13 +2635,13 @@ s16 fn_80140354(_ENEMY_WORK* self, u8* in) {                    /* 0x67 */
             }
         }
         if (found == 0) {
-            in += fn_801406E0(0x67, in[0]);
+            in += (u8)fn_801406E0(0x67, in[0]);
             fn_8013BDE4(&in, 0x67, &value);
         }
         break;
     }
     case 2:
-        in += fn_801406E0(0x67, in[0]);
+        in += (u8)fn_801406E0(0x67, in[0]);
         value = fn_80140778(in, 0x67, 1);
         break;
     case 0xFF:
@@ -2658,11 +2661,11 @@ s16 fn_801404B8(_ENEMY_WORK* self, u8* in) {                    /* 0x68 */
         if (fn_80137704(self, 1) != 0) {
             break;
         }
-        in += fn_801406E0(0x68, in[0]);
+        in += (u8)fn_801406E0(0x68, in[0]);
         fn_8013BDE4(&in, 0x68, &value);
         break;
     case 2:
-        in += fn_801406E0(0x68, in[0]);
+        in += (u8)fn_801406E0(0x68, in[0]);
         value = fn_80140778(in, 0x68, 1);
         break;
     case 0xFF:
@@ -2682,11 +2685,11 @@ s16 fn_80140580(_ENEMY_WORK* self, u8* in) {                    /* 0x69 */
         if (fn_80137704(self, 2) != 0) {
             break;
         }
-        in += fn_801406E0(0x69, in[0]);
+        in += (u8)fn_801406E0(0x69, in[0]);
         fn_8013BDE4(&in, 0x69, &value);
         break;
     case 2:
-        in += fn_801406E0(0x69, in[0]);
+        in += (u8)fn_801406E0(0x69, in[0]);
         value = fn_80140778(in, 0x69, 1);
         break;
     case 0xFF:
@@ -2715,7 +2718,7 @@ void fn_80140670(_ENEMY_WORK* self, u8* in) {                   /* 0x6C, two-arg
 }
 
 /* The stream helpers. */
-u8 fn_801406E0(u32 code, u32 sub) {
+u32 fn_801406E0(u32 code, u32 sub) {
     u8 len;
 
     if ((u8)code < 0x6D) {
@@ -2742,7 +2745,7 @@ u8 fn_801406E0(u32 code, u32 sub) {
     return 0xFF;
 }
 
-u8 fn_80140768(u8* in) {
+u32 em_stream_cmd_len(u8* in) {
     return fn_801406E0(in[0], in[1]);
 }
 
@@ -2768,7 +2771,7 @@ s16 fn_80140778(u8* in, u8 code, u8 mode) {
         }
         if (in[0] == want) {
             if (in[1] == 0) {
-                skip = ((s32 (*)(u8*))fn_80140768)(in) + 1;
+                skip = em_stream_cmd_len(in) + 1;
                 off = fn_80140778(in + (u8)skip, code, 1);
                 off += (u8)skip;
                 pos += off;
@@ -2797,7 +2800,7 @@ s16 fn_80140778(u8* in, u8 code, u8 mode) {
             }
         }
         if (stop == 0) {
-            skip2 = fn_80140768(in) + 1;
+            skip2 = em_stream_cmd_len(in) + 1;
             pos += skip2;
             in += skip2;
         }

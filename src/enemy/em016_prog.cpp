@@ -96,7 +96,6 @@
 #include "enemy/fn_8012EC74.h" /* em_float_depth_get/em_surface_clamp/em_hit_timer_ck/em_height_follow */
 #include "unsplit/unknown.h" /* SystemWork / system_w */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the owner header (rule 2) */
 #include "stage/shell_set_func_ptr.h" /* `shell_set_func_ptr` and its slots (rule 2: the owner's header) */
 #include "enemy/em016_prog_types.h"
 #include "enemy/em_reaction_req.h" /* em_reaction_req */
@@ -116,6 +115,10 @@
 #include "lobby/fn_801E0ADC.h" /* eft_em_spawn_joint */
 #include "ef/get_move_work_adrs.h" /* get_move_work_adrs */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
+#include "ef/eft018.h" /* eft_spawn_pos_in_area (rule 2) */
+#include "lobby/fn_8030121C.h" /* eft_em_spawn (rule 2) */
+#include "g3d/g3d_resanmchr.h" /* anm_chr_result_rot_mul (rule 2) */
+#include "ef/eft009.h" /* eft009_spawn_at_joint, eft009_spawn_at_pos (rule 2) */
 /* The SE programs the three sound dispatchers play (this unit's `.data`, not emitted yet). */
 extern EmSeEntry em016_se_seq_18[]; /* 0x805AAD90 */
 extern EmSeEntry em016_se_seq_17[]; /* 0x805AADB8 */
@@ -219,7 +222,6 @@ f32 get_em_chg_scale(struct _ENEMY_WORK* self);
 f32 get_em_scale(struct _ENEMY_WORK* self);
 void get_joint_wmat_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::MTX34* out);
 void get_joint_wpos_em(struct _ENEMY_WORK* self, u32 joint, nw4r::math::VEC3* out);
-void rotVecY(nw4r::math::VEC3* v, u32 angle);
 
 extern "C" {
 /* ------------------------------------------------------------------------------------------------ *
@@ -272,12 +274,6 @@ u32 em_demo_time_ck(s16 a);
 void em_demo_pos_set(_ENEMY_WORK* self, f32 a, f32 b, f32 c);
 void em_demo_rot_set(_ENEMY_WORK* self, f32 a, f32 b, f32 c);
 void em_demo_enable(_ENEMY_WORK* self);
-void eft009_spawn_at_joint(_ENEMY_WORK* self, u32 a, u32 b, u32 c, f32 d);
-void eft009_spawn_at_pos(_ENEMY_WORK* self, u32 a, u32 b, u32 c, f32 d, nw4r::math::VEC3* p);
-void eft_spawn_type10(_ENEMY_WORK* self, u32 a, u32 b, nw4r::math::VEC3* p, f32 d);
-void eft_spawn_pos_in_area(nw4r::math::VEC3* p, u8 a, u32 b, u32 c, f32 d);
-void eft_em_spawn(_ENEMY_WORK* self, u32 a, u32 b, nw4r::math::VEC3* p, f32 c);
-f32 sin_idx_get(u16 a);
 
 }
 
@@ -301,7 +297,6 @@ extern EmSeShiftPair em016_aim_vec_pair_3;
 
 u8 em_parts_damage_level_get(_ENEMY_WORK*, u8);
 
-void cpSetRotMatrix(struct _CP_VECTOR* rot, MTX34* mtx);
 
 extern "C" {
 /* The plain callees, declared with the call sites' arity and return widths. */
@@ -310,7 +305,6 @@ void em_drop_item_spawn(EmActWork* self, VEC3* pos, s32 value);
 void joint_mtx_store(EmMtxHolder* holder, void* src);
 void joint_mtx_load(EmMtxHolder* holder, void* mtx);
 void anm_chr_result_scale_set(void* holder, void* vec);
-void anm_chr_result_rot_mul(void* holder, void* mtx);
 void mtx34_set_trans(MTX34* mtx, VEC3* vec);
 void eft_rot_vec_copy(void* dst, void* src);
 
@@ -2731,7 +2725,7 @@ extern "C" void em016_atk_lunge(_ENEMY_WORK* self, u8 kind) {
             motion = kind == 6 ? 0x29 : 0x2C;
             blend = 0x18;
             dir = self->vec_0x36C - self->pos;
-            if (vec3_length_sq(&dir.x) > 0.001f) {
+            if (vec3_length_sq(&dir) > 0.001f) {
                 vec3_normalize_into(&dir, &dir);
                 vec3_sub_assign((Vec*)&self->vec_0x36C, (Vec*)&static_cast<const VEC3&>(dir * 500.0f));
             }

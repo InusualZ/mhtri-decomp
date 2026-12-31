@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (472)
+## Ideas that work (476)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -480,7 +480,11 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 491 | [An inlined call behind an && guard swaps two volatile registers: move the guard into a wrapper inline](491-inlined-call-behind-an.md) | works | source-shape, allocator | A caller's `if (a && b) obj.inlineFn();` matches except two volatile temporaries inside the inlined body swap registers (r3/r4). |
 | 492 | [Retail loads an inner loop's count once before the loop: hold the record field in a function-scope local declared first](492-retail-loads-an-inner.md) | works | source-shape, allocator | Retail loads `rec->count` once before an inner loop that makes calls (a callee-saved register in the compare), ours reloads it at every test; a constant elsewhere in the function is also hoisted differently. |
 | 493 | [Saved registers rotate among a function's cursors: reuse one local for two roles, as the original reuses its pivot cursors for the partition](493-saved-registers-rotate-among.md) | works | source-shape, allocator | Three or more pointer cursors of the same type rotate through the same saved registers (r26..r28 for retail's r28/r29/r26) and declaration orders do not fix it. |
-| 494 | [An inline output reference preserves a repeated rectangle load and the saved float registers](494-inline-width-output.md) | works | source-shape, allocator | Direct subtraction loses the second load of a rectangle edge. A value-returning getter restores the load but rotates three saved floating-point registers. |
+| 494 | [Stack stores retail never reads back: fill the local table through a walking pointer, not volatile](494-stack-stores-retail-never.md) | works | source-shape | Retail stores a run of values to a stack array it never reads back; ours drops the stores (the function shrinks) unless the array is volatile |
+| 495 | [A copy operator retail inlines in one function and calls in another is the implicit one: drop the declaration](495-copy-operator-retail-inlines.md) | works | source-shape, linker | Retail copies a POD record inline (all loads, then all stores) in one function and calls its `__as__` in another; ours copies field by field through a declared member |
+| 496 | [A .sdata object retail addresses with lis/addi is placed with __declspec(section ".sdata")](496-sdata-object-retail-addresses.md) | works | data, sections, source-shape | Every function matches through unsized `extern` arrays, but the claimed `.sdata` is not emitted - defined after the users the objects move to `.data`, defined before them the uses become `@sda21`. |
+| 497 | [A u32 return the callers used as u16: keep the u32 count and narrow it at the compare](497-u32-return-the-callers.md) | works | source-shape, measurement | Declaring a callee u32 (its one true view) adds or moves a clrlwi in callers that were matched against a u16 view |
+| 498 | [An inline output reference preserves a repeated rectangle load and the saved float registers](498-inline-width-output.md) | works | source-shape, allocator | Direct subtraction loses the second load of a rectangle edge. A value-returning getter restores the load but rotates three saved floating-point registers. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 

@@ -9,6 +9,8 @@
 
 #include "lobby/lobby_w.h" /* `LbLobbyWork`/`lobby_w`, owned by `lobby/lb_menu_pos_tbl.cpp` (rule 1/2) */
 #include "face_tex/lobby_world_block.h" /* `lobby_world_block`, owned by face_tex.cpp (rule 2) */
+#include "Network/network_pat_control.h" /* CalculateEvents (rule 2) */
+#include "userdata_util.h" /* calcDistanceSqXZ (rule 2) */
 
 /* The block `lobby_world_block` (a 4-byte pointer in `.sbss`) points at.  This range reads the one byte the
  * item-list page mirrors. */
@@ -170,7 +172,6 @@ extern const f32 lbl_80799CD8;       /* .sdata2 0x80799CD8 */
 extern const f32 lbl_80799C78;       /* .sdata2 0x80799C78 - the per-row step scale */
 extern const f32 lbl_80799C7C;       /* .sdata2 0x80799C7C - the "scrolled to the end" mark */
 extern u32 frame_counter;             /* .sbss 0x80794868 - the page's tick counter */
-s32 CalculateEvents();
 /* 0x80223E54 - `lobby/lb_equip_page.cpp`'s helper the Pl units call on the actor model (C linkage). */
 s32 pl_rig_weapon_kind_set(s32 model);
 /* The page layer's model helpers the rig update (0x80224AC4-0x80229ECC) calls: `pl_equip_color_apply` reads `self->equipA`
@@ -202,7 +203,6 @@ s32 ck_WideMode(void);
 
 /* A free function whose parameters carry the namespace type (`__FPQ34nw4r4math4VEC3...`), so declared at global
  * scope like `nw4r/math.h`'s `setVector3`. */
-f32 calcDistanceSqXZ(VEC3* a, VEC3* b);
 
 
 #endif /* MHTRI_LOBBY_FN_8021E1EC_H */

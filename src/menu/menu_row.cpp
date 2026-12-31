@@ -121,7 +121,7 @@ extern "C" s8 menu_row_monster_index_get(u8 monster) {
 /* Finds the row whose kind and key words match `entry` in the 8-row item table. */
 extern "C" u32 menu_row_find(const MenuRowData* entry) {
     u32 found = 0;
-    MenuRowData* rows = userdata_item_rows_get();
+    MenuRowData* rows = (MenuRowData*)userdata_item_rows_get();
 
     for (u32 i = 0; i < 8; i++, rows++) {
         u32 kind = rows->kind;
@@ -158,14 +158,14 @@ extern "C" u32 menu_row_find(const MenuRowData* entry) {
 
 /* Clears the row at `index` in the 8-row item table. */
 extern "C" void menu_row_clear(u16 index) {
-    MenuRowData* row = &userdata_item_rows_get()[index];
+    MenuRowData* row = &((MenuRowData*)userdata_item_rows_get())[index];
 
     row->kind = 0;
 }
 
 /* Counts the empty rows of the 8-row item table. */
 extern "C" u16 menu_row_empty_count(void) {
-    MenuRowData* rows = userdata_item_rows_get();
+    MenuRowData* rows = (MenuRowData*)userdata_item_rows_get();
     u8 count = 0;
 
     for (u32 i = 0; i < 8; i++) {
@@ -184,7 +184,7 @@ extern "C" u32 menu_row_reserve(MenuRowData* entry) {
     if (menu_row_empty_count() == 0) {
         return 2;
     }
-    userdata_item_row_push(entry);
+    userdata_item_row_push((Q_ItemRow*)entry);
     return 0;
 }
 
@@ -436,7 +436,7 @@ extern "C" u8 place_rec_alloc(const PlaceRec* src, s16 x, s16 y, s16 width, s16 
     rec->height = height;
     rec->field_0x10 = a;
     rec->field_0x12 = b;
-    place_rec_copy(&rec->key, src);
+    place_rec_copy((Q_ItemRow*)&rec->key, (Q_ItemRow*)src);
     return rec->index;
 }
 
@@ -444,7 +444,7 @@ extern "C" u8 place_rec_alloc(const PlaceRec* src, s16 x, s16 y, s16 width, s16 
 extern "C" u8 place_rec_alloc_spr(const PlaceRec* src, const _SPR_DATA_* spr, const _mh_ivec2_* pos, s16 a, s16 b) {
     _mh_ivec2_ at;
 
-    uv_pair_copy(&at, spr);
+    uv_pair_copy(&at.x, (const s16*)spr);
     if (pos != 0) {
         at.x += pos->x;
         at.y += pos->y;

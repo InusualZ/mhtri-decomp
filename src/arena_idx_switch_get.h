@@ -4,13 +4,13 @@
 #define MHTRI_ARENA_IDX_SWITCH_GET_H
 
 #include "types.h"
+#include "draw_shape.h" /* arena_idx_switch_get (rule 2) */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* 0x80055E50 - whether the arena swaps its own layout set in (`set_arena_idx_switch` stores it). */
-u8 arena_idx_switch_get(void);
 
 #ifdef __cplusplus
 }

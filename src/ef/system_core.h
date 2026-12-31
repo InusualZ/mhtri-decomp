@@ -39,6 +39,22 @@ s32 pack_entry_count(void* data);
 /* untyped: byte range - the loaded archive image and the member inside it */
 void* pack_entry_data(void* data, s32 index);
 
+/* 0x800CF208 - the game mode byte of the system work. */
+u8 GameMode_ck(void);
+/* 0x800CF280 - the move work's state test the menus and the enemy programs gate on. */
+u32 move_work_state_ck(void);
+/* 0x800D0708 - whether `system_w`'s +0x7D3 byte is 1. */
+u32 game_ready_ck(void);
+/* 0x800D0734 - stores the lobby flag byte of the system work. */
+void system_lobby_flag_set(u8 value);
+/* 0x800CEE74 - the size value of monster `monster` at size step `size`, written to `out`. */
+void monster_size_value_get(u8 monster, u16 size, f32* out);
+/* 0x800CEDD4 / 0x800CEE2C - the blocking DVD read and open: the read is clamped to the file's length and answers
+ * the bytes read (0 on failure), the open answers whether it succeeded. */
+/* untyped: byte range - the destination the caller's file is read into */
+s32 dvd_read_wait(struct DVDFileInfo* info, void* buffer, s32 length, s32 offset);
+BOOL dvd_open_wait(const char* path, struct DVDFileInfo* info);
+
 #ifdef __cplusplus
 }
 #endif

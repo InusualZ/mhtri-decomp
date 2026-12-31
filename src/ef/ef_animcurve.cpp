@@ -85,6 +85,7 @@
 #include "ef/ef_animcurve.h" /* the unit's own header */
 #include "ef/ef_creationqueue.h" /* CreationQueue and its two `Add` members (rule 2) */
 #include "nw4r/db_assert.h" /* nw4r::db::Panic and NW4R_ASSERT (rule 2) */
+#include "MSL/mathf.h" /* fabsf (rule 2) */
 
 #pragma peephole off
 #pragma fp_contract off
@@ -353,7 +354,6 @@ struct EfAnimRamp {
 extern "C" {
 
 /* 0x80463F04 - the range helper the fractional key lookup measures its distance with. */
-f32 fabsf(f32 x);
 
 /* The unit's functions, in retail order (each is defined below in the same order). */
 void ef_anim_resolve_tick(u32 mode, const EfAnimHeader* header, u32 step, u16* tick, f32* tickF32,

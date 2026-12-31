@@ -43,7 +43,6 @@
 #include "unsplit/unknown.h"
 #include "unsplit/ef.h"
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers */
 #include "ef/fn_80105314_types.h"
 #include "camera/camera.h" /* get_camera_pos (rule 2) */
 #include "enemy/fn_8012BDF4.h" /* em_work_die_ck (rule 2) */
@@ -53,7 +52,6 @@
 #include "ef/eft001.h" /* mtx34_set_trans */
 #include "g3d/g3d_calcworld.h" /* VEC3::operator+= (rule 2) */
 #include "enemy/fn_8012EC74.h" /* em_water_check, get_em_scale, get_joint_wmat_em (rule 2) */
-#include "rotLocalMatX.h"
 #include "g3d/g3d_scnroot.h" /* __ct__Q34nw4r4math4VEC2Fv (rule 2) */
 #include "ef/RetireParticleAll.h"
 #include "menu/get_pop_dat_ptr.h" /* get_option_21 (rule 2) */
@@ -97,7 +95,6 @@ struct _EFT013_WORK_A {
 /* ---------------------------------------------------------------------------------------------------
  * externs - mangled callees are declared through their real signature (rule 9)
  * ------------------------------------------------------------------------------------------------- */
-extern "C" void mtx34_scale_in_place(void* mtx, nw4r::math::VEC3* v);
 
 /* ---------------------------------------------------------------------------------------------------
  * the unit's tables (.data), in address order
@@ -149,7 +146,6 @@ extern u8 eft013_shell_colors_alt[20];
 
 
 /* STOPGAP-BEGIN(ef-game3#78) */
-void setScaleMat34W(nw4r::math::MTX34* mtx, nw4r::math::VEC3* scale);
 /* STOPGAP-END(ef-game3#78) */
 
 void push_eft_effect_heap_num(nw4r::ef::Effect** effects, long count);

@@ -54,13 +54,15 @@
 #include "ef/get_move_work_adrs.h" /* owned by ef/system_core.cpp (rule 2) */
 #include "ef/get_move_work_max.h" /* get_move_work_max (rule 2) */
 #include "stage/stage_zone_hit_ck.h" /* owned by stage/stg_w.cpp (rule 2) */
-#include "sqrtf_thunk.h"
+#include "userdata_util.h" /* owner of the symbols the folded leaf header declared */
 #include "sound/fn_800D7F54.h" /* `sysSE_stop` (rule 2) */
 #include "sound/fn_800E3CBC.h" /* `set_blendmode` (rule 2) */
 #include "sound/set_zmode.h"
 #include "hud/draw_font_idx.h" /* owned by hud/layout.cpp (rule 2) */
 #include "font/flfnt.h" /* `flfntStrLen` (rule 2) */
 #include "menu/get_pop_dat_ptr.h" /* `get_option_cfg` (rule 2) */
+#include "ef/fn_800CDB2C.h" /* game_ready_ck (rule 2) */
+#include "MSL/mathf.h" /* fabsf (rule 2) */
 
 /* This range's record view of the user-data block; the owner's `lobby_world_block` is a plain `u8*`. */
 static inline LbMenuBigBlock* lb_menu_block(void)
@@ -80,13 +82,10 @@ static inline LbMenuBigBlock* lb_menu_block(void)
  */
 extern "C" {
 u32 lb_menu_actor_angle_get(LbMenuActor* self, VEC3* pos);
-f32 fabsf(f32 v);
 
 u32 lb_menu_angle_rank_get(u32 idx, u32 limit);
 void lb_menu_row_insert(LbMenuCandidate* candidate, LbMenuRow* row);
 f32 lb_fabsf(f32 v);
-u32 game_ready_ck(void);
-u8 userdata_rank_band_get(void);
 
 
 

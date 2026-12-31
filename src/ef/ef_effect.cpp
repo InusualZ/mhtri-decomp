@@ -58,9 +58,10 @@
 #include "nw4r/math.h"
 #include "ef/ef_effect.h" /* nw4r::ef::Effect and ReferencedObject, the unit's own header */
 #include "mh3_pad.h" /* VEC3::VEC3() / VEC3::operator= / VEC3(x, y, z) (rule 2) */
-#include "userdata_util/mtx.h" /* the matrix helpers (rule 2) */
 #include "ef/ef_effectsystem.h" /* EfSys and its memory manager (rule 1) */
 #include "nw4r/ut_list.h" /* nw4r::ut::List_* (rule 2) */
+#include "userdata_util.h" /* mtx34_identity (rule 2) */
+#include "g3d/g3d_calcview.h" /* mtx34_copy_ps (rule 2) */
 
 namespace nw4r {
 namespace db {
@@ -138,8 +139,6 @@ void fn_800A95D8(void* node);
 u32 fn_800A98D4(void* pm, void (*cb)(void*, u32), u32 arg, bool flag, u32 zero);
 void fn_800AE500(void* pm, u32 flag);
 void fn_800AE5B0(void* pm);
-void mtx34_identity(void* mtx);
-void mtx34_copy_ps(MTX34* dst, const MTX34* src);
 u16 fn_8009B374(void* list, void** buf, u16 size);
 
 /* This unit's own symbols (address order). */
