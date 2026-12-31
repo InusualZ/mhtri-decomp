@@ -18,16 +18,14 @@
  *   bgm_ctrl); every BgmCtrl field name is a GUESS from the code that reads it. Foreign registry names (GUESS):
  *   snd_stream_bgm_flag_get, snd_bgm_loading_get, snd_bgm_fade_level_get, stream_cmd_play_locked, lb_special_bgm_ck,
  *   lb_item_list_done_ck, lb_item_list_done_clear, se_volume_curve_tbl.
- * RESIDUALS. snd_quest_frame_end: case 1's `req == 0` compare
- *   in cr1 (retail computes it once, ours twice) and one extra saved GPR.  Retail's first test sends `req == 0`
- *   straight to the `yield == 1` body (`beq cr1` to 0x1748, past the yield load), so the `state 3` arm is unreachable
- *   there; `else if (req == 0 || yield == 1)` gives the cr1 compare at that arm instead (98.82 -> 98.66, +4 B), and
- *   the negated, inverted and `BOOL`-local spellings do not move the compare into the first test.  Retail's flow kept
- *   (`req == 0 || yield == 1` with the dead `req == 0` arm) measures 98.66 in every spelling of the three tests
- *   (`!= 0`, `!(== 0)`, bare, `!req`), with a `u8 req` local, a nested `else { }`, `!(req == 0 || req == cur)`
- *   and De Morgan's form; the scoped pragmas (global_optimizer, propagation, lifetimes, common_subs, dead
- *   assignments, loop invariants off, levels 3/4) do not raise either form.  The first test's compare is never
- *   shared with the second arm's (that arm is a merge point), so the jump into its body stays. demo_stream_stop_ck,
+ * RESIDUALS. snd_quest_frame_end: case 1 follows retail's flow (owner ruling 2026-12-31, kept at 98.66 against the
+ *   98.82 of the old yield-first order): `req == 0` joins the `yield == 1` body, so the `state 3` arm retail emits
+ *   is never reached with `req == 0`.  Retail computes the `req == 0` compare once in cr1 and its first test jumps
+ *   into that body (`beq cr1` to 0x1748, past the yield load); ours tests it again at the merged arm (+4 B) and
+ *   saves one more GPR.  Every spelling of the three tests (`!= 0`, `!(== 0)`, bare, `!req`), a `u8 req` local, a
+ *   nested `else { }`, `!(req == 0 || req == cur)`, De Morgan's form and the scoped pragmas (global_optimizer,
+ *   propagation, lifetimes, common_subs, dead assignments, loop invariants off, levels 3/4) measure 98.66 or lower;
+ *   the first test's compare is never shared with the merged arm (a merge point). demo_stream_stop_ck,
  *   bgm_quest_clear_frame: register colouring and one `clrlwi` before a store.
  *   .bss/.sdata end 4 bytes short of the claims (0x244/0x44 emitted,
  *   0x248/0x48 claimed: the alignment pad before the next unit). Not flippable yet: the registry names above
@@ -1071,7 +1069,7 @@ void snd_quest_frame_end(void) {
                     work->em_state[i] = 1;
                     work->em_cur_track[i] = work->em_req_track[i];
                 }
-            } else if (work->em_yield[i] == 1) {
+            } else if (work->em_req_track[i] == 0 || work->em_yield[i] == 1) {
                 bgm_ch_req(i + 1, 0x15);
                 work->em_state[i] = 2;
             } else if (work->em_req_track[i] == 0) {
