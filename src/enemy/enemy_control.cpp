@@ -45,6 +45,11 @@
  *   `roll`, `pct`, `total`, `r`, `sum`, `pick` (hoisted; `r = roll` is assigned before `total = 0`, retail's `mr r4,r29` before `li r3,0`) | em_stat_level_pick: scope 0 order `roll`, `delta`, `level`; scope 4 order `total`, `r` |
  *   emc_event_targets_ready_ck: hoisted `found`, `i`, `work`; scope 0 order `found`, `waiting`, `t`, `ev`, `i`,
  *   `all`, `target`, `work`, `works`, `max` | em_sub_buffer_release: hoisted `index`, `set`, `i`.
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em_sub_buffer_release`,
+ *   `em_sub_buffer_claim`, `em_stat_level_pick`, `emc_joint_cache_fill` with `global_optimizer off`, `opt_propagation
+ *   off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments off`, `opt_loop_invariants off`,
+ *   `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4` measures equal or lower for every
+ *   row.
  */
 
 #include "types.h"

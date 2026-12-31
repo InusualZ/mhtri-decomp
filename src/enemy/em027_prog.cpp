@@ -36,6 +36,10 @@
  *   switch tables keep their places around them; the unreferenced records are `__declspec(export)`.
  * RESIDUALS (function-pointer-cast macros kept, each measured): ran_suu_c1: the call sites read the full return
  *   register where the owner declares u16; a value cast regresses em027_mini_step -2.91.
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em027_init` with `global_optimizer
+ *   off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments off`,
+ *   `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4`
+ *   measures equal or lower for every row.
  */
 
 #include "types.h"

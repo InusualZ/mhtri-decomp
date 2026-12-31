@@ -106,6 +106,10 @@
  * SHAPES. fn_802D1AFC keeps `fn_802D89D4`'s result in a `u16 motion` local before the second `fn_802D40EC` call (retail moves it through r0).
  * SHAPES. fn_802D2F7C forms the motion row as `entry = (MotionEntry*)lbl_805D3AD8; entry += row;` (base first, then the scaled add).
  * SHAPES. ai_npc_item_stock_get declares `i` first after `self` (regsim's plan order; row matches).
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `ai_npc_m2_step11_arm`,
+ *   `ai_npc_step4_arm`, `fn_802D6A00` with `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`,
+ *   `opt_common_subs off`, `opt_dead_assignments off`, `opt_loop_invariants off`, `opt_strength_reduction off`,
+ *   `scheduling off` or `optimization_level 2`/`3`/`4` measures equal or lower for every row.
  */
 
 #pragma optimization_level 4

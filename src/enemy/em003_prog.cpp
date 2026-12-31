@@ -53,6 +53,10 @@
  *   sound programs before their players, the demo keys before `em003_act12_0`).  A swipe angle that depends on
  *   `arg1` is an `if`/`else` pair; `get_em_base_scale` goes into a local before
  *   `em_mot_speed_set`, and the blend ratio into a local before `em_motion_blend_step`.
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em003_call_group_pick` with
+ *   `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments
+ *   off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4`
+ *   measures equal or lower for every row.
  */
 
 #include "enemy/em_mot_finished_ck.h" /* em_mot_finished_ck (rule 2: the owner's header) */

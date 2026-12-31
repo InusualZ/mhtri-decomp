@@ -30,6 +30,10 @@
  *   em024_tev_color_update. A separate output variable changes six instructions to use r3.
  * SHAPES. `enemy/ENEMY_WORK.h` carries the `em024_0x328` union view of the shared record for this monster's
  *   fields.  `em_turn_seq_*` take `void*`, so the `const` turn tables pass through a `(void*)` cast.
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em024_act7_sub2` with
+ *   `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments
+ *   off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4`
+ *   measures equal or lower for every row.
  */
 
 #include "types.h"

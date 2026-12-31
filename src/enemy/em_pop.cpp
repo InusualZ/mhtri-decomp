@@ -37,6 +37,10 @@
  * SHAPES. In `em_set_kill_record`, the combined reward guard emits the retail `bne; b` exit. MWCC unrolls the
  *   four-rate loop and copies the first rate into the running total. Declaring `pick`, `sum`, then `roll` matches
  *   the retail register order r3, r4, r5.
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em_set_field_setup` with
+ *   `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments
+ *   off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4`
+ *   measures equal or lower for every row.
  */
 
 #include "types.h"

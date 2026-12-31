@@ -43,6 +43,10 @@
  *   is a ternary (`em001_act4_C`, `em001_aim_rot_pick`); `default:` first where retail lays the default block out
  *   before the cases; `return` -> `break` inside the state switches; `em001_spawn_step` reuses its first argument as
  *   the spawn kind (retail colours them into one register).
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em001_tev_color_update` with
+ *   `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments
+ *   off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4`
+ *   measures equal or lower for every row.
  */
 
 #include "enemy/em_mot_finished_ck.h" /* em_mot_finished_ck (rule 2: the owner's header) */

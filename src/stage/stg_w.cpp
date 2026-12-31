@@ -99,6 +99,11 @@
  * SHAPES. `stage_eft_strips_spawn` compares against the literal `0.0f` (no `limit` local): the local made the compiler hoist the
  *   0.0f before the int-to-float constant and swap f30/f31.
  * SHAPES. `stage_parts_seat` declares `j` and `part` first at function scope (regsim plan 1).
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `stage_part_break`,
+ *   `stage_map_obj_load`, `stage_demo_markers_place`, `stage_area_models_seat`, `stage_area_load` with
+ *   `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments
+ *   off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4`
+ *   measures equal or lower for every row.
  */
 
 #include "types.h"

@@ -39,6 +39,10 @@
  *   gives retail's `addi rN,r3,0x328` base.  The data is defined in retail order between the functions (the jump
  *   tables fall between the definitions; the sound programs sit before `em025_act10_se_play`).
  * FLAGS. `em025_head_track` takes a scoped `#pragma opt_propagation off`.
+ * RESIDUALS (scoped pragma sweep, 2026-12-31). A `#pragma push`/`pop` around `em025_head_track` with
+ *   `global_optimizer off`, `opt_propagation off`, `opt_lifetimes off`, `opt_common_subs off`, `opt_dead_assignments
+ *   off`, `opt_loop_invariants off`, `opt_strength_reduction off`, `scheduling off` or `optimization_level 2`/`3`/`4`
+ *   measures equal or lower for every row.
  */
 
 #include "types.h"

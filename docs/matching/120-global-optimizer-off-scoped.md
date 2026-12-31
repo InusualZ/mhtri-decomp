@@ -82,3 +82,15 @@ In five neighbouring setters, the same pragma had already shown this effect. Wit
 is not a CSE temporary that gets coloured first. Run a scoped-pragma sweep over a register-swap row before you
 give up on it. `drawshape_tex_obj_get` in the same unit, and `face_tex_bind`, `cockpit_ammo_gauge_draw` and
 about thirty other register-only rows in the same pass, did not improve (equal or lower).
+
+### A sweep with no gain in the enemy, AI and stage units
+
+The same sweep (`global_optimizer`, `opt_propagation`, `opt_lifetimes`, `opt_common_subs`,
+`opt_dead_assignments`, `opt_loop_invariants`, `opt_strength_reduction` and `scheduling` off, and
+`optimization_level` 2, 3 and 4, each scoped to one function) found no gain on 45 open rows under 2000 B in
+`enemy/`, `ai/` and `stage/` (2026-12-31). These rows include register swaps, a missing `clrlwi` and
+shared tails that retail reaches by cross-case jumps. `global_optimizer off` lowered every row it was tried on,
+for example `em007_action_select` from 99.90 to 90.81 and `em_set_field_setup` from 98.50 to 64.44. A
+saved-register swap between two parameters (`em015_rest`, `em024_act7_sub2`) did not respond, nor did one
+between a parameter and a loop web. The draw_shape exceptions above swapped a global's base with a call
+result. Each unit header's RESIDUALS line records the sweep.
