@@ -18,7 +18,10 @@
  *    8 bytes (0x334 vs 0x328), and the pixel loop's counters take other volatile registers (every local declared at
  *    function scope in regsim's order, `limit` first and the pixel loop's `texel` last, raised the row 97.75 -> 98.22;
  *    playbook 324). The .bss run is 0xC short of the claim (link padding) and the format string is an anonymous
- *    .sdata word here, not `s_fatalFormat`.
+ *    .sdata word here, not `s_fatalFormat`.  Measured 2026-12-31: a `next_line:` label before the line test with
+ *    `goto next_line` on both line-end paths gives retail's branches and size (808 B, 99.75 %, the pixel loop's r5/r7
+ *    left; permdecl and regsim find no order) - not landed (short of 100 %); patch in the e6 lane scratch.  An inner
+ *    `for (;;)` whose top returns on `*str == 0` gets the line-end jumps but tests at the loop top (804 B, 96.53).
  * NAMES (source). `DrawFatalText`'s parameter types and pixel loop follow `ScreenReport` in
  *    github.com/doldecomp/forecast (CC0) @ 92a5782ad2ff `src/revolution/OS/OSFatal.c`.
  * SHAPES. the RGB to YCbCr conversion (ITU-R BT.601 coefficients) is an inline helper expanded for the background and

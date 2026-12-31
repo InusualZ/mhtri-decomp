@@ -31,7 +31,8 @@
  * SHAPES.    Copying each origin through a const reference reproduces the three pairs of stack slots
  *            for messages 14 through 16, eliminating 18 instruction differences at the same size.
  * RESIDUALS. hbmPanelGetTextOrigin (0x8054826C): retail loads the rect before
- *            the 0.0f (direct field stores -8.2 B, an initialiser list -26 B, z first -0.5 B, left first -0.4 B);
+ *            the 0.0f (direct field stores -8.2 B, an initialiser list -26 B, z first -0.5 B, left first -0.4 B; 2026-12-31:
+ *            a `z` local -0.4 B, a Rect copy -24.9 B, a const Rect& -8.2 B, a Vec2f local -8.7 B, an inline x/y/z setter -0.4 B);
  *            hbmPanelLayoutText (0x80545C44), hbmKbWidgetCalc: frame size; register allocation otherwise.
  * SHAPES.    Slot 0x18C's/0x188's Vec2f result is named through a temporary (`Vec2f scaleTemp = ...; Vec2f scale =
  *            scaleTemp;`): retail stores the returned r3/r4 into both and reads the temporary.
@@ -55,6 +56,9 @@
  * RESIDUALS. hbmPanelUpdate: retail stores slot 0x10's raw f64 to scrollY and its frsp copy to the writer, and loads
  *            the caret phase before the 0x1A00 word (a two-statement or f64-local scrollY store compiles the same:
  *            MWCC keeps one `frsp` for both stores); hbmPanelPrepareGlyph retains register differences.
+ *            hbmPanelUpdate's two `fadds` take their operands the other way round: the operand order follows the
+ *            registers, not the source (`2.0f + phase` and `20.0f * wave + hermite` compile the same; dropping the
+ *            `phase` copy -7.6 B).
  * SHAPES. hbmPanelDrawComposition names the scale and half-gap separately before multiplying them.
  *            This restores fmuls f28,f1,f2 at +0x3E8 and completes the 2024-byte match.
  *            Declaring the widths beside the quad coordinates restores f31/f30. Assigning the font height

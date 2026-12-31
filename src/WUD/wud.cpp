@@ -58,7 +58,13 @@
  *   `WUDiUpdateWiiFitSaveData`: the target folds `wudSetWiiFitSaveData`'s NULL and `&local != NULL` tests late and leaves dead
  *   `bl memcpy` calls behind unconditional branches; ours drops the NULL ones and keeps an `addic.` test of the local.
  *   `if (linkKey)` in the helper folds that test but lays the function out 24 B short (83.33); parameter copies,
- *   casts, reference parameters and pragmas on the helper or the caller give no dead call.
+ *   casts, reference parameters and pragmas on the helper or the caller give no dead call.  Measured 2026-12-31: caller
+ *   locals for the two NULLs, `if (p)` tests and a scoped `opt_propagation off` on the caller give retail's `b` over a dead
+ *   call for the address and fold the link key's `&local` test (95.50), but the name's NULL stays live in r29 across the
+ *   calls and keeps its test (536 B against 516, not kept); robojumper/sdk_2009-12-11's `__wudPrepareWBCDevInfo` form (a
+ *   `u8 offset` cursor, static or inline) measures 83.33, and Wii/1.0-1.7 and GC/3.0a5.2 give the same layout.
+ *   `__wudClearControlBlock`: the oracle's indexed `smpList[i]`/`stdList[i]` loops give the target's `wudCB`-based cursor
+ *   only with strength reduction on, which also reduces the `i - 1`/`i + 1` products retail keeps (81.77; 90.73 off).
  *   `WUDiSearchCallback`: the debug-print argument loads and the inquiry count's load/store are scheduled differently;
  *   the count before `services` measured -0.6 B, a typed record local and `++count` change nothing.
  *   GC/3.0a5.2 lowers every switch as a tree, while the target's two- and three-case switches
