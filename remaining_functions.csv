@@ -92,7 +92,7 @@ size_bytes,unit,function,match_percent,address
 340,enemy/enemy_control,em_stat_level_pick,97.1765,0x80142638
 344,WUD/wud,WUDiSyncCheckSearch,99.3023,0x804F9C60
 348,Network/PatInterface,sendLayerBinaryRecord,97.7011,0x80403304
-348,lobby/fn_80219260,lb_award_rows_apply,99.4253,0x8021B690
+348,lobby/fn_80219260,lb_award_rows_apply,99.82758,0x8021B690
 352,Network/NetworkWiiMediator,popTransferRecord__18NetworkWiiMediatorFScPUcll,97.1932,0x80416F20
 356,Network/NetworkSessionStable,downPerformance__20NetworkSessionStableFSc,97.5281,0x803D4354
 356,homebutton/hkb_keyboard,updateComponents__11HkbKeyboardFv,99.8876,0x8053C868

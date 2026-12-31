@@ -24,7 +24,7 @@
  *   the plain field at -O3 measures lower, a `u8 kind` local hoists the load).
  * FLAGS. `lb_award_hunt_bits_count` takes a scoped `#pragma optimization_level 4` (same size; row matches).
  * RESIDUALS.
- *  - `lb_award_rows_apply` (98.3): register order only.
+ *  - `lb_award_rows_apply`: the add operand order of the two hunt counts (see its RESIDUALS line).
  *  - `lb_screen07_step` (98.8): the base and byte registers swap (r4/r3).
  *  - `.data`: our first table after `lb_equip_detail_draw`'s jump table is 8-aligned (+4 B); every later table
  *    follows it.  `.sdata` 45 B against 48 B (section tail).
@@ -35,8 +35,11 @@
  * SHAPES. `lb_talk_reward_give` takes `reward = &rewards_0x10[index]` (the table word stays in r3, retail's
  *   `add r31,r3,r0`) and declares one function-scope `name` for the three message ids, first: the hoisted local
  *   moves `state` to r30 and `reward` to r31 (regsim plan 1; 99.95 -> 100).
- * SHAPES. `lb_award_rows_apply` sums the capture count before the kill count (retail's load order); its `need` and the
- *   row address still take r5/r4 where retail has r4/r3.
+ * SHAPES. `lb_award_rows_apply` loads the capture count into `total` and adds the kill count in a second statement
+ *   (`total = total + kill`): `need` and the row address then take retail's r4/r3 (99.43 -> 99.83; the one-expression
+ *   sum gives r5/r4, `+=` measures 98.62).
+ * RESIDUALS. lb_award_rows_apply: retail loads the capture count first into r0 and adds it as the second operand
+ *   (`add r0,r3,r0`, kill first); every order of the two loads here makes the first-loaded count the first operand.
  * SHAPES. `lb_menu_angle_rank_get` truncates the mirrored rank to an `s16` local before the `6.0f - t - 1.0f` (the conversion slots then share).
  * SHAPES. `lb_award_hunt_bits_count` declares `bits` before `count` (the regsim plan order).
  * SHAPES. Locals are declared in the order retail allocates their saved registers (first declared, highest);
@@ -1539,7 +1542,8 @@ void lb_award_rows_apply(void) {
         } else {
             need = lb_title_hunt_need;
         }
-        total = save->capture_count_0x3AC0[monster] + save->kill_count_0x39C0[monster];
+        total = save->capture_count_0x3AC0[monster];
+        total = total + save->kill_count_0x39C0[monster];
         if (total >= need[0]) {
             lb_title_bit_set(save, hunt->title_0x02 + 2);
         } else if (total >= need[1]) {

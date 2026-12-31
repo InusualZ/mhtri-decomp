@@ -29,9 +29,12 @@
  *   stored byte (`lbz r0,2(r31)`) as retail does (playbook 484; 98.8 -> 100, the C-linkage row has no mangling).
  * SHAPES. lb_count_add_cap99 widens `a` into the sum local and adds `b` in place (`add r3,r3,r0`; playbook 333 split).
  * RESIDUALS. Every row is written.
- *  - `lb_daily_menu_roll`: retail clears the point rows with three zero registers copied from the row offset and adds
- *    the offset to the base each pass; ours stores one zero through a strength-reduced pointer (struct copy, inline
- *    setter, chained stores and a flat u16 index measured, none closer);
+ *  - `lb_daily_menu_roll` (2026-12-30): the point-row clear now matches; the residual is the volatile table base and
+ *    row offset (r4/r5) of the two row loops (regsim: backend temporaries); `&points[n]` rows measure lower (94.4);
+ *  - `lb_goods_slots_draw` (2026-12-30): retail steps the flag walker before the layout walker; `i + bound`, a
+ *    `cells = &flags[bound]` base and `mode != 1` measure the same or lower;
+ *  - `lb_farm_plot_days_get` (2026-12-30): retail copies the raw byte into `days` (`mr r5,r4`); a `u8` field with an `(s8)`
+ *    test and a local read measure the same, the field change drops three rows;
  *  - `lb_deli_screen_draw`: retail loads the hold count after the panel/string arguments of `lb_help_num_put`;
  *  - `lb_goods_slots_draw`: retail computes the page arrow's `mode - 1` after the other arguments;
  *  - `lb_trade_page_draw`, `lb_farm_seed_list_draw`,

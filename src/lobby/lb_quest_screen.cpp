@@ -99,6 +99,9 @@
  * SHAPES. quest_area_spawn_apply: the u16 slot counter gives the 1476-byte retail size, and signed bound checks
  *   give the retail cmpwi instructions. Comparing need first fixes the duplicate-kind compare order. A cursor
  *   puts the release loop's index increment before its pointer increment as in retail.
+ * RESIDUALS. quest_area_spawn_apply (2026-12-30): retail keeps each kind in r0 and reloads it at the store; a duplicate-kind
+ *   loop (95.91), a `static inline` six-way test (95.01, a materialised bool), kind-first compares (97.64) and a separate
+ *   counter for the 128-entry loop (97.56 last declared, equal first) measure lower.
  * RESIDUALS. quest_arena_need_add/quest_arena_key_set: row pointer locals, an inline row accessor, reversed
  *   subscripts, nested or early-return guards, `u32` parameters and the pragma sweep all give ours' operand and
  *   volatile order. note_trade_slots_draw: a named blink walker in regsim's order costs 9-11 B.

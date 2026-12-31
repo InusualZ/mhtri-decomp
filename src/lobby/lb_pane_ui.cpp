@@ -147,6 +147,8 @@
  * SHAPES. lb_entry_pane_menu_step: the sort loop's row count goes through a `u16 next` local before `j = next + i`
  *   (retail's `add` operand order); the set's three ids are `if (ids[n] == 0xFFFF) id = -1; else id = ids[n];` (retail's
  *   `li` follows the compare).
+ * RESIDUALS. lb_color_pane_step (2026-12-30): a `u32`-returning helper (`return 0` on the camera path, `return result`
+ *   elsewhere, the caller returning the call) measures 96.63 at 1044 B.
  * RESIDUALS. lb_color_pane_step: one function without the helper (`return 0` on the camera path, `return result`
  *   elsewhere) gives each return its own `mr r3`/`b` (96.21); a helper result the caller tests costs 41 B.
  *   lb_dye_pane_draw: a pointer sum, a reversed subscript and an indexed slot helper keep the base first.
