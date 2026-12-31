@@ -74,6 +74,9 @@
  *            `list`.
  * RESIDUALS. lb_kitchen_courses_roll: regsim names the `course * 37` bound; a named `limit` (s16/s32/u32, before or
  *   in the loop) costs 5-34 B.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_kitchen_courses_roll`, `lb_kitchen_open`.
  */
 
 #pragma pool_data off

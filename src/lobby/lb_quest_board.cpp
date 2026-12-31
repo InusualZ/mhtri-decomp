@@ -39,6 +39,9 @@
  *   a `u8` kind that retail compares signed is a `switch`; `lb_cmd_repeat_get()` goes through a `u16` local before
  *   the cursor step (retail evaluates it first).
  *   lb_quest_board_reset takes no arguments. Its retail network-control caller branches without preparing r3 or r4.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `draw_quest_board`, `lb_quest_board_step_screen`.
  */
 
 #pragma pool_data off

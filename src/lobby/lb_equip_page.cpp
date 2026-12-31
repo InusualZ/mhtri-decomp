@@ -100,6 +100,10 @@
  *   `voyages`, `i`, `table`, `chance`, `bonus`, `got`, `missed`.
  * RESIDUALS. pl_rig_sub_color_apply: a `u8` result is narrowed into r0 where retail narrows r3 in place (mwcc-debugger
  *   GPR pass 1: a backend temporary; no declaration reaches it).
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `pl_rig_sub_color_apply`, `pl_rig_model_color_set`, `lb_ship_holds_fill`, `pl_rig_model_move`,
+ *   `pl_rig_kind8_pose`, `LbEquipModelCallbackB::ExecCallbackB`.
  */
 #include "types.h"
 #include "nw4r/math.h"

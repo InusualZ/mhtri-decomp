@@ -105,6 +105,13 @@
  * RESIDUALS. quest_arena_need_add/quest_arena_key_set: row pointer locals, an inline row accessor, reversed
  *   subscripts, nested or early-return guards, `u32` parameters and the pragma sweep all give ours' operand and
  *   volatile order. note_trade_slots_draw: a named blink walker in regsim's order costs 9-11 B.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `quest_arena_need_add`, `quest_arena_key_set`, `note_trade_slots_draw`, `note_value_to_slot`,
+ *   `quest_area_spawn_apply`.
+ * RESIDUALS. quest_arena_key_set (2026-12-31): regsim EXACT, callee-saved 2/2; the three differing volatile
+ *   temporaries (`r39`-`r41`) are backend nodes. `(u8)(1 << bit)` and `1 << (s32)bit` give the same bytes; a
+ *   spelled-out `x = x | (1 << bit)` costs 26.6 B.
  */
 
 #include "types.h"

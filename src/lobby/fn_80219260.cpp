@@ -52,6 +52,9 @@
  * FLAGS. lb_equip_detail_blade_draw takes a scoped `#pragma optimization_level 4` (same size, row matches).
  * SHAPES. lb_award_check_all passes zero in r5 to lb_award_progress_ck. The callee ignores r5,
  *   so the unused parameter's word type is a guess. In case 19 the count precedes the bit index.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_award_rows_apply`.
  */
 #include "types.h"
 

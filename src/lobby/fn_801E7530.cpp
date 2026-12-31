@@ -69,6 +69,12 @@
  * RESIDUALS. lb_goods_slots_draw: `i + bound`, `s32`/`u16` counters keep the induction increments in ours' order.
  *   lb_farm_plot_days_get: retail copies the raw byte, not the `extsb`; a `u8` field costs four rows, and the
  *   pragma sweep (common subs, propagation, lifetimes, -O1..3, peephole) does not move it.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_goods_slots_draw`, `lb_farm_plot_days_get`, `lb_daily_menu_roll`.
+ * RESIDUALS. lb_daily_menu_roll (2026-12-31): retail forms `&lb_param_w` before the first `picks` load; a rotation
+ *   loop (-2.4 B) and an `LbParamWork*` local (same bytes) keep ours. lb_farm_plot_days_get: `(u8)` copies of
+ *   `days_0x4` give the same bytes; a `u8` field with an `(s8)` test drops four rows (-19 B).
  */
 #include "types.h"
 

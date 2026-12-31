@@ -80,6 +80,16 @@
  * RESIDUALS. lb_combo_rate_get: regsim names the call result as its own local before `moves`; `_PLW*`-typed moves,
  *   a pointer sum, an assignment in the test and other declaration positions give ours. lb_act_best_keep: dropping
  *   or widening the `(s8)` argument cast keeps the reload in r0.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_combo_rate_get`, `lb_act_best_keep`, `lb_dance_list_step`, `lb_s13_slot_list_draw`, `lb_s13_entry_list_draw`,
+ *   `lb_s13_skill_list_draw`; `scheduling on` costs 87-119 B and `scheduling off`/`opt_strength_reduction off` are
+ *   the same bytes.
+ * RESIDUALS. lb_s13_entry_list_draw/lb_s13_skill_list_draw (2026-12-31): a `bool on` local for the mask test ahead
+ *   of the `entry` load, a `!` flag test and a `(u8)` skill argument give the same bytes. lb_s13_slot_list_draw: a
+ *   comma bound (`slots = ..., i < slots`) moves the `extsh` behind the level load but not between it and the add
+ *   (98.29 -> 98.33, not landed: the plain assignment in the test reads as the source). lb_act_best_keep: no `value`
+ *   local and an `(s32)` argument cast give the same bytes.
  */
 
 #include "types.h"

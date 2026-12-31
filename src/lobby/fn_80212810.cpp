@@ -74,6 +74,9 @@
  *   with `(u8)`/`(s16)` casts give ours.
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: lb_kakou_source_draw: scope 3
  *   order `row`, `i`.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_count_window_draw`, `lb_item_window_draw`, `lb_kakou_source_draw`, `lb_seisan_row_flags_get`.
  */
 #include "types.h"
 #include "lobby/lb_kakou_icon_build.h"

@@ -28,6 +28,9 @@
  * FLAGS. `lb_menu_marker_update` takes a scoped `#pragma opt_loop_invariants off` (same size, raises its row).
  * RESIDUALS. lb_menu_marker_update: the row search's key passed as two words or by value costs 16-41 B; swapping the
  *   compare operands gives ours.
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_menu_marker_update`.
  */
 #include "types.h"
 #include "nw4r/math.h"

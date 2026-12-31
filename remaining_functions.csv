@@ -128,7 +128,6 @@ size_bytes,unit,function,match_percent,address
 484,g3d/g3d_state,g3d_light_table_set_setting,99.3802,0x800854B8
 484,menu/menu_sysmsg,kbd_key_input__Fv,96.3223,0x80455F6C
 488,enemy/em_prog_support,lb_spot_save_step,81.7623,0x80383370
-488,lobby/lb_npc,fn_802050AC,98.2377,0x802050AC
 492,lobby/lb_pane_ui,lb_dye_inner_draw,99.2276,0x801FA0DC
 496,lobby/fn_80212810,lb_count_window_draw,99.8387,0x80214D00
 496,lobby/lb_npc,lb_npc_act_set,99.879036,0x8020A3E4

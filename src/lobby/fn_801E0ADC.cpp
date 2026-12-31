@@ -57,6 +57,9 @@
  * SHAPES. lb_eqshop_goods_draw indexes `lb_eqshop_goods_row_lsp[i]` (a stepped pointer reorders the loop increments) and
  *   keeps its two part records as one `_EQUIP parts[2]` array: the frame aligns the array to 8, the 4 B gap retail leaves
  *   above `row` (two separate records sit 4 B lower; 99.98 -> 100).
+ * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
+ *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
+ *   `lb_eqshop_goods_screen_draw`.
  */
 
 #include "types.h"
