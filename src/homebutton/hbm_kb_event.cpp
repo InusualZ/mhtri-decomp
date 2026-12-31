@@ -50,7 +50,8 @@
  *            before the call that follows).
  * SHAPES.    hkbVuSaveKeys / hkbVuRestoreKeys spell the modifier test `!(state & 0x100)` and `!off ? 0x100 : 0` (the
  *            `cntlzw` forms).
- * RESIDUALS. HkbKbStateClosed::enter: retail's frame is 0x10 smaller and swaps r30/r31 (self/alpha).
+ * SHAPES.    HkbKbStateClosed::enter shares all non-panel translations and alpha stores after the mode switch;
+ *            the common tail restores the 0xE0 frame and r31/r30 allocation (1304 B and all relocations match).
  * NAMES.     GUESS table names __vt__10HkbKbState (0x806579C8) and __vt__16HkbKbStateClosed / __vt__14HkbKbStateOpen /
  *            __vt__17HkbKbStateOpening / __vt__17HkbKbStateClosing (0x80657970 / 0x806578C0 / 0x80657918 / 0x80657868),
  *            the tables the static initialiser stores; HkbKbStateClosing's shares its parent's slots, so retail's
@@ -1290,8 +1291,7 @@ static inline void hkbPaneSetAlpha(nw4r::lyt::Pane* pane, u8 alpha)
 
 #pragma push
 #pragma global_optimizer off
-/* 0x805638D4 (0x518): Puts every animated pane at its start: the wrapped keyboard's panel while it is active,
- * otherwise the sliding parts at their start y and alpha. */
+/* 0x805638D4 (0x518): Sets the panel's active or sliding start and resets all other animated panes. */
 void HkbKbStateClosed::enter()
 {
     switch (((HkbKbWrapped*)owner)->v_0x0F0()) {
@@ -1304,20 +1304,20 @@ void HkbKbStateClosed::enter()
     default:
         hkbPaneSetTranslate(getPanel()->child_0x1A04.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
         hkbPaneSetAlpha(getPanel()->child_0x1A04.getLayout()->mpRootPane, hkbKbAlpha[0]);
-        hkbPaneSetTranslate(getKeyboard()->child_0x4C.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
-        hkbPaneSetTranslate(getKeypad()->child_0x34.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
-        hkbPaneSetTranslate(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
-        hkbPaneSetTranslate(getToolbar()->v_0x0B4(), HkbPoint(0.0f, hkbKbSlideY[0] / 3.0f));
-        hkbPaneSetTranslate(getToolbar()->v_0x0B0(), HkbPoint(0.0f, -hkbKbSlideY[0] / 3.0f));
-        hkbPaneSetTranslate(getGuiPart()->child_0x04.getLayout()->mpRootPane, HkbPoint(0.0f, 0.0f));
-        hkbPaneSetAlpha(getKeyboard()->child_0x4C.getLayout()->mpRootPane, hkbKbAlpha[0]);
-        hkbPaneSetAlpha(getKeypad()->child_0x34.getLayout()->mpRootPane, hkbKbAlpha[0]);
-        hkbPaneSetAlpha(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane, hkbKbAlpha[0]);
-        hkbPaneSetAlpha(getToolbar()->v_0x0B4(), hkbKbAlpha[0]);
-        hkbPaneSetAlpha(getToolbar()->v_0x0B0(), hkbKbAlpha[0]);
-        hkbPaneSetAlpha(getGuiPart()->child_0x04.getLayout()->mpRootPane, hkbKbAlpha[0]);
         break;
     }
+    hkbPaneSetTranslate(getKeyboard()->child_0x4C.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
+    hkbPaneSetTranslate(getKeypad()->child_0x34.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
+    hkbPaneSetTranslate(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane, HkbPoint(0.0f, hkbKbSlideY[0]));
+    hkbPaneSetTranslate(getToolbar()->v_0x0B4(), HkbPoint(0.0f, hkbKbSlideY[0] / 3.0f));
+    hkbPaneSetTranslate(getToolbar()->v_0x0B0(), HkbPoint(0.0f, -hkbKbSlideY[0] / 3.0f));
+    hkbPaneSetTranslate(getGuiPart()->child_0x04.getLayout()->mpRootPane, HkbPoint(0.0f, 0.0f));
+    hkbPaneSetAlpha(getKeyboard()->child_0x4C.getLayout()->mpRootPane, hkbKbAlpha[0]);
+    hkbPaneSetAlpha(getKeypad()->child_0x34.getLayout()->mpRootPane, hkbKbAlpha[0]);
+    hkbPaneSetAlpha(getPredictWidget()->child_0x17F4.getLayout()->mpRootPane, hkbKbAlpha[0]);
+    hkbPaneSetAlpha(getToolbar()->v_0x0B4(), hkbKbAlpha[0]);
+    hkbPaneSetAlpha(getToolbar()->v_0x0B0(), hkbKbAlpha[0]);
+    hkbPaneSetAlpha(getGuiPart()->child_0x04.getLayout()->mpRootPane, hkbKbAlpha[0]);
 }
 #pragma pop
 

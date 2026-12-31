@@ -77,8 +77,8 @@
  *            widget's own slots 0x224..0x240 (hbmKbWidgetInput, ...) are not declared.
  * SHAPES.    The const scroll definitions keep numAnims in r22 across the animation loop. The dynamic group
  *            initializer still places the table at .data+0x20.
- * RESIDUALS. hbmKbWidgetCreatePanel: 24 words differ in register allocation for the inlined cell-list
- *            operations and the text box pointer (r19 where retail uses r20).
+ * SHAPES.    hbmKbWidgetCreatePanel keeps the text box lookup and writer setup in one inline helper.
+ *            This puts the box pointer in r20 at +0x240 and restores all eight affected words.
  * SHAPES.    The constructor builds the scroll record's first 0x10 bytes as HbmKbScrollerView
  *            (homebutton/hbm_kb_scroller.h); the code reads it through HbmPanelScrollView, whose slot 0x10 returns f64
  *            and slot 0x14 an s32 where homebutton/hbm_kb_widget.cpp's callers measure f32 and bool.
@@ -5026,12 +5026,24 @@ inline HbmPaneManager* hbmPanelPaneManager(HbmPanelView* self)
     return (HbmPaneManager*)&self->anim;
 }
 
+static inline void hbmWidgetInitText(HbmPanelView* self)
+{
+    nw4r::lyt::TextBox* box = (nw4r::lyt::TextBox*)self->anim.layout->rootPane->v_0x03C(self->textBoxName, 1);
+    box->SetString(L"", 0);
+    self->writer.charSpacing = box->mCharSpace;
+    self->writer.lineSpace = box->mLineSpace;
+    self->writer.fontWidth = box->mFontSize.width;
+    self->writer.fontHeight = box->mFontSize.height;
+    self->textRect = box->GetPaneRect(self->drawInfo);
+    self->anim.v_0x06C(self->textMtx, &self->drawInfo, (const nw4r::math::MTX34*)&box->mGlbMtx);
+    s_colorShadow = box->GetTextColor(0);
+}
+
 /* 0x8054D0AC (0x530): Creates the keyboard widget: the panel, its pane listener and pane manager, the font, the text
  * box's metrics, colour and matrix, and the two scroll buttons with their animations, then initialises it. */
 void hbmKbWidgetCreatePanel(HbmPanelView* self, MEMAllocator* allocator, HbmTextBufferSet* buffers)
 {
     HbmTextPaneListener* listener;
-    nw4r::lyt::TextBox* box;
     const char* group;
 
     hbmPanelCreate(self, allocator, buffers);
@@ -5047,15 +5059,7 @@ void hbmKbWidgetCreatePanel(HbmPanelView* self, MEMAllocator* allocator, HbmText
         self->resAccessor->GetFont(self->fontName)->SetAlternateChar(0xE06B);
         self->v_0x0EC(self->resAccessor->GetFont(self->fontName));
     }
-    box = (nw4r::lyt::TextBox*)self->anim.layout->rootPane->v_0x03C(self->textBoxName, 1);
-    box->SetString(L"", 0);
-    self->writer.charSpacing = box->mCharSpace;
-    self->writer.lineSpace = box->mLineSpace;
-    self->writer.fontWidth = box->mFontSize.width;
-    self->writer.fontHeight = box->mFontSize.height;
-    self->textRect = box->GetPaneRect(self->drawInfo);
-    self->anim.v_0x06C(self->textMtx, &self->drawInfo, (const nw4r::math::MTX34*)&box->mGlbMtx);
-    s_colorShadow = box->GetTextColor(0);
+    hbmWidgetInitText(self);
     hbmPanelPaneManager(self)->setPaneVisible("N_2line", 1);
     hbmPanelPaneManager(self)->mpRoot->setVisible(0);
     hbmPanelPaneManager(self)->mpRoot->setEnable(1);
