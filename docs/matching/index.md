@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (491)
+## Ideas that work (492)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -500,6 +500,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 511 | [A slot pointer schedules the base addis before the index mulli: reach the fields through member pointers](511-slot-pointer-schedules-the.md) | works | source-shape | Retail computes `extsb; mulli; addis; add` for an element of a large member array and ours `addis; extsb; mulli; add` (the base register then differs too), whatever the statement order. |
 | 512 | [A cursor walk whose cell, base and length colour in the wrong order: walk the member and re-read the field for the sum](512-cursor-walk-whose-cell.md) | works | source-shape, allocator | An inlined list walk (cell pointer, array base, cell length, running total) colours r5/r6/r7/r8 in another order than retail in every caller, and no declaration order reaches it. |
 | 513 | [A global load that retail hoists above a byte store: make the variable a function-local static](513-global-load-that-retail.md) | works | source-shape | Retail loads a file-static float before the preceding field stores (stb) are done and ours loads it after them; the commutative fadds that use it also take their operands the other way round. |
+| 514 | [A test retail computes ahead of a load or a sibling argument is an inline helper's result held in a local](514-test-retail-computes-ahead.md) | works | source-shape, allocator | A short block of loads moves as a unit. Retail computes a `cntlzw`/`srwi` test (an argument) first and then a plain byte load (`add ; lbz`). Ours loads first, and a plain local for the test changes nothing. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 

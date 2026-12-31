@@ -44,10 +44,9 @@
  * RESIDUALS. Every row is written.
  *  - `lb_act_announce`: ours adds one `b`;
  *  - `lb_combo_rate_get`: the `get_move_work_adrs` result and the row pointer swap r29/r31 (colouring only);
- *  - `lb_s13_skill_list_draw`, `lb_s13_entry_list_draw`: one argument load scheduled before the flag test, and the
- *    callee-saved colours (the best declaration orders are applied);
- *  - `lb_seen_pad_ck`, `lb_act_best_keep`,
- *    `lb_dance_list_step`, `lb_s13_slot_list_draw`: register colouring.
+ *  - `lb_seen_pad_ck`, `lb_act_best_keep`: register colouring;
+ *  - `lb_s13_slot_list_draw`: the loop bound's `extsh` of `i` follows the bound's loads; retail puts it between the
+ *    level load and the add (98.33).
  *  - `lb_deli_cost_draw`'s `"%d"` (retail `lbl_80793018`) merges with `lb_combo_rate_sprintf`'s (`lbl_80793008`) in
  *    ours, so `.sdata` carries one copy where retail has two;
  *  - `lb_status_preview_update` builds `LbCompanionSetup`, the layout of `ai/ai_npc.h`'s `AINPCSetup`, because that
@@ -68,10 +67,13 @@
  *            the sign extension (regsim EXACT; an `s8 value` local scores 93.65).
  * SHAPES. `lb_sub0d_send` takes the serial row (`ShellSerialEntry*`, as the shell pool's call passes it) and reads its player,
  *            sequence number and word; `lb_act_row_update` passes `row`, not the request.
- * RESIDUALS. mwcc-debugger dump, `lb_s13_entry_list_draw`: regsim 8/8 callee-saved, 7/7 volatile (EXACT, colouring
- *            is not the cause); first divergence insn 28: retail `<DIFF_INSERT>` vs ours `add r3, r29, r4`
- * RESIDUALS. mwcc-debugger dump, `lb_s13_skill_list_draw`: regsim 4/6 callee-saved, 17/17 volatile, best plan cost
- *            4 EXACT
+ * SHAPES. `lb_s13_entry_list_draw` and `lb_s13_skill_list_draw` take their flag test from a static inline
+ *   (`lb_list_row_on`, `lb_s13_skill_free_ck`) into a local in the statement ahead of the byte load or the call
+ *   (playbook 514): a plain local is substituted back into the call and loads the byte first (93.75/92.21 -> 100).
+ *   `lb_dance_list_step` reads `list_0x070.cursor_0x00` at each use (playbook 480; an `s16 cursor` local colours r6
+ *   where retail has r4, 99.73 -> 100).  `lb_s13_slot_list_draw` reads its loop bound through `lb_s13_slot_count`
+ *   (98.29 -> 98.33: the `extsh` moves behind the loads); a `(beh + level)[4]`, a reversed test, an inline taking
+ *   (behaviour, level), an inline level getter and an `s16`/`s32`/`u16` bound give ours or less.
  * SHAPES. `lb_act_handover` declares `pair` ahead of `companion` (a permutation search), forms the bit mask inside the first test
  *            and reads the pair index into a `u8 d` local in the self-entry block; the register colouring of `req`/`companion` still differs.
  * SHAPES. `lb_act_award_handover` bumps the `u8` step with `++` (`step = step + 1` keeps a `clrlwi` before the `stb`).
@@ -85,11 +87,11 @@
  *   `lb_combo_rate_get`, `lb_act_best_keep`, `lb_dance_list_step`, `lb_s13_slot_list_draw`, `lb_s13_entry_list_draw`,
  *   `lb_s13_skill_list_draw`; `scheduling on` costs 87-119 B and `scheduling off`/`opt_strength_reduction off` are
  *   the same bytes.
- * RESIDUALS. lb_s13_entry_list_draw/lb_s13_skill_list_draw (2026-12-31): a `bool on` local for the mask test ahead
- *   of the `entry` load, a `!` flag test and a `(u8)` skill argument give the same bytes. lb_s13_slot_list_draw: a
- *   comma bound (`slots = ..., i < slots`) moves the `extsh` behind the level load but not between it and the add
- *   (98.29 -> 98.33, not landed: the plain assignment in the test reads as the source). lb_act_best_keep: no `value`
- *   local and an `(s32)` argument cast give the same bytes.
+ * RESIDUALS. lb_act_best_keep (2026-12-31): no `value` local, an `(s32)` or `(int)` argument cast, no cast, an
+ *   inline `s8` getter and a reload into `value` give the same bytes or less; retail coalesces the reload with r5
+ *   through a move ours does not emit (`extsb r5, r46` straight into the argument).  lb_combo_rate_get: the call
+ *   result `r42` is copy-propagated over `moves`; a `void*` local, a block-local `moves`, an inline call wrapper,
+ *   an inline `plw` getter and `moves + no` give ours.
  */
 
 #include "types.h"
@@ -2631,7 +2633,6 @@ void lb_dance_list_init(LbScreen13Work* work) {
  * cancel. */
 s32 lb_dance_list_step(LbScreen13Work* work) {
     s32 result = 0;
-    s16 cursor;
 
     switch (work->sub_0x001) {
     case 0:
@@ -2657,18 +2658,18 @@ s32 lb_dance_list_step(LbScreen13Work* work) {
         break;
     case 1:
         if (lb_cmd_pressed_ck(0x10) != 0) {
-            cursor = work->list_0x070.cursor_0x00;
-            if (work->dance_0x016[0] == work->dances_0x012[cursor] || work->dance_0x016[1] == work->dances_0x012[cursor]) {
+            if (work->dance_0x016[0] == work->dances_0x012[work->list_0x070.cursor_0x00] ||
+                work->dance_0x016[1] == work->dances_0x012[work->list_0x070.cursor_0x00]) {
                 sysSE_req(2);
             } else if (work->dance_0x016[0] == 0xFF) {
-                work->dance_0x016[0] = work->dances_0x012[cursor];
-                work->list_0x070.off_mask_0x02 |= (u16)(1 << cursor);
+                work->dance_0x016[0] = work->dances_0x012[work->list_0x070.cursor_0x00];
+                work->list_0x070.off_mask_0x02 |= (u16)(1 << work->list_0x070.cursor_0x00);
                 sysSE_req(0);
             } else if (work->dance_0x016[1] == 0xFF) {
                 work->sub_0x001 = 2;
                 work->confirm_0x044 = 0;
-                work->dance_0x016[1] = work->dances_0x012[cursor];
-                work->list_0x070.off_mask_0x02 |= (u16)(1 << cursor);
+                work->dance_0x016[1] = work->dances_0x012[work->list_0x070.cursor_0x00];
+                work->list_0x070.off_mask_0x02 |= (u16)(1 << work->list_0x070.cursor_0x00);
                 sysSE_req(0);
             }
         } else if (lb_cmd_pressed_ck(0x20) != 0) {
@@ -3084,6 +3085,10 @@ void lb_s13_help_draw(void) {
     draw_sprite_idx(0x1F2A, &pos);
 }
 
+static inline bool lb_list_row_on(LbList* list, s16 i) {
+    return (list->off_mask_0x02 & (1 << i)) == 0;
+}
+
 /* Draws the entry list: one name row per listed entry, greyed when its list bit is set; `active` lights the cursor. */
 void lb_s13_entry_list_draw(LbScreen13Work* work, bool active) {
     _mh_ivec2_ pos;
@@ -3092,14 +3097,16 @@ void lb_s13_entry_list_draw(LbScreen13Work* work, bool active) {
     s16 i;
     u32 color;
     u8 entry;
+    bool on;
 
     get_lsp_data(0x1EEC, &pos);
     draw_sprite_anim_ary(lb_s13_frame_sprite_ids, work->list_0x070.count_0x06, &pos);
     draw_sprite_idx(0x1EEF, &pos);
     for (i = 0, layout = lb_s13_row_layout_ids; i < work->list_0x070.count_0x06; layout++, i++) {
         sel = i == work->list_0x070.cursor_0x00;
+        on = lb_list_row_on(&work->list_0x070, i);
         entry = work->ids_0x008[i];
-        color = GetMenuFontColor((work->list_0x070.off_mask_0x02 & (1 << i)) == 0, sel, active, false);
+        color = GetMenuFontColor(on, sel, active, false);
         if (!active) {
             sel = false;
         }
@@ -3392,6 +3399,10 @@ void lb_s13_option_draw(s8* text, bool sel, bool enabled, _mh_ivec2_* pos) {
     draw_font(spr, text, 5, pos);
 }
 
+static inline u8 lb_s13_slot_count(LbScreen13Work* work) {
+    return work->behaviour_0x094[work->entry_0x090->level_0x00 + 4];
+}
+
 /* Draws the skill slots of the setup being edited and the confirm mark (blinking while the cursor is on it). */
 void lb_s13_slot_list_draw(LbScreen13Work* work, u32 active) {
     _mh_ivec2_ base;
@@ -3411,7 +3422,7 @@ void lb_s13_slot_list_draw(LbScreen13Work* work, u32 active) {
     draw_sprite_anim_ary(lb_s13_slot_frame_sprite_ids, 7, &base);
     draw_font_idx(0x1EED, get_player_name_str(work->ids_0x008[work->list_0x070.cursor_0x00]), 1, &base);
     for (i = 0, layout = lb_s13_slot_layout_ids;
-         i < (slots = work->behaviour_0x094[work->entry_0x090->level_0x00 + 4]); layout++, i++) {
+         i < (slots = lb_s13_slot_count(work)); layout++, i++) {
         get_lsp_data(*layout, &pos);
         pos.x += base.x;
         pos.y += base.y;
@@ -3477,12 +3488,17 @@ void lb_s13_skill_info_draw(u8 skill) {
     draw_font_idx(0x1FCC, (s8*)lb_chacha_skill_name_get(skill), 0, &base);
 }
 
+static inline bool lb_s13_skill_free_ck(LbScreen13Work* work, s16 i) {
+    return work->skill_flags_0x024[i] == 0;
+}
+
 /* Draws the skill list page: its rows with their set/clash flags, the page arrows and the cursor row's description. */
 void lb_s13_skill_list_draw(LbScreen13Work* work, bool active) {
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
     bool sel;
     s16 i;
+    bool enabled;
 
     get_lsp_data(0x1EEC, &base);
     draw_sprite_anim_ary(lb_s13_frame_sprite_ids, 8, &base);
@@ -3498,7 +3514,8 @@ void lb_s13_skill_list_draw(LbScreen13Work* work, bool active) {
         get_lsp_data(lb_s13_skill_layout_ids[i], &pos);
         pos.x += base.x;
         pos.y += base.y;
-        lb_s13_skill_row_draw(work->skill_rows_0x018[i], work->skill_flags_0x024[i] == 0, sel, active,
+        enabled = lb_s13_skill_free_ck(work, i);
+        lb_s13_skill_row_draw(work->skill_rows_0x018[i], enabled, sel, active,
                               (work->skill_flags_0x024[i] & 1) != 0, &pos);
     }
 }

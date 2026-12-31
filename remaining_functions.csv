@@ -51,7 +51,6 @@ size_bytes,unit,function,match_percent,address
 252,enemy/em_model,em_pop_work_alloc,98.7302,0x803B9E90
 256,enemy/em034_prog,fn_801B63E8,98.4375,0x801B63E8
 256,enemy/enemy_control,emc_joint_cache_fill,92.0312,0x801447F0
-256,lobby/lb_companion_ui,lb_s13_entry_list_draw,93.75,0x8033E21C
 256,stage/shell,pull_shell_work__FUl,97.3438,0x802AA764
 264,menu/multi_result,name_menu_page_build,98.4091,0x803A2FD8
 268,WUD/wud,WUDiDeleteAllLinkKeys,99.0299,0x804FB8E0
@@ -65,7 +64,6 @@ size_bytes,unit,function,match_percent,address
 308,Pl/pl_act_step,pl_gather_item_take,97.1688,0x8024BCB0
 308,ef/eft_res,eft_res_blocks_get,87.8571,0x800F8B44
 308,font/flfnt,flfntDrawText,97.3377,0x8005BFDC
-308,lobby/lb_companion_ui,lb_s13_skill_list_draw,92.2078,0x8033F13C
 308,stage/shell,shell_block_alloc,87.8571,0x802AAB04
 312,menu/get_pop_dat_ptr,move_work_name_draw,98.718,0x803C3098
 316,Network/NetworkWiiMediator,parseReflectPacket,94.8734,0x804152CC
@@ -115,7 +113,7 @@ size_bytes,unit,function,match_percent,address
 496,lobby/lb_npc,lb_npc_act_set,99.879036,0x8020A3E4
 500,homebutton/hbm_anim_record,updateLabels__12HbmAnimPanelFUsUs,99.6,0x805581C0
 500,menu/menu_plsearch,lb_plsearch_open,99.16,0x8044F530
-504,lobby/lb_companion_ui,lb_s13_slot_list_draw,98.2936,0x8033EDAC
+504,lobby/lb_companion_ui,lb_s13_slot_list_draw,98.3333,0x8033EDAC
 504,menu/menu_infomation,weapon_affinity_compare,99.7222,0x80316780
 508,Pl/pl_act,pl_shell_ids_set,98.3071,0x8027AC2C
 508,enemy/em015_prog,em015_rest,98.7402,0x801795FC
@@ -189,7 +187,6 @@ size_bytes,unit,function,match_percent,address
 732,g3d/g3d_calcview,mtx34_calc_billboard_y_persp,99.8907,0x80070134
 732,sound/fn_800D7F54,fn_800D8AB0,97.7049,0x800D8AB0
 740,Network/network_pat_control,importLayerPeers,98.2973,0x80427C00
-740,lobby/lb_companion_ui,lb_dance_list_step,99.7297,0x8033D1F8
 744,lobby/lb_pane_ui,lobby_enter_seq_step,92.2849,0x801FB524
 760,sound/fn_800D7F54,fn_800D87B8,97.7895,0x800D87B8
 768,Pl/pl_motion,quest_scene_boot,96.8229,0x8028C168
