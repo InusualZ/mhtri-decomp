@@ -33,11 +33,12 @@
  *    `swapped` is declared before `i` (a declaration hill, 99.10 -> 99.28); the angle and the four table bases still colour
  *    r30/r27-r29 where retail has r25/r27-r30 (`swapped = 0` before `count = 0`: -0.2 B).
  *  - register colouring only (declaration orders hill-climbed, no gain): `coll_wall_slide`, `em_coll_shape_hits`.
- *  - `pl_coll_sweep_ck` (0x4FC): 22 register operands differ in the grid B loop, starting at +0x3E4.
  * SHAPES. `coll_line_check` and `pl_coll_sweep_ck` receive `from` before `to`: the retail subtraction
  *   uses the vector in r4 minus the vector in r3 at entry. The two grid passes in `coll_line_check`
  *   have separate loop counters, and the declarations reproduce the saved registers for the grid cell,
- *   hit count and loop values.
+ *   hit count and loop values. `pl_coll_sweep_ck` declares the grid B loop's counters, coordinates, polygon and
+ *   list separately, with the grid B list and polygon ahead of those counters (regsim's exact allocation plan).
+ *   This restores the 22 register operands at +0x3E4 onward and matches all 0x4FC bytes.
  * SHAPES. Locals are declared in retail's construction order: a box or plane right before its first use, a slide
  *   work after the vectors; `PlSlideWork::ends` is an array (its constructor loops), `PlBodySegment` has no
  *   constructor of its own (the implicit one constructs its two ends).  `pl_hit_box_set`/`pl_land_copy` copy through
@@ -1347,6 +1348,14 @@ s32 pl_coll_sweep_ck(VEC3* from, VEC3* to, f32 radius, u32 flags, u32 kind, u8 a
     s32 count_x;
     s32 count_y;
     s32 count_z;
+    PlCollPoly** list_b;
+    PlCollPoly* poly_b;
+    s32 x_b;
+    s32 y_b;
+    s32 z_b;
+    s32 grid_x_b;
+    s32 grid_y_b;
+    s32 grid_z_b;
     PlLandCell* cell;
     s32 x;
     s32 y;
@@ -1418,21 +1427,21 @@ s32 pl_coll_sweep_ck(VEC3* from, VEC3* to, f32 radius, u32 flags, u32 kind, u8 a
     }
     if ((u8)flags & 2) {
         pl_land_grid_b_span(&lo, &hi, &count_x, &count_y, &count_z, cell, &start_x, &start_y, &start_z);
-        for (x = 0; x < count_x; x++) {
-            for (y = 0; y < count_y; y++) {
-                for (z = 0; z < count_z; z++) {
-                    grid_x = start_x + x;
-                    grid_y = start_y + y;
-                    grid_z = start_z + z;
-                    if (pl_land_grid_b_range_ck(grid_x, grid_y, grid_z, cell) != 1) {
+        for (x_b = 0; x_b < count_x; x_b++) {
+            for (y_b = 0; y_b < count_y; y_b++) {
+                for (z_b = 0; z_b < count_z; z_b++) {
+                    grid_x_b = start_x + x_b;
+                    grid_y_b = start_y + y_b;
+                    grid_z_b = start_z + z_b;
+                    if (pl_land_grid_b_range_ck(grid_x_b, grid_y_b, grid_z_b, cell) != 1) {
                         continue;
                     }
-                    for (list = pl_land_grid_b_cell(grid_x, grid_y, grid_z, cell); (poly = *list) != (PlCollPoly*)-1;
-                         list++) {
-                        if (pl_coll_poly_usable(poly, (u32*)seen, 0, kind, layers, 0, area) == 0) {
+                    for (list_b = pl_land_grid_b_cell(grid_x_b, grid_y_b, grid_z_b, cell); (poly_b = *list_b) != (PlCollPoly*)-1;
+                         list_b++) {
+                        if (pl_coll_poly_usable(poly_b, (u32*)seen, 0, kind, layers, 0, area) == 0) {
                             continue;
                         }
-                        if (pl_sweep_poly_hit(&work, poly) != 0) {
+                        if (pl_sweep_poly_hit(&work, poly_b) != 0) {
                             return 1;
                         }
                     }
