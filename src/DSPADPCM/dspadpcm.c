@@ -10,7 +10,6 @@
  *    16-aligned through `#pragma function_align 16` (redundant: the object is byte-identical without it under
  *    `cflags_base`), not the 4-byte packing `cflags_os` gives; `#pragma fp_contract off`
  *    (retail keeps `fmul`+`fsub`: 0 fused of 320 fp ops); `__fabs`/`__abs` are the compiler intrinsics.
- * FLAGS. `#pragma opt_common_subs off` scoped to `refineAdpcmCodebook` (same size, raises its row).
  * NAMES. GUESS: getBytesForAdpcmSamples, encodeAdpcmSamples (map rows named from the dsptool formula and the
  *    body), encodeAdpcmFrames, encodeAdpcmFrame, computeAdpcmCoefs, refineAdpcmCodebook, levinsonDurbin2,
  *    adpcmReflection2, adpcmCovariance2, adpcmLuDecompose2, adpcmLuSolve2 (from what each body computes);
@@ -19,9 +18,9 @@
  *    including the vector index and byte offset in retail r11/r31. Regsim found no exact declaration order.
  *    Retail initializes neither bestScale nor bestVec before the vector loop and callers supply a positive
  *    vecCount. refineAdpcmCodebook has the retail size and relocations.
- *    The weighted distance still schedules and colours its floating-point intermediates differently, and
- *    the step-up uses a biased
- *    pointer for the unrolled updates where retail copies the base of the non-leading coefficients.
+ *    The first 190 words match, including the weighted distance. The step-up loop copies
+ *    the coefficient cursor into r5 instead of r7 at +0x2F8. The unrolled updates start
+ *    from a biased pointer where retail copies the base of the non-leading coefficients.
  *    computeAdpcmCoefs has retail's size (0xCD8). The input cursor and remaining sample count now use retail's
  *    r27/r28. The frame cursor and work base still occupy r29/r26 against retail's r22/r29, shifting the
  *    four scratch registers one lower, and the export loop colours its two row pointers in the opposite order.
@@ -38,6 +37,8 @@
  * SHAPES. Declaring encodeAdpcmFrame's error accumulator, overflow and scale factor at function scope
  *    recovers retail's f4/f5 assignments and improves its objdiff score from 95.4167 to 95.5804 at 0x540 bytes.
  * SHAPES. refineAdpcmCodebook declares its accumulator `row` pointer at function scope.
+ *    Keeping the three predictor autocovariances in lag order in one array gives 98.66 % at
+ *    1380 B with common subexpression elimination enabled (98.48 % with it disabled).
  * SHAPES. refineAdpcmCodebook names both autocorrelation scratch matrices to place them at retail offsets
  *    0x88 and 0x40 in the 0x220-byte stack frame. A named accumulator row emits the indexed-update load
  *    and a local step-up loop recovers the r18-r31 save range. These changes raise the score from 93.16
@@ -520,20 +521,16 @@ s32 computeAdpcmCoefs(const s16* src, s32 samples, DspAdpcmInfo* info, f64* work
 static inline f64 predictorDistance(f64* pred, f64* frame, f64 mtx[3][3])
 {
     f64 ac[3];
-    f64 v1;
-    f64 v2;
-    f64 v3;
+    f64 autocov[3];
 
     autocorrFromPredictor(frame, ac, mtx);
-    v2 = pred[0] * pred[1] + pred[1] * pred[2];
-    v1 = pred[0] * pred[0] + pred[1] * pred[1] + pred[2] * pred[2];
-    v3 = pred[0] * pred[2];
-    return ac[0] * v1 + 2.0 * ac[1] * v2 + 2.0 * ac[2] * v3;
+    autocov[0] = pred[0] * pred[0] + pred[1] * pred[1] + pred[2] * pred[2];
+    autocov[1] = pred[0] * pred[1] + pred[1] * pred[2];
+    autocov[2] = pred[0] * pred[2];
+    return ac[0] * autocov[0] + 2.0 * ac[1] * autocov[1] + 2.0 * ac[2] * autocov[2];
 }
 
 /* Runs two nearest-codebook / recentre passes over the frame vectors. */
-#pragma push
-#pragma opt_common_subs off
 void refineAdpcmCodebook(f64* codebook, s32 count, f64* frames, s32 frameCount)
 {
     s32 members[8];
@@ -600,7 +597,6 @@ void refineAdpcmCodebook(f64* codebook, s32 count, f64* frames, s32 frameCount)
         }
     }
 }
-#pragma pop
 
 /* Solves the order-2 normal equations of the autocorrelation vector `r` for the predictor `a`. */
 void levinsonDurbin2(f64* r, f64* k, f64* a)
