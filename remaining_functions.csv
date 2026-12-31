@@ -122,7 +122,7 @@ size_bytes,unit,function,match_percent,address
 464,lobby/lb_equip_page,ExecCallbackB__21LbEquipModelCallbackBFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld,93.9483,0x80229698
 468,lobby/lb_quest_screen,note_trade_slots_draw,99.6581,0x803A6750
 472,Network/NetworkSessionStable,upPerformance__20NetworkSessionStableFSc,97.2881,0x803D44B8
-472,Pl/pl_act_step,fn_802607C4,99.322,0x802607C4
+472,Pl/pl_act_step,fn_802607C4,99.4068,0x802607C4
 472,homebutton/hbm_text_panel,hbmKbWidgetCalc,99.8729,0x8054D818
 476,homebutton/hbm_value,hbmTextPutChar,98.4874,0x80559638
 476,menu/menu_item,menu_split_panel_draw,98.3193,0x802A294C
@@ -289,7 +289,7 @@ size_bytes,unit,function,match_percent,address
 1072,Pl/pl_hit,hit_registry_update,99.7948,0x8029A358
 1076,userdata_util,write_wpad_memory__FUcUc,86.3234,0x8004F620
 1104,DWCi/gt2Message,gti2HandleReliablePacket,99.6014,0x8050F3C0
-1144,menu/multi_result,lobby_flow_boot_step,88.493,0x803A168C
+1144,menu/multi_result,lobby_flow_boot_step,91.9755,0x803A168C
 1192,Network/NetworkSessionStable,send__20NetworkSessionStableFScll,99.4799,0x803D2A9C
 1216,lobby/lb_quest_board,lb_quest_board_step_screen,96.2829,0x80394200
 1232,quest/arenatask,arena_result_next,98.9773,0x80446EE8

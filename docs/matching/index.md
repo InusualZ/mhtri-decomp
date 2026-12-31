@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (478)
+## Ideas that work (479)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -487,6 +487,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 498 | [An inline output reference preserves a repeated rectangle load and the saved float registers](498-inline-width-output.md) | works | source-shape, allocator | Direct subtraction loses the second load of a rectangle edge. A value-returning getter restores the load but rotates three saved floating-point registers. |
 | 499 | [A two-load sum written as an assignment and a self add renumbers the address temporaries around it](499-two-load-sum-written.md) | works | source-shape, allocator | The two halfword loads of a sum and the compare after them match, but the element address and a pointer chosen just before take r4/r5 where retail has r3/r4 |
 | 500 | [A step that ends in a loop with no entry branch is a do-while, not an increment before a while](500-step-that-ends-in.md) | works | source-shape | Retail's skip loop is `addi; load; cmp; beq back` with no `b` to a bottom test; ours has `addi; b test; addi; load; cmp; beq` (two increments, one branch more). |
+| 501 | [Retail jumps into a shared block past its call: the jumping path never makes that call, so drop it from the source](501-retail-jumps-into-a.md) | works | source-shape | Retail's second path branches into another path's block just after a call, at the compare of its result; ours calls the function on both paths |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 

@@ -71,9 +71,10 @@
  *  - `pl_gather_item_take`: retail dispatches `result` 3 apart from 0-2 and lets both arms reach the bonus block, a
  *    case label inside a block in source; ours tests `result != 3` inside one `case 0..3` arm;
  *  - `fn_8025A7FC`: one `clrlwi r3,r3,24` on the incremented `+0x3A6` before the compare that ours folds;
- *  - `fn_802607C4`: `diff` lives in r4 and the bearing in r3 in retail, where ours uses r0 and r4 (the bearing and
- *    the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched; `bearing
- *    += 0x10000` as its own statement, with or without the facing local, and an in-place `diff` compile the same);
+ *  - `fn_802607C4`: `diff` lives in r4 and the facing load in r0 in retail, where ours uses r0 and r4 (the bearing
+ *    and the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched,
+ *    regsim's plan leaves `facing` in r4; `bearing += 0x10000` as its own statement, with or without the facing
+ *    local, and an in-place `diff` compile the same or lower);
  *  - `pl_act_weapon_follow_up`: retail scales `variant` before the row (`slwi r4,r30,1` first, `lhax r5,row,idx`);
  *    `(u32)`/`(s32)` kind casts and `*(row + variant)` compile the same, a flat `[kind * 4 + variant]` view is lower;
  *    regsim's plan (EXACT dump) leaves the two temporaries differing: a scheduling order, not a declaration one;
@@ -152,6 +153,8 @@
  *   shared weapon search. The default continues past that search to the invalid-item stores.
  * FLAGS. `pl_act_step_pitfall_arm` is scoped to `#pragma peephole on`: it drops the `clrlwi r0,r0,24` before the
  *   case-0 store (288 B -> 284 B, 98.59 -> 100).
+ * FLAGS. `fn_802607C4` takes a scoped `#pragma opt_propagation off` (same 472 B; 99.32 -> 99.41 %: the bearing
+ *   moves to retail's r3; `global_optimizer off`, `opt_lifetimes off` and the other sweep pragmas measure no higher).
  * FLAGS. `fn_8025FF0C` takes a scoped `#pragma opt_dead_code off`: without it the two `pl_move_work` reads add the
  *   entry offset in the other order and colour the counter r6 for retail's r7 (652 B either way, 99.60 -> 100 %).
  * NAMES. GUESS pl_act_turn_toward_target adjusts yaw and pitch toward the stored angles at +0xA8 and +0xAC.
@@ -13700,6 +13703,8 @@ s32 fn_8026077C(u8 a, u8 b) {
 }
 
 /* 0x802607C4 - steers the actor's stored angle toward the nearest armed move-work slot's bearing. */
+#pragma push
+#pragma opt_propagation off
 void fn_802607C4(_PLW* self) {
     s32 i;
     u16 count;
@@ -13776,6 +13781,7 @@ void fn_802607C4(_PLW* self) {
         }
     }
 }
+#pragma pop
 
 /* 0x8026099C - runs the actor's per-frame body for the current mode byte, when the slot is live. */
 void pl_frame_step(_PLW* self) {
