@@ -31,10 +31,9 @@
  *   target's `glare_f64_u32_bias` (a relocation name difference only).
  * SHAPES. `screen_capture_draw` declares `shade`, `w16`, `h16`, `w`, `h` in that order (regsim plan order).
  * SHAPES. glare_filter_capture loads its projection dimensions from the capture_size_get result at sp+0x18.
- * RESIDUALS. `glare_filter_capture` (98.66%): retail extends `width`/`height` once into two more saved registers
- *   at the first quad vertex that uses them and halves those copies; ours passes and halves the raw registers
- *   (16 B short).  `s32` `w`/`h` halved as `(s16)((s16)w / 2)` emit retail's `extsh` at each use but do not keep it
- *   across the calls (-0.6 B, 8 B short); an inline vertex helper taking `s16` coordinates is 73 B lower.
+ * SHAPES. Keep the reduction dimensions in s32 and narrow each one to a separate s16 at
+ *   its first vertex. Halve the original dimensions through an s16 cast. MWCC reuses the two
+ *   sign extensions in r23 and r22 and retains both moves to r3 before division (1312 B).
  * SHAPES. `glare_filter_capture` narrows the dimmed `lum` in its own statement (retail subtracts in place) and
  *   composes `argb` from the alpha downwards (retail's `or` order).
  * RESIDUALS. `filter_panel_draw`: retail's frame is 0x10 B larger and its two strips use disjoint saved
@@ -417,8 +416,8 @@ extern "C" void glare_filter_capture(GlareFilter* glare) {
     u16 dst_h;
     u16 src_w;
     u16 src_h;
-    s16 w;
-    s16 h;
+    s32 w;
+    s32 h;
     u32 lum;
 
     capture_size_get(&capture);
@@ -431,6 +430,9 @@ extern "C" void glare_filter_capture(GlareFilter* glare) {
     dst_w = w;
     dst_h = h;
     for (i = 0; i < glare->reduce_count; i++) {
+        s16 width;
+        s16 height;
+
         GXSetTexCopySrc(0, 0, src_w, src_h);
         GXSetTexCopyDst(dst_w, dst_h, 6, 1);
         DCInvalidateRange(glare->tex_buf, dst_w * dst_h * 4);
@@ -467,13 +469,15 @@ extern "C" void glare_filter_capture(GlareFilter* glare) {
         glare_gx_position2s16(0, 0);
         glare_gx_color4u8(0xFF, 0xFF, 0xFF, 0xFF);
         glare_gx_texcoord2f32(glare_f32_zero, glare_f32_zero);
-        glare_gx_position2s16(w, 0);
+        width = (s16)w;
+        glare_gx_position2s16(width, 0);
         glare_gx_color4u8(0xFF, 0xFF, 0xFF, 0xFF);
         glare_gx_texcoord2f32(glare_f32_one, glare_f32_zero);
-        glare_gx_position2s16(w, h);
+        height = (s16)h;
+        glare_gx_position2s16(width, height);
         glare_gx_color4u8(0xFF, 0xFF, 0xFF, 0xFF);
         glare_gx_texcoord2f32(glare_f32_one, glare_f32_one);
-        glare_gx_position2s16(0, h);
+        glare_gx_position2s16(0, height);
         glare_gx_color4u8(0xFF, 0xFF, 0xFF, 0xFF);
         glare_gx_texcoord2f32(glare_f32_zero, glare_f32_one);
         glare_gx_end();
@@ -481,8 +485,8 @@ extern "C" void glare_filter_capture(GlareFilter* glare) {
         src_h /= 2u;
         dst_w /= 2u;
         dst_h /= 2u;
-        w /= 2;
-        h /= 2;
+        w = (s16)((s16)w / 2);
+        h = (s16)((s16)h / 2);
     }
     GXDrawDone();
     for (y = 0; y < src_h; y++) {
