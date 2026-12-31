@@ -5,7 +5,7 @@
 Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python tools/agents/ideas.py where N` prints the path, `ideas.py find <words>` searches). The idea column links to it, `status` is `works | ruled-out | todo | superseded` (one table per status),
 `tags` come from the fixed vocabulary in [README.md](README.md), and the problem column is the opening of the idea's own problem sentence, truncated at 220 characters.
 
-## Ideas that work (471)
+## Ideas that work (472)
 
 | # | idea | status | tags | problem |
 | --- | --- | --- | --- | --- |
@@ -480,6 +480,7 @@ Every idea has one file, `NNN-slug.md`, and the **id is permanent** (`python too
 | 491 | [An inlined call behind an && guard swaps two volatile registers: move the guard into a wrapper inline](491-inlined-call-behind-an.md) | works | source-shape, allocator | A caller's `if (a && b) obj.inlineFn();` matches except two volatile temporaries inside the inlined body swap registers (r3/r4). |
 | 492 | [Retail loads an inner loop's count once before the loop: hold the record field in a function-scope local declared first](492-retail-loads-an-inner.md) | works | source-shape, allocator | Retail loads `rec->count` once before an inner loop that makes calls (a callee-saved register in the compare), ours reloads it at every test; a constant elsewhere in the function is also hoisted differently. |
 | 493 | [Saved registers rotate among a function's cursors: reuse one local for two roles, as the original reuses its pivot cursors for the partition](493-saved-registers-rotate-among.md) | works | source-shape, allocator | Three or more pointer cursors of the same type rotate through the same saved registers (r26..r28 for retail's r28/r29/r26) and declaration orders do not fix it. |
+| 494 | [An inline output reference preserves a repeated rectangle load and the saved float registers](494-inline-width-output.md) | works | source-shape, allocator | Direct subtraction loses the second load of a rectangle edge. A value-returning getter restores the load but rotates three saved floating-point registers. |
 
 ## Ruled out - tried and it did not work, do not re-run (14)
 

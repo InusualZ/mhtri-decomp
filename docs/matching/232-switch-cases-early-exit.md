@@ -114,3 +114,23 @@ An unsigned parameter adds a mask in the caller. Changing just the
 parameter moves that mask into the setter. The signed byte field and
 parameter together preserve the setter and match all 1,484 bytes of
 `arena_task`, including its 101 relocations.
+
+## Frame checks with a shared success path
+
+In `pl_rig_kind0_pose`, four cases test a frame and break to the same
+charge update. A failed test returns from the inline helper. For the
+first three cases an `if` gives `beq charge` followed by `b exit`.
+Retail uses `bne exit` followed by `b charge`. A guard with an immediate
+return gives that branch order on Wii/1.3.
+
+```cpp
+case 0x468:
+    while (leaning == 0 && Pl_frame_check_alt(plw, 2, 50.0f, 0.0f) != 1) {
+        return;
+    }
+    break;
+```
+
+The condition runs once because the body always returns. The final case
+already had the right branch. Applying the same guard to all four matches
+the six differing words, all 1,452 bytes and 95 relocations.

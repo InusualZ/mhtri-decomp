@@ -310,12 +310,10 @@ size_bytes,unit,function,match_percent,address
 1328,WUD/wud,WUDiLoadWiiFitSaveData,98.9096,0x804FC290
 1328,homebutton/hbm_text_panel,hbmKbWidgetCreatePanel,99.8795,0x8054D0AC
 1344,DSPADPCM/dspadpcm,encodeAdpcmFrame,95.5804,0x80471E50
-1380,DSPADPCM/dspadpcm,refineAdpcmCodebook,97.2725,0x80473070
-1384,homebutton/hkb_textbox,DrawSelf__Q34nw4r3lyt7TextBoxFRCQ34nw4r3lyt8DrawInfo,99.841,0x8052CE98
-1388,homebutton/hbm_text_panel,hbmPanelHitTest,93.0836,0x80547D00
+1380,DSPADPCM/dspadpcm,refineAdpcmCodebook,98.658,0x80473070
+1388,homebutton/hbm_text_panel,hbmPanelHitTest,93.4553,0x80547D00
 1412,DWCi/gsPlatform,DWCi_socketLookupHost,99.83,0x8050BC40
 1416,Pl/player_control,pl_part_model_bind,99.887,0x802688B0
-1452,lobby/lb_equip_page,pl_rig_kind0_pose,99.876,0x80227354
 1476,lobby/lb_quest_screen,quest_area_spawn_apply,97.8049,0x803A8128
 1572,menu/menu_placeinfo,placeinfo_world_draw,99.9618,0x8043BA38
 1576,NHTTP/NHTTP_request,NHTTPi_createRequestObject,98.1701,0x80515774
