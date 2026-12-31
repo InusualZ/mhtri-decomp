@@ -22,9 +22,8 @@
  * RESIDUALS. Every row is written and matches.
  *   Data: `.data` (the program table, the jump tables, the sound programs and the demo key tables), `.sdata`,
  *   `.bss` and the `.sdata2` pool are emitted in retail order; the pool stops 4 bytes short (the 8-byte alignment pad
- *   the split claims), `.rodata` differs only in two words dtk reads as `@etb_80008000` pointers (a filed
- *   block_relocations request), and `.ctors` is not emitted (the static initializer is a plain function until the
- *   unit is renamed and it can take MWCC's `__sinit_` name).
+ *   the split claims) and `.rodata`'s two 0x80008000 turn words are data (`config.yml` `block_relocations` keeps dtk
+ *   from reading them as `@etb_80008000` pointers).  The unit is Matching.
  * SHAPES. `em032_init`'s empty `case 3` reads the field it leaves alone, `(void)work->field_0x1CC;`: the dead `b` retail keeps
  *   (a bare `break` lets the jump table point at the switch end).
  * SHAPES. `em032_act5_circle` and `em032_act5_circle_wide` pick the turn constant into a `u16 aim` with an if/else before the

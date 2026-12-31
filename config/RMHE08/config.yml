@@ -68,6 +68,10 @@ block_relocations:
   end: .text:0x804CAACC
 - source: .text:0x804CAB3C
   end: .text:0x804CAB40
+# The em032 turn-sequence tables (.rodata 0x80570700..0x805707C0, enemy/fn_802F5138.cpp) carry the 0x8000/0x8000
+# turn halves at +0x0C and +0x4C; they are data, not `@etb_80008000` pointers.
+- source: .rodata:0x80570700
+  end: .rodata:0x805707C0
 # The Camellia SP3033 S-box word 0x80008080 (.rodata 0x8057177C, Camellia/camellia.c) is data, not a pointer.
 - source: .rodata:0x8057177C
   end: .rodata:0x80571780

@@ -1099,12 +1099,19 @@ ef/eft029.cpp:
 	.sdata2     start:0x80796B30 end:0x80796B50
 
 ef/eft029_fx.cpp:
-	extab       start:0x8000C5A4 end:0x8000C63C
-	extabindex  start:0x80026760 end:0x80026844
-	.text       start:0x8011AD58 end:0x8011D448
-	.data       start:0x805A07F0 end:0x805A0C10
+	extab       start:0x8000C5A4 end:0x8000C61C
+	extabindex  start:0x80026760 end:0x80026814
+	.text       start:0x8011AD58 end:0x8011CC24
+	.data       start:0x805A07F0 end:0x805A0B58
 	.sdata      start:0x80791978 end:0x807919C8
-	.sdata2     start:0x80796B50 end:0x80796C08
+	.sdata2     start:0x80796B50 end:0x80796BC8
+
+ef/eft030_fx.cpp:
+	extab       start:0x8000C61C end:0x8000C63C
+	extabindex  start:0x80026814 end:0x80026844
+	.text       start:0x8011CC24 end:0x8011D448
+	.data       start:0x805A0B58 end:0x805A0C10
+	.sdata2     start:0x80796BC8 end:0x80796C08
 
 enemy/em_eft_fx.cpp:
 	extab       start:0x8000C63C end:0x8000C6AC
