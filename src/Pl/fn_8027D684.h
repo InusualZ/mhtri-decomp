@@ -55,7 +55,7 @@ typedef struct PlWeaponRec {
     /* +0x1C */ u32 clip_mask[2]; /* one bit per shell kind a bowgun frame loads (`equip_gun_clip_get`) */
 } PlWeaponRec; /* size: 0x24 */
 
-/* The per-slot record `equip_slot_rec_get` hands back (the 0x18-byte row `equip_slot_rec_find` indexes); `fn_80273ED8` sums one
+/* The per-slot record `equip_slot_rec_get` hands back (the 0x18-byte row `equip_slot_rec_find` indexes); `pl_equip_stat_get` sums one
  * signed byte per act kind out of it. size: 0x18 (the row stride) */
 typedef struct PlSlotRec {
     /* +0x00 */ u8 defense;       /* the base defence `equip_defense_get` adds the level steps onto */

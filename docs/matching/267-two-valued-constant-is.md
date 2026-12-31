@@ -6,7 +6,7 @@ problem: Retail's `li rX,default` sits between a `cmplwi`/`cmpwi` and its branch
 tags: [source-shape]
 applies: [Wii/1.3]
 demo: 
-related: [18]
+related: [18, 347]
 ---
 
 # 267. A two-valued constant is an if/else: retail schedules the default li between the compare and its branch
@@ -32,7 +32,7 @@ Also `lb_eqshop_armor_page_build` (lobby/fn_801E0ADC, 98.35 -> 100 %).
 **Limit.** When the two values are one apart and the test is against zero, the if/else becomes `neg`/`or`/`srwi`/`addi` and no measured
 form gives `cmpwi; li; beq; li`. Measured on Network/PatInterface `sendNtcLayerUserTransfer` (96.23 %): preset, if/else, ternary, switch
 and negated tests, with byte and word locals, under `opt_rebuildconditionals off` (two compares), `opt_generateconditionalassignments off`
-(a jump between the arms), both together, and 19 other optimizer settings. The functions that share this shape stay open.
+(a jump between the arms), both together, and 19 other optimizer settings. Enum-typed arms kept the branch for the same shape in `hud/cockpit_quest` (idea 347).
 
 **Example.**
 

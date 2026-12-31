@@ -29,6 +29,9 @@ second `lhz`: a reload means CSE did not merge the reads.
 compare and an element pointer local (98.82) did not close it.
 `Pl/pl_act` `pl_parts_refresh` 99.21 -> 100 % (404 B): `1 << i` written at each use in place of a `mask` local puts
 the mask after the two call-spanning address temporaries (retail r24/r25/r26, ours had mask/base/pending).
+`lobby/lb_companion_ui` `lb_dance_list_step` 99.73 -> 100 % (740 B): reading `work->list_0x070.cursor_0x00` at each
+use in place of an `s16 cursor` local lets the cursor colour r4 ahead of the two dance-byte CSE temporaries (retail
+r4/r5/r6, ours r6/r4/r5).
 
 **Example.**
 

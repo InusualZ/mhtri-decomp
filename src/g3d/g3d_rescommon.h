@@ -136,7 +136,9 @@ struct ResHandleTemp {
     const T##Data& ref() const;
 
 /* The bodies, one macro per accessor, for the unit that keeps the copy.  `file` and `line` are the original
- * accessor header's, which the asserts pass to `Panic`. */
+ * accessor header's, which the asserts pass to `Panic`.  The ref asserts name the accessor through `__FUNCTION__`:
+ * each copy keeps its own 4-byte "ref" in `.sdata` (retail `draw_shape.cpp` carries three, which `-str reuse` would
+ * merge as literals), laid out in definition order as function-local statics (`g3d/g3d_calcvtx.cpp`). */
 #define NW4R_G3D_RESOURCE_CTOR(T) \
     T::T(void* pData) : nw4r::g3d::ResCommon<T##Data>(pData) {}
 #define NW4R_G3D_RESOURCE_CTOR_ALIGNED(T, file, line)                                               \
@@ -153,12 +155,12 @@ struct ResHandleTemp {
     const T##Data* T::ptr() const { return mpData; }
 #define NW4R_G3D_RESOURCE_REF(T, file, line)                                                         \
     T##Data& T::ref() {                                                                              \
-        if (!IsValid()) nw4r::db::Panic(file, line, "%s::%s: Object not valid.", GetClassName(), "ref"); \
+        if (!IsValid()) nw4r::db::Panic(file, line, "%s::%s: Object not valid.", GetClassName(), __FUNCTION__); \
         return *ptr();                                                                               \
     }
 #define NW4R_G3D_RESOURCE_REF_CONST(T, file, line)                                                   \
     const T##Data& T::ref() const {                                                                  \
-        if (!IsValid()) nw4r::db::Panic(file, line, "%s::%s: Object not valid.", GetClassName(), "ref"); \
+        if (!IsValid()) nw4r::db::Panic(file, line, "%s::%s: Object not valid.", GetClassName(), __FUNCTION__); \
         return *ptr();                                                                               \
     }
 

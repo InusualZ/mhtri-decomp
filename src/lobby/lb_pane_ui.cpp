@@ -36,7 +36,9 @@
  *   the saved registers the parameters were copied to.
  * SHAPES. `lb_equip_set_pane_step` reads `ids_0x04[0]` at each use (a `u16 id` local keeps the id in r4; retail leaves it in r0).
  * SHAPES. `lb_my_set_detail_draw` holds the page row count in an `s8` (playbook 447) and narrows it `(u8)` at the compare and the arrow call (retail copies the raw
- *   result); its saved registers stay shifted against retail's (declaration orders measured).
+ *   result); its saved registers stay shifted against retail's (declaration orders measured).  A `u8` return view
+ *   of `lb_my_set_pane_rows_get` measures 100 but is a second prototype (owner ruling 2026-12-31: one prototype);
+ *   a `u8` definition adds a `clrlwi` (100 -> 94.17).
  * SHAPES. `lb_gun_set_detail_draw` guards only the bowgun pointer and the `Gunner_opt_ok_ck` call and returns from the
  *   `else` (playbook 131: the else's dead `b` follows the call); the rest of the body runs after the `if`.
  * SHAPES. `lb_dye_inner_draw` declares `slotRows` after the loop counter (the regsim plan order).
@@ -67,13 +69,13 @@
  *    `lb_dye_pane_step` (`self`/`pad`/`widths` in r28/r29/r27 for retail's r29/r27/r28: `self` is a stalled
  *    parameter node, no declaration order reaches it - regsim), `lb_box_menu_draw`,
  *    `lb_entry_pane_menu_step` (the sort loop), `lb_entry_pane_sort_apply`,
- *    `lb_my_set_detail_draw` (the page row count re-masked at the use),
  *    `lb_box_top_draw` (parameter homes),
  *    `fn_801EE1E4`,
- *    `fn_801EDC4C`, `fn_801ED200`, `fn_801ED464`, `fn_801ED688`, `fn_801EDB34`;
+ *    `lb_my_set_detail_draw` (the page row count re-masked at the use),
+ *    `fn_801EDC4C`, `fn_801ED200`, `fn_801ED688`;
  *  - `fn_801EDA34`: retail's
  *    `bge`/`b` pair around the minimum (regsim exact; ternary, `return value` pair and `>=` select spellings measure
- *    the same or worse); `fn_801EDA9C`: the box capacity's `clrlwi` scheduled late; `fn_801ED464` (the `id`/`limit` pair swaps r30/r31; regsim's EXACT plan needs the callee-result temporary `mr r41,r3` as a named local),
+ *    the same or worse); `fn_801EDA9C`: the box capacity's `clrlwi` scheduled late;
  *    `lb_count_box_draw` (one `mr` source).
  * SHAPES. `fn_801ED184` passes `userdata_box_capacity(db)` straight as the call's last argument (a `count` local swaps
  *   the two saved registers).
@@ -112,9 +114,8 @@
  *   `lb_choice_draw`/`lb_help_num_put` through `_c1` views on the owner's signatures (`unsplit/lobby.h` declares other
  *   ones) and sees `lb_entry_pane_scroll_kind_get` returning a word (its definition returns `u8`); `Screen_w`'s size is
  *   converted signed (`(f32)(s16)`) where retail loads it with `lha`.
- * RESIDUALS. mwcc-debugger dump, `fn_801EDB34`: regsim 2/7 callee-saved, 7/7 volatile, best plan cost 7; first
- *            divergence insn 24: retail `mr r29, r3` vs ours `mr r30, r3`; the kept declaration permutation moves it closer;
- *            the plan's backend temporary (`mr r48,r3`) is not nameable
+ * SHAPES. `fn_801ED464` and `fn_801EDB34` pass `userdata_pouch_size(side)` straight as `item_pair_index_find`'s last
+ *   argument (playbook 379). A `limit` local swapped two saved registers.
  * RESIDUALS. lb_dye_pane_draw loads the player and forms the equipment base before loading and scaling
  *   the slot index. Retail reverses those two pairs of instructions. The other 416 words match.
  * SHAPES. lb_dye_pane_draw separates the part and grid highlights. Narrowing the part index in the comparison
@@ -137,7 +138,7 @@
  * SHAPES. `lb_entry_pane_scroll_refresh` compares the two range offsets as u32 and promotes kind to s32 for the
  *   equality with 10. This removes both extra masks and keeps the signed compare (1564 B to retail's 1556 B).
  * SHAPES. `lb_my_set_list_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
- * SHAPES. lb_box_grid_draw: `index` and `marked` are `s16` (retail re-extends `index` at every compare with `picked` and copies it raw into `marked`: 95.65 -> 97.39 against `s32`; `count` stays `s32`, `s16` measures 2.2 B worse; `reason` as `s32` or `c` as `s16`/`u8` measure 0 to -2.2 B).  The outer while and inner do-while restore the two induction pointers and 2356-byte size. Declaration order restores reason to r14 and the page group to stack offsets 0x48/0x49/0x4A. Reusing slot for the picked item and advancing the column counter before the item index matches retail more closely (99.8166 to 99.9202%, 2356 B, 61 equal text relocations). Six words remain in the listed pointer and byte-offset register allocation and the induction increments.
+ * SHAPES. lb_box_grid_draw: `index` and `marked` are `s16` (retail re-extends `index` at every compare with `picked` and copies it raw into `marked`: 95.65 -> 97.39 against `s32`; `count` stays `s32`, `s16` measures 2.2 B worse; `reason` as `s32` or `c` as `s16`/`u8` measure 0 to -2.2 B).  The outer while and inner do-while restore the two induction pointers and 2356-byte size. Declaration order restores reason to r14 and the page group to stack offsets 0x48/0x49/0x4A. Reusing slot for the picked item and advancing the column counter before the item index matches retail more closely (99.8166 to 99.9202%, 2356 B, 61 equal text relocations). `listed++` before `index++` orders the induction increments as retail does (99.9236, playbook 110). Four words remain: `listed` and the scaled index swap r29/r31. Regsim's best plan names the scaled index (`index * 4`) as a local, which would need a byte offset.
  * SHAPES. lb_entry_pane_menu_step declares its locals in the order regsim plan 1 gave (98.90 -> 99.03).
  * SHAPES. The second item-selection step keeps the selected pouch and equipment slots in typed locals.
  *   Retail scales the pouch index before the slot-count call and forms the equipment slot before the copy's
@@ -154,13 +155,22 @@
  *   lb_dye_pane_draw: a pointer sum, a reversed subscript and an indexed slot helper keep the base first.
  * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
  *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
- *   `lb_color_pane_step`, `lb_my_set_detail_draw`, `fn_801EDB34`, `fn_801ED464`, `fn_801EDA34`, `fn_801EE1E4`,
+ *   `lb_color_pane_step`, `lb_my_set_detail_draw`, `fn_801EDA34`, `fn_801EE1E4`,
  *   `lb_dye_inner_draw`, `lb_dye_pane_draw`, `lb_dye_pane_step`, `lobby_enter_seq_step`, `lobby_scene_setup_step`.
+ *   The same sweep moves neither `lb_box_grid_draw` nor `lb_pane_draw`.
  * RESIDUALS. fn_801EDA34 (2026-12-31): the field read at each use (`limit < slot->value ? limit : slot->value`, an
  *   `if`/`return` pair, an `if`/`else` of two returns), a dead store in the other arm, and `s16`/`u32` views of
  *   `limit` and `value` under the `>=` store, the ternary and the early return measure the same 100-byte form or
  *   lower; an `if (limit < value) return limit; else limit = value;` reaches 104 B but joins through r0 (`mr r0,r3`
  *   ... `mr r3,r0`).
+ *   A `result` local set in both arms of an `if (limit < value)`/`else` joins through r0 (91.92) or keeps the 100-byte
+ *   form. So do the ternary written into `limit` or `value`, its swapped compare, and the field read directly.
+ * RESIDUALS. lb_pane_draw (2026-12-31): `frame` and `dim` as `u32`, `s32` or `s16` do not bring back retail's `clrlwi` on
+ *   the two arguments. MWCC knows the constants fit, and `s16 frame` scores lower (98.72).
+ *   lb_dye_pane_draw: the `equipA` subscript written without `lb_dye_slots` still forms the base first (99.04).
+ *   fn_801EE1E4: retail keeps the shared zero constant in r31, where ours keeps it in r27. A declaration hill-climb of
+ *   250 orders and an inline slot-count argument do not reach it. Regsim's best plan names the backend zero as a local,
+ *   which fixes one saved register.
  */
 #include "types.h"
 #include "id_value.h"
@@ -981,7 +991,6 @@ extern "C" void fn_801ED3E8(LbListPane* self)
 extern "C" void fn_801ED464(LbListPane* self)
 {
     u16 id;
-    s32 limit;
     u8 side;
     s16 v;
 
@@ -989,8 +998,7 @@ extern "C" void fn_801ED464(LbListPane* self)
     id = userdata_equip_item_id_get(lobby_world_block, self->entry_max_0x022);
     userdata_pouch_item_give(lobby_world_block, id, self->entry_0x020, side, 1);
     userdata_pouch_item_give(lobby_world_block, id, -self->entry_0x020, self->side_0x005, 1);
-    limit = userdata_pouch_size(side);
-    v = item_pair_index_find(id, userdata_pouch_get(lobby_world_block, side), limit);
+    v = item_pair_index_find(id, userdata_pouch_get(lobby_world_block, side), userdata_pouch_size(side));
     self->entry_max_0x022 = v;
     self->column_sub_0x01A = v / 8;
 }
@@ -1195,7 +1203,6 @@ extern "C" u8 fn_801EDB34(LbListPane* self, u16 index, u16 item_id)
 {
     u8* data;
     u16 slot_id;
-    s32 limit;
     u8 side;
 
     side = self->side_0x005 == 0;
@@ -1206,12 +1213,10 @@ extern "C" u8 fn_801EDB34(LbListPane* self, u16 index, u16 item_id)
     slot_id = userdata_equip_item_id_get(lobby_world_block, index);
     if (slot_id != 0) {
         data = GetItemData(slot_id);
-        limit = userdata_pouch_size(side);
-        if ((s16)item_pair_index_find(item_id, userdata_pouch_get(lobby_world_block, side), limit) >= 0x18 && *data != 1) {
+        if ((s16)item_pair_index_find(item_id, userdata_pouch_get(lobby_world_block, side), userdata_pouch_size(side)) >= 0x18 && *data != 1) {
             return 2;
         }
-        limit = userdata_pouch_size(side);
-        if ((s16)item_pair_index_find(slot_id, userdata_pouch_get(lobby_world_block, side), limit) >= 0) {
+        if ((s16)item_pair_index_find(slot_id, userdata_pouch_get(lobby_world_block, side), userdata_pouch_size(side)) >= 0) {
             return 3;
         }
     }
@@ -5882,8 +5887,8 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
             fn_801F60D4(&pos, slot->id, mark, selected, dim);
             cols++;
             c++;
-            index++;
             listed++;
+            index++;
         } while (c < 10);
         rows++;
         row++;

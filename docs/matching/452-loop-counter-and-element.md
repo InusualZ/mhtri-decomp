@@ -20,7 +20,12 @@ the pointer an induction temporary the compiler creates after the counter.
 `for (i = n - 1; i >= 0; i--) { p = &a[i]; ... }`. Keep it only when it scores higher: in other loops the hand walk is
 retail's form.
 
-**Result.** `userdata_item` `item_box_take` 98.95 -> 100 %.
+**Result.** `userdata_item` `item_box_take` 98.95 -> 100 %. menu/menu_placeinfo `lb_city_list_draw` 99.59 -> 100
+(`city = &work->cities_0x024[i];` at the loop top in place of `city++` in the `for` header, 2026-12-31).
+
+**More cases.** `Network/NetworkSessionStable` `move` (Wii/1.3): the first slot loop's `slot++` cursor coloured r19
+against retail's r24; `slot = &slots_14828[index];` at the loop top makes it the strength-reduced cursor, coloured
+first (r24), 99.41 -> 99.43 % at the same 4968 B.
 
 **Example.**
 

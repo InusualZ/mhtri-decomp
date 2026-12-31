@@ -28,7 +28,9 @@ delete, so a near-100 row (99.4-99.7 %) carries nothing else.
 `item_page_draw_rows` 99.63 -> 100 and `item_page_draw_blank_rows` 99.70 -> 100 with `for (i = 0; i < count; i++,
 entries++)` beside an indexed table (idea 111): the derived induction pointer's `addi` is emitted before the
 counter's, and the header's `entries++` after it (retail `addi r31,2; addi r30,1; addi r27,0x18`); a trailing
-`entries++` in the body comes out before both.
+`entries++` in the body comes out before both. `lobby/lb_pane_ui` `lb_box_grid_draw` (an explicit `listed` pointer beside an
+`index` the loop also scales): `listed++` before `index++` at the bottom of the body puts the pointer's `addi` ahead
+of the scaled index and the index, as retail does (99.920 -> 99.924 %; the two saved registers stay exchanged).
 
 **Example.**
 

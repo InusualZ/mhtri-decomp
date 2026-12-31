@@ -25,32 +25,34 @@
  *            Rect is zeroed is declared after the code retail runs first (playbook 199); slot 0x23C takes one
  *            argument and the scroll view's slot 0x10 returns f64; the caret phase goes through hbmSinDeg.
  * SHAPES.    fn_8054F178 reads its flag and word through `const` pointers so the loads pass the stores (playbook 132).
- * RESIDUALS. hbmPanelHandleMessage (0x8054358C): the frame is 0x280 against retail's 0x270.
- *            multiLine uses r26 instead of r23. Three inlined cursor walks still differ in register
- *            allocation. The jump tables and keyboard state refer to the unit data residuals below.
+ * RESIDUALS. hbmPanelHandleMessage (0x8054358C): the frame is 0x280 against retail's 0x270 (every stack access is at
+ *            retail's offset: ours keeps 16 unreferenced bytes above the text scratch at 0xD0..0x24C; three separate
+ *            arrays instead of HbmPanelTextScratch align to 8 and move 0x1CC, selectionStart/End moved into case 16
+ *            change nothing) and message 7's multiLine is r26 against r23 (CF's bool spelling and order -24 B).
+ *            The jump tables and keyboard state refer to the unit data residuals below.
  * SHAPES.    Copying each origin through a const reference reproduces the three pairs of stack slots
  *            for messages 14 through 16, eliminating 18 instruction differences at the same size.
  * RESIDUALS. hbmPanelGetTextOrigin (0x8054826C): retail loads the rect before
  *            the 0.0f (direct field stores -8.2 B, an initialiser list -26 B, z first -0.5 B, left first -0.4 B; 2026-12-31:
- *            a `z` local -0.4 B, a Rect copy -24.9 B, a const Rect& -8.2 B, a Vec2f local -8.7 B, an inline x/y/z setter -0.4 B);
- *            hbmPanelLayoutText (0x80545C44), hbmKbWidgetCalc: frame size; register allocation otherwise.
- * SHAPES.    Slot 0x18C's/0x188's Vec2f result is named through a temporary (`Vec2f scaleTemp = ...; Vec2f scale =
- *            scaleTemp;`): retail stores the returned r3/r4 into both and reads the temporary.
- * SHAPES. Binding the scale result to a const reference before copying it restores the scale and pen slots.
- * RESIDUALS. hbmPanelHitTest (0x80547D00): line geometry scheduling and the folded previous-index
- *   return still differ. The body is 1384 bytes against 1388 in retail.
- * SHAPES. hbmPanelHitTest names the glyph height before forming the scaled bottom edge at each paired edge computation.
- *   That changes the volatile-register assignment and raises the measured score from 93.08 to 93.46 at the same size.
- * RESIDUALS. The line-cell family (hbmPanelClearText, Reset, Relayout, SetWordWrap, CursorUp/Down, SetItemCaret,
- *            TruncateText): the volatile-register numbering inside the inlined unlink/insertAfter/syncCursorCell differs
- *            per caller; declaring `total` before `length` in syncCursorCell raises most of them and lowers SetItemCaret
- *            (`total = cell->length; length = total;` +1.8 B with SetItemCaret and TruncateText down; a `for` header and a
- *            named last-cell local are identical; regsim: the cell base and the length swap r6/r8 only).
- *            Measured 2026-12-31: a `u16 length`, `cursor` declared first or `cell` last change nothing; the
- *            reversed `cell == at(prev)` test -5.2 B over nine rows; no scoped pragma gains on any of the family.
- * RESIDUALS. hbmPanelLayoutText / hbmKbWidgetCalc stack slots (measured 2026-12-31): 192 probes of the three Vec2f
- *            reads (plain, named temporary, const reference, reference then copy) by the clip's position leave the
- *            source's own form best (99.83); no scoped pragma gains.
+ *            a `z` local -0.4 B, a Rect copy -24.9 B, a const Rect& -8.2 B, a Vec2f local -8.7 B, an inline x/y/z setter -0.4 B,
+ *            a const self, a VEC3-like class with `operator Vec*` -8.2 B, CF's getGlobalLeftTopPos shape -8.2 B;
+ *            no scoped pragma gains, scheduling off -51.7 B).
+ * SHAPES.    hbmPanelLayoutText is CF's textinput::inputform::Base::draw (ACreTeam/cf-decomp @ ecef279ab1d5,
+ *            src/lib/keyboard/tiInputForm.cpp): `SetCursor(getScale().x, scrollY)` keeps the first slot 0x18C result
+ *            a temporary, and the scale and origin copies through a const reference put the named locals above the
+ *            temporaries (it and hbmKbWidgetCalc, which inlines it, match).
+ * SHAPES.    hbmPanelHitTest and hbmPanelFindLineOverflow are CF's Base::calcCursorPos and Base::isOverRowLimit (same
+ *            repository and path): left/top/right/bottom and lastTop/lastBottom locals, `GetWidth()` products and the
+ *            scale through a const reference. MH3 adds the 10.0f glyph-width clamp to the hit test.
+ * RESIDUALS. hbmPanelHitTest (0x80547D00): retail returns `i - 1` through `subi r3; b` where ours folds it into the
+ *            following `mr r3,r30` block (1384 B against 1388; `i > 0`, `i + -1`, a ternary and an `(s32)` cast change
+ *            nothing, the reversed test -2.2 B; no scoped pragma gains).
+ * SHAPES.    syncCursorCell walks the cursorCell member itself (CF's mpCursorLine) and adds `cursorCell->length` to the
+ *            total while keeping `length`: the second read is a CSE temporary created after the loop's base load, so
+ *            the total, the base, the cell and the length colour r5/r6/r7/r8 as in retail (the whole line-cell family
+ *            matches; `total += length` -55 B).
+ * SHAPES.    hbmPanelPrepareGlyph reads the pen through CharWriter::GetCursorX() and the glyph width through
+ *            Rect::GetWidth(): the getter's fresh value restores retail's f1/f3 colouring.
  * NAMES.     The line-cell list is textinput::inputform::Base::RowInfoManager of ACreTeam/cf-decomp @ ecef279ab1d5
  *            (tiInputForm.h, src/lib/keyboard/tiInputForm.cpp): its init, unlink and linkAfter
  *            shapes are the ones HbmTextCellList and hbmTextCellListInit use.
@@ -58,12 +60,12 @@
  *            (`const u16 (*)[10]`, indexed by the prefix loop): the registers of
  *            textinput::inputform::Base::findURL in github.com/ACreTeam/cf-decomp (CC0) @ ecef279ab1d5
  *            src/lib/keyboard/tiInputForm.cpp.
- * RESIDUALS. hbmPanelUpdate: retail stores slot 0x10's raw f64 to scrollY and its frsp copy to the writer, and loads
- *            the caret phase before the 0x1A00 word (a two-statement or f64-local scrollY store compiles the same:
- *            MWCC keeps one `frsp` for both stores); hbmPanelPrepareGlyph retains register differences.
- *            hbmPanelUpdate's two `fadds` take their operands the other way round: the operand order follows the
- *            registers, not the source (`2.0f + phase` and `20.0f * wave + hermite` compile the same; dropping the
- *            `phase` copy -7.6 B).
+ * SHAPES.    hbmPanelUpdate keeps the caret phase as a function-local static (CF's Base::calc sfSelectedColorTimer):
+ *            MWCC lets loads of it pass the colour stores, and `+= 2.0f` and the inline `hermite + 20.0f * SinDeg`
+ *            give retail's fadds operand order. The map row carries the compiler suffix, `s_caretPhase$4557`.
+ * RESIDUALS. hbmPanelUpdate: retail stores slot 0x10's raw f64 to scrollY and its frsp copy to the writer (a
+ *            two-statement or f64-local scrollY store compiles the same: MWCC keeps one `frsp` for both stores; no
+ *            scoped pragma gains).
  * SHAPES. hbmPanelDrawComposition names the scale and half-gap separately before multiplying them.
  *            This restores fmuls f28,f1,f2 at +0x3E8 and completes the 2024-byte match.
  *            Declaring the widths beside the quad coordinates restores f31/f30. Assigning the font height
@@ -121,9 +123,6 @@
  * SHAPES.    Constructors and destructors are the classes' own: a class whose table this unit does not emit declares an
  *            override (or a C-function slot) before its destructor so the destructor is not its key function; the
  *            panel's constructor puts its state in the initialiser list and the key queue and cell list in the body.
- * RESIDUALS. mwcc-debugger dump, `hbmPanelSetItemCaret`: regsim 2/2 callee-saved, 15/17 volatile, best plan cost 0
- *            (the Wii/1.3 stand-in compiles it differently from the unit's compiler: a hint only); first divergence insn 29:
- *            retail `lhz r8, 0x4(r7)` vs ours `lhz r6, 0x4(r7)`
  * FLAGS. hbmPanelCheckWordWrap: scoped `#pragma opt_lifetimes off` (the row is exact with it).
  * SHAPES.    hbmPanelHandleMessage: references to the two mode-change records retain retail's stack
  *            stores at 0x90/0x98 and the r23..r31 save range. The text scratch fields follow the order of
@@ -1185,23 +1184,20 @@ public:
     /* Finds the cell holding the text field's cursor and the cursor's offset inside it, then hides the writer's caret
      * and selection. */
     void syncCursorCell() {
-        HbmTextCell* cell;
         u32 length;
         u32 total;
         u32 cursor = textField->v_0x088();
 
-        cell = cells.at(cells.usedList()->next);
-        cursorCell = cell;
-        length = cell->length;
+        cursorCell = cells.at(cells.usedList()->next);
+        length = cursorCell->length;
         total = length;
         while (total <= cursor) {
-            if (cells.at(cells.usedList()->prev) == cell) {
+            if (cells.at(cells.usedList()->prev) == cursorCell) {
                 break;
             }
-            cell = cells.at(cell->next);
-            cursorCell = cell;
-            length = cell->length;
-            total += length;
+            cursorCell = cells.at(cursorCell->next);
+            length = cursorCell->length;
+            total += cursorCell->length;
         }
         cursorOffset = cursor - (total - length);
         writer.v_0x090();
@@ -1349,9 +1345,6 @@ static BOOL hbmIsTypable(u16 c)
 
 #pragma section const_type
 #pragma pop
-
-/* The caret's blink phase, in degrees (two per frame). */
-static f32 s_caretPhase;
 
 /* Whether the word being measured breaks at a hyphen (hbmPanelCheckWordWrap); hbmPanelSetDrawPosition clears it. */
 static u8 s_hyphenBreak = 1;
@@ -2723,26 +2716,17 @@ void hbmPanelCreate(HbmPanelView* self, MEMAllocator* allocator, HbmTextBufferSe
  * the text up to the cursor. */
 inline void hbmPanelLayoutText(HbmPanelView* self)
 {
-    f32 y = self->scrollY;
-    Vec2f position = self->v_0x18C();
-    s32 cursor;
+    self->writer.SetCursor(self->v_0x18C().x, self->scrollY);
+    Vec2f scale = static_cast<const Vec2f&>(self->v_0x18C());
+    nw4r::ut::Rect clip;
+    Vec2f origin = static_cast<const Vec2f&>(self->v_0x188());
 
-    self->writer.mCursorPos.y = y;
-    self->writer.mCursorPos.x = position.x;
-    {
-        Vec2f scaleTemp = self->v_0x18C();
-        Vec2f scale = scaleTemp;
-        nw4r::ut::Rect clip;
-        Vec2f originTemp = self->v_0x188();
-        Vec2f origin = originTemp;
-
-        clip.left = origin.x;
-        clip.bottom = origin.y;
-        clip.right = origin.x + scale.x * (self->textRect.right - self->textRect.left);
-        clip.top = origin.y + scale.y * (self->textRect.top - self->textRect.bottom);
-        cursor = self->textField->v_0x088();
-        self->writer.v_0x020(&clip);
-    }
+    clip.left = origin.x;
+    clip.bottom = origin.y;
+    clip.right = origin.x + scale.x * (self->textRect.right - self->textRect.left);
+    clip.top = origin.y + scale.y * (self->textRect.top - self->textRect.bottom);
+    s32 cursor = self->textField->v_0x088();
+    self->writer.v_0x020(&clip);
     self->v_0x178(cursor);
     self->writer.v_0x024();
 }
@@ -2920,6 +2904,7 @@ static inline f32 hbmSinDeg(f32 deg)
 /* 0x80546310 (0x294): Advances the scroll animation and the caret's blink colour. */
 void hbmPanelUpdate(HbmPanelView* self)
 {
+    static f32 s_caretPhase; /* the caret's blink phase, in degrees (two per frame) */
     f32 wave;
 
     if (self->scroll.v_0x014() != 0) {
@@ -2946,12 +2931,11 @@ void hbmPanelUpdate(HbmPanelView* self)
         self->caretColor.r = hbmHermite(self->scroll.idleTime, 0.0f, 52.0f, 0.0f, 50.0f, 2.0f, 0.0f);
         self->caretColor.g = hbmHermite(self->scroll.idleTime, 0.0f, 140.0f, 0.0f, 50.0f, 90.0f, 0.0f);
         self->caretColor.b = hbmHermite(self->scroll.idleTime, 0.0f, 253.0f, 0.0f, 50.0f, 253.0f, 0.0f);
-        wave = hbmSinDeg(s_caretPhase);
-        self->caretColor.a = hbmHermite(self->scroll.idleTime, 0.0f, 50.0f, 0.0f, 50.0f, 150.0f, 0.0f) + 20.0f * wave;
+        self->caretColor.a =
+            hbmHermite(self->scroll.idleTime, 0.0f, 50.0f, 0.0f, 50.0f, 150.0f, 0.0f) + 20.0f * hbmSinDeg(s_caretPhase);
     }
-    f32 phase = s_caretPhase;
     self->unused_0x1A00 += 8;
-    s_caretPhase = phase + 2.0f;
+    s_caretPhase += 2.0f;
 }
 
 /* 0x805465A4 (0x20): Returns the record's current value, eased from `from` to `to` over its duration. */
@@ -3293,10 +3277,10 @@ void hbmPanelPrepareGlyph(HbmPanelView* self, const u16* text, u32 position, con
     u32 selectionStart;
     u32 selectionEnd;
 
-    if (self->v_0x174(text, position, self->writer.mCursorPos.x)) {
+    if (self->v_0x174(text, position, self->writer.GetCursorX())) {
         self->v_0x160();
     }
-    if (self->writer.mCursorPos.x + (glyph->right - glyph->left) * self->v_0x18C().x
+    if (self->writer.GetCursorX() + glyph->GetWidth() * self->v_0x18C().x
         >= self->textRect.GetWidth() * self->v_0x18C().x) {
         hbmPanelNewLine(self);
     }
@@ -3574,90 +3558,102 @@ void hbmPanelDrawCaret(HbmPanelView* self, f32 x, f32 y)
  * the way the panel draws it; a point outside every line retries on the nearest line. */
 u32 hbmPanelHitTest(HbmPanelView* self, f32 x, f32 y)
 {
-    f32 penX;
-    f32 lineTop;
-    f32 lineBottom;
-    f32 py = y - self->scrollY;
+    y -= self->scrollY;
     const u16* text = self->textField->v_0x048();
-    f32 charRight;
-    u32 i;
 
     if (*text == 0) {
         return 0;
     }
-    penX = self->v_0x18C().x;
-    lineTop = 0.0f;
-    lineBottom = lineTop;
-    {
-        Vec2f scale = static_cast<const Vec2f&>(self->v_0x18C());
+    f32 penX = self->v_0x18C().x;
+    f32 penY = 0.0f;
+    f32 lastTop = 0.0f;
+    f32 lastBottom = 0.0f;
+    Vec2f scale = static_cast<const Vec2f&>(self->v_0x18C());
+    u32 i = 0;
 
-        i = 0;
-        self->drawPosition = 0;
-        s_hyphenBreak = 0;
-        while (*text != 0) {
-            HbmCharBox box;
+    self->drawPosition = 0;
+    s_hyphenBreak = 0;
+    while (*text != 0) {
+        HbmCharBox box;
 
-            box.code = *text;
-            self->writer.v_0x068(&box);
-            if (box.bounds.right > 10.0f) {
-                box.bounds.right = 16.4545f;
-            } else {
-                box.bounds.right = 9.4727f;
-            }
-            f32 height = box.bounds.bottom - box.bounds.top;
-            lineBottom = lineTop + scale.y * height;
-            charRight = penX + scale.x * box.bounds.GetWidth();
-            if (self->v_0x174(self->textField->v_0x048(), i, penX)) {
-                if (py >= lineTop && py <= lineBottom) {
-                    return i != 0 ? i - 1 : i;
+        box.code = *text;
+        self->writer.v_0x068(&box);
+        if (box.bounds.right > 10.0f) {
+            box.bounds.right = 16.4545f;
+        } else {
+            box.bounds.right = 9.4727f;
+        }
+        f32 left = penX;
+        f32 top = penY;
+        f32 right = penX + (box.bounds.right - box.bounds.left) * scale.x;
+        f32 bottom = penY + (box.bounds.bottom - box.bounds.top) * scale.y;
+
+        lastTop = top;
+        lastBottom = bottom;
+        if (self->v_0x174(self->textField->v_0x048(), i, penX)) {
+            if (y >= top && y <= bottom) {
+                if (i != 0) {
+                    return i - 1;
                 }
-                lineTop += scale.y * self->writer.v_0x028();
-                penX = self->v_0x18C().x;
-                f32 height = box.bounds.bottom - box.bounds.top;
-                lineBottom = lineTop + scale.y * height;
-                charRight = penX + scale.x * box.bounds.GetWidth();
-            }
-            if (charRight >= scale.x * self->textRect.GetWidth()) {
-                if (py >= lineTop && py <= lineBottom) {
-                    return i;
-                }
-                lineTop += scale.y * self->writer.v_0x028();
-                penX = self->v_0x18C().x;
-                f32 height = box.bounds.bottom - box.bounds.top;
-                lineBottom = lineTop + scale.y * height;
-                charRight = penX + scale.x * box.bounds.GetWidth();
-            }
-            if (x <= box.bounds.left && py >= lineTop && py <= lineBottom) {
                 return i;
             }
-            if (*text == 10) {
-                if (py >= lineTop && py <= lineBottom) {
-                    return i;
-                }
-                lineTop += scale.y * self->writer.v_0x028();
-                penX = self->v_0x18C().x;
-                lineBottom = lineTop + scale.y * (box.bounds.bottom - box.bounds.top);
-                if (text[1] == 0 && py >= lineTop && py <= lineBottom) {
-                    return i + 1;
-                }
-            } else {
-                if (x >= penX && x < charRight && py >= lineTop && py < lineBottom) {
-                    if (penX + (charRight - penX) / 2.0f > x) {
-                        return i;
-                    }
-                    return i + 1;
-                }
-                penX += scale.x * (box.bounds.right - box.bounds.left);
-            }
-            text++;
-            i++;
-            if (*text == 0 && py >= lineTop && py <= lineBottom) {
+            penY = penY + self->writer.v_0x028() * scale.y;
+            penX = self->v_0x18C().x;
+            left = penX;
+            top = penY;
+            right = penX + (box.bounds.right - box.bounds.left) * scale.x;
+            bottom = penY + (box.bounds.bottom - box.bounds.top) * scale.y;
+            lastTop = top;
+            lastBottom = bottom;
+        }
+        if (right >= self->textRect.GetWidth() * scale.x) {
+            if (y >= top && y <= bottom) {
                 return i;
             }
+            penY = penY + self->writer.v_0x028() * scale.y;
+            penX = self->v_0x18C().x;
+            left = penX;
+            top = penY;
+            right = penX + (box.bounds.right - box.bounds.left) * scale.x;
+            bottom = penY + (box.bounds.bottom - box.bounds.top) * scale.y;
+            lastTop = top;
+            lastBottom = bottom;
+        }
+        if (x <= box.bounds.left && y >= top && y <= bottom) {
+            return i;
+        }
+        if (*text == 10) {
+            if (y >= top && y <= bottom) {
+                return i;
+            }
+            penY = penY + self->writer.v_0x028() * scale.y;
+            penX = self->v_0x18C().x;
+            top = penY;
+            bottom = penY + (box.bounds.bottom - box.bounds.top) * scale.y;
+            lastTop = top;
+            lastBottom = bottom;
+            if (text[1] == 0) {
+                if (y >= top && y <= bottom) {
+                    return i + 1;
+                }
+            }
+        } else {
+            if (x >= left && x < right && y >= top && y < bottom) {
+                if ((right - left) / 2.0f + left > x) {
+                    return i;
+                }
+                return i + 1;
+            }
+            penX += (box.bounds.right - box.bounds.left) * scale.x;
+        }
+        i++;
+        text++;
+        if (*text == 0 && y >= top && y <= bottom) {
+            return i;
         }
     }
-    if (lineTop + (lineBottom - lineTop) / 2.0f <= py) {
-        return hbmPanelHitTest(self, x, 1.0f + lineTop + self->scrollY);
+    if ((lastBottom - lastTop) / 2.0f + lastTop <= y) {
+        return hbmPanelHitTest(self, x, lastTop + 1.0f + self->scrollY);
     }
     return hbmPanelHitTest(self, x, 1.0f);
 }
@@ -5420,58 +5416,59 @@ u16 fn_8054E524(HbmTextPanel* self)
 u32 hbmPanelFindLineOverflow(HbmPanelView* self, u32 maxLines, const u16* text)
 {
     const u16* p = text;
-    f32 x;
-    u32 lines;
-    u32 i;
 
     if (*text == 0) {
         return 0;
     }
-    x = self->v_0x18C().x;
-    Vec2f scaleTemp = self->v_0x18C();
-    Vec2f scale = scaleTemp;
-    i = 0;
+    f32 x = self->v_0x18C().x;
+    Vec2f scale = static_cast<const Vec2f&>(self->v_0x18C());
+    u32 lines;
+    u32 i = 0;
+
     lines = 0;
     self->drawPosition = 0;
     s_hyphenBreak = 0;
     while (*p != 0) {
         HbmCharBox box;
-        f32 right;
 
         box.code = *p;
         self->writer.v_0x068(&box);
-        right = x + scale.x * (box.bounds.right - box.bounds.left);
+        f32 charRight = x + scale.x * box.bounds.GetWidth();
         if (self->v_0x174(text, i, x)) {
-            if (++lines >= maxLines) {
+            lines++;
+            if (lines >= maxLines) {
                 for (; i < self->drawPosition; i++) {
-                    f32 width = scale.x * (box.bounds.right - box.bounds.left);
+                    f32 width = scale.x * box.bounds.GetWidth();
+                    f32 right = x + width;
 
-                    if (x + width >= scale.x * self->textRect.GetWidth()) {
+                    if (right >= scale.x * self->textRect.GetWidth()) {
                         return i;
                     }
-                    box.code = *++p;
                     x += width;
+                    box.code = *++p;
                     self->writer.v_0x068(&box);
                 }
                 return self->drawPosition - 1;
             }
             x = self->v_0x18C().x;
-        } else if (right >= scale.x * self->textRect.GetWidth()) {
+        } else if (charRight >= scale.x * self->textRect.GetWidth()) {
             x = self->v_0x18C().x;
-            if (++lines >= maxLines) {
+            lines++;
+            if (lines >= maxLines) {
                 return i;
             }
         }
         if (*p == 10) {
             x = self->v_0x18C().x;
-            if (++lines >= maxLines) {
+            lines++;
+            if (lines >= maxLines) {
                 return i;
             }
             if (p[1] == 0) {
                 return 0;
             }
         } else {
-            x += scale.x * (box.bounds.right - box.bounds.left);
+            x += scale.x * box.bounds.GetWidth();
         }
         i++;
         p++;

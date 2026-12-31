@@ -105,6 +105,18 @@ public:
     f32 GetScaleV() const {
         return mScale.y;
     }
+    f32 GetCursorX() const {
+        return mCursorPos.x;
+    }
+    f32 GetCursorY() const {
+        return mCursorPos.y;
+    }
+    void SetCursorX(f32 x) {
+        mCursorPos.x = x;
+    }
+    void SetCursorY(f32 y) {
+        mCursorPos.y = y;
+    }
     void SetCursor(f32 x, f32 y) {
         mCursorPos.x = x;
         mCursorPos.y = y;

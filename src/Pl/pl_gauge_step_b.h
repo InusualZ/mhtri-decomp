@@ -11,7 +11,7 @@ struct _PLW;
 extern "C" {
 #endif
 
-/* 0x80270728 - the second gauge step of the player's frame (fn_80273ED8, fn_802703F4) */
+/* 0x80270728 - the second gauge step of the player's frame (pl_equip_stat_get, fn_802703F4) */
 void pl_gauge_step_b(struct _PLW* self);
 
 #ifdef __cplusplus

@@ -58,3 +58,11 @@ and matches all 10,096 bytes and 559 relocations with Wii/1.3.
 them the other way round, and no declaration order moves a parameter above a local. Reading, storing and returning
 the value in a `static inline` (`peak = SYNSetModPeak(voice);`) makes it a temporary and matched the function
 (98.16 -> 100 %).
+
+### The reverse: drop the accessor when retail colours the value after the walkers
+
+`userdata_util` `exportEquipRecord` and `exportItemBoxPage` read the save block through the `userdata_block()`
+inline. Its return temporary is coloured first (r31) where retail has the block in r29, below the two loop walkers.
+`Q_UserData* user = (Q_UserData*)lobby_world_block;` keeps it a named local, coloured after them: `exportEquipRecord`
+98.03 -> 100 %, and `exportItemBoxPage` 96.39 -> 97.66 % (then 100 % with idea 515). `regsim run` named it: its plan
+declared the `@` node as a local.

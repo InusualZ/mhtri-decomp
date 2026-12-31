@@ -18,20 +18,25 @@
  *   `NetworkSessionStable_upPerformancePackMessage`, `NetworkSessionStable_upPerformanceByteMessage`,
  *   `NetworkSessionStable_moveOutOfBandMessage`) are this object's anonymous literals.
  *   `.text` 0x5228 against the claim's 0x522C; `extab`/`extabindex` differ in the rows whose sizes differ;
- *   the object emits 16 B of `.sdata2` int-to-float constants retail loads from `Network/network_shared_data.cpp`
- *   (playbook 58: not their sole referencer, so unclaimable).  Rows:
+ *   the object emits 24 B of `.sdata2` constants retail loads from `Network/network_shared_data.cpp`: the two
+ *   int-to-float biases and the 0.5f/0.25f reciprocals of the governor's `/ 2.0f` and `/ 4.0f` (playbook 58: not
+ *   their sole referencer, so unclaimable; the rows pair them by value).  Rows:
  *  - `init`: `set` returns `s32` where retail's slot returns an `s8` (`mr` against `extsb`, request net-stream#1:
  *    the `s8` return also needs `NetworkSessionManagerPat::connectPeer`'s local `slot` declared `s8`);
- *  - `move`: the saved-register numbering differs (retail's slot cursor r24 and first-pass stride cursor r23);
- *    retail copies the stride cursor before the buffer spill. Naming the frame overhead restores the add order.
- *    Declaring hostsOver before hostsWarn improves saved-register allocation at the retail size of 4968 B.
+ *  - `move` (99.45 %, 4968 B): the CSE temporary for `slot + channel * 4` (the queue occupancy index) colours
+ *    r21 where retail colours it r19, after `first` (regsim: only a named local declared after `first` reaches it,
+ *    and a named pointer or reference there folds back into the temporary or measures lower); it shifts `queue`,
+ *    `first`, the `writeOp7` drop-loop cursor and the post-loop counters by one register, and retail copies the
+ *    stride cursor before the buffer spill. Naming the frame overhead restores the add order. Declaring hostsOver
+ *    before hostsWarn improves saved-register allocation.
  *  - `execControlOne`, `getBandwidth`, `setRate`, `send`: the shared signed conversion bias pairs by value.
  *    In `send`, both relocations refer to the compiler-local 0x4330000080000000 double, while retail uses
  *    `networkS32ToF64BiasAlt`; the shared pool placement remains a unit-level link residual.
- *  - `moveOutOfBand` swaps r27/r28 and keeps `size44` in r25 against retail's r28;
- *  - `upPerformance`: retail reloads `networkRateFloor` (the `.sdata` word) for the clamp, ours reuses the register;
- *  - `downPerformance`, `upPerformance`: the session base's `addis` is scheduled before the slot's `mulli`, retail
- *    after (both statement orders and a direct `slots_14828[index]` test tried); the lerp product swaps its operands;
+ *  - `upPerformance` (99.15 %, 468 B against 472 B): retail reloads `networkRateFloor` (the `.sdata` word) for the
+ *    clamp's store, ours reuses the compare's register. The reuse survives `opt_common_subs off`,
+ *    `global_optimizer off`, levels 1-3, an inline getter, a reference/pointer clamp helper, `<=`, `>` and a
+ *    ternary; only `extern volatile f32 networkRateFloor` (in `network_shared_data.h`) gives 100 %, not applied
+ *    (no `volatile` trick without evidence that the tunable is volatile);
  *  - `.data`: the string/jump-table labels pair by address, not by name (`@NNNN` against `lbl_...`).
  * SHAPES. `NetworkSessionStable : NetworkSessionBase` overrides all 38 base slots; the tables are compiler output
  *   (rule 10): 0x805FA6E8 from `~NetworkSessionStable`, 0x805FA6A8 from `~NetworkUnitPacket`.
@@ -56,12 +61,13 @@
  *  - `init` reaches the queues through a `NetworkSlotQueues` pointer and clears `joined_16D00` (retail stores 0);
  *  - `move` keeps `encoded` (the queued record size) a `u16`, uses an `s32` for the congestion overhead and the
  *    sent length, and names the queue record pointer once; the first-connect failure reports the slot index;
- *    both slot loops start from one `first` cursor and step `slot++, index++`; `buffer` (the hoisted
+ *    the first slot loop sets `slot = &slots_14828[index]` at its top (the strength-reduced cursor colours r24 as
+ *    in retail; a `slot++` cursor colours r19), the second steps `slot++, index++` from `first`; the queue
+ *    occupancy is read as `slot->queueUsed_518[channel]` each time (no reference, no `queued` copy); `buffer` (the hoisted
  *    `sendBuffer_0D`, retail's stack spill) feeds the queue copy; `writeOp7` carries the drop loop, so its stream
  *    dies after it; the inlined writers' terminator is an `s8[1]` (retail gives each a 4-byte slot);
  *    `measureSlotCongestion` puts its packet at 0x28 and the three inlined writers' streams at 0x40, 0x58 and
- *    0x70, as in retail. The queue occupancy reference, separate packet length and counter initialization order reduce register differences;
- *    the 4968 B body improves from 99.27858% to 99.3599% with relocation scoring disabled.
+ *    0x70, as in retail. The separate packet length and counter initialization order reduce register differences.
  *  - `send`'s running frame sequence is a `u16` and each message size an `s32` with the wire length masked to 16 bits.
  *    Naming the frame overhead restores the add's r0/r29 operand order; the explicit size mask restores r29 for the
  *    size and congestion; deriving each channel's queue from `queues` at the call sites restores r25 for the send queue
@@ -75,6 +81,11 @@
  * SHAPES. `send` names the slot used for the queue address and nonce, giving retail's indexed congestion-counter
  *   load. The frame overhead is narrowed to u16 before the log call, and `enable2`'s u8 parameter keeps the
  *   channel narrowing at the call. Both narrowings emit retail's `clrlwi`.
+ * SHAPES. `downPerformance` and `upPerformance` reach the slot through two member pointers, `governor` and `queues`
+ *   (a single slot pointer schedules the base's `addis` before the index `mulli`, retail after), and halve or
+ *   quarter a rate gap with `/ 2.0f` and `/ 4.0f`, as their byte counterparts `/ 2` and `/ 4` do: the reciprocal
+ *   product keeps retail's `fmuls gap,0.5` operand order, where `* networkRateUpLerp` swaps it.  `moveOutOfBand`
+ *   passes the two queue sizes straight to the log call (named size locals colour r25 against retail's r28).
  * SHAPES. `send` declares the receive queue before the send queue, which puts it in retail's r24.
  *   `move` declares its queue pointer at function scope.
  */
@@ -429,14 +440,14 @@ void NetworkSessionStable::move()
     NetworkConnectionStable* connection;
     s8 index;
     s32 channel;
-    s32 queued;
     s32 sizes[4];
     s32 length;
     u16 recordLength;
     f32 timeout;
 
     time_16CDC = getNetworkLogger()->getTime_60();
-    for (index = 0, first = slots_14828, slot = first, buffer = sendBuffer_0D; index < 4; slot++, index++) {
+    for (index = 0, first = slots_14828, buffer = sendBuffer_0D; index < 4; index++) {
+        slot = &slots_14828[index];
         connection = slot->connection_2C;
         if (connection != NULL) {
             connection->update();
@@ -622,14 +633,12 @@ void NetworkSessionStable::move()
             if (send(index, 0, slots_14828[index].queues_54.resend_68) != 0) {
                 slots_14828[index].queues_54.resend_68 = 0;
             }
-            queued = slot->queueUsed_518[channel];
-            sendResult = send(index, 1, queued > 0);
-            s32& queueUsed = slot->queueUsed_518[channel];
+            sendResult = send(index, 1, slot->queueUsed_518[channel] > 0);
             room = slots_14828[usable].connection_2C->getSendRoom();
-            if (queueUsed > 0 && room > 0 && sendResult != 0) {
+            if (slot->queueUsed_518[channel] > 0 && room > 0 && sendResult != 0) {
                 length = 0;
                 consumed = 0;
-                if (queueUsed > 0 && room > 0) {
+                if (slot->queueUsed_518[channel] > 0 && room > 0) {
                     queue = slot->queue_118 + (channel << 10);
 
                     memcpy(&recordLength, queue, 2);
@@ -643,10 +652,10 @@ void NetworkSessionStable::move()
                 }
                 networkStreamWriter_reserve(slots_14828[usable].connection_2C, (const u8*)sendBuffer_0D, length, (s8)channel);
                 if (consumed > 0) {
-                    queueUsed = queueUsed - consumed;
-                    if (queueUsed > 0) {
+                    slot->queueUsed_518[channel] = slot->queueUsed_518[channel] - consumed;
+                    if (slot->queueUsed_518[channel] > 0) {
                         memmove(slot->queue_118 + (channel << 10), slot->queue_118 + (channel << 10) + consumed,
-                                queueUsed);
+                                slot->queueUsed_518[channel]);
                     }
                 }
             } else {
@@ -1973,90 +1982,94 @@ void NetworkSessionStable::updateRate(s8 index)
 /* Runs once every tick: decays the slot's pack interval towards the floor and reports it. */
 void NetworkSessionStable::downPerformance(s8 index)
 {
-    NetworkSessionSlot* slot;
+    NetworkSlotQueues* queues;
+    NetworkRateGovernor* governor;
     s32 step;
     f32 t;
     f32 delta;
 
-    slot = &slots_14828[index];
+    governor = &slots_14828[index].governor_D4;
+    queues = &slots_14828[index].queues_54;
     t = time_16CDC;
-    if (t < networkRateMax + slot->governor_D4.lastLower_14) {
+    if (t < networkRateMax + governor->lastLower_14) {
         return;
     }
-    slot->governor_D4.lastLower_14 = t;
-    if (slot->governor_D4.adjusting_0C == 0) {
-        slot->governor_D4.adjusting_0C = 1;
-        slot->governor_D4.rateFloor_04 = slot->queues_54.rateTarget_78;
-        slot->governor_D4.byteFloor_08 = slot->queues_54.byteLimit_7C;
+    governor->lastLower_14 = t;
+    if (governor->adjusting_0C == 0) {
+        governor->adjusting_0C = 1;
+        governor->rateFloor_04 = queues->rateTarget_78;
+        governor->byteFloor_08 = queues->byteLimit_7C;
     }
-    slot->governor_D4.lastAdjust_00 = time_16CDC;
-    if (slot->queues_54.rateTarget_78 < rateStep_16CF8) {
-        delta = (rateStep_16CF8 - slot->queues_54.rateTarget_78) * networkRateUpLerp;
+    governor->lastAdjust_00 = time_16CDC;
+    if (queues->rateTarget_78 < rateStep_16CF8) {
+        delta = (rateStep_16CF8 - queues->rateTarget_78) / 2.0f;
         if (delta < networkRateDownStep) {
-            slot->queues_54.rateTarget_78 = rateStep_16CF8;
+            queues->rateTarget_78 = rateStep_16CF8;
         } else {
-            slot->queues_54.rateTarget_78 = slot->queues_54.rateTarget_78 + delta;
+            queues->rateTarget_78 = queues->rateTarget_78 + delta;
         }
         getNetworkLogger()->signal_0C(1, "NetworkSessionStable::downPerformance:[%d] down -> pack: %fs\n", (u32)index,
-                                      slot->queues_54.rateTarget_78);
+                                      queues->rateTarget_78);
     }
-    if (slot->queues_54.byteLimit_7C > rateWindow_16CFC) {
-        step = (slot->queues_54.byteLimit_7C - rateWindow_16CFC) / 2;
+    if (queues->byteLimit_7C > rateWindow_16CFC) {
+        step = (queues->byteLimit_7C - rateWindow_16CFC) / 2;
         if (step < 16) {
-            slot->queues_54.byteLimit_7C = rateWindow_16CFC;
+            queues->byteLimit_7C = rateWindow_16CFC;
         } else {
-            slot->queues_54.byteLimit_7C = slot->queues_54.byteLimit_7C - step;
+            queues->byteLimit_7C = queues->byteLimit_7C - step;
         }
         getNetworkLogger()->signal_0C(1, "NetworkSessionStable::downPerformance:[%d] down -> byte: %dbyte\n", (u32)index,
-                                      slot->queues_54.byteLimit_7C);
+                                      queues->byteLimit_7C);
     }
 }
 
 /* Runs once every tick: grows the slot's pack interval towards the ceiling and reports it. */
 void NetworkSessionStable::upPerformance(s8 index)
 {
-    NetworkSessionSlot* slot;
+    NetworkSlotQueues* queues;
+    NetworkRateGovernor* governor;
     f32 t;
 
-    slot = &slots_14828[index];
+    governor = &slots_14828[index].governor_D4;
+    queues = &slots_14828[index].queues_54;
     t = time_16CDC;
-    if (t < networkRateMax + slot->governor_D4.lastRaise_10) {
+    if (t < networkRateMax + governor->lastRaise_10) {
         return;
     }
-    slot->governor_D4.lastRaise_10 = t;
-    if (networkRateMax + slot->governor_D4.lastAdjust_00 < time_16CDC) {
-        slot->governor_D4.lastAdjust_00 = time_16CDC;
-        slot->governor_D4.rateFloor_04 = slot->governor_D4.rateFloor_04 - networkRateDecay;
-        if (slot->governor_D4.rateFloor_04 < networkRateFloor) {
-            slot->governor_D4.rateFloor_04 = networkRateFloor;
+    governor->lastRaise_10 = t;
+    if (networkRateMax + governor->lastAdjust_00 < time_16CDC) {
+        governor->lastAdjust_00 = time_16CDC;
+        governor->rateFloor_04 = governor->rateFloor_04 - networkRateDecay;
+        if (governor->rateFloor_04 < networkRateFloor) {
+            governor->rateFloor_04 = networkRateFloor;
         }
-        slot->governor_D4.byteFloor_08 = slot->governor_D4.byteFloor_08 + 4;
-        if (slot->governor_D4.byteFloor_08 > 1024) {
-            slot->governor_D4.byteFloor_08 = 1024;
+        governor->byteFloor_08 = governor->byteFloor_08 + 4;
+        if (governor->byteFloor_08 > 1024) {
+            governor->byteFloor_08 = 1024;
         }
     }
-    if (slot->governor_D4.adjusting_0C != 0) {
-        slot->governor_D4.adjusting_0C = 0;
-        slot->governor_D4.rateFloor_04 = slot->governor_D4.rateFloor_04 + (slot->queues_54.rateTarget_78 - slot->governor_D4.rateFloor_04) * networkRateDownLerp;
-        slot->governor_D4.byteFloor_08 = slot->governor_D4.byteFloor_08 - (slot->governor_D4.byteFloor_08 - slot->queues_54.byteLimit_7C) / 4;
+    if (governor->adjusting_0C != 0) {
+        governor->adjusting_0C = 0;
+        governor->rateFloor_04 = governor->rateFloor_04 + (queues->rateTarget_78 - governor->rateFloor_04) / 4.0f;
+        governor->byteFloor_08 = governor->byteFloor_08 - (governor->byteFloor_08 - queues->byteLimit_7C) / 4;
     }
-    if (slot->governor_D4.rateFloor_04 < slot->queues_54.rateTarget_78) {
-        if (slot->queues_54.rateTarget_78 < networkRateUpStep + slot->governor_D4.rateFloor_04) {
-            slot->queues_54.rateTarget_78 = slot->governor_D4.rateFloor_04;
+    if (governor->rateFloor_04 < queues->rateTarget_78) {
+        if (queues->rateTarget_78 < networkRateUpStep + governor->rateFloor_04) {
+            queues->rateTarget_78 = governor->rateFloor_04;
         } else {
-            slot->queues_54.rateTarget_78 = slot->queues_54.rateTarget_78 - (slot->queues_54.rateTarget_78 - slot->governor_D4.rateFloor_04) * networkRateUpLerp;
+            queues->rateTarget_78 = queues->rateTarget_78 - (queues->rateTarget_78 - governor->rateFloor_04) / 2.0f;
         }
         getNetworkLogger()->signal_0C(1, "NetworkSessionStable::upPerformance[%d] up -> pack: %fs\n", (u32)index,
-                                      slot->queues_54.rateTarget_78);
+                                      queues->rateTarget_78);
     }
-    if (slot->queues_54.byteLimit_7C < slot->governor_D4.byteFloor_08) {
-        if (slot->governor_D4.byteFloor_08 - 32 < slot->queues_54.byteLimit_7C) {
-            slot->queues_54.byteLimit_7C = slot->governor_D4.byteFloor_08;
+    if (queues->byteLimit_7C < governor->byteFloor_08) {
+        if (governor->byteFloor_08 - 32 < queues->byteLimit_7C) {
+            queues->byteLimit_7C = governor->byteFloor_08;
         } else {
-            slot->queues_54.byteLimit_7C = slot->queues_54.byteLimit_7C + (slot->governor_D4.byteFloor_08 - slot->queues_54.byteLimit_7C) / 2;
+            queues->byteLimit_7C = queues->byteLimit_7C + (governor->byteFloor_08 - queues->byteLimit_7C) / 2;
         }
         getNetworkLogger()->signal_0C(1, "NetworkSessionStable::upPerformance[%d] up -> byte: %dbyte\n", (u32)index,
-                                      slot->queues_54.byteLimit_7C);
+                                      queues->byteLimit_7C);
     }
 }
 
@@ -2066,8 +2079,6 @@ void NetworkSessionStable::moveOutOfBand(s8 index)
     NetworkStreamWriterDefault stream;
     NetworkConnectionStable* connection;
     s8 slotIndex;
-    s32 size44;
-    s32 size5C;
 
     slotIndex = getUsableSlot(index);
     if (slotIndex < 0) {
@@ -2088,10 +2099,10 @@ void NetworkSessionStable::moveOutOfBand(s8 index)
     networkStreamWriter_bytes(&stream);
     networkStreamWriter_attach(connection, &stream);
     networkStreamWriter_reserve(connection, 0, 0, 0);
-    size5C = networkStreamWriter_size(&slots_14828[index].queues_54.send_00[1]);
-    size44 = networkStreamWriter_size(&slots_14828[index].queues_54.send_00[0]);
     getNetworkLogger()->signal_0C(3, "NetworkSessionStable::move: oob sqn send. [%d] -> [%d] -> [%d] sqntop:0x%04x sqnlow:0x%04x\n",
-                                  ownIndex_14826, (u32)slotIndex, (u32)index, (u32)size44, (u32)size5C);
+                                  ownIndex_14826, (u32)slotIndex, (u32)index,
+                                  (u32)networkStreamWriter_size(&slots_14828[index].queues_54.send_00[0]),
+                                  (u32)networkStreamWriter_size(&slots_14828[index].queues_54.send_00[1]));
 }
 
 /* Resolves the slot the session should transmit on: the slot itself, else the slot it is reached through. */

@@ -67,7 +67,7 @@ void cockpit_timer_ring_draw(s32 value, const _mh_ivec2_* pos);                 
 void cockpit_timer_draw(void);                                                     /* 0x802E71C4 */
 u32 cockpit_free_play_ck(void);                                                      /* 0x802E73B4 */
 u16 quest_bar_a_next_id(u16 id, u8 kind, _PLW* plw);                        /* 0x802E7408 */
-u16 quest_bar_b_next_id(s32 id, u8 kind, _PLW* plw);                        /* 0x802E7548 */
+u16 quest_bar_b_next_id(u16 id, u8 kind, _PLW* plw);                        /* 0x802E7548 */
 void quest_blend_lerp(HudBlend* out, const HudBlend* a, const HudBlend* b, u16 t); /* 0x802E7690 */
 void quest_gauge_blend_update(CockpitWork* work);                           /* 0x802E7788 */
 void quest_gauge_update(CockpitWork* work, u8 mode);                        /* 0x802E796C */

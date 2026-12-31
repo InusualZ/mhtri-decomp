@@ -79,15 +79,19 @@
  *    the constant stores measure -141 B) and the callee-saved colouring that follows them.
  *  - `layoutTextRuns`: retail keeps the `tag != 4/8/9` loop test on a constant 0 (tested once at entry, every path
  *    then branches to the body); `#pragma opt_propagation off` keeps the test and the size but scores lower (94.3),
- *    as does `optimization_level 2`; an inner `for (;;)` changes nothing.
- *  - `importLayerPeers`: the new peer's id address is shared between `formatNetId` and `importNetId`; retail
- *    recomputes it for `importNetId` and shares that one with the listed copy's `strcpy` (cast spellings change nothing);
- *  - `updatePeerCardBlock`: callee-saved registers coloured differently
- *    (`updatePeerCardBlock` keeps one more peer-address induction copy than retail, and `const char*` casts on the
- *    `sprintf` names change nothing);
+ *    as does `optimization_level 2`; an inner `for (;;)` changes nothing; `u32`/`s32` `tag`, a `for` header and the
+ *    chained or reloaded zero stores change nothing or measure lower; an inner `for (;;)` left by `break` after
+ *    `tag = state->tag_id_0x30E` keeps the entry test (96.78) but writes r30, which retail never does, so it is not
+ *    kept. The `--line` write-back still leaves one `clrlwi` after the `subi` (retail stores the difference as is);
+ *  - `importLayerPeers`: colouring only (size 740 as retail): work, listed and the import pointer sit one register
+ *    off (`regsim` finds no declaration order, 120 sampled orders score lower);
+ *  - `updatePeerCardBlock`: colouring and one induction class (size 920 as retail): retail's second id copy carries
+ *    the `sprintf`/`postChatLogLine` ids and the primary the `strcmp`s, ours the reverse (casts on the `sprintf`
+ *    arguments or the `strcmp` ids change nothing or measure lower; `regsim` finds no plan);
  *  - `initNetworkPatControl`: one value in r0 where retail
- *    uses r3 (an inline accessor, `0 < field`, a shared `count` local for the load and the query result: no change;
- *    reading through `net_ctrl_wk` costs 10 B);
+ *    uses r3 (an inline accessor, `0 < field`, `>= 1`, `!(field <= 0)`, a shared `count` local for the load and the
+ *    query result: no change; reading through `net_ctrl_wk` costs 10 B; every scoped optimizer pragma, even
+ *    `global_optimizer off`, leaves it, so it is the back end's choice);
  *  - `getSelectedServerTypeName` (closed): the flags and type words are one 64-bit type number,
  *    `NetSrvRec::type_wide_0x38`, so the zero test is the `or` of both words, loaded high word first.
  *  - flip blockers: `.data` is 0x5E0 against the 0x620 claim (tables the open rows own; retail's `.data` also carries `language_group_table` and `pat_server_host`); retail keeps
@@ -172,6 +176,12 @@
  *   reads neither register as an argument. Removing both arguments eliminates two li instructions
  *   (98.79486 to 98.86488 in objdiff, with the other 224 function scores unchanged).
  * SHAPES. loadPeerCard steps `profile` from the profile table base with `+=` (the `&table[index]` spelling swaps r3/r5).
+ * SHAPES. importLayerPeers reads the new peer's id for `importNetId` and the listed copy through `imported`, a
+ *   `const NetPeerRec*` taken after the name `strcpy`, so `formatNetId` gets its own address as in retail (98.30 to
+ *   98.76, size 736 to 740). updatePeerCardBlock passes the peer name to `postChatLogLine` as
+ *   `(const char*)&...name_0x0A`, which drops the extra name induction copy (97.91 to 98.83, size 928 to 920).
+ *   layoutTextRuns writes the newline's width back as `--line` (retail masks the u16 local before the subtract;
+ *   96.09 to 96.57).
  * SHAPES. updateNetworkPatControl declares the held mask before the menu and dialog pointers and assigns it
  *   after reading the pressed mask. This keeps the menu load ahead of the dialog load as in retail
  *   (98.35785 to 98.46376 with both pointer loads ahead of the Psw lookup).
@@ -2326,7 +2336,7 @@ s32 updatePeerCardBlock(const NetworkUniqueId* id, const u8* src, u32 size, s32 
                         sprintf(line, MH3GetErrorString2(40), work->peers_0x7488[slot].id_0x00.text_0x00);
                     }
                     postChatLogLine(1, 0, 0xFFFFF0, line, work->peers_0x7488[slot].id_0x00.text_0x00,
-                                    work->peers_0x7488[slot].name_0x0A.text_0x00);
+                                    (const char*)&work->peers_0x7488[slot].name_0x0A);
                 } else {
                     if (get_option_cfg(12) == 0) {
                         sprintf(line, MH3GetErrorString2(39), work->peers_0x7488[slot].name_0x0A.text_0x00);
@@ -2334,7 +2344,7 @@ s32 updatePeerCardBlock(const NetworkUniqueId* id, const u8* src, u32 size, s32 
                         sprintf(line, MH3GetErrorString2(39), work->peers_0x7488[slot].id_0x00.text_0x00);
                     }
                     postChatLogLine(1, 0, 0xFFFFF0, line, work->peers_0x7488[slot].id_0x00.text_0x00,
-                                    work->peers_0x7488[slot].name_0x0A.text_0x00);
+                                    (const char*)&work->peers_0x7488[slot].name_0x0A);
                 }
             }
             for (i = 0; i < 4; i++) {
@@ -2387,6 +2397,7 @@ u8 importLayerPeers(NetPeerList* list)
     NetCtrlWk* work = net_ctrl_wk;
     NetPeerRec* listed;
     NetPeerRec* peer;
+    const NetPeerRec* imported;
     s32 slot;
     s32 taken;
     NetFriendRoster* roster;
@@ -2438,13 +2449,14 @@ u8 importLayerPeers(NetPeerList* list)
         }
         formatNetId(work->peers_0x7488[slot].id_0x00.text_0x00, &roster->table_0000.entries_0x004[i].id_0x00);
         strcpy(work->peers_0x7488[slot].name_0x0A.text_0x00, roster->table_0000.entries_0x004[i].name_0x20);
-        importNetId(&work->peer_addresses_0x7908[slot], &work->peers_0x7488[slot].id_0x00);
+        imported = &work->peers_0x7488[slot];
+        importNetId(&work->peer_addresses_0x7908[slot], &imported->id_0x00);
         memcpy(&work->peers_0x7488[slot].blob_0x20, getNetworkLayerPat(getPatsObject(), 0)->details_595C[i].data_0x004,
                sizeof(work->peers_0x7488[slot].blob_0x20));
         applyNetUserProfile((const u8*)&work->peers_0x7488[slot].blob_0x20);
         postMediatorRecord(getInstance(), work->peers_0x7488[slot].blob_0x20.record_0x9C);
         work->used_0x7988[slot] = 1;
-        strcpy(listed->id_0x00.text_0x00, (const char*)&work->peers_0x7488[slot].id_0x00);
+        strcpy(listed->id_0x00.text_0x00, imported->id_0x00.text_0x00);
         strcpy(listed->name_0x0A.text_0x00, work->peers_0x7488[slot].name_0x0A.text_0x00);
         memcpy(&listed->blob_0x20, &work->peers_0x7488[slot].blob_0x20, sizeof(listed->blob_0x20));
         listed++;
@@ -7775,7 +7787,7 @@ void layoutTextRuns(NetTextTagState* state)
                     runs++;
                 } else {
                     if (*state->cursor_0x308 == '\n') {
-                        state->width_0x312 = line - 1;
+                        state->width_0x312 = --line;
                     }
                     state->cursor_0x308++;
                     state->last_0x2FC->length_0x0B++;

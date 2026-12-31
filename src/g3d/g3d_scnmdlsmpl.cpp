@@ -23,11 +23,11 @@
  *   casts jump to five attach blocks and a `_bad_cast:` label sits before `default:` (100 %; owner ruling
  *   2026-12-28, `r08_goto.py` EXEMPT).
  * RESIDUALS. EnableScnMdlCallbackTiming (0x80080B10) and ICalcWorldCallback's destructor (0x800810DC) are defined under
- *   their manglings.
- *   flipcheck: extab of the destructor (`@etb_80008760`, 2 bytes): retail's cleanup range opens after the
- *   `!GetParent()` assert (code offset 0x58), ours after the `GetParent` call (0x34); the code is identical, so retail's
- *   front end saw `GetParent` as non-throwing (an inline body), which this tree's out-of-line `G3dObj::GetParent`
- *   cannot say without changing its other callers.
+ *   their manglings.  flipcheck READY.
+ * SHAPES. G3dObj::GetParent is defined `inline` ahead of the destructor, which compiles under `dont_inline` (as in
+ *   `g3d/g3d_scnmdl.cpp`): with the accessor's body visible the destructor's cleanup range (`@etb_80008760`) opens
+ *   after the `!GetParent()` assert (code offset 0x58) as retail's does; declared only, it opened after the call (0x34).
+ *   The link drops the weak GetParent copy for `g3d/g3d_anmchr.cpp`'s.
  * SHAPES. `FuncObjCalcWorld`'s constructor is defined `inline` after its caller: MWCC still emits it there, but as an
  *   inline copy whose two assert strings join the inline tail behind the vtable, as retail lays `.data` out (idea 80).
  *   `ScnObj::SetBoundingVolume(const AABB*)` is the in-class inline of `g3d/g3d_scnobj.h`: the constructor's deferred
@@ -837,8 +837,15 @@ ScnMdlSimple::ScnMdlSimple(MEMAllocator* pHeap, ResMdl mdl, math::MTX34* pWorldM
 }
 #pragma pop
 
+/* G3dObj::GetParent is nw4r's inline accessor (its kept copy is `g3d/g3d_anmchr.cpp`'s 0x800600C0). */
+inline nw4r::g3d::G3dObj* nw4r::g3d::G3dObj::GetParent() const
+{
+    return mpParent;
+}
+
 /* 0x80080F7C (0x160): asserts the model is detached, deletes an owned world callback and detaches every animation. */
 #pragma peephole off
+#pragma dont_inline on
 ScnMdlSimple::~ScnMdlSimple()
 {
     if (GetParent()) {
@@ -863,6 +870,7 @@ ScnMdlSimple::~ScnMdlSimple()
         RemoveAnmObj(mpAnmObjTexSrt);
     }
 }
+#pragma dont_inline reset
 
 
 /* The ScnMdlSimple run-time type name GetTypeObj and GetTypeObjStatic point at. */

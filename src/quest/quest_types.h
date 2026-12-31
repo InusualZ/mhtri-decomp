@@ -866,12 +866,11 @@ typedef struct QuestWork {
     /* +0x6758 */ s32 field_0x6758;             /* quest_init stores 0x19 here */
     /* +0x675C */ QuestEntrySlot* monsters_0x675C;  /* the quest's own monster list, NULL for the area's */
     /* +0x6760 */ Q_SlotPair release_0x6760;    /* the monster the hand-off releases (the area spawn's fourth) */
-    /* +0x6768 */ u8 unused_0x6768[0x09B];
-    /* +0x6803 */ union {
-        u8 part_counts_0x6803[41][8];      /* per monster key, the parts broken of each of its eight kinds */
-        u8 part_count_run_0x6803[41 * 8];  /* the same table read as one run (`quest_arena_need_get`) */
+    /* +0x6768 */ u8 unused_0x6768[0x09C];
+    /* +0x6804 */ union {
+        u8 part_counts_0x6804[41][8];      /* per monster key, the parts broken of each of its kinds 1..8 (row `kind - 1`) */
+        u8 part_count_run_0x6804[41 * 8];  /* the same table read as one run (`quest_arena_value_clear_ck`) */
     };
-    /* +0x694B */ u8 unused_0x694B;
     /* +0x694C */ u8 key_bits_0x694C[0x029];    /* per-id bit masks `quest_arena_key_clear` tests against `1 << value` */
     /* +0x6975 */ u8 field_0x6975;             /* the screen's active flag */
     /* +0x6976 */ u8 intruder_done_0x6976;      /* set once an intruder replaced a key monster */

@@ -52,16 +52,10 @@
  * SHAPES. note_trade_offers_roll subtracts the unsigned index in a word before narrowing to s16
  *   (lha, extsh, subf, extsh). Keeping the dice sum local to the offer loop selects r9 for it and r7 for k.
  * RESIDUALS. Every row is written (95).  Partial:
- *   `note_slot_to_value` (volatile register choice: retail keeps the index in r10 and the hoisted `slot` in r5),
- *   `note_value_to_slot` (the same: table walk in r5/r6, value in r4), `note_trade_route_draw` (retail tests case 2 with `cmpwi`, ours
- *   `cmplwi` from the `(u32)` switch; a plain or `(s32)` switch loses more), `note_trade_slots_draw` (the row and
- *   blink induction pointers swap r28/r30), `note_trade_offers_roll` (retail sign-extends `i` before
- *   `goods_count - i` and loads `slot_0x24` before the bonus-slot modulo);
  *   `quest_area_spawn_apply` (saved register assignments differ from the prologue onward. Regsim's best order
  *   reached 5/18 saved-register targets. Both free-slot scans in `need` reload the last word, while retail
  *   retains that word and reloads the kind at the store),
- *   `quest_arena_key_set`, `quest_arena_need_add` (operand order of the shift and the
- *   index add).
+ *   `quest_arena_key_set` (volatile colours of the shift).
  *   Data: the note trade's tables are defined after the bodies (the target relocates each by name, which MWCC only
  *   does for an object not yet defined); `.data`/`.sdata` emission order is not checked against the target.
  *   flipcheck: `.text`/extab/extabindex short of the claim (partial rows); the `.sdata`/`.sdata2` pool is shared with
@@ -78,9 +72,10 @@
  *   loop compares it unmasked, and `enemy/em_pop.cpp`'s caller passes the s32 field unmasked); `note_trade_full_draw`'s
  *   frame is an s16 (the caller loads it with `lha`).  The `quest_enemy_kill_record`/`quest_area_spawn_setup` locals
  *   are declared in the order of the retail register assignment (the first declared colours first).
- * RESIDUALS. quest_arena_need_add: regsim differs on one temp (r40 r0 vs retail r4); retail adds the row address as
- *            `value + (work + id * 8)` (`add r5,r4,r0`), ours `(work + id * 8) + value`; the `value[row]` spelling
- *            gives the same bytes.
+ * SHAPES. quest_arena_need_add indexes the part table `[id][value - 1]`: the table starts at +0x6804 and ends
+ *   where `key_bits_0x694C` begins (41 rows of 8), its kinds count from 1 (`quest_arena_need_get` skips kind 0), and
+ *   an index expression makes MWCC emit retail's `add r5,value,row` (a plain `[value]` on a +0x6803 table, `value[row]`
+ *   and a row pointer all give `add r5,row,value`; 99.70 -> 100).
  * FLAGS. scoped `#pragma optimization_level 4` around note_trade_route_draw, which switches on the plain `u8` field:
  *        retail's `cmplwi r0,1; ble` range test then signed `cmpwi r0,2` (98.54 -> 100; a `(u32)` selector at -O4
  *        measures the same 98.54, the plain field at -O3 lower).
@@ -88,11 +83,9 @@
  *        90.97).
  * SHAPES. note_value_to_slot returns `u8` and counts in a `u8 index` (a `u32` result makes its caller `lb_room_place_put` mask the byte
  *   it stores; a `u8` return over a `u32` index masks every return here; `u16`/`s8` returns and an `s32` return measure lower).
- * RESIDUALS. note_value_to_slot: regsim volatile targets r39/r41/r42 (backend temporaries of the table pointer, row
- *            pointer and masked value) swap; a `row` local and a pointer-walked table measure lower.
- * RESIDUALS. mwcc-debugger dump, `note_value_to_slot`: regsim 0/0 callee-saved, 8/11 volatile, best plan cost 0;
- *            first divergence insn 3: retail `addi r5, r4, note_slot_table@l` vs ours `addi r6, r4,
- *            note_slot_table@l`
+ * SHAPES. note_value_to_slot reads each table through a `const u16* p` row local declared first (a named local is
+ *   numbered below the backend temporaries, so the row pointer is coloured last and takes r6) and counts the row in
+ *   a `u8 j` (a `u32 j` splits the unrolled walk with a mid-row `addi`; 98.52 -> 100).
  * SHAPES. note_trade_open's `roll` is a `u16` (retail's `clrlwi r6,r0,16` after `% 100`) and the bonus table row
  *   (`slot_count != 1`) is an `s32 row` local set before `sum = 0`, so the `li` pair of `sum`/`i` follows the test and
  *   the row offset is formed once for both table reads (96.52 -> 100, 420 B).
@@ -102,16 +95,24 @@
  * RESIDUALS. quest_area_spawn_apply (2026-12-30): retail keeps each kind in r0 and reloads it at the store; a duplicate-kind
  *   loop (95.91), a `static inline` six-way test (95.01, a materialised bool), kind-first compares (97.64) and a separate
  *   counter for the 128-entry loop (97.56 last declared, equal first) measure lower.
- * RESIDUALS. quest_arena_need_add/quest_arena_key_set: row pointer locals, an inline row accessor, reversed
- *   subscripts, nested or early-return guards, `u32` parameters and the pragma sweep all give ours' operand and
- *   volatile order. note_trade_slots_draw: a named blink walker in regsim's order costs 9-11 B.
+ * SHAPES. note_trade_slots_draw subscripts `note_slot_row_tbl[i]` and `note_full_row_tbl[i]` (no walker locals): the
+ *   three induction pointers then come from strength reduction in retail's colour order (99.66 -> 100).
+ * RESIDUALS. quest_arena_key_set: row pointer locals, an inline row accessor, reversed subscripts, nested or
+ *   early-return guards, `u32` parameters and the pragma sweep all give ours' volatile order.
  * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
  *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
  *   `quest_arena_need_add`, `quest_arena_key_set`, `note_trade_slots_draw`, `note_value_to_slot`,
  *   `quest_area_spawn_apply`.
  * RESIDUALS. quest_arena_key_set (2026-12-31): regsim EXACT, callee-saved 2/2; the three differing volatile
  *   temporaries (`r39`-`r41`) are backend nodes. `(u8)(1 << bit)` and `1 << (s32)bit` give the same bytes; a
- *   spelled-out `x = x | (1 << bit)` costs 26.6 B.
+ *   spelled-out `x = x | (1 << bit)` costs 26.6 B.  Replaying the dump, retail's colours need the masked `bit` numbered
+ *   below the byte load and the load below the `li 1` (ours numbers them load, `li`, mask, in emission order); inline
+ *   mask, bit-set (pointer or reference) and or-helpers, a `mask` local, `1U` and `& 0xFF` keep ours' order.
+ * RESIDUALS. quest_area_spawn_apply (2026-12-31): the frontend CSE keeps the kind in one register from the six-way test
+ *   to the store (retail reloads it), and the backend-unrolled free-slot scan reuses one temporary, so its last load
+ *   is not merged with the test's `need[5]`.  `opt_common_subs off` reloads the kind but also every `add[i]` (96.30);
+ *   an `s32`/`s8`/`s16`/`u32` scan counter is unrolled by the frontend (1428 B), `u8` compares unsigned (97.48);
+ *   a condition-in-header scan (88.86), an if-return inline test (94.87) and a `rec->slot_0x8` store (97.11) are lower.
  */
 
 #include "types.h"
@@ -310,15 +311,17 @@ extern "C" s32 note_timer_ready_ck(NoteTimer* timer) {
 /* 0x803A4F7C - the inverse of `note_slot_to_value`: the flat slot index holding `value` in `note_slot_table`'s four
  * 6-entry tables, then `note_slot_flat_table`; 255 when absent. */
 extern "C" u8 note_value_to_slot(u16 value) {
+    const u16* p;
     s8 t;
     u8 index;
-    u32 j;
+    u8 j;
     const u16* q;
 
     index = 0;
     for (t = 0; t < 4; t++) {
+        p = note_slot_table[t];
         for (j = 0; j < 6; j++) {
-            if (value == note_slot_table[t][j]) {
+            if (value == p[j]) {
                 return index;
             }
             index++;
@@ -1087,7 +1090,7 @@ extern "C" void quest_arena_need_add(u8 id, u32 unused, u8 value) {
     QuestWork* work;
 
     if (move_work_state_ck() != 1 && (work = (QuestWork*)move_work_item_work_get()) != NULL && value <= 7) {
-        work->part_counts_0x6803[id][value]++;
+        work->part_counts_0x6804[id][value - 1]++;
         quest_arena_value_clear_ck(id, value);
     }
 }
@@ -2801,17 +2804,14 @@ extern "C" void note_trade_slot_draw(LbNoteTradeWork* w, s16 slot, s32 open, s32
 extern "C" void note_trade_slots_draw(LbNoteTradeWork* w, s32 active) {
     _mh_ivec2_ base;
     _mh_ivec2_ pos;
-    const u16* full_row;
-    const u16* row;
     s16 i;
     s32 open;
     u32 arrow;
 
     get_lsp_data(9929, &base);
     draw_sprite_anim_ary(note_slots_back_tbl, w->slot_count_0x36, &base);
-    for (i = 0, row = note_slot_row_tbl, full_row = note_full_row_tbl; i < w->slot_count_0x36;
-         row++, full_row++, i++) {
-        get_lsp_data(*row, &pos);
+    for (i = 0; i < w->slot_count_0x36; i++) {
+        get_lsp_data(note_slot_row_tbl[i], &pos);
         pos.x += base.x;
         pos.y += base.y;
         arrow = 0;
@@ -2836,7 +2836,7 @@ extern "C" void note_trade_slots_draw(LbNoteTradeWork* w, s32 active) {
         }
         note_trade_slot_draw(w, i, open, active, arrow, &pos);
         if ((w->full_mask_0x26 & (1 << i)) != 0) {
-            get_lsp_data(*full_row, &pos);
+            get_lsp_data(note_full_row_tbl[i], &pos);
             pos.x += base.x;
             pos.y += base.y;
             note_trade_full_draw(w->full_blink_0xDE[i], &pos);

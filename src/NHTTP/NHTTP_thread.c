@@ -41,6 +41,7 @@
 #include "NHTTP/NHTTP_thread.h"
 #include "NHTTP/NHTTP_list.h"
 #include "NHTTP/NHTTP_bgnend.h"
+#include "NHTTP/NHTTP_control.h" /* the header-field, request-list, mutex and comm-thread helpers (rule 2) */
 #include "NHTTP/NHTTP_os_RVL.h"
 #include "Runtime.PPCEABI.H/memcpy.h"
 #include "Runtime.PPCEABI.H/memset.h"
