@@ -37,49 +37,34 @@
  *   shared return block (bgt followed by b), restoring the 1648-byte body.
  * SHAPES. pl_act_step_offhand_gesture exits step zero when the cat skill is absent. The next
  *   switch tests zero first but runs its body last, after the switch in a single-pass loop.
+ * SHAPES. `pl_act_status_step` names the two health values after the frame-period test, loading the upper bound
+ *    first. The health-first comparison and scoped `opt_common_subs off` reproduce cmpw r3,r0 and subf r0,r3,r0.
+ *    The +0x5C4 nibble store is a plain store plus `|=` (playbook 95). All 3128 bytes match.
+ * SHAPES. `pl_guard_ck` selects the scan-kind remap table first, then advances its pointer by the weapon's
+ *    three-halfword record. The separate assignment restores r3/r4/r5/r6 in the scan loop. All 616 bytes match.
+ * FLAGS. Scoped `opt_propagation off` in `pl_act_weapon_follow_up` preserves the table's separate byte-range
+ *    displacements (playbook 335). The column offset uses the halfword size and precedes the row-size multiplication,
+ *    restoring the initial slwi r4,r30,1 and the final lhax r5,r3,r4. All 832 bytes match.
  * RESIDUALS. Every function is written.  `GetItemData` keeps the local `u8*` view: `menu/menu_item.h` and
- *   `ai/ai_npc.h` both define `_HIT_W`.  18 functions partial; the lowest is `pl_act_net_hook_main`.
+ *   `ai/ai_npc.h` both define `_HIT_W`.  Four functions remain partial. The lowest score is for `pl_act_net_hook_main`.
  *   Recorded causes:
- *  - pl_act_status_step (99.98466%, retail's 3128 B): the two health loads at retail +0xBAC and +0xBB0 load in
- *    reverse order. With the health-first comparison, scoped opt_common_subs off restores cmpw r3,r0, bge and
- *    subf r0,r3,r0 (without it the loads keep retail's order but swap r0/r3, 99.96 %); regsim reproduces the
- *    colouring EXACT, so the residual is the load order. Peephole on drops needed comparisons. The +0x5C4
- *    nibble store is a plain store plus `|=` (playbook 95): the single `(u8)a | (u8)b` assignment adds a clrlwi.
- *  - `pl_scan_act_select`: row 3/24's `flags == 24` test branches into row 16's body (`beq`) where ours repeats the
- *    two reload tests (+32 B, 99.10043 %; rows 37..15 before rows 3/24 and 16 with a fall-through 97.8 %, so 3/24 keeps
- *    retail's first place); an inline helper or a `do { } while (0)` would need the tests behind the switch, which
- *    the other rows leave by `break`; the 3/24 test leaves with `bne` (an empty then-arm `if (== 24) {} else break;` measured +0.6 B, not used);
- *    direct indexed fired-byte accesses reproduce the retail saved-register assignment. Ours reuses a row word retail
- *    reloads (`lhz r0,0(r5)`, 4 B short); keys 248 and 247 are dispatched apart in retail, 248 storing its 0.0 probe
- *    and jumping over 247's 1.0 into a shared tail (a `goto` shape), where ours tests the key again;
- *  - `pl_act_fishing`: incrementing the timer independently and testing the field directly, with a block-local
- *    const bite threshold, restores retail's count and bite colours. The grade 1 shared-tail guard still costs 12 B
- *    (retail branches into the grade 2/3 body). This raises objdiff from 99.36852% to 99.45502% with
- *    all 285 sibling function scores and sizes unchanged. All 73 relocation targets and offsets agree with the
- *    prior object, including the renumbered floating-point constant (identical bytes).
- *  - `pl_act_net_hook_main` (5836 B vs 5600): retail lays the use motion after item 0x2C's effect and the drink
- *    motion after item 0x1A's stamina, then branches to them from other items. Inlining both exits at these
- *    points and sharing the stamina tail for 0xA7, 0xA6 and 0x1A improves 93.0143% to 94.5636%
- *    but adds 100 bytes because other items still use the exits after the switch. Item 0xD6's bonus and item 0x91's three shared effects re-enter the dispatch loop with a new
- *    selector, where retail branches directly to the effect blocks. Items 0x168/0xD/0x2C and 0x14B/0x14C still
- *    repeat their spawn tails. Grouping them under shared guarded cases measured a lower function score.
- *  - `pl_act_net_hook_b`: case 0x17F sits between case 2 and the 0x246/0x34 arm as in retail; case 2's fall-through
- *    skips it through a `field_0x306 == 0x17F` test (3 instructions, 12 B over);
+ *  - `pl_scan_act_select`: row 3/24's `flags == 24` test branches into row 16's body in retail, where ours repeats
+ *    the two reload tests; moving the row-16 tail to the first case or reordering the intermediate cases measures
+ *    lower. Keys 248 and 247 are dispatched apart in retail, 248 storing its 0.0 probe and jumping over 247's
+ *    1.0 into a shared tail, where ours tests the key again. The inline remap assignment restores the retail
+ *    row reload and register use (99.10043 -> 99.17173 %, 6488 B against 6452).
+ *  - `pl_act_net_hook_main` (5824 B vs 5600): retail lays the use motion after item 0x2C's effect and the drink
+ *    motion after item 0x1A's stamina, then branches to them from other items. The source still duplicates some exits.
+ *    Item 0xD6's bonus and item 0x91's three shared effects re-enter the dispatch loop with a new
+ *    selector, where retail branches directly to the effect blocks. Items 0x168/0xD/0x2C still repeat their spawn tails.
+ *    The random stamina-loss effect re-enters the existing 0x1C case with an original-item guard, and 0x14B
+ *    falls through to the guarded 0x14C prefix to share their spawn tail (94.685%, 12 B saved).
+ *  - `pl_act_net_hook_b` (584 B vs 576, 98.58%): cases 2 and 0x17F share an entry test of the cached effect
+ *    before the cat-skill call and fall through to the 0x246/0x34 effect. Retail branches directly to the
+ *    shared arm, skipping 0x17F. The grouped entry saves 4 B.
  *  - `pl_gather_item_take`: retail dispatches `cmplwi 2; ble` then `cmpwi 3` and `cmpwi 5` (0-2 pickup, 3 fail, each
  *    jumping to the bonus check); results 0-3 under one label dispatch as `cmplwi 3; ble`.  Separate `case 3:` with a
  *    result test 89.6 %, the bonus check after the switch 72.6 %;
- *  - `pl_guard_ck`: the allocator gives the scan-row pointer and the weapon kind other registers (regsim's EXACT plan is
- *    the current order and leaves six temporaries differing; one `row` variable for both `+0x318` reads is equal);
- *  - `pl_gather_item_take`: retail dispatches `result` 3 apart from 0-2 and lets both arms reach the bonus block, a
- *    case label inside a block in source; ours tests `result != 3` inside one `case 0..3` arm;
- *  - `fn_8025A7FC`: one `clrlwi r3,r3,24` on the incremented `+0x3A6` before the compare that ours folds;
- *  - `fn_802607C4`: `diff` lives in r4 and the facing load in r0 in retail, where ours uses r0 and r4 (the bearing
- *    and the `+0x058` facing are locals: that spelling fixes the `addis`/load order; declaration order searched,
- *    regsim's plan leaves `facing` in r4; `bearing += 0x10000` as its own statement, with or without the facing
- *    local, and an in-place `diff` compile the same or lower);
- *  - `pl_act_weapon_follow_up`: retail scales `variant` before the row (`slwi r4,r30,1` first, `lhax r5,row,idx`);
- *    `(u32)`/`(s32)` kind casts and `*(row + variant)` compile the same, a flat `[kind * 4 + variant]` view is lower;
- *    regsim's plan (EXACT dump) leaves the two temporaries differing: a scheduling order, not a declaration one;
  *  - `pl_carry_item_get` returns a halfword in retail (`clrlwi r0,r3,16` before every `0xFFFF` test) where
  *    `Pl/pl_act.h` declares `u32`: the call sites cast `(u16)` (request pl-act-step-3#2).
  *  - flipcheck: the registry names this source spells resolve when the registry is exported.
@@ -111,17 +96,13 @@
  *    written in the order the target's bodies sit in `.text`, `default:` first where its body is (playbook 37); a range
  *    tested ahead of the other cases (`subi`; `cmplwi`; `ble`) is a case group of the same switch, not an `if` around it;
  *  - `fn_8025E298` takes its two ids as `u16` in `Pl/fn_8025F088.h`, matching this unit's definition;
- *  - a case that retail enters by branching forward into a later case's code is written case-label-free: the
- *    shared tail is duplicated (`pl_act_fishing` grade 1 into the 2/3 grade's tail, `pl_act_net_hook_main` items
- *    0x168/0xD/0x2C and 0x14B/0x14C, `pl_act_net_hook_b` arm
- *    0x17F, now a fall-through guard), merged under one label with a field test (`pl_gather_item_take` results 0-3,
- *    `pl_scan_act_select` keys 247/248), kept in retail's order with a guard on
- *    a local that is live anyway (`pl_act_fishing`: `item` is 0 on the direct entry to the 2/3 grade, 0x1A when grade 1
- *    falls in, so the 2/3 prefix tests `item != 0x1A`: 12 B over) or reordered so the first case falls into the second (rows 37..15
- *    before rows 3/24 and row 16 in `pl_scan_act_select`).  Each is measured below the `if (0)` form it replaces
- *    (retail keeps one copy and jumps; `pl_gather_item_take` 97.2 %, `pl_act_fishing` 99.4 %,
- *    `pl_act_net_hook_b` 97.9 %, `pl_scan_act_select` 99.1 %: the duplicated or
- *    re-ordered code shifts the later branches);
+ *  - a case that retail enters by branching forward into a later case's code stays case-label-free:
+ *    `pl_act_fishing` wraps the grade switch and its shared 2/3 result in a single-pass loop. Grade 1 breaks
+ *    to the shared result on the skill catch, grades 2/3 break after their item award, and grade 4 continues
+ *    past it. The default return at the start removes the dead branches (2312 B and all 73 relocs match).
+ *    The other forward jumps retain duplicated tails (`pl_act_net_hook_main` items 0x168/0xD/0x2C),
+ *    a field test (`pl_gather_item_take` results 0-3, `pl_scan_act_select` keys 247/248), or
+ *    a fall-through guard (`pl_act_net_hook_main` items 0x14B/0x14C).
  *  - `pl_act_net_hook_main` uses pl_item_use_motion at 0x2C and after the switch. The drink-motion selector
  *    exits the enclosing loop, and other selectors dispatch an existing effect again. Retail item 0x91 rolls
  *    15-19 branch to the start of item 0x179, including its stamina-cap effect.
@@ -155,8 +136,9 @@
  *   shared weapon search. The default continues past that search to the invalid-item stores.
  * FLAGS. `pl_act_step_pitfall_arm` is scoped to `#pragma peephole on`: it drops the `clrlwi r0,r0,24` before the
  *   case-0 store (288 B -> 284 B, 98.59 -> 100).
- * FLAGS. `fn_802607C4` takes a scoped `#pragma opt_propagation off` (same 472 B; 99.32 -> 99.41 %: the bearing
- *   moves to retail's r3; `global_optimizer off`, `opt_lifetimes off` and the other sweep pragmas measure no higher).
+ * FLAGS. The nearest-slot bearing update uses scoped opt_propagation off. Adding one full turn to the
+ *   bearing in a separate s32 keeps the facing load in r0. Copying the wrapped u16 offset to a separate
+ *   clamp variable keeps it in r4 through both comparisons. All 472 bytes match.
  * FLAGS. `fn_8025FF0C` takes a scoped `#pragma opt_dead_code off`: without it the two `pl_move_work` reads add the
  *   entry offset in the other order and colour the counter r6 for retail's r7 (652 B either way, 99.60 -> 100 %).
  * NAMES. GUESS pl_act_turn_toward_target adjusts yaw and pitch toward the stored angles at +0xA8 and +0xAC.
@@ -3406,33 +3388,38 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
         if (pl_part_flag_ck(self, 9) != 1 && self->field_0x5B8 < limit) {
             break;
         }
-        item = 0;
-        switch (self->field_0x5BA) {
-        case 0:
-            pl_model_state_set(self, 1, 0xD, 0);
-            se_fishing_result(self->field_0x5BA, (VEC3*)(&self->vec_0x03C), 0);
-            if (self->field_0x007 == 0) {
-                pl_act_enter(self, 0, 0x25, 0);
-            } else if (variant == 1 || variant == 3) {
-                pl_act_enter(self, 0, 0x75, 0);
-            } else {
-                pl_act_enter(self, 0, 0x76, 0);
-            }
-            return;
-        case 1:
-            pl_item_add(self, 0x1D, -1);
-            if (Pl_Skill_ck(self, 0xB5) == 1) {
-                self->field_0x5BA = 2;
-                item = 0x1A;
-            } else {
-                item = 0x1B;
-            }
-            if ((u32)item_get_with_msg(self, item, self->field_0x598, 9, 1) > 1) {
-                if (self->field_0x007 != 0) {
-                    self->field_0x007++;
+        /* Break to the common grade 2/3 result; continue to grade 4. */
+        do {
+            switch (self->field_0x5BA) {
+            default:
+                return;
+            case 0:
+                pl_model_state_set(self, 1, 0xD, 0);
+                se_fishing_result(self->field_0x5BA, (VEC3*)(&self->vec_0x03C), 0);
+                if (self->field_0x007 == 0) {
+                    pl_act_enter(self, 0, 0x25, 0);
+                } else if (variant == 1 || variant == 3) {
+                    pl_act_enter(self, 0, 0x75, 0);
+                } else {
+                    pl_act_enter(self, 0, 0x76, 0);
                 }
-            }
-            if (item != 0x1A) {
+                return;
+            case 1:
+                pl_item_add(self, 0x1D, -1);
+                if (Pl_Skill_ck(self, 0xB5) == 1) {
+                    self->field_0x5BA = 2;
+                    item = 0x1A;
+                } else {
+                    item = 0x1B;
+                }
+                if ((u32)item_get_with_msg(self, item, self->field_0x598, 9, 1) > 1) {
+                    if (self->field_0x007 != 0) {
+                        self->field_0x007++;
+                    }
+                }
+                if (item == 0x1A) {
+                    break;
+                }
                 se_fishing_result(self->field_0x5BA, (VEC3*)(&self->vec_0x03C), 0);
                 if (self->field_0x007 == 0) {
                     pl_act_enter(self, 0, 0x25, 0);
@@ -3448,10 +3435,8 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
                     pl_act_enter(self, 0, 0xA5, 0);
                 }
                 return;
-            }
-        case 2:
-        case 3:
-            if (item != 0x1A) {
+            case 2:
+            case 3:
                 pl_item_add(self, 0x1D, -1);
                 if (Pl_master_ck(self) == 1) {
                     lb_event_request(7);
@@ -3461,6 +3446,9 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
                         self->field_0x007++;
                     }
                 }
+                break;
+            case 4:
+                continue;
             }
             big = fn_8024AA04(self->field_0x306) == 2;
             if (self->field_0x007 == 0) {
@@ -3481,32 +3469,28 @@ extern "C" void pl_act_fishing(_PLW* self, s32 variant) {
                 }
             }
             return;
-        case 4:
-            pl_item_add(self, 0x1D, -1);
-            se_fishing_result(self->field_0x5BA, (VEC3*)(&self->vec_0x03C), 0);
-            if ((u32)item_get_with_msg(self, 0x1C, self->field_0x598, 0x11, 1) > 1) {
-                if (self->field_0x007 != 0) {
-                    self->field_0x007++;
-                }
+        } while (0);
+        pl_item_add(self, 0x1D, -1);
+        se_fishing_result(self->field_0x5BA, (VEC3*)(&self->vec_0x03C), 0);
+        if ((u32)item_get_with_msg(self, 0x1C, self->field_0x598, 0x11, 1) > 1) {
+            if (self->field_0x007 != 0) {
+                self->field_0x007++;
             }
-            if (self->field_0x007 == 0) {
-                pl_act_enter(self, 0, 0x25, 0);
-            } else if (variant == 1 || variant == 3) {
-                if (self->field_0x007 == 1) {
-                    pl_act_enter(self, 0, 0x75, 0);
-                } else {
-                    pl_act_enter(self, 0, 0xA4, 0);
-                }
-            } else if (self->field_0x007 == 1) {
-                pl_act_enter(self, 0, 0x76, 0);
-            } else {
-                pl_act_enter(self, 0, 0xA5, 0);
-            }
-            return;
-        default:
-            return;
         }
-        break;
+        if (self->field_0x007 == 0) {
+            pl_act_enter(self, 0, 0x25, 0);
+        } else if (variant == 1 || variant == 3) {
+            if (self->field_0x007 == 1) {
+                pl_act_enter(self, 0, 0x75, 0);
+            } else {
+                pl_act_enter(self, 0, 0xA4, 0);
+            }
+        } else if (self->field_0x007 == 1) {
+            pl_act_enter(self, 0, 0x76, 0);
+        } else {
+            pl_act_enter(self, 0, 0xA5, 0);
+        }
+        return;
     }
 }
 #pragma optimization_level reset
@@ -4286,22 +4270,24 @@ extern "C" s16 fn_8024CD8C(_PLW* self, s16 value) {
 #pragma opt_common_subs off
 extern "C" void pl_act_net_hook_b(_PLW* self) {
     BOOL in_act = Pl_act_ck(self, 0, 0x50) == 1;
-    switch (self->field_0x306) {
+    u32 effect = self->field_0x306;
+    switch (effect) {
     case 0x2:
-        if (Pl_cat_skill_ck(self, 5) != 1) {
-            if (!in_act) {
-                shell_set_func_ptr->method_0x34(self, 2, shell_set_func_ptr);
-            } else {
-                shell_set_func_ptr->method_0x34(self, 5, shell_set_func_ptr);
-            }
-            break;
-        }
-        /* fallthrough: a cat-skill actor ends in the 0x246/0x34 arm */
     case 0x17F:
-        if (self->field_0x306 == 0x17F) {
+        if (effect != 0x17F) {
+            if (Pl_cat_skill_ck(self, 5) != 1) {
+                if (!in_act) {
+                    shell_set_func_ptr->method_0x34(self, 2, shell_set_func_ptr);
+                } else {
+                    shell_set_func_ptr->method_0x34(self, 5, shell_set_func_ptr);
+                }
+                break;
+            }
+        } else {
             shell_set_func_ptr->method_0x34(self, 0x10, shell_set_func_ptr);
             break;
         }
+        /* fallthrough */
     case 0x246:
     case 0x34:
         if (!in_act) {
@@ -4538,7 +4524,7 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
     if (PlayMode_ck() == 2) {
         partner = (_PLW*)pl_partner_work_get(self);
     }
-    enum { StaminaLoss = -1, DrinkMotion = -2 };
+    enum { DrinkMotion = -2 };
     s32 effect = self->field_0x306;
     do {
     switch (effect) {
@@ -4883,11 +4869,11 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
         break;
     case 0x14B:
         pl_gauge_ceiling_grow(self, 0xA, 0);
-        fn_8024D3C8(self);
-        ef_inst_spawn(self, 5);
-        break;
+        /* fallthrough */
     case 0x14C:
-        pl_gauge_ceiling_grow(self, 0x14, 0);
+        if (self->field_0x306 == 0x14C) {
+            pl_gauge_ceiling_grow(self, 0x14, 0);
+        }
         fn_8024D3C8(self);
         ef_inst_spawn(self, 5);
         break;
@@ -4928,14 +4914,12 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
         pl_item_drink_motion(self);
         return;
     case 0x1C:
-        if ((self->field_0x0B6 & 1) != 0) {
+        if ((self->field_0x0B6 & 1) != 0 && self->field_0x306 == 0x1C) {
             pl_stamina_add(self, 0x96);
             ef_inst_spawn(self, 5);
             effect = DrinkMotion;
             continue;
         }
-        /* fallthrough */
-    case StaminaLoss:
         fn_80276CE8(self, -0x96);
         if (self->kind_0x09 == 3) {
             Pl_chr_set_attr_default(self, 0x163, 4, 0);
@@ -5021,7 +5005,7 @@ extern "C" void pl_act_net_hook_main(_PLW* self) {
                     effect = DrinkMotion;
                     continue;
                 }
-                effect = StaminaLoss;
+                effect = 0x1C;
                 continue;
             }
             effect = roll < 20 ? 0x179 : 0xF;
@@ -8555,6 +8539,8 @@ extern "C" void pl_act_step_attr_1056(_PLW* self)
 
 /* The weapon follow-up act for `variant` 0-3: plays the follow-up of the kind (the ranged kinds lunge on a cosine),
  * then switches to the slot the per-kind follow-up table gives or, for none, the guard-walk act. */
+#pragma push
+#pragma opt_propagation off
 extern "C" void pl_act_weapon_follow_up(_PLW* self, s32 variant) {
     VEC3 lunge;
     s16 slot;
@@ -8585,7 +8571,10 @@ extern "C" void pl_act_weapon_follow_up(_PLW* self, s32 variant) {
         break;
     case 1:
         if (Pl_motion_end_ck(self) == 1) {
-            slot = pl_weapon_follow_up_slots[self->field_0x002][variant];
+            s32 columnOffset = variant * (s32)sizeof(s16);
+            u32 rowOffset = self->field_0x002 * sizeof(pl_weapon_follow_up_slots[0]);
+            const u8* row = (const u8*)pl_weapon_follow_up_slots + rowOffset;
+            slot = *(const s16*)(row + columnOffset);
             if (slot == -1) {
                 pl_act_enter(self, 5, 7, 0x80);
             } else {
@@ -8629,6 +8618,7 @@ extern "C" void pl_act_weapon_follow_up(_PLW* self, s32 variant) {
         break;
     }
 }
+#pragma pop
 
 /* The weapon aim act: raises the weapon to aim (the bow kind's aim table) and, for the master, keeps aiming while
  * the tier holds, or returns to the guard act. */
@@ -13752,14 +13742,16 @@ void fn_802607C4(_PLW* self) {
     {
         s32 bearing = (u16)calcVecAng2(&self->vec_0x03C, &best_work->pos_0x188);
         s32 facing = self->field_0x058;
-        u32 diff = (u16)((bearing + 0x10000) - facing);
+        s32 delta = bearing + 0x10000;
+        const u16 offset = delta - facing;
+        u16 diff = offset;
 
         if (diff >= 32768) {
             if (diff < 54614) {
                 diff = 54614;
             }
             if (self->field_0x0B2 >= 32768) {
-                if (self->field_0x0B2 - 2048 <= (u16)diff) {
+                if (self->field_0x0B2 - 2048 <= diff) {
                     self->field_0x0B2 = diff;
                 } else {
                     self->field_0x0B2 -= (u16)2048;
@@ -13772,7 +13764,7 @@ void fn_802607C4(_PLW* self) {
                 diff = 10923;
             }
             if (self->field_0x0B2 < 32768) {
-                if (self->field_0x0B2 + 2048 >= (u16)diff) {
+                if (self->field_0x0B2 + 2048 >= diff) {
                     self->field_0x0B2 = diff;
                 } else {
                     self->field_0x0B2 += (u16)2048;
@@ -14156,12 +14148,16 @@ void pl_act_status_step(_PLW* self) {
             if (self->field_0x45E != 0) {
                 step = 2;
             }
-            if ((s32)self->frame_0x020 % period == 0 && self->health < self->field_0x376) {
-                diff = self->field_0x376 - self->health;
-                if (diff >= step) {
-                    pl_act_add_hold_gauge(self, step);
-                } else {
-                    pl_act_add_hold_gauge(self, diff);
+            if ((s32)self->frame_0x020 % period == 0) {
+                s16 maxHp = self->field_0x376;
+                s16 hp = self->health;
+                if (hp < maxHp) {
+                    diff = maxHp - hp;
+                    if (diff >= step) {
+                        pl_act_add_hold_gauge(self, step);
+                    } else {
+                        pl_act_add_hold_gauge(self, diff);
+                    }
                 }
             }
         } while (0);
@@ -14785,9 +14781,16 @@ s32 fn_80262688(_PLW* self) {
     return 0;
 }
 
+#pragma optimization_level 4
+/* Copies the selected remap's kind, act and argument. */
+static inline void pl_scan_remap_assign(const u16* remap, u8& kind, u16& act, u16& arg) {
+    kind = remap[0];
+    act = remap[1];
+    arg = remap[2];
+}
+
 /* 0x80262940 (0x1934): walks the actor's step table and enters the act of the first row whose frame window, input
  * condition and row gate hold; returns 1 once a row fired. */
-#pragma optimization_level 4
 s32 pl_scan_act_select(_PLW* self) {
     VEC3 pos;
     _CP_VECTOR rot;
@@ -15563,9 +15566,7 @@ s32 pl_scan_act_select(_PLW* self) {
                     self->field_0x322[i] = 0;
                     continue;
                 }
-                kind = remap[0];
-                act = remap[1];
-                arg = remap[2];
+                pl_scan_remap_assign(remap, kind, act, arg);
                 switch (self->field_0x002) {
                 case 7:
                     if (kind == 4) {
@@ -16136,7 +16137,8 @@ extern "C" s32 pl_guard_ck(_PLW* self, s32 angle)
         if (row != NULL && auto_guard != 0) {
             while ((mode = row->id_0x00) != 0xFF) {
                 if ((mode & 0x80) != 0 && (row->key_0x02 == 2 || row->key_0x02 == 4)) {
-                    remap = pl_scan_kind_remap[row->key_0x02] + self->field_0x002 * 3;
+                    remap = pl_scan_kind_remap[row->key_0x02];
+                    remap += self->field_0x002 * 3;
                     mode = (u8)remap[0];
                     key = (u8)remap[1];
                 } else {
