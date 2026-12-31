@@ -32,18 +32,17 @@
  * FLAGS.  `cflags_base` without the lib's `-func_align 4` (see `configure.py`): the 16-byte function
  * alignment reproduces the loop-alignment `nop` of `DWCi_natNegTickIdleSockets` (98.48 -> 100.00).
  *
- * MEASURED (Wii/1.3, this build): 17 functions written, unit 97.72 %.  Byte-identical (11):
+ * MEASURED (Wii/1.3, this build): 17 functions written. Byte-identical:
  * `DWCi_GetStringLength`, `DWCi_natNegFormatAddress`, `DWCi_natNegPollRepliesOnce`,
  * `DWCi_natNegDetermineNatType`, `DWCi_NatNegCleanup`, `DWCi_natNegTickIdleSockets`,
  * `DWCi_NatNegEndSession`, `DWCi_NatNegProcess`, `DWCi_NatNegSendPacket`, `DWCi_natNegOnConnectPing`,
- * `DWCi_natNegOnReply`.  The others:
+ * `DWCi_natNegOnReply` and `DWCi_natNegTickSocket`. The others:
  *   DWCi_natNegOnConnect        99.86   two swapped registers (fd/addr of the inlined send)
  *   (DWCi_natNegSetSocket is byte-identical: `DWCi_natNegSendReport` copies `DWCi_natNegServerAddr0` into a local
  *   `server` before the inlined send, which fixes the fd/addr colours there)
  *   DWCi_natNegSendInit         99.50   registers only: `entry`/`i` of the local-address walk and the fd/addr pair of
  *                                       three sends (85 declaration orders and spellings of the walk measured)
  *   DWCi_natNegPollReplies      97.52   see below
- *   DWCi_natNegTickSocket       99.96   see below
  *
  * Load-bearing source shapes (each measured): the token lookup, the close-by-token, the send, the local port and
  * the local address (retail's slot of the name length lies below the `SOInetNtoA` temporaries: 98.88 -> 99.50) are
@@ -74,12 +73,6 @@
  *     and the `slot != 0` test (retail `bne body; b next`, ours `beq next`); `else { continue; }`, `else { break; }`, an
  *     `else` re-assigning `addr`/`slot`/`port`, a `for (i = 0;; i++)` header with `continue`, and the inverted if/else
  *     all measured the same or added the duplicated `i++`.
- *   - `DWCi_natNegTickSocket` (1300 B on both sides): the closed-record removal helper gives the
- *     loop index r30. Testing for closure after handling each datagram and using `opt_common_subs off`
- *     restore the separate receive-loop descriptor loads. The default-first report and ping switches
- *     with `opt_optimizecontrolflow off` preserve both arms and bring the function from 93.23 to 99.96.
- *     Six instructions differ: at +0x1FC and +0x44C, MWCC branches on equality and reverses the two
- *     adjacent 0/1 loads relative to retail.
  *   - The fd/address register swap in the inlined send (SetSocket, OnConnect, SendInit): the first-loaded
  *     argument is the lower register in the target and the higher one here; swapping the helper's
  *     parameter order moved it the wrong way (OnConnectPing 100 -> 97.1).
@@ -98,9 +91,14 @@
  * `DWCi_NatNegStartSession`, dead-stripped emitters; this object emits the three host names only); `DWCi_natProbeStatus` (0x80795818) is written by
  * `DWCi/gsAvailable.c`'s `DWCi_natProbePoll`.
  * RESIDUALS (mwcc-debugger GPR pass 1). DWCi_natNegOnConnect: a pair of frontend temporaries
- *   swaps saved registers (no declaration reaches it).  DWCi_natNegTickSocket: the two inlined `finished` choices of
- *   DWCi_natNegSendPing branch as `bne; li 0; b; li 1` where ours is `beq; li 1; b; li 0`; `case 2` first adds a `b`,
- *   and a `?:` or `if`/`else` is lowered branchless.
+ *   swaps saved registers (no declaration reaches it).
+ * FLAGS. DWCi_natNegTickSocket keeps independent descriptor loads with opt_common_subs off.
+ *   With opt_optimizecontrolflow off, disabling both opt_generateconditionalassignments and
+ *   opt_rebuildconditionals preserves the ping and report flag branches at +0x1FC and +0x44C.
+ *   Plain if/else emits bne and the retail 0/1 loads in each case (1300 B). Default-first
+ *   switches reverse both branches and their adjacent loads.
+ * SHAPES. The closed-record removal helper puts the loop index in r30. Check for closure
+ *   after processing each datagram.
  */
 
 #include "types.h"
@@ -539,13 +537,10 @@ static inline void DWCi_natNegSendReport(DWCiNatNegSocket* node) {
     pkt.type = 13;
     pkt.cookie = SOHtoNl(node->token);
     pkt.body.report.clientIndex = node->clientIndex;
-    switch (node->result) {
-    default:
-        negResult = 0;
-        break;
-    case 0:
+    if (node->result == 0) {
         negResult = 1;
-        break;
+    } else {
+        negResult = 0;
     }
     pkt.body.report.negResult = negResult;
     pkt.body.report.natType = DWCi_natNegNatType;
@@ -826,13 +821,10 @@ static inline void DWCi_natNegSendPing(DWCiNatNegSocket* node) {
     pkt.body.connect.remoteAddr = node->peerAddr;
     pkt.body.connect.remotePort = SOHtoNs(node->peerPort);
     pkt.body.connect.gotYourData = node->gotYourData;
-    switch (node->state) {
-    default:
-        finished = 1;
-        break;
-    case 2:
+    if (node->state == 2) {
         finished = 0;
-        break;
+    } else {
+        finished = 1;
     }
     pkt.body.connect.finished = finished;
     SOInetNtoA(*(SOInAddr*)&node->peerAddr);
@@ -863,6 +855,8 @@ static inline void DWCi_natNegRemoveClosedSocket(DWCiNatNegSocket* node) {
 #pragma push
 #pragma opt_common_subs off
 #pragma opt_optimizecontrolflow off
+#pragma opt_generateconditionalassignments off
+#pragma opt_rebuildconditionals off
 void DWCi_natNegTickSocket(DWCiNatNegSocket* node) {
     int len;
     DWCiSockAddrIn from;
