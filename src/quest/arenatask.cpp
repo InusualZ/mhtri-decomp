@@ -116,6 +116,8 @@
  *   98.93, because the unrolled body copies `slots` into r3 and the remainder recomputes from `slots`. Retail
  *   steps r29 in place and recomputes from `work`. `work->slot_0x14[i]` drops the `slots` copy that retail
  *   keeps (97.11). The scoped `opt_*` variants on either form measure lower.
+ * RESIDUALS. `arena_result_next`: re-pointing `slots` at `work->slot_0x14` before the ready-mask loop, or a fresh
+ *   `slot` pointer for it, measures 95.58.  A second scoped-pragma sweep (`peephole off`/`on`, `scheduling off`, `opt_strength_reduction off`, `opt_dead_code off`) leaves the open rows unchanged.
  */
 
 #include "types.h"

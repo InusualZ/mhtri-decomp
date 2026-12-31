@@ -83,6 +83,14 @@
  * RESIDUALS. `cockpit_ammo_gauge_draw`: an `if`/`else` icon choice (equal), every declaration order (equal or
  *   lower) and the scoped `opt_*`/`global_optimizer`/`optimization_level` pragmas (equal or lower) leave
  *   `icons` in r31; the pragma sweep and shapesearch also leave the other open rows unchanged.
+ * RESIDUALS. `quest_targets_update_a`/`_b`: retail's flow with the helper as an if/else (`visible == 0` first) or two
+ *   returns under a scoped `#pragma global_optimizer off` scores 97.24/97.30 but adds a `b` between the arms (+4 B, so it
+ *   stays out); the ternary is lower (91.6).  `quest_gauge_update`: the notice helper as an if/else, alone or under the
+ *   scoped `global_optimizer`/`opt_*`/`optimization_level` pragmas, measures 96.51-97.92.  `cockpit_hunt_log_draw`:
+ *   an if/else (95.27), the inverted test (94.00), a default-then-`if` inline helper (equal) and the ternary in the
+ *   call argument (95.27), alone or under `global_optimizer`/`opt_propagation`/`opt_common_subs`/`opt_lifetimes off`,
+ *   measure equal or lower.
+ * RESIDUALS. A second scoped-pragma sweep (`peephole off`/`on`, `scheduling off`, `opt_strength_reduction off`, `opt_dead_code off`) leaves the open rows unchanged.
  */
 
 #include "types.h"

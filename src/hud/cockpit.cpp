@@ -25,9 +25,9 @@
  * FLAGS. `ainpc_page_label_draw` takes a scoped `#pragma optimization_level 4` (same size, row matches; it gives the single range test for steps 2..3).
  * SHAPES. `cockpit_notice_show` keeps the `1 << kind` mask in a `u32` (the `u8` local narrows into a second register).
  * RESIDUALS. `cockpit_notice_update` 97.8: retail sets `ofs` after the loop's pointer induction (`li r8` after `mr r7`);
- *   `ofs = 0` before the `if`, before the `for`, first in the `for` header or at its declaration all measure lower or equal.
- *   `ainpc_page_select_button_ck` 96.6: the inversion needs `else if (down == 0)` to stay branched (a plain `else`
- *   becomes `subfic/or/srwi`); ours keeps the redundant compare.
+ *   `ofs = 0` before the `if`, before the `for`, first in the `for` header or at its declaration all measure lower or equal;
+ *   so do an `s16* timer` pointer stepped in the `for` (95.31) and `ofs = 0, i = 0` (97.70), alone or under a scoped
+ *   `global_optimizer`/`opt_lifetimes`/`opt_propagation`/`opt_strength_reduction`/`opt_loop_invariants off`.
  *   `cockpit_msg_slot_choice_a/b_build` 99.4/99.2: the hoisted 0/1 constants take r31/r30 the other way round
  *   (no statement order moves them).
  * SHAPES. `ainpc_page_cursor_in_box_ck` holds the box's `y` in an `s32` assigned the `(s16)` of its sum (an `s16 y`
@@ -54,19 +54,12 @@
  *   `(s32)(screen.x / 2.0f)` (retail `extsh`es the s16); the pointer ray stages its forward scale in a float local and
  *   declares the scalars in retail's stack order; the trail loop starts with `i = 1, alpha = step`; the name tag's
  *   rank colour is a ternary; the guide width adds `w < 0 ? -w : w` (the `extsh` lands at the join).
- * RESIDUALS. ainpc_page_select_button_ck: `else { down = 1; }`, `down != 1` and the ternary all collapse the
- *            inversion (-20 B); only an `else if` keeps retail's second branch, and `else if (down < 1)` carries a
- *            single `bge` where `down == 0` carried a `cmpwi`/`bne` pair (`<= 1` measures the same; `!= 2`, an `s32`
- *            cast and `u8 down` are lower or equal, `>= 0` folds away).  Retail has no test there at all.
- *            A `switch` on `down` (-8.4 B with `case 0`, -24 B with `default`) and a scoped `optimization_level`
- *            1, 2 or 4 with a plain `else` all collapse or lower it.
- * RESIDUALS. mwcc-debugger dump, `ainpc_page_select_button_ck`: regsim 4/4 callee-saved, 13/13 volatile (EXACT,
- *            colouring is not the cause); first divergence insn 48: retail `<DIFF_INSERT>` vs ours `cmpwi r31, 0x0`;
- *            size differs from retail
+ * FLAGS. `ainpc_page_select_button_ck` takes a scoped `#pragma global_optimizer off` with retail's plain `else` for the
+ *   inversion (98.28 %, 236 B -> 100 %, retail's 232 B): the optimizer otherwise lowers the `else` branchless
+ *   (`subfic`/`or`/`srwi`), and the former `else if (down < 1)` kept a test retail never makes.
  * SHAPES. `hud_edge_dir_get` accumulates the horizontal intercept in a separate s16 x so the four
  *   sums land in r0. The stationary path reads x before y after uv_pair_copy.
- * RESIDUALS. `ainpc_page_select_button_ck`: a `switch` on `down`, `if (down != 1)` and `else if (down == 0)`
- *   measure lower; the scoped pragmas and shapesearch leave it and `cockpit_notice_update` unchanged.
+ * RESIDUALS. The scoped pragmas and shapesearch leave `cockpit_notice_update` unchanged.
  */
 
 #include "types.h"
@@ -1828,6 +1821,8 @@ u32 ainpc_page_open_button_ck(u16 trigger)
     return down;
 }
 
+#pragma push
+#pragma global_optimizer off
 /* 0x802DCA14 (0xE8): whether the select button counts as pressed in this step (held while confirming, else the
  * trigger; inverted for the pad option while confirming). */
 u32 ainpc_page_select_button_ck(CockpitPointerPage* st, u16 trigger, u16 hold)
@@ -1850,13 +1845,14 @@ u32 ainpc_page_select_button_ck(CockpitPointerPage* st, u16 trigger, u16 hold)
         if ((u8)(st->step + 253) <= 1) {
             if (down == 1) {
                 down = 0;
-            } else if (down < 1) {
+            } else {
                 down = 1;
             }
         }
     }
     return down;
 }
+#pragma pop
 
 /* 0x802DCAFC (0x25C): moves the cursor with the d-pad (accelerating while held), clamps it to the screen and shifts
  * the trail; the first frame centres it. */

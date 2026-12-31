@@ -51,6 +51,9 @@
  * RESIDUALS. `lobby_friend_list_sort`: retail keeps `&list->rows_0x004[0]` in r30 for the last two loops; a
  *   named `rows` base local is 1.2 B lower at every declaration position. A scoped-pragma sweep and shapesearch
  *   leave this unit's open rows unchanged.
+ * RESIDUALS. `exportItemBoxPage`: a `base = page * 50` local measures equal; the current form, the local and the
+ *   indexed copy under scoped `global_optimizer`, `opt_propagation` or `opt_strength_reduction off` all fold the two
+ *   multiplies or lose more (22.85-86.05).  A second scoped-pragma sweep (`peephole off`/`on`, `scheduling off`, `opt_strength_reduction off`, `opt_dead_code off`) leaves the open rows unchanged.
  */
 
 #pragma peephole off

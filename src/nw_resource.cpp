@@ -50,6 +50,9 @@
  *   `ResEntry.flag` is compared signed by `nwDelResource` (a cast; the shared header types it `u32`).
  * RESIDUALS. `nw_res_list_load`: a typed `{ size, name }` entry view (-2.2 B) and an indexed loop (-10 B)
  *   measure lower; shapesearch finds no gain.
+ * RESIDUALS. `nw_res_list_load`: regsim reproduces both saved registers (plan cost 0); the size word's volatile stays
+ *   r0 against retail's r4.  The size assigned in the `while` test (88.44) and a guarded `do`/`while` (84.41) are
+ *   lower, a `for` with the step in its header equal.  A second scoped-pragma sweep (`peephole off`/`on`, `scheduling off`, `opt_strength_reduction off`, `opt_dead_code off`) leaves the open rows unchanged.
  */
 
 #define MHTRI_NW_RESOURCE_OWNER

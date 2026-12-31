@@ -52,6 +52,8 @@
  * RESIDUALS. `glare_filter_capture`: `s32` `w`/`h` with `w = (s16)w / 2`, `(s16)(w / 2)` or `w /= 2` measure
  *   lower (98.66 at most, still short); the scoped pragmas and shapesearch leave it and `fade_update`
  *   unchanged.
+ * RESIDUALS. `fade_update`: an early `return` for the paused case measures equal, `fw` initialised at its declaration
+ *   lower (90.85).  A second scoped-pragma sweep (`peephole off`/`on`, `scheduling off`, `opt_strength_reduction off`, `opt_dead_code off`) leaves the open rows unchanged.
  */
 
 #include "types.h"

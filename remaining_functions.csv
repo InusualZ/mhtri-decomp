@@ -46,7 +46,6 @@ size_bytes,unit,function,match_percent,address
 228,ef/eft_res,eft_res_slot_get,94.5614,0x800F8788
 228,sound/sound_obj,snd_obj_play_chain,98.9474,0x800E6C60
 232,enemy/em004_act,em004_route_points_get,99.4828,0x801CA170
-232,hud/cockpit,ainpc_page_select_button_ck,98.2759,0x802DCA14
 232,hud/cockpit_quest,quest_targets_update_a,96.5517,0x802E8BA4
 232,mh3_pad,stage_map_set,96.2069,0x80040DE8
 236,userdata_util,exportItemBoxPage,96.3898,0x8004FC80
@@ -170,7 +169,6 @@ size_bytes,unit,function,match_percent,address
 592,userdata_util,lobby_friend_list_sort,99.0203,0x8004ED4C
 600,menu/menu_item,menu_slot_panel_draw,98.6667,0x802A26F4
 600,stage/stg_w,stage_area_load,96.9867,0x802AE5C0
-604,mh3_pad,pad_fs_stick_read,95.0530,0x8004325C
 604,stage/stg_w,stage_map_obj_load,98.4570,0x802B2318
 608,homebutton/hbm_text_panel,hbmPanelClearText,99.5395,0x80546660
 612,quest/quest_entry,quest_init__FUc,99.6405,0x803AD47C

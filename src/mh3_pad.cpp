@@ -48,10 +48,6 @@
  *   declaration orders measure equal; naming `&kpad_work` as `kp` at function scope measures worse.  Each sample loop names
  *   its element in a block-local `sample` (98.84 -> 99.18 %, idea 490); `kp` and the reciprocal constant stay one
  *   register off (r29/r30 against retail's r30/r31).
- *   `pad_fs_stick_read`: retail keeps the two stick values in
- *   saved registers and re-extends them at every use; ours spills the one-element `s32` arrays to the stack (`s16` arrays and `s32`/`s16` scalars measure worse:
- *   `s16 x[1]` gives retail's frame-free re-extension at each read but keeps the two dead stack stores, scalars hoist
- *   `x * x + y * y` out of the one-pass loop and drop the re-extensions).
  *   `pad_gc_stick_read`: the stick arrays are `u8` read through `(s8)` casts (retail stores the getters' results
  *   without `extsb`); its first `pad_atan2_s8` argument is extended through r0 where retail extends in r3.  `pad_motor_start`: retail stores `time` without the `clrlwi`; `SystemWork.field_0x33` is `u8` in the
  *   shared `system_work.h` (`s8` would match, 95 includers), so the store goes through an `s8` view.
@@ -88,7 +84,14 @@
  *   `opt_common_subs`/`opt_propagation`/`opt_lifetimes off` (equal or lower); regsim reproduces every node, and
  *   the only split is the reloaded `y[i]` (r0 at the zero test, r3 at the call in retail, one web here). A
  *   scoped-pragma sweep (`global_optimizer`, `opt_*`, `optimization_level`) and shapesearch over all generators
- *   leave `pad_wpad_init`, `kpad_pointer_read`, `stage_map_set` and `pad_fs_stick_read` unchanged.
+ *   leave `pad_wpad_init`, `kpad_pointer_read` and `stage_map_set` unchanged.  `pad_gc_stick_read` with `s8` arrays
+ *   under a scoped `optimization_level 3`/`4` or `opt_*` off measures 97.54 or lower.  `stage_map_set`: the flush
+ *   size spelled `0x80C4CE00 - (s32)lbl`, `(s32)` both sides or as a `u8*` difference measures equal, `-(lbl - END)`
+ *   lower (94.22).
+ * FLAGS. `pad_fs_stick_read` takes a scoped `#pragma optimization_level 4`, its one-element stick arrays are `s16` and
+ *   the stick math is written in the loop on `x[i]`/`y[i]` (95.05 -> 100 %, 604 B as retail): -O4 promotes the arrays
+ *   to the saved registers retail re-extends at each read; an inline helper taking `s16 x, s16 y` extends each value
+ *   once at its parameters (95.96 %), and the loop measures 91.19 % without the pragma and 95.10 % with `s32` arrays.
  */
 
 #pragma peephole off
@@ -1752,45 +1755,17 @@ extern "C" f64 pad_atan2_s16(s16 y, s16 x)
     return atan2(y, x);
 }
 
-/* Derives stick `i`'s degree, distance, angle, magnitude and direction bits of `blk` from its reading. */
-static inline void pad_stick_calc(PadStickBlock* blk, s32 i, s16 x, s16 y)
-{
-    f32 ang;
-
-    if (x == 0 && y == 0) {
-        ang = 0.0f;
-    } else {
-        ang = pad_atan2_s16(y, x);
-        if (ang < 0.0f) {
-            ang += 6.2831855f;
-        }
-    }
-    blk->deg[i] = 360.0f * (ang / 6.2831855f);
-    blk->dist[i] = pad_sqrt(x * x + y * y);
-    if (blk->dist[i] > 127) {
-        blk->dist[i] = 127;
-    }
-    if (blk->dist[i] < 30) {
-        blk->deg[i] = 0;
-        blk->dist[i] = 0;
-    }
-    blk->angle[i] = (blk->deg[i] << 16) / 360;
-    blk->mag[i] = blk->dist[i];
-    if (blk->dist[i] < 37) {
-        blk->dir[i] = 0;
-    } else {
-        blk->dir[i] = stick_dir8_get(blk->deg[i]);
-    }
-}
-
+#pragma push
+#pragma optimization_level 4
 /* Derives the Nunchuk stick's angle, distance and direction buttons (the block is cleared for another device). */
 extern "C" void pad_fs_stick_read(s32 chan, PlayerPad* pad)
 {
     PadFsBlock* fsb;
     WPADFSStatus* fs;
-    s32 y[1];
-    s32 x[1];
+    s16 y[1];
+    s16 x[1];
     s32 i;
+    f32 ang;
     u16 bits;
     u8 dir;
 
@@ -1803,7 +1778,30 @@ extern "C" void pad_fs_stick_read(s32 chan, PlayerPad* pad)
     x[0] = fs->fsStickX << 1;
     y[0] = fs->fsStickY << 1;
     for (i = 0; i < 1; i++) {
-        pad_stick_calc(&fsb->btn, i, x[i], y[i]);
+        if (x[i] == 0 && y[i] == 0) {
+            ang = 0.0f;
+        } else {
+            ang = pad_atan2_s16(y[i], x[i]);
+            if (ang < 0.0f) {
+                ang += 6.2831855f;
+            }
+        }
+        fsb->btn.deg[i] = 360.0f * (ang / 6.2831855f);
+        fsb->btn.dist[i] = pad_sqrt(x[i] * x[i] + y[i] * y[i]);
+        if (fsb->btn.dist[i] > 127) {
+            fsb->btn.dist[i] = 127;
+        }
+        if (fsb->btn.dist[i] < 30) {
+            fsb->btn.deg[i] = 0;
+            fsb->btn.dist[i] = 0;
+        }
+        fsb->btn.angle[i] = (fsb->btn.deg[i] << 16) / 360;
+        fsb->btn.mag[i] = fsb->btn.dist[i];
+        if (fsb->btn.dist[i] < 37) {
+            fsb->btn.dir[i] = 0;
+        } else {
+            fsb->btn.dir[i] = stick_dir8_get(fsb->btn.deg[i]);
+        }
     }
     bits = 0;
     dir = fsb->btn.dir[0];
@@ -1834,6 +1832,7 @@ extern "C" void pad_fs_stick_read(s32 chan, PlayerPad* pad)
     }
     fsb->btn.stick_hold = bits;
 }
+#pragma pop
 
 /* The WPAD connect callback: on a connection it picks the data format and sampling ring for the device. */
 extern "C" void pad_connect_cb(s32 chan, s32 result)
