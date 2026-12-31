@@ -25,9 +25,9 @@
  *  - `move`: the saved-register numbering differs (retail's slot cursor r24 and first-pass stride cursor r23);
  *    retail copies the stride cursor before the buffer spill. Naming the frame overhead restores the add order.
  *    Declaring hostsOver before hostsWarn improves saved-register allocation at the retail size of 4968 B.
- *  - `execControlOne`, `getBandwidth`, `setRate`: the `.sdata2` double pairs by address, not by name;
- *  - `send`: the loop's queue, slot and congestion values use different saved registers, and the
- *    frame-size check reverses the operands of its add; the body measures 1192 B, equal to retail;
+ *  - `execControlOne`, `getBandwidth`, `setRate`, `send`: the shared signed conversion bias pairs by value.
+ *    In `send`, both relocations refer to the compiler-local 0x4330000080000000 double, while retail uses
+ *    `networkS32ToF64BiasAlt`; the shared pool placement remains a unit-level link residual.
  *  - `moveOutOfBand` swaps r27/r28 and keeps `size44` in r25 against retail's r28;
  *  - `upPerformance`: retail reloads `networkRateFloor` (the `.sdata` word) for the clamp, ours reuses the register;
  *  - `downPerformance`, `upPerformance`: the session base's `addis` is scheduled before the slot's `mulli`, retail
@@ -62,8 +62,10 @@
  *    `measureSlotCongestion` puts its packet at 0x28 and the three inlined writers' streams at 0x40, 0x58 and
  *    0x70, as in retail. The queue occupancy reference, separate packet length and counter initialization order reduce register differences;
  *    the 4968 B body improves from 99.27858% to 99.3599% with relocation scoring disabled.
- *  - `send`'s running frame sequence is a `u16` and each message size an `s32` (retail's `mr`/`clrlwi` pairs), and
- *    it reaches the slot's queues through one `NetworkSlotQueues` pointer;
+ *  - `send`'s running frame sequence is a `u16` and each message size an `s32` with the wire length masked to 16 bits.
+ *    Naming the frame overhead restores the add's r0/r29 operand order; the explicit size mask restores r29 for the
+ *    size and congestion; deriving each channel's queue from `queues` at the call sites restores r25 for the send queue
+ *    and r23 for the congestion-count displacement. All 1192 bytes match.
  *  - the packet getters return `u32` and the source casts `(u16)` where retail masks; the `.sdata2` floats are `const`;
  *  - `execControlOne` computes its return value before the address object's destructor runs; the nonce sum is two
  *    statements (`nonce = rand(); nonce += stamp;` gives retail's `add r3,r3,r31`);
@@ -1425,8 +1427,6 @@ s32 NetworkSessionStable::send(s8 index, s32 channel, s32 force)
 {
     NetworkStreamWriterDefault writer;
     NetworkStreamWriter packet;
-    NetworkStreamQueue* receive;
-    NetworkStreamQueue* queue;
     NetworkConnectionStable* connection;
     NetworkSlotQueues* queues;
     s32 result;
@@ -1459,14 +1459,12 @@ s32 NetworkSessionStable::send(s8 index, s32 channel, s32 force)
         return 0;
     }
     sentTotal = 0;
-    receive = &queues->receive_30[channel];
-    queue = &queues->send_00[channel];
     do {
         writer.attach(sendBuffer_0D, connection->getMaxPacketSize());
         networkStreamWriter_flush(&writer);
-        networkStreamQueue_fillPacket(queue, &packet);
+        networkStreamQueue_fillPacket(&queues->send_00[channel], &packet);
         sent = 0;
-        total = networkStreamWriter_size(queue);
+        total = networkStreamWriter_size(&queues->send_00[channel]);
         while (networkPacket_hasMessage(&packet) != 0) {
             if (networkPacket_getTimestamp(&packet) < networkSessionZero
                 && time_16CDC < networkSessionNever * networkPacket_getTimestamp(&packet)) {
@@ -1484,13 +1482,14 @@ s32 NetworkSessionStable::send(s8 index, s32 channel, s32 force)
                 break;
             }
             {
-                s32 size = networkPacket_getMessageSize(&packet, 0xBF);
+                s32 size = networkPacket_getMessageSize(&packet, 0xBF) & 0xFFFF;
                 s32 put;
 
-                if ((u16)networkPacket_getFrameOverhead() + size > 0x200) {
+                s32 frameOverhead = (u16)networkPacket_getFrameOverhead();
+                if (frameOverhead + size > 0x200) {
                     u32 overhead;
 
-                    size = networkPacket_getMessageSize(&packet, 0xFF);
+                    size = networkPacket_getMessageSize(&packet, 0xFF) & 0xFFFF;
                     overhead = (u16)networkPacket_getFrameOverhead();
                     getNetworkLogger()->warn_10("NetworkSessionStable::send:[%d] unit size over -> %d\n", index,
                                                 overhead + size);
@@ -1510,7 +1509,7 @@ s32 NetworkSessionStable::send(s8 index, s32 channel, s32 force)
         force = 0;
         networkStreamWriter_setMode(&writer, (u16)sent);
         networkStreamWriter_putU16(&writer, (u16)total);
-        networkStreamWriter_putU16b(&writer, networkStreamWriter_size(receive));
+        networkStreamWriter_putU16b(&writer, networkStreamWriter_size(&queues->receive_30[channel]));
         networkStreamWriter_putU32(&writer, nonce_16CD8);
         networkStreamWriter_putU32b(&writer, slot->nonce_50);
         networkStreamWriter_enable1(&writer, 1);
@@ -1531,8 +1530,8 @@ s32 NetworkSessionStable::send(s8 index, s32 channel, s32 force)
         sentTotal += sent;
         queues->lastSend_6C[channel] = time_16CDC;
         if (channel == 1 && sent > 0) {
-            networkStreamQueue_discard(queue, sent, 0xBF);
-            networkStreamQueue_setSequence(queue, (u16)(total + sent));
+            networkStreamQueue_discard(&queues->send_00[channel], sent, 0xBF);
+            networkStreamQueue_setSequence(&queues->send_00[channel], (u16)(total + sent));
         }
     } while (channel == 0 && (f32)sentTotal < limit);
     return result;
