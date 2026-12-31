@@ -33,3 +33,9 @@ Rejected: enemy/em025_prog `em025_head_track` and lobby/lb_pane_ui `lb_my_set_de
 u8 n = em_roster_kind_collect(a, buf, 0x10);   /* was (u8)em_roster_kind_collect(...) */
 alpha = (u16)(spr.color & 0xFF) * alpha >> 8;  /* was (u8)spr.color * alpha >> 8 */
 ```
+
+**More evidence (a widened local narrowed in its assignment).** In `hud/cockpit`, the row
+`ainpc_page_cursor_in_box_ck` (504 B) swapped r7/r8 between the box's summed `y` and the `box->width` load.
+The local was an `s16 y` assigned `cursor->y + box->pos.y + box->ofs_y`. Declaring it `s32 y` and assigning
+`(s16)(cursor->y + box->pos.y + box->ofs_y)` keeps the value and the `extsh`, and gives retail's
+colouring: 99.80 -> 100 %, at the same size. Declaration hill-climbs and statement orders could not move it.

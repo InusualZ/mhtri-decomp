@@ -24,6 +24,9 @@
  *   texobj pointer takes r26 where retail reuses r28; indexing `texobj[i + 8]`, `obj++` in the `for` header, the
  *   pointer set before the `for` and the first loop's address written inline all measure lower).
  * FLAGS. `face_draw` and `face_buf_reset` take a scoped `#pragma optimization_level 4` (same size).
+ * RESIDUALS. `face_tex_bind`: a separate pointer local for the second loop (any declaration position), a
+ *   declaration permutation and the scoped `opt_*`/`global_optimizer`/`optimization_level` pragmas measure
+ *   equal or lower; retail's second-loop texobj pointer reuses the first loop's palette register (r28).
  */
 
 #include "types.h"

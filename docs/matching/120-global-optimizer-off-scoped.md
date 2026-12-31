@@ -70,3 +70,15 @@ search cancellation and retry. This keeps the count in r25 across
 read still takes its own interrupt guard only when the first count is four.
 The retry state takes a separate local in r26. All 2,788 bytes and 111
 relocations match with the unit's existing optimization settings.
+
+### Saved-register swaps between a global's base and a call result
+
+The "not for pure register allocation" caution above has exceptions. In `draw_shape` (`cflags_main`,
+`peephole off`), `drawshape_gx_begin_setup` (552 B) swapped r30/r31 between the `drawshape_work` base and
+the matrix pointer that `mtx34_get_ptr` returned, and `drawshape_set_rot_scale` (328 B) swapped the work base
+with a frontend temporary. Instructions and size were the same. The scoped `global_optimizer off` moved
+`gx_begin_setup` from 99.82 to 100 % and `set_rot_scale` from 99.33 to 100 %. Both sizes stayed the same.
+In five neighbouring setters, the same pragma had already shown this effect. With the optimizer off, the base
+is not a CSE temporary that gets coloured first. Run a scoped-pragma sweep over a register-swap row before you
+give up on it. `drawshape_tex_obj_get` in the same unit, and `face_tex_bind`, `cockpit_ammo_gauge_draw` and
+about thirty other register-only rows in the same pass, did not improve (equal or lower).

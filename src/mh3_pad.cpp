@@ -83,6 +83,12 @@
  *   kind and out in r7/r9 for the button pass and r6/r8 for the direction pass.
  * SHAPES. `pad_wpad_read` keeps separate device table locals and orders each remap loop's output, input and index
  *   declarations to match retail register allocation (1896 B, formerly 1868 B).
+ * RESIDUALS. Also measured without gain: `pad_gc_stick_read` with `s8` stick arrays (97.54), `(s8)` casts on
+ *   the `pad_atan2_s8` arguments (equal), the inverted zero test (lower) and scoped
+ *   `opt_common_subs`/`opt_propagation`/`opt_lifetimes off` (equal or lower); regsim reproduces every node, and
+ *   the only split is the reloaded `y[i]` (r0 at the zero test, r3 at the call in retail, one web here). A
+ *   scoped-pragma sweep (`global_optimizer`, `opt_*`, `optimization_level`) and shapesearch over all generators
+ *   leave `pad_wpad_init`, `kpad_pointer_read`, `stage_map_set` and `pad_fs_stick_read` unchanged.
  */
 
 #pragma peephole off

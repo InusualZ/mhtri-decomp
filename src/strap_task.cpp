@@ -47,6 +47,7 @@
  *   (`* 0.5f` and `c * -1.0f` put the constant first); `16 <= id` keeps two signed compares where `id >= 16` fuses
  *   into a range test; the text's button `switch` puts `case 19: return;` between its two cases (retail's dead `b`);
  *   strap_task's button words are `u32` locals (a `u16` local keeps a `clrlwi` at level 2).
+ * RESIDUALS. `save_msg_text_draw`: the scoped pragmas and shapesearch measure equal or lower.
  */
 
 #include "types.h"

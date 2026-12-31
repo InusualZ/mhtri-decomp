@@ -67,3 +67,10 @@ The following loop instead indexes `trees[start]` and increments
 `start` before `drawnRows`. This lets MWCC compute the tree address
 after the row offset and restores the order of the three increments.
 Together the loops match 2,176 bytes and 74 relocations.
+
+**More evidence (a counter reused after an unrelated loop, found by shapesearch and the hill).** In
+`quest/quest_entry`, the row `quest_monsters_spawn` (1296 B) reused the spawn loop's `k` for the release block's
+key-row scan. That scan's result is also the element index that the block writes. Two steps took the row from
+98.81 to 100 % at the same size. First, `mt.py shapes` (`decl_order:decl_front_8`, 99.38) and the hill
+(99.81) moved `list` up beside `i`. Second, the release block got its own `key` counter, declared between `i`
+and `list` (100). The scan's unrolled `li` run then takes retail's r30. With one shared counter, it took r31.

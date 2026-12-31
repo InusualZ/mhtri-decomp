@@ -112,6 +112,10 @@
  *   - `StageMapView` (`unsplit/stage.h`) duplicates `StageRuntime`'s +0xBC5/+0xBC6 bytes: `stage/fn_802B2AA0.h`
  *     cannot be included beside `pl.h` (both redefine `_GXChannelID` and `MHchar`, verified by compiling both).
  * NAMES. GUESS (from each body and its callers): arena_lsp_data_get
+ * RESIDUALS. `arena_result_next`: indexing the ready-mask loop (`slots[i]`) gives retail's 1232 B but scores
+ *   98.93, because the unrolled body copies `slots` into r3 and the remainder recomputes from `slots`. Retail
+ *   steps r29 in place and recomputes from `work`. `work->slot_0x14[i]` drops the `slots` copy that retail
+ *   keeps (97.11). The scoped `opt_*` variants on either form measure lower.
  */
 
 #include "types.h"

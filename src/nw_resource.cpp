@@ -48,6 +48,8 @@
  *   pair and the struct assignment, an `__as__` call under `dont_inline`, measured no gain).
  *   `nw_res_list_load`: retail tests the entry's size word in r4, ours in r0 (a `size` local, a `for` loop: no change).
  *   `ResEntry.flag` is compared signed by `nwDelResource` (a cast; the shared header types it `u32`).
+ * RESIDUALS. `nw_res_list_load`: a typed `{ size, name }` entry view (-2.2 B) and an indexed loop (-10 B)
+ *   measure lower; shapesearch finds no gain.
  */
 
 #define MHTRI_NW_RESOURCE_OWNER

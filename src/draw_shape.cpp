@@ -32,12 +32,11 @@
  *   The nw4r accessors and GX writers are out-of-line definitions in address order; the target's `.data` string order
  *   (the accessors' strings last, in reverse) says they were deferred inline functions (the TU was built with the
  *   inliner off), which this source does not reproduce for them.
- *   Register-only residuals: the seven matrix setters (98.7-99.2 %: r30/r31 swap between the work-block base and the
- *   saved matrix pointer of the apply tail), `drawshape_tex_obj_get` (98.8 %: the work base and slot offset take r28/r29
- *   where retail has them in r30/r31; a `DrawShapeWork* work` local, regsim's plan, is 38 B lower in every declaration
- *   position), `drawshape_tev_stages_set` (99.4 %: the stage pointer and the counter swap
- *   r29/r30), `drawshape_gx_begin_setup`
- *   (99.8 %: r30/r31 swap between the work base and the copied matrix pointer).
+ *   Register-only residual: `drawshape_tex_obj_get` (98.8 %: the work base and slot offset take r30/r31 where retail
+ *   has them in r28/r29, and the palette's entry count and format take r28/r29 where retail has r30/r31; a
+ *   `DrawShapeWork* work` local, regsim's plan, is 38 B lower in every declaration position; the palette queries
+ *   passed straight to `GXInitTlutObj`, block-scoped count/format locals and the scoped `opt_*`/`global_optimizer`/
+ *   `optimization_level` pragmas measure equal or lower).
  * SHAPES. The handle constructor at 0x80054FE8 is `nw4r::g3d::ResFile::ResFile(void*)`.  The loaders declare the file,
  *   texture and palette handles in that order where the file is first built and pass each looked-up handle as a
  *   temporary (`res_file_assign(&file, ResFile(entry->data))`, `res_tex_assign(&tex, file.GetResTex(name))`): MWCC
@@ -49,12 +48,11 @@
  *   the int shift gives `srawi`).
  * FLAGS. scoped `#pragma global_optimizer off` around drawshape_set_translate, drawshape_set_tex_translate,
  *        drawshape_set_offset_f32, drawshape_set_tex_scale and drawshape_set_tex_offset_f32 (99.25 -> 100; retail's saved-register order: the work base takes the
- *        offset pointer's r30 once that dies).
+ *        offset pointer's r30 once that dies), drawshape_set_rot_scale (99.33 -> 100) and drawshape_gx_begin_setup
+ *        (99.82 -> 100; the work base r31 and the copied matrix pointer r30 as retail; same size).
  * SHAPES. `drawshape_set_scale` declares `m` before `trans` (the stack slots then match retail's 0x38/0x8).
  * FLAGS. `drawshape_set_scale` takes a scoped `#pragma optimize_for_size on` (retail's work base r30 / matrix
  *   pointer r31; 99.00 -> 100), and `drawshape_set_scale_ivec2` a scoped `#pragma dont_inline on` (retail calls it).
- * RESIDUALS. drawshape_set_rot_scale: the `drawshape_work` base and the frontend temporary after it swap r30/r31
- *   (mwcc-debugger GPR pass 1; regsim's best plan needs the address temporary named and still differs in one node).
  */
 
 #include "types.h"
@@ -796,6 +794,8 @@ void drawshape_set_scale(const _MH_VEC2* pos, const _MH_VEC2* scale) {
 }
 #pragma pop
 
+#pragma push
+#pragma global_optimizer off
 /* 0x80053E78 (0x148): rotates by `angle` and scales by `scale` about `pos`. */
 extern "C" void drawshape_set_rot_scale(const f32* pos, const f32* scale, u16 angle) {
     Mtx m;
@@ -812,6 +812,7 @@ extern "C" void drawshape_set_rot_scale(const f32* pos, const f32* scale, u16 an
     PSMTXConcat(m, trans, m);
     drawshape_pos_mtx_apply(m);
 }
+#pragma pop
 
 /* 0x80053FC0 (0x34): rotates by `angle` and scales uniformly about `pos`. */
 extern "C" void drawshape_set_tex_scale_uniform(const f32* pos, f32 scale, u16 angle) {
@@ -934,6 +935,8 @@ extern "C" void drawshape_set_tex_offset_f32(const f32* scale, u16 angle, const 
 }
 #pragma pop
 
+#pragma push
+#pragma global_optimizer off
 /* 0x80054580 (0x228): the GX state of the shape `drawshape_exec` draws. */
 extern "C" void drawshape_gx_begin_setup(void) {
     MTX34 mtx;
@@ -978,6 +981,7 @@ extern "C" void drawshape_gx_begin_setup(void) {
     GXSetTevOp(0, 0);
     drawshape_tev_stages_set(1);
 }
+#pragma pop
 
 /* 0x800547A8 (0x4BC): draws the shape the setters described, when it has vertices and colours. */
 void drawshape_exec(void) {

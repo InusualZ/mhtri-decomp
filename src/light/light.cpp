@@ -56,6 +56,8 @@
  *   and loop increment/initialization order improve the fresh file-mode result from 97.42194 to 98.591965 %
  *   at the retail 2588-byte size. The three enemy light-color words at +0x750 are indexed as an array,
  *   retaining the retail load/store displacements and avoiding the cross-field pointer walk.
+ * RESIDUALS. `light_point_nearest_get`: the scoped `opt_*`/`global_optimizer`/`optimization_level` pragmas and
+ *   shapesearch measure equal or lower.
  */
 
 #include "types.h"

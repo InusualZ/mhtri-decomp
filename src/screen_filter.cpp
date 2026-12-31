@@ -49,6 +49,9 @@
  * SHAPES. Local declaration order, reordered to the registers regsim's plan gives: filter_panel_draw: scope 0 order
  *   `c5`, `c4`, `c3`, `c2`, `c1`, `c0`, `upper`, `width`, `mid`; scope 5 order `lower_width`, `lower`, `bottom`,
  *   `top`; hoisted `lower_width`, `lower`, `bottom`, `top`.
+ * RESIDUALS. `glare_filter_capture`: `s32` `w`/`h` with `w = (s16)w / 2`, `(s16)(w / 2)` or `w /= 2` measure
+ *   lower (98.66 at most, still short); the scoped pragmas and shapesearch leave it and `fade_update`
+ *   unchanged.
  */
 
 #include "types.h"

@@ -80,6 +80,9 @@
  * FLAGS. `quest_gauge_draw` and `cockpit_split_gauge_draw` take a scoped `#pragma optimization_level 4` (same size, match).
  * SHAPES. `cockpit_split_item_ring_draw` declares its locals in the order the register-allocation simulation (regsim) names.
  *   `cockpit_prompt_draw` holds the string table in a local before indexing it (the index `slwi` then follows the `li`).
+ * RESIDUALS. `cockpit_ammo_gauge_draw`: an `if`/`else` icon choice (equal), every declaration order (equal or
+ *   lower) and the scoped `opt_*`/`global_optimizer`/`optimization_level` pragmas (equal or lower) leave
+ *   `icons` in r31; the pragma sweep and shapesearch also leave the other open rows unchanged.
  */
 
 #include "types.h"
