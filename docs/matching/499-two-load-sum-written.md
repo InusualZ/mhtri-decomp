@@ -1,5 +1,5 @@
 ---
-id: 498
+id: 499
 title: A two-load sum written as an assignment and a self add renumbers the address temporaries around it
 status: works
 problem: The two halfword loads of a sum and the compare after them match, but the element address and a pointer chosen just before take r4/r5 where retail has r3/r4
@@ -9,7 +9,7 @@ demo:
 related: [289, 18]
 ---
 
-# 498. A two-load sum written as an assignment and a self add renumbers the address temporaries around it
+# 499. A two-load sum written as an assignment and a self add renumbers the address temporaries around it
 
 **Problem.** `total = save->capture[m] + save->kill[m];` compiles to `add r4,r30,r0; lhz r3,..(r4); lhz r0,..(r4)`
 with the table pointer picked just before in r5; retail forms the element address in r3 and the pointer in r4. Every
