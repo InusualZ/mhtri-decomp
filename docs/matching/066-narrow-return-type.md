@@ -81,3 +81,10 @@ stores the raw register. Its callers pass the area byte, and `u8 state_sub` clos
 **A prototype with the wrong buffers.** `lb_pane_draw` (lobby/lb_pane_ui) had a frame 0x20 bytes short: `lb_kakou_icon_build` was declared
 with one buffer. Its definition takes `(_EQUIP*, s32, _EQUIP*, s32*)` and returns `u16`; with that prototype the caller reserves both
 buffers (97.66 -> 98.73 %).
+
+**Check the getter and all callers together.** `lb_my_set_pane_rows_get`
+returns only 1, 2 or 3. Changing the return type to `u8` while computing
+`(kind == 0xB) + 1` added an unwanted mask in the getter. Explicit returns
+of 2 and 1 in that branch preserve the original 72 bytes. The detail
+drawer can now use a `u8` local and copy the raw result from r3 to r6.
+The drawer matches all 780 bytes and the other callers remain unchanged.

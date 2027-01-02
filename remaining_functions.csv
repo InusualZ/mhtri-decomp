@@ -7,7 +7,6 @@ size_bytes,unit,function,match_percent,address
 96,homebutton/hbm_text_panel,hbmPanelGetTextOrigin,86.6667,0x8054826C
 96,lobby/lb_npc,fn_801FCB68,98.5417,0x801FCB68
 104,lobby/fn_801E7530,lb_farm_plot_days_get,99.8077,0x801EB7A4
-104,lobby/lb_pane_ui,fn_801EDA34,95.7692,0x801EDA34
 108,Pl/pl_act,fn_8026A068,91.6667,0x8026A068
 108,menu/menu_message,GetMenuFontColor__Fbbbb,96.1111,0x802AA3EC
 108,nw_resource,nw_res_list_load,99.6296,0x800D5CAC
@@ -105,7 +104,6 @@ size_bytes,unit,function,match_percent,address
 484,g3d/g3d_state,g3d_light_table_set_setting,99.3802,0x800854B8
 484,menu/menu_sysmsg,kbd_key_input__Fv,96.3223,0x80455F6C
 488,enemy/em_prog_support,lb_spot_save_step,81.7623,0x80383370
-492,lobby/lb_pane_ui,lb_dye_inner_draw,99.2276,0x801FA0DC
 496,lobby/fn_80212810,lb_count_window_draw,99.8387,0x80214D00
 496,lobby/lb_npc,lb_npc_act_set,99.879036,0x8020A3E4
 500,homebutton/hbm_anim_record,updateLabels__12HbmAnimPanelFUsUs,99.6,0x805581C0
@@ -191,7 +189,6 @@ size_bytes,unit,function,match_percent,address
 776,Pl/pl_motion,vs_scene_end,93.1701,0x8028EC28
 776,lobby/fn_80212810,lb_kakou_source_draw,99.665,0x80216D50
 780,PMIC/pmic,PMICFilterSamples,99.6923,0x80526980
-780,lobby/lb_pane_ui,lb_my_set_detail_draw,99.6154,0x801F87B0
 784,PMIC/pmic,PMICInit,95.9235,0x80522E00
 784,draw_shape_arm,draw_sprite_track,93.0357,0x80056AF0
 788,ENC/enc,ENCiConvertUtf8ToUtf16,99.7411,0x804AEDF0
@@ -235,7 +232,7 @@ size_bytes,unit,function,match_percent,address
 992,Network/PatInterface,handleNetworkState2Binary,89.5766,0x803FF994
 996,enemy/em_kind,fn_8013BE60,98.7349,0x8013BE60
 1028,lobby/lb_pane_ui,lb_color_pane_step,99.9611,0x801F39E8
-1040,lobby/lb_pane_ui,lb_dye_pane_step,98.6731,0x801F4804
+1040,lobby/lb_pane_ui,lb_dye_pane_step,99.9231,0x801F4804
 1044,menu/menu_placeinfo,lb_city_select_draw,97.8736,0x80439EF8
 1056,enemy/em_model,em_pop_rec_step,98.7879,0x803BB920
 1072,Pl/pl_hit,hit_registry_update,99.7948,0x8029A358
@@ -263,7 +260,6 @@ size_bytes,unit,function,match_percent,address
 1820,lobby/lb_pane_ui,fn_801EE1E4,99.7253,0x801EE1E4
 2156,quest/quest_entry,quest_part_reward_roll,99.0742,0x803ABE44
 2296,WPAD/wpad,wpadSampleChanged,97.9704,0x804EBAF0
-2356,lobby/lb_pane_ui,lb_box_grid_draw,99.9236,0x801F6168
 2408,ef/ef_animcurve,ef_anim_curve_f32,99.9834,0x8009F85C
 2452,ef/ef_drawstrategyimpl,SetupGPTexture__Q34nw4r2ef16DrawStrategyImplFP14EfDrawParticleRC20EfEmitterDrawSettingRCQ34nw4r2ef8DrawInfob,99.7961,0x800C7CE0
 2468,ef/ef_animcurve,ef_anim_curve_u8,99.7245,0x8009DEB0
@@ -293,7 +289,7 @@ size_bytes,unit,function,match_percent,address
 4224,WPAD/wpad,WPADControlDpd,99.9119,0x804F14A0
 4616,Network/NetworkSessionManagerPat,networkSessionReflect1,99.9003,0x803DC548
 4968,Network/NetworkSessionStable,move__20NetworkSessionStableFv,99.4525,0x803CFEEC
-5008,lobby/lb_pane_ui,lb_pane_draw,98.8155,0x801F6DBC
+5008,lobby/lb_pane_ui,lb_pane_draw,98.8331,0x801F6DBC
 5504,Network/network_pat_control,updateMessagePool,94.5472,0x80425790
 5600,Pl/pl_act_step,pl_act_net_hook_main,94.685,0x8024D61C
 5628,WPAD/wpad,WPADControlSpeaker,99.8898,0x804EF900

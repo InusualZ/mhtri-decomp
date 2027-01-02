@@ -64,3 +64,10 @@ if (same) { ... }                    /* `if (memcmp(...) == 0)` gives cmpwi/bne 
 (`cntlzw` + `srwi.`) vs the direct and `!` forms (`cmpwi`); ternary and `if/else` the same size (0x74); the
 single-exit form 0x74 vs the early-return form 0x78. Idea 34 (a switch tail's constant returns) is the same
 family of "return shape" levers.
+
+**A signed minimum.** At 0x801EDA34 in `lobby/lb_pane_ui`, the slot
+value is an `s16` and the available count is an `s32`. Keep the narrower
+local and return the count early when it is lower. Otherwise assign the
+slot value to the count and return it. This retains `bge`, `b`, then
+`mr r3,r0` in 104 bytes. Widening both locals moves the join through
+r0, while a single conditional assignment drops the second branch.

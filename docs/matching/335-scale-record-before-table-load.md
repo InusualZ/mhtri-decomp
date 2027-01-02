@@ -49,3 +49,10 @@ For a two-dimensional table, check which index retail scales first. In
 Scoped `opt_propagation off` keeps those two byte displacements separate.
 The column shift precedes the kind load and the final access is
 `lhax r5,r3,r4`. All 832 bytes and 37 relocations match.
+
+In `lb_box_grid_draw`, two tables share a starting index. Keep the item
+pointer typed and track the byte offset into the slot array separately.
+Declare the item pointer, column table and offset in that order. Advance
+the item pointer before adding `sizeof(IdValue)` to the offset. This puts
+the two walks in r31 and r29 respectively and restores both increments.
+All 2,356 bytes and 61 relocations match.
