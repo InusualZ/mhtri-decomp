@@ -256,13 +256,11 @@ typedef struct LbChangeColorRec {
 } LbChangeColorRec; /* size: 0xA */
 
 extern LbChangeColorRec lbl_805B8674[23];
-extern const s16 lbl_805B875C[6];
 extern const u16 lbl_805B8768[8];
 extern const u16 lbl_805B8798[8];
 extern const s16 lbl_805B87D8[14];
 extern const s16 lbl_805B87F4[14];
 extern const u16 lbl_805B89D0[20];
-extern const u16 lbl_805B8A04[6];
 extern const u16 lb_dye_pane_frame[18];
 extern const u16 lb_dye_part_lsp[10];
 extern const u16 lb_dye_grid_frame[20];

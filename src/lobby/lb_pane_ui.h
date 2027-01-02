@@ -150,7 +150,8 @@ extern "C" {
 extern LbWorldBlock* lobby_world_block; /* .sbss 0x80794880, the 4-byte pointer the map records */
 
 extern LbSelRec lbl_805B8674[];    /* .data 0x805B8674, 0xA-byte stride selection table */
-extern const s16 lbl_805B875C[];   /* .data 0x805B875C, `-2`-terminated index table */
+extern const u16 lb_dye_slot_rows[6];
+extern const s16 lb_dye_slot_values[6];   /* .data 0x805B875C, `-2`-terminated index table */
 extern const s16 lbl_805B8768[];   /* .data 0x805B8768, `-1`-terminated value table */
 extern const s16 lbl_805B8798[];   /* .data 0x805B8798, idem for the other kind */
 extern const s16 lb_dye_grid_cells_a[16]; /* .data 0x805B8778, the dye grid's cells (kind 1) */

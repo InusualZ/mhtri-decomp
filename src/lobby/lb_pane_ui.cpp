@@ -22,6 +22,8 @@
  *   against the unit): `optimization_level 4` on `fn_801EEDC4`, `lb_equip_set_pane_init`,
  *   `lb_entry_pane_scroll_refresh`, `lb_color_pane_step`, `lb_dye_pane_step`; `opt_common_subs off` on `fn_801EDC4C`
  *   and `lb_pane_draw`.  The whole page band at `-O4` scores the same but for `lb_box_grid_draw` (-1.2 B).
+ * NAMES. GUESS lb_pouch_available_count returns the smaller of the slot value and item count.
+ *   GUESS lb_dye_slot_rows holds the LSP row IDs and lb_dye_slot_values the corresponding selection codes.
  * NAMES. `lb_pane_ui` is a GUESS from what the three bands draw; no `__FILE__` string or dump name covers the range.
  *   GUESS (from each body and its callers): every `lb_*` row of the range (`lb_box_*`, `lb_entry_pane_*`, `lb_equip_*`,
  *   `lb_my_set_*`, `lb_gun_set_*`, `lb_color_*`, `lb_dye_*`, `lb_model_pane_*`, `lb_set_pane_draw`, `lb_count_box_draw`,
@@ -35,17 +37,20 @@
  * SHAPES. `lb_equip_set_pane_init` rewrites its `a`/`b`/`c` parameters in place (no `id_*` copies): retail keeps them in
  *   the saved registers the parameters were copied to.
  * SHAPES. `lb_equip_set_pane_step` reads `ids_0x04[0]` at each use (a `u16 id` local keeps the id in r4; retail leaves it in r0).
- * SHAPES. `lb_my_set_detail_draw` holds the page row count in an `s8` (playbook 447) and narrows it `(u8)` at the compare and the arrow call (retail copies the raw
- *   result); its saved registers stay shifted against retail's (declaration orders measured).  A `u8` return view
- *   of `lb_my_set_pane_rows_get` measures 100 but is a second prototype (owner ruling 2026-12-31: one prototype);
- *   a `u8` definition adds a `clrlwi` (100 -> 94.17).
+ * SHAPES. lb_my_set_pane_rows_get returns a u8 with explicit returns of 2, 1 and 3. Adding 1 to the
+ *   kind comparison emits a redundant mask with this return type. The explicit returns preserve the
+ *   getter's 72 bytes and let lb_my_set_detail_draw copy the raw count into r6. All 780 bytes match.
  * SHAPES. `lb_gun_set_detail_draw` guards only the bowgun pointer and the `Gunner_opt_ok_ck` call and returns from the
  *   `else` (playbook 131: the else's dead `b` follows the call); the rest of the body runs after the `if`.
- * SHAPES. `lb_dye_inner_draw` declares `slotRows` after the loop counter (the regsim plan order).
+ * SHAPES. `lb_dye_inner_draw` indexes both slot tables through direct non-const casts. The casts retain retail
+ *   reloads after calls, and hoisting their bases as compiler temporaries restores the saved register allocation
+ *   (492 B, 100%).
  * SHAPES. `lb_count_box_draw` picks the pulse frame with an `if`/`else` into a `u16` local (a `?:` reads the narrowed copy in r0).
  * SHAPES. `lb_model_pane_draw` counts with a `u32 i` and narrows it `(u8)i` at the compare and the table uses: retail adds
  *   the text id to the unmasked counter (`addi r28,r31,0x23F`).
- * RESIDUALS. fn_801EDA34: retail emits `bge; b` around the `mr` (104 B) where ours emits `blt` over it (100 B); ternary, early-return and inline `min` helper spellings (an `if`/`return` pair inside a `static inline`, under `dont_inline off`) reach 104 B at 91.9 % (the join moves through r0); a dead `else` store, an empty then-arm and a `do { } while (0)` break compile to the 100-byte form; the pragma sweep does not move it.
+ * SHAPES. In the affordable-count check, keep the slot value as s16 and return the s32 limit early
+ *   when it is lower. Assigning the slot value to the limit on the other path preserves the bge, b and
+ *   mr r3,r0 sequence and all 104 bytes.
  * RESIDUALS. All 129 rows are written. Remaining differences include:
  *  - `lobby_enter_seq_step`/`lobby_scene_setup_step`: retail keeps one "system file done" block (`field_0x865 = 0;
  *    state = 3`) inside case 2, entered from case 0, from case 1's system-file start and backwards from `case 0x64`,
@@ -58,25 +63,14 @@
  *    case 1, case 2 or both moves the block to the end and scores lower (lobby_scene_setup_step 89.29, 88.76, 85.93);
  *  - `lb_color_pane_step`: retail's camera path returns 0 straight to the epilogue (`li r3,0; b`); inside the inline
  *    helper it loads zero into r29 and branches to the shared return move instead.
- *  - an `s16` index retail re-extends at every use where ours extends once at the definition (`lb_box_grid_draw`'s
- *    grid walk); `lb_pane_draw` (4996 B against 5008) lacks retail's `clrlwi` on the `u16` arguments of its
+ *  - `lb_pane_draw` (4996 B against 5008) lacks retail's `clrlwi` on the `u16` arguments of its
  *    draw calls, reloads `flags_0x008` where retail reads it once, and orders its byte spill slots differently;
- *    register colouring / scheduling:
- *    `lb_box_grid_draw` (keeps `reason` on the stack), `lb_dye_pane_draw`,
- *    `lb_dye_inner_draw` (the two slot tables are read through non-const locals assigned after the loop counter, so retail's
- *    reloads after each call stay; the callee-saved colouring is shifted by the offset temporary regsim names `@9750`, which no
- *    named local reaches without a byte-offset access),
- *    `lb_dye_pane_step` (`self`/`pad`/`widths` in r28/r29/r27 for retail's r29/r27/r28: `self` is a stalled
- *    parameter node, no declaration order reaches it - regsim), `lb_box_menu_draw`,
- *    `lb_entry_pane_menu_step` (the sort loop), `lb_entry_pane_sort_apply`,
- *    `lb_box_top_draw` (parameter homes),
- *    `fn_801EE1E4`,
- *    `lb_my_set_detail_draw` (the page row count re-masked at the use),
- *    `fn_801EDC4C`, `fn_801ED200`, `fn_801ED688`;
- *  - `fn_801EDA34`: retail's
- *    `bge`/`b` pair around the minimum (regsim exact; ternary, `return value` pair and `>=` select spellings measure
- *    the same or worse); `fn_801EDA9C`: the box capacity's `clrlwi` scheduled late;
- *    `lb_count_box_draw` (one `mr` source).
+ *  - lb_dye_pane_draw builds the table address two instructions early. The list pane's equipment step
+ *    still assigns its zero, index and base to different saved registers.
+ *  - lb_dye_pane_step has two camera-path returns that assign zero to the inline helper result and branch
+ *    to the shared return move, where retail loads r3 and branches directly to the epilogue.
+ * SHAPES. `lb_dye_pane_step` inlines its dispatch with the box/cells/widths/pad/index/result declaration order. This
+ *   restores the callee-saved allocation and leaves four differing instruction words in the camera returns.
  * SHAPES. `fn_801ED184` passes `userdata_box_capacity(db)` straight as the call's last argument (a `count` local swaps
  *   the two saved registers).
  *   Data: the `.sdata` tables the code reads are defined here in address order (0x80791C58-0x80791C68 in the panes band,
@@ -138,6 +132,8 @@
  * SHAPES. `lb_entry_pane_scroll_refresh` compares the two range offsets as u32 and promotes kind to s32 for the
  *   equality with 10. This removes both extra masks and keeps the signed compare (1564 B to retail's 1556 B).
  * SHAPES. `lb_my_set_list_draw` declares their locals in the order the regsim plan gave (the plan's order measures best).
+ * SHAPES. lb_box_grid_draw keeps the listed item pointer, column table and slot byte offset in r31, r30
+ *   and r29. Advancing the pointer before the offset restores the two increments (2356 B).
  * SHAPES. lb_box_grid_draw: `index` and `marked` are `s16` (retail re-extends `index` at every compare with `picked` and copies it raw into `marked`: 95.65 -> 97.39 against `s32`; `count` stays `s32`, `s16` measures 2.2 B worse; `reason` as `s32` or `c` as `s16`/`u8` measure 0 to -2.2 B).  The outer while and inner do-while restore the two induction pointers and 2356-byte size. Declaration order restores reason to r14 and the page group to stack offsets 0x48/0x49/0x4A. Reusing slot for the picked item and advancing the column counter before the item index matches retail more closely (99.8166 to 99.9202%, 2356 B, 61 equal text relocations). `listed++` before `index++` orders the induction increments as retail does (99.9236, playbook 110). Four words remain: `listed` and the scaled index swap r29/r31. Regsim's best plan names the scaled index (`index * 4`) as a local, which would need a byte offset.
  * SHAPES. lb_entry_pane_menu_step declares its locals in the order regsim plan 1 gave (98.90 -> 99.03).
  * SHAPES. The second item-selection step keeps the selected pouch and equipment slots in typed locals.
@@ -155,16 +151,10 @@
  *   lb_dye_pane_draw: a pointer sum, a reversed subscript and an indexed slot helper keep the base first.
  * RESIDUALS. the scoped pragma sweep (2026-12-31: `global_optimizer`, `opt_propagation`, `opt_lifetimes`,
  *   `opt_common_subs`, `opt_dead_assignments`, `opt_loop_invariants` off, `optimization_level 3`/`4`) moves none of
- *   `lb_color_pane_step`, `lb_my_set_detail_draw`, `fn_801EDA34`, `fn_801EE1E4`,
+ *   `lb_color_pane_step`, `fn_801EE1E4`,
  *   `lb_dye_inner_draw`, `lb_dye_pane_draw`, `lb_dye_pane_step`, `lobby_enter_seq_step`, `lobby_scene_setup_step`.
  *   The same sweep moves neither `lb_box_grid_draw` nor `lb_pane_draw`.
- * RESIDUALS. fn_801EDA34 (2026-12-31): the field read at each use (`limit < slot->value ? limit : slot->value`, an
- *   `if`/`return` pair, an `if`/`else` of two returns), a dead store in the other arm, and `s16`/`u32` views of
- *   `limit` and `value` under the `>=` store, the ternary and the early return measure the same 100-byte form or
- *   lower; an `if (limit < value) return limit; else limit = value;` reaches 104 B but joins through r0 (`mr r0,r3`
- *   ... `mr r3,r0`).
- *   A `result` local set in both arms of an `if (limit < value)`/`else` joins through r0 (91.92) or keeps the 100-byte
- *   form. So do the ternary written into `limit` or `value`, its swapped compare, and the field read directly.
+ * SHAPES. lb_pane_draw declares counts, guide, then picked to improve the stack-slot placement (98.8155 to 98.83307).
  * RESIDUALS. lb_pane_draw (2026-12-31): `frame` and `dim` as `u32`, `s32` or `s16` do not bring back retail's `clrlwi` on
  *   the two arguments. MWCC knows the constants fit, and `s16 frame` scores lower (98.72).
  *   lb_dye_pane_draw: the `equipA` subscript written without `lb_dye_slots` still forms the base first (99.04).
@@ -548,7 +538,6 @@ s16 fn_801ED554(LbListPane* self);
 s32 fn_801ED56C(LbListPane* self, u8 arg);
 s32 fn_801ED688(LbListPane* self, u8 arg);
 s32 fn_801ED9E4(s32 index);
-s32 fn_801EDA34(s32 index, u8 side);
 u8 fn_801EDA9C(LbListPane* self, u16 index, u16 item_id);
 u8 fn_801EDB34(LbListPane* self, u16 index, u16 item_id);
 s32 fn_801EDC4C(LbDigitPane* self, LbListPane* list);
@@ -583,7 +572,6 @@ s32 lb_equip_box_wear_step(LbEquipBoxWork* self);
 s32 lb_entry_pane_move_step(LbEntryPane* self, LbEquipBoxWork* owner);
 s32 lb_entry_pane_sell_step(LbEntryPane* self, LbEquipBoxWork* owner);
 void lb_my_set_pane_init(LbMySetPane* self, u8 mode, u8 kind, struct LbPage* page);
-s32 lb_my_set_pane_rows_get(LbMySetPane* self);
 void lb_my_set_pane_row_clamp(LbMySetPane* self);
 s32 lb_my_set_load_step(LbEquipBoxWork* owner, LbMySetPane* self);
 s32 lb_my_set_save_step(LbMySetPane* self);
@@ -1170,18 +1158,19 @@ extern "C" s32 fn_801ED9E4(s32 index)
 }
 
 /* The affordable count of the `index`-th entry of the side's own slot table. */
-extern "C" s32 fn_801EDA34(s32 index, u8 side)
+extern "C" s32 lb_pouch_available_count(s32 index, u8 side)
 {
     IdValue* slot;
     s32 limit;
-    s32 value;
+    s16 value;
 
     slot = &userdata_pouch_get(lobby_world_block, side == 0)[index];
     limit = userdata_item_total_count(lobby_world_block, slot->id);
     value = slot->value;
-    if (limit >= value) {
-        limit = value;
+    if (limit < value) {
+        return limit;
     }
+    limit = value;
     return limit;
 }
 
@@ -1397,7 +1386,7 @@ extern "C" s32 fn_801EE1E4(LbListPane* self)
         }
         if (lb_cmd_pressed_ck(0x10) == 1U) {
             id = fn_801ED554(self);
-            index = fn_801EDA34(id, self->side_0x005);
+            index = lb_pouch_available_count(id, self->side_0x005);
             self->move_max_0x01E = index;
             if (index > 0) {
                 pouch = userdata_pouch_get(lobby_world_block, self->side_0x005 == 0);
@@ -3283,11 +3272,14 @@ extern "C" void lb_my_set_pane_init(LbMySetPane* self, u8 mode, u8 kind, struct 
 }
 
 /* The detail rows of the set under the cursor: 2 for a bowgun set, 1 otherwise, 3 for a gunner set. */
-extern "C" s32 lb_my_set_pane_rows_get(LbMySetPane* self)
+extern "C" u8 lb_my_set_pane_rows_get(LbMySetPane* self)
 {
     if (self->mode_0x02 == 0) {
-        return (lobby_world_block->equip_0x0E00[lobby_world_block->my_sets_0x3380[self->index_0x04].weapon_0x00]
-                    .kind_0x00 == 0xB) + 1;
+        if (lobby_world_block->equip_0x0E00[lobby_world_block->my_sets_0x3380[self->index_0x04].weapon_0x00]
+                .kind_0x00 == 0xB) {
+            return 2;
+        }
+        return 1;
     }
     return 3;
 }
@@ -3295,7 +3287,7 @@ extern "C" s32 lb_my_set_pane_rows_get(LbMySetPane* self)
 /* Keeps the detail row inside the current set's rows. */
 extern "C" void lb_my_set_pane_row_clamp(LbMySetPane* self)
 {
-    if (self->row_0x07 >= (u8)lb_my_set_pane_rows_get(self)) {
+    if (self->row_0x07 >= lb_my_set_pane_rows_get(self)) {
         self->row_0x07 = 0;
     }
 }
@@ -3330,7 +3322,7 @@ extern "C" s32 lb_my_set_load_step(LbEquipBoxWork* owner, LbMySetPane* self)
         } else if (lobby_cmd_release_ck(0xC00) != 0) {
             u16 keys = lobby_cmd_release_get();
 
-            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, (u8)lb_my_set_pane_rows_get(self), keys, 0x800,
+            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, lb_my_set_pane_rows_get(self), keys, 0x800,
                                                          0x400, &self->row_moved_0x0A);
         }
         break;
@@ -3419,7 +3411,7 @@ extern "C" s32 lb_my_set_save_step(LbMySetPane* self)
         } else if (lobby_cmd_release_ck(0xC00) != 0) {
             u16 keys = lobby_cmd_release_get();
 
-            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, (u8)lb_my_set_pane_rows_get(self), keys, 0x800,
+            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, lb_my_set_pane_rows_get(self), keys, 0x800,
                                                          0x400, &self->row_moved_0x0A);
         }
         break;
@@ -3546,7 +3538,7 @@ extern "C" s32 lb_my_set_delete_step(LbMySetPane* self)
         } else if (lobby_cmd_release_ck(0xC00) != 0) {
             u16 keys = lobby_cmd_release_get();
 
-            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, (u8)lb_my_set_pane_rows_get(self), keys, 0x800,
+            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, lb_my_set_pane_rows_get(self), keys, 0x800,
                                                          0x400, &self->row_moved_0x0A);
         }
         break;
@@ -3596,7 +3588,7 @@ extern "C" s32 lb_gun_set_load_step(LbEquipBoxWork* owner, LbMySetPane* self)
         } else if (lobby_cmd_release_ck(0xC00) != 0 && set->weapon_0x00 != 0xFFFF) {
             u16 keys = lobby_cmd_release_get();
 
-            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, (u8)lb_my_set_pane_rows_get(self), keys, 0x800,
+            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, lb_my_set_pane_rows_get(self), keys, 0x800,
                                                          0x400, &self->row_moved_0x0A);
         }
         break;
@@ -3656,7 +3648,7 @@ extern "C" s32 lb_gun_set_save_step(LbMySetPane* self)
         } else if (lobby_cmd_release_ck(0xC00) != 0 && set->weapon_0x00 != 0xFFFF) {
             u16 keys = lobby_cmd_release_get();
 
-            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, (u8)lb_my_set_pane_rows_get(self), keys, 0x800,
+            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, lb_my_set_pane_rows_get(self), keys, 0x800,
                                                          0x400, &self->row_moved_0x0A);
         }
         break;
@@ -3768,7 +3760,7 @@ extern "C" s32 lb_gun_set_delete_step(LbMySetPane* self)
         } else if (lobby_cmd_release_ck(0xC00) != 0 && set->weapon_0x00 != 0xFFFF) {
             u16 keys = lobby_cmd_release_get();
 
-            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, (u8)lb_my_set_pane_rows_get(self), keys, 0x800,
+            self->row_0x07 = menu_cursor_step_fixed_tail(self->row_0x07, lb_my_set_pane_rows_get(self), keys, 0x800,
                                                          0x400, &self->row_moved_0x0A);
         }
         break;
@@ -3936,7 +3928,6 @@ s32 lb_gun_set_load_step(::LbEquipBoxWork* owner, ::LbMySetPane* self);
 s32 lb_gun_set_save_step(::LbMySetPane* self);
 s32 lb_gun_set_move_step(::LbMySetPane* self);
 s32 lb_gun_set_delete_step(::LbMySetPane* self);
-s32 lb_my_set_pane_rows_get(::LbMySetPane* self);
 void lb_model_pane_init(::LbModelPane* self, ::_PLW* plw, u8 mode);
 /* The colour band's draw pass, handed to the transition. */
 void lb_box_menu_draw(void);
@@ -3945,7 +3936,6 @@ s16 fn_801ED554(::LbListPane* self);
 s32 fn_801ED184(s32 index);
 s32 fn_801ED200(s32 index, u8 side);
 u8 fn_801EDA9C(::LbListPane* self, u16 index, u16 item_id);
-s32 fn_801EDA34(s32 index, u8 side);
 u8 fn_801EDB34(::LbListPane* self, u16 index, u16 item_id);
 u16 userdata_equip_item_id_get(::LbItemDb* db, s32 index);
 s32 userdata_pouch_size(u8 side);
@@ -4499,7 +4489,7 @@ u32 fn_801F3EDC(LbPage* self)
 /* 0x801F3F14 - whether the given index table entry is the one the page is currently showing. */
 u32 fn_801F3F14(LbPage* self, u8 index)
 {
-    s16 entry = lbl_805B875C[index];
+    s16 entry = lb_dye_slot_values[index];
     u8 current;
 
     if (entry == -2) {
@@ -4543,7 +4533,7 @@ u32 lb_dye_inner_step(LbPageOwner* owner, LbPage* self)
         }
         if (lb_cmd_pressed_ck(0x10) == 1) {
             if (fn_801F3F14(self->next_0x028, (u8)self->field_0x008) == 0) {
-                entry = lbl_805B875C[self->field_0x008];
+                entry = lb_dye_slot_values[self->field_0x008];
                 switch (entry) {
                 case -1:
                     fn_801F3F78(self, 0);
@@ -4819,14 +4809,15 @@ void lb_dye_part_color_restore(LbPage* self, u16 part)
  * button stores it, cancel puts the old colour back.  Returns 2 when left. */
 #pragma push
 #pragma optimization_level 4
-u32 lb_dye_pane_step(LbPageOwner* owner, LbPage* self)
+#pragma dont_inline off
+static inline u32 lb_dye_pane_dispatch(LbPage* self, LbPageOwner* owner)
 {
-    s16 index;
-    const s16* widths;
     _SPR_DATA_* box;
-    u32 result;
     const s16* cells;
+    const s16* widths;
     PlayerPad* pad;
+    s16 index;
+    u32 result;
 
     result = 0;
     pad = &Psw[0];
@@ -4929,6 +4920,11 @@ u32 lb_dye_pane_step(LbPageOwner* owner, LbPage* self)
         break;
     }
     return result;
+}
+
+u32 lb_dye_pane_step(LbPageOwner* owner, LbPage* self)
+{
+    return lb_dye_pane_dispatch(self, owner);
 }
 #pragma pop
 
@@ -5497,7 +5493,7 @@ u8 lb_box_lists_draw(::LbListPane* self, u16 parts)
                 entry->present_0x02 = 0;
             }
         } else if ((parts & 0x20) != 0) {
-            if (fn_801EDA34((u16)index, self->side_0x005) > 0) {
+            if (s_801EC9F8::lb_pouch_available_count((u16)index, self->side_0x005) > 0) {
                 entry->present_0x02 = 1;
             } else {
                 entry->present_0x02 = 0;
@@ -5680,8 +5676,9 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
 {
     _SPR_DATA_ spr;
     s32 count;
-    const u16* cols;
     ::IdValue* listed;
+    const u16* cols;
+    s32 slotOffset;
     s32 c;
     s16 index;
     _mh_ivec2_ cell;
@@ -5753,6 +5750,7 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
     }
     row = 0;
     rows = lb_box_grid_rows;
+    slotOffset = index * (s32)sizeof(::IdValue);
     listed = &items[index];
     while (row < 10) {
         get_lsp_data(*rows, &row_pos);
@@ -5763,7 +5761,8 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
                 slot = listed;
                 mark = -1;
             } else {
-                slot = &((::LbItemDb*)lobby_world_block)->slots_0x180[index];
+                u8* slots = (u8*)((::LbItemDb*)lobby_world_block)->slots_0x180;
+                slot = (::IdValue*)(slots + slotOffset);
                 switch (kind) {
                 case 1:
                     enabled = fn_801ED9E4(index) > 0;
@@ -5888,6 +5887,7 @@ void lb_box_grid_draw(::LbDigitPane* digits, ::MenuSelCursor* cursor, const _mh_
             cols++;
             c++;
             listed++;
+            slotOffset += sizeof(::IdValue);
             index++;
         } while (c < 10);
         rows++;
@@ -6138,9 +6138,9 @@ void lb_pane_draw(::LbEntryPane* self, s16 x, s16 y, LbBoxMenu* owner)
     u32 base_color;
     u8 worn;
     u8 has_pick;
-    s16 picked;
-    u8 guide;
     u8 counts;
+    u8 guide;
+    s16 picked;
     u16 flags;
 
     enabled = 1;
@@ -7009,7 +7009,7 @@ void lb_my_set_detail_draw(u16 lsp, ::LbMySetPane* pane, u16 weapon, u16 armor_d
     u16 present;
     ::_PLW* plw;
     bool arrows;
-    s8 rows;
+    u8 rows;
     u8 page;
 
     plw = (::_PLW*)pane->page_0x14;
@@ -7042,12 +7042,12 @@ void lb_my_set_detail_draw(u16 lsp, ::LbMySetPane* pane, u16 weapon, u16 armor_d
         get_lsp_data(0x1BFB, &pos);
         draw_sprite_ary(lb_my_set_detail_frame, &pos);
         if (page_mode != 3) {
-            rows = lb_my_set_pane_rows_get(pane);
-            if ((u8)rows >= 2) {
+            rows = s_801EC9F8::lb_my_set_pane_rows_get(pane);
+            if (rows >= 2) {
                 if (page_mode == 2) {
                     arrows = 0;
                 }
-                LbPutAnaPageArrow(0x1C00, 0, pane->row_0x07, (u8)rows, pane->row_moved_0x0A, &pos, arrows, 0);
+                LbPutAnaPageArrow(0x1C00, 0, pane->row_0x07, rows, pane->row_moved_0x0A, &pos, arrows, 0);
             }
             page = pane->row_0x07;
         } else {
@@ -7312,7 +7312,7 @@ void lb_gun_set_detail_draw(const _mh_ivec2_* base, ::LbMySetPane* pane, u16 wea
         if (page_mode == 2) {
             arrows = 0;
         }
-        lb_ana_page_arrow_put(0x1B7D, 0, pane->row_0x07, (u8)lb_my_set_pane_rows_get(pane), pane->row_moved_0x0A,
+        lb_ana_page_arrow_put(0x1B7D, 0, pane->row_0x07, s_801EC9F8::lb_my_set_pane_rows_get(pane), pane->row_moved_0x0A,
                               &frame, arrows);
         page = pane->row_0x07;
     } else {
@@ -7878,20 +7878,16 @@ void lb_dye_inner_draw(LbChgColorWork* self)
     _mh_ivec2_ pos;
     u32 count;
     s16 value;
-    u16* slotRows;
     s32 color;
     s32 selected;
     u32 i;
     bool active;
-    s16* slotValues;
 
     get_lsp_data(0x1C61U, &origin);
     draw_sprite_ary((const u16*)lbl_805B89D0, &origin);
     get_lsp_data(0x1C5BU, &origin);
     count = fn_801F3EDC(self);
     i = 0;
-    slotRows = (u16*)lbl_805B8A04;
-    slotValues = (s16*)lbl_805B875C;
     for (; (u8)i < (u16)count; i++) {
         if (self->selected_0x08 == (s32)(u8)i) {
             selected = 1;
@@ -7901,10 +7897,10 @@ void lb_dye_inner_draw(LbChgColorWork* self)
             active = 0;
         }
         color = GetMenuFontColor(1, active, 1, fn_801F3F14(self->table_0x28, (u8)i) == 1);
-        get_lsp_data(slotRows[(u8)i], &pos);
+        get_lsp_data(((u16*)s_801F3294::lb_dye_slot_rows)[(u8)i], &pos);
         pos.x += origin.x;
         pos.y += origin.y;
-        value = slotValues[(u8)i];
+        value = ((s16*)s_801F3294::lb_dye_slot_values)[(u8)i];
         switch (value) {
         case -1:
             lb_chg::lb_list_row_draw((s32)LbStr(0, 0x231), (u8)active, (s16*)&pos, color, 8);
@@ -7913,10 +7909,10 @@ void lb_dye_inner_draw(LbChgColorWork* self)
             lb_cursor_prompt_draw((u8)(selected | 0x80), (s16*)&pos);
             break;
         default:
-            get_lsp_data(slotRows[(u8)i], &pos);
+            get_lsp_data(((u16*)s_801F3294::lb_dye_slot_rows)[(u8)i], &pos);
             pos.x += origin.x;
             pos.y += origin.y;
-            lb_color_slot_draw((s16*)&pos, color, selected, slotValues[(u8)i], 0);
+            lb_color_slot_draw((s16*)&pos, color, selected, ((s16*)s_801F3294::lb_dye_slot_values)[(u8)i], 0);
             break;
         }
     }
@@ -8253,7 +8249,7 @@ void lb_box_menu_draw(void)
                 index = fn_801ED554((::LbListPane*)self);
                 id = userdata_pouch_get((::LbItemDb*)lobby_world_block, self->side_0x005 == 0)[index].id;
                 if (id != 0) {
-                    if (fn_801EDA34(index, self->side_0x005) <= 0) {
+                    if (s_801EC9F8::lb_pouch_available_count(index, self->side_0x005) <= 0) {
                         if (item_pair_index_find(id, userdata_pouch_get((::LbItemDb*)lobby_world_block, self->side_0x005),
                                                  userdata_pouch_size(self->side_0x005)) >= 0) {
                             if (self->side_0x005 == 0) {
