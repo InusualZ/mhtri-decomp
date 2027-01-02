@@ -56,7 +56,8 @@
  *  - `updateMessagePool`: retail's control flow is irreducible (a layer entry's steps 3 and 4 jump back into step 1's
  *    `checkLayerEntry` dispatch, step 6 into step 2's success block; the two loops cross), so step 1's dispatch is a
  *    second copy of the `stepLayerEntryCheck` inline (42 instructions); step 2's two failure paths now join at
- *    one `freePoolEntry` call, as in retail (8 B removed). Step 6's re-entry is a
+ *    one `freePoolEntry` call, as in retail (8 B removed). The success path exits after freeing the entry (which
+ *    clears its state), avoiding the redundant step checks; score improves to 94.5472%, 0x164C B. Step 6's re-entry is a
  *    re-dispatch (`state = 7; continue;`: `li`, and `cmplwi 7`/`beq`/`b` in the dispatch where retail has `cmplwi 2`/
  *    `bne`), and the loop it forms is reducible, so the backend `loop-code-motion` pass (dump 09) hoists
  *    `addis r15,r18,1` to its preheader and shifts the pool loop's constant colours (retail's back edges make the region
@@ -76,18 +77,18 @@
  *    0x7 loop inside the case also hoists a 0 and `addis` there, and the 0x1F block placed before the body
  *    (fallthrough) or the body copied after it (inline helper) measures lower. The function is 0x2C60 B against retail's 0x2C68 B.
  *    The remaining differences include those hoisted constants, the `++` steps of case 0x1F (retail stores 1, 2, 0x20 with `li`;
- *    the constant stores measure -141 B) and the callee-saved colouring that follows them.
- *  - `layoutTextRuns`: retail keeps the `tag != 4/8/9` loop test on a constant 0 (tested once at entry, every path
- *    then branches to the body); `#pragma opt_propagation off` keeps the test and the size but scores lower (94.3),
- *    as does `optimization_level 2`; an inner `for (;;)` changes nothing; `u32`/`s32` `tag`, a `for` header and the
- *    chained or reloaded zero stores change nothing or measure lower; an inner `for (;;)` left by `break` after
- *    `tag = state->tag_id_0x30E` keeps the entry test (96.78) but writes r30, which retail never does, so it is not
- *    kept. The `--line` write-back still leaves one `clrlwi` after the `subi` (retail stores the difference as is);
- *  - `importLayerPeers`: colouring only (size 740 as retail): work, listed and the import pointer sit one register
- *    off (`regsim` finds no declaration order, 120 sampled orders score lower);
+ *    the constant stores measure lower) and the callee-saved colouring that follows them. Fresh compiler dumps
+ *    show the loop-code-motion pass hoisting the jump-table high half and zero (r139 and r1141), then allocating
+ *    these before the named locals. Declaration order reaches r28 for pressed, while dialog stays r25 against r30.
+ *  - Layout checks the initial tag once, then all paths loop over glyphs or return. The initial zero
+ *    still splits across r0 and r30, the glyph copy compares two registers and the newline width
+ *    lacks the mask before subtraction. The 932-byte layout routine scores 98.67%.
+ *  - `importLayerPeers`: colouring only (size 740 as retail): the work pointer and imported id still differ.
+ *    Separate output and import-index locals raise the score from 98.76 to 99.14; regsim's exact plan still needs
+ *    the compiler-generated work-pointer load to be a separate local.
  *  - `updatePeerCardBlock`: colouring and one induction class (size 920 as retail): retail's second id copy carries
- *    the `sprintf`/`postChatLogLine` ids and the primary the `strcmp`s, ours the reverse (casts on the `sprintf`
- *    arguments or the `strcmp` ids change nothing or measure lower; `regsim` finds no plan);
+ *    the `sprintf`/`postChatLogLine` ids and the primary the `strcmp`s, ours the reverse. A separate hunter-card
+ *    loop index and message-local declaration raise the score from 98.83 to 99.02.
  *  - `initNetworkPatControl`: one value in r0 where retail
  *    uses r3 (an inline accessor, `0 < field`, `>= 1`, `!(field <= 0)`, a shared `count` local for the load and the
  *    query result: no change; reading through `net_ctrl_wk` costs 10 B; every scoped optimizer pragma, even
@@ -180,11 +181,11 @@
  *   `const NetPeerRec*` taken after the name `strcpy`, so `formatNetId` gets its own address as in retail (98.30 to
  *   98.76, size 736 to 740). updatePeerCardBlock passes the peer name to `postChatLogLine` as
  *   `(const char*)&...name_0x0A`, which drops the extra name induction copy (97.91 to 98.83, size 928 to 920).
- *   layoutTextRuns writes the newline's width back as `--line` (retail masks the u16 local before the subtract;
- *   96.09 to 96.57).
- * SHAPES. updateNetworkPatControl declares the held mask before the menu and dialog pointers and assigns it
- *   after reading the pressed mask. This keeps the menu load ahead of the dialog load as in retail
- *   (98.35785 to 98.46376 with both pointer loads ahead of the Psw lookup).
+ * FLAGS. For layoutTextRuns the inner scan plus opt_propagation off keeps the trailing tag checks and
+ *   entry branch. opt_dead_assignments off removes the extra mask after the width decrement (936 to 932 B).
+ * SHAPES. updateNetworkPatControl declares work, pressed, held, menu, dialog and sub_state in that order and
+ *   assigns work, menu, dialog, pressed and held in load order. This keeps the menu load ahead of the dialog
+ *   load and restores retail's r28 for pressed (98.86488 -> 98.93174%, still 11360 B).
  */
 
 #include "Network/network_pat_control.h"
@@ -1670,8 +1671,8 @@ void updateMessagePool(void)
                         refreshRosterCache();
                         clearRefreshTimeoutOnChange();
                         freePoolEntry(entry);
+                        break;
                     }
-                    /* fallthrough */
                 default:
                     /* steps 3 and 4 share the layer entry check; its exits fall to the step 5 and 6 tests, which
                      * neither step passes */
@@ -2304,12 +2305,12 @@ s32 updatePeerCardBlock(const NetworkUniqueId* id, const u8* src, u32 size, s32 
 {
     char idText[0x14];
     char line[0x80];
-    NetPeerCardMessage* message;
     NetCtrlWk* work = net_ctrl_wk;
     s32 slot;
     struct LobbyPeerCopy* copy;
     u8 before;
     u8 after;
+    s32 hunterIndex;
     s32 i;
 
     if (getNetworkLayerPat(getPatsObject(), 0) == NULL) {
@@ -2347,10 +2348,10 @@ s32 updatePeerCardBlock(const NetworkUniqueId* id, const u8* src, u32 size, s32 
                                     (const char*)&work->peers_0x7488[slot].name_0x0A);
                 }
             }
-            for (i = 0; i < 4; i++) {
-                if (lobby_hunter_cards[i].active_0x000 != 0 &&
-                    strcmp((const char*)lobby_hunter_cards[i].key_0x03, work->peers_0x7488[slot].id_0x00.text_0x00) == 0) {
-                    memcpy(lobby_hunter_cards[i].card_0x024, &work->peers_0x7488[slot].blob_0x20, 0x100);
+            for (hunterIndex = 0; hunterIndex < 4; hunterIndex++) {
+                if (lobby_hunter_cards[hunterIndex].active_0x000 != 0 &&
+                    strcmp((const char*)lobby_hunter_cards[hunterIndex].key_0x03, work->peers_0x7488[slot].id_0x00.text_0x00) == 0) {
+                    memcpy(lobby_hunter_cards[hunterIndex].card_0x024, &work->peers_0x7488[slot].blob_0x20, 0x100);
                     break;
                 }
             }
@@ -2360,7 +2361,7 @@ s32 updatePeerCardBlock(const NetworkUniqueId* id, const u8* src, u32 size, s32 
                     break;
                 }
             }
-            message = (NetPeerCardMessage*)allocArenaBlock();
+            NetPeerCardMessage* message = (NetPeerCardMessage*)allocArenaBlock();
             if (message != NULL) {
                 if (size == 0x7C) {
                     message->kind_0x00 = 0xA;
@@ -2394,10 +2395,12 @@ s32 updatePeerCardBlock(const NetworkUniqueId* id, const u8* src, u32 size, s32 
  * a free peer slot (id, name, address, card) and lists it in `list` after this console; the member total. */
 u8 importLayerPeers(NetPeerList* list)
 {
+    const NetPeerRec* imported;
     NetCtrlWk* work = net_ctrl_wk;
+    NetPeerRec* output;
+    s32 importIndex;
     NetPeerRec* listed;
     NetPeerRec* peer;
-    const NetPeerRec* imported;
     s32 slot;
     s32 taken;
     NetFriendRoster* roster;
@@ -2420,10 +2423,10 @@ u8 importLayerPeers(NetPeerList* list)
     }
     work->peer_total_0x7994 = work->peer_count_0x62E8;
     resetPeerTable();
-    listed = list->peers_0x004;
-    strcpy(listed->id_0x00.text_0x00, work->peers_0x7488[0].id_0x00.text_0x00);
-    strcpy(listed->name_0x0A.text_0x00, work->peers_0x7488[0].name_0x0A.text_0x00);
-    listed++;
+    output = list->peers_0x004;
+    strcpy(output->id_0x00.text_0x00, work->peers_0x7488[0].id_0x00.text_0x00);
+    strcpy(output->name_0x0A.text_0x00, work->peers_0x7488[0].name_0x0A.text_0x00);
+    output++;
     roster = (NetFriendRoster*)&getNetworkLayerPat(getPatsObject(), 0)->friends_3568;
     work->friends_0x1ADC.count_0x000 = roster->table_0000.count_0x000;
     for (i = 0; i < 100; i++) {
@@ -2436,30 +2439,30 @@ u8 importLayerPeers(NetPeerList* list)
         }
     }
     taken = 0;
-    for (i = 0; i < 100; i++) {
-        if (isSameNetId(&roster->table_0000.entries_0x004[i].id_0x00, &work->peers_0x7488[0].id_0x00) == 1) {
+    for (importIndex = 0; importIndex < 100; importIndex++) {
+        if (isSameNetId(&roster->table_0000.entries_0x004[importIndex].id_0x00, &work->peers_0x7488[0].id_0x00) == 1) {
             continue;
         }
-        if (roster->table_0000.entries_0x004[i].valid_0x35 == 0) {
+        if (roster->table_0000.entries_0x004[importIndex].valid_0x35 == 0) {
             continue;
         }
-        slot = findFreePeerSlot(&roster->table_0000.entries_0x004[i].id_0x00);
+        slot = findFreePeerSlot(&roster->table_0000.entries_0x004[importIndex].id_0x00);
         if (slot <= 0) {
             continue;
         }
-        formatNetId(work->peers_0x7488[slot].id_0x00.text_0x00, &roster->table_0000.entries_0x004[i].id_0x00);
-        strcpy(work->peers_0x7488[slot].name_0x0A.text_0x00, roster->table_0000.entries_0x004[i].name_0x20);
+        formatNetId(work->peers_0x7488[slot].id_0x00.text_0x00, &roster->table_0000.entries_0x004[importIndex].id_0x00);
+        strcpy(work->peers_0x7488[slot].name_0x0A.text_0x00, roster->table_0000.entries_0x004[importIndex].name_0x20);
         imported = &work->peers_0x7488[slot];
         importNetId(&work->peer_addresses_0x7908[slot], &imported->id_0x00);
-        memcpy(&work->peers_0x7488[slot].blob_0x20, getNetworkLayerPat(getPatsObject(), 0)->details_595C[i].data_0x004,
+        memcpy(&work->peers_0x7488[slot].blob_0x20, getNetworkLayerPat(getPatsObject(), 0)->details_595C[importIndex].data_0x004,
                sizeof(work->peers_0x7488[slot].blob_0x20));
         applyNetUserProfile((const u8*)&work->peers_0x7488[slot].blob_0x20);
         postMediatorRecord(getInstance(), work->peers_0x7488[slot].blob_0x20.record_0x9C);
         work->used_0x7988[slot] = 1;
-        strcpy(listed->id_0x00.text_0x00, imported->id_0x00.text_0x00);
-        strcpy(listed->name_0x0A.text_0x00, work->peers_0x7488[slot].name_0x0A.text_0x00);
-        memcpy(&listed->blob_0x20, &work->peers_0x7488[slot].blob_0x20, sizeof(listed->blob_0x20));
-        listed++;
+        strcpy(output->id_0x00.text_0x00, imported->id_0x00.text_0x00);
+        strcpy(output->name_0x0A.text_0x00, work->peers_0x7488[slot].name_0x0A.text_0x00);
+        memcpy(&output->blob_0x20, &work->peers_0x7488[slot].blob_0x20, sizeof(output->blob_0x20));
+        output++;
         taken++;
         if (taken >= work->peer_count_0x62E8) {
             break;
@@ -3655,13 +3658,17 @@ s32 pat_ca_cert_size = 0x39C;
 #pragma opt_strength_reduction off
 void updateNetworkPatControl(void)
 {
-    NetCtrlWk* work = net_ctrl_wk;
-    u8 sub_state;
+    NetCtrlWk* work;
+    u16 pressed;
     u16 held;
-    NetListMenu* menu = work->list_0xBF34;
-    NetDialog* dialog = work->dialog_0xBF30;
-    u16 pressed = Psw[0].button_0x2C0.pressed_0x04;
+    NetListMenu* menu;
+    NetDialog* dialog;
+    u8 sub_state;
 
+    work = net_ctrl_wk;
+    menu = work->list_0xBF34;
+    dialog = work->dialog_0xBF30;
+    pressed = Psw[0].button_0x2C0.pressed_0x04;
     held = Psw[0].button_0x2C0.held_0x14 | pressed;
 
     if (work->sub_state_0x017 != 0x21 && work->flag_0xC1BF != 1 && work->flag_0xC1BE != 1 &&
@@ -7730,9 +7737,12 @@ void parseTextTags(NetTextTagState* state)
  * Splits the text at the cursor into runs (at most 30): tags start new runs, characters extend the last
  * one, and the line's printed width is counted as it goes.
  */
+#pragma push
+#pragma opt_propagation off
+#pragma opt_dead_assignments off
 void layoutTextRuns(NetTextTagState* state)
 {
-    u8 tag;
+    u32 tag;
     u8 runs;
     s32 length;
     u16 width;
@@ -7746,90 +7756,93 @@ void layoutTextRuns(NetTextTagState* state)
     state->tag_id_0x30E = tag;
     runs = 0;
     while (tag != 4 && tag != 8 && tag != 9) {
-        char* next;
+        for (;;) {
+            char* next;
 
-        if (runs > 30) {
-            state->status_0x30D = 1;
-            return;
-        }
-        next = flKnjMsgNumPtr(state->cursor_0x308, 8);
-        if (next != NULL) {
-            u32 count = next - state->cursor_0x308;
-            u32 i;
-
-            memset(glyph, 0, sizeof(glyph));
-            for (i = 0; i < count; i++) {
-                glyph[i] = (s32)state->cursor_0x308[i];
-            }
-            length = getUtf8CharLength((u8*)glyph);
-            width = getGlyphWidth(glyph);
-        } else {
-            length = getUtf8CharLength((u8*)state->cursor_0x308);
-            width = getGlyphWidth(state->cursor_0x308);
-        }
-        if (length == 1) {
-            if (*state->cursor_0x308 == 0) {
+            if (runs > 30) {
                 state->status_0x30D = 1;
                 return;
             }
-            state->tag_id_0x30E = tag;
-            parseTextTags(state);
-            if (state->tag_id_0x30E == 0) {
-                u16 line = ++state->width_0x312;
+            next = flKnjMsgNumPtr(state->cursor_0x308, 8);
+            if (next != NULL) {
+                u32 count = next - state->cursor_0x308;
+                u32 i;
 
+                memset(glyph, 0, sizeof(glyph));
+                for (i = 0; i < count; i++) {
+                    glyph[i] = (s32)state->cursor_0x308[i];
+                }
+                length = getUtf8CharLength((u8*)glyph);
+                width = getGlyphWidth(glyph);
+            } else {
+                length = getUtf8CharLength((u8*)state->cursor_0x308);
+                width = getGlyphWidth(state->cursor_0x308);
+            }
+            if (length == 1) {
+                if (*state->cursor_0x308 == 0) {
+                    state->status_0x30D = 1;
+                    return;
+                }
+                state->tag_id_0x30E = tag;
+                parseTextTags(state);
+                if (state->tag_id_0x30E == 0) {
+                    u16 line = ++state->width_0x312;
+
+                    if (*state->cursor_0x308 == '\\') {
+                        state->cursor_0x308++;
+                        state->run_0x2F8->flags_0x04 = 1;
+                        state->run_0x2F8->text_0x00 = state->cursor_0x308;
+                        state->run_0x2F8->length_0x0B = 1;
+                        state->last_0x2FC = state->run_0x2F8;
+                        state->run_0x2F8 = state->last_0x2FC + 1;
+                        runs++;
+                    } else {
+                        if (*state->cursor_0x308 == '\n') {
+                            state->width_0x312 = --line;
+                        }
+                        state->cursor_0x308++;
+                        state->last_0x2FC->length_0x0B++;
+                    }
+                    continue;
+                }
+                if (state->tag_id_0x30E == 8 || state->tag_id_0x30E == 4 || state->tag_id_0x30E == 9) {
+                    if (state->status_0x30D != 2 && state->tag_id_0x30E == 8) {
+                        state->status_0x30D = 1;
+                    }
+                    return;
+                }
                 if (*state->cursor_0x308 == '\\') {
                     state->cursor_0x308++;
-                    state->run_0x2F8->flags_0x04 = 1;
-                    state->run_0x2F8->text_0x00 = state->cursor_0x308;
                     state->run_0x2F8->length_0x0B = 1;
-                    state->last_0x2FC = state->run_0x2F8;
-                    state->run_0x2F8 = state->last_0x2FC + 1;
-                    runs++;
+                    state->width_0x312++;
                 } else {
-                    if (*state->cursor_0x308 == '\n') {
-                        state->width_0x312 = --line;
-                    }
-                    state->cursor_0x308++;
-                    state->last_0x2FC->length_0x0B++;
+                    state->run_0x2F8->length_0x0B = tag;
                 }
+                state->run_0x2F8->text_0x00 = state->cursor_0x308;
+                state->last_0x2FC = state->run_0x2F8;
+                state->run_0x2F8 = state->last_0x2FC + 1;
+                runs++;
                 continue;
             }
-            if (state->tag_id_0x30E == 8 || state->tag_id_0x30E == 4 || state->tag_id_0x30E == 9) {
-                if (state->status_0x30D != 2 && state->tag_id_0x30E == 8) {
-                    state->status_0x30D = 1;
-                }
-                return;
-            }
-            if (*state->cursor_0x308 == '\\') {
-                state->cursor_0x308++;
-                state->run_0x2F8->length_0x0B = 1;
-                state->width_0x312++;
-            } else {
+            if (state->mode_0x30C == 2) {
+                state->mode_0x30C = 1;
+                state->run_0x2F8->flags_0x04 = 1;
+                state->run_0x2F8->text_0x00 = state->cursor_0x308;
                 state->run_0x2F8->length_0x0B = tag;
+                state->last_0x2FC = state->run_0x2F8;
+                state->run_0x2F8 = state->last_0x2FC + 1;
             }
-            state->run_0x2F8->text_0x00 = state->cursor_0x308;
-            state->last_0x2FC = state->run_0x2F8;
-            state->run_0x2F8 = state->last_0x2FC + 1;
-            runs++;
-            continue;
+            if (length == 0) {
+                length = 1;
+                width = 1;
+            }
+            state->cursor_0x308 += length;
+            state->last_0x2FC->length_0x0B += (u8)length;
+            state->width_0x312 += (u16)width;
         }
-        if (state->mode_0x30C == 2) {
-            state->mode_0x30C = 1;
-            state->run_0x2F8->flags_0x04 = 1;
-            state->run_0x2F8->text_0x00 = state->cursor_0x308;
-            state->run_0x2F8->length_0x0B = tag;
-            state->last_0x2FC = state->run_0x2F8;
-            state->run_0x2F8 = state->last_0x2FC + 1;
-        }
-        if (length == 0) {
-            length = 1;
-            width = 1;
-        }
-        state->cursor_0x308 += length;
-        state->last_0x2FC->length_0x0B += (u8)length;
-        state->width_0x312 += (u16)width;
     }
 }
+#pragma pop
 
 /* Prints the laid-out runs: each run's flag bits apply its tags to the pen, then its text prints in the run's size
  * (`size`, or the size table's entry when 0); `line_gap` replaces the font height on a plain line break. */
