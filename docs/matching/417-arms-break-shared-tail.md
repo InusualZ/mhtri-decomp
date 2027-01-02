@@ -30,3 +30,8 @@ Let the failures reach one freePoolEntry call and one break. This removes
 eight bytes. Retest any scoped optimizer settings after merging the paths.
 Restoring the default lifetimes pass raised the score from 94.3292% to
 94.4637% at 5,704 bytes. The step 1 dispatch still has a duplicate check.
+
+On the success path, inspect the callee before allowing fall-through.
+`freePoolEntry` clears the entire 32-byte entry, including the state
+tested by the following arms. Breaking at that call keeps the same
+call sequence and raises the score to 94.5472% at 5,708 bytes.

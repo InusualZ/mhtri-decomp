@@ -41,3 +41,10 @@ for (i = 0; i < 0x30; i++, items++) {      /* not: items[i].id ... */
     }
 }
 ```
+
+If two walks use the same local, try separate names for the input and
+output cursors. In `importLayerPeers` an output pointer and a separate
+index for the final roster walk reduce the differing words from 42 to 31
+at 740 bytes. In `updatePeerCardBlock` a separate hunter-card index
+and a narrower scope for the message pointer reduce them from 44 to 36
+at 920 bytes. Both functions still have register differences.

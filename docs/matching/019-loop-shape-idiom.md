@@ -46,3 +46,11 @@ under the unit's real flags (idea 16 for scoping it).
 test only appeared with `while (count--)` (a `for (i = 0; i < count; i++)` gave `cmplwi` + `ble` and one extra
 instruction). `RSOStaticLocateObject` reproduced retail's `r15..r31` colouring (and `_savegpr_15` instead of
 `_savegpr_14`) only with the two-variable `for`.
+
+In `Network/network_pat_control`, the initial branch in `layoutTextRuns`
+lands on three tag comparisons. Subsequent iterations branch straight
+to the glyph scan. An inner scan loop and scoped `opt_propagation off`
+preserve that distinction. Adding `opt_dead_assignments off` removes
+the extra mask after decrementing the line width. The result is 932 bytes
+and 98.67%. Check the order of the width mask and subtraction separately.
+Retail masks before subtracting, while this version omits the mask.
